@@ -811,3 +811,23 @@ fn a_tree_is_deeper_than_the_patch_of_its_moss() {
     let added = [("worldgen/feature", "minecraft:pale_moss_patch", again)];
     refused(&added, tree, "too deeply");
 }
+
+/// The corals of warm oceans, and both shapes drawn with features of our own.
+#[test]
+fn corals_match_vanilla() {
+    features::places_as_vanilla("coral");
+}
+
+/// A shape of shapes costs as many times more, and is refused before it is placed.
+#[test]
+fn corals_of_corals_are_refused() {
+    let block = json!({"type": "simple_block", "to_place": {"id": "minecraft:pumpkin"}});
+    let coral =
+        |of: &Value| json!({"type": "coral_tree", "feature": {"feature": of, "placement": []}});
+    let mut shape = coral(&block);
+    assert!(with(&[], shape.clone()).is_ok());
+    for _ in 0..8 {
+        shape = coral(&shape);
+    }
+    refused(&[], shape, "too");
+}
