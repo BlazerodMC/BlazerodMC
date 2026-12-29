@@ -178,6 +178,14 @@ impl Kind {
         }
     }
 
+    /// `TrunkPlacer.getBaseHeight`: the lowest trunk of a tree, `None` for another feature.
+    pub fn base_height(&self) -> Option<i32> {
+        match self {
+            Self::Tree(tree) => Some(tree.base_height()),
+            _ => None,
+        }
+    }
+
     /// The most one placement can cost, in blocks looked at.
     fn cost(&self) -> u64 {
         match self {

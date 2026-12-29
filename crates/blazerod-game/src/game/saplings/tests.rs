@@ -237,3 +237,132 @@ fn a_sapling_next_to_a_chunk_not_loaded_stays() {
     game.advance_sapling(at, sapling);
     assert_eq!(game.chunks.block_state(at[0], y, z), Some(sapling));
 }
+
+/// `bone_meal.txt`: what vanilla's saplings and azaleas answer to bone meal, what it grows,
+/// and the draw which follows.
+#[test]
+fn bone_meal_grows_saplings_and_azaleas_as_vanilla_does() {
+    let (mut game, _) = world_of(GameType::Creative, &[]);
+    let empty = snapshot(&game);
+    let mut differences = Vec::new();
+    let lines = include_str!("bone_meal.txt").lines();
+    for line in lines.filter(|line| !line.starts_with('#')) {
+        let fields: Vec<&str> = line.split(' ').collect();
+        let [state, seed, variant, valid, next, count, expected] = fields[..] else {
+            panic!("{line}");
+        };
+        let plant = BlockState::from_id(state.parse().unwrap()).expect("state");
+        for (&at, &state) in &snapshot(&game) {
+            if state != empty[&at] {
+                set(&mut game, at, empty[&at]);
+            }
+        }
+        let [x, y, z] = AT;
+        set(&mut game, AT, plant);
+        match variant {
+            "plain" => {}
+            "flower" => set(
+                &mut game,
+                [x + 2, y + 1, z - 2],
+                Block::POPPY.default_state(),
+            ),
+            "roofed" => set(&mut game, [x, y + 3, z], Block::OBSIDIAN.default_state()),
+            _ => {
+                // On dirt: the change of stage asks the other saplings whether they hold.
+                for i in 0..4 {
+                    let at = [x + i % 2, y, z + i / 2];
+                    set(
+                        &mut game,
+                        [at[0], y - 1, at[2]],
+                        Block::DIRT.default_state(),
+                    );
+                    set(&mut game, at, plant);
+                }
+            }
+        }
+        let before = snapshot(&game);
+        game.loot.level = LegacyRandom::new(seed.parse().unwrap());
+        let takes = game.tree_takes_bone_meal(AT, plant).expect("a plant");
+        if takes && game.loot.level.next_float() < 0.45 {
+            game.advance_sapling(AT, plant);
+        }
+        let changed: BTreeMap<String, u16> = snapshot(&game)
+            .into_iter()
+            .filter(|(at, state)| before[at] != *state)
+            .map(|([x, y, z], state)| (format!("{x},{y},{z}"), state.id()))
+            .collect();
+        let ours = format!(
+            "{} {} {} {:x}",
+            u8::from(takes),
+            game.loot.level.next_int_bounded(1000),
+            changed.len(),
+            digest(&changed)
+        );
+        if ours != format!("{valid} {next} {count} {expected}") {
+            differences.push(format!("{line}: ours {ours}"));
+        }
+    }
+    let first: Vec<_> = differences.iter().take(12).collect();
+    assert!(
+        differences.is_empty(),
+        "{} differences: {first:#?}",
+        differences.len()
+    );
+}
+
+#[test]
+fn a_neighbour_of_the_trunk_hears_of_the_tree() {
+    let (mut game, _) = world_of(GameType::Creative, &[]);
+    let [x, y, z] = AT;
+    let sapling = Block::OAK_SAPLING.default_state();
+    let sapling = sapling.set(properties::STAGE, 1).expect("a stage");
+    set(&mut game, AT, sapling);
+    // A sponge beside the trunk, and water behind it which it has not been told of.
+    let (sponge, water) = ([x + 1, y, z], [x + 2, y, z]);
+    set(&mut game, sponge, Block::SPONGE.default_state());
+    set(&mut game, water, Block::WATER.default_state());
+    game.loot.level = LegacyRandom::new(1);
+    game.advance_sapling(AT, sapling);
+    let there = game.chunks.block_state(sponge[0], sponge[1], sponge[2]);
+    assert_eq!(there.expect("loaded").block(), Block::WET_SPONGE);
+}
+
+#[test]
+fn a_sapling_reads_the_light_above_it() {
+    let (mut game, _) = world_of(GameType::Creative, &[]);
+    let sapling = Block::OAK_SAPLING.default_state();
+    // In the place of the stone of the floor, where the light kept is none.
+    let at = [AT[0], AT[1] - 1, AT[2]];
+    set(&mut game, at, sapling);
+    assert!(game.brightness_now(at) < 9, "the place itself is dark");
+    // The first seed which draws the one in seven.
+    let seed = (0..).find(|&seed| LegacyRandom::new(seed).next_int_bounded(7) == 0);
+    game.loot.level = LegacyRandom::new(seed.expect("a seed"));
+    game.tick_sapling(at, sapling);
+    let state = game
+        .chunks
+        .block_state(at[0], at[1], at[2])
+        .expect("loaded");
+    assert_eq!(state.get(properties::STAGE), Some(1));
+}
+
+#[test]
+fn bone_meal_asks_for_room_for_the_shortest_tree() {
+    let (mut game, _) = world_of(GameType::Creative, &[]);
+    let top = *game.chunks.heights(AT).expect("loaded").end();
+    let oak = Block::OAK_SAPLING.default_state();
+    let azalea = Block::AZALEA.default_state();
+    // The oak is 4 tall at the least, the azalea tree 4 too, and vanilla asks 2 more of it.
+    for (plant, room) in [(oak, 4), (azalea, 6)] {
+        for (below, takes) in [(room, true), (room - 1, false)] {
+            let at = [AT[0], top - below, AT[2]];
+            set(&mut game, at, plant);
+            assert_eq!(game.tree_takes_bone_meal(at, plant), Some(takes), "{below}");
+        }
+    }
+    // Not under water.
+    set(&mut game, AT, azalea);
+    let above = [AT[0], AT[1] + 1, AT[2]];
+    set(&mut game, above, Block::WATER.default_state());
+    assert_eq!(game.tree_takes_bone_meal(AT, azalea), Some(false));
+}

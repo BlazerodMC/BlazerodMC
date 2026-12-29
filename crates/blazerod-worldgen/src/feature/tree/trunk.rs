@@ -152,6 +152,10 @@ impl Trunk {
         self.base + a + b
     }
 
+    pub(super) fn base_height(&self) -> i32 {
+        self.base
+    }
+
     pub(super) fn tallest(&self) -> i32 {
         self.base + self.random[0] + self.random[1]
     }

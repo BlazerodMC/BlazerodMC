@@ -113,6 +113,10 @@ fn int(value: &Value, least: i32, most: i32, what: &str) -> Result<i32, LoadErro
 }
 
 impl Tree {
+    pub(super) fn base_height(&self) -> i32 {
+        self.trunk.base_height()
+    }
+
     /// `None` for a tree with a part which is not written.
     pub(super) fn from_json(json: &Value, loader: &Loader) -> Result<Option<Self>, LoadError> {
         let Some(decorators) = json["decorators"].as_array() else {

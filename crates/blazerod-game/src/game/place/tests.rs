@@ -1245,7 +1245,7 @@ fn bone_meal_grows_a_crop_and_is_spent() {
 /// What needs a generator of trees or of features is left alone, and the bone meal kept.
 #[test]
 fn bone_meal_is_kept_on_what_cannot_be_grown_yet() {
-    for block in [Block::GRASS_BLOCK, Block::OAK_SAPLING, Block::STONE] {
+    for block in [Block::GRASS_BLOCK, Block::MOSS_BLOCK, Block::STONE] {
         let edits = [(UNDER, Block::DIRT), (CELL, block)];
         let (mut game, id) = builder(GameType::Survival, "minecraft:bone_meal", &edits);
         click(&mut game, id, CELL, false);

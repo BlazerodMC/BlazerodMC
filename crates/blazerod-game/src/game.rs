@@ -689,6 +689,7 @@ fn track(playing: &mut Playing, limit: i32, tickets: &mut ChunkTickets) {
 impl Game {
     #[must_use]
     pub fn new(rules: Rules, time: i64) -> Self {
+        saplings::load_trees();
         let tickets = ChunkTickets::new(rules.view_distance, rules.simulation_distance);
         let mut chunks = LoadedChunks::default();
         chunks.max_chained = Some(rules.max_chained_neighbor_updates);
