@@ -77,8 +77,9 @@ pub(super) fn dig_speed(player: &Player) -> Option<u8> {
 fn swing_duration(player: &Player, ticks: i32) -> i32 {
     let fatigue = player.effects.get(MobEffect::MINING_FATIGUE);
     match (dig_speed(player), fatigue) {
-        (Some(haste), _) => ticks - (1 + i32::from(haste)),
-        (None, Some(fatigue)) => ticks + (1 + i32::from(fatigue.amplifier)) * 2,
+        (Some(haste), _) => ticks.wrapping_sub(1 + i32::from(haste)),
+        // An item may say any duration: the sum of `int`s of vanilla wraps.
+        (None, Some(fatigue)) => ticks.wrapping_add((1 + i32::from(fatigue.amplifier)) * 2),
         (None, None) => ticks,
     }
 }

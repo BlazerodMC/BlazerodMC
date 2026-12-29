@@ -927,3 +927,132 @@ fn the_flash_of_a_critical_hit_goes_to_those_who_see_the_attacker() {
     assert_eq!(flashes(&packets(&mut game, watcher)), [(watcher, 1)]);
     assert_eq!(flashes(&packets(&mut game, puncher)), [(watcher, 1)]);
 }
+
+/// An iron spear with `component` written over its own, as a player file may keep it.
+fn spear_with(component: &str) -> String {
+    format!("{{id:\"minecraft:iron_spear\",count:1,components:{{{component}}}}}")
+}
+
+#[test]
+fn a_stored_reach_out_of_range_leaves_that_of_the_item() {
+    for value in ["1.0e30f", "1.0e7f", "65.0f", "-1.0f", "\"far\""] {
+        let (mut game, attacker, near, _) = spear_line();
+        place(&mut game, near, [6.0, FLOOR, 0.5], 0.0);
+        let range = format!("\"minecraft:attack_range\":{{max_reach:{value}}}");
+        give(&mut game, attacker, 0, &spear_with(&range));
+        ticks(&mut game, 30);
+        jab(&mut game, attacker);
+        // Four blocks and a half, as any iron spear.
+        assert_eq!(health(&game, near), 20.0, "{value}");
+        place(&mut game, near, [3.5, FLOOR, 0.5], 0.0);
+        ticks(&mut game, 30);
+        jab(&mut game, attacker);
+        assert!(health(&game, near) < 20.0, "{value}");
+    }
+}
+
+#[test]
+fn numbers_which_are_not_numbers_are_not_kept() {
+    let item = blazerod_data::Item::from_name("minecraft:iron_spear").unwrap();
+    let own = item.defaults().attack_range;
+    for value in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+        let mut range = Compound::new();
+        range.insert("max_reach", Tag::Float(value));
+        let mut components = Compound::new();
+        components.insert("minecraft:attack_range", Tag::Compound(range));
+        components.insert("minecraft:minimum_attack_charge", Tag::Float(value));
+        let mut raw = Compound::new();
+        raw.insert("components", Tag::Compound(components));
+        let stack = crate::inventory::Stack::new(item, 1, raw);
+        assert_eq!(attack_range(&stack), own, "{value}");
+        assert_eq!(minimum_charge(&stack), 1.0, "{value}");
+    }
+}
+
+#[test]
+fn the_longest_swing_does_not_overflow_under_mining_fatigue() {
+    let (mut game, attacker, _) = duel();
+    let fatigue = Instance {
+        duration: 600,
+        amplifier: 4,
+        ambient: false,
+        visible: true,
+        show_icon: true,
+        hidden: None,
+    };
+    let playing = game.players.get_mut(&attacker).unwrap();
+    playing
+        .player
+        .effects
+        .add(MobEffect::MINING_FATIGUE, fatigue);
+    let animation = "\"minecraft:attack_animation\":{duration:2147483647}";
+    give(&mut game, attacker, 0, &spear_with(animation));
+    game.input(attacker, Input::Punch).unwrap();
+    ticks(&mut game, 3);
+}
+
+#[test]
+fn a_target_nearer_than_the_range_is_not_met_through_the_margin() {
+    // The range starts at 2.5; the box of the near one ends at 2.4375, its margin past it.
+    let range = "\"minecraft:attack_range\":{min_reach:2.0f,max_reach:4.5f,hitbox_margin:0.125f}";
+    for (x, hit) in [(2.1375, false), (2.25, true)] {
+        let (mut game, attacker, near, far) = spear_line();
+        give(&mut game, attacker, 0, &spear_with(range));
+        ticks(&mut game, 30);
+        place(&mut game, near, [x, FLOOR, 0.5], 0.0);
+        place(&mut game, far, [x, FLOOR, 5.5], 0.0);
+        jab(&mut game, attacker);
+        assert_eq!(health(&game, near) < 20.0, hit, "{x}");
+    }
+}
+
+#[test]
+fn a_jab_spares_the_invulnerable() {
+    let (mut game, attacker, near, _) = spear_line();
+    game.players.get_mut(&near).unwrap().player.invulnerable = true;
+    jab(&mut game, attacker);
+    assert_eq!(game.players[&near].body.velocity[0], 0.0, "not pushed");
+    match &game.players[&attacker].player.inventory().slots[0] {
+        // Worn by the far one alone.
+        Slot::Stack(stack) => assert_eq!(stack.durability().unwrap().0, 1),
+        _ => panic!("empty"),
+    }
+}
+
+#[test]
+fn a_spear_which_breaks_on_one_hits_the_next_as_a_bare_hand() {
+    let (mut game, attacker, near, far) = spear_line();
+    give(
+        &mut game,
+        attacker,
+        0,
+        &spear_with("\"minecraft:damage\":249"),
+    );
+    ticks(&mut game, 30);
+    packets(&mut game, near);
+    jab(&mut game, attacker);
+    let slot = &game.players[&attacker].player.inventory().slots[0];
+    assert!(matches!(slot, Slot::Empty), "{slot:?}");
+    let kind = |name| {
+        i32::from(
+            blazerod_data::synced::DAMAGE_TYPE
+                .registry
+                .id(name)
+                .unwrap(),
+        )
+    };
+    let events: Vec<(i32, i32)> = packets(&mut game, near)
+        .iter()
+        .filter_map(|p| match p {
+            Clientbound::DamageEvent(e) => Some((e.entity_id.0, e.source_type.0)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        events,
+        [
+            (near, kind("minecraft:spear")),
+            (far, kind("minecraft:player_attack"))
+        ]
+    );
+}

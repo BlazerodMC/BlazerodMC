@@ -126,9 +126,13 @@ impl Game {
         let Some(jab) = piercing(&weapon) else {
             return;
         };
+        // Read once for the whole jab, as vanilla does.
+        let base = playing
+            .player
+            .value(const { index_of("minecraft:attack_damage") }) as f32;
         let mut hit = false;
         for target in self.in_line(id, &weapon) {
-            hit |= self.stab(id, target, &weapon, jab.knockback);
+            hit |= self.stab(id, target, base, jab.knockback);
         }
         let Some(playing) = self.players.get_mut(&id) else {
             return;
@@ -170,17 +174,25 @@ impl Game {
                 return Vec::new();
             }
         }
+        // `AABB.contains` and `AABB.clip`: a line enters a box, or nothing is met.
+        let holds = |min: [f64; 3], max: [f64; 3], at: [f64; 3]| {
+            (0..3).all(|a| min[a] <= at[a] && at[a] < max[a])
+        };
+        let enters = |min, max, start, end| {
+            let met = (!holds(min, max, start)).then(|| clip_box(min, max, start, end));
+            met.flatten()
+        };
         // Whether the line, or its margin in plain view, meets the box.
         let meets = |bounds: Bounds| {
-            let inside = (0..3).all(|a| bounds.min[a] <= from[a] && from[a] < bounds.max[a]);
-            if inside || clip_box(bounds.min, bounds.max, from, to).is_some() {
+            let inside = holds(bounds.min, bounds.max, from);
+            if inside || enters(bounds.min, bounds.max, from, to).is_some() {
                 return true;
             }
             let wide = [
                 bounds.min.map(|c| c - margin),
                 bounds.max.map(|c| c + margin),
             ];
-            let Some(near) = clip_box(wide[0], wide[1], from, to).filter(|_| margin > 0.0) else {
+            let Some(near) = enters(wide[0], wide[1], from, to).filter(|_| margin > 0.0) else {
                 return false;
             };
             let near = along(from, to, near);
@@ -188,7 +200,7 @@ impl Game {
             if let Some(wall) = clip_colliders(&view, near, middle) {
                 middle = along(near, middle, wall);
             }
-            clip_box(bounds.min, bounds.max, near, middle).is_some()
+            enters(bounds.min, bounds.max, near, middle).is_some()
         };
         let pvp = self.game_rules.values.pvp;
         self.players
@@ -199,15 +211,19 @@ impl Game {
                     && !them.death.buried
                     && them.player.health > 0.0
                     && them.player.game_mode != GameType::Spectator
+                    // `isInvulnerableToPiercingWeapon`.
+                    && !them.player.invulnerable
                     && meets(them.hit_box())
             })
             .map(|(&other, _)| other)
             .collect()
     }
 
-    /// `stabAttack` on `target`. Whether it did anything to them.
-    fn stab(&mut self, id: i32, target: i32, weapon: &Stack, knocks: bool) -> bool {
-        let Some(kind) = source_of(Some(weapon)) else {
+    /// `stabAttack` on `target`, with what the hand holds by then: a spear which broke on
+    /// someone nearer hits the next as a bare hand. Whether it did anything to them.
+    fn stab(&mut self, id: i32, target: i32, base: f32, knocks: bool) -> bool {
+        let weapon = self.players.get(&id).and_then(|them| them.held_stack());
+        let Some(kind) = source_of(weapon.as_ref()) else {
             return false;
         };
         let (Some(playing), Some(them)) = (self.players.get(&id), self.players.get(&target)) else {
@@ -215,8 +231,7 @@ impl Game {
         };
         let player = &playing.player;
         let scale = playing.charge_scale(0.5);
-        let damage = player.value(const { index_of("minecraft:attack_damage") }) as f32;
-        let damage = damage * (0.2 + scale * scale * 0.8);
+        let damage = base * (0.2 + scale * scale * 0.8);
         let own = player.value(const { index_of("minecraft:attack_knockback") }) as f32;
         let slot = usize::from(player.selected_slot);
         let yaw = player.yaw * (std::f32::consts::PI / 180.0);
@@ -230,7 +245,7 @@ impl Game {
         if !hurt && !knocks {
             return false;
         }
-        if let Some(amount) = weapon_damage(weapon) {
+        if let Some(amount) = weapon.as_ref().and_then(weapon_damage) {
             self.damage_item(id, slot, amount);
         }
         self.damage_indicator(target, health);
