@@ -256,8 +256,11 @@ impl Kind {
                 Some(roots) => Self::RootSystem(Box::new(roots)),
                 None => Self::Unwritten("minecraft:root_system"),
             },
-            "minecraft:vegetation_patch" => {
-                Self::VegetationPatch(Box::new(patch::VegetationPatch::from_json(json, loader)?))
+            name @ ("minecraft:vegetation_patch" | "minecraft:waterlogged_vegetation_patch") => {
+                let pool = name == "minecraft:waterlogged_vegetation_patch";
+                Self::VegetationPatch(Box::new(patch::VegetationPatch::from_json(
+                    json, loader, pool,
+                )?))
             }
             "minecraft:lake" => Self::Lake(Box::new(lake::Lake::from_json(json, loader)?)),
             "minecraft:spring_feature" => {
