@@ -1,0 +1,130 @@
+//! `SummonCommand`.
+
+use blazerod_data::EntityType;
+use blazerod_nbt::{Compound, Tag};
+use blazerod_text::Text;
+
+use super::kill::{display_name, item_display_name, mob_name};
+use super::{ConsoleOutput, Source};
+use crate::command::{ArgumentType, Tree, Value, Vec3};
+use crate::entities::Entity;
+use crate::game::Game;
+use crate::mob::Species;
+
+/// `Level.isInSpawnableBounds`.
+const HEIGHT_LIMIT: i64 = 20_000_000;
+const WIDTH_LIMIT: i64 = 30_000_000;
+
+pub(super) fn register(tree: &mut Tree<super::Action>, root: usize) {
+    let summon = tree.literal(root, "summon");
+    tree.require(summon, 2);
+    let kind = tree.argument(summon, "entity", ArgumentType::EntityType);
+    tree.executes(kind, super::Action::Summon);
+    let pos = tree.argument(kind, "pos", ArgumentType::Vec3);
+    tree.executes(pos, super::Action::Summon);
+    let nbt = tree.argument(pos, "nbt", ArgumentType::Compound);
+    tree.executes(nbt, super::Action::Summon);
+}
+
+fn spawnable(position: [f64; 3]) -> bool {
+    let [x, y, z] = position.map(|c| c.floor() as i64);
+    (-HEIGHT_LIMIT..HEIGHT_LIMIT).contains(&y)
+        && [x, z]
+            .iter()
+            .all(|c| (-WIDTH_LIMIT..WIDTH_LIMIT).contains(c))
+}
+
+impl Game {
+    /// `summon <entity> [<pos>] [<nbt>]`.
+    pub(super) fn summon_command(
+        &mut self,
+        source: &Source,
+        arguments: &[(&str, Value)],
+        output: &mut ConsoleOutput,
+    ) {
+        let (mut kind, mut pos, mut nbt) = (None, None, None);
+        for (_, value) in arguments {
+            match value {
+                Value::EntityType(found) => kind = Some(*found),
+                Value::Vec3(found) => pos = Some(*found),
+                Value::Compound(found) => nbt = Some(found.as_ref()),
+                _ => {}
+            }
+        }
+        let Some(kind) = kind else {
+            return;
+        };
+        match self.summon(source, kind, pos, nbt) {
+            Ok(name) => {
+                let message = Text::translatable("commands.summon.success").arg(name);
+                self.reply(source, &message, output);
+                if source.informs_admins {
+                    self.inform_ops(source, message, output);
+                }
+            }
+            Err(error) => self.fail(source, error, output),
+        }
+    }
+
+    /// The display name of what was summoned, or why nothing was.
+    fn summon(
+        &mut self,
+        source: &Source,
+        kind: EntityType,
+        pos: Option<Vec3>,
+        nbt: Option<&Compound>,
+    ) -> Result<Text, Text> {
+        // `canSummon`.
+        if matches!(kind.name(), "minecraft:player" | "minecraft:fishing_bobber") {
+            let refused = Text::translatable("entity.not_summonable");
+            return Err(refused.arg(Text::literal(kind.name())));
+        }
+        let sender = source.player.and_then(|id| self.players.get(&id));
+        let at = sender.map_or_else(
+            || self.rules.spawn.pos.map(f64::from),
+            |playing| playing.player.position,
+        );
+        let turned = sender.map_or([0.0; 2], |playing| {
+            [playing.player.pitch, playing.player.yaw]
+        });
+        let position = pos.map_or(at, |pos| pos.place(at, turned));
+        if !spawnable(position) {
+            return Err(Text::translatable("commands.summon.invalidPosition"));
+        }
+        let failed = || Text::translatable("commands.summon.failed");
+        let entity = match nbt {
+            // Without data, the creature is made as `finalizeSpawn` does.
+            None => {
+                let species = Species::of(kind.name()).ok_or_else(failed)?;
+                Entity::from(self.new_mob(species, position))
+            }
+            Some(nbt) => {
+                // Passengers are not made.
+                if nbt.get("Passengers").is_some() {
+                    return Err(failed());
+                }
+                let mut data = nbt.clone();
+                data.insert("id", Tag::String(kind.name().into()));
+                data.insert("Pos", Tag::List(position.map(Tag::Double).to_vec()));
+                let spare = self.random_uuid();
+                let entity = Entity::load(self.last_entity_id + 1, &data, spare);
+                let entity = entity.ok_or_else(failed)?;
+                self.last_entity_id += 1;
+                entity
+            }
+        };
+        if self.entities.store.holds(entity.uuid()) {
+            return Err(Text::translatable("commands.summon.failed.uuid"));
+        }
+        let name = match &entity {
+            Entity::Item(item) => item_display_name(item),
+            Entity::Orb(orb) => {
+                let name = Text::translatable("entity.minecraft.experience_orb");
+                display_name(kind.name(), orb.uuid, name)
+            }
+            Entity::Mob(mob) => display_name(kind.name(), mob.uuid, mob_name(mob)),
+        };
+        self.add_entity(entity);
+        Ok(name)
+    }
+}

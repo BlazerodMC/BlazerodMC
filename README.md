@@ -30,7 +30,7 @@ BlazerodMC is a blazing fast Minecraft: Java Edition 26.4.1 server, written from
 | **Blocks** | Placing and breaking with drops, doors, buttons, crops, saplings which grow into trees, bamboo, kelp and vines, chorus, amethyst, leaves, ice and snow which form and melt, fire, water and lava, sponges, cauldrons, beds | Redstone, pistons |
 | **Inventory** | Crafting, stonecutter, smithing, chests, barrels, furnaces, creative menu | Other workstations |
 | **Player** | Hunger, falls, drowning, fire, lava, cactus and powder snow, armor, death and respawn, experience, sleeping, effects of food, drinks and potions, hits between players with critical hits and sweeping | Shields and special weapons, bows, splash potions and brewing |
-| **Creatures** | Items and experience orbs on the ground | Animals, monsters, villagers |
+| **Creatures** | Cows, made with `/summon`: they fall, sink and are saved. Items and experience orbs on the ground | Anything a cow does by itself, other animals, monsters, villagers |
 
 The exact state, behaviour by behaviour, is in [`docs/PARITY.md`](docs/PARITY.md).
 
@@ -84,7 +84,7 @@ Type `stop` to save and stop.
 | For | Commands |
 |---|---|
 | Players | `/help`, `/list`, `/me`, `/msg` |
-| Operators | `/effect`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/say`, `/time`, `/weather`, `/worldborder` |
+| Operators | `/effect`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/say`, `/summon`, `/time`, `/weather`, `/worldborder` |
 | Administration | `/op`, `/deop`, `/whitelist`, `/kick`, `/ban`, `/ban-ip`, `/pardon`, `/pardon-ip`, `/banlist`, `/save-all`, `/difficulty`, `/defaultgamemode`, `/setidletimeout`, `/seed`, `/stop` |
 
 In the console, name the player: `gamemode creative <name>`.

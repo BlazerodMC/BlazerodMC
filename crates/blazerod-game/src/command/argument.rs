@@ -1,7 +1,8 @@
 //! Brigadier's argument types.
 
 use blazerod_data::synced::{TIMELINE, WORLD_CLOCK};
-use blazerod_data::{CommandArgumentType, MobEffect, Registry};
+use blazerod_data::{CommandArgumentType, EntityType, MobEffect, Registry};
+use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_protocol::Identifier;
 use blazerod_protocol::commands::{Argument, Bounds, EntityFlags};
 use blazerod_text::Arg;
@@ -45,6 +46,12 @@ pub enum ArgumentType {
     Time(Option<i32>),
     /// `Vec2Argument`: two coordinates of the ground.
     Vec2,
+    /// `Vec3Argument`: a position.
+    Vec3,
+    /// `ResourceArgument` of the entity types, which suggests those to summon.
+    EntityType,
+    /// `CompoundTagArgument`.
+    Compound,
     /// `ResourceArgument` of the world clocks and of the timelines.
     Clock,
     Timeline,
@@ -100,6 +107,9 @@ pub enum Value {
     Vec2(Vec2),
     /// The bounds of a range, a missing one being open. At least one is there.
     IntRange(Option<i32>, Option<i32>),
+    Vec3(Vec3),
+    EntityType(EntityType),
+    Compound(Box<Compound>),
     /// The ranks of a world clock and of a timeline in their registries.
     Clock(usize),
     Timeline(usize),
@@ -136,6 +146,53 @@ impl Vec2 {
             }
         };
         placed.map(|at: f64| at as f32)
+    }
+}
+
+/// What [`ArgumentType::Vec3`] reads, to be placed by who runs the command.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Vec3 {
+    /// `x`, `y` and `z`, each with whether it is relative (`~`).
+    World([(bool, f64); 3]),
+    /// `^left ^up ^forwards`.
+    Local([f64; 3]),
+}
+
+impl Vec3 {
+    /// `Coordinates.getPosition` for a source at `at` with this `rotation`, pitch then yaw.
+    #[must_use]
+    pub fn place(self, at: [f64; 3], [pitch, yaw]: [f32; 2]) -> [f64; 3] {
+        match self {
+            Self::World(both) => std::array::from_fn(|axis| {
+                let (relative, value) = both[axis];
+                if relative { value + at[axis] } else { value }
+            }),
+            Self::Local([left, up, forwards]) => {
+                let angle = |degrees: f32| degrees * (std::f32::consts::PI / 180.0);
+                let (turn, tilt, above) = (angle(yaw + 90.0), angle(-pitch), angle(-pitch + 90.0));
+                let [y_cos, y_sin] = [mth::cos(turn), mth::sin(turn)];
+                let ahead = [
+                    y_cos * mth::cos(tilt),
+                    mth::sin(tilt),
+                    y_sin * mth::cos(tilt),
+                ];
+                let over = [
+                    y_cos * mth::cos(above),
+                    mth::sin(above),
+                    y_sin * mth::cos(above),
+                ];
+                let ahead = ahead.map(f64::from);
+                let over = over.map(f64::from);
+                // `forwards.cross(up).scale(-1)`.
+                let side: [f64; 3] = std::array::from_fn(|axis| {
+                    let (a, b) = ((axis + 1) % 3, (axis + 2) % 3);
+                    -(ahead[a] * over[b] - ahead[b] * over[a])
+                });
+                std::array::from_fn(|axis| {
+                    at[axis] + (ahead[axis] * forwards + over[axis] * up + side[axis] * left)
+                })
+            }
+        }
     }
 }
 
@@ -223,6 +280,9 @@ impl ArgumentType {
             Self::Item => Value::Item(Box::new(item::parse(reader)?)),
             Self::Effect => Value::Effect(effect(reader)?),
             Self::Vec2 => Value::Vec2(vec2(reader)?),
+            Self::Vec3 => Value::Vec3(vec3(reader)?),
+            Self::EntityType => Value::EntityType(entity_type(reader)?),
+            Self::Compound => Value::Compound(Box::new(compound(reader)?)),
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
             Self::Timeline => Value::Timeline(resource(reader, &TIMELINE.registry)?),
@@ -279,6 +339,12 @@ impl ArgumentType {
             ),
             Self::Time(min) => Argument::Time(Bounds { min, max: None }),
             Self::Vec2 => Argument::Vec2(true),
+            Self::Vec3 => Argument::Vec3(true),
+            Self::EntityType => Argument::Resource(
+                Identifier::parse(blazerod_data::EntityType::REGISTRY.name)
+                    .expect("a constant identifier"),
+            ),
+            Self::Compound => Argument::Plain(CommandArgumentType::NBT_COMPOUND_TAG),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Timeline => Argument::Resource(registry_name(&TIMELINE.registry)),
             Self::TimeMarker | Self::Sequence => {
@@ -371,12 +437,35 @@ fn time(reader: &mut Reader, min: Option<i32>) -> Result<i32, SyntaxError> {
     }
 }
 
-/// `Vec2Argument.parse`. An argument which lacks its second coordinate is wrong where it
-/// starts.
+/// `Vec2Argument.parse`.
 fn vec2(reader: &mut Reader) -> Result<Vec2, SyntaxError> {
+    let (local, both) = axes::<2>(reader, "argument.pos2d.incomplete", [true; 2])?;
+    Ok(match local {
+        true => Vec2::Local(both.map(|(_, value)| value)),
+        false => Vec2::World(both),
+    })
+}
+
+/// `Vec3Argument.parse`: a height which is a whole number is not moved to the middle.
+fn vec3(reader: &mut Reader) -> Result<Vec3, SyntaxError> {
+    let centered = [true, false, true];
+    let (local, both) = axes::<3>(reader, "argument.pos3d.incomplete", centered)?;
+    Ok(match local {
+        true => Vec3::Local(both.map(|(_, value)| value)),
+        false => Vec3::World(both),
+    })
+}
+
+/// `N` coordinates of the same kind, and whether they are local. An argument which lacks one is
+/// wrong where it starts.
+fn axes<const N: usize>(
+    reader: &mut Reader,
+    incomplete: &'static str,
+    centered: [bool; N],
+) -> Result<(bool, [(bool, f64); N]), SyntaxError> {
     let start = reader.cursor;
     let local = reader.peek() == Some(u16::from(b'^'));
-    let mut both = [(false, 0.0); 2];
+    let mut both = [(false, 0.0); N];
     for (axis, found) in both.iter_mut().enumerate() {
         let parted = match axis {
             0 => reader.peek().is_some(),
@@ -384,23 +473,49 @@ fn vec2(reader: &mut Reader) -> Result<Vec2, SyntaxError> {
         };
         if !parted {
             reader.cursor = start;
-            return Err(SyntaxError::new("argument.pos2d.incomplete", start));
+            return Err(SyntaxError::new(incomplete, start));
         }
-        reader.cursor += axis;
+        reader.cursor += usize::from(axis > 0);
         *found = match local {
             true => (true, local_coordinate(reader, start)?),
-            false => world_coordinate(reader)?,
+            false => world_coordinate(reader, centered[axis])?,
         };
     }
-    Ok(match local {
-        true => Vec2::Local(both.map(|(_, value)| value)),
-        false => Vec2::World(both),
+    Ok((local, both))
+}
+
+/// `ResourceArgument.parse` of the entity types.
+fn entity_type(reader: &mut Reader) -> Result<EntityType, SyntaxError> {
+    let id = item::identifier(reader)?;
+    EntityType::from_name(id.as_str()).ok_or_else(|| {
+        let error = SyntaxError::new("argument.resource.not_found", reader.cursor);
+        error
+            .arg(id.as_str().to_owned())
+            .arg(EntityType::REGISTRY.name.to_owned())
     })
+}
+
+/// `CompoundTagArgument.parse`.
+fn compound(reader: &mut Reader) -> Result<Compound, SyntaxError> {
+    let start = reader.cursor;
+    let found = snbt::parse_argument(reader.input, start);
+    let (tag, end) = found.map_err(|error| {
+        let found = SyntaxError::new(error.key, error.cursor);
+        match error.arg {
+            Some(arg) => found.arg(arg.into_owned()),
+            None => found,
+        }
+    })?;
+    reader.cursor = end;
+    match tag {
+        Tag::Compound(compound) => Ok(compound),
+        _ => Err(SyntaxError::new("argument.nbt.expected.compound", end)),
+    }
 }
 
 /// `WorldCoordinate.parseDouble`: a whole number which is not relative is the middle of its
 /// block.
-fn world_coordinate(reader: &mut Reader) -> Result<(bool, f64), SyntaxError> {
+fn world_coordinate(reader: &mut Reader, centered: bool) -> Result<(bool, f64), SyntaxError> {
     match reader.peek() {
         None => {
             let key = "argument.pos.missing.double";
@@ -416,7 +531,7 @@ fn world_coordinate(reader: &mut Reader) -> Result<(bool, f64), SyntaxError> {
     let start = reader.cursor;
     let mut value = coordinate(reader)?;
     let number = &reader.input[start..reader.cursor];
-    if !relative && !number.contains(&u16::from(b'.')) {
+    if centered && !relative && !number.contains(&u16::from(b'.')) {
         value += 0.5;
     }
     Ok((relative, value))

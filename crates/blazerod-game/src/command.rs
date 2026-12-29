@@ -12,7 +12,7 @@ mod suggest;
 mod tree;
 mod usage;
 
-pub use argument::{ArgumentType, Offer, Value, Vec2};
+pub use argument::{ArgumentType, Offer, Value, Vec2, Vec3};
 pub use item::ItemInput;
 pub use parse::{Parsed, Stage};
 pub use reader::SyntaxError;

@@ -98,7 +98,7 @@ pub(super) const OPERATIONS: [&str; 3] =
 pub(crate) type Synced = (f64, Vec<(Identifier, usize, f64)>);
 
 /// The entry of `name` among `attributes`: the base, then the modifiers. A repeat replaces.
-fn entry(attributes: Option<&Tag>, name: &str, mut base: f64) -> Synced {
+pub(crate) fn entry(attributes: Option<&Tag>, name: &str, mut base: f64) -> Synced {
     let mut modifiers: Vec<(Identifier, usize, f64)> = Vec::new();
     let Some(Tag::List(list)) = attributes else {
         return (base, modifiers);

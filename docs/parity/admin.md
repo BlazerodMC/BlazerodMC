@@ -222,7 +222,7 @@
 | ADM-0218 | Command suggestion `available_sounds` | reports/registries.json (command_suggestion_type) | #232 | todo | | |
 | ADM-0219 | Command suggestion `literal` | reports/registries.json (command_suggestion_type) | #232 | todo | | |
 | ADM-0220 | Command suggestion `post_effects` | reports/registries.json (command_suggestion_type) | #232 | todo | | |
-| ADM-0221 | Command suggestion `summonable_entities` | reports/registries.json (command_suggestion_type) | #232 | todo | | |
+| ADM-0221 | Command suggestion `summonable_entities` | reports/registries.json (command_suggestion_type) | #232 | done | | `the_packets_are_those_of_vanilla` |
 | ADM-0222 | `/advancement` command | reports/commands.json | #253 | todo | | |
 | ADM-0223 | `/attribute` command | reports/commands.json | #253 | todo | | |
 | ADM-0224 | `/ban` command | reports/commands.json | #253 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
@@ -537,7 +537,7 @@
 | ADM-0533 | Rotation argument: yaw then pitch, absolute or relative | commands/arguments/coordinates/RotationArgument.java parse | #227 | todo | | |
 | ADM-0534 | Axes argument (xyz without duplicates) for alignment | commands/arguments/coordinates/SwizzleArgument.java parse | #227 | todo | | |
 | ADM-0535 | Function argument: identifier or #tag with unknown function or tag errors | commands/arguments/item/FunctionArgument.java parse | #228 | todo | | |
-| ADM-0536 | Resource argument: refusal of non-summonable entities | commands/arguments/ResourceArgument.java getSummonableEntityType | #227 | todo | | |
+| ADM-0536 | Resource argument: refusal of non-summonable entities | commands/arguments/ResourceArgument.java getSummonableEntityType | #227 | done | | `summon_takes_data_and_refuses_what_it_cannot_make` |
 | ADM-0537 | Recipe argument: refusal of special recipes that cannot be learned | commands/arguments/ResourceArgument.java getLearnableRecipe | #227 | todo | | |
 | ADM-0538 | Resource selector with * and ? wildcards, minecraft namespace by default, error if no result | commands/arguments/ResourceSelectorArgument.java selectFromRegistry | #227 | todo | | |
 | ADM-0539 | Durations with units d, s, t, min/max bounds and rounding to ticks | commands/arguments/TimeArgument.java parse | #227 | done | #662 | `game::commands::time::tests::a_time_is_read_as_ticks` |

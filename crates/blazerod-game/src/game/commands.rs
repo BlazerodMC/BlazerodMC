@@ -1,8 +1,8 @@
 //! The commands of the console and of the players: `Commands.performCommand` over the engine
 //! of [`crate::command`], with `ban`, `ban-ip`, `banlist`, `defaultgamemode`,
 //! `deop`, `difficulty`, `effect`, `gamemode`, `give`,
-//! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `random`, `say`, `stop`
-//! `whitelist`, `seed`, `save-all`, `save-off`, `save-on`, `setidletimeout` and `time`.
+//! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `random`, `say`, `stop`,
+//! `summon`, `whitelist`, `seed`, `save-all`, `save-off`, `save-on`, `setidletimeout` and `time`.
 //! Vanilla's execution queue is not needed until a command forks.
 
 use std::collections::HashMap;
@@ -35,6 +35,7 @@ mod kill;
 mod random;
 mod selector;
 mod settings;
+mod summon;
 mod time;
 mod weather;
 mod world_border;
@@ -120,6 +121,7 @@ enum Action {
     Random(random::Random),
     Say,
     Stop,
+    Summon,
     /// `op`, `deop`, `whitelist add`, `whitelist remove` and `pardon`.
     Change(Offer),
     Kick,
@@ -229,6 +231,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     let seed = tree.literal(root, "seed");
     tree.require(seed, 2);
     tree.executes(seed, Action::Seed);
+    summon::register(&mut tree, root);
     time::register(&mut tree, root);
     weather::register(&mut tree, root);
     world_border::register(&mut tree, root);
@@ -598,6 +601,7 @@ impl Game {
                 };
                 self.kill_command(source, targets, output);
             }
+            Some(Action::Summon) => self.summon_command(source, &stage.arguments, output),
             Some(Action::List) => self.list(source, false, output),
             Some(Action::ListUuids) => self.list(source, true, output),
             // A player's message argument must be signed.

@@ -56,7 +56,7 @@
 | SPN-0052 | Immediate despawn beyond the category distance from the nearest player, unless persistent | world/entity/Mob.java checkDespawn | #170 | todo | | |
 | SPN-0053 | Random despawn 1/800 after 600 ticks of inaction beyond 32 blocks; counter reset within 32 blocks | world/entity/Mob.java checkDespawn | #170 | todo | | |
 | SPN-0054 | Implicit persistence of passenger or leashed mobs (and per-type cases through requiresCustomPersistence) | world/entity/Mob.java requiresCustomPersistence | #170 | todo | | |
-| SPN-0055 | Common finalizeSpawn: random follow_range bonus (triangle 0.11485) and 5% left-handed | world/entity/Mob.java finalizeSpawn | #170 | todo | | |
+| SPN-0055 | Common finalizeSpawn: random follow_range bonus (triangle 0.11485) and 5% left-handed | world/entity/Mob.java finalizeSpawn | #170 | done | | `a_cow_is_written_with_its_chunk_and_read_back` |
 | SPN-0056 | Armor on spawn: 15% × special difficulty multiplier, drawn material, random stop per piece (stricter in hard) | world/entity/Mob.java populateDefaultEquipmentSlots | #170 | todo | | |
 | SPN-0057 | Enchantment of the weapon (25%) and armor (50%) × special multiplier, through the mob_spawn_equipment provider | world/entity/Mob.java enchantSpawnedEquipment | #170 | todo | | |
 | SPN-0058 | Equipment on spawn and despawn through equipment tables (EquipmentTable + drop chances) | world/entity/Mob.java equip | #170 | todo | | |

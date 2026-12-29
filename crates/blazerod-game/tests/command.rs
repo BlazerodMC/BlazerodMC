@@ -80,6 +80,9 @@ fn value(value: &Value) -> String {
         Value::IntRange(min, max) => format!("r{min:?}{max:?}"),
         Value::Clock(v) => format!("c{v}"),
         Value::Timeline(v) => format!("y{v}"),
+        Value::Vec3(v) => format!("w{v:?}"),
+        Value::EntityType(v) => format!("n{}", v.name()),
+        Value::Compound(v) => format!("o{v:?}"),
     }
 }
 
