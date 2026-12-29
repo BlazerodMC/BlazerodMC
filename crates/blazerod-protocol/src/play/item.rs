@@ -286,7 +286,12 @@ impl ItemStack {
         stack
     }
 
-    fn encode_template(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+    /// A template on its own, outside a component.
+    pub(crate) fn read_template(reader: &mut Reader) -> Result<Self, Error> {
+        Self::decode_template(reader, &mut Budget::new())
+    }
+
+    pub(crate) fn encode_template(&self, out: &mut Vec<u8>) -> Result<(), Error> {
         VarInt(self.item.id().into()).encode(out)?;
         VarInt(self.count).encode(out)?;
         self.encode_patch(out)
@@ -365,7 +370,7 @@ impl<'a> Decode<'a> for DataComponentType {
     }
 }
 
-fn decode_item(reader: &mut Reader) -> Result<Item, Error> {
+pub(crate) fn decode_item(reader: &mut Reader) -> Result<Item, Error> {
     let id = reader.var_int()?;
     u16::try_from(id)
         .ok()

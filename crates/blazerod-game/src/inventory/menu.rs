@@ -15,9 +15,11 @@ use super::{Inventory, MAIN_SLOTS, OFFHAND, SLOTS, Slot, Stack};
 
 mod container;
 mod crafting;
+mod stonecutter;
 pub(crate) use crafting::BUILD_BUDGET;
 use crafting::grid_of;
 pub(super) use crafting::{GRIDS, Transmuted};
+pub(crate) use stonecutter::{Bench, recipes_sent};
 
 /// Slots of `InventoryMenu`, and those of the armor and the off hand.
 pub const MENU_SLOTS: usize = 46;
@@ -306,7 +308,9 @@ impl Inventory {
     pub(crate) fn slot_at(&self, menu: usize) -> Option<usize> {
         if self.container_len() > 0 {
             container::index(self.container_len(), menu)
-        } else if self.table {
+        } else if let Some(Bench::Stonecutter(_)) = self.bench {
+            stonecutter::index(menu)
+        } else if self.bench.is_some() {
             table_index(menu)
         } else {
             index(menu)
@@ -556,6 +560,7 @@ impl Inventory {
         let count = moving.count;
         let equips = moving.kind.equips.as_deref();
         let worn = ARMOR.iter().position(|&name| equips == Some(name));
+        let table = self.bench == Some(Bench::Table);
         // The destinations, as menu slots.
         let grid = grid_of(slot);
         let container = self.container_len();
@@ -573,8 +578,21 @@ impl Inventory {
             // from the end of the hotbar.
             _ if container > 0 && menu < container => container..self.menu_len(),
             _ if container > 0 => 0..container,
-            _ if self.table && menu >= TABLE_STORAGE => 1..TABLE_STORAGE,
-            _ if self.table => TABLE_STORAGE..MENU_SLOTS,
+            // `StonecutterMenu.quickMoveStack`: what it cuts goes to the input and nowhere else.
+            _ if let Some(Bench::Stonecutter(_)) = self.bench => match menu {
+                stonecutter::INPUT | stonecutter::RESULT => {
+                    stonecutter::STORAGE..stonecutter::SLOTS
+                }
+                _ if stonecutter::accepts(moving.kind.item) => {
+                    stonecutter::INPUT..stonecutter::INPUT + 1
+                }
+                stonecutter::STORAGE..stonecutter::HOTBAR => {
+                    stonecutter::HOTBAR..stonecutter::SLOTS
+                }
+                _ => stonecutter::STORAGE..stonecutter::HOTBAR,
+            },
+            _ if table && menu >= TABLE_STORAGE => 1..TABLE_STORAGE,
+            _ if table => TABLE_STORAGE..MENU_SLOTS,
             _ if menu < 9 => 9..45,
             Some(armor) if self.slots[armor] == Slot::Empty => {
                 let menu = CRAFTING + 39 - armor;
@@ -592,7 +610,7 @@ impl Inventory {
         };
         self.move_to(&mut moving, destination, back);
         // What the grid of a table takes nothing of goes between the storage and the hotbar.
-        if self.table && menu >= TABLE_STORAGE && moving.count == count {
+        if table && menu >= TABLE_STORAGE && moving.count == count {
             let other = if menu < TABLE_HOTBAR {
                 TABLE_HOTBAR..MENU_SLOTS
             } else {

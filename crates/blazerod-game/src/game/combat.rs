@@ -33,8 +33,8 @@ const REACH_LEEWAY: f64 = 3.0;
 const CHARGE_LEEWAY: f64 = 5.0;
 /// What a game mode of creative adds to the reach on entities.
 const CREATIVE_REACH: f64 = 2.0;
-/// The knockback of any hit which has one.
-const HURT_KNOCKBACK: f64 = 0.4;
+/// The knockback of any hit which has one: a 32 bit number in vanilla.
+const HURT_KNOCKBACK: f64 = 0.4_f32 as f64;
 /// What a hit of a sprinting player adds to the knockback of the weapon.
 const SPRINT_KNOCKBACK: f32 = 0.5;
 /// `ClientboundAnimatePacket.CRITICAL_HIT`.

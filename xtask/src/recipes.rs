@@ -228,5 +228,45 @@ pub fn generate(
         writeln!(code, "(Item({item}), Item({remainder})),")?;
     }
     code.push_str("];\n");
+    stonecutting(&mut code, &sorted, &items)?;
     Ok(code)
+}
+
+/// The `stonecutting` recipes, in the same order. An ingredient given by a tag is refused: the
+/// packet of the recipes would have to name it.
+fn stonecutting(
+    code: &mut String,
+    recipes: &[(String, &str, &str, Value)],
+    items: &Items,
+) -> Result {
+    code.push_str("pub static STONECUTTING: &[StonecuttingRecipe] = &[\n");
+    for (_, _, name, recipe) in recipes {
+        if recipe["type"] != "minecraft:stonecutting" {
+            continue;
+        }
+        let fields = recipe.as_object().ok_or("object expected")?;
+        let result = recipe["result"].as_object().ok_or("result expected")?;
+        let tag = recipe["ingredient"]
+            .as_str()
+            .is_some_and(|name| name.starts_with('#'));
+        if tag
+            || fields
+                .keys()
+                .any(|key| !["type", "ingredient", "result"].contains(&key.as_str()))
+            || result.keys().any(|key| key != "id" && key != "count")
+        {
+            return Err(format!("{name}: a stonecutting recipe of another shape").into());
+        }
+        let ingredient = items.ingredient(&recipe["ingredient"])?;
+        let id = recipe["result"]["id"].as_str().ok_or("name expected")?;
+        let count = recipe["result"]["count"].as_u64().unwrap_or(1);
+        writeln!(
+            code,
+            "StonecuttingRecipe {{ name: {name:?}, ingredient: {ingredient}, result: Item({}), \
+             count: {count} }},",
+            items.id(id)?
+        )?;
+    }
+    code.push_str("];\n");
+    Ok(())
 }

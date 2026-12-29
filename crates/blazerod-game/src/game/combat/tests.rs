@@ -748,3 +748,13 @@ fn the_known_movement_is_that_of_the_latest_tick() {
     game.input(attacker, Input::TickEnd).unwrap();
     assert_eq!(game.players[&attacker].known_movement, [0.0; 3]);
 }
+
+#[test]
+fn the_knockback_of_a_hit_is_the_32_bit_one_of_vanilla() {
+    let (mut game, _, victim) = duel();
+    let west = [EAST[0] - 1.0, FLOOR, EAST[2]];
+    game.default_knockback(victim, Some(west));
+    let thrown = game.players[&victim].body.velocity;
+    // Sideways as widened, upward held by a 64 bit bound.
+    assert_eq!(thrown, [f64::from(0.4_f32), 0.4, 0.0]);
+}

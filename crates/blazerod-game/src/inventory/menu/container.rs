@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use super::super::stack::Kind;
-use super::{Inventory, Slot, Stack};
+use super::{Bench, Inventory, Slot, Stack, stonecutter};
 use crate::inventory::ALL;
 
 /// Menu slot `menu` of a window over a container of `len` slots, in [`Inventory::slots`].
@@ -28,19 +28,20 @@ impl Inventory {
     /// The slots of the open window.
     #[must_use]
     pub fn menu_len(&self) -> usize {
-        match self.container_len() {
-            0 => super::MENU_SLOTS,
-            slots => slots + 36,
+        match (self.bench, self.container_len()) {
+            (Some(Bench::Stonecutter(_)), _) => stonecutter::SLOTS,
+            (_, 0) => super::MENU_SLOTS,
+            (_, slots) => slots + 36,
         }
     }
 
     /// Whether a window other than the inventory's is open.
     pub(crate) fn window_open(&self) -> bool {
-        self.table || self.container_len() > 0
+        self.bench.is_some() || self.container_len() > 0
     }
 
     pub(super) fn close_window(&mut self) {
-        self.table = false;
+        self.bench = None;
         self.furnace = None;
         self.slots.truncate(ALL);
     }
@@ -76,10 +77,9 @@ impl Inventory {
     }
 
     /// `ServerPlayer.openMenu` of a chest or a barrel holding `held`: as for a crafting table
-    /// ([`Inventory::open_table`]), the cursor goes back first. Returns what does not fit.
+    /// ([`Inventory::open_bench`]), the cursor goes back first. Returns what does not fit.
     pub(crate) fn open_container(&mut self, selected: usize, held: &mut [Slot]) -> Vec<Stack> {
-        let left = self.open_table(selected);
-        self.close_window();
+        let left = self.close_for_open(selected);
         self.show_container(held);
         left
     }
