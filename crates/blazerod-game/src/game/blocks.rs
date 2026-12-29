@@ -1,0 +1,326 @@
+//! What the watchers of a chunk learn of its changed blocks, once per tick
+//! (`ChunkHolder.broadcastChanges`), and the particles of the destroyed ones.
+
+use blazerod_data::{Block, BlockState};
+use std::collections::{BTreeMap, BTreeSet};
+
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::clientbound::{BlockUpdate, LevelEvent, SectionBlocksUpdate};
+use blazerod_protocol::{BlockPos, List, VarInt, VarLong};
+use blazerod_world::ChunkPos;
+
+use super::place::BLOCKS_SOURCE;
+use super::{Game, Out, encoded};
+use crate::chunk_levels::BLOCK_TICKING_LEVEL;
+use crate::chunk_packet::encode_light_update;
+use crate::collision::BlockView;
+use crate::container;
+
+/// `LevelEvent.PARTICLES_DESTROY_BLOCK`, its data being the destroyed state.
+const DESTROY_PARTICLES: i32 = 2001;
+/// How far a level event is heard (`ServerLevel.levelEvent`).
+const EVENT_RANGE: f64 = 64.0;
+
+/// `SectionPos.asLong`.
+fn packed(x: i32, y: i32, z: i32) -> i64 {
+    (i64::from(x) & 0x3f_ffff) << 42 | (i64::from(z) & 0x3f_ffff) << 20 | (i64::from(y) & 0xf_ffff)
+}
+
+impl Game {
+    /// `blockTicks.tick` in `ServerLevel.tick`: the due ticks of the chunks which tick blocks.
+    pub(super) fn tick_blocks(&mut self) {
+        let tickets = &self.tickets;
+        // The full status of a chunk is that of its loading level, what runs that of its
+        // simulation level.
+        let starting = |at| tickets.levels(at).loading <= BLOCK_TICKING_LEVEL;
+        let ticking = |at| tickets.levels(at).simulation <= BLOCK_TICKING_LEVEL;
+        for (at, tick) in self.chunks.due_ticks(self.time, starting, ticking) {
+            // Barrels and chests count who looks into them.
+            if container::kind(tick.kind).is_some() {
+                let [x, y, z] = tick.pos;
+                let there = self.chunks.block_state(x, y, z);
+                if there.is_some_and(|state| state.block() == tick.kind) {
+                    self.recheck_openers(tick.pos);
+                }
+                continue;
+            }
+            if tick.kind == Block::FIRE {
+                self.tick_fire(tick.pos);
+                continue;
+            }
+            if let Some(sound) = self.chunks.tick_block(at, tick) {
+                let at = tick.pos.map(|c| f64::from(c) + 0.5);
+                self.play_sound(None, at, sound, BLOCKS_SOURCE, 1.0, 1.0);
+            }
+        }
+    }
+
+    /// `light_update` of the sections changed since the last tick, only to the players who have
+    /// the chunk at the edge of what they see: the others compute its light themselves
+    /// (`ChunkHolder.broadcastChanges`, `ChunkMap.isChunkOnTrackedBorder`).
+    pub(super) fn send_light_changes(&mut self) {
+        for (pos, changed) in self.chunks.take_relit() {
+            let Some(chunk) = self.chunks.sendable(pos) else {
+                continue;
+            };
+            let mut bytes = Vec::new();
+            let (sky, block) = (Some(&changed.sky[..]), Some(&changed.block[..]));
+            if encode_light_update(pos, &chunk.light, sky, block, &mut bytes).is_err() {
+                continue;
+            }
+            let out = Out::Packet(bytes.into());
+            for playing in self.players.values_mut() {
+                if playing.chunks.is_on_border(pos) {
+                    playing.out.push(out.clone());
+                }
+            }
+        }
+    }
+
+    pub(super) fn send_block_changes(&mut self) {
+        // Vanilla sends the particles as the block is destroyed, so before the tick's blocks.
+        self.spill_removed();
+        let destroyed = std::mem::take(&mut self.chunks.destroyed);
+        self.drop_destroyed(&destroyed);
+        let soaked = std::mem::take(&mut self.chunks.soaked);
+        self.drop_destroyed(&soaked);
+        // `destroyBlock` of a fire breaks nothing to see.
+        let broken = |state: &BlockState| !matches!(state.block(), Block::FIRE | Block::SOUL_FIRE);
+        for (pos, state) in destroyed.into_iter().filter(|(_, state)| broken(state)) {
+            self.level_event(DESTROY_PARTICLES, pos, state.id().into());
+        }
+        // By chunk, then by section: each position once, with its state now.
+        let mut sections: BTreeMap<(i32, i32, i32), BTreeSet<[i32; 3]>> = BTreeMap::new();
+        for [x, y, z] in std::mem::take(&mut self.chunks.block_changes) {
+            let section = (x >> 4, z >> 4, y >> 4);
+            sections.entry(section).or_default().insert([x, y, z]);
+        }
+        for ((x, z, y), positions) in sections {
+            let state = |[x, y, z]: [i32; 3]| {
+                let state = self.chunks.block_state(x, y, z)?;
+                Some(([x, y, z], state.id()))
+            };
+            let changes: Vec<_> = positions.into_iter().filter_map(state).collect();
+            let packet = match changes[..] {
+                [] => continue,
+                [([x, y, z], state)] => Clientbound::BlockUpdate(BlockUpdate {
+                    position: BlockPos { x, y, z },
+                    state: VarInt(state.into()),
+                }),
+                _ => Clientbound::SectionBlocksUpdate(SectionBlocksUpdate {
+                    section: packed(x, y, z),
+                    changes: List(
+                        changes
+                            .iter()
+                            .map(|&(at, state)| change(at, state))
+                            .collect(),
+                    ),
+                }),
+            };
+            let Ok(out) = encoded(&packet) else {
+                continue;
+            };
+            let pos = ChunkPos { x, z };
+            for playing in self.players.values_mut() {
+                if playing.chunks.is_tracked(pos) {
+                    playing.out.push(out.clone());
+                }
+            }
+        }
+    }
+
+    pub(super) fn level_event(&mut self, event: i32, [x, y, z]: [i32; 3], data: i32) {
+        let packet = Clientbound::LevelEvent(LevelEvent {
+            event,
+            position: BlockPos { x, y, z },
+            data,
+            global: false,
+        });
+        let Ok(out) = encoded(&packet) else {
+            return;
+        };
+        for playing in self.players.values_mut() {
+            let away = playing.player.position.iter().zip([x, y, z]);
+            let squared: f64 = away.map(|(&at, c)| (f64::from(c) - at).powi(2)).sum();
+            if squared < EVENT_RANGE * EVENT_RANGE {
+                playing.out.push(out.clone());
+            }
+        }
+    }
+}
+
+/// One entry of `section_blocks_update`.
+fn change([x, y, z]: [i32; 3], state: u16) -> VarLong {
+    let local = (x & 15) << 8 | (z & 15) << 4 | (y & 15);
+    VarLong(i64::from(state) << 12 | i64::from(local))
+}
+
+#[cfg(test)]
+mod tests {
+    use blazerod_data::Block;
+    use blazerod_data::packets::play::clientbound as ids;
+    use blazerod_world::light::ChangedSections;
+    use blazerod_world::save::GameType;
+
+    use super::*;
+    use crate::game::movement::tests::{FLOOR, arrive, world};
+    use crate::game::{Input, Out};
+    use crate::world_change::UPDATE_ALL;
+
+    fn told(game: &mut Game, id: i32) -> Vec<Clientbound<'static>> {
+        use blazerod_data::packets::play::clientbound as ids;
+        let read = |out: Out| {
+            let Out::Packet(body) = out else {
+                return None;
+            };
+            let wanted = [
+                ids::BLOCK_UPDATE,
+                ids::SECTION_BLOCKS_UPDATE,
+                ids::LEVEL_EVENT,
+            ];
+            let kind = body.first().copied()?;
+            if !wanted.contains(&kind.into()) {
+                return None;
+            }
+            // These three packets borrow nothing: a leaked body keeps the signature simple.
+            Clientbound::decode(body.to_vec().leak()).ok()
+        };
+        game.take_out(id).into_iter().filter_map(read).collect()
+    }
+
+    #[test]
+    fn a_light_change_is_only_told_to_those_at_the_edge_of_whom_it_is() {
+        let (mut game, id) = world(GameType::Survival, &[]);
+        game.take_out(id);
+        let mut changed = ChangedSections::default();
+        changed.block[0] = 0b10;
+        let told = |game: &mut Game, x| {
+            game.chunk_relit(ChunkPos { x, z: 0 }, &changed);
+            game.tick();
+            let light = |out: &Out| matches!(out, Out::Packet(body) | Out::Signed(body, _) if i32::from(body[0]) == ids::LIGHT_UPDATE);
+            game.take_out(id).iter().filter(|out| light(out)).count()
+        };
+        // The chunk of the player is inside what it is sent, the next one at its edge.
+        assert_eq!(told(&mut game, 0), 0);
+        assert_eq!(told(&mut game, 1), 1);
+        assert_eq!(told(&mut game, 2), 0);
+        // The light of a tick comes before its blocks.
+        let glass = Block::GLASS.default_state();
+        assert!(
+            game.chunks
+                .change_block([16, FLOOR as i32, 0], glass, UPDATE_ALL)
+        );
+        game.chunk_relit(ChunkPos { x: 1, z: 0 }, &changed);
+        game.tick();
+        let wanted = [ids::LIGHT_UPDATE, ids::BLOCK_UPDATE];
+        let sent: Vec<i32> = game
+            .take_out(id)
+            .into_iter()
+            .filter_map(|out| match out {
+                Out::Packet(body) | Out::Signed(body, _) => Some(i32::from(body[0])),
+                _ => None,
+            })
+            .filter(|kind| wanted.contains(kind))
+            .collect();
+        assert_eq!(sent, wanted);
+    }
+
+    #[test]
+    fn a_tick_tells_the_watchers_what_changed_and_what_broke() {
+        let y = FLOOR as i32;
+        let (mut game, id) = world(GameType::Survival, &[]);
+        let torch = Block::TORCH.default_state();
+        let air = Block::AIR.default_state();
+        let stone = Block::STONE.default_state();
+        assert!(game.chunks.change_block([2, y, 0], torch, UPDATE_ALL));
+        assert!(told(&mut game, id).is_empty());
+        game.tick();
+        let one = BlockUpdate {
+            position: BlockPos { x: 2, y, z: 0 },
+            state: VarInt(torch.id().into()),
+        };
+        assert_eq!(told(&mut game, id), [Clientbound::BlockUpdate(one)]);
+        // The floor under it goes: both positions in one packet, and the particles of the torch.
+        assert!(game.chunks.change_block([2, y - 1, 0], air, UPDATE_ALL));
+        game.tick();
+        let section = packed(0, (y - 1) >> 4, 0);
+        assert_eq!((y - 1) >> 4, y >> 4, "one section");
+        let changes = [[2, y - 1, 0], [2, y, 0]].map(|at| change(at, air.id()));
+        let both = SectionBlocksUpdate {
+            section,
+            changes: List(changes.to_vec()),
+        };
+        let particles = LevelEvent {
+            event: DESTROY_PARTICLES,
+            position: BlockPos { x: 2, y, z: 0 },
+            data: torch.id().into(),
+            global: false,
+        };
+        assert_eq!(
+            told(&mut game, id),
+            [
+                Clientbound::LevelEvent(particles),
+                Clientbound::SectionBlocksUpdate(both)
+            ]
+        );
+        // Unchanged, nothing is written nor told.
+        assert!(!game.chunks.change_block([2, y, 0], air, UPDATE_ALL));
+        // Without `UPDATE_CLIENTS`, stored and nothing said.
+        assert!(game.chunks.change_block([2, y, 0], stone, 0));
+        game.tick();
+        assert!(told(&mut game, id).is_empty());
+    }
+
+    #[test]
+    fn a_section_is_written_as_vanilla_writes_it() {
+        let (mut game, id) = world(GameType::Survival, &[]);
+        // A second player, who has gone and no longer has these chunks.
+        let away = arrive(&mut game, GameType::Survival, 2);
+        game.players
+            .get_mut(&away)
+            .unwrap()
+            .place([1000.5, FLOOR, 1000.5]);
+        game.update_view(away);
+        // The rest of the chunks around the first player.
+        for _ in 0..8 {
+            game.input(id, Input::ChunkBatch(64.0)).unwrap();
+            game.tick();
+        }
+        game.take_out(id);
+        game.take_out(away);
+        let stone = Block::STONE.default_state();
+        assert!(game.chunks.change_block([-3, -57, -26], stone, UPDATE_ALL));
+        assert!(game.chunks.change_block([-2, -52, -23], stone, UPDATE_ALL));
+        game.tick();
+        // `SectionPos.asLong(-1, -4, -2)` and state 1 at (13, 7, 6) and (14, 12, 9), from vanilla.
+        let both = SectionBlocksUpdate {
+            section: -1_048_580,
+            changes: List(vec![VarLong(0x1d67), VarLong(0x1e9c)]),
+        };
+        assert_eq!(
+            told(&mut game, id),
+            [Clientbound::SectionBlocksUpdate(both)]
+        );
+        assert!(told(&mut game, away).is_empty());
+    }
+
+    #[test]
+    fn particles_reach_64_blocks() {
+        let y = FLOOR as i32;
+        for (x, heard) in [(65.0, 1), (68.0, 0)] {
+            let (mut game, id) = world(GameType::Survival, &[]);
+            let torch = Block::TORCH.default_state();
+            assert!(game.chunks.change_block([2, y, 0], torch, UPDATE_ALL));
+            game.players.get_mut(&id).unwrap().place([x, FLOOR, 0.5]);
+            game.take_out(id);
+            let air = Block::AIR.default_state();
+            game.chunks.change_block([2, y - 1, 0], air, UPDATE_ALL);
+            game.send_block_changes();
+            let particles = told(&mut game, id)
+                .into_iter()
+                .filter(|packet| matches!(packet, Clientbound::LevelEvent(_)))
+                .count();
+            assert_eq!(particles, heard, "{x}");
+        }
+    }
+}

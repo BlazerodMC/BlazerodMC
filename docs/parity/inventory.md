@@ -1,0 +1,131 @@
+# Parity: Inventories
+
+| ID | Description | Source | Issue | Status | PR | Test |
+|---|---|---|---|---|---|---|
+| INV-0001 | `anvil` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0002 | `beacon` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0003 | `blast_furnace` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0004 | `brewing_stand` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0005 | `cartography_table` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0006 | `crafter_3x3` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0007 | `crafting` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0008 | `enchantment` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0009 | `furnace` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0010 | `generic_3x3` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0011 | `generic_9x1` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0012 | `generic_9x2` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0013 | `generic_9x3` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0014 | `generic_9x4` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0015 | `generic_9x5` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0016 | `generic_9x6` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0017 | `grindstone` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0018 | `hopper` menu | reports/registries.json (menu) | #71 | todo | | |
+| INV-0019 | `jukebox` menu | reports/registries.json (menu) | #71 | todo | | |
+| INV-0020 | `lectern` menu | reports/registries.json (menu) | #71 | todo | | |
+| INV-0021 | `loom` menu | reports/registries.json (menu) | #71 | todo | | |
+| INV-0022 | `merchant` menu | reports/registries.json (menu) | #71 | todo | | |
+| INV-0023 | `shulker_box` menu | reports/registries.json (menu) | #71 | todo | | |
+| INV-0024 | `smithing` menu | reports/registries.json (menu) | #71 | todo | | |
+| INV-0025 | `smoker` menu | reports/registries.json (menu) | #71 | todo | | |
+| INV-0026 | `stonecutter` menu | reports/registries.json (menu) | #71 | todo | | |
+| INV-0027 | Container click: menu ID, validity, slot index; spectator or dead = resynchronization | server/network/ServerGamePacketListenerImpl.java handleContainerClick | #71 | done | #404 | `game::visibility::tests::equipment::only_a_click_vanilla_answers_is_answered` |
+| INV-0028 | Diverging state ID: full resynchronization, otherwise differential from the client's hashes | server/network/ServerGamePacketListenerImpl.java handleContainerClick | #71 | todo | | |
+| INV-0029 | Creative slot: valid slots 1-45 and stack size, dropping limited by anti-spam | server/network/ServerGamePacketListenerImpl.java handleSetCreativeModeSlot | #71 | todo | | |
+| INV-0030 | Menu button validated then broadcast | server/network/ServerGamePacketListenerImpl.java handleContainerButtonClick | #71 | todo | | |
+| INV-0031 | Recipe placement from the book: recipe unlocked, placement possible, ghost if ingredients are missing | server/network/ServerGamePacketListenerImpl.java handlePlaceRecipe | #71 | todo | | |
+| INV-0032 | Selection of a villager trade and automatic moving of ingredients | server/network/ServerGamePacketListenerImpl.java handleSelectTrade | #71 | todo | | |
+| INV-0033 | Selection of an item in a bundle | server/network/ServerGamePacketListenerImpl.java handleBundleItemSelectedPacket | #71 | todo | | |
+| INV-0034 | Disabling of crafter slots | server/network/ServerGamePacketListenerImpl.java handleContainerSlotStateChanged | #71 | todo | | |
+| INV-0035 | Beacon effects validated (kick if invalid) | server/network/ServerGamePacketListenerImpl.java handleSetBeaconPacket | #72 | todo | | |
+| INV-0036 | Renaming at the anvil by packet, menu still valid | server/network/ServerGamePacketListenerImpl.java handleRenameItem | #72 | todo | | |
+| INV-0037 | Stack comparison by hash of the components sent by the client | network/HashedStack.java ActualItem.matches | #70 | todo | | |
+| INV-0038 | Cyclic window ID 1-100, closing the previous menu before opening | server/level/ServerPlayer.java openMenu | #71 | done | #502 | `game::window::tests::window_ids_go_from_1_to_100`, `game::window::tests::a_second_table_is_opened_over_the_first` |
+| INV-0039 | Mount inventory (horse, nautilus) with a dedicated packet | server/level/ServerPlayer.java openHorseInventory | #71 | todo | | |
+| INV-0040 | Synchronization: full contents with state ID, slot, cursor, properties; cached CRC32C hashes | server/level/ServerPlayer.java sendInitialData | #71 | todo | | |
+| INV-0041 | A change in an inventory slot triggers the inventory_changed criterion | server/level/ServerPlayer.java slotChanged | #71 | todo | | |
+| INV-0042 | Drop from the hotbar: remote slot updated, use interrupted, attack charge reset | server/level/ServerPlayer.java drop | #71 | todo | | |
+| INV-0043 | Left/right click: take, place, swap, merge, half of a stack | world/inventory/AbstractContainerMenu.java doClick | #72 | done | #404 | `inventory::menu::tests::left_and_right_clicks_take_and_put` |
+| INV-0044 | Click outside the window: drop all or a single one | world/inventory/AbstractContainerMenu.java doClick | #72 | todo | | |
+| INV-0045 | Shift-click repeated while the slot gives the same item again | world/inventory/AbstractContainerMenu.java doClick | #72 | done | #404 | `inventory::menu::tests::shift_click_follows_vanilla_destinations` |
+| INV-0046 | Swap with the hotbar or off hand (number key, F) | world/inventory/AbstractContainerMenu.java doClick | #72 | todo | | |
+| INV-0047 | Creative middle click: cloning to a max stack | world/inventory/AbstractContainerMenu.java doClick | #72 | done | #405 | `game::visibility::tests::equipment::only_a_creative_player_gets_copies` |
+| INV-0048 | Drop key (one / the whole stack) | world/inventory/AbstractContainerMenu.java doClick | #72 | todo | | |
+| INV-0049 | Double-click: gathering of identical stacks (two passes) | world/inventory/AbstractContainerMenu.java doClick | #72 | done | #405 | `inventory::menu::tests::a_double_click_gathers_the_incomplete_stacks_first` |
+| INV-0050 | Drag distribution: equal, single or cloning, with a state machine | world/inventory/AbstractContainerMenu.java doClick | #72 | done | #405 | `inventory::menu::tests::drags_share_the_cursor` |
+| INV-0051 | Items that override stacked click (bundle…) | world/inventory/AbstractContainerMenu.java tryItemClickBehaviourOverride | #72 | todo | | |
+| INV-0052 | Moving a stack to a slot range (merge then empty slots) | world/inventory/AbstractContainerMenu.java moveItemStackTo | #72 | todo | | |
+| INV-0053 | Differential synchronization of slots, cursor and properties; state ID on 15 bits | world/inventory/AbstractContainerMenu.java broadcastChanges | #72 | todo | | |
+| INV-0054 | Client hashes remembered to only resend divergences | world/inventory/AbstractContainerMenu.java setRemoteSlotUnsafe | #72 | todo | | |
+| INV-0055 | Closing: cursor item returned to the inventory or dropped | world/inventory/AbstractContainerMenu.java removed | #72 | todo | | |
+| INV-0056 | Menu validity: block present and in range | world/inventory/AbstractContainerMenu.java stillValid | #72 | todo | | |
+| INV-0057 | State transfer between menus sharing slots | world/inventory/AbstractContainerMenu.java transferState | #72 | todo | | |
+| INV-0058 | Comparator signal computed from a container's contents | world/inventory/AbstractContainerMenu.java getRedstoneSignalFromContainer | #73 | todo | | |
+| INV-0059 | Partial removal refused if the slot forbids modification | world/inventory/Slot.java tryRemove | #75 | todo | | |
+| INV-0060 | Armor slots: equippable item, size 1, curse of binding blocks removal | world/inventory/ArmorSlot.java mayPickup | #73 | done | | `inventory::menu::tests::only_what_can_be_worn_goes_in_the_armor_slots`, `inventory::menu::tests::a_binding_curse_holds_the_armor_outside_creative` |
+| INV-0061 | Player inventory: 2×2 crafting, armor, off hand and shift-click rules | world/inventory/InventoryMenu.java quickMoveStack | #74 | wip | | `inventory::menu::tests::shift_click_follows_vanilla_destinations`, `game::equipping::tests::clicks_in_the_inventory_and_the_off_hand_key_are_heard_too` |
+| INV-0062 | Crafting table: recomputation of the result sent to the client | world/inventory/CraftingMenu.java slotChangedCraftingGrid | #74 | done | #487 | `inventory::menu::tests::crafting_table_clicks_match_vanilla`, `crafting::a_pickaxe_is_made_from_logs` |
+| INV-0063 | Crafting table: shift-click rules and emptying on close | world/inventory/CraftingMenu.java quickMoveStack | #74 | done | #487 | `inventory::menu::tests::crafting_table_clicks_match_vanilla`, `game::window::tests::a_pickaxe_is_crafted_at_the_table_and_the_grid_given_back_on_close` |
+| INV-0064 | Taking the result: consumption of ingredients, remainders (buckets), recipes and stats | world/inventory/ResultSlot.java onTake | #75 | todo | | |
+| INV-0065 | Adding: stack onto the hand, off hand then the rest; damaged items into a free slot | world/entity/player/Inventory.java add | #72 | todo | | |
+| INV-0066 | Item return with inventory slot packet, or drop if full | world/entity/player/Inventory.java placeItemBackInInventory | #72 | todo | | |
+| INV-0067 | Pick block: selection or move to the hotbar | world/entity/player/Inventory.java pickSlot | #72 | todo | | |
+| INV-0068 | Item inventory tick (maps, clock…) | world/entity/player/Inventory.java tick | #72 | todo | | |
+| INV-0069 | Counting and removal by predicate (clear command) | world/entity/player/Inventory.java clearOrCountMatchingItems | #72 | todo | | |
+| INV-0070 | Anvil: repair with material (25% per unit) or merging two items (+12%) | world/inventory/AnvilMenu.java createResult | #73 | todo | | |
+| INV-0071 | Anvil: enchantment combination, compatibility, max levels, book cost | world/inventory/AnvilMenu.java createResult | #73 | todo | | |
+| INV-0072 | Anvil: renaming, filtering, max length 50 | world/inventory/AnvilMenu.java setItemName | #73 | todo | | |
+| INV-0073 | Anvil: cumulative cost (repair_cost) doubled, "too expensive" at 40 | world/inventory/AnvilMenu.java createResult | #73 | todo | | |
+| INV-0074 | Anvil: XP taken, anvil wear at 12%, sounds | world/inventory/AnvilMenu.java onTake | #73 | todo | | |
+| INV-0075 | Combination menus: recomputed result, shift-click, emptying on close | world/inventory/ItemCombinerMenu.java quickMoveStack | #74 | todo | | |
+| INV-0076 | Grindstone: removal of non-curse enchantments, +5% repair, XP given back | world/inventory/GrindstoneMenu.java computeResult | #74 | todo | | |
+| INV-0077 | Enchanting table: bookshelves, per-player seed, 3 offers and clue | world/inventory/EnchantmentMenu.java slotsChanged | #74 | todo | | |
+| INV-0078 | Enchanting table: payment in lapis and levels, enchanted book, new seed | world/inventory/EnchantmentMenu.java clickMenuButton | #74 | todo | | |
+| INV-0079 | Smithing table: template, base, addition; recipe error signal | world/inventory/SmithingMenu.java createResult | #75 | todo | | |
+| INV-0080 | Stonecutter: list of recipes according to the input and selection by button | world/inventory/StonecutterMenu.java clickMenuButton | #75 | todo | | |
+| INV-0081 | Loom: patterns, limit of 6 layers, pattern items | world/inventory/LoomMenu.java slotsChanged | #75 | todo | | |
+| INV-0082 | Cartography table: enlarge, lock, duplicate a map | world/inventory/CartographyTableMenu.java setupResultSlot | #73 | todo | | |
+| INV-0083 | Furnace / blast furnace / smoker: slots, fuel, synced progress | world/inventory/AbstractFurnaceMenu.java quickMoveStack | #73 | done | #557 | those_who_look_see_the_furnace_work, each_furnace_opens_its_menu_with_its_values |
+| INV-0084 | Automatic placement from the recipe book into the furnace | world/inventory/AbstractFurnaceMenu.java handlePlacement | #73 | todo | | |
+| INV-0085 | Furnace result: XP and stats on taking | world/inventory/FurnaceResultSlot.java checkTakeAchievements | #74 | wip | #557 | taking_the_result_gives_its_experience_once |
+| INV-0086 | Brewing stand: potion, reagent and fuel slots, and brewing criterion | world/inventory/BrewingStandMenu.java quickMoveStack | #73 | todo | | |
+| INV-0087 | Beacon: payment, effect choice validated against the pyramid level | world/inventory/BeaconMenu.java updateEffects | #73 | todo | | |
+| INV-0088 | Trading: offer selection and automatic filling of payments | world/inventory/MerchantMenu.java tryMoveItems | #75 | todo | | |
+| INV-0089 | Trading: payments returned on close | world/inventory/MerchantMenu.java removed | #75 | todo | | |
+| INV-0090 | Trading: result computed with both payment orders | world/inventory/MerchantContainer.java updateSellItem | #75 | todo | | |
+| INV-0091 | Trading: transaction, villager XP, statistic | world/inventory/MerchantResultSlot.java onTake | #75 | todo | | |
+| INV-0092 | Crafter: slots that can be disabled, result preview | world/inventory/CrafterMenu.java setSlotState | #74 | todo | | |
+| INV-0093 | Lectern: page change, jump and book removal (if allowed) | world/inventory/LecternMenu.java clickMenuButton | #75 | todo | | |
+| INV-0094 | Recipe placement: removal of the old grid and ghost recipes | world/inventory/AbstractCraftingMenu.java handlePlacement | #73 | todo | | |
+| INV-0095 | Shulker: forbidden to put other containers in it | world/inventory/ShulkerBoxSlot.java mayPlace | #75 | todo | | |
+| INV-0096 | Ender chest per player, linked to the opened block | world/inventory/PlayerEnderChestContainer.java stillValid | #75 | todo | | |
+| INV-0097 | Chests with 1-6 rows, opening/closing signaled to the container | world/inventory/ChestMenu.java removed | #73 | todo | | |
+| INV-0098 | Recipe placement from the book: fill the grid, max quantity, ghost recipe if impossible | recipebook/ServerPlaceRecipe.java placeRecipe | #70 | todo | | |
+| INV-0099 | Placement refused if the grid cannot be emptied without loss | recipebook/ServerPlaceRecipe.java testClearGrid | #70 | todo | | |
+| INV-0100 | Slot argument: named range reduced to a single slot | commands/arguments/SlotArgument.java parse | #70 | todo | | |
+| INV-0101 | Slot source argument: named range, reference or inline definition | commands/arguments/SlotSourceArgument.java parse | #70 | todo | | |
+| INV-0102 | Mount menu: closed if dead, inventory replaced or out of interaction range | world/inventory/AbstractMountInventoryMenu.java stillValid | #73 | todo | | |
+| INV-0103 | Mount menu: shift-click order (armor, saddle, chest, then player inventory) | world/inventory/AbstractMountInventoryMenu.java quickMoveStack | #73 | todo | | |
+| INV-0104 | Horse and llama: saddle and armor slots active according to entity tags, variable 3-row chest | world/inventory/HorseInventoryMenu.java HorseInventoryMenu | #74 | todo | | |
+| INV-0105 | Nautilus menu: dedicated saddle and armor slots | world/inventory/NautilusInventoryMenu.java NautilusInventoryMenu | #75 | todo | | |
+| INV-0106 | 3×3 dispenser/dropper grid with shift-click | world/inventory/DispenserMenu.java quickMoveStack | #74 | todo | | |
+| INV-0107 | 5-slot hopper menu with opening and closing signaled | world/inventory/HopperMenu.java removed | #74 | todo | | |
+| INV-0108 | Jukebox with a 27-slot inventory with synced playback position | world/inventory/JukeboxMenu.java getPlayingNextPos | #74 | todo | | |
+| INV-0109 | Crafter: result in a fake slot that cannot be taken, recomputed on each change, disabled slots refusing deposits | world/inventory/CrafterMenu.java refreshRecipeResult | #74 | todo | | |
+| INV-0110 | Furnaces: shift-click to the ingredient slot if smeltable, otherwise fuel if it has the cooking_fuel component | world/inventory/AbstractFurnaceMenu.java quickMoveStack | #73 | done | #557 | a_shift_click_sends_each_item_where_it_is_used |
+| INV-0111 | Fuel slot: empty bucket accepted, limited to 1 | world/inventory/FurnaceFuelSlot.java getMaxStackSize | #74 | done | #557 | the_fuel_slot_takes_one_bucket_and_the_result_slot_nothing |
+| INV-0112 | Brewing stand: shift-click routing (brewing_fuel fuel, reagent, potion) and advancement on taking a potion | world/inventory/BrewingStandMenu.java quickMoveStack | #73 | todo | | |
+| INV-0113 | Beacon: a single payment item, dropped when the menu closes | world/inventory/BeaconMenu.java removed | #73 | todo | | |
+| INV-0114 | Smithing: recipe consuming one of each input, sound and unlocked recipe | world/inventory/SmithingMenu.java onTake | #75 | todo | | |
+| INV-0115 | Combination menus: validity tied to the block and to the range of 4 | world/inventory/ItemCombinerMenu.java stillValid | #74 | todo | | |
+| INV-0116 | Cartography: enlargement refused if locked, at scale 4 or not extendable | world/inventory/CartographyTableMenu.java setupResultSlot | #73 | todo | | |
+| INV-0117 | Cartography: consumption of both inputs and only one sound per tick | world/inventory/CartographyTableMenu.java onTake | #73 | todo | | |
+| INV-0118 | Grindstone: XP equal to half, rounded, of the minimum costs of the enchantments plus a random part | world/inventory/GrindstoneMenu.java getExperienceAmount | #74 | todo | | |
+| INV-0119 | Grindstone: identical non-damageable stackables merged in pairs, curses kept | world/inventory/GrindstoneMenu.java mergeItems | #74 | todo | | |
+| INV-0120 | Grindstone: emptied enchanted book converted back into a book and repair cost recomputed | world/inventory/GrindstoneMenu.java removeNonCursesFrom | #74 | todo | | |
+| INV-0121 | Loom: single pattern auto-selected, selection kept between lists, buttons validated | world/inventory/LoomMenu.java slotsChanged | #75 | todo | | |
+| INV-0122 | Stonecutter: selection reset only if the item type changes, sound limited to one per tick | world/inventory/StonecutterMenu.java setupRecipeList | #75 | todo | | |
+| INV-0123 | Trading: payment items thrown if the player is dead or disconnected | world/inventory/MerchantMenu.java removed | #75 | todo | | |
+| INV-0124 | Trading: no pickup by double-click | world/inventory/MerchantMenu.java canTakeItemForPickAll | #75 | todo | | |
+| INV-0125 | Recipe remainders put back into the grid, otherwise inventory, otherwise dropped | world/inventory/ResultSlot.java onTake | #75 | done | #476 | `inventory::menu::tests::crafting_clicks_match_vanilla`, `game::crafting_tests::a_remainder_with_no_room_is_thrown` |
+| INV-0126 | 2×2 craft result: surplus dropped after shift-click | world/inventory/InventoryMenu.java quickMoveStack | #74 | done | #476 | `game::crafting_tests::a_crafted_stack_that_does_not_fit_is_thrown`, `game::crafting_tests::what_does_not_fit_of_a_crafted_stack_is_not_thrown_by_hand` |
+| INV-0127 | Slot names (container, hotbar, inventory, enderchest, mob, horse, armor, weapon, cursor, crafting) with * wildcards | world/inventory/SlotRanges.java SlotRanges | #75 | todo | | |

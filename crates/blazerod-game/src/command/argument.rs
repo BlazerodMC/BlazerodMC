@@ -1,0 +1,451 @@
+//! Brigadier's argument types.
+
+use blazerod_data::synced::{TIMELINE, WORLD_CLOCK};
+use blazerod_data::{CommandArgumentType, MobEffect, Registry};
+use blazerod_protocol::Identifier;
+use blazerod_protocol::commands::{Argument, Bounds, EntityFlags};
+use blazerod_text::Arg;
+use blazerod_world::save::GameType;
+use blazerod_worldgen::mth;
+
+use super::item::{self, ItemInput};
+use super::reader::{Reader, SyntaxError};
+use super::selector::{self, Selector};
+
+const MAX_MESSAGE: usize = 256;
+const MOB_EFFECTS: &str = "minecraft:mob_effect";
+
+/// `TimeArgument.UNITS`: no unit means ticks.
+pub(super) const TIME_UNITS: [(&str, i32); 4] = [("d", 24_000), ("s", 20), ("t", 1), ("", 1)];
+
+/// Type of an argument. A missing bound is the type's own; floating point numbers are
+/// always finite.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ArgumentType {
+    Bool,
+    Integer(Bounds<i32>),
+    Long(Bounds<i64>),
+    Float(Bounds<f32>),
+    Double(Bounds<f64>),
+    Word,
+    QuotedString,
+    GreedyString,
+    /// `MessageArgument`: the rest of the line, 256 units at most. Selectors in it are not
+    /// resolved yet.
+    Message,
+    /// `GameModeArgument`.
+    GameMode,
+    /// `EntityArgument`.
+    Entity(EntityFlags),
+    /// `ItemArgument`.
+    Item,
+    /// `ResourceOrTagArgument` of the effects, of which there is no tag.
+    Effect,
+    /// `TimeArgument`: ticks, from the unit `d`, `s` or `t`, at least the given ones.
+    Time(Option<i32>),
+    /// `Vec2Argument`: two coordinates of the ground.
+    Vec2,
+    /// `ResourceArgument` of the world clocks and of the timelines.
+    Clock,
+    Timeline,
+    /// `IdentifierArgument` of a time marker.
+    TimeMarker,
+    /// `GameProfileArgument`: a name or a selector of players.
+    GameProfile(Offer),
+}
+
+/// What a [`ArgumentType::GameProfile`] completes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Offer {
+    /// The argument's own suggestions: selectors and who is online.
+    Online,
+    /// Those a command registers: operators, players online who are not, the whitelist and
+    /// players online who are not in it.
+    Ops,
+    NonOps,
+    Listed,
+    Unlisted,
+    /// Who is banned, and the addresses which are.
+    Banned,
+    BannedIps,
+}
+
+/// The names of `GameType`, in its order.
+pub(super) const GAME_MODES: [(&str, GameType); 4] = [
+    ("survival", GameType::Survival),
+    ("creative", GameType::Creative),
+    ("adventure", GameType::Adventure),
+    ("spectator", GameType::Spectator),
+];
+
+/// Value of an argument.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Value {
+    Bool(bool),
+    Integer(i32),
+    Long(i64),
+    Float(f32),
+    Double(f64),
+    String(String),
+    GameMode(GameType),
+    Selector(Box<Selector>),
+    Item(Box<ItemInput>),
+    Effect(MobEffect),
+    Vec2(Vec2),
+    /// The ranks of a world clock and of a timeline in their registries.
+    Clock(usize),
+    Timeline(usize),
+}
+
+/// What [`ArgumentType::Vec2`] reads, to be placed by who runs the command.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Vec2 {
+    /// `x` and `z`, each with whether it is relative (`~`).
+    World([(bool, f64); 2]),
+    /// `^left ^forwards`.
+    Local([f64; 2]),
+}
+
+impl Vec2 {
+    /// `Vec2Argument.getVec2`: `x` and `z` as floats, for a source at `at` which looks `yaw`
+    /// degrees around.
+    #[allow(clippy::cast_possible_truncation)]
+    #[must_use]
+    pub fn place(self, at: [f64; 2], yaw: f32) -> [f32; 2] {
+        let placed = match self {
+            Self::World(both) => std::array::from_fn(|axis| {
+                let (relative, value) = both[axis];
+                if relative { value + at[axis] } else { value }
+            }),
+            Self::Local([left, forwards]) => {
+                let turned = (yaw + 90.0) * (std::f32::consts::PI / 180.0);
+                let cos = f64::from(mth::cos(turned));
+                let sin = f64::from(mth::sin(turned));
+                [
+                    at[0] + (cos * forwards + sin * left),
+                    at[1] + (sin * forwards - cos * left),
+                ]
+            }
+        };
+        placed.map(|at: f64| at as f32)
+    }
+}
+
+/// What parsing keeps: a word or the rest of the line is only copied on demand.
+#[derive(Debug)]
+pub(super) enum Raw {
+    Value(Value),
+    Slice,
+}
+
+impl ArgumentType {
+    /// `allow_selectors`: `COMMANDS_ENTITY_SELECTORS`, of level 2.
+    pub(super) fn parse(
+        self,
+        reader: &mut Reader,
+        allow_selectors: bool,
+    ) -> Result<Raw, SyntaxError> {
+        // The reader's messages say `int`, the bound messages say `integer`.
+        macro_rules! number {
+            ($bounds:ident, $type:ty, $read:literal, $name:literal) => {{
+                let start = reader.cursor;
+                let found: $type = reader.number(
+                    concat!("parsing.", $read, ".expected"),
+                    concat!("parsing.", $read, ".invalid"),
+                )?;
+                let limits = (
+                    $bounds.min.unwrap_or(<$type>::MIN),
+                    $bounds.max.unwrap_or(<$type>::MAX),
+                );
+                let keys = (
+                    concat!("argument.", $name, ".low"),
+                    concat!("argument.", $name, ".big"),
+                );
+                range(found, limits, keys, start)?;
+                found
+            }};
+        }
+        Ok(Raw::Value(match self {
+            Self::Bool => Value::Bool(reader.boolean()?),
+            Self::Integer(b) => Value::Integer(number!(b, i32, "int", "integer")),
+            Self::Long(b) => Value::Long(number!(b, i64, "long", "long")),
+            Self::Float(b) => Value::Float(number!(b, f32, "float", "float")),
+            Self::Double(b) => Value::Double(number!(b, f64, "double", "double")),
+            Self::Word => {
+                reader.unquoted();
+                return Ok(Raw::Slice);
+            }
+            Self::QuotedString => match reader.peek() {
+                Some(c) if c == u16::from(b'"') || c == u16::from(b'\'') => {
+                    Value::String(reader.string()?)
+                }
+                _ => {
+                    reader.unquoted();
+                    return Ok(Raw::Slice);
+                }
+            },
+            Self::GreedyString => {
+                reader.cursor = reader.input.len();
+                return Ok(Raw::Slice);
+            }
+            Self::Message => {
+                let length = reader.input.len() - reader.cursor;
+                if length > MAX_MESSAGE {
+                    let error = SyntaxError::new("argument.message.too_long", reader.cursor);
+                    let found = i32::try_from(length).unwrap_or(i32::MAX);
+                    let error = error.arg(found).arg(MAX_MESSAGE as i32);
+                    return Err(error.without_context());
+                }
+                reader.cursor = reader.input.len();
+                return Ok(Raw::Slice);
+            }
+            Self::GameMode => {
+                let name = String::from_utf16_lossy(reader.unquoted());
+                let mode = GAME_MODES.iter().find(|(known, _)| *known == name);
+                let Some(&(_, mode)) = mode else {
+                    // The error is where the word ends.
+                    let error = SyntaxError::new("argument.gamemode.invalid", reader.cursor);
+                    return Err(error.arg(name));
+                };
+                Value::GameMode(mode)
+            }
+            Self::Entity(flags) => {
+                Value::Selector(Box::new(entity(reader, flags, allow_selectors)?))
+            }
+            Self::Item => Value::Item(Box::new(item::parse(reader)?)),
+            Self::Effect => Value::Effect(effect(reader)?),
+            Self::Vec2 => Value::Vec2(vec2(reader)?),
+            Self::Time(min) => Value::Integer(time(reader, min)?),
+            Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
+            Self::Timeline => Value::Timeline(resource(reader, &TIMELINE.registry)?),
+            Self::TimeMarker => Value::String(item::identifier(reader)?.as_str().to_owned()),
+            Self::GameProfile(_) if reader.peek() == Some(u16::from(b'@')) => {
+                let found = selector::parse(reader, allow_selectors)?;
+                if found.includes_entities {
+                    let key = "argument.player.entities";
+                    return Err(SyntaxError::new(key, reader.cursor));
+                }
+                Value::Selector(Box::new(found))
+            }
+            // Up to the next space, whatever it holds.
+            Self::GameProfile(_) => {
+                let start = reader.cursor;
+                while reader.peek().is_some_and(|c| c != u16::from(b' ')) {
+                    reader.cursor += 1;
+                }
+                let name = &reader.input[start..reader.cursor];
+                Value::String(String::from_utf16_lossy(name))
+            }
+        }))
+    }
+
+    /// What the client receives in the `commands` packet.
+    pub(super) fn wire(self) -> Argument<'static> {
+        match self {
+            Self::Bool => Argument::Plain(CommandArgumentType::BOOL),
+            Self::Integer(bounds) => Argument::Integer(bounds),
+            Self::Long(bounds) => Argument::Long(bounds),
+            Self::Float(bounds) => Argument::Float(bounds),
+            Self::Double(bounds) => Argument::Double(bounds),
+            Self::Word => Argument::Plain(CommandArgumentType::WORD),
+            Self::QuotedString => Argument::Plain(CommandArgumentType::QUOTED_STRING),
+            Self::GreedyString => Argument::Plain(CommandArgumentType::GREEDY_STRING),
+            Self::Message => Argument::Plain(CommandArgumentType::MESSAGE),
+            Self::GameMode => Argument::Plain(CommandArgumentType::GAMEMODE),
+            Self::Entity(flags) => Argument::Entity(flags),
+            Self::Item => Argument::Plain(CommandArgumentType::ITEM_STACK),
+            Self::Effect => Argument::ResourceOrTag(
+                Identifier::parse(MOB_EFFECTS).expect("a constant identifier"),
+            ),
+            Self::Time(min) => Argument::Time(Bounds { min, max: None }),
+            Self::Vec2 => Argument::Vec2(true),
+            Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
+            Self::Timeline => Argument::Resource(registry_name(&TIMELINE.registry)),
+            Self::TimeMarker => Argument::Plain(CommandArgumentType::RESOURCE_LOCATION),
+            Self::GameProfile(_) => Argument::Plain(CommandArgumentType::GAME_PROFILE),
+        }
+    }
+}
+
+fn registry_name(registry: &'static Registry) -> Identifier {
+    Identifier::parse(registry.name).expect("a constant identifier")
+}
+
+/// `ResourceArgument.parse`: the rank of the entry named. Its errors are where the name ends.
+fn resource(reader: &mut Reader, registry: &'static Registry) -> Result<usize, SyntaxError> {
+    let id = item::identifier(reader)?;
+    registry.id(id.as_str()).map(usize::from).ok_or_else(|| {
+        let error = SyntaxError::new("argument.resource.not_found", reader.cursor);
+        error
+            .arg(id.as_str().to_owned())
+            .arg(registry.name.to_owned())
+    })
+}
+
+/// `TimeArgument.parse`: a number and its unit, as ticks. Its errors are where the unit ends.
+fn time(reader: &mut Reader, min: Option<i32>) -> Result<i32, SyntaxError> {
+    let value: f64 = reader.number("parsing.double.expected", "parsing.double.invalid")?;
+    let unit = String::from_utf16_lossy(reader.unquoted());
+    let Some(&(_, factor)) = TIME_UNITS.iter().find(|(known, _)| *known == unit) else {
+        return Err(SyntaxError::new(
+            "argument.time.invalid_unit",
+            reader.cursor,
+        ));
+    };
+    // `Math.round`: halves go up.
+    let exact = value * f64::from(factor);
+    let up = exact - exact.floor() >= 0.5;
+    let ticks = (exact.floor() + f64::from(u8::from(up))) as i64;
+    let min = min.unwrap_or(i32::MIN);
+    let out = |key, limit: i32| {
+        let error = SyntaxError::new(key, reader.cursor);
+        Err(error.arg(limit).arg(ticks))
+    };
+    if ticks < i64::from(min) {
+        return out("argument.time.tick_count_too_low", min);
+    }
+    match i32::try_from(ticks) {
+        Ok(ticks) => Ok(ticks),
+        Err(_) => out("argument.time.tick_count_too_high", i32::MAX),
+    }
+}
+
+/// `Vec2Argument.parse`. An argument which lacks its second coordinate is wrong where it
+/// starts.
+fn vec2(reader: &mut Reader) -> Result<Vec2, SyntaxError> {
+    let start = reader.cursor;
+    let local = reader.peek() == Some(u16::from(b'^'));
+    let mut both = [(false, 0.0); 2];
+    for (axis, found) in both.iter_mut().enumerate() {
+        let parted = match axis {
+            0 => reader.peek().is_some(),
+            _ => reader.peek() == Some(u16::from(b' ')),
+        };
+        if !parted {
+            reader.cursor = start;
+            return Err(SyntaxError::new("argument.pos2d.incomplete", start));
+        }
+        reader.cursor += axis;
+        *found = match local {
+            true => (true, local_coordinate(reader, start)?),
+            false => world_coordinate(reader)?,
+        };
+    }
+    Ok(match local {
+        true => Vec2::Local(both.map(|(_, value)| value)),
+        false => Vec2::World(both),
+    })
+}
+
+/// `WorldCoordinate.parseDouble`: a whole number which is not relative is the middle of its
+/// block.
+fn world_coordinate(reader: &mut Reader) -> Result<(bool, f64), SyntaxError> {
+    match reader.peek() {
+        None => {
+            let key = "argument.pos.missing.double";
+            return Err(SyntaxError::new(key, reader.cursor));
+        }
+        Some(c) if c == u16::from(b'^') => {
+            return Err(SyntaxError::new("argument.pos.mixed", reader.cursor));
+        }
+        Some(_) => {}
+    }
+    let relative = reader.peek() == Some(u16::from(b'~'));
+    reader.cursor += usize::from(relative);
+    let start = reader.cursor;
+    let mut value = coordinate(reader)?;
+    let number = &reader.input[start..reader.cursor];
+    if !relative && !number.contains(&u16::from(b'.')) {
+        value += 0.5;
+    }
+    Ok((relative, value))
+}
+
+/// `LocalCoordinates.readDouble`, of an argument which starts at `start`.
+fn local_coordinate(reader: &mut Reader, start: usize) -> Result<f64, SyntaxError> {
+    match reader.peek() {
+        None => {
+            let key = "argument.pos.missing.double";
+            Err(SyntaxError::new(key, reader.cursor))
+        }
+        Some(c) if c != u16::from(b'^') => {
+            reader.cursor = start;
+            Err(SyntaxError::new("argument.pos.mixed", start))
+        }
+        Some(_) => {
+            reader.cursor += 1;
+            coordinate(reader)
+        }
+    }
+}
+
+/// The number of a coordinate, 0 where the line or its word ends.
+fn coordinate(reader: &mut Reader) -> Result<f64, SyntaxError> {
+    match reader.peek() {
+        Some(c) if c != u16::from(b' ') => {
+            reader.number("parsing.double.expected", "parsing.double.invalid")
+        }
+        _ => Ok(0.0),
+    }
+}
+
+/// `ResourceOrTagArgument.parse`: its errors are where the name ends.
+fn effect(reader: &mut Reader) -> Result<MobEffect, SyntaxError> {
+    let tag = reader.peek() == Some(u16::from(b'#'));
+    if tag {
+        reader.cursor += 1;
+    }
+    let id = item::identifier(reader)?;
+    let found = MobEffect::from_name(id.as_str()).filter(|_| !tag);
+    found.ok_or_else(|| {
+        let key = match tag {
+            true => "argument.resource_tag.not_found",
+            false => "argument.resource.not_found",
+        };
+        let error = SyntaxError::new(key, reader.cursor);
+        error
+            .arg(id.as_str().to_owned())
+            .arg(MOB_EFFECTS.to_owned())
+    })
+}
+
+/// `EntityArgument.parse`: what the argument takes of what a selector may name.
+fn entity(
+    reader: &mut Reader,
+    flags: EntityFlags,
+    allow_selectors: bool,
+) -> Result<Selector, SyntaxError> {
+    let found = selector::parse(reader, allow_selectors)?;
+    let key = if found.max_results > 1 && flags.single {
+        match flags.players_only {
+            true => "argument.player.toomany",
+            false => "argument.entity.toomany",
+        }
+    } else if found.includes_entities && flags.players_only && !found.current_entity {
+        "argument.player.entities"
+    } else {
+        return Ok(found);
+    };
+    // Vanilla puts these errors at the start of the line.
+    reader.cursor = 0;
+    Err(SyntaxError::new(key, 0))
+}
+
+fn range<T: PartialOrd + Copy + Into<Arg>>(
+    found: T,
+    (min, max): (T, T),
+    (low, big): (&'static str, &'static str),
+    start: usize,
+) -> Result<(), SyntaxError> {
+    let (key, limit) = if found < min {
+        (low, min)
+    } else if found > max {
+        (big, max)
+    } else {
+        return Ok(());
+    };
+    Err(SyntaxError::new(key, start).arg(limit).arg(found))
+}
+
+#[cfg(test)]
+mod tests;

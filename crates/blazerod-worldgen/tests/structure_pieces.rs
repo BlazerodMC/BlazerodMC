@@ -1,0 +1,666 @@
+//! The starts and the blocks of the pieces of structures, against vanilla 26.4.1: the
+//! numbers come from a Java program, outside the repository, which loads the vanilla
+//! datapack, calls `Structure.generate` for the overworld, and `StructureStart.placeInChunk`
+//! over a `WorldGenLevel` of its own.
+
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    num::NonZeroUsize,
+    path::Path,
+    sync::Arc,
+};
+
+use blazerod_data::synced::WORLDGEN_BIOME;
+use blazerod_data::{Block, BlockState};
+use blazerod_nbt::{Compound, Tag, snbt};
+use blazerod_world::{ChunkPos, chunk::Chunk, section::Section};
+use blazerod_worldgen::{
+    biome::BiomeSource,
+    density::Registries,
+    random::{LegacyRandom, Random, WorldgenRandom, XoroshiroRandom},
+    region::{ProtoChunk, Region},
+    structure::{
+        BoundingBox, Facing, Piece, PieceKind, Start, StructureType, Structures,
+        nbt::{add_reference, has_start, read_start, references, write_start},
+    },
+    terrain::{Biome, Terrain},
+};
+use serde_json::{Value, json};
+
+mod common;
+use common::Digest;
+
+const CASES: &str = include_str!("data/structure_pieces.json");
+
+fn cases() -> Value {
+    serde_json::from_str(CASES).unwrap()
+}
+
+fn read(file: &str) -> Value {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/generated");
+    let text = std::fs::read_to_string(path.join(file)).expect("run `cargo xtask vanilla`");
+    serde_json::from_str(&text).unwrap()
+}
+
+fn int(json: &Value) -> i32 {
+    i32::try_from(json.as_i64().unwrap()).unwrap()
+}
+
+fn ints<const N: usize>(json: &Value) -> [i32; N] {
+    std::array::from_fn(|i| int(&json[i]))
+}
+
+/// -1 is a piece which faces no way.
+fn facing(data_2d: i32) -> Option<Facing> {
+    let facing = [Facing::South, Facing::West, Facing::North, Facing::East];
+    usize::try_from(data_2d).ok().map(|at| facing[at])
+}
+
+fn assert_piece(piece: &Piece, bounds: &Value, data_2d: &Value) {
+    let [x0, y0, z0, x1, y1, z1] = ints(bounds);
+    assert_eq!(piece.bounds.min, [x0, y0, z0], "{piece:?}");
+    assert_eq!(piece.bounds.max, [x1, y1, z1], "{piece:?}");
+    assert_eq!(piece.facing, facing(int(data_2d)), "{piece:?}");
+}
+
+/// Every biome of the registry, without what the terrain reads of them.
+fn biomes() -> Vec<Biome> {
+    let biome = |name: &&str| Biome {
+        name: (*name).to_owned(),
+        temperature: 0.0,
+        frozen: false,
+    };
+    WORLDGEN_BIOME.registry.entries.iter().map(biome).collect()
+}
+
+fn overworld(registries: &Registries, biomes: &[Biome]) -> BiomeSource {
+    let source = json!({"type": "minecraft:multi_noise", "preset": "minecraft:overworld"});
+    BiomeSource::from_json(registries, &source, biomes).unwrap()
+}
+
+/// Which chunks of the overworld a structure starts in, and its box and direction there:
+/// the biomes and the noise of the terrain decide it.
+#[test]
+fn structures_start_where_vanilla_starts_them() {
+    let registries = Registries::from_entries(&read("datapack_entries.json")).unwrap();
+    let biomes = biomes();
+    let source = overworld(&registries, &biomes);
+    let cases = cases();
+    let mut seeds: BTreeMap<i64, Vec<&Value>> = BTreeMap::new();
+    for case in cases["starts"].as_array().unwrap() {
+        seeds
+            .entry(case[1].as_i64().unwrap())
+            .or_default()
+            .push(case);
+    }
+    let mut found = 0;
+    for (seed, cases) in seeds {
+        let terrain = Terrain::new(&registries, "overworld", seed, -64, 384).unwrap();
+        let structures = Structures::load(&registries, &biomes).unwrap();
+        let threads = NonZeroUsize::new(4).unwrap();
+        let state = terrain.structures(structures, &source, [0, 0], threads);
+        for case in cases {
+            let name = format!("minecraft:{}", case[0].as_str().unwrap());
+            let chunk = [int(&case[2]), int(&case[3])];
+            let starts = terrain.structure_starts(&state, &source, chunk);
+            let start = starts
+                .iter()
+                .find(|start| state.structures().structures[start.structure].name == name);
+            let Some(expected) = case[4].as_array() else {
+                assert!(start.is_none(), "{name} at {chunk:?}, seed {seed}");
+                continue;
+            };
+            let start = start.unwrap_or_else(|| panic!("{name} at {chunk:?}, seed {seed}"));
+            assert_eq!((start.chunk, start.references), (chunk, 0));
+            assert_eq!(start.pieces.len(), 1);
+            assert_piece(&start.pieces[0], &expected[0], &expected[1]);
+            found += 1;
+        }
+    }
+    assert!(found >= 30, "{found} starts");
+}
+
+/// The biome asked of is that at the height of the ground, not one of the column: a swamp
+/// hut which wants a biome of the caves starts nowhere.
+#[test]
+fn the_biome_at_the_ground_decides() {
+    let registries = Registries::from_entries(&read("datapack_entries.json")).unwrap();
+    let biomes = biomes();
+    let source = overworld(&registries, &biomes);
+    let dripstone = biomes
+        .iter()
+        .position(|biome| biome.name == "minecraft:dripstone_caves")
+        .unwrap() as u16;
+    let terrain = Terrain::new(&registries, "overworld", 1, -64, 384).unwrap();
+    let mut structures = Structures::load(&registries, &biomes).unwrap();
+    for structure in &mut structures.structures {
+        structure.biomes = vec![dripstone];
+    }
+    let threads = NonZeroUsize::new(4).unwrap();
+    let state = terrain.structures(structures, &source, [0, 0], threads);
+    let set = |set: &blazerod_worldgen::structure::StructureSet| set.name == "minecraft:swamp_huts";
+    let set = state.structures().sets.iter().position(set).unwrap();
+    let chunks = (0..400).flat_map(|x| (0..40).map(move |z| [x, z]));
+    let chunks = chunks.filter(|&chunk| state.is_structure_chunk(set, chunk));
+    let mut caves_below = 0;
+    for chunk in chunks.take(60) {
+        let column = terrain.noise_biomes(&source, chunk[0], chunk[1]);
+        caves_below += u32::from((-16..80).any(|y| column.get(2, y, 2) == dripstone));
+        let starts = terrain.structure_starts(&state, &source, chunk);
+        let hut = |start: &Start| {
+            state.structures().structures[start.structure].name == "minecraft:swamp_hut"
+        };
+        assert!(!starts.iter().any(hut), "{chunk:?}");
+    }
+    assert!(caves_below > 0);
+}
+
+/// The ground the Java program builds in: stone up to a height which varies from a column
+/// to the next, water up to 62 where it is lower.
+fn ground(x: i32, z: i32) -> i32 {
+    58 + (x * 7 + z * 13).rem_euclid(9) + ((x >> 4) * 5 + (z >> 4) * 3).rem_euclid(11)
+}
+
+fn base(x: i32, y: i32, z: i32) -> BlockState {
+    let block = if y <= ground(x, z) {
+        Block::STONE
+    } else if y <= 62 {
+        Block::WATER
+    } else {
+        Block::AIR
+    };
+    block.default_state()
+}
+
+/// A chunk with that ground.
+fn proto([x, z]: [i32; 2]) -> ProtoChunk {
+    let pos = ChunkPos { x, z };
+    let air = Block::AIR.default_state().id();
+    let sections = (0..24).map(|_| Arc::new(Section::new(air, 1)));
+    let mut chunk = Chunk::new(pos, -64, sections.collect());
+    for dx in 0..16 {
+        for dz in 0..16 {
+            let [x, z] = [pos.x * 16 + dx, pos.z * 16 + dz];
+            for y in -64..=ground(x, z).max(62) {
+                chunk.set_generated_block(x, y, z, base(x, y, z));
+            }
+        }
+    }
+    ProtoChunk::new(chunk)
+}
+
+/// Where the `i`th of the nine chunks around `[x, z]` is.
+fn near([x, z]: [i32; 2], i: usize) -> [i32; 2] {
+    [x + i as i32 % 3 - 1, z + i as i32 / 3 - 1]
+}
+
+fn around(chunk: [i32; 2]) -> [ProtoChunk; 9] {
+    std::array::from_fn(|i| proto(near(chunk, i)))
+}
+
+/// What differs from the ground in the chunk decorated, sorted as `BlockPos` is.
+fn changed(proto: &ProtoChunk) -> Vec<[i32; 4]> {
+    let chunk = proto.chunk();
+    let pos = chunk.pos();
+    let mut changed = Vec::new();
+    for y in -64..320 {
+        for z in pos.z * 16..pos.z * 16 + 16 {
+            for x in pos.x * 16..pos.x * 16 + 16 {
+                let state = chunk.block(x, y, z);
+                if state != base(x, y, z) {
+                    changed.push([x, y, z, i32::from(state.id())]);
+                }
+            }
+        }
+    }
+    changed
+}
+
+/// Every block of swamp huts in the four directions, over uneven ground and water, with
+/// the height the ground gives them and the blocks left to shape.
+#[test]
+fn pieces_are_written_as_vanilla_writes_them() {
+    let registries = Registries::from_entries(&read("datapack_entries.json")).unwrap();
+    for case in cases()["places"].as_array().unwrap() {
+        let chunk: [i32; 2] = ints(&case["chunk"]);
+        let seed = case["seed"].as_i64().unwrap();
+        let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
+        random.set_large_feature_seed(seed, chunk[0], chunk[1]);
+        let mut start = Start {
+            structure: 0,
+            chunk,
+            references: 0,
+            pieces: vec![Piece::swamp_hut(chunk, &mut random)],
+        };
+        let unspawned = PieceKind::SwampHut {
+            witch: false,
+            cat: false,
+        };
+        assert_eq!(start.pieces[0].kind, unspawned);
+        let mut protos = around(chunk);
+        let terrain = Terrain::new(&registries, "overworld", seed, -64, 384).unwrap();
+        start.place(&terrain, &mut Region::new(&mut protos), &mut random);
+        assert_piece(&start.pieces[0], &case["box"], &case["facing"]);
+
+        let expected: Vec<[i32; 4]> = case["blocks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(ints)
+            .collect();
+        let mut blocks = changed(&protos[4]);
+        blocks.sort_unstable_by_key(|&[x, y, z, _]| (y, z, x));
+        assert_eq!(blocks, expected, "{chunk:?}, seed {seed}");
+        let marks: Vec<[i32; 3]> = case["marks"].as_array().unwrap().iter().map(ints).collect();
+        assert_eq!(protos[4].post_processing, marks, "{chunk:?}, seed {seed}");
+        // The Java program marks them spawned, to have no mobs to make.
+        start.pieces[0].kind = PieceKind::SwampHut {
+            witch: true,
+            cat: true,
+        };
+        assert_file(&start, StructureType::SwampHut, case);
+        assert!(protos[4].fluid_ticks.is_empty() && protos[4].block_ticks.is_empty());
+    }
+}
+
+/// The height of a column without its chunk, which says where a structure may start: as
+/// vanilla's, and as the chunk built whole has it.
+#[test]
+fn a_column_has_the_height_of_vanilla() {
+    let registries = Registries::from_entries(&read("datapack_entries.json")).unwrap();
+    let cases = cases();
+    let mut terrain: Option<(i64, Terrain)> = None;
+    for case in cases["heights"].as_array().unwrap() {
+        let seed = case[0].as_i64().unwrap();
+        let [x, z, height] = [int(&case[1]), int(&case[2]), int(&case[3])];
+        if terrain.as_ref().is_none_or(|(held, _)| *held != seed) {
+            let made = Terrain::new(&registries, "overworld", seed, -64, 384).unwrap();
+            terrain = Some((seed, made));
+        }
+        let (_, terrain) = terrain.as_ref().unwrap();
+        assert_eq!(terrain.base_height(x, z), height, "{x} {z}, seed {seed}");
+        let floor = terrain.ocean_floor_height(x, z);
+        assert_eq!(floor, int(&case[4]), "{x} {z}, seed {seed}");
+        let chunk = terrain.chunk(x >> 4, z >> 4);
+        let (x, z) = ((x & 15) as usize, (z & 15) as usize);
+        let whole = chunk.height_of(x, z, |block| !terrain.is_air(block));
+        assert_eq!(whole, height, "{x} {z}, seed {seed}");
+    }
+}
+
+/// Desert pyramids in the four directions, dry and over water, each decorated by the four
+/// chunks it is in: every block, the chests and suspicious sand with their loot and seeds.
+#[test]
+fn pyramids_are_written_as_vanilla_writes_them() {
+    let registries = Registries::from_entries(&read("datapack_entries.json")).unwrap();
+    let cases = cases();
+    let cases = cases["pyramids"].as_array().unwrap();
+    assert_eq!(cases.len(), 8);
+    for case in cases {
+        let chunk: [i32; 2] = ints(&case["chunk"]);
+        let seed = case["seed"].as_i64().unwrap();
+        let terrain = Terrain::new(&registries, "overworld", seed, -64, 384).unwrap();
+        let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
+        random.set_large_feature_seed(seed, chunk[0], chunk[1]);
+        let mut start = Start {
+            structure: 0,
+            chunk,
+            references: 0,
+            pieces: vec![Piece::desert_pyramid(chunk, &mut random)],
+        };
+        let mut world = BTreeMap::new();
+        for decorated in case["order"].as_array().unwrap() {
+            let decorated: [i32; 2] = ints(decorated);
+            let mut protos: [ProtoChunk; 9] = std::array::from_fn(|i| {
+                let at = near(decorated, i);
+                world.remove(&at).unwrap_or_else(|| proto(at))
+            });
+            let mut random = WorldgenRandom::new(Random::Xoroshiro(XoroshiroRandom::new(0)));
+            let [x, z] = decorated.map(|c| c * 16);
+            let decoration = random.set_decoration_seed(seed, x, z);
+            random.set_feature_seed(decoration, 3, 4);
+            start.place(&terrain, &mut Region::new(&mut protos), &mut random);
+            for (i, proto) in protos.into_iter().enumerate() {
+                world.insert(near(decorated, i), proto);
+            }
+        }
+        let piece = &start.pieces[0];
+        assert_piece(piece, &case["box"], &case["facing"]);
+        let chests = [true; 4];
+        assert_eq!(piece.kind, PieceKind::DesertPyramid { chests });
+
+        let mut blocks: Vec<[i32; 4]> = world.values().flat_map(changed).collect();
+        blocks.sort_unstable_by_key(|&[x, y, z, _]| (y, z, x));
+        let mut digest = Digest::new();
+        for block in &blocks {
+            for value in block {
+                digest.add(i64::from(*value) as u64);
+            }
+        }
+        assert_eq!(
+            blocks.len() as u64,
+            case["count"].as_u64().unwrap(),
+            "{chunk:?}"
+        );
+        let digest = format!("{:x}", digest.0);
+        assert_eq!(digest, case["digest"].as_str().unwrap(), "{chunk:?}");
+
+        assert_file(&start, StructureType::DesertPyramid, case);
+        let loot: BTreeMap<_, _> = world.values().flat_map(|proto| &proto.loot).collect();
+        let expected: BTreeMap<[i32; 3], (&str, i64)> = case["loot"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|loot| {
+                let pos = [int(&loot[0]), int(&loot[1]), int(&loot[2])];
+                (pos, (loot[3].as_str().unwrap(), loot[4].as_i64().unwrap()))
+            })
+            .collect();
+        let loot = loot
+            .into_iter()
+            .map(|(&pos, loot)| (pos, (loot.table, loot.seed)));
+        assert_eq!(loot.collect::<BTreeMap<_, _>>(), expected, "{chunk:?}");
+        // Each has its block entity, and no other block has one.
+        let entities = world.values().flat_map(|proto| &proto.block_entities);
+        let entities: BTreeSet<_> = entities.copied().collect();
+        assert!(entities.iter().eq(expected.keys()), "{chunk:?}");
+        let marks = case["marks"].as_array().unwrap();
+        assert!(marks.is_empty() && world.values().all(|p| p.post_processing.is_empty()));
+    }
+}
+
+fn compound(tag: Option<&Tag>) -> &Compound {
+    match tag {
+        Some(Tag::Compound(found)) => found,
+        other => panic!("not a compound: {other:?}"),
+    }
+}
+
+/// The start as the file of its chunk holds it: the tag vanilla makes of it once placed,
+/// read back as it is, and the number of its chunk in a list of references.
+fn assert_file(start: &Start, kind: StructureType, case: &Value) {
+    let name = "minecraft:some";
+    let mut structures = Compound::new();
+    write_start(&mut structures, name, start);
+    let written = compound(compound(structures.get("starts")).get(name));
+    let tag: Vec<u16> = case["tag"].as_str().unwrap().encode_utf16().collect();
+    let (expected, _) = snbt::parse_argument(&tag, 0).unwrap();
+    assert_eq!(written, compound(Some(&expected)));
+    let read = read_start(&structures, name, start.structure, kind, start.chunk);
+    assert_eq!(read.as_ref(), Some(start));
+
+    let near = [start.chunk[0] + 8, start.chunk[1] - 8];
+    add_reference(&mut structures, name, start.chunk);
+    add_reference(&mut structures, name, start.chunk);
+    let packed = vec![case["packed"].as_i64().unwrap()];
+    let held = compound(structures.get("References")).get(name);
+    assert_eq!(held, Some(&Tag::LongArray(packed)));
+    assert_eq!(references(&structures, name, near), [start.chunk]);
+}
+
+/// A file which says what vanilla cannot have written gives no start, and what it holds
+/// stays there; a reference from too far is left out.
+#[test]
+fn a_hostile_file_gives_no_start() {
+    let chunk = [-3, 5];
+    let name = "minecraft:swamp_hut";
+    // One which faces west: the box of a piece with no direction would fit it.
+    let mut piece = (0..).map(|seed| {
+        let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(seed)));
+        Piece::swamp_hut(chunk, &mut random)
+    });
+    let piece = piece
+        .find(|piece| piece.facing == Some(Facing::West))
+        .unwrap();
+    let start = Start {
+        structure: 0,
+        chunk,
+        references: 0,
+        pieces: vec![piece],
+    };
+    let mut good = Compound::new();
+    write_start(&mut good, name, &start);
+    let read =
+        |structures: &Compound| read_start(structures, name, 0, StructureType::SwampHut, chunk);
+    assert_eq!(read(&good), Some(start.clone()));
+    assert_eq!(
+        read_start(&good, name, 0, StructureType::DesertPyramid, chunk),
+        None
+    );
+    assert_eq!(
+        read_start(&good, name, 0, StructureType::SwampHut, [-3, 6]),
+        None
+    );
+
+    // The start with one key of it, or of its piece, changed.
+    let changed = |of_piece: bool, key: &str, value: Tag| {
+        let mut starts = compound(good.get("starts")).clone();
+        let mut tag = compound(starts.get(name)).clone();
+        if of_piece {
+            let Some(Tag::List(children)) = tag.get("Children") else {
+                panic!("no children");
+            };
+            let mut piece = compound(children.first()).clone();
+            piece.insert(key, value);
+            tag.insert("Children", Tag::List(vec![Tag::Compound(piece)]));
+        } else {
+            tag.insert(key, value);
+        }
+        starts.insert(name, Tag::Compound(tag));
+        let mut structures = good.clone();
+        structures.insert("starts", Tag::Compound(starts));
+        structures
+    };
+    let [x0, z0] = chunk.map(|c| c * 16);
+    let BoundingBox { min, max } = start.pieces[0].bounds;
+    let boxed = |min: [i32; 3], max: [i32; 3]| Tag::IntArray([min, max].concat());
+    let piece = compound(
+        match compound(compound(good.get("starts")).get(name)).get("Children") {
+            Some(Tag::List(children)) => children.first(),
+            _ => None,
+        },
+    );
+    let one = Tag::Compound(piece.clone());
+    for (of_piece, key, value) in [
+        (false, "Children", Tag::List(Vec::new())),
+        (false, "Children", Tag::List(vec![one.clone(), one])),
+        (false, "Children", Tag::Int(1)),
+        (false, "ChunkX", Tag::Int(0)),
+        (true, "id", Tag::String("minecraft:iglu".into())),
+        (true, "id", Tag::Int(0)),
+        (true, "O", Tag::Int(-1)),
+        (true, "BB", Tag::IntArray(vec![0; 5])),
+        // Of another size, elsewhere, or too far up to move.
+        (true, "BB", boxed(min, [max[0] + 1_000_000, max[1], max[2]])),
+        (true, "BB", boxed(min, [max[0], i32::MAX, max[2]])),
+        (
+            true,
+            "BB",
+            boxed([x0 + 16, min[1], z0], [max[0] + 16, max[1], max[2]]),
+        ),
+        (
+            true,
+            "BB",
+            boxed([x0, i32::MIN, z0], [max[0], i32::MIN + 6, max[2]]),
+        ),
+    ] {
+        let structures = changed(of_piece, key, value.clone());
+        assert_eq!(read(&structures), None, "{key}: {value:?}");
+        // It is still a start: none is made over it.
+        assert!(has_start(&structures, name));
+    }
+    // Numbers of another type, and an orientation past the four, are read as vanilla does.
+    let facing = start.pieces[0].facing.unwrap().data_2d();
+    for value in [Tag::Long(facing.into()), Tag::Int(facing + 4)] {
+        assert_eq!(read(&changed(true, "O", value)), Some(start.clone()));
+    }
+
+    let packed = |[x, z]: [i32; 2]| i64::from(x as u32) | i64::from(z) << 32;
+    let sources = [[-3, 5], [5, -3], [6, 5], [-3, -4], [i32::MIN, i32::MAX]];
+    let mut list: Vec<i64> = sources.map(packed).to_vec();
+    list.push(packed([-3, 5]));
+    let mut all = Compound::new();
+    all.insert(name, Tag::LongArray(list));
+    let mut structures = Compound::new();
+    structures.insert("References", Tag::Compound(all));
+    assert_eq!(references(&structures, name, chunk), [[-3, 5], [5, -3]]);
+    assert!(references(&structures, "minecraft:none", chunk).is_empty());
+}
+
+/// The ground the Java program sinks treasures into: many blocks, chosen by position, and
+/// of every ten cases one holds
+/// none a chest rests on and one only at the bottom.
+fn layers(salt: i64, x: i32, y: i32, z: i32) -> BlockState {
+    if y > 56 + (i64::from(x) * 3 + i64::from(z) * 5 + salt).rem_euclid(7) as i32 {
+        let block = if y <= 62 { Block::WATER } else { Block::AIR };
+        return block.default_state();
+    }
+    let v = (i64::from(x) * 73_428_767)
+        ^ (i64::from(y) * 912_367)
+        ^ (i64::from(z) * 438_289)
+        ^ (salt * 2_654_435_761);
+    let mixed = (v as u64).wrapping_mul(6_364_136_223_846_793_005) >> 33;
+    let mut pick = (mixed % 24) as usize;
+    if pick < 5 && (salt % 10 == 9 || salt % 10 == 8 && y != -64) {
+        pick += 5;
+    }
+    let blocks = [
+        Block::STONE,
+        Block::SANDSTONE,
+        Block::ANDESITE,
+        Block::GRANITE,
+        Block::DIORITE,
+        Block::SAND,
+        Block::SAND,
+        Block::SAND,
+        Block::GRAVEL,
+        Block::DIRT,
+        Block::DIRT,
+        Block::CLAY,
+        Block::AIR,
+        Block::AIR,
+        Block::AIR,
+        Block::WATER,
+        Block::WATER,
+        Block::WATER,
+        Block::LAVA,
+        Block::CHEST,
+        Block::DEEPSLATE,
+        Block::OAK_LEAVES,
+        Block::SEAGRASS,
+        Block::TUFF,
+    ];
+    blocks[pick].default_state()
+}
+
+/// Buried treasures sunk through grounds of many blocks, among them air, liquids and
+/// chests: every block, where the piece goes, and the loot with its seed.
+#[test]
+fn treasures_are_sunk_as_vanilla_sinks_them() {
+    let registries = Registries::from_entries(&read("datapack_entries.json")).unwrap();
+    let cases = cases();
+    let cases = cases["treasures"].as_array().unwrap();
+    assert_eq!(cases.len(), 80);
+    let terrain = Terrain::new(&registries, "overworld", 1, -64, 384).unwrap();
+    for (salt, case) in cases.iter().enumerate() {
+        let salt = salt as i64;
+        let chunk: [i32; 2] = ints(&case["chunk"]);
+        let seed = case["seed"].as_i64().unwrap();
+        let mut protos: [ProtoChunk; 9] = std::array::from_fn(|i| {
+            let [cx, cz] = near(chunk, i);
+            let air = Block::AIR.default_state().id();
+            let sections = (0..24).map(|_| Arc::new(Section::new(air, 1)));
+            let mut chunk = Chunk::new(ChunkPos { x: cx, z: cz }, -64, sections.collect());
+            // The chunk decorated alone is read.
+            if i == 4 {
+                for x in cx * 16..cx * 16 + 16 {
+                    for z in cz * 16..cz * 16 + 16 {
+                        for y in -64..=62 {
+                            chunk.set_generated_block(x, y, z, layers(salt, x, y, z));
+                        }
+                    }
+                }
+            }
+            ProtoChunk::new(chunk)
+        });
+        let mut start = Start {
+            structure: 0,
+            chunk,
+            references: 0,
+            pieces: vec![Piece::buried_treasure(chunk)],
+        };
+        let mut random = WorldgenRandom::new(Random::Xoroshiro(XoroshiroRandom::new(0)));
+        let [x, z] = chunk.map(|c| c * 16);
+        let decoration = random.set_decoration_seed(seed, x, z);
+        random.set_feature_seed(decoration, 0, 3);
+        start.place(&terrain, &mut Region::new(&mut protos), &mut random);
+        assert_piece(&start.pieces[0], &case["box"], &json!(-1));
+
+        let mut blocks = Vec::new();
+        for y in -64..=80 {
+            for z in z..z + 16 {
+                for x in x..x + 16 {
+                    let state = protos[4].chunk().block(x, y, z);
+                    if state != layers(salt, x, y, z) {
+                        blocks.push([x, y, z, i32::from(state.id())]);
+                    }
+                }
+            }
+        }
+        let expected = case["blocks"].as_array().unwrap().iter().map(ints);
+        assert_eq!(blocks, expected.collect::<Vec<[i32; 4]>>(), "case {salt}");
+
+        // Each chest written has its block entity; a chest copied from the ground beside
+        // has no loot.
+        let entities = case["loot"].as_array().unwrap().iter();
+        let entities = entities.map(|loot| [int(&loot[0]), int(&loot[1]), int(&loot[2])]);
+        let entities: BTreeSet<[i32; 3]> = entities.collect();
+        assert_eq!(protos[4].block_entities, entities, "case {salt}");
+        assert_file(&start, StructureType::BuriedTreasure, case);
+        let loot = protos[4].loot.iter();
+        let loot: Vec<_> = loot
+            .map(|(&pos, loot)| (pos, loot.table, loot.seed))
+            .collect();
+        let expected = case["loot"].as_array().unwrap().iter();
+        let expected = expected.filter(|loot| loot[3] != "").map(|loot| {
+            let pos = [int(&loot[0]), int(&loot[1]), int(&loot[2])];
+            (pos, loot[3].as_str().unwrap(), loot[4].as_i64().unwrap())
+        });
+        assert_eq!(loot, expected.collect::<Vec<_>>(), "case {salt}");
+        assert!(protos[4].post_processing.is_empty() && protos[4].fluid_ticks.is_empty());
+    }
+}
+
+/// A treasure which faces a way, is not one block or is not at 9, 9 of its chunk is none
+/// vanilla made.
+#[test]
+fn a_hostile_treasure_gives_no_start() {
+    let chunk = [-3, 5];
+    let name = "minecraft:buried_treasure";
+    let mut start = Start {
+        structure: 0,
+        chunk,
+        references: 0,
+        pieces: vec![Piece::buried_treasure(chunk)],
+    };
+    let [x, z] = [-39, 89];
+    for (min, max, facing, read) in [
+        ([x, 40, z], [x, 40, z], None, true),
+        ([x, 40, z], [x, 40, z], Some(Facing::South), false),
+        ([x, 40, z], [x + 1_000_000, 40, z], None, false),
+        ([x, 40, z], [x, i32::MAX, z], None, false),
+        ([x - 9, 40, z - 9], [x - 9, 40, z - 9], None, false),
+        ([x, i32::MIN, z], [x, i32::MIN, z], None, false),
+    ] {
+        start.pieces[0].bounds = BoundingBox { min, max };
+        start.pieces[0].facing = facing;
+        let mut structures = Compound::new();
+        write_start(&mut structures, name, &start);
+        let found = read_start(&structures, name, 0, StructureType::BuriedTreasure, chunk);
+        assert_eq!(
+            found,
+            read.then(|| start.clone()),
+            "{min:?} {max:?} {facing:?}"
+        );
+    }
+}

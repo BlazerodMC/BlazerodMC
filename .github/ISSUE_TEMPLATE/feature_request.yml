@@ -1,0 +1,29 @@
+name: Feature
+description: A vanilla behaviour to add, or something for server owners
+title: "feat(scope): "
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What a player or a server owner will be able to do.
+    validations: { required: true }
+  - type: textarea
+    id: vanilla
+    attributes:
+      label: Vanilla reference
+      description: The classes and methods, or the parity lines (`docs/parity/`). Write "none" for something vanilla does not have.
+    validations: { required: true }
+  - type: textarea
+    id: done
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ]
+        - [ ] Tests fail without the change
+    validations: { required: true }
+  - type: textarea
+    id: depends
+    attributes:
+      label: Depends on

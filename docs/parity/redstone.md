@@ -1,0 +1,89 @@
+# Parity: Redstone
+
+| ID | Description | Source | Issue | Status | PR | Test |
+|---|---|---|---|---|---|---|
+| RED-0001 | `brush_armadillo` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0002 | `charge_respawn_anchor` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0003 | `convert_to_mud` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0004 | `drop_item` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0005 | `empty_bucket` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0006 | `equip` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0007 | `equip_chest` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0008 | `equip_sulfur_cube` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0009 | `fill_bottle` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0010 | `fill_bucket` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0011 | `grow_plant` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0012 | `ignite` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0013 | `insert_into_container` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0014 | `place_armor_stand` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0015 | `place_block` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0016 | `place_boat` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0017 | `place_minecart` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0018 | `shear` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0019 | `shoot_projectile` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0020 | `spawn_golem_from_carved_pumpkin` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0021 | `spawn_mob` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0022 | `spawn_tnt` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | todo | | |
+| RED-0023 | `spawn_wither_from_wither_skeleton_skull` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | todo | | |
+| RED-0024 | `transform_block` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | todo | | |
+| RED-0025 | Neighbor update order: west, east, down, up, north, south | world/level/redstone/NeighborUpdater.java updateNeighborsAtExceptFromFacing | #190 | todo | | |
+| RED-0026 | Shape updates in an order distinct from that of neighbor updates | world/level/block/state/BlockBehaviour.java updateNeighbourShapes | #190 | todo | | |
+| RED-0027 | Depth-first queue: generated updates go before the rest, in their emission order | world/level/redstone/CollectingNeighborUpdater.java runUpdates | #190 | todo | | |
+| RED-0028 | Limit of chained updates (max-chained-neighbor-updates), excess ignored with an error | world/level/redstone/CollectingNeighborUpdater.java addAndRun | #190 | todo | | |
+| RED-0029 | Comparators notified through a conductive block when an analog signal changes | world/level/Level.java updateNeighbourForOutputSignal | #188 | todo | | |
+| RED-0030 | "Run during this tick" test used by redstone | world/ticks/LevelTicks.java willTickThisTick | #190 | todo | | |
+| RED-0031 | Vibration frequencies 1 to 15 per game event | world/level/gameevent/vibrations/VibrationSystem.java getGameEventFrequency | #190 | todo | | |
+| RED-0032 | Vibration ignored if another one is in flight | world/level/gameevent/vibrations/VibrationSystem.java handleGameEvent | #190 | todo | | |
+| RED-0033 | Occlusion of vibrations by wool | world/level/gameevent/vibrations/VibrationSystem.java isOccluded | #190 | todo | | |
+| RED-0034 | Vibrations suppressed: sneaking, spectator, dampening entity or block | world/level/gameevent/vibrations/VibrationSystem.java isValidVibration | #190 | todo | | |
+| RED-0035 | Selection between vibrations of the same tick by distance then frequency | world/level/gameevent/vibrations/VibrationSelector.java shouldReplaceVibration | #190 | todo | | |
+| RED-0036 | Travel time of one tick per block, neighboring chunks required to be ticked on reception | world/level/gameevent/vibrations/VibrationSystem.java tick | #190 | todo | | |
+| RED-0037 | Sculk sensor: power according to distance and remembered frequency | world/level/block/entity/SculkSensorBlockEntity.java onReceiveVibration | #189 | todo | | |
+| RED-0038 | Sculk sensor: active and cooldown phases, resonance through amethyst | world/level/block/SculkSensorBlock.java activate | #189 | todo | | |
+| RED-0039 | Calibrated sensor: frequency filter by back signal | world/level/block/entity/CalibratedSculkSensorBlockEntity.java canReceiveVibration | #189 | todo | | |
+| RED-0040 | Redstone wire: incoming power from neighboring blocks | world/level/block/RedstoneWireBlock.java getBlockSignal | #189 | todo | | |
+| RED-0041 | Redstone wire: going up, going down and decay of 1 | world/level/redstone/RedstoneWireEvaluator.java getIncomingWireSignal | #190 | todo | | |
+| RED-0042 | Default evaluator: neighbor updates in the iteration order of a HashSet of positions | world/level/redstone/DefaultRedstoneWireEvaluator.java updatePowerStrength | #190 | todo | | |
+| RED-0043 | Experimental evaluator (redstone_experiments flag): ordered turning off then turning on | world/level/redstone/ExperimentalRedstoneWireEvaluator.java updatePowerStrength | #190 | todo | | |
+| RED-0044 | Experimental orientation drawn at random when the source is unknown | world/level/redstone/Orientation.java random | #190 | todo | | |
+| RED-0045 | Strong and weak power through conductive blocks | world/level/SignalGetter.java getSignal | #188 | todo | | |
+| RED-0046 | Maximum signal of the six neighbors | world/level/SignalGetter.java getBestNeighborSignal | #188 | todo | | |
+| RED-0047 | Diodes: tick priorities according to orientation and state | world/level/block/DiodeBlock.java checkTickOnNeighbor | #188 | todo | | |
+| RED-0048 | Repeater: short pulse extended to its delay duration | world/level/block/DiodeBlock.java tick | #188 | todo | | |
+| RED-0049 | Locking a repeater from the side | world/level/block/RepeaterBlock.java isLocked | #189 | todo | | |
+| RED-0050 | Comparator: comparison and subtraction modes | world/level/block/ComparatorBlock.java calculateOutputSignal | #188 | todo | | |
+| RED-0051 | Comparator: analog signal reading through a block and item frames | world/level/block/ComparatorBlock.java getInputSignal | #188 | todo | | |
+| RED-0052 | Torch: 2-tick delay, burnout after 8 toggles in 60 ticks, recovery after 160 | world/level/block/RedstoneTorchBlock.java tick | #189 | todo | | |
+| RED-0053 | Observer: 2-tick pulse on shape change | world/level/block/ObserverBlock.java tick | #189 | todo | | |
+| RED-0054 | Lamp: delayed turning off | world/level/block/RedstoneLampBlock.java tick | #189 | todo | | |
+| RED-0055 | Copper bulb: toggles on rising edge | world/level/block/CopperBulbBlock.java checkAndFlip | #188 | todo | | |
+| RED-0056 | Buttons: duration per material, activation by arrows | world/level/block/ButtonBlock.java checkPressed | #188 | todo | | |
+| RED-0057 | Pressure plates: detection, hold, weighted signal | world/level/block/BasePressurePlateBlock.java checkPressed | #188 | todo | | |
+| RED-0058 | Tripwire hooks and tripwires: arming the line and disarming | world/level/block/TripWireHookBlock.java calculateState | #189 | todo | | |
+| RED-0059 | Daylight detector: sun angle and inverted mode | world/level/block/DaylightDetectorBlock.java updateSignalStrength | #188 | todo | | |
+| RED-0060 | Target: power according to impact accuracy, duration according to the projectile | world/level/block/TargetBlock.java updateRedstoneOutput | #189 | todo | | |
+| RED-0061 | Lightning rod: pulse on impact | world/level/block/LightningRodBlock.java onLightningStrike | #189 | todo | | |
+| RED-0062 | Trapped chest: signal according to the number of openers | world/level/block/TrappedChestBlock.java getSignal | #189 | todo | | |
+| RED-0063 | Detector rail and analog signal of minecarts | world/level/block/DetectorRailBlock.java checkPressed | #188 | todo | | |
+| RED-0064 | Powered rails: limited-distance propagation along the track | world/level/block/PoweredRailBlock.java findPoweredRailSignal | #189 | todo | | |
+| RED-0065 | Note block: instrument according to the block below or the head above, through block event | world/level/block/NoteBlock.java triggerEvent | #189 | todo | | |
+| RED-0066 | Dispenser: delay, random slot and item behavior | world/level/block/DispenserBlock.java dispenseFrom | #188 | todo | | |
+| RED-0067 | Dispenser and dropper: quasi-connectivity | world/level/block/DispenserBlock.java neighborChanged | #188 | todo | | |
+| RED-0068 | Dropper: transfer to a container or ejection | world/level/block/DropperBlock.java getDispenseMethods | #188 | todo | | |
+| RED-0069 | Crafter: redstone trigger, ejection of the result and remainders | world/level/block/CrafterBlock.java dispenseFrom | #188 | todo | | |
+| RED-0070 | Crafter: disabled slots and item distribution | world/level/block/entity/CrafterBlockEntity.java setSlotState | #189 | todo | | |
+| RED-0071 | Crafter: comparator signal | world/level/block/entity/CrafterBlockEntity.java getRedstoneSignal | #189 | todo | | |
+| RED-0072 | Redstone-controlled doors, with sounds and game events | world/level/block/DoorBlock.java neighborChanged | #188 | todo | | |
+| RED-0073 | Redstone-controlled trapdoors | world/level/block/TrapDoorBlock.java neighborChanged | #189 | todo | | |
+| RED-0074 | Redstone-controlled fence gates | world/level/block/FenceGateBlock.java neighborChanged | #188 | todo | | |
+| RED-0075 | Piston: quasi-connectivity (powering of the block above) | world/level/block/piston/PistonBaseBlock.java getNeighborSignal | #189 | todo | | |
+| RED-0076 | Piston: extend, retract and drop events (a short pulse releases the block) | world/level/block/piston/PistonBaseBlock.java checkIfExtend | #189 | todo | | |
+| RED-0077 | Piston: signal rechecked on event execution, moving blocks finalized | world/level/block/piston/PistonBaseBlock.java triggerEvent | #189 | todo | | |
+| RED-0078 | Push reactions: immovable, destroyed, push only, block entities, limits and border | world/level/block/piston/PistonBaseBlock.java isPushable | #189 | todo | | |
+| RED-0079 | Limit of 12 blocks and movement order | world/level/block/piston/PistonStructureResolver.java resolve | #190 | todo | | |
+| RED-0080 | Sticky slime and honey, not sticking to each other | world/level/block/piston/PistonStructureResolver.java addBranchingBlocks | #190 | todo | | |
+| RED-0081 | Reordering on collision of sticky lines | world/level/block/piston/PistonStructureResolver.java reorderListAtCollision | #190 | todo | | |
+| RED-0082 | Order of placements, drops and updates of a piston movement | world/level/block/piston/PistonBaseBlock.java moveBlocks | #190 | todo | | |
+| RED-0083 | Moving block: progress of 0.5 per tick, final placement, loss of waterlogging | world/level/block/piston/PistonMovingBlockEntity.java tick | #190 | todo | | |
+| RED-0084 | Entity pushing by the piston, bounce on slime | world/level/block/piston/PistonMovingBlockEntity.java moveCollidedEntities | #190 | todo | | |
+| RED-0085 | Entity transport on honey | world/level/block/piston/PistonMovingBlockEntity.java moveStuckEntities | #190 | todo | | |

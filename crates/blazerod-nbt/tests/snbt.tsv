@@ -1,0 +1,164 @@
+1	ok 1 i1
+-12b	ok 4 b-12
++7s	ok 3 s7
+ 42i	ok 4 i42
+9l	ok 2 l9
+255ub	ok 5 b-1
+-1sb	ok 4 b-1
+255sb	err 5 snbt.parser.number_parse_failure Value out of range. Value:"255" Radix:10
+128b	err 4 snbt.parser.number_parse_failure Value out of range. Value:"128" Radix:10
+-129b	err 5 snbt.parser.number_parse_failure Value out of range. Value:"-129" Radix:10
+256ub	err 5 snbt.parser.number_parse_failure out of range: 256
+-1ub	err 4 snbt.parser.expected_non_negative_number
+32767s	ok 6 s32767
+32768s	err 6 argument.literal.incorrect b|B
+65535us	ok 7 s-1
+65536us	err 7 snbt.parser.number_parse_failure out of range: 65536
+2147483647	ok 10 i2147483647
+2147483648	err 10 argument.literal.incorrect .
+4294967295ui	ok 12 i-1
+4294967296ui	err 12 snbt.parser.number_parse_failure String value 4294967296 exceeds range of unsigned int.
+9223372036854775807l	ok 20 l9223372036854775807
+9223372036854775808l	err 20 snbt.parser.number_parse_failure For input string: "9223372036854775808"
+18446744073709551615ul	ok 22 l-1
+18446744073709551616ul	err 22 snbt.parser.number_parse_failure String value 18446744073709551616 exceeds range of unsigned long.
+1_000_000	ok 9 i1000000
+1__0	ok 4 i10
+_1	ok 2 '_1'
+1_	err 2 argument.literal.incorrect (
+0	ok 1 i0
+00	err 2 argument.literal.incorrect .
+01	err 2 argument.literal.incorrect .
+0b101	ok 5 i5
+0B1111_1111sb	err 13 snbt.parser.number_parse_failure Value out of range. Value:"11111111" Radix:2
+0b2	ok 2 b0
+0x	err 2 snbt.parser.expected_hex_numeral
+0xff	ok 4 i255
+0xFFb	ok 5 i4091
+0x1fb	ok 5 i507
+-0x1	err 4 argument.literal.incorrect u|U
+-0x1sb	ok 6 b-1
+0xFFFFFFFF	ok 10 i-1
+0x80000000si	err 12 snbt.parser.number_parse_failure For input string: "80000000" under radix 16
+- 5	ok 3 i-5
+1.5	ok 3 d3ff8000000000000
+1.	ok 2 d3ff0000000000000
+.5	ok 2 d3fe0000000000000
+.	err 1 snbt.parser.expected_decimal_numeral
+1e3	ok 3 d408f400000000000
+1E-2f	ok 5 f3c23d70a
+1.5d	ok 4 d3ff8000000000000
+2f	ok 2 f40000000
+-0.0	ok 4 d0
+-0f	ok 3 f0
+1e999	ok 1 i1
+1e39f	ok 1 i1
+1_0.5_0e1_0	ok 11 d4238727cda000000
+1.e_1	ok 2 d3ff0000000000000
+1e	ok 1 i1
+1.5x	ok 3 d3ff8000000000000
++-1	err 3 argument.literal.incorrect (
+1s b	ok 4 b1
+"a b"	ok 5 'a b'
+'a"b'	ok 5 'a"b'
+"a'b"	ok 5 'a'b'
+"a\"\\\'\b\s\t\n\f\r"	ok 21 'a"\005c'\0008 \0009\000a\000c\000d'
+"\x41\u00e9\U0001F600\uD800"	ok 28 'A\00e9\d83d\de00\d800'
+"\x4"	err 3 snbt.parser.expected_hex_escape 2
+"\u12g4"	err 3 snbt.parser.expected_hex_escape 4
+"\U00110000"	err 11 snbt.parser.invalid_codepoint U+00110000
+"\UFFFFFFFF"	err 11 snbt.parser.invalid_codepoint U+FFFFFFFF
+"\N{Snowman}"	ok 13 '\2603'
+"\N{ latin small letter a }"	ok 28 'a'
+"\N{DEVICE CONTROL ONE}"	ok 24 '\0011'
+"\N{null}"	ok 10 '\0000'
+"\N{CJK UNIFIED IDEOGRAPHS 4E00}"	ok 33 '\4e00'
+"\N{CJK UNIFIED IDEOGRAPH-4E00}"	err 31 snbt.parser.invalid_character_name
+"\N{HANGUL SYLLABLE GA}"	err 23 snbt.parser.invalid_character_name
+"\N{PRIVATE USE AREA 0E000}"	err 27 snbt.parser.invalid_character_name
+"\N{NO SUCH}"	err 12 snbt.parser.invalid_character_name
+"\N{}"	err 4 snbt.parser.invalid_character_name
+"\N{SPACE"	err 9 argument.literal.incorrect }
+"\q"	err 2 argument.literal.incorrect b
+"abc	err 4 snbt.parser.invalid_string_contents
+""	ok 2 ''
+"	err 1 snbt.parser.invalid_string_contents
+'	err 1 snbt.parser.invalid_string_contents
+hello	ok 5 'hello'
+a.b-c+d_	ok 8 'a.b-c+d_'
+TRUE	ok 4 b1
+False	ok 5 b0
+-abc	err 4 argument.literal.incorrect (
+.a	err 2 argument.literal.incorrect (
++	err 1 snbt.parser.expected_decimal_numeral
+true(1)	err 7 snbt.parser.no_such_operation true/1
+bool(1)	ok 7 b1
+bool(0.0d)	ok 10 b0
+bool(true)	ok 10 b1
+bool("a")	err 9 snbt.parser.expected_number_or_boolean
+bool(1,2)	err 9 snbt.parser.no_such_operation bool/2
+bool()	err 6 snbt.parser.no_such_operation bool/0
+bool(1,)	ok 8 b1
+bool(1	ok 4 b1
+bool (1)	ok 8 b1
+uuid("f81d4fae-7dec-11d0-a765-00a0c91e6bf6")	ok 44 I,-132296786,2112623056,-1486552928,-920753162;
+uuid("1-2-3-4-5")	ok 17 I,1,131075,262144,5;
+uuid("+1-2-3-4-5")	ok 18 I,1,131075,262144,5;
+uuid("1-2-3-4")	err 15 snbt.parser.expected_string_uuid
+uuid("g-1-1-1-1")	err 17 snbt.parser.expected_string_uuid
+uuid(1)	err 7 snbt.parser.expected_string_uuid
+foo(1)	err 6 snbt.parser.no_such_operation foo/1
+a(	err 2 snbt.parser.expected_unquoted_string
+a(b c)	err 4 argument.literal.incorrect (
+{}	ok 2 {}
+{a:1}	ok 5 {a:i1,}
+{ a : 1 , "b c" : 'd' , }	ok 25 {a:i1,b c:'d',}
+{a:1,a:2}	ok 9 {a:i2,}
+{1:1,-b:2,+:3}	ok 14 {+:i3,-b:i2,1:i1,}
+{"":1}	err 5 argument.literal.incorrect .
+{a}	err 2 argument.literal.incorrect :
+{a:}	err 3 snbt.parser.expected_unquoted_string
+{a=1}	err 2 argument.literal.incorrect :
+{,}	err 1 argument.literal.incorrect "
+{a:1,,}	err 5 argument.literal.incorrect "
+{a:1	err 4 argument.literal.incorrect .
+{a:{b:[{c:1b}]}}	ok 16 {a:{b:[{c:b1,},],},}
+[]	ok 2 []
+[ ]	ok 3 []
+[1,2,3]	ok 7 [i1,i2,i3,]
+[1,a,{}]	ok 8 [i1,'a',{},]
+[1,]	ok 4 [i1,]
+[,]	err 1 argument.literal.incorrect B
+[1 2]	err 3 argument.literal.incorrect .
+[B;]	ok 4 B;
+[B;1b,0xFF,-1]	ok 14 B,1,-1,-1;
+[B;1s]	err 6 snbt.parser.invalid_array_element_type
+[B;255]	err 7 snbt.parser.number_parse_failure Value out of range. Value:"255" Radix:10
+[I;1,2b,3s,4i]	ok 14 I,1,2,3,4;
+[I;1l]	err 6 snbt.parser.invalid_array_element_type
+[L;1,2l,3i,]	ok 12 L,1,2,3;
+[L;1.5]	err 4 argument.literal.incorrect u|U
+[X;1]	err 2 argument.literal.incorrect (
+[B ]	ok 4 ['B',]
+[Bo,1]	ok 6 ['Bo',i1,]
+[I;a]	err 3 argument.literal.incorrect +
+[[1],[a]]	ok 9 [[i1,],['a',],]
+{a:[I;1,	err 8 argument.literal.incorrect +
+minecraft:stick	ok 9 'minecraft'
+}	err 0 snbt.parser.expected_unquoted_string
+"é😀"	ok 5 '\00e9\d83d\de00'
+ 1	ok 2 i1
+ 1	err 0 snbt.parser.expected_unquoted_string
+[I;01]	err 5 snbt.parser.leading_zero_not_allowed
+[L; 0 1]	err 7 snbt.parser.leading_zero_not_allowed
+"\N{-}"	err 6 snbt.parser.invalid_character_name
+"\N{ -x }"	err 9 snbt.parser.invalid_character_name
+"\N{  -}"	err 8 snbt.parser.invalid_character_name
+"\N{_-}"	err 4 snbt.parser.invalid_character_name
+"\N{BEL}"	ok 9 '\0007'
+"\N{TANGUT 17000}"	ok 18 '\d81c\dc00'
+"\N{TANGUT 187F7}"	ok 18 '\d821\dff7'
+"\N{TANGUT 187F8}"	err 17 snbt.parser.invalid_character_name
+uuid("0f81d4fae-7dec-11d0-a765-00a0c91e6bf6")	err 45 snbt.parser.expected_string_uuid
+uuid("f81d4fae-7dec-11d0-a765-00a0c91e6bf6")	ok 44 I,-132296786,2112623056,-1486552928,-920753162;
+"\N{-A}"	err 7 snbt.parser.invalid_character_name

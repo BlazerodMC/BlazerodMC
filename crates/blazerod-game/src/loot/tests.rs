@@ -1,0 +1,378 @@
+//! `vectors.txt` comes from the classes of vanilla 26.4.1, called by a small Java program without a
+//! server: `ReloadableServerRegistries.reload`, then `LootTable.getRandomItems` on a
+//! `LootContext` with a `RandomSource.create(seed)`. One roll per line: table, seed, bits of the
+//! explosion radius, bits of the luck, block state, tool item, enchantments, stacks, then the
+//! `nextLong` that follows, which proves that as much was drawn. The `test:` tables are in
+//! `synthetic.json`; vanilla read the same ones.
+
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+use blazerod_data::{Block, BlockState, Item, LOOT_TABLES, PREDICATES};
+use blazerod_text::json::{self, Json};
+use blazerod_worldgen::random::{LegacyRandom, RandomSource};
+
+use super::*;
+
+/// The vanilla tables and the synthetic ones.
+static TABLES: LazyLock<LootTables> = LazyLock::new(|| {
+    let text = resolved(include_str!("synthetic.json"));
+    let Some(Json::Object(entries)) = json::parse(&text) else {
+        panic!("synthetic.json");
+    };
+    let synthetic: Vec<(String, String)> = entries
+        .iter()
+        .map(|(name, table)| (name.clone(), table.to_string()))
+        .collect();
+    let mut all = LOOT_TABLES.to_vec();
+    all.extend(synthetic.iter().map(|(n, t)| (n.as_str(), t.as_str())));
+    LootTables::load(&all, PREDICATES)
+});
+
+/// The synthetic tables hold no copy of the datapack: where one needs a part of it, it holds
+/// `{"$vanilla": [registry, name, JSON pointer]}`, replaced here by that part.
+fn resolved(text: &str) -> String {
+    use serde_json::Value;
+    fn resolve(value: &mut Value, entries: &Value) {
+        if let Some(place) = value.get("$vanilla") {
+            let part = |i: usize| place[i].as_str().unwrap_or_default();
+            let found = entries[part(0)][part(1)]
+                .as_str()
+                .and_then(|text| serde_json::from_str::<Value>(text).ok())
+                .and_then(|entry| entry.pointer(part(2)).cloned());
+            *value = found.unwrap_or_else(|| panic!("nothing at {place} in the datapack"));
+            return;
+        }
+        match value {
+            Value::Array(values) => values.iter_mut().for_each(|v| resolve(v, entries)),
+            Value::Object(fields) => fields.values_mut().for_each(|v| resolve(v, entries)),
+            _ => {}
+        }
+    }
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../data/generated/datapack_entries.json"
+    );
+    let entries = std::fs::read_to_string(path).expect("run `cargo xtask vanilla`");
+    let entries = serde_json::from_str(&entries).unwrap();
+    let mut tables: Value = serde_json::from_str(text).unwrap();
+    resolve(&mut tables, &entries);
+    tables.to_string()
+}
+
+/// The number of cases that match; panics on the first that does not.
+fn check(vectors: &str) -> usize {
+    let number = |text: &str| text.parse::<i64>().unwrap();
+    let float = |text: &str| f32::from_bits(number(text) as u32);
+    for line in vectors.lines() {
+        let fields: Vec<&str> = line.split(' ').collect();
+        let [
+            name,
+            seed,
+            radius,
+            luck,
+            state,
+            tool,
+            enchantments,
+            drops,
+            after,
+        ] = fields[..]
+        else {
+            panic!("{line}");
+        };
+        let name = match name.contains(':') {
+            true => name.to_owned(),
+            false => format!("minecraft:{name}"),
+        };
+        let table = TABLES.get(&name).unwrap_or_else(|_| panic!("{line}"));
+        let enchantments: Vec<(String, i32)> = enchantments
+            .split(',')
+            .filter_map(|e| e.split_once(':'))
+            .map(|(id, level)| (format!("minecraft:{id}"), number(level) as i32))
+            .collect();
+        let enchantments: Vec<(&str, i32)> = enchantments
+            .iter()
+            .map(|(id, level)| (id.as_str(), *level))
+            .collect();
+        let context = Context {
+            block_state: BlockState::from_id(number(state) as u16),
+            tool: (tool != "-").then(|| Tool {
+                item: Item::from_id(number(tool) as u16).unwrap(),
+                enchantments: &enchantments,
+            }),
+            explosion_radius: (radius != "-").then(|| float(radius)),
+            luck: float(luck),
+            ..Context::default()
+        };
+        let mut random = LegacyRandom::new(number(seed));
+        let rolled: Vec<String> = table
+            .roll(&context, &mut random)
+            .iter()
+            .map(|d| format!("{}:{}", d.item.id(), d.count))
+            .collect();
+        let expected: Vec<&str> = drops.split(',').filter(|&d| d != "-").collect();
+        assert_eq!(rolled, expected, "{line}");
+        assert_eq!(random.next_long(), number(after), "draws: {line}");
+    }
+    vectors.lines().count()
+}
+
+#[test]
+fn rolls_match_vanilla() {
+    assert!(check(include_str!("vectors.txt")) > 2000);
+}
+
+/// `BLAZEROD_LOOT_VECTORS=<file> cargo test -p blazerod-game --release -- --ignored loot`.
+#[test]
+#[ignore = "large draw, generated outside the repository"]
+fn a_large_draw_matches_vanilla() {
+    let path = std::env::var("BLAZEROD_LOOT_VECTORS").expect("BLAZEROD_LOOT_VECTORS");
+    let count = check(&std::fs::read_to_string(path).unwrap());
+    println!("{count} cases");
+}
+
+/// The first `nextFloat` of this seed is exactly 0.25.
+const QUARTER: i64 = 177_407_125_015_748;
+
+/// Seeds almost never draw exactly a threshold. From vanilla's comparisons: `<=` in
+/// `ExplosionCondition` and `ApplyExplosionDecay`, `<` in the random chance, the table bonus and
+/// the two binomials.
+#[test]
+fn a_draw_on_the_threshold_compares_like_vanilla() {
+    assert_eq!(LegacyRandom::new(QUARTER).next_float(), 0.25);
+    let stacks = |entry: &str, radius| {
+        let json = format!(r#"{{"pools":[{{"rolls":1,"entries":[{entry}]}}]}}"#);
+        let tables = LootTables::load(&[("a:t", &json)], &[]);
+        let context = Context {
+            explosion_radius: radius,
+            ..Context::default()
+        };
+        let table = tables.get("a:t").unwrap();
+        table
+            .roll(&context, &mut LegacyRandom::new(QUARTER))
+            .iter()
+            .map(|d| d.count)
+            .sum::<i32>()
+    };
+    let item = |rest: &str| format!(r#"{{"type":"item","name":"stone",{rest}}}"#);
+    let survives = item(r#""condition":{"type":"survives_explosion"}"#);
+    assert_eq!(stacks(&survives, Some(4.0)), 1);
+    let decay = item(r#""modifier":{"type":"explosion_decay"}"#);
+    assert_eq!(stacks(&decay, Some(4.0)), 1);
+    let chance = item(r#""condition":{"type":"random_chance","chance":0.25}"#);
+    assert_eq!(stacks(&chance, None), 0);
+    let bonus =
+        item(r#""condition":{"type":"table_bonus","enchantment":"fortune","chances":[0.25]}"#);
+    assert_eq!(stacks(&bonus, None), 0);
+    let number =
+        item(r#""modifier":{"type":"set_count","count":{"type":"binomial","n":1,"p":0.25}}"#);
+    assert_eq!(stacks(&number, None), 0);
+    let formula = item(
+        r#""modifier":{"type":"apply_bonus","enchantment":"fortune","formula":"binomial_with_bonus_count","parameters":{"extra":1,"probability":0.25}}"#,
+    );
+    let tool = Some(Tool {
+        item: Item::STICK,
+        enchantments: &[],
+    });
+    let json = format!(r#"{{"pools":[{{"rolls":1,"entries":[{formula}]}}]}}"#);
+    let tables = LootTables::load(&[("a:t", &json)], &[]);
+    let context = Context {
+        tool,
+        ..Context::default()
+    };
+    let drops = tables
+        .get("a:t")
+        .unwrap()
+        .roll(&context, &mut LegacyRandom::new(QUARTER));
+    assert_eq!(drops[0].count, 1);
+}
+
+#[test]
+fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
+    let tables = LootTables::vanilla();
+    let mut reasons = BTreeMap::new();
+    for reason in tables.refused().values() {
+        *reasons.entry(reason.as_str()).or_insert(0) += 1;
+    }
+    let blocks = |name: &&String| name.starts_with("minecraft:blocks/");
+    let refused_blocks = tables.refused().keys().filter(blocks).count();
+    let all_blocks = LOOT_TABLES
+        .iter()
+        .filter(|t| t.0.starts_with("minecraft:blocks/"));
+    assert_eq!(
+        (all_blocks.count() - refused_blocks, refused_blocks),
+        (1226, 0)
+    );
+    // A table is refused for the first thing it uses that is not handled.
+    let expected = [
+        (
+            "unsupported condition `minecraft:damage_source_properties`",
+            1,
+        ),
+        ("unsupported condition `minecraft:killed_by_player`", 7),
+        (
+            "unsupported condition `minecraft:random_chance_with_enchanted_bonus`",
+            1,
+        ),
+        ("unsupported entity predicate", 3),
+        ("unsupported entry `minecraft:loot_table`", 9),
+        ("unsupported function `minecraft:enchant_randomly`", 10),
+        ("unsupported function `minecraft:enchant_with_levels`", 6),
+        (
+            "unsupported function `minecraft:enchanted_count_increase`",
+            39,
+        ),
+        ("unsupported function `minecraft:exploration_map`", 1),
+        ("unsupported function `minecraft:furnace_smelt`", 6),
+        ("unsupported function `minecraft:set_damage`", 10),
+        ("unsupported function `minecraft:set_potion`", 10),
+        ("unsupported function `minecraft:set_stew_effect`", 3),
+        ("unsupported location offset", 1),
+    ];
+    assert_eq!(reasons.into_iter().collect::<Vec<_>>(), expected);
+}
+
+/// Each level names the next one twice: 2^15 conditions once expanded.
+#[test]
+fn a_predicate_that_expands_without_end_is_refused() {
+    let names: Vec<String> = (0..16).map(|i| format!("a:p{i}")).collect();
+    let texts: Vec<String> = (1..16)
+        .map(|i| format!(r#"{{"type":"all_of","terms":["a:p{i}","a:p{i}"]}}"#))
+        .chain([r#"{"type":"survives_explosion"}"#.to_owned()])
+        .collect();
+    let predicates: Vec<(&str, &str)> = names
+        .iter()
+        .zip(&texts)
+        .map(|(name, text)| (name.as_str(), text.as_str()))
+        .collect();
+    let table =
+        |first: &str| format!(r#"{{"pools":[{{"rolls":1,"condition":"{first}","entries":[]}}]}}"#);
+    let (large, small) = (table("a:p0"), table("a:p8"));
+    let tables = LootTables::load(&[("a:large", &large), ("a:small", &small)], &predicates);
+    assert_eq!(
+        tables.get("a:large").map(|_| ()),
+        Err(Some("too many conditions"))
+    );
+    assert!(tables.get("a:small").is_ok());
+}
+
+#[test]
+fn what_is_not_understood_is_refused_not_ignored() {
+    let table = |entry: &str| format!(r#"{{"pools":[{{"rolls":1,"entries":[{entry}]}}]}}"#);
+    let item = |rest: &str| table(&format!(r#"{{"type":"item","name":"stone"{rest}}}"#));
+    let cases = [
+        (item(r#","colour":1"#), "unsupported key `colour`"),
+        (
+            item(r#","modifier":{"type":"copy_name"}"#),
+            "unsupported function `minecraft:copy_name`",
+        ),
+        (
+            item(r#","modifier":"a:b""#),
+            "unsupported item modifier reference `a:b`",
+        ),
+        (
+            item(r#","condition":"a:loop""#),
+            "predicate loop at `a:loop`",
+        ),
+        (
+            item(r#","condition":"a:none""#),
+            "unknown predicate `a:none`",
+        ),
+        (item(r#","weight":1.5"#), "integer expected: 1.5"),
+        (
+            table(r#"{"type":"tag","items":"logs"}"#),
+            "unsupported entry `minecraft:tag`",
+        ),
+        (
+            table(r#"{"type":"item","name":"a:b"}"#),
+            "unknown item `a:b`",
+        ),
+        ("{".to_owned(), "invalid JSON"),
+    ];
+    let looping = [("a:loop", r#"{"type":"inverted","term":"a:loop"}"#)];
+    for (json, reason) in cases {
+        let tables = LootTables::load(&[("a:t", &json)], &looping);
+        let refusal = Err(Some(reason));
+        assert_eq!(tables.get("a:t").map(|_| ()), refusal, "{json}");
+        assert_eq!(tables.refused()["a:t"], reason, "{json}");
+    }
+}
+
+/// `ItemStack.EMPTY` has no `enchantments` component, so even an empty list of predicates fails
+/// on an empty hand.
+#[test]
+fn an_enchantment_predicate_does_not_match_an_empty_hand() {
+    let json = r#"{"pools":[{"rolls":1,"entries":[{"type":"item","name":"diamond","condition":
+        {"type":"match_tool","predicate":{"predicates":{"minecraft:enchantments":[]}}}}]}]}"#;
+    let tables = LootTables::load(&[("a:t", json)], &[]);
+    let stacks = |item| {
+        let context = Context {
+            tool: Some(Tool {
+                item,
+                enchantments: &[],
+            }),
+            ..Context::default()
+        };
+        let table = tables.get("a:t").unwrap();
+        let drops = table.roll(&context, &mut LegacyRandom::new(1));
+        drops.len()
+    };
+    assert_eq!((stacks(Item::AIR), stacks(Item::STICK)), (0, 1));
+    assert_eq!(tables.get("a:none").map(|_| ()), Err(None));
+}
+
+/// `cargo test -p blazerod-game --release -- --ignored --nocapture cost`.
+#[test]
+#[ignore = "measurement"]
+fn cost_of_one_roll() {
+    let start = std::time::Instant::now();
+    let tables = LootTables::vanilla();
+    println!("load: {:?}", start.elapsed());
+    let fortune = [("minecraft:fortune", 3)];
+    for name in ["stone", "diamond_ore", "oak_leaves", "wheat"] {
+        let table = tables.get(&format!("minecraft:blocks/{name}")).unwrap();
+        let block = Block::from_name(&format!("minecraft:{name}")).unwrap();
+        let context = Context {
+            block_state: block.states().last(),
+            tool: Some(Tool {
+                item: Item::from_name("minecraft:diamond_pickaxe").unwrap(),
+                enchantments: &fortune,
+            }),
+            ..Context::default()
+        };
+        let mut random = LegacyRandom::new(1);
+        let mut drops = 0;
+        let start = std::time::Instant::now();
+        for _ in 0..1_000_000 {
+            drops += std::hint::black_box(table.roll(&context, &mut random)).len();
+        }
+        println!(
+            "{name}: {} ns per roll ({drops} stacks)",
+            start.elapsed().as_nanos() / 1_000_000
+        );
+    }
+
+    let block = Block::from_name("minecraft:stone").unwrap();
+    let broken = Broken {
+        correct_tool: true,
+        state: block.default_state(),
+        cause: Cause::Player(Tool {
+            item: Item::from_name("minecraft:diamond_pickaxe").unwrap(),
+            enchantments: &fortune,
+        }),
+        above: None,
+        below: None,
+    };
+    let (mut sequences, mut level) = (RandomSequences::default(), LegacyRandom::new(1));
+    let mut drops = 0;
+    let start = std::time::Instant::now();
+    for _ in 0..1_000_000 {
+        let given =
+            tables.block_drops(std::hint::black_box(&broken), &mut sequences, 1, &mut level);
+        drops += given.unwrap().stacks.len();
+    }
+    println!(
+        "block_drops of stone: {} ns ({drops} stacks)",
+        start.elapsed().as_nanos() / 1_000_000
+    );
+}

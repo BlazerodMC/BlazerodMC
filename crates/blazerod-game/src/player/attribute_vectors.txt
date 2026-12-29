@@ -1,0 +1,180 @@
+seq
++unluck 0|luck 0.0 -1.0 effect.unluck,-1.0,add_value
++strength 2|attack_damage 1.0 10.0 effect.strength,9.0,add_value
++slowness 2|movement_speed 0.10000000149011612 0.054999999031424496 effect.slowness,-0.45000001788139343,add_multiplied_total
++haste 3|attack_speed 4.0 5.600000023841858 effect.haste,0.4000000059604645,add_multiplied_total
++invisibility 2|waypoint_transmit_range 6.0E7 0.0 effect.waypoint_transmit_range_hide,-3.0,add_multiplied_total
++unluck 2|luck 0.0 -3.0 effect.unluck,-3.0,add_value
++strength 3|attack_damage 1.0 13.0 effect.strength,12.0,add_value
++haste 3|attack_speed 4.0 5.600000023841858 effect.haste,0.4000000059604645,add_multiplied_total
++haste 2|attack_speed 4.0 5.200000017881393 effect.haste,0.30000000447034836,add_multiplied_total
+-mining_fatigue|attack_speed 4.0 5.200000017881393 effect.haste,0.30000000447034836,add_multiplied_total
++haste 3|attack_speed 4.0 5.600000023841858 effect.haste,0.4000000059604645,add_multiplied_total
+-unluck|luck 0.0 0.0
++strength 2|attack_damage 1.0 10.0 effect.strength,9.0,add_value
++weakness 0|attack_damage 1.0 6.0 effect.strength,9.0,add_value effect.weakness,-4.0,add_value
+seq
+-weakness|attack_damage 1.0 1.0
++speed 1|movement_speed 0.10000000149011612 0.14000000268220902 effect.speed,0.4000000059604645,add_multiplied_total
++haste 127|attack_speed 4.0 55.20000076293945 effect.haste,12.800000190734863,add_multiplied_total
++weakness 1|attack_damage 1.0 0.0 effect.weakness,-8.0,add_value
++invisibility 1|waypoint_transmit_range 6.0E7 0.0 effect.waypoint_transmit_range_hide,-2.0,add_multiplied_total
++strength 2|attack_damage 1.0 2.0 effect.strength,9.0,add_value effect.weakness,-8.0,add_value
++invisibility 0|waypoint_transmit_range 6.0E7 0.0 effect.waypoint_transmit_range_hide,-1.0,add_multiplied_total
++mining_fatigue 0|attack_speed 4.0 49.6800006043911 effect.haste,12.800000190734863,add_multiplied_total effect.mining_fatigue,-0.10000000149011612,add_multiplied_total
+-strength|attack_damage 1.0 0.0 effect.weakness,-8.0,add_value
++health_boost 1|max_health 20.0 28.0 effect.health_boost,8.0,add_value
+-haste|attack_speed 4.0 3.5999999940395355 effect.mining_fatigue,-0.10000000149011612,add_multiplied_total
+-slowness|movement_speed 0.10000000149011612 0.14000000268220902 effect.speed,0.4000000059604645,add_multiplied_total
++jump_boost 0|safe_fall_distance 3.0 4.0 effect.jump_boost,1.0,add_value
++speed 1|movement_speed 0.10000000149011612 0.14000000268220902 effect.speed,0.4000000059604645,add_multiplied_total
+seq
+-strength|attack_damage 1.0 1.0
+-haste|attack_speed 4.0 4.0
++mining_fatigue 0|attack_speed 4.0 3.5999999940395355 effect.mining_fatigue,-0.10000000149011612,add_multiplied_total
+-haste|attack_speed 4.0 3.5999999940395355 effect.mining_fatigue,-0.10000000149011612,add_multiplied_total
++absorption 2|max_absorption 0.0 12.0 effect.absorption,12.0,add_value
++speed 3|movement_speed 0.10000000149011612 0.18000000387430193 effect.speed,0.800000011920929,add_multiplied_total
+-haste|attack_speed 4.0 3.5999999940395355 effect.mining_fatigue,-0.10000000149011612,add_multiplied_total
++speed 19|movement_speed 0.10000000149011612 0.5000000134110452 effect.speed,4.000000059604645,add_multiplied_total
+-health_boost|max_health 20.0 20.0
++haste 1|attack_speed 4.0 4.320000003576279 effect.haste,0.20000000298023224,add_multiplied_total effect.mining_fatigue,-0.10000000149011612,add_multiplied_total
+-weakness|attack_damage 1.0 1.0
++weakness 3|attack_damage 1.0 0.0 effect.weakness,-16.0,add_value
++absorption 1|max_absorption 0.0 8.0 effect.absorption,8.0,add_value
++luck 1|luck 0.0 2.0 effect.luck,2.0,add_value
+seq
++invisibility 19|waypoint_transmit_range 6.0E7 0.0 effect.waypoint_transmit_range_hide,-20.0,add_multiplied_total
+-mining_fatigue|attack_speed 4.0 4.0
+-weakness|attack_damage 1.0 1.0
++invisibility 19|waypoint_transmit_range 6.0E7 0.0 effect.waypoint_transmit_range_hide,-20.0,add_multiplied_total
++unluck 3|luck 0.0 -4.0 effect.unluck,-4.0,add_value
++slowness 3|movement_speed 0.10000000149011612 0.03999999821186062 effect.slowness,-0.6000000238418579,add_multiplied_total
++jump_boost 2|safe_fall_distance 3.0 6.0 effect.jump_boost,3.0,add_value
+-luck|luck 0.0 -4.0 effect.unluck,-4.0,add_value
++luck 127|luck 0.0 124.0 effect.luck,128.0,add_value effect.unluck,-4.0,add_value
++haste 1|attack_speed 4.0 4.800000011920929 effect.haste,0.20000000298023224,add_multiplied_total
++weakness 3|attack_damage 1.0 0.0 effect.weakness,-16.0,add_value
+-health_boost|max_health 20.0 20.0
++invisibility 1|waypoint_transmit_range 6.0E7 0.0 effect.waypoint_transmit_range_hide,-2.0,add_multiplied_total
+-health_boost|max_health 20.0 20.0
+seq
++luck 3|luck 0.0 4.0 effect.luck,4.0,add_value
++slowness 2|movement_speed 0.10000000149011612 0.054999999031424496 effect.slowness,-0.45000001788139343,add_multiplied_total
++absorption 255|max_absorption 0.0 1024.0 effect.absorption,1024.0,add_value
++absorption 3|max_absorption 0.0 16.0 effect.absorption,16.0,add_value
++unluck 2|luck 0.0 1.0 effect.luck,4.0,add_value effect.unluck,-3.0,add_value
++haste 1|attack_speed 4.0 4.800000011920929 effect.haste,0.20000000298023224,add_multiplied_total
++invisibility 1|waypoint_transmit_range 6.0E7 0.0 effect.waypoint_transmit_range_hide,-2.0,add_multiplied_total
++strength 19|attack_damage 1.0 61.0 effect.strength,60.0,add_value
++luck 1|luck 0.0 -1.0 effect.luck,2.0,add_value effect.unluck,-3.0,add_value
++invisibility 0|waypoint_transmit_range 6.0E7 0.0 effect.waypoint_transmit_range_hide,-1.0,add_multiplied_total
+-haste|attack_speed 4.0 4.0
++mining_fatigue 3|attack_speed 4.0 2.399999976158142 effect.mining_fatigue,-0.4000000059604645,add_multiplied_total
++mining_fatigue 2|attack_speed 4.0 2.7999999821186066 effect.mining_fatigue,-0.30000000447034836,add_multiplied_total
++health_boost 127|max_health 20.0 532.0 effect.health_boost,512.0,add_value
+seq
++weakness 2|attack_damage 1.0 0.0 effect.weakness,-12.0,add_value
++jump_boost 1|safe_fall_distance 3.0 5.0 effect.jump_boost,2.0,add_value
++mining_fatigue 127|attack_speed 4.0 0.0 effect.mining_fatigue,-12.800000190734863,add_multiplied_total
++unluck 127|luck 0.0 -128.0 effect.unluck,-128.0,add_value
++unluck 2|luck 0.0 -3.0 effect.unluck,-3.0,add_value
+-weakness|attack_damage 1.0 1.0
+-weakness|attack_damage 1.0 1.0
++invisibility 2|waypoint_transmit_range 6.0E7 0.0 effect.waypoint_transmit_range_hide,-3.0,add_multiplied_total
+-invisibility|waypoint_transmit_range 6.0E7 6.0E7
++weakness 255|attack_damage 1.0 0.0 effect.weakness,-1024.0,add_value
++strength 2|attack_damage 1.0 0.0 effect.strength,9.0,add_value effect.weakness,-1024.0,add_value
+-haste|attack_speed 4.0 0.0 effect.mining_fatigue,-12.800000190734863,add_multiplied_total
++jump_boost 1|safe_fall_distance 3.0 5.0 effect.jump_boost,2.0,add_value
++mining_fatigue 3|attack_speed 4.0 2.399999976158142 effect.mining_fatigue,-0.4000000059604645,add_multiplied_total
+seq
++slowness 1|movement_speed 0.10000000149011612 0.06999999985098837 effect.slowness,-0.30000001192092896,add_multiplied_total
+-unluck|luck 0.0 0.0
++health_boost 1|max_health 20.0 28.0 effect.health_boost,8.0,add_value
++luck 127|luck 0.0 128.0 effect.luck,128.0,add_value
+-absorption|max_absorption 0.0 0.0
++speed 2|movement_speed 0.10000000149011612 0.11200000038743016 effect.slowness,-0.30000001192092896,add_multiplied_total effect.speed,0.6000000089406967,add_multiplied_total
+-jump_boost|safe_fall_distance 3.0 3.0
+-speed|movement_speed 0.10000000149011612 0.06999999985098837 effect.slowness,-0.30000001192092896,add_multiplied_total
+-strength|attack_damage 1.0 1.0
+-mining_fatigue|attack_speed 4.0 4.0
++speed 0|movement_speed 0.10000000149011612 0.0840000000298023 effect.slowness,-0.30000001192092896,add_multiplied_total effect.speed,0.20000000298023224,add_multiplied_total
++weakness 2|attack_damage 1.0 0.0 effect.weakness,-12.0,add_value
++haste 1|attack_speed 4.0 4.800000011920929 effect.haste,0.20000000298023224,add_multiplied_total
++speed 2|movement_speed 0.10000000149011612 0.11200000038743016 effect.slowness,-0.30000001192092896,add_multiplied_total effect.speed,0.6000000089406967,add_multiplied_total
+seq
++speed 1|movement_speed 0.10000000149011612 0.14000000268220902 effect.speed,0.4000000059604645,add_multiplied_total
+-weakness|attack_damage 1.0 1.0
+-speed|movement_speed 0.10000000149011612 0.10000000149011612
++strength 2|attack_damage 1.0 10.0 effect.strength,9.0,add_value
++mining_fatigue 3|attack_speed 4.0 2.399999976158142 effect.mining_fatigue,-0.4000000059604645,add_multiplied_total
++slowness 1|movement_speed 0.10000000149011612 0.06999999985098837 effect.slowness,-0.30000001192092896,add_multiplied_total
++unluck 1|luck 0.0 -2.0 effect.unluck,-2.0,add_value
++unluck 1|luck 0.0 -2.0 effect.unluck,-2.0,add_value
++haste 1|attack_speed 4.0 2.879999978542328 effect.haste,0.20000000298023224,add_multiplied_total effect.mining_fatigue,-0.4000000059604645,add_multiplied_total
++haste 2|attack_speed 4.0 3.1199999797344207 effect.haste,0.30000000447034836,add_multiplied_total effect.mining_fatigue,-0.4000000059604645,add_multiplied_total
++mining_fatigue 3|attack_speed 4.0 3.1199999797344207 effect.haste,0.30000000447034836,add_multiplied_total effect.mining_fatigue,-0.4000000059604645,add_multiplied_total
++luck 1|luck 0.0 0.0 effect.luck,2.0,add_value effect.unluck,-2.0,add_value
+-haste|attack_speed 4.0 2.399999976158142 effect.mining_fatigue,-0.4000000059604645,add_multiplied_total
+-mining_fatigue|attack_speed 4.0 4.0
+seq
+-speed|movement_speed 0.10000000149011612 0.10000000149011612
++health_boost 1|max_health 20.0 28.0 effect.health_boost,8.0,add_value
++luck 3|luck 0.0 4.0 effect.luck,4.0,add_value
++mining_fatigue 3|attack_speed 4.0 2.399999976158142 effect.mining_fatigue,-0.4000000059604645,add_multiplied_total
++health_boost 2|max_health 20.0 32.0 effect.health_boost,12.0,add_value
++speed 255|movement_speed 0.10000000149011612 5.220000154078008 effect.speed,51.20000076293945,add_multiplied_total
+-health_boost|max_health 20.0 20.0
+-mining_fatigue|attack_speed 4.0 4.0
++jump_boost 2|safe_fall_distance 3.0 6.0 effect.jump_boost,3.0,add_value
+-weakness|attack_damage 1.0 1.0
++jump_boost 19|safe_fall_distance 3.0 23.0 effect.jump_boost,20.0,add_value
++jump_boost 3|safe_fall_distance 3.0 7.0 effect.jump_boost,4.0,add_value
+-unluck|luck 0.0 4.0 effect.luck,4.0,add_value
++invisibility 0|waypoint_transmit_range 6.0E7 0.0 effect.waypoint_transmit_range_hide,-1.0,add_multiplied_total
+seq
++strength 1|attack_damage 1.0 7.0 effect.strength,6.0,add_value
+-strength|attack_damage 1.0 1.0
+-unluck|luck 0.0 0.0
++mining_fatigue 2|attack_speed 4.0 2.7999999821186066 effect.mining_fatigue,-0.30000000447034836,add_multiplied_total
+-health_boost|max_health 20.0 20.0
++jump_boost 1|safe_fall_distance 3.0 5.0 effect.jump_boost,2.0,add_value
+-slowness|movement_speed 0.10000000149011612 0.10000000149011612
++mining_fatigue 0|attack_speed 4.0 3.5999999940395355 effect.mining_fatigue,-0.10000000149011612,add_multiplied_total
++strength 2|attack_damage 1.0 10.0 effect.strength,9.0,add_value
++mining_fatigue 127|attack_speed 4.0 0.0 effect.mining_fatigue,-12.800000190734863,add_multiplied_total
++weakness 3|attack_damage 1.0 0.0 effect.strength,9.0,add_value effect.weakness,-16.0,add_value
+-absorption|max_absorption 0.0 0.0
++mining_fatigue 1|attack_speed 4.0 3.199999988079071 effect.mining_fatigue,-0.20000000298023224,add_multiplied_total
+-slowness|movement_speed 0.10000000149011612 0.10000000149011612
+seq
+-strength|attack_damage 1.0 1.0
++invisibility 0|waypoint_transmit_range 6.0E7 0.0 effect.waypoint_transmit_range_hide,-1.0,add_multiplied_total
++invisibility 3|waypoint_transmit_range 6.0E7 0.0 effect.waypoint_transmit_range_hide,-4.0,add_multiplied_total
+-speed|movement_speed 0.10000000149011612 0.10000000149011612
+-mining_fatigue|attack_speed 4.0 4.0
++absorption 3|max_absorption 0.0 16.0 effect.absorption,16.0,add_value
++unluck 1|luck 0.0 -2.0 effect.unluck,-2.0,add_value
++health_boost 1|max_health 20.0 28.0 effect.health_boost,8.0,add_value
++jump_boost 3|safe_fall_distance 3.0 7.0 effect.jump_boost,4.0,add_value
+-health_boost|max_health 20.0 20.0
++luck 3|luck 0.0 2.0 effect.luck,4.0,add_value effect.unluck,-2.0,add_value
+-jump_boost|safe_fall_distance 3.0 3.0
++absorption 1|max_absorption 0.0 8.0 effect.absorption,8.0,add_value
++strength 2|attack_damage 1.0 10.0 effect.strength,9.0,add_value
+seq
++slowness 1|movement_speed 0.10000000149011612 0.06999999985098837 effect.slowness,-0.30000001192092896,add_multiplied_total
++mining_fatigue 255|attack_speed 4.0 0.0 effect.mining_fatigue,-25.600000381469727,add_multiplied_total
++slowness 3|movement_speed 0.10000000149011612 0.03999999821186062 effect.slowness,-0.6000000238418579,add_multiplied_total
++jump_boost 3|safe_fall_distance 3.0 7.0 effect.jump_boost,4.0,add_value
++invisibility 3|waypoint_transmit_range 6.0E7 0.0 effect.waypoint_transmit_range_hide,-4.0,add_multiplied_total
+-jump_boost|safe_fall_distance 3.0 3.0
+-health_boost|max_health 20.0 20.0
+-weakness|attack_damage 1.0 1.0
++unluck 0|luck 0.0 -1.0 effect.unluck,-1.0,add_value
+-slowness|movement_speed 0.10000000149011612 0.10000000149011612
++unluck 0|luck 0.0 -1.0 effect.unluck,-1.0,add_value
++speed 1|movement_speed 0.10000000149011612 0.14000000268220902 effect.speed,0.4000000059604645,add_multiplied_total
+-speed|movement_speed 0.10000000149011612 0.10000000149011612
++health_boost 3|max_health 20.0 36.0 effect.health_boost,16.0,add_value

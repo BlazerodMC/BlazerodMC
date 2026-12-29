@@ -1,0 +1,221 @@
+//! What the features read and write of an unfinished chunk (`ProtoChunk`), taken from a
+//! saved chunk and put back into it.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use blazerod_data::ChunkStatus;
+use blazerod_nbt::{Compound, Tag};
+
+use super::{SavedChunk, compound, list, number, write::WORLDGEN_HEIGHTMAPS};
+use crate::{chunk::Chunk, heightmap::Heightmap};
+
+impl SavedChunk {
+    /// Whether it has a `_WG` heightmap, as a chunk which was saved after its terrain.
+    #[must_use]
+    pub fn has_generation_heightmaps(&self) -> bool {
+        let saved = compound(&self.kept, "Heightmaps");
+        saved.is_some_and(|maps| {
+            WORLDGEN_HEIGHTMAPS
+                .iter()
+                .any(|(name, _)| maps.get(name).is_some())
+        })
+    }
+
+    /// The `_WG` heightmaps: those of the file, or of the blocks where it has none.
+    #[must_use]
+    pub fn generation_heightmaps(&self) -> [Heightmap; 2] {
+        let saved = compound(&self.kept, "Heightmaps");
+        let chunk = self.chunk();
+        let fresh = Chunk::new(chunk.pos(), chunk.min_y(), chunk.sections().to_vec());
+        WORLDGEN_HEIGHTMAPS.map(|(name, kind)| {
+            let mut map = fresh.heightmap(kind).clone();
+            if let Some(Tag::LongArray(words)) = saved.and_then(|maps| maps.get(name)) {
+                // Left as computed if of another length.
+                map.load(words);
+            }
+            map
+        })
+    }
+
+    /// The blocks to update once the chunk is full, section by section from the bottom.
+    #[must_use]
+    pub fn post_processing(&self) -> Vec<[i32; 3]> {
+        let pos = self.chunk().pos();
+        let lists = list(&self.kept, "PostProcessing").iter();
+        let mut marks = Vec::new();
+        for (section, offsets) in lists.enumerate() {
+            let Tag::List(offsets) = offsets else {
+                continue;
+            };
+            let bottom = self.chunk().min_y() + section as i32 * 16;
+            for offset in offsets {
+                // `ProtoChunk.unpackOffsetCoordinates`.
+                let packed = number(Some(offset)).unwrap_or(0) as i32;
+                marks.push([
+                    pos.x.wrapping_mul(16) + (packed & 15),
+                    bottom + (packed >> 4 & 15),
+                    pos.z.wrapping_mul(16) + (packed >> 8 & 15),
+                ]);
+            }
+        }
+        marks
+    }
+
+    /// Takes back what decorations made of this unfinished chunk: its blocks, its marks
+    /// in the order they were made, the positions of its block entities, those of them
+    /// which the decorations wrote,
+    /// and the `_WG` heightmaps it keeps. `decorated`: its own features have been run,
+    /// which vanilla goes on from at `features`. A mark outside the chunk is left out.
+    ///
+    /// # Panics
+    ///
+    /// If `chunk` has not the place and height of this one.
+    pub fn take_generated(
+        &mut self,
+        chunk: Chunk,
+        terrain: &[Heightmap; 2],
+        post_processing: &[[i32; 3]],
+        block_entities: &BTreeSet<[i32; 3]>,
+        new_block_entities: &BTreeSet<[i32; 3]>,
+        decorated: bool,
+    ) {
+        let (pos, min_y) = (self.chunk.pos(), self.chunk.min_y());
+        let count = self.chunk.sections().len();
+        assert!(chunk.pos() == pos && chunk.min_y() == min_y && chunk.sections().len() == count);
+        let changed = chunk
+            .sections()
+            .iter()
+            .zip(self.chunk.sections())
+            .any(|(new, old)| !std::sync::Arc::ptr_eq(new, old));
+        self.chunk = chunk;
+        if changed {
+            self.modified = true;
+            self.light_correct = false;
+            self.relight = true;
+        }
+        if decorated && self.status < ChunkStatus::FEATURES {
+            self.status = ChunkStatus::FEATURES;
+            // `dropNoiseBiomes`.
+            self.noise_biomes = Vec::new();
+        }
+
+        let mut maps = compound(&self.kept, "Heightmaps")
+            .cloned()
+            .unwrap_or_default();
+        for ((name, _), map) in WORLDGEN_HEIGHTMAPS.into_iter().zip(terrain) {
+            let words = map.words().iter().map(|&w| w.cast_signed());
+            maps.insert(name, Tag::LongArray(words.collect()));
+        }
+        self.kept.insert("Heightmaps", Tag::Compound(maps));
+
+        let mut lists = vec![Vec::new(); count];
+        for &[x, y, z] in post_processing {
+            let section = usize::try_from((y - min_y) >> 4).ok();
+            if (x >> 4, z >> 4) == (pos.x, pos.z)
+                && let Some(list) = section.and_then(|s| lists.get_mut(s))
+            {
+                // `ProtoChunk.packOffsetCoordinates`.
+                list.push(Tag::Short((x & 15 | (y & 15) << 4 | (z & 15) << 8) as i16));
+            }
+        }
+        let lists = lists.into_iter().map(Tag::List).collect();
+        self.kept.insert("PostProcessing", Tag::List(lists));
+
+        self.keep_block_entities(block_entities, new_block_entities);
+    }
+
+    /// Makes the entries of the nests which decorations filled, once
+    /// [`Self::take_generated`] has placed them: `bees` gives, by position, how long
+    /// each occupant has been inside. The entry is that of `BeehiveBlockEntity`.
+    pub fn keep_bees(&mut self, bees: &BTreeMap<[i32; 3], Vec<i32>>) {
+        if bees.is_empty() {
+            return;
+        }
+        let local = |[x, y, z]: [i32; 3]| [x & 15, y, z & 15];
+        let by_place: BTreeMap<_, _> = bees.iter().map(|(&pos, t)| (local(pos), t)).collect();
+        let empty = Tag::List(Vec::new());
+        let mut entities = match self.kept.insert("block_entities", empty) {
+            Some(Tag::List(entities)) => entities,
+            _ => Vec::new(),
+        };
+        for entity in &mut entities {
+            let Tag::Compound(entity) = entity else {
+                continue;
+            };
+            let at = ["x", "y", "z"].map(|key| number(entity.get(key)).unwrap_or(0) as i32);
+            if let Some(ticks) = by_place.get(&local(at)) {
+                *entity = nest(at, ticks);
+                self.modified = true;
+            }
+        }
+        self.kept.insert("block_entities", Tag::List(entities));
+    }
+
+    /// The entries of `block_entities` for the `wanted` positions only. One at a `new`
+    /// position, or missing, becomes vanilla's `DUMMY` (`WorldGenRegion.setBlock`).
+    fn keep_block_entities(&mut self, wanted: &BTreeSet<[i32; 3]>, new: &BTreeSet<[i32; 3]>) {
+        let pos = self.chunk.pos();
+        let local = |&[x, y, z]: &[i32; 3]| [x & 15, y, z & 15];
+        let new: BTreeSet<_> = new.iter().map(local).collect();
+        let mut missing: BTreeSet<_> = wanted.iter().map(local).collect();
+        let held = list(&self.kept, "block_entities");
+        let mut entities = Vec::with_capacity(missing.len());
+        let mut found = Vec::new();
+        for entity in held {
+            let Tag::Compound(compound) = entity else {
+                continue;
+            };
+            let get = |key| number(compound.get(key)).unwrap_or(0) as i32;
+            let at = [get("x") & 15, get("y"), get("z") & 15];
+            if missing.contains(&at) && !new.contains(&at) {
+                entities.push(entity.clone());
+                found.push(at);
+            }
+        }
+        // After the whole list: two entries may be at one place.
+        for at in found {
+            missing.remove(&at);
+        }
+        for [x, y, z] in missing {
+            let mut entity = Compound::new();
+            entity.insert("x", Tag::Int(pos.x.wrapping_mul(16) + x));
+            entity.insert("y", Tag::Int(y));
+            entity.insert("z", Tag::Int(pos.z.wrapping_mul(16) + z));
+            entity.insert("id", Tag::String("DUMMY".into()));
+            entities.push(Tag::Compound(entity));
+        }
+        if entities != held {
+            self.modified = true;
+            self.kept.insert("block_entities", Tag::List(entities));
+        }
+    }
+
+    /// Whether a block of its file is not known, and shows as air: nothing is to be
+    /// generated into it.
+    #[must_use]
+    pub fn has_unknown_blocks(&self) -> bool {
+        self.preserved.iter().any(|p| p.blocks.is_some())
+    }
+}
+
+/// A nest at `at`, as vanilla saves it in an unfinished chunk (`saveWithFullMetadata`),
+/// with the bees a decorator puts in it (`Occupant.create`).
+fn nest([x, y, z]: [i32; 3], ticks: &[i32]) -> Compound {
+    let bee = |&ticks: &i32| {
+        let mut data = Compound::new();
+        data.insert("id", Tag::String("minecraft:bee".into()));
+        let mut bee = Compound::new();
+        bee.insert("entity_data", Tag::Compound(data));
+        bee.insert("ticks_in_hive", Tag::Int(ticks));
+        bee.insert("min_ticks_in_hive", Tag::Int(600));
+        Tag::Compound(bee)
+    };
+    let mut entity = Compound::new();
+    entity.insert("x", Tag::Int(x));
+    entity.insert("y", Tag::Int(y));
+    entity.insert("z", Tag::Int(z));
+    entity.insert("id", Tag::String("minecraft:beehive".into()));
+    entity.insert("bees", Tag::List(ticks.iter().map(bee).collect()));
+    entity.insert("components", Tag::Compound(Compound::new()));
+    entity
+}

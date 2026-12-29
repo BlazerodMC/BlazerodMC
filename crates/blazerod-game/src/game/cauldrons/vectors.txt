@@ -1,0 +1,432 @@
+11607 bucket 1 0 0 pass 11607 - | 0 bucket 1 0 0 0
+11607 bucket 3 0 0 pass 11607 - | 0 bucket 3 0 0 0
+11607 bucket 1 1 0 pass 11607 - | 0 bucket 1 0 0 0
+11607 bucket 3 1 0 pass 11607 - | 0 bucket 3 0 0 0
+11607 water_bucket 1 0 0 taken 11610 164 | 0 bucket 1 0 0 0
+11607 water_bucket 1 0 1 taken 11610 164 | 0 bucket 1 0 0 0
+11607 water_bucket 1 1 0 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11607 water_bucket 1 1 1 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11607 lava_bucket 1 0 0 taken 11611 167 | 0 bucket 1 0 0 0
+11607 lava_bucket 1 0 1 taken 11607 - | 0 lava_bucket 1 0 0 0
+11607 lava_bucket 1 1 0 taken 11611 167 | 0 lava_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11607 lava_bucket 1 1 1 taken 11607 - | 0 lava_bucket 1 0 0 0
+11607 powder_snow_bucket 1 0 0 taken 11614 168 | 0 bucket 1 0 0 0
+11607 powder_snow_bucket 1 0 1 taken 11607 - | 0 powder_snow_bucket 1 0 0 0
+11607 powder_snow_bucket 1 1 0 taken 11614 168 | 0 powder_snow_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11607 powder_snow_bucket 1 1 1 taken 11607 - | 0 powder_snow_bucket 1 0 0 0
+11607 glass_bottle 1 0 0 pass 11607 - | 0 glass_bottle 1 0 0 0
+11607 glass_bottle 3 0 0 pass 11607 - | 0 glass_bottle 3 0 0 0
+11607 glass_bottle 1 1 0 pass 11607 - | 0 glass_bottle 1 0 0 0
+11607 glass_bottle 3 1 0 pass 11607 - | 0 glass_bottle 3 0 0 0
+11607 water_potion 1 0 0 taken 11608 137 | 0 glass_bottle 1 0 0 0
+11607 water_potion 1 1 0 taken 11608 137 | 0 potion 1 0 0 1 | 1 glass_bottle 1 0 0 0
+11607 awkward_potion 1 0 0 pass 11607 - | 0 potion 1 0 0 0
+11607 awkward_potion 1 1 0 pass 11607 - | 0 potion 1 0 0 0
+11607 potion 1 0 0 pass 11607 - | 0 potion 1 0 0 0
+11607 potion 1 1 0 pass 11607 - | 0 potion 1 0 0 0
+11607 dyed_boots 1 0 0 pass 11607 - | 0 leather_boots 1 0 1 0
+11607 dyed_boots 1 1 0 pass 11607 - | 0 leather_boots 1 0 1 0
+11607 leather_boots 1 0 0 pass 11607 - | 0 leather_boots 1 0 0 0
+11607 leather_boots 1 1 0 pass 11607 - | 0 leather_boots 1 0 0 0
+11607 banner1 1 0 0 pass 11607 - | 0 blue_banner 1 1 0 0
+11607 banner1 3 0 0 pass 11607 - | 0 blue_banner 3 1 0 0
+11607 banner1 1 1 0 pass 11607 - | 0 blue_banner 1 1 0 0
+11607 banner1 3 1 0 pass 11607 - | 0 blue_banner 3 1 0 0
+11607 banner2 1 0 0 pass 11607 - | 0 blue_banner 1 2 0 0
+11607 banner2 3 0 0 pass 11607 - | 0 blue_banner 3 2 0 0
+11607 banner2 1 1 0 pass 11607 - | 0 blue_banner 1 2 0 0
+11607 banner2 3 1 0 pass 11607 - | 0 blue_banner 3 2 0 0
+11607 blue_banner 1 0 0 pass 11607 - | 0 blue_banner 1 0 0 0
+11607 blue_banner 3 0 0 pass 11607 - | 0 blue_banner 3 0 0 0
+11607 blue_banner 1 1 0 pass 11607 - | 0 blue_banner 1 0 0 0
+11607 blue_banner 3 1 0 pass 11607 - | 0 blue_banner 3 0 0 0
+11607 blue_shulker_box 1 0 0 pass 11607 - | 0 blue_shulker_box 1 0 0 0
+11607 blue_shulker_box 1 1 0 pass 11607 - | 0 blue_shulker_box 1 0 0 0
+11607 shulker_box 1 0 0 pass 11607 - | 0 shulker_box 1 0 0 0
+11607 shulker_box 1 1 0 pass 11607 - | 0 shulker_box 1 0 0 0
+11607 stick 1 0 0 pass 11607 - | 0 stick 1 0 0 0
+11607 stick 3 0 0 pass 11607 - | 0 stick 3 0 0 0
+11607 stick 1 1 0 pass 11607 - | 0 stick 1 0 0 0
+11607 stick 3 1 0 pass 11607 - | 0 stick 3 0 0 0
+11607 cauldron 1 0 0 pass 11607 - | 0 cauldron 1 0 0 0
+11607 cauldron 3 0 0 pass 11607 - | 0 cauldron 3 0 0 0
+11607 cauldron 1 1 0 pass 11607 - | 0 cauldron 1 0 0 0
+11607 cauldron 3 1 0 pass 11607 - | 0 cauldron 3 0 0 0
+11608 bucket 1 0 0 pass 11608 - | 0 bucket 1 0 0 0
+11608 bucket 3 0 0 pass 11608 - | 0 bucket 3 0 0 0
+11608 bucket 1 1 0 pass 11608 - | 0 bucket 1 0 0 0
+11608 bucket 3 1 0 pass 11608 - | 0 bucket 3 0 0 0
+11608 water_bucket 1 0 0 taken 11610 164 | 0 bucket 1 0 0 0
+11608 water_bucket 1 0 1 taken 11610 164 | 0 bucket 1 0 0 0
+11608 water_bucket 1 1 0 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11608 water_bucket 1 1 1 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11608 lava_bucket 1 0 0 taken 11611 167 | 0 bucket 1 0 0 0
+11608 lava_bucket 1 0 1 taken 11608 - | 0 lava_bucket 1 0 0 0
+11608 lava_bucket 1 1 0 taken 11611 167 | 0 lava_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11608 lava_bucket 1 1 1 taken 11608 - | 0 lava_bucket 1 0 0 0
+11608 powder_snow_bucket 1 0 0 taken 11614 168 | 0 bucket 1 0 0 0
+11608 powder_snow_bucket 1 0 1 taken 11608 - | 0 powder_snow_bucket 1 0 0 0
+11608 powder_snow_bucket 1 1 0 taken 11614 168 | 0 powder_snow_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11608 powder_snow_bucket 1 1 1 taken 11608 - | 0 powder_snow_bucket 1 0 0 0
+11608 glass_bottle 1 0 0 taken 11607 138 | 0 potion 1 0 0 1
+11608 glass_bottle 3 0 0 taken 11607 138 | 0 glass_bottle 2 0 0 0 | 1 potion 1 0 0 1
+11608 glass_bottle 1 1 0 taken 11607 138 | 0 glass_bottle 1 0 0 0 | 1 potion 1 0 0 1
+11608 glass_bottle 3 1 0 taken 11607 138 | 0 glass_bottle 3 0 0 0 | 1 potion 1 0 0 1
+11608 water_potion 1 0 0 taken 11609 137 | 0 glass_bottle 1 0 0 0
+11608 water_potion 1 1 0 taken 11609 137 | 0 potion 1 0 0 1 | 1 glass_bottle 1 0 0 0
+11608 awkward_potion 1 0 0 pass 11608 - | 0 potion 1 0 0 0
+11608 awkward_potion 1 1 0 pass 11608 - | 0 potion 1 0 0 0
+11608 potion 1 0 0 pass 11608 - | 0 potion 1 0 0 0
+11608 potion 1 1 0 pass 11608 - | 0 potion 1 0 0 0
+11608 dyed_boots 1 0 0 taken 11607 - | 0 leather_boots 1 0 0 0
+11608 dyed_boots 1 1 0 taken 11607 - | 0 leather_boots 1 0 0 0
+11608 leather_boots 1 0 0 pass 11608 - | 0 leather_boots 1 0 0 0
+11608 leather_boots 1 1 0 pass 11608 - | 0 leather_boots 1 0 0 0
+11608 banner1 1 0 0 taken 11607 - | 0 blue_banner 1 0 0 0
+11608 banner1 3 0 0 taken 11607 - | 0 blue_banner 2 1 0 0 | 1 blue_banner 1 0 0 0
+11608 banner1 1 1 0 taken 11607 - | 0 blue_banner 1 1 0 0 | 1 blue_banner 1 0 0 0
+11608 banner1 3 1 0 taken 11607 - | 0 blue_banner 3 1 0 0 | 1 blue_banner 1 0 0 0
+11608 banner2 1 0 0 taken 11607 - | 0 blue_banner 1 1 0 0
+11608 banner2 3 0 0 taken 11607 - | 0 blue_banner 2 2 0 0 | 1 blue_banner 1 1 0 0
+11608 banner2 1 1 0 taken 11607 - | 0 blue_banner 1 2 0 0 | 1 blue_banner 1 1 0 0
+11608 banner2 3 1 0 taken 11607 - | 0 blue_banner 3 2 0 0 | 1 blue_banner 1 1 0 0
+11608 blue_banner 1 0 0 pass 11608 - | 0 blue_banner 1 0 0 0
+11608 blue_banner 3 0 0 pass 11608 - | 0 blue_banner 3 0 0 0
+11608 blue_banner 1 1 0 pass 11608 - | 0 blue_banner 1 0 0 0
+11608 blue_banner 3 1 0 pass 11608 - | 0 blue_banner 3 0 0 0
+11608 blue_shulker_box 1 0 0 taken 11607 - | 0 shulker_box 1 0 0 0
+11608 blue_shulker_box 1 1 0 taken 11607 - | 0 blue_shulker_box 1 0 0 0 | 1 shulker_box 1 0 0 0
+11608 shulker_box 1 0 0 pass 11608 - | 0 shulker_box 1 0 0 0
+11608 shulker_box 1 1 0 pass 11608 - | 0 shulker_box 1 0 0 0
+11608 stick 1 0 0 pass 11608 - | 0 stick 1 0 0 0
+11608 stick 3 0 0 pass 11608 - | 0 stick 3 0 0 0
+11608 stick 1 1 0 pass 11608 - | 0 stick 1 0 0 0
+11608 stick 3 1 0 pass 11608 - | 0 stick 3 0 0 0
+11608 cauldron 1 0 0 pass 11608 - | 0 cauldron 1 0 0 0
+11608 cauldron 3 0 0 pass 11608 - | 0 cauldron 3 0 0 0
+11608 cauldron 1 1 0 pass 11608 - | 0 cauldron 1 0 0 0
+11608 cauldron 3 1 0 pass 11608 - | 0 cauldron 3 0 0 0
+11609 bucket 1 0 0 pass 11609 - | 0 bucket 1 0 0 0
+11609 bucket 3 0 0 pass 11609 - | 0 bucket 3 0 0 0
+11609 bucket 1 1 0 pass 11609 - | 0 bucket 1 0 0 0
+11609 bucket 3 1 0 pass 11609 - | 0 bucket 3 0 0 0
+11609 water_bucket 1 0 0 taken 11610 164 | 0 bucket 1 0 0 0
+11609 water_bucket 1 0 1 taken 11610 164 | 0 bucket 1 0 0 0
+11609 water_bucket 1 1 0 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11609 water_bucket 1 1 1 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11609 lava_bucket 1 0 0 taken 11611 167 | 0 bucket 1 0 0 0
+11609 lava_bucket 1 0 1 taken 11609 - | 0 lava_bucket 1 0 0 0
+11609 lava_bucket 1 1 0 taken 11611 167 | 0 lava_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11609 lava_bucket 1 1 1 taken 11609 - | 0 lava_bucket 1 0 0 0
+11609 powder_snow_bucket 1 0 0 taken 11614 168 | 0 bucket 1 0 0 0
+11609 powder_snow_bucket 1 0 1 taken 11609 - | 0 powder_snow_bucket 1 0 0 0
+11609 powder_snow_bucket 1 1 0 taken 11614 168 | 0 powder_snow_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11609 powder_snow_bucket 1 1 1 taken 11609 - | 0 powder_snow_bucket 1 0 0 0
+11609 glass_bottle 1 0 0 taken 11608 138 | 0 potion 1 0 0 1
+11609 glass_bottle 3 0 0 taken 11608 138 | 0 glass_bottle 2 0 0 0 | 1 potion 1 0 0 1
+11609 glass_bottle 1 1 0 taken 11608 138 | 0 glass_bottle 1 0 0 0 | 1 potion 1 0 0 1
+11609 glass_bottle 3 1 0 taken 11608 138 | 0 glass_bottle 3 0 0 0 | 1 potion 1 0 0 1
+11609 water_potion 1 0 0 taken 11610 137 | 0 glass_bottle 1 0 0 0
+11609 water_potion 1 1 0 taken 11610 137 | 0 potion 1 0 0 1 | 1 glass_bottle 1 0 0 0
+11609 awkward_potion 1 0 0 pass 11609 - | 0 potion 1 0 0 0
+11609 awkward_potion 1 1 0 pass 11609 - | 0 potion 1 0 0 0
+11609 potion 1 0 0 pass 11609 - | 0 potion 1 0 0 0
+11609 potion 1 1 0 pass 11609 - | 0 potion 1 0 0 0
+11609 dyed_boots 1 0 0 taken 11608 - | 0 leather_boots 1 0 0 0
+11609 dyed_boots 1 1 0 taken 11608 - | 0 leather_boots 1 0 0 0
+11609 leather_boots 1 0 0 pass 11609 - | 0 leather_boots 1 0 0 0
+11609 leather_boots 1 1 0 pass 11609 - | 0 leather_boots 1 0 0 0
+11609 banner1 1 0 0 taken 11608 - | 0 blue_banner 1 0 0 0
+11609 banner1 3 0 0 taken 11608 - | 0 blue_banner 2 1 0 0 | 1 blue_banner 1 0 0 0
+11609 banner1 1 1 0 taken 11608 - | 0 blue_banner 1 1 0 0 | 1 blue_banner 1 0 0 0
+11609 banner1 3 1 0 taken 11608 - | 0 blue_banner 3 1 0 0 | 1 blue_banner 1 0 0 0
+11609 banner2 1 0 0 taken 11608 - | 0 blue_banner 1 1 0 0
+11609 banner2 3 0 0 taken 11608 - | 0 blue_banner 2 2 0 0 | 1 blue_banner 1 1 0 0
+11609 banner2 1 1 0 taken 11608 - | 0 blue_banner 1 2 0 0 | 1 blue_banner 1 1 0 0
+11609 banner2 3 1 0 taken 11608 - | 0 blue_banner 3 2 0 0 | 1 blue_banner 1 1 0 0
+11609 blue_banner 1 0 0 pass 11609 - | 0 blue_banner 1 0 0 0
+11609 blue_banner 3 0 0 pass 11609 - | 0 blue_banner 3 0 0 0
+11609 blue_banner 1 1 0 pass 11609 - | 0 blue_banner 1 0 0 0
+11609 blue_banner 3 1 0 pass 11609 - | 0 blue_banner 3 0 0 0
+11609 blue_shulker_box 1 0 0 taken 11608 - | 0 shulker_box 1 0 0 0
+11609 blue_shulker_box 1 1 0 taken 11608 - | 0 blue_shulker_box 1 0 0 0 | 1 shulker_box 1 0 0 0
+11609 shulker_box 1 0 0 pass 11609 - | 0 shulker_box 1 0 0 0
+11609 shulker_box 1 1 0 pass 11609 - | 0 shulker_box 1 0 0 0
+11609 stick 1 0 0 pass 11609 - | 0 stick 1 0 0 0
+11609 stick 3 0 0 pass 11609 - | 0 stick 3 0 0 0
+11609 stick 1 1 0 pass 11609 - | 0 stick 1 0 0 0
+11609 stick 3 1 0 pass 11609 - | 0 stick 3 0 0 0
+11609 cauldron 1 0 0 pass 11609 - | 0 cauldron 1 0 0 0
+11609 cauldron 3 0 0 pass 11609 - | 0 cauldron 3 0 0 0
+11609 cauldron 1 1 0 pass 11609 - | 0 cauldron 1 0 0 0
+11609 cauldron 3 1 0 pass 11609 - | 0 cauldron 3 0 0 0
+11610 bucket 1 0 0 taken 11607 171 | 0 water_bucket 1 0 0 0
+11610 bucket 3 0 0 taken 11607 171 | 0 bucket 2 0 0 0 | 1 water_bucket 1 0 0 0
+11610 bucket 1 1 0 taken 11607 171 | 0 bucket 1 0 0 0 | 1 water_bucket 1 0 0 0
+11610 bucket 3 1 0 taken 11607 171 | 0 bucket 3 0 0 0 | 1 water_bucket 1 0 0 0
+11610 water_bucket 1 0 0 taken 11610 164 | 0 bucket 1 0 0 0
+11610 water_bucket 1 0 1 taken 11610 164 | 0 bucket 1 0 0 0
+11610 water_bucket 1 1 0 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11610 water_bucket 1 1 1 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11610 lava_bucket 1 0 0 taken 11611 167 | 0 bucket 1 0 0 0
+11610 lava_bucket 1 0 1 taken 11610 - | 0 lava_bucket 1 0 0 0
+11610 lava_bucket 1 1 0 taken 11611 167 | 0 lava_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11610 lava_bucket 1 1 1 taken 11610 - | 0 lava_bucket 1 0 0 0
+11610 powder_snow_bucket 1 0 0 taken 11614 168 | 0 bucket 1 0 0 0
+11610 powder_snow_bucket 1 0 1 taken 11610 - | 0 powder_snow_bucket 1 0 0 0
+11610 powder_snow_bucket 1 1 0 taken 11614 168 | 0 powder_snow_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11610 powder_snow_bucket 1 1 1 taken 11610 - | 0 powder_snow_bucket 1 0 0 0
+11610 glass_bottle 1 0 0 taken 11609 138 | 0 potion 1 0 0 1
+11610 glass_bottle 3 0 0 taken 11609 138 | 0 glass_bottle 2 0 0 0 | 1 potion 1 0 0 1
+11610 glass_bottle 1 1 0 taken 11609 138 | 0 glass_bottle 1 0 0 0 | 1 potion 1 0 0 1
+11610 glass_bottle 3 1 0 taken 11609 138 | 0 glass_bottle 3 0 0 0 | 1 potion 1 0 0 1
+11610 water_potion 1 0 0 pass 11610 - | 0 potion 1 0 0 1
+11610 water_potion 1 1 0 pass 11610 - | 0 potion 1 0 0 1
+11610 awkward_potion 1 0 0 pass 11610 - | 0 potion 1 0 0 0
+11610 awkward_potion 1 1 0 pass 11610 - | 0 potion 1 0 0 0
+11610 potion 1 0 0 pass 11610 - | 0 potion 1 0 0 0
+11610 potion 1 1 0 pass 11610 - | 0 potion 1 0 0 0
+11610 dyed_boots 1 0 0 taken 11609 - | 0 leather_boots 1 0 0 0
+11610 dyed_boots 1 1 0 taken 11609 - | 0 leather_boots 1 0 0 0
+11610 leather_boots 1 0 0 pass 11610 - | 0 leather_boots 1 0 0 0
+11610 leather_boots 1 1 0 pass 11610 - | 0 leather_boots 1 0 0 0
+11610 banner1 1 0 0 taken 11609 - | 0 blue_banner 1 0 0 0
+11610 banner1 3 0 0 taken 11609 - | 0 blue_banner 2 1 0 0 | 1 blue_banner 1 0 0 0
+11610 banner1 1 1 0 taken 11609 - | 0 blue_banner 1 1 0 0 | 1 blue_banner 1 0 0 0
+11610 banner1 3 1 0 taken 11609 - | 0 blue_banner 3 1 0 0 | 1 blue_banner 1 0 0 0
+11610 banner2 1 0 0 taken 11609 - | 0 blue_banner 1 1 0 0
+11610 banner2 3 0 0 taken 11609 - | 0 blue_banner 2 2 0 0 | 1 blue_banner 1 1 0 0
+11610 banner2 1 1 0 taken 11609 - | 0 blue_banner 1 2 0 0 | 1 blue_banner 1 1 0 0
+11610 banner2 3 1 0 taken 11609 - | 0 blue_banner 3 2 0 0 | 1 blue_banner 1 1 0 0
+11610 blue_banner 1 0 0 pass 11610 - | 0 blue_banner 1 0 0 0
+11610 blue_banner 3 0 0 pass 11610 - | 0 blue_banner 3 0 0 0
+11610 blue_banner 1 1 0 pass 11610 - | 0 blue_banner 1 0 0 0
+11610 blue_banner 3 1 0 pass 11610 - | 0 blue_banner 3 0 0 0
+11610 blue_shulker_box 1 0 0 taken 11609 - | 0 shulker_box 1 0 0 0
+11610 blue_shulker_box 1 1 0 taken 11609 - | 0 blue_shulker_box 1 0 0 0 | 1 shulker_box 1 0 0 0
+11610 shulker_box 1 0 0 pass 11610 - | 0 shulker_box 1 0 0 0
+11610 shulker_box 1 1 0 pass 11610 - | 0 shulker_box 1 0 0 0
+11610 stick 1 0 0 pass 11610 - | 0 stick 1 0 0 0
+11610 stick 3 0 0 pass 11610 - | 0 stick 3 0 0 0
+11610 stick 1 1 0 pass 11610 - | 0 stick 1 0 0 0
+11610 stick 3 1 0 pass 11610 - | 0 stick 3 0 0 0
+11610 cauldron 1 0 0 pass 11610 - | 0 cauldron 1 0 0 0
+11610 cauldron 3 0 0 pass 11610 - | 0 cauldron 3 0 0 0
+11610 cauldron 1 1 0 pass 11610 - | 0 cauldron 1 0 0 0
+11610 cauldron 3 1 0 pass 11610 - | 0 cauldron 3 0 0 0
+11611 bucket 1 0 0 taken 11607 174 | 0 lava_bucket 1 0 0 0
+11611 bucket 3 0 0 taken 11607 174 | 0 bucket 2 0 0 0 | 1 lava_bucket 1 0 0 0
+11611 bucket 1 1 0 taken 11607 174 | 0 bucket 1 0 0 0 | 1 lava_bucket 1 0 0 0
+11611 bucket 3 1 0 taken 11607 174 | 0 bucket 3 0 0 0 | 1 lava_bucket 1 0 0 0
+11611 water_bucket 1 0 0 taken 11610 164 | 0 bucket 1 0 0 0
+11611 water_bucket 1 0 1 taken 11610 164 | 0 bucket 1 0 0 0
+11611 water_bucket 1 1 0 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11611 water_bucket 1 1 1 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11611 lava_bucket 1 0 0 taken 11611 167 | 0 bucket 1 0 0 0
+11611 lava_bucket 1 0 1 taken 11611 - | 0 lava_bucket 1 0 0 0
+11611 lava_bucket 1 1 0 taken 11611 167 | 0 lava_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11611 lava_bucket 1 1 1 taken 11611 - | 0 lava_bucket 1 0 0 0
+11611 powder_snow_bucket 1 0 0 taken 11614 168 | 0 bucket 1 0 0 0
+11611 powder_snow_bucket 1 0 1 taken 11611 - | 0 powder_snow_bucket 1 0 0 0
+11611 powder_snow_bucket 1 1 0 taken 11614 168 | 0 powder_snow_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11611 powder_snow_bucket 1 1 1 taken 11611 - | 0 powder_snow_bucket 1 0 0 0
+11611 glass_bottle 1 0 0 pass 11611 - | 0 glass_bottle 1 0 0 0
+11611 glass_bottle 3 0 0 pass 11611 - | 0 glass_bottle 3 0 0 0
+11611 glass_bottle 1 1 0 pass 11611 - | 0 glass_bottle 1 0 0 0
+11611 glass_bottle 3 1 0 pass 11611 - | 0 glass_bottle 3 0 0 0
+11611 water_potion 1 0 0 pass 11611 - | 0 potion 1 0 0 1
+11611 water_potion 1 1 0 pass 11611 - | 0 potion 1 0 0 1
+11611 awkward_potion 1 0 0 pass 11611 - | 0 potion 1 0 0 0
+11611 awkward_potion 1 1 0 pass 11611 - | 0 potion 1 0 0 0
+11611 potion 1 0 0 pass 11611 - | 0 potion 1 0 0 0
+11611 potion 1 1 0 pass 11611 - | 0 potion 1 0 0 0
+11611 dyed_boots 1 0 0 pass 11611 - | 0 leather_boots 1 0 1 0
+11611 dyed_boots 1 1 0 pass 11611 - | 0 leather_boots 1 0 1 0
+11611 leather_boots 1 0 0 pass 11611 - | 0 leather_boots 1 0 0 0
+11611 leather_boots 1 1 0 pass 11611 - | 0 leather_boots 1 0 0 0
+11611 banner1 1 0 0 pass 11611 - | 0 blue_banner 1 1 0 0
+11611 banner1 3 0 0 pass 11611 - | 0 blue_banner 3 1 0 0
+11611 banner1 1 1 0 pass 11611 - | 0 blue_banner 1 1 0 0
+11611 banner1 3 1 0 pass 11611 - | 0 blue_banner 3 1 0 0
+11611 banner2 1 0 0 pass 11611 - | 0 blue_banner 1 2 0 0
+11611 banner2 3 0 0 pass 11611 - | 0 blue_banner 3 2 0 0
+11611 banner2 1 1 0 pass 11611 - | 0 blue_banner 1 2 0 0
+11611 banner2 3 1 0 pass 11611 - | 0 blue_banner 3 2 0 0
+11611 blue_banner 1 0 0 pass 11611 - | 0 blue_banner 1 0 0 0
+11611 blue_banner 3 0 0 pass 11611 - | 0 blue_banner 3 0 0 0
+11611 blue_banner 1 1 0 pass 11611 - | 0 blue_banner 1 0 0 0
+11611 blue_banner 3 1 0 pass 11611 - | 0 blue_banner 3 0 0 0
+11611 blue_shulker_box 1 0 0 pass 11611 - | 0 blue_shulker_box 1 0 0 0
+11611 blue_shulker_box 1 1 0 pass 11611 - | 0 blue_shulker_box 1 0 0 0
+11611 shulker_box 1 0 0 pass 11611 - | 0 shulker_box 1 0 0 0
+11611 shulker_box 1 1 0 pass 11611 - | 0 shulker_box 1 0 0 0
+11611 stick 1 0 0 pass 11611 - | 0 stick 1 0 0 0
+11611 stick 3 0 0 pass 11611 - | 0 stick 3 0 0 0
+11611 stick 1 1 0 pass 11611 - | 0 stick 1 0 0 0
+11611 stick 3 1 0 pass 11611 - | 0 stick 3 0 0 0
+11611 cauldron 1 0 0 pass 11611 - | 0 cauldron 1 0 0 0
+11611 cauldron 3 0 0 pass 11611 - | 0 cauldron 3 0 0 0
+11611 cauldron 1 1 0 pass 11611 - | 0 cauldron 1 0 0 0
+11611 cauldron 3 1 0 pass 11611 - | 0 cauldron 3 0 0 0
+11612 bucket 1 0 0 pass 11612 - | 0 bucket 1 0 0 0
+11612 bucket 3 0 0 pass 11612 - | 0 bucket 3 0 0 0
+11612 bucket 1 1 0 pass 11612 - | 0 bucket 1 0 0 0
+11612 bucket 3 1 0 pass 11612 - | 0 bucket 3 0 0 0
+11612 water_bucket 1 0 0 taken 11610 164 | 0 bucket 1 0 0 0
+11612 water_bucket 1 0 1 taken 11610 164 | 0 bucket 1 0 0 0
+11612 water_bucket 1 1 0 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11612 water_bucket 1 1 1 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11612 lava_bucket 1 0 0 taken 11611 167 | 0 bucket 1 0 0 0
+11612 lava_bucket 1 0 1 taken 11612 - | 0 lava_bucket 1 0 0 0
+11612 lava_bucket 1 1 0 taken 11611 167 | 0 lava_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11612 lava_bucket 1 1 1 taken 11612 - | 0 lava_bucket 1 0 0 0
+11612 powder_snow_bucket 1 0 0 taken 11614 168 | 0 bucket 1 0 0 0
+11612 powder_snow_bucket 1 0 1 taken 11612 - | 0 powder_snow_bucket 1 0 0 0
+11612 powder_snow_bucket 1 1 0 taken 11614 168 | 0 powder_snow_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11612 powder_snow_bucket 1 1 1 taken 11612 - | 0 powder_snow_bucket 1 0 0 0
+11612 glass_bottle 1 0 0 pass 11612 - | 0 glass_bottle 1 0 0 0
+11612 glass_bottle 3 0 0 pass 11612 - | 0 glass_bottle 3 0 0 0
+11612 glass_bottle 1 1 0 pass 11612 - | 0 glass_bottle 1 0 0 0
+11612 glass_bottle 3 1 0 pass 11612 - | 0 glass_bottle 3 0 0 0
+11612 water_potion 1 0 0 pass 11612 - | 0 potion 1 0 0 1
+11612 water_potion 1 1 0 pass 11612 - | 0 potion 1 0 0 1
+11612 awkward_potion 1 0 0 pass 11612 - | 0 potion 1 0 0 0
+11612 awkward_potion 1 1 0 pass 11612 - | 0 potion 1 0 0 0
+11612 potion 1 0 0 pass 11612 - | 0 potion 1 0 0 0
+11612 potion 1 1 0 pass 11612 - | 0 potion 1 0 0 0
+11612 dyed_boots 1 0 0 pass 11612 - | 0 leather_boots 1 0 1 0
+11612 dyed_boots 1 1 0 pass 11612 - | 0 leather_boots 1 0 1 0
+11612 leather_boots 1 0 0 pass 11612 - | 0 leather_boots 1 0 0 0
+11612 leather_boots 1 1 0 pass 11612 - | 0 leather_boots 1 0 0 0
+11612 banner1 1 0 0 pass 11612 - | 0 blue_banner 1 1 0 0
+11612 banner1 3 0 0 pass 11612 - | 0 blue_banner 3 1 0 0
+11612 banner1 1 1 0 pass 11612 - | 0 blue_banner 1 1 0 0
+11612 banner1 3 1 0 pass 11612 - | 0 blue_banner 3 1 0 0
+11612 banner2 1 0 0 pass 11612 - | 0 blue_banner 1 2 0 0
+11612 banner2 3 0 0 pass 11612 - | 0 blue_banner 3 2 0 0
+11612 banner2 1 1 0 pass 11612 - | 0 blue_banner 1 2 0 0
+11612 banner2 3 1 0 pass 11612 - | 0 blue_banner 3 2 0 0
+11612 blue_banner 1 0 0 pass 11612 - | 0 blue_banner 1 0 0 0
+11612 blue_banner 3 0 0 pass 11612 - | 0 blue_banner 3 0 0 0
+11612 blue_banner 1 1 0 pass 11612 - | 0 blue_banner 1 0 0 0
+11612 blue_banner 3 1 0 pass 11612 - | 0 blue_banner 3 0 0 0
+11612 blue_shulker_box 1 0 0 pass 11612 - | 0 blue_shulker_box 1 0 0 0
+11612 blue_shulker_box 1 1 0 pass 11612 - | 0 blue_shulker_box 1 0 0 0
+11612 shulker_box 1 0 0 pass 11612 - | 0 shulker_box 1 0 0 0
+11612 shulker_box 1 1 0 pass 11612 - | 0 shulker_box 1 0 0 0
+11612 stick 1 0 0 pass 11612 - | 0 stick 1 0 0 0
+11612 stick 3 0 0 pass 11612 - | 0 stick 3 0 0 0
+11612 stick 1 1 0 pass 11612 - | 0 stick 1 0 0 0
+11612 stick 3 1 0 pass 11612 - | 0 stick 3 0 0 0
+11612 cauldron 1 0 0 pass 11612 - | 0 cauldron 1 0 0 0
+11612 cauldron 3 0 0 pass 11612 - | 0 cauldron 3 0 0 0
+11612 cauldron 1 1 0 pass 11612 - | 0 cauldron 1 0 0 0
+11612 cauldron 3 1 0 pass 11612 - | 0 cauldron 3 0 0 0
+11613 bucket 1 0 0 pass 11613 - | 0 bucket 1 0 0 0
+11613 bucket 3 0 0 pass 11613 - | 0 bucket 3 0 0 0
+11613 bucket 1 1 0 pass 11613 - | 0 bucket 1 0 0 0
+11613 bucket 3 1 0 pass 11613 - | 0 bucket 3 0 0 0
+11613 water_bucket 1 0 0 taken 11610 164 | 0 bucket 1 0 0 0
+11613 water_bucket 1 0 1 taken 11610 164 | 0 bucket 1 0 0 0
+11613 water_bucket 1 1 0 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11613 water_bucket 1 1 1 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11613 lava_bucket 1 0 0 taken 11611 167 | 0 bucket 1 0 0 0
+11613 lava_bucket 1 0 1 taken 11613 - | 0 lava_bucket 1 0 0 0
+11613 lava_bucket 1 1 0 taken 11611 167 | 0 lava_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11613 lava_bucket 1 1 1 taken 11613 - | 0 lava_bucket 1 0 0 0
+11613 powder_snow_bucket 1 0 0 taken 11614 168 | 0 bucket 1 0 0 0
+11613 powder_snow_bucket 1 0 1 taken 11613 - | 0 powder_snow_bucket 1 0 0 0
+11613 powder_snow_bucket 1 1 0 taken 11614 168 | 0 powder_snow_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11613 powder_snow_bucket 1 1 1 taken 11613 - | 0 powder_snow_bucket 1 0 0 0
+11613 glass_bottle 1 0 0 pass 11613 - | 0 glass_bottle 1 0 0 0
+11613 glass_bottle 3 0 0 pass 11613 - | 0 glass_bottle 3 0 0 0
+11613 glass_bottle 1 1 0 pass 11613 - | 0 glass_bottle 1 0 0 0
+11613 glass_bottle 3 1 0 pass 11613 - | 0 glass_bottle 3 0 0 0
+11613 water_potion 1 0 0 pass 11613 - | 0 potion 1 0 0 1
+11613 water_potion 1 1 0 pass 11613 - | 0 potion 1 0 0 1
+11613 awkward_potion 1 0 0 pass 11613 - | 0 potion 1 0 0 0
+11613 awkward_potion 1 1 0 pass 11613 - | 0 potion 1 0 0 0
+11613 potion 1 0 0 pass 11613 - | 0 potion 1 0 0 0
+11613 potion 1 1 0 pass 11613 - | 0 potion 1 0 0 0
+11613 dyed_boots 1 0 0 pass 11613 - | 0 leather_boots 1 0 1 0
+11613 dyed_boots 1 1 0 pass 11613 - | 0 leather_boots 1 0 1 0
+11613 leather_boots 1 0 0 pass 11613 - | 0 leather_boots 1 0 0 0
+11613 leather_boots 1 1 0 pass 11613 - | 0 leather_boots 1 0 0 0
+11613 banner1 1 0 0 pass 11613 - | 0 blue_banner 1 1 0 0
+11613 banner1 3 0 0 pass 11613 - | 0 blue_banner 3 1 0 0
+11613 banner1 1 1 0 pass 11613 - | 0 blue_banner 1 1 0 0
+11613 banner1 3 1 0 pass 11613 - | 0 blue_banner 3 1 0 0
+11613 banner2 1 0 0 pass 11613 - | 0 blue_banner 1 2 0 0
+11613 banner2 3 0 0 pass 11613 - | 0 blue_banner 3 2 0 0
+11613 banner2 1 1 0 pass 11613 - | 0 blue_banner 1 2 0 0
+11613 banner2 3 1 0 pass 11613 - | 0 blue_banner 3 2 0 0
+11613 blue_banner 1 0 0 pass 11613 - | 0 blue_banner 1 0 0 0
+11613 blue_banner 3 0 0 pass 11613 - | 0 blue_banner 3 0 0 0
+11613 blue_banner 1 1 0 pass 11613 - | 0 blue_banner 1 0 0 0
+11613 blue_banner 3 1 0 pass 11613 - | 0 blue_banner 3 0 0 0
+11613 blue_shulker_box 1 0 0 pass 11613 - | 0 blue_shulker_box 1 0 0 0
+11613 blue_shulker_box 1 1 0 pass 11613 - | 0 blue_shulker_box 1 0 0 0
+11613 shulker_box 1 0 0 pass 11613 - | 0 shulker_box 1 0 0 0
+11613 shulker_box 1 1 0 pass 11613 - | 0 shulker_box 1 0 0 0
+11613 stick 1 0 0 pass 11613 - | 0 stick 1 0 0 0
+11613 stick 3 0 0 pass 11613 - | 0 stick 3 0 0 0
+11613 stick 1 1 0 pass 11613 - | 0 stick 1 0 0 0
+11613 stick 3 1 0 pass 11613 - | 0 stick 3 0 0 0
+11613 cauldron 1 0 0 pass 11613 - | 0 cauldron 1 0 0 0
+11613 cauldron 3 0 0 pass 11613 - | 0 cauldron 3 0 0 0
+11613 cauldron 1 1 0 pass 11613 - | 0 cauldron 1 0 0 0
+11613 cauldron 3 1 0 pass 11613 - | 0 cauldron 3 0 0 0
+11614 bucket 1 0 0 taken 11607 175 | 0 powder_snow_bucket 1 0 0 0
+11614 bucket 3 0 0 taken 11607 175 | 0 bucket 2 0 0 0 | 1 powder_snow_bucket 1 0 0 0
+11614 bucket 1 1 0 taken 11607 175 | 0 bucket 1 0 0 0 | 1 powder_snow_bucket 1 0 0 0
+11614 bucket 3 1 0 taken 11607 175 | 0 bucket 3 0 0 0 | 1 powder_snow_bucket 1 0 0 0
+11614 water_bucket 1 0 0 taken 11610 164 | 0 bucket 1 0 0 0
+11614 water_bucket 1 0 1 taken 11610 164 | 0 bucket 1 0 0 0
+11614 water_bucket 1 1 0 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11614 water_bucket 1 1 1 taken 11610 164 | 0 water_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11614 lava_bucket 1 0 0 taken 11611 167 | 0 bucket 1 0 0 0
+11614 lava_bucket 1 0 1 taken 11614 - | 0 lava_bucket 1 0 0 0
+11614 lava_bucket 1 1 0 taken 11611 167 | 0 lava_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11614 lava_bucket 1 1 1 taken 11614 - | 0 lava_bucket 1 0 0 0
+11614 powder_snow_bucket 1 0 0 taken 11614 168 | 0 bucket 1 0 0 0
+11614 powder_snow_bucket 1 0 1 taken 11614 - | 0 powder_snow_bucket 1 0 0 0
+11614 powder_snow_bucket 1 1 0 taken 11614 168 | 0 powder_snow_bucket 1 0 0 0 | 1 bucket 1 0 0 0
+11614 powder_snow_bucket 1 1 1 taken 11614 - | 0 powder_snow_bucket 1 0 0 0
+11614 glass_bottle 1 0 0 pass 11614 - | 0 glass_bottle 1 0 0 0
+11614 glass_bottle 3 0 0 pass 11614 - | 0 glass_bottle 3 0 0 0
+11614 glass_bottle 1 1 0 pass 11614 - | 0 glass_bottle 1 0 0 0
+11614 glass_bottle 3 1 0 pass 11614 - | 0 glass_bottle 3 0 0 0
+11614 water_potion 1 0 0 pass 11614 - | 0 potion 1 0 0 1
+11614 water_potion 1 1 0 pass 11614 - | 0 potion 1 0 0 1
+11614 awkward_potion 1 0 0 pass 11614 - | 0 potion 1 0 0 0
+11614 awkward_potion 1 1 0 pass 11614 - | 0 potion 1 0 0 0
+11614 potion 1 0 0 pass 11614 - | 0 potion 1 0 0 0
+11614 potion 1 1 0 pass 11614 - | 0 potion 1 0 0 0
+11614 dyed_boots 1 0 0 pass 11614 - | 0 leather_boots 1 0 1 0
+11614 dyed_boots 1 1 0 pass 11614 - | 0 leather_boots 1 0 1 0
+11614 leather_boots 1 0 0 pass 11614 - | 0 leather_boots 1 0 0 0
+11614 leather_boots 1 1 0 pass 11614 - | 0 leather_boots 1 0 0 0
+11614 banner1 1 0 0 pass 11614 - | 0 blue_banner 1 1 0 0
+11614 banner1 3 0 0 pass 11614 - | 0 blue_banner 3 1 0 0
+11614 banner1 1 1 0 pass 11614 - | 0 blue_banner 1 1 0 0
+11614 banner1 3 1 0 pass 11614 - | 0 blue_banner 3 1 0 0
+11614 banner2 1 0 0 pass 11614 - | 0 blue_banner 1 2 0 0
+11614 banner2 3 0 0 pass 11614 - | 0 blue_banner 3 2 0 0
+11614 banner2 1 1 0 pass 11614 - | 0 blue_banner 1 2 0 0
+11614 banner2 3 1 0 pass 11614 - | 0 blue_banner 3 2 0 0
+11614 blue_banner 1 0 0 pass 11614 - | 0 blue_banner 1 0 0 0
+11614 blue_banner 3 0 0 pass 11614 - | 0 blue_banner 3 0 0 0
+11614 blue_banner 1 1 0 pass 11614 - | 0 blue_banner 1 0 0 0
+11614 blue_banner 3 1 0 pass 11614 - | 0 blue_banner 3 0 0 0
+11614 blue_shulker_box 1 0 0 pass 11614 - | 0 blue_shulker_box 1 0 0 0
+11614 blue_shulker_box 1 1 0 pass 11614 - | 0 blue_shulker_box 1 0 0 0
+11614 shulker_box 1 0 0 pass 11614 - | 0 shulker_box 1 0 0 0
+11614 shulker_box 1 1 0 pass 11614 - | 0 shulker_box 1 0 0 0
+11614 stick 1 0 0 pass 11614 - | 0 stick 1 0 0 0
+11614 stick 3 0 0 pass 11614 - | 0 stick 3 0 0 0
+11614 stick 1 1 0 pass 11614 - | 0 stick 1 0 0 0
+11614 stick 3 1 0 pass 11614 - | 0 stick 3 0 0 0
+11614 cauldron 1 0 0 pass 11614 - | 0 cauldron 1 0 0 0
+11614 cauldron 3 0 0 pass 11614 - | 0 cauldron 3 0 0 0
+11614 cauldron 1 1 0 pass 11614 - | 0 cauldron 1 0 0 0
+11614 cauldron 3 1 0 pass 11614 - | 0 cauldron 3 0 0 0

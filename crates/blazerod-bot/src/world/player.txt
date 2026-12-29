@@ -1,0 +1,15 @@
+gamemode creative Alice
+item replace entity Alice hotbar.1 with minecraft:diamond_pickaxe[minecraft:enchantments={"minecraft:efficiency":4},minecraft:custom_name="Pick"]
+item replace entity Alice inventory.0 with minecraft:shulker_box[minecraft:container=[{slot:0,item:{id:"minecraft:emerald",count:9}}]]
+item replace entity Alice armor.head with minecraft:iron_helmet
+item replace entity Alice weapon.offhand with minecraft:shield
+item replace entity Alice enderchest.0 with minecraft:gold_ingot 5
+item replace entity Bob hotbar.0 with minecraft:wooden_shovel
+item replace entity Bob hotbar.1 with minecraft:cobblestone 20
+experience add Alice 30 levels
+effect give Alice minecraft:speed infinite 1
+attribute Alice minecraft:max_health base set 30
+tag Alice add friend
+spawnpoint Alice 0 151 0
+recipe give Alice *
+advancement grant Alice only minecraft:story/mine_stone

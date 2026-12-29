@@ -1,0 +1,64 @@
+[package]
+name = "blazerod"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+# One program for `tests/`, see `tests/end_to_end.rs`.
+autotests = false
+
+[[test]]
+name = "end_to_end"
+path = "tests/end_to_end.rs"
+
+[dependencies]
+# The signatures of profile keys, `SHA1withRSA`. Already built for `rustls`.
+aws-lc-rs = "1.20"
+base64 = "0.23"
+blazerod-data = { version = "0.0.0", path = "../blazerod-data" }
+blazerod-game = { version = "0.0.0", path = "../blazerod-game" }
+blazerod-nbt = { version = "0.0.0", path = "../blazerod-nbt" }
+blazerod-protocol = { version = "0.0.0", path = "../blazerod-protocol" }
+blazerod-text = { version = "0.0.0", path = "../blazerod-text" }
+blazerod-world = { version = "0.0.0", path = "../blazerod-world" }
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+# Gzip of the archived logs.
+flate2 = "1.1.11"
+# The space left on the disk of the world: the standard library cannot ask, and this crate has
+# no `unsafe` code of its own. MIT or Apache-2.0.
+fs4 = "1.1.1"
+getrandom = { version = "0.4", features = ["std"] }
+# Name of the system time zone, for the dates Java writes. `chrono` already uses it on Unix;
+# on Windows it adds the `windows-core` crates, but keeps this crate free of `unsafe`.
+iana-time-zone = "0.1.65"
+# Facade only: `blazerod-world` logs through it without depending on this binary.
+log = "0.4"
+# The UUIDs of offline players are MD5, as Java's `UUID.nameUUIDFromBytes`.
+md-5 = "0.11"
+serde_json = "1.0.157"
+# Already part of tokio: only to make the wildcard listener dual-stack, as Java's is.
+socket2 = "0.6"
+tokio = { version = "1.55.0", default-features = false, features = ["io-util", "macros", "net", "rt", "rt-multi-thread", "signal", "sync", "time"] }
+# HTTPS to Mojang's session service (#9). `rustls` checks the certificates against the
+# Mozilla roots of `webpki-roots`. Its `ring` provider would save 0.9 MB, but is deprecated.
+ureq = { version = "3.6", default-features = false, features = ["rustls"] }
+
+# The limit on open files, which the JVM raises at startup, and the name of the machine for
+# the query. `blazerod-world` already uses this crate, whose calls are safe.
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["process", "system"] }
+
+[dev-dependencies]
+# To change a block in a test: nothing does in game yet.
+blazerod-game = { version = "0.0.0", path = "../blazerod-game", features = ["test-support"] }
+# The client's side of the login encryption, to test the server's.
+aes = "0.9.4"
+cfb8 = "0.9.1"
+hkdf = "0.13.0"
+hmac = "0.13.0"
+sha2 = "0.11.3"
+x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
+# A paused clock, to test the write timeout.
+tokio = { version = "1.55.0", default-features = false, features = ["test-util"] }
+# The test bot, which plays its scenarios against the binary. The server never links it.
+blazerod-bot = { version = "0.0.0", path = "../blazerod-bot" }

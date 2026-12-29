@@ -1,0 +1,1065 @@
+use std::net::{IpAddr, Ipv4Addr};
+use std::path::PathBuf;
+use std::sync::atomic::Ordering;
+
+use blazerod_data::Block;
+use blazerod_data::synced::WORLDGEN_BIOME;
+use blazerod_game::game::{CommandRules, Input, Out};
+use blazerod_game::loaded_chunks::LoadedChunk;
+use blazerod_nbt::read_named;
+use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::McString;
+use blazerod_protocol::common::serverbound::{
+    ChatVisibility, ClientInformation, MainHand, ParticleStatus,
+};
+use blazerod_protocol::play::Clientbound;
+use blazerod_text::Text;
+use blazerod_world::flat::FlatSettings;
+use blazerod_world::region::RegionStorage;
+use blazerod_world::save::WorldDir;
+use blazerod_world::saved_chunk::{self, Dimension};
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+use super::*;
+use crate::bridge::{OUTBOUND_LIMIT, Queue, outbound};
+use crate::journal;
+use crate::light::Answer;
+use crate::lists::Lists;
+use crate::properties::Properties;
+use crate::test_dir;
+use crate::tick::TickLoop;
+
+mod admin;
+mod save;
+
+/// Enough that their files are not all written by the time `close` could return.
+const ENTERED: u128 = 50;
+
+/// A connection of `uuid` which has finished its configuration, and its queue.
+fn connect(
+    players: &mut Players,
+    requests: &mpsc::Sender<Request>,
+    uuid: u128,
+) -> (mpsc::Sender<Inbound>, Queue) {
+    let (sender, queue, join) = configured(players, requests, uuid);
+    assert!(sender.try_send(join).is_ok());
+    players.receive();
+    (sender, queue)
+}
+
+/// The same, with the acknowledgement it has not sent yet.
+fn configured(
+    players: &mut Players,
+    requests: &mpsc::Sender<Request>,
+    uuid: u128,
+) -> (mpsc::Sender<Inbound>, Queue, Inbound) {
+    let (sender, inbox) = mpsc::channel(INBOX);
+    let (reply, prepared) = oneshot::channel();
+    let prepare = Request::Prepare(Prepare { uuid, inbox, reply });
+    assert!(requests.try_send(prepare).is_ok());
+    assert!(answered(players, prepared).is_ok());
+    let (outbox, queue, _) = outbound();
+    let join = Join {
+        name: format!("p{uuid}"),
+        properties: Default::default(),
+        client: information(),
+        latency: 0,
+        transferred: false,
+        ip: IpAddr::V4(Ipv4Addr::LOCALHOST),
+        address: String::new(),
+        outbox,
+    };
+    (sender, queue, Inbound::Join(Box::new(join)))
+}
+
+fn information() -> ClientInformation<'static> {
+    ClientInformation {
+        language: McString("en_us".into()),
+        view_distance: 2,
+        chat_visibility: ChatVisibility::Full,
+        chat_colors: true,
+        model_customisation: 0,
+        main_hand: MainHand::Right,
+        text_filtering: false,
+        allows_listing: true,
+        particle_status: ParticleStatus::All,
+    }
+}
+
+/// When a wait gives up, so that a test fails instead of hanging.
+fn patient() -> std::time::Instant {
+    std::time::Instant::now() + Duration::from_secs(60)
+}
+
+fn waited(deadline: std::time::Instant) {
+    assert!(std::time::Instant::now() < deadline, "waited too long");
+    std::thread::yield_now();
+}
+
+/// Ticks until the preparation is answered: the file read and the chunks there.
+fn answered(players: &mut Players, mut prepared: oneshot::Receiver<Prepared>) -> Prepared {
+    let deadline = patient();
+    loop {
+        waited(deadline);
+        players.receive();
+        if let Ok(answer) = prepared.try_recv() {
+            return answer;
+        }
+    }
+}
+
+/// Ticks until those about to enter have.
+fn settle(players: &mut Players) {
+    let deadline = patient();
+    while !players.entering.is_empty() {
+        waited(deadline);
+        players.receive();
+    }
+}
+
+/// The players of a new flat world, with [`ENTERED`] in it, and their inboxes.
+fn entered(name: &str) -> (PathBuf, World, Players, Vec<mpsc::Sender<Inbound>>) {
+    let (dir, world, mut players, requests) = flat(name, "max-players=100");
+    // The connections are gone as soon as their queues are.
+    let inboxes = (0..ENTERED)
+        .map(|uuid| connect(&mut players, &requests, uuid).0)
+        .collect();
+    settle(&mut players);
+    assert_eq!(players.game.len(), ENTERED as usize);
+    (dir, world, players, inboxes)
+}
+
+/// A new flat world with these settings, and the way into it.
+fn flat(name: &str, settings: &str) -> (PathBuf, World, Players, mpsc::Sender<Request>) {
+    let dir = test_dir(name);
+    let (world, players, requests) = reopen(&dir, settings);
+    (dir, world, players, requests)
+}
+
+/// The same, on the world which `dir` already holds.
+fn reopen(dir: &std::path::Path, settings: &str) -> (World, Players, mpsc::Sender<Request>) {
+    let properties = format!("level-type=flat\nview-distance=2\nwhite-list=false\n{settings}");
+    let config = Config::load(&mut Properties::parse(&properties).unwrap()).unwrap();
+    let world = world::open(&config, dir).unwrap().unwrap();
+    let lists = Lists::load(dir, &config).unwrap();
+    let (gate, players) = open(&config, &world, lists).unwrap();
+    let (Gate::Open { requests, .. }, Some(players)) = (gate, players) else {
+        panic!("closed");
+    };
+    (world, players, requests)
+}
+
+fn saved(dir: &WorldDir, uuid: u128) -> bool {
+    dir.load_player(uuid).unwrap().value.is_some()
+}
+
+#[test]
+fn a_connection_that_is_gone_takes_its_player_out_and_saves_it() {
+    let (path, world, mut players, mut inboxes) = entered("players-gone");
+    drop(inboxes.remove(0));
+    assert_eq!(players.receive(), ENTERED as usize - 1);
+    assert_eq!(players.sessions.len(), ENTERED as usize - 1);
+    // A new one waits for the file thread to be done with the one before.
+    let (_sender, inbox) = mpsc::channel(INBOX);
+    let (reply, prepared) = oneshot::channel();
+    players.prepare(Prepare {
+        uuid: 0,
+        inbox,
+        reply,
+    });
+    assert!(answered(&mut players, prepared).is_ok());
+    assert!(saved(&world.dir, 0));
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+#[test]
+fn a_client_given_up_for_not_reading_is_taken_out_and_saved() {
+    let (path, world, mut players, _inboxes) = entered("players-overflow");
+    let playing = players.sessions[0].playing.as_mut().unwrap();
+    let waiting = vec![0; OUTBOUND_LIMIT].into();
+    let full = vec![ToClient::Game(Out::Packet(waiting))];
+    assert!(playing.outbox.send(full));
+    // What the entry queued is too much on top of it.
+    players.flush();
+    assert_eq!(players.game.len(), ENTERED as usize - 1);
+    assert_eq!(players.sessions.len(), ENTERED as usize - 1);
+    players.close();
+    assert!(saved(&world.dir, 0));
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+#[test]
+fn a_closed_server_has_written_every_player() {
+    let (path, world, players, _inboxes) = entered("players-close");
+    players.close();
+    // The file thread is over: it no longer holds the world, and its lock.
+    assert_eq!(Arc::strong_count(&world.dir), 1);
+    assert!((0..ENTERED).all(|uuid| saved(&world.dir, uuid)));
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// Everything a queue holds, the last disconnection apart.
+fn kicked(queue: &mut Queue) -> Option<Text> {
+    let mut reason = None;
+    while let Some(batch) = queue.try_next() {
+        for message in batch {
+            if let ToClient::Disconnect(text) = message {
+                reason = Some(text);
+            }
+        }
+    }
+    reason
+}
+
+fn admit(players: &mut Players, uuid: u128) -> oneshot::Receiver<Result<(), Text>> {
+    let (reply, answer) = oneshot::channel();
+    let ip = IpAddr::V4(Ipv4Addr::LOCALHOST);
+    players.admit(Admit { uuid, ip, reply });
+    players.admit_waiting();
+    answer
+}
+
+#[test]
+fn a_panic_while_handling_a_packet_only_puts_its_player_out() {
+    journal::keep_traces();
+    let (path, world, mut players, requests) = flat("players-panic", "max-players=2");
+    let (first, mut told) = connect(&mut players, &requests, 1);
+    let (second, mut untold) = connect(&mut players, &requests, 2);
+    settle(&mut players);
+    // As the server does: the tick loop runs in a `catch`, and each packet in another.
+    let outer = journal::catch(|| {
+        assert!(first.try_send(Inbound::Input(Input::TickEnd)).is_ok());
+        players.receive();
+        panic!("the tick loop");
+    });
+    assert!(outer.unwrap_err().contains("the tick loop"));
+    let mut session = players.sessions.remove(0);
+    assert!(players.handle(&mut session, |_| Ok(())));
+    let id = players.game.entity_id(1).unwrap();
+    assert!(!players.handle(&mut session, |game| {
+        // Half done when the fault comes.
+        let _ = game.input(id, Input::Flying(true));
+        panic!("a fault of ours");
+    }));
+    let reason = Text::translatable("disconnect.packetError");
+    assert_eq!(kicked(&mut told), Some(reason));
+    // The server goes on, with the other player.
+    assert!(second.try_send(Inbound::Input(Input::TickEnd)).is_ok());
+    assert_eq!(players.receive(), 1);
+    players.tick();
+    players.flush();
+    assert_eq!(kicked(&mut untold), None);
+    // The file of the one put out is whole: it is read once written, and it enters again.
+    let (_first, _queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    assert!(saved(&world.dir, 1));
+    assert_eq!(players.game.len(), 2);
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// `ensureRunningOnSameThread`: what the network received waits for the tick, which takes
+/// it in the order it came.
+#[test]
+fn packets_wait_for_the_tick_and_are_taken_in_order() {
+    let (path, _world, mut players, requests) = flat("players-order", "max-players=2");
+    let (sender, _queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    let listed = |players: &Players| players.game.players().all(|(.., listed)| listed);
+    for allows_listing in [true, false] {
+        let client = ClientInformation {
+            allows_listing,
+            ..information()
+        };
+        let input = Inbound::Input(Input::ClientInformation(client));
+        assert!(sender.try_send(input).is_ok());
+    }
+    assert!(listed(&players));
+    players.receive();
+    assert!(!listed(&players));
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// `processPacketsAndTick`: a turn of the server takes what arrived before it plays the tick,
+/// which so acknowledges an action in the turn that received it.
+#[test]
+fn a_turn_of_the_server_answers_what_had_arrived() {
+    let (path, _world, mut players, requests) = flat("players-turn", "max-players=2");
+    let (sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    for input in [
+        Input::Loaded,
+        Input::UseItem {
+            sequence: 7,
+            offhand: false,
+            rotation: [0.0, 0.0],
+        },
+    ] {
+        assert!(sender.try_send(Inbound::Input(input)).is_ok());
+    }
+    while queue.try_next().is_some() {}
+    let players = RefCell::new(Some(players));
+    let mut ticks = TickLoop::new(crate::tick::System::new(), 0);
+    crate::server::turn(&mut ticks, &players, |_| {}, |_| {});
+    let ack = blazerod_data::packets::play::clientbound::BLOCK_CHANGED_ACK;
+    let mut acknowledged = false;
+    while let Some(batch) = queue.try_next() {
+        acknowledged |= batch.iter().any(|message| {
+            matches!(message, ToClient::Game(Out::Packet(body)) if i32::from(body[0]) == ack)
+        });
+    }
+    assert!(acknowledged);
+    players.into_inner().unwrap().close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// `processQueuedPackets`: a closed connection's packets are ignored, its entry included.
+#[test]
+fn what_a_closed_connection_left_queued_is_ignored() {
+    let (path, _world, mut players, requests) = flat("players-closed", "max-players=2");
+    let (sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    let invalid = Input::Move {
+        position: Some([f64::NAN; 3]),
+        rotation: None,
+        on_ground: true,
+    };
+    assert!(sender.try_send(Inbound::Input(invalid)).is_ok());
+    drop(sender);
+    players.receive();
+    // Handled, the movement would have had it told why it is put out.
+    assert_eq!(kicked(&mut queue), None);
+    assert_eq!(players.game.len(), 0);
+    let (sender, _queue, join) = configured(&mut players, &requests, 2);
+    assert!(sender.try_send(join).is_ok());
+    drop(sender);
+    players.receive();
+    assert!(players.entering.is_empty() && players.sessions.is_empty());
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+#[test]
+fn a_player_whose_placing_panics_is_taken_out() {
+    journal::keep_traces();
+    let (path, _world, mut players, requests) = flat("players-place", "max-players=2");
+    let (_sender, _queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    let placed = players.place(1, |_| -> Result<i32, String> { panic!("half placed") });
+    assert_eq!(placed, None);
+    assert_eq!(players.game.len(), 0);
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+#[test]
+fn a_login_puts_the_player_out_of_the_world_first() {
+    let (path, world, mut players, requests) = flat("players-dupe", "max-players=2");
+    let (_first, mut queue) = connect(&mut players, &requests, 7);
+    // It is about to enter: the login waits for it.
+    let mut answer = admit(&mut players, 7);
+    assert!(answer.try_recv().is_err());
+    assert_eq!(players.waiting.len(), 1);
+    let deadline = patient();
+    while players.waiting.len() == 1 {
+        waited(deadline);
+        players.receive();
+    }
+    assert_eq!(answer.try_recv(), Ok(Ok(())));
+    assert_eq!(players.game.len(), 0);
+    assert!(players.sessions.is_empty());
+    let duplicate = Text::translatable("multiplayer.disconnect.duplicate_login");
+    assert_eq!(kicked(&mut queue), Some(duplicate));
+    players.close();
+    assert!(saved(&world.dir, 7));
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// `handleConfigurationFinished`: the second to finish is refused, then the limit holds for
+/// those who logged in while there was room.
+#[test]
+fn what_changed_during_the_configuration_is_checked_again() {
+    let (path, _world, mut players, requests) = flat("players-late", "max-players=2");
+    let mut admitted: Vec<_> = [1, 2, 3].map(|uuid| admit(&mut players, uuid)).into();
+    assert!(admitted.iter_mut().all(|a| a.try_recv() == Ok(Ok(()))));
+    let (_first, mut first) = connect(&mut players, &requests, 1);
+    // While the first is still entering.
+    let (_again, mut again) = connect(&mut players, &requests, 1);
+    let duplicate = Text::translatable("multiplayer.disconnect.duplicate_login");
+    assert_eq!(kicked(&mut again), Some(duplicate.clone()));
+    settle(&mut players);
+    let (_later, mut later) = connect(&mut players, &requests, 1);
+    assert_eq!(kicked(&mut later), Some(duplicate));
+    let (_second, mut second) = connect(&mut players, &requests, 2);
+    let (_third, mut third) = connect(&mut players, &requests, 3);
+    let full = Text::translatable("multiplayer.disconnect.server_full");
+    assert_eq!(kicked(&mut third), Some(full.clone()));
+    settle(&mut players);
+    assert_eq!(players.game.len(), 2);
+    assert_eq!(kicked(&mut first), None);
+    assert_eq!(kicked(&mut second), None);
+    assert_eq!(admit(&mut players, 4).try_recv(), Ok(Err(full)));
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+#[test]
+fn a_connection_gone_while_entering_leaves_room() {
+    let (path, _world, mut players, requests) = flat("players-gone-early", "max-players=1");
+    let (first, _queue) = connect(&mut players, &requests, 1);
+    drop(first);
+    let deadline = patient();
+    while !players.sessions.is_empty() {
+        waited(deadline);
+        players.receive();
+    }
+    assert!(players.entering.is_empty());
+    assert_eq!(admit(&mut players, 2).try_recv(), Ok(Ok(())));
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// A panic in the tick can leave a player in the world without its session.
+#[test]
+fn a_player_without_a_session_is_saved_at_the_stop() {
+    let (path, world, mut players, _inboxes) = entered("players-orphan");
+    players.sessions.clear();
+    players.close();
+    assert!((0..ENTERED).all(|uuid| saved(&world.dir, uuid)));
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// Its login is over before the player is put out: it puts nobody out.
+#[test]
+fn a_login_given_up_leaves_the_player_in() {
+    let (path, _world, mut players, requests) = flat("players-given-up", "max-players=2");
+    let (_first, mut queue) = connect(&mut players, &requests, 7);
+    drop(admit(&mut players, 7));
+    settle(&mut players);
+    players.receive();
+    assert_eq!(players.game.len(), 1);
+    assert!(players.waiting.is_empty());
+    assert_eq!(kicked(&mut queue), None);
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// Both acknowledgements in one tick: the first player is not in the world yet, and counts.
+#[test]
+fn a_player_about_to_enter_counts_as_in_the_world() {
+    for (uuid, reason) in [
+        (1, "multiplayer.disconnect.duplicate_login"),
+        (2, "multiplayer.disconnect.server_full"),
+    ] {
+        let (path, _world, mut players, requests) = flat("players-entering", "max-players=1");
+        let (one, mut first, join) = configured(&mut players, &requests, 1);
+        let (two, mut second, late) = configured(&mut players, &requests, uuid);
+        assert!(one.try_send(join).is_ok() && two.try_send(late).is_ok());
+        players.receive();
+        assert_eq!(kicked(&mut second), Some(Text::translatable(reason)));
+        assert_eq!(kicked(&mut first), None);
+        settle(&mut players);
+        assert_eq!(players.game.len(), 1);
+        players.close();
+        std::fs::remove_dir_all(path).unwrap();
+    }
+}
+
+#[test]
+fn a_stop_tells_who_is_about_to_enter() {
+    let (path, _world, mut players, requests) = flat("players-stop-entering", "max-players=2");
+    let (_first, mut queue) = connect(&mut players, &requests, 1);
+    assert_eq!(players.entering.len(), 1);
+    players.close();
+    let shutdown = Text::translatable("multiplayer.disconnect.server_shutdown");
+    assert_eq!(kicked(&mut queue), Some(shutdown));
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// NET-0387: the chunks are held until the player enters, however long it takes.
+#[test]
+fn a_slow_acknowledgement_still_enters() {
+    let (path, _world, mut players, requests) = flat("slow-ack", "");
+    let (one, _queue, join) = configured(&mut players, &requests, 1);
+    for _ in 0..60 {
+        players.receive();
+        players.tick();
+    }
+    assert!(one.try_send(join).is_ok());
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while players.game.is_empty() {
+        assert!(Instant::now() < deadline, "never entered");
+        players.receive();
+        players.tick();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// A file which cannot be read leaves no chunks prepared: were it readable again by the
+/// acknowledgement, the player could not enter, and must be told rather than wait.
+#[test]
+fn a_file_readable_only_at_the_acknowledgement_does_not_wait_for_ever() {
+    let (path, world, mut players, requests) = flat("late-file", "");
+    let mut data = Compound::new();
+    let position = [f64::NAN, 0.0, 0.0].map(Tag::Double).to_vec();
+    data.insert("Pos", Tag::List(position));
+    world.dir.save_player(1, data).unwrap();
+    let (sender, inbox) = mpsc::channel(INBOX);
+    let (reply, prepared) = oneshot::channel();
+    let prepare = Request::Prepare(Prepare {
+        uuid: 1,
+        inbox,
+        reply,
+    });
+    assert!(requests.try_send(prepare).is_ok());
+    assert!(matches!(
+        answered(&mut players, prepared),
+        Err(Refusal::Invalid(_))
+    ));
+    world.dir.save_player(1, Compound::new()).unwrap();
+    // The same connection goes on, as after invalid data.
+    let (_other, _queue, join) = configured(&mut players, &requests, 2);
+    assert!(sender.try_send(join).is_ok());
+    let deadline = Instant::now() + Duration::from_secs(5);
+    players.receive();
+    while !players.entering.is_empty() {
+        assert!(Instant::now() < deadline, "waits for ever");
+        players.receive();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(players.game.is_empty());
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// What could not be loaded for a connection is tried again for the next one, even while the
+/// failure is still held: here no tick passes.
+#[cfg(any(windows, unix))]
+#[test]
+fn a_new_connection_tries_a_failed_chunk_again() {
+    let (path, world, mut players, requests) = flat("retry", "");
+    let region = world.dir.dimension_dir("minecraft:overworld").unwrap();
+    let region = region.join("region").join("r.0.0.mca");
+    std::fs::create_dir_all(region.parent().unwrap()).unwrap();
+    // An empty region file, which the system then refuses to open.
+    std::fs::write(&region, [0; 8192]).unwrap();
+    #[cfg(windows)]
+    let held = {
+        use std::os::windows::fs::OpenOptionsExt;
+        let mut options = std::fs::OpenOptions::new();
+        options.read(true).share_mode(0).open(&region).unwrap()
+    };
+    #[cfg(unix)]
+    let held = {
+        use std::os::unix::fs::PermissionsExt;
+        let none = std::fs::Permissions::from_mode(0o000);
+        std::fs::set_permissions(&region, none).unwrap();
+        // Root opens it all the same: nothing to test then.
+        if std::fs::File::open(&region).is_ok() {
+            return;
+        }
+        std::fs::Permissions::from_mode(0o644)
+    };
+    // The connections stay open: a session whose connection is gone is dropped.
+    let mut connections = Vec::new();
+    let mut prepare = || {
+        let (sender, inbox) = mpsc::channel(INBOX);
+        connections.push(sender);
+        let (reply, prepared) = oneshot::channel();
+        let prepare = Request::Prepare(Prepare {
+            uuid: 1,
+            inbox,
+            reply,
+        });
+        assert!(requests.try_send(prepare).is_ok());
+        answered(&mut players, prepared)
+    };
+    assert!(matches!(prepare(), Err(Refusal::Terrain(_))));
+    #[cfg(windows)]
+    drop(held);
+    #[cfg(unix)]
+    std::fs::set_permissions(&region, held).unwrap();
+    assert!(prepare().is_ok());
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// The failures still on their way when a new connection arrives do not refuse it: the race
+/// of #392, the answers being given here in the order which lost it.
+#[test]
+fn a_late_failure_does_not_refuse_the_next_connection() {
+    let (path, _world, mut players, requests) = flat("retry-late", "");
+    let (light, commands, answers) = Light::scripted();
+    std::mem::replace(&mut players.light, light).close();
+    let mut connections = Vec::new();
+    let mut prepare = || {
+        let (sender, inbox) = mpsc::channel(INBOX);
+        connections.push(sender);
+        let (reply, prepared) = oneshot::channel();
+        let prepare = Request::Prepare(Prepare {
+            uuid: 1,
+            inbox,
+            reply,
+        });
+        assert!(requests.try_send(prepare).is_ok());
+        prepared
+    };
+    let deadline = patient();
+    let asked = |players: &mut Players| loop {
+        waited(deadline);
+        players.receive();
+        if let Ok(command) = commands.try_recv() {
+            let wanted = command.changes.into_iter();
+            break wanted
+                .filter_map(|(pos, n)| Some((pos, n?)))
+                .collect::<Vec<_>>();
+        }
+        std::thread::yield_now();
+    };
+    let failure = || Err::<Arc<LoadedChunk>, Arc<str>>("unreadable".into());
+
+    let first = prepare();
+    let old = asked(&mut players);
+    assert_eq!(old.len(), 49);
+    let (pos, request) = old[0];
+    let answer = |pos, request, loading| {
+        let answer = Answer {
+            pos,
+            request,
+            loading,
+            sendable: true,
+            whole: true,
+            changed: Default::default(),
+            outdated: false,
+        };
+        assert!(answers.send(answer).is_ok());
+    };
+    answer(pos, request, failure());
+    assert!(matches!(
+        answered(&mut players, first),
+        Err(Refusal::Terrain(_))
+    ));
+
+    let second = prepare();
+    let new = asked(&mut players);
+    for &(pos, request) in &old[1..] {
+        answer(pos, request, failure());
+    }
+    let plains = WORLDGEN_BIOME.registry.id("minecraft:plains").unwrap();
+    let flat = world::flat_generator(&FlatSettings::default_with(plains));
+    let light = Arc::new(flat.light(true));
+    for (pos, request) in new {
+        let chunk = LoadedChunk::new(flat.generate(pos), light.clone());
+        answer(pos, request, Ok(Arc::new(chunk)));
+    }
+    assert!(answered(&mut players, second).is_ok());
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// What the game lets go of, arrived or not, the light thread is told: it would keep it for ever.
+#[test]
+fn every_released_chunk_reaches_the_light_thread() {
+    let (path, _world, mut players, _requests) = flat("released", "");
+    let (light, commands, _answers) = Light::scripted();
+    std::mem::replace(&mut players.light, light).close();
+    let center = ChunkPos { x: 40, z: 40 };
+    let mut told = HashMap::new();
+    let mut kept = Vec::new();
+    let mut follow = |players: &mut Players| {
+        players.receive();
+        for command in commands.try_iter() {
+            kept.extend(command.released);
+            for (pos, request) in command.changes {
+                told.insert(pos, request.is_some());
+            }
+        }
+        told.values().filter(|&&wanted| wanted).count()
+    };
+    players.game.hold_spawn(center);
+    assert_eq!(follow(&mut players), 49);
+    let plains = WORLDGEN_BIOME.registry.id("minecraft:plains").unwrap();
+    let flat = world::flat_generator(&FlatSettings::default_with(plains));
+    let light = Arc::new(flat.light(true));
+    for x in 37..=43 {
+        for z in 37..=43 {
+            let pos = ChunkPos { x, z };
+            let chunk = LoadedChunk::new(flat.generate(pos), light.clone());
+            players.game.chunk_loaded(pos, Ok(Arc::new(chunk)));
+        }
+    }
+    // Changed and already saved: what the light thread holds is older all the same.
+    let glass = Block::GLASS.default_state();
+    assert!(
+        players
+            .game
+            .set_block(center, (0, world::MIN_Y, 0), glass)
+            .is_some()
+    );
+    players.game.take_written_blocks();
+    players.game.light_applied(u64::MAX);
+    for chunk in players.game.take_changed_chunks(Instant::now()).0 {
+        chunk.mark_saved();
+    }
+    // The ticket lasts 20 ticks.
+    for _ in 0..21 {
+        players.game.tick();
+    }
+    assert_eq!(follow(&mut players), 0);
+    let changed = kept
+        .iter()
+        .find(|chunk| chunk.chunk.pos() == center)
+        .unwrap();
+    assert!(!changed.is_unsaved());
+    assert_eq!(changed.chunk.block(0, world::MIN_Y, 0), glass);
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+#[test]
+fn the_settings_of_the_administrator_reach_the_game() {
+    let settings = "allow-flight=true\nplayer-idle-timeout=5\nmax-world-size=1000";
+    let (_, _, players, _) = flat("settings-rules", settings);
+    let rules = &players.game.rules;
+    assert!(rules.allow_flight);
+    assert_eq!(rules.player_idle_timeout, 5);
+    assert_eq!(rules.max_world_size, 1000);
+}
+
+/// Loads the chunks around `center`, as for a player who is about to enter.
+fn hold(players: &mut Players, center: ChunkPos) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    loop {
+        players.game.hold_spawn(center);
+        players.receive();
+        if players.game.spawn_ready(center) == Some(Ok(())) {
+            break;
+        }
+        assert!(std::time::Instant::now() < deadline);
+        sleep(Duration::from_millis(1));
+    }
+}
+
+/// The block at the bottom of the corner of `pos` in the region files, if it is stored.
+fn stored(dir: &WorldDir, pos: ChunkPos) -> Option<Block> {
+    let folder = dir.dimension_dir("minecraft:overworld").unwrap();
+    let nbt = RegionStorage::read_only(folder.join("region"))
+        .read(pos)
+        .ok()??;
+    let (root, _) = read_named(&nbt, u64::MAX).unwrap();
+    let dimension = Dimension {
+        min_y: world::MIN_Y,
+        height: world::HEIGHT,
+        sky_light: true,
+        biomes: &WORLDGEN_BIOME.registry,
+    };
+    let saved = saved_chunk::read(&root, pos, &dimension).unwrap();
+    Some(saved.chunk().block(0, world::MIN_Y, 0).block())
+}
+
+/// `saveEverything` and `sendLowDiskSpaceWarning`: after an autosave on a nearly full disk, the
+/// operators of level 3 are warned, once.
+#[test]
+fn an_autosave_on_a_low_disk_warns_the_administrators() {
+    let (path, _world, mut players, requests) = flat("players-low-disk", "max-players=2");
+    players.game.set_command_rules(CommandRules {
+        operators: HashMap::from([(1, 3), (2, 2)]),
+        ..CommandRules::default()
+    });
+    // An autosave as the server pauses: nobody is there to be told, and nobody is told later.
+    players.disk.left.store(0, Ordering::Relaxed);
+    players.save();
+    let (_admin_in, mut admin) = connect(&mut players, &requests, 1);
+    players.disk.left.store(u64::MAX, Ordering::Relaxed);
+    let (_other_in, mut other) = connect(&mut players, &requests, 2);
+    settle(&mut players);
+    let warnings = |players: &mut Players, queue: &mut Queue| {
+        players.tick();
+        players.flush();
+        let sent = std::iter::from_fn(|| queue.try_next()).flatten();
+        let id = blazerod_data::packets::play::clientbound::LOW_DISK_SPACE_WARNING;
+        let warning = |to: &ToClient| matches!(to, ToClient::Game(Out::Packet(body)) if i32::from(body[0]) == id);
+        sent.filter(warning).count()
+    };
+    players.save();
+    assert_eq!(warnings(&mut players, &mut admin), 0);
+    players.disk.left.store(0, Ordering::Relaxed);
+    // Two reports before the tick: one packet.
+    players.save();
+    players.save();
+    assert_eq!(warnings(&mut players, &mut admin), 1);
+    assert_eq!(warnings(&mut players, &mut admin), 0);
+    assert_eq!(warnings(&mut players, &mut other), 0);
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// `sync-chunk-writes`, up to the region files; what they do with it is `blazerod-world`'s.
+#[test]
+fn chunk_writes_wait_for_the_disk_unless_the_setting_says_otherwise() {
+    for (settings, syncs) in [("", true), ("sync-chunk-writes=false", false)] {
+        let (path, _world, players, _requests) = flat("players-sync", settings);
+        assert_eq!(players.saver.syncs, syncs, "{settings}");
+        assert_eq!(players.entity_files.syncs, syncs, "{settings}");
+        players.close();
+        std::fs::remove_dir_all(path).unwrap();
+    }
+}
+
+#[test]
+fn changed_chunks_are_written_when_unloaded_and_at_the_stop() {
+    let settings = "region-file-compression=none\nsync-chunk-writes=false\n";
+    let (_, world, mut players, _requests) = flat("players-chunks", settings);
+    assert!(!players.saver.syncs);
+    // Far from the spawn, so that nothing else holds it.
+    let at = ChunkPos { x: 20, z: 20 };
+    let bottom = (0, world::MIN_Y, 0);
+    hold(&mut players, at);
+    let glass = Block::GLASS.default_state();
+    assert!(players.game.set_block(at, bottom, glass).is_some());
+    assert_eq!(stored(&world.dir, at), None);
+    // Its ticket expires, then the next tick lets it go.
+    for _ in 0..25 {
+        players.tick();
+    }
+    players.receive();
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    while stored(&world.dir, at) != Some(Block::GLASS) {
+        assert!(std::time::Instant::now() < deadline, "not written");
+        sleep(Duration::from_millis(5));
+    }
+    let region = world.dir.dimension_dir("minecraft:overworld").unwrap();
+    let bytes = std::fs::read(region.join("region/r.0.0.mca")).unwrap();
+    // The compression of the entry of the chunk: 3 is none.
+    let entry = (at.x as usize + at.z as usize * 32) * 4;
+    let sector = u32::from_be_bytes(bytes[entry..entry + 4].try_into().unwrap()) >> 8;
+    assert_eq!(bytes[sector as usize * 4096 + 4], 3);
+
+    // Still loaded at the stop, which returns once the writes are done.
+    hold(&mut players, at);
+    let stone = Block::STONE.default_state();
+    assert!(players.game.set_block(at, bottom, stone).is_some());
+    players.saver.hold_writes(Duration::from_millis(300));
+    players.close();
+    assert_eq!(stored(&world.dir, at), Some(Block::STONE));
+}
+
+/// Long moves of one player are read over several ticks, none lost: a lost `client_tick_end`
+/// would make the next position a second one of its tick, which puts the player out.
+#[test]
+fn packets_that_cost_too_much_wait_for_the_next_tick() {
+    let (path, _world, mut players, requests) = flat("players-flood", "");
+    let (sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    players.flush();
+    let deadline = patient();
+    let spawn = loop {
+        waited(deadline);
+        let batch = queue.try_next().expect("the position of the player");
+        let position = batch.iter().find_map(|message| match message {
+            ToClient::Game(Out::Packet(body)) => match Clientbound::decode(body) {
+                Ok(Clientbound::PlayerPosition(p)) => Some(p.position),
+                _ => None,
+            },
+            _ => None,
+        });
+        if let Some(position) = position {
+            break [position.x, position.y, position.z];
+        }
+    };
+    let send = |input| assert!(sender.try_send(Inbound::Input(input)).is_ok());
+    send(Input::AcceptTeleport {
+        id: 1,
+        position: spawn,
+        rotation: [0.0; 2],
+    });
+    send(Input::Loaded);
+    for step in 0..60 {
+        let [x, y, z] = spawn;
+        send(Input::Move {
+            position: Some([x + f64::from(step % 2) * 8.0, y, z]),
+            rotation: None,
+            on_ground: true,
+        });
+        send(Input::TickEnd);
+    }
+    players.receive();
+    assert!(
+        sender.capacity() < INBOX,
+        "read at once: {}",
+        sender.capacity()
+    );
+    for _ in 0..10 {
+        players.tick();
+        players.receive();
+    }
+    assert_eq!(sender.capacity(), INBOX);
+    assert_eq!(players.game.len(), 1);
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+#[test]
+fn the_rules_of_chat_are_those_of_the_settings() {
+    let rules = |settings: &str| {
+        let config = Config::load(&mut Properties::parse(settings).unwrap()).unwrap();
+        command_rules(&config, HashMap::new())
+    };
+    for online in [false, true] {
+        for enforce in [false, true] {
+            let settings = format!("online-mode={online}\nenforce-secure-profile={enforce}");
+            let enforced = rules(&settings).enforces_secure_profile;
+            assert_eq!(enforced, online && enforce, "{settings}");
+        }
+    }
+    let set = rules("command-spam-threshold-seconds=3\nchat-spam-threshold-seconds=4");
+    let thresholds = (set.spam_threshold_seconds, set.chat_spam_threshold_seconds);
+    assert_eq!(thresholds, (3, 4));
+}
+
+#[test]
+fn the_game_starts_with_the_game_rules_of_its_world() {
+    let (dir, world, players, _) = flat("game-rules-start", "");
+    assert!(players.game.block_drops() && players.game.natural_regeneration());
+    assert!(players.game.movement_check());
+    assert_eq!(players.game.source_conversion(), (true, false));
+    let mut rules = Compound::new();
+    rules.insert("minecraft:water_source_conversion", Tag::Byte(0));
+    rules.insert("minecraft:lava_source_conversion", Tag::Byte(1));
+    rules.insert("minecraft:block_drops", Tag::Byte(0));
+    rules.insert("minecraft:natural_health_regeneration", Tag::Byte(0));
+    rules.insert("minecraft:player_movement_check", Tag::Byte(0));
+    rules.insert("minecraft:random_tick_speed", Tag::Int(7));
+    rules.insert("minecraft:fire_spread_radius_around_player", Tag::Int(12));
+    let rules = Tag::Compound(rules);
+    world
+        .dir
+        .save_saved_data(None, "minecraft:game_rules", rules)
+        .unwrap();
+    players.close();
+    drop(world);
+    let (_world, players, _) = reopen(&dir, "");
+    assert!(!players.game.block_drops() && !players.game.natural_regeneration());
+    assert!(!players.game.movement_check());
+    assert_eq!(players.game.random_tick_speed(), 7);
+    assert_eq!(players.game.fire_spread_radius(), 12);
+    assert_eq!(players.game.source_conversion(), (false, true));
+}
+
+/// A rule changed by `/gamerule` is in `game_rules.dat` for the next start, and a file which
+/// cannot be read leaves the defaults.
+#[test]
+fn a_game_rule_changed_by_command_is_kept() {
+    let (dir, world, mut players, _) = flat("game-rules-kept", "");
+    players
+        .game
+        .run_console("gamerule random_tick_speed 8", true);
+    players.close();
+    drop(world);
+    let (world, players, _) = reopen(&dir, "");
+    assert_eq!(players.game.random_tick_speed(), 8);
+    players.close();
+    let not_rules = Tag::Int(1);
+    world
+        .dir
+        .save_saved_data(None, "minecraft:game_rules", not_rules)
+        .unwrap();
+    drop(world);
+    let (world, players, _) = reopen(&dir, "");
+    assert_eq!(players.game.random_tick_speed(), 3);
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// `world_border.dat` is the overworld's: read at the start, written with what was not run
+/// of it, set aside when it cannot be read.
+#[test]
+fn the_world_border_is_read_and_saved() {
+    let (dir, world, players, _) = flat("border-file", "");
+    players.close();
+    let written = world
+        .dir
+        .load_saved_data(Some(OVERWORLD), "minecraft:world_border")
+        .unwrap();
+    let Some(Tag::Compound(mut data)) = written else {
+        panic!("a new world is given its border");
+    };
+    data.insert("center_x", Tag::Double(12.5));
+    data.insert("of_somebody_else", Tag::Int(7));
+    let data = Tag::Compound(data);
+    world
+        .dir
+        .save_saved_data(Some(OVERWORLD), "minecraft:world_border", data.clone())
+        .unwrap();
+    drop(world);
+    let (world, players, _) = reopen(&dir, "");
+    players.close();
+    let saved = world
+        .dir
+        .load_saved_data(Some(OVERWORLD), "minecraft:world_border")
+        .unwrap();
+    assert_eq!(saved, Some(data));
+
+    world
+        .dir
+        .save_saved_data(Some(OVERWORLD), "minecraft:world_border", Tag::Int(1))
+        .unwrap();
+    drop(world);
+    let (world, players, _) = reopen(&dir, "");
+    players.close();
+    let saved = world
+        .dir
+        .load_saved_data(Some(OVERWORLD), "minecraft:world_border")
+        .unwrap();
+    assert!(matches!(saved, Some(Tag::Compound(_))));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// As for the light thread: the tick panics, so that the server stops, and what was to be
+/// saved is written all the same.
+#[test]
+fn the_death_of_the_file_thread_stops_the_server_and_saves_the_players() {
+    journal::keep_traces();
+    let (path, world, mut players, requests) = flat("players-io-dead", "max-players=2");
+    let (_sender, _queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    players.storage.faults.lock().unwrap().push("thread");
+    // To wake it.
+    drop(players.storage.done());
+    let deadline = patient();
+    while players.storage.is_alive() {
+        waited(deadline);
+    }
+    let stopped = journal::catch(|| {
+        players.receive();
+    });
+    assert!(
+        stopped
+            .unwrap_err()
+            .contains("A player file thread stopped")
+    );
+    players.close();
+    assert!(saved(&world.dir, 1));
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// Its place is found when the spawn is prepared: the file read again at the entry searches
+/// nothing.
+#[test]
+fn a_new_player_has_its_spawn_searched_once() {
+    let (path, _world, mut players, requests) = flat("players-one-search", "max-players=2");
+    let (_sender, _queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    assert_eq!(players.game.len(), 1);
+    let made = &players.storage.searches.made;
+    assert_eq!(made.load(Ordering::SeqCst), 1);
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}

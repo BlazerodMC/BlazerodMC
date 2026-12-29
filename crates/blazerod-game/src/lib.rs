@@ -1,0 +1,45 @@
+//! Simulation. For now: chunk tickets and their levels, the players in the world, the chunks they
+//! see, sending them in batches and turning a chunk into its packets, a player's state, file,
+//! inventory and appearance, what players see of each other, and loot tables.
+
+#![forbid(unsafe_code)]
+
+pub mod block;
+pub mod body;
+pub mod chunk_levels;
+pub mod chunk_packet;
+pub mod chunk_tickets;
+pub mod chunk_view;
+pub mod collision;
+pub mod command;
+pub mod container;
+pub mod crafting;
+pub mod effect;
+mod enchantment;
+pub mod entities;
+pub mod entity_data;
+pub mod experience_orb;
+mod fluid;
+pub mod furnace;
+pub mod game;
+pub mod generation;
+pub mod inventory;
+pub mod item_entity;
+pub mod items;
+pub mod loaded_chunks;
+/// The capture of the log that `blazerod-world` uses in its tests.
+#[cfg(test)]
+#[path = "../../blazerod-world/src/logged.rs"]
+#[expect(dead_code, reason = "not all of it is used here")]
+mod logged;
+pub mod loot;
+pub mod mirror;
+pub mod player;
+pub mod player_chunks;
+mod raycast;
+pub mod respawn;
+pub mod spawn;
+mod timeline;
+pub mod tool;
+pub mod tracker;
+pub mod world_change;

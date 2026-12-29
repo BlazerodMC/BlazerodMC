@@ -1,0 +1,542 @@
+//! Loot tables and predicates from their JSON, read like vanilla's codecs. Stricter than them:
+//! an unknown key refuses the table instead of being ignored.
+
+use std::cell::Cell;
+use std::collections::BTreeMap;
+
+use blazerod_data::synced::{ENCHANTMENT, TAGS};
+use blazerod_data::{Block, Item, LOOT_TABLES, PREDICATES};
+use blazerod_protocol::Identifier;
+use blazerod_text::json::{self, Json};
+
+use super::{
+    Action, COPIED, Condition, Entry, EntryKind, Formula, Function, Int, ItemPredicate, Pool,
+    Range, Table,
+};
+
+/// Named predicates that refer to each other deeper than this are refused, loops included.
+const MAX_REFERENCES: usize = 16;
+
+/// A named predicate is expanded at each of its references, which can grow exponentially: a table
+/// with more conditions than this is refused. No vanilla table comes close.
+const MAX_CONDITIONS: usize = 4096;
+
+/// How a composite entry wraps its children.
+type Composite = fn(Vec<Entry>) -> EntryKind;
+
+/// Why a table is refused.
+type Result<T> = std::result::Result<T, String>;
+
+/// The tables of a datapack, by full name.
+#[derive(Debug, Default)]
+pub struct LootTables {
+    tables: BTreeMap<String, Table>,
+    refused: BTreeMap<String, String>,
+}
+
+impl LootTables {
+    #[must_use]
+    pub fn vanilla() -> Self {
+        Self::load(LOOT_TABLES, PREDICATES)
+    }
+
+    /// From the name and JSON of each table and named predicate.
+    #[must_use]
+    pub fn load(tables: &[(&str, &str)], predicates: &[(&str, &str)]) -> Self {
+        let reader = Reader {
+            predicates: predicates.iter().copied().collect(),
+            conditions: Cell::new(0),
+        };
+        let mut loaded = Self::default();
+        for &(name, text) in tables {
+            match parsed(text).and_then(|json| reader.table(&json)) {
+                Ok(table) => {
+                    loaded.tables.insert(name.to_owned(), table);
+                }
+                Err(reason) => {
+                    loaded.refused.insert(name.to_owned(), reason);
+                }
+            }
+        }
+        loaded
+    }
+
+    /// The table `name`.
+    ///
+    /// # Errors
+    ///
+    /// Why it was refused, or `None` if there is no such table.
+    pub fn get(&self, name: &str) -> std::result::Result<&Table, Option<&str>> {
+        let refused = || self.refused.get(name).map(String::as_str);
+        self.tables.get(name).ok_or_else(refused)
+    }
+
+    /// The tables that cannot be rolled, with the reason.
+    #[must_use]
+    pub fn refused(&self) -> &BTreeMap<String, String> {
+        &self.refused
+    }
+}
+
+fn parsed(text: &str) -> Result<Json> {
+    json::parse(text).ok_or_else(|| "invalid JSON".to_owned())
+}
+
+/// An object whose keys are all among `keys`.
+struct Object<'a>(&'a Json);
+
+impl<'a> Object<'a> {
+    fn new(json: &'a Json, keys: &[&str]) -> Result<Self> {
+        let Json::Object(entries) = json else {
+            return Err("object expected".to_owned());
+        };
+        match entries.iter().find(|e| !keys.contains(&e.0.as_str())) {
+            Some((key, _)) => Err(format!("unsupported key `{key}`")),
+            None => Ok(Self(json)),
+        }
+    }
+
+    fn get(&self, key: &str) -> Option<&'a Json> {
+        self.0.get(key)
+    }
+
+    fn need(&self, key: &str) -> Result<&'a Json> {
+        self.get(key).ok_or_else(|| format!("missing `{key}`"))
+    }
+
+    fn list(&self, key: &str) -> Result<&'a [Json]> {
+        match self.get(key) {
+            Some(value) => list(value),
+            None => Ok(&[]),
+        }
+    }
+}
+
+fn list(json: &Json) -> Result<&[Json]> {
+    match json {
+        Json::Array(values) => Ok(values),
+        _ => Err("list expected".to_owned()),
+    }
+}
+
+fn string(json: &Json) -> Result<&str> {
+    match json {
+        Json::String(value) => Ok(value),
+        _ => Err("string expected".to_owned()),
+    }
+}
+
+fn identifier(text: &str) -> Result<String> {
+    let id = Identifier::parse(text).map_err(|_| format!("invalid name `{text}`"))?;
+    Ok(id.as_str().to_owned())
+}
+
+fn name(json: &Json) -> Result<String> {
+    identifier(string(json)?)
+}
+
+fn int(json: &Json) -> Result<i32> {
+    match json {
+        Json::Number(text) => text
+            .parse()
+            .map_err(|_| format!("integer expected: {text}")),
+        _ => Err("integer expected".to_owned()),
+    }
+}
+
+/// A float provider, of which only the constants are handled.
+fn float(json: &Json) -> Result<f32> {
+    match json {
+        Json::Number(text) => text.parse().map_err(|_| format!("number expected: {text}")),
+        Json::Object(_) => {
+            let object = Object::new(json, &["type", "value"])?;
+            match name(object.need("type")?)?.as_str() {
+                "minecraft:constant" => float(object.need("value")?),
+                other => Err(format!("unsupported float provider `{other}`")),
+            }
+        }
+        _ => Err("unsupported float provider reference".to_owned()),
+    }
+}
+
+fn provider(json: &Json) -> Result<Int> {
+    if let Json::Number(_) = json {
+        return Ok(Int::Constant(int(json)?));
+    }
+    let object = Object::new(json, &["type", "value", "min", "max", "n", "p"])?;
+    let part = |key| Ok::<_, String>(Box::new(provider(object.need(key)?)?));
+    Ok(match name(object.need("type")?)?.as_str() {
+        "minecraft:constant" => Int::Constant(int(object.need("value")?)?),
+        "minecraft:uniform" => Int::Uniform(part("min")?, part("max")?),
+        "minecraft:binomial" => Int::Binomial(part("n")?, float(object.need("p")?)?),
+        other => return Err(format!("unsupported int provider `{other}`")),
+    })
+}
+
+fn range(json: &Json) -> Result<Range> {
+    if let Json::Number(_) = json {
+        let value = Some(int(json)?);
+        return Ok(Range {
+            min: value,
+            max: value,
+        });
+    }
+    let object = Object::new(json, &["min", "max"])?;
+    let end = |key| object.get(key).map(int).transpose();
+    let (min, max) = (end("min")?, end("max")?);
+    if min.zip(max).is_some_and(|(min, max)| min > max) {
+        return Err("swapped bounds".to_owned());
+    }
+    Ok(Range { min, max })
+}
+
+/// `RegistryCodecs.holderSet`: a name, a `#` tag or a list of names.
+fn set<T: Clone>(
+    json: &Json,
+    registry: &str,
+    element: impl Fn(&str) -> Option<T>,
+    by_id: impl Fn(u16) -> Option<T>,
+) -> Result<Vec<T>> {
+    let one = |json: &Json| {
+        let name = name(json)?;
+        element(&name).ok_or_else(|| format!("unknown entry `{name}` of {registry}"))
+    };
+    match json {
+        Json::String(text) if text.starts_with('#') => {
+            let tag = identifier(&text[1..])?;
+            let tags = TAGS.iter().find(|t| t.registry == registry);
+            let found = tags.and_then(|t| t.tags.iter().find(|t| t.0 == tag));
+            let ids = found
+                .ok_or_else(|| format!("unknown tag `{tag}` of {registry}"))?
+                .1;
+            Ok(ids.iter().filter_map(|&id| by_id(id)).collect())
+        }
+        Json::Array(values) => values.iter().map(one).collect(),
+        _ => Ok(vec![one(json)?]),
+    }
+}
+
+fn enchantment(name: &str) -> Option<String> {
+    ENCHANTMENT.registry.id(name).map(|_| name.to_owned())
+}
+
+fn enchantments(json: &Json) -> Result<Vec<String>> {
+    let by_id = |id| Some((*ENCHANTMENT.registry.entries.get(usize::from(id))?).to_owned());
+    set(json, "minecraft:enchantment", enchantment, by_id)
+}
+
+fn item_predicate(json: &Json) -> Result<ItemPredicate> {
+    let object = Object::new(json, &["items", "predicates"])?;
+    let items = object.get("items");
+    let items = items.map(|i| set(i, "minecraft:item", Item::from_name, Item::from_id));
+    let mut enchantment_predicates = None;
+    if let Some(predicates) = object.get("predicates") {
+        let predicates = Object::new(predicates, &["minecraft:enchantments"])?;
+        if let Some(all) = predicates.get("minecraft:enchantments") {
+            let mut levels = Vec::new();
+            for predicate in list(all)? {
+                let object = Object::new(predicate, &["enchantments", "levels"])?;
+                let names = object.get("enchantments").map(enchantments).transpose()?;
+                let range = object.get("levels").map(range).transpose()?;
+                levels.push((names, range.unwrap_or_default()));
+            }
+            enchantment_predicates = Some(levels);
+        }
+    }
+    Ok(ItemPredicate {
+        items: items.transpose()?,
+        enchantments: enchantment_predicates,
+    })
+}
+
+struct Reader<'a> {
+    predicates: BTreeMap<&'a str, &'a str>,
+    /// Conditions read for the current table.
+    conditions: Cell<usize>,
+}
+
+impl Reader<'_> {
+    fn table(&self, json: &Json) -> Result<Table> {
+        self.conditions.set(0);
+        let object = Object::new(json, &["type", "random_sequence", "pools", "modifier"])?;
+        let pools = object.list("pools")?.iter().map(|p| self.pool(p));
+        let sequence = object.get("random_sequence").map(name).transpose()?;
+        Ok(Table {
+            sequence,
+            pools: pools.collect::<Result<_>>()?,
+            functions: self.modifier(object.get("modifier"))?,
+        })
+    }
+
+    fn pool(&self, json: &Json) -> Result<Pool> {
+        let keys = ["entries", "condition", "modifier", "rolls", "bonus_rolls"];
+        let object = Object::new(json, &keys)?;
+        Ok(Pool {
+            condition: self.optional_condition(object.get("condition"))?,
+            functions: self.modifier(object.get("modifier"))?,
+            rolls: provider(object.need("rolls")?)?,
+            bonus_rolls: object
+                .get("bonus_rolls")
+                .map(float)
+                .transpose()?
+                .unwrap_or(0.0),
+            entries: self.entries(list(object.need("entries")?)?)?,
+        })
+    }
+
+    fn entries(&self, entries: &[Json]) -> Result<Vec<Entry>> {
+        entries.iter().map(|entry| self.entry(entry)).collect()
+    }
+
+    fn entry(&self, json: &Json) -> Result<Entry> {
+        let kind = name(json.get("type").ok_or("missing `type`")?)?;
+        let single: &[&str] = &["type", "condition", "modifier", "weight", "quality", "name"];
+        let composite: &[&str] = &["type", "condition", "modifier", "children"];
+        let (keys, children): (_, Option<Composite>) = match kind.as_str() {
+            "minecraft:item" => (single, None),
+            "minecraft:empty" => (&single[..5], None),
+            "minecraft:dynamic" => (single, None),
+            "minecraft:alternatives" => (composite, Some(EntryKind::Alternatives)),
+            "minecraft:group" => (composite, Some(EntryKind::Group)),
+            "minecraft:sequence" => (composite, Some(EntryKind::Sequence)),
+            _ => return Err(format!("unsupported entry `{kind}`")),
+        };
+        let object = Object::new(json, keys)?;
+        let kind = if let Some(composite) = children {
+            composite(self.entries(object.list("children")?)?)
+        } else {
+            let dynamic = kind == "minecraft:dynamic";
+            // The only one in a block table: the four sherds of a decorated pot.
+            if dynamic && name(object.need("name")?)? != "minecraft:sherds" {
+                return Err("unsupported dynamic drop".to_owned());
+            }
+            let item = if kind == "minecraft:item" {
+                let name = name(object.need("name")?)?;
+                Some(Item::from_name(&name).ok_or_else(|| format!("unknown item `{name}`"))?)
+            } else {
+                None
+            };
+            EntryKind::Single {
+                item,
+                weight: object.get("weight").map(int).transpose()?.unwrap_or(1),
+                quality: object.get("quality").map(int).transpose()?.unwrap_or(0),
+            }
+        };
+        Ok(Entry {
+            condition: self.optional_condition(object.get("condition"))?,
+            functions: self.modifier(object.get("modifier"))?,
+            kind,
+        })
+    }
+
+    /// A `modifier`: one function, or a list applied in order.
+    fn modifier(&self, json: Option<&Json>) -> Result<Vec<Function>> {
+        match json {
+            None => Ok(Vec::new()),
+            Some(Json::Array(functions)) => functions.iter().map(|f| self.function(f)).collect(),
+            Some(function) => Ok(vec![self.function(function)?]),
+        }
+    }
+
+    fn function(&self, json: &Json) -> Result<Function> {
+        if let Json::String(reference) = json {
+            return Err(format!("unsupported item modifier reference `{reference}`"));
+        }
+        let kind = name(json.get("type").ok_or("function without `type`")?)?;
+        let keys: &[&str] = match kind.as_str() {
+            "minecraft:set_count" => &["count", "add"],
+            "minecraft:limit_count" => &["limit"],
+            "minecraft:explosion_decay" => &[],
+            "minecraft:apply_bonus" => &["enchantment", "formula", "parameters"],
+            "minecraft:sequence" => &["functions"],
+            "minecraft:copy_components" => &["source", "include"],
+            "minecraft:copy_state" => &["block", "properties"],
+            _ => return Err(format!("unsupported function `{kind}`")),
+        };
+        let object = Object::new(json, &[keys, &["type", "condition"]].concat())?;
+        let action = match kind.as_str() {
+            "minecraft:set_count" => Action::SetCount {
+                count: provider(object.need("count")?)?,
+                add: match object.get("add") {
+                    None => false,
+                    Some(Json::Bool(add)) => *add,
+                    Some(_) => return Err("boolean expected".to_owned()),
+                },
+            },
+            "minecraft:limit_count" => {
+                let limit = Object::new(object.need("limit")?, &["min", "max"])?;
+                let end = |key| limit.get(key).map(provider).transpose();
+                Action::LimitCount {
+                    min: end("min")?,
+                    max: end("max")?,
+                }
+            }
+            "minecraft:explosion_decay" => Action::ExplosionDecay,
+            "minecraft:apply_bonus" => {
+                let enchantment = name(object.need("enchantment")?)?;
+                Action::ApplyBonus {
+                    enchantment: self::enchantment(&enchantment)
+                        .ok_or_else(|| format!("unknown enchantment `{enchantment}`"))?,
+                    formula: formula(&object)?,
+                }
+            }
+            "minecraft:copy_components" => {
+                if string(object.need("source")?)? != "block_entity" {
+                    return Err("unsupported source of components".to_owned());
+                }
+                let Some(Json::Array(include)) = object.get("include") else {
+                    return Err("`include` expected".to_owned());
+                };
+                let mut bits = include.iter().map(|included| copied(&name(included)?));
+                Action::Copy(bits.try_fold(0, |all, bit| bit.map(|bit| all | bit))?)
+            }
+            "minecraft:copy_state" => Action::Copy(copied("minecraft:block_state")?),
+            _ => Action::Sequence(self.modifier(Some(object.need("functions")?))?),
+        };
+        Ok(Function {
+            condition: self.optional_condition(object.get("condition"))?,
+            action,
+        })
+    }
+
+    fn optional_condition(&self, json: Option<&Json>) -> Result<Option<Condition>> {
+        json.map(|json| self.condition(json, 0)).transpose()
+    }
+
+    fn condition(&self, json: &Json, depth: usize) -> Result<Condition> {
+        self.conditions.set(self.conditions.get() + 1);
+        if self.conditions.get() > MAX_CONDITIONS {
+            return Err("too many conditions".to_owned());
+        }
+        if let Json::String(reference) = json {
+            let name = identifier(reference)?;
+            let text = self.predicates.get(name.as_str());
+            let text = text.ok_or_else(|| format!("unknown predicate `{name}`"))?;
+            if depth == MAX_REFERENCES {
+                return Err(format!("predicate loop at `{name}`"));
+            }
+            return self.condition(&parsed(text)?, depth + 1);
+        }
+        let kind = name(json.get("type").ok_or("condition without `type`")?)?;
+        let keys: &[&str] = match kind.as_str() {
+            "minecraft:survives_explosion" => &["type"],
+            "minecraft:random_chance" => &["type", "chance"],
+            "minecraft:table_bonus" => &["type", "enchantment", "chances"],
+            "minecraft:match_tool" => &["type", "predicate"],
+            "minecraft:match_block" => &["type", "blocks", "state"],
+            "minecraft:entity_properties" => &["type", "entity", "predicate"],
+            "minecraft:location_check" => &["type", "predicate", "offsetY"],
+            "minecraft:inverted" => &["type", "term"],
+            "minecraft:all_of" | "minecraft:any_of" => &["type", "terms"],
+            _ => return Err(format!("unsupported condition `{kind}`")),
+        };
+        let object = Object::new(json, keys)?;
+        let terms = || {
+            let terms = list(object.need("terms")?)?.iter();
+            terms
+                .map(|t| self.condition(t, depth))
+                .collect::<Result<_>>()
+        };
+        Ok(match kind.as_str() {
+            "minecraft:survives_explosion" => Condition::SurvivesExplosion,
+            "minecraft:random_chance" => Condition::RandomChance(float(object.need("chance")?)?),
+            "minecraft:table_bonus" => {
+                let name = name(object.need("enchantment")?)?;
+                let chances = list(object.need("chances")?)?.iter().map(float);
+                let chances: Vec<f32> = chances.collect::<Result<_>>()?;
+                if chances.is_empty() {
+                    return Err("empty `chances`".to_owned());
+                }
+                Condition::TableBonus(
+                    enchantment(&name).ok_or_else(|| format!("unknown enchantment `{name}`"))?,
+                    chances,
+                )
+            }
+            "minecraft:match_tool" => {
+                Condition::MatchTool(object.get("predicate").map(item_predicate).transpose()?)
+            }
+            "minecraft:match_block" => match_block(&object)?,
+            "minecraft:entity_properties" => {
+                let empty = |json: &Json| matches!(json, Json::Object(e) if e.is_empty());
+                if string(object.need("entity")?)? != "this" || !empty(object.need("predicate")?) {
+                    return Err("unsupported entity predicate".to_owned());
+                }
+                Condition::ThisEntity
+            }
+            "minecraft:location_check" => location_check(&object)?,
+            "minecraft:inverted" => {
+                Condition::Inverted(Box::new(self.condition(object.need("term")?, depth)?))
+            }
+            "minecraft:all_of" => Condition::AllOf(terms()?),
+            _ => Condition::AnyOf(terms()?),
+        })
+    }
+}
+
+fn match_block(object: &Object) -> Result<Condition> {
+    let blocks = object.get("blocks");
+    let blocks = blocks.map(|b| set(b, "minecraft:block", Block::from_name, Block::from_id));
+    let state = match object.get("state") {
+        None => Vec::new(),
+        Some(Json::Object(entries)) => {
+            let exact =
+                |(key, value): &(String, Json)| Ok((key.clone(), string(value)?.to_owned()));
+            entries.iter().map(exact).collect::<Result<_>>()?
+        }
+        Some(_) => return Err("object expected".to_owned()),
+    };
+    Ok(Condition::MatchBlock {
+        blocks: blocks.transpose()?,
+        state,
+    })
+}
+
+/// Only what the vanilla block tables use: a block predicate one block above or below.
+fn location_check(object: &Object) -> Result<Condition> {
+    let above = match object.get("offsetY").map(int).transpose()? {
+        Some(1) => true,
+        Some(-1) => false,
+        _ => return Err("unsupported location offset".to_owned()),
+    };
+    let predicate = Object::new(object.need("predicate")?, &["block"])?;
+    let block = Object::new(predicate.need("block")?, &["blocks", "state"])?;
+    let Condition::MatchBlock { blocks, state } = match_block(&block)? else {
+        return Err("block predicate expected".to_owned());
+    };
+    Ok(Condition::LocationCheck {
+        above,
+        blocks,
+        state,
+    })
+}
+
+fn formula(function: &Object) -> Result<Formula> {
+    let parameters = |keys: &[&str]| Object::new(function.need("parameters")?, keys);
+    Ok(match name(function.need("formula")?)?.as_str() {
+        "minecraft:ore_drops" => Formula::Ore,
+        "minecraft:uniform_bonus_count" => {
+            let object = parameters(&["bonusMultiplier"])?;
+            Formula::Uniform {
+                multiplier: int(object.need("bonusMultiplier")?)?,
+            }
+        }
+        "minecraft:binomial_with_bonus_count" => {
+            let object = parameters(&["extra", "probability"])?;
+            let Json::Number(probability) = object.need("probability")? else {
+                return Err("number expected".to_owned());
+            };
+            Formula::Binomial {
+                extra: int(object.need("extra")?)?,
+                probability: probability.parse().map_err(|_| "number expected")?,
+            }
+        }
+        other => return Err(format!("unsupported formula `{other}`")),
+    })
+}
+
+/// The bit of a component in [`COPIED`].
+fn copied(name: &str) -> Result<u32> {
+    let bit = COPIED.iter().position(|&known| known == name);
+    bit.map(|bit| 1 << bit)
+        .ok_or_else(|| format!("unsupported component `{name}`"))
+}

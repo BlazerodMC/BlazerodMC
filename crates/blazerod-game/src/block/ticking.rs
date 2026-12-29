@@ -1,0 +1,202 @@
+//! The blocks which ask for a tick when a neighbour changes (`updateShape`), and what they do
+//! with it (`tick`).
+
+use std::ops::RangeInclusive;
+
+use blazerod_data::{Block, BlockState, properties};
+
+use super::context::{FULL, World, has_tag};
+use super::growing;
+use super::speleothem;
+use super::{Direction, Refusal, attach};
+use crate::collision::BlockView;
+
+/// Past it, scaffolding falls (`ScaffoldingBlock.getDistance`).
+const UNSUPPORTED: u8 = 7;
+
+/// What a block does with its tick.
+pub(crate) enum Ticked {
+    /// No rule here: the tick is for a server which has one.
+    Unhandled,
+    Nothing,
+    Destroyed,
+    Becomes(BlockState),
+    /// A button coming up, and its click.
+    Released(BlockState, i32),
+}
+
+/// Whether `state`, told that its neighbour `towards` is now `next`, asks for a tick on the
+/// next game tick.
+pub(crate) fn asks_tick(
+    view: &impl BlockView,
+    heights: RangeInclusive<i32>,
+    pos: [i32; 3],
+    state: BlockState,
+    towards: Direction,
+    next: BlockState,
+) -> bool {
+    match state.block().shape_update() {
+        "ScaffoldingBlock" => true,
+        "GrowingPlantHeadBlock" | "GrowingPlantBodyBlock" => {
+            growing::holder(state.block()) == Some(towards)
+                && attach::survives(&World { view, heights }, pos, state) == Ok(false)
+        }
+        "SpeleothemBlock" => {
+            speleothem::tip_direction(state).map(Direction::opposite) == Some(towards)
+                && attach::survives(&World { view, heights }, pos, state) == Ok(false)
+        }
+        "ChorusFlowerBlock" if towards == Direction::Up => false,
+        "ChorusFlowerBlock" | "ChorusPlantBlock" => {
+            attach::survives(&World { view, heights }, pos, state) == Ok(false)
+        }
+        "LeavesBlock" => state.get(properties::DISTANCE) != Some(distance_from(next) + 1),
+        // These two only listen to what is above them.
+        "FarmlandBlock" | "PathBlock" if towards != Direction::Up => false,
+        "CactusBlock" | "SugarCaneBlock" | "BambooStalkBlock" | "FarmlandBlock" | "PathBlock" => {
+            attach::survives(&World { view, heights }, pos, state) == Ok(false)
+        }
+        _ => false,
+    }
+}
+
+/// Whether `state` is a speleothem which hangs.
+pub(crate) fn is_stalactite(state: BlockState) -> bool {
+    speleothem::tip_direction(state) == Some(Direction::Down)
+}
+
+/// The delay of the tick asked for: a stalactite hangs on a moment longer.
+pub(crate) fn tick_delay(state: BlockState) -> i32 {
+    match speleothem::tip_direction(state) {
+        Some(Direction::Down) => 2,
+        _ => 1,
+    }
+}
+
+pub(crate) fn tick(
+    view: &impl BlockView,
+    heights: RangeInclusive<i32>,
+    pos: [i32; 3],
+    state: BlockState,
+) -> Ticked {
+    let world = World { view, heights };
+    if state.block().interaction() == "ButtonBlock" {
+        return released(state).unwrap_or(Ticked::Nothing);
+    }
+    // Air does nothing with its tick: a lake asks for one where it has dug.
+    if state.air() {
+        return Ticked::Nothing;
+    }
+    match state.block().shape_update() {
+        "FarmlandBlock" => match attach::survives(&world, pos, state) {
+            Ok(false) => Ticked::Becomes(Block::DIRT.default_state()),
+            _ => Ticked::Nothing,
+        },
+        // Whatever is above it by then.
+        "PathBlock" => Ticked::Becomes(Block::DIRT.default_state()),
+        "CactusBlock"
+        | "SugarCaneBlock"
+        | "BambooStalkBlock"
+        | "ChorusFlowerBlock"
+        | "ChorusPlantBlock"
+        | "GrowingPlantHeadBlock"
+        | "GrowingPlantBodyBlock" => match attach::survives(&world, pos, state) {
+            Ok(false) => Ticked::Destroyed,
+            _ => Ticked::Nothing,
+        },
+        // A stalactite which was told to fall goes even if it holds again. There is no
+        // falling entity: each piece breaks in turn.
+        "SpeleothemBlock" => match speleothem::tip_direction(state) {
+            Some(Direction::Down) => Ticked::Destroyed,
+            _ if attach::survives(&world, pos, state) == Ok(false) => Ticked::Destroyed,
+            _ => Ticked::Nothing,
+        },
+        "ScaffoldingBlock" => scaffolding(&world, pos, state).unwrap_or(Ticked::Nothing),
+        "LeavesBlock" => leaves(&world, pos, state).unwrap_or(Ticked::Nothing),
+        _ => Ticked::Unhandled,
+    }
+}
+
+/// `ButtonBlock.checkPressed`, with no arrow to hold the button down: there are none yet.
+fn released(state: BlockState) -> Option<Ticked> {
+    let opening = state.block().opening()?;
+    let up = state.set(properties::POWERED, false)?;
+    state
+        .get(properties::POWERED)?
+        .then_some(Ticked::Released(up, opening.close))
+}
+
+/// `LeavesBlock.getDistanceAt`: 0 for a log, the distance of leaves, 7 for anything else.
+fn distance_from(state: BlockState) -> u8 {
+    if has_tag(state.block(), "minecraft:prevents_nearby_leaf_decay") {
+        return 0;
+    }
+    // Scaffolding has a "distance" too, which is not that of leaves.
+    let leaves = state.block().placement() == "LeavesBlock";
+    let distance = state.get(properties::DISTANCE).filter(|_| leaves);
+    distance.unwrap_or(7)
+}
+
+/// `LeavesBlock.updateDistance`: the distance to the closest log, 7 at most, of leaves at `pos`.
+pub(super) fn leaf_distance<V: BlockView>(world: &World<V>, pos: [i32; 3]) -> Result<u8, Refusal> {
+    let mut distance = 7;
+    for towards in Direction::ALL {
+        distance = distance.min(distance_from(world.state(towards.from(pos))?) + 1);
+    }
+    Ok(distance)
+}
+
+/// `LeavesBlock.tick`.
+fn leaves<V: BlockView>(
+    world: &World<V>,
+    pos: [i32; 3],
+    state: BlockState,
+) -> Result<Ticked, Refusal> {
+    let distance = leaf_distance(world, pos)?;
+    let new = state
+        .set(properties::DISTANCE, distance)
+        .ok_or(Refusal::Unsupported)?;
+    Ok(match new != state {
+        true => Ticked::Becomes(new),
+        false => Ticked::Nothing,
+    })
+}
+
+fn scaffolding<V: BlockView>(
+    world: &World<V>,
+    pos: [i32; 3],
+    state: BlockState,
+) -> Result<Ticked, Refusal> {
+    let under = Direction::Down.from(pos);
+    let below = world.state(under)?;
+    let distance_of = |beside: BlockState| {
+        let scaffolding = beside.block() == state.block();
+        beside.get(properties::DISTANCE).filter(|_| scaffolding)
+    };
+    let mut distance = distance_of(below).unwrap_or(UNSUPPORTED);
+    if below.block() != state.block() && world.sturdy(below, under, Direction::Up, FULL) {
+        distance = 0;
+    } else {
+        for side in [
+            Direction::North,
+            Direction::South,
+            Direction::West,
+            Direction::East,
+        ] {
+            if let Some(beside) = distance_of(world.state(side.from(pos))?) {
+                distance = distance.min(beside.saturating_add(1));
+            }
+        }
+    }
+    let bottom = distance > 0 && below.block() != state.block();
+    let new = state
+        .set(properties::DISTANCE, distance)
+        .and_then(|state| state.set(properties::BOTTOM, bottom))
+        .ok_or(Refusal::Unsupported)?;
+    Ok(match (distance, state.get(properties::DISTANCE)) {
+        // It falls as an entity in vanilla; there are none of those here.
+        (UNSUPPORTED, Some(UNSUPPORTED)) => Ticked::Nothing,
+        (UNSUPPORTED, _) => Ticked::Destroyed,
+        _ if new != state => Ticked::Becomes(new),
+        _ => Ticked::Nothing,
+    })
+}

@@ -1,0 +1,58 @@
+parse	stick	ok	5	minecraft:stick
+parse	minecraft:stick	ok	15	minecraft:stick
+parse	stick[]	ok	7	minecraft:stick
+parse	diamond_sword[!minecraft:damage]	ok	32	minecraft:diamond_sword minecraft:damage
+parse	diamond_sword[!damage,!max_damage]	ok	34	minecraft:diamond_sword minecraft:damage minecraft:max_damage
+parse	diamond_sword[ !damage , !max_damage ]	ok	38	minecraft:diamond_sword minecraft:damage minecraft:max_damage
+parse	stick[!damage,]	ok	15	minecraft:stick minecraft:damage
+parse		err	0	argument.item.id.invalid minecraft:
+parse	nope	err	0	argument.item.id.invalid minecraft:nope
+parse	Stick	err	0	argument.item.id.invalid minecraft:
+parse	minecraft:nope x	err	0	argument.item.id.invalid minecraft:nope
+parse	a:b:c	err	0	argument.id.invalid
+parse	stick[	err	6	parsing.expected ]
+parse	stick[ 	err	7	arguments.item.component.expected
+parse	stick[!	err	7	arguments.item.component.expected
+parse	stick[! damage]	err	7	arguments.item.component.unknown minecraft:
+parse	stick[!nope]	err	7	arguments.item.component.unknown minecraft:nope
+parse	stick[nope=1]	err	6	arguments.item.component.unknown minecraft:nope
+parse	stick[!creative_slot_lock]	err	7	arguments.item.component.unknown minecraft:creative_slot_lock
+parse	stick[!damage,!damage]	err	-1	arguments.item.component.repeated minecraft:damage
+parse	stick[!damage,damage=1]	err	-1	arguments.item.component.repeated minecraft:damage
+parse	stick[damage	err	12	parsing.expected =
+parse	stick[damage 	err	13	parsing.expected =
+parse	stick[damage]	err	12	parsing.expected =
+parse	stick[!damage	err	13	parsing.expected ]
+parse	stick[!damage 	err	14	parsing.expected ]
+parse	stick[!damage x]	err	14	parsing.expected ]
+parse	stick[!damage]]	ok	14	minecraft:stick minecraft:damage
+parse	stick[!damage,	err	14	arguments.item.component.expected
+parse	stick]	ok	5	minecraft:stick
+parse	stick[!:]	err	7	arguments.item.component.unknown minecraft:
+parse	stick[!a:b:c]	err	7	argument.id.invalid
+parse	,	err	0	argument.item.id.invalid minecraft:
+parse	stick[ ]	err	7	arguments.item.component.unknown minecraft:
+suggest		0	#1686 minecraft:abandoned_camp_map minecraft:zombified_piglin_spawn_egg
+suggest	sti	0	minecraft:carrot_on_a_stick minecraft:debug_stick minecraft:stick minecraft:sticky_piston minecraft:warped_fungus_on_a_stick
+suggest	Sti	0	minecraft:carrot_on_a_stick minecraft:debug_stick minecraft:stick minecraft:sticky_piston minecraft:warped_fungus_on_a_stick
+suggest	minecraft:stick_	0	
+suggest	oak_lo	0	minecraft:dark_oak_log minecraft:oak_log minecraft:pale_oak_log minecraft:stripped_dark_oak_log minecraft:stripped_oak_log minecraft:stripped_pale_oak_log
+suggest	mine:	0	
+suggest	lapis	0	minecraft:deepslate_lapis_ore minecraft:lapis_block minecraft:lapis_lazuli minecraft:lapis_ore
+suggest	stick	5	[
+suggest	stick[	6	#121 ! minecraft:zombie_nautilus/variant=
+suggest	stick[ 	7	#121 ! minecraft:zombie_nautilus/variant=
+suggest	stick[!	7	#120 minecraft:attack_animation minecraft:zombie_nautilus/variant
+suggest	stick[!dam	7	minecraft:damage minecraft:damage_resistant minecraft:damage_type minecraft:max_damage
+suggest	stick[dam	6	! minecraft:damage= minecraft:damage_resistant= minecraft:damage_type= minecraft:max_damage=
+suggest	stick[minecraft:dam	6	! minecraft:damage= minecraft:damage_resistant= minecraft:damage_type=
+suggest	stick[!damage	13	, ]
+suggest	stick[!damage,	14	#121 ! minecraft:zombie_nautilus/variant=
+suggest	stick[!damage, 	15	#121 ! minecraft:zombie_nautilus/variant=
+suggest	stick[!damage]	0	
+suggest	stick[damage	12	=
+suggest	stick[damage=	0	
+suggest	stick[!nope	0	
+suggest	stick[!creative	0	
+suggest	stick[!damage,!	15	#120 minecraft:attack_animation minecraft:zombie_nautilus/variant
+suggest	stick 	0	

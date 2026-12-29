@@ -1,0 +1,26 @@
+[package]
+name = "blazerod-worldgen"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+# Block names and states of the material rules.
+blazerod-data = { version = "0.0.0", path = "../blazerod-data" }
+# The starts of structures in the files of chunks.
+blazerod-nbt = { version = "0.0.0", path = "../blazerod-nbt" }
+# The chunks which features write into.
+blazerod-world = { version = "0.0.0", path = "../blazerod-world" }
+# `PositionalFactory::from_hash_of` hashes names with MD5, as vanilla does.
+md-5 = "0.11"
+# A correctly rounded logarithm, sine and cosine, the same on every platform.
+pxfm = "0.2"
+# Noise parameters (`worldgen/noise`).
+# `float_roundtrip`: numbers are read as `Double.parseDouble` reads them.
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
+# `BiomeManager.obfuscateSeed`.
+sha2 = "0.11.3"
+
+[dev-dependencies]
+blazerod-data = { path = "../blazerod-data" }

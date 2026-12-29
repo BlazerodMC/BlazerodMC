@@ -1,0 +1,283 @@
+//! The attributes of a player, from the file, and the modifiers which effects give them.
+
+use std::collections::HashSet;
+
+use std::sync::Arc;
+
+use blazerod_data::{MobEffect, ModifierOperation};
+use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::Identifier;
+
+use super::FULLY_FROZEN;
+use super::{Player, identifier, number};
+
+/// Default value and bounds (`Attributes`, with what `Player.createAttributes` changes).
+pub(super) type Range = (f64, f64, f64);
+pub(super) const MAX_HEALTH: Range = (20.0, 1.0, 1024.0);
+pub(super) const MAX_ABSORPTION: Range = (0.0, 0.0, 2048.0);
+pub(super) const SAFE_FALL_DISTANCE: Range = (3.0, -1024.0, 1024.0);
+/// One attribute a player has (`Player.createAttributes`): its default and bounds (`Attributes`),
+/// and whether the client is told (`setSyncable`).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Spec {
+    pub(crate) name: &'static str,
+    pub(crate) range: Range,
+    pub(crate) synced: bool,
+}
+
+const fn spec(name: &'static str, default: f64, min: f64, max: f64, synced: bool) -> Spec {
+    Spec {
+        name,
+        range: (default, min, max),
+        synced,
+    }
+}
+
+pub(crate) const COUNT: usize = 36;
+
+#[rustfmt::skip]
+pub(crate) const ATTRIBUTES: [Spec; COUNT] = [
+    spec("minecraft:air_drag_modifier", 1.0, 0.0, 2048.0, true),
+    spec("minecraft:armor", 0.0, 0.0, 30.0, true),
+    spec("minecraft:armor_toughness", 0.0, 0.0, 20.0, true),
+    spec("minecraft:attack_damage", 1.0, 0.0, 2048.0, false),
+    spec("minecraft:attack_knockback", 0.0, 0.0, 5.0, false),
+    spec("minecraft:attack_speed", 4.0, 0.0, 1024.0, true),
+    spec("minecraft:below_name_distance", 10.0, 0.0, 512.0, true),
+    spec("minecraft:block_break_speed", 1.0, 0.0, 1024.0, true),
+    spec("minecraft:block_interaction_range", 4.5, 0.0, 64.0, true),
+    spec("minecraft:bounciness", 0.0, 0.0, 1.0, true),
+    spec("minecraft:burning_time", 1.0, 0.0, 1024.0, true),
+    spec("minecraft:camera_distance", 4.0, 0.0, 32.0, true),
+    spec("minecraft:explosion_knockback_resistance", 0.0, 0.0, 1.0, true),
+    spec("minecraft:entity_interaction_range", 3.0, 0.0, 64.0, true),
+    spec("minecraft:fall_damage_multiplier", 1.0, 0.0, 100.0, true),
+    spec("minecraft:friction_modifier", 1.0, 0.0, 2048.0, true),
+    spec("minecraft:gravity", 0.08, -1.0, 1.0, true),
+    spec("minecraft:jump_strength", 0.42_f32 as f64, 0.0, 32.0, true),
+    spec("minecraft:knockback_resistance", 0.0, -2.0, 1.0, false),
+    spec("minecraft:luck", 0.0, -1024.0, 1024.0, true),
+    spec("minecraft:max_absorption", 0.0, 0.0, 2048.0, true),
+    spec("minecraft:max_health", 20.0, 1.0, 1024.0, true),
+    spec("minecraft:mining_efficiency", 0.0, 0.0, 1024.0, true),
+    spec("minecraft:movement_efficiency", 0.0, 0.0, 1.0, true),
+    spec("minecraft:movement_speed", 0.1_f32 as f64, 0.0, 1024.0, true),
+    spec("minecraft:name_tag_distance", 64.0, 0.0, 512.0, true),
+    spec("minecraft:oxygen_bonus", 0.0, 0.0, 1024.0, true),
+    spec("minecraft:safe_fall_distance", 3.0, -1024.0, 1024.0, true),
+    spec("minecraft:scale", 1.0, 0.0625, 16.0, true),
+    spec("minecraft:sneaking_speed", 0.3, 0.0, 1.0, true),
+    spec("minecraft:step_height", 0.6, 0.0, 10.0, true),
+    spec("minecraft:submerged_mining_speed", 0.2, 0.0, 20.0, true),
+    spec("minecraft:sweeping_damage_ratio", 0.0, 0.0, 1.0, true),
+    spec("minecraft:water_movement_efficiency", 0.0, 0.0, 1.0, true),
+    spec("minecraft:waypoint_transmit_range", 6.0e7, 0.0, 6.0e7, false),
+    spec("minecraft:waypoint_receive_range", 6.0e7, 0.0, 6.0e7, false),
+];
+
+/// The place of `name` in [`ATTRIBUTES`].
+pub(crate) const fn index_of(name: &str) -> usize {
+    let mut index = 0;
+    while index < COUNT {
+        let (a, b) = (ATTRIBUTES[index].name.as_bytes(), name.as_bytes());
+        let mut at = 0;
+        while at < a.len() && at < b.len() && a[at] == b[at] {
+            at += 1;
+        }
+        if at == a.len() && at == b.len() {
+            return index;
+        }
+        index += 1;
+    }
+    panic!("not an attribute of players");
+}
+pub(super) const OPERATIONS: [&str; 3] =
+    ["add_value", "add_multiplied_base", "add_multiplied_total"];
+
+/// The base of an attribute and its modifiers: identifier, operation and amount.
+pub(crate) type Synced = (f64, Vec<(Identifier, usize, f64)>);
+
+/// The entry of `name` among `attributes`: the base, then the modifiers. A repeat replaces.
+fn entry(attributes: Option<&Tag>, name: &str, mut base: f64) -> Synced {
+    let mut modifiers: Vec<(Identifier, usize, f64)> = Vec::new();
+    let Some(Tag::List(list)) = attributes else {
+        return (base, modifiers);
+    };
+    for entry in list {
+        let Tag::Compound(entry) = entry else {
+            continue;
+        };
+        let id = entry.get("id").and_then(identifier);
+        if id.is_none_or(|id| id.as_str() != name) {
+            continue;
+        }
+        base = entry.get("base").and_then(number).unwrap_or(0.0);
+        let Some(Tag::List(list)) = entry.get("modifiers") else {
+            continue;
+        };
+        for modifier in list {
+            let Tag::Compound(modifier) = modifier else {
+                continue;
+            };
+            let operation = match modifier.get("operation") {
+                Some(Tag::String(name)) => OPERATIONS
+                    .iter()
+                    .position(|op| name.to_string_lossy() == *op),
+                _ => None,
+            };
+            let id = modifier.get("id").and_then(identifier);
+            let amount = modifier.get("amount").and_then(number);
+            if let (Some(id), Some(operation), Some(amount)) = (id, operation, amount) {
+                modifiers.retain(|m| m.0 != id);
+                modifiers.push((id, operation, amount));
+            }
+        }
+    }
+    (base, modifiers)
+}
+
+/// The value of an attribute as `Entity.load` knows it: that of the file's attributes, effects
+/// included, without equipment.
+pub(super) fn attribute(attributes: Option<&Tag>, name: &str, range: Range) -> f64 {
+    calculate(entry(attributes, name, range.0), range)
+}
+
+fn calculate((base, modifiers): Synced, (_, min, max): Range) -> f64 {
+    // `AttributeInstance.calculateValue` then `RangedAttribute.sanitizeValue`.
+    let of = |operation| {
+        modifiers
+            .iter()
+            .filter(move |m| m.1 == operation)
+            .map(|m| m.2)
+    };
+    let base = of(0).fold(base, |sum, amount| sum + amount);
+    let mut value = of(1).fold(base, |sum, amount| sum + base * amount);
+    value = of(2).fold(value, |product, amount| product * (1.0 + amount));
+    // `Math.clamp` makes of a -0.0 the bound of 0.0, which `f64::clamp` keeps.
+    if value.is_nan() || value == min {
+        min
+    } else {
+        value.clamp(min, max)
+    }
+}
+
+/// Puts the modifier `id` of the attribute `name` at `amount`, or takes it away.
+fn set_modifier(list: &mut Vec<Tag>, name: &str, default: f64, id: &str, wanted: Option<Tag>) {
+    let named = |tag: &Tag| match tag {
+        Tag::Compound(entry) => {
+            let id = entry.get("id").and_then(identifier);
+            id.is_some_and(|id| id.as_str() == name)
+        }
+        _ => false,
+    };
+    let index = list.iter().position(named).unwrap_or_else(|| {
+        let mut entry = Compound::new();
+        entry.insert("id", Tag::String(name.into()));
+        entry.insert("base", Tag::Double(default));
+        list.push(Tag::Compound(entry));
+        list.len() - 1
+    });
+    let Tag::Compound(entry) = &mut list[index] else {
+        return;
+    };
+    let other = |tag: &Tag| match tag {
+        Tag::Compound(modifier) => {
+            let held = modifier.get("id").and_then(identifier);
+            held.is_none_or(|held| held.as_str() != id)
+        }
+        _ => true,
+    };
+    let mut modifiers: Vec<Tag> = match entry.get("modifiers") {
+        Some(Tag::List(held)) => held.iter().filter(|m| other(m)).cloned().collect(),
+        _ => Vec::new(),
+    };
+    modifiers.extend(wanted);
+    let mut kept = Compound::new();
+    for (key, value) in entry.iter() {
+        if key.as_bytes() != b"modifiers" {
+            kept.insert(key.clone(), value.clone());
+        }
+    }
+    if !modifiers.is_empty() {
+        kept.insert("modifiers", Tag::List(modifiers));
+    }
+    *entry = kept;
+}
+
+impl Player {
+    /// `addAttributeModifiers` and `removeAttributeModifiers` of `effect`, as it now stands, then
+    /// `onAttributeUpdated`. The modifiers are permanent: the file keeps them.
+    pub(crate) fn refresh_modifiers(&mut self, effect: MobEffect) {
+        let wanted = effect.data().modifiers;
+        if !wanted.is_empty() {
+            let amplifier = self.effects.get(effect).map(|i| i.amplifier);
+            let mut list = match self.file.get("attributes") {
+                Some(Tag::List(list)) => list.clone(),
+                _ => Vec::new(),
+            };
+            for modifier in wanted {
+                let name = modifier.attribute.name();
+                let known = ATTRIBUTES.iter().find(|a| a.name == name);
+                let added = amplifier.map(|amplifier| {
+                    let operation = match modifier.operation {
+                        ModifierOperation::AddValue => 0,
+                        ModifierOperation::AddMultipliedBase => 1,
+                        ModifierOperation::AddMultipliedTotal => 2,
+                    };
+                    let mut tag = Compound::new();
+                    tag.insert("id", Tag::String(modifier.id.into()));
+                    let amount = modifier.amount * (f64::from(amplifier) + 1.0);
+                    tag.insert("amount", Tag::Double(amount));
+                    tag.insert("operation", Tag::String(OPERATIONS[operation].into()));
+                    Tag::Compound(tag)
+                });
+                let default = known.map_or(0.0, |a| a.range.0);
+                set_modifier(&mut list, name, default, modifier.id, added);
+            }
+            Arc::make_mut(&mut self.file).insert("attributes", Tag::List(list));
+            self.recompute_attributes();
+        }
+    }
+
+    /// An attribute of [`ATTRIBUTES`], as the client is to know it: the file's, then what the
+    /// equipment gives, which replaces a modifier of the same identifier.
+    pub(crate) fn synced_attribute(&self, which: usize) -> Synced {
+        let spec = ATTRIBUTES[which];
+        let (base, mut modifiers) = entry(self.file.get("attributes"), spec.name, spec.range.0);
+        let worn = self.equipped.modifiers.iter();
+        let worn: Vec<_> = worn.filter(|m| m.attribute.name() == spec.name).collect();
+        if !worn.is_empty() {
+            let replaced: HashSet<_> = worn.iter().map(|m| &m.id).collect();
+            modifiers.retain(|m| !replaced.contains(&m.0));
+            modifiers.extend(worn.iter().map(|m| (m.id.clone(), m.operation, m.amount)));
+        }
+        // `updateFrozenEffectMovementSpeedPenalty`: never saved.
+        if spec.name == "minecraft:movement_speed"
+            && self.ticks_frozen > 0
+            && let Ok(id) = Identifier::parse("minecraft:powder_snow")
+        {
+            let frozen = self.ticks_frozen.min(FULLY_FROZEN) as f32 / FULLY_FROZEN as f32;
+            modifiers.push((id, 0, f64::from(-0.05 * frozen)));
+        }
+        (base, modifiers)
+    }
+
+    /// `getAttributeValue`.
+    pub(crate) fn value(&self, which: usize) -> f64 {
+        calculate(self.synced_attribute(which), ATTRIBUTES[which].range)
+    }
+
+    /// The values kept beside the attributes, then `onAttributeUpdated`.
+    pub(super) fn recompute_attributes(&mut self) {
+        self.max_health = self.value(const { index_of("minecraft:max_health") }) as f32;
+        self.max_absorption = self.value(const { index_of("minecraft:max_absorption") }) as f32;
+        self.safe_fall_distance = self.value(const { index_of("minecraft:safe_fall_distance") });
+        self.fall_damage_multiplier =
+            self.value(const { index_of("minecraft:fall_damage_multiplier") });
+        self.health = self.health.min(self.max_health);
+        self.absorption = self.absorption.min(self.max_absorption);
+    }
+}
+
+#[cfg(test)]
+mod tests;

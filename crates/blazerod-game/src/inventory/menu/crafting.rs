@@ -1,0 +1,251 @@
+//! The crafting grids, of the inventory and of the crafting table, and their results
+//! (`ResultSlot`, `CraftingMenu.slotChangedCraftingGrid`,
+//! `AbstractContainerMenu.clearContainer`).
+//!
+//! A result is a slot like the others, recomputed as soon as its grid changes. Nothing can be
+//! put in it, and taking it, whole, uses up one item of each slot of the grid.
+
+use std::ops::Range;
+use std::sync::{Arc, Weak};
+
+use super::super::stack::Kind;
+use super::{Clicker, Inventory, SLOTS, Slot, Stack};
+use crate::crafting::craft;
+
+/// How many results of transmutations are kept: all the colors of two boxes and more.
+const KEPT: usize = 32;
+/// What a player may have built in a tick before their next click waits for the following one, as
+/// a weight of NBT ([`Kind::weight`]).
+pub(crate) const BUILD_BUDGET: usize = 100_000;
+
+/// The results of transmutations already built, each with the input it came from: copying a heavy
+/// input costs milliseconds, and a client can change the grid 128 times in a tick.
+#[derive(Debug, Clone, Default)]
+pub(in crate::inventory) struct Transmuted(Vec<(Weak<Kind>, Arc<Kind>)>);
+
+/// A cache does not count in the equality of two inventories.
+impl PartialEq for Transmuted {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+/// A result slot and its grid, row by row.
+#[derive(Debug)]
+pub(in crate::inventory) struct Grid {
+    pub result: usize,
+    pub cells: Range<usize>,
+    width: usize,
+}
+
+/// The 2 × 2 grid of `InventoryMenu`, then the 3 × 3 one of `CraftingMenu`.
+pub(in crate::inventory) const GRIDS: [Grid; 2] = [
+    Grid {
+        result: SLOTS,
+        cells: SLOTS + 1..SLOTS + 5,
+        width: 2,
+    },
+    Grid {
+        result: SLOTS + 5,
+        cells: SLOTS + 6..SLOTS + 15,
+        width: 3,
+    },
+];
+const OWN: usize = 0;
+const TABLE: usize = 1;
+
+/// The grid whose result is shown by `slot`.
+pub(super) fn grid_of(slot: usize) -> Option<&'static Grid> {
+    GRIDS.iter().find(|grid| grid.result == slot)
+}
+
+impl Inventory {
+    pub(in crate::inventory) fn refresh_result(&mut self, grid: &Grid) {
+        let recipe = craft(grid.width, &self.slots[grid.cells.clone()]);
+        let mut result = recipe.map(|recipe| {
+            let Some((source, item, count)) = recipe.transmuted() else {
+                return recipe.result();
+            };
+            let cache = &mut self.made.0;
+            let at = cache.iter().position(|(input, made)| {
+                made.item == item && std::ptr::eq(input.as_ptr(), Arc::as_ptr(&source.kind))
+            });
+            let made = match at {
+                Some(at) => cache.remove(at),
+                None => {
+                    self.built += source.kind.weight;
+                    // What came from an input which is gone is of no more use.
+                    cache.retain(|(input, _)| input.strong_count() > 0);
+                    if cache.len() == KEPT {
+                        cache.remove(0);
+                    }
+                    (Arc::downgrade(&source.kind), recipe.result().kind)
+                }
+            };
+            let kind = made.1.clone();
+            // The last used are kept the longest.
+            cache.push(made);
+            Stack { count, kind }
+        });
+        // Nothing merges with a stack that does not stack, and comparing it costs its size.
+        if let Some(result) = &mut result
+            && result.kind.max > 1
+        {
+            self.adopt(result);
+        }
+        self.set(grid.result, result);
+    }
+
+    /// `Slot.onTake`, once what was taken from `slot` is where it goes: only a result, then
+    /// empty, costs anything.
+    pub(super) fn after_take(&mut self, slot: usize, who: Clicker) {
+        if let Some(grid) = grid_of(slot)
+            && self.slots[slot] == Slot::Empty
+        {
+            self.use_ingredients(grid, who);
+        }
+    }
+
+    /// `ResultSlot.onTake`: one item of each grid slot is used up, and what it leaves behind takes
+    /// its place, otherwise goes into the inventory (`Inventory.add`, which consumes what finds no
+    /// room with infinite materials), otherwise is thrown.
+    pub(super) fn use_ingredients(&mut self, grid: &Grid, who: Clicker) {
+        let cells = &self.slots[grid.cells.clone()];
+        let left = craft(grid.width, cells).map(|recipe| recipe.remainders());
+        for (slot, remainder) in grid.cells.clone().zip(left.unwrap_or_default()) {
+            self.add_count(slot, -1);
+            let Some(mut remainder) = remainder else {
+                continue;
+            };
+            self.adopt(&mut remainder);
+            match &self.slots[slot] {
+                Slot::Empty => self.set(slot, Some(remainder)),
+                Slot::Stack(there) if there.same(&remainder) => {
+                    self.add_count(slot, remainder.count)
+                }
+                _ => {
+                    self.add(&mut remainder, who.selected, who.infinite);
+                    if remainder.count > 0 {
+                        self.thrown.push(remainder);
+                    }
+                }
+            }
+        }
+        self.refresh_result(grid);
+    }
+
+    /// Takes the result into `dropped` (`ContainerInput.THROW`); with `all`, for as long as the
+    /// grid makes the same item.
+    pub(super) fn throw_result(
+        &mut self,
+        grid: &Grid,
+        all: bool,
+        who: Clicker,
+        dropped: &mut Vec<Stack>,
+    ) {
+        while let Slot::Stack(result) = &self.slots[grid.result] {
+            let result = result.clone();
+            let item = result.kind.item;
+            self.set(grid.result, None);
+            dropped.push(result);
+            self.use_ingredients(grid, who);
+            let again =
+                matches!(&self.slots[grid.result], Slot::Stack(next) if next.kind.item == item);
+            if !(all && again) {
+                break;
+            }
+        }
+    }
+
+    /// `Inventory.placeItemBackInInventory`: what finds no room is thrown.
+    fn give_back(&mut self, mut stack: Stack, selected: usize) {
+        if !self.place_back(&mut stack, selected) {
+            self.thrown.push(stack);
+        }
+    }
+
+    /// Whether the cursor and the grids are empty.
+    pub(crate) fn is_put_away(&self) -> bool {
+        let empty = |grid: &Grid| {
+            let cells = &self.slots[grid.cells.clone()];
+            cells.iter().all(|slot| *slot == Slot::Empty)
+        };
+        self.cursor.is_none() && GRIDS.iter().all(empty)
+    }
+
+    /// The window is closed (`AbstractContainerMenu.removed`): the cursor, then its grid, go back
+    /// into the inventory, and what does not fit is returned, to be dropped. The inventory's own
+    /// window remains.
+    pub(crate) fn put_away(&mut self, selected: usize) -> Vec<Stack> {
+        self.return_cursor(selected);
+        let grid = if self.table { TABLE } else { OWN };
+        self.return_grid(&GRIDS[grid], selected);
+        self.close_window();
+        std::mem::take(&mut self.thrown)
+    }
+
+    /// For a save, which has no field for the grids: they go into the inventory, then into the off
+    /// hand or an armor slot. What fits nowhere is returned. The cursor is not touched.
+    pub(crate) fn stow_grids(&mut self, selected: usize) -> Vec<Stack> {
+        for grid in &GRIDS {
+            for slot in grid.cells.clone() {
+                if let Slot::Stack(stack) = std::mem::replace(&mut self.slots[slot], Slot::Empty)
+                    && let Some(left) = self.stash(stack, selected)
+                {
+                    self.thrown.push(left);
+                }
+            }
+            self.refresh_result(grid);
+        }
+        self.close_window();
+        std::mem::take(&mut self.thrown)
+    }
+
+    /// `ServerPlayer.openMenu` of a crafting table: a table already open is closed first. The
+    /// cursor, which vanilla leaves in the menu being hidden, goes back into the inventory.
+    /// Returns what of them does not fit, to be dropped.
+    pub(crate) fn open_table(&mut self, selected: usize) -> Vec<Stack> {
+        // `closeContainer` then: the cursor first, then the grid of the table being closed.
+        self.return_cursor(selected);
+        if self.table {
+            self.return_grid(&GRIDS[TABLE], selected);
+        }
+        self.close_window();
+        self.table = true;
+        std::mem::take(&mut self.thrown)
+    }
+
+    fn return_cursor(&mut self, selected: usize) {
+        self.drag = Default::default();
+        if let Some(cursor) = self.put_back(selected) {
+            self.thrown.push(cursor);
+        }
+    }
+
+    /// For a player who leaves (`clearContainer` for one who has disconnected): the cursor, then
+    /// the grids, to be dropped.
+    pub(crate) fn take_window(&mut self) -> Vec<Stack> {
+        self.drag = Default::default();
+        let mut taken: Vec<Stack> = self.cursor.take().into_iter().collect();
+        for grid in &GRIDS {
+            for slot in grid.cells.clone() {
+                if let Slot::Stack(stack) = std::mem::replace(&mut self.slots[slot], Slot::Empty) {
+                    taken.push(stack);
+                }
+            }
+            self.refresh_result(grid);
+        }
+        self.close_window();
+        taken.append(&mut self.thrown);
+        taken
+    }
+
+    fn return_grid(&mut self, grid: &Grid, selected: usize) {
+        for slot in grid.cells.clone() {
+            if let Slot::Stack(stack) = std::mem::replace(&mut self.slots[slot], Slot::Empty) {
+                self.give_back(stack, selected);
+            }
+        }
+        self.refresh_result(grid);
+    }
+}

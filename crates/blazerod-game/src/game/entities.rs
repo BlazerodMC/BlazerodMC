@@ -1,0 +1,383 @@
+//! The entities that are not players, of all kinds: what players see of them and their part of
+//! the level tick. What differs from one kind to another is in the module of each.
+//!
+//! What vanilla lets one observe (`ServerLevel.tick`, `ChunkMap.TrackedEntity`, `ServerEntity`):
+//! an entity is paired with the players in range as it is created; visibility is re-examined when
+//! it changes section and when a player moves; its changes go out after all entities have ticked.
+
+use std::collections::BTreeMap;
+use std::hash::{BuildHasher, RandomState};
+
+use blazerod_data::EntityType;
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::entity::{BundleDelimiter, EntityValue, SetEntityData};
+use blazerod_world::ChunkPos;
+use blazerod_worldgen::random::LegacyRandom;
+
+use super::movement::View;
+use super::visibility::{removal, within_reach};
+use super::{Game, Out, Playing, chunk_of, encoded, entity_files, items, orbs};
+use crate::chunk_levels::ENTITY_TICKING_LEVEL;
+use crate::chunk_tickets::ChunkTickets;
+use crate::entities::{Entity, Store, section};
+use crate::experience_orb::Surroundings;
+use crate::loaded_chunks::LoadedChunks;
+use crate::mirror::{Mirror, State, Update};
+
+/// The lowest height of the Overworld.
+pub(super) const MIN_Y: i32 = -64;
+
+/// The entities that are not players. Vanilla seeds `Level.random` from no fixed value.
+#[derive(Debug)]
+pub(super) struct Entities {
+    pub(super) store: Store,
+    pub(super) files: entity_files::Files,
+    pub(super) random: LegacyRandom,
+}
+
+impl Default for Entities {
+    fn default() -> Self {
+        let seed = RandomState::new().hash_one(0);
+        Self {
+            store: Store::default(),
+            files: entity_files::Files::default(),
+            random: LegacyRandom::new(seed as i64),
+        }
+    }
+}
+
+#[cfg(test)]
+impl Entities {
+    pub(super) fn tracked(&self, id: i32) -> &Tracked {
+        let at = self.store.index(id).expect("the entity is there");
+        &self.store.entry(at).tracked
+    }
+}
+
+/// What players know of an entity.
+#[derive(Debug)]
+pub(crate) struct Tracked {
+    id: i32,
+    uuid: u128,
+    kind: EntityType,
+    /// How far it is seen, in blocks, before `entity-broadcast-range-percentage`.
+    range: i32,
+    pub(super) mirror: Mirror,
+    /// The section when visibility was last examined.
+    section: [i32; 3],
+    /// It has changed section since its last announcement.
+    changed_section: bool,
+    /// The data has yet to be announced, for what does not mark its own changes.
+    unsent: bool,
+    /// The data as last sent, for newcomers.
+    pub(super) data: Vec<(u8, EntityValue<'static>)>,
+    /// Sorted.
+    pub(super) viewers: Vec<i32>,
+    /// The spawn packets, until the next announcement.
+    appearance: Option<Vec<Out>>,
+    /// The removal packet, encoded once for all those who lose sight of it.
+    departure: Option<Out>,
+}
+
+fn state(entity: &Entity) -> State {
+    let body = entity.body();
+    // Neither of these turns its head nor looks up or down.
+    let (yaw, pitch, head_yaw, pushed) = match entity {
+        Entity::Item(item) => (item.yaw, 0.0, 0.0, item.needs_sync),
+        Entity::Orb(orb) => (orb.yaw, 0.0, 0.0, orb.needs_sync),
+    };
+    State {
+        position: body.position,
+        yaw,
+        pitch,
+        head_yaw,
+        on_ground: body.on_ground,
+        velocity: body.velocity,
+        pushed,
+        sync_position: body.sync_position,
+        collided: [body.horizontal_collision, body.vertical_collision],
+    }
+}
+
+impl Tracked {
+    pub(crate) fn of(entity: &Entity) -> Self {
+        let now = state(entity);
+        let id = entity.id();
+        let kind = match entity {
+            Entity::Item(_) => EntityType::ITEM,
+            Entity::Orb(_) => EntityType::EXPERIENCE_ORB,
+        };
+        let interval = kind.update_interval();
+        let (mirror, data) = match entity {
+            Entity::Item(item) => (Mirror::item(id, interval, &now), items::data(item)),
+            Entity::Orb(orb) => (Mirror::orb(id, interval, &now), orbs::data(orb)),
+        };
+        Self {
+            id,
+            uuid: entity.uuid(),
+            kind,
+            range: i32::from(kind.client_tracking_range()) * 16,
+            mirror,
+            section: section(now.position),
+            changed_section: false,
+            // The value set on a new orb marks it: the first announcement sends it again.
+            unsent: matches!(entity, Entity::Orb(orb) if orb.value != 0),
+            data,
+            viewers: Vec::new(),
+            appearance: None,
+            departure: None,
+        }
+    }
+
+    /// `getScaledTrackingDistance` of its range, in blocks.
+    pub(super) fn range(&self, percentage: i32) -> i32 {
+        percentage.saturating_mul(self.range) / 100
+    }
+
+    /// Whether the entity, now at `position`, has changed section since last asked.
+    fn moved_to(&mut self, position: [f64; 3]) -> bool {
+        let now = section(position);
+        let moved = std::mem::replace(&mut self.section, now) != now;
+        self.changed_section |= moved;
+        moved
+    }
+
+    pub(super) fn set_data(&self) -> Clientbound<'static> {
+        Clientbound::SetEntityData(SetEntityData {
+            entity_id: self.id,
+            values: self.data.clone(),
+        })
+    }
+
+    /// `ServerEntity.sendPairingData`, in its bundle.
+    fn appearance(&mut self) -> &[Out] {
+        if self.appearance.is_none() {
+            let bundle = || Clientbound::BundleDelimiter(BundleDelimiter {});
+            let add = self.mirror.add(self.kind, self.uuid);
+            let data = (!self.data.is_empty()).then(|| self.set_data());
+            let packets = [Some(bundle()), Some(add), data, Some(bundle())];
+            let packets = packets.into_iter().flatten();
+            self.appearance = Some(packets.filter_map(|p| encoded(&p).ok()).collect());
+        }
+        self.appearance.as_deref().unwrap_or_default()
+    }
+
+    /// `ServerEntity.sendChanges`: appends what this tick must send of `entity`.
+    pub(super) fn announce(&mut self, entity: &mut Entity, out: &mut Vec<Update>) {
+        let changed = match entity {
+            Entity::Item(item) => item.dirty.then(|| items::data(item)),
+            Entity::Orb(_) => self.unsent.then(|| self.data.clone()),
+        };
+        let announced = self.mirror.movement(&state(entity), changed.is_some(), out);
+        entity.body_mut().sync_position = false;
+        if !announced {
+            return;
+        }
+        if let Some(data) = changed {
+            self.data = data;
+            out.push(Update {
+                to_self: false,
+                packet: self.set_data(),
+            });
+        }
+        self.appearance = None;
+        self.unsent = false;
+        match entity {
+            Entity::Item(item) => (item.needs_sync, item.dirty) = (false, false),
+            Entity::Orb(orb) => orb.needs_sync = false,
+        }
+    }
+
+    /// Sends `viewer` the appearance or disappearance of the entity if what they see changes.
+    fn show(&mut self, id: i32, viewer: &mut Playing, visible: bool) {
+        match (self.viewers.binary_search(&id), visible) {
+            (Err(at), true) => {
+                self.viewers.insert(at, id);
+                viewer.out.extend_from_slice(self.appearance());
+            }
+            (Ok(at), false) => {
+                self.viewers.remove(at);
+                if self.departure.is_none() {
+                    self.departure = removal(self.id);
+                }
+                viewer.out.extend(self.departure.clone());
+            }
+            _ => {}
+        }
+    }
+
+    fn forget_viewer(&mut self, id: i32) {
+        if let Ok(at) = self.viewers.binary_search(&id) {
+            self.viewers.remove(at);
+        }
+    }
+
+    /// Tells those who see the entity that it is gone, once.
+    fn leave(&mut self, players: &mut BTreeMap<i32, Playing>) {
+        if self.viewers.is_empty() {
+            return;
+        }
+        let Some(removal) = removal(self.id) else {
+            return;
+        };
+        for viewer in std::mem::take(&mut self.viewers) {
+            if let Some(viewer) = players.get_mut(&viewer) {
+                viewer.out.push(removal.clone());
+            }
+        }
+    }
+
+    fn send(&self, players: &mut BTreeMap<i32, Playing>, updates: &mut Vec<Update>) {
+        if self.viewers.is_empty() {
+            updates.clear();
+            return;
+        }
+        for out in updates.drain(..).filter_map(|u| encoded(&u.packet).ok()) {
+            for viewer in &self.viewers {
+                if let Some(viewer) = players.get_mut(viewer) {
+                    viewer.out.push(out.clone());
+                }
+            }
+        }
+    }
+}
+
+/// Pairs the entity at `position` with the players who now see it, and unpairs the others.
+fn show_to_all(
+    players: &mut BTreeMap<i32, Playing>,
+    (percentage, view): (i32, i32),
+    position: [f64; 3],
+    tracked: &mut Tracked,
+) {
+    let chunk = chunk_of(position);
+    let range = tracked.range(percentage);
+    for (&id, viewer) in players {
+        let visible =
+            within_reach(viewer, position, range, view) && viewer.chunks.is_tracked(chunk);
+        tracked.show(id, viewer, visible);
+    }
+}
+
+/// Whether the entities of the chunk `x`, `z` tick.
+fn ticks(chunks: &LoadedChunks, tickets: &ChunkTickets, [x, z]: [i32; 2]) -> bool {
+    let at = ChunkPos { x, z };
+    tickets.levels(at).simulation <= ENTITY_TICKING_LEVEL && chunks.get(at).is_some()
+}
+
+impl Game {
+    /// `entity-broadcast-range-percentage` and the view distance, which bound what players see.
+    fn entity_reach(&self) -> (i32, i32) {
+        let percentage = self.rules.entity_broadcast_range_percentage;
+        (percentage, self.rules.view_distance)
+    }
+
+    /// Puts `entity`, the newest one, into the world.
+    pub(super) fn add_entity(&mut self, entity: impl Into<Entity>) {
+        let mut entity = entity.into();
+        // Setting the stack marks it: the first announcement sends it again.
+        if let Entity::Item(item) = &mut entity {
+            item.dirty = true;
+        }
+        let reach = self.entity_reach();
+        let (chunks, tickets) = (&self.chunks, &self.tickets);
+        let store = &mut self.entities.store;
+        let at = store.add(entity, |chunk| ticks(chunks, tickets, chunk));
+        let entry = self.entities.store.entry_mut(at);
+        let position = entry.entity.body().position;
+        show_to_all(&mut self.players, reach, position, &mut entry.tracked);
+    }
+
+    /// Takes `ids` out of the world, telling in that order those who saw them.
+    pub(super) fn remove_entities(&mut self, ids: &[i32]) {
+        let players = &mut self.players;
+        let store = &mut self.entities.store;
+        store.remove(ids, |tracked| tracked.leave(players));
+    }
+
+    /// The player `id` moved: which entities they see (`ChunkMap.move`).
+    pub(super) fn reconsider_entities(&mut self, id: i32) {
+        let (percentage, view) = self.entity_reach();
+        let Some(viewer) = self.players.get_mut(&id) else {
+            return;
+        };
+        for entry in self.entities.store.live_mut() {
+            let position = entry.entity.body().position;
+            let range = entry.tracked.range(percentage);
+            // The distance first: it rules out most entities at the least cost.
+            let visible = within_reach(viewer, position, range, view)
+                && viewer.chunks.is_tracked(chunk_of(position));
+            entry.tracked.show(id, viewer, visible);
+        }
+    }
+
+    /// The player `id` has left: their client forgets everything by itself.
+    pub(super) fn forget_viewer(&mut self, id: i32) {
+        for entry in self.entities.store.live_mut() {
+            entry.tracked.forget_viewer(id);
+        }
+    }
+
+    /// A player has taken from the entity `id`: returns who sees it, forgetting them if it is
+    /// gone. Vanilla does not tell the new count of what is left, to newcomers either.
+    pub(super) fn taken_from(&mut self, id: i32) -> Option<Vec<i32>> {
+        let store = &mut self.entities.store;
+        let at = store.index(id)?;
+        let entry = store.entry_mut(at);
+        Some(if entry.entity.removed() {
+            std::mem::take(&mut entry.tracked.viewers)
+        } else {
+            entry.tracked.viewers.clone()
+        })
+    }
+
+    /// The chunks whose entities start or stop to tick, as the distance manager updates them.
+    pub(super) fn follow_ticking_chunks(&mut self) {
+        let (chunks, tickets) = (&self.chunks, &self.tickets);
+        let store = &mut self.entities.store;
+        store.follow(|chunk| ticks(chunks, tickets, chunk));
+    }
+
+    /// The entity part of the level tick: visibility of those that changed section
+    /// (`ChunkMap.tick`), the entities of the ticking list, then what is sent of them.
+    pub(super) fn tick_entities(&mut self) {
+        let reach = self.entity_reach();
+        for entry in self.entities.store.live_mut() {
+            let position = entry.entity.body().position;
+            if entry.tracked.moved_to(position) {
+                show_to_all(&mut self.players, reach, position, &mut entry.tracked);
+            }
+        }
+
+        let followers = self.followers();
+        let around = Surroundings {
+            followers: &followers,
+            min_y: MIN_Y,
+            game_time: self.time,
+        };
+        let (chunks, tickets) = (&self.chunks, &self.tickets);
+        let entities = &mut self.entities;
+        let gone = entities.store.tick(
+            &View::new(chunks),
+            &mut self.collider,
+            &mut entities.random,
+            &around,
+            |chunk| ticks(chunks, tickets, chunk),
+        );
+        // Told as each went (`Entity.discard`), before any change is sent.
+        self.remove_entities(&gone);
+
+        let (chunks, tickets) = (&self.chunks, &self.tickets);
+        let mut updates = Vec::new();
+        for entry in self.entities.store.live_mut() {
+            let tracked = &mut entry.tracked;
+            let changed = std::mem::take(&mut tracked.changed_section);
+            let state = state(&entry.entity);
+            let [x, _, z] = section(state.position);
+            if !(changed || state.pushed || ticks(chunks, tickets, [x, z])) {
+                continue;
+            }
+            tracked.announce(&mut entry.entity, &mut updates);
+            tracked.send(&mut self.players, &mut updates);
+        }
+    }
+}

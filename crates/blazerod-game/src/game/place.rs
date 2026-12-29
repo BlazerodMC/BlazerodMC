@@ -1,0 +1,446 @@
+//! A right click on a block (`handleUseItemOn`, `ServerPlayerGameMode.useItemOn` and
+//! `BlockItem.place`): a crafting table, a barrel or a chest opens, a door, trapdoor, gate or lever changes, a block
+//! is placed. A click that vanilla would answer otherwise places nothing, and the clicked blocks
+//! are sent back.
+
+use std::ops::RangeInclusive;
+
+use blazerod_data::{BlockState, Fluid, properties};
+use blazerod_nbt::Tag;
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::clientbound::Sound;
+use blazerod_protocol::play::serverbound::Direction as Face;
+use blazerod_protocol::{BlockPos, VarInt};
+use blazerod_text::{Arg, Color, Text};
+use blazerod_world::save::GameType;
+use blazerod_world::ticks::NORMAL_PRIORITY;
+use blazerod_worldgen::random::RandomSource;
+
+use super::{Game, Playing, SHIFT, encoded, posture, system_overlay};
+use crate::block::{self, Direction, Use};
+use crate::collision::{BlockView, Bounds};
+use crate::container;
+use crate::inventory::{OFFHAND, Slot};
+use crate::world_change::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
+
+/// `SoundSource.BLOCKS`.
+pub(super) const BLOCKS_SOURCE: i32 = 4;
+/// A click that passed the checks of the packet, to be answered.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Click {
+    pub pos: BlockPos,
+    pub face: Face,
+    pub cursor: [f32; 3],
+    pub offhand: bool,
+}
+
+/// Whether the block gets to answer (`useItemOn`): the main hand, unless sneaking with something
+/// in either hand.
+fn clicks_the_block(playing: &Playing, click: Click) -> bool {
+    let inventory = playing.player.inventory();
+    let holds = [usize::from(playing.player.selected_slot), OFFHAND]
+        .iter()
+        .any(|&slot| inventory.slots[slot] != Slot::Empty);
+    !click.offhand && !(playing.body.data.flag(SHIFT) && holds)
+}
+
+/// Whether a right click on this block, with a block in hand and nothing leashed, goes on to
+/// place it. The other blocks that answer a click are not implemented.
+fn lets_through(clicked: BlockState) -> bool {
+    matches!(
+        clicked.block().interaction(),
+        // Opening it is answered before.
+        "BlockBehaviour" | "CraftingTableBlock" | "FenceBlock" | "PumpkinBlock"
+        // Theirs too, or they keep shut: iron lets through, and so does the off hand.
+            | "DoorBlock" | "TrapDoorBlock" | "FenceGateBlock" | "LeverBlock" | "ButtonBlock"
+        // What a cauldron does not take goes on.
+            | "AbstractCauldronBlock" | "AbstractBedBlock"
+    )
+}
+
+/// Whether this block passes bone meal on to the item: a bush which is not ripe (`useItemOn`),
+/// vines without berries (`CaveVines.use`). The ripe ones are picked, which is not done here.
+fn passes_bone_meal(clicked: BlockState) -> bool {
+    match clicked.block().interaction() {
+        "SweetBerryBushBlock" => clicked.get(properties::AGE).is_some_and(|age| age < 3),
+        "CaveVinesBlock" | "CaveVinesPlantBlock" => clicked.get(properties::BERRIES) == Some(false),
+        _ => false,
+    }
+}
+
+impl Game {
+    /// Answers a click: the block of the hand is placed if vanilla would and the rules are known,
+    /// otherwise the player may be told why not.
+    pub(super) fn place(&mut self, id: i32, click: Click) {
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
+        let BlockPos { x, y, z } = click.pos;
+        let Some(chunk) = self.chunks.get(super::prediction::chunk_of(click.pos)) else {
+            return;
+        };
+        let min = chunk.chunk.min_y();
+        let max = min + chunk.chunk.sections().len() as i32 * 16 - 1;
+        if y > max {
+            return self.build_limit(id, "build.tooHigh", max);
+        }
+        if y < min {
+            return self.build_limit(id, "build.tooLow", min);
+        }
+        if self.protected(playing, click.pos) {
+            let at = format!("{x}, {y}, {z}");
+            return self.overlay(id, "build.spawn_protection", at.into());
+        }
+        // `mayInteract`, whose refusal vanilla words as the height limit.
+        if playing.awaiting_teleport() || !self.border.holds_block(x, z) {
+            return self.build_limit(id, "build.tooHigh", max);
+        }
+
+        let spectator = playing.player.game_mode == GameType::Spectator;
+        if let Some(state) = self.answering(playing, click) {
+            let menu = state.block() == blazerod_data::Block::CRAFTING_TABLE
+                || container::kind(state.block()).is_some();
+            // A spectator only looks (`CONSUME`).
+            if menu && !spectator {
+                self.swing_arm(id, click.offhand);
+            }
+            if state.block() == blazerod_data::Block::CRAFTING_TABLE {
+                return self.open_table(id, click.pos);
+            }
+            if container::kind(state.block()).is_some() {
+                return self.open_container(id, click.pos, state);
+            }
+        }
+        if self.use_bed(id, click) || self.use_cauldron(id, click) || self.use_block(id, click) {
+            return;
+        }
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
+
+        let selected = usize::from(playing.player.selected_slot);
+        let slot = if click.offhand { OFFHAND } else { selected };
+        let block_item = match &playing.player.inventory().slots[slot] {
+            Slot::Stack(stack) => stack.kind.item.block_item().is_some(),
+            _ => false,
+        };
+        if self.try_place(id, click, slot, min..=max) || !block_item {
+            return;
+        }
+        // A block that was not placed, against the limit of the world.
+        match click.face {
+            Face::Up if y >= max => {
+                // Twice, as `handleUseItemOn`.
+                self.build_limit(id, "build.tooHigh", max);
+                self.build_limit(id, "build.tooHigh", max);
+            }
+            Face::Down if y <= min => self.build_limit(id, "build.tooLow", min),
+            _ => {}
+        }
+    }
+
+    /// The clicked block, if it gets to answer (`useItemOn`): any click of a spectator, else the
+    /// main hand's unless sneaking with something in either hand.
+    fn answering(&self, playing: &Playing, click: Click) -> Option<BlockState> {
+        let BlockPos { x, y, z } = click.pos;
+        let spectator = playing.player.game_mode == GameType::Spectator;
+        let answers = spectator || clicks_the_block(playing, click);
+        self.chunks.block_state(x, y, z).filter(|_| answers)
+    }
+
+    /// `useWithoutItem` of a block that only changes its own state. False if it does not answer.
+    fn use_block(&mut self, id: i32, click: Click) -> bool {
+        let BlockPos { x, y, z } = click.pos;
+        let Some(playing) = self.players.get(&id) else {
+            return false;
+        };
+        let spectator = playing.player.game_mode == GameType::Spectator;
+        let Some(clicked) = self.chunks.block_state(x, y, z) else {
+            return false;
+        };
+        let used = block::used(clicked, playing.player.yaw);
+        let answers = used.is_some() || block::held_down(clicked);
+        if !answers || spectator || !clicks_the_block(playing, click) {
+            return false;
+        }
+        let Some(used) = used else {
+            return true;
+        };
+        self.chunks.change_block([x, y, z], used.state, used.flags);
+        // `TrapDoorBlock.useWithoutItem`.
+        if used.state.block().shape_update() == "TrapDoorBlock"
+            && used.state.get(properties::WATERLOGGED) == Some(true)
+        {
+            let delay = self.chunks.fluid_rules.tick_delay(Fluid::WATER);
+            self.chunks
+                .schedule_fluid_tick([x, y, z], Fluid::WATER, delay);
+        }
+        if let Some(ticks) = used.press_ticks {
+            let block = used.state.block();
+            self.chunks
+                .schedule_tick([x, y, z], block, ticks.into(), NORMAL_PRIORITY);
+        }
+        let pitch = used
+            .pitch
+            .unwrap_or_else(|| self.entities.random.next_float() * 0.1 + 0.9);
+        let except = (!used.echoed).then_some(id);
+        let at = [x, y, z].map(|c| f64::from(c) + 0.5);
+        self.play_sound(except, at, used.sound, BLOCKS_SOURCE, used.volume, pitch);
+        self.swing_arm(id, false);
+        true
+    }
+
+    /// `ServerPlayerGameMode.useItemOn`, as far as placing goes. False if nothing came of it;
+    /// true also when the clicked block would have answered in vanilla, which is not implemented.
+    fn try_place(
+        &mut self,
+        id: i32,
+        click: Click,
+        slot: usize,
+        heights: RangeInclusive<i32>,
+    ) -> bool {
+        let Some(playing) = self.players.get(&id) else {
+            return false;
+        };
+        // Adventure mode places through `can_place_on`, which is not read.
+        if playing.player.game_mode == GameType::Spectator || !playing.player.abilities.may_build {
+            return false;
+        }
+        let BlockPos { x, y, z } = click.pos;
+        let mut inventory = playing.player.inventory();
+        // Sneaking skips what the clicked block does: the hand that places holds something.
+        let sneaking = playing.body.data.flag(SHIFT);
+        let Some(clicked) = self.chunks.block_state(x, y, z) else {
+            return false;
+        };
+        let bone_meal = matches!(&inventory.slots[slot], Slot::Stack(stack)
+            if stack.kind.item == blazerod_data::Item::BONE_MEAL);
+        let lighter = matches!(&inventory.slots[slot], Slot::Stack(stack)
+            if super::ignite::lights(stack.kind.item));
+        if !sneaking
+            && !lets_through(clicked)
+            && !(bone_meal && passes_bone_meal(clicked))
+            && !(lighter && super::ignite::passes(clicked))
+        {
+            return true;
+        }
+        let Slot::Stack(stack) = &inventory.slots[slot] else {
+            return false;
+        };
+        let item = stack.kind.item;
+        if super::hoe::is_hoe(item) {
+            let tilled = self.till(id, click, slot);
+            if tilled {
+                self.swing_arm(id, click.offhand);
+            }
+            return tilled;
+        }
+        if lighter {
+            let lit = self.ignite(id, click, slot, item);
+            if lit {
+                self.swing_arm(id, click.offhand);
+            }
+            return lit;
+        }
+        if bone_meal {
+            let grew = self.bone_meal(id, click, slot);
+            // `SUCCESS_SERVER`: the client leaves the swing to the server.
+            if grew {
+                self.swing_arm_of_all(id, click.offhand);
+            }
+            return grew;
+        }
+        let held = stack.clone();
+        // `block_state` changes the block, which is not applied.
+        if stack.has_component("block_state") {
+            return false;
+        }
+        let patched = stack.has_patch();
+        let consumes = !playing.player.abilities.instabuild;
+        if consumes && !inventory.take_one(slot) {
+            return false;
+        }
+
+        // `isUnobstructed`: every player but the spectators.
+        let entities: Vec<Bounds> = self
+            .players
+            .values()
+            // A removed body is in nobody's way.
+            .filter(|other| other.player.game_mode != GameType::Spectator && !other.death.buried)
+            .map(|other| {
+                let height = posture::size(other.body.pose).0;
+                Bounds::player(other.player.position, height)
+            })
+            .collect();
+        let face = match click.face {
+            Face::Down => Direction::Down,
+            Face::Up => Direction::Up,
+            Face::North => Direction::North,
+            Face::South => Direction::South,
+            Face::West => Direction::West,
+            Face::East => Direction::East,
+        };
+        let used = Use {
+            item,
+            clicked: [x, y, z],
+            face,
+            cursor: click.cursor,
+            sneaking,
+            yaw: playing.player.yaw,
+            pitch: playing.player.pitch,
+            heights,
+            entities: &entities,
+        };
+        // Refused or unknown, the client already receives the blocks it clicked.
+        let Ok(placed) = block::place(&self.chunks, &used) else {
+            return false;
+        };
+        // A block entity keeps the components of its stack (`applyComponentsFromItemStack`): only
+        // the containers take them, placing any other would lose them.
+        let mut fields = None;
+        if patched && placed.state.block_entity() {
+            let components = match held.kind.raw.get("components") {
+                Some(Tag::Compound(components)) => Some(components),
+                _ => None,
+            };
+            let block = placed.state.block();
+            let container = container::kind(block).and(components);
+            let taken = container.and_then(|found| container::from_components(block, found));
+            let Some(taken) = taken else {
+                return false;
+            };
+            fields = Some(taken);
+        }
+
+        // The head of a bed goes beside its foot (`AbstractBedBlock.setPlacedBy`).
+        let head = (placed.state.block().placement() == "AbstractBedBlock")
+            .then(|| {
+                let facing = Direction::of(placed.state.get(properties::FACING)?);
+                let state = placed.state.set(properties::PART, properties::Part::Head)?;
+                Some((facing.from(placed.pos), state))
+            })
+            .flatten();
+        // `isWithinBounds` of the world border.
+        if head.is_some_and(|([x, _, z], _)| !self.border.holds_block(x, z)) {
+            return false;
+        }
+
+        let [px, py, pz] = placed.pos;
+        let top = [px, py + 1, pz];
+        if placed.above.is_some() {
+            // `DoubleHighBlockItem.placeBlock`: what was above goes without its own updates. The
+            // water it would leave is overwritten by the upper half.
+            let air = blazerod_data::Block::AIR.default_state();
+            let flags = UPDATE_ALL | UPDATE_KNOWN_SHAPE;
+            self.chunks.change_block(top, air, flags);
+        }
+        if !self
+            .chunks
+            .change_block(placed.pos, placed.state, UPDATE_ALL)
+        {
+            return false;
+        }
+        if let Some(above) = placed.above {
+            self.chunks.change_block(top, above, UPDATE_ALL);
+        }
+        if let Some((at, state)) = head {
+            self.chunks.change_block(at, state, UPDATE_ALL);
+        }
+        let copied = fields.is_some();
+        if let Some(fields) = fields {
+            self.chunks.fill_container(placed.pos, fields);
+        }
+        if consumes && let Some(playing) = self.players.get_mut(&id) {
+            *playing.player.inventory_mut() = inventory;
+            playing.body.equipment.touch();
+        }
+        // Copying a large container costs like building it: the next one waits (`must_wait`).
+        if copied && let Some(playing) = self.players.get_mut(&id) {
+            playing.player.inventory_mut().built += held.kind.weight;
+        }
+        self.place_sound(id, placed.pos, placed.state);
+        self.swing_arm(id, click.offhand);
+        true
+    }
+
+    fn build_limit(&mut self, id: i32, key: &'static str, limit: i32) {
+        self.overlay(id, key, limit.into());
+    }
+
+    /// `isUnderSpawnProtection`: nothing is protected while there is no operator.
+    pub(super) fn protected(&self, playing: &Playing, pos: BlockPos) -> bool {
+        let rules = &self.rules;
+        let radius = rules.spawn_protection;
+        let operators = &self.commands.operators;
+        if operators.is_empty() || operators.contains_key(&playing.uuid) || radius <= 0 {
+            return false;
+        }
+        let [x, _, z] = rules.spawn.pos;
+        let away = pos.x.abs_diff(x).max(pos.z.abs_diff(z));
+        playing.player.dimension.as_str() == rules.spawn.dimension && away <= radius.unsigned_abs()
+    }
+
+    /// A red message above the action bar.
+    pub(super) fn overlay(&mut self, id: i32, key: &'static str, arg: Arg) {
+        let message = Text::translatable(key).arg(arg).color(Color::RED);
+        if let Some(playing) = self.players.get_mut(&id)
+            && let Ok(out) = system_overlay(&message)
+        {
+            playing.out.push(out);
+        }
+    }
+
+    /// The sound of a placed block.
+    fn place_sound(&mut self, placer: i32, [x, y, z]: [i32; 3], state: BlockState) {
+        let Some(sound) = state.block().place_sound() else {
+            return;
+        };
+        let at = [x, y, z].map(|c| f64::from(c) + 0.5);
+        let volume = (sound.volume + 1.0) / 2.0;
+        let pitch = sound.pitch * 0.8;
+        self.play_sound(Some(placer), at, sound.event, BLOCKS_SOURCE, volume, pitch);
+    }
+
+    /// `level.playSound`: the players in range but `except`, whose client plays it.
+    pub(super) fn play_sound(
+        &mut self,
+        except: Option<i32>,
+        at: [f64; 3],
+        event: i32,
+        source: i32,
+        volume: f32,
+        pitch: f32,
+    ) {
+        let range = f64::from(volume.max(1.0)) * 16.0;
+        let eighths = at.map(|c| (c * 8.0) as i32);
+        // Picks the variant each client plays.
+        let [x, y, z] = eighths.map(i64::from);
+        let seed = (self.time as u64)
+            .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+            .wrapping_add((x * 3 + y * 5 + z * 7) as u64);
+        let packet = Clientbound::Sound(Sound {
+            // 0 would announce a sound given by its name.
+            sound: VarInt(event + 1),
+            source: VarInt(source),
+            x: eighths[0],
+            y: eighths[1],
+            z: eighths[2],
+            volume,
+            pitch,
+            seed: seed as i64,
+        });
+        let Ok(out) = encoded(&packet) else {
+            return;
+        };
+        for (&id, playing) in &mut self.players {
+            let away = playing.player.position.iter().zip(at);
+            let squared: f64 = away.map(|(&from, to)| (to - from).powi(2)).sum();
+            if Some(id) != except && squared < range * range {
+                playing.out.push(out.clone());
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,1461 @@
+//! The players in the world (`PlayerList`, `ServerGamePacketListenerImpl`, `ChunkMap`), without
+//! networking: each player has an output queue that the caller drains after the tick.
+//!
+//! Movements are validated in [`movement`], kicks are decided in `expel`.
+
+use std::collections::{BTreeMap, VecDeque};
+use std::net::IpAddr;
+use std::sync::Arc;
+use std::time::Instant;
+
+use blazerod_data::synced::{DIMENSION_TYPE, WORLD_CLOCK};
+use blazerod_protocol::common::clientbound::PostEffects;
+use blazerod_protocol::common::serverbound::ClientInformation;
+use blazerod_protocol::play::clientbound::{self as packets, ClockState, GameEventKind};
+use blazerod_protocol::play::entity::Hand;
+use blazerod_protocol::play::entity::{
+    PlayerInfo, PlayerInfoRemove, PlayerInfoUpdate, player_info,
+};
+use blazerod_protocol::play::serverbound::{
+    ContainerInput, Direction, PlayerActionKind, PlayerCommandAction,
+};
+use blazerod_protocol::play::{Clientbound, GlobalPos};
+use blazerod_protocol::profile::Properties;
+use blazerod_protocol::signed_chat::Signature;
+use blazerod_protocol::{
+    BlockPos, Encode, Error, Identifier, List, McString, RawNbt, Uuid, VarInt, VarLong,
+};
+use blazerod_text::{ClickEvent, Color, Entity, HoverEvent, Text};
+use blazerod_world::ChunkPos;
+use blazerod_world::light::ChangedSections;
+use blazerod_world::save::{Difficulty, GameType, Spawn};
+
+use crate::chunk_tickets::ChunkTickets;
+use crate::collision::Collider;
+use crate::entity_data::SHIFT;
+use crate::inventory::{Creative, Originals};
+use crate::loaded_chunks::{LoadedChunk, LoadedChunks, Loading};
+use crate::player::Player;
+use crate::player_chunks::PlayerChunks;
+use crate::tracker::Tracker;
+
+pub mod access;
+mod beds;
+mod block_events;
+mod blocks;
+mod bone_meal;
+pub(crate) mod border;
+mod breaking;
+mod breathing;
+mod buckets;
+mod cauldrons;
+mod chat;
+mod clock;
+#[cfg(test)]
+mod column_tests;
+mod commands;
+mod damage;
+mod death;
+mod drop;
+mod drops;
+mod eating;
+mod effects;
+mod entities;
+#[cfg(test)]
+mod entity_bench;
+mod entity_files;
+mod equipment;
+mod equipping;
+mod expel;
+mod experience;
+mod fire;
+mod fluids;
+mod freezing;
+mod furnaces;
+mod hazards;
+mod hoe;
+mod hunger;
+mod ignite;
+mod items;
+mod movement;
+mod night;
+mod orbs;
+mod place;
+mod posture;
+mod potions;
+mod precipitation;
+mod prediction;
+mod random_ticks;
+mod rules;
+mod sleeping;
+mod traversal;
+
+mod visibility;
+pub(crate) mod wear;
+mod weather;
+mod window;
+
+pub use chat::{ChatKey, SignedChat};
+pub use commands::{CommandRules, ConsoleOutput, SaveAsked, signable_argument};
+pub(crate) use entities::Tracked;
+pub use entity_files::EntityJob;
+use expel::Watch;
+pub use expel::is_action;
+use movement::{Terrain, Travel, creative_price};
+use prediction::Predictions;
+use visibility::Body;
+
+pub const OVERWORLD: &str = "minecraft:overworld";
+/// `LevelStem`, in registry order: what `login` announces, and the dimensions of a vanilla world.
+/// Only the Overworld has chunks for now.
+pub const LEVELS: [&str; 3] = [OVERWORLD, "minecraft:the_nether", "minecraft:the_end"];
+/// `ServerGamePacketListenerImpl.restartClientLoadTimerAfterRespawn`.
+const CLIENT_LOAD_TIMEOUT: u32 = 60;
+/// `PlayerList.SEND_PLAYER_INFO_INTERVAL`.
+const LATENCY_INTERVAL: u32 = 600;
+/// `EntityEvent` for permission level 0; the four levels above follow it.
+const PERMISSION_EVENT: i8 = 24;
+/// `PlayerModelPart.HAT`.
+const HAT: u8 = 1 << 6;
+/// The radius of the `player_spawn` ticket of `PrepareSpawnTask`.
+const SPAWN_RADIUS: u8 = 3;
+
+/// What the server and the world impose on all players.
+#[derive(Debug)]
+pub struct Rules {
+    pub hardcore: bool,
+    pub difficulty: Difficulty,
+    pub difficulty_locked: bool,
+    pub online_mode: bool,
+    pub max_players: i32,
+    /// `view-distance` and `simulation-distance`, as written in `server.properties`.
+    pub view_distance: i32,
+    pub simulation_distance: i32,
+    pub entity_broadcast_range_percentage: i32,
+    pub spawn: Spawn,
+    pub allow_flight: bool,
+    /// In minutes, 0 or less for no limit.
+    pub player_idle_timeout: i32,
+    /// `max-world-size`, the radius that the border does not exceed.
+    pub max_world_size: i32,
+    /// `max-chained-neighbor-updates`, negative for no limit.
+    pub max_chained_neighbor_updates: i32,
+    /// `spawn-protection`, the radius around the spawn that only operators build in.
+    pub spawn_protection: i32,
+    /// The game mode of the world, which the search of a spawn position follows.
+    pub game_mode: GameType,
+    /// The `keep_inventory` game rule. Its stored value is not read yet (#217).
+    pub keep_inventory: bool,
+    /// The body of `server_data`, absent until the status is built.
+    pub server_data: Option<Arc<[u8]>>,
+}
+
+/// A configured player who is joining.
+#[derive(Debug)]
+pub struct Arrival {
+    pub player: Box<Player>,
+    pub uuid: u128,
+    pub name: String,
+    /// The properties of the verified profile (`textures`), empty in offline mode.
+    pub properties: Properties<'static>,
+    pub client: ClientInformation<'static>,
+    /// In milliseconds.
+    pub latency: i32,
+    pub transferred: bool,
+}
+
+/// What a player does, taken from a packet.
+#[derive(Debug)]
+pub enum Input {
+    Move {
+        position: Option<[f64; 3]>,
+        /// Yaw and pitch.
+        rotation: Option<[f32; 2]>,
+        on_ground: bool,
+    },
+    AcceptTeleport {
+        id: i32,
+        position: [f64; 3],
+        rotation: [f32; 2],
+    },
+    Flying(bool),
+    /// The sneak key of `player_input`.
+    Sneak(bool),
+    Command(PlayerCommandAction),
+    /// Arm swing at empty air.
+    Punch,
+    /// The selected hotbar slot, as the client writes it.
+    HeldSlot(i16),
+    /// `player_action`.
+    Action {
+        action: PlayerActionKind,
+        position: BlockPos,
+        /// The face, as the client writes it.
+        face: u8,
+        sequence: i32,
+    },
+    /// `container_click`. What it says about the stacks is not read.
+    Click {
+        container: i32,
+        slot: i16,
+        button: i8,
+        input: ContainerInput,
+    },
+    /// `container_close`.
+    CloseContainer,
+    /// `set_creative_mode_slot`: the slot, negative to drop, and the stack as read.
+    CreativeSlot(i16, Creative),
+    UseItemOn {
+        position: BlockPos,
+        face: Direction,
+        /// The targeted point, relative to the corner of the block.
+        cursor: [f32; 3],
+        sequence: i32,
+        offhand: bool,
+    },
+    UseItem {
+        offhand: bool,
+        sequence: i32,
+        /// Where the client looks, yaw then pitch.
+        rotation: [f32; 2],
+    },
+    ChunkBatch(f32),
+    ClientInformation(ClientInformation<'static>),
+    Loaded,
+    /// The client of a dead player asks to respawn.
+    ClientCommand(i32),
+    TickEnd,
+    Latency(i32),
+    /// `chat_command` and `chat_command_signed`, without their slash.
+    ChatCommand(String),
+    /// `chat_command_signed` of a player without a chat session.
+    SignedCommand(String),
+    /// `chat_command_signed` whose signature the connection has verified.
+    VerifiedCommand(String, Box<SignedChat>),
+    /// `chat` of a player without a chat session, once its "last seen" update is checked.
+    Chat(String),
+    /// `chat` whose signature the connection has verified.
+    VerifiedChat(String, Box<SignedChat>),
+    /// A chat message or a signed command the chain refused, with the translation key of
+    /// the reason.
+    RefusedChat(&'static str),
+    RefusedCommand(&'static str),
+    /// `command_suggestion`.
+    Suggest {
+        id: i32,
+        command: String,
+    },
+    /// A packet that nothing else reads yet: see [`is_action`].
+    Unread(&'static str),
+    /// A new chat session, whose profile key is verified.
+    ChatSession(Box<chat::ChatKey>),
+}
+
+/// What a player must receive.
+#[derive(Debug, Clone)]
+pub enum Out {
+    /// The body of a packet, ID included.
+    Packet(Arc<[u8]>),
+    /// The body of a signed message, which the client may then acknowledge.
+    Signed(Arc<[u8]>, Box<Signature>),
+    /// A chunk, to be encoded outside the tick.
+    Chunk(Arc<LoadedChunk>),
+}
+
+/// `multiplayer.disconnect.invalid_player_movement`, for a packet that cannot come from an honest
+/// client.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InvalidMovement;
+
+#[derive(Debug)]
+struct Playing {
+    uuid: u128,
+    name: String,
+    properties: Properties<'static>,
+    player: Box<Player>,
+    chunks: PlayerChunks,
+    /// The chunk where its tickets are placed.
+    ticket: ChunkPos,
+    client: ClientInformation<'static>,
+    latency: i32,
+    travel: Travel,
+    /// Ticks before considering the client loaded without its `player_loaded`.
+    loading: u32,
+    ticks: u32,
+    /// `receivedPositionThisTick`: one position per client tick.
+    moved_this_tick: bool,
+    using: Option<eating::Using>,
+    /// The hand of a use which takes no time, for [`Game::eat_at_once`].
+    eats_at_once: Option<bool>,
+    cooldowns: eating::Cooldowns,
+    /// What the last input dropped, to be put in the world.
+    tosses: Vec<drop::Toss>,
+    /// The sounds of what was put on, to play once the input is applied.
+    equip_sounds: Vec<i32>,
+    /// The health, food and empty saturation of the latest `set_health`.
+    vitals: Option<(f32, i32, bool)>,
+    /// The progress, level and total of the latest `set_experience` of a tick.
+    experience_sent: Option<(f32, i32, i32)>,
+    /// Ticks before another orb can be taken.
+    take_xp_delay: u8,
+    /// The tick of the latest sound of a level gained.
+    level_up_at: u32,
+    damage: damage::Damage,
+    death: death::Death,
+    /// `commandSpamThrottler`.
+    command_spam: u32,
+    /// `chatSpamThrottler`.
+    chat_spam: u32,
+    /// `dropSpamThrottler`.
+    drop_spam: u32,
+    /// `nextChatIndex`: the player messages sent to this client.
+    chat_index: i32,
+    chat_session: Option<Box<ChatKey>>,
+    /// The latest `command_suggestion`, answered once a tick.
+    suggestion: Option<(i32, String)>,
+    /// What others see of the player.
+    body: Body,
+    watch: Watch,
+    predictions: Predictions,
+    originals: Originals,
+    window: window::Window,
+    mining: breaking::Mining,
+    out: Vec<Out>,
+}
+
+/// The players, in join order, and the chunks requested for them.
+#[derive(Debug)]
+pub struct Game {
+    loot: drops::Loot,
+    random_ticks: random_ticks::RandomTicks,
+    fire_spread_radius: i32,
+    /// The game rule `natural_health_regeneration`.
+    natural_regeneration: bool,
+    damage_rules: hazards::DamageRules,
+    /// The game rule `player_movement_check`.
+    movement_check: bool,
+    /// The sea level of an overworld of noise terrain; `None` in a flat world.
+    noise_sea_level: Option<i32>,
+    commands: CommandRules,
+    /// A player ran `/stop`.
+    stop_requested: bool,
+    pub rules: Rules,
+    chunks: LoadedChunks,
+    tickets: ChunkTickets,
+    players: BTreeMap<i32, Playing>,
+    /// Their IDs in the order of `PlayerList.players` and of the players of the level: by
+    /// joining, a respawn moving to the end.
+    listed: Vec<i32>,
+    tracker: Tracker,
+    collider: Collider,
+    entities: entities::Entities,
+    block_events: block_events::BlockEvents,
+    /// See [`Terrain::load`].
+    load: u64,
+    /// Those waiting for a large movement, oldest to newest, and the one among them that goes
+    /// through on this tick.
+    queue: VecDeque<i32>,
+    turn: Option<i32>,
+    /// `gameTime`.
+    time: i64,
+    clocks: clock::Clocks,
+    border: border::WorldBorder,
+    night: night::Night,
+    weather: weather::Weather,
+    game_rules: rules::Rules,
+    tick_count: u32,
+    latency_ticks: u32,
+    last_entity_id: i32,
+    expelled: Vec<(i32, &'static str)>,
+    /// Who a command puts out, with what they are told.
+    dismissed: Vec<(i32, Text)>,
+    /// `save-all`, to be done by the server; `true` to wait for the disk.
+    saves_asked: Vec<SaveAsked>,
+    /// What `defaultgamemode` set, for the server.
+    default_mode_set: Option<GameType>,
+    /// The lists of players, which the server holds.
+    access: Option<Box<dyn access::Access>>,
+}
+
+/// The body of a packet, shared among its recipients.
+pub(crate) fn encoded(packet: &Clientbound) -> Result<Out, Error> {
+    let mut body = Vec::new();
+    packet.encode(&mut body)?;
+    Ok(Out::Packet(body.into()))
+}
+
+/// The name as `Player.getDisplayName` decorates it.
+fn decorated_name(playing: &Playing) -> Text {
+    let name = &playing.name;
+    let mut shown = Text::literal(name.clone());
+    let style = shown.style_mut();
+    style.click = Some(ClickEvent::SuggestCommand(format!("/tell {name} ")));
+    style.hover = Some(HoverEvent::ShowEntity(Box::new(Entity {
+        id: "minecraft:player".to_owned(),
+        uuid: playing.uuid,
+        name: Some(Text::literal(name.clone())),
+    })));
+    style.insertion = Some(name.clone());
+    shown
+}
+
+fn system_chat(message: &Text) -> Result<Out, Error> {
+    system_message(message, false)
+}
+
+/// A message shown above the action bar.
+fn system_overlay(message: &Text) -> Result<Out, Error> {
+    system_message(message, true)
+}
+
+fn system_message(message: &Text, overlay: bool) -> Result<Out, Error> {
+    let mut nbt = Vec::new();
+    blazerod_nbt::write_network(Some(&message.to_nbt()), &mut nbt)
+        .map_err(|_| Error::UnexpectedEnd)?;
+    encoded(&Clientbound::SystemChat(packets::SystemChat {
+        content: RawNbt(&nbt),
+        overlay,
+    }))
+}
+
+/// The join or leave message, in yellow.
+fn announcement(key: &'static str, playing: &Playing) -> Result<Out, Error> {
+    let message = Text::translatable(key).arg(decorated_name(playing));
+    system_chat(&message.color(Color::YELLOW))
+}
+
+impl Playing {
+    /// `hasClientLoaded`.
+    fn client_loaded(&self) -> bool {
+        self.loading == 0 && !self.death.waiting
+    }
+
+    /// For the packets the server builds on its own, within the protocol limits.
+    fn send(&mut self, packet: &Clientbound) {
+        if let Ok(out) = encoded(packet) {
+            self.out.push(out);
+        }
+    }
+
+    fn chunk_pos(&self) -> ChunkPos {
+        chunk_of(self.player.position)
+    }
+
+    /// `ClientboundPlayerAbilitiesPacket` (`onUpdateAbilities`).
+    fn send_abilities(&mut self) {
+        let abilities = &self.player.abilities;
+        let flags = packets::Abilities {
+            invulnerable: abilities.invulnerable,
+            flying: abilities.flying,
+            can_fly: abilities.may_fly,
+            instabuild: abilities.instabuild,
+        };
+        let (flying_speed, walking_speed) = (abilities.flying_speed, abilities.walking_speed);
+        self.send(&Clientbound::PlayerAbilities(packets::PlayerAbilities {
+            flags,
+            flying_speed,
+            walking_speed,
+        }));
+    }
+
+    /// The player list entry (`createPlayerInitializing`).
+    fn info(&self) -> PlayerInfo<'_> {
+        let mut info = PlayerInfo::new(Uuid(self.uuid));
+        info.name = McString(self.name.as_str().into());
+        info.properties = self.properties.clone();
+        info.game_mode = self.player.spawn_info(0, None).game_type;
+        info.listed = true;
+        info.latency = self.latency;
+        info.show_hat = self.client.model_customisation & HAT != 0;
+        info.chat_session = self.chat_session.as_deref().and_then(ChatKey::shown);
+        info
+    }
+
+    fn input(&mut self, input: Input, terrain: Terrain) -> Result<(), InvalidMovement> {
+        self.watch.heard = true;
+        // The connection is to be cut: nothing acts anymore.
+        if self.predictions.broken {
+            return Ok(());
+        }
+        match input {
+            Input::Move {
+                position,
+                rotation,
+                on_ground,
+            } => self.move_packet(terrain, position, rotation, on_ground)?,
+            Input::AcceptTeleport {
+                id,
+                position,
+                rotation,
+            } => self.accept_teleport(terrain, id, position, rotation)?,
+            Input::Flying(flying) => {
+                self.player.abilities.flying = flying && self.player.abilities.may_fly;
+            }
+            Input::Sneak(shift) => {
+                if self.client_loaded() {
+                    self.body.data.set_flag(SHIFT, shift);
+                    self.acted();
+                }
+            }
+            Input::Command(command) => {
+                if self.client_loaded() {
+                    self.body.command(command);
+                    self.acted();
+                }
+            }
+            Input::Punch => {
+                self.body.punch(Hand::Main);
+                self.acted();
+            }
+            // `handleSetCarriedItem`, which does not wait for the client to be loaded: only a
+            // hotbar slot counts as an action.
+            Input::HeldSlot(slot) => match u8::try_from(slot).ok().filter(|&slot| slot < 9) {
+                Some(slot) => {
+                    self.change_slot(slot);
+                    self.player.selected_slot = slot;
+                    self.acted();
+                }
+                None => log::warn!("{} tried to set an invalid carried item", self.name),
+            },
+            Input::Action {
+                action,
+                position,
+                face,
+                sequence,
+            } => {
+                if self.client_loaded() {
+                    self.player_action(action, position, face, sequence);
+                }
+            }
+            Input::Click {
+                container,
+                slot,
+                button,
+                input,
+            } => {
+                let built = self.built();
+                self.container_click(terrain.chunks, container, slot, button, input);
+                self.charge_builds(built, terrain.load);
+            }
+            Input::CloseContainer => self.close_container(),
+            Input::CreativeSlot(slot, stack) => {
+                let price = creative_price(&stack);
+                self.travel.spent += price;
+                *terrain.load += price;
+                let built = self.built();
+                self.creative_slot(slot, stack);
+                self.charge_builds(built, terrain.load);
+            }
+            Input::UseItemOn {
+                position,
+                face,
+                cursor,
+                sequence,
+                offhand,
+            } => {
+                if self.client_loaded() {
+                    let click = place::Click {
+                        pos: position,
+                        face,
+                        cursor,
+                        offhand,
+                    };
+                    self.use_item_on(terrain.chunks, click, sequence);
+                }
+            }
+            Input::UseItem {
+                sequence,
+                offhand,
+                rotation,
+            } => {
+                if self.client_loaded() {
+                    self.use_item(sequence, offhand, rotation);
+                }
+            }
+            // Run by `Game::input`.
+            Input::ChatCommand(_) | Input::SignedCommand(_) | Input::Chat(_) => {}
+            Input::VerifiedCommand(..) | Input::VerifiedChat(..) => {}
+            Input::RefusedChat(_) | Input::RefusedCommand(_) | Input::ChatSession(_) => {}
+            Input::Suggest { id, command } => self.suggestion = Some((id, command)),
+            Input::Unread(name) => self.unread(name),
+            Input::ChunkBatch(rate) => self.chunks.batch_received(rate),
+            Input::ClientInformation(client) => {
+                self.body.options(&client);
+                self.client = client;
+            }
+            Input::Loaded => self.loading = 0,
+            // `PERFORM_RESPAWN`, ignored from a living player.
+            Input::ClientCommand(action) => {
+                self.acted();
+                self.death.requested |= action == 0 && self.player.health <= 0.0;
+            }
+            Input::TickEnd => {
+                self.moved_this_tick = false;
+                self.originals.end_tick();
+            }
+            Input::Latency(latency) => self.latency = latency,
+        }
+        Ok(())
+    }
+}
+
+/// `ChunkPyramid.MAX_CHUNK_COORDINATE_VALUE`: no chunk is asked further out.
+const MAX_CHUNK: i32 = 2_097_061;
+
+/// The chunk of a position: `BlockPos.containing`, then `>> 4`, kept within [`MAX_CHUNK`]: the
+/// position of a player file may be anything.
+#[must_use]
+pub fn chunk_of([x, _, z]: [f64; 3]) -> ChunkPos {
+    let chunk = |c: f64| ((c.floor() as i32) >> 4).clamp(-MAX_CHUNK, MAX_CHUNK);
+    ChunkPos {
+        x: chunk(x),
+        z: chunk(z),
+    }
+}
+
+/// The chunks of the `player_spawn` ticket placed at `center`.
+fn around_spawn(center: ChunkPos) -> impl Iterator<Item = ChunkPos> {
+    let radius = i32::from(SPAWN_RADIUS);
+    (-radius..=radius).flat_map(move |dx| {
+        (-radius..=radius).map(move |dz| ChunkPos {
+            x: center.x.wrapping_add(dx),
+            z: center.z.wrapping_add(dz),
+        })
+    })
+}
+
+/// `Mth.wrapDegrees`.
+fn wrap_degrees(angle: f32) -> f32 {
+    let angle = angle % 360.0;
+    if angle >= 180.0 {
+        angle - 360.0
+    } else if angle < -180.0 {
+        angle + 360.0
+    } else {
+        angle
+    }
+}
+
+/// `ChunkMap.move` and `updateChunkTracking`: the tickets, then the center and the forgets. `limit`
+/// is the server view distance.
+fn track(playing: &mut Playing, limit: i32, tickets: &mut ChunkTickets) {
+    // A removed body follows nothing until the respawn.
+    if playing.death.buried {
+        return;
+    }
+    let at = playing.chunk_pos();
+    tickets.move_player(std::mem::replace(&mut playing.ticket, at), at);
+    let change = playing
+        .chunks
+        .track(at, playing.client.view_distance.into(), limit, true);
+    if let Some(center) = change.center {
+        playing.send(&Clientbound::SetChunkCacheCenter(
+            packets::SetChunkCacheCenter {
+                x: VarInt(center.x),
+                z: VarInt(center.z),
+            },
+        ));
+    }
+    for pos in change.forget {
+        playing.send(&Clientbound::ForgetLevelChunk(packets::ForgetLevelChunk {
+            x: pos.x,
+            z: pos.z,
+        }));
+    }
+}
+
+impl Game {
+    #[must_use]
+    pub fn new(rules: Rules, time: i64) -> Self {
+        let tickets = ChunkTickets::new(rules.view_distance, rules.simulation_distance);
+        let mut chunks = LoadedChunks::default();
+        chunks.max_chained = Some(rules.max_chained_neighbor_updates);
+        chunks.set_tick_time(time);
+        let max_world_size = rules.max_world_size;
+        Self {
+            loot: drops::Loot::default(),
+            random_ticks: random_ticks::RandomTicks::new(0),
+            fire_spread_radius: fire::SPREAD_RADIUS,
+            natural_regeneration: true,
+            damage_rules: Default::default(),
+            movement_check: true,
+            noise_sea_level: None,
+            rules,
+            chunks,
+            tickets,
+            players: BTreeMap::new(),
+            listed: Vec::new(),
+            commands: CommandRules::default(),
+            stop_requested: false,
+            tracker: Tracker::default(),
+            collider: Collider::default(),
+            entities: entities::Entities::default(),
+            block_events: Default::default(),
+            load: 0,
+            queue: VecDeque::new(),
+            turn: None,
+            time,
+            clocks: clock::Clocks::new(time),
+            border: border::WorldBorder::new(max_world_size),
+            night: night::Night::default(),
+            weather: weather::Weather::default(),
+            game_rules: rules::Rules::default(),
+            tick_count: 0,
+            latency_ticks: 0,
+            last_entity_id: 0,
+            expelled: Vec::new(),
+            access: None,
+            dismissed: Vec::new(),
+            saves_asked: Vec::new(),
+            default_mode_set: None,
+        }
+    }
+
+    /// The chunks to load or abandon since the last call, according to the tickets.
+    pub fn take_chunk_requests(&mut self) -> Vec<(ChunkPos, bool)> {
+        self.chunks.follow(&self.tickets.update());
+        let requests = self.chunks.take_requests();
+        self.follow_entities(&requests);
+        requests
+    }
+
+    /// The released chunks that are not as generated ([`LoadedChunks::take_unloaded`]), with the
+    /// world time to record in those to write.
+    pub fn take_released_chunks(&mut self) -> (Vec<Arc<LoadedChunk>>, i64) {
+        (self.chunks.take_unloaded(), self.time)
+    }
+
+    /// `ChunkMap.saveChunksEagerly`: the changed chunks to write during play, at most `max`, with
+    /// the world time. They stay loaded.
+    pub fn take_due_chunks(&mut self, now: Instant, max: usize) -> (Vec<Arc<LoadedChunk>>, i64) {
+        (self.chunks.take_due(now, max), self.time)
+    }
+
+    /// The same, all of them, for a full save.
+    pub fn take_changed_chunks(&mut self, now: Instant) -> (Vec<Arc<LoadedChunk>>, i64) {
+        (self.chunks.take_changed(now), self.time)
+    }
+
+    /// [`Self::take_changed_chunks`] at the stop, before the light which is on its way: also the
+    /// files which would keep saying that a light which is behind is right.
+    pub fn take_chunks_before_light(&mut self, now: Instant) -> (Vec<Arc<LoadedChunk>>, i64) {
+        self.chunks.change_lit_behind();
+        self.take_changed_chunks(now)
+    }
+
+    /// The world time (`Time` in `level.dat`).
+    #[must_use]
+    pub fn time(&self) -> i64 {
+        self.time
+    }
+
+    /// A copy of each player in the world (`PlayerList.saveAll`), with their UUID and name, to
+    /// write it outside the tick ([`Player::save`]).
+    pub fn save_players(&mut self) -> impl Iterator<Item = (u128, String, Box<Player>)> {
+        self.players.values_mut().map(|playing| {
+            // Saved `Motion`: the velocity the server keeps.
+            playing.player.motion = playing.body.velocity;
+            let player = playing.player.clone();
+            (playing.uuid, playing.name.clone(), player)
+        })
+    }
+
+    /// Places a block in a loaded chunk, for tests: nothing in game does it yet.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn set_block(
+        &mut self,
+        pos: ChunkPos,
+        at: (i32, i32, i32),
+        state: blazerod_data::BlockState,
+    ) -> Option<blazerod_data::BlockState> {
+        self.chunks.set_block(pos, at, state)
+    }
+
+    /// On shutdown: releases all chunks, for [`Self::take_unsaved_chunks`].
+    pub fn unload_chunks(&mut self) {
+        self.chunks.unload_all();
+    }
+
+    /// The chunks whose closest ones must be loaded first, sorted.
+    #[must_use]
+    pub fn chunk_centers(&self) -> Vec<ChunkPos> {
+        let mut centers: Vec<_> = self.tickets.centers().collect();
+        centers.sort_unstable_by_key(|pos| (pos.x, pos.z));
+        centers.dedup();
+        centers
+    }
+
+    /// The result of a load request.
+    pub fn chunk_loaded(&mut self, pos: ChunkPos, loading: Loading) {
+        self.chunks.insert(pos, loading);
+    }
+
+    /// What the light thread says of a requested chunk ([`LoadedChunks::lit`]).
+    pub fn chunk_lit(&mut self, pos: ChunkPos, loading: Loading, sendable: bool, whole: bool) {
+        self.chunks.lit(pos, loading, sendable, whole);
+    }
+
+    /// The light of a chunk changed after block changes ([`LoadedChunks::relit`]).
+    pub fn chunk_relit(&mut self, pos: ChunkPos, changed: &ChangedSections) {
+        self.chunks.relit(pos, changed);
+    }
+
+    /// The blocks written since the last call, for the light thread.
+    pub fn take_written_blocks(&mut self) -> Vec<([i32; 3], blazerod_data::BlockState)> {
+        self.chunks.take_written()
+    }
+
+    /// The light of the first `batches` of [`Self::take_written_blocks`] has arrived
+    /// ([`LoadedChunks::applied`]).
+    pub fn light_applied(&mut self, batches: u64) {
+        self.chunks.applied(batches);
+    }
+
+    /// Whether the chunk at `pos` has arrived and can be read; one only asked for has not.
+    #[must_use]
+    pub fn has_chunk(&self, pos: ChunkPos) -> bool {
+        self.chunks.get(pos).is_some()
+    }
+
+    /// The `player_spawn` ticket of an entry being prepared, to be refreshed on every tick while it
+    /// lasts (`PrepareSpawnTask.Ready.keepAlive`).
+    pub fn hold_spawn(&mut self, center: ChunkPos) {
+        self.tickets.add_with_radius(
+            blazerod_data::TicketType::PLAYER_SPAWN,
+            center,
+            SPAWN_RADIUS,
+        );
+    }
+
+    /// Requests again those of the chunks of an entry at `center` that could not be loaded, or not
+    /// yet.
+    pub fn retry_spawn(&mut self, center: ChunkPos) {
+        for pos in around_spawn(center) {
+            self.chunks.retry(pos);
+        }
+    }
+
+    /// Whether the chunks an entry at `center` is waiting for are there: `None` while some are
+    /// missing, a reason if one of them cannot be loaded.
+    #[must_use]
+    pub fn spawn_ready(&self, center: ChunkPos) -> Option<Result<(), Arc<str>>> {
+        let mut missing = false;
+        for pos in around_spawn(center) {
+            if let Some(reason) = self.chunks.failure(pos) {
+                return Some(Err(reason.clone()));
+            }
+            missing |= self.chunks.get(pos).is_none();
+        }
+        (!missing).then_some(Ok(()))
+    }
+
+    /// The number of players in the world.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.players.len()
+    }
+
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.players.is_empty()
+    }
+
+    /// The players where vanilla reads its list of them.
+    fn listed(&self) -> impl Iterator<Item = (i32, &Playing)> {
+        let ids = self.listed.iter();
+        ids.filter_map(|&id| self.players.get(&id).map(|playing| (id, playing)))
+    }
+
+    /// The player IDs, in join order.
+    #[must_use]
+    pub fn ids(&self) -> Vec<i32> {
+        self.players.keys().copied().collect()
+    }
+
+    /// The UUID and name of each player, and whether they accept being listed, in the order of
+    /// `PlayerList.players`.
+    pub fn players(&self) -> impl Iterator<Item = (u128, &str, bool)> {
+        self.listed()
+            .map(|(_, p)| (p.uuid, p.name.as_str(), p.client.allows_listing))
+    }
+
+    /// The entity ID of the player `uuid`, if in the world.
+    #[must_use]
+    pub fn entity_id(&self, uuid: u128) -> Option<i32> {
+        let found = self
+            .players
+            .iter()
+            .find(|(_, playing)| playing.uuid == uuid);
+        found.map(|(&id, _)| id)
+    }
+
+    /// `PlayerList.placeNewPlayer`, as a single block; returns the entity ID.
+    ///
+    /// # Errors
+    ///
+    /// If a value of the player does not fit in a packet: the player has then not joined.
+    pub fn join(&mut self, mut arrival: Arrival) -> Result<i32, Error> {
+        // `ServerPlayer.readAdditionalSaveData`: nobody comes back asleep.
+        let player = &mut arrival.player;
+        if let Some(bed) = player.sleeping.take() {
+            player.sleep_timer = 0;
+            if let Some((position, yaw)) = self.leave_bed(bed, player.yaw) {
+                (player.position, player.yaw, player.pitch) = (position, yaw, 0.0);
+            }
+        }
+        let id = self.last_entity_id + 1;
+        let inventory = arrival.player.inventory();
+        let body = Body::new(id, &arrival.player, &arrival.client, &inventory);
+        let travel = Travel::new(arrival.player.position);
+        let mut playing = Playing {
+            uuid: arrival.uuid,
+            name: arrival.name,
+            properties: arrival.properties,
+            player: arrival.player,
+            chunks: PlayerChunks::default(),
+            ticket: ChunkPos { x: 0, z: 0 },
+            client: arrival.client,
+            latency: arrival.latency,
+            travel,
+            loading: CLIENT_LOAD_TIMEOUT,
+            ticks: 0,
+            using: None,
+            eats_at_once: None,
+            cooldowns: eating::Cooldowns::new(),
+            moved_this_tick: false,
+            tosses: Vec::new(),
+            equip_sounds: Vec::new(),
+            vitals: None,
+            experience_sent: None,
+            take_xp_delay: 0,
+            level_up_at: 0,
+            damage: damage::Damage::default(),
+            death: death::Death::default(),
+            command_spam: 0,
+            chat_spam: 0,
+            drop_spam: 0,
+            chat_index: 0,
+            chat_session: None,
+            suggestion: None,
+            body,
+            watch: Watch::new(),
+            predictions: Predictions::default(),
+            originals: Originals::default(),
+            window: window::Window::default(),
+            mining: breaking::Mining::default(),
+            out: Vec::new(),
+        };
+        // The only packets that carry data from a file: a failure leaves nothing behind.
+        let login = encoded(&self.login(id, &playing)?)?;
+        let joined = encoded(&Clientbound::PlayerInfoUpdate(PlayerInfoUpdate {
+            actions: u8::MAX,
+            players: vec![playing.info()],
+        }))?;
+        let (inventory, stripped) = inventory.content()?;
+        playing.body.equipment.sent(stripped);
+        playing.out.push(login);
+        self.entry(id, &mut playing, arrival.transferred);
+        let arrived = announcement("multiplayer.player.joined", &playing);
+        playing.out.push(joined.clone());
+        self.level_info(&mut playing);
+        // Set before any announcement, ticket and player together: after a panic, `leave` undoes
+        // everything.
+        playing.ticket = playing.chunk_pos();
+        self.tickets.add_player(playing.ticket);
+        self.last_entity_id = id;
+        self.players.insert(id, playing);
+        self.listed.push(id);
+        #[cfg(test)]
+        tests::fault_point("placed");
+        if let Ok(message) = arrived {
+            self.tell_others(id, &message);
+        }
+        #[cfg(test)]
+        tests::fault_point("announced");
+        self.tell_others(id, &joined);
+        if let Some(playing) = self.players.get_mut(&id) {
+            track(playing, self.rules.view_distance, &mut self.tickets);
+            playing.send(&Clientbound::PostEffects(PostEffects {
+                post_effects: List(Vec::new()),
+            }));
+            playing.out.push(inventory);
+        }
+        self.send_effects(id);
+        self.show_newcomer(id);
+        #[cfg(test)]
+        tests::fault_point("shown");
+        Ok(id)
+    }
+
+    /// To players other than `id`: the newcomer does not read their own arrival.
+    fn tell_others(&mut self, id: i32, out: &Out) {
+        for (_, playing) in self.players.iter_mut().filter(|(other, _)| **other != id) {
+            playing.out.push(out.clone());
+        }
+    }
+
+    fn login(&self, id: i32, playing: &Playing) -> Result<Clientbound<'static>, Error> {
+        let rules = &self.rules;
+        let levels = LEVELS.into_iter().map(Identifier::parse);
+        // The registry is generated: the Overworld is always in it.
+        let dimension_type = DIMENSION_TYPE.registry.id(OVERWORLD).unwrap_or_default();
+        Ok(Clientbound::Login(packets::Login {
+            entity_id: id,
+            hardcore: rules.hardcore,
+            levels: List(levels.collect::<Result<_, _>>()?),
+            max_players: VarInt(rules.max_players),
+            chunk_radius: VarInt(rules.view_distance),
+            simulation_distance: VarInt(rules.simulation_distance),
+            reduced_debug_info: false,
+            show_death_screen: true,
+            limited_crafting: false,
+            spawn: playing
+                .player
+                .spawn_info(dimension_type.into(), self.noise_sea_level),
+            online_mode: rules.online_mode,
+            enforces_secure_chat: self.enforces_secure_profile(),
+        }))
+    }
+
+    /// `set_health` to each player whose health, food or emptiness of saturation changed, and
+    /// `set_experience` to each whose experience did.
+    fn send_vitals(&mut self) {
+        for playing in self.players.values_mut() {
+            let player = &playing.player;
+            let vitals = (player.health, player.food, player.saturation == 0.0);
+            let experience = (player.xp_progress, player.xp_level, player.xp_total);
+            if playing.vitals != Some(vitals) {
+                let health = packets::SetHealth {
+                    health: player.health,
+                    food: VarInt(player.food),
+                    saturation: player.saturation,
+                };
+                playing.send(&Clientbound::SetHealth(health));
+                playing.vitals = Some(vitals);
+            }
+            if playing.experience_sent != Some(experience) {
+                let (progress, level, total) = experience;
+                playing.send(&Clientbound::SetExperience(packets::SetExperience {
+                    progress,
+                    level: VarInt(level),
+                    total: VarInt(total),
+                }));
+                playing.experience_sent = Some(experience);
+            }
+        }
+    }
+
+    fn send_difficulty(&self, playing: &mut Playing) {
+        playing.send(&Clientbound::ChangeDifficulty(packets::ChangeDifficulty {
+            difficulty: difficulty(self.rules.difficulty),
+            locked: self.rules.difficulty_locked,
+        }));
+    }
+
+    /// The players commands put out since the last call.
+    pub fn take_dismissed(&mut self) -> Vec<(i32, Text)> {
+        std::mem::take(&mut self.dismissed)
+    }
+
+    pub fn set_access(&mut self, access: Box<dyn access::Access>) {
+        self.access = Some(access);
+    }
+
+    /// A player entered the world.
+    pub fn joined(&mut self, uuid: u128, name: &str, ip: IpAddr) {
+        if let Some(access) = &mut self.access {
+            access.joined(uuid, name, ip);
+        }
+    }
+
+    /// Why `uuid` cannot enter from `ip`. Without the lists, nobody can.
+    pub fn refusal(&self, uuid: u128, ip: IpAddr, online: usize) -> Option<Text> {
+        match &self.access {
+            Some(access) => access.refusal(uuid, ip, online),
+            None => Some(Text::translatable("multiplayer.disconnect.not_whitelisted")),
+        }
+    }
+
+    /// `sendPlayerPermissionLevel` of the player `uuid`, if it is in the world.
+    fn resend_permissions(&mut self, uuid: u128) {
+        let level = self.commands.level(uuid);
+        let found = self.players.iter_mut().find(|(_, p)| p.uuid == uuid);
+        if let Some((&id, playing)) = found {
+            playing.send(&Clientbound::EntityEvent(packets::EntityEvent {
+                entity_id: id,
+                event: PERMISSION_EVENT + level as i8,
+            }));
+            playing.send(&Clientbound::Commands(commands::tree_packet(level)));
+        }
+    }
+
+    /// `sendPlayerPermissionLevel`.
+    fn send_permissions(&self, id: i32, playing: &mut Playing) {
+        let level = self.commands.level(playing.uuid);
+        playing.send(&Clientbound::EntityEvent(packets::EntityEvent {
+            entity_id: id,
+            event: PERMISSION_EVENT + level as i8,
+        }));
+        playing.send(&Clientbound::Commands(commands::tree_packet(level)));
+    }
+
+    fn send_spawn_position(&self, playing: &mut Playing) {
+        let spawn = &self.rules.spawn;
+        let [x, y, z] = spawn.pos;
+        if let Ok(dimension) = Identifier::parse(&spawn.dimension) {
+            playing.send(&Clientbound::SetDefaultSpawnPosition(
+                packets::SetDefaultSpawnPosition {
+                    position: GlobalPos {
+                        dimension,
+                        position: BlockPos { x, y, z },
+                    },
+                    yaw: spawn.yaw,
+                    pitch: spawn.pitch,
+                },
+            ));
+        }
+    }
+
+    /// From `change_difficulty` to `player_info_update` of the present players.
+    fn entry(&mut self, id: i32, playing: &mut Playing, transferred: bool) {
+        self.send_difficulty(playing);
+        playing.send_abilities();
+        playing.send(&Clientbound::SetHeldSlot(packets::SetHeldSlot {
+            slot: VarInt(playing.player.selected_slot.into()),
+        }));
+        // Recipes, commands and book: their empty form (#103, #307).
+        playing.send(&Clientbound::UpdateRecipes(packets::UpdateRecipes {
+            item_sets: packets::Nothing,
+            stonecutter_recipes: packets::Nothing,
+        }));
+        self.send_permissions(id, playing);
+        let closed = packets::BookSettings {
+            open: false,
+            filtering: false,
+        };
+        playing.send(&Clientbound::RecipeBookSettings(
+            packets::RecipeBookSettings {
+                crafting: closed.clone(),
+                furnace: closed.clone(),
+                blast_furnace: closed.clone(),
+                smoker: closed,
+            },
+        ));
+        playing.send(&Clientbound::RecipeBookAdd(packets::RecipeBookAdd {
+            entries: packets::Nothing,
+            replace: true,
+        }));
+        playing.teleport();
+        if let Some(data) = self.rules.server_data.as_ref().filter(|_| !transferred) {
+            playing.out.push(Out::Packet(data.clone()));
+        }
+        let present = self.listed().map(|(_, p)| p.info()).collect();
+        playing.send(&Clientbound::PlayerInfoUpdate(PlayerInfoUpdate {
+            actions: u8::MAX,
+            players: present,
+        }));
+    }
+
+    /// `PlayerList.sendLevelInfo`, then `updateJoiningPlayer`.
+    fn level_info(&self, playing: &mut Playing) {
+        playing.send(&Clientbound::InitializeBorder(self.border.packet()));
+        let ids = 0..WORLD_CLOCK.registry.entries.len();
+        let clocks = ids.map(|id| self.clock_state(id)).collect();
+        playing.send(&self.set_time(clocks));
+        self.send_spawn_position(playing);
+        self.send_weather(playing);
+        playing.send(&Clientbound::GameEvent(packets::GameEvent {
+            event: GameEventKind::LevelChunksLoadStart,
+            param: 0.0,
+        }));
+        playing.send(&Clientbound::TickingState(packets::TickingState {
+            tick_rate: 20.0,
+            frozen: false,
+        }));
+        playing.send(&Clientbound::TickingStep(packets::TickingStep {
+            steps: VarInt(0),
+        }));
+    }
+
+    fn set_time(&self, clocks: Vec<(VarInt, ClockState)>) -> Clientbound<'static> {
+        Clientbound::SetTime(packets::SetTime {
+            game_time: self.time,
+            clocks: List(clocks),
+        })
+    }
+
+    fn broadcast(&mut self, out: &Out) {
+        for playing in self.players.values_mut() {
+            playing.out.push(out.clone());
+        }
+    }
+
+    /// A packet from the player `id`, processed at the start of the tick.
+    ///
+    /// # Errors
+    ///
+    /// The player must be kicked and then removed.
+    pub fn input(&mut self, id: i32, input: Input) -> Result<(), InvalidMovement> {
+        // A command acts on the whole game.
+        match &input {
+            Input::ChatCommand(command) => self.player_command(id, command, false, None),
+            Input::SignedCommand(command) => self.player_command(id, command, true, None),
+            Input::VerifiedCommand(command, chat) => {
+                self.player_command(id, command, true, Some(chat));
+            }
+            Input::Chat(message) => self.player_chat(id, message, None),
+            Input::VerifiedChat(message, chat) => self.player_chat(id, message, Some(chat)),
+            Input::RefusedChat(reason) => self.refused_chat(id, reason),
+            Input::RefusedCommand(reason) => self.refused_command(id, reason),
+            Input::ChatSession(session) => self.set_chat_session(id, session),
+            Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
+            _ => return self.player_input(id, input),
+        }
+        Ok(())
+    }
+
+    /// What acts on the player alone.
+    fn player_input(&mut self, id: i32, input: Input) -> Result<(), InvalidMovement> {
+        let Some(playing) = self.players.get_mut(&id) else {
+            return Ok(());
+        };
+        let hat = |p: &Playing| p.client.model_customisation & HAT;
+        let before = hat(playing);
+        let click = matches!(input, Input::Click { .. });
+        if click {
+            self.show_containers(id);
+        }
+        let Some(playing) = self.players.get_mut(&id) else {
+            return Ok(());
+        };
+        let terrain = Terrain {
+            chunks: &self.chunks,
+            collider: &mut self.collider,
+            load: &mut self.load,
+            check_movement: self.movement_check,
+        };
+        playing.input(input, terrain)?;
+        if click {
+            self.keep_containers(id);
+        }
+        self.settle_openers(id);
+        self.land(id);
+        let Some(playing) = self.players.get_mut(&id) else {
+            return Ok(());
+        };
+        if let Some((action, position, face)) = playing.mining.request.take() {
+            self.block_action(id, action, position, face);
+        }
+        let Some(playing) = self.players.get_mut(&id) else {
+            return Ok(());
+        };
+        playing.body.appearance = None;
+        let changed_hat = hat(playing) != before;
+        let click = playing.predictions.click.take();
+        let bucket = playing.predictions.bucket.take();
+        self.swing_accepted(id);
+        self.eat_at_once(id);
+        if let Some(offhand) = bucket {
+            let built = self.players.get(&id).map_or(0, Playing::built);
+            self.use_bucket(id, offhand);
+            if let Some(playing) = self.players.get_mut(&id) {
+                playing.charge_builds(built, &mut self.load);
+            }
+        }
+        self.spawn_tosses(id);
+        self.play_equip_sounds(id);
+        if let Some(click) = click {
+            let built = self.players.get(&id).map_or(0, Playing::built);
+            self.place(id, click);
+            if let Some(playing) = self.players.get_mut(&id) {
+                playing.charge_builds(built, &mut self.load);
+            }
+        }
+        if changed_hat {
+            let Some(playing) = self.players.get(&id) else {
+                return Ok(());
+            };
+            let update = encoded(&Clientbound::PlayerInfoUpdate(PlayerInfoUpdate {
+                actions: player_info::UPDATE_HAT,
+                players: vec![playing.info()],
+            }));
+            if let Ok(update) = update {
+                self.broadcast(&update);
+            }
+        }
+        Ok(())
+    }
+
+    /// Follows the player `id` if they changed chunk or distance. Once per tick is enough: vanilla
+    /// does it on every packet, which only differs for a lagging client.
+    pub fn update_view(&mut self, id: i32) {
+        // Vanilla re-examines who sees whom before making the view follow the movement.
+        if self
+            .players
+            .get_mut(&id)
+            .is_some_and(|p| std::mem::take(&mut p.body.moved))
+        {
+            self.reconsider(id);
+            self.reconsider_entities(id);
+        }
+        if let Some(playing) = self.players.get_mut(&id) {
+            track(playing, self.rules.view_distance, &mut self.tickets);
+        }
+    }
+
+    /// One game tick, after packet processing: time, players, latency, then chunk batches
+    /// (`MinecraftServer.tickChildren`).
+    pub fn tick(&mut self) {
+        // The tickets of a chunk that has not arrived yet wait (`purgeStaleTickets`).
+        self.tickets
+            .purge_expired(|pos| !self.chunks.is_pending(pos));
+        self.tick_count = self.tick_count.wrapping_add(1);
+        // `tickChildren`: the clocks first, then the levels.
+        self.tick_clocks();
+        if self.tick_count % 20 == 0
+            && let Ok(time) = encoded(&self.set_time(Vec::new()))
+        {
+            self.broadcast(&time);
+        }
+        // `ServerLevel.tick`: the border, the weather, then the night, before the game time moves.
+        self.border.tick();
+        self.tick_weather();
+        self.tick_night();
+        self.time += 1;
+        self.tick_blocks();
+        self.tick_fluids();
+        // `chunkSource.tick`: the distance manager first, then the random ticks.
+        self.follow_ticking_chunks();
+        self.tick_random();
+        self.tick_mining();
+        // Light first, as `ChunkHolder.broadcastChanges`.
+        self.send_light_changes();
+        // Before the acknowledgments, which drop what the client predicted.
+        self.send_block_changes();
+        self.run_block_events();
+        self.answer_suggestions();
+        for playing in self.players.values_mut() {
+            playing
+                .body
+                .attributes
+                .tick(playing.player.game_mode == GameType::Creative);
+        }
+        self.tick_entities();
+        self.tick_block_entities();
+        for playing in self.players.values_mut() {
+            let held = playing.player.changed_inventory();
+            if held.is_some_and(|inventory| inventory.built > 0) {
+                playing.player.inventory_mut().built = 0;
+            }
+        }
+        self.close_invalid_windows();
+        self.announce_all();
+        self.pick_up_items();
+        self.pick_up_orbs();
+        let turn = self.turn;
+        for (&id, playing) in &mut self.players {
+            // `doTick`, then `updatePlayerPose`.
+            let terrain = Terrain {
+                chunks: &self.chunks,
+                collider: &mut self.collider,
+                load: &mut self.load,
+                check_movement: self.movement_check,
+            };
+            playing.settle_travel(terrain, turn == Some(id));
+            // The restored drift queues up like a packet.
+            if playing.travel.waits() && !self.queue.contains(&id) {
+                self.queue.push_back(id);
+            }
+            playing.settle_appearance();
+            playing.settle_predictions(&self.chunks);
+            playing.loading = playing.loading.saturating_sub(1);
+            playing.ticks += 1;
+            playing.take_xp_delay = playing.take_xp_delay.saturating_sub(1);
+            playing.damage.cooldown = playing.damage.cooldown.saturating_sub(1);
+        }
+        self.tick_sleepers();
+        self.tick_hazards();
+        self.tick_effects();
+        self.tick_eating();
+        self.tick_hunger();
+        self.send_vitals();
+        self.next_turn();
+        self.tick_deaths();
+        self.load = 0;
+        self.latency_ticks += 1;
+        if self.latency_ticks > LATENCY_INTERVAL {
+            self.latency_ticks = 0;
+            let update = encoded(&Clientbound::PlayerInfoUpdate(PlayerInfoUpdate {
+                actions: player_info::UPDATE_LATENCY,
+                players: self.listed().map(|(_, p)| p.info()).collect(),
+            }));
+            if let Ok(update) = update {
+                self.broadcast(&update);
+            }
+        }
+        self.judge_players();
+        for playing in self.players.values_mut() {
+            let batch = playing.chunks.next_batch(playing.chunk_pos(), &self.chunks);
+            if batch.is_empty() {
+                continue;
+            }
+            playing.send(&Clientbound::ChunkBatchStart(packets::ChunkBatchStart {}));
+            let size = VarInt(batch.len() as i32);
+            playing.out.extend(batch.into_iter().map(Out::Chunk));
+            playing.send(&Clientbound::ChunkBatchFinished(
+                packets::ChunkBatchFinished { batch_size: size },
+            ));
+        }
+    }
+
+    /// What the player `id` must receive since the last call.
+    pub fn take_out(&mut self, id: i32) -> Vec<Out> {
+        let playing = self.players.get_mut(&id);
+        playing.map_or_else(Vec::new, |p| std::mem::take(&mut p.out))
+    }
+
+    /// The player `id` leaves the world (`PlayerList.remove`): their chunks are released, the
+    /// others forget them, and their state is returned to be saved.
+    pub fn leave(&mut self, id: i32) -> Option<(u128, Box<Player>)> {
+        // `ServerPlayer.disconnect`.
+        self.wake(id, true);
+        let mut playing = self.players.remove(&id)?;
+        self.listed.retain(|&other| other != id);
+        playing.chunks.leave();
+        if !playing.death.buried {
+            self.tickets.remove_player(playing.ticket);
+        }
+        if let Ok(message) = announcement("multiplayer.player.left", &playing) {
+            self.broadcast(&message);
+        }
+        self.hide(id);
+        self.forget_viewer(id);
+        self.drop_carried(&mut playing);
+        self.leave_containers(&mut playing);
+        // Saved `Motion`: the velocity the server keeps.
+        playing.player.motion = playing.body.velocity;
+        let removed = encoded(&Clientbound::PlayerInfoRemove(PlayerInfoRemove {
+            players: List(vec![Uuid(playing.uuid)]),
+        }));
+        if let Ok(removed) = removed {
+            self.broadcast(&removed);
+        }
+        Some((playing.uuid, playing.player))
+    }
+}
+
+fn difficulty(difficulty: Difficulty) -> packets::Difficulty {
+    match difficulty {
+        Difficulty::Peaceful => packets::Difficulty::Peaceful,
+        Difficulty::Easy => packets::Difficulty::Easy,
+        Difficulty::Normal => packets::Difficulty::Normal,
+        Difficulty::Hard => packets::Difficulty::Hard,
+    }
+}
+
+#[cfg(test)]
+mod container_tests;
+#[cfg(test)]
+mod crafting_tests;
+#[cfg(test)]
+mod tests;

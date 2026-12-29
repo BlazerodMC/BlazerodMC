@@ -1,0 +1,208 @@
+//! The block entities of the containers, barrels, chests and furnaces
+//! (`BaseContainerBlockEntity`, `RandomizableContainerBlockEntity`): what their entry of the
+//! chunk file says.
+
+use blazerod_data::{Block, BlockEntityType};
+use blazerod_nbt::{Compound, Tag};
+
+use crate::furnace::{Furnace, FurnaceKind};
+use crate::inventory::{Slot, Stack, read_slot};
+use crate::player::{codec_int, identifier, number};
+
+/// `getContainerSize` of a barrel and of one chest.
+pub const SLOTS: usize = 27;
+/// `ItemContainerContents.MAX_SIZE`.
+const MAX_CONTENTS: usize = 256;
+
+/// The block entity of a container, `None` for any other block.
+#[must_use]
+pub fn kind(block: Block) -> Option<BlockEntityType> {
+    let name = match block.class() {
+        "BarrelBlock" => "minecraft:barrel",
+        "TrappedChestBlock" => "minecraft:trapped_chest",
+        "ChestBlock" | "CopperChestBlock" | "WeatheringCopperChestBlock" => "minecraft:chest",
+        "FurnaceBlock" => "minecraft:furnace",
+        "BlastFurnaceBlock" => "minecraft:blast_furnace",
+        "SmokerBlock" => "minecraft:smoker",
+        _ => return None,
+    };
+    BlockEntityType::from_name(name)
+}
+
+/// A new entry, of an empty container at `pos`.
+pub(crate) fn entity(kind: BlockEntityType, [x, y, z]: [i32; 3]) -> Compound {
+    let mut entity = Compound::new();
+    entity.insert("id", Tag::String(kind.name().into()));
+    for (key, value) in [("x", x), ("y", y), ("z", z)] {
+        entity.insert(key, Tag::Int(value));
+    }
+    entity.insert("keepPacked", Tag::Byte(0));
+    entity.insert("Items", Tag::List(Vec::new()));
+    let furnaces = ["furnace", "blast_furnace", "smoker"];
+    if furnaces.contains(&kind.name().trim_start_matches("minecraft:")) {
+        Furnace::default().write(&mut entity);
+    }
+    entity
+}
+
+/// `getContainerSize`, of the blocks which keep `Items`.
+pub(crate) fn size(block: Block) -> usize {
+    let name = block.name().trim_start_matches("minecraft:");
+    match name {
+        "ender_chest" => 0,
+        "barrel" => SLOTS,
+        "furnace" | "blast_furnace" | "smoker" => 3,
+        "hopper" | "brewing_stand" => 5,
+        "dispenser" | "dropper" | "crafter" => 9,
+        "chiseled_bookshelf" => 6,
+        _ if name.ends_with("chest") || name.ends_with("shulker_box") => SLOTS,
+        _ if name.ends_with("campfire") => 4,
+        _ if name.ends_with("_shelf") => 3,
+        _ => 0,
+    }
+}
+
+/// The entry of each slot of `Items` which vanilla keeps (`ContainerHelper.loadAllItems`): inside
+/// the container, the last one. One which cannot be read does not take the place of one which can.
+pub(crate) fn listed(block: Block, entity: &Compound) -> Vec<(usize, Slot, &Tag)> {
+    let mut slots: Vec<Option<(Slot, &Tag)>> = vec![None; size(block)];
+    if let Some(Tag::List(items)) = entity.get("Items") {
+        for entry in items {
+            let Tag::Compound(data) = entry else {
+                continue;
+            };
+            // `UNSIGNED_BYTE`, 0 if it is missing.
+            let index = match data.get("Slot") {
+                None => Some(0),
+                Some(tag) => number(tag).map(|slot| usize::from(slot as i64 as u8)),
+            };
+            let Some(kept) = index.and_then(|index| slots.get_mut(index)) else {
+                continue;
+            };
+            let read = read_slot(entry);
+            let readable = matches!(read, Slot::Stack(_));
+            if readable || !matches!(kept, Some((Slot::Stack(_), _))) {
+                *kept = Some((read, entry));
+            }
+        }
+    }
+    let kept = slots.into_iter().enumerate();
+    kept.filter_map(|(index, kept)| kept.map(|(read, entry)| (index, read, entry)))
+        .collect()
+}
+
+/// Whether the items of the container are still to be rolled. A furnace is not a
+/// `RandomizableContainerBlockEntity`: it ignores `LootTable`.
+pub(crate) fn awaits_loot(block: Block, entity: &Compound) -> bool {
+    FurnaceKind::of(block).is_none() && entity.get("LootTable").is_some()
+}
+
+/// The slots of a container. `None` if it has a loot table: its items are not there yet.
+pub(crate) fn read(block: Block, entity: &Compound) -> Option<Box<[Slot]>> {
+    if awaits_loot(block, entity) {
+        return None;
+    }
+    let mut slots = vec![Slot::Empty; size(block)];
+    for (index, read, _) in listed(block, entity) {
+        slots[index] = read;
+    }
+    Some(slots.into())
+}
+
+/// Replaces `Items` with these slots (`ContainerHelper.saveAllItems`). The rest of the entry is
+/// left as it is.
+pub(crate) fn write(entity: &mut Compound, slots: &[Slot]) {
+    let items = slots.iter().zip(0_i8..).filter_map(|(slot, index)| {
+        let mut entry = match slot {
+            Slot::Empty => return None,
+            Slot::Stack(stack) => Stack::entry(stack),
+            // As it came, with its `Slot`.
+            Slot::Unreadable(tag) => return Some(Tag::clone(tag)),
+        };
+        entry.insert("Slot", Tag::Byte(index));
+        Some(Tag::Compound(entry))
+    });
+    entity.insert("Items", Tag::List(items.collect()));
+}
+
+/// The fields which the `components` of a placed stack give to the entry of its container
+/// (`applyComponentsFromItemStack`), or `None` if some of it would be lost: the stack is then not
+/// to be placed. `block_entity_data` is not applied yet.
+pub(crate) fn from_components(block: Block, components: &Compound) -> Option<Compound> {
+    let mut fields = Compound::new();
+    let mut others = Compound::new();
+    for (key, value) in components.iter() {
+        let name = key.to_string_lossy();
+        // A removed component leaves the field at its default.
+        if name.starts_with('!') {
+            continue;
+        }
+        let name = blazerod_protocol::Identifier::parse(&name).ok()?;
+        match name.as_str() {
+            "minecraft:custom_name" => {
+                fields.insert("CustomName", value.clone());
+            }
+            "minecraft:lock" => {
+                fields.insert("lock", value.clone());
+            }
+            "minecraft:container" => {
+                fields.insert("Items", contents(value)?);
+            }
+            // A furnace keeps it as any other component.
+            "minecraft:container_loot" if FurnaceKind::of(block).is_none() => {
+                let Tag::Compound(loot) = value else {
+                    return None;
+                };
+                let table = loot.get("loot_table").filter(|t| identifier(t).is_some())?;
+                fields.insert("LootTable", table.clone());
+                match loot.get("seed").map(number) {
+                    Some(Some(seed)) if seed != 0.0 => {
+                        fields.insert("LootTableSeed", loot.get("seed")?.clone());
+                    }
+                    Some(None) => return None,
+                    _ => {}
+                }
+            }
+            "minecraft:block_entity_data" => return None,
+            _ => {
+                others.insert(key.clone(), value.clone());
+            }
+        }
+    }
+    if !others.is_empty() {
+        fields.insert("components", Tag::Compound(others));
+    }
+    Some(fields)
+}
+
+/// The `Items` of a `container` component (`ItemContainerContents`): what is past the container is
+/// lost in vanilla too.
+fn contents(component: &Tag) -> Option<Tag> {
+    let Tag::List(entries) = component else {
+        return None;
+    };
+    if entries.len() > MAX_CONTENTS {
+        return None;
+    }
+    let mut slots: [Option<Compound>; SLOTS] = std::array::from_fn(|_| None);
+    for entry in entries {
+        let Tag::Compound(entry) = entry else {
+            return None;
+        };
+        let index = entry.get("slot").and_then(codec_int);
+        let index = usize::try_from(index?).ok().filter(|&i| i < MAX_CONTENTS)?;
+        let Some(Tag::Compound(item)) = entry.get("item") else {
+            return None;
+        };
+        if let Some(slot) = slots.get_mut(index) {
+            let mut item = item.clone();
+            item.insert("Slot", Tag::Byte(index as i8));
+            *slot = Some(item);
+        }
+    }
+    let items = slots.into_iter().flatten().map(Tag::Compound);
+    Some(Tag::List(items.collect()))
+}
+
+#[cfg(test)]
+mod tests;

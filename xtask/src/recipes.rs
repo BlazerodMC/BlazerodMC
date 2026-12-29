@@ -1,0 +1,232 @@
+//! The crafting table recipes as tables for `blazerod_data::recipes`: tags resolved, patterns
+//! trimmed, in the order vanilla tries them. Special recipes and the other types are left aside.
+
+use std::fmt::Write;
+
+use serde_json::{Map, Value};
+
+use crate::Result;
+
+/// Fields that are read, or have no effect on crafting. Any other one makes the generation fail.
+const KNOWN: [&str; 12] = [
+    "type",
+    "category",
+    "group",
+    "show_notification",
+    "key",
+    "pattern",
+    "ingredients",
+    "input",
+    "material",
+    "material_count",
+    "add_material_count_to_result",
+    "result",
+];
+
+/// The crafting table types that the engine never matches (`docs/ARCHITECTURE.md`).
+const UNMATCHED: [&str; 11] = [
+    "minecraft:crafting_decorated_pot",
+    "minecraft:crafting_dye",
+    "minecraft:crafting_imbue",
+    "minecraft:crafting_special_bannerduplicate",
+    "minecraft:crafting_special_bookcloning",
+    "minecraft:crafting_special_firework_rocket",
+    "minecraft:crafting_special_firework_star",
+    "minecraft:crafting_special_firework_star_fade",
+    "minecraft:crafting_special_mapextending",
+    "minecraft:crafting_special_repairitem",
+    "minecraft:crafting_special_shielddecoration",
+];
+
+pub(crate) struct Items<'a> {
+    pub(crate) names: &'a [&'a str],
+    pub(crate) tags: &'a Value,
+}
+
+impl Items<'_> {
+    pub(crate) fn id(&self, name: &str) -> Result<usize> {
+        let found = self.names.iter().position(|item| *item == name);
+        Ok(found.ok_or_else(|| format!("unknown item: {name}"))?)
+    }
+
+    /// `Ingredient.CODEC`: an item, a `#…` tag or a list of items.
+    pub(crate) fn ingredient(&self, value: &Value) -> Result<String> {
+        let mut ids = Vec::new();
+        match value {
+            Value::String(name) => match name.strip_prefix('#') {
+                Some(tag) => {
+                    let members = self.tags[tag].as_array();
+                    for id in members.ok_or_else(|| format!("unknown tag: {tag}"))? {
+                        ids.push(id.as_u64().ok_or("identifier expected")? as usize);
+                    }
+                }
+                None => ids.push(self.id(name)?),
+            },
+            Value::Array(names) => {
+                for name in names {
+                    ids.push(self.id(name.as_str().ok_or("item name expected")?)?);
+                }
+            }
+            _ => return Err(format!("unreadable ingredient: {value}").into()),
+        }
+        ids.sort_unstable();
+        ids.dedup();
+        // `air` has ID 0.
+        if ids.first().is_none_or(|&id| id == 0) {
+            return Err(format!("ingredient empty or with air: {value}").into());
+        }
+        let ids: Vec<String> = ids.iter().map(|id| format!("Item({id})")).collect();
+        Ok(format!("&[{}]", ids.join(",")))
+    }
+}
+
+/// `ShapedRecipePattern.unpack`: the pattern without its empty rows and columns.
+fn shaped(items: &Items, recipe: &Value) -> Result<String> {
+    let key = recipe["key"].as_object().ok_or("key expected")?;
+    let rows = recipe["pattern"].as_array().ok_or("pattern expected")?;
+    let rows: Option<Vec<Vec<char>>> = rows
+        .iter()
+        .map(|row| Some(row.as_str()?.chars().collect()))
+        .collect();
+    let rows = rows.ok_or("unreadable pattern line")?;
+    let filled = |x: usize, y: usize| rows[y].get(x).is_some_and(|&c| c != ' ');
+    let columns = 0..rows.iter().map(Vec::len).max().unwrap_or(0);
+    let columns: Vec<usize> = columns
+        .filter(|&x| (0..rows.len()).any(|y| filled(x, y)))
+        .collect();
+    let lines: Vec<usize> = (0..rows.len())
+        .filter(|&y| columns.iter().any(|&x| filled(x, y)))
+        .collect();
+    let (Some(&left), Some(&right)) = (columns.first(), columns.last()) else {
+        return Err("empty pattern".into());
+    };
+    let (top, bottom) = (lines[0], lines[lines.len() - 1]);
+    let (width, height) = (right - left + 1, bottom - top + 1);
+    if width > 3 || height > 3 {
+        return Err("pattern too large".into());
+    }
+    let mut cells = Vec::new();
+    for row in &rows[top..=bottom] {
+        for x in left..=right {
+            let symbol = row.get(x).copied().unwrap_or(' ');
+            cells.push(if symbol == ' ' {
+                "None".to_owned()
+            } else {
+                let value = key.get(&symbol.to_string()).ok_or("symbol without a key")?;
+                format!("Some({})", items.ingredient(value)?)
+            });
+        }
+    }
+    Ok(format!(
+        "Pattern::Shaped {{ width: {width}, height: {height}, cells: &[{}] }}",
+        cells.join(",")
+    ))
+}
+
+/// The two bounds of `material_count`, 1 and 1 if it is missing.
+fn material_count(value: &Value) -> (u64, u64) {
+    match value {
+        Value::Null => (1, 1),
+        Value::Number(_) => {
+            let count = value.as_u64().unwrap_or(1);
+            (count, count)
+        }
+        bounds => (
+            bounds["min"].as_u64().unwrap_or(1),
+            bounds["max"].as_u64().unwrap_or(8),
+        ),
+    }
+}
+
+pub fn generate(
+    recipes: &Map<String, Value>,
+    tags: &Value,
+    remainders: &Value,
+    names: &[&str],
+) -> Result<String> {
+    let items = Items { names, tags };
+    // `ResourceManagerRegistryLoadTask`: per file, `Identifier.compareTo` on the path then the
+    // namespace.
+    let mut sorted: Vec<(String, &str, &str, Value)> = Vec::new();
+    for (name, json) in recipes {
+        let (namespace, path) = name.split_once(':').ok_or("name without a namespace")?;
+        let json = serde_json::from_str(json.as_str().ok_or("JSON expected")?)?;
+        sorted.push((format!("{path}.json"), namespace, name, json));
+    }
+    sorted.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
+
+    let mut code = String::from("// Generated by `cargo xtask vanilla`, do not edit.\n");
+    code.push_str("pub static CRAFTING: &[CraftingRecipe] = &[\n");
+    for (_, _, name, recipe) in &sorted {
+        let kind = recipe["type"].as_str().ok_or("type expected")?;
+        let pattern = match kind {
+            "minecraft:crafting_shaped" => shaped(&items, recipe)?,
+            "minecraft:crafting_shapeless" => {
+                let list = recipe["ingredients"].as_array().ok_or("list expected")?;
+                if !(1..=9).contains(&list.len()) {
+                    return Err(format!("{name}: number of ingredients").into());
+                }
+                let list: Result<Vec<String>> =
+                    list.iter().map(|value| items.ingredient(value)).collect();
+                format!("Pattern::Shapeless(&[{}])", list?.join(","))
+            }
+            "minecraft:crafting_transmute" => {
+                let (min, max) = material_count(&recipe["material_count"]);
+                let add = recipe["add_material_count_to_result"].as_bool();
+                let input = items.ingredient(&recipe["input"])?;
+                format!(
+                    "Pattern::Transmute {{ input: {input}, material: {}, min: {min}, max: {max}, \
+                     add_material_count: {} }}",
+                    items.ingredient(&recipe["material"])?,
+                    add.unwrap_or(false),
+                )
+            }
+            kind if kind.starts_with("minecraft:crafting_") && !UNMATCHED.contains(&kind) => {
+                return Err(format!("{name}: unknown workstation type {kind}").into());
+            }
+            _ => continue,
+        };
+        let fields = recipe.as_object().ok_or("object expected")?;
+        if let Some(field) = fields.keys().find(|key| !KNOWN.contains(&key.as_str())) {
+            return Err(format!("{name}: unknown field {field}").into());
+        }
+        let result = &recipe["result"];
+        let id = result.as_str().or_else(|| result["id"].as_str());
+        let item = match id {
+            Some(id) => format!("Some(Item({}))", items.id(id)?),
+            None if kind == "minecraft:crafting_transmute" => "None".to_owned(),
+            None => return Err(format!("{name}: result without an item").into()),
+        };
+        let count = result["count"].as_u64().unwrap_or(1);
+        // No result component is written: a recipe that has any is refused. The engine bounds the
+        // count by the input's stack: beyond one copy, a transmutation must keep its item.
+        let several = count > 1 || recipe["add_material_count_to_result"] == true;
+        if kind == "minecraft:crafting_transmute" && several && id.is_some() {
+            return Err(format!("{name}: several copies of another item").into());
+        }
+        let output = if result.get("components").is_some() {
+            "None".to_owned()
+        } else {
+            format!("Some(Output {{ item: {item}, count: {count} }})")
+        };
+        writeln!(
+            code,
+            "CraftingRecipe {{ name: {name:?}, pattern: {pattern}, output: {output} }},"
+        )?;
+    }
+    code.push_str("];\n");
+
+    let mut pairs = Vec::new();
+    let remainders = remainders.as_object().ok_or("object expected")?;
+    for (item, remainder) in remainders {
+        let remainder = remainder.as_str().ok_or("name expected")?;
+        pairs.push((items.id(item)?, items.id(remainder)?));
+    }
+    pairs.sort_unstable();
+    code.push_str("static REMAINDERS: &[(Item, Item)] = &[\n");
+    for (item, remainder) in pairs {
+        writeln!(code, "(Item({item}), Item({remainder})),")?;
+    }
+    code.push_str("];\n");
+    Ok(code)
+}

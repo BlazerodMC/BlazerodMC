@@ -1,0 +1,42 @@
+name: CI
+# To save CI minutes, the checks run locally for PRs, and here only after a merge into `main`. A
+# documentation-only commit runs nothing.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cmd:
+          - fmt --check
+          - clippy --all-targets -- -D warnings
+          - test --workspace
+    name: cargo ${{ matrix.cmd }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v6
+        id: java
+        if: ${{ !startsWith(matrix.cmd, 'fmt') }}
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/cache@v6
+        if: ${{ !startsWith(matrix.cmd, 'fmt') }}
+        with:
+          path: .ref/extracted
+          key: vanilla-${{ steps.java.outputs.version }}-${{ hashFiles('xtask/src/extract.rs', 'xtask/java/Extract.java') }}
+      - run: cargo xtask vanilla
+        if: ${{ !startsWith(matrix.cmd, 'fmt') }}
+      - run: cargo ${{ matrix.cmd }}

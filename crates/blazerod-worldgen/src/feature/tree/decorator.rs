@@ -1,0 +1,579 @@
+//! The tree decorators (`TreeDecorator` and its subclasses), which run once the trunk and
+//! the foliage are there. The blocks they set are not checked against the room of the
+//! tree.
+
+use std::collections::{BTreeSet, HashSet};
+
+use blazerod_data::{Block, BlockState};
+use serde_json::Value;
+
+use super::int;
+use crate::{
+    density::LoadError,
+    feature::{
+        Heightmap, Level, Loader, invalid, offset_by, state::StateProvider, survival::STEPS,
+    },
+    random::RandomSource,
+    region::Region,
+};
+
+/// The greatest radius and height accepted for blocks put on the ground: vanilla accepts
+/// any, and its own trees use at most 4.
+const MOST_REACH: i32 = 64;
+
+/// `Direction.Plane.HORIZONTAL` with their names: north, east, south, west.
+const SIDES: [([i32; 3], &str); 4] = [
+    ([0, 0, -1], "north"),
+    ([1, 0, 0], "east"),
+    ([0, 0, 1], "south"),
+    ([-1, 0, 0], "west"),
+];
+
+#[derive(Debug)]
+pub(super) enum Decorator {
+    TrunkVine,
+    /// With the probability of a vine at each side of a leaf.
+    LeaveVine(f32),
+    Cocoa(f32),
+    Beehive(f32),
+    ShelfMushroom(f32),
+    AlterGround(StateProvider),
+    PlaceOnGround {
+        tries: i32,
+        radius: i32,
+        height: i32,
+        provider: StateProvider,
+    },
+    AttachedToLogs {
+        probability: f32,
+        provider: StateProvider,
+        directions: Vec<[i32; 3]>,
+    },
+    AttachedToLeaves {
+        probability: f32,
+        /// No second one so near, across and up.
+        apart: [i32; 2],
+        /// The air needed beyond the leaf.
+        room: i32,
+        provider: StateProvider,
+        directions: Vec<[i32; 3]>,
+    },
+}
+
+/// Positions in the order vanilla's decorators see them: those of a Java `HashSet` of
+/// them, then by height.
+///
+/// Not reproduced: a bucket which gets a ninth entry makes Java grow the table early, or
+/// turn the bucket into a tree, which changes the order. No difference was found with
+/// vanilla's own trees; a data pack with large foliage could differ.
+fn ordered(set: &[[i32; 3]]) -> Vec<[i32; 3]> {
+    let mut buckets = 16_usize;
+    while set.len() > buckets / 4 * 3 {
+        buckets *= 2;
+    }
+    let mut list = set.to_vec();
+    // `Vec3i.hashCode`, spread as `HashMap` does. A bucket keeps the order of insertion.
+    list.sort_by_key(|&[x, y, z]| {
+        let hash = y.wrapping_add(z.wrapping_mul(31)).wrapping_mul(31);
+        let hash = hash.wrapping_add(x) as u32;
+        (y, (hash ^ (hash >> 16)) as usize & (buckets - 1))
+    });
+    list
+}
+
+/// What a tree gives its decorators (`TreeDecorator.Context`).
+pub(super) struct Context<'r, 'a> {
+    region: &'r mut Region<'a>,
+    /// Sorted by height; the logs include what was put under the trunk.
+    logs: Vec<[i32; 3]>,
+    leaves: Vec<[i32; 3]>,
+    /// What the decorators set.
+    set: HashSet<[i32; 3]>,
+}
+
+impl Context<'_, '_> {
+    /// Runs `decorators` over what was built, given as it was set; returns what they set.
+    pub(super) fn run(
+        region: &mut Region<'_>,
+        random: &mut impl RandomSource,
+        decorators: &[Decorator],
+        [logs, leaves]: [&[[i32; 3]]; 2],
+    ) -> HashSet<[i32; 3]> {
+        if decorators.is_empty() {
+            return HashSet::new();
+        }
+        let mut context = Context {
+            logs: ordered(logs),
+            leaves: ordered(leaves),
+            region,
+            set: HashSet::new(),
+        };
+        for decorator in decorators {
+            decorator.place(&mut context, random);
+        }
+        context.set
+    }
+
+    fn set(&mut self, pos: [i32; 3], state: BlockState) -> bool {
+        self.set.insert(pos);
+        self.region.set_block(pos, state, 19)
+    }
+
+    fn air(&self, pos: [i32; 3]) -> bool {
+        self.region.block(pos).air()
+    }
+
+    /// A vine held by the block on its side `face`.
+    fn vine(&mut self, pos: [i32; 3], face: &str) {
+        let vine = Block::VINE.default_state();
+        if let Some(vine) = vine.with_property(face, "true") {
+            self.set(pos, vine);
+        }
+    }
+
+    /// The logs at the lowest height (`getLowestTrunkOrRootOfTree`, without roots).
+    fn base(&self) -> Vec<[i32; 3]> {
+        let lowest = self.logs.first().map(|log| log[1]);
+        let base = self.logs.iter().filter(|log| Some(log[1]) == lowest);
+        base.copied().collect()
+    }
+}
+
+impl Decorator {
+    /// `None` for a decorator which is not written.
+    pub(super) fn from_json(json: &Value, loader: &Loader) -> Result<Option<Self>, LoadError> {
+        let probability = || match json["probability"].as_f64() {
+            Some(p) if (0.0..=1.0).contains(&p) => Ok(p as f32),
+            _ => invalid("tree: invalid probability of a decorator"),
+        };
+        let provider = |key: &str| StateProvider::from_json(&json[key], loader);
+        let directions = || {
+            let step = |name: &Value| STEPS.iter().find(|(step, _)| name == step);
+            let list = json["directions"]
+                .as_array()
+                .filter(|list| !list.is_empty());
+            // Far more than six, with repeats as weights.
+            let list = list.filter(|list| list.len() <= 64);
+            let steps = list.and_then(|l| l.iter().map(|name| step(name).map(|s| s.1)).collect());
+            steps.map_or_else(|| invalid("tree: invalid directions of a decorator"), Ok)
+        };
+        Ok(Some(match crate::feature::kind(json)? {
+            "trunk_vine" => Self::TrunkVine,
+            "leave_vine" => Self::LeaveVine(probability()?),
+            "cocoa" => Self::Cocoa(probability()?),
+            "beehive" => Self::Beehive(probability()?),
+            "alter_ground" => Self::AlterGround(provider("provider")?),
+            "place_on_ground" => {
+                let number = |key: &str, default, least, most| match json.get(key) {
+                    None => Ok(default),
+                    Some(value) => int(value, least, most, key),
+                };
+                Self::PlaceOnGround {
+                    tries: number("tries", 128, 1, i32::MAX)?,
+                    radius: number("radius", 2, 0, MOST_REACH)?,
+                    height: number("height", 1, 0, MOST_REACH)?,
+                    provider: provider("block_state_provider")?,
+                }
+            }
+            "attached_to_logs" => Self::AttachedToLogs {
+                probability: probability()?,
+                provider: provider("block_provider")?,
+                directions: directions()?,
+            },
+            "attached_to_leaves" => {
+                let number = |key: &str, least| int(&json[key], least, 16, key);
+                Self::AttachedToLeaves {
+                    probability: probability()?,
+                    apart: [
+                        number("exclusion_radius_xz", 0)?,
+                        number("exclusion_radius_y", 0)?,
+                    ],
+                    room: number("required_empty_blocks", 1)?,
+                    provider: provider("block_provider")?,
+                    directions: directions()?,
+                }
+            }
+            "shelf_mushroom" => Self::ShelfMushroom(probability()?),
+            "creaking_heart" | "pale_moss" => return Ok(None),
+            other => return invalid(format!("unknown tree decorator {other}")),
+        }))
+    }
+
+    /// The most blocks it looks at, for a tree of at most so many logs and leaves.
+    /// At least 1: each is walked at every placement, whatever there is to decorate.
+    pub(super) fn cost(&self, logs: u64, leaves: u64) -> u64 {
+        let looked = match self {
+            Self::TrunkVine | Self::Cocoa(_) => logs.saturating_mul(4),
+            Self::LeaveVine(_) => leaves.saturating_mul(4 * 6),
+            // Four sides of each log, each with the mushrooms and the water around.
+            Self::ShelfMushroom(_) => logs.saturating_mul(4 * 16),
+            Self::Beehive(_) => logs.saturating_mul(2).saturating_add(leaves),
+            // Nine circles of 21 columns of 6 blocks at most for each log of the base.
+            Self::AlterGround(provider) => {
+                let column = provider.cost().saturating_add(1);
+                logs.saturating_mul(column.saturating_mul(9 * 21 * 6))
+            }
+            Self::PlaceOnGround {
+                tries, provider, ..
+            } => (*tries as u64).saturating_mul(provider.cost().saturating_add(2)),
+            Self::AttachedToLogs { provider, .. } => {
+                logs.saturating_mul(provider.cost().saturating_add(1))
+            }
+            Self::AttachedToLeaves {
+                apart,
+                room,
+                provider,
+                ..
+            } => {
+                let near = (2 * apart[0] + 1).pow(2) as u64;
+                leaves.saturating_mul(provider.cost().saturating_add(*room as u64 + near))
+            }
+        };
+        looked.max(1)
+    }
+
+    pub(super) fn place(&self, context: &mut Context<'_, '_>, random: &mut impl RandomSource) {
+        match self {
+            Self::TrunkVine => trunk_vine(context, random),
+            &Self::LeaveVine(probability) => leave_vine(context, random, probability),
+            &Self::Cocoa(probability) => cocoa(context, random, probability),
+            &Self::Beehive(probability) => beehive(context, random, probability),
+            &Self::ShelfMushroom(probability) => shelf_mushroom(context, random, probability),
+            Self::AlterGround(provider) => alter_ground(context, random, provider),
+            &Self::PlaceOnGround {
+                tries,
+                radius,
+                height,
+                ref provider,
+            } => place_on_ground(context, random, tries, [radius, height], provider),
+            Self::AttachedToLogs {
+                probability,
+                provider,
+                directions,
+            } => {
+                for log in shuffled(&context.logs, random) {
+                    let pos = offset_by(log, pick(directions, random));
+                    if random.next_float() <= *probability && context.air(pos) {
+                        let state = provider.state(context.region, random, pos);
+                        context.set(pos, state);
+                    }
+                }
+            }
+            &Self::AttachedToLeaves {
+                probability,
+                apart,
+                room,
+                ref provider,
+                ref directions,
+            } => {
+                // As (x, z, y), to search a column at once.
+                let mut placed = BTreeSet::new();
+                for leaf in shuffled(&context.leaves, random) {
+                    let step = pick(directions, random);
+                    let pos = offset_by(leaf, step);
+                    let free = |i| context.air(offset_by(leaf, step.map(|s| s * i)));
+                    if !near(&placed, pos, apart)
+                        && random.next_float() < probability
+                        && (1..=room).all(free)
+                    {
+                        placed.insert([pos[0], pos[2], pos[1]]);
+                        let state = provider.state(context.region, random, pos);
+                        context.set(pos, state);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// `Util.shuffle`.
+fn shuffle(list: &mut [[i32; 3]], random: &mut impl RandomSource) {
+    for i in (2..=list.len()).rev() {
+        let other = random.next_int_bounded(i32::try_from(i).unwrap_or(i32::MAX)) as usize;
+        list.swap(i - 1, other);
+    }
+}
+
+fn shuffled(list: &[[i32; 3]], random: &mut impl RandomSource) -> Vec<[i32; 3]> {
+    let mut list = list.to_vec();
+    shuffle(&mut list, random);
+    list
+}
+
+/// `Util.getRandom`, which draws even from a list of one.
+fn pick(directions: &[[i32; 3]], random: &mut impl RandomSource) -> [i32; 3] {
+    directions[random.next_int_bounded(directions.len() as i32) as usize]
+}
+
+/// Whether one of `placed`, as (x, z, y), is within `apart` of `pos`.
+fn near(placed: &BTreeSet<[i32; 3]>, [x, y, z]: [i32; 3], [across, up]: [i32; 2]) -> bool {
+    let column = |dx: i32, dz: i32| {
+        let [x, z] = [x.wrapping_add(dx), z.wrapping_add(dz)];
+        let rows = [x, z, y.saturating_sub(up)]..=[x, z, y.saturating_add(up)];
+        placed.range(rows).next().is_some()
+    };
+    (-across..=across).any(|dx| (-across..=across).any(|dz| column(dx, dz)))
+}
+
+/// `ShelfMushroomDecorator`: on two sides of a standing trunk, near its foot, or along
+/// both sides of a fallen log.
+fn shelf_mushroom(context: &mut Context<'_, '_>, random: &mut impl RandomSource, probability: f32) {
+    if random.next_float() >= probability {
+        return;
+    }
+    let (Some(&first), Some(&last)) = (context.logs.first(), context.logs.last()) else {
+        return;
+    };
+    let fallen = first[1] == last[1];
+    let sides = if !fallen {
+        let side = random.next_int_bounded(4) as usize;
+        [side, (side + 1) % 4]
+    } else if first[0] != last[0] {
+        [0, 2]
+    } else {
+        [1, 3]
+    };
+    for i in 0..context.logs.len() {
+        let log = context.logs[i];
+        if !fallen && !(1..=4).contains(&(log[1] - first[1])) {
+            continue;
+        }
+        for side in sides {
+            if random.next_float() > 0.25 {
+                continue;
+            }
+            let (step, facing) = SIDES[side];
+            if !place_shelf_mushroom(context, random, log, offset_by(log, step), facing, fallen) {
+                continue;
+            }
+            // A standing trunk takes one at each height.
+            if !fallen {
+                break;
+            }
+        }
+    }
+}
+
+/// One mushroom at `pos`, turned away from `log`: not by water, and on a standing trunk
+/// not over another, on a fallen log not beside one.
+fn place_shelf_mushroom(
+    context: &mut Context<'_, '_>,
+    random: &mut impl RandomSource,
+    log: [i32; 3],
+    pos: [i32; 3],
+    facing: &str,
+    fallen: bool,
+) -> bool {
+    let is = |pos, block| context.region.block(pos).block() == block;
+    let beside = |pos, block| {
+        SIDES
+            .iter()
+            .any(|&(step, _)| is(offset_by(pos, step), block))
+    };
+    let wet = is(pos, Block::WATER) || beside(pos, Block::WATER);
+    if !context.region.block(pos).replaceable() || wet {
+        return false;
+    }
+    let taken = if fallen {
+        beside(pos, Block::SHELF_MUSHROOM) || beside(log, Block::SHELF_MUSHROOM)
+    } else {
+        is(offset_by(pos, [0, -1, 0]), Block::SHELF_MUSHROOM)
+    };
+    if taken {
+        return false;
+    }
+    let age = if random.next_int_bounded(2) == 0 {
+        "0"
+    } else {
+        "1"
+    };
+    let state = Block::SHELF_MUSHROOM.default_state();
+    let state = state
+        .with_property("age", age)
+        .and_then(|state| state.with_property("facing", facing));
+    if let Some(state) = state {
+        context.set(pos, state);
+    }
+    true
+}
+
+fn trunk_vine(context: &mut Context<'_, '_>, random: &mut impl RandomSource) {
+    for i in 0..context.logs.len() {
+        let log = context.logs[i];
+        // The vine to the west hangs on its east side, and so on.
+        for (step, face) in [(3, "east"), (1, "west"), (0, "south"), (2, "north")] {
+            if random.next_int_bounded(3) > 0 {
+                let pos = offset_by(log, SIDES[step].0);
+                if context.air(pos) {
+                    context.vine(pos, face);
+                }
+            }
+        }
+    }
+}
+
+fn leave_vine(context: &mut Context<'_, '_>, random: &mut impl RandomSource, probability: f32) {
+    for i in 0..context.leaves.len() {
+        let leaf = context.leaves[i];
+        for (step, face) in [(3, "east"), (1, "west"), (0, "south"), (2, "north")] {
+            if random.next_float() < probability {
+                let mut pos = offset_by(leaf, SIDES[step].0);
+                if context.air(pos) {
+                    // It hangs down for up to four blocks more.
+                    context.vine(pos, face);
+                    for _ in 0..4 {
+                        pos = offset_by(pos, [0, -1, 0]);
+                        if !context.air(pos) {
+                            break;
+                        }
+                        context.vine(pos, face);
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn cocoa(context: &mut Context<'_, '_>, random: &mut impl RandomSource, probability: f32) {
+    if random.next_float() >= probability {
+        return;
+    }
+    let Some(&[_, bottom, _]) = context.logs.first() else {
+        return;
+    };
+    for i in 0..context.logs.len() {
+        let log = context.logs[i];
+        if log[1] - bottom > 2 {
+            continue;
+        }
+        for (side, (_, facing)) in SIDES.iter().enumerate() {
+            if random.next_float() <= 0.25 {
+                // On the other side, turned back to the log.
+                let pos = offset_by(log, SIDES[(side + 2) % 4].0);
+                if context.air(pos) {
+                    let age = ["0", "1", "2"][random.next_int_bounded(3) as usize];
+                    let cocoa = Block::COCOA.default_state().with_property("age", age);
+                    if let Some(cocoa) = cocoa.and_then(|c| c.with_property("facing", facing)) {
+                        context.set(pos, cocoa);
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn beehive(context: &mut Context<'_, '_>, random: &mut impl RandomSource, probability: f32) {
+    let (Some(&first), Some(&last)) = (context.logs.first(), context.logs.last()) else {
+        return;
+    };
+    if random.next_float() >= probability {
+        return;
+    }
+    let y = match context.leaves.first() {
+        Some(leaf) => (leaf[1] - 1).max(first[1] + 1),
+        None => (first[1] + 1 + random.next_int_bounded(3)).min(last[1]),
+    };
+    // Every side but the one behind a nest, which faces south.
+    let mut places: Vec<_> = (context.logs.iter().filter(|log| log[1] == y))
+        .flat_map(|&log| [1, 2, 3].map(|side| offset_by(log, SIDES[side].0)))
+        .collect();
+    shuffle(&mut places, random);
+    let free = |&pos: &[i32; 3]| context.air(pos) && context.air(offset_by(pos, [0, 0, 1]));
+    let Some(pos) = places.into_iter().find(free) else {
+        return;
+    };
+    let nest = Block::BEE_NEST
+        .default_state()
+        .with_property("facing", "south");
+    if let Some(nest) = nest
+        && context.set(pos, nest)
+    {
+        let count = 2 + random.next_int_bounded(2);
+        let bees = (0..count).map(|_| random.next_int_bounded(599)).collect();
+        context.region.set_bees(pos, bees);
+    }
+}
+
+fn alter_ground(
+    context: &mut Context<'_, '_>,
+    random: &mut impl RandomSource,
+    provider: &StateProvider,
+) {
+    for log in context.base() {
+        for corner in [[-1, 0, -1], [2, 0, -1], [-1, 0, 2], [2, 0, 2]] {
+            circle(context, random, provider, offset_by(log, corner));
+        }
+        for _ in 0..5 {
+            let place = random.next_int_bounded(64);
+            let [x, z] = [place % 8, place / 8];
+            if x == 0 || x == 7 || z == 0 || z == 7 {
+                circle(context, random, provider, offset_by(log, [x - 3, 0, z - 3]));
+            }
+        }
+    }
+}
+
+/// A square of five by five without its corners, each column altered once.
+fn circle(
+    context: &mut Context<'_, '_>,
+    random: &mut impl RandomSource,
+    provider: &StateProvider,
+    center: [i32; 3],
+) {
+    for x in -2..=2_i32 {
+        for z in -2..=2_i32 {
+            if x.abs() == 2 && z.abs() == 2 {
+                continue;
+            }
+            for up in (-3..=2).rev() {
+                let pos = offset_by(center, [x, up, z]);
+                if let Some(state) = provider.optional(context.region, random, pos) {
+                    context.set(pos, state);
+                    break;
+                }
+                if up < 0 && !context.air(pos) {
+                    break;
+                }
+            }
+        }
+    }
+}
+
+fn place_on_ground(
+    context: &mut Context<'_, '_>,
+    random: &mut impl RandomSource,
+    tries: i32,
+    [radius, height]: [i32; 2],
+    provider: &StateProvider,
+) {
+    let base = context.base();
+    let Some(&first) = base.first() else {
+        return;
+    };
+    let (mut least, mut most) = (first, first);
+    for pos in base {
+        for axis in [0, 2] {
+            least[axis] = least[axis].min(pos[axis]);
+            most[axis] = most[axis].max(pos[axis]);
+        }
+    }
+    let least = offset_by(least, [-radius, -height, -radius]);
+    let most = offset_by(most, [radius, height, radius]);
+    for _ in 0..tries {
+        let pos = std::array::from_fn(|a| {
+            least[a].wrapping_add(random.next_int_bounded(most[a].wrapping_sub(least[a]) + 1))
+        });
+        let above = offset_by(pos, [0, 1, 0]);
+        let there = context.region.block(above);
+        if (there.air() || there.block() == Block::VINE)
+            && context.region.block(pos).solid_render()
+            && context
+                .region
+                .height(Heightmap::MotionBlockingNoLeaves, pos[0], pos[2])
+                <= above[1]
+        {
+            let state = provider.state(context.region, random, above);
+            context.set(above, state);
+        }
+    }
+}

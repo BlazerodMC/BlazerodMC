@@ -1,0 +1,21 @@
+name: Performance
+description: Something is slow, or uses too much memory or disk
+title: "perf(scope): "
+labels: ["type: performance"]
+body:
+  - type: textarea
+    id: case
+    attributes:
+      label: Case
+      description: What is slow, with how many players, chunks or items.
+    validations: { required: true }
+  - type: textarea
+    id: figures
+    attributes:
+      label: Figures
+      description: The command, the machine, the build profile, and several runs.
+    validations: { required: true }
+  - type: textarea
+    id: target
+    attributes:
+      label: Target

@@ -1,0 +1,78 @@
+diamond_sword[enchantments={sharpness:5}]	ok	41	minecraft:enchantments={"minecraft:sharpness":5}
+diamond_sword[ enchantments = {sharpness:5} , damage=3 ]	ok	56	minecraft:damage=3	minecraft:enchantments={"minecraft:sharpness":5}
+minecraft:diamond_sword[enchantments={"minecraft:sharpness":1,smite:255}]	ok	73	minecraft:enchantments={"minecraft:sharpness":1,"minecraft:smite":255}
+diamond_sword[enchantments={sharpness:0}]	err	27	arguments.item.component.malformed	minecraft:enchantments	Value 0 outside of range [1:255] missed input: {sharpness:0}
+diamond_sword[enchantments={nope:1}]	err	27	arguments.item.component.malformed	minecraft:enchantments	Failed to get element minecraft:nope from registry minecraft:enchantment missed input: {nope:1}
+diamond_sword[enchantments={levels:{sharpness:5}}]	err	27	arguments.item.component.malformed	minecraft:enchantments	Not a number; Failed to get element minecraft:levels from registry minecraft:enchantment missed input: {levels:{sharpness:5}}
+diamond_sword[enchantments=[1]]	err	27	arguments.item.component.malformed	minecraft:enchantments	Not a map: [1]
+enchanted_book[stored_enchantments={mending:1}]	ok	47	minecraft:stored_enchantments={"minecraft:mending":1}
+stick[damage=1]	ok	15	minecraft:damage=1
+stick[damage=-1]	err	13	arguments.item.component.malformed	minecraft:damage	Value must be non-negative: -1
+stick[damage=1b,]	ok	17	minecraft:damage=1
+stick[damage=1.9d]	ok	18	minecraft:damage=1
+stick[damage="1"]	err	13	arguments.item.component.malformed	minecraft:damage	Not a number
+stick[damage=]	err	13	snbt.parser.expected_unquoted_string
+stick[damage=1	err	14	parsing.expected	]
+stick[damage=1x]	err	14	parsing.expected	]
+stick[damage=1 x]	err	15	parsing.expected	]
+stick[damage=1}]	err	14	parsing.expected	]
+stick[damage=1,damage=2]	err	-1	arguments.item.component.repeated	minecraft:damage
+stick[!damage,damage=2]	err	-1	arguments.item.component.repeated	minecraft:damage
+stick[damage=2,!damage]	err	-1	arguments.item.component.repeated	minecraft:damage
+stick[damage={]	err	14	argument.literal.incorrect	"
+stick[damage=01]	err	15	argument.literal.incorrect	.
+stick[max_stack_size=99]	ok	24	minecraft:max_stack_size=99
+stick[max_stack_size=100]	err	21	arguments.item.component.malformed	minecraft:max_stack_size	Value must be within range [1;99]: 100
+stick[max_damage=0]	err	17	arguments.item.component.malformed	minecraft:max_damage	Value must be positive: 0
+stick[max_damage=10,max_stack_size=1,damage=4]	ok	46	minecraft:damage=4	minecraft:max_damage=10	minecraft:max_stack_size=1
+stick[repair_cost=2l]	ok	21	minecraft:repair_cost=2
+stick[unbreakable={}]	ok	21	minecraft:unbreakable={}
+stick[unbreakable=1b]	err	18	arguments.item.component.malformed	minecraft:unbreakable	Not a map: 1b
+stick[item_model="Bad Id"]	err	17	arguments.item.component.malformed	minecraft:item_model	Not a valid resource location: Bad Id Non [a-z0-9/._-] character in path of location: minecraft:Bad Id
+stick[item_model=diamond]	ok	25	minecraft:item_model="minecraft:diamond"
+stick[item_model=5]	err	17	arguments.item.component.malformed	minecraft:item_model	Not a string
+stick[custom_data={b:1,a:"x"}]	ok	30	minecraft:custom_data={a:"x",b:1}
+stick[custom_data='{a:1}']	ok	26	minecraft:custom_data={a:1}
+stick[custom_data=[1]]	err	18	arguments.item.component.malformed	minecraft:custom_data	Failed to parse either. First: Not a compound tag: [1]; Second: Not a string
+stick[custom_data=5]	err	18	arguments.item.component.malformed	minecraft:custom_data	Failed to parse either. First: Not a compound tag: 5; Second: Not a string
+stick[custom_data='7']	err	18	arguments.item.component.malformed	minecraft:custom_data	Failed to parse either. First: Not a compound tag: "7"; Second: Expected compound tag, got 7
+stick[enchantment_glint_override=true]	ok	38	minecraft:enchantment_glint_override=1b
+stick[enchantment_glint_override="true"]	err	33	arguments.item.component.malformed	minecraft:enchantment_glint_override	Not a number
+stick[dyed_color=[1.0f,0.0f,0.5f]]	ok	34	minecraft:dyed_color=-65409
+stick[dyed_color=[1,2]]	err	17	arguments.item.component.malformed	minecraft:dyed_color	Failed to parse either. First: Not a number; Second: Input is not a list of 3 elements
+stick[rarity=epic]	ok	18	minecraft:rarity="epic"
+stick[rarity=Epic]	err	13	arguments.item.component.malformed	minecraft:rarity	Unknown element name: Epic
+stick[damage_type=in_fire]	ok	26	minecraft:damage_type="minecraft:in_fire"
+stick[damage_type="minecraft:nope"]	err	18	arguments.item.component.malformed	minecraft:damage_type	Failed to get element minecraft:nope from registry minecraft:damage_type
+stick[minimum_attack_charge=1.5]	err	28	arguments.item.component.malformed	minecraft:minimum_attack_charge	Value must be within range [0.0;1.0]: 1.5
+stick[potion_duration_scale=-0.5f]	err	28	arguments.item.component.malformed	minecraft:potion_duration_scale	Value must be non-negative: -0.5
+stick[ominous_bottle_amplifier=5]	err	31	arguments.item.component.malformed	minecraft:ominous_bottle_amplifier	Value must be within range [0;4]: 5
+stick[map_id=-4]	ok	16	minecraft:map_id=-4
+stick[intangible_projectile={x:1}]	ok	34	minecraft:intangible_projectile={}
+stick[glider=[]]	err	13	arguments.item.component.malformed	minecraft:glider	Not a map: []
+stick[cat/variant=black]	ok	24	minecraft:cat/variant="minecraft:black"
+stick[dye="red"]	ok	16	minecraft:dye="red"
+stick[salmon/size=large]	ok	24	minecraft:salmon/size="large"
+diamond_sword[enchantments={a:0,sharpness:0,c:1}]	err	27	arguments.item.component.malformed	minecraft:enchantments	Value 0 outside of range [1:255]; Failed to get element minecraft:c from registry minecraft:enchantment; Value 0 outside of range [1:255]; Failed to get element minecraft:a from registry minecraft:enchantment missed input: {a:0,c:1,sharpness:0}
+diamond_sword[enchantments={k1:1,k2:1,k3:1,k4:1,k5:1,k6:1,k7:1,k8:1,k9:1,k10:1,k11:1,k12:1,k13:1}]	err	27	arguments.item.component.malformed	minecraft:enchantments	Failed to get element minecraft:k9 from registry minecraft:enchantment; Failed to get element minecraft:k12 from registry minecraft:enchantment; Failed to get element minecraft:k8 from registry minecraft:enchantment; Failed to get element minecraft:k13 from registry minecraft:enchantment; Failed to get element minecraft:k7 from registry minecraft:enchantment; Failed to get element minecraft:k10 from registry minecraft:enchantment; Failed to get element minecraft:k6 from registry minecraft:enchantment; Failed to get element minecraft:k11 from registry minecraft:enchantment; Failed to get element minecraft:k5 from registry minecraft:enchantment; Failed to get element minecraft:k4 from registry minecraft:enchantment; Failed to get element minecraft:k3 from registry minecraft:enchantment; Failed to get element minecraft:k2 from registry minecraft:enchantment; Failed to get element minecraft:k1 from registry minecraft:enchantment missed input: {k1:1,k10:1,k11:1,k12:1,k13:1,k2:1,k3:1,k4:1,k5:1,k6:1,k7:1,k8:1,k9:1}
+diamond_sword[enchantments={k1:1,k2:1,k3:1,k4:1,k5:1,k6:1,k7:1,k8:1,k9:1,k10:1,k11:1,k12:1}]	err	27	arguments.item.component.malformed	minecraft:enchantments	Failed to get element minecraft:k9 from registry minecraft:enchantment; Failed to get element minecraft:k12 from registry minecraft:enchantment; Failed to get element minecraft:k8 from registry minecraft:enchantment; Failed to get element minecraft:k7 from registry minecraft:enchantment; Failed to get element minecraft:k10 from registry minecraft:enchantment; Failed to get element minecraft:k6 from registry minecraft:enchantment; Failed to get element minecraft:k11 from registry minecraft:enchantment; Failed to get element minecraft:k5 from registry minecraft:enchantment; Failed to get element minecraft:k4 from registry minecraft:enchantment; Failed to get element minecraft:k3 from registry minecraft:enchantment; Failed to get element minecraft:k2 from registry minecraft:enchantment; Failed to get element minecraft:k1 from registry minecraft:enchantment missed input: {k1:1,k10:1,k11:1,k12:1,k2:1,k3:1,k4:1,k5:1,k6:1,k7:1,k8:1,k9:1}
+diamond_sword[enchantments={"Bad:a":1}]	err	27	arguments.item.component.malformed	minecraft:enchantments	Not a valid resource location: Bad:a Non [a-z0-9_.-] character in namespace of identifier: Bad:a missed input: {"Bad:a":1}
+diamond_sword[enchantments={"a b":300}]	err	27	arguments.item.component.malformed	minecraft:enchantments	Value 300 outside of range [1:255]; Not a valid resource location: a b Non [a-z0-9/._-] character in path of location: minecraft:a b missed input: {"a b":300}
+stick[item_model="A:b"]	err	17	arguments.item.component.malformed	minecraft:item_model	Not a valid resource location: A:b Non [a-z0-9_.-] character in namespace of identifier: A:b
+stick[dyed_color="red"]	err	17	arguments.item.component.malformed	minecraft:dyed_color	Failed to parse either. First: Not a number; Second: Not a list: "red"
+stick[dyed_color=["a",1,2,3]]	err	17	arguments.item.component.malformed	minecraft:dyed_color	Not a number
+stick[dyed_color=["a",1]]	err	17	arguments.item.component.malformed	minecraft:dyed_color	Failed to parse either. First: Not a number; Second: Not a number; Input is not a list of 3 elements
+stick[dyed_color=16711680]	ok	26	minecraft:dyed_color=16711680
+stick[custom_data={},!unbreakable]	ok	34	minecraft:custom_data={}	minecraft:unbreakable!
+stick[damage=1,]	ok	16	minecraft:damage=1
+stick[damage=1 , ]	ok	18	minecraft:damage=1
+stick[damage=1,	err	15	arguments.item.component.expected
+stick[damage=	err	13	snbt.parser.expected_unquoted_string
+diamond_sword[enchantments={a:1,b:1,c:1,d:1,e:1,f:1,g:1,h:1,i:1,j:1,k:1,l:1,p:1}]	err	27	arguments.item.component.malformed	minecraft:enchantments	Failed to get element minecraft:p from registry minecraft:enchantment; Failed to get element minecraft:l from registry minecraft:enchantment; Failed to get element minecraft:k from registry minecraft:enchantment; Failed to get element minecraft:j from registry minecraft:enchantment; Failed to get element minecraft:i from registry minecraft:enchantment; Failed to get element minecraft:h from registry minecraft:enchantment; Failed to get element minecraft:g from registry minecraft:enchantment; Failed to get element minecraft:f from registry minecraft:enchantment; Failed to get element minecraft:e from registry minecraft:enchantment; Failed to get element minecraft:d from registry minecraft:enchantment; Failed to get element minecraft:c from registry minecraft:enchantment; Failed to get element minecraft:b from registry minecraft:enchantment; Failed to get element minecraft:a from registry minecraft:enchantment missed input: {a:1,b:1,c:1,d:1,e:1,f:1,g:1,h:1,i:1,j:1,k:1,l:1,p:1}
+stick[item_model="é"]	err	17	arguments.item.component.malformed	minecraft:item_model	Not a valid resource location: é Non [a-z0-9/._-] character in path of location: minecraft:\u00E9
+potion[potion_contents="swiftness"]	ok	35	minecraft:potion_contents={potion:"minecraft:swiftness"}
+potion[potion_contents={potion:"nope"}]	err	23	arguments.item.component.malformed	minecraft:potion_contents	Unknown registry key in ResourceKey[minecraft:root / minecraft:potion]: minecraft:nope
+potion[potion_contents="nope"]	err	23	arguments.item.component.malformed	minecraft:potion_contents	Failed to parse either. First: Not a map: "nope"; Second: Unknown registry key in ResourceKey[minecraft:root / minecraft:potion]: minecraft:nope
+potion[potion_contents={potion:5,custom_color:"a",custom_name:5}]	err	23	arguments.item.component.malformed	minecraft:potion_contents	Not a string; Not a number; Not a string
+potion[potion_contents=[]]	err	23	arguments.item.component.malformed	minecraft:potion_contents	Failed to parse either. First: Not a map: []; Second: Not a string
+potion[potion_contents={potion:"water",nope:1}]	ok	47	minecraft:potion_contents={potion:"minecraft:water"}

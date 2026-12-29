@@ -1,0 +1,237 @@
+//! The box of an entity which is not alive, and how `Entity.move` takes it through the blocks:
+//! items and experience orbs.
+
+use blazerod_data::synced::TAGS;
+use blazerod_data::{Block, BlockState};
+use blazerod_worldgen::random::{LegacyRandom, RandomSource};
+
+use crate::collision::{BlockView, Bounds, Collider, Mover};
+
+/// `getAirDrag`, of both.
+pub(crate) const AIR_DRAG: f32 = 0.98;
+
+#[derive(Debug, Clone)]
+pub struct Body {
+    half_width: f64,
+    height: f64,
+    pub position: [f64; 3],
+    pub velocity: [f64; 3],
+    pub on_ground: bool,
+    pub(crate) horizontal_collision: bool,
+    pub(crate) vertical_collision: bool,
+    pub(crate) fall_distance: f64,
+    /// The block that carries it (`mainSupportingBlockPos`).
+    supporting: Option<[i32; 3]>,
+    on_ground_no_blocks: bool,
+    /// Bounced: the announcement interval starts over (`syncPosition`).
+    pub(crate) sync_position: bool,
+}
+
+impl Body {
+    pub(crate) fn new(width: f64, height: f64, position: [f64; 3], velocity: [f64; 3]) -> Self {
+        Self {
+            half_width: width / 2.0,
+            height,
+            position,
+            velocity,
+            on_ground: false,
+            horizontal_collision: false,
+            vertical_collision: false,
+            fall_distance: 0.0,
+            supporting: None,
+            on_ground_no_blocks: false,
+            sync_position: false,
+        }
+    }
+
+    #[must_use]
+    pub fn bounds(&self) -> Bounds {
+        let [x, y, z] = self.position;
+        Bounds {
+            min: [x - self.half_width, y, z - self.half_width],
+            max: [x + self.half_width, y + self.height, z + self.half_width],
+        }
+    }
+
+    pub(crate) fn mover(&self) -> Mover {
+        Mover {
+            bottom: self.position[1],
+            sneaking: false,
+            snowshoes: false,
+            fall_distance: self.fall_distance,
+        }
+    }
+
+    /// `getOnPos`: the cell `offset` below the feet, in the column of the one that carries.
+    pub(crate) fn below(&self, offset: f32) -> [i32; 3] {
+        let [x, y, z] = self.position;
+        let [below_x, below_y, below_z] = cell([x, y - f64::from(offset), z]);
+        match self.supporting {
+            Some([x, _, z]) => [x, below_y, z],
+            None => [below_x, below_y, below_z],
+        }
+    }
+
+    /// `moveTowardsClosestSpace`, from the middle of the box.
+    pub(crate) fn leave_block(&mut self, world: &impl BlockView, random: &mut LegacyRandom) {
+        let [x, y, z] = self.position;
+        let from = [x, (y + (y + self.height)) / 2.0, z];
+        let at = cell(from);
+        // North, south, west, east, up: axis and step.
+        let sides = [(2, -1), (2, 1), (0, -1), (0, 1), (1, 1)];
+        let (mut axis, mut step, mut closest) = (1, 1, f64::MAX);
+        for (side, by) in sides {
+            let mut next = at;
+            next[side] += by;
+            if state_at(world, next).collision_grid().full_block {
+                continue;
+            }
+            let inside = from[side] - f64::from(at[side]);
+            let distance = if by > 0 { 1.0 - inside } else { inside };
+            if distance < closest {
+                (axis, step, closest) = (side, by, distance);
+            }
+        }
+        let speed = random.next_float() * 0.2 + 0.1;
+        self.velocity = self.velocity.map(|v| v * 0.75);
+        self.velocity[axis] = f64::from(step as f32 * speed);
+    }
+
+    /// `Entity.move`: returns the height covered.
+    pub(crate) fn travel(
+        &mut self,
+        world: &impl BlockView,
+        collider: &mut Collider,
+        stuck: bool,
+        gravity: f64,
+    ) -> f64 {
+        let wanted = self.velocity;
+        if stuck {
+            // `noPhysics`: straight through, and what the last movement touched stays.
+            self.position = [0, 1, 2].map(|a| self.position[a] + wanted[a]);
+            self.horizontal_collision = false;
+            self.vertical_collision = false;
+            return wanted[1];
+        }
+        let mover = self.mover();
+        let out = collider.movement(world, mover, self.bounds(), wanted, self.on_ground, 0.0);
+        if out.applies {
+            self.position = [0, 1, 2].map(|a| self.position[a] + out.movement[a]);
+        }
+        let blocked = |a: usize| (out.movement[a] - wanted[a]).abs() >= f64::from(1.0e-5_f32);
+        let (x, z) = (blocked(0), blocked(2));
+        self.horizontal_collision = x || z;
+        self.vertical_collision = out.vertical_collision;
+        self.on_ground = out.collision_below;
+        self.find_support(world, collider, out.movement);
+        let effect = state_at(world, self.below(0.2));
+        if out.vertical_collision || self.horizontal_collision {
+            self.bounce(effect, [x, z], out.movement[1], gravity);
+        }
+        let factor = f64::from(self.speed_factor(world));
+        self.velocity[0] *= factor;
+        self.velocity[2] *= factor;
+        if out.applies { out.movement[1] } else { 0.0 }
+    }
+
+    /// `checkSupportingBlock`.
+    fn find_support(&mut self, world: &impl BlockView, collider: &mut Collider, by: [f64; 3]) {
+        if !self.on_ground {
+            self.on_ground_no_blocks = false;
+            self.supporting = None;
+            return;
+        }
+        let mut area = self.bounds();
+        area.max[1] = area.min[1];
+        area.min[1] -= 1.0e-6;
+        let mover = self.mover();
+        let mut found = collider.supporting(world, mover, area, self.position);
+        if found.is_some() || self.on_ground_no_blocks {
+            self.supporting = found;
+        } else {
+            let back = area.moved([-by[0], 0.0, -by[2]]);
+            found = collider.supporting(world, mover, back, self.position);
+            self.supporting = found;
+        }
+        self.on_ground_no_blocks = found.is_none();
+    }
+
+    /// `restituteMovementAfterCollisions`: what is not alive only bounces off what is below it.
+    fn bounce(&mut self, effect: BlockState, [x, z]: [bool; 2], covered: f64, gravity: f64) {
+        let [vx, vy, vz] = self.velocity;
+        if x {
+            self.velocity[0] = -vx * 0.0;
+        }
+        if z {
+            self.velocity[2] = -vz * 0.0;
+        }
+        if !self.vertical_collision {
+            return;
+        }
+        let below = self.on_ground;
+        let restitution = if below && -vy > gravity && !suppresses_bounce(effect.block()) {
+            f64::from(effect.block().bounce_restitution() * 0.8)
+        } else {
+            0.0
+        };
+        let (mut compensation, mut drag) = (0.0, 1.0);
+        if restitution > 0.0 {
+            let portion = covered / vy;
+            compensation = portion * gravity;
+            drag = 1.0 + portion * (f64::from(AIR_DRAG) - 1.0);
+            self.sync_position = true;
+        }
+        self.velocity[1] = (compensation - vy) * drag * restitution;
+    }
+
+    /// `getBlockSpeedFactor`.
+    fn speed_factor(&self, world: &impl BlockView) -> f32 {
+        let here = state_at(world, cell(self.position)).block();
+        let factor = here.speed_factor();
+        if matches!(here, Block::WATER | Block::BUBBLE_COLUMN) || factor != 1.0 {
+            factor
+        } else {
+            state_at(world, self.below(0.999_999))
+                .block()
+                .speed_factor()
+        }
+    }
+
+    /// `SlimeBlock.stepOn`, the only one that moves an item.
+    pub(crate) fn step_on(&mut self, world: &impl BlockView, stuck: bool) {
+        let speed = self.velocity[1].abs();
+        let slime = || state_at(world, self.below(0.2)).block() == Block::SLIME_BLOCK;
+        if !stuck && self.on_ground && speed < 0.1 && slime() {
+            let scale = 0.4 + speed * 0.2;
+            self.velocity[0] *= scale;
+            self.velocity[2] *= scale;
+        }
+    }
+
+    /// The fall distance, which only powder snow reads.
+    pub(crate) fn fall(&mut self, covered: f64) {
+        if covered < 0.0 {
+            self.fall_distance -= covered;
+        }
+        if self.on_ground {
+            self.fall_distance = 0.0;
+        }
+    }
+}
+
+pub(crate) fn cell(position: [f64; 3]) -> [i32; 3] {
+    position.map(|c| c.floor() as i32)
+}
+
+pub(crate) fn state_at(world: &impl BlockView, [x, y, z]: [i32; 3]) -> BlockState {
+    let air = Block::AIR.default_state();
+    world.block_state(x, y, z).unwrap_or(air)
+}
+
+/// The tag `suppresses_bounce`.
+fn suppresses_bounce(block: Block) -> bool {
+    TAGS.iter()
+        .filter(|registry| registry.registry == Block::REGISTRY.name)
+        .flat_map(|registry| registry.tags)
+        .any(|(name, ids)| *name == "minecraft:suppresses_bounce" && ids.contains(&block.id()))
+}

@@ -1,0 +1,37 @@
+name: Bug report
+description: Something does not work, or differs from vanilla
+title: "fix(scope): "
+labels: ["type: fix"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: And what should happen instead, in vanilla for example.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start a flat world
+        2. ...
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The commit (`git rev-parse --short HEAD`) and the build profile.
+      placeholder: f9f46394, dist
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The end of `logs/latest.log`. Remove addresses and names you do not want to share.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshots and settings
+      description: Pictures, and the lines of `server.properties` you changed.

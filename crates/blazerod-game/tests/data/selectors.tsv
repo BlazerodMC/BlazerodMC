@@ -1,0 +1,284 @@
+0	1	@s	ok 2 1 true true
+1	1	@s	ok 2 1 true true
+2	1	@s	ok 2 1 true true
+2	0	@s	err 0 argument.entity.selector.not_allowed
+3	1	@s	ok 2 1 true true
+0	1	@a	ok 2 -1 false false
+1	1	@a	err 0 argument.entity.toomany
+2	1	@a	ok 2 -1 false false
+2	0	@a	err 0 argument.entity.selector.not_allowed
+3	1	@a	err 0 argument.player.toomany
+0	1	@p	ok 2 1 false false
+1	1	@p	ok 2 1 false false
+2	1	@p	ok 2 1 false false
+2	0	@p	err 0 argument.entity.selector.not_allowed
+3	1	@p	ok 2 1 false false
+0	1	@r	ok 2 1 false false
+1	1	@r	ok 2 1 false false
+2	1	@r	ok 2 1 false false
+2	0	@r	err 0 argument.entity.selector.not_allowed
+3	1	@r	ok 2 1 false false
+0	1	@e	ok 2 -1 true false
+1	1	@e	err 0 argument.entity.toomany
+2	1	@e	err 0 argument.player.entities
+2	0	@e	err 0 argument.entity.selector.not_allowed
+3	1	@e	err 0 argument.player.toomany
+0	1	@n	ok 2 1 true false
+1	1	@n	ok 2 1 true false
+2	1	@n	err 0 argument.player.entities
+2	0	@n	err 0 argument.entity.selector.not_allowed
+3	1	@n	err 0 argument.player.entities
+0	1	@e[type=player]	ok 15 -1 false false
+1	1	@e[type=player]	err 0 argument.entity.toomany
+2	1	@e[type=player]	ok 15 -1 false false
+2	0	@e[type=player]	err 0 argument.entity.selector.not_allowed
+3	1	@e[type=player]	err 0 argument.player.toomany
+0	1	@e[type=!player]	ok 16 -1 true false
+1	1	@e[type=!player]	err 0 argument.entity.toomany
+2	1	@e[type=!player]	err 0 argument.player.entities
+2	0	@e[type=!player]	err 0 argument.entity.selector.not_allowed
+3	1	@e[type=!player]	err 0 argument.player.toomany
+0	1	@a[type=pig]	ok 12 -1 false false
+1	1	@a[type=pig]	err 0 argument.entity.toomany
+2	1	@a[type=pig]	ok 12 -1 false false
+2	0	@a[type=pig]	err 0 argument.entity.selector.not_allowed
+3	1	@a[type=pig]	err 0 argument.player.toomany
+0	1	@e[type=minecraft:player,limit=1]	ok 33 1 false false
+1	1	@e[type=minecraft:player,limit=1]	ok 33 1 false false
+2	1	@e[type=minecraft:player,limit=1]	ok 33 1 false false
+2	0	@e[type=minecraft:player,limit=1]	err 0 argument.entity.selector.not_allowed
+3	1	@e[type=minecraft:player,limit=1]	ok 33 1 false false
+0	1	@e[limit=1]	ok 11 1 true false
+1	1	@e[limit=1]	ok 11 1 true false
+2	1	@e[limit=1]	err 0 argument.player.entities
+2	0	@e[limit=1]	err 0 argument.entity.selector.not_allowed
+3	1	@e[limit=1]	err 0 argument.player.entities
+0	1	@a[limit=1]	ok 11 1 false false
+1	1	@a[limit=1]	ok 11 1 false false
+2	1	@a[limit=1]	ok 11 1 false false
+2	0	@a[limit=1]	err 0 argument.entity.selector.not_allowed
+3	1	@a[limit=1]	ok 11 1 false false
+0	1	@a[ gamemode = !creative , gamemode=!spectator ]	ok 48 -1 false false
+1	1	@a[ gamemode = !creative , gamemode=!spectator ]	err 0 argument.entity.toomany
+2	1	@a[ gamemode = !creative , gamemode=!spectator ]	ok 48 -1 false false
+2	0	@a[ gamemode = !creative , gamemode=!spectator ]	err 0 argument.entity.selector.not_allowed
+3	1	@a[ gamemode = !creative , gamemode=!spectator ]	err 0 argument.player.toomany
+0	1	@a[name="A b",distance=..10.5]	ok 30 -1 false false
+1	1	@a[name="A b",distance=..10.5]	err 0 argument.entity.toomany
+2	1	@a[name="A b",distance=..10.5]	ok 30 -1 false false
+2	0	@a[name="A b",distance=..10.5]	err 0 argument.entity.selector.not_allowed
+3	1	@a[name="A b",distance=..10.5]	err 0 argument.player.toomany
+0	1	@a[level=1..5,x=1,y=-2.5,z=.5,dx=1,dy=-1,dz=0]	ok 46 -1 false false
+1	1	@a[level=1..5,x=1,y=-2.5,z=.5,dx=1,dy=-1,dz=0]	err 0 argument.entity.toomany
+2	1	@a[level=1..5,x=1,y=-2.5,z=.5,dx=1,dy=-1,dz=0]	ok 46 -1 false false
+2	0	@a[level=1..5,x=1,y=-2.5,z=.5,dx=1,dy=-1,dz=0]	err 0 argument.entity.selector.not_allowed
+3	1	@a[level=1..5,x=1,y=-2.5,z=.5,dx=1,dy=-1,dz=0]	err 0 argument.player.toomany
+0	1	@a[x_rotation=90..-90,y_rotation=..0]	ok 37 -1 false false
+1	1	@a[x_rotation=90..-90,y_rotation=..0]	err 0 argument.entity.toomany
+2	1	@a[x_rotation=90..-90,y_rotation=..0]	ok 37 -1 false false
+2	0	@a[x_rotation=90..-90,y_rotation=..0]	err 0 argument.entity.selector.not_allowed
+3	1	@a[x_rotation=90..-90,y_rotation=..0]	err 0 argument.player.toomany
+0	1	@a[sort=nearest,limit=3]	ok 24 3 false false
+1	1	@a[sort=nearest,limit=3]	err 0 argument.entity.toomany
+2	1	@a[sort=nearest,limit=3]	ok 24 3 false false
+2	0	@a[sort=nearest,limit=3]	err 0 argument.entity.selector.not_allowed
+3	1	@a[sort=nearest,limit=3]	err 0 argument.player.toomany
+0	1	@a[]	ok 4 -1 false false
+1	1	@a[]	err 0 argument.entity.toomany
+2	1	@a[]	ok 4 -1 false false
+2	0	@a[]	err 0 argument.entity.selector.not_allowed
+3	1	@a[]	err 0 argument.player.toomany
+0	1	@a[name=!a,name=!b]	ok 19 -1 false false
+1	1	@a[name=!a,name=!b]	err 0 argument.entity.toomany
+2	1	@a[name=!a,name=!b]	ok 19 -1 false false
+2	0	@a[name=!a,name=!b]	err 0 argument.entity.selector.not_allowed
+3	1	@a[name=!a,name=!b]	err 0 argument.player.toomany
+0	1	Notch	ok 5 1 false false
+1	1	Notch	ok 5 1 false false
+2	1	Notch	ok 5 1 false false
+3	1	Notch	ok 5 1 false false
+0	1	"Not ch"	ok 8 1 false false
+1	1	"Not ch"	ok 8 1 false false
+2	1	"Not ch"	ok 8 1 false false
+3	1	"Not ch"	ok 8 1 false false
+0	1	069a79f4-44e9-4726-a5be-fca90e38aaf5	ok 36 1 true false
+1	1	069a79f4-44e9-4726-a5be-fca90e38aaf5	ok 36 1 true false
+2	1	069a79f4-44e9-4726-a5be-fca90e38aaf5	err 0 argument.player.entities
+3	1	069a79f4-44e9-4726-a5be-fca90e38aaf5	err 0 argument.player.entities
+0	1	1-2-3-4-5	ok 9 1 true false
+1	1	1-2-3-4-5	ok 9 1 true false
+2	1	1-2-3-4-5	err 0 argument.player.entities
+3	1	1-2-3-4-5	err 0 argument.player.entities
+0	1	ThisNameIsFarTooLong	err 0 argument.entity.invalid
+1	1	ThisNameIsFarTooLong	err 0 argument.entity.invalid
+2	1	ThisNameIsFarTooLong	err 0 argument.entity.invalid
+3	1	ThisNameIsFarTooLong	err 0 argument.entity.invalid
+0	1		err 0 argument.entity.invalid
+1	1		err 0 argument.entity.invalid
+2	1		err 0 argument.entity.invalid
+3	1		err 0 argument.entity.invalid
+0	1	@	err 1 argument.entity.selector.missing
+1	1	@	err 1 argument.entity.selector.missing
+2	1	@	err 1 argument.entity.selector.missing
+2	0	@	err 0 argument.entity.selector.not_allowed
+3	1	@	err 1 argument.entity.selector.missing
+0	1	@x	err 1 argument.entity.selector.unknown
+1	1	@x	err 1 argument.entity.selector.unknown
+2	1	@x	err 1 argument.entity.selector.unknown
+2	0	@x	err 0 argument.entity.selector.not_allowed
+3	1	@x	err 1 argument.entity.selector.unknown
+0	1	@a[	err 3 argument.entity.options.unterminated
+1	1	@a[	err 3 argument.entity.options.unterminated
+2	1	@a[	err 3 argument.entity.options.unterminated
+2	0	@a[	err 0 argument.entity.selector.not_allowed
+3	1	@a[	err 3 argument.entity.options.unterminated
+0	1	@a[name	err 3 argument.entity.options.valueless
+1	1	@a[name	err 3 argument.entity.options.valueless
+2	1	@a[name	err 3 argument.entity.options.valueless
+2	0	@a[name	err 0 argument.entity.selector.not_allowed
+3	1	@a[name	err 3 argument.entity.options.valueless
+0	1	@a[name=	err 8 argument.entity.options.unterminated
+1	1	@a[name=	err 8 argument.entity.options.unterminated
+2	1	@a[name=	err 8 argument.entity.options.unterminated
+2	0	@a[name=	err 0 argument.entity.selector.not_allowed
+3	1	@a[name=	err 8 argument.entity.options.unterminated
+0	1	@a[name=a	err 9 argument.entity.options.unterminated
+1	1	@a[name=a	err 9 argument.entity.options.unterminated
+2	1	@a[name=a	err 9 argument.entity.options.unterminated
+2	0	@a[name=a	err 0 argument.entity.selector.not_allowed
+3	1	@a[name=a	err 9 argument.entity.options.unterminated
+0	1	@a[name=a name=b	err 10 argument.entity.options.unterminated
+1	1	@a[name=a name=b	err 10 argument.entity.options.unterminated
+2	1	@a[name=a name=b	err 10 argument.entity.options.unterminated
+2	0	@a[name=a name=b	err 0 argument.entity.selector.not_allowed
+3	1	@a[name=a name=b	err 10 argument.entity.options.unterminated
+0	1	@a[name=a,name=b]	err 10 argument.entity.options.inapplicable
+1	1	@a[name=a,name=b]	err 10 argument.entity.options.inapplicable
+2	1	@a[name=a,name=b]	err 10 argument.entity.options.inapplicable
+2	0	@a[name=a,name=b]	err 0 argument.entity.selector.not_allowed
+3	1	@a[name=a,name=b]	err 10 argument.entity.options.inapplicable
+0	1	@a[name=!a,name=b]	err 16 argument.entity.options.inapplicable
+1	1	@a[name=!a,name=b]	err 16 argument.entity.options.inapplicable
+2	1	@a[name=!a,name=b]	err 16 argument.entity.options.inapplicable
+2	0	@a[name=!a,name=b]	err 0 argument.entity.selector.not_allowed
+3	1	@a[name=!a,name=b]	err 16 argument.entity.options.inapplicable
+0	1	@a[foo=1]	err 3 argument.entity.options.unknown
+1	1	@a[foo=1]	err 3 argument.entity.options.unknown
+2	1	@a[foo=1]	err 3 argument.entity.options.unknown
+2	0	@a[foo=1]	err 0 argument.entity.selector.not_allowed
+3	1	@a[foo=1]	err 3 argument.entity.options.unknown
+0	1	@s[limit=1]	err 3 argument.entity.options.inapplicable
+1	1	@s[limit=1]	err 3 argument.entity.options.inapplicable
+2	1	@s[limit=1]	err 3 argument.entity.options.inapplicable
+2	0	@s[limit=1]	err 0 argument.entity.selector.not_allowed
+3	1	@s[limit=1]	err 3 argument.entity.options.inapplicable
+0	1	@s[sort=random]	err 3 argument.entity.options.inapplicable
+1	1	@s[sort=random]	err 3 argument.entity.options.inapplicable
+2	1	@s[sort=random]	err 3 argument.entity.options.inapplicable
+2	0	@s[sort=random]	err 0 argument.entity.selector.not_allowed
+3	1	@s[sort=random]	err 3 argument.entity.options.inapplicable
+0	1	@a[limit=1,limit=2]	err 11 argument.entity.options.inapplicable
+1	1	@a[limit=1,limit=2]	err 11 argument.entity.options.inapplicable
+2	1	@a[limit=1,limit=2]	err 11 argument.entity.options.inapplicable
+2	0	@a[limit=1,limit=2]	err 0 argument.entity.selector.not_allowed
+3	1	@a[limit=1,limit=2]	err 11 argument.entity.options.inapplicable
+0	1	@a[limit=0]	err 9 argument.entity.options.limit.toosmall
+1	1	@a[limit=0]	err 9 argument.entity.options.limit.toosmall
+2	1	@a[limit=0]	err 9 argument.entity.options.limit.toosmall
+2	0	@a[limit=0]	err 0 argument.entity.selector.not_allowed
+3	1	@a[limit=0]	err 9 argument.entity.options.limit.toosmall
+0	1	@a[limit=x]	err 9 parsing.int.expected
+1	1	@a[limit=x]	err 9 parsing.int.expected
+2	1	@a[limit=x]	err 9 parsing.int.expected
+2	0	@a[limit=x]	err 0 argument.entity.selector.not_allowed
+3	1	@a[limit=x]	err 9 parsing.int.expected
+0	1	@a[sort=up]	err 8 argument.entity.options.sort.irreversible
+1	1	@a[sort=up]	err 8 argument.entity.options.sort.irreversible
+2	1	@a[sort=up]	err 8 argument.entity.options.sort.irreversible
+2	0	@a[sort=up]	err 0 argument.entity.selector.not_allowed
+3	1	@a[sort=up]	err 8 argument.entity.options.sort.irreversible
+0	1	@a[gamemode=x]	err 12 argument.entity.options.mode.invalid
+1	1	@a[gamemode=x]	err 12 argument.entity.options.mode.invalid
+2	1	@a[gamemode=x]	err 12 argument.entity.options.mode.invalid
+2	0	@a[gamemode=x]	err 0 argument.entity.selector.not_allowed
+3	1	@a[gamemode=x]	err 12 argument.entity.options.mode.invalid
+0	1	@a[gamemode=creative,gamemode=spectator]	err 21 argument.entity.options.inapplicable
+1	1	@a[gamemode=creative,gamemode=spectator]	err 21 argument.entity.options.inapplicable
+2	1	@a[gamemode=creative,gamemode=spectator]	err 21 argument.entity.options.inapplicable
+2	0	@a[gamemode=creative,gamemode=spectator]	err 0 argument.entity.selector.not_allowed
+3	1	@a[gamemode=creative,gamemode=spectator]	err 21 argument.entity.options.inapplicable
+0	1	@a[distance=-1]	err 12 argument.entity.options.distance.negative
+1	1	@a[distance=-1]	err 12 argument.entity.options.distance.negative
+2	1	@a[distance=-1]	err 12 argument.entity.options.distance.negative
+2	0	@a[distance=-1]	err 0 argument.entity.selector.not_allowed
+3	1	@a[distance=-1]	err 12 argument.entity.options.distance.negative
+0	1	@a[distance=]	err 12 argument.range.empty
+1	1	@a[distance=]	err 12 argument.range.empty
+2	1	@a[distance=]	err 12 argument.range.empty
+2	0	@a[distance=]	err 0 argument.entity.selector.not_allowed
+3	1	@a[distance=]	err 12 argument.range.empty
+0	1	@a[distance=..]	err 12 argument.range.empty
+1	1	@a[distance=..]	err 12 argument.range.empty
+2	1	@a[distance=..]	err 12 argument.range.empty
+2	0	@a[distance=..]	err 0 argument.entity.selector.not_allowed
+3	1	@a[distance=..]	err 12 argument.range.empty
+0	1	@a[distance=5..1]	err 12 argument.range.swapped
+1	1	@a[distance=5..1]	err 12 argument.range.swapped
+2	1	@a[distance=5..1]	err 12 argument.range.swapped
+2	0	@a[distance=5..1]	err 0 argument.entity.selector.not_allowed
+3	1	@a[distance=5..1]	err 12 argument.range.swapped
+0	1	@a[distance=1-]	err 12 parsing.double.invalid
+1	1	@a[distance=1-]	err 12 parsing.double.invalid
+2	1	@a[distance=1-]	err 12 parsing.double.invalid
+2	0	@a[distance=1-]	err 0 argument.entity.selector.not_allowed
+3	1	@a[distance=1-]	err 12 parsing.double.invalid
+0	1	@a[level=-1]	err 9 argument.entity.options.level.negative
+1	1	@a[level=-1]	err 9 argument.entity.options.level.negative
+2	1	@a[level=-1]	err 9 argument.entity.options.level.negative
+2	0	@a[level=-1]	err 0 argument.entity.selector.not_allowed
+3	1	@a[level=-1]	err 9 argument.entity.options.level.negative
+0	1	@a[level=1.5]	err 9 parsing.int.invalid
+1	1	@a[level=1.5]	err 9 parsing.int.invalid
+2	1	@a[level=1.5]	err 9 parsing.int.invalid
+2	0	@a[level=1.5]	err 0 argument.entity.selector.not_allowed
+3	1	@a[level=1.5]	err 9 parsing.int.invalid
+0	1	@a[x=]	err 5 parsing.double.expected
+1	1	@a[x=]	err 5 parsing.double.expected
+2	1	@a[x=]	err 5 parsing.double.expected
+2	0	@a[x=]	err 0 argument.entity.selector.not_allowed
+3	1	@a[x=]	err 5 parsing.double.expected
+0	1	@a[x=a]	err 5 parsing.double.expected
+1	1	@a[x=a]	err 5 parsing.double.expected
+2	1	@a[x=a]	err 5 parsing.double.expected
+2	0	@a[x=a]	err 0 argument.entity.selector.not_allowed
+3	1	@a[x=a]	err 5 parsing.double.expected
+0	1	@a[x=1,x=2]	err 7 argument.entity.options.inapplicable
+1	1	@a[x=1,x=2]	err 7 argument.entity.options.inapplicable
+2	1	@a[x=1,x=2]	err 7 argument.entity.options.inapplicable
+2	0	@a[x=1,x=2]	err 0 argument.entity.selector.not_allowed
+3	1	@a[x=1,x=2]	err 7 argument.entity.options.inapplicable
+0	1	@e[type=nothing]	err 8 argument.entity.options.type.invalid
+1	1	@e[type=nothing]	err 8 argument.entity.options.type.invalid
+2	1	@e[type=nothing]	err 8 argument.entity.options.type.invalid
+2	0	@e[type=nothing]	err 0 argument.entity.selector.not_allowed
+3	1	@e[type=nothing]	err 8 argument.entity.options.type.invalid
+0	1	@e[type=#pig]	ok 13 -1 true false
+1	1	@e[type=#pig]	err 0 argument.entity.toomany
+2	1	@e[type=#pig]	err 0 argument.player.entities
+2	0	@e[type=#pig]	err 0 argument.entity.selector.not_allowed
+3	1	@e[type=#pig]	err 0 argument.player.toomany
+0	1	@e[type=Pig]	err 8 argument.entity.options.type.invalid
+1	1	@e[type=Pig]	err 8 argument.entity.options.type.invalid
+2	1	@e[type=Pig]	err 8 argument.entity.options.type.invalid
+2	0	@e[type=Pig]	err 0 argument.entity.selector.not_allowed
+3	1	@e[type=Pig]	err 8 argument.entity.options.type.invalid
+0	1	@e[type=!pig,type=pig]	err 18 argument.entity.options.inapplicable
+1	1	@e[type=!pig,type=pig]	err 18 argument.entity.options.inapplicable
+2	1	@e[type=!pig,type=pig]	err 18 argument.entity.options.inapplicable
+2	0	@e[type=!pig,type=pig]	err 0 argument.entity.selector.not_allowed
+3	1	@e[type=!pig,type=pig]	err 18 argument.entity.options.inapplicable
+0	1	@a[name=a]x	ok 10 -1 false false
+1	1	@a[name=a]x	err 0 argument.entity.toomany
+2	1	@a[name=a]x	ok 10 -1 false false
+2	0	@a[name=a]x	err 0 argument.entity.selector.not_allowed
+3	1	@a[name=a]x	err 0 argument.player.toomany

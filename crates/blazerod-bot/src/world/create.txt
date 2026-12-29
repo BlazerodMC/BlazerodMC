@@ -1,0 +1,71 @@
+gamerule spawn_mobs false
+gamerule random_tick_speed 0
+gamerule advance_time false
+gamerule advance_weather false
+gamerule respawn_radius 0
+forceload add -160 -160 159 -1
+forceload add -160 0 159 159
+fill -24 150 -24 23 150 23 minecraft:stone
+# Far from the players, whose light they must not reach: what will wait for a tick. The fluids
+# are walled in.
+fill 118 199 118 122 201 122 minecraft:stone
+fill 119 200 119 121 200 121 minecraft:air
+fill -122 199 -122 -118 201 -118 minecraft:stone
+fill -121 200 -121 -119 200 -119 minecraft:air
+fill -122 199 118 -118 199 122 minecraft:stone
+fill 118 199 -122 125 199 -118 minecraft:stone
+setworldspawn 0 151 0
+setblock 2 151 2 minecraft:chest[facing=north]{Items:[{Slot:0b,id:"minecraft:diamond",count:5},{Slot:13b,id:"minecraft:stone",count:64,components:{"minecraft:custom_name":"Rocks"}},{Slot:26b,id:"minecraft:diamond_sword",count:1,components:{"minecraft:enchantments":{"minecraft:sharpness":3},"minecraft:damage":7}}]}
+setblock 4 151 2 minecraft:barrel{Items:[{Slot:0b,id:"minecraft:apple",count:3}]}
+setblock 6 151 2 minecraft:furnace{Items:[{Slot:0b,id:"minecraft:iron_ore",count:2},{Slot:1b,id:"minecraft:coal",count:1}]}
+setblock 8 151 2 minecraft:shulker_box{Items:[{Slot:0b,id:"minecraft:emerald",count:9}]}
+setblock 10 151 2 minecraft:hopper{Items:[{Slot:4b,id:"minecraft:arrow",count:7}]}
+setblock 12 151 2 minecraft:brewing_stand
+setblock 14 151 2 minecraft:jukebox{RecordItem:{id:"minecraft:music_disc_cat",count:1}}
+setblock -2 151 2 minecraft:oak_sign{front_text:{messages:["one","two","",""],color:"red",has_glowing_text:1b},is_waxed:1b}
+setblock -6 151 2 minecraft:campfire{Items:[{Slot:0b,id:"minecraft:beef",count:1}]}
+setblock -8 151 2 minecraft:decorated_pot{item:{id:"minecraft:stick",count:4}}
+setblock -10 151 2 minecraft:lectern
+setblock -12 151 2 minecraft:bell
+setblock -14 151 2 minecraft:composter[level=3]
+setblock -16 151 2 minecraft:red_bed[part=foot,facing=south]
+setblock -16 151 3 minecraft:red_bed[part=head,facing=south]
+setblock -18 151 2 minecraft:lightning_rod
+setblock 16 151 2 minecraft:lodestone
+setblock 18 151 2 minecraft:bee_nest
+setblock 20 151 2 minecraft:beacon
+setblock 2 151 -4 minecraft:spawner{SpawnData:{entity:{id:"minecraft:pig"}}}
+setblock 4 151 -4 minecraft:command_block{Command:"say hi"}
+setblock 6 151 -4 minecraft:white_banner{patterns:[{pattern:"minecraft:creeper",color:"red"}]}
+setblock 8 151 -4 minecraft:enchanting_table{CustomName:"Magic"}
+setblock 10 151 -4 minecraft:glowstone
+setblock -2 151 -4 minecraft:oak_door[half=lower,facing=south]
+setblock -2 152 -4 minecraft:oak_door[half=upper,facing=south]
+setblock 12 150 -12 minecraft:sand
+setblock 12 151 -12 minecraft:cactus
+fill 0 151 6 3 151 6 minecraft:dirt
+fill 18 151 18 22 151 22 minecraft:stone
+fill 19 151 19 21 151 21 minecraft:air
+fill -22 151 -22 -18 151 -18 minecraft:stone
+fill -21 151 -21 -19 151 -19 minecraft:air
+summon minecraft:item 6.5 151.0 -8.5 {Item:{id:"minecraft:diamond",count:3},PickupDelay:32767}
+summon minecraft:item 40.5 200.0 40.5 {Item:{id:"minecraft:stick",count:2},NoGravity:1b,PickupDelay:32767}
+summon minecraft:armor_stand 8.5 151.0 -8.5 {CustomName:"Stand",equipment:{head:{id:"minecraft:golden_helmet",count:1}}}
+summon minecraft:pig 10.5 151.0 -8.5 {NoAI:1b,CustomName:"Porky",PersistenceRequired:1b}
+summon minecraft:chest_minecart 12.5 151.0 -8.5 {Items:[{Slot:0b,id:"minecraft:bread",count:2}]}
+summon minecraft:oak_boat 14.5 151.0 -8.5
+summon minecraft:experience_orb -8.5 151.0 -8.5 {Value:7}
+summon minecraft:text_display -10.5 152.0 -8.5 {text:"Hello"}
+summon minecraft:marker -12.5 151.0 -8.5 {data:{a:1}}
+setblock -14 151 -8 minecraft:stone
+summon minecraft:item_frame -14 151 -7 {block_pos:[-14,151,-7],Facing:3b,Item:{id:"minecraft:compass",count:1}}
+scoreboard objectives add kills dummy
+scoreboard players set Alice kills 3
+team add red
+bossbar add minecraft:test "Bar"
+data modify storage minecraft:test value set value {a:1,list:[1b,2b]}
+worldborder center 0 0
+worldborder set 2000
+time set 1000
+weather rain 100000
+random value 1..100 minecraft:test

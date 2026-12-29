@@ -1,0 +1,437 @@
+//! The window a player has open over their inventory (`ServerPlayer.openMenu`,
+//! `closeContainer`, `AbstractContainerMenu.stillValid`): a crafting table's, or that of a
+//! barrel or a chest (`ChestMenu`).
+
+use blazerod_data::{Block, BlockState, properties};
+use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::clientbound::{ContainerClose, ContainerSetData, OpenScreen};
+use blazerod_protocol::{BlockPos, RawNbt, VarInt};
+use blazerod_text::{Color, Text};
+use blazerod_world::save::GameType;
+use blazerod_worldgen::random::RandomSource;
+
+use super::place::BLOCKS_SOURCE;
+use super::{Game, Playing, system_overlay};
+use crate::block::connected;
+use crate::collision::BlockView;
+use crate::container;
+use crate::furnace::{FurnaceKind, RESULT};
+use crate::inventory::Slot;
+use crate::loaded_chunks::LoadedChunks;
+
+/// `minecraft:crafting` in the `minecraft:menu` registry (`reports/registries.json`).
+const CRAFTING_MENU: i32 = 13;
+/// `minecraft:generic_9x3` and `minecraft:generic_9x6`, there too.
+const CHEST_MENU: i32 = 2;
+const DOUBLE_CHEST_MENU: i32 = 5;
+/// `minecraft:furnace`, `minecraft:blast_furnace` and `minecraft:smoker`, there too.
+const FURNACE_MENU: i32 = 15;
+const BLAST_FURNACE_MENU: i32 = 11;
+const SMOKER_MENU: i32 = 23;
+/// `AbstractContainerMenu.stillValid`: how much farther than a click a window stays open.
+const STILL_VALID_BUFFER: f64 = 4.0;
+
+#[derive(Debug, Default)]
+pub(super) struct Window {
+    /// `containerCounter`: the ID of the last window opened, 1 to 100.
+    counter: i32,
+    open: Option<Open>,
+    /// Closed, their containers not yet told ([`Game::settle_openers`]).
+    closed: Vec<Open>,
+    /// The values of the open furnace as the client has them.
+    data: Option<[i32; 4]>,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum Open {
+    Table(BlockPos),
+    /// The containers shown, the right half of a double chest first, and their block.
+    Container {
+        first: BlockPos,
+        second: Option<BlockPos>,
+        block: Block,
+    },
+}
+
+impl Open {
+    fn parts(self) -> (Block, [Option<BlockPos>; 2]) {
+        match self {
+            Self::Table(pos) => (Block::CRAFTING_TABLE, [Some(pos), None]),
+            Self::Container {
+                first,
+                second,
+                block,
+            } => (block, [Some(first), second]),
+        }
+    }
+}
+
+impl Playing {
+    /// The ID of the open window, 0 for the inventory.
+    pub(super) fn window_id(&self) -> i32 {
+        match self.window.open {
+            Some(_) => self.window.counter,
+            None => 0,
+        }
+    }
+
+    /// `AbstractContainerMenu.stillValid`: the blocks are still there and close enough. The
+    /// window of the inventory always is.
+    pub(super) fn window_valid(&self, chunks: &LoadedChunks) -> bool {
+        let Some(open) = self.window.open else {
+            return true;
+        };
+        let (block, at) = open.parts();
+        at.into_iter().flatten().all(|pos| {
+            let there = chunks.block_state(pos.x, pos.y, pos.z);
+            // A container put in its place with a loot table still to roll has no slots to show.
+            let entity = chunks.block_entity([pos.x, pos.y, pos.z]);
+            there.is_some_and(|state| state.block() == block)
+                && entity.is_none_or(|entity| !container::awaits_loot(block, entity))
+                && self.in_range(pos, STILL_VALID_BUFFER)
+        })
+    }
+
+    /// The open window is closed (`doCloseContainer`): its stacks go back into the inventory.
+    pub(super) fn forget_window(&mut self) {
+        if let Some(open) = self.window.open.take() {
+            self.window.closed.push(open);
+            self.body.equipment.show_window(0);
+        }
+    }
+}
+
+/// The containers which a click on the one at `pos` opens, the right half of a double chest
+/// first (`ChestBlock.combine`). `None` for a chest under a block which conducts redstone, or
+/// whose other half is.
+fn halves(
+    chunks: &LoadedChunks,
+    pos: BlockPos,
+    state: BlockState,
+) -> Option<(BlockPos, Option<BlockPos>)> {
+    // A barrel and a furnace open under anything.
+    if state.block().class() == "BarrelBlock" || FurnaceKind::of(state.block()).is_some() {
+        return Some((pos, None));
+    }
+    let blocked = |at: BlockPos| {
+        let above = chunks.block_state(at.x, at.y + 1, at.z);
+        above.is_some_and(BlockState::redstone_conductor)
+    };
+    if blocked(pos) {
+        return None;
+    }
+    let (kind, towards) = connected(state)?;
+    if kind == properties::Type::Single {
+        return Some((pos, None));
+    }
+    let [x, y, z] = towards.from([pos.x, pos.y, pos.z]);
+    let other = BlockPos { x, y, z };
+    let joined = chunks.block_state(x, y, z).is_some_and(|beside| {
+        beside.block() == state.block()
+            && connected(beside).is_some_and(|(half, back)| {
+                half != properties::Type::Single && half != kind && back == towards.opposite()
+            })
+    });
+    if !joined {
+        return Some((pos, None));
+    }
+    if blocked(other) {
+        return None;
+    }
+    Some(match kind {
+        properties::Type::Right => (pos, Some(other)),
+        _ => (other, Some(pos)),
+    })
+}
+
+/// `CustomName` of the entry of a container, if it reads as a component.
+fn custom_name(entity: Option<&Compound>) -> Option<Text> {
+    Text::from_nbt(entity?.get("CustomName")?).0
+}
+
+/// Whether the entry has a lock (`LockCode.NO_LOCK` is an empty predicate). The predicate is not
+/// evaluated: nothing unlocks.
+fn locked(entity: Option<&Compound>) -> bool {
+    let lock = entity.and_then(|entity| entity.get("lock"));
+    lock.is_some_and(|lock| !matches!(lock, Tag::Compound(lock) if lock.is_empty()))
+}
+
+impl Game {
+    /// `openMenu` of the crafting table at `pos` (`CraftingTableBlock.useWithoutItem`).
+    pub(super) fn open_table(&mut self, id: i32, pos: BlockPos) {
+        let title = Text::translatable("container.crafting");
+        self.open_menu(id, CRAFTING_MENU, &title, Open::Table(pos), &mut []);
+    }
+
+    /// `useWithoutItem` of a barrel or a chest.
+    pub(super) fn open_container(&mut self, id: i32, pos: BlockPos, state: BlockState) {
+        let Some((first, second)) = halves(&self.chunks, pos, state) else {
+            return;
+        };
+        let at = |pos: BlockPos| [pos.x, pos.y, pos.z];
+        let entity = |pos| self.chunks.block_entity(at(pos));
+        let mut entities = vec![entity(first)];
+        entities.extend(second.map(entity));
+        let name = entities.iter().find_map(|&entity| custom_name(entity));
+        let furnace = FurnaceKind::of(state.block());
+        let title = name.unwrap_or_else(|| {
+            Text::translatable(match (furnace, state.block().class()) {
+                (Some(FurnaceKind::Furnace), _) => "container.furnace",
+                (Some(FurnaceKind::BlastFurnace), _) => "container.blast_furnace",
+                (Some(FurnaceKind::Smoker), _) => "container.smoker",
+                _ if second.is_some() => "container.chestDouble",
+                (None, "BarrelBlock") => "container.barrel",
+                (None, _) => "container.chest",
+            })
+        });
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let spectator = playing.player.game_mode == GameType::Spectator;
+        if !spectator && entities.iter().any(|&entity| locked(entity)) {
+            // From between the halves of a double chest.
+            let mut centre = at(first).map(|c| f64::from(c) + 0.5);
+            let beside = second.and_then(|_| self.chunks.block_state(first.x, first.y, first.z));
+            if let Some((_, towards)) = beside.and_then(connected) {
+                for (centre, step) in centre.iter_mut().zip(towards.from([0; 3])) {
+                    *centre += f64::from(step) / 2.0;
+                }
+            }
+            let message = Text::translatable("container.isLocked").arg(title);
+            if let Ok(out) = system_overlay(&message) {
+                playing.out.push(out);
+            }
+            if let Some(sound) = openers::sound("minecraft:block.chest.locked") {
+                self.play_sound(None, centre, sound, BLOCKS_SOURCE, 1.0, 1.0);
+            }
+            return;
+        }
+        let mut held = Vec::new();
+        for pos in [Some(first), second].into_iter().flatten() {
+            let Some(slots) = self.chunks.container(at(pos)) else {
+                // A loot table: it cannot be rolled yet, and nothing of it is to be lost.
+                if spectator {
+                    let message = Text::translatable("container.spectatorCantOpen");
+                    if let Ok(out) = system_overlay(&message.color(Color::RED)) {
+                        playing.out.push(out);
+                    }
+                }
+                log::debug!("The loot table of {pos:?} is not rolled: it stays shut");
+                return;
+            };
+            held.extend_from_slice(slots);
+        }
+        let menu = match (furnace, second) {
+            (Some(FurnaceKind::Furnace), _) => FURNACE_MENU,
+            (Some(FurnaceKind::BlastFurnace), _) => BLAST_FURNACE_MENU,
+            (Some(FurnaceKind::Smoker), _) => SMOKER_MENU,
+            (None, Some(_)) => DOUBLE_CHEST_MENU,
+            (None, None) => CHEST_MENU,
+        };
+        let open = Open::Container {
+            first,
+            second,
+            block: state.block(),
+        };
+        self.open_menu(id, menu, &title, open, &mut held);
+        self.share_containers(open, &held);
+    }
+
+    /// `ServerPlayer.openMenu`, `held` being what the containers shown hold.
+    fn open_menu(&mut self, id: i32, menu: i32, title: &Text, open: Open, held: &mut [Slot]) {
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let mut bytes = Vec::new();
+        if blazerod_nbt::write_network(Some(&title.to_nbt()), &mut bytes).is_err() {
+            return;
+        }
+        // `openMenu` closes the window already open first, and says so.
+        if playing.window.open.is_some() {
+            playing.send(&Clientbound::ContainerClose(ContainerClose {
+                container_id: VarInt(playing.window.counter),
+            }));
+            if let Some(old) = playing.window.open.take() {
+                playing.window.closed.push(old);
+            }
+        }
+        // The containers are told as the menu is made, before the client is told of it.
+        self.settle_openers(id);
+        self.start_open(id, open);
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let selected = playing.player.selected_slot.into();
+        let inventory = playing.player.inventory_mut();
+        let left = match open {
+            Open::Table(_) => inventory.open_table(selected),
+            Open::Container { block, .. } => {
+                let left = inventory.open_container(selected, held);
+                inventory.furnace = FurnaceKind::of(block);
+                left
+            }
+        };
+        for stack in left {
+            playing.drop_item(stack, false);
+        }
+        playing.window.counter = playing.window.counter % 100 + 1;
+        playing.window.open = Some(open);
+        playing.window.data = None;
+        let container_id = VarInt(playing.window.counter);
+        playing.send(&Clientbound::OpenScreen(OpenScreen {
+            container_id,
+            menu: VarInt(menu),
+            title: RawNbt(&bytes),
+        }));
+        playing.body.equipment.show_window(container_id.0);
+        self.spawn_tosses(id);
+    }
+
+    /// Puts `held` in the containers of `open`. True if what one of them holds changed.
+    fn share_containers(&mut self, open: Open, held: &[Slot]) -> bool {
+        let (_, at) = open.parts();
+        let halves = at.into_iter().flatten().zip(held.chunks(container::SLOTS));
+        halves.fold(false, |changed, (pos, slots)| {
+            self.chunks.set_container([pos.x, pos.y, pos.z], slots) || changed
+        })
+    }
+
+    /// Before a click of `id`: their window gets what its containers hold now.
+    pub(super) fn show_containers(&mut self, id: i32) {
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let Some(open @ Open::Container { .. }) = playing.window.open else {
+            return;
+        };
+        if !playing.window_valid(&self.chunks) {
+            return;
+        }
+        let mut held = Vec::new();
+        for pos in open.parts().1.into_iter().flatten() {
+            let slots = self.chunks.container([pos.x, pos.y, pos.z]);
+            held.extend_from_slice(slots.unwrap_or_default());
+        }
+        playing.player.inventory_mut().show_container(&mut held);
+        self.share_containers(open, &held);
+    }
+
+    /// After a click of `id`: what their window holds goes back into the containers, and those
+    /// who look into one of them see it.
+    pub(super) fn keep_containers(&mut self, id: i32) {
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let Some(open @ Open::Container { .. }) = playing.window.open else {
+            return;
+        };
+        if !playing.window_valid(&self.chunks) {
+            return;
+        }
+        let held = playing.player.inventory_mut().container_slots().to_vec();
+        let (block, at) = open.parts();
+        // What leaves the result slot of a furnace pays its experience (`FurnaceResultSlot`).
+        let furnace = FurnaceKind::of(block).and(at[0]);
+        let furnace = furnace.map(|pos| [pos.x, pos.y, pos.z]);
+        let count = |slot: Option<&Slot>| match slot {
+            Some(Slot::Stack(stack)) => stack.count,
+            _ => 0,
+        };
+        let taken = furnace.filter(|&pos| {
+            let was = self.chunks.container(pos).and_then(|held| held.get(RESULT));
+            count(was) > count(held.get(RESULT))
+        });
+        if !self.share_containers(open, &held) {
+            return;
+        }
+        if let Some(pos) = taken {
+            self.award_furnace(id, pos);
+        }
+        self.show_to_viewers(at, Some(id));
+    }
+
+    /// Those who look into one of the containers `at`, but `except`, see what it holds now.
+    pub(super) fn show_to_viewers(&mut self, at: [Option<BlockPos>; 2], except: Option<i32>) {
+        let watches = |open: Open| {
+            let theirs = open.parts().1;
+            theirs.iter().flatten().any(|pos| at.contains(&Some(*pos)))
+        };
+        let others = self.players.iter().filter(|&(&other, playing)| {
+            Some(other) != except && playing.window.open.is_some_and(watches)
+        });
+        for other in others.map(|(&other, _)| other).collect::<Vec<_>>() {
+            self.show_containers(other);
+            if let Some(playing) = self.players.get_mut(&other) {
+                playing.body.equipment.touch();
+                playing.body.equipment.refresh();
+            }
+        }
+    }
+
+    /// `awardUsedRecipesAndPopExperience`: the orbs appear where the one who takes stands.
+    fn award_furnace(&mut self, id: i32, pos: [i32; 3]) {
+        let random = &mut self.entities.random;
+        let points = self.chunks.furnace_experience(pos, || random.next_float());
+        if let Some(playing) = self.players.get(&id) {
+            let at = playing.player.position;
+            self.award_experience(at, [0.0; 3], points);
+        }
+    }
+
+    /// `broadcastChanges` of the values of the open furnaces: all of them when the window opens,
+    /// then those which change.
+    pub(super) fn send_furnace_data(&mut self) {
+        for playing in self.players.values_mut() {
+            let Some(Open::Container { first, block, .. }) = playing.window.open else {
+                continue;
+            };
+            if FurnaceKind::of(block).is_none() {
+                continue;
+            }
+            let pos = [first.x, first.y, first.z];
+            let Some(now) = self.chunks.furnace_data(pos) else {
+                continue;
+            };
+            let was = playing.window.data.replace(now);
+            let container_id = VarInt(playing.window.counter);
+            for (id, value) in (0..).zip(now) {
+                if was.is_none_or(|was| was[usize::from(id as u16)] != value) {
+                    playing.send(&Clientbound::ContainerSetData(ContainerSetData {
+                        container_id,
+                        id,
+                        value: value as i16,
+                    }));
+                }
+            }
+        }
+    }
+
+    /// `ServerPlayer.tick`: a window whose table is gone or too far is closed.
+    pub(super) fn close_invalid_windows(&mut self) {
+        let mut closed = Vec::new();
+        for (&id, playing) in &mut self.players {
+            if playing.window_valid(&self.chunks) {
+                continue;
+            }
+            let container_id = VarInt(playing.window.counter);
+            playing.send(&Clientbound::ContainerClose(ContainerClose {
+                container_id,
+            }));
+            playing.close_container();
+            closed.push(id);
+        }
+        for id in closed {
+            self.settle_openers(id);
+            self.spawn_tosses(id);
+        }
+    }
+}
+
+#[cfg(test)]
+mod container_tests;
+#[cfg(test)]
+mod opener_tests;
+mod openers;
+#[cfg(test)]
+pub(crate) mod tests;

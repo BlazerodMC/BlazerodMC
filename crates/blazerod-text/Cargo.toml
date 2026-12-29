@@ -1,0 +1,12 @@
+[package]
+name = "blazerod-text"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+blazerod-data = { version = "0.0.0", path = "../blazerod-data" }
+blazerod-nbt = { version = "0.0.0", path = "../blazerod-nbt" }
+blazerod-protocol = { version = "0.0.0", path = "../blazerod-protocol" }
+serde_json = "1.0.157"

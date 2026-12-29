@@ -1,0 +1,8 @@
+tick freeze
+setblock 120 200 120 minecraft:water
+setblock -120 200 -120 minecraft:lava
+setblock -120 205 120 minecraft:sand
+setblock 120 200 -120 minecraft:observer[facing=north]
+setblock 120 200 -121 minecraft:stone
+setblock 124 200 -120 minecraft:redstone_torch
+setblock 124 200 -121 minecraft:repeater[facing=south]

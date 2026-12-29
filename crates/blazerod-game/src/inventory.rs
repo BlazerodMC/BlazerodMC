@@ -1,0 +1,386 @@
+//! A player's inventory read from their file (`Player.readAdditionalSaveData`,
+//! `EntityEquipment.CODEC`), sending it (`InventoryMenu`), the clicks ([`menu`]) and saving.
+//!
+//! Each stack keeps the NBT from the file, and only the entries of changed slots are replaced in it
+//! ([`Inventory::write`]). What is not understood is not sent. The only stacks accepted from a
+//! client are those of creative mode ([`creative`]).
+
+use std::sync::Arc;
+
+use crate::furnace::FurnaceKind;
+use blazerod_data::Item;
+use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::clientbound::ContainerSetContent;
+use blazerod_protocol::play::item::ItemStack;
+use blazerod_protocol::{Encode, Error, List, MAX_FRAME_LENGTH, VarInt};
+
+use crate::game::{Out, encoded};
+use crate::player::{codec_int, identifier};
+pub(crate) use creative::Originals;
+pub use creative::{Creative, Refusal, creative_stack};
+pub(crate) use menu::BUILD_BUDGET;
+use menu::Drag;
+pub(crate) use menu::Room;
+pub(crate) use menu::index;
+pub use menu::{Clicker, MENU_SLOTS};
+pub use stack::{Kind, Stack};
+
+/// Slots of an `Inventory`: the hotbar (0 to 8), the main storage, then feet (36), legs, chest,
+/// head and off hand (40).
+pub const SLOTS: usize = 41;
+/// `Inventory.items`: the slots that the `Inventory` list of the file fills.
+const MAIN_SLOTS: usize = 36;
+/// The slots held by `equipment`, starting from `MAIN_SLOTS`. The main hand is the selected hotbar
+/// slot (`PlayerEquipment`): a `mainhand` key has no effect.
+const EQUIPMENT: [&str; 5] = ["feet", "legs", "chest", "head", "offhand"];
+/// The slots held here: those of the `Inventory`, then the crafting result and its 2 × 2 grid
+/// (`InventoryMenu.resultSlots` and `craftSlots`), then those of the crafting table that is open,
+/// with its 3 × 3 grid. No file holds them.
+const ALL: usize = SLOTS + 15;
+/// The off hand's `Inventory` slot.
+pub const OFFHAND: usize = 40;
+/// Size of the packet body beyond which components are removed from what is sent. Below the limit
+/// of a frame even without compression, with room to cover what zlib adds.
+pub(crate) const MAX_CONTENT: usize = MAX_FRAME_LENGTH - 1024;
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub enum Slot {
+    #[default]
+    Empty,
+    Stack(Stack),
+    /// An entry whose item is not known: the slot is not free.
+    Unreadable(Arc<Tag>),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Inventory {
+    /// The `Inventory` slots, the crafting result (41) and grid (42 to 45), then those of the
+    /// table (46, and 47 to 55). While a chest or a barrel is open, its slots follow
+    /// ([`Self::show_container`]).
+    pub slots: Vec<Slot>,
+    /// The stack held by the mouse. It is not a field of the file: before writing, it is put away
+    /// ([`Inventory::put_back`]).
+    pub cursor: Option<Stack>,
+    /// One bit per slot that the file does not allow to be moved: its field has an unexpected type.
+    locked: u64,
+    drag: Drag,
+    /// What a click or a closing let go of other than by the player's hand: a crafted stack or a
+    /// remainder with no room, to be dropped.
+    pub(crate) thrown: Vec<Stack>,
+    /// A crafting table is open: menu slots and clicks are those of its menu.
+    pub(crate) table: bool,
+    /// The open container is a furnace: its three slots have their own rules.
+    pub(crate) furnace: Option<FurnaceKind>,
+    /// The results of transmutations already built.
+    made: menu::Transmuted,
+    /// The weight of the results built since the last tick ([`menu::BUILD_BUDGET`]).
+    pub(crate) built: usize,
+}
+
+impl Inventory {
+    /// The inventory of a player file. An entry outside the slots is ignored.
+    #[must_use]
+    pub fn read(file: &Compound) -> Self {
+        let mut slots = vec![Slot::Empty; ALL];
+        let mut locked = 0u64;
+        match file.get("Inventory") {
+            Some(Tag::List(list)) => {
+                for entry in list {
+                    let Tag::Compound(data) = entry else {
+                        continue;
+                    };
+                    let index = slot_of(data);
+                    let Some(target) = slots[..MAIN_SLOTS].get_mut(index) else {
+                        continue;
+                    };
+                    // The last readable stack of a slot wins.
+                    match read_slot(entry) {
+                        Slot::Unreadable(_) if *target != Slot::Empty => {}
+                        read => *target = read,
+                    }
+                }
+            }
+            Some(_) => locked |= (1 << MAIN_SLOTS) - 1,
+            None => {}
+        }
+        match file.get("equipment") {
+            Some(Tag::Compound(equipment)) => {
+                for (target, key) in slots[MAIN_SLOTS..].iter_mut().zip(EQUIPMENT) {
+                    if let Some(entry) = equipment.get(key) {
+                        *target = read_slot(entry);
+                    }
+                }
+            }
+            Some(_) => locked |= ((1 << EQUIPMENT.len()) - 1) << MAIN_SLOTS,
+            None => {}
+        }
+        share(&mut slots);
+        Self {
+            slots,
+            cursor: None,
+            locked,
+            drag: Drag::default(),
+            thrown: Vec::new(),
+            table: false,
+            furnace: None,
+            made: menu::Transmuted::default(),
+            built: 0,
+        }
+    }
+
+    /// Gives a new stack the [`Kind`] of an equal stack from the inventory or the cursor: clicks
+    /// only combine stacks that share it.
+    pub fn adopt(&self, stack: &mut Stack) {
+        let held = self.slots.iter().filter_map(|slot| match slot {
+            Slot::Stack(held) => Some(held),
+            _ => None,
+        });
+        if let Some(equal) = held
+            .chain(&self.cursor)
+            .find(|held| held.same(stack) || held.kind == stack.kind)
+        {
+            stack.kind = equal.kind.clone();
+        }
+    }
+
+    /// `SWAP_ITEM_WITH_OFFHAND`. False, changing nothing, if one of the two slots cannot move.
+    pub fn swap_hands(&mut self, selected: usize) -> bool {
+        self.transaction(|inventory| {
+            let movable = !inventory.fixed(selected) && !inventory.fixed(OFFHAND);
+            if movable {
+                inventory.slots.swap(selected, OFFHAND);
+            }
+            movable
+        })
+    }
+
+    /// Writes back into `file`, from which it was read, only the slots that no longer say the same
+    /// thing. The rest of the file is not touched.
+    pub fn write(&self, file: &mut Compound) {
+        let before = Self::read(file);
+        let slots = self.slots[..SLOTS].iter().zip(&before.slots);
+        for (index, (now, was)) in slots.enumerate() {
+            let stack = match now {
+                Slot::Stack(stack) => Some(stack.entry()),
+                // An unreadable slot does not move.
+                Slot::Unreadable(_) => continue,
+                Slot::Empty => None,
+            };
+            if now == was {
+                continue;
+            }
+            match index.checked_sub(MAIN_SLOTS) {
+                None => write_entry(file, index, stack),
+                Some(worn) => write_equipment(file, EQUIPMENT[worn], stack),
+            }
+        }
+    }
+
+    /// The slots of the open window, as the client receives them.
+    #[must_use]
+    pub fn menu(&self) -> Vec<ItemStack> {
+        let shown = (0..self.menu_len()).filter_map(|menu| self.slot_at(menu));
+        shown.map(|slot| wire(&self.slots[slot])).collect()
+    }
+
+    /// `container_set_content` on login (`initInventoryMenu`), state 1.
+    pub(crate) fn content(&self) -> Result<(Out, u64), Error> {
+        let (items, carried, stripped) = self.fitted_menu()?;
+        Ok((set_content(0, 1, items, carried)?, stripped))
+    }
+
+    /// [`Self::menu`] and the cursor within the limits of a frame.
+    /// The last value has one bit per `InventoryMenu` slot whose components were left out.
+    pub(crate) fn fitted_menu(&self) -> Result<(Vec<ItemStack>, ItemStack, u64), Error> {
+        let mut items = self.menu();
+        items.push(self.cursor.as_ref().map_or(ItemStack::EMPTY, wire_stack));
+        let mut stripped = fit(&mut items, MAX_CONTENT)?;
+        // Where the storage and the hotbar start, after what the window adds.
+        let storage = match self.container_len() {
+            0 if self.table => Some(10),
+            0 => None,
+            slots => Some(slots),
+        };
+        if let Some(storage) = storage {
+            // In the inventory's window, they start at 9.
+            stripped = (stripped >> storage & ((1 << 36) - 1)) << 9;
+        }
+        let carried = items.pop().unwrap_or(ItemStack::EMPTY);
+        Ok((items, carried, stripped as u64))
+    }
+}
+
+/// `container_set_content` of the window `container`.
+pub(crate) fn set_content(
+    container: i32,
+    state_id: i32,
+    items: Vec<ItemStack>,
+    carried: ItemStack,
+) -> Result<Out, Error> {
+    encoded(&Clientbound::ContainerSetContent(ContainerSetContent {
+        container_id: VarInt(container),
+        state_id: VarInt(state_id),
+        items: List(items),
+        carried,
+    }))
+}
+
+/// `ExtraCodecs.UNSIGNED_BYTE`, 0 when missing or not a number.
+fn slot_of(entry: &Compound) -> usize {
+    usize::from(entry.get("Slot").and_then(codec_int).unwrap_or(0) as u8)
+}
+
+/// The positions, in the `Inventory` list, of the entries of slot `slot`.
+fn entries(file: &Compound, slot: usize) -> impl Iterator<Item = usize> {
+    let list = match file.get("Inventory") {
+        Some(Tag::List(list)) => list.as_slice(),
+        _ => &[],
+    };
+    let of_slot = move |entry: &Tag| matches!(entry, Tag::Compound(data) if slot_of(data) == slot);
+    (0..list.len()).filter(move |&place| of_slot(&list[place]))
+}
+
+/// Replaces, adds or removes the entry that makes up slot `slot`: the last readable one. The other
+/// readable ones go, as vanilla keeps only the last (`Inventory.load`): none may reappear.
+fn write_entry(file: &mut Compound, slot: usize, stack: Option<Compound>) {
+    let mut list = match file.get("Inventory") {
+        Some(Tag::List(list)) => list.clone(),
+        _ => Vec::new(),
+    };
+    let readable = |&place: &usize| matches!(read_slot(&list[place]), Slot::Stack(_));
+    let mut hidden: Vec<_> = entries(file, slot).filter(readable).collect();
+    let place = hidden.pop();
+    let entry = stack.map(|mut stack| {
+        // The slot is below 36: it fits in a byte.
+        stack.insert("Slot", Tag::Byte(slot as i8));
+        Tag::Compound(stack)
+    });
+    match (place, entry) {
+        (Some(place), Some(entry)) => list[place] = entry,
+        (Some(place), None) => {
+            list.remove(place);
+        }
+        (None, Some(entry)) => list.push(entry),
+        (None, None) => return,
+    }
+    // All of them before `place`, from the end.
+    for place in hidden.into_iter().rev() {
+        list.remove(place);
+    }
+    file.insert("Inventory", Tag::List(list));
+}
+
+/// As in vanilla, `equipment` disappears when it no longer holds anything.
+fn write_equipment(file: &mut Compound, key: &str, stack: Option<Compound>) {
+    let mut equipment = Compound::new();
+    if let Some(Tag::Compound(saved)) = file.get("equipment") {
+        for (other, value) in saved
+            .iter()
+            .filter(|(other, _)| other.as_bytes() != key.as_bytes())
+        {
+            equipment.insert(other.clone(), value.clone());
+        }
+    }
+    if let Some(stack) = stack {
+        equipment.insert(key, Tag::Compound(stack));
+    }
+    if equipment.is_empty() {
+        let mut kept = Compound::new();
+        for (other, value) in file
+            .iter()
+            .filter(|(other, _)| other.as_bytes() != b"equipment")
+        {
+            kept.insert(other.clone(), value.clone());
+        }
+        *file = kept;
+    } else {
+        file.insert("equipment", Tag::Compound(equipment));
+    }
+}
+
+/// An item entry: known `id`, otherwise unreadable.
+pub(crate) fn read_slot(entry: &Tag) -> Slot {
+    let item = match entry {
+        Tag::Compound(data) => data.get("id").and_then(identifier),
+        _ => None,
+    };
+    let item = item.and_then(|id| Item::from_name(id.as_str()));
+    match (entry, item) {
+        (Tag::Compound(data), Some(item)) if item != Item::AIR => {
+            Slot::Stack(Stack::read(item, data))
+        }
+        _ => Slot::Unreadable(Arc::new(entry.clone())),
+    }
+}
+
+/// Gives equal stacks the same [`Kind`]: clicks then compare them without reading them.
+fn share(slots: &mut [Slot]) {
+    for index in 1..SLOTS {
+        let (before, rest) = slots.split_at_mut(index);
+        let Slot::Stack(stack) = &mut rest[0] else {
+            continue;
+        };
+        let equal = before.iter().find_map(|slot| match slot {
+            Slot::Stack(other) if other.kind == stack.kind => Some(&other.kind),
+            _ => None,
+        });
+        if let Some(kind) = equal {
+            stack.kind = kind.clone();
+        }
+    }
+}
+
+/// The stack to send. A component that is not understood, or that vanilla would reject, is not in
+/// it: the client then keeps the item's one.
+pub(crate) fn wire(slot: &Slot) -> ItemStack {
+    match slot {
+        Slot::Stack(stack) => wire_stack(stack),
+        _ => ItemStack::EMPTY,
+    }
+}
+
+pub(crate) fn wire_stack(stack: &Stack) -> ItemStack {
+    let mut wire = ItemStack::new(stack.kind.item, stack.count);
+    let Some(Tag::Compound(components)) = stack.kind.raw.get("components") else {
+        return wire;
+    };
+    wire.read_components(components);
+    wire
+}
+/// Removes the components of the largest stacks as long as their total exceeds `limit` bytes.
+/// Vanilla sends anyway and the connection drops: the player could no longer join.
+/// Returns one bit per stack it cut down.
+pub(crate) fn fit(items: &mut [ItemStack], limit: usize) -> Result<u128, Error> {
+    let size = |item: &ItemStack| {
+        let mut bytes = Vec::new();
+        item.encode(&mut bytes).map(|()| bytes.len())
+    };
+    let mut sizes = items.iter().map(size).collect::<Result<Vec<_>, _>>()?;
+    let mut total: usize = sizes.iter().sum();
+    let mut stripped = 0u128;
+    while total > limit {
+        let Some(largest) = (0..items.len())
+            .filter(|&i| !items[i].added.is_empty() || !items[i].removed.is_empty())
+            .max_by_key(|&i| sizes[i])
+        else {
+            break;
+        };
+        items[largest] = ItemStack::new(items[largest].item, items[largest].count);
+        total -= sizes[largest];
+        sizes[largest] = size(&items[largest])?;
+        total += sizes[largest];
+        stripped |= 1 << largest;
+    }
+    if stripped != 0 {
+        let count = stripped.count_ones();
+        log::warn!("Inventory too large to send: components of {count} item stacks left out");
+    }
+    Ok(stripped)
+}
+
+mod creative;
+mod menu;
+mod stack;
+#[cfg(test)]
+mod tests;

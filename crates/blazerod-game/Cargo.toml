@@ -1,0 +1,27 @@
+[package]
+name = "blazerod-game"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+# What only the tests of the crates that use it can do.
+test-support = []
+
+[dependencies]
+blazerod-data = { version = "0.0.0", path = "../blazerod-data" }
+blazerod-nbt = { version = "0.0.0", path = "../blazerod-nbt" }
+blazerod-protocol = { version = "0.0.0", path = "../blazerod-protocol" }
+blazerod-text = { version = "0.0.0", path = "../blazerod-text" }
+blazerod-world = { version = "0.0.0", path = "../blazerod-world" }
+blazerod-worldgen = { version = "0.0.0", path = "../blazerod-worldgen" }
+log = "0.4"
+# The datapack entries the noise generator reads.
+serde_json = "1.0.157"
+
+[dev-dependencies]
+# Its own, for the tests of `tests/` to count what a parse reads.
+blazerod-game = { path = ".", features = ["test-support"] }
+# Vanilla writes its chunk vectors in gzip.
+flate2 = "1.1.11"

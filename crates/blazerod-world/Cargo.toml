@@ -1,0 +1,24 @@
+[package]
+name = "blazerod-world"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+blazerod-data = { path = "../blazerod-data" }
+blazerod-nbt = { path = "../blazerod-nbt" }
+# Local time of the names of files set aside (`ZonedDateTime.now` in vanilla).
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# Default backend (miniz_oxide).
+flate2 = "1.1.11"
+# LZ4 blocks in pure Rust and without `unsafe`; the lz4-java `LZ4Block` frame is written here.
+lz4_flex = { version = "1", default-features = false, features = ["std"] }
+# Logging facade: the binary chooses where lines go.
+log = "0.4"
+# XXH32 for the checksum of LZ4 blocks, XXH64 for the journal of generated chunks.
+twox-hash = { version = "2", default-features = false, features = ["xxhash32", "xxhash64"] }
+
+# `session.lock`: Java places an `fcntl` lock on Unix, which `std` (`flock`) does not see.
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs"] }

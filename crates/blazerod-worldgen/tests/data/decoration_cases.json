@@ -1,0 +1,13 @@
+{"worlds":[
+{"dimension":"overworld","settings":"minecraft:overworld","min_y":-64,"height":384,"seed":0,"center":[0,0]},
+{"dimension":"overworld","settings":"minecraft:overworld","min_y":-64,"height":384,"seed":-4172144997902289642,"center":[-40,25]},
+{"dimension":"overworld","settings":"minecraft:overworld","min_y":-64,"height":384,"seed":123,"center":[1874998,-1874998]},
+{"dimension":"nether","settings":"minecraft:nether","min_y":0,"height":256,"seed":1,"center":[-3,-7]},
+{"dimension":"nether","settings":"minecraft:nether","min_y":0,"height":256,"seed":9223372036854775807,"center":[100000,-77777]},
+{"dimension":"end","settings":"minecraft:end","min_y":0,"height":256,"seed":5,"center":[80,-75]},
+{"dimension":"overworld","settings":"minecraft:overworld","min_y":-64,"height":384,"seed":7,"center":[4305,-1845]},
+{"dimension":"overworld","settings":"minecraft:overworld","min_y":-64,"height":384,"seed":7,"center":[6993,-2997]},
+{"dimension":"overworld","settings":"minecraft:overworld","min_y":-64,"height":384,"seed":0,"center":[-113,-29]},
+{"dimension":"overworld","settings":"minecraft:overworld","min_y":-64,"height":384,"seed":0,"center":[174,-78]},
+{"dimension":"overworld","settings":"minecraft:overworld","min_y":-64,"height":384,"seed":0,"center":[242,98]}
+]}

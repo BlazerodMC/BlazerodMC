@@ -1,0 +1,432 @@
+//! The chunks of a world, from its generator (`ChunkGenerator`): flat layers, or the
+//! noise terrain of `blazerod-worldgen`.
+//!
+//! A noise chunk is generated to the status `terrain`: blocks, biomes, material rule and
+//! carvers. Its features come after, with its neighbours ([`NoiseGenerator::decorate`]).
+
+mod decorate;
+pub mod schedule;
+pub mod unfinished;
+
+pub use decorate::Held;
+
+use std::collections::HashMap;
+use std::f64::consts::TAU;
+use std::iter;
+use std::sync::{Arc, Mutex, PoisonError};
+
+use blazerod_data::synced::WORLDGEN_BIOME;
+use blazerod_data::{Block, BlockState, WORLDGEN};
+use blazerod_nbt::{Compound, Tag, read_network};
+use blazerod_world::ChunkPos;
+use blazerod_world::chunk::Chunk;
+use blazerod_world::flat::FlatGenerator;
+use blazerod_world::saved_chunk::Unfinished;
+use blazerod_world::section::{self, Biomes, Blocks, NoiseBiomes as SectionNoiseBiomes, Section};
+use blazerod_worldgen::biome::{
+    BiomeSource, ChunkBiomes, NoiseBiomes, SourceClimates, quantize, squared_distance,
+};
+use blazerod_worldgen::density::{Function, Registries};
+use blazerod_worldgen::feature::Features;
+use blazerod_worldgen::terrain::{Biome, Carvers, ChunkBlocks, Rules, Terrain};
+use serde_json::{Map, Value};
+
+/// How many chunks of noise biomes are kept: the chunks around a chunk need them too.
+const KEPT_BIOMES: usize = 4096;
+
+/// Makes the chunks of a world. A chunk depends on its position only, so that any thread
+/// may generate chunks in any order.
+pub trait Generator: Send + Sync {
+    /// The chunk, and what its file holds besides if it is not finished.
+    fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>);
+}
+
+impl Generator for FlatGenerator {
+    fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>) {
+        (FlatGenerator::generate(self, pos), None)
+    }
+}
+
+impl<G: Generator> Generator for Arc<G> {
+    fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>) {
+        G::generate(self, pos)
+    }
+}
+
+/// The `minecraft:noise` generator of an overworld.
+pub struct NoiseGenerator {
+    seed: i64,
+    features: Features,
+    terrain: Terrain,
+    rules: Rules,
+    carvers: Carvers,
+    /// The state of each block of `rules`.
+    states: Vec<BlockState>,
+    source: BiomeSource,
+    min_y: i32,
+    height: u16,
+    biomes: Mutex<HashMap<[i32; 2], Arc<NoiseBiomes>>>,
+    /// What the carvers ask of the chunks around.
+    climates: SourceClimates,
+    /// `spawn_target` of the noise settings.
+    spawn_target: Vec<SpawnTarget>,
+}
+
+/// A climate where a world may start: the range wanted of each function, in the units of
+/// `quantize`.
+type SpawnTarget = Vec<(Function, [i64; 2])>;
+
+impl std::fmt::Debug for NoiseGenerator {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NoiseGenerator").finish_non_exhaustive()
+    }
+}
+
+impl NoiseGenerator {
+    /// From the entry of `minecraft:overworld` in the dimensions of a world, whose seed is
+    /// `seed`, in a dimension of `height` blocks from `min_y`. An error says what the
+    /// entry holds which cannot be used.
+    pub fn new(stem: &Compound, seed: i64, min_y: i32, height: u16) -> Result<Self, String> {
+        // The server knows the heights and the sky of this type only.
+        if let Some(Tag::Compound(_)) = stem.get("type") {
+            return Err("dimension types written in the world are not supported".into());
+        }
+        let kind = string(stem, "type").unwrap_or_default();
+        if kind != "minecraft:overworld" {
+            return Err(format!("dimension type {kind:?} is not supported"));
+        }
+        let Some(Tag::Compound(generator)) = stem.get("generator") else {
+            return Err("no generator".into());
+        };
+        if string(generator, "type").as_deref() != Some("minecraft:noise") {
+            return Err("the generator is not minecraft:noise".into());
+        }
+        let Some(settings) = string(generator, "settings") else {
+            return Err("noise settings written in the world are not supported".into());
+        };
+        let Some(source) = generator.get("biome_source") else {
+            return Err("no biome_source".into());
+        };
+        let registries = registries()?;
+        let biomes = biomes()?;
+        let failed = |error| format!("{error}");
+        let source = BiomeSource::from_json(&registries, &json(source)?, &biomes);
+        let source = source.map_err(failed)?;
+        let terrain = Terrain::new(&registries, &settings, seed, min_y, height.into());
+        let terrain = terrain.map_err(failed)?;
+        let rules = terrain.rules(&registries, &biomes).map_err(failed)?;
+        let carvers = terrain.carvers(&registries, &biomes).map_err(failed)?;
+        let states = rules.blocks().iter().map(|block| {
+            let unknown = || format!("unknown block state of {}", block.id);
+            let state = Block::from_name(&block.id).ok_or_else(unknown)?;
+            let mut properties = block.properties.iter();
+            properties.try_fold(state.default_state(), |state, (name, value)| {
+                state.with_property(name, value).ok_or_else(unknown)
+            })
+        });
+        let spawn_target = spawn_target(&registries, &settings, seed)?;
+        let features = terrain.features(&registries, &biomes, &source);
+        let features = features.map_err(failed)?;
+        Ok(Self {
+            seed,
+            features,
+            spawn_target,
+            states: states.collect::<Result<_, _>>()?,
+            terrain,
+            rules,
+            carvers,
+            source,
+            min_y,
+            height,
+            biomes: Mutex::default(),
+            climates: SourceClimates::default(),
+        })
+    }
+
+    /// `ChunkGenerator.getSeaLevel`: the client draws its horizon and its rain by it.
+    #[must_use]
+    pub fn sea_level(&self) -> i32 {
+        self.terrain.sea_level()
+    }
+
+    /// The chunk around which the first spawn is looked for
+    /// (`NoiseBasedChunkGenerator.getOrigin`).
+    #[must_use]
+    pub fn spawn_origin(&self) -> ChunkPos {
+        let [x, z] = if self.spawn_target.is_empty() {
+            [0, 0]
+        } else {
+            self.best_climate()
+        };
+        ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        }
+    }
+
+    /// `NoiseSpawnFinder`: the block whose climate is the closest to a spawn target,
+    /// searched along two spirals.
+    fn best_climate(&self) -> [i32; 2] {
+        let fitness = |[x, z]: [i32; 2]| {
+            let [quart_x, quart_z] = [x, z].map(|block| block >> 2 << 2);
+            let targets = self.spawn_target.iter().map(|target| {
+                let distances = target.iter().map(|(function, [min, max])| {
+                    let value = quantize(function.sample(quart_x, 0, quart_z));
+                    squared_distance(value, (*min, *max))
+                });
+                distances.sum::<i64>()
+            });
+            let from_origin = i64::from(x).pow(2) + i64::from(z).pow(2);
+            let climate = targets.min().unwrap_or(i64::MAX);
+            climate.wrapping_mul(2048 * 2048).wrapping_add(from_origin)
+        };
+        closest(fitness)
+    }
+
+    fn noise_biomes(&self, x: i32, z: i32) -> Arc<NoiseBiomes> {
+        let kept = || self.biomes.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(biomes) = kept().get(&[x, z]) {
+            return biomes.clone();
+        }
+        // Outside the lock: two threads may compute the same, to the same values.
+        let biomes = Arc::new(self.terrain.noise_biomes(&self.source, x, z));
+        let mut kept = kept();
+        if kept.len() >= KEPT_BIOMES {
+            kept.clear();
+        }
+        kept.insert([x, z], biomes.clone());
+        biomes
+    }
+
+    fn section(&self, y: i32, blocks: &ChunkBlocks, biomes: &ChunkBiomes) -> (Section, Vec<i16>) {
+        let count = WORLDGEN_BIOME.registry.entries.len() as u16;
+        let biomes = biomes.section(y);
+        let mut contained = Biomes::new(biomes[0], count);
+        // Most sections have one biome, and need no more than that.
+        if biomes.iter().any(|&biome| biome != biomes[0]) {
+            // The order of the writes is that of the palette.
+            for x in 0..16 {
+                for dy in 0..16 {
+                    for z in 0..16 {
+                        let index = section::index(x, dy, z);
+                        contained.set(index, biomes[index]);
+                    }
+                }
+            }
+        }
+        let air = Block::AIR.default_state();
+        let mut states = Blocks::new(air.id(), BlockState::COUNT);
+        let mut post_process = Vec::new();
+        let terrain = blocks.terrain();
+        let above = y - terrain.min_y();
+        if above >= 0 && (above as u32) < terrain.height() {
+            let layers = above as usize..above as usize + 16;
+            // In the order vanilla writes them, which is that of the palette.
+            for x in 0..16 {
+                for z in 0..16 {
+                    let (column, marks) = blocks.column(x, z);
+                    let cells = column[layers.clone()].iter().zip(&marks[layers.clone()]);
+                    for (dy, (&block, &mark)) in cells.enumerate().rev() {
+                        if block.0 != 0 {
+                            let state = self.states[usize::from(block.0)];
+                            states.set(section::index(x, dy, z), state.id());
+                        }
+                        if mark {
+                            // `ProtoChunk.packOffsetCoordinates`.
+                            post_process.push((x | dy << 4 | z << 8) as i16);
+                        }
+                    }
+                }
+            }
+        }
+        (Section::from_parts(states, contained), post_process)
+    }
+
+    /// The noise biomes of one section of a chunk, as its file holds them.
+    fn section_noise_biomes(biomes: &NoiseBiomes, y: i32) -> SectionNoiseBiomes {
+        let count = WORLDGEN_BIOME.registry.entries.len() as u16;
+        let mut section = SectionNoiseBiomes::new(biomes.get(0, y, 0), count);
+        for index in 0..64 {
+            let [x, z, dy] = [index & 3, index >> 2 & 3, index >> 4].map(|c| c as i32);
+            section.set(index, biomes.get(x, y + dy, z));
+        }
+        section
+    }
+}
+
+impl Generator for NoiseGenerator {
+    fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>) {
+        let around: [Arc<NoiseBiomes>; 9] = std::array::from_fn(|i| {
+            self.noise_biomes(pos.x + i as i32 % 3 - 1, pos.z + i as i32 / 3 - 1)
+        });
+        let own = around[4].clone();
+        let around = std::array::from_fn(|i| &*around[i]);
+        let biomes = self.terrain.biomes(pos.x, pos.z, around);
+        // Carved while the terrain is filled, before the heightmaps of the chunk.
+        let mask = self.terrain.carving_mask_kept(
+            &self.carvers,
+            &self.source,
+            &self.climates,
+            pos.x,
+            pos.z,
+        );
+        let blocks = self
+            .terrain
+            .carved_blocks(&self.rules, pos.x, pos.z, &biomes, &mask);
+        let count = i32::from(self.height / 16);
+        let mut unfinished = Unfinished {
+            noise_biomes: Vec::new(),
+            post_processing: Vec::new(),
+        };
+        let sections = (0..count).map(|i| {
+            let y = self.min_y + i * 16;
+            let noise = Self::section_noise_biomes(&own, y >> 2);
+            unfinished.noise_biomes.push(noise);
+            let (section, post_process) = self.section(y, &blocks, &biomes);
+            unfinished.post_processing.push(post_process);
+            Arc::new(section)
+        });
+        let chunk = Chunk::new(pos, self.min_y, sections.collect());
+        (chunk, Some(Arc::new(unfinished)))
+    }
+}
+
+/// The registries of the vanilla datapack.
+fn registries() -> Result<Registries, String> {
+    let registry = |(name, entries): &(&str, &[(&str, &str)])| {
+        let entries = entries.iter();
+        let entries = entries.map(|(name, json)| ((*name).to_owned(), Value::from(*json)));
+        ((*name).to_owned(), Value::Object(entries.collect()))
+    };
+    let entries = Value::Object(WORLDGEN.iter().map(registry).collect::<Map<_, _>>());
+    Registries::from_entries(&entries).map_err(|error| error.to_string())
+}
+
+/// The point of the least fitness found by two spirals, a wide and coarse one around the origin,
+/// then a fine one around the best of the first. The first of equals is kept.
+fn closest(fitness: impl Fn([i32; 2]) -> i64) -> [i32; 2] {
+    let mut best = [0, 0];
+    for (largest, step) in [(2048.0, 512.0), (512.0, 32.0)] {
+        let points = iter::once(best).chain(spiral(best, largest, step));
+        best = points.min_by_key(|&point| fitness(point)).unwrap_or(best);
+    }
+    best
+}
+
+/// Points on circles around `centre`, `step` apart from each other and from circle to circle,
+/// out to the radius `largest`.
+fn spiral(centre: [i32; 2], largest: f32, step: f32) -> impl Iterator<Item = [i32; 2]> {
+    // In single precision, but for the sine, the cosine and the end of a turn.
+    let turns = iter::successors(Some((0.0_f32, step)), move |&(angle, radius)| {
+        let angle = angle + step / radius;
+        Some(if f64::from(angle) > TAU {
+            (0.0, radius + step)
+        } else {
+            (angle, radius)
+        })
+    });
+    turns
+        .take_while(move |&(_, radius)| radius <= largest)
+        .map(move |(angle, radius)| {
+            let (sin, cos) = f64::from(angle).sin_cos();
+            let [x, z] = [sin, cos].map(|part| (part * f64::from(radius)) as i32);
+            [centre[0] + x, centre[1] + z]
+        })
+}
+
+/// `spawn_target` of these noise settings, with its functions for this seed.
+fn spawn_target(
+    registries: &Registries,
+    settings: &str,
+    seed: i64,
+) -> Result<Vec<SpawnTarget>, String> {
+    let short = |name: &'static str| name.strip_prefix("minecraft:").unwrap_or(name);
+    let wanted = settings.strip_prefix("minecraft:").unwrap_or(settings);
+    let entry = WORLDGEN
+        .iter()
+        .filter(|(registry, _)| *registry == "worldgen/noise_settings")
+        .flat_map(|(_, entries)| entries.iter())
+        .find(|(name, _)| short(name) == wanted);
+    let unreadable = || format!("unreadable spawn_target of {settings}");
+    let (_, json) = entry.ok_or_else(unreadable)?;
+    let json: Value = serde_json::from_str(json).map_err(|_| unreadable())?;
+    let points = json.get("spawn_target").and_then(Value::as_array);
+    let points = points.ok_or_else(unreadable)?.iter().map(|point| {
+        let parameters = point.as_object().ok_or_else(unreadable)?;
+        let parameters = parameters.iter().map(|(name, range)| {
+            // `Climate.Parameter`: a range, or one value.
+            let bounds = match range.as_array().map(Vec::as_slice) {
+                Some([min, max]) => [min.as_f64(), max.as_f64()],
+                _ => [range.as_f64(); 2],
+            };
+            let [Some(min), Some(max)] = bounds else {
+                return Err(unreadable());
+            };
+            let function = Value::from(name.as_str());
+            let function = registries.function(&function, settings, seed);
+            let function = function.map_err(|error| error.to_string())?;
+            Ok((function, [min, max].map(|v| quantize(v as f32))))
+        });
+        parameters.collect()
+    });
+    points.collect()
+}
+
+/// Every biome, in the order of the registry, as the material rule reads it.
+fn biomes() -> Result<Vec<Biome>, String> {
+    let entries = WORLDGEN_BIOME.registry.entries.iter();
+    let biomes = entries.zip(WORLDGEN_BIOME.values).map(|(name, entry)| {
+        let unreadable = || format!("unreadable biome {name}");
+        let Ok((Some(Tag::Compound(biome)), _)) = read_network(entry.nbt, u64::MAX) else {
+            return Err(unreadable());
+        };
+        let Some(Tag::Float(temperature)) = biome.get("temperature") else {
+            return Err(unreadable());
+        };
+        Ok(Biome {
+            name: (*name).to_owned(),
+            temperature: *temperature,
+            frozen: string(&biome, "temperature_modifier").as_deref() == Some("frozen"),
+        })
+    });
+    biomes.collect()
+}
+
+fn string(compound: &Compound, key: &str) -> Option<String> {
+    match compound.get(key)? {
+        Tag::String(value) => Some(value.to_string_lossy()),
+        _ => None,
+    }
+}
+
+/// The NBT of a world as the JSON the codecs of the datapack read.
+fn json(tag: &Tag) -> Result<Value, String> {
+    Ok(match tag {
+        Tag::Byte(value) => (*value).into(),
+        Tag::Short(value) => (*value).into(),
+        Tag::Int(value) => (*value).into(),
+        Tag::Long(value) => (*value).into(),
+        Tag::Float(value) => (*value).into(),
+        Tag::Double(value) => (*value).into(),
+        Tag::String(value) => value.to_string_lossy().into(),
+        Tag::List(values) => values.iter().map(json).collect::<Result<_, _>>()?,
+        Tag::Compound(compound) => {
+            let entries = compound.iter();
+            let entries = entries.map(|(key, value)| Ok((key.to_string_lossy(), json(value)?)));
+            Value::Object(entries.collect::<Result<_, String>>()?)
+        }
+        _ => return Err("an array in the biome source".into()),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::closest;
+
+    #[test]
+    fn the_first_of_equal_points_is_kept() {
+        assert_eq!(closest(|_| 0), [0, 0]);
+        // All equal but the origin: the first point of the first spiral.
+        assert_eq!(closest(|point| i64::from(point == [0, 0])), [0, 512]);
+    }
+}

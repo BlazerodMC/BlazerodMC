@@ -1,0 +1,38 @@
+spawn	0	-60	0
+player	Alice	10.5	-60	0.0	0	0	0	survival	20
+player	Bob	0.0	-60	10.5	100	45	2	creative	20
+player	Carol	-10.5	-60	0.0	175	-45	3	spectator	20
+player	Dave	0.0	-60	-10.5	-175	90	5	adventure	20
+player	Erin	3.0	-60	4.0	-90	-90	10	survival	20
+player	Frank	2.0	-60	0.0	540	10	3	creative	0
+player	Grace	0.3	-60	0.3	0	0	1	survival	0	buried
+find	-1	@a	0,1,2,3,4,5,6
+find	-1	@e[type=player]	0,1,2,3,4
+find	-1	@p	6
+find	-1	@n	4
+find	-1	@p[sort=arbitrary]	0
+find	-1	@a[limit=2]	0,1
+find	-1	@a[sort=nearest]	6,5,4,0,1,2,3
+find	-1	@a[sort=furthest,limit=3]	0,1,2
+find	-1	@a[distance=..5]	4,5
+find	-1	@p[distance=..5]	5
+find	-1	@n[distance=..5]	4
+find	-1	@a[distance=5..10.5]	0,1,2,3,4
+find	-1	@a[x=0,y=-60,z=0]	0,1,2,3,4,5
+find	-1	@a[x=0]	0,1,2,3,4,5
+find	-1	@a[dx=2,dy=0,dz=2]	5
+find	-1	@a[x=0,y=-60,z=0,dx=-9.3,dy=1,dz=1]	-
+find	-1	@a[level=2..3]	1,2,5
+find	-1	@a[x_rotation=170..]	2,4
+find	-1	@a[y_rotation=100..]	1,2,3,4,5
+find	-1	@a[y_rotation=170..-170]	2,3,5
+find	-1	@a[name=!Alice,gamemode=!creative]	2,3,4,6
+find	-1	grace	6
+find	-1	00000000-0000-0000-0000-000000000007	6
+find	0	@p	0
+find	0	@s[distance=..1]	0
+find	0	@a[sort=nearest]	0,4,5,6,1,3,2
+find	6	@s	6
+find	6	@s[distance=..1]	6
+find	6	@a[distance=..1]	-
+find	6	@p[dx=1]	5

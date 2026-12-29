@@ -1,0 +1,670 @@
+//! Packets sent by the server when joining the game and while sending chunks.
+//!
+//! The data of a missing system (recipes, command tree) only has its empty form: content is
+//! rejected, on encoding as on reading.
+
+use super::item::ItemStack;
+use super::types::{GlobalPos, Vec3, bit_flags};
+use crate::BlockPos;
+use crate::common::wire_enum;
+use crate::packet::packet;
+use crate::{
+    ByteArray, Decode, Encode, Error, Identifier, List, Reader, TextComponentNbt, VarInt, VarLong,
+};
+use crate::{McString, Uuid};
+
+wire_enum! {
+    /// `world/Difficulty`.
+    Difficulty: wrap { Peaceful, Easy, Normal, Hard }
+}
+wire_enum! {
+    /// `world/level/GameType`.
+    GameType: zero { Survival, Creative, Adventure, Spectator }
+}
+
+/// Previous game mode: 0 for none, otherwise the mode number plus one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PreviousGameType(pub Option<GameType>);
+
+impl Encode for PreviousGameType {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        VarInt(self.0.map_or(0, |mode| mode as i32 + 1)).encode(out)
+    }
+}
+
+impl<'a> Decode<'a> for PreviousGameType {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let id = reader.var_int()?;
+        let mode = |id: i32| crate::common::zero(&GAME_TYPES, id.wrapping_sub(1));
+        Ok(Self((id != 0).then(|| mode(id)).transpose()?))
+    }
+}
+
+const GAME_TYPES: [GameType; 4] = [
+    GameType::Survival,
+    GameType::Creative,
+    GameType::Adventure,
+    GameType::Spectator,
+];
+
+/// The VarInt 0: an empty collection.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Nothing;
+
+impl Encode for Nothing {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        VarInt(0).encode(out)
+    }
+}
+
+impl<'a> Decode<'a> for Nothing {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        reader.length(0)?;
+        Ok(Self)
+    }
+}
+
+packet! {
+    /// `CommonPlayerSpawnInfo`.
+    pub struct SpawnInfo {
+        /// Number in the synced `dimension_type` registry.
+        pub dimension_type: VarInt,
+        pub dimension: Identifier,
+        pub game_type: GameType,
+        pub previous_game_type: PreviousGameType,
+        pub is_flat: bool,
+        pub last_death_location: Option<GlobalPos>,
+        pub portal_cooldown: VarInt,
+        pub sea_level: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundLoginPacket`.
+    pub struct Login {
+        pub entity_id: i32,
+        pub hardcore: bool,
+        pub levels: List<Identifier>,
+        pub max_players: VarInt,
+        pub chunk_radius: VarInt,
+        pub simulation_distance: VarInt,
+        pub reduced_debug_info: bool,
+        pub show_death_screen: bool,
+        pub limited_crafting: bool,
+        pub spawn: SpawnInfo,
+        pub online_mode: bool,
+        pub enforces_secure_chat: bool,
+    }
+}
+
+packet! {
+    /// `ClientboundChangeDifficultyPacket`.
+    pub struct ChangeDifficulty {
+        pub difficulty: Difficulty,
+        pub locked: bool,
+    }
+}
+
+bit_flags! {
+    /// Flags of `ClientboundPlayerAbilitiesPacket`.
+    Abilities { invulnerable = 1, flying = 2, can_fly = 4, instabuild = 8 }
+}
+
+packet! {
+    /// `ClientboundPlayerAbilitiesPacket`.
+    pub struct PlayerAbilities {
+        pub flags: Abilities,
+        pub flying_speed: f32,
+        pub walking_speed: f32,
+    }
+}
+
+packet! {
+    /// `ClientboundContainerSetSlotPacket`.
+    pub struct ContainerSetSlot {
+        pub container_id: VarInt,
+        pub state_id: VarInt,
+        pub slot: i16,
+        pub item: ItemStack,
+    }
+}
+
+packet! {
+    /// `ClientboundContainerSetDataPacket`: one value of the menu, such as the progress of a
+    /// furnace.
+    pub struct ContainerSetData {
+        pub container_id: VarInt,
+        pub id: i16,
+        pub value: i16,
+    }
+}
+
+packet! {
+    /// `ClientboundSetHeldSlotPacket`.
+    pub struct SetHeldSlot {
+        pub slot: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundUpdateRecipesPacket`, without recipes.
+    pub struct UpdateRecipes {
+        pub item_sets: Nothing,
+        pub stonecutter_recipes: Nothing,
+    }
+}
+
+packet! {
+    /// `ClientboundEntityEventPacket`. The entity ID is an `int`, not a VarInt. 24 to 28 give
+    /// permission level 0 to 4.
+    pub struct EntityEvent {
+        pub entity_id: i32,
+        pub event: i8,
+    }
+}
+
+packet! {
+    /// `RecipeBookSettings.TypeSettings`.
+    pub struct BookSettings {
+        pub open: bool,
+        pub filtering: bool,
+    }
+}
+
+packet! {
+    /// `ClientboundRecipeBookSettingsPacket`.
+    pub struct RecipeBookSettings {
+        pub crafting: BookSettings,
+        pub furnace: BookSettings,
+        pub blast_furnace: BookSettings,
+        pub smoker: BookSettings,
+    }
+}
+
+packet! {
+    /// `ClientboundRecipeBookAddPacket`, without recipes.
+    pub struct RecipeBookAdd {
+        pub entries: Nothing,
+        pub replace: bool,
+    }
+}
+
+packet! {
+    /// `ClientboundCommandSuggestionsPacket.Entry`.
+    pub struct Suggestion<'a> {
+        pub text: McString<'a>,
+        pub tooltip: Option<TextComponentNbt<'a>>,
+    }
+}
+
+packet! {
+    /// `ClientboundCommandSuggestionsPacket`: `length` units from `start` are replaced.
+    pub struct CommandSuggestions<'a> {
+        pub id: VarInt,
+        pub start: VarInt,
+        pub length: VarInt,
+        pub suggestions: List<Suggestion<'a>>,
+    }
+}
+
+packet! {
+    /// `ClientboundDisguisedChatPacket`: a chat message no player signed.
+    pub struct DisguisedChat<'a> {
+        pub content: TextComponentNbt<'a>,
+        /// Rank of the `chat_type` entry, plus one: 0 announces an inline one.
+        pub chat_type: VarInt,
+        pub name: TextComponentNbt<'a>,
+        pub target_name: Option<TextComponentNbt<'a>>,
+    }
+}
+
+/// `MessageSignature.Packed`: 0 then the signature, or its id in the client's cache plus
+/// one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PackedSignature {
+    Full(Box<[u8; 256]>),
+    Cached(u8),
+}
+
+impl Encode for PackedSignature {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        match self {
+            Self::Full(signature) => {
+                VarInt(0).encode(out)?;
+                signature.encode(out)
+            }
+            Self::Cached(id) => VarInt(i32::from(*id) + 1).encode(out),
+        }
+    }
+}
+
+impl<'a> Decode<'a> for PackedSignature {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let id = reader.var_int()?;
+        if id == 0 {
+            return Ok(Self::Full(Box::new(Decode::decode(reader)?)));
+        }
+        let cached = u8::try_from(id.wrapping_sub(1));
+        cached
+            .map(Self::Cached)
+            .map_err(|_| Error::UnknownVariant(id))
+    }
+}
+
+packet! {
+    /// `ClientboundPlayerChatPacket`: what a player said.
+    pub struct PlayerChat<'a> {
+        /// Counts the messages sent to this client.
+        pub global_index: VarInt,
+        pub sender: Uuid,
+        /// Rank in the sender's signature chain, 0 when unsigned.
+        pub index: VarInt,
+        pub signature: Option<[u8; 256]>,
+        pub content: McString<'a, 256>,
+        pub timestamp: i64,
+        pub salt: i64,
+        /// The signatures the sender had seen: none without signatures.
+        pub last_seen: List<PackedSignature, 20>,
+        pub unsigned_content: Option<TextComponentNbt<'a>>,
+        /// `FilterMask.Type`: 0 is pass through, the only one without text filtering.
+        pub filter_mask: VarInt,
+        /// Rank of the `chat_type` entry, plus one.
+        pub chat_type: VarInt,
+        pub name: TextComponentNbt<'a>,
+        pub target_name: Option<TextComponentNbt<'a>>,
+    }
+}
+
+packet! {
+    /// `ClientboundSystemChatPacket`.
+    pub struct SystemChat<'a> {
+        pub content: TextComponentNbt<'a>,
+        /// Shown above the action bar rather than in chat.
+        pub overlay: bool,
+    }
+}
+
+/// `world/entity/Relative`: one bit per relative component, x, y, z, yaw, pitch, velocity x, y, z,
+/// velocity rotation.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Relatives(pub u16);
+
+impl Relatives {
+    const MASK: u16 = 0x1ff;
+}
+
+impl Encode for Relatives {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        i32::from(self.0 & Self::MASK).encode(out)
+    }
+}
+
+impl<'a> Decode<'a> for Relatives {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        // Vanilla ignores unknown bits.
+        Ok(Self(i32::decode(reader)? as u16 & Self::MASK))
+    }
+}
+
+packet! {
+    /// `ClientboundPlayerPositionPacket` (`PositionMoveRotation`): the client answers with
+    /// `accept_teleportation`.
+    pub struct PlayerPosition {
+        pub teleport_id: VarInt,
+        pub position: Vec3,
+        pub delta_movement: Vec3,
+        pub y_rot: f32,
+        pub x_rot: f32,
+        pub relatives: Relatives,
+    }
+}
+
+packet! {
+    /// `ClientboundBlockChangedAckPacket`: predictions up to this sequence are to be dropped.
+    pub struct BlockChangedAck {
+        pub sequence: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundBlockDestructionPacket`: the cracks a player makes on a block.
+    pub struct BlockDestruction {
+        pub entity_id: VarInt,
+        pub position: BlockPos,
+        /// The stage, 0 to 9; anything else clears them.
+        pub progress: u8,
+    }
+}
+
+packet! {
+    /// `ClientboundBlockEventPacket`: an event of a block, such as the lid of a chest.
+    pub struct BlockEvent {
+        pub position: BlockPos,
+        pub action: u8,
+        pub parameter: u8,
+        /// The id in the block registry.
+        pub block: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundBlockUpdatePacket`: the state of a block.
+    pub struct BlockUpdate {
+        pub position: BlockPos,
+        pub state: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundSectionBlocksUpdatePacket`: several blocks of one section.
+    pub struct SectionBlocksUpdate {
+        /// `SectionPos.asLong`.
+        pub section: i64,
+        /// Each is the state shifted by 12, then `x << 8 | z << 4 | y` within the section.
+        pub changes: List<VarLong>,
+    }
+}
+
+packet! {
+    /// `ClientboundLevelEventPacket`: a sound or particle effect named by a number.
+    pub struct LevelEvent {
+        pub event: i32,
+        pub position: BlockPos,
+        pub data: i32,
+        pub global: bool,
+    }
+}
+
+packet! {
+    /// `ClientboundSoundPacket`: a sound at a point.
+    pub struct Sound {
+        /// The id in the sound registry plus one.
+        pub sound: VarInt,
+        /// `SoundSource`.
+        pub source: VarInt,
+        /// The point, in eighths of a block.
+        pub x: i32,
+        pub y: i32,
+        pub z: i32,
+        pub volume: f32,
+        pub pitch: f32,
+        pub seed: i64,
+    }
+}
+
+packet! {
+    /// `ClientboundDamageEventPacket`. The causes are entity ids plus one, 0 for none.
+    pub struct DamageEvent {
+        pub entity_id: VarInt,
+        /// Number in the synced `damage_type` registry.
+        pub source_type: VarInt,
+        pub source_cause: VarInt,
+        pub source_direct: VarInt,
+        pub source_position: Option<Vec3>,
+    }
+}
+
+packet! {
+    /// `ClientboundPlayerCombatKillPacket`: the death screen and its message.
+    pub struct PlayerCombatKill<'a> {
+        pub player_id: VarInt,
+        pub message: TextComponentNbt<'a>,
+    }
+}
+
+packet! {
+    /// `ClientboundRespawnPacket`.
+    pub struct Respawn {
+        pub spawn: SpawnInfo,
+        /// 1 keeps the attribute modifiers, 2 the entity data.
+        pub data_to_keep: u8,
+    }
+}
+
+packet! {
+    /// `ClientboundServerDataPacket`.
+    pub struct ServerData<'a> {
+        pub motd: TextComponentNbt<'a>,
+        pub icon: Option<ByteArray<'a>>,
+    }
+}
+
+packet! {
+    /// `ClientboundSetBorderCenterPacket`.
+    pub struct SetBorderCenter {
+        pub center_x: f64,
+        pub center_z: f64,
+    }
+}
+
+packet! {
+    /// `ClientboundSetBorderLerpSizePacket`.
+    pub struct SetBorderLerpSize {
+        pub old_size: f64,
+        pub new_size: f64,
+        /// The ticks left.
+        pub lerp_time: VarLong,
+    }
+}
+
+packet! {
+    /// `ClientboundSetBorderSizePacket`.
+    pub struct SetBorderSize {
+        pub size: f64,
+    }
+}
+
+packet! {
+    /// `ClientboundSetBorderWarningDelayPacket`.
+    pub struct SetBorderWarningDelay {
+        /// In ticks.
+        pub warning_delay: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundSetBorderWarningDistancePacket`.
+    pub struct SetBorderWarningDistance {
+        pub warning_blocks: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundInitializeBorderPacket`.
+    pub struct InitializeBorder {
+        pub center_x: f64,
+        pub center_z: f64,
+        pub old_size: f64,
+        pub new_size: f64,
+        pub lerp_time: VarLong,
+        pub absolute_max_size: VarInt,
+        pub warning_blocks: VarInt,
+        pub warning_time: VarInt,
+    }
+}
+
+packet! {
+    /// `ClockNetworkState`.
+    pub struct ClockState {
+        pub total_ticks: VarLong,
+        pub partial_tick: f32,
+        pub rate: f32,
+    }
+}
+
+packet! {
+    /// `ClientboundSetTimePacket`.
+    pub struct SetTime {
+        pub game_time: i64,
+        /// By number in the synced `world_clock` registry.
+        pub clocks: List<(VarInt, ClockState)>,
+    }
+}
+
+packet! {
+    /// `ClientboundSetDefaultSpawnPositionPacket` (`LevelData.RespawnData`).
+    pub struct SetDefaultSpawnPosition {
+        pub position: GlobalPos,
+        pub yaw: f32,
+        pub pitch: f32,
+    }
+}
+
+/// `ClientboundGameEventPacket.Type`, transmitted on one byte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GameEventKind {
+    NoRespawnBlockAvailable,
+    StartRaining,
+    StopRaining,
+    ChangeGameMode,
+    WinGame,
+    DemoEvent,
+    PlayArrowHitSound,
+    RainLevelChange,
+    ThunderLevelChange,
+    PufferFishSting,
+    GuardianElderEffect,
+    ImmediateRespawn,
+    LimitedCrafting,
+    LevelChunksLoadStart,
+}
+
+const GAME_EVENTS: [GameEventKind; 14] = {
+    use GameEventKind::*;
+    [
+        NoRespawnBlockAvailable,
+        StartRaining,
+        StopRaining,
+        ChangeGameMode,
+        WinGame,
+        DemoEvent,
+        PlayArrowHitSound,
+        RainLevelChange,
+        ThunderLevelChange,
+        PufferFishSting,
+        GuardianElderEffect,
+        ImmediateRespawn,
+        LimitedCrafting,
+        LevelChunksLoadStart,
+    ]
+};
+
+impl Encode for GameEventKind {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        (*self as u8).encode(out)
+    }
+}
+
+impl<'a> Decode<'a> for GameEventKind {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        crate::common::strict(&GAME_EVENTS, u8::decode(reader)?.into())
+    }
+}
+
+packet! {
+    /// `ClientboundGameEventPacket`.
+    pub struct GameEvent {
+        pub event: GameEventKind,
+        pub param: f32,
+    }
+}
+
+packet! {
+    /// `ClientboundTickingStatePacket`.
+    pub struct TickingState {
+        pub tick_rate: f32,
+        pub frozen: bool,
+    }
+}
+
+packet! {
+    /// `ClientboundTickingStepPacket`.
+    pub struct TickingStep {
+        pub steps: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundLowDiskSpaceWarningPacket`, with no fields.
+    pub struct LowDiskSpaceWarning {}
+}
+
+packet! {
+    /// `ClientboundSetChunkCacheCenterPacket`.
+    pub struct SetChunkCacheCenter {
+        pub x: VarInt,
+        pub z: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundChunkBatchStartPacket`, with no fields.
+    pub struct ChunkBatchStart {}
+}
+
+packet! {
+    /// `ClientboundChunkBatchFinishedPacket`.
+    pub struct ChunkBatchFinished {
+        pub batch_size: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundForgetLevelChunkPacket`. `ChunkPos.pack` on a `long`: `z` goes first.
+    pub struct ForgetLevelChunk {
+        pub z: i32,
+        pub x: i32,
+    }
+}
+
+packet! {
+    /// `ClientboundContainerClosePacket`.
+    pub struct ContainerClose {
+        pub container_id: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundOpenScreenPacket`: the window, its menu type and its title.
+    pub struct OpenScreen<'a> {
+        pub container_id: VarInt,
+        pub menu: VarInt,
+        pub title: TextComponentNbt<'a>,
+    }
+}
+
+packet! {
+    /// `ClientboundContainerSetContentPacket`.
+    pub struct ContainerSetContent {
+        pub container_id: VarInt,
+        pub state_id: VarInt,
+        pub items: List<ItemStack>,
+        pub carried: ItemStack,
+    }
+}
+
+packet! {
+    /// `ClientboundSetHealthPacket`.
+    pub struct SetHealth {
+        pub health: f32,
+        pub food: VarInt,
+        pub saturation: f32,
+    }
+}
+
+packet! {
+    /// `ClientboundCooldownPacket`: the items of `group` cannot be used for `duration` ticks.
+    pub struct Cooldown {
+        pub group: Identifier,
+        pub duration: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundSetExperiencePacket`.
+    pub struct SetExperience {
+        pub progress: f32,
+        pub level: VarInt,
+        pub total: VarInt,
+    }
+}

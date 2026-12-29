@@ -1,0 +1,19 @@
+[package]
+name = "blazerod-bot"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+blazerod-data = { version = "0.0.0", path = "../blazerod-data" }
+blazerod-nbt = { version = "0.0.0", path = "../blazerod-nbt" }
+blazerod-protocol = { version = "0.0.0", path = "../blazerod-protocol" }
+# Vanilla says in English what it did of each command: its messages are looked up by key.
+blazerod-text = { version = "0.0.0", path = "../blazerod-text" }
+# Reads the region files and the gzipped NBT of the compared worlds.
+blazerod-world = { version = "0.0.0", path = "../blazerod-world" }
+flate2 = "1.1.11"
+# Checks the status JSON, which the protocol carries without reading it, and reads the JSON files of
+# a world.
+serde_json = "1.0.157"

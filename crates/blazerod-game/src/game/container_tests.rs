@@ -1,0 +1,216 @@
+use std::time::Instant;
+
+use blazerod_data::{Block, Item};
+use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::play::Clientbound;
+use blazerod_world::ChunkPos;
+use blazerod_world::save::GameType;
+use blazerod_world::saved_chunk::{self, Dimension};
+
+use crate::chunk_packet::encode_level_chunk;
+use crate::game::movement::tests::{FLOOR, world};
+use crate::inventory::{Slot, Stack};
+use crate::loaded_chunks::{LoadedChunk, LoadedChunks};
+use crate::world_change::UPDATE_ALL;
+
+const AT: [i32; 3] = [2, FLOOR as i32, 0];
+const POS: ChunkPos = ChunkPos { x: 0, z: 0 };
+
+fn entry(chunks: &LoadedChunks) -> Option<&Compound> {
+    chunks.block_entity(AT)
+}
+
+fn set(chunks: &mut LoadedChunks, block: Block) {
+    assert!(chunks.change_block(AT, block.default_state(), UPDATE_ALL));
+}
+
+fn items(entity: &Compound) -> usize {
+    match entity.get("Items") {
+        Some(Tag::List(items)) => items.len(),
+        _ => 0,
+    }
+}
+
+fn put(chunks: &mut LoadedChunks, slot: usize) {
+    let mut slots = chunks.container(AT).unwrap().to_vec();
+    slots[slot] = dirt();
+    assert!(chunks.set_container(AT, &slots));
+}
+
+fn dirt() -> Slot {
+    Slot::Stack(Stack::new(Item::DIRT, 3, {
+        let mut raw = Compound::new();
+        raw.insert("id", Tag::String("minecraft:dirt".into()));
+        raw
+    }))
+}
+
+#[test]
+fn an_entry_comes_and_goes_with_its_block() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    let chunks = &mut game.chunks;
+    set(chunks, Block::STONE);
+    assert!(entry(chunks).is_none() && chunks.held_containers() == 0);
+    assert!(chunks.container(AT).is_none() && chunks.held_containers() == 0);
+    set(chunks, Block::BARREL);
+    let made = entry(chunks).unwrap();
+    assert_eq!(
+        made.get("id"),
+        Some(&Tag::String("minecraft:barrel".into()))
+    );
+    assert_eq!(made.get("y"), Some(&Tag::Int(AT[1])));
+    put(chunks, 0);
+    set(chunks, Block::CHEST);
+    let made = entry(chunks).unwrap();
+    assert_eq!(made.get("id"), Some(&Tag::String("minecraft:chest".into())));
+    assert_eq!(chunks.container(AT).unwrap()[0], Slot::Empty);
+    set(chunks, Block::AIR);
+    assert!(entry(chunks).is_none() && chunks.container(AT).is_none());
+}
+
+#[test]
+fn what_is_put_in_a_container_is_written_with_its_chunk() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    let chunks = &mut game.chunks;
+    set(chunks, Block::BARREL);
+    // No light thread here: said to be done, for the chunk itself to be handed over.
+    chunks.take_written();
+    chunks.applied(u64::MAX);
+    for chunk in chunks.take_changed(Instant::now()) {
+        chunk.mark_saved();
+    }
+    // Looking changes nothing.
+    assert!(chunks.container(AT).is_some());
+    assert!(!chunks.get(POS).unwrap().is_unsaved());
+    put(chunks, 5);
+    assert!(chunks.get(POS).unwrap().is_unsaved());
+    let written = chunks.take_changed(Instant::now());
+    let saved = written[0].saved().unwrap();
+    assert_eq!(items(saved.block_entity(AT[0], AT[1], AT[2]).unwrap()), 1);
+    written[0].mark_saved();
+    // Changed again, then released: written too.
+    put(chunks, 6);
+    chunks.want(POS, false);
+    assert!(chunks.held_containers() == 0);
+    let released = chunks.take_unloaded();
+    let released = released
+        .iter()
+        .find(|chunk| chunk.chunk.pos() == POS)
+        .unwrap();
+    assert!(released.is_unsaved());
+    // Loaded again, both are there.
+    chunks.want(POS, true);
+    chunks.insert(POS, Ok(released.clone()));
+    let slots = chunks.container(AT).unwrap();
+    assert_eq!((&slots[5], &slots[6]), (&dirt(), &dirt()));
+}
+
+/// Whichever way the chunk is handed over, with light behind, once it is back and on release.
+#[test]
+fn a_chunk_is_written_with_both_its_items_and_its_ticks() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    let chunks = &mut game.chunks;
+    set(chunks, Block::BARREL);
+    let change = |chunks: &mut LoadedChunks, n: usize| {
+        put(chunks, n);
+        chunks.schedule_tick([AT[0], AT[1] + n as i32, AT[2]], Block::CACTUS, 5, 0);
+    };
+    let holds = |written: &[std::sync::Arc<LoadedChunk>], n: usize| {
+        let written = written.iter().find(|c| c.chunk.pos() == POS).unwrap();
+        let saved = written.saved().unwrap();
+        assert_eq!(items(saved.block_entity(AT[0], AT[1], AT[2]).unwrap()), n);
+        assert_eq!(saved.block_ticks().len(), n);
+    };
+    change(chunks, 1);
+    // No light thread here: the block just set is behind, and a copy is handed over.
+    holds(&chunks.take_changed(Instant::now()), 1);
+    chunks.take_written();
+    chunks.applied(u64::MAX);
+    change(chunks, 2);
+    holds(&chunks.take_changed(Instant::now()), 2);
+    change(chunks, 3);
+    chunks.want(POS, false);
+    holds(&chunks.take_unloaded(), 3);
+}
+
+/// The writer marks as saved the chunk it was given, which a change made meanwhile is not in.
+#[test]
+fn what_changes_during_a_write_is_written_again() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    let chunks = &mut game.chunks;
+    set(chunks, Block::BARREL);
+    chunks.take_written();
+    chunks.applied(u64::MAX);
+    let ours = |written: Vec<std::sync::Arc<LoadedChunk>>| {
+        let ours = written.into_iter().find(|c| c.chunk.pos() == POS);
+        ours.expect("to be written")
+    };
+    let held = |written: &LoadedChunk| {
+        let saved = written.saved().unwrap();
+        items(saved.block_entity(AT[0], AT[1], AT[2]).unwrap())
+    };
+
+    let writing = ours(chunks.take_changed(Instant::now()));
+    put(chunks, 0);
+    writing.mark_saved();
+    let writing = ours(chunks.take_changed(Instant::now()));
+    assert_eq!(held(&writing), 1);
+
+    // The same, then released before the next handover.
+    put(chunks, 1);
+    writing.mark_saved();
+    chunks.want(POS, false);
+    let released = ours(chunks.take_unloaded());
+    assert!(released.is_unsaved());
+    assert_eq!(held(&released), 2);
+}
+
+/// What a restart finds: the chunk as written to its file and read back.
+#[test]
+fn the_file_of_the_chunk_holds_the_items_and_its_other_fields() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    let chunks = &mut game.chunks;
+    set(chunks, Block::BARREL);
+    let mut entity = entry(chunks).unwrap().clone();
+    entity.insert("mod:field", Tag::Int(7));
+    chunks.fill_container(AT, entity);
+    put(chunks, 26);
+    let written = chunks.take_changed(Instant::now());
+    let barrel = written.iter().find(|c| c.chunk.pos() == POS).unwrap();
+    let saved = barrel.saved().unwrap();
+    let chunk = &barrel.chunk;
+    let dimension = Dimension {
+        min_y: chunk.min_y(),
+        height: chunk.sections().len() as u16 * 16,
+        sky_light: true,
+        biomes: &blazerod_data::synced::WORLDGEN_BIOME.registry,
+    };
+    let read = saved_chunk::read(&saved.write(&dimension), POS, &dimension).unwrap();
+    let entity = read.block_entity(AT[0], AT[1], AT[2]).unwrap();
+    assert_eq!(entity.get("mod:field"), Some(&Tag::Int(7)));
+    assert_eq!(items(entity), 1);
+}
+
+/// Vanilla sends the containers without any data; the client draws the chests from this list.
+#[test]
+fn the_packet_of_a_chunk_lists_its_containers() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    let chunks = &mut game.chunks;
+    let listed = |chunks: &LoadedChunks| {
+        let loaded = chunks.get(POS).unwrap();
+        let mut body = Vec::new();
+        encode_level_chunk(&loaded.chunk, &loaded.light, loaded.saved(), &mut body).unwrap();
+        let Ok(Clientbound::LevelChunkWithLight(packet)) = Clientbound::decode(&body) else {
+            panic!("not a chunk");
+        };
+        packet.chunk.block_entities.into_owned()
+    };
+    assert!(listed(chunks).is_empty());
+    set(chunks, Block::CHEST);
+    let [chest] = &listed(chunks)[..] else {
+        panic!("one block entity");
+    };
+    assert_eq!((chest.packed_xz, chest.y), (0x20, AT[1] as i16));
+    assert_eq!(chest.kind.name(), "minecraft:chest");
+    assert_eq!(chest.tag, None);
+}

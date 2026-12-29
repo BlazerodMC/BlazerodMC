@@ -1,0 +1,55 @@
+use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_nbt::{Compound, Tag, snbt};
+use blazerod_worldgen::random::LegacyRandom;
+
+use super::*;
+use crate::inventory::Inventory;
+
+/// The stack which the file writes as `text`.
+fn stack(text: &str) -> Option<Stack> {
+    let units: Vec<u16> = text.encode_utf16().collect();
+    let (Tag::Compound(mut entry), _) = snbt::parse_argument(&units, 0).ok()? else {
+        return None;
+    };
+    entry.insert("Slot", Tag::Byte(0));
+    let mut file = Compound::new();
+    file.insert("Inventory", Tag::List(vec![Tag::Compound(entry)]));
+    match &Inventory::read(&file).slots[0] {
+        Slot::Stack(stack) => Some(stack.clone()),
+        _ => None,
+    }
+}
+
+/// `vectors.txt` is vanilla 26.4.1 for a hit on random armor (`doHurtEquipment` then
+/// `hurtAndBreak`, with its `Equippable`, `DamageResistant` and `RemoveBinomial`): four stacks from
+/// the feet, the damage type, the damage, the seed of the draws, then what each stack becomes as
+/// `damage:count`, `-` if untouched. A Java program outside the repository wrote it, without a
+/// server. `BLAZEROD_WEAR_VECTORS` names a longer one.
+#[test]
+fn armor_wears_as_in_vanilla() {
+    let long = std::env::var("BLAZEROD_WEAR_VECTORS").ok();
+    let long = long.map(|path| std::fs::read_to_string(path).unwrap());
+    let vectors = long.as_deref().unwrap_or(include_str!("vectors.txt"));
+    let mut lines = 0;
+    for line in vectors.lines() {
+        lines += 1;
+        let columns: Vec<&str> = line.split('\t').collect();
+        let kind = DAMAGE_TYPE.registry.id(columns[4]).unwrap();
+        let damage = f32::from_bits(u32::from_str_radix(columns[5], 16).unwrap());
+        let mut random = LegacyRandom::new(columns[6].parse().unwrap());
+        for (written, expected) in columns[..4].iter().zip(&columns[7..]) {
+            let after = stack(written)
+                .filter(|stack| damage > 0.0 && hurt_by(stack, kind))
+                .and_then(|stack| worn(&stack, of_hit(damage), &mut random));
+            let ours = after.map_or_else(
+                || "-".to_owned(),
+                |after| {
+                    let (value, _) = after.durability().unwrap();
+                    format!("{value}:{}", after.count)
+                },
+            );
+            assert_eq!(ours, *expected, "{written}: {line}");
+        }
+    }
+    assert!(lines >= 80);
+}

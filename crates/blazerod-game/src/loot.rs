@@ -1,0 +1,537 @@
+//! Loot tables (`world/level/storage/loot`): the stacks of vanilla, from the same random draws in
+//! the same order. A table that uses something not handled yet is refused as a whole and listed
+//! ([`LootTables::refused`]).
+//!
+//! Stacks carry no components here: the functions which copy from the block entity only say what
+//! they would copy ([`Drop::copied`]).
+
+mod block;
+#[cfg(test)]
+mod block_tests;
+mod parse;
+mod sequences;
+#[cfg(test)]
+mod tests;
+
+use blazerod_data::{Block, BlockState, Item};
+use blazerod_worldgen::random::RandomSource;
+
+pub use block::{BlockDrops, Broken, Cause, correct_for_drops};
+pub use parse::LootTables;
+pub use sequences::RandomSequences;
+
+/// The `tool` parameter. An empty hand is `minecraft:air`, without enchantments: the parameter is
+/// still there, which `apply_bonus` tells apart from its absence.
+#[derive(Debug, Clone, Copy)]
+pub struct Tool<'a> {
+    pub item: Item,
+    /// Full name and level of each enchantment of the `enchantments` component.
+    pub enchantments: &'a [(&'a str, i32)],
+}
+
+impl Tool<'_> {
+    fn level(&self, enchantment: &str) -> i32 {
+        let found = self.enchantments.iter().find(|e| e.0 == enchantment);
+        found.map_or(0, |e| e.1)
+    }
+}
+
+/// The parameters of `LootContext` read by what is handled.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Context<'a> {
+    pub block_state: Option<BlockState>,
+    pub tool: Option<Tool<'a>>,
+    pub explosion_radius: Option<f32>,
+    pub luck: f32,
+    /// The `this_entity` parameter is there: nothing handled reads the entity itself.
+    pub this_entity: bool,
+    /// The blocks above and below the `origin` parameter, read by `location_check`. `None` is a
+    /// chunk that is not loaded.
+    pub above: Option<BlockState>,
+    pub below: Option<BlockState>,
+}
+
+/// Why nothing can be given.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Refusal {
+    /// The block is only known by its block entity: a moving piston.
+    BlockEntity,
+    /// The table is not handled, with the reason.
+    Table(String),
+}
+
+/// A generated stack, never empty and never above the maximum size of its item.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Drop {
+    pub item: Item,
+    pub count: i32,
+    /// The components to take from the block entity, one bit per name of [`COPIED`].
+    pub copied: u32,
+}
+
+/// The components which the block tables copy, `block_state` standing for `copy_state`.
+pub const COPIED: [&str; 13] = [
+    "minecraft:custom_name",
+    "minecraft:item_name",
+    "minecraft:tooltip_display",
+    "minecraft:rarity",
+    "minecraft:banner_patterns",
+    "minecraft:container",
+    "minecraft:lock",
+    "minecraft:container_loot",
+    "minecraft:bees",
+    "minecraft:profile",
+    "minecraft:note_block_sound",
+    "minecraft:pot_decorations",
+    "minecraft:block_state",
+];
+
+#[derive(Debug, Clone)]
+pub struct Table {
+    /// The `random_sequence` of the table.
+    sequence: Option<String>,
+    pools: Vec<Pool>,
+    functions: Vec<Function>,
+}
+
+#[derive(Debug, Clone)]
+struct Pool {
+    condition: Option<Condition>,
+    functions: Vec<Function>,
+    rolls: Int,
+    bonus_rolls: f32,
+    entries: Vec<Entry>,
+}
+
+#[derive(Debug, Clone)]
+struct Entry {
+    condition: Option<Condition>,
+    functions: Vec<Function>,
+    kind: EntryKind,
+}
+
+#[derive(Debug, Clone)]
+enum EntryKind {
+    /// `item`, or `empty` without an item.
+    Single {
+        item: Option<Item>,
+        weight: i32,
+        quality: i32,
+    },
+    Alternatives(Vec<Entry>),
+    Group(Vec<Entry>),
+    Sequence(Vec<Entry>),
+}
+
+#[derive(Debug, Clone)]
+enum Int {
+    Constant(i32),
+    Uniform(Box<Int>, Box<Int>),
+    Binomial(Box<Int>, f32),
+}
+
+#[derive(Debug, Clone)]
+enum Condition {
+    SurvivesExplosion,
+    RandomChance(f32),
+    /// Enchantment and chances by level.
+    TableBonus(String, Vec<f32>),
+    MatchTool(Option<ItemPredicate>),
+    MatchBlock {
+        blocks: Option<Vec<Block>>,
+        state: Vec<(String, String)>,
+    },
+    Inverted(Box<Condition>),
+    AllOf(Vec<Condition>),
+    AnyOf(Vec<Condition>),
+    /// `entity_properties` of `this` with an empty predicate.
+    ThisEntity,
+    /// `location_check` one block above or below, on a block predicate.
+    LocationCheck {
+        above: bool,
+        blocks: Option<Vec<Block>>,
+        state: Vec<(String, String)>,
+    },
+}
+
+/// `MinMaxBounds.Ints`: both ends are included, `None` is unbounded.
+#[derive(Debug, Clone, Copy, Default)]
+struct Range {
+    min: Option<i32>,
+    max: Option<i32>,
+}
+
+impl Range {
+    fn contains(self, value: i32) -> bool {
+        self.min.is_none_or(|min| value >= min) && self.max.is_none_or(|max| value <= max)
+    }
+
+    fn is_any(self) -> bool {
+        self.min.is_none() && self.max.is_none()
+    }
+}
+
+/// The enchantments looked for, any if `None`, and the accepted levels.
+type EnchantmentPredicate = (Option<Vec<String>>, Range);
+
+#[derive(Debug, Clone)]
+struct ItemPredicate {
+    items: Option<Vec<Item>>,
+    /// The `minecraft:enchantments` predicate, if the key is there: each must be satisfied.
+    enchantments: Option<Vec<EnchantmentPredicate>>,
+}
+
+#[derive(Debug, Clone)]
+struct Function {
+    condition: Option<Condition>,
+    action: Action,
+}
+
+#[derive(Debug, Clone)]
+enum Action {
+    SetCount {
+        count: Int,
+        add: bool,
+    },
+    LimitCount {
+        min: Option<Int>,
+        max: Option<Int>,
+    },
+    ExplosionDecay,
+    ApplyBonus {
+        enchantment: String,
+        formula: Formula,
+    },
+    Sequence(Vec<Function>),
+    /// `copy_components` from the block entity, and `copy_state`: bits of [`COPIED`].
+    Copy(u32),
+}
+
+#[derive(Debug, Clone, Copy)]
+enum Formula {
+    Ore,
+    Uniform { multiplier: i32 },
+    Binomial { extra: i32, probability: f32 },
+}
+
+/// An entry that passed its conditions, with a positive weight.
+struct Candidate<'a> {
+    weight: i32,
+    item: Option<Item>,
+    /// The modifiers of the entry and of its parents, the outermost first.
+    functions: Vec<&'a [Function]>,
+}
+
+impl Table {
+    /// The name of the sequence that vanilla draws from for this table.
+    #[must_use]
+    pub fn sequence(&self) -> Option<&str> {
+        self.sequence.as_deref()
+    }
+
+    /// `LootTable.getRandomItems`. The `sherds` of a cracked pot are not made here: they are
+    /// entries of its block entity.
+    pub fn roll(&self, context: &Context, random: &mut dyn RandomSource) -> Vec<Drop> {
+        let mut roll = Roll {
+            context,
+            random,
+            copied: 0,
+        };
+        let mut drops = Vec::new();
+        for pool in &self.pools {
+            if !roll.passes(pool.condition.as_ref()) {
+                continue;
+            }
+            let rolls = roll.int(&pool.rolls);
+            let bonus = (pool.bonus_rolls * context.luck).floor() as i32;
+            for _ in 0..rolls.wrapping_add(bonus) {
+                let Some(chosen) = roll.choose(&pool.entries) else {
+                    continue;
+                };
+                let Some(item) = chosen.item else {
+                    continue;
+                };
+                let mut count = 1;
+                roll.copied = 0;
+                let entry = chosen.functions.iter().rev().copied();
+                for functions in entry.chain([&*pool.functions, &self.functions]) {
+                    roll.apply(functions, &mut count);
+                }
+                split(item, count, roll.copied, &mut drops);
+            }
+        }
+        drops
+    }
+}
+
+/// `LootTable.createStackSplitter`. Vanilla also discards the items of disabled features: every
+/// item of the data is enabled by default.
+fn split(item: Item, mut count: i32, copied: u32, drops: &mut Vec<Drop>) {
+    let max = i32::from(item.defaults().max_stack_size);
+    while count > 0 {
+        let part = count.min(max);
+        drops.push(Drop {
+            item,
+            count: part,
+            copied,
+        });
+        count -= part;
+    }
+}
+
+struct Roll<'a, 'c> {
+    context: &'a Context<'c>,
+    random: &'a mut dyn RandomSource,
+    /// What the functions of the current entry copy.
+    copied: u32,
+}
+
+impl Roll<'_, '_> {
+    /// `LootPool.addRandomItem`: nothing is drawn for a single candidate.
+    fn choose<'t>(&mut self, entries: &'t [Entry]) -> Option<Candidate<'t>> {
+        let mut candidates = Vec::new();
+        let mut parents = Vec::new();
+        for entry in entries {
+            self.expand(entry, &mut parents, &mut candidates);
+        }
+        if candidates.len() == 1 {
+            return candidates.pop();
+        }
+        let total = candidates
+            .iter()
+            .fold(0, |sum: i32, c| sum.wrapping_add(c.weight));
+        // Vanilla throws on a total that overflows; only a datapack can reach it.
+        if total <= 0 {
+            return None;
+        }
+        let mut index = self.random.next_int_bounded(total);
+        candidates.into_iter().find(|c| {
+            index -= c.weight;
+            index < 0
+        })
+    }
+
+    /// `LootPoolEntryContainer.expand`.
+    fn expand<'t>(
+        &mut self,
+        entry: &'t Entry,
+        parents: &mut Vec<&'t [Function]>,
+        candidates: &mut Vec<Candidate<'t>>,
+    ) -> bool {
+        if !self.passes(entry.condition.as_ref()) {
+            return false;
+        }
+        let modified = !entry.functions.is_empty();
+        if modified {
+            parents.push(&entry.functions);
+        }
+        let expanded = match &entry.kind {
+            &EntryKind::Single {
+                item,
+                weight,
+                quality,
+            } => {
+                let weight = (weight as f32 + quality as f32 * self.context.luck).floor() as i32;
+                if weight > 0 {
+                    candidates.push(Candidate {
+                        weight,
+                        item,
+                        functions: parents.clone(),
+                    });
+                }
+                true
+            }
+            EntryKind::Alternatives(children) => children
+                .iter()
+                .any(|child| self.expand(child, parents, candidates)),
+            EntryKind::Group(children) => {
+                for child in children {
+                    self.expand(child, parents, candidates);
+                }
+                true
+            }
+            EntryKind::Sequence(children) => children
+                .iter()
+                .all(|child| self.expand(child, parents, candidates)),
+        };
+        if modified {
+            parents.pop();
+        }
+        expanded
+    }
+
+    fn int(&mut self, provider: &Int) -> i32 {
+        match provider {
+            Int::Constant(value) => *value,
+            // `Mth.nextInt`.
+            Int::Uniform(min, max) => {
+                let (min, max) = (self.int(min), self.int(max));
+                let bound = max.wrapping_sub(min).wrapping_add(1);
+                // A bound that overflows makes vanilla throw.
+                if min >= max || bound <= 0 {
+                    min
+                } else {
+                    self.random.next_int_bounded(bound).wrapping_add(min)
+                }
+            }
+            Int::Binomial(n, p) => {
+                let n = self.int(n);
+                (0..n)
+                    .map(|_| i32::from(self.random.next_float() < *p))
+                    .sum()
+            }
+        }
+    }
+
+    fn passes(&mut self, condition: Option<&Condition>) -> bool {
+        condition.is_none_or(|condition| self.test(condition))
+    }
+
+    fn test(&mut self, condition: &Condition) -> bool {
+        match condition {
+            Condition::SurvivesExplosion => self
+                .context
+                .explosion_radius
+                .is_none_or(|radius| self.random.next_float() <= 1.0 / radius),
+            Condition::RandomChance(chance) => self.random.next_float() < *chance,
+            Condition::TableBonus(enchantment, chances) => {
+                let level = self.context.tool.map_or(0, |t| t.level(enchantment));
+                let last = chances.len().saturating_sub(1);
+                let chance = chances.get(usize::try_from(level).unwrap_or(0).min(last));
+                chance.is_some_and(|&chance| self.random.next_float() < chance)
+            }
+            Condition::MatchTool(predicate) => self
+                .context
+                .tool
+                .is_some_and(|tool| predicate.as_ref().is_none_or(|p| p.matches(&tool))),
+            Condition::MatchBlock { blocks, state } => {
+                is_block(self.context.block_state, blocks.as_deref(), state)
+            }
+            Condition::ThisEntity => self.context.this_entity,
+            Condition::LocationCheck {
+                above,
+                blocks,
+                state,
+            } => {
+                let at = if *above {
+                    self.context.above
+                } else {
+                    self.context.below
+                };
+                is_block(at, blocks.as_deref(), state)
+            }
+            Condition::Inverted(term) => !self.test(term),
+            Condition::AllOf(terms) => terms.iter().all(|term| self.test(term)),
+            Condition::AnyOf(terms) => terms.iter().any(|term| self.test(term)),
+        }
+    }
+
+    /// Vanilla's `ItemStack.getCount` gives 0 for a negative count, hence the `max` calls.
+    fn apply(&mut self, functions: &[Function], count: &mut i32) {
+        for function in functions {
+            if !self.passes(function.condition.as_ref()) {
+                continue;
+            }
+            let current = (*count).max(0);
+            match &function.action {
+                Action::SetCount { count: value, add } => {
+                    let base = if *add { current } else { 0 };
+                    *count = base.wrapping_add(self.int(value));
+                }
+                // `IntLimit`.
+                Action::LimitCount { min, max } => {
+                    let min = min.as_ref().map(|min| self.int(min));
+                    let max = max.as_ref().map(|max| self.int(max));
+                    *count = match (min, max) {
+                        (Some(min), Some(max)) => current.clamp(min, max.max(min)),
+                        (Some(min), None) => current.max(min),
+                        (None, Some(max)) => current.min(max),
+                        (None, None) => current,
+                    };
+                }
+                Action::ExplosionDecay => {
+                    if let Some(radius) = self.context.explosion_radius {
+                        let probability = 1.0 / radius;
+                        let kept = (0..current)
+                            .filter(|_| self.random.next_float() <= probability)
+                            .count();
+                        *count = kept as i32;
+                    }
+                }
+                Action::ApplyBonus {
+                    enchantment,
+                    formula,
+                } => {
+                    if let Some(tool) = self.context.tool {
+                        *count = self.bonus(*formula, current, tool.level(enchantment));
+                    }
+                }
+                Action::Sequence(functions) => self.apply(functions, count),
+                Action::Copy(copied) => self.copied |= copied,
+            }
+        }
+    }
+
+    /// `ApplyBonusCount.Formula.calculateNewCount`.
+    fn bonus(&mut self, formula: Formula, count: i32, level: i32) -> i32 {
+        match formula {
+            Formula::Ore if level > 0 => {
+                let bonus = (self.random.next_int_bounded(level.saturating_add(2)) - 1).max(0);
+                count.wrapping_mul(bonus + 1)
+            }
+            Formula::Ore => count,
+            // Drawn even without the enchantment.
+            Formula::Uniform { multiplier } => {
+                let bound = multiplier.wrapping_mul(level).wrapping_add(1);
+                // An overflowing bound makes vanilla throw.
+                if bound <= 0 {
+                    return count;
+                }
+                count.wrapping_add(self.random.next_int_bounded(bound))
+            }
+            Formula::Binomial { extra, probability } => (0..level.wrapping_add(extra))
+                .fold(count, |count, _| {
+                    count.wrapping_add(i32::from(self.random.next_float() < probability))
+                }),
+        }
+    }
+}
+
+impl ItemPredicate {
+    /// `ItemPredicate.test` with `EnchantmentPredicate.containedIn`.
+    fn matches(&self, tool: &Tool) -> bool {
+        self.items.as_ref().is_none_or(|i| i.contains(&tool.item))
+            // A component predicate needs the component, which the empty stack does not have.
+            && self.enchantments.as_ref().is_none_or(|all| {
+                tool.item != Item::AIR
+                    && all.iter().all(|(names, levels)| match names {
+                        Some(names) => names.iter().any(|name| {
+                            let level = tool.level(name);
+                            level != 0 && levels.contains(level)
+                        }),
+                        None if levels.is_any() => !tool.enchantments.is_empty(),
+                        None => tool.enchantments.iter().any(|e| levels.contains(e.1)),
+                    })
+            })
+    }
+}
+
+fn is_block(
+    actual: Option<BlockState>,
+    blocks: Option<&[Block]>,
+    state: &[(String, String)],
+) -> bool {
+    actual.is_some_and(|actual| {
+        blocks.is_none_or(|b| b.contains(&actual.block()))
+            && state.iter().all(|(name, value)| has(actual, name, value))
+    })
+}
+
+/// `StatePropertiesPredicate` with an exact value: an integer property is compared as a number.
+fn has(state: BlockState, name: &str, value: &str) -> bool {
+    state.properties().any(|(key, actual)| {
+        key == name
+            && (actual == value
+                || matches!((actual.parse::<i32>(), value.parse::<i32>()), (Ok(a), Ok(b)) if a == b))
+    })
+}

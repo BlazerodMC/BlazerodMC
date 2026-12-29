@@ -1,0 +1,22 @@
+[package]
+name = "blazerod-protocol"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+aes = { version = "0.9.4", features = ["zeroize"] }
+blazerod-data = { version = "0.0.0", path = "../blazerod-data" }
+blazerod-nbt = { version = "0.0.0", path = "../blazerod-nbt" }
+cfb8 = { version = "0.9.1", features = ["zeroize"] }
+getrandom = "0.4.4"
+hkdf = "0.13.0"
+hmac = { version = "0.13.0", features = ["zeroize"] }
+serde_json = "1.0.157"
+sha2 = { version = "0.11.3", features = ["zeroize"] }
+x25519-dalek = { version = "3.0.0", features = ["static_secrets", "zeroize"] }
+# Network compression, in Rust, without C (measurements in `docs/PERF.md`). Not through `flate2`,
+# whose choice of backend would also apply to the world files.
+zlib-rs = { version = "0.6.10", default-features = false, features = ["std", "rust-allocator"] }
+zeroize = "1.9.2"

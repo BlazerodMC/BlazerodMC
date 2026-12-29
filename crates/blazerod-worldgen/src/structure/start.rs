@@ -1,0 +1,148 @@
+//! `StructureStart`: the structures which start in a chunk, with their pieces
+//! (`ChunkGenerator.createStructures`, `Structure.generate`).
+
+use super::{
+    Attempt, Chosen, Piece, StructureState, StructureType,
+    piece::{Placing, desert_pyramid},
+};
+use crate::{
+    biome::{BiomeSource, NoiseBiomes},
+    random::{LegacyRandom, Random, WorldgenRandom},
+    region::Region,
+    terrain::Terrain,
+};
+
+/// A structure which starts in a chunk.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Start {
+    /// Index in [`super::Structures::structures`].
+    pub structure: usize,
+    pub chunk: [i32; 2],
+    /// How many chunks `/locate` gave it out to.
+    pub references: i32,
+    /// Never empty.
+    pub pieces: Vec<Piece>,
+}
+
+impl Start {
+    /// The box around its pieces. Vanilla inflates it for a structure which adapts the
+    /// terrain: none of those written does.
+    #[must_use]
+    pub fn bounds(&self) -> Option<super::BoundingBox> {
+        let bounds = self.pieces.iter().map(|piece| piece.bounds);
+        bounds.reduce(|a, b| a.union(&b))
+    }
+
+    /// `placeInChunk`: writes what of its pieces is in the chunk decorated, the middle of
+    /// `region`, with the `random` of the decoration seeded for its structure. The pieces
+    /// remember what they found, so a start is to be kept from one chunk to the next.
+    pub fn place(&mut self, terrain: &Terrain, region: &mut Region, random: &mut WorldgenRandom) {
+        let mut placing = Placing {
+            chunk_box: region.writable_box(),
+            region,
+            random,
+            terrain,
+            seed: terrain.seed(),
+        };
+        let mut sands = None;
+        for piece in &mut self.pieces {
+            if piece.bounds.intersects(&placing.chunk_box) {
+                sands = piece.place(&mut placing).or(sands);
+            }
+        }
+        // `Structure.afterPlace`, which the desert pyramid alone overrides here.
+        if let (Some(sands), Some(bounds)) = (sands, self.bounds()) {
+            desert_pyramid::after_place(&mut placing, bounds, sands);
+        }
+    }
+}
+
+impl Terrain {
+    /// The structures which start in `chunk`, in the order of their sets. A set whose
+    /// choice depends on a structure which is not written gives none.
+    #[must_use]
+    pub fn structure_starts(
+        &self,
+        state: &StructureState,
+        source: &BiomeSource,
+        chunk: [i32; 2],
+    ) -> Vec<Start> {
+        let mut biomes = None;
+        let mut starts = Vec::new();
+        for set in state.starting_sets(chunk) {
+            let set = &state.structures().sets[set];
+            let chosen = set.choose(state.seed(), chunk, |index| {
+                let structure = &state.structures().structures[index];
+                if !matches!(
+                    structure.kind,
+                    StructureType::SwampHut
+                        | StructureType::DesertPyramid
+                        | StructureType::BuriedTreasure
+                ) {
+                    return Attempt::Unwritten;
+                }
+                let biomes =
+                    biomes.get_or_insert_with(|| self.noise_biomes(source, chunk[0], chunk[1]));
+                self.attempt(state.seed(), chunk, structure, biomes)
+            });
+            if let Chosen::Start(structure, pieces) = chosen {
+                starts.push(Start {
+                    structure,
+                    chunk,
+                    references: 0,
+                    pieces,
+                });
+            }
+        }
+        starts
+    }
+
+    /// `Structure.findValidGenerationPoint` of a structure in the middle of `chunk`.
+    fn attempt(
+        &self,
+        seed: i64,
+        chunk: [i32; 2],
+        structure: &super::Structure,
+        biomes: &NoiseBiomes,
+    ) -> Attempt<Vec<Piece>> {
+        let valid = |biome| structure.biomes.binary_search(&biome).is_ok();
+        // Cheaper than the height: whether any biome of the column of the middle will do.
+        // The quart of the middle of a chunk is its third one.
+        let (min_y, height) = self.height_range();
+        let mut column = (min_y - 1) >> 2..=(min_y + height as i32 - 1) >> 2;
+        if !column.any(|y| valid(biomes.get(2, y, 2))) {
+            return Attempt::Cannot;
+        }
+        let [x, z] = chunk.map(|c| c.wrapping_mul(16));
+        let pyramid = structure.kind == StructureType::DesertPyramid;
+        // `SinglePieceStructure`: no corner of its 21 x 21 is under the sea.
+        if pyramid {
+            let corners = [[0, 0], [0, 21], [21, 0], [21, 21]];
+            let under =
+                |[dx, dz]: [i32; 2]| self.base_height(x + dx, z + dz) - 1 < self.sea_level();
+            if corners.into_iter().any(under) {
+                return Attempt::Cannot;
+            }
+        }
+        // `onTopOfChunkCenter`: the treasure looks under the sea.
+        let height = if structure.kind == StructureType::BuriedTreasure {
+            self.ocean_floor_height(x + 8, z + 8)
+        } else {
+            self.base_height(x + 8, z + 8)
+        };
+        let y = height - 1;
+        if !valid(biomes.get(2, y >> 2, 2)) {
+            return Attempt::Cannot;
+        }
+        if structure.kind == StructureType::BuriedTreasure {
+            return Attempt::Start(vec![Piece::buried_treasure(chunk)]);
+        }
+        let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
+        random.set_large_feature_seed(seed, chunk[0], chunk[1]);
+        Attempt::Start(vec![if pyramid {
+            Piece::desert_pyramid(chunk, &mut random)
+        } else {
+            Piece::swamp_hut(chunk, &mut random)
+        }])
+    }
+}

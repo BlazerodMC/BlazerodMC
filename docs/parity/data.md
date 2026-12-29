@@ -1,0 +1,741 @@
+# Parity: Data
+
+| ID | Description | Source | Issue | Status | PR | Test |
+|---|---|---|---|---|---|---|
+| DAT-0001 | `blasting` recipe | reports/registries.json (recipe_serializer) | #82 | wip | #546 | each_furnace_has_its_recipes, ticks_like_vanilla |
+| DAT-0002 | `brewing` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0003 | `campfire_cooking` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0004 | `crafting_decorated_pot` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0005 | `crafting_dye` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0006 | `crafting_imbue` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0007 | `crafting_shaped` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0008 | `crafting_shapeless` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0009 | `crafting_special_bannerduplicate` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0010 | `crafting_special_bookcloning` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0011 | `crafting_special_firework_rocket` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0012 | `crafting_special_firework_star` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0013 | `crafting_special_firework_star_fade` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0014 | `crafting_special_mapextending` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0015 | `crafting_special_repairitem` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0016 | `crafting_special_shielddecoration` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0017 | `crafting_transmute` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0018 | `smelting` recipe | reports/registries.json (recipe_serializer) | #82 | wip | #546 | each_furnace_has_its_recipes, ticks_like_vanilla |
+| DAT-0019 | `smithing_transform` recipe | reports/registries.json (recipe_serializer) | #83 | todo | | |
+| DAT-0020 | `smithing_trim` recipe | reports/registries.json (recipe_serializer) | #83 | todo | | |
+| DAT-0021 | `smoking` recipe | reports/registries.json (recipe_serializer) | #83 | todo | | |
+| DAT-0022 | `stonecutting` recipe | reports/registries.json (recipe_serializer) | #83 | todo | | |
+| DAT-0023 | `apply_bonus` loot function | reports/registries.json (loot_function_type) | #85 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0024 | `copy_components` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0025 | `copy_custom_data` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0026 | `copy_name` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0027 | `copy_state` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0028 | `discard` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0029 | `enchant_randomly` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0030 | `enchant_with_levels` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0031 | `enchanted_count_increase` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0032 | `exploration_map` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0033 | `explosion_decay` loot function | reports/registries.json (loot_function_type) | #85 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0034 | `fill_player_head` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0035 | `filtered` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0036 | `furnace_smelt` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0037 | `limit_count` loot function | reports/registries.json (loot_function_type) | #85 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0038 | `modify_contents` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0039 | `sequence` loot function | reports/registries.json (loot_function_type) | #86 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0040 | `set_attributes` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0041 | `set_banner_pattern` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0042 | `set_book_cover` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0043 | `set_components` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0044 | `set_contents` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0045 | `set_count` loot function | reports/registries.json (loot_function_type) | #86 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0046 | `set_custom_data` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0047 | `set_custom_model_data` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0048 | `set_damage` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0049 | `set_enchantments` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0050 | `set_firework_explosion` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0051 | `set_fireworks` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0052 | `set_instrument` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0053 | `set_item` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0054 | `set_loot_table` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0055 | `set_lore` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0056 | `set_name` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0057 | `set_ominous_bottle_amplifier` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0058 | `set_potion` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0059 | `set_random_dyes` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
+| DAT-0060 | `set_random_potion` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
+| DAT-0061 | `set_stew_effect` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
+| DAT-0062 | `set_writable_book_pages` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
+| DAT-0063 | `set_written_book_pages` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
+| DAT-0064 | `toggle_tooltips` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
+| DAT-0065 | `all_of` loot condition | reports/registries.json (loot_condition_type) | #87 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0066 | `any_of` loot condition | reports/registries.json (loot_condition_type) | #87 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0067 | `damage_source_properties` loot condition | reports/registries.json (loot_condition_type) | #87 | todo | | |
+| DAT-0068 | `enchantment_active_check` loot condition | reports/registries.json (loot_condition_type) | #87 | todo | | |
+| DAT-0069 | `entity_properties` loot condition | reports/registries.json (loot_condition_type) | #87 | todo | | |
+| DAT-0070 | `entity_scores` loot condition | reports/registries.json (loot_condition_type) | #87 | todo | | |
+| DAT-0071 | `environment_attribute_check` loot condition | reports/registries.json (loot_condition_type) | #87 | todo | | |
+| DAT-0072 | `float_value_check` loot condition | reports/registries.json (loot_condition_type) | #87 | todo | | |
+| DAT-0073 | `int_value_check` loot condition | reports/registries.json (loot_condition_type) | #87 | todo | | |
+| DAT-0074 | `inverted` loot condition | reports/registries.json (loot_condition_type) | #87 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0075 | `killed_by_player` loot condition | reports/registries.json (loot_condition_type) | #87 | todo | | |
+| DAT-0076 | `location_check` loot condition | reports/registries.json (loot_condition_type) | #87 | todo | | |
+| DAT-0077 | `match_block` loot condition | reports/registries.json (loot_condition_type) | #87 | todo | | |
+| DAT-0078 | `match_tool` loot condition | reports/registries.json (loot_condition_type) | #87 | todo | | |
+| DAT-0079 | `random_chance` loot condition | reports/registries.json (loot_condition_type) | #87 | todo | | |
+| DAT-0080 | `random_chance_with_enchanted_bonus` loot condition | reports/registries.json (loot_condition_type) | #88 | todo | | |
+| DAT-0081 | `survives_explosion` loot condition | reports/registries.json (loot_condition_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0082 | `table_bonus` loot condition | reports/registries.json (loot_condition_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0083 | `time_check` loot condition | reports/registries.json (loot_condition_type) | #88 | todo | | |
+| DAT-0084 | `weather_check` loot condition | reports/registries.json (loot_condition_type) | #88 | todo | | |
+| DAT-0085 | `alternatives` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0086 | `dynamic` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | todo | | |
+| DAT-0087 | `empty` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0088 | `group` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0089 | `item` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0090 | `loot_table` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | todo | | |
+| DAT-0091 | `sequence` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0092 | `slots` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | todo | | |
+| DAT-0093 | `tag` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | todo | | |
+| DAT-0094 | `allay_drop_item_on_block` advancement trigger | reports/registries.json (trigger_type) | #222 | todo | | |
+| DAT-0095 | `any_block_use` advancement trigger | reports/registries.json (trigger_type) | #222 | todo | | |
+| DAT-0096 | `avoid_vibration` advancement trigger | reports/registries.json (trigger_type) | #222 | todo | | |
+| DAT-0097 | `bee_nest_destroyed` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0098 | `bred_animals` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0099 | `brewed_potion` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0100 | `changed_dimension` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0101 | `channeled_lightning` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0102 | `construct_beacon` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0103 | `consume_item` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0104 | `crafter_recipe_crafted` advancement trigger | reports/registries.json (trigger_type) | #83 | todo | | |
+| DAT-0105 | `cured_zombie_villager` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0106 | `default_block_use` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0107 | `effects_changed` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0108 | `enchanted_item` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0109 | `enter_block` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0110 | `entity_hurt_player` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0111 | `entity_killed_player` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0112 | `fall_after_explosion` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0113 | `fall_from_height` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0114 | `filled_bucket` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0115 | `fishing_rod_hooked` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0116 | `hero_of_the_village` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0117 | `impossible` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0118 | `inventory_changed` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0119 | `item_durability_changed` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0120 | `item_used_on_block` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0121 | `kill_mob_near_sculk_catalyst` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0122 | `killed_by_arrow` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0123 | `levitation` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0124 | `lightning_strike` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0125 | `location` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0126 | `nether_travel` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0127 | `placed_block` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0128 | `player_generates_container_loot` advancement trigger | reports/registries.json (trigger_type) | #88 | todo | | |
+| DAT-0129 | `player_hurt_entity` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0130 | `player_interacted_with_entity` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0131 | `player_killed_entity` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0132 | `player_sheared_equipment` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0133 | `recipe_crafted` advancement trigger | reports/registries.json (trigger_type) | #83 | todo | | |
+| DAT-0134 | `recipe_unlocked` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0135 | `ride_entity_in_lava` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0136 | `shot_crossbow` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0137 | `slept_in_bed` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0138 | `slide_down_block` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0139 | `spear_mobs` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0140 | `started_riding` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0141 | `summoned_entity` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0142 | `tame_animal` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0143 | `target_hit` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0144 | `thrown_item_picked_up_by_entity` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0145 | `thrown_item_picked_up_by_player` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0146 | `tick` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0147 | `used_ender_eye` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0148 | `used_totem` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0149 | `using_item` advancement trigger | reports/registries.json (trigger_type) | #225 | todo | | |
+| DAT-0150 | `villager_trade` advancement trigger | reports/registries.json (trigger_type) | #225 | todo | | |
+| DAT-0151 | `voluntary_exile` advancement trigger | reports/registries.json (trigger_type) | #225 | todo | | |
+| DAT-0152 | `components` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0153 | `distance` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0154 | `effects` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0155 | `entity_tags` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0156 | `entity_type` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0157 | `equipment` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0158 | `flags` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0159 | `location` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0160 | `movement` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0161 | `movement_affected_by` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0162 | `nbt` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0163 | `passenger` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0164 | `periodic_tick` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0165 | `predicates` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0166 | `slots` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0167 | `stepping_on` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0168 | `targeted_entity` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0169 | `team` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0170 | `type_specific/cube_mob` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0171 | `type_specific/fishing_hook` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0172 | `type_specific/lightning` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0173 | `type_specific/player` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #225 | todo | | |
+| DAT-0174 | `type_specific/raider` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #226 | todo | | |
+| DAT-0175 | `type_specific/sheep` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #226 | todo | | |
+| DAT-0176 | `vehicle` entity sub-predicate | reports/registries.json (entity_sub_predicate_type) | #226 | todo | | |
+| DAT-0177 | `attribute_modifiers` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0178 | `bundle_contents` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0179 | `container` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0180 | `custom_data` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0181 | `damage` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0182 | `enchantments` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0183 | `firework_explosion` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0184 | `fireworks` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0185 | `jukebox_playable` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0186 | `potion_contents` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0187 | `stored_enchantments` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0188 | `trim` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0189 | `villager/variant` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0190 | `writable_book_content` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0191 | `written_book_content` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
+| DAT-0192 | `broken` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
+| DAT-0193 | `crafted` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
+| DAT-0194 | `custom` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
+| DAT-0195 | `dropped` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
+| DAT-0196 | `killed` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
+| DAT-0197 | `killed_by` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
+| DAT-0198 | `mined` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
+| DAT-0199 | `picked_up` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
+| DAT-0200 | `used` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
+| DAT-0201 | `abs` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
+| DAT-0202 | `add` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
+| DAT-0203 | `avg` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
+| DAT-0204 | `ceil` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
+| DAT-0205 | `conditional` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
+| DAT-0206 | `constant` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
+| DAT-0207 | `cos` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
+| DAT-0208 | `div` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
+| DAT-0209 | `enchantment_level` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
+| DAT-0210 | `environment_attribute` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
+| DAT-0211 | `floor` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
+| DAT-0212 | `from_int` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
+| DAT-0213 | `length` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
+| DAT-0214 | `max` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
+| DAT-0215 | `min` float provider | reports/registries.json (context_float_provider_type) | #239 | todo | | |
+| DAT-0216 | `mod` float provider | reports/registries.json (context_float_provider_type) | #239 | todo | | |
+| DAT-0217 | `mul` float provider | reports/registries.json (context_float_provider_type) | #239 | todo | | |
+| DAT-0218 | `negate` float provider | reports/registries.json (context_float_provider_type) | #239 | todo | | |
+| DAT-0219 | `number_dispatcher` float provider | reports/registries.json (context_float_provider_type) | #239 | todo | | |
+| DAT-0220 | `pow` float provider | reports/registries.json (context_float_provider_type) | #239 | todo | | |
+| DAT-0221 | `round` float provider | reports/registries.json (context_float_provider_type) | #239 | todo | | |
+| DAT-0222 | `sin` float provider | reports/registries.json (context_float_provider_type) | #239 | todo | | |
+| DAT-0223 | `sqrt` float provider | reports/registries.json (context_float_provider_type) | #239 | todo | | |
+| DAT-0224 | `storage` float provider | reports/registries.json (context_float_provider_type) | #239 | todo | | |
+| DAT-0225 | `sub` float provider | reports/registries.json (context_float_provider_type) | #239 | todo | | |
+| DAT-0226 | `truncate` float provider | reports/registries.json (context_float_provider_type) | #239 | todo | | |
+| DAT-0227 | `uniform` float provider | reports/registries.json (context_float_provider_type) | #239 | todo | | |
+| DAT-0228 | `weighted_list` float provider | reports/registries.json (context_float_provider_type) | #239 | todo | | |
+| DAT-0229 | `abs` int provider | reports/registries.json (context_int_provider_type) | #239 | todo | | |
+| DAT-0230 | `add` int provider | reports/registries.json (context_int_provider_type) | #239 | todo | | |
+| DAT-0231 | `avg` int provider | reports/registries.json (context_int_provider_type) | #239 | todo | | |
+| DAT-0232 | `binomial` int provider | reports/registries.json (context_int_provider_type) | #239 | todo | | |
+| DAT-0233 | `conditional` int provider | reports/registries.json (context_int_provider_type) | #239 | todo | | |
+| DAT-0234 | `constant` int provider | reports/registries.json (context_int_provider_type) | #239 | todo | | |
+| DAT-0235 | `div` int provider | reports/registries.json (context_int_provider_type) | #239 | todo | | |
+| DAT-0236 | `environment_attribute` int provider | reports/registries.json (context_int_provider_type) | #239 | todo | | |
+| DAT-0237 | `floor_div` int provider | reports/registries.json (context_int_provider_type) | #239 | todo | | |
+| DAT-0238 | `floor_mod` int provider | reports/registries.json (context_int_provider_type) | #240 | todo | | |
+| DAT-0239 | `from_float` int provider | reports/registries.json (context_int_provider_type) | #240 | todo | | |
+| DAT-0240 | `max` int provider | reports/registries.json (context_int_provider_type) | #240 | todo | | |
+| DAT-0241 | `min` int provider | reports/registries.json (context_int_provider_type) | #240 | todo | | |
+| DAT-0242 | `mod` int provider | reports/registries.json (context_int_provider_type) | #240 | todo | | |
+| DAT-0243 | `mul` int provider | reports/registries.json (context_int_provider_type) | #240 | todo | | |
+| DAT-0244 | `negate` int provider | reports/registries.json (context_int_provider_type) | #240 | todo | | |
+| DAT-0245 | `number_dispatcher` int provider | reports/registries.json (context_int_provider_type) | #240 | todo | | |
+| DAT-0246 | `pow` int provider | reports/registries.json (context_int_provider_type) | #240 | todo | | |
+| DAT-0247 | `score` int provider | reports/registries.json (context_int_provider_type) | #240 | todo | | |
+| DAT-0248 | `storage` int provider | reports/registries.json (context_int_provider_type) | #240 | todo | | |
+| DAT-0249 | `sub` int provider | reports/registries.json (context_int_provider_type) | #240 | todo | | |
+| DAT-0250 | `uniform` int provider | reports/registries.json (context_int_provider_type) | #240 | todo | | |
+| DAT-0251 | `weighted_list` int provider | reports/registries.json (context_int_provider_type) | #240 | todo | | |
+| DAT-0252 | `biased_to_bottom` int distribution | reports/registries.json (int_provider_type) | #240 | todo | | |
+| DAT-0253 | `clamped` int distribution | reports/registries.json (int_provider_type) | #240 | todo | | |
+| DAT-0254 | `clamped_normal` int distribution | reports/registries.json (int_provider_type) | #240 | todo | | |
+| DAT-0255 | `constant` int distribution | reports/registries.json (int_provider_type) | #240 | todo | | |
+| DAT-0256 | `trapezoid` int distribution | reports/registries.json (int_provider_type) | #240 | todo | | |
+| DAT-0257 | `uniform` int distribution | reports/registries.json (int_provider_type) | #240 | todo | | |
+| DAT-0258 | `very_biased_to_bottom` int distribution | reports/registries.json (int_provider_type) | #240 | todo | | |
+| DAT-0259 | `weighted_list` int distribution | reports/registries.json (int_provider_type) | #240 | todo | | |
+| DAT-0260 | `clamped_normal` float distribution | reports/registries.json (float_provider_type) | #240 | todo | | |
+| DAT-0261 | `constant` float distribution | reports/registries.json (float_provider_type) | #241 | todo | | |
+| DAT-0262 | `trapezoid` float distribution | reports/registries.json (float_provider_type) | #241 | todo | | |
+| DAT-0263 | `uniform` float distribution | reports/registries.json (float_provider_type) | #241 | todo | | |
+| DAT-0264 | `animals_bred` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0265 | `aviate_one_cm` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0266 | `bell_ring` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0267 | `boat_one_cm` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0268 | `clean_armor` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0269 | `clean_banner` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0270 | `clean_shulker_box` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0271 | `climb_one_cm` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0272 | `crouch_one_cm` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0273 | `damage_absorbed` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0274 | `damage_blocked_by_shield` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0275 | `damage_dealt` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0276 | `damage_dealt_absorbed` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0277 | `damage_dealt_resisted` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0278 | `damage_resisted` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0279 | `damage_taken` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0280 | `deaths` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0281 | `drop` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0282 | `eat_cake_slice` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0283 | `enchant_item` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0284 | `fall_one_cm` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0285 | `fill_cauldron` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0286 | `fish_caught` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0287 | `fly_one_cm` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0288 | `happy_ghast_one_cm` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0289 | `horse_one_cm` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0290 | `inspect_dispenser` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0291 | `inspect_dropper` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0292 | `inspect_hopper` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0293 | `interact_with_anvil` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0294 | `interact_with_beacon` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0295 | `interact_with_blast_furnace` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0296 | `interact_with_brewingstand` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0297 | `interact_with_campfire` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0298 | `interact_with_cartography_table` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0299 | `interact_with_crafting_table` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0300 | `interact_with_furnace` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0301 | `interact_with_grindstone` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0302 | `interact_with_lectern` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0303 | `interact_with_loom` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0304 | `interact_with_smithing_table` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0305 | `interact_with_smoker` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0306 | `interact_with_stonecutter` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0307 | `jump` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0308 | `leave_game` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0309 | `minecart_one_cm` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0310 | `mob_kills` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0311 | `nautilus_one_cm` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0312 | `open_barrel` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0313 | `open_chest` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0314 | `open_enderchest` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0315 | `open_shulker_box` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0316 | `pig_one_cm` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0317 | `play_noteblock` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0318 | `play_record` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0319 | `play_time` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0320 | `player_kills` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0321 | `pot_flower` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0322 | `raid_trigger` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0323 | `raid_win` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0324 | `sleep_in_bed` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0325 | `sleep_in_straw_bed` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0326 | `sneak_time` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0327 | `sprint_one_cm` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0328 | `strider_one_cm` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0329 | `swim_one_cm` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0330 | `talked_to_villager` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0331 | `target_hit` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0332 | `time_since_death` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0333 | `time_since_rest` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0334 | `total_world_time` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0335 | `traded_with_villager` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0336 | `trigger_trapped_chest` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0337 | `tune_noteblock` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0338 | `use_cauldron` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0339 | `walk_on_water_one_cm` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0340 | `walk_one_cm` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0341 | `walk_under_water_one_cm` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
+| DAT-0342 | `contents` slot source | reports/registries.json (slot_source_type) | #241 | todo | | |
+| DAT-0343 | `empty` slot source | reports/registries.json (slot_source_type) | #241 | todo | | |
+| DAT-0344 | `filtered` slot source | reports/registries.json (slot_source_type) | #241 | todo | | |
+| DAT-0345 | `group` slot source | reports/registries.json (slot_source_type) | #241 | todo | | |
+| DAT-0346 | `limit_slots` slot source | reports/registries.json (slot_source_type) | #241 | todo | | |
+| DAT-0347 | `slot_range` slot source | reports/registries.json (slot_source_type) | #241 | todo | | |
+| DAT-0348 | `context` loot NBT source | reports/registries.json (loot_nbt_provider_type) | #88 | todo | | |
+| DAT-0349 | `storage` loot NBT source | reports/registries.json (loot_nbt_provider_type) | #88 | todo | | |
+| DAT-0350 | `context` loot score source | reports/registries.json (loot_score_provider_type) | #88 | todo | | |
+| DAT-0351 | `fixed` loot score source | reports/registries.json (loot_score_provider_type) | #88 | todo | | |
+| DAT-0352 | `all_of` gametest environment | reports/registries.json (test_environment_definition_type) | #270 | todo | | |
+| DAT-0353 | `clock_time` gametest environment | reports/registries.json (test_environment_definition_type) | #270 | todo | | |
+| DAT-0354 | `difficulty` gametest environment | reports/registries.json (test_environment_definition_type) | #270 | todo | | |
+| DAT-0355 | `function` gametest environment | reports/registries.json (test_environment_definition_type) | #270 | todo | | |
+| DAT-0356 | `game_rules` gametest environment | reports/registries.json (test_environment_definition_type) | #270 | todo | | |
+| DAT-0357 | `timeline_attributes` gametest environment | reports/registries.json (test_environment_definition_type) | #270 | todo | | |
+| DAT-0358 | `weather` gametest environment | reports/registries.json (test_environment_definition_type) | #270 | todo | | |
+| DAT-0359 | `block_based` gametest | reports/registries.json (test_instance_type) | #270 | todo | | |
+| DAT-0360 | `function` gametest | reports/registries.json (test_instance_type) | #270 | todo | | |
+| DAT-0361 | `blasting` recipe type | reports/registries.json (recipe_type) | #83 | wip | #546 | each_furnace_has_its_recipes, ticks_like_vanilla |
+| DAT-0362 | `brewing` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
+| DAT-0363 | `campfire_cooking` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
+| DAT-0364 | `crafting` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
+| DAT-0365 | `smelting` recipe type | reports/registries.json (recipe_type) | #83 | wip | #546 | each_furnace_has_its_recipes, ticks_like_vanilla |
+| DAT-0366 | `smithing` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
+| DAT-0367 | `smoking` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
+| DAT-0368 | `stonecutting` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
+| DAT-0369 | `minecart_improvements` built-in datapack | data/minecraft/datapacks/minecart_improvements | #238 | todo | | |
+| DAT-0370 | `redstone_experiments` built-in datapack | data/minecraft/datapacks/redstone_experiments | #238 | todo | | |
+| DAT-0371 | `trade_rebalance` built-in datapack | data/minecraft/datapacks/trade_rebalance | #238 | todo | | |
+| DAT-0372 | Known packs: content omitted from registries if the client sends back exactly the list, otherwise everything is sent | server/network/config/SynchronizeRegistriesTask.java handleResponse | #10 | done | #323 | `configuration::only_the_exact_packs_omit_data` |
+| DAT-0373 | Sending of synced registries then of all tags | server/network/config/SynchronizeRegistriesTask.java sendRegistries | #10 | done | #323 | `configuration::only_the_exact_packs_omit_data` |
+| DAT-0374 | Recipe book: open/filtered settings and seen highlighting | server/network/ServerGamePacketListenerImpl.java handleRecipeBookChangeSettingsPacket | #83 | todo | | |
+| DAT-0375 | Selected advancements tab remembered | server/network/ServerGamePacketListenerImpl.java handleSeenAdvancements | #226 | todo | | |
+| DAT-0376 | Player save with stats and advancements | server/players/PlayerList.java save | #226 | todo | | |
+| DAT-0377 | Stats file per UUID with migration of the file named after the username | server/players/PlayerList.java locateStatsFile | #244 | todo | | |
+| DAT-0378 | After /reload: tags, recipes, recipe book and advancements sent again | server/players/PlayerList.java reloadResources | #83 | todo | | |
+| DAT-0379 | usercache.json: username/UUID cache with expiry and a limit of 1000 written entries | server/players/CachedUserNameToIdResolver.java save | #244 | todo | | |
+| DAT-0380 | /reload: atomic reload of datapacks, old content kept on failure | server/MinecraftServer.java reloadResources | #241 | todo | | |
+| DAT-0381 | Datapack selection: new ones added, packs requiring missing features disabled, safeMode = vanilla only | server/MinecraftServer.java configurePackRepository | #241 | todo | | |
+| DAT-0382 | Initial spawn search in an 11×11 chunk spiral, optional bonus chest | server/MinecraftServer.java setInitialSpawn | #241 | todo | | |
+| DAT-0383 | Options --forceUpgrade, --eraseCache, --recreateRegionFiles | server/Main.java forceUpgrade | #241 | todo | | |
+| DAT-0384 | Existing world: data fixing and refusal of incompatible versions | server/Main.java main | #241 | todo | | |
+| DAT-0385 | Dialogs in a datapack registry with pause/after_action validation | server/dialog/CommonDialogData.java CommonDialogData | #268 | todo | | |
+| DAT-0386 | Built-in dialogs server_links, custom_options, quick_actions fed by tags | server/dialog/Dialogs.java bootstrap | #268 | todo | | |
+| DAT-0387 | Dialog action: command built from a template with the entered values | server/dialog/action/CommandTemplate.java createAction | #268 | todo | | |
+| DAT-0388 | Dialog action: custom NBT click with the field values | server/dialog/action/CustomAll.java createAction | #268 | todo | | |
+| DAT-0389 | Dialog fields (boolean, number, choice, text) decoded and sent to the client | server/dialog/input/TextInput.java TextInput | #268 | todo | | |
+| DAT-0390 | Custom boss bars persisted with their players, reattached on reconnection | server/bossevents/CustomBossEvents.java onPlayerConnect | #243 | todo | | |
+| DAT-0391 | Chat types in a registry with decorations and narration (say, msg, teammsg, emote) | network/chat/ChatType.java bootstrap | #238 | todo | | |
+| DAT-0392 | Chat decoration: translation key, sender/target/content parameters, style | network/chat/ChatTypeDecoration.java decorate | #238 | todo | | |
+| DAT-0393 | Scoreboard criteria health, food, air, armor, XP, level updated | server/level/ServerPlayer.java doTick | #243 | todo | | |
+| DAT-0394 | Stats for play time, since death, sneaking, since rest | server/level/ServerPlayer.java doTick | #243 | todo | | |
+| DAT-0395 | Player save: gamemodes, respawn, recipe book, shoulders, post effects, credits seen | server/level/ServerPlayer.java addAdditionalSaveData | #83 | todo | | |
+| DAT-0396 | Saving and restoring the ridden vehicle on disconnect | server/level/ServerPlayer.java saveParentVehicle | #243 | todo | | |
+| DAT-0397 | Ender pearls saved with the player and chunk ticket kept | server/level/ServerPlayer.java registerAndUpdateEnderPearlTicket | #243 | todo | | |
+| DAT-0398 | Movement statistics per mode (walking, sprinting, swimming, climbing, flying, elytra) | server/level/ServerPlayer.java checkMovementStatistics | #236 | todo | | |
+| DAT-0399 | Distance statistics per vehicle | server/level/ServerPlayer.java checkRidingStatistics | #236 | todo | | |
+| DAT-0400 | Inventory, selected slot, XP, enchantment seed, ender chest and abilities persisted | world/entity/player/Player.java addAdditionalSaveData | #245 | todo | | |
+| DAT-0401 | Persisted abilities (invulnerable, flying, mayfly, instabuild, mayBuild, speeds) | world/entity/player/Abilities.java pack | #245 | done | #329 | `player::managed_numbers_are_read_then_written_back` |
+| DAT-0402 | Hunger, saturation, exhaustion and timer persisted | world/food/FoodData.java addAdditionalSaveData | #245 | done | #508 | `game::hunger::tests::the_food_is_saved_and_read_back_whatever_its_values` |
+| DAT-0403 | Health, absorption, effects, attributes, equipment and sleep persisted | world/entity/LivingEntity.java addAdditionalSaveData | #245 | todo | | |
+| DAT-0404 | Effects persisted with hidden effect | world/effect/MobEffectInstance.java asDetails | #245 | done | #597 | `effect::tests::what_a_file_holds_is_read_and_written_as_vanilla`, `player::tests::effects_are_read_written_back_and_die_with_the_player` |
+| DAT-0405 | Recipe loading, exclusion of non-placeable recipes and those disabled by feature flags | world/item/crafting/RecipeManager.java finalizeRecipeLoading | #84 | todo | | |
+| DAT-0406 | Scoreboard persisted and reloaded (objectives, scores, slots, teams) | server/ServerScoreboard.java load | #242 | todo | | |
+| DAT-0407 | Scoreboard saved only if modified | server/ServerScoreboard.java storeToSaveDataIfDirty | #242 | todo | | |
+| DAT-0408 | Read-only scores for automatic criteria | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | todo | | |
+| DAT-0409 | Objectives updated by criterion (death, health, stats, etc.) | world/scores/Scoreboard.java forAllObjectives | #260 | todo | | |
+| DAT-0410 | Auto-updated display of the name in the score (display_auto_update) | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | todo | | |
+| DAT-0411 | A player can only be in one team | world/scores/Scoreboard.java addPlayerToTeam | #260 | todo | | |
+| DAT-0412 | Scores and team removed when a non-player entity dies | world/scores/Scoreboard.java entityRemoved | #260 | todo | | |
+| DAT-0413 | Removing an objective: slots and scores cleaned up | world/scores/Scoreboard.java removeObjective | #260 | todo | | |
+| DAT-0414 | Number format, render type and objective name modifiable | world/scores/Objective.java setNumberFormat | #260 | todo | | |
+| DAT-0415 | Team: color, prefix/suffix, friendly fire, invisible teammates visible | world/scores/PlayerTeam.java getFormattedName | #260 | todo | | |
+| DAT-0416 | Visibility of name tags and death messages per team | world/scores/PlayerTeam.java setDeathMessageVisibility | #260 | todo | | |
+| DAT-0417 | Collision rule per team | world/scores/PlayerTeam.java setCollisionRule | #260 | todo | | |
+| DAT-0418 | Statistics persisted as JSON per player with DataFixer | stats/ServerStatsCounter.java parse | #236 | todo | | |
+| DAT-0419 | Recipe book: unlocking with notification and highlight, special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | todo | | |
+| DAT-0420 | Unknown recipes ignored on load | stats/ServerRecipeBook.java loadUntrusted | #236 | todo | | |
+| DAT-0421 | Advancement progress saved per player as JSON with timestamps | server/PlayerAdvancements.java save | #242 | todo | | |
+| DAT-0422 | Advancements without criteria granted automatically | server/PlayerAdvancements.java checkForAutomaticTriggers | #226 | todo | | |
+| DAT-0423 | Granting a criterion: rewards and chat announcement on completion | server/PlayerAdvancements.java award | #242 | todo | | |
+| DAT-0424 | Criterion revocation and trigger re-subscription | server/PlayerAdvancements.java revoke | #242 | todo | | |
+| DAT-0425 | Triggers active only for unmet criteria | server/PlayerAdvancements.java registerListeners | #242 | todo | | |
+| DAT-0426 | Advancement tree built and positioned on load, validation | server/ServerAdvancementManager.java ServerAdvancementManager | #226 | todo | | |
+| DAT-0427 | Completion according to AND requirements of OR groups, date of the first criterion | advancements/AdvancementProgress.java isDone | #220 | todo | | |
+| DAT-0428 | Rewards: XP, loot (inventory or on the ground, reserved), recipes, function | advancements/AdvancementRewards.java grant | #85 | todo | | |
+| DAT-0429 | Computation of the tree positions sent to the client | advancements/TreeNodePosition.java run | #220 | todo | | |
+| DAT-0430 | Custom and per-registry statistics (mined, used, killed) with time/distance/tenths formatters | stats/Stats.java makeCustomStat | #236 | todo | | |
+| DAT-0431 | Built-in criteria (death, kills, health, food, air, armor, XP, level, teams) and statistic criteria | world/scores/criteria/ObjectiveCriteria.java byName | #260 | todo | | |
+| DAT-0432 | Discovery, ordered selection and required packs reinserted | server/packs/repository/PackRepository.java rebuildSelected | #244 | todo | | |
+| DAT-0433 | Enabled feature flags = union of the selected packs | server/packs/repository/PackRepository.java getRequestedFeatureFlags | #244 | todo | | |
+| DAT-0434 | Top/bottom position of fixed-position packs | server/packs/repository/Pack.java insert | #243 | todo | | |
+| DAT-0435 | Reading of pack.mcmeta with format, overlays, flags; fallback if metadata invalid | server/packs/repository/Pack.java readPackMetadata | #243 | todo | | |
+| DAT-0436 | World data packs: folders with pack.mcmeta and zips | server/packs/repository/FolderRepositorySource.java discoverPacks | #243 | todo | | |
+| DAT-0437 | Validation of symbolic links of packs and of the world | server/packs/repository/PackDetector.java detectPackResources | #244 | todo | | |
+| DAT-0438 | Compatibility according to the declared format range | server/packs/repository/PackCompatibility.java forVersion | #244 | todo | | |
+| DAT-0439 | Pack overlays applied according to the version | server/packs/OverlayMetadataSection.java overlaysForVersion | #243 | todo | | |
+| DAT-0440 | Pack filter hiding resources of lower packs | server/packs/resources/ResourceFilterSection.java isPathFiltered | #244 | todo | | |
+| DAT-0441 | Resource stack per namespace with priority and filters | server/packs/resources/MultiPackResourceManager.java MultiPackResourceManager | #244 | todo | | |
+| DAT-0442 | Reading a zip datapack with invalid paths and namespaces ignored | server/packs/FilePackResources.java listResources | #243 | todo | | |
+| DAT-0443 | Reading a folder datapack with path validation | server/packs/PathPackResources.java getResource | #243 | todo | | |
+| DAT-0444 | Built-in vanilla pack and optional feature packs | server/packs/repository/ServerPacksSource.java createPackRepository | #244 | todo | | |
+| DAT-0445 | Ordered loading: static tags, world registries, dimensions, then reloadable resources | server/WorldLoader.java load | #243 | todo | | |
+| DAT-0446 | Resource reload then application of tags and components | server/ReloadableServerResources.java loadResources | #242 | todo | | |
+| DAT-0447 | Two-phase reload: parallel preparation then application on the main thread | server/packs/resources/SimpleReloadInstance.java prepareTasks | #244 | todo | | |
+| DAT-0448 | Dialog: closing with Escape, pause, external title, body and input fields | server/dialog/CommonDialogData.java CommonDialogData | #268 | todo | | |
+| DAT-0449 | Functions of the load tags (after reload) then tick, run as gamemaster with no output, suspended when frozen | server/ServerFunctionManager.java tick | #242 | todo | | |
+| DAT-0450 | Parallel loading of .mcfunction files and tags; an invalid function is logged and ignored | server/ServerFunctionLibrary.java reload | #242 | todo | | |
+| DAT-0451 | World datapack discovery: folder with pack.mcmeta or .zip, identifier file/<name> | server/packs/repository/FolderRepositorySource.java loadPacks | #243 | todo | | |
+| DAT-0452 | Pack symbolic links validated by the allowed_symlinks list | server/packs/repository/FolderRepositorySource.java discoverPacks | #243 | todo | | |
+| DAT-0453 | Required built-in vanilla pack placed at the bottom; built-in feature packs under data/minecraft/datapacks | server/packs/repository/ServerPacksSource.java createPackRepository | #83 | todo | | |
+| DAT-0454 | Reading pack.mcmeta: description, format, features section, overlays; fallback if metadata is of another pack type | server/packs/repository/Pack.java readMetaAndCreate | #243 | todo | | |
+| DAT-0455 | major.minor pack format with min_format/max_format and legacy pack_format/supported_formats rules | server/packs/metadata/pack/PackFormat.java packCodec | #243 | todo | | |
+| DAT-0456 | Pack compatibility: too old, too new, unknown, compatible | server/packs/repository/PackCompatibility.java forVersion | #244 | todo | | |
+| DAT-0457 | Overlays: subfolders (validated name) applied according to the format range, taking priority over the base | server/packs/OverlayMetadataSection.java overlaysForVersion | #243 | todo | | |
+| DAT-0458 | Reading resources from a folder or zip, invalid paths and namespaces ignored | server/packs/PathPackResources.java listPath | #243 | todo | | |
+| DAT-0459 | Selection order: top/bottom positions, fixed position, required packs always inserted | server/packs/repository/Pack.java insert | #243 | todo | | |
+| DAT-0460 | Resolution of a resource: the highest pack wins; full stack ordered from bottom to top | server/packs/resources/FallbackResourceManager.java getResourceStack | #244 | todo | | |
+| DAT-0461 | .mcmeta metadata of a resource taken only from the same pack or above | server/packs/resources/FallbackResourceManager.java getResource | #244 | todo | | |
+| DAT-0462 | pack.mcmeta filter section: hides lower resources by namespace/path patterns | server/packs/resources/MultiPackResourceManager.java MultiPackResourceManager | #244 | todo | | |
+| DAT-0463 | Two-phase resource reload: preparation (parallel) then application (main thread) with a barrier | server/packs/resources/SimpleReloadInstance.java create | #244 | todo | | |
+| DAT-0464 | Generic JSON loading: parsing errors logged per file, duplicates refused | server/packs/resources/SimpleJsonResourceReloadListener.java prepare | #244 | todo | | |
+| DAT-0465 | Initial enabling: initial-enabled-packs/initial-disabled-packs on first launch, otherwise the list from level.dat | server/Main.java loadOrCreateConfig | #241 | todo | | |
+| DAT-0466 | Packs: new packs auto-enabled unless disabled or features not allowed; missing ones reported; vanilla forced if the list is empty | server/MinecraftServer.java configurePackRepository | #242 | todo | | |
+| DAT-0467 | World feature flags: packs requiring a feature that is not enabled removed, feature packs forced | server/MinecraftServer.java enableForcedFeaturePacks | #242 | todo | | |
+| DAT-0468 | Registry layers STATIC, WORLD, DIMENSIONS, RELOADABLE; a layer only sees the previous ones | server/RegistryLayer.java createRegistryAccess | #242 | todo | | |
+| DAT-0469 | Loading order: packs, resources, static tags, world registries, dimensions, world data, reloadable resources | server/WorldLoader.java load | #243 | todo | | |
+| DAT-0470 | Dynamic world registries (~60: biomes, dimension types, worldgen, variants, enchantments…) loaded from data/<ns>/<registry> | resources/RegistryDataLoader.java load | #241 | todo | | |
+| DAT-0471 | Validation: variant registries not empty, biomes and timelines consistent | resources/RegistryDataLoader.java WORLD_REGISTRIES | #241 | todo | | |
+| DAT-0472 | Cross-references between registries resolved during parallel loading; missing reference = error | resources/RegistryLoadTask.java freezeRegistry | #241 | todo | | |
+| DAT-0473 | Stable numeric registry IDs: elements registered sorted by identifier | resources/ResourceManagerRegistryLoadTask.java load | #241 | todo | | |
+| DAT-0474 | All registry errors collected and reported per registry/element before startup fails | resources/RegistryDataLoader.java load | #241 | todo | | |
+| DAT-0475 | Entry lifecycle according to the known pack: non-vanilla content marked experimental | resources/ResourceManagerRegistryLoadTask.java load | #241 | todo | | |
+| DAT-0476 | Element content decoded with access to registries (references by ID or inline definition) | resources/RegistryOps.java create | #241 | todo | | |
+| DAT-0477 | Registries synced to the client: dedicated list and exclusion of known packs | resources/RegistryDataLoader.java SYNCHRONIZED_REGISTRIES | #241 | done | #317 | `synced::packets_match_vanilla` |
+| DAT-0478 | Reloadable registries: loot tables, predicates, int/float providers, item modifiers, slot sources, advancements, recipes | server/ReloadableServerRegistries.java reload | #88 | todo | | |
+| DAT-0479 | Reloadable resources: default components, recipes, rebuilt commands, advancements, functions | server/ReloadableServerResources.java loadResources | #83 | todo | | |
+| DAT-0480 | Asynchronous /reload then switch on the main thread; on failure the old data set is kept | server/MinecraftServer.java reloadResources | #242 | todo | | |
+| DAT-0481 | /reload: finalizes recipes, saves players, resends tags/recipes, replaces the function library, clears structure templates | server/MinecraftServer.java reloadResources | #83 | todo | | |
+| DAT-0482 | Application of tags and default components to static registries after loading | server/ReloadableServerResources.java updateComponentsAndStaticRegistryTags | #242 | todo | | |
+| DAT-0483 | Loot data validation on reload: blocking errors, warnings logged | data/registries/VanillaRegistries.java validateLootData | #85 | todo | | |
+| DAT-0484 | Reference validation: unavailable context parameter or loop between tables/predicates/modifiers reported | world/level/storage/loot/ValidationContext.java enterElement | #89 | todo | | |
+| DAT-0485 | Tags: files from all packs stacked, "replace": true clears the lower entries | tags/TagLoader.java load | #244 | todo | | |
+| DAT-0486 | Tags: id, #tag and optional {required:false} entries | tags/TagEntry.java build | #244 | todo | | |
+| DAT-0487 | Tags: resolution by dependencies; a missing reference or cycle rejects the tag with an error | tags/TagLoader.java build | #244 | todo | | |
+| DAT-0488 | Tags of static and dynamic registries loaded from data/<ns>/tags/<registry> then bound in bulk | tags/TagLoader.java loadTagsForExistingRegistries | #244 | todo | | |
+| DAT-0489 | Tags: serialization by numeric IDs for synchronization | tags/TagNetworkSerialization.java serializeTagsToNetwork | #244 | done | #317 | `synced::packets_match_vanilla` |
+| DAT-0490 | Loading of .mcfunction files from data/<ns>/function, compiled in parallel; a function with errors is ignored and logged | server/ServerFunctionLibrary.java reload | #242 | todo | | |
+| DAT-0491 | Functions compiled with the function-permission-level permission level | server/ServerFunctionLibrary.java reload | #242 | todo | | |
+| DAT-0492 | Function tags loaded after functions | server/ServerFunctionLibrary.java reload | #242 | todo | | |
+| DAT-0493 | mcfunction: whitespace trimmed, # comments, leading '/' refused, error with line number | commands/functions/CommandFunction.java fromLines | #237 | todo | | |
+| DAT-0494 | mcfunction: line continuation with '\' (error at end of file) and a 2,000,000 character limit | commands/functions/CommandFunction.java fromLines | #237 | todo | | |
+| DAT-0495 | Macro function as soon as a line starts with '$'; parameters ordered by first appearance | commands/functions/FunctionBuilder.java addMacro | #237 | todo | | |
+| DAT-0496 | $(name) syntax: letters, digits, '_'; "no variables" and unclosed parenthesis errors | commands/functions/StringTemplate.java fromString | #238 | todo | | |
+| DAT-0497 | Macro instantiation: a missing argument or invalid command makes the whole call fail | commands/functions/MacroFunction.java instantiate | #238 | todo | | |
+| DAT-0498 | Conversion of NBT macro arguments to text (floats 15 decimals max, no type suffix) | commands/functions/MacroFunction.java stringify | #238 | todo | | |
+| DAT-0499 | LRU cache of 8 instantiations per macro function | commands/functions/MacroFunction.java instantiate | #238 | todo | | |
+| DAT-0500 | load tag run once on the first tick after (re)loading, before the tick tag of the same tick | server/ServerFunctionManager.java tick | #242 | todo | | |
+| DAT-0501 | tick tag run at the start of each server tick; suspended when time is frozen | server/ServerFunctionManager.java tick | #242 | todo | | |
+| DAT-0502 | Each function of a tag runs in its own context, gamemaster permission, output suppressed | server/ServerFunctionManager.java execute | #242 | todo | | |
+| DAT-0503 | Depth-first execution queue: generated commands jump ahead | commands/execution/ExecutionContext.java runCommandQueue | #237 | todo | | |
+| DAT-0504 | Execution limits: gamerules max_command_sequence_length and max_command_forks, queue capped at 10,000,000 | commands/execution/ExecutionContext.java queueNext | #237 | todo | | |
+| DAT-0505 | Execution frames: return abandons the rest of the function and propagates the result | commands/execution/ExecutionContext.java discardAtDepthOrHigher | #237 | todo | | |
+| DAT-0506 | Nested calls from a command reuse the current context | commands/Commands.java executeCommandInContext | #237 | todo | | |
+| DAT-0507 | Scheduled functions: order (tick, sequence number), same id on the same tick ignored, removal by id | world/level/timers/TimerQueue.java schedule | #245 | todo | | |
+| DAT-0508 | Scheduled events (function or tag) persisted and replayed after a restart | world/level/timers/TimerQueue.java tick | #245 | todo | | |
+| DAT-0509 | Function reference resolved once then cached (rewards, effects) | commands/CacheableFunction.java get | #237 | todo | | |
+| DAT-0510 | Loot table: type (parameter set), pools, table functions, optional random sequence | world/level/storage/loot/LootTable.java getRandomItemsRaw | #89 | todo | | |
+| DAT-0511 | Protection against recursion between tables (warning and stop) | world/level/storage/loot/LootTable.java getRandomItemsRaw | #89 | todo | | |
+| DAT-0512 | Loot stacks split to the maximum size; items from disabled features discarded | world/level/storage/loot/LootTable.java createStackSplitter | #89 | todo | | |
+| DAT-0513 | Container filling: free slots shuffled, stacks split to spread out, warning if overfull | world/level/storage/loot/LootTable.java fill | #89 | todo | | |
+| DAT-0514 | Pool: conditions then draws = rolls + floor(bonus_rolls x luck) | world/level/storage/loot/LootPool.java addRandomItems | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0515 | Weighted choice of an entry (no random draw if there is only one) | world/level/storage/loot/LootPool.java addRandomItem | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0516 | Effective weight of an entry = max(floor(weight + quality x luck), 0) | world/level/storage/loot/entries/UniformContainerBase.java getWeight | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0517 | Composite entries: alternatives (first successful), group, sequence (stops at the first failure) | world/level/storage/loot/entries/CompositeEntryBase.java expand | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
+| DAT-0518 | Nested table, tag (expanded or not), dynamic loot and slot contents entries | world/level/storage/loot/entries/NestedLootTable.java createItemStack | #89 | todo | | |
+| DAT-0519 | Random source: explicit or non-zero seed, otherwise the table's sequence, otherwise the level's random | world/level/storage/loot/LootContext.java create | #89 | todo | | |
+| DAT-0520 | RandomSequences: one Xoroshiro128 per identifier, derived from the world seed, the salt and the id | world/RandomSequences.java createSequence | #245 | done | #437 | `loot::block_tests::block_drops_match_vanilla_break_after_break` |
+| DAT-0521 | RandomSequences persisted and marked modified on each draw; reset globally or by id | world/RandomSequences.java get | #245 | todo | | |
+| DAT-0522 | Required/optional context parameters checked per parameter set (36 sets) | world/level/storage/loot/parameters/LootContextParamSets.java register | #89 | todo | | |
+| DAT-0523 | A container's LootTable and LootTableSeed: generation deferred to the first opening, then cleared | world/RandomizableContainer.java unpackLootTable | #88 | todo | | |
+| DAT-0524 | int/float providers: inline definitions or references into the context_int_provider/context_float_provider registries | world/level/storage/loot/providers/number/ints/ResolvableInt.java get | #89 | todo | | |
+| DAT-0525 | Arithmetic int providers: sum, product, exact quotient (arithmetic errors), modulo, power, min/max, average | world/level/storage/loot/providers/number/ints/ContextIntProviders.java bootstrap | #89 | todo | | |
+| DAT-0526 | Arithmetic float providers: operations, trigonometry, square root, rounding, length and NaN/infinity safety | world/level/storage/loot/providers/number/floats/ContextFloatProviders.java bootstrap | #89 | todo | | |
+| DAT-0527 | Random providers: uniform, binomial (n draws), weighted list, identical consumption order | world/level/storage/loot/providers/number/ints/BinomialDistributionGenerator.java getIntUnsafe | #89 | todo | | |
+| DAT-0528 | World-dependent providers: score (with fallback), NBT storage, environment attribute, enchantment level | world/level/storage/loot/providers/number/ints/ScoreboardValue.java getIntUnsafe | #89 | todo | | |
+| DAT-0529 | NBT providers (context, storage) and score name providers | world/level/storage/loot/providers/nbt/NbtProviders.java bootstrap | #89 | todo | | |
+| DAT-0530 | Slot sources: range, contents, group, filter, limit, composition, reusable from the registry | world/item/slot/SlotSources.java bootstrap | #245 | todo | | |
+| DAT-0531 | Named predicates, item modifiers and slot sources loaded from data/<ns> and referenced by id | world/level/storage/loot/LootDataType.java values | #89 | todo | | |
+| DAT-0532 | Context key sets: missing required key or disallowed key = error | util/context/ContextMap.java buildAndValidate | #244 | todo | | |
+| DAT-0533 | IntProviders: constant, uniform, biased to bottom, very biased, weighted list (exact draw order) | util/valueproviders/IntProviders.java bootstrap | #245 | todo | | |
+| DAT-0534 | IntProviders: clamped, clamped_normal | util/valueproviders/ClampedNormalInt.java sample | #244 | todo | | |
+| DAT-0535 | Trapezoid IntProvider: draw formula and symmetric zero-plateau case | util/valueproviders/TrapezoidInt.java sample | #245 | todo | | |
+| DAT-0536 | FloatProviders: constant, uniform, clamped_normal, trapezoid | util/valueproviders/FloatProviders.java bootstrap | #245 | todo | | |
+| DAT-0537 | Validation of provider bounds on decoding (min <= max, field limits) | util/valueproviders/IntProviders.java codec | #245 | todo | | |
+| DAT-0538 | Recipes loaded from data/<ns>/recipe, indexed by type and by id | world/item/crafting/RecipeManager.java RecipeManager | #84 | todo | | |
+| DAT-0539 | Recipe lookup: first match, with the previous recipe tested first | world/item/crafting/RecipeManager.java getRecipeFor | #84 | todo | | |
+| DAT-0540 | Finalization: recipes with impossible placement discarded (warning), filtering by feature flags | world/item/crafting/RecipeManager.java finalizeRecipeLoading | #84 | todo | | |
+| DAT-0541 | Sets of accepted ingredients (furnace, blast furnace, smoker, campfire, smithing, brewing) derived from recipes | world/item/crafting/RecipeManager.java finalizeRecipeLoading | #84 | todo | | |
+| DAT-0542 | Ingredient: non-empty set of items or tag, air forbidden | world/item/crafting/Ingredient.java test | #84 | todo | | |
+| DAT-0543 | Crafting grid reduced to its bounding box before comparison | world/item/crafting/CraftingInput.java ofPositioned | #84 | done | #406 | `crafting::tests::a_shape_is_trimmed_mirrored_and_keeps_its_holes` |
+| DAT-0544 | Shaped recipe: 3x3 pattern max, empty rows/columns trimmed, mirror accepted, unused key refused | world/item/crafting/ShapedRecipePattern.java matches | #84 | todo | | |
+| DAT-0545 | Shapeless recipe: matching by multiset of ingredients | world/item/crafting/ShapelessRecipe.java matches | #84 | done | #406 | `crafting::tests::shapeless_gives_each_ingredient_its_own_stack` |
+| DAT-0546 | Transmutation recipe: keeps the input's components, 1 to 8 materials, count optionally added | world/item/crafting/TransmuteRecipe.java matches | #84 | todo | | |
+| DAT-0547 | 3x3 imbuing recipe: central potion copied onto the result | world/item/crafting/ImbueRecipe.java assemble | #84 | todo | | |
+| DAT-0548 | Grid repair: combined durabilities + 5%, curses kept | world/item/crafting/RepairItemRecipe.java assemble | #84 | todo | | |
+| DAT-0549 | Crafting remainders returned to the grid or the inventory | world/inventory/ResultSlot.java onTake | #75 | done | #476 | `inventory::menu::tests::crafting_clicks_match_vanilla`, `inventory::menu::tests::crafting_table_clicks_match_vanilla` |
+| DAT-0550 | Crafting table: empty result if the recipe or item is disabled by a feature flag | world/inventory/CraftingMenu.java slotChangedCraftingGrid | #83 | todo | | |
+| DAT-0551 | limited_crafting gamerule: only unlocked recipes work | world/inventory/RecipeCraftingHolder.java setRecipeUsed | #84 | todo | | |
+| DAT-0552 | Recipe book: unlocking persisted per player; special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | todo | | |
+| DAT-0553 | Smithing table: transformation (components kept) | world/item/crafting/SmithingTransformRecipe.java assemble | #84 | todo | | |
+| DAT-0554 | Smithing: armor trim from the material; same trim = no result | world/item/crafting/SmithingTrimRecipe.java applyTrim | #84 | todo | | |
+| DAT-0555 | Smithing menu: result computation and consumption of the three inputs | world/inventory/SmithingMenu.java createResult | #75 | todo | | |
+| DAT-0556 | Stonecutter: list of recipes according to the input, and selection | world/inventory/StonecutterMenu.java setupRecipeList | #84 | todo | | |
+| DAT-0557 | Furnace: smelting, fuel consumption and remainder (bucket) | world/level/block/entity/AbstractFurnaceBlockEntity.java serverTick | #245 | done | #551 | ticks_like_vanilla, a_furnace_smelts_where_it_stands, the_bucket_of_one_lava_bucket_of_two_drops |
+| DAT-0558 | Furnace: fuel defined by the cooking_fuel component (duration and speed multiplier resolved by context) | world/level/block/entity/AbstractFurnaceBlockEntity.java serverTick | #245 | wip | #551 | ticks_like_vanilla, every_fuel_burns_like_vanilla |
+| DAT-0559 | Furnace: duration = ceil(time/speed), ratio kept on speed change, progress -2/tick when unlit | world/level/block/entity/AbstractFurnaceBlockEntity.java serverTick | #245 | done | #551 | ticks_like_vanilla |
+| DAT-0560 | Furnace: XP accumulated per recipe, fraction drawn at random, persisted and given on extraction | world/level/block/entity/AbstractFurnaceBlockEntity.java createExperience | #84 | wip | #557 | a_fraction_of_experience_is_a_chance_of_a_point, taking_the_result_gives_its_experience_once |
+| DAT-0561 | Campfire: 4 slots, progress that goes back down by 2 when unlit | world/level/block/entity/CampfireBlockEntity.java cookTick | #245 | todo | | |
+| DAT-0562 | Brewing defined by data recipes (input + potion reagent) and slot validity | world/item/crafting/BrewingRecipe.java matches | #84 | todo | | |
+| DAT-0563 | Brewing stand: fuel by brewing_fuel component, duration ceil(400/speed), cancellation if the reagent changes, remainders | world/level/block/entity/BrewingStandBlockEntity.java serverTick | #245 | todo | | |
+| DAT-0564 | Potion ingredient: brewing_inputs set or brewing_potion_inputs tag | world/item/crafting/PotionIngredient.java isPotionInput | #84 | todo | | |
+| DAT-0565 | Crafter: crafting on signal, recipe in an LRU cache invalidated on reload | world/level/block/CrafterBlock.java dispenseFrom | #84 | todo | | |
+| DAT-0566 | Recipe display (display/slot display) computed server-side for the book | world/item/crafting/display/SlotDisplay.java resolve | #84 | todo | | |
+| DAT-0567 | Data-driven enchantment definition: supported/primary items, weight, max level, costs, anvil cost, slots, exclusive set | world/item/enchantment/Enchantment.java definition | #147 | todo | | |
+| DAT-0568 | Symmetric compatibility between enchantments (never with itself) | world/item/enchantment/Enchantment.java areCompatible | #147 | todo | | |
+| DAT-0569 | Levels stored 0-255; books via stored_enchantments | world/item/enchantment/ItemEnchantments.java ItemEnchantments | #148 | todo | | |
+| DAT-0570 | Level-based values: constant, linear, squared, power, fraction (division by 0 = 0), clamped, lookup table with fallback | world/item/enchantment/LevelBasedValue.java calculate | #148 | todo | | |
+| DAT-0571 | Conditional effect: requirements predicate evaluated in a context specific to the component and validated on load | world/item/enchantment/ConditionalEffect.java matches | #147 | todo | | |
+| DAT-0572 | Value effects: add, multiply, set, exponential, binomial removal, combination | world/item/enchantment/effects/EnchantmentValueEffect.java process | #149 | todo | | |
+| DAT-0573 | Combat effects: damage, protection, immunity, knockback, armor effectiveness, smash attack fall damage | world/item/enchantment/EnchantmentHelper.java modifyDamage | #147 | todo | | |
+| DAT-0574 | post_attack and post_piercing_attack effects with enchanted/affected targets (attacker, direct source, victim) | world/item/enchantment/EnchantmentHelper.java doPostAttackEffectsWithItemSource | #147 | todo | | |
+| DAT-0575 | Effects on wear, repair with XP, block and mob XP, equipment drops | world/item/enchantment/EnchantmentHelper.java processDurabilityChange | #89 | todo | | |
+| DAT-0576 | Projectile effects: count, spread, piercing, ammunition, effects on spawn, trident return | world/item/enchantment/EnchantmentHelper.java processProjectileCount | #147 | todo | | |
+| DAT-0577 | Fishing effects, crossbow charge time, trident riptide strength and sounds | world/item/enchantment/EnchantmentHelper.java modifyCrossbowChargingTime | #147 | todo | | |
+| DAT-0578 | hit_block and tick effects | world/item/enchantment/EnchantmentHelper.java onHitBlock | #147 | todo | | |
+| DAT-0579 | location_changed effects: activation, upkeep and deactivation on block or slot change | world/item/enchantment/Enchantment.java runLocationChangedEffects | #147 | todo | | |
+| DAT-0580 | Attribute effects: transient modifiers identified by slot, removed on unequip | world/item/enchantment/effects/EnchantmentAttributeEffect.java onChangedBlock | #149 | todo | | |
+| DAT-0581 | Entity effect: impulse, mob effect, wear, damage, ignition, exhaustion | world/item/enchantment/effects/EnchantmentEntityEffect.java bootstrap | #149 | todo | | |
+| DAT-0582 | Entity effect: block/disk replacement and state properties (according to mob_griefing) | world/item/enchantment/effects/ReplaceDisk.java apply | #149 | todo | | |
+| DAT-0583 | Entity effect: explosion, entity summoning (team, lightning), particles, sound per level | world/item/enchantment/effects/SummonEntityEffect.java apply | #149 | todo | | |
+| DAT-0584 | Entity effect: function execution | world/item/enchantment/effects/RunFunction.java apply | #149 | todo | | |
+| DAT-0585 | prevent_equipment_drop and prevent_armor_change | world/item/enchantment/EnchantmentEffectComponents.java register | #147 | todo | | |
+| DAT-0586 | Iteration over equipment slots: fixed order and filtering by the enchantment's slots | world/item/enchantment/EnchantmentHelper.java runIterationOnEquipment | #147 | todo | | |
+| DAT-0587 | Enchanting table: costs according to bookshelves (cap 15) and seed persisted per player | world/item/enchantment/EnchantmentHelper.java getEnchantmentCost | #147 | todo | | |
+| DAT-0588 | Enchantment selection: enchantability, ±15% variation, weighted draw, successive bonuses, books | world/item/enchantment/EnchantmentHelper.java selectEnchantment | #147 | todo | | |
+| DAT-0589 | Enchanting menu: displayed clue, seed + slot, payment in lapis and levels | world/inventory/EnchantmentMenu.java getEnchantmentList | #74 | todo | | |
+| DAT-0590 | Data-driven enchantment providers (by_cost, by_cost_with_difficulty, single) for mob equipment and loot | world/item/enchantment/EnchantmentHelper.java enchantItemFromProvider | #89 | todo | | |
+| DAT-0591 | Anvil: repair with material or combining, prior cost, renaming, limit 40 | world/inventory/AnvilMenu.java createResult | #73 | todo | | |
+| DAT-0592 | Grindstone: removes enchantments except curses, merges two items, gives back random XP | world/inventory/GrindstoneMenu.java computeResult | #74 | todo | | |
+| DAT-0593 | Advancements loaded from data/<ns>/advancement, parent/child tree, errors logged | server/ServerAdvancementManager.java ServerAdvancementManager | #226 | todo | | |
+| DAT-0594 | Requirements in AND-of-OR form, matching exactly the declared criteria | advancements/AdvancementRequirements.java validate | #220 | todo | | |
+| DAT-0595 | Rewards: XP, loot, recipes, function (gamemaster, silent) | advancements/AdvancementRewards.java grant | #85 | todo | | |
+| DAT-0596 | Criterion listeners active only for unmet criteria | server/PlayerAdvancements.java registerListeners | #242 | todo | | |
+| DAT-0597 | Criterion granting/revocation; rewards only once, announcement according to the show_advancement_messages gamerule | server/PlayerAdvancements.java award | #226 | todo | | |
+| DAT-0598 | Progress persisted as JSON per player with dates; unknown ids ignored | server/PlayerAdvancements.java load | #242 | todo | | |
+| DAT-0599 | /reload: resets listeners and reloads progress | server/PlayerAdvancements.java reload | #242 | todo | | |
+| DAT-0600 | Tree visibility: depth 2, hidden advancements, ancestors of obtained advancements | server/advancements/AdvancementVisibilityEvaluator.java evaluateVisibility | #226 | todo | | |
+| DAT-0601 | Generic trigger: match then player predicate in the advancement_entity context | advancements/triggers/SimpleCriterionTrigger.java trigger | #222 | todo | | |
+| DAT-0602 | Inventory and item criteria: inventory_changed, consume_item, item_durability_changed, enchanted_item, filled_bucket, used_totem, using_item, shot_crossbow | advancements/triggers/CriteriaTriggers.java register | #221 | todo | | |
+| DAT-0603 | Combat criteria: kills, damage, killed_by_arrow, spear_mobs, channeled_lightning, lightning_strike, target_hit | advancements/triggers/CriteriaTriggers.java register | #221 | todo | | |
+| DAT-0604 | Block criteria: enter_block, placed_block, item_used_on_block, default/any_block_use, slide_down_block, bee_nest_destroyed, allay_drop_item_on_block | advancements/triggers/CriteriaTriggers.java register | #221 | todo | | |
+| DAT-0605 | Movement criteria: location, slept_in_bed, nether_travel, fall_from_height, ride_entity_in_lava, levitation, changed_dimension, started_riding, fall_after_explosion | advancements/triggers/CriteriaTriggers.java register | #221 | todo | | |
+| DAT-0606 | Mob criteria: bred_animals, tame_animal, cured_zombie_villager, villager_trade, summoned_entity, interaction/shearing, pickup of a thrown item, fishing_rod_hooked | advancements/triggers/CriteriaTriggers.java register | #221 | todo | | |
+| DAT-0607 | Misc criteria: tick, impossible, recipes unlocked/crafted, brewing, beacon, eye of ender, generated loot, effects, hero/exile, avoid_vibration, kill near a catalyst | advancements/triggers/CriteriaTriggers.java register | #85 | todo | | |
+| DAT-0608 | Numeric bounds: exact value or {min,max}, min > max refused | advancements/predicates/MinMaxBounds.java matches | #220 | todo | | |
+| DAT-0609 | Item predicate: types, count, exact and partial components | advancements/predicates/ItemPredicate.java test | #220 | todo | | |
+| DAT-0610 | Partial component predicates: container, bundle, enchantments, potion, damage, attributes, custom_data | core/component/predicates/DataComponentPredicates.java register | #222 | todo | | |
+| DAT-0611 | Partial component predicates: fireworks, books, trim, jukebox, villager type | core/component/predicates/DataComponentPredicates.java register | #222 | todo | | |
+| DAT-0612 | Location predicate: position, biomes, structures, dimension, smoke, light, block, fluid, sky; unloaded chunk = false | advancements/predicates/LocationPredicate.java matches | #220 | todo | | |
+| DAT-0613 | Block, block state and fluid predicates | advancements/predicates/BlockPredicate.java matches | #220 | todo | | |
+| DAT-0614 | NBT predicate by partial inclusion (including the player's SelectedItem) | advancements/predicates/NbtPredicate.java matches | #220 | todo | | |
+| DAT-0615 | Damage source and damage predicates (tags, direct/source entities) | advancements/predicates/DamageSourcePredicate.java matches | #220 | todo | | |
+| DAT-0616 | Entity predicate made of sub-predicates, evaluated from the cheapest to the most expensive | advancements/predicates/entity/EntityPredicate.java matches | #220 | todo | | |
+| DAT-0617 | Entity sub-predicates: type, tags, distance, location, block below the feet, block affecting movement, movement, periodic tick | advancements/predicates/entity/EntitySubPredicates.java bootstrap | #221 | todo | | |
+| DAT-0618 | Entity sub-predicates: effects, NBT, flags, equipment, slots, components, team, vehicle, passenger, target | advancements/predicates/entity/EntitySubPredicates.java bootstrap | #221 | todo | | |
+| DAT-0619 | Player sub-predicate: game mode, level, stats, recipes, advancements, keyboard inputs, looking at | advancements/predicates/entity/PlayerPredicate.java matches | #82 | todo | | |
+| DAT-0620 | Specific sub-predicates: lightning, fishing hook, cube, raider, sheep | advancements/predicates/entity/EntitySubPredicates.java bootstrap | #221 | todo | | |
+| DAT-0621 | Collection and slot predicates (contains, counts, size) | advancements/predicates/CollectionPredicate.java test | #220 | todo | | |
+| DAT-0622 | Data-driven test definitions: function and block types; structure, dimension, max/setup ticks, rotation, attempts, required successes, padding | gametest/framework/TestData.java CODEC | #270 | todo | | |
+| DAT-0623 | Test environments (composite, clock, rules, weather…) set up and torn down | gametest/framework/TestEnvironmentDefinition.java setup | #270 | todo | | |
+| DAT-0624 | Block-based test: start, accept, failure and log through test blocks | gametest/framework/BlockBasedTestInstance.java run | #270 | todo | | |
+| DAT-0625 | Test run: structure placement, setup, ticks, timeout, success/failure | gametest/framework/GameTestInfo.java tick | #270 | todo | | |
+| DAT-0626 | Batches per environment, grid placement and reruns | gametest/framework/GameTestRunner.java runBatch | #270 | todo | | |
+| DAT-0627 | Global test ticker advanced on each server tick | gametest/framework/GameTestTicker.java tick | #270 | todo | | |
+| DAT-0628 | Test server (flat world, seed 0) and CLI options with JUnit report | gametest/framework/GameTestServer.java create | #270 | todo | | |
+| DAT-0629 | Assertion and world manipulation API for function tests | gametest/framework/GameTestHelper.java assertBlockPresent | #270 | todo | | |
+| DAT-0630 | add value effect: adds a level-dependent value | world/item/enchantment/effects/AddValue.java process | #148 | todo | | |
+| DAT-0631 | multiply value effect: multiplies by a level-dependent factor | world/item/enchantment/effects/MultiplyValue.java process | #149 | todo | | |
+| DAT-0632 | set value effect: replaces the incoming value | world/item/enchantment/effects/SetValue.java process | #149 | todo | | |
+| DAT-0633 | exponential value effect: value × base^exponent | world/item/enchantment/effects/ScaleExponentially.java process | #149 | todo | | |
+| DAT-0634 | all_of composite effects applied in order (chained values, entities, location) | world/item/enchantment/effects/AllOf.java codec | #148 | todo | | |
+| DAT-0635 | Enchantment provider by drawn cost | world/item/enchantment/providers/EnchantmentsByCost.java enchant | #149 | todo | | |
+| DAT-0636 | Enchantment provider whose cost grows with local difficulty | world/item/enchantment/providers/EnchantmentsByCostWithDifficulty.java enchant | #149 | todo | | |
+| DAT-0637 | Provider of a single enchantment, level clamped to the limits | world/item/enchantment/providers/SingleEnchantment.java enchant | #149 | todo | | |
+| DAT-0638 | Built-in providers: mob equipment, raid pillagers and vindicators, enderman | world/item/enchantment/providers/VanillaEnchantmentProviders.java bootstrap | #149 | todo | | |
+| DAT-0639 | Slot sources in a registry: group, filtered, limit_slots, slot_range, contents, empty; inline list = group | world/item/slot/SlotSources.java bootstrap | #245 | todo | | |
+| DAT-0640 | Slot source: named range of an entity, block entity or container | world/item/slot/RangeSlotSource.java provide | #245 | todo | | |
+| DAT-0641 | Slot source: contents of the container components of the selected items | world/item/slot/ContentsSlotSource.java transform | #245 | todo | | |
+| DAT-0642 | Slot collections: filter, concatenation, limit; item replacement counting successes | world/item/slot/SlotCollection.java replaceSlotItems | #245 | todo | | |
+| DAT-0643 | Enchantment definition: weight 1-1024, max level 1-255, linear costs, anvil cost, slots, exclusive set | world/item/enchantment/Enchantment.java areCompatible | #147 | todo | | |
+| DAT-0644 | Level-based values: constant, linear, clamped, fraction (0 if denominator is zero), squared, exponent, lookup | world/item/enchantment/LevelBasedValue.java bootstrap | #148 | todo | | |
+| DAT-0645 | Tool transformations in registry: shovel (path), axe (stripping, scraping, wax removal), hoe, wax | world/item/component/BlockTransformers.java bootstrap | #245 | todo | | |
+| DAT-0646 | Trigger evaluation: only the player's listening criteria, then the "player" condition | advancements/triggers/SimpleCriterionTrigger.java trigger | #222 | todo | | |
+| DAT-0647 | Impossible criterion: granted only by command | advancements/triggers/ImpossibleTrigger.java codec | #221 | todo | | |
+| DAT-0648 | Inventory changed: counts of occupied, full and empty slots; one predicate = modified item, several = whole inventory | advancements/triggers/InventoryChangeTrigger.java matches | #221 | todo | | |
+| DAT-0649 | Durability: remaining value and signed delta (old damage minus new) | advancements/triggers/ItemDurabilityTrigger.java matches | #221 | todo | | |
+| DAT-0650 | Breeding: parents accepted in both orders, child optional | advancements/triggers/BredAnimalsTrigger.java matches | #221 | todo | | |
+| DAT-0651 | Channeled lightning: each victim predicate must match one victim | advancements/triggers/ChanneledLightningTrigger.java matches | #221 | todo | | |
+| DAT-0652 | Killed by arrow: distinct victims per predicate, number of unique types, weapon that fired | advancements/triggers/KilledByArrowTrigger.java matches | #221 | todo | | |
+| DAT-0653 | Recipe crafted: ingredients matched one to one without reuse | advancements/triggers/RecipeCraftedTrigger.java matches | #82 | todo | | |
+| DAT-0654 | Fishing: hooked entity or bobber, item among the loot or the item entity | advancements/triggers/FishingRodHookedTrigger.java matches | #85 | todo | | |
+| DAT-0655 | Lightning: condition on the bolt and at least one bystander | advancements/triggers/LightningStrikeTrigger.java matches | #222 | todo | | |
+| DAT-0656 | Damage taken: amounts before and after reduction, blocking | advancements/triggers/EntityHurtPlayerTrigger.java matches | #221 | todo | | |
+| DAT-0657 | Nether travel, fall, lava: starting position and distance | advancements/triggers/DistanceTrigger.java matches | #221 | todo | | |
+| DAT-0658 | Levitation: distance from the start and duration | advancements/triggers/LevitationTrigger.java matches | #221 | todo | | |
+| DAT-0659 | Eye of ender: horizontal distance to the stronghold | advancements/triggers/UsedEnderEyeTrigger.java trigger | #222 | todo | | |
+| DAT-0660 | Effects changed: set of active effects and source | advancements/triggers/EffectsChangedTrigger.java matches | #221 | todo | | |
+| DAT-0661 | Ranges: exact value or min/max, reversed bounds refused, squared comparison for distances | advancements/predicates/MinMaxBounds.java createCodec | #220 | todo | | |
+| DAT-0662 | Distance per axis, horizontal and absolute | advancements/predicates/DistancePredicate.java matches | #220 | todo | | |
+| DAT-0663 | Location: position, biome, structure, dimension, smoke, light, block, fluid, sky; unloaded chunk = false | advancements/predicates/LocationPredicate.java matches | #220 | todo | | |
+| DAT-0664 | Block: types, state properties, NBT and components of the block entity | advancements/predicates/BlockPredicate.java matches | #220 | todo | | |
+| DAT-0665 | State properties: exact value or range, unknown property = false | advancements/predicates/StatePropertiesPredicate.java match | #220 | todo | | |
+| DAT-0666 | Local composite brightness | advancements/predicates/LightPredicate.java matches | #220 | todo | | |
+| DAT-0667 | Item: set of items, count, exact components and partial predicates | advancements/predicates/ItemPredicate.java test | #220 | todo | | |
+| DAT-0668 | Collection predicate: contents, counts per sub-predicate, size | advancements/predicates/CollectionPredicate.java test | #220 | todo | | |
+| DAT-0669 | Enchantments: set and levels, or any | advancements/predicates/EnchantmentPredicate.java containedIn | #220 | todo | | |
+| DAT-0670 | Entity NBT compared partially, SelectedItem added for players | advancements/predicates/NbtPredicate.java getEntityTagToCompare | #220 | todo | | |
+| DAT-0671 | Damage source: expected or excluded tags, direct entity, source entity, directness | advancements/predicates/DamageSourcePredicate.java matches | #220 | todo | | |
+| DAT-0672 | Slot ranges: at least one slot of the range must match | advancements/predicates/SlotsPredicate.java matches | #220 | todo | | |
+| DAT-0673 | Composite entity predicate, type evaluated first and NBT last | advancements/predicates/entity/EntityPredicate.java combine | #221 | todo | | |
+| DAT-0674 | Entity sub-predicates in a registry (location, movement, effects, equipment, vehicle, passenger, target, team, tags, specific types) | advancements/predicates/entity/EntitySubPredicates.java bootstrap | #221 | todo | | |
+| DAT-0675 | Player: level, food, mode, statistics, recipes, advancements, entity targeted up to 100 blocks with line of sight, keys | advancements/predicates/entity/PlayerPredicate.java matches | #82 | todo | | |
+| DAT-0676 | Movement in blocks per second (axes, speed) and fall height | advancements/predicates/entity/MovementPredicate.java matches | #221 | todo | | |
+| DAT-0677 | Entity flags: ground, fire, sneaking, sprinting, swimming, flying, baby, water, fall flying | advancements/predicates/entity/EntityFlagsPredicate.java matches | #220 | todo | | |
+| DAT-0678 | Entity tags: any_of, all_of, none_of | advancements/predicates/entity/EntityTagPredicate.java matches | #221 | todo | | |
+| DAT-0679 | Block below the feet, only on the ground | advancements/predicates/entity/SteppingOnPredicate.java matches | #221 | todo | | |
+| DAT-0680 | Periodic condition every N entity ticks | advancements/predicates/entity/PeriodicEntityTickPredicate.java matches | #221 | todo | | |
+| DAT-0681 | Current target of a mob | advancements/predicates/entity/TargetedEntityPredicate.java matches | #221 | todo | | |
+| DAT-0682 | Generation of the JSON-RPC schema file among the data reports | server/jsonrpc/dataprovider/JsonRpcApiSchema.java run | #243 | todo | | |
+| DAT-0683 | Dialog: after_action close, none or wait_for_response; pause forbidden with none | server/dialog/CommonDialogData.java CommonDialogData | #268 | todo | | |
+| DAT-0684 | Dialog types: notice, confirmation, multi action, dialog list, server links; widths 1 to 1024 | server/dialog/Dialog.java STREAM_CODEC | #268 | todo | | |
+| DAT-0685 | Dialog sent by registry reference or inline content, variant without registry context | server/dialog/Dialog.java STREAM_CODEC | #268 | todo | | |
+| DAT-0686 | Cancelling a dialog: "no" action, single action or exit button depending on the type | server/dialog/ConfirmationDialog.java onCancel | #268 | todo | | |
+| DAT-0687 | Dialog body: message or item with sizes 1 to 256 | server/dialog/body/ItemBody.java ItemBody | #268 | todo | | |
+| DAT-0688 | Dialog slider: initial value within the range, step applied around the initial value | server/dialog/input/NumberRangeInput.java computeScaledValue | #268 | todo | | |
+| DAT-0689 | Dialog choice: non-empty options, at most one initial | server/dialog/input/SingleOptionInput.java SingleOptionInput | #268 | todo | | |
+| DAT-0690 | Dialog text: max length 32 by default, initial text validated, multiline | server/dialog/input/TextInput.java TextInput | #268 | todo | | |
+| DAT-0691 | Command template: variable names validated, missing variable replaced with empty | server/dialog/action/ParsedTemplate.java instantiate | #268 | todo | | |
+| DAT-0692 | Static dialog actions limited to the clicks allowed from the server | server/dialog/action/StaticAction.java WRAPPED_CODECS | #268 | todo | | |
+| DAT-0693 | Dialog boolean substituted with configurable on_true and on_false strings | server/dialog/input/BooleanInput.java BooleanInput | #268 | todo | | |
+| DAT-0694 | NBT path: keys, quoted keys, negative [index], [], [{filter}], key{filter} and root filter | commands/arguments/NbtPathArgument.java parseNode | #237 | todo | | |
+| DAT-0695 | NBT path get: error indicating the prefix with no result | commands/arguments/NbtPathArgument.java createNotFoundException | #237 | todo | | |
+| DAT-0696 | NBT path set: creation of missing parents according to the next node | commands/arguments/NbtPathArgument.java getOrCreateParents | #237 | todo | | |
+| DAT-0697 | NBT path set: number of elements actually modified | commands/arguments/NbtPathArgument.java setTag | #237 | todo | | |
+| DAT-0698 | Insertion into an NBT list at a positive or negative index, with type and index errors | commands/arguments/NbtPathArgument.java insert | #237 | todo | | |
+| DAT-0699 | Removal by NBT path and counting of removed elements | commands/arguments/NbtPathArgument.java remove | #237 | todo | | |
+| DAT-0700 | NBT depth limited to 512 on path writes | commands/arguments/NbtPathArgument.java isTooDeep | #237 | todo | | |
+| DAT-0701 | Textual block state: id[properties]{nbt}, errors for unknown, duplicate or invalid property | commands/arguments/blocks/BlockStateParser.java readProperties | #237 | todo | | |
+| DAT-0702 | Block predicate by #tag with vague properties resolved at evaluation | commands/arguments/blocks/BlockStateParser.java readVagueProperties | #222 | todo | | |
+| DAT-0703 | Testing a block predicate: block or tag, quoted properties and partial NBT of the block entity | commands/arguments/blocks/BlockPredicateArgument.java test | #237 | todo | | |
+| DAT-0704 | Block placement by command: shape update according to neighbors then reapplication of explicit properties | commands/arguments/blocks/BlockInput.java place | #237 | todo | | |
+| DAT-0705 | Block placement by command: NBT loaded into the block entity and change detected | commands/arguments/blocks/BlockInput.java place | #237 | todo | | |
+| DAT-0706 | Particle argument: identifier followed by SNBT options validated by the type's codec | commands/arguments/ParticleArgument.java readParticle | #237 | todo | | |
+| DAT-0707 | Resource argument or inline SNBT definition (direct holder) | commands/arguments/ResourceOrIdArgument.java createGrammar | #237 | todo | | |
+| DAT-0708 | Resource or #tag argument evaluated as a predicate on holders | commands/arguments/ResourceOrTagArgument.java parse | #237 | todo | | |
+| DAT-0709 | Inline arguments (loot, providers) validated against the expected context set before execution | commands/arguments/ValidationWrapper.java validateAndGet | #85 | todo | | |
+| DAT-0710 | Function reference (reward, etc.) resolved once and cached | commands/CacheableFunction.java get | #237 | todo | | |
+| DAT-0711 | Component predicate by dedicated type or simple presence of any component | core/component/predicates/DataComponentPredicate.java copyOrCreateType | #222 | todo | | |
+| DAT-0712 | damage predicate: remaining durability and damage by ranges, fails without the component | core/component/predicates/DamagePredicate.java matches | #222 | todo | | |
+| DAT-0713 | enchantments and stored_enchantments predicates: all conditions must be met | core/component/predicates/EnchantmentsPredicate.java matches | #222 | todo | | |
+| DAT-0714 | custom_data predicate: partial NBT match | core/component/predicates/CustomDataPredicate.java matches | #222 | todo | | |
+| DAT-0715 | container predicate evaluated on non-empty stacks only | core/component/predicates/ContainerPredicate.java matches | #222 | todo | | |
+| DAT-0716 | bundle_contents predicate: collection conditions on the contained items | core/component/predicates/BundlePredicate.java matches | #222 | todo | | |
+| DAT-0717 | potion_contents predicate: potion in the list and aggregated effects | core/component/predicates/PotionsPredicate.java matches | #222 | todo | | |
+| DAT-0718 | firework_explosion predicate: shape, twinkle, trail | core/component/predicates/FireworkExplosionPredicate.java test | #222 | todo | | |
+| DAT-0719 | fireworks predicate: explosions and flight duration | core/component/predicates/FireworksPredicate.java matches | #222 | todo | | |
+| DAT-0720 | Writable book predicate: pages compared to the raw text | core/component/predicates/WritableBookPredicate.java test | #222 | todo | | |
+| DAT-0721 | Written book predicate: pages, author, title, generation, resolved | core/component/predicates/WrittenBookPredicate.java matches | #222 | todo | | |
+| DAT-0722 | attribute_modifiers predicate: attribute, id, amount, operation, slot | core/component/predicates/AttributeModifiersPredicate.java test | #222 | todo | | |
+| DAT-0723 | trim predicate: material and pattern | core/component/predicates/TrimPredicate.java matches | #222 | todo | | |
+| DAT-0724 | jukebox_playable predicate: song in a set | core/component/predicates/JukeboxPlayablePredicate.java matches | #222 | todo | | |
+| DAT-0725 | villager/variant predicate | core/component/predicates/VillagerTypePredicate.java matches | #222 | todo | | |
+| DAT-0726 | New score locked and synced only on the first write or on change | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | todo | | |
+| DAT-0727 | Last score of a holder removed: the holder is deleted and announced | world/scores/Scoreboard.java resetSinglePlayerScore | #260 | todo | | |
+| DAT-0728 | Already existing team returned as is with a warning | world/scores/Scoreboard.java addPlayerTeam | #260 | todo | | |
+| DAT-0729 | Persistent score: its own value, lock, display name and format | world/scores/Score.java pack | #260 | todo | | |
+| DAT-0730 | Holders prefixed with # hidden from display | world/scores/PlayerScoreEntry.java isHidden | #260 | todo | | |
+| DAT-0731 | 19 display slots, including one sidebar per team color | world/scores/DisplaySlot.java DisplaySlot | #260 | todo | | |
+| DAT-0732 | Scoreboard save: objectives, scores, slots and teams | world/scores/ScoreboardSaveData.java CODEC | #260 | todo | | |
+| DAT-0733 | Feedback name of a holder: display name with the score name on hover | world/scores/ScoreHolder.java getFeedbackDisplayName | #260 | todo | | |
+| DAT-0734 | teamkill.<color> and killedByTeam.<color> criteria | world/scores/criteria/ObjectiveCriteria.java registerForEveryTeamColor | #260 | todo | | |
+| DAT-0735 | Read-only health criterion rendered as hearts, player state criteria not modifiable | world/scores/criteria/ObjectiveCriteria.java registerCustom | #260 | todo | | |
+| DAT-0736 | test_instance registry: environment, structure, durations, rotation, manual_only, attempts, sky access, margin 0-128 | gametest/framework/TestData.java CODEC | #270 | todo | | |
+| DAT-0737 | Test environments: composite, time, difficulty, functions, game rules, timelines, weather with restoration | gametest/framework/TestEnvironmentDefinition.java bootstrap | #270 | todo | | |

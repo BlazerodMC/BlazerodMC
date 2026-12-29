@@ -1,0 +1,796 @@
+{
+ "test:weights": {
+  "pools": [
+   {
+    "rolls": {
+     "type": "minecraft:uniform",
+     "min": 1,
+     "max": 6
+    },
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:stone",
+      "weight": 1
+     },
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:dirt",
+      "weight": 5,
+      "quality": 2
+     },
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:diamond",
+      "weight": 2,
+      "quality": -1
+     },
+     {
+      "type": "minecraft:empty",
+      "weight": 3,
+      "quality": 1
+     },
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:apple",
+      "weight": 0,
+      "quality": 1
+     }
+    ],
+    "bonus_rolls": 0.75
+   }
+  ]
+ },
+ "test:composites": {
+  "pools": [
+   {
+    "rolls": 3,
+    "entries": [
+     {
+      "type": "minecraft:alternatives",
+      "children": [
+       {
+        "type": "minecraft:item",
+        "name": "minecraft:stone",
+        "condition": {
+         "type": "minecraft:random_chance",
+         "chance": 0.3
+        }
+       },
+       {
+        "type": "minecraft:item",
+        "name": "minecraft:dirt",
+        "condition": {
+         "type": "minecraft:random_chance",
+         "chance": 0.5
+        },
+        "weight": 3
+       },
+       {
+        "type": "minecraft:item",
+        "name": "minecraft:sand",
+        "weight": 2
+       }
+      ]
+     },
+     {
+      "type": "minecraft:group",
+      "condition": {
+       "type": "minecraft:random_chance",
+       "chance": 0.7
+      },
+      "children": [
+       {
+        "type": "minecraft:item",
+        "name": "minecraft:apple",
+        "weight": 2
+       },
+       {
+        "type": "minecraft:item",
+        "name": "minecraft:stick",
+        "condition": {
+         "type": "minecraft:random_chance",
+         "chance": 0.5
+        }
+       },
+       {
+        "type": "minecraft:item",
+        "name": "minecraft:coal"
+       }
+      ]
+     },
+     {
+      "type": "minecraft:sequence",
+      "children": [
+       {
+        "type": "minecraft:item",
+        "name": "minecraft:flint",
+        "condition": {
+         "type": "minecraft:random_chance",
+         "chance": 0.6
+        }
+       },
+       {
+        "type": "minecraft:item",
+        "name": "minecraft:bone",
+        "condition": {
+         "type": "minecraft:random_chance",
+         "chance": 0.6
+        }
+       },
+       {
+        "type": "minecraft:item",
+        "name": "minecraft:string"
+       }
+      ]
+     },
+     {
+      "type": "minecraft:alternatives",
+      "children": []
+     },
+     {
+      "type": "minecraft:group",
+      "children": []
+     },
+     {
+      "type": "minecraft:sequence"
+     }
+    ]
+   }
+  ]
+ },
+ "test:modifiers": {
+  "modifier": {
+   "type": "minecraft:set_count",
+   "count": 1,
+   "add": true
+  },
+  "pools": [
+   {
+    "rolls": 2,
+    "entries": [
+     {
+      "type": "minecraft:group",
+      "modifier": {
+       "type": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 2,
+        "max": 9
+       }
+      },
+      "children": [
+       {
+        "type": "minecraft:alternatives",
+        "modifier": [
+         {
+          "$vanilla": [
+           "loot_table",
+           "minecraft:blocks/amethyst_cluster",
+           "/pools/0/entries/0/children/1/children/0/modifier/1"
+          ]
+         },
+         {
+          "type": "minecraft:limit_count",
+          "limit": {
+           "max": 20
+          }
+         }
+        ],
+        "children": [
+         {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "modifier": {
+           "type": "minecraft:set_count",
+           "count": {
+            "type": "minecraft:binomial",
+            "n": {
+             "type": "minecraft:uniform",
+             "min": 0,
+             "max": 40
+            },
+            "p": 0.4
+           },
+           "add": true
+          }
+         }
+        ]
+       },
+       {
+        "type": "minecraft:item",
+        "name": "minecraft:emerald",
+        "modifier": [
+         {
+          "type": "minecraft:explosion_decay"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "modifier": {
+     "type": "minecraft:sequence",
+     "functions": [
+      {
+       "type": "minecraft:apply_bonus",
+       "enchantment": "minecraft:fortune",
+       "formula": "minecraft:uniform_bonus_count",
+       "parameters": {
+        "bonusMultiplier": 3
+       }
+      },
+      {
+       "type": "minecraft:explosion_decay",
+       "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.5
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "test:splits": {
+  "pools": [
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:stone",
+      "modifier": {
+       "type": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 0,
+        "max": 300
+       }
+      }
+     }
+    ]
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:ender_pearl",
+      "modifier": {
+       "type": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 70
+       }
+      }
+     }
+    ]
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:diamond_sword",
+      "modifier": {
+       "type": "minecraft:set_count",
+       "count": 3
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "test:negative": {
+  "pools": [
+   {
+    "rolls": 4,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:stone",
+      "modifier": [
+       {
+        "type": "minecraft:set_count",
+        "count": {
+         "type": "minecraft:uniform",
+         "min": -20,
+         "max": 5
+        }
+       },
+       {
+        "type": "minecraft:explosion_decay"
+       },
+       {
+        "$vanilla": [
+         "loot_table",
+         "minecraft:blocks/creaking_heart",
+         "/pools/0/entries/0/children/1/modifier/1"
+        ]
+       },
+       {
+        "type": "minecraft:set_count",
+        "count": {
+         "type": "minecraft:uniform",
+         "min": -2,
+         "max": 3
+        },
+        "add": true
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "test:limits": {
+  "pools": [
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:stone",
+      "modifier": [
+       {
+        "type": "minecraft:set_count",
+        "count": {
+         "type": "minecraft:uniform",
+         "min": 0,
+         "max": 30
+        }
+       },
+       {
+        "type": "minecraft:limit_count",
+        "limit": {
+         "min": 7
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:dirt",
+      "modifier": [
+       {
+        "type": "minecraft:set_count",
+        "count": {
+         "type": "minecraft:uniform",
+         "min": 0,
+         "max": 30
+        }
+       },
+       {
+        "type": "minecraft:limit_count",
+        "limit": {
+         "min": {
+          "type": "minecraft:uniform",
+          "min": 10,
+          "max": 20
+         },
+         "max": {
+          "type": "minecraft:uniform",
+          "min": 5,
+          "max": 15
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:sand",
+      "modifier": [
+       {
+        "type": "minecraft:set_count",
+        "count": {
+         "type": "minecraft:uniform",
+         "min": 0,
+         "max": 30
+        }
+       },
+       {
+        "type": "minecraft:limit_count",
+        "limit": {}
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "rolls": {
+     "type": "minecraft:constant",
+     "value": 2
+    },
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:apple",
+      "modifier": {
+       "type": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 5,
+        "max": 2
+       }
+      }
+     }
+    ]
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:bone",
+      "modifier": {
+       "type": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 4,
+        "max": 4
+       }
+      }
+     },
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:feather"
+     }
+    ]
+   }
+  ]
+ },
+ "test:bonuses": {
+  "pools": [
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:coal",
+      "modifier": [
+       {
+        "type": "minecraft:set_count",
+        "count": 3
+       },
+       {
+        "type": "minecraft:apply_bonus",
+        "enchantment": "minecraft:fortune",
+        "formula": "minecraft:binomial_with_bonus_count",
+        "parameters": {
+         "extra": 2,
+         "probability": 0.5714286
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:flint",
+      "modifier": {
+       "$vanilla": [
+        "loot_table",
+        "minecraft:blocks/amethyst_cluster",
+        "/pools/0/entries/0/children/1/children/0/modifier/1"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:redstone",
+      "modifier": {
+       "$vanilla": [
+        "loot_table",
+        "minecraft:blocks/fern",
+        "/pools/0/entries/0/children/1/modifier/0"
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "test:conditions": {
+  "pools": [
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:stone"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:any_of",
+     "terms": [
+      {
+       "type": "minecraft:random_chance",
+       "chance": 0.2
+      },
+      {
+       "type": "minecraft:survives_explosion"
+      },
+      {
+       "type": "minecraft:random_chance",
+       "chance": {
+        "type": "minecraft:constant",
+        "value": 0.9
+       }
+      }
+     ]
+    }
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:dirt"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:all_of",
+     "terms": [
+      {
+       "type": "minecraft:inverted",
+       "term": {
+        "type": "minecraft:random_chance",
+        "chance": 0.2
+       }
+      },
+      {
+       "type": "minecraft:table_bonus",
+       "enchantment": "minecraft:fortune",
+       "chances": [
+        0.1,
+        0.5,
+        0.9
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:sand"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:any_of",
+     "terms": []
+    }
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:apple"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:all_of",
+     "terms": []
+    }
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:coal"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:inverted",
+     "term": "minecraft:tool/can_silk_touch"
+    }
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:flint"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:match_tool"
+    }
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:bone"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:match_tool",
+     "predicate": {}
+    }
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:string"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:match_tool",
+     "predicate": {
+      "items": [
+       "minecraft:shears",
+       "minecraft:air"
+      ]
+     }
+    }
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:stick"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:match_tool",
+     "predicate": {
+      "predicates": {
+       "minecraft:enchantments": [
+        {
+         "levels": {
+          "min": 2,
+          "max": 3
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:feather"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:match_tool",
+     "predicate": {
+      "predicates": {
+       "minecraft:enchantments": [
+        {}
+       ]
+      }
+     }
+    }
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:wheat"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:match_tool",
+     "predicate": {
+      "predicates": {
+       "minecraft:enchantments": [
+        {
+         "enchantments": [
+          "minecraft:silk_touch",
+          "minecraft:fortune"
+         ],
+         "levels": 3
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:cookie"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:match_tool",
+     "predicate": {
+      "predicates": {
+       "minecraft:enchantments": [
+        {
+         "enchantments": "minecraft:silk_touch"
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:bread"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:match_block",
+     "blocks": [
+      "minecraft:wheat",
+      "minecraft:snow"
+     ]
+    }
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:sugar"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:match_block",
+     "state": {
+      "age": "07"
+     }
+    }
+   },
+   {
+    "rolls": 1,
+    "entries": [
+     {
+      "type": "minecraft:item",
+      "name": "minecraft:egg"
+     }
+    ],
+    "condition": {
+     "type": "minecraft:match_block",
+     "blocks": "#minecraft:leaves",
+     "state": {
+      "persistent": "true",
+      "distance": "3"
+     }
+    }
+   }
+  ]
+ }
+}

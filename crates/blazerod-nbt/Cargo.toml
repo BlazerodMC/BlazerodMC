@@ -1,0 +1,16 @@
+[package]
+name = "blazerod-nbt"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+# The names of characters, which `\N{...}` reads: 2.0 has the Unicode 16 of Java 25.
+unicode_names2 = "=2.0.0"
+
+[dev-dependencies]
+# Only for the ignored test that reads the `.nbt` files of the vanilla jar (GZip inside a zip).
+flate2 = "1"
+# `deflate-flate2` only: the `deflate` feature would impose zlib-rs on the whole workspace.
+zip = { version = "8", default-features = false, features = ["deflate-flate2"] }

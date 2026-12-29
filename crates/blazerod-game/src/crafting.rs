@@ -1,0 +1,306 @@
+//! The recipe a crafting grid makes, its result and what it leaves behind (`CraftingInput`,
+//! `RecipeMap.getRecipesFor`, `CraftingRecipe.getRemainingItems`).
+//!
+//! The first matching recipe wins. Special recipes (`crafting_special_*`, dyeing, imbuing,
+//! decorated pot) never match. Nothing is consumed here.
+
+use blazerod_data::Item;
+use blazerod_data::recipes::{
+    CRAFTING, CraftingRecipe, Ingredient, Output, Pattern, crafting_remainder,
+};
+use blazerod_nbt::{Compound, Tag};
+
+use crate::inventory::{Slot, Stack};
+
+/// Side length and number of slots of the largest grid.
+const SIDE: usize = 3;
+const CELLS: usize = SIDE * SIDE;
+
+/// A recognized recipe. Looking it up copies no NBT: stacks are only built by [`Craft::result`] and
+/// [`Craft::remainders`], on display or when taken. Copying a heavy input costs milliseconds: do
+/// not redo it for an unchanged grid.
+#[derive(Debug)]
+pub struct Craft<'a> {
+    pub recipe: &'static str,
+    made: Made<'a>,
+    cells: [Option<&'a Stack>; CELLS],
+}
+
+/// What a recipe gives, without building it yet.
+#[derive(Debug)]
+struct Made<'a> {
+    item: Item,
+    count: i32,
+    /// The input of a transmutation, whose components pass to the result.
+    source: Option<&'a Stack>,
+}
+
+impl Craft<'_> {
+    /// The input whose components [`Self::result`] copies onto another item, and that item: the
+    /// one result which is costly to build.
+    pub(crate) fn transmuted(&self) -> Option<(&Stack, Item, i32)> {
+        let source = self.made.source?;
+        (source.kind.item != self.made.item).then_some((source, self.made.item, self.made.count))
+    }
+
+    /// A new stack, like the remainders: [`Inventory::adopt`] before putting it away.
+    ///
+    /// [`Inventory::adopt`]: crate::inventory::Inventory::adopt
+    #[must_use]
+    pub fn result(&self) -> Stack {
+        let Made {
+            item,
+            count,
+            source,
+        } = self.made;
+        match source {
+            // The same item: the input's stack, with a count, without copying anything.
+            Some(source) if source.kind.item == item => Stack {
+                count,
+                kind: source.kind.clone(),
+            },
+            _ => {
+                let components = source.and_then(|source| source.kind.raw.get("components"));
+                let made = stack(item, count, components);
+                if let Some(source) = source {
+                    made.kind.charge_as(&source.kind);
+                }
+                made
+            }
+        }
+    }
+
+    /// What each grid slot leaves behind when the result is taken, in place of the consumed item.
+    /// Equal remainders share their [`Stack::kind`].
+    #[must_use]
+    pub fn remainders(&self) -> [Option<Stack>; CELLS] {
+        let mut left: [Option<Stack>; CELLS] = Default::default();
+        for (place, cell) in self.cells.iter().enumerate() {
+            let Some(item) = cell.and_then(|stack| crafting_remainder(stack.kind.item)) else {
+                continue;
+            };
+            let same = left.iter().flatten().find(|made| made.kind.item == item);
+            left[place] = Some(same.cloned().unwrap_or_else(|| stack(item, 1, None)));
+        }
+        left
+    }
+}
+
+/// The occupied slots, and the rectangle that contains them.
+struct Grid<'a> {
+    cells: [Option<&'a Stack>; CELLS],
+    width: usize,
+    left: usize,
+    top: usize,
+    /// Dimensions of the rectangle.
+    size: (usize, usize),
+    count: usize,
+}
+
+impl<'a> Grid<'a> {
+    /// `None` if the grid is empty, has an unreadable slot or is not from 1 × 1 to 3 × 3.
+    fn new(width: usize, slots: &'a [Slot]) -> Option<Self> {
+        if !(1..=SIDE).contains(&width)
+            || slots.len() > width * SIDE
+            || !slots.len().is_multiple_of(width)
+        {
+            return None;
+        }
+        let mut cells = [None; CELLS];
+        let (mut left, mut right, mut top, mut bottom, mut count) = (width, 0, CELLS, 0, 0);
+        for (index, slot) in slots.iter().enumerate() {
+            match slot {
+                Slot::Empty => {}
+                Slot::Unreadable(_) => return None,
+                Slot::Stack(stack) => {
+                    cells[index] = Some(stack);
+                    let (x, y) = (index % width, index / width);
+                    (left, right) = (left.min(x), right.max(x));
+                    (top, bottom) = (top.min(y), bottom.max(y));
+                    count += 1;
+                }
+            }
+        }
+        (count > 0).then(|| Self {
+            cells,
+            width,
+            left,
+            top,
+            size: (right - left + 1, bottom - top + 1),
+            count,
+        })
+    }
+
+    fn stacks(&self) -> impl Iterator<Item = &'a Stack> {
+        self.cells.into_iter().flatten()
+    }
+
+    /// The pattern placed on the rectangle, as is or mirrored from left to right.
+    fn shaped(&self, cells: &[Option<Ingredient>], mirrored: bool) -> bool {
+        let (width, height) = self.size;
+        (0..height).all(|y| {
+            (0..width).all(|x| {
+                let column = if mirrored { width - 1 - x } else { x };
+                let stack = self.cells[(self.top + y) * self.width + self.left + x];
+                match (cells[y * width + column], stack) {
+                    (Some(wanted), Some(stack)) => accepts(wanted, stack.kind.item),
+                    (wanted, stack) => wanted.is_none() && stack.is_none(),
+                }
+            })
+        })
+    }
+
+    /// A different stack for each ingredient, by augmenting paths: at most 9 × 9 × 9 tries,
+    /// whatever the overlaps.
+    fn shapeless(&self, ingredients: &[Ingredient]) -> bool {
+        let mut fits = [0_u16; CELLS];
+        for (mask, ingredient) in fits.iter_mut().zip(ingredients) {
+            for (place, stack) in self.stacks().enumerate() {
+                *mask |= u16::from(accepts(ingredient, stack.kind.item)) << place;
+            }
+            if *mask == 0 {
+                return false;
+            }
+        }
+        let mut owner = [None; CELLS];
+        (0..ingredients.len()).all(|ingredient| assign(ingredient, &fits, &mut owner, &mut 0))
+    }
+}
+
+fn accepts(ingredient: Ingredient, item: Item) -> bool {
+    ingredient.binary_search(&item).is_ok()
+}
+
+/// Gives a stack to `ingredient`, moving those that already have one if needed.
+fn assign(
+    ingredient: usize,
+    fits: &[u16; CELLS],
+    owner: &mut [Option<usize>; CELLS],
+    seen: &mut u16,
+) -> bool {
+    for place in 0..CELLS {
+        let bit = 1 << place;
+        if fits[ingredient] & bit == 0 || *seen & bit != 0 {
+            continue;
+        }
+        *seen |= bit;
+        if owner[place].is_none_or(|other| assign(other, fits, owner, seen)) {
+            owner[place] = Some(ingredient);
+            return true;
+        }
+    }
+    false
+}
+
+/// What a matching recipe gives: a result, or nothing.
+type Outcome<'a> = Option<Made<'a>>;
+
+/// `None` if the recipe does not match.
+fn matches<'a>(recipe: &CraftingRecipe, grid: &Grid<'a>) -> Option<Outcome<'a>> {
+    let plain = |output: Option<Output>| {
+        let output = output?;
+        Some(Made {
+            item: output.item?,
+            count: i32::from(output.count),
+            source: None,
+        })
+    };
+    match recipe.pattern {
+        Pattern::Shaped {
+            width,
+            height,
+            cells,
+        } => (grid.size == (width.into(), height.into())
+            && (grid.shaped(cells, false) || grid.shaped(cells, true)))
+        .then(|| plain(recipe.output)),
+        Pattern::Shapeless(ingredients) => (grid.count == ingredients.len()
+            && grid.shapeless(ingredients))
+        .then(|| plain(recipe.output)),
+        Pattern::Transmute {
+            input,
+            material,
+            min,
+            max,
+            add_material_count,
+        } => {
+            let mut source = None;
+            let mut materials = 0;
+            for stack in grid.stacks() {
+                if accepts(input, stack.kind.item) {
+                    if source.replace(stack).is_some() {
+                        return None;
+                    }
+                } else if accepts(material, stack.kind.item) {
+                    materials += 1;
+                } else {
+                    return None;
+                }
+            }
+            let source = source?;
+            if !(min..=max).contains(&materials) {
+                return None;
+            }
+            let Some(output) = recipe.output else {
+                return Some(None);
+            };
+            transmute(source, output, add_material_count.then_some(materials))
+        }
+    }
+}
+
+/// `TransmuteRecipe.assemble`: the input's components on the result item. A transmutation that
+/// would give back the input unchanged does not match.
+fn transmute(source: &Stack, output: Output, materials: Option<u8>) -> Option<Outcome<'_>> {
+    let item = output.item.unwrap_or(source.kind.item);
+    let count = i32::from(output.count) + i32::from(materials.unwrap_or(0));
+    if count == 1 && item == source.kind.item {
+        return None;
+    }
+    // Beyond the stack size, vanilla creates nothing. World generation guarantees that with more
+    // than one copy the item is that of the input.
+    Some((count == 1 || count <= source.kind.max).then_some(Made {
+        item,
+        count,
+        source: Some(source),
+    }))
+}
+
+/// A new stack, as read from a player file.
+pub(crate) fn stack(item: Item, count: i32, components: Option<&Tag>) -> Stack {
+    let mut raw = Compound::new();
+    raw.insert("id", Tag::String(item.name().into()));
+    // Empty, it would make the stack different from one that has none.
+    if let Some(Tag::Compound(patch)) = components
+        && !patch.is_empty()
+    {
+        raw.insert("components", Tag::Compound(patch.clone()));
+    }
+    Stack::new(item, count, raw)
+}
+
+/// The recipe of the `slots` grid, laid out row by row over `width` columns. `None` if nothing
+/// matches or if the matching recipe gives nothing.
+#[must_use]
+pub fn craft(width: usize, slots: &[Slot]) -> Option<Craft<'_>> {
+    let grid = Grid::new(width, slots)?;
+    let (recipe, outcome) = CRAFTING
+        .iter()
+        .find_map(|recipe| Some((recipe.name, matches(recipe, &grid)?)))?;
+    // The special recipe `crafting_decorated_pot`, tried first, keeps the components of the bricks
+    // in the pot: without them, the result would be impoverished.
+    if recipe == "minecraft:decorated_pot_simple"
+        && grid
+            .stacks()
+            .any(|stack| stack.kind.raw.get("components").is_some())
+    {
+        return None;
+    }
+    Some(Craft {
+        recipe,
+        made: outcome?,
+        cells: grid.cells,
+    })
+}
+
+#[cfg(test)]
+mod tests;

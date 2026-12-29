@@ -1,0 +1,2402 @@
+# `ticks type damage fall climbed key` per hit: the key of `getDeathMessage` after it.
+# A line `new` forgets all. vanilla 26.4.1.
+new
+36 minecraft:generic 7.0 0.0 - death.attack.generic
+32 minecraft:stalagmite 10.5 0.0 - death.attack.stalagmite
+36 minecraft:stalagmite 8.5 3.5 minecraft:scaffolding death.attack.stalagmite
+13 minecraft:generic 0.0 0.0 - death.attack.generic
+6 minecraft:stalagmite 7.0 0.0 - death.attack.stalagmite
+new
+29 minecraft:cactus 9.0 11.0 minecraft:twisting_vines_plant death.attack.cactus
+17 minecraft:stalagmite 0.0 0.0 - death.attack.stalagmite
+34 minecraft:cactus 9.0 0.0 minecraft:twisting_vines_plant death.attack.cactus
+38 minecraft:stalagmite 8.0 6.0 - death.attack.stalagmite
+25 minecraft:fall 0.5 0.0 minecraft:twisting_vines_plant death.fell.killer
+new
+20 minecraft:fall 0.0 0.0 - death.attack.fall
+0 minecraft:magic 0.5 9.5 - death.attack.magic
+34 minecraft:fall 2.5 2.0 - death.attack.fall
+19 minecraft:magic 1.5 0.0 - death.attack.magic
+25 minecraft:fall 6.0 10.5 minecraft:vine death.fell.killer
+new
+8 minecraft:cactus 5.5 3.5 - death.attack.cactus
+6 minecraft:cactus 11.0 3.5 - death.attack.cactus
+8 minecraft:stalagmite 2.0 0.0 minecraft:weeping_vines death.attack.stalagmite
+20 minecraft:stalagmite 8.5 0.5 minecraft:stone death.attack.stalagmite
+38 minecraft:generic 6.5 5.0 - death.attack.generic
+new
+2 minecraft:generic 1.5 0.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.generic
+27 minecraft:cactus 10.0 6.0 - death.attack.cactus
+8 minecraft:fall 7.5 4.5 - death.attack.fall
+1 minecraft:stalagmite 1.5 2.5 - death.attack.stalagmite
+101 minecraft:magic 0.0 1.5 minecraft:vine death.attack.magic
+new
+8 minecraft:generic 0.5 5.0 - death.attack.generic
+24 minecraft:stalagmite 3.0 0.0 - death.attack.stalagmite
+29 minecraft:generic 3.5 0.0 minecraft:twisting_vines death.attack.generic
+4 minecraft:magic 8.5 4.5 - death.attack.magic
+100 minecraft:generic 4.0 6.5 - death.attack.generic
+new
+5 minecraft:stalagmite 7.0 0.5 minecraft:weeping_vines_plant death.attack.stalagmite
+17 minecraft:stalagmite 1.5 7.0 - death.attack.stalagmite
+9 minecraft:fall 6.0 0.5 minecraft:weeping_vines death.fell.accident.weeping_vines
+22 minecraft:cactus 2.0 0.0 - death.attack.cactus
+7 minecraft:magic 9.5 6.0 - death.attack.magic
+new
+38 minecraft:fall 8.0 5.5 - death.fell.accident.generic
+16 minecraft:fall 6.5 0.0 - death.fell.accident.generic
+102 minecraft:fall 4.5 0.0 - death.attack.fall
+102 minecraft:fall 0.0 0.0 - death.attack.fall
+8 minecraft:generic 10.5 0.0 minecraft:weeping_vines death.attack.generic
+new
+35 minecraft:stalagmite 1.0 2.0 minecraft:oak_trapdoor death.attack.stalagmite
+26 minecraft:generic 3.5 11.0 - death.attack.generic
+1 minecraft:generic 11.0 1.0 - death.attack.generic
+7 minecraft:fall 7.5 0.0 - death.attack.fall
+101 minecraft:fall 2.0 9.0 - death.fell.accident.generic
+new
+11 minecraft:stalagmite 1.5 1.0 - death.attack.stalagmite
+6 minecraft:fall 4.5 1.5 - death.attack.fall
+100 minecraft:magic 5.5 3.5 minecraft:ladder death.attack.magic
+101 minecraft:generic 3.5 0.5 minecraft:vine death.attack.generic
+25 minecraft:fall 5.0 6.0 minecraft:iron_trapdoor death.fell.killer
+new
+18 minecraft:fall 9.5 0.0 - death.attack.fall
+30 minecraft:generic 7.5 0.0 - death.attack.generic
+12 minecraft:generic 2.0 9.5 - death.attack.generic
+101 minecraft:fall 5.0 0.0 - death.attack.fall
+1 minecraft:stalagmite 2.0 2.5 - death.attack.stalagmite
+new
+102 minecraft:fall 1.0 3.0 - death.attack.fall
+23 minecraft:stalagmite 2.5 9.0 - death.attack.stalagmite
+14 minecraft:fall 8.0 8.5 - death.fell.accident.generic
+27 minecraft:fall 1.5 6.5 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.generic
+0 minecraft:magic 8.0 8.5 - death.attack.magic
+new
+22 minecraft:fall 9.5 0.0 minecraft:scaffolding death.fell.accident.scaffolding
+21 minecraft:fall 2.5 8.0 - death.fell.accident.scaffolding
+99 minecraft:stalagmite 0.0 11.5 - death.attack.stalagmite
+21 minecraft:magic 4.0 10.5 - death.attack.magic
+38 minecraft:stalagmite 4.5 1.0 - death.attack.stalagmite
+new
+18 minecraft:fall 6.5 8.5 - death.fell.accident.generic
+4 minecraft:generic 1.5 2.5 minecraft:twisting_vines death.attack.generic
+100 minecraft:fall 4.0 10.0 - death.fell.killer
+21 minecraft:cactus 0.0 7.0 - death.attack.cactus
+36 minecraft:stalagmite 10.0 0.0 - death.attack.stalagmite
+new
+3 minecraft:fall 4.5 4.5 minecraft:ladder death.attack.fall
+26 minecraft:stalagmite 11.5 8.5 minecraft:twisting_vines_plant death.attack.stalagmite
+18 minecraft:generic 6.0 0.0 - death.attack.generic
+8 minecraft:stalagmite 5.5 6.0 - death.attack.stalagmite
+99 minecraft:magic 3.5 0.0 minecraft:twisting_vines death.attack.magic
+new
+101 minecraft:generic 9.0 9.5 minecraft:ladder death.attack.generic
+35 minecraft:fall 6.5 9.0 - death.fell.killer
+4 minecraft:stalagmite 6.0 0.0 minecraft:twisting_vines_plant death.attack.stalagmite
+19 minecraft:fall 6.5 4.0 minecraft:ladder death.fell.killer
+33 minecraft:stalagmite 11.5 8.0 - death.attack.stalagmite
+new
+39 minecraft:stalagmite 11.5 4.0 - death.attack.stalagmite
+24 minecraft:stalagmite 0.5 10.5 - death.attack.stalagmite
+5 minecraft:fall 4.0 2.5 - death.fell.accident.generic
+102 minecraft:stalagmite 4.5 9.0 - death.attack.stalagmite
+102 minecraft:stalagmite 9.0 11.5 - death.attack.stalagmite
+new
+34 minecraft:generic 10.5 1.0 - death.attack.generic
+19 minecraft:magic 10.5 1.5 - death.attack.magic
+30 minecraft:fall 3.5 11.0 minecraft:weeping_vines death.fell.killer
+11 minecraft:fall 4.5 0.0 - death.fell.killer
+3 minecraft:stalagmite 5.0 7.0 - death.attack.stalagmite
+new
+23 minecraft:stalagmite 10.5 5.5 - death.attack.stalagmite
+38 minecraft:magic 3.5 11.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.magic
+101 minecraft:cactus 5.0 0.0 minecraft:scaffolding death.attack.cactus
+13 minecraft:generic 1.0 11.0 minecraft:weeping_vines_plant death.attack.generic
+26 minecraft:stalagmite 2.5 5.0 - death.attack.stalagmite
+new
+31 minecraft:fall 0.5 10.5 minecraft:weeping_vines death.fell.accident.weeping_vines
+1 minecraft:fall 6.0 11.5 minecraft:scaffolding death.fell.accident.weeping_vines
+35 minecraft:stalagmite 11.5 3.5 - death.attack.stalagmite
+10 minecraft:stalagmite 5.5 0.0 - death.attack.stalagmite
+18 minecraft:stalagmite 10.5 7.5 minecraft:ladder death.attack.stalagmite
+new
+12 minecraft:fall 7.5 8.5 minecraft:weeping_vines_plant death.fell.accident.weeping_vines
+32 minecraft:magic 3.0 0.0 - death.attack.magic
+25 minecraft:stalagmite 10.0 5.0 - death.attack.stalagmite
+28 minecraft:stalagmite 4.5 0.0 - death.attack.stalagmite
+6 minecraft:stalagmite 10.5 1.0 - death.attack.stalagmite
+new
+22 minecraft:cactus 1.0 0.0 - death.attack.cactus
+24 minecraft:stalagmite 9.5 9.0 - death.attack.stalagmite
+34 minecraft:fall 11.0 2.5 minecraft:ladder death.fell.killer
+10 minecraft:cactus 3.5 0.0 - death.attack.cactus
+99 minecraft:fall 9.5 2.5 - death.fell.killer
+new
+26 minecraft:stalagmite 5.0 7.5 minecraft:twisting_vines death.attack.stalagmite
+1 minecraft:fall 6.0 0.0 - death.fell.accident.twisting_vines
+3 minecraft:cactus 3.0 4.5 - death.attack.cactus
+27 minecraft:generic 5.5 1.5 - death.attack.generic
+35 minecraft:stalagmite 2.5 0.0 - death.attack.stalagmite
+new
+17 minecraft:stalagmite 11.5 8.0 minecraft:iron_trapdoor death.attack.stalagmite
+5 minecraft:generic 2.5 11.5 - death.attack.generic
+31 minecraft:cactus 7.0 5.5 - death.attack.cactus
+7 minecraft:generic 7.0 0.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.generic
+24 minecraft:cactus 0.5 0.0 - death.attack.cactus
+new
+21 minecraft:cactus 3.0 11.0 minecraft:ladder death.attack.cactus
+100 minecraft:magic 6.5 8.5 - death.attack.magic
+12 minecraft:generic 7.0 0.0 - death.attack.generic
+14 minecraft:fall 5.5 8.5 minecraft:stone death.fell.killer
+0 minecraft:stalagmite 6.0 1.5 - death.attack.stalagmite
+new
+27 minecraft:stalagmite 8.5 4.5 minecraft:stone death.attack.stalagmite
+34 minecraft:stalagmite 3.5 3.5 minecraft:twisting_vines death.attack.stalagmite
+10 minecraft:fall 7.5 0.0 - death.fell.accident.other_climbable
+26 minecraft:cactus 4.5 0.0 - death.attack.cactus
+20 minecraft:cactus 6.5 10.0 - death.attack.cactus
+new
+15 minecraft:stalagmite 8.0 7.0 minecraft:twisting_vines_plant death.attack.stalagmite
+99 minecraft:stalagmite 10.5 0.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+38 minecraft:magic 2.5 0.0 - death.attack.magic
+102 minecraft:stalagmite 5.5 0.0 - death.attack.stalagmite
+13 minecraft:fall 9.5 1.5 - death.attack.fall
+new
+12 minecraft:fall 11.0 10.0 minecraft:oak_trapdoor death.fell.accident.ladder
+2 minecraft:fall 11.5 4.0 - death.fell.accident.ladder
+13 minecraft:fall 4.0 0.0 - death.fell.accident.ladder
+16 minecraft:stalagmite 10.0 0.0 - death.attack.stalagmite
+10 minecraft:cactus 1.0 5.5 - death.attack.cactus
+new
+12 minecraft:cactus 7.0 0.0 minecraft:iron_trapdoor death.attack.cactus
+101 minecraft:cactus 2.0 0.0 - death.attack.cactus
+38 minecraft:fall 10.5 0.0 minecraft:weeping_vines_plant death.fell.accident.weeping_vines
+100 minecraft:magic 9.5 0.0 - death.attack.magic
+8 minecraft:stalagmite 7.5 4.5 minecraft:weeping_vines death.attack.stalagmite
+new
+13 minecraft:stalagmite 3.0 1.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+8 minecraft:fall 5.5 0.0 minecraft:stone death.fell.accident.other_climbable
+101 minecraft:stalagmite 3.5 0.0 minecraft:ladder death.attack.stalagmite
+18 minecraft:fall 2.0 6.0 minecraft:vine death.fell.accident.ladder
+16 minecraft:stalagmite 6.5 0.0 - death.attack.stalagmite
+new
+12 minecraft:stalagmite 8.0 7.0 - death.attack.stalagmite
+0 minecraft:stalagmite 8.0 0.0 minecraft:vine death.attack.stalagmite
+18 minecraft:fall 2.0 10.5 - death.fell.accident.vines
+101 minecraft:magic 10.0 9.5 - death.attack.magic
+37 minecraft:magic 10.5 0.0 minecraft:weeping_vines death.attack.magic
+new
+0 minecraft:fall 9.5 0.5 - death.attack.fall
+9 minecraft:stalagmite 11.5 2.0 minecraft:stone death.attack.stalagmite
+25 minecraft:generic 6.0 3.5 minecraft:oak_trapdoor death.attack.generic
+14 minecraft:magic 10.0 9.5 - death.attack.magic
+102 minecraft:stalagmite 0.0 0.0 - death.attack.stalagmite
+new
+24 minecraft:fall 6.5 0.0 - death.attack.fall
+7 minecraft:stalagmite 6.0 1.0 minecraft:oak_trapdoor death.attack.stalagmite
+100 minecraft:fall 5.5 2.0 - death.fell.accident.ladder
+2 minecraft:fall 7.5 11.0 - death.fell.accident.generic
+102 minecraft:stalagmite 10.0 5.5 - death.attack.stalagmite
+new
+18 minecraft:stalagmite 6.0 6.5 minecraft:twisting_vines_plant death.attack.stalagmite
+102 minecraft:fall 0.0 0.5 - death.attack.fall
+20 minecraft:stalagmite 8.0 10.0 minecraft:ladder death.attack.stalagmite
+100 minecraft:stalagmite 6.0 0.0 - death.attack.stalagmite
+101 minecraft:fall 1.5 4.5 minecraft:iron_trapdoor death.attack.fall
+new
+25 minecraft:fall 9.0 0.0 - death.attack.fall
+17 minecraft:stalagmite 4.0 8.0 - death.attack.stalagmite
+25 minecraft:fall 9.5 11.5 minecraft:iron_trapdoor death.fell.accident.generic
+25 minecraft:stalagmite 10.5 0.0 - death.attack.stalagmite
+25 minecraft:stalagmite 4.0 1.0 minecraft:scaffolding death.attack.stalagmite
+new
+27 minecraft:magic 7.5 4.5 - death.attack.magic
+13 minecraft:cactus 0.0 7.0 - death.attack.cactus
+102 minecraft:fall 10.0 10.0 - death.fell.accident.generic
+11 minecraft:fall 7.5 7.0 - death.fell.accident.generic
+32 minecraft:fall 9.0 11.0 - death.fell.accident.generic
+new
+32 minecraft:magic 1.5 0.0 - death.attack.magic
+7 minecraft:stalagmite 4.5 9.0 - death.attack.stalagmite
+18 minecraft:generic 7.0 10.5 - death.attack.generic
+18 minecraft:stalagmite 4.5 6.0 minecraft:ladder death.attack.stalagmite
+102 minecraft:generic 5.5 0.0 - death.attack.generic
+new
+100 minecraft:stalagmite 11.5 0.0 - death.attack.stalagmite
+4 minecraft:stalagmite 10.0 1.5 - death.attack.stalagmite
+19 minecraft:fall 8.5 11.5 - death.fell.accident.generic
+32 minecraft:fall 3.5 5.0 - death.fell.accident.generic
+14 minecraft:stalagmite 11.5 0.0 - death.attack.stalagmite
+new
+10 minecraft:cactus 11.0 8.0 - death.attack.cactus
+31 minecraft:stalagmite 10.0 0.0 - death.attack.stalagmite
+14 minecraft:fall 2.5 0.0 - death.attack.fall
+4 minecraft:fall 7.5 11.0 - death.fell.accident.generic
+6 minecraft:cactus 2.5 8.0 minecraft:oak_trapdoor death.attack.cactus
+new
+27 minecraft:fall 6.5 5.0 - death.attack.fall
+39 minecraft:generic 1.5 0.0 - death.attack.generic
+39 minecraft:fall 1.0 2.5 - death.attack.fall
+21 minecraft:stalagmite 1.5 0.0 - death.attack.stalagmite
+32 minecraft:stalagmite 1.0 1.5 - death.attack.stalagmite
+new
+15 minecraft:fall 4.5 0.0 - death.attack.fall
+17 minecraft:magic 4.5 0.0 minecraft:vine death.attack.magic
+4 minecraft:cactus 6.5 0.0 minecraft:weeping_vines_plant death.attack.cactus
+30 minecraft:magic 11.5 9.0 - death.attack.magic
+21 minecraft:cactus 2.5 5.5 - death.attack.cactus
+new
+99 minecraft:stalagmite 4.5 0.0 - death.attack.stalagmite
+36 minecraft:magic 7.5 0.0 - death.attack.magic
+99 minecraft:fall 7.5 10.5 minecraft:oak_trapdoor death.fell.killer
+32 minecraft:stalagmite 9.5 0.0 - death.attack.stalagmite
+3 minecraft:cactus 5.5 7.5 minecraft:ladder death.attack.cactus
+new
+102 minecraft:generic 4.5 7.5 minecraft:weeping_vines_plant death.attack.generic
+18 minecraft:fall 5.5 11.5 - death.fell.killer
+11 minecraft:generic 2.0 4.0 - death.attack.generic
+18 minecraft:magic 9.0 3.5 - death.attack.magic
+28 minecraft:stalagmite 3.0 0.0 minecraft:vine death.attack.stalagmite
+new
+23 minecraft:stalagmite 3.5 11.0 - death.attack.stalagmite
+2 minecraft:magic 9.5 6.5 - death.attack.magic
+32 minecraft:fall 2.5 6.0 - death.fell.accident.generic
+37 minecraft:stalagmite 2.5 0.0 minecraft:weeping_vines death.attack.stalagmite
+7 minecraft:stalagmite 7.0 11.0 - death.attack.stalagmite
+new
+13 minecraft:generic 4.0 7.0 - death.attack.generic
+3 minecraft:fall 6.0 9.5 minecraft:twisting_vines_plant death.fell.killer
+100 minecraft:stalagmite 2.0 0.0 - death.attack.stalagmite
+14 minecraft:fall 5.0 0.5 - death.fell.killer
+1 minecraft:fall 0.5 0.0 - death.fell.killer
+new
+101 minecraft:fall 9.5 1.5 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.ladder
+21 minecraft:stalagmite 6.0 0.0 - death.attack.stalagmite
+36 minecraft:stalagmite 4.0 3.5 - death.attack.stalagmite
+32 minecraft:generic 3.0 0.0 minecraft:weeping_vines death.attack.generic
+17 minecraft:generic 3.0 10.5 - death.attack.generic
+new
+101 minecraft:fall 6.0 0.0 minecraft:stone death.fell.accident.other_climbable
+36 minecraft:fall 5.0 0.0 - death.fell.accident.other_climbable
+7 minecraft:stalagmite 10.5 9.5 minecraft:iron_trapdoor death.attack.stalagmite
+23 minecraft:fall 0.0 2.0 minecraft:scaffolding death.fell.accident.generic
+15 minecraft:stalagmite 11.0 6.0 - death.attack.stalagmite
+new
+31 minecraft:stalagmite 0.5 2.0 - death.attack.stalagmite
+6 minecraft:stalagmite 6.5 3.5 - death.attack.stalagmite
+4 minecraft:fall 10.5 9.5 - death.fell.accident.generic
+31 minecraft:generic 9.0 4.5 minecraft:iron_trapdoor death.attack.generic
+2 minecraft:stalagmite 5.0 1.5 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+new
+23 minecraft:stalagmite 3.5 0.5 - death.attack.stalagmite
+31 minecraft:stalagmite 8.5 0.0 minecraft:weeping_vines_plant death.attack.stalagmite
+31 minecraft:fall 0.0 7.5 - death.fell.accident.weeping_vines
+36 minecraft:fall 6.0 6.5 minecraft:iron_trapdoor death.fell.accident.weeping_vines
+36 minecraft:fall 11.0 2.0 - death.fell.accident.weeping_vines
+new
+5 minecraft:fall 2.0 0.0 minecraft:weeping_vines death.attack.fall
+5 minecraft:magic 3.0 1.0 - death.attack.magic
+30 minecraft:stalagmite 5.0 10.5 minecraft:stone death.attack.stalagmite
+10 minecraft:cactus 0.0 4.5 - death.attack.cactus
+12 minecraft:fall 10.0 5.5 - death.fell.killer
+new
+23 minecraft:stalagmite 2.0 0.0 - death.attack.stalagmite
+99 minecraft:stalagmite 2.5 5.0 - death.attack.stalagmite
+15 minecraft:stalagmite 9.0 1.0 - death.attack.stalagmite
+37 minecraft:stalagmite 10.0 0.0 - death.attack.stalagmite
+101 minecraft:fall 0.5 6.0 - death.fell.accident.generic
+new
+22 minecraft:stalagmite 9.0 0.0 - death.attack.stalagmite
+14 minecraft:magic 7.5 10.5 - death.attack.magic
+28 minecraft:fall 10.5 0.0 - death.attack.fall
+34 minecraft:stalagmite 0.5 0.0 minecraft:oak_trapdoor death.attack.stalagmite
+22 minecraft:cactus 0.0 7.5 minecraft:stone death.attack.cactus
+new
+31 minecraft:fall 4.0 7.0 minecraft:weeping_vines death.fell.accident.weeping_vines
+5 minecraft:cactus 7.5 1.5 - death.attack.cactus
+15 minecraft:stalagmite 10.5 11.0 - death.attack.stalagmite
+23 minecraft:stalagmite 3.0 10.5 minecraft:twisting_vines death.attack.stalagmite
+12 minecraft:cactus 4.0 0.0 minecraft:vine death.attack.cactus
+new
+99 minecraft:stalagmite 5.5 6.5 minecraft:vine death.attack.stalagmite
+14 minecraft:stalagmite 7.0 0.0 - death.attack.stalagmite
+102 minecraft:fall 3.5 0.0 - death.attack.fall
+101 minecraft:generic 9.5 2.0 - death.attack.generic
+20 minecraft:magic 7.5 0.0 minecraft:stone death.attack.magic
+new
+29 minecraft:fall 10.5 0.0 - death.attack.fall
+32 minecraft:stalagmite 3.0 0.0 minecraft:scaffolding death.attack.stalagmite
+13 minecraft:stalagmite 5.0 4.0 minecraft:weeping_vines_plant death.attack.stalagmite
+9 minecraft:fall 0.0 11.5 - death.fell.accident.weeping_vines
+30 minecraft:stalagmite 11.5 0.0 - death.attack.stalagmite
+new
+36 minecraft:fall 2.0 8.5 minecraft:twisting_vines_plant death.fell.accident.twisting_vines
+38 minecraft:fall 0.0 8.5 minecraft:stone death.fell.accident.twisting_vines
+27 minecraft:fall 5.0 10.5 - death.fell.accident.other_climbable
+19 minecraft:generic 4.0 5.5 minecraft:scaffolding death.attack.generic
+37 minecraft:stalagmite 1.0 5.0 - death.attack.stalagmite
+new
+38 minecraft:stalagmite 5.5 5.5 minecraft:stone death.attack.stalagmite
+38 minecraft:fall 8.5 3.0 - death.fell.accident.other_climbable
+2 minecraft:generic 1.5 0.0 - death.attack.generic
+15 minecraft:fall 1.0 0.5 minecraft:ladder death.fell.accident.other_climbable
+100 minecraft:stalagmite 9.0 8.5 - death.attack.stalagmite
+new
+99 minecraft:fall 1.0 2.5 minecraft:oak_trapdoor death.attack.fall
+15 minecraft:stalagmite 5.5 9.5 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+10 minecraft:stalagmite 3.5 3.5 - death.attack.stalagmite
+27 minecraft:stalagmite 11.0 10.5 - death.attack.stalagmite
+24 minecraft:fall 8.5 6.5 - death.fell.accident.generic
+new
+100 minecraft:fall 9.0 9.5 - death.fell.accident.generic
+30 minecraft:stalagmite 2.5 8.5 minecraft:iron_trapdoor death.attack.stalagmite
+38 minecraft:fall 8.0 4.0 - death.fell.accident.generic
+33 minecraft:stalagmite 11.5 2.0 minecraft:iron_trapdoor death.attack.stalagmite
+35 minecraft:stalagmite 6.5 8.0 minecraft:oak_trapdoor death.attack.stalagmite
+new
+22 minecraft:fall 1.5 8.5 minecraft:ladder death.fell.accident.ladder
+99 minecraft:fall 6.5 0.0 - death.fell.accident.ladder
+33 minecraft:fall 3.0 0.0 - death.fell.accident.ladder
+13 minecraft:stalagmite 11.5 0.0 minecraft:twisting_vines_plant death.attack.stalagmite
+31 minecraft:cactus 10.5 8.5 - death.attack.cactus
+new
+18 minecraft:stalagmite 4.5 9.5 minecraft:twisting_vines_plant death.attack.stalagmite
+16 minecraft:stalagmite 7.5 11.0 - death.attack.stalagmite
+30 minecraft:stalagmite 2.5 10.5 minecraft:iron_trapdoor death.attack.stalagmite
+24 minecraft:generic 9.0 0.5 - death.attack.generic
+1 minecraft:cactus 7.5 5.0 - death.attack.cactus
+new
+23 minecraft:fall 2.0 0.0 minecraft:weeping_vines death.attack.fall
+8 minecraft:stalagmite 0.0 0.0 minecraft:stone death.attack.stalagmite
+12 minecraft:cactus 5.5 0.5 - death.attack.cactus
+20 minecraft:stalagmite 0.0 5.5 - death.attack.stalagmite
+5 minecraft:fall 6.0 0.0 - death.fell.killer
+new
+24 minecraft:generic 8.0 0.0 - death.attack.generic
+22 minecraft:generic 7.0 11.5 minecraft:vine death.attack.generic
+35 minecraft:cactus 1.5 0.0 minecraft:weeping_vines_plant death.attack.cactus
+30 minecraft:fall 10.5 0.0 - death.fell.killer
+27 minecraft:fall 5.5 6.5 minecraft:twisting_vines death.fell.accident.generic
+new
+25 minecraft:cactus 9.5 0.0 - death.attack.cactus
+29 minecraft:cactus 8.0 3.5 - death.attack.cactus
+18 minecraft:fall 5.5 0.0 minecraft:twisting_vines_plant death.fell.accident.twisting_vines
+18 minecraft:fall 6.5 0.0 - death.fell.accident.twisting_vines
+35 minecraft:stalagmite 0.0 1.5 - death.attack.stalagmite
+new
+21 minecraft:generic 0.0 0.0 - death.attack.generic
+2 minecraft:stalagmite 3.5 6.0 - death.attack.stalagmite
+3 minecraft:stalagmite 4.5 0.0 - death.attack.stalagmite
+100 minecraft:stalagmite 6.5 7.5 minecraft:twisting_vines death.attack.stalagmite
+34 minecraft:fall 9.0 0.0 minecraft:iron_trapdoor death.fell.accident.generic
+new
+7 minecraft:stalagmite 7.0 0.0 - death.attack.stalagmite
+101 minecraft:cactus 10.0 3.5 minecraft:twisting_vines_plant death.attack.cactus
+30 minecraft:stalagmite 8.0 1.0 minecraft:twisting_vines_plant death.attack.stalagmite
+27 minecraft:fall 5.0 10.5 - death.fell.accident.twisting_vines
+2 minecraft:fall 9.5 0.5 minecraft:weeping_vines death.fell.accident.twisting_vines
+new
+16 minecraft:fall 7.0 8.5 - death.fell.accident.generic
+19 minecraft:stalagmite 4.5 0.0 - death.attack.stalagmite
+15 minecraft:stalagmite 8.0 0.0 - death.attack.stalagmite
+10 minecraft:stalagmite 7.0 10.0 minecraft:twisting_vines death.attack.stalagmite
+21 minecraft:fall 4.5 8.5 - death.fell.accident.generic
+new
+14 minecraft:generic 2.0 3.0 - death.attack.generic
+33 minecraft:generic 2.5 7.5 minecraft:iron_trapdoor death.attack.generic
+100 minecraft:fall 5.0 1.0 minecraft:stone death.attack.fall
+35 minecraft:fall 7.0 8.5 - death.fell.accident.other_climbable
+18 minecraft:stalagmite 6.0 5.0 minecraft:twisting_vines death.attack.stalagmite
+new
+36 minecraft:fall 4.0 0.0 - death.attack.fall
+23 minecraft:fall 4.0 0.0 minecraft:iron_trapdoor death.attack.fall
+14 minecraft:fall 9.0 6.0 - death.fell.accident.ladder
+12 minecraft:magic 6.5 9.0 - death.attack.magic
+35 minecraft:fall 6.0 11.0 - death.fell.killer
+new
+29 minecraft:stalagmite 1.5 0.0 - death.attack.stalagmite
+0 minecraft:generic 3.0 10.0 minecraft:vine death.attack.generic
+16 minecraft:stalagmite 11.0 3.0 minecraft:weeping_vines death.attack.stalagmite
+10 minecraft:fall 8.0 5.5 - death.fell.accident.weeping_vines
+34 minecraft:stalagmite 1.0 2.0 minecraft:stone death.attack.stalagmite
+new
+10 minecraft:fall 6.5 0.0 - death.attack.fall
+16 minecraft:stalagmite 1.5 0.0 minecraft:vine death.attack.stalagmite
+16 minecraft:generic 2.5 10.5 - death.attack.generic
+15 minecraft:magic 8.5 8.5 minecraft:ladder death.attack.magic
+3 minecraft:magic 0.5 0.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.magic
+new
+2 minecraft:fall 4.0 0.0 minecraft:twisting_vines death.attack.fall
+20 minecraft:cactus 5.0 2.0 minecraft:stone death.attack.cactus
+5 minecraft:cactus 1.0 10.0 minecraft:oak_trapdoor death.attack.cactus
+19 minecraft:fall 0.0 11.0 - death.fell.killer
+0 minecraft:fall 2.5 7.0 minecraft:iron_trapdoor death.fell.killer
+new
+23 minecraft:generic 9.5 3.5 - death.attack.generic
+3 minecraft:magic 6.5 2.5 - death.attack.magic
+14 minecraft:stalagmite 3.5 0.0 - death.attack.stalagmite
+101 minecraft:stalagmite 9.0 1.5 minecraft:stone death.attack.stalagmite
+15 minecraft:magic 9.5 0.0 - death.attack.magic
+new
+31 minecraft:stalagmite 4.0 0.0 - death.attack.stalagmite
+101 minecraft:magic 3.0 8.5 - death.attack.magic
+6 minecraft:stalagmite 1.0 0.0 - death.attack.stalagmite
+10 minecraft:fall 10.0 5.5 - death.fell.accident.generic
+12 minecraft:generic 8.0 1.0 minecraft:weeping_vines death.attack.generic
+new
+35 minecraft:stalagmite 0.5 0.0 - death.attack.stalagmite
+37 minecraft:stalagmite 10.5 0.0 - death.attack.stalagmite
+102 minecraft:fall 3.0 4.0 minecraft:iron_trapdoor death.attack.fall
+12 minecraft:stalagmite 1.5 2.0 - death.attack.stalagmite
+28 minecraft:fall 2.0 5.0 - death.attack.fall
+new
+4 minecraft:stalagmite 0.0 0.0 - death.attack.stalagmite
+25 minecraft:cactus 2.5 2.5 minecraft:weeping_vines_plant death.attack.cactus
+23 minecraft:stalagmite 7.5 5.5 - death.attack.stalagmite
+38 minecraft:fall 4.0 8.0 - death.fell.accident.generic
+15 minecraft:stalagmite 7.0 9.5 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+new
+101 minecraft:stalagmite 1.0 3.5 - death.attack.stalagmite
+102 minecraft:stalagmite 6.5 7.0 minecraft:scaffolding death.attack.stalagmite
+20 minecraft:generic 4.0 0.0 - death.attack.generic
+8 minecraft:fall 5.0 9.0 minecraft:oak_trapdoor death.fell.killer
+36 minecraft:stalagmite 11.0 8.0 - death.attack.stalagmite
+new
+101 minecraft:magic 10.5 0.0 minecraft:twisting_vines_plant death.attack.magic
+18 minecraft:cactus 6.5 0.0 minecraft:weeping_vines death.attack.cactus
+20 minecraft:cactus 5.0 4.0 - death.attack.cactus
+38 minecraft:fall 8.0 4.5 - death.fell.killer
+101 minecraft:stalagmite 7.5 6.5 minecraft:iron_trapdoor death.attack.stalagmite
+new
+30 minecraft:stalagmite 10.0 3.5 - death.attack.stalagmite
+25 minecraft:fall 6.5 11.5 - death.fell.accident.generic
+102 minecraft:stalagmite 7.5 4.5 minecraft:twisting_vines_plant death.attack.stalagmite
+8 minecraft:generic 5.5 6.5 - death.attack.generic
+6 minecraft:fall 0.5 0.0 - death.fell.accident.twisting_vines
+new
+29 minecraft:fall 2.5 2.0 - death.attack.fall
+27 minecraft:fall 1.5 5.0 minecraft:weeping_vines_plant death.attack.fall
+26 minecraft:fall 2.5 8.0 - death.fell.accident.weeping_vines
+11 minecraft:stalagmite 6.5 11.5 - death.attack.stalagmite
+29 minecraft:fall 4.5 1.0 minecraft:twisting_vines death.fell.accident.generic
+new
+33 minecraft:stalagmite 2.0 0.0 - death.attack.stalagmite
+100 minecraft:generic 11.5 10.0 minecraft:ladder death.attack.generic
+0 minecraft:stalagmite 8.0 0.0 - death.attack.stalagmite
+29 minecraft:stalagmite 0.0 0.5 minecraft:oak_trapdoor death.attack.stalagmite
+18 minecraft:stalagmite 9.5 0.5 - death.attack.stalagmite
+new
+16 minecraft:fall 4.5 4.0 minecraft:stone death.attack.fall
+0 minecraft:fall 11.5 1.5 - death.attack.fall
+30 minecraft:generic 0.0 3.0 minecraft:weeping_vines death.attack.generic
+10 minecraft:cactus 6.0 8.5 - death.attack.cactus
+19 minecraft:generic 1.0 9.5 - death.attack.generic
+new
+102 minecraft:magic 4.5 10.0 - death.attack.magic
+14 minecraft:stalagmite 2.5 4.5 - death.attack.stalagmite
+99 minecraft:stalagmite 1.5 0.0 - death.attack.stalagmite
+35 minecraft:fall 10.5 0.0 - death.attack.fall
+24 minecraft:stalagmite 3.5 3.0 - death.attack.stalagmite
+new
+13 minecraft:stalagmite 6.0 0.0 - death.attack.stalagmite
+9 minecraft:stalagmite 3.5 1.5 - death.attack.stalagmite
+36 minecraft:fall 9.5 7.5 minecraft:twisting_vines death.fell.accident.generic
+10 minecraft:fall 2.0 5.5 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.generic
+39 minecraft:fall 9.5 6.0 - death.fell.accident.generic
+new
+27 minecraft:magic 11.5 0.0 minecraft:weeping_vines death.attack.magic
+12 minecraft:fall 4.5 10.0 - death.fell.killer
+12 minecraft:fall 5.5 1.0 - death.fell.killer
+0 minecraft:cactus 5.0 8.0 - death.attack.cactus
+25 minecraft:stalagmite 10.0 0.0 - death.attack.stalagmite
+new
+1 minecraft:fall 8.5 0.0 - death.attack.fall
+29 minecraft:stalagmite 8.5 1.5 - death.attack.stalagmite
+11 minecraft:fall 11.0 0.0 - death.attack.fall
+99 minecraft:fall 1.0 0.5 - death.attack.fall
+33 minecraft:cactus 6.0 0.0 minecraft:twisting_vines death.attack.cactus
+new
+99 minecraft:fall 7.5 0.0 - death.attack.fall
+100 minecraft:generic 8.5 0.0 - death.attack.generic
+25 minecraft:stalagmite 9.5 5.0 - death.attack.stalagmite
+6 minecraft:stalagmite 3.0 10.0 - death.attack.stalagmite
+24 minecraft:stalagmite 8.5 0.0 - death.attack.stalagmite
+new
+21 minecraft:stalagmite 0.5 3.0 - death.attack.stalagmite
+17 minecraft:stalagmite 7.0 0.0 - death.attack.stalagmite
+102 minecraft:magic 4.5 4.5 - death.attack.magic
+27 minecraft:fall 10.0 7.5 - death.fell.killer
+33 minecraft:stalagmite 7.5 0.5 - death.attack.stalagmite
+new
+99 minecraft:stalagmite 8.5 8.5 minecraft:ladder death.attack.stalagmite
+17 minecraft:stalagmite 6.0 2.5 minecraft:twisting_vines_plant death.attack.stalagmite
+28 minecraft:fall 4.0 0.0 - death.fell.accident.ladder
+20 minecraft:magic 11.0 7.5 - death.attack.magic
+17 minecraft:fall 0.5 6.0 - death.fell.accident.ladder
+new
+36 minecraft:fall 11.0 7.0 - death.fell.accident.generic
+28 minecraft:stalagmite 2.5 9.0 - death.attack.stalagmite
+36 minecraft:fall 4.0 0.0 - death.fell.accident.generic
+23 minecraft:generic 11.5 0.0 minecraft:weeping_vines death.attack.generic
+29 minecraft:fall 2.0 11.5 minecraft:twisting_vines death.fell.killer
+new
+32 minecraft:fall 7.0 8.0 - death.fell.accident.generic
+14 minecraft:fall 2.5 2.5 minecraft:vine death.fell.accident.generic
+2 minecraft:generic 11.5 11.0 minecraft:twisting_vines death.attack.generic
+34 minecraft:fall 4.0 1.0 minecraft:oak_trapdoor death.fell.accident.generic
+5 minecraft:fall 7.0 7.5 - death.fell.accident.generic
+new
+18 minecraft:magic 8.0 4.0 - death.attack.magic
+37 minecraft:stalagmite 3.5 11.0 - death.attack.stalagmite
+12 minecraft:magic 11.5 8.0 minecraft:weeping_vines_plant death.attack.magic
+12 minecraft:fall 8.5 7.5 - death.fell.killer
+102 minecraft:stalagmite 8.5 1.5 - death.attack.stalagmite
+new
+6 minecraft:stalagmite 6.0 0.0 - death.attack.stalagmite
+35 minecraft:fall 11.5 0.0 - death.attack.fall
+32 minecraft:stalagmite 1.0 1.5 - death.attack.stalagmite
+27 minecraft:cactus 7.5 0.0 - death.attack.cactus
+18 minecraft:stalagmite 3.0 4.0 - death.attack.stalagmite
+new
+39 minecraft:stalagmite 6.5 10.0 - death.attack.stalagmite
+19 minecraft:magic 5.0 0.0 minecraft:oak_trapdoor death.attack.magic
+2 minecraft:stalagmite 6.0 6.0 - death.attack.stalagmite
+1 minecraft:fall 10.0 8.5 - death.fell.accident.generic
+99 minecraft:magic 3.0 0.0 - death.attack.magic
+new
+17 minecraft:fall 6.5 0.5 - death.attack.fall
+3 minecraft:fall 4.5 0.0 - death.attack.fall
+19 minecraft:stalagmite 0.5 0.0 - death.attack.stalagmite
+3 minecraft:generic 3.0 1.5 - death.attack.generic
+6 minecraft:stalagmite 8.0 0.0 - death.attack.stalagmite
+new
+21 minecraft:magic 0.0 0.0 - death.attack.magic
+1 minecraft:fall 11.0 0.0 minecraft:stone death.fell.accident.other_climbable
+2 minecraft:stalagmite 3.0 0.0 - death.attack.stalagmite
+9 minecraft:fall 1.0 10.0 - death.fell.accident.generic
+100 minecraft:fall 2.0 0.0 - death.fell.accident.generic
+new
+11 minecraft:generic 6.5 9.0 minecraft:oak_trapdoor death.attack.generic
+10 minecraft:magic 7.0 2.0 - death.attack.magic
+32 minecraft:magic 2.0 5.5 - death.attack.magic
+1 minecraft:stalagmite 2.5 9.0 - death.attack.stalagmite
+25 minecraft:stalagmite 8.5 2.0 - death.attack.stalagmite
+new
+0 minecraft:magic 0.5 8.0 - death.attack.magic
+7 minecraft:stalagmite 0.5 11.5 - death.attack.stalagmite
+101 minecraft:cactus 9.0 11.0 - death.attack.cactus
+33 minecraft:cactus 0.0 1.0 - death.attack.cactus
+31 minecraft:fall 1.0 0.0 - death.attack.fall
+new
+18 minecraft:generic 7.0 0.0 minecraft:iron_trapdoor death.attack.generic
+25 minecraft:fall 7.0 0.0 - death.fell.killer
+12 minecraft:generic 10.5 9.0 minecraft:oak_trapdoor death.attack.generic
+28 minecraft:stalagmite 4.5 0.0 - death.attack.stalagmite
+0 minecraft:cactus 8.5 0.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.cactus
+new
+9 minecraft:generic 0.0 6.5 - death.attack.generic
+24 minecraft:fall 4.0 1.5 - death.attack.fall
+13 minecraft:stalagmite 8.0 4.0 - death.attack.stalagmite
+29 minecraft:fall 3.0 2.5 - death.attack.fall
+13 minecraft:fall 10.5 0.0 - death.attack.fall
+new
+24 minecraft:fall 7.5 0.0 - death.attack.fall
+39 minecraft:fall 5.5 0.0 - death.attack.fall
+27 minecraft:fall 2.5 3.0 - death.attack.fall
+7 minecraft:stalagmite 0.5 0.0 - death.attack.stalagmite
+31 minecraft:generic 7.5 9.5 minecraft:scaffolding death.attack.generic
+new
+24 minecraft:stalagmite 9.0 5.0 - death.attack.stalagmite
+19 minecraft:fall 10.0 0.0 minecraft:stone death.fell.accident.other_climbable
+39 minecraft:cactus 4.5 0.0 - death.attack.cactus
+15 minecraft:stalagmite 5.0 0.0 - death.attack.stalagmite
+101 minecraft:stalagmite 5.5 8.0 minecraft:iron_trapdoor death.attack.stalagmite
+new
+99 minecraft:fall 3.0 2.0 - death.attack.fall
+14 minecraft:stalagmite 10.5 0.0 - death.attack.stalagmite
+15 minecraft:stalagmite 4.5 11.0 minecraft:twisting_vines_plant death.attack.stalagmite
+5 minecraft:fall 8.5 2.5 minecraft:scaffolding death.fell.accident.generic
+23 minecraft:stalagmite 11.5 0.0 - death.attack.stalagmite
+new
+33 minecraft:generic 7.0 3.5 - death.attack.generic
+39 minecraft:fall 9.0 10.5 - death.fell.killer
+18 minecraft:stalagmite 4.5 6.5 - death.attack.stalagmite
+33 minecraft:fall 1.5 11.5 - death.fell.accident.generic
+29 minecraft:magic 11.0 11.5 - death.attack.magic
+new
+6 minecraft:magic 7.5 0.5 - death.attack.magic
+18 minecraft:stalagmite 5.0 6.5 minecraft:iron_trapdoor death.attack.stalagmite
+36 minecraft:magic 11.0 0.0 - death.attack.magic
+102 minecraft:fall 8.5 0.0 minecraft:twisting_vines_plant death.fell.accident.twisting_vines
+32 minecraft:generic 0.0 7.5 minecraft:waxed_oxidized_copper_trapdoor death.attack.generic
+new
+26 minecraft:magic 0.0 2.5 - death.attack.magic
+5 minecraft:magic 5.5 0.0 - death.attack.magic
+9 minecraft:stalagmite 1.0 0.0 - death.attack.stalagmite
+23 minecraft:fall 4.5 1.0 - death.attack.fall
+14 minecraft:fall 1.0 11.5 minecraft:ladder death.fell.accident.generic
+new
+21 minecraft:fall 7.5 0.0 - death.attack.fall
+8 minecraft:fall 9.5 1.0 minecraft:twisting_vines_plant death.fell.accident.twisting_vines
+35 minecraft:fall 2.5 2.5 - death.fell.accident.twisting_vines
+23 minecraft:fall 0.0 5.5 minecraft:twisting_vines_plant death.fell.accident.generic
+102 minecraft:fall 7.5 6.0 minecraft:stone death.fell.accident.other_climbable
+new
+28 minecraft:stalagmite 7.5 0.0 - death.attack.stalagmite
+14 minecraft:magic 11.0 8.5 minecraft:ladder death.attack.magic
+101 minecraft:stalagmite 9.5 0.0 - death.attack.stalagmite
+10 minecraft:stalagmite 10.5 8.5 - death.attack.stalagmite
+31 minecraft:stalagmite 6.0 0.0 - death.attack.stalagmite
+new
+8 minecraft:stalagmite 3.5 6.5 minecraft:twisting_vines death.attack.stalagmite
+13 minecraft:generic 3.5 0.0 - death.attack.generic
+24 minecraft:fall 2.5 5.0 minecraft:iron_trapdoor death.fell.accident.twisting_vines
+18 minecraft:fall 1.5 4.5 - death.fell.accident.twisting_vines
+36 minecraft:stalagmite 6.5 6.0 - death.attack.stalagmite
+new
+14 minecraft:cactus 10.5 2.0 minecraft:weeping_vines_plant death.attack.cactus
+29 minecraft:fall 3.5 0.0 - death.fell.killer
+10 minecraft:stalagmite 11.0 10.0 - death.attack.stalagmite
+18 minecraft:fall 2.0 9.0 - death.fell.accident.generic
+7 minecraft:magic 8.5 4.0 minecraft:twisting_vines death.attack.magic
+new
+34 minecraft:stalagmite 4.5 0.0 - death.attack.stalagmite
+4 minecraft:stalagmite 0.5 7.0 - death.attack.stalagmite
+2 minecraft:fall 0.0 0.0 - death.fell.accident.generic
+7 minecraft:generic 6.0 10.5 minecraft:weeping_vines_plant death.attack.generic
+4 minecraft:stalagmite 5.5 2.5 - death.attack.stalagmite
+new
+26 minecraft:fall 4.0 0.0 minecraft:iron_trapdoor death.attack.fall
+9 minecraft:fall 6.5 6.0 - death.fell.accident.ladder
+5 minecraft:stalagmite 10.0 10.5 - death.attack.stalagmite
+24 minecraft:stalagmite 8.0 0.0 - death.attack.stalagmite
+26 minecraft:magic 7.0 0.0 minecraft:weeping_vines death.attack.magic
+new
+1 minecraft:generic 5.5 1.0 - death.attack.generic
+101 minecraft:stalagmite 4.0 8.5 - death.attack.stalagmite
+7 minecraft:cactus 10.0 8.5 minecraft:ladder death.attack.cactus
+2 minecraft:stalagmite 0.0 0.0 - death.attack.stalagmite
+33 minecraft:fall 0.5 9.5 minecraft:weeping_vines_plant death.fell.accident.generic
+new
+8 minecraft:stalagmite 3.0 10.5 minecraft:twisting_vines_plant death.attack.stalagmite
+101 minecraft:generic 5.5 0.0 - death.attack.generic
+16 minecraft:stalagmite 10.5 0.0 minecraft:stone death.attack.stalagmite
+100 minecraft:fall 3.0 3.0 - death.fell.accident.other_climbable
+32 minecraft:fall 6.0 0.0 - death.fell.accident.other_climbable
+new
+11 minecraft:fall 8.0 9.0 - death.fell.accident.generic
+2 minecraft:stalagmite 5.0 7.5 - death.attack.stalagmite
+26 minecraft:stalagmite 4.5 0.0 - death.attack.stalagmite
+15 minecraft:fall 0.5 0.0 - death.fell.accident.generic
+13 minecraft:generic 5.0 0.0 minecraft:twisting_vines death.attack.generic
+new
+25 minecraft:fall 11.5 8.0 - death.fell.accident.generic
+25 minecraft:stalagmite 2.5 11.5 - death.attack.stalagmite
+23 minecraft:stalagmite 4.0 0.0 - death.attack.stalagmite
+2 minecraft:stalagmite 0.0 9.0 minecraft:ladder death.attack.stalagmite
+39 minecraft:stalagmite 8.5 1.0 - death.attack.stalagmite
+new
+35 minecraft:stalagmite 9.5 0.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+31 minecraft:cactus 4.0 0.5 minecraft:twisting_vines_plant death.attack.cactus
+101 minecraft:stalagmite 6.0 0.0 - death.attack.stalagmite
+11 minecraft:fall 3.0 0.0 - death.attack.fall
+26 minecraft:stalagmite 3.5 0.0 - death.attack.stalagmite
+new
+6 minecraft:fall 2.5 3.5 - death.attack.fall
+101 minecraft:stalagmite 9.0 7.5 - death.attack.stalagmite
+15 minecraft:generic 2.0 5.0 - death.attack.generic
+32 minecraft:stalagmite 2.5 5.5 - death.attack.stalagmite
+9 minecraft:cactus 5.5 7.5 - death.attack.cactus
+new
+23 minecraft:fall 9.5 1.5 minecraft:scaffolding death.fell.accident.scaffolding
+24 minecraft:cactus 4.0 2.0 - death.attack.cactus
+10 minecraft:fall 7.0 2.5 - death.fell.accident.scaffolding
+28 minecraft:magic 10.0 11.5 - death.attack.magic
+99 minecraft:fall 8.5 9.5 minecraft:twisting_vines death.fell.killer
+new
+99 minecraft:generic 9.0 4.0 minecraft:ladder death.attack.generic
+22 minecraft:cactus 11.5 0.0 - death.attack.cactus
+27 minecraft:stalagmite 1.5 0.0 - death.attack.stalagmite
+8 minecraft:generic 8.0 2.5 - death.attack.generic
+100 minecraft:fall 6.0 10.0 - death.fell.killer
+new
+8 minecraft:fall 11.0 5.5 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.ladder
+0 minecraft:fall 11.5 11.0 minecraft:twisting_vines death.fell.accident.ladder
+10 minecraft:cactus 10.5 8.5 - death.attack.cactus
+32 minecraft:fall 1.0 11.5 - death.fell.killer
+23 minecraft:cactus 1.0 2.5 - death.attack.cactus
+new
+10 minecraft:generic 8.0 9.5 - death.attack.generic
+28 minecraft:stalagmite 8.0 7.0 - death.attack.stalagmite
+15 minecraft:generic 10.5 0.0 - death.attack.generic
+38 minecraft:fall 5.5 6.0 - death.fell.killer
+19 minecraft:stalagmite 9.0 3.0 - death.attack.stalagmite
+new
+33 minecraft:stalagmite 11.0 6.5 - death.attack.stalagmite
+10 minecraft:stalagmite 6.0 0.0 minecraft:ladder death.attack.stalagmite
+101 minecraft:fall 2.0 5.5 - death.fell.accident.generic
+16 minecraft:generic 4.5 3.0 - death.attack.generic
+31 minecraft:fall 6.5 9.0 - death.fell.killer
+new
+39 minecraft:generic 4.0 1.5 minecraft:weeping_vines death.attack.generic
+34 minecraft:magic 9.5 4.5 - death.attack.magic
+7 minecraft:stalagmite 4.0 1.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+35 minecraft:stalagmite 6.5 5.5 - death.attack.stalagmite
+31 minecraft:magic 11.5 8.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.magic
+new
+35 minecraft:generic 8.5 0.0 - death.attack.generic
+33 minecraft:magic 9.0 3.5 - death.attack.magic
+7 minecraft:fall 5.0 4.0 - death.attack.fall
+25 minecraft:stalagmite 8.5 4.0 - death.attack.stalagmite
+4 minecraft:stalagmite 5.5 0.0 - death.attack.stalagmite
+new
+15 minecraft:cactus 4.0 3.0 - death.attack.cactus
+18 minecraft:fall 5.0 9.0 - death.fell.killer
+101 minecraft:fall 6.5 0.0 - death.attack.fall
+6 minecraft:magic 11.5 7.5 - death.attack.magic
+33 minecraft:stalagmite 6.5 4.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+new
+15 minecraft:stalagmite 11.5 6.5 - death.attack.stalagmite
+30 minecraft:stalagmite 1.5 4.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+33 minecraft:stalagmite 3.5 0.0 - death.attack.stalagmite
+22 minecraft:stalagmite 9.5 5.5 - death.attack.stalagmite
+27 minecraft:stalagmite 10.5 10.5 - death.attack.stalagmite
+new
+3 minecraft:stalagmite 1.5 6.0 minecraft:vine death.attack.stalagmite
+101 minecraft:stalagmite 7.0 3.5 - death.attack.stalagmite
+33 minecraft:stalagmite 11.5 0.0 - death.attack.stalagmite
+100 minecraft:stalagmite 8.5 3.5 minecraft:ladder death.attack.stalagmite
+11 minecraft:stalagmite 8.5 8.5 - death.attack.stalagmite
+new
+16 minecraft:stalagmite 8.0 0.0 - death.attack.stalagmite
+23 minecraft:fall 7.0 11.5 - death.fell.accident.generic
+32 minecraft:stalagmite 5.0 0.0 - death.attack.stalagmite
+99 minecraft:generic 10.5 0.0 - death.attack.generic
+22 minecraft:fall 9.0 1.5 minecraft:vine death.fell.accident.generic
+new
+20 minecraft:magic 11.5 10.5 - death.attack.magic
+30 minecraft:stalagmite 11.0 0.0 minecraft:weeping_vines_plant death.attack.stalagmite
+32 minecraft:fall 7.5 1.0 - death.fell.accident.weeping_vines
+17 minecraft:stalagmite 0.0 0.0 - death.attack.stalagmite
+25 minecraft:stalagmite 10.0 10.5 - death.attack.stalagmite
+new
+26 minecraft:magic 0.5 0.0 - death.attack.magic
+5 minecraft:stalagmite 1.5 2.0 - death.attack.stalagmite
+25 minecraft:stalagmite 2.5 0.0 - death.attack.stalagmite
+3 minecraft:stalagmite 0.5 1.5 - death.attack.stalagmite
+33 minecraft:fall 2.0 8.5 - death.fell.accident.generic
+new
+26 minecraft:stalagmite 7.0 6.0 - death.attack.stalagmite
+24 minecraft:fall 5.0 11.0 - death.fell.accident.generic
+24 minecraft:stalagmite 3.5 0.5 - death.attack.stalagmite
+36 minecraft:stalagmite 6.0 3.0 - death.attack.stalagmite
+10 minecraft:stalagmite 6.5 5.0 - death.attack.stalagmite
+new
+17 minecraft:stalagmite 1.5 5.0 - death.attack.stalagmite
+18 minecraft:stalagmite 6.0 7.5 - death.attack.stalagmite
+1 minecraft:stalagmite 0.5 5.5 - death.attack.stalagmite
+34 minecraft:stalagmite 1.0 1.0 minecraft:twisting_vines_plant death.attack.stalagmite
+17 minecraft:stalagmite 11.0 8.0 minecraft:vine death.attack.stalagmite
+new
+14 minecraft:fall 5.0 7.0 - death.fell.accident.generic
+7 minecraft:stalagmite 11.0 7.0 minecraft:weeping_vines death.attack.stalagmite
+30 minecraft:stalagmite 7.0 2.0 - death.attack.stalagmite
+8 minecraft:fall 9.0 0.0 minecraft:stone death.fell.accident.generic
+14 minecraft:cactus 2.5 2.5 - death.attack.cactus
+new
+101 minecraft:stalagmite 0.0 9.5 - death.attack.stalagmite
+100 minecraft:fall 7.0 6.5 minecraft:weeping_vines_plant death.fell.accident.generic
+34 minecraft:fall 1.5 8.0 - death.fell.accident.generic
+99 minecraft:generic 11.5 11.0 - death.attack.generic
+11 minecraft:fall 1.0 0.0 - death.fell.accident.generic
+new
+101 minecraft:stalagmite 8.5 0.0 minecraft:twisting_vines death.attack.stalagmite
+27 minecraft:stalagmite 4.5 1.0 - death.attack.stalagmite
+99 minecraft:stalagmite 10.0 3.5 - death.attack.stalagmite
+13 minecraft:fall 6.0 0.0 - death.fell.accident.twisting_vines
+15 minecraft:stalagmite 2.5 6.0 - death.attack.stalagmite
+new
+0 minecraft:stalagmite 11.0 7.5 - death.attack.stalagmite
+7 minecraft:generic 7.5 3.0 minecraft:weeping_vines death.attack.generic
+31 minecraft:stalagmite 6.0 0.0 minecraft:scaffolding death.attack.stalagmite
+8 minecraft:fall 5.0 0.0 - death.fell.accident.generic
+5 minecraft:fall 3.0 4.0 - death.fell.accident.generic
+new
+14 minecraft:generic 8.5 9.5 - death.attack.generic
+101 minecraft:magic 9.0 9.0 - death.attack.magic
+100 minecraft:fall 11.5 7.0 minecraft:twisting_vines death.fell.killer
+11 minecraft:cactus 1.5 7.0 - death.attack.cactus
+37 minecraft:stalagmite 4.0 11.5 - death.attack.stalagmite
+new
+20 minecraft:fall 0.5 0.0 - death.attack.fall
+12 minecraft:stalagmite 0.0 11.0 minecraft:scaffolding death.attack.stalagmite
+2 minecraft:magic 10.0 8.0 minecraft:iron_trapdoor death.attack.magic
+32 minecraft:generic 5.5 6.5 - death.attack.generic
+36 minecraft:fall 4.0 1.5 - death.fell.accident.generic
+new
+34 minecraft:fall 6.0 6.0 - death.fell.accident.generic
+6 minecraft:stalagmite 2.0 6.0 minecraft:twisting_vines_plant death.attack.stalagmite
+99 minecraft:fall 5.0 0.0 - death.fell.accident.generic
+23 minecraft:stalagmite 0.0 2.0 - death.attack.stalagmite
+23 minecraft:cactus 10.0 0.0 - death.attack.cactus
+new
+4 minecraft:stalagmite 0.0 4.0 - death.attack.stalagmite
+17 minecraft:magic 6.0 7.5 minecraft:weeping_vines death.attack.magic
+38 minecraft:stalagmite 7.0 10.0 - death.attack.stalagmite
+29 minecraft:fall 6.0 0.0 minecraft:twisting_vines death.fell.killer
+9 minecraft:generic 0.0 6.5 - death.attack.generic
+new
+32 minecraft:stalagmite 1.0 0.0 - death.attack.stalagmite
+2 minecraft:fall 3.0 0.0 - death.attack.fall
+102 minecraft:fall 0.0 0.0 - death.attack.fall
+0 minecraft:stalagmite 3.0 6.0 - death.attack.stalagmite
+31 minecraft:fall 4.0 0.0 minecraft:scaffolding death.fell.accident.generic
+new
+12 minecraft:fall 11.0 2.5 - death.attack.fall
+33 minecraft:generic 1.0 0.0 minecraft:weeping_vines death.attack.generic
+9 minecraft:fall 1.0 0.0 - death.attack.fall
+12 minecraft:fall 1.5 0.0 - death.attack.fall
+5 minecraft:magic 11.5 0.0 - death.attack.magic
+new
+8 minecraft:fall 11.0 4.5 - death.attack.fall
+5 minecraft:fall 7.0 0.5 - death.attack.fall
+99 minecraft:cactus 9.0 0.0 - death.attack.cactus
+27 minecraft:fall 4.0 0.0 - death.attack.fall
+37 minecraft:fall 7.0 0.0 - death.attack.fall
+new
+21 minecraft:cactus 1.5 9.5 - death.attack.cactus
+2 minecraft:fall 8.5 4.5 - death.attack.fall
+20 minecraft:generic 7.5 0.0 - death.attack.generic
+25 minecraft:fall 3.0 6.0 - death.fell.killer
+34 minecraft:fall 8.5 2.0 - death.fell.killer
+new
+1 minecraft:stalagmite 6.0 1.0 - death.attack.stalagmite
+37 minecraft:stalagmite 3.5 0.0 - death.attack.stalagmite
+27 minecraft:fall 1.0 0.5 minecraft:oak_trapdoor death.attack.fall
+30 minecraft:stalagmite 7.0 8.0 minecraft:vine death.attack.stalagmite
+7 minecraft:fall 1.5 0.0 - death.fell.accident.ladder
+new
+0 minecraft:stalagmite 0.5 2.5 minecraft:vine death.attack.stalagmite
+21 minecraft:fall 9.5 0.0 - death.attack.fall
+29 minecraft:fall 7.0 3.5 - death.attack.fall
+3 minecraft:fall 5.0 11.5 - death.fell.accident.generic
+24 minecraft:stalagmite 4.5 7.5 - death.attack.stalagmite
+new
+21 minecraft:magic 2.0 0.0 - death.attack.magic
+27 minecraft:stalagmite 11.0 10.5 - death.attack.stalagmite
+23 minecraft:magic 5.5 0.0 minecraft:scaffolding death.attack.magic
+0 minecraft:fall 1.0 9.0 - death.fell.killer
+38 minecraft:generic 2.0 0.0 - death.attack.generic
+new
+19 minecraft:cactus 9.0 11.0 - death.attack.cactus
+19 minecraft:fall 0.5 9.5 - death.fell.killer
+102 minecraft:stalagmite 4.5 0.5 minecraft:scaffolding death.attack.stalagmite
+2 minecraft:stalagmite 5.5 0.0 minecraft:ladder death.attack.stalagmite
+6 minecraft:stalagmite 3.0 0.5 - death.attack.stalagmite
+new
+15 minecraft:cactus 11.5 0.0 - death.attack.cactus
+2 minecraft:fall 4.5 9.0 minecraft:vine death.fell.killer
+6 minecraft:fall 10.5 0.0 - death.fell.killer
+1 minecraft:cactus 1.5 0.0 minecraft:iron_trapdoor death.attack.cactus
+24 minecraft:fall 1.5 11.5 minecraft:twisting_vines death.fell.killer
+new
+23 minecraft:magic 8.0 8.5 minecraft:vine death.attack.magic
+34 minecraft:generic 9.5 11.5 - death.attack.generic
+28 minecraft:fall 4.0 0.0 minecraft:waxed_oxidized_copper_trapdoor death.fell.killer
+25 minecraft:magic 3.0 0.0 minecraft:weeping_vines_plant death.attack.magic
+39 minecraft:magic 9.0 0.5 - death.attack.magic
+new
+100 minecraft:stalagmite 10.5 1.0 minecraft:vine death.attack.stalagmite
+34 minecraft:generic 8.5 0.0 - death.attack.generic
+31 minecraft:stalagmite 5.5 9.5 - death.attack.stalagmite
+36 minecraft:magic 9.5 5.0 - death.attack.magic
+18 minecraft:stalagmite 11.5 5.0 - death.attack.stalagmite
+new
+4 minecraft:stalagmite 2.5 0.0 - death.attack.stalagmite
+18 minecraft:generic 10.0 6.5 minecraft:stone death.attack.generic
+18 minecraft:stalagmite 1.0 7.5 - death.attack.stalagmite
+12 minecraft:cactus 1.5 0.0 - death.attack.cactus
+9 minecraft:fall 10.0 4.5 - death.fell.killer
+new
+35 minecraft:generic 1.0 0.0 - death.attack.generic
+13 minecraft:fall 11.0 9.0 minecraft:stone death.fell.killer
+101 minecraft:magic 8.0 11.0 - death.attack.magic
+101 minecraft:fall 8.0 11.0 minecraft:twisting_vines death.fell.accident.twisting_vines
+35 minecraft:stalagmite 4.5 0.0 - death.attack.stalagmite
+new
+4 minecraft:fall 7.5 1.5 - death.attack.fall
+17 minecraft:fall 0.5 8.0 - death.fell.accident.generic
+21 minecraft:fall 4.0 5.0 minecraft:ladder death.fell.accident.generic
+25 minecraft:stalagmite 4.5 5.0 - death.attack.stalagmite
+22 minecraft:fall 2.5 3.5 minecraft:stone death.fell.accident.generic
+new
+38 minecraft:fall 8.5 5.5 - death.fell.accident.generic
+29 minecraft:stalagmite 10.0 11.5 - death.attack.stalagmite
+102 minecraft:stalagmite 8.0 0.0 minecraft:twisting_vines_plant death.attack.stalagmite
+16 minecraft:stalagmite 2.5 1.0 - death.attack.stalagmite
+17 minecraft:stalagmite 6.5 0.0 - death.attack.stalagmite
+new
+10 minecraft:magic 4.0 8.0 - death.attack.magic
+1 minecraft:stalagmite 2.5 8.0 minecraft:ladder death.attack.stalagmite
+4 minecraft:stalagmite 8.5 1.0 - death.attack.stalagmite
+26 minecraft:stalagmite 7.5 0.0 minecraft:twisting_vines death.attack.stalagmite
+28 minecraft:fall 9.5 2.0 - death.fell.killer
+new
+16 minecraft:fall 4.5 10.0 - death.fell.accident.generic
+16 minecraft:stalagmite 10.0 4.5 - death.attack.stalagmite
+37 minecraft:stalagmite 2.0 7.5 - death.attack.stalagmite
+102 minecraft:stalagmite 3.5 9.0 - death.attack.stalagmite
+26 minecraft:stalagmite 5.5 0.5 - death.attack.stalagmite
+new
+25 minecraft:stalagmite 11.5 2.0 minecraft:twisting_vines_plant death.attack.stalagmite
+28 minecraft:magic 11.0 2.5 minecraft:stone death.attack.magic
+9 minecraft:stalagmite 7.5 4.5 minecraft:weeping_vines_plant death.attack.stalagmite
+4 minecraft:stalagmite 6.5 0.0 - death.attack.stalagmite
+102 minecraft:fall 11.5 0.0 - death.attack.fall
+new
+1 minecraft:fall 10.5 7.0 - death.fell.accident.generic
+33 minecraft:stalagmite 9.5 5.0 - death.attack.stalagmite
+11 minecraft:magic 7.5 10.5 - death.attack.magic
+18 minecraft:stalagmite 4.5 0.5 minecraft:weeping_vines_plant death.attack.stalagmite
+6 minecraft:fall 1.0 9.0 - death.fell.accident.weeping_vines
+new
+21 minecraft:fall 4.0 0.0 - death.attack.fall
+13 minecraft:stalagmite 7.5 7.5 - death.attack.stalagmite
+16 minecraft:stalagmite 1.5 8.0 - death.attack.stalagmite
+10 minecraft:stalagmite 11.5 5.5 - death.attack.stalagmite
+34 minecraft:fall 0.5 9.0 - death.fell.accident.generic
+new
+35 minecraft:cactus 8.0 0.0 - death.attack.cactus
+28 minecraft:stalagmite 6.0 0.0 minecraft:stone death.attack.stalagmite
+27 minecraft:fall 10.0 3.0 - death.fell.accident.other_climbable
+6 minecraft:stalagmite 0.0 8.5 - death.attack.stalagmite
+101 minecraft:generic 4.0 9.5 - death.attack.generic
+new
+33 minecraft:fall 5.0 0.0 minecraft:scaffolding death.attack.fall
+20 minecraft:fall 9.5 3.0 - death.attack.fall
+5 minecraft:stalagmite 10.5 6.5 - death.attack.stalagmite
+1 minecraft:stalagmite 7.5 6.0 - death.attack.stalagmite
+2 minecraft:magic 9.0 2.0 - death.attack.magic
+new
+20 minecraft:stalagmite 4.0 11.0 - death.attack.stalagmite
+2 minecraft:stalagmite 2.5 8.0 - death.attack.stalagmite
+29 minecraft:stalagmite 8.0 0.0 minecraft:iron_trapdoor death.attack.stalagmite
+21 minecraft:stalagmite 0.0 8.0 - death.attack.stalagmite
+21 minecraft:generic 0.0 5.0 - death.attack.generic
+new
+27 minecraft:fall 5.5 9.0 - death.fell.accident.generic
+5 minecraft:stalagmite 2.5 5.5 minecraft:oak_trapdoor death.attack.stalagmite
+2 minecraft:cactus 0.5 6.5 - death.attack.cactus
+5 minecraft:magic 4.0 0.0 - death.attack.magic
+3 minecraft:fall 10.5 1.5 minecraft:oak_trapdoor death.fell.accident.generic
+new
+14 minecraft:cactus 0.0 2.5 - death.attack.cactus
+10 minecraft:generic 4.5 7.0 minecraft:ladder death.attack.generic
+23 minecraft:fall 6.5 0.0 minecraft:scaffolding death.fell.accident.scaffolding
+18 minecraft:generic 0.5 7.5 - death.attack.generic
+3 minecraft:cactus 11.0 0.0 - death.attack.cactus
+new
+16 minecraft:cactus 6.0 3.0 - death.attack.cactus
+32 minecraft:fall 10.0 1.5 minecraft:iron_trapdoor death.fell.accident.ladder
+101 minecraft:stalagmite 7.5 0.0 - death.attack.stalagmite
+25 minecraft:stalagmite 5.0 0.5 - death.attack.stalagmite
+23 minecraft:stalagmite 7.5 1.0 minecraft:iron_trapdoor death.attack.stalagmite
+new
+0 minecraft:stalagmite 1.0 7.5 minecraft:weeping_vines death.attack.stalagmite
+9 minecraft:stalagmite 3.0 9.0 - death.attack.stalagmite
+8 minecraft:fall 10.5 6.0 - death.fell.accident.weeping_vines
+32 minecraft:cactus 7.0 0.0 minecraft:vine death.attack.cactus
+30 minecraft:fall 8.5 5.5 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.weeping_vines
+new
+20 minecraft:fall 11.5 4.0 minecraft:twisting_vines_plant death.fell.accident.twisting_vines
+29 minecraft:cactus 5.0 0.0 - death.attack.cactus
+21 minecraft:fall 1.0 2.0 minecraft:iron_trapdoor death.fell.accident.twisting_vines
+29 minecraft:stalagmite 11.5 0.0 - death.attack.stalagmite
+38 minecraft:stalagmite 8.5 0.0 - death.attack.stalagmite
+new
+30 minecraft:fall 11.0 8.5 - death.fell.accident.generic
+15 minecraft:fall 11.0 7.0 - death.fell.accident.generic
+99 minecraft:magic 1.0 3.0 minecraft:vine death.attack.magic
+30 minecraft:magic 1.5 1.5 minecraft:vine death.attack.magic
+101 minecraft:stalagmite 10.5 11.0 - death.attack.stalagmite
+new
+35 minecraft:stalagmite 3.0 7.0 - death.attack.stalagmite
+99 minecraft:stalagmite 2.0 0.0 - death.attack.stalagmite
+7 minecraft:stalagmite 0.5 1.0 - death.attack.stalagmite
+15 minecraft:stalagmite 0.5 4.5 minecraft:weeping_vines death.attack.stalagmite
+8 minecraft:stalagmite 2.0 0.0 minecraft:oak_trapdoor death.attack.stalagmite
+new
+36 minecraft:stalagmite 3.0 9.5 - death.attack.stalagmite
+8 minecraft:stalagmite 9.0 0.0 - death.attack.stalagmite
+0 minecraft:fall 10.5 4.0 minecraft:oak_trapdoor death.fell.accident.generic
+101 minecraft:stalagmite 1.0 6.0 minecraft:vine death.attack.stalagmite
+101 minecraft:stalagmite 8.5 11.5 - death.attack.stalagmite
+new
+24 minecraft:fall 10.5 1.0 - death.attack.fall
+34 minecraft:generic 4.5 0.0 - death.attack.generic
+101 minecraft:fall 1.5 5.0 minecraft:stone death.attack.fall
+13 minecraft:fall 5.0 6.5 - death.fell.accident.other_climbable
+1 minecraft:cactus 1.0 11.0 - death.attack.cactus
+new
+17 minecraft:cactus 10.0 0.0 minecraft:oak_trapdoor death.attack.cactus
+100 minecraft:fall 3.5 9.5 - death.fell.killer
+37 minecraft:fall 9.5 0.0 - death.fell.killer
+101 minecraft:stalagmite 10.0 8.0 - death.attack.stalagmite
+23 minecraft:fall 7.5 4.5 - death.fell.accident.generic
+new
+19 minecraft:fall 3.0 0.0 - death.attack.fall
+11 minecraft:stalagmite 3.0 6.5 - death.attack.stalagmite
+38 minecraft:stalagmite 6.0 1.5 - death.attack.stalagmite
+34 minecraft:magic 2.5 0.0 - death.attack.magic
+37 minecraft:generic 0.0 6.0 - death.attack.generic
+new
+7 minecraft:generic 4.0 0.0 - death.attack.generic
+33 minecraft:generic 6.0 2.5 - death.attack.generic
+25 minecraft:magic 7.0 0.0 - death.attack.magic
+100 minecraft:stalagmite 9.0 11.5 - death.attack.stalagmite
+26 minecraft:generic 1.0 4.0 - death.attack.generic
+new
+27 minecraft:stalagmite 9.0 3.5 - death.attack.stalagmite
+99 minecraft:magic 9.5 0.0 minecraft:twisting_vines_plant death.attack.magic
+100 minecraft:stalagmite 10.5 0.0 - death.attack.stalagmite
+14 minecraft:magic 8.5 0.5 - death.attack.magic
+39 minecraft:stalagmite 6.5 0.0 - death.attack.stalagmite
+new
+30 minecraft:fall 5.0 8.5 - death.fell.accident.generic
+12 minecraft:fall 8.0 7.0 minecraft:twisting_vines death.fell.accident.generic
+32 minecraft:magic 6.5 1.0 - death.attack.magic
+99 minecraft:magic 6.0 0.0 - death.attack.magic
+9 minecraft:generic 4.5 10.5 - death.attack.generic
+new
+99 minecraft:fall 2.0 5.5 - death.fell.accident.generic
+11 minecraft:generic 4.5 0.0 minecraft:oak_trapdoor death.attack.generic
+1 minecraft:fall 10.5 2.0 minecraft:iron_trapdoor death.fell.accident.generic
+15 minecraft:fall 0.5 7.0 minecraft:scaffolding death.fell.accident.ladder
+7 minecraft:stalagmite 3.0 0.5 - death.attack.stalagmite
+new
+32 minecraft:fall 0.0 11.0 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.ladder
+101 minecraft:stalagmite 2.5 0.0 - death.attack.stalagmite
+11 minecraft:cactus 4.0 8.0 - death.attack.cactus
+102 minecraft:stalagmite 9.5 11.0 minecraft:iron_trapdoor death.attack.stalagmite
+7 minecraft:cactus 2.5 0.0 minecraft:stone death.attack.cactus
+new
+23 minecraft:magic 3.5 3.0 - death.attack.magic
+1 minecraft:fall 10.0 0.0 minecraft:ladder death.fell.accident.ladder
+37 minecraft:magic 8.0 7.5 - death.attack.magic
+15 minecraft:stalagmite 2.0 8.5 minecraft:twisting_vines death.attack.stalagmite
+17 minecraft:fall 5.5 8.5 - death.fell.killer
+new
+38 minecraft:generic 11.0 0.0 minecraft:oak_trapdoor death.attack.generic
+9 minecraft:cactus 8.0 11.0 - death.attack.cactus
+27 minecraft:fall 1.0 11.5 - death.fell.killer
+21 minecraft:stalagmite 2.0 10.5 minecraft:ladder death.attack.stalagmite
+3 minecraft:magic 5.0 10.0 - death.attack.magic
+new
+9 minecraft:fall 3.5 0.0 minecraft:iron_trapdoor death.attack.fall
+4 minecraft:generic 11.0 0.0 - death.attack.generic
+30 minecraft:stalagmite 11.5 9.0 minecraft:twisting_vines death.attack.stalagmite
+28 minecraft:fall 11.5 7.0 - death.fell.killer
+11 minecraft:fall 7.5 2.5 - death.fell.killer
+new
+20 minecraft:stalagmite 10.0 0.0 - death.attack.stalagmite
+33 minecraft:stalagmite 7.0 6.0 - death.attack.stalagmite
+34 minecraft:cactus 8.5 0.0 - death.attack.cactus
+101 minecraft:fall 10.5 0.0 - death.attack.fall
+12 minecraft:fall 8.0 8.0 - death.fell.accident.generic
+new
+15 minecraft:stalagmite 1.5 6.0 - death.attack.stalagmite
+20 minecraft:magic 4.5 0.0 - death.attack.magic
+101 minecraft:magic 6.5 8.0 minecraft:vine death.attack.magic
+30 minecraft:fall 1.5 0.0 minecraft:waxed_oxidized_copper_trapdoor death.fell.killer
+100 minecraft:stalagmite 1.0 4.0 - death.attack.stalagmite
+new
+99 minecraft:fall 3.5 3.5 - death.attack.fall
+1 minecraft:stalagmite 3.0 0.0 minecraft:ladder death.attack.stalagmite
+102 minecraft:fall 8.5 1.5 minecraft:iron_trapdoor death.fell.accident.ladder
+5 minecraft:stalagmite 9.5 4.5 - death.attack.stalagmite
+36 minecraft:fall 2.0 0.0 - death.fell.accident.ladder
+new
+26 minecraft:fall 11.0 7.0 - death.fell.accident.generic
+10 minecraft:cactus 4.0 11.0 minecraft:weeping_vines death.attack.cactus
+16 minecraft:fall 1.5 0.0 - death.fell.accident.generic
+26 minecraft:fall 4.5 0.0 minecraft:twisting_vines death.fell.accident.generic
+12 minecraft:generic 4.5 0.5 - death.attack.generic
+new
+13 minecraft:stalagmite 9.5 6.0 minecraft:weeping_vines death.attack.stalagmite
+1 minecraft:stalagmite 6.0 7.5 - death.attack.stalagmite
+102 minecraft:fall 3.0 2.0 - death.attack.fall
+101 minecraft:fall 2.5 2.0 - death.attack.fall
+0 minecraft:stalagmite 3.5 6.5 - death.attack.stalagmite
+new
+6 minecraft:fall 8.0 0.0 - death.attack.fall
+23 minecraft:cactus 4.0 10.5 minecraft:scaffolding death.attack.cactus
+5 minecraft:fall 8.0 8.5 - death.fell.killer
+30 minecraft:generic 2.0 0.0 minecraft:twisting_vines death.attack.generic
+3 minecraft:stalagmite 3.0 7.0 minecraft:twisting_vines death.attack.stalagmite
+new
+10 minecraft:fall 2.5 3.0 - death.attack.fall
+9 minecraft:generic 4.5 0.0 - death.attack.generic
+7 minecraft:cactus 4.5 0.0 - death.attack.cactus
+9 minecraft:fall 11.5 6.5 minecraft:iron_trapdoor death.fell.killer
+101 minecraft:fall 4.5 0.0 minecraft:twisting_vines_plant death.attack.fall
+new
+32 minecraft:magic 4.0 2.5 - death.attack.magic
+31 minecraft:fall 4.5 2.0 minecraft:vine death.attack.fall
+7 minecraft:fall 10.0 0.5 - death.attack.fall
+18 minecraft:stalagmite 11.0 1.5 minecraft:ladder death.attack.stalagmite
+9 minecraft:fall 6.0 0.0 minecraft:twisting_vines death.fell.accident.ladder
+new
+7 minecraft:generic 6.0 0.5 - death.attack.generic
+6 minecraft:fall 0.5 0.0 - death.attack.fall
+17 minecraft:generic 3.0 3.0 minecraft:ladder death.attack.generic
+3 minecraft:magic 2.0 2.5 - death.attack.magic
+38 minecraft:stalagmite 1.0 7.0 - death.attack.stalagmite
+new
+13 minecraft:fall 2.0 0.0 - death.attack.fall
+13 minecraft:magic 5.5 1.5 - death.attack.magic
+36 minecraft:magic 8.5 2.0 minecraft:oak_trapdoor death.attack.magic
+25 minecraft:generic 9.0 0.0 - death.attack.generic
+33 minecraft:fall 3.5 1.5 - death.fell.killer
+new
+6 minecraft:cactus 3.5 11.5 - death.attack.cactus
+28 minecraft:fall 10.5 6.5 - death.fell.killer
+4 minecraft:fall 7.5 0.0 - death.fell.killer
+0 minecraft:fall 5.5 0.0 minecraft:twisting_vines death.fell.killer
+31 minecraft:stalagmite 1.0 6.0 minecraft:vine death.attack.stalagmite
+new
+21 minecraft:cactus 4.5 4.5 minecraft:weeping_vines death.attack.cactus
+23 minecraft:fall 7.5 0.0 - death.attack.fall
+14 minecraft:fall 1.5 9.5 - death.fell.accident.generic
+38 minecraft:fall 0.5 0.0 - death.fell.accident.generic
+1 minecraft:stalagmite 8.5 8.0 minecraft:weeping_vines_plant death.attack.stalagmite
+new
+1 minecraft:stalagmite 1.0 5.0 - death.attack.stalagmite
+6 minecraft:fall 0.5 2.0 - death.attack.fall
+20 minecraft:stalagmite 8.0 8.5 - death.attack.stalagmite
+11 minecraft:fall 2.0 11.0 - death.fell.accident.generic
+17 minecraft:stalagmite 4.0 0.0 minecraft:stone death.attack.stalagmite
+new
+30 minecraft:cactus 2.5 6.5 minecraft:stone death.attack.cactus
+19 minecraft:cactus 11.5 0.0 - death.attack.cactus
+102 minecraft:magic 3.0 0.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.magic
+19 minecraft:cactus 1.0 0.0 minecraft:weeping_vines death.attack.cactus
+7 minecraft:stalagmite 0.0 10.0 - death.attack.stalagmite
+new
+2 minecraft:fall 11.5 0.0 - death.attack.fall
+10 minecraft:stalagmite 2.5 10.5 - death.attack.stalagmite
+23 minecraft:magic 9.0 8.5 minecraft:twisting_vines death.attack.magic
+1 minecraft:fall 7.5 2.5 - death.fell.accident.generic
+100 minecraft:stalagmite 10.0 5.5 - death.attack.stalagmite
+new
+102 minecraft:stalagmite 8.5 0.0 - death.attack.stalagmite
+13 minecraft:fall 6.5 6.0 - death.fell.accident.generic
+20 minecraft:fall 10.0 0.0 - death.fell.accident.generic
+23 minecraft:magic 0.5 10.0 - death.attack.magic
+20 minecraft:fall 9.5 10.5 - death.fell.killer
+new
+28 minecraft:stalagmite 5.0 5.0 - death.attack.stalagmite
+5 minecraft:cactus 3.5 2.5 - death.attack.cactus
+22 minecraft:cactus 9.0 10.0 minecraft:oak_trapdoor death.attack.cactus
+12 minecraft:fall 9.0 0.0 - death.fell.killer
+0 minecraft:stalagmite 6.5 0.0 - death.attack.stalagmite
+new
+3 minecraft:fall 3.5 4.0 - death.attack.fall
+30 minecraft:stalagmite 5.5 0.0 - death.attack.stalagmite
+9 minecraft:fall 11.5 0.0 minecraft:twisting_vines_plant death.fell.accident.twisting_vines
+21 minecraft:fall 10.0 8.5 minecraft:stone death.fell.accident.twisting_vines
+37 minecraft:stalagmite 5.0 0.0 - death.attack.stalagmite
+new
+21 minecraft:generic 9.5 7.5 - death.attack.generic
+22 minecraft:fall 4.0 1.5 - death.attack.fall
+32 minecraft:generic 7.5 1.5 - death.attack.generic
+26 minecraft:stalagmite 0.5 0.0 - death.attack.stalagmite
+8 minecraft:stalagmite 3.5 3.5 - death.attack.stalagmite
+new
+13 minecraft:magic 11.5 9.0 - death.attack.magic
+8 minecraft:fall 5.5 0.0 - death.attack.fall
+36 minecraft:magic 4.0 8.0 - death.attack.magic
+36 minecraft:fall 3.0 10.5 minecraft:stone death.fell.killer
+17 minecraft:fall 6.5 0.0 - death.fell.killer
+new
+30 minecraft:fall 3.0 8.0 minecraft:weeping_vines_plant death.fell.accident.weeping_vines
+102 minecraft:stalagmite 8.5 0.0 - death.attack.stalagmite
+102 minecraft:stalagmite 11.5 8.5 - death.attack.stalagmite
+17 minecraft:cactus 1.0 0.0 minecraft:vine death.attack.cactus
+99 minecraft:fall 11.0 0.0 - death.fell.accident.generic
+new
+100 minecraft:fall 3.5 0.0 minecraft:stone death.attack.fall
+37 minecraft:fall 3.5 10.5 minecraft:vine death.fell.accident.other_climbable
+20 minecraft:stalagmite 10.0 4.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+100 minecraft:generic 5.0 6.0 - death.attack.generic
+26 minecraft:magic 8.0 0.0 minecraft:twisting_vines death.attack.magic
+new
+2 minecraft:fall 3.5 2.0 - death.attack.fall
+7 minecraft:fall 10.0 4.0 - death.attack.fall
+33 minecraft:magic 6.0 0.5 - death.attack.magic
+1 minecraft:cactus 0.5 5.5 - death.attack.cactus
+7 minecraft:cactus 3.5 10.0 - death.attack.cactus
+new
+23 minecraft:magic 11.0 5.5 - death.attack.magic
+29 minecraft:stalagmite 2.5 0.5 minecraft:weeping_vines death.attack.stalagmite
+32 minecraft:stalagmite 4.5 0.0 - death.attack.stalagmite
+0 minecraft:fall 6.5 7.5 - death.fell.accident.generic
+22 minecraft:magic 1.0 0.0 - death.attack.magic
+new
+8 minecraft:fall 11.0 11.5 minecraft:iron_trapdoor death.fell.accident.ladder
+35 minecraft:stalagmite 3.5 5.0 minecraft:vine death.attack.stalagmite
+101 minecraft:stalagmite 5.5 0.0 minecraft:scaffolding death.attack.stalagmite
+14 minecraft:stalagmite 9.5 6.0 - death.attack.stalagmite
+102 minecraft:fall 8.5 6.5 - death.fell.accident.generic
+new
+21 minecraft:stalagmite 9.5 8.0 minecraft:ladder death.attack.stalagmite
+4 minecraft:stalagmite 9.0 7.0 - death.attack.stalagmite
+26 minecraft:cactus 5.0 0.0 minecraft:ladder death.attack.cactus
+101 minecraft:fall 10.5 0.0 - death.attack.fall
+101 minecraft:cactus 3.0 0.0 - death.attack.cactus
+new
+0 minecraft:fall 2.5 0.0 minecraft:iron_trapdoor death.attack.fall
+6 minecraft:cactus 9.5 0.0 minecraft:twisting_vines_plant death.attack.cactus
+21 minecraft:fall 2.0 0.0 - death.fell.killer
+99 minecraft:fall 5.5 1.5 - death.fell.killer
+100 minecraft:magic 4.5 5.0 - death.attack.magic
+new
+27 minecraft:stalagmite 11.5 10.5 - death.attack.stalagmite
+5 minecraft:stalagmite 0.5 0.5 - death.attack.stalagmite
+10 minecraft:generic 8.5 10.5 minecraft:oak_trapdoor death.attack.generic
+33 minecraft:cactus 1.0 0.0 minecraft:weeping_vines death.attack.cactus
+29 minecraft:fall 4.5 7.0 - death.fell.accident.generic
+new
+37 minecraft:stalagmite 1.0 0.0 minecraft:weeping_vines_plant death.attack.stalagmite
+23 minecraft:fall 2.5 0.5 minecraft:oak_trapdoor death.attack.fall
+13 minecraft:generic 5.5 0.0 - death.attack.generic
+2 minecraft:fall 2.5 8.5 - death.fell.killer
+33 minecraft:stalagmite 8.5 9.5 minecraft:vine death.attack.stalagmite
+new
+2 minecraft:stalagmite 9.0 3.5 minecraft:twisting_vines death.attack.stalagmite
+18 minecraft:cactus 10.5 0.0 minecraft:scaffolding death.attack.cactus
+33 minecraft:fall 8.5 0.0 - death.fell.killer
+10 minecraft:fall 10.5 0.0 - death.fell.killer
+8 minecraft:stalagmite 10.5 7.0 - death.attack.stalagmite
+new
+25 minecraft:fall 11.0 0.0 - death.attack.fall
+39 minecraft:fall 1.5 0.0 minecraft:scaffolding death.attack.fall
+5 minecraft:fall 2.5 7.0 minecraft:scaffolding death.fell.accident.scaffolding
+18 minecraft:stalagmite 3.0 8.5 - death.attack.stalagmite
+19 minecraft:stalagmite 11.5 11.5 - death.attack.stalagmite
+new
+39 minecraft:stalagmite 6.5 5.0 - death.attack.stalagmite
+3 minecraft:fall 5.5 4.5 minecraft:weeping_vines death.fell.accident.weeping_vines
+0 minecraft:stalagmite 11.0 4.0 - death.attack.stalagmite
+26 minecraft:fall 0.5 0.0 minecraft:twisting_vines_plant death.fell.accident.weeping_vines
+4 minecraft:fall 11.0 6.0 minecraft:oak_trapdoor death.fell.accident.twisting_vines
+new
+99 minecraft:cactus 9.5 0.0 minecraft:weeping_vines death.attack.cactus
+15 minecraft:stalagmite 3.0 1.5 - death.attack.stalagmite
+38 minecraft:stalagmite 9.5 0.0 - death.attack.stalagmite
+27 minecraft:fall 2.5 6.5 minecraft:weeping_vines_plant death.fell.accident.generic
+25 minecraft:generic 8.5 0.0 - death.attack.generic
+new
+99 minecraft:stalagmite 4.5 0.0 minecraft:oak_trapdoor death.attack.stalagmite
+11 minecraft:fall 1.5 0.0 - death.attack.fall
+39 minecraft:generic 8.5 2.5 - death.attack.generic
+8 minecraft:fall 8.5 4.5 - death.attack.fall
+6 minecraft:stalagmite 7.5 11.0 minecraft:iron_trapdoor death.attack.stalagmite
+new
+99 minecraft:stalagmite 1.0 3.0 - death.attack.stalagmite
+19 minecraft:cactus 5.5 11.0 - death.attack.cactus
+25 minecraft:stalagmite 10.0 0.0 minecraft:ladder death.attack.stalagmite
+101 minecraft:stalagmite 7.5 11.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+101 minecraft:stalagmite 10.0 11.5 - death.attack.stalagmite
+new
+2 minecraft:stalagmite 9.0 9.5 minecraft:ladder death.attack.stalagmite
+39 minecraft:magic 0.5 11.0 minecraft:oak_trapdoor death.attack.magic
+2 minecraft:stalagmite 9.5 0.0 - death.attack.stalagmite
+17 minecraft:stalagmite 5.5 11.5 - death.attack.stalagmite
+13 minecraft:generic 4.0 9.0 - death.attack.generic
+new
+31 minecraft:generic 5.0 7.5 - death.attack.generic
+16 minecraft:cactus 8.5 0.0 minecraft:twisting_vines death.attack.cactus
+101 minecraft:stalagmite 1.5 6.0 - death.attack.stalagmite
+99 minecraft:stalagmite 11.0 2.5 - death.attack.stalagmite
+21 minecraft:fall 4.5 0.0 - death.fell.accident.generic
+new
+34 minecraft:fall 7.0 3.0 minecraft:twisting_vines death.fell.accident.twisting_vines
+16 minecraft:fall 6.5 0.0 - death.fell.accident.twisting_vines
+29 minecraft:fall 1.0 11.5 minecraft:weeping_vines death.fell.accident.generic
+27 minecraft:cactus 1.5 6.5 - death.attack.cactus
+11 minecraft:cactus 8.0 0.0 minecraft:oak_trapdoor death.attack.cactus
+new
+2 minecraft:cactus 8.5 6.0 - death.attack.cactus
+11 minecraft:fall 9.5 2.0 - death.attack.fall
+36 minecraft:magic 2.5 0.0 - death.attack.magic
+11 minecraft:stalagmite 11.5 3.5 - death.attack.stalagmite
+35 minecraft:stalagmite 6.5 0.0 minecraft:vine death.attack.stalagmite
+new
+16 minecraft:fall 6.0 2.5 - death.attack.fall
+22 minecraft:stalagmite 0.5 0.0 - death.attack.stalagmite
+29 minecraft:fall 3.5 8.5 - death.fell.accident.generic
+15 minecraft:stalagmite 11.5 1.0 - death.attack.stalagmite
+32 minecraft:stalagmite 7.0 10.5 - death.attack.stalagmite
+new
+5 minecraft:magic 10.0 5.5 - death.attack.magic
+102 minecraft:fall 4.5 0.0 - death.attack.fall
+5 minecraft:fall 7.0 0.0 minecraft:ladder death.fell.accident.ladder
+32 minecraft:fall 7.0 0.0 - death.fell.accident.ladder
+36 minecraft:cactus 0.5 0.0 minecraft:ladder death.attack.cactus
+new
+20 minecraft:fall 2.5 0.0 - death.attack.fall
+3 minecraft:stalagmite 2.0 7.5 minecraft:weeping_vines death.attack.stalagmite
+102 minecraft:stalagmite 6.5 11.5 - death.attack.stalagmite
+39 minecraft:generic 4.0 3.5 - death.attack.generic
+16 minecraft:fall 3.5 0.0 minecraft:weeping_vines_plant death.fell.accident.generic
+new
+0 minecraft:stalagmite 10.5 10.5 - death.attack.stalagmite
+29 minecraft:stalagmite 4.5 4.5 minecraft:twisting_vines_plant death.attack.stalagmite
+16 minecraft:fall 10.5 7.5 minecraft:ladder death.fell.accident.generic
+27 minecraft:cactus 2.0 1.0 minecraft:twisting_vines death.attack.cactus
+36 minecraft:cactus 1.0 0.0 - death.attack.cactus
+new
+37 minecraft:stalagmite 3.5 11.0 - death.attack.stalagmite
+6 minecraft:generic 6.0 2.5 minecraft:weeping_vines_plant death.attack.generic
+38 minecraft:fall 0.0 5.5 - death.fell.accident.generic
+13 minecraft:stalagmite 3.0 11.0 minecraft:vine death.attack.stalagmite
+0 minecraft:fall 4.0 0.0 - death.fell.accident.generic
+new
+31 minecraft:fall 6.5 1.5 - death.attack.fall
+101 minecraft:generic 10.5 7.0 - death.attack.generic
+13 minecraft:generic 10.0 0.0 - death.attack.generic
+33 minecraft:magic 5.5 1.5 - death.attack.magic
+32 minecraft:magic 7.0 0.0 - death.attack.magic
+new
+16 minecraft:stalagmite 10.5 0.0 - death.attack.stalagmite
+33 minecraft:fall 5.0 11.0 - death.fell.accident.generic
+99 minecraft:fall 7.0 1.5 minecraft:stone death.fell.accident.generic
+99 minecraft:stalagmite 3.5 9.0 - death.attack.stalagmite
+21 minecraft:fall 5.0 6.0 - death.fell.accident.generic
+new
+0 minecraft:cactus 4.0 4.5 - death.attack.cactus
+5 minecraft:stalagmite 2.0 0.0 - death.attack.stalagmite
+10 minecraft:fall 6.5 0.0 - death.attack.fall
+0 minecraft:stalagmite 2.5 3.0 minecraft:iron_trapdoor death.attack.stalagmite
+16 minecraft:stalagmite 3.5 0.0 - death.attack.stalagmite
+new
+7 minecraft:fall 3.0 10.5 - death.fell.accident.generic
+14 minecraft:fall 1.0 11.5 - death.fell.accident.generic
+20 minecraft:stalagmite 0.0 10.5 - death.attack.stalagmite
+30 minecraft:stalagmite 5.5 1.0 - death.attack.stalagmite
+29 minecraft:generic 4.5 9.0 minecraft:oak_trapdoor death.attack.generic
+new
+101 minecraft:fall 4.5 0.0 - death.attack.fall
+9 minecraft:fall 10.0 5.0 minecraft:weeping_vines_plant death.fell.accident.weeping_vines
+28 minecraft:cactus 8.0 3.5 minecraft:twisting_vines death.attack.cactus
+2 minecraft:fall 8.0 4.5 - death.fell.accident.weeping_vines
+28 minecraft:stalagmite 10.0 1.5 - death.attack.stalagmite
+new
+38 minecraft:generic 9.0 0.0 - death.attack.generic
+28 minecraft:stalagmite 0.5 3.0 - death.attack.stalagmite
+8 minecraft:magic 7.0 7.0 minecraft:vine death.attack.magic
+31 minecraft:fall 5.0 0.0 - death.fell.killer
+19 minecraft:stalagmite 8.5 0.0 - death.attack.stalagmite
+new
+99 minecraft:stalagmite 1.5 11.5 - death.attack.stalagmite
+26 minecraft:fall 3.0 2.5 minecraft:scaffolding death.fell.accident.generic
+22 minecraft:stalagmite 11.0 3.5 minecraft:scaffolding death.attack.stalagmite
+19 minecraft:fall 4.0 2.5 - death.fell.accident.generic
+26 minecraft:stalagmite 8.0 2.5 minecraft:iron_trapdoor death.attack.stalagmite
+new
+100 minecraft:fall 10.0 0.0 minecraft:weeping_vines death.fell.accident.weeping_vines
+36 minecraft:fall 3.5 4.5 - death.fell.accident.weeping_vines
+1 minecraft:generic 3.0 0.0 - death.attack.generic
+36 minecraft:cactus 8.5 0.0 - death.attack.cactus
+26 minecraft:fall 1.5 0.0 - death.fell.accident.weeping_vines
+new
+102 minecraft:stalagmite 9.5 0.0 - death.attack.stalagmite
+9 minecraft:fall 3.0 0.0 minecraft:ladder death.attack.fall
+14 minecraft:generic 0.0 2.0 - death.attack.generic
+31 minecraft:stalagmite 11.5 0.0 - death.attack.stalagmite
+17 minecraft:stalagmite 9.0 5.0 - death.attack.stalagmite
+new
+1 minecraft:fall 4.5 8.0 - death.fell.accident.generic
+38 minecraft:magic 8.0 0.0 minecraft:oak_trapdoor death.attack.magic
+37 minecraft:generic 4.5 0.0 - death.attack.generic
+8 minecraft:stalagmite 5.5 7.0 - death.attack.stalagmite
+26 minecraft:cactus 1.5 2.5 - death.attack.cactus
+new
+2 minecraft:stalagmite 7.5 1.5 minecraft:scaffolding death.attack.stalagmite
+21 minecraft:fall 9.0 0.0 - death.fell.accident.scaffolding
+38 minecraft:fall 4.5 7.0 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.generic
+12 minecraft:magic 1.5 3.0 - death.attack.magic
+2 minecraft:fall 0.5 0.0 minecraft:ladder death.fell.accident.generic
+new
+2 minecraft:magic 8.0 5.0 minecraft:ladder death.attack.magic
+31 minecraft:cactus 4.0 8.5 minecraft:twisting_vines_plant death.attack.cactus
+20 minecraft:fall 4.5 11.0 - death.fell.killer
+10 minecraft:generic 4.0 10.5 minecraft:twisting_vines_plant death.attack.generic
+100 minecraft:fall 5.0 3.0 minecraft:stone death.fell.killer
+new
+32 minecraft:generic 4.5 7.5 minecraft:weeping_vines death.attack.generic
+20 minecraft:fall 1.0 7.5 minecraft:weeping_vines_plant death.fell.killer
+100 minecraft:magic 8.0 1.5 - death.attack.magic
+25 minecraft:magic 7.5 3.0 - death.attack.magic
+35 minecraft:fall 8.5 0.0 - death.fell.killer
+new
+17 minecraft:stalagmite 7.5 11.0 minecraft:weeping_vines death.attack.stalagmite
+33 minecraft:stalagmite 11.0 0.0 - death.attack.stalagmite
+3 minecraft:stalagmite 3.0 0.0 minecraft:stone death.attack.stalagmite
+29 minecraft:cactus 4.5 0.0 - death.attack.cactus
+6 minecraft:stalagmite 7.5 4.5 minecraft:ladder death.attack.stalagmite
+new
+11 minecraft:fall 1.5 9.0 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.ladder
+21 minecraft:stalagmite 2.0 0.0 - death.attack.stalagmite
+33 minecraft:fall 10.5 0.0 minecraft:iron_trapdoor death.fell.accident.ladder
+11 minecraft:fall 11.0 0.0 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.ladder
+3 minecraft:magic 10.0 0.0 - death.attack.magic
+new
+10 minecraft:stalagmite 6.0 7.0 - death.attack.stalagmite
+27 minecraft:fall 10.5 0.0 - death.fell.accident.generic
+15 minecraft:fall 2.0 0.0 minecraft:weeping_vines_plant death.fell.accident.generic
+35 minecraft:fall 5.5 8.5 minecraft:weeping_vines death.fell.accident.weeping_vines
+33 minecraft:fall 10.5 1.5 - death.fell.accident.weeping_vines
+new
+19 minecraft:magic 0.0 6.0 minecraft:twisting_vines death.attack.magic
+101 minecraft:stalagmite 1.0 9.0 - death.attack.stalagmite
+18 minecraft:fall 6.5 3.0 - death.fell.accident.generic
+34 minecraft:fall 0.0 2.5 - death.fell.accident.generic
+9 minecraft:fall 1.5 0.0 - death.fell.accident.generic
+new
+33 minecraft:generic 7.5 11.0 - death.attack.generic
+13 minecraft:cactus 0.0 5.5 minecraft:waxed_oxidized_copper_trapdoor death.attack.cactus
+20 minecraft:stalagmite 11.0 10.0 - death.attack.stalagmite
+31 minecraft:stalagmite 6.0 2.5 - death.attack.stalagmite
+36 minecraft:fall 6.0 0.0 - death.fell.killer
+new
+18 minecraft:magic 6.5 0.0 - death.attack.magic
+9 minecraft:fall 8.0 0.0 - death.attack.fall
+5 minecraft:stalagmite 10.0 0.0 - death.attack.stalagmite
+2 minecraft:fall 0.0 0.0 - death.attack.fall
+16 minecraft:generic 3.0 9.0 - death.attack.generic
+new
+28 minecraft:stalagmite 3.0 0.0 minecraft:twisting_vines death.attack.stalagmite
+25 minecraft:stalagmite 2.5 7.5 - death.attack.stalagmite
+39 minecraft:cactus 11.5 5.5 - death.attack.cactus
+33 minecraft:stalagmite 7.5 8.0 - death.attack.stalagmite
+99 minecraft:magic 3.5 6.0 - death.attack.magic
+new
+102 minecraft:fall 10.5 4.0 - death.attack.fall
+12 minecraft:stalagmite 11.5 0.0 - death.attack.stalagmite
+99 minecraft:cactus 7.5 10.5 - death.attack.cactus
+23 minecraft:stalagmite 8.5 8.5 - death.attack.stalagmite
+39 minecraft:stalagmite 7.0 6.0 - death.attack.stalagmite
+new
+23 minecraft:magic 5.5 0.0 - death.attack.magic
+24 minecraft:generic 6.5 1.5 - death.attack.generic
+2 minecraft:stalagmite 8.5 0.0 minecraft:weeping_vines_plant death.attack.stalagmite
+20 minecraft:magic 8.5 10.5 - death.attack.magic
+6 minecraft:cactus 7.0 0.5 - death.attack.cactus
+new
+33 minecraft:stalagmite 8.5 2.5 - death.attack.stalagmite
+10 minecraft:stalagmite 11.5 8.0 - death.attack.stalagmite
+0 minecraft:fall 3.5 9.5 minecraft:scaffolding death.fell.accident.generic
+37 minecraft:generic 2.0 7.5 - death.attack.generic
+19 minecraft:stalagmite 6.0 0.5 - death.attack.stalagmite
+new
+100 minecraft:stalagmite 11.5 0.0 - death.attack.stalagmite
+27 minecraft:stalagmite 0.0 0.0 - death.attack.stalagmite
+26 minecraft:stalagmite 9.5 0.0 - death.attack.stalagmite
+35 minecraft:cactus 4.0 0.0 - death.attack.cactus
+22 minecraft:magic 7.5 0.0 minecraft:iron_trapdoor death.attack.magic
+new
+16 minecraft:generic 0.0 11.0 - death.attack.generic
+5 minecraft:magic 0.0 11.5 minecraft:stone death.attack.magic
+12 minecraft:fall 4.5 9.5 - death.fell.killer
+102 minecraft:stalagmite 8.5 8.0 - death.attack.stalagmite
+10 minecraft:cactus 2.0 0.0 minecraft:oak_trapdoor death.attack.cactus
+new
+20 minecraft:stalagmite 10.0 0.0 - death.attack.stalagmite
+33 minecraft:fall 11.5 6.0 minecraft:oak_trapdoor death.fell.accident.generic
+38 minecraft:stalagmite 6.5 0.0 - death.attack.stalagmite
+24 minecraft:fall 11.0 5.5 - death.fell.accident.generic
+25 minecraft:generic 8.0 3.5 - death.attack.generic
+new
+33 minecraft:fall 4.0 9.0 - death.fell.accident.generic
+8 minecraft:generic 9.0 0.0 minecraft:weeping_vines_plant death.attack.generic
+25 minecraft:stalagmite 7.5 6.0 - death.attack.stalagmite
+101 minecraft:fall 8.0 0.0 - death.attack.fall
+9 minecraft:cactus 0.0 0.0 minecraft:scaffolding death.attack.cactus
+new
+30 minecraft:cactus 1.5 10.5 minecraft:twisting_vines_plant death.attack.cactus
+9 minecraft:fall 2.5 3.0 - death.attack.fall
+25 minecraft:stalagmite 3.0 9.0 - death.attack.stalagmite
+39 minecraft:cactus 2.0 0.0 - death.attack.cactus
+23 minecraft:stalagmite 1.5 0.0 - death.attack.stalagmite
+new
+102 minecraft:generic 10.5 9.0 minecraft:vine death.attack.generic
+0 minecraft:stalagmite 8.0 1.0 minecraft:vine death.attack.stalagmite
+5 minecraft:magic 8.0 0.0 - death.attack.magic
+16 minecraft:fall 11.0 0.0 - death.fell.killer
+7 minecraft:stalagmite 11.5 10.5 - death.attack.stalagmite
+new
+5 minecraft:fall 4.0 0.0 - death.attack.fall
+36 minecraft:cactus 9.5 5.0 - death.attack.cactus
+8 minecraft:fall 9.5 0.0 - death.attack.fall
+36 minecraft:cactus 10.0 10.0 minecraft:oak_trapdoor death.attack.cactus
+37 minecraft:generic 4.5 6.5 minecraft:weeping_vines death.attack.generic
+new
+28 minecraft:fall 7.5 0.5 - death.attack.fall
+12 minecraft:stalagmite 3.5 9.0 - death.attack.stalagmite
+6 minecraft:stalagmite 8.0 5.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+31 minecraft:fall 4.0 0.0 minecraft:twisting_vines_plant death.fell.accident.generic
+29 minecraft:stalagmite 8.0 3.0 minecraft:iron_trapdoor death.attack.stalagmite
+new
+2 minecraft:fall 11.0 9.0 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.ladder
+16 minecraft:fall 3.0 8.5 minecraft:twisting_vines death.fell.accident.ladder
+12 minecraft:stalagmite 8.0 9.5 minecraft:vine death.attack.stalagmite
+30 minecraft:stalagmite 10.0 10.0 - death.attack.stalagmite
+99 minecraft:fall 8.5 7.0 - death.fell.accident.vines
+new
+20 minecraft:generic 4.5 8.5 - death.attack.generic
+31 minecraft:fall 8.0 0.0 minecraft:vine death.fell.accident.vines
+2 minecraft:cactus 1.0 0.0 - death.attack.cactus
+15 minecraft:generic 5.0 0.0 minecraft:iron_trapdoor death.attack.generic
+4 minecraft:fall 8.5 0.0 - death.fell.accident.vines
+new
+16 minecraft:generic 7.0 6.5 - death.attack.generic
+5 minecraft:cactus 7.5 11.5 - death.attack.cactus
+34 minecraft:magic 10.0 9.5 - death.attack.magic
+21 minecraft:fall 0.5 10.0 - death.fell.killer
+37 minecraft:fall 4.5 9.5 minecraft:twisting_vines_plant death.fell.killer
+new
+32 minecraft:cactus 7.0 1.0 minecraft:iron_trapdoor death.attack.cactus
+4 minecraft:magic 6.0 10.5 - death.attack.magic
+4 minecraft:stalagmite 11.0 0.0 - death.attack.stalagmite
+99 minecraft:fall 2.5 6.0 - death.fell.accident.generic
+22 minecraft:cactus 5.0 11.5 - death.attack.cactus
+new
+30 minecraft:stalagmite 7.0 7.5 minecraft:iron_trapdoor death.attack.stalagmite
+9 minecraft:magic 5.0 1.5 - death.attack.magic
+99 minecraft:fall 2.5 9.5 - death.fell.killer
+14 minecraft:fall 3.0 0.0 - death.fell.killer
+5 minecraft:cactus 0.0 8.5 - death.attack.cactus
+new
+37 minecraft:stalagmite 9.5 9.0 minecraft:ladder death.attack.stalagmite
+31 minecraft:fall 8.5 1.0 - death.fell.accident.ladder
+5 minecraft:cactus 3.0 4.0 - death.attack.cactus
+12 minecraft:magic 7.0 2.5 minecraft:twisting_vines death.attack.magic
+19 minecraft:fall 1.5 4.0 minecraft:oak_trapdoor death.fell.accident.ladder
+new
+3 minecraft:stalagmite 5.5 2.5 - death.attack.stalagmite
+20 minecraft:stalagmite 9.0 7.5 - death.attack.stalagmite
+38 minecraft:generic 9.0 0.0 - death.attack.generic
+22 minecraft:fall 10.5 0.0 - death.fell.accident.generic
+29 minecraft:stalagmite 5.0 10.0 - death.attack.stalagmite
+new
+20 minecraft:fall 1.0 2.0 - death.attack.fall
+101 minecraft:generic 10.5 3.5 - death.attack.generic
+1 minecraft:stalagmite 11.0 2.5 minecraft:twisting_vines_plant death.attack.stalagmite
+6 minecraft:stalagmite 5.0 9.0 - death.attack.stalagmite
+20 minecraft:fall 2.0 6.0 - death.fell.accident.twisting_vines
+new
+17 minecraft:generic 9.5 4.0 - death.attack.generic
+35 minecraft:generic 10.0 0.0 minecraft:stone death.attack.generic
+26 minecraft:cactus 5.5 0.0 - death.attack.cactus
+22 minecraft:fall 4.5 0.0 minecraft:ladder death.fell.killer
+38 minecraft:stalagmite 11.0 9.0 - death.attack.stalagmite
+new
+22 minecraft:magic 8.5 0.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.magic
+13 minecraft:magic 8.5 11.5 - death.attack.magic
+24 minecraft:cactus 1.5 0.0 - death.attack.cactus
+101 minecraft:stalagmite 3.0 7.5 - death.attack.stalagmite
+14 minecraft:fall 6.5 0.0 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.generic
+new
+18 minecraft:cactus 2.5 0.0 - death.attack.cactus
+28 minecraft:fall 9.0 0.0 - death.attack.fall
+102 minecraft:cactus 9.0 0.0 - death.attack.cactus
+22 minecraft:stalagmite 2.0 1.5 - death.attack.stalagmite
+99 minecraft:generic 5.0 4.5 - death.attack.generic
+new
+21 minecraft:stalagmite 0.0 7.5 minecraft:weeping_vines_plant death.attack.stalagmite
+36 minecraft:stalagmite 10.5 8.0 - death.attack.stalagmite
+28 minecraft:fall 7.0 9.0 - death.fell.accident.generic
+24 minecraft:stalagmite 8.0 2.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+20 minecraft:cactus 8.0 0.5 - death.attack.cactus
+new
+24 minecraft:generic 6.0 9.0 minecraft:weeping_vines death.attack.generic
+27 minecraft:stalagmite 3.0 2.5 - death.attack.stalagmite
+38 minecraft:fall 7.0 10.0 - death.fell.accident.generic
+3 minecraft:cactus 10.0 6.0 - death.attack.cactus
+14 minecraft:fall 8.5 1.0 - death.fell.accident.generic
+new
+99 minecraft:magic 3.5 0.0 - death.attack.magic
+2 minecraft:magic 3.5 7.0 - death.attack.magic
+18 minecraft:stalagmite 11.0 1.0 minecraft:weeping_vines_plant death.attack.stalagmite
+20 minecraft:fall 0.0 0.0 - death.fell.accident.weeping_vines
+22 minecraft:stalagmite 6.0 1.5 - death.attack.stalagmite
+new
+2 minecraft:stalagmite 9.5 0.0 minecraft:twisting_vines death.attack.stalagmite
+10 minecraft:stalagmite 2.0 0.0 - death.attack.stalagmite
+102 minecraft:stalagmite 6.5 1.5 - death.attack.stalagmite
+2 minecraft:stalagmite 6.5 9.0 - death.attack.stalagmite
+17 minecraft:stalagmite 3.0 11.5 minecraft:scaffolding death.attack.stalagmite
+new
+22 minecraft:stalagmite 11.0 0.0 - death.attack.stalagmite
+20 minecraft:fall 8.5 8.0 minecraft:iron_trapdoor death.fell.accident.generic
+33 minecraft:stalagmite 10.5 8.5 - death.attack.stalagmite
+29 minecraft:fall 7.0 2.0 - death.fell.accident.ladder
+2 minecraft:cactus 8.0 11.0 - death.attack.cactus
+new
+21 minecraft:stalagmite 4.5 3.0 - death.attack.stalagmite
+0 minecraft:cactus 5.0 0.0 - death.attack.cactus
+32 minecraft:fall 8.5 0.5 minecraft:ladder death.fell.accident.ladder
+12 minecraft:fall 6.5 8.0 - death.fell.accident.ladder
+10 minecraft:fall 1.0 0.0 minecraft:weeping_vines death.fell.accident.ladder
+new
+101 minecraft:fall 2.0 1.5 - death.attack.fall
+102 minecraft:fall 6.5 0.0 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.ladder
+2 minecraft:fall 1.0 6.0 minecraft:weeping_vines_plant death.fell.accident.ladder
+101 minecraft:magic 3.5 6.0 - death.attack.magic
+38 minecraft:stalagmite 1.0 10.5 - death.attack.stalagmite
+new
+0 minecraft:fall 6.0 1.0 - death.attack.fall
+7 minecraft:stalagmite 2.5 11.0 - death.attack.stalagmite
+39 minecraft:stalagmite 10.0 0.0 - death.attack.stalagmite
+10 minecraft:stalagmite 0.5 1.5 minecraft:twisting_vines death.attack.stalagmite
+36 minecraft:fall 7.0 10.5 - death.fell.accident.generic
+new
+102 minecraft:fall 1.5 0.0 - death.attack.fall
+100 minecraft:stalagmite 4.0 0.0 - death.attack.stalagmite
+20 minecraft:stalagmite 10.0 7.0 - death.attack.stalagmite
+3 minecraft:stalagmite 3.0 7.0 - death.attack.stalagmite
+12 minecraft:fall 2.0 1.0 - death.fell.accident.generic
+new
+20 minecraft:generic 5.5 0.0 - death.attack.generic
+6 minecraft:stalagmite 6.0 6.5 - death.attack.stalagmite
+36 minecraft:fall 4.0 0.0 - death.fell.killer
+102 minecraft:cactus 0.0 0.0 - death.attack.cactus
+28 minecraft:generic 2.5 0.0 - death.attack.generic
+new
+14 minecraft:stalagmite 0.5 4.5 - death.attack.stalagmite
+6 minecraft:generic 5.5 7.5 minecraft:weeping_vines_plant death.attack.generic
+5 minecraft:stalagmite 10.0 0.0 - death.attack.stalagmite
+38 minecraft:cactus 5.0 10.0 - death.attack.cactus
+29 minecraft:stalagmite 5.5 4.5 minecraft:weeping_vines death.attack.stalagmite
+new
+23 minecraft:stalagmite 7.0 0.0 - death.attack.stalagmite
+25 minecraft:cactus 5.5 0.0 - death.attack.cactus
+9 minecraft:generic 2.0 0.0 minecraft:weeping_vines_plant death.attack.generic
+6 minecraft:stalagmite 11.0 0.0 - death.attack.stalagmite
+4 minecraft:fall 4.5 4.5 - death.attack.fall
+new
+15 minecraft:magic 11.5 0.0 minecraft:twisting_vines_plant death.attack.magic
+5 minecraft:stalagmite 2.5 0.0 minecraft:weeping_vines death.attack.stalagmite
+3 minecraft:magic 2.0 0.0 - death.attack.magic
+31 minecraft:fall 8.5 0.0 - death.fell.killer
+29 minecraft:stalagmite 1.0 0.0 minecraft:weeping_vines_plant death.attack.stalagmite
+new
+35 minecraft:magic 8.5 11.5 minecraft:weeping_vines_plant death.attack.magic
+13 minecraft:fall 5.0 4.5 - death.fell.killer
+39 minecraft:magic 3.5 7.5 - death.attack.magic
+32 minecraft:stalagmite 10.5 8.5 - death.attack.stalagmite
+33 minecraft:stalagmite 2.0 0.0 - death.attack.stalagmite
+new
+18 minecraft:stalagmite 6.0 7.0 - death.attack.stalagmite
+16 minecraft:stalagmite 10.5 6.5 - death.attack.stalagmite
+28 minecraft:cactus 1.0 11.0 - death.attack.cactus
+19 minecraft:magic 7.0 0.0 - death.attack.magic
+7 minecraft:stalagmite 8.0 0.0 minecraft:stone death.attack.stalagmite
+new
+9 minecraft:stalagmite 8.5 0.0 - death.attack.stalagmite
+102 minecraft:stalagmite 0.5 10.5 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+29 minecraft:fall 0.0 11.0 minecraft:twisting_vines_plant death.fell.accident.ladder
+39 minecraft:stalagmite 11.5 5.0 - death.attack.stalagmite
+34 minecraft:magic 7.0 11.0 minecraft:ladder death.attack.magic
+new
+31 minecraft:fall 1.0 0.0 - death.attack.fall
+31 minecraft:stalagmite 9.0 1.5 - death.attack.stalagmite
+101 minecraft:fall 9.0 8.5 minecraft:scaffolding death.fell.accident.scaffolding
+23 minecraft:fall 10.0 10.0 - death.fell.accident.scaffolding
+99 minecraft:fall 4.5 11.0 - death.fell.accident.generic
+new
+13 minecraft:fall 3.0 0.0 - death.attack.fall
+3 minecraft:cactus 6.5 8.5 - death.attack.cactus
+38 minecraft:generic 6.5 7.0 minecraft:twisting_vines death.attack.generic
+18 minecraft:stalagmite 2.5 2.0 - death.attack.stalagmite
+4 minecraft:magic 5.0 4.5 - death.attack.magic
+new
+8 minecraft:stalagmite 6.5 0.0 - death.attack.stalagmite
+26 minecraft:generic 8.0 10.5 - death.attack.generic
+5 minecraft:stalagmite 1.0 8.0 - death.attack.stalagmite
+12 minecraft:stalagmite 7.5 6.5 minecraft:stone death.attack.stalagmite
+27 minecraft:stalagmite 9.0 6.0 - death.attack.stalagmite
+new
+1 minecraft:magic 3.0 3.5 minecraft:oak_trapdoor death.attack.magic
+8 minecraft:fall 5.5 3.0 minecraft:weeping_vines death.fell.accident.weeping_vines
+2 minecraft:fall 9.5 0.0 - death.fell.accident.weeping_vines
+2 minecraft:stalagmite 2.0 4.5 minecraft:weeping_vines_plant death.attack.stalagmite
+19 minecraft:generic 1.0 4.5 minecraft:stone death.attack.generic
+new
+8 minecraft:fall 10.5 0.0 - death.attack.fall
+16 minecraft:stalagmite 0.0 0.0 - death.attack.stalagmite
+3 minecraft:magic 0.0 0.0 - death.attack.magic
+7 minecraft:generic 6.0 0.0 - death.attack.generic
+0 minecraft:stalagmite 3.5 0.0 minecraft:twisting_vines_plant death.attack.stalagmite
+new
+101 minecraft:stalagmite 11.0 0.0 - death.attack.stalagmite
+11 minecraft:stalagmite 4.5 2.0 - death.attack.stalagmite
+14 minecraft:cactus 6.5 0.0 minecraft:stone death.attack.cactus
+27 minecraft:stalagmite 10.0 0.0 minecraft:oak_trapdoor death.attack.stalagmite
+101 minecraft:generic 0.0 0.0 - death.attack.generic
+new
+102 minecraft:generic 0.5 11.0 - death.attack.generic
+15 minecraft:magic 4.5 5.0 - death.attack.magic
+11 minecraft:generic 6.5 0.0 - death.attack.generic
+13 minecraft:stalagmite 5.5 7.5 - death.attack.stalagmite
+37 minecraft:stalagmite 4.0 5.5 - death.attack.stalagmite
+new
+2 minecraft:stalagmite 5.5 2.0 - death.attack.stalagmite
+6 minecraft:fall 11.0 0.0 - death.attack.fall
+21 minecraft:fall 9.0 0.0 - death.attack.fall
+28 minecraft:magic 10.5 2.5 minecraft:oak_trapdoor death.attack.magic
+5 minecraft:stalagmite 7.0 4.0 - death.attack.stalagmite
+new
+32 minecraft:generic 7.5 0.0 - death.attack.generic
+100 minecraft:stalagmite 5.5 11.0 - death.attack.stalagmite
+31 minecraft:magic 4.0 0.0 minecraft:weeping_vines_plant death.attack.magic
+4 minecraft:fall 11.0 0.5 - death.fell.killer
+6 minecraft:stalagmite 3.5 11.5 - death.attack.stalagmite
+new
+8 minecraft:stalagmite 6.5 5.5 minecraft:ladder death.attack.stalagmite
+8 minecraft:stalagmite 5.5 0.0 minecraft:weeping_vines_plant death.attack.stalagmite
+16 minecraft:cactus 6.0 2.0 minecraft:vine death.attack.cactus
+24 minecraft:stalagmite 10.5 5.0 - death.attack.stalagmite
+11 minecraft:stalagmite 10.0 10.0 - death.attack.stalagmite
+new
+1 minecraft:fall 4.0 2.5 - death.attack.fall
+27 minecraft:cactus 9.5 0.0 - death.attack.cactus
+24 minecraft:cactus 9.5 0.0 minecraft:twisting_vines death.attack.cactus
+100 minecraft:magic 2.5 8.5 - death.attack.magic
+15 minecraft:fall 1.5 9.0 minecraft:vine death.fell.killer
+new
+36 minecraft:cactus 9.5 0.0 - death.attack.cactus
+34 minecraft:stalagmite 7.0 11.5 - death.attack.stalagmite
+7 minecraft:generic 11.0 0.0 minecraft:twisting_vines_plant death.attack.generic
+8 minecraft:generic 7.5 0.0 minecraft:ladder death.attack.generic
+4 minecraft:stalagmite 2.5 7.5 minecraft:twisting_vines_plant death.attack.stalagmite
+new
+21 minecraft:stalagmite 7.0 7.5 - death.attack.stalagmite
+32 minecraft:fall 5.0 9.0 minecraft:iron_trapdoor death.fell.accident.generic
+10 minecraft:fall 3.0 6.5 - death.fell.accident.generic
+14 minecraft:fall 4.5 0.0 - death.fell.accident.generic
+100 minecraft:generic 5.5 8.0 - death.attack.generic
+new
+37 minecraft:stalagmite 0.5 4.5 minecraft:stone death.attack.stalagmite
+21 minecraft:magic 3.5 11.0 - death.attack.magic
+102 minecraft:cactus 10.0 2.0 - death.attack.cactus
+100 minecraft:generic 0.0 7.0 - death.attack.generic
+19 minecraft:fall 3.5 0.0 - death.attack.fall
+new
+16 minecraft:fall 4.5 5.0 - death.attack.fall
+3 minecraft:cactus 6.0 1.5 - death.attack.cactus
+34 minecraft:stalagmite 2.5 3.0 - death.attack.stalagmite
+9 minecraft:cactus 7.0 9.0 - death.attack.cactus
+22 minecraft:stalagmite 7.0 0.0 - death.attack.stalagmite
+new
+14 minecraft:fall 9.5 1.5 minecraft:twisting_vines death.fell.accident.twisting_vines
+28 minecraft:stalagmite 8.0 11.5 - death.attack.stalagmite
+36 minecraft:stalagmite 4.0 0.0 - death.attack.stalagmite
+101 minecraft:fall 4.5 0.0 - death.attack.fall
+1 minecraft:magic 1.0 11.0 minecraft:twisting_vines death.attack.magic
+new
+36 minecraft:magic 7.0 0.0 - death.attack.magic
+101 minecraft:fall 1.0 1.0 - death.attack.fall
+28 minecraft:fall 5.5 3.5 minecraft:oak_trapdoor death.fell.accident.ladder
+20 minecraft:fall 9.5 0.0 - death.fell.accident.ladder
+23 minecraft:generic 6.0 9.0 - death.attack.generic
+new
+4 minecraft:stalagmite 4.5 3.0 - death.attack.stalagmite
+25 minecraft:stalagmite 10.5 0.0 - death.attack.stalagmite
+34 minecraft:magic 8.0 8.0 - death.attack.magic
+0 minecraft:generic 2.0 0.5 minecraft:vine death.attack.generic
+9 minecraft:magic 11.5 0.0 - death.attack.magic
+new
+1 minecraft:stalagmite 2.5 0.0 - death.attack.stalagmite
+100 minecraft:stalagmite 2.5 0.0 - death.attack.stalagmite
+20 minecraft:stalagmite 9.5 10.5 minecraft:scaffolding death.attack.stalagmite
+11 minecraft:fall 4.5 4.0 minecraft:stone death.fell.accident.generic
+38 minecraft:cactus 5.5 3.5 minecraft:twisting_vines death.attack.cactus
+new
+37 minecraft:stalagmite 10.0 8.5 - death.attack.stalagmite
+2 minecraft:magic 11.5 0.0 - death.attack.magic
+2 minecraft:stalagmite 4.5 0.0 - death.attack.stalagmite
+20 minecraft:magic 3.0 2.0 - death.attack.magic
+37 minecraft:generic 1.5 2.0 minecraft:scaffolding death.attack.generic
+new
+20 minecraft:stalagmite 4.0 0.0 - death.attack.stalagmite
+2 minecraft:stalagmite 7.0 6.0 - death.attack.stalagmite
+0 minecraft:stalagmite 11.0 0.0 - death.attack.stalagmite
+10 minecraft:fall 10.5 0.0 - death.fell.accident.generic
+99 minecraft:stalagmite 8.0 0.0 - death.attack.stalagmite
+new
+1 minecraft:fall 7.0 7.5 - death.fell.accident.generic
+15 minecraft:cactus 10.0 2.0 minecraft:iron_trapdoor death.attack.cactus
+3 minecraft:stalagmite 6.0 2.0 - death.attack.stalagmite
+100 minecraft:magic 3.5 0.0 - death.attack.magic
+33 minecraft:stalagmite 9.5 0.0 minecraft:twisting_vines_plant death.attack.stalagmite
+new
+29 minecraft:fall 9.0 4.0 - death.attack.fall
+28 minecraft:stalagmite 0.5 9.0 - death.attack.stalagmite
+17 minecraft:stalagmite 4.5 4.5 - death.attack.stalagmite
+3 minecraft:fall 7.5 7.5 - death.fell.accident.generic
+18 minecraft:generic 4.0 0.0 - death.attack.generic
+new
+14 minecraft:stalagmite 5.0 0.0 - death.attack.stalagmite
+8 minecraft:stalagmite 6.0 0.0 minecraft:weeping_vines death.attack.stalagmite
+7 minecraft:stalagmite 10.0 2.5 minecraft:weeping_vines death.attack.stalagmite
+24 minecraft:fall 4.5 0.0 minecraft:ladder death.fell.accident.weeping_vines
+30 minecraft:magic 4.0 0.0 - death.attack.magic
+new
+27 minecraft:cactus 0.5 2.5 - death.attack.cactus
+31 minecraft:fall 0.0 0.0 - death.attack.fall
+13 minecraft:stalagmite 0.5 0.0 - death.attack.stalagmite
+14 minecraft:fall 0.5 1.0 - death.attack.fall
+14 minecraft:cactus 0.5 1.5 - death.attack.cactus
+new
+99 minecraft:cactus 9.0 4.0 minecraft:iron_trapdoor death.attack.cactus
+36 minecraft:stalagmite 1.5 8.5 - death.attack.stalagmite
+13 minecraft:stalagmite 6.5 0.0 minecraft:scaffolding death.attack.stalagmite
+10 minecraft:generic 1.5 7.0 minecraft:iron_trapdoor death.attack.generic
+26 minecraft:magic 6.5 0.5 - death.attack.magic
+new
+100 minecraft:stalagmite 10.5 7.5 - death.attack.stalagmite
+29 minecraft:fall 11.5 4.5 minecraft:weeping_vines_plant death.fell.accident.generic
+10 minecraft:magic 2.5 10.0 - death.attack.magic
+4 minecraft:stalagmite 3.5 0.0 - death.attack.stalagmite
+36 minecraft:stalagmite 4.5 6.0 - death.attack.stalagmite
+new
+21 minecraft:fall 7.5 4.5 minecraft:stone death.fell.accident.other_climbable
+3 minecraft:generic 2.0 7.5 minecraft:oak_trapdoor death.attack.generic
+28 minecraft:fall 6.0 0.0 minecraft:ladder death.fell.accident.other_climbable
+36 minecraft:generic 7.0 0.0 - death.attack.generic
+6 minecraft:stalagmite 10.0 11.0 - death.attack.stalagmite
+new
+30 minecraft:fall 1.5 0.0 - death.attack.fall
+34 minecraft:magic 7.5 7.0 - death.attack.magic
+22 minecraft:cactus 4.0 0.0 - death.attack.cactus
+5 minecraft:fall 2.5 0.0 - death.attack.fall
+36 minecraft:fall 8.0 11.0 - death.fell.accident.generic
+new
+20 minecraft:stalagmite 7.5 3.0 - death.attack.stalagmite
+19 minecraft:stalagmite 8.5 6.5 minecraft:oak_trapdoor death.attack.stalagmite
+22 minecraft:fall 1.5 2.0 minecraft:scaffolding death.fell.accident.generic
+24 minecraft:stalagmite 8.0 11.0 - death.attack.stalagmite
+0 minecraft:magic 8.5 10.5 - death.attack.magic
+new
+26 minecraft:cactus 1.5 4.0 - death.attack.cactus
+28 minecraft:magic 11.5 2.5 minecraft:twisting_vines_plant death.attack.magic
+19 minecraft:cactus 5.0 5.0 - death.attack.cactus
+3 minecraft:generic 11.0 0.0 - death.attack.generic
+28 minecraft:fall 8.5 3.0 - death.fell.killer
+new
+6 minecraft:cactus 11.0 0.0 - death.attack.cactus
+18 minecraft:fall 3.0 0.0 - death.attack.fall
+32 minecraft:fall 4.0 0.0 - death.attack.fall
+38 minecraft:fall 3.0 0.0 minecraft:iron_trapdoor death.attack.fall
+28 minecraft:fall 6.0 3.5 - death.attack.fall
+new
+24 minecraft:generic 8.5 2.5 - death.attack.generic
+3 minecraft:stalagmite 7.5 4.0 minecraft:weeping_vines death.attack.stalagmite
+9 minecraft:stalagmite 8.5 0.0 minecraft:weeping_vines death.attack.stalagmite
+33 minecraft:fall 4.0 0.0 - death.fell.accident.weeping_vines
+5 minecraft:stalagmite 7.5 9.0 - death.attack.stalagmite
+new
+32 minecraft:stalagmite 3.5 6.5 - death.attack.stalagmite
+101 minecraft:fall 6.0 6.5 - death.fell.accident.generic
+26 minecraft:fall 2.0 5.0 - death.fell.accident.generic
+39 minecraft:fall 4.0 0.0 - death.fell.accident.generic
+7 minecraft:stalagmite 9.0 6.5 - death.attack.stalagmite
+new
+29 minecraft:stalagmite 4.0 0.0 - death.attack.stalagmite
+21 minecraft:stalagmite 5.0 11.0 - death.attack.stalagmite
+3 minecraft:cactus 9.0 0.0 minecraft:ladder death.attack.cactus
+28 minecraft:fall 5.0 4.0 - death.fell.accident.generic
+28 minecraft:fall 3.5 8.5 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.generic
+new
+33 minecraft:stalagmite 9.5 0.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+28 minecraft:stalagmite 1.0 9.5 minecraft:vine death.attack.stalagmite
+18 minecraft:stalagmite 11.0 0.0 minecraft:ladder death.attack.stalagmite
+15 minecraft:fall 10.0 1.5 minecraft:weeping_vines_plant death.fell.accident.ladder
+10 minecraft:stalagmite 0.5 6.0 - death.attack.stalagmite
+new
+16 minecraft:fall 11.5 0.0 minecraft:iron_trapdoor death.fell.accident.ladder
+13 minecraft:magic 10.5 2.5 minecraft:iron_trapdoor death.attack.magic
+14 minecraft:stalagmite 4.5 5.0 - death.attack.stalagmite
+31 minecraft:stalagmite 4.0 7.0 minecraft:ladder death.attack.stalagmite
+34 minecraft:generic 5.5 3.0 minecraft:stone death.attack.generic
+new
+24 minecraft:generic 4.5 2.5 - death.attack.generic
+24 minecraft:generic 5.5 0.0 - death.attack.generic
+12 minecraft:generic 11.0 0.0 - death.attack.generic
+100 minecraft:magic 9.0 4.0 - death.attack.magic
+3 minecraft:stalagmite 0.5 5.5 - death.attack.stalagmite
+new
+26 minecraft:fall 10.5 6.0 minecraft:scaffolding death.fell.accident.scaffolding
+39 minecraft:stalagmite 10.0 0.0 - death.attack.stalagmite
+11 minecraft:stalagmite 8.0 9.0 - death.attack.stalagmite
+16 minecraft:stalagmite 7.0 2.0 - death.attack.stalagmite
+100 minecraft:fall 5.5 5.0 - death.fell.accident.generic
+new
+18 minecraft:fall 9.5 0.0 - death.attack.fall
+17 minecraft:fall 5.0 0.0 - death.attack.fall
+100 minecraft:fall 3.5 10.5 - death.fell.accident.generic
+29 minecraft:stalagmite 9.5 8.5 minecraft:iron_trapdoor death.attack.stalagmite
+26 minecraft:stalagmite 7.0 0.0 - death.attack.stalagmite
+new
+35 minecraft:stalagmite 4.5 0.5 minecraft:scaffolding death.attack.stalagmite
+25 minecraft:magic 7.5 5.5 - death.attack.magic
+22 minecraft:cactus 3.5 4.0 minecraft:scaffolding death.attack.cactus
+26 minecraft:stalagmite 6.5 0.0 - death.attack.stalagmite
+27 minecraft:fall 4.5 8.0 - death.fell.accident.generic
+new
+15 minecraft:stalagmite 10.0 11.5 minecraft:oak_trapdoor death.attack.stalagmite
+25 minecraft:fall 7.0 0.0 - death.fell.accident.ladder
+34 minecraft:cactus 0.0 8.0 - death.attack.cactus
+33 minecraft:cactus 11.0 0.0 minecraft:twisting_vines death.attack.cactus
+26 minecraft:cactus 6.0 0.0 - death.attack.cactus
+new
+9 minecraft:fall 3.0 10.5 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.ladder
+19 minecraft:stalagmite 7.5 10.0 minecraft:weeping_vines_plant death.attack.stalagmite
+2 minecraft:fall 8.0 0.0 minecraft:weeping_vines_plant death.fell.accident.ladder
+99 minecraft:fall 8.0 4.5 minecraft:weeping_vines death.fell.accident.ladder
+20 minecraft:generic 7.0 0.0 - death.attack.generic
+new
+10 minecraft:stalagmite 5.0 0.0 - death.attack.stalagmite
+1 minecraft:stalagmite 11.0 5.5 - death.attack.stalagmite
+20 minecraft:stalagmite 2.5 0.0 minecraft:iron_trapdoor death.attack.stalagmite
+22 minecraft:fall 7.5 9.0 - death.fell.accident.ladder
+28 minecraft:generic 3.5 2.0 minecraft:twisting_vines_plant death.attack.generic
+new
+11 minecraft:stalagmite 5.5 0.0 - death.attack.stalagmite
+18 minecraft:stalagmite 1.5 0.0 - death.attack.stalagmite
+27 minecraft:fall 0.5 0.0 - death.attack.fall
+0 minecraft:fall 7.5 9.0 - death.fell.accident.generic
+30 minecraft:generic 6.0 1.0 - death.attack.generic
+new
+101 minecraft:fall 0.0 8.5 - death.fell.accident.generic
+5 minecraft:generic 10.5 8.5 minecraft:weeping_vines death.attack.generic
+7 minecraft:stalagmite 8.5 4.0 - death.attack.stalagmite
+25 minecraft:fall 6.0 3.0 - death.fell.accident.generic
+32 minecraft:magic 8.0 5.5 - death.attack.magic
+new
+10 minecraft:fall 2.5 5.5 - death.fell.accident.generic
+37 minecraft:cactus 9.5 0.0 - death.attack.cactus
+33 minecraft:stalagmite 5.0 0.0 - death.attack.stalagmite
+10 minecraft:cactus 3.0 0.0 - death.attack.cactus
+23 minecraft:fall 3.0 5.5 - death.fell.accident.generic
+new
+0 minecraft:stalagmite 11.5 9.5 - death.attack.stalagmite
+37 minecraft:stalagmite 0.0 4.0 - death.attack.stalagmite
+29 minecraft:generic 0.5 3.5 minecraft:weeping_vines death.attack.generic
+22 minecraft:magic 3.5 0.0 - death.attack.magic
+30 minecraft:stalagmite 5.5 9.5 - death.attack.stalagmite
+new
+102 minecraft:magic 5.0 5.5 - death.attack.magic
+36 minecraft:magic 8.0 6.5 - death.attack.magic
+8 minecraft:fall 5.0 0.5 - death.attack.fall
+17 minecraft:generic 6.5 11.5 - death.attack.generic
+37 minecraft:stalagmite 9.5 0.0 - death.attack.stalagmite
+new
+10 minecraft:stalagmite 3.0 0.0 - death.attack.stalagmite
+11 minecraft:fall 4.0 5.5 minecraft:twisting_vines death.fell.accident.generic
+6 minecraft:fall 11.0 0.0 minecraft:iron_trapdoor death.fell.accident.generic
+35 minecraft:stalagmite 8.0 6.5 - death.attack.stalagmite
+6 minecraft:stalagmite 9.5 1.0 - death.attack.stalagmite
+new
+10 minecraft:fall 6.5 8.0 - death.fell.accident.generic
+38 minecraft:stalagmite 2.5 0.0 - death.attack.stalagmite
+2 minecraft:stalagmite 11.0 4.5 - death.attack.stalagmite
+29 minecraft:stalagmite 9.0 5.0 minecraft:scaffolding death.attack.stalagmite
+31 minecraft:generic 2.5 5.5 minecraft:weeping_vines_plant death.attack.generic
+new
+3 minecraft:generic 2.5 1.0 - death.attack.generic
+25 minecraft:fall 7.0 4.0 - death.attack.fall
+36 minecraft:cactus 11.5 8.0 - death.attack.cactus
+17 minecraft:generic 2.0 10.0 - death.attack.generic
+100 minecraft:stalagmite 6.5 0.0 - death.attack.stalagmite
+new
+15 minecraft:stalagmite 0.5 11.5 - death.attack.stalagmite
+102 minecraft:stalagmite 5.5 8.0 - death.attack.stalagmite
+101 minecraft:fall 8.0 0.0 - death.attack.fall
+26 minecraft:fall 9.0 4.5 - death.attack.fall
+17 minecraft:fall 4.5 0.0 - death.attack.fall
+new
+36 minecraft:stalagmite 3.5 0.0 - death.attack.stalagmite
+100 minecraft:cactus 3.5 4.0 - death.attack.cactus
+0 minecraft:magic 7.0 9.5 minecraft:stone death.attack.magic
+11 minecraft:magic 11.0 0.0 minecraft:twisting_vines death.attack.magic
+2 minecraft:cactus 7.5 5.5 - death.attack.cactus
+new
+5 minecraft:fall 9.0 9.0 - death.fell.accident.generic
+28 minecraft:generic 3.5 0.0 - death.attack.generic
+23 minecraft:fall 10.0 5.5 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.generic
+3 minecraft:stalagmite 7.5 11.0 - death.attack.stalagmite
+0 minecraft:fall 6.0 7.5 - death.fell.accident.ladder
+new
+29 minecraft:fall 3.5 6.5 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.ladder
+8 minecraft:stalagmite 0.0 0.0 - death.attack.stalagmite
+26 minecraft:stalagmite 0.0 0.0 minecraft:twisting_vines_plant death.attack.stalagmite
+5 minecraft:stalagmite 2.5 9.0 - death.attack.stalagmite
+23 minecraft:fall 8.0 9.5 - death.fell.accident.generic
+new
+39 minecraft:cactus 2.0 2.5 - death.attack.cactus
+101 minecraft:fall 6.0 7.5 - death.fell.accident.generic
+100 minecraft:stalagmite 2.0 2.0 - death.attack.stalagmite
+31 minecraft:stalagmite 6.0 10.5 - death.attack.stalagmite
+11 minecraft:generic 10.0 4.5 - death.attack.generic
+new
+19 minecraft:fall 3.5 7.0 - death.fell.accident.generic
+39 minecraft:fall 9.0 3.5 - death.fell.accident.generic
+31 minecraft:fall 5.5 0.0 - death.fell.accident.generic
+37 minecraft:stalagmite 8.0 11.0 minecraft:stone death.attack.stalagmite
+33 minecraft:cactus 3.5 7.0 - death.attack.cactus
+new
+16 minecraft:fall 8.5 0.0 - death.attack.fall
+20 minecraft:stalagmite 8.0 0.0 - death.attack.stalagmite
+6 minecraft:stalagmite 3.5 0.0 - death.attack.stalagmite
+32 minecraft:generic 7.5 6.0 - death.attack.generic
+2 minecraft:stalagmite 1.0 9.5 - death.attack.stalagmite
+new
+35 minecraft:stalagmite 2.0 0.0 minecraft:iron_trapdoor death.attack.stalagmite
+4 minecraft:stalagmite 6.5 0.0 minecraft:vine death.attack.stalagmite
+11 minecraft:stalagmite 0.0 0.0 - death.attack.stalagmite
+34 minecraft:cactus 9.0 5.5 - death.attack.cactus
+16 minecraft:stalagmite 6.0 3.0 - death.attack.stalagmite
+new
+31 minecraft:cactus 10.5 0.0 - death.attack.cactus
+99 minecraft:magic 5.5 8.0 - death.attack.magic
+101 minecraft:stalagmite 1.5 10.0 - death.attack.stalagmite
+24 minecraft:stalagmite 4.5 6.5 - death.attack.stalagmite
+1 minecraft:fall 6.5 8.5 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.generic
+new
+11 minecraft:fall 3.0 6.0 - death.fell.accident.generic
+37 minecraft:fall 10.0 2.0 minecraft:weeping_vines_plant death.fell.accident.generic
+31 minecraft:stalagmite 11.0 3.0 minecraft:twisting_vines death.attack.stalagmite
+14 minecraft:stalagmite 10.0 4.5 - death.attack.stalagmite
+31 minecraft:fall 7.5 0.0 - death.fell.accident.generic
+new
+38 minecraft:fall 3.5 9.5 - death.fell.accident.generic
+1 minecraft:cactus 0.5 0.0 - death.attack.cactus
+34 minecraft:fall 10.0 4.5 - death.fell.accident.generic
+9 minecraft:stalagmite 0.0 10.0 - death.attack.stalagmite
+6 minecraft:generic 1.5 0.0 - death.attack.generic
+new
+13 minecraft:fall 10.5 0.5 - death.attack.fall
+21 minecraft:stalagmite 3.5 8.5 - death.attack.stalagmite
+19 minecraft:stalagmite 4.0 4.0 minecraft:stone death.attack.stalagmite
+5 minecraft:stalagmite 4.5 5.0 - death.attack.stalagmite
+4 minecraft:fall 5.0 11.0 - death.fell.accident.generic
+new
+4 minecraft:fall 4.0 0.0 - death.attack.fall
+25 minecraft:generic 2.0 2.5 - death.attack.generic
+28 minecraft:fall 5.5 9.5 minecraft:twisting_vines_plant death.fell.killer
+99 minecraft:cactus 2.5 6.0 minecraft:twisting_vines_plant death.attack.cactus
+99 minecraft:stalagmite 1.0 10.0 - death.attack.stalagmite
+new
+36 minecraft:magic 9.0 0.0 - death.attack.magic
+102 minecraft:stalagmite 0.5 11.0 - death.attack.stalagmite
+32 minecraft:fall 0.5 9.0 - death.fell.accident.generic
+24 minecraft:stalagmite 9.5 10.5 minecraft:scaffolding death.attack.stalagmite
+22 minecraft:stalagmite 6.5 9.5 minecraft:vine death.attack.stalagmite
+new
+9 minecraft:fall 9.0 3.5 - death.attack.fall
+19 minecraft:stalagmite 11.0 6.5 - death.attack.stalagmite
+1 minecraft:stalagmite 8.5 2.5 - death.attack.stalagmite
+4 minecraft:stalagmite 7.5 7.0 minecraft:weeping_vines death.attack.stalagmite
+38 minecraft:stalagmite 9.0 0.0 minecraft:vine death.attack.stalagmite
+new
+32 minecraft:stalagmite 9.5 2.5 - death.attack.stalagmite
+8 minecraft:fall 3.0 0.0 - death.attack.fall
+31 minecraft:stalagmite 11.0 8.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.stalagmite
+33 minecraft:magic 0.0 2.0 minecraft:twisting_vines_plant death.attack.magic
+8 minecraft:stalagmite 11.5 1.0 - death.attack.stalagmite
+new
+14 minecraft:stalagmite 1.0 2.0 - death.attack.stalagmite
+28 minecraft:stalagmite 0.0 0.0 - death.attack.stalagmite
+16 minecraft:stalagmite 7.5 0.0 - death.attack.stalagmite
+38 minecraft:fall 5.0 6.5 - death.fell.accident.generic
+101 minecraft:fall 9.5 2.0 - death.attack.fall
+new
+14 minecraft:stalagmite 1.5 0.0 minecraft:twisting_vines_plant death.attack.stalagmite
+30 minecraft:stalagmite 1.0 0.0 - death.attack.stalagmite
+19 minecraft:fall 0.0 9.0 - death.fell.accident.generic
+101 minecraft:fall 1.5 8.0 - death.fell.accident.generic
+21 minecraft:cactus 3.0 7.5 - death.attack.cactus
+new
+0 minecraft:fall 6.5 3.5 minecraft:stone death.fell.accident.other_climbable
+31 minecraft:stalagmite 10.0 0.0 - death.attack.stalagmite
+20 minecraft:fall 2.5 10.5 minecraft:weeping_vines_plant death.fell.accident.generic
+102 minecraft:fall 9.5 4.5 - death.attack.fall
+14 minecraft:generic 5.5 0.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.generic
+new
+99 minecraft:cactus 3.0 8.5 - death.attack.cactus
+23 minecraft:generic 1.0 7.5 minecraft:vine death.attack.generic
+14 minecraft:fall 3.0 4.0 minecraft:oak_trapdoor death.attack.fall
+99 minecraft:fall 5.5 0.0 minecraft:waxed_oxidized_copper_trapdoor death.fell.accident.ladder
+11 minecraft:fall 4.0 0.0 minecraft:oak_trapdoor death.fell.accident.ladder
+new
+23 minecraft:stalagmite 1.5 8.0 - death.attack.stalagmite
+38 minecraft:stalagmite 9.5 9.0 - death.attack.stalagmite
+19 minecraft:fall 6.0 0.0 - death.fell.accident.generic
+22 minecraft:stalagmite 3.0 5.0 - death.attack.stalagmite
+101 minecraft:stalagmite 2.5 0.5 minecraft:stone death.attack.stalagmite
+new
+10 minecraft:cactus 5.5 0.0 - death.attack.cactus
+0 minecraft:fall 5.0 7.0 minecraft:vine death.fell.killer
+4 minecraft:fall 2.5 0.0 minecraft:vine death.fell.killer
+36 minecraft:stalagmite 0.5 6.0 - death.attack.stalagmite
+34 minecraft:fall 5.0 0.0 - death.fell.killer
+new
+12 minecraft:magic 0.5 10.0 - death.attack.magic
+12 minecraft:stalagmite 3.0 5.5 - death.attack.stalagmite
+1 minecraft:generic 11.5 10.5 - death.attack.generic
+12 minecraft:cactus 11.5 11.0 - death.attack.cactus
+5 minecraft:fall 2.0 7.5 - death.fell.killer
+new
+24 minecraft:stalagmite 11.0 5.0 - death.attack.stalagmite
+35 minecraft:stalagmite 2.5 9.5 - death.attack.stalagmite
+102 minecraft:cactus 10.5 4.0 - death.attack.cactus
+101 minecraft:fall 6.5 9.0 - death.fell.accident.generic
+16 minecraft:stalagmite 9.5 1.0 - death.attack.stalagmite
+new
+4 minecraft:cactus 0.5 2.0 - death.attack.cactus
+8 minecraft:generic 9.5 0.0 minecraft:waxed_oxidized_copper_trapdoor death.attack.generic
+13 minecraft:fall 11.0 0.0 - death.fell.killer
+18 minecraft:cactus 6.0 0.0 minecraft:scaffolding death.attack.cactus
+11 minecraft:fall 8.0 0.0 - death.fell.killer
+new
+28 minecraft:fall 3.0 0.0 minecraft:stone death.attack.fall
+18 minecraft:stalagmite 11.5 1.5 minecraft:vine death.attack.stalagmite
+0 minecraft:generic 8.0 0.0 - death.attack.generic
+31 minecraft:generic 9.5 0.0 - death.attack.generic
+101 minecraft:cactus 11.0 0.0 minecraft:ladder death.attack.cactus
+new
+21 minecraft:stalagmite 6.0 0.0 minecraft:ladder death.attack.stalagmite
+2 minecraft:generic 10.5 7.5 - death.attack.generic
+10 minecraft:fall 3.0 0.0 - death.fell.accident.ladder
+99 minecraft:fall 5.5 5.5 - death.fell.accident.generic
+35 minecraft:stalagmite 1.5 0.0 minecraft:ladder death.attack.stalagmite
+new
+100 minecraft:stalagmite 9.5 4.0 minecraft:ladder death.attack.stalagmite
+16 minecraft:stalagmite 3.0 8.5 - death.attack.stalagmite
+38 minecraft:stalagmite 10.0 9.5 - death.attack.stalagmite
+7 minecraft:stalagmite 2.5 3.0 - death.attack.stalagmite
+101 minecraft:fall 1.5 0.0 minecraft:weeping_vines_plant death.attack.fall
+new
+22 minecraft:fall 4.0 0.0 minecraft:twisting_vines_plant death.attack.fall
+32 minecraft:fall 8.5 6.5 - death.fell.accident.twisting_vines
+5 minecraft:magic 3.0 0.0 minecraft:ladder death.attack.magic
+9 minecraft:generic 7.5 9.0 - death.attack.generic
+100 minecraft:magic 0.0 0.0 - death.attack.magic
+new
+16 minecraft:cactus 9.0 4.0 minecraft:vine death.attack.cactus
+8 minecraft:fall 11.0 10.5 minecraft:scaffolding death.fell.killer
+8 minecraft:fall 9.0 6.5 minecraft:weeping_vines_plant death.fell.killer
+35 minecraft:cactus 6.5 0.0 minecraft:twisting_vines_plant death.attack.cactus
+33 minecraft:stalagmite 6.5 0.0 - death.attack.stalagmite
+new
+4 minecraft:stalagmite 0.0 4.0 - death.attack.stalagmite
+6 minecraft:fall 0.0 0.0 - death.attack.fall
+101 minecraft:cactus 4.5 1.0 minecraft:stone death.attack.cactus
+32 minecraft:stalagmite 8.0 10.0 - death.attack.stalagmite
+0 minecraft:stalagmite 5.0 0.0 - death.attack.stalagmite
+new
+9 minecraft:fall 8.0 7.0 - death.fell.accident.generic
+11 minecraft:cactus 9.0 0.0 - death.attack.cactus
+12 minecraft:stalagmite 0.5 10.5 - death.attack.stalagmite
+3 minecraft:stalagmite 7.0 8.5 - death.attack.stalagmite
+99 minecraft:magic 9.5 7.0 - death.attack.magic
+new
+21 minecraft:stalagmite 2.5 1.0 minecraft:scaffolding death.attack.stalagmite
+29 minecraft:fall 0.5 3.5 minecraft:ladder death.attack.fall
+10 minecraft:magic 8.0 0.0 minecraft:twisting_vines death.attack.magic
+2 minecraft:stalagmite 8.0 2.5 - death.attack.stalagmite
+15 minecraft:cactus 4.5 0.0 - death.attack.cactus
+new
+99 minecraft:magic 1.0 0.0 minecraft:iron_trapdoor death.attack.magic
+7 minecraft:fall 4.0 5.5 minecraft:oak_trapdoor death.fell.killer
+7 minecraft:cactus 9.0 1.5 - death.attack.cactus
+100 minecraft:cactus 11.0 0.0 - death.attack.cactus
+17 minecraft:fall 1.5 0.0 - death.fell.killer
+new
+36 minecraft:cactus 2.0 7.5 - death.attack.cactus
+23 minecraft:stalagmite 11.0 0.0 - death.attack.stalagmite
+6 minecraft:cactus 10.0 4.5 - death.attack.cactus
+28 minecraft:stalagmite 3.5 7.0 - death.attack.stalagmite
+36 minecraft:stalagmite 0.0 9.0 minecraft:scaffolding death.attack.stalagmite
+new
+99 minecraft:magic 1.0 1.0 minecraft:scaffolding death.attack.magic
+33 minecraft:stalagmite 7.5 0.0 - death.attack.stalagmite
+33 minecraft:magic 0.5 0.0 - death.attack.magic
+1 minecraft:stalagmite 0.5 7.0 - death.attack.stalagmite
+25 minecraft:stalagmite 3.0 8.0 - death.attack.stalagmite
+new
+31 minecraft:fall 6.5 4.5 - death.attack.fall
+15 minecraft:cactus 4.0 0.5 - death.attack.cactus
+8 minecraft:fall 7.0 9.0 - death.fell.killer
+16 minecraft:fall 10.0 3.5 minecraft:oak_trapdoor death.fell.killer
+18 minecraft:fall 10.0 0.0 - death.fell.killer
+new
+13 minecraft:stalagmite 1.5 8.0 - death.attack.stalagmite
+101 minecraft:fall 3.0 11.0 - death.fell.accident.generic
+20 minecraft:fall 4.5 5.5 - death.fell.accident.generic
+21 minecraft:cactus 8.5 0.0 - death.attack.cactus
+11 minecraft:stalagmite 1.5 4.0 - death.attack.stalagmite
+new
+11 minecraft:stalagmite 0.5 0.0 - death.attack.stalagmite
+25 minecraft:magic 3.5 8.0 - death.attack.magic
+10 minecraft:stalagmite 8.5 0.0 - death.attack.stalagmite
+19 minecraft:fall 7.0 0.0 - death.attack.fall
+13 minecraft:fall 4.5 2.5 minecraft:vine death.attack.fall
+new
+22 minecraft:stalagmite 0.5 0.0 minecraft:twisting_vines_plant death.attack.stalagmite
+27 minecraft:cactus 4.0 0.0 - death.attack.cactus
+0 minecraft:fall 0.0 3.0 - death.attack.fall
+5 minecraft:fall 7.5 0.0 - death.attack.fall
+31 minecraft:magic 7.0 0.0 - death.attack.magic
+new
+18 minecraft:fall 11.0 0.0 minecraft:iron_trapdoor death.fell.accident.ladder
+15 minecraft:fall 4.5 5.5 minecraft:vine death.fell.accident.ladder
+0 minecraft:magic 3.5 6.0 minecraft:twisting_vines_plant death.attack.magic
+3 minecraft:cactus 1.5 0.0 - death.attack.cactus
+17 minecraft:fall 8.0 0.0 - death.fell.accident.ladder
+new
+32 minecraft:fall 8.5 0.0 - death.attack.fall
+11 minecraft:fall 11.0 4.5 minecraft:scaffolding death.fell.accident.scaffolding
+34 minecraft:generic 4.0 6.0 - death.attack.generic
+100 minecraft:stalagmite 8.5 8.5 - death.attack.stalagmite
+22 minecraft:stalagmite 8.0 1.5 - death.attack.stalagmite
+new
+4 minecraft:fall 6.0 0.0 - death.attack.fall
+1 minecraft:stalagmite 10.0 10.0 - death.attack.stalagmite
+22 minecraft:fall 9.5 11.0 - death.fell.accident.generic
+16 minecraft:stalagmite 7.0 2.0 minecraft:ladder death.attack.stalagmite
+28 minecraft:fall 0.5 0.0 - death.fell.accident.generic
+new
+24 minecraft:stalagmite 10.5 2.5 - death.attack.stalagmite
+2 minecraft:stalagmite 0.5 0.0 - death.attack.stalagmite
+35 minecraft:fall 8.5 7.5 - death.fell.accident.generic
+8 minecraft:stalagmite 5.5 1.0 - death.attack.stalagmite
+35 minecraft:fall 6.5 0.0 - death.fell.accident.generic
+new
+19 minecraft:magic 10.0 8.0 - death.attack.magic
+17 minecraft:stalagmite 1.0 0.0 minecraft:weeping_vines death.attack.stalagmite
+3 minecraft:stalagmite 2.5 8.0 - death.attack.stalagmite
+21 minecraft:fall 5.5 0.0 - death.fell.accident.weeping_vines
+22 minecraft:fall 1.0 6.0 minecraft:stone death.fell.accident.weeping_vines
+new
+12 minecraft:fall 7.5 7.0 - death.fell.accident.generic
+35 minecraft:stalagmite 2.0 11.0 - death.attack.stalagmite
+8 minecraft:cactus 6.5 7.5 minecraft:waxed_oxidized_copper_trapdoor death.attack.cactus
+2 minecraft:stalagmite 3.5 4.5 - death.attack.stalagmite
+38 minecraft:fall 10.0 10.0 - death.fell.accident.generic
+new
+32 minecraft:fall 6.5 6.5 - death.fell.accident.generic
+28 minecraft:cactus 10.0 8.5 - death.attack.cactus
+7 minecraft:generic 4.5 0.0 - death.attack.generic
+24 minecraft:magic 7.5 10.5 - death.attack.magic
+35 minecraft:fall 5.0 2.0 - death.fell.accident.generic
+new
+26 minecraft:generic 8.5 9.0 - death.attack.generic
+37 minecraft:generic 11.0 3.5 - death.attack.generic
+37 minecraft:fall 0.0 10.5 - death.fell.killer
+3 minecraft:stalagmite 3.0 4.0 minecraft:twisting_vines death.attack.stalagmite
+38 minecraft:stalagmite 3.0 0.0 - death.attack.stalagmite
+new
+33 minecraft:fall 0.5 0.0 - death.attack.fall
+25 minecraft:fall 9.5 6.5 - death.fell.accident.generic
+20 minecraft:fall 7.0 0.0 - death.fell.accident.generic
+1 minecraft:fall 1.0 5.0 - death.fell.accident.generic
+30 minecraft:fall 1.0 0.0 - death.fell.accident.generic
+new
+28 minecraft:cactus 8.0 4.5 - death.attack.cactus
+12 minecraft:magic 10.5 2.0 - death.attack.magic
+23 minecraft:fall 4.0 0.0 - death.attack.fall
+100 minecraft:fall 5.0 0.0 - death.attack.fall
+14 minecraft:stalagmite 11.5 3.5 - death.attack.stalagmite
+new
+17 minecraft:stalagmite 4.0 3.0 - death.attack.stalagmite
+39 minecraft:generic 3.5 11.0 minecraft:twisting_vines death.attack.generic
+24 minecraft:cactus 7.5 5.5 - death.attack.cactus
+19 minecraft:stalagmite 8.0 0.0 - death.attack.stalagmite
+1 minecraft:magic 2.5 0.0 - death.attack.magic
+new
+2 minecraft:stalagmite 5.5 5.0 - death.attack.stalagmite
+14 minecraft:stalagmite 6.5 0.5 - death.attack.stalagmite
+5 minecraft:fall 10.0 1.5 minecraft:stone death.fell.accident.other_climbable
+100 minecraft:stalagmite 4.0 0.0 - death.attack.stalagmite
+13 minecraft:generic 6.0 0.0 - death.attack.generic
+new
+22 minecraft:magic 1.0 0.0 minecraft:oak_trapdoor death.attack.magic
+29 minecraft:stalagmite 1.5 0.0 - death.attack.stalagmite
+14 minecraft:magic 0.0 9.0 - death.attack.magic
+29 minecraft:stalagmite 11.0 4.0 minecraft:vine death.attack.stalagmite
+4 minecraft:stalagmite 6.5 11.5 - death.attack.stalagmite
+new
+12 minecraft:stalagmite 7.5 0.0 - death.attack.stalagmite
+6 minecraft:fall 9.5 10.0 minecraft:oak_trapdoor death.fell.accident.generic
+2 minecraft:stalagmite 4.0 8.5 minecraft:iron_trapdoor death.attack.stalagmite
+12 minecraft:magic 4.5 3.5 minecraft:weeping_vines death.attack.magic
+24 minecraft:fall 4.5 4.5 minecraft:weeping_vines death.fell.accident.generic
+new
+29 minecraft:cactus 5.0 2.5 - death.attack.cactus
+10 minecraft:stalagmite 8.5 7.0 - death.attack.stalagmite
+33 minecraft:fall 2.0 1.5 - death.fell.killer
+8 minecraft:stalagmite 11.5 10.5 - death.attack.stalagmite
+100 minecraft:cactus 11.5 0.0 - death.attack.cactus
+new
+101 minecraft:fall 8.5 0.0 minecraft:stone death.fell.accident.other_climbable
+27 minecraft:fall 8.5 11.0 - death.fell.accident.other_climbable
+30 minecraft:magic 8.5 2.5 - death.attack.magic
+9 minecraft:stalagmite 1.0 4.5 minecraft:iron_trapdoor death.attack.stalagmite
+28 minecraft:stalagmite 11.5 10.0 minecraft:weeping_vines_plant death.attack.stalagmite
+new
+2 minecraft:generic 0.0 10.5 - death.attack.generic
+38 minecraft:fall 7.0 10.0 - death.fell.killer
+99 minecraft:stalagmite 1.5 0.0 - death.attack.stalagmite
+27 minecraft:stalagmite 6.0 7.5 - death.attack.stalagmite
+31 minecraft:stalagmite 8.0 5.0 minecraft:weeping_vines_plant death.attack.stalagmite
+new
+33 minecraft:fall 8.5 0.5 - death.attack.fall
+101 minecraft:stalagmite 6.5 11.5 minecraft:weeping_vines death.attack.stalagmite
+37 minecraft:generic 11.5 7.5 - death.attack.generic
+101 minecraft:fall 0.5 1.5 minecraft:vine death.attack.fall
+37 minecraft:fall 2.0 1.0 - death.attack.fall
+new
+14 minecraft:fall 7.5 1.5 - death.attack.fall
+5 minecraft:fall 5.0 0.0 - death.attack.fall
+1 minecraft:stalagmite 5.0 9.0 - death.attack.stalagmite
+100 minecraft:cactus 6.5 11.0 - death.attack.cactus
+18 minecraft:stalagmite 6.0 5.0 - death.attack.stalagmite
+new
+12 minecraft:cactus 7.0 2.5 minecraft:stone death.attack.cactus
+23 minecraft:stalagmite 7.5 6.5 minecraft:oak_trapdoor death.attack.stalagmite
+16 minecraft:stalagmite 1.5 7.5 - death.attack.stalagmite
+30 minecraft:stalagmite 8.0 3.0 - death.attack.stalagmite
+11 minecraft:stalagmite 0.5 7.0 - death.attack.stalagmite
+new
+27 minecraft:stalagmite 7.5 7.0 - death.attack.stalagmite
+20 minecraft:fall 7.5 4.0 - death.fell.accident.generic
+13 minecraft:stalagmite 7.0 1.0 - death.attack.stalagmite
+101 minecraft:fall 2.5 0.0 - death.attack.fall
+1 minecraft:fall 0.5 9.0 minecraft:twisting_vines death.fell.accident.generic
+new
+30 minecraft:fall 6.0 8.5 minecraft:vine death.fell.accident.vines
+10 minecraft:fall 7.0 8.0 - death.fell.accident.vines
+21 minecraft:fall 6.0 8.0 - death.fell.accident.vines
+8 minecraft:fall 3.5 11.5 - death.fell.accident.generic
+17 minecraft:magic 10.5 8.0 minecraft:iron_trapdoor death.attack.magic
+new
+31 minecraft:fall 5.5 0.0 - death.attack.fall
+38 minecraft:stalagmite 2.0 0.0 - death.attack.stalagmite
+0 minecraft:stalagmite 10.0 8.0 - death.attack.stalagmite
+100 minecraft:cactus 3.0 8.5 - death.attack.cactus
+25 minecraft:cactus 1.0 0.0 - death.attack.cactus

@@ -1,0 +1,665 @@
+//! Item stack (`ItemStack.OPTIONAL_STREAM_CODEC`, `DataComponentPatch.STREAM_CODEC`), with only the
+//! components whose value the server knows how to write.
+
+mod schema;
+mod stack_nbt;
+mod strict;
+mod value;
+
+use blazerod_data::{DataComponentType, Item};
+
+use crate::nbt::RawNbt;
+use crate::{ByteArray, Decode, Encode, Error, Identifier, List, Reader, VarInt};
+pub use strict::{MAX_VALUE_DEPTH, Refusal};
+pub use value::Value;
+
+/// `NbtAccounter.DEFAULT_NBT_QUOTA`: what the client accepts to read of an NBT value.
+pub const COMPONENT_NBT_QUOTA: u64 = 2 * 1024 * 1024;
+
+/// What the decoded values of one stack may hold: list entries and record fields. Vanilla has
+/// no such bound, but its entries take a few bytes where a [`Value`] takes 32. At this figure
+/// the values take what the largest packet does (8 MiB). See `docs/ARCHITECTURE.md`.
+pub const MAX_STACK_VALUES: usize = 1 << 18;
+
+/// What a repeated component takes of [`MAX_STACK_VALUES`]: reading it costs time though it
+/// keeps nothing. Vanilla writes each type once, so no client of it repeats one.
+const REPEAT_VALUES: usize = 64;
+
+/// What a stack held by a component takes of [`MAX_STACK_VALUES`].
+const HELD_STACK_VALUES: usize = 8;
+
+/// The most stacks one inside the other. Vanilla has no bound on the network; gameplay reaches
+/// 16 with bundles (`BundleContents.BUNDLE_IN_BUNDLE_WEIGHT`).
+pub const MAX_NESTING: u8 = 32;
+
+/// What the decoding of one stack may still take, the stacks it holds included.
+struct Budget {
+    values: usize,
+    /// How many stacks hold the one being read.
+    depth: u8,
+}
+
+impl Budget {
+    const fn new() -> Self {
+        Self {
+            values: MAX_STACK_VALUES,
+            depth: 0,
+        }
+    }
+}
+
+/// A component added by a stack to those of its item.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Component {
+    /// A network NBT compound.
+    CustomData(Vec<u8>),
+    MaxStackSize(VarInt),
+    MaxDamage(VarInt),
+    Damage(VarInt),
+    Unbreakable,
+    ItemModel(Identifier),
+    /// (identifier in the synced registry, level).
+    Enchantments(List<(VarInt, VarInt)>),
+    RepairCost(VarInt),
+    EnchantmentGlintOverride(bool),
+    StoredEnchantments(List<(VarInt, VarInt)>),
+    /// The components described field by field.
+    Data(DataComponentType, Value),
+}
+
+impl Component {
+    #[must_use]
+    pub fn kind(&self) -> DataComponentType {
+        match self {
+            Self::CustomData(_) => DataComponentType::CUSTOM_DATA,
+            Self::MaxStackSize(_) => DataComponentType::MAX_STACK_SIZE,
+            Self::MaxDamage(_) => DataComponentType::MAX_DAMAGE,
+            Self::Damage(_) => DataComponentType::DAMAGE,
+            Self::Unbreakable => DataComponentType::UNBREAKABLE,
+            Self::ItemModel(_) => DataComponentType::ITEM_MODEL,
+            Self::Enchantments(_) => DataComponentType::ENCHANTMENTS,
+            Self::RepairCost(_) => DataComponentType::REPAIR_COST,
+            Self::EnchantmentGlintOverride(_) => DataComponentType::ENCHANTMENT_GLINT_OVERRIDE,
+            Self::StoredEnchantments(_) => DataComponentType::STORED_ENCHANTMENTS,
+            Self::Data(kind, _) => *kind,
+        }
+    }
+}
+
+impl Encode for Component {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        encode_kind(self.kind(), out)?;
+        match self {
+            Self::CustomData(nbt) => RawNbt::<COMPONENT_NBT_QUOTA>(nbt).encode(out),
+            Self::MaxStackSize(value)
+            | Self::MaxDamage(value)
+            | Self::Damage(value)
+            | Self::RepairCost(value) => value.encode(out),
+            Self::Unbreakable => Ok(()),
+            Self::ItemModel(model) => model.encode(out),
+            Self::Enchantments(levels) | Self::StoredEnchantments(levels) => levels.encode(out),
+            Self::EnchantmentGlintOverride(glint) => glint.encode(out),
+            Self::Data(kind, value) => value.encode(*kind, out),
+        }
+    }
+}
+
+impl<'a> Decode<'a> for Component {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        Self::decode_within(reader, &mut Budget::new())
+    }
+}
+
+impl Component {
+    /// Decodes one component of a stack; `budget` is what is left to the stack of
+    /// [`MAX_STACK_VALUES`].
+    fn decode_within(reader: &mut Reader, budget: &mut Budget) -> Result<Self, Error> {
+        let kind = decode_kind(reader)?;
+        Self::decode_value(kind, reader, budget)
+    }
+
+    /// Whether the value of this type can be read.
+    fn readable(kind: DataComponentType) -> bool {
+        use DataComponentType as Kind;
+        matches!(
+            kind,
+            Kind::CUSTOM_DATA
+                | Kind::MAX_STACK_SIZE
+                | Kind::MAX_DAMAGE
+                | Kind::DAMAGE
+                | Kind::UNBREAKABLE
+                | Kind::ITEM_MODEL
+                | Kind::ENCHANTMENTS
+                | Kind::REPAIR_COST
+                | Kind::ENCHANTMENT_GLINT_OVERRIDE
+                | Kind::STORED_ENCHANTMENTS
+        ) || schema::schema(kind).is_some()
+    }
+
+    fn decode_value(
+        kind: DataComponentType,
+        reader: &mut Reader,
+        budget: &mut Budget,
+    ) -> Result<Self, Error> {
+        if !Self::readable(kind) {
+            return Err(Error::UnreadableComponent(kind.id().into()));
+        }
+        Ok(match kind {
+            DataComponentType::CUSTOM_DATA => {
+                let nbt = RawNbt::<COMPONENT_NBT_QUOTA>::decode(reader)?;
+                Self::CustomData(nbt.0.to_vec())
+            }
+            DataComponentType::MAX_STACK_SIZE => Self::MaxStackSize(Decode::decode(reader)?),
+            DataComponentType::MAX_DAMAGE => Self::MaxDamage(Decode::decode(reader)?),
+            DataComponentType::DAMAGE => Self::Damage(Decode::decode(reader)?),
+            DataComponentType::UNBREAKABLE => Self::Unbreakable,
+            DataComponentType::ITEM_MODEL => Self::ItemModel(Decode::decode(reader)?),
+            DataComponentType::ENCHANTMENTS => Self::Enchantments(levels(reader, budget)?),
+            DataComponentType::REPAIR_COST => Self::RepairCost(Decode::decode(reader)?),
+            DataComponentType::ENCHANTMENT_GLINT_OVERRIDE => {
+                Self::EnchantmentGlintOverride(Decode::decode(reader)?)
+            }
+            DataComponentType::STORED_ENCHANTMENTS => {
+                Self::StoredEnchantments(levels(reader, budget)?)
+            }
+            other => Self::Data(other, Value::decode(other, reader, budget)?),
+        })
+    }
+}
+
+/// The entries of an enchantment component, taken from the budget before they are read.
+fn levels(reader: &mut Reader, budget: &mut Budget) -> Result<List<(VarInt, VarInt)>, Error> {
+    let count = reader.length(reader.remaining())?;
+    let mut entries = Vec::with_capacity(value::entry_count(count, reader, budget)?);
+    for _ in 0..count {
+        entries.push(Decode::decode(reader)?);
+    }
+    Ok(List(entries))
+}
+
+fn encode_kind(kind: DataComponentType, out: &mut Vec<u8>) -> Result<(), Error> {
+    VarInt(kind.id().into()).encode(out)
+}
+
+fn decode_kind(reader: &mut Reader) -> Result<DataComponentType, Error> {
+    let id = reader.var_int()?;
+    u16::try_from(id)
+        .ok()
+        .and_then(DataComponentType::from_id)
+        .ok_or(Error::UnknownVariant(id))
+}
+
+/// A stack. Empty if its count is zero or negative: only that 0 is then written.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ItemStack {
+    pub count: i32,
+    pub item: Item,
+    pub added: Vec<Component>,
+    /// The item components that the stack removes.
+    pub removed: Vec<DataComponentType>,
+}
+
+impl ItemStack {
+    pub const EMPTY: Self = Self::new(Item::AIR, 0);
+
+    /// A stack without its own components.
+    #[must_use]
+    pub const fn new(item: Item, count: i32) -> Self {
+        Self {
+            count,
+            item,
+            added: Vec::new(),
+            removed: Vec::new(),
+        }
+    }
+}
+
+impl Encode for ItemStack {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        VarInt(self.count.max(0)).encode(out)?;
+        if self.count <= 0 {
+            return Ok(());
+        }
+        VarInt(self.item.id().into()).encode(out)?;
+        self.encode_patch(out)
+    }
+}
+
+impl<'a> Decode<'a> for ItemStack {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let count = reader.var_int()?;
+        if count <= 0 {
+            return Ok(Self::EMPTY);
+        }
+        let id = reader.var_int()?;
+        let item = u16::try_from(id)
+            .ok()
+            .and_then(Item::from_id)
+            .ok_or(Error::UnknownVariant(id))?;
+        // Each entry takes at least one byte: the counts are bounded by what remains.
+        let added = reader.length(reader.remaining())?;
+        let removed = reader.length(reader.remaining())?;
+        let mut budget = Budget::new();
+        Self::read_patch(item, count, added, removed, reader, &mut budget)
+    }
+}
+
+impl ItemStack {
+    fn read_patch(
+        item: Item,
+        count: i32,
+        added: usize,
+        removed: usize,
+        reader: &mut Reader,
+        budget: &mut Budget,
+    ) -> Result<Self, Error> {
+        let mut patch = Patch::new(item, count);
+        for _ in 0..added {
+            let component = Component::decode_within(reader, budget)?;
+            patch.add(component, budget)?;
+        }
+        for _ in 0..removed {
+            patch.remove(decode_kind(reader)?);
+        }
+        Ok(patch.finish())
+    }
+
+    /// `ItemStackTemplate.STREAM_CODEC`: the item before the count, and never empty.
+    fn decode_template(reader: &mut Reader, budget: &mut Budget) -> Result<Self, Error> {
+        if budget.depth >= MAX_NESTING {
+            return Err(Error::TooLong {
+                len: usize::from(budget.depth) + 1,
+                max: MAX_NESTING.into(),
+            });
+        }
+        value::charge(budget, HELD_STACK_VALUES)?;
+        let item = decode_item(reader)?;
+        let count = reader.var_int()?;
+        if item == Item::AIR || count == 0 {
+            return Err(Error::UnknownVariant(count));
+        }
+        let added = reader.length(reader.remaining())?;
+        let removed = reader.length(reader.remaining())?;
+        budget.depth += 1;
+        let stack = Self::read_patch(item, count, added, removed, reader, budget);
+        budget.depth -= 1;
+        stack
+    }
+
+    fn encode_template(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        VarInt(self.item.id().into()).encode(out)?;
+        VarInt(self.count).encode(out)?;
+        self.encode_patch(out)
+    }
+
+    fn encode_patch(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        VarInt(self.added.len() as i32).encode(out)?;
+        VarInt(self.removed.len() as i32).encode(out)?;
+        for component in &self.added {
+            component.encode(out)?;
+        }
+        for &kind in &self.removed {
+            encode_kind(kind, out)?;
+        }
+        Ok(())
+    }
+}
+
+/// The entries of one stack as they are read. As in vanilla, whose patch is a map by type:
+/// the last value of a type wins, and a removal wins over a value. A repeated value therefore
+/// takes no memory. Each type has its place in a table, so that the time of an entry does not
+/// depend on the others.
+struct Patch {
+    stack: ItemStack,
+    position: Vec<Option<usize>>,
+    gone: Vec<bool>,
+}
+
+impl Patch {
+    fn new(item: Item, count: i32) -> Self {
+        let types = DataComponentType::REGISTRY.entries.len();
+        Self {
+            stack: ItemStack::new(item, count),
+            position: vec![None; types],
+            gone: vec![false; types],
+        }
+    }
+
+    fn add(&mut self, component: Component, budget: &mut Budget) -> Result<(), Error> {
+        match &mut self.position[usize::from(component.kind().id())] {
+            Some(at) => {
+                value::charge(budget, REPEAT_VALUES)?;
+                self.stack.added[*at] = component;
+            }
+            empty => {
+                *empty = Some(self.stack.added.len());
+                self.stack.added.push(component);
+            }
+        }
+        Ok(())
+    }
+
+    fn remove(&mut self, kind: DataComponentType) {
+        if !std::mem::replace(&mut self.gone[usize::from(kind.id())], true) {
+            self.stack.removed.push(kind);
+        }
+    }
+
+    fn finish(mut self) -> ItemStack {
+        let gone = &self.gone;
+        let added = &mut self.stack.added;
+        added.retain(|c| !gone[usize::from(c.kind().id())]);
+        self.stack
+    }
+}
+
+impl Encode for DataComponentType {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        encode_kind(*self, out)
+    }
+}
+
+impl<'a> Decode<'a> for DataComponentType {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        decode_kind(reader)
+    }
+}
+
+fn decode_item(reader: &mut Reader) -> Result<Item, Error> {
+    let id = reader.var_int()?;
+    u16::try_from(id)
+        .ok()
+        .and_then(Item::from_id)
+        .ok_or(Error::UnknownVariant(id))
+}
+
+/// `HashedStack.ActualItem`: what a click says about a stack, with the components reduced to
+/// hashes. Read for its shape; nothing of it is applied.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HashedItem {
+    pub item: Item,
+    pub count: VarInt,
+    /// (type, hash).
+    pub added: List<(DataComponentType, i32), 256>,
+    pub removed: List<DataComponentType, 256>,
+}
+
+/// `HashedStack`: empty or not.
+pub type HashedStack = Option<HashedItem>;
+
+impl Encode for HashedItem {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        VarInt(self.item.id().into()).encode(out)?;
+        self.count.encode(out)?;
+        self.added.encode(out)?;
+        self.removed.encode(out)
+    }
+}
+
+impl<'a> Decode<'a> for HashedItem {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        Ok(Self {
+            item: decode_item(reader)?,
+            count: Decode::decode(reader)?,
+            added: Decode::decode(reader)?,
+            removed: Decode::decode(reader)?,
+        })
+    }
+}
+
+/// A stack written by a client (`ItemStack.OPTIONAL_UNTRUSTED_STREAM_CODEC`): each value is
+/// preceded by its length. Decoding it only reads that shape and allocates nothing: the number
+/// of entries is bounded by the packet size alone. [`Self::values`] reads the values.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct UntrustedStack<'a> {
+    pub count: i32,
+    pub item: Item,
+    /// The announced counts of added and removed components.
+    pub added: i32,
+    pub removed: i32,
+    /// Their bytes, with their shape checked.
+    pub components: &'a [u8],
+}
+
+impl UntrustedStack<'_> {
+    /// The stack with its values, within one budget. As in vanilla, a value is read from the
+    /// bytes its length announces, and what it leaves of them is ignored.
+    /// `Ok(Err)` names a component whose value cannot be read here.
+    ///
+    /// # Errors
+    ///
+    /// A value that cannot be decoded, or a stack over [`MAX_STACK_VALUES`].
+    pub fn values(&self) -> Result<Result<ItemStack, DataComponentType>, Error> {
+        match self.read_values() {
+            Ok(stack) => Ok(Ok(stack)),
+            Err(Error::UnreadableComponent(id)) => u16::try_from(id)
+                .ok()
+                .and_then(DataComponentType::from_id)
+                .map(Err)
+                .ok_or(Error::UnknownVariant(id)),
+            Err(error) => Err(error),
+        }
+    }
+
+    fn read_values(&self) -> Result<ItemStack, Error> {
+        let mut reader = Reader::new(self.components);
+        let mut patch = Patch::new(self.item, self.count);
+        let mut budget = Budget::new();
+        for _ in 0..self.added {
+            let kind = decode_kind(&mut reader)?;
+            let value = ByteArray::<{ i32::MAX as usize }>::decode(&mut reader)?;
+            let mut value = Reader::new(value.0);
+            let component = Component::decode_value(kind, &mut value, &mut budget)?;
+            patch.add(component, &mut budget)?;
+        }
+        for _ in 0..self.removed {
+            patch.remove(decode_kind(&mut reader)?);
+        }
+        Ok(patch.finish())
+    }
+}
+
+impl Encode for UntrustedStack<'_> {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        VarInt(self.count.max(0)).encode(out)?;
+        if self.count <= 0 {
+            return Ok(());
+        }
+        VarInt(self.item.id().into()).encode(out)?;
+        VarInt(self.added).encode(out)?;
+        VarInt(self.removed).encode(out)?;
+        out.extend_from_slice(self.components);
+        Ok(())
+    }
+}
+
+impl<'a> Decode<'a> for UntrustedStack<'a> {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let mut stack = Self {
+            count: reader.var_int()?.max(0),
+            item: Item::AIR,
+            added: 0,
+            removed: 0,
+            components: &[],
+        };
+        if stack.count == 0 {
+            return Ok(stack);
+        }
+        stack.item = decode_item(reader)?;
+        (stack.added, stack.removed) = (reader.var_int()?, reader.var_int()?);
+        let (added, removed) = (stack.added, stack.removed);
+        // As in vanilla, a negative number reads nothing, but their sum must be positive.
+        if added.wrapping_add(removed) < 0 {
+            return Err(Error::NegativeLength(added.wrapping_add(removed)));
+        }
+        let entries = reader.peek();
+        for _ in 0..added {
+            decode_kind(reader)?;
+            ByteArray::<{ i32::MAX as usize }>::decode(reader)?;
+        }
+        for _ in 0..removed {
+            decode_kind(reader)?;
+        }
+        stack.components = &entries[..entries.len() - reader.remaining()];
+        // `ItemStack.CODEC`, which vanilla applies to the received stack (`validatedStreamCodec`).
+        if stack.item != Item::AIR && stack.count > 99 {
+            return Err(Error::TooLong {
+                len: stack.count as usize,
+                max: 99,
+            });
+        }
+        Ok(stack)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use blazerod_nbt::{Compound, Tag};
+
+    use super::*;
+
+    /// The values of a chest item holding 27 full shulker boxes of enchanted, named items.
+    /// `container` is not decoded yet: each of its slots is charged here as one list entry and
+    /// a record of up to seven fields. A name is NBT, bounded in bytes and not counted.
+    #[test]
+    fn a_chest_of_full_shulker_boxes_of_enchanted_items_fits_the_budget() {
+        let item = |name: &str| Item::from_name(name).unwrap();
+        let container = |held: ItemStack| {
+            let slot = Value::Stack(Some(Box::new(held)));
+            Component::Data(DataComponentType::CONTAINER, Value::List(vec![slot; 27]))
+        };
+        let levels: Vec<_> = (0..10).map(|id| (VarInt(id), VarInt(5))).collect();
+        let mut sword = ItemStack::new(item("minecraft:diamond_sword"), 1);
+        sword.added = vec![
+            Component::Enchantments(List(levels.clone())),
+            Component::StoredEnchantments(List(levels)),
+        ];
+        let mut shulker = ItemStack::new(item("minecraft:shulker_box"), 1);
+        shulker.added.push(container(sword));
+        let chest = container(shulker);
+        let mut bytes = Vec::new();
+        chest.encode(&mut bytes).unwrap();
+        let mut budget = Budget::new();
+        let read = Component::decode_within(&mut Reader::new(&bytes), &mut budget).unwrap();
+        assert_eq!(read, chest);
+        // 27 boxes, 729 swords and 14,580 enchantments: a fifth of the budget.
+        let spent = MAX_STACK_VALUES - budget.values;
+        assert_eq!(spent, 756 * (1 + HELD_STACK_VALUES) + 729 * 20);
+    }
+
+    fn compound<const N: usize>(entries: [(&str, Tag); N]) -> Tag {
+        let mut compound = Compound::new();
+        for (key, value) in entries {
+            compound.insert(key, value);
+        }
+        Tag::Compound(compound)
+    }
+
+    /// A string of an NBT file, too long for the network, costs only its component: in a
+    /// stack held by each kind of holder, and by holders inside each other.
+    #[test]
+    fn a_component_that_cannot_be_sent_is_dropped_alone_wherever_it_is_held() {
+        use DataComponentType as Kind;
+        let text = |value: &str| Tag::String(value.into());
+        let strings = Tag::List(vec![text(&"a".repeat(40_000))]);
+        let faulty = compound([("strings", strings)]);
+        assert!(Component::from_nbt(Kind::CUSTOM_MODEL_DATA, &faulty).is_none());
+        let stone = |faulty: Option<&Tag>| {
+            let mut components = Compound::new();
+            components.insert("minecraft:damage", Tag::Int(3));
+            if let Some(faulty) = faulty {
+                components.insert("minecraft:custom_model_data", faulty.clone());
+            }
+            compound([
+                ("id", text("minecraft:stone")),
+                ("components", Tag::Compound(components)),
+            ])
+        };
+        let stacks = |held: Tag| Tag::List(vec![held]);
+        let slots = |held: Tag| Tag::List(vec![compound([("slot", Tag::Int(0)), ("item", held)])]);
+        // A shulker box holding a bundle holding the stone.
+        let boxed = |held: Tag| {
+            let holding = |id: &str, name: &str, value: Tag| {
+                compound([("id", text(id)), ("components", compound([(name, value)]))])
+            };
+            let bundle = "minecraft:bundle_contents";
+            let bundled = holding("minecraft:bundle", bundle, stacks(held));
+            stacks(holding(
+                "minecraft:shulker_box",
+                "minecraft:container",
+                slots(bundled),
+            ))
+        };
+        let holders: [(Kind, &dyn Fn(Tag) -> Tag); 4] = [
+            (Kind::CONTAINER, &slots),
+            (Kind::BUNDLE_CONTENTS, &stacks),
+            (Kind::CHARGED_PROJECTILES, &stacks),
+            (Kind::CHARGED_PROJECTILES, &boxed),
+        ];
+        for (kind, holding) in holders {
+            let read = Component::from_nbt(kind, &holding(stone(Some(&faulty)))).expect("kept");
+            read.encode(&mut Vec::new()).expect("sent");
+            assert_eq!(read.to_nbt(), Some(holding(stone(None))), "{}", kind.name());
+        }
+    }
+
+    /// `ListCodec` takes a number array for a list: none of its entries is a stack.
+    #[test]
+    fn a_number_array_is_a_holder_of_nothing() {
+        for kind in [
+            DataComponentType::CONTAINER,
+            DataComponentType::BUNDLE_CONTENTS,
+            DataComponentType::CHARGED_PROJECTILES,
+        ] {
+            for tag in [
+                Tag::ByteArray(vec![1]),
+                Tag::IntArray(vec![1]),
+                Tag::LongArray(vec![1]),
+            ] {
+                let empty = Component::Data(kind, Value::List(Vec::new()));
+                assert_eq!(
+                    Component::from_nbt(kind, &tag),
+                    Some(empty),
+                    "{}",
+                    kind.name()
+                );
+            }
+        }
+    }
+
+    /// A bundle holding a bundle, and so on, `depth` stacks under the component.
+    #[test]
+    fn stacks_are_held_up_to_a_depth() {
+        let bundle = Item::from_name("minecraft:bundle").unwrap();
+        let contents = |held: ItemStack| {
+            let held = Value::Stack(Some(Box::new(held)));
+            Component::Data(DataComponentType::BUNDLE_CONTENTS, Value::List(vec![held]))
+        };
+        let nested = |depth: u8| {
+            let mut component = contents(ItemStack::new(bundle, 1));
+            for _ in 1..depth {
+                let mut held = ItemStack::new(bundle, 1);
+                held.added.push(component);
+                component = contents(held);
+            }
+            component
+        };
+        let decode = |component: &Component| {
+            let mut bytes = Vec::new();
+            component.encode(&mut bytes).unwrap();
+            Component::decode(&mut Reader::new(&bytes))
+        };
+        let deepest = nested(MAX_NESTING);
+        assert_eq!(decode(&deepest), Ok(deepest.clone()));
+        assert!(matches!(
+            decode(&nested(MAX_NESTING + 1)),
+            Err(Error::TooLong { .. })
+        ));
+        // The same bound from a file.
+        for (depth, fits) in [(MAX_NESTING, true), (MAX_NESTING + 1, false)] {
+            let tag = nested(depth).to_nbt().unwrap();
+            let read = Component::from_nbt(DataComponentType::BUNDLE_CONTENTS, &tag).unwrap();
+            assert_eq!(read == nested(depth), fits, "{depth}");
+        }
+    }
+}
