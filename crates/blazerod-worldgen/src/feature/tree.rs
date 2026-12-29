@@ -118,7 +118,7 @@ fn int(value: &Value, least: i32, most: i32, what: &str) -> Result<i32, LoadErro
 
 impl Tree {
     /// `None` for a tree with a part which is not written.
-    pub(super) fn from_json(json: &Value, loader: &Loader) -> Result<Option<Self>, LoadError> {
+    pub(super) fn from_json(json: &Value, loader: &mut Loader) -> Result<Option<Self>, LoadError> {
         let Some(decorators) = json["decorators"].as_array() else {
             return invalid("tree: no decorators");
         };
@@ -176,6 +176,15 @@ impl Tree {
         let leaves = self.foliage.most(self.trunk.tallest());
         let leaves = (self.trunk.most_ends() as u64).saturating_mul(leaves);
         (self.trunk.cost(), leaves)
+    }
+
+    /// The deepest of what its decorators place.
+    pub(super) fn depth(&self) -> u32 {
+        self.decorators
+            .iter()
+            .map(Decorator::depth)
+            .max()
+            .unwrap_or(0)
     }
 
     /// The room checked, the logs, the leaves, then twice as much for the update around.

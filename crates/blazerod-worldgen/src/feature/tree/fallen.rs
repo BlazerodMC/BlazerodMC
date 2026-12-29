@@ -30,9 +30,9 @@ impl FallenTree {
     /// `None` with a decorator which is not written.
     pub(in crate::feature) fn from_json(
         json: &Value,
-        loader: &Loader,
+        loader: &mut Loader,
     ) -> Result<Option<Self>, LoadError> {
-        let decorators = |key: &str| {
+        let mut decorators = |key: &str| {
             let Some(list) = json[key].as_array() else {
                 return invalid(format!("fallen tree: no {key}"));
             };
@@ -57,6 +57,11 @@ impl FallenTree {
             log_decorators,
             replaceable: tag("minecraft:block", "minecraft:replaceable_by_trees")?,
         }))
+    }
+
+    pub(in crate::feature) fn depth(&self) -> u32 {
+        let all = self.stump_decorators.iter().chain(&self.log_decorators);
+        all.map(Decorator::depth).max().unwrap_or(0)
     }
 
     pub(in crate::feature) fn cost(&self) -> u64 {

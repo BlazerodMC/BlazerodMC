@@ -2,16 +2,23 @@
 //! the foliage are there. The blocks they set are not checked against the room of the
 //! tree.
 
-use std::collections::{BTreeSet, HashSet};
+use std::{
+    collections::{BTreeSet, HashSet},
+    sync::Arc,
+};
 
 use blazerod_data::{Block, BlockState};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::int;
 use crate::{
     density::LoadError,
     feature::{
-        Heightmap, Level, Loader, invalid, offset_by, state::StateProvider, survival::STEPS,
+        Heightmap, Level, Loader, Nested, invalid, offset_by,
+        patch::hash_order,
+        predicate::{self, in_block_tag},
+        state::StateProvider,
+        survival::STEPS,
     },
     random::RandomSource,
     region::Region,
@@ -37,6 +44,17 @@ pub(super) enum Decorator {
     Cocoa(f32),
     Beehive(f32),
     ShelfMushroom(f32),
+    CreakingHeart {
+        probability: f32,
+        logs: &'static [u16],
+    },
+    PaleMoss {
+        leaves: f32,
+        trunk: f32,
+        ground: f32,
+        /// `minecraft:pale_moss_patch`, placed where it is.
+        patch: Arc<Nested>,
+    },
     AlterGround(StateProvider),
     PlaceOnGround {
         tries: i32,
@@ -62,22 +80,9 @@ pub(super) enum Decorator {
 
 /// Positions in the order vanilla's decorators see them: those of a Java `HashSet` of
 /// them, then by height.
-///
-/// Not reproduced: a bucket which gets a ninth entry makes Java grow the table early, or
-/// turn the bucket into a tree, which changes the order. No difference was found with
-/// vanilla's own trees; a data pack with large foliage could differ.
 fn ordered(set: &[[i32; 3]]) -> Vec<[i32; 3]> {
-    let mut buckets = 16_usize;
-    while set.len() > buckets / 4 * 3 {
-        buckets *= 2;
-    }
-    let mut list = set.to_vec();
-    // `Vec3i.hashCode`, spread as `HashMap` does. A bucket keeps the order of insertion.
-    list.sort_by_key(|&[x, y, z]| {
-        let hash = y.wrapping_add(z.wrapping_mul(31)).wrapping_mul(31);
-        let hash = hash.wrapping_add(x) as u32;
-        (y, (hash ^ (hash >> 16)) as usize & (buckets - 1))
-    });
+    let mut list = hash_order(set);
+    list.sort_by_key(|pos| pos[1]);
     list
 }
 
@@ -153,11 +158,12 @@ impl Context<'_, '_> {
 
 impl Decorator {
     /// `None` for a decorator which is not written.
-    pub(super) fn from_json(json: &Value, loader: &Loader) -> Result<Option<Self>, LoadError> {
-        let probability = || match json["probability"].as_f64() {
+    pub(super) fn from_json(json: &Value, loader: &mut Loader) -> Result<Option<Self>, LoadError> {
+        let chance = |key: &str| match json[key].as_f64() {
             Some(p) if (0.0..=1.0).contains(&p) => Ok(p as f32),
             _ => invalid("tree: invalid probability of a decorator"),
         };
+        let probability = || chance("probability");
         let provider = |key: &str| StateProvider::from_json(&json[key], loader);
         let directions = || {
             let step = |name: &Value| STEPS.iter().find(|(step, _)| name == step);
@@ -206,7 +212,17 @@ impl Decorator {
                 }
             }
             "shelf_mushroom" => Self::ShelfMushroom(probability()?),
-            "creaking_heart" | "pale_moss" => return Ok(None),
+            "creaking_heart" => Self::CreakingHeart {
+                probability: probability()?,
+                logs: predicate::tag("minecraft:block", "minecraft:logs")?,
+            },
+            "pale_moss" => Self::PaleMoss {
+                leaves: chance("leaves_probability")?,
+                trunk: chance("trunk_probability")?,
+                ground: chance("ground_probability")?,
+                patch: loader
+                    .nested(&json!({"feature": "minecraft:pale_moss_patch", "placement": []}))?,
+            },
             other => return invalid(format!("unknown tree decorator {other}")),
         }))
     }
@@ -220,6 +236,12 @@ impl Decorator {
             // Four sides of each log, each with the mushrooms and the water around.
             Self::ShelfMushroom(_) => logs.saturating_mul(4 * 16),
             Self::Beehive(_) => logs.saturating_mul(2).saturating_add(leaves),
+            // The six blocks around each log.
+            Self::CreakingHeart { .. } => logs.saturating_mul(7),
+            // The patch, and a hanger of a few blocks under a log or a leaf.
+            Self::PaleMoss { patch, .. } => patch
+                .work()
+                .saturating_add((logs + leaves).saturating_mul(16)),
             // Nine circles of 21 columns of 6 blocks at most for each log of the base.
             Self::AlterGround(provider) => {
                 let column = provider.cost().saturating_add(1);
@@ -244,6 +266,14 @@ impl Decorator {
         looked.max(1)
     }
 
+    /// The patch it places, and itself.
+    pub(super) fn depth(&self) -> u32 {
+        match self {
+            Self::PaleMoss { patch, .. } => patch.depth() + 1,
+            _ => 0,
+        }
+    }
+
     pub(super) fn place(&self, context: &mut Context<'_, '_>, random: &mut impl RandomSource) {
         match self {
             Self::TrunkVine => trunk_vine(context, random),
@@ -251,6 +281,15 @@ impl Decorator {
             &Self::Cocoa(probability) => cocoa(context, random, probability),
             &Self::Beehive(probability) => beehive(context, random, probability),
             &Self::ShelfMushroom(probability) => shelf_mushroom(context, random, probability),
+            &Self::CreakingHeart { probability, logs } => {
+                creaking_heart(context, random, probability, logs);
+            }
+            Self::PaleMoss {
+                leaves,
+                trunk,
+                ground,
+                patch,
+            } => pale_moss(context, random, [*leaves, *trunk, *ground], patch),
             Self::AlterGround(provider) => alter_ground(context, random, provider),
             &Self::PlaceOnGround {
                 tries,
@@ -296,6 +335,79 @@ impl Decorator {
             }
         }
     }
+}
+
+/// `CreakingHeartDecorator`: one log hidden among logs on all six sides becomes a heart.
+fn creaking_heart(
+    context: &mut Context<'_, '_>,
+    random: &mut impl RandomSource,
+    probability: f32,
+    logs: &[u16],
+) {
+    if context.logs.is_empty() || random.next_float() >= probability {
+        return;
+    }
+    let hidden = shuffled(&context.logs, random).into_iter().find(|&pos| {
+        STEPS
+            .iter()
+            .all(|&(_, step)| in_block_tag(logs, context.region.block(offset_by(pos, step))))
+    });
+    let heart = Block::CREAKING_HEART
+        .default_state()
+        .with_property("creaking_heart_state", "dormant")
+        .and_then(|heart| heart.with_property("natural", "true"));
+    if let (Some(pos), Some(heart)) = (hidden, heart) {
+        context.set(pos, heart);
+    }
+}
+
+/// `PaleMossDecorator`: moss on the ground at the foot of the tree, and hanging from its
+/// logs and leaves.
+fn pale_moss(
+    context: &mut Context<'_, '_>,
+    random: &mut impl RandomSource,
+    [leaves, trunk, ground]: [f32; 3],
+    patch: &Nested,
+) {
+    // The lowest log, the first of them in a shuffled order.
+    let lowest = shuffled(&context.logs, random)
+        .into_iter()
+        .min_by_key(|pos| pos[1]);
+    let Some(foot) = lowest else {
+        return;
+    };
+    if random.next_float() < ground {
+        patch.place(context.region, random, offset_by(foot, [0, 1, 0]));
+    }
+    for (list, chance) in [
+        (context.logs.clone(), trunk),
+        (context.leaves.clone(), leaves),
+    ] {
+        for pos in list {
+            if random.next_float() < chance {
+                let below = offset_by(pos, [0, -1, 0]);
+                if context.air(below) {
+                    moss_hanger(context, random, below);
+                }
+            }
+        }
+    }
+}
+
+/// A string of hanging moss from `pos` down, ending at random or over what is not air.
+fn moss_hanger(context: &mut Context<'_, '_>, random: &mut impl RandomSource, mut pos: [i32; 3]) {
+    let moss = Block::PALE_HANGING_MOSS.default_state();
+    let part = |tip: &str| moss.with_property("tip", tip).unwrap_or(moss);
+    // Below the world all is air: bounded by more than its height.
+    for _ in 0..4096 {
+        let below = offset_by(pos, [0, -1, 0]);
+        if !context.air(below) || random.next_float() < 0.5 {
+            break;
+        }
+        context.set(pos, part("false"));
+        pos = below;
+    }
+    context.set(pos, part("true"));
 }
 
 /// `Util.shuffle`.
