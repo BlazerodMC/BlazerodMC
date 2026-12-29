@@ -1,6 +1,6 @@
 //! A hit by a player: `ServerGamePacketListenerImpl.handleAttack`, `Player.attack` and the
 //! knockback of `LivingEntity`. The sweep and the particles are in `combat/sweep.rs`, the jab of a piercing weapon in
-//! `combat/stab.rs`. Only players can be hurt: another living entity would be found
+//! `combat/stab.rs`, blocking in `combat/shield.rs`. Only players can be hurt: another living entity would be found
 //! beside them in [`Game::attack_packet`].
 
 use blazerod_data::synced::DAMAGE_TYPE;
@@ -24,6 +24,7 @@ use crate::loaded_chunks::LoadedChunks;
 use crate::mirror::lp;
 use crate::player::{codec_int, identifier, index_of, number};
 
+pub(super) mod shield;
 mod stab;
 mod sweep;
 
@@ -471,14 +472,15 @@ impl Game {
 
     /// `dealDefaultKnockback`, away from `from`, and the tilt of the camera of the player hurt
     /// (`indicateDamage`).
-    pub(super) fn default_knockback(&mut self, id: i32, from: Option<[f64; 3]>) {
+    pub(super) fn default_knockback(&mut self, id: i32, from: Option<[f64; 3]>, blocked: bool) {
         let Some(playing) = self.players.get(&id) else {
             return;
         };
         let at = playing.player.position;
         let [x, z] = from.map_or([0.0; 2], |from| [from[0] - at[0], from[2] - at[2]]);
         self.knockback(id, HURT_KNOCKBACK, [x, z]);
-        if let Some(playing) = self.players.get_mut(&id) {
+        // A hit which was blocked does not tilt the camera.
+        if let Some(playing) = self.players.get_mut(&id).filter(|_| !blocked) {
             let yaw = (z.atan2(x) * 180.0 / f64::from(std::f32::consts::PI)
                 - f64::from(playing.player.yaw)) as f32;
             playing.send(&Clientbound::HurtAnimation(HurtAnimation {
