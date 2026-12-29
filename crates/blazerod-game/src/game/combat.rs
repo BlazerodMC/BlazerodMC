@@ -390,7 +390,7 @@ impl Game {
         }
         if critical {
             self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_CRIT);
-            self.animate(target, CRITICAL_HIT);
+            self.animate(id, target, CRITICAL_HIT);
         } else if !sweeps {
             let strength = if full {
                 SoundEvent::ENTITY_PLAYER_ATTACK_STRONG

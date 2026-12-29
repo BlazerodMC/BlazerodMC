@@ -596,8 +596,9 @@ fn a_hit_while_falling_is_critical() {
     let told = packets(&mut game, victim);
     let crit = id_of(SoundEvent::ENTITY_PLAYER_ATTACK_CRIT);
     assert_eq!(sounds(&told), [crit]);
-    assert_eq!(flashes(&told), [(victim, 1)]);
     assert_eq!(flashes(&packets(&mut game, attacker)), [(victim, 1)]);
+    // Who does not see the attacker sees no flash, the one hit included.
+    assert_eq!(flashes(&told), []);
 }
 
 #[test]
@@ -911,4 +912,18 @@ fn the_knockback_of_a_hit_is_the_32_bit_one_of_vanilla() {
     let thrown = game.players[&victim].body.velocity;
     // Sideways as widened, upward held by a 64 bit bound.
     assert_eq!(thrown, [f64::from(0.4_f32), 0.4, 0.0]);
+}
+
+#[test]
+fn the_flash_of_a_critical_hit_goes_to_those_who_see_the_attacker() {
+    // The first to join sees the second, who does not see them.
+    let (mut game, watcher, puncher) = duel();
+    place(&mut game, puncher, SPAWN, -90.0);
+    place(&mut game, watcher, EAST, 0.0);
+    falling(&mut game, puncher);
+    packets(&mut game, watcher);
+    packets(&mut game, puncher);
+    attack(&mut game, puncher, watcher);
+    assert_eq!(flashes(&packets(&mut game, watcher)), [(watcher, 1)]);
+    assert_eq!(flashes(&packets(&mut game, puncher)), [(watcher, 1)]);
 }
