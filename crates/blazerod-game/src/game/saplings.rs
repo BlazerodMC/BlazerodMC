@@ -105,7 +105,7 @@ fn draw(choice: Choice, random: &mut impl RandomSource) -> Option<&'static str> 
 impl Game {
     /// A random tick of a sapling: with light above, one in seven moves it on.
     pub(super) fn tick_sapling(&mut self, pos @ [x, y, z]: [i32; 3], state: BlockState) {
-        if self.chunks.brightness(x, y + 1, z) < 9 || self.loot.level.next_int_bounded(7) != 0 {
+        if self.brightness_now([x, y + 1, z]) < 9 || self.loot.level.next_int_bounded(7) != 0 {
             return;
         }
         self.advance_sapling(pos, state);

@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use blazerod_data::{Block, BlockState, properties};
 use blazerod_nbt::Tag;
+use blazerod_world::light::SectionLight;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::LegacyRandom;
 
@@ -130,6 +131,31 @@ fn a_sapling_moves_on_with_light_one_tick_in_seven() {
     let random = game.loot.level.clone();
     game.tick_sapling(AT, sapling);
     assert_eq!(format!("{random:?}"), format!("{:?}", game.loot.level));
+}
+
+/// Unlike crops and bamboo, saplings wait for the day or for a lamp.
+#[test]
+fn a_sapling_in_the_open_does_not_grow_at_night() {
+    let (mut game, _) = world_of(GameType::Creative, &[]);
+    let sapling = Block::OAK_SAPLING.default_state();
+    set(&mut game, AT, sapling);
+    let drawn = |game: &mut Game, time| {
+        game.set_day_time(time);
+        let before = format!("{:?}", game.loot.level);
+        game.tick_sapling(AT, sapling);
+        before != format!("{:?}", game.loot.level)
+    };
+    assert!(drawn(&mut game, 6_000));
+    assert!(!drawn(&mut game, 18_000));
+    // The light of the sky passes from 9 to 8 in the evening.
+    let falls = (11_867..13_670).find(|&time| !drawn(&mut game, time));
+    assert_eq!(falls, Some(13_015));
+
+    let pos = ChunkPos { x: 0, z: 0 };
+    let mut lit = (**game.chunks.get(pos).expect("loaded")).clone();
+    Arc::make_mut(&mut lit.light).block[1] = SectionLight::Uniform(14);
+    game.chunks.lit(pos, Ok(Arc::new(lit)), true, false);
+    assert!(drawn(&mut game, 18_000));
 }
 
 #[test]
