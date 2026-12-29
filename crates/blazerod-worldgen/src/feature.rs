@@ -12,6 +12,7 @@ mod bamboo;
 mod decorate;
 mod disk;
 mod freeze;
+mod geode;
 mod lake;
 mod order;
 mod ore;
@@ -147,6 +148,7 @@ pub enum Kind {
     /// One of the features which place other ones.
     RootSystem(Box<roots::RootSystem>),
     VegetationPatch(Box<patch::VegetationPatch>),
+    Geode(Box<geode::Geode>),
     Selector(select::Selector),
     /// A kind of vanilla which is not written: nothing.
     Unwritten(&'static str),
@@ -176,6 +178,7 @@ impl Kind {
             Self::FallenTree(tree) => tree.place(region, random, origin),
             Self::RootSystem(roots) => roots.place(region, random, origin),
             Self::VegetationPatch(patch) => patch.place(region, random, origin),
+            Self::Geode(geode) => geode.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
             Self::Unwritten(_) => false,
         }
@@ -205,6 +208,7 @@ impl Kind {
             Self::FallenTree(tree) => tree.cost(),
             Self::RootSystem(roots) => roots.cost(),
             Self::VegetationPatch(patch) => patch.cost(),
+            Self::Geode(geode) => geode.cost(),
             Self::Selector(selector) => selector.cost(),
             Self::NoOp | Self::Unwritten(_) => 0,
         }
@@ -262,6 +266,11 @@ impl Kind {
                     json, loader, pool,
                 )?))
             }
+            // Its noise is shaped by the seed of the world.
+            "minecraft:geode" => match loader.seed {
+                Some(seed) => Self::Geode(Box::new(geode::Geode::from_json(json, loader, seed)?)),
+                None => Self::Unwritten("minecraft:geode"),
+            },
             "minecraft:lake" => Self::Lake(Box::new(lake::Lake::from_json(json, loader)?)),
             "minecraft:spring_feature" => {
                 Self::Spring(Box::new(spring::Spring::from_json(json, loader)?))
@@ -427,6 +436,8 @@ struct Loader<'a> {
     /// The height of the dimension.
     height: u32,
     region_random: PositionalFactory,
+    /// The seed of the world, unknown for what grows by itself.
+    seed: Option<i64>,
     sea_level: i32,
     noise: Arc<SimplexNoise>,
     /// How many features are being read one in another.
@@ -636,6 +647,7 @@ impl Terrain {
             height: self.dimension_height(),
             sea_level: self.sea_level(),
             region_random: self.region_random(),
+            seed: Some(self.seed()),
             noise: Arc::new(placement::biome_info_noise()),
             depth: 0,
             kinds: Vec::new(),
@@ -734,6 +746,7 @@ pub fn configured(
         sea_level: anchors.sea_level,
         // Only `simple_block` draws from the generator of a region, which no tree places.
         region_random: PositionalFactory::Legacy { seed: 0 },
+        seed: None,
         noise: Arc::new(placement::biome_info_noise()),
         depth: 0,
         kinds: Vec::new(),

@@ -811,3 +811,35 @@ fn a_tree_is_deeper_than_the_patch_of_its_moss() {
     let added = [("worldgen/feature", "minecraft:pale_moss_patch", again)];
     refused(&added, tree, "too deeply");
 }
+
+/// Amethyst geodes, and geodes of settings of our own.
+#[test]
+fn geodes_match_vanilla() {
+    features::places_as_vanilla("geode");
+}
+
+/// Sizes which would reach past the neighbours of the chunk, or draw nothing.
+#[test]
+fn hostile_geodes_are_refused() {
+    let stone = json!({"id": "minecraft:stone"});
+    let geode = |key: &str, value: Value| {
+        let mut geode = json!({"type": "geode", "invalid_blocks_threshold": 1, "blocks": {
+            "filling_provider": stone, "inner_layer_provider": stone,
+            "alternate_inner_layer_provider": stone, "middle_layer_provider": stone,
+            "outer_layer_provider": stone, "inner_placements": [stone],
+            "cannot_replace": [], "invalid_blocks": []}, "layers": {}, "crack": {}});
+        geode[key] = value;
+        geode
+    };
+    assert!(with(&[], geode("max_gen_offset", json!(32))).is_ok());
+    for (key, value) in [
+        ("max_gen_offset", json!(33)),
+        ("min_gen_offset", json!(-2_000_000_000)),
+        ("min_gen_offset", json!(17)),
+        ("distribution_points", json!(21)),
+        ("outer_wall_distance", json!(0)),
+        ("noise_multiplier", json!(2.0)),
+    ] {
+        refused(&[], geode(key, value), "invalid");
+    }
+}
