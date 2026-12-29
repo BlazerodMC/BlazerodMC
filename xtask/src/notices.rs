@@ -87,47 +87,64 @@ fn list(value: &Value) -> Result<&Vec<Value>> {
     Ok(value.as_array().ok_or("array expected")?)
 }
 
-/// Adds the packages which `blazerod` depends on, directly or not, when built for `target`.
-fn built_for(root: &Path, target: &str, found: &mut BTreeMap<Id, Package>) -> Result {
+/// What Cargo prints for `args`, run at `root`.
+fn cargo(root: &Path, args: &[&str]) -> Result<Vec<u8>> {
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
-    let output = Command::new(cargo)
-        .current_dir(root)
-        .args(["metadata", "--format-version", "1", "--locked"])
-        .args(["--filter-platform", target])
-        .output()?;
+    let output = Command::new(cargo).current_dir(root).args(args).output()?;
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).into());
     }
-    let metadata: Value = serde_json::from_slice(&output.stdout)?;
-    let mut packages = HashMap::new();
+    Ok(output.stdout)
+}
+
+/// Adds the packages which `blazerod` depends on, directly or not, when built for `target`.
+fn built_for(root: &Path, target: &str, found: &mut BTreeMap<Id, Package>) -> Result {
+    // Only `cargo tree` leaves out what development dependencies alone turn on.
+    let tree = cargo(
+        root,
+        &[
+            "tree",
+            "--locked",
+            "--package",
+            "blazerod",
+            "--edges",
+            "normal",
+            "--prefix",
+            "none",
+            "--format",
+            "{p}",
+            "--target",
+            target,
+        ],
+    )?;
+    // A line: the name, `v` and the version, then what else there is to say.
+    let tree = String::from_utf8(tree)?;
+    let built: HashSet<(&str, &str)> = tree
+        .lines()
+        .filter_map(|line| {
+            let mut words = line.split(' ');
+            Some((words.next()?, words.next()?.strip_prefix('v')?))
+        })
+        .collect();
+    let metadata = cargo(
+        root,
+        &[
+            "metadata",
+            "--format-version",
+            "1",
+            "--locked",
+            "--filter-platform",
+            target,
+        ],
+    )?;
+    let metadata: Value = serde_json::from_slice(&metadata)?;
     for package in list(&metadata["packages"])? {
-        packages.insert(text(&package["id"])?, package);
-    }
-    let mut nodes = HashMap::new();
-    for node in list(&metadata["resolve"]["nodes"])? {
-        nodes.insert(text(&node["id"])?, node);
-    }
-    let server = packages.iter().find(|(_, p)| p["name"] == "blazerod");
-    let mut next = vec![*server.ok_or("no package `blazerod`")?.0];
-    let mut seen = HashSet::new();
-    while let Some(id) = next.pop() {
-        if !seen.insert(id) {
-            continue;
-        }
-        for dependency in list(&nodes.get(id).ok_or("package without node")?["deps"])? {
-            // A normal dependency has no kind: the others are for tests and build scripts.
-            let kinds = list(&dependency["dep_kinds"])?;
-            if kinds.iter().any(|kind| kind["kind"].is_null()) {
-                next.push(text(&dependency["pkg"])?);
-            }
-        }
-        let package = packages.get(id).ok_or("unknown package")?;
+        let name = text(&package["name"])?;
+        let version = text(&package["version"])?;
         // Ours have no source.
-        if package["source"].is_null() {
+        if package["source"].is_null() || !built.contains(&(name, version)) {
             continue;
         }
-        let name = text(&package["name"])?.to_owned();
-        let version = text(&package["version"])?.to_owned();
         let manifest = Path::new(text(&package["manifest_path"])?);
         let folder = manifest.parent().ok_or("manifest without folder")?;
         let mut files = Vec::new();
@@ -137,7 +154,8 @@ fn built_for(root: &Path, target: &str, found: &mut BTreeMap<Id, Package>) -> Re
         }
         files.sort();
         let license = text(&package["license"])?.to_owned();
-        found.insert((name, version), Package { license, files });
+        let id = (name.to_owned(), version.to_owned());
+        found.insert(id, Package { license, files });
     }
     Ok(())
 }
