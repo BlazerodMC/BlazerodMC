@@ -1,11 +1,12 @@
-use blazerod_data::SoundEvent;
+use blazerod_data::{MobEffect, ParticleType, SoundEvent};
 use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::serverbound::PlayerActionKind;
+use blazerod_protocol::play::serverbound::{PlayerActionKind, PlayerCommandAction};
 use blazerod_world::save::GameType;
 
 use super::*;
+use crate::effect::Instance;
 use crate::game::Input;
 use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, packets, world};
 use crate::inventory::Inventory;
@@ -552,6 +553,200 @@ fn a_fall_after_a_hit_names_who_pushed() {
     let message = died(&mut game, victim);
     assert_eq!(key(&message), "death.fell.assist");
     assert_eq!(argument(&message, 1), "p1");
+}
+
+const SWORD: &str = r#"{id:"minecraft:diamond_sword",count:1}"#;
+
+/// The player `id`, above the ground after a fall of one block.
+fn falling(game: &mut Game, id: i32) {
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.on_ground = false;
+    playing.player.fall_distance = 1.0;
+}
+
+fn flashes(packets: &[Clientbound]) -> Vec<(i32, u8)> {
+    let flash = |p: &Clientbound| match p {
+        Clientbound::Animate(animate) => Some((animate.entity_id.0, animate.action)),
+        _ => None,
+    };
+    packets.iter().filter_map(flash).collect()
+}
+
+/// The particles: their kind, their number and where.
+fn particles(packets: &[Clientbound]) -> Vec<(u16, i32, [f64; 3])> {
+    let shown = |p: &Clientbound| match p {
+        Clientbound::LevelParticles(shown) => Some((
+            shown.particle.0 as u16,
+            shown.count.0,
+            [shown.x, shown.y, shown.z],
+        )),
+        _ => None,
+    };
+    packets.iter().filter_map(shown).collect()
+}
+
+#[test]
+fn a_hit_while_falling_is_critical() {
+    let (mut game, attacker, victim) = duel();
+    falling(&mut game, attacker);
+    attack(&mut game, attacker, victim);
+    assert_eq!(health(&game, victim), 18.5);
+    let told = packets(&mut game, victim);
+    let crit = id_of(SoundEvent::ENTITY_PLAYER_ATTACK_CRIT);
+    assert_eq!(sounds(&told), [crit]);
+    assert_eq!(flashes(&told), [(victim, 1)]);
+    assert_eq!(flashes(&packets(&mut game, attacker)), [(victim, 1)]);
+}
+
+#[test]
+fn what_keeps_a_fall_from_a_critical_hit() {
+    type Set = fn(&mut Playing);
+    let cases: [(&str, Set); 5] = [
+        ("ground", |playing| playing.player.on_ground = true),
+        ("rising", |playing| playing.player.fall_distance = 0.0),
+        ("water", |playing| playing.body.wet.water = true),
+        ("blindness", |playing| {
+            let blind = Instance::new(100, 0);
+            playing.player.effects.add(MobEffect::BLINDNESS, blind);
+        }),
+        ("charge", |playing| playing.charge.reset()),
+    ];
+    for (name, set) in cases {
+        let (mut game, attacker, victim) = duel();
+        falling(&mut game, attacker);
+        set(game.players.get_mut(&attacker).unwrap());
+        packets(&mut game, victim);
+        attack(&mut game, attacker, victim);
+        let crit = id_of(SoundEvent::ENTITY_PLAYER_ATTACK_CRIT);
+        let told = packets(&mut game, victim);
+        assert!(!sounds(&told).contains(&crit), "{name}");
+        assert!(health(&game, victim) < 20.0, "{name}");
+    }
+}
+
+#[test]
+fn a_hit_of_a_sprinting_player_throws_further_and_ends_the_sprint() {
+    let (mut game, attacker, victim) = duel();
+    let sprint = Input::Command(PlayerCommandAction::StartSprinting);
+    game.input(attacker, sprint).unwrap();
+    game.players.get_mut(&attacker).unwrap().body.velocity = [1.0, 0.0, 0.5];
+    // A sprinting player falls without a critical hit.
+    falling(&mut game, attacker);
+    packets(&mut game, victim);
+    attack(&mut game, attacker, victim);
+    assert_eq!(health(&game, victim), 19.0);
+    let told = packets(&mut game, victim);
+    assert_eq!(motion(&told, victim), [0.7, 0.4, 0.0]);
+    let knockback = id_of(SoundEvent::ENTITY_PLAYER_ATTACK_KNOCKBACK);
+    let strong = id_of(SoundEvent::ENTITY_PLAYER_ATTACK_STRONG);
+    assert_eq!(sounds(&told), [knockback, strong]);
+    let playing = &game.players[&attacker];
+    assert_eq!(playing.body.velocity, [0.6, 0.0, 0.3]);
+    assert!(!playing.body.data.flag(SPRINT));
+}
+
+/// The attacker, the victim, and others where `at` says.
+fn crowd(at: &[[f64; 3]], weapon: &str) -> (Game, i32, i32, Vec<i32>) {
+    let (mut game, attacker, victim) = duel();
+    let others: Vec<i32> = (0..at.len())
+        .map(|nth| arrive(&mut game, GameType::Survival, 3 + nth as u128))
+        .collect();
+    give(&mut game, attacker, 0, weapon);
+    ticks(&mut game, 30);
+    for (&other, &at) in others.iter().zip(at) {
+        place(&mut game, other, at, 0.0);
+    }
+    (game, attacker, victim, others)
+}
+
+/// Next to the victim and in reach of a sweep.
+const BESIDE: [f64; 3] = [2.0, FLOOR, 1.5];
+
+#[test]
+fn a_sword_sweeps_those_next_to_the_target() {
+    // Beside the victim; too far from its box; too far from the attacker.
+    let at = [BESIDE, [2.0, FLOOR, 3.0], [3.5, FLOOR, 0.5]];
+    let (mut game, attacker, victim, others) = crowd(&at, SWORD);
+    packets(&mut game, attacker);
+    attack(&mut game, attacker, victim);
+    assert_eq!(health(&game, victim), 13.0);
+    let left: Vec<f32> = others.iter().map(|&other| health(&game, other)).collect();
+    assert_eq!(left, [19.0, 20.0, 20.0]);
+    // Away from the attacker, then where they look: east.
+    assert!(game.players[&others[0]].body.velocity[0] > 0.4);
+    let told = packets(&mut game, attacker);
+    let sweep = id_of(SoundEvent::ENTITY_PLAYER_ATTACK_SWEEP);
+    let strong = id_of(SoundEvent::ENTITY_PLAYER_ATTACK_STRONG);
+    assert!(sounds(&told).contains(&sweep));
+    assert!(!sounds(&told).contains(&strong));
+    let arc = (ParticleType::SWEEP_ATTACK.id(), 0, [1.5, FLOOR + 0.9, 0.5]);
+    let hearts = [2.0, FLOOR + 0.9, 0.5];
+    let hearts = (ParticleType::DAMAGE_INDICATOR.id(), 3, hearts);
+    let shown = particles(&told);
+    assert_eq!(shown.len(), 2, "{shown:?}");
+    for (shown, wanted) in shown.iter().zip([arc, hearts]) {
+        assert_eq!((shown.0, shown.1), (wanted.0, wanted.1));
+        let off: f64 = (0..3).map(|a| (shown.2[a] - wanted.2[a]).abs()).sum();
+        assert!(off < 1.0e-6, "{:?}", shown.2);
+    }
+}
+
+#[test]
+fn the_sweep_grows_with_its_attribute() {
+    let ratio = r#"{id:"minecraft:diamond_sword",count:1,components:{"minecraft:attribute_modifiers":[{type:"minecraft:sweeping_damage_ratio",id:"a:b",amount:0.5d,operation:"add_value",slot:"mainhand"}]}}"#;
+    let (mut game, attacker, victim, others) = crowd(&[BESIDE], ratio);
+    attack(&mut game, attacker, victim);
+    // One, plus half of the damage of the hit, which the component left bare.
+    assert_eq!(health(&game, victim), 19.0);
+    assert_eq!(health(&game, others[0]), 18.5);
+}
+
+#[test]
+fn what_keeps_a_sword_from_sweeping() {
+    type Set = fn(&mut Playing);
+    let cases: [(&str, bool, Set); 5] = [
+        ("slow", true, |playing| {
+            playing.known_movement = [0.2, 1.0, 0.0]
+        }),
+        ("fast", false, |playing| {
+            playing.known_movement = [0.2, 0.0, 0.2]
+        }),
+        ("air", false, |playing| playing.player.on_ground = false),
+        ("charge", false, |playing| playing.charge.reset()),
+        ("sprint", false, |playing| {
+            playing.body.data.set_flag(SPRINT, true);
+        }),
+    ];
+    for (name, sweeps, set) in cases {
+        let (mut game, attacker, victim, others) = crowd(&[BESIDE], SWORD);
+        set(game.players.get_mut(&attacker).unwrap());
+        attack(&mut game, attacker, victim);
+        assert!(health(&game, victim) < 20.0, "{name}");
+        assert_eq!(health(&game, others[0]) < 20.0, sweeps, "{name}");
+    }
+    // An axe is no sword.
+    let axe = r#"{id:"minecraft:diamond_axe",count:1}"#;
+    let (mut game, attacker, victim, others) = crowd(&[BESIDE], axe);
+    attack(&mut game, attacker, victim);
+    assert!(health(&game, victim) < 20.0);
+    assert_eq!(health(&game, others[0]), 20.0);
+}
+
+#[test]
+fn the_known_movement_is_that_of_the_latest_tick() {
+    let (mut game, attacker, _) = duel();
+    let step = Input::Move {
+        position: Some([SPAWN[0] + 0.1, SPAWN[1], SPAWN[2]]),
+        rotation: None,
+        on_ground: true,
+    };
+    game.input(attacker, Input::TickEnd).unwrap();
+    game.input(attacker, step).unwrap();
+    game.input(attacker, Input::TickEnd).unwrap();
+    let moved = game.players[&attacker].known_movement;
+    assert!((moved[0] - 0.1).abs() < 1.0e-9, "{moved:?}");
+    game.input(attacker, Input::TickEnd).unwrap();
+    assert_eq!(game.players[&attacker].known_movement, [0.0; 3]);
 }
 
 #[test]

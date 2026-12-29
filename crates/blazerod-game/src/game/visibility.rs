@@ -412,7 +412,7 @@ impl Game {
 
     /// The announcements of `id` to those who see them, and to the player itself those that concern
     /// it. Each recipient is looked up only once.
-    fn deliver(&mut self, id: i32, updates: &[Update]) {
+    pub(super) fn deliver(&mut self, id: i32, updates: &[Update]) {
         // Most ticks announce nothing.
         if updates.is_empty() {
             return;
