@@ -202,6 +202,7 @@ authorization of the copyright holder.
 | windows-sys | 0.61.2 | MIT OR Apache-2.0 |
 | x25519-dalek | 3.0.0 | BSD-3-Clause |
 | zeroize | 1.9.2 | Apache-2.0 OR MIT |
+| zeroize_derive | 1.5.0 | Apache-2.0 OR MIT |
 | zlib-rs | 0.6.10 | Zlib |
 | zmij | 1.0.23 | MIT |
 
@@ -466,7 +467,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### 4
 
-aes 0.9.4 (`LICENSE-APACHE`), base64 0.23.1 (`LICENSE-APACHE`), bitflags 2.13.2 (`LICENSE-APACHE`), block-buffer 0.12.3 (`LICENSE-APACHE`), cfb8 0.9.1 (`LICENSE-APACHE`), cfg-if 1.0.5 (`LICENSE-APACHE`), cipher 0.5.3 (`LICENSE-APACHE`), cmov 0.5.4 (`LICENSE-APACHE`), const-oid 0.10.3 (`LICENSE-APACHE`), cpubits 0.1.1 (`LICENSE-APACHE`), cpufeatures 0.3.2 (`LICENSE-APACHE`), crypto-common 0.2.2 (`LICENSE-APACHE`), ctutils 0.4.9 (`LICENSE-APACHE`), curve25519-dalek-derive 0.1.1 (`LICENSE-APACHE`), digest 0.11.3 (`LICENSE-APACHE`), errno 0.3.15 (`LICENSE-APACHE`), flate2 1.1.11 (`LICENSE-APACHE`), fs4 1.1.1 (`LICENSE-APACHE`), hkdf 0.13.0 (`LICENSE-APACHE`), hmac 0.13.0 (`LICENSE-APACHE`), httparse 1.10.1 (`LICENSE-APACHE`), hybrid-array 0.4.16 (`LICENSE-APACHE`), inout 0.2.6 (`LICENSE-APACHE`), linux-raw-sys 0.12.1 (`LICENSE-APACHE`), log 0.4.35 (`LICENSE-APACHE`), md-5 0.11.0 (`LICENSE-APACHE`), num-traits 0.2.19 (`LICENSE-APACHE`), once_cell 1.21.4 (`LICENSE-APACHE`), percent-encoding 2.3.2 (`LICENSE-APACHE`), ring 0.17.14 (`src/polyfill/once_cell/LICENSE-APACHE`), rustix 1.1.7 (`LICENSE-APACHE`), rustls 0.23.49 (`LICENSE-APACHE`), sha2 0.11.3 (`LICENSE-APACHE`), signal-hook-registry 1.4.9 (`LICENSE-APACHE`), siphasher 1.0.6 (`LICENSE-APACHE`), socket2 0.6.7 (`LICENSE-APACHE`), unicode_names2 2.0.0 (`LICENSE-APACHE`), ureq 3.6.0 (`LICENSE-APACHE`), ureq-proto 0.7.2 (`LICENSE-APACHE.txt`), zeroize 1.9.2 (`LICENSE-APACHE`)
+aes 0.9.4 (`LICENSE-APACHE`), base64 0.23.1 (`LICENSE-APACHE`), bitflags 2.13.2 (`LICENSE-APACHE`), block-buffer 0.12.3 (`LICENSE-APACHE`), cfb8 0.9.1 (`LICENSE-APACHE`), cfg-if 1.0.5 (`LICENSE-APACHE`), cipher 0.5.3 (`LICENSE-APACHE`), cmov 0.5.4 (`LICENSE-APACHE`), const-oid 0.10.3 (`LICENSE-APACHE`), cpubits 0.1.1 (`LICENSE-APACHE`), cpufeatures 0.3.2 (`LICENSE-APACHE`), crypto-common 0.2.2 (`LICENSE-APACHE`), ctutils 0.4.9 (`LICENSE-APACHE`), curve25519-dalek-derive 0.1.1 (`LICENSE-APACHE`), digest 0.11.3 (`LICENSE-APACHE`), errno 0.3.15 (`LICENSE-APACHE`), flate2 1.1.11 (`LICENSE-APACHE`), fs4 1.1.1 (`LICENSE-APACHE`), hkdf 0.13.0 (`LICENSE-APACHE`), hmac 0.13.0 (`LICENSE-APACHE`), httparse 1.10.1 (`LICENSE-APACHE`), hybrid-array 0.4.16 (`LICENSE-APACHE`), inout 0.2.6 (`LICENSE-APACHE`), linux-raw-sys 0.12.1 (`LICENSE-APACHE`), log 0.4.35 (`LICENSE-APACHE`), md-5 0.11.0 (`LICENSE-APACHE`), num-traits 0.2.19 (`LICENSE-APACHE`), once_cell 1.21.4 (`LICENSE-APACHE`), percent-encoding 2.3.2 (`LICENSE-APACHE`), ring 0.17.14 (`src/polyfill/once_cell/LICENSE-APACHE`), rustix 1.1.7 (`LICENSE-APACHE`), rustls 0.23.49 (`LICENSE-APACHE`), sha2 0.11.3 (`LICENSE-APACHE`), signal-hook-registry 1.4.9 (`LICENSE-APACHE`), siphasher 1.0.6 (`LICENSE-APACHE`), socket2 0.6.7 (`LICENSE-APACHE`), unicode_names2 2.0.0 (`LICENSE-APACHE`), ureq 3.6.0 (`LICENSE-APACHE`), ureq-proto 0.7.2 (`LICENSE-APACHE.txt`), zeroize 1.9.2 (`LICENSE-APACHE`), zeroize_derive 1.5.0 (`LICENSE-APACHE`)
 
 ````text
                               Apache License
@@ -6121,6 +6122,38 @@ DEALINGS IN THE SOFTWARE.
 ````
 
 ### 91
+
+zeroize_derive 1.5.0 (`LICENSE-MIT`)
+
+````text
+Copyright (c) 2019-2026 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
+### 92
 
 zlib-rs 0.6.10 (`LICENSE`)
 

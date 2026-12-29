@@ -20,7 +20,7 @@ fn vanilla_structures_round_trip() {
     let (mut files, mut bytes) = (0, 0);
     for index in 0..archive.len() {
         let entry = archive.by_index(index).unwrap();
-        let name = entry.name().to_owned();
+        let name = entry.name().unwrap().into_owned();
         if !name.ends_with(".nbt") {
             continue;
         }
