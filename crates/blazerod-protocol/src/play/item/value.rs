@@ -190,7 +190,7 @@ fn read(schema: &Schema, tag: &Tag, depth: u8) -> Option<Value> {
                 _ => rank as i32,
             })
         }
-        Schema::Holder(registry) => entry(registry, tag)?,
+        Schema::Holder(registry) | Schema::HolderOrDirect(registry) => entry(registry, tag)?,
         Schema::Sound => match Identifier::from_nbt(tag) {
             Some(id) => Value::Int(SOUNDS.id(id.as_str())?.into()),
             None => {
@@ -470,7 +470,9 @@ fn write(schema: &Schema, value: &Value) -> Option<Tag> {
             };
             text(names.get(rank)?)
         }
-        (Schema::Holder(registry), _) => name_of(registry, value)?,
+        (Schema::Holder(registry) | Schema::HolderOrDirect(registry), _) => {
+            name_of(registry, value)?
+        }
         (Schema::Sound, Value::Int(_)) => name_of(SOUNDS, value)?,
         (Schema::Sound, Value::Record(direct)) => {
             let [Some(Value::Id(id)), range] = direct.as_slice() else {
@@ -552,6 +554,7 @@ fn encode(schema: &Schema, value: &Value, out: &mut Vec<u8>) -> Result<(), Error
             Value::Int(v),
         ) => VarInt(*v).encode(out),
         (Schema::Rgb | Schema::Int, Value::Int(v)) => v.encode(out),
+        (Schema::HolderOrDirect(_), Value::Int(v)) => VarInt(v.wrapping_add(1)).encode(out),
         (Schema::Effect(_), _) => encode_effect(value, out),
         (Schema::Potion(record), _) => encode(record, value, out),
         (Schema::Dispatch(_, variants), Value::Record(parts)) => {
@@ -730,6 +733,8 @@ fn decode(schema: &Schema, reader: &mut Reader, budget: &mut Budget) -> Result<V
             })
         }
         Schema::Holder(registry) => known(registry, reader.var_int()?)?,
+        // 0, an inline definition, is no id.
+        Schema::HolderOrDirect(registry) => known(registry, reader.var_int()?.wrapping_sub(1))?,
         Schema::Sound => match reader.var_int()? {
             0 => {
                 let id = Identifier::decode(reader)?;

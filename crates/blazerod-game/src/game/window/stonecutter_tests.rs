@@ -2,12 +2,12 @@
 //! the hotbar from 29.
 
 use blazerod_data::{Block, Item};
+use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::UpdateRecipes;
 use blazerod_protocol::play::serverbound::ContainerInput::{
     self, Pickup, PickupAll, QuickCraft, QuickMove, Swap, Throw,
 };
-use blazerod_protocol::play::{Clientbound, clientbound::Nothing};
-use blazerod_protocol::{Encode, VarInt};
+use blazerod_protocol::{Encode, List, VarInt};
 use blazerod_world::save::GameType;
 
 use super::tests::{inventory, use_block, window};
@@ -115,7 +115,7 @@ fn told(game: &mut Game, id: i32) -> (Vec<i16>, usize) {
 #[test]
 fn the_recipes_sent_are_the_bytes_vanilla_sends() {
     let packet = UpdateRecipes {
-        item_sets: Nothing,
+        item_sets: List(Vec::new()),
         stonecutter_recipes: recipes_sent(),
     };
     let mut bytes = Vec::new();
@@ -200,10 +200,7 @@ fn only_another_item_loses_the_choice() {
     left(&mut game, id, INPUT);
     assert_eq!(at(&game, id, INPUT), Some(("andesite", 1)));
     assert_eq!(at(&game, id, RESULT), None);
-    assert_eq!(
-        game.players[&id].player.inventory().selected_recipe(),
-        Some(-1)
-    );
+    assert_eq!(game.players[&id].player.inventory().data_slot(), Some(-1));
 }
 
 #[test]
@@ -353,4 +350,22 @@ fn the_off_hand_places_its_block_against_a_stonecutter() {
     let [x, y, z] = CUTTER;
     let above = game.chunks.block_state(x, y + 1, z);
     assert_eq!(above.map(|state| state.block()), Some(Block::STONE));
+}
+
+/// `handleContainerButtonClick` asks `stillValid`: the window is only closed by the next tick.
+#[test]
+fn a_button_of_a_window_no_longer_valid_is_ignored() {
+    for broken in [true, false] {
+        let (mut game, id) = survival(&[(9, "minecraft:stone", 1)]);
+        shift(&mut game, id, STORAGE);
+        if broken {
+            let air = Block::AIR.default_state();
+            game.chunks.change_block(CUTTER, air, UPDATE_ALL);
+        } else {
+            game.players.get_mut(&id).unwrap().player.position[0] += 20.0;
+        }
+        press(&mut game, id, BRICKS);
+        assert_ne!(window(&game, id), 0, "{broken}");
+        assert_eq!(at(&game, id, RESULT), None, "{broken}");
+    }
 }

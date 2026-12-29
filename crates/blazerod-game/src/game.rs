@@ -33,7 +33,7 @@ use blazerod_world::save::{Difficulty, GameType, Spawn};
 use crate::chunk_tickets::ChunkTickets;
 use crate::collision::Collider;
 use crate::entity_data::SHIFT;
-use crate::inventory::{Creative, Originals, recipes_sent};
+use crate::inventory::{Creative, Originals, property_sets, recipes_sent};
 use crate::loaded_chunks::{LoadedChunk, LoadedChunks, Loading};
 use crate::player::Player;
 use crate::player_chunks::PlayerChunks;
@@ -1150,7 +1150,7 @@ impl Game {
         }));
         // Recipes, commands and book: their empty form (#103, #307).
         playing.send(&Clientbound::UpdateRecipes(packets::UpdateRecipes {
-            item_sets: packets::Nothing,
+            item_sets: property_sets(),
             stonecutter_recipes: recipes_sent(),
         }));
         self.send_permissions(id, playing);
@@ -1263,7 +1263,7 @@ impl Game {
         playing.input(input, terrain)?;
         if click {
             self.keep_containers(id);
-            self.sound_of_cut(id);
+            self.sound_of_taking(id);
         }
         self.settle_openers(id);
         self.land(id);

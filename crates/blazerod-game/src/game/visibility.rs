@@ -386,7 +386,7 @@ impl Game {
             if body.equipment.take_equipped(selected) {
                 playing.refresh_equipment();
             }
-            playing.send_selected_recipe();
+            playing.send_bench_data();
             let body = &mut playing.body;
             let changes = body.equipment.change(id, selected);
             for packet in changes.into_iter().flatten() {

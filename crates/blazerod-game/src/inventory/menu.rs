@@ -15,10 +15,13 @@ use super::{Inventory, MAIN_SLOTS, OFFHAND, SLOTS, Slot, Stack};
 
 mod container;
 mod crafting;
+mod smithing;
 mod stonecutter;
 pub(crate) use crafting::BUILD_BUDGET;
 use crafting::grid_of;
 pub(super) use crafting::{GRIDS, Transmuted};
+pub(super) use smithing::Smithed;
+pub(crate) use smithing::property_sets;
 pub(crate) use stonecutter::{Bench, recipes_sent};
 
 /// Slots of `InventoryMenu`, and those of the armor and the off hand.
@@ -310,6 +313,8 @@ impl Inventory {
             container::index(self.container_len(), menu)
         } else if let Some(Bench::Stonecutter(_)) = self.bench {
             stonecutter::index(menu)
+        } else if let Some(Bench::Smithing { .. }) = self.bench {
+            smithing::index(menu)
         } else if self.bench.is_some() {
             table_index(menu)
         } else {
@@ -393,7 +398,14 @@ impl Inventory {
             Some(RESULT) => false,
             _ => true,
         };
-        !self.fixed(slot) && grid_of(slot).is_none() && fits && furnace
+        let input = slot.checked_sub(GRIDS[crafting::SMITHY].cells.start);
+        let smithed = match input {
+            Some(place @ 0..smithing::RESULT) if slot < ALL => {
+                smithing::takes(place, stack.kind.item)
+            }
+            _ => true,
+        };
+        !self.fixed(slot) && grid_of(slot).is_none() && fits && furnace && smithed
     }
 
     fn may_pickup(&self, slot: usize, who: Clicker) -> bool {
@@ -590,6 +602,13 @@ impl Inventory {
                     stonecutter::HOTBAR..stonecutter::SLOTS
                 }
                 _ => stonecutter::STORAGE..stonecutter::HOTBAR,
+            },
+            // `ItemCombinerMenu.quickMoveStack`: into the inputs if one which is empty takes it.
+            _ if let Some(Bench::Smithing { .. }) = self.bench => match menu {
+                0..smithing::STORAGE => smithing::STORAGE..smithing::SLOTS,
+                _ if self.wants_input(moving.kind.item) => 0..smithing::RESULT,
+                smithing::STORAGE..smithing::HOTBAR => smithing::HOTBAR..smithing::SLOTS,
+                _ => smithing::STORAGE..smithing::HOTBAR,
             },
             _ if table && menu >= TABLE_STORAGE => 1..TABLE_STORAGE,
             _ if table => TABLE_STORAGE..MENU_SLOTS,
