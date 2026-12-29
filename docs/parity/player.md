@@ -158,13 +158,13 @@
 | PLR-0154 | Armor damaged when damage is received, helmet only for falling objects | world/entity/player/Player.java hurtArmor | #109 | done | | `game::damage::tests::a_hit_wears_the_armor_and_a_piece_which_breaks_protects_no_more`, `game::damage::tests::what_falls_wears_the_helmet_first_and_what_passes_armor_wears_none` |
 | PLR-0155 | Shield disabled by attacks that disarm it (axe) | world/entity/player/Player.java blockUsingItem | #109 | todo | | |
 | PLR-0156 | Attack: charge according to attack_speed, damage 0.2 + charge² × 0.8, enchantment proportional | world/entity/player/Player.java attack | #109 | wip | | `game::combat::tests::the_charge_weighs_the_damage_and_the_sound` |
-| PLR-0157 | Sprint knockback at full charge, slowdown and end of the attacker's sprint | world/entity/player/Player.java causeExtraKnockback | #109 | todo | | |
-| PLR-0158 | Critical hit ×1.5 (while falling, excluding on the ground, without sprinting or blindness) | world/entity/player/Player.java canCriticalAttack | #109 | todo | | |
-| PLR-0159 | Sword sweep: damage according to sweeping_damage_ratio, range 3, allies excluded | world/entity/player/Player.java doSweepAttack | #109 | todo | | |
-| PLR-0160 | Sweep conditions: full charge, on the ground, low speed, sword | world/entity/player/Player.java isSweepAttack | #109 | todo | | |
+| PLR-0157 | Sprint knockback at full charge, slowdown and end of the attacker's sprint | world/entity/player/Player.java causeExtraKnockback | #109 | done | | `game::combat::tests::a_hit_of_a_sprinting_player_throws_further_and_ends_the_sprint` |
+| PLR-0158 | Critical hit ×1.5 (while falling, excluding on the ground, without sprinting or blindness) | world/entity/player/Player.java canCriticalAttack | #109 | done | | `game::combat::tests::a_hit_while_falling_is_critical`, `game::combat::tests::what_keeps_a_fall_from_a_critical_hit` |
+| PLR-0159 | Sword sweep: damage according to sweeping_damage_ratio, range 3, allies excluded | world/entity/player/Player.java doSweepAttack | #109 | done | | `game::combat::tests::a_sword_sweeps_those_next_to_the_target`, `game::combat::tests::the_sweep_grows_with_its_attribute` |
+| PLR-0160 | Sweep conditions: full charge, on the ground, low speed, sword | world/entity/player/Player.java isSweepAttack | #109 | done | | `game::combat::tests::what_keeps_a_sword_from_sweeping`, `game::combat::tests::the_known_movement_is_that_of_the_latest_tick` |
 | PLR-0161 | Attack hits sending back redirectable projectiles | world/entity/player/Player.java deflectProjectile | #109 | todo | | |
 | PLR-0162 | After attack: weapon durability, breaking, post-attack effects | world/entity/player/Player.java itemAttackInteraction | #109 | todo | | |
-| PLR-0163 | Attack sounds and particles, damage indicator and damage_dealt stat | world/entity/player/Player.java damageStatsAndHearts | #109 | todo | | |
+| PLR-0163 | Attack sounds and particles, damage indicator and damage_dealt stat | world/entity/player/Player.java damageStatsAndHearts | #109 | wip | | `game::combat::tests::a_sword_sweeps_those_next_to_the_target` |
 | PLR-0164 | Piercing attack (spear): multiple targets, knockback, dismounting | world/entity/player/Player.java stabAttack | #109 | todo | | |
 | PLR-0165 | Attack charge reset on item change; minimum_attack_charge required | world/entity/player/Player.java cannotAttackWithItem | #109 | done | | `game::combat::tests::a_swing_a_drop_and_another_item_start_the_charge_over`, `game::combat::tests::a_weapon_which_waits_for_its_charge_or_stabs_does_nothing` |
 | PLR-0166 | Entity interaction: spectator opens the menu, item cooldown, interaction on creature, creative | world/entity/player/Player.java interactOn | #109 | todo | | |

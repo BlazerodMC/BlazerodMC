@@ -200,7 +200,7 @@
 | ENT-0196 | `spawn_reinforcements` attribute | reports/registries.json (attribute) | #129 | todo | | |
 | ENT-0197 | `step_height` attribute | reports/registries.json (attribute) | #129 | todo | | |
 | ENT-0198 | `submerged_mining_speed` attribute | reports/registries.json (attribute) | #129 | todo | | |
-| ENT-0199 | `sweeping_damage_ratio` attribute | reports/registries.json (attribute) | #129 | todo | | |
+| ENT-0199 | `sweeping_damage_ratio` attribute | reports/registries.json (attribute) | #129 | done | | `game::combat::tests::the_sweep_grows_with_its_attribute` |
 | ENT-0200 | `tempt_range` attribute | reports/registries.json (attribute) | #129 | todo | | |
 | ENT-0201 | `water_movement_efficiency` attribute | reports/registries.json (attribute) | #129 | todo | | |
 | ENT-0202 | `waypoint_receive_range` attribute | reports/registries.json (attribute) | #129 | todo | | |
@@ -348,7 +348,7 @@
 | ENT-0344 | Absorption consumed before health, damage stats | world/entity/LivingEntity.java actuallyHurt | #135 | wip | #621 | `game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them` |
 | ENT-0345 | Equipment wear according to damage | world/entity/LivingEntity.java doHurtEquipment | #135 | todo | | |
 | ENT-0346 | Knockback: resistance, direction from source/projectile, vertical component on the ground | world/entity/LivingEntity.java knockback | #135 | wip | | `game::combat::tests::a_hit_hurts_knocks_back_and_is_heard`, `game::combat::tests::knockback_resistance_and_the_air_change_the_throw` |
-| ENT-0347 | Extra knockback from attacks and the Knockback enchantment | world/entity/LivingEntity.java causeExtraKnockback | #135 | todo | | |
+| ENT-0347 | Extra knockback from attacks and the Knockback enchantment | world/entity/LivingEntity.java causeExtraKnockback | #135 | wip | | `game::combat::tests::a_hit_of_a_sprinting_player_throws_further_and_ends_the_sprint` |
 | ENT-0348 | Charge/spear attack (kinetic, stab): damage, knockback, dismounting | world/entity/LivingEntity.java stabAttack | #135 | todo | | |
 | ENT-0349 | Totem of undying (hands) with effects and animation | world/entity/LivingEntity.java checkTotemDeathProtection | #135 | todo | | |
 | ENT-0350 | Death: kill score, loot, event, pose, log of named entities | world/entity/LivingEntity.java die | #135 | todo | | |

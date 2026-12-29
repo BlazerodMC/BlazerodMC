@@ -1,14 +1,15 @@
 //! A hit by a player: `ServerGamePacketListenerImpl.handleAttack`, `Player.attack` and the
-//! knockback of `LivingEntity`. Only players can be hurt: another living entity would be found
+//! knockback of `LivingEntity`. The sweep and the particles are in `combat/sweep.rs`. Only players can be hurt: another living entity would be found
 //! beside them in [`Game::attack_packet`].
 
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{AttackRange, DataComponentType, Item, SoundEvent};
+use blazerod_data::{AttackRange, DataComponentType, Item, MobEffect, SoundEvent};
 use blazerod_nbt::Tag;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::HurtAnimation;
 use blazerod_protocol::play::entity::SetEntityMotion;
+use blazerod_protocol::play::serverbound::PlayerCommandAction;
 use blazerod_text::{Color, Text};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::mth::{cos, sin};
@@ -16,9 +17,13 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::{Game, Playing, posture};
 use crate::collision::Bounds;
+use crate::entity_data::SPRINT;
 use crate::inventory::{Slot, Stack};
+use crate::loaded_chunks::LoadedChunks;
 use crate::mirror::lp;
 use crate::player::{codec_int, identifier, index_of, number};
+
+mod sweep;
 
 /// `SoundSource.PLAYERS`.
 const PLAYERS_SOURCE: i32 = 7;
@@ -30,6 +35,10 @@ const CHARGE_LEEWAY: f64 = 5.0;
 const CREATIVE_REACH: f64 = 2.0;
 /// The knockback of any hit which has one.
 const HURT_KNOCKBACK: f64 = 0.4;
+/// What a hit of a sprinting player adds to the knockback of the weapon.
+const SPRINT_KNOCKBACK: f32 = 0.5;
+/// `ClientboundAnimatePacket.CRITICAL_HIT`.
+const CRITICAL_HIT: u8 = 1;
 const INVALID_TARGET: &str = "multiplayer.disconnect.invalid_entity_attacked";
 
 /// The charge of the attacks of a player, which grows with the ticks since the latest one.
@@ -209,6 +218,28 @@ impl Playing {
         Bounds::player(self.player.position, height)
     }
 
+    /// `canCriticalAttack`: falling, free to move and not sprinting.
+    fn can_critical(&self, chunks: &LoadedChunks) -> bool {
+        self.player.fall_distance > 0.0
+            && !self.player.on_ground
+            && !self.climbing(chunks)
+            && !self.body.wet.water
+            && self.player.effects.get(MobEffect::BLINDNESS).is_none()
+            && !self.body.data.flag(SPRINT)
+    }
+
+    /// The part of `isSweepAttack` about the attacker: slow on the ground with a sword.
+    fn can_sweep(&self, weapon: Option<&Stack>) -> bool {
+        let speed = self
+            .player
+            .value(const { index_of("minecraft:movement_speed") });
+        let most = f64::from(speed as f32) * 2.5;
+        let [x, _, z] = self.known_movement;
+        self.player.on_ground
+            && x * x + z * z < most * most
+            && weapon.is_some_and(|stack| sweep::is_sword(stack.kind.item))
+    }
+
     /// Whether `bounds` are within reach of `weapon`, with the leeway of the server
     /// (`AttackRange.isInRange`).
     fn reaches(&self, weapon: Option<&Stack>, bounds: &Bounds) -> bool {
@@ -311,27 +342,40 @@ impl Game {
         let slot = usize::from(player.selected_slot);
         // Half a tick ahead, between two ticks.
         let scale = playing.charge_scale(0.5);
-        let damage = damage * (0.2 + scale * scale * 0.8);
+        let mut damage = damage * (0.2 + scale * scale * 0.8);
         playing.charge.reset();
         if damage <= 0.0 {
             return;
         }
+        let full = scale > 0.9;
+        let sprint_hit = full && playing.body.data.flag(SPRINT);
+        let critical = full && playing.can_critical(&self.chunks);
+        let sweeps = full && !critical && !sprint_hit && playing.can_sweep(weapon);
         let yaw = playing.player.yaw * (std::f32::consts::PI / 180.0);
-        let Some(before) = self.players.get(&target).map(|them| them.body.velocity) else {
+        if sprint_hit {
+            self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_KNOCKBACK);
+        }
+        if critical {
+            damage *= 1.5;
+        }
+        let Some(them) = self.players.get(&target) else {
             return;
         };
+        let (before, health) = (them.body.velocity, them.player.health);
         if !self.damaged(target, kind, damage, Some(id)) {
             self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_NODAMAGE);
             return;
         }
         // The knockback of the weapon, half of the attribute's (`getKnockback`).
-        let knockback = knockback / 2.0;
+        let sprinted = if sprint_hit { SPRINT_KNOCKBACK } else { 0.0 };
+        let knockback = knockback / 2.0 + sprinted;
+        let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];
         if knockback > 0.0 {
-            let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];
             self.knockback(target, knockback.into(), toward);
             if let Some(playing) = self.players.get_mut(&id) {
                 playing.body.velocity[0] *= 0.6;
                 playing.body.velocity[2] *= 0.6;
+                playing.body.command(PlayerCommandAction::StopSprinting);
             }
         }
         // `causeExtraKnockback`: the player hit is told at once, and the server forgets.
@@ -345,16 +389,25 @@ impl Game {
             them.body.velocity = before;
             them.send(&Clientbound::SetEntityMotion(motion));
         }
-        let strength = if scale > 0.9 {
-            SoundEvent::ENTITY_PLAYER_ATTACK_STRONG
-        } else {
-            SoundEvent::ENTITY_PLAYER_ATTACK_WEAK
-        };
-        self.attack_sound(id, strength);
+        if sweeps {
+            self.sweep(id, target, kind, damage, scale, toward);
+        }
+        if critical {
+            self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_CRIT);
+            self.animate(target, CRITICAL_HIT);
+        } else if !sweeps {
+            let strength = if full {
+                SoundEvent::ENTITY_PLAYER_ATTACK_STRONG
+            } else {
+                SoundEvent::ENTITY_PLAYER_ATTACK_WEAK
+            };
+            self.attack_sound(id, strength);
+        }
         // `itemAttackInteraction`: what has the `weapon` component wears out.
         if let Some(amount) = weapon.and_then(weapon_damage) {
             self.damage_item(id, slot, amount);
         }
+        self.damage_indicator(target, health);
         // `causeFoodExhaustion`.
         if let Some(playing) = self.players.get_mut(&id)
             && !playing.player.abilities.invulnerable
