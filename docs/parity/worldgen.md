@@ -106,7 +106,7 @@
 | GEN-0102 | `void_start_platform` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0103 | `waterlogged_vegetation_patch` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0104 | `weighted_random_selector` feature | reports/registries.json (worldgen/feature_type) | #198 | done | #629 | `plants_match_vanilla` |
-| GEN-0105 | `buried_treasure` structure type | reports/registries.json (worldgen/structure_type) | #203 | wip | #711 | `treasures_are_sunk_as_vanilla_sinks_them`: starts, blocks and loot seeds; in the server, no test places one through it |
+| GEN-0105 | `buried_treasure` structure type | reports/registries.json (worldgen/structure_type) | #203 | wip | #711 | `treasures_are_sunk_as_vanilla_sinks_them`: starts, blocks and loot seeds; in the server `a_new_world_has_its_buried_treasure` |
 | GEN-0106 | `desert_pyramid` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #703 | `a_new_world_has_its_structures`: in the server; chests cannot be opened yet |
 | GEN-0107 | `end_city` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0108 | `fortress` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
@@ -262,7 +262,7 @@
 | GEN-0258 | `uniform` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
 | GEN-0259 | `very_biased_to_bottom` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
 | GEN-0260 | `weighted_list` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
-| GEN-0261 | `btp` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | wip | #711 | `treasures_are_sunk_as_vanilla_sinks_them`: read and written in chunk files; in the server, no test places one through it |
+| GEN-0261 | `btp` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | wip | #711 | `treasures_are_sunk_as_vanilla_sinks_them`: read and written in chunk files; in the server `a_new_world_has_its_buried_treasure` |
 | GEN-0262 | `ecp` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | todo | | |
 | GEN-0263 | `iglu` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | todo | | |
 | GEN-0264 | `jigsaw` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | todo | | |

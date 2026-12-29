@@ -311,6 +311,49 @@ fn loot(saved: &SavedChunk) -> Vec<Loot> {
     .collect()
 }
 
+/// The decorated sandstone and the terracotta of each of the four chunks of the pyramid,
+/// by its offset from the start: their number and a digest of their place, the height
+/// counted from the lowest block of the piece, and state. From vanilla 26.4.1's own
+/// classes placing the same start.
+const PARTS: [([i32; 2], usize, u64); 4] = [
+    ([0, 0], 263, 0xd669_598e_70e3_0b21),
+    ([1, 0], 97, 0xfef9_952b_fd66_f6ad),
+    ([0, 1], 14, 0x8d45_e266_fecb_7ac5),
+    ([1, 1], 13, 0x2314_693d_f6ed_3b9a),
+];
+
+/// Those blocks of a chunk, as [`PARTS`] counts them.
+fn decorated(saved: &SavedChunk, low: i32) -> (usize, u64) {
+    let chunk = saved.chunk();
+    let pos = chunk.pos();
+    let kinds = [
+        "cut_sandstone",
+        "chiseled_sandstone",
+        "sandstone_stairs",
+        "sandstone_slab",
+        "orange_terracotta",
+        "blue_terracotta",
+    ];
+    let mut digest = 0xcbf2_9ce4_8422_2325_u64;
+    let mut number = 0;
+    for i in 0..16 * 16 * i32::from(HEIGHT) {
+        let [x, z, y] = [
+            pos.x * 16 + (i & 15),
+            pos.z * 16 + (i >> 4 & 15),
+            (i >> 8) + MIN_Y,
+        ];
+        let state = chunk.block(x, y, z);
+        if !kinds.contains(&state.block().name().trim_start_matches("minecraft:")) {
+            continue;
+        }
+        for value in [x, y - low, z, i32::from(state.id())] {
+            digest = (digest ^ i64::from(value) as u64).wrapping_mul(0x100_0000_01b3);
+        }
+        number += 1;
+    }
+    (number, digest)
+}
+
 fn count(saved: &SavedChunk, block: Block) -> usize {
     let chunk = saved.chunk();
     let pos = chunk.pos();
@@ -325,8 +368,9 @@ fn count(saved: &SavedChunk, block: Block) -> usize {
         .count()
 }
 
-/// The structures of a new world, their chunks decorated in two runs: what the first one
-/// found is in the file of the start, so that the second goes on at the same height.
+/// The structures of a new world, their chunks decorated in two runs: the first one
+/// reaches the pyramid through a chunk which its start is not in, and what that one found
+/// is in the file of the start, so that the second goes on at the same height.
 #[test]
 fn a_new_world_has_its_structures() {
     let at = |dx: i32, dz: i32| ChunkPos {
@@ -334,6 +378,7 @@ fn a_new_world_has_its_structures() {
         z: PYRAMID.z + dz,
     };
     let dir = test_dir("generate-structures");
+    let noise = noise_of(STRUCTURES_SEED);
     let start = |server: &Server| server.saved(PYRAMID).unwrap();
     let height = |saved: &SavedChunk| {
         let piece = piece(saved, "minecraft:desert_pyramid");
@@ -343,14 +388,15 @@ fn a_new_world_has_its_structures() {
         }
     };
 
-    // Decorates the chunk the pyramid starts in, and none east or south of it.
-    let server = Server::with(noise_of(STRUCTURES_SEED), &dir, 3);
-    server.blocks(&[at(-1, -1)]);
+    // Decorates the south-east part of the pyramid, not the chunk it starts in.
+    let server = Server::with(noise.clone(), &dir, 3);
+    server.blocks(&[at(2, 2)]);
     server.close();
-    let server = Server::with(noise_of(STRUCTURES_SEED), &dir, 1);
+    let server = Server::with(noise.clone(), &dir, 1);
     let found = height(&start(&server));
     assert!(found >= 0, "not kept: {found}");
-    assert_ne!(server.status(at(1, 1)), Some(ChunkStatus::FEATURES));
+    assert_eq!(server.status(at(1, 1)), Some(ChunkStatus::FEATURES));
+    assert_ne!(server.status(at(0, 0)), Some(ChunkStatus::FEATURES));
 
     let parts = [at(0, 0), at(1, 0), at(0, 1), at(1, 1)];
     let mut asked = parts.to_vec();
@@ -358,7 +404,7 @@ fn a_new_world_has_its_structures() {
     server.blocks(&asked);
     server.close();
 
-    let server = Server::with(noise_of(STRUCTURES_SEED), &dir, 1);
+    let server = Server::with(noise, &dir, 1);
     assert_eq!(height(&start(&server)), found);
     let piece = piece(&start(&server), "minecraft:desert_pyramid").clone();
     for chest in 0..4 {
@@ -366,6 +412,14 @@ fn a_new_world_has_its_structures() {
         assert_eq!(piece.get(key.as_str()), Some(&Tag::Byte(1)), "{key}");
     }
     let saved = parts.map(|pos| server.saved(pos).unwrap());
+    let low = match piece.get("BB") {
+        Some(Tag::IntArray(bounds)) => bounds[1],
+        other => panic!("{other:?}"),
+    };
+    for ([dx, dz], number, digest) in PARTS {
+        let chunk = server.saved(at(dx, dz)).unwrap();
+        assert_eq!(decorated(&chunk, low), (number, digest), "{dx} {dz}");
+    }
     let packed = i64::from(PYRAMID.x as u32) | i64::from(PYRAMID.z) << 32;
     for chunk in &saved {
         let references = child(chunk.structures().unwrap(), "References");
@@ -399,5 +453,27 @@ fn a_new_world_has_its_structures() {
     assert!(count(&hut, Block::SPRUCE_PLANKS) > 20);
     assert_eq!(count(&hut, Block::CAULDRON), 1);
     self::piece(&hut, "minecraft:swamp_hut");
+    server.close();
+}
+
+/// A buried treasure of a new world: its chest under the sand of the beach, with the loot
+/// seed which vanilla 26.4.1's own classes give it for this seed.
+#[test]
+fn a_new_world_has_its_buried_treasure() {
+    let chunk = ChunkPos { x: 7, z: 3 };
+    let dir = test_dir("generate-treasure");
+    let noise = noise_of(STRUCTURES_SEED);
+    let server = Server::with(noise.clone(), &dir, 3);
+    server.blocks(&[chunk]);
+    server.close();
+    let server = Server::with(noise, &dir, 1);
+    let held = loot(&server.saved(chunk).unwrap());
+    let [chest] = &held[..] else {
+        panic!("{held:?}");
+    };
+    assert_eq!(chest.id, "minecraft:chest");
+    assert_eq!(chest.table, "minecraft:chests/buried_treasure");
+    assert_eq!(chest.pos, [121, 58, 57]);
+    assert_eq!(chest.seed, -3_548_323_274_186_382_503);
     server.close();
 }
