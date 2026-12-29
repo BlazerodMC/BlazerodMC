@@ -18,6 +18,8 @@ use crate::container;
 
 /// `LevelEvent.PARTICLES_DESTROY_BLOCK`, its data being the destroyed state.
 const DESTROY_PARTICLES: i32 = 2001;
+/// `LevelEvent` 2014, the same particles.
+const DESTROY_PARTICLES_SILENT: i32 = 2014;
 /// How far a level event is heard (`ServerLevel.levelEvent`).
 const EVENT_RANGE: f64 = 64.0;
 
@@ -87,7 +89,15 @@ impl Game {
         // `destroyBlock` of a fire breaks nothing to see.
         let broken = |state: &BlockState| !matches!(state.block(), Block::FIRE | Block::SOUL_FIRE);
         for (pos, state) in destroyed.into_iter().filter(|(_, state)| broken(state)) {
-            self.level_event(DESTROY_PARTICLES, pos, state.id().into());
+            // A straw bed goes without the sound of a broken block.
+            let event = match state.block() {
+                Block::STRAW_BED => DESTROY_PARTICLES_SILENT,
+                _ => DESTROY_PARTICLES,
+            };
+            self.level_event(event, pos, state.id().into());
+        }
+        for (pos, event, data) in std::mem::take(&mut self.chunks.level_events) {
+            self.level_event(event, pos, data);
         }
         // By chunk, then by section: each position once, with its state now.
         let mut sections: BTreeMap<(i32, i32, i32), BTreeSet<[i32; 3]>> = BTreeMap::new();
@@ -223,6 +233,66 @@ mod tests {
             .filter(|kind| wanted.contains(kind))
             .collect();
         assert_eq!(sent, wanted);
+    }
+
+    /// The level events a tick sends, with their data.
+    fn events(game: &mut Game, id: i32) -> Vec<(i32, i32)> {
+        game.tick();
+        let event = |packet| match packet {
+            Clientbound::LevelEvent(event) => Some((event.event, event.data)),
+            _ => None,
+        };
+        told(game, id).into_iter().filter_map(event).collect()
+    }
+
+    #[test]
+    fn a_bed_without_its_other_half_shows_the_particles_of_its_kind() {
+        let y = FLOOR as i32;
+        for (bed, event) in [(Block::RED_BED, 2001), (Block::STRAW_BED, 2014)] {
+            let (mut game, id) = world(GameType::Survival, &[]);
+            let half = |part| {
+                let half = bed.default_state().with_property("part", part);
+                half.and_then(|half| half.with_property("facing", "east"))
+                    .expect("a half")
+            };
+            let (foot, head) = (half("foot"), half("head"));
+            game.chunks.change_block([2, y, 0], foot, 0);
+            game.chunks.change_block([3, y, 0], head, 0);
+            game.take_out(id);
+            let air = Block::AIR.default_state();
+            assert!(game.chunks.change_block([2, y, 0], air, UPDATE_ALL));
+            assert_eq!(
+                events(&mut game, id),
+                [(event, head.id().into())],
+                "{bed:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_egg_is_heard_or_seen_as_it_is_written_on_its_ground() {
+        let y = FLOOR as i32;
+        let turtle = Block::TURTLE_EGG.default_state();
+        let two = turtle.with_property("eggs", "2").expect("eggs");
+        let sniffer = Block::SNIFFER_EGG.default_state();
+        for (egg, ground, expected) in [
+            (sniffer, Block::MOSS_BLOCK, Some((3009, 0))),
+            (sniffer, Block::STONE, None),
+            (turtle, Block::SAND, Some((2012, 15))),
+            (two, Block::SAND, Some((2012, 15))),
+            (turtle, Block::STONE, None),
+        ] {
+            let (mut game, id) = world(GameType::Survival, &[]);
+            let under = ground.default_state();
+            game.chunks.change_block([2, y - 1, 0], under, 0);
+            game.take_out(id);
+            assert!(game.chunks.change_block([2, y, 0], egg, UPDATE_ALL));
+            let expected = Vec::from_iter(expected);
+            assert_eq!(events(&mut game, id), expected, "{egg:?} on {ground:?}");
+            // Written again as it is, nothing was placed.
+            game.chunks.change_block([2, y, 0], egg, UPDATE_ALL);
+            assert_eq!(events(&mut game, id), []);
+        }
     }
 
     #[test]

@@ -39,6 +39,21 @@ pub use blazerod_data::BlockState;
 
 use crate::collision::{BlockView, Bounds};
 use crate::world_change::MAX_CHUNK;
+/// The level event, with its data, of a block which is heard or seen as it is written
+/// (`onPlace` of the sniffer egg and of the turtle egg), from what it stands on.
+pub(crate) fn placed_event<V: BlockView>(
+    view: &V,
+    [x, y, z]: [i32; 3],
+    state: BlockState,
+) -> Option<(i32, i32)> {
+    let (event, data, ground) = match state.block() {
+        Block::SNIFFER_EGG => (3009, 0, "minecraft:sniffer_egg_hatch_boost"),
+        Block::TURTLE_EGG => (2012, 15, "minecraft:sand"),
+        _ => return None,
+    };
+    let below = view.block_state(x, y.checked_sub(1)?, z)?;
+    context::has_tag(below.block(), ground).then_some((event, data))
+}
 pub(crate) use bonemeal::bonemeal;
 use context::Context;
 pub(crate) use context::is_water_at;
