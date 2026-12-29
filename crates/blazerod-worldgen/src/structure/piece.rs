@@ -3,6 +3,7 @@
 
 mod buried_treasure;
 pub(super) mod desert_pyramid;
+pub(super) mod mineshaft;
 mod swamp_hut;
 
 use blazerod_data::{Block, BlockState, Fluid};
