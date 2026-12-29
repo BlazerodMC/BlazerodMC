@@ -183,7 +183,6 @@ fn floor() -> World {
 #[test]
 fn a_family_not_done_is_refused_and_never_placed_by_default() {
     for name in [
-        "minecraft:vine",
         "minecraft:copper_chest",
         "minecraft:redstone",
         "minecraft:command_block",
@@ -608,13 +607,14 @@ fn speleothems_change_shape_as_vanilla_does() {
     );
 }
 
-/// `vines.txt`, `amethyst.txt`, `chorus.txt` and `speleothem.txt`: vanilla's `randomTick` of the
-/// heads of kelp and vines, of budding amethyst, of chorus flowers and of speleothems.
+/// Vanilla's `randomTick` of the heads of kelp and of vine strands, of budding amethyst, of
+/// chorus flowers, of speleothems and of the vine.
 #[test]
 fn kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does() {
     let lines = include_str!("vines.txt").lines();
     let lines = lines.chain(include_str!("amethyst.txt").lines());
     let lines = lines.chain(include_str!("chorus.txt").lines());
+    let lines = lines.chain(include_str!("vine_block.txt").lines());
     let mut differences = Vec::new();
     for line in lines.filter(|line| !line.starts_with('#')) {
         let fields: Vec<&str> = line.split(' ').collect();
@@ -640,6 +640,112 @@ fn kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does() {
         "{} differ: {first:#?}",
         differences.len()
     );
+}
+
+/// At the top of the world, a draw upwards goes on to the block below, though the cell past
+/// the top reads as air.
+#[test]
+fn a_vine_at_the_top_of_the_world_spreads_downwards() {
+    let vine = Block::VINE.default_state();
+    let vine = vine.set(properties::NORTH, true).expect("north");
+    let world = World::with(&[([0, 64, 0], vine)]);
+    let (mut upwards, mut below) = (0, 0);
+    // One generator: the first draws of small seeds are all alike.
+    let mut seeds = LegacyRandom::new(1);
+    for _ in 0..2000 {
+        let seed = seeds.next_int_bounded(1_000_000).into();
+        let mut draws = LegacyRandom::new(seed);
+        // The one tick in four, towards `UP`.
+        if draws.next_int_bounded(4) != 0 || draws.next_int_bounded(6) != 1 {
+            continue;
+        }
+        let mut random = LegacyRandom::new(seed);
+        let writes = random_tick(&world, -64..=64, [0, 64, 0], vine, &mut random, false);
+        upwards += 1;
+        below += u32::from(writes.iter().any(|write| write.0 == [0, 63, 0]));
+    }
+    assert!(upwards > 0 && below > 0, "{below} of {upwards}");
+}
+
+/// `vine_shape.txt`: vanilla's `updateShape` and `canSurvive` of the vine.
+#[test]
+fn a_vine_holds_and_loses_its_faces_as_in_vanilla() {
+    let lines = include_str!("vine_shape.txt").lines();
+    let mut differences = Vec::new();
+    for line in lines.filter(|line| !line.starts_with('#')) {
+        let fields: Vec<&str> = line.split(' ').collect();
+        let [blocks, towards, result, survives] = fields[..] else {
+            panic!("{line}");
+        };
+        let blocks: Vec<_> = cells(blocks).iter().map(|&(at, s, _)| (at, s)).collect();
+        let world = World::with(&blocks);
+        let state = world.block_state(0, 64, 0).unwrap();
+        let towards = named_direction(towards);
+        let [x, y, z] = towards.from([0, 64, 0]);
+        let next = world.block_state(x, y, z).unwrap();
+        let ours = update_shape(&world, HEIGHTS, [0, 64, 0], state, towards, next);
+        let held = can_survive(&world, HEIGHTS, [0, 64, 0], state);
+        if (ours.id().to_string().as_str(), held.to_string().as_str()) != (result, survives) {
+            differences.push(format!("{state:?} {line}: {ours:?} {held}"));
+        }
+    }
+    let first: Vec<_> = differences.iter().take(6).collect();
+    assert!(
+        differences.is_empty(),
+        "{} differences: {first:#?}",
+        differences.len()
+    );
+}
+
+/// `vine_placement.txt`: vanilla's placement of a vine by hand.
+#[test]
+fn a_vine_is_placed_as_vanilla_places_it() {
+    let lines = include_str!("vine_placement.txt").lines();
+    let mut differences = Vec::new();
+    for line in lines.filter(|line| !line.starts_with('#')) {
+        let fields: Vec<&str> = line.split(' ').collect();
+        let [blocks, face, yaw, pitch, result] = fields[..] else {
+            panic!("{line}");
+        };
+        let blocks: Vec<_> = cells(blocks).iter().map(|&(at, s, _)| (at, s)).collect();
+        let world = World::with(&blocks);
+        let used = Use {
+            item: item("minecraft:vine"),
+            clicked: [0, 64, 0],
+            face: named_direction(face),
+            cursor: [0.5, 0.5, 0.5],
+            sneaking: false,
+            yaw: yaw.parse().unwrap(),
+            pitch: pitch.parse().unwrap(),
+            heights: HEIGHTS,
+            entities: &[],
+        };
+        let ours = place(&world, &used).ok().map(|p| (p.pos, p.state));
+        let expected = (result != "no").then(|| {
+            let (pos, state, _) = cells(result)[0];
+            (pos, state)
+        });
+        if ours != expected {
+            differences.push(format!("{line}: {ours:?} not {expected:?}"));
+        }
+    }
+    let first: Vec<_> = differences.iter().take(6).collect();
+    assert!(
+        differences.is_empty(),
+        "{} differences: {first:#?}",
+        differences.len()
+    );
+}
+
+fn named_direction(name: &str) -> Direction {
+    match name {
+        "down" => Direction::Down,
+        "up" => Direction::Up,
+        "north" => Direction::North,
+        "south" => Direction::South,
+        "west" => Direction::West,
+        _ => Direction::East,
+    }
 }
 
 /// `bonemeal.txt`: vanilla's `performBonemeal`, on an in-memory level.

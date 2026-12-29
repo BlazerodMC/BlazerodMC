@@ -5,6 +5,7 @@ use blazerod_data::{Block, BlockState, Fluid, Property, PropertyValue, propertie
 use super::context::{self, Context, World, is_snow};
 use super::speleothem;
 use super::ticking::leaf_distance;
+use super::vine;
 use super::{Direction, Refusal, attach, chorus, connect};
 use crate::collision::BlockView;
 
@@ -36,6 +37,7 @@ pub(super) fn state<V: BlockView>(
             let above = context.state(Direction::Up.from(pos))?;
             with(base, properties::SNOWY, is_snow(above))
         }
+        "VineBlock" => vine::placement(context),
         "RotatedPillarBlock" | "InfestedRotatedPillarBlock" => {
             with(base, properties::AXIS, face.axis())
         }

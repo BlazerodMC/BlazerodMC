@@ -24,6 +24,7 @@ pub(super) struct GameRules {
     pub(super) player_movement_check: bool,
     pub(super) players_sleeping_percentage: i32,
     pub(super) random_tick_speed: i32,
+    pub(super) spread_vines: bool,
     pub(super) water_source_conversion: bool,
 }
 
@@ -44,6 +45,7 @@ impl Default for GameRules {
             player_movement_check: true,
             players_sleeping_percentage: 100,
             random_tick_speed: 3,
+            spread_vines: true,
             water_source_conversion: true,
         }
     }
@@ -101,6 +103,7 @@ impl GameRules {
             "minecraft:random_tick_speed",
             Integer(&mut self.random_tick_speed, 0..=ANY),
         );
+        visit("minecraft:spread_vines", Boolean(&mut self.spread_vines));
         visit(
             "minecraft:water_source_conversion",
             Boolean(&mut self.water_source_conversion),
@@ -201,6 +204,7 @@ impl Game {
         self.set_night_rules(rules.players_sleeping_percentage, rules.advance_time);
         self.set_random_tick_speed(rules.random_tick_speed.unsigned_abs());
         self.set_source_conversion(rules.water_source_conversion, rules.lava_source_conversion);
+        self.set_vine_spread(rules.spread_vines);
         self.set_weather_rule(rules.advance_weather);
     }
 }

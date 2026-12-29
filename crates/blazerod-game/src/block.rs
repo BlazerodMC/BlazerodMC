@@ -29,6 +29,7 @@ mod tests;
 mod ticking;
 mod update;
 mod used;
+mod vine;
 
 use std::ops::RangeInclusive;
 
