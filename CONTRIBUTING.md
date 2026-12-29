@@ -29,7 +29,7 @@ After a change of `Cargo.lock`, run `cargo xtask notices`, which rewrites [`THIR
 2. **Branch.** `type/<issue>-<name>`, from `main`.
 3. **Code.** The behaviour is checked in vanilla, never written from memory. `cargo xtask vanilla` leaves the official server in `.ref/` and its reports in `.ref/generated/`. The server is not obfuscated: any Java decompiler shows what it does, and the result stays on your machine. Vanilla's behaviour is ported, not its code: note what a method must do, then write it our own way, with the decompiled file closed. No code from another project without a compatible license and a credit.
 4. **Tests.** They fail without the change. No test may depend on luck or on the speed of the machine.
-5. **Checks.** `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test --workspace`, on your machine: put their results in the template. GitHub runs them only on `main`, after the merge.
+5. **Checks.** `cargo fmt --check`, and clippy and the tests of the crates you touched, on your machine: put their results in the template. GitHub runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and all the tests on every pull request: they must be green. From a fork, they start once the maintainer has approved the run.
 6. **Pull request.** The [template](.github/pull_request_template.md) filled in, and its labels. One subject, about 400 lines.
    From a fork you cannot set labels or a milestone: leave them, and their line of the checklist, to the maintainer.
 7. **Review.** By somebody who did not write the code. It ends with `APPROVE` or `REQUEST_CHANGES`.

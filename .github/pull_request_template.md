@@ -52,8 +52,8 @@ Delete the sections which have nothing to say, except Description, Testing and C
 | Check | Result |
 |---|---|
 | `cargo fmt --check` | |
-| `cargo clippy --all-targets -- -D warnings` | |
-| `cargo test --workspace` | 0 passed, 0 failed, 0 ignored |
+| `cargo clippy -p <crate> --all-targets -- -D warnings` | |
+| `cargo test -p <crate>` | 0 passed, 0 failed, 0 ignored |
 
 <!-- Then the tests which prove the change, and the faults put into the code to check that they fail. -->
 
