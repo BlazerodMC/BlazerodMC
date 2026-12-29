@@ -1033,23 +1033,24 @@ A sector which a batch frees is only free once the headers of that batch are on 
 
 The players take turns in the generation thread, each turn taking what is nearest to that player.
 
-Reference machine (i9-13900H, 32 GB, Windows 11), release builds, one `slot.py quiet` run (processor 19 % busy before, 10 % after), before then after, **one run of each**. Server held to 4 logical processors, noise world of seed 1, view distance 32. One player flies east; after 12 s another, saved far from there, joins and stays still for 25 s.
+Reference machine (i9-13900H, 32 GB, Windows 11), release builds, three runs of each version in two `slot.py quiet` calls (before, after; then after, before, before, after; processor 19 and 20 % busy before, 10 and 8 % after). Server held to 4 logical processors, noise world of seed 1, view distance 32. One player flies east; after 12 s another, saved far from there, joins and stays still for 25 s.
 
 | For the player who joins | Before | After |
 |---|---|---|
-| Time to the 9 nearest chunks | 18.9 s | 2.2 s |
-| Chunks of the view after 25 s, of 3,725 | 25 | 1,482 |
-| Time to the whole view | not reached in 25 s | not reached in 25 s |
+| Time to the 9 nearest chunks | 18.9 s, 23.6 s, not reached | 2.2 s, 3.1 s, 2.3 s |
+| Chunks of the view after 25 s, of 3,725 | 25, 25, 0 | 1,482, 941, 1,250 |
+
+Neither version reaches the whole view in 25 s.
 
 | For the server, over the same 25 s | Before | After |
 |---|---|---|
-| Chunks received by the player who flies | 3,251 | 1,581 |
-| Chunks received by both, per second | 131 | 122 |
-| Tick, median of the medians of each second | 2.20 ms | 2.91 ms |
-| Tick, median of the worst of each second | 20.7 ms | 22.5 ms |
-| Tick, worst | 44.3 ms | 65.8 ms |
+| Chunks received by the player who flies | 3,251, 2,695, 2,670 | 1,581, 829, 1,357 |
+| Chunks received by both, per second | 131, 109, 95 | 122, 71, 104 |
+| Tick, median of the medians of each second | 2.20, 2.13, 1.37 ms | 2.91, 3.08, 3.23 ms |
+| Tick, median of the worst of each second | 20.7, 28.5, 14.7 ms | 22.5, 22.0, 26.2 ms |
+| Tick, worst | 44, 61, 61 ms | 66, 55, 60 ms |
 
-The one who flies gets about half of what they got: the two now share. The total rate is 7 % lower and the ticks somewhat longer; one run of each does not tell how much of that is noise.
+The one who flies gets about half of what they got: the two now share. The total rate is about 11 % lower on average (99 against 112), with runs which differ more than that; the usual tick is about 1 ms longer; the worst ticks are the same in both.
 
 Cost of the order in the scheduler alone (`cost_of_a_join`), all requests pending:
 
