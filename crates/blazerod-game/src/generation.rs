@@ -317,7 +317,7 @@ impl Generator for NoiseGenerator {
 }
 
 /// The registries of the vanilla datapack.
-fn registries() -> Result<Registries, String> {
+pub(crate) fn registries() -> Result<Registries, String> {
     let registry = |(name, entries): &(&str, &[(&str, &str)])| {
         let entries = entries.iter();
         let entries = entries.map(|(name, json)| ((*name).to_owned(), Value::from(*json)));

@@ -47,6 +47,12 @@ enum Shape {
         above: IntProvider,
         count: IntProvider,
     },
+    Bending {
+        /// The leaves begin this far up the trunk.
+        leaves_from: i32,
+        /// How far it goes on sideways at its top.
+        bend: IntProvider,
+    },
 }
 
 /// A trunk with one to three branches which end above it.
@@ -117,7 +123,18 @@ impl Trunk {
                     count: provider("branch_amount", 1, 4)?,
                 }
             }
-            "bending_trunk_placer" | "upwards_branching_trunk_placer" => {
+            "bending_trunk_placer" => {
+                let leaves_from = match json.get("min_height_for_leaves") {
+                    None => 1,
+                    Some(value) => int(value, 1, i32::MAX, "min_height_for_leaves")?,
+                };
+                let within = |p: &IntProvider| p.bounds()[0] >= 1 && p.bounds()[1] <= 64;
+                let Some(bend) = IntProvider::from_json(&json["bend_length"]).filter(within) else {
+                    return invalid("tree: invalid bend_length");
+                };
+                Shape::Bending { leaves_from, bend }
+            }
+            "upwards_branching_trunk_placer" => {
                 return Ok(None);
             }
             other => return invalid(format!("unknown trunk placer {other}")),
@@ -158,6 +175,8 @@ impl Trunk {
             // height up or down.
             Shape::Cherry(_) => height * 3 + 128,
             Shape::Poplar { .. } => height + 8,
+            // The trunk, then at most 65 logs of the bend and what is under it.
+            Shape::Bending { .. } => height + 72,
         }
     }
 
@@ -171,6 +190,7 @@ impl Trunk {
             Shape::Cherry(_) => 3,
             Shape::MegaJungle => height / 4 + 2,
             Shape::Fancy => height + 1,
+            Shape::Bending { ref bend, .. } => height + bend.bounds()[1] as usize + 1,
         }
     }
 
@@ -191,6 +211,9 @@ impl Trunk {
             Shape::MegaJungle => mega_jungle(tree, random, height, origin),
             Shape::Cherry(placer) => cherry(tree, random, height, origin, placer),
             Shape::Poplar { above, count } => poplar(tree, random, height, origin, [above, count]),
+            Shape::Bending { leaves_from, bend } => {
+                bending(tree, random, height, origin, *leaves_from, bend)
+            }
         }
     }
 }
@@ -575,4 +598,39 @@ fn poplar(
         }
     }
     vec![attachment(offset_by(origin, [0, crown, 0]), 0, false)]
+}
+
+/// A trunk which steps aside under its top, then goes on along the ground plan just over
+/// it, with foliage along the way.
+fn bending(
+    tree: &mut Growth<'_, '_, '_>,
+    random: &mut impl RandomSource,
+    height: i32,
+    origin: [i32; 3],
+    leaves_from: i32,
+    bend: &IntProvider,
+) -> Vec<Attachment> {
+    let [dx, dz] = HORIZONTAL[random.next_int_bounded(4) as usize];
+    tree.place_below(random, offset_by(origin, [0, -1, 0]));
+    // The place `aside` blocks from the column of the foot, `level` blocks up.
+    let place = |aside: i32, level: i32| offset_by(origin, [dx * aside, level, dz * aside]);
+    let mut aside = 0;
+    let mut ends = Vec::new();
+    for level in 0..height {
+        // The highest level always steps aside, the one below it half the time.
+        if level - random.next_int_bounded(2) >= height - 2 {
+            aside += 1;
+        }
+        let pos = place(aside, level);
+        tree.place_log(random, pos, None);
+        if level >= leaves_from {
+            ends.push(attachment(pos, 0, false));
+        }
+    }
+    for further in 0..=bend.sample(random) {
+        let pos = place(aside + further, height);
+        tree.place_log(random, pos, None);
+        ends.push(attachment(pos, 0, false));
+    }
+    ends
 }

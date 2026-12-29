@@ -23,7 +23,7 @@
 | DAT-0019 | `smithing_transform` recipe | reports/registries.json (recipe_serializer) | #83 | todo | | |
 | DAT-0020 | `smithing_trim` recipe | reports/registries.json (recipe_serializer) | #83 | todo | | |
 | DAT-0021 | `smoking` recipe | reports/registries.json (recipe_serializer) | #83 | todo | | |
-| DAT-0022 | `stonecutting` recipe | reports/registries.json (recipe_serializer) | #83 | todo | | |
+| DAT-0022 | `stonecutting` recipe | reports/registries.json (recipe_serializer) | #83 | done | #748 | `game::window::stonecutter_tests::the_recipes_sent_are_the_bytes_vanilla_sends` |
 | DAT-0023 | `apply_bonus` loot function | reports/registries.json (loot_function_type) | #85 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0024 | `copy_components` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
 | DAT-0025 | `copy_custom_data` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
@@ -369,7 +369,7 @@
 | DAT-0365 | `smelting` recipe type | reports/registries.json (recipe_type) | #83 | wip | #546 | each_furnace_has_its_recipes, ticks_like_vanilla |
 | DAT-0366 | `smithing` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
 | DAT-0367 | `smoking` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
-| DAT-0368 | `stonecutting` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
+| DAT-0368 | `stonecutting` recipe type | reports/registries.json (recipe_type) | #83 | done | #748 | `game::window::stonecutter_tests::the_recipes_sent_are_the_bytes_vanilla_sends` |
 | DAT-0369 | `minecart_improvements` built-in datapack | data/minecraft/datapacks/minecart_improvements | #238 | todo | | |
 | DAT-0370 | `redstone_experiments` built-in datapack | data/minecraft/datapacks/redstone_experiments | #238 | todo | | |
 | DAT-0371 | `trade_rebalance` built-in datapack | data/minecraft/datapacks/trade_rebalance | #238 | todo | | |
@@ -557,7 +557,7 @@
 | DAT-0553 | Smithing table: transformation (components kept) | world/item/crafting/SmithingTransformRecipe.java assemble | #84 | todo | | |
 | DAT-0554 | Smithing: armor trim from the material; same trim = no result | world/item/crafting/SmithingTrimRecipe.java applyTrim | #84 | todo | | |
 | DAT-0555 | Smithing menu: result computation and consumption of the three inputs | world/inventory/SmithingMenu.java createResult | #75 | todo | | |
-| DAT-0556 | Stonecutter: list of recipes according to the input, and selection | world/inventory/StonecutterMenu.java setupRecipeList | #84 | todo | | |
+| DAT-0556 | Stonecutter: list of recipes according to the input, and selection | world/inventory/StonecutterMenu.java setupRecipeList | #84 | done | #748 | `game::window::stonecutter_tests::only_another_item_loses_the_choice`, `game::window::stonecutter_tests::the_recipes_sent_are_the_bytes_vanilla_sends` |
 | DAT-0557 | Furnace: smelting, fuel consumption and remainder (bucket) | world/level/block/entity/AbstractFurnaceBlockEntity.java serverTick | #245 | done | #551 | ticks_like_vanilla, a_furnace_smelts_where_it_stands, the_bucket_of_one_lava_bucket_of_two_drops |
 | DAT-0558 | Furnace: fuel defined by the cooking_fuel component (duration and speed multiplier resolved by context) | world/level/block/entity/AbstractFurnaceBlockEntity.java serverTick | #245 | wip | #551 | ticks_like_vanilla, every_fuel_burns_like_vanilla |
 | DAT-0559 | Furnace: duration = ceil(time/speed), ratio kept on speed change, progress -2/tick when unlit | world/level/block/entity/AbstractFurnaceBlockEntity.java serverTick | #245 | done | #551 | ticks_like_vanilla |

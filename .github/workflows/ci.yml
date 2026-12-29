@@ -1,7 +1,10 @@
 name: CI
-# To save CI minutes, the checks run locally for PRs, and here only after a merge into `main`. A
-# documentation-only commit runs nothing.
+# Every pull request, and every commit of `main`. A change of documentation alone runs nothing. The
+# tests are cut in three jobs which run side by side: `rest` is all that the two others leave, so
+# that a new crate or test file is always in one of them.
 on:
+  pull_request:
+    paths-ignore: ['**.md']
   push:
     branches: [main]
     paths-ignore: ['**.md']
@@ -14,29 +17,43 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        cmd:
-          - fmt --check
-          - clippy --all-targets -- -D warnings
-          - test --workspace
-    name: cargo ${{ matrix.cmd }}
+        include:
+          - name: fmt
+            cmd: fmt --check
+          - name: clippy
+            cmd: clippy --all-targets -- -D warnings
+          - name: test server
+            cmd: test -p blazerod
+          - name: test worldgen
+            cmd: test -p blazerod-worldgen
+          - name: test rest
+            cmd: test --workspace --exclude blazerod --exclude blazerod-worldgen
+    name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - run: rustup show
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.name }}
+          # A pull request reads the cache of `main` and leaves none of its own.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-java@v6
         id: java
-        if: ${{ !startsWith(matrix.cmd, 'fmt') }}
+        if: matrix.name != 'fmt'
         with:
           distribution: temurin
           java-version: 25
       - uses: actions/cache@v6
-        if: ${{ !startsWith(matrix.cmd, 'fmt') }}
+        if: matrix.name != 'fmt'
         with:
           path: .ref/extracted
           key: vanilla-${{ steps.java.outputs.version }}-${{ hashFiles('xtask/src/extract.rs', 'xtask/java/Extract.java') }}
       - run: cargo xtask vanilla
-        if: ${{ !startsWith(matrix.cmd, 'fmt') }}
+        if: matrix.name != 'fmt'
       - run: cargo ${{ matrix.cmd }}

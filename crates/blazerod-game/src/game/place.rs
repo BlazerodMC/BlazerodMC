@@ -50,7 +50,7 @@ fn lets_through(clicked: BlockState) -> bool {
     matches!(
         clicked.block().interaction(),
         // Opening it is answered before.
-        "BlockBehaviour" | "CraftingTableBlock" | "FenceBlock" | "PumpkinBlock"
+        "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "FenceBlock" | "PumpkinBlock"
         // Theirs too, or they keep shut: iron lets through, and so does the off hand.
             | "DoorBlock" | "TrapDoorBlock" | "FenceGateBlock" | "LeverBlock" | "ButtonBlock"
         // What a cauldron does not take goes on.
@@ -98,7 +98,11 @@ impl Game {
 
         let spectator = playing.player.game_mode == GameType::Spectator;
         if let Some(state) = self.answering(playing, click) {
-            let menu = state.block() == blazerod_data::Block::CRAFTING_TABLE
+            let menu = [
+                blazerod_data::Block::CRAFTING_TABLE,
+                blazerod_data::Block::STONECUTTER,
+            ]
+            .contains(&state.block())
                 || container::kind(state.block()).is_some();
             // A spectator only looks (`CONSUME`).
             if menu && !spectator {
@@ -106,6 +110,9 @@ impl Game {
             }
             if state.block() == blazerod_data::Block::CRAFTING_TABLE {
                 return self.open_table(id, click.pos);
+            }
+            if state.block() == blazerod_data::Block::STONECUTTER {
+                return self.open_stonecutter(id, click.pos);
             }
             if container::kind(state.block()).is_some() {
                 return self.open_container(id, click.pos, state);

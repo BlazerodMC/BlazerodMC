@@ -19,6 +19,7 @@ pub(crate) mod cases;
 mod chorus;
 mod connect;
 mod context;
+pub(crate) use context::has_tag;
 mod family;
 mod fire;
 mod growing;

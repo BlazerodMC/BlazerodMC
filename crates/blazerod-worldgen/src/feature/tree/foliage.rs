@@ -39,6 +39,11 @@ enum Shape {
         /// How often a block is left out along the sides.
         hole: f32,
     },
+    /// Leaves put here and there around the attachment.
+    RandomSpread {
+        height: Box<IntProvider>,
+        attempts: i32,
+    },
 }
 
 #[derive(Debug)]
@@ -104,7 +109,21 @@ impl Foliage {
                 }
             }
             "random_spread_foliage_placer" => {
-                return Ok(None);
+                let within = |p: &IntProvider| p.bounds()[0] >= 1 && p.bounds()[1] <= 512;
+                let height = IntProvider::from_json(&json["foliage_height"]).filter(within);
+                let Some(height) = height else {
+                    return invalid("tree: invalid foliage_height");
+                };
+                let attempts = int(&json["leaf_placement_attempts"], 0, 256, "attempts")?;
+                // Vanilla reads a radius of 0 too, and fails when it draws in it, which
+                // it does at each attempt.
+                if attempts > 0 && provider("radius", 16)?.bounds()[0] < 1 {
+                    return invalid("tree: invalid radius of the foliage");
+                }
+                Shape::RandomSpread {
+                    height: Box::new(height),
+                    attempts,
+                }
             }
             other => return invalid(format!("unknown foliage placer {other}")),
         };
@@ -124,7 +143,9 @@ impl Foliage {
             Shape::Acacia => 0,
             Shape::DarkOak => 4,
             Shape::Cherry(cherry) => cherry.height.sample(random),
-            Shape::Poplar { height, .. } => height.sample(random),
+            Shape::Poplar { height, .. } | Shape::RandomSpread { height, .. } => {
+                height.sample(random)
+            }
         }
     }
 
@@ -137,12 +158,13 @@ impl Foliage {
         }
     }
 
-    /// The most rows of one attachment and the widest radius of a row, for a tree of at
-    /// most `tree_height`.
-    pub(super) fn most(&self, tree_height: i32) -> (i32, i32) {
+    /// The most blocks looked at for one attachment, for a tree of at most
+    /// `tree_height`: the rows, each a square.
+    pub(super) fn most(&self, tree_height: i32) -> u64 {
         let radius = self.radius.bounds()[1];
         let offset = self.offset.bounds()[1];
-        match &self.shape {
+        let (rows, radius) = match &self.shape {
+            Shape::RandomSpread { attempts, .. } => return *attempts as u64,
             Shape::Blob(h) => (h + 1, radius + h / 2 + 1),
             Shape::Fancy(h) => (h + 1, radius + 1),
             Shape::Bush(h) | Shape::Jungle(h) => (h + 3, radius + h + 4),
@@ -156,7 +178,8 @@ impl Foliage {
             // The logs put in the leaves are a few in one row more, and the lowest row
             // has a radius of 1 where the radius drawn is 0.
             Shape::Poplar { height, .. } => (height.bounds()[1] + 3, radius.max(2)),
-        }
+        };
+        (rows as u64).saturating_mul((2 * radius as u64 + 2).pow(2))
     }
 
     /// `createFoliage`.
@@ -175,6 +198,13 @@ impl Foliage {
             self.row(tree, random, from, radius, y, end.double);
         };
         match self.shape {
+            Shape::RandomSpread { attempts, .. } => {
+                let bounds = [radius, height, radius];
+                for _ in 0..attempts {
+                    let away = bounds.map(|bound| spread(random, bound));
+                    tree.place_leaf(random, offset_by(end.pos, away));
+                }
+            }
             Shape::Poplar { hole, .. } => {
                 let from = offset_by(end.pos, [0, offset, 0]);
                 self::poplar(tree, random, from, wide - 1, height, hole, end.double);
@@ -392,8 +422,8 @@ impl Foliage {
             Shape::DarkOak if y == -1 && !double => corner,
             Shape::DarkOak => y == 1 && x + z > radius * 2 - 2,
             Shape::Jungle(_) | Shape::MegaPine(_) => x + z >= 7 || round(),
-            // It leaves out its blocks in rows of its own.
-            Shape::Poplar { .. } => false,
+            // They leave out no block of a row: they have none, or rows of their own.
+            Shape::Poplar { .. } | Shape::RandomSpread { .. } => false,
             Shape::Cherry(ref cherry) => {
                 if y == -1
                     && (x == radius || z == radius)
@@ -471,4 +501,10 @@ fn poplar(
     }
     row(tree, random, radius - 1, 0);
     row(tree, random, (radius - 2).clamp(1, 2), -1);
+}
+
+/// A distance either way, under `bound` and more often short than long.
+fn spread(random: &mut impl RandomSource, bound: i32) -> i32 {
+    let first = random.next_int_bounded(bound);
+    first - random.next_int_bounded(bound)
 }

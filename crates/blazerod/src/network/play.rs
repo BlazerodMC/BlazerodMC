@@ -578,6 +578,7 @@ fn input(packet: Serverbound) -> Option<Input> {
         Serverbound::PlayerInput(p) => Input::Sneak(p.input.shift),
         Serverbound::PlayerCommand(p) => Input::Command(p.action),
         Serverbound::Punch(_) => Input::Punch,
+        Serverbound::Attack(packet) => Input::Attack(packet.entity_id.0),
         Serverbound::SetCarriedItem(p) => Input::HeldSlot(p.slot),
         Serverbound::PlayerAction(p) => Input::Action {
             action: p.action,
@@ -595,6 +596,10 @@ fn input(packet: Serverbound) -> Option<Input> {
         Serverbound::CommandSuggestion(p) => Input::Suggest {
             id: p.id.0,
             command: p.command.0.into_owned(),
+        },
+        Serverbound::ContainerButtonClick(p) => Input::ContainerButton {
+            container: p.container_id.0,
+            button: p.button_id.0,
         },
         // As in vanilla, the named window is not read.
         Serverbound::ContainerClose(_) => Input::CloseContainer,

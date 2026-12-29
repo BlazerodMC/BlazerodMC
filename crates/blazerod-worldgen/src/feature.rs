@@ -18,6 +18,7 @@ mod ore;
 mod placement;
 mod plant;
 mod predicate;
+mod roots;
 mod select;
 mod shape;
 mod spring;
@@ -143,6 +144,7 @@ pub enum Kind {
     /// `fallen_tree`.
     FallenTree(Box<tree::fallen::FallenTree>),
     /// One of the features which place other ones.
+    RootSystem(Box<roots::RootSystem>),
     Selector(select::Selector),
     /// A kind of vanilla which is not written: nothing.
     Unwritten(&'static str),
@@ -170,6 +172,7 @@ impl Kind {
             Self::Freeze(freeze) => freeze.place(region, random, origin),
             Self::Disk(disk) => disk.place(region, random, origin),
             Self::FallenTree(tree) => tree.place(region, random, origin),
+            Self::RootSystem(roots) => roots.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
             Self::Unwritten(_) => false,
         }
@@ -189,6 +192,7 @@ impl Kind {
             Self::Freeze(_) => freeze::Freeze::cost(),
             Self::Disk(disk) => disk.cost(),
             Self::FallenTree(tree) => tree.cost(),
+            Self::RootSystem(roots) => roots.cost(),
             Self::Selector(selector) => selector.cost(),
             Self::NoOp | Self::Unwritten(_) => 0,
         }
@@ -196,6 +200,7 @@ impl Kind {
 
     fn depth(&self) -> u32 {
         match self {
+            Self::RootSystem(roots) => roots.depth(),
             Self::Selector(selector) => selector.depth(),
             _ => 0,
         }
@@ -232,6 +237,10 @@ impl Kind {
             },
             "minecraft:bamboo" => Self::Bamboo(Box::new(bamboo::Bamboo::from_json(json, loader)?)),
             "minecraft:vines" => Self::Vines,
+            "minecraft:root_system" => match roots::RootSystem::from_json(json, loader)? {
+                Some(roots) => Self::RootSystem(Box::new(roots)),
+                None => Self::Unwritten("minecraft:root_system"),
+            },
             "minecraft:lake" => Self::Lake(Box::new(lake::Lake::from_json(json, loader)?)),
             "minecraft:spring_feature" => {
                 Self::Spring(Box::new(spring::Spring::from_json(json, loader)?))
@@ -687,6 +696,34 @@ impl Terrain {
             noise: loader.noise,
         })
     }
+}
+
+/// The configured feature `name` by itself, for what grows in a running world, which may
+/// have no noise terrain: `anchors` are the heights of its dimension.
+pub fn configured(
+    registries: &Registries,
+    name: &str,
+    anchors: Anchors,
+) -> Result<Arc<Kind>, LoadError> {
+    let mut loader = Loader {
+        registries,
+        biomes: &[],
+        anchors,
+        height: anchors.height.unsigned_abs(),
+        sea_level: anchors.sea_level,
+        // Only `simple_block` draws from the generator of a region, which no tree places.
+        region_random: PositionalFactory::Legacy { seed: 0 },
+        noise: Arc::new(placement::biome_info_noise()),
+        depth: 0,
+        kinds: Vec::new(),
+        placed: Vec::new(),
+        named_kinds: HashMap::new(),
+        named_placed: HashMap::new(),
+        named_nested: HashMap::new(),
+        contents: HashMap::new(),
+    };
+    let kind = loader.feature(&Value::from(name))?;
+    Ok(Arc::clone(&loader.kinds[kind]))
 }
 
 impl Features {

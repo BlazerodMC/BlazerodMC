@@ -203,7 +203,7 @@ impl SavedChunk {
             };
             let at = ["x", "y", "z"].map(|key| number(entity.get(key)).unwrap_or(0) as i32);
             if let Some(ticks) = by_place.get(&local(at)) {
-                *entity = nest(at, ticks);
+                *entity = bee_nest(at, ticks);
                 self.modified = true;
             }
         }
@@ -269,7 +269,8 @@ fn entity_of_loot(block: Block) -> Option<&'static str> {
 
 /// A nest at `at`, as vanilla saves it in an unfinished chunk (`saveWithFullMetadata`),
 /// with the bees a decorator puts in it (`Occupant.create`).
-fn nest([x, y, z]: [i32; 3], ticks: &[i32]) -> Compound {
+/// The block entity of a bee nest whose bees have been inside for `ticks`.
+pub fn bee_nest([x, y, z]: [i32; 3], ticks: &[i32]) -> Compound {
     let bee = |&ticks: &i32| {
         let mut data = Compound::new();
         data.insert("id", Tag::String("minecraft:bee".into()));

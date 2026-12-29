@@ -185,6 +185,14 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundContainerButtonClickPacket`: a button of the open window.
+    pub struct ContainerButtonClick {
+        pub container_id: VarInt,
+        pub button_id: VarInt,
+    }
+}
+
+packet! {
     /// `ServerboundContainerClosePacket`.
     pub struct ContainerClose {
         pub container_id: VarInt,
@@ -287,6 +295,13 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundAttackPacket`.
+    pub struct Attack {
+        pub entity_id: VarInt,
+    }
+}
+
+packet! {
     /// `ServerboundPunchPacket`, with no fields: arm swing at empty air.
     pub struct Punch {}
 }
@@ -294,13 +309,11 @@ packet! {
 /// Known IDs that the server does not handle yet. Adding one to [`Serverbound`] requires removing
 /// it from here (test `every_serverbound_id_is_listed`).
 pub const UNHANDLED: &[i32] = &[
-    id::ATTACK,
     id::BLOCK_ENTITY_TAG_QUERY,
     id::BUNDLE_ITEM_SELECTED,
     id::CHANGE_DIFFICULTY,
     id::CHANGE_GAME_MODE,
     id::CONFIGURATION_ACKNOWLEDGED,
-    id::CONTAINER_BUTTON_CLICK,
     id::CONTAINER_SLOT_STATE_CHANGED,
     id::DEBUG_SUBSCRIPTION_REQUEST,
     id::EDIT_BOOK,
