@@ -274,6 +274,10 @@ pub enum EntityValue<'a> {
     HumanoidArm(MainHand),
     /// The particles of the effects (`PARTICLES`).
     Particles(Vec<EffectParticle>),
+    /// The ID of an entry of the `cow_variant` registry.
+    CowVariant(i32),
+    /// The ID of an entry of the `cow_sound_variant` registry.
+    CowSoundVariant(i32),
 }
 
 /// A `ParticleOptions` which an effect shows: `entity_effect` with its colour, or a particle
@@ -318,6 +322,8 @@ impl Encode for EntityValue<'_> {
             Self::OptionalUnsignedInt(_) => 19,
             Self::Pose(_) => 20,
             Self::HumanoidArm(_) => 42,
+            Self::CowVariant(_) => 23,
+            Self::CowSoundVariant(_) => 24,
         };
         VarInt(serializer).encode(out)?;
         match self {
@@ -333,6 +339,7 @@ impl Encode for EntityValue<'_> {
             }
             Self::Pose(value) => value.encode(out),
             Self::HumanoidArm(value) => value.encode(out),
+            Self::CowVariant(id) | Self::CowSoundVariant(id) => VarInt(*id).encode(out),
             Self::Particles(particles) => {
                 write_length(out, particles.len(), 128)?;
                 particles.iter().try_for_each(|p| p.encode(out))
@@ -357,6 +364,8 @@ impl<'a> Decode<'a> for EntityValue<'a> {
                 Self::OptionalUnsignedInt((value != 0).then(|| value.wrapping_sub(1)))
             }
             20 => Self::Pose(Decode::decode(reader)?),
+            23 => Self::CowVariant(reader.var_int()?),
+            24 => Self::CowSoundVariant(reader.var_int()?),
             42 => Self::HumanoidArm(Decode::decode(reader)?),
             id => return Err(Error::UnknownVariant(id)),
         })

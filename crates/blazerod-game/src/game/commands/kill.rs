@@ -1,4 +1,5 @@
-//! `KillCommand`: `Entity.kill` of players and of items on the ground, the only entities.
+//! `KillCommand`: `Entity.kill` of players, items on the ground and creatures. A creature goes at
+//! once: it cannot die yet.
 
 use blazerod_text::{Entity, HoverEvent, Text};
 use blazerod_world::save::hyphenated;
@@ -7,6 +8,7 @@ use super::{ConsoleOutput, Source};
 use crate::command::Selector;
 use crate::game::{Game, decorated_name};
 use crate::item_entity::ItemEntity;
+use crate::mob::Mob;
 
 /// `ItemEntity.getName`: its custom name, or `getItemName` of its stack. The names which
 /// potions, player heads, shields and lodestone compasses give themselves are not read.
@@ -23,17 +25,27 @@ pub(super) fn item_name(item: &ItemEntity) -> Text {
     own.unwrap_or_else(|| Text::translatable(item.stack.kind.item.defaults().name))
 }
 
+/// `Entity.getName` of a creature: its custom name, or that of its type.
+pub(super) fn mob_name(mob: &Mob) -> Text {
+    let custom = mob.tag("CustomName").and_then(|tag| Text::from_nbt(tag).0);
+    custom.unwrap_or_else(|| Text::translatable(mob.species.name))
+}
+
 /// `Entity.getDisplayName` of an item.
 pub(super) fn item_display_name(item: &ItemEntity) -> Text {
-    let name = item_name(item);
+    display_name("minecraft:item", item.uuid, item_name(item))
+}
+
+/// `Entity.getDisplayName`.
+pub(super) fn display_name(id: &str, uuid: u128, name: Text) -> Text {
     let mut shown = name.clone();
     let style = shown.style_mut();
     style.hover = Some(HoverEvent::ShowEntity(Box::new(Entity {
-        id: "minecraft:item".to_owned(),
-        uuid: item.uuid,
+        id: id.to_owned(),
+        uuid,
         name: Some(name),
     })));
-    style.insertion = Some(hyphenated(item.uuid));
+    style.insertion = Some(hyphenated(uuid));
     shown
 }
 
@@ -62,7 +74,7 @@ impl Game {
         // Only a single victim is named.
         let alone = victims.len() == 1;
         let mut name = None;
-        let mut items = Vec::new();
+        let mut gone = Vec::new();
         for &id in &victims {
             if let Some(playing) = self.players.get(&id) {
                 name = alone.then(|| decorated_name(playing));
@@ -71,10 +83,14 @@ impl Game {
                 self.hurt(id, "minecraft:generic_kill", f32::MAX);
             } else if let Some(item) = self.items().get(id) {
                 name = alone.then(|| item_display_name(item));
-                items.push(id);
+                gone.push(id);
+            } else if let Some(mob) = self.mobs().get(id) {
+                let kind = mob.species.kind.name();
+                name = alone.then(|| display_name(kind, mob.uuid, mob_name(mob)));
+                gone.push(id);
             }
         }
-        self.remove_entities(&items);
+        self.remove_entities(&gone);
         let message = match (victims.len(), name) {
             (1, Some(name)) => Text::translatable("commands.kill.success.single").arg(name),
             (count, _) => {

@@ -1,7 +1,8 @@
 //! Brigadier's argument types.
 
 use blazerod_data::synced::{TIMELINE, WORLD_CLOCK};
-use blazerod_data::{CommandArgumentType, MobEffect, Registry};
+use blazerod_data::{CommandArgumentType, EntityType, MobEffect, Registry};
+use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_protocol::Identifier;
 use blazerod_protocol::commands::{Argument, Bounds, EntityFlags};
 use blazerod_text::Arg;
@@ -49,6 +50,10 @@ pub enum ArgumentType {
     Rotation,
     /// `Vec3Argument`.
     Vec3,
+    /// `ResourceArgument` of the entity types, which suggests those to summon.
+    EntityType,
+    /// `CompoundTagArgument`.
+    Compound,
     /// `EntityAnchorArgument`: `eyes` or `feet`.
     Anchor,
     /// `ResourceArgument` of the world clocks and of the timelines.
@@ -107,6 +112,8 @@ pub enum Value {
     /// The yaw and the pitch, each with whether it is relative.
     Rotation([(bool, f64); 2]),
     Vec3(Vec3),
+    EntityType(EntityType),
+    Compound(Box<Compound>),
     /// Whether the anchor is the eyes.
     Anchor(bool),
     /// The bounds of a range, a missing one being open. At least one is there.
@@ -277,6 +284,8 @@ impl ArgumentType {
             Self::Vec2 => Value::Vec2(vec2(reader)?),
             Self::Rotation => rotation(reader)?,
             Self::Vec3 => Value::Vec3(vec3(reader)?),
+            Self::EntityType => Value::EntityType(entity_type(reader)?),
+            Self::Compound => Value::Compound(Box::new(compound(reader)?)),
             Self::Anchor => anchor(reader)?,
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
@@ -336,6 +345,11 @@ impl ArgumentType {
             Self::Vec2 => Argument::Vec2(true),
             Self::Rotation => Argument::Plain(CommandArgumentType::ROTATION),
             Self::Vec3 => Argument::Vec3(true),
+            Self::EntityType => Argument::Resource(
+                Identifier::parse(blazerod_data::EntityType::REGISTRY.name)
+                    .expect("a constant identifier"),
+            ),
+            Self::Compound => Argument::Plain(CommandArgumentType::NBT_COMPOUND_TAG),
             Self::Anchor => Argument::Plain(CommandArgumentType::ENTITY_ANCHOR),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Timeline => Argument::Resource(registry_name(&TIMELINE.registry)),
@@ -470,6 +484,35 @@ fn rotation(reader: &mut Reader) -> Result<Value, SyntaxError> {
     }
     reader.cursor += 1;
     Ok(Value::Rotation([yaw, world_coordinate(reader, false)?]))
+}
+
+/// `ResourceArgument.parse` of the entity types.
+fn entity_type(reader: &mut Reader) -> Result<EntityType, SyntaxError> {
+    let id = item::identifier(reader)?;
+    EntityType::from_name(id.as_str()).ok_or_else(|| {
+        let error = SyntaxError::new("argument.resource.not_found", reader.cursor);
+        error
+            .arg(id.as_str().to_owned())
+            .arg(EntityType::REGISTRY.name.to_owned())
+    })
+}
+
+/// `CompoundTagArgument.parse`.
+fn compound(reader: &mut Reader) -> Result<Compound, SyntaxError> {
+    let start = reader.cursor;
+    let found = snbt::parse_argument(reader.input, start);
+    let (tag, end) = found.map_err(|error| {
+        let found = SyntaxError::new(error.key, error.cursor);
+        match error.arg {
+            Some(arg) => found.arg(arg.into_owned()),
+            None => found,
+        }
+    })?;
+    reader.cursor = end;
+    match tag {
+        Tag::Compound(compound) => Ok(compound),
+        _ => Err(SyntaxError::new("argument.nbt.expected.compound", end)),
+    }
 }
 
 /// `Vec3Argument.parse`: the middle of the block for a whole `x` or `z`, not for `y`.

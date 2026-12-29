@@ -84,6 +84,8 @@ fn value(value: &Value) -> String {
         Value::Anchor(v) => format!("a{v}"),
         Value::Clock(v) => format!("c{v}"),
         Value::Timeline(v) => format!("y{v}"),
+        Value::EntityType(v) => format!("n{}", v.name()),
+        Value::Compound(v) => format!("o{v:?}"),
     }
 }
 

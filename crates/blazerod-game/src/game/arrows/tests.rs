@@ -192,7 +192,8 @@ fn an_arrow_in_the_ground_shakes_thuds_and_is_picked_up_again() {
     run(&mut game, 5);
     assert_eq!(game.arrows().len(), 1);
     run(&mut game, 2);
-    assert_eq!((game.arrows().len(), count(&mut game, id, 9)), (0, 1));
+    // Into the first free slot.
+    assert_eq!((game.arrows().len(), count(&mut game, id, 1)), (0, 1));
     let sent = packets(&mut game, id);
     assert!(
         sent.iter()
@@ -202,4 +203,16 @@ fn an_arrow_in_the_ground_shakes_thuds_and_is_picked_up_again() {
         sent.iter()
             .any(|p| matches!(p, Clientbound::RemoveEntities(_)))
     );
+}
+
+#[test]
+fn the_other_hand_is_taken_from_first_and_its_spectral_arrow_flies_as_one() {
+    let (mut game, id) = archer(GameType::Survival, 3, 0.0);
+    let spectral = Stack::plain(Item::SPECTRAL_ARROW, 2);
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.inventory_mut().slots[40] = Slot::Stack(spectral);
+    shoot(&mut game, id, 25);
+    assert_eq!((count(&mut game, id, 40), count(&mut game, id, 9)), (1, 3));
+    let arrow = game.arrows().iter().next().unwrap();
+    assert_eq!(arrow.kind.name(), "minecraft:spectral_arrow");
 }

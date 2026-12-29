@@ -66,9 +66,9 @@ fn it_slows_and_falls_in_the_air_and_more_so_in_water() {
     let mut arrow = flying([1.0, 0.0, 0.0]);
     range.tick(&mut arrow);
     range.tick(&mut arrow);
-    // Wet since the first tick: 0.6, and no air drag.
+    // Wet once it has flown a tick in the air: then 0.6, and no air drag.
     let water = f64::from(0.6_f32);
-    assert_eq!(arrow.velocity[0], 1.0 * water);
+    assert_eq!(arrow.velocity[0], DRAG * water);
 }
 
 #[test]

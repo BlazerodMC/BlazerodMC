@@ -78,6 +78,7 @@ mod hoe;
 mod hunger;
 mod ignite;
 mod items;
+pub(crate) mod mobs;
 mod movement;
 mod night;
 mod orbs;
