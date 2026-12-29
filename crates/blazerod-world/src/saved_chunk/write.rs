@@ -172,6 +172,10 @@ impl SavedChunk {
     pub fn unfinished(chunk: Chunk, light: ChunkLight, unfinished: &Unfinished) -> Self {
         let mut saved = Self::new(chunk, light);
         saved.stop_at_terrain(unfinished);
+        if !unfinished.structures.is_empty() {
+            let structures = Tag::Compound(unfinished.structures.clone());
+            saved.kept.insert("structures", structures);
+        }
         saved
     }
 

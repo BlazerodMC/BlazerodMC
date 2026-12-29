@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use blazerod_nbt::Compound;
 use blazerod_world::ChunkPos;
 use blazerod_world::chunk::Chunk;
 use blazerod_world::light::ChunkLight;
@@ -71,6 +72,7 @@ impl NoiseGenerator {
             Arc::new(Unfinished {
                 noise_biomes: Vec::new(),
                 post_processing: vec![Vec::new(); chunk.sections().len()],
+                structures: Compound::new(),
             })
         });
         Held::generated(chunk, &unfinished)
@@ -85,7 +87,7 @@ impl NoiseGenerator {
         Held::read(SavedChunk::new(chunk, light))
     }
 
-    /// Runs the features of the middle chunk over `chunks`, the 3 x 3 around it from
+    /// Runs the structures and the features of the middle chunk over `chunks`, the 3 x 3 around it from
     /// west to east then north to south, which all have their terrain. Only the middle
     /// one is then decorated. After an error too: the features before the one refused
     /// have run.
@@ -101,14 +103,22 @@ impl NoiseGenerator {
     /// If `chunks` are not nine neighbours in that order.
     pub fn decorate(&self, chunks: &mut [Held; 9]) -> Result<(), TooMuchWork> {
         let mut protos = chunks.each_ref().map(Held::proto);
-        let done = self
-            .features
-            .decorate(&mut Region::new(&mut protos), self.seed);
+        let mut starts = self.referenced(chunks);
+        let done = self.features.decorate_around(
+            &mut Region::new(&mut protos),
+            self.seed,
+            |step, region, random, decoration| {
+                if let Some(state) = &self.structures {
+                    self.place_structures(state, &mut starts, step, region, random, decoration);
+                }
+            },
+        );
         for (i, (held, proto)) in chunks.iter_mut().zip(protos).enumerate() {
             if !held.sealed {
                 unfinished::keep(&mut held.saved, proto, i == 4);
             }
         }
+        self.keep_starts(chunks, starts);
         done
     }
 }

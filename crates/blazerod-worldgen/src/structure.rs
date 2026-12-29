@@ -93,6 +93,15 @@ impl StructureType {
         (Self::WoodlandMansion, "woodland_mansion"),
     ];
 
+    /// Whether the pieces of this type are written: the others start nowhere yet.
+    #[must_use]
+    pub fn is_written(self) -> bool {
+        matches!(
+            self,
+            Self::SwampHut | Self::DesertPyramid | Self::BuriedTreasure
+        )
+    }
+
     fn from_name(name: &str) -> Option<Self> {
         let name = name.strip_prefix("minecraft:").unwrap_or(name);
         Self::ALL
