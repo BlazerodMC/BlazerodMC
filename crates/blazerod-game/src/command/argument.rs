@@ -45,6 +45,12 @@ pub enum ArgumentType {
     Time(Option<i32>),
     /// `Vec2Argument`: two coordinates of the ground.
     Vec2,
+    /// `RotationArgument`: the yaw, then the pitch.
+    Rotation,
+    /// `Vec3Argument`.
+    Vec3,
+    /// `EntityAnchorArgument`: `eyes` or `feet`.
+    Anchor,
     /// `ResourceArgument` of the world clocks and of the timelines.
     Clock,
     Timeline,
@@ -98,6 +104,11 @@ pub enum Value {
     Item(Box<ItemInput>),
     Effect(MobEffect),
     Vec2(Vec2),
+    /// The yaw and the pitch, each with whether it is relative.
+    Rotation([(bool, f64); 2]),
+    Vec3(Vec3),
+    /// Whether the anchor is the eyes.
+    Anchor(bool),
     /// The bounds of a range, a missing one being open. At least one is there.
     IntRange(Option<i32>, Option<i32>),
     /// The ranks of a world clock and of a timeline in their registries.
@@ -136,6 +147,47 @@ impl Vec2 {
             }
         };
         placed.map(|at: f64| at as f32)
+    }
+}
+
+/// What [`ArgumentType::Vec3`] reads, to be placed by who runs the command.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Vec3 {
+    /// `x`, `y` and `z`, each with whether it is relative.
+    World([(bool, f64); 3]),
+    /// `^left ^up ^forwards`.
+    Local([f64; 3]),
+}
+
+impl Vec3 {
+    /// `Coordinates.getPosition`, for a source at `at` which looks `pitch` degrees down and
+    /// `yaw` degrees around.
+    #[must_use]
+    pub fn place(self, at: [f64; 3], [pitch, yaw]: [f32; 2]) -> [f64; 3] {
+        match self {
+            Self::World(all) => std::array::from_fn(|axis| {
+                let (relative, value) = all[axis];
+                if relative { value + at[axis] } else { value }
+            }),
+            Self::Local([left, up, forwards]) => {
+                let radians = std::f32::consts::PI / 180.0;
+                let turned = (yaw + 90.0) * radians;
+                let (cos, sin) = (mth::cos(turned), mth::sin(turned));
+                let toward = |pitch: f32| {
+                    let (flat, high) = (mth::cos(pitch), mth::sin(pitch));
+                    [cos * flat, high, sin * flat].map(f64::from)
+                };
+                let ahead = toward(-pitch * radians);
+                let above = toward((-pitch + 90.0) * radians);
+                let aside: [f64; 3] = std::array::from_fn(|axis| {
+                    let (next, last) = ((axis + 1) % 3, (axis + 2) % 3);
+                    -(ahead[next] * above[last] - ahead[last] * above[next])
+                });
+                std::array::from_fn(|axis| {
+                    at[axis] + (ahead[axis] * forwards + above[axis] * up + aside[axis] * left)
+                })
+            }
+        }
     }
 }
 
@@ -223,6 +275,9 @@ impl ArgumentType {
             Self::Item => Value::Item(Box::new(item::parse(reader)?)),
             Self::Effect => Value::Effect(effect(reader)?),
             Self::Vec2 => Value::Vec2(vec2(reader)?),
+            Self::Rotation => rotation(reader)?,
+            Self::Vec3 => Value::Vec3(vec3(reader)?),
+            Self::Anchor => anchor(reader)?,
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
             Self::Timeline => Value::Timeline(resource(reader, &TIMELINE.registry)?),
@@ -279,6 +334,9 @@ impl ArgumentType {
             ),
             Self::Time(min) => Argument::Time(Bounds { min, max: None }),
             Self::Vec2 => Argument::Vec2(true),
+            Self::Rotation => Argument::Plain(CommandArgumentType::ROTATION),
+            Self::Vec3 => Argument::Vec3(true),
+            Self::Anchor => Argument::Plain(CommandArgumentType::ENTITY_ANCHOR),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Timeline => Argument::Resource(registry_name(&TIMELINE.registry)),
             Self::TimeMarker | Self::Sequence => {
@@ -389,7 +447,7 @@ fn vec2(reader: &mut Reader) -> Result<Vec2, SyntaxError> {
         reader.cursor += axis;
         *found = match local {
             true => (true, local_coordinate(reader, start)?),
-            false => world_coordinate(reader)?,
+            false => world_coordinate(reader, true)?,
         };
     }
     Ok(match local {
@@ -398,9 +456,62 @@ fn vec2(reader: &mut Reader) -> Result<Vec2, SyntaxError> {
     })
 }
 
-/// `WorldCoordinate.parseDouble`: a whole number which is not relative is the middle of its
-/// block.
-fn world_coordinate(reader: &mut Reader) -> Result<(bool, f64), SyntaxError> {
+/// `RotationArgument.parse`.
+fn rotation(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let start = reader.cursor;
+    let incomplete = || SyntaxError::new("argument.rotation.incomplete", start);
+    if reader.peek().is_none() {
+        return Err(incomplete());
+    }
+    let yaw = world_coordinate(reader, false)?;
+    if reader.peek() != Some(u16::from(b' ')) {
+        reader.cursor = start;
+        return Err(incomplete());
+    }
+    reader.cursor += 1;
+    Ok(Value::Rotation([yaw, world_coordinate(reader, false)?]))
+}
+
+/// `Vec3Argument.parse`: the middle of the block for a whole `x` or `z`, not for `y`.
+fn vec3(reader: &mut Reader) -> Result<Vec3, SyntaxError> {
+    let start = reader.cursor;
+    let local = reader.peek() == Some(u16::from(b'^'));
+    let mut all = [(false, 0.0); 3];
+    for (axis, found) in all.iter_mut().enumerate() {
+        if axis > 0 {
+            if reader.peek() != Some(u16::from(b' ')) {
+                reader.cursor = start;
+                return Err(SyntaxError::new("argument.pos3d.incomplete", start));
+            }
+            reader.cursor += 1;
+        }
+        *found = match local {
+            true => (true, local_coordinate(reader, start)?),
+            false => world_coordinate(reader, axis != 1)?,
+        };
+    }
+    Ok(match local {
+        true => Vec3::Local(all.map(|(_, value)| value)),
+        false => Vec3::World(all),
+    })
+}
+
+/// `EntityAnchorArgument.parse`.
+fn anchor(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let start = reader.cursor;
+    let name = String::from_utf16_lossy(reader.unquoted());
+    match name.as_str() {
+        "eyes" | "feet" => Ok(Value::Anchor(name == "eyes")),
+        _ => {
+            reader.cursor = start;
+            Err(SyntaxError::new("argument.anchor.invalid", start).arg(name))
+        }
+    }
+}
+
+/// `WorldCoordinate.parseDouble`: with `center`, a whole number which is not relative is the
+/// middle of its block.
+fn world_coordinate(reader: &mut Reader, center: bool) -> Result<(bool, f64), SyntaxError> {
     match reader.peek() {
         None => {
             let key = "argument.pos.missing.double";
@@ -416,7 +527,7 @@ fn world_coordinate(reader: &mut Reader) -> Result<(bool, f64), SyntaxError> {
     let start = reader.cursor;
     let mut value = coordinate(reader)?;
     let number = &reader.input[start..reader.cursor];
-    if !relative && !number.contains(&u16::from(b'.')) {
+    if center && !relative && !number.contains(&u16::from(b'.')) {
         value += 0.5;
     }
     Ok((relative, value))
