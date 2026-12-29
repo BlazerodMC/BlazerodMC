@@ -201,7 +201,9 @@ fn a_sapling_next_to_a_chunk_not_loaded_stays() {
     let (mut game, _) = world_of(GameType::Creative, &[]);
     let [_, y, z] = AT;
     let loaded = |game: &Game, x| game.chunks.block_state(x, y, z).is_some();
-    let last = (0..).map(|chunk| chunk * 16 + 15).find(|&x| !loaded(&game, x + 1));
+    let last = (0..)
+        .map(|chunk| chunk * 16 + 15)
+        .find(|&x| !loaded(&game, x + 1));
     let at = [last.expect("an edge"), y, z];
     let sapling = Block::OAK_SAPLING.default_state();
     let sapling = sapling.set(properties::STAGE, 1).expect("a stage");
