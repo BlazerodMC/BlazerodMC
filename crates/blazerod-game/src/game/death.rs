@@ -25,8 +25,9 @@ const DEATH_TICKS: i16 = 20;
 /// Entity events: the death, then the removal of the body.
 const DEATH_EVENT: i8 = 3;
 const POOF_EVENT: i8 = 60;
-/// Ticks without damage after which the tracker forgets the fight.
+/// Ticks without damage after which the tracker forgets what happened, and a fight.
 const FORGOTTEN_AFTER: u32 = 100;
+const FIGHT_FORGOTTEN_AFTER: u32 = 300;
 /// The `respawn_radius` game rule, whose stored value is not read yet (#217).
 const RESPAWN_RADIUS: i32 = 10;
 
@@ -42,33 +43,41 @@ pub(super) struct Death {
     tracker: CombatTracker,
 }
 
-/// `CombatTracker`, for sources without an entity.
+/// `CombatTracker`.
 #[derive(Debug, Default)]
 struct CombatTracker {
     entries: Vec<Entry>,
     /// The player's tick of the latest entry.
     last: u32,
+    /// `inCombat`: a living entity hit since the tracker last forgot.
+    fighting: bool,
 }
 
 /// `CombatEntry`.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub(super) struct Entry {
     pub(super) kind: u16,
     pub(super) damage: f32,
     pub(super) fall_distance: f32,
     /// `FellFromLocation`, the end of the language key.
     pub(super) fell_from: Option<&'static str>,
-    /// The player is the source (`DamageSource.causingEntity`): only their own potion does that
-    /// yet.
-    pub(super) by_self: bool,
+    /// The player who caused it (`DamageSource.causingEntity`) and their name.
+    pub(super) attacker: Option<(i32, Text)>,
 }
 
 impl Death {
     pub(super) fn record(&mut self, tick: u32, entry: Entry) {
         let tracker = &mut self.tracker;
-        if tick.wrapping_sub(tracker.last) > FORGOTTEN_AFTER {
+        let kept = if tracker.fighting {
+            FIGHT_FORGOTTEN_AFTER
+        } else {
+            FORGOTTEN_AFTER
+        };
+        if tick.wrapping_sub(tracker.last) > kept {
             tracker.entries.clear();
+            tracker.fighting = false;
         }
+        tracker.fighting |= entry.attacker.is_some();
         tracker.entries.push(entry);
         tracker.last = tick;
     }
@@ -105,7 +114,7 @@ fn before_longest_fall(entries: &[Entry]) -> Option<Entry> {
         .filter_map(|(index, entry)| Some((index, fall_length(entry)?)))
         .filter(|&(_, length)| length > WORTH_NAMING)
         .reduce(|longest, next| if next.1 > longest.1 { next } else { longest })?;
-    Some(entries[index.saturating_sub(1)])
+    Some(entries[index.saturating_sub(1)].clone())
 }
 
 /// How far a hit which counts as a fall fell; some count as longer than any other.
@@ -129,30 +138,65 @@ fn hardest_off_a_climb(entries: &[Entry]) -> Option<Entry> {
             }
         })
         .filter(|hardest| hardest.damage > WORTH_NAMING)
-        .copied()
+        .cloned()
 }
 
-/// `getDeathMessage`: the key of the message, whose only argument is the victim. The messages
-/// with a link (`intentional_game_design`) are not there.
-fn message_key(entries: &[Entry]) -> String {
+/// `getDeathMessage`: what is said, with the players it names after the victim. `credit` is the
+/// name of the player still credited for a death without an attacker, `held` the named item of an
+/// attacker. The messages with a link (`intentional_game_design`) are not there.
+fn death_message(
+    entries: &[Entry],
+    victim: Text,
+    credit: Option<Text>,
+    held: impl Fn(i32) -> Option<Text>,
+) -> Text {
     let Some(killing) = entries.last() else {
-        return "death.attack.generic".to_owned();
+        return Text::translatable("death.attack.generic").arg(victim);
+    };
+    // With the name of the item, under its own key.
+    let against = |key: String, (id, name): &(i32, Text), victim: Text| {
+        let item = held(*id);
+        let key = if item.is_some() {
+            format!("{key}.item")
+        } else {
+            key
+        };
+        let message = Text::translatable(key).arg(victim).arg(name.clone());
+        match item {
+            Some(item) => message.arg(item),
+            None => message,
+        }
     };
     let variants = type_field(killing.kind, "death_message_type");
     if variants.as_deref() == Some("fall_variants")
         && let Some(fall) = most_significant_fall(entries)
     {
-        let fell = tagged(fall.kind, "minecraft:is_fall")
-            || tagged(fall.kind, "minecraft:always_most_significant_fall");
-        return if fell {
+        if tagged(fall.kind, "minecraft:is_fall")
+            || tagged(fall.kind, "minecraft:always_most_significant_fall")
+        {
             let from = fall.fell_from.unwrap_or("generic");
-            format!("death.fell.accident.{from}")
-        } else {
-            "death.fell.killer".to_owned()
+            return Text::translatable(format!("death.fell.accident.{from}")).arg(victim);
+        }
+        // Whoever made them fall, then whoever finished them.
+        let pushed = fall.attacker.as_ref();
+        let killer = killing.attacker.as_ref();
+        return match (pushed, killer) {
+            (Some(pushed), _) if killer.is_none_or(|killer| killer.1 != pushed.1) => {
+                against("death.fell.assist".to_owned(), pushed, victim)
+            }
+            (_, Some(killer)) => against("death.fell.finish".to_owned(), killer, victim),
+            _ => Text::translatable("death.fell.killer").arg(victim),
         };
     }
     let id = type_field(killing.kind, "message_id").unwrap_or_default();
-    format!("death.attack.{id}")
+    let key = format!("death.attack.{id}");
+    match (&killing.attacker, credit) {
+        (Some(attacker), _) => against(key, attacker, victim),
+        (None, Some(credit)) => Text::translatable(format!("{key}.player"))
+            .arg(victim)
+            .arg(credit),
+        (None, None) => Text::translatable(key).arg(victim),
+    }
 }
 
 impl Playing {
@@ -165,21 +209,26 @@ impl Playing {
 impl Game {
     /// `ServerPlayer.die`. The `show_death_messages` rule is not read; no statistics, no score.
     pub(super) fn die(&mut self, id: i32) {
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
+        let credit = playing.damage.credit.and_then(|(by, _)| {
+            let them = self.players.get(&by)?;
+            Some(decorated_name(them))
+        });
+        let message = death_message(
+            &playing.death.tracker.entries,
+            decorated_name(playing),
+            credit,
+            |by| self.players.get(&by).and_then(Playing::named_weapon),
+        );
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
         playing.stop_using();
         playing.clear_fire();
         playing.set_frozen(0);
-        let entries = &playing.death.tracker.entries;
-        let by_self = entries.last().is_some_and(|entry| entry.by_self);
-        let key = message_key(entries);
         playing.death.waiting = true;
-        let mut message = Text::translatable(key).arg(decorated_name(playing));
-        if by_self {
-            // Their own killer: the messages of a source name it second.
-            message = message.arg(decorated_name(playing));
-        }
         let [x, y, z] = playing.player.position.map(|c| c.floor() as i32);
         playing.player.last_death = Some(GlobalPos {
             dimension: playing.player.dimension.clone(),
@@ -363,6 +412,7 @@ impl Game {
         player.abilities = abilities;
         playing.death = Death::default();
         playing.damage = Default::default();
+        playing.charge = Default::default();
         playing.loading = CLIENT_LOAD_TIMEOUT;
         playing.travel.restart(position);
         let dimension_type = DIMENSION_TYPE

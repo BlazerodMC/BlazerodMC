@@ -8,11 +8,11 @@ use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{DamageEvent, EntityEvent};
 use blazerod_world::save::Difficulty;
 
-use super::Game;
 use super::death::{Entry, fell_from};
 use super::hunger::damage_exhaustion;
 use super::movement::{View, cell};
 use super::wear::ARMOR;
+use super::{Game, decorated_name};
 use crate::entity_data::{ABSORPTION, HEALTH};
 use crate::inventory::Slot;
 use crate::player::{EQUIPMENT, Player, index_of};
@@ -45,6 +45,23 @@ pub(super) struct Damage {
     pub(super) last_at: Option<[f64; 3]>,
     /// Ticks before the hiss of a fire put out is heard again.
     pub(super) extinguished: u32,
+    /// The player who last hurt this one and the ticks they are still credited for
+    /// (`lastHurtByPlayer`).
+    pub(super) credit: Option<(i32, u32)>,
+}
+
+/// How long the player who hurt stays credited.
+const CREDIT_TICKS: u32 = 100;
+
+impl Damage {
+    /// One tick of the counters.
+    pub(super) fn tick(&mut self) {
+        self.cooldown = self.cooldown.saturating_sub(1);
+        self.credit = match self.credit {
+            Some((id, ticks)) if ticks > 0 => Some((id, ticks - 1)),
+            _ => None,
+        };
+    }
 }
 
 /// The end of a fall: its height and the block fallen on (`Entity.checkFallDamage`).
@@ -249,22 +266,36 @@ fn fall_amount(distance: f64, modifier: f32, safe: f64, multiplier: f64) -> i32 
 }
 
 impl Game {
-    /// `Player.hurtServer` for a source without an entity, down to `actuallyHurt`; whether it hurt.
-    /// Knockback is not there yet. Armor,
-    /// resistance and the protection of the enchantments apply.
+    /// `Player.hurtServer` for a source without an entity; whether it hurt. Armor, resistance and
+    /// the protection of the enchantments apply.
     pub(super) fn hurt(&mut self, id: i32, name: &str, damage: f32) -> bool {
-        self.damaged(id, name, damage, false)
+        let kind = DAMAGE_TYPE.registry.id(name);
+        kind.is_some_and(|kind| self.damaged(id, kind, damage, None))
     }
 
     /// The same when the player is the source, as the drinker of a harming potion.
     pub(super) fn hurt_by_self(&mut self, id: i32, name: &str, damage: f32) -> bool {
-        self.damaged(id, name, damage, true)
+        let kind = DAMAGE_TYPE.registry.id(name);
+        kind.is_some_and(|kind| self.damaged(id, kind, damage, Some(id)))
     }
 
-    fn damaged(&mut self, id: i32, name: &str, damage: f32, by_self: bool) -> bool {
-        let Some(kind) = DAMAGE_TYPE.registry.id(name) else {
+    /// The hit of the damage type `kind` on the player `id`, from the player `attacker`
+    /// (`ServerPlayer.hurtServer` down to `actuallyHurt`, then what follows a full hit).
+    pub(super) fn damaged(
+        &mut self,
+        id: i32,
+        kind: u16,
+        damage: f32,
+        attacker: Option<i32>,
+    ) -> bool {
+        // `canHarmPlayer`: the `pvp` rule. There are no teams.
+        if attacker.is_some() && !self.game_rules.values.pvp {
             return false;
-        };
+        }
+        let from = attacker.and_then(|by| {
+            let them = self.players.get(&by)?;
+            Some((by, decorated_name(them), them.player.position))
+        });
         let difficulty = self.rules.difficulty;
         let Some(playing) = self.players.get_mut(&id) else {
             return false;
@@ -324,6 +355,9 @@ impl Game {
             damage - state.last
         };
         state.last = damage;
+        if let Some(by) = attacker {
+            state.credit = Some((by, CREDIT_TICKS));
+        }
         // `getDamageAfterArmorAbsorb`: the armor is worn before it protects.
         if !tagged(kind, "minecraft:bypasses_armor") {
             self.wear_armor(id, kind, taken, &ARMOR);
@@ -344,13 +378,14 @@ impl Game {
         if taken != 0.0 {
             player.exhaust(damage_exhaustion(kind));
         }
-        let (fall_distance, fell_from) = state.falling.unwrap_or_default();
+        let (fall_distance, fallen_from) = state.falling.unwrap_or_default();
         let entry = Entry {
             kind,
             damage: taken,
             fall_distance,
-            fell_from,
-            by_self,
+            // Else where the fall under way left from (`getCurrentFallLocation`).
+            fell_from: fallen_from.or_else(|| state.climbed.map(fell_from)),
+            attacker: from.as_ref().map(|(by, name, _)| (*by, name.clone())),
         };
         // `Player.actuallyHurt` records nothing for a hit of 0.
         if taken != 0.0 {
@@ -363,7 +398,7 @@ impl Game {
         if full {
             playing.body.hurt_marked |= !tagged(kind, "minecraft:no_impact");
             // An entity is written as its id plus one, none as 0.
-            let source = if by_self { id + 1 } else { 0 };
+            let source = from.as_ref().map_or(0, |from| from.0 + 1);
             self.show_to_viewers_and_self(
                 id,
                 Clientbound::DamageEvent(DamageEvent {
@@ -374,25 +409,21 @@ impl Game {
                     source_position: None,
                 }),
             );
+            if !tagged(kind, "minecraft:no_knockback") {
+                self.default_knockback(id, from.map(|from| from.2));
+            }
             let sound = if dead {
                 SoundEvent::ENTITY_PLAYER_DEATH
             } else {
                 hurt_sound(kind)
             };
-            let pitch = self.voice_pitch(id);
-            self.own_sound(id, sound, 1.0, pitch);
+            // `Player.getVoicePitch`.
+            self.own_sound(id, sound, 1.0, 1.0);
         }
         if dead {
             self.die(id);
         }
         true
-    }
-
-    /// `getVoicePitch`, from 0.8 to 1.2.
-    fn voice_pitch(&self, id: i32) -> f32 {
-        let mixed = (self.time as u64 ^ (id as u64) << 32).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-        let part = |shift: u32| f32::from((mixed >> shift) as u16) / 65536.0;
-        (part(48) - part(32)) * 0.2 + 1.0
     }
 
     /// `Player.playSound`: the others hear it, the client of the player plays its own.

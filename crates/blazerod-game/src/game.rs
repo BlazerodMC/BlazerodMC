@@ -53,6 +53,7 @@ mod chat;
 mod clock;
 #[cfg(test)]
 mod column_tests;
+mod combat;
 mod commands;
 mod damage;
 mod death;
@@ -185,6 +186,8 @@ pub enum Input {
     Command(PlayerCommandAction),
     /// Arm swing at empty air.
     Punch,
+    /// `attack`: the number of the entity hit, as the client writes it.
+    Attack(i32),
     /// The selected hotbar slot, as the client writes it.
     HeldSlot(i16),
     /// `player_action`.
@@ -307,6 +310,7 @@ struct Playing {
     /// The tick of the latest sound of a level gained.
     level_up_at: u32,
     damage: damage::Damage,
+    charge: combat::Charge,
     death: death::Death,
     /// `commandSpamThrottler`.
     command_spam: u32,
@@ -511,6 +515,7 @@ impl Playing {
                 }
             }
             Input::Punch => {
+                self.charge.reset();
                 self.body.punch(Hand::Main);
                 self.acted();
             }
@@ -584,6 +589,8 @@ impl Playing {
             }
             // Run by `Game::input`.
             Input::ChatCommand(_) | Input::SignedCommand(_) | Input::Chat(_) => {}
+            // Handled by the game.
+            Input::Attack(_) => {}
             Input::VerifiedCommand(..) | Input::VerifiedChat(..) => {}
             Input::RefusedChat(_) | Input::RefusedCommand(_) | Input::ChatSession(_) => {}
             Input::Suggest { id, command } => self.suggestion = Some((id, command)),
@@ -941,6 +948,7 @@ impl Game {
             take_xp_delay: 0,
             level_up_at: 0,
             damage: damage::Damage::default(),
+            charge: combat::Charge::default(),
             death: death::Death::default(),
             command_spam: 0,
             chat_spam: 0,
@@ -1220,6 +1228,7 @@ impl Game {
             Input::RefusedCommand(reason) => self.refused_command(id, reason),
             Input::ChatSession(session) => self.set_chat_session(id, session),
             Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
+            Input::Attack(target) => self.attack_packet(id, *target),
             _ => return self.player_input(id, input),
         }
         Ok(())
@@ -1383,7 +1392,8 @@ impl Game {
             playing.loading = playing.loading.saturating_sub(1);
             playing.ticks += 1;
             playing.take_xp_delay = playing.take_xp_delay.saturating_sub(1);
-            playing.damage.cooldown = playing.damage.cooldown.saturating_sub(1);
+            playing.damage.tick();
+            playing.charge_tick();
         }
         self.tick_sleepers();
         self.tick_hazards();

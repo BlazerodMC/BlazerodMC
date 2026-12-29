@@ -56,7 +56,7 @@ pub(super) struct Body {
     /// The pose of the last tick, which determines the box.
     pub(super) pose: Pose,
     pub(super) wet: Wet,
-    pushed: bool,
+    pub(super) pushed: bool,
     /// `syncVelocity`: a hit has the velocity told to everyone, the player included.
     pub(super) hurt_marked: bool,
     /// Ticks since the last accepted arm swing.
@@ -452,6 +452,10 @@ impl Game {
         let hand = if offhand { Hand::Off } else { Hand::Main };
         if let Some(playing) = self.players.get_mut(&id) {
             playing.body.punch(hand);
+            // `swingAndResetAttackStrength`: only a swing which took.
+            if playing.body.swung.is_some() {
+                playing.charge.reset();
+            }
         }
         self.swing_accepted(id);
     }
@@ -465,6 +469,7 @@ impl Game {
         };
         playing.body.punch(hand);
         if playing.body.swung.take().is_some() {
+            playing.charge.reset();
             self.swing(id, hand, true);
         }
     }
