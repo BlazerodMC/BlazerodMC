@@ -348,6 +348,21 @@ fn shears_wear_on_every_block_but_fire() {
 }
 
 #[test]
+fn a_vine_drops_itself_to_shears_only() {
+    for (tool, dropped) in [
+        (Some("minecraft:shears"), vec![("minecraft:vine", 1)]),
+        (None, vec![]),
+    ] {
+        let (mut game, miner, _) = mine(GameType::Survival, Block::VINE);
+        if let Some(tool) = tool {
+            hold(&mut game, miner, 0, tool, None);
+        }
+        mined(&mut game, miner, AT);
+        assert_eq!(spawned(&mut game), dropped, "{tool:?}");
+    }
+}
+
+#[test]
 fn a_chest_goes_and_gives_itself() {
     let (mut game, miner, _) = mine(GameType::Survival, Block::CHEST);
     mined(&mut game, miner, AT);

@@ -330,3 +330,32 @@ fn a_chorus_flower_is_heard_as_it_grows_and_as_it_dies() {
         assert_eq!(heard, [event], "{age}");
     }
 }
+
+/// Without the game rule `spread_vines` a vine stays alone.
+#[test]
+fn vines_spread_only_with_their_rule() {
+    let vine = Block::VINE.default_state();
+    let vine = vine.set(properties::NORTH, true).expect("north");
+    for spread in [false, true] {
+        // A wall of stone behind the vine, and room under it.
+        let wall = (-3..=3).flat_map(|x| {
+            let stone = Block::STONE.default_state();
+            (1..=6).map(move |y| ([8 + x, Y + y, 7], stone))
+        });
+        let mut edits: Vec<_> = wall.collect();
+        edits.push(([8, Y + 4, 8], vine));
+        let mut game = world_of(GameType::Creative, &edits).0;
+        game.set_vine_spread(spread);
+        game.set_random_tick_speed(4096);
+        for _ in 0..100 {
+            game.tick();
+        }
+        let cells = (-3..=3).flat_map(|x| (1..=6).map(move |y| [8 + x, Y + y, 8]));
+        let vines = cells.filter(|&[x, y, z]| {
+            let state = game.chunks.block_state(x, y, z).unwrap();
+            state.block() == Block::VINE
+        });
+        let vines = vines.count();
+        assert_eq!(vines > 1, spread, "{vines}");
+    }
+}
