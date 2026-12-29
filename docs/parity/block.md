@@ -443,7 +443,7 @@
 | BLK-0439 | Berry bush: growth | world/level/block/SweetBerryBushBlock.java randomTick | #116 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0440 | Berry bush: slowing and damage | world/level/block/SweetBerryBushBlock.java entityInside | #116 | todo | | |
 | BLK-0441 | Budding amethyst: crystal growth | world/level/block/BuddingAmethystBlock.java randomTick | #113 | done | #692 | kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does |
-| BLK-0442 | Grass and mycelium: spread and death without light | world/level/block/SpreadingSnowyBlock.java randomTick | #116 | wip | #556 | growing_blocks_tick_at_random_as_vanilla_does |
+| BLK-0442 | Grass and mycelium: spread and death without light | world/level/block/SpreadingSnowyBlock.java randomTick | #116 | wip | #556 | growing_blocks_tick_at_random_as_vanilla_does, grass_stops_spreading_when_the_light_of_the_evening_falls_under_9 |
 | BLK-0443 | Nylium turning back into netherrack | world/level/block/NyliumBlock.java randomTick | #115 | done | #660 | ice_snow_and_nylium_change_at_their_thresholds |
 | BLK-0444 | Bone meal: effect per plant and per block | world/level/block/BonemealableBlock.java performBonemeal | #113 | todo | | |
 | BLK-0445 | Copper oxidation depending on neighbors at Manhattan distance 4 | world/level/block/ChangeOverTimeBlock.java getNextState | #113 | todo | | |

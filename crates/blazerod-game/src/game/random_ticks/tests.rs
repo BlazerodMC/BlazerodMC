@@ -399,3 +399,23 @@ fn vines_spread_only_with_their_rule() {
         assert_eq!(vines > 1, spread, "{vines}");
     }
 }
+
+#[test]
+fn grass_stops_spreading_when_the_light_of_the_evening_falls_under_9() {
+    let (mut game, _) = world_of(GameType::Creative, &[]);
+    let (grass, dirt) = ([8, -60, 8], [9, -60, 8]);
+    let grass_state = Block::GRASS_BLOCK.default_state();
+    game.chunks.change_block(grass, grass_state, UPDATE_CLIENTS);
+    // The tick at which the sky loses its seventh level of light is 13015.
+    for (time, spreads) in [(13_020, false), (18_000, false), (13_000, true)] {
+        game.set_day_time(time);
+        game.chunks
+            .change_block(dirt, Block::DIRT.default_state(), UPDATE_CLIENTS);
+        for _ in 0..200 {
+            game.random_tick(grass, grass_state);
+        }
+        let there = game.chunks.block_state(dirt[0], dirt[1], dirt[2]);
+        let there = there.expect("loaded").block();
+        assert_eq!(there == Block::GRASS_BLOCK, spreads, "{time}");
+    }
+}
