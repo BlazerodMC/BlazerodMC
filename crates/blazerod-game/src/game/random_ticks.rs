@@ -129,6 +129,9 @@ impl Game {
         if state.block() == blazerod_data::Block::LAVA {
             return self.tick_lava(pos);
         }
+        if state.block().random_tick() == "SaplingBlock" {
+            return self.tick_sapling(pos, state);
+        }
         let Some(heights) = self.chunks.heights(pos) else {
             return;
         };
