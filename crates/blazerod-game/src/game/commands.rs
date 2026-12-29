@@ -1,7 +1,8 @@
 //! The commands of the console and of the players: `Commands.performCommand` over the engine
 //! of [`crate::command`], with `ban`, `ban-ip`, `banlist`, `defaultgamemode`,
 //! `deop`, `difficulty`, `effect`, `gamemode`, `give`,
-//! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `random`, `rotate`, `say`, `stop`
+//! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `random`, `rotate`, `say`, `stop`,
+//! `teleport`, `tp`
 //! `whitelist`, `seed`, `save-all`, `save-off`, `save-on`, `setidletimeout` and `time`.
 //! Vanilla's execution queue is not needed until a command forks.
 
@@ -36,6 +37,7 @@ mod random;
 mod rotate;
 mod selector;
 mod settings;
+mod teleport;
 mod time;
 mod weather;
 mod world_border;
@@ -122,6 +124,7 @@ enum Action {
     Rotate,
     Say,
     Stop,
+    Teleport,
     /// `op`, `deop`, `whitelist add`, `whitelist remove` and `pardon`.
     Change(Offer),
     Kick,
@@ -232,6 +235,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     let seed = tree.literal(root, "seed");
     tree.require(seed, 2);
     tree.executes(seed, Action::Seed);
+    teleport::register(&mut tree, root);
     time::register(&mut tree, root);
     weather::register(&mut tree, root);
     world_border::register(&mut tree, root);
@@ -632,6 +636,9 @@ impl Game {
             }
             Some(Action::Rotate) => {
                 self.rotate_command(source, &stage.arguments, output);
+            }
+            Some(Action::Teleport) => {
+                self.teleport_command(source, &stage.arguments, output);
             }
             Some(Action::Say) => {
                 let shape = "chat.type.announcement";

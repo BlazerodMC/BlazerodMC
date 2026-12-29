@@ -471,9 +471,23 @@ impl Playing {
         Ok(())
     }
 
-    /// `ServerGamePacketListenerImpl.teleport`, without velocity or relative component: the
-    /// velocity the server keeps is lost.
+    /// [`Self::teleport_relatively`] without relative component: the velocity the server
+    /// keeps is lost.
     pub(super) fn teleport(&mut self) {
+        let position = self.player.position;
+        let rotation = [self.player.yaw, self.player.pitch];
+        self.teleport_relatively(position, rotation, packets::Relatives(0));
+    }
+
+    /// `ServerGamePacketListenerImpl.teleport`: the player is already where they go. The
+    /// client is told `change` and `turn` (yaw, pitch), to be added to its own where
+    /// `relatives` says so.
+    pub(super) fn teleport_relatively(
+        &mut self,
+        [x, y, z]: [f64; 3],
+        [y_rot, x_rot]: [f32; 2],
+        relatives: packets::Relatives,
+    ) {
         let teleport = &mut self.travel.teleport;
         teleport.sent_at = self.ticks;
         teleport.id = match teleport.id + 1 {
@@ -488,7 +502,6 @@ impl Playing {
         self.travel.paths.clear();
         self.body.wet.pending = Touched::default();
         self.travel.seen.clear();
-        let [x, y, z] = self.player.position;
         self.send(&Clientbound::PlayerPosition(packets::PlayerPosition {
             teleport_id,
             position: Vec3 { x, y, z },
@@ -497,9 +510,9 @@ impl Playing {
                 y: 0.0,
                 z: 0.0,
             },
-            y_rot: self.player.yaw,
-            x_rot: self.player.pitch,
-            relatives: packets::Relatives(0),
+            y_rot,
+            x_rot,
+            relatives,
         }));
     }
 
@@ -1053,6 +1066,13 @@ impl Playing {
     /// A teleport not yet confirmed: the position of the player is not to be trusted.
     pub(super) fn awaiting_teleport(&self) -> bool {
         self.travel.teleport.awaiting.is_some()
+    }
+
+    /// The connection's `doTick`, and the starting point of the next tick. `turn`: it is their
+    /// turn, the others' load does not hold them back.
+    /// `resetPosition`: the movements of this tick are measured from where the player is.
+    pub(super) fn reset_position(&mut self) {
+        self.travel.tick_start = self.player.position;
     }
 
     /// The connection's `doTick`, and the starting point of the next tick. `turn`: it is their
