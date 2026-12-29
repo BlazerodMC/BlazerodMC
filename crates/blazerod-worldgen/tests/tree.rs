@@ -704,6 +704,12 @@ fn hostile_mangroves_are_refused() {
     assert!(with(&[], mangrove).is_ok());
 }
 
+/// The patches of lush caves: moss on floors and ceilings, and clay with or without a pool.
+#[test]
+fn lush_cave_patches_match_vanilla() {
+    features::places_as_vanilla("clay");
+}
+
 /// A heart is hidden among logs, so the shape update around the tree reaches it only from
 /// a log which is not of the tree: there it asks for a tick (`CreakingHeartBlock`).
 #[test]
