@@ -99,9 +99,9 @@ impl<C> Parsed<'_, C> {
                     let names = GAME_MODES.iter().map(|&(name, _)| name);
                     values.extend(names.filter(|v| matches(v)));
                 }
-                Kind::Argument(_, ArgumentType::GameProfile(offer)) if *offer != Offer::Online => {
+                Kind::Argument(_, kind) if kind.offer().is_some() => {
                     let typed = String::from_utf16_lossy(lower);
-                    let mut names = offered(*offer);
+                    let mut names = kind.offer().map_or_else(Vec::new, offered);
                     let rest = String::from_utf16_lossy(&self.input[start..cursor]);
                     names.retain(|n| *n != rest && matches_part(&typed, &n.to_lowercase()));
                     entities.push((start, names));

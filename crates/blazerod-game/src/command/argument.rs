@@ -50,6 +50,10 @@ pub enum ArgumentType {
     Timeline,
     /// `IdentifierArgument` of a time marker.
     TimeMarker,
+    /// `RangeArgument.intRange`: `1..6`, `..6`, `6..` or `6`.
+    IntRange,
+    /// `IdentifierArgument` of a random sequence.
+    Sequence,
     /// `GameProfileArgument`: a name or a selector of players.
     GameProfile(Offer),
 }
@@ -68,6 +72,8 @@ pub enum Offer {
     /// Who is banned, and the addresses which are.
     Banned,
     BannedIps,
+    /// The random sequences which exist, of [`ArgumentType::Sequence`].
+    Sequences,
 }
 
 /// The names of `GameType`, in its order.
@@ -92,6 +98,8 @@ pub enum Value {
     Item(Box<ItemInput>),
     Effect(MobEffect),
     Vec2(Vec2),
+    /// The bounds of a range, a missing one being open. At least one is there.
+    IntRange(Option<i32>, Option<i32>),
     /// The ranks of a world clock and of a timeline in their registries.
     Clock(usize),
     Timeline(usize),
@@ -218,7 +226,10 @@ impl ArgumentType {
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
             Self::Timeline => Value::Timeline(resource(reader, &TIMELINE.registry)?),
-            Self::TimeMarker => Value::String(item::identifier(reader)?.as_str().to_owned()),
+            Self::TimeMarker | Self::Sequence => {
+                Value::String(item::identifier(reader)?.as_str().to_owned())
+            }
+            Self::IntRange => int_range(reader)?,
             Self::GameProfile(_) if reader.peek() == Some(u16::from(b'@')) => {
                 let found = selector::parse(reader, allow_selectors)?;
                 if found.includes_entities {
@@ -237,6 +248,15 @@ impl ArgumentType {
                 Value::String(String::from_utf16_lossy(name))
             }
         }))
+    }
+
+    /// What the server completes from what it holds, if anything.
+    pub(super) fn offer(self) -> Option<Offer> {
+        match self {
+            Self::GameProfile(offer) if offer != Offer::Online => Some(offer),
+            Self::Sequence => Some(Offer::Sequences),
+            _ => None,
+        }
     }
 
     /// What the client receives in the `commands` packet.
@@ -261,7 +281,10 @@ impl ArgumentType {
             Self::Vec2 => Argument::Vec2(true),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Timeline => Argument::Resource(registry_name(&TIMELINE.registry)),
-            Self::TimeMarker => Argument::Plain(CommandArgumentType::RESOURCE_LOCATION),
+            Self::TimeMarker | Self::Sequence => {
+                Argument::Plain(CommandArgumentType::RESOURCE_LOCATION)
+            }
+            Self::IntRange => Argument::Plain(CommandArgumentType::INT_RANGE),
             Self::GameProfile(_) => Argument::Plain(CommandArgumentType::GAME_PROFILE),
         }
     }
@@ -280,6 +303,44 @@ fn resource(reader: &mut Reader, registry: &'static Registry) -> Result<usize, S
             .arg(id.as_str().to_owned())
             .arg(registry.name.to_owned())
     })
+}
+
+/// `MinMaxBounds.Ints.fromReader`. Its errors are where the range starts.
+fn int_range(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let start = reader.cursor;
+    let empty = || SyntaxError::new("argument.range.empty", start);
+    // A `.` before another is that of `..`.
+    let bound = |reader: &mut Reader| {
+        let from = reader.cursor;
+        let unit = |at: usize| reader.input.get(at).and_then(|&c| u8::try_from(c).ok());
+        while unit(reader.cursor).is_some_and(|c| {
+            c.is_ascii_digit() || c == b'-' || c == b'.' && unit(reader.cursor + 1) != Some(b'.')
+        }) {
+            reader.cursor += 1;
+        }
+        let text = String::from_utf16_lossy(&reader.input[from..reader.cursor]);
+        if text.is_empty() {
+            return Ok(None);
+        }
+        let invalid = |_| SyntaxError::new("parsing.int.invalid", start).arg(text.clone());
+        text.parse::<i32>().map(Some).map_err(invalid)
+    };
+    let min = bound(reader)?;
+    let dots = [u16::from(b'.'); 2];
+    let max = match reader.input[reader.cursor..].starts_with(&dots) {
+        true => {
+            reader.cursor += 2;
+            bound(reader)?
+        }
+        false => min,
+    };
+    match (min, max) {
+        (None, None) => Err(empty()),
+        (Some(min), Some(max)) if min > max => {
+            Err(SyntaxError::new("argument.range.swapped", start))
+        }
+        _ => Ok(Value::IntRange(min, max)),
+    }
 }
 
 /// `TimeArgument.parse`: a number and its unit, as ticks. Its errors are where the unit ends.

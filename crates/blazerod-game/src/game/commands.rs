@@ -1,7 +1,7 @@
 //! The commands of the console and of the players: `Commands.performCommand` over the engine
 //! of [`crate::command`], with `ban`, `ban-ip`, `banlist`, `defaultgamemode`,
 //! `deop`, `difficulty`, `effect`, `gamemode`, `give`,
-//! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `say`, `stop`
+//! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `random`, `say`, `stop`
 //! `whitelist`, `seed`, `save-all`, `save-off`, `save-on`, `setidletimeout` and `time`.
 //! Vanilla's execution queue is not needed until a command forks.
 
@@ -32,6 +32,7 @@ mod game_mode;
 mod gamerule;
 mod give;
 mod kill;
+mod random;
 mod selector;
 mod settings;
 mod time;
@@ -116,6 +117,7 @@ enum Action {
     ListUuids,
     Me,
     Msg,
+    Random(random::Random),
     Say,
     Stop,
     /// `op`, `deop`, `whitelist add`, `whitelist remove` and `pardon`.
@@ -219,6 +221,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
         let alias = tree.literal(root, alias);
         tree.redirect(alias, msg, None);
     }
+    random::register(&mut tree, root);
     let say = tree.literal(root, "say");
     tree.require(say, 2);
     let message = tree.argument(say, "message", ArgumentType::Message);
@@ -620,6 +623,9 @@ impl Game {
                 }
                 let message = Text::translatable(key).color(Color::RED);
                 self.reply(source, &message, output);
+            }
+            Some(Action::Random(what)) => {
+                self.random_command(source, *what, &stage.arguments, output);
             }
             Some(Action::Say) => {
                 let shape = "chat.type.announcement";
