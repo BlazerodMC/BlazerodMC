@@ -276,7 +276,7 @@
 | ADM-0272 | `/reload` command | reports/commands.json | #255 | todo | | |
 | ADM-0273 | `/return` command | reports/commands.json | #255 | todo | | |
 | ADM-0274 | `/ride` command | reports/commands.json | #255 | todo | | |
-| ADM-0275 | `/rotate` command | reports/commands.json | #255 | todo | | |
+| ADM-0275 | `/rotate` command | reports/commands.json | #255 | done | #PRNUM | `game::commands::tests::rotate_turns_a_player_to_the_angles_given`, `game::commands::tests::rotate_faces_a_point_or_an_entity`, `game::commands::tests::rotate_turns_an_item`, `game::commands::tests::rotate_refuses_what_it_cannot_read_or_find` |
 | ADM-0276 | `/save-all` command | reports/commands.json | #255 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0277 | `/save-off` command | reports/commands.json | #255 | done | #750 | `game::commands::tests::save_off_and_save_on_are_refused_when_already_so`, `players::tests::save::save_off::chunks_changed_while_saving_is_off_stay_in_memory`, `players::tests::save::save_off::save_all_writes_while_saving_is_off`, `players::tests::save::save_off::the_autosave_still_writes_the_players_and_the_server_data`, `players::tests::save::save_off::a_stop_with_saving_off_writes_everything` |
 | ADM-0278 | `/save-on` command | reports/commands.json | #255 | done | #750 | `game::commands::tests::save_off_and_save_on_are_refused_when_already_so`, `players::tests::save::save_off::chunks_changed_while_saving_is_off_stay_in_memory`, `players::tests::save::save_off::save_all_writes_while_saving_is_off`, `players::tests::save::save_off::the_autosave_still_writes_the_players_and_the_server_data`, `players::tests::save::save_off::a_stop_with_saving_off_writes_everything` |
@@ -534,7 +534,7 @@
 | ADM-0530 | Integer without decimals centered on the block (+0.5) in X and Z for precise positions | commands/arguments/coordinates/WorldCoordinate.java parseDouble | #227 | todo | | |
 | ADM-0531 | Block position required to be loaded, within the world bounds or within the spawning bounds | commands/arguments/coordinates/BlockPosArgument.java getLoadedBlockPos | #227 | todo | | |
 | ADM-0532 | x z column argument | commands/arguments/coordinates/ColumnPosArgument.java getColumnPos | #227 | todo | | |
-| ADM-0533 | Rotation argument: yaw then pitch, absolute or relative | commands/arguments/coordinates/RotationArgument.java parse | #227 | todo | | |
+| ADM-0533 | Rotation argument: yaw then pitch, absolute or relative | commands/arguments/coordinates/RotationArgument.java parse | #227 | done | #PRNUM | `game::commands::tests::rotate_turns_a_player_to_the_angles_given`, `game::commands::tests::rotate_refuses_what_it_cannot_read_or_find` |
 | ADM-0534 | Axes argument (xyz without duplicates) for alignment | commands/arguments/coordinates/SwizzleArgument.java parse | #227 | todo | | |
 | ADM-0535 | Function argument: identifier or #tag with unknown function or tag errors | commands/arguments/item/FunctionArgument.java parse | #228 | todo | | |
 | ADM-0536 | Resource argument: refusal of non-summonable entities | commands/arguments/ResourceArgument.java getSummonableEntityType | #227 | todo | | |

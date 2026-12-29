@@ -78,6 +78,10 @@ fn value(value: &Value) -> String {
         Value::Vec2(v) => format!("v{v:?}"),
         // No tree of the vectors has a range.
         Value::IntRange(min, max) => format!("r{min:?}{max:?}"),
+        // Nor a rotation, a position of three coordinates or an anchor.
+        Value::Rotation(v) => format!("o{v:?}"),
+        Value::Vec3(v) => format!("p{v:?}"),
+        Value::Anchor(v) => format!("a{v}"),
         Value::Clock(v) => format!("c{v}"),
         Value::Timeline(v) => format!("y{v}"),
     }
