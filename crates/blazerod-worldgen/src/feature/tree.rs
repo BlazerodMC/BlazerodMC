@@ -5,6 +5,7 @@
 mod decorator;
 pub(super) mod fallen;
 mod foliage;
+mod mangrove;
 mod trunk;
 
 use std::collections::HashSet;
@@ -15,6 +16,7 @@ use serde_json::Value;
 use self::{
     decorator::{Context, Decorator},
     foliage::Foliage,
+    mangrove::Roots,
     trunk::Trunk,
 };
 use super::{
@@ -42,6 +44,8 @@ pub struct Tree {
     foliage_provider: StateProvider,
     foliage: Foliage,
     below_trunk: StateProvider,
+    /// The roots which hold the trunk up.
+    roots: Option<Roots>,
     size: Size,
     ignore_vines: bool,
     decorators: Vec<Decorator>,
@@ -123,9 +127,6 @@ impl Tree {
         let (Some(trunk), Some(foliage)) = (trunk, foliage) else {
             return Ok(None);
         };
-        if json.get("root_placer").is_some() {
-            return Ok(None);
-        }
         let decorators = decorators.iter().map(|d| Decorator::from_json(d, loader));
         let decorators = decorators.collect::<Result<Option<Vec<_>>, _>>()?;
         let Some(decorators) = decorators else {
@@ -138,6 +139,9 @@ impl Tree {
             foliage_provider: provider("foliage_provider")?,
             foliage,
             below_trunk: provider("below_trunk_provider")?,
+            roots: (json.get("root_placer"))
+                .map(|roots| Roots::from_json(roots, loader))
+                .transpose()?,
             size: Size::from_json(&json["minimum_size"])?,
             ignore_vines: json["ignore_vines"].as_bool().unwrap_or(false),
             decorators,
@@ -156,7 +160,10 @@ impl Tree {
     fn blocks(&self) -> u64 {
         let room = self.room();
         let (trunk, leaves) = self.built();
-        room.saturating_add(trunk).saturating_add(leaves)
+        let roots = self.roots.as_ref().map_or(0, Roots::looked);
+        room.saturating_add(trunk)
+            .saturating_add(leaves)
+            .saturating_add(roots)
     }
 
     fn room(&self) -> u64 {
@@ -175,13 +182,15 @@ impl Tree {
     pub(super) fn cost(&self) -> u64 {
         let (trunk, leaves) = self.built();
         let provided = (self.trunk_provider.cost()).max(self.foliage_provider.cost());
+        let (roots, rooted) = (self.roots.as_ref()).map_or((0, 0), |r| (r.most(), r.cost()));
         let decorated = self.decorators.iter().fold(0_u64, |sum, decorator| {
-            sum.saturating_add(decorator.cost(trunk, leaves))
+            sum.saturating_add(decorator.cost(trunk.saturating_add(roots), leaves))
         });
         let built = trunk
             .saturating_add(leaves)
             .saturating_mul(provided.saturating_add(2));
         // The bound of the decorators is far above what they do: it is not weighed.
+        let built = built.saturating_add(roots.saturating_mul(rooted.saturating_add(2)));
         let work = self.room().saturating_add(built).saturating_mul(BLOCK_WORK);
         work.saturating_add(decorated)
     }
@@ -192,6 +201,11 @@ impl Tree {
     }
 
     /// `getMaxFreeTreeHeight`: the height the room around the trunk allows.
+    /// Where a log may go: a trunk may also pass through blocks of its own.
+    fn takes_log(&self, state: BlockState) -> bool {
+        self.valid(state) || self.trunk.passes(state)
+    }
+
     fn free_height(
         &self,
         region: &Region<'_>,
@@ -205,7 +219,7 @@ impl Tree {
                 for z in -r..=r {
                     *looked += 1;
                     let state = region.block(offset_by(origin, [x, y, z]));
-                    let free = self.valid(state) || in_block_tag(self.logs, state);
+                    let free = self.takes_log(state) || in_block_tag(self.logs, state);
                     if !free || !self.ignore_vines && state.block() == Block::VINE {
                         return y - 2;
                     }
@@ -224,6 +238,7 @@ impl Tree {
         let mut growth = Growth {
             tree: self,
             region,
+            roots: Positions::default(),
             logs: Positions::default(),
             leaves: Positions::default(),
             looked: 0,
@@ -256,6 +271,7 @@ impl Positions {
 struct Growth<'t, 'r, 'a> {
     tree: &'t Tree,
     region: &'r mut Region<'a>,
+    roots: Positions,
     /// What the trunk placer set, with what is under the trunk.
     logs: Positions,
     leaves: Positions,
@@ -270,15 +286,25 @@ impl Growth<'_, '_, '_> {
         let height = tree.trunk.height(random);
         let foliage_height = tree.foliage.height(random, height);
         let radius = tree.foliage.radius(random, height - foliage_height);
-        let y = origin[1];
-        if y < self.region.min_y() + 1 || y + height + 1 > self.region.max_y() + 1 {
+        let foot = match &tree.roots {
+            Some(roots) => roots.trunk_foot(random, origin),
+            None => origin,
+        };
+        let lowest = origin[1].min(foot[1]);
+        let top = origin[1].max(foot[1]).saturating_add(height + 1);
+        if lowest < self.region.min_y() + 1 || top > self.region.max_y() + 1 {
             return false;
         }
-        let free = tree.free_height(self.region, height, origin, &mut self.looked);
+        let free = tree.free_height(self.region, height, foot, &mut self.looked);
         if free < height && tree.size.min_clipped_height.is_none_or(|min| free < min) {
             return false;
         }
-        for end in tree.trunk.place(self, random, free, origin) {
+        if let Some(roots) = &tree.roots
+            && !roots.place(self, random, origin, foot)
+        {
+            return false;
+        }
+        for end in tree.trunk.place(self, random, free, foot) {
             (tree.foliage).create(self, random, end, foliage_height, radius);
         }
         true
@@ -306,7 +332,7 @@ impl Growth<'_, '_, '_> {
         axis: Option<&str>,
     ) -> bool {
         self.looked += 1;
-        if !self.tree.valid(self.region.block(pos)) {
+        if !self.tree.takes_log(self.region.block(pos)) {
             return false;
         }
         let mut state = self.tree.trunk_provider.state(self.region, random, pos);
@@ -321,7 +347,7 @@ impl Growth<'_, '_, '_> {
     fn is_free(&mut self, pos: [i32; 3]) -> bool {
         self.looked += 1;
         let state = self.region.block(pos);
-        self.tree.valid(state) || in_block_tag(self.tree.logs, state)
+        self.tree.takes_log(state) || in_block_tag(self.tree.logs, state)
     }
 
     fn is_air_or_leaves(&mut self, pos: [i32; 3]) -> bool {
@@ -377,18 +403,24 @@ impl Growth<'_, '_, '_> {
 
     /// Runs the decorators, and gives what they set.
     fn decorate(&mut self, random: &mut impl RandomSource) -> HashSet<[i32; 3]> {
-        let parts = [&self.logs.0[..], &self.leaves.0[..]];
+        let parts = [&self.logs.0[..], &self.leaves.0[..], &self.roots.0[..]];
         Context::run(self.region, random, &self.tree.decorators, parts)
     }
 
     /// The distances of the leaves to the logs, then the update around all that was set.
     fn update(&mut self, decorations: &HashSet<[i32; 3]>) -> bool {
-        let all = (self.logs.0.iter().chain(&self.leaves.0).chain(decorations)).copied();
+        let built = self
+            .logs
+            .0
+            .iter()
+            .chain(&self.leaves.0)
+            .chain(&self.roots.0);
+        let all = built.chain(decorations).copied();
         let Some(mut voxels) = Voxels::around(all) else {
             return false;
         };
         let mut waiting = self.logs.0.clone();
-        for &pos in waiting.iter().chain(decorations) {
+        for &pos in waiting.iter().chain(decorations).chain(&self.roots.0) {
             voxels.fill(pos);
         }
         let shapes = &self.tree.shapes;

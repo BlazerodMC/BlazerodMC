@@ -30,6 +30,13 @@ fn azaleas_match_vanilla() {
     features::places_as_vanilla("azalea");
 }
 
+/// Mangroves: branching trunks held up by their roots, with what hangs from and lies under
+/// them.
+#[test]
+fn mangroves_match_vanilla() {
+    features::places_as_vanilla("mangrove");
+}
+
 /// An oak with `value` in place of what `part` holds under `key`.
 fn oak(part: &str, key: &str, value: Value) -> Value {
     let provider = |name: &str| json!({"id": format!("minecraft:{name}")});
@@ -86,12 +93,13 @@ fn hostile_trees_are_refused() {
         oak("trunk_placer", "type", json!("bent_trunk_placer")),
         "unknown",
     );
-    let bent = oak(
+    // Without the numbers of its own.
+    let branching = oak(
         "trunk_placer",
         "type",
         json!("upwards_branching_trunk_placer"),
     );
-    assert_eq!(with(&[], bent).unwrap().unwritten(), ["minecraft:tree"]);
+    refused(&[], branching, "invalid");
 }
 
 /// The numbers of the cherry placers are bounded as vanilla's codecs do.
@@ -641,4 +649,40 @@ fn a_floor_of_lava_ends_the_climb() {
         let pumpkin = region.block([0, 12, 0]) == state("pumpkin");
         assert_eq!(pumpkin, grows);
     }
+}
+
+#[test]
+fn hostile_mangroves_are_refused() {
+    let entries = features::entries();
+    let text = entries["worldgen/feature"]["minecraft:mangrove"]
+        .as_str()
+        .unwrap();
+    let mangrove: Value = serde_json::from_str(text).unwrap();
+    for (at, value) in [
+        ("/root_placer/type", json!("other_root_placer")),
+        (
+            "/root_placer/mangrove_root_placement/max_root_width",
+            json!(13),
+        ),
+        (
+            "/root_placer/mangrove_root_placement/max_root_length",
+            json!(65),
+        ),
+        (
+            "/root_placer/mangrove_root_placement/random_skew_chance",
+            json!(1.5),
+        ),
+        (
+            "/root_placer/above_root_placement/above_root_placement_chance",
+            json!(-0.5),
+        ),
+        ("/trunk_placer/extra_branch_steps", json!(0)),
+        ("/trunk_placer/extra_branch_length", json!(-1)),
+        ("/trunk_placer/place_branch_per_log_probability", json!(2)),
+    ] {
+        let mut tree = mangrove.clone();
+        *tree.pointer_mut(at).unwrap() = value;
+        assert!(with(&[], tree).is_err(), "{at}");
+    }
+    assert!(with(&[], mangrove).is_ok());
 }
