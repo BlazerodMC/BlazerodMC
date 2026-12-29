@@ -33,6 +33,7 @@ mod game_mode;
 mod gamerule;
 mod give;
 mod kill;
+mod locate;
 mod random;
 mod rotate;
 mod selector;
@@ -41,6 +42,9 @@ mod teleport;
 mod time;
 mod weather;
 mod world_border;
+
+pub use locate::LocateJob;
+pub(super) use locate::Locating;
 pub use settings::SaveAsked;
 
 /// The chat types of the messages of commands.
@@ -119,6 +123,7 @@ enum Action {
     List,
     ListUuids,
     Me,
+    Locate,
     Msg,
     Random(random::Random),
     Rotate,
@@ -218,6 +223,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     tree.executes(list, Action::List);
     let uuids = tree.literal(list, "uuids");
     tree.executes(uuids, Action::ListUuids);
+    locate::register(&mut tree, root);
     let msg = tree.literal(root, "msg");
     let targets = tree.argument(msg, "targets", players);
     let message = tree.argument(targets, "message", ArgumentType::Message);
@@ -326,6 +332,9 @@ pub struct ConsoleOutput {
     pub stop: bool,
     /// With RCON, what is sent back instead of logged (`RconConsoleSource`).
     pub reply: Option<String>,
+    /// The answer of the console or of RCON comes later: the number of the
+    /// [`LocateJob`] it waits for.
+    pub later: Option<u64>,
 }
 
 impl ConsoleOutput {
@@ -640,6 +649,7 @@ impl Game {
             Some(Action::Teleport) => {
                 self.teleport_command(source, &stage.arguments, output);
             }
+            Some(Action::Locate) => self.locate_command(source, &stage.arguments, output),
             Some(Action::Say) => {
                 let shape = "chat.type.announcement";
                 self.announce(source, SAY, shape, argument(), output);

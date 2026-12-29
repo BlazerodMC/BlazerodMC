@@ -166,6 +166,45 @@ impl BiomeSource {
         result
     }
 
+    /// `BiomeSource.findClosestBiome3d`: the first block which `allowed` takes, column by
+    /// column along a square spiral of `steps` columns around `[x, z]`, `step` blocks
+    /// apart, each column at the heights `ys` in order.
+    pub(crate) fn find_closest(
+        &self,
+        router: &Router,
+        [x, z]: [i32; 2],
+        steps: i32,
+        step: i32,
+        ys: &[i32],
+        allowed: impl Fn(u16) -> bool,
+    ) -> Option<([i32; 3], u16)> {
+        let mut search = match &self.0 {
+            Kind::MultiNoise { list, .. } => Some(list.search()),
+            _ => None,
+        };
+        let mut biome_at = |quart: [i32; 3]| match &self.0 {
+            &Kind::Fixed(biome) => biome,
+            Kind::Checkerboard { biomes, shift } => {
+                checkerboard(biomes, *shift, quart[0], quart[2])
+            }
+            Kind::TheEnd(biomes) => the_end(biomes, router, quart),
+            Kind::MultiNoise { biomes, .. } => {
+                let [x, y, z] = quart.map(|q| q.wrapping_mul(4));
+                let target = CLIMATE.map(|output| quantize(router.sample(output, x, y, z)));
+                let found = search.as_mut().map_or(0, |search| search.find(&target));
+                biomes[usize::from(found)]
+            }
+        };
+        spiral(steps).find_map(|[column_x, column_z]| {
+            let at = |base: i32, column: i32| base.wrapping_add(column.wrapping_mul(step));
+            let (x, z) = (at(x, column_x), at(z, column_z));
+            ys.iter().find_map(|&y| {
+                let biome = biome_at([x >> 2, y >> 2, z >> 2]);
+                allowed(biome).then_some(([x, y, z], biome))
+            })
+        })
+    }
+
     /// The biome of the quart at the corner of each chunk, at the height 0, asked in
     /// their order, with what `kept` already holds of their climates.
     pub(crate) fn at_corners(
@@ -287,5 +326,61 @@ fn the_end(
         islands
     } else {
         barrens
+    }
+}
+
+/// `BlockPos.spiralAround(ZERO, radius, EAST, SOUTH)`: the columns of the square of this
+/// radius, from the middle outwards.
+fn spiral(radius: i32) -> impl Iterator<Item = [i32; 2]> {
+    const LEGS: [[i32; 2]; 4] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    let side = usize::try_from(radius).map_or(0, |radius| 2 * radius + 1);
+    let moves = (0..).flat_map(|leg: usize| std::iter::repeat_n(LEGS[leg % 4], leg / 2 + 1));
+    let columns = moves.scan([0, 0], |at, step| {
+        *at = [at[0] + step[0], at[1] + step[1]];
+        Some(*at)
+    });
+    std::iter::once([0, 0]).chain(columns).take(side * side)
+}
+
+/// `Mth.outFromOrigin`: `origin`, clamped to the bounds, then the heights `step` apart
+/// below and above it in turn.
+pub(crate) fn out_from(origin: i32, min: i32, max: i32, step: i32) -> Vec<i32> {
+    let origin = origin.clamp(min, max);
+    let mut found = vec![origin];
+    let mut distance = step;
+    while origin - distance >= min || origin + distance <= max {
+        found.extend(
+            [origin - distance, origin + distance]
+                .into_iter()
+                .filter(|y| (min..=max).contains(y)),
+        );
+        distance += step;
+    }
+    found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The order of `BlockPos.spiralAround` and of `Mth.outFromOrigin`.
+    #[test]
+    fn a_search_goes_outwards_in_vanillas_order() {
+        let square: Vec<_> = spiral(1).collect();
+        let vanilla = [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+            [-1, 1],
+            [-1, 0],
+            [-1, -1],
+            [0, -1],
+            [1, -1],
+        ];
+        assert_eq!(square, vanilla);
+        assert_eq!(spiral(200).count(), 401 * 401);
+        assert_eq!(out_from(70, -63, 320, 64), [70, 6, 134, -58, 198, 262]);
+        assert_eq!(out_from(900, -63, 320, 64), [320, 256, 192, 128, 64, 0]);
     }
 }
