@@ -41,6 +41,8 @@ const HELD_UP: i32 = 72_000;
 pub(super) struct Using {
     offhand: bool,
     item: Item,
+    /// `getUseDuration` of the stack when the use began.
+    ticks: i32,
     /// `useItemRemaining`.
     remaining: i32,
 }
@@ -291,6 +293,7 @@ impl Playing {
             self.using = Some(Using {
                 offhand,
                 item: stack.kind.item,
+                ticks,
                 remaining: ticks,
             });
             let flags = if offhand { USING | OFF_HAND } else { USING };
@@ -299,8 +302,14 @@ impl Playing {
     }
 
     /// Whether an item is in use.
+    #[cfg(test)]
     pub(super) fn is_using(&self) -> bool {
         self.using.is_some()
+    }
+
+    /// Whether what is in use is in the off hand.
+    pub(super) fn uses_off_hand(&self) -> bool {
+        self.using.is_some_and(|using| using.offhand)
     }
 
     /// The stack which blocks and its hand, once it has been up for its delay
@@ -309,7 +318,7 @@ impl Playing {
         let using = self.using?;
         let stack = self.held(using.offhand)?;
         let shield = Shield::of(&stack).filter(|_| stack.kind.item == using.item)?;
-        let up = HELD_UP - using.remaining;
+        let up = using.ticks - using.remaining;
         (up >= shield.delay_ticks()).then_some((stack, using.offhand, shield))
     }
 

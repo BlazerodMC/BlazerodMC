@@ -13,6 +13,9 @@ use crate::player::{identifier, number};
 
 /// The knockback an attacker gives through a block which did not stop everything.
 const THROUGH_BLOCK: f64 = 0.5;
+/// The most entries read from a list of a component, at each hit: a longer one, which only a
+/// creative client or a written file can make, is read as that of the item.
+const MOST_ENTRIES: usize = 64;
 
 /// What a block did to a hit.
 pub(in crate::game) struct Blocked {
@@ -112,6 +115,7 @@ impl Shield {
             })
         };
         let reductions = match written.get("damage_reductions") {
+            Some(Tag::List(all)) if all.len() > MOST_ENTRIES => return None,
             Some(Tag::List(all)) => all
                 .iter()
                 .map(|one| match one {
@@ -125,6 +129,14 @@ impl Shield {
             Some(Tag::Compound(wear)) => Some(wear),
             _ => None,
         };
+        // The lists of damage types too.
+        let long =
+            |set: Option<&Tag>| matches!(set, Some(Tag::List(all)) if all.len() > MOST_ENTRIES);
+        let typed = |one: &Tag| matches!(one, Tag::Compound(one) if long(one.get("type")));
+        let typed = matches!(written.get("damage_reductions"), Some(Tag::List(all)) if all.iter().any(typed));
+        if typed || long(written.get("bypassed_by")) {
+            return None;
+        }
         let top = Some(written);
         Some(Self {
             delay_seconds: field(top, "block_delay_seconds", 0.0, 0.0)?,
@@ -214,9 +226,10 @@ fn angle_to(at: [f64; 3], yaw: f32, source: [f64; 3]) -> f64 {
 }
 
 impl Playing {
-    /// `getSecondsToDisableBlocking`: of what the main hand holds, unless something else is in use.
+    /// `getSecondsToDisableBlocking`: of what the main hand holds, unless the other hand has an
+    /// item in use.
     fn disabling_seconds(&self) -> f32 {
-        if self.is_using() {
+        if self.uses_off_hand() {
             return 0.0;
         }
         self.held_stack().map_or(0.0, |stack| {

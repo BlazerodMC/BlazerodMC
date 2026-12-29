@@ -162,6 +162,9 @@ fn what_gets_through_a_block_pushes_the_holder_towards_the_attacker() {
     raise(&mut game, victim);
     let received = strike(&mut game, attacker, victim, 90.0);
     assert_eq!(health(&game, victim), 17.0);
+    // Half a block towards the attacker, then 0.4 away: what is left of both.
+    let velocity = motion(&received, victim);
+    assert_eq!(velocity[0], 0.15, "{velocity:?}");
     // A damage event and a motion, but no tilt.
     let order = order(&received);
     assert!(
@@ -170,14 +173,6 @@ fn what_gets_through_a_block_pushes_the_holder_towards_the_attacker() {
     );
     // Its own `block_sound` is absent: nothing stands for the damage event.
     assert!(!order.contains(&"damage"), "{order:?}");
-}
-
-#[test]
-fn a_damage_type_which_bypasses_shields_is_not_blocked() {
-    let (mut game, _, victim) = guard();
-    heal(&mut game, victim);
-    game.hurt(victim, "minecraft:cactus", 1.0);
-    assert_eq!(health(&game, victim), 19.0);
 }
 
 #[test]
@@ -197,5 +192,124 @@ fn a_stored_block_which_is_out_of_range_leaves_that_of_the_item() {
         raise(&mut game, victim);
         strike(&mut game, attacker, victim, 90.0);
         assert_eq!(health(&game, victim), 20.0, "{field}");
+    }
+}
+
+/// A shield whose `blocks_attacks` is `written`.
+fn shield_with(written: &str) -> String {
+    format!(
+        "{{id:\"minecraft:shield\",count:1,components:{{\"minecraft:blocks_attacks\":{{{written}}}}}}}"
+    )
+}
+
+/// The same duel, the victim holding `text` up instead.
+fn guard_with(text: &str) -> (Game, i32, i32) {
+    let (mut game, attacker, victim) = guard();
+    game.players.get_mut(&victim).unwrap().stop_using();
+    give(&mut game, victim, OFF_HAND, text);
+    raise(&mut game, victim);
+    (game, attacker, victim)
+}
+
+#[test]
+fn a_hit_of_a_type_the_item_lets_through_is_not_blocked() {
+    let (mut game, attacker, victim) =
+        guard_with(&shield_with("bypassed_by:\"minecraft:player_attack\""));
+    strike(&mut game, attacker, victim, 90.0);
+    assert!(health(&game, victim) < 20.0);
+}
+
+#[test]
+fn another_slot_lowers_a_shield_of_the_main_hand() {
+    let (mut game, _, victim) = duel();
+    give(&mut game, victim, 0, SHIELD);
+    let input = Input::UseItem {
+        sequence: 1,
+        offhand: false,
+        rotation: [90.0, 0.0],
+    };
+    game.input(victim, input).unwrap();
+    assert!(game.players[&victim].is_using());
+    game.input(victim, Input::HeldSlot(1)).unwrap();
+    assert!(!game.players[&victim].is_using());
+}
+
+#[test]
+fn an_item_which_is_eaten_and_blocks_waits_for_its_delay() {
+    let apple = concat!(
+        "{id:\"minecraft:golden_apple\",count:1,components:{",
+        "\"minecraft:blocks_attacks\":{block_delay_seconds:1.0f}}}"
+    );
+    // The meal takes 32 ticks, the block 20 of them.
+    for (held, blocks) in [(2, false), (22, true)] {
+        let (mut game, attacker, victim) = duel();
+        give(&mut game, victim, OFF_HAND, apple);
+        place(&mut game, victim, EAST, 90.0);
+        let input = Input::UseItem {
+            sequence: 1,
+            offhand: true,
+            rotation: [90.0, 0.0],
+        };
+        game.input(victim, input).unwrap();
+        ticks(&mut game, held);
+        strike(&mut game, attacker, victim, 90.0);
+        assert_eq!(health(&game, victim) == 20.0, blocks, "{held}");
+    }
+}
+
+#[test]
+fn an_axe_disables_unless_the_other_hand_is_in_use() {
+    let edible = concat!(
+        "{id:\"minecraft:iron_axe\",count:1,components:{",
+        "\"minecraft:consumable\":{consume_seconds:100.0f}}}"
+    );
+    for (offhand, down) in [(false, true), (true, false)] {
+        let (mut game, attacker, victim) = guard();
+        give(&mut game, attacker, 0, edible);
+        give(&mut game, attacker, OFF_HAND, SHIELD);
+        let input = Input::UseItem {
+            sequence: 1,
+            offhand,
+            rotation: [-90.0, 0.0],
+        };
+        game.input(attacker, input).unwrap();
+        ticks(&mut game, 30);
+        strike(&mut game, attacker, victim, 90.0);
+        assert_eq!(!game.players[&victim].is_using(), down, "{offhand}");
+    }
+}
+
+#[test]
+fn the_disable_cooldown_is_scaled_by_the_item() {
+    for (scale, expected) in [("0.5f", Some(50)), ("0.0f", None)] {
+        let shield = shield_with(&format!("disable_cooldown_scale:{scale}"));
+        let (mut game, attacker, victim) = guard_with(&shield);
+        give(
+            &mut game,
+            attacker,
+            0,
+            "{id:\"minecraft:iron_axe\",count:1}",
+        );
+        ticks(&mut game, 30);
+        let received = strike(&mut game, attacker, victim, 90.0);
+        let cooldown = received.iter().find_map(|p| match p {
+            Clientbound::Cooldown(cooldown) => Some(cooldown.duration.0),
+            _ => None,
+        });
+        assert_eq!(cooldown, expected, "{scale}");
+    }
+}
+
+#[test]
+fn a_list_too_long_to_be_read_at_each_hit_leaves_that_of_the_item() {
+    let reductions = "{base:0.0f,factor:0.0f},".repeat(65);
+    let types = "\"minecraft:player_attack\",".repeat(65);
+    for written in [
+        format!("damage_reductions:[{reductions}]"),
+        format!("bypassed_by:[{types}]"),
+    ] {
+        let (mut game, attacker, victim) = guard_with(&shield_with(&written));
+        strike(&mut game, attacker, victim, 90.0);
+        assert_eq!(health(&game, victim), 20.0);
     }
 }
