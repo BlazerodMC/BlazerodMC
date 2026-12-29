@@ -37,6 +37,13 @@ fn mangroves_match_vanilla() {
     features::places_as_vanilla("mangrove");
 }
 
+/// Pale oaks with their hanging moss, the moss at their feet and their hearts, and the
+/// patches of pale moss.
+#[test]
+fn pale_gardens_match_vanilla() {
+    features::places_as_vanilla("pale");
+}
+
 /// An oak with `value` in place of what `part` holds under `key`.
 fn oak(part: &str, key: &str, value: Value) -> Value {
     let provider = |name: &str| json!({"id": format!("minecraft:{name}")});
@@ -271,8 +278,12 @@ fn hostile_decorators_are_refused() {
         }
     }
     refused(&[], with_one(json!({"type": "garland"})), "unknown");
-    let moss = with_one(json!({"type": "pale_moss"}));
-    assert_eq!(with(&[], moss).unwrap().unwritten(), ["minecraft:tree"]);
+    let moss = |ground: f64| {
+        with_one(json!({"type": "pale_moss", "leaves_probability": 0.5,
+            "trunk_probability": 0.5, "ground_probability": ground}))
+    };
+    assert!(with(&[], moss(1.0)).is_ok());
+    refused(&[], moss(1.5), "invalid");
 }
 
 /// The numbers of a fallen tree and of the attached decorators are bounded as vanilla's
@@ -325,9 +336,6 @@ fn hostile_fallen_trees_are_refused() {
     };
     assert!(with(&[], idle.clone()).is_ok());
     refused(&[], often(often(idle)), "too long");
-    let fungi = fallen(json!(4), json!({"type": "pale_moss"}));
-    let features = with(&[], fungi).unwrap();
-    assert_eq!(features.unwritten(), ["minecraft:fallen_tree"]);
 }
 
 /// A vine beside a new trunk keeps its upper face where the block over it has a full
@@ -461,6 +469,7 @@ fn every_placer_stays_under_the_limit() {
         "cherry",
         "poplar",
         "bending",
+        "upwards_branching",
     ];
     let crowns = [
         "blob",
@@ -509,6 +518,14 @@ fn every_placer_stays_under_the_limit() {
                             ("trunk_height_above_branches", json!(8)),
                             ("branch_amount", json!(4)),
                             ("bend_length", json!(64)),
+                            // A branch at every log, of as many steps as the height.
+                            ("extra_branch_steps", json!(2_000_000_000)),
+                            ("extra_branch_length", json!(0)),
+                            ("place_branch_per_log_probability", json!(1.0)),
+                            (
+                                "can_grow_through",
+                                json!("#minecraft:mangrove_logs_can_grow_through"),
+                            ),
                         ] {
                             tree["trunk_placer"][key] = value;
                         }
@@ -685,4 +702,106 @@ fn hostile_mangroves_are_refused() {
         assert!(with(&[], tree).is_err(), "{at}");
     }
     assert!(with(&[], mangrove).is_ok());
+}
+
+/// A heart is hidden among logs, so the shape update around the tree reaches it only from
+/// a log which is not of the tree: there it asks for a tick (`CreakingHeartBlock`).
+#[test]
+fn a_heart_beside_a_log_of_the_world_asks_for_a_tick() {
+    let mut tree = oak("trunk_placer", "base_height", json!(6));
+    tree["decorators"] = json!([{"type": "creaking_heart", "probability": 1.0}]);
+    let features = with(&[], tree).unwrap();
+    let [air, log, dirt] = [state("air"), state("oak_log"), state("dirt")];
+    let mut chunks: [ProtoChunk; 9] = std::array::from_fn(|i| {
+        let pos = ChunkPos {
+            x: i as i32 % 3 - 1,
+            z: i as i32 / 3 - 1,
+        };
+        // Logs all around the one column the trunk grows in.
+        features::chunk(pos, -64, 384, air, [0, 1], |x, y, z| match y {
+            ..=9 => dirt,
+            10..=30 if [x, z] != [0, 0] && x.abs() <= 1 && z.abs() <= 1 => log,
+            _ => air,
+        })
+    });
+    let mut region = Region::new(&mut chunks);
+    let mut random = Random::Xoroshiro(XoroshiroRandom::new(1));
+    let tree = features.kind(features.steps()[0][0]);
+    assert!(tree.place(&mut region, &mut random, [0, 10, 0]));
+    let heart = (10..30).find(|&y| region.block([0, y, 0]).block() == Block::CREAKING_HEART);
+    let asked = chunks[4].block_ticks.iter();
+    let asked: Vec<_> = asked
+        .filter(|tick| tick.1 == Block::CREAKING_HEART)
+        .collect();
+    assert_eq!(asked.len(), 1);
+    assert_eq!(Some(asked[0].0[1]), heart);
+}
+
+/// A patch of moss around `plant`, in numbers of our own.
+fn patch(plant: Value) -> Value {
+    json!({"type": "vegetation_patch", "surface": "floor", "depth": 2, "xz_radius": 3,
+        "vertical_range": 4, "vegetation_chance": 0.4, "extra_edge_column_chance": 0.6,
+        "extra_bottom_block_chance": 0.1, "ground_state": {"id": "minecraft:clay"},
+        "replaceable": "#minecraft:dirt", "vegetation_feature": plant})
+}
+
+#[test]
+fn hostile_vegetation_patches_are_refused() {
+    let with_key = |key: &str, value: Value| {
+        let mut json = patch(here(json!({"type": "no_op"})));
+        json[key] = value;
+        json
+    };
+    assert!(with(&[], with_key("xz_radius", json!(64))).is_ok());
+    for (key, value) in [
+        ("surface", json!("wall")),
+        ("depth", json!(0)),
+        ("depth", json!(129)),
+        ("xz_radius", json!(65)),
+        ("xz_radius", json!(-1)),
+        ("vertical_range", json!(0)),
+        ("vertical_range", json!(257)),
+        ("vegetation_chance", json!(1.5)),
+        ("extra_edge_column_chance", json!(-0.5)),
+        ("extra_bottom_block_chance", json!(2)),
+    ] {
+        refused(&[], with_key(key, value), &format!("invalid {key}"));
+    }
+    // What grows on it may be tried in every column.
+    let many = json!({"type": "count", "count": 256});
+    let pumpkin = json!({"type": "simple_block", "to_place": {"id": "minecraft:pumpkin"}});
+    let costly = json!({"feature": pumpkin,
+        "placement": [many, many, {"type": "count", "count": 4}]});
+    let mut wide = patch(costly);
+    wide["xz_radius"] = json!(0);
+    assert!(with(&[], wide.clone()).is_ok());
+    wide["xz_radius"] = json!(64);
+    refused(&[], wide, "too long");
+}
+
+/// The patch a tree lays at its foot counts in its depth, and a patch whose plant is that
+/// tree again ends at loading.
+#[test]
+fn a_tree_is_deeper_than_the_patch_of_its_moss() {
+    let mut tree = oak("trunk_placer", "base_height", json!(4));
+    tree["decorators"] = json!([{"type": "pale_moss", "leaves_probability": 0.0,
+        "trunk_probability": 0.0, "ground_probability": 1.0}]);
+    // By their names, which are read once: the depth is that of the kinds.
+    let names: Vec<String> = (0..=14).map(|i| format!("minecraft:mossy_{i}")).collect();
+    let added: Vec<_> = (0..names.len())
+        .map(|i| {
+            let feature = match i {
+                0 => tree.clone(),
+                _ => json!({"type": "sequence", "features": [names[i - 1]]}),
+            };
+            ("worldgen/placed_feature", names[i].as_str(), here(feature))
+        })
+        .collect();
+    let all = |count: usize| json!({"type": "sequence", "features": names[..count]});
+    assert!(with(&added, all(14)).is_ok());
+    refused(&added, all(15), "too deeply");
+    // The patch of the data whose plant is a tree which lays the patch.
+    let again = patch(here(tree.clone()));
+    let added = [("worldgen/feature", "minecraft:pale_moss_patch", again)];
+    refused(&added, tree, "too deeply");
 }

@@ -1,5 +1,6 @@
 //! A hit by a player: `ServerGamePacketListenerImpl.handleAttack`, `Player.attack` and the
-//! knockback of `LivingEntity`. The sweep and the particles are in `combat/sweep.rs`. Only players can be hurt: another living entity would be found
+//! knockback of `LivingEntity`. The sweep and the particles are in `combat/sweep.rs`, the jab of a piercing weapon in
+//! `combat/stab.rs`. Only players can be hurt: another living entity would be found
 //! beside them in [`Game::attack_packet`].
 
 use blazerod_data::synced::DAMAGE_TYPE;
@@ -23,6 +24,7 @@ use crate::loaded_chunks::LoadedChunks;
 use crate::mirror::lp;
 use crate::player::{codec_int, identifier, index_of, number};
 
+mod stab;
 mod sweep;
 
 /// `SoundSource.PLAYERS`.
@@ -79,45 +81,63 @@ fn plain(stack: &Stack, kind: DataComponentType) -> Option<&'static str> {
     defaults.filter(|one| one.0 == kind).map(|one| one.1).next()
 }
 
-/// `minimum_attack_charge`.
+/// `minimum_attack_charge`. A player file keeps what it says: a value out of the range of
+/// vanilla's codec (NaN too) leaves that of the item, as for the components below.
 fn minimum_charge(stack: &Stack) -> f32 {
-    match stack.patch("minimum_attack_charge") {
-        Some(value) => value.and_then(number).unwrap_or(0.0) as f32,
-        None => plain(stack, DataComponentType::MINIMUM_ATTACK_CHARGE)
+    let own = || {
+        plain(stack, DataComponentType::MINIMUM_ATTACK_CHARGE)
             .and_then(|written| written.parse().ok())
-            .unwrap_or(0.0),
+            .unwrap_or(0.0)
+    };
+    match stack.patch("minimum_attack_charge") {
+        None => own(),
+        Some(None) => 0.0,
+        Some(Some(value)) => number(value)
+            .map(|value| value as f32)
+            .filter(|value| (0.0..=1.0).contains(value))
+            .unwrap_or_else(own),
     }
 }
 
 /// `attack_range`, `None` for the reach of the player's own.
 fn attack_range(stack: &Stack) -> Option<AttackRange> {
+    let own = stack.kind.item.defaults().attack_range;
     let written = match stack.patch("attack_range") {
-        None => return stack.kind.item.defaults().attack_range,
+        None => return own,
         Some(None) => return None,
         Some(Some(Tag::Compound(written))) => written,
-        Some(Some(_)) => return None,
+        Some(Some(_)) => return own,
     };
-    let of = |name, default| {
-        let value = written.get(name).and_then(number);
-        value.map_or(default, |value| value as f32)
+    // The bounds of `AttackRange.CODEC`: the reach is the length of a line walked block by block.
+    let of = |name, default, most| {
+        let value = match written.get(name) {
+            Some(value) => number(value)? as f32,
+            None => default,
+        };
+        (0.0..=most).contains(&value).then_some(value)
     };
-    Some(AttackRange {
-        min_reach: of("min_reach", 0.0),
-        max_reach: of("max_reach", 3.0),
-        min_creative_reach: of("min_creative_reach", 0.0),
-        max_creative_reach: of("max_creative_reach", 5.0),
-        hitbox_margin: of("hitbox_margin", 0.3),
-        mob_factor: of("mob_factor", 1.0),
-    })
+    let read = || {
+        Some(AttackRange {
+            min_reach: of("min_reach", 0.0, 64.0)?,
+            max_reach: of("max_reach", 3.0, 64.0)?,
+            min_creative_reach: of("min_creative_reach", 0.0, 64.0)?,
+            max_creative_reach: of("max_creative_reach", 5.0, 64.0)?,
+            hitbox_margin: of("hitbox_margin", 0.3, 1.0)?,
+            mob_factor: of("mob_factor", 1.0, 2.0)?,
+        })
+    };
+    read().or(own)
 }
 
 /// The durability a hit takes off a weapon; `None` without the `weapon` component.
 fn weapon_damage(stack: &Stack) -> Option<i32> {
+    let own = || stack.kind.item.defaults().weapon_damage.map(|d| d as i32);
     match stack.patch("weapon") {
-        None => stack.kind.item.defaults().weapon_damage.map(|d| d as i32),
+        None => own(),
         Some(Some(Tag::Compound(written))) => {
             let damage = written.get("item_damage_per_attack");
-            Some(damage.and_then(codec_int).unwrap_or(1).max(0))
+            let damage = damage.map_or(Some(1), codec_int);
+            damage.filter(|&damage| damage >= 0).or_else(own)
         }
         Some(_) => None,
     }
@@ -240,31 +260,45 @@ impl Playing {
             && weapon.is_some_and(|stack| sweep::is_sword(stack.kind.item))
     }
 
-    /// Whether `bounds` are within reach of `weapon`, with the leeway of the server
-    /// (`AttackRange.isInRange`).
-    fn reaches(&self, weapon: Option<&Stack>, bounds: &Bounds) -> bool {
+    /// Where a hit of `weapon` starts and ends from the eyes, and its margin around a box
+    /// (`getAttackRangeWith`).
+    fn range_of(&self, weapon: Option<&Stack>) -> [f32; 3] {
         let creative = self.player.game_mode == GameType::Creative;
-        let (min, max, margin) = match weapon.and_then(attack_range) {
-            Some(range) if creative => (
+        match weapon.and_then(attack_range) {
+            Some(range) if creative => [
                 range.min_creative_reach,
                 range.max_creative_reach,
                 range.hitbox_margin,
-            ),
-            Some(range) => (range.min_reach, range.max_reach, range.hitbox_margin),
+            ],
+            Some(range) => [range.min_reach, range.max_reach, range.hitbox_margin],
             None => {
                 let own = self
                     .player
                     .value(const { index_of("minecraft:entity_interaction_range") });
                 let added = if creative { CREATIVE_REACH } else { 0.0 };
-                (0.0, (own + added) as f32, 0.0)
+                [0.0, (own + added) as f32, 0.0]
             }
-        };
+        }
+    }
+
+    fn eyes(&self) -> [f64; 3] {
         let [x, y, z] = self.player.position;
-        let eye = [x, y + f64::from(posture::size(self.body.pose).1), z];
-        let distance = distance_squared(eye, bounds).sqrt();
-        let margin = f64::from(margin);
-        distance >= f64::from(min) - margin - REACH_LEEWAY
-            && distance <= f64::from(max) + margin + REACH_LEEWAY
+        [x, y + f64::from(posture::size(self.body.pose).1), z]
+    }
+
+    /// Whether `bounds` are within reach of `weapon`, with the leeway of the server
+    /// (`AttackRange.isInRange`).
+    fn reaches(&self, weapon: Option<&Stack>, bounds: &Bounds) -> bool {
+        let [min, max, margin] = self.range_of(weapon).map(f64::from);
+        let distance = distance_squared(self.eyes(), bounds).sqrt();
+        distance >= min - margin - REACH_LEEWAY && distance <= max + margin + REACH_LEEWAY
+    }
+
+    /// Whether the charge allows an attack with `weapon` (`cannotAttackWithItem`).
+    fn charged_for(&self, weapon: Option<&Stack>) -> bool {
+        let needed = weapon.map_or(0.0, minimum_charge);
+        let ahead = (f64::from(self.charge.ticks) + CHARGE_LEEWAY) / self.attack_delay();
+        needed <= 0.0 || ahead as f32 >= needed
     }
 }
 
@@ -320,9 +354,7 @@ impl Game {
             self.expelled.push((id, INVALID_TARGET));
             return;
         }
-        let needed = weapon.as_ref().map_or(0.0, minimum_charge);
-        let ahead = (f64::from(playing.charge.ticks) + CHARGE_LEEWAY) / playing.attack_delay();
-        if needed > 0.0 && (ahead as f32) < needed {
+        if !playing.charged_for(weapon.as_ref()) {
             return;
         }
         self.attack(id, target, weapon.as_ref());
@@ -370,31 +402,13 @@ impl Game {
         let sprinted = if sprint_hit { SPRINT_KNOCKBACK } else { 0.0 };
         let knockback = knockback / 2.0 + sprinted;
         let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];
-        if knockback > 0.0 {
-            self.knockback(target, knockback.into(), toward);
-            if let Some(playing) = self.players.get_mut(&id) {
-                playing.body.velocity[0] *= 0.6;
-                playing.body.velocity[2] *= 0.6;
-                playing.body.command(PlayerCommandAction::StopSprinting);
-            }
-        }
-        // `causeExtraKnockback`: the player hit is told at once, and the server forgets.
-        if let Some(them) = self.players.get_mut(&target)
-            && std::mem::take(&mut them.body.hurt_marked)
-        {
-            let motion = SetEntityMotion {
-                entity_id: VarInt(target),
-                movement: lp(them.body.velocity),
-            };
-            them.body.velocity = before;
-            them.send(&Clientbound::SetEntityMotion(motion));
-        }
+        self.extra_knockback(id, target, knockback, toward, before);
         if sweeps {
             self.sweep(id, target, kind, damage, scale, toward);
         }
         if critical {
             self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_CRIT);
-            self.animate(target, CRITICAL_HIT);
+            self.animate(id, target, CRITICAL_HIT);
         } else if !sweeps {
             let strength = if full {
                 SoundEvent::ENTITY_PLAYER_ATTACK_STRONG
@@ -413,6 +427,36 @@ impl Game {
             && !playing.player.abilities.invulnerable
         {
             playing.player.exhaust(0.1);
+        }
+    }
+
+    /// `causeExtraKnockback`: what the attacker adds, then the player hit is told at once and the
+    /// server goes back to the velocity of `before` the hit.
+    fn extra_knockback(
+        &mut self,
+        id: i32,
+        target: i32,
+        power: f32,
+        toward: [f64; 2],
+        before: [f64; 3],
+    ) {
+        if power > 0.0 {
+            self.knockback(target, power.into(), toward);
+            if let Some(playing) = self.players.get_mut(&id) {
+                playing.body.velocity[0] *= 0.6;
+                playing.body.velocity[2] *= 0.6;
+                playing.body.command(PlayerCommandAction::StopSprinting);
+            }
+        }
+        if let Some(them) = self.players.get_mut(&target)
+            && std::mem::take(&mut them.body.hurt_marked)
+        {
+            let motion = SetEntityMotion {
+                entity_id: VarInt(target),
+                movement: lp(them.body.velocity),
+            };
+            them.body.velocity = before;
+            them.send(&Clientbound::SetEntityMotion(motion));
         }
     }
 

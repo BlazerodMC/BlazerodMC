@@ -6,7 +6,7 @@
 use blazerod_data::{Block, BlockState, Fluid};
 
 use super::{
-    offset_by,
+    offset_by, plant,
     predicate::{in_block_tag, tag},
     survival::{FULL, STEPS, Survival, can_attach_to, property, sturdy},
 };
@@ -232,6 +232,34 @@ impl Shapes {
                 state.with_property("snowy", snowy).unwrap_or(state)
             }
             "VineBlock" if towards != DOWN => vine(region, state, pos),
+            "MossyCarpetBlock" => {
+                if !survives(region) {
+                    return air;
+                }
+                let new = plant::walls(region, state, pos, false);
+                let sides = ["north", "east", "south", "west"];
+                let held = property(new, "bottom") == "true"
+                    || sides.iter().any(|side| property(new, side) != "none");
+                if held { new } else { air }
+            }
+            // A string of moss which lost its support goes at its tick.
+            "HangingMossBlock" => {
+                let at = |towards: usize| region.block(offset_by(pos, STEPS[towards].1));
+                let (above, below) = (at(UP), at(DOWN));
+                if above.block() != block && !can_attach_to(above, DOWN) {
+                    region.schedule_block_tick(pos, block);
+                }
+                let tip = if below.block() == block {
+                    "false"
+                } else {
+                    "true"
+                };
+                state.with_property("tip", tip).unwrap_or(state)
+            }
+            "CreakingHeartBlock" => {
+                region.schedule_block_tick(pos, block);
+                state
+            }
             // `FarmlandBlock.canSurvive`: nothing solid on it.
             "FarmlandBlock" if towards == UP => {
                 if neighbour.legacy_solid() && !in_block_tag(self.farmland_keepers, neighbour) {

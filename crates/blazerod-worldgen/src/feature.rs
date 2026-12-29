@@ -15,6 +15,7 @@ mod freeze;
 mod lake;
 mod order;
 mod ore;
+mod patch;
 mod placement;
 mod plant;
 mod predicate;
@@ -145,6 +146,7 @@ pub enum Kind {
     FallenTree(Box<tree::fallen::FallenTree>),
     /// One of the features which place other ones.
     RootSystem(Box<roots::RootSystem>),
+    VegetationPatch(Box<patch::VegetationPatch>),
     Selector(select::Selector),
     /// A kind of vanilla which is not written: nothing.
     Unwritten(&'static str),
@@ -173,8 +175,17 @@ impl Kind {
             Self::Disk(disk) => disk.place(region, random, origin),
             Self::FallenTree(tree) => tree.place(region, random, origin),
             Self::RootSystem(roots) => roots.place(region, random, origin),
+            Self::VegetationPatch(patch) => patch.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
             Self::Unwritten(_) => false,
+        }
+    }
+
+    /// `TrunkPlacer.getBaseHeight`: the lowest trunk of a tree, `None` for another feature.
+    pub fn base_height(&self) -> Option<i32> {
+        match self {
+            Self::Tree(tree) => Some(tree.base_height()),
+            _ => None,
         }
     }
 
@@ -193,6 +204,7 @@ impl Kind {
             Self::Disk(disk) => disk.cost(),
             Self::FallenTree(tree) => tree.cost(),
             Self::RootSystem(roots) => roots.cost(),
+            Self::VegetationPatch(patch) => patch.cost(),
             Self::Selector(selector) => selector.cost(),
             Self::NoOp | Self::Unwritten(_) => 0,
         }
@@ -200,7 +212,10 @@ impl Kind {
 
     fn depth(&self) -> u32 {
         match self {
+            Self::Tree(tree) => tree.depth(),
+            Self::FallenTree(tree) => tree.depth(),
             Self::RootSystem(roots) => roots.depth(),
+            Self::VegetationPatch(patch) => patch.depth(),
             Self::Selector(selector) => selector.depth(),
             _ => 0,
         }
@@ -241,6 +256,9 @@ impl Kind {
                 Some(roots) => Self::RootSystem(Box::new(roots)),
                 None => Self::Unwritten("minecraft:root_system"),
             },
+            "minecraft:vegetation_patch" => {
+                Self::VegetationPatch(Box::new(patch::VegetationPatch::from_json(json, loader)?))
+            }
             "minecraft:lake" => Self::Lake(Box::new(lake::Lake::from_json(json, loader)?)),
             "minecraft:spring_feature" => {
                 Self::Spring(Box::new(spring::Spring::from_json(json, loader)?))

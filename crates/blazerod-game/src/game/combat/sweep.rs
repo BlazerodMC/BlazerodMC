@@ -142,8 +142,9 @@ impl Game {
         }
     }
 
-    /// The flash of a hit on `target`, for who sees them and themselves (`ServerPlayer.crit`).
-    pub(super) fn animate(&mut self, target: i32, action: u8) {
+    /// The flash of a hit on `target`, for who sees the attacker `id` and the attacker
+    /// themselves (`ServerPlayer.crit`).
+    pub(super) fn animate(&mut self, id: i32, target: i32, action: u8) {
         let flash = Update {
             to_self: true,
             packet: Clientbound::Animate(Animate {
@@ -151,6 +152,6 @@ impl Game {
                 action,
             }),
         };
-        self.deliver(target, &[flash]);
+        self.deliver(id, &[flash]);
     }
 }
