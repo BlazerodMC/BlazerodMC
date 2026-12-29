@@ -1,5 +1,5 @@
-//! `RotateCommand`: `Entity.forceSetRotation` and `lookAt` of a player or of an item on the
-//! ground.
+//! `RotateCommand`: `Entity.forceSetRotation` and `lookAt` of a player, of an item on the
+//! ground or of a creature.
 
 use blazerod_protocol::VarInt;
 use blazerod_protocol::commands::EntityFlags;
@@ -8,12 +8,13 @@ use blazerod_protocol::play::{Clientbound, Vec3};
 use blazerod_text::Text;
 use blazerod_worldgen::mth;
 
-use super::kill::item_display_name;
+use super::kill::{display_name, item_display_name, mob_name};
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Selector, Tree, Value};
 use crate::game::posture::size;
 use crate::game::{Game, decorated_name, wrap_degrees};
 use crate::item_entity::ItemEntity;
+use crate::mob::Mob;
 
 /// `EntityType.ITEM`'s eye height.
 const ITEM_EYES: f32 = 0.2125;
@@ -42,7 +43,7 @@ pub(super) fn register(tree: &mut Tree<Action>, root: usize) {
 pub(super) struct Turned {
     pub(super) name: Text,
     pub(super) position: [f64; 3],
-    eyes: f32,
+    eyes: f64,
     /// Pitch and yaw.
     pub(super) rotation: [f32; 2],
 }
@@ -51,7 +52,7 @@ impl Turned {
     /// The point of `EntityAnchorArgument.Anchor.apply`.
     fn anchor(&self, eyes: bool) -> [f64; 3] {
         let [x, y, z] = self.position;
-        let up = if eyes { f64::from(self.eyes) } else { 0.0 };
+        let up = if eyes { self.eyes } else { 0.0 };
         [x, y + up, z]
     }
 }
@@ -74,15 +75,24 @@ impl Game {
             return Some(Turned {
                 name: decorated_name(playing),
                 position: playing.player.position,
-                eyes: size(playing.body.pose).1,
+                eyes: size(playing.body.pose).1.into(),
                 rotation: [playing.player.pitch, playing.player.yaw],
+            });
+        }
+        if let Some(mob) = self.mobs().get(id) {
+            let name = mob_name(mob);
+            return Some(Turned {
+                name: display_name(mob.species.kind.name(), mob.uuid, name),
+                position: mob.body.position,
+                eyes: mob.eye_height(),
+                rotation: [mob.pitch, mob.yaw],
             });
         }
         let item = self.items().get(id)?;
         Some(Turned {
             name: item_display_name(item),
             position: item.position,
-            eyes: ITEM_EYES,
+            eyes: ITEM_EYES.into(),
             rotation: [item.pitch, item.yaw],
         })
     }
@@ -101,6 +111,10 @@ impl Game {
         } else if let Some(item) = self.entities.store.get_mut::<ItemEntity>(id) {
             set(&mut item.pitch, pitch);
             set(&mut item.yaw, yaw);
+        } else if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+            set(&mut mob.pitch, pitch);
+            set(&mut mob.yaw, yaw);
+            set(&mut mob.head_yaw, yaw);
         }
     }
 

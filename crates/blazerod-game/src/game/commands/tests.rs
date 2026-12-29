@@ -1441,6 +1441,59 @@ fn teleport_wakes_a_sleeper() {
     assert_eq!(player.position, [100.5, 70.0, 100.5]);
 }
 
+/// Creatures go and turn as items do, head included, and those who see them are told.
+#[test]
+fn teleport_and_rotate_move_creatures() {
+    let mut game = game();
+    let id = join(&mut game, 1);
+    game.players.get_mut(&id).unwrap().player.position = [0.5, 70.0, 0.5];
+    run(&mut game, "summon cow 2 70 2");
+    game.update_view(id);
+    let cow = game.mobs().iter().next().unwrap().id;
+    let at = |game: &Game| {
+        let mob = game.mobs().get(cow).unwrap();
+        (mob.body.position, [mob.yaw, mob.head_yaw, mob.pitch])
+    };
+
+    run(&mut game, "rotate @e[type=cow,limit=1] 45 30");
+    assert_eq!(at(&game).1, [45.0, 45.0, 30.0]);
+    run(&mut game, "rotate @e[type=cow,limit=1] facing 2.5 70 12.5");
+    assert_eq!(at(&game).1, [0.0, 0.0, 0.0]);
+
+    let lines = run(&mut game, "tp @e[type=cow] 40 80 -8 90 10").lines;
+    let said = english_message(
+        "commands.teleport.success.location.single",
+        &[
+            &english_message("entity.minecraft.cow", &[]),
+            "40.500000",
+            "80.000000",
+            "-7.500000",
+        ],
+    );
+    assert_eq!(lines, [format!("System chat: {said}")]);
+    assert_eq!(at(&game), ([40.5, 80.0, -7.5], [90.0, 90.0, 10.0]));
+    let index = game.entities.store.index(cow).unwrap();
+    assert_eq!(game.entities.store.in_chunk([2, -1]), [index]);
+
+    // A creature as destination, and as what is faced.
+    run(&mut game, "tp @p @e[type=cow,limit=1]");
+    let player = &game.players[&id].player;
+    assert_eq!(player.position, [40.5, 80.0, -7.5]);
+    assert_eq!(player.yaw, 90.0);
+    sent(&mut game, id);
+    let name = game.players[&id].name.clone();
+    run(
+        &mut game,
+        &format!("rotate {name} facing entity @e[type=cow,limit=1] eyes"),
+    );
+    let eyes = game.mobs().get(cow).unwrap().eye_height();
+    let out = sent(&mut game, id);
+    let [Packet::PlayerLookAt(look)] = &turns(&out)[..] else {
+        panic!("{out:?}");
+    };
+    assert_eq!(look.position.y, 80.0 + eyes);
+}
+
 /// The system messages among what was sent.
 fn chats(sent: &[Out]) -> Vec<&Out> {
     let chat = |out: &&Out| matches!(out, Out::Packet(body) if matches!(Packet::decode(body), Ok(Packet::SystemChat(_))));

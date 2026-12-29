@@ -1,4 +1,4 @@
-//! `TeleportCommand`, of players and of items on the ground.
+//! `TeleportCommand`, of players, of items on the ground and of creatures.
 
 use blazerod_protocol::commands::EntityFlags;
 use blazerod_protocol::play::clientbound::Relatives;
@@ -8,6 +8,7 @@ use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Tree, Value, Vec3};
 use crate::game::{Game, wrap_degrees};
 use crate::item_entity::ItemEntity;
+use crate::mob::Mob;
 
 /// Where an entity goes (`performTeleport`): the pitch and the yaw as the command gives
 /// them, and which of them are relative.
@@ -273,7 +274,15 @@ impl Game {
             item.pitch = angle(0, item.pitch).clamp(-90.0, 90.0);
             item.body.velocity = keep(item.body.velocity);
             item.body.on_ground = true;
-            self.item_moved(id);
+            self.entity_moved(id);
+        } else if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+            mob.body.position = place(mob.body.position);
+            mob.yaw = angle(1, mob.yaw);
+            mob.head_yaw = mob.yaw;
+            mob.pitch = angle(0, mob.pitch).clamp(-90.0, 90.0);
+            mob.body.velocity = keep(mob.body.velocity);
+            mob.body.on_ground = true;
+            self.entity_moved(id);
         }
         true
     }

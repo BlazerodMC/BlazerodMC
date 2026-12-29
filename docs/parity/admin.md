@@ -276,7 +276,7 @@
 | ADM-0272 | `/reload` command | reports/commands.json | #255 | todo | | |
 | ADM-0273 | `/return` command | reports/commands.json | #255 | todo | | |
 | ADM-0274 | `/ride` command | reports/commands.json | #255 | todo | | |
-| ADM-0275 | `/rotate` command | reports/commands.json | #255 | done | #767 | `game::commands::tests::rotate_turns_a_player_to_the_angles_given`, `game::commands::tests::rotate_faces_a_point_or_an_entity`, `game::commands::tests::rotate_turns_an_item`, `game::commands::tests::rotate_refuses_what_it_cannot_read_or_find` |
+| ADM-0275 | `/rotate` command | reports/commands.json | #255 | done | #767 | `game::commands::tests::rotate_turns_a_player_to_the_angles_given`, `game::commands::tests::rotate_faces_a_point_or_an_entity`, `game::commands::tests::rotate_turns_an_item`, `game::commands::tests::rotate_refuses_what_it_cannot_read_or_find`, `game::commands::tests::teleport_and_rotate_move_creatures` |
 | ADM-0276 | `/save-all` command | reports/commands.json | #255 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0277 | `/save-off` command | reports/commands.json | #255 | done | #750 | `game::commands::tests::save_off_and_save_on_are_refused_when_already_so`, `players::tests::save::save_off::chunks_changed_while_saving_is_off_stay_in_memory`, `players::tests::save::save_off::save_all_writes_while_saving_is_off`, `players::tests::save::save_off::the_autosave_still_writes_the_players_and_the_server_data`, `players::tests::save::save_off::a_stop_with_saving_off_writes_everything` |
 | ADM-0278 | `/save-on` command | reports/commands.json | #255 | done | #750 | `game::commands::tests::save_off_and_save_on_are_refused_when_already_so`, `players::tests::save::save_off::chunks_changed_while_saving_is_off_stay_in_memory`, `players::tests::save::save_off::save_all_writes_while_saving_is_off`, `players::tests::save::save_off::the_autosave_still_writes_the_players_and_the_server_data`, `players::tests::save::save_off::a_stop_with_saving_off_writes_everything` |
@@ -298,7 +298,7 @@
 | ADM-0294 | `/tag` command | reports/commands.json | #256 | todo | | |
 | ADM-0295 | `/team` command | reports/commands.json | #256 | todo | | |
 | ADM-0296 | `/teammsg` command | reports/commands.json | #256 | todo | | |
-| ADM-0297 | `/teleport` command | reports/commands.json | #256 | done | #772 | `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another`, `game::commands::tests::teleport_refuses_where_nothing_can_be_and_who_is_not_there` |
+| ADM-0297 | `/teleport` command | reports/commands.json | #256 | done | #772 | `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another`, `game::commands::tests::teleport_refuses_where_nothing_can_be_and_who_is_not_there`, `game::commands::tests::teleport_and_rotate_move_creatures` |
 | ADM-0298 | `/tell` command | reports/commands.json | #256 | todo | | |
 | ADM-0299 | `/tellraw` command | reports/commands.json | #256 | todo | | |
 | ADM-0300 | `/test` command | reports/commands.json | #256 | todo | | |
