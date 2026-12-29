@@ -239,6 +239,18 @@ fn a_fall_off_a_ladder_names_it() {
     assert_eq!(messages, ["death.fell.accident.ladder"]);
 }
 
+/// The key of the message of a death after these hits.
+fn message_key(entries: &[Entry]) -> String {
+    let message = death_message(entries, Text::literal("Alex"), None, |_| None);
+    match message.to_nbt() {
+        Tag::Compound(message) => match message.get("translate") {
+            Some(Tag::String(key)) => key.to_string_lossy(),
+            other => panic!("no key: {other:?}"),
+        },
+        other => panic!("not a message: {other:?}"),
+    }
+}
+
 #[test]
 fn the_keys_of_death_messages_are_vanillas() {
     let mut death = Death::default();
@@ -272,7 +284,7 @@ fn the_keys_of_death_messages_are_vanillas() {
             damage,
             fall_distance,
             fell_from: from,
-            by_self: false,
+            attacker: None,
         };
         death.record(tick, entry);
         assert_eq!(message_key(&death.tracker.entries), next(), "{line}");
@@ -800,7 +812,7 @@ fn the_first_of_equal_falls_and_of_equal_climbs_is_taken() {
         damage,
         fall_distance,
         fell_from,
-        by_self: false,
+        attacker: None,
     };
     // The damage of the entry chosen: each case gives its hits different ones.
     let chosen = |entries: &[Entry]| most_significant_fall(entries).map(|entry| entry.damage);

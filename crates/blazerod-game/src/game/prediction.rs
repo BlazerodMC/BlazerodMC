@@ -242,6 +242,8 @@ impl Playing {
             Kind::ReleaseUseItem | Kind::CancelUseItem => self.stop_using(),
             Kind::DropItem | Kind::DropAllItems if !spectator => {
                 self.drop_held(action == Kind::DropAllItems);
+                // `ServerPlayer.drop`.
+                self.charge.reset();
             }
             Kind::StartDestroyBlock
             | Kind::ChangeDestroyDirection

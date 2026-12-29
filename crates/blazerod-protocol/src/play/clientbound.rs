@@ -405,6 +405,15 @@ packet! {
 }
 
 packet! {
+    /// `ClientboundHurtAnimationPacket`: the direction a hit comes from, in degrees from where
+    /// the player hurt looks.
+    pub struct HurtAnimation {
+        pub entity_id: VarInt,
+        pub yaw: f32,
+    }
+}
+
+packet! {
     /// `ClientboundPlayerCombatKillPacket`: the death screen and its message.
     pub struct PlayerCombatKill<'a> {
         pub player_id: VarInt,

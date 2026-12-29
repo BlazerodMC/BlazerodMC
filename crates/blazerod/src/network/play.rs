@@ -578,6 +578,7 @@ fn input(packet: Serverbound) -> Option<Input> {
         Serverbound::PlayerInput(p) => Input::Sneak(p.input.shift),
         Serverbound::PlayerCommand(p) => Input::Command(p.action),
         Serverbound::Punch(_) => Input::Punch,
+        Serverbound::Attack(packet) => Input::Attack(packet.entity_id.0),
         Serverbound::SetCarriedItem(p) => Input::HeldSlot(p.slot),
         Serverbound::PlayerAction(p) => Input::Action {
             action: p.action,

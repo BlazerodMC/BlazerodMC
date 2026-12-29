@@ -1,0 +1,424 @@
+//! A hit by a player: `ServerGamePacketListenerImpl.handleAttack`, `Player.attack` and the
+//! knockback of `LivingEntity`. Only players can be hurt: another living entity would be found
+//! beside them in [`Game::attack_packet`].
+
+use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_data::{AttackRange, DataComponentType, Item, SoundEvent};
+use blazerod_nbt::Tag;
+use blazerod_protocol::VarInt;
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::clientbound::HurtAnimation;
+use blazerod_protocol::play::entity::SetEntityMotion;
+use blazerod_text::{Color, Text};
+use blazerod_world::save::GameType;
+use blazerod_worldgen::mth::{cos, sin};
+use blazerod_worldgen::random::RandomSource;
+
+use super::{Game, Playing, posture};
+use crate::collision::Bounds;
+use crate::inventory::{Slot, Stack};
+use crate::mirror::lp;
+use crate::player::{codec_int, identifier, index_of, number};
+
+/// `SoundSource.PLAYERS`.
+const PLAYERS_SOURCE: i32 = 7;
+/// What the server allows beyond the reach of a weapon, for the lag of a client.
+const REACH_LEEWAY: f64 = 3.0;
+/// The ticks by which a client may be ahead on the charge (`cannotAttackWithItem`).
+const CHARGE_LEEWAY: f64 = 5.0;
+/// What a game mode of creative adds to the reach on entities.
+const CREATIVE_REACH: f64 = 2.0;
+/// The knockback of any hit which has one.
+const HURT_KNOCKBACK: f64 = 0.4;
+const INVALID_TARGET: &str = "multiplayer.disconnect.invalid_entity_attacked";
+
+/// The charge of the attacks of a player, which grows with the ticks since the latest one.
+#[derive(Debug, Default)]
+pub(super) struct Charge {
+    /// `attackStrengthTicker`.
+    ticks: u32,
+    /// The held slot and the item in it when last looked at (`lastItemInMainHand`).
+    held: Option<(u8, Option<Item>)>,
+}
+
+impl Charge {
+    /// `resetAttackStrengthTicker`: an attack, a swing, a drop or another item in hand.
+    pub(super) fn reset(&mut self) {
+        self.ticks = 0;
+    }
+}
+
+/// The stack of a slot, if there is one.
+fn stack_of(slot: Option<&Slot>) -> Option<&Stack> {
+    match slot {
+        Some(Slot::Stack(stack)) => Some(stack),
+        _ => None,
+    }
+}
+
+/// Whether the stack has the component `kind`, named `name`.
+fn has(stack: &Stack, name: &str, kind: DataComponentType) -> bool {
+    match stack.patch(name) {
+        Some(value) => value.is_some(),
+        None => stack.kind.item.defaults().components.contains(&kind),
+    }
+}
+
+/// The default value of a component which is a number or a string, as written in SNBT.
+fn plain(stack: &Stack, kind: DataComponentType) -> Option<&'static str> {
+    let defaults = stack.kind.item.defaults().plain.iter();
+    defaults.filter(|one| one.0 == kind).map(|one| one.1).next()
+}
+
+/// `minimum_attack_charge`.
+fn minimum_charge(stack: &Stack) -> f32 {
+    match stack.patch("minimum_attack_charge") {
+        Some(value) => value.and_then(number).unwrap_or(0.0) as f32,
+        None => plain(stack, DataComponentType::MINIMUM_ATTACK_CHARGE)
+            .and_then(|written| written.parse().ok())
+            .unwrap_or(0.0),
+    }
+}
+
+/// `attack_range`, `None` for the reach of the player's own.
+fn attack_range(stack: &Stack) -> Option<AttackRange> {
+    let written = match stack.patch("attack_range") {
+        None => return stack.kind.item.defaults().attack_range,
+        Some(None) => return None,
+        Some(Some(Tag::Compound(written))) => written,
+        Some(Some(_)) => return None,
+    };
+    let of = |name, default| {
+        let value = written.get(name).and_then(number);
+        value.map_or(default, |value| value as f32)
+    };
+    Some(AttackRange {
+        min_reach: of("min_reach", 0.0),
+        max_reach: of("max_reach", 3.0),
+        min_creative_reach: of("min_creative_reach", 0.0),
+        max_creative_reach: of("max_creative_reach", 5.0),
+        hitbox_margin: of("hitbox_margin", 0.3),
+        mob_factor: of("mob_factor", 1.0),
+    })
+}
+
+/// The durability a hit takes off a weapon; `None` without the `weapon` component.
+fn weapon_damage(stack: &Stack) -> Option<i32> {
+    match stack.patch("weapon") {
+        None => stack.kind.item.defaults().weapon_damage.map(|d| d as i32),
+        Some(Some(Tag::Compound(written))) => {
+            let damage = written.get("item_damage_per_attack");
+            Some(damage.and_then(codec_int).unwrap_or(1).max(0))
+        }
+        Some(_) => None,
+    }
+}
+
+/// The damage type of a hit with `stack` (`damage_type`, else that of a player).
+fn source_of(stack: Option<&Stack>) -> Option<u16> {
+    let written = stack.and_then(|stack| match stack.patch("damage_type") {
+        Some(value) => value.and_then(identifier).map(|id| id.as_str().to_owned()),
+        None => plain(stack, DataComponentType::DAMAGE_TYPE)
+            .map(|written| written.trim_matches('"').to_owned()),
+    });
+    written
+        .and_then(|name| DAMAGE_TYPE.registry.id(&name))
+        .or_else(|| DAMAGE_TYPE.registry.id("minecraft:player_attack"))
+}
+
+/// The square of the distance from `point` to the nearest point of `bounds`.
+fn distance_squared(point: [f64; 3], bounds: &Bounds) -> f64 {
+    let gap = |axis: usize| {
+        let low = bounds.min[axis] - point[axis];
+        low.max(point[axis] - bounds.max[axis]).max(0.0)
+    };
+    gap(0) * gap(0) + gap(1) * gap(1) + gap(2) * gap(2)
+}
+
+impl Playing {
+    /// What the main hand holds, from the file if nothing changed the inventory.
+    fn held_stack(&self) -> Option<Stack> {
+        let slot = usize::from(self.player.selected_slot);
+        match self.player.changed_inventory() {
+            Some(inventory) => stack_of(inventory.slots.get(slot)).cloned(),
+            None => stack_of(self.player.inventory().slots.get(slot)).cloned(),
+        }
+    }
+
+    /// The name of what is held, if it was given one, as a death message shows it
+    /// (`ItemStack.getDisplayName`, without its hover).
+    pub(super) fn named_weapon(&self) -> Option<Text> {
+        let stack = self.held_stack()?;
+        let custom = stack.patch("custom_name")??;
+        let mut name = Text::from_nbt(custom).0?;
+        name.style_mut().italic = Some(true);
+        let inner = Text::literal("").append(name);
+        let enchanted = matches!(stack.patch("enchantments"), Some(Some(Tag::Compound(all)))
+            if all.iter().next().is_some());
+        let rarity = match stack.patch("rarity") {
+            Some(Some(Tag::String(rarity))) => rarity.to_string_lossy(),
+            _ => stack.kind.item.defaults().rarity.to_owned(),
+        };
+        let color = match (rarity.as_str(), enchanted) {
+            ("common" | "uncommon", true) | ("rare", false) => Color::AQUA,
+            ("rare", true) | ("epic", _) => Color::LIGHT_PURPLE,
+            ("uncommon", false) => Color::YELLOW,
+            _ => Color::WHITE,
+        };
+        Some(
+            Text::translatable("chat.square_brackets")
+                .arg(inner)
+                .color(color),
+        )
+    }
+
+    /// The part of the player's tick which concerns the charge.
+    pub(super) fn charge_tick(&mut self) {
+        self.charge.ticks = self.charge.ticks.saturating_add(1);
+        let slot = self.player.selected_slot;
+        // Without a change of the inventory or of the held slot, the item is the same.
+        if self.player.changed_inventory().is_none()
+            && self.charge.held.is_some_and(|held| held.0 == slot)
+        {
+            return;
+        }
+        let item = self.held_stack().map(|stack| stack.kind.item);
+        if self.charge.held.is_none_or(|held| held.1 != item) {
+            self.charge.reset();
+        }
+        self.charge.held = Some((slot, item));
+    }
+
+    /// The ticks an attack needs to be fully charged (`getCurrentItemAttackStrengthDelay`).
+    fn attack_delay(&self) -> f64 {
+        let speed = self
+            .player
+            .value(const { index_of("minecraft:attack_speed") });
+        1.0 / speed * 20.0
+    }
+
+    /// `getAttackStrengthScale`: from 0 to 1, `ahead` ticks from now.
+    fn charge_scale(&self, ahead: f32) -> f32 {
+        let scale = (self.charge.ticks as f32 + ahead) / self.attack_delay() as f32;
+        scale.clamp(0.0, 1.0)
+    }
+
+    /// The box others can hit.
+    fn hit_box(&self) -> Bounds {
+        let height = posture::size(self.body.pose).0;
+        Bounds::player(self.player.position, height)
+    }
+
+    /// Whether `bounds` are within reach of `weapon`, with the leeway of the server
+    /// (`AttackRange.isInRange`).
+    fn reaches(&self, weapon: Option<&Stack>, bounds: &Bounds) -> bool {
+        let creative = self.player.game_mode == GameType::Creative;
+        let (min, max, margin) = match weapon.and_then(attack_range) {
+            Some(range) if creative => (
+                range.min_creative_reach,
+                range.max_creative_reach,
+                range.hitbox_margin,
+            ),
+            Some(range) => (range.min_reach, range.max_reach, range.hitbox_margin),
+            None => {
+                let own = self
+                    .player
+                    .value(const { index_of("minecraft:entity_interaction_range") });
+                let added = if creative { CREATIVE_REACH } else { 0.0 };
+                (0.0, (own + added) as f32, 0.0)
+            }
+        };
+        let [x, y, z] = self.player.position;
+        let eye = [x, y + f64::from(posture::size(self.body.pose).1), z];
+        let distance = distance_squared(eye, bounds).sqrt();
+        let margin = f64::from(margin);
+        distance >= f64::from(min) - margin - REACH_LEEWAY
+            && distance <= f64::from(max) + margin + REACH_LEEWAY
+    }
+}
+
+impl Game {
+    /// `handleAttack`: `target` is what the client says, which may be anything.
+    pub(super) fn attack_packet(&mut self, id: i32, target: i32) {
+        // A player being put out does nothing more, as after vanilla's disconnection.
+        if self.expelled.iter().any(|&(who, _)| who == id) {
+            return;
+        }
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        playing.watch.heard = true;
+        if playing.predictions.broken
+            || !playing.client_loaded()
+            || playing.player.game_mode == GameType::Spectator
+        {
+            return;
+        }
+        playing.acted();
+        let (bounds, at, player) = if let Some(them) = self.players.get(&target) {
+            // Their body is gone.
+            if them.death.buried {
+                return;
+            }
+            (them.hit_box(), them.player.position, true)
+        } else if let Some(item) = self.items().get(target) {
+            (item.body.bounds(), item.body.position, false)
+        } else if let Some(orb) = self.orbs().get(target) {
+            (orb.body.bounds(), orb.body.position, false)
+        } else {
+            return;
+        };
+        if !self
+            .border
+            .holds_block(at[0].floor() as i32, at[2].floor() as i32)
+        {
+            return;
+        }
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let weapon = playing.held_stack();
+        // A piercing weapon stabs through `player_action` alone.
+        let pierces =
+            |stack: &Stack| has(stack, "piercing_weapon", DataComponentType::PIERCING_WEAPON);
+        if !playing.reaches(weapon.as_ref(), &bounds) || weapon.as_ref().is_some_and(pierces) {
+            return;
+        }
+        if !player || target == id {
+            log::warn!("Player {} tried to attack an invalid entity", playing.name);
+            self.expelled.push((id, INVALID_TARGET));
+            return;
+        }
+        let needed = weapon.as_ref().map_or(0.0, minimum_charge);
+        let ahead = (f64::from(playing.charge.ticks) + CHARGE_LEEWAY) / playing.attack_delay();
+        if needed > 0.0 && (ahead as f32) < needed {
+            return;
+        }
+        self.attack(id, target, weapon.as_ref());
+    }
+
+    /// `Player.attack` on another player.
+    fn attack(&mut self, id: i32, target: i32, weapon: Option<&Stack>) {
+        let Some(kind) = source_of(weapon) else {
+            return;
+        };
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let player = &playing.player;
+        let damage = player.value(const { index_of("minecraft:attack_damage") }) as f32;
+        let knockback = player.value(const { index_of("minecraft:attack_knockback") }) as f32;
+        let slot = usize::from(player.selected_slot);
+        // Half a tick ahead, between two ticks.
+        let scale = playing.charge_scale(0.5);
+        let damage = damage * (0.2 + scale * scale * 0.8);
+        playing.charge.reset();
+        if damage <= 0.0 {
+            return;
+        }
+        let yaw = playing.player.yaw * (std::f32::consts::PI / 180.0);
+        let Some(before) = self.players.get(&target).map(|them| them.body.velocity) else {
+            return;
+        };
+        if !self.damaged(target, kind, damage, Some(id)) {
+            self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_NODAMAGE);
+            return;
+        }
+        // The knockback of the weapon, half of the attribute's (`getKnockback`).
+        let knockback = knockback / 2.0;
+        if knockback > 0.0 {
+            let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];
+            self.knockback(target, knockback.into(), toward);
+            if let Some(playing) = self.players.get_mut(&id) {
+                playing.body.velocity[0] *= 0.6;
+                playing.body.velocity[2] *= 0.6;
+            }
+        }
+        // `causeExtraKnockback`: the player hit is told at once, and the server forgets.
+        if let Some(them) = self.players.get_mut(&target)
+            && std::mem::take(&mut them.body.hurt_marked)
+        {
+            let motion = SetEntityMotion {
+                entity_id: VarInt(target),
+                movement: lp(them.body.velocity),
+            };
+            them.body.velocity = before;
+            them.send(&Clientbound::SetEntityMotion(motion));
+        }
+        let strength = if scale > 0.9 {
+            SoundEvent::ENTITY_PLAYER_ATTACK_STRONG
+        } else {
+            SoundEvent::ENTITY_PLAYER_ATTACK_WEAK
+        };
+        self.attack_sound(id, strength);
+        // `itemAttackInteraction`: what has the `weapon` component wears out.
+        if let Some(amount) = weapon.and_then(weapon_damage) {
+            self.damage_item(id, slot, amount);
+        }
+        // `causeFoodExhaustion`.
+        if let Some(playing) = self.players.get_mut(&id)
+            && !playing.player.abilities.invulnerable
+        {
+            playing.player.exhaust(0.1);
+        }
+    }
+
+    /// `playServerSideSound`: everyone hears it, the attacker too.
+    fn attack_sound(&mut self, id: i32, sound: SoundEvent) {
+        if let Some(playing) = self.players.get(&id) {
+            let at = playing.player.position;
+            let event = i32::from(sound.id());
+            self.play_sound(None, at, event, PLAYERS_SOURCE, 1.0, 1.0);
+        }
+    }
+
+    /// `dealDefaultKnockback`, away from `from`, and the tilt of the camera of the player hurt
+    /// (`indicateDamage`).
+    pub(super) fn default_knockback(&mut self, id: i32, from: Option<[f64; 3]>) {
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
+        let at = playing.player.position;
+        let [x, z] = from.map_or([0.0; 2], |from| [from[0] - at[0], from[2] - at[2]]);
+        self.knockback(id, HURT_KNOCKBACK, [x, z]);
+        if let Some(playing) = self.players.get_mut(&id) {
+            let yaw = (z.atan2(x) * 180.0 / f64::from(std::f32::consts::PI)
+                - f64::from(playing.player.yaw)) as f32;
+            playing.send(&Clientbound::HurtAnimation(HurtAnimation {
+                entity_id: VarInt(id),
+                yaw,
+            }));
+        }
+    }
+
+    /// `LivingEntity.knockback`: the player `id` is thrown away from the direction `[x, z]`.
+    fn knockback(&mut self, id: i32, power: f64, [mut x, mut z]: [f64; 2]) {
+        let random = &mut self.entities.random;
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let resistance = const { index_of("minecraft:knockback_resistance") };
+        let power = power * (1.0 - playing.player.value(resistance));
+        if power <= 0.0 {
+            return;
+        }
+        // Too short to say a direction: any will do.
+        while x * x + z * z < f64::from(1.0e-5_f32) {
+            x = (random.next_double() - random.next_double()) * 0.01;
+            z = (random.next_double() - random.next_double()) * 0.01;
+        }
+        let length = (x * x + z * z).sqrt();
+        let [x, z] = [x / length * power, z / length * power];
+        let velocity = &mut playing.body.velocity;
+        let up = if playing.player.on_ground {
+            (velocity[1] / 2.0 + power).min(0.4)
+        } else {
+            velocity[1]
+        };
+        *velocity = [velocity[0] / 2.0 - x, up, velocity[2] / 2.0 - z];
+        playing.body.pushed = true;
+    }
+}
+
+#[cfg(test)]
+mod tests;
