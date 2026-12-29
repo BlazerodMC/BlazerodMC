@@ -1002,3 +1002,30 @@ Tried and left out:
 
 - **The writer waits 2 s before writing**, to write once a chunk changed by several decorations: the writes did not go down (14,627 for 6,471 chunks), the pending groups already merge into a batch every few seconds.
 - **At most 64 decorations not written**, past which the generation waits: the stop falls to 0.7 to 1.5 s and the peak memory to 230 MB, but the join at view 32 gets 1,236, 1,192, 1,294 chunks in 50 s instead of 2,608 to 3,510, and each chunk is written 4 times.
+
+## Flushes of a journalled batch (#684)
+
+With `sync-chunk-writes`, every chunk written waited for the disk twice, after the chunk and after the region header. A batch under one journal (the groups of the decorations, and now the single writes waiting together) waits for its journal, then for its chunks, then for the headers, for each region file.
+
+View distance 32, a bot which joins then flies 20 s, release builds, the server held to 4 logical processors, three alternated pairs in one `slot.py quiet` run (processor 10 % busy before, 15 % after). Before is `main`, after is the batched flushes.
+
+| Case | Before | After |
+|---|---|---|
+| Stop after the flight | 1.96 / 7.65 / 3.22 s | 0.30 / 0.30 / 0.36 s |
+| Join, 3,725 chunks | 31.5 / 28.3 / 29.0 s | 30.4 / 28.7 / 30.3 s |
+| CPU time | 174 / 154 / 162 s | 172 / 167 / 175 s |
+| Peak private memory | 532 / 754 / 633 MB | 512 / 510 / 507 MB |
+| World size | 58.1 / 58.5 / 58.3 MB | 61.6 / 61.7 / 61.7 MB |
+
+A second quiet run (processor 4 % busy before, 5 % after), alternated, three times each.
+
+| Case | Before | After |
+|---|---|---|
+| 1,024 synced single writes, writer alone, two series a run | 677/651, 722/651, 722/659 ms | 131/146, 135/149, 127/154 ms |
+| Join at view distance 10, 473 chunks | 4.88 / 4.87 / 4.85 s | 4.90 / 4.81 / 4.85 s |
+| World size after that join | 7.6 / 7.5 / 7.6 MB | 9.3 / 9.4 / 9.0 MB |
+| Stops of the kill test (debug), two a run | 280/259, 301/249, 341/208 ms | 177/167, 168/197, 135/146 ms |
+
+All the figures of this section are from the reference machine (i9-13900H, 32 GB, Windows 11).
+
+A sector which a batch frees is only free once the headers of that batch are on disk, so the chunks of a batch go to other sectors: hence the larger worlds. It does not add up: over 256 chunks of two sectors written six times in batches of 64, the region file takes 513 sectors after the first round and 641 from the second on (515 when each write publishes itself): one batch of free sectors, used again each time (`a_file_written_over_and_over_by_batches_stops_growing`). After a join the last batches leave their holes with nothing to fill them yet, which is the 22 % at view distance 10.

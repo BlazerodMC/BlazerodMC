@@ -16,6 +16,8 @@ pub struct RegionStorage {
     folder: PathBuf,
     compression: Compression,
     sync: bool,
+    /// See [`Self::hold`].
+    held: bool,
     read_only: bool,
     /// Files kept open at most.
     capacity: usize,
@@ -29,6 +31,7 @@ impl RegionStorage {
             folder: folder.into(),
             compression,
             sync,
+            held: false,
             read_only: false,
             capacity: CACHE_SIZE,
             cache: VecDeque::new(),
@@ -88,22 +91,23 @@ impl RegionStorage {
                     Some(RegionFile::open_read_only(&path, &self.folder)?)
                 } else if create || exists {
                     fs::create_dir_all(&self.folder)?;
-                    Some(RegionFile::open(
-                        &path,
-                        &self.folder,
-                        self.compression,
-                        self.sync,
-                    )?)
+                    let mut region =
+                        RegionFile::open(&path, &self.folder, self.compression, self.sync)?;
+                    if self.held {
+                        region.hold();
+                    }
+                    Some(region)
                 } else {
                     None
                 }
             }
         };
         self.cache.push_front((key, region));
-        if self.cache.len() > self.capacity
-            && let Some((_, Some(evicted))) = self.cache.pop_back()
-        {
-            evicted.close()?;
+        // A file closed in the middle of a batch would publish its part of it.
+        while !self.held && self.cache.len() > self.capacity {
+            if let Some((_, Some(evicted))) = self.cache.pop_back() {
+                evicted.close()?;
+            }
         }
         Ok(self
             .cache
@@ -196,14 +200,47 @@ impl RegionStorage {
         Ok(chunks)
     }
 
-    /// Waits until the open files are on disk.
+    /// For a batch of writes which a journal covers: the headers on disk are left as they
+    /// are until [`Self::publish`], so that a batch waits for the disk twice for each file
+    /// and not twice for each chunk. Until then [`Self::read_only`] accesses read what
+    /// was there before.
+    pub fn hold(&mut self) {
+        self.held = true;
+        self.open().for_each(RegionFile::hold);
+    }
+
+    /// Whether what is written stays out of the headers for now.
+    pub fn holds(&self) -> bool {
+        self.held
+    }
+
+    /// Writes the headers of what was held, without waiting for the disk: a successful
+    /// [`Self::flush`] before, so that no header points to a chunk which is not there,
+    /// and one after. Nothing stays held, and each file is tried: one whose header
+    /// cannot be written keeps its old entries. The first error is returned.
+    pub fn publish(&mut self) -> io::Result<()> {
+        self.held = false;
+        self.open()
+            .map(RegionFile::publish)
+            .fold(Ok(()), Result::and)
+    }
+
+    /// Drops what was held: no header is written, the entries are those on disk again.
+    pub fn discard(&mut self) {
+        self.held = false;
+        self.open().for_each(RegionFile::discard);
+    }
+
+    /// Waits until what was written is on disk. Each file is tried, and the first error
+    /// is returned.
     pub fn flush(&mut self) -> io::Result<()> {
-        for (_, region) in &mut self.cache {
-            if let Some(region) = region {
-                region.flush()?;
-            }
-        }
-        Ok(())
+        self.open().map(RegionFile::flush).fold(Ok(()), Result::and)
+    }
+
+    fn open(&mut self) -> impl Iterator<Item = &mut RegionFile> {
+        self.cache
+            .iter_mut()
+            .filter_map(|(_, region)| region.as_mut())
     }
 
     /// Closes all files, and returns the first error.

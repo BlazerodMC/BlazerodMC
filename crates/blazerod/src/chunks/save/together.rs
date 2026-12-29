@@ -166,17 +166,25 @@ impl Writer {
     pub(super) fn write_groups(&mut self, mut waiting: HashSet<ChunkPos>) {
         while let Some((group, entries)) = self.next(&waiting) {
             waiting.retain(|pos| !group.chunks.contains(pos));
-            let journal = self
-                .journals
-                .join(format!("{}.{}", journal::NAME, group.id));
-            let written = catch_unwind(AssertUnwindSafe(|| self.write_group(&journal, &entries)))
-                .unwrap_or_else(|_| Err(io::Error::other("encoding them failed")));
-            match written {
-                Ok(()) => self.saved(entries),
-                Err(error) => self.apart(&journal, entries, &error),
-            }
+            self.write_as_one(group.id, entries);
         }
         self.count_refused();
+    }
+
+    /// Writes `entries` under one journal.
+    pub(super) fn write_as_one(&mut self, id: u64, entries: Entries) {
+        let journal = self.journals.join(format!("{}.{id}", journal::NAME));
+        let written = catch_unwind(AssertUnwindSafe(|| self.write_group(&journal, &entries)))
+            .unwrap_or_else(|_| Err(io::Error::other("encoding them failed")));
+        match written {
+            Ok(()) => self.saved(entries),
+            Err(error) => {
+                // What was not published is forgotten: no header for chunks which may
+                // not be on disk. A panic may have left the writes held too.
+                self.regions.discard();
+                self.apart(&journal, entries, &error);
+            }
+        }
     }
 
     /// The disk refused a group. All or nothing protects against a kill, not against a
@@ -185,8 +193,8 @@ impl Writer {
     fn apart(&mut self, journal: &Path, entries: Entries, error: &io::Error) {
         if !std::mem::replace(&mut self.told_apart, true) {
             log::error!(
-                "Generated chunks cannot be saved as one, each is written on its own from \
-                 then on when it happens: {error}"
+                "Chunks cannot be saved as one, each is written on its own from then on \
+                 when it happens: {error}"
             );
         }
         for (pos, _) in entries {
@@ -206,7 +214,10 @@ impl Writer {
         let mut unsaved = self.source.unsaved();
         for (pos, (chunk, ..)) in entries {
             chunk.mark_saved();
-            self.told.remove(&pos);
+            self.failed.remove(&pos);
+            if self.told.remove(&pos) {
+                log::info!("Chunk [{}, {}] is saved", pos.x, pos.z);
+            }
             // Unless a newer version took its place meanwhile.
             if unsaved
                 .get(&pos)
@@ -239,12 +250,17 @@ impl Writer {
             }
         }
         journal::record(journal, &mut self.regions, &chunks, self.sync)?;
-        for ((pos, nbt), record) in chunks.iter().zip(packed) {
-            self.put(*pos, nbt, record?)?;
-        }
-        if self.sync {
-            self.regions.flush()?;
-        }
+        // The headers once all the chunks are on disk: the journal covers what is between.
+        self.regions.hold();
+        chunks
+            .iter()
+            .zip(packed)
+            .try_for_each(|((pos, nbt), record)| self.put(*pos, nbt, record?))?;
+        self.flush_if_syncing()?;
+        let published = self.publish();
+        // The headers which were written too, when another could not be.
+        let synced = self.flush_if_syncing();
+        published.and(synced)?;
         journal::done(journal)
     }
 }
