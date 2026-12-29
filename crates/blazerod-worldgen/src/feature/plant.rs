@@ -128,7 +128,7 @@ impl SimpleBlock {
     /// `MossyCarpetBlock.placeAt`: the carpet, then perhaps a topper on its walls.
     fn carpet(&self, region: &mut Region<'_>, pos: [i32; 3]) {
         let carpet = Block::PALE_MOSS_CARPET.default_state();
-        let bottom = walls(region, carpet, pos);
+        let bottom = walls(region, carpet, pos, true);
         region.set_block(pos, bottom, 2);
         let above = offset_by(pos, UP);
         let there = region.block(above);
@@ -142,7 +142,7 @@ impl SimpleBlock {
             return;
         }
         let topper = carpet.with_property("bottom", "false").unwrap_or(carpet);
-        let mut topper = walls(region, topper, above);
+        let mut topper = walls(region, topper, above, true);
         let random = region.random(&self.region_random);
         for (side, _, _) in SIDES {
             if property(topper, side) != "none" && !random.next_bool() {
@@ -151,20 +151,29 @@ impl SimpleBlock {
         }
         if SIDES.iter().any(|side| property(topper, side.0) != "none") && topper != there {
             region.set_block(above, topper, 2);
-            let bottom = walls(region, bottom, pos);
+            let bottom = walls(region, bottom, pos, true);
             region.set_block(pos, bottom, 2);
         }
     }
 }
 
-/// `getUpdatedState` of a carpet, with the walls its neighbours hold.
-fn walls(region: &Region<'_>, mut state: BlockState, pos: [i32; 3]) -> BlockState {
+/// `getUpdatedState` of a carpet, with the walls its neighbours hold; `create` raises a
+/// wall where there was none, which the carpet on the ground always does.
+pub(super) fn walls(
+    region: &Region<'_>,
+    mut state: BlockState,
+    pos: [i32; 3],
+    create: bool,
+) -> BlockState {
     let base = property(state, "bottom") == "true";
     for (side, step, back) in SIDES {
         let neighbour = region.block(offset_by(pos, step));
-        let mut wall = "none";
-        if can_attach_to(neighbour, back) {
-            wall = "low";
+        let mut wall = match can_attach_to(neighbour, back) {
+            false => "none",
+            true if create || base => "low",
+            true => property(state, side),
+        };
+        if wall == "low" {
             let above = region.block(offset_by(pos, UP));
             if above.block() == state.block()
                 && property(above, side) != "none"

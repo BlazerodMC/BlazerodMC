@@ -30,6 +30,8 @@ pub struct ItemEntity {
     pub uuid: u128,
     pub body: Body,
     pub yaw: f32,
+    /// Only `rotate` changes it.
+    pub pitch: f32,
     pub age: i32,
     pub pickup_delay: i32,
     /// `NoGravity`, which only an entity file or a command gives.
@@ -78,6 +80,7 @@ impl ItemEntity {
             uuid,
             body: Body::new(2.0 * HALF_WIDTH, HEIGHT, position, velocity),
             yaw: 0.0,
+            pitch: 0.0,
             age: 0,
             pickup_delay: 0,
             no_gravity: false,

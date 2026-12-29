@@ -70,8 +70,8 @@
 | ITM-0066 | Item `WritableBookItem`: writable_book | world/item/WritableBookItem.java | #69 | todo | | |
 | ITM-0067 | Item `WrittenBookItem`: written_book | world/item/WrittenBookItem.java | #69 | todo | | |
 | ITM-0068 | `additional_trade_cost` component | reports/registries.json (data_component_type) | #76 | todo | | |
-| ITM-0069 | `attack_animation` component | reports/registries.json (data_component_type) | #76 | todo | | |
-| ITM-0070 | `attack_range` component | reports/registries.json (data_component_type) | #76 | todo | | |
+| ITM-0069 | `attack_animation` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::a_punch_swings_as_its_item_says` |
+| ITM-0070 | `attack_range` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::a_jab_stops_at_its_range_and_at_what_it_cannot_reach` |
 | ITM-0071 | `attribute_modifiers` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0072 | `axolotl/variant` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0073 | `banner_patterns` component | reports/registries.json (data_component_type) | #76 | todo | | |
@@ -141,14 +141,14 @@
 | ITM-0137 | `map_post_processing` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0138 | `max_damage` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0139 | `max_stack_size` component | reports/registries.json (data_component_type) | #79 | todo | | |
-| ITM-0140 | `minimum_attack_charge` component | reports/registries.json (data_component_type) | #79 | todo | | |
+| ITM-0140 | `minimum_attack_charge` component | reports/registries.json (data_component_type) | #79 | done | | `game::combat::tests::a_jab_needs_a_charged_spear_and_pvp` |
 | ITM-0141 | `mob_visibility` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0142 | `mooshroom/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0143 | `note_block_sound` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0144 | `ominous_bottle_amplifier` component | reports/registries.json (data_component_type) | #79 | done | #641 | `game::eating::tests::potions::an_ominous_bottle_gives_bad_omen` |
 | ITM-0145 | `painting/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0146 | `parrot/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
-| ITM-0147 | `piercing_weapon` component | reports/registries.json (data_component_type) | #79 | todo | | |
+| ITM-0147 | `piercing_weapon` component | reports/registries.json (data_component_type) | #79 | done | | `game::combat::tests::a_spear_jabs_through_everyone_in_line` |
 | ITM-0148 | `pig/sound_variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0149 | `pig/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0150 | `pot_decorations` component | reports/registries.json (data_component_type) | #79 | todo | | |
@@ -541,7 +541,7 @@
 | ITM-0537 | Random teleport (chorus): 16 attempts, mount dismount, blocks forbidden by tag | world/item/consume_effects/TeleportRandomlyConsumeEffect.java apply | #99 | todo | | |
 | ITM-0538 | Kinetic weapon (spear): speed and duration conditions for damage, knockback, dismounting | world/item/component/KineticWeapon.java damageEntities | #98 | todo | | |
 | ITM-0539 | Recontact delay per target and multiplier on relative velocity | world/item/component/KineticWeapon.java damageEntities | #98 | todo | | |
-| ITM-0540 | Piercing attack: hits all entities along the aim within reach | world/item/component/PiercingWeapon.java attack | #98 | todo | | |
+| ITM-0540 | Piercing attack: hits all entities along the aim within reach | world/item/component/PiercingWeapon.java attack | #98 | done | | `game::combat::tests::a_spear_jabs_through_everyone_in_line`, `game::combat::tests::a_wall_stops_a_jab` |
 | ITM-0541 | Magnetized compass loses its target if the lodestone is destroyed | world/item/component/LodestoneTracker.java tick | #98 | todo | | |
 | ITM-0542 | Tool rules: first matching rule for speed and drops | world/item/component/Tool.java getMiningSpeed | #98 | todo | | |
 | ITM-0543 | Remainder after use given only if the stack decreased and outside creative | world/item/component/UseRemainder.java convertIntoRemainder | #98 | todo | | |
@@ -628,7 +628,7 @@
 | ITM-0624 | Lore: 256 lines max, italic purple style by default | world/item/component/ItemLore.java ItemLore | #98 | todo | | |
 | ITM-0625 | Worn item changing visibility to some mob types (factor 0-10) | world/item/component/MobVisibility.java MobVisibility | #98 | todo | | |
 | ITM-0626 | Ominous bottle: omen of level 0-4 for 120000 ticks | world/item/component/OminousBottleAmplifier.java onConsume | #98 | todo | | |
-| ITM-0627 | Pierceable targets: living, non-invulnerable, excluding own mount and PvP-protected players | world/item/component/PiercingWeapon.java canHitEntity | #98 | todo | | |
+| ITM-0627 | Pierceable targets: living, non-invulnerable, excluding own mount and PvP-protected players | world/item/component/PiercingWeapon.java canHitEntity | #98 | done | | `game::combat::tests::a_jab_needs_a_charged_spear_and_pvp` |
 | ITM-0628 | Kinetic weapon: 0.2 factor on mob speed thresholds, damage = attack + floor(relative velocity × multiplier) | world/item/component/KineticWeapon.java damageEntities | #98 | todo | | |
 | ITM-0629 | Container with loot table and seed carried by the item, contents unknown before generation | world/item/component/SeededContainerLoot.java addToTooltip | #98 | todo | | |
 | ITM-0630 | Tooltip can be hidden entirely or component by component | world/item/component/TooltipDisplay.java shows | #98 | todo | | |

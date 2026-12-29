@@ -12,7 +12,6 @@ use blazerod_data::synced::{DIMENSION_TYPE, WORLD_CLOCK};
 use blazerod_protocol::common::clientbound::PostEffects;
 use blazerod_protocol::common::serverbound::ClientInformation;
 use blazerod_protocol::play::clientbound::{self as packets, ClockState, GameEventKind};
-use blazerod_protocol::play::entity::Hand;
 use blazerod_protocol::play::entity::{
     PlayerInfo, PlayerInfoRemove, PlayerInfoUpdate, player_info,
 };
@@ -522,7 +521,7 @@ impl Playing {
             }
             Input::Punch => {
                 self.charge.reset();
-                self.body.punch(Hand::Main);
+                self.swing_weapon();
                 self.acted();
             }
             // `handleSetCarriedItem`, which does not wait for the client to be loaded: only a
@@ -692,6 +691,7 @@ fn track(playing: &mut Playing, limit: i32, tickets: &mut ChunkTickets) {
 impl Game {
     #[must_use]
     pub fn new(rules: Rules, time: i64) -> Self {
+        saplings::load_trees();
         let tickets = ChunkTickets::new(rules.view_distance, rules.simulation_distance);
         let mut chunks = LoadedChunks::default();
         chunks.max_chained = Some(rules.max_chained_neighbor_updates);
@@ -1239,6 +1239,10 @@ impl Game {
             Input::ChatSession(session) => self.set_chat_session(id, session),
             Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
             Input::Attack(target) => self.attack_packet(id, *target),
+            Input::Action {
+                action: PlayerActionKind::Stab,
+                ..
+            } => self.stab_packet(id),
             _ => return self.player_input(id, input),
         }
         Ok(())

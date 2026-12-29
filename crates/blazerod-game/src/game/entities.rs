@@ -81,9 +81,9 @@ pub(crate) struct Tracked {
 
 fn state(entity: &Entity) -> State {
     let body = entity.body();
-    // Neither an item nor an orb turns its head or looks up or down.
+    // Neither of these turns its head.
     let (yaw, pitch, head_yaw, pushed) = match entity {
-        Entity::Item(item) => (item.yaw, 0.0, 0.0, item.needs_sync),
+        Entity::Item(item) => (item.yaw, item.pitch, 0.0, item.needs_sync),
         Entity::Orb(orb) => (orb.yaw, 0.0, 0.0, orb.needs_sync),
         Entity::Mob(mob) => (mob.yaw, mob.pitch, mob.head_yaw, false),
     };

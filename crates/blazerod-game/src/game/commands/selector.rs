@@ -73,7 +73,7 @@ fn matches_item(selector: &Selector, item: &ItemEntity, name: &str, from: [f64; 
                     min: [x - half, y, z - half],
                     max: [x + half, y + HEIGHT, z + half],
                 },
-                rotation: [0.0, item.yaw],
+                rotation: [item.pitch, item.yaw],
             },
         )
 }

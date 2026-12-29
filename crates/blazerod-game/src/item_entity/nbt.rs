@@ -70,7 +70,6 @@ impl ItemEntity {
             Some(saved) => (**saved).clone(),
             None => fresh(),
         };
-        let pitch = rotation(data.get("Rotation"))[1];
         let mut put = |key: &str, tag| {
             data.insert(key, tag);
         };
@@ -79,7 +78,7 @@ impl ItemEntity {
         put("Motion", Tag::List(self.velocity.map(Tag::Double).to_vec()));
         put(
             "Rotation",
-            Tag::List(vec![Tag::Float(self.yaw), Tag::Float(pitch)]),
+            Tag::List(vec![Tag::Float(self.yaw), Tag::Float(self.pitch)]),
         );
         put("fall_distance", Tag::Double(self.fall_distance));
         put("OnGround", Tag::Byte(self.on_ground.into()));
@@ -121,7 +120,7 @@ impl ItemEntity {
             let number = data.get(key).and_then(Tag::as_int);
             i32::from(number.map_or(or, |number| number as i16))
         };
-        item.yaw = rotation(data.get("Rotation"))[0];
+        [item.yaw, item.pitch] = rotation(data.get("Rotation"));
         item.age = short("Age", 0);
         item.pickup_delay = short("PickupDelay", 0);
         let no_gravity = data.get("NoGravity").and_then(Tag::as_int);

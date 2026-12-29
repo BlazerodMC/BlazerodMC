@@ -10,7 +10,6 @@ use blazerod_protocol::play::entity::{
 };
 use blazerod_world::save::GameType;
 
-use super::visibility::SWING_DURATION;
 use super::{Game, Playing};
 use crate::effect::{Added, Change, INFINITE, Instance};
 use crate::entity_data::{
@@ -78,8 +77,9 @@ pub(super) fn dig_speed(player: &Player) -> Option<u8> {
 fn swing_duration(player: &Player, ticks: i32) -> i32 {
     let fatigue = player.effects.get(MobEffect::MINING_FATIGUE);
     match (dig_speed(player), fatigue) {
-        (Some(haste), _) => ticks - (1 + i32::from(haste)),
-        (None, Some(fatigue)) => ticks + (1 + i32::from(fatigue.amplifier)) * 2,
+        (Some(haste), _) => ticks.wrapping_sub(1 + i32::from(haste)),
+        // An item may say any duration: the sum of `int`s of vanilla wraps.
+        (None, Some(fatigue)) => ticks.wrapping_add((1 + i32::from(fatigue.amplifier)) * 2),
         (None, None) => ticks,
     }
 }
@@ -119,10 +119,16 @@ impl Playing {
         }
     }
 
+    /// How long the current swing keeps another from starting.
+    pub(super) fn hold_swing(&mut self) {
+        let length = i32::try_from(self.body.swing_length).unwrap_or(i32::MAX);
+        let swing = swing_duration(&self.player, length);
+        self.body.swing_hold = (swing / 2).max(0) as u32;
+    }
+
     /// What the effects and the game mode show to others.
     pub(super) fn show_effects(&mut self) {
-        let swing = swing_duration(&self.player, SWING_DURATION as i32);
-        self.body.swing_hold = (swing / 2).max(0) as u32;
+        self.hold_swing();
         let absorption = EntityValue::Float(self.player.absorption);
         self.body.data.set(ABSORPTION, absorption);
         for (index, value) in values(&self.player) {

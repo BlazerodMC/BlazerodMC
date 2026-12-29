@@ -366,6 +366,35 @@ packet! {
 }
 
 packet! {
+    /// `ClientboundPlayerRotationPacket`: turns the player, who answers with a movement.
+    pub struct PlayerRotation {
+        pub y_rot: f32,
+        pub relative_y: bool,
+        pub x_rot: f32,
+        pub relative_x: bool,
+    }
+}
+
+packet! {
+    /// The entity of [`PlayerLookAt`], and which of its anchors.
+    pub struct LookedAt {
+        pub entity_id: VarInt,
+        pub anchor: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundPlayerLookAtPacket`: has the player look at a point from one of its
+    /// anchors, 0 for its feet and 1 for its eyes.
+    pub struct PlayerLookAt {
+        pub from: VarInt,
+        pub position: Vec3,
+        /// The client looks at this entity rather than at the point, if it has it.
+        pub entity: Option<LookedAt>,
+    }
+}
+
+packet! {
     /// `ClientboundBlockChangedAckPacket`: predictions up to this sequence are to be dropped.
     pub struct BlockChangedAck {
         pub sequence: VarInt,
