@@ -238,7 +238,7 @@ fn a_sapling_next_to_a_chunk_not_loaded_stays() {
     assert_eq!(game.chunks.block_state(at[0], y, z), Some(sapling));
 }
 
-/// `bone_meal.txt`: what vanilla's saplings and azaleas answer to bone meal, what it grows,
+/// `bone_meal.txt`: what vanilla's saplings, propagules and azaleas answer to bone meal, what it grows,
 /// and the draw which follows.
 #[test]
 fn bone_meal_grows_saplings_and_azaleas_as_vanilla_does() {
@@ -260,7 +260,7 @@ fn bone_meal_grows_saplings_and_azaleas_as_vanilla_does() {
         let [x, y, z] = AT;
         set(&mut game, AT, plant);
         match variant {
-            "plain" => {}
+            "plain" | "wet" => {}
             "flower" => set(
                 &mut game,
                 [x + 2, y + 1, z - 2],
@@ -365,4 +365,39 @@ fn bone_meal_asks_for_room_for_the_shortest_tree() {
     let above = [AT[0], AT[1] + 1, AT[2]];
     set(&mut game, above, Block::WATER.default_state());
     assert_eq!(game.tree_takes_bone_meal(AT, azalea), Some(false));
+}
+
+#[test]
+fn a_propagule_ages_where_it_hangs_and_grows_where_it_stands() {
+    let (mut game, _) = world_of(GameType::Creative, &[]);
+    let propagule = Block::MANGROVE_PROPAGULE.default_state();
+    let at_now = |game: &Game, [x, y, z]: [i32; 3]| {
+        let state = game.chunks.block_state(x, y, z);
+        state.expect("loaded")
+    };
+    // Hanging, one age a tick up to four, and nothing is drawn.
+    let hanging = propagule.set(properties::HANGING, true).expect("hangs");
+    let mut state = hanging.set(properties::AGE, 0).expect("an age");
+    let above = [AT[0], AT[1] + 1, AT[2]];
+    set(&mut game, above, Block::MANGROVE_LEAVES.default_state());
+    set(&mut game, AT, state);
+    let random = format!("{:?}", game.loot.level);
+    for age in [1, 2, 3, 4, 4] {
+        game.random_tick(AT, state);
+        state = at_now(&game, AT);
+        assert_eq!(state.get(properties::AGE), Some(age));
+    }
+    assert_eq!(format!("{:?}", game.loot.level), random);
+    // Standing, one tick in seven moves it on, in the dark too.
+    let dark = [AT[0], AT[1] - 3, AT[2]];
+    assert!(game.brightness_now([dark[0], dark[1] + 1, dark[2]]) < 9);
+    let standing = propagule.set(properties::HANGING, false).expect("stands");
+    for seed in 0..100 {
+        set(&mut game, dark, standing);
+        game.loot.level = LegacyRandom::new(seed * 7919);
+        let drawn = game.loot.level.clone().next_int_bounded(7);
+        game.random_tick(dark, standing);
+        let moved = at_now(&game, dark).get(properties::STAGE) == Some(1);
+        assert_eq!(moved, drawn == 0, "seed {seed}");
+    }
 }

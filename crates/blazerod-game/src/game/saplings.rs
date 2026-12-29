@@ -1,5 +1,5 @@
-//! Saplings which grow, on random ticks and with bone meal (`SaplingBlock`, `AzaleaBlock`,
-//! `TreeGrower`). The trees are those of the
+//! Saplings which grow, on random ticks and with bone meal (`SaplingBlock`,
+//! `MangrovePropaguleBlock`, `AzaleaBlock`, `TreeGrower`). The trees are those of the
 //! world generation: one is built over a copy of the chunks around its sapling, and the blocks
 //! it wrote there are then written to the world, in the same order.
 
@@ -17,6 +17,7 @@ use blazerod_worldgen::region::{ProtoChunk, Region};
 use super::Game;
 use crate::block::has_tag;
 use crate::collision::BlockView;
+use crate::fluid::left_by;
 use crate::generation::registries;
 use crate::world_change::{UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE, UPDATE_SUPPRESS_DROPS};
 
@@ -85,6 +86,7 @@ fn grower(block: Block) -> Option<Grower> {
             none,
             none,
         ),
+        Block::MANGROVE_PROPAGULE => (&[("mangrove", 15), ("tall_mangrove", 85)], none, none),
         Block::AZALEA | Block::FLOWERING_AZALEA => (&[("azalea_tree", 1)], none, none),
         _ => return None,
     };
@@ -116,6 +118,19 @@ impl Game {
             return;
         }
         self.advance_sapling(pos, state);
+    }
+
+    /// A random tick of a propagule: one which hangs gets older, one which stands is a
+    /// sapling which asks for no light.
+    pub(super) fn tick_propagule(&mut self, pos: [i32; 3], state: BlockState) {
+        if state.get(properties::HANGING) == Some(true) {
+            let age = state.get(properties::AGE).filter(|&age| age < 4);
+            if let Some(older) = age.and_then(|age| state.set(properties::AGE, age + 1)) {
+                self.chunks.change_block(pos, older, UPDATE_CLIENTS);
+            }
+        } else if self.loot.level.next_int_bounded(7) == 0 {
+            self.advance_sapling(pos, state);
+        }
     }
 
     /// `SaplingBlock.advanceTree`: first the stage, then the tree. An azalea has no stage.
@@ -163,6 +178,10 @@ impl Game {
         let azalea = match state.block().bonemeal() {
             "SaplingBlock" => false,
             "AzaleaBlock" => true,
+            // One which hangs only gets older; one which stands always takes it.
+            "MangrovePropaguleBlock" if state.get(properties::HANGING) != Some(true) => {
+                return Some(true);
+            }
             _ => return None,
         };
         let grower = grower(state.block())?;
@@ -243,8 +262,10 @@ impl Game {
             let [x, y, z] = pos;
             before.extend(self.chunks.block_state(x, y, z).map(|state| (pos, state)));
             let flags = UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE | UPDATE_SUPPRESS_DROPS;
+            // A propagule in water leaves its water.
+            let left = self.chunks.block_state(x, y, z).map(left_by);
             self.chunks
-                .change_block(pos, Block::AIR.default_state(), flags);
+                .change_block(pos, left.unwrap_or(Block::AIR.default_state()), flags);
         }
         if !self.build(&tree, origin) {
             for (pos, state) in before {
