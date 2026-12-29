@@ -1028,3 +1028,34 @@ At view distance 32 (3,725 chunks, a join then a flight of 20 s), measured on a 
 | World size | 58.1 / 58.5 / 58.3 MB | 61.6 / 61.7 / 61.7 MB |
 
 A sector which a batch frees is only free once the headers of that batch are on disk, so the chunks of a batch go to other sectors: hence the larger worlds. It does not add up: over 256 chunks of two sectors written six times in batches of 64, the region file takes 513 sectors after the first round and 641 from the second on (515 when each write publishes itself): one batch of free sectors, used again each time (`a_file_written_over_and_over_by_batches_stops_growing`). After a join the last batches leave holes with nothing to fill them yet, which is the 24 % at view distance 10.
+
+## Order of generation (#670)
+
+The players take turns in the generation thread, each turn taking what is nearest to that player.
+
+Reference machine (i9-13900H, 32 GB, Windows 11), release builds, one `slot.py quiet` run (processor 19 % busy before, 10 % after), before then after, **one run of each**. Server held to 4 logical processors, noise world of seed 1, view distance 32. One player flies east; after 12 s another, saved far from there, joins and stays still for 25 s.
+
+| For the player who joins | Before | After |
+|---|---|---|
+| Time to the 9 nearest chunks | 18.9 s | 2.2 s |
+| Chunks of the view after 25 s, of 3,725 | 25 | 1,482 |
+| Time to the whole view | not reached in 25 s | not reached in 25 s |
+
+| For the server, over the same 25 s | Before | After |
+|---|---|---|
+| Chunks received by the player who flies | 3,251 | 1,581 |
+| Chunks received by both, per second | 131 | 122 |
+| Tick, median of the medians of each second | 2.20 ms | 2.91 ms |
+| Tick, median of the worst of each second | 20.7 ms | 22.5 ms |
+| Tick, worst | 44.3 ms | 65.8 ms |
+
+The one who flies gets about half of what they got: the two now share. The total rate is 7 % lower and the ticks somewhat longer; one run of each does not tell how much of that is noise.
+
+Cost of the order in the scheduler alone (`cost_of_a_join`), all requests pending:
+
+| Players, view | Scheduler's jobs, before / after | Taking a player's requests, before / after | Reordering all, after |
+|---|---|---|---|
+| 1, 10 | 1.0 / 1.2 us a call | 0.8 / 1.1 ms | 1.0 ms |
+| 1, 32 | 1.4 / 1.5 us | 6.6 / 11.2 ms | 7.5 ms |
+| 10, 10 | 1.5 / 1.4 us | 1.1 / 1.6 ms | 10.4 ms |
+| 4, 32 | 1.4 / 1.5 us | 7.5 / 11.1 ms | 32.2 ms |

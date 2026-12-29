@@ -11,6 +11,7 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle, Thread};
+use std::time::Instant;
 
 use blazerod_game::generation::schedule::{Job, Scheduler};
 use blazerod_game::generation::{Held, NoiseGenerator, unfinished};
@@ -88,6 +89,8 @@ impl Generation {
             wanted: HashMap::new(),
             asks: HashMap::new(),
             centers: Vec::new(),
+            moved: false,
+            reorder_after: Instant::now(),
             stopping: false,
         };
         let thread = thread::Builder::new()
@@ -144,6 +147,9 @@ struct Driver {
     /// Who else waits, and for what.
     asks: HashMap<ChunkPos, Vec<mpsc::Sender<Loading>>>,
     centers: Vec<ChunkPos>,
+    /// The players have moved since the scheduler was last reordered.
+    moved: bool,
+    reorder_after: Instant,
     stopping: bool,
 }
 
@@ -192,7 +198,9 @@ impl Driver {
 
     fn tick(&mut self, changes: Vec<(ChunkPos, Option<u64>)>, centers: Option<Vec<ChunkPos>>) {
         if let Some(centers) = centers {
+            self.scheduler.set_centers(&centers);
             self.centers = centers;
+            self.moved = true;
         }
         let mut added = Vec::new();
         for (pos, request) in changes {
@@ -235,7 +243,19 @@ impl Driver {
         writer.save_together(chunks.collect(), time, None);
     }
 
+    /// Reorders what is pending once the players have moved. With much of it pending this
+    /// takes long, and is done less often: a twentieth of this thread's time at most.
+    fn reorder(&mut self) {
+        let start = Instant::now();
+        if self.moved && start >= self.reorder_after {
+            self.moved = false;
+            self.scheduler.reorder();
+            self.reorder_after = start + start.elapsed() * 20;
+        }
+    }
+
     fn pump(&mut self) {
+        self.reorder();
         loop {
             for (pos, held) in self.scheduler.take_final() {
                 self.deliver(pos, held);
