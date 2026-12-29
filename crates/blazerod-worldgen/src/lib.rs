@@ -1,5 +1,5 @@
 //! Terrain generation, bit-exact with vanilla. So far: the random generators and their
-//! seeds, the noises, the density functions, the terrain of a chunk, biome parameter lists
+//! seeds, the noises, the density functions, the terrain of a chunk, biome parameter lists,
 //! value providers, carvers, the placement of features and where structures start.
 
 pub mod biome;
