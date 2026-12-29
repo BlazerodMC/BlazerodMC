@@ -14,6 +14,7 @@ use super::family::{stair_shape, with};
 use super::fire;
 use super::growing;
 use super::speleothem;
+use super::vine;
 use super::{Direction, Refusal, attach, connect};
 use crate::collision::BlockView;
 
@@ -60,6 +61,10 @@ fn shape<V: BlockView>(
         Ok(if lost { air() } else { state })
     };
     match block.shape_update() {
+        "VineBlock" if towards != Direction::Down => {
+            let kept = vine::updated(world, pos, state)?;
+            Ok(if vine::holds(kept) { kept } else { air() })
+        }
         "FenceBlock" | "IronBarsBlock" if !vertical => {
             let arm = connect::arm(towards).ok_or(Refusal::Unsupported)?;
             with(state, arm, connect::joins(world, pos, block, towards, next))

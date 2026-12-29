@@ -290,6 +290,46 @@ fn bamboo_grows_to_its_height_and_stops() {
     assert!(!block(1).random_ticks() || block(1).get(properties::STAGE) == Some(0));
 }
 
+/// Under a roof and on a plant which stands on its soil, a young flower puts out at least one
+/// flower beside it: each is heard.
+#[test]
+fn every_flower_a_chorus_branches_into_is_heard() {
+    use blazerod_protocol::play::Clientbound;
+    let soil = [8, -60, 8];
+    let at = [8, -58, 8];
+    let flower = Block::CHORUS_FLOWER.default_state();
+    let edits = [
+        (soil, Block::END_STONE.default_state()),
+        ([8, -59, 8], Block::CHORUS_PLANT.default_state()),
+        (at, flower),
+        ([8, -56, 8], Block::STONE.default_state()),
+    ];
+    let (mut game, id) = world_of(GameType::Creative, &edits);
+    game.set_random_tick_speed(0);
+    game.players.get_mut(&id).expect("player").out.clear();
+    game.random_tick(at, flower);
+    let beside = [[7, 8], [9, 8], [8, 7], [8, 9]]
+        .into_iter()
+        .filter(|&[x, z]| {
+            let state = game.chunks.block_state(x, -58, z).expect("loaded");
+            state.block() == Block::CHORUS_FLOWER
+        });
+    let branches = beside.count();
+    assert!(branches > 0);
+    let heard: Vec<i32> = game.players[&id]
+        .out
+        .iter()
+        .filter_map(|out| match out {
+            crate::game::Out::Packet(body) => match Clientbound::decode(body) {
+                Ok(Clientbound::LevelEvent(sent)) => Some(sent.event),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    assert_eq!(heard, vec![1033; branches]);
+}
+
 /// `placeGrownFlower` and `placeDeadFlower` are heard, and the plant takes the flower's place.
 #[test]
 fn a_chorus_flower_is_heard_as_it_grows_and_as_it_dies() {
@@ -328,5 +368,34 @@ fn a_chorus_flower_is_heard_as_it_grows_and_as_it_dies() {
             })
             .collect();
         assert_eq!(heard, [event], "{age}");
+    }
+}
+
+/// Without the game rule `spread_vines` a vine stays alone.
+#[test]
+fn vines_spread_only_with_their_rule() {
+    let vine = Block::VINE.default_state();
+    let vine = vine.set(properties::NORTH, true).expect("north");
+    for spread in [false, true] {
+        // A wall of stone behind the vine, and room under it.
+        let wall = (-3..=3).flat_map(|x| {
+            let stone = Block::STONE.default_state();
+            (1..=6).map(move |y| ([8 + x, Y + y, 7], stone))
+        });
+        let mut edits: Vec<_> = wall.collect();
+        edits.push(([8, Y + 4, 8], vine));
+        let mut game = world_of(GameType::Creative, &edits).0;
+        game.set_vine_spread(spread);
+        game.set_random_tick_speed(4096);
+        for _ in 0..100 {
+            game.tick();
+        }
+        let cells = (-3..=3).flat_map(|x| (1..=6).map(move |y| [8 + x, Y + y, 8]));
+        let vines = cells.filter(|&[x, y, z]| {
+            let state = game.chunks.block_state(x, y, z).unwrap();
+            state.block() == Block::VINE
+        });
+        let vines = vines.count();
+        assert_eq!(vines > 1, spread, "{vines}");
     }
 }

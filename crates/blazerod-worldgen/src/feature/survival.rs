@@ -115,7 +115,7 @@ fn face_parts(state: BlockState, face: usize) -> impl Iterator<Item = [f64; 4]> 
 
 /// `MultifaceBlock.canAttachTo`: the face of the support shape or that of the collision
 /// shape is full. Leaves have only the second.
-pub(super) fn can_attach_to(state: BlockState, face: usize) -> bool {
+pub fn can_attach_to(state: BlockState, face: usize) -> bool {
     sturdy(state, face, FULL) || face_is_full(state, face)
 }
 

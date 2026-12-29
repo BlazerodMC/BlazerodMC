@@ -30,7 +30,7 @@ fn changed(change: Change) -> GameRules {
 #[test]
 fn each_rule_is_read_under_its_name() {
     assert_eq!(read(&[]), GameRules::default());
-    let flags: [(&str, i8, Change); 11] = [
+    let flags: [(&str, i8, Change); 12] = [
         ("advance_time", 0, |r| r.advance_time = false),
         ("advance_weather", 0, |r| r.advance_weather = false),
         ("block_drops", 0, |r| r.block_drops = false),
@@ -47,6 +47,7 @@ fn each_rule_is_read_under_its_name() {
         ("player_movement_check", 0, |r| {
             r.player_movement_check = false;
         }),
+        ("spread_vines", 0, |r| r.spread_vines = false),
         ("water_source_conversion", 0, |r| {
             r.water_source_conversion = false;
         }),

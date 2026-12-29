@@ -24,6 +24,8 @@ pub(super) struct RandomTicks {
     speed: u32,
     /// The `max_snow_accumulation_height` game rule.
     pub(super) snow_height: u8,
+    /// The game rule `spread_vines`.
+    spread_vines: bool,
     /// `Level.randValue`: the positions have their own generator.
     position: i32,
 }
@@ -33,6 +35,7 @@ impl RandomTicks {
         Self {
             speed: DEFAULT_SPEED,
             snow_height: 1,
+            spread_vines: true,
             position: seed,
         }
     }
@@ -53,6 +56,16 @@ impl Game {
     /// The game rule `random_tick_speed`: the draws in each section, 0 to stop them.
     pub fn set_random_tick_speed(&mut self, speed: u32) {
         self.random_ticks.speed = speed.min(MAX_SPEED);
+    }
+
+    /// The game rule `spread_vines`: without it no vine draws anything.
+    pub fn set_vine_spread(&mut self, spread: bool) {
+        self.random_ticks.spread_vines = spread;
+    }
+
+    #[must_use]
+    pub fn vine_spread(&self) -> bool {
+        self.random_ticks.spread_vines
     }
 
     #[must_use]
@@ -131,6 +144,9 @@ impl Game {
         }
         if state.block().random_tick() == "SaplingBlock" {
             return self.tick_sapling(pos, state);
+        }
+        if state.block() == blazerod_data::Block::VINE && !self.random_ticks.spread_vines {
+            return;
         }
         let Some(heights) = self.chunks.heights(pos) else {
             return;

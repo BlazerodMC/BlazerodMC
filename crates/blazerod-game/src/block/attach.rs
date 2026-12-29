@@ -12,6 +12,7 @@ use super::family::with;
 use super::fire;
 use super::growing;
 use super::speleothem;
+use super::vine;
 use super::{Direction, Refusal};
 use crate::collision::BlockView;
 
@@ -78,6 +79,7 @@ pub(super) fn survives<V: BlockView>(
                     || full()
                     || below.block() == state.block() && below.get(properties::LAYERS) == Some(8))
         }
+        "VineBlock" => vine::holds(vine::updated(world, pos, state)?),
         "ChorusFlowerBlock" => chorus::flower_survives(world, pos)?,
         "ChorusPlantBlock" => chorus::plant_survives(world, pos)?,
         "FireBlock" | "SoulFireBlock" => fire::survives(world, pos, state)?,
