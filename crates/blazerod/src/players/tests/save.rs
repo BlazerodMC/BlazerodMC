@@ -12,6 +12,7 @@ use super::*;
 use crate::light::Light;
 
 mod arrived_light;
+mod save_off;
 
 const BOTTOM: (i32, i32, i32) = (0, world::MIN_Y, 0);
 

@@ -784,6 +784,8 @@ impl Players {
         // As `MinecraftServer.stopServer`, the players' files first: a kill in between leaves what
         // one of them took from a chest or from the ground in both places rather than in none.
         self.storage.wait();
+        // `stopServer` turns saving back on.
+        self.saver.hold(false);
         // What the light thread has answered by now: those chunks are then written once, with
         // their light, and those it found outdated are on disk before the wait.
         let applied = self.light.applied();
@@ -798,6 +800,7 @@ impl Players {
         self.write_entities();
         self.save_level();
         self.save_sequences();
+        self.save_border();
         self.save_world_state();
         #[cfg(test)]
         if let Some(look) = self.before_the_light.take() {
@@ -884,8 +887,14 @@ impl Players {
     }
 
     /// `MinecraftServer.autoSave`: every player, every changed chunk and `level.dat`, only
-    /// handed to the file threads.
+    /// handed to the file threads. After `save-off`, the chunks are held by their writer,
+    /// and neither the entities nor the border are saved.
     pub fn save(&mut self) {
+        self.save_everything(self.game.saves_world());
+    }
+
+    /// `saveEverything`, `level` being false to leave out what `save-off` does.
+    fn save_everything(&mut self, level: bool) {
         for (uuid, name, player) in self.game.save_players() {
             self.storage.save(uuid, name, player);
         }
@@ -893,21 +902,32 @@ impl Players {
         // the tick.
         self.written = Some(self.storage.written());
         self.save_chunks();
+        // The writer holds them back by itself after `save-off`.
         let (chunks, time) = self.game.take_changed_chunks(Instant::now());
         self.hand_over(chunks, time);
-        self.game.save_entities();
+        if level {
+            self.game.save_entities();
+        }
+        // Also what unloading asked, which `save-off` leaves to be written.
         self.write_entities();
         self.save_level();
         self.save_sequences();
+        if level {
+            self.save_border();
+        }
         self.save_world_state();
         // `saveEverything`.
         self.disk.check();
     }
 
-    fn save_world_state(&mut self) {
+    fn save_border(&mut self) {
         if let Some(data) = self.game.take_border() {
             self.storage.save_border(data);
         }
+    }
+
+    /// The saved data of the server, not of a level.
+    fn save_world_state(&mut self) {
         self.storage.save_clocks(self.game.clocks());
         self.storage.save_weather(self.game.weather());
         if let Some(data) = self.game.take_game_rules() {
@@ -970,8 +990,10 @@ impl Players {
     }
 
     /// What commands leave to the server: who they put out, at once as vanilla's
-    /// `disconnect`, the game mode of who arrives and `save-all`.
+    /// `disconnect`, the game mode of who arrives, `save-off`, `save-on` and `save-all`.
     fn after_commands(&mut self, output: &mut ConsoleOutput) {
+        // From here on the chunks stay in memory, where vanilla does not unload them.
+        self.saver.hold(!self.game.saves_world());
         for (id, reason) in self.game.take_dismissed() {
             self.put_out(id, reason);
         }
@@ -997,7 +1019,8 @@ impl Players {
             self.entity_files.flush();
             self.take_entities_read();
         }
-        self.save();
+        self.save_everything(true);
+        self.saver.write_held();
         // What is still held back is in a chunk which cannot be read, where vanilla waits for
         // ever.
         let written = !flush || self.flush_disk() && !self.game.entities_held_back();

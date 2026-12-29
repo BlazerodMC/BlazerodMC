@@ -1268,6 +1268,35 @@ fn chunks_saved_together_are_written_and_leave_no_journal() {
     assert!(chunks.iter().all(|chunk| !chunk.is_unsaved()));
 }
 
+/// Held, the writer keeps single chunks and groups alike until it is released; what it was
+/// told of before is written.
+#[test]
+fn a_held_writer_keeps_what_it_is_told_until_released() {
+    let flat = Flat::new("save-held");
+    let mut saver = flat.saver();
+    saver.save(vec![flat.changed(THIRD, Block::GLASS)], 7);
+    saver.hold(true);
+    saver.save(vec![flat.changed(POS, Block::GLASS)], 8);
+    saver.save_together(flat.gold(&[OTHER, FAR]), 8, None);
+    saver.settle();
+    assert!(flat.stored(THIRD).is_some());
+    assert_eq!(flat.waiting(), 3);
+    assert!(
+        [POS, OTHER, FAR]
+            .into_iter()
+            .all(|pos| flat.stored(pos).is_none())
+    );
+    saver.hold(false);
+    saver.settle();
+    assert_eq!(flat.waiting(), 0);
+    assert!(
+        [POS, OTHER, FAR]
+            .into_iter()
+            .all(|pos| flat.stored(pos).is_some())
+    );
+    saver.close();
+}
+
 /// All or nothing protects against a kill: a chunk the disk refuses waits alone.
 #[test]
 fn a_refused_chunk_of_a_group_waits_alone() {

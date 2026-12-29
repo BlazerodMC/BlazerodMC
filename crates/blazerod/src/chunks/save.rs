@@ -1,6 +1,7 @@
 //! The changed chunks, written to the region files on a thread of their own. The tick only
 //! hands them over: they stay in [`Source`] until they are on disk, so that a chunk asked
 //! again is never read older than it was let go, and a failed write loses nothing.
+//! Between `save-off` and `save-on` the writer is held: what it is told of stays there.
 
 use std::collections::HashSet;
 use std::fs;
@@ -40,9 +41,16 @@ enum Job {
     Write(ChunkPos),
     /// A group with these chunks is in [`Source::together`].
     Together(Vec<ChunkPos>),
+    /// From here on, keeps what it is told of; or writes it and goes on.
+    Hold(bool),
+    /// Writes what is kept, and goes on keeping.
+    WriteHeld,
     /// Tries what was refused once more, then says whether the disk took these chunks,
     /// those waiting when the flush was asked.
     Flush(Vec<ChunkPos>, mpsc::Sender<bool>),
+    /// Answered once what was told before is done.
+    #[cfg(test)]
+    Settle(mpsc::Sender<()>),
 }
 
 /// See [`Saver::handle`].
@@ -69,6 +77,8 @@ pub struct Saver {
     source: Arc<Source>,
     jobs: mpsc::Sender<Job>,
     thread: JoinHandle<()>,
+    /// What the writer was last told of [`Self::hold`].
+    holds: bool,
     /// Whether the files are written with `sync`.
     #[cfg(test)]
     pub syncs: bool,
@@ -105,6 +115,7 @@ impl Saver {
             pois: poi::Pois::new(source.folder.with_file_name("poi"), compression, sync),
             copied: HashSet::new(),
             failed: HashSet::new(),
+            held: None,
             retry,
             last_wait,
         };
@@ -117,6 +128,7 @@ impl Saver {
             source: source.clone(),
             jobs,
             thread,
+            holds: false,
             #[cfg(test)]
             syncs,
         })
@@ -161,6 +173,28 @@ impl Saver {
     pub fn save_after(&self, chunks: Vec<Arc<LoadedChunk>>, time: i64, players: Option<&Written>) {
         self.source.time.store(time, Ordering::Relaxed);
         self.handle().save(chunks, time, players);
+    }
+
+    /// Whether what is handed over from now on, by any thread, stays unwritten until
+    /// released or [`Self::write_held`]: it is read back from memory meanwhile. What was
+    /// handed over before is written. [`Self::close`] writes everything.
+    pub fn hold(&mut self, hold: bool) {
+        if std::mem::replace(&mut self.holds, hold) != hold {
+            let _ = self.jobs.send(Job::Hold(hold));
+        }
+    }
+
+    /// Has written what is held back now.
+    pub fn write_held(&self) {
+        let _ = self.jobs.send(Job::WriteHeld);
+    }
+
+    /// Returns once the writer has done what it was told before, which writes nothing more.
+    #[cfg(test)]
+    pub fn settle(&self) {
+        let (done, told) = mpsc::channel();
+        let _ = self.jobs.send(Job::Settle(done));
+        let _ = told.recv();
     }
 
     /// Hands chunks to the writer from another thread. It is to be dropped before
@@ -215,6 +249,8 @@ struct Writer {
     copied: HashSet<(i32, i32)>,
     /// The chunks to try again.
     failed: HashSet<ChunkPos>,
+    /// While held, what is left to write ([`Saver::hold`]).
+    held: Option<HashSet<ChunkPos>>,
     retry: Duration,
     last_wait: Duration,
 }
@@ -236,7 +272,8 @@ impl Writer {
         loop {
             let job = if let Some(job) = next.take() {
                 Ok(job)
-            } else if self.failed.is_empty() {
+            // No try either while held.
+            } else if self.failed.is_empty() || self.held.is_some() {
                 queue.recv().map_err(|_| RecvTimeoutError::Disconnected)
             } else {
                 queue.recv_timeout(retry_at.saturating_duration_since(Instant::now()))
@@ -259,12 +296,27 @@ impl Writer {
                                     Err(_) => break,
                                 }
                             }
-                            self.write_all(&positions);
+                            match &mut self.held {
+                                Some(held) => held.extend(positions),
+                                None => self.write_all(&positions),
+                            }
                         }
-                        Job::Together(chunks) => {
-                            self.write_groups(chunks.into_iter().collect());
+                        Job::Together(chunks) => match &mut self.held {
+                            Some(held) => held.extend(chunks),
+                            None => self.write_groups(chunks.into_iter().collect()),
+                        },
+                        Job::Hold(true) => {
+                            self.held.get_or_insert_default();
                         }
+                        Job::Hold(false) => {
+                            self.write_held();
+                            self.held = None;
+                        }
+                        Job::WriteHeld => self.write_held(),
+                        #[cfg(test)]
+                        Job::Settle(done) => drop(done.send(())),
                         Job::Flush(waiting, done) => {
+                            self.write_held();
                             self.write_groups(waiting.iter().copied().collect());
                             for pos in self.failed.clone() {
                                 self.write(pos);
@@ -277,7 +329,7 @@ impl Writer {
                 Err(RecvTimeoutError::Disconnected) => break,
                 Err(RecvTimeoutError::Timeout) => {}
             }
-            if !self.failed.is_empty() && Instant::now() >= retry_at {
+            if self.held.is_none() && !self.failed.is_empty() && Instant::now() >= retry_at {
                 for pos in self.failed.clone() {
                     self.write(pos);
                 }
@@ -291,8 +343,21 @@ impl Writer {
         self.finish();
     }
 
+    /// Writes what [`Saver::hold`] kept back, in batches.
+    fn write_held(&mut self) {
+        let Some(held) = &mut self.held else {
+            return;
+        };
+        let positions: Vec<_> = std::mem::take(held).into_iter().collect();
+        self.write_groups(positions.iter().copied().collect());
+        for batch in positions.chunks(BATCH) {
+            self.write_all(batch);
+        }
+    }
+
     /// What is left is tried a few times more, then reported as lost.
     fn finish(mut self) {
+        self.write_held();
         for attempt in 0..LAST_TRIES {
             let left: Vec<_> = self.source.unsaved().keys().copied().collect();
             if left.is_empty() {
