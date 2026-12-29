@@ -1149,7 +1149,7 @@ fn replay(variable: &str, vectors: &str) -> usize {
                 } else {
                     in_chest(chest, &stacks)
                 };
-                inventory.table = table;
+                inventory.bench = table.then_some(Bench::Table);
                 state = Some((inventory, who, all.collect()));
             }
             Some(step @ ("O" | "X")) => {
@@ -1178,7 +1178,7 @@ fn replay(variable: &str, vectors: &str) -> usize {
                 let dropped = if step == "X" {
                     let dropped = inventory.put_away(who.selected);
                     // The vectors go on with the same menu.
-                    inventory.table = table;
+                    inventory.bench = table.then_some(Bench::Table);
                     dropped
                 } else {
                     let mut number = || words.next().unwrap().parse::<i16>().unwrap();

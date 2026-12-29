@@ -1,6 +1,7 @@
 //! Packets of the `play` state on joining the game. Bytes written by the vanilla 26.4.1 codecs
 //! (`GameProtocols`), run by a Java program outside the repository from the same values.
 
+use blazerod_data::Item;
 use blazerod_protocol::commands::{Commands, Node};
 use blazerod_protocol::common::clientbound as common;
 use blazerod_protocol::ping::PongResponse;
@@ -138,7 +139,19 @@ fn entry_packets_match_vanilla() {
         "89010000",
         C::UpdateRecipes(UpdateRecipes {
             item_sets: Nothing,
-            stonecutter_recipes: Nothing,
+            stonecutter_recipes: List(Vec::new()),
+        }),
+    );
+    // One recipe: an ingredient of one item (its number plus one), then an `item_stack` display
+    // of two of item 3, without components.
+    check(
+        "8901000102010503020000",
+        C::UpdateRecipes(UpdateRecipes {
+            item_sets: Nothing,
+            stonecutter_recipes: List(vec![StonecutterRecipe {
+                ingredient: vec![Item::from_id(1).unwrap()],
+                result: ItemStack::new(Item::from_id(3).unwrap(), 2),
+            }]),
         }),
     );
     check(

@@ -146,6 +146,24 @@ impl Playing {
         self.body.equipment.refresh();
     }
 
+    /// `handleContainerButtonClick`: only the open window hears it, and a window has its
+    /// buttons only while it is valid.
+    pub(super) fn container_button(&mut self, chunks: &LoadedChunks, container: i32, button: i32) {
+        self.acted();
+        // The inventory's window, 0, has no button.
+        if container == 0
+            || container != self.window_id()
+            || self.player.game_mode == GameType::Spectator
+            || !self.window_valid(chunks)
+        {
+            return;
+        }
+        if self.player.inventory_mut().press_button(button) {
+            self.body.equipment.touch();
+            self.body.equipment.refresh();
+        }
+    }
+
     /// `handleContainerClose`, whatever the window the packet names: the cursor and the
     /// crafting grid go back into the inventory.
     pub(super) fn close_container(&mut self) {

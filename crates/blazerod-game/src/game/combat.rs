@@ -28,8 +28,8 @@ const REACH_LEEWAY: f64 = 3.0;
 const CHARGE_LEEWAY: f64 = 5.0;
 /// What a game mode of creative adds to the reach on entities.
 const CREATIVE_REACH: f64 = 2.0;
-/// The knockback of any hit which has one.
-const HURT_KNOCKBACK: f64 = 0.4;
+/// The knockback of any hit which has one: a 32 bit number in vanilla.
+const HURT_KNOCKBACK: f64 = 0.4_f32 as f64;
 const INVALID_TARGET: &str = "multiplayer.disconnect.invalid_entity_attacked";
 
 /// The charge of the attacks of a player, which grows with the ticks since the latest one.

@@ -553,3 +553,13 @@ fn a_fall_after_a_hit_names_who_pushed() {
     assert_eq!(key(&message), "death.fell.assist");
     assert_eq!(argument(&message, 1), "p1");
 }
+
+#[test]
+fn the_knockback_of_a_hit_is_the_32_bit_one_of_vanilla() {
+    let (mut game, _, victim) = duel();
+    let west = [EAST[0] - 1.0, FLOOR, EAST[2]];
+    game.default_knockback(victim, Some(west));
+    let thrown = game.players[&victim].body.velocity;
+    // Sideways as widened, upward held by a 64 bit bound.
+    assert_eq!(thrown, [f64::from(0.4_f32), 0.4, 0.0]);
+}

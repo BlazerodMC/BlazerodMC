@@ -54,6 +54,16 @@ pub struct CookingRecipe {
     pub time: i32,
 }
 
+/// A recipe of the stonecutter (`StonecutterRecipe`): one item of `ingredient` gives `count` times
+/// `result`. [`STONECUTTING`] is in the order of the buttons.
+#[derive(Debug)]
+pub struct StonecuttingRecipe {
+    pub name: &'static str,
+    pub ingredient: Ingredient,
+    pub result: Item,
+    pub count: u8,
+}
+
 /// The ticks of the `burn_time` provider `name` in a furnace, or with `fast_cooking` in a blast
 /// furnace or a smoker. `None`: not one of the fuel providers.
 #[must_use]
