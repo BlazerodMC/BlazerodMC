@@ -1028,3 +1028,13 @@ At view distance 32 (3,725 chunks, a join then a flight of 20 s), measured on a 
 | World size | 58.1 / 58.5 / 58.3 MB | 61.6 / 61.7 / 61.7 MB |
 
 A sector which a batch frees is only free once the headers of that batch are on disk, so the chunks of a batch go to other sectors: hence the larger worlds. It does not add up: over 256 chunks of two sectors written six times in batches of 64, the region file takes 513 sectors after the first round and 641 from the second on (515 when each write publishes itself): one batch of free sectors, used again each time (`a_file_written_over_and_over_by_batches_stops_growing`). After a join the last batches leave holes with nothing to fill them yet, which is the 24 % at view distance 10.
+
+### Release of the chunks held by save-off (#255)
+
+A square of flat chunks, one decoration of 3x3 chunks per inner chunk, handed over while saving is off, then released by `save-on`: time until all is on disk, and the largest journal. Reference machine, release builds, one `slot.py quiet` run (processor 7 % busy before, 9 % after), before and after alternated, three rounds. No `sync`. Before is the first version of `save-off`, which released everything as one group.
+
+| Chunks | Before | After | Largest journal, before | after |
+|---|---|---|---|---|
+| 900 | 90 / 98 / 108 ms | 94 / 110 / 98 ms (within noise) | 5.2 MiB | 1.5 MiB |
+| 3,600 | 0.51 / 0.51 / 0.55 s | 0.33 / 0.36 / 0.34 s | 21 MiB | 1.5 MiB |
+| 14,400 | 4.64 / 4.61 / 4.71 s | 1.27 / 1.45 / 1.32 s | 84 MiB | 1.5 MiB |
