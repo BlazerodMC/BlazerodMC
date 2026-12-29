@@ -348,13 +348,12 @@ impl LoadedChunks {
             x: x >> 4,
             z: z >> 4,
         };
-        let old = self.set_block(pos, (x & 15, y, z & 15), state)?;
+        // Nothing for a state which is there already: nothing was placed.
+        self.set_block(pos, (x & 15, y, z & 15), state)?;
         if flags & UPDATE_CLIENTS != 0 {
             self.block_changes.push([x, y, z]);
         }
-        if old != state
-            && let Some((event, data)) = crate::block::placed_event(&*self, [x, y, z], state)
-        {
+        if let Some((event, data)) = crate::block::placed_event(&*self, [x, y, z], state) {
             self.level_events.push(([x, y, z], event, data));
         }
         // `onPlace`, which may write another block in its place: what is returned stands.
