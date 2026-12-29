@@ -784,8 +784,6 @@ impl Players {
         // As `MinecraftServer.stopServer`, the players' files first: a kill in between leaves what
         // one of them took from a chest or from the ground in both places rather than in none.
         self.storage.wait();
-        // `stopServer` turns saving back on.
-        self.saver.hold(false);
         // What the light thread has answered by now: those chunks are then written once, with
         // their light, and those it found outdated are on disk before the wait.
         let applied = self.light.applied();
@@ -796,6 +794,9 @@ impl Players {
         self.save_chunks();
         let (chunks, time) = self.game.take_chunks_before_light(Instant::now());
         self.hand_over(chunks, time);
+        // `stopServer` turns saving back on. Only now, so that what players changed and is
+        // still loaded leaves with the rest of it, before the new terrain.
+        self.saver.hold(false);
         self.game.release_entities();
         self.write_entities();
         self.save_level();
@@ -969,10 +970,12 @@ impl Players {
     /// A tick of the game; not called while paused.
     pub fn tick(&mut self) {
         self.game.tick();
-        let free = ACTIVE_WRITES.saturating_sub(self.saver.pending());
-        let max = SAVES_PER_TICK.min(free);
-        let (chunks, time) = self.game.take_due_chunks(Instant::now(), max);
-        self.hand_over(chunks, time);
+        // `ChunkMap.tick` saves nothing eagerly after `save-off`.
+        if self.game.saves_world() {
+            let max = SAVES_PER_TICK.min(self.saver.room(ACTIVE_WRITES));
+            let (chunks, time) = self.game.take_due_chunks(Instant::now(), max);
+            self.hand_over(chunks, time);
+        }
         // One packet a tick, whatever failed since the last one.
         if self.disk.take_warnings() > 0 {
             self.game.warn_low_disk_space();

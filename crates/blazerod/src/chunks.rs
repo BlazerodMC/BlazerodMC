@@ -59,6 +59,9 @@ pub struct Source {
     /// The groups of `unsaved` to be written as one which the writer has not taken yet.
     /// Locked before `unsaved`.
     together: Mutex<Vec<HashSet<ChunkPos>>>,
+    /// The most chunks written under one journal so far.
+    #[cfg(test)]
+    largest: AtomicUsize,
     /// The chunks whose making panics.
     #[cfg(test)]
     pub panics: Mutex<std::collections::HashSet<ChunkPos>>,
@@ -92,6 +95,8 @@ impl Source {
             copying: Mutex::new(()),
             unsaved: Mutex::default(),
             together: Mutex::default(),
+            #[cfg(test)]
+            largest: AtomicUsize::default(),
             refused: AtomicUsize::new(0),
             #[cfg(test)]
             panics: Mutex::default(),

@@ -107,8 +107,7 @@ impl Saver {
             journals: journals.to_path_buf(),
             compression,
             sync,
-            groups: Vec::new(),
-            next_group: 0,
+            groups: together::Groups::default(),
             told_apart: false,
             told: HashSet::new(),
             regions,
@@ -148,18 +147,27 @@ impl Saver {
         holds.recv().expect("the lock is held");
     }
 
+    /// How many more writes there is room for, `most` at most being under way.
+    pub fn room(&self, most: usize) -> usize {
+        most.saturating_sub(self.under_way(most))
+    }
+
     /// The writes under way of what the game changed: handed over, not on disk yet and not
     /// refused by it. Those of the generation are apart, or a flight would keep what
     /// players build from being saved.
     /// Those refused are not counted, or a few bad files would stop all the other writes.
-    pub fn pending(&self) -> usize {
+    /// Counted up to `most`, to stop the walk there: a release leaves many waiting.
+    fn under_way(&self, most: usize) -> usize {
         let refused = self.source.refused.load(Ordering::Relaxed);
         let unsaved = self.source.unsaved();
-        let played = unsaved
-            .values()
-            .filter(|(.., generated)| !generated)
-            .count();
-        played.saturating_sub(refused)
+        let played = unsaved.values().filter(|(.., generated)| !generated);
+        let counted = played.take(refused.saturating_add(most)).count();
+        counted.saturating_sub(refused)
+    }
+
+    #[cfg(test)]
+    pub fn pending(&self) -> usize {
+        self.under_way(usize::MAX)
     }
 
     /// [`Self::save_after`] with no player file to wait for.
@@ -235,9 +243,8 @@ struct Writer {
     journals: PathBuf,
     compression: Compression,
     sync: bool,
-    /// The chunks to be written as one, not tried yet. No chunk is in two of them.
-    groups: Vec<together::Group>,
-    next_group: u64,
+    /// The chunks to be written as one, not tried yet.
+    groups: together::Groups,
     /// Whether it was said that a group was written chunk by chunk.
     told_apart: bool,
     /// The refused chunks which were said.
@@ -303,7 +310,7 @@ impl Writer {
                         }
                         Job::Together(chunks) => match &mut self.held {
                             Some(held) => held.extend(chunks),
-                            None => self.write_groups(chunks.into_iter().collect()),
+                            None => self.write_groups(chunks),
                         },
                         Job::Hold(true) => {
                             self.held.get_or_insert_default();
@@ -317,7 +324,7 @@ impl Writer {
                         Job::Settle(done) => drop(done.send(())),
                         Job::Flush(waiting, done) => {
                             self.write_held();
-                            self.write_groups(waiting.iter().copied().collect());
+                            self.write_groups(waiting.iter().copied());
                             for pos in self.failed.clone() {
                                 self.write(pos);
                             }
@@ -343,15 +350,23 @@ impl Writer {
         self.finish();
     }
 
-    /// Writes what [`Saver::hold`] kept back, in batches.
+    /// Writes what [`Saver::hold`] kept back, in batches: what players changed first, so
+    /// that a kill meanwhile loses new terrain before what was built.
     fn write_held(&mut self) {
         let Some(held) = &mut self.held else {
             return;
         };
-        let positions: Vec<_> = std::mem::take(held).into_iter().collect();
-        self.write_groups(positions.iter().copied().collect());
-        for batch in positions.chunks(BATCH) {
-            self.write_all(batch);
+        let held = std::mem::take(held);
+        let unsaved = self.source.unsaved();
+        let played = |pos: &ChunkPos| unsaved.get(pos).is_some_and(|(.., generated)| !generated);
+        let (played, generated): (Vec<_>, Vec<_>) = held.into_iter().partition(played);
+        drop(unsaved);
+        for positions in [played, generated] {
+            // Those of no group, then the groups which hold the others.
+            for batch in positions.chunks(BATCH) {
+                self.write_all(batch);
+            }
+            self.write_groups(positions);
         }
     }
 
@@ -366,7 +381,7 @@ impl Writer {
             if attempt > 0 {
                 thread::sleep(self.last_wait);
             }
-            self.write_groups(left.iter().copied().collect());
+            self.write_groups(left.iter().copied());
             for pos in left {
                 self.write(pos);
             }
@@ -395,8 +410,7 @@ impl Writer {
         if entries.len() < 2 {
             entries.iter().for_each(|&(pos, _)| self.write(pos));
         } else {
-            let id = self.next_group;
-            self.next_group += 1;
+            let id = self.groups.id();
             self.write_as_one(id, entries);
             self.count_refused();
         }
