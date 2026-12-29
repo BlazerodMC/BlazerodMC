@@ -8,6 +8,7 @@ use blazerod_protocol::play::clientbound::StonecutterRecipe;
 use blazerod_protocol::play::item::ItemStack;
 
 use super::crafting::{CUTTER, GRIDS};
+use super::loom::Loom;
 use super::{Inventory, MENU_SLOTS, Slot};
 use crate::crafting::stack;
 
@@ -39,11 +40,16 @@ pub(crate) enum Bench {
     Smithing {
         taken: u8,
     },
+    Loom(Loom),
 }
 
 impl Bench {
     pub(crate) fn stonecutter() -> Self {
         Self::Stonecutter(Cutter::default())
+    }
+
+    pub(crate) fn loom() -> Self {
+        Self::Loom(Loom::default())
     }
 
     /// Its place in [`GRIDS`].
@@ -52,6 +58,7 @@ impl Bench {
             Self::Table => super::crafting::TABLE,
             Self::Stonecutter(_) => CUTTER,
             Self::Smithing { .. } => super::crafting::SMITHY,
+            Self::Loom(_) => super::crafting::LOOM,
         }
     }
 }
@@ -132,6 +139,9 @@ impl Inventory {
     /// `clickMenuButton`: the button names a recipe of the input. True if the choice changed; any
     /// other number changes nothing.
     pub(crate) fn press_button(&mut self, button: i32) -> bool {
+        if let Some(Bench::Loom(_)) = self.bench {
+            return self.press_pattern(button);
+        }
         let Some(cutter) = self.cutter() else {
             return false;
         };
@@ -149,11 +159,13 @@ impl Inventory {
     }
 
     /// The data slot of the open menu: the button pressed, -1 for none, or whether the smithing
-    /// table has no recipe for its inputs. `None` without such a window.
+    /// table has no recipe for its inputs.
+    /// `None` without such a window.
     pub(crate) fn data_slot(&self) -> Option<i16> {
         match self.bench? {
             Bench::Stonecutter(cutter) => Some(cutter.selected.map_or(-1, |place| place as i16)),
             Bench::Smithing { .. } => Some(self.smithing_error().into()),
+            Bench::Loom(loom) => Some(self.chosen_pattern(loom)),
             Bench::Table => None,
         }
     }

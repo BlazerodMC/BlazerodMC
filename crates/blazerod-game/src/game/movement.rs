@@ -224,7 +224,10 @@ impl Game {
         // What builds a result waits once this tick has built enough of them.
         let builds = matches!(
             input,
-            Input::Click { .. } | Input::CreativeSlot(..) | Input::UseItemOn { .. }
+            Input::Click { .. }
+                | Input::ContainerButton { .. }
+                | Input::CreativeSlot(..)
+                | Input::UseItemOn { .. }
         );
         if builds && playing.built() >= BUILD_BUDGET {
             return true;
