@@ -86,7 +86,7 @@
 | GEN-0082 | `random_neighbor_spread` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0083 | `random_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
 | GEN-0084 | `replace_single_block` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
-| GEN-0085 | `root_system` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0085 | `root_system` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `azaleas_match_vanilla` |
 | GEN-0086 | `scattered_ore` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
 | GEN-0087 | `sculk_patch` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0088 | `sequence` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
@@ -161,7 +161,7 @@
 | GEN-0157 | `rarity_filter` placement modifier | reports/registries.json (worldgen/placement_modifier_type) | #199 | done | #584 | `placements_match_vanilla` |
 | GEN-0158 | `surface_relative_threshold_filter` placement modifier | reports/registries.json (worldgen/placement_modifier_type) | #199 | done | #584 | `placements_match_vanilla` |
 | GEN-0159 | `surface_water_depth_filter` placement modifier | reports/registries.json (worldgen/placement_modifier_type) | #199 | done | #584 | `placements_match_vanilla` |
-| GEN-0160 | `bending_trunk_placer` trunk | reports/registries.json (worldgen/trunk_placer_type) | #199 | todo | | |
+| GEN-0160 | `bending_trunk_placer` trunk | reports/registries.json (worldgen/trunk_placer_type) | #199 | done | | `azaleas_match_vanilla` |
 | GEN-0161 | `cherry_trunk_placer` trunk | reports/registries.json (worldgen/trunk_placer_type) | #199 | done | | `trees_match_vanilla` |
 | GEN-0162 | `dark_oak_trunk_placer` trunk | reports/registries.json (worldgen/trunk_placer_type) | #199 | done | | `trees_match_vanilla` |
 | GEN-0163 | `fancy_trunk_placer` trunk | reports/registries.json (worldgen/trunk_placer_type) | #199 | done | | `trees_match_vanilla` |
@@ -181,7 +181,7 @@
 | GEN-0177 | `mega_pine_foliage_placer` foliage | reports/registries.json (worldgen/foliage_placer_type) | #200 | done | | `trees_match_vanilla` |
 | GEN-0178 | `pine_foliage_placer` foliage | reports/registries.json (worldgen/foliage_placer_type) | #200 | done | | `trees_match_vanilla` |
 | GEN-0179 | `poplar_foliage_placer` foliage | reports/registries.json (worldgen/foliage_placer_type) | #200 | done | | `trees_match_vanilla` |
-| GEN-0180 | `random_spread_foliage_placer` foliage | reports/registries.json (worldgen/foliage_placer_type) | #200 | todo | | |
+| GEN-0180 | `random_spread_foliage_placer` foliage | reports/registries.json (worldgen/foliage_placer_type) | #200 | done | | `azaleas_match_vanilla` |
 | GEN-0181 | `spruce_foliage_placer` foliage | reports/registries.json (worldgen/foliage_placer_type) | #200 | done | | `trees_match_vanilla` |
 | GEN-0182 | `mangrove_root_placer` roots | reports/registries.json (worldgen/root_placer_type) | #200 | todo | | |
 | GEN-0183 | `alter_ground` tree decorator | reports/registries.json (worldgen/tree_decorator_type) | #200 | done | | `trees_match_vanilla` |
