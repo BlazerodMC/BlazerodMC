@@ -286,7 +286,7 @@ fn what_is_left_out_of_a_table_window_is_told_by_the_slots_of_the_inventory() {
         *slot = custom(100_000);
     }
     let (_, _, own) = inventory.fitted_menu().unwrap();
-    inventory.table = true;
+    inventory.bench = Some(Bench::Table);
     let (items, _, table) = inventory.fitted_menu().unwrap();
     assert!(own != 0);
     assert_eq!(table.count_ones(), own.count_ones());

@@ -33,7 +33,7 @@ use blazerod_world::save::{Difficulty, GameType, Spawn};
 use crate::chunk_tickets::ChunkTickets;
 use crate::collision::Collider;
 use crate::entity_data::SHIFT;
-use crate::inventory::{Creative, Originals};
+use crate::inventory::{Creative, Originals, recipes_sent};
 use crate::loaded_chunks::{LoadedChunk, LoadedChunks, Loading};
 use crate::player::Player;
 use crate::player_chunks::PlayerChunks;
@@ -200,6 +200,11 @@ pub enum Input {
         slot: i16,
         button: i8,
         input: ContainerInput,
+    },
+    /// `container_button_click`: a button of the window `container`.
+    ContainerButton {
+        container: i32,
+        button: i32,
     },
     /// `container_close`.
     CloseContainer,
@@ -536,6 +541,9 @@ impl Playing {
                 let built = self.built();
                 self.container_click(terrain.chunks, container, slot, button, input);
                 self.charge_builds(built, terrain.load);
+            }
+            Input::ContainerButton { container, button } => {
+                self.container_button(terrain.chunks, container, button);
             }
             Input::CloseContainer => self.close_container(),
             Input::CreativeSlot(slot, stack) => {
@@ -1126,7 +1134,7 @@ impl Game {
         // Recipes, commands and book: their empty form (#103, #307).
         playing.send(&Clientbound::UpdateRecipes(packets::UpdateRecipes {
             item_sets: packets::Nothing,
-            stonecutter_recipes: packets::Nothing,
+            stonecutter_recipes: recipes_sent(),
         }));
         self.send_permissions(id, playing);
         let closed = packets::BookSettings {
@@ -1237,6 +1245,7 @@ impl Game {
         playing.input(input, terrain)?;
         if click {
             self.keep_containers(id);
+            self.sound_of_cut(id);
         }
         self.settle_openers(id);
         self.land(id);

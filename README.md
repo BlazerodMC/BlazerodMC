@@ -28,7 +28,7 @@ BlazerodMC is a blazing fast Minecraft: Java Edition 26.4.1 server, written from
 | **Connection** | Online and offline login, encryption, signed chat, resource pack, RCON, query | |
 | **World** | Flat worlds, noise terrain with biomes, caves, ores, plants, most trees, snow and ice, lakes, light, saving, reading of vanilla 26.4.1 worlds and their world border, rain and thunder | Some trees; most structures (swamp huts, desert pyramids and buried treasures are built, their chests cannot be opened yet); Nether and End |
 | **Blocks** | Placing and breaking with drops, doors, buttons, crops, bamboo, kelp and vines, chorus, amethyst, leaves, ice and snow which form and melt, fire, water and lava, sponges, cauldrons, beds | Redstone, pistons |
-| **Inventory** | Crafting, chests, barrels, furnaces, creative menu | Other workstations |
+| **Inventory** | Crafting, stonecutter, chests, barrels, furnaces, creative menu | Other workstations |
 | **Player** | Hunger, falls, drowning, fire, lava, cactus and powder snow, armor, death and respawn, experience, sleeping, effects of food, drinks and potions | Combat, splash potions and brewing |
 | **Creatures** | Items and experience orbs on the ground | Animals, monsters, villagers |
 
