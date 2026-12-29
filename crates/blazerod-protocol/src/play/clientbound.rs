@@ -451,6 +451,37 @@ packet! {
 }
 
 packet! {
+    /// `ClientboundLevelParticlesPacket`, of a particle which carries no data: its registry
+    /// number alone says it.
+    pub struct LevelParticles {
+        pub particle: VarInt,
+        pub override_limiter: bool,
+        pub always_show: bool,
+        pub x: f64,
+        pub y: f64,
+        pub z: f64,
+        pub x_dist: f32,
+        pub y_dist: f32,
+        pub z_dist: f32,
+        pub x_speed: f32,
+        pub y_speed: f32,
+        pub z_speed: f32,
+        pub count: VarInt,
+        /// 0 by default.
+        pub randomization: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundHurtAnimationPacket`: the direction a hit comes from, in degrees from where
+    /// the player hurt looks.
+    pub struct HurtAnimation {
+        pub entity_id: VarInt,
+        pub yaw: f32,
+    }
+}
+
+packet! {
     /// `ClientboundPlayerCombatKillPacket`: the death screen and its message.
     pub struct PlayerCombatKill<'a> {
         pub player_id: VarInt,

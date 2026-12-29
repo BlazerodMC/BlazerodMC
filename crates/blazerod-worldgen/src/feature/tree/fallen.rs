@@ -106,7 +106,7 @@ impl FallenTree {
         origin: [i32; 3],
     ) -> bool {
         self.set_log(region, random, origin, None);
-        let stump = [&[origin][..], &[]];
+        let stump = [&[origin][..], &[], &[]];
         Context::run(region, random, &self.stump_decorators, stump);
         // `Direction.Plane.HORIZONTAL`: north, east, south, west.
         let side = [2, 5, 3, 4][random.next_int_bounded(4) as usize];
@@ -143,7 +143,7 @@ impl FallenTree {
         for &pos in &log {
             self.set_log(region, random, pos, Some(axis));
         }
-        Context::run(region, random, &self.log_decorators, [&log, &[]]);
+        Context::run(region, random, &self.log_decorators, [&log, &[], &[]]);
         true
     }
 }

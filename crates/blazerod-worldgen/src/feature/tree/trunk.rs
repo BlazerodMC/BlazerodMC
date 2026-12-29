@@ -1,12 +1,16 @@
 //! The trunk placers (`TrunkPlacer` and its subclasses): they set the logs and say
 //! where the foliage goes.
 
+use blazerod_data::{Block, BlockState};
 use serde_json::Value;
 
 use super::{Growth, int};
 use crate::{
     density::LoadError,
-    feature::{invalid, offset_by},
+    feature::{
+        invalid, offset_by,
+        predicate::{holders, in_block_tag},
+    },
     mth,
     provider::IntProvider,
     random::RandomSource,
@@ -47,6 +51,14 @@ enum Shape {
         above: IntProvider,
         count: IntProvider,
     },
+    Bending {
+        /// The leaves begin this far up the trunk.
+        leaves_from: i32,
+        /// How far it goes on sideways at its top.
+        bend: IntProvider,
+    },
+    /// `upwards_branching_trunk_placer`.
+    Branching(Box<Branching>),
 }
 
 /// A trunk with one to three branches which end above it.
@@ -117,8 +129,19 @@ impl Trunk {
                     count: provider("branch_amount", 1, 4)?,
                 }
             }
-            "bending_trunk_placer" | "upwards_branching_trunk_placer" => {
-                return Ok(None);
+            "bending_trunk_placer" => {
+                let leaves_from = match json.get("min_height_for_leaves") {
+                    None => 1,
+                    Some(value) => int(value, 1, i32::MAX, "min_height_for_leaves")?,
+                };
+                let within = |p: &IntProvider| p.bounds()[0] >= 1 && p.bounds()[1] <= 64;
+                let Some(bend) = IntProvider::from_json(&json["bend_length"]).filter(within) else {
+                    return invalid("tree: invalid bend_length");
+                };
+                Shape::Bending { leaves_from, bend }
+            }
+            "upwards_branching_trunk_placer" => {
+                Shape::Branching(Box::new(Branching::from_json(json)?))
             }
             other => return invalid(format!("unknown trunk placer {other}")),
         };
@@ -158,19 +181,34 @@ impl Trunk {
             // height up or down.
             Shape::Cherry(_) => height * 3 + 128,
             Shape::Poplar { .. } => height + 8,
+            // The trunk, then at most 65 logs of the bend and what is under it.
+            Shape::Bending { .. } => height + 72,
+            // The trunk, and a branch at each of its levels.
+            Shape::Branching(placer) => height + height * placer.limb(height),
         }
     }
 
     /// The most attachments it gives.
     pub(super) fn most_ends(&self) -> usize {
         let height = self.tallest() as usize;
-        match self.shape {
+        match &self.shape {
             Shape::Straight(_) | Shape::Giant | Shape::Poplar { .. } => 1,
             Shape::Forking => 2,
             Shape::DarkOak => 13,
             Shape::Cherry(_) => 3,
             Shape::MegaJungle => height / 4 + 2,
             Shape::Fancy => height + 1,
+            Shape::Bending { bend, .. } => height + bend.bounds()[1] as usize + 1,
+            // Each log of each branch, two more at its tip, and the top of the trunk.
+            Shape::Branching(placer) => height * (placer.limb(height as u64) as usize + 2) + 1,
+        }
+    }
+
+    /// What this trunk passes through which others do not.
+    pub(super) fn passes(&self, state: BlockState) -> bool {
+        match &self.shape {
+            Shape::Branching(placer) => in_block_tag(&placer.through, state),
+            _ => false,
         }
     }
 
@@ -191,7 +229,106 @@ impl Trunk {
             Shape::MegaJungle => mega_jungle(tree, random, height, origin),
             Shape::Cherry(placer) => cherry(tree, random, height, origin, placer),
             Shape::Poplar { above, count } => poplar(tree, random, height, origin, [above, count]),
+            Shape::Bending { leaves_from, bend } => {
+                bending(tree, random, height, origin, *leaves_from, bend)
+            }
+            Shape::Branching(placer) => branching(tree, random, height, origin, placer),
         }
+    }
+}
+
+#[derive(Debug)]
+struct Branching {
+    /// The chance of a branch at each log.
+    chance: f32,
+    steps: IntProvider,
+    length: IntProvider,
+    /// What the logs may take the place of, besides what any trunk may.
+    through: Vec<u16>,
+}
+
+impl Branching {
+    fn from_json(json: &Value) -> Result<Self, LoadError> {
+        let provider = |key: &str, least: i32| {
+            let within = |p: &IntProvider| p.bounds()[0] >= least;
+            match IntProvider::from_json(&json[key]).filter(within) {
+                Some(provider) => Ok(provider),
+                None => invalid(format!("tree: invalid {key}")),
+            }
+        };
+        let chance = json["place_branch_per_log_probability"].as_f64();
+        let Some(chance) = chance.filter(|c| (0.0..=1.0).contains(c)) else {
+            return invalid("tree: invalid place_branch_per_log_probability");
+        };
+        let block = |name: &str| Block::from_name(name).map(Block::id);
+        let mut through = holders(&json["can_grow_through"], "minecraft:block", block)?;
+        through.sort_unstable();
+        Ok(Self {
+            chance: chance as f32,
+            steps: provider("extra_branch_steps", 1)?,
+            length: provider("extra_branch_length", 0)?,
+            through,
+        })
+    }
+
+    /// The most logs of a branch of a trunk of `height`.
+    fn limb(&self, height: u64) -> u64 {
+        height.min(self.steps.bounds()[1].max(0) as u64)
+    }
+}
+
+/// A straight trunk with branches which step out and up.
+fn branching(
+    tree: &mut Growth<'_, '_, '_>,
+    random: &mut impl RandomSource,
+    height: i32,
+    [x, y, z]: [i32; 3],
+    placer: &Branching,
+) -> Vec<Attachment> {
+    let mut ends = Vec::new();
+    for level in 0..height {
+        let up = y.wrapping_add(level);
+        let put = tree.place_log(random, [x, up, z], None);
+        if level == height - 1 {
+            ends.push(attachment([x, up.wrapping_add(1), z], 0, false));
+        } else if put && random.next_float() < placer.chance {
+            let side = HORIZONTAL[random.next_int_bounded(4) as usize];
+            // Where the branch leaves the trunk, above this log.
+            let long = placer.length.sample(random);
+            let from = long.wrapping_sub(placer.length.sample(random));
+            let from = from.wrapping_sub(1).max(0);
+            let steps = placer.steps.sample(random).max(0) as usize;
+            let levels = (from..height).take(steps);
+            offshoot(tree, random, [x, up, z], side, from, levels, &mut ends);
+        }
+    }
+    ends
+}
+
+/// One branch of the trunk at `root`: a step out at each level from the first.
+fn offshoot(
+    tree: &mut Growth<'_, '_, '_>,
+    random: &mut impl RandomSource,
+    [mut x, y, mut z]: [i32; 3],
+    [dx, dz]: [i32; 2],
+    from: i32,
+    levels: impl Iterator<Item = i32>,
+    ends: &mut Vec<Attachment>,
+) {
+    let mut tip = y.wrapping_add(from);
+    for level in levels.filter(|&level| level >= 1) {
+        (x, z) = (x.wrapping_add(dx), z.wrapping_add(dz));
+        tip = y.wrapping_add(level);
+        let pos = [x, tip, z];
+        if tree.place_log(random, pos, None) {
+            tip = tip.wrapping_add(1);
+        }
+        ends.push(attachment(pos, 0, false));
+    }
+    // A branch which rose carries leaves at its tip and two blocks under it.
+    if tip.wrapping_sub(y) > 1 {
+        ends.push(attachment([x, tip, z], 0, false));
+        ends.push(attachment([x, tip.wrapping_sub(2), z], 0, false));
     }
 }
 
@@ -575,4 +712,39 @@ fn poplar(
         }
     }
     vec![attachment(offset_by(origin, [0, crown, 0]), 0, false)]
+}
+
+/// A trunk which steps aside under its top, then goes on along the ground plan just over
+/// it, with foliage along the way.
+fn bending(
+    tree: &mut Growth<'_, '_, '_>,
+    random: &mut impl RandomSource,
+    height: i32,
+    origin: [i32; 3],
+    leaves_from: i32,
+    bend: &IntProvider,
+) -> Vec<Attachment> {
+    let [dx, dz] = HORIZONTAL[random.next_int_bounded(4) as usize];
+    tree.place_below(random, offset_by(origin, [0, -1, 0]));
+    // The place `aside` blocks from the column of the foot, `level` blocks up.
+    let place = |aside: i32, level: i32| offset_by(origin, [dx * aside, level, dz * aside]);
+    let mut aside = 0;
+    let mut ends = Vec::new();
+    for level in 0..height {
+        // The highest level always steps aside, the one below it half the time.
+        if level - random.next_int_bounded(2) >= height - 2 {
+            aside += 1;
+        }
+        let pos = place(aside, level);
+        tree.place_log(random, pos, None);
+        if level >= leaves_from {
+            ends.push(attachment(pos, 0, false));
+        }
+    }
+    for further in 0..=bend.sample(random) {
+        let pos = place(aside + further, height);
+        tree.place_log(random, pos, None);
+        ends.push(attachment(pos, 0, false));
+    }
+    ends
 }

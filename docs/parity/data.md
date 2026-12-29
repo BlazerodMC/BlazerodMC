@@ -30,7 +30,7 @@
 | DAT-0026 | `copy_name` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
 | DAT-0027 | `copy_state` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
 | DAT-0028 | `discard` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
-| DAT-0029 | `enchant_randomly` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0029 | `enchant_randomly` loot function | reports/registries.json (loot_function_type) | #85 | wip | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: only with `options`, on a book |
 | DAT-0030 | `enchant_with_levels` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
 | DAT-0031 | `enchanted_count_increase` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
 | DAT-0032 | `exploration_map` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
@@ -59,7 +59,7 @@
 | DAT-0055 | `set_lore` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
 | DAT-0056 | `set_name` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
 | DAT-0057 | `set_ominous_bottle_amplifier` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
-| DAT-0058 | `set_potion` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0058 | `set_potion` loot function | reports/registries.json (loot_function_type) | #86 | done | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them` |
 | DAT-0059 | `set_random_dyes` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
 | DAT-0060 | `set_random_potion` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
 | DAT-0061 | `set_stew_effect` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
@@ -514,17 +514,17 @@
 | DAT-0510 | Loot table: type (parameter set), pools, table functions, optional random sequence | world/level/storage/loot/LootTable.java getRandomItemsRaw | #89 | todo | | |
 | DAT-0511 | Protection against recursion between tables (warning and stop) | world/level/storage/loot/LootTable.java getRandomItemsRaw | #89 | todo | | |
 | DAT-0512 | Loot stacks split to the maximum size; items from disabled features discarded | world/level/storage/loot/LootTable.java createStackSplitter | #89 | todo | | |
-| DAT-0513 | Container filling: free slots shuffled, stacks split to spread out, warning if overfull | world/level/storage/loot/LootTable.java fill | #89 | todo | | |
+| DAT-0513 | Container filling: free slots shuffled, stacks split to spread out, warning if overfull | world/level/storage/loot/LootTable.java fill | #89 | wip | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: an overfull container is not warned of |
 | DAT-0514 | Pool: conditions then draws = rolls + floor(bonus_rolls x luck) | world/level/storage/loot/LootPool.java addRandomItems | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0515 | Weighted choice of an entry (no random draw if there is only one) | world/level/storage/loot/LootPool.java addRandomItem | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0516 | Effective weight of an entry = max(floor(weight + quality x luck), 0) | world/level/storage/loot/entries/UniformContainerBase.java getWeight | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0517 | Composite entries: alternatives (first successful), group, sequence (stops at the first failure) | world/level/storage/loot/entries/CompositeEntryBase.java expand | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0518 | Nested table, tag (expanded or not), dynamic loot and slot contents entries | world/level/storage/loot/entries/NestedLootTable.java createItemStack | #89 | todo | | |
-| DAT-0519 | Random source: explicit or non-zero seed, otherwise the table's sequence, otherwise the level's random | world/level/storage/loot/LootContext.java create | #89 | todo | | |
+| DAT-0519 | Random source: explicit or non-zero seed, otherwise the table's sequence, otherwise the level's random | world/level/storage/loot/LootContext.java create | #89 | wip | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: seed and sequence; no vector of a table without a sequence |
 | DAT-0520 | RandomSequences: one Xoroshiro128 per identifier, derived from the world seed, the salt and the id | world/RandomSequences.java createSequence | #245 | done | #437 | `loot::block_tests::block_drops_match_vanilla_break_after_break` |
 | DAT-0521 | RandomSequences persisted and marked modified on each draw; reset globally or by id | world/RandomSequences.java get | #245 | todo | | |
 | DAT-0522 | Required/optional context parameters checked per parameter set (36 sets) | world/level/storage/loot/parameters/LootContextParamSets.java register | #89 | todo | | |
-| DAT-0523 | A container's LootTable and LootTableSeed: generation deferred to the first opening, then cleared | world/RandomizableContainer.java unpackLootTable | #88 | todo | | |
+| DAT-0523 | A container's LootTable and LootTableSeed: generation deferred to the first opening, then cleared | world/RandomizableContainer.java unpackLootTable | #738 | wip | | `game::window::loot_tests::a_chest_is_filled_when_it_is_first_opened`: chests and barrels only |
 | DAT-0524 | int/float providers: inline definitions or references into the context_int_provider/context_float_provider registries | world/level/storage/loot/providers/number/ints/ResolvableInt.java get | #89 | todo | | |
 | DAT-0525 | Arithmetic int providers: sum, product, exact quotient (arithmetic errors), modulo, power, min/max, average | world/level/storage/loot/providers/number/ints/ContextIntProviders.java bootstrap | #89 | todo | | |
 | DAT-0526 | Arithmetic float providers: operations, trigonometry, square root, rounding, length and NaN/infinity safety | world/level/storage/loot/providers/number/floats/ContextFloatProviders.java bootstrap | #89 | todo | | |

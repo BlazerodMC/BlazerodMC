@@ -23,6 +23,20 @@ fn trees_match_vanilla() {
     features::places_as_vanilla("tree");
 }
 
+/// Bending trunks under leaves spread at random, and the root systems which place them from
+/// a hollow below: the same blocks and draws as vanilla.
+#[test]
+fn azaleas_match_vanilla() {
+    features::places_as_vanilla("azalea");
+}
+
+/// Mangroves: branching trunks held up by their roots, with what hangs from and lies under
+/// them.
+#[test]
+fn mangroves_match_vanilla() {
+    features::places_as_vanilla("mangrove");
+}
+
 /// An oak with `value` in place of what `part` holds under `key`.
 fn oak(part: &str, key: &str, value: Value) -> Value {
     let provider = |name: &str| json!({"id": format!("minecraft:{name}")});
@@ -79,8 +93,13 @@ fn hostile_trees_are_refused() {
         oak("trunk_placer", "type", json!("bent_trunk_placer")),
         "unknown",
     );
-    let bent = oak("trunk_placer", "type", json!("bending_trunk_placer"));
-    assert_eq!(with(&[], bent).unwrap().unwritten(), ["minecraft:tree"]);
+    // Without the numbers of its own.
+    let branching = oak(
+        "trunk_placer",
+        "type",
+        json!("upwards_branching_trunk_placer"),
+    );
+    refused(&[], branching, "invalid");
 }
 
 /// The numbers of the cherry placers are bounded as vanilla's codecs do.
@@ -157,6 +176,40 @@ fn hostile_poplar_trees_are_refused() {
     ] {
         refused(&[], poplar(part, key, value), "invalid");
     }
+}
+
+/// The numbers of the bending trunk and of the leaves spread at random are bounded as
+/// vanilla's codecs do; a radius of 0 drawn in, which vanilla fails on, is refused.
+#[test]
+fn hostile_azalea_trees_are_refused() {
+    let azalea = |part: &str, key: &str, value: Value| {
+        let mut tree = oak("trunk_placer", "base_height", json!(4));
+        tree["trunk_placer"] = json!({"type": "bending_trunk_placer", "base_height": 5,
+            "height_rand_a": 1, "height_rand_b": 2, "bend_length": 3});
+        tree["foliage_placer"] = json!({"type": "random_spread_foliage_placer", "radius": 2,
+            "offset": 1, "foliage_height": 3, "leaf_placement_attempts": 35});
+        tree[part][key] = value;
+        tree
+    };
+    let any = json!(2_000_000_000);
+    assert!(with(&[], azalea("trunk_placer", "min_height_for_leaves", any)).is_ok());
+    for (part, key, value) in [
+        ("trunk_placer", "min_height_for_leaves", json!(0)),
+        ("trunk_placer", "bend_length", json!(0)),
+        ("trunk_placer", "bend_length", json!(65)),
+        ("foliage_placer", "radius", json!(0)),
+        ("foliage_placer", "radius", json!(17)),
+        ("foliage_placer", "foliage_height", json!(0)),
+        ("foliage_placer", "foliage_height", json!(513)),
+        ("foliage_placer", "leaf_placement_attempts", json!(-1)),
+        ("foliage_placer", "leaf_placement_attempts", json!(257)),
+    ] {
+        refused(&[], azalea(part, key, value), "invalid");
+    }
+    // With no attempt, a radius of 0 is never drawn in.
+    let mut none = azalea("foliage_placer", "leaf_placement_attempts", json!(0));
+    none["foliage_placer"]["radius"] = json!(0);
+    assert!(with(&[], none).is_ok());
 }
 
 /// A decorator's numbers are bounded as vanilla's codecs do, or more tightly, and its
@@ -407,6 +460,7 @@ fn every_placer_stays_under_the_limit() {
         "mega_jungle",
         "cherry",
         "poplar",
+        "bending",
     ];
     let crowns = [
         "blob",
@@ -420,6 +474,7 @@ fn every_placer_stays_under_the_limit() {
         "mega_pine",
         "cherry",
         "poplar",
+        "random_spread",
     ];
     for trunk in trunks {
         for crown in crowns {
@@ -453,8 +508,14 @@ fn every_placer_stays_under_the_limit() {
                             ("branch_end_offset_from_top", json!(16)),
                             ("trunk_height_above_branches", json!(8)),
                             ("branch_amount", json!(4)),
+                            ("bend_length", json!(64)),
                         ] {
                             tree["trunk_placer"][key] = value;
+                        }
+                        if crown == "random_spread" {
+                            tree["foliage_placer"]["radius"] = json!(radius.max(1));
+                            tree["foliage_placer"]["foliage_height"] = json!(512);
+                            tree["foliage_placer"]["leaf_placement_attempts"] = json!(256);
                         }
                         if crown == "poplar" {
                             tree["foliage_placer"]["height"] = json!(radius.max(5));
@@ -478,4 +539,150 @@ fn every_placer_stays_under_the_limit() {
             assert!(looked <= 1 << 19, "{trunk} {crown}: {looked}");
         }
     }
+}
+
+/// A root system around `feature`, in numbers of our own.
+fn root_system(feature: Value) -> Value {
+    json!({
+        "type": "root_system", "feature": feature,
+        "allowed_tree_position": {"type": "matching_blocks", "blocks": "minecraft:air"},
+        "allowed_vertical_water_for_tree": 1, "required_vertical_space_for_tree": 2,
+        "level_test_distance": 0, "max_level_deviation": 1, "root_radius": 2,
+        "root_placement_attempts": 1, "root_column_max_height": 7,
+        "root_replaceable": "#minecraft:dirt",
+        "root_state_provider": {"id": "minecraft:coarse_dirt"}, "hanging_root_radius": 4,
+        "hanging_roots_vertical_span": 3, "hanging_root_placement_attempts": 1,
+        "hanging_root_state_provider": {"id": "minecraft:hanging_roots"},
+    })
+}
+
+/// A feature placed by another one, where it is.
+fn here(feature: Value) -> Value {
+    json!({"feature": feature, "placement": []})
+}
+
+#[test]
+fn hostile_root_systems_are_refused() {
+    let rooted = |key: &str, value: Value| {
+        let mut json = root_system(here(json!({"type": "no_op"})));
+        json[key] = value;
+        json
+    };
+    assert!(with(&[], rooted("root_radius", json!(3))).is_ok());
+    for (key, value) in [
+        ("required_vertical_space_for_tree", 65),
+        ("allowed_vertical_water_for_tree", 0),
+        ("level_test_distance", 17),
+        ("max_level_deviation", -1),
+        ("root_radius", 0),
+        ("root_placement_attempts", 257),
+        ("root_column_max_height", 4097),
+        ("hanging_root_radius", 0),
+        ("hanging_roots_vertical_span", 17),
+        ("hanging_root_placement_attempts", 0),
+    ] {
+        refused(&[], rooted(key, json!(value)), &format!("invalid {key}"));
+    }
+}
+
+/// What it places may be tried at every height it climbs, and counts as much.
+#[test]
+fn a_root_system_counts_the_work_of_every_height() {
+    let many = json!({"type": "count", "count": 256});
+    let pumpkin = json!({"type": "simple_block", "to_place": {"id": "minecraft:pumpkin"}});
+    let costly = json!({"feature": pumpkin,
+        "placement": [many, many, {"type": "count", "count": 4}]});
+    let mut json = root_system(costly);
+    assert!(with(&[], json.clone()).is_ok());
+    json["root_column_max_height"] = json!(4096);
+    refused(&[], json, "too long");
+}
+
+/// Root systems around one another by their names, which are read once: the depth is that
+/// of the kinds, not of the reading.
+#[test]
+fn a_root_system_is_one_deeper_than_what_it_places() {
+    let names: Vec<String> = (1..=16).map(|i| format!("minecraft:rooted_{i}")).collect();
+    let added: Vec<_> = (0..names.len())
+        .map(|i| {
+            let below = match i {
+                0 => here(json!({"type": "no_op"})),
+                _ => json!(names[i - 1]),
+            };
+            // One height each, or the work of fifteen of them is refused first.
+            let mut system = root_system(below);
+            system["root_column_max_height"] = json!(1);
+            let json = here(system);
+            ("worldgen/placed_feature", names[i].as_str(), json)
+        })
+        .collect();
+    let all = |count: usize| json!({"type": "sequence", "features": names[..count]});
+    assert!(with(&added, all(15)).is_ok());
+    refused(&added, all(16), "too deeply");
+}
+
+/// Vanilla ends the climb over lava, and over what has no firm floor; no state is both lava
+/// and solid, so here the second rule holds too.
+#[test]
+fn a_floor_of_lava_ends_the_climb() {
+    let pumpkin = json!({"type": "simple_block", "to_place": {"id": "minecraft:pumpkin"}});
+    let features = with(&[], root_system(here(pumpkin))).unwrap();
+    let system = features.kind(features.steps()[0][0]);
+    for (floor, grows) in [("stone", true), ("lava", false)] {
+        let [air, stone, floor] = [state("air"), state("stone"), state(floor)];
+        let mut chunks: [ProtoChunk; 9] = std::array::from_fn(|i| {
+            let pos = ChunkPos {
+                x: i as i32 % 3 - 1,
+                z: i as i32 / 3 - 1,
+            };
+            // A hollow at 10, the floor over it, air, and a ceiling far up.
+            features::chunk(pos, -64, 384, air, [0, 1], |_, y, _| match y {
+                11 => floor,
+                10 | 12..=29 => air,
+                ..=9 | 30 => stone,
+                _ => air,
+            })
+        });
+        let mut region = Region::new(&mut chunks);
+        let mut random = Random::Xoroshiro(XoroshiroRandom::new(1));
+        assert!(system.place(&mut region, &mut random, [0, 10, 0]));
+        let pumpkin = region.block([0, 12, 0]) == state("pumpkin");
+        assert_eq!(pumpkin, grows);
+    }
+}
+
+#[test]
+fn hostile_mangroves_are_refused() {
+    let entries = features::entries();
+    let text = entries["worldgen/feature"]["minecraft:mangrove"]
+        .as_str()
+        .unwrap();
+    let mangrove: Value = serde_json::from_str(text).unwrap();
+    for (at, value) in [
+        ("/root_placer/type", json!("other_root_placer")),
+        (
+            "/root_placer/mangrove_root_placement/max_root_width",
+            json!(13),
+        ),
+        (
+            "/root_placer/mangrove_root_placement/max_root_length",
+            json!(65),
+        ),
+        (
+            "/root_placer/mangrove_root_placement/random_skew_chance",
+            json!(1.5),
+        ),
+        (
+            "/root_placer/above_root_placement/above_root_placement_chance",
+            json!(-0.5),
+        ),
+        ("/trunk_placer/extra_branch_steps", json!(0)),
+        ("/trunk_placer/extra_branch_length", json!(-1)),
+        ("/trunk_placer/place_branch_per_log_probability", json!(2)),
+    ] {
+        let mut tree = mangrove.clone();
+        *tree.pointer_mut(at).unwrap() = value;
+        assert!(with(&[], tree).is_err(), "{at}");
+    }
+    assert!(with(&[], mangrove).is_ok());
 }

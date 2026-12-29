@@ -175,6 +175,12 @@ fn write_items(
         });
         let fuel = fuel.transpose()?.unwrap_or_else(|| "None".to_owned());
         let modifiers = write_modifiers(components, attributes)?;
+        let weapon = components.get("minecraft:weapon");
+        // The report leaves a damage of one out.
+        let weapon = weapon
+            .map(|one| one.get("item_damage_per_attack").map_or(Ok(1), number))
+            .transpose()?;
+        let range = write_range(components)?;
         let translated = text(&components["minecraft:item_name"]["translate"])?;
         let rarity = text(&components["minecraft:rarity"])?;
         let mut held = Vec::new();
@@ -209,6 +215,7 @@ fn write_items(
               damage_resistant: {resistant:?}, bundle: {bundle}, tool: {tool}, \
               consumable: {consumable}, food: {food}, use_remainder: {remainder:?}, \
               use_cooldown: {cooldown:?}, cooking_fuel: {fuel}, attribute_modifiers: &[{modifiers}], \
+              weapon_damage: {weapon:?}, attack_range: {range}, \
               components: &[{}], plain: &[{}] }},",
             held.join(", "),
             plain.join(", ")
@@ -216,6 +223,27 @@ fn write_items(
     }
     writeln!(code, "];")?;
     Ok(())
+}
+
+/// The `attack_range` of an item, with the defaults of its codec for what the report leaves out.
+fn write_range(components: &Map<String, Value>) -> Result<String> {
+    let Some(range) = components.get("minecraft:attack_range") else {
+        return Ok("None".to_owned());
+    };
+    let fields = [
+        ("min_reach", 0.0),
+        ("max_reach", 3.0),
+        ("min_creative_reach", 0.0),
+        ("max_creative_reach", 5.0),
+        ("hitbox_margin", 0.3),
+        ("mob_factor", 1.0),
+    ];
+    let mut written = String::new();
+    for (name, default) in fields {
+        let value = range.get(name).map_or(Ok(default), float)?;
+        written += &format!("{name}: {:?}, ", value as f32);
+    }
+    Ok(format!("Some(AttackRange {{ {written}}})"))
 }
 
 /// The entries of the `attribute_modifiers` component.

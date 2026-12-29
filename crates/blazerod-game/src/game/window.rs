@@ -290,17 +290,26 @@ impl Game {
             }
             return;
         }
+        // `createMenu`: a spectator does not draw the loot.
+        if !spectator {
+            for pos in [Some(first), second].into_iter().flatten() {
+                self.unpack_loot(pos, Some(id));
+            }
+        }
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
         let mut held = Vec::new();
         for pos in [Some(first), second].into_iter().flatten() {
             let Some(slots) = self.chunks.container(at(pos)) else {
-                // A loot table: it cannot be rolled yet, and nothing of it is to be lost.
+                // A table which is not drawn: nothing of it is to be lost.
                 if spectator {
                     let message = Text::translatable("container.spectatorCantOpen");
                     if let Ok(out) = system_overlay(&message.color(Color::RED)) {
                         playing.out.push(out);
                     }
                 }
-                log::debug!("The loot table of {pos:?} is not rolled: it stays shut");
+                log::debug!("The loot table of {pos:?} is not drawn: it stays shut");
                 return;
             };
             held.extend_from_slice(slots);
@@ -517,6 +526,8 @@ impl Game {
 
 #[cfg(test)]
 mod container_tests;
+#[cfg(test)]
+mod loot_tests;
 #[cfg(test)]
 mod opener_tests;
 mod openers;
