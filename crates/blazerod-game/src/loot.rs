@@ -2,18 +2,23 @@
 //! the same order. A table that uses something not handled yet is refused as a whole and listed
 //! ([`LootTables::refused`]).
 //!
-//! Stacks carry no components here: the functions which copy from the block entity only say what
-//! they would copy ([`Drop::copied`]).
+//! The functions which copy from the block entity only say what they would copy
+//! ([`Drop::copied`]); the components which a table gives itself are in
+//! [`Drop::components`].
 
 mod block;
 #[cfg(test)]
 mod block_tests;
+mod fill;
+#[cfg(test)]
+mod fill_tests;
 mod parse;
 mod sequences;
 #[cfg(test)]
 mod tests;
 
 use blazerod_data::{Block, BlockState, Item};
+use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::random::RandomSource;
 
 pub use block::{BlockDrops, Broken, Cause, correct_for_drops};
@@ -67,6 +72,29 @@ pub struct Drop {
     pub count: i32,
     /// The components to take from the block entity, one bit per name of [`COPIED`].
     pub copied: u32,
+    /// `set_potion`.
+    pub potion: Option<&'static str>,
+    /// The enchantment of a book made by `enchant_randomly`, and its level.
+    pub enchantment: Option<(&'static str, i32)>,
+}
+
+impl Drop {
+    /// The components the table gives the stack, `None` without any.
+    #[must_use]
+    pub fn components(&self) -> Option<Compound> {
+        let mut components = Compound::new();
+        if let Some(potion) = self.potion {
+            let mut contents = Compound::new();
+            contents.insert("potion", Tag::String(potion.into()));
+            components.insert("minecraft:potion_contents", Tag::Compound(contents));
+        }
+        if let Some((name, level)) = self.enchantment {
+            let mut stored = Compound::new();
+            stored.insert(name, Tag::Int(level));
+            components.insert("minecraft:stored_enchantments", Tag::Compound(stored));
+        }
+        (!components.is_empty()).then_some(components)
+    }
 }
 
 /// The components which the block tables copy, `block_state` standing for `copy_state`.
@@ -203,6 +231,10 @@ enum Action {
         formula: Formula,
     },
     Sequence(Vec<Function>),
+    SetPotion(&'static str),
+    /// `enchant_randomly` on a book: the enchantments to choose from, in the order of the
+    /// tag, each with its highest level.
+    EnchantRandomly(Vec<(&'static str, i32)>),
     /// `copy_components` from the block entity, and `copy_state`: bits of [`COPIED`].
     Copy(u32),
 }
@@ -236,6 +268,8 @@ impl Table {
             context,
             random,
             copied: 0,
+            potion: None,
+            enchantment: None,
         };
         let mut drops = Vec::new();
         for pool in &self.pools {
@@ -252,12 +286,22 @@ impl Table {
                     continue;
                 };
                 let mut count = 1;
-                roll.copied = 0;
+                (roll.copied, roll.potion, roll.enchantment) = (0, None, None);
                 let entry = chosen.functions.iter().rev().copied();
                 for functions in entry.chain([&*pool.functions, &self.functions]) {
                     roll.apply(functions, &mut count);
                 }
-                split(item, count, roll.copied, &mut drops);
+                let mut stack = Drop {
+                    item,
+                    count,
+                    copied: roll.copied,
+                    potion: roll.potion,
+                    enchantment: roll.enchantment,
+                };
+                if roll.enchantment.is_some() {
+                    stack.item = Item::ENCHANTED_BOOK;
+                }
+                split(stack, &mut drops);
             }
         }
         drops
@@ -266,16 +310,12 @@ impl Table {
 
 /// `LootTable.createStackSplitter`. Vanilla also discards the items of disabled features: every
 /// item of the data is enabled by default.
-fn split(item: Item, mut count: i32, copied: u32, drops: &mut Vec<Drop>) {
-    let max = i32::from(item.defaults().max_stack_size);
-    while count > 0 {
-        let part = count.min(max);
-        drops.push(Drop {
-            item,
-            count: part,
-            copied,
-        });
-        count -= part;
+fn split(mut stack: Drop, drops: &mut Vec<Drop>) {
+    let max = i32::from(stack.item.defaults().max_stack_size);
+    while stack.count > 0 {
+        let count = stack.count.min(max);
+        drops.push(Drop { count, ..stack });
+        stack.count -= count;
     }
 }
 
@@ -284,6 +324,8 @@ struct Roll<'a, 'c> {
     random: &'a mut dyn RandomSource,
     /// What the functions of the current entry copy.
     copied: u32,
+    potion: Option<&'static str>,
+    enchantment: Option<(&'static str, i32)>,
 }
 
 impl Roll<'_, '_> {
@@ -468,6 +510,16 @@ impl Roll<'_, '_> {
                 }
                 Action::Sequence(functions) => self.apply(functions, count),
                 Action::Copy(copied) => self.copied |= copied,
+                Action::SetPotion(potion) => self.potion = Some(potion),
+                Action::EnchantRandomly(options) => {
+                    if options.is_empty() {
+                        continue;
+                    }
+                    let index = self.random.next_int_bounded(options.len() as i32);
+                    let (name, highest) = options[index as usize];
+                    let level = fill::int_between(self.random, 1, highest);
+                    self.enchantment = Some((name, level));
+                }
             }
         }
     }
