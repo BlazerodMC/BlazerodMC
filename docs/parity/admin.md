@@ -278,8 +278,8 @@
 | ADM-0274 | `/ride` command | reports/commands.json | #255 | todo | | |
 | ADM-0275 | `/rotate` command | reports/commands.json | #255 | todo | | |
 | ADM-0276 | `/save-all` command | reports/commands.json | #255 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
-| ADM-0277 | `/save-off` command | reports/commands.json | #255 | todo | | |
-| ADM-0278 | `/save-on` command | reports/commands.json | #255 | todo | | |
+| ADM-0277 | `/save-off` command | reports/commands.json | #255 | done | #750 | `game::commands::tests::save_off_and_save_on_are_refused_when_already_so`, `players::tests::save::save_off::chunks_changed_while_saving_is_off_stay_in_memory`, `players::tests::save::save_off::save_all_writes_while_saving_is_off`, `players::tests::save::save_off::the_autosave_still_writes_the_players_and_the_server_data`, `players::tests::save::save_off::a_stop_with_saving_off_writes_everything` |
+| ADM-0278 | `/save-on` command | reports/commands.json | #255 | done | #750 | `game::commands::tests::save_off_and_save_on_are_refused_when_already_so`, `players::tests::save::save_off::chunks_changed_while_saving_is_off_stay_in_memory`, `players::tests::save::save_off::save_all_writes_while_saving_is_off`, `players::tests::save::save_off::the_autosave_still_writes_the_players_and_the_server_data`, `players::tests::save::save_off::a_stop_with_saving_off_writes_everything` |
 | ADM-0279 | `/say` command | reports/commands.json | #255 | wip | #638 | `game::commands::tests::say_and_stop_reach_who_vanilla_sends_them_to`, `game::commands::tests::the_packets_are_those_of_vanilla` (lacks: selectors in the message are not replaced by names, ADM-0525) |
 | ADM-0280 | `/schedule` command | reports/commands.json | #255 | todo | | |
 | ADM-0281 | `/scoreboard` command | reports/commands.json | #255 | todo | | |
@@ -454,7 +454,7 @@
 | ADM-0450 | Reload: new datapacks not disabled are enabled automatically | server/commands/ReloadCommand.java discoverNewPacks | #250 | todo | | |
 | ADM-0451 | Return: value, fail, run with stop of the current function | server/commands/ReturnCommand.java createCommandNode | #250 | todo | | |
 | ADM-0452 | Ride: players cannot be mounted, loops and different dimensions refused | server/commands/RideCommand.java mount | #250 | todo | | |
-| ADM-0453 | Save-all: optional flush; save-off and save-on refused if already in that state | server/commands/SaveAllCommand.java saveAll | #250 | wip | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them` (`save-off` and `save-on` are missing, #255) |
+| ADM-0453 | Save-all: optional flush; save-off and save-on refused if already in that state | server/commands/SaveAllCommand.java saveAll | #250 | done | #750 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::save_off_and_save_on_are_refused_when_already_so` |
 | ADM-0454 | Schedule: zero time and macro function refused, replace or append, persisted | server/commands/ScheduleCommand.java schedule | #250 | todo | | |
 | ADM-0455 | Scoreboard: commands that change nothing refused (display slot, trigger already enabled) | server/commands/ScoreboardCommand.java setDisplaySlot | #250 | todo | | |
 | ADM-0456 | Serverpack: push and pop of resource packs to all connections, id derived from the URL | server/commands/ServerPackCommand.java pushPack | #250 | todo | | |

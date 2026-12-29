@@ -385,6 +385,8 @@ pub struct Game {
     dismissed: Vec<(i32, Text)>,
     /// `save-all`, to be done by the server; `true` to wait for the disk.
     saves_asked: Vec<SaveAsked>,
+    /// `save-off` was run, and `save-on` not since.
+    saving_off: bool,
     /// What `defaultgamemode` set, for the server.
     default_mode_set: Option<GameType>,
     /// The lists of players, which the server holds.
@@ -730,6 +732,7 @@ impl Game {
             access: None,
             dismissed: Vec::new(),
             saves_asked: Vec::new(),
+            saving_off: false,
             default_mode_set: None,
         }
     }

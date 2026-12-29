@@ -2,7 +2,7 @@
 //! of [`crate::command`], with `ban`, `ban-ip`, `banlist`, `defaultgamemode`,
 //! `deop`, `difficulty`, `effect`, `gamemode`, `give`,
 //! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `say`, `stop`
-//! `whitelist`, `seed`, `save-all`, `setidletimeout` and `time`.
+//! `whitelist`, `seed`, `save-all`, `save-off`, `save-on`, `setidletimeout` and `time`.
 //! Vanilla's execution queue is not needed until a command forks.
 
 use std::collections::HashMap;
@@ -130,6 +130,8 @@ enum Action {
     Difficulty(Option<Difficulty>),
     Seed,
     SaveAll(bool),
+    /// `save-on` and `save-off`: whether the world is to be saved.
+    AutoSave(bool),
     IdleTimeout,
     Time(time::Time),
     Weather(weather::Weather),
@@ -270,6 +272,11 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     tree.executes(save_all, Action::SaveAll(false));
     let flush = tree.literal(save_all, "flush");
     tree.executes(flush, Action::SaveAll(true));
+    for (name, saves) in [("save-off", false), ("save-on", true)] {
+        let command = tree.literal(root, name);
+        tree.require(command, 4);
+        tree.executes(command, Action::AutoSave(saves));
+    }
     let idle = tree.literal(root, "setidletimeout");
     tree.require(idle, 3);
     let none = Bounds {
@@ -672,6 +679,7 @@ impl Game {
             }
             Some(Action::Seed) => self.seed_command(source, output),
             Some(Action::SaveAll(flush)) => self.save_all_command(source.clone(), *flush, output),
+            Some(Action::AutoSave(saves)) => self.auto_save_command(source, *saves, output),
             Some(Action::IdleTimeout) => {
                 if let Some((_, Value::Integer(minutes))) = stage.arguments.first() {
                     self.idle_timeout_command(source, *minutes, output);
