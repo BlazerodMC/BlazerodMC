@@ -366,7 +366,9 @@ impl Worker {
         let before = chunks.each_ref().map(|held| {
             let chunk = held.saved.chunk().sections().to_vec();
             let asked = asked_for(&held.saved);
-            (chunk, asked)
+            // A start which is placed may find what its file is to keep.
+            let structures = held.saved.structures().cloned();
+            (chunk, asked, structures)
         });
         match catch_unwind(AssertUnwindSafe(|| self.noise.decorate(&mut chunks))) {
             Ok(Ok(())) => {}
@@ -381,9 +383,10 @@ impl Worker {
             ),
         }
         let changed = std::array::from_fn(|i| {
-            let (sections, marks) = &before[i];
+            let (sections, marks, structures) = &before[i];
             let chunk = &chunks[i].saved;
             asked_for(chunk) != *marks
+                || chunk.structures() != structures.as_ref()
                 || !chunk
                     .chunk()
                     .sections()

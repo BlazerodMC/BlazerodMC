@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use blazerod_data::ChunkStatus;
+use blazerod_data::{Block, ChunkStatus};
 use blazerod_nbt::{Compound, Tag};
 
 use super::{SavedChunk, compound, list, number, write::WORLDGEN_HEIGHTMAPS};
@@ -124,6 +124,65 @@ impl SavedChunk {
         self.keep_block_entities(block_entities, new_block_entities);
     }
 
+    /// Its `structures`: the starts and references of the chunk.
+    #[must_use]
+    pub fn structures(&self) -> Option<&Compound> {
+        compound(&self.kept, "structures")
+    }
+
+    /// Replaces them, for a start which has changed.
+    pub fn set_structures(&mut self, structures: Compound) {
+        self.kept.insert("structures", Tag::Compound(structures));
+        self.modified = true;
+    }
+
+    /// Gives the chests and suspicious blocks which decorations wrote their loot table
+    /// and its seed, once [`Self::take_generated`] has placed their entries: by position,
+    /// the table and the seed. The loot is rolled when first opened or brushed.
+    pub fn keep_loot<'a>(&mut self, loot: impl IntoIterator<Item = ([i32; 3], &'a str, i64)>) {
+        let local = |[x, y, z]: [i32; 3]| [x & 15, y, z & 15];
+        let by_place: BTreeMap<_, _> = loot
+            .into_iter()
+            .map(|(pos, table, seed)| (local(pos), (table, seed)))
+            .collect();
+        if by_place.is_empty() {
+            return;
+        }
+        let empty = Tag::List(Vec::new());
+        let mut entities = match self.kept.insert("block_entities", empty) {
+            Some(Tag::List(entities)) => entities,
+            _ => Vec::new(),
+        };
+        for entity in &mut entities {
+            let Tag::Compound(entity) = entity else {
+                continue;
+            };
+            let [x, y, z] = ["x", "y", "z"].map(|key| number(entity.get(key)).unwrap_or(0) as i32);
+            let at = local([x, y, z]);
+            let Some(&(table, seed)) = by_place.get(&at) else {
+                continue;
+            };
+            let block = self.chunk.block(x, y, z).block();
+            let Some(id) = entity_of_loot(block) else {
+                continue;
+            };
+            let mut filled = Compound::new();
+            filled.insert("x", Tag::Int(x));
+            filled.insert("y", Tag::Int(y));
+            filled.insert("z", Tag::Int(z));
+            filled.insert("id", Tag::String(id.into()));
+            filled.insert("LootTable", Tag::String(table.into()));
+            // `RandomizableContainer.trySaveLootTable` leaves a seed of 0 out.
+            if seed != 0 {
+                filled.insert("LootTableSeed", Tag::Long(seed));
+            }
+            filled.insert("components", Tag::Compound(Compound::new()));
+            *entity = filled;
+            self.modified = true;
+        }
+        self.kept.insert("block_entities", Tag::List(entities));
+    }
+
     /// Makes the entries of the nests which decorations filled, once
     /// [`Self::take_generated`] has placed them: `bees` gives, by position, how long
     /// each occupant has been inside. The entry is that of `BeehiveBlockEntity`.
@@ -195,6 +254,16 @@ impl SavedChunk {
     #[must_use]
     pub fn has_unknown_blocks(&self) -> bool {
         self.preserved.iter().any(|p| p.blocks.is_some())
+    }
+}
+
+/// The block entity of a block which holds a loot table.
+fn entity_of_loot(block: Block) -> Option<&'static str> {
+    match block {
+        Block::CHEST => Some("minecraft:chest"),
+        Block::DISPENSER => Some("minecraft:dispenser"),
+        Block::SUSPICIOUS_SAND | Block::SUSPICIOUS_GRAVEL => Some("minecraft:brushable_block"),
+        _ => None,
     }
 }
 

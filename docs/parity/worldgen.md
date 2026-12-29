@@ -106,8 +106,8 @@
 | GEN-0102 | `void_start_platform` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0103 | `waterlogged_vegetation_patch` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0104 | `weighted_random_selector` feature | reports/registries.json (worldgen/feature_type) | #198 | done | #629 | `plants_match_vanilla` |
-| GEN-0105 | `buried_treasure` structure type | reports/registries.json (worldgen/structure_type) | #203 | wip | #711 | `treasures_are_sunk_as_vanilla_sinks_them`: starts, blocks and loot seeds, not yet in the server |
-| GEN-0106 | `desert_pyramid` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #703 | `pyramids_are_written_as_vanilla_writes_them`: starts, blocks and loot seeds, not yet in the server |
+| GEN-0105 | `buried_treasure` structure type | reports/registries.json (worldgen/structure_type) | #203 | wip | #711 | `treasures_are_sunk_as_vanilla_sinks_them`: starts, blocks and loot seeds; in the server, no test places one through it |
+| GEN-0106 | `desert_pyramid` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #703 | `a_new_world_has_its_structures`: in the server; chests cannot be opened yet |
 | GEN-0107 | `end_city` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0108 | `fortress` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0109 | `igloo` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
@@ -120,7 +120,7 @@
 | GEN-0116 | `ruined_portal` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0117 | `shipwreck` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0118 | `stronghold` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
-| GEN-0119 | `swamp_hut` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #699 | `structures_start_where_vanilla_starts_them`: starts and blocks, not yet in the server |
+| GEN-0119 | `swamp_hut` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #699 | `a_new_world_has_its_structures`: in the server; no witch or cat |
 | GEN-0120 | `woodland_mansion` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0121 | `blackstone_replace` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
 | GEN-0122 | `block_age` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
@@ -262,7 +262,7 @@
 | GEN-0258 | `uniform` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
 | GEN-0259 | `very_biased_to_bottom` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
 | GEN-0260 | `weighted_list` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
-| GEN-0261 | `btp` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | wip | #711 | `treasures_are_sunk_as_vanilla_sinks_them`: read and written in chunk files, not yet in the server |
+| GEN-0261 | `btp` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | wip | #711 | `treasures_are_sunk_as_vanilla_sinks_them`: read and written in chunk files; in the server, no test places one through it |
 | GEN-0262 | `ecp` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | todo | | |
 | GEN-0263 | `iglu` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | todo | | |
 | GEN-0264 | `jigsaw` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | todo | | |
@@ -314,9 +314,9 @@
 | GEN-0310 | `shsd` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0311 | `shssd` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0312 | `shstart` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
-| GEN-0313 | `tedp` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip | #703 | `pyramids_are_written_as_vanilla_writes_them`: not yet in the server or in files |
+| GEN-0313 | `tedp` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip | #703 | `a_new_world_has_its_structures`: in the server and its files |
 | GEN-0314 | `tejp` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
-| GEN-0315 | `tesh` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip | #699 | `pieces_are_written_as_vanilla_writes_them`: no witch or cat, not yet in the server |
+| GEN-0315 | `tesh` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip | #699 | `a_new_world_has_its_structures`: in the server; no witch or cat |
 | GEN-0316 | `wmp` structure piece | reports/registries.json (worldgen/structure_piece) | #208 | todo | | |
 | GEN-0317 | `all_of` rule test | reports/registries.json (rule_test_type) | #208 | done | #598 | `ores_match_vanilla` |
 | GEN-0318 | `always_true` rule test | reports/registries.json (rule_test_type) | #208 | done | #598 | `ores_match_vanilla` |
@@ -487,8 +487,8 @@
 | GEN-0483 | Weighted choice of a structure in a set with fallback to the others on failure | world/level/levelgen/structure/StructureSet.java tryGenerateStartInChunk | #209 | done | #691 | `a_set_asks_its_structures_in_the_order_of_vanilla` |
 | GEN-0484 | Structure validity: biome at the generation point and theoretical terrain height | world/level/levelgen/structure/Structure.java findValidGenerationPoint | #209 | wip | #699 | `structures_start_where_vanilla_starts_them`, `the_biome_at_the_ground_decides` for `swamp_hut` |
 | GEN-0485 | Structure generation random = large feature seed of the start chunk | world/level/levelgen/structure/Structure.java GenerationContext | #209 | done | #699 | `structures_start_where_vanilla_starts_them` |
-| GEN-0486 | Start not regenerated if already present; reference count kept; disabled if generate-structures=false | world/level/chunk/ChunkGenerator.java createStructures | #209 | todo | | |
-| GEN-0487 | Structure references: starts within a radius of 8 chunks whose box intersects the chunk | world/level/chunk/ChunkGenerator.java createReferences | #209 | todo | | |
+| GEN-0486 | Start not regenerated if already present; reference count kept; disabled if generate-structures=false | world/level/chunk/ChunkGenerator.java createStructures | #209 | wip | #203 | `a_new_world_has_its_structures`, `a_world_without_structures_has_no_start`: there is no `/locate` to count references |
+| GEN-0487 | Structure references: starts within a radius of 8 chunks whose box intersects the chunk | world/level/chunk/ChunkGenerator.java createReferences | #209 | wip | #203 | `a_new_world_has_its_structures`: only as far as the written structures reach, one chunk |
 | GEN-0488 | Bounding box of a structure inflated by 12 if terrain adaptation | world/level/levelgen/structure/Structure.java adjustBoundingBox | #209 | todo | | |
 | GEN-0489 | Beardifier: bury/beard_thin/beard_box/encapsulate adaptation of pieces and junctions, 24^3 kernel | world/level/levelgen/Beardifier.java sampleValueUnchecked | #214 | todo | | |
 | GEN-0490 | Jigsaw: start piece (rotation, named jigsaw, heightmap projection, dimension padding) | world/level/levelgen/structure/pools/JigsawPlacement.java addPieces | #210 | todo | | |

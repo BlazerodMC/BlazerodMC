@@ -664,3 +664,55 @@ fn a_hostile_treasure_gives_no_start() {
         );
     }
 }
+
+/// The biome asked of for a treasure is that at the floor of the sea, not at the top of
+/// the water. The beaches of vanilla do not change with the height there: here one biome
+/// is above the ground and another below.
+#[test]
+fn a_treasure_asks_the_biome_at_the_floor_of_the_sea() {
+    let registries = Registries::from_entries(&read("datapack_entries.json")).unwrap();
+    let biomes = biomes();
+    let at = |name: &str, depth: [f64; 2]| {
+        let any = [-2.0, 2.0];
+        let parameters = json!({"temperature": any, "humidity": any, "continentalness": any,
+            "erosion": any, "weirdness": any, "depth": depth, "offset": 0.0});
+        json!({"biome": name, "parameters": parameters})
+    };
+    let entries = [
+        at("minecraft:desert", [-2.0, -0.1]),
+        at("minecraft:plains", [-0.05, 2.0]),
+    ];
+    let source = json!({"type": "minecraft:multi_noise", "biomes": entries});
+    let source = BiomeSource::from_json(&registries, &source, &biomes).unwrap();
+    let plains = biomes
+        .iter()
+        .position(|biome| biome.name == "minecraft:plains")
+        .unwrap() as u16;
+    let terrain = Terrain::new(&registries, "overworld", 1, -64, 384).unwrap();
+    let mut structures = Structures::load(&registries, &biomes).unwrap();
+    for structure in &mut structures.structures {
+        structure.biomes = vec![plains];
+    }
+    let threads = NonZeroUsize::new(4).unwrap();
+    let state = terrain.structures(structures, &source, [0, 0], threads);
+    let sets = &state.structures().sets;
+    let set =
+        |set: &blazerod_worldgen::structure::StructureSet| set.name == "minecraft:buried_treasures";
+    let set = sets.iter().position(set).unwrap();
+    let deep = |[x, z]: [i32; 2]| {
+        let [x, z] = [x * 16 + 9, z * 16 + 9];
+        terrain.base_height(x, z) - terrain.ocean_floor_height(x, z) >= 24
+    };
+    let chunks = (0..400).flat_map(|x| (-200..200).map(move |z| [x, z]));
+    let chunks = chunks.filter(|&chunk| state.is_structure_chunk(set, chunk) && deep(chunk));
+    let mut found = 0;
+    for chunk in chunks.take(5) {
+        let starts = terrain.structure_starts(&state, &source, chunk);
+        let treasure = |start: &Start| {
+            state.structures().structures[start.structure].name == "minecraft:buried_treasure"
+        };
+        assert!(starts.iter().any(treasure), "{chunk:?}");
+        found += 1;
+    }
+    assert_eq!(found, 5);
+}

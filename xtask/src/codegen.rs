@@ -486,6 +486,8 @@ fn write_datapack(code: &mut String, registries: &Map<String, Value>) -> Result 
         "worldgen/feature",
         "worldgen/placed_feature",
         "worldgen/block_state_provider",
+        "worldgen/structure",
+        "worldgen/structure_set",
         "worldgen/multi_noise_biome_source_parameter_list",
         "biome_parameters",
     ] {

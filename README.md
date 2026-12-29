@@ -26,7 +26,7 @@ BlazerodMC is a blazing fast Minecraft: Java Edition 26.4.1 server, written from
 | Area | Works today | Not yet |
 |---|---|---|
 | **Connection** | Online and offline login, encryption, signed chat, resource pack, RCON, query | |
-| **World** | Flat worlds, noise terrain with biomes, caves, ores, plants, most trees, snow and ice, lakes, light, saving, reading of vanilla 26.4.1 worlds and their world border, rain and thunder | Some trees; structures; Nether and End |
+| **World** | Flat worlds, noise terrain with biomes, caves, ores, plants, most trees, snow and ice, lakes, light, saving, reading of vanilla 26.4.1 worlds and their world border, rain and thunder | Some trees; most structures (swamp huts, desert pyramids and buried treasures are built, their chests cannot be opened yet); Nether and End |
 | **Blocks** | Placing and breaking with drops, doors, buttons, crops, bamboo, kelp and vines, chorus, amethyst, leaves, ice and snow which form and melt, fire, water and lava, sponges, cauldrons, beds | Redstone, pistons |
 | **Inventory** | Crafting, chests, barrels, furnaces, creative menu | Other workstations |
 | **Player** | Hunger, falls, drowning, fire, lava, cactus and powder snow, armor, death and respawn, experience, sleeping, effects of food, drinks and potions | Combat, splash potions and brewing |
@@ -75,7 +75,7 @@ Type `stop` to save and stop.
 | Key | Use |
 |---|---|
 | `level-type=flat` | A flat world |
-| `level-type=normal` with `experimental-noise-terrain=true` | Real terrain. Set both **before the first start**, in a world you can throw away: structures and some trees are missing, and a chunk keeps what it had when it was made |
+| `level-type=normal` with `experimental-noise-terrain=true` | Real terrain. Set both **before the first start**, in a world you can throw away: most structures and some trees are missing, and a chunk keeps what it had when it was made |
 | `server-ip=127.0.0.1` | Keeps the server to your own machine |
 | `white-list=false` | Lets everybody in |
 

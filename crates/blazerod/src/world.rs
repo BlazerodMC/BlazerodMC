@@ -200,7 +200,12 @@ fn noise_generator(dir: &WorldDir, datapacks: &Path) -> Result<NoiseGenerator, S
         return Err("no overworld".into());
     };
     let seed = generator::number(data, "seed").ok_or("no seed")?;
-    NoiseGenerator::new(stem, seed, MIN_Y, HEIGHT)
+    let generator = NoiseGenerator::new(stem, seed, MIN_Y, HEIGHT)?;
+    // As vanilla reads it, on if the file does not say.
+    Ok(match data.get("generate_structures") {
+        Some(Tag::Byte(0)) => generator.without_structures(),
+        _ => generator,
+    })
 }
 
 /// The generator of a flat overworld.

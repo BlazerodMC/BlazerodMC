@@ -22,6 +22,10 @@ fn compound(entries: impl IntoIterator<Item = (&'static str, Tag)>) -> Compound 
 }
 
 fn noise() -> Arc<NoiseGenerator> {
+    noise_of(SEED)
+}
+
+fn noise_of(seed: i64) -> Arc<NoiseGenerator> {
     let text = |text: &str| Tag::String(text.into());
     let source = compound([
         ("type", text("minecraft:multi_noise")),
@@ -36,7 +40,7 @@ fn noise() -> Arc<NoiseGenerator> {
         ("type", text("minecraft:overworld")),
         ("generator", Tag::Compound(generator)),
     ]);
-    Arc::new(NoiseGenerator::new(&stem, SEED, MIN_Y, HEIGHT).unwrap())
+    Arc::new(NoiseGenerator::new(&stem, seed, MIN_Y, HEIGHT).unwrap())
 }
 
 /// A server's chunks, without the server: a source, its writer and its generation.
@@ -47,7 +51,10 @@ struct Server {
 
 impl Server {
     fn start(dir: &std::path::Path, workers: usize) -> Self {
-        let noise = noise();
+        Self::with(noise(), dir, workers)
+    }
+
+    fn with(noise: Arc<NoiseGenerator>, dir: &std::path::Path, workers: usize) -> Self {
         let world = WorldDir::open(dir).unwrap();
         let source = Arc::new(Source::new(&world, noise.clone()).unwrap());
         fs::create_dir_all(&source.folder).unwrap();
@@ -86,10 +93,15 @@ impl Server {
         positions.iter().map(blocks).collect()
     }
 
-    fn status(&self, pos: ChunkPos) -> Option<ChunkStatus> {
+    /// The chunk its file holds.
+    fn saved(&self, pos: ChunkPos) -> Option<SavedChunk> {
         let mut regions = self.source.regions();
         let nbt = regions.regions.read(pos).unwrap()?;
-        Some(super::super::decode(&nbt, pos).unwrap().status)
+        Some(super::super::decode(&nbt, pos).unwrap())
+    }
+
+    fn status(&self, pos: ChunkPos) -> Option<ChunkStatus> {
+        Some(self.saved(pos)?.status)
     }
 }
 
@@ -220,5 +232,172 @@ fn a_chunk_waited_for_goes_ahead_of_what_is_explored() {
     assert!(generation.ask(ChunkPos { x: 0, z: 0 }).is_some());
     let before = explored.try_iter().count();
     assert!(before < 20, "{before} of 40 explored chunks came first");
+    server.close();
+}
+
+/// A world whose seed puts a swamp hut and a desert pyramid near its spawn: the chunks
+/// they start in.
+const STRUCTURES_SEED: i64 = 7531;
+const HUT: ChunkPos = ChunkPos { x: 6, z: -18 };
+const PYRAMID: ChunkPos = ChunkPos { x: -30, z: 19 };
+
+fn child<'a>(compound: &'a Compound, key: &str) -> &'a Compound {
+    match compound.get(key) {
+        Some(Tag::Compound(found)) => found,
+        other => panic!("{key}: {other:?}"),
+    }
+}
+
+/// The piece of the start which a chunk's file holds for a structure.
+fn piece<'a>(saved: &'a SavedChunk, name: &str) -> &'a Compound {
+    let start = child(child(saved.structures().unwrap(), "starts"), name);
+    match start.get("Children") {
+        Some(Tag::List(pieces)) => match &pieces[..] {
+            [Tag::Compound(piece)] => piece,
+            other => panic!("{other:?}"),
+        },
+        other => panic!("{other:?}"),
+    }
+}
+
+/// The chests of the pyramid: east, south and the seed of their loot, as vanilla 26.4.1's
+/// own classes give them for this seed (`Structure.generate`, then `placeInChunk` with
+/// the feature seed of `ChunkGenerator.applyBiomeDecoration`). All four are in the chunk
+/// of the start: they depend on its decoration seed, the step and the place of the
+/// pyramid in it.
+const CHESTS: [(i32, i32, i64); 4] = [
+    (-472, 314, -1_274_487_290_655_817_866),
+    (-470, 312, -8_329_814_654_830_982_662),
+    (-470, 316, -7_224_807_759_323_898_149),
+    (-468, 314, -7_919_307_117_322_378_994),
+];
+
+/// A block entity of a chunk's file which holds a loot table.
+#[derive(Debug)]
+struct Loot {
+    id: String,
+    table: String,
+    pos: [i32; 3],
+    seed: i64,
+}
+
+fn loot(saved: &SavedChunk) -> Vec<Loot> {
+    let Some(Tag::List(entities)) = saved.kept.get("block_entities") else {
+        return Vec::new();
+    };
+    let text = |tag: Option<&Tag>| match tag {
+        Some(Tag::String(text)) => text.to_string_lossy(),
+        other => panic!("{other:?}"),
+    };
+    let held = entities.iter().filter_map(|entity| match entity {
+        Tag::Compound(entity) if entity.get("LootTable").is_some() => Some(entity),
+        _ => None,
+    });
+    held.map(|entity| {
+        let pos = ["x", "y", "z"].map(|axis| match entity.get(axis) {
+            Some(&Tag::Int(at)) => at,
+            other => panic!("{axis}: {other:?}"),
+        });
+        let Some(&Tag::Long(seed)) = entity.get("LootTableSeed") else {
+            panic!("no seed");
+        };
+        Loot {
+            id: text(entity.get("id")),
+            table: text(entity.get("LootTable")),
+            pos,
+            seed,
+        }
+    })
+    .collect()
+}
+
+fn count(saved: &SavedChunk, block: Block) -> usize {
+    let chunk = saved.chunk();
+    let pos = chunk.pos();
+    (0..16 * 16 * i32::from(HEIGHT))
+        .filter(|i| {
+            let [x, z, y] = [i & 15, i >> 4 & 15, i >> 8];
+            chunk
+                .block(pos.x * 16 + x, y + MIN_Y, pos.z * 16 + z)
+                .block()
+                == block
+        })
+        .count()
+}
+
+/// The structures of a new world, their chunks decorated in two runs: what the first one
+/// found is in the file of the start, so that the second goes on at the same height.
+#[test]
+fn a_new_world_has_its_structures() {
+    let at = |dx: i32, dz: i32| ChunkPos {
+        x: PYRAMID.x + dx,
+        z: PYRAMID.z + dz,
+    };
+    let dir = test_dir("generate-structures");
+    let start = |server: &Server| server.saved(PYRAMID).unwrap();
+    let height = |saved: &SavedChunk| {
+        let piece = piece(saved, "minecraft:desert_pyramid");
+        match piece.get("HPos") {
+            Some(&Tag::Int(height)) => height,
+            other => panic!("{other:?}"),
+        }
+    };
+
+    // Decorates the chunk the pyramid starts in, and none east or south of it.
+    let server = Server::with(noise_of(STRUCTURES_SEED), &dir, 3);
+    server.blocks(&[at(-1, -1)]);
+    server.close();
+    let server = Server::with(noise_of(STRUCTURES_SEED), &dir, 1);
+    let found = height(&start(&server));
+    assert!(found >= 0, "not kept: {found}");
+    assert_ne!(server.status(at(1, 1)), Some(ChunkStatus::FEATURES));
+
+    let parts = [at(0, 0), at(1, 0), at(0, 1), at(1, 1)];
+    let mut asked = parts.to_vec();
+    asked.push(HUT);
+    server.blocks(&asked);
+    server.close();
+
+    let server = Server::with(noise_of(STRUCTURES_SEED), &dir, 1);
+    assert_eq!(height(&start(&server)), found);
+    let piece = piece(&start(&server), "minecraft:desert_pyramid").clone();
+    for chest in 0..4 {
+        let key = format!("hasPlacedChest{chest}");
+        assert_eq!(piece.get(key.as_str()), Some(&Tag::Byte(1)), "{key}");
+    }
+    let saved = parts.map(|pos| server.saved(pos).unwrap());
+    let packed = i64::from(PYRAMID.x as u32) | i64::from(PYRAMID.z) << 32;
+    for chunk in &saved {
+        let references = child(chunk.structures().unwrap(), "References");
+        assert_eq!(
+            references.get("minecraft:desert_pyramid"),
+            Some(&Tag::LongArray(vec![packed]))
+        );
+    }
+    let tnt: usize = saved.iter().map(|chunk| count(chunk, Block::TNT)).sum();
+    assert_eq!(tnt, 9);
+    let held: Vec<_> = saved.iter().flat_map(loot).collect();
+    let chests: Vec<_> = held.iter().filter(|e| e.id == "minecraft:chest").collect();
+    let mut found: Vec<_> = chests
+        .iter()
+        .map(|c| (c.pos[0], c.pos[2], c.seed))
+        .collect();
+    found.sort_unstable();
+    assert_eq!(found, CHESTS);
+    let table = "minecraft:chests/desert_pyramid";
+    // At one height, whichever run wrote them.
+    assert!(
+        chests
+            .iter()
+            .all(|c| c.table == table && c.pos[1] == chests[0].pos[1])
+    );
+    let sands = held.iter().filter(|e| e.id == "minecraft:brushable_block");
+    let table = "minecraft:archaeology/desert_pyramid";
+    assert!(sands.clone().count() >= 5 && sands.clone().all(|e| e.table == table));
+
+    let hut = server.saved(HUT).unwrap();
+    assert!(count(&hut, Block::SPRUCE_PLANKS) > 20);
+    assert_eq!(count(&hut, Block::CAULDRON), 1);
+    self::piece(&hut, "minecraft:swamp_hut");
     server.close();
 }
