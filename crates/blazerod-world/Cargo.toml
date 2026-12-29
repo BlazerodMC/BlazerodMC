@@ -5,6 +5,10 @@ edition.workspace = true
 publish.workspace = true
 license.workspace = true
 
+[features]
+# Disk failures on demand, for tests.
+faults = []
+
 [dependencies]
 blazerod-data = { path = "../blazerod-data" }
 blazerod-nbt = { path = "../blazerod-nbt" }

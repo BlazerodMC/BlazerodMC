@@ -2,7 +2,7 @@
 //! hands them over: they stay in [`Source`] until they are on disk, so that a chunk asked
 //! again is never read older than it was let go, and a failed write loses nothing.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::fs;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -34,9 +34,6 @@ const LAST_TRIES: u32 = 5;
 const LAST_WAIT: Duration = Duration::from_secs(1);
 /// The writes waiting one after the other which are encoded together, at most.
 const BATCH: usize = 256;
-
-/// A chunk and what was encoded of it ahead of its write.
-type Ready = (Arc<LoadedChunk>, Option<Encoded>);
 
 /// What the writer is told.
 enum Job {
@@ -321,30 +318,22 @@ impl Writer {
         }
     }
 
-    /// [`Self::write`] of each, their encoding done ahead on several threads.
+    /// [`Self::write`] of each, as one batch: encoded together, and waiting for the disk a
+    /// few times in all.
     fn write_all(&mut self, positions: &[ChunkPos]) {
-        let waiting: Vec<_> = {
-            let unsaved = self.source.unsaved();
-            let entry = |pos: &ChunkPos| Some((*pos, unsaved.get(pos)?.clone()));
-            positions.iter().filter_map(entry).collect()
-        };
-        let changed: Vec<_> = waiting
+        let mut seen = HashSet::new();
+        let entries: Vec<_> = positions
             .iter()
-            .map(|(_, (chunk, time, ..))| (&**chunk, *time))
+            .filter(|&&pos| seen.insert(pos))
+            .filter_map(|&pos| Some((pos, self.alone(pos)?)))
             .collect();
-        let compression = self.compression;
-        let encoded = catch_unwind(AssertUnwindSafe(|| encode::all(compression, &changed)));
-        // After a panic each is encoded on its own, where it is caught and said.
-        let mut ready: HashMap<_, _> = match encoded {
-            Ok(encoded) => waiting
-                .iter()
-                .zip(encoded)
-                .map(|((pos, (chunk, ..)), encoded)| (*pos, (chunk.clone(), encoded)))
-                .collect(),
-            Err(_) => HashMap::new(),
-        };
-        for &pos in positions {
-            self.write_ready(pos, ready.remove(&pos));
+        if entries.len() < 2 {
+            entries.iter().for_each(|&(pos, _)| self.write(pos));
+        } else {
+            let id = self.next_group;
+            self.next_group += 1;
+            self.write_as_one(id, entries);
+            self.count_refused();
         }
     }
 
@@ -355,11 +344,6 @@ impl Writer {
     }
 
     fn try_write(&mut self, pos: ChunkPos) {
-        self.write_ready(pos, None);
-    }
-
-    /// `ready` is used if it is of the version which waits now.
-    fn write_ready(&mut self, pos: ChunkPos, ready: Option<Ready>) {
         // A chunk of a group is written with it, or its journal would be taken for old.
         let Some((chunk, time, players, _)) = self.alone(pos) else {
             self.failed.remove(&pos);
@@ -369,9 +353,8 @@ impl Writer {
         if let Some(players) = players {
             players.wait();
         }
-        let written = catch_unwind(AssertUnwindSafe(|| match ready {
-            Some((of, encoded)) if Arc::ptr_eq(&of, &chunk) => self.store(&chunk, encoded),
-            _ => self.store(&chunk, encode::one(self.compression, &chunk, time)),
+        let written = catch_unwind(AssertUnwindSafe(|| {
+            self.store(&chunk, encode::one(self.compression, &chunk, time))
         }))
         .unwrap_or_else(|_| Err(io::Error::other("encoding it failed")));
         match written {
@@ -414,9 +397,30 @@ impl Writer {
             .written
             .write()
             .unwrap_or_else(PoisonError::into_inner);
-        // Even a failed write may have moved things.
-        *written += 1;
+        // Even a failed write may have moved things. A held one shows nothing yet: its
+        // batch counts when it is published.
+        if !self.regions.holds() {
+            *written += 1;
+        }
         self.regions.write_packed(pos, nbt, packed)
+    }
+
+    fn flush_if_syncing(&mut self) -> io::Result<()> {
+        if self.sync {
+            self.regions.flush()?;
+        }
+        Ok(())
+    }
+
+    /// Shows the readers what a batch has written.
+    fn publish(&mut self) -> io::Result<()> {
+        let mut written = self
+            .source
+            .written
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
+        *written += 1;
+        self.regions.publish()
     }
 
     /// What the files need before `chunk` is written over what they hold.
