@@ -358,6 +358,10 @@ game events (no listener yet); what other blocks and items do when clicked (a
 composter below level 8 and an empty jukebox let the click through in vanilla and refuse it here),
 `onPlace`.
 
+## Entities and creatures
+
+One store holds every entity which is not a player (`entities.rs`): a list in ID order, one index of sections by column of chunk, one tick list in vanilla's order. A kind is a variant of `Entity`; creatures (`mob.rs`) are one variant, boxed, and what differs between two species is a `Species` (sizes, health, speed, variants), so that a cow and a pig are data, not code paths. Rules for what comes next: a creature's goals are values of an enum held in the creature, not trait objects allocated per tick; a tick borrows the chunks read-only and writes only its own entry, so that the columns of the index are the unit to split over threads with the regions (#24); what one entity does to another goes through the store, between two ticks of entities. Walks over all entities for each moving player remain (`reconsider_entities`): to be measured with thousands of creatures.
+
 ## Commands
 
 A command is parsed and run at once. To come with `/execute` and functions, as in vanilla: an engine without recursion (an execution queue with frames, quota, branches and return callbacks), functions parsed on loading, macro lines parsed on call with a small cache.
