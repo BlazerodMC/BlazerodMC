@@ -173,6 +173,52 @@ fn a_trim_is_made_once_and_the_same_one_is_an_error() {
     assert_eq!(told(&mut game, id), (vec![0], 0));
 }
 
+/// The material and the pattern of the trim which the result shows.
+fn trim(game: &Game, id: i32) -> [String; 2] {
+    let inventory = game.players[&id].player.inventory();
+    let result = &inventory.slots[inventory.slot_at(RESULT as usize).unwrap()];
+    let Slot::Stack(stack) = result else {
+        panic!("{result:?}");
+    };
+    let Some(Tag::Compound(trim)) = stack.component("trim") else {
+        panic!("{:?}", stack.component("trim"));
+    };
+    ["material", "pattern"].map(|key| match trim.get(key) {
+        Some(Tag::String(name)) => name.to_string_lossy(),
+        other => panic!("{other:?}"),
+    })
+}
+
+/// The result kept from the last time is not given again for another addition or template.
+#[test]
+fn a_swapped_input_changes_the_trim() {
+    const DUNE: &str = "dune_armor_trim_smithing_template";
+    let stacks = [
+        ("iron_chestplate", 1),
+        ("gold_ingot", 1),
+        (COAST, 1),
+        ("netherite_ingot", 1),
+        (DUNE, 1),
+    ];
+    let (mut game, id) = open(&stacks);
+    for slot in 0..3 {
+        shift(&mut game, id, STORAGE + slot);
+    }
+    let shown =
+        |material: &str, pattern: &str| [material, pattern].map(|n| format!("minecraft:{n}"));
+    assert_eq!(trim(&game, id), shown("gold", "coast"));
+    // Each is put in place of the other, the two other inputs staying where they are.
+    left(&mut game, id, STORAGE + 3);
+    left(&mut game, id, ADDITION);
+    assert_eq!(at(&game, id, ADDITION), Some(("netherite_ingot", 1)));
+    assert_eq!(trim(&game, id), shown("netherite", "coast"));
+    left(&mut game, id, STORAGE + 3);
+    left(&mut game, id, STORAGE + 4);
+    left(&mut game, id, TEMPLATE);
+    assert_eq!(at(&game, id, TEMPLATE), Some((DUNE, 1)));
+    assert_eq!(trim(&game, id), shown("netherite", "dune"));
+}
+
 #[test]
 fn the_other_gestures_on_the_result_pay_for_it() {
     for (button, input) in [(0, Throw), (1, Throw), (3, Swap)] {
