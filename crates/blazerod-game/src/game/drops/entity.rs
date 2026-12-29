@@ -250,6 +250,9 @@ impl Game {
         if is_shulker(block) {
             return;
         }
+        // A block which went otherwise than broken by a player still draws its loot.
+        let unpacked = self.unpacked(pos, block, entity, None);
+        let entity = unpacked.as_ref().unwrap_or(entity);
         for read in contents(block, entity) {
             let Slot::Stack(stack) = read else {
                 continue;

@@ -167,7 +167,8 @@ fn a_block_without_a_block_entity_gives_the_plain_item() {
 
 #[test]
 fn a_block_which_would_lose_something_stays() {
-    let table = ("LootTable", text("minecraft:chests/simple_dungeon"));
+    // A table the server does not have, as one it refuses.
+    let table = ("LootTable", text("minecraft:chests/x"));
     let unknown = ("Items", items(&[(0, "other:thing", 1)]));
     for held in [table, unknown] {
         for mode in [GameType::Survival, GameType::Creative] {

@@ -524,7 +524,7 @@
 | DAT-0520 | RandomSequences: one Xoroshiro128 per identifier, derived from the world seed, the salt and the id | world/RandomSequences.java createSequence | #245 | done | #437 | `loot::block_tests::block_drops_match_vanilla_break_after_break` |
 | DAT-0521 | RandomSequences persisted and marked modified on each draw; reset globally or by id | world/RandomSequences.java get | #245 | todo | | |
 | DAT-0522 | Required/optional context parameters checked per parameter set (36 sets) | world/level/storage/loot/parameters/LootContextParamSets.java register | #89 | todo | | |
-| DAT-0523 | A container's LootTable and LootTableSeed: generation deferred to the first opening, then cleared | world/RandomizableContainer.java unpackLootTable | #88 | todo | | |
+| DAT-0523 | A container's LootTable and LootTableSeed: generation deferred to the first opening, then cleared | world/RandomizableContainer.java unpackLootTable | #738 | wip | | `game::window::loot_tests::a_chest_is_filled_when_it_is_first_opened`: chests and barrels only |
 | DAT-0524 | int/float providers: inline definitions or references into the context_int_provider/context_float_provider registries | world/level/storage/loot/providers/number/ints/ResolvableInt.java get | #89 | todo | | |
 | DAT-0525 | Arithmetic int providers: sum, product, exact quotient (arithmetic errors), modulo, power, min/max, average | world/level/storage/loot/providers/number/ints/ContextIntProviders.java bootstrap | #89 | todo | | |
 | DAT-0526 | Arithmetic float providers: operations, trigonometry, square root, rounding, length and NaN/infinity safety | world/level/storage/loot/providers/number/floats/ContextFloatProviders.java bootstrap | #89 | todo | | |

@@ -339,6 +339,16 @@ impl LoadedChunks {
         }
     }
 
+    /// Puts `entity` in place of the entry of the container at `pos`.
+    pub(crate) fn replace_container(&mut self, pos: [i32; 3], entity: Compound) {
+        let chunk = chunk_of(pos);
+        self.forget_container(pos);
+        if let Some(Some((Ok(loaded), _))) = self.chunks.get_mut(&chunk) {
+            Arc::make_mut(loaded).saved_mut().set_block_entity(entity);
+            self.changed_container(chunk);
+        }
+    }
+
     /// Adds `fields` to the entry of the container at `pos`.
     pub(crate) fn fill_container(&mut self, pos: [i32; 3], fields: Compound) {
         let [x, y, z] = pos;

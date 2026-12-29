@@ -366,7 +366,7 @@
 | BLK-0362 | Block entity: client update packet and tag | world/level/block/entity/BlockEntity.java getUpdatePacket | #184 | todo | | |
 | BLK-0363 | Transfer of components between item and block entity on placement and breaking | world/level/block/entity/BlockEntity.java collectComponents | #184 | todo | | |
 | BLK-0364 | Container contents dropped on removal | world/level/block/entity/BlockEntity.java preRemoveSideEffects | #184 | todo | | |
-| BLK-0365 | Deferred loot generated on first access with a seed | world/level/block/entity/RandomizableContainerBlockEntity.java getItem | #185 | todo | | |
+| BLK-0365 | Deferred loot generated on first access with a seed | world/level/block/entity/RandomizableContainerBlockEntity.java getItem | #738 | wip | | `game::window::loot_tests`: chests and barrels, on opening, breaking and removal; not the other containers |
 | BLK-0366 | Containers locked by an item predicate | world/level/block/entity/BaseContainerBlockEntity.java canOpen | #184 | todo | | |
 | BLK-0367 | Opener count: sounds, open state and periodic recheck | world/level/block/entity/ContainerOpenersCounter.java recheckOpeners | #185 | todo | | |
 | BLK-0368 | Double chests: pairing and combined inventory | world/level/block/ChestBlock.java combine | #113 | todo | | |
