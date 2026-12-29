@@ -1007,6 +1007,8 @@ Tried and left out:
 
 With `sync-chunk-writes`, every chunk written waited for the disk twice, after the chunk and after the region header. A batch under one journal (the groups of the decorations, and the single writes waiting together) waits for its journal, then for its chunks, then for the headers, for each region file written.
 
+Measured on this version: the synced writes of a writer alone are about 5 times faster, and the stop after a join at view distance 10 goes from about 0.30 to 0.20 s; the join is not faster. The stop of several seconds brought to 0.3 s, at view distance 32, was measured on an earlier version only (second table).
+
 Reference machine (i9-13900H, 32 GB, Windows 11), release builds, one `slot.py quiet` run (processor 3 % busy before, 5 % after), before and after alternated, three times each. The servers are held to 4 logical processors.
 
 | Case | Before | After |

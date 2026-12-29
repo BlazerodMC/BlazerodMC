@@ -1646,3 +1646,88 @@ fn a_batch_which_the_disk_fails_leaves_old_or_new_chunks_and_loses_none() {
         }
     }
 }
+
+/// Single writes taken together on a disk which fails: the chunks on disk are old or new,
+/// the refused one stays in memory, is not counted as still to be written, and is written
+/// once the disk answers.
+#[test]
+fn single_writes_taken_together_keep_and_count_what_the_disk_refuses() {
+    const FAR: ChunkPos = ChunkPos { x: 33, z: 2 };
+    const BEFORE: ChunkPos = ChunkPos { x: 65, z: 2 };
+    const AFTER: ChunkPos = ChunkPos { x: 97, z: 2 };
+    let cases = [
+        (Step::Data, 0),
+        (Step::Flush, 0),
+        (Step::Header, 0),
+        (Step::Flush, 1),
+    ];
+    for (case, (step, skip)) in cases.into_iter().enumerate() {
+        for times in [1, usize::MAX] {
+            let what = format!("{step:?} after {skip}, {times} times");
+            let dir = test_dir(&format!("save-refused-{case}-{}", times == 1));
+            let flat = Flat::at(dir.clone());
+            let file = flat.source.folder.join("r.0.0.mca");
+            let on_disk = |pos| block(&Flat::at(dir.clone()).load(pos));
+            let (retry, last) = (Duration::from_secs(3600), Duration::from_millis(10));
+            let saver =
+                Saver::timed(&flat.source, Compression::Deflate, true, retry, last).unwrap();
+            saver.save(vec![flat.changed(POS, Block::GOLD_BLOCK)], 0);
+            saver.save(vec![flat.changed(FAR, Block::GOLD_BLOCK)], 0);
+            assert!(saver.flush(), "{what}");
+
+            // The writer waits on the first one while the two others arrive.
+            let (first, release, waited) = Written::by_hand();
+            saver.save_after(vec![flat.changed(BEFORE, Block::GLASS)], 0, Some(&first));
+            reached(&waited);
+            faults::fail(&file, step, skip, times);
+            saver.save(vec![flat.changed(POS, Block::GLASS)], 0);
+            saver.save(vec![flat.changed(FAR, Block::GLASS)], 0);
+            // It waits on this one when it is done with them.
+            let (second, release_second, waited_second) = Written::by_hand();
+            saver.save_together(vec![flat.changed(AFTER, Block::GLASS)], 0, Some(&second));
+            drop(release);
+            reached(&waited_second);
+
+            let refused = flat.source.unsaved().contains_key(&POS);
+            assert_eq!(refused, times > 1, "{what}");
+            assert_eq!(saver.pending(), 0, "{what}");
+            assert_eq!(on_disk(FAR), Block::GLASS, "{what}");
+            // Old where the header did not move.
+            let old = refused && skip == 0;
+            let expected = if old { Block::GOLD_BLOCK } else { Block::GLASS };
+            assert_eq!(on_disk(POS), expected, "{what}");
+
+            faults::clear(&file);
+            drop(release_second);
+            assert!(saver.flush(), "{what}");
+            assert_eq!([POS, FAR].map(on_disk), [Block::GLASS; 2], "{what}");
+            saver.close();
+        }
+    }
+}
+
+/// The journal of a batch goes once its headers are written, not before.
+#[test]
+fn a_batch_publishes_before_its_journal_goes() {
+    const FAR: ChunkPos = ChunkPos { x: 33, z: 2 };
+    let flat = Flat::new("save-journal-last");
+    let folder = flat.source.folder.clone();
+    let journals = folder.parent().unwrap().to_path_buf();
+    let files = [0, 1].map(|file| folder.join(format!("r.{file}.0.mca")));
+    let time = Duration::from_millis(20);
+    let saver = Saver::timed(&flat.source, Compression::Deflate, true, time, time).unwrap();
+    // The removal fails, and every write after the batch's own.
+    faults::fail(&journals, Step::Removal, 0, 1);
+    for file in &files {
+        faults::fail(file, Step::Data, 1, usize::MAX);
+    }
+    let chunks = [POS, FAR].map(|pos| flat.changed(pos, Block::GLASS));
+    saver.save_together(chunks.to_vec(), 0, None);
+    assert!(!saver.flush());
+    let on_disk = |pos| flat.stored(pos).is_some();
+    assert!([POS, FAR].into_iter().all(on_disk));
+    for file in &files {
+        faults::clear(file);
+    }
+    saver.close();
+}

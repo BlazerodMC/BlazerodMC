@@ -920,3 +920,55 @@ fn a_file_written_over_and_over_by_batches_stops_growing() {
     assert_eq!(held[5], held[1]);
     assert!(held[5] <= 2 + 2 * (256 + 64), "{held:?}");
 }
+
+/// A sector freed by a batch is out of use until its header is on the disk: a power cut
+/// before that leaves a header which still points to it.
+#[test]
+fn a_sector_freed_by_a_batch_waits_for_its_header_to_be_on_disk() {
+    let dir = Dir::new();
+    let mut region = RegionStorage::new(&dir.0, Compression::None, true);
+    region.write(at(0), &[1; 5000]).unwrap();
+    region.hold();
+    region.write(at(0), &[2; 5000]).unwrap();
+    region.publish().unwrap();
+    let old = || fs::read(dir.0.join("r.0.0.mca")).unwrap()[8192..16384].to_vec();
+    let before = old();
+    region.write(at(1), &[3; 5000]).unwrap();
+    assert_eq!(before, old());
+}
+
+/// The header published early for an `.mcc` waits for the chunks it points to, as that
+/// of a batch does.
+#[test]
+fn an_early_header_waits_for_its_chunks_to_be_on_disk() {
+    let dir = Dir::new();
+    let mut region = RegionStorage::new(&dir.0, Compression::None, true);
+    region.write(at(0), &samples()[3]).unwrap();
+    region.hold();
+    region.write(at(1), b"held").unwrap();
+    let file = dir.mca();
+    faults::fail(&file, Step::Flush, 0, 1);
+    assert!(region.write(at(0), b"small").is_err());
+    assert_eq!(faults::clear(&file), 0);
+    let mut reader = RegionStorage::read_only(&dir.0);
+    assert!(reader.read(at(1)).unwrap().is_none());
+}
+
+/// A header which failed may be on the disk all the same: what it points to is not
+/// written over before the next one.
+#[test]
+fn the_sectors_of_a_failed_header_stay_reserved() {
+    let dir = Dir::new();
+    let mut region = RegionFile::open(&dir.mca(), &dir.0, Compression::None, true).unwrap();
+    region.write(at(0), b"old").unwrap();
+    region.hold();
+    region.write(at(0), b"new").unwrap();
+    // Written whole, and reported as failed.
+    region.faults.cut = Some((0, 4));
+    assert!(region.publish().is_err());
+    // The next write is cut before its own header.
+    region.faults.cut = Some((1, 0));
+    assert!(region.write(at(1), b"other").is_err());
+    let mut reader = RegionFile::open_read_only(&dir.mca(), &dir.0).unwrap();
+    assert_eq!(reader.read(at(0)).unwrap().unwrap(), b"new");
+}
