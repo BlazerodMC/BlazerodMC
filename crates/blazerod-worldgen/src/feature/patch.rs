@@ -1,15 +1,16 @@
 //! `vegetation_patch` (`VegetationPatchFeature`): a floor or a ceiling of one block, spread
 //! around the origin over what it may replace, with a feature here and there on it.
+//! `waterlogged_vegetation_patch` turns the top of it into a pool where it holds water.
 
 use std::sync::Arc;
 
-use blazerod_data::Block;
+use blazerod_data::{Block, BlockState};
 use serde_json::Value;
 
 use super::{
     Level, Loader, Nested, invalid, offset_by, predicate,
     state::StateProvider,
-    survival::{FULL, sturdy},
+    survival::{FULL, STEPS, sturdy},
 };
 use crate::{density::LoadError, provider::IntProvider, random::RandomSource, region::Region};
 
@@ -34,10 +35,16 @@ pub struct VegetationPatch {
     chance: f32,
     radius: IntProvider,
     edge: f32,
+    /// Whether the places which are walled in become water.
+    pool: bool,
 }
 
 impl VegetationPatch {
-    pub(super) fn from_json(json: &Value, loader: &mut Loader) -> Result<Self, LoadError> {
+    pub(super) fn from_json(
+        json: &Value,
+        loader: &mut Loader,
+        pool: bool,
+    ) -> Result<Self, LoadError> {
         let chance = |name: &str| match json[name].as_f64() {
             Some(chance) if (0.0..=1.0).contains(&chance) => Ok(chance as f32),
             _ => bad(name),
@@ -72,6 +79,7 @@ impl VegetationPatch {
             chance: chance("vegetation_chance")?,
             radius: provider("xz_radius", 0, MOST_RADIUS)?,
             edge: chance("extra_edge_column_chance")?,
+            pool,
         })
     }
 
@@ -80,6 +88,8 @@ impl VegetationPatch {
         let ground = (self.ground.cost() + 1).saturating_mul(self.depth.bounds()[1] as u64 + 1);
         let column = (2 * self.range as u64)
             .saturating_add(ground)
+            // The sides and the floor of a place in a pool.
+            .saturating_add(if self.pool { 8 } else { 0 })
             .saturating_add(self.vegetation.work());
         column.saturating_mul(width * width)
     }
@@ -111,13 +121,38 @@ impl VegetationPatch {
                 }
             }
         }
-        for &at in &hash_order(&surface) {
-            if self.chance > 0.0 && random.next_float() < self.chance {
-                let above = offset_by(at, [0, -self.inwards, 0]);
-                self.vegetation.place(region, random, above);
+        let mut places = hash_order(&surface);
+        if self.pool {
+            // All are looked at before the first is filled.
+            places.retain(|&at| walled_in(region, at));
+            places = hash_order(&places);
+            for &at in &places {
+                region.set_block(at, Block::WATER.default_state(), 2);
             }
         }
-        !surface.is_empty()
+        for &at in &places {
+            if self.chance > 0.0 && random.next_float() < self.chance {
+                self.grow(region, random, at);
+            }
+        }
+        !places.is_empty()
+    }
+
+    /// The plant of one place: on the surface, or in the water of a pool, which it then
+    /// holds too.
+    fn grow<R: RandomSource>(&self, region: &mut Region<'_>, random: &mut R, at: [i32; 3]) {
+        // Vanilla gives the pool's plant the place under the water.
+        let on = match self.pool {
+            true => offset_by(at, [0, -1, 0]),
+            false => at,
+        };
+        let above = offset_by(on, [0, -self.inwards, 0]);
+        if self.vegetation.place(region, random, above) && self.pool {
+            let placed: BlockState = region.block(at);
+            if let Some(wet) = placed.with_property("waterlogged", "true") {
+                region.set_block(at, wet, 2);
+            }
+        }
     }
 
     /// Finds the surface of one column, from the height of the origin, and lays the ground
@@ -165,6 +200,15 @@ impl VegetationPatch {
         }
         Some(below)
     }
+}
+
+/// Whether the four sides and the floor of `at` would hold water.
+fn walled_in(region: &Region<'_>, at: [i32; 3]) -> bool {
+    // North, east, south, west and down, each with the face which looks back.
+    [2, 5, 3, 4, 0].into_iter().all(|towards: usize| {
+        let next = region.block(offset_by(at, STEPS[towards].1));
+        sturdy(next, towards ^ 1, FULL)
+    })
 }
 
 /// Positions, each once, in the order a Java `HashSet` they were added to gives them.
