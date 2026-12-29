@@ -404,7 +404,7 @@ fn leaving_with_a_table_open_drops_the_cursor_then_the_grid() {
     assert!(back.slots[..36].iter().any(|slot| *slot != Slot::Empty));
     let (_, saved) = game.leave(id).unwrap();
     let inventory = saved.inventory();
-    assert!(inventory.is_put_away() && !inventory.table);
+    assert!(inventory.is_put_away() && inventory.bench.is_none());
     assert!(inventory.slots[..36].iter().all(|s| *s == Slot::Empty));
     assert_eq!(
         on_the_ground(&game),
@@ -506,7 +506,7 @@ fn a_death_at_the_table_drops_all_once_and_closes_the_window() {
             game.tick();
         }
         assert_eq!(window(&game, id), 0, "{full}");
-        assert!(!game.players[&id].player.inventory().table);
+        assert!(game.players[&id].player.inventory().bench.is_none());
         let mut total = std::collections::BTreeMap::new();
         for (item, count) in on_the_ground(&game) {
             *total.entry(item).or_insert(0) += count;

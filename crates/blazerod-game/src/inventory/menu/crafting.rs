@@ -3,13 +3,14 @@
 //! `AbstractContainerMenu.clearContainer`).
 //!
 //! A result is a slot like the others, recomputed as soon as its grid changes. Nothing can be
-//! put in it, and taking it, whole, uses up one item of each slot of the grid.
+//! put in it, and taking it, whole, uses up one item of each slot of the grid. The input and the
+//! result of a stonecutter ([`super::stonecutter`]) are a grid of one cell.
 
 use std::ops::Range;
 use std::sync::{Arc, Weak};
 
 use super::super::stack::Kind;
-use super::{Clicker, Inventory, SLOTS, Slot, Stack};
+use super::{Bench, Clicker, Inventory, SLOTS, Slot, Stack};
 use crate::crafting::craft;
 
 /// How many results of transmutations are kept: all the colors of two boxes and more.
@@ -38,8 +39,9 @@ pub(in crate::inventory) struct Grid {
     width: usize,
 }
 
-/// The 2 × 2 grid of `InventoryMenu`, then the 3 × 3 one of `CraftingMenu`.
-pub(in crate::inventory) const GRIDS: [Grid; 2] = [
+/// The 2 × 2 grid of `InventoryMenu`, the 3 × 3 one of `CraftingMenu`, then the input of
+/// `StonecutterMenu`.
+pub(in crate::inventory) const GRIDS: [Grid; 3] = [
     Grid {
         result: SLOTS,
         cells: SLOTS + 1..SLOTS + 5,
@@ -50,9 +52,15 @@ pub(in crate::inventory) const GRIDS: [Grid; 2] = [
         cells: SLOTS + 6..SLOTS + 15,
         width: 3,
     },
+    Grid {
+        result: SLOTS + 15,
+        cells: SLOTS + 16..SLOTS + 17,
+        width: 1,
+    },
 ];
 const OWN: usize = 0;
-const TABLE: usize = 1;
+pub(super) const TABLE: usize = 1;
+pub(super) const CUTTER: usize = 2;
 
 /// The grid whose result is shown by `slot`.
 pub(super) fn grid_of(slot: usize) -> Option<&'static Grid> {
@@ -61,6 +69,9 @@ pub(super) fn grid_of(slot: usize) -> Option<&'static Grid> {
 
 impl Inventory {
     pub(in crate::inventory) fn refresh_result(&mut self, grid: &Grid) {
+        if grid.result == GRIDS[CUTTER].result {
+            return self.refresh_cut();
+        }
         let recipe = craft(grid.width, &self.slots[grid.cells.clone()]);
         let mut result = recipe.map(|recipe| {
             let Some((source, item, count)) = recipe.transmuted() else {
@@ -110,6 +121,9 @@ impl Inventory {
     /// its place, otherwise goes into the inventory (`Inventory.add`, which consumes what finds no
     /// room with infinite materials), otherwise is thrown.
     pub(super) fn use_ingredients(&mut self, grid: &Grid, who: Clicker) {
+        if grid.result == GRIDS[CUTTER].result {
+            return self.cut();
+        }
         let cells = &self.slots[grid.cells.clone()];
         let left = craft(grid.width, cells).map(|recipe| recipe.remainders());
         for (slot, remainder) in grid.cells.clone().zip(left.unwrap_or_default()) {
@@ -178,7 +192,7 @@ impl Inventory {
     /// window remains.
     pub(crate) fn put_away(&mut self, selected: usize) -> Vec<Stack> {
         self.return_cursor(selected);
-        let grid = if self.table { TABLE } else { OWN };
+        let grid = self.bench.map_or(OWN, Bench::grid);
         self.return_grid(&GRIDS[grid], selected);
         self.close_window();
         std::mem::take(&mut self.thrown)
@@ -201,17 +215,23 @@ impl Inventory {
         std::mem::take(&mut self.thrown)
     }
 
-    /// `ServerPlayer.openMenu` of a crafting table: a table already open is closed first. The
-    /// cursor, which vanilla leaves in the menu being hidden, goes back into the inventory.
-    /// Returns what of them does not fit, to be dropped.
-    pub(crate) fn open_table(&mut self, selected: usize) -> Vec<Stack> {
-        // `closeContainer` then: the cursor first, then the grid of the table being closed.
+    /// `ServerPlayer.openMenu` of a block which keeps no stack. Returns what does not fit of
+    /// what the window already open gives back, to be dropped.
+    pub(crate) fn open_bench(&mut self, selected: usize, bench: Bench) -> Vec<Stack> {
+        let left = self.close_for_open(selected);
+        self.bench = Some(bench);
+        left
+    }
+
+    /// Before another window is opened: one already open is closed first. The cursor, which
+    /// vanilla leaves in the menu being hidden, goes back into the inventory.
+    pub(super) fn close_for_open(&mut self, selected: usize) -> Vec<Stack> {
+        // `closeContainer` then: the cursor first, then the grid of the window being closed.
         self.return_cursor(selected);
-        if self.table {
-            self.return_grid(&GRIDS[TABLE], selected);
+        if let Some(bench) = self.bench {
+            self.return_grid(&GRIDS[bench.grid()], selected);
         }
         self.close_window();
-        self.table = true;
         std::mem::take(&mut self.thrown)
     }
 

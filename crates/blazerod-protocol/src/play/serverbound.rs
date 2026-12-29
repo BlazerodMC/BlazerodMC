@@ -185,6 +185,14 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundContainerButtonClickPacket`: a button of the open window.
+    pub struct ContainerButtonClick {
+        pub container_id: VarInt,
+        pub button_id: VarInt,
+    }
+}
+
+packet! {
     /// `ServerboundContainerClosePacket`.
     pub struct ContainerClose {
         pub container_id: VarInt,
@@ -300,7 +308,6 @@ pub const UNHANDLED: &[i32] = &[
     id::CHANGE_DIFFICULTY,
     id::CHANGE_GAME_MODE,
     id::CONFIGURATION_ACKNOWLEDGED,
-    id::CONTAINER_BUTTON_CLICK,
     id::CONTAINER_SLOT_STATE_CHANGED,
     id::DEBUG_SUBSCRIPTION_REQUEST,
     id::EDIT_BOOK,

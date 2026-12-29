@@ -1,6 +1,6 @@
 //! The window a player has open over their inventory (`ServerPlayer.openMenu`,
-//! `closeContainer`, `AbstractContainerMenu.stillValid`): a crafting table's, or that of a
-//! barrel or a chest (`ChestMenu`).
+//! `closeContainer`, `AbstractContainerMenu.stillValid`): that of a crafting table, a
+//! stonecutter, a furnace, a barrel or a chest.
 
 use blazerod_data::{Block, BlockState, properties};
 use blazerod_nbt::{Compound, Tag};
@@ -17,7 +17,7 @@ use crate::block::connected;
 use crate::collision::BlockView;
 use crate::container;
 use crate::furnace::{FurnaceKind, RESULT};
-use crate::inventory::Slot;
+use crate::inventory::{Bench, Inventory, Slot};
 use crate::loaded_chunks::LoadedChunks;
 
 /// `minecraft:crafting` in the `minecraft:menu` registry (`reports/registries.json`).
@@ -29,6 +29,10 @@ const DOUBLE_CHEST_MENU: i32 = 5;
 const FURNACE_MENU: i32 = 15;
 const BLAST_FURNACE_MENU: i32 = 11;
 const SMOKER_MENU: i32 = 23;
+/// `minecraft:stonecutter`, there too.
+const STONECUTTER_MENU: i32 = 25;
+/// `minecraft:ui.stonecutter.take_result` in the sound registry.
+const CUT_SOUND: &str = "minecraft:ui.stonecutter.take_result";
 /// `AbstractContainerMenu.stillValid`: how much farther than a click a window stays open.
 const STILL_VALID_BUFFER: f64 = 4.0;
 
@@ -41,11 +45,16 @@ pub(super) struct Window {
     closed: Vec<Open>,
     /// The values of the open furnace as the client has them.
     data: Option<[i32; 4]>,
+    /// The button of the open stonecutter as the client has it.
+    selected: Option<i16>,
+    /// The tick of the last sound of the open stonecutter: one a tick (`lastSoundTime`).
+    sounded: Option<i64>,
 }
 
 #[derive(Debug, Clone, Copy)]
 enum Open {
     Table(BlockPos),
+    Stonecutter(BlockPos),
     /// The containers shown, the right half of a double chest first, and their block.
     Container {
         first: BlockPos,
@@ -58,6 +67,7 @@ impl Open {
     fn parts(self) -> (Block, [Option<BlockPos>; 2]) {
         match self {
             Self::Table(pos) => (Block::CRAFTING_TABLE, [Some(pos), None]),
+            Self::Stonecutter(pos) => (Block::STONECUTTER, [Some(pos), None]),
             Self::Container {
                 first,
                 second,
@@ -98,6 +108,27 @@ impl Playing {
         if let Some(open) = self.window.open.take() {
             self.window.closed.push(open);
             self.body.equipment.show_window(0);
+        }
+    }
+}
+
+impl Playing {
+    /// `broadcastChanges` of the data slot of the open stonecutter: sent when the window opens,
+    /// then when it changes. After the content, which a client reads first.
+    pub(super) fn send_selected_recipe(&mut self) {
+        if !matches!(self.window.open, Some(Open::Stonecutter(_))) {
+            return;
+        }
+        let inventory = self.player.changed_inventory();
+        let Some(selected) = inventory.and_then(Inventory::selected_recipe) else {
+            return;
+        };
+        if self.window.selected.replace(selected) != Some(selected) {
+            self.send(&Clientbound::ContainerSetData(ContainerSetData {
+                container_id: VarInt(self.window.counter),
+                id: 0,
+                value: selected,
+            }));
         }
     }
 }
@@ -162,6 +193,33 @@ impl Game {
     pub(super) fn open_table(&mut self, id: i32, pos: BlockPos) {
         let title = Text::translatable("container.crafting");
         self.open_menu(id, CRAFTING_MENU, &title, Open::Table(pos), &mut []);
+    }
+
+    /// `openMenu` of the stonecutter at `pos` (`StonecutterBlock.useWithoutItem`).
+    pub(super) fn open_stonecutter(&mut self, id: i32, pos: BlockPos) {
+        let title = Text::translatable("container.stonecutter");
+        let open = Open::Stonecutter(pos);
+        self.open_menu(id, STONECUTTER_MENU, &title, open, &mut []);
+    }
+
+    /// After a click of `id`: what was taken from a stonecutter is heard, once a tick.
+    pub(super) fn sound_of_cut(&mut self, id: i32) {
+        let time = self.time;
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let Some(Open::Stonecutter(pos)) = playing.window.open else {
+            return;
+        };
+        let taken = playing.player.changed_inventory().is_some()
+            && playing.player.inventory_mut().take_cut();
+        if !taken || playing.window.sounded.replace(time) == Some(time) {
+            return;
+        }
+        let centre = [pos.x, pos.y, pos.z].map(|c| f64::from(c) + 0.5);
+        if let Some(sound) = openers::sound(CUT_SOUND) {
+            self.play_sound(None, centre, sound, BLOCKS_SOURCE, 1.0, 1.0);
+        }
     }
 
     /// `useWithoutItem` of a barrel or a chest.
@@ -265,7 +323,8 @@ impl Game {
         let selected = playing.player.selected_slot.into();
         let inventory = playing.player.inventory_mut();
         let left = match open {
-            Open::Table(_) => inventory.open_table(selected),
+            Open::Table(_) => inventory.open_bench(selected, Bench::Table),
+            Open::Stonecutter(_) => inventory.open_bench(selected, Bench::stonecutter()),
             Open::Container { block, .. } => {
                 let left = inventory.open_container(selected, held);
                 inventory.furnace = FurnaceKind::of(block);
@@ -278,6 +337,8 @@ impl Game {
         playing.window.counter = playing.window.counter % 100 + 1;
         playing.window.open = Some(open);
         playing.window.data = None;
+        playing.window.selected = None;
+        playing.window.sounded = None;
         let container_id = VarInt(playing.window.counter);
         playing.send(&Clientbound::OpenScreen(OpenScreen {
             container_id,
@@ -433,5 +494,7 @@ mod container_tests;
 #[cfg(test)]
 mod opener_tests;
 mod openers;
+#[cfg(test)]
+mod stonecutter_tests;
 #[cfg(test)]
 pub(crate) mod tests;

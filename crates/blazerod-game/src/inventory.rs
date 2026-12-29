@@ -23,6 +23,7 @@ pub(crate) use menu::BUILD_BUDGET;
 use menu::Drag;
 pub(crate) use menu::Room;
 pub(crate) use menu::index;
+pub(crate) use menu::{Bench, recipes_sent};
 pub use menu::{Clicker, MENU_SLOTS};
 pub use stack::{Kind, Stack};
 
@@ -36,8 +37,8 @@ const MAIN_SLOTS: usize = 36;
 const EQUIPMENT: [&str; 5] = ["feet", "legs", "chest", "head", "offhand"];
 /// The slots held here: those of the `Inventory`, then the crafting result and its 2 × 2 grid
 /// (`InventoryMenu.resultSlots` and `craftSlots`), then those of the crafting table that is open,
-/// with its 3 × 3 grid. No file holds them.
-const ALL: usize = SLOTS + 15;
+/// with its 3 × 3 grid, then the result and the input of the stonecutter. No file holds them.
+const ALL: usize = SLOTS + 17;
 /// The off hand's `Inventory` slot.
 pub const OFFHAND: usize = 40;
 /// Size of the packet body beyond which components are removed from what is sent. Below the limit
@@ -56,7 +57,7 @@ pub enum Slot {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Inventory {
     /// The `Inventory` slots, the crafting result (41) and grid (42 to 45), then those of the
-    /// table (46, and 47 to 55). While a chest or a barrel is open, its slots follow
+    /// table (46, and 47 to 55) and of the stonecutter (56 and 57). While a chest or a barrel is open, its slots follow
     /// ([`Self::show_container`]).
     pub slots: Vec<Slot>,
     /// The stack held by the mouse. It is not a field of the file: before writing, it is put away
@@ -68,8 +69,8 @@ pub struct Inventory {
     /// What a click or a closing let go of other than by the player's hand: a crafted stack or a
     /// remainder with no room, to be dropped.
     pub(crate) thrown: Vec<Stack>,
-    /// A crafting table is open: menu slots and clicks are those of its menu.
-    pub(crate) table: bool,
+    /// A crafting table or a stonecutter is open: menu slots and clicks are those of its menu.
+    pub(crate) bench: Option<Bench>,
     /// The open container is a furnace: its three slots have their own rules.
     pub(crate) furnace: Option<FurnaceKind>,
     /// The results of transmutations already built.
@@ -122,7 +123,7 @@ impl Inventory {
             locked,
             drag: Drag::default(),
             thrown: Vec::new(),
-            table: false,
+            bench: None,
             furnace: None,
             made: menu::Transmuted::default(),
             built: 0,
@@ -197,10 +198,11 @@ impl Inventory {
         items.push(self.cursor.as_ref().map_or(ItemStack::EMPTY, wire_stack));
         let mut stripped = fit(&mut items, MAX_CONTENT)?;
         // Where the storage and the hotbar start, after what the window adds.
-        let storage = match self.container_len() {
-            0 if self.table => Some(10),
-            0 => None,
-            slots => Some(slots),
+        let storage = match (self.bench, self.container_len()) {
+            (Some(Bench::Table), _) => Some(10),
+            (Some(Bench::Stonecutter(_)), _) => Some(2),
+            (None, 0) => None,
+            (None, slots) => Some(slots),
         };
         if let Some(storage) = storage {
             // In the inventory's window, they start at 9.
