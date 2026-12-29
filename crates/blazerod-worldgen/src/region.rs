@@ -50,6 +50,10 @@ pub struct ProtoChunk {
     pub bees: BTreeMap<[i32; 3], Vec<i32>>,
     /// The loot of the chests and suspicious blocks among them.
     pub loot: BTreeMap<[i32; 3], Loot>,
+    /// What the spawners among them spawn.
+    pub spawners: BTreeMap<[i32; 3], &'static str>,
+    /// The minecarts with a chest which structures put in it, with their loot.
+    pub minecarts: Vec<([i32; 3], Loot)>,
     /// Those of `block_entities` written since the chunk was made or read back: what its
     /// file held for them is not theirs.
     pub new_block_entities: BTreeSet<[i32; 3]>,
@@ -83,6 +87,8 @@ impl ProtoChunk {
             block_entities: BTreeSet::new(),
             bees: BTreeMap::new(),
             loot: BTreeMap::new(),
+            spawners: BTreeMap::new(),
+            minecarts: Vec::new(),
             new_block_entities: BTreeSet::new(),
         }
     }
@@ -256,6 +262,7 @@ impl<'a> Region<'a> {
         if old.block() != state.block() {
             proto.bees.remove(&pos);
             proto.loot.remove(&pos);
+            proto.spawners.remove(&pos);
         }
         if state.block_entity() {
             proto.block_entities.insert(pos);
@@ -290,6 +297,20 @@ impl<'a> Region<'a> {
     pub(crate) fn set_loot(&mut self, pos: [i32; 3], loot: Loot) {
         if let Some(index) = self.index(pos[0], pos[2]) {
             self.chunks[index].loot.insert(pos, loot);
+        }
+    }
+
+    /// The entity of the spawner just set.
+    pub(crate) fn set_spawner(&mut self, pos: [i32; 3], entity: &'static str) {
+        if let Some(index) = self.index(pos[0], pos[2]) {
+            self.chunks[index].spawners.insert(pos, entity);
+        }
+    }
+
+    /// `addFreshEntity` of a minecart with a chest, at the middle of a block.
+    pub(crate) fn add_chest_minecart(&mut self, pos: [i32; 3], loot: Loot) {
+        if let Some(index) = self.index(pos[0], pos[2]) {
+            self.chunks[index].minecarts.push((pos, loot));
         }
     }
 
