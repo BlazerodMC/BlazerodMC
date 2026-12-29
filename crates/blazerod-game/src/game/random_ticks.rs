@@ -145,6 +145,9 @@ impl Game {
         if state.block().random_tick() == "SaplingBlock" {
             return self.tick_sapling(pos, state);
         }
+        if state.block().random_tick() == "MangrovePropaguleBlock" {
+            return self.tick_propagule(pos, state);
+        }
         if state.block() == blazerod_data::Block::VINE && !self.random_ticks.spread_vines {
             return;
         }
