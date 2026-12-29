@@ -586,7 +586,9 @@ impl Playing {
         let [dx, dz] = [target[0] - here[0], target[2] - here[2]];
         let creative = self.player.game_mode == GameType::Creative;
         let spectator = self.player.game_mode == GameType::Spectator;
-        let wrongly = dx * dx + dz * dz > TOO_FAR && !creative && !spectator;
+        // The push of a smash is forgiven (`isInPostImpulseGraceTime`).
+        let smashed = self.damage.grace > 0;
+        let wrongly = dx * dx + dz * dz > TOO_FAR && !creative && !spectator && !smashed;
         let accepted = spectator || {
             let view = View::new(terrain.chunks);
             let new = self.bounds().moved([0, 1, 2].map(|i| target[i] - here[i]));
@@ -965,6 +967,11 @@ impl Playing {
         if !on_ground && self.climbing(chunks) {
             let at = cell(self.player.position);
             self.damage.climbed = Some(Self::state_at(chunks, at));
+        }
+        // A movement which ends at rest forgets a smash; one which ends a fall is judged first.
+        let resting = on_ground || wet.water || self.climbing(chunks);
+        if resting && !(on_ground && self.player.fall_distance > 0.0) {
+            self.damage.settle();
         }
         if on_ground {
             let climbed = self.damage.climbed.take();

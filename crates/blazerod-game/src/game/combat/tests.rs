@@ -14,6 +14,7 @@ use crate::game::Input;
 use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, packets, world};
 use crate::inventory::Inventory;
 
+mod mace;
 mod shield;
 
 /// Where the victim stands: east of the attacker.
