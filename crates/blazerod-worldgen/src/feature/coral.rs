@@ -52,43 +52,62 @@ impl Coral {
         }
     }
 
-    /// A trunk, then branches which go up and now and then step outwards.
-    fn tree<R: RandomSource>(
+    /// Places up to `most` blocks in a line from `pos`, up to the first refusal, and
+    /// gives how many there are. `step` says where to go from the `n`th of them.
+    fn line<R: RandomSource>(
         &self,
         region: &mut Region<'_>,
         random: &mut R,
         mut pos: [i32; 3],
-    ) -> bool {
-        for _ in 0..random.next_int_bounded(3) + 1 {
+        most: i32,
+        mut step: impl FnMut(&mut R, i32) -> [i32; 3],
+    ) -> i32 {
+        for placed in 0..most {
             if !self.feature.place(region, random, pos) {
-                return true;
+                return placed;
             }
-            pos = offset_by(pos, UP);
+            pos = offset_by(pos, step(random, placed + 1));
         }
-        let top = pos;
+        most
+    }
+
+    /// A trunk of one to three, and unless it was stopped, two to four branches from
+    /// beside its top. A branch rises, and steps away from the trunk after its first
+    /// block, then now and then, never twice within two blocks.
+    fn tree<R: RandomSource>(
+        &self,
+        region: &mut Region<'_>,
+        random: &mut R,
+        origin: [i32; 3],
+    ) -> bool {
+        let height = random.next_int_bounded(3) + 1;
+        if self.line(region, random, origin, height, |_, _| UP) < height {
+            return true;
+        }
+        let top = offset_by(origin, [0, height, 0]);
         let branches = random.next_int_bounded(3) as usize + 2;
         let mut directions = AROUND;
         shuffle(&mut directions, random);
-        for &outwards in &directions[..branches] {
-            let mut pos = offset_by(top, outwards);
-            let height = random.next_int_bounded(5) + 2;
-            let mut segment = 0;
-            for up in 0..height {
-                if !self.feature.place(region, random, pos) {
-                    break;
+        for &[x, _, z] in &directions[..branches] {
+            let length = random.next_int_bounded(5) + 2;
+            let mut since = 0;
+            let start = offset_by(top, [x, 0, z]);
+            self.line(region, random, start, length, |random, placed| {
+                since += 1;
+                let away = placed == 1 || since >= 2 && random.next_float() < 0.25;
+                if !away {
+                    return UP;
                 }
-                segment += 1;
-                pos = offset_by(pos, UP);
-                if up == 0 || segment >= 2 && random.next_float() < 0.25 {
-                    pos = offset_by(pos, outwards);
-                    segment = 0;
-                }
-            }
+                since = 0;
+                [x, 1, z]
+            });
         }
         true
     }
 
-    /// Two or three fingers which leave the origin and all end up pointing one way.
+    /// A block at the origin, without which there is nothing, then two or three fingers:
+    /// one may go straight on, the others start to a side and higher. Each has a short
+    /// first part, then turns or goes on the way of the claw, climbing now and then.
     fn claw<R: RandomSource>(
         &self,
         region: &mut Region<'_>,
@@ -104,33 +123,25 @@ impl Coral {
         let mut sides = [0, 1, 3].map(|turn| (way + turn) % 4);
         shuffle(&mut sides, random);
         for &side in &sides[..fingers] {
-            let outwards = AROUND[side];
-            let sideways = random.next_int_bounded(2) + 1;
-            let mut pos = offset_by(origin, outwards);
+            let first = random.next_int_bounded(2) + 1;
+            let mut start = offset_by(origin, AROUND[side]);
             let (along, ahead) = if side == way {
-                (outwards, random.next_int_bounded(3) + 2)
+                (AROUND[side], random.next_int_bounded(3) + 2)
             } else {
-                pos = offset_by(pos, UP);
-                let along = [outwards, UP][random.next_int_bounded(2) as usize];
+                start = offset_by(start, UP);
+                let along = [AROUND[side], UP][random.next_int_bounded(2) as usize];
                 (along, random.next_int_bounded(3) + 3)
             };
-            for _ in 0..sideways {
-                if !self.feature.place(region, random, pos) {
-                    break;
-                }
-                pos = offset_by(pos, along);
-            }
-            // Back to the last block placed, then on from above it.
-            pos = offset_by(offset_by(pos, along.map(|step| -step)), UP);
-            for _ in 0..ahead {
-                pos = offset_by(pos, AROUND[way]);
-                if !self.feature.place(region, random, pos) {
-                    break;
-                }
-                if random.next_float() < 0.25 {
-                    pos = offset_by(pos, UP);
-                }
-            }
+            let placed = self.line(region, random, start, first, |_, _| along);
+            // The rest leaves from above the last block of the first part; from above
+            // the block before its start if it has none.
+            let last = offset_by(start, along.map(|step| step * (placed - 1)));
+            let [x, _, z] = AROUND[way];
+            let from = offset_by(last, [x, 1, z]);
+            self.line(region, random, from, ahead, |random, _| {
+                let climbs = random.next_float() < 0.25;
+                [x, i32::from(climbs), z]
+            });
         }
         true
     }

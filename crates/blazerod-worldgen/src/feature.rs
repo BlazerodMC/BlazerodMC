@@ -603,10 +603,13 @@ impl Loader<'_> {
                 return invalid("placement may take too long");
             }
         }
-        if positions.saturating_mul(cost) > MAX_FEATURE_WORK {
+        // A call takes time even where the feature looks at nothing: features which
+        // place each other would otherwise multiply their calls for free.
+        let placed = positions.saturating_mul(cost.saturating_add(1));
+        if placed > MAX_FEATURE_WORK {
             return invalid("the feature may take too long");
         }
-        Ok(work.saturating_add(positions.saturating_mul(cost)))
+        Ok(work.saturating_add(placed))
     }
 
     /// The features of each step of a biome, as written.
