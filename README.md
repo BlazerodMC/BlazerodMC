@@ -28,14 +28,9 @@ BlazerodMC is a blazing fast Minecraft: Java Edition 26.4.1 server, written from
 | **Connection** | Online and offline login, encryption, signed chat, resource pack, RCON, query | |
 | **World** | Flat worlds, noise terrain with biomes, caves, ores, plants, trees, snow and ice, lakes, light, saving, reading of vanilla 26.4.1 worlds and their world border, rain and thunder | Coral reefs; most structures (swamp huts, desert pyramids and buried treasures are built, their chests open with their loot); Nether and End |
 | **Blocks** | Placing and breaking with drops, doors, buttons, crops, saplings which grow into trees, bamboo, kelp and vines, chorus, amethyst, leaves, ice and snow which form and melt, fire, water and lava, sponges, cauldrons, beds | Redstone, pistons |
-<<<<<<< HEAD
 | **Inventory** | Crafting, stonecutter, smithing, loom, chests, barrels, furnaces, creative menu | Other workstations |
-| **Player** | Hunger, falls, drowning, fire, lava, cactus and powder snow, armor, death and respawn, experience, sleeping, effects of food, drinks and potions, hits between players with critical hits and sweeping | Shields and special weapons, bows, splash potions and brewing |
-=======
-| **Inventory** | Crafting, stonecutter, smithing, chests, barrels, furnaces, creative menu | Other workstations |
 | **Player** | Hunger, falls, drowning, fire, lava, cactus and powder snow, armor, death and respawn, experience, sleeping, effects of food, drinks and potions, hits between players with critical hits, sweeping and spears | Shields, maces, bows, splash potions and brewing |
->>>>>>> origin/main
-| **Creatures** | Items and experience orbs on the ground | Animals, monsters, villagers |
+| **Creatures** | Cows, made with `/summon`: they fall, sink and are saved. Items and experience orbs on the ground | Anything a cow does by itself, other animals, monsters, villagers |
 
 The exact state, behaviour by behaviour, is in [`docs/PARITY.md`](docs/PARITY.md).
 
@@ -89,7 +84,7 @@ Type `stop` to save and stop.
 | For | Commands |
 |---|---|
 | Players | `/help`, `/list`, `/me`, `/msg`, `/random` |
-| Operators | `/effect`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/rotate`, `/say`, `/time`, `/weather`, `/worldborder` |
+| Operators | `/effect`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/rotate`, `/say`, `/summon`, `/time`, `/weather`, `/worldborder` |
 | Administration | `/op`, `/deop`, `/whitelist`, `/kick`, `/ban`, `/ban-ip`, `/pardon`, `/pardon-ip`, `/banlist`, `/save-all`, `/save-off`, `/save-on`, `/difficulty`, `/defaultgamemode`, `/setidletimeout`, `/seed`, `/stop` |
 
 In the console, name the player: `gamemode creative <name>`.

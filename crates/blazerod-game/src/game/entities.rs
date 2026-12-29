@@ -16,7 +16,7 @@ use blazerod_worldgen::random::LegacyRandom;
 
 use super::movement::View;
 use super::visibility::{removal, within_reach};
-use super::{Game, Out, Playing, chunk_of, encoded, entity_files, items, orbs};
+use super::{Game, Out, Playing, chunk_of, encoded, entity_files, items, mobs, orbs};
 use crate::chunk_levels::ENTITY_TICKING_LEVEL;
 use crate::chunk_tickets::ChunkTickets;
 use crate::entities::{Entity, Store, section};
@@ -85,6 +85,7 @@ fn state(entity: &Entity) -> State {
     let (yaw, pitch, head_yaw, pushed) = match entity {
         Entity::Item(item) => (item.yaw, item.pitch, 0.0, item.needs_sync),
         Entity::Orb(orb) => (orb.yaw, 0.0, 0.0, orb.needs_sync),
+        Entity::Mob(mob) => (mob.yaw, mob.pitch, mob.head_yaw, false),
     };
     State {
         position: body.position,
@@ -106,11 +107,13 @@ impl Tracked {
         let kind = match entity {
             Entity::Item(_) => EntityType::ITEM,
             Entity::Orb(_) => EntityType::EXPERIENCE_ORB,
+            Entity::Mob(mob) => mob.species.kind,
         };
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
             Entity::Item(item) => (Mirror::item(id, interval, &now), items::data(item)),
             Entity::Orb(orb) => (Mirror::orb(id, interval, &now), orbs::data(orb)),
+            Entity::Mob(mob) => (Mirror::living(id, interval, &now), mobs::data(mob)),
         };
         Self {
             id,
@@ -150,13 +153,17 @@ impl Tracked {
     }
 
     /// `ServerEntity.sendPairingData`, in its bundle.
-    fn appearance(&mut self) -> &[Out] {
+    fn appearance(&mut self, entity: &Entity) -> &[Out] {
         if self.appearance.is_none() {
             let bundle = || Clientbound::BundleDelimiter(BundleDelimiter {});
             let add = self.mirror.add(self.kind, self.uuid);
             let data = (!self.data.is_empty()).then(|| self.set_data());
-            let packets = [Some(bundle()), Some(add), data, Some(bundle())];
-            let packets = packets.into_iter().flatten();
+            let more = match entity {
+                Entity::Mob(mob) => mobs::after_data(mob),
+                _ => Vec::new(),
+            };
+            let packets = [Some(bundle()), Some(add), data].into_iter().flatten();
+            let packets = packets.chain(more).chain([bundle()]);
             self.appearance = Some(packets.filter_map(|p| encoded(&p).ok()).collect());
         }
         self.appearance.as_deref().unwrap_or_default()
@@ -167,6 +174,7 @@ impl Tracked {
         let changed = match entity {
             Entity::Item(item) => item.dirty.then(|| items::data(item)),
             Entity::Orb(_) => self.unsent.then(|| self.data.clone()),
+            Entity::Mob(mob) => mob.dirty.then(|| mobs::changes(mob, &self.data)),
         };
         let announced = self.mirror.movement(&state(entity), changed.is_some(), out);
         entity.body_mut().sync_position = false;
@@ -174,26 +182,40 @@ impl Tracked {
             return;
         }
         if let Some(data) = changed {
-            self.data = data;
-            out.push(Update {
+            let packet = match entity {
+                // Those who see it are told what changed, newcomers all that is not defined.
+                Entity::Mob(mob) => {
+                    self.data = mobs::data(mob);
+                    (!data.is_empty()).then_some(Clientbound::SetEntityData(SetEntityData {
+                        entity_id: self.id,
+                        values: data,
+                    }))
+                }
+                _ => {
+                    self.data = data;
+                    Some(self.set_data())
+                }
+            };
+            out.extend(packet.map(|packet| Update {
                 to_self: false,
-                packet: self.set_data(),
-            });
+                packet,
+            }));
         }
         self.appearance = None;
         self.unsent = false;
         match entity {
             Entity::Item(item) => (item.needs_sync, item.dirty) = (false, false),
             Entity::Orb(orb) => orb.needs_sync = false,
+            Entity::Mob(mob) => mob.dirty = false,
         }
     }
 
     /// Sends `viewer` the appearance or disappearance of the entity if what they see changes.
-    fn show(&mut self, id: i32, viewer: &mut Playing, visible: bool) {
+    fn show(&mut self, entity: &Entity, id: i32, viewer: &mut Playing, visible: bool) {
         match (self.viewers.binary_search(&id), visible) {
             (Err(at), true) => {
                 self.viewers.insert(at, id);
-                viewer.out.extend_from_slice(self.appearance());
+                viewer.out.extend_from_slice(self.appearance(entity));
             }
             (Ok(at), false) => {
                 self.viewers.remove(at);
@@ -246,15 +268,15 @@ impl Tracked {
 fn show_to_all(
     players: &mut BTreeMap<i32, Playing>,
     (percentage, view): (i32, i32),
-    position: [f64; 3],
-    tracked: &mut Tracked,
+    (entity, tracked): (&Entity, &mut Tracked),
 ) {
+    let position = entity.body().position;
     let chunk = chunk_of(position);
     let range = tracked.range(percentage);
     for (&id, viewer) in players {
         let visible =
             within_reach(viewer, position, range, view) && viewer.chunks.is_tracked(chunk);
-        tracked.show(id, viewer, visible);
+        tracked.show(entity, id, viewer, visible);
     }
 }
 
@@ -283,8 +305,11 @@ impl Game {
         let store = &mut self.entities.store;
         let at = store.add(entity, |chunk| ticks(chunks, tickets, chunk));
         let entry = self.entities.store.entry_mut(at);
-        let position = entry.entity.body().position;
-        show_to_all(&mut self.players, reach, position, &mut entry.tracked);
+        show_to_all(
+            &mut self.players,
+            reach,
+            (&entry.entity, &mut entry.tracked),
+        );
     }
 
     /// Takes `ids` out of the world, telling in that order those who saw them.
@@ -306,7 +331,7 @@ impl Game {
             // The distance first: it rules out most entities at the least cost.
             let visible = within_reach(viewer, position, range, view)
                 && viewer.chunks.is_tracked(chunk_of(position));
-            entry.tracked.show(id, viewer, visible);
+            entry.tracked.show(&entry.entity, id, viewer, visible);
         }
     }
 
@@ -344,7 +369,11 @@ impl Game {
         for entry in self.entities.store.live_mut() {
             let position = entry.entity.body().position;
             if entry.tracked.moved_to(position) {
-                show_to_all(&mut self.players, reach, position, &mut entry.tracked);
+                show_to_all(
+                    &mut self.players,
+                    reach,
+                    (&entry.entity, &mut entry.tracked),
+                );
             }
         }
 

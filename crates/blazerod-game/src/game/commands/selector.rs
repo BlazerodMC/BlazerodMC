@@ -1,14 +1,15 @@
-//! `EntitySelector`: the players, or the players and items, a selector names.
+//! `EntitySelector`: the players, or the players, items and creatures, a selector names.
 
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Source;
-use super::kill::item_name;
+use super::kill::{item_name, mob_name};
 use crate::collision::Bounds;
 use crate::command::{Order, Range, Selector, Target};
 use crate::game::{Game, Playing, wrap_degrees};
 use crate::item_entity::{HEIGHT, ItemEntity};
+use crate::mob::Mob;
 
 /// Whether `value` is within the bounds, each included.
 fn within<T: PartialOrd>(range: &Range<T>, value: &T) -> bool {
@@ -73,6 +74,23 @@ fn matches_item(selector: &Selector, item: &ItemEntity, name: &str, from: [f64; 
                     max: [x + half, y + HEIGHT, z + half],
                 },
                 rotation: [item.pitch, item.yaw],
+            },
+        )
+}
+
+/// `matches_item` for a creature.
+fn matches_mob(selector: &Selector, mob: &Mob, name: &str, from: [f64; 3]) -> bool {
+    selector.modes.is_empty()
+        && selector.level.is_none()
+        && of_entity(
+            selector,
+            from,
+            Entity {
+                kind: mob.species.kind.name(),
+                name,
+                position: mob.position,
+                bounds: mob.bounds(),
+                rotation: [mob.pitch, mob.yaw],
             },
         )
 }
@@ -160,7 +178,7 @@ impl Game {
         self.sort_and_limit(selector, found)
     }
 
-    /// `findEntities`: the players and the items on the ground `selector` names.
+    /// `findEntities`: the players, the items on the ground and the creatures `selector` names.
     pub(super) fn find_entities(&mut self, source: &Source, selector: &Selector) -> Vec<i32> {
         if !selector.includes_entities || selector.current_entity {
             return self.find_players(source, selector);
@@ -175,6 +193,9 @@ impl Game {
                 let mut items = self.items().iter();
                 let item = items.find(|item| item.uuid == *uuid && !item.removed);
                 found.extend(item.map(|item| item.id));
+                let mut mobs = self.mobs().iter();
+                let mob = mobs.find(|mob| mob.uuid == *uuid && !mob.removed);
+                found.extend(mob.map(|mob| mob.id));
                 return found;
             }
             Target::Search => {}
@@ -194,8 +215,17 @@ impl Game {
             !item.removed && matches_item(selector, item, &name, from)
         });
         let items = items.map(|item| (item.id, item.position));
+        let mobs = self.mobs().iter().filter(|mob| {
+            let name = match selector.names.is_empty() {
+                true => String::new(),
+                false => mob_name(mob).plain(),
+            };
+            !mob.removed && matches_mob(selector, mob, &name, from)
+        });
+        let mobs = mobs.map(|mob| (mob.id, mob.position));
         let found: Vec<(i32, f64)> = players
             .chain(items)
+            .chain(mobs)
             .take(arbitrary_limit(selector))
             .map(|(id, position)| (id, squared_distance(position, from)))
             .collect();
