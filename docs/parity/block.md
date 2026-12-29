@@ -240,7 +240,7 @@
 | BLK-0236 | Block `TwistingVinesPlantBlock`: twisting_vines_plant | world/level/block/TwistingVinesPlantBlock.java | #65 | todo | | |
 | BLK-0237 | Block `UntintedParticleLeavesBlock`: cherry_leaves, pale_oak_leaves, red_poplar_leaves, orange_poplar_leaves, yellow_poplar_leaves, azalea_leaves (+1) | world/level/block/UntintedParticleLeavesBlock.java | #65 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
 | BLK-0238 | Block `VaultBlock`: vault | world/level/block/VaultBlock.java | #65 | todo | | |
-| BLK-0239 | Block `VineBlock`: vine | world/level/block/VineBlock.java | #65 | wip | #713 | a_vine_holds_and_loses_its_faces_as_in_vanilla, a_vine_is_placed_as_vanilla_places_it |
+| BLK-0239 | Block `VineBlock`: vine | world/level/block/VineBlock.java | #65 | wip | #737 | a_vine_holds_and_loses_its_faces_as_in_vanilla, a_vine_is_placed_as_vanilla_places_it |
 | BLK-0240 | Block `WallBannerBlock`: white_wall_banner, orange_wall_banner, magenta_wall_banner, light_blue_wall_banner, yellow_wall_banner, lime_wall_banner (+10) | world/level/block/WallBannerBlock.java | #65 | todo | | |
 | BLK-0241 | Block `WallBlock`: snow_brick_wall, resin_brick_wall, cobblestone_wall, mossy_cobblestone_wall, packed_ice_brick_wall, brick_wall (+31) | world/level/block/WallBlock.java | #65 | todo | | |
 | BLK-0242 | Block `WallHangingSignBlock`: oak_wall_hanging_sign, spruce_wall_hanging_sign, birch_wall_hanging_sign, acacia_wall_hanging_sign, cherry_wall_hanging_sign, jungle_wall_hanging_sign (+7) | world/level/block/WallHangingSignBlock.java | #65 | todo | | |
@@ -436,7 +436,7 @@
 | BLK-0432 | Cactus: contact damage | world/level/block/CactusBlock.java entityInside | #113 | wip | | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage` |
 | BLK-0433 | Bamboo: growth up to 16 | world/level/block/BambooStalkBlock.java randomTick | #112 | done | #655 | growing_blocks_tick_at_random_as_vanilla_does, bamboo_grows_to_its_height_and_stops |
 | BLK-0434 | Nether vines, cave vines and kelp: age and growth | world/level/block/GrowingPlantHeadBlock.java randomTick | #114 | done | #648 | kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, a_head_and_its_body_turn_into_each_other |
-| BLK-0435 | Vine spread, gamerule spread_vines | world/level/block/VineBlock.java randomTick | #116 | done | #713 | kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, vines_spread_only_with_their_rule |
+| BLK-0435 | Vine spread, gamerule spread_vines | world/level/block/VineBlock.java randomTick | #116 | done | #737 | kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, vines_spread_only_with_their_rule |
 | BLK-0436 | Chorus: branching growth | world/level/block/ChorusFlowerBlock.java randomTick | #113 | done | #694 | kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does |
 | BLK-0437 | Cocoa: stages | world/level/block/CocoaBlock.java randomTick | #113 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0438 | Nether wart: stages | world/level/block/NetherWartBlock.java randomTick | #115 | done | #548, #556 | warts_grow_at_the_speed_of_the_game_rule, growing_blocks_tick_at_random_as_vanilla_does |
