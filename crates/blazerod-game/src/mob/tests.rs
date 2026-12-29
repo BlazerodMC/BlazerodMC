@@ -185,8 +185,39 @@ fn what_cannot_be_held_is_left_unread_and_what_is_not_known_is_kept() {
         ("Health", Tag::Float(35.0)),
         ("variant", Tag::String("mod:purple".into())),
     ]);
+    let attributes = strong.get("attributes").unwrap().clone();
+    let unhurt = entry(&[("attributes", attributes)]);
+    assert_eq!(Mob::load(1, &unhurt, 2).unwrap().health, 40.0);
     let mob = Mob::load(1, &strong, 2).unwrap();
     let saved = mob.save();
     assert_eq!(saved.get("Health"), Some(&Tag::Float(35.0)));
     assert_eq!(saved.get("variant"), strong.get("variant"));
+}
+
+#[test]
+fn only_a_stronger_hit_adds_damage_during_the_first_half_of_the_cooldown() {
+    let mut mob = cow(0.0);
+    assert_eq!(mob.hurt(2.0), Some(true));
+    assert_eq!(mob.hurt(2.0), None);
+    assert_eq!(mob.hurt(3.0), Some(false));
+    assert_eq!(mob.health, 7.0);
+    ticks(&mut mob, &world(Block::AIR, 0), 10);
+    assert_eq!(mob.hurt(1.0), Some(true));
+    assert_eq!(mob.hurt(0.5), None);
+    assert_eq!(mob.health, 6.0);
+    // `NaN` is the largest of damages, as for vanilla.
+    assert_eq!(mob.hurt(f32::NAN), Some(false));
+    assert!(mob.dead());
+}
+
+#[test]
+fn a_dead_cow_stays_twenty_ticks() {
+    let mut mob = cow(0.0);
+    assert_eq!(mob.hurt(100.0), Some(true));
+    assert!(mob.dead() && mob.hurt(1.0).is_none());
+    let floor = world(Block::AIR, 0);
+    ticks(&mut mob, &floor, 19);
+    assert!(!mob.removed);
+    ticks(&mut mob, &floor, 1);
+    assert!(mob.removed);
 }

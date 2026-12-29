@@ -67,6 +67,11 @@ fn a_summoned_cow_is_shown_falls_and_is_killed() {
         run(&mut game, "kill @e[type=cow]"),
         ["System chat: Killed Cow"]
     );
+    // It lies twenty ticks before it goes.
+    assert!(only(&game).dead());
+    for _ in 0..20 {
+        game.tick();
+    }
     assert!(game.mobs().is_empty());
     let packets = received(&mut game, player).join("\n");
     assert!(packets.contains("RemoveEntities"), "{packets}");
@@ -176,4 +181,45 @@ fn a_new_cow_takes_its_random_draws_in_vanillas_order() {
         assert!(saved.contains(&drawn), "{seed}: {saved}");
         assert_eq!(mob.left_handed, expected.next_float() < 0.05, "{seed}");
     }
+}
+
+/// A player hits a cow with an empty hand until it dies: health, knockback, drops, experience.
+#[test]
+fn a_cow_hit_by_a_player_is_hurt_thrown_and_dies_with_its_loot() {
+    let (mut game, player) = ready();
+    game.input(player, crate::game::Input::Loaded).unwrap();
+    let at = game.players[&player].player.position;
+    let [x, y, z] = at;
+    run(&mut game, &format!("summon cow {x} {y} {}", z + 2.0));
+    let cow = only(&game).id;
+    game.take_out(player);
+    game.attack_packet(player, cow);
+    let mob = only(&game);
+    assert!(mob.health < 10.0, "{}", mob.health);
+    assert!(mob.velocity[2] > 0.0, "{:?}", mob.velocity);
+    let packets = received(&mut game, player).join("\n");
+    assert!(packets.contains("DamageEvent"), "{packets}");
+    // Within the cooldown, a hit no stronger does nothing.
+    let health = only(&game).health;
+    game.attack_packet(player, cow);
+    assert_eq!(only(&game).health, health);
+    // An empty hand takes 1 of its 10 points.
+    for _ in 0..20 {
+        for _ in 0..20 {
+            game.tick();
+        }
+        if game.mobs().is_empty() {
+            break;
+        }
+        let at = only(&game).position;
+        game.players.get_mut(&player).unwrap().player.position = [at[0], at[1], at[2] - 2.0];
+        game.attack_packet(player, cow);
+    }
+    assert!(game.mobs().is_empty());
+    let packets = received(&mut game, player).join("\n");
+    assert!(packets.contains("event: 60"), "{packets}");
+    assert!(!game.items().is_empty(), "beef");
+    // The orbs lie there, or have already come to the player.
+    let got = game.players[&player].player.xp_total;
+    assert!(!game.orbs().is_empty() || got > 0, "experience");
 }

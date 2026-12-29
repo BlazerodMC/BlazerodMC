@@ -1,7 +1,7 @@
 //! A hit by a player: `ServerGamePacketListenerImpl.handleAttack`, `Player.attack` and the
 //! knockback of `LivingEntity`. The sweep and the particles are in `combat/sweep.rs`, the jab of a piercing weapon in
-//! `combat/stab.rs`. Only players can be hurt: another living entity would be found
-//! beside them in [`Game::attack_packet`].
+//! `combat/stab.rs`. Players and creatures can be hit
+//! ([`Game::attack_packet`]); the sweep and the spear only reach players.
 
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{AttackRange, DataComponentType, Item, MobEffect, SoundEvent};
@@ -166,7 +166,7 @@ fn distance_squared(point: [f64; 3], bounds: &Bounds) -> f64 {
 
 impl Playing {
     /// What the main hand holds, from the file if nothing changed the inventory.
-    fn held_stack(&self) -> Option<Stack> {
+    pub(super) fn held_stack(&self) -> Option<Stack> {
         let slot = usize::from(self.player.selected_slot);
         match self.player.changed_inventory() {
             Some(inventory) => stack_of(inventory.slots.get(slot)).cloned(),
@@ -320,7 +320,7 @@ impl Game {
             return;
         }
         playing.acted();
-        let (bounds, at, player) = if let Some(them) = self.players.get(&target) {
+        let (bounds, at, living) = if let Some(them) = self.players.get(&target) {
             // Their body is gone.
             if them.death.buried {
                 return;
@@ -330,6 +330,8 @@ impl Game {
             (item.body.bounds(), item.body.position, false)
         } else if let Some(orb) = self.orbs().get(target) {
             (orb.body.bounds(), orb.body.position, false)
+        } else if let Some(mob) = self.mobs().get(target) {
+            (mob.body.bounds(), mob.body.position, true)
         } else {
             return;
         };
@@ -349,7 +351,7 @@ impl Game {
         if !playing.reaches(weapon.as_ref(), &bounds) || weapon.as_ref().is_some_and(pierces) {
             return;
         }
-        if !player || target == id {
+        if !living || target == id {
             log::warn!("Player {} tried to attack an invalid entity", playing.name);
             self.expelled.push((id, INVALID_TARGET));
             return;
@@ -360,7 +362,7 @@ impl Game {
         self.attack(id, target, weapon.as_ref());
     }
 
-    /// `Player.attack` on another player.
+    /// `Player.attack` on another player or on a creature.
     fn attack(&mut self, id: i32, target: i32, weapon: Option<&Stack>) {
         let Some(kind) = source_of(weapon) else {
             return;
@@ -382,7 +384,12 @@ impl Game {
         let full = scale > 0.9;
         let sprint_hit = full && playing.body.data.flag(SPRINT);
         let critical = full && playing.can_critical(&self.chunks);
-        let sweeps = full && !critical && !sprint_hit && playing.can_sweep(weapon);
+        let mob = self.mobs().get(target).is_some();
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
+        // The sweep only reaches players, and is not made from a creature yet.
+        let sweeps = !mob && full && !critical && !sprint_hit && playing.can_sweep(weapon);
         let yaw = playing.player.yaw * (std::f32::consts::PI / 180.0);
         if sprint_hit {
             self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_KNOCKBACK);
@@ -390,11 +397,17 @@ impl Game {
         if critical {
             damage *= 1.5;
         }
-        let Some(them) = self.players.get(&target) else {
-            return;
+        let (before, health) = match self.players.get(&target) {
+            Some(them) => (them.body.velocity, them.player.health),
+            None if mob => ([0.0; 3], 0.0),
+            None => return,
         };
-        let (before, health) = (them.body.velocity, them.player.health);
-        if !self.damaged(target, kind, damage, Some(id)) {
+        let hurt = if mob {
+            self.hurt_mob(target, kind, damage, Some(id))
+        } else {
+            self.damaged(target, kind, damage, Some(id))
+        };
+        if !hurt {
             self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_NODAMAGE);
             return;
         }
@@ -441,7 +454,11 @@ impl Game {
         before: [f64; 3],
     ) {
         if power > 0.0 {
-            self.knockback(target, power.into(), toward);
+            if self.players.contains_key(&target) {
+                self.knockback(target, power.into(), toward);
+            } else {
+                self.throw_mob(target, power.into(), toward);
+            }
             if let Some(playing) = self.players.get_mut(&id) {
                 playing.body.velocity[0] *= 0.6;
                 playing.body.velocity[2] *= 0.6;
