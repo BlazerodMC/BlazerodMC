@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use blazerod_data::{Block, BlockState, properties};
+use blazerod_nbt::Tag;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::LegacyRandom;
 
@@ -109,21 +110,102 @@ fn a_sapling_moves_on_with_light_one_tick_in_seven() {
     let sapling = Block::OAK_SAPLING.default_state();
     set(&mut game, AT, sapling);
     let mut ready = 0;
-    for seed in 0..700 {
+    for seed in 0..100 {
         set(&mut game, AT, sapling);
         game.loot.level = LegacyRandom::new(seed * 7919);
+        let drawn = game.loot.level.clone().next_int_bounded(7);
         game.random_tick(AT, sapling);
         let state = game
             .chunks
             .block_state(AT[0], AT[1], AT[2])
             .expect("loaded");
-        ready += i32::from(state.get(properties::STAGE) == Some(1));
+        let moved = state.get(properties::STAGE) == Some(1);
+        assert_eq!(moved, drawn == 0, "seed {seed}");
+        ready += i32::from(moved);
     }
-    assert!((60..150).contains(&ready), "{ready}");
+    assert!(ready > 0);
     // In a dark chunk nothing is drawn.
     let (mut game, _) = land("minecraft:plains", true);
     set(&mut game, AT, sapling);
     let random = game.loot.level.clone();
     game.tick_sapling(AT, sapling);
     assert_eq!(format!("{random:?}"), format!("{:?}", game.loot.level));
+}
+
+#[test]
+fn a_flower_counts_two_blocks_to_the_sides_and_one_up_or_down() {
+    let (mut game, _) = world_of(GameType::Creative, &[]);
+    let [x, y, z] = AT;
+    let near = [([2, 0, 2], true), ([-2, 1, -2], true), ([0, -1, 2], true)];
+    let far = [([3, 0, 0], false), ([0, 0, -3], false), ([0, 2, 0], false)];
+    for ([dx, dy, dz], counts) in near.into_iter().chain(far) {
+        let at = [x + dx, y + dy, z + dz];
+        let before = game.chunks.block_state(at[0], at[1], at[2]);
+        set(&mut game, at, Block::POPPY.default_state());
+        assert_eq!(game.flowers_near(AT), counts, "{dx} {dy} {dz}");
+        set(&mut game, at, before.expect("loaded"));
+    }
+}
+
+#[test]
+fn of_two_squares_the_one_to_the_south_east_is_taken() {
+    let (mut game, _) = world_of(GameType::Creative, &[]);
+    let [x, y, z] = AT;
+    let sapling = Block::SPRUCE_SAPLING.default_state();
+    for dx in -1..=1 {
+        for dz in -1..=1 {
+            set(&mut game, [x + dx, y, z + dz], sapling);
+        }
+    }
+    let corner = |game: &Game| game.square_of_saplings(AT, sapling.block());
+    assert_eq!(corner(&game), Some([x, y, z]));
+    // Then the one to the north east, then to the south west.
+    set(&mut game, [x + 1, y, z + 1], Block::AIR.default_state());
+    assert_eq!(corner(&game), Some([x, y, z - 1]));
+    set(&mut game, [x + 1, y, z - 1], Block::AIR.default_state());
+    assert_eq!(corner(&game), Some([x - 1, y, z]));
+}
+
+#[test]
+fn a_tree_keeps_the_bees_of_its_nest() {
+    let (mut game, _) = world_of(GameType::Creative, &[]);
+    let [x, y, z] = AT;
+    let sapling = Block::BIRCH_SAPLING.default_state();
+    let sapling = sapling.set(properties::STAGE, 1).expect("a stage");
+    set(&mut game, [x + 2, y, z], Block::POPPY.default_state());
+    let empty = snapshot(&game);
+    // One tree in twenty has a nest.
+    for seed in 0..400 {
+        set(&mut game, AT, sapling);
+        game.loot.level = LegacyRandom::new(seed);
+        game.advance_sapling(AT, sapling);
+        let grown = snapshot(&game);
+        let nest = grown.iter().find(|(_, s)| s.block() == Block::BEE_NEST);
+        if let Some((&nest, _)) = nest {
+            let entity = game.chunks.block_entity(nest).expect("a block entity");
+            let bees = entity.get("bees").expect("bees");
+            assert!(matches!(bees, Tag::List(bees) if bees.len() >= 2));
+            return;
+        }
+        for (&at, &state) in &grown {
+            if state != empty[&at] {
+                set(&mut game, at, empty[&at]);
+            }
+        }
+    }
+    panic!("no nest");
+}
+
+#[test]
+fn a_sapling_next_to_a_chunk_not_loaded_stays() {
+    let (mut game, _) = world_of(GameType::Creative, &[]);
+    let [_, y, z] = AT;
+    let loaded = |game: &Game, x| game.chunks.block_state(x, y, z).is_some();
+    let last = (0..).map(|chunk| chunk * 16 + 15).find(|&x| !loaded(&game, x + 1));
+    let at = [last.expect("an edge"), y, z];
+    let sapling = Block::OAK_SAPLING.default_state();
+    let sapling = sapling.set(properties::STAGE, 1).expect("a stage");
+    set(&mut game, at, sapling);
+    game.advance_sapling(at, sapling);
+    assert_eq!(game.chunks.block_state(at[0], y, z), Some(sapling));
 }
