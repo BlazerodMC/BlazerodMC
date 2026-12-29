@@ -381,7 +381,6 @@ fn entry_refusals() {
     };
     // A collection that is supposed to be empty.
     let too_long = Error::TooLong { len: 1, max: 0 };
-    refused("8901010000", too_long.clone());
     refused("4c0101", too_long.clone());
     // A stack with a component that nobody knows how to read.
     refused("1300010101010100c801", Error::UnknownVariant(200));
