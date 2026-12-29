@@ -142,23 +142,26 @@ pub(super) fn attribute(attributes: Option<&Tag>, name: &str, range: Range) -> f
     calculate(entry(attributes, name, range.0), range)
 }
 
+/// The value made of a base and the modifiers, held within the bounds. The operations act one
+/// after the other, each on what those before it made: an amount added as it is, one in
+/// proportion to the value its operation started from, one in proportion to the value as it
+/// stands.
 fn calculate((base, modifiers): Synced, (_, min, max): Range) -> f64 {
-    // `AttributeInstance.calculateValue` then `RangedAttribute.sanitizeValue`.
-    let of = |operation| {
-        modifiers
-            .iter()
-            .filter(move |m| m.1 == operation)
-            .map(|m| m.2)
-    };
-    let base = of(0).fold(base, |sum, amount| sum + amount);
-    let mut value = of(1).fold(base, |sum, amount| sum + base * amount);
-    value = of(2).fold(value, |product, amount| product * (1.0 + amount));
-    // `Math.clamp` makes of a -0.0 the bound of 0.0, which `f64::clamp` keeps.
-    if value.is_nan() || value == min {
-        min
-    } else {
-        value.clamp(min, max)
+    let mut value = base;
+    for stage in 0..OPERATIONS.len() {
+        let start = value;
+        for &(_, operation, amount) in &modifiers {
+            if operation == stage {
+                value = match stage {
+                    0 => value + amount,
+                    1 => value + start * amount,
+                    _ => value * (1.0 + amount),
+                };
+            }
+        }
     }
+    // Whatever is not above the minimum is the minimum: NaN, and -0.0 where it is 0.0.
+    if value > min { value.min(max) } else { min }
 }
 
 /// Puts the modifier `id` of the attribute `name` at `amount`, or takes it away.

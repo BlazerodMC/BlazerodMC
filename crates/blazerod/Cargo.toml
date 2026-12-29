@@ -49,6 +49,8 @@ ureq = { version = "3.6", default-features = false, features = ["rustls"] }
 rustix = { version = "1", features = ["process", "system"] }
 
 [dev-dependencies]
+# Disk failures on demand.
+blazerod-world = { version = "0.0.0", path = "../blazerod-world", features = ["faults"] }
 # To change a block in a test: nothing does in game yet.
 blazerod-game = { version = "0.0.0", path = "../blazerod-game", features = ["test-support"] }
 # The client's side of the login encryption, to test the server's.

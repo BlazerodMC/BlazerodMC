@@ -90,6 +90,8 @@ pub fn record(
     chunks: &[(ChunkPos, Vec<u8>)],
     sync: bool,
 ) -> io::Result<usize> {
+    #[cfg(any(test, feature = "faults"))]
+    fault(path, super::faults::Step::Journal)?;
     let mut positions = HashSet::new();
     let mut bytes = MAGIC.to_vec();
     let length = |length: usize| u32::try_from(length).map_err(io::Error::other);
@@ -165,7 +167,14 @@ fn settle(path: &Path, replaces: bool, synced: io::Result<()>) -> io::Result<()>
 
 /// The chunks of the journal are written: it is no longer needed.
 pub fn done(path: &Path) -> io::Result<()> {
+    #[cfg(any(test, feature = "faults"))]
+    fault(path, super::faults::Step::Removal)?;
     fs::remove_file(path)
+}
+
+#[cfg(any(test, feature = "faults"))]
+fn fault(journal: &Path, step: super::faults::Step) -> io::Result<()> {
+    super::faults::check(journal.parent().unwrap_or(journal), step)
 }
 
 /// What a journal left by the last run was.

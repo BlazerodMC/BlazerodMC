@@ -936,6 +936,7 @@ fn the_game_starts_with_the_game_rules_of_its_world() {
     rules.insert("minecraft:natural_health_regeneration", Tag::Byte(0));
     rules.insert("minecraft:player_movement_check", Tag::Byte(0));
     rules.insert("minecraft:random_tick_speed", Tag::Int(7));
+    rules.insert("minecraft:spread_vines", Tag::Byte(0));
     rules.insert("minecraft:fire_spread_radius_around_player", Tag::Int(12));
     let rules = Tag::Compound(rules);
     world
@@ -949,6 +950,7 @@ fn the_game_starts_with_the_game_rules_of_its_world() {
     assert!(!players.game.movement_check());
     assert_eq!(players.game.random_tick_speed(), 7);
     assert_eq!(players.game.fire_spread_radius(), 12);
+    assert!(!players.game.vine_spread());
     assert_eq!(players.game.source_conversion(), (false, true));
 }
 

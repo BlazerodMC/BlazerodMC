@@ -14,6 +14,7 @@ use blazerod_world::chunk::Chunk;
 use blazerod_world::flat::FlatSettings;
 use blazerod_world::light::ChunkLight;
 use blazerod_world::region::RegionStorage;
+use blazerod_world::region::faults::{self, Step};
 use blazerod_world::region::journal;
 use blazerod_world::save::WorldDir;
 use blazerod_world::saved_chunk::SavedChunk;
@@ -560,7 +561,8 @@ fn the_writes_of_a_chunk_are_merged() {
     drop(held);
     flat.wait_until_saved();
     saver.close();
-    assert_eq!(*flat.source.written.read().unwrap(), 2);
+    // Two writes, or one batch of both.
+    assert!(*flat.source.written.read().unwrap() <= 2);
     assert_eq!(block(&flat.load(POS)), Block::STONE);
 }
 
@@ -1566,5 +1568,166 @@ fn the_chunks_of_the_generation_are_counted_apart() {
     saver.save(flat.gold(&[THIRD]), 7);
     assert_eq!(saver.pending(), 1);
     drop(release);
+    saver.close();
+}
+
+/// A batch over two region files, one step of it failing once or for good: every chunk on
+/// disk is the old or the new one, none which is not the new one is said saved, what
+/// waits is written once the disk answers, and a start finds it all.
+#[test]
+fn a_batch_which_the_disk_fails_leaves_old_or_new_chunks_and_loses_none() {
+    const FAR: ChunkPos = ChunkPos { x: 33, z: 2 };
+    // The step, the file it fails on (the journal has none), and the successes before.
+    let cases = [
+        (Step::Journal, None, 0),
+        (Step::Data, Some(0), 0),
+        (Step::Data, Some(1), 0),
+        (Step::Flush, Some(0), 0),
+        (Step::Flush, Some(1), 0),
+        (Step::Header, Some(0), 0),
+        (Step::Header, Some(1), 0),
+        (Step::Flush, Some(0), 1),
+        (Step::Flush, Some(1), 1),
+        (Step::Removal, None, 0),
+    ];
+    for (case, (step, file, skip)) in cases.into_iter().enumerate() {
+        for times in [1, usize::MAX] {
+            let what = format!("{step:?} of file {file:?} after {skip}, {times} times");
+            let dir = test_dir(&format!("save-fault-{case}-{}", times == 1));
+            let flat = Flat::at(dir.clone());
+            let folder = &flat.source.folder;
+            let journals = folder.parent().unwrap().to_path_buf();
+            let target = file.map_or_else(
+                || journals.clone(),
+                |file| folder.join(format!("r.{file}.0.mca")),
+            );
+            let on_disk = |pos| block(&Flat::at(dir.clone()).load(pos));
+            let start = || {
+                let (retry, last) = (Duration::from_millis(20), Duration::from_millis(10));
+                Saver::timed(&flat.source, Compression::Deflate, true, retry, last).unwrap()
+            };
+            let both = |block| vec![flat.changed(POS, block), flat.changed(FAR, block)];
+
+            let saver = start();
+            saver.save_together(both(Block::GOLD_BLOCK), 0, None);
+            assert!(saver.flush(), "{what}");
+
+            faults::fail(&target, step, skip, times);
+            saver.save_together(both(Block::GLASS), 0, None);
+            let answer = saver.flush();
+            let mut waiting = false;
+            for pos in [POS, FAR] {
+                let unsaved = flat.source.unsaved().contains_key(&pos);
+                let disk = on_disk(pos);
+                waiting |= unsaved;
+                assert!(
+                    disk == Block::GLASS || unsaved && disk == Block::GOLD_BLOCK,
+                    "{what}: {disk:?} on disk, waiting: {unsaved}"
+                );
+            }
+            assert_eq!(answer, !waiting, "{what}");
+            // What the journal stands for does not need it; a file which refuses does.
+            assert_eq!(waiting, times > 1 && file.is_some(), "{what}");
+            // A file which stays broken before its header: that is not to have moved.
+            if waiting && skip == 0 {
+                let pos = if file == Some(0) { POS } else { FAR };
+                assert_eq!(on_disk(pos), Block::GOLD_BLOCK, "{what}");
+            }
+            faults::clear(&target);
+            flat.wait_until_saved();
+            assert_eq!([POS, FAR].map(on_disk), [Block::GLASS; 2], "{what}");
+
+            saver.save_together(both(Block::STONE), 0, None);
+            assert!(saver.flush(), "{what}");
+            assert_eq!([POS, FAR].map(on_disk), [Block::STONE; 2], "{what}");
+            saver.close();
+            start().close();
+            assert_eq!([POS, FAR].map(on_disk), [Block::STONE; 2], "{what}");
+        }
+    }
+}
+
+/// Single writes taken together on a disk which fails: the chunks on disk are old or new,
+/// the refused one stays in memory, is not counted as still to be written, and is written
+/// once the disk answers.
+#[test]
+fn single_writes_taken_together_keep_and_count_what_the_disk_refuses() {
+    const FAR: ChunkPos = ChunkPos { x: 33, z: 2 };
+    const BEFORE: ChunkPos = ChunkPos { x: 65, z: 2 };
+    const AFTER: ChunkPos = ChunkPos { x: 97, z: 2 };
+    let cases = [
+        (Step::Data, 0),
+        (Step::Flush, 0),
+        (Step::Header, 0),
+        (Step::Flush, 1),
+    ];
+    for (case, (step, skip)) in cases.into_iter().enumerate() {
+        for times in [1, usize::MAX] {
+            let what = format!("{step:?} after {skip}, {times} times");
+            let dir = test_dir(&format!("save-refused-{case}-{}", times == 1));
+            let flat = Flat::at(dir.clone());
+            let file = flat.source.folder.join("r.0.0.mca");
+            let on_disk = |pos| block(&Flat::at(dir.clone()).load(pos));
+            let (retry, last) = (Duration::from_secs(3600), Duration::from_millis(10));
+            let saver =
+                Saver::timed(&flat.source, Compression::Deflate, true, retry, last).unwrap();
+            saver.save(vec![flat.changed(POS, Block::GOLD_BLOCK)], 0);
+            saver.save(vec![flat.changed(FAR, Block::GOLD_BLOCK)], 0);
+            assert!(saver.flush(), "{what}");
+
+            // The writer waits on the first one while the two others arrive.
+            let (first, release, waited) = Written::by_hand();
+            saver.save_after(vec![flat.changed(BEFORE, Block::GLASS)], 0, Some(&first));
+            reached(&waited);
+            faults::fail(&file, step, skip, times);
+            saver.save(vec![flat.changed(POS, Block::GLASS)], 0);
+            saver.save(vec![flat.changed(FAR, Block::GLASS)], 0);
+            // It waits on this one when it is done with them.
+            let (second, release_second, waited_second) = Written::by_hand();
+            saver.save_together(vec![flat.changed(AFTER, Block::GLASS)], 0, Some(&second));
+            drop(release);
+            reached(&waited_second);
+
+            let refused = flat.source.unsaved().contains_key(&POS);
+            assert_eq!(refused, times > 1, "{what}");
+            assert_eq!(saver.pending(), 0, "{what}");
+            assert_eq!(on_disk(FAR), Block::GLASS, "{what}");
+            // Old where the header did not move.
+            let old = refused && skip == 0;
+            let expected = if old { Block::GOLD_BLOCK } else { Block::GLASS };
+            assert_eq!(on_disk(POS), expected, "{what}");
+
+            faults::clear(&file);
+            drop(release_second);
+            assert!(saver.flush(), "{what}");
+            assert_eq!([POS, FAR].map(on_disk), [Block::GLASS; 2], "{what}");
+            saver.close();
+        }
+    }
+}
+
+/// The journal of a batch goes once its headers are written, not before.
+#[test]
+fn a_batch_publishes_before_its_journal_goes() {
+    const FAR: ChunkPos = ChunkPos { x: 33, z: 2 };
+    let flat = Flat::new("save-journal-last");
+    let folder = flat.source.folder.clone();
+    let journals = folder.parent().unwrap().to_path_buf();
+    let files = [0, 1].map(|file| folder.join(format!("r.{file}.0.mca")));
+    let time = Duration::from_millis(20);
+    let saver = Saver::timed(&flat.source, Compression::Deflate, true, time, time).unwrap();
+    // The removal fails, and every write after the batch's own.
+    faults::fail(&journals, Step::Removal, 0, 1);
+    for file in &files {
+        faults::fail(file, Step::Data, 1, usize::MAX);
+    }
+    let chunks = [POS, FAR].map(|pos| flat.changed(pos, Block::GLASS));
+    saver.save_together(chunks.to_vec(), 0, None);
+    assert!(!saver.flush());
+    let on_disk = |pos| flat.stored(pos).is_some();
+    assert!([POS, FAR].into_iter().all(on_disk));
+    for file in &files {
+        faults::clear(file);
+    }
     saver.close();
 }

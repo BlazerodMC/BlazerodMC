@@ -56,7 +56,7 @@
 | ADM-0052 | Game rule `spawn_wardens` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0053 | Game rule `spawner_blocks_work` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0054 | Game rule `spectators_generate_chunks` | reports/registries.json (game_rule) | #219 | todo | | |
-| ADM-0055 | Game rule `spread_vines` | reports/registries.json (game_rule) | #219 | todo | | |
+| ADM-0055 | Game rule `spread_vines` | reports/registries.json (game_rule) | #219 | done | #737 | `game::random_ticks::tests::vines_spread_only_with_their_rule`, `game::rules::tests::each_rule_is_read_under_its_name` |
 | ADM-0056 | Game rule `tnt_explodes` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0057 | Game rule `tnt_explosion_drop_decay` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0058 | Game rule `universal_anger` | reports/registries.json (game_rule) | #219 | todo | | |
