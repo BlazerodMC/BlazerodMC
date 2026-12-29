@@ -98,6 +98,8 @@ pub struct Mirror {
     item: bool,
     /// An item on the ground: in full when a collision would keep the rounding.
     precise: bool,
+    /// `trackDelta`: its velocity follows without a push.
+    follows: bool,
 }
 
 fn pack(degrees: f32) -> i8 {
@@ -144,6 +146,16 @@ impl Mirror {
             unaligned: 0,
             item: false,
             precise: false,
+            follows: false,
+        }
+    }
+
+    /// The mirror of a creature: its velocity follows, its movements go in steps.
+    #[must_use]
+    pub fn living(id: i32, interval: u32, state: &State) -> Self {
+        Self {
+            follows: true,
+            ..Self::new(id, interval, state)
         }
     }
 
@@ -161,7 +173,7 @@ impl Mirror {
     pub fn orb(id: i32, interval: u32, state: &State) -> Self {
         Self {
             item: true,
-            ..Self::new(id, interval, state)
+            ..Self::living(id, interval, state)
         }
     }
 
@@ -256,7 +268,7 @@ impl Mirror {
                 packet,
             });
         };
-        if (state.pushed || self.item) && self.learns_velocity(state.velocity) {
+        if (state.pushed || self.follows) && self.learns_velocity(state.velocity) {
             to(Clientbound::SetEntityMotion(SetEntityMotion {
                 entity_id: VarInt(self.id),
                 movement: lp(state.velocity),
