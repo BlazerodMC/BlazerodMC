@@ -126,7 +126,7 @@ fn rule<V: BlockView>(
                     pos,
                     aged(new)?,
                     random,
-                    false,
+                    Default::default(),
                 ));
             }
         }

@@ -84,7 +84,7 @@
 | ADM-0080 | `greedy_string` command argument | reports/registries.json (command_argument_type) | #230 | todo | | |
 | ADM-0081 | `heightmap` command argument | reports/registries.json (command_argument_type) | #230 | todo | | |
 | ADM-0082 | `hex_color` command argument | reports/registries.json (command_argument_type) | #230 | todo | | |
-| ADM-0083 | `int_range` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
+| ADM-0083 | `int_range` command argument | reports/registries.json (command_argument_type) | #231 | done | #755 | `game::commands::tests::a_random_range_is_checked`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0084 | `integer` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0085 | `item_predicate` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0086 | `item_slot` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
@@ -278,8 +278,8 @@
 | ADM-0274 | `/ride` command | reports/commands.json | #255 | todo | | |
 | ADM-0275 | `/rotate` command | reports/commands.json | #255 | todo | | |
 | ADM-0276 | `/save-all` command | reports/commands.json | #255 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
-| ADM-0277 | `/save-off` command | reports/commands.json | #255 | todo | | |
-| ADM-0278 | `/save-on` command | reports/commands.json | #255 | todo | | |
+| ADM-0277 | `/save-off` command | reports/commands.json | #255 | done | #750 | `game::commands::tests::save_off_and_save_on_are_refused_when_already_so`, `players::tests::save::save_off::chunks_changed_while_saving_is_off_stay_in_memory`, `players::tests::save::save_off::save_all_writes_while_saving_is_off`, `players::tests::save::save_off::the_autosave_still_writes_the_players_and_the_server_data`, `players::tests::save::save_off::a_stop_with_saving_off_writes_everything` |
+| ADM-0278 | `/save-on` command | reports/commands.json | #255 | done | #750 | `game::commands::tests::save_off_and_save_on_are_refused_when_already_so`, `players::tests::save::save_off::chunks_changed_while_saving_is_off_stay_in_memory`, `players::tests::save::save_off::save_all_writes_while_saving_is_off`, `players::tests::save::save_off::the_autosave_still_writes_the_players_and_the_server_data`, `players::tests::save::save_off::a_stop_with_saving_off_writes_everything` |
 | ADM-0279 | `/say` command | reports/commands.json | #255 | wip | #638 | `game::commands::tests::say_and_stop_reach_who_vanilla_sends_them_to`, `game::commands::tests::the_packets_are_those_of_vanilla` (lacks: selectors in the message are not replaced by names, ADM-0525) |
 | ADM-0280 | `/schedule` command | reports/commands.json | #255 | todo | | |
 | ADM-0281 | `/scoreboard` command | reports/commands.json | #255 | todo | | |
@@ -449,12 +449,12 @@
 | ADM-0445 | Place: loaded chunks required, template integrity and seed, strict mode | server/commands/PlaceCommand.java placeTemplate | #250 | todo | | |
 | ADM-0446 | Playsound: out-of-range player ignored unless minimum volume, sound brought close to them | server/commands/PlaySoundCommand.java playSound | #250 | todo | | |
 | ADM-0447 | Publish: opening to LAN refused if already published | server/commands/PublishCommand.java publish | #250 | todo | | |
-| ADM-0448 | Random: range between 2 and 2^31-1 values, draw announced to everyone with roll | server/commands/RandomCommand.java randomSample | #250 | todo | | |
+| ADM-0448 | Random: range between 2 and 2^31-1 values, draw announced to everyone with roll | server/commands/RandomCommand.java randomSample | #250 | done | #755 | `game::commands::tests::a_random_range_is_checked`, `game::commands::tests::a_roll_is_told_to_everyone_and_sequences_are_for_operators` |
 | ADM-0449 | Random reset: sequences reinitialized with salt, world seed and identifier | server/commands/RandomCommand.java resetSequence | #250 | done | #755 | `game::commands::tests::a_random_sequence_gives_its_draws_and_starts_again_when_reset` |
 | ADM-0450 | Reload: new datapacks not disabled are enabled automatically | server/commands/ReloadCommand.java discoverNewPacks | #250 | todo | | |
 | ADM-0451 | Return: value, fail, run with stop of the current function | server/commands/ReturnCommand.java createCommandNode | #250 | todo | | |
 | ADM-0452 | Ride: players cannot be mounted, loops and different dimensions refused | server/commands/RideCommand.java mount | #250 | todo | | |
-| ADM-0453 | Save-all: optional flush; save-off and save-on refused if already in that state | server/commands/SaveAllCommand.java saveAll | #250 | wip | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them` (`save-off` and `save-on` are missing, #255) |
+| ADM-0453 | Save-all: optional flush; save-off and save-on refused if already in that state | server/commands/SaveAllCommand.java saveAll | #250 | done | #750 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::save_off_and_save_on_are_refused_when_already_so` |
 | ADM-0454 | Schedule: zero time and macro function refused, replace or append, persisted | server/commands/ScheduleCommand.java schedule | #250 | todo | | |
 | ADM-0455 | Scoreboard: commands that change nothing refused (display slot, trigger already enabled) | server/commands/ScoreboardCommand.java setDisplaySlot | #250 | todo | | |
 | ADM-0456 | Serverpack: push and pop of resource packs to all connections, id derived from the URL | server/commands/ServerPackCommand.java pushPack | #250 | todo | | |

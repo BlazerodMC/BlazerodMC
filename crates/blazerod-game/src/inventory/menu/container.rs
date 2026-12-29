@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use super::super::stack::Kind;
-use super::{Bench, Inventory, Slot, Stack, stonecutter};
+use super::{Bench, Inventory, Slot, Stack, smithing, stonecutter};
 use crate::inventory::ALL;
 
 /// Menu slot `menu` of a window over a container of `len` slots, in [`Inventory::slots`].
@@ -30,6 +30,7 @@ impl Inventory {
     pub fn menu_len(&self) -> usize {
         match (self.bench, self.container_len()) {
             (Some(Bench::Stonecutter(_)), _) => stonecutter::SLOTS,
+            (Some(Bench::Smithing { .. }), _) => smithing::SLOTS,
             (_, 0) => super::MENU_SLOTS,
             (_, slots) => slots + 36,
         }

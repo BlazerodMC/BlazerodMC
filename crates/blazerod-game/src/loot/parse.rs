@@ -5,9 +5,12 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 
 use blazerod_data::synced::{ENCHANTMENT, TAGS};
-use blazerod_data::{Block, Item, LOOT_TABLES, PREDICATES};
+use blazerod_data::{Block, Item, LOOT_TABLES, PREDICATES, Potion};
 use blazerod_protocol::Identifier;
 use blazerod_text::json::{self, Json};
+
+use crate::enchantment::definition;
+use crate::player::codec_int;
 
 use super::{
     Action, COPIED, Condition, Entry, EntryKind, Formula, Function, Int, ItemPredicate, Pool,
@@ -225,6 +228,36 @@ fn enchantments(json: &Json) -> Result<Vec<String>> {
     set(json, "minecraft:enchantment", enchantment, by_id)
 }
 
+/// The name of an enchantment and `Enchantment.getMaxLevel`.
+fn highest_level(name: &str) -> Result<(&'static str, i32)> {
+    let registry = &ENCHANTMENT.registry;
+    let found = registry.id(name).and_then(|id| {
+        let name = *registry.entries.get(usize::from(id))?;
+        let level = definition(name)?.get("max_level").and_then(codec_int)?;
+        Some((name, level))
+    });
+    found.ok_or_else(|| format!("no highest level of `{name}`"))
+}
+
+/// Whether one of these is `enchant_randomly`, however deep.
+fn enchants(functions: &[Function]) -> usize {
+    let each = functions.iter().map(|function| match &function.action {
+        Action::EnchantRandomly(_) => 1,
+        Action::Sequence(functions) => enchants(functions),
+        _ => 0,
+    });
+    each.sum()
+}
+
+/// `enchant_randomly` is only handled where the stack is surely a book which is not yet
+/// enchanted: once, in the modifier of the entry of a book.
+fn no_enchanting(functions: Vec<Function>) -> Result<Vec<Function>> {
+    match enchants(&functions) {
+        0 => Ok(functions),
+        _ => Err("unsupported `enchant_randomly` of what may not be a book".to_owned()),
+    }
+}
+
 fn item_predicate(json: &Json) -> Result<ItemPredicate> {
     let object = Object::new(json, &["items", "predicates"])?;
     let items = object.get("items");
@@ -264,7 +297,7 @@ impl Reader<'_> {
         Ok(Table {
             sequence,
             pools: pools.collect::<Result<_>>()?,
-            functions: self.modifier(object.get("modifier"))?,
+            functions: no_enchanting(self.modifier(object.get("modifier"))?)?,
         })
     }
 
@@ -273,7 +306,7 @@ impl Reader<'_> {
         let object = Object::new(json, &keys)?;
         Ok(Pool {
             condition: self.optional_condition(object.get("condition"))?,
-            functions: self.modifier(object.get("modifier"))?,
+            functions: no_enchanting(self.modifier(object.get("modifier"))?)?,
             rolls: provider(object.need("rolls")?)?,
             bonus_rolls: object
                 .get("bonus_rolls")
@@ -322,9 +355,20 @@ impl Reader<'_> {
                 quality: object.get("quality").map(int).transpose()?.unwrap_or(0),
             }
         };
+        let functions = self.modifier(object.get("modifier"))?;
+        let book = matches!(
+            kind,
+            EntryKind::Single {
+                item: Some(Item::BOOK),
+                ..
+            }
+        );
         Ok(Entry {
             condition: self.optional_condition(object.get("condition"))?,
-            functions: self.modifier(object.get("modifier"))?,
+            functions: match book && enchants(&functions) == 1 {
+                true => functions,
+                false => no_enchanting(functions)?,
+            },
             kind,
         })
     }
@@ -349,6 +393,8 @@ impl Reader<'_> {
             "minecraft:explosion_decay" => &[],
             "minecraft:apply_bonus" => &["enchantment", "formula", "parameters"],
             "minecraft:sequence" => &["functions"],
+            "minecraft:set_potion" => &["id"],
+            "minecraft:enchant_randomly" => &["options"],
             "minecraft:copy_components" => &["source", "include"],
             "minecraft:copy_state" => &["block", "properties"],
             _ => return Err(format!("unsupported function `{kind}`")),
@@ -372,6 +418,20 @@ impl Reader<'_> {
                 }
             }
             "minecraft:explosion_decay" => Action::ExplosionDecay,
+            "minecraft:set_potion" => {
+                let id = name(object.need("id")?)?;
+                let potion = Potion::from_name(&id);
+                Action::SetPotion(
+                    potion
+                        .ok_or_else(|| format!("unknown potion `{id}`"))?
+                        .name(),
+                )
+            }
+            "minecraft:enchant_randomly" => {
+                let options = enchantments(object.need("options")?)?;
+                let options = options.iter().map(|name| highest_level(name));
+                Action::EnchantRandomly(options.collect::<Result<_>>()?)
+            }
             "minecraft:apply_bonus" => {
                 let enchantment = name(object.need("enchantment")?)?;
                 Action::ApplyBonus {

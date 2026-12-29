@@ -23,7 +23,7 @@ pub(crate) use menu::BUILD_BUDGET;
 use menu::Drag;
 pub(crate) use menu::Room;
 pub(crate) use menu::index;
-pub(crate) use menu::{Bench, recipes_sent};
+pub(crate) use menu::{Bench, property_sets, recipes_sent};
 pub use menu::{Clicker, MENU_SLOTS};
 pub use stack::{Kind, Stack};
 
@@ -37,8 +37,9 @@ const MAIN_SLOTS: usize = 36;
 const EQUIPMENT: [&str; 5] = ["feet", "legs", "chest", "head", "offhand"];
 /// The slots held here: those of the `Inventory`, then the crafting result and its 2 × 2 grid
 /// (`InventoryMenu.resultSlots` and `craftSlots`), then those of the crafting table that is open,
-/// with its 3 × 3 grid, then the result and the input of the stonecutter. No file holds them.
-const ALL: usize = SLOTS + 17;
+/// with its 3 × 3 grid, then the results and inputs of the stonecutter and of the smithing table.
+/// No file holds them.
+const ALL: usize = SLOTS + 21;
 /// The off hand's `Inventory` slot.
 pub const OFFHAND: usize = 40;
 /// Size of the packet body beyond which components are removed from what is sent. Below the limit
@@ -57,7 +58,8 @@ pub enum Slot {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Inventory {
     /// The `Inventory` slots, the crafting result (41) and grid (42 to 45), then those of the
-    /// table (46, and 47 to 55) and of the stonecutter (56 and 57). While a chest or a barrel is open, its slots follow
+    /// table (46, and 47 to 55), of the stonecutter (56 and 57) and of the smithing table (58,
+    /// and 59 to 61). While a chest or a barrel is open, its slots follow
     /// ([`Self::show_container`]).
     pub slots: Vec<Slot>,
     /// The stack held by the mouse. It is not a field of the file: before writing, it is put away
@@ -69,12 +71,14 @@ pub struct Inventory {
     /// What a click or a closing let go of other than by the player's hand: a crafted stack or a
     /// remainder with no room, to be dropped.
     pub(crate) thrown: Vec<Stack>,
-    /// A crafting table or a stonecutter is open: menu slots and clicks are those of its menu.
+    /// A crafting table, a stonecutter or a smithing table is open: menu slots and clicks are those of its menu.
     pub(crate) bench: Option<Bench>,
     /// The open container is a furnace: its three slots have their own rules.
     pub(crate) furnace: Option<FurnaceKind>,
     /// The results of transmutations already built.
     made: menu::Transmuted,
+    /// The last result of the smithing table.
+    smithed: menu::Smithed,
     /// The weight of the results built since the last tick ([`menu::BUILD_BUDGET`]).
     pub(crate) built: usize,
 }
@@ -126,6 +130,7 @@ impl Inventory {
             bench: None,
             furnace: None,
             made: menu::Transmuted::default(),
+            smithed: menu::Smithed::default(),
             built: 0,
         }
     }
@@ -201,6 +206,7 @@ impl Inventory {
         let storage = match (self.bench, self.container_len()) {
             (Some(Bench::Table), _) => Some(10),
             (Some(Bench::Stonecutter(_)), _) => Some(2),
+            (Some(Bench::Smithing { .. }), _) => Some(4),
             (None, 0) => None,
             (None, slots) => Some(slots),
         };

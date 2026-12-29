@@ -1,6 +1,6 @@
 //! The window a player has open over their inventory (`ServerPlayer.openMenu`,
 //! `closeContainer`, `AbstractContainerMenu.stillValid`): that of a crafting table, a
-//! stonecutter, a furnace, a barrel or a chest.
+//! stonecutter, a smithing table, a furnace, a barrel or a chest.
 
 use blazerod_data::{Block, BlockState, properties};
 use blazerod_nbt::{Compound, Tag};
@@ -33,6 +33,10 @@ const SMOKER_MENU: i32 = 23;
 const STONECUTTER_MENU: i32 = 25;
 /// `minecraft:ui.stonecutter.take_result` in the sound registry.
 const CUT_SOUND: &str = "minecraft:ui.stonecutter.take_result";
+/// `minecraft:smithing`, there too.
+const SMITHING_MENU: i32 = 22;
+/// `levelEvent` of the sound of a smithing table used (`SmithingMenu.onTake`).
+const SMITHED_EVENT: i32 = 1044;
 /// `AbstractContainerMenu.stillValid`: how much farther than a click a window stays open.
 const STILL_VALID_BUFFER: f64 = 4.0;
 
@@ -45,7 +49,7 @@ pub(super) struct Window {
     closed: Vec<Open>,
     /// The values of the open furnace as the client has them.
     data: Option<[i32; 4]>,
-    /// The button of the open stonecutter as the client has it.
+    /// The data slot of the open stonecutter or smithing table as the client has it.
     selected: Option<i16>,
     /// The tick of the last sound of the open stonecutter: one a tick (`lastSoundTime`).
     sounded: Option<i64>,
@@ -55,6 +59,7 @@ pub(super) struct Window {
 enum Open {
     Table(BlockPos),
     Stonecutter(BlockPos),
+    Smithing(BlockPos),
     /// The containers shown, the right half of a double chest first, and their block.
     Container {
         first: BlockPos,
@@ -68,6 +73,7 @@ impl Open {
         match self {
             Self::Table(pos) => (Block::CRAFTING_TABLE, [Some(pos), None]),
             Self::Stonecutter(pos) => (Block::STONECUTTER, [Some(pos), None]),
+            Self::Smithing(pos) => (Block::SMITHING_TABLE, [Some(pos), None]),
             Self::Container {
                 first,
                 second,
@@ -113,14 +119,17 @@ impl Playing {
 }
 
 impl Playing {
-    /// `broadcastChanges` of the data slot of the open stonecutter: sent when the window opens,
-    /// then when it changes. After the content, which a client reads first.
-    pub(super) fn send_selected_recipe(&mut self) {
-        if !matches!(self.window.open, Some(Open::Stonecutter(_))) {
+    /// `broadcastChanges` of the data slot of the open stonecutter or smithing table: sent when
+    /// the window opens, then when it changes. After the content, which a client reads first.
+    pub(super) fn send_bench_data(&mut self) {
+        if !matches!(
+            self.window.open,
+            Some(Open::Stonecutter(_) | Open::Smithing(_))
+        ) {
             return;
         }
         let inventory = self.player.changed_inventory();
-        let Some(selected) = inventory.and_then(Inventory::selected_recipe) else {
+        let Some(selected) = inventory.and_then(Inventory::data_slot) else {
             return;
         };
         if self.window.selected.replace(selected) != Some(selected) {
@@ -202,23 +211,39 @@ impl Game {
         self.open_menu(id, STONECUTTER_MENU, &title, open, &mut []);
     }
 
-    /// After a click of `id`: what was taken from a stonecutter is heard, once a tick.
-    pub(super) fn sound_of_cut(&mut self, id: i32) {
+    /// `openMenu` of the smithing table at `pos` (`SmithingTableBlock.useWithoutItem`).
+    pub(super) fn open_smithing(&mut self, id: i32, pos: BlockPos) {
+        let title = Text::translatable("container.upgrade");
+        self.open_menu(id, SMITHING_MENU, &title, Open::Smithing(pos), &mut []);
+    }
+
+    /// After a click of `id`: what was taken from a stonecutter is heard, once a tick, and every
+    /// result of a smithing table.
+    pub(super) fn sound_of_taking(&mut self, id: i32) {
         let time = self.time;
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
-        let Some(Open::Stonecutter(pos)) = playing.window.open else {
-            return;
-        };
-        let taken = playing.player.changed_inventory().is_some()
-            && playing.player.inventory_mut().take_cut();
-        if !taken || playing.window.sounded.replace(time) == Some(time) {
+        if playing.player.changed_inventory().is_none() {
             return;
         }
-        let centre = [pos.x, pos.y, pos.z].map(|c| f64::from(c) + 0.5);
-        if let Some(sound) = openers::sound(CUT_SOUND) {
-            self.play_sound(None, centre, sound, BLOCKS_SOURCE, 1.0, 1.0);
+        match playing.window.open {
+            Some(Open::Smithing(pos)) => {
+                for _ in 0..playing.player.inventory_mut().take_smithed() {
+                    self.level_event(SMITHED_EVENT, [pos.x, pos.y, pos.z], 0);
+                }
+            }
+            Some(Open::Stonecutter(pos)) => {
+                let taken = playing.player.inventory_mut().take_cut();
+                if !taken || playing.window.sounded.replace(time) == Some(time) {
+                    return;
+                }
+                let centre = [pos.x, pos.y, pos.z].map(|c| f64::from(c) + 0.5);
+                if let Some(sound) = openers::sound(CUT_SOUND) {
+                    self.play_sound(None, centre, sound, BLOCKS_SOURCE, 1.0, 1.0);
+                }
+            }
+            _ => {}
         }
     }
 
@@ -265,17 +290,26 @@ impl Game {
             }
             return;
         }
+        // `createMenu`: a spectator does not draw the loot.
+        if !spectator {
+            for pos in [Some(first), second].into_iter().flatten() {
+                self.unpack_loot(pos, Some(id));
+            }
+        }
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
         let mut held = Vec::new();
         for pos in [Some(first), second].into_iter().flatten() {
             let Some(slots) = self.chunks.container(at(pos)) else {
-                // A loot table: it cannot be rolled yet, and nothing of it is to be lost.
+                // A table which is not drawn: nothing of it is to be lost.
                 if spectator {
                     let message = Text::translatable("container.spectatorCantOpen");
                     if let Ok(out) = system_overlay(&message.color(Color::RED)) {
                         playing.out.push(out);
                     }
                 }
-                log::debug!("The loot table of {pos:?} is not rolled: it stays shut");
+                log::debug!("The loot table of {pos:?} is not drawn: it stays shut");
                 return;
             };
             held.extend_from_slice(slots);
@@ -325,6 +359,7 @@ impl Game {
         let left = match open {
             Open::Table(_) => inventory.open_bench(selected, Bench::Table),
             Open::Stonecutter(_) => inventory.open_bench(selected, Bench::stonecutter()),
+            Open::Smithing(_) => inventory.open_bench(selected, Bench::Smithing { taken: 0 }),
             Open::Container { block, .. } => {
                 let left = inventory.open_container(selected, held);
                 inventory.furnace = FurnaceKind::of(block);
@@ -492,8 +527,12 @@ impl Game {
 #[cfg(test)]
 mod container_tests;
 #[cfg(test)]
+mod loot_tests;
+#[cfg(test)]
 mod opener_tests;
 mod openers;
+#[cfg(test)]
+mod smithing_tests;
 #[cfg(test)]
 mod stonecutter_tests;
 #[cfg(test)]

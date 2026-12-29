@@ -1,12 +1,14 @@
 //! The chunks to be written as one (#599), through [`journal`]. Groups which share a chunk
-//! are one group; each has a journal of its own. One which the disk refuses is given up:
-//! its chunks are then written one by one.
+//! are one group, up to [`LARGEST`] chunks; each has a journal of its own. One which the disk
+//! refuses is given up: its chunks are then written one by one.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
+#[cfg(test)]
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use blazerod_game::loaded_chunks::LoadedChunk;
@@ -17,15 +19,74 @@ use blazerod_world::region::journal::{self, Recovery};
 #[cfg(test)]
 use super::Saver;
 use super::encode::{self, Encoded};
-use super::{Handle, Job, Writer};
+use super::{BATCH, Handle, Job, Writer};
 use crate::chunks::{Entry, Unsaved, keep_a_copy};
 use crate::storage::Written;
 
-/// A group not tried yet.
-pub(super) struct Group {
-    chunks: HashSet<ChunkPos>,
-    /// Its journal is named after it.
-    id: u64,
+/// The most chunks of a group: they are all encoded in memory, and written twice, before
+/// any of them shows in a region file.
+pub(super) const LARGEST: usize = BATCH;
+
+/// The groups not tried yet. No chunk is in two of them.
+#[derive(Default)]
+pub(super) struct Groups {
+    /// The group of each chunk which is in one.
+    of: HashMap<ChunkPos, u64>,
+    chunks: HashMap<u64, Vec<ChunkPos>>,
+    next: u64,
+}
+
+impl Groups {
+    /// A new name for a journal.
+    pub(super) fn id(&mut self) -> u64 {
+        self.next += 1;
+        self.next
+    }
+
+    /// Makes one group of `chunks` and of the groups which share one of them, as far as
+    /// [`LARGEST`] allows. A group which does not fit stays as it is and keeps the chunks it
+    /// shares: what was to be written with them is then written apart, cut where it passes
+    /// from one group to the other. `chunks` are few: those of one decoration.
+    pub(super) fn merge(&mut self, chunks: &HashSet<ChunkPos>) {
+        let (shared, mut merged): (Vec<_>, Vec<_>) = chunks
+            .iter()
+            .copied()
+            .partition(|pos| self.of.contains_key(pos));
+        let mut shared: Vec<_> = shared.iter().map(|pos| self.of[pos]).collect();
+        shared.sort_unstable();
+        shared.dedup();
+        for id in shared {
+            let fits = self.chunks[&id].len() + merged.len() <= LARGEST;
+            if fits && let Some(others) = self.chunks.remove(&id) {
+                merged.extend(others);
+            }
+        }
+        // Nothing new: what it was to be written with is in groups which are full.
+        if !merged.is_empty() {
+            let id = self.id();
+            self.of.extend(merged.iter().map(|&pos| (pos, id)));
+            self.chunks.insert(id, merged);
+        }
+    }
+
+    pub(super) fn holds(&self, pos: ChunkPos) -> bool {
+        self.of.contains_key(&pos)
+    }
+
+    #[cfg(test)]
+    pub(super) fn sizes(&self) -> Vec<usize> {
+        self.chunks.values().map(Vec::len).collect()
+    }
+
+    /// Takes out the group which holds `pos`.
+    fn take(&mut self, pos: ChunkPos) -> Option<(u64, Vec<ChunkPos>)> {
+        let id = *self.of.get(&pos)?;
+        let chunks = self.chunks.remove(&id)?;
+        for pos in &chunks {
+            self.of.remove(pos);
+        }
+        Some((id, chunks))
+    }
 }
 
 type Entries = Vec<(ChunkPos, Entry)>;
@@ -108,71 +169,57 @@ impl Writer {
     /// The entry of `pos` for a write of its own: none while a group holds it, one handed
     /// over and not taken yet included.
     pub(super) fn alone(&mut self, pos: ChunkPos) -> Option<Entry> {
-        let new = lock(&self.source.together);
-        let grouped = new.iter().any(|chunks| chunks.contains(&pos))
-            || self.groups.iter().any(|group| group.chunks.contains(&pos));
-        if grouped {
+        let source = self.source.clone();
+        let mut new = lock(&source.together);
+        self.take_in(&mut new);
+        if self.groups.holds(pos) {
             drop(new);
             // Its group has it from now on.
             self.failed.remove(&pos);
             return None;
         }
-        self.source.unsaved().get(&pos).cloned()
+        source.unsaved().get(&pos).cloned()
     }
 
-    /// Makes one group of `chunks` and of those which share a chunk with it.
-    fn merge(&mut self, chunks: HashSet<ChunkPos>) {
-        let mut merged = Group {
-            chunks,
-            id: self.next_group,
-        };
-        self.next_group += 1;
-        let (shared, apart): (Vec<_>, Vec<_>) = std::mem::take(&mut self.groups)
-            .into_iter()
-            .partition(|group| !group.chunks.is_disjoint(&merged.chunks));
-        for group in shared {
-            merged.chunks.extend(group.chunks);
+    fn take_in(&mut self, new: &mut Vec<HashSet<ChunkPos>>) {
+        for chunks in new.drain(..) {
+            for pos in &chunks {
+                self.failed.remove(pos);
+            }
+            self.groups.merge(&chunks);
         }
-        for pos in &merged.chunks {
-            self.failed.remove(pos);
-        }
-        self.groups = apart;
-        self.groups.push(merged);
     }
 
-    /// Takes what was handed over, then the next group which holds one of `waiting` and
-    /// its entries, at once: a version handed over with a later group is never written
-    /// without the rest of it.
-    fn next(&mut self, waiting: &HashSet<ChunkPos>) -> Option<(Group, Entries)> {
+    /// Takes what was handed over, then the group which holds `pos` and its entries, at
+    /// once: a version handed over with a later group is never written without the rest of
+    /// it.
+    fn next(&mut self, pos: ChunkPos) -> Option<(u64, Entries)> {
         let source = self.source.clone();
         let mut new = lock(&source.together);
-        for chunks in new.drain(..) {
-            self.merge(chunks);
-        }
-        let index = self
-            .groups
-            .iter()
-            .position(|group| !group.chunks.is_disjoint(waiting))?;
-        let group = self.groups.remove(index);
+        self.take_in(&mut new);
+        let (id, chunks) = self.groups.take(pos)?;
         let unsaved: MutexGuard<'_, Unsaved> = source.unsaved();
         let entry = |pos: &ChunkPos| Some((*pos, unsaved.get(pos)?.clone()));
-        let entries = group.chunks.iter().filter_map(entry).collect();
-        Some((group, entries))
+        Some((id, chunks.iter().filter_map(entry).collect()))
     }
 
-    /// Writes the groups which hold one of `waiting`. Each takes its chunks out of
-    /// `waiting`, so this ends however fast new groups arrive: theirs have jobs of
-    /// their own.
-    pub(super) fn write_groups(&mut self, mut waiting: HashSet<ChunkPos>) {
-        while let Some((group, entries)) = self.next(&waiting) {
-            waiting.retain(|pos| !group.chunks.contains(pos));
-            self.write_as_one(group.id, entries);
+    /// Writes the groups which hold one of `waiting`, each once: a chunk handed over again
+    /// meanwhile has a job of its own, so this ends however fast new groups arrive.
+    pub(super) fn write_groups(&mut self, waiting: impl IntoIterator<Item = ChunkPos>) {
+        for pos in waiting {
+            if let Some((id, entries)) = self.next(pos) {
+                self.write_as_one(id, entries);
+            }
         }
         self.count_refused();
     }
 
     /// Writes `entries` under one journal.
     pub(super) fn write_as_one(&mut self, id: u64, entries: Entries) {
+        #[cfg(test)]
+        self.source
+            .largest
+            .fetch_max(entries.len(), Ordering::Relaxed);
         let journal = self.journals.join(format!("{}.{id}", journal::NAME));
         let written = catch_unwind(AssertUnwindSafe(|| self.write_group(&journal, &entries)))
             .unwrap_or_else(|_| Err(io::Error::other("encoding them failed")));

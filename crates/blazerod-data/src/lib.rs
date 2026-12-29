@@ -531,6 +531,21 @@ pub struct ItemDefaults {
     pub cooking_fuel: Option<(&'static str, &'static str)>,
     /// The entries of `attribute_modifiers`.
     pub attribute_modifiers: &'static [ItemModifier],
+    /// `item_damage_per_attack` of `weapon`, for the items which have it.
+    pub weapon_damage: Option<u32>,
+    /// `attack_range`.
+    pub attack_range: Option<AttackRange>,
+}
+
+/// How far a weapon reaches, in blocks (`AttackRange`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AttackRange {
+    pub min_reach: f32,
+    pub max_reach: f32,
+    pub min_creative_reach: f32,
+    pub max_creative_reach: f32,
+    pub hitbox_margin: f32,
+    pub mob_factor: f32,
 }
 
 /// A modifier which an item gives in the slots of its group.

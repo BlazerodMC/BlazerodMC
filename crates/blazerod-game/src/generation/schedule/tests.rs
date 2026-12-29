@@ -181,12 +181,12 @@ fn one_chunk_takes_a_three_by_three_of_decorations_and_a_five_by_five_of_terrain
 fn a_request_given_up_takes_what_only_it_needed() {
     let mut scheduler = Scheduler::<Chunk>::default();
     scheduler.request(&[at(0, 0), at(1, 0)]);
-    assert_eq!(scheduler.numbers.len(), 12);
+    assert_eq!(scheduler.decorations.len(), 12);
     scheduler.cancel(at(1, 0));
-    assert_eq!(scheduler.numbers.len(), 9);
+    assert_eq!(scheduler.decorations.len(), 9);
     scheduler.cancel(at(0, 0));
     scheduler.cancel(at(0, 0));
-    assert!(scheduler.numbers.is_empty() && scheduler.fetch.is_empty());
+    assert!(scheduler.decorations.is_empty() && scheduler.fetch.is_empty());
     assert!(scheduler.ready.is_empty() && scheduler.needed.is_empty());
     assert!(scheduler.next_job().is_none());
 }
@@ -269,7 +269,7 @@ fn a_sealed_chunk_waits_for_nobody() {
         scheduler.obtained(pos, Vec::new(), sealed, sealed);
         handed = scheduler.take_final().len();
     }
-    assert!(scheduler.numbers.is_empty() && scheduler.fetch.is_empty());
+    assert!(scheduler.decorations.is_empty() && scheduler.fetch.is_empty());
 }
 
 /// No job tells of it: `take_final` is to be called after a request too.
@@ -310,6 +310,10 @@ fn cost_of_a_join() {
         }
         // The view and the ring of light around it, nearest first.
         let side = 2 * view + 3;
+        let centers: Vec<_> = (0..players)
+            .map(|player| at(player * 1000 + side / 2, side / 2))
+            .collect();
+        scheduler.set_centers(&centers);
         for player in 0..players {
             let mut square: Vec<_> = (0..side * side)
                 .map(|i| at(player * 1000 + i % side, i / side))
@@ -320,6 +324,12 @@ fn cost_of_a_join() {
             scheduler.request(&square);
             request = request.max(start.elapsed());
         }
+        // All of them a chunk further, with everything pending.
+        let moved: Vec<_> = centers.iter().map(|c| at(c.x + 1, c.z)).collect();
+        let start = Instant::now();
+        scheduler.set_centers(&moved);
+        scheduler.reorder();
+        let reorder = start.elapsed();
         let mut under_way = VecDeque::new();
         let (mut decorations, mut handed) = (0, 0);
         loop {
@@ -343,11 +353,12 @@ fn cost_of_a_join() {
         println!(
             "{players} players, view {view}: {decorations} decorations, {:.3} s in the \
              scheduler's jobs and results, {:.1} us a call, {:.1} ms the longest; {:.1} ms to take \
-             the requests of a player",
+             the requests of a player; {:.1} ms to reorder all of them",
             spent.as_secs_f64(),
             spent.as_secs_f64() * 1e6 / f64::from(calls),
             longest.as_secs_f64() * 1e3,
             request.as_secs_f64() * 1e3,
+            reorder.as_secs_f64() * 1e3,
         );
     }
 }
@@ -427,7 +438,7 @@ fn every_request_is_served_with_sealed_chunks_whatever_the_order() {
         }
         world.run(&mut draws, workers);
         assert!(world.wanted.is_empty(), "seed {seed}: {:?}", world.wanted);
-        assert!(world.scheduler.numbers.is_empty(), "seed {seed}");
+        assert!(world.scheduler.decorations.is_empty(), "seed {seed}");
     }
 }
 
@@ -464,4 +475,119 @@ fn a_hurried_chunk_does_not_wait_for_the_backlog() {
         s.hurry(at(0, 0));
     });
     assert!(after <= 34, "{after}");
+}
+
+/// Where the players are changes the order of the jobs, and nothing of what they make.
+#[test]
+fn the_blocks_do_not_depend_on_where_the_players_are() {
+    let mut alone = World::default();
+    for message in messages() {
+        alone.scheduler.request(&message);
+    }
+    alone.run(&mut Draws(0), 1);
+    for seed in 1..40 {
+        let mut draws = Draws(seed);
+        let workers = 1 + seed as usize % 12;
+        let mut world = World::default();
+        let walk = |world: &mut World, draws: &mut Draws| {
+            let centers: Vec<_> = (0..=draws.below(3))
+                .map(|_| at(draws.below(40) as i32 - 16, draws.below(20) as i32 - 6))
+                .collect();
+            world.scheduler.set_centers(&centers);
+            // Not every move is followed at once.
+            if draws.below(3) > 0 {
+                world.scheduler.reorder();
+            }
+        };
+        for message in messages() {
+            walk(&mut world, &mut draws);
+            world.scheduler.request(&message);
+            for _ in 0..draws.below(300) {
+                if draws.below(20) == 0 {
+                    walk(&mut world, &mut draws);
+                }
+                world.step(&mut draws, workers);
+            }
+        }
+        world.run(&mut draws, workers);
+        assert_eq!(world.handed, alone.handed, "seed {seed}");
+        assert_eq!(world.files, alone.files, "seed {seed}");
+    }
+}
+
+/// The players move, and what is pending follows.
+fn players_at(scheduler: &mut Scheduler<Chunk>, centers: &[ChunkPos]) {
+    scheduler.set_centers(centers);
+    scheduler.reorder();
+}
+
+/// The jobs one worker runs until all of `wanted` are handed over.
+fn jobs_until(world: &mut World, wanted: &[ChunkPos]) -> usize {
+    let mut jobs = 0;
+    while !wanted.iter().all(|pos| world.handed.contains_key(pos)) {
+        world.under_way.extend(world.scheduler.next_job());
+        assert!(!world.under_way.is_empty(), "nothing left to do");
+        jobs += 1;
+        world.step(&mut Draws(0), 1);
+    }
+    jobs
+}
+
+fn square_at(x0: i32, z0: i32, side: i32) -> Vec<ChunkPos> {
+    (0..side * side)
+        .map(|i| at(x0 + i % side, z0 + i / side))
+        .collect()
+}
+
+/// A player who joins behind a backlog of more than 1,000 chunks gets those beside them
+/// first.
+#[test]
+fn the_chunks_beside_a_player_come_before_a_backlog() {
+    let mut backlog = square_at(100, 0, 34);
+    // Asked as the server does, from their player outwards.
+    backlog.sort_by_key(|p| p.x.abs_diff(116).max(p.z.abs_diff(16)));
+    assert!(backlog.len() > 1000);
+    let beside = square_at(-1, -1, 3);
+    let mut world = World::default();
+    players_at(&mut world.scheduler, &[at(116, 16)]);
+    world.scheduler.request(&backlog);
+    players_at(&mut world.scheduler, &[at(0, 0), at(116, 16)]);
+    world.scheduler.request(&beside);
+    // Their 5 x 5 to decorate and the 7 x 7 to fetch for it, and as much of what is as
+    // near to the other player.
+    let jobs = jobs_until(&mut world, &beside);
+    assert!(jobs <= 2 * (25 + 49), "{jobs} jobs");
+    let handed = |pos: &&ChunkPos| world.handed.contains_key(pos);
+    assert!(backlog.iter().filter(handed).count() <= 30);
+}
+
+/// What one player asks near themselves does not keep another from what is farther.
+#[test]
+fn players_take_turns_however_near_the_work_of_one_is() {
+    let mut near = square_at(-16, -16, 33);
+    near.sort_by_key(|p| p.x.abs().max(p.z.abs()));
+    let far = square_at(1030, -1, 3);
+    let mut world = World::default();
+    players_at(&mut world.scheduler, &[at(0, 0), at(1000, 0)]);
+    world.scheduler.request(&near);
+    world.scheduler.request(&far);
+    let jobs = jobs_until(&mut world, &far);
+    assert!(jobs <= 2 * (25 + 49), "{jobs} jobs");
+}
+
+/// A chunk which waits for older decorations, asked long before from farther away, does
+/// not wait for what its player is nearer to meanwhile: they are as urgent as it is.
+#[test]
+fn what_a_near_chunk_waits_for_is_as_urgent_as_it() {
+    let line: Vec<_> = (0..31).map(|x| at(x, 0)).collect();
+    // Beside the line, and touching none of it.
+    let aside = square_at(20, 6, 20);
+    let mut world = World::default();
+    // Each decoration of the line waits for the two before it.
+    players_at(&mut world.scheduler, &[at(0, 0)]);
+    world.scheduler.request(&line);
+    world.scheduler.request(&aside);
+    players_at(&mut world.scheduler, &[at(30, 0)]);
+    let jobs = jobs_until(&mut world, &line[30..]);
+    assert!(jobs < 400, "{jobs} jobs");
 }

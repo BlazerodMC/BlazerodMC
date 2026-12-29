@@ -23,6 +23,7 @@ pub(super) struct GameRules {
     pub(super) natural_health_regeneration: bool,
     pub(super) player_movement_check: bool,
     pub(super) players_sleeping_percentage: i32,
+    pub(super) pvp: bool,
     pub(super) random_tick_speed: i32,
     pub(super) spread_vines: bool,
     pub(super) water_source_conversion: bool,
@@ -44,6 +45,7 @@ impl Default for GameRules {
             natural_health_regeneration: true,
             player_movement_check: true,
             players_sleeping_percentage: 100,
+            pvp: true,
             random_tick_speed: 3,
             spread_vines: true,
             water_source_conversion: true,
@@ -99,6 +101,7 @@ impl GameRules {
             "minecraft:players_sleeping_percentage",
             Integer(&mut self.players_sleeping_percentage, 0..=ANY),
         );
+        visit("minecraft:pvp", Boolean(&mut self.pvp));
         visit(
             "minecraft:random_tick_speed",
             Integer(&mut self.random_tick_speed, 0..=ANY),

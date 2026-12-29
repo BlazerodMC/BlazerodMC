@@ -432,8 +432,8 @@
 | ITM-0428 | Durability: ignored in creative, reduced by enchantments, breaks at max with a break event | world/item/ItemStack.java hurtAndBreak | #147 | done | | `game::wear::tests::armor_wears_as_in_vanilla`, `game::damage::tests::creative_players_wear_nothing_out`, `game::damage::tests::a_hit_wears_the_armor_and_a_piece_which_breaks_protects_no_more` |
 | ITM-0429 | Wear without breaking (trident) capped at max-1 | world/item/ItemStack.java hurtWithoutBreaking | #95 | todo | | |
 | ITM-0430 | Conversion into another item on break (carrot on a stick → rod) | world/item/ItemStack.java hurtAndConvertOnBreak | #95 | todo | | |
-| ITM-0431 | Weapon: wear per hit according to the weapon component after damage | world/item/ItemStack.java postHurtEnemy | #95 | todo | | |
-| ITM-0432 | Damage source defined by the damage_type component, otherwise by the item, otherwise basic attack | world/item/ItemStack.java getDamageSource | #95 | todo | | |
+| ITM-0431 | Weapon: wear per hit according to the weapon component after damage | world/item/ItemStack.java postHurtEnemy | #95 | done | | `game::combat::tests::a_weapon_hits_by_its_attributes_and_wears` |
+| ITM-0432 | Damage source defined by the damage_type component, otherwise by the item, otherwise basic attack | world/item/ItemStack.java getDamageSource | #95 | wip | | `game::combat::tests::a_hit_hurts_knocks_back_and_is_heard` |
 | ITM-0433 | Item resistant to some damage (damage_resistant) on the ground | world/item/ItemStack.java canBeHurtBy | #95 | todo | | |
 | ITM-0434 | Rarity raised one step when the item is enchanted | world/item/ItemStack.java getRarity | #95 | todo | | |
 | ITM-0435 | Displayed name: custom_name, otherwise written book title, otherwise item_name | world/item/ItemStack.java getCustomName | #95 | todo | | |
@@ -523,7 +523,7 @@
 | ITM-0519 | can_break/can_place_on predicates with block entity NBT and cache of the last tested block | world/item/AdventureModePredicate.java test | #92 | todo | | |
 | ITM-0520 | Filling a container: stack converted, surplus into the inventory or dropped, creative without duplicate | world/item/ItemUtils.java createFilledResult | #95 | todo | | |
 | ITM-0521 | Jukebox playback: song duration, event every 20 ticks, automatic stop | world/item/JukeboxSongPlayer.java tick | #95 | todo | | |
-| ITM-0522 | Min/max attack reach per weapon, creative and mob variants, hitbox margin | world/item/component/AttackRange.java isInRange | #96 | todo | | |
+| ITM-0522 | Min/max attack reach per weapon, creative and mob variants, hitbox margin | world/item/component/AttackRange.java isInRange | #96 | wip | | `game::combat::tests::the_reach_is_that_of_the_attribute_with_three_blocks_of_leeway` |
 | ITM-0523 | Blocking: reduction according to horizontal angle and damage type (base + factor) | world/item/component/BlocksAttacks.java resolveBlockedDamage | #97 | todo | | |
 | ITM-0524 | Blocking active after a delay (block_delay_seconds) | world/item/component/BlocksAttacks.java blockDelayTicks | #97 | todo | | |
 | ITM-0525 | Blocking disabled (axe): cooldown and end of use | world/item/component/BlocksAttacks.java disable | #97 | todo | | |
@@ -580,8 +580,8 @@
 | ITM-0576 | Banner duplication (max 6 patterns, same color) | world/item/crafting/BannerDuplicateRecipe.java matches | #99 | todo | | |
 | ITM-0577 | Tipped arrows from a potion surrounded by 8 items | world/item/crafting/ImbueRecipe.java assemble | #99 | todo | | |
 | ITM-0578 | Transmutation keeping components, variable material count | world/item/crafting/TransmuteRecipe.java matches | #99 | todo | | |
-| ITM-0579 | Armor trim at the smithing table, refused if identical | world/item/crafting/SmithingTrimRecipe.java applyTrim | #99 | todo | | |
-| ITM-0580 | Netherite upgrade keeping components | world/item/crafting/SmithingTransformRecipe.java assemble | #99 | todo | | |
+| ITM-0579 | Armor trim at the smithing table, refused if identical | world/item/crafting/SmithingTrimRecipe.java applyTrim | #99 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles`, `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error` |
+| ITM-0580 | Netherite upgrade keeping components | world/item/crafting/SmithingTransformRecipe.java assemble | #99 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles` |
 | ITM-0581 | Trade price: demand × multiplier plus special price, clamped to the stack | world/item/trading/MerchantOffer.java getModifiedCostCount | #99 | todo | | |
 | ITM-0582 | Demand update on restocking | world/item/trading/MerchantOffer.java updateDemand | #99 | todo | | |
 | ITM-0583 | Offer exhausted after max_uses, satisfied by two costs | world/item/trading/MerchantOffer.java satisfiedBy | #99 | todo | | |

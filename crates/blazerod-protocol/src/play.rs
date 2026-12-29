@@ -26,9 +26,9 @@ use clientbound::{
     BlockChangedAck, BlockDestruction, BlockEvent, BlockUpdate, ChangeDifficulty,
     ChunkBatchFinished, ChunkBatchStart, CommandSuggestions, ContainerSetContent, ContainerSetData,
     ContainerSetSlot, Cooldown, DamageEvent, DisguisedChat, EntityEvent, ForgetLevelChunk,
-    GameEvent, InitializeBorder, LevelEvent, Login, LowDiskSpaceWarning, OpenScreen,
-    PlayerAbilities, PlayerChat, PlayerCombatKill, PlayerPosition, RecipeBookAdd,
-    RecipeBookSettings, Respawn, SectionBlocksUpdate, ServerData, SetBorderCenter,
+    GameEvent, HurtAnimation, InitializeBorder, LevelEvent, LevelParticles, Login,
+    LowDiskSpaceWarning, OpenScreen, PlayerAbilities, PlayerChat, PlayerCombatKill, PlayerPosition,
+    RecipeBookAdd, RecipeBookSettings, Respawn, SectionBlocksUpdate, ServerData, SetBorderCenter,
     SetBorderLerpSize, SetBorderSize, SetBorderWarningDelay, SetBorderWarningDistance,
     SetChunkCacheCenter, SetDefaultSpawnPosition, SetExperience, SetHealth, SetHeldSlot, SetTime,
     Sound, SystemChat, TickingState, TickingStep, UpdateRecipes,
@@ -41,7 +41,7 @@ use entity::{
 };
 
 use serverbound::{
-    AcceptTeleportation, Chat, ChatAck, ChatCommand, ChatCommandSigned, ChatSessionUpdate,
+    AcceptTeleportation, Attack, Chat, ChatAck, ChatCommand, ChatCommandSigned, ChatSessionUpdate,
     ChunkBatchReceived, ClientCommand, ClientTickEnd, CommandSuggestion, ContainerButtonClick,
     ContainerClick, ContainerClose, MovePlayerPos, MovePlayerPosRot, MovePlayerRot,
     MovePlayerStatusOnly, PlayerAction, PlayerCommand, PlayerInput, PlayerLoaded, Punch,
@@ -51,6 +51,7 @@ use serverbound::{
 packet_set! {
     pub enum Serverbound<'a> in play::serverbound {
         ACCEPT_TELEPORTATION => AcceptTeleportation(AcceptTeleportation),
+        ATTACK => Attack(Attack),
         CHAT => Chat(Chat<'a>),
         CHAT_ACK => ChatAck(ChatAck),
         CLIENT_COMMAND => ClientCommand(ClientCommand),
@@ -125,6 +126,7 @@ packet_set! {
         PLAYER_CHAT => PlayerChat(PlayerChat<'a>),
         ENTITY_EVENT => EntityEvent(EntityEvent),
         DAMAGE_EVENT => DamageEvent(DamageEvent),
+        HURT_ANIMATION => HurtAnimation(HurtAnimation),
         PLAYER_COMBAT_KILL => PlayerCombatKill(PlayerCombatKill<'a>),
         RESPAWN => Respawn(Respawn),
         FORGET_LEVEL_CHUNK => ForgetLevelChunk(ForgetLevelChunk),
@@ -134,6 +136,7 @@ packet_set! {
         BLOCK_UPDATE => BlockUpdate(BlockUpdate),
         SECTION_BLOCKS_UPDATE => SectionBlocksUpdate(SectionBlocksUpdate),
         LEVEL_EVENT => LevelEvent(LevelEvent),
+        LEVEL_PARTICLES => LevelParticles(LevelParticles),
         GAME_EVENT => GameEvent(GameEvent),
         INITIALIZE_BORDER => InitializeBorder(InitializeBorder),
         SET_BORDER_CENTER => SetBorderCenter(SetBorderCenter),

@@ -33,6 +33,9 @@ pub(super) enum Schema {
     Enum(&'static [&'static str], Ids),
     /// An entry of a registry.
     Holder(&'static Registry),
+    /// An entry of a registry which may also be defined inline (`ByteBufCodecs.holder`): its id
+    /// plus one on the network. An inline definition is not understood.
+    HolderOrDirect(&'static Registry),
     /// `SoundEvent.CODEC`: a registry entry or a sound defined inline.
     Sound,
     /// A tag of the registry, or a list of entries.
@@ -455,6 +458,17 @@ static BLOCKS_ATTACKS: Schema = Record(&[
     optional("disabled_sound", Schema::Sound),
 ]);
 
+static TRIM: Schema = Record(&[
+    required(
+        "material",
+        Schema::HolderOrDirect(&synced::TRIM_MATERIAL.registry),
+    ),
+    required(
+        "pattern",
+        Schema::HolderOrDirect(&synced::TRIM_PATTERN.registry),
+    ),
+]);
+
 static PIERCING_WEAPON: Schema = Record(&[
     flag("deals_knockback", true),
     flag("dismounts", false),
@@ -493,6 +507,7 @@ pub(super) fn schema(kind: Kind) -> Option<&'static Schema> {
     }
     Some(match kind {
         Kind::CONTAINER => &Schema::Container,
+        Kind::TRIM => &TRIM,
         Kind::BUNDLE_CONTENTS => &const { Schema::Stacks(usize::MAX) },
         Kind::CHARGED_PROJECTILES => &const { Schema::Stacks(1024) },
         Kind::USE_EFFECTS => &USE_EFFECTS,

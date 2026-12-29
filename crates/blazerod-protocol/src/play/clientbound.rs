@@ -1,7 +1,7 @@
 //! Packets sent by the server when joining the game and while sending chunks.
 //!
-//! The data of a missing system (command tree, sets of accepted items) only has its empty form:
-//! content is rejected, on encoding as on reading.
+//! The data of a missing system (command tree) only has its empty form: content is rejected, on
+//! encoding as on reading.
 
 use super::item::{ItemStack, decode_item};
 use super::types::{GlobalPos, Vec3, bit_flags};
@@ -148,9 +148,11 @@ packet! {
 }
 
 packet! {
-    /// `ClientboundUpdateRecipesPacket`, without the sets of accepted items.
+    /// `ClientboundUpdateRecipesPacket`.
     pub struct UpdateRecipes {
-        pub item_sets: Nothing,
+        /// The items each `recipe_property_set` accepts, by item id: those of the smithing table
+        /// only so far.
+        pub item_sets: List<(Identifier, List<VarInt>)>,
         /// In the order of the buttons of the stonecutter.
         pub stonecutter_recipes: List<StonecutterRecipe>,
     }
@@ -445,6 +447,37 @@ packet! {
         pub source_cause: VarInt,
         pub source_direct: VarInt,
         pub source_position: Option<Vec3>,
+    }
+}
+
+packet! {
+    /// `ClientboundLevelParticlesPacket`, of a particle which carries no data: its registry
+    /// number alone says it.
+    pub struct LevelParticles {
+        pub particle: VarInt,
+        pub override_limiter: bool,
+        pub always_show: bool,
+        pub x: f64,
+        pub y: f64,
+        pub z: f64,
+        pub x_dist: f32,
+        pub y_dist: f32,
+        pub z_dist: f32,
+        pub x_speed: f32,
+        pub y_speed: f32,
+        pub z_speed: f32,
+        pub count: VarInt,
+        /// 0 by default.
+        pub randomization: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundHurtAnimationPacket`: the direction a hit comes from, in degrees from where
+    /// the player hurt looks.
+    pub struct HurtAnimation {
+        pub entity_id: VarInt,
+        pub yaw: f32,
     }
 }
 

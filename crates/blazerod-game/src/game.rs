@@ -33,7 +33,7 @@ use blazerod_world::save::{Difficulty, GameType, Spawn};
 use crate::chunk_tickets::ChunkTickets;
 use crate::collision::Collider;
 use crate::entity_data::SHIFT;
-use crate::inventory::{Creative, Originals, recipes_sent};
+use crate::inventory::{Creative, Originals, property_sets, recipes_sent};
 use crate::loaded_chunks::{LoadedChunk, LoadedChunks, Loading};
 use crate::player::Player;
 use crate::player_chunks::PlayerChunks;
@@ -53,6 +53,7 @@ mod chat;
 mod clock;
 #[cfg(test)]
 mod column_tests;
+mod combat;
 mod commands;
 mod damage;
 mod death;
@@ -87,6 +88,7 @@ mod precipitation;
 mod prediction;
 mod random_ticks;
 mod rules;
+mod saplings;
 mod sleeping;
 mod traversal;
 
@@ -184,6 +186,8 @@ pub enum Input {
     Command(PlayerCommandAction),
     /// Arm swing at empty air.
     Punch,
+    /// `attack`: the number of the entity hit, as the client writes it.
+    Attack(i32),
     /// The selected hotbar slot, as the client writes it.
     HeldSlot(i16),
     /// `player_action`.
@@ -289,6 +293,9 @@ struct Playing {
     ticks: u32,
     /// `receivedPositionThisTick`: one position per client tick.
     moved_this_tick: bool,
+    /// `lastKnownClientMovement`: how far the latest accepted movement went, nothing after a tick
+    /// without one.
+    known_movement: [f64; 3],
     using: Option<eating::Using>,
     /// The hand of a use which takes no time, for [`Game::eat_at_once`].
     eats_at_once: Option<bool>,
@@ -306,6 +313,7 @@ struct Playing {
     /// The tick of the latest sound of a level gained.
     level_up_at: u32,
     damage: damage::Damage,
+    charge: combat::Charge,
     death: death::Death,
     /// `commandSpamThrottler`.
     command_spam: u32,
@@ -333,6 +341,7 @@ struct Playing {
 pub struct Game {
     loot: drops::Loot,
     random_ticks: random_ticks::RandomTicks,
+    trees: saplings::Trees,
     fire_spread_radius: i32,
     /// The game rule `natural_health_regeneration`.
     natural_regeneration: bool,
@@ -376,6 +385,8 @@ pub struct Game {
     dismissed: Vec<(i32, Text)>,
     /// `save-all`, to be done by the server; `true` to wait for the disk.
     saves_asked: Vec<SaveAsked>,
+    /// `save-off` was run, and `save-on` not since.
+    saving_off: bool,
     /// What `defaultgamemode` set, for the server.
     default_mode_set: Option<GameType>,
     /// The lists of players, which the server holds.
@@ -509,6 +520,7 @@ impl Playing {
                 }
             }
             Input::Punch => {
+                self.charge.reset();
                 self.body.punch(Hand::Main);
                 self.acted();
             }
@@ -582,6 +594,8 @@ impl Playing {
             }
             // Run by `Game::input`.
             Input::ChatCommand(_) | Input::SignedCommand(_) | Input::Chat(_) => {}
+            // Handled by the game.
+            Input::Attack(_) => {}
             Input::VerifiedCommand(..) | Input::VerifiedChat(..) => {}
             Input::RefusedChat(_) | Input::RefusedCommand(_) | Input::ChatSession(_) => {}
             Input::Suggest { id, command } => self.suggestion = Some((id, command)),
@@ -598,7 +612,9 @@ impl Playing {
                 self.death.requested |= action == 0 && self.player.health <= 0.0;
             }
             Input::TickEnd => {
-                self.moved_this_tick = false;
+                if !std::mem::take(&mut self.moved_this_tick) {
+                    self.known_movement = [0.0; 3];
+                }
                 self.originals.end_tick();
             }
             Input::Latency(latency) => self.latency = latency,
@@ -683,6 +699,7 @@ impl Game {
         Self {
             loot: drops::Loot::default(),
             random_ticks: random_ticks::RandomTicks::new(0),
+            trees: saplings::Trees::default(),
             fire_spread_radius: fire::SPREAD_RADIUS,
             natural_regeneration: true,
             damage_rules: Default::default(),
@@ -715,6 +732,7 @@ impl Game {
             access: None,
             dismissed: Vec::new(),
             saves_asked: Vec::new(),
+            saving_off: false,
             default_mode_set: None,
         }
     }
@@ -931,6 +949,7 @@ impl Game {
             eats_at_once: None,
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
+            known_movement: [0.0; 3],
             tosses: Vec::new(),
             equip_sounds: Vec::new(),
             vitals: None,
@@ -938,6 +957,7 @@ impl Game {
             take_xp_delay: 0,
             level_up_at: 0,
             damage: damage::Damage::default(),
+            charge: combat::Charge::default(),
             death: death::Death::default(),
             command_spam: 0,
             chat_spam: 0,
@@ -1133,7 +1153,7 @@ impl Game {
         }));
         // Recipes, commands and book: their empty form (#103, #307).
         playing.send(&Clientbound::UpdateRecipes(packets::UpdateRecipes {
-            item_sets: packets::Nothing,
+            item_sets: property_sets(),
             stonecutter_recipes: recipes_sent(),
         }));
         self.send_permissions(id, playing);
@@ -1217,6 +1237,7 @@ impl Game {
             Input::RefusedCommand(reason) => self.refused_command(id, reason),
             Input::ChatSession(session) => self.set_chat_session(id, session),
             Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
+            Input::Attack(target) => self.attack_packet(id, *target),
             _ => return self.player_input(id, input),
         }
         Ok(())
@@ -1245,7 +1266,7 @@ impl Game {
         playing.input(input, terrain)?;
         if click {
             self.keep_containers(id);
-            self.sound_of_cut(id);
+            self.sound_of_taking(id);
         }
         self.settle_openers(id);
         self.land(id);
@@ -1380,7 +1401,8 @@ impl Game {
             playing.loading = playing.loading.saturating_sub(1);
             playing.ticks += 1;
             playing.take_xp_delay = playing.take_xp_delay.saturating_sub(1);
-            playing.damage.cooldown = playing.damage.cooldown.saturating_sub(1);
+            playing.damage.tick();
+            playing.charge_tick();
         }
         self.tick_sleepers();
         self.tick_hazards();

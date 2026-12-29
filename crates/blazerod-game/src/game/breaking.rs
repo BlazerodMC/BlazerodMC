@@ -512,6 +512,10 @@ impl Game {
         // What the chunk keeps of its block entity, gone with the block.
         self.chunks
             .sync_containers(super::prediction::chunk_of(pos));
+        // `preRemoveSideEffects` reads the items, which draws the loot, with no player.
+        if state.block_entity() {
+            self.unpack_loot(pos, None);
+        }
         let entity = match state.block_entity() {
             true => self.chunks.block_entity([pos.x, pos.y, pos.z]),
             false => None,

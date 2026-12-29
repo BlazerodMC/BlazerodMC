@@ -88,6 +88,7 @@ pub(super) struct Context<'r, 'a> {
     logs: Vec<[i32; 3]>,
     leaves: Vec<[i32; 3]>,
     /// What the decorators set.
+    roots: Vec<[i32; 3]>,
     set: HashSet<[i32; 3]>,
 }
 
@@ -97,7 +98,7 @@ impl Context<'_, '_> {
         region: &mut Region<'_>,
         random: &mut impl RandomSource,
         decorators: &[Decorator],
-        [logs, leaves]: [&[[i32; 3]]; 2],
+        [logs, leaves, roots]: [&[[i32; 3]]; 3],
     ) -> HashSet<[i32; 3]> {
         if decorators.is_empty() {
             return HashSet::new();
@@ -105,6 +106,7 @@ impl Context<'_, '_> {
         let mut context = Context {
             logs: ordered(logs),
             leaves: ordered(leaves),
+            roots: ordered(roots),
             region,
             set: HashSet::new(),
         };
@@ -131,11 +133,21 @@ impl Context<'_, '_> {
         }
     }
 
-    /// The logs at the lowest height (`getLowestTrunkOrRootOfTree`, without roots).
+    /// The lowest of what the tree stands on (`getLowestTrunkOrRootOfTree`): its logs,
+    /// its roots, or both where they start at one height.
     fn base(&self) -> Vec<[i32; 3]> {
-        let lowest = self.logs.first().map(|log| log[1]);
-        let base = self.logs.iter().filter(|log| Some(log[1]) == lowest);
-        base.copied().collect()
+        let lowest = |list: &[[i32; 3]]| list.first().map(|pos| pos[1]);
+        let (logs, roots) = (&self.logs[..], &self.roots[..]);
+        let parts: [&[[i32; 3]]; 2] = if roots.is_empty() {
+            [logs, &[]]
+        } else if lowest(logs) == lowest(roots) {
+            [logs, roots]
+        } else {
+            [&[], roots]
+        };
+        let all = || parts.into_iter().flatten().copied();
+        let first = all().next().map(|pos| pos[1]);
+        all().filter(|pos| Some(pos[1]) == first).collect()
     }
 }
 
