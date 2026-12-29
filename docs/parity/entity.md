@@ -349,7 +349,7 @@
 | ENT-0345 | Equipment wear according to damage | world/entity/LivingEntity.java doHurtEquipment | #135 | todo | | |
 | ENT-0346 | Knockback: resistance, direction from source/projectile, vertical component on the ground | world/entity/LivingEntity.java knockback | #135 | wip | | `game::combat::tests::a_hit_hurts_knocks_back_and_is_heard`, `game::combat::tests::knockback_resistance_and_the_air_change_the_throw` |
 | ENT-0347 | Extra knockback from attacks and the Knockback enchantment | world/entity/LivingEntity.java causeExtraKnockback | #135 | wip | | `game::combat::tests::a_hit_of_a_sprinting_player_throws_further_and_ends_the_sprint` |
-| ENT-0348 | Charge/spear attack (kinetic, stab): damage, knockback, dismounting | world/entity/LivingEntity.java stabAttack | #135 | todo | | |
+| ENT-0348 | Charge/spear attack (kinetic, stab): damage, knockback, dismounting | world/entity/LivingEntity.java stabAttack | #135 | wip | | `game::combat::tests::a_spear_jabs_through_everyone_in_line` |
 | ENT-0349 | Totem of undying (hands) with effects and animation | world/entity/LivingEntity.java checkTotemDeathProtection | #135 | todo | | |
 | ENT-0350 | Death: kill score, loot, event, pose, log of named entities | world/entity/LivingEntity.java die | #135 | todo | | |
 | ENT-0351 | Wither rose on the Wither's victims (mob_griefing) | world/entity/LivingEntity.java createWitherRose | #135 | todo | | |
@@ -527,7 +527,7 @@
 | ENT-0523 | Bundle: progressive emptying by use and contents dropped on destruction | world/item/BundleItem.java onUseTick | #140 | todo | | |
 | ENT-0524 | Item cooldown by group | world/item/ItemCooldowns.java addCooldown | #140 | todo | | |
 | ENT-0525 | Spear: kinetic charge (relative velocity, delay, dismounting, knockback, damage) | world/item/component/KineticWeapon.java damageEntities | #141 | todo | | |
-| ENT-0526 | Spear: piercing attack on all entities in reach | world/item/component/PiercingWeapon.java attack | #141 | todo | | |
+| ENT-0526 | Spear: piercing attack on all entities in reach | world/item/component/PiercingWeapon.java attack | #141 | done | | `game::combat::tests::a_spear_jabs_through_everyone_in_line`, `game::combat::tests::a_jab_stops_at_its_range_and_at_what_it_cannot_reach` |
 | ENT-0527 | Shield: configurable angle and reduction, wear, disabling with cooldown | world/item/component/BlocksAttacks.java resolveBlockedDamage | #141 | todo | | |
 | ENT-0528 | Consumption: duration, effects, sounds, stats, gameevent | world/item/component/Consumable.java onConsume | #141 | todo | | |
 | ENT-0529 | Remainder after consumption (bowl, bottle) | world/item/component/UseRemainder.java convertIntoRemainder | #141 | todo | | |

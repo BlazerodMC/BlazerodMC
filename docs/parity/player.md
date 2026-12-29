@@ -77,7 +77,7 @@
 | PLR-0073 | Pick block: selects the item in the hotbar, creates it in creative with block entity data optionally | server/network/ServerGamePacketListenerImpl.java handlePickItemFromBlock | #106 | todo | | |
 | PLR-0074 | Pick entity: the entity's item; with data as operator, shows the profile of an avatar | server/network/ServerGamePacketListenerImpl.java handlePickItemFromEntity | #106 | todo | | |
 | PLR-0075 | Main hand/off hand swap, dropping an item or the stack, releasing/cancelling use | server/network/ServerGamePacketListenerImpl.java handlePlayerAction | #106 | todo | | |
-| PLR-0076 | STAB attack (piercing weapon) subject to the attack charge | server/network/ServerGamePacketListenerImpl.java handlePlayerAction | #106 | todo | | |
+| PLR-0076 | STAB attack (piercing weapon) subject to the attack charge | server/network/ServerGamePacketListenerImpl.java handlePlayerAction | #106 | done | | `game::combat::tests::a_jab_needs_a_charged_spear_and_pvp` |
 | PLR-0077 | Hotbar slot change: index validated, interrupts main hand use | server/network/ServerGamePacketListenerImpl.java handleSetCarriedItem | #106 | todo | | |
 | PLR-0078 | UseItemOn: range, hit point in the block, height limits with message, resend of both blocks | server/network/ServerGamePacketListenerImpl.java handleUseItemOn | #106 | todo | | |
 | PLR-0079 | UseItemOn: spawn protection with message, forbidden during a teleport | server/network/ServerGamePacketListenerImpl.java handleUseItemOn | #106 | todo | | |
@@ -165,7 +165,7 @@
 | PLR-0161 | Attack hits sending back redirectable projectiles | world/entity/player/Player.java deflectProjectile | #109 | todo | | |
 | PLR-0162 | After attack: weapon durability, breaking, post-attack effects | world/entity/player/Player.java itemAttackInteraction | #109 | todo | | |
 | PLR-0163 | Attack sounds and particles, damage indicator and damage_dealt stat | world/entity/player/Player.java damageStatsAndHearts | #109 | wip | | `game::combat::tests::a_sword_sweeps_those_next_to_the_target` |
-| PLR-0164 | Piercing attack (spear): multiple targets, knockback, dismounting | world/entity/player/Player.java stabAttack | #109 | todo | | |
+| PLR-0164 | Piercing attack (spear): multiple targets, knockback, dismounting | world/entity/player/Player.java stabAttack | #109 | wip | | `game::combat::tests::a_spear_jabs_through_everyone_in_line` |
 | PLR-0165 | Attack charge reset on item change; minimum_attack_charge required | world/entity/player/Player.java cannotAttackWithItem | #109 | done | | `game::combat::tests::a_swing_a_drop_and_another_item_start_the_charge_over`, `game::combat::tests::a_weapon_which_waits_for_its_charge_or_stabs_does_nothing` |
 | PLR-0166 | Entity interaction: spectator opens the menu, item cooldown, interaction on creature, creative | world/entity/player/Player.java interactOn | #109 | todo | | |
 | PLR-0167 | Sneaking: do not fall off edges (0.05 step) | world/entity/player/Player.java maybeBackOffFromEdge | #110 | todo | | |

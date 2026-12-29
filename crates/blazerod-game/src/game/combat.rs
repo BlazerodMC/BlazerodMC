@@ -1,5 +1,6 @@
 //! A hit by a player: `ServerGamePacketListenerImpl.handleAttack`, `Player.attack` and the
-//! knockback of `LivingEntity`. The sweep and the particles are in `combat/sweep.rs`. Only players can be hurt: another living entity would be found
+//! knockback of `LivingEntity`. The sweep and the particles are in `combat/sweep.rs`, the jab of a piercing weapon in
+//! `combat/stab.rs`. Only players can be hurt: another living entity would be found
 //! beside them in [`Game::attack_packet`].
 
 use blazerod_data::synced::DAMAGE_TYPE;
@@ -23,6 +24,7 @@ use crate::loaded_chunks::LoadedChunks;
 use crate::mirror::lp;
 use crate::player::{codec_int, identifier, index_of, number};
 
+mod stab;
 mod sweep;
 
 /// `SoundSource.PLAYERS`.
@@ -240,31 +242,45 @@ impl Playing {
             && weapon.is_some_and(|stack| sweep::is_sword(stack.kind.item))
     }
 
-    /// Whether `bounds` are within reach of `weapon`, with the leeway of the server
-    /// (`AttackRange.isInRange`).
-    fn reaches(&self, weapon: Option<&Stack>, bounds: &Bounds) -> bool {
+    /// Where a hit of `weapon` starts and ends from the eyes, and its margin around a box
+    /// (`getAttackRangeWith`).
+    fn range_of(&self, weapon: Option<&Stack>) -> [f32; 3] {
         let creative = self.player.game_mode == GameType::Creative;
-        let (min, max, margin) = match weapon.and_then(attack_range) {
-            Some(range) if creative => (
+        match weapon.and_then(attack_range) {
+            Some(range) if creative => [
                 range.min_creative_reach,
                 range.max_creative_reach,
                 range.hitbox_margin,
-            ),
-            Some(range) => (range.min_reach, range.max_reach, range.hitbox_margin),
+            ],
+            Some(range) => [range.min_reach, range.max_reach, range.hitbox_margin],
             None => {
                 let own = self
                     .player
                     .value(const { index_of("minecraft:entity_interaction_range") });
                 let added = if creative { CREATIVE_REACH } else { 0.0 };
-                (0.0, (own + added) as f32, 0.0)
+                [0.0, (own + added) as f32, 0.0]
             }
-        };
+        }
+    }
+
+    fn eyes(&self) -> [f64; 3] {
         let [x, y, z] = self.player.position;
-        let eye = [x, y + f64::from(posture::size(self.body.pose).1), z];
-        let distance = distance_squared(eye, bounds).sqrt();
-        let margin = f64::from(margin);
-        distance >= f64::from(min) - margin - REACH_LEEWAY
-            && distance <= f64::from(max) + margin + REACH_LEEWAY
+        [x, y + f64::from(posture::size(self.body.pose).1), z]
+    }
+
+    /// Whether `bounds` are within reach of `weapon`, with the leeway of the server
+    /// (`AttackRange.isInRange`).
+    fn reaches(&self, weapon: Option<&Stack>, bounds: &Bounds) -> bool {
+        let [min, max, margin] = self.range_of(weapon).map(f64::from);
+        let distance = distance_squared(self.eyes(), bounds).sqrt();
+        distance >= min - margin - REACH_LEEWAY && distance <= max + margin + REACH_LEEWAY
+    }
+
+    /// Whether the charge allows an attack with `weapon` (`cannotAttackWithItem`).
+    fn charged_for(&self, weapon: Option<&Stack>) -> bool {
+        let needed = weapon.map_or(0.0, minimum_charge);
+        let ahead = (f64::from(self.charge.ticks) + CHARGE_LEEWAY) / self.attack_delay();
+        needed <= 0.0 || ahead as f32 >= needed
     }
 }
 
@@ -320,9 +336,7 @@ impl Game {
             self.expelled.push((id, INVALID_TARGET));
             return;
         }
-        let needed = weapon.as_ref().map_or(0.0, minimum_charge);
-        let ahead = (f64::from(playing.charge.ticks) + CHARGE_LEEWAY) / playing.attack_delay();
-        if needed > 0.0 && (ahead as f32) < needed {
+        if !playing.charged_for(weapon.as_ref()) {
             return;
         }
         self.attack(id, target, weapon.as_ref());
@@ -370,25 +384,7 @@ impl Game {
         let sprinted = if sprint_hit { SPRINT_KNOCKBACK } else { 0.0 };
         let knockback = knockback / 2.0 + sprinted;
         let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];
-        if knockback > 0.0 {
-            self.knockback(target, knockback.into(), toward);
-            if let Some(playing) = self.players.get_mut(&id) {
-                playing.body.velocity[0] *= 0.6;
-                playing.body.velocity[2] *= 0.6;
-                playing.body.command(PlayerCommandAction::StopSprinting);
-            }
-        }
-        // `causeExtraKnockback`: the player hit is told at once, and the server forgets.
-        if let Some(them) = self.players.get_mut(&target)
-            && std::mem::take(&mut them.body.hurt_marked)
-        {
-            let motion = SetEntityMotion {
-                entity_id: VarInt(target),
-                movement: lp(them.body.velocity),
-            };
-            them.body.velocity = before;
-            them.send(&Clientbound::SetEntityMotion(motion));
-        }
+        self.extra_knockback(id, target, knockback, toward, before);
         if sweeps {
             self.sweep(id, target, kind, damage, scale, toward);
         }
@@ -413,6 +409,36 @@ impl Game {
             && !playing.player.abilities.invulnerable
         {
             playing.player.exhaust(0.1);
+        }
+    }
+
+    /// `causeExtraKnockback`: what the attacker adds, then the player hit is told at once and the
+    /// server goes back to the velocity of `before` the hit.
+    fn extra_knockback(
+        &mut self,
+        id: i32,
+        target: i32,
+        power: f32,
+        toward: [f64; 2],
+        before: [f64; 3],
+    ) {
+        if power > 0.0 {
+            self.knockback(target, power.into(), toward);
+            if let Some(playing) = self.players.get_mut(&id) {
+                playing.body.velocity[0] *= 0.6;
+                playing.body.velocity[2] *= 0.6;
+                playing.body.command(PlayerCommandAction::StopSprinting);
+            }
+        }
+        if let Some(them) = self.players.get_mut(&target)
+            && std::mem::take(&mut them.body.hurt_marked)
+        {
+            let motion = SetEntityMotion {
+                entity_id: VarInt(target),
+                movement: lp(them.body.velocity),
+            };
+            them.body.velocity = before;
+            them.send(&Clientbound::SetEntityMotion(motion));
         }
     }
 

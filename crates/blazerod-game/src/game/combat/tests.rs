@@ -1,8 +1,10 @@
-use blazerod_data::{MobEffect, ParticleType, SoundEvent};
+use blazerod_data::{Block, MobEffect, ParticleType, SoundEvent};
 use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::entity::SwingKind;
 use blazerod_protocol::play::serverbound::{PlayerActionKind, PlayerCommandAction};
+use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
 use super::*;
@@ -747,6 +749,158 @@ fn the_known_movement_is_that_of_the_latest_tick() {
     assert!((moved[0] - 0.1).abs() < 1.0e-9, "{moved:?}");
     game.input(attacker, Input::TickEnd).unwrap();
     assert_eq!(game.players[&attacker].known_movement, [0.0; 3]);
+}
+
+const SPEAR: &str = r#"{id:"minecraft:iron_spear",count:1}"#;
+
+fn jab(game: &mut Game, id: i32) {
+    let stab = Input::Action {
+        action: PlayerActionKind::Stab,
+        position: BlockPos { x: 0, y: 0, z: 0 },
+        face: 0,
+        sequence: 0,
+    };
+    game.input(id, stab).unwrap();
+    advance(game, &[]);
+}
+
+/// The swings the packets show: who, how and for how long.
+fn swings(packets: &[Clientbound]) -> Vec<(i32, SwingKind, i32)> {
+    let swing = |p: &Clientbound| match p {
+        Clientbound::SwingAnimation(swing) => {
+            Some((swing.entity_id.0, swing.kind, swing.duration.0))
+        }
+        _ => None,
+    };
+    packets.iter().filter_map(swing).collect()
+}
+
+/// A player with a spear and two others in line, farther than a bare hand reaches. The one who
+/// jabs is the second to join: the first one sees them.
+fn spear_line() -> (Game, i32, i32, i32) {
+    let (mut game, near, jabber) = duel();
+    let far = arrive(&mut game, GameType::Survival, 3);
+    give(&mut game, jabber, 0, SPEAR);
+    ticks(&mut game, 30);
+    place(&mut game, jabber, SPAWN, -90.0);
+    place(&mut game, near, [3.5, FLOOR, 0.5], 0.0);
+    place(&mut game, far, [4.5, FLOOR, 0.5], 0.0);
+    packets(&mut game, jabber);
+    packets(&mut game, near);
+    (game, jabber, near, far)
+}
+
+#[test]
+fn a_spear_jabs_through_everyone_in_line() {
+    let (mut game, attacker, near, far) = spear_line();
+    jab(&mut game, attacker);
+    let lost = [health(&game, near), health(&game, far)];
+    assert!(lost.iter().all(|&left| left < 18.0), "{lost:?}");
+    let told = packets(&mut game, near);
+    assert_eq!(swings(&told), [(attacker, SwingKind::Stab, 19)]);
+    let use_sound = id_of(SoundEvent::ITEM_SPEAR_ATTACK);
+    let hit_sound = id_of(SoundEvent::ITEM_SPEAR_HIT);
+    let heard = sounds(&told);
+    assert!(heard.contains(&hit_sound) && heard.contains(&use_sound));
+    // The client of the attacker has played the jab itself.
+    let told = packets(&mut game, attacker);
+    assert!(swings(&told).is_empty());
+    let heard = sounds(&told);
+    assert!(heard.contains(&hit_sound) && !heard.contains(&use_sound));
+    // Each hit costs, the spear wears by both, and the charge starts over.
+    assert_eq!(game.players[&attacker].player.exhaustion, 0.2);
+    assert_eq!(game.players[&attacker].charge.ticks, 1);
+    match &game.players[&attacker].player.inventory().slots[0] {
+        Slot::Stack(stack) => assert_eq!(stack.durability().unwrap().0, 2),
+        _ => panic!("empty"),
+    }
+}
+
+#[test]
+fn a_jab_stops_at_its_range_and_at_what_it_cannot_reach() {
+    // Nearer than two blocks, beyond four and a half, beside the line.
+    for at in [[1.6, FLOOR, 0.5], [6.0, FLOOR, 0.5], [3.5, FLOOR, 1.5]] {
+        let (mut game, attacker, near, far) = spear_line();
+        place(&mut game, near, at, 0.0);
+        place(&mut game, far, at, 0.0);
+        jab(&mut game, attacker);
+        assert_eq!(health(&game, near), 20.0, "{at:?}");
+    }
+    // Looking away.
+    let (mut game, attacker, near, _) = spear_line();
+    game.players.get_mut(&attacker).unwrap().player.yaw = 90.0;
+    jab(&mut game, attacker);
+    assert_eq!(health(&game, near), 20.0);
+    // Within the margin of the box.
+    let (mut game, attacker, near, _) = spear_line();
+    place(&mut game, near, [3.5, FLOOR, 0.9], 0.0);
+    jab(&mut game, attacker);
+    assert!(health(&game, near) < 20.0);
+    // Forward movement lengthens the reach.
+    let (mut game, attacker, near, _) = spear_line();
+    place(&mut game, near, [6.0, FLOOR, 0.5], 0.0);
+    game.players.get_mut(&attacker).unwrap().known_movement = [1.0, 0.0, 0.0];
+    jab(&mut game, attacker);
+    assert!(health(&game, near) < 20.0);
+}
+
+#[test]
+fn a_wall_stops_a_jab() {
+    let (mut game, attacker, near, _) = spear_line();
+    for y in [FLOOR as i32, FLOOR as i32 + 1] {
+        let chunk = ChunkPos { x: 0, z: 0 };
+        game.set_block(chunk, (2, y, 0), Block::STONE.default_state());
+    }
+    jab(&mut game, attacker);
+    assert_eq!(health(&game, near), 20.0);
+}
+
+#[test]
+fn a_jab_needs_a_charged_spear_and_pvp() {
+    let (mut game, attacker, near, _) = spear_line();
+    game.players.get_mut(&attacker).unwrap().charge.reset();
+    jab(&mut game, attacker);
+    assert_eq!(health(&game, near), 20.0);
+    let (mut game, attacker, near, _) = spear_line();
+    game.game_rules.values.pvp = false;
+    jab(&mut game, attacker);
+    assert_eq!(health(&game, near), 20.0);
+    // Anything else does not jab.
+    let (mut game, attacker, victim) = duel();
+    give(&mut game, attacker, 0, SWORD);
+    ticks(&mut game, 30);
+    jab(&mut game, attacker);
+    assert_eq!(health(&game, victim), 20.0);
+}
+
+#[test]
+fn a_punch_swings_as_its_item_says() {
+    let cases = [
+        (SPEAR, SwingKind::Stab, 19),
+        (SWORD, SwingKind::Whack, 6),
+        (
+            r#"{id:"minecraft:stick",count:1,components:{"minecraft:attack_animation":{type:"none",duration:40}}}"#,
+            SwingKind::None,
+            40,
+        ),
+    ];
+    for (item, kind, duration) in cases {
+        // The first to join sees the second.
+        let (mut game, watcher, puncher) = duel();
+        give(&mut game, puncher, 0, item);
+        ticks(&mut game, 30);
+        packets(&mut game, watcher);
+        game.input(puncher, Input::Punch).unwrap();
+        advance(&mut game, &[]);
+        let told = packets(&mut game, watcher);
+        assert_eq!(swings(&told), [(puncher, kind, duration)], "{item}");
+        // No other swing for half of its duration.
+        ticks(&mut game, duration as usize / 2 - 2);
+        packets(&mut game, watcher);
+        game.input(puncher, Input::Punch).unwrap();
+        advance(&mut game, &[]);
+        assert!(swings(&packets(&mut game, watcher)).is_empty(), "{item}");
+    }
 }
 
 #[test]

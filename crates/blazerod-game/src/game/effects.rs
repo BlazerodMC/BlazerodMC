@@ -10,7 +10,6 @@ use blazerod_protocol::play::entity::{
 };
 use blazerod_world::save::GameType;
 
-use super::visibility::SWING_DURATION;
 use super::{Game, Playing};
 use crate::effect::{Added, Change, INFINITE, Instance};
 use crate::entity_data::{
@@ -119,10 +118,16 @@ impl Playing {
         }
     }
 
+    /// How long the current swing keeps another from starting.
+    pub(super) fn hold_swing(&mut self) {
+        let length = i32::try_from(self.body.swing_length).unwrap_or(i32::MAX);
+        let swing = swing_duration(&self.player, length);
+        self.body.swing_hold = (swing / 2).max(0) as u32;
+    }
+
     /// What the effects and the game mode show to others.
     pub(super) fn show_effects(&mut self) {
-        let swing = swing_duration(&self.player, SWING_DURATION as i32);
-        self.body.swing_hold = (swing / 2).max(0) as u32;
+        self.hold_swing();
         let absorption = EntityValue::Float(self.player.absorption);
         self.body.data.set(ABSORPTION, absorption);
         for (index, value) in values(&self.player) {

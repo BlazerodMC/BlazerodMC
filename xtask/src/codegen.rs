@@ -181,6 +181,8 @@ fn write_items(
             .map(|one| one.get("item_damage_per_attack").map_or(Ok(1), number))
             .transpose()?;
         let range = write_range(components)?;
+        let piercing = write_piercing(components)?;
+        let animation = write_animation(components)?;
         let translated = text(&components["minecraft:item_name"]["translate"])?;
         let rarity = text(&components["minecraft:rarity"])?;
         let mut held = Vec::new();
@@ -216,6 +218,7 @@ fn write_items(
               consumable: {consumable}, food: {food}, use_remainder: {remainder:?}, \
               use_cooldown: {cooldown:?}, cooking_fuel: {fuel}, attribute_modifiers: &[{modifiers}], \
               weapon_damage: {weapon:?}, attack_range: {range}, \
+              piercing_weapon: {piercing}, attack_animation: {animation:?}, \
               components: &[{}], plain: &[{}] }},",
             held.join(", "),
             plain.join(", ")
@@ -223,6 +226,32 @@ fn write_items(
     }
     writeln!(code, "];")?;
     Ok(())
+}
+
+/// The `piercing_weapon` of an item, with the default of its codec for what the report leaves out.
+fn write_piercing(components: &Map<String, Value>) -> Result<String> {
+    let Some(weapon) = components.get("minecraft:piercing_weapon") else {
+        return Ok("None".to_owned());
+    };
+    let knockback = weapon.get("deals_knockback").and_then(Value::as_bool);
+    let sound = |name| weapon.get(name).map(text).transpose();
+    Ok(format!(
+        "Some(PiercingWeapon {{ deals_knockback: {}, sound: {:?}, hit_sound: {:?} }})",
+        knockback.unwrap_or(true),
+        sound("sound")?,
+        sound("hit_sound")?
+    ))
+}
+
+/// The `attack_animation` of an item, unless it is the default one, `{}` in the report.
+fn write_animation(components: &Map<String, Value>) -> Result<Option<(&str, u64)>> {
+    let Some(animation) = components.get("minecraft:attack_animation") else {
+        return Ok(None);
+    };
+    let kind = animation.get("type").map(text).transpose()?;
+    let duration = animation.get("duration").and_then(Value::as_u64);
+    let both = kind.is_some() || duration.is_some();
+    Ok(both.then(|| (kind.unwrap_or("whack"), duration.unwrap_or(6))))
 }
 
 /// The `attack_range` of an item, with the defaults of its codec for what the report leaves out.

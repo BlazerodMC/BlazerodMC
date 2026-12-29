@@ -37,8 +37,16 @@ const TRACKING_RANGE: i32 = 32 * 16;
 const UPDATE_INTERVAL: u32 = 2;
 /// Who sees whom is looked for among all the players once those around are one in this many.
 const NEAR_SHARE: usize = 2;
-/// `SwingAnimation.DEFAULT`: items are not read yet (#73).
+/// `SwingAnimation.DEFAULT`. A use still swings by it: only attacks read their item (#73).
 pub(super) const SWING_DURATION: u32 = 6;
+/// A swing of an arm, as the others see it.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Swing {
+    hand: Hand,
+    kind: SwingKind,
+    duration: u32,
+}
+
 /// Default jump strength (`Attributes.JUMP_STRENGTH`).
 const JUMP_POWER: f32 = 0.42;
 
@@ -61,10 +69,12 @@ pub(super) struct Body {
     pub(super) hurt_marked: bool,
     /// Ticks since the last accepted arm swing.
     since_swing: u32,
+    /// The duration of the latest accepted swing, before the effects.
+    pub(super) swing_length: u32,
     /// The ticks of a swing during which another is refused: half of it.
     pub(super) swing_hold: u32,
-    /// The hand of an accepted arm swing, to be shown.
-    pub(super) swung: Option<Hand>,
+    /// An accepted arm swing, to be shown.
+    pub(super) swung: Option<Swing>,
     /// A movement packet accepted since the last tracking update.
     pub(super) moved: bool,
     /// The spawn packets, until the next announcement.
@@ -125,6 +135,7 @@ impl Body {
             pushed: false,
             hurt_marked: false,
             since_swing: u32::MAX,
+            swing_length: SWING_DURATION,
             swing_hold: SWING_DURATION / 2,
             swung: None,
             moved: false,
@@ -156,10 +167,22 @@ impl Body {
 
     /// A swing is only refused during the first half of the previous one, past its tick.
     pub(super) fn punch(&mut self, hand: Hand) {
-        if self.since_swing == 0 || self.since_swing > self.swing_hold {
+        self.swing_as(hand, SwingKind::Whack, SWING_DURATION);
+    }
+
+    /// The same with the animation of an item. Whether the swing was accepted.
+    pub(super) fn swing_as(&mut self, hand: Hand, kind: SwingKind, duration: u32) -> bool {
+        let accepted = self.since_swing == 0 || self.since_swing > self.swing_hold;
+        if accepted {
             self.since_swing = 0;
-            self.swung = Some(hand);
+            self.swing_length = duration;
+            self.swung = Some(Swing {
+                hand,
+                kind,
+                duration,
+            });
         }
+        accepted
     }
 
     /// `LivingEntity.jumpFromGround`: a jump's velocity is added to what remains of previous ones.
@@ -468,27 +491,27 @@ impl Game {
             return;
         };
         playing.body.punch(hand);
-        if playing.body.swung.take().is_some() {
+        if let Some(swing) = playing.body.swung.take() {
             playing.charge.reset();
-            self.swing(id, hand, true);
+            self.swing(id, swing, true);
         }
     }
 
     /// Shows the swing accepted since the last call, if any.
     pub(super) fn swing_accepted(&mut self, id: i32) {
         let playing = self.players.get_mut(&id);
-        if let Some(hand) = playing.and_then(|playing| playing.body.swung.take()) {
-            self.swing(id, hand, false);
+        if let Some(swing) = playing.and_then(|playing| playing.body.swung.take()) {
+            self.swing(id, swing, false);
         }
     }
 
     /// The arm swing.
-    fn swing(&mut self, id: i32, hand: Hand, to_self: bool) {
+    fn swing(&mut self, id: i32, shown: Swing, to_self: bool) {
         let swing = Clientbound::SwingAnimation(SwingAnimation {
             entity_id: VarInt(id),
-            hand,
-            kind: SwingKind::Whack,
-            duration: VarInt(SWING_DURATION as i32),
+            hand: shown.hand,
+            kind: shown.kind,
+            duration: VarInt(i32::try_from(shown.duration).unwrap_or(i32::MAX)),
         });
         let update = Update {
             to_self,
