@@ -138,7 +138,7 @@ pub(crate) fn entry(attributes: Option<&Tag>, name: &str, mut base: f64) -> Sync
 
 /// The value of an attribute as `Entity.load` knows it: that of the file's attributes, effects
 /// included, without equipment.
-pub(super) fn attribute(attributes: Option<&Tag>, name: &str, range: Range) -> f64 {
+pub(crate) fn attribute(attributes: Option<&Tag>, name: &str, range: Range) -> f64 {
     calculate(entry(attributes, name, range.0), range)
 }
 

@@ -5,6 +5,7 @@ use super::*;
 use crate::game::Out;
 use crate::game::entity_files::EntityJob;
 use crate::game::tests::{advance, game, join};
+use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
     game.run_console(line, true).lines
@@ -124,4 +125,55 @@ fn summon_takes_data_and_refuses_what_it_cannot_make() {
     let again = run(&mut game, &format!("summon cow 1 -60 1 {{{uuid}}}"));
     assert_eq!(game.mobs().len(), 2);
     assert!(again[0].ends_with("due to duplicate UUIDs"), "{again:?}");
+}
+
+/// `appearance`: what follows the creature for one who comes to see it.
+#[test]
+fn a_newcomer_is_told_the_attributes_and_the_equipment() {
+    let (mut game, player) = ready();
+    let worn = r#"equipment:{head:{id:"minecraft:stone"}}"#;
+    let health = r#"attributes:[{id:"minecraft:max_health",base:40d}]"#;
+    run(
+        &mut game,
+        &format!("summon cow 1 -60 1 {{{worn},{health}}}"),
+    );
+    let packets = received(&mut game, player).join("\n");
+    for wanted in ["SetEquipment", "UpdateAttributes"] {
+        assert!(packets.contains(wanted), "{wanted}: {packets}");
+    }
+}
+
+#[test]
+fn summon_makes_an_orb_or_an_item_without_data() {
+    let (mut game, _) = ready();
+    assert_eq!(
+        run(&mut game, "summon experience_orb 1 -60 1"),
+        ["System chat: Summoned new Experience Orb"]
+    );
+    assert_eq!(game.orbs().iter().count(), 1);
+    assert_eq!(
+        run(&mut game, "summon item 1 -60 1"),
+        ["System chat: Summoned new Air"]
+    );
+    assert!(game.items().is_empty());
+}
+
+/// The draws of `finalizeSpawn`: two for the UUID, the variant, the voice, the bonus, the hand.
+#[test]
+fn a_new_cow_takes_its_random_draws_in_vanillas_order() {
+    let (mut game, _) = ready();
+    for seed in 0..40 {
+        game.entities.random = LegacyRandom::new(seed);
+        let mob = game.new_mob(&crate::mob::COW, [0.5, -60.0, 0.5]);
+        let mut expected = LegacyRandom::new(seed);
+        expected.next_long();
+        expected.next_long();
+        expected.next_int_bounded(1);
+        assert_eq!(i32::from(mob.sound), expected.next_int_bounded(2));
+        let bonus = 0.114_850_000_000_000_01 * (expected.next_double() - expected.next_double());
+        let saved = format!("{:?}", mob.save().get("attributes"));
+        let drawn = format!("{:?}", blazerod_nbt::Tag::Double(bonus));
+        assert!(saved.contains(&drawn), "{seed}: {saved}");
+        assert_eq!(mob.left_handed, expected.next_float() < 0.05, "{seed}");
+    }
 }

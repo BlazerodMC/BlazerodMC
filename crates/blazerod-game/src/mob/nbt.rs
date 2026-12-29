@@ -6,6 +6,7 @@ use blazerod_nbt::{Compound, Tag};
 
 use super::{Mob, Species};
 use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
+use crate::player::attribute as value_of;
 
 /// The modifier `finalizeSpawn` draws on the follow range.
 const SPAWN_BONUS: &str = "minecraft:random_spawn_bonus";
@@ -57,6 +58,19 @@ fn name(registry: &SyncedRegistry, rank: u16) -> Option<&'static str> {
     registry.registry.entries.get(usize::from(rank)).copied()
 }
 
+/// The rank in `registry` of the entry which `tag` names.
+fn known(registry: &SyncedRegistry, tag: &Tag) -> Option<u16> {
+    let Tag::String(name) = tag else {
+        return None;
+    };
+    let name = name.to_string_lossy();
+    if name.contains(':') {
+        registry.registry.id(&name)
+    } else {
+        registry.registry.id(&format!("minecraft:{name}"))
+    }
+}
+
 impl Mob {
     /// The entry of the entity list of its chunk.
     pub(crate) fn save(&self) -> Compound {
@@ -77,22 +91,31 @@ impl Mob {
         put("Age", Tag::Int(self.age));
         put("AgeLocked", Tag::Byte(self.age_locked.into()));
         put("LeftHanded", Tag::Byte(self.left_handed.into()));
-        if let Some(variant) = name(self.species.variants.0, self.variant) {
-            put("variant", Tag::String(variant.into()));
-        }
-        if let Some(sound) = name(self.species.sounds.0, self.sound) {
-            put("sound_variant", Tag::String(sound.into()));
+        let looks = [
+            ("variant", self.species.variants.0, self.variant),
+            ("sound_variant", self.species.sounds.0, self.sound),
+        ];
+        for (key, registry, rank) in looks {
+            let unknown = data
+                .get(key)
+                .is_some_and(|tag| known(registry, tag).is_none());
+            if let Some(name) = name(registry, rank).filter(|_| !unknown) {
+                data.insert(key, Tag::String(name.into()));
+            }
         }
         data
     }
 
-    /// None for what is not a creature we can hold: the caller keeps it as it is. A creature with
-    /// passengers is one: their entries stay in its own.
+    /// None for what is not a creature we can hold: the caller keeps it as it is.
     pub(crate) fn load(id: i32, data: &Compound, new_uuid: u128) -> Option<Self> {
         let Some(Tag::String(kind)) = data.get("id") else {
             return None;
         };
         let species = Species::of(&kind.to_string_lossy())?;
+        // Its riders would go with it when it is removed: not ours until they are spawned.
+        if data.get("Passengers").is_some() {
+            return None;
+        }
         let position: [f64; 3] = match data.get("Pos") {
             Some(pos) => numbers(Some(pos))?,
             None => [0.0; 3],
@@ -114,7 +137,10 @@ impl Mob {
         let flag = |key| data.get(key).and_then(Tag::as_int).unwrap_or(0) != 0;
         let health = number("Health").map(|health| health as f32);
         if let Some(health) = health.filter(|health| health.is_finite()) {
-            mob.health = health.clamp(0.0, species.max_health as f32);
+            // `setHealth`: within the maximum which the entry's own attributes make.
+            let (name, default) = ("minecraft:max_health", species.max_health);
+            let most = value_of(mob.data.get("attributes"), name, (default, 1.0, 1024.0));
+            mob.health = health.clamp(0.0, most as f32);
         }
         mob.fall_distance = number("fall_distance")
             .filter(|n| n.is_finite())
@@ -125,19 +151,8 @@ impl Mob {
         mob.no_ai = flag("NoAI");
         mob.no_gravity = flag("NoGravity");
         mob.set_age(data.get("Age").and_then(Tag::as_int).unwrap_or(0));
-        // An entry unknown to the registry leaves the default.
-        let rank = |key, registry: &SyncedRegistry| {
-            let Some(Tag::String(name)) = data.get(key) else {
-                return None;
-            };
-            let name = name.to_string_lossy();
-            let full = if name.contains(':') {
-                name
-            } else {
-                format!("minecraft:{name}")
-            };
-            registry.registry.id(&full)
-        };
+        // An entry unknown to the registry leaves the default, and is written back as it is.
+        let rank = |key, registry| data.get(key).and_then(|tag| known(registry, tag));
         mob.variant = rank("variant", species.variants.0).unwrap_or(mob.variant);
         mob.sound = rank("sound_variant", species.sounds.0).unwrap_or(mob.sound);
         Some(mob)

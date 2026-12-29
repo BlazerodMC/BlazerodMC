@@ -92,26 +92,28 @@ impl Game {
             return Err(Text::translatable("commands.summon.invalidPosition"));
         }
         let failed = || Text::translatable("commands.summon.failed");
-        let entity = match nbt {
-            // Without data, the creature is made as `finalizeSpawn` does.
-            None => {
-                let species = Species::of(kind.name()).ok_or_else(failed)?;
-                Entity::from(self.new_mob(species, position))
+        let species = Species::of(kind.name());
+        // Without data, a creature is made as `finalizeSpawn` does.
+        let entity = if let (None, Some(species)) = (nbt, species) {
+            Entity::from(self.new_mob(species, position))
+        } else {
+            let mut data = nbt.cloned().unwrap_or_default();
+            // Passengers are not made.
+            if data.get("Passengers").is_some() {
+                return Err(failed());
             }
-            Some(nbt) => {
-                // Passengers are not made.
-                if nbt.get("Passengers").is_some() {
-                    return Err(failed());
-                }
-                let mut data = nbt.clone();
-                data.insert("id", Tag::String(kind.name().into()));
-                data.insert("Pos", Tag::List(position.map(Tag::Double).to_vec()));
-                let spare = self.random_uuid();
-                let entity = Entity::load(self.last_entity_id + 1, &data, spare);
-                let entity = entity.ok_or_else(failed)?;
-                self.last_entity_id += 1;
-                entity
+            // An item entity without a stack goes at its first tick: none is made.
+            if kind.name() == "minecraft:item" && data.get("Item").is_none() {
+                let name = Text::translatable("block.minecraft.air");
+                return Ok(display_name(kind.name(), self.random_uuid(), name));
             }
+            data.insert("id", Tag::String(kind.name().into()));
+            data.insert("Pos", Tag::List(position.map(Tag::Double).to_vec()));
+            let spare = self.random_uuid();
+            let entity = Entity::load(self.last_entity_id + 1, &data, spare);
+            let entity = entity.ok_or_else(failed)?;
+            self.last_entity_id += 1;
+            entity
         };
         if self.entities.store.holds(entity.uuid()) {
             return Err(Text::translatable("commands.summon.failed.uuid"));

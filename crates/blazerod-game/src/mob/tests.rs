@@ -109,13 +109,11 @@ fn doubles(numbers: [f64; 3]) -> Tag {
 
 #[test]
 fn a_cow_is_read_back_as_it_was_saved_with_what_is_not_known() {
-    let passenger = Tag::List(vec![Tag::Compound(entry(&[]))]);
     let mut mob = cow(3.0);
     (mob.health, mob.left_handed, mob.variant) = (4.5, true, 2);
     mob.set_age(-100);
     mob.velocity = [0.1, -0.2, 0.3];
     let mut saved = mob.save();
-    saved.insert("Passengers", passenger.clone());
     saved.insert("SomethingElse", Tag::Int(7));
     let back = Mob::load(9, &saved, 0).unwrap();
     assert_eq!((back.id, back.uuid), (9, 2));
@@ -125,7 +123,6 @@ fn a_cow_is_read_back_as_it_was_saved_with_what_is_not_known() {
     );
     assert_eq!(back.velocity, [0.1, -0.2, 0.3]);
     assert_eq!(back.save(), saved);
-    assert_eq!(saved.get("Passengers"), Some(&passenger));
 }
 
 #[test]
@@ -166,4 +163,30 @@ fn the_variant_follows_the_climate_of_the_biome() {
     assert_eq!(chosen("minecraft:plains"), ["minecraft:temperate"]);
     assert_eq!(chosen("minecraft:snowy_plains"), ["minecraft:cold"]);
     assert_eq!(chosen("minecraft:desert"), ["minecraft:warm"]);
+}
+
+#[test]
+fn the_age_of_an_adult_counts_down_after_breeding() {
+    let mut mob = cow(0.0);
+    mob.set_age(5);
+    ticks(&mut mob, &world(Block::AIR, 0), 2);
+    assert_eq!(mob.age, 3);
+}
+
+#[test]
+fn what_cannot_be_held_is_left_unread_and_what_is_not_known_is_kept() {
+    let mounted = entry(&[("Passengers", Tag::List(vec![Tag::Compound(entry(&[]))]))]);
+    assert!(Mob::load(1, &mounted, 2).is_none());
+    let mut base = Compound::new();
+    base.insert("id", Tag::String("minecraft:max_health".into()));
+    base.insert("base", Tag::Double(40.0));
+    let strong = entry(&[
+        ("attributes", Tag::List(vec![Tag::Compound(base)])),
+        ("Health", Tag::Float(35.0)),
+        ("variant", Tag::String("mod:purple".into())),
+    ]);
+    let mob = Mob::load(1, &strong, 2).unwrap();
+    let saved = mob.save();
+    assert_eq!(saved.get("Health"), Some(&Tag::Float(35.0)));
+    assert_eq!(saved.get("variant"), strong.get("variant"));
 }
