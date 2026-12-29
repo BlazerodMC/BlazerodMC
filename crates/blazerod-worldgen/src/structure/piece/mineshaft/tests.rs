@@ -66,5 +66,5 @@ fn mineshafts_are_laid_out_as_vanilla_lays_them_out() {
         }
         checked += 1;
     }
-    assert_eq!(checked, 22);
+    assert_eq!(checked, 23);
 }
