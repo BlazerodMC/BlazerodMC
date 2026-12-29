@@ -1068,8 +1068,6 @@ impl Playing {
         self.travel.teleport.awaiting.is_some()
     }
 
-    /// The connection's `doTick`, and the starting point of the next tick. `turn`: it is their
-    /// turn, the others' load does not hold them back.
     /// `resetPosition`: the movements of this tick are measured from where the player is.
     pub(super) fn reset_position(&mut self) {
         self.travel.tick_start = self.player.position;
