@@ -704,6 +704,39 @@ fn hostile_mangroves_are_refused() {
     assert!(with(&[], mangrove).is_ok());
 }
 
+/// A heart is hidden among logs, so the shape update around the tree reaches it only from
+/// a log which is not of the tree: there it asks for a tick (`CreakingHeartBlock`).
+#[test]
+fn a_heart_beside_a_log_of_the_world_asks_for_a_tick() {
+    let mut tree = oak("trunk_placer", "base_height", json!(6));
+    tree["decorators"] = json!([{"type": "creaking_heart", "probability": 1.0}]);
+    let features = with(&[], tree).unwrap();
+    let [air, log, dirt] = [state("air"), state("oak_log"), state("dirt")];
+    let mut chunks: [ProtoChunk; 9] = std::array::from_fn(|i| {
+        let pos = ChunkPos {
+            x: i as i32 % 3 - 1,
+            z: i as i32 / 3 - 1,
+        };
+        // Logs all around the one column the trunk grows in.
+        features::chunk(pos, -64, 384, air, [0, 1], |x, y, z| match y {
+            ..=9 => dirt,
+            10..=30 if [x, z] != [0, 0] && x.abs() <= 1 && z.abs() <= 1 => log,
+            _ => air,
+        })
+    });
+    let mut region = Region::new(&mut chunks);
+    let mut random = Random::Xoroshiro(XoroshiroRandom::new(1));
+    let tree = features.kind(features.steps()[0][0]);
+    assert!(tree.place(&mut region, &mut random, [0, 10, 0]));
+    let heart = (10..30).find(|&y| region.block([0, y, 0]).block() == Block::CREAKING_HEART);
+    let asked = chunks[4].block_ticks.iter();
+    let asked: Vec<_> = asked
+        .filter(|tick| tick.1 == Block::CREAKING_HEART)
+        .collect();
+    assert_eq!(asked.len(), 1);
+    assert_eq!(Some(asked[0].0[1]), heart);
+}
+
 /// A patch of moss around `plant`, in numbers of our own.
 fn patch(plant: Value) -> Value {
     json!({"type": "vegetation_patch", "surface": "floor", "depth": 2, "xz_radius": 3,
