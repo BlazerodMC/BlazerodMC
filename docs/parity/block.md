@@ -366,7 +366,7 @@
 | BLK-0362 | Block entity: client update packet and tag | world/level/block/entity/BlockEntity.java getUpdatePacket | #184 | todo | | |
 | BLK-0363 | Transfer of components between item and block entity on placement and breaking | world/level/block/entity/BlockEntity.java collectComponents | #184 | todo | | |
 | BLK-0364 | Container contents dropped on removal | world/level/block/entity/BlockEntity.java preRemoveSideEffects | #184 | todo | | |
-| BLK-0365 | Deferred loot generated on first access with a seed | world/level/block/entity/RandomizableContainerBlockEntity.java getItem | #185 | todo | | |
+| BLK-0365 | Deferred loot generated on first access with a seed | world/level/block/entity/RandomizableContainerBlockEntity.java getItem | #738 | wip | | `game::window::loot_tests`: chests and barrels, on opening, breaking and removal; not the other containers |
 | BLK-0366 | Containers locked by an item predicate | world/level/block/entity/BaseContainerBlockEntity.java canOpen | #184 | todo | | |
 | BLK-0367 | Opener count: sounds, open state and periodic recheck | world/level/block/entity/ContainerOpenersCounter.java recheckOpeners | #185 | todo | | |
 | BLK-0368 | Double chests: pairing and combined inventory | world/level/block/ChestBlock.java combine | #113 | todo | | |
@@ -443,7 +443,7 @@
 | BLK-0439 | Berry bush: growth | world/level/block/SweetBerryBushBlock.java randomTick | #116 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0440 | Berry bush: slowing and damage | world/level/block/SweetBerryBushBlock.java entityInside | #116 | todo | | |
 | BLK-0441 | Budding amethyst: crystal growth | world/level/block/BuddingAmethystBlock.java randomTick | #113 | done | #692 | kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does |
-| BLK-0442 | Grass and mycelium: spread and death without light | world/level/block/SpreadingSnowyBlock.java randomTick | #116 | wip | #556 | growing_blocks_tick_at_random_as_vanilla_does |
+| BLK-0442 | Grass and mycelium: spread and death without light | world/level/block/SpreadingSnowyBlock.java randomTick | #116 | wip | #556 | growing_blocks_tick_at_random_as_vanilla_does, grass_stops_spreading_when_the_light_of_the_evening_falls_under_9 |
 | BLK-0443 | Nylium turning back into netherrack | world/level/block/NyliumBlock.java randomTick | #115 | done | #660 | ice_snow_and_nylium_change_at_their_thresholds |
 | BLK-0444 | Bone meal: effect per plant and per block | world/level/block/BonemealableBlock.java performBonemeal | #113 | todo | | |
 | BLK-0445 | Copper oxidation depending on neighbors at Manhattan distance 4 | world/level/block/ChangeOverTimeBlock.java getNextState | #113 | todo | | |

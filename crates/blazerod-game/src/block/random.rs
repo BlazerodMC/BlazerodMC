@@ -24,6 +24,23 @@ pub(crate) type Write = ([i32; 3], BlockState, u16);
 /// Vanilla's `UPDATE_NONE`: the clients are not told, they see no difference.
 const UNSEEN: u16 = 0;
 
+/// What the sky does to the block ticked, which the world alone does not say.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Sky {
+    /// Rain falls on the block above.
+    pub rained_above: bool,
+    /// `getSkyDarken`: what the night and the weather take off the light of the sky.
+    pub darken: u8,
+}
+
+/// `getMaxLocalRawBrightness`: the light at a position as it is at this hour. The plants which
+/// ask `getRawBrightness(pos, 0)` do not, and read `BlockView::brightness`.
+pub(crate) fn light_now<V: BlockView>(view: &V, [x, y, z]: [i32; 3], darken: u8) -> u8 {
+    // Where a lamp is brighter than the sky, the second is the whole brightness.
+    let day = view.brightness(x, y, z);
+    day.saturating_sub(darken).max(view.block_light(x, y, z))
+}
+
 /// What the random tick of `state` at `pos` writes, in order. A family without a rule writes
 /// nothing.
 pub(crate) fn random_tick<V: BlockView>(
@@ -32,12 +49,12 @@ pub(crate) fn random_tick<V: BlockView>(
     pos: [i32; 3],
     state: BlockState,
     random: &mut dyn RandomSource,
-    rained_above: bool,
+    sky: Sky,
 ) -> Vec<Write> {
     let mut writes = Vec::new();
     let world = World { view, heights };
     // A neighbour which is not loaded stops the rule.
-    let _ = rule(&world, pos, state, random, rained_above, &mut writes);
+    let _ = rule(&world, pos, state, random, sky, &mut writes);
     writes
 }
 
@@ -46,7 +63,7 @@ fn rule<V: BlockView>(
     pos: [i32; 3],
     state: BlockState,
     random: &mut dyn RandomSource,
-    rained_above: bool,
+    sky: Sky,
     writes: &mut Vec<Write>,
 ) -> Result<(), Refusal> {
     let above = Direction::Up.from(pos);
@@ -190,8 +207,8 @@ fn rule<V: BlockView>(
         }
         "BambooStalkBlock" | "BambooSaplingBlock" => bamboo(world, pos, state, random, writes)?,
         "GrowingPlantHeadBlock" => growing::grow(world, pos, state, random, writes)?,
-        "FarmlandBlock" => farmland(world, pos, state, rained_above, writes)?,
-        "SpreadingSnowyBlock" => spread(world, pos, state, random, writes)?,
+        "FarmlandBlock" => farmland(world, pos, state, sky.rained_above, writes)?,
+        "SpreadingSnowyBlock" => spread(world, pos, state, random, sky.darken, writes)?,
         _ => {}
     }
     Ok(())
@@ -446,13 +463,13 @@ fn alive<V: BlockView>(
     Ok(above.fluid_amount() < 8 && above.light_dampening() < 15 && !faces_block(state, above, 3))
 }
 
-/// `SpreadingSnowyBlock.randomTick`: grass and mycelium. The light of the night and of the
-/// weather does not darken the sky here.
+/// `SpreadingSnowyBlock.randomTick`: grass and mycelium.
 fn spread<V: BlockView>(
     world: &World<V>,
     pos @ [x, y, z]: [i32; 3],
     state: BlockState,
     random: &mut dyn RandomSource,
+    darken: u8,
     writes: &mut Vec<Write>,
 ) -> Result<(), Refusal> {
     let dirt = Block::DIRT.default_state();
@@ -460,7 +477,7 @@ fn spread<V: BlockView>(
         writes.push((pos, dirt, UPDATE_ALL));
         return Ok(());
     }
-    if world.view.brightness(x, y + 1, z) < 9 {
+    if light_now(world.view, [x, y + 1, z], darken) < 9 {
         return Ok(());
     }
     let own = state.block().default_state();

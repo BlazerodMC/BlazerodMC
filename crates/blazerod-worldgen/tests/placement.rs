@@ -285,11 +285,10 @@ fn hostile_features_are_refused() {
 #[test]
 fn unwritten_kinds_are_listed() {
     let dimension = json!({"settings": "overworld", "min_y": -64, "height": 384});
-    let lists = json!([["minecraft:ore_dirt", "minecraft:trees_mangrove"]]);
+    let lists = json!([["minecraft:ore_dirt", "minecraft:amethyst_geode"]]);
     let features = load(&dimension, lists).unwrap();
-    // The selector of the mangroves is written, their trunk is not.
-    assert!(features.unwritten().contains(&"minecraft:tree"));
-    assert!(features.named("trees_mangrove").is_some());
+    assert!(features.unwritten().contains(&"minecraft:geode"));
+    assert!(features.named("amethyst_geode").is_some());
 }
 
 /// `height_range` needs a server level in vanilla, which the Java program has not: its

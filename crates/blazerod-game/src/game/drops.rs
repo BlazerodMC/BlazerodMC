@@ -10,6 +10,7 @@ use blazerod_protocol::BlockPos;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 mod entity;
+mod unpack;
 
 use super::Game;
 use super::breaking::DESTROY_PARTICLES;
