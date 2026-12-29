@@ -92,8 +92,8 @@ pub(super) struct Context<'r, 'a> {
     /// Sorted by height; the logs include what was put under the trunk.
     logs: Vec<[i32; 3]>,
     leaves: Vec<[i32; 3]>,
-    /// What the decorators set.
     roots: Vec<[i32; 3]>,
+    /// What the decorators set.
     set: HashSet<[i32; 3]>,
 }
 

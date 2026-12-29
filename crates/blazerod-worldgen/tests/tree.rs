@@ -469,6 +469,7 @@ fn every_placer_stays_under_the_limit() {
         "cherry",
         "poplar",
         "bending",
+        "upwards_branching",
     ];
     let crowns = [
         "blob",
@@ -517,6 +518,14 @@ fn every_placer_stays_under_the_limit() {
                             ("trunk_height_above_branches", json!(8)),
                             ("branch_amount", json!(4)),
                             ("bend_length", json!(64)),
+                            // A branch at every log, of as many steps as the height.
+                            ("extra_branch_steps", json!(2_000_000_000)),
+                            ("extra_branch_length", json!(0)),
+                            ("place_branch_per_log_probability", json!(1.0)),
+                            (
+                                "can_grow_through",
+                                json!("#minecraft:mangrove_logs_can_grow_through"),
+                            ),
                         ] {
                             tree["trunk_placer"][key] = value;
                         }

@@ -209,12 +209,12 @@ impl Tree {
         state.air() || in_block_tag(self.replaceable, state)
     }
 
-    /// `getMaxFreeTreeHeight`: the height the room around the trunk allows.
     /// Where a log may go: a trunk may also pass through blocks of its own.
     fn takes_log(&self, state: BlockState) -> bool {
         self.valid(state) || self.trunk.passes(state)
     }
 
+    /// `getMaxFreeTreeHeight`: the height the room around the trunk allows.
     fn free_height(
         &self,
         region: &Region<'_>,
