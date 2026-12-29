@@ -16,7 +16,7 @@ use blazerod_worldgen::random::LegacyRandom;
 
 use super::movement::View;
 use super::visibility::{removal, within_reach};
-use super::{Game, Out, Playing, chunk_of, encoded, entity_files, items, orbs};
+use super::{Game, Out, Playing, arrows, chunk_of, encoded, entity_files, items, orbs};
 use crate::chunk_levels::ENTITY_TICKING_LEVEL;
 use crate::chunk_tickets::ChunkTickets;
 use crate::entities::{Entity, Store, section};
@@ -81,10 +81,11 @@ pub(crate) struct Tracked {
 
 fn state(entity: &Entity) -> State {
     let body = entity.body();
-    // Neither of these turns its head.
+    // None of these turns its head.
     let (yaw, pitch, head_yaw, pushed) = match entity {
         Entity::Item(item) => (item.yaw, item.pitch, 0.0, item.needs_sync),
         Entity::Orb(orb) => (orb.yaw, 0.0, 0.0, orb.needs_sync),
+        Entity::Arrow(arrow) => (arrow.yaw, arrow.pitch, 0.0, arrow.needs_sync),
     };
     State {
         position: body.position,
@@ -106,11 +107,16 @@ impl Tracked {
         let kind = match entity {
             Entity::Item(_) => EntityType::ITEM,
             Entity::Orb(_) => EntityType::EXPERIENCE_ORB,
+            Entity::Arrow(arrow) => arrow.kind,
         };
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
             Entity::Item(item) => (Mirror::item(id, interval, &now), items::data(item)),
             Entity::Orb(orb) => (Mirror::orb(id, interval, &now), orbs::data(orb)),
+            Entity::Arrow(arrow) => (
+                Mirror::arrow(id, interval, &now, arrow.owner_id),
+                arrows::data(arrow),
+            ),
         };
         Self {
             id,
@@ -167,24 +173,32 @@ impl Tracked {
         let changed = match entity {
             Entity::Item(item) => item.dirty.then(|| items::data(item)),
             Entity::Orb(_) => self.unsent.then(|| self.data.clone()),
+            Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
         };
         let announced = self.mirror.movement(&state(entity), changed.is_some(), out);
         entity.body_mut().sync_position = false;
         if !announced {
             return;
         }
-        if let Some(data) = changed {
-            self.data = data;
-            out.push(Update {
-                to_self: false,
-                packet: self.set_data(),
-            });
+        if let Some(values) = changed {
+            self.data = match entity {
+                Entity::Arrow(arrow) => arrows::data(arrow),
+                _ => values.clone(),
+            };
+            if !values.is_empty() {
+                let entity_id = self.id;
+                out.push(Update {
+                    to_self: false,
+                    packet: Clientbound::SetEntityData(SetEntityData { entity_id, values }),
+                });
+            }
         }
         self.appearance = None;
         self.unsent = false;
         match entity {
             Entity::Item(item) => (item.needs_sync, item.dirty) = (false, false),
             Entity::Orb(orb) => orb.needs_sync = false,
+            Entity::Arrow(arrow) => (arrow.needs_sync, arrow.dirty) = (false, false),
         }
     }
 
@@ -365,6 +379,7 @@ impl Game {
         );
         // Told as each went (`Entity.discard`), before any change is sent.
         self.remove_entities(&gone);
+        self.sound_arrows();
 
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let mut updates = Vec::new();

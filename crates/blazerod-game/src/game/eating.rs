@@ -30,6 +30,8 @@ const USE_COMPLETE: i8 = 9;
 /// `SoundSource.PLAYERS`.
 pub(super) const PLAYERS_SOURCE: i32 = 7;
 const BURP: &str = "minecraft:entity.player.burp";
+/// `getUseDuration` of an item which is held up rather than consumed.
+pub(super) const HELD_UP: i32 = 72_000;
 
 /// The item in use.
 #[derive(Debug, Clone, Copy)]
@@ -256,6 +258,14 @@ impl Playing {
         if self.cooling_down(&stack) {
             return false;
         }
+        if stack.kind.item == Item::BOW {
+            // `BowItem.use`: nothing to shoot, nothing to draw.
+            let loaded = self.ammunition().is_some();
+            if loaded {
+                self.begin_use(offhand, &stack, HELD_UP);
+            }
+            return loaded;
+        }
         let Some(consumable) = consumable(&stack) else {
             return false;
         };
@@ -270,16 +280,27 @@ impl Playing {
             self.eats_at_once = Some(offhand);
             return false;
         }
+        self.begin_use(offhand, &stack, consumable.ticks);
+        true
+    }
+
+    /// `startUsingItem`: a use which goes on is not started over.
+    fn begin_use(&mut self, offhand: bool, stack: &Stack, ticks: i32) {
         if self.using.is_none() {
             self.using = Some(Using {
                 offhand,
                 item: stack.kind.item,
-                remaining: consumable.ticks,
+                remaining: ticks,
             });
             let flags = if offhand { USING | OFF_HAND } else { USING };
             self.body.data.set_byte(LIVING_FLAGS, flags);
         }
-        true
+    }
+
+    /// The hand, the item and the ticks left of the use under way.
+    pub(super) fn used(&self) -> Option<(bool, Item, i32)> {
+        let using = self.using?;
+        Some((using.offhand, using.item, using.remaining))
     }
 
     /// `stopUsingItem`; the hand stays in the flags, as vanilla leaves it.
