@@ -667,6 +667,68 @@ fn a_vine_at_the_top_of_the_world_spreads_downwards() {
     assert!(upwards > 0 && below > 0, "{below} of {upwards}");
 }
 
+/// The seeds whose tick of a vine draws the direction `direction`, in the order of vanilla's.
+fn seeds_towards(direction: i32) -> impl Iterator<Item = i64> {
+    // One generator: the first draws of small seeds are all alike.
+    let mut seeds = LegacyRandom::new(1);
+    let seeds = (0..4000).map(move |_| seeds.next_int_bounded(1_000_000).into());
+    seeds.filter(move |&seed| {
+        let mut draws = LegacyRandom::new(seed);
+        draws.next_int_bounded(4) == 0 && draws.next_int_bounded(6) == direction
+    })
+}
+
+/// The box which counts the vines around reaches four blocks to a side.
+#[test]
+fn a_vine_four_blocks_away_counts_in_the_crowd() {
+    let vine = Block::VINE.default_state();
+    let vine = vine.set(properties::NORTH, true).expect("north");
+    let stone = Block::STONE.default_state();
+    // A wall to the north of the vine and of the cell to its east, which it can spread to.
+    let mut cells = vec![
+        ([0, 64, 0], vine),
+        ([0, 64, -1], stone),
+        ([1, 64, -1], stone),
+        ([2, 63, 2], vine),
+        ([-2, 65, -2], vine),
+        ([3, 64, 3], vine),
+    ];
+    let spreads = |cells: &[([i32; 3], BlockState)]| {
+        let world = World::with(cells);
+        // `EAST`.
+        let spread = seeds_towards(5).filter(|&seed| {
+            let mut random = LegacyRandom::new(seed);
+            let writes = random_tick(&world, -64..=128, [0, 64, 0], vine, &mut random, false);
+            !writes.is_empty()
+        });
+        spread.count()
+    };
+    assert!(spreads(&cells) > 0);
+    cells.push(([-4, 64, 0], vine));
+    assert_eq!(spreads(&cells), 0);
+}
+
+/// At the bottom of the world nothing is below to spread to: no coin is tossed.
+#[test]
+fn a_vine_at_the_bottom_of_the_world_draws_nothing_downwards() {
+    let vine = Block::VINE.default_state();
+    let vine = vine.set(properties::NORTH, true).expect("north");
+    let world = World::with(&[([0, -64, 0], vine)]);
+    let mut tried = 0;
+    // `DOWN`.
+    for seed in seeds_towards(0).take(20) {
+        let mut random = LegacyRandom::new(seed);
+        let writes = random_tick(&world, -64..=64, [0, -64, 0], vine, &mut random, false);
+        assert!(writes.is_empty(), "{writes:?}");
+        let mut expected = LegacyRandom::new(seed);
+        expected.next_int_bounded(4);
+        expected.next_int_bounded(6);
+        assert_eq!(random.next_long(), expected.next_long());
+        tried += 1;
+    }
+    assert_eq!(tried, 20);
+}
+
 /// `vine_shape.txt`: vanilla's `updateShape` and `canSurvive` of the vine.
 #[test]
 fn a_vine_holds_and_loses_its_faces_as_in_vanilla() {

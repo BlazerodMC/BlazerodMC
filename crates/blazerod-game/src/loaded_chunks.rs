@@ -17,6 +17,7 @@ use blazerod_world::chunk::Chunk;
 use blazerod_world::light::{ChangedSections, ChunkLight};
 use blazerod_world::saved_chunk::SavedChunk;
 use blazerod_world::saved_chunk::Unfinished;
+use blazerod_world::saved_chunk::bee_nest;
 use blazerod_world::ticks::{LevelTicks, NORMAL_PRIORITY, SavedTick, Tick};
 
 use crate::chunk_levels::{FULL_LEVEL, PosMap};
@@ -766,6 +767,22 @@ impl LoadedChunks {
             z: z >> 4,
         };
         self.get(pos)?.saved()?.block_entity(x, y, z)
+    }
+
+    /// Keeps the block entity of the bee nest at `pos`, which a tree brought with its bees.
+    pub(crate) fn keep_bee_nest(&mut self, pos @ [x, _, z]: [i32; 3], bees: Vec<i32>) {
+        let at = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&at) else {
+            return;
+        };
+        Arc::make_mut(chunk).saved_mut().change_block_entities(
+            &[(pos, bees)],
+            |pos| bee_nest(pos, &[]),
+            |entity, bees| *entity = bee_nest(pos, bees),
+        );
     }
 
     /// Puts `entity` in what the chunk keeps, as if it came from its file.
