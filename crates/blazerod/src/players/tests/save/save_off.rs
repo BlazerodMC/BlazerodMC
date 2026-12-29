@@ -162,3 +162,50 @@ fn a_stop_with_saving_off_writes_everything() {
     assert_eq!(border_center(&world.dir), Some(Tag::Double(8.0)));
     std::fs::remove_dir_all(path).unwrap();
 }
+
+/// `ChunkMap.tick` saves nothing eagerly after `save-off`.
+#[test]
+fn nothing_is_saved_eagerly_while_saving_is_off() {
+    let (path, _world, mut players, _requests) = flat("save-off-eager", "");
+    let handed = std::rc::Rc::new(std::cell::Cell::new(false));
+    let look = |players: &mut Players| {
+        let seen = handed.clone();
+        players.at_the_hand_over = Some(Box::new(move |_| seen.set(true)));
+    };
+    run(&mut players, "save-off");
+    set(&mut players, Block::STONE);
+    look(&mut players);
+    players.tick();
+    assert!(!handed.get());
+    // The chunk was due all along.
+    run(&mut players, "save-on");
+    players.tick();
+    assert!(handed.get());
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// At the stop, what players changed and is still loaded is released with the rest of what
+/// was built, before the terrain generated meanwhile.
+#[test]
+fn a_stop_writes_the_loaded_chunks_before_the_new_terrain() {
+    let (path, world, mut players, _requests) = flat("save-off-stop-order", "");
+    run(&mut players, "save-off");
+    let new = ChunkPos { x: 40, z: 40 };
+    let source = players.source.clone();
+    let terrain = source.load(&mut source.regions(), new).unwrap();
+    // The writer stays at the terrain until this is released.
+    let (written, release, waited) = crate::storage::Written::by_hand();
+    players
+        .saver
+        .save_together(vec![terrain], 1, Some(&written));
+    set(&mut players, Block::STONE);
+    let dir = world.dir.clone();
+    players.before_the_light = Some(Box::new(move |_| {
+        let _ = waited.recv_timeout(Duration::from_secs(30));
+        assert_eq!(stored(&dir, AT), Some(Block::STONE));
+        drop(release);
+    }));
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
