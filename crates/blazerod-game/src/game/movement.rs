@@ -609,6 +609,7 @@ impl Playing {
                 self.player.fall_distance = 0.0;
             }
             self.exhaust_by_distance(terrain.chunks, moved);
+            self.known_movement = moved;
             self.judge_move(&terrain, moved, stood);
             self.body.moved = true;
         } else {
@@ -735,7 +736,7 @@ impl Playing {
 
     /// `onClimbable`: a climbable block, or a trapdoor open in the direction of the ladder it
     /// extends.
-    fn climbing(&self, chunks: &LoadedChunks) -> bool {
+    pub(super) fn climbing(&self, chunks: &LoadedChunks) -> bool {
         let [x, y, z] = cell(self.player.position);
         let state = Self::state_at(chunks, [x, y, z]);
         let ladder_on = || {

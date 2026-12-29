@@ -150,6 +150,8 @@ pub struct Region<'a> {
     random: Option<Random>,
     /// The blocks the trees built here looked at, which their limit bounds.
     visits: u64,
+    /// The blocks written since [`Region::record_writes`], in order, with their flags.
+    writes: Option<Vec<([i32; 3], BlockState, u32)>>,
 }
 
 impl<'a> Region<'a> {
@@ -175,6 +177,7 @@ impl<'a> Region<'a> {
             chunks,
             random: None,
             visits: 0,
+            writes: None,
         }
     }
 
@@ -224,6 +227,17 @@ impl<'a> Region<'a> {
         self.visits
     }
 
+    /// Keeps the blocks written from now on, for a region built over a running world, which
+    /// writes them again there.
+    pub fn record_writes(&mut self) {
+        self.writes = Some(Vec::new());
+    }
+
+    /// Those kept, in the order they were written.
+    pub fn take_writes(&mut self) -> Vec<([i32; 3], BlockState, u32)> {
+        self.writes.take().unwrap_or_default()
+    }
+
     /// `WorldGenRegion.setBlock`: false if the block is too far to be written.
     pub fn set_block(&mut self, pos: [i32; 3], state: BlockState, flags: u32) -> bool {
         let [x, y, z] = pos;
@@ -235,6 +249,9 @@ impl<'a> Region<'a> {
         let proto = &mut self.chunks[index];
         let old = proto.chunk.block(x, y, z);
         proto.chunk.set_generated_block(x, y, z, state);
+        if let Some(writes) = &mut self.writes {
+            writes.push((pos, state, flags));
+        }
         // Another block has neither the bees of a nest nor the loot, block entity or not.
         if old.block() != state.block() {
             proto.bees.remove(&pos);

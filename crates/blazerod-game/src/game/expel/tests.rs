@@ -309,7 +309,6 @@ fn what_counts_as_an_action_is_that_of_vanilla() {
         "container_button_click",
         "place_recipe",
         "sign_update",
-        "attack",
         "interact",
         "spectator_action",
     ] {
@@ -321,8 +320,11 @@ fn what_counts_as_an_action_is_that_of_vanilla() {
             !name.ends_with("spectator_action"),
             "{name}"
         );
-        assert_eq!(acted(Spectator), !name.ends_with(":attack"), "{name}");
+        assert!(acted(Spectator), "{name}");
     }
+    // `attack` is read: it counts whatever it aims at, except from a spectator.
+    assert!(keeps(Survival, send(Input::Attack(-1))));
+    assert!(!keeps(Spectator, send(Input::Attack(-1))));
     assert!(!is_action("minecraft:chat_ack"));
     let loading = |name, expected| {
         let kept = keeps(Survival, |game, id| {

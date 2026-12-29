@@ -178,7 +178,7 @@
 | BLK-0174 | Block `RootedDirtBlock`: rooted_dirt | world/level/block/RootedDirtBlock.java | #62 | todo | | |
 | BLK-0175 | Block `RotatedPillarBlock`: pale_oak_wood, oak_log, spruce_log, birch_log, jungle_log, acacia_log (+55) | world/level/block/RotatedPillarBlock.java | #62 | todo | | |
 | BLK-0176 | Block `SandBlock`: sand, red_sand | world/level/block/SandBlock.java | #62 | todo | | |
-| BLK-0177 | Block `SaplingBlock`: oak_sapling, spruce_sapling, birch_sapling, jungle_sapling, acacia_sapling, cherry_sapling (+3) | world/level/block/SaplingBlock.java | #62 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
+| BLK-0177 | Block `SaplingBlock`: oak_sapling, spruce_sapling, birch_sapling, jungle_sapling, acacia_sapling, cherry_sapling (+3) | world/level/block/SaplingBlock.java | #62 | wip | #527, #752 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, saplings_grow_into_the_trees_vanilla_grows |
 | BLK-0178 | Block `ScaffoldingBlock`: scaffolding | world/level/block/ScaffoldingBlock.java | #62 | todo | | |
 | BLK-0179 | Block `SculkBlock`: sculk | world/level/block/SculkBlock.java | #62 | todo | | |
 | BLK-0180 | Block `SculkCatalystBlock`: sculk_catalyst | world/level/block/SculkCatalystBlock.java | #62 | todo | | |
@@ -366,7 +366,7 @@
 | BLK-0362 | Block entity: client update packet and tag | world/level/block/entity/BlockEntity.java getUpdatePacket | #184 | todo | | |
 | BLK-0363 | Transfer of components between item and block entity on placement and breaking | world/level/block/entity/BlockEntity.java collectComponents | #184 | todo | | |
 | BLK-0364 | Container contents dropped on removal | world/level/block/entity/BlockEntity.java preRemoveSideEffects | #184 | todo | | |
-| BLK-0365 | Deferred loot generated on first access with a seed | world/level/block/entity/RandomizableContainerBlockEntity.java getItem | #185 | todo | | |
+| BLK-0365 | Deferred loot generated on first access with a seed | world/level/block/entity/RandomizableContainerBlockEntity.java getItem | #738 | wip | | `game::window::loot_tests`: chests and barrels, on opening, breaking and removal; not the other containers |
 | BLK-0366 | Containers locked by an item predicate | world/level/block/entity/BaseContainerBlockEntity.java canOpen | #184 | todo | | |
 | BLK-0367 | Opener count: sounds, open state and periodic recheck | world/level/block/entity/ContainerOpenersCounter.java recheckOpeners | #185 | todo | | |
 | BLK-0368 | Double chests: pairing and combined inventory | world/level/block/ChestBlock.java combine | #113 | todo | | |
@@ -428,8 +428,8 @@
 | BLK-0424 | Farmland: moisture and reverting to dirt | world/level/block/FarmlandBlock.java randomTick | #114 | wip | #556 | `growing_blocks_tick_at_random_as_vanilla_does`, `a_field_is_tilled_sown_and_harvested`, `game::weather::tests::farmland_in_the_rain_is_watered` |
 | BLK-0425 | Trampling of farmland depending on size, fall and griefing | world/level/block/FarmlandBlock.java fallOn | #114 | todo | | |
 | BLK-0426 | Pumpkin and melon stems: maturity and fruit | world/level/block/StemBlock.java randomTick | #116 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
-| BLK-0427 | Saplings: stages and tree generation | world/level/block/SaplingBlock.java advanceTree | #115 | todo | | |
-| BLK-0428 | Tree choice, 2x2 trunks and variant with flowers | world/level/block/grower/TreeGrower.java growTree | #116 | todo | | |
+| BLK-0427 | Saplings: stages and tree generation | world/level/block/SaplingBlock.java advanceTree | #115 | done | #752 | `saplings_grow_into_the_trees_vanilla_grows`, `a_sapling_moves_on_with_light_one_tick_in_seven` |
+| BLK-0428 | Tree choice, 2x2 trunks and variant with flowers | world/level/block/grower/TreeGrower.java growTree | #116 | done | #752 | `saplings_grow_into_the_trees_vanilla_grows`, `of_two_squares_the_one_to_the_south_east_is_taken`, `a_flower_counts_two_blocks_to_the_sides_and_one_up_or_down` |
 | BLK-0429 | Mushrooms: spread limited by density | world/level/block/MushroomBlock.java randomTick | #115 | done | #714 | growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0430 | Sugar cane: growth up to 3 | world/level/block/SugarCaneBlock.java randomTick | #116 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0431 | Cactus: growth and cactus flower | world/level/block/CactusBlock.java randomTick | #113 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |

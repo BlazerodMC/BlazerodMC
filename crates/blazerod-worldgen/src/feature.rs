@@ -698,6 +698,34 @@ impl Terrain {
     }
 }
 
+/// The configured feature `name` by itself, for what grows in a running world, which may
+/// have no noise terrain: `anchors` are the heights of its dimension.
+pub fn configured(
+    registries: &Registries,
+    name: &str,
+    anchors: Anchors,
+) -> Result<Arc<Kind>, LoadError> {
+    let mut loader = Loader {
+        registries,
+        biomes: &[],
+        anchors,
+        height: anchors.height.unsigned_abs(),
+        sea_level: anchors.sea_level,
+        // Only `simple_block` draws from the generator of a region, which no tree places.
+        region_random: PositionalFactory::Legacy { seed: 0 },
+        noise: Arc::new(placement::biome_info_noise()),
+        depth: 0,
+        kinds: Vec::new(),
+        placed: Vec::new(),
+        named_kinds: HashMap::new(),
+        named_placed: HashMap::new(),
+        named_nested: HashMap::new(),
+        contents: HashMap::new(),
+    };
+    let kind = loader.feature(&Value::from(name))?;
+    Ok(Arc::clone(&loader.kinds[kind]))
+}
+
 impl Features {
     /// The features of each step, in the order of their indices.
     pub fn steps(&self) -> &[Vec<PlacedId>] {

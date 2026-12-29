@@ -6,6 +6,7 @@
 //! understood ([`preserved`]).
 
 mod generating;
+pub use generating::bee_nest;
 mod preserved;
 mod write;
 

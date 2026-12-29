@@ -1,5 +1,5 @@
-//! `randomTick`, dispatched on the class which defines it, like placement. Saplings becoming trees
-//! are later work: trees need the features of world generation.
+//! `randomTick`, dispatched on the class which defines it, like placement. Saplings are not
+//! here: their trees are built by the game (`game/saplings.rs`).
 
 use std::ops::RangeInclusive;
 
