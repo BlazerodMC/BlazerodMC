@@ -21,6 +21,8 @@ pub(crate) use creative::Originals;
 pub use creative::{Creative, Refusal, creative_stack};
 pub(crate) use menu::BUILD_BUDGET;
 use menu::Drag;
+#[cfg(test)]
+pub(crate) use menu::NAMES_READ;
 pub(crate) use menu::Room;
 pub(crate) use menu::index;
 pub(crate) use menu::{Bench, property_sets, recipes_sent};

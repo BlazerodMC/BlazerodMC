@@ -1,4 +1,5 @@
-//! Saplings which grow (`SaplingBlock.randomTick`, `TreeGrower`). The trees are those of the
+//! Saplings which grow, on random ticks and with bone meal (`SaplingBlock`,
+//! `MangrovePropaguleBlock`, `AzaleaBlock`, `TreeGrower`). The trees are those of the
 //! world generation: one is built over a copy of the chunks around its sapling, and the blocks
 //! it wrote there are then written to the world, in the same order.
 
@@ -16,6 +17,7 @@ use blazerod_worldgen::region::{ProtoChunk, Region};
 use super::Game;
 use crate::block::has_tag;
 use crate::collision::BlockView;
+use crate::fluid::left_by;
 use crate::generation::registries;
 use crate::world_change::{UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE, UPDATE_SUPPRESS_DROPS};
 
@@ -30,6 +32,11 @@ static REGISTRIES: LazyLock<Option<Registries>> = LazyLock::new(|| match registr
         None
     }
 });
+
+/// Reads the data of the trees, which takes longer than a tick, before the first one.
+pub(super) fn load_trees() {
+    LazyLock::force(&REGISTRIES);
+}
 
 /// The trees read so far, `None` for one which cannot be built yet.
 #[derive(Debug, Default)]
@@ -79,6 +86,8 @@ fn grower(block: Block) -> Option<Grower> {
             none,
             none,
         ),
+        Block::MANGROVE_PROPAGULE => (&[("mangrove", 15), ("tall_mangrove", 85)], none, none),
+        Block::AZALEA | Block::FLOWERING_AZALEA => (&[("azalea_tree", 1)], none, none),
         _ => return None,
     };
     Some(Grower {
@@ -111,7 +120,20 @@ impl Game {
         self.advance_sapling(pos, state);
     }
 
-    /// `SaplingBlock.advanceTree`: first the stage, then the tree.
+    /// A random tick of a propagule: one which hangs gets older, one which stands is a
+    /// sapling which asks for no light.
+    pub(super) fn tick_propagule(&mut self, pos: [i32; 3], state: BlockState) {
+        if state.get(properties::HANGING) == Some(true) {
+            let age = state.get(properties::AGE).filter(|&age| age < 4);
+            if let Some(older) = age.and_then(|age| state.set(properties::AGE, age + 1)) {
+                self.chunks.change_block(pos, older, UPDATE_CLIENTS);
+            }
+        } else if self.loot.level.next_int_bounded(7) == 0 {
+            self.advance_sapling(pos, state);
+        }
+    }
+
+    /// `SaplingBlock.advanceTree`: first the stage, then the tree. An azalea has no stage.
     pub(super) fn advance_sapling(&mut self, pos: [i32; 3], state: BlockState) {
         if state.get(properties::STAGE) == Some(0) {
             if let Some(ready) = state.set(properties::STAGE, 1) {
@@ -131,15 +153,60 @@ impl Game {
             self.plant(tree, corner, &square);
             return;
         }
-        let flowered = !grower.flowered.is_empty() && self.flowers_near(pos);
-        let choice = if flowered {
-            grower.flowered
-        } else {
-            grower.single
-        };
+        let choice = self.choice(&grower, pos);
         if let Some(tree) = draw(choice, &mut self.loot.level) {
             self.plant(tree, pos, &[pos]);
         }
+    }
+
+    /// The trees a lone sapling at `pos` chooses from.
+    fn choice(&self, grower: &Grower, pos: [i32; 3]) -> Choice {
+        if !grower.flowered.is_empty() && self.flowers_near(pos) {
+            grower.flowered
+        } else {
+            grower.single
+        }
+    }
+
+    /// `isValidBonemealTarget` of a sapling or an azalea, `None` for another block. A sapling
+    /// draws its trees to answer, whatever the answer.
+    pub(super) fn tree_takes_bone_meal(
+        &mut self,
+        pos @ [x, y, z]: [i32; 3],
+        state: BlockState,
+    ) -> Option<bool> {
+        let azalea = match state.block().bonemeal() {
+            "SaplingBlock" => false,
+            "AzaleaBlock" => true,
+            // One which hangs only gets older; one which stands always takes it.
+            "MangrovePropaguleBlock" if state.get(properties::HANGING) != Some(true) => {
+                return Some(true);
+            }
+            _ => return None,
+        };
+        let grower = grower(state.block())?;
+        if !azalea {
+            let single = draw(self.choice(&grower, pos), &mut self.loot.level);
+            let square = draw(grower.square, &mut self.loot.level);
+            if single.is_none()
+                && square.is_some()
+                && self.square_of_saplings(pos, state.block()).is_none()
+            {
+                return Some(false);
+            }
+        }
+        // The shortest tree of a kind is the first one of its list.
+        let shortest = grower.single.first();
+        let shortest = shortest.and_then(|&(name, _)| self.tree(name, pos)?.base_height());
+        let mut top = y + shortest.unwrap_or(0);
+        if azalea {
+            let above = self.chunks.block_state(x, y + 1, z);
+            if above.is_some_and(|above| above.fluid_amount() > 0) {
+                return Some(false);
+            }
+            top += 2;
+        }
+        Some(self.chunks.heights(pos)?.contains(&top))
     }
 
     /// The north-west corner of a square of saplings of one kind which holds `pos`, the
@@ -195,8 +262,10 @@ impl Game {
             let [x, y, z] = pos;
             before.extend(self.chunks.block_state(x, y, z).map(|state| (pos, state)));
             let flags = UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE | UPDATE_SUPPRESS_DROPS;
+            // A propagule in water leaves its water.
+            let left = self.chunks.block_state(x, y, z).map(left_by);
             self.chunks
-                .change_block(pos, Block::AIR.default_state(), flags);
+                .change_block(pos, left.unwrap_or(Block::AIR.default_state()), flags);
         }
         if !self.build(&tree, origin) {
             for (pos, state) in before {

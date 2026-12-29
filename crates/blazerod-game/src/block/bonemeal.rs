@@ -1,6 +1,7 @@
-//! `BonemealableBlock`, dispatched on the class which defines `performBonemeal`. What needs a
-//! generator of trees or of features (saplings, fungi, mushrooms, grass blocks, moss, nylium,
-//! azaleas) is not grown: bone meal does nothing to them.
+//! `BonemealableBlock`, dispatched on the class which defines `performBonemeal`. Saplings and
+//! azaleas grow their trees in the game (`game/saplings.rs`). What needs another generator of
+//! features (fungi, mushrooms, grass blocks, moss, nylium) is not grown: bone meal does nothing
+//! to them.
 
 use std::ops::RangeInclusive;
 

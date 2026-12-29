@@ -1456,6 +1456,20 @@ fn a_kill_in_a_release_leaves_what_players_changed() {
     }
 }
 
+/// What is under way takes from the room, and no more than there is.
+#[test]
+fn the_room_for_writes_counts_those_under_way() {
+    let flat = Flat::new("save-room");
+    let mut saver = flat.saver();
+    saver.hold(true);
+    saver.save(flat.gold(&[POS, OTHER, THIRD]), 7);
+    assert_eq!(
+        [saver.room(8), saver.room(3), saver.room(2), saver.room(0)],
+        [5, 0, 0, 0]
+    );
+    saver.close();
+}
+
 /// All or nothing protects against a kill: a chunk the disk refuses waits alone.
 #[test]
 fn a_refused_chunk_of_a_group_waits_alone() {

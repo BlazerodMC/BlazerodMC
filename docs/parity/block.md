@@ -7,7 +7,7 @@
 | BLK-0003 | Block `AmethystClusterBlock`: amethyst_cluster, large_amethyst_bud, medium_amethyst_bud, small_amethyst_bud | world/level/block/AmethystClusterBlock.java | #55 | todo | | |
 | BLK-0004 | Block `AnvilBlock`: anvil, chipped_anvil, damaged_anvil | world/level/block/AnvilBlock.java | #55 | todo | | |
 | BLK-0005 | Block `AttachedStemBlock`: attached_pumpkin_stem, attached_melon_stem | world/level/block/AttachedStemBlock.java | #55 | wip | #527 | plants_hold_and_break_as_vanilla_says |
-| BLK-0006 | Block `AzaleaBlock`: azalea, flowering_azalea | world/level/block/AzaleaBlock.java | #55 | wip | #527 | plants_hold_and_break_as_vanilla_says |
+| BLK-0006 | Block `AzaleaBlock`: azalea, flowering_azalea | world/level/block/AzaleaBlock.java | #55 | wip | #527, #766 | plants_hold_and_break_as_vanilla_says, bone_meal_grows_saplings_and_azaleas_as_vanilla_does |
 | BLK-0007 | Block `BambooSaplingBlock`: bamboo_sapling | world/level/block/BambooSaplingBlock.java | #55 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0008 | Block `BambooStalkBlock`: bamboo | world/level/block/BambooStalkBlock.java | #55 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0009 | Block `BannerBlock`: white_banner, orange_banner, magenta_banner, light_blue_banner, yellow_banner, lime_banner (+10) | world/level/block/BannerBlock.java | #55 | todo | | |
@@ -138,7 +138,7 @@
 | BLK-0134 | Block `LoomBlock`: loom | world/level/block/LoomBlock.java | #60 | todo | | |
 | BLK-0135 | Block `MagmaBlock`: magma_block | world/level/block/MagmaBlock.java | #61 | wip | | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage` |
 | BLK-0136 | Block `MangroveLeavesBlock`: mangrove_leaves | world/level/block/MangroveLeavesBlock.java | #61 | done | #627, #631 | bone_meal_grows_as_vanilla_does |
-| BLK-0137 | Block `MangrovePropaguleBlock`: mangrove_propagule | world/level/block/MangrovePropaguleBlock.java | #61 | wip | #527 | plants_hold_and_break_as_vanilla_says |
+| BLK-0137 | Block `MangrovePropaguleBlock`: mangrove_propagule | world/level/block/MangrovePropaguleBlock.java | #61 | wip | #527, #766 | plants_hold_and_break_as_vanilla_says, a_propagule_ages_where_it_hangs_and_grows_where_it_stands |
 | BLK-0138 | Block `MangroveRootsBlock`: mangrove_roots | world/level/block/MangroveRootsBlock.java | #61 | todo | | |
 | BLK-0139 | Block `MossyCarpetBlock`: pale_moss_carpet | world/level/block/MossyCarpetBlock.java | #61 | todo | | |
 | BLK-0140 | Block `MudBlock`: mud | world/level/block/MudBlock.java | #61 | todo | | |
@@ -178,7 +178,7 @@
 | BLK-0174 | Block `RootedDirtBlock`: rooted_dirt | world/level/block/RootedDirtBlock.java | #62 | todo | | |
 | BLK-0175 | Block `RotatedPillarBlock`: pale_oak_wood, oak_log, spruce_log, birch_log, jungle_log, acacia_log (+55) | world/level/block/RotatedPillarBlock.java | #62 | todo | | |
 | BLK-0176 | Block `SandBlock`: sand, red_sand | world/level/block/SandBlock.java | #62 | todo | | |
-| BLK-0177 | Block `SaplingBlock`: oak_sapling, spruce_sapling, birch_sapling, jungle_sapling, acacia_sapling, cherry_sapling (+3) | world/level/block/SaplingBlock.java | #62 | wip | #527, #752 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, saplings_grow_into_the_trees_vanilla_grows |
+| BLK-0177 | Block `SaplingBlock`: oak_sapling, spruce_sapling, birch_sapling, jungle_sapling, acacia_sapling, cherry_sapling (+3) | world/level/block/SaplingBlock.java | #62 | wip | #527, #752, #766 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, saplings_grow_into_the_trees_vanilla_grows, bone_meal_grows_saplings_and_azaleas_as_vanilla_does |
 | BLK-0178 | Block `ScaffoldingBlock`: scaffolding | world/level/block/ScaffoldingBlock.java | #62 | todo | | |
 | BLK-0179 | Block `SculkBlock`: sculk | world/level/block/SculkBlock.java | #62 | todo | | |
 | BLK-0180 | Block `SculkCatalystBlock`: sculk_catalyst | world/level/block/SculkCatalystBlock.java | #62 | todo | | |
@@ -428,8 +428,8 @@
 | BLK-0424 | Farmland: moisture and reverting to dirt | world/level/block/FarmlandBlock.java randomTick | #114 | wip | #556 | `growing_blocks_tick_at_random_as_vanilla_does`, `a_field_is_tilled_sown_and_harvested`, `game::weather::tests::farmland_in_the_rain_is_watered` |
 | BLK-0425 | Trampling of farmland depending on size, fall and griefing | world/level/block/FarmlandBlock.java fallOn | #114 | todo | | |
 | BLK-0426 | Pumpkin and melon stems: maturity and fruit | world/level/block/StemBlock.java randomTick | #116 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
-| BLK-0427 | Saplings: stages and tree generation | world/level/block/SaplingBlock.java advanceTree | #115 | done | #752 | `saplings_grow_into_the_trees_vanilla_grows`, `a_sapling_moves_on_with_light_one_tick_in_seven` |
-| BLK-0428 | Tree choice, 2x2 trunks and variant with flowers | world/level/block/grower/TreeGrower.java growTree | #116 | done | #752 | `saplings_grow_into_the_trees_vanilla_grows`, `of_two_squares_the_one_to_the_south_east_is_taken`, `a_flower_counts_two_blocks_to_the_sides_and_one_up_or_down` |
+| BLK-0427 | Saplings: stages and tree generation | world/level/block/SaplingBlock.java advanceTree | #115 | done | #752, #766 | `saplings_grow_into_the_trees_vanilla_grows`, `a_sapling_moves_on_with_light_one_tick_in_seven`, bone_meal_grows_saplings_and_azaleas_as_vanilla_does |
+| BLK-0428 | Tree choice, 2x2 trunks and variant with flowers | world/level/block/grower/TreeGrower.java growTree | #116 | done | #752, #766 | `saplings_grow_into_the_trees_vanilla_grows`, `of_two_squares_the_one_to_the_south_east_is_taken`, `a_flower_counts_two_blocks_to_the_sides_and_one_up_or_down`, bone_meal_grows_saplings_and_azaleas_as_vanilla_does |
 | BLK-0429 | Mushrooms: spread limited by density | world/level/block/MushroomBlock.java randomTick | #115 | done | #714 | growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0430 | Sugar cane: growth up to 3 | world/level/block/SugarCaneBlock.java randomTick | #116 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0431 | Cactus: growth and cactus flower | world/level/block/CactusBlock.java randomTick | #113 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
@@ -462,7 +462,7 @@
 | BLK-0458 | Frogspawn: hatching | world/level/block/FrogspawnBlock.java tick | #114 | todo | | |
 | BLK-0459 | Sniffer egg: stages and hatching | world/level/block/SnifferEggBlock.java tick | #115 | todo | | |
 | BLK-0460 | Dried ghast: hydration and birth | world/level/block/DriedGhastBlock.java tick | #114 | todo | | |
-| BLK-0461 | Mangrove propagule | world/level/block/MangrovePropaguleBlock.java randomTick | #115 | todo | | |
+| BLK-0461 | Mangrove propagule | world/level/block/MangrovePropaguleBlock.java randomTick | #115 | done | #766 | a_propagule_ages_where_it_hangs_and_grows_where_it_stands, bone_meal_grows_saplings_and_azaleas_as_vanilla_does |
 | BLK-0462 | Redstone ore lit on contact, random extinguishing | world/level/block/RedStoneOreBlock.java stepOn | #115 | todo | | |
 | BLK-0463 | XP of ores on breaking | world/level/block/DropExperienceBlock.java spawnAfterBreak | #114 | todo | | |
 | BLK-0464 | Infested block releasing a silverfish | world/level/block/InfestedBlock.java spawnAfterBreak | #60 | todo | | |

@@ -11,7 +11,7 @@ use blazerod_world::save::GameType;
 use super::tests::{use_block, window};
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::game::{Game, Input};
-use crate::inventory::{Inventory, Slot, Stack};
+use crate::inventory::{Inventory, NAMES_READ, Slot, Stack};
 
 const LOOM: [i32; 3] = [2, FLOOR as i32, 0];
 const BANNER: i16 = 0;
@@ -164,7 +164,10 @@ fn a_button_adds_a_layer_and_taking_uses_the_banner_and_the_dye() {
     game.tick();
     told(&mut game, id);
     let cross = button("cross");
+    let built = game.players[&id].player.inventory().built;
     press(&mut game, id, cross);
+    // The result copies the banner: it counts in `BUILD_BUDGET`.
+    assert!(game.players[&id].player.inventory().built > built);
     assert_eq!(at(&game, id, RESULT), Some(("white_banner", 1)));
     assert_eq!(layers(&game, id, RESULT), [layer("cross", "red")]);
     game.tick();
@@ -266,4 +269,45 @@ fn each_input_takes_only_its_kind_and_closing_gives_them_back() {
     let mut held: Vec<_> = held.collect();
     held.sort_unstable();
     assert_eq!(held, ["red_dye", "stone", "white_banner"]);
+}
+
+/// A made up pattern item with a list of 10,000: one button for each of the first entries, up to
+/// what the registry holds, read when something changes and never by a tick.
+#[test]
+fn a_long_list_of_patterns_is_bounded_and_not_read_at_each_tick() {
+    let most = synced::BANNER_PATTERN.registry.entries.len();
+    let (mut game, id) = loaded(&[("white_banner", 1), ("red_dye", 1)]);
+    let name = Tag::String("minecraft:creeper".into());
+    let mut components = Compound::new();
+    components.insert(
+        "minecraft:provides_banner_patterns",
+        Tag::List(vec![name; 10_000]),
+    );
+    let mut item = entry(11, "creeper_banner_pattern", 1);
+    item.insert("components", Tag::Compound(components));
+    let mut file = Compound::new();
+    file.insert("Inventory", Tag::List(vec![Tag::Compound(item)]));
+    let made = Inventory::read(&file);
+    // Into the pattern slot, as a creative player would have it.
+    let inventory = game.players.get_mut(&id).unwrap().player.inventory_mut();
+    let slot = inventory.slot_at(STORAGE as usize + 2).unwrap();
+    inventory.slots[slot] = made.slots[11].clone();
+    NAMES_READ.with(|read| read.set(0));
+    shift(&mut game, id, STORAGE + 2);
+    let of_one_change = NAMES_READ.with(std::cell::Cell::get);
+    assert!(
+        of_one_change > 0 && of_one_change <= 4 * most,
+        "{of_one_change}"
+    );
+    NAMES_READ.with(|read| read.set(0));
+    for _ in 0..20 {
+        game.tick();
+        game.players[&id].player.inventory().data_slot();
+    }
+    assert_eq!(NAMES_READ.with(std::cell::Cell::get), 0);
+    let chosen = |game: &Game| game.players[&id].player.inventory().data_slot();
+    press(&mut game, id, most as i32);
+    assert_eq!(chosen(&game), Some(-1));
+    press(&mut game, id, most as i32 - 1);
+    assert_eq!(chosen(&game), Some(most as i16 - 1));
 }

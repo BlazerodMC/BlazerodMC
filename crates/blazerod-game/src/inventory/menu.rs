@@ -21,6 +21,8 @@ mod stonecutter;
 pub(crate) use crafting::BUILD_BUDGET;
 use crafting::grid_of;
 pub(super) use crafting::{GRIDS, Transmuted};
+#[cfg(test)]
+pub(crate) use loom::NAMES_READ;
 pub(super) use smithing::Smithed;
 pub(crate) use smithing::property_sets;
 pub(crate) use stonecutter::{Bench, recipes_sent};

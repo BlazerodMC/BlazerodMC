@@ -8,6 +8,7 @@ use super::*;
 use crate::game::movement::tests::{FLOOR, arrive, packets, world};
 use crate::game::{Input, Out};
 use crate::inventory::{Inventory, Stack};
+use crate::world_change::UPDATE_KNOWN_SHAPE;
 
 const Y: i32 = FLOOR as i32;
 
@@ -1242,10 +1243,69 @@ fn bone_meal_grows_a_crop_and_is_spent() {
     }
 }
 
+/// A click with bone meal on a sapling, an azalea or a propagule: it is spent each time, and
+/// grows something 45 times in 100.
+#[test]
+fn bone_meal_grows_a_tree_nearly_half_the_time_and_is_spent() {
+    use blazerod_worldgen::random::LegacyRandom;
+    let birch = Block::BIRCH_SAPLING.default_state();
+    let ready = birch.set(properties::STAGE, 1).unwrap();
+    let propagule = Block::MANGROVE_PROPAGULE.default_state();
+    for plant in [birch, ready, Block::AZALEA.default_state(), propagule] {
+        let mut grown = 0;
+        let edits = [(UNDER, Block::DIRT)];
+        let (mut game, id) = builder(GameType::Survival, "minecraft:bone_meal", &edits);
+        game.set_random_tick_speed(0);
+        for seed in 0..100 {
+            game.chunks.change_block(CELL, plant, UPDATE_KNOWN_SHAPE);
+            give(&mut game, id, 0, "minecraft:bone_meal", 3, Vec::new());
+            game.loot.level = LegacyRandom::new(seed * 7919);
+            click(&mut game, id, CELL, false);
+            assert_eq!(held(&game, id, 0), 2, "{}", plant.block().name());
+            let [x, y, z] = CELL;
+            if game.chunks.block_state(x, y, z) != Some(plant) {
+                grown += 1;
+                // What a tree put around is in the way of the next one.
+                if game.chunks.block_state(x, y, z).unwrap().block() != plant.block() {
+                    break;
+                }
+            }
+        }
+        // One tree is enough; a stage goes on being counted.
+        let expected = if plant == birch || plant == propagule {
+            35..=55
+        } else {
+            1..=1
+        };
+        assert!(
+            expected.contains(&grown),
+            "{}: {grown}",
+            plant.block().name()
+        );
+        assert!(told_of_growth(&mut game, id));
+    }
+}
+
+/// A dark oak grows from four saplings only: bone meal is kept on one.
+#[test]
+fn bone_meal_is_kept_on_a_lone_dark_oak() {
+    let edits = [(UNDER, Block::DIRT), (CELL, Block::DARK_OAK_SAPLING)];
+    let (mut game, id) = builder(GameType::Survival, "minecraft:bone_meal", &edits);
+    game.set_random_tick_speed(0);
+    for _ in 0..20 {
+        click(&mut game, id, CELL, false);
+    }
+    assert_eq!(held(&game, id, 0), 3);
+    let [x, y, z] = CELL;
+    let there = game.chunks.block_state(x, y, z);
+    assert_eq!(there, Some(Block::DARK_OAK_SAPLING.default_state()));
+    assert!(!told_of_growth(&mut game, id));
+}
+
 /// What needs a generator of trees or of features is left alone, and the bone meal kept.
 #[test]
 fn bone_meal_is_kept_on_what_cannot_be_grown_yet() {
-    for block in [Block::GRASS_BLOCK, Block::OAK_SAPLING, Block::STONE] {
+    for block in [Block::GRASS_BLOCK, Block::MOSS_BLOCK, Block::STONE] {
         let edits = [(UNDER, Block::DIRT), (CELL, block)];
         let (mut game, id) = builder(GameType::Survival, "minecraft:bone_meal", &edits);
         click(&mut game, id, CELL, false);

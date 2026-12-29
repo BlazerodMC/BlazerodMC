@@ -181,6 +181,14 @@ impl Kind {
         }
     }
 
+    /// `TrunkPlacer.getBaseHeight`: the lowest trunk of a tree, `None` for another feature.
+    pub fn base_height(&self) -> Option<i32> {
+        match self {
+            Self::Tree(tree) => Some(tree.base_height()),
+            _ => None,
+        }
+    }
+
     /// The most one placement can cost, in blocks looked at.
     fn cost(&self) -> u64 {
         match self {
@@ -248,8 +256,11 @@ impl Kind {
                 Some(roots) => Self::RootSystem(Box::new(roots)),
                 None => Self::Unwritten("minecraft:root_system"),
             },
-            "minecraft:vegetation_patch" => {
-                Self::VegetationPatch(Box::new(patch::VegetationPatch::from_json(json, loader)?))
+            name @ ("minecraft:vegetation_patch" | "minecraft:waterlogged_vegetation_patch") => {
+                let pool = name == "minecraft:waterlogged_vegetation_patch";
+                Self::VegetationPatch(Box::new(patch::VegetationPatch::from_json(
+                    json, loader, pool,
+                )?))
             }
             "minecraft:lake" => Self::Lake(Box::new(lake::Lake::from_json(json, loader)?)),
             "minecraft:spring_feature" => {

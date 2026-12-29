@@ -165,7 +165,7 @@ impl Inventory {
         match self.bench? {
             Bench::Stonecutter(cutter) => Some(cutter.selected.map_or(-1, |place| place as i16)),
             Bench::Smithing { .. } => Some(self.smithing_error().into()),
-            Bench::Loom(loom) => Some(self.chosen_pattern(loom)),
+            Bench::Loom(loom) => Some(Self::chosen_pattern(loom)),
             Bench::Table => None,
         }
     }

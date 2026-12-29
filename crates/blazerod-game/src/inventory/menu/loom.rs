@@ -2,6 +2,8 @@
 //! storage and the hotbar. A button chooses a pattern, and the result is the banner with one
 //! more layer.
 
+use std::borrow::Cow;
+
 use blazerod_data::{DataComponentType, Item, synced};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::Identifier;
@@ -25,8 +27,10 @@ const MAX_LAYERS: usize = 6;
 /// What the menu remembers beside its slots. It is lost with the window.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub(crate) struct Loom {
-    /// The pattern of the button pressed, an id of the `banner_pattern` registry.
-    chosen: Option<u16>,
+    /// The chosen button, as the client is told, and its pattern, an id of the
+    /// `banner_pattern` registry. Both are set when an input or the choice changes, so that
+    /// nothing is listed again at each tick.
+    chosen: Option<(u16, u16)>,
     /// A result has been taken since the last [`Inventory::take_woven`].
     taken: bool,
 }
@@ -50,30 +54,22 @@ fn item_tagged(item: Item, tag: &str) -> bool {
 
 /// The entries of a `banner_pattern` tag, in its order.
 fn pattern_tag(tag: &str) -> &'static [u16] {
-    let patterns = synced::TAGS.iter().find(|t| {
-        t.registry == "minecraft:worldgen/banner_pattern"
-            || t.registry == "minecraft:banner_pattern"
-    });
+    let registry = synced::BANNER_PATTERN.registry.name;
+    let patterns = synced::TAGS.iter().find(|t| t.registry == registry);
     let found = patterns.and_then(|t| t.tags.iter().find(|t| t.0 == tag));
     found.map_or(&[], |t| t.1)
 }
 
-/// The strings of the component `name` of a stack: its own, else its item's. `None` if it has
-/// none, as when the stack removes it.
-fn strings(stack: &Stack, name: &str, kind: DataComponentType) -> Option<Vec<String>> {
-    let string = |tag: &Tag| match tag {
-        Tag::String(value) => Some(value.to_string_lossy().to_owned()),
-        _ => None,
-    };
+/// The component `name` of a stack: its own, else its item's, a string. `None` if it has none,
+/// as when the stack removes it.
+fn value<'a>(stack: &'a Stack, name: &str, kind: DataComponentType) -> Option<Cow<'a, Tag>> {
     if let Some(patch) = stack.patch(name) {
-        return match patch? {
-            Tag::List(values) => values.iter().map(string).collect(),
-            value => Some(vec![string(value)?]),
-        };
+        return patch.map(Cow::Borrowed);
     }
     let mut plain = stack.kind.item.defaults().plain.iter();
     let (_, snbt) = plain.find(|(other, _)| *other == kind)?;
-    Some(vec![snbt.trim_matches(['"', '\'']).to_owned()])
+    let text = snbt.trim_matches(['"', '\'']);
+    Some(Cow::Owned(Tag::String(text.into())))
 }
 
 /// The `dye` of a stack of the `loom_dyes`.
@@ -81,27 +77,54 @@ fn dye(stack: &Stack) -> Option<String> {
     if !item_tagged(stack.kind.item, "minecraft:loom_dyes") {
         return None;
     }
-    strings(stack, "dye", DataComponentType::DYE)?.pop()
+    match value(stack, "dye", DataComponentType::DYE)?.as_ref() {
+        Tag::String(color) => Some(color.to_string_lossy().to_owned()),
+        _ => None,
+    }
 }
 
-/// The patterns a stack of the `loom_patterns` gives.
-fn provided(stack: &Stack) -> Option<Vec<u16>> {
+/// The component which makes a stack of the `loom_patterns` a pattern item.
+fn provides(stack: &Stack) -> Option<Cow<'_, Tag>> {
     if !item_tagged(stack.kind.item, "minecraft:loom_patterns") {
         return None;
     }
     let kind = DataComponentType::PROVIDES_BANNER_PATTERNS;
-    let names = strings(stack, "provides_banner_patterns", kind)?;
-    if let [name] = names.as_slice()
-        && let Some(tag) = name.strip_prefix('#')
-    {
-        let tag = Identifier::parse(tag).ok()?;
-        return Some(pattern_tag(tag.as_str()).to_vec());
-    }
-    let id = |name: &String| {
-        let name = Identifier::parse(name).ok()?;
-        synced::BANNER_PATTERN.registry.id(name.as_str())
+    value(stack, "provides_banner_patterns", kind)
+}
+
+/// The patterns of a pattern item, one button each. A list is read no further than the registry
+/// has entries: only a made up one is longer, and a stack may hold hundreds of thousands.
+fn provided(stack: &Stack) -> Vec<u16> {
+    let id = |tag: &Tag| match tag {
+        Tag::String(name) => {
+            #[cfg(test)]
+            NAMES_READ.with(|read| read.set(read.get() + 1));
+            let name = Identifier::parse(&name.to_string_lossy()).ok()?;
+            synced::BANNER_PATTERN.registry.id(name.as_str())
+        }
+        _ => None,
     };
-    names.iter().map(id).collect()
+    let Some(provides) = provides(stack) else {
+        return Vec::new();
+    };
+    let most = synced::BANNER_PATTERN.registry.entries.len();
+    let ids: Option<Vec<u16>> = match provides.as_ref() {
+        Tag::List(names) => names.iter().take(most).map(id).collect(),
+        Tag::String(name) => match name.to_string_lossy().strip_prefix('#') {
+            Some(tag) => Identifier::parse(tag)
+                .ok()
+                .map(|tag| pattern_tag(tag.as_str()).to_vec()),
+            None => id(&provides).map(|id| vec![id]),
+        },
+        _ => None,
+    };
+    ids.unwrap_or_default()
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The pattern names read, for the tests to count the work.
+    pub(crate) static NAMES_READ: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 fn layers(banner: &Stack) -> &[Tag] {
@@ -116,7 +139,7 @@ pub(super) fn takes(place: usize, stack: &Stack) -> bool {
     match place {
         BANNER => item_tagged(stack.kind.item, "minecraft:banners"),
         DYE => dye(stack).is_some(),
-        _ => provided(stack).is_some(),
+        _ => provides(stack).is_some(),
     }
 }
 
@@ -142,29 +165,33 @@ impl Inventory {
         }
         match self.woven_input(PATTERN) {
             None => pattern_tag("minecraft:no_item_required").to_vec(),
-            Some(stack) => provided(stack).unwrap_or_default(),
+            Some(stack) => provided(stack),
         }
     }
 
+    fn full(&self) -> bool {
+        self.woven_input(BANNER)
+            .is_some_and(|banner| layers(banner).len() >= MAX_LAYERS)
+    }
+
     /// `slotsChanged` and `setupResultSlot`: a lone pattern is chosen, the choice is kept while
-    /// it can be, and a full banner takes no more.
+    /// the list has its pattern, and a full banner takes no more.
     pub(super) fn refresh_loom(&mut self) {
         let selectable = self.selectable();
-        let full = self
-            .woven_input(BANNER)
-            .is_some_and(|banner| layers(banner).len() >= MAX_LAYERS);
+        let full = self.full();
         let Some(loom) = self.loom() else {
             return self.set(GRIDS[LOOM].result, None);
         };
-        loom.chosen = match selectable.as_slice() {
-            [only] => Some(*only),
-            all => loom.chosen.filter(|pattern| all.contains(pattern)),
+        let kept = match selectable.as_slice() {
+            [only] => Some((0, *only)),
+            all => loom.chosen.and_then(|(_, pattern)| {
+                let place = all.iter().position(|&other| other == pattern)?;
+                Some((place as u16, pattern))
+            }),
         };
-        if full {
-            loom.chosen = None;
-        }
+        loom.chosen = kept.filter(|_| !full);
         let chosen = loom.chosen;
-        let result = chosen.and_then(|pattern| self.woven(pattern));
+        let result = chosen.and_then(|(_, pattern)| self.woven(pattern));
         self.set(GRIDS[LOOM].result, result);
     }
 
@@ -212,30 +239,28 @@ impl Inventory {
     /// other layer: vanilla does not check that here.
     pub(super) fn press_pattern(&mut self, button: i32) -> bool {
         let selectable = self.selectable();
-        let full = self
-            .woven_input(BANNER)
-            .is_some_and(|banner| layers(banner).len() >= MAX_LAYERS);
-        let place = usize::try_from(button).ok();
-        let Some(&pattern) = place.and_then(|place| selectable.get(place)) else {
+        let Some(place) = u16::try_from(button).ok() else {
             return false;
         };
+        let Some(&pattern) = selectable.get(usize::from(place)) else {
+            return false;
+        };
+        let full = self.full();
         let Some(loom) = self.loom() else {
             return false;
         };
-        if full || loom.chosen == Some(pattern) {
+        if full || loom.chosen == Some((place, pattern)) {
             return false;
         }
-        loom.chosen = Some(pattern);
-        self.refresh_loom();
+        loom.chosen = Some((place, pattern));
+        let result = self.woven(pattern);
+        self.set(GRIDS[LOOM].result, result);
         true
     }
 
     /// The data slot: the place of the chosen pattern, -1 for none.
-    pub(super) fn chosen_pattern(&self, loom: Loom) -> i16 {
-        let selectable = self.selectable();
-        let place = |pattern| selectable.iter().position(|&other| other == pattern);
-        let place = loom.chosen.and_then(place);
-        place.map_or(-1, |place| place as i16)
+    pub(super) fn chosen_pattern(loom: Loom) -> i16 {
+        loom.chosen.map_or(-1, |(place, _)| place as i16)
     }
 
     /// Whether a result was taken since the last call.
