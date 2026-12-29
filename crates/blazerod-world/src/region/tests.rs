@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::compression::{compress, decompress};
+use super::faults::{self, Step};
 use super::{Compression, MAX_CHUNK_BYTES, RegionFile, RegionStorage};
 use crate::{ChunkPos, Error, logged};
 use log::Level;
@@ -764,4 +765,210 @@ fn readers_of_a_directory_share_the_limit_of_open_files() {
         }
         assert_eq!(storage.cache.len(), kept, "{readers}");
     }
+}
+
+/// Until they are published, the files show the old chunks whole, however many writes
+/// follow: no sector they point to is written over.
+#[test]
+fn held_writes_leave_the_old_chunks_until_published() {
+    let dir = Dir::new();
+    let mut region = RegionStorage::new(&dir.0, Compression::None, true);
+    for x in 0..4 {
+        region.write(at(x), &[x as u8; 5000]).unwrap();
+    }
+    let read = |x| {
+        let mut reader = RegionStorage::read_only(&dir.0);
+        reader.read(at(x)).unwrap().unwrap()
+    };
+
+    region.hold();
+    for round in 1..3 {
+        for x in 0..4 {
+            region.write(at(x), &[10 * round + x as u8; 5000]).unwrap();
+        }
+    }
+    assert_eq!(region.read(at(2)).unwrap().unwrap(), [22; 5000]);
+    for x in 0..4 {
+        assert_eq!(read(x), [x as u8; 5000]);
+    }
+
+    region.publish().unwrap();
+    for x in 0..4 {
+        assert_eq!(read(x), [20 + x as u8; 5000]);
+    }
+}
+
+/// A held write does not wait for the disk.
+#[test]
+fn held_writes_wait_for_the_disk_once_published() {
+    let dir = Dir::new();
+    let mut region = RegionFile::open(&dir.mca(), &dir.0, Compression::Deflate, true).unwrap();
+    region.write(at(0), b"first").unwrap();
+    let synced = region.faults.syncs;
+    region.hold();
+    for x in 0..8 {
+        region.write(at(x), b"held").unwrap();
+    }
+    assert_eq!(region.faults.syncs, synced);
+    region.publish().unwrap();
+    assert_eq!(region.faults.syncs, synced);
+}
+
+/// A header on disk may still point to an `.mcc`: it is not removed before the header
+/// points elsewhere, so such a write is not held.
+#[test]
+fn a_held_write_over_an_external_chunk_never_leaves_it_unreadable() {
+    let dir = Dir::new();
+    let mut region = RegionStorage::new(&dir.0, Compression::None, true);
+    region.write(at(0), &samples()[3]).unwrap();
+
+    region.hold();
+    region.write(at(0), b"small").unwrap();
+    let mut reader = RegionStorage::read_only(&dir.0);
+    assert_eq!(reader.read(at(0)).unwrap().unwrap(), b"small");
+    region.publish().unwrap();
+}
+
+/// A header which cannot be written leaves the file as the disk has it, not held: the
+/// write which follows reaches the disk.
+#[test]
+fn a_failed_publish_leaves_nothing_held() {
+    let dir = Dir::new();
+    let mut region = RegionFile::open(&dir.mca(), &dir.0, Compression::None, true).unwrap();
+    region.write(at(0), b"old").unwrap();
+    region.hold();
+    region.write(at(0), b"new").unwrap();
+    region.faults.cut = Some((0, 0));
+    assert!(region.publish().is_err());
+    region.faults.cut = None;
+    assert_eq!(region.read(at(0)).unwrap().unwrap(), b"old");
+    region.write(at(1), b"after").unwrap();
+    let mut reader = RegionFile::open_read_only(&dir.mca(), &dir.0).unwrap();
+    assert_eq!(reader.read(at(0)).unwrap().unwrap(), b"old");
+    assert_eq!(reader.read(at(1)).unwrap().unwrap(), b"after");
+}
+
+/// A file which cannot be flushed does not keep the others from it.
+#[test]
+fn every_file_is_flushed_even_after_one_which_fails() {
+    let dir = Dir::new();
+    let mut storage = RegionStorage::new(&dir.0, Compression::None, true);
+    storage.hold();
+    for x in [0, 32, 64] {
+        storage.write(at(x), b"chunk").unwrap();
+    }
+    let middle = dir.0.join("r.1.0.mca");
+    faults::fail(&middle, Step::Flush, 0, 1);
+    assert!(storage.flush().is_err());
+    assert_eq!(faults::clear(&middle), 0);
+    let synced = storage
+        .cache
+        .iter()
+        .filter_map(|(_, region)| region.as_ref());
+    let synced: usize = synced.map(|region| region.faults.syncs).sum();
+    assert_eq!(synced, 2);
+    storage.discard();
+    assert!(storage.read(at(0)).unwrap().is_none());
+}
+
+/// A file closed to make room would publish its part of a batch: none is while held.
+#[test]
+fn a_held_file_is_not_closed_to_make_room() {
+    let dir = Dir::new();
+    let mut storage = RegionStorage::new(&dir.0, Compression::None, true).one_of(256);
+    storage.hold();
+    storage.write(at(0), b"first").unwrap();
+    storage.write(at(32), b"second").unwrap();
+    let mut reader = RegionStorage::read_only(&dir.0);
+    assert!(reader.read(at(0)).unwrap().is_none());
+    storage.publish().unwrap();
+    let mut reader = RegionStorage::read_only(&dir.0);
+    assert_eq!(reader.read(at(0)).unwrap().unwrap(), b"first");
+}
+
+/// Sectors freed by a batch are used again by the next ones: a file written over and over
+/// stops growing, at the chunks it holds and about one batch.
+#[test]
+fn a_file_written_over_and_over_by_batches_stops_growing() {
+    let dir = Dir::new();
+    let size = |held: bool| {
+        let name = dir.0.join(format!("{held}"));
+        let mut storage = RegionStorage::new(&name, Compression::None, false);
+        let sizes: Vec<u64> = (0..6)
+            .map(|round| {
+                for batch in 0..4 {
+                    if held {
+                        storage.hold();
+                    }
+                    for x in 0..64 {
+                        let pos = ChunkPos {
+                            x: x % 32,
+                            z: batch * 2 + x / 32,
+                        };
+                        storage.write(pos, &[round; 5000]).unwrap();
+                    }
+                    storage.publish().unwrap();
+                }
+                fs::metadata(name.join("r.0.0.mca")).unwrap().len() / 4096
+            })
+            .collect();
+        sizes
+    };
+    let (one_by_one, held) = (size(false), size(true));
+    println!("sectors after each round: one by one {one_by_one:?}, by batches {held:?}");
+    // 256 chunks of two sectors and the header, then one batch of 64.
+    assert_eq!(held[5], held[1]);
+    assert!(held[5] <= 2 + 2 * (256 + 64), "{held:?}");
+}
+
+/// A sector freed by a batch is out of use until its header is on the disk: a power cut
+/// before that leaves a header which still points to it.
+#[test]
+fn a_sector_freed_by_a_batch_waits_for_its_header_to_be_on_disk() {
+    let dir = Dir::new();
+    let mut region = RegionStorage::new(&dir.0, Compression::None, true);
+    region.write(at(0), &[1; 5000]).unwrap();
+    region.hold();
+    region.write(at(0), &[2; 5000]).unwrap();
+    region.publish().unwrap();
+    let old = || fs::read(dir.0.join("r.0.0.mca")).unwrap()[8192..16384].to_vec();
+    let before = old();
+    region.write(at(1), &[3; 5000]).unwrap();
+    assert_eq!(before, old());
+}
+
+/// The header published early for an `.mcc` waits for the chunks it points to, as that
+/// of a batch does.
+#[test]
+fn an_early_header_waits_for_its_chunks_to_be_on_disk() {
+    let dir = Dir::new();
+    let mut region = RegionStorage::new(&dir.0, Compression::None, true);
+    region.write(at(0), &samples()[3]).unwrap();
+    region.hold();
+    region.write(at(1), b"held").unwrap();
+    let file = dir.mca();
+    faults::fail(&file, Step::Flush, 0, 1);
+    assert!(region.write(at(0), b"small").is_err());
+    assert_eq!(faults::clear(&file), 0);
+    let mut reader = RegionStorage::read_only(&dir.0);
+    assert!(reader.read(at(1)).unwrap().is_none());
+}
+
+/// A header which failed may be on the disk all the same: what it points to is not
+/// written over before the next one.
+#[test]
+fn the_sectors_of_a_failed_header_stay_reserved() {
+    let dir = Dir::new();
+    let mut region = RegionFile::open(&dir.mca(), &dir.0, Compression::None, true).unwrap();
+    region.write(at(0), b"old").unwrap();
+    region.hold();
+    region.write(at(0), b"new").unwrap();
+    // Written whole, and reported as failed.
+    region.faults.cut = Some((0, 4));
+    assert!(region.publish().is_err());
+    // The next write is cut before its own header.
+    region.faults.cut = Some((1, 0));
+    assert!(region.write(at(1), b"other").is_err());
+    let mut reader = RegionFile::open_read_only(&dir.mca(), &dir.0).unwrap();
+    assert_eq!(reader.read(at(0)).unwrap().unwrap(), b"new");
 }

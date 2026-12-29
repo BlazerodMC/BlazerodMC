@@ -1,5 +1,5 @@
-//! The features of one chunk (`ChunkGenerator.applyBiomeDecoration`, without the
-//! structures, which are not written).
+//! The features of one chunk, and the place of the structures among them
+//! (`ChunkGenerator.applyBiomeDecoration`).
 
 use std::{collections::BTreeSet, fmt};
 
@@ -8,6 +8,10 @@ use crate::{
     random::{Random, WorldgenRandom, XoroshiroRandom},
     region::Region,
 };
+
+/// `GenerationStep.Decoration` has this many steps, whether or not a biome has features
+/// in each.
+const STEPS: usize = 11;
 
 /// The most all the features run in one chunk may cost, every draw taken at its largest
 /// ([`Features`] bounds each of them when loading them). A chunk may run those of nine
@@ -47,6 +51,18 @@ impl Features {
     /// The result depends on what the region holds, and so on which of the neighbours
     /// were decorated before.
     pub fn decorate(&self, region: &mut Region<'_>, seed: i64) -> Result<(), TooMuchWork> {
+        self.decorate_around(region, seed, |_, _, _, _| {})
+    }
+
+    /// The same, with `structures` run at the start of each step, before its features.
+    /// It is given the step, the region, and the generator of the chunk with the seed
+    /// of its decoration.
+    pub fn decorate_around(
+        &self,
+        region: &mut Region<'_>,
+        seed: i64,
+        mut structures: impl FnMut(usize, &mut Region<'_>, &mut WorldgenRandom, i64),
+    ) -> Result<(), TooMuchWork> {
         let chunk = region.center();
         let [x, z] = chunk.map(|c| c.wrapping_mul(16));
         let origin = [x, crate::feature::Level::min_y(region), z];
@@ -55,7 +71,12 @@ impl Features {
         let mut random = WorldgenRandom::new(Random::Xoroshiro(XoroshiroRandom::new(0)));
         let decoration = random.set_decoration_seed(seed, x, z);
         let mut work = 0_u64;
-        for (step, features) in self.steps().iter().enumerate() {
+        let steps = self.steps();
+        for step in 0..steps.len().max(STEPS) {
+            structures(step, region, &mut random, decoration);
+            let Some(features) = steps.get(step) else {
+                continue;
+            };
             let listed = biomes.iter().flat_map(|&biome| self.of_biome(biome, step));
             let indices: BTreeSet<usize> = listed.copied().collect();
             for index in indices {

@@ -6,6 +6,7 @@
 
 mod decorate;
 pub mod schedule;
+mod structures;
 pub mod unfinished;
 
 pub use decorate::Held;
@@ -13,6 +14,7 @@ pub use decorate::Held;
 use std::collections::HashMap;
 use std::f64::consts::TAU;
 use std::iter;
+use std::num::NonZeroUsize;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use blazerod_data::synced::WORLDGEN_BIOME;
@@ -28,6 +30,7 @@ use blazerod_worldgen::biome::{
 };
 use blazerod_worldgen::density::{Function, Registries};
 use blazerod_worldgen::feature::Features;
+use blazerod_worldgen::structure::{StructureState, Structures};
 use blazerod_worldgen::terrain::{Biome, Carvers, ChunkBlocks, Rules, Terrain};
 use serde_json::{Map, Value};
 
@@ -70,6 +73,8 @@ pub struct NoiseGenerator {
     climates: SourceClimates,
     /// `spawn_target` of the noise settings.
     spawn_target: Vec<SpawnTarget>,
+    /// `None` in a world made without structures.
+    structures: Option<StructureState>,
 }
 
 /// A climate where a world may start: the range wanted of each function, in the units of
@@ -127,7 +132,8 @@ impl NoiseGenerator {
         let spawn_target = spawn_target(&registries, &settings, seed)?;
         let features = terrain.features(&registries, &biomes, &source);
         let features = features.map_err(failed)?;
-        Ok(Self {
+        let structures = Structures::load(&registries, &biomes).map_err(failed)?;
+        let mut generator = Self {
             seed,
             features,
             spawn_target,
@@ -140,7 +146,25 @@ impl NoiseGenerator {
             height,
             biomes: Mutex::default(),
             climates: SourceClimates::default(),
-        })
+            structures: None,
+        };
+        let origin = generator.spawn_origin();
+        // No ring is computed for what is not written: nothing here takes long.
+        let state = generator.terrain.structures(
+            structures::state(structures),
+            &generator.source,
+            [origin.x, origin.z],
+            NonZeroUsize::MIN,
+        );
+        generator.structures = Some(state);
+        Ok(generator)
+    }
+
+    /// For a world whose `generate_structures` is off: no chunk gets a start.
+    #[must_use]
+    pub fn without_structures(mut self) -> Self {
+        self.structures = None;
+        self
     }
 
     /// `ChunkGenerator.getSeaLevel`: the client draws its horizon and its rain by it.
@@ -277,6 +301,7 @@ impl Generator for NoiseGenerator {
         let mut unfinished = Unfinished {
             noise_biomes: Vec::new(),
             post_processing: Vec::new(),
+            structures: self.new_structures(pos),
         };
         let sections = (0..count).map(|i| {
             let y = self.min_y + i * 16;

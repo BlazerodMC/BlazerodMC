@@ -73,12 +73,7 @@ impl Terrain {
             let set = &state.structures().sets[set];
             let chosen = set.choose(state.seed(), chunk, |index| {
                 let structure = &state.structures().structures[index];
-                if !matches!(
-                    structure.kind,
-                    StructureType::SwampHut
-                        | StructureType::DesertPyramid
-                        | StructureType::BuriedTreasure
-                ) {
+                if !structure.kind.is_written() {
                     return Attempt::Unwritten;
                 }
                 let biomes =

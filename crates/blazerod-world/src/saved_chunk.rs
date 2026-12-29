@@ -65,6 +65,8 @@ pub struct Unfinished {
     /// Per section, the blocks to update once the chunk is loaded in full, packed as
     /// `ProtoChunk.packOffsetCoordinates`.
     pub post_processing: Vec<Vec<i16>>,
+    /// The `structures` of the file, empty for a chunk which has none.
+    pub structures: Compound,
 }
 
 /// A chunk and what its file contains besides.

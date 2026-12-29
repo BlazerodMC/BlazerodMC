@@ -43,6 +43,7 @@ fn terrain(pos: ChunkPos) -> SavedChunk {
     });
     let chunk = Chunk::new(pos, -64, sections.collect());
     let unfinished = Unfinished {
+        structures: Default::default(),
         noise_biomes: Vec::new(),
         post_processing: vec![Vec::new(); 24],
     };
@@ -329,6 +330,7 @@ fn nothing_a_player_may_have_changed_is_decorated() {
     // heightmap, the form it had before there were features too.
     let chunk = terrain(pos).chunk().clone();
     let unfinished = Unfinished {
+        structures: Default::default(),
         noise_biomes: Vec::new(),
         post_processing: vec![Vec::new(); 24],
     };

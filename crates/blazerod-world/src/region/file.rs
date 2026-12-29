@@ -16,13 +16,26 @@ const ENTRIES: usize = 1024;
 const EXTERNAL_SECTORS: usize = 256;
 const EXTERNAL_FLAG: u8 = 0x80;
 
+/// The entries and their dates.
+type Header = ([u32; ENTRIES], [u32; ENTRIES]);
+
 /// An open region file.
 pub struct RegionFile {
     file: File,
+    #[cfg(any(test, feature = "faults"))]
+    path: PathBuf,
     external_dir: PathBuf,
     /// Identifier of the compression for writes.
     pub(super) compression: u8,
     sync: bool,
+    /// Entries change in memory only, until [`Self::publish`].
+    held: bool,
+    /// What the header on disk holds, while the entries in memory are ahead of it.
+    on_disk: Option<Box<Header>>,
+    /// Written since the last [`Self::flush`].
+    unflushed: bool,
+    /// The next [`Self::flush`] makes the sectors of [`Self::reserved`] free.
+    freed: bool,
     /// Opened read-only: nothing is written, not even on close.
     read_only: bool,
     /// The header is truncated or points to impossible sectors: these entries are considered
@@ -149,9 +162,16 @@ impl RegionFile {
         }
         Ok(Self {
             file,
+            #[cfg(any(test, feature = "faults"))]
+            path: path.to_path_buf(),
             external_dir: external_dir.to_path_buf(),
             compression: compression.id(),
             sync,
+            held: false,
+            on_disk: None,
+            // What an earlier process wrote may not be on disk yet.
+            unflushed: true,
+            freed: false,
             read_only: false,
             damaged,
             offsets,
@@ -306,6 +326,19 @@ impl RegionFile {
         Ok(())
     }
 
+    /// Waits until the content of the file is on disk.
+    fn sync_data(&mut self) -> io::Result<()> {
+        #[cfg(any(test, feature = "faults"))]
+        super::faults::check(&self.path, super::faults::Step::Flush)?;
+        self.file.sync_data()?;
+        self.unflushed = false;
+        #[cfg(test)]
+        {
+            self.faults.syncs += 1;
+        }
+        Ok(())
+    }
+
     /// A write into the file, waited for on disk if `sync`.
     fn write_at(&mut self, position: u64, bytes: &[u8]) -> io::Result<()> {
         self.file.seek(SeekFrom::Start(position))?;
@@ -314,13 +347,20 @@ impl RegionFile {
             self.file.write_all(&bytes[..bytes.len() * part / 4])?;
             return Err(io::Error::other("simulated cut"));
         }
+        #[cfg(any(test, feature = "faults"))]
+        {
+            use super::faults::{Step, check};
+            let step = if position == 0 {
+                Step::Header
+            } else {
+                Step::Data
+            };
+            check(&self.path, step)?;
+        }
+        self.unflushed = true;
         self.file.write_all(bytes)?;
-        if self.sync {
-            self.file.sync_data()?;
-            #[cfg(test)]
-            {
-                self.faults.syncs += 1;
-            }
+        if self.sync && !self.held {
+            self.sync_data()?;
         }
         Ok(())
     }
@@ -349,19 +389,98 @@ impl RegionFile {
         Ok(free)
     }
 
+    fn header(&self) -> Vec<u8> {
+        self.offsets
+            .iter()
+            .chain(&self.timestamps)
+            .flat_map(|word| word.to_be_bytes())
+            .collect()
+    }
+
+    /// The writes which follow change the entries in memory only: the header on disk, and
+    /// what it points to, stay until [`Self::publish`].
+    pub(super) fn hold(&mut self) {
+        self.held = true;
+    }
+
+    /// [`Self::publish`] of one file alone, waiting for the disk as it must.
+    fn publish_now(&mut self) -> io::Result<()> {
+        if self.on_disk.is_none() {
+            self.held = false;
+            return Ok(());
+        }
+        if self.sync
+            && let Err(error) = self.sync_data()
+        {
+            self.discard();
+            return Err(error);
+        }
+        self.publish()?;
+        if self.sync {
+            self.flush()?;
+        }
+        Ok(())
+    }
+
+    /// Writes the header of what was held, without waiting for the disk. A caller which
+    /// syncs has waited for the chunks first, and waits for the header after. The file
+    /// is no longer held, whatever happens: a header which cannot be written takes the
+    /// entries back to the ones of before.
+    pub(super) fn publish(&mut self) -> io::Result<()> {
+        if self.on_disk.is_some() {
+            // Held until the header is written: it is waited for by the caller.
+            self.held = true;
+            let header = self.header();
+            if let Err(error) = self.write_at(0, &header) {
+                self.discard();
+                return Err(error);
+            }
+            self.on_disk = None;
+            // Without `sync` nothing waits: the old sectors are free now.
+            if self.sync {
+                self.freed = true;
+            } else {
+                self.reserved.clear();
+            }
+        }
+        self.held = false;
+        Ok(())
+    }
+
+    /// Drops what was held: the entries are those of the header on disk again. A header
+    /// half written may point to the new sectors, so they stay reserved until the next
+    /// header.
+    pub(super) fn discard(&mut self) {
+        self.held = false;
+        if let Some(old) = self.on_disk.take() {
+            let (offsets, timestamps) = *old;
+            let new = std::mem::replace(&mut self.offsets, offsets);
+            self.timestamps = timestamps;
+            let moved = new.into_iter().zip(offsets);
+            let moved = moved.filter(|&(new, old)| new != old && new != 0);
+            self.reserved.extend(moved.map(|(new, _)| new));
+            self.freed = false;
+        }
+    }
+
     /// Changes a chunk's entry and writes the header. On failure, the in-memory entry goes back to
     /// the old one.
     fn commit(&mut self, pos: ChunkPos, offset: u32) -> io::Result<()> {
         let i = index(pos);
+        if self.held {
+            self.on_disk
+                .get_or_insert_with(|| Box::new((self.offsets, self.timestamps)));
+        }
         let old = std::mem::replace(&mut self.offsets[i], offset);
         let old_time = std::mem::replace(&mut self.timestamps[i], now());
-        let header: Vec<u8> = self
-            .offsets
-            .iter()
-            .chain(&self.timestamps)
-            .flat_map(|word| word.to_be_bytes())
-            .collect();
-        let written = self.write_at(0, &header);
+        if self.held {
+            // The header on disk may still point to the old sectors.
+            if old != 0 {
+                self.reserved.push(old);
+            }
+            return Ok(());
+        }
+        let written = self.write_at(0, &self.header());
         if written.is_ok() {
             self.reserved.clear();
         } else {
@@ -432,6 +551,11 @@ impl RegionFile {
             ));
         }
         let external = self.needs_external(&record);
+        // The order of an `.mcc`, its stub and the header is its own: written or removed while
+        // the header on disk is behind, it could leave a chunk without what it points to.
+        if self.held && (external || self.external_path(pos).try_exists()?) {
+            self.publish_now()?;
+        }
         let count = if external {
             1
         } else {
@@ -504,13 +628,23 @@ impl RegionFile {
         if !self.has_chunk(pos) {
             return Ok(());
         }
+        // Its `.mcc` must not go before the header stops pointing to it.
+        if self.held {
+            self.publish_now()?;
+        }
         self.commit(pos, 0)?;
         self.remove_external(pos)
     }
 
-    /// Waits until everything is on disk.
+    /// Waits until what was written is on disk; nothing to do for a file left alone.
     pub fn flush(&mut self) -> io::Result<()> {
-        self.file.sync_all()
+        if self.unflushed {
+            self.sync_data()?;
+        }
+        if self.on_disk.is_none() && std::mem::take(&mut self.freed) {
+            self.reserved.clear();
+        }
+        Ok(())
     }
 
     /// Pads the last sector, syncs and closes.
@@ -518,12 +652,13 @@ impl RegionFile {
         if self.read_only {
             return Ok(());
         }
+        self.publish_now()?;
         let size = self.file.metadata()?.len();
         let padded = size.next_multiple_of(SECTOR);
         if size != padded {
             self.file.seek(SeekFrom::Start(padded - 1))?;
             self.file.write_all(&[0])?;
         }
-        self.flush()
+        self.file.sync_all()
     }
 }

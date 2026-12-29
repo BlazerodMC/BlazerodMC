@@ -16,6 +16,10 @@ fn compound(entries: impl IntoIterator<Item = (&'static str, Tag)>) -> Compound 
 }
 
 fn overworld() -> NoiseGenerator {
+    overworld_of(SEED)
+}
+
+fn overworld_of(seed: i64) -> NoiseGenerator {
     let text = |text: &str| Tag::String(text.into());
     let source = compound([
         ("type", text("minecraft:multi_noise")),
@@ -30,7 +34,7 @@ fn overworld() -> NoiseGenerator {
         ("type", text("minecraft:overworld")),
         ("generator", Tag::Compound(generator)),
     ]);
-    NoiseGenerator::new(&stem, SEED, -64, 384).unwrap()
+    NoiseGenerator::new(&stem, seed, -64, 384).unwrap()
 }
 
 /// Every block of a chunk, and its marks as a file orders them: section by section.
@@ -141,4 +145,22 @@ fn a_decoration_leaves_a_sealed_chunk_as_it_is() {
             assert!(after[i] == before[i], "chunk {i}");
         }
     }
+}
+
+/// A world made with `generate_structures` off has no start where one with it has a
+/// pyramid.
+#[test]
+fn a_world_without_structures_has_no_start() {
+    let pyramid = ChunkPos { x: -30, z: 19 };
+    let starts = |generator: &NoiseGenerator| {
+        let held = generator.held(pyramid);
+        let structures = held.saved.structures();
+        structures.is_some_and(|structures| match structures.get("starts") {
+            Some(Tag::Compound(starts)) => starts.get("minecraft:desert_pyramid").is_some(),
+            _ => false,
+        })
+    };
+    let generator = overworld_of(7531);
+    assert!(starts(&generator));
+    assert!(!starts(&generator.without_structures()));
 }
