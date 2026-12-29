@@ -160,7 +160,7 @@ fn every_vector_reads_writes_and_rewrites_like_vanilla() {
         }
     }
     assert!(wrong.is_empty(), "{} mismatches: {wrong:#?}", wrong.len());
-    assert_eq!((checked, kinds.len()), (609, 72));
+    assert_eq!((checked, kinds.len()), (615, 73));
 }
 
 #[test]

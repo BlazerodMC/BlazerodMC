@@ -1,7 +1,7 @@
 //! Packets sent by the server when joining the game and while sending chunks.
 //!
-//! The data of a missing system (command tree, sets of accepted items) only has its empty form:
-//! content is rejected, on encoding as on reading.
+//! The data of a missing system (command tree) only has its empty form: content is rejected, on
+//! encoding as on reading.
 
 use super::item::{ItemStack, decode_item};
 use super::types::{GlobalPos, Vec3, bit_flags};
@@ -148,9 +148,11 @@ packet! {
 }
 
 packet! {
-    /// `ClientboundUpdateRecipesPacket`, without the sets of accepted items.
+    /// `ClientboundUpdateRecipesPacket`.
     pub struct UpdateRecipes {
-        pub item_sets: Nothing,
+        /// The items each `recipe_property_set` accepts, by item id: those of the smithing table
+        /// only so far.
+        pub item_sets: List<(Identifier, List<VarInt>)>,
         /// In the order of the buttons of the stonecutter.
         pub stonecutter_recipes: List<StonecutterRecipe>,
     }

@@ -101,7 +101,7 @@
 | GEN-0097 | `template` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0098 | `tree` feature | reports/registries.json (worldgen/feature_type) | #198 | wip | | `trees_match_vanilla` |
 | GEN-0099 | `underwater_magma` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
-| GEN-0100 | `vegetation_patch` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
+| GEN-0100 | `vegetation_patch` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `pale_gardens_match_vanilla` |
 | GEN-0101 | `vines` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `bamboo_vines_and_springs_match_vanilla` |
 | GEN-0102 | `void_start_platform` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0103 | `waterlogged_vegetation_patch` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
@@ -189,9 +189,9 @@
 | GEN-0185 | `attached_to_logs` tree decorator | reports/registries.json (worldgen/tree_decorator_type) | #200 | done | | `trees_match_vanilla` |
 | GEN-0186 | `beehive` tree decorator | reports/registries.json (worldgen/tree_decorator_type) | #200 | done | | `trees_match_vanilla` |
 | GEN-0187 | `cocoa` tree decorator | reports/registries.json (worldgen/tree_decorator_type) | #200 | done | | `trees_match_vanilla` |
-| GEN-0188 | `creaking_heart` tree decorator | reports/registries.json (worldgen/tree_decorator_type) | #200 | todo | | |
+| GEN-0188 | `creaking_heart` tree decorator | reports/registries.json (worldgen/tree_decorator_type) | #200 | done | | `pale_gardens_match_vanilla` |
 | GEN-0189 | `leave_vine` tree decorator | reports/registries.json (worldgen/tree_decorator_type) | #200 | done | | `trees_match_vanilla` |
-| GEN-0190 | `pale_moss` tree decorator | reports/registries.json (worldgen/tree_decorator_type) | #200 | todo | | |
+| GEN-0190 | `pale_moss` tree decorator | reports/registries.json (worldgen/tree_decorator_type) | #200 | done | | `pale_gardens_match_vanilla` |
 | GEN-0191 | `place_on_ground` tree decorator | reports/registries.json (worldgen/tree_decorator_type) | #200 | done | | `trees_match_vanilla` |
 | GEN-0192 | `shelf_mushroom` tree decorator | reports/registries.json (worldgen/tree_decorator_type) | #200 | done | | `trees_match_vanilla` |
 | GEN-0193 | `trunk_vine` tree decorator | reports/registries.json (worldgen/tree_decorator_type) | #200 | done | | `trees_match_vanilla` |
@@ -549,7 +549,7 @@
 | GEN-0545 | Tree decorators: trunk and leaf vines | world/level/levelgen/feature/treedecorators/LeaveVineDecorator.java place | #202 | done | | `trees_match_vanilla` |
 | GEN-0546 | Tree decorators: beehive and cocoa | world/level/levelgen/feature/treedecorators/BeehiveDecorator.java place | #202 | done | | `trees_match_vanilla` |
 | GEN-0547 | Tree decorators: blocks attached to leaves/trunks and placed on the ground | world/level/levelgen/feature/treedecorators/PlaceOnGroundDecorator.java place | #202 | done | | `trees_match_vanilla` |
-| GEN-0548 | Tree decorators: pale moss, creaking heart, shelf fungi | world/level/levelgen/feature/treedecorators/PaleMossDecorator.java place | #202 | todo | | |
+| GEN-0548 | Tree decorators: pale moss, creaking heart, shelf fungi | world/level/levelgen/feature/treedecorators/PaleMossDecorator.java place | #202 | done | | `pale_gardens_match_vanilla`, `trees_match_vanilla` |
 | GEN-0549 | End spikes: 10 sizes shuffled by seed, arranged in a circle, crystals | world/level/levelgen/feature/EndSpikeFeature.java getSpikesForLevel | #202 | todo | | |
 | GEN-0550 | Features using the post-processing block above (deferred update) | world/level/levelgen/feature/Feature.java markAboveForPostProcessing | #202 | todo | | |
 | GEN-0551 | Caves: rooms, branching tunnels with one seed per tunnel | world/level/levelgen/carver/CaveWorldCarver.java createTunnel | #216 | done | #566 | `masks_match_vanilla` |

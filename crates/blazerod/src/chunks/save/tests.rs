@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -20,7 +20,7 @@ use blazerod_world::save::WorldDir;
 use blazerod_world::saved_chunk::SavedChunk;
 use blazerod_world::section::Section;
 
-use super::together::lock;
+use super::together::{self, lock};
 use super::*;
 use crate::test_dir;
 use crate::world::{HEIGHT, MIN_Y, flat_generator};
@@ -77,6 +77,26 @@ impl Flat {
         assert!(
             loaded
                 .set_block(0, MIN_Y, 0, block.default_state())
+                .is_some()
+        );
+        chunk
+    }
+
+    /// [`Self::changed`] of a copy of `from`, where there is one.
+    fn changed_from(
+        &self,
+        from: Option<&Arc<LoadedChunk>>,
+        pos: ChunkPos,
+        block: Block,
+    ) -> Arc<LoadedChunk> {
+        let Some(from) = from else {
+            return self.changed(pos, block);
+        };
+        let mut chunk = from.clone();
+        let state = block.default_state();
+        assert!(
+            Arc::make_mut(&mut chunk)
+                .set_block(0, MIN_Y, 0, state)
                 .is_some()
         );
         chunk
@@ -1266,6 +1286,174 @@ fn chunks_saved_together_are_written_and_leave_no_journal() {
         assert_eq!(block(&flat.load(pos)), Block::GOLD_BLOCK);
     }
     assert!(chunks.iter().all(|chunk| !chunk.is_unsaved()));
+}
+
+/// Held, the writer keeps single chunks and groups alike until it is released; what it was
+/// told of before is written.
+#[test]
+fn a_held_writer_keeps_what_it_is_told_until_released() {
+    let flat = Flat::new("save-held");
+    let mut saver = flat.saver();
+    saver.save(vec![flat.changed(THIRD, Block::GLASS)], 7);
+    saver.hold(true);
+    saver.save(vec![flat.changed(POS, Block::GLASS)], 8);
+    saver.save_together(flat.gold(&[OTHER, FAR]), 8, None);
+    saver.settle();
+    assert!(flat.stored(THIRD).is_some());
+    assert_eq!(flat.waiting(), 3);
+    assert!(
+        [POS, OTHER, FAR]
+            .into_iter()
+            .all(|pos| flat.stored(pos).is_none())
+    );
+    saver.hold(false);
+    saver.settle();
+    assert_eq!(flat.waiting(), 0);
+    assert!(
+        [POS, OTHER, FAR]
+            .into_iter()
+            .all(|pos| flat.stored(pos).is_some())
+    );
+    saver.close();
+}
+
+/// Decorations in a row, each sharing chunks with the next: more than one group may hold.
+fn row() -> impl Iterator<Item = [ChunkPos; 9]> {
+    (0..90).map(|first| {
+        std::array::from_fn(|i| ChunkPos {
+            x: 100 + first + i as i32 / 3,
+            z: i as i32 % 3,
+        })
+    })
+}
+
+fn row_chunks() -> HashSet<ChunkPos> {
+    row().flatten().collect()
+}
+
+/// Held: a chunk a player changed, one of them among the new terrain, and the row.
+fn held_release(flat: &Flat, saver: &mut Saver, players: Option<&Written>) -> [ChunkPos; 2] {
+    let built = [POS, ChunkPos { x: 130, z: 1 }];
+    let terrain = row_chunks().into_iter();
+    let terrain: HashMap<_, _> = terrain
+        .map(|pos| (pos, flat.changed(pos, Block::GOLD_BLOCK)))
+        .collect();
+    saver.hold(true);
+    for decoration in row() {
+        let chunks = decoration.iter().map(|pos| terrain[pos].clone());
+        saver.save_together(chunks.collect(), 7, players);
+    }
+    let changed = |pos| flat.changed_from(terrain.get(&pos), pos, Block::STONE);
+    saver.save(built.map(changed).to_vec(), 8);
+    built
+}
+
+#[test]
+fn a_release_writes_what_players_changed_first() {
+    let flat = Flat::new("save-release-order");
+    let mut saver = flat.patient();
+    let (players, release, waited) = Written::by_hand();
+    let [apart, among] = held_release(&flat, &mut saver, Some(&players));
+    saver.hold(false);
+    // The writer is at its first group which holds new terrain only, or that of `among`.
+    reached(&waited);
+    assert!(flat.stored(apart).is_some());
+    let terrain = row_chunks().into_iter().filter(|&pos| pos != among);
+    assert!(terrain.into_iter().all(|pos| flat.stored(pos).is_none()));
+    drop(release);
+    saver.close();
+    assert_eq!(flat.waiting(), 0);
+    assert!(flat.stored(among).is_some());
+}
+
+/// However long it was held, no journal holds more than a group may.
+#[test]
+fn a_release_keeps_its_journals_bounded() {
+    let flat = Flat::new("save-release-bound");
+    let mut saver = flat.patient();
+    held_release(&flat, &mut saver, None);
+    saver.hold(false);
+    saver.close();
+    let largest = flat.source.largest.load(Ordering::Relaxed);
+    assert!(largest > 9 && largest <= together::LARGEST, "{largest}");
+    assert!(
+        row_chunks()
+            .into_iter()
+            .all(|pos| flat.stored(pos).is_some())
+    );
+    assert_eq!((flat.waiting(), flat.journals()), (0, 0));
+}
+
+/// Every chunk is in exactly one group, none over the bound.
+#[test]
+fn groups_are_joined_up_to_the_bound_and_then_cut() {
+    let mut groups = together::Groups::default();
+    for x in 0..60 {
+        for z in 0..60 {
+            let square = (0..9).map(|i| ChunkPos {
+                x: x + i / 3,
+                z: z + i % 3,
+            });
+            groups.merge(&square.collect());
+        }
+    }
+    let sizes = groups.sizes();
+    assert!(
+        sizes.iter().all(|&size| size <= together::LARGEST),
+        "{sizes:?}"
+    );
+    assert_eq!(sizes.iter().sum::<usize>(), 62 * 62);
+}
+
+/// Releases once, then waits to be killed.
+#[test]
+#[ignore = "started and killed by a_kill_in_a_release_leaves_what_players_changed"]
+fn releases_until_killed() {
+    let Some(root) = std::env::var_os(KILLED) else {
+        return;
+    };
+    let flat = Flat::at(PathBuf::from(root));
+    let mut saver = flat.saver();
+    held_release(&flat, &mut saver, None);
+    saver.hold(false);
+    thread::sleep(Duration::from_secs(60));
+}
+
+#[test]
+#[ignore = "starts and kills processes: a few seconds"]
+fn a_kill_in_a_release_leaves_what_players_changed() {
+    for kill in 0..8 {
+        let root = test_dir("save-release-killed");
+        let test = "chunks::save::tests::releases_until_killed";
+        let mut child = Command::new(std::env::current_exe().unwrap())
+            .args([test, "--exact", "--ignored"])
+            .env(KILLED, &root)
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        let folder = Flat::at(root.clone()).folder().to_owned();
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let journal = || {
+            fs::read_dir(&folder).unwrap().any(|entry| {
+                let name = entry.unwrap().file_name();
+                name.to_string_lossy().starts_with(journal::NAME)
+            })
+        };
+        while !journal() && Instant::now() < deadline {
+            thread::yield_now();
+        }
+        thread::sleep(Duration::from_millis(kill * 15));
+        child.kill().unwrap();
+        child.wait().unwrap();
+        let flat = Flat::at(root.clone());
+        flat.saver().close();
+        let stored = |pos| flat.stored(pos).is_some();
+        let terrain = row_chunks().into_iter().filter(|&pos| stored(pos)).count();
+        // `POS` is not in the row, which the other shares with the terrain.
+        let other = ChunkPos { x: 130, z: 1 };
+        assert!(terrain == 0 || stored(POS) && stored(other), "{kill}");
+        assert_eq!(flat.journals(), 0, "{kill}: one is left or set aside");
+    }
 }
 
 /// All or nothing protects against a kill: a chunk the disk refuses waits alone.

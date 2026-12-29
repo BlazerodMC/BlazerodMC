@@ -1060,3 +1060,13 @@ Cost of the order in the scheduler alone (`cost_of_a_join`), all requests pendin
 | 1, 32 | 1.4 / 1.5 us | 6.6 / 11.2 ms | 7.5 ms |
 | 10, 10 | 1.5 / 1.4 us | 1.1 / 1.6 ms | 10.4 ms |
 | 4, 32 | 1.4 / 1.5 us | 7.5 / 11.1 ms | 32.2 ms |
+
+### Release of the chunks held by save-off (#255)
+
+A square of flat chunks, one decoration of 3x3 chunks per inner chunk, handed over while saving is off, then released by `save-on`: time until all is on disk, and the largest journal. Reference machine, release builds, one `slot.py quiet` run (processor 7 % busy before, 9 % after), before and after alternated, three rounds. No `sync`. Before is the first version of `save-off`, which released everything as one group.
+
+| Chunks | Before | After | Largest journal, before | after |
+|---|---|---|---|---|
+| 900 | 90 / 98 / 108 ms | 94 / 110 / 98 ms (within noise) | 5.2 MiB | 1.5 MiB |
+| 3,600 | 0.51 / 0.51 / 0.55 s | 0.33 / 0.36 / 0.34 s | 21 MiB | 1.5 MiB |
+| 14,400 | 4.64 / 4.61 / 4.71 s | 1.27 / 1.45 / 1.32 s | 84 MiB | 1.5 MiB |

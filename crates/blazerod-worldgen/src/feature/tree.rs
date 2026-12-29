@@ -122,7 +122,7 @@ impl Tree {
     }
 
     /// `None` for a tree with a part which is not written.
-    pub(super) fn from_json(json: &Value, loader: &Loader) -> Result<Option<Self>, LoadError> {
+    pub(super) fn from_json(json: &Value, loader: &mut Loader) -> Result<Option<Self>, LoadError> {
         let Some(decorators) = json["decorators"].as_array() else {
             return invalid("tree: no decorators");
         };
@@ -182,6 +182,15 @@ impl Tree {
         (self.trunk.cost(), leaves)
     }
 
+    /// The deepest of what its decorators place.
+    pub(super) fn depth(&self) -> u32 {
+        self.decorators
+            .iter()
+            .map(Decorator::depth)
+            .max()
+            .unwrap_or(0)
+    }
+
     /// The room checked, the logs, the leaves, then twice as much for the update around.
     pub(super) fn cost(&self) -> u64 {
         let (trunk, leaves) = self.built();
@@ -204,12 +213,12 @@ impl Tree {
         state.air() || in_block_tag(self.replaceable, state)
     }
 
-    /// `getMaxFreeTreeHeight`: the height the room around the trunk allows.
     /// Where a log may go: a trunk may also pass through blocks of its own.
     fn takes_log(&self, state: BlockState) -> bool {
         self.valid(state) || self.trunk.passes(state)
     }
 
+    /// `getMaxFreeTreeHeight`: the height the room around the trunk allows.
     fn free_height(
         &self,
         region: &Region<'_>,

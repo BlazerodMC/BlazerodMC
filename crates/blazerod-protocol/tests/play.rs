@@ -138,7 +138,18 @@ fn entry_packets_match_vanilla() {
     check(
         "89010000",
         C::UpdateRecipes(UpdateRecipes {
-            item_sets: Nothing,
+            item_sets: List(Vec::new()),
+            stonecutter_recipes: List(Vec::new()),
+        }),
+    );
+    // One set: its name, then its items.
+    check(
+        "89010103613a62010500",
+        C::UpdateRecipes(UpdateRecipes {
+            item_sets: List(vec![(
+                Identifier::parse("a:b").unwrap(),
+                List(vec![VarInt(5)]),
+            )]),
             stonecutter_recipes: List(Vec::new()),
         }),
     );
@@ -147,7 +158,7 @@ fn entry_packets_match_vanilla() {
     check(
         "8901000102010503020000",
         C::UpdateRecipes(UpdateRecipes {
-            item_sets: Nothing,
+            item_sets: List(Vec::new()),
             stonecutter_recipes: List(vec![StonecutterRecipe {
                 ingredient: vec![Item::from_id(1).unwrap()],
                 result: ItemStack::new(Item::from_id(3).unwrap(), 2),
@@ -370,7 +381,6 @@ fn entry_refusals() {
     };
     // A collection that is supposed to be empty.
     let too_long = Error::TooLong { len: 1, max: 0 };
-    refused("8901010000", too_long.clone());
     refused("4c0101", too_long.clone());
     // A stack with a component that nobody knows how to read.
     refused("1300010101010100c801", Error::UnknownVariant(200));

@@ -1,5 +1,5 @@
 //! `SeedCommand`, `DefaultGameModeCommands`, `DifficultyCommand`,
-//! `SetPlayerIdleTimeoutCommand` and `SaveAllCommand`.
+//! `SetPlayerIdleTimeoutCommand`, `SaveAllCommand`, `SaveOffCommand` and `SaveOnCommand`.
 
 use blazerod_text::{ClickEvent, Color, HoverEvent, Text};
 use blazerod_world::save::{Difficulty, GameType};
@@ -54,6 +54,12 @@ impl Game {
         for id in players {
             self.set_game_mode(id, mode);
         }
+    }
+
+    /// Whether the world is saved as time passes: `false` between `save-off` and `save-on`
+    /// (`ServerLevel.noSave`). `save-all` and the stop save either way.
+    pub fn saves_world(&self) -> bool {
+        !self.saving_off
     }
 
     /// The `save-all` commands run since the last call, each to be answered with
@@ -138,6 +144,28 @@ impl Game {
             _ => Text::translatable("commands.setidletimeout.success").arg(minutes),
         };
         self.succeed(source, message, true, output);
+    }
+
+    /// `save-off` and `save-on`, refused when that is already so (`setAutoSave`).
+    pub(super) fn auto_save_command(
+        &mut self,
+        source: &Source,
+        saves: bool,
+        output: &mut ConsoleOutput,
+    ) {
+        if self.saves_world() == saves {
+            let key = match saves {
+                true => "commands.save.alreadyOn",
+                false => "commands.save.alreadyOff",
+            };
+            return self.fail(source, Text::translatable(key), output);
+        }
+        self.saving_off = !saves;
+        let key = match saves {
+            true => "commands.save.enabled",
+            false => "commands.save.disabled",
+        };
+        self.succeed(source, Text::translatable(key), true, output);
     }
 
     /// `save-all [flush]`. The server saves once the command has run, then answers.

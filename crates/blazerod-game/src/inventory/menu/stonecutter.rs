@@ -35,6 +35,10 @@ pub(crate) struct Cutter {
 pub(crate) enum Bench {
     Table,
     Stonecutter(Cutter),
+    /// The results taken since the last [`Inventory::take_smithed`].
+    Smithing {
+        taken: u8,
+    },
 }
 
 impl Bench {
@@ -47,6 +51,7 @@ impl Bench {
         match self {
             Self::Table => super::crafting::TABLE,
             Self::Stonecutter(_) => CUTTER,
+            Self::Smithing { .. } => super::crafting::SMITHY,
         }
     }
 }
@@ -143,10 +148,12 @@ impl Inventory {
         true
     }
 
-    /// The data slot of the menu: the button pressed, -1 for none. `None` without such a window.
-    pub(crate) fn selected_recipe(&self) -> Option<i16> {
+    /// The data slot of the open menu: the button pressed, -1 for none, or whether the smithing
+    /// table has no recipe for its inputs. `None` without such a window.
+    pub(crate) fn data_slot(&self) -> Option<i16> {
         match self.bench? {
             Bench::Stonecutter(cutter) => Some(cutter.selected.map_or(-1, |place| place as i16)),
+            Bench::Smithing { .. } => Some(self.smithing_error().into()),
             Bench::Table => None,
         }
     }

@@ -1,8 +1,8 @@
 //! The commands of the console and of the players: `Commands.performCommand` over the engine
 //! of [`crate::command`], with `ban`, `ban-ip`, `banlist`, `defaultgamemode`,
 //! `deop`, `difficulty`, `effect`, `gamemode`, `give`,
-//! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `say`, `stop`
-//! `whitelist`, `seed`, `save-all`, `setidletimeout` and `time`.
+//! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `random`, `say`, `stop`
+//! `whitelist`, `seed`, `save-all`, `save-off`, `save-on`, `setidletimeout` and `time`.
 //! Vanilla's execution queue is not needed until a command forks.
 
 use std::collections::HashMap;
@@ -32,6 +32,7 @@ mod game_mode;
 mod gamerule;
 mod give;
 mod kill;
+mod random;
 mod selector;
 mod settings;
 mod time;
@@ -116,6 +117,7 @@ enum Action {
     ListUuids,
     Me,
     Msg,
+    Random(random::Random),
     Say,
     Stop,
     /// `op`, `deop`, `whitelist add`, `whitelist remove` and `pardon`.
@@ -130,6 +132,8 @@ enum Action {
     Difficulty(Option<Difficulty>),
     Seed,
     SaveAll(bool),
+    /// `save-on` and `save-off`: whether the world is to be saved.
+    AutoSave(bool),
     IdleTimeout,
     Time(time::Time),
     Weather(weather::Weather),
@@ -217,6 +221,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
         let alias = tree.literal(root, alias);
         tree.redirect(alias, msg, None);
     }
+    random::register(&mut tree, root);
     let say = tree.literal(root, "say");
     tree.require(say, 2);
     let message = tree.argument(say, "message", ArgumentType::Message);
@@ -270,6 +275,11 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     tree.executes(save_all, Action::SaveAll(false));
     let flush = tree.literal(save_all, "flush");
     tree.executes(flush, Action::SaveAll(true));
+    for (name, saves) in [("save-off", false), ("save-on", true)] {
+        let command = tree.literal(root, name);
+        tree.require(command, 4);
+        tree.executes(command, Action::AutoSave(saves));
+    }
     let idle = tree.literal(root, "setidletimeout");
     tree.require(idle, 3);
     let none = Bounds {
@@ -614,6 +624,9 @@ impl Game {
                 let message = Text::translatable(key).color(Color::RED);
                 self.reply(source, &message, output);
             }
+            Some(Action::Random(what)) => {
+                self.random_command(source, *what, &stage.arguments, output);
+            }
             Some(Action::Say) => {
                 let shape = "chat.type.announcement";
                 self.announce(source, SAY, shape, argument(), output);
@@ -672,6 +685,7 @@ impl Game {
             }
             Some(Action::Seed) => self.seed_command(source, output),
             Some(Action::SaveAll(flush)) => self.save_all_command(source.clone(), *flush, output),
+            Some(Action::AutoSave(saves)) => self.auto_save_command(source, *saves, output),
             Some(Action::IdleTimeout) => {
                 if let Some((_, Value::Integer(minutes))) = stage.arguments.first() {
                     self.idle_timeout_command(source, *minutes, output);

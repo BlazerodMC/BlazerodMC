@@ -33,7 +33,7 @@ use blazerod_world::save::{Difficulty, GameType, Spawn};
 use crate::chunk_tickets::ChunkTickets;
 use crate::collision::Collider;
 use crate::entity_data::SHIFT;
-use crate::inventory::{Creative, Originals, recipes_sent};
+use crate::inventory::{Creative, Originals, property_sets, recipes_sent};
 use crate::loaded_chunks::{LoadedChunk, LoadedChunks, Loading};
 use crate::player::Player;
 use crate::player_chunks::PlayerChunks;
@@ -385,6 +385,8 @@ pub struct Game {
     dismissed: Vec<(i32, Text)>,
     /// `save-all`, to be done by the server; `true` to wait for the disk.
     saves_asked: Vec<SaveAsked>,
+    /// `save-off` was run, and `save-on` not since.
+    saving_off: bool,
     /// What `defaultgamemode` set, for the server.
     default_mode_set: Option<GameType>,
     /// The lists of players, which the server holds.
@@ -731,6 +733,7 @@ impl Game {
             access: None,
             dismissed: Vec::new(),
             saves_asked: Vec::new(),
+            saving_off: false,
             default_mode_set: None,
         }
     }
@@ -1151,7 +1154,7 @@ impl Game {
         }));
         // Recipes, commands and book: their empty form (#103, #307).
         playing.send(&Clientbound::UpdateRecipes(packets::UpdateRecipes {
-            item_sets: packets::Nothing,
+            item_sets: property_sets(),
             stonecutter_recipes: recipes_sent(),
         }));
         self.send_permissions(id, playing);
@@ -1264,7 +1267,7 @@ impl Game {
         playing.input(input, terrain)?;
         if click {
             self.keep_containers(id);
-            self.sound_of_cut(id);
+            self.sound_of_taking(id);
         }
         self.settle_openers(id);
         self.land(id);

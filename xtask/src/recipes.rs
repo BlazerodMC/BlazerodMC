@@ -229,6 +229,7 @@ pub fn generate(
     }
     code.push_str("];\n");
     stonecutting(&mut code, &sorted, &items)?;
+    smithing(&mut code, &sorted, &items)?;
     Ok(code)
 }
 
@@ -265,6 +266,47 @@ fn stonecutting(
             "StonecuttingRecipe {{ name: {name:?}, ingredient: {ingredient}, result: Item({}), \
              count: {count} }},",
             items.id(id)?
+        )?;
+    }
+    code.push_str("];\n");
+    Ok(())
+}
+
+/// The `smithing_transform` and `smithing_trim` recipes, in the same order. Vanilla's all have
+/// their three ingredients and results without components: anything else is refused.
+fn smithing(code: &mut String, recipes: &[(String, &str, &str, Value)], items: &Items) -> Result {
+    code.push_str("pub static SMITHING: &[SmithingRecipe] = &[\n");
+    for (_, _, name, recipe) in recipes {
+        let (last, output) = match recipe["type"].as_str() {
+            Some("minecraft:smithing_transform") => {
+                let result = recipe["result"].as_object().ok_or("result expected")?;
+                if result.keys().any(|key| key != "id" && key != "count") {
+                    return Err(format!("{name}: result of another shape").into());
+                }
+                let id = recipe["result"]["id"].as_str().ok_or("name expected")?;
+                let count = recipe["result"]["count"].as_u64().unwrap_or(1);
+                let id = items.id(id)?;
+                let output = format!("Transform {{ item: Item({id}), count: {count} }}");
+                ("result", output)
+            }
+            Some("minecraft:smithing_trim") => {
+                let pattern = recipe["pattern"].as_str().ok_or("pattern expected")?;
+                ("pattern", format!("Trim {{ pattern: {pattern:?} }}"))
+            }
+            _ => continue,
+        };
+        let fields = recipe.as_object().ok_or("object expected")?;
+        let known = ["type", "template", "base", "addition", last];
+        if fields.keys().any(|key| !known.contains(&key.as_str())) {
+            return Err(format!("{name}: a smithing recipe of another shape").into());
+        }
+        let [template, base, addition] =
+            ["template", "base", "addition"].map(|field| items.ingredient(&recipe[field]));
+        writeln!(
+            code,
+            "SmithingRecipe {{ name: {name:?}, template: {}, base: {}, addition: {}, \
+             output: SmithingOutput::{output} }},",
+            template?, base?, addition?
         )?;
     }
     code.push_str("];\n");

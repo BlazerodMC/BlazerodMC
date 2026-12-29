@@ -39,9 +39,9 @@ pub(in crate::inventory) struct Grid {
     width: usize,
 }
 
-/// The 2 × 2 grid of `InventoryMenu`, the 3 × 3 one of `CraftingMenu`, then the input of
-/// `StonecutterMenu`.
-pub(in crate::inventory) const GRIDS: [Grid; 3] = [
+/// The 2 × 2 grid of `InventoryMenu`, the 3 × 3 one of `CraftingMenu`, then the inputs of
+/// `StonecutterMenu` and `SmithingMenu`.
+pub(in crate::inventory) const GRIDS: [Grid; 4] = [
     Grid {
         result: SLOTS,
         cells: SLOTS + 1..SLOTS + 5,
@@ -57,10 +57,16 @@ pub(in crate::inventory) const GRIDS: [Grid; 3] = [
         cells: SLOTS + 16..SLOTS + 17,
         width: 1,
     },
+    Grid {
+        result: SLOTS + 17,
+        cells: SLOTS + 18..SLOTS + 21,
+        width: 3,
+    },
 ];
 const OWN: usize = 0;
 pub(super) const TABLE: usize = 1;
 pub(super) const CUTTER: usize = 2;
+pub(super) const SMITHY: usize = 3;
 
 /// The grid whose result is shown by `slot`.
 pub(super) fn grid_of(slot: usize) -> Option<&'static Grid> {
@@ -71,6 +77,9 @@ impl Inventory {
     pub(in crate::inventory) fn refresh_result(&mut self, grid: &Grid) {
         if grid.result == GRIDS[CUTTER].result {
             return self.refresh_cut();
+        }
+        if grid.result == GRIDS[SMITHY].result {
+            return self.refresh_smithing();
         }
         let recipe = craft(grid.width, &self.slots[grid.cells.clone()]);
         let mut result = recipe.map(|recipe| {
@@ -123,6 +132,9 @@ impl Inventory {
     pub(super) fn use_ingredients(&mut self, grid: &Grid, who: Clicker) {
         if grid.result == GRIDS[CUTTER].result {
             return self.cut();
+        }
+        if grid.result == GRIDS[SMITHY].result {
+            return self.smith();
         }
         let cells = &self.slots[grid.cells.clone()];
         let left = craft(grid.width, cells).map(|recipe| recipe.remainders());
