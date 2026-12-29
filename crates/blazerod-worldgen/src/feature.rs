@@ -18,6 +18,7 @@ mod ore;
 mod placement;
 mod plant;
 mod predicate;
+mod roots;
 mod select;
 mod shape;
 mod spring;
@@ -143,6 +144,7 @@ pub enum Kind {
     /// `fallen_tree`.
     FallenTree(Box<tree::fallen::FallenTree>),
     /// One of the features which place other ones.
+    RootSystem(Box<roots::RootSystem>),
     Selector(select::Selector),
     /// A kind of vanilla which is not written: nothing.
     Unwritten(&'static str),
@@ -170,6 +172,7 @@ impl Kind {
             Self::Freeze(freeze) => freeze.place(region, random, origin),
             Self::Disk(disk) => disk.place(region, random, origin),
             Self::FallenTree(tree) => tree.place(region, random, origin),
+            Self::RootSystem(roots) => roots.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
             Self::Unwritten(_) => false,
         }
@@ -189,6 +192,7 @@ impl Kind {
             Self::Freeze(_) => freeze::Freeze::cost(),
             Self::Disk(disk) => disk.cost(),
             Self::FallenTree(tree) => tree.cost(),
+            Self::RootSystem(roots) => roots.cost(),
             Self::Selector(selector) => selector.cost(),
             Self::NoOp | Self::Unwritten(_) => 0,
         }
@@ -196,6 +200,7 @@ impl Kind {
 
     fn depth(&self) -> u32 {
         match self {
+            Self::RootSystem(roots) => roots.depth(),
             Self::Selector(selector) => selector.depth(),
             _ => 0,
         }
@@ -232,6 +237,10 @@ impl Kind {
             },
             "minecraft:bamboo" => Self::Bamboo(Box::new(bamboo::Bamboo::from_json(json, loader)?)),
             "minecraft:vines" => Self::Vines,
+            "minecraft:root_system" => match roots::RootSystem::from_json(json, loader)? {
+                Some(roots) => Self::RootSystem(Box::new(roots)),
+                None => Self::Unwritten("minecraft:root_system"),
+            },
             "minecraft:lake" => Self::Lake(Box::new(lake::Lake::from_json(json, loader)?)),
             "minecraft:spring_feature" => {
                 Self::Spring(Box::new(spring::Spring::from_json(json, loader)?))

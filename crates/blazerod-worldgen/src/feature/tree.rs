@@ -166,11 +166,8 @@ impl Tree {
 
     /// Of the trunk and of the foliage.
     fn built(&self) -> (u64, u64) {
-        let (rows, radius) = self.foliage.most(self.trunk.tallest());
-        let row = (2 * radius as u64 + 2).pow(2);
-        let leaves = (self.trunk.most_ends() as u64)
-            .saturating_mul(rows as u64)
-            .saturating_mul(row);
+        let leaves = self.foliage.most(self.trunk.tallest());
+        let leaves = (self.trunk.most_ends() as u64).saturating_mul(leaves);
         (self.trunk.cost(), leaves)
     }
 
