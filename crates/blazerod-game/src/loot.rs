@@ -511,14 +511,16 @@ impl Roll<'_, '_> {
                 Action::Sequence(functions) => self.apply(functions, count),
                 Action::Copy(copied) => self.copied |= copied,
                 Action::SetPotion(potion) => self.potion = Some(potion),
+                // A book becomes a new stack of one; an emptied stack is no book.
                 Action::EnchantRandomly(options) => {
-                    if options.is_empty() {
+                    if current == 0 || options.is_empty() {
                         continue;
                     }
                     let index = self.random.next_int_bounded(options.len() as i32);
                     let (name, highest) = options[index as usize];
                     let level = fill::int_between(self.random, 1, highest);
                     self.enchantment = Some((name, level));
+                    *count = 1;
                 }
             }
         }

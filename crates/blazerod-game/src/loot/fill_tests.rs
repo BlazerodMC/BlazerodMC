@@ -100,3 +100,59 @@ fn enchanting_what_may_not_be_a_book_is_refused() {
     let plain = r#"{"type":"item","name":"book"}"#;
     assert!(!table(plain, &format!(r#","modifier":{enchant}"#)));
 }
+
+/// The count which a book had is lost as it is enchanted, and an emptied one draws
+/// nothing: what follows in the table is drawn as vanilla 26.4.1's own classes draw it.
+#[test]
+fn a_book_enchanted_is_one_book() {
+    let expected = [
+        (
+            3,
+            1,
+            "3=gold_ingot*1 4=gold_ingot*2 5=gold_ingot*1 11=enchanted_book*1@lure:2 14=gold_ingot*1 15=gold_ingot*3 16=gold_ingot*1 19=gold_ingot*7 21=gold_ingot*1 22=gold_ingot*1 23=gold_ingot*1 24=gold_ingot*2",
+        ),
+        (
+            3,
+            5,
+            "0=gold_ingot*1 3=gold_ingot*1 5=enchanted_book*1@thorns:2 8=gold_ingot*3 9=gold_ingot*1 10=gold_ingot*3 13=gold_ingot*1 20=gold_ingot*1 22=gold_ingot*4 25=gold_ingot*1",
+        ),
+        (
+            3,
+            7531,
+            "0=gold_ingot*1 1=gold_ingot*1 2=gold_ingot*1 7=gold_ingot*1 11=gold_ingot*1 12=gold_ingot*1 13=gold_ingot*1 17=gold_ingot*1 18=gold_ingot*6 21=enchanted_book*1@impaling:1 22=gold_ingot*5",
+        ),
+        (
+            0,
+            1,
+            "4=gold_ingot*5 8=gold_ingot*5 9=gold_ingot*1 11=gold_ingot*1 13=gold_ingot*1 19=gold_ingot*1 21=gold_ingot*1 22=gold_ingot*1 24=gold_ingot*1",
+        ),
+        (
+            0,
+            5,
+            "2=gold_ingot*2 3=gold_ingot*2 4=gold_ingot*1 8=gold_ingot*4 11=gold_ingot*1 12=gold_ingot*1 17=gold_ingot*4 19=gold_ingot*2 25=gold_ingot*1",
+        ),
+        (
+            0,
+            7531,
+            "0=gold_ingot*1 3=gold_ingot*1 5=gold_ingot*1 6=gold_ingot*1 7=gold_ingot*1 16=gold_ingot*1 17=gold_ingot*1 19=gold_ingot*1 21=gold_ingot*1 24=gold_ingot*1 25=gold_ingot*5",
+        ),
+    ];
+    for (count, seed, expected) in expected {
+        let book = format!(
+            r##"{{"type":"item","name":"book","modifier":[{{"type":"set_count","count":{count}}},
+            {{"type":"enchant_randomly","options":"#on_random_loot"}}]}}"##
+        );
+        let gold = r#"{"type":"item","name":"gold_ingot","modifier":
+            {"type":"set_count","count":{"type":"uniform","min":2,"max":8}}}"#;
+        let json = format!(
+            r#"{{"pools":[{{"rolls":1,"entries":[{book}]}},{{"rolls":4,"entries":[{gold}]}}]}}"#
+        );
+        let tables = LootTables::load(&[("a:t", &json)], &[]);
+        let mut random = LegacyRandom::new(seed);
+        let table = tables.get("a:t").unwrap();
+        let mut filled = table.fill(&Context::default(), (0..27).collect(), &mut random);
+        filled.sort_by_key(|&(slot, _)| slot);
+        let filled: Vec<String> = filled.iter().map(written).collect();
+        assert_eq!(filled.join(" "), expected, "{count} {seed}");
+    }
+}
