@@ -15,6 +15,7 @@ use super::{Inventory, MAIN_SLOTS, OFFHAND, SLOTS, Slot, Stack};
 
 mod container;
 mod crafting;
+mod grindstone;
 mod loom;
 mod smithing;
 mod stonecutter;
@@ -320,6 +321,8 @@ impl Inventory {
             smithing::index(menu)
         } else if let Some(Bench::Loom(_)) = self.bench {
             loom::index(menu)
+        } else if let Some(Bench::Grindstone { .. }) = self.bench {
+            grindstone::index(menu)
         } else if self.bench.is_some() {
             table_index(menu)
         } else {
@@ -415,7 +418,14 @@ impl Inventory {
             Some(place @ 0..loom::RESULT) if slot < ALL => loom::takes(place, stack),
             _ => true,
         };
-        !self.fixed(slot) && grid_of(slot).is_none() && fits && furnace && smithed && woven
+        let ground = !GRIDS[crafting::GRIND].cells.contains(&slot) || grindstone::takes(stack);
+        !self.fixed(slot)
+            && grid_of(slot).is_none()
+            && fits
+            && furnace
+            && smithed
+            && woven
+            && ground
     }
 
     fn may_pickup(&self, slot: usize, who: Clicker) -> bool {
@@ -626,6 +636,13 @@ impl Inventory {
                 _ if let Some(place) = self.loom_input(&moving) => place..place + 1,
                 loom::STORAGE..loom::HOTBAR => loom::HOTBAR..loom::SLOTS,
                 _ => loom::STORAGE..loom::HOTBAR,
+            },
+            // `GrindstoneMenu.quickMoveStack`: into the inputs while one is empty.
+            _ if let Some(Bench::Grindstone { .. }) = self.bench => match menu {
+                0..grindstone::STORAGE => grindstone::STORAGE..grindstone::SLOTS,
+                _ if !self.grinding() => 0..grindstone::INPUTS,
+                grindstone::STORAGE..grindstone::HOTBAR => grindstone::HOTBAR..grindstone::SLOTS,
+                _ => grindstone::STORAGE..grindstone::HOTBAR,
             },
             _ if table && menu >= TABLE_STORAGE => 1..TABLE_STORAGE,
             _ if table => TABLE_STORAGE..MENU_SLOTS,
