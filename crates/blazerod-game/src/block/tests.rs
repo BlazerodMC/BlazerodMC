@@ -554,7 +554,14 @@ fn growing_blocks_tick_at_random_as_vanilla_does() {
         let world = Lit(light.parse().unwrap(), World::with(&cells));
         let state = world.block_state(0, 64, 0).unwrap();
         let mut random = LegacyRandom::new(seed.parse().unwrap());
-        let ours = random_tick(&world, HEIGHTS, [0, 64, 0], state, &mut random, false);
+        let ours = random_tick(
+            &world,
+            HEIGHTS,
+            [0, 64, 0],
+            state,
+            &mut random,
+            Sky::default(),
+        );
         if ours != self::cells(writes) {
             differences.push(format!("{state:?} {line:.20}: {ours:?} not {writes}"));
         }
@@ -627,7 +634,14 @@ fn kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does() {
         let mut random = LegacyRandom::new(seed.parse().unwrap());
         // A grown head does not tick at random at all.
         let ours = match state.random_ticks() {
-            true => random_tick(&world, HEIGHTS, [0, 64, 0], state, &mut random, false),
+            true => random_tick(
+                &world,
+                HEIGHTS,
+                [0, 64, 0],
+                state,
+                &mut random,
+                Sky::default(),
+            ),
             false => Vec::new(),
         };
         if ours != cells(writes) {
@@ -660,7 +674,14 @@ fn a_vine_at_the_top_of_the_world_spreads_downwards() {
             continue;
         }
         let mut random = LegacyRandom::new(seed);
-        let writes = random_tick(&world, -64..=64, [0, 64, 0], vine, &mut random, false);
+        let writes = random_tick(
+            &world,
+            -64..=64,
+            [0, 64, 0],
+            vine,
+            &mut random,
+            Sky::default(),
+        );
         upwards += 1;
         below += u32::from(writes.iter().any(|write| write.0 == [0, 63, 0]));
     }
@@ -698,7 +719,14 @@ fn a_vine_four_blocks_away_counts_in_the_crowd() {
         // `EAST`.
         let spread = seeds_towards(5).filter(|&seed| {
             let mut random = LegacyRandom::new(seed);
-            let writes = random_tick(&world, -64..=128, [0, 64, 0], vine, &mut random, false);
+            let writes = random_tick(
+                &world,
+                -64..=128,
+                [0, 64, 0],
+                vine,
+                &mut random,
+                Sky::default(),
+            );
             !writes.is_empty()
         });
         spread.count()
@@ -718,7 +746,14 @@ fn a_vine_at_the_bottom_of_the_world_draws_nothing_downwards() {
     // `DOWN`.
     for seed in seeds_towards(0).take(20) {
         let mut random = LegacyRandom::new(seed);
-        let writes = random_tick(&world, -64..=64, [0, -64, 0], vine, &mut random, false);
+        let writes = random_tick(
+            &world,
+            -64..=64,
+            [0, -64, 0],
+            vine,
+            &mut random,
+            Sky::default(),
+        );
         assert!(writes.is_empty(), "{writes:?}");
         let mut expected = LegacyRandom::new(seed);
         expected.next_int_bounded(4);
@@ -891,7 +926,14 @@ fn ice_snow_and_nylium_change_at_their_thresholds() {
         let cells = [([0, 64, 0], state), ([0, 65, 0], over.default_state())];
         let world = Glow(light, World::with(&cells));
         let mut random = LegacyRandom::new(1);
-        let writes = random_tick(&world, HEIGHTS, [0, 64, 0], state, &mut random, false);
+        let writes = random_tick(
+            &world,
+            HEIGHTS,
+            [0, 64, 0],
+            state,
+            &mut random,
+            Sky::default(),
+        );
         writes.first().map(|&(_, new, _)| new.block())
     };
     let ice = Block::ICE.default_state();
@@ -1181,7 +1223,14 @@ fn bamboo_at_the_build_height_draws_and_moves_its_leaves() {
         let seed = (0..).find(|&seed| LegacyRandom::new(seed).next_int_bounded(3) == 0);
         let mut random = LegacyRandom::new(seed.expect("seed"));
         let mut expected = random.clone();
-        let writes = random_tick(&world, HEIGHTS, [0, top, 0], cells[0].1, &mut random, false);
+        let writes = random_tick(
+            &world,
+            HEIGHTS,
+            [0, top, 0],
+            cells[0].1,
+            &mut random,
+            Sky::default(),
+        );
         let moved: Vec<_> = writes.iter().map(|&(at, ..)| at[1]).collect();
         assert_eq!(moved, [top - 1, top - 2], "{height}");
         expected.next_int_bounded(3);
@@ -1347,4 +1396,38 @@ fn fires_among_random_blocks_keep_their_writes_and_draws() {
         hash = fnv(world.log, &format!("r{};", random.next_int()));
     }
     assert_eq!(hash, 0xc03b_9383_3d60_90c4, "{hash:#x}");
+}
+
+/// Open sky, and a lamp of the light given.
+struct Lamp(u8, World);
+
+impl BlockView for Lamp {
+    fn block_state(&self, x: i32, y: i32, z: i32) -> Option<BlockState> {
+        self.1.block_state(x, y, z)
+    }
+
+    fn block_light(&self, _: i32, _: i32, _: i32) -> u8 {
+        self.0
+    }
+}
+
+#[test]
+fn a_lamp_lets_grass_spread_at_night() {
+    let grass = Block::GRASS_BLOCK.default_state();
+    let cells = [
+        ([0, 64, 0], grass),
+        ([1, 64, 0], Block::DIRT.default_state()),
+    ];
+    let night = Sky {
+        darken: 11,
+        ..Sky::default()
+    };
+    for (lamp, spreads) in [(8, false), (9, true)] {
+        let world = Lamp(lamp, World::with(&cells));
+        let mut random = LegacyRandom::new(1);
+        let spread = (0..200).any(|_| {
+            !random_tick(&world, HEIGHTS, [0, 64, 0], grass, &mut random, night).is_empty()
+        });
+        assert_eq!(spread, spreads, "{lamp}");
+    }
 }
