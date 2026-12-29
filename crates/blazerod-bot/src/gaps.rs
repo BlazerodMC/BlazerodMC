@@ -36,13 +36,12 @@ pub(crate) fn packets(name: &str, theirs: &[String], ours: &[String]) -> Option<
         // The locator bar.
         "waypoint" => none.then_some(107),
         "update_advancements" => none.then_some(51),
-        // We send the recipes of the stonecutter without the sets of accepted items, as many
-        // times as vanilla sends both.
-        "update_recipes" => (!none
-            && theirs.len() == ours.len()
-            && all(theirs, "NOT DECODED")
-            && all(ours, "item_sets: Nothing, stonecutter_recipes: "))
-        .then_some(103),
+        // We send the recipes of the stonecutter and the sets of the smithing table only, as many
+        // times as vanilla sends all of its sets.
+        "update_recipes" => {
+            (!none && theirs.len() == ours.len() && all(ours, "minecraft:smithing_template"))
+                .then_some(103)
+        }
         // Vanilla sends the entries of the recipes already unlocked, which the bot does not decode:
         // after our empty packet for a new player, in its place for a returning one.
         "recipe_book_add" => {
@@ -90,8 +89,7 @@ mod tests {
     const BOOK: &str = "A play recipe_book_add R { entries: Nothing, replace: true }";
     const ENTRIES: &str = "A play recipe_book_add NOT DECODED (TooLong), 171 bytes, hash 2";
     const RECIPES: &str = "A play update_recipes NOT DECODED (TooLong), 900 bytes, hash 3";
-    const NO_RECIPES: &str =
-        "A play update_recipes U { item_sets: Nothing, stonecutter_recipes: List([]) }";
+    const NO_RECIPES: &str = "A play update_recipes U { item_sets: List([(\"minecraft:smithing_template\", List([]))]) }";
 
     fn health(saturation: &str) -> String {
         format!("A play set_health S {{ health: 20.0, saturation: {saturation} }}")

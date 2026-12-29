@@ -580,8 +580,8 @@
 | ITM-0576 | Banner duplication (max 6 patterns, same color) | world/item/crafting/BannerDuplicateRecipe.java matches | #99 | todo | | |
 | ITM-0577 | Tipped arrows from a potion surrounded by 8 items | world/item/crafting/ImbueRecipe.java assemble | #99 | todo | | |
 | ITM-0578 | Transmutation keeping components, variable material count | world/item/crafting/TransmuteRecipe.java matches | #99 | todo | | |
-| ITM-0579 | Armor trim at the smithing table, refused if identical | world/item/crafting/SmithingTrimRecipe.java applyTrim | #99 | todo | | |
-| ITM-0580 | Netherite upgrade keeping components | world/item/crafting/SmithingTransformRecipe.java assemble | #99 | todo | | |
+| ITM-0579 | Armor trim at the smithing table, refused if identical | world/item/crafting/SmithingTrimRecipe.java applyTrim | #99 | done | #PR | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles`, `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error` |
+| ITM-0580 | Netherite upgrade keeping components | world/item/crafting/SmithingTransformRecipe.java assemble | #99 | done | #PR | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles` |
 | ITM-0581 | Trade price: demand × multiplier plus special price, clamped to the stack | world/item/trading/MerchantOffer.java getModifiedCostCount | #99 | todo | | |
 | ITM-0582 | Demand update on restocking | world/item/trading/MerchantOffer.java updateDemand | #99 | todo | | |
 | ITM-0583 | Offer exhausted after max_uses, satisfied by two costs | world/item/trading/MerchantOffer.java satisfiedBy | #99 | todo | | |

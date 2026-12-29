@@ -64,6 +64,25 @@ pub struct StonecuttingRecipe {
     pub count: u8,
 }
 
+/// A recipe of the smithing table (`SmithingRecipe`), in [`SMITHING`] in vanilla's order.
+#[derive(Debug)]
+pub struct SmithingRecipe {
+    pub name: &'static str,
+    pub template: Ingredient,
+    pub base: Ingredient,
+    pub addition: Ingredient,
+    pub output: SmithingOutput,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum SmithingOutput {
+    /// `SmithingTransformRecipe`: `count` of `item`, with the components of the base.
+    Transform { item: Item, count: u8 },
+    /// `SmithingTrimRecipe`: the base trimmed with this entry of the `trim_pattern` registry and
+    /// the material of the addition.
+    Trim { pattern: &'static str },
+}
+
 /// The ticks of the `burn_time` provider `name` in a furnace, or with `fast_cooking` in a blast
 /// furnace or a smoker. `None`: not one of the fuel providers.
 #[must_use]

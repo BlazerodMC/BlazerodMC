@@ -2,12 +2,12 @@
 //! the hotbar from 29.
 
 use blazerod_data::{Block, Item};
+use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::UpdateRecipes;
 use blazerod_protocol::play::serverbound::ContainerInput::{
     self, Pickup, PickupAll, QuickCraft, QuickMove, Swap, Throw,
 };
-use blazerod_protocol::play::{Clientbound, clientbound::Nothing};
-use blazerod_protocol::{Encode, VarInt};
+use blazerod_protocol::{Encode, List, VarInt};
 use blazerod_world::save::GameType;
 
 use super::tests::{inventory, use_block, window};
@@ -115,7 +115,7 @@ fn told(game: &mut Game, id: i32) -> (Vec<i16>, usize) {
 #[test]
 fn the_recipes_sent_are_the_bytes_vanilla_sends() {
     let packet = UpdateRecipes {
-        item_sets: Nothing,
+        item_sets: List(Vec::new()),
         stonecutter_recipes: recipes_sent(),
     };
     let mut bytes = Vec::new();
@@ -200,10 +200,7 @@ fn only_another_item_loses_the_choice() {
     left(&mut game, id, INPUT);
     assert_eq!(at(&game, id, INPUT), Some(("andesite", 1)));
     assert_eq!(at(&game, id, RESULT), None);
-    assert_eq!(
-        game.players[&id].player.inventory().selected_recipe(),
-        Some(-1)
-    );
+    assert_eq!(game.players[&id].player.inventory().data_slot(), Some(-1));
 }
 
 #[test]
