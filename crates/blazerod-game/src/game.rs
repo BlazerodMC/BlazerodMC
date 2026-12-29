@@ -293,6 +293,9 @@ struct Playing {
     ticks: u32,
     /// `receivedPositionThisTick`: one position per client tick.
     moved_this_tick: bool,
+    /// `lastKnownClientMovement`: how far the latest accepted movement went, nothing after a tick
+    /// without one.
+    known_movement: [f64; 3],
     using: Option<eating::Using>,
     /// The hand of a use which takes no time, for [`Game::eat_at_once`].
     eats_at_once: Option<bool>,
@@ -609,7 +612,9 @@ impl Playing {
                 self.death.requested |= action == 0 && self.player.health <= 0.0;
             }
             Input::TickEnd => {
-                self.moved_this_tick = false;
+                if !std::mem::take(&mut self.moved_this_tick) {
+                    self.known_movement = [0.0; 3];
+                }
                 self.originals.end_tick();
             }
             Input::Latency(latency) => self.latency = latency,
@@ -944,6 +949,7 @@ impl Game {
             eats_at_once: None,
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
+            known_movement: [0.0; 3],
             tosses: Vec::new(),
             equip_sounds: Vec::new(),
             vitals: None,

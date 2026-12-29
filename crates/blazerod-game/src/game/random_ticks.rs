@@ -154,9 +154,12 @@ impl Game {
         // Of what a random tick reads, only farmland reads the rain.
         let farmland = state.block().random_tick() == "FarmlandBlock";
         let rained_above = farmland && self.is_raining_at([pos[0], pos[1] + 1, pos[2]]);
+        let sky = block::Sky {
+            rained_above,
+            darken: self.sky_darken(),
+        };
         let random = &mut self.loot.level;
-        let mut writes =
-            block::random_tick(&self.chunks, heights, pos, state, random, rained_above);
+        let mut writes = block::random_tick(&self.chunks, heights, pos, state, random, sky);
         match state.block().random_tick() {
             // `dropResources`, then `removeBlock`: decayed leaves make no particles.
             "LeavesBlock" => self.drop_decayed(pos, state),

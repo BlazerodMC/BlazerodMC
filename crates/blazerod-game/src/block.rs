@@ -59,7 +59,7 @@ pub(crate) fn fire_at(
 }
 
 pub(crate) use fire::place as place_fire;
-pub(crate) use random::random_tick;
+pub(crate) use random::{Sky, light_now, random_tick};
 
 /// The age a body turned into a head draws.
 pub(crate) fn aged_head(
