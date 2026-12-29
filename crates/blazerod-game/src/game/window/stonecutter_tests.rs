@@ -351,3 +351,21 @@ fn the_off_hand_places_its_block_against_a_stonecutter() {
     let above = game.chunks.block_state(x, y + 1, z);
     assert_eq!(above.map(|state| state.block()), Some(Block::STONE));
 }
+
+/// `handleContainerButtonClick` asks `stillValid`: the window is only closed by the next tick.
+#[test]
+fn a_button_of_a_window_no_longer_valid_is_ignored() {
+    for broken in [true, false] {
+        let (mut game, id) = survival(&[(9, "minecraft:stone", 1)]);
+        shift(&mut game, id, STORAGE);
+        if broken {
+            let air = Block::AIR.default_state();
+            game.chunks.change_block(CUTTER, air, UPDATE_ALL);
+        } else {
+            game.players.get_mut(&id).unwrap().player.position[0] += 20.0;
+        }
+        press(&mut game, id, BRICKS);
+        assert_ne!(window(&game, id), 0, "{broken}");
+        assert_eq!(at(&game, id, RESULT), None, "{broken}");
+    }
+}
