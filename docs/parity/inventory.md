@@ -25,7 +25,7 @@
 | INV-0021 | `loom` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0022 | `merchant` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0023 | `shulker_box` menu | reports/registries.json (menu) | #71 | todo | | |
-| INV-0024 | `smithing` menu | reports/registries.json (menu) | #71 | done | #PR | `game::window::smithing_tests::a_right_click_opens_the_table_without_an_error` |
+| INV-0024 | `smithing` menu | reports/registries.json (menu) | #71 | done | #760 | `game::window::smithing_tests::a_right_click_opens_the_table_without_an_error` |
 | INV-0025 | `smoker` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0026 | `stonecutter` menu | reports/registries.json (menu) | #71 | done | #748 | `game::window::stonecutter_tests::a_right_click_opens_the_stonecutter_and_says_nothing_is_chosen` |
 | INV-0027 | Container click: menu ID, validity, slot index; spectator or dead = resynchronization | server/network/ServerGamePacketListenerImpl.java handleContainerClick | #71 | done | #404 | `game::visibility::tests::equipment::only_a_click_vanilla_answers_is_answered` |
@@ -80,7 +80,7 @@
 | INV-0076 | Grindstone: removal of non-curse enchantments, +5% repair, XP given back | world/inventory/GrindstoneMenu.java computeResult | #74 | todo | | |
 | INV-0077 | Enchanting table: bookshelves, per-player seed, 3 offers and clue | world/inventory/EnchantmentMenu.java slotsChanged | #74 | todo | | |
 | INV-0078 | Enchanting table: payment in lapis and levels, enchanted book, new seed | world/inventory/EnchantmentMenu.java clickMenuButton | #74 | todo | | |
-| INV-0079 | Smithing table: template, base, addition; recipe error signal | world/inventory/SmithingMenu.java createResult | #75 | done | #PR | `game::window::smithing_tests::each_input_takes_only_what_a_recipe_has_there`, `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error` |
+| INV-0079 | Smithing table: template, base, addition; recipe error signal | world/inventory/SmithingMenu.java createResult | #75 | done | #760 | `game::window::smithing_tests::each_input_takes_only_what_a_recipe_has_there`, `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error` |
 | INV-0080 | Stonecutter: list of recipes according to the input and selection by button | world/inventory/StonecutterMenu.java clickMenuButton | #75 | done | #748 | `game::window::stonecutter_tests::a_button_gives_the_result_and_taking_it_uses_one_input`, `game::window::stonecutter_tests::a_button_without_a_recipe_or_a_window_changes_nothing` |
 | INV-0081 | Loom: patterns, limit of 6 layers, pattern items | world/inventory/LoomMenu.java slotsChanged | #75 | todo | | |
 | INV-0082 | Cartography table: enlarge, lock, duplicate a map | world/inventory/CartographyTableMenu.java setupResultSlot | #73 | todo | | |
