@@ -3,7 +3,7 @@
 use blazerod_data::{Aabb, Block, BlockState, Fluid, properties};
 
 use crate::block::Direction;
-use crate::collision::{BlockView, outline_offset};
+use crate::collision::{BlockView, offset, outline_offset};
 
 pub(crate) struct Hit {
     pub pos: [i32; 3],
@@ -18,6 +18,36 @@ pub(crate) fn clip<V: BlockView>(
     to: [f64; 3],
     sources: bool,
 ) -> Option<Hit> {
+    let meets = |cell| meets(view, cell, from, to, sources);
+    walk(from, to, meets).map(|(pos, face)| Hit { pos, face })
+}
+
+/// How far along the line from `from` to `to` the first collision shape is met, from 0 to 1
+/// (`ClipContext.Block.COLLIDER`).
+pub(crate) fn clip_colliders<V: BlockView>(view: &V, from: [f64; 3], to: [f64; 3]) -> Option<f64> {
+    let meets = |cell @ [x, y, z]: [i32; 3]| {
+        let state = view.block_state(x, y, z)?;
+        let by = offset(state, x, z);
+        let boxes = state.collision_shape().iter().map(|b| moved(*b, by));
+        clip_shape(boxes, cell, from, to).map(|hit| hit.0)
+    };
+    walk(from, to, meets).map(|hit| hit.1)
+}
+
+/// How far along the line from `from` to `to` the box from `min` to `max` is met (`AABB.clip`).
+pub(crate) fn clip_box(min: [f64; 3], max: [f64; 3], from: [f64; 3], to: [f64; 3]) -> Option<f64> {
+    let [a, b, c] = min;
+    let [d, e, f] = max;
+    let one = std::iter::once([a, b, c, d, e, f]);
+    clip_shape(one, [0; 3], from, to).map(|hit| hit.0)
+}
+
+/// The cells the line crosses, in order, until `meets` finds something in one.
+fn walk<T>(
+    from: [f64; 3],
+    to: [f64; 3],
+    mut meets: impl FnMut([i32; 3]) -> Option<T>,
+) -> Option<([i32; 3], T)> {
     if from == to {
         return None;
     }
@@ -37,8 +67,8 @@ pub(crate) fn clip<V: BlockView>(
         delta[i] * if step[i] > 0 { 1.0 - into } else { into }
     });
     loop {
-        if let Some(face) = meets(view, cell, from, to, sources) {
-            return Some(Hit { pos: cell, face });
+        if let Some(found) = meets(cell) {
+            return Some((cell, found));
         }
         if next.iter().all(|&t| t > 1.0) {
             return None;
@@ -54,6 +84,15 @@ pub(crate) fn clip<V: BlockView>(
     }
 }
 
+/// The box `b` of a shape, moved by the offset of its block.
+fn moved(mut b: Aabb, by: [f64; 3]) -> Aabb {
+    for axis in 0..3 {
+        b[axis] += by[axis];
+        b[axis + 3] += by[axis];
+    }
+    b
+}
+
 /// The face by which the line meets what `cell` holds: the block before its fluid on a tie.
 fn meets<V: BlockView>(
     view: &V,
@@ -65,14 +104,7 @@ fn meets<V: BlockView>(
     let [x, y, z] = cell;
     let state = view.block_state(x, y, z)?;
     let by = outline_offset(state, x, z);
-    let boxes = state.outline_shape().iter().map(|b| {
-        let mut b: Aabb = *b;
-        for axis in 0..3 {
-            b[axis] += by[axis];
-            b[axis + 3] += by[axis];
-        }
-        b
-    });
+    let boxes = state.outline_shape().iter().map(|b| moved(*b, by));
     let mut block = clip_shape(boxes, cell, from, to);
     // `clipWithInteractionOverride`: some blocks give the face of another shape, met sooner.
     if let Some((far, face)) = &mut block

@@ -1,8 +1,10 @@
-use blazerod_data::{MobEffect, ParticleType, SoundEvent};
+use blazerod_data::{Block, MobEffect, ParticleType, SoundEvent};
 use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::entity::SwingKind;
 use blazerod_protocol::play::serverbound::{PlayerActionKind, PlayerCommandAction};
+use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
 use super::*;
@@ -594,8 +596,9 @@ fn a_hit_while_falling_is_critical() {
     let told = packets(&mut game, victim);
     let crit = id_of(SoundEvent::ENTITY_PLAYER_ATTACK_CRIT);
     assert_eq!(sounds(&told), [crit]);
-    assert_eq!(flashes(&told), [(victim, 1)]);
     assert_eq!(flashes(&packets(&mut game, attacker)), [(victim, 1)]);
+    // Who does not see the attacker sees no flash, the one hit included.
+    assert_eq!(flashes(&told), []);
 }
 
 #[test]
@@ -749,6 +752,158 @@ fn the_known_movement_is_that_of_the_latest_tick() {
     assert_eq!(game.players[&attacker].known_movement, [0.0; 3]);
 }
 
+const SPEAR: &str = r#"{id:"minecraft:iron_spear",count:1}"#;
+
+fn jab(game: &mut Game, id: i32) {
+    let stab = Input::Action {
+        action: PlayerActionKind::Stab,
+        position: BlockPos { x: 0, y: 0, z: 0 },
+        face: 0,
+        sequence: 0,
+    };
+    game.input(id, stab).unwrap();
+    advance(game, &[]);
+}
+
+/// The swings the packets show: who, how and for how long.
+fn swings(packets: &[Clientbound]) -> Vec<(i32, SwingKind, i32)> {
+    let swing = |p: &Clientbound| match p {
+        Clientbound::SwingAnimation(swing) => {
+            Some((swing.entity_id.0, swing.kind, swing.duration.0))
+        }
+        _ => None,
+    };
+    packets.iter().filter_map(swing).collect()
+}
+
+/// A player with a spear and two others in line, farther than a bare hand reaches. The one who
+/// jabs is the second to join: the first one sees them.
+fn spear_line() -> (Game, i32, i32, i32) {
+    let (mut game, near, jabber) = duel();
+    let far = arrive(&mut game, GameType::Survival, 3);
+    give(&mut game, jabber, 0, SPEAR);
+    ticks(&mut game, 30);
+    place(&mut game, jabber, SPAWN, -90.0);
+    place(&mut game, near, [3.5, FLOOR, 0.5], 0.0);
+    place(&mut game, far, [4.5, FLOOR, 0.5], 0.0);
+    packets(&mut game, jabber);
+    packets(&mut game, near);
+    (game, jabber, near, far)
+}
+
+#[test]
+fn a_spear_jabs_through_everyone_in_line() {
+    let (mut game, attacker, near, far) = spear_line();
+    jab(&mut game, attacker);
+    let lost = [health(&game, near), health(&game, far)];
+    assert!(lost.iter().all(|&left| left < 18.0), "{lost:?}");
+    let told = packets(&mut game, near);
+    assert_eq!(swings(&told), [(attacker, SwingKind::Stab, 19)]);
+    let use_sound = id_of(SoundEvent::ITEM_SPEAR_ATTACK);
+    let hit_sound = id_of(SoundEvent::ITEM_SPEAR_HIT);
+    let heard = sounds(&told);
+    assert!(heard.contains(&hit_sound) && heard.contains(&use_sound));
+    // The client of the attacker has played the jab itself.
+    let told = packets(&mut game, attacker);
+    assert!(swings(&told).is_empty());
+    let heard = sounds(&told);
+    assert!(heard.contains(&hit_sound) && !heard.contains(&use_sound));
+    // Each hit costs, the spear wears by both, and the charge starts over.
+    assert_eq!(game.players[&attacker].player.exhaustion, 0.2);
+    assert_eq!(game.players[&attacker].charge.ticks, 1);
+    match &game.players[&attacker].player.inventory().slots[0] {
+        Slot::Stack(stack) => assert_eq!(stack.durability().unwrap().0, 2),
+        _ => panic!("empty"),
+    }
+}
+
+#[test]
+fn a_jab_stops_at_its_range_and_at_what_it_cannot_reach() {
+    // Nearer than two blocks, beyond four and a half, beside the line.
+    for at in [[1.6, FLOOR, 0.5], [6.0, FLOOR, 0.5], [3.5, FLOOR, 1.5]] {
+        let (mut game, attacker, near, far) = spear_line();
+        place(&mut game, near, at, 0.0);
+        place(&mut game, far, at, 0.0);
+        jab(&mut game, attacker);
+        assert_eq!(health(&game, near), 20.0, "{at:?}");
+    }
+    // Looking away.
+    let (mut game, attacker, near, _) = spear_line();
+    game.players.get_mut(&attacker).unwrap().player.yaw = 90.0;
+    jab(&mut game, attacker);
+    assert_eq!(health(&game, near), 20.0);
+    // Within the margin of the box.
+    let (mut game, attacker, near, _) = spear_line();
+    place(&mut game, near, [3.5, FLOOR, 0.9], 0.0);
+    jab(&mut game, attacker);
+    assert!(health(&game, near) < 20.0);
+    // Forward movement lengthens the reach.
+    let (mut game, attacker, near, _) = spear_line();
+    place(&mut game, near, [6.0, FLOOR, 0.5], 0.0);
+    game.players.get_mut(&attacker).unwrap().known_movement = [1.0, 0.0, 0.0];
+    jab(&mut game, attacker);
+    assert!(health(&game, near) < 20.0);
+}
+
+#[test]
+fn a_wall_stops_a_jab() {
+    let (mut game, attacker, near, _) = spear_line();
+    for y in [FLOOR as i32, FLOOR as i32 + 1] {
+        let chunk = ChunkPos { x: 0, z: 0 };
+        game.set_block(chunk, (2, y, 0), Block::STONE.default_state());
+    }
+    jab(&mut game, attacker);
+    assert_eq!(health(&game, near), 20.0);
+}
+
+#[test]
+fn a_jab_needs_a_charged_spear_and_pvp() {
+    let (mut game, attacker, near, _) = spear_line();
+    game.players.get_mut(&attacker).unwrap().charge.reset();
+    jab(&mut game, attacker);
+    assert_eq!(health(&game, near), 20.0);
+    let (mut game, attacker, near, _) = spear_line();
+    game.game_rules.values.pvp = false;
+    jab(&mut game, attacker);
+    assert_eq!(health(&game, near), 20.0);
+    // Anything else does not jab.
+    let (mut game, attacker, victim) = duel();
+    give(&mut game, attacker, 0, SWORD);
+    ticks(&mut game, 30);
+    jab(&mut game, attacker);
+    assert_eq!(health(&game, victim), 20.0);
+}
+
+#[test]
+fn a_punch_swings_as_its_item_says() {
+    let cases = [
+        (SPEAR, SwingKind::Stab, 19),
+        (SWORD, SwingKind::Whack, 6),
+        (
+            r#"{id:"minecraft:stick",count:1,components:{"minecraft:attack_animation":{type:"none",duration:40}}}"#,
+            SwingKind::None,
+            40,
+        ),
+    ];
+    for (item, kind, duration) in cases {
+        // The first to join sees the second.
+        let (mut game, watcher, puncher) = duel();
+        give(&mut game, puncher, 0, item);
+        ticks(&mut game, 30);
+        packets(&mut game, watcher);
+        game.input(puncher, Input::Punch).unwrap();
+        advance(&mut game, &[]);
+        let told = packets(&mut game, watcher);
+        assert_eq!(swings(&told), [(puncher, kind, duration)], "{item}");
+        // No other swing for half of its duration.
+        ticks(&mut game, duration as usize / 2 - 2);
+        packets(&mut game, watcher);
+        game.input(puncher, Input::Punch).unwrap();
+        advance(&mut game, &[]);
+        assert!(swings(&packets(&mut game, watcher)).is_empty(), "{item}");
+    }
+}
+
 #[test]
 fn the_knockback_of_a_hit_is_the_32_bit_one_of_vanilla() {
     let (mut game, _, victim) = duel();
@@ -757,4 +912,147 @@ fn the_knockback_of_a_hit_is_the_32_bit_one_of_vanilla() {
     let thrown = game.players[&victim].body.velocity;
     // Sideways as widened, upward held by a 64 bit bound.
     assert_eq!(thrown, [f64::from(0.4_f32), 0.4, 0.0]);
+}
+
+#[test]
+fn the_flash_of_a_critical_hit_goes_to_those_who_see_the_attacker() {
+    // The first to join sees the second, who does not see them.
+    let (mut game, watcher, puncher) = duel();
+    place(&mut game, puncher, SPAWN, -90.0);
+    place(&mut game, watcher, EAST, 0.0);
+    falling(&mut game, puncher);
+    packets(&mut game, watcher);
+    packets(&mut game, puncher);
+    attack(&mut game, puncher, watcher);
+    assert_eq!(flashes(&packets(&mut game, watcher)), [(watcher, 1)]);
+    assert_eq!(flashes(&packets(&mut game, puncher)), [(watcher, 1)]);
+}
+
+/// An iron spear with `component` written over its own, as a player file may keep it.
+fn spear_with(component: &str) -> String {
+    format!("{{id:\"minecraft:iron_spear\",count:1,components:{{{component}}}}}")
+}
+
+#[test]
+fn a_stored_reach_out_of_range_leaves_that_of_the_item() {
+    for value in ["1.0e30f", "1.0e7f", "65.0f", "-1.0f", "\"far\""] {
+        let (mut game, attacker, near, _) = spear_line();
+        place(&mut game, near, [6.0, FLOOR, 0.5], 0.0);
+        let range = format!("\"minecraft:attack_range\":{{max_reach:{value}}}");
+        give(&mut game, attacker, 0, &spear_with(&range));
+        ticks(&mut game, 30);
+        jab(&mut game, attacker);
+        // Four blocks and a half, as any iron spear.
+        assert_eq!(health(&game, near), 20.0, "{value}");
+        place(&mut game, near, [3.5, FLOOR, 0.5], 0.0);
+        ticks(&mut game, 30);
+        jab(&mut game, attacker);
+        assert!(health(&game, near) < 20.0, "{value}");
+    }
+}
+
+#[test]
+fn numbers_which_are_not_numbers_are_not_kept() {
+    let item = blazerod_data::Item::from_name("minecraft:iron_spear").unwrap();
+    let own = item.defaults().attack_range;
+    for value in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+        let mut range = Compound::new();
+        range.insert("max_reach", Tag::Float(value));
+        let mut components = Compound::new();
+        components.insert("minecraft:attack_range", Tag::Compound(range));
+        components.insert("minecraft:minimum_attack_charge", Tag::Float(value));
+        let mut raw = Compound::new();
+        raw.insert("components", Tag::Compound(components));
+        let stack = crate::inventory::Stack::new(item, 1, raw);
+        assert_eq!(attack_range(&stack), own, "{value}");
+        assert_eq!(minimum_charge(&stack), 1.0, "{value}");
+    }
+}
+
+#[test]
+fn the_longest_swing_does_not_overflow_under_mining_fatigue() {
+    let (mut game, attacker, _) = duel();
+    let fatigue = Instance {
+        duration: 600,
+        amplifier: 4,
+        ambient: false,
+        visible: true,
+        show_icon: true,
+        hidden: None,
+    };
+    let playing = game.players.get_mut(&attacker).unwrap();
+    playing
+        .player
+        .effects
+        .add(MobEffect::MINING_FATIGUE, fatigue);
+    let animation = "\"minecraft:attack_animation\":{duration:2147483647}";
+    give(&mut game, attacker, 0, &spear_with(animation));
+    game.input(attacker, Input::Punch).unwrap();
+    ticks(&mut game, 3);
+}
+
+#[test]
+fn a_target_nearer_than_the_range_is_not_met_through_the_margin() {
+    // The range starts at 2.5; the box of the near one ends at 2.4375, its margin past it.
+    let range = "\"minecraft:attack_range\":{min_reach:2.0f,max_reach:4.5f,hitbox_margin:0.125f}";
+    for (x, hit) in [(2.1375, false), (2.25, true)] {
+        let (mut game, attacker, near, far) = spear_line();
+        give(&mut game, attacker, 0, &spear_with(range));
+        ticks(&mut game, 30);
+        place(&mut game, near, [x, FLOOR, 0.5], 0.0);
+        place(&mut game, far, [x, FLOOR, 5.5], 0.0);
+        jab(&mut game, attacker);
+        assert_eq!(health(&game, near) < 20.0, hit, "{x}");
+    }
+}
+
+#[test]
+fn a_jab_spares_the_invulnerable() {
+    let (mut game, attacker, near, _) = spear_line();
+    game.players.get_mut(&near).unwrap().player.invulnerable = true;
+    jab(&mut game, attacker);
+    assert_eq!(game.players[&near].body.velocity[0], 0.0, "not pushed");
+    match &game.players[&attacker].player.inventory().slots[0] {
+        // Worn by the far one alone.
+        Slot::Stack(stack) => assert_eq!(stack.durability().unwrap().0, 1),
+        _ => panic!("empty"),
+    }
+}
+
+#[test]
+fn a_spear_which_breaks_on_one_hits_the_next_as_a_bare_hand() {
+    let (mut game, attacker, near, far) = spear_line();
+    give(
+        &mut game,
+        attacker,
+        0,
+        &spear_with("\"minecraft:damage\":249"),
+    );
+    ticks(&mut game, 30);
+    packets(&mut game, near);
+    jab(&mut game, attacker);
+    let slot = &game.players[&attacker].player.inventory().slots[0];
+    assert!(matches!(slot, Slot::Empty), "{slot:?}");
+    let kind = |name| {
+        i32::from(
+            blazerod_data::synced::DAMAGE_TYPE
+                .registry
+                .id(name)
+                .unwrap(),
+        )
+    };
+    let events: Vec<(i32, i32)> = packets(&mut game, near)
+        .iter()
+        .filter_map(|p| match p {
+            Clientbound::DamageEvent(e) => Some((e.entity_id.0, e.source_type.0)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        events,
+        [
+            (near, kind("minecraft:spear")),
+            (far, kind("minecraft:player_attack"))
+        ]
+    );
 }

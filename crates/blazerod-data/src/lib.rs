@@ -535,6 +535,19 @@ pub struct ItemDefaults {
     pub weapon_damage: Option<u32>,
     /// `attack_range`.
     pub attack_range: Option<AttackRange>,
+    /// `piercing_weapon`.
+    pub piercing_weapon: Option<PiercingWeapon>,
+    /// The `type` and `duration` of `attack_animation`, for the items whose is not the default.
+    pub attack_animation: Option<(&'static str, u32)>,
+}
+
+/// A weapon which jabs through whoever is in front (`PiercingWeapon`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PiercingWeapon {
+    pub deals_knockback: bool,
+    /// The sound events of a jab and of one which hits.
+    pub sound: Option<&'static str>,
+    pub hit_sound: Option<&'static str>,
 }
 
 /// How far a weapon reaches, in blocks (`AttackRange`).
