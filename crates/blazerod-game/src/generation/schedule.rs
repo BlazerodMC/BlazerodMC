@@ -11,9 +11,10 @@
 //! workers and whichever ends first, as long as no request is given up or hurried: one
 //! which somebody waits at goes, with its decorations, before all that was asked.
 //!
-//! Among what can be done, what is nearest to a player comes first ([`Scheduler::reorder`]).
-//! This chooses between decorations which do not wait for each other, and between fetches,
-//! so it changes no block. One which a nearer one waits for is as urgent as that one.
+//! Among what can be done, the players take turns, and each turn takes what is nearest to
+//! that player ([`Scheduler::reorder`]): one who flies cannot keep the others waiting. This
+//! chooses between decorations which do not wait for each other, and between fetches, so
+//! it changes no block. One which a nearer one waits for is as urgent as that one.
 //!
 //! Nothing walks all that is pending: what can run, what is to be fetched and what is final
 //! are queues, and a result or a request looks only at the 5 x 5 around it.
@@ -63,17 +64,25 @@ impl<C> Default for Slot<C> {
 const FOR_DECORATION: u8 = 0;
 const FOR_REQUEST: u8 = 1;
 
+/// What a chunk is fetched for: the kind, the number of what needs it, and the place
+/// around that.
+type Fetch = (u8, u64, u8);
+
 /// The numbers of requests and decorations start here: those below are of the hurried.
 const NORMAL: u64 = 1 << 62;
+
+/// How soon something is wanted: whose turn it waits for, the nearest player, and its
+/// distance to that player. The hurried wait for no turn: their player is 0.
+type Priority = (u32, u32);
+
+const HURRIED: Priority = (0, 0);
 
 /// A request or a decoration to come.
 #[derive(Debug, Clone, Copy)]
 struct Pending {
     /// Its place among all: of two which touch a chunk, the lower one goes first.
     number: u64,
-    /// How soon it is wanted, the lowest first: 0 if hurried, else 1 and the distance to
-    /// the nearest player.
-    priority: u32,
+    priority: Priority,
 }
 
 /// The unfinished chunks and what is left to do for those wanted.
@@ -87,11 +96,12 @@ pub struct Scheduler<C> {
     requests: HashMap<ChunkPos, Pending>,
     /// Where the players are.
     centers: Vec<ChunkPos>,
+    /// The player whose turn it is.
+    turn: u32,
     /// The decorations which can run now, by priority then number.
-    ready: BTreeMap<(u32, u64), ChunkPos>,
-    /// The chunks to fetch: by priority of what needs it, kind, its number, and place
-    /// around that.
-    fetch: BTreeMap<(u32, u8, u64, u8), ChunkPos>,
+    ready: BTreeMap<(Priority, u64), ChunkPos>,
+    /// The chunks to fetch: by priority of what needs it, then as [`Fetch`].
+    fetch: BTreeMap<(Priority, Fetch), ChunkPos>,
     /// The wanted chunks which are final, by the number of their request.
     done: BTreeMap<u64, ChunkPos>,
     /// How many requests and pending decorations are within 1 of a chunk.
@@ -112,6 +122,7 @@ impl<C> Default for Scheduler<C> {
             running: HashSet::new(),
             requests: HashMap::new(),
             centers: Vec::new(),
+            turn: 1,
             ready: BTreeMap::new(),
             fetch: BTreeMap::new(),
             done: BTreeMap::new(),
@@ -134,15 +145,35 @@ fn around(pos: ChunkPos, radius: i32) -> impl Iterator<Item = ChunkPos> {
 }
 
 /// The priority of what was numbered `number` at `pos`.
-fn priority(centers: &[ChunkPos], pos: ChunkPos, number: u64) -> u32 {
+fn priority(centers: &[ChunkPos], pos: ChunkPos, number: u64) -> Priority {
     if number < NORMAL {
-        return 0;
+        return HURRIED;
     }
-    let distance = centers.iter().map(|center| {
+    let distances = (1..).zip(centers).map(|(player, center)| {
         let x = center.x.abs_diff(pos.x);
-        x.max(center.z.abs_diff(pos.z))
+        (x.max(center.z.abs_diff(pos.z)), player)
     });
-    distance.min().unwrap_or(0).saturating_add(1)
+    let (distance, player) = distances.min().unwrap_or((0, 1));
+    (player, distance)
+}
+
+/// Where a priority stands when it is the turn of `turn`: the hurried, then that player
+/// and those after it, then those before.
+fn standing((player, distance): Priority, turn: u32) -> (bool, bool, u32, u32) {
+    (player != 0, player < turn, player, distance)
+}
+
+/// The key of `queue` which comes first at this turn.
+fn first<K: Copy + Default + Ord>(
+    queue: &BTreeMap<(Priority, K), ChunkPos>,
+    turn: u32,
+) -> Option<(Priority, K)> {
+    let (&first, _) = queue.first_key_value()?;
+    if first.0 == HURRIED {
+        return Some(first);
+    }
+    let mut from_turn = queue.range(((turn, 0), K::default())..);
+    Some(from_turn.next().map_or(first, |(&key, _)| key))
 }
 
 impl<C> Scheduler<C> {
@@ -167,20 +198,20 @@ impl<C> Scheduler<C> {
         let waited = self.decorations.keys().copied().collect();
         self.spread(waited);
         let all = self.decorations.values().chain(self.requests.values());
-        let priorities: HashMap<u64, u32> = all.map(|p| (p.number, p.priority)).collect();
+        let priorities: HashMap<u64, Priority> = all.map(|p| (p.number, p.priority)).collect();
         self.ready = std::mem::take(&mut self.ready)
             .into_iter()
             .map(|((_, number), pos)| ((priorities[&number], number), pos))
             .collect();
         self.fetch = std::mem::take(&mut self.fetch)
             .into_iter()
-            .map(|((_, kind, number, rank), pos)| ((priorities[&number], kind, number, rank), pos))
+            .map(|((_, what), pos)| ((priorities[&what.1], what), pos))
             .collect();
     }
 
-    /// Gives to what each of these decorations waits for at least its priority, and so on.
-    /// Returns those whose priority it raised, with the one they had.
-    fn spread(&mut self, mut from: Vec<ChunkPos>) -> Vec<(ChunkPos, u32)> {
+    /// Gives to what each of these decorations waits for its priority if nearer, and so
+    /// on. Returns those whose priority it raised, with the one they had.
+    fn spread(&mut self, mut from: Vec<ChunkPos>) -> Vec<(ChunkPos, Priority)> {
         let mut raised = Vec::new();
         while let Some(pos) = from.pop() {
             let Some(&by) = self.decorations.get(&pos) else {
@@ -189,7 +220,7 @@ impl<C> Scheduler<C> {
             for near in around(pos, 2) {
                 if let Some(first) = self.decorations.get_mut(&near)
                     && first.number < by.number
-                    && first.priority > by.priority
+                    && first.priority.1 > by.priority.1
                 {
                     raised.push((near, first.priority));
                     first.priority = by.priority;
@@ -201,7 +232,7 @@ impl<C> Scheduler<C> {
     }
 
     /// Moves what is queued for the decoration of `pos` from its `old` priority.
-    fn requeue(&mut self, pos: ChunkPos, old: u32) {
+    fn requeue(&mut self, pos: ChunkPos, old: Priority) {
         let Some(&Pending { number, priority }) = self.decorations.get(&pos) else {
             return;
         };
@@ -209,9 +240,9 @@ impl<C> Scheduler<C> {
             self.ready.insert((priority, number), at);
         }
         for rank in 0..=9 {
-            if let Some(at) = self.fetch.remove(&(old, FOR_DECORATION, number, rank)) {
-                self.fetch
-                    .insert((priority, FOR_DECORATION, number, rank), at);
+            let what = (FOR_DECORATION, number, rank);
+            if let Some(at) = self.fetch.remove(&(old, what)) {
+                self.fetch.insert((priority, what), at);
             }
         }
     }
@@ -228,7 +259,7 @@ impl<C> Scheduler<C> {
             self.requests.insert(pos, Pending { number, priority });
             self.need(pos, true);
             if self.absent(pos) {
-                self.fetch.insert((priority, FOR_REQUEST, number, 0), pos);
+                self.fetch.insert((priority, (FOR_REQUEST, number, 0)), pos);
             }
             for near in around(pos, 1) {
                 let done = self.chunks.get(&near).is_some_and(|slot| slot.decorated);
@@ -251,12 +282,13 @@ impl<C> Scheduler<C> {
             self.hurried += 1;
             let new = Pending {
                 number: self.hurried,
-                priority: 0,
+                priority: HURRIED,
             };
             self.requests.insert(pos, new);
-            let queued = (old.priority, FOR_REQUEST, old.number, 0);
+            let queued = (old.priority, (FOR_REQUEST, old.number, 0));
             if self.fetch.remove(&queued).is_some() {
-                self.fetch.insert((0, FOR_DECORATION, new.number, 0), pos);
+                let what = (FOR_DECORATION, new.number, 0);
+                self.fetch.insert((HURRIED, what), pos);
             }
             if self.done.remove(&old.number).is_some() {
                 self.done.insert(new.number, pos);
@@ -276,14 +308,15 @@ impl<C> Scheduler<C> {
         self.hurried += 1;
         let new = Pending {
             number: self.hurried,
-            priority: 0,
+            priority: HURRIED,
         };
         self.decorations.insert(pos, new);
         self.ready.remove(&(old.priority, old.number));
         for rank in 0..=9 {
-            let queued = (old.priority, FOR_DECORATION, old.number, rank);
+            let queued = (old.priority, (FOR_DECORATION, old.number, rank));
             if let Some(at) = self.fetch.remove(&queued) {
-                self.fetch.insert((0, FOR_DECORATION, new.number, rank), at);
+                let what = (FOR_DECORATION, new.number, rank);
+                self.fetch.insert((HURRIED, what), at);
             }
         }
         for near in around(pos, 2) {
@@ -301,8 +334,8 @@ impl<C> Scheduler<C> {
         for (rank, near) in (1..).zip(around(pos, 1)) {
             if self.absent(near) {
                 let rank = if near == pos { 0 } else { rank };
-                let queued = (priority, FOR_DECORATION, number, rank);
-                self.fetch.insert(queued, near);
+                let what = (FOR_DECORATION, number, rank);
+                self.fetch.insert((priority, what), near);
             }
         }
         self.refresh(pos);
@@ -319,8 +352,8 @@ impl<C> Scheduler<C> {
                 // As in `add`: its own first.
                 let ranked = (1..).zip(around(by, 1)).find(|&(_, near)| near == pos);
                 let rank = ranked.map_or(0, |(rank, _)| if by == pos { 0 } else { rank });
-                let queued = (priority, FOR_DECORATION, number, rank);
-                self.fetch.insert(queued, pos);
+                let what = (FOR_DECORATION, number, rank);
+                self.fetch.insert((priority, what), pos);
                 self.refresh(by);
             }
         }
@@ -353,8 +386,8 @@ impl<C> Scheduler<C> {
             return false;
         };
         self.done.remove(&number);
-        self.fetch.remove(&(priority, FOR_REQUEST, number, 0));
-        self.fetch.remove(&(priority, FOR_DECORATION, number, 0));
+        self.fetch.remove(&(priority, (FOR_REQUEST, number, 0)));
+        self.fetch.remove(&(priority, (FOR_DECORATION, number, 0)));
         self.need(pos, false);
         true
     }
@@ -366,7 +399,8 @@ impl<C> Scheduler<C> {
         };
         self.ready.remove(&(priority, number));
         for rank in 0..=9 {
-            self.fetch.remove(&(priority, FOR_DECORATION, number, rank));
+            self.fetch
+                .remove(&(priority, (FOR_DECORATION, number, rank)));
         }
         self.need(pos, false);
         for near in around(pos, 2) {
@@ -455,26 +489,40 @@ impl<C> Scheduler<C> {
     /// The next thing to do, `None` if nothing can be before a job under way ends or a
     /// chunk is asked for.
     pub fn next_job(&mut self) -> Option<Job<C>> {
-        // A decoration comes before a fetch, unless the fetch is more urgent.
-        let ready = self.ready.first_key_value();
-        let fetch = self.fetch.first_key_value();
-        let fetch_first = fetch
-            .is_some_and(|(&(fetch, ..), _)| ready.is_none_or(|(&(ready, _), _)| fetch < ready));
-        if !fetch_first && let Some(job) = self.next_decoration() {
-            return Some(job);
-        }
-        while let Some((_, pos)) = self.fetch.pop_first() {
-            // Several may need it: the first has had it fetched.
-            if self.absent(pos) {
+        loop {
+            let ready = first(&self.ready, self.turn);
+            let fetch = first(&self.fetch, self.turn);
+            // A decoration comes before a fetch, unless the fetch is more urgent.
+            let fetch = fetch.filter(|&(fetch, _)| {
+                let at = |priority| standing(priority, self.turn);
+                ready.is_none_or(|(ready, _)| at(fetch) < at(ready))
+            });
+            let player = fetch.map(|(priority, _)| priority.0);
+            let player = player.or(ready.map(|(priority, _)| priority.0))?;
+            if let Some(key) = fetch {
+                let pos = self.fetch.remove(&key).expect("first");
+                // Several may need it: the first has had it fetched.
+                if !self.absent(pos) {
+                    continue;
+                }
                 self.change(pos, |slot| slot.out = true);
+                self.pass(player);
                 return Some(Job::Obtain(pos));
             }
+            let pos = self.ready.remove(&ready?).expect("first");
+            self.pass(player);
+            return Some(self.decoration(pos));
         }
-        self.next_decoration()
     }
 
-    fn next_decoration(&mut self) -> Option<Job<C>> {
-        let (_, pos) = self.ready.pop_first()?;
+    /// The turn goes to the player after `player`. The hurried take no turn.
+    fn pass(&mut self, player: u32) {
+        if player > 0 {
+            self.turn = player + 1;
+        }
+    }
+
+    fn decoration(&mut self, pos: ChunkPos) -> Job<C> {
         self.running.insert(pos);
         let mut near = around(pos, 1);
         let chunks = std::array::from_fn(|_| {
@@ -484,7 +532,7 @@ impl<C> Scheduler<C> {
             slot.out = true;
             slot.chunk.take().expect("ready")
         });
-        Some(Job::Decorate(pos, Box::new(chunks)))
+        Job::Decorate(pos, Box::new(chunks))
     }
 
     /// The answer to [`Job::Obtain`]. `decorated`: its features have been run. `sealed`:

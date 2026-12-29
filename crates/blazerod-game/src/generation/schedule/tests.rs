@@ -557,28 +557,37 @@ fn the_chunks_beside_a_player_come_before_a_backlog() {
     // near to the other player.
     let jobs = jobs_until(&mut world, &beside);
     assert!(jobs <= 2 * (25 + 49), "{jobs} jobs");
-    assert!(
-        backlog
-            .iter()
-            .filter(|pos| world.handed.contains_key(pos))
-            .count()
-            <= 9
-    );
+    let handed = |pos: &&ChunkPos| world.handed.contains_key(pos);
+    assert!(backlog.iter().filter(handed).count() <= 30);
 }
 
-/// A chunk which waits for older decorations, asked long before by a player who has left,
-/// does not wait for what is asked elsewhere meanwhile: they are as urgent as it is.
+/// What one player asks near themselves does not keep another from what is farther.
+#[test]
+fn players_take_turns_however_near_the_work_of_one_is() {
+    let mut near = square_at(-16, -16, 33);
+    near.sort_by_key(|p| p.x.abs().max(p.z.abs()));
+    let far = square_at(1030, -1, 3);
+    let mut world = World::default();
+    players_at(&mut world.scheduler, &[at(0, 0), at(1000, 0)]);
+    world.scheduler.request(&near);
+    world.scheduler.request(&far);
+    let jobs = jobs_until(&mut world, &far);
+    assert!(jobs <= 2 * (25 + 49), "{jobs} jobs");
+}
+
+/// A chunk which waits for older decorations, asked long before from farther away, does
+/// not wait for what its player is nearer to meanwhile: they are as urgent as it is.
 #[test]
 fn what_a_near_chunk_waits_for_is_as_urgent_as_it() {
     let line: Vec<_> = (0..31).map(|x| at(x, 0)).collect();
-    let mut elsewhere = square_at(500, 0, 34);
-    elsewhere.sort_by_key(|p| p.x.abs_diff(516).max(p.z.abs_diff(16)));
+    // Beside the line, and touching none of it.
+    let aside = square_at(20, 6, 20);
     let mut world = World::default();
     // Each decoration of the line waits for the two before it.
-    players_at(&mut world.scheduler, &[at(0, 0), at(516, 16)]);
+    players_at(&mut world.scheduler, &[at(0, 0)]);
     world.scheduler.request(&line);
-    world.scheduler.request(&elsewhere);
-    players_at(&mut world.scheduler, &[at(30, 0), at(516, 16)]);
+    world.scheduler.request(&aside);
+    players_at(&mut world.scheduler, &[at(30, 0)]);
     let jobs = jobs_until(&mut world, &line[30..]);
-    assert!(jobs < 500, "{jobs} jobs");
+    assert!(jobs < 400, "{jobs} jobs");
 }
