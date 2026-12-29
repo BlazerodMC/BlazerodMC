@@ -400,7 +400,7 @@ pub(super) fn is_snow(above: BlockState) -> bool {
 }
 
 /// The block has the tag `name`.
-pub(super) fn has_tag(block: Block, name: &str) -> bool {
+pub(crate) fn has_tag(block: Block, name: &str) -> bool {
     synced::TAGS
         .iter()
         .filter(|registry| registry.registry == Block::REGISTRY.name)

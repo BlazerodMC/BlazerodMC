@@ -88,6 +88,7 @@ mod precipitation;
 mod prediction;
 mod random_ticks;
 mod rules;
+mod saplings;
 mod sleeping;
 mod traversal;
 
@@ -340,6 +341,7 @@ struct Playing {
 pub struct Game {
     loot: drops::Loot,
     random_ticks: random_ticks::RandomTicks,
+    trees: saplings::Trees,
     fire_spread_radius: i32,
     /// The game rule `natural_health_regeneration`.
     natural_regeneration: bool,
@@ -695,6 +697,7 @@ impl Game {
         Self {
             loot: drops::Loot::default(),
             random_ticks: random_ticks::RandomTicks::new(0),
+            trees: saplings::Trees::default(),
             fire_spread_radius: fire::SPREAD_RADIUS,
             natural_regeneration: true,
             damage_rules: Default::default(),

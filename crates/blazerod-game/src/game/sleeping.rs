@@ -68,8 +68,21 @@ fn sleep_height(bed: Block) -> f64 {
 impl Game {
     /// `Level.isDarkOutside`: a `skyDarken` of 4 or more, by night or in a storm.
     pub(super) fn is_dark(&self) -> bool {
+        self.sky_darken() >= 4
+    }
+
+    /// `Level.getSkyDarken`: what the night and the weather take off the light of the sky.
+    fn sky_darken(&self) -> u8 {
         let level = self.under_weather(sky_light(self.day_time()));
-        (15.0 - level) as i32 >= 4
+        (15.0 - level) as u8
+    }
+
+    /// `getMaxLocalRawBrightness`: the light at a position as it is at this hour.
+    pub(super) fn brightness_now(&self, [x, y, z]: [i32; 3]) -> u8 {
+        // Where a lamp is brighter than the sky, the second is the whole brightness.
+        let day = self.chunks.brightness(x, y, z);
+        let lamp = self.chunks.block_light(x, y, z);
+        day.saturating_sub(self.sky_darken()).max(lamp)
     }
 
     /// The time of the day clock, apart from the game time once a night is skipped.
