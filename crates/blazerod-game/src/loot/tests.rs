@@ -206,8 +206,8 @@ fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
     // A table is refused for the first thing it uses that is not handled.
     let expected = [
         (
-            "unsupported condition `minecraft:damage_source_properties`",
-            1,
+            "unsupported `enchant_randomly` of what may not be a book",
+            5,
         ),
         ("unsupported condition `minecraft:killed_by_player`", 7),
         (
@@ -216,16 +216,20 @@ fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
         ),
         ("unsupported entity predicate", 3),
         ("unsupported entry `minecraft:loot_table`", 9),
-        ("unsupported function `minecraft:enchant_randomly`", 10),
         ("unsupported function `minecraft:enchant_with_levels`", 6),
         (
             "unsupported function `minecraft:enchanted_count_increase`",
-            39,
+            40,
         ),
-        ("unsupported function `minecraft:exploration_map`", 1),
+        ("unsupported function `minecraft:exploration_map`", 2),
         ("unsupported function `minecraft:furnace_smelt`", 6),
-        ("unsupported function `minecraft:set_damage`", 10),
-        ("unsupported function `minecraft:set_potion`", 10),
+        ("unsupported function `minecraft:set_damage`", 11),
+        ("unsupported function `minecraft:set_instrument`", 1),
+        ("unsupported function `minecraft:set_name`", 1),
+        (
+            "unsupported function `minecraft:set_ominous_bottle_amplifier`",
+            2,
+        ),
         ("unsupported function `minecraft:set_stew_effect`", 3),
         ("unsupported location offset", 1),
     ];

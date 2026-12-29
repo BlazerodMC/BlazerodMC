@@ -23,14 +23,14 @@
 | DAT-0019 | `smithing_transform` recipe | reports/registries.json (recipe_serializer) | #83 | todo | | |
 | DAT-0020 | `smithing_trim` recipe | reports/registries.json (recipe_serializer) | #83 | todo | | |
 | DAT-0021 | `smoking` recipe | reports/registries.json (recipe_serializer) | #83 | todo | | |
-| DAT-0022 | `stonecutting` recipe | reports/registries.json (recipe_serializer) | #83 | todo | | |
+| DAT-0022 | `stonecutting` recipe | reports/registries.json (recipe_serializer) | #83 | done | #748 | `game::window::stonecutter_tests::the_recipes_sent_are_the_bytes_vanilla_sends` |
 | DAT-0023 | `apply_bonus` loot function | reports/registries.json (loot_function_type) | #85 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0024 | `copy_components` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
 | DAT-0025 | `copy_custom_data` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
 | DAT-0026 | `copy_name` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
 | DAT-0027 | `copy_state` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
 | DAT-0028 | `discard` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
-| DAT-0029 | `enchant_randomly` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0029 | `enchant_randomly` loot function | reports/registries.json (loot_function_type) | #85 | wip | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: only with `options`, on a book |
 | DAT-0030 | `enchant_with_levels` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
 | DAT-0031 | `enchanted_count_increase` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
 | DAT-0032 | `exploration_map` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
@@ -59,7 +59,7 @@
 | DAT-0055 | `set_lore` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
 | DAT-0056 | `set_name` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
 | DAT-0057 | `set_ominous_bottle_amplifier` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
-| DAT-0058 | `set_potion` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0058 | `set_potion` loot function | reports/registries.json (loot_function_type) | #86 | done | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them` |
 | DAT-0059 | `set_random_dyes` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
 | DAT-0060 | `set_random_potion` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
 | DAT-0061 | `set_stew_effect` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
@@ -369,7 +369,7 @@
 | DAT-0365 | `smelting` recipe type | reports/registries.json (recipe_type) | #83 | wip | #546 | each_furnace_has_its_recipes, ticks_like_vanilla |
 | DAT-0366 | `smithing` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
 | DAT-0367 | `smoking` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
-| DAT-0368 | `stonecutting` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
+| DAT-0368 | `stonecutting` recipe type | reports/registries.json (recipe_type) | #83 | done | #748 | `game::window::stonecutter_tests::the_recipes_sent_are_the_bytes_vanilla_sends` |
 | DAT-0369 | `minecart_improvements` built-in datapack | data/minecraft/datapacks/minecart_improvements | #238 | todo | | |
 | DAT-0370 | `redstone_experiments` built-in datapack | data/minecraft/datapacks/redstone_experiments | #238 | todo | | |
 | DAT-0371 | `trade_rebalance` built-in datapack | data/minecraft/datapacks/trade_rebalance | #238 | todo | | |
@@ -514,13 +514,13 @@
 | DAT-0510 | Loot table: type (parameter set), pools, table functions, optional random sequence | world/level/storage/loot/LootTable.java getRandomItemsRaw | #89 | todo | | |
 | DAT-0511 | Protection against recursion between tables (warning and stop) | world/level/storage/loot/LootTable.java getRandomItemsRaw | #89 | todo | | |
 | DAT-0512 | Loot stacks split to the maximum size; items from disabled features discarded | world/level/storage/loot/LootTable.java createStackSplitter | #89 | todo | | |
-| DAT-0513 | Container filling: free slots shuffled, stacks split to spread out, warning if overfull | world/level/storage/loot/LootTable.java fill | #89 | todo | | |
+| DAT-0513 | Container filling: free slots shuffled, stacks split to spread out, warning if overfull | world/level/storage/loot/LootTable.java fill | #89 | wip | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: an overfull container is not warned of |
 | DAT-0514 | Pool: conditions then draws = rolls + floor(bonus_rolls x luck) | world/level/storage/loot/LootPool.java addRandomItems | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0515 | Weighted choice of an entry (no random draw if there is only one) | world/level/storage/loot/LootPool.java addRandomItem | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0516 | Effective weight of an entry = max(floor(weight + quality x luck), 0) | world/level/storage/loot/entries/UniformContainerBase.java getWeight | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0517 | Composite entries: alternatives (first successful), group, sequence (stops at the first failure) | world/level/storage/loot/entries/CompositeEntryBase.java expand | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0518 | Nested table, tag (expanded or not), dynamic loot and slot contents entries | world/level/storage/loot/entries/NestedLootTable.java createItemStack | #89 | todo | | |
-| DAT-0519 | Random source: explicit or non-zero seed, otherwise the table's sequence, otherwise the level's random | world/level/storage/loot/LootContext.java create | #89 | todo | | |
+| DAT-0519 | Random source: explicit or non-zero seed, otherwise the table's sequence, otherwise the level's random | world/level/storage/loot/LootContext.java create | #89 | wip | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: seed and sequence; no vector of a table without a sequence |
 | DAT-0520 | RandomSequences: one Xoroshiro128 per identifier, derived from the world seed, the salt and the id | world/RandomSequences.java createSequence | #245 | done | #437 | `loot::block_tests::block_drops_match_vanilla_break_after_break` |
 | DAT-0521 | RandomSequences persisted and marked modified on each draw; reset globally or by id | world/RandomSequences.java get | #245 | todo | | |
 | DAT-0522 | Required/optional context parameters checked per parameter set (36 sets) | world/level/storage/loot/parameters/LootContextParamSets.java register | #89 | todo | | |
@@ -557,7 +557,7 @@
 | DAT-0553 | Smithing table: transformation (components kept) | world/item/crafting/SmithingTransformRecipe.java assemble | #84 | todo | | |
 | DAT-0554 | Smithing: armor trim from the material; same trim = no result | world/item/crafting/SmithingTrimRecipe.java applyTrim | #84 | todo | | |
 | DAT-0555 | Smithing menu: result computation and consumption of the three inputs | world/inventory/SmithingMenu.java createResult | #75 | todo | | |
-| DAT-0556 | Stonecutter: list of recipes according to the input, and selection | world/inventory/StonecutterMenu.java setupRecipeList | #84 | todo | | |
+| DAT-0556 | Stonecutter: list of recipes according to the input, and selection | world/inventory/StonecutterMenu.java setupRecipeList | #84 | done | #748 | `game::window::stonecutter_tests::only_another_item_loses_the_choice`, `game::window::stonecutter_tests::the_recipes_sent_are_the_bytes_vanilla_sends` |
 | DAT-0557 | Furnace: smelting, fuel consumption and remainder (bucket) | world/level/block/entity/AbstractFurnaceBlockEntity.java serverTick | #245 | done | #551 | ticks_like_vanilla, a_furnace_smelts_where_it_stands, the_bucket_of_one_lava_bucket_of_two_drops |
 | DAT-0558 | Furnace: fuel defined by the cooking_fuel component (duration and speed multiplier resolved by context) | world/level/block/entity/AbstractFurnaceBlockEntity.java serverTick | #245 | wip | #551 | ticks_like_vanilla, every_fuel_burns_like_vanilla |
 | DAT-0559 | Furnace: duration = ceil(time/speed), ratio kept on speed change, progress -2/tick when unlit | world/level/block/entity/AbstractFurnaceBlockEntity.java serverTick | #245 | done | #551 | ticks_like_vanilla |

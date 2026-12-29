@@ -27,7 +27,7 @@
 | INV-0023 | `shulker_box` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0024 | `smithing` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0025 | `smoker` menu | reports/registries.json (menu) | #71 | todo | | |
-| INV-0026 | `stonecutter` menu | reports/registries.json (menu) | #71 | todo | | |
+| INV-0026 | `stonecutter` menu | reports/registries.json (menu) | #71 | done | #748 | `game::window::stonecutter_tests::a_right_click_opens_the_stonecutter_and_says_nothing_is_chosen` |
 | INV-0027 | Container click: menu ID, validity, slot index; spectator or dead = resynchronization | server/network/ServerGamePacketListenerImpl.java handleContainerClick | #71 | done | #404 | `game::visibility::tests::equipment::only_a_click_vanilla_answers_is_answered` |
 | INV-0028 | Diverging state ID: full resynchronization, otherwise differential from the client's hashes | server/network/ServerGamePacketListenerImpl.java handleContainerClick | #71 | todo | | |
 | INV-0029 | Creative slot: valid slots 1-45 and stack size, dropping limited by anti-spam | server/network/ServerGamePacketListenerImpl.java handleSetCreativeModeSlot | #71 | todo | | |
@@ -81,7 +81,7 @@
 | INV-0077 | Enchanting table: bookshelves, per-player seed, 3 offers and clue | world/inventory/EnchantmentMenu.java slotsChanged | #74 | todo | | |
 | INV-0078 | Enchanting table: payment in lapis and levels, enchanted book, new seed | world/inventory/EnchantmentMenu.java clickMenuButton | #74 | todo | | |
 | INV-0079 | Smithing table: template, base, addition; recipe error signal | world/inventory/SmithingMenu.java createResult | #75 | todo | | |
-| INV-0080 | Stonecutter: list of recipes according to the input and selection by button | world/inventory/StonecutterMenu.java clickMenuButton | #75 | todo | | |
+| INV-0080 | Stonecutter: list of recipes according to the input and selection by button | world/inventory/StonecutterMenu.java clickMenuButton | #75 | done | #748 | `game::window::stonecutter_tests::a_button_gives_the_result_and_taking_it_uses_one_input`, `game::window::stonecutter_tests::a_button_without_a_recipe_or_a_window_changes_nothing` |
 | INV-0081 | Loom: patterns, limit of 6 layers, pattern items | world/inventory/LoomMenu.java slotsChanged | #75 | todo | | |
 | INV-0082 | Cartography table: enlarge, lock, duplicate a map | world/inventory/CartographyTableMenu.java setupResultSlot | #73 | todo | | |
 | INV-0083 | Furnace / blast furnace / smoker: slots, fuel, synced progress | world/inventory/AbstractFurnaceMenu.java quickMoveStack | #73 | done | #557 | those_who_look_see_the_furnace_work, each_furnace_opens_its_menu_with_its_values |
@@ -123,7 +123,7 @@
 | INV-0119 | Grindstone: identical non-damageable stackables merged in pairs, curses kept | world/inventory/GrindstoneMenu.java mergeItems | #74 | todo | | |
 | INV-0120 | Grindstone: emptied enchanted book converted back into a book and repair cost recomputed | world/inventory/GrindstoneMenu.java removeNonCursesFrom | #74 | todo | | |
 | INV-0121 | Loom: single pattern auto-selected, selection kept between lists, buttons validated | world/inventory/LoomMenu.java slotsChanged | #75 | todo | | |
-| INV-0122 | Stonecutter: selection reset only if the item type changes, sound limited to one per tick | world/inventory/StonecutterMenu.java setupRecipeList | #75 | todo | | |
+| INV-0122 | Stonecutter: selection reset only if the item type changes, sound limited to one per tick | world/inventory/StonecutterMenu.java setupRecipeList | #75 | done | #748 | `game::window::stonecutter_tests::only_another_item_loses_the_choice`, `game::window::stonecutter_tests::a_button_gives_the_result_and_taking_it_uses_one_input` |
 | INV-0123 | Trading: payment items thrown if the player is dead or disconnected | world/inventory/MerchantMenu.java removed | #75 | todo | | |
 | INV-0124 | Trading: no pickup by double-click | world/inventory/MerchantMenu.java canTakeItemForPickAll | #75 | todo | | |
 | INV-0125 | Recipe remainders put back into the grid, otherwise inventory, otherwise dropped | world/inventory/ResultSlot.java onTake | #75 | done | #476 | `inventory::menu::tests::crafting_clicks_match_vanilla`, `game::crafting_tests::a_remainder_with_no_room_is_thrown` |

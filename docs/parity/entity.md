@@ -168,9 +168,9 @@
 | ENT-0164 | `air_drag_modifier` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0165 | `armor` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0166 | `armor_toughness` attribute | reports/registries.json (attribute) | #128 | todo | | |
-| ENT-0167 | `attack_damage` attribute | reports/registries.json (attribute) | #128 | todo | | |
-| ENT-0168 | `attack_knockback` attribute | reports/registries.json (attribute) | #128 | todo | | |
-| ENT-0169 | `attack_speed` attribute | reports/registries.json (attribute) | #128 | todo | | |
+| ENT-0167 | `attack_damage` attribute | reports/registries.json (attribute) | #128 | wip | | `game::combat::tests::a_weapon_hits_by_its_attributes_and_wears` |
+| ENT-0168 | `attack_knockback` attribute | reports/registries.json (attribute) | #128 | done | | `game::combat::tests::a_weapon_with_knockback_throws_along_the_eyes_of_the_attacker` |
+| ENT-0169 | `attack_speed` attribute | reports/registries.json (attribute) | #128 | done | | `game::combat::tests::the_charge_weighs_the_damage_and_the_sound` |
 | ENT-0170 | `below_name_distance` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0171 | `block_break_speed` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0172 | `block_interaction_range` attribute | reports/registries.json (attribute) | #128 | todo | | |
@@ -185,7 +185,7 @@
 | ENT-0181 | `friction_modifier` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0182 | `gravity` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0183 | `jump_strength` attribute | reports/registries.json (attribute) | #128 | todo | | |
-| ENT-0184 | `knockback_resistance` attribute | reports/registries.json (attribute) | #128 | todo | | |
+| ENT-0184 | `knockback_resistance` attribute | reports/registries.json (attribute) | #128 | done | | `game::combat::tests::knockback_resistance_and_the_air_change_the_throw` |
 | ENT-0185 | `luck` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0186 | `max_absorption` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0187 | `max_health` attribute | reports/registries.json (attribute) | #128 | todo | | |
@@ -311,7 +311,7 @@
 | ENT-0307 | Sensitivity to water/rain: 1 drowning damage | world/entity/LivingEntity.java aiStep | #134 | todo | | |
 | ENT-0308 | Enchantment effects on each tick and on block change (location) | world/entity/LivingEntity.java baseTick | #134 | todo | | |
 | ENT-0309 | Death: 20-tick animation then removal and particles | world/entity/LivingEntity.java tickDeath | #134 | todo | | |
-| ENT-0310 | Memory of the last attacker (100 ticks) and of the responsible player (100 ticks, tamed wolves) | world/entity/LivingEntity.java resolvePlayerResponsibleForDamage | #134 | todo | | |
+| ENT-0310 | Memory of the last attacker (100 ticks) and of the responsible player (100 ticks, tamed wolves) | world/entity/LivingEntity.java resolvePlayerResponsibleForDamage | #134 | wip | | `game::combat::tests::who_hurt_last_is_credited_for_a_hundred_ticks` |
 | ENT-0311 | Detection of equipment changes: attribute modifiers, packet, hand swap | world/entity/LivingEntity.java detectEquipmentUpdates | #134 | done | | `game::visibility::tests::equipment::armor_is_told_to_the_wearer_and_to_those_who_see_it`, `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
 | ENT-0312 | Body rotation following the head and movement | world/entity/LivingEntity.java tickHeadTurn | #134 | todo | | |
 | ENT-0313 | Ground and air physics: block friction, friction and drag attributes, levitation | world/entity/LivingEntity.java travelInAir | #134 | todo | | |
@@ -342,12 +342,12 @@
 | ENT-0338 | Damage: blocking by item (angle, delay, bypassing types, piercing arrows) | world/entity/LivingEntity.java applyItemBlocking | #135 | todo | | |
 | ENT-0339 | Blocking: attacker knockback, shield disabling, wear | world/entity/LivingEntity.java blockUsingItem | #135 | todo | | |
 | ENT-0340 | Damage: x5 freezing on sensitive types, helmet reduces falling objects by 25% | world/entity/LivingEntity.java hurtServer | #135 | todo | | |
-| ENT-0341 | 20-tick damage cooldown: only the difference beyond 10 remaining ticks | world/entity/LivingEntity.java hurtServer | #135 | todo | | |
+| ENT-0341 | 20-tick damage cooldown: only the difference beyond 10 remaining ticks | world/entity/LivingEntity.java hurtServer | #135 | done | | `game::combat::tests::a_hit_within_the_cooldown_only_adds_what_is_stronger` |
 | ENT-0342 | Armor: wear and reduction with toughness | world/entity/LivingEntity.java getDamageAfterArmorAbsorb | #135 | wip | | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
 | ENT-0343 | Resistance effect and protection enchantments | world/entity/LivingEntity.java getDamageAfterMagicAbsorb | #135 | done | #609 | `game::effects::tests::resistance_takes_a_fifth_a_level_and_fire_resistance_all_of_fire`, `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
 | ENT-0344 | Absorption consumed before health, damage stats | world/entity/LivingEntity.java actuallyHurt | #135 | wip | #621 | `game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them` |
 | ENT-0345 | Equipment wear according to damage | world/entity/LivingEntity.java doHurtEquipment | #135 | todo | | |
-| ENT-0346 | Knockback: resistance, direction from source/projectile, vertical component on the ground | world/entity/LivingEntity.java knockback | #135 | todo | | |
+| ENT-0346 | Knockback: resistance, direction from source/projectile, vertical component on the ground | world/entity/LivingEntity.java knockback | #135 | wip | | `game::combat::tests::a_hit_hurts_knocks_back_and_is_heard`, `game::combat::tests::knockback_resistance_and_the_air_change_the_throw` |
 | ENT-0347 | Extra knockback from attacks and the Knockback enchantment | world/entity/LivingEntity.java causeExtraKnockback | #135 | todo | | |
 | ENT-0348 | Charge/spear attack (kinetic, stab): damage, knockback, dismounting | world/entity/LivingEntity.java stabAttack | #135 | todo | | |
 | ENT-0349 | Totem of undying (hands) with effects and animation | world/entity/LivingEntity.java checkTotemDeathProtection | #135 | todo | | |
@@ -388,7 +388,7 @@
 | ENT-0384 | Armor formula: toughness, 20% floor, effectiveness modified by enchantment (Breach) | world/damagesource/CombatRules.java getDamageAfterAbsorb | #130 | todo | | |
 | ENT-0385 | Magic protection formula (cap 20) | world/damagesource/CombatRules.java getDamageAfterMagicAbsorb | #130 | todo | | |
 | ENT-0386 | Combat tracker: entries, end after 100 or 300 ticks, start and end packets | world/damagesource/CombatTracker.java recheckStatus | #130 | todo | | |
-| ENT-0387 | Death messages: significant fall, assisted, fall location, named item | world/damagesource/CombatTracker.java getDeathMessage | #130 | todo | | |
+| ENT-0387 | Death messages: significant fall, assisted, fall location, named item | world/damagesource/CombatTracker.java getDeathMessage | #130 | wip | | `game::combat::tests::a_death_names_the_killer_and_the_named_weapon`, `game::combat::tests::a_fall_after_a_hit_names_who_pushed` |
 | ENT-0388 | Death messages: intentional_game_design with link | world/damagesource/CombatTracker.java getDeathMessage | #130 | todo | | |
 | ENT-0389 | Fall location according to the last climbable block or water | world/damagesource/FellFromLocation.java getCurrentFellFromLocation | #130 | todo | | |
 | ENT-0390 | Enchantment damage: immunity to some types (walking on ice) | world/item/enchantment/EnchantmentHelper.java isImmuneToDamage | #141 | todo | | |

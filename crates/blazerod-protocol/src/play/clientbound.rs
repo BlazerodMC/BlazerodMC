@@ -1,9 +1,9 @@
 //! Packets sent by the server when joining the game and while sending chunks.
 //!
-//! The data of a missing system (recipes, command tree) only has its empty form: content is
-//! rejected, on encoding as on reading.
+//! The data of a missing system (command tree, sets of accepted items) only has its empty form:
+//! content is rejected, on encoding as on reading.
 
-use super::item::ItemStack;
+use super::item::{ItemStack, decode_item};
 use super::types::{GlobalPos, Vec3, bit_flags};
 use crate::BlockPos;
 use crate::common::wire_enum;
@@ -12,6 +12,7 @@ use crate::{
     ByteArray, Decode, Encode, Error, Identifier, List, Reader, TextComponentNbt, VarInt, VarLong,
 };
 use crate::{McString, Uuid};
+use blazerod_data::Item;
 
 wire_enum! {
     /// `world/Difficulty`.
@@ -147,10 +148,53 @@ packet! {
 }
 
 packet! {
-    /// `ClientboundUpdateRecipesPacket`, without recipes.
+    /// `ClientboundUpdateRecipesPacket`, without the sets of accepted items.
     pub struct UpdateRecipes {
         pub item_sets: Nothing,
-        pub stonecutter_recipes: Nothing,
+        /// In the order of the buttons of the stonecutter.
+        pub stonecutter_recipes: List<StonecutterRecipe>,
+    }
+}
+
+/// `item_stack` in the `minecraft:slot_display` registry (`reports/registries.json`).
+const ITEM_STACK_DISPLAY: i32 = 5;
+
+/// One recipe of `SelectableRecipe.SingleInputSet`: what goes in, then the `SlotDisplay` of its
+/// button, which shows the result.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StonecutterRecipe {
+    pub ingredient: Vec<Item>,
+    pub result: ItemStack,
+}
+
+impl Encode for StonecutterRecipe {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        // `ByteBufCodecs.holderSet` of items listed one by one: their number plus one, 0 being a
+        // tag.
+        VarInt(self.ingredient.len() as i32 + 1).encode(out)?;
+        for item in &self.ingredient {
+            VarInt(item.id().into()).encode(out)?;
+        }
+        VarInt(ITEM_STACK_DISPLAY).encode(out)?;
+        self.result.encode_template(out)
+    }
+}
+
+impl<'a> Decode<'a> for StonecutterRecipe {
+    /// Only what [`Encode`] writes: a tag or another display is refused.
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let count = reader.length(reader.remaining())?;
+        let count = count.checked_sub(1).ok_or(Error::UnknownVariant(0))?;
+        let mut ingredient = Vec::new();
+        for _ in 0..count {
+            ingredient.push(decode_item(reader)?);
+        }
+        let display = reader.var_int()?;
+        if display != ITEM_STACK_DISPLAY {
+            return Err(Error::UnknownVariant(display));
+        }
+        let result = ItemStack::read_template(reader)?;
+        Ok(Self { ingredient, result })
     }
 }
 
@@ -401,6 +445,15 @@ packet! {
         pub source_cause: VarInt,
         pub source_direct: VarInt,
         pub source_position: Option<Vec3>,
+    }
+}
+
+packet! {
+    /// `ClientboundHurtAnimationPacket`: the direction a hit comes from, in degrees from where
+    /// the player hurt looks.
+    pub struct HurtAnimation {
+        pub entity_id: VarInt,
+        pub yaw: f32,
     }
 }
 

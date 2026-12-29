@@ -32,11 +32,7 @@ const ALWAYS: [&str; 4] = [
     "minecraft:sign_update",
 ];
 /// And only once the client is loaded.
-const ONCE_LOADED: [&str; 3] = [
-    "minecraft:attack",
-    "minecraft:interact",
-    "minecraft:spectator_action",
-];
+const ONCE_LOADED: [&str; 2] = ["minecraft:interact", "minecraft:spectator_action"];
 
 /// Whether the unread packet `name` matters to the game.
 #[must_use]
@@ -91,7 +87,6 @@ impl Playing {
     pub(super) fn unread(&mut self, name: &str) {
         let spectator = self.player.game_mode == GameType::Spectator;
         let counts = match name {
-            "minecraft:attack" => !spectator,
             "minecraft:spectator_action" => spectator,
             _ => true,
         };

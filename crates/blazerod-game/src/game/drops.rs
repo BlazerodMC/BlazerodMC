@@ -136,8 +136,15 @@ impl Game {
         #[cfg(test)]
         self.loot.spawned.push(drops.clone());
         for drop in drops.stacks {
-            let components = held
-                .map(|(held, state)| Tag::Compound(entity::components(held, drop.copied, state)));
+            let copied = held.map(|(held, state)| entity::components(held, drop.copied, state));
+            let mut components = drop.components();
+            if let Some(copied) = copied {
+                let all = components.get_or_insert_with(Compound::new);
+                for (key, value) in copied.iter() {
+                    all.insert(key.clone(), value.clone());
+                }
+            }
+            let components = components.map(Tag::Compound);
             let stack = crate::crafting::stack(drop.item, drop.count, components.as_ref());
             let mut left = drop.count;
             while left > 0 {
