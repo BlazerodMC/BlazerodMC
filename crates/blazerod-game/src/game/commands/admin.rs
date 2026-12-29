@@ -366,6 +366,9 @@ impl Game {
 
     /// The names a list argument offers.
     pub(super) fn offered(&self, offer: Offer) -> Vec<String> {
+        if offer == Offer::Sequences {
+            return self.loot.sequences.names().map(str::to_owned).collect();
+        }
         let Some(access) = &self.access else {
             return Vec::new();
         };
@@ -374,7 +377,7 @@ impl Game {
             kept.map(|p| p.name.clone()).collect()
         };
         match offer {
-            Offer::Online => Vec::new(),
+            Offer::Online | Offer::Sequences => Vec::new(),
             Offer::Banned => access.bans().into_iter().map(|b| b.name).collect(),
             Offer::BannedIps => access.ip_bans().into_iter().map(|b| b.name).collect(),
             Offer::Ops => access.op_names(),

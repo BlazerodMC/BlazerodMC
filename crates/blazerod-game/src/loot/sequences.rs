@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::Identifier;
-use blazerod_worldgen::random::XoroshiroRandom;
+use blazerod_worldgen::random::{RandomSource, XoroshiroRandom};
 
 /// The saved data of a world. The server owns one and writes it when [`Self::dirty`].
 #[derive(Debug, Clone)]
@@ -16,7 +16,7 @@ pub struct RandomSequences {
     include_world_seed: bool,
     include_sequence_id: bool,
     sequences: BTreeMap<String, XoroshiroRandom>,
-    /// A generator was handed out since the last [`Self::save`].
+    /// A generator was drawn from since the last [`Self::save`].
     dirty: bool,
 }
 
@@ -36,15 +36,67 @@ impl RandomSequences {
     /// `RandomSequences.get`: the sequence `name`, a full name, created at its first use.
     pub fn get(&mut self, name: &str, world_seed: i64) -> &mut XoroshiroRandom {
         self.dirty = true;
-        let seed = if self.include_world_seed {
-            world_seed
-        } else {
-            0
-        } ^ i64::from(self.salt);
-        let with_name = self.include_sequence_id;
-        self.sequences
-            .entry(name.to_owned())
-            .or_insert_with(|| XoroshiroRandom::sequence(seed, with_name.then_some(name)))
+        self.created(name, world_seed)
+    }
+
+    /// The same without saying that it was drawn from, which is for the caller to do.
+    fn created(&mut self, name: &str, world_seed: i64) -> &mut XoroshiroRandom {
+        let fresh = self.fresh(name, world_seed, self.defaults());
+        self.sequences.entry(name.to_owned()).or_insert(fresh)
+    }
+
+    /// What a new sequence starts from: the salt, and whether the seed of the world and the
+    /// name of the sequence count.
+    fn defaults(&self) -> (i32, bool, bool) {
+        (self.salt, self.include_world_seed, self.include_sequence_id)
+    }
+
+    fn fresh(
+        &self,
+        name: &str,
+        world_seed: i64,
+        (salt, with_seed, with_name): (i32, bool, bool),
+    ) -> XoroshiroRandom {
+        let seed = if with_seed { world_seed } else { 0 } ^ i64::from(salt);
+        XoroshiroRandom::sequence(seed, with_name.then_some(name))
+    }
+
+    /// `/random value` and `roll`: an integer under `bound` from the sequence `name`. Without
+    /// a bound nothing is drawn, but the sequence is created all the same.
+    pub(crate) fn draw(&mut self, name: &str, world_seed: i64, bound: Option<i32>) -> Option<i32> {
+        let sequence = self.created(name, world_seed);
+        let drawn = bound.map(|bound| sequence.next_int_bounded(bound));
+        self.dirty |= drawn.is_some();
+        drawn
+    }
+
+    /// `reset` of one sequence, from `seeding` (salt, world seed, name) or the defaults. As in
+    /// vanilla, neither this nor what follows makes the data to be saved: the next draw does.
+    pub(crate) fn reset(
+        &mut self,
+        name: &str,
+        world_seed: i64,
+        seeding: Option<(i32, bool, bool)>,
+    ) {
+        let seeding = seeding.unwrap_or_else(|| self.defaults());
+        let fresh = self.fresh(name, world_seed, seeding);
+        self.sequences.insert(name.to_owned(), fresh);
+    }
+
+    /// `setSeedDefaults`.
+    pub(crate) fn set_defaults(&mut self, (salt, with_seed, with_name): (i32, bool, bool)) {
+        self.salt = salt;
+        self.include_world_seed = with_seed;
+        self.include_sequence_id = with_name;
+    }
+
+    /// Forgets every sequence, and returns how many there were.
+    pub(crate) fn clear(&mut self) -> usize {
+        std::mem::take(&mut self.sequences).len()
+    }
+
+    pub(crate) fn names(&self) -> impl Iterator<Item = &str> {
+        self.sequences.keys().map(String::as_str)
     }
 
     #[must_use]

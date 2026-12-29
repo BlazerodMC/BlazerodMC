@@ -30,7 +30,7 @@ static TABLES: LazyLock<LootTables> = LazyLock::new(LootTables::vanilla);
 #[derive(Debug)]
 pub(super) struct Loot {
     /// `random_sequences.dat`.
-    sequences: RandomSequences,
+    pub(super) sequences: RandomSequences,
     world_seed: i64,
     /// The generator of the dimension.
     pub(super) level: LegacyRandom,

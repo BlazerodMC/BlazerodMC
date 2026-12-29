@@ -271,7 +271,7 @@
 | ADM-0267 | `/playsound` command | reports/commands.json | #254 | todo | | |
 | ADM-0268 | `/posteffect` command | reports/commands.json | #254 | todo | | |
 | ADM-0269 | `/publish` command | reports/commands.json | #255 | todo | | |
-| ADM-0270 | `/random` command | reports/commands.json | #255 | todo | | |
+| ADM-0270 | `/random` command | reports/commands.json | #255 | done | #PRNUM | `game::commands::tests::a_random_sequence_gives_its_draws_and_starts_again_when_reset`, `game::commands::tests::a_draw_has_the_random_sequences_saved`, `game::commands::tests::a_random_range_is_checked`, `game::commands::tests::a_roll_is_told_to_everyone_and_sequences_are_for_operators` |
 | ADM-0271 | `/recipe` command | reports/commands.json | #255 | todo | | |
 | ADM-0272 | `/reload` command | reports/commands.json | #255 | todo | | |
 | ADM-0273 | `/return` command | reports/commands.json | #255 | todo | | |
@@ -450,7 +450,7 @@
 | ADM-0446 | Playsound: out-of-range player ignored unless minimum volume, sound brought close to them | server/commands/PlaySoundCommand.java playSound | #250 | todo | | |
 | ADM-0447 | Publish: opening to LAN refused if already published | server/commands/PublishCommand.java publish | #250 | todo | | |
 | ADM-0448 | Random: range between 2 and 2^31-1 values, draw announced to everyone with roll | server/commands/RandomCommand.java randomSample | #250 | todo | | |
-| ADM-0449 | Random reset: sequences reinitialized with salt, world seed and identifier | server/commands/RandomCommand.java resetSequence | #250 | todo | | |
+| ADM-0449 | Random reset: sequences reinitialized with salt, world seed and identifier | server/commands/RandomCommand.java resetSequence | #250 | done | #PRNUM | `game::commands::tests::a_random_sequence_gives_its_draws_and_starts_again_when_reset` |
 | ADM-0450 | Reload: new datapacks not disabled are enabled automatically | server/commands/ReloadCommand.java discoverNewPacks | #250 | todo | | |
 | ADM-0451 | Return: value, fail, run with stop of the current function | server/commands/ReturnCommand.java createCommandNode | #250 | todo | | |
 | ADM-0452 | Ride: players cannot be mounted, loops and different dimensions refused | server/commands/RideCommand.java mount | #250 | todo | | |
@@ -488,7 +488,7 @@
 | ADM-0484 | Silent source: neither feedback nor broadcast | commands/CommandSourceStack.java sendSuccess | #246 | todo | | |
 | ADM-0485 | Dimension change of a source: horizontal coordinates scaled | commands/CommandSourceStack.java withLevel | #246 | todo | | |
 | ADM-0486 | Commands with no permission required: help, list, me, msg, teammsg, trigger | server/commands/HelpCommand.java register | #250 | todo | | |
-| ADM-0487 | Random: draw open to everyone, named sequence and reset reserved to level 2 | server/commands/RandomCommand.java register | #250 | todo | | |
+| ADM-0487 | Random: draw open to everyone, named sequence and reset reserved to level 2 | server/commands/RandomCommand.java register | #250 | done | #PRNUM | `game::commands::tests::a_roll_is_told_to_everyone_and_sequences_are_for_operators`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0488 | Level 2 (gamemaster) by default for world, entity and data commands | server/commands/TimeCommand.java register | #251 | todo | | |
 | ADM-0489 | Level 3: ban, banlist, ban-ip, pardon, op, deop, kick, whitelist, setidletimeout, transfer, tick, debug | server/commands/KickCommand.java register | #250 | todo | | |
 | ADM-0490 | Level 4: stop, save-all, save-off, save-on, perf, publish, unpublish, jfr, datapack create | server/commands/StopCommand.java register | #250 | todo | | |

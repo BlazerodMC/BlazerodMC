@@ -76,6 +76,8 @@ fn value(value: &Value) -> String {
         Value::Item(v) => format!("t{v:?}"),
         Value::Effect(v) => format!("m{}", v.name()),
         Value::Vec2(v) => format!("v{v:?}"),
+        // No tree of the vectors has a range.
+        Value::IntRange(min, max) => format!("r{min:?}{max:?}"),
         Value::Clock(v) => format!("c{v}"),
         Value::Timeline(v) => format!("y{v}"),
     }
