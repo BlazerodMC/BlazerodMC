@@ -3,14 +3,14 @@
 use crate::common;
 use std::fs::{self, File};
 use std::io::{Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Child, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use flate2::read::GzDecoder;
 
-fn server_dir(name: &str, settings: &str) -> PathBuf {
+fn server_dir(name: &str, settings: &str) -> common::Scratch {
     let dir = common::temp_dir(&format!("log-{name}"));
     fs::write(dir.join("eula.txt"), "eula=true").unwrap();
     let settings = format!("server-ip=127.0.0.1\nserver-port=0\n{settings}");
