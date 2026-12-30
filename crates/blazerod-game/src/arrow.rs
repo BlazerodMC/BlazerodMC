@@ -12,6 +12,7 @@ use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+use crate::block::Direction;
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Bounds, Collider, offset};
 use crate::game::potions::arrow_color;
@@ -101,6 +102,8 @@ pub struct Arrow {
     pub in_ground: bool,
     /// `lastState`: the block it struck.
     pub(crate) struck: Option<BlockState>,
+    /// The block it has just struck: its cell, where and by which face, for the game to tell.
+    pub(crate) hit: Option<([i32; 3], [f64; 3], Direction)>,
     pub pickup: Pickup,
     pub base_damage: f64,
     pub critical: bool,
@@ -249,6 +252,7 @@ impl Arrow {
             shake: 0,
             in_ground: false,
             struck: None,
+            hit: None,
             pickup: Pickup::Disallowed,
             base_damage: BASE_DAMAGE,
             critical: false,
@@ -370,7 +374,9 @@ impl Arrow {
                 self.start_falling(random);
             } else {
                 self.life += 1;
-                self.removed |= self.life >= LIFETIME;
+                // `ThrownTrident.tickDespawn`: what is to come back is not lost.
+                let kept = self.pickup == Pickup::Allowed && self.loyalty() > 0;
+                self.removed |= self.life >= LIFETIME && !kept;
             }
             self.ground_time = self.ground_time.saturating_add(1);
             return;
@@ -403,6 +409,7 @@ impl Arrow {
         match block {
             Some(stop) if stop.border => self.bounce_off(random),
             Some(stop) => {
+                self.hit = Some((stop.cell, stop.at, stop.face));
                 self.strike(state_at(world, stop.cell), random);
                 self.needs_sync = true;
             }
@@ -484,6 +491,15 @@ impl Arrow {
         self.velocity = std::array::from_fn(|a| self.velocity[a] * -0.5 * power[a]);
         self.yaw += turned;
         self.needs_sync = true;
+    }
+
+    /// `getLoyaltyFromItem`, of a trident.
+    pub(crate) fn loyalty(&self) -> i8 {
+        if self.kind != EntityType::TRIDENT {
+            return 0;
+        }
+        let level = crate::tool::enchantment(Some(&self.stack), "minecraft:loyalty");
+        level.clamp(0, i32::from(i8::MAX)) as i8
     }
 
     /// `onHitEntity`: what a hit at its speed does, drawn again for a critical arrow.

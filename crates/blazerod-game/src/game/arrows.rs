@@ -22,6 +22,7 @@ use super::movement::View;
 use super::potions::{self, NO_COLOR};
 use super::{Game, Playing, encoded, posture, wear};
 use crate::arrow::{Arrow, Pickup, Target, Targets, power};
+use crate::block::redstone::ARROW_ON_TARGET;
 use crate::collision::Bounds;
 use crate::entities::{Entity, Of, section};
 use crate::entity_data::ARROW_COUNT;
@@ -40,7 +41,8 @@ const DATA_COLOR: u8 = 11;
 /// The ticks after which a tipped arrow in the ground is a plain one, and the entity event then.
 const WASHED_OUT: i32 = 600;
 const POTION_PUFF: i8 = 0;
-/// `ThrownTrident.ID_FOIL`: it glints.
+/// `ThrownTrident.ID_LOYALTY` and `ID_FOIL`: its level of Loyalty, and whether it glints.
+const DATA_LOYALTY: u8 = 11;
 const DATA_FOIL: u8 = 12;
 /// `SoundSource.NEUTRAL`.
 const NEUTRAL_SOURCE: i32 = 6;
@@ -58,11 +60,14 @@ pub(super) fn data(arrow: &Arrow) -> Vec<(u8, EntityValue<'static>)> {
     let color = Some(color(arrow)).filter(|&color| color != NO_COLOR);
     let color = color.map(|color| (DATA_COLOR, EntityValue::Int(color)));
     let foil = trident::glints(arrow).then_some((DATA_FOIL, EntityValue::Boolean(true)));
+    let loyalty = Some(arrow.loyalty()).filter(|&level| level > 0);
+    let loyalty = loyalty.map(|level| (DATA_LOYALTY, EntityValue::Byte(level)));
     flags
         .into_iter()
         .chain(stuck)
         .chain(color)
         .chain(foil)
+        .chain(loyalty)
         .collect()
 }
 
@@ -300,6 +305,25 @@ impl Game {
         }
     }
 
+    /// What the arrows have struck which a hit changes.
+    pub(super) fn tell_arrow_hits(&mut self) {
+        if self.arrows().is_empty() {
+            return;
+        }
+        let hits: Vec<_> = self
+            .entities
+            .store
+            .live_mut()
+            .filter_map(|entry| match &mut entry.entity {
+                Entity::Arrow(arrow) => arrow.hit.take(),
+                _ => None,
+            })
+            .collect();
+        for (cell, at, face) in hits {
+            self.chunks.hit_target(cell, at, face, ARROW_ON_TARGET);
+        }
+    }
+
     /// `AbstractArrow.onHitEntity`, for the arrows which met someone in this tick.
     pub(super) fn strike_with_arrows(&mut self) {
         if self.arrows().is_empty() {
@@ -514,9 +538,16 @@ impl Game {
             return;
         };
         let (pickup, mut stack) = (arrow.pickup, arrow.stack.clone());
-        let others = arrow.kind == EntityType::TRIDENT
-            && arrow.owner.is_some()
-            && self.players.get(&id).map(|playing| playing.uuid) != arrow.owner;
+        // A trident is its thrower's for as long as they are there.
+        let owner = arrow.owner.filter(|_| arrow.kind == EntityType::TRIDENT);
+        let others = owner.is_some_and(|owner| {
+            let there = self.players.values().any(|playing| playing.uuid == owner);
+            there
+                && self
+                    .players
+                    .get(&id)
+                    .is_none_or(|playing| playing.uuid != owner)
+        });
         if others {
             return;
         }

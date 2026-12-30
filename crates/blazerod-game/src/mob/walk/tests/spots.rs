@@ -60,6 +60,7 @@ fn spots(i: u64) -> String {
     let seen = Seen {
         world: &world,
         players: &[],
+        kin: &[],
         fluids: (0.0, 0.0),
         min_y: -64,
     };
