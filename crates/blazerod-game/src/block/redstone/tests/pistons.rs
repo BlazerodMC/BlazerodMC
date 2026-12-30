@@ -8,6 +8,7 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::{Circuit, dry_states, run, state, stone_under};
 use crate::block::cases;
+use crate::block::piston::{DROP, RETRACT};
 
 const BLOCKS: [Block; 14] = [
     Block::STONE,
@@ -262,12 +263,19 @@ fn a_sticky_piston_pulls_its_block_back_and_leaves_it_after_a_short_pulse() {
     let mut circuit = line(Block::STICKY_PISTON, &[Block::STONE]);
     power(&mut circuit, true);
     run(&mut circuit, 3);
+    // What clients are told: a whole stroke retracts, a short pulse drops.
+    let asked = |circuit: &Circuit| {
+        let events = circuit.chunks.piston_events.iter();
+        events.map(|event| event.2).collect::<Vec<_>>()
+    };
     power(&mut circuit, false);
+    assert_eq!(asked(&circuit), [RETRACT]);
     run(&mut circuit, 3);
     assert_eq!(at(&circuit, 1), Block::STONE);
     power(&mut circuit, true);
     circuit.tick();
     power(&mut circuit, false);
+    assert_eq!(asked(&circuit), [DROP]);
     run(&mut circuit, 3);
     assert_eq!(
         [at(&circuit, 1), at(&circuit, 2)],
