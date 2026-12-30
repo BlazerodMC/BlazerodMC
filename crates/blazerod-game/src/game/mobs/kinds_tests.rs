@@ -191,3 +191,40 @@ fn a_moody_cow_complains_with_its_own_voice() {
     let death = sound_of(SoundEvent::ENTITY_COW_MOODY_DEATH);
     assert_eq!(heard(&mut game, player)[0].1, death);
 }
+
+/// What lava does to it is heard as its voice is.
+#[test]
+fn a_monster_in_lava_is_heard_as_a_hostile_one() {
+    let (mut game, player, id) = facing(&MONSTER, 0.0, 2.0);
+    let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+    mob.harms.push(crate::mob::harm::Harm::Lava);
+    game.harm_mobs();
+    let heard = heard(&mut game, player);
+    let burn = sound_of(SoundEvent::ENTITY_GENERIC_BURN);
+    assert!(heard.iter().any(|one| one.1 == burn), "{heard:?}");
+    assert!(heard.iter().all(|one| one.0 == 5), "{heard:?}");
+}
+
+#[test]
+fn an_animal_falls_with_the_sound_of_any_creature() {
+    let (mut game, player, _) = facing(&crate::mob::COW, 10.0, 6.0);
+    for _ in 0..40 {
+        game.tick();
+    }
+    let heard = heard(&mut game, player);
+    assert_eq!(heard[0].1, sound_of(SoundEvent::ENTITY_GENERIC_BIG_FALL));
+    assert!(heard.iter().all(|one| one.0 == 6), "{heard:?}");
+}
+
+/// What an animal keeps of its love and of its growth is there before either has happened.
+#[test]
+fn an_animal_is_saved_with_its_love_and_its_forced_age() {
+    let saved = Mob::new(&crate::mob::COW, 1, 2, [0.0; 3]).save();
+    for key in ["InLove", "ForcedAge"] {
+        assert_eq!(
+            format!("{:?}", saved.get(key)),
+            format!("{:?}", Some(&blazerod_nbt::Tag::Int(0))),
+            "{key}"
+        );
+    }
+}
