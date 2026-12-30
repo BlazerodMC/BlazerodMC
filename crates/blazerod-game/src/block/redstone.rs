@@ -41,13 +41,30 @@ fn is_on_switch(state: BlockState) -> bool {
     switch_front(state).is_some() && state.get(properties::POWERED) == Some(true)
 }
 
-/// Whether `state` is a source of signals whose signal is not known here yet.
-pub(super) fn unknown_source(state: BlockState) -> bool {
+/// Whether `state` is a source which may be giving a signal not known here yet: one which
+/// says neither that it is not powered nor that its power is 0.
+fn unknown_source(state: BlockState) -> bool {
     let known = wire::is_wire(state)
         || torch::is_torch(state)
         || state.block().class() == "PoweredBlock"
         || switch_front(state).is_some();
-    state.signal_source() && !known
+    let quiet =
+        state.get(properties::POWERED) == Some(false) || state.get(properties::POWER) == Some(0);
+    state.signal_source() && !known && !quiet
+}
+
+/// Whether such a source is near enough to `pos` to power it.
+pub(super) fn unknown_reaches(view: &impl BlockView, pos: [i32; 3]) -> bool {
+    let unknown = |at| state_at(view, at).is_some_and(unknown_source);
+    Direction::ALL.into_iter().any(|towards| {
+        let next = towards.from(pos);
+        let beyond = || {
+            Direction::ALL
+                .into_iter()
+                .any(|side| unknown(side.from(next)))
+        };
+        unknown(next) || state_at(view, next).is_some_and(|s| s.redstone_conductor()) && beyond()
+    })
 }
 
 /// `getSignal` of a source other than wire.

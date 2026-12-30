@@ -3,7 +3,7 @@
 
 use blazerod_data::{Block, BlockState, Fluid, properties};
 
-use super::{Direction, has_neighbor_signal};
+use super::{Direction, has_neighbor_signal, unknown_reaches};
 use crate::loaded_chunks::LoadedChunks;
 use crate::world_change::UPDATE_CLIENTS;
 
@@ -25,8 +25,13 @@ impl LoadedChunks {
             }
             _ => None,
         };
-        let powered = has_neighbor_signal(self, pos)
-            || other_half.is_some_and(|half| has_neighbor_signal(self, half));
+        let halves = [Some(pos), other_half];
+        let mut halves = halves.into_iter().flatten();
+        let powered = halves.clone().any(|half| has_neighbor_signal(self, half));
+        // Left as it is rather than closed under a source which may be powering it.
+        if !powered && halves.any(|half| unknown_reaches(self, half)) {
+            return;
+        }
         let (Some(was), Some(open)) = (state.get(properties::POWERED), state.get(properties::OPEN))
         else {
             return;

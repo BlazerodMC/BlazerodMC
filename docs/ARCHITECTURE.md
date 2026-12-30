@@ -219,7 +219,7 @@ Implemented: default state, pillars and chains, slabs, stairs, leaves, copper gr
 
 Plants: the `VegetationBlock` family (flowers, tall flowers and grasses, saplings, crops, stems, nether wart, mushrooms, petals, leaf litter, seagrass, dripleaf, propagules), sugar cane, cactus, bamboo, cocoa and sea pickles. What a plant stands on is the class of its `mayPlaceOn`, extracted like the families, with its tag when each block of the class has its own; crops also ask for light 8. Lily pads and frogspawn hold as vanilla says but cannot be placed: their item aims at water through `use_item`.
 
-Refused (`Refusal::Unsupported`): beds, copper chests, signs, banners, heads, rails, repeaters and comparators, corals, candles and the other things that stack onto themselves (snow, lichens, vines, turtle eggs), scaffolding, End rods, huge mushrooms, campfires, note blocks, tilled soils and paths, concrete powders, command blocks (`GameMasterBlockItem`), lily pads, and any other block with a rule coming from a class not mentioned above. Without redstone, a placement whose result depends on a signal (door, trapdoor, fence gate, piston, hopper) is refused as soon as a source could reach the cell. `onPlace` is left to the caller even where it changes the placed block (sponge next to water, copper bulb or TNT next to a signal).
+Refused (`Refusal::Unsupported`): beds, copper chests, signs, banners, heads, rails, repeaters and comparators, corals, candles and the other things that stack onto themselves (snow, lichens, vines, turtle eggs), scaffolding, End rods, huge mushrooms, campfires, note blocks, tilled soils and paths, concrete powders, command blocks (`GameMasterBlockItem`), lily pads, and any other block with a rule coming from a class not mentioned above. A placement whose result depends on a signal (door, trapdoor, fence gate) reads it, and is refused when a source whose signal is not known yet could reach the cell; a piston or a hopper is refused under any power. `onPlace` is left to the caller even where it changes the placed block (sponge next to water, copper bulb or TNT next to a signal).
 
 ## Changing a block
 
@@ -246,7 +246,9 @@ Waiting for other work: `onPlace`, the ticks of leaf distance and the `updateSha
 
 ## Redstone
 
-`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons, blocks of redstone, torches and wire, and lamps, torches and wire listen.
+`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons, blocks of redstone, torches and wire, and lamps, torches, wire, doors, trapdoors and fence gates listen.
+
+A door, a trapdoor and a fence gate (`block/redstone/openable.rs`) keep in `powered` what they last heard, so that a hand can turn them in between. A neighbour update says which block sends it (`sourceBlock`), which only doors read: a door does not listen to a door of its own kind. Placed, they are open at once under power. Near a source whose signal is not computed yet, and which does not say that it is quiet, they are left as they are rather than closed.
 
 A torch (`block/redstone/torch.rs`) answers in two ticks, and burns out after eight times off within 60 ticks. Vanilla keeps those times beside the level, not in the world: a restart forgets them here too.
 
@@ -370,7 +372,7 @@ a lever, which the server sends to it too. Iron doors and trapdoors let the clic
 schedules its tick (20 for stone, 30 for wood), which brings it up again with a click everyone hears;
 one already down takes the click and does nothing.
 
-Not done: the redstone signal of the lever and the buttons, arrows holding a wooden button down, and doors, trapdoors and gates opening under one; the
+Not done: arrows holding a wooden button down; the
 game events (no listener yet); what other blocks and items do when clicked (a
 composter below level 8 and an empty jukebox let the click through in vanilla and refuse it here),
 `onPlace`.

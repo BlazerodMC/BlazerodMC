@@ -180,17 +180,11 @@ impl<V: BlockView> World<'_, V> {
     /// `hasNeighborSignal`. A source whose signal is not known here refuses the placement.
     pub(super) fn powered(&self, pos: [i32; 3]) -> Result<bool, Refusal> {
         for towards in Direction::ALL {
-            let next = towards.from(pos);
-            let state = self.state(next)?;
-            let mut unknown = redstone::unknown_source(state);
-            if state.redstone_conductor() {
-                for beyond in Direction::ALL {
-                    unknown |= redstone::unknown_source(self.state(beyond.from(next))?);
-                }
-            }
-            if unknown {
-                return Err(Refusal::Unsupported);
-            }
+            // A neighbour in a chunk which is not loaded refuses too.
+            self.state(towards.from(pos))?;
+        }
+        if redstone::unknown_reaches(self.view, pos) {
+            return Err(Refusal::Unsupported);
         }
         Ok(redstone::has_neighbor_signal(self.view, pos))
     }

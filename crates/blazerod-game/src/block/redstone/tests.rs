@@ -604,3 +604,20 @@ fn every_toggle_older_than_sixty_ticks_is_forgotten_at_once() {
     run(&mut circuit, 170);
     assert!(circuit.lit(TORCH_AT));
 }
+
+#[test]
+fn a_door_is_not_closed_under_a_source_whose_signal_is_not_known() {
+    for (source, left) in [
+        (Block::TRAPPED_CHEST.default_state(), true),
+        // A plate nothing stands on gives nothing: the door closes.
+        (Block::STONE_PRESSURE_PLATE.default_state(), false),
+    ] {
+        let mut cells = door_at(Block::OAK_DOOR, 1).to_vec();
+        let open = [("open", "true"), ("powered", "true"), ("half", "lower")];
+        cells[1].1 = state(Block::OAK_DOOR, &open);
+        cells.push(([2, 64, 0], source));
+        let mut circuit = Circuit::new(&cells);
+        circuit.chunks.update_neighbors([0, 64, 0], Block::STONE);
+        assert_eq!(opened(&circuit, [1, 64, 0]), (left, left), "{source:?}");
+    }
+}
