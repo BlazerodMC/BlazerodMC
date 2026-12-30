@@ -162,6 +162,18 @@ fn a_summoned_cow_has_the_effects_of_its_data_and_a_dead_one_takes_none() {
 }
 
 #[test]
+fn a_cow_with_fire_resistance_is_not_burnt_but_still_poisoned() {
+    let (mut game, _, cow) = ready();
+    run(&mut game, "effect give @e[type=cow] fire_resistance 100");
+    let kind = |name| DAMAGE_TYPE.registry.id(name).unwrap();
+    for name in ["minecraft:in_fire", "minecraft:on_fire", "minecraft:lava"] {
+        assert!(!game.hurt_mob(cow, kind(name), 4.0, None), "{name}");
+    }
+    assert_eq!(health(&game, cow), 10.0);
+    assert!(game.hurt_mob(cow, kind("minecraft:magic"), 1.0, None));
+}
+
+#[test]
 fn wither_hurts_a_cow_in_the_world_and_instant_health_heals_it() {
     let (mut game, _, cow) = ready();
     run(&mut game, "effect give @e[type=cow] wither 2 1");
@@ -291,6 +303,18 @@ fn the_attributes_are_told_once_with_the_modifier_and_an_omen_is_heard_once() {
     assert_eq!(heard(sent(&mut game, player)), 1);
     run(&mut game, "effect give @e[type=cow] bad_omen 100 1");
     assert_eq!(heard(sent(&mut game, player)), 0);
+}
+
+#[test]
+fn a_cow_given_levitation_by_the_command_rises_and_tells_it() {
+    let (mut game, player, cow) = ready();
+    run(&mut game, "effect give @e[type=cow] levitation 100");
+    let from = game.mobs().get(cow).unwrap().position[1];
+    for _ in 0..20 {
+        advance(&mut game);
+    }
+    assert!(game.mobs().get(cow).unwrap().position[1] > from + 0.5);
+    assert!(sent(&mut game, player).contains("SetEntityMotion"));
 }
 
 #[test]
