@@ -134,7 +134,7 @@ const REACH: Schema = Float(Range::Closed(0.0, 64.0));
 const NO_ITEMS: Value = Value::List(Vec::new());
 
 static UNIT: Schema = Record(&[]);
-static DYE: Schema = Schema::Enum(
+const DYE: Schema = Schema::Enum(
     &[
         "white",
         "orange",
@@ -469,6 +469,14 @@ static TRIM: Schema = Record(&[
     ),
 ]);
 
+static BANNER_PATTERNS: Schema = List(&Record(&[
+    required(
+        "pattern",
+        Schema::HolderOrDirect(&synced::BANNER_PATTERN.registry),
+    ),
+    required("color", DYE),
+]));
+
 static PIERCING_WEAPON: Schema = Record(&[
     flag("deals_knockback", true),
     flag("dismounts", false),
@@ -508,6 +516,7 @@ pub(super) fn schema(kind: Kind) -> Option<&'static Schema> {
     Some(match kind {
         Kind::CONTAINER => &Schema::Container,
         Kind::TRIM => &TRIM,
+        Kind::BANNER_PATTERNS => &BANNER_PATTERNS,
         Kind::BUNDLE_CONTENTS => &const { Schema::Stacks(usize::MAX) },
         Kind::CHARGED_PROJECTILES => &const { Schema::Stacks(1024) },
         Kind::USE_EFFECTS => &USE_EFFECTS,

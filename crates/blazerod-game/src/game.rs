@@ -555,7 +555,9 @@ impl Playing {
                 self.charge_builds(built, terrain.load);
             }
             Input::ContainerButton { container, button } => {
+                let built = self.built();
                 self.container_button(terrain.chunks, container, button);
+                self.charge_builds(built, terrain.load);
             }
             Input::CloseContainer => self.close_container(),
             Input::CreativeSlot(slot, stack) => {
