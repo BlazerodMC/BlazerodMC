@@ -7,12 +7,13 @@ use crate::game::Game;
 use crate::game::movement::tests::world;
 
 /// What `/summon` can make of each variant of `Entity`, and the name each is shown by.
-const KINDS: [(&str, &str); 12] = [
+const KINDS: [(&str, &str); 13] = [
     ("item", "Stone"),
     ("experience_orb", "Experience Orb"),
     ("cow", "Cow"),
     ("arrow", "Arrow"),
     ("spectral_arrow", "Spectral Arrow"),
+    ("trident", "Trident"),
     ("snowball", "Snowball"),
     ("egg", "Thrown Egg"),
     ("ender_pearl", "Thrown Ender Pearl"),
