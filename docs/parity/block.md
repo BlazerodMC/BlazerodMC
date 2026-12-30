@@ -270,9 +270,9 @@
 | BLK-0266 | Block `WitherSkullBlock`: wither_skeleton_skull | world/level/block/WitherSkullBlock.java | #66 | todo | | |
 | BLK-0267 | Block `WitherWallSkullBlock`: wither_skeleton_wall_skull | world/level/block/WitherWallSkullBlock.java | #66 | todo | | |
 | BLK-0268 | Block `WoolCarpetBlock`: white_carpet, orange_carpet, magenta_carpet, light_blue_carpet, yellow_carpet, lime_carpet (+10) | world/level/block/WoolCarpetBlock.java | #66 | todo | | |
-| BLK-0269 | Block `MovingPistonBlock`: moving_piston | world/level/block/piston/MovingPistonBlock.java | #66 | done | #PR | block::redstone::tests::pistons::pistons_as_in_vanilla |
-| BLK-0270 | Block `PistonBaseBlock`: sticky_piston, piston | world/level/block/piston/PistonBaseBlock.java | #66 | done | #PR | block::redstone::tests::pistons::pistons_as_in_vanilla |
-| BLK-0271 | Block `PistonHeadBlock`: piston_head | world/level/block/piston/PistonHeadBlock.java | #66 | done | #PR | block::redstone::tests::pistons::pistons_as_in_vanilla |
+| BLK-0269 | Block `MovingPistonBlock`: moving_piston | world/level/block/piston/MovingPistonBlock.java | #66 | done | #862 | block::redstone::tests::pistons::pistons_as_in_vanilla |
+| BLK-0270 | Block `PistonBaseBlock`: sticky_piston, piston | world/level/block/piston/PistonBaseBlock.java | #66 | done | #862 | block::redstone::tests::pistons::pistons_as_in_vanilla |
+| BLK-0271 | Block `PistonHeadBlock`: piston_head | world/level/block/piston/PistonHeadBlock.java | #66 | done | #862 | block::redstone::tests::pistons::pistons_as_in_vanilla |
 | BLK-0272 | Block entity `banner` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0273 | Block entity `barrel` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0274 | Block entity `beacon` | reports/registries.json (block_entity_type) | #182 | todo | | |
@@ -306,7 +306,7 @@
 | BLK-0302 | Block entity `jukebox` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0303 | Block entity `lectern` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0304 | Block entity `mob_spawner` | reports/registries.json (block_entity_type) | #183 | todo | | |
-| BLK-0305 | Block entity `piston` | reports/registries.json (block_entity_type) | #183 | done | #PR | block::redstone::tests::pistons::pistons_as_in_vanilla |
+| BLK-0305 | Block entity `piston` | reports/registries.json (block_entity_type) | #183 | done | #862 | block::redstone::tests::pistons::pistons_as_in_vanilla |
 | BLK-0306 | Block entity `potent_sulfur` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0307 | Block entity `sculk_catalyst` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0308 | Block entity `sculk_sensor` | reports/registries.json (block_entity_type) | #183 | todo | | |
