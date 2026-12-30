@@ -54,7 +54,7 @@
 | ADM-0050 | Game rule `spawn_phantoms` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0051 | Game rule `spawn_wandering_traders` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0052 | Game rule `spawn_wardens` | reports/registries.json (game_rule) | #219 | todo | | |
-| ADM-0053 | Game rule `spawner_blocks_work` | reports/registries.json (game_rule) | #219 | todo | | |
+| ADM-0053 | Game rule `spawner_blocks_work` | reports/registries.json (game_rule) | #219 | done | | `it_counts_down_only_with_a_living_player_within_its_range` |
 | ADM-0054 | Game rule `spectators_generate_chunks` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0055 | Game rule `spread_vines` | reports/registries.json (game_rule) | #219 | done | #737 | `game::random_ticks::tests::vines_spread_only_with_their_rule`, `game::rules::tests::each_rule_is_read_under_its_name` |
 | ADM-0056 | Game rule `tnt_explodes` | reports/registries.json (game_rule) | #219 | done | | with_the_rule_off_nothing_lights_it |
