@@ -2,7 +2,7 @@
 //! suspicious stew and the ominous bottle.
 
 use blazerod_data::synced::TAGS;
-use blazerod_data::{MobEffect, Potion};
+use blazerod_data::{EntityType, MobEffect, Potion};
 use blazerod_nbt::Tag;
 
 use super::Game;
@@ -104,6 +104,21 @@ impl PotionContents {
     }
 }
 
+/// The colour of an arrow which holds no potion.
+pub(crate) const NO_COLOR: i32 = -1;
+
+/// What an arrow of this item tells of its potion (`Arrow.updateColor`): -1 without one.
+pub(crate) fn arrow_color(stack: &Stack) -> i32 {
+    if stack.patch("potion_contents").is_none() {
+        return NO_COLOR;
+    }
+    let held = potion_contents(stack);
+    match held.potion.is_none() && held.custom_color.is_none() && held.effects.is_empty() {
+        true => NO_COLOR,
+        false => held.color(),
+    }
+}
+
 /// `potion_duration_scale`.
 pub(super) fn duration_scale(stack: &Stack) -> f32 {
     amount(stack, "potion_duration_scale").map_or(1.0, |scale| scale as f32)
@@ -122,6 +137,15 @@ pub(super) fn scaled(mut given: Given, scale: f32) -> Given {
         }
     }
     given
+}
+
+/// What an arrow gives to who it hurts (`doPostHurtEffects`): a spectral one makes glow, another
+/// gives what its stack holds.
+pub(super) fn on_arrow(kind: EntityType, stack: &Stack, glow: i32) -> Given {
+    if kind == EntityType::SPECTRAL_ARROW {
+        return vec![(MobEffect::GLOWING, Instance::new(glow, 0))];
+    }
+    contents(stack)
 }
 
 /// Those which are added as they are: suspicious stew, then the omen of an ominous bottle.
