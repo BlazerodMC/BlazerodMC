@@ -117,21 +117,21 @@
 | GEN-0113 | `nether_fossil` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0114 | `ocean_monument` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0115 | `ocean_ruin` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip |  | `ocean_ruins_are_built_as_vanilla_builds_them`: in the server; no drowned |
-| GEN-0116 | `ruined_portal` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
+| GEN-0116 | `ruined_portal` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | | `ruined_portals_are_built_as_vanilla_builds_them`, `ruined_portals_start_where_vanilla_starts_them`: in the server; the nether one has no world |
 | GEN-0117 | `shipwreck` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | | `shipwrecks_start_where_vanilla_starts_them` |
 | GEN-0118 | `stronghold` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0119 | `swamp_hut` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #699 | `a_new_world_has_its_structures`: in the server; no witch or cat |
 | GEN-0120 | `woodland_mansion` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
-| GEN-0121 | `blackstone_replace` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
-| GEN-0122 | `block_age` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
+| GEN-0121 | `blackstone_replace` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | done | | `ruined_portals_are_built_as_vanilla_builds_them` |
+| GEN-0122 | `block_age` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | done | | `ruined_portals_are_built_as_vanilla_builds_them` |
 | GEN-0123 | `block_ignore` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
 | GEN-0124 | `block_rot` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
 | GEN-0125 | `capped` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
 | GEN-0126 | `gravity` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
 | GEN-0127 | `jigsaw_replacement` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
-| GEN-0128 | `lava_submerged_block` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
+| GEN-0128 | `lava_submerged_block` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | done | | `ruined_portals_are_built_as_vanilla_builds_them` |
 | GEN-0129 | `nop` structure processor | reports/registries.json (worldgen/structure_processor) | #205 | todo | | |
-| GEN-0130 | `protected_blocks` structure processor | reports/registries.json (worldgen/structure_processor) | #205 | todo | | |
+| GEN-0130 | `protected_blocks` structure processor | reports/registries.json (worldgen/structure_processor) | #205 | wip | | `ruined_portals_are_built_as_vanilla_builds_them`: as the portals use it, in code |
 | GEN-0131 | `rule` structure processor | reports/registries.json (worldgen/structure_processor) | #205 | todo | | |
 | GEN-0132 | `concentric_rings` structure placement | reports/registries.json (worldgen/structure_placement) | #205 | done | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla`, `rings_are_where_those_of_vanilla_are` |
 | GEN-0133 | `dimension_origin` structure placement | reports/registries.json (worldgen/structure_placement) | #205 | todo | | |
