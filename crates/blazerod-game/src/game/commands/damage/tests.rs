@@ -4,8 +4,8 @@ use blazerod_protocol::play::clientbound::DamageEvent;
 use blazerod_text::english_message;
 use blazerod_world::save::{Difficulty, GameType};
 
-use crate::game::Game;
-use crate::game::Out;
+use crate::game::commands::CommandRules;
+use crate::game::{Game, Input, Out};
 use crate::game::movement::tests::{arrive, world};
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
@@ -213,9 +213,58 @@ fn a_creature_is_hurt_and_thrown_from_the_place() {
     let event = &events(&mut game, id)[0];
     assert!(event.source_position.is_some());
     let velocity = game.mobs().get(target).map(|mob| mob.velocity).unwrap();
-    assert!(velocity[0] < 0.0, "{velocity:?}");
+    // Along x, away from the place, and not some other way.
+    assert!(
+        velocity[0] < -0.3 && velocity[2].abs() < 0.01,
+        "{velocity:?}"
+    );
     // A second hit of no more, at once, does nothing.
     let refused = said("commands.damage.invulnerable", &[]);
     assert_eq!(run(&mut game, line), refused);
     assert_eq!(health(&game, target), 6.0);
+}
+
+#[test]
+fn a_player_is_thrown_away_from_the_one_who_strikes() {
+    let (mut game, id) = survivor();
+    cow(&mut game, "3.5 -60 0.5");
+    game.tick();
+    game.take_out(id);
+    run(&mut game, "damage p1 1 mob_attack by @e[type=cow,limit=1]");
+    game.tick();
+    let outs = game.take_out(id);
+    let thrown = outs.iter().find_map(|out| match out {
+        Out::Packet(bytes) => match Packet::decode(bytes) {
+            Ok(Packet::SetEntityMotion(motion)) if motion.entity_id.0 == id => Some(motion),
+            _ => None,
+        },
+        _ => None,
+    });
+    let thrown = thrown.expect("a motion").movement;
+    assert!(thrown.x < -0.39 && thrown.z.abs() < 0.01, "{thrown:?}");
+}
+
+#[test]
+fn level_2_is_needed_and_the_other_operators_are_told() {
+    let (mut game, id) = survivor();
+    let other = arrive(&mut game, GameType::Survival, 2);
+    game.tick();
+    let line = || Input::ChatCommand("damage p1 1 generic_kill".to_owned());
+    game.input(id, line()).unwrap();
+    game.tick();
+    assert_eq!(health(&game, id), 20.0);
+    game.set_command_rules(CommandRules {
+        operators: [(1, 2), (2, 2)].into_iter().collect(),
+        ..Default::default()
+    });
+    game.take_out(other);
+    game.input(id, line()).unwrap();
+    game.tick();
+    assert_eq!(health(&game, id), 19.0);
+    let outs = game.take_out(other);
+    let chats = outs.iter().filter(|out| match out {
+        Out::Packet(bytes) => matches!(Packet::decode(bytes), Ok(Packet::SystemChat(_))),
+        _ => false,
+    });
+    assert_eq!(chats.count(), 1);
 }

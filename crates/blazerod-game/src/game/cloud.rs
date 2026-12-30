@@ -2,7 +2,8 @@
 //! effects to those standing in them (`AreaEffectCloud.serverTick`).
 
 use blazerod_data::ParticleType;
-use blazerod_protocol::play::entity::{EffectParticle, EntityValue};
+use blazerod_protocol::play::entity::EntityValue;
+use blazerod_protocol::play::particle::Particle;
 
 use super::Game;
 use super::potions::{duration_scale, scaled};
@@ -25,10 +26,7 @@ const SHRINKS_BY_USE: f32 = -0.5;
 const INSTANT_SCALE: f64 = 0.5;
 
 fn particle(color: i32) -> EntityValue<'static> {
-    EntityValue::Particle(EffectParticle {
-        kind: ParticleType::ENTITY_EFFECT,
-        color: Some(color),
-    })
+    EntityValue::Particle(Particle::of(ParticleType::ENTITY_EFFECT, Some(color)))
 }
 
 /// The data of `cloud`, each with what the client already takes it to be.

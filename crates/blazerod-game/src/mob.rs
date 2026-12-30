@@ -13,6 +13,7 @@ mod control;
 pub(crate) mod goals;
 pub(crate) mod harm;
 pub(crate) mod nbt;
+mod panic;
 mod path;
 mod walk;
 
@@ -119,6 +120,7 @@ pub static COW: Species = Species {
     ],
     goals: &[
         (0, Goal::Float),
+        (1, Goal::Panic(2.0)),
         (5, Goal::Stroll(1.0)),
         (6, Goal::LookAtPlayer(6.0)),
         (7, Goal::LookAround),
@@ -189,6 +191,8 @@ pub struct Mob {
     pub(crate) walk: walk::Walker,
     /// `noActionTime`: ticks with no player near, after which it strolls no more.
     idle: u32,
+    /// The ticks during which the last hit is still remembered as one to run from.
+    fear: u8,
     /// `getSkyDarken`, as of this tick.
     pub(crate) darken: u8,
     /// Ticks lived.
@@ -330,6 +334,7 @@ impl Mob {
             control: control::Control::default(),
             walk: walk::Walker::default(),
             idle: 0,
+            fear: 0,
             darken: 0,
             player_memory: 0,
             ticks: 0,
@@ -465,6 +470,7 @@ impl Mob {
         self.hurt_time = self.hurt_time.saturating_sub(1);
         self.cooldown = self.cooldown.saturating_sub(1);
         self.player_memory = self.player_memory.saturating_sub(1);
+        self.fear = self.fear.saturating_sub(1);
         if self.dead() {
             self.death_time = self.death_time.saturating_add(1);
             self.removed |= self.death_time >= DEATH_TICKS;

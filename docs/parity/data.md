@@ -548,7 +548,7 @@
 | DAT-0544 | Shaped recipe: 3x3 pattern max, empty rows/columns trimmed, mirror accepted, unused key refused | world/item/crafting/ShapedRecipePattern.java matches | #84 | todo | | |
 | DAT-0545 | Shapeless recipe: matching by multiset of ingredients | world/item/crafting/ShapelessRecipe.java matches | #84 | wip | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
 | DAT-0546 | Transmutation recipe: keeps the input's components, 1 to 8 materials, count optionally added | world/item/crafting/TransmuteRecipe.java matches | #84 | todo | | |
-| DAT-0547 | 3x3 imbuing recipe: central potion copied onto the result | world/item/crafting/ImbueRecipe.java assemble | #84 | todo | | |
+| DAT-0547 | 3x3 imbuing recipe: central potion copied onto the result | world/item/crafting/ImbueRecipe.java assemble | #84 | done | | `crafting::tests::arrows_around_a_lingering_potion_take_its_potion` |
 | DAT-0548 | Grid repair: combined durabilities + 5%, curses kept | world/item/crafting/RepairItemRecipe.java assemble | #84 | todo | | |
 | DAT-0549 | Crafting remainders returned to the grid or the inventory | world/inventory/ResultSlot.java onTake | #75 | done | #476 | `inventory::menu::tests::crafting_clicks_match_vanilla`, `inventory::menu::tests::crafting_table_clicks_match_vanilla` |
 | DAT-0550 | Crafting table: empty result if the recipe or item is disabled by a feature flag | world/inventory/CraftingMenu.java slotChangedCraftingGrid | #83 | todo | | |

@@ -78,6 +78,7 @@ impl Game {
         let Some(full) = mob.hurt(damage, forced) else {
             return false;
         };
+        mob.remember_hit(tagged(kind, "minecraft:panic_causes"));
         if by.is_some() {
             mob.hurt_by_player();
         }
