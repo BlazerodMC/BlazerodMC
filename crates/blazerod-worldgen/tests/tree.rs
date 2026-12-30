@@ -812,6 +812,40 @@ fn a_tree_is_deeper_than_the_patch_of_its_moss() {
     refused(&added, tree, "too deeply");
 }
 
+/// The rooms with a spawner, their chests and the loot seeds of those, in stone with
+/// narrow caves.
+#[test]
+fn monster_rooms_match_vanilla() {
+    features::places_as_vanilla("dungeon");
+}
+
+/// Where the centre of a room cannot be replaced, there is a room without a spawner,
+/// and nothing is drawn for what it would hold.
+#[test]
+fn a_room_around_bedrock_has_no_spawner() {
+    let features = with(&[], json!({"type": "monster_room"})).unwrap();
+    let room = features.kind(features.steps()[0][0]);
+    for (centre, spawns) in [("stone", true), ("bedrock", false)] {
+        let [air, stone, centre] = [state("air"), state("stone"), state(centre)];
+        let mut chunks: [ProtoChunk; 9] = std::array::from_fn(|i| {
+            let pos = ChunkPos {
+                x: i as i32 % 3 - 1,
+                z: i as i32 / 3 - 1,
+            };
+            // Rock, with a passage through the west wall of the room.
+            features::chunk(pos, -64, 384, air, [0, 1], |x, y, z| match (x, y, z) {
+                (..=0, 10 | 11, 0) if x < 0 => air,
+                (0, 10, 0) => centre,
+                _ => stone,
+            })
+        });
+        let mut region = Region::new(&mut chunks);
+        let mut random = Random::Xoroshiro(XoroshiroRandom::new(1));
+        assert!(room.place(&mut region, &mut random, [0, 10, 0]));
+        assert_eq!(!chunks[4].spawners.is_empty(), spawns);
+    }
+}
+
 /// Amethyst geodes, and geodes of settings of our own.
 #[test]
 fn geodes_match_vanilla() {
@@ -936,4 +970,16 @@ fn a_coral_too_deep_is_refused() {
     };
     assert!(with(&added, chain(14)).is_ok());
     refused(&added, chain(15), "too deeply");
+}
+
+/// A room is counted as the blocks it looks at.
+#[test]
+fn a_dungeon_too_often_is_refused() {
+    let often = |of: Value| {
+        let placed = json!({"feature": of, "placement": [{"type": "count", "count": 256}]});
+        json!({"type": "sequence", "features": [placed]})
+    };
+    let rooms = often(often(json!({"type": "monster_room"})));
+    assert!(with(&[], rooms.clone()).is_ok());
+    refused(&[], often(rooms), "too long");
 }

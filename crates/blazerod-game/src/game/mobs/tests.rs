@@ -1,3 +1,4 @@
+use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound as Packet;
 
@@ -214,11 +215,14 @@ fn a_cow_hit_by_a_player_is_hurt_thrown_and_dies_with_its_loot() {
         let at = only(&game).position;
         game.players.get_mut(&player).unwrap().player.position = [at[0], at[1], at[2] - 2.0];
         game.attack_packet(player, cow);
+        if only(&game).dead() {
+            // At once: the player is near enough to pick it up later.
+            assert!(!game.items().is_empty(), "beef");
+        }
     }
     assert!(game.mobs().is_empty());
     let packets = received(&mut game, player).join("\n");
     assert!(packets.contains("event: 60"), "{packets}");
-    assert!(!game.items().is_empty(), "beef");
     // The orbs lie there, or have already come to the player.
     let got = game.players[&player].player.xp_total;
     assert!(!game.orbs().is_empty() || got > 0, "experience");
@@ -304,6 +308,63 @@ fn a_sprinting_hit_throws_a_cow_further() {
         only(&game).velocity[2]
     };
     assert!(thrown(true) > thrown(false) + 0.2);
+}
+
+/// A game whose player, loaded and facing south, has `count` cows side by side in front of them.
+fn herd(count: usize) -> (Game, i32, Vec<i32>) {
+    let (mut game, player) = ready();
+    game.input(player, crate::game::Input::Loaded).unwrap();
+    for _ in 0..20 {
+        game.tick();
+    }
+    let playing = game.players.get_mut(&player).unwrap();
+    (playing.player.yaw, playing.player.on_ground) = (0.0, true);
+    let [x, y, z] = playing.player.position;
+    for offset in 0..count {
+        let x = x + offset as f64 * 0.8;
+        run(
+            &mut game,
+            &format!("summon cow {x:.2} {y:.2} {:.2}", z + 2.0),
+        );
+    }
+    let cows = game.mobs().iter().map(|mob| mob.id).collect();
+    game.take_out(player);
+    (game, player, cows)
+}
+
+/// `lastHurtByPlayer`: the experience is still the player's when something else finishes.
+#[test]
+fn a_cow_finished_by_kill_after_a_hit_still_gives_experience() {
+    let experience = |hit: bool| {
+        let (mut game, player, cows) = herd(1);
+        if hit {
+            game.attack_packet(player, cows[0]);
+        }
+        run(&mut game, "kill @e[type=cow]");
+        !game.orbs().is_empty()
+    };
+    assert!(experience(true));
+    assert!(!experience(false));
+}
+
+#[test]
+fn a_sword_sweeps_the_cow_beside_and_hearts_fly_off() {
+    let (mut game, player, cows) = herd(2);
+    let name = game.players[&player].name.clone();
+    run(&mut game, &format!("give {name} netherite_sword"));
+    for _ in 0..40 {
+        game.tick();
+    }
+    game.players.get_mut(&player).unwrap().player.on_ground = true;
+    game.take_out(player);
+    game.attack_packet(player, cows[0]);
+    let health: Vec<f32> = game.mobs().iter().map(|mob| mob.health).collect();
+    assert!(health[0] < 3.0, "{health:?}");
+    // `1 + ratio * damage`, without a ratio: one point.
+    assert_eq!(health[1], 9.0);
+    let packets = received(&mut game, player).join("\n");
+    // The arc of the sweep, then the hearts of the cow which was hit hard.
+    assert_eq!(packets.matches("LevelParticles(").count(), 2, "{packets}");
 }
 
 /// A creature of a file which names an attribute over and over is told it once, with at most
@@ -402,4 +463,56 @@ fn a_head_which_turns_each_tick_is_told_once_an_interval_after_the_data() {
         at("SetEntityData").unwrap() < at("RotateHead").unwrap(),
         "{packets:?}"
     );
+}
+
+/// A game whose player has a netherite sword, charged, and a cow at each of `cows` blocks to the
+/// east and to the south of them.
+fn sweeping(cows: &[[f64; 2]]) -> (Game, i32, Vec<i32>) {
+    let (mut game, player, _) = herd(0);
+    let [x, y, z] = game.players[&player].player.position;
+    for [east, south] in cows {
+        let at = format!("{:.2} {y:.2} {:.2}", x + east, z + south);
+        run(&mut game, &format!("summon cow {at}"));
+    }
+    let name = game.players[&player].name.clone();
+    run(&mut game, &format!("give {name} netherite_sword"));
+    for _ in 0..40 {
+        game.tick();
+    }
+    game.players.get_mut(&player).unwrap().player.on_ground = true;
+    game.take_out(player);
+    let ids = game.mobs().iter().map(|mob| mob.id).collect();
+    (game, player, ids)
+}
+
+/// `doSweepAttack` reaches who is both in the box around the target and within 3 of the attacker,
+/// and throws them where the attacker looks.
+#[test]
+fn a_sweep_is_bounded_by_the_box_of_the_target_and_by_the_attacker() {
+    // The target, one beside it, one behind the attacker, one past the target.
+    let cows = [[0.0, 2.0], [0.8, 2.0], [0.0, -1.5], [0.0, 3.2]];
+    let (mut game, player, ids) = sweeping(&cows);
+    game.attack_packet(player, ids[0]);
+    let health: Vec<f32> = game.mobs().iter().map(|mob| mob.health).collect();
+    assert_eq!(health[1..], [9.0, 10.0, 10.0], "{health:?}");
+    // The hit throws away from the attacker, then the sweep to the south.
+    let beside = game.mobs().get(ids[1]).unwrap().velocity;
+    assert!(beside[2] > 0.5 && beside[0].abs() < 0.1, "{beside:?}");
+}
+
+/// A hit which the cooldown refuses does not renew the memory of the player.
+#[test]
+fn a_refused_hit_does_not_renew_the_memory_of_a_player() {
+    let (mut game, player, cows) = herd(1);
+    let kind = DAMAGE_TYPE.registry.id("minecraft:player_attack").unwrap();
+    assert!(game.hurt_mob(cows[0], kind, 2.0, Some(player)));
+    for _ in 0..5 {
+        game.tick();
+    }
+    assert!(!game.hurt_mob(cows[0], kind, 2.0, Some(player)));
+    for _ in 0..96 {
+        game.tick();
+    }
+    run(&mut game, "kill @e[type=cow]");
+    assert!(game.orbs().is_empty());
 }

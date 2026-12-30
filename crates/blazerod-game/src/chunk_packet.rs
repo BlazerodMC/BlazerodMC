@@ -5,6 +5,8 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use blazerod_data::packets::play::clientbound::{LEVEL_CHUNK_WITH_LIGHT, LIGHT_UPDATE};
+use blazerod_data::{Block, BlockEntityType};
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::{
     BlockEntityInfo, ChunkData, LevelChunkWithLight, LightArray, LightData, LightUpdate,
     SectionBytes,
@@ -58,22 +60,52 @@ fn light_data<'a>(
     )
 }
 
-/// The containers of the chunk, the only block entities there are yet. Vanilla gives them no data
-/// (`BlockEntity.getUpdateTag`): the client only learns that they are there, which it draws.
+/// The containers and spawners of the chunk, the only block entities there are yet.
+/// The client only learns that a container is there, which it draws. Of a spawner it
+/// also gets the data, to turn the creature in the cage (`getUpdateTag`).
 fn block_entities(chunk: &Chunk, saved: &SavedChunk) -> Vec<BlockEntityInfo> {
     let height = chunk.sections().len() as i32 * 16;
     let mut seen = HashSet::new();
-    let containers = saved.block_entity_positions().filter_map(|[x, y, z]| {
+    let sent = saved.block_entity_positions().filter_map(|[x, y, z]| {
         let inside = (chunk.min_y()..chunk.min_y() + height).contains(&y);
-        let kind = container::kind(inside.then(|| chunk.block(x, y, z).block())?)?;
+        let block = inside.then(|| chunk.block(x, y, z).block())?;
+        let (kind, tag) = if block == Block::SPAWNER {
+            let kind = BlockEntityType::from_name("minecraft:mob_spawner")?;
+            (kind, saved.block_entity(x, y, z).map(spawner_update))
+        } else {
+            (container::kind(block)?, None)
+        };
         seen.insert([x, y, z]).then_some(BlockEntityInfo {
             packed_xz: (x << 4 | z) as u8,
             y: y as i16,
             kind,
-            tag: None,
+            tag,
         })
     });
-    containers.collect()
+    sent.collect()
+}
+
+/// What `SpawnerBlockEntity` saves of its own, without the list it picks from.
+fn spawner_update(entity: &Compound) -> Tag {
+    let withheld = [
+        "x",
+        "y",
+        "z",
+        "id",
+        "keepPacked",
+        "components",
+        "SpawnPotentials",
+    ];
+    let mut sent = Compound::new();
+    for (key, tag) in entity.iter() {
+        if !withheld
+            .iter()
+            .any(|name| key.as_bytes() == name.as_bytes())
+        {
+            sent.insert(key.clone(), tag.clone());
+        }
+    }
+    Tag::Compound(sent)
 }
 
 /// The packet of a chunk, which borrows its sections, heightmaps and light.

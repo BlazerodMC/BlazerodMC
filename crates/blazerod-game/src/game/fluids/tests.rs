@@ -310,3 +310,24 @@ fn dust_whose_block_goes_is_dropped() {
     let names: Vec<_> = stacks.map(|stack| stack.item.name()).collect();
     assert_eq!(names, ["minecraft:redstone"]);
 }
+
+#[test]
+fn a_redstone_torch_whose_block_goes_is_dropped() {
+    for (torch, support) in [
+        (Block::REDSTONE_TORCH, [4, Y - 1, 3]),
+        // It looks north, so it hangs on the block to the south.
+        (Block::REDSTONE_WALL_TORCH, [4, Y, 4]),
+    ] {
+        let at = [4, Y, 3];
+        let edits = [(support, Block::STONE), (at, torch)];
+        let (mut game, _) = world(GameType::Survival, &edits);
+        game.loot.spawned.clear();
+        place(&mut game, support, Block::AIR);
+        ticks(&mut game, 1);
+        assert_eq!(state_at(&game, at).block(), Block::AIR, "{torch:?}");
+        let drops = std::mem::take(&mut game.loot.spawned);
+        let stacks = drops.iter().flat_map(|drops| &drops.stacks);
+        let names: Vec<_> = stacks.map(|stack| stack.item.name()).collect();
+        assert_eq!(names, ["minecraft:redstone_torch"], "{torch:?}");
+    }
+}
