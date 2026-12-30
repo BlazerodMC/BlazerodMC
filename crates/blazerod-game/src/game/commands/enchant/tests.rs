@@ -285,3 +285,31 @@ fn a_level_above_255_is_not_written() {
     let enchanted = enchanted(&stack, "minecraft:sharpness", 1000).unwrap();
     assert_eq!(on(&enchanted)[0].1, Tag::Int(255));
 }
+
+#[test]
+fn neither_itself_again_nor_one_which_excludes_it() {
+    let incompatible = said("commands.enchant.failed.incompatible", &["Bow"]);
+    let (mut game, _) = armed("minecraft:bow");
+    // Unbreaking has no exclusive set.
+    run(&mut game, "enchant p1 unbreaking");
+    assert_eq!(run(&mut game, "enchant p1 unbreaking 2"), incompatible);
+    // Infinity excludes mending, which excludes nothing.
+    run(&mut game, "enchant p1 infinity");
+    assert_eq!(run(&mut game, "enchant p1 mending"), incompatible);
+}
+
+#[test]
+fn a_curse_is_named_in_red_and_the_others_in_grey() {
+    for (name, colour) in [
+        ("minecraft:vanishing_curse", Color::RED),
+        ("minecraft:sharpness", Color::GRAY),
+    ] {
+        let definition = definition(name).unwrap();
+        let shown = Enchantment { name, definition }.full_name(1);
+        assert_eq!(
+            shown.style().and_then(|style| style.color),
+            Some(colour),
+            "{name}"
+        );
+    }
+}
