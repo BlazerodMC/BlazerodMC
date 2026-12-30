@@ -666,6 +666,10 @@ fn write_templates(code: &mut String, templates: &Map<String, Value>) -> Result 
             let data: Result<Vec<u8>> = array(data)?.iter().map(byte).collect();
             writeln!(code, "([{}, {}, {}], &{:?}),", x?, y?, z?, data?)?;
         }
+        writeln!(code, "],\nentities: &[")?;
+        for entity in array(&template["entities"])? {
+            write_entity(code, array(entity)?)?;
+        }
         writeln!(code, "],\njigsaws: &[")?;
         for jigsaw in array(&template["jigsaws"])? {
             write_jigsaw(code, array(jigsaw)?)?;
@@ -673,6 +677,23 @@ fn write_templates(code: &mut String, templates: &Map<String, Value>) -> Result 
         writeln!(code, "],\n}}),")?;
     }
     writeln!(code, "];")?;
+    Ok(())
+}
+
+fn write_entity(code: &mut String, entity: &[Value]) -> Result {
+    let [x, y, z, block_x, block_y, block_z, nbt] = entity else {
+        return Err("an entity has seven parts".into());
+    };
+    let pos = [float(x)?, float(y)?, float(z)?];
+    let block = [block_x, block_y, block_z].map(|at| at.as_i64().ok_or("not a block"));
+    let [x, y, z] = block;
+    let nbt = array(nbt)?.iter().map(|b| Ok(u8::try_from(number(b)?)?));
+    let nbt = nbt.collect::<Result<Vec<_>>>()?;
+    let block = [x?, y?, z?];
+    writeln!(
+        code,
+        "TemplateEntity {{ pos: {pos:?}, block: {block:?}, nbt: &{nbt:?} }},"
+    )?;
     Ok(())
 }
 

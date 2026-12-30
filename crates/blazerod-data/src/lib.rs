@@ -813,6 +813,19 @@ pub struct Template {
     pub data: &'static [([u8; 3], &'static [u8])],
     /// Its jigsaw blocks, in the order vanilla places them.
     pub jigsaws: &'static [Jigsaw],
+    /// Who was saved in it, in its order.
+    pub entities: &'static [TemplateEntity],
+}
+
+/// An entity of a template (`StructureTemplate.StructureEntityInfo`).
+#[derive(Debug)]
+pub struct TemplateEntity {
+    /// Where it is, from the corner of the template.
+    pub pos: [f64; 3],
+    /// The block which has to be written for it to be.
+    pub block: [i32; 3],
+    /// What was saved of it, as NBT with a root name.
+    pub nbt: &'static [u8],
 }
 
 /// A jigsaw block of a template: what another piece can be joined to
