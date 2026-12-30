@@ -1,4 +1,4 @@
-use blazerod_data::{Block, MobEffect, ParticleType, SoundEvent};
+use blazerod_data::{Block, EntityType, MobEffect, ParticleType, SoundEvent};
 use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
@@ -12,7 +12,8 @@ use super::*;
 use crate::effect::Instance;
 use crate::game::Input;
 use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, packets, world};
-use crate::inventory::Inventory;
+use crate::inventory::{Inventory, Slot};
+use crate::mob::Mob;
 
 mod charge;
 mod mace;
@@ -1088,4 +1089,145 @@ fn a_stored_wear_under_zero_leaves_that_of_the_item() {
     raw.insert("components", Tag::Compound(components));
     let stack = crate::inventory::Stack::new(item, 1, raw);
     assert_eq!(weapon_damage(&stack), Some(1));
+}
+
+/// A sword of `item` with `levels` of enchantments.
+fn blade(item: &str, levels: &str) -> String {
+    let components = format!("{{\"minecraft:enchantments\":{{{levels}}}}}");
+    format!("{{id:\"minecraft:{item}\",count:1,components:{components}}}")
+}
+
+/// What one full blow with `stack` takes from the other player.
+fn blow_of(stack: &str) -> f32 {
+    let (mut game, attacker, victim) = duel();
+    give(&mut game, attacker, 0, stack);
+    charged_hit(&mut game, attacker, victim);
+    20.0 - health(&game, victim)
+}
+
+/// Sharpness adds 0.5 a level and 0.5, outside the critical multiplier, weighed by the charge.
+#[test]
+fn sharpness_adds_to_a_blow_and_shows_its_stars() {
+    let plain = blow_of(&blade("iron_sword", ""));
+    let sharp = blow_of(&blade("iron_sword", "\"minecraft:sharpness\":3"));
+    assert_eq!((plain, sharp), (6.0, 8.0));
+    // Smite and Impaling are not for a player.
+    let holy = "\"minecraft:smite\":5,\"minecraft:impaling\":5";
+    assert_eq!(blow_of(&blade("iron_sword", holy)), 6.0);
+
+    for (levels, stars) in [("", false), ("\"minecraft:sharpness\":1", true)] {
+        let (mut game, attacker, victim) = duel();
+        give(&mut game, attacker, 0, &blade("iron_sword", levels));
+        charged_hit(&mut game, attacker, victim);
+        let shown = packets(&mut game, attacker).into_iter().any(|packet| {
+            matches!(packet, Clientbound::Animate(animate) if animate.action == MAGIC_CRITICAL_HIT)
+        });
+        assert_eq!(shown, stars, "{levels}");
+    }
+
+    // At once after a blow, the charge weighs it: it is not the whole 2.
+    let (mut game, attacker, victim) = duel();
+    let sword = blade("iron_sword", "\"minecraft:sharpness\":3");
+    give(&mut game, attacker, 0, &sword);
+    charged_hit(&mut game, attacker, victim);
+    ticks(&mut game, 1);
+    heal(&mut game, victim);
+    attack(&mut game, attacker, victim);
+    let weak = 20.0 - health(&game, victim);
+    assert!(weak < 2.0, "{weak}");
+}
+
+#[test]
+fn knockback_and_fire_aspect_act_on_who_is_struck() {
+    let throw = |levels: &str| {
+        let (mut game, attacker, victim) = duel();
+        give(&mut game, attacker, 0, &blade("iron_sword", levels));
+        charged_hit(&mut game, attacker, victim);
+        let told = packets(&mut game, victim);
+        (
+            motion(&told, victim)[0],
+            game.players[&victim].player.fire_ticks,
+        )
+    };
+    let (plain, unlit) = throw("");
+    let (thrown, _) = throw("\"minecraft:knockback\":2");
+    assert!(thrown - plain > 0.5, "{thrown} {plain}");
+    assert!(unlit <= 0, "{unlit}");
+    // Four seconds a level.
+    let (_, lit) = throw("\"minecraft:fire_aspect\":2");
+    assert_eq!(lit, 160);
+}
+
+/// A cow swept takes 1 plus the share of Sweeping Edge of the blow, its own Sharpness and fire.
+#[test]
+fn a_sweep_is_enchanted_too() {
+    let swept = |levels: &str| {
+        let (mut game, attacker, victim) = duel();
+        give(&mut game, attacker, 0, &blade("iron_sword", levels));
+        ticks(&mut game, 30);
+        let beside = [EAST[0], EAST[1], EAST[2] + 0.8];
+        let cow = cow(&mut game, beside);
+        let whole = game.mobs().get(cow).unwrap().health;
+        charged_hit(&mut game, attacker, victim);
+        let cow = game.mobs().get(cow).unwrap();
+        (whole - cow.health, cow.fire)
+    };
+    assert_eq!(swept("").0, 1.0);
+    // Three fourths of 6, then 1.
+    assert_eq!(swept("\"minecraft:sweeping_edge\":3").0, 5.5);
+    let (taken, fire) = swept("\"minecraft:sharpness\":1,\"minecraft:fire_aspect\":1");
+    assert_eq!(taken, 2.0);
+    assert!(fire > 0, "{fire}");
+}
+
+/// Smite is for the undead alone, and Density for each block fallen.
+#[test]
+fn what_smite_and_density_add() {
+    let weapon = |levels: &str| {
+        let (mut game, attacker, _) = duel();
+        give(&mut game, attacker, 0, &blade("mace", levels));
+        match game.players[&attacker].player.inventory().slots[0].clone() {
+            Slot::Stack(stack) => stack,
+            _ => panic!("no weapon"),
+        }
+    };
+    let smite = weapon("\"minecraft:smite\":2,\"minecraft:density\":4");
+    let on = |kind| {
+        let by = EntityType::PLAYER;
+        enchanted::enchanted(Some(&smite), enchanted::DAMAGE, Some(kind), by, 1.0)
+    };
+    assert_eq!((on(EntityType::ZOMBIE), on(EntityType::COW)), (6.0, 1.0));
+    let by = EntityType::PLAYER;
+    let per_block = enchanted::enchanted(Some(&smite), enchanted::SMASH_PER_BLOCK, None, by, 0.0);
+    assert_eq!(per_block, 2.0);
+}
+
+/// `Mob.doHurtTarget`: a zombie with an enchanted sword.
+#[test]
+fn a_creature_strikes_with_the_enchantments_of_its_weapon() {
+    let struck = |levels: &str| {
+        let (mut game, _, victim) = duel();
+        let [x, y, z] = EAST;
+        let hand = blade("iron_sword", levels);
+        game.run_console(
+            &format!("summon zombie {x:?} {y:?} {z:?} {{NoAI:1b,equipment:{{mainhand:{hand}}}}}"),
+            true,
+        );
+        let zombie = game.mobs().iter().next().unwrap().id;
+        heal(&mut game, victim);
+        game.entities
+            .store
+            .get_mut::<Mob>(zombie)
+            .unwrap()
+            .hunt
+            .blow = Some(victim);
+        game.mob_attacks();
+        let them = &game.players[&victim].player;
+        (20.0 - them.health, them.fire_ticks)
+    };
+    let (plain, unlit) = struck("");
+    let (sharp, lit) = struck("\"minecraft:sharpness\":3,\"minecraft:fire_aspect\":1");
+    // Easy halves and adds 1: 3 is 2.5, and 5 is 3.5.
+    assert_eq!((plain, sharp), (2.5, 3.5));
+    assert_eq!((unlit.max(0), lit), (0, 80));
 }

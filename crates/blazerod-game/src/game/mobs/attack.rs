@@ -1,17 +1,21 @@
 //! What the tick of the creatures noted of their fights: the blows on players
 //! (`Mob.doHurtTarget`) and the calls for help (`HurtByTargetGoal.alertOthers`).
 
+use blazerod_data::EntityType;
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_nbt::Tag;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{Hand, SwingAnimation, SwingKind};
+use blazerod_worldgen::mth::{cos, sin};
 use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
+use super::super::combat::enchanted::{DAMAGE, KNOCKBACK, enchanted, fire_seconds};
 use super::super::damage::Placed;
 use super::super::entities::MIN_Y;
 use crate::game::commands::kill::mob_name;
+use crate::inventory::{Slot, read_slot};
 use crate::mob::Mob;
 
 /// `getCurrentSwingDuration` of an empty hand.
@@ -80,10 +84,21 @@ impl Game {
             return;
         };
         let (at, damage, burning) = (mob.position, mob.attack_damage(), mob.fire > 0);
-        let empty_handed = !matches!(
-            mob.tag("equipment"),
-            Some(Tag::Compound(worn)) if worn.get("mainhand").is_some()
-        );
+        let worn = match mob.tag("equipment") {
+            Some(Tag::Compound(worn)) => worn.get("mainhand"),
+            _ => None,
+        };
+        let empty_handed = worn.is_none();
+        let weapon = match worn.map(read_slot) {
+            Some(Slot::Stack(stack)) => Some(stack),
+            _ => None,
+        };
+        let by = mob.species.kind;
+        let struck = Some(EntityType::PLAYER);
+        let damage = enchanted(weapon.as_ref(), DAMAGE, struck, by, damage);
+        let knockback = mob.value("minecraft:attack_knockback", 0.0, [0.0, 5.0]) as f32;
+        let knockback = enchanted(weapon.as_ref(), KNOCKBACK, struck, by, knockback) / 2.0;
+        let yaw = mob.yaw * (std::f32::consts::PI / 180.0);
         let name = mob_name(mob);
         let swing = Clientbound::SwingAnimation(SwingAnimation {
             entity_id: VarInt(id),
@@ -101,7 +116,19 @@ impl Game {
             creature: true,
             no_projectile: true,
         };
-        if !self.damaged_from(player, kind, damage, None, None, placed) || !burning {
+        let Some(before) = self.players.get(&player).map(|them| them.body.velocity) else {
+            return;
+        };
+        if !self.damaged_from(player, kind, damage, None, None, placed) {
+            return;
+        }
+        // `causeExtraKnockback`, then what the weapon does after a blow.
+        if knockback > 0.0 {
+            let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];
+            self.extra_knockback(id, player, knockback, toward, before);
+        }
+        self.ignite_for(player, fire_seconds(weapon.as_ref()));
+        if !burning {
             return;
         }
         let hard = self.effective_difficulty([at[0], at[1].max(f64::from(MIN_Y)), at[2]]);
