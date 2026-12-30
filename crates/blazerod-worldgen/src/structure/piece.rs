@@ -8,12 +8,18 @@ mod swamp_hut;
 
 use blazerod_data::{Block, BlockState, Fluid};
 
+use self::mineshaft::Shaft;
+
 use crate::{
     feature::{Heightmap, Level},
     random::{Random, RandomSource, WorldgenRandom},
     region::{Loot, Region},
     terrain::Terrain,
 };
+
+/// Width, height and depth of the two pieces which have them.
+pub(super) const HUT_SIZE: [i32; 3] = [7, 7, 9];
+pub(super) const PYRAMID_SIZE: [i32; 3] = [21, 15, 21];
 
 /// `Block.UPDATE_CLIENTS`, the flags a piece writes with.
 const FLAGS: u32 = 2;
@@ -115,7 +121,7 @@ impl Facing {
 }
 
 /// What a piece is, with what it remembers besides its place.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PieceKind {
     /// `tesh`. Its witch and cat are not made, this server has no mobs: what a file
     /// says of them is kept.
@@ -124,10 +130,12 @@ pub enum PieceKind {
     BuriedTreasure,
     /// `tedp`, with the chests already made, by `Direction.get2DDataValue`.
     DesertPyramid { chests: [bool; 4] },
+    /// A part of a mineshaft, `mesa` for the dark wood one of badlands.
+    Mineshaft { mesa: bool, part: Shaft },
 }
 
 /// One piece of a structure.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Piece {
     pub kind: PieceKind,
     pub bounds: BoundingBox,
@@ -142,9 +150,13 @@ pub struct Piece {
 impl Piece {
     /// `ScatteredFeaturePiece`: a piece of `size` (width, height, depth) at the corner of
     /// a chunk, facing a direction drawn from `random`, its floor at 64 until placed.
-    fn scattered(kind: PieceKind, [x, z]: [i32; 2], random: &mut WorldgenRandom) -> Self {
+    fn scattered(
+        kind: PieceKind,
+        [width, height, depth]: [i32; 3],
+        [x, z]: [i32; 2],
+        random: &mut WorldgenRandom,
+    ) -> Self {
         let facing = Facing::random(random);
-        let [width, height, depth] = kind.size();
         let [along_x, along_z] = facing.across([width, depth]);
         let min = [x, 64, z];
         let size = [along_x, height, along_z];
@@ -168,7 +180,7 @@ impl Piece {
             witch: false,
             cat: false,
         };
-        Self::scattered(kind, corner, random)
+        Self::scattered(kind, HUT_SIZE, corner, random)
     }
 
     /// The piece of a desert pyramid which starts in `chunk`.
@@ -176,7 +188,7 @@ impl Piece {
     pub fn desert_pyramid(chunk: [i32; 2], random: &mut WorldgenRandom) -> Self {
         let corner = chunk.map(|c| c.wrapping_mul(16));
         let kind = PieceKind::DesertPyramid { chests: [false; 4] };
-        Self::scattered(kind, corner, random)
+        Self::scattered(kind, PYRAMID_SIZE, corner, random)
     }
 
     /// The piece of a buried treasure which starts in `chunk`: one block, high above the
@@ -197,7 +209,13 @@ impl Piece {
     /// `postProcess`: writes what of the piece is within the chunk. What a pyramid wrote
     /// is given to what follows its pieces.
     pub(super) fn place(&mut self, placing: &mut Placing) -> Option<desert_pyramid::Sands> {
-        match self.kind {
+        match &mut self.kind {
+            PieceKind::Mineshaft { mesa, part } => {
+                let (mesa, mut part) = (*mesa, part.clone());
+                mineshaft::place(self, mesa, &mut part, placing);
+                self.kind = PieceKind::Mineshaft { mesa, part };
+                None
+            }
             PieceKind::SwampHut { .. } => {
                 swamp_hut::place(self, placing.region, placing.chunk_box);
                 None
@@ -206,7 +224,8 @@ impl Piece {
                 buried_treasure::place(self, placing);
                 None
             }
-            PieceKind::DesertPyramid { mut chests } => {
+            PieceKind::DesertPyramid { chests } => {
+                let mut chests = *chests;
                 let sands = desert_pyramid::place(self, &mut chests, placing);
                 self.kind = PieceKind::DesertPyramid { chests };
                 sands
@@ -275,8 +294,9 @@ impl Piece {
     }
 
     /// A state as written for a piece which faces north, turned the way of this one
-    /// (`BlockState.mirror` then `rotate`). Only a horizontal `facing` and the shape of
-    /// stairs turn: the pieces written so far hold nothing else which does.
+    /// (`BlockState.mirror` then `rotate`). Only a horizontal `facing`, the shape of
+    /// stairs, the sides of fences and a straight rail turn: the pieces written so far
+    /// hold nothing else which does.
     fn turned(&self, state: BlockState) -> BlockState {
         let mirrored = matches!(self.facing, Some(Facing::South | Facing::West));
         let clockwise = matches!(self.facing, Some(Facing::West | Facing::East));
@@ -284,6 +304,33 @@ impl Piece {
             let found = state.properties().find(|property| property.0 == name);
             found.map(|property| property.1)
         };
+        if state.block() == Block::RAIL {
+            let turned = match value(state, "shape") {
+                Some("north_south") if clockwise => Some("east_west"),
+                Some("east_west") if clockwise => Some("north_south"),
+                _ => None,
+            };
+            let turned = turned.and_then(|shape| state.with_property("shape", shape));
+            return turned.unwrap_or(state);
+        }
+        let sides = Facing::NAMES.map(|name| value(state, name));
+        if sides
+            .iter()
+            .all(|side| matches!(side, Some("true" | "false")))
+        {
+            let mut turned = state;
+            for (side, connected) in sides.into_iter().enumerate() {
+                let side = if mirrored && side % 2 == 0 {
+                    side + 2
+                } else {
+                    side
+                };
+                let side = Facing::NAMES[(side + usize::from(clockwise)) % 4];
+                let connected = connected.unwrap_or("false");
+                turned = turned.with_property(side, connected).unwrap_or(turned);
+            }
+            return turned;
+        }
         let facing = value(state, "facing");
         let facing = facing.and_then(|f| Facing::NAMES.iter().position(|&name| name == f));
         let Some(mut facing) = facing else {
@@ -322,6 +369,12 @@ impl Piece {
     ) {
         let pos = self.world_pos(x, y, z);
         if !chunk_box.contains(pos) {
+            return;
+        }
+        // `canBeReplaced`: a mineshaft leaves its own wood and chains.
+        if let PieceKind::Mineshaft { mesa, .. } = self.kind
+            && mineshaft::kept(mesa, region.block(pos).block())
+        {
             return;
         }
         let state = self.turned(state);
