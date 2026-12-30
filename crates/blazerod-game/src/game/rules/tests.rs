@@ -30,7 +30,7 @@ fn changed(change: Change) -> GameRules {
 #[test]
 fn each_rule_is_read_under_its_name() {
     assert_eq!(read(&[]), GameRules::default());
-    let flags: [(&str, i8, Change); 14] = [
+    let flags: [(&str, i8, Change); 15] = [
         ("advance_time", 0, |r| r.advance_time = false),
         ("advance_weather", 0, |r| r.advance_weather = false),
         ("block_drops", 0, |r| r.block_drops = false),
@@ -55,6 +55,7 @@ fn each_rule_is_read_under_its_name() {
         ("water_source_conversion", 0, |r| {
             r.water_source_conversion = false;
         }),
+        ("tnt_explodes", 0, |r| r.tnt_explodes = false),
     ];
     for (name, value, change) in flags {
         let name = format!("minecraft:{name}");

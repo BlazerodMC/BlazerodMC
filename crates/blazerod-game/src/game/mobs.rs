@@ -27,6 +27,7 @@ use crate::mob::harm::MAX_AIR;
 use crate::mob::{BABY_AGE, Mob, Species};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
+mod attack;
 mod breed;
 mod combat;
 mod effects;
@@ -43,6 +44,7 @@ const BABY: u8 = 16;
 const AGE_LOCKED: u8 = 17;
 const LEFT_HANDED: u8 = 2;
 const NO_AI: u8 = 1;
+const AGGRESSIVE: i8 = 4;
 /// `random.triangle(0, …)` of `Mob.finalizeSpawn`.
 const FOLLOW_SPREAD: f64 = 0.114_850_000_000_000_01;
 /// The chance of a baby in a pack, but for its first: `AgeableMobGroupData`.
@@ -80,7 +82,9 @@ type Field = (u8, EntityValue<'static>, EntityValue<'static>);
 /// Every field a creature may show. Kept off the heap: each one which changes is asked twice.
 fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     use EntityValue::{Boolean, Byte, Float, Int, Particles};
-    let flags = i8::from(mob.no_ai) * NO_AI as i8 + i8::from(mob.left_handed) * LEFT_HANDED as i8;
+    let flags = i8::from(mob.no_ai) * NO_AI as i8
+        + i8::from(mob.left_handed) * LEFT_HANDED as i8
+        + i8::from(mob.hunt.aggressive) * AGGRESSIVE;
     let pose = if mob.dead() {
         Pose::Dying
     } else {
@@ -233,7 +237,7 @@ impl Game {
     /// Makes a creature at `position` as `finalizeSpawn` does: the variant of the biome, a voice,
     /// the bonus on the follow range and the hand, drawn in that order. It is not in the world yet.
     pub(super) fn new_mob(&mut self, species: &'static Species, position: [f64; 3]) -> Mob {
-        self.new_mob_of_pack(species, position, 0)
+        self.new_mob_of_pack(species, position, 0, &mut None)
     }
 
     /// [`Self::new_mob`] for one made after `others` of a pack: `AgeableMobGroupData`.
@@ -242,6 +246,7 @@ impl Game {
         species: &'static Species,
         position: [f64; 3],
         others: u32,
+        young: &mut Option<bool>,
     ) -> Mob {
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
@@ -269,7 +274,7 @@ impl Game {
         mob.left_handed = random.next_float() < 0.05;
         if let Some(spawn) = species.spawn {
             let special = self.special_difficulty(position);
-            spawn(&mut mob, &mut self.entities.random, special);
+            spawn(&mut mob, &mut self.entities.random, special, young);
         }
         mob
     }

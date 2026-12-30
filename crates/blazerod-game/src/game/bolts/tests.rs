@@ -3,6 +3,7 @@ use blazerod_protocol::play::Clientbound;
 use blazerod_world::save::{Difficulty, GameType};
 
 use crate::bolt::Bolt;
+use crate::collision::BlockView;
 use crate::entities::Of;
 use crate::game::Game;
 use crate::game::movement::tests::{FLOOR, advance, packets, world};
@@ -51,7 +52,7 @@ fn a_bolt_is_seen_harms_those_around_and_goes() {
             .into_iter()
             .filter(|packet| {
                 matches!(packet, Clientbound::AddEntity(added)
-                    if added.entity_type == EntityType::LIGHTNING_BOLT.id().into())
+                    if added.kind.0 == EntityType::LIGHTNING_BOLT)
             })
             .count();
     }
