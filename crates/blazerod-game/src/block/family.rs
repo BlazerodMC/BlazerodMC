@@ -87,12 +87,7 @@ pub(super) fn state<V: BlockView>(
                 false => Err(Refusal::Denied),
             }
         }
-        "PistonBaseBlock" => {
-            if context.powered(pos)? {
-                return Err(Refusal::Unsupported);
-            }
-            facing(context.looking()[0].opposite())
-        }
+        "PistonBaseBlock" => facing(context.looking()[0].opposite()),
         "HopperBlock" => {
             if context.powered(pos)? {
                 return Err(Refusal::Unsupported);

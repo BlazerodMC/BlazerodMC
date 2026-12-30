@@ -74,7 +74,7 @@
 | IA-0070 | Witch: targets players with a cooldown and wounded raiders to heal during a raid | world/entity/ai/goal/target/NearestHealableRaiderTargetGoal.java canUse | #160 | todo | | |
 | IA-0071 | Reset of universal anger toward an aggressor player (gamerule universal_anger) | world/entity/ai/goal/target/ResetUniversalAngerTargetGoal.java canUse | #160 | todo | | |
 | IA-0072 | Melee attack goal: path recomputation 4-10 ticks (+5/+10 depending on distance, +15 on failure), attack every 20 ticks | world/entity/ai/goal/MeleeAttackGoal.java tick | #159 | todo | | |
-| IA-0073 | Panic: flight within 5×4 after panic-inducing damage; when on fire, search for water within 5 blocks | world/entity/ai/goal/PanicGoal.java canUse | #159 | todo | | |
+| IA-0073 | Panic: flight within 5×4 after panic-inducing damage; when on fire, search for water within 5 blocks | world/entity/ai/goal/PanicGoal.java canUse | #159 | done | | `mob::panic::tests::a_cow_which_was_hit_runs`, `mob::panic::tests::a_cow_on_fire_runs_to_the_nearest_water` |
 | IA-0074 | Fleeing a feared entity (16×7), faster within less than 7 blocks | world/entity/ai/goal/AvoidEntityGoal.java tick | #158 | todo | | |
 | IA-0075 | Floating in water and lava (jump) | world/entity/ai/goal/FloatGoal.java canUse | #158 | done | | `mob::goals::tests::a_cow_swims_up_and_stays_at_the_surface` |
 | IA-0076 | Random strolling: interval, inhibited after 100 ticks without action | world/entity/ai/goal/RandomStrollGoal.java canUse | #159 | wip | | |

@@ -41,8 +41,14 @@ pub(super) fn survives<V: BlockView>(
     };
     Ok(match state.block().survival() {
         "BlockBehaviour" => true,
-        "RedstoneWireBlock" => redstone::holds_wire(world.state(Direction::Down.from(pos))?),
-        "DiodeBlock" => redstone::holds_diode(world.state(Direction::Down.from(pos))?),
+        "RedstoneWireBlock" => {
+            let at = Direction::Down.from(pos);
+            redstone::holds_wire(world.view, at, world.state(at)?)
+        }
+        "DiodeBlock" => {
+            let at = Direction::Down.from(pos);
+            redstone::holds_diode(world.view, at, world.state(at)?)
+        }
         "BaseTorchBlock" => held(Direction::Down, CENTER)?,
         "WallTorchBlock" | "RedstoneWallTorchBlock" | "LadderBlock" => {
             held(facing()?.opposite(), FULL)?

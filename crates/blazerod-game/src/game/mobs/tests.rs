@@ -191,7 +191,9 @@ fn a_cow_hit_by_a_player_is_hurt_thrown_and_dies_with_its_loot() {
     game.input(player, crate::game::Input::Loaded).unwrap();
     let at = game.players[&player].player.position;
     let [x, y, z] = at;
-    run(&mut game, &format!("summon cow {x} {y} {}", z + 2.0));
+    // A cow which is hit runs off by chance: this one is held still, and thrown all the same.
+    let command = format!("summon cow {x} {y} {} {{NoAI:1b}}", z + 2.0);
+    run(&mut game, &command);
     let cow = only(&game).id;
     game.take_out(player);
     game.attack_packet(player, cow);
@@ -580,6 +582,22 @@ fn five_thousand_cows_about_a_player() {
     );
 }
 
+/// The damage type of a hit says whether the creature runs.
+#[test]
+fn a_hit_frightens_by_its_damage_type() {
+    for (name, runs) in [
+        ("minecraft:player_attack", true),
+        ("minecraft:lava", true),
+        ("minecraft:drown", false),
+    ] {
+        let (mut game, _, cows) = herd(1);
+        let kind = DAMAGE_TYPE.registry.id(name).unwrap();
+        assert!(game.hurt_mob(cows[0], kind, 1.0, None));
+        let mob = game.mobs().get(cows[0]).unwrap();
+        assert_eq!(mob.frightened(), runs, "{name}");
+    }
+}
+
 /// Creatures weigh the light as it is at this hour.
 #[test]
 fn a_creature_is_told_how_dark_the_sky_is() {
@@ -589,4 +607,21 @@ fn a_creature_is_told_how_dark_the_sky_is() {
     let dark = game.mobs().get(cows[0]).unwrap().darken;
     assert_eq!(dark, game.sky_darken());
     assert!(dark > 0);
+}
+
+/// `setLastDamageSource` is reached by a hit which did something, a partial one too.
+#[test]
+fn only_a_hit_which_does_something_is_remembered() {
+    let kind = |name| DAMAGE_TYPE.registry.id(name).unwrap();
+    let frightened = |game: &Game, cow| game.mobs().get(cow).unwrap().frightened();
+    // Refused within the cooldown: the fright of the first goes on.
+    let (mut game, _, cows) = herd(1);
+    assert!(game.hurt_mob(cows[0], kind("minecraft:lava"), 4.0, None));
+    assert!(!game.hurt_mob(cows[0], kind("minecraft:drown"), 1.0, None));
+    assert!(frightened(&game, cows[0]));
+    // Stronger within the cooldown: it takes the difference, and frightens.
+    let (mut game, _, cows) = herd(1);
+    assert!(game.hurt_mob(cows[0], kind("minecraft:drown"), 1.0, None));
+    assert!(game.hurt_mob(cows[0], kind("minecraft:player_attack"), 5.0, None));
+    assert!(frightened(&game, cows[0]));
 }
