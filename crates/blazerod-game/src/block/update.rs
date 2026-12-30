@@ -14,8 +14,10 @@ use super::context::{World, has_tag, is_snow};
 use super::family::{stair_shape, with};
 use super::fire;
 use super::growing;
+use super::multiface;
 use super::piston;
 use super::redstone;
+use super::shelf;
 use super::speleothem;
 use super::vine;
 use super::{Direction, Refusal, attach, connect};
@@ -183,6 +185,8 @@ fn shape<V: BlockView>(
         }
         "FireBlock" | "SoulFireBlock" => fire::shape(world, pos, state),
         "CakeBlock" => unless_held(Direction::Down),
+        "MultifaceBlock" => multiface::shape(state, towards, next),
+        "ShelfMushroomBlock" => shelf::shape(world, pos, state, towards),
         "SporeBlossomBlock" | "HangingRootsBlock" => unless_held(Direction::Up),
         "CampfireBlock" if towards == Direction::Down => {
             let smoke = next.block() == Block::HAY_BLOCK;

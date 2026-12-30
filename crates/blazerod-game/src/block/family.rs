@@ -4,13 +4,14 @@ use blazerod_data::{Block, BlockState, Fluid, Property, PropertyValue, propertie
 
 use super::concrete::{self, hardened};
 use super::context::{self, Context, World, has_tag, is_snow, is_water_at};
+use super::growing;
 use super::rail;
 use super::redstone;
 use super::speleothem;
 use super::ticking::leaf_distance;
 use super::update::mushroom_face;
 use super::vine;
-use super::{Direction, Refusal, attach, chorus, connect, signs};
+use super::{Direction, Refusal, attach, chorus, connect, multiface, shelf, signs};
 use crate::collision::BlockView;
 use crate::container;
 
@@ -38,6 +39,9 @@ pub(super) fn state<V: BlockView>(
     let away = || facing(context.horizontal().opposite());
     match block.placement() {
         "Block" | "PitcherCropBlock" => Ok(base),
+        "GrowingPlantBlock" | "KelpBlock" => growing::placement(context, block),
+        "MultifaceBlock" => multiface::placement(context, block),
+        "ShelfMushroomBlock" => shelf::placement(context, block),
         "BarrierBlock" | "HeavyCoreBlock" | "MangroveRootsBlock" | "HangingRootsBlock"
         | "SculkSensorBlock" | "SculkShriekerBlock" => watered(base),
         // In place of water too, whatever its level.
@@ -314,7 +318,7 @@ fn room_above<V: BlockView>(context: &Context<V>) -> Result<(), Refusal> {
     }
 }
 
-fn full_water(state: BlockState) -> bool {
+pub(super) fn full_water(state: BlockState) -> bool {
     context::has_fluid_tag(state.fluid(), "minecraft:water") && state.fluid_amount() == 8
 }
 
