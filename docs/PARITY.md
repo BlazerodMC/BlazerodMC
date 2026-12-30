@@ -7,10 +7,10 @@ One line per feature, in one file per domain. Statuses: `todo`, `wip`, `done`. A
 | Domain | Lines | Done |
 |---|---|---|
 | [Network](parity/net.md) | 496 | 243 |
-| [Blocks](parity/block.md) | 525 | 75 |
-| [Items](parity/item.md) | 646 | 98 |
+| [Blocks](parity/block.md) | 525 | 181 |
+| [Items](parity/item.md) | 646 | 99 |
 | [Player](parity/player.md) | 249 | 66 |
-| [Entities](parity/entity.md) | 653 | 46 |
+| [Entities](parity/entity.md) | 653 | 78 |
 | [Fluids](parity/fluid.md) | 21 | 19 |
 | [Inventories](parity/inventory.md) | 127 | 45 |
 | [Administration](parity/admin.md) | 600 | 101 |
@@ -23,7 +23,7 @@ One line per feature, in one file per domain. Statuses: `todo`, `wip`, `done`. A
 | [Configuration](parity/config.md) | 129 | 86 |
 | [Storage](parity/storage.md) | 141 | 24 |
 | [Light](parity/light.md) | 13 | 12 |
-| **Total** | **5738** | **1184** |
+| **Total** | **5738** | **1323** |
 
 ## Origin
 

@@ -39,6 +39,8 @@ pub(super) struct Predictions {
     /// The hand of a use which acts where it aims, a bucket or what is laid on water, for the
     /// game to answer.
     pub aimed: Option<bool>,
+    /// The same of a spawn egg, which may act on water.
+    pub egg: Option<bool>,
     /// A negative sequence: vanilla throws an exception and cuts the connection.
     pub broken: bool,
 }
@@ -361,6 +363,8 @@ impl Playing {
             }
             if self.holds_bucket(offhand) || self.floating_slot(offhand).is_some() {
                 self.predictions.aimed = Some(offhand);
+            } else if self.holds_egg(offhand) {
+                self.predictions.egg = Some(offhand);
             } else if !self.start_using(offhand) {
                 self.swap_equipment(offhand);
                 self.body.equipment.refresh();

@@ -319,7 +319,8 @@ fn rule<V: BlockView>(
                 head = Direction::Up.from(head);
             }
             let grows = Direction::Up.from(head);
-            if world.state(head)?.block() != Block::BIG_DRIPLEAF || !world.heights.contains(&grows[1])
+            if world.state(head)?.block() != Block::BIG_DRIPLEAF
+                || !world.heights.contains(&grows[1])
             {
                 return Ok(false);
             }
@@ -328,7 +329,10 @@ fn rule<V: BlockView>(
                 return Ok(false);
             }
             let facing = state.get(properties::FACING).ok_or(Refusal::Unsupported)?;
-            for (at, part) in [(head, Block::BIG_DRIPLEAF_STEM), (grows, Block::BIG_DRIPLEAF)] {
+            for (at, part) in [
+                (head, Block::BIG_DRIPLEAF_STEM),
+                (grows, Block::BIG_DRIPLEAF),
+            ] {
                 let part = with(part.default_state(), properties::FACING, facing)?;
                 let wet = world.state(at)?.fluid() == Fluid::WATER;
                 writes.push((at, with(part, properties::WATERLOGGED, wet)?, UPDATE_ALL));
