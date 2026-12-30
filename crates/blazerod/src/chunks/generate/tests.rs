@@ -282,17 +282,12 @@ struct Loot {
 }
 
 fn loot(saved: &SavedChunk) -> Vec<Loot> {
-    let Some(Tag::List(entities)) = saved.kept.get("block_entities") else {
-        return Vec::new();
-    };
     let text = |tag: Option<&Tag>| match tag {
         Some(Tag::String(text)) => text.to_string_lossy(),
         other => panic!("{other:?}"),
     };
-    let held = entities.iter().filter_map(|entity| match entity {
-        Tag::Compound(entity) if entity.get("LootTable").is_some() => Some(entity),
-        _ => None,
-    });
+    let held = saved.block_entities();
+    let held = held.filter(|entity| entity.get("LootTable").is_some());
     held.map(|entity| {
         let pos = ["x", "y", "z"].map(|axis| match entity.get(axis) {
             Some(&Tag::Int(at)) => at,
@@ -613,9 +608,8 @@ fn a_new_world_has_its_mineshafts() {
 
     let far_saved = server.saved(far).unwrap();
     assert_eq!(count(&far_saved, Block::SPAWNER), 1);
-    let entities = compounds(&far_saved.kept, "block_entities");
-    let spawners: Vec<_> = entities
-        .into_iter()
+    let spawners: Vec<_> = far_saved
+        .block_entities()
         .filter(|entity| named(entity, "id") == "minecraft:mob_spawner")
         .collect();
     let [spawner] = &spawners[..] else {

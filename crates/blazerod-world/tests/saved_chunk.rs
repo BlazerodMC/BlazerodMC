@@ -96,7 +96,7 @@ fn vanilla_chunks_are_read() {
     assert!(matches!(full.light.sky[0], SectionLight::Data(_)));
     assert!(matches!(full.light.block[1], SectionLight::Data(_)));
     assert_eq!(full.light.block[0], SectionLight::Absent);
-    assert_eq!(items(full.kept.get("block_entities")).len(), 1);
+    assert_eq!(full.block_entities().count(), 1);
     let proto = load(&vector("chunk_proto"));
     assert_eq!(proto.status, ChunkStatus::BIOMES);
     assert_eq!(proto.noise_biomes.len(), 24);
@@ -271,9 +271,10 @@ fn put(saved: &mut SavedChunk, state: BlockState) {
 
 /// Adds the block entity of the placed block, as the simulation will.
 fn add_entity(saved: &mut SavedChunk, marker: &str) {
-    let mut all = entities(&saved.kept).to_vec();
-    all.push(entity(marker));
-    saved.kept.insert("block_entities", Tag::List(all));
+    let Tag::Compound(entity) = entity(marker) else {
+        panic!("a compound");
+    };
+    saved.set_block_entity(entity);
 }
 
 /// The vector, with `block` and its block entity at [`AT`].
@@ -322,7 +323,7 @@ fn a_replaced_block_loses_its_block_entity_for_good() {
 #[test]
 fn a_leftover_block_entity_does_not_come_back() {
     let mut saved = load(&vector("chunk_full"));
-    let others = entities(&saved.kept).len();
+    let others = saved.block_entities().count();
     add_entity(&mut saved, "leftover");
     put(&mut saved, state("minecraft:chest"));
     assert_eq!(entities(&saved.write(&OVERWORLD)).len(), others);
