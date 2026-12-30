@@ -1,0 +1,11 @@
+help particle <name> [<pos>]
+2 particle restricted
+2 particle <name> run Plain(CommandArgumentType(40))
+2 particle <name> <pos> run Vec3(true)
+2 particle <name> <pos> <delta> Vec3(false)
+2 particle <name> <pos> <delta> <speed> Float(Bounds { min: Some(0.0), max: None })
+2 particle <name> <pos> <delta> <speed> <count> run Integer(Bounds { min: Some(0), max: None })
+2 particle <name> <pos> <delta> <speed> <count> force run
+2 particle <name> <pos> <delta> <speed> <count> force <viewers> run Entity(EntityFlags { single: false, players_only: true })
+2 particle <name> <pos> <delta> <speed> <count> normal run
+2 particle <name> <pos> <delta> <speed> <count> normal <viewers> run Entity(EntityFlags { single: false, players_only: true })

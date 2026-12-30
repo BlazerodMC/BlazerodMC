@@ -712,6 +712,7 @@ fn write_datapack(code: &mut String, registries: &Map<String, Value>) -> Result 
         "worldgen/carver",
         "worldgen/feature",
         "worldgen/placed_feature",
+        "worldgen/processor_list",
         "worldgen/block_state_provider",
         "worldgen/structure",
         "worldgen/structure_set",

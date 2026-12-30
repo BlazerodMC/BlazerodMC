@@ -578,7 +578,7 @@
 | ITM-0574 | Decorated pot from 4 sherds in a cross | world/item/crafting/DecoratedPotRecipe.java assemble | #99 | todo | | |
 | ITM-0575 | Shield decorated with a banner (shield without pattern) | world/item/crafting/ShieldDecorationRecipe.java assemble | #99 | todo | | |
 | ITM-0576 | Banner duplication (max 6 patterns, same color) | world/item/crafting/BannerDuplicateRecipe.java matches | #99 | todo | | |
-| ITM-0577 | Tipped arrows from a potion surrounded by 8 items | world/item/crafting/ImbueRecipe.java assemble | #99 | todo | | |
+| ITM-0577 | Tipped arrows from a potion surrounded by 8 items | world/item/crafting/ImbueRecipe.java assemble | #99 | done | | `crafting::tests::arrows_around_a_lingering_potion_take_its_potion` |
 | ITM-0578 | Transmutation keeping components, variable material count | world/item/crafting/TransmuteRecipe.java matches | #99 | todo | | |
 | ITM-0579 | Armor trim at the smithing table, refused if identical | world/item/crafting/SmithingTrimRecipe.java applyTrim | #99 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles`, `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error` |
 | ITM-0580 | Netherite upgrade keeping components | world/item/crafting/SmithingTransformRecipe.java assemble | #99 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles` |

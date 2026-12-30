@@ -13,6 +13,7 @@ mod coral;
 mod decorate;
 mod disk;
 mod dungeon;
+mod fossil;
 mod freeze;
 mod geode;
 mod ice;
@@ -165,6 +166,7 @@ pub enum Kind {
     Coral(coral::Coral),
     /// `template`.
     Template(Box<stamp::Stamp>),
+    Fossil(Box<fossil::Fossil>),
     Iceberg(ice::Iceberg),
     /// `blue_ice`, under this sea level.
     BlueIce(i32),
@@ -206,6 +208,7 @@ impl Kind {
             Self::Geode(geode) => geode.place(region, random, origin),
             Self::Coral(coral) => coral.place(region, random, origin),
             Self::Template(stamp) => stamp.place(region, random, origin),
+            Self::Fossil(fossil) => fossil.place(region, random, origin),
             Self::Iceberg(iceberg) => iceberg.place(region, random, origin),
             Self::BlueIce(sea_level) => ice::blue_ice(region, random, origin, *sea_level),
             Self::Speleothem(column) => column.place(region, random, origin),
@@ -246,6 +249,7 @@ impl Kind {
             Self::Geode(geode) => geode.cost(),
             Self::Coral(coral) => coral.cost(),
             Self::Template(stamp) => stamp.cost(),
+            Self::Fossil(fossil) => fossil.cost(),
             Self::Iceberg(_) => ice::Iceberg::cost(),
             Self::BlueIce(_) => ice::blue_ice_cost(),
             // Its patch and its column of two.
@@ -295,6 +299,10 @@ impl Kind {
             "minecraft:freeze_top_layer" => {
                 Self::Freeze(Box::new(freeze::Freeze::from_loader(loader)?))
             }
+            "minecraft:fossil" => match fossil::Fossil::from_json(json, loader.registries)? {
+                Some(fossil) => Self::Fossil(Box::new(fossil)),
+                None => Self::Unwritten("minecraft:fossil"),
+            },
             "minecraft:template" => match stamp::Stamp::from_json(json)? {
                 Some(stamp) => Self::Template(Box::new(stamp)),
                 None => Self::Unwritten("minecraft:template"),
