@@ -15,6 +15,7 @@ use crate::{
     feature::{Heightmap, Level},
     random::{Random, RandomSource, WorldgenRandom},
     region::{Loot, Region},
+    structure::template::Connect,
     terrain::Terrain,
 };
 
