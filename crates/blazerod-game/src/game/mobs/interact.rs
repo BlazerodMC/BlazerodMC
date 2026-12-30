@@ -98,7 +98,8 @@ impl Game {
         let Some(sound) = mob.species.eat_sound(mob.sound, mob.baby()) else {
             return;
         };
-        if mob.tag("Silent").and_then(blazerod_nbt::Tag::as_int) == Some(1) {
+        let silent = mob.tag("Silent").and_then(blazerod_nbt::Tag::as_int);
+        if silent.is_some_and(|value| value != 0) {
             return;
         }
         let base = if mob.baby() { 1.5 } else { 1.0 };

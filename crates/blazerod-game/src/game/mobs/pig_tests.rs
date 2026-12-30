@@ -222,6 +222,8 @@ fn a_fed_pig_is_heard_to_eat() {
             let pitch: f32 = written[..end].parse().unwrap();
             let base = if data.contains("Age") { 1.5 } else { 1.0 };
             assert!((pitch - base).abs() <= 0.2, "{data}: {pitch}");
+            // As loud as any creature, where a cow is not.
+            assert!(sounds[0].contains("volume: 1.0,"), "{sounds:?}");
         }
     }
     let voices = [
