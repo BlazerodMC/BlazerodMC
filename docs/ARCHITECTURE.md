@@ -252,7 +252,7 @@ Waiting for other work: `onPlace`, the ticks of leaf distance and the `updateSha
 
 ## Redstone
 
-`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons, blocks of redstone, torches and wire, and lamps, torches, wire, doors, trapdoors and fence gates listen. Pressure plates, repeaters and comparators are sources too.
+`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons, blocks of redstone, torches and wire, and lamps, torches, wire, doors, trapdoors and fence gates listen. Pressure plates, repeaters, comparators and observers are sources too.
 
 A door, a trapdoor and a fence gate (`block/redstone/openable.rs`) keep in `powered` what they last heard, so that a hand can turn them in between. A neighbour update says which block sends it (`sourceBlock`), which only doors read: a door does not listen to a door of its own kind. Placed, they are open at once under power. Near a source whose signal is not computed yet, and which does not say that it is quiet, they are left as they are rather than closed.
 
@@ -261,6 +261,8 @@ A pressure plate is pressed (`game/plates.rs`) by what reaches into it once ever
 A repeater (`block/redstone/diode.rs`) is `DiodeBlock`: it asks for its tick at a priority which says which of two diodes runs first, lets a pulse shorter than its delay out for as long as its delay, and is held by a repeater or a comparator which powers its side. Each of these costs the few blocks around the one asked about, however many there are.
 
 A comparator gives a number, kept in its block entity: `loaded_chunks/comparators.rs` holds them by position while the chunk is here and writes them when it is saved, so reading one does not search the chunk's entries. What it reads in a block is `block/redstone/analog.rs`; a block or a container which changes tells the comparators beside it, and those behind a conductor beside it (`updateNeighbourForOutputSignal`), with no walk over the world. Not computed, so the comparator keeps what it gives: a container whose loot is not drawn (vanilla draws it then), a jukebox or a lectern which is not empty, crafters, chiseled bookshelves, shelves, decorated pots, command blocks, sculk sensors, creaking hearts, detector rails and copper golem statues. Item frames are not there yet.
+
+An observer (`block/redstone/observer.rs`) listens to the shape updates from the side it faces, and pulses for two ticks, two ticks on: what a change of shape does not reach, it does not see. What grows in a running world writes its blocks without shape updates: the edge of it is then asked for its ticks (`updateShapeAtEdge`, `Region::take_edges`, `LoadedChunks::ticks_at_edge`), which a feature or a template placed later gets the same way.
 
 A torch (`block/redstone/torch.rs`) answers in two ticks, and burns out after eight times off within 60 ticks. Vanilla keeps those times beside the level, not in the world: a restart forgets them here too.
 

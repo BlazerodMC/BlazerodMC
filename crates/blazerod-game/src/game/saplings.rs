@@ -15,7 +15,7 @@ use blazerod_worldgen::random::RandomSource;
 use blazerod_worldgen::region::{ProtoChunk, Region};
 
 use super::Game;
-use crate::block::has_tag;
+use crate::block::{Direction, has_tag};
 use crate::collision::BlockView;
 use crate::fluid::left_by;
 use crate::generation::registries;
@@ -293,10 +293,14 @@ impl Game {
         region.record_writes();
         let placed = tree.place(&mut region, &mut self.loot.level, origin);
         let writes = region.take_writes();
+        let edges = region.take_edges();
         let nests: BTreeMap<_, _> = around.iter().flat_map(|chunk| chunk.bees.clone()).collect();
         for (pos, state, flags) in writes {
             // The flags of the features are those of `Block`, all below its sixteenth bit.
             self.chunks.change_block(pos, state, flags as u16);
+        }
+        for (pos, towards) in edges {
+            self.chunks.ticks_at_edge(pos, Direction::ALL[towards % 6]);
         }
         for (pos, bees) in nests {
             self.chunks.keep_bee_nest(pos, bees);
