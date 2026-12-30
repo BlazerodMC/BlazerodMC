@@ -727,13 +727,16 @@ fn a_bottle_of_experience_breaks_into_orbs() {
 
 /// From a body the orbs go back the way the bottle came.
 #[test]
-fn a_bottle_which_meets_a_player_sends_the_orbs_back() {
-    let (mut game, _, other) = pair(GameType::Survival, "minecraft:snowball");
-    let [x, y, z] = game.players[&other].player.position;
+fn a_bottle_which_meets_a_creature_sends_the_orbs_back() {
+    let (mut game, id) = thrower(GameType::Survival, "minecraft:snowball", 1, 0.0);
+    // Far enough for no orb to follow.
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 30.5];
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 5.5 {{NoAI:1b}}"), true);
+    advance(&mut game, &[]);
+    game.entities.random = LegacyRandom::new(1);
     let line = format!(
-        "summon experience_bottle {x} {} {} {{Motion:[0.0d,0.0d,0.6d]}}",
-        y + 1.0,
-        z - 1.0
+        "summon experience_bottle 0.5 {} 4.0 {{Motion:[0.0d,0.0d,0.6d]}}",
+        FLOOR + 1.0
     );
     game.run_console(&line, true);
     for _ in 0..5 {
@@ -742,7 +745,7 @@ fn a_bottle_which_meets_a_player_sends_the_orbs_back() {
         }
         run(&mut game, 1);
     }
-    let orbs: Vec<_> = game.orbs().iter().collect();
-    assert!(!orbs.is_empty());
-    assert!(orbs.iter().all(|orb| orb.body.velocity[2] < 0.0));
+    let speeds: Vec<f64> = game.orbs().iter().map(|orb| orb.body.velocity[2]).collect();
+    assert!(!speeds.is_empty());
+    assert!(speeds.iter().all(|&speed| speed < 0.0), "{speeds:?}");
 }
