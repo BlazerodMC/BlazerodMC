@@ -1423,6 +1423,7 @@ impl Game {
             playing.ticks += 1;
             playing.take_xp_delay = playing.take_xp_delay.saturating_sub(1);
             playing.damage.tick();
+            playing.show_stuck_arrows();
             playing.charge_tick();
         }
         self.tick_sleepers();

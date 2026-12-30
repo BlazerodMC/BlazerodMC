@@ -73,6 +73,7 @@ impl Arrow {
         if let Some(owner) = self.owner {
             put("Owner", words(owner));
         }
+        put("LeftOwner", Tag::Byte(self.left_owner.into()));
         put("HasBeenShot", Tag::Byte((self.ticks > 0).into()));
         put("life", Tag::Short(self.life as i16));
         if let Some(struck) = self.struck {
@@ -119,6 +120,7 @@ impl Arrow {
         arrow.owner = uuid(data.get("Owner"));
         // Not to be taken for a new one: its first tick is behind it.
         arrow.ticks = u32::from(number("HasBeenShot").unwrap_or(0) != 0);
+        arrow.left_owner = number("LeftOwner").unwrap_or(0) != 0;
         arrow.life = i32::from(number("life").unwrap_or(0) as i16);
         arrow.struck = data.get("inBlockState").and_then(state_of);
         arrow.shake = i32::from(number("shake").unwrap_or(0) as u8);
@@ -147,7 +149,6 @@ fn fresh() -> Compound {
     data.insert("Invulnerable", Tag::Byte(0));
     data.insert("PortalCooldown", Tag::Int(0));
     data.insert("fall_distance", Tag::Double(0.0));
-    data.insert("LeftOwner", Tag::Byte(1));
     data.insert("PierceLevel", Tag::Byte(0));
     data.insert(
         "SoundEvent",
