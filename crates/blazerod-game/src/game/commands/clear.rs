@@ -104,7 +104,7 @@ impl Game {
                 .arg(total)
                 .arg(count(owners.len())),
         };
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, total, output);
     }
 }
 

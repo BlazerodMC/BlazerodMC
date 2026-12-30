@@ -493,7 +493,7 @@
 | ADM-0489 | Level 3: ban, banlist, ban-ip, pardon, op, deop, kick, whitelist, setidletimeout, transfer, tick, debug | server/commands/KickCommand.java register | #250 | todo | | |
 | ADM-0490 | Level 4: stop, save-all, save-off, save-on, perf, publish, unpublish, jfr, datapack create | server/commands/StopCommand.java register | #250 | todo | | |
 | ADM-0491 | Seed and version: level 2 required on a dedicated server, free in singleplayer | server/commands/SeedCommand.java register | #250 | todo | | |
-| ADM-0492 | Return value of a command usable by execute store: target count, score or measurement | server/commands/TeleportCommand.java register | #251 | todo | | |
+| ADM-0492 | Return value of a command usable by execute store: target count, score or measurement | server/commands/TeleportCommand.java register | #251 | done | #981 | `game::commands::result_tests::what_is_set_gives_back_the_value` |
 | ADM-0493 | Selectors @p @a @r @s @e @n: limit, order, implicit type and filtering of dead entities specific to each | commands/arguments/selector/EntitySelectorParser.java parseSelector | #228 | todo | | |
 | ADM-0494 | Target without @: UUID (any entity) or player name of 16 characters max | commands/arguments/selector/EntitySelectorParser.java parseNameOrUUID | #228 | todo | | |
 | ADM-0495 | Selectors refused when the parsing source does not allow them | commands/arguments/selector/EntitySelectorParser.java parse | #228 | done | #500 | `command::entity_arguments_are_read_as_vanilla_reads_them` |

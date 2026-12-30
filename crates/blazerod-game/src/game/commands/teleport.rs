@@ -126,7 +126,7 @@ impl Game {
                 Some(one) => Text::translatable("commands.teleport.success.entity.single").arg(one),
                 None => Text::translatable("commands.teleport.success.entity.multiple").arg(count),
             };
-            return self.succeed(source, message.arg(name), true, output);
+            return self.succeed(source, message.arg(name), true, count, output);
         }
 
         let Some(&Value::Vec3(location)) = argument("location") else {
@@ -200,7 +200,7 @@ impl Game {
         let message = position.iter().fold(message, |message, coordinate| {
             message.arg(format!("{coordinate:.6}"))
         });
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, count, output);
     }
 
     /// `performTeleport`: whether the destination is one an entity can be at.

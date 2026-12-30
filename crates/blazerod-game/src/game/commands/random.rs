@@ -87,7 +87,7 @@ impl Game {
                 self.loot.sequences.reset(name, seed, seeding);
                 let message = Text::translatable("commands.random.reset.success")
                     .arg(Text::literal(name.to_owned()));
-                self.succeed(source, message, false, output);
+                self.succeed(source, message, false, 1, output);
             }
             Random::ResetAll => {
                 if let Some(seeding) = seeding {
@@ -95,7 +95,7 @@ impl Game {
                 }
                 let count = i32::try_from(self.loot.sequences.clear()).unwrap_or(i32::MAX);
                 let message = Text::translatable("commands.random.reset.all.success").arg(count);
-                self.succeed(source, message, false, output);
+                self.succeed(source, message, false, count, output);
             }
         }
     }
@@ -132,7 +132,7 @@ impl Game {
         let value = drawn.wrapping_add(min);
         if !roll {
             let message = Text::translatable("commands.random.sample.success").arg(value);
-            return self.succeed(source, message, false, output);
+            return self.succeed(source, message, false, value, output);
         }
         // `PlayerList.broadcastSystemMessage`: the log and everyone.
         let message = Text::translatable("commands.random.roll")
@@ -140,6 +140,7 @@ impl Game {
             .arg(value)
             .arg(min)
             .arg(max);
+        output.result = Some(value);
         output.lines.push(message.plain());
         for id in self.ids() {
             self.tell(id, &message);
