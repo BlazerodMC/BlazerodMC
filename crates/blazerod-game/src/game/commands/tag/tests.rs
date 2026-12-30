@@ -5,6 +5,7 @@ use blazerod_world::save::GameType;
 use crate::game::commands::CommandRules;
 use crate::game::movement::tests::{arrive, world};
 use crate::game::{Game, Input, Out};
+use crate::item_entity::ItemEntity;
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
     game.run_console(line, true).lines
@@ -58,29 +59,57 @@ fn tags_are_added_listed_and_removed_on_players_and_creatures() {
 
 #[test]
 fn a_selector_asks_for_a_tag_for_its_absence_or_for_none() {
-    let (mut game, _) = with_cows();
+    let (mut game, id) = with_cows();
     run(&mut game, "tag p1 add red");
     run(&mut game, "tag p1 add big");
     run(&mut game, "tag @e[type=cow,limit=1] add red");
+    let cow = game.mobs().iter().next().expect("a cow").id;
+    // Whom each selector finds: the player, the tagged cow and the other one.
+    let mut cows: Vec<i32> = game.mobs().iter().map(|mob| mob.id).collect();
+    cows.sort_by_key(|&id| game.entity_tags(id).is_none());
+    assert!(cows.contains(&cow));
+    let entities = [id, cows[0], cows[1]];
     for (selector, found) in [
-        ("@e[tag=red]", 2),
-        ("@e[tag=red,tag=big]", 1),
-        ("@e[tag=red,tag=!big]", 1),
-        ("@e[tag=!red]", 1),
-        ("@e[tag=]", 1),
-        ("@e[tag=!]", 2),
-        ("@a[tag=big]", 1),
+        ("@e[tag=red]", [true, true, false]),
+        ("@e[tag=red,tag=big]", [true, false, false]),
+        ("@e[tag=red,tag=!big]", [false, true, false]),
+        ("@e[tag=!red]", [false, false, true]),
+        ("@e[tag=]", [false, false, true]),
+        ("@e[tag=!]", [true, true, false]),
+        ("@a[tag=big]", [true, false, false]),
     ] {
-        let victims = run(&mut game, &format!("tag {selector} add seen_{found}"));
-        let many = found.to_string();
-        let done = match victims.as_slice() {
-            [line] => line.contains(&many) || found == 1,
-            _ => false,
-        };
-        assert!(done, "{selector}: {victims:?}");
-        let undone = run(&mut game, &format!("tag @e remove seen_{found}"));
-        assert_eq!(undone.len(), 1);
+        run(&mut game, &format!("tag {selector} add probe"));
+        let probed = entities.map(|id| super::tagged(game.entity_tags(id), "probe"));
+        assert_eq!(probed, found, "{selector}");
+        run(&mut game, "tag @e remove probe");
     }
+}
+
+#[test]
+fn the_tags_are_listed_in_order_and_nobody_is_said_to_be_nobody() {
+    let (mut game, _) = with_cows();
+    for name in ["f", "c", "a", "e", "b", "d"] {
+        run(&mut game, &format!("tag p1 add {name}"));
+    }
+    let list = "commands.tag.list.single.success";
+    check(
+        &mut game,
+        "tag p1 list",
+        list,
+        &["p1", "6", "a, b, c, d, e, f"],
+    );
+    let nobody = "argument.entity.notfound.entity";
+    check(&mut game, "tag nobody add a", nobody, &[]);
+    check(&mut game, "tag nobody list", nobody, &[]);
+}
+
+#[test]
+fn a_new_item_is_saved_whole_when_it_is_tagged() {
+    let stack = crate::crafting::stack(blazerod_data::Item::STONE, 1, None);
+    let mut item = ItemEntity::new(1, 1, [0.0; 3], [0.0; 3], stack);
+    let untouched = item.save().len();
+    item.set_tags(Tag::List(Vec::new()));
+    assert_eq!(item.save().len(), untouched + 1);
 }
 
 #[test]
