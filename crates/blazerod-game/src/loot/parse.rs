@@ -9,7 +9,7 @@ use blazerod_data::{Block, Item, LOOT_TABLES, MobEffect, PREDICATES, Potion};
 use blazerod_protocol::Identifier;
 use blazerod_text::json::{self, Json};
 
-use crate::enchantment;
+use crate::enchantment::{self, Selectable};
 
 use super::{
     Action, COPIED, Condition, Enchantable, Entry, EntryKind, Formula, Function, Int,
@@ -236,17 +236,31 @@ fn enchantable(name: &str) -> Result<Enchantable> {
     found.ok_or_else(|| format!("no definition of `{name}`"))
 }
 
+/// The options of `enchant_with_levels`, all of the registry by default.
+fn selectable_options(options: Option<&Json>) -> Result<Vec<&'static Selectable>> {
+    let ids: Vec<u16> = match options {
+        Some(options) => {
+            let names = enchantments(options)?;
+            let id = |name: &String| ENCHANTMENT.registry.id(name);
+            names.iter().filter_map(id).collect()
+        }
+        None => (0..ENCHANTMENT.registry.entries.len() as u16).collect(),
+    };
+    let one = |id| enchantment::selectable(id).ok_or_else(|| format!("no definition of {id}"));
+    ids.into_iter().map(one).collect()
+}
+
 /// How many of these draw what a stack can only hold once, however deep.
 fn draws(functions: &[Function]) -> usize {
     let each = functions.iter().map(|function| match &function.action {
-        Action::EnchantRandomly(_) | Action::StewEffect(_) => 1,
+        Action::EnchantRandomly(_) | Action::EnchantWithLevels { .. } | Action::StewEffect(_) => 1,
         Action::Sequence(functions) => draws(functions),
         _ => 0,
     });
     each.sum()
 }
 
-/// `enchant_randomly` and `set_stew_effect` are only handled once, in the modifier of the
+/// The enchanting functions and `set_stew_effect` are only handled once, in the modifier of the
 /// entry of an item: vanilla adds to what the stack already has, which is not kept.
 fn no_draws(functions: Vec<Function>) -> Result<Vec<Function>> {
     match draws(&functions) {
@@ -410,6 +424,7 @@ impl Reader<'_> {
             "minecraft:sequence" => &["functions"],
             "minecraft:set_potion" => &["id"],
             "minecraft:enchant_randomly" => &["options"],
+            "minecraft:enchant_with_levels" => &["levels", "options"],
             "minecraft:set_stew_effect" => &["effects"],
             "minecraft:copy_components" => &["source", "include"],
             "minecraft:copy_state" => &["block", "properties"],
@@ -462,6 +477,10 @@ impl Reader<'_> {
                 let options = options.iter().map(|name| enchantable(name));
                 Action::EnchantRandomly(options.collect::<Result<_>>()?)
             }
+            "minecraft:enchant_with_levels" => Action::EnchantWithLevels {
+                levels: provider(object.need("levels")?)?,
+                options: selectable_options(object.get("options"))?,
+            },
             "minecraft:set_stew_effect" => Action::StewEffect(stew_effects(&object)?),
             "minecraft:apply_bonus" => {
                 let enchantment = name(object.need("enchantment")?)?;

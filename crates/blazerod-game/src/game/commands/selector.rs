@@ -1,10 +1,12 @@
 //! `EntitySelector`: the players, or the players, items and creatures, a selector names.
 
+use blazerod_nbt::Tag;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Source;
 use super::kill::{item_name, mob_name};
+use super::tag::tagged;
 use crate::collision::Bounds;
 use crate::command::{Order, Range, Selector, Target};
 use crate::game::{Game, Playing, wrap_degrees};
@@ -47,6 +49,7 @@ fn matches(selector: &Selector, playing: &Playing, from: [f64; 3]) -> bool {
             Entity {
                 kind: "minecraft:player",
                 name: &playing.name,
+                tags: playing.player.tags(),
                 position: player.position,
                 bounds: playing.bounds(),
                 rotation: [player.pitch, player.yaw],
@@ -68,6 +71,7 @@ fn matches_item(selector: &Selector, item: &ItemEntity, name: &str, from: [f64; 
             Entity {
                 kind: "minecraft:item",
                 name,
+                tags: item.tags(),
                 position: item.position,
                 bounds: Bounds {
                     min: [x - half, y, z - half],
@@ -90,6 +94,7 @@ fn matches_mob(selector: &Selector, mob: &Mob, name: &str, from: [f64; 3]) -> bo
             Entity {
                 kind: mob.species.kind.name(),
                 name,
+                tags: mob.tag("Tags"),
                 position: mob.position,
                 bounds: mob.bounds(),
                 rotation: [mob.pitch, mob.yaw],
@@ -101,6 +106,7 @@ fn matches_mob(selector: &Selector, mob: &Mob, name: &str, from: [f64; 3]) -> bo
 struct Entity<'a> {
     kind: &'static str,
     name: &'a str,
+    tags: Option<&'a Tag>,
     position: [f64; 3],
     bounds: Bounds,
     /// Pitch and yaw.
@@ -140,6 +146,10 @@ fn of_entity(selector: &Selector, from: [f64; 3], entity: Entity) -> bool {
         .names
         .iter()
         .all(|(name, excluded)| (entity.name == name) != *excluded)
+        && selector
+            .tags
+            .iter()
+            .all(|(name, excluded)| tagged(entity.tags, name) != *excluded)
         && selector.types.iter().all(kind)
         && pitch.is_none_or(|range| faces(range, entity.rotation[0]))
         && yaw.is_none_or(|range| faces(range, entity.rotation[1]))

@@ -5,6 +5,7 @@ use blazerod_data::synced::SyncedRegistry;
 use blazerod_nbt::{Compound, Tag};
 
 use super::{Mob, Species};
+use crate::effect::Effects;
 use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
 
 /// The modifier `finalizeSpawn` draws on the follow range.
@@ -114,6 +115,9 @@ impl Mob {
                 data.insert(key, Tag::String(name.into()));
             }
         }
+        if let Some(effects) = self.effects.write() {
+            data.insert("active_effects", effects);
+        }
         data
     }
 
@@ -142,11 +146,14 @@ impl Mob {
         mob.head_yaw = mob.yaw;
         mob.control.body_yaw = mob.yaw;
         // What the file says replaces what is new, and the rest stays.
-        for (key, value) in data.iter() {
+        // The effects are written from what is held, and not at all once there are none.
+        for (key, value) in data.iter().filter(|e| e.0.as_bytes() != b"active_effects") {
             mob.data.insert(key.clone(), value.clone());
         }
         let number = |key| data.get(key).and_then(Tag::as_double);
         let flag = |key| data.get(key).and_then(Tag::as_int).unwrap_or(0) != 0;
+        // As vanilla: the modifiers of the effects are those which the attributes hold.
+        mob.effects = Effects::read(data.get("active_effects"));
         // `setHealth`: within the maximum which the entry's own attributes make, which is also
         // the health of an entry without one.
         let most = mob.max_health();
@@ -243,6 +250,11 @@ impl Mob {
             modifiers.push(Tag::Compound(modifier));
             entry.insert("modifiers", Tag::List(modifiers));
         });
+    }
+
+    /// The list of `Tags`.
+    pub(crate) fn set_tags(&mut self, tags: Tag) {
+        crate::player::put_tags(&mut self.data, tags);
     }
 
     /// The bonus on the follow range which `Mob.finalizeSpawn` draws.

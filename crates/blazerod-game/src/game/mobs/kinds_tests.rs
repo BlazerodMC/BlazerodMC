@@ -128,7 +128,8 @@ fn a_young_monster_drops_and_gives_five_points_where_a_calf_gives_nothing() {
         mob.set_age(-24000);
         mob.hurt_by_player();
         game.kill_mob(id);
-        let orbs = game.orbs().iter().map(|orb| orb.value);
+        // Two orbs of one may have joined: one which stands for both.
+        let orbs = game.orbs().iter().map(|orb| orb.value * orb.count);
         (orbs.sum::<i32>(), game.items().is_empty())
     };
     assert_eq!(points(&MONSTER), (5, false));
@@ -246,4 +247,23 @@ fn a_newcomer_is_told_the_look_and_the_voice() {
     mob.sound = rank(&blazerod_data::synced::COW_SOUND_VARIANT, "minecraft:moody");
     let told: Vec<u8> = data(&mob).iter().map(|field| field.0).collect();
     assert!(told.contains(&18) && told.contains(&19), "{told:?}");
+}
+
+/// The sound of an effect is heard as the rest of the creature, and a monster has no range
+/// from which food tempts it.
+#[test]
+fn an_effect_and_the_attributes_of_a_monster_are_those_of_its_kind() {
+    let (mut game, player, id) = facing(&MONSTER, 0.0, 2.0);
+    let effect = blazerod_data::MobEffect::BAD_OMEN;
+    let lasting = crate::effect::Instance::new(100, 0);
+    assert!(game.add_mob_effect(id, effect, lasting));
+    let heard = heard(&mut game, player);
+    assert_eq!(heard.iter().map(|one| one.0).collect::<Vec<_>>(), [5]);
+    let mob = only(&game);
+    let follow = mob.attribute_range("minecraft:follow_range").unwrap();
+    assert_eq!(follow.0, 35.0);
+    assert_eq!(mob.attribute_range("minecraft:tempt_range"), None);
+    let cow = Mob::new(&crate::mob::COW, 1, 2, [0.0; 3]);
+    let tempt = cow.attribute_range("minecraft:tempt_range").unwrap();
+    assert_eq!(tempt.0, 10.0);
 }

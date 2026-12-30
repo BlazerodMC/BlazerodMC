@@ -57,6 +57,13 @@ impl Game {
                         self.harm_mob(id, "minecraft:in_fire", damage);
                     }
                     Harm::Lava => self.lava_on_mob(id),
+                    Harm::Magic(damage) => {
+                        self.harm_mob(id, "minecraft:magic", damage);
+                    }
+                    Harm::Wither => {
+                        self.harm_mob(id, "minecraft:wither", 1.0);
+                    }
+                    Harm::Attributes => self.send_mob_attributes(id),
                 }
             }
             // The list keeps its room for the next tick.

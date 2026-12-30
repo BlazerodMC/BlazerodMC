@@ -302,6 +302,43 @@ pub(crate) fn set_modifier(
     *entry = kept;
 }
 
+/// `addAttributeModifiers` and `removeAttributeModifiers` of `effect` on the list of attributes
+/// of a living entity: at `amplifier`, or none. `default` is the base of one which the list has
+/// not, `None` for an attribute which the entity does not have: it gets no modifier.
+pub(crate) fn effect_modifiers(
+    list: &mut Vec<Tag>,
+    effect: MobEffect,
+    amplifier: Option<u8>,
+    default: impl Fn(&str) -> Option<f64>,
+) {
+    for modifier in effect.data().modifiers {
+        let name = modifier.attribute.name();
+        let Some(base) = default(name) else {
+            continue;
+        };
+        let added = amplifier.map(|amplifier| {
+            let operation = match modifier.operation {
+                ModifierOperation::AddValue => 0,
+                ModifierOperation::AddMultipliedBase => 1,
+                ModifierOperation::AddMultipliedTotal => 2,
+            };
+            let mut tag = Compound::new();
+            tag.insert("id", Tag::String(modifier.id.into()));
+            let amount = modifier.amount * (f64::from(amplifier) + 1.0);
+            tag.insert("amount", Tag::Double(amount));
+            tag.insert("operation", Tag::String(OPERATIONS[operation].into()));
+            Tag::Compound(tag)
+        });
+        set_modifier(list, name, base, modifier.id, added);
+    }
+}
+
+/// The default and bounds of the attribute `name` of a player.
+pub(crate) fn player_range(name: &str) -> Option<Range> {
+    let known = ATTRIBUTES.iter().find(|a| a.name == name);
+    known.map(|a| a.range)
+}
+
 impl Player {
     /// Changes the file's list of attributes, and what is kept beside it.
     pub(crate) fn edit_attributes(&mut self, edit: impl FnOnce(&mut Vec<Tag>)) {
@@ -314,37 +351,13 @@ impl Player {
         self.recompute_attributes();
     }
 
-    /// `addAttributeModifiers` and `removeAttributeModifiers` of `effect`, as it now stands, then
-    /// `onAttributeUpdated`. The modifiers are permanent: the file keeps them.
+    /// The modifiers of `effect` as it now stands, then `onAttributeUpdated`. The modifiers are
+    /// permanent: the file keeps them.
     pub(crate) fn refresh_modifiers(&mut self, effect: MobEffect) {
-        let wanted = effect.data().modifiers;
-        if !wanted.is_empty() {
+        if !effect.data().modifiers.is_empty() {
             let amplifier = self.effects.get(effect).map(|i| i.amplifier);
-            let mut list = match self.file.get("attributes") {
-                Some(Tag::List(list)) => list.clone(),
-                _ => Vec::new(),
-            };
-            for modifier in wanted {
-                let name = modifier.attribute.name();
-                let known = ATTRIBUTES.iter().find(|a| a.name == name);
-                let added = amplifier.map(|amplifier| {
-                    let operation = match modifier.operation {
-                        ModifierOperation::AddValue => 0,
-                        ModifierOperation::AddMultipliedBase => 1,
-                        ModifierOperation::AddMultipliedTotal => 2,
-                    };
-                    let mut tag = Compound::new();
-                    tag.insert("id", Tag::String(modifier.id.into()));
-                    let amount = modifier.amount * (f64::from(amplifier) + 1.0);
-                    tag.insert("amount", Tag::Double(amount));
-                    tag.insert("operation", Tag::String(OPERATIONS[operation].into()));
-                    Tag::Compound(tag)
-                });
-                let default = known.map_or(0.0, |a| a.range.0);
-                set_modifier(&mut list, name, default, modifier.id, added);
-            }
-            Arc::make_mut(&mut self.file).insert("attributes", Tag::List(list));
-            self.recompute_attributes();
+            let default = |name: &str| player_range(name).map(|range| range.0);
+            self.edit_attributes(|list| effect_modifiers(list, effect, amplifier, default));
         }
     }
 

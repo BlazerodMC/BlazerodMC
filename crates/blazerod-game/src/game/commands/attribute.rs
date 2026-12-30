@@ -72,33 +72,6 @@ pub(super) fn register(tree: &mut Tree<Action>, root: usize) {
     read(tree, id, Asked::ModifierGet);
 }
 
-/// The default and bounds of an attribute a creature has: those of every living entity, and of
-/// a mob and an animal (`Cow.createAttributes`).
-fn of_creature(mob: &Mob, name: &str) -> Option<Range> {
-    const PLAYERS_ONLY: [&str; 10] = [
-        "minecraft:attack_damage",
-        "minecraft:attack_speed",
-        "minecraft:block_break_speed",
-        "minecraft:block_interaction_range",
-        "minecraft:luck",
-        "minecraft:mining_efficiency",
-        "minecraft:sneaking_speed",
-        "minecraft:submerged_mining_speed",
-        "minecraft:sweeping_damage_ratio",
-        "minecraft:waypoint_receive_range",
-    ];
-    match name {
-        "minecraft:follow_range" => Some((mob.species.follow_range, 0.0, 2048.0)),
-        "minecraft:armor" => Some((mob.species.armor, 0.0, 30.0)),
-        "minecraft:tempt_range" => Some((10.0, 0.0, 2048.0)),
-        "minecraft:movement_speed" => Some((mob.species.speed, 0.0, 1024.0)),
-        "minecraft:max_health" => Some((mob.species.max_health, 1.0, 1024.0)),
-        "minecraft:waypoint_transmit_range" => Some((0.0, 0.0, 6.0e7)),
-        name if PLAYERS_ONLY.contains(&name) => None,
-        name => ATTRIBUTES.iter().find(|a| a.name == name).map(|a| a.range),
-    }
-}
-
 /// One attribute of one entity, as it stands.
 struct Found {
     /// The entity's default and the bounds.
@@ -239,7 +212,7 @@ impl Game {
             });
         }
         let mob = self.mobs().get(id)?;
-        let range = of_creature(mob, kind)?;
+        let range = mob.attribute_range(kind)?;
         let modifiers = attribute_entry(mob.attributes(), kind, range.0);
         Some(Found {
             range,
@@ -260,13 +233,7 @@ impl Game {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return;
         };
-        let mut list = match mob.attributes() {
-            Some(Tag::List(list)) => list.clone(),
-            _ => Vec::new(),
-        };
-        edit(&mut list);
-        mob.set_tag("attributes", Tag::List(list));
-        mob.set_health(mob.health);
+        mob.edit_attributes(edit);
         let update = UpdateAttributes {
             entity_id: VarInt(id),
             attributes: List(crate::game::mobs::attributes(mob, mob.ticks > 0)),

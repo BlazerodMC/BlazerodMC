@@ -17,7 +17,7 @@ mod sequences;
 #[cfg(test)]
 mod tests;
 
-use crate::enchantment::Facts;
+use crate::enchantment::{self, Facts, Selectable};
 use blazerod_data::recipes::SMELTING;
 use blazerod_data::{Block, BlockState, Item, MobEffect};
 use blazerod_nbt::{Compound, Tag};
@@ -76,7 +76,7 @@ pub enum Refusal {
 }
 
 /// A generated stack, never empty and never above the maximum size of its item.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Drop {
     pub item: Item,
     pub count: i32,
@@ -84,9 +84,9 @@ pub struct Drop {
     pub copied: u32,
     /// `set_potion`.
     pub potion: Option<&'static str>,
-    /// The enchantment `enchant_randomly` put on it, and its level; a book has become an
-    /// enchanted one, which stores it.
-    pub enchantment: Option<(&'static str, i32)>,
+    /// The enchantments `enchant_randomly` or `enchant_with_levels` put on it, and their
+    /// levels; a book has become an enchanted one, which stores them.
+    pub enchantments: Vec<(&'static str, i32)>,
     /// `set_stew_effect`: the effect of a suspicious stew, and its duration in ticks.
     pub stew: Option<(MobEffect, i32)>,
 }
@@ -104,9 +104,11 @@ impl Drop {
             contents.insert("potion", Tag::String(potion.into()));
             components.insert("minecraft:potion_contents", Tag::Compound(contents));
         }
-        if let Some((name, level)) = self.enchantment {
+        if !self.enchantments.is_empty() {
             let mut stored = Compound::new();
-            stored.insert(name, Tag::Int(level));
+            for &(name, level) in &self.enchantments {
+                stored.insert(name, Tag::Int(level));
+            }
             let held = if self.item == Item::ENCHANTED_BOOK {
                 "minecraft:stored_enchantments"
             } else {
@@ -285,6 +287,12 @@ enum Action {
     SetPotion(&'static str),
     /// `enchant_randomly`: the enchantments to choose from, in the order of the tag.
     EnchantRandomly(Vec<Enchantable>),
+    /// `enchant_with_levels`: what an enchanting table would draw for this many levels, from
+    /// the options in their order.
+    EnchantWithLevels {
+        levels: Int,
+        options: Vec<&'static Selectable>,
+    },
     /// `set_stew_effect`: each effect with its duration in seconds.
     StewEffect(Vec<(MobEffect, Int)>),
     /// `copy_components` from the block entity, and `copy_state`: bits of [`COPIED`].
@@ -327,7 +335,8 @@ impl Table {
             random,
             copied: 0,
             potion: None,
-            enchantment: None,
+            enchantments: Vec::new(),
+            enchanted_book: false,
             stew: None,
             item: Item::AIR,
             smelts: false,
@@ -347,7 +356,8 @@ impl Table {
                     continue;
                 };
                 let mut count = 1;
-                (roll.copied, roll.potion, roll.enchantment) = (0, None, None);
+                (roll.copied, roll.potion) = (0, None);
+                roll.enchanted_book = false;
                 (roll.stew, roll.smelts) = (None, false);
                 roll.item = item;
                 let entry = chosen.functions.iter().rev().copied();
@@ -359,10 +369,10 @@ impl Table {
                     count,
                     copied: roll.copied,
                     potion: roll.potion,
-                    enchantment: roll.enchantment,
+                    enchantments: std::mem::take(&mut roll.enchantments),
                     stew: roll.stew,
                 };
-                if roll.enchantment.is_some() && item == Item::BOOK {
+                if roll.enchanted_book {
                     stack.item = Item::ENCHANTED_BOOK;
                 }
                 split(stack, &mut drops);
@@ -378,7 +388,10 @@ fn split(mut stack: Drop, drops: &mut Vec<Drop>) {
     let max = i32::from(stack.item.defaults().max_stack_size);
     while stack.count > 0 {
         let count = stack.count.min(max);
-        drops.push(Drop { count, ..stack });
+        drops.push(Drop {
+            count,
+            ..stack.clone()
+        });
         stack.count -= count;
     }
 }
@@ -389,7 +402,9 @@ struct Roll<'a, 'c> {
     /// What the functions of the current entry copy.
     copied: u32,
     potion: Option<&'static str>,
-    enchantment: Option<(&'static str, i32)>,
+    enchantments: Vec<(&'static str, i32)>,
+    /// The book of the entry has become an enchanted one.
+    enchanted_book: bool,
     stew: Option<(MobEffect, i32)>,
     /// The item of the entry.
     item: Item,
@@ -637,9 +652,27 @@ impl Roll<'_, '_> {
                     let index = self.random.next_int_bounded(fitting.len() as i32);
                     let chosen = fitting[index as usize];
                     let level = fill::int_between(self.random, 1, chosen.facts.max_level);
-                    self.enchantment = Some((chosen.name, level));
+                    self.enchantments = vec![(chosen.name, level)];
                     // A book becomes a new stack of one.
                     if book {
+                        self.enchanted_book = true;
+                        *count = 1;
+                    }
+                }
+                Action::EnchantWithLevels { levels, options } => {
+                    // Drawn even for an emptied stack.
+                    let cost = self.int(levels);
+                    let Some(value) = self.item.defaults().enchantability else {
+                        continue;
+                    };
+                    if current == 0 {
+                        continue;
+                    }
+                    let drawn = enchantment::select(self.random, self.item, value, cost, options);
+                    self.enchantments = drawn.iter().map(|one| (one.0.name, one.1)).collect();
+                    // Even with nothing drawn.
+                    if self.item == Item::BOOK {
+                        self.enchanted_book = true;
                         *count = 1;
                     }
                 }

@@ -361,7 +361,7 @@ fn the_components_are_those_of_vanilla() {
         let drops = tables
             .block_drops(&broken, &mut sequences, 1, &mut level)
             .unwrap();
-        let [drop] = drops.stacks[..] else {
+        let [ref drop] = drops.stacks[..] else {
             panic!("{line}");
         };
         let expected = nbt(stack);
