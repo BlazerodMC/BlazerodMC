@@ -1,6 +1,7 @@
 //! `SetSpawnCommand` and `SetWorldSpawnCommand`: where a player comes back, and where the world
 //! begins. Only the overworld is served.
 
+use super::rotate::Stance;
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::Identifier;
 use blazerod_protocol::commands::EntityFlags;
@@ -75,7 +76,8 @@ impl Game {
             Ok(place) => place,
             Err(error) => return self.fail(source, error, output),
         };
-        let Ok(dimension) = Identifier::parse(super::super::OVERWORLD) else {
+        let level = self.stance(source).dimension;
+        let Ok(dimension) = Identifier::parse(level) else {
             return;
         };
         let [x, y, z] = place.pos;
@@ -106,7 +108,7 @@ impl Game {
             .arg(z)
             .arg(place.yaw)
             .arg(place.pitch)
-            .arg(super::super::OVERWORLD);
+            .arg(level);
         let message = match alone {
             Some(name) => message.arg(name),
             None => message.arg(i32::try_from(players.len()).unwrap_or(i32::MAX)),
@@ -125,8 +127,9 @@ impl Game {
             Ok(place) => place,
             Err(error) => return self.fail(source, error, output),
         };
+        let level = self.stance(source).dimension;
         let spawn = Spawn {
-            dimension: super::super::OVERWORLD.to_owned(),
+            dimension: level.to_owned(),
             pos: place.pos,
             yaw: place.yaw,
             pitch: place.pitch,
@@ -146,7 +149,7 @@ impl Game {
             .arg(z)
             .arg(place.yaw)
             .arg(place.pitch)
-            .arg(super::super::OVERWORLD);
+            .arg(level);
         self.succeed(source, message, true, output);
     }
 
@@ -154,7 +157,11 @@ impl Game {
     /// no angle. The yaw is brought within a turn, the pitch within what one can look at.
     #[allow(clippy::cast_possible_truncation)]
     fn asked_place(&self, source: &Source, arguments: &[(&str, Value)]) -> Result<Place, Text> {
-        let (at, looking) = self.stance(source);
+        let Stance {
+            position: at,
+            rotation: looking,
+            ..
+        } = self.stance(source);
         // Saturating, as Java's cast.
         let block = |position: [f64; 3]| position.map(|c| c.floor() as i32);
         let mut pos = block(at);

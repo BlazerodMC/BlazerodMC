@@ -518,6 +518,10 @@ impl LoadedChunks {
             self.update_bubble_column(scheduled.pos);
             return None;
         }
+        if state.block().class() == "DetectorRailBlock" {
+            self.release_detector(scheduled.pos);
+            return None;
+        }
         if state.block().class() == "ObserverBlock" {
             self.observer_tick(scheduled.pos, state);
             return None;
