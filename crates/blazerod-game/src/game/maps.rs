@@ -12,7 +12,7 @@ use blazerod_protocol::{List, VarInt};
 
 use super::eating::PLAYERS_SOURCE;
 use super::{Game, OVERWORLD, Out, Playing, encoded};
-use crate::inventory::{OFFHAND, Slot, Stack, item_tagged};
+use crate::inventory::{OFFHAND, SLOTS, Slot, Stack, item_tagged};
 use crate::map::draw::{Changed, Level, draw};
 use crate::map::{MapData, SIDE, next_id};
 
@@ -62,6 +62,8 @@ struct Holder {
     /// What this client has not been sent of the colours.
     colors: Option<Changed>,
     icon: Option<Icon>,
+    /// Wears what hides their marker from the others.
+    hidden: bool,
     icons_changed: bool,
     /// Counts the ticks on which the icons had changed.
     waited: u32,
@@ -151,7 +153,11 @@ impl Open {
         }
         holder.icons_changed &= !due;
         let icons = due.then(|| {
-            let icons = self.holders.values().filter_map(|holder| holder.icon);
+            // What one wears hides them from the others, not from themself.
+            let shown = |(&other, holder): (&i32, &Holder)| {
+                holder.icon.filter(|_| other == player || !holder.hidden)
+            };
+            let icons = self.holders.iter().filter_map(shown);
             List(
                 icons
                     .map(|icon| MapIcon {
@@ -227,7 +233,9 @@ impl Playing {
     fn maps_carried(&mut self) -> HashMap<i32, Carried> {
         let selected = usize::from(self.player.selected_slot);
         let mut carried: HashMap<i32, Carried> = HashMap::new();
-        for (slot, stack) in self.player.inventory_mut().slots.iter().enumerate() {
+        // `Inventory.contains`: what is carried and worn, not the grid nor the open container.
+        let slots = self.player.inventory_mut().slots.iter().take(SLOTS);
+        for (slot, stack) in slots.enumerate() {
             let Slot::Stack(stack) = stack else {
                 continue;
             };
@@ -328,6 +336,10 @@ impl Game {
         // By map, the players who carry it.
         let mut carried: BTreeMap<i32, BTreeMap<i32, Carried>> = BTreeMap::new();
         for (&player, playing) in &mut self.players {
+            // The body of a dead player is removed (`tickDeath`), and they with it.
+            if playing.death.buried {
+                continue;
+            }
             for (map, has) in playing.maps_carried() {
                 carried.entry(map).or_default().insert(player, has);
             }
@@ -350,24 +362,25 @@ impl Game {
                 open.mark_icons();
             }
             let here = open.data.dimension == OVERWORLD;
-            let several = carriers.len() > 1;
             let mut moved = false;
             for &player in carriers.keys() {
                 let holder = open.holders.entry(player).or_insert_with(Holder::new);
                 let Some(playing) = self.players.get_mut(&player) else {
                     continue;
                 };
-                // What is worn hides a marker from the others.
-                let shown =
-                    here && open.data.tracking_position && !(several && playing.hides_its_marker());
+                let shown = here && open.data.tracking_position;
                 let [x, _, z] = playing.player.position;
                 let now = shown
                     .then(|| icon(&open.data, [x, z], playing.player.yaw))
                     .flatten();
-                moved |= now != holder.icon;
-                holder.icon = now;
+                let hidden = playing.hides_its_marker();
+                moved |= now != holder.icon || hidden != holder.hidden;
+                (holder.icon, holder.hidden) = (now, hidden);
             }
-            if moved {
+            // Vanilla takes a hidden marker away and puts it back at each tick, which counts
+            // as a change while there is somebody to hide it from.
+            let hiding = open.holders.len() > 1 && open.holders.values().any(|h| h.hidden);
+            if moved || hiding {
                 open.mark_icons();
             }
             for (&player, has) in &carriers {
