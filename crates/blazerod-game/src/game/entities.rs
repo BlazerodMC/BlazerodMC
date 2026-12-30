@@ -114,6 +114,9 @@ fn state(entity: &Entity) -> State {
         pushed,
         sync_position: body.sync_position,
         collided: [body.horizontal_collision, body.vertical_collision],
+        // `PrimedTnt.tick`, `FallingBlockEntity.tick`: whatever they touch.
+        exact: matches!(entity, Entity::Falling(_) | Entity::Tnt(_))
+            && (body.horizontal_collision || body.vertical_collision),
     }
 }
 

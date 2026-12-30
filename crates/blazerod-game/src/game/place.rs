@@ -8,7 +8,7 @@ use std::ops::RangeInclusive;
 use blazerod_data::{Block, BlockState, Fluid, SoundEvent, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::clientbound::{Sound, SoundHolder};
+use blazerod_protocol::play::clientbound::{Sound, SoundEntity, SoundHolder};
 use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_protocol::{BlockPos, VarInt};
 use blazerod_text::{Arg, Color, Text};
@@ -582,13 +582,39 @@ impl Game {
         volume: f32,
         pitch: f32,
     ) {
-        // Picks the variant each client plays.
+        let seed = self.sound_seed(at);
+        let sound = SoundHolder::Registered(event);
+        self.play_held_sound(except, at, sound, source, volume, pitch, seed);
+    }
+
+    /// Picks the variant each client plays of a sound made at `at`.
+    fn sound_seed(&self, at: [f64; 3]) -> i64 {
         let [x, y, z] = at.map(|c| i64::from((c * 8.0) as i32));
         let seed = (self.time as u64)
             .wrapping_mul(0x9E37_79B9_7F4A_7C15)
             .wrapping_add((x * 3 + y * 5 + z * 7) as u64);
-        let sound = SoundHolder::Registered(event);
-        self.play_held_sound(except, at, sound, source, volume, pitch, seed as i64);
+        seed as i64
+    }
+
+    /// `level.playSound` of an entity: it goes where the entity `entity`, now at `at`, goes.
+    pub(super) fn play_entity_sound(
+        &mut self,
+        entity: i32,
+        at: [f64; 3],
+        event: i32,
+        source: i32,
+        volume: f32,
+        pitch: f32,
+    ) {
+        let packet = Clientbound::SoundEntity(SoundEntity {
+            sound: SoundHolder::Registered(event),
+            source: VarInt(source),
+            entity_id: VarInt(entity),
+            volume,
+            pitch,
+            seed: self.sound_seed(at),
+        });
+        self.send_in_earshot(None, at, volume, &packet);
     }
 
     /// [`Self::play_sound`], of a sound which may be given by its name, with its seed.
@@ -603,7 +629,6 @@ impl Game {
         pitch: f32,
         seed: i64,
     ) {
-        let range = f64::from(volume.max(1.0)) * 16.0;
         let eighths = at.map(|c| (c * 8.0) as i32);
         let packet = Clientbound::Sound(Sound {
             sound,
@@ -615,7 +640,19 @@ impl Game {
             pitch,
             seed,
         });
-        let Ok(out) = encoded(&packet) else {
+        self.send_in_earshot(except, at, volume, &packet);
+    }
+
+    /// Sends `packet` to the players who hear a sound of `volume` made at `at`, but `except`.
+    fn send_in_earshot(
+        &mut self,
+        except: Option<i32>,
+        at: [f64; 3],
+        volume: f32,
+        packet: &Clientbound,
+    ) {
+        let range = f64::from(volume.max(1.0)) * 16.0;
+        let Ok(out) = encoded(packet) else {
             return;
         };
         for (&id, playing) in &mut self.players {

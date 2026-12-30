@@ -34,7 +34,7 @@ use clientbound::{
     SetBorderCenter, SetBorderLerpSize, SetBorderSize, SetBorderWarningDelay,
     SetBorderWarningDistance, SetChunkCacheCenter, SetDefaultSpawnPosition, SetExperience,
     SetHealth, SetHeldSlot, SetSubtitleText, SetTime, SetTitleText, SetTitlesAnimation, Sound,
-    StopSound, SystemChat, TickingState, TickingStep, UpdateRecipes,
+    SoundEntity, StopSound, SystemChat, TickingState, TickingStep, UpdateRecipes,
 };
 use entity::{
     AddEntity, Animate, BundleDelimiter, EntityPositionSync, MoveEntityPos, MoveEntityPosRot,
@@ -187,6 +187,7 @@ packet_set! {
         STORE_COOKIE => StoreCookie(common_out::StoreCookie<'a>),
         SYSTEM_CHAT => SystemChat(SystemChat<'a>),
         SOUND => Sound(Sound),
+        SOUND_ENTITY => SoundEntity(SoundEntity),
         STOP_SOUND => StopSound(StopSound),
         TICKING_STATE => TickingState(TickingState),
         TICKING_STEP => TickingStep(TickingStep),

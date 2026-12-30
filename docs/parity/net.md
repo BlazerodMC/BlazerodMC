@@ -173,7 +173,7 @@
 | NET-0169 | Clientbound play packet `set_titles_animation` | reports/packets.json | #51 | todo | | |
 | NET-0170 | Clientbound play packet `show_dialog` | reports/packets.json | #51 | todo | | |
 | NET-0171 | Clientbound play packet `sound` | reports/packets.json | #51 | todo | | |
-| NET-0172 | Clientbound play packet `sound_entity` | reports/packets.json | #51 | todo | | |
+| NET-0172 | Clientbound play packet `sound_entity` | reports/packets.json | #51 | wip | #1013 | `game::arrows::tests::riptide_throws_the_wet_player_and_keeps_the_trident` (missing: only the throw of Riptide is sent as one) |
 | NET-0173 | Clientbound play packet `start_configuration` | reports/packets.json | #51 | todo | | |
 | NET-0174 | Clientbound play packet `stop_sound` | reports/packets.json | #51 | todo | | |
 | NET-0175 | Clientbound play packet `store_cookie` | reports/packets.json | #51 | done | #320 | `play::common_packets_use_play_ids` |
