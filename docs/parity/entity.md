@@ -46,7 +46,7 @@
 | ENT-0042 | `elder_guardian` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0044 | `ender_dragon` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0045 | `ender_pearl` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0045 | `ender_pearl` entity | reports/registries.json (entity_type) | #122 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` |
 | ENT-0046 | `enderman` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0047 | `endermite` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0048 | `evoker` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -411,8 +411,8 @@
 | ENT-0407 | Trident: enchantment effects on impact (Channeling lightning, block) | world/entity/projectile/arrow/ThrownTrident.java hitBlockEnchantmentEffects | #178 | todo | | |
 | ENT-0408 | Snowball, ice ball: damage (blaze, speed) and particles | world/entity/projectile/throwableitemprojectile/ThrowableBallProjectile.java onHitEntity | #178 | wip | | `game::thrown::tests::a_snowball_pushes_a_creature_north_south_east_and_west_without_harm` |
 | ENT-0409 | Egg: 1/8 for one chick, 1/32 for four, variant of the item | world/entity/projectile/throwableitemprojectile/ThrownEgg.java onHit | #178 | todo | | |
-| ENT-0410 | Ender pearl: teleport, 5 damage, endermite 5%, cross-dimension | world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java onHit | #178 | todo | | |
-| ENT-0411 | Ender pearl: chunk tickets, disappearance on death, persistence with the player | world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java tick | #178 | todo | | |
+| ENT-0410 | Ender pearl: teleport, 5 damage, endermite 5%, cross-dimension | world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java onHit | #178 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` |
+| ENT-0411 | Ender pearl: chunk tickets, disappearance on death, persistence with the player | world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java tick | #178 | wip | | `game::thrown::tests::the_pearls_of_the_dead_vanish_unless_the_rule_says_no` |
 | ENT-0412 | Bottle o' enchanting: 3 to 11 points thrown according to the face | world/entity/projectile/throwableitemprojectile/ThrownExperienceBottle.java onHit | #178 | todo | | |
 | ENT-0413 | Splash potion: effects attenuated by distance | world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java onHitAsPotion | #178 | todo | | |
 | ENT-0414 | Lingering potion: effect cloud | world/entity/projectile/throwableitemprojectile/ThrownLingeringPotion.java onHitAsPotion | #178 | todo | | |

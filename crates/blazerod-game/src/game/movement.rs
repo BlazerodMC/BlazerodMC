@@ -226,6 +226,7 @@ impl Game {
             input,
             Input::Click { .. }
                 | Input::ContainerButton { .. }
+                | Input::RenameItem(_)
                 | Input::CreativeSlot(..)
                 | Input::UseItemOn { .. }
         );
@@ -290,6 +291,7 @@ struct Rest {
 pub(super) struct View<'a> {
     chunks: &'a LoadedChunks,
     last: Cell<Option<(ChunkPos, &'a LoadedChunk)>>,
+    border: Option<[f64; 4]>,
 }
 
 impl<'a> View<'a> {
@@ -297,7 +299,14 @@ impl<'a> View<'a> {
         Self {
             chunks,
             last: Cell::new(None),
+            border: None,
         }
+    }
+
+    /// The same, for what flies and stops at the world border.
+    pub(super) fn bordered(mut self, edges: [f64; 4]) -> Self {
+        self.border = Some(edges);
+        self
     }
 
     fn chunk(&self, pos: ChunkPos) -> Option<&'a LoadedChunk> {
@@ -329,6 +338,10 @@ impl BlockView for View<'_> {
             z: z >> 4,
         };
         self.chunk(pos).map(|loaded| loaded.chunk.block(x, y, z))
+    }
+
+    fn border(&self) -> Option<[f64; 4]> {
+        self.border
     }
 }
 

@@ -101,6 +101,13 @@ impl<C> Parsed<'_, C> {
                 Kind::Argument(_, ArgumentType::Anchor) => {
                     values.extend(["eyes", "feet"].into_iter().filter(|v| matches(v)));
                 }
+                Kind::Argument(_, ArgumentType::Dimension) => {
+                    // The one which is served.
+                    let names = ["minecraft:overworld", "overworld"];
+                    if names.into_iter().any(&matches) {
+                        values.push("minecraft:overworld");
+                    }
+                }
                 Kind::Argument(_, ArgumentType::GameMode) => {
                     let names = GAME_MODES.iter().map(|&(name, _)| name);
                     values.extend(names.filter(|v| matches(v)));

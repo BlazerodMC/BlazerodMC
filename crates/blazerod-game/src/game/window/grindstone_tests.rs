@@ -22,7 +22,7 @@ const STORAGE: i16 = 3;
 const HOTBAR: i16 = 30;
 
 /// A stack written as `item count damage name=level,...`, the last two optional.
-fn entry(slot: i8, text: &str) -> Compound {
+pub(super) fn entry(slot: i8, text: &str) -> Compound {
     let mut words = text.split(' ');
     let item = words.next().unwrap();
     let count: i32 = words.next().unwrap().parse().unwrap();
@@ -39,6 +39,10 @@ fn entry(slot: i8, text: &str) -> Compound {
         }
         if let Some(max) = word.strip_prefix("max:") {
             components.insert("minecraft:max_damage", Tag::Int(max.parse().unwrap()));
+            continue;
+        }
+        if let Some(name) = word.strip_prefix("name:") {
+            components.insert("minecraft:custom_name", Tag::String(name.into()));
             continue;
         }
         match word.split_once('=') {
@@ -69,7 +73,7 @@ fn entry(slot: i8, text: &str) -> Compound {
 }
 
 /// The same text for a stack, followed by `cost=` with its repair cost if it has one.
-fn written(stack: &Stack) -> String {
+pub(super) fn written(stack: &Stack) -> String {
     let name = stack.kind.item.name().strip_prefix("minecraft:").unwrap();
     let mut text = format!("{name} {}", stack.count);
     if let Some((damage, _)) = stack.durability()
@@ -99,6 +103,9 @@ fn written(stack: &Stack) -> String {
     }
     if let Some(Tag::Int(cost)) = stack.component("repair_cost") {
         text += &format!(" cost={cost}");
+    }
+    if let Some(Tag::String(name)) = stack.component("custom_name") {
+        text += &format!(" name:{}", name.to_string_lossy());
     }
     text
 }

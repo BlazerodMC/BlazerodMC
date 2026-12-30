@@ -104,3 +104,11 @@ fn the_other_components_are_still_read() {
     };
     assert!(written.get("minecraft:damage_resistant").is_some());
 }
+
+#[test]
+fn a_list_of_what_repairs_longer_than_any_is_not_read() {
+    for (count, read) in [(MOST_ENTRIES, true), (MOST_ENTRIES + 1, false)] {
+        let items = compound("items", strings("minecraft:stick", count));
+        assert_eq!(too_long("minecraft:repairable", &items), !read, "{count}");
+    }
+}

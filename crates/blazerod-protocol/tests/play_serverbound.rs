@@ -127,6 +127,12 @@ fn serverbound_packets_match_vanilla() {
     check("2c", S::PlayerLoaded(PlayerLoaded {}));
     check("2e", S::Punch(Punch {}));
     check(
+        "310a4d79207069636b20c3a9",
+        S::RenameItem(RenameItem {
+            name: McString("My pick é".into()),
+        }),
+    );
+    check(
         "260000000000000005",
         S::PingRequest(PingRequest { time: 5 }),
     );

@@ -592,7 +592,7 @@
 | DAT-0588 | Enchantment selection: enchantability, ±15% variation, weighted draw, successive bonuses, books | world/item/enchantment/EnchantmentHelper.java selectEnchantment | #147 | todo | | |
 | DAT-0589 | Enchanting menu: displayed clue, seed + slot, payment in lapis and levels | world/inventory/EnchantmentMenu.java getEnchantmentList | #74 | todo | | |
 | DAT-0590 | Data-driven enchantment providers (by_cost, by_cost_with_difficulty, single) for mob equipment and loot | world/item/enchantment/EnchantmentHelper.java enchantItemFromProvider | #89 | todo | | |
-| DAT-0591 | Anvil: repair with material or combining, prior cost, renaming, limit 40 | world/inventory/AnvilMenu.java createResult | #73 | todo | | |
+| DAT-0591 | Anvil: repair with material or combining, prior cost, renaming, limit 40 | world/inventory/AnvilMenu.java createResult | #73 | done | #829 | `game::window::anvil_tests::every_work_has_the_result_and_price_of_vanilla` |
 | DAT-0592 | Grindstone: removes enchantments except curses, merges two items, gives back random XP | world/inventory/GrindstoneMenu.java computeResult | #74 | done | #794 | `game::window::grindstone_tests::every_result_is_what_vanilla_computes`, `game::window::grindstone_tests::taking_uses_both_inputs_and_gives_their_experience` |
 | DAT-0593 | Advancements loaded from data/<ns>/advancement, parent/child tree, errors logged | server/ServerAdvancementManager.java ServerAdvancementManager | #226 | todo | | |
 | DAT-0594 | Requirements in AND-of-OR form, matching exactly the declared criteria | advancements/AdvancementRequirements.java validate | #220 | todo | | |

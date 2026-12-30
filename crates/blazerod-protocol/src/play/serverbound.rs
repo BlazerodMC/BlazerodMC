@@ -193,6 +193,13 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundRenameItemPacket`: the name typed at an anvil.
+    pub struct RenameItem<'a> {
+        pub name: McString<'a>,
+    }
+}
+
+packet! {
     /// `ServerboundContainerClosePacket`.
     pub struct ContainerClose {
         pub container_id: VarInt,
@@ -328,7 +335,6 @@ pub const UNHANDLED: &[i32] = &[
     id::PLACE_RECIPE,
     id::RECIPE_BOOK_CHANGE_SETTINGS,
     id::RECIPE_BOOK_SEEN_RECIPE,
-    id::RENAME_ITEM,
     id::SEEN_ADVANCEMENTS,
     id::SELECT_TRADE,
     id::SET_BEACON,
