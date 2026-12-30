@@ -11,7 +11,7 @@ use crate::collision::Collider;
 use crate::entity_data::ARROW_COUNT;
 use crate::game::Input;
 use crate::game::breaking::tests::hold;
-use crate::game::movement::tests::{FLOOR, advance, arrive, packets, world};
+use crate::game::movement::tests::{FLOOR, advance, advance_biome, arrive, packets, world};
 use crate::inventory::Inventory;
 use crate::mob::Mob;
 use blazerod_worldgen::random::LegacyRandom;
@@ -1819,7 +1819,20 @@ fn riptide_asks_for_water_or_rain() {
     assert!(game.players[&id].spin.is_none());
     assert_eq!(in_hand(&mut game, id).unwrap().durability(), Some((0, 250)));
 
-    let (mut game, id, _) = rider(1, false);
+    // In the rain of a plain.
+    let plains = blazerod_data::synced::WORLDGEN_BIOME
+        .registry
+        .entries
+        .iter();
+    let plains = plains.into_iter().position(|&n| n == "minecraft:plains");
+    let plains = u16::try_from(plains.unwrap()).unwrap();
+    let (mut game, id) = world(GameType::Survival, &[]);
+    advance_biome(&mut game, plains, &[]);
+    let mut levels = Compound::new();
+    levels.insert("minecraft:riptide", Tag::Int(1));
+    let mut components = Compound::new();
+    components.insert("minecraft:enchantments", Tag::Compound(levels));
+    hold(&mut game, id, 0, "minecraft:trident", Some(components));
     game.set_weather(0, 100_000, true, false);
     run(&mut game, 100);
     draw(&mut game, id);
@@ -1866,7 +1879,7 @@ fn a_spin_attack_strikes_the_first_it_meets() {
     run(&mut game, 30);
     let_go(&mut game, id);
     let [x, y, z] = game.players[&id].player.position;
-    summoned(&mut game, "minecraft:cow", y, [x, z], "minecraft:air");
+    game.run_console(&format!("summon cow {x} {y} {z}"), true);
     let cow = game.mobs().iter().next().unwrap().id;
     let whole = game.mobs().get(cow).unwrap().health;
     game.tick_riptide(id);
