@@ -182,6 +182,16 @@ impl Game {
         if self.arrows().is_empty() {
             return Vec::new();
         }
+        let creatures = self.mobs().iter().filter(|mob| !mob.dead());
+        let creatures = creatures.map(|mob| Target {
+            id: mob.id,
+            uuid: mob.uuid,
+            position: mob.position,
+            bounds: mob.bounds(),
+            hittable: true,
+            player: false,
+            spared: false,
+        });
         let spared = !self.game_rules.values.pvp;
         self.players
             .iter()
@@ -198,6 +208,7 @@ impl Game {
                     spared,
                 }
             })
+            .chain(creatures)
             .collect()
     }
 
@@ -234,6 +245,10 @@ impl Game {
             .map(|(&id, _)| id);
         let kind = DAMAGE_TYPE.registry.id("minecraft:arrow");
         let hurt = kind.is_some_and(|kind| {
+            if !self.players.contains_key(&target) {
+                let direct = Some((arrow_id, velocity));
+                return self.hurt_mob_by(target, kind, damage as f32, shooter, direct);
+            }
             let direct = Some(Through {
                 id: arrow_id,
                 position: at,
@@ -245,12 +260,14 @@ impl Game {
         if !hurt {
             return self.bounce(arrow_id, at, pickup);
         }
-        if let Some(playing) = self.players.get_mut(&target) {
+        let struck = self.players.get_mut(&target);
+        let player_struck = struck.is_some();
+        if let Some(playing) = struck {
             playing.damage.arrows = playing.damage.arrows.saturating_add(1);
         }
         // The ding its shooter hears for a player struck.
         if let Some(playing) = shooter
-            .filter(|&id| id != target)
+            .filter(|&id| player_struck && id != target)
             .and_then(|id| self.players.get_mut(&id))
         {
             playing.send(&Clientbound::GameEvent(GameEvent {
