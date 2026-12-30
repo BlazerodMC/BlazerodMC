@@ -95,6 +95,8 @@ pub struct Species {
     pub(crate) voices: &'static [(&'static str, [SoundEvent; 2])],
     /// The table of what one drops.
     pub(crate) loot: &'static str,
+    /// The tag of what it follows a player for (`isFood`).
+    pub food: &'static str,
     /// Its goals with their priorities, in the order vanilla adds them; eight at most.
     pub goals: &'static [(u8, Goal)],
 }

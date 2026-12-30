@@ -29,6 +29,7 @@ static MONSTER: Species = Species {
         ],
     )],
     loot: "minecraft:entities/cow",
+    food: "minecraft:cow_food",
     goals: &[],
 };
 

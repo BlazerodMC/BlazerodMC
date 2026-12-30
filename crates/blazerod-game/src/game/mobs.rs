@@ -115,7 +115,7 @@ pub(super) fn changes(
 }
 
 /// The attributes a client is told of: those of the creature which are synced.
-fn attributes(mob: &Mob, lived: bool) -> Vec<AttributeSnapshot> {
+pub(super) fn attributes(mob: &Mob, lived: bool) -> Vec<AttributeSnapshot> {
     let operations = [
         Operation::AddValue,
         Operation::AddMultipliedBase,

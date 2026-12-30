@@ -26,8 +26,8 @@ pub(crate) struct Moving {
     pub(crate) facing: Direction,
     pub(crate) extending: bool,
     /// The head, or the piston which draws itself in.
-    source: bool,
-    progress: f32,
+    pub(crate) source: bool,
+    pub(crate) progress: f32,
     /// `progressO`: what its last tick found.
     pub(crate) last: f32,
     /// The game time of its last tick.
@@ -285,29 +285,36 @@ impl LoadedChunks {
         }
     }
 
-    /// The tick of the moving pistons in the chunks which `ticking`, those which start while it
-    /// runs left for the next one.
+    /// The moving pistons, in the order they started: those which tick, and their turns.
+    pub(crate) fn piston_order(&self) -> Vec<(u64, [i32; 3])> {
+        self.movers.order.iter().map(|(&t, &p)| (t, p)).collect()
+    }
+
+    /// The tick of the moving piston at `pos`, if it is still the one of `turn`: it arrives, or
+    /// goes on by half a block, and then this gives what it was, for what stands in its way.
+    pub(crate) fn tick_piston(&mut self, turn: u64, pos: [i32; 3]) -> Option<Moving> {
+        let time = self.time;
+        let held = self.movers.held.get_mut(&chunk_of(pos))?;
+        let moving = held.get_mut(&pos).filter(|moving| moving.turn == turn)?;
+        moving.ticked = time;
+        moving.last = moving.progress;
+        if moving.last < 1.0 {
+            let before = *moving;
+            moving.progress = (moving.progress + 0.5).min(1.0);
+            return Some(before);
+        }
+        self.arrive(pos);
+        None
+    }
+
+    /// The tick of all of them, without the entities a world in memory does not have. Those
+    /// which start while it runs are left for the next one.
+    #[cfg(test)]
     pub(crate) fn tick_pistons(&mut self, ticking: impl Fn(ChunkPos) -> bool) {
-        let turns: Vec<_> = self.movers.order.iter().map(|(&t, &p)| (t, p)).collect();
-        for (turn, pos) in turns {
-            if !ticking(chunk_of(pos)) {
-                continue;
+        for (turn, pos) in self.piston_order() {
+            if ticking(chunk_of(pos)) {
+                self.tick_piston(turn, pos);
             }
-            let time = self.time;
-            let held = self.movers.held.get_mut(&chunk_of(pos));
-            let Some(moving) = held.and_then(|held| held.get_mut(&pos)) else {
-                continue;
-            };
-            if moving.turn != turn {
-                continue;
-            }
-            moving.ticked = time;
-            moving.last = moving.progress;
-            if moving.last < 1.0 {
-                moving.progress = (moving.progress + 0.5).min(1.0);
-                continue;
-            }
-            self.arrive(pos);
         }
     }
 
