@@ -75,3 +75,146 @@ fn a_damage_resistant_with_too_many_types_is_that_of_the_item() {
     assert!(hurt(most + 1, "minecraft:fall"));
     assert!(!hurt(most + 1, "minecraft:in_fire"));
 }
+
+/// A wearing hit on a heavy chestplate and the tick after it.
+/// `cargo test --release -p blazerod-game --lib heavy_wear -- --ignored --nocapture`
+#[test]
+#[ignore = "a measurement"]
+fn heavy_wear_bench() {
+    use std::time::Instant;
+
+    use blazerod_world::save::GameType;
+
+    use crate::game::movement::tests::world;
+
+    let strings = |prefix: &str| {
+        let all = (0..200_000).map(|i| Tag::String(format!("{prefix}{i}").as_str().into()));
+        Tag::List(all.collect())
+    };
+    let compound = |key: &str, value: Tag| {
+        let mut data = Compound::new();
+        data.insert(key, value);
+        Tag::Compound(data)
+    };
+    let mut levels = Compound::new();
+    for i in 0..400_000 {
+        levels.insert(format!("x:e{i}").as_str(), Tag::Int(1));
+    }
+    let mut three = Compound::new();
+    for name in [
+        "minecraft:protection",
+        "minecraft:unbreaking",
+        "minecraft:mending",
+    ] {
+        three.insert(name, Tag::Int(1));
+    }
+    for (name, component) in [
+        ("none", None),
+        (
+            "three enchantments",
+            Some(("minecraft:enchantments", Tag::Compound(three))),
+        ),
+        (
+            "damage_resistant",
+            Some((
+                "minecraft:damage_resistant",
+                compound("types", strings("x:t")),
+            )),
+        ),
+        (
+            "custom_data",
+            Some(("minecraft:custom_data", compound("all", strings("s")))),
+        ),
+        (
+            "enchantments",
+            Some(("minecraft:enchantments", Tag::Compound(levels))),
+        ),
+    ] {
+        let mut raw = Compound::new();
+        raw.insert("id", Tag::String("minecraft:diamond_chestplate".into()));
+        if let Some((key, value)) = component {
+            raw.insert("components", compound(key, value));
+        }
+        // What the reading of a stack costs, and a wear alone.
+        let rounds = if name == "none" || name == "three enchantments" {
+            100_000
+        } else {
+            20
+        };
+        let start = Instant::now();
+        for _ in 0..rounds {
+            std::hint::black_box(Stack::new(Item::DIAMOND_CHESTPLATE, 1, raw.clone()));
+        }
+        let built = start.elapsed() / rounds;
+        let chestplate = Stack::new(Item::DIAMOND_CHESTPLATE, 1, raw);
+        let start = Instant::now();
+        for _ in 0..rounds {
+            std::hint::black_box(chestplate.damaged(3));
+        }
+        let alone = start.elapsed() / rounds;
+        let (mut game, id) = world(GameType::Survival, &[]);
+        let playing = game.players.get_mut(&id).unwrap();
+        playing.player.inventory_mut().slots[38] = Slot::Stack(chestplate);
+        game.tick();
+        let kind = DAMAGE_TYPE.registry.id("minecraft:generic").unwrap();
+        let start = Instant::now();
+        for _ in 0..10 {
+            game.wear_armor(id, kind, 4.0, &ARMOR);
+            game.tick();
+        }
+        let each = start.elapsed() / 10;
+        let playing = game.players.get_mut(&id).unwrap();
+        let Slot::Stack(worn) = &playing.player.inventory_mut().slots[38] else {
+            panic!("broken");
+        };
+        assert_eq!(worn.durability().unwrap().0, 10);
+        println!("{name}: hit and tick {each:?}, stack built {built:?}, worn {alone:?}");
+    }
+}
+
+/// A heavy component is held in common by a stack and the worn one, a light one copied; what
+/// they hold, their equality and what is written of them are as if it were copied.
+#[test]
+fn a_wear_copies_no_heavy_component() {
+    let written = |strings: usize, damage: i32| {
+        let all = vec!["\"a long enough string\""; strings].join(",");
+        format!(
+            "{{id:\"minecraft:diamond_chestplate\",count:1,\
+             components:{{\"minecraft:custom_data\":{{all:[{all}]}},\
+             \"minecraft:damage\":{damage}}}}}"
+        )
+    };
+    let data = |stack: &Stack| match stack.component("custom_data") {
+        Some(Tag::Compound(data)) => data.clone(),
+        other => panic!("{other:?}"),
+    };
+    for (strings, shared) in [(1, false), (100, true)] {
+        let first = stack(&written(strings, 1)).unwrap();
+        let entry = first.entry();
+        let worn = first.damaged(2);
+        assert_eq!(data(&worn).shares_with(&data(&first)), shared);
+        // By value, whether held in common or not.
+        let apart = stack(&written(strings, 2)).unwrap();
+        assert!(!data(&apart).shares_with(&data(&worn)));
+        assert_eq!(worn, apart);
+        assert_eq!(worn.kind.weight, apart.kind.weight);
+        assert_ne!(worn, first);
+        assert_eq!(worn.damaged(1), first);
+        assert_eq!(first.entry(), entry);
+        let bytes = |stack: &Stack| {
+            let mut file = Vec::new();
+            blazerod_nbt::write_named(&stack.entry(), &mut file);
+            let mut wire = Vec::new();
+            let sent = crate::inventory::wire_stack(stack);
+            blazerod_protocol::Encode::encode(&sent, &mut wire).unwrap();
+            (file, wire)
+        };
+        assert_eq!(bytes(&worn), bytes(&apart));
+        // A change of the heavy component itself stays in the stack which has it.
+        let mut other = data(&worn);
+        other.insert("more", Tag::Int(1));
+        let changed = worn.with_component("custom_data", Some(Tag::Compound(other)));
+        assert_ne!(changed, worn);
+        assert_eq!((data(&worn).len(), data(&first).len()), (1, 1));
+    }
+}

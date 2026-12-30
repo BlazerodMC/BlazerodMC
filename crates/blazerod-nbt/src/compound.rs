@@ -1,6 +1,7 @@
 //! Compound: entries in insertion order, indexed when there are many.
 
 use std::hash::{BuildHasher, RandomState};
+use std::sync::{Arc, OnceLock};
 
 use crate::{JavaString, Tag, mutf8};
 
@@ -19,6 +20,14 @@ pub struct Compound(Repr);
 enum Repr {
     Small(Vec<Entry>),
     Large(Box<Indexed>),
+    /// Entries which copies hold in common ([`Compound::share`]): never itself `Shared`.
+    Shared(Arc<Shared>),
+}
+
+#[derive(Clone)]
+struct Shared {
+    repr: Repr,
+    memo: OnceLock<[u64; 3]>,
 }
 
 /// Open-addressing table of positions: the keys are not copied, and random hashing resists keys
@@ -73,17 +82,84 @@ impl Compound {
         Self::default()
     }
 
-    fn entries(&self) -> &[Entry] {
+    /// From now on a copy takes the same time whatever it holds: it has the entries in common
+    /// with this one, until one of the two is changed, which then copies them.
+    pub fn share(&mut self) {
+        if !matches!(self.0, Repr::Shared(_)) {
+            let repr = std::mem::replace(&mut self.0, Repr::Small(Vec::new()));
+            let memo = OnceLock::new();
+            self.0 = Repr::Shared(Arc::new(Shared { repr, memo }));
+        }
+    }
+
+    /// Whether a copy of this one would have its entries in common with it.
+    pub fn is_shared(&self) -> bool {
+        matches!(self.0, Repr::Shared(_))
+    }
+
+    /// Whether the two have the same entries in common, and so are equal.
+    pub fn shares_with(&self, other: &Self) -> bool {
+        matches!((&self.0, &other.0), (Repr::Shared(a), Repr::Shared(b)) if Arc::ptr_eq(a, b))
+    }
+
+    /// What `compute` makes of the entries, worked out once for all the copies which have them
+    /// in common, and at each call for a compound which is not shared. One user only: a second
+    /// one would be given what the first computed.
+    pub fn memo(&self, compute: impl FnOnce(&Self) -> [u64; 3]) -> [u64; 3] {
         match &self.0 {
+            Repr::Shared(shared) => *shared.memo.get_or_init(|| compute(self)),
+            _ => compute(self),
+        }
+    }
+
+    fn repr(&self) -> &Repr {
+        match &self.0 {
+            Repr::Shared(shared) => &shared.repr,
+            repr => repr,
+        }
+    }
+
+    /// The entries to change: its own from now on.
+    fn repr_mut(&mut self) -> &mut Repr {
+        if let Repr::Shared(shared) = &mut self.0 {
+            let shared = std::mem::replace(shared, Arc::clone(shared));
+            self.0 = Arc::unwrap_or_clone(shared).repr;
+        }
+        &mut self.0
+    }
+
+    fn entries(&self) -> &[Entry] {
+        match self.repr() {
             Repr::Small(entries) => entries,
             Repr::Large(indexed) => &indexed.entries,
+            Repr::Shared(_) => unreachable!("never nested"),
         }
     }
 
     fn find(&self, key: &[u8]) -> Option<usize> {
-        match &self.0 {
+        match self.repr() {
             Repr::Small(entries) => entries.iter().position(|(k, _)| k.as_bytes() == key),
             Repr::Large(indexed) => indexed.find(key),
+            Repr::Shared(_) => unreachable!("never nested"),
+        }
+    }
+
+    /// The value at `key`, to change where it is.
+    pub fn get_mut(&mut self, key: &str) -> Option<&mut Tag> {
+        let position = self.find(&mutf8::canonical(key))?;
+        self.entries_mut().get_mut(position).map(|(_, tag)| tag)
+    }
+
+    /// The values, to change where they are.
+    pub fn values_mut(&mut self) -> impl Iterator<Item = &mut Tag> {
+        self.entries_mut().iter_mut().map(|(_, tag)| tag)
+    }
+
+    fn entries_mut(&mut self) -> &mut [Entry] {
+        match self.repr_mut() {
+            Repr::Small(entries) => entries,
+            Repr::Large(indexed) => &mut indexed.entries,
+            Repr::Shared(_) => unreachable!("never nested"),
         }
     }
 
@@ -96,13 +172,9 @@ impl Compound {
     pub fn insert(&mut self, key: impl Into<JavaString>, tag: Tag) -> Option<Tag> {
         let key = key.into();
         if let Some(position) = self.find(key.as_bytes()) {
-            let entries = match &mut self.0 {
-                Repr::Small(entries) => entries,
-                Repr::Large(indexed) => &mut indexed.entries,
-            };
-            return Some(std::mem::replace(&mut entries[position].1, tag));
+            return Some(std::mem::replace(&mut self.entries_mut()[position].1, tag));
         }
-        match &mut self.0 {
+        match self.repr_mut() {
             Repr::Small(entries) => {
                 entries.push((key, tag));
                 if entries.len() > LINEAR_LIMIT {
@@ -118,6 +190,7 @@ impl Compound {
                     indexed.place(indexed.entries.len() - 1);
                 }
             }
+            Repr::Shared(_) => unreachable!("never nested"),
         }
         None
     }
@@ -144,6 +217,8 @@ impl Compound {
         match &mut self.0 {
             Repr::Small(entries) => entries.shrink_to_fit(),
             Repr::Large(indexed) => indexed.entries.shrink_to_fit(),
+            // Shared as it was read.
+            Repr::Shared(_) => {}
         }
     }
 
@@ -155,7 +230,7 @@ impl Compound {
     /// `ListTag.tryUnwrap`: `{"": value}` becomes `value`.
     pub(crate) fn unwrap_element(mut self) -> Tag {
         if self.is_wrapper()
-            && let Repr::Small(entries) = &mut self.0
+            && let Repr::Small(entries) = self.repr_mut()
             && let Some((_, value)) = entries.pop()
         {
             return value;
@@ -192,3 +267,6 @@ impl std::fmt::Debug for Compound {
         f.debug_map().entries(self.iter()).finish()
     }
 }
+
+#[cfg(test)]
+mod tests;
