@@ -2,7 +2,7 @@
 //! `crafting_transmute`), tags resolved, in the order vanilla tries them. Also the four kinds of
 //! cooking recipes, where no item is the ingredient of two, and the values of the fuels.
 
-use crate::Item;
+use crate::{Item, Potion};
 
 /// The accepted items, sorted by ID.
 pub type Ingredient = &'static [Item];
@@ -96,6 +96,56 @@ pub fn burn_time(name: &str, fast_cooking: bool) -> Option<i32> {
 pub fn speed_multiplier(name: &str, fast_cooking: bool) -> Option<f32> {
     let (_, values) = SPEED_MULTIPLIERS.iter().find(|(known, _)| *known == name)?;
     Some(values[usize::from(fast_cooking)])
+}
+
+/// A recipe of the brewing stand (`BrewingRecipe`): `reagent` turns an `input` which holds
+/// `potion` into an `output` which holds `result`. [`BREWING`] is sorted by what matches.
+#[derive(Debug)]
+pub struct BrewingRecipe {
+    pub reagent: Item,
+    pub input: Item,
+    pub potion: Potion,
+    pub output: Item,
+    pub result: Potion,
+}
+
+/// The recipe of these three things.
+#[must_use]
+pub fn brewing(input: Item, potion: Potion, reagent: Item) -> Option<&'static BrewingRecipe> {
+    let wanted = (reagent, input, potion);
+    let found = BREWING.binary_search_by_key(&wanted, |r| (r.reagent, r.input, r.potion));
+    found.ok().map(|index| &BREWING[index])
+}
+
+/// Whether `item` is the reagent of a recipe (the property set `brewing_reagents`).
+#[must_use]
+pub fn is_brewing_reagent(item: Item) -> bool {
+    BREWING.binary_search_by_key(&item, |r| r.reagent).is_ok()
+}
+
+/// Whether `item` goes where the bottles are (`PotionIngredient.isPotionInput`): the input of a
+/// recipe, or in the tag `brewing_potion_inputs`.
+#[must_use]
+pub fn is_brewing_input(item: Item) -> bool {
+    BREWING_INPUTS.binary_search(&item).is_ok()
+}
+
+/// The brews that the `uses` provider `name` gives. `None`: not one of the fuel providers.
+#[must_use]
+pub fn brew_uses(name: &str) -> Option<i32> {
+    BREWING_USES
+        .iter()
+        .find(|(known, _)| *known == name)
+        .map(|&(_, uses)| uses)
+}
+
+/// The same for a `speed_multiplier` provider.
+#[must_use]
+pub fn brew_speed(name: &str) -> Option<f32> {
+    BREWING_SPEEDS
+        .iter()
+        .find(|(known, _)| *known == name)
+        .map(|&(_, speed)| speed)
 }
 
 /// The item that `item` leaves in its slot after a craft (`Item.getCraftingRemainder`).

@@ -3,7 +3,7 @@
 | ID | Description | Source | Issue | Status | PR | Test |
 |---|---|---|---|---|---|---|
 | DAT-0001 | `blasting` recipe | reports/registries.json (recipe_serializer) | #82 | wip | #546 | each_furnace_has_its_recipes, ticks_like_vanilla |
-| DAT-0002 | `brewing` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0002 | `brewing` recipe | reports/registries.json (recipe_serializer) | #82 | done | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
 | DAT-0003 | `campfire_cooking` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0004 | `crafting_decorated_pot` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0005 | `crafting_dye` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
@@ -363,7 +363,7 @@
 | DAT-0359 | `block_based` gametest | reports/registries.json (test_instance_type) | #270 | todo | | |
 | DAT-0360 | `function` gametest | reports/registries.json (test_instance_type) | #270 | todo | | |
 | DAT-0361 | `blasting` recipe type | reports/registries.json (recipe_type) | #83 | wip | #546 | each_furnace_has_its_recipes, ticks_like_vanilla |
-| DAT-0362 | `brewing` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
+| DAT-0362 | `brewing` recipe type | reports/registries.json (recipe_type) | #83 | done | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
 | DAT-0363 | `campfire_cooking` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
 | DAT-0364 | `crafting` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
 | DAT-0365 | `smelting` recipe type | reports/registries.json (recipe_type) | #83 | wip | #546 | each_furnace_has_its_recipes, ticks_like_vanilla |
@@ -546,7 +546,7 @@
 | DAT-0542 | Ingredient: non-empty set of items or tag, air forbidden | world/item/crafting/Ingredient.java test | #84 | todo | | |
 | DAT-0543 | Crafting grid reduced to its bounding box before comparison | world/item/crafting/CraftingInput.java ofPositioned | #84 | done | #406 | `crafting::tests::a_shape_is_trimmed_mirrored_and_keeps_its_holes` |
 | DAT-0544 | Shaped recipe: 3x3 pattern max, empty rows/columns trimmed, mirror accepted, unused key refused | world/item/crafting/ShapedRecipePattern.java matches | #84 | todo | | |
-| DAT-0545 | Shapeless recipe: matching by multiset of ingredients | world/item/crafting/ShapelessRecipe.java matches | #84 | done | #406 | `crafting::tests::shapeless_gives_each_ingredient_its_own_stack` |
+| DAT-0545 | Shapeless recipe: matching by multiset of ingredients | world/item/crafting/ShapelessRecipe.java matches | #84 | wip | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
 | DAT-0546 | Transmutation recipe: keeps the input's components, 1 to 8 materials, count optionally added | world/item/crafting/TransmuteRecipe.java matches | #84 | todo | | |
 | DAT-0547 | 3x3 imbuing recipe: central potion copied onto the result | world/item/crafting/ImbueRecipe.java assemble | #84 | todo | | |
 | DAT-0548 | Grid repair: combined durabilities + 5%, curses kept | world/item/crafting/RepairItemRecipe.java assemble | #84 | todo | | |
@@ -564,10 +564,10 @@
 | DAT-0560 | Furnace: XP accumulated per recipe, fraction drawn at random, persisted and given on extraction | world/level/block/entity/AbstractFurnaceBlockEntity.java createExperience | #84 | wip | #557 | a_fraction_of_experience_is_a_chance_of_a_point, taking_the_result_gives_its_experience_once |
 | DAT-0561 | Campfire: 4 slots, progress that goes back down by 2 when unlit | world/level/block/entity/CampfireBlockEntity.java cookTick | #245 | todo | | |
 | DAT-0562 | Brewing defined by data recipes (input + potion reagent) and slot validity | world/item/crafting/BrewingRecipe.java matches | #84 | todo | | |
-| DAT-0563 | Brewing stand: fuel by brewing_fuel component, duration ceil(400/speed), cancellation if the reagent changes, remainders | world/level/block/entity/BrewingStandBlockEntity.java serverTick | #245 | todo | | |
-| DAT-0564 | Potion ingredient: brewing_inputs set or brewing_potion_inputs tag | world/item/crafting/PotionIngredient.java isPotionInput | #84 | todo | | |
+| DAT-0563 | Brewing stand: fuel by brewing_fuel component, duration ceil(400/speed), cancellation if the reagent changes, remainders | world/level/block/entity/BrewingStandBlockEntity.java serverTick | #245 | done | #813 | `brewing::tests::a_brew_takes_400_ticks_and_one_use_of_blaze_powder`, `brewing::tests::a_brew_stops_when_its_ingredient_changes_or_nothing_is_left_to_brew`, `brewing::tests::what_an_ingredient_and_a_fuel_leave_takes_their_place_or_drops` |
+| DAT-0564 | Potion ingredient: brewing_inputs set or brewing_potion_inputs tag | world/item/crafting/PotionIngredient.java isPotionInput | #84 | done | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
 | DAT-0565 | Crafter: crafting on signal, recipe in an LRU cache invalidated on reload | world/level/block/CrafterBlock.java dispenseFrom | #84 | todo | | |
-| DAT-0566 | Recipe display (display/slot display) computed server-side for the book | world/item/crafting/display/SlotDisplay.java resolve | #84 | todo | | |
+| DAT-0566 | Recipe display (display/slot display) computed server-side for the book | world/item/crafting/display/SlotDisplay.java resolve | #84 | done | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
 | DAT-0567 | Data-driven enchantment definition: supported/primary items, weight, max level, costs, anvil cost, slots, exclusive set | world/item/enchantment/Enchantment.java definition | #147 | todo | | |
 | DAT-0568 | Symmetric compatibility between enchantments (never with itself) | world/item/enchantment/Enchantment.java areCompatible | #147 | todo | | |
 | DAT-0569 | Levels stored 0-255; books via stored_enchantments | world/item/enchantment/ItemEnchantments.java ItemEnchantments | #148 | todo | | |
