@@ -1,74 +1,74 @@
-help gamerule (player_movement_check|minecraft:player_movement_check|drowning_damage|minecraft:drowning_damage|advance_weather|minecraft:advance_weather|spread_vines|minecraft:spread_vines|advance_time|minecraft:advance_time|fire_spread_radius_around_player|minecraft:fire_spread_radius_around_player|natural_health_regeneration|minecraft:natural_health_regeneration|players_sleeping_percentage|minecraft:players_sleeping_percentage|block_drops|minecraft:block_drops|pvp|minecraft:pvp|random_tick_speed|minecraft:random_tick_speed|lava_source_conversion|minecraft:lava_source_conversion|fire_damage|minecraft:fire_damage|water_source_conversion|minecraft:water_source_conversion|freeze_damage|minecraft:freeze_damage|max_snow_accumulation_height|minecraft:max_snow_accumulation_height|fall_damage|minecraft:fall_damage|max_block_modifications|minecraft:max_block_modifications)
+help gamerule (advance_time|advance_weather|block_drops|drowning_damage|fall_damage|fire_damage|fire_spread_radius_around_player|freeze_damage|lava_source_conversion|max_block_modifications|max_snow_accumulation_height|minecraft:advance_time|minecraft:advance_weather|minecraft:block_drops|minecraft:drowning_damage|minecraft:fall_damage|minecraft:fire_damage|minecraft:fire_spread_radius_around_player|minecraft:freeze_damage|minecraft:lava_source_conversion|minecraft:max_block_modifications|minecraft:max_snow_accumulation_height|minecraft:natural_health_regeneration|minecraft:player_movement_check|minecraft:players_sleeping_percentage|minecraft:pvp|minecraft:random_tick_speed|minecraft:spread_vines|minecraft:water_source_conversion|natural_health_regeneration|player_movement_check|players_sleeping_percentage|pvp|random_tick_speed|spread_vines|water_source_conversion)
 2 gamerule restricted
-2 gamerule player_movement_check run
-2 gamerule player_movement_check <value> run Plain(CommandArgumentType(4))
-2 gamerule minecraft:player_movement_check run
-2 gamerule minecraft:player_movement_check <value> run Plain(CommandArgumentType(4))
-2 gamerule drowning_damage run
-2 gamerule drowning_damage <value> run Plain(CommandArgumentType(4))
-2 gamerule minecraft:drowning_damage run
-2 gamerule minecraft:drowning_damage <value> run Plain(CommandArgumentType(4))
-2 gamerule advance_weather run
-2 gamerule advance_weather <value> run Plain(CommandArgumentType(4))
-2 gamerule minecraft:advance_weather run
-2 gamerule minecraft:advance_weather <value> run Plain(CommandArgumentType(4))
-2 gamerule spread_vines run
-2 gamerule spread_vines <value> run Plain(CommandArgumentType(4))
-2 gamerule minecraft:spread_vines run
-2 gamerule minecraft:spread_vines <value> run Plain(CommandArgumentType(4))
-2 gamerule advance_time run
 2 gamerule advance_time <value> run Plain(CommandArgumentType(4))
-2 gamerule minecraft:advance_time run
-2 gamerule minecraft:advance_time <value> run Plain(CommandArgumentType(4))
-2 gamerule fire_spread_radius_around_player run
-2 gamerule fire_spread_radius_around_player <value> run Integer(Bounds { min: Some(-1), max: None })
-2 gamerule minecraft:fire_spread_radius_around_player run
-2 gamerule minecraft:fire_spread_radius_around_player <value> run Integer(Bounds { min: Some(-1), max: None })
-2 gamerule natural_health_regeneration run
-2 gamerule natural_health_regeneration <value> run Plain(CommandArgumentType(4))
-2 gamerule minecraft:natural_health_regeneration run
-2 gamerule minecraft:natural_health_regeneration <value> run Plain(CommandArgumentType(4))
-2 gamerule players_sleeping_percentage run
-2 gamerule players_sleeping_percentage <value> run Integer(Bounds { min: Some(0), max: None })
-2 gamerule minecraft:players_sleeping_percentage run
-2 gamerule minecraft:players_sleeping_percentage <value> run Integer(Bounds { min: Some(0), max: None })
-2 gamerule block_drops run
+2 gamerule advance_time run
+2 gamerule advance_weather <value> run Plain(CommandArgumentType(4))
+2 gamerule advance_weather run
 2 gamerule block_drops <value> run Plain(CommandArgumentType(4))
-2 gamerule minecraft:block_drops run
-2 gamerule minecraft:block_drops <value> run Plain(CommandArgumentType(4))
-2 gamerule pvp run
-2 gamerule pvp <value> run Plain(CommandArgumentType(4))
-2 gamerule minecraft:pvp run
-2 gamerule minecraft:pvp <value> run Plain(CommandArgumentType(4))
-2 gamerule random_tick_speed run
-2 gamerule random_tick_speed <value> run Integer(Bounds { min: Some(0), max: None })
-2 gamerule minecraft:random_tick_speed run
-2 gamerule minecraft:random_tick_speed <value> run Integer(Bounds { min: Some(0), max: None })
-2 gamerule lava_source_conversion run
-2 gamerule lava_source_conversion <value> run Plain(CommandArgumentType(4))
-2 gamerule minecraft:lava_source_conversion run
-2 gamerule minecraft:lava_source_conversion <value> run Plain(CommandArgumentType(4))
-2 gamerule fire_damage run
-2 gamerule fire_damage <value> run Plain(CommandArgumentType(4))
-2 gamerule minecraft:fire_damage run
-2 gamerule minecraft:fire_damage <value> run Plain(CommandArgumentType(4))
-2 gamerule water_source_conversion run
-2 gamerule water_source_conversion <value> run Plain(CommandArgumentType(4))
-2 gamerule minecraft:water_source_conversion run
-2 gamerule minecraft:water_source_conversion <value> run Plain(CommandArgumentType(4))
-2 gamerule freeze_damage run
-2 gamerule freeze_damage <value> run Plain(CommandArgumentType(4))
-2 gamerule minecraft:freeze_damage run
-2 gamerule minecraft:freeze_damage <value> run Plain(CommandArgumentType(4))
-2 gamerule max_snow_accumulation_height run
-2 gamerule max_snow_accumulation_height <value> run Integer(Bounds { min: Some(0), max: Some(8) })
-2 gamerule minecraft:max_snow_accumulation_height run
-2 gamerule minecraft:max_snow_accumulation_height <value> run Integer(Bounds { min: Some(0), max: Some(8) })
-2 gamerule fall_damage run
+2 gamerule block_drops run
+2 gamerule drowning_damage <value> run Plain(CommandArgumentType(4))
+2 gamerule drowning_damage run
 2 gamerule fall_damage <value> run Plain(CommandArgumentType(4))
-2 gamerule minecraft:fall_damage run
-2 gamerule minecraft:fall_damage <value> run Plain(CommandArgumentType(4))
-2 gamerule max_block_modifications run
+2 gamerule fall_damage run
+2 gamerule fire_damage <value> run Plain(CommandArgumentType(4))
+2 gamerule fire_damage run
+2 gamerule fire_spread_radius_around_player <value> run Integer(Bounds { min: Some(-1), max: None })
+2 gamerule fire_spread_radius_around_player run
+2 gamerule freeze_damage <value> run Plain(CommandArgumentType(4))
+2 gamerule freeze_damage run
+2 gamerule lava_source_conversion <value> run Plain(CommandArgumentType(4))
+2 gamerule lava_source_conversion run
 2 gamerule max_block_modifications <value> run Integer(Bounds { min: Some(1), max: None })
-2 gamerule minecraft:max_block_modifications run
+2 gamerule max_block_modifications run
+2 gamerule max_snow_accumulation_height <value> run Integer(Bounds { min: Some(0), max: Some(8) })
+2 gamerule max_snow_accumulation_height run
+2 gamerule minecraft:advance_time <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:advance_time run
+2 gamerule minecraft:advance_weather <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:advance_weather run
+2 gamerule minecraft:block_drops <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:block_drops run
+2 gamerule minecraft:drowning_damage <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:drowning_damage run
+2 gamerule minecraft:fall_damage <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:fall_damage run
+2 gamerule minecraft:fire_damage <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:fire_damage run
+2 gamerule minecraft:fire_spread_radius_around_player <value> run Integer(Bounds { min: Some(-1), max: None })
+2 gamerule minecraft:fire_spread_radius_around_player run
+2 gamerule minecraft:freeze_damage <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:freeze_damage run
+2 gamerule minecraft:lava_source_conversion <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:lava_source_conversion run
 2 gamerule minecraft:max_block_modifications <value> run Integer(Bounds { min: Some(1), max: None })
+2 gamerule minecraft:max_block_modifications run
+2 gamerule minecraft:max_snow_accumulation_height <value> run Integer(Bounds { min: Some(0), max: Some(8) })
+2 gamerule minecraft:max_snow_accumulation_height run
+2 gamerule minecraft:natural_health_regeneration <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:natural_health_regeneration run
+2 gamerule minecraft:player_movement_check <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:player_movement_check run
+2 gamerule minecraft:players_sleeping_percentage <value> run Integer(Bounds { min: Some(0), max: None })
+2 gamerule minecraft:players_sleeping_percentage run
+2 gamerule minecraft:pvp <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:pvp run
+2 gamerule minecraft:random_tick_speed <value> run Integer(Bounds { min: Some(0), max: None })
+2 gamerule minecraft:random_tick_speed run
+2 gamerule minecraft:spread_vines <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:spread_vines run
+2 gamerule minecraft:water_source_conversion <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:water_source_conversion run
+2 gamerule natural_health_regeneration <value> run Plain(CommandArgumentType(4))
+2 gamerule natural_health_regeneration run
+2 gamerule player_movement_check <value> run Plain(CommandArgumentType(4))
+2 gamerule player_movement_check run
+2 gamerule players_sleeping_percentage <value> run Integer(Bounds { min: Some(0), max: None })
+2 gamerule players_sleeping_percentage run
+2 gamerule pvp <value> run Plain(CommandArgumentType(4))
+2 gamerule pvp run
+2 gamerule random_tick_speed <value> run Integer(Bounds { min: Some(0), max: None })
+2 gamerule random_tick_speed run
+2 gamerule spread_vines <value> run Plain(CommandArgumentType(4))
+2 gamerule spread_vines run
+2 gamerule water_source_conversion <value> run Plain(CommandArgumentType(4))
+2 gamerule water_source_conversion run

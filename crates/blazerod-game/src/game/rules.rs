@@ -62,60 +62,60 @@ pub(super) enum Rule<'a> {
 }
 
 impl GameRules {
-    /// Every rule under its name, in the order vanilla's `/gamerule` has them.
+    /// Every rule under its name.
     pub(super) fn each(&mut self, mut visit: impl FnMut(&'static str, Rule<'_>)) {
         use Rule::{Boolean, Integer};
         const ANY: i32 = i32::MAX;
-        visit(
-            "minecraft:player_movement_check",
-            Boolean(&mut self.player_movement_check),
-        );
-        visit(
-            "minecraft:drowning_damage",
-            Boolean(&mut self.drowning_damage),
-        );
+        visit("minecraft:advance_time", Boolean(&mut self.advance_time));
         visit(
             "minecraft:advance_weather",
             Boolean(&mut self.advance_weather),
         );
-        visit("minecraft:spread_vines", Boolean(&mut self.spread_vines));
-        visit("minecraft:advance_time", Boolean(&mut self.advance_time));
+        visit("minecraft:block_drops", Boolean(&mut self.block_drops));
+        visit(
+            "minecraft:drowning_damage",
+            Boolean(&mut self.drowning_damage),
+        );
+        visit("minecraft:fall_damage", Boolean(&mut self.fall_damage));
+        visit("minecraft:fire_damage", Boolean(&mut self.fire_damage));
         visit(
             "minecraft:fire_spread_radius_around_player",
             Integer(&mut self.fire_spread_radius_around_player, -1..=ANY),
+        );
+        visit("minecraft:freeze_damage", Boolean(&mut self.freeze_damage));
+        visit(
+            "minecraft:lava_source_conversion",
+            Boolean(&mut self.lava_source_conversion),
+        );
+        visit(
+            "minecraft:max_block_modifications",
+            Integer(&mut self.max_block_modifications, 1..=ANY),
+        );
+        visit(
+            "minecraft:max_snow_accumulation_height",
+            Integer(&mut self.max_snow_accumulation_height, 0..=8),
         );
         visit(
             "minecraft:natural_health_regeneration",
             Boolean(&mut self.natural_health_regeneration),
         );
         visit(
+            "minecraft:player_movement_check",
+            Boolean(&mut self.player_movement_check),
+        );
+        visit(
             "minecraft:players_sleeping_percentage",
             Integer(&mut self.players_sleeping_percentage, 0..=ANY),
         );
-        visit("minecraft:block_drops", Boolean(&mut self.block_drops));
         visit("minecraft:pvp", Boolean(&mut self.pvp));
         visit(
             "minecraft:random_tick_speed",
             Integer(&mut self.random_tick_speed, 0..=ANY),
         );
-        visit(
-            "minecraft:lava_source_conversion",
-            Boolean(&mut self.lava_source_conversion),
-        );
-        visit("minecraft:fire_damage", Boolean(&mut self.fire_damage));
+        visit("minecraft:spread_vines", Boolean(&mut self.spread_vines));
         visit(
             "minecraft:water_source_conversion",
             Boolean(&mut self.water_source_conversion),
-        );
-        visit("minecraft:freeze_damage", Boolean(&mut self.freeze_damage));
-        visit(
-            "minecraft:max_snow_accumulation_height",
-            Integer(&mut self.max_snow_accumulation_height, 0..=8),
-        );
-        visit("minecraft:fall_damage", Boolean(&mut self.fall_damage));
-        visit(
-            "minecraft:max_block_modifications",
-            Integer(&mut self.max_block_modifications, 1..=ANY),
         );
     }
 
