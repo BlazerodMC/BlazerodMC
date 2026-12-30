@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::ops::{Deref, DerefMut};
 
-use blazerod_data::{BlockState, EntityType, Fluid, Item};
+use blazerod_data::{BlockState, EntityType, Fluid, Item, SoundEvent};
 use blazerod_nbt::Compound;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -91,8 +91,10 @@ pub struct Arrow {
     pub critical: bool,
     /// What it gives back to who picks it up.
     pub stack: Stack,
-    /// The bow it was shot from.
+    /// The bow or crossbow it was shot from.
     pub weapon: Option<Stack>,
+    /// Shot by a crossbow: it lands with that sound (`SoundEvent`).
+    pub crossbow: bool,
     pub owner: Option<u128>,
     /// The entity ID of the owner, for the spawn packet; 0 if unknown.
     pub(crate) owner_id: i32,
@@ -183,6 +185,7 @@ impl Arrow {
             critical: false,
             stack,
             weapon: None,
+            crossbow: false,
             owner: None,
             owner_id: 0,
             left_owner: false,
@@ -195,6 +198,35 @@ impl Arrow {
             removed: false,
             saved: None,
         }
+    }
+
+    /// What it sounds like when it lands.
+    pub(crate) fn hit_sound(&self) -> SoundEvent {
+        match self.crossbow {
+            true => SoundEvent::ITEM_CROSSBOW_HIT,
+            false => SoundEvent::ENTITY_ARROW_HIT,
+        }
+    }
+
+    /// `Projectile.shoot`: along `aim` at `speed`, spread by `uncertainty`.
+    pub(crate) fn shoot_along(
+        &mut self,
+        aim: [f64; 3],
+        speed: f32,
+        uncertainty: f32,
+        random: &mut LegacyRandom,
+    ) {
+        let length = aim.iter().map(|c| c * c).sum::<f64>().sqrt();
+        let spread = 0.017_227_5 * f64::from(uncertainty);
+        let velocity = aim.map(|c| {
+            let towards = if length < 1.0e-5 { 0.0 } else { c / length };
+            let off = spread * (random.next_double() - random.next_double());
+            (towards + off) * f64::from(speed)
+        });
+        [self.yaw, self.pitch] = facing(velocity);
+        self.velocity = velocity.map(|v| v.clamp(-FASTEST, FASTEST));
+        self.needs_sync = true;
+        self.life = 0;
     }
 
     /// `Projectile.shootFromRotation`: towards where the shooter looks, at `speed`, spread by
@@ -215,19 +247,11 @@ impl Arrow {
             mth::cos(yaw) * mth::cos(pitch),
         ]
         .map(f64::from);
-        let length = aim.iter().map(|c| c * c).sum::<f64>().sqrt();
-        let spread = 0.017_227_5 * f64::from(uncertainty);
-        let velocity = aim.map(|c| {
-            let towards = if length < 1.0e-5 { 0.0 } else { c / length };
-            let off = spread * (random.next_double() - random.next_double());
-            (towards + off) * f64::from(speed)
-        });
-        [self.yaw, self.pitch] = facing(velocity);
+        self.shoot_along(aim, speed, uncertainty, random);
         let inherited = [moved[0], if on_ground { 0.0 } else { moved[1] }, moved[2]];
+        let velocity = self.velocity;
         self.velocity =
             std::array::from_fn(|a| (velocity[a] + inherited[a]).clamp(-FASTEST, FASTEST));
-        self.needs_sync = true;
-        self.life = 0;
     }
 
     fn set_in_ground(&mut self, in_ground: bool) {

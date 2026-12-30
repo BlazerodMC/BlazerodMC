@@ -73,7 +73,7 @@ fn meets(a: Bounds, b: Bounds) -> bool {
     (0..3).all(|i| a.min[i] < b.max[i] && a.max[i] > b.min[i])
 }
 
-fn is_arrow(stack: &Stack) -> bool {
+pub(super) fn is_arrow(stack: &Stack) -> bool {
     wear::item_in("#minecraft:arrows", stack.kind.item)
 }
 
@@ -280,6 +280,7 @@ impl Game {
         };
         let (at, velocity) = (arrow.position, arrow.velocity);
         let (owner, pickup) = (arrow.owner, arrow.pickup);
+        let hit = arrow.hit_sound();
         let name = arrow.kind.name().replace("minecraft:", "entity.minecraft.");
         let damage = arrow.damage(&mut self.entities.random);
         let mut owners = self.players.iter();
@@ -319,7 +320,7 @@ impl Game {
             }));
         }
         let pitch = 1.2 / (self.entities.random.next_float() * 0.2 + 0.9);
-        let sound = i32::from(SoundEvent::ENTITY_ARROW_HIT.id());
+        let sound = i32::from(hit.id());
         self.play_sound(None, at, sound, NEUTRAL_SOURCE, 1.0, pitch);
         self.remove_entities(&[arrow_id]);
     }
@@ -350,17 +351,19 @@ impl Game {
         if self.arrows().is_empty() {
             return;
         }
-        let struck: Vec<([f64; 3], f32)> = self
+        let struck: Vec<([f64; 3], f32, SoundEvent)> = self
             .entities
             .store
             .live_mut()
             .filter_map(|entry| match &mut entry.entity {
-                Entity::Arrow(arrow) => Some((arrow.position, arrow.thud.take()?)),
+                Entity::Arrow(arrow) => {
+                    Some((arrow.position, arrow.thud.take()?, arrow.hit_sound()))
+                }
                 _ => None,
             })
             .collect();
-        let sound = i32::from(SoundEvent::ENTITY_ARROW_HIT.id());
-        for (at, pitch) in struck {
+        for (at, pitch, sound) in struck {
+            let sound = i32::from(sound.id());
             self.play_sound(None, at, sound, NEUTRAL_SOURCE, 1.0, pitch);
         }
     }
