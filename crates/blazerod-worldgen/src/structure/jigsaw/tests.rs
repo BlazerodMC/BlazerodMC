@@ -1,7 +1,18 @@
+use std::sync::Arc;
+
+use blazerod_data::{Block, BlockState, TEMPLATES};
+use blazerod_world::{
+    ChunkPos,
+    chunk::Chunk,
+    section::{Biomes, Blocks, Section},
+};
 use serde_json::json;
 
 use super::*;
-use crate::structure::PieceKind;
+use crate::feature::Level;
+use crate::random::LegacyRandom;
+use crate::region::{ProtoChunk, Region};
+use crate::structure::{PieceKind, pool::Placed};
 
 /// As `village_plains.json`, with `key` replaced, or taken away for a null.
 fn config(key: &str, value: Value) -> Result<Option<Config>, LoadError> {
@@ -275,4 +286,58 @@ fn a_start_has_from_one_piece_to_those_of_a_layout() {
     assert_eq!(count(layout::MAX_PIECES), Some(layout::MAX_PIECES));
     assert_eq!(count(layout::MAX_PIECES + 1), None);
     assert!(read_pieces(&[Tag::Int(1)]).is_none());
+}
+
+/// Stone below the height 64 and air above, but for one source of water.
+fn ground(water: [i32; 3]) -> [ProtoChunk; 9] {
+    std::array::from_fn(|i| {
+        let pos = ChunkPos {
+            x: i as i32 % 3 - 1,
+            z: i as i32 / 3 - 1,
+        };
+        let sections = (0..24).map(|_| {
+            let air = Block::AIR.default_state().id();
+            let blocks = Blocks::new(air, BlockState::COUNT);
+            Arc::new(Section::from_parts(blocks, Biomes::new(0, 1)))
+        });
+        let mut chunk = Chunk::new(pos, -64, sections.collect());
+        if i == 4 {
+            let [x, y, z] = water;
+            chunk.set_generated_block(x, y, z, Block::WATER.default_state());
+        }
+        ProtoChunk::new(chunk)
+    })
+}
+
+/// The flags of `placeInWorld` with a known shape, the water, and the data of a block
+/// entity, which the villages of the vectors have no case of.
+#[test]
+fn a_block_of_a_jigsaw_piece_keeps_water_and_data_and_marks_nothing() {
+    let (template, at, data) = TEMPLATES
+        .iter()
+        .find_map(|(_, template)| template.data.first().map(|d| (template, d.0, d.1)))
+        .unwrap();
+    let block = |pos, block: Block, held| Placed {
+        at,
+        pos,
+        state: block.default_state(),
+        held,
+    };
+    let blocks = vec![
+        block([1, 70, 1], Block::MAGMA_BLOCK, None),
+        block([3, 70, 3], Block::OAK_FENCE, None),
+        block([5, 70, 5], Block::CHEST, Some("")),
+    ];
+    let mut protos = ground([3, 70, 3]);
+    let bounds = BoundingBox {
+        min: [0, -64, 0],
+        max: [15, 319, 15],
+    };
+    let mut random = LegacyRandom::new(0);
+    let region = &mut Region::new(&mut protos);
+    PLACER.place_processed(region, template, blocks, bounds, &mut random);
+    let fence = region.block([3, 70, 3]);
+    assert_eq!(fence.fluid_amount(), 8, "{fence:?}");
+    assert_eq!(protos[4].block_data.get(&[5, 70, 5]), Some(&data));
+    assert!(protos[4].post_processing.is_empty());
 }
