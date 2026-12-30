@@ -1234,3 +1234,60 @@ fn a_saved_trident_remembers_its_hit_and_glints_if_enchanted() {
         assert_eq!(told, glints);
     }
 }
+
+/// Four ticks in a block and it hurts no more; water hardly slows it.
+#[test]
+fn a_trident_in_a_block_becomes_harmless_and_water_hardly_slows_one() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    let line = format!(
+        "summon trident 0.5 {} 5.5 {{Motion:[0.0d,-1.0d,0.0d]}}",
+        FLOOR + 0.5
+    );
+    game.run_console(&line, true);
+    let dealt = |game: &Game| game.arrows().iter().next().unwrap().dealt;
+    run(&mut game, 4);
+    assert!(game.arrows().iter().next().unwrap().in_ground && !dealt(&game));
+    run(&mut game, 6);
+    assert!(dealt(&game));
+
+    let y = FLOOR as i32 + 5;
+    let water = blazerod_data::Block::WATER;
+    let pool = [
+        ([0, y, 5], water),
+        ([0, y, 6], water),
+        ([0, y - 1, 5], water),
+    ];
+    let (mut game, _) = world(GameType::Survival, &pool);
+    let line = format!(
+        "summon trident 0.5 {} 5.5 {{Motion:[0.0d,0.0d,0.5d]}}",
+        f64::from(y) + 0.3
+    );
+    game.run_console(&line, true);
+    run(&mut game, 2);
+    // The second tick starts in the water.
+    let speed = game.arrows().iter().next().unwrap().velocity[2];
+    assert!(speed > 0.48, "{speed}");
+}
+
+/// A thing may say that it does not glint; a trident nobody threw is anybody's.
+#[test]
+fn a_trident_without_glint_or_owner() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    advance(&mut game, &[]);
+    game.players.get_mut(&id).unwrap().loading = 0;
+    packets(&mut game, id);
+    let line = format!(
+        "summon trident 0.5 {} 5.5 {{pickup:1b,Motion:[0.0d,-1.0d,0.0d],item:{{id:\"minecraft:trident\",count:1,components:{{\"minecraft:enchantments\":{{\"minecraft:impaling\":1}},\"minecraft:enchantment_glint_override\":0b}}}}}}",
+        FLOOR + 1.0
+    );
+    game.run_console(&line, true);
+    assert!(!packets(&mut game, id).iter().any(|packet| {
+        matches!(packet, Clientbound::SetEntityData(data)
+        if data.values.contains(&(12, EntityValue::Boolean(true))))
+    }));
+    run(&mut game, 12);
+    let at = game.arrows().iter().next().unwrap().position;
+    game.players.get_mut(&id).unwrap().player.position = [at[0], FLOOR, at[2]];
+    run(&mut game, 2);
+    assert!(game.arrows().is_empty());
+}
