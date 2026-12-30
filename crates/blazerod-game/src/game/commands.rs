@@ -50,6 +50,7 @@ mod settings;
 mod sound;
 mod spawn;
 mod summon;
+mod tag;
 mod teleport;
 mod time;
 mod title;
@@ -137,6 +138,7 @@ enum Action {
     Clone(clone::Copying),
     Enchant,
     Damage,
+    Tag(tag::Asked),
     Attribute(attribute::Asked),
     Tellraw,
     Particle {
@@ -289,6 +291,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     spawn::register(&mut tree, root);
     sound::register_stop(&mut tree, root);
     summon::register(&mut tree, root);
+    tag::register(&mut tree, root);
     teleport::register(&mut tree, root);
     title::register_tellraw(&mut tree, root);
     time::register(&mut tree, root);
@@ -687,6 +690,9 @@ impl Game {
             }
             Some(Action::Enchant) => self.enchant_command(source, &stage.arguments, output),
             Some(Action::Damage) => self.damage_command(source, &stage.arguments, output),
+            Some(Action::Tag(asked)) => {
+                self.tag_command(source, *asked, &stage.arguments, output);
+            }
             Some(Action::Attribute(asked)) => {
                 self.attribute_command(source, *asked, &stage.arguments, output);
             }

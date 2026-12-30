@@ -111,7 +111,7 @@
 | BLK-0107 | Block `HayBlock`: hay_block | world/level/block/HayBlock.java | #59 | todo | | |
 | BLK-0108 | Block `HeavyCoreBlock`: heavy_core | world/level/block/HeavyCoreBlock.java | #59 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0109 | Block `HoneyBlock`: honey_block | world/level/block/HoneyBlock.java | #59 | todo | | |
-| BLK-0110 | Block `HopperBlock`: hopper | world/level/block/HopperBlock.java | #59 | todo | | |
+| BLK-0110 | Block `HopperBlock`: hopper | world/level/block/HopperBlock.java | #59 | done | #907 | an_item_goes_through_every_eight_ticks, a_signal_stops_a_hopper_and_its_wait_is_written_with_it |
 | BLK-0111 | Block `HugeMushroomBlock`: brown_mushroom_block, red_mushroom_block, mushroom_stem | world/level/block/HugeMushroomBlock.java | #59 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0112 | Block `IceBlock`: ice | world/level/block/IceBlock.java | #60 | todo | | |
 | BLK-0113 | Block `IceCrystalBlock`: ice_crystal | world/level/block/IceCrystalBlock.java | #60 | todo | | |
@@ -301,7 +301,7 @@
 | BLK-0297 | Block entity `ender_chest` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0298 | Block entity `furnace` | reports/registries.json (block_entity_type) | #183 | wip | #551 | a_furnace_is_kept_with_all_its_fields |
 | BLK-0299 | Block entity `hanging_sign` | reports/registries.json (block_entity_type) | #183 | done | #866 | game::signs::tests::a_hanging_sign_goes_under_another_and_beside_its_plank, chunk_packet::tests |
-| BLK-0300 | Block entity `hopper` | reports/registries.json (block_entity_type) | #183 | todo | | |
+| BLK-0300 | Block entity `hopper` | reports/registries.json (block_entity_type) | #183 | done | #907 | a_hopper_reads_its_wait_from_its_entry |
 | BLK-0301 | Block entity `jigsaw` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0302 | Block entity `jukebox` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0303 | Block entity `lectern` | reports/registries.json (block_entity_type) | #183 | todo | | |
@@ -371,10 +371,10 @@
 | BLK-0367 | Opener count: sounds, open state and periodic recheck | world/level/block/entity/ContainerOpenersCounter.java recheckOpeners | #185 | todo | | |
 | BLK-0368 | Double chests: pairing and combined inventory | world/level/block/ChestBlock.java combine | #113 | todo | | |
 | BLK-0369 | Chest blocked by a block above or a cat | world/level/block/ChestBlock.java isChestBlockedAt | #113 | todo | | |
-| BLK-0370 | Hopper: 8-tick cooldown, push then suck | world/level/block/entity/HopperBlockEntity.java pushItemsTick | #185 | todo | | |
-| BLK-0371 | Hopper: cooldown adjustment between hoppers | world/level/block/entity/HopperBlockEntity.java tryMoveInItem | #185 | todo | | |
-| BLK-0372 | Insertion and extraction by face of containers | world/level/block/entity/HopperBlockEntity.java canPlaceItemInContainer | #185 | todo | | |
-| BLK-0373 | Hopper: items on the ground and container entities | world/level/block/entity/HopperBlockEntity.java suckInItems | #185 | todo | | |
+| BLK-0370 | Hopper: 8-tick cooldown, push then suck | world/level/block/entity/HopperBlockEntity.java pushItemsTick | #185 | done | #907 | an_item_goes_through_every_eight_ticks |
+| BLK-0371 | Hopper: cooldown adjustment between hoppers | world/level/block/entity/HopperBlockEntity.java tryMoveInItem | #185 | done | #907 | an_empty_hopper_given_an_item_waits_less_if_it_has_had_its_tick |
+| BLK-0372 | Insertion and extraction by face of containers | world/level/block/entity/HopperBlockEntity.java canPlaceItemInContainer | #185 | done | #907 | a_furnace_takes_and_gives_by_its_faces, a_brewing_stand_takes_by_its_faces |
+| BLK-0373 | Hopper: items on the ground and container entities | world/level/block/entity/HopperBlockEntity.java suckInItems | #185 | wip | #907 | only_what_lies_over_a_hopper_is_taken_and_some_blocks_do_not_cover_it |
 | BLK-0374 | Furnaces: XP accumulated per recipe | world/level/block/entity/AbstractFurnaceBlockEntity.java awardUsedRecipesAndPopExperience | #184 | wip | #557 | taking_the_result_gives_its_experience_once |
 | BLK-0375 | Beacon: pyramid levels | world/level/block/entity/BeaconBlockEntity.java updateBase | #184 | todo | | |
 | BLK-0376 | Beacon: beam, occlusion and colors | world/level/block/entity/BeaconBlockEntity.java tick | #184 | todo | | |
