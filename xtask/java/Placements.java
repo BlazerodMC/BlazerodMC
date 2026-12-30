@@ -96,6 +96,11 @@ public class Placements {
         cases.add(new Case("trunk", Direction.NORTH, 0.5F, 0, 0, Map.of(AIMED.south(), block("jungle_log"))));
         cases.add(new Case("in_water", Direction.UP, 1, 0, 40,
                 Map.of(below, block("dirt"), AIMED, block("water"))));
+        cases.add(new Case("wall_in_water", Direction.NORTH, 0.5F, 0, 0,
+                Map.of(AIMED.south(), block("stone"), AIMED, block("water"))));
+        // Held from below and from above alike: which of the two a block takes shows.
+        cases.add(new Case("between", Direction.UP, 1, 0, -40,
+                Map.of(below, block("stone"), AIMED.above(), block("stone"))));
         cases.add(new Case("by_water", Direction.UP, 1, 0, 40,
                 Map.of(below, block("sand"), below.east(), block("water"))));
         return cases;
