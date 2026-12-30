@@ -9,7 +9,8 @@ use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::WorldgenRandom;
 use blazerod_worldgen::region::Region;
 use blazerod_worldgen::structure::{
-    PieceKind, Shaft, Start, StructureState, StructureType, Structures, nbt,
+    PieceKind, Shaft, Start, Structure, StructureState, StructureType, Structures,
+    TerrainAdjustment, ground::Ground, nbt,
 };
 
 use super::{Held, NoiseGenerator, templates::connect};
@@ -112,6 +113,42 @@ impl NoiseGenerator {
         found
     }
 
+    /// What the structures around shape of the ground of the chunk at `pos`, while its
+    /// terrain is filled.
+    pub(super) fn ground(&self, pos: ChunkPos) -> Option<Ground> {
+        let state = self.structures.as_ref()?;
+        let structures = state.structures();
+        let shapes = |structure: &Structure| {
+            structure.written && structure.terrain_adaptation != TerrainAdjustment::None
+        };
+        // Most dimensions and packs have none: no chunk around is asked.
+        if !structures.structures.iter().any(shapes) {
+            return None;
+        }
+        let mut starts = Vec::new();
+        for dx in -FAR..=FAR {
+            for dz in -FAR..=FAR {
+                let source = [pos.x.wrapping_add(dx), pos.z.wrapping_add(dz)];
+                let wanted = |set: usize| {
+                    let mut entries = structures.sets[set].entries.iter();
+                    // Not `set_reaches`, how far it writes: it shapes 12 blocks further.
+                    entries.any(|entry| shapes(&structures.structures[entry.structure]))
+                };
+                starts.extend(self.terrain.structure_starts_of(
+                    state,
+                    &self.source,
+                    source,
+                    wanted,
+                ));
+            }
+        }
+        let starts = starts.iter().map(|start| {
+            let structure = &structures.structures[start.structure];
+            (start, structure.terrain_adaptation)
+        });
+        Ground::new(starts, [pos.x, pos.z])
+    }
+
     /// The starts which the middle chunk of `chunks` refers to, as the files of their
     /// chunks have them.
     pub(super) fn referenced(&self, chunks: &[Held; 9]) -> Vec<Referenced> {
@@ -181,9 +218,10 @@ impl NoiseGenerator {
             }
             random.set_feature_seed(decoration, index_in_step as i32, step as i32);
             for referenced in starts {
+                let pools = Some(&state.structures().pools);
                 referenced
                     .start
-                    .place(&self.terrain, region, random, &connect);
+                    .place_from(pools, &self.terrain, region, random, &connect);
             }
         }
     }
@@ -246,6 +284,8 @@ mod tests {
     use blazerod_worldgen::biome::{hash_seed, zoom};
 
     use super::*;
+    use crate::generation::Generator as _;
+    use blazerod_data::Block;
 
     fn overworld() -> NoiseGenerator {
         overworld_with(|_| {})
@@ -309,6 +349,132 @@ mod tests {
         assert!(far.x - source.x >= 2, "{bounds:?}");
         let held = generator.new_structures(far);
         assert!(nbt::references(&held, NAME, [far.x, far.z]).contains(&[source.x, source.z]));
+    }
+
+    /// No block of a village is written yet, so what tells a chunk with villages
+    /// switched on from one without is its ground: that of the chunk the village starts
+    /// in and of one which only refers to it, and of no chunk far from it.
+    #[test]
+    fn the_ground_of_a_village_switched_on_is_shaped() {
+        const NAME: &str = "minecraft:village_plains";
+        let plain = overworld();
+        let shaped = overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                structure.written |= structure.jigsaw.is_some();
+            }
+        });
+        let ([x, _, z], _) = shaped.closest_structure([0, 64, 0], &[NAME]).unwrap();
+        let start = [x >> 4, z >> 4];
+        let changed = |dx: i32| {
+            let pos = ChunkPos {
+                x: start[0] + dx,
+                z: start[1],
+            };
+            let [with, without] = [&shaped, &plain].map(|generator| generator.generate(pos).0);
+            let columns = (0..16).flat_map(|x| (0..16).map(move |z| [x, z]));
+            let blocks = columns.flat_map(|[x, z]| (-64..320).map(move |y| [x, y, z]));
+            blocks
+                .filter(|&[x, y, z]| with.block(x, y, z) != without.block(x, y, z))
+                .count()
+        };
+        assert!(changed(0) > 0);
+        assert!(changed(1) > 0);
+        assert_eq!(changed(12), 0);
+    }
+
+    /// The streets and the walls of a village stand once its chunk is decorated.
+    #[test]
+    fn a_village_switched_on_is_written_when_its_chunk_is_decorated() {
+        let shaped = overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                structure.written |= structure.jigsaw.is_some();
+            }
+        });
+        let ([x, _, z], _) = shaped
+            .closest_structure([0, 64, 0], &["minecraft:village_plains"])
+            .unwrap();
+        let built = |generator: &NoiseGenerator| {
+            let mut nine: [Held; 9] = std::array::from_fn(|i| {
+                generator.held(ChunkPos {
+                    x: (x >> 4) + i as i32 % 3 - 1,
+                    z: (z >> 4) + i as i32 / 3 - 1,
+                })
+            });
+            generator.decorate(&mut nine).unwrap();
+            let chunk = nine[4].saved.chunk();
+            let columns = (0..16).flat_map(|x| (0..16).map(move |z| [x, z]));
+            let blocks = columns.flat_map(|[x, z]| (-64..320).map(move |y| [x, y, z]));
+            let states = blocks.map(|[x, y, z]| chunk.block(x, y, z).block());
+            let village = [Block::DIRT_PATH, Block::COBBLESTONE_WALL, Block::BELL];
+            states.filter(|block| village.contains(block)).count()
+        };
+        assert_eq!(built(&overworld()), 0);
+        assert!(built(&shaped) > 0);
+    }
+
+    /// A data pack may have any structure shape the ground, which goes further than what
+    /// it writes: the pyramid writes in its chunk and the next one, and shapes all around.
+    #[test]
+    fn a_structure_shapes_further_than_it_writes() {
+        const NAME: &str = "minecraft:desert_pyramid";
+        let shaped = overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                if structure.name == "minecraft:desert_pyramid" {
+                    structure.terrain_adaptation = TerrainAdjustment::BeardThin;
+                }
+            }
+        });
+        let ([x, _, z], _) = shaped.closest_structure([0, 64, 0], &[NAME]).unwrap();
+        let ground = |[dx, dz]: [i32; 2]| {
+            let pos = ChunkPos {
+                x: (x >> 4) + dx,
+                z: (z >> 4) + dz,
+            };
+            shaped.ground(pos).is_some()
+        };
+        for near in [[0, 0], [-1, 0], [0, -1], [2, 0], [0, 2]] {
+            assert!(ground(near), "{near:?}");
+        }
+        for far in [[-2, 0], [0, -2], [3, 0], [0, 3]] {
+            assert!(!ground(far), "{far:?}");
+        }
+    }
+
+    #[test]
+    #[ignore = "a measure"]
+    fn cost_of_the_ground() {
+        use std::time::Instant;
+        const NAME: &str = "minecraft:village_plains";
+        let plain = overworld();
+        let shaped = overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                structure.written |= structure.jigsaw.is_some();
+            }
+        });
+        let ([x, _, z], _) = shaped.closest_structure([0, 64, 0], &[NAME]).unwrap();
+        // The village's own chunk, and one which no village is near.
+        for (label, [x, z]) in [("near", [x >> 4, z >> 4]), ("far", [x >> 4, (z >> 4) + 17])] {
+            let pos = ChunkPos { x, z };
+            let shape = shaped.ground(pos).is_some();
+            let time = |run: &dyn Fn()| {
+                run();
+                let mut times: Vec<f64> = (0..31)
+                    .map(|_| {
+                        let start = Instant::now();
+                        run();
+                        start.elapsed().as_secs_f64() * 1e3
+                    })
+                    .collect();
+                times.sort_by(f64::total_cmp);
+                times[times.len() / 2]
+            };
+            let search = time(&|| drop(std::hint::black_box(shaped.ground(pos))));
+            let off = time(&|| drop(std::hint::black_box(plain.generate(pos))));
+            let on = time(&|| drop(std::hint::black_box(shaped.generate(pos))));
+            println!(
+                "{label} shaped={shape}: search {search:.3} ms, chunk off {off:.2} ms, on {on:.2} ms"
+            );
+        }
     }
 
     /// The column answered is in a chunk which the terrain starts the structure in.

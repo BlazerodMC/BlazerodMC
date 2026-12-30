@@ -148,7 +148,10 @@ impl Game {
             let mut entities = Vec::new();
             for at in store.in_chunk([pos.x, pos.z]) {
                 let entity = &store.entry(at).entity;
-                entities.push(entity.save());
+                // `noSave`: a bolt is of this run alone.
+                if !matches!(entity, Entity::Bolt(_)) {
+                    entities.push(entity.save());
+                }
                 if leaving {
                     gone.push(entity.id());
                 }

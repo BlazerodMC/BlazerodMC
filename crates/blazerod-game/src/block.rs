@@ -22,11 +22,14 @@ mod chorus;
 mod concrete;
 mod connect;
 mod context;
+pub(crate) mod copper;
+mod dripleaf;
 pub(crate) use context::{covers, has_tag};
 pub(crate) use growing::placed_age;
 mod family;
 mod fire;
 mod growing;
+mod moss;
 mod multiface;
 pub(crate) mod note;
 pub(crate) mod piston;
@@ -39,6 +42,7 @@ mod speleothem;
 #[cfg(test)]
 mod tests;
 mod ticking;
+mod tilt;
 mod update;
 mod used;
 mod vine;
@@ -70,6 +74,7 @@ pub(crate) fn fire_at(
 }
 
 pub(crate) use fire::place as place_fire;
+pub(crate) use moss::topper;
 pub(crate) use random::{Sky, light_now, random_tick};
 
 /// The age a body turned into a head draws.
@@ -154,7 +159,7 @@ pub fn place(view: &impl BlockView, used: &Use) -> Result<Placed, Refusal> {
     let item = used.item.block_item().ok_or(Refusal::Denied)?;
     let context = Context::new(view, used)?;
     let state = match (item.class, item.wall) {
-        ("BlockItem" | "DoubleHighBlockItem", _) => {
+        ("BlockItem" | "DoubleHighBlockItem" | "PlaceOnFluidBlockItem", _) => {
             let state = candidate(&context, item.block)?.ok_or(Refusal::Denied)?;
             if !attach::survives(&context, context.pos, state)? {
                 return Err(Refusal::Denied);

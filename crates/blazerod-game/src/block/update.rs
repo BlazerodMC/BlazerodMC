@@ -12,9 +12,12 @@ use super::bell;
 use super::chorus;
 use super::concrete::hardened;
 use super::context::{World, has_tag, is_snow};
+use super::copper;
+use super::dripleaf;
 use super::family::{stair_shape, with};
 use super::fire;
 use super::growing;
+use super::moss;
 use super::multiface;
 use super::note;
 use super::piston;
@@ -108,6 +111,17 @@ fn shape<V: BlockView>(
         }
         "DoorBlock" => door(world, pos, state, towards, next),
         "ChestBlock" => chest(state, towards, next),
+        "CopperChestBlock" | "WeatheringCopperChestBlock" => {
+            let state = chest(state, towards, next)?;
+            // The other half says what copper both are.
+            let other = connected(state)
+                .is_some_and(|(kind, half)| kind != properties::Type::Single && half == towards);
+            Ok(if other && copper::is_chest(next.block()) {
+                copper::as_block(state, next.block())
+            } else {
+                state
+            })
+        }
         "AbstractBedBlock" => bed(state, towards, next),
         // A young pitcher crop is a single block: it only asks to be held.
         "PitcherCropBlock" if !has_two_halves(state) => {
@@ -187,6 +201,8 @@ fn shape<V: BlockView>(
         }
         "FireBlock" | "SoulFireBlock" => fire::shape(world, pos, state),
         "CakeBlock" => unless_held(Direction::Down),
+        "BigDripleafBlock" => dripleaf::shape(world, pos, state, towards, next),
+        "MossyCarpetBlock" => moss::shape(world, pos, state),
         "MultifaceBlock" => multiface::shape(state, towards, next),
         "ShelfMushroomBlock" => shelf::shape(world, pos, state, towards),
         "SporeBlossomBlock" | "HangingRootsBlock" => unless_held(Direction::Up),
@@ -275,7 +291,9 @@ fn chest(state: BlockState, towards: Direction, next: BlockState) -> Result<Bloc
     let facing = |chest: BlockState| chest.get(properties::FACING);
     let (kind, other_half) = connected(state).ok_or(Refusal::Unsupported)?;
     let vertical = matches!(towards, Direction::Down | Direction::Up);
-    if next.block() == state.block() && !vertical {
+    let joins_with = next.block() == state.block()
+        || copper::is_chest(state.block()) && copper::is_chest(next.block());
+    if joins_with && !vertical {
         let theirs = connected(next).ok_or(Refusal::Unsupported)?;
         let joins = kind == Type::Single
             && theirs.0 != Type::Single

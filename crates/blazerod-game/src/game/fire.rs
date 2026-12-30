@@ -79,7 +79,7 @@ impl Game {
     }
 
     /// `ServerLevel.canSpreadFireAround`.
-    fn fire_spreads_around(&self, pos: [i32; 3]) -> bool {
+    pub(super) fn fire_spreads_around(&self, pos: [i32; 3]) -> bool {
         let radius = self.fire_spread_radius;
         radius == -1
             || self.players.values().any(|playing| {

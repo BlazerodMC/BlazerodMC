@@ -13,8 +13,8 @@ use crate::inventory::{Slot, Stack};
 use crate::raycast;
 
 /// `blockInteractionRange`, which creative widens.
-const RANGE: f64 = 4.5;
-const CREATIVE_RANGE: f64 = 0.5;
+pub(super) const RANGE: f64 = 4.5;
+pub(super) const CREATIVE_RANGE: f64 = 0.5;
 /// `LevelEvent.PARTICLES_DESTROY_BLOCK`.
 const BREAK: i32 = 2001;
 

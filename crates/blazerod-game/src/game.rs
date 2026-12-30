@@ -43,6 +43,7 @@ mod arrows;
 mod beds;
 mod block_events;
 mod blocks;
+mod bolts;
 mod bone_meal;
 pub(crate) mod border;
 mod breaking;
@@ -57,6 +58,7 @@ mod cloud;
 mod column_tests;
 mod combat;
 mod commands;
+mod copper;
 #[cfg(test)]
 mod cow_bench;
 mod crossbow;
@@ -78,6 +80,7 @@ mod expel;
 mod experience;
 mod falling;
 mod fire;
+mod floating;
 mod fluids;
 mod freezing;
 mod furnaces;
@@ -88,9 +91,12 @@ mod hunger;
 mod ignite;
 mod items;
 mod maps;
+mod tilting;
 mod tnt;
 mod treasure;
 pub(crate) use treasure::is_map;
+#[cfg(test)]
+mod broken_tests;
 pub(crate) mod mobs;
 mod movement;
 mod night;
@@ -110,6 +116,8 @@ mod saplings;
 mod signs;
 mod sleeping;
 mod sound_blocks;
+mod spawn_eggs;
+mod spawners;
 mod spawning;
 mod thrown;
 mod traversal;
@@ -128,7 +136,7 @@ pub(crate) use entities::Tracked;
 pub use entity_files::EntityJob;
 use expel::Watch;
 pub use expel::is_action;
-pub(crate) use movement::{CLIMBABLE, DOORS, FENCES, tagged as block_tagged};
+pub(crate) use movement::{CLIMBABLE, DOORS, FENCES, WALLS_AND_GATES, tagged as block_tagged};
 use movement::{Terrain, Travel, creative_price};
 use prediction::Predictions;
 use visibility::Body;
@@ -1407,19 +1415,25 @@ impl Game {
         playing.body.appearance = None;
         let changed_hat = hat(playing) != before;
         let click = playing.predictions.click.take();
-        let bucket = playing.predictions.bucket.take();
+        let aimed = playing.predictions.aimed.take();
+        let egg = playing.predictions.egg.take();
         self.swing_accepted(id);
         self.eat_at_once(id);
         self.loose_arrow(id);
         self.shoot_crossbow(id);
         self.throw_item(id);
         self.use_empty_map(id);
-        if let Some(offhand) = bucket {
+        if let Some(offhand) = aimed {
             let built = self.players.get(&id).map_or(0, Playing::built);
+            // Each leaves the other's items alone.
             self.use_bucket(id, offhand);
+            self.lay_on_water(id, offhand);
             if let Some(playing) = self.players.get_mut(&id) {
                 playing.charge_builds(built, &mut self.load);
             }
+        }
+        if let Some(offhand) = egg {
+            self.use_egg(id, offhand);
         }
         self.spawn_tosses(id);
         self.play_equip_sounds(id);
@@ -1508,6 +1522,7 @@ impl Game {
         }
         self.tick_entities();
         self.press_plates();
+        self.tilt_leaves();
         self.tick_block_entities();
         self.tick_sign_editors();
         for playing in self.players.values_mut() {

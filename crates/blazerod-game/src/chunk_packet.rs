@@ -102,7 +102,7 @@ pub(crate) fn block_entities(
 /// What a client is sent of a spawner (`getUpdateTag`): the fields `BaseSpawner` reads,
 /// each with its default if missing or wrong, and the creature it shows next. The list it
 /// picks from stays here, as do the light limits and equipment, which only a server uses.
-fn spawner_update(entity: &Compound) -> Tag {
+pub(crate) fn spawner_update(entity: &Compound) -> Tag {
     let mut sent = Compound::new();
     // `Delay` is read as a short, the others as integers which are then cut to shorts.
     let delay = entity.get("Delay").and_then(as_short);
@@ -132,7 +132,7 @@ fn spawner_update(entity: &Compound) -> Tag {
 }
 
 /// `Tag.shortValue`: an integer is cut, another number is floored and stops at the ends.
-fn as_short(tag: &Tag) -> Option<i16> {
+pub(crate) fn as_short(tag: &Tag) -> Option<i16> {
     match tag {
         Tag::Float(value) => Some(value.floor() as i16),
         Tag::Double(value) => Some(value.floor() as i16),
@@ -141,7 +141,7 @@ fn as_short(tag: &Tag) -> Option<i16> {
 }
 
 /// `Tag.intValue`.
-fn as_integer(tag: &Tag) -> Option<i32> {
+pub(crate) fn as_integer(tag: &Tag) -> Option<i32> {
     match tag {
         Tag::Float(value) => Some(value.floor() as i32),
         Tag::Double(value) => Some(value.floor() as i32),
