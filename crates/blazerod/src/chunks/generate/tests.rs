@@ -139,7 +139,8 @@ fn the_blocks_do_not_depend_on_the_number_of_workers() {
 fn a_stop_in_the_middle_of_the_decorations_loses_nothing() {
     let asked = square(3);
     let whole = {
-        let server = Server::start(&test_dir("generate-whole"), 3);
+        let dir = test_dir("generate-whole");
+        let server = Server::start(&dir, 3);
         let blocks = server.blocks(&asked);
         server.close();
         blocks
@@ -586,6 +587,147 @@ fn a_new_world_has_its_ocean_ruins() {
     assert!(brushed.iter().all(|id| id == "minecraft:brushable_block"));
     let sand = held(&[warm], "minecraft:archaeology/ocean_ruin_warm");
     assert_eq!(sand.len(), 5);
+    server.close();
+}
+
+/// An igloo with a shaft of seven pieces, in the chunk [-216, 169] of a new world: its
+/// pieces, the loot of its chest and what its furnace, sign and brewing stand hold.
+#[test]
+fn a_new_world_has_its_igloos() {
+    let dir = test_dir("generate-igloos");
+    let noise = noise_of(STRUCTURES_SEED);
+    let start = ChunkPos { x: -216, z: 169 };
+    // The basement reaches north of the chunk it starts in.
+    let around: Vec<ChunkPos> = (0..9)
+        .map(|i| ChunkPos {
+            x: start.x - 1 + i % 3,
+            z: start.z - 1 + i / 3,
+        })
+        .collect();
+    let server = Server::with(noise.clone(), &dir, 3);
+    server.blocks(&around);
+    server.close();
+
+    let server = Server::with(noise, &dir, 1);
+    let first = server.saved(start).unwrap();
+    let structures = first.structures().unwrap();
+    let igloo = child(child(structures, "starts"), "minecraft:igloo");
+    let pieces = compounds(igloo, "Children");
+    let templates: Vec<_> = pieces.iter().map(|p| named(p, "Template")).collect();
+    assert_eq!(templates.len(), 7, "{templates:?}");
+    assert_eq!(templates[0], "minecraft:igloo/bottom");
+    assert_eq!(templates[6], "minecraft:igloo/top");
+
+    let saved: Vec<SavedChunk> = around.iter().map(|&p| server.saved(p).unwrap()).collect();
+    let chests: Vec<String> = saved
+        .iter()
+        .flat_map(loot)
+        .filter(|held| held.table == "minecraft:chests/igloo_chest")
+        .map(|held| held.id)
+        .collect();
+    assert_eq!(chests, ["minecraft:chest"]);
+    let of = |id: &str| -> Vec<&Compound> {
+        let held = saved.iter().flat_map(SavedChunk::block_entities);
+        held.filter(|held| named(held, "id") == id).collect()
+    };
+    // In the dome and in the basement.
+    assert_eq!(of("minecraft:furnace").len(), 1);
+    let [sign] = of("minecraft:sign")[..] else {
+        panic!("one sign");
+    };
+    let lines = child(sign, "front_text");
+    assert!(lines.get("messages").is_some());
+    let [stand] = of("minecraft:brewing_stand")[..] else {
+        panic!("one brewing stand");
+    };
+    let [potion] = compounds(stand, "Items")[..] else {
+        panic!("one potion");
+    };
+    assert_eq!(named(potion, "id"), "minecraft:splash_potion");
+    let contents = child(child(potion, "components"), "minecraft:potion_contents");
+    assert_eq!(named(contents, "potion"), "minecraft:weakness");
+    let ladders: usize = saved.iter().map(|chunk| count(chunk, Block::LADDER)).sum();
+    assert!(ladders > 12, "{ladders}");
+    server.close();
+}
+
+/// The basement of this igloo begins two blocks north of the chunk it starts in: that
+/// chunk is told of the start too, and writes them.
+#[test]
+fn an_igloo_reaches_the_chunk_north_of_its_start() {
+    let dir = test_dir("generate-igloo-north");
+    let noise = noise_of(STRUCTURES_SEED);
+    let start = ChunkPos { x: -273, z: 168 };
+    let north = ChunkPos { x: -273, z: 167 };
+    let server = Server::with(noise.clone(), &dir, 3);
+    server.blocks(&[north, start]);
+    server.close();
+
+    let server = Server::with(noise, &dir, 1);
+    let saved = server.saved(north).unwrap();
+    let wall = (-4368..=-4362)
+        .flat_map(|x| (2686..2688).map(move |z| [x, z]))
+        // As high as the ground put it.
+        .flat_map(|[x, z]| (-60..90).map(move |y| [x, y, z]))
+        .filter(|&[x, y, z]| {
+            let name = saved.chunk().block(x, y, z).block().name();
+            name.ends_with("stone_bricks")
+        })
+        .count();
+    assert!(wall > 5, "{wall}");
+    server.close();
+}
+
+/// Three ruined portals of a new world, on the grass, in the desert and on the floor of the
+/// sea, where vanilla 26.4.1 starts them: their obsidian, their netherrack and their chest.
+/// The one of the sea, mirrored, lies wholly beside the chunk it starts in.
+#[test]
+fn a_new_world_has_its_ruined_portals() {
+    let dir = test_dir("generate-ruined-portals");
+    let server = Server::with(noise_of(STRUCTURES_SEED), &dir, 3);
+    let portals = [
+        ([8, 5], "ruined_portal"),
+        ([-34, 10], "ruined_portal_desert"),
+        ([-27, -38], "ruined_portal_ocean"),
+    ];
+    let around = |[cx, cz]: [i32; 2]| -> Vec<ChunkPos> {
+        let near = (0..9).map(|i| (i % 3 - 1, i / 3 - 1));
+        near.map(|(x, z)| ChunkPos {
+            x: cx + x,
+            z: cz + z,
+        })
+        .collect()
+    };
+    for (at, _) in portals {
+        server.blocks(&around(at));
+    }
+    server.close();
+
+    let server = Server::with(noise_of(STRUCTURES_SEED), &dir, 1);
+    for ([x, z], name) in portals {
+        let saved: Vec<_> = around([x, z])
+            .iter()
+            .map(|&pos| server.saved(pos).unwrap())
+            .collect();
+        piece(&saved[4], &format!("minecraft:{name}"));
+        // A chunk refers to the portal which reaches it: that of the sea does not reach
+        // the one it starts in.
+        let held = saved[4].structures().unwrap();
+        let references = held.get("References").is_some_and(|held| match held {
+            Tag::Compound(held) => held.get(&format!("minecraft:{name}")).is_some(),
+            other => panic!("{other:?}"),
+        });
+        assert_eq!(references, name != "ruined_portal_ocean", "{name}");
+        let total = |block| saved.iter().map(|saved| count(saved, block)).sum::<usize>();
+        assert!(total(Block::OBSIDIAN) > 5, "{name}");
+        assert!(total(Block::NETHERRACK) > 30, "{name}");
+        let held = saved.iter().flat_map(loot);
+        let chests: Vec<_> = held
+            .filter(|held| held.table == "minecraft:chests/ruined_portal")
+            .collect();
+        assert_eq!(chests.len(), 1, "{name}");
+        assert_eq!(chests[0].id, "minecraft:chest");
+    }
     server.close();
 }
 

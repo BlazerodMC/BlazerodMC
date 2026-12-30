@@ -224,7 +224,7 @@
 | ADM-0220 | Command suggestion `post_effects` | reports/registries.json (command_suggestion_type) | #232 | todo | | |
 | ADM-0221 | Command suggestion `summonable_entities` | reports/registries.json (command_suggestion_type) | #232 | done | | `the_packets_are_those_of_vanilla` |
 | ADM-0222 | `/advancement` command | reports/commands.json | #253 | todo | | |
-| ADM-0223 | `/attribute` command | reports/commands.json | #253 | todo | | |
+| ADM-0223 | `/attribute` command | reports/commands.json | #253 | wip | #893 | `game::commands::attribute::tests::the_base_of_a_player_is_read_written_and_reset`, `game::commands::attribute::tests::modifiers_are_added_once_read_and_removed`, `game::commands::attribute::tests::a_creature_is_changed_and_those_who_see_it_are_told` (lacks: identifiers of modifiers are not suggested; the box of a player does not follow scale, nor the reach of buckets block_interaction_range; of a creature only max_health and movement_speed act) |
 | ADM-0224 | `/ban` command | reports/commands.json | #253 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0225 | `/ban-ip` command | reports/commands.json | #253 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0226 | `/banlist` command | reports/commands.json | #253 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
@@ -232,7 +232,7 @@
 | ADM-0228 | `/clear` command | reports/commands.json | #253 | wip | | `game::commands::clear::tests::everything_goes_without_a_filter`, `command::item::tests::filters_of_items_are_read_and_completed_as_vanilla_does` (lacks: the components of a filter, between brackets, are refused) |
 | ADM-0229 | `/clone` command | reports/commands.json | #253 | wip | | `game::commands::clone::tests::a_box_is_copied_whatever_the_order_of_its_corners` (lacks: the other dimensions, the data of a block in a filter; a copied block entity is only sent to clients with its chunk) |
 | ADM-0230 | `/compute` command | reports/commands.json | #253 | todo | | |
-| ADM-0231 | `/damage` command | reports/commands.json | #253 | todo | | |
+| ADM-0231 | `/damage` command | reports/commands.json | #253 | wip | #880 | `game::commands::damage::tests::a_player_is_hurt_by_the_amount_of_the_type`, `game::commands::damage::tests::what_cannot_be_hurt_is_said_to_be_invulnerable`, `game::commands::damage::tests::the_entities_of_the_source_are_the_cause_and_the_direct_one` (lacks: items on the ground are not hurt; creatures have no armor) |
 | ADM-0232 | `/data` command | reports/commands.json | #253 | todo | | |
 | ADM-0233 | `/datapack` command | reports/commands.json | #253 | todo | | |
 | ADM-0234 | `/debug` command | reports/commands.json | #253 | todo | | |
@@ -295,7 +295,7 @@
 | ADM-0291 | `/stopwatch` command | reports/commands.json | #255 | todo | | |
 | ADM-0292 | `/summon` command | reports/commands.json | #256 | todo | | |
 | ADM-0293 | `/swing` command | reports/commands.json | #256 | todo | | |
-| ADM-0294 | `/tag` command | reports/commands.json | #256 | todo | | |
+| ADM-0294 | `/tag` command | reports/commands.json | #256 | wip | #909 | `game::commands::tag::tests::tags_are_added_listed_and_removed_on_players_and_creatures`, `game::commands::tag::tests::a_selector_asks_for_a_tag_for_its_absence_or_for_none` (lacks: `remove` does not suggest the tags of its targets) |
 | ADM-0295 | `/team` command | reports/commands.json | #256 | todo | | |
 | ADM-0296 | `/teammsg` command | reports/commands.json | #256 | todo | | |
 | ADM-0297 | `/teleport` command | reports/commands.json | #256 | done | #772 | `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another`, `game::commands::tests::teleport_refuses_where_nothing_can_be_and_who_is_not_there`, `game::commands::tests::teleport_and_rotate_move_creatures` |

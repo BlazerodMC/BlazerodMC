@@ -6,13 +6,14 @@
 
 use std::ops::RangeInclusive;
 
-use blazerod_data::{Block, BlockState, properties};
+use blazerod_data::{Block, BlockState, Property, properties};
 
 use super::chorus;
 use super::context::{World, has_tag, is_snow};
 use super::family::{stair_shape, with};
 use super::fire;
 use super::growing;
+use super::piston;
 use super::redstone;
 use super::speleothem;
 use super::vine;
@@ -70,8 +71,14 @@ fn shape<V: BlockView>(
             let arm = connect::arm(towards).ok_or(Refusal::Unsupported)?;
             with(state, arm, connect::joins(world, pos, block, towards, next))
         }
+        "PistonHeadBlock"
+            if facing()?.opposite() == towards && !piston::head_holds(world.view, pos, state) =>
+        {
+            Ok(air())
+        }
         "RepeaterBlock" | "ComparatorBlock"
-            if towards == Direction::Down && !redstone::holds_diode(next) =>
+            if towards == Direction::Down
+                && !redstone::holds_diode(world.view, towards.from(pos), next) =>
         {
             Ok(air())
         }
@@ -165,6 +172,13 @@ fn shape<V: BlockView>(
             with(state, arm, chorus::joins(towards, next))
         }
         "FireBlock" | "SoulFireBlock" => fire::shape(world, pos, state),
+        "CakeBlock" => unless_held(Direction::Down),
+        "SporeBlossomBlock" | "HangingRootsBlock" => unless_held(Direction::Up),
+        "CampfireBlock" if towards == Direction::Down => {
+            let smoke = next.block() == Block::HAY_BLOCK;
+            with(state, properties::SIGNAL_FIRE, smoke)
+        }
+        "HugeMushroomBlock" if next.block() == block => with(state, mushroom_face(towards), false),
         // Only the last of a strand is its tip.
         "HangingMossBlock" => {
             let below = world.state(Direction::Down.from(pos))?;
@@ -189,6 +203,18 @@ fn shape<V: BlockView>(
             }
         }
         _ => Ok(state),
+    }
+}
+
+/// The side of a huge mushroom block towards `towards`, `true` where it has its skin.
+pub(super) fn mushroom_face(towards: Direction) -> Property<bool> {
+    match towards {
+        Direction::Down => properties::DOWN,
+        Direction::Up => properties::UP,
+        Direction::North => properties::NORTH,
+        Direction::South => properties::SOUTH,
+        Direction::West => properties::WEST,
+        Direction::East => properties::EAST,
     }
 }
 

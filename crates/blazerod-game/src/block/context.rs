@@ -174,7 +174,7 @@ impl<V: BlockView> World<'_, V> {
                 middle,
             );
         }
-        state.sturdy_faces() & (1 << (face as u32 * 3 + support)) != 0
+        self.view.sturdy_faces(pos, state) & (1 << (face as u32 * 3 + support)) != 0
     }
 
     /// `hasNeighborSignal`. A source whose signal is not known here refuses the placement.
@@ -248,12 +248,20 @@ impl<'a, V: BlockView> Context<'a, V> {
         match block.replacement() {
             "BlockBehaviour" => Ok(state.replaceable() && !own),
             "SlabBlock" => Ok(own && self.completes_slab(state, pos)),
-            "CandleBlock" | "TurtleEggBlock" => unstacked(state.replaceable()),
+            "CandleBlock" if more(state.get(properties::CANDLES)) => Ok(true),
+            "TurtleEggBlock" if more(state.get(properties::EGGS)) => Ok(true),
+            "CandleBlock" | "TurtleEggBlock" => default(),
             "SeaPickleBlock" if more(state.get(properties::PICKLES)) => Ok(true),
             "FlowerBedBlock" if more(state.get(properties::FLOWER_AMOUNT)) => Ok(true),
             "LeafLitterBlock" if more(state.get(properties::SEGMENT_AMOUNT)) => Ok(true),
             "SeaPickleBlock" | "FlowerBedBlock" | "LeafLitterBlock" => default(),
-            "SnowLayerBlock" => unstacked(state.get(properties::LAYERS) == Some(1)),
+            // More snow goes on from the top, or from beside the cell.
+            "SnowLayerBlock" => Ok(match state.get(properties::LAYERS) {
+                Some(layers) if own && layers < 8 => {
+                    !self.replacing || self.used.face == Direction::Up
+                }
+                layers => layers == Some(1),
+            }),
             "MultifaceBlock" => unstacked(true),
             "ScaffoldingBlock" => unstacked(false),
             "PitcherCropBlock" => Ok(false),
@@ -353,7 +361,7 @@ pub(super) fn face_of(
 }
 
 /// The union of `rects` covers the rectangle `x` × `z`.
-pub(super) fn covers(rects: &[[f64; 4]], x: (f64, f64), z: (f64, f64)) -> bool {
+pub(crate) fn covers(rects: &[[f64; 4]], x: (f64, f64), z: (f64, f64)) -> bool {
     // Between two consecutive edges everything is full or everything is empty: the middle is
     // enough.
     let cuts = |from: f64, to: f64, low: usize| {

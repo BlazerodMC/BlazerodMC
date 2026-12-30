@@ -558,7 +558,8 @@ impl Game {
         } else {
             velocity[1]
         };
-        *velocity = [velocity[0] / 2.0 - x, up, velocity[2] / 2.0 - z];
+        let [vx, _, vz] = *velocity;
+        playing.body.push_to([vx / 2.0 - x, up, vz / 2.0 - z]);
         playing.body.pushed = true;
     }
 }

@@ -21,7 +21,14 @@ fn compound(entries: Vec<(&str, Tag)>) -> Compound {
 }
 
 /// Puts `count` of `item` in the inventory slot `slot` of the player, with these components.
-fn give(game: &mut Game, id: i32, slot: i8, item: &str, count: i32, components: Vec<(&str, Tag)>) {
+pub(super) fn give(
+    game: &mut Game,
+    id: i32,
+    slot: i8,
+    item: &str,
+    count: i32,
+    components: Vec<(&str, Tag)>,
+) {
     let entry = compound(vec![
         ("Slot", Tag::Byte(0)),
         ("id", Tag::String(item.into())),
@@ -34,7 +41,7 @@ fn give(game: &mut Game, id: i32, slot: i8, item: &str, count: i32, components: 
     player.inventory_mut().slots[slot as usize] = read;
 }
 
-fn held(game: &Game, id: i32, slot: usize) -> i32 {
+pub(super) fn held(game: &Game, id: i32, slot: usize) -> i32 {
     match &game.players[&id].player.inventory().slots[slot] {
         Slot::Stack(stack) => stack.count,
         _ => 0,
@@ -42,13 +49,13 @@ fn held(game: &Game, id: i32, slot: usize) -> i32 {
 }
 
 /// A player with 3 of `item` in hand, in a flat world with these blocks.
-fn builder(mode: GameType, item: &str, edits: &[([i32; 3], Block)]) -> (Game, i32) {
+pub(super) fn builder(mode: GameType, item: &str, edits: &[([i32; 3], Block)]) -> (Game, i32) {
     let (mut game, id) = world(mode, edits);
     give(&mut game, id, 0, item, 3, Vec::new());
     (game, id)
 }
 
-fn click(game: &mut Game, id: i32, [x, y, z]: [i32; 3], offhand: bool) {
+pub(super) fn click(game: &mut Game, id: i32, [x, y, z]: [i32; 3], offhand: bool) {
     let input = Input::UseItemOn {
         position: BlockPos { x, y, z },
         face: Direction::Up,
@@ -59,7 +66,7 @@ fn click(game: &mut Game, id: i32, [x, y, z]: [i32; 3], offhand: bool) {
     game.input(id, input).unwrap();
 }
 
-fn block_at(game: &Game, [x, y, z]: [i32; 3]) -> Block {
+pub(super) fn block_at(game: &Game, [x, y, z]: [i32; 3]) -> Block {
     game.chunks.block_state(x, y, z).unwrap().block()
 }
 
@@ -266,7 +273,7 @@ fn hex(text: &str) -> Vec<u8> {
 const TOO_HIGH_319: &str = "0a0900047769746803000000010000013f080005636f6c6f7200037265640800097472616e736c617465000d6275696c642e746f6f486967680001";
 const TOO_LOW_64: &str = "0a090004776974680300000001ffffffc0080005636f6c6f7200037265640800097472616e736c617465000c6275696c642e746f6f4c6f770001";
 
-fn click_face(game: &mut Game, id: i32, [x, y, z]: [i32; 3], face: Direction) {
+pub(super) fn click_face(game: &mut Game, id: i32, [x, y, z]: [i32; 3], face: Direction) {
     let input = Input::UseItemOn {
         position: BlockPos { x, y, z },
         face,
@@ -334,7 +341,7 @@ fn a_stack_with_components_is_kept_from_a_block_entity() {
     for (mode, item, components) in [
         (GameType::Survival, "minecraft:shulker_box", &container),
         (GameType::Creative, "minecraft:shulker_box", &container),
-        (GameType::Survival, "minecraft:hopper", &name),
+        (GameType::Survival, "minecraft:shulker_box", &name),
         (GameType::Survival, "minecraft:barrel", &data),
     ] {
         let (mut game, id) = world(mode, &[]);
@@ -1620,5 +1627,59 @@ fn an_observer_watches_what_the_player_who_places_it_looks_at() {
         let [x, y, z] = CELL;
         let state = game.chunks.block_state(x, y, z).unwrap();
         assert_eq!(state.get(properties::FACING), Some(facing), "{yaw}");
+    }
+}
+
+/// A grindstone goes on the floor, a wall or a ceiling, turned as a lever is, opens its window,
+/// and stays when what it was placed against goes.
+#[test]
+fn a_grindstone_is_placed_on_every_face_and_needs_no_support() {
+    use properties::{Face, Facing};
+    let support = [2, Y + 2, 0];
+    let mut cases = Vec::new();
+    for (yaw, facing) in [
+        (0.0, Facing::South),
+        (90.0, Facing::West),
+        (180.0, Facing::North),
+        (-90.0, Facing::East),
+    ] {
+        cases.push((UNDER, Direction::Up, yaw, CELL, Face::Floor, facing));
+        let below = [2, Y + 1, 0];
+        cases.push((support, Direction::Down, yaw, below, Face::Ceiling, facing));
+    }
+    for (face, cell, facing) in [
+        (Direction::North, [2, Y + 2, -1], Facing::North),
+        (Direction::South, [2, Y + 2, 1], Facing::South),
+        (Direction::West, [1, Y + 2, 0], Facing::West),
+        (Direction::East, [3, Y + 2, 0], Facing::East),
+    ] {
+        cases.push((support, face, 0.0, cell, Face::Wall, facing));
+    }
+    for (against, clicked, yaw, cell, face, facing) in cases {
+        let case = format!("{face:?} {facing:?}");
+        let edits = [(support, Block::STONE)];
+        let (mut game, id) = builder(GameType::Survival, "minecraft:grindstone", &edits);
+        game.players.get_mut(&id).unwrap().player.yaw = yaw;
+        click_face(&mut game, id, against, clicked);
+        let [x, y, z] = cell;
+        let placed = game.chunks.block_state(x, y, z).unwrap();
+        assert_eq!(placed.block(), Block::GRINDSTONE, "{case}");
+        assert_eq!(placed.get(properties::FACE), Some(face), "{case}");
+        assert_eq!(placed.get(properties::FACING), Some(facing), "{case}");
+        assert_eq!(held(&game, id, 0), 2, "{case}");
+
+        game.tick();
+        packets(&mut game, id);
+        click(&mut game, id, cell, false);
+        let opened = packets(&mut game, id)
+            .iter()
+            .any(|packet| matches!(packet, Clientbound::OpenScreen(open) if open.menu.0 == 16));
+        assert!(opened, "{case}: no window");
+
+        let air = Block::AIR.default_state();
+        game.chunks.change_block(against, air, UPDATE_ALL);
+        game.tick();
+        assert_eq!(block_at(&game, against), Block::AIR, "{case}");
+        assert_eq!(game.chunks.block_state(x, y, z), Some(placed), "{case}");
     }
 }

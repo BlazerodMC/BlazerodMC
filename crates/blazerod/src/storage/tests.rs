@@ -1,12 +1,11 @@
 //! A fault put in on purpose for each job of the player file thread.
 
-use std::path::PathBuf;
-
 use blazerod_nbt::Compound;
 
 use super::*;
 use crate::config::Config;
 use crate::properties::Properties;
+use crate::scratch::Scratch;
 use crate::test_dir;
 use crate::world::{self, World};
 
@@ -15,7 +14,7 @@ const NEVER: Duration = Duration::from_secs(3600);
 const SOON: Duration = Duration::from_millis(10);
 const SAVED_AT: [f64; 3] = [3.5, -60.0, 7.5];
 
-fn start(name: &str, retry: Duration) -> (PathBuf, World, Storage) {
+fn start(name: &str, retry: Duration) -> (Scratch, World, Storage) {
     let path = test_dir(name);
     let properties = "level-type=flat\nwhite-list=false";
     let config = Config::load(&mut Properties::parse(properties).unwrap()).unwrap();
@@ -336,6 +335,41 @@ fn a_panic_of_a_write_after_the_death_keeps_the_other_saves() {
     storage.save_sequences(Tag::Int(5));
     assert_eq!(sequences(&world), Some(Tag::Int(5)));
     assert!(storage.faults.lock().unwrap().is_empty());
+    storage.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// A map and the counter of ids are read back, from memory while the disk refuses them; a
+/// file which cannot be read gives nothing and is left as it is.
+#[test]
+fn maps_are_written_and_read_back() {
+    let (path, world, storage) = start("storage-maps", NEVER);
+    let read = |id| {
+        storage.load_map(id);
+        settle(&storage);
+        storage.maps_read().collect::<Vec<_>>()
+    };
+    assert_eq!(read(4), [(4, None)]);
+    let tag = |n| {
+        let mut data = Compound::new();
+        data.insert("n", Tag::Int(n));
+        Tag::Compound(data)
+    };
+    storage.save_map(Some(4), tag(1));
+    storage.save_map(None, tag(2));
+    assert_eq!(read(4), [(4, Some(tag(1)))]);
+    let file = path.join("data/minecraft/maps");
+    assert!(file.join("4.dat").is_file() && file.join("last_id.dat").is_file());
+    let load = world.dir.load_saved_data(None, "minecraft:maps/last_id");
+    assert_eq!(load.unwrap(), Some(tag(2)));
+
+    fault(&storage, "map");
+    storage.save_map(Some(4), tag(3));
+    assert_eq!(read(4), [(4, Some(tag(3)))]);
+
+    std::fs::write(file.join("5.dat"), b"not NBT").unwrap();
+    assert_eq!(read(5), [(5, None)]);
+    assert_eq!(std::fs::read(file.join("5.dat")).unwrap(), b"not NBT");
     storage.close();
     std::fs::remove_dir_all(path).unwrap();
 }

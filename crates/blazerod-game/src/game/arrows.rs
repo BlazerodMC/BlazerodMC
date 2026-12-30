@@ -362,6 +362,8 @@ impl Game {
         for (effect, instance) in potions::on_arrow(kind_of_arrow, &stack, glow) {
             if player_struck {
                 self.add_effect(target, effect, instance);
+            } else if !effect.data().instantaneous {
+                self.add_mob_effect(target, effect, instance);
             } else if instance.lasts() {
                 self.instant_on_creature(target, effect, instance.amplifier);
             }
@@ -382,7 +384,7 @@ impl Game {
         self.remove_entities(&[arrow_id]);
     }
 
-    /// Creatures have no timed effects yet: the instant ones act at once, on the living.
+    /// An instant effect acts at once, on the living.
     fn instant_on_creature(&mut self, id: i32, effect: MobEffect, amplifier: u8) {
         // Java's shift takes the amplifier modulo 32.
         let doubled = |base: i32| base.wrapping_shl(amplifier.into()).max(0) as f32;

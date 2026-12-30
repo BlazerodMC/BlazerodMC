@@ -56,13 +56,15 @@ mod cloud;
 mod column_tests;
 mod combat;
 mod commands;
+#[cfg(test)]
+mod cow_bench;
 mod crossbow;
 mod damage;
 mod death;
 mod drop;
 mod drops;
 mod eating;
-mod effects;
+pub(crate) mod effects;
 mod entities;
 #[cfg(test)]
 mod entity_bench;
@@ -77,13 +79,18 @@ mod freezing;
 mod furnaces;
 mod hazards;
 mod hoe;
+mod hoppers;
 mod hunger;
 mod ignite;
 mod items;
+mod maps;
 pub(crate) mod mobs;
 mod movement;
 mod night;
 mod orbs;
+#[cfg(test)]
+mod piston_tests;
+mod pistons;
 mod place;
 mod plates;
 mod posture;
@@ -108,6 +115,7 @@ pub(crate) use entities::Tracked;
 pub use entity_files::EntityJob;
 use expel::Watch;
 pub use expel::is_action;
+pub(crate) use movement::{CLIMBABLE, DOORS, FENCES, tagged as block_tagged};
 use movement::{Terrain, Travel, creative_price};
 use prediction::Predictions;
 use visibility::Body;
@@ -316,6 +324,8 @@ struct Playing {
     shoots: Option<bool>,
     /// The hand of a snowball or an egg just thrown, for [`Game::throw_item`].
     throws: Option<bool>,
+    /// The hand of an empty map just used, for [`Game::use_empty_map`].
+    unfolds: Option<bool>,
     cooldowns: eating::Cooldowns,
     /// What the last input dropped, to be put in the world.
     tosses: Vec<drop::Toss>,
@@ -357,6 +367,7 @@ struct Playing {
 #[derive(Debug)]
 pub struct Game {
     loot: drops::Loot,
+    maps: maps::Maps,
     random_ticks: random_ticks::RandomTicks,
     trees: saplings::Trees,
     fire_spread_radius: i32,
@@ -726,6 +737,7 @@ impl Game {
         let max_world_size = rules.max_world_size;
         Self {
             loot: drops::Loot::default(),
+            maps: maps::Maps::default(),
             random_ticks: random_ticks::RandomTicks::new(0),
             trees: saplings::Trees::default(),
             fire_spread_radius: fire::SPREAD_RADIUS,
@@ -982,6 +994,7 @@ impl Game {
             looses: None,
             shoots: None,
             throws: None,
+            unfolds: None,
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
             known_movement: [0.0; 3],
@@ -1337,6 +1350,7 @@ impl Game {
         self.loose_arrow(id);
         self.shoot_crossbow(id);
         self.throw_item(id);
+        self.use_empty_map(id);
         if let Some(offhand) = bucket {
             let built = self.players.get(&id).map_or(0, Playing::built);
             self.use_bucket(id, offhand);
@@ -1404,6 +1418,9 @@ impl Game {
         self.tick_weather();
         self.tick_night();
         self.time += 1;
+        self.chunks.time = self.time;
+        self.chunks.border = Some(self.border.edges());
+        self.chunks.handling_tick = true;
         self.tick_blocks();
         self.tick_fluids();
         // `chunkSource.tick`: the distance manager first, then the random ticks.
@@ -1415,6 +1432,7 @@ impl Game {
         // Before the acknowledgments, which drop what the client predicted.
         self.send_block_changes();
         self.run_block_events();
+        self.chunks.handling_tick = false;
         self.answer_suggestions();
         for playing in self.players.values_mut() {
             playing
@@ -1465,6 +1483,7 @@ impl Game {
         self.tick_eating();
         self.tick_hunger();
         self.send_vitals();
+        self.tick_maps();
         self.next_turn();
         self.tick_deaths();
         self.load = 0;

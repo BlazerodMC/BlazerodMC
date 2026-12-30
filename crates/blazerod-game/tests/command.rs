@@ -85,6 +85,8 @@ fn value(value: &Value) -> String {
         Value::Anchor(v) => format!("a{v}"),
         Value::Dimension(v) => format!("w{v}"),
         Value::Enchantment(v) => format!("x{v}"),
+        Value::DamageType(v) => format!("d{v}"),
+        Value::Attribute(v) => format!("a{v}"),
         Value::Particle(v) => format!("q{}", v.kind),
         Value::Component(v) => format!("t{}", v.plain()),
         Value::Biomes { asked, .. } => format!("b{asked}"),
@@ -427,7 +429,7 @@ fn entity_arguments_are_read_as_vanilla_reads_them() {
 
 /// `data/selector_suggestions.tsv` holds what vanilla's `EntityArgument.listSuggestions`
 /// answers for `players`, called likewise: the line, where the suggestions start, and
-/// them, without the options which are refused here.
+/// them, without the options which are refused here (`tag=` was added by hand, in its place).
 #[test]
 fn entity_arguments_are_completed_as_vanilla_completes_them() {
     let flags = EntityFlags {

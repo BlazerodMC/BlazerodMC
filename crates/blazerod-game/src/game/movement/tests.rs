@@ -32,6 +32,11 @@ pub(in crate::game) fn advance(game: &mut Game, edits: &[([i32; 3], BlockState)]
     advance_in(game, (stone, 0), edits);
 }
 
+/// [`advance`] over these layers.
+pub(in crate::game) fn advance_layers(game: &mut Game, layers: Vec<Layer>) {
+    advance_in(game, (layers, 0), &[]);
+}
+
 /// [`advance`] in the biome of this id.
 pub(in crate::game) fn advance_biome(
     game: &mut Game,

@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use blazerod_data::Attribute;
 use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
+use blazerod_data::{Attribute, MobEffect};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{
@@ -16,15 +16,19 @@ use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Game;
+use super::effects::shown;
 use super::equipment::for_others;
 use crate::entities::Of;
-use crate::entity_data::{AIR, FLAGS, HEALTH};
+use crate::entity_data::{
+    AIR, EFFECT_AMBIENT, EFFECT_PARTICLES, FLAGS, GLOWING, HEALTH, INVISIBLE,
+};
 use crate::inventory::{Slot, read_slot, wire_stack};
 use crate::mob::harm::MAX_AIR;
 use crate::mob::{Mob, Species};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
 mod combat;
+mod effects;
 mod harm;
 
 /// `Entity.DATA_POSE`.
@@ -53,8 +57,8 @@ const SLOTS: [(&str, EquipmentSlot); 8] = [
 ];
 
 /// Every field a creature may show, with the value one just defined has.
-fn fields(mob: &Mob) -> [(u8, EntityValue<'static>, EntityValue<'static>); 9] {
-    use EntityValue::{Boolean, Byte, Float, Int};
+fn fields(mob: &Mob) -> [(u8, EntityValue<'static>, EntityValue<'static>); 11] {
+    use EntityValue::{Boolean, Byte, Float, Int, Particles};
     let flags = i8::from(mob.no_ai) * NO_AI as i8 + i8::from(mob.left_handed) * LEFT_HANDED as i8;
     let (registry, variant) = mob.species.variants;
     let (sounds, sound) = mob.species.sounds;
@@ -62,8 +66,14 @@ fn fields(mob: &Mob) -> [(u8, EntityValue<'static>, EntityValue<'static>); 9] {
         i32::from(registry.registry.id(name).unwrap_or(0))
     };
     let [first, voice] = mob.species.default_names();
+    let has = |effect| mob.effects.get(effect).is_some();
+    let shared = i8::from(mob.fire > 0)
+        | (i8::from(has(MobEffect::INVISIBILITY)) * INVISIBLE as i8)
+        | (i8::from(has(MobEffect::GLOWING)) * GLOWING as i8);
+    let (particles, ambient) = shown(&mob.effects);
+    let ambient = ambient && !mob.effects.is_empty();
     [
-        (FLAGS, Byte(i8::from(mob.fire > 0)), Byte(0)),
+        (FLAGS, Byte(shared), Byte(0)),
         (AIR, Int(mob.air), Int(MAX_AIR)),
         (
             POSE,
@@ -75,6 +85,12 @@ fn fields(mob: &Mob) -> [(u8, EntityValue<'static>, EntityValue<'static>); 9] {
             EntityValue::Pose(Pose::Standing),
         ),
         (HEALTH, Float(mob.health), Float(1.0)),
+        (
+            EFFECT_PARTICLES,
+            Particles(particles),
+            Particles(Vec::new()),
+        ),
+        (EFFECT_AMBIENT, Boolean(ambient), Boolean(false)),
         (MOB_FLAGS, Byte(flags), Byte(0)),
         (BABY, Boolean(mob.baby()), Boolean(false)),
         (AGE_LOCKED, Boolean(mob.age_locked), Boolean(false)),
@@ -109,7 +125,7 @@ pub(super) fn changes(
 }
 
 /// The attributes a client is told of: those of the creature which are synced.
-fn attributes(mob: &Mob, lived: bool) -> Vec<AttributeSnapshot> {
+pub(super) fn attributes(mob: &Mob, lived: bool) -> Vec<AttributeSnapshot> {
     let operations = [
         Operation::AddValue,
         Operation::AddMultipliedBase,

@@ -559,6 +559,15 @@ fn an_invalid_field_is_reported_and_the_rest_is_read() {
 }
 
 #[test]
+fn a_velocity_of_the_file_which_is_not_finite_is_not_taken() {
+    let data = compound([("Motion", doubles([1.0, f64::NAN, 1.0]))]);
+    assert_eq!(join(data).unwrap().motion, [0.0; 3]);
+    // Too fast an axis is zeroed, the others stay.
+    let data = compound([("Motion", doubles([f64::INFINITY, 0.5, 11.0]))]);
+    assert_eq!(join(data).unwrap().motion, [0.0, 0.5, 0.0]);
+}
+
+#[test]
 fn what_spares_and_softens_a_fall_is_read_from_the_file() {
     let named = |name: &str, base| {
         let id = ("id", text(name));
@@ -630,4 +639,21 @@ fn effects_are_read_written_back_and_die_with_the_player() {
     dead.reborn();
     assert!(dead.effects.is_empty());
     assert_eq!(dead.save(7).get("active_effects"), None);
+}
+
+#[test]
+fn a_worn_modifier_goes_by_its_attribute_and_its_identifier() {
+    let mut player = join(compound([])).unwrap();
+    let damage = "minecraft:attack_damage";
+    let speed = "minecraft:attack_speed";
+    let worn = |name, id| equipped::Modifier {
+        attribute: blazerod_data::Attribute::from_name(name).unwrap(),
+        id: Identifier::parse(id).unwrap(),
+        operation: 0,
+        amount: 1.0,
+    };
+    player.equipped.modifiers = vec![worn(damage, "a"), worn(damage, "b"), worn(speed, "a")];
+    player.drop_worn_modifier(damage, &Identifier::parse("a").unwrap());
+    let left = vec![worn(damage, "b"), worn(speed, "a")];
+    assert_eq!(player.equipped.modifiers, left);
 }

@@ -6,10 +6,11 @@ use blazerod_worldgen::mth;
 use blazerod_worldgen::random::RandomSource;
 
 use super::goals::Seen;
-use super::{Mob, path, tagged};
+use super::{Mob, path};
 use crate::block::{is_water_at, light_now};
 use crate::body::{cell, state_at};
 use crate::collision::{BlockView, Bounds, Collider, Mover};
+use crate::game::{DOORS, FENCES, block_tagged};
 
 const DEGREES: f32 = 180.0 / std::f32::consts::PI;
 
@@ -19,18 +20,20 @@ pub(crate) struct Walker {
     /// The cells to go through, and which one is next.
     pub(super) way: Vec<[i32; 3]>,
     pub(super) next: usize,
-    modifier: f64,
+    pub(super) modifier: f64,
     /// `doStuckDetection`: ticks walked, when and where progress was last looked at.
     ticks: u32,
     checked: u32,
     checked_at: [f64; 3],
+    /// Where the way was looked for to.
+    target: Option<[i32; 3]>,
     /// The node walked to, how long the way has been waited on, and for how long at most.
     node: [i32; 3],
     timed: u32,
     waited: f64,
     limit: f64,
     /// `MoveControl`: where to go this tick, and whether a jump is going on.
-    wanted: Option<[f64; 3]>,
+    pub(super) wanted: Option<[f64; 3]>,
     jumping: bool,
     /// `zza` and `getSpeed`.
     pub(super) forward: f32,
@@ -132,6 +135,8 @@ impl Mob {
     ) {
         let Seen { world, min_y, .. } = *seen;
         if !(self.on_ground || seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0) {
+            // `canUpdatePath`: no way is looked for, and the one walked goes on, as with the
+            // `moveTo` which takes an entity.
             return;
         }
         // `findSurfacePosition`: down from the air, up out of a block.
@@ -144,6 +149,12 @@ impl Mob {
         while state_at(world, target).legacy_solid() {
             target[1] += 1;
         }
+        // A way to the same cell is kept while it is walked.
+        if !self.walk.done() && self.walk.target == Some(target) {
+            self.walk.modifier = modifier;
+            return;
+        }
+        self.walk.target = Some(target);
         let [width, height, _] = self.species.size[usize::from(self.baby())];
         let size = [(width / 2.0).into(), height.into()];
         let afloat = seen.fluids.0 > 0.0;
@@ -276,7 +287,7 @@ impl Mob {
 
     /// `MoveControl.tick`.
     pub(super) fn steer(&mut self, world: &impl BlockView, afloat: bool) {
-        let speed = (self.walk.modifier * self.species.speed) as f32;
+        let speed = (self.walk.modifier * self.movement_speed()) as f32;
         let wanted = self.walk.wanted.take();
         // A jump once started goes on until it lands, wherever the way says to go.
         if self.walk.jumping {
@@ -307,8 +318,7 @@ impl Mob {
         let block = state.block();
         let inside = top > 0.0
             && self.position[1] < top + f64::from(feet[1])
-            && !tagged(block, "minecraft:doors")
-            && !tagged(block, "minecraft:fences");
+            && !block_tagged(block, DOORS | FENCES);
         if (dy > 0.6 && dx * dx + dz * dz < 1.0) || inside {
             self.control.jump = true;
             self.walk.jumping = true;

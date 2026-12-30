@@ -9,7 +9,7 @@ use crate::inventory::{Slot, Stack, read_slot};
 use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
 
 /// `BlockState.CODEC`: the name of the block for its default state.
-fn state_tag(state: BlockState) -> Tag {
+pub(crate) fn state_tag(state: BlockState) -> Tag {
     let name = Tag::String(state.block().name().into());
     if state == state.block().default_state() {
         return name;
@@ -24,7 +24,7 @@ fn state_tag(state: BlockState) -> Tag {
     Tag::Compound(entry)
 }
 
-fn state_of(tag: &Tag) -> Option<BlockState> {
+pub(crate) fn state_of(tag: &Tag) -> Option<BlockState> {
     let (name, properties) = match tag {
         Tag::Compound(entry) => (entry.get("id")?, entry.get("properties")),
         name => (name, None),

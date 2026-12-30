@@ -289,6 +289,10 @@ impl Playing {
             }
             return held;
         }
+        if stack.kind.item == Item::MAP {
+            self.unfolds = Some(offhand);
+            return false;
+        }
         if crate::thrown::kind_of(stack.kind.item).is_some() {
             self.throws = Some(offhand);
             return false;

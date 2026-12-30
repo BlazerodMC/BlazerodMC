@@ -19,10 +19,11 @@ pub(crate) mod cases;
 mod chorus;
 mod connect;
 mod context;
-pub(crate) use context::has_tag;
+pub(crate) use context::{covers, has_tag};
 mod family;
 mod fire;
 mod growing;
+pub(crate) mod piston;
 mod random;
 pub(crate) mod redstone;
 mod speleothem;
@@ -151,7 +152,8 @@ pub fn place(view: &impl BlockView, used: &Use) -> Result<Placed, Refusal> {
             }
             state
         }
-        ("StandingAndWallBlockItem", Some((wall, attachment))) => {
+        // A head only adds its name to what its class places.
+        ("StandingAndWallBlockItem" | "PlayerHeadItem", Some((wall, attachment))) => {
             standing_or_wall(&context, item.block, wall, attachment)?
         }
         _ => return Err(Refusal::Unsupported),

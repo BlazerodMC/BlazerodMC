@@ -11,8 +11,9 @@ use blazerod_world::ticks::SavedTick;
 use blazerod_worldgen::region::ProtoChunk;
 
 /// Whether the features of a saved chunk have been run, and whether what decorations of
-/// its neighbours write in it is not to be kept: it is whole for vanilla, or holds blocks
-/// which the features cannot be run on.
+/// its neighbours write in it is not to be kept: it has its light, which vanilla only
+/// computes once all neighbours are decorated, or holds blocks which the features cannot
+/// be run on.
 #[must_use]
 pub fn stage(saved: &SavedChunk) -> (bool, bool) {
     // Blocks without the status of terrain (`retrogen`), or unknown ones.
@@ -23,7 +24,7 @@ pub fn stage(saved: &SavedChunk) -> (bool, bool) {
         // stays as it is.
         || saved.status == ChunkStatus::TERRAIN && !saved.has_generation_heightmaps();
     let decorated = saved.status >= ChunkStatus::FEATURES || foreign;
-    (decorated, foreign || saved.status == ChunkStatus::FULL)
+    (decorated, foreign || saved.status >= ChunkStatus::LIGHT)
 }
 
 /// The chunk as features see it.
@@ -61,6 +62,7 @@ pub fn keep(saved: &mut SavedChunk, proto: ProtoChunk, decorated: bool) {
     let bees = proto.bees.clone();
     let loot = proto.loot.clone();
     let spawners = proto.spawners.clone();
+    let data = proto.block_data.clone();
     let carts = proto.minecarts.clone();
     let (chunk, terrain) = proto.into_chunk();
     saved.take_generated(
@@ -73,6 +75,12 @@ pub fn keep(saved: &mut SavedChunk, proto: ProtoChunk, decorated: bool) {
     );
     saved.keep_bees(&bees);
     saved.keep_spawners(&spawners);
+    // Ours, extracted from vanilla's templates: far under the quota of a file.
+    let data = data.iter().filter_map(|(&pos, held)| {
+        let (held, _) = blazerod_nbt::read_named(held, 1 << 20).ok()?;
+        Some((pos, held))
+    });
+    saved.keep_block_data(data);
     saved.keep_chest_minecarts(
         carts
             .iter()
