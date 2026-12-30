@@ -9,6 +9,7 @@
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
 mod control;
+mod despawn;
 mod effects;
 pub(crate) mod family;
 pub(crate) mod goals;
@@ -109,6 +110,8 @@ pub struct Mob {
     pub(crate) walk: walk::Walker,
     /// `noActionTime`: ticks with no player near, after which it strolls no more.
     idle: u32,
+    /// Whether the difficulty is peaceful, as of this tick.
+    pub(crate) peaceful: bool,
     /// The ticks during which the last hit is still remembered as one to run from.
     fear: u8,
     /// `getSkyDarken`, as of this tick.
@@ -263,6 +266,7 @@ impl Mob {
             control: control::Control::default(),
             walk: walk::Walker::default(),
             idle: 0,
+            peaceful: false,
             fear: 0,
             darken: 0,
             player_memory: 0,
@@ -440,6 +444,9 @@ impl Mob {
         players: &[Follower],
         min_y: i32,
     ) {
+        if self.check_despawn(players) {
+            return;
+        }
         let from = self.position;
         self.ticks = self.ticks.wrapping_add(1);
         self.hurt_time = self.hurt_time.saturating_sub(1);
@@ -476,16 +483,7 @@ impl Mob {
                 fluids,
                 min_y,
             };
-            // `checkDespawn`, as far as it resets `noActionTime`.
-            let near = |player: &Follower| {
-                let far = [0, 1, 2].map(|a| player.position[a] - self.position[a]);
-                far.iter().map(|d| d * d).sum::<f64>() < 32.0 * 32.0
-            };
-            self.idle = if players.iter().any(near) {
-                0
-            } else {
-                self.idle.saturating_add(1)
-            };
+            self.idle = self.idle.saturating_add(1);
             self.tick_goals(&seen, collider);
             self.navigate(&seen);
             self.steer(world, water > 0.0 || lava > 0.0);

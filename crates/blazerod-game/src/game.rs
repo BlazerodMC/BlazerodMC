@@ -1583,4 +1583,6 @@ mod container_tests;
 #[cfg(test)]
 mod crafting_tests;
 #[cfg(test)]
+mod despawn_tests;
+#[cfg(test)]
 mod tests;
