@@ -1,0 +1,10 @@
+help whitelist (on|off|list|add|remove|reload)
+3 whitelist restricted
+3 whitelist on run
+3 whitelist off run
+3 whitelist list run
+3 whitelist add
+3 whitelist add <targets> run Plain(CommandArgumentType(18)) AskServer
+3 whitelist remove
+3 whitelist remove <targets> run Plain(CommandArgumentType(18)) AskServer
+3 whitelist reload run

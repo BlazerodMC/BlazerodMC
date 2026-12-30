@@ -1,0 +1,14 @@
+help effect (clear|give)
+2 effect restricted
+2 effect clear run
+2 effect clear <targets> run Entity(EntityFlags { single: false, players_only: false })
+2 effect clear <targets> <effect> run ResourceOrTag(Identifier("minecraft:mob_effect"))
+2 effect give
+2 effect give <targets> Entity(EntityFlags { single: false, players_only: false })
+2 effect give <targets> <effect> run ResourceOrTag(Identifier("minecraft:mob_effect"))
+2 effect give <targets> <effect> <seconds> run Integer(Bounds { min: Some(1), max: Some(1000000) })
+2 effect give <targets> <effect> <seconds> <amplifier> run Integer(Bounds { min: Some(0), max: Some(255) })
+2 effect give <targets> <effect> <seconds> <amplifier> <hideParticles> run Plain(CommandArgumentType(4))
+2 effect give <targets> <effect> infinite run
+2 effect give <targets> <effect> infinite <amplifier> run Integer(Bounds { min: Some(0), max: Some(255) })
+2 effect give <targets> <effect> infinite <amplifier> <hideParticles> run Plain(CommandArgumentType(4))

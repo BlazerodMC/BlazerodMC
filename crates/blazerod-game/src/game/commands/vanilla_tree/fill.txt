@@ -1,0 +1,16 @@
+help fill <from> <to> <block> [outline|hollow|destroy|strict|replace|keep]
+2 fill restricted
+2 fill <from> Plain(CommandArgumentType(1))
+2 fill <from> <to> Plain(CommandArgumentType(1))
+2 fill <from> <to> <block> run Plain(CommandArgumentType(3))
+2 fill <from> <to> <block> outline run
+2 fill <from> <to> <block> hollow run
+2 fill <from> <to> <block> destroy run
+2 fill <from> <to> <block> strict run
+2 fill <from> <to> <block> replace run
+2 fill <from> <to> <block> replace <filter> run Plain(CommandArgumentType(2))
+2 fill <from> <to> <block> replace <filter> outline run
+2 fill <from> <to> <block> replace <filter> hollow run
+2 fill <from> <to> <block> replace <filter> destroy run
+2 fill <from> <to> <block> replace <filter> strict run
+2 fill <from> <to> <block> keep run

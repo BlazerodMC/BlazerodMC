@@ -1,0 +1,5 @@
+help summon <entity> [<pos>]
+2 summon restricted
+2 summon <entity> run Resource(Identifier("minecraft:entity_type")) SummonableEntities
+2 summon <entity> <pos> run Vec3(true)
+2 summon <entity> <pos> <nbt> run Plain(CommandArgumentType(34))

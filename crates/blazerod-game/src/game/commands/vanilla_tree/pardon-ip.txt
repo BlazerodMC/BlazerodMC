@@ -1,0 +1,3 @@
+help pardon-ip <target>
+3 pardon-ip restricted
+3 pardon-ip <target> run Plain(CommandArgumentType(18)) AskServer
