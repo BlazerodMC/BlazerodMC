@@ -223,6 +223,8 @@ impl LoadedChunks {
                 self.rail_changed(pos, state, source);
             }
             "RedstoneLampBlock" => self.lamp_changed(pos, state),
+            "NoteBlock" => self.note_changed(pos, state),
+            "BellBlock" => self.bell_changed(pos, state),
             "HopperBlock" => self.check_hopper(pos, state),
             "DropperBlock" | "DispenserBlock" => self.check_dropper(pos, state),
             "PistonBaseBlock" => self.check_piston(pos, state),

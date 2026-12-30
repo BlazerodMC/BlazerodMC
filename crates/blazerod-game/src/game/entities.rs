@@ -513,6 +513,7 @@ impl Game {
                 .settled(&mut pass, at, |chunk| listed(chunks, tickets, chunk));
         }
         let gone = pass.gone;
+        self.sound_mobs();
         self.harm_mobs();
         self.mob_attacks();
         self.show_growth();

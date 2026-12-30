@@ -12,7 +12,6 @@ use crate::fluid::left_by;
 use crate::game::Game;
 use crate::game::breaking::DESTROY_PARTICLES;
 use crate::game::drops::kept_back;
-use crate::game::prediction::chunk_of;
 use crate::loot::{Broken, Cause};
 use crate::world_change::{
     UPDATE_ALL, UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE, UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS,
@@ -84,7 +83,7 @@ impl Game {
             Ok([x, y, z]) => {
                 let message = Text::translatable("commands.setblock.success");
                 let message = message.arg(x).arg(y).arg(z);
-                self.succeed(source, message, true, output);
+                self.succeed(source, message, true, 1, output);
             }
             Err(error) => self.fail(source, error, output),
         }
@@ -154,12 +153,13 @@ impl Game {
             return Some(false);
         };
         let at = BlockPos { x, y, z };
-        self.chunks.sync_containers(chunk_of(at));
         if state.block_entity() {
             self.unpack_loot(at, None);
         }
-        let entity = state.block_entity().then(|| self.chunks.block_entity(pos));
-        let entity = entity.flatten().cloned();
+        let entity = state
+            .block_entity()
+            .then(|| self.chunks.synced_block_entity(pos).cloned());
+        let entity = entity.flatten();
         if let Some(why) = entity
             .as_ref()
             .and_then(|held| kept_back(state, held, true))

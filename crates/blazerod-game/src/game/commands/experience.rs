@@ -3,6 +3,7 @@
 use blazerod_protocol::commands::{Bounds, EntityFlags};
 use blazerod_text::Text;
 
+use super::admin::count;
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Tree, Value};
 use crate::game::{Game, decorated_name};
@@ -94,7 +95,7 @@ impl Game {
                     let message = Text::translatable(format!("commands.experience.query.{unit}"))
                         .arg(decorated_name(playing))
                         .arg(found);
-                    return self.succeed(source, message, false, output);
+                    return self.succeed(source, message, false, found, output);
                 }
                 Verb::Add if asked.levels => {
                     if let Some(level) = player.give_levels(amount) {
@@ -132,7 +133,7 @@ impl Game {
                 Text::translatable(key("multiple")).arg(amount).arg(count)
             }
         };
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, count(done.len()), output);
     }
 }
 

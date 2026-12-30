@@ -160,7 +160,7 @@ impl Game {
         match asked.and_then(|(from, to)| self.clone_blocks(from, to, how, filter)) {
             Ok(count) => {
                 let message = Text::translatable("commands.clone.success").arg(count);
-                self.succeed(source, message, true, output);
+                self.succeed(source, message, true, count, output);
             }
             Err(error) => self.fail(source, error, output),
         }
