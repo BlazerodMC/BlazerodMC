@@ -156,41 +156,39 @@ impl Game {
         }
         let mut done = Done::default();
         for id in victims {
-            // Whether it is a player or a creature: the others have no effects.
-            let (name, player, creature) = if let Some(playing) = self.players.get(&id) {
-                (decorated_name(playing), true, false)
+            let (name, player) = if let Some(playing) = self.players.get(&id) {
+                (decorated_name(playing), true)
             } else if let Some(item) = self.items().get(id) {
-                (item_display_name(item), false, false)
+                (item_display_name(item), false)
             } else if let Some(mob) = self.mobs().get(id) {
                 let kind = mob.species.kind.name();
-                let name = display_name(kind, mob.uuid, mob_name(mob));
-                (name, false, true)
+                (display_name(kind, mob.uuid, mob_name(mob)), false)
             } else {
                 continue;
             };
-            let changed = (player || creature)
-                && match (kind, effect) {
-                    (Effect::Clear, None) if player => self.clear_effects(id),
-                    (Effect::Clear, Some(effect)) if player => self.remove_effect(id, effect),
-                    (Effect::Clear, effect) => self.remove_mob_effect(id, effect),
-                    (Effect::Give | Effect::GiveInfinite, Some(effect)) => {
-                        let seconds = match kind {
-                            Effect::GiveInfinite => Some(INFINITE),
-                            _ => seconds,
-                        };
-                        // The icon goes with the particles.
-                        let instance = Instance {
-                            visible: !hidden,
-                            show_icon: !hidden,
-                            ..Instance::new(duration(effect, seconds), amplifier)
-                        };
-                        match player {
-                            true => self.add_effect(id, effect, instance),
-                            false => self.add_mob_effect(id, effect, instance),
-                        }
+            // What is no creature has no effects either.
+            let changed = match (kind, effect) {
+                (Effect::Clear, None) if player => self.clear_effects(id),
+                (Effect::Clear, Some(effect)) if player => self.remove_effect(id, effect),
+                (Effect::Clear, effect) => self.remove_mob_effect(id, effect),
+                (Effect::Give | Effect::GiveInfinite, Some(effect)) => {
+                    let seconds = match kind {
+                        Effect::GiveInfinite => Some(INFINITE),
+                        _ => seconds,
+                    };
+                    // The icon goes with the particles.
+                    let instance = Instance {
+                        visible: !hidden,
+                        show_icon: !hidden,
+                        ..Instance::new(duration(effect, seconds), amplifier)
+                    };
+                    match player {
+                        true => self.add_effect(id, effect, instance),
+                        false => self.add_mob_effect(id, effect, instance),
                     }
-                    (_, None) => false,
-                };
+                }
+                (_, None) => false,
+            };
             done.track(name, changed);
         }
         let message = match (kind, effect) {

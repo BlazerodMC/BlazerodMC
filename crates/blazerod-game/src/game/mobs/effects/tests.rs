@@ -255,6 +255,10 @@ fn what_changes_nothing_is_refused_by_the_command() {
     run(&mut game, "effect give @e[type=cow] speed 100 1");
     let lines = run(&mut game, "effect give @e[type=cow] speed 100 0");
     assert!(!lines[0].contains("Applied"), "{lines:?}");
+    run(&mut game, "effect give @e[type=cow] glowing 100");
+    run(&mut game, "effect clear @e[type=cow] speed");
+    let held = &game.mobs().iter().next().unwrap().effects;
+    assert!(held.get(MobEffect::GLOWING).is_some() && held.get(MobEffect::SPEED).is_none());
     game.run_console(
         "summon item 4 -60 4 {Item:{id:\"minecraft:stone\",count:1}}",
         true,

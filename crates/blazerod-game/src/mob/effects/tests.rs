@@ -212,6 +212,7 @@ fn instant_effects_double_by_level_and_a_spent_one_does_nothing() {
     harmed(&mut mob, 1);
     assert_eq!(mob.health, 9.0);
     mob.add_effect(MobEffect::INSTANT_DAMAGE, Instance::new(0, 0));
+    mob.add_effect(MobEffect::POISON, Instance::new(0, 0));
     assert!(harmed(&mut mob, 2).is_empty());
 }
 
@@ -221,4 +222,16 @@ fn a_cow_whose_list_has_no_speed_keeps_its_own_base() {
     mob.set_tag("attributes", Tag::List(Vec::new()));
     mob.add_effect(MobEffect::SPEED, Instance::new(100, 0));
     assert_eq!(mob.speed, COW.speed * (1.0 + f64::from(0.2_f32)));
+}
+
+#[test]
+fn a_kind_which_is_spared_takes_no_effect() {
+    static SPIDER: crate::mob::Species = crate::mob::Species {
+        kind: EntityType::SPIDER,
+        ..COW
+    };
+    let mut mob = Mob::new(&SPIDER, 1, 2, [0.5, 0.0, 0.5]);
+    assert!(!mob.add_effect(MobEffect::POISON, Instance::new(100, 0)));
+    assert!(mob.effects.is_empty());
+    assert!(mob.add_effect(MobEffect::SPEED, Instance::new(100, 0)));
 }
