@@ -1,6 +1,6 @@
 //! The thrown trident (`TridentItem`, `ThrownTrident`): an arrow in flight and in the ground, but
-//! it hits one body for the same harm at any speed, turns off it and stays in the world. No riptide,
-//! loyalty, channeling or impaling yet.
+//! it hits one body for the same harm at any speed, turns off it and stays in the world. No
+//! channeling or impaling yet.
 
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{EntityType, Item, SoundEvent};

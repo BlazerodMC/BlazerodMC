@@ -11,7 +11,9 @@ use crate::collision::Collider;
 use crate::entity_data::ARROW_COUNT;
 use crate::game::Input;
 use crate::game::breaking::tests::hold;
-use crate::game::movement::tests::{FLOOR, advance, advance_biome, arrive, packets, world};
+use crate::game::movement::tests::{
+    FLOOR, advance, advance_biome, arrive, entered, packets, world,
+};
 use crate::inventory::Inventory;
 use crate::mob::Mob;
 use blazerod_worldgen::random::LegacyRandom;
@@ -1826,8 +1828,9 @@ fn riptide_asks_for_water_or_rain() {
         .iter();
     let plains = plains.into_iter().position(|&n| n == "minecraft:plains");
     let plains = u16::try_from(plains.unwrap()).unwrap();
-    let (mut game, id) = world(GameType::Survival, &[]);
+    let (mut game, id) = entered(GameType::Survival);
     advance_biome(&mut game, plains, &[]);
+    game.take_out(id);
     let mut levels = Compound::new();
     levels.insert("minecraft:riptide", Tag::Int(1));
     let mut components = Compound::new();
