@@ -5,7 +5,7 @@
 
 mod choice;
 pub mod nbt;
-mod piece;
+pub(crate) mod piece;
 mod placement;
 mod start;
 mod state;
