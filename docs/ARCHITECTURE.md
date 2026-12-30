@@ -246,7 +246,9 @@ Waiting for other work: `onPlace`, the ticks of leaf distance and the `updateSha
 
 ## Redstone
 
-`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons, blocks of redstone and wire, and lamps and wire listen.
+`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons, blocks of redstone, torches and wire, and lamps, torches and wire listen.
+
+A torch (`block/redstone/torch.rs`) answers in two ticks, and burns out after eight times off within 60 ticks. Vanilla keeps those times beside the level, not in the world: a restart forgets them here too.
 
 Wire (`block/redstone/wire.rs`) is `DefaultRedstoneWireEvaluator`: each wire computes its power alone and tells the blocks around and around those, in the order a `HashSet` of Java gives the seven positions, which contraptions depend on. The experimental evaluator belongs to the `redstone_experiments` feature, which the server does not enable. A chunk which is not loaded gives no signal, where vanilla loads it.
 
@@ -375,7 +377,7 @@ composter below level 8 and an empty jukebox let the click through in vanilla an
 
 ## Entities and creatures
 
-One store holds every entity which is not a player (`entities.rs`): a list in ID order, one index of sections by column of chunk, one tick list in vanilla's order. A kind is a variant of `Entity`; creatures (`mob.rs`) are one variant, boxed, and what differs between two species is a `Species` (sizes, health, speed, variants), so that a cow and a pig are data, not code paths. Rules for what comes next: a creature's goals are values of an enum held in the creature, not trait objects allocated per tick; a tick borrows the chunks read-only and writes only its own entry, so that the columns of the index are the unit to split over threads with the regions (#24); what one entity does to another goes through the store, between two ticks of entities. Walks over all entities for each moving player remain (`reconsider_entities`): to be measured with thousands of creatures.
+One store holds every entity which is not a player (`entities.rs`): a list in ID order, one index of sections by column of chunk, one tick list in vanilla's order. A kind is a variant of `Entity`; creatures (`mob.rs`) are one variant, boxed, and what differs between two species is a `Species` (sizes, health, speed, variants), so that a cow and a pig are data, not code paths. Rules for what comes next: a creature's goals are values of an enum held in the creature, not trait objects allocated per tick; a tick borrows the chunks read-only and writes only its own entry, so that the columns of the index are the unit to split over threads with the regions (#24); what one entity does to another goes through the store, between two ticks of entities. Walks over all entities for each moving player remain (`reconsider_entities`): to be measured with thousands of creatures. The memory a creature has of the player who hit it last is not saved with it.
 
 ## Commands
 

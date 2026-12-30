@@ -206,8 +206,147 @@ fn wire_alone_turns_between_a_cross_and_a_dot_under_the_hand() {
     assert_eq!(circuit.state(LEVER_AT), cross);
 }
 
+/// A torch on the side of a stone, a lever on top of the stone.
+fn inverter() -> Circuit {
+    let torch = state(Block::REDSTONE_WALL_TORCH, &[("facing", "east")]);
+    let stone = ([0, 64, 0], Block::STONE.default_state());
+    let lever = ([0, 65, 0], lever());
+    Circuit::new(&[stone, lever, ([1, 64, 0], torch)])
+}
+
+#[test]
+fn a_torch_goes_out_two_ticks_after_its_support_is_powered() {
+    let mut circuit = inverter();
+    for powered in [true, false] {
+        circuit.click([0, 65, 0]);
+        circuit.tick();
+        assert_eq!(circuit.lit([1, 64, 0]), powered);
+        circuit.tick();
+        assert_eq!(circuit.lit([1, 64, 0]), !powered);
+    }
+}
+
+#[test]
+fn a_torch_toggled_eight_times_in_sixty_ticks_burns_out_and_comes_back() {
+    let mut circuit = inverter();
+    let toggle = |circuit: &mut Circuit| {
+        circuit.click([0, 65, 0]);
+        circuit.tick();
+        circuit.tick();
+    };
+    // Out seven times and lit again: the eighth time out is the last.
+    for _ in 0..15 {
+        toggle(&mut circuit);
+    }
+    assert!(!circuit.lit([1, 64, 0]));
+    toggle(&mut circuit);
+    assert!(!circuit.lit([1, 64, 0]), "burnt out");
+    assert_eq!(circuit.chunks.level_events, [([1, 64, 0], 1502, 0)]);
+    for _ in 0..170 {
+        circuit.tick();
+    }
+    assert!(circuit.lit([1, 64, 0]), "came back");
+}
+
+const TORCH_AT: [i32; 3] = [1, 64, 0];
+const SWITCH_AT: [i32; 3] = [0, 65, 0];
+
+fn run(circuit: &mut Circuit, ticks: i64) {
+    for _ in 0..ticks {
+        circuit.tick();
+    }
+}
+
+#[test]
+fn a_torch_remembers_its_toggles_for_sixty_ticks() {
+    // The torch goes out every other toggle: the eighth time `wait` ticks after the first.
+    for (wait, burns) in [(60, true), (61, false)] {
+        let mut circuit = inverter();
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+        let first = circuit.time;
+        for _ in 0..6 {
+            circuit.click(SWITCH_AT);
+            run(&mut circuit, 2);
+            circuit.click(SWITCH_AT);
+            run(&mut circuit, 2);
+        }
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+        let now = circuit.time;
+        run(&mut circuit, first + wait - 2 - now);
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+        assert_eq!(!circuit.chunks.level_events.is_empty(), burns, "{wait}");
+    }
+}
+
+#[test]
+fn a_burnt_out_torch_waits_a_hundred_and_sixty_ticks() {
+    let mut circuit = inverter();
+    for _ in 0..7 {
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+    }
+    circuit.click(SWITCH_AT);
+    run(&mut circuit, 2);
+    // Unpowered at once: nothing but the long wait lights it.
+    circuit.click(SWITCH_AT);
+    run(&mut circuit, 159);
+    assert!(!circuit.lit(TORCH_AT));
+    run(&mut circuit, 1);
+    assert!(circuit.lit(TORCH_AT));
+}
+
+#[test]
+fn each_torch_counts_its_own_toggles() {
+    let mut circuit = inverter();
+    let other = [-1, 64, 0];
+    circuit.set(
+        other,
+        state(Block::REDSTONE_WALL_TORCH, &[("facing", "west")]),
+    );
+    for _ in 0..7 {
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+    }
+    assert!(circuit.lit(TORCH_AT) && circuit.lit(other));
+}
+
+#[test]
+fn a_torch_which_powers_itself_goes_on_until_it_burns_out() {
+    let torch = state(Block::REDSTONE_WALL_TORCH, &[("facing", "east")]);
+    let stone = Block::STONE.default_state();
+    let cells = [([0, 64, 0], stone), (TORCH_AT, torch), ([1, 65, 0], stone)];
+    let mut circuit = Circuit::new(&cells);
+    let wire = super::wire::placed(&circuit.chunks, SWITCH_AT);
+    circuit.set(SWITCH_AT, wire);
+    run(&mut circuit, 40);
+    assert!(!circuit.lit(TORCH_AT));
+    assert_eq!(circuit.chunks.level_events, [(TORCH_AT, 1502, 0)]);
+}
+
+#[test]
+fn a_torch_about_to_tick_asks_for_no_other_tick() {
+    let mut circuit = inverter();
+    circuit.click(SWITCH_AT);
+    circuit.tick();
+    let due = circuit.chunks.due_ticks(2, |_| true, |_| true);
+    assert_eq!(due.len(), 1);
+    // Told again before its turn that its support is powered while it is lit.
+    circuit.chunks.update_neighbors([0, 64, 0]);
+    let block = Block::REDSTONE_WALL_TORCH;
+    assert!(!circuit.chunks.awaits_tick(TORCH_AT, block));
+}
+
 /// The blocks of the random circuits, wire twice as often as the others.
-const BLOCKS: [Block; 8] = [
+const BLOCKS: [Block; 10] = [
+    Block::REDSTONE_TORCH,
+    Block::REDSTONE_WALL_TORCH,
     Block::REDSTONE_WIRE,
     Block::REDSTONE_WIRE,
     Block::STONE,
@@ -305,14 +444,14 @@ fn case(seed: u64) -> String {
 fn circuits_as_in_vanilla() {
     let lines: Vec<String> = (0..2000).map(case).collect();
     let digests = [
-        0x1d89_ed8b_d795_4c55,
-        0xfa96_fa8c_c059_f832,
-        0x236e_b786_d681_aea4,
-        0xe8b1_042b_886b_1d8d,
-        0xd9a6_5dfb_9c62_f19a,
-        0x8b23_5e05_32f5_4ce0,
-        0xf85c_0437_99aa_55f1,
-        0x4a9e_3d3f_802c_1342,
+        0x2099_913e_050c_a173,
+        0x7079_8b35_2b9a_2b49,
+        0x9129_3cd7_b457_ac6d,
+        0xfab7_4e88_eee9_1553,
+        0x8223_2e83_45f7_3a1f,
+        0x7790_6c42_389f_96cd,
+        0xd634_7b0e_061a_82c6,
+        0xe603_df7a_15a6_b07c,
     ];
     cases::check("redstone_circuits", &lines, 250, &digests);
 }
