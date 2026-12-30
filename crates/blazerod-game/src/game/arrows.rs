@@ -545,7 +545,8 @@ impl Game {
             return;
         };
         let (pickup, mut stack) = (arrow.pickup, arrow.stack.clone());
-        let back = arrow.returning;
+        // Its thrower alone passes over who may pick it up.
+        let thrower = arrow.owner.filter(|_| arrow.returning);
         // A trident is its thrower's for as long as they are there.
         let owner = arrow.owner.filter(|_| arrow.kind == EntityType::TRIDENT);
         let others = owner.is_some_and(|owner| {
@@ -563,6 +564,7 @@ impl Game {
             return;
         };
         let infinite = playing.player.abilities.instabuild;
+        let back = thrower == Some(playing.uuid);
         let selected = playing.player.selected_slot.into();
         let changed = match pickup {
             Pickup::CreativeOnly if infinite => Vec::new(),

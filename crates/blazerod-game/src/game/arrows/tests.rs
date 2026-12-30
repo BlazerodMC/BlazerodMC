@@ -1726,3 +1726,21 @@ fn any_returning_trident_goes_to_its_thrower() {
         assert!(in_hand(&mut game, id).is_some(), "{pickup:?}");
     }
 }
+
+/// With the thrower gone, another takes only what anybody may.
+#[test]
+fn a_returning_trident_left_behind_keeps_its_pickup_rule_for_others() {
+    for pickup in [Pickup::Disallowed, Pickup::CreativeOnly] {
+        let (mut game, id) = thrown_down(1);
+        run(&mut game, 1);
+        let arrow = game.arrows().iter().next().unwrap().id;
+        let one = game.entities.store.get_mut::<Arrow>(arrow).unwrap();
+        (one.pickup, one.returning, one.shake) = (pickup, true, 0);
+        one.owner = Some(123_456);
+        let at = one.position;
+        game.players.get_mut(&id).unwrap().player.position = [at[0], at[1], at[2]];
+        game.pick_up_arrows();
+        assert_eq!(game.arrows().len(), 1, "{pickup:?}");
+        assert!(in_hand(&mut game, id).is_none(), "{pickup:?}");
+    }
+}
