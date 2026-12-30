@@ -1,0 +1,178 @@
+//! The items thrown as projectiles (`ThrowableItemProjectile`): snowballs and eggs. They fly until
+//! they meet a block or a body, where they break.
+
+use std::ops::{Deref, DerefMut};
+
+use blazerod_data::{EntityType, Item};
+use blazerod_nbt::Compound;
+
+use crate::arrow::{FASTEST, Target, clear_of_owner, facing, lerp_rotation, wet};
+use crate::body::Body;
+use crate::collision::{BlockView, Bounds};
+use crate::inventory::{Stack, item_tagged};
+use crate::raycast::{clip_collider, enter_box};
+
+const SIZE: f64 = 0.25;
+const GRAVITY: f64 = 0.03;
+const AIR_INERTIA: f32 = 0.99;
+const WATER_INERTIA: f32 = 0.8;
+/// Entity type and the item it looks like when nothing says otherwise.
+const KINDS: [(EntityType, Item); 2] = [
+    (EntityType::SNOWBALL, Item::SNOWBALL),
+    (EntityType::EGG, Item::EGG),
+];
+
+/// What a projectile broke against.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Struck {
+    Block,
+    Entity(i32),
+}
+
+#[derive(Debug, Clone)]
+pub struct Thrown {
+    pub id: i32,
+    pub uuid: u128,
+    pub(crate) kind: EntityType,
+    pub(crate) body: Body,
+    pub(crate) yaw: f32,
+    pub(crate) pitch: f32,
+    /// What it looks like.
+    pub stack: Stack,
+    pub owner: Option<u128>,
+    /// The entity ID of the owner, for the spawn packet; 0 if unknown.
+    pub(crate) owner_id: i32,
+    /// `LeftOwner`: it has been clear of its shooter, whom it may now strike.
+    pub(crate) left_owner: bool,
+    /// Ticks lived (`tickCount`).
+    pub(crate) ticks: u32,
+    in_water: bool,
+    /// What it broke against in this tick, for the game.
+    pub(crate) struck: Option<Struck>,
+    pub(crate) needs_sync: bool,
+    pub(crate) removed: bool,
+    /// The saved entity it was read from: what we do not know of is written back.
+    saved: Option<Box<Compound>>,
+}
+
+impl Deref for Thrown {
+    type Target = Body;
+
+    fn deref(&self) -> &Body {
+        &self.body
+    }
+}
+
+impl DerefMut for Thrown {
+    fn deref_mut(&mut self) -> &mut Body {
+        &mut self.body
+    }
+}
+
+/// The type of the entity which the item `item` throws, if it is one of these.
+pub(crate) fn kind_of(item: Item) -> Option<EntityType> {
+    // The three eggs are one `EggItem`, as the tag says.
+    if item_tagged(item, "minecraft:eggs") {
+        return Some(EntityType::EGG);
+    }
+    let found = KINDS.iter().find(|(_, of)| *of == item);
+    found.map(|&(kind, _)| kind)
+}
+
+/// The item which one of `kind` looks like by itself (`getDefaultItem`).
+pub(crate) fn default_item(kind: EntityType) -> Option<Item> {
+    let found = KINDS.iter().find(|(of, _)| *of == kind);
+    found.map(|&(_, item)| item)
+}
+
+impl Thrown {
+    /// One of `kind` at `position`, still.
+    #[must_use]
+    pub fn new(id: i32, uuid: u128, kind: EntityType, position: [f64; 3], stack: Stack) -> Self {
+        Self {
+            id,
+            uuid,
+            kind,
+            body: Body::new(SIZE, SIZE, position, [0.0; 3]),
+            yaw: 0.0,
+            pitch: 0.0,
+            stack,
+            owner: None,
+            owner_id: 0,
+            left_owner: false,
+            ticks: 0,
+            in_water: false,
+            struck: None,
+            needs_sync: false,
+            removed: false,
+            saved: None,
+        }
+    }
+
+    /// Sets it going at `velocity`, turned that way.
+    pub(crate) fn launch(&mut self, velocity: [f64; 3]) {
+        [self.yaw, self.pitch] = facing(velocity);
+        self.velocity = velocity.map(|v| v.clamp(-FASTEST, FASTEST));
+        self.needs_sync = true;
+    }
+
+    /// What it moves by in its next tick: gravity, then the drag of air or water.
+    pub(crate) fn next_movement(&self) -> [f64; 3] {
+        let inertia = match self.in_water {
+            true => WATER_INERTIA,
+            false => AIR_INERTIA,
+        };
+        let [x, y, z] = self.velocity;
+        [x, y - GRAVITY, z].map(|v| v * f64::from(inertia))
+    }
+
+    /// One tick. `min_y` is the lowest height of the dimension.
+    pub(crate) fn tick(&mut self, world: &impl BlockView, min_y: i32, targets: &[Target]) {
+        self.in_water = wet(self.bounds(), world);
+        self.ticks = self.ticks.wrapping_add(1);
+        self.velocity = self.next_movement();
+        let from = self.position;
+        let to = std::array::from_fn(|a| from[a] + self.velocity[a]);
+        let block = clip_collider(world, from, to);
+        let end = match block {
+            Some((_, along)) => std::array::from_fn(|a| from[a] + along * (to[a] - from[a])),
+            None => to,
+        };
+        let met = self.meets(targets, from, end);
+        self.position = met.map_or(end, |(_, at)| at);
+        let [yaw, pitch] = facing(self.velocity);
+        self.yaw = lerp_rotation(self.yaw, yaw);
+        self.pitch = lerp_rotation(self.pitch, pitch);
+        self.left_owner =
+            self.left_owner || clear_of_owner(self.owner, self.bounds(), self.velocity, targets);
+        self.struck = match met {
+            Some((id, _)) => Some(Struck::Entity(id)),
+            None => block.map(|_| Struck::Block),
+        };
+        self.removed |= self.position[1] < f64::from(min_y - 64);
+    }
+
+    /// `getEntityHitResult`: the target whose box, widened by up to 0.3 as the projectile ages,
+    /// is entered first on the way from `from` to `to`, and where.
+    fn meets(&self, targets: &[Target], from: [f64; 3], to: [f64; 3]) -> Option<(i32, [f64; 3])> {
+        let age = i32::try_from(self.ticks).unwrap_or(i32::MAX);
+        let margin = f64::from(((age.saturating_sub(2)) as f32 / 20.0).clamp(0.0, 0.3));
+        let met = targets.iter().filter_map(|target| {
+            let own = !self.left_owner && Some(target.uuid) == self.owner;
+            if own || !target.hittable {
+                return None;
+            }
+            let Bounds { min, max } = target.bounds;
+            let along = enter_box(min.map(|c| c - margin), max.map(|c| c + margin), from, to)?;
+            Some((target.id, along))
+        });
+        let (id, along) = met.min_by(|a, b| a.1.total_cmp(&b.1))?;
+        let at = std::array::from_fn(|a| from[a] + along * (to[a] - from[a]));
+        Some((id, at))
+    }
+}
+
+pub(crate) mod nbt;
+
+#[cfg(test)]
+mod tests;

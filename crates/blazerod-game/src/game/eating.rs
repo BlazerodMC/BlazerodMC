@@ -273,6 +273,10 @@ impl Playing {
             }
             return loaded;
         }
+        if crate::thrown::kind_of(stack.kind.item).is_some() {
+            self.throws = Some(offhand);
+            return false;
+        }
         if stack.kind.item == Item::CROSSBOW {
             return self.use_crossbow(offhand, &stack);
         }

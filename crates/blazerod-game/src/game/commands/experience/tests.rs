@@ -144,3 +144,49 @@ fn a_fifth_level_given_is_heard() {
     });
     assert!(heard);
 }
+
+#[test]
+fn a_level_lost_is_not_heard() {
+    let (mut game, id) = joined();
+    run(&mut game, "xp add p1 6 levels");
+    for _ in 0..101 {
+        game.tick();
+    }
+    game.take_out(id);
+    run(&mut game, "xp add p1 -1 levels");
+    game.tick();
+    let sent = game.take_out(id);
+    let heard = sent.iter().any(|out| {
+        let Out::Packet(bytes) = out else {
+            return false;
+        };
+        matches!(Packet::decode(bytes), Ok(Packet::Sound(_)))
+    });
+    assert!(!heard);
+}
+
+#[test]
+fn a_query_is_not_told_to_the_other_operators() {
+    let (mut game, id) = joined();
+    game.set_command_rules(crate::game::commands::CommandRules {
+        operators: [(1, 2)].into_iter().collect(),
+        ..Default::default()
+    });
+    let chats = |game: &mut Game| {
+        game.tick();
+        let sent = game.take_out(id);
+        let chats = sent.iter().filter(|out| {
+            let Out::Packet(bytes) = out else {
+                return false;
+            };
+            matches!(Packet::decode(bytes), Ok(Packet::SystemChat(_)))
+        });
+        chats.count()
+    };
+    chats(&mut game);
+    run(&mut game, "xp query p1 points");
+    assert_eq!(chats(&mut game), 0);
+    // What changes something is told.
+    run(&mut game, "xp add p1 1");
+    assert_eq!(chats(&mut game), 1);
+}
