@@ -359,5 +359,6 @@ fn a_sword_sweeps_the_cow_beside_and_hearts_fly_off() {
     // `1 + ratio * damage`, without a ratio: one point.
     assert_eq!(health[1], 9.0);
     let packets = received(&mut game, player).join("\n");
-    assert!(packets.contains("LevelParticles"), "{packets}");
+    // The arc of the sweep, then the hearts of the cow which was hit hard.
+    assert_eq!(packets.matches("LevelParticles(").count(), 2, "{packets}");
 }
