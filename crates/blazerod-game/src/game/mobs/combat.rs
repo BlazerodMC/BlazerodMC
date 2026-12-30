@@ -50,6 +50,9 @@ impl Game {
         let Some(full) = mob.hurt(damage, forced) else {
             return false;
         };
+        if by.is_some() {
+            mob.hurt_by_player();
+        }
         let (at, dead, baby) = (mob.position, mob.dead(), mob.baby());
         let (volume, sounds) = (mob.species.volume, mob.species.voices);
         let voice = mob.species.sounds.0.registry.entries;
@@ -100,6 +103,7 @@ impl Game {
         };
         let (at, baby, table) = (mob.position, mob.baby(), mob.species.loot);
         let on_fire = mob.fire > 0;
+        let players_doing = mob.player_kill();
         // A baby drops nothing and gives no experience.
         if !baby {
             let playing = killer.and_then(|by| self.players.get(&by));
@@ -116,7 +120,7 @@ impl Game {
                 ..Context::default()
             };
             self.drop_entity_loot(table, &context, at);
-            if killer.is_some() {
+            if players_doing {
                 // `Animal.getBaseExperienceReward`.
                 let points = 1 + self.entities.random.next_int_bounded(3);
                 self.award_experience(at, [0.0; 3], points);

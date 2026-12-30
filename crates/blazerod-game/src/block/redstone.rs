@@ -2,8 +2,8 @@
 //!
 //! A `towards` is the side of the reader where the block read is, as vanilla passes it: a lever
 //! standing on a block is read from that block with `Up`. A chunk which is not loaded gives no
-//! signal, where vanilla loads it. The sources so far: levers, buttons, blocks of redstone and
-//! wire.
+//! signal, where vanilla loads it. The sources so far: levers, buttons, blocks of redstone,
+//! torches and wire.
 
 use blazerod_data::{BlockState, properties};
 use blazerod_world::ticks::NORMAL_PRIORITY;
@@ -11,6 +11,7 @@ use blazerod_world::ticks::NORMAL_PRIORITY;
 use super::Direction;
 use super::used::Used;
 
+mod torch;
 mod wire;
 use crate::collision::BlockView;
 use crate::loaded_chunks::LoadedChunks;
@@ -39,14 +40,20 @@ fn is_on_switch(state: BlockState) -> bool {
     switch_front(state).is_some() && state.get(properties::POWERED) == Some(true)
 }
 
-/// `getOwnSignal` of a source other than wire.
-fn own_signal(state: BlockState) -> u8 {
+/// `getSignal` of a source other than wire.
+fn own_signal(state: BlockState, towards: Direction) -> u8 {
+    if torch::is_torch(state) {
+        return torch::own_signal(state, towards);
+    }
     let gives = state.block().class() == "PoweredBlock" || is_on_switch(state);
     if gives { MAX_SIGNAL } else { 0 }
 }
 
 /// `getDirectSignal`: what the block gives to the one it powers through (strong power).
 fn direct_signal(state: BlockState, towards: Direction) -> u8 {
+    if torch::is_torch(state) {
+        return torch::direct_signal(state, towards);
+    }
     let gives = is_on_switch(state) && switch_front(state) == Some(towards);
     if gives { MAX_SIGNAL } else { 0 }
 }
@@ -77,7 +84,7 @@ fn signal(view: &impl BlockView, pos: [i32; 3], towards: Direction, wires: bool)
     let own = match wire::is_wire(state) {
         true if wires => wire::signal(view, pos, state, towards),
         true => 0,
-        false => own_signal(state),
+        false => own_signal(state, towards),
     };
     match state.redstone_conductor() {
         true => own.max(direct_signal_to(view, pos, wires)),
@@ -104,6 +111,7 @@ impl LoadedChunks {
         match state.block().class() {
             "RedstoneLampBlock" => self.lamp_changed(pos, state),
             "RedstoneWireBlock" => self.wire_changed(pos, state),
+            "RedstoneTorchBlock" | "RedstoneWallTorchBlock" => self.torch_changed(pos, state),
             _ => {}
         }
     }
@@ -112,6 +120,8 @@ impl LoadedChunks {
     pub(crate) fn signal_placed(&mut self, pos: [i32; 3], state: BlockState, old: BlockState) {
         if state.block() != old.block() && wire::is_wire(state) {
             self.wire_placed(pos, state);
+        } else if torch::is_torch(state) {
+            self.torch_notifies(pos);
         }
     }
 
@@ -155,6 +165,8 @@ impl LoadedChunks {
             self.switch_changed(pos, old);
         } else if wire::is_wire(old) {
             self.wire_removed(pos, old);
+        } else if torch::is_torch(old) {
+            self.torch_notifies(pos);
         }
     }
 }

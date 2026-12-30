@@ -17,6 +17,12 @@ pub const REFERENCE_RADIUS: i32 = 8;
 const MAX_HORIZONTAL: i32 = 30_100_000;
 /// Nor vertically.
 const MAX_VERTICAL: i32 = 4096;
+/// More pieces than a mineshaft can have: its branches fill a square of 190 blocks.
+const MAX_PIECES: usize = 2048;
+/// No part of a mineshaft is further from its room, horizontally.
+const MINESHAFT_REACH: i32 = 128;
+/// A room has at most three doorways on each side.
+const MAX_ENTRANCES: usize = 16;
 
 fn number(compound: &Compound, key: &str) -> Option<i32> {
     Some(match *compound.get(key)? {
@@ -223,6 +229,135 @@ impl Piece {
     }
 }
 
+/// Six numbers within a world, the lower corner first (`BoundingBox.CODEC`).
+fn bounds(tag: Option<&Tag>) -> Option<BoundingBox> {
+    let Some(Tag::IntArray(ints)) = tag else {
+        return None;
+    };
+    let &[x0, y0, z0, x1, y1, z1] = ints.as_slice() else {
+        return None;
+    };
+    let across = [x0, z0, x1, z1].into_iter();
+    let fits = across
+        .map(i32::unsigned_abs)
+        .all(|c| c <= MAX_HORIZONTAL as u32)
+        && [y0, y1]
+            .iter()
+            .all(|c| c.unsigned_abs() <= MAX_VERTICAL as u32)
+        && x0 <= x1
+        && y0 <= y1
+        && z0 <= z1;
+    fits.then_some(BoundingBox {
+        min: [x0, y0, z0],
+        max: [x1, y1, z1],
+    })
+}
+
+/// `Direction.from2DDataValue`.
+fn facing_of(data_2d: i32) -> Facing {
+    [Facing::South, Facing::West, Facing::North, Facing::East]
+        [(data_2d % 4).unsigned_abs() as usize]
+}
+
+/// A piece of a mineshaft, `None` for one which vanilla cannot have made: what it
+/// writes is bounded by its size.
+fn shaft_piece(tag: &Compound) -> Option<Piece> {
+    let Some(Tag::String(id)) = tag.get("id") else {
+        return None;
+    };
+    let id = id.to_string_lossy().to_ascii_lowercase();
+    let held = bounds(tag.get("BB"))?;
+    let size: [i32; 3] = std::array::from_fn(|a| held.max[a] - held.min[a] + 1);
+    let orientation = number(tag, "O").unwrap_or(0);
+    let facing = (orientation != -1).then(|| facing_of(orientation));
+    let oriented = |width, length| facing.map(|facing| facing.across([width, length]));
+    let part = match id.trim_start_matches("minecraft:") {
+        "msroom" => {
+            let fits = facing.is_none()
+                && [size[0], size[2]].iter().all(|s| (8..=13).contains(s))
+                && (5..=10).contains(&size[1]);
+            let entrances = match tag.get("Entrances") {
+                Some(Tag::List(boxes)) if boxes.len() <= MAX_ENTRANCES => boxes
+                    .iter()
+                    .map(|entry| bounds(Some(entry)))
+                    .collect::<Option<Vec<_>>>()?,
+                Some(_) => return None,
+                None => Vec::new(),
+            };
+            let near = |door: &BoundingBox| {
+                (0..3).all(|a| door.min[a] >= held.min[a] - 8 && door.max[a] <= held.max[a] + 8)
+            };
+            (fits && entrances.iter().all(near)).then_some(Shaft::Room { entrances })?
+        }
+        "mscorridor" => {
+            let sections = number(tag, "Num")?;
+            let length = (1..=4).contains(&sections).then(|| sections * 5)?;
+            let [x, z] = oriented(3, length)?;
+            (size == [x, 3, z]).then_some(Shaft::Corridor {
+                rails: flag(tag, "hr"),
+                spiders: flag(tag, "sc"),
+                spawner: flag(tag, "hps"),
+                sections,
+            })?
+        }
+        "mscrossing" => {
+            let two_floored = flag(tag, "tf");
+            let height = if two_floored { 7 } else { 3 };
+            let from = facing_of(number(tag, "D").unwrap_or(0));
+            (facing.is_none() && size == [5, height, 5])
+                .then_some(Shaft::Crossing { from, two_floored })?
+        }
+        "msstairs" => {
+            let [x, z] = oriented(3, 9)?;
+            (size == [x, 8, z]).then_some(Shaft::Stairs)?
+        }
+        _ => return None,
+    };
+    Some(Piece {
+        kind: PieceKind::Mineshaft {
+            mesa: number(tag, "MST") == Some(1),
+            part,
+        },
+        bounds: held,
+        facing,
+        gen_depth: number(tag, "GD").unwrap_or(0),
+        height_position: -1,
+    })
+}
+
+/// The pieces of the mineshaft of `chunk`: its room first, where vanilla puts it, and
+/// the others around it.
+fn shaft_pieces(children: &[Tag], chunk: [i32; 2]) -> Option<Vec<Piece>> {
+    if children.len() > MAX_PIECES {
+        return None;
+    }
+    let pieces = children
+        .iter()
+        .map(|child| match child {
+            Tag::Compound(tag) => shaft_piece(tag),
+            _ => None,
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let room = pieces.first()?;
+    let corner = chunk.map(|c| c.checked_mul(16).and_then(|c| c.checked_add(2)));
+    let start = room.bounds.min;
+    let is_room = matches!(
+        room.kind,
+        PieceKind::Mineshaft {
+            part: Shaft::Room { .. },
+            ..
+        }
+    );
+    let near = |piece: &Piece| {
+        [0, 2].iter().all(|&a| {
+            piece.bounds.min[a] >= start[a] - MINESHAFT_REACH
+                && piece.bounds.max[a] <= start[a] + MINESHAFT_REACH
+        })
+    };
+    let fits = is_room && corner == [Some(start[0]), Some(start[2])] && pieces.iter().all(near);
+    fits.then_some(pieces)
+}
+
 /// Writes a start under the name of its structure (`StructureStart.createTag`).
 pub fn write_start(structures: &mut Compound, name: &str, start: &Start) {
     let mut tag = Compound::new();
@@ -255,22 +390,28 @@ pub fn read_start(
     let Some(Tag::List(children)) = tag.get("Children") else {
         return None;
     };
-    // The structures written are of one piece: more of them would multiply the work.
-    let [Tag::Compound(piece)] = children.as_slice() else {
-        return None;
+    let pieces = if kind == StructureType::Mineshaft {
+        shaft_pieces(children, chunk)?
+    } else {
+        // The other structures written are of one piece: more of them would multiply
+        // the work.
+        let [Tag::Compound(piece)] = children.as_slice() else {
+            return None;
+        };
+        let piece = Piece::from_tag(piece, chunk)?;
+        let expected = match piece.kind {
+            PieceKind::SwampHut { .. } => StructureType::SwampHut,
+            PieceKind::DesertPyramid { .. } => StructureType::DesertPyramid,
+            PieceKind::BuriedTreasure => StructureType::BuriedTreasure,
+            PieceKind::Mineshaft { .. } => StructureType::Mineshaft,
+        };
+        (kind == expected).then(|| vec![piece])?
     };
-    let piece = Piece::from_tag(piece, chunk)?;
-    let expected = match piece.kind {
-        PieceKind::SwampHut { .. } => StructureType::SwampHut,
-        PieceKind::DesertPyramid { .. } => StructureType::DesertPyramid,
-        PieceKind::BuriedTreasure => StructureType::BuriedTreasure,
-        PieceKind::Mineshaft { .. } => StructureType::Mineshaft,
-    };
-    (kind == expected).then(|| Start {
+    Some(Start {
         structure: index,
         chunk,
         references: number(tag, "references").unwrap_or(0),
-        pieces: vec![piece],
+        pieces,
     })
 }
 

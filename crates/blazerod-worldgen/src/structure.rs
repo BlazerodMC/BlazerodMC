@@ -99,7 +99,7 @@ impl StructureType {
     pub fn is_written(self) -> bool {
         matches!(
             self,
-            Self::SwampHut | Self::DesertPyramid | Self::BuriedTreasure
+            Self::SwampHut | Self::DesertPyramid | Self::BuriedTreasure | Self::Mineshaft
         )
     }
 
@@ -133,6 +133,8 @@ pub struct Structure {
     /// The index of its step in `GenerationStep.Decoration`.
     pub step: usize,
     pub terrain_adaptation: TerrainAdjustment,
+    /// The `mineshaft_type` of a mineshaft: the dark wood one of badlands.
+    pub mesa: bool,
 }
 
 /// A structure of a set, as an index in [`Structures::structures`].
@@ -222,7 +224,15 @@ impl Structure {
                 return invalid(format!("unknown spawn override {category}"));
             }
         }
+        let mineshaft = kind == StructureType::Mineshaft;
+        let mesa = match json["mineshaft_type"].as_str() {
+            Some("mesa") if mineshaft => true,
+            Some("normal") if mineshaft => false,
+            _ if !mineshaft => false,
+            _ => return invalid(format!("unknown mineshaft_type {}", json["mineshaft_type"])),
+        };
         Ok(Self {
+            mesa,
             name: name.to_owned(),
             kind,
             biomes: biome_set(&json["biomes"], biomes)?,

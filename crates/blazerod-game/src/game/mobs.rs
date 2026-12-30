@@ -22,7 +22,7 @@ use crate::entity_data::{AIR, FLAGS, HEALTH};
 use crate::inventory::{Slot, read_slot, wire_stack};
 use crate::mob::harm::MAX_AIR;
 use crate::mob::{Mob, Species};
-use crate::player::{ATTRIBUTES, entry};
+use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
 mod combat;
 mod harm;
@@ -110,27 +110,21 @@ pub(super) fn changes(
 
 /// The attributes a client is told of: those of the creature which are synced.
 fn attributes(mob: &Mob, lived: bool) -> Vec<AttributeSnapshot> {
-    let Some(Tag::List(list)) = mob.attributes() else {
-        return Vec::new();
-    };
-    let ids = list.iter().filter_map(|entry| match entry {
-        Tag::Compound(entry) => entry.get("id").and_then(crate::player::identifier),
-        _ => None,
-    });
-    ids.filter_map(|id| {
-        let spec = ATTRIBUTES.iter().find(|spec| spec.name == id.as_str())?;
+    let operations = [
+        Operation::AddValue,
+        Operation::AddMultipliedBase,
+        Operation::AddMultipliedTotal,
+    ];
+    let all = every_entry(mob.attributes()).into_iter();
+    all.filter_map(|(which, (base, modifiers))| {
+        let spec = ATTRIBUTES[which];
         // The speed is only there once the creature has ticked.
         let early = !lived && spec.name == "minecraft:movement_speed";
         if !spec.synced || early {
             return None;
         }
-        let (base, modifiers) = entry(mob.attributes(), spec.name, spec.range.0);
-        let operations = [
-            Operation::AddValue,
-            Operation::AddMultipliedBase,
-            Operation::AddMultipliedTotal,
-        ];
-        let modifiers = modifiers.into_iter();
+        let older = modifiers.len().saturating_sub(MOST_SENT);
+        let modifiers = modifiers.into_iter().skip(older);
         let modifiers = modifiers.map(|(id, operation, amount)| Modifier {
             id,
             amount,

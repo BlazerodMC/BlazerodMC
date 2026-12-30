@@ -308,3 +308,14 @@ fn lava_and_a_wall_over_the_eyes_are_noted() {
     let found = harmed(&mut mob, &world(Block::STONE, 2), 1);
     assert_eq!(found, [(1, harm::Harm::Wall)]);
 }
+
+/// `lastHurtByPlayerMemoryTime`: a hit counts for 100 ticks.
+#[test]
+fn a_hit_of_a_player_counts_for_100_ticks() {
+    let mut mob = cow(0.0);
+    mob.hurt_by_player();
+    ticks(&mut mob, &world(Block::AIR, 0), 99);
+    assert!(mob.player_kill());
+    ticks(&mut mob, &world(Block::AIR, 0), 1);
+    assert!(!mob.player_kill());
+}
