@@ -391,10 +391,13 @@ impl LoadedChunks {
     /// Puts back an entry read elsewhere at the block which has just been written at `pos`,
     /// ticked from now on if it is one which works by itself.
     pub(crate) fn restore_block_entity(&mut self, pos @ [x, y, z]: [i32; 3], entity: Compound) {
-        self.replace_container(pos, entity);
         let block = self
             .get(chunk_of(pos))
             .map(|loaded| loaded.chunk.block(x, y, z).block());
+        if block == Some(Block::COMPARATOR) {
+            self.restore_comparator(pos, &entity);
+        }
+        self.replace_container(pos, entity);
         if block.is_some_and(container::ticks) {
             self.hold(pos);
         }
