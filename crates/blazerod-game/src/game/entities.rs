@@ -506,7 +506,9 @@ impl Game {
             let Some(at) = at else {
                 break;
             };
-            self.settle_falling(at);
+            if !self.explode_tnt(at) {
+                self.settle_falling(at);
+            }
             let (chunks, tickets) = (&self.chunks, &self.tickets);
             self.entities
                 .store
