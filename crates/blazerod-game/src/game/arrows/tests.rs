@@ -1045,3 +1045,191 @@ fn an_instant_effect_of_no_duration_heals_no_creature() {
     run(&mut game, 3);
     assert!(game.entities.store.get::<Mob>(cow).unwrap().health < 10.0);
 }
+
+/// A trident `enchanted` or not in hand, drawn for `ticks`.
+fn trident(mode: GameType, ticks: usize) -> (Game, i32, i32) {
+    let (mut game, id, other) = duel(GameType::Survival);
+    switch(&mut game, id, mode);
+    hold(&mut game, id, 0, "minecraft:trident", None);
+    let input = Input::UseItem {
+        sequence: 1,
+        offhand: false,
+        rotation: [0.0, 0.0],
+    };
+    game.input(id, input).unwrap();
+    run(&mut game, ticks);
+    let release = Input::Action {
+        sequence: 2,
+        action: Kind::ReleaseUseItem,
+        position: BlockPos { x: 0, y: 0, z: 0 },
+        face: 0,
+    };
+    packets(&mut game, id);
+    game.input(id, release).unwrap();
+    (game, id, other)
+}
+
+fn in_hand(game: &mut Game, id: i32) -> Option<Stack> {
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    match &player.inventory_mut().slots[36] {
+        Slot::Stack(stack) => Some(stack.clone()),
+        _ => None,
+    }
+}
+
+#[test]
+fn a_trident_let_go_after_ten_ticks_is_thrown_worn_by_one() {
+    let (mut game, id, _) = trident(GameType::Survival, 9);
+    assert!(game.arrows().is_empty());
+    assert!(in_hand(&mut game, id).is_some());
+
+    let (mut game, id, _) = trident(GameType::Survival, 10);
+    assert!(in_hand(&mut game, id).is_none());
+    let one = game.arrows().iter().next().unwrap();
+    assert_eq!(
+        (one.kind, one.pickup),
+        (EntityType::TRIDENT, Pickup::Allowed)
+    );
+    assert_eq!(one.stack.durability(), Some((1, 250)));
+    assert!((one.velocity[2] - 2.5).abs() < 0.1, "{:?}", one.velocity);
+    assert_eq!(one.owner_id, id);
+    let sound = i32::from(SoundEvent::ITEM_TRIDENT_THROW.id());
+    let sent = packets(&mut game, id);
+    assert!(
+        sent.iter()
+            .any(|packet| matches!(packet, Clientbound::Sound(heard)
+        if heard.sound.registered().unwrap() == sound))
+    );
+
+    // Creative keeps it, unworn, and the thrown one is for creative only.
+    let (mut game, id, _) = trident(GameType::Creative, 10);
+    let kept = in_hand(&mut game, id).unwrap();
+    assert_eq!(kept.durability(), Some((0, 250)));
+    let one = game.arrows().iter().next().unwrap();
+    assert_eq!(one.pickup, Pickup::CreativeOnly);
+}
+
+#[test]
+fn a_trident_about_to_break_or_with_riptide_is_not_drawn() {
+    let worn = |damage: i32| {
+        let mut components = Compound::new();
+        components.insert("minecraft:damage", Tag::Int(damage));
+        components
+    };
+    let mut riptide = Compound::new();
+    let mut levels = Compound::new();
+    levels.insert("minecraft:riptide", Tag::Int(1));
+    riptide.insert("minecraft:enchantments", Tag::Compound(levels));
+    for (components, drawn) in [(worn(248), true), (worn(249), false), (riptide, false)] {
+        let (mut game, id, _) = duel(GameType::Survival);
+        hold(&mut game, id, 0, "minecraft:trident", Some(components));
+        let input = Input::UseItem {
+            sequence: 1,
+            offhand: false,
+            rotation: [0.0, 0.0],
+        };
+        game.input(id, input).unwrap();
+        assert_eq!(game.players[&id].is_using(), drawn);
+    }
+}
+
+/// Eight of harm, once: then it turns off and falls, harmless, and stays in the world.
+#[test]
+fn a_trident_hurts_once_turns_off_and_stays() {
+    let (mut game, id, other) = trident(GameType::Survival, 10);
+    packets(&mut game, id);
+    run(&mut game, 2);
+    assert_eq!(health(&game, other), 12.0);
+    let one = game.arrows().iter().next().unwrap();
+    assert!(
+        one.dealt && one.velocity[2] < 0.0 && one.velocity[2] > -0.1,
+        "{:?}",
+        one.velocity
+    );
+    let sound = i32::from(SoundEvent::ITEM_TRIDENT_HIT.id());
+    let sent = packets(&mut game, id);
+    assert!(
+        sent.iter()
+            .any(|packet| matches!(packet, Clientbound::Sound(heard)
+        if heard.sound.registered().unwrap() == sound))
+    );
+    assert_eq!(game.players[&other].damage.arrows, 0);
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, -20.0];
+    run(&mut game, 40);
+    assert_eq!(health(&game, other), 12.0);
+    let one = game.arrows().iter().next().unwrap();
+    assert!(one.in_ground);
+    assert_eq!(one.stack.kind.item, Item::TRIDENT);
+}
+
+#[test]
+fn a_trident_lands_with_its_own_sound_and_only_its_thrower_takes_it() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    let other = arrive(&mut game, GameType::Survival, 2);
+    advance(&mut game, &[]);
+    for one in [id, other] {
+        game.players.get_mut(&one).unwrap().loading = 0;
+    }
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 30.5];
+    game.players.get_mut(&other).unwrap().player.position = [8.5, FLOOR, 30.5];
+    let line = format!(
+        "summon trident 0.5 {} 5.5 {{Motion:[0.0d,-1.0d,0.0d]}}",
+        FLOOR + 1.0
+    );
+    packets(&mut game, id);
+    game.run_console(&line, true);
+    let arrow = game.arrows().iter().next().unwrap().id;
+    let owner = game.players[&id].uuid;
+    let flying = game.entities.store.get_mut::<Arrow>(arrow).unwrap();
+    (flying.owner, flying.pickup) = (Some(owner), Pickup::Allowed);
+    run(&mut game, 12);
+    let sound = i32::from(SoundEvent::ITEM_TRIDENT_HIT_GROUND.id());
+    let heard = packets(&mut game, id).iter().any(|packet| {
+        matches!(packet, Clientbound::Sound(heard)
+        if heard.sound.registered().unwrap() == sound)
+    });
+    assert!(heard);
+    let at = game.arrows().iter().next().unwrap().position;
+    game.players.get_mut(&other).unwrap().player.position = [at[0], FLOOR, at[2]];
+    run(&mut game, 2);
+    assert_eq!(game.arrows().iter().count(), 1);
+    game.players.get_mut(&other).unwrap().player.position = [8.5, FLOOR, 30.5];
+    game.players.get_mut(&id).unwrap().player.position = [at[0], FLOOR, at[2]];
+    run(&mut game, 2);
+    assert!(game.arrows().is_empty());
+}
+
+#[test]
+fn a_saved_trident_remembers_its_hit_and_glints_if_enchanted() {
+    let mut one = Arrow::new(9, 5, [0.5, FLOOR, 0.5], Stack::plain(Item::TRIDENT, 1));
+    assert_eq!(one.kind, EntityType::TRIDENT);
+    one.dealt = true;
+    let data = one.save();
+    assert_eq!(
+        data.get("id"),
+        Some(&Tag::String("minecraft:trident".into()))
+    );
+    assert!(Arrow::load(9, &data, 1).unwrap().dealt);
+    let (mut game, id) = world(GameType::Survival, &[]);
+    advance(&mut game, &[]);
+    game.players.get_mut(&id).unwrap().loading = 0;
+    for (components, glints) in [
+        ("", false),
+        (
+            ",components:{\"minecraft:enchantments\":{\"minecraft:impaling\":1}}",
+            true,
+        ),
+    ] {
+        packets(&mut game, id);
+        let line = format!(
+            "summon trident 8.5 {} 0.5 {{item:{{id:\"minecraft:trident\",count:1{components}}}}}",
+            FLOOR + 1.0
+        );
+        game.run_console(&line, true);
+        let told = packets(&mut game, id).iter().any(|packet| {
+            matches!(packet, Clientbound::SetEntityData(data)
+            if data.values.contains(&(12, EntityValue::Boolean(true))))
+        });
+        assert_eq!(told, glints);
+    }
+}
