@@ -1,6 +1,6 @@
 //! `EnchantCommand`: an enchantment on what the targets hold in their main hand.
 
-use blazerod_data::synced::{ENCHANTMENT, TAGS};
+use blazerod_data::synced::ENCHANTMENT;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::commands::Bounds;
@@ -14,7 +14,7 @@ use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Selector, Tree, Value};
 use crate::enchantment::{Facts, definition, facts};
 use crate::game::{Game, decorated_name};
-use crate::inventory::{Slot, Stack, hover_name, read_slot, wire_stack};
+use crate::inventory::{Slot, Stack, curse, hover_name, levels, read_slot, wire_stack};
 use crate::mob::Mob;
 
 pub(super) fn register(tree: &mut Tree<Action>, root: usize) {
@@ -57,7 +57,7 @@ impl Enchantment {
     /// those on it is this one or excludes it.
     fn fits(&self, stack: &Stack) -> bool {
         self.facts.supports(stack.kind.item)
-            && on(stack)
+            && levels(stack, "enchantments")
                 .iter()
                 .all(|(other, _)| facts(other).is_none_or(|(id, _)| !self.facts.excludes(id)))
     }
@@ -69,11 +69,12 @@ impl Enchantment {
             .get("description")
             .and_then(|tag| Text::from_nbt(tag).0)
             .unwrap_or_else(|| Text::literal(self.name));
-        let curse = in_tag("minecraft:curse", self.name);
         let style = shown.style_mut();
-        style
-            .color
-            .get_or_insert(if curse { Color::RED } else { Color::GRAY });
+        style.color.get_or_insert(if curse(self.name) {
+            Color::RED
+        } else {
+            Color::GRAY
+        });
         if level != 1 || self.facts.max_level != 1 {
             let number = Text::translatable(format!("enchantment.level.{level}"));
             shown = shown.append(Text::literal(" ")).append(number);
@@ -82,43 +83,18 @@ impl Enchantment {
     }
 }
 
-/// Whether the enchantment `name` is in the tag `tag` of the enchantments.
-fn in_tag(tag: &str, name: &str) -> bool {
-    let mut tags = TAGS
-        .iter()
-        .filter(|tags| tags.registry == ENCHANTMENT.registry.name);
-    let ids = tags.find_map(|tags| tags.tags.iter().find(|(found, _)| *found == tag));
-    let id = ENCHANTMENT.registry.id(name);
-    ids.zip(id).is_some_and(|((_, ids), id)| ids.contains(&id))
-}
-
-/// The enchantments of `stack`, by full name, with their levels.
-fn on(stack: &Stack) -> Vec<(String, Tag)> {
-    let Some(Tag::Compound(levels)) = stack.component("enchantments") else {
-        return Vec::new();
-    };
-    let full = |name: &str| match name.contains(':') {
-        true => name.to_owned(),
-        false => format!("minecraft:{name}"),
-    };
-    let entries = levels.iter();
-    entries
-        .map(|(name, level)| (full(&name.to_string_lossy()), level.clone()))
-        .collect()
-}
-
 /// `ItemStack.enchant`: a level of 0 changes nothing.
 fn enchanted(stack: &Stack, name: &str, level: i32) -> Option<Stack> {
     // Nor does a stack from which the component was taken get one.
     if level <= 0 || stack.patch("enchantments") == Some(None) {
         return None;
     }
-    let mut levels = Compound::new();
-    for (other, level) in on(stack) {
-        levels.insert(other.as_str(), level);
+    let mut all = Compound::new();
+    for (other, level) in levels(stack, "enchantments") {
+        all.insert(other.as_str(), Tag::Int(level));
     }
-    levels.insert(name, Tag::Int(level.min(255)));
-    Some(stack.with_component("enchantments", Some(Tag::Compound(levels))))
+    all.insert(name, Tag::Int(level.min(255)));
+    Some(stack.with_component("enchantments", Some(Tag::Compound(all))))
 }
 
 impl Game {
