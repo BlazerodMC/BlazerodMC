@@ -30,6 +30,7 @@ use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 mod breed;
 mod combat;
 mod effects;
+mod habits;
 mod harm;
 mod interact;
 
@@ -60,6 +61,22 @@ const SLOTS: [(&str, EquipmentSlot); 8] = [
     ("saddle", EquipmentSlot::Saddle),
 ];
 
+impl Game {
+    /// `Entity.playSound` of the creature `id`: nothing from a silent one.
+    fn creature_sound(
+        &mut self,
+        id: i32,
+        at: [f64; 3],
+        sound: i32,
+        source: i32,
+        (volume, pitch): (f32, f32),
+    ) {
+        if !self.mobs().get(id).is_some_and(Mob::silent) {
+            self.play_sound(None, at, sound, source, volume, pitch);
+        }
+    }
+}
+
 /// One field of a creature: its index, its value, and the one it has when just defined.
 type Field = (u8, EntityValue<'static>, EntityValue<'static>);
 
@@ -79,6 +96,7 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     let (particles, ambient) = shown(&mob.effects);
     let ambient = ambient && !mob.effects.is_empty();
     let ages = mob.species.category.ages();
+    let young = ages || mob.species.young_flag;
     let variant = mob.species.variants.as_ref().map(|variants| {
         let rank = |registry: &blazerod_data::synced::SyncedRegistry, name| {
             i32::from(registry.registry.id(name).unwrap_or(0))
@@ -106,7 +124,7 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         )),
         Some((EFFECT_AMBIENT, Boolean(ambient), Boolean(false))),
         Some((MOB_FLAGS, Byte(flags), Byte(0))),
-        ages.then_some((BABY, Boolean(mob.baby()), Boolean(false))),
+        young.then_some((BABY, Boolean(mob.baby()), Boolean(false))),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
     ];
     let variant = variant.into_iter().flatten();
@@ -148,6 +166,10 @@ pub(super) fn attributes(mob: &Mob, lived: bool) -> Vec<AttributeSnapshot> {
         let early = !lived && spec.name == "minecraft:movement_speed";
         if !spec.synced || early {
             return None;
+        }
+        let mut modifiers = modifiers;
+        if spec.name == "minecraft:movement_speed" {
+            modifiers.extend(mob.young_boost());
         }
         let older = modifiers.len().saturating_sub(MOST_SENT);
         let modifiers = modifiers.into_iter().skip(older);
@@ -206,7 +228,7 @@ impl Game {
     /// Makes a creature at `position` as `finalizeSpawn` does: the variant of the biome, a voice,
     /// the bonus on the follow range and the hand, drawn in that order. It is not in the world yet.
     pub(super) fn new_mob(&mut self, species: &'static Species, position: [f64; 3]) -> Mob {
-        self.new_mob_of_pack(species, position, 0)
+        self.new_mob_of_pack(species, position, 0, &mut None)
     }
 
     /// [`Self::new_mob`] for one made after `others` of a pack: `AgeableMobGroupData`.
@@ -215,6 +237,7 @@ impl Game {
         species: &'static Species,
         position: [f64; 3],
         others: u32,
+        young: &mut Option<bool>,
     ) -> Mob {
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
@@ -240,6 +263,10 @@ impl Game {
         let bonus = FOLLOW_SPREAD * (random.next_double() - random.next_double());
         mob.set_spawn_bonus(bonus);
         mob.left_handed = random.next_float() < 0.05;
+        if let Some(spawn) = species.spawn {
+            let special = self.special_difficulty(position);
+            spawn(&mut mob, &mut self.entities.random, special, young);
+        }
         mob
     }
 

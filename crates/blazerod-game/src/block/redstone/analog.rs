@@ -110,9 +110,22 @@ impl LoadedChunks {
         })
     }
 
+    /// The slots a comparator reads. A loot which is not drawn gives none yet: the game is
+    /// asked to draw it, as vanilla does in reading, and the comparator hears of it then.
+    fn compared(&mut self, pos: [i32; 3]) -> Option<&[Slot]> {
+        if self.container(pos).is_none()
+            && self
+                .block_entity(pos)
+                .is_some_and(|entity| entity.get("LootTable").is_some())
+        {
+            self.compared_loot.insert(pos);
+        }
+        self.container(pos)
+    }
+
     fn container_signal(&mut self, pos: [i32; 3], block: Block) -> Option<u8> {
         if container::kind(block).is_some() {
-            let slots = self.container(pos)?;
+            let slots = self.compared(pos)?;
             return filled(0.0, slots).map(|full| signal_of(full, slots.len()));
         }
         // The other containers are not held: what one gives is kept until its entry changes, so
@@ -166,7 +179,7 @@ impl LoadedChunks {
         }
         let (mut full, mut size) = (0.0, 0);
         for at in halves {
-            let slots = self.container(at)?;
+            let slots = self.compared(at)?;
             full = filled(full, slots)?;
             size += slots.len();
         }

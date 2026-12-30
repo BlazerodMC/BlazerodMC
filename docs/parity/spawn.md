@@ -30,7 +30,7 @@
 | SPN-0026 | Maximum cluster size per call (getMaxSpawnClusterSize) and group interruption by isMaxGroupSizeReached | world/level/NaturalSpawner.java spawnCategoryForPosition | #173 | todo | | |
 | SPN-0027 | Spawning forbidden at 24 blocks or less from a player or the world respawn point, and outside chunks that allow entities | world/level/NaturalSpawner.java isRightDistanceToPlayerAndSpawnPoint | #173 | done | | `cows_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap`, `a_pack_may_wander_into_a_chunk_which_does_not_tick` |
 | SPN-0028 | Spawn refused beyond the despawn distance for types without canSpawnFarFromPlayer | world/level/NaturalSpawner.java isValidSpawnPostitionForType | #174 | todo | | |
-| SPN-0029 | Final mob validation: removeWhenFarAway, checkSpawnRules and absence of obstruction | world/level/NaturalSpawner.java isValidPositionForMob | #174 | todo | | |
+| SPN-0029 | Final mob validation: removeWhenFarAway, checkSpawnRules and absence of obstruction | world/level/NaturalSpawner.java isValidPositionForMob | #174 | done |  | `a_monster_takes_no_glass_and_does_not_appear_far` |
 | SPN-0030 | Weighted choice of the mob in the biome or structure list; water_ambient rejected 98% of the time in biomes with reduced spawn (rivers) | world/level/NaturalSpawner.java getRandomSpawnMobAt | #174 | todo | | |
 | SPN-0031 | Nether fortress spawn list when a monster appears on Nether bricks in the structure | world/level/NaturalSpawner.java isInNetherFortressBounds | #174 | todo | | |
 | SPN-0032 | Valid empty spawn block: not a full cube, no redstone source, no fluid, no preventing tag, not dangerous for the type | world/level/NaturalSpawner.java isValidEmptySpawnBlock | #174 | done | | `a_place_needs_grass_two_free_blocks_light_and_nobody_in_it` |
@@ -62,14 +62,14 @@
 | SPN-0058 | Equipment on spawn and despawn through equipment tables (EquipmentTable + drop chances) | world/entity/Mob.java equip | #170 | todo | | |
 | SPN-0059 | Spawn refused if the walk value of the position is negative (PathfinderMob) | world/entity/PathfinderMob.java checkSpawnRules | #171 | todo | | |
 | SPN-0060 | Animal group spawn: from the 2nd one, 5% (or type-specific chance) of babies | world/entity/AgeableMob.java finalizeSpawn | #170 | done | | `the_first_of_a_pack_is_an_adult_and_one_in_twenty_of_the_others_a_baby` |
-| SPN-0061 | Monster darkness rule: random sky light, block light limit and per-dimension light test, thunderstorm | world/entity/monster/Monster.java isDarkEnoughToSpawn | #172 | todo | | |
+| SPN-0061 | Monster darkness rule: random sky light, block light limit and per-dimension light test, thunderstorm | world/entity/monster/Monster.java isDarkEnoughToSpawn | #172 | done | overworld only | `a_monster_wants_the_dark_of_vanillas_draws`, `a_thunderstorm_darkens_the_day_for_the_monsters` |
 | SPN-0062 | Cold variants (stray): sky visible through powder snow except cold underground biomes | world/entity/monster/Monster.java checkColdVariantSpawnRules | #172 | todo | | |
 | SPN-0063 | Surface monsters (husk, parched) requiring visible sky | world/entity/monster/Monster.java checkSurfaceMonstersSpawnRules | #172 | todo | | |
 | SPN-0064 | Slimes: slime chunks below y=40 according to the seed (1/10) and swamps between 50 and 70 according to attribute and light | world/entity/monster/cubemob/Slime.java checkSlimeSpawnRules | #172 | todo | | |
 | SPN-0065 | Random size of slimes/magma cubes according to difficulty, derived health/damage | world/entity/monster/cubemob/AbstractCubeMob.java setSpawnSize | #172 | todo | | |
 | SPN-0066 | Magma cube: dedicated spawn rules and longer jump | world/entity/monster/cubemob/MagmaCube.java checkMagmaCubeSpawnRules | #172 | todo | | |
-| SPN-0067 | Zombie: 5% baby, chicken jockey (5% existing, 5% new) | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | todo | | |
-| SPN-0068 | Zombie: item pickup 55% and ability to break doors 10% × multiplier | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | todo | | |
+| SPN-0067 | Zombie: 5% baby, chicken jockey (5% existing, 5% new) | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | wip | | |
+| SPN-0068 | Zombie: item pickup 55% and ability to break doors 10% × multiplier | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | wip | | |
 | SPN-0069 | Zombie: rare weapons on spawn (sword, spear, shovel) | world/entity/monster/zombie/Zombie.java populateDefaultEquipmentSlots | #173 | todo | | |
 | SPN-0070 | Zombie: random knockback/follow_range bonuses and zombie leader (reinforcements, health) | world/entity/monster/zombie/Zombie.java handleAttributes | #173 | todo | | |
 | SPN-0071 | Halloween pumpkins according to the real date | world/entity/monster/zombie/Zombie.java finalizeSpawn | #173 | todo | | |

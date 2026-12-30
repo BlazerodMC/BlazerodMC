@@ -262,7 +262,7 @@ fn damage_protection(name: &str, level: i32, place: &str, kind: u16) -> f32 {
 }
 
 /// `CombatRules.getDamageAfterAbsorb`, for a source without a weapon: the only kind so far.
-fn after_armor(damage: f32, armor: f32, toughness: f32) -> f32 {
+pub(crate) fn after_armor(damage: f32, armor: f32, toughness: f32) -> f32 {
     let toughness = 2.0 + toughness / 4.0;
     // The armor of an attribute is 30 at most: the bounds cannot cross.
     let kept = (armor - damage / toughness).clamp(armor * 0.2, 20.0);

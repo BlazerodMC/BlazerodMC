@@ -31,7 +31,7 @@ const STATE_DATA: &str = "state_data.bin";
 const STATE_SHAPE: &str = "state_shape.bin";
 const STATE_TURNED: &str = "state_turned.bin";
 
-const FLAGS: [&str; 26] = [
+const FLAGS: [&str; 27] = [
     "propagates_skylight_down",
     "shape_light_occlusion",
     "air",
@@ -219,6 +219,8 @@ fn write_items(
             held.push(id.ok_or("component absent")?);
         }
         held.sort_unstable();
+        let dispense = components.get("minecraft:dispense_behavior");
+        let dispense = dispense.map(text).transpose()?;
         let held: Vec<String> = held
             .iter()
             .map(|id| format!("DataComponentType({id})"))
@@ -248,7 +250,7 @@ fn write_items(
               weapon_damage: {weapon:?}, attack_range: {range}, \
               piercing_weapon: {piercing}, attack_animation: {animation:?}, \
               blocks_attacks: {blocking}, kinetic_weapon: {kinetic}, disable_blocking_seconds: {disables:?}, \
-              components: &[{}], plain: &[{}] }},",
+              dispense: {dispense:?}, components: &[{}], plain: &[{}] }},",
             held.join(", "),
             plain.join(", ")
         )?;

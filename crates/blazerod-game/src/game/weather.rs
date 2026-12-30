@@ -14,7 +14,7 @@ use blazerod_worldgen::climate::Climate;
 use blazerod_worldgen::random::RandomSource;
 
 use super::{Game, Playing, encoded};
-use crate::loaded_chunks::LoadedChunks;
+use crate::loaded_chunks::{LoadedChunk, LoadedChunks};
 
 /// `ServerLevel.RAIN_DELAY`, `RAIN_DURATION`, `THUNDER_DELAY` and `THUNDER_DURATION`, drawn
 /// uniformly between their two ends.
@@ -351,6 +351,13 @@ fn read(data: &Tag) -> Option<WeatherData> {
     })
 }
 
+/// `canSeeSky`: the full light of the sky, at a position of `chunk`.
+pub(super) fn sees_sky(chunk: &LoadedChunk, [x, y, z]: [i32; 3]) -> bool {
+    let section = usize::try_from(((y - chunk.chunk.min_y()) >> 4) + 1);
+    let cell = ((y & 15) << 8 | (z & 15) << 4 | (x & 15)) as usize;
+    !section.is_ok_and(|section| chunk.light.sky_brightness(section, cell) < 15)
+}
+
 /// What falls on `pos` while it rains: it must see the sky with nothing that stops movement
 /// or holds a fluid at or above it. The biome is the one the chunk stores for the block
 /// (`LevelReader.getBiome`). `None` in a chunk which is not loaded.
@@ -364,10 +371,7 @@ pub(super) fn falls_at(
         z: z >> 4,
     })?;
     let min_y = chunk.chunk.min_y();
-    // `canSeeSky`: the full light of the sky.
-    let section = usize::try_from(((y - min_y) >> 4) + 1);
-    let cell = ((y & 15) << 8 | (z & 15) << 4 | (x & 15)) as usize;
-    if section.is_ok_and(|section| chunk.light.sky_brightness(section, cell) < 15) {
+    if !sees_sky(chunk, pos) {
         return None;
     }
     // `MOTION_BLOCKING`: the height above the highest such block.

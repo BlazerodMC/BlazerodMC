@@ -55,7 +55,8 @@ impl Game {
     /// The packs of a new chunk. `false`: nothing was made because the server does not have
     /// what was drawn, and the chunk is left for vanilla to fill.
     fn populate(&mut self, chunk: ChunkPos) -> bool {
-        if !self.game_rules.values.spawn_mobs {
+        // `FlatLevelSource.spawnOriginalMobs` makes none.
+        if !self.game_rules.values.spawn_mobs || self.noise_sea_level.is_none() {
             return true;
         }
         let corner = [chunk.x << 4, chunk.z << 4];
@@ -99,6 +100,7 @@ impl Game {
         let low = start.map(|c| c >> 4 << 4);
         let [mut x, mut z] = start;
         let mut others = 0;
+        let mut young = None;
         for _ in 0..count {
             for _ in 0..ATTEMPTS {
                 let Some(y) = self.top_place([x, z]) else {
@@ -117,13 +119,13 @@ impl Game {
                     let block = position.map(|c| c.floor() as i32);
                     // A refusal here tries the same column again, without a step.
                     if Collider::default().touches(&self.chunks, Mover::default(), bounds)
-                        || !self.on_ground(species, block)
+                        || !self.rule_holds(species, block)
                     {
                         continue;
                     }
                     let yaw = random.next_float() * 360.0;
                     if self.unobstructed(bounds) {
-                        self.add_new(species, position, yaw, others);
+                        self.add_new(species, position, yaw, (others, &mut young));
                         others += 1;
                         success = true;
                     }
