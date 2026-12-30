@@ -352,6 +352,15 @@ without data, and nothing else: vanilla sends no `block_entity_data` for them
 (`BlockEntity.getUpdatePacket`). The other block entities are not sent yet. Placing a stack which
 carries components weighs like a crafted result against `BUILD_BUDGET`.
 
+**Signs and spawners** (`sign.rs`, `chunk_packet.rs`) are sent as vanilla reads their entry, not as
+the file has it: a side of a sign without four lines which can be read is empty, a wrong colour or
+glow is the default one, a field of a spawner which is no number takes its default, and only the
+creature shown next is kept of `SpawnData`. `chunk_packet/vectors.txt` is what vanilla's classes
+send for the same entries. The file is not rewritten. **Deviations**: a text or a creature which
+passes what a client reads (2 MiB as it counts them, 512 levels) is left out, where vanilla sends
+it and the client disconnects; a line this server cannot read (selector, dialog) is sent as the
+file has it; the lines of a sign with `allow_op_features` are not resolved.
+
 **Cauldrons** (`game/cauldrons.rs`, `CauldronInteraction`) take a click of either hand, adventure
 mode included: the three buckets, bottles and water potions, and the washing of dyed leather,
 banners and coloured shulker boxes, each with its level of water. What a cauldron does not take goes

@@ -555,10 +555,15 @@ fn a_template_s_block_entity_keeps_what_it_holds() {
             [-20, 41, 3],
         ),
     ];
-    let mut text = Compound::new();
-    text.insert("color", Tag::String("black".into()));
-    let mut back = Compound::new();
-    back.insert("color", Tag::String("red".into()));
+    let side = |color: &str| {
+        let line = Tag::String("a".into());
+        let mut side = Compound::new();
+        side.insert("messages", Tag::List(vec![line; 4]));
+        side.insert("color", Tag::String(color.into()));
+        side.insert("has_glowing_text", Tag::Byte(0));
+        side
+    };
+    let (text, back) = (side("black"), side("red"));
     let mut saved = region();
     let mut chunks = saved.each_ref().map(proto);
     let mut decoration = Region::new(&mut chunks);
