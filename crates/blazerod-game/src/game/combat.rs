@@ -469,7 +469,7 @@ impl Game {
         let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];
         self.extra_knockback(id, target, knockback, toward, before);
         if sweeps {
-            self.sweep(id, target, weapon, kind, damage, scale, toward);
+            self.sweep(id, target, weapon, kind, (damage, scale), toward);
         }
         if critical {
             self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_CRIT);

@@ -46,8 +46,7 @@ impl Game {
         target: i32,
         weapon: Option<&Stack>,
         kind: u16,
-        damage: f32,
-        scale: f32,
+        (damage, scale): (f32, f32),
         toward: [f64; 2],
     ) {
         let Some(playing) = self.players.get(&id) else {
