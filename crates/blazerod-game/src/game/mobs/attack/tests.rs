@@ -1,6 +1,7 @@
 use blazerod_data::Item;
 use blazerod_nbt::Compound;
 use blazerod_protocol::play::Clientbound as Packet;
+use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::*;
 use crate::game::breaking::tests::hold;
@@ -180,40 +181,51 @@ fn the_hit_of_a_player_is_remembered() {
     assert_eq!(mob(&game, id).hunt.target, Some(player));
 }
 
+/// A game generator whose next number is just under `chance`, or just over it.
+fn drawing(chance: f32, under: bool) -> LegacyRandom {
+    let range = if under {
+        chance - 0.01..chance
+    } else {
+        chance..chance + 0.01
+    };
+    let spread = |n: i64| n.wrapping_mul(0x5851_f42d_4c95_7f2d);
+    let seeds = (0..).map(spread);
+    let seed = seeds
+        .into_iter()
+        .find(|&seed| range.contains(&LegacyRandom::new(seed).next_float()));
+    LegacyRandom::new(seed.unwrap())
+}
+
 /// A burning zombie with nothing in its hand may set on fire whom it strikes, the more the
-/// harder.
+/// harder: three chances in ten for each point of the difficulty where it is.
 #[test]
 fn a_burning_zombie_passes_its_fire_on() {
-    let lit = |difficulty: &str, data: &str, fire: i32| {
+    // The ticks the player burns after one blow of a zombie, with the draw at this number.
+    let lit = |difficulty: &str, data: &str, fire: i32, (chance, under): (f32, bool)| {
         let (mut game, player) = ready();
         let id = summon(&mut game, player, [0.0, 0.0, 3.0], data);
         run(&mut game, &format!("difficulty {difficulty}"));
-        let mut lit = 0;
-        for _ in 0..40 {
-            let playing = game.players.get_mut(&player).unwrap();
-            playing.player.health = 20.0;
-            playing.player.fire_ticks = 0;
-            game.players.get_mut(&player).unwrap().damage.cooldown = 0;
-            change(&mut game, id, |mob| {
-                mob.fire = fire;
-                mob.hunt.blow = Some(player);
-            });
-            game.mob_attacks();
-            let ticks = game.players[&player].player.fire_ticks;
-            // Twice the whole part of the difficulty, in seconds.
-            assert!(ticks == 0 || difficulty != "hard" || ticks == 80, "{ticks}");
-            lit += i32::from(ticks > 0);
-        }
-        lit
+        change(&mut game, id, |mob| {
+            mob.fire = fire;
+            mob.hunt.blow = Some(player);
+        });
+        game.entities.random = drawing(chance, under);
+        game.mob_attacks();
+        let playing = &game.players[&player].player;
+        assert!(playing.health < 20.0);
+        // One who does not burn counts up from below zero.
+        playing.fire_ticks.max(0)
     };
-    // Hard: 2.25 of effective difficulty, so two in three; 80 ticks.
-    let hard = lit("hard", "{NoAI:1b}", 100);
-    assert!((10..40).contains(&hard), "{hard}");
-    assert_eq!(lit("hard", "{NoAI:1b}", 0), 0);
+    let still = "{NoAI:1b}";
+    // Hard: 2.25 of difficulty, twice its whole part in seconds.
+    assert_eq!(lit("hard", still, 100, (0.675, true)), 80);
+    assert_eq!(lit("hard", still, 100, (0.675, false)), 0);
+    // Normal: 1.5.
+    assert_eq!(lit("normal", still, 100, (0.45, true)), 40);
+    assert_eq!(lit("normal", still, 100, (0.45, false)), 0);
+    assert_eq!(lit("hard", still, 0, (0.675, true)), 0);
     let armed = r#"{NoAI:1b,equipment:{mainhand:{id:"minecraft:stick"}}}"#;
-    assert_eq!(lit("hard", armed, 100), 0);
-    let normal = lit("normal", "{NoAI:1b}", 100);
-    assert!(normal < hard, "{normal} {hard}");
+    assert_eq!(lit("hard", armed, 100, (0.675, true)), 0);
 }
 
 /// The blow throws the player back.
@@ -254,24 +266,21 @@ fn a_shield_stops_the_blow_of_a_zombie_ahead() {
         for _ in 0..10 {
             game.tick();
         }
-        // Burning, and hard: a blow which lands would set on fire two times in three.
+        // Burning, and hard, with a draw which sets on fire whom the blow reaches.
         run(&mut game, "difficulty hard");
-        let mut lit = 0;
-        for _ in 0..20 {
-            game.players.get_mut(&player).unwrap().damage.cooldown = 0;
-            change(&mut game, id, |mob| {
-                mob.fire = 100;
-                mob.hunt.blow = Some(player);
-            });
-            game.mob_attacks();
-            lit += i32::from(game.players[&player].player.fire_ticks > 0);
-        }
-        (game.players[&player].player.health, lit)
+        change(&mut game, id, |mob| {
+            mob.fire = 100;
+            mob.hunt.blow = Some(player);
+        });
+        game.entities.random = drawing(0.675, true);
+        game.mob_attacks();
+        let playing = &game.players[&player].player;
+        (playing.health, playing.fire_ticks.max(0))
     };
     // South is where it looks with a yaw of 0.
     assert_eq!(health(0.0), (20.0, 0));
     let (left, lit) = health(180.0);
-    assert!(left < 20.0 && lit > 0, "{left} {lit}");
+    assert!(left < 20.0 && lit == 80, "{left} {lit}");
 }
 
 /// What the creatures are told of a player: whether it can be hunted, and from how far.

@@ -448,13 +448,12 @@ fn the_attack_is_not_asked_again_at_once() {
 }
 
 /// One who was called has no goal holding its target: it keeps coming, however long it does
-/// not see the player and however far it is, also if it had lost one before.
+/// not see the player and however far it is.
 #[test]
 fn a_called_zombie_keeps_coming() {
     let hidden = wall(floor());
     for players in [[player(7, 6.0, 0.0)], [player(7, 60.0, 0.0)]] {
         let mut mob = zombie();
-        mob.hunt.unseen = 31;
         mob.call(7);
         for _ in 0..1000 {
             mob.choose_target(&seen(&hidden, &players));

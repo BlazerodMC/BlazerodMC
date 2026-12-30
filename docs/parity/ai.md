@@ -51,7 +51,7 @@
 | IA-0047 | Disabling of the MOVE/JUMP/LOOK flags when the mob is controlled by a mob passenger or is in a boat (every 5 ticks) | world/entity/Mob.java updateControlFlags | #151 | todo | | |
 | IA-0048 | Home area: radius limiting the movements of goals and brains | world/entity/Mob.java isWithinHome | #154 | todo | | |
 | IA-0049 | Melee attack of a mob: attribute damage + enchantments + weapon bonus, knockback, post-attack effects | world/entity/Mob.java doHurtTarget | #154 | wip | #963 | `game::mobs::attack::tests::a_blow_hurts_by_the_difficulty`, `game::mobs::attack::tests::a_blow_throws_the_player_back`, `game::mobs::attack::tests::a_burning_zombie_passes_its_fire_on` (lacks: enchantments and weapon of the creature, effects after the blow, targets other than players) |
-| IA-0050 | Limited rotation toward a target (lookAt) | world/entity/Mob.java lookAt | #154 | done | #963 | `mob::target::tests::it_strikes_once_a_second_and_raises_its_arms`, `mob::target::tests::a_zombie_walks_to_a_player_and_strikes` |
+| IA-0050 | Limited rotation toward a target (lookAt) | world/entity/Mob.java lookAt | #154 | done | #963 | `mob::target::tests::it_looks_at_its_target` |
 | IA-0051 | Fall height accepted in combat depending on health and difficulty | world/entity/Mob.java getMaxFallDistance | #154 | todo | | |
 | IA-0052 | Pathfinding malus per mob and per PathType, inherited by passengers/mounts | world/entity/Mob.java getPathfindingMalus | #154 | todo | | |
 | IA-0053 | Leashed mob: home area around the holder and walking toward it when within the elastic limit, except when panicking | world/entity/PathfinderMob.java closeRangeLeashBehaviour | #154 | todo | | |

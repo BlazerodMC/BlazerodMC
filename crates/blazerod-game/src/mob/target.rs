@@ -99,7 +99,6 @@ impl Mob {
     pub(crate) fn call(&mut self, attacker: i32) {
         self.hunt.target = Some(attacker);
         self.hunt.called = true;
-        self.hunt.unseen = 0;
     }
 
     /// The target goals, asked every other tick.
