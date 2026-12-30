@@ -255,7 +255,7 @@
 | GEN-0251 | `true` block predicate | reports/registries.json (block_predicate_type) | #201 | done | #584 | `placements_match_vanilla` |
 | GEN-0252 | `unobstructed` block predicate | reports/registries.json (block_predicate_type) | #201 | wip | #584 | always true, as a worldgen region holds no entity; not compared with vanilla, whose check needs a server level |
 | GEN-0253 | `volume_match` block predicate | reports/registries.json (block_predicate_type) | #201 | done | #584 | `placements_match_vanilla` |
-| GEN-0254 | `would_survive` block predicate | reports/registries.json (block_predicate_type) | #201 | done | #629 | plants_match_vanilla |
+| GEN-0254 | `would_survive` block predicate | reports/registries.json (block_predicate_type) | #201 | wip | #629 | plants_match_vanilla (missing: a block whose survival rule is not written is refused) |
 | GEN-0255 | `biased_to_bottom` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
 | GEN-0256 | `constant` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
 | GEN-0257 | `trapezoid` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |

@@ -179,7 +179,7 @@
 | ITM-0175 | `tropical_fish/pattern` component | reports/registries.json (data_component_type) | #81 | todo | | |
 | ITM-0176 | `tropical_fish/pattern_color` component | reports/registries.json (data_component_type) | #81 | todo | | |
 | ITM-0177 | `unbreakable` component | reports/registries.json (data_component_type) | #81 | done | #894 | game::combat::tests::a_weapon_hits_by_its_attributes_and_wears, game::copper::tests::the_axe_breaks_on_its_last_use_and_an_unbreakable_one_stays |
-| ITM-0178 | `use_cooldown` component | reports/registries.json (data_component_type) | #81 | done | #632 | game::eating::tests::a_cooldown_refuses_until_it_ends_and_says_so |
+| ITM-0178 | `use_cooldown` component | reports/registries.json (data_component_type) | #81 | wip | #632 | game::eating::tests::a_cooldown_refuses_until_it_ends_and_says_so (missing: only eating and throwing start a cooldown) |
 | ITM-0179 | `use_effects` component | reports/registries.json (data_component_type) | #81 | todo | | |
 | ITM-0180 | `use_remainder` component | reports/registries.json (data_component_type) | #81 | done | #632 | game::eating::tests::each_consumable_is_eaten_as_vanilla_does, game::eating::tests::the_remainder_of_one_of_a_stack_goes_elsewhere_or_falls |
 | ITM-0181 | `villager/variant` component | reports/registries.json (data_component_type) | #81 | todo | | |
@@ -200,7 +200,7 @@
 | ITM-0196 | `crossbow_charging_sounds` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0197 | `damage` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0198 | `damage_immunity` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
-| ITM-0199 | `damage_protection` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | done | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says |
+| ITM-0199 | `damage_protection` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: creatures wear nothing, so it protects players alone) |
 | ITM-0200 | `equipment_drops` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0201 | `fishing_luck_bonus` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0202 | `fishing_time_reduction` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
@@ -217,7 +217,7 @@
 | ITM-0213 | `projectile_piercing` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0214 | `projectile_spawned` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0215 | `projectile_spread` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
-| ITM-0216 | `repair_with_xp` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | done | #572 | mending_takes_the_points_before_the_player |
+| ITM-0216 | `repair_with_xp` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | wip | #572 | mending_takes_the_points_before_the_player (missing: the enchantment is asked for by the name mending, not by its component) |
 | ITM-0217 | `smash_damage_per_fallen_block` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0218 | `tick` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0219 | `trident_return_acceleration` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
@@ -371,7 +371,7 @@
 | ITM-0367 | `density` enchantment | data/minecraft/enchantment/density.json | #142 | todo | | |
 | ITM-0368 | `depth_strider` enchantment | data/minecraft/enchantment/depth_strider.json | #142 | todo | | |
 | ITM-0369 | `efficiency` enchantment | data/minecraft/enchantment/efficiency.json | #142 | done | #894 | game::breaking::tests::the_speed_follows_the_enchantments_the_water_and_the_ground |
-| ITM-0370 | `feather_falling` enchantment | data/minecraft/enchantment/feather_falling.json | #142 | done | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says |
+| ITM-0370 | `feather_falling` enchantment | data/minecraft/enchantment/feather_falling.json | #142 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: creatures wear nothing, so it protects players alone) |
 | ITM-0371 | `fire_aspect` enchantment | data/minecraft/enchantment/fire_aspect.json | #142 | todo | | |
 | ITM-0372 | `fire_protection` enchantment | data/minecraft/enchantment/fire_protection.json | #142 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: no test of the shorter burning) |
 | ITM-0373 | `flame` enchantment | data/minecraft/enchantment/flame.json | #142 | todo | | |
@@ -390,7 +390,7 @@
 | ITM-0386 | `piercing` enchantment | data/minecraft/enchantment/piercing.json | #143 | todo | | |
 | ITM-0387 | `power` enchantment | data/minecraft/enchantment/power.json | #143 | todo | | |
 | ITM-0388 | `projectile_protection` enchantment | data/minecraft/enchantment/projectile_protection.json | #143 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: no test of it) |
-| ITM-0389 | `protection` enchantment | data/minecraft/enchantment/protection.json | #143 | done | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says |
+| ITM-0389 | `protection` enchantment | data/minecraft/enchantment/protection.json | #143 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: creatures wear nothing, so it protects players alone) |
 | ITM-0390 | `punch` enchantment | data/minecraft/enchantment/punch.json | #143 | todo | | |
 | ITM-0391 | `quick_charge` enchantment | data/minecraft/enchantment/quick_charge.json | #143 | done | #894 | game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound |
 | ITM-0392 | `respiration` enchantment | data/minecraft/enchantment/respiration.json | #143 | done | #894 | game::breathing::tests::respiration_spares_breaths |
@@ -445,7 +445,7 @@
 | ITM-0441 | Mining: tool wear only if the block hardness is non-zero | world/item/Item.java mineBlock | #94 | done | #457 | `what_takes_no_time_and_what_cannot_wear_do_not_wear`, `a_pickaxe_gets_cobblestone_and_wears` |
 | ITM-0442 | Tool forbidden to break in creative (can_destroy_blocks_in_creative) | world/item/Item.java canDestroyBlock | #94 | done | #447 | `what_may_not_be_broken_is_sent_back` |
 | ITM-0443 | Armor stand placement: forbidden from below, rotation in 45° steps, free space required | world/item/ArmorStandItem.java useOn | #92 | todo | | |
-| ITM-0444 | Block placement: canPlace, survival and entity obstruction checks | world/item/BlockItem.java place | #92 | done | #894 | game::place::tests::what_vanilla_refuses_places_nothing_and_resends_the_blocks, game::place::tests::a_spectator_does_not_stand_in_the_way, plants_are_placed_as_vanilla_places_them |
+| ITM-0444 | Block placement: canPlace, survival and entity obstruction checks | world/item/BlockItem.java place | #92 | wip | #894 | game::place::tests::what_vanilla_refuses_places_nothing_and_resends_the_blocks, game::place::tests::a_spectator_does_not_stand_in_the_way, plants_are_placed_as_vanilla_places_them (missing: only players are in the way of a block, not creatures) |
 | ITM-0445 | Edible block item consumed if placement fails | world/item/BlockItem.java useOn | #92 | todo | | |
 | ITM-0446 | Application of state properties (block_state) after placement | world/item/BlockItem.java updateBlockStateFromTag | #92 | todo | | |
 | ITM-0447 | block_entity_data applied only if the type is identical; types reserved for operators | world/item/BlockItem.java updateCustomBlockEntityTag | #92 | todo | | |
@@ -478,7 +478,7 @@
 | ITM-0474 | Dye and ink sacs change a sign's text (color, glow) | world/item/DyeItem.java tryApplyToSign | #93 | done | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
 | ITM-0475 | Wax: copper blocks and signs frozen, double chests synchronized | world/item/HoneycombItem.java useOn | #94 | wip | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up (missing: only chests weather, so wax freezes nothing else) |
 | ITM-0476 | Empty map: creation of a filled map centered on the player | world/item/EmptyMapItem.java use | #93 | todo | | |
-| ITM-0477 | Update of the held map: column sweep, terrain, water depth, ceiling | world/item/MapItem.java update | #95 | done | #859, #873 | map::tests::maps_are_drawn_as_vanilla_draws_them |
+| ITM-0477 | Update of the held map: column sweep, terrain, water depth, ceiling | world/item/MapItem.java update | #95 | wip | #859, #873 | map::tests::maps_are_drawn_as_vanilla_draws_them (missing: the ceiling is always passed as absent) |
 | ITM-0478 | Map enlargement and locking applied after crafting | world/item/MapItem.java onCraftedPostProcess | #95 | todo | | |
 | ITM-0479 | Click on a banner: adding or removing a marker on the map | world/item/MapItem.java useOn | #95 | wip | #873 | (missing: no banner marker) |
 | ITM-0480 | Explorer map: preview of biome outlines | world/item/MapItem.java renderBiomePreviewMap | #95 | done | #932 | `a_wet_pixel_is_drawn_by_how_much_water_is_around_it`, `an_exploration_map_looks_within_its_radius_and_draws_its_surroundings` |
@@ -552,7 +552,7 @@
 | ITM-0548 | Modification of wear by enchantment (unbreaking) | world/item/enchantment/EnchantmentHelper.java processDurabilityChange | #147 | done | | `game::wear::tests::armor_wears_as_in_vanilla` |
 | ITM-0549 | Modification of consumed ammunition (infinity) | world/item/enchantment/EnchantmentHelper.java processAmmoUse | #147 | done | | `game::arrows::tests::infinity_keeps_the_arrow` |
 | ITM-0550 | Modification of block and mob XP by enchantment | world/item/enchantment/EnchantmentHelper.java processBlockExperience | #148 | todo | | |
-| ITM-0551 | Damage immunity and protection by enchantment | world/item/enchantment/EnchantmentHelper.java getDamageProtection | #148 | done | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says, game::hazards::tests::frost_walker_spares_from_magma_and_campfires_but_not_from_fire |
+| ITM-0551 | Damage immunity and protection by enchantment | world/item/enchantment/EnchantmentHelper.java getDamageProtection | #148 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says, game::hazards::tests::frost_walker_spares_from_magma_and_campfires_but_not_from_fire (missing: creatures wear nothing, so it protects players alone) |
 | ITM-0552 | Damage, knockback, armor effectiveness and fall damage modifiers | world/item/enchantment/EnchantmentHelper.java modifyDamage | #148 | todo | | |
 | ITM-0553 | Post-attack effects on the victim and attacker side | world/item/enchantment/EnchantmentHelper.java doPostAttackEffectsWithItemSourceOnBreak | #148 | todo | | |
 | ITM-0554 | Effects triggered on position change and stopped when the equipment changes | world/item/enchantment/EnchantmentHelper.java runLocationChangedEffects | #148 | todo | | |
