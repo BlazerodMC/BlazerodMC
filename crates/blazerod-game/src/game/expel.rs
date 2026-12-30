@@ -106,6 +106,8 @@ impl Playing {
             && !stood
             && self.player.game_mode != GameType::Spectator
             && !self.player.abilities.may_fly
+            // Nor in the spin of Riptide, which carries them up.
+            && self.spin.is_none()
             && only_air(&View::new(terrain.chunks), bounds.min, bounds.max);
     }
 
