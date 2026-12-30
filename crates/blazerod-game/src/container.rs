@@ -128,6 +128,15 @@ pub(crate) fn ticks(block: Block) -> bool {
         || campfire::is_campfire(block)
 }
 
+/// Whether the block entity fills itself from a loot table (`RandomizableContainer`).
+fn takes_loot(block: Block) -> bool {
+    !ticks(block) && block.class() != "ShelfBlock"
+}
+
+fn keeps_name(block: Block) -> bool {
+    campfire::is_campfire(block) || block.class() == "ShelfBlock"
+}
+
 /// Whether the block entity does something each tick.
 pub(crate) fn has_tick(block: Block) -> bool {
     ticks(block) || block == Block::HOPPER
@@ -136,7 +145,7 @@ pub(crate) fn has_tick(block: Block) -> bool {
 /// Whether the items of the container are still to be rolled. A block which ticks ignores
 /// `LootTable`.
 pub(crate) fn awaits_loot(block: Block, entity: &Compound) -> bool {
-    !ticks(block) && entity.get("LootTable").is_some()
+    takes_loot(block) && entity.get("LootTable").is_some()
 }
 
 /// The slots of a container. `None` if it has a loot table: its items are not there yet.
@@ -181,18 +190,18 @@ pub(crate) fn from_components(block: Block, components: &Compound) -> Option<Com
         }
         let name = blazerod_protocol::Identifier::parse(&name).ok()?;
         match name.as_str() {
-            // A campfire keeps its name and its lock as any other component.
-            "minecraft:custom_name" if !campfire::is_campfire(block) => {
+            // A campfire and a shelf keep their name and lock as any other component.
+            "minecraft:custom_name" if !keeps_name(block) => {
                 fields.insert("CustomName", value.clone());
             }
-            "minecraft:lock" if !campfire::is_campfire(block) => {
+            "minecraft:lock" if !keeps_name(block) => {
                 fields.insert("lock", value.clone());
             }
             "minecraft:container" => {
                 fields.insert("Items", contents(value)?);
             }
-            // A furnace and a brewing stand keep it as any other component.
-            "minecraft:container_loot" if !ticks(block) => {
+            // A furnace, a brewing stand and a shelf keep it as any other component.
+            "minecraft:container_loot" if takes_loot(block) => {
                 let Tag::Compound(loot) = value else {
                     return None;
                 };

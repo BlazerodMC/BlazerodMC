@@ -31,6 +31,11 @@ fn place_hit(state: BlockState, click: Click) -> Option<usize> {
     Some((third as usize).min(PLACES - 1))
 }
 
+/// An entry which cannot be read never moves: neither side would save it where it went.
+fn unreadable(slot: &Slot) -> bool {
+    matches!(slot, Slot::Unreadable(_))
+}
+
 impl Game {
     /// False if the click is not for the shelf, and goes on.
     pub(super) fn use_shelf(&mut self, id: i32, click: Click, state: BlockState) -> bool {
@@ -39,7 +44,7 @@ impl Game {
         let Some(playing) = self.players.get(&id) else {
             return false;
         };
-        if playing.player.game_mode == GameType::Spectator || click.offhand {
+        if playing.player.game_mode == GameType::Spectator {
             return false;
         }
         let Some(place) = place_hit(state, click) else {
@@ -63,6 +68,9 @@ impl Game {
         let selected = usize::from(playing.player.selected_slot);
         let kept = playing.player.abilities.instabuild;
         let inventory = playing.player.inventory_mut();
+        if !inventory.may_change(selected) || unreadable(&held[place]) {
+            return true;
+        }
         let hand = std::mem::replace(&mut inventory.slots[selected], Slot::Empty);
         let removed = std::mem::replace(&mut held[place], hand.clone());
         let (gave, took) = (hand != Slot::Empty, removed != Slot::Empty);
@@ -95,9 +103,15 @@ impl Game {
             let Some(playing) = self.players.get_mut(&id) else {
                 return;
             };
-            let first = HOTBAR - (row.len() - part) * PLACES;
+            // States written by hand make rows of five: what has no slot left is passed over.
+            let Some(first) = HOTBAR.checked_sub((row.len() - part) * PLACES) else {
+                continue;
+            };
             let inventory = playing.player.inventory_mut();
             for (slot, on_shelf) in (first..).zip(&mut held) {
+                if !inventory.may_change(slot) || unreadable(on_shelf) {
+                    continue;
+                }
                 if inventory.slots[slot] != Slot::Empty || *on_shelf != Slot::Empty {
                     std::mem::swap(&mut inventory.slots[slot], on_shelf);
                     changed.push(slot);

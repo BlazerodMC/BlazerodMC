@@ -1,5 +1,6 @@
 //! What a player does with shelves.
 
+use blazerod_data::packets::play::clientbound as ids;
 use blazerod_data::properties::{self, Facing, SideChain};
 use blazerod_data::{Block, BlockState, Item};
 use blazerod_nbt::{Compound, Tag};
@@ -14,7 +15,7 @@ use crate::collision::BlockView;
 use crate::entity_data::SHIFT;
 use crate::game::movement::tests::{FLOOR, arrive, packets, world_of};
 use crate::game::place::tests::give;
-use crate::game::{Game, Input};
+use crate::game::{Game, Input, Out};
 use crate::inventory::{Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
@@ -441,8 +442,15 @@ fn a_powered_row_swaps_the_right_end_of_the_hotbar() {
             assert_eq!(hotbar(&game, id)[slot], kept, "{row:?}");
         }
         assert_eq!(sounds(&mut game, id), [(i32::from(swap.id()), 1.0, 1.0)]);
-        // And back.
+        // And back, each slot which changed told at once.
         click(&mut game, id, AT, 2);
+        let set = u8::try_from(ids::CONTAINER_SET_SLOT).unwrap();
+        let told = game.take_out(id);
+        let told = told.iter().filter(|out| match out {
+            Out::Packet(packet) => packet[0] == set,
+            _ => false,
+        });
+        assert_eq!(told.count(), 3 * row.len(), "{row:?}");
         for slot in 0..9 {
             assert_eq!(hotbar(&game, id)[slot], stick(slot), "{row:?}");
         }
@@ -475,12 +483,6 @@ fn a_comparator_behind_reads_which_places_are_taken() {
             Block::STONE.default_state(),
         );
         set(&mut game, behind, comparator);
-        fill(&mut game, AT, items);
-        for _ in 0..4 {
-            game.tick();
-        }
-        assert_eq!(game.chunks.comparator_output(behind), signal, "{items:?}");
-        // From a side, nothing is read.
         let side = [AT[0] + 1, Y, AT[2]];
         set(
             &mut game,
@@ -489,9 +491,12 @@ fn a_comparator_behind_reads_which_places_are_taken() {
         );
         let west = comparator.set(properties::FACING, Facing::West).unwrap();
         set(&mut game, side, west);
+        fill(&mut game, AT, items);
         for _ in 0..4 {
             game.tick();
         }
+        assert_eq!(game.chunks.comparator_output(behind), signal, "{items:?}");
+        // From a side, nothing is read.
         assert_eq!(game.chunks.comparator_output(side), 0, "{items:?}");
     }
 }
@@ -534,4 +539,175 @@ fn no_click_makes_or_loses_an_item() {
     }
     game.tick();
     assert_eq!(total(&mut game), before);
+}
+
+#[test]
+fn a_row_longer_than_the_hotbar_swaps_what_has_a_slot() {
+    for length in [4, 5] {
+        let shelves: Vec<[i32; 3]> = (0..length).map(|i| [4 - i, Y, 1]).collect();
+        let (mut game, id) = player(&shelves);
+        for &at in &shelves {
+            power(&mut game, at, true);
+        }
+        // What a command or a world may write: every one in the middle of a row.
+        for &at in &shelves {
+            let centre = state(&game, at).set(properties::SIDE_CHAIN, SideChain::Center);
+            set(&mut game, at, centre.unwrap());
+        }
+        for &at in &shelves {
+            fill(&mut game, at, [Item::STICK; 3]);
+        }
+        numbered(&mut game, id);
+        let before: i32 = hotbar(&game, id).iter().flatten().map(|s| s.1).sum();
+        // The third shelf from the left walks two to each side.
+        click(&mut game, id, shelves[2], 0);
+        assert_eq!(hotbar(&game, id), [Some((Item::STICK, 1)); 9], "{length}");
+        let held = shelves
+            .iter()
+            .flat_map(|&at| on_shelf(&mut game, at))
+            .flatten();
+        let held: i32 = held.map(|s| s.1).sum();
+        assert_eq!(held, before + 3 * length - 9, "{length}");
+    }
+}
+
+/// An entry of an item which this server does not know.
+fn unknown(slot: i8) -> Slot {
+    let mut entry = Compound::new();
+    entry.insert("Slot", Tag::Byte(slot));
+    entry.insert("id", Tag::String("elsewhere:thing".into()));
+    entry.insert("count", Tag::Int(1));
+    Slot::Unreadable(std::sync::Arc::new(Tag::Compound(entry)))
+}
+
+#[test]
+fn an_entry_which_cannot_be_read_never_moves() {
+    for powered in [false, true] {
+        let (mut game, id) = player(&[AT]);
+        power(&mut game, AT, powered);
+        let mut held = vec![Slot::Empty; 3];
+        held[1] = unknown(1);
+        assert!(game.chunks.set_container(AT, &held) || !held.is_empty());
+        // Of the hotbar: empty against the unreadable, and unreadable against an empty place.
+        let slots = &mut game
+            .players
+            .get_mut(&id)
+            .unwrap()
+            .player
+            .inventory_mut()
+            .slots;
+        let across = if powered { 6 } else { 0 };
+        slots[across] = unknown(5);
+        let selected = &mut game.players.get_mut(&id).unwrap().player.selected_slot;
+        *selected = across as u8;
+        for place in [0, 1] {
+            click(&mut game, id, AT, place);
+        }
+        let slots = &game.players[&id].player.inventory().slots;
+        assert!(slots[across] == unknown(5), "{powered}");
+        let held = game.chunks.container(AT).expect("shelf");
+        assert!(held[1] == unknown(1), "{powered}");
+        assert!(held[0] == Slot::Empty, "{powered}");
+    }
+    // An empty hand or another stack leaves it where it is too.
+    let (mut game, id) = player(&[AT]);
+    let held = [Slot::Empty, unknown(1), Slot::Empty];
+    game.chunks.set_container(AT, &held);
+    hold(&mut game, id, "minecraft:stick", 1);
+    click(&mut game, id, AT, 1);
+    assert!(game.chunks.container(AT).expect("shelf")[1] == unknown(1));
+    assert_eq!(hotbar(&game, id)[0], Some((Item::STICK, 1)));
+}
+
+#[test]
+fn a_shelf_keeps_the_components_of_a_loot_table_and_a_name() {
+    let mut loot = Compound::new();
+    loot.insert(
+        "loot_table",
+        Tag::String("minecraft:chests/simple_dungeon".into()),
+    );
+    for (component, value) in [
+        ("container_loot", Tag::Compound(loot)),
+        ("custom_name", Tag::String("Mine".into())),
+    ] {
+        let (mut game, id) = player(&[]);
+        let under = [AT[0], Y - 1, AT[2]];
+        set(&mut game, under, Block::STONE.default_state());
+        give(
+            &mut game,
+            id,
+            0,
+            "minecraft:oak_shelf",
+            1,
+            vec![(&format!("minecraft:{component}"), value)],
+        );
+        click_at(&mut game, id, under, Direction::Up, [0.5, 1.0, 0.5]);
+        assert_eq!(state(&game, AT).block(), Block::OAK_SHELF, "{component}");
+        let entry = game.chunks.block_entity(AT).expect("entry");
+        assert!(entry.get("components").is_some(), "{component}");
+        assert!(entry.get("LootTable").is_none(), "{component}");
+        assert!(entry.get("CustomName").is_none(), "{component}");
+        // The shelf works.
+        hold(&mut game, id, "minecraft:stick", 1);
+        let front = state(&game, AT).get(properties::FACING).expect("facing");
+        assert_eq!(front, Facing::North);
+        click(&mut game, id, AT, 0);
+        assert_eq!(
+            on_shelf(&mut game, AT)[0],
+            Some((Item::STICK, 1)),
+            "{component}"
+        );
+    }
+}
+
+#[test]
+fn a_loot_table_written_on_a_shelf_is_not_waited_for() {
+    let mut entry = Compound::new();
+    entry.insert(
+        "LootTable",
+        Tag::String("minecraft:chests/simple_dungeon".into()),
+    );
+    assert!(!crate::container::awaits_loot(Block::OAK_SHELF, &entry));
+    assert!(crate::container::awaits_loot(Block::CHEST, &entry));
+}
+
+/// Six shelves side by side, from the left as they are seen.
+fn six() -> Vec<[i32; 3]> {
+    (0..6).map(|i| [5 - i, Y, 1]).collect()
+}
+
+#[test]
+fn two_rows_side_by_side_are_swapped_apart() {
+    let shelves = six();
+    let (mut game, id) = player(&shelves);
+    for &at in &shelves {
+        power(&mut game, at, true);
+    }
+    let row = [SideChain::Left, SideChain::Center, SideChain::Right];
+    let all: Vec<_> = shelves.iter().map(|&at| part(&game, at)).collect();
+    assert_eq!(all, [row, row].concat());
+    numbered(&mut game, id);
+    click(&mut game, id, shelves[2], 0);
+    for &at in &shelves[3..] {
+        assert_eq!(on_shelf(&mut game, at), [None; 3]);
+    }
+    assert!(
+        shelves[..3]
+            .iter()
+            .all(|&at| on_shelf(&mut game, at) != [None; 3])
+    );
+}
+
+#[test]
+fn a_shelf_joins_no_row_which_would_be_too_long() {
+    use SideChain::{Center, Left, Right, Unconnected};
+    let shelves = six();
+    let (mut game, _) = player(&shelves);
+    // Two on the left, one on the right, then the one between them.
+    for i in [0, 1, 3] {
+        power(&mut game, shelves[i], true);
+    }
+    power(&mut game, shelves[2], true);
+    let parts: Vec<_> = shelves[..4].iter().map(|&at| part(&game, at)).collect();
+    assert_eq!(parts, [Left, Center, Right, Unconnected]);
 }
