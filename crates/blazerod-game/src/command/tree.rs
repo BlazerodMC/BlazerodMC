@@ -181,7 +181,8 @@ impl<C> Tree<C> {
                             // `SuggestionProviders.serverOnly`.
                             ArgumentType::Timeline
                             | ArgumentType::TimeMarker
-                            | ArgumentType::Sequence => Some(Suggestions::AskServer),
+                            | ArgumentType::Sequence
+                            | ArgumentType::Modifier => Some(Suggestions::AskServer),
                             _ => None,
                         },
                     },

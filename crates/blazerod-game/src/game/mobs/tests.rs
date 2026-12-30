@@ -6,6 +6,7 @@ use super::*;
 use crate::game::Out;
 use crate::game::entity_files::EntityJob;
 use crate::game::tests::{advance, game, join};
+use crate::inventory::{Slot, Stack};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
@@ -624,4 +625,87 @@ fn only_a_hit_which_does_something_is_remembered() {
     assert!(game.hurt_mob(cows[0], kind("minecraft:drown"), 1.0, None));
     assert!(game.hurt_mob(cows[0], kind("minecraft:player_attack"), 5.0, None));
     assert!(frightened(&game, cows[0]));
+}
+
+/// What a creature sees in the hands of a player is what their inventory holds.
+#[test]
+fn creatures_see_what_a_player_holds() {
+    let (mut game, player) = ready();
+    run(&mut game, "summon cow 4 -60 4 {NoAI:1b}");
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.selected_slot = 3;
+    let held = usize::from(playing.player.selected_slot);
+    let inventory = playing.player.inventory_mut();
+    inventory.slots[held] = Slot::Stack(Stack::plain(blazerod_data::Item::WHEAT, 1));
+    inventory.slots[40] = Slot::Stack(Stack::plain(blazerod_data::Item::STICK, 1));
+    let seen = game.followers();
+    assert_eq!(
+        seen[0].hands,
+        [blazerod_data::Item::WHEAT, blazerod_data::Item::STICK]
+    );
+    assert!(!seen[0].crouching);
+    // The sneak key tells, not the pose: a player who flies with it held stands.
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.body.pose = blazerod_protocol::play::entity::Pose::Crouching;
+    assert!(!game.followers()[0].crouching);
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.body.pose = blazerod_protocol::play::entity::Pose::Standing;
+    let shift = crate::entity_data::SHIFT;
+    playing.body.data.set_flag(shift, true);
+    assert!(game.followers()[0].crouching);
+}
+
+/// The hands of a player whose inventory was not touched since it was read are those of the file.
+#[test]
+fn the_hands_are_those_the_file_holds() {
+    use blazerod_data::Item;
+    let entry = |slot: i32, id: &str| {
+        let mut data = Compound::new();
+        if slot >= 0 {
+            data.insert("Slot", Tag::Byte(slot as i8));
+        }
+        data.insert("id", Tag::String(id.into()));
+        data.insert("count", Tag::Int(1));
+        Tag::Compound(data)
+    };
+    let mut equipment = Compound::new();
+    equipment.insert("offhand", entry(-1, "minecraft:stick"));
+    let mut file = Compound::new();
+    file.insert(
+        "Inventory",
+        Tag::List(vec![
+            entry(2, "minecraft:apple"),
+            entry(2, "minecraft:wheat"),
+            entry(2, "minecraft:not_an_item"),
+            entry(2, "minecraft:air"),
+            entry(3, "minecraft:bread"),
+        ]),
+    );
+    file.insert("equipment", Tag::Compound(equipment));
+    let read = crate::inventory::Inventory::read(&file);
+    let hands = crate::inventory::hands(&file, 2);
+    assert_eq!(hands, [Item::WHEAT, Item::STICK]);
+    for (slot, item) in [(2, hands[0]), (40, hands[1])] {
+        assert!(matches!(&read.slots[slot], Slot::Stack(stack) if stack.kind.item == item));
+    }
+    assert_eq!(crate::inventory::hands(&file, 5)[0], Item::AIR);
+}
+
+/// From the wheat in their hand to the cow at their side.
+#[test]
+fn a_summoned_cow_comes_to_the_wheat_in_hand() {
+    let (mut game, player, _) = facing("");
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.position[2] -= 6.0;
+    let slot = playing.hand_slot(false);
+    playing.player.inventory_mut().slots[slot] =
+        Slot::Stack(Stack::plain(blazerod_data::Item::WHEAT, 1));
+    for _ in 0..300 {
+        game.tick();
+        game.take_out(player);
+    }
+    let from = game.players[&player].player.position;
+    let at = only(&game).position;
+    let away = (at[0] - from[0]).hypot(at[2] - from[2]);
+    assert!(away < 3.0, "{away}");
 }

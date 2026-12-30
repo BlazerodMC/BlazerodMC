@@ -5,7 +5,7 @@
 
 use blazerod_data::{Block, BlockState, Fluid, TEMPLATES, Template};
 
-use super::piece::BoundingBox;
+use super::{decay::Decay, piece::BoundingBox};
 use crate::{
     density::LoadError,
     feature::{Level, Shapes, Voxels},
@@ -88,6 +88,8 @@ pub enum Processor {
     Replace { from: Block, to: BlockState },
     /// `protected_blocks`: nothing replaces a block of these.
     Protected(&'static [u16]),
+    /// The chain of a ruined portal, after its ignored blocks.
+    Portal(Decay),
 }
 
 /// How a template is turned and where (`StructurePlaceSettings`).
@@ -188,6 +190,10 @@ impl Settings<'_> {
                         state = to;
                     }
                 }
+                Processor::Portal(decay) => {
+                    let turn = (self.mirror, self.rotation);
+                    state = decay.apply(region, pos, state, turn)?;
+                }
                 Processor::Protected(tag) => {
                     if tag.contains(&region.block(pos).block().id()) {
                         return None;
@@ -205,7 +211,7 @@ impl Settings<'_> {
     fn processed(
         &self,
         region: &Region<'_>,
-        template: &Template,
+        template: &'static Template,
         palette: &[[u16; 12]],
         turn: usize,
         bounds: Option<BoundingBox>,
@@ -222,7 +228,10 @@ impl Settings<'_> {
             Some(Processed {
                 pos,
                 state: self.apply(region, pos, state, random)?,
-                block_entity: held > 0,
+                held: usize::from(held)
+                    .checked_sub(1)
+                    .and_then(|held| template.held.get(held))
+                    .copied(),
                 loot: None,
                 data: template.data.iter().find(|d| d.0 == at).map(|d| d.1),
             })
@@ -273,7 +282,8 @@ impl Settings<'_> {
 struct Processed {
     pos: [i32; 3],
     state: BlockState,
-    block_entity: bool,
+    /// What its block entity holds, if it has one.
+    held: Option<&'static str>,
     loot: Option<Loot>,
     /// What its block entity holds, as NBT.
     data: Option<&'static [u8]>,
@@ -307,7 +317,7 @@ impl Placer {
     pub fn place(
         &self,
         region: &mut Region<'_>,
-        template: &Template,
+        template: &'static Template,
         settings: &Settings,
         bounds: Option<BoundingBox>,
         random: &mut impl RandomSource,
@@ -322,7 +332,7 @@ impl Placer {
         for Processed {
             pos,
             state: written,
-            block_entity,
+            held,
             loot,
             data,
         } in blocks
@@ -331,15 +341,19 @@ impl Placer {
                 continue;
             }
             let before = region.block(pos);
-            if block_entity || loot.is_some() {
+            if held.is_some() || loot.is_some() {
                 region.set_block(pos, Block::BARRIER.default_state(), CLEARING);
             }
             if !region.set_block(pos, written, CLIENTS) {
                 continue;
             }
             placed.push(pos);
-            if block_entity && written.loot_container() {
-                random.next_long();
+            if let Some(held) = held.filter(|_| written.loot_container()) {
+                let seed = random.next_long();
+                // The loot table of a container of a template, if it has one.
+                if held.starts_with("minecraft:chests/") {
+                    region.set_loot(pos, Loot { table: held, seed });
+                }
             }
             if let Some(loot) = loot {
                 region.set_loot(pos, loot);

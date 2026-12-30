@@ -119,6 +119,8 @@ fn strolled(world: &World, east: f64) -> f64 {
         position: [0.5 + east, 0.0, 0.5],
         eye_height: 1.62,
         alive: true,
+        hands: [blazerod_data::Item::AIR; 2],
+        crouching: false,
     }];
     let mut most: f64 = 0.0;
     for _ in 0..2400 {
@@ -418,6 +420,8 @@ fn only_a_player_within_32_blocks_counts_as_action() {
             position: [0.5 + east, 0.0, 0.5],
             eye_height: 1.62,
             alive: true,
+            hands: [blazerod_data::Item::AIR; 2],
+            crouching: false,
         };
         mob.tick(&floor, &mut Collider::default(), &[player], -64);
         assert_eq!(mob.idle, idle, "{east}");
@@ -599,6 +603,21 @@ fn steered(floor: &World, to: [f64; 3]) -> Mob {
     mob.walk.wanted = Some(to);
     mob.steer(floor, false);
     mob
+}
+
+#[test]
+fn a_cow_walks_at_the_speed_of_its_attribute() {
+    let floor = world(Block::STONE);
+    let mut mob = cow();
+    let mut speed = blazerod_nbt::Compound::new();
+    let id = blazerod_nbt::Tag::String("minecraft:movement_speed".into());
+    speed.insert("id", id);
+    speed.insert("base", blazerod_nbt::Tag::Double(0.5));
+    let list = vec![blazerod_nbt::Tag::Compound(speed)];
+    mob.set_tag("attributes", blazerod_nbt::Tag::List(list));
+    (mob.walk.modifier, mob.walk.wanted) = (2.0, Some([5.5, 0.0, 0.5]));
+    mob.steer(&floor, false);
+    assert_eq!(mob.walk.speed, 1.0);
 }
 
 #[test]
