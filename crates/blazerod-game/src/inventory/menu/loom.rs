@@ -32,6 +32,9 @@ pub(crate) struct Loom {
     /// `banner_pattern` registry. Both are set when an input or the choice changes, so that
     /// nothing is listed again at each tick.
     chosen: Option<(u16, u16)>,
+    /// An input has changed since the window was opened: until then the client is told of
+    /// the button 0, as the data slot of vanilla starts.
+    changed: bool,
     /// A result has been taken since the last [`Inventory::take_woven`].
     taken: bool,
 }
@@ -177,6 +180,7 @@ impl Inventory {
         let Some(loom) = self.loom() else {
             return self.set(GRIDS[LOOM].result, None);
         };
+        loom.changed = true;
         let kept = match selectable.as_slice() {
             [only] => Some((0, *only)),
             all => loom.chosen.and_then(|(_, pattern)| {
@@ -253,9 +257,20 @@ impl Inventory {
         true
     }
 
+    /// A click has been made on `slot`. That on an input of the loom marks its inputs changed
+    /// (`Slot.setChanged`), whether anything moved or not.
+    pub(super) fn touched(&mut self, slot: usize) {
+        if GRIDS[LOOM].cells.contains(&slot)
+            && let Some(loom) = self.loom()
+        {
+            loom.changed = true;
+        }
+    }
+
     /// The data slot: the place of the chosen pattern, -1 for none.
     pub(super) fn chosen_pattern(loom: Loom) -> i16 {
-        loom.chosen.map_or(-1, |(place, _)| place as i16)
+        let none = if loom.changed { -1 } else { 0 };
+        loom.chosen.map_or(none, |(place, _)| place as i16)
     }
 
     /// Whether a result was taken since the last call.
