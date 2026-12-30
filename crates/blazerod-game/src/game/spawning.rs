@@ -12,7 +12,6 @@ use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-mod first;
 mod lists;
 mod place;
 

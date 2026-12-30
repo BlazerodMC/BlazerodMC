@@ -186,11 +186,11 @@ fn a_place_needs_grass_two_free_blocks_light_and_nobody_in_it() {
     };
     assert!(!game.spawns_at(&COW, &other, at));
     let cow = game.new_mob(&COW, [30.5, -60.0, 0.5]);
-    let bounds = spawn_bounds(&COW, [30.5, -60.0, 0.5]);
+    let bounds = spawn_bounds(&COW, at);
     assert!(game.unobstructed(bounds));
     game.add_entity(Entity::from(cow));
     assert!(!game.unobstructed(bounds));
-    assert!(game.unobstructed(spawn_bounds(&COW, [32.5, -60.0, 0.5])));
+    assert!(game.unobstructed(spawn_bounds(&COW, [32, -60, 0])));
 }
 
 #[test]
@@ -242,7 +242,10 @@ fn an_animal_wants_more_light_than_8() {
     let (mut game, _) = on(Block::GRASS_BLOCK);
     for (level, allowed) in [(8, false), (9, true)] {
         under(&mut game, level);
-        assert_eq!(game.on_ground(&COW, [30, -60, 0]), allowed, "{level}");
+        let cows = lists::list(plains(), Category::Creature);
+        let listed = cows.iter().find(|one| one.kind == "minecraft:cow").unwrap();
+        let found = game.spawns_at(&COW, listed, [30, -60, 0]);
+        assert_eq!(found, allowed, "{level}");
     }
 }
 

@@ -271,17 +271,6 @@ impl SavedChunk {
         }
     }
 
-    /// Whether the chunk has its features and not the first animals of `spawn` yet.
-    #[must_use]
-    pub fn awaits_creatures(&self) -> bool {
-        (ChunkStatus::FEATURES..ChunkStatus::SPAWN).contains(&self.status)
-    }
-
-    /// The first animals of the chunk have been made: it is `full`.
-    pub fn set_full(&mut self) {
-        self.status = ChunkStatus::FULL;
-    }
-
     /// Whether the chunk has its features, and whole light would take it to `light`.
     #[must_use]
     pub fn awaits_light(&self) -> bool {

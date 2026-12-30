@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use blazerod_data::WORLDGEN;
 use blazerod_data::synced::WORLDGEN_BIOME;
-use blazerod_worldgen::random::RandomSource;
+use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 use serde_json::Value;
 
 use crate::mob::Category;
@@ -21,7 +21,7 @@ pub(super) struct Listed {
 
 impl Listed {
     /// `count.sample`: a constant draws nothing.
-    pub(super) fn pack(&self, random: &mut impl RandomSource) -> i32 {
+    pub(super) fn pack(&self, random: &mut LegacyRandom) -> i32 {
         let [fewest, most] = self.count;
         if fewest >= most {
             fewest
@@ -33,10 +33,16 @@ impl Listed {
 
 /// The lists of each biome, by its id then by the category.
 static LISTS: LazyLock<Vec<[Vec<Listed>; Category::COUNT]>> = LazyLock::new(|| {
+    let short = |name: &'static str| name.strip_prefix("minecraft:").unwrap_or(name);
+    let biomes = WORLDGEN
+        .iter()
+        .find(|(registry, _)| *registry == "worldgen/biome")
+        .map_or(&[][..], |(_, entries)| entries);
     let names = WORLDGEN_BIOME.registry.entries.iter();
     names
         .map(|name| {
-            let json = json(name);
+            let found = biomes.iter().find(|biome| short(biome.0) == short(name));
+            let json = found.and_then(|(_, json)| serde_json::from_str::<Value>(json).ok());
             Category::ALL.map(|category| {
                 json.as_ref()
                     .map_or_else(Vec::new, |biome| read(biome, category))
@@ -44,40 +50,6 @@ static LISTS: LazyLock<Vec<[Vec<Listed>; Category::COUNT]>> = LazyLock::new(|| {
         })
         .collect()
 });
-
-/// `creature_world_gen_spawn_probability` of each biome, by its id.
-static FIRST: LazyLock<Vec<f32>> = LazyLock::new(|| {
-    let names = WORLDGEN_BIOME.registry.entries.iter();
-    names
-        .map(|name| {
-            let attribute = json(name).and_then(|biome| {
-                biome
-                    .get("attributes")?
-                    .get("minecraft:gameplay/creature_world_gen_spawn_probability")?
-                    .as_f64()
-            });
-            // `DEFAULT_CREATURE_WORLD_GEN_SPAWN_PROBABILITY`.
-            attribute.map_or(0.1, |found| found as f32)
-        })
-        .collect()
-});
-
-/// The chance of each further pack of a new chunk of the biome `biome`.
-pub(super) fn first_probability(biome: u16) -> f32 {
-    FIRST.get(usize::from(biome)).copied().unwrap_or(0.0)
-}
-
-/// What the data says of the biome `name`.
-fn json(name: &str) -> Option<Value> {
-    let short = |name: &'static str| name.strip_prefix("minecraft:").unwrap_or(name);
-    let biomes = WORLDGEN
-        .iter()
-        .find(|(registry, _)| *registry == "worldgen/biome")?
-        .1;
-    let name = name.strip_prefix("minecraft:").unwrap_or(name);
-    let found = biomes.iter().find(|biome| short(biome.0) == name)?;
-    serde_json::from_str(found.1).ok()
-}
 
 /// The list of `category` in the biome written `biome`.
 fn read(biome: &Value, category: Category) -> Vec<Listed> {
@@ -118,7 +90,7 @@ pub(super) fn list(biome: u16, category: Category) -> &'static [Listed] {
 
 /// `WeightedList.getRandom`: an entry with the chance of its weight. An empty list draws
 /// nothing.
-pub(super) fn pick<'a>(list: &'a [Listed], random: &mut impl RandomSource) -> Option<&'a Listed> {
+pub(super) fn pick<'a>(list: &'a [Listed], random: &mut LegacyRandom) -> Option<&'a Listed> {
     let total: i32 = list.iter().map(|entry| entry.weight).sum();
     if total <= 0 {
         return None;
