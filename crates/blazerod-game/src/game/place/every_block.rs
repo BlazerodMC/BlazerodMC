@@ -30,10 +30,6 @@ const REFUSED: &[(&str, &str)] = &[
          poplar_sign poplar_hanging_sign",
     ),
     (
-        "rails have no shapes",
-        "rail powered_rail detector_rail activator_rail",
-    ),
-    (
         "concrete powder does not harden",
         "white_concrete_powder orange_concrete_powder magenta_concrete_powder \
          light_blue_concrete_powder yellow_concrete_powder lime_concrete_powder \

@@ -54,6 +54,7 @@ pub(super) fn survives<V: BlockView>(
             held(facing()?.opposite(), FULL)?
         }
         "DoorBlock" => held(Direction::Down, FULL)?,
+        "BaseRailBlock" => held(Direction::Down, RIGID)?,
         "LanternBlock" => {
             let hanging = state.get(properties::HANGING) == Some(true);
             let towards = if hanging {
