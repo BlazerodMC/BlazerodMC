@@ -126,7 +126,8 @@ impl Game {
                 let told = !matches!(change, Change::Get);
                 // How far the size moves, the value set, or the size read.
                 let result = match (change, asked) {
-                    (Change::Add, Some(&Value::Double(more))) => more as i32,
+                    // The difference of the two sizes, which rounding can bring under `more`.
+                    (Change::Add, Some(&Value::Double(more))) => ((before + more) - before) as i32,
                     (Change::Set, Some(&Value::Double(size))) => (size - before) as i32,
                     (Change::DamageAmount | Change::DamageBuffer, Some(&Value::Float(set))) => {
                         set as i32

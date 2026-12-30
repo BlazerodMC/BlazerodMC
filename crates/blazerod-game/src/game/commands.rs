@@ -85,6 +85,8 @@ pub struct CommandRules {
     pub chat_spam_threshold_seconds: i32,
     /// `enforceSecureProfile`: online mode with `enforce-secure-profile`.
     pub enforces_secure_profile: bool,
+    /// `force-gamemode`: `defaultgamemode` changes the mode of who plays too.
+    pub forced_game_mode: bool,
     /// Whether the keys of Mojang's services are known, without which no profile key can
     /// be checked, and none is required. Shared with what reads them, which may succeed
     /// at any time.
@@ -98,6 +100,7 @@ impl Default for CommandRules {
             spam_threshold_seconds: 10,
             chat_spam_threshold_seconds: 10,
             enforces_secure_profile: false,
+            forced_game_mode: false,
             profile_keys_known: Arc::default(),
         }
     }
@@ -388,7 +391,8 @@ pub struct ConsoleOutput {
     /// The answer of the console or of RCON comes later: the number of the
     /// [`LocateJob`] it waits for.
     pub later: Option<u64>,
-    /// The number the last command which ran gave back, `None` when it failed.
+    /// The number the last command which ran gave back, `None` when it failed, and until
+    /// a `locate` has found.
     pub result: Option<i32>,
 }
 
@@ -726,7 +730,9 @@ impl Game {
                 }
             }
             Some(Action::Help) => {
-                for usage in TREE.smart_usage(Tree::<Action>::ROOT, source.level) {
+                let usages = TREE.smart_usage(Tree::<Action>::ROOT, source.level);
+                output.result = Some(admin::count(usages.len()));
+                for usage in usages {
                     self.reply(source, &Text::literal(format!("/{usage}")), output);
                 }
             }
