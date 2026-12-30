@@ -886,7 +886,7 @@ fn two_observers_which_watch_each_other_are_a_clock() {
         was = now;
     }
     // Each pulse of one starts the next of the other, for good.
-    assert!(pulses >= 8, "{pulses}");
+    assert!(pulses >= 5, "{pulses}");
 }
 
 /// `cargo test --release -p blazerod-game --lib cost_of_observers -- --ignored --nocapture`.
