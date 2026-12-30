@@ -100,7 +100,8 @@ fn random(seed: i64, chunk: [i32; 2]) -> WorldgenRandom {
 fn lay_out(pools: &Pools, config: &Config, seed: i64, chunk: [i32; 2]) -> (Layout, i32) {
     let mut random = random(seed, chunk);
     let position = [chunk[0] * 16, 0, chunk[1] * 16];
-    let layout = assemble(pools, config, position, WORLD, &mut random, ground).unwrap();
+    let all = |_| true;
+    let layout = assemble(pools, config, position, WORLD, &mut random, ground, all).unwrap();
     (layout, random.next_int())
 }
 
@@ -160,7 +161,9 @@ fn other_settings_are_followed_as_vanilla_follows_them() {
         let chunk = [number(3) as i32, number(4) as i32];
         let mut random = random(number(2), chunk);
         let position = [chunk[0] * 16, small(5), chunk[1] * 16];
-        let layout = assemble(pools, &config, position, WORLD, &mut random, ground);
+        let layout = assemble(pools, &config, position, WORLD, &mut random, ground, |_| {
+            true
+        });
         let text = layout.as_ref().map(|layout| written(pools, layout));
         let (heights, tries) = layout
             .as_ref()
@@ -182,7 +185,9 @@ fn a_layout_stops_at_the_most_pieces_and_tries() {
     let within = |pieces, tries| {
         let limits = Limits { pieces, tries };
         let random = &mut random(1, [0, 0]);
-        assemble_within(limits, &pools, &config, [0; 3], WORLD, random, ground).unwrap()
+        let all = |_| true;
+        let (position, at) = ([0; 3], WORLD);
+        assemble_within(limits, &pools, &config, position, at, random, ground, all).unwrap()
     };
     let whole = within(MAX_PIECES, MAX_TRIES);
     let all = (whole.pieces.len(), whole.cost.tries);
@@ -309,7 +314,7 @@ fn joined_pieces_stay_within_the_padding() {
             ..plains.clone()
         };
         let random = &mut random(seed, [0, 0]);
-        assemble(&pools, &config, [0; 3], WORLD, random, ground)
+        assemble(&pools, &config, [0; 3], WORLD, random, ground, |_| true)
     };
     let low = |layout: &Layout| layout.pieces.iter().map(|p| p.bounds.min[1]).min();
     let high = |layout: &Layout| layout.pieces.iter().map(|p| p.bounds.max[1]).max();

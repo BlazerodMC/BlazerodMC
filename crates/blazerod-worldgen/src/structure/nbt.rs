@@ -5,7 +5,7 @@
 use blazerod_nbt::{Compound, Tag};
 
 use super::{
-    BoundingBox, Facing, Piece, PieceKind, Portal, Shaft, Site, Start, StructureType,
+    BoundingBox, Facing, Piece, PieceKind, Portal, Shaft, Site, Start, StructureType, jigsaw,
     piece::{
         HUT_SIZE, PYRAMID_SIZE, igloo, igloo::Igloo, ocean_ruin, ocean_ruin::Ruin, shipwreck::Wreck,
     },
@@ -76,6 +76,7 @@ impl PieceKind {
             Self::Shipwreck(_) => "minecraft:shipwreck",
             Self::OceanRuin(_) => "minecraft:orp",
             Self::Igloo(_) => "minecraft:iglu",
+            Self::Jigsaw(_) => "minecraft:jigsaw",
             Self::RuinedPortal(_) => "minecraft:rupo",
             Self::Mineshaft { part, .. } => match part {
                 Shaft::Room { .. } => "minecraft:msroom",
@@ -96,6 +97,7 @@ impl PieceKind {
             | Self::Shipwreck(_)
             | Self::OceanRuin(_)
             | Self::Igloo(_)
+            | Self::Jigsaw(_)
             | Self::RuinedPortal(_) => None,
         }
     }
@@ -387,6 +389,10 @@ impl Piece {
         let orientation = self.facing.map_or(-1, Facing::data_2d);
         tag.insert("O", Tag::Int(orientation));
         tag.insert("GD", Tag::Int(self.gen_depth));
+        if let PieceKind::Jigsaw(part) = &self.kind {
+            jigsaw::write(&mut tag, part);
+            return tag;
+        }
         if let PieceKind::Mineshaft { mesa, part } = &self.kind {
             shaft_tags(&mut tag, *mesa, part);
             return tag;
@@ -426,6 +432,7 @@ impl Piece {
             | PieceKind::Shipwreck(_)
             | PieceKind::OceanRuin(_)
             | PieceKind::Igloo(_)
+            | PieceKind::Jigsaw(_)
             | PieceKind::RuinedPortal(_) => {}
             PieceKind::SwampHut { witch, cat } => {
                 flag("Witch", witch);
@@ -679,6 +686,8 @@ pub fn read_start(
         ruin_pieces(children, chunk)?
     } else if kind == StructureType::Igloo {
         igloo_pieces(children, chunk)?
+    } else if kind == StructureType::Jigsaw {
+        jigsaw::read_pieces(children)?
     } else {
         // The other structures written are of one piece: more of them would multiply
         // the work.
@@ -695,6 +704,7 @@ pub fn read_start(
             PieceKind::Igloo(_) => StructureType::Igloo,
             PieceKind::RuinedPortal(_) => StructureType::RuinedPortal,
             PieceKind::Mineshaft { .. } => StructureType::Mineshaft,
+            PieceKind::Jigsaw(_) => StructureType::Jigsaw,
         };
         (kind == expected).then(|| vec![piece])?
     };
