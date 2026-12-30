@@ -95,9 +95,9 @@ pub(crate) fn plate_signal(state: BlockState) -> Option<u8> {
     }
 }
 
-/// A target and a daylight detector give the `power` of their state to every side.
+/// A target gives the `power` of its state to every side.
 fn keeps_its_power(state: BlockState) -> bool {
-    matches!(state.block(), Block::TARGET | Block::DAYLIGHT_DETECTOR)
+    state.block() == Block::TARGET
 }
 
 /// `getSignal` of a source other than wire.

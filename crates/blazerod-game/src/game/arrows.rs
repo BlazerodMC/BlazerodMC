@@ -289,7 +289,6 @@ impl Game {
         }
     }
 
-    /// `AbstractArrow.onHitEntity`, for the arrows which met someone in this tick.
     /// What the arrows have struck which a hit changes.
     pub(super) fn tell_arrow_hits(&mut self) {
         if self.arrows().is_empty() {
@@ -309,6 +308,7 @@ impl Game {
         }
     }
 
+    /// `AbstractArrow.onHitEntity`, for the arrows which met someone in this tick.
     pub(super) fn strike_with_arrows(&mut self) {
         if self.arrows().is_empty() {
             return;
