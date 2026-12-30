@@ -71,18 +71,13 @@ impl LoadedChunks {
         let Some(loaded) = self.get(chunk) else {
             return;
         };
-        let saved = loaded.saved();
-        let Some(Tag::List(entities)) = saved.and_then(|saved| saved.kept.get("block_entities"))
-        else {
+        let Some(saved) = loaded.saved() else {
             return;
         };
         let height = loaded.chunk.sections().len() as i32 * 16;
         let min = loaded.chunk.min_y();
         let mut held = Comparators::default();
-        for entity in entities {
-            let Tag::Compound(entity) = entity else {
-                continue;
-            };
+        for entity in saved.block_entities() {
             let get = |key| number(entity.get(key)?).map(|c| c as i32);
             let (Some(x), Some(y), Some(z)) = (get("x"), get("y"), get("z")) else {
                 continue;
