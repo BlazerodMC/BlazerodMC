@@ -77,8 +77,8 @@
 | IA-0073 | Panic: flight within 5×4 after panic-inducing damage; when on fire, search for water within 5 blocks | world/entity/ai/goal/PanicGoal.java canUse | #159 | todo | | |
 | IA-0074 | Fleeing a feared entity (16×7), faster within less than 7 blocks | world/entity/ai/goal/AvoidEntityGoal.java tick | #158 | todo | | |
 | IA-0075 | Floating in water and lava (jump) | world/entity/ai/goal/FloatGoal.java canUse | #158 | done | | `mob::goals::tests::a_cow_swims_up_and_stays_at_the_surface` |
-| IA-0076 | Random strolling: interval, inhibited after 100 ticks without action | world/entity/ai/goal/RandomStrollGoal.java canUse | #159 | todo | | |
-| IA-0077 | Water-avoiding strolling (solid ground preferred) and flying variant toward trees | world/entity/ai/goal/WaterAvoidingRandomStrollGoal.java getPosition | #160 | todo | | |
+| IA-0076 | Random strolling: interval, inhibited after 100 ticks without action | world/entity/ai/goal/RandomStrollGoal.java canUse | #159 | wip | | |
+| IA-0077 | Water-avoiding strolling (solid ground preferred) and flying variant toward trees | world/entity/ai/goal/WaterAvoidingRandomStrollGoal.java getPosition | #160 | wip | | |
 | IA-0078 | Random swimming for fish/aquatic creatures | world/entity/ai/goal/RandomSwimmingGoal.java getPosition | #159 | todo | | |
 | IA-0079 | Looking at the nearby player (40-79 ticks) and random look (2%) | world/entity/ai/goal/LookAtPlayerGoal.java canUse | #159 | wip | | |
 | IA-0080 | Following food held by a player, with a 100-tick calm-down delay and getting spooked if the player moves | world/entity/ai/goal/TemptGoal.java canContinueToUse | #160 | todo | | |
@@ -121,7 +121,7 @@
 | IA-0117 | Horse rears randomly when idle | world/entity/ai/goal/RandomStandGoal.java canUse | #159 | todo | | |
 | IA-0118 | Wolf begs (tilts its head) in front of a player holding meat/bone | world/entity/ai/goal/BegGoal.java canUse | #158 | todo | | |
 | IA-0119 | Raiders join the raid and recruit the others | world/entity/ai/goal/PathfindToRaidGoal.java tick | #159 | todo | | |
-| IA-0120 | MoveControl: max rotation 90°/tick, jump if step higher than step_height or low obstacle | world/entity/ai/control/MoveControl.java tick | #158 | todo | | |
+| IA-0120 | MoveControl: max rotation 90°/tick, jump if step higher than step_height or low obstacle | world/entity/ai/control/MoveControl.java tick | #158 | done | | `mob::walk::tests::a_cow_jumps_up_a_step_on_its_way` |
 | IA-0121 | MoveControl: sideways movement (strafe) cancelled if the targeted cell is not walkable | world/entity/ai/control/MoveControl.java tick | #158 | todo | | |
 | IA-0122 | LookControl: max rotation speeds, pitch reset, clamping of the head to the body while navigating | world/entity/ai/control/StandardLookControl.java tick | #158 | todo | | |
 | IA-0123 | Body rotation: follows the head beyond 75°, realigns after 10 ticks of stable head | world/entity/ai/control/BodyRotationControl.java clientTick | #157 | todo | | |
@@ -132,29 +132,29 @@
 | IA-0128 | Random positions: 10 attempts weighted by walk target value, direction toward/away from a point | world/entity/ai/util/RandomPos.java generateRandomPos | #162 | todo | | |
 | IA-0129 | Ground positions: rejected if outside the home area, water, unstable or malus cell, moved out of solid blocks | world/entity/ai/util/LandRandomPos.java generateRandomPosTowardDirection | #162 | todo | | |
 | IA-0130 | Air/water and hover positions for flyers | world/entity/ai/util/HoverRandomPos.java getPos | #162 | todo | | |
-| IA-0131 | Search limit: max length = max(follow_range, 16), visited nodes = length × 16 | world/entity/ai/navigation/PathNavigation.java updatePathfinderMaxVisitedNodes | #161 | todo | | |
+| IA-0131 | Search limit: max length = max(follow_range, 16), visited nodes = length × 16 | world/entity/ai/navigation/PathNavigation.java updatePathfinderMaxVisitedNodes | #161 | wip | | |
 | IA-0132 | Path recomputation at most every 20 ticks after a block change near the route | world/entity/ai/navigation/PathNavigation.java recomputePath/shouldRecomputePath | #161 | todo | | |
-| IA-0133 | Path following: distance to the node depending on width, corner cutting except fire/door | world/entity/ai/navigation/PathNavigation.java followThePath | #161 | todo | | |
-| IA-0134 | Stuck detection (100 ticks) and per-node expiration (3× estimated time) | world/entity/ai/navigation/PathNavigation.java doStuckDetection | #161 | todo | | |
+| IA-0133 | Path following: distance to the node depending on width, corner cutting except fire/door | world/entity/ai/navigation/PathNavigation.java followThePath | #161 | wip | | |
+| IA-0134 | Stuck detection (100 ticks) and per-node expiration (3× estimated time) | world/entity/ai/navigation/PathNavigation.java doStuckDetection | #161 | done | | `mob::walk::tests::a_cow_which_gets_nowhere_gives_its_way_up` |
 | IA-0135 | Cauldrons: nodes raised by one block | world/entity/ai/navigation/PathNavigation.java trimPath | #161 | todo | | |
-| IA-0136 | Path types with default malus (water 8, fire 16, dangerous neighbor 8, breach 4, sticky 8, blocked -1) | world/level/pathfinder/PathType.java | #167 | todo | | |
-| IA-0137 | Classification of a block into a path type by tags, fluid, fire, doors (wooden/iron/open), fences, walls, fence gates | world/level/pathfinder/WalkNodeEvaluator.java getPathTypeFromState | #167 | todo | | |
-| IA-0138 | Open cell above the ground: type inherited from the block below and the neighbors (damage, fire/lava, water edge) | world/level/pathfinder/WalkNodeEvaluator.java getPathTypeStatic/checkNeighbourBlocks | #167 | todo | | |
-| IA-0139 | Path type over the mob's box: fence/rail priority, maximum malus, case of large mobs near danger | world/level/pathfinder/WalkNodeEvaluator.java getPathTypeOfMob | #167 | todo | | |
-| IA-0140 | Walkable neighbors: 4 cardinals + diagonals with corner rules (doors, large mobs, posts) | world/level/pathfinder/WalkNodeEvaluator.java getNeighbors/isDiagonalValid | #167 | todo | | |
-| IA-0141 | One-block jump (height max(1.125, step)) with a collision test for narrow mobs | world/level/pathfinder/WalkNodeEvaluator.java tryJumpOn | #167 | todo | | |
-| IA-0142 | Fall limited to the mob's max fall height; going down underwater for mobs that do not float | world/level/pathfinder/WalkNodeEvaluator.java tryFindFirstGroundNodeBelow | #167 | todo | | |
+| IA-0136 | Path types with default malus (water 8, fire 16, dangerous neighbor 8, breach 4, sticky 8, blocked -1) | world/level/pathfinder/PathType.java | #167 | wip | | |
+| IA-0137 | Classification of a block into a path type by tags, fluid, fire, doors (wooden/iron/open), fences, walls, fence gates | world/level/pathfinder/WalkNodeEvaluator.java getPathTypeFromState | #167 | wip | | |
+| IA-0138 | Open cell above the ground: type inherited from the block below and the neighbors (damage, fire/lava, water edge) | world/level/pathfinder/WalkNodeEvaluator.java getPathTypeStatic/checkNeighbourBlocks | #167 | done | | `mob::path::tests::each_block_is_of_its_kind` |
+| IA-0139 | Path type over the mob's box: fence/rail priority, maximum malus, case of large mobs near danger | world/level/pathfinder/WalkNodeEvaluator.java getPathTypeOfMob | #167 | wip | | |
+| IA-0140 | Walkable neighbors: 4 cardinals + diagonals with corner rules (doors, large mobs, posts) | world/level/pathfinder/WalkNodeEvaluator.java getNeighbors/isDiagonalValid | #167 | done | | `mob::path::tests::a_diagonal_does_not_cut_a_corner` |
+| IA-0141 | One-block jump (height max(1.125, step)) with a collision test for narrow mobs | world/level/pathfinder/WalkNodeEvaluator.java tryJumpOn | #167 | done | | `mob::path::tests::a_wall_is_gone_around_and_a_step_climbed` |
+| IA-0142 | Fall limited to the mob's max fall height; going down underwater for mobs that do not float | world/level/pathfinder/WalkNodeEvaluator.java tryFindFirstGroundNodeBelow | #167 | wip | | |
 | IA-0143 | Partial passage: fences and closed doors tested by swept collision | world/level/pathfinder/WalkNodeEvaluator.java canReachWithoutCollision | #167 | todo | | |
 | IA-0144 | Doors: opening, passing, floating, walking over fences configurable per mob | world/level/pathfinder/NodeEvaluator.java | #167 | todo | | |
-| IA-0145 | Start node depending on position on the ground, in water or corners of the box | world/level/pathfinder/WalkNodeEvaluator.java getStart | #167 | todo | | |
-| IA-0146 | A*: heuristic ×1.5, cost = distance + malus, stop at reachRange (Manhattan), limit on visited nodes and on length | world/level/pathfinder/PathFinder.java findPath | #167 | todo | | |
-| IA-0147 | Partial path toward the best target when none is reached (choice among several targets) | world/level/pathfinder/PathFinder.java findPath/reconstructPath | #167 | todo | | |
-| IA-0148 | Binary heap extraction order (cost ties) reproducing the same paths | world/level/pathfinder/BinaryHeap.java | #167 | todo | | |
+| IA-0145 | Start node depending on position on the ground, in water or corners of the box | world/level/pathfinder/WalkNodeEvaluator.java getStart | #167 | wip | | |
+| IA-0146 | A*: heuristic ×1.5, cost = distance + malus, stop at reachRange (Manhattan), limit on visited nodes and on length | world/level/pathfinder/PathFinder.java findPath | #167 | done | | `mob::path::tests::a_target_out_of_reach_costs_a_bounded_search_and_leads_as_near_as_it_can` |
+| IA-0147 | Partial path toward the best target when none is reached (choice among several targets) | world/level/pathfinder/PathFinder.java findPath/reconstructPath | #167 | wip | | |
+| IA-0148 | Binary heap extraction order (cost ties) reproducing the same paths | world/level/pathfinder/BinaryHeap.java | #167 | wip | | |
 | IA-0149 | Flying evaluator: 26 3D neighbors with validation of the adjacent faces | world/level/pathfinder/FlyNodeEvaluator.java getNeighbors | #167 | todo | | |
 | IA-0150 | Swimming evaluator: 3D neighbors in water, jump out of water (dolphin) and extra cost out of water | world/level/pathfinder/SwimNodeEvaluator.java getNeighbors | #167 | todo | | |
 | IA-0151 | Amphibious evaluator: temporary malus land 6 and edge 4, deep water penalized depending on preference | world/level/pathfinder/AmphibiousNodeEvaluator.java prepare/getNeighbors | #167 | todo | | |
 | IA-0152 | Path type cache at world level, invalidated on block changes | world/level/pathfinder/PathTypeCache.java getOrCompute/invalidate | #167 | todo | | |
-| IA-0153 | Ground navigation: target adjusted to the surface, loaded chunk required, floating, sun avoidance | world/entity/ai/navigation/GroundPathNavigation.java createPath/trimPath | #160 | todo | | |
+| IA-0153 | Ground navigation: target adjusted to the surface, loaded chunk required, floating, sun avoidance | world/entity/ai/navigation/GroundPathNavigation.java createPath/trimPath | #160 | wip | | |
 | IA-0154 | Climbing navigation (spider): keeps going toward the target without a path, climbing walls | world/entity/ai/navigation/WallClimberNavigation.java tick | #161 | todo | | |
 | IA-0155 | Flying navigation with direct movement if the line is clear | world/entity/ai/navigation/FlyingPathNavigation.java tick | #160 | todo | | |
 | IA-0156 | Water and amphibious navigation, specific stable destinations | world/entity/ai/navigation/WaterBoundPathNavigation.java | #161 | todo | | |

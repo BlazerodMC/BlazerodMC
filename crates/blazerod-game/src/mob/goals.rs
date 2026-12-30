@@ -6,7 +6,7 @@ use std::f64::consts::TAU;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::Mob;
-use crate::collision::BlockView;
+use crate::collision::{BlockView, Collider};
 use crate::experience_orb::Follower;
 use crate::raycast::clip_colliders;
 
@@ -19,6 +19,8 @@ const JUMP: u8 = 4;
 pub enum Goal {
     /// `FloatGoal`.
     Float,
+    /// `WaterAvoidingRandomStrollGoal`, with its speed.
+    Stroll(f64),
     /// `LookAtPlayerGoal`, with its distance.
     LookAtPlayer(f64),
     /// `RandomLookAroundGoal`.
@@ -29,6 +31,7 @@ impl Goal {
     fn controls(self) -> u8 {
         match self {
             Self::Float => JUMP,
+            Self::Stroll(_) => MOVE,
             Self::LookAtPlayer(_) => LOOK,
             Self::LookAround => MOVE | LOOK,
         }
@@ -36,7 +39,7 @@ impl Goal {
 
     /// `requiresUpdateEveryTick`.
     fn every_tick(self) -> bool {
-        !matches!(self, Self::LookAtPlayer(_))
+        !matches!(self, Self::LookAtPlayer(_) | Self::Stroll(_))
     }
 }
 
@@ -52,6 +55,8 @@ pub(crate) struct Ai {
     look_time: i32,
     /// Where `LookAround` looks, from the creature.
     toward: [f64; 2],
+    /// Where `Stroll` goes.
+    spot: [f64; 3],
 }
 
 impl Ai {
@@ -62,6 +67,7 @@ impl Ai {
             look_at: None,
             look_time: 0,
             toward: [0.0; 2],
+            spot: [0.0; 3],
         }
     }
 }
@@ -72,6 +78,7 @@ pub(crate) struct Seen<'a, V: BlockView> {
     pub(crate) players: &'a [Follower],
     /// How high water and lava stand above the feet.
     pub(crate) fluids: (f64, f64),
+    pub(crate) min_y: i32,
 }
 
 fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
@@ -85,7 +92,7 @@ impl Mob {
 
     /// `serverAiStep`: every other tick all the goals are asked, else those running which need
     /// every tick go on.
-    pub(super) fn tick_goals<V: BlockView>(&mut self, seen: &Seen<V>) {
+    pub(super) fn tick_goals<V: BlockView>(&mut self, seen: &Seen<V>, collider: &mut Collider) {
         let goals = self.species.goals;
         let odd = !(i64::from(self.ticks) + i64::from(self.id))
             .unsigned_abs()
@@ -113,7 +120,7 @@ impl Mob {
                     }
                 }
                 self.ai.running |= 1 << at;
-                self.start(goal);
+                self.start(goal, seen, collider);
             }
         }
         for (at, &(_, goal)) in goals.iter().enumerate() {
@@ -131,6 +138,15 @@ impl Mob {
     fn may_start<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>) -> bool {
         match goal {
             Goal::Float => self.swims(seen.fluids),
+            // A chance in 60 each time it is asked (`reducedTickDelay(120)`).
+            Goal::Stroll(_) => {
+                if self.idle >= 100 || self.ai.random.next_int_bounded(60) != 0 {
+                    return false;
+                }
+                let spot = self.wander(seen);
+                self.ai.spot = spot.unwrap_or(self.ai.spot);
+                spot.is_some()
+            }
             Goal::LookAtPlayer(distance) => {
                 if self.ai.random.next_float() >= 0.02 {
                     return false;
@@ -177,14 +193,19 @@ impl Mob {
                 squared(self.position, player.position) <= distance * distance
                     && self.ai.look_time > 0
             }),
+            Goal::Stroll(_) => !self.walk.done(),
             Goal::LookAround => self.ai.look_time >= 0,
         }
     }
 
-    fn start(&mut self, goal: Goal) {
+    fn start<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>, collider: &mut Collider) {
+        if let Goal::Stroll(modifier) = goal {
+            self.walk_to(seen, collider, self.ai.spot, modifier);
+            return;
+        }
         let random = &mut self.ai.random;
         match goal {
-            Goal::Float => {}
+            Goal::Float | Goal::Stroll(_) => {}
             // Counted every other tick (`adjustedTickDelay`).
             Goal::LookAtPlayer(_) => {
                 self.ai.look_time = (40 + random.next_int_bounded(40) + 1) / 2;
@@ -198,11 +219,15 @@ impl Mob {
     }
 
     fn stop(&mut self, at: usize) {
+        if matches!(self.species.goals[at].1, Goal::Stroll(_)) {
+            self.walk.stop();
+        }
         self.ai.running &= !(1 << at);
     }
 
     fn act<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>) {
         match goal {
+            Goal::Stroll(_) => {}
             Goal::Float => {
                 if self.ai.random.next_float() < 0.8 {
                     self.control.jump = true;

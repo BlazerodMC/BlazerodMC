@@ -4,7 +4,7 @@ use blazerod_data::{Block, BlockState};
 
 use super::*;
 use crate::collision::Collider;
-use crate::mob::COW;
+use crate::mob::{COW, Species};
 
 #[derive(Default)]
 struct World(HashMap<[i32; 3], BlockState>);
@@ -29,8 +29,18 @@ fn world(block: Block, depth: i32) -> World {
     world
 }
 
+/// A cow which strolls nowhere, so that only its looks are seen.
+static STILL: Species = Species {
+    goals: &[
+        (0, Goal::Float),
+        (6, Goal::LookAtPlayer(6.0)),
+        (7, Goal::LookAround),
+    ],
+    ..COW
+};
+
 fn cow(height: f64) -> Mob {
-    Mob::new(&COW, 1, 2, [0.5, height, 0.5])
+    Mob::new(&STILL, 1, 2, [0.5, height, 0.5])
 }
 
 #[test]
@@ -40,8 +50,8 @@ fn a_cow_swims_up_and_stays_at_the_surface() {
     let (mut mob, mut still) = (cow(1.0), cow(1.0));
     still.no_ai = true;
     for _ in 0..200 {
-        mob.tick(&pool, &mut collider, &[]);
-        still.tick(&pool, &mut collider, &[]);
+        mob.tick(&pool, &mut collider, &[], -64);
+        still.tick(&pool, &mut collider, &[], -64);
     }
     assert!(mob.position[1] > 4.0, "{:?}", mob.position);
     assert_eq!(still.position[1], 1.0);
@@ -67,7 +77,7 @@ fn looks(world: &World, east: f64) -> Vec<(f32, f32, u8)> {
     let mut collider = Collider::default();
     (0..1200)
         .map(|_| {
-            mob.tick(world, &mut collider, &[player(east)]);
+            mob.tick(world, &mut collider, &[player(east)], -64);
             (mob.head_yaw, mob.pitch, mob.ai.running)
         })
         .collect()
@@ -191,9 +201,9 @@ fn a_head_turned_by_a_command_is_left_for_one_tick() {
     let open = world(Block::AIR, 0);
     mob.head_yaw = 60.0;
     mob.control.hold();
-    mob.tick(&open, &mut collider, &[]);
+    mob.tick(&open, &mut collider, &[], -64);
     assert_eq!(mob.head_yaw, 60.0);
-    mob.tick(&open, &mut collider, &[]);
+    mob.tick(&open, &mut collider, &[], -64);
     assert_eq!(mob.head_yaw, 50.0);
 }
 
@@ -201,10 +211,10 @@ fn a_head_turned_by_a_command_is_left_for_one_tick() {
 fn first_look(mob: &mut Mob, world: &World, players: &[Follower]) -> Option<f32> {
     let mut collider = Collider::default();
     for _ in 0..1200 {
-        mob.tick(world, &mut collider, players);
+        mob.tick(world, &mut collider, players, -64);
         if mob.ai.running & AT_PLAYER != 0 {
             for _ in 0..20 {
-                mob.tick(world, &mut collider, players);
+                mob.tick(world, &mut collider, players, -64);
             }
             return Some(mob.head_yaw);
         }
@@ -260,7 +270,7 @@ fn a_cow_swims_up_in_lava_too() {
     let mut collider = Collider::default();
     let mut mob = cow(1.0);
     for _ in 0..300 {
-        mob.tick(&pool, &mut collider, &[]);
+        mob.tick(&pool, &mut collider, &[], -64);
     }
     assert!(mob.position[1] > 4.0, "{:?}", mob.position);
 }

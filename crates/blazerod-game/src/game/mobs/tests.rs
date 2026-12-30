@@ -345,7 +345,7 @@ fn herd(count: usize) -> (Game, i32, Vec<i32>) {
         let x = x + offset as f64 * 0.8;
         run(
             &mut game,
-            &format!("summon cow {x:.2} {y:.2} {:.2}", z + 2.0),
+            &format!("summon cow {x:.2} {y:.2} {:.2} {{NoAI:1b}}", z + 2.0),
         );
     }
     let cows = game.mobs().iter().map(|mob| mob.id).collect();
@@ -493,7 +493,7 @@ fn sweeping(cows: &[[f64; 2]]) -> (Game, i32, Vec<i32>) {
     let [x, y, z] = game.players[&player].player.position;
     for [east, south] in cows {
         let at = format!("{:.2} {y:.2} {:.2}", x + east, z + south);
-        run(&mut game, &format!("summon cow {at}"));
+        run(&mut game, &format!("summon cow {at} {{NoAI:1b}}"));
     }
     let name = game.players[&player].name.clone();
     run(&mut game, &format!("give {name} netherite_sword"));
