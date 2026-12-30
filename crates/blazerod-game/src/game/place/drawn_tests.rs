@@ -164,3 +164,17 @@ fn a_block_put_down_is_in_the_packet_of_its_chunk() {
         assert_eq!(by_command[0].kind.name(), kind);
     }
 }
+
+/// A statue which turns into another one stays itself (`shouldChangedStateKeepBlockEntity`).
+#[test]
+fn a_statue_keeps_its_entry_as_it_turns_into_another() {
+    let (mut game, _) = world(GameType::Creative, &[]);
+    let statue = Block::COPPER_GOLEM_STATUE.default_state();
+    game.chunks.change_block(AT, statue, UPDATE_CLIENTS);
+    let mut entity = game.chunks.block_entity(AT).unwrap().clone();
+    entity.insert("CustomName", Tag::String("a".into()));
+    game.chunks.keep_block_entity(AT, entity.clone());
+    let waxed = Block::WAXED_COPPER_GOLEM_STATUE.default_state();
+    game.chunks.change_block(AT, waxed, UPDATE_CLIENTS);
+    assert_eq!(game.chunks.block_entity(AT), Some(&entity));
+}
