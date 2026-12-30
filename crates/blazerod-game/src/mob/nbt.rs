@@ -81,6 +81,7 @@ impl Mob {
         );
         put("fall_distance", Tag::Double(self.fall_distance));
         put("OnGround", Tag::Byte(self.on_ground.into()));
+        put("PersistenceRequired", Tag::Byte(self.persistent.into()));
         put("UUID", words(self.uuid));
         put("Health", Tag::Float(self.health));
         let held = |n: i32| i16::try_from(n).unwrap_or(if n < 0 { i16::MIN } else { i16::MAX });
@@ -153,6 +154,7 @@ impl Mob {
         }
         let number = |key| data.get(key).and_then(Tag::as_double);
         let flag = |key| data.get(key).and_then(Tag::as_int).unwrap_or(0) != 0;
+        mob.persistent = flag("PersistenceRequired");
         // As vanilla: the modifiers of the effects are those which the attributes hold.
         mob.effects = Effects::read(data.get("active_effects"));
         // `setHealth`: within the maximum which the entry's own attributes make, which is also

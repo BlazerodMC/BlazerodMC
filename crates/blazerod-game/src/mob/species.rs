@@ -29,6 +29,33 @@ pub enum Category {
 }
 
 impl Category {
+    /// Those which a species described here has.
+    pub(crate) const COUNT: usize = 2;
+    pub(crate) const ALL: [Self; Self::COUNT] = [Self::Creature, Self::Monster];
+
+    /// Its place in [`Self::ALL`].
+    pub(crate) fn index(self) -> usize {
+        self as usize
+    }
+
+    /// `getMaxInstancesPerChunk`: the cap for a square of 17 chunks around a player.
+    pub(crate) fn cap(self) -> u32 {
+        match self {
+            Self::Creature => 10,
+            Self::Monster => 70,
+        }
+    }
+
+    /// `isFriendly`.
+    pub(crate) fn friendly(self) -> bool {
+        self == Self::Creature
+    }
+
+    /// `isPersistent`: only tried now and then.
+    pub(crate) fn persistent(self) -> bool {
+        self == Self::Creature
+    }
+
     /// `getDespawnDistance`.
     pub(crate) fn despawn_distance(self) -> f64 {
         match self {
