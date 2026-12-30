@@ -903,8 +903,10 @@ impl Game {
                 }
             }
             Some(Action::Whitelist(action)) => self.whitelist_command(source, *action, output),
-            // A step of `execute` is never the end of a line.
-            Some(Action::Execute(_)) | None => {}
+            Some(Action::Execute(step)) => {
+                self.condition_command(source, *step, &stage.arguments, output);
+            }
+            None => {}
         }
     }
 

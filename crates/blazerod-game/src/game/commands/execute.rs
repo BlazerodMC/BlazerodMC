@@ -1,5 +1,5 @@
 //! `execute` (`ExecuteCommand`): the steps which change who runs a command and from where, and
-//! the running of the chain they make.
+//! the running of the chain they make. The conditions of `if` and `unless` are in [`condition`].
 
 use blazerod_text::Text;
 
@@ -7,6 +7,9 @@ use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, NodeId, Stage, Tree, Value};
 use crate::game::Game;
 use blazerod_protocol::commands::EntityFlags;
+pub(super) use condition::Condition;
+
+mod condition;
 
 /// The default of the rule `max_command_forks`, which is not kept: no step makes as many
 /// sources.
@@ -22,6 +25,8 @@ pub(super) enum Step {
     At,
     Positioned,
     PositionedAs,
+    /// `if`, or `unless` when not.
+    If(Condition, bool),
 }
 
 pub(super) fn register(tree: &mut Tree<Action>, root: NodeId) {
@@ -29,6 +34,10 @@ pub(super) fn register(tree: &mut Tree<Action>, root: NodeId) {
     tree.require(execute, 2);
     let run = tree.literal(execute, "run");
     tree.redirect(run, root, None);
+    for (name, expected) in [("if", true), ("unless", false)] {
+        let literal = tree.literal(execute, name);
+        condition::register(tree, execute, literal, expected);
+    }
     let entities = ArgumentType::Entity(EntityFlags {
         single: false,
         players_only: false,
@@ -70,7 +79,7 @@ impl Game {
             let mut next = Vec::new();
             for mut from in sources {
                 from.forked = forked;
-                let made = self.step(&from, *step, &stage.arguments);
+                let made = self.step(&from, *step, &stage.arguments, output);
                 if next.len() + made.len() >= MOST_SOURCES {
                     let limit = i32::try_from(MOST_SOURCES).unwrap_or(i32::MAX);
                     let message = Text::translatable("command.forkLimit").arg(limit);
@@ -87,7 +96,23 @@ impl Game {
     }
 
     /// The sources which `step` makes of `source`.
-    fn step(&mut self, source: &Source, step: Step, arguments: &[(&str, Value)]) -> Vec<Source> {
+    fn step(
+        &mut self,
+        source: &Source,
+        step: Step,
+        arguments: &[(&str, Value)],
+        output: &mut ConsoleOutput,
+    ) -> Vec<Source> {
+        if let Step::If(condition, expected) = step {
+            return match self.holds(source, condition, arguments) {
+                Ok(count) if count.is_some() == expected => vec![source.clone()],
+                Ok(_) => Vec::new(),
+                Err(error) => {
+                    self.fail(source, error, output);
+                    Vec::new()
+                }
+            };
+        }
         let targets = match arguments.last() {
             Some((_, Value::Selector(selector))) => self.find_entities(source, selector),
             Some((_, Value::Vec3(position))) => {
@@ -120,7 +145,7 @@ impl Game {
                     made.looking = turned.rotation;
                 }
                 Step::PositionedAs => made.at = Some(turned.position),
-                Step::Positioned => {}
+                Step::Positioned | Step::If(..) => {}
             }
             Some(made)
         });
