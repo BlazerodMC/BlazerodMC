@@ -1,0 +1,119 @@
+digest book 106108c7246dcf7d
+digest iron_sword 3523354a7fcb077f
+digest diamond_sword 331e5054bc8f4cb8
+digest golden_pickaxe 0a29b85c56aa6cd4
+digest netherite_axe c2a5600972e7cd89
+digest stone_shovel 1444748ce2c19e0f
+digest wooden_hoe c2a5600972e7cd89
+digest bow 840429239cae1c5e
+digest crossbow 0ceb95baeec62982
+digest trident f0914383cc619716
+digest fishing_rod 21e2cdbacb3de2e5
+digest mace 81b42d5dd5a033bc
+digest iron_helmet c527f1c763e27ff1
+digest golden_chestplate ddcffd9c40aab831
+digest leather_leggings 7a01a2fe9f9dcf6e
+digest diamond_boots 8429565cad4f5c04
+digest turtle_helmet c527f1c763e27ff1
+digest copper_spear f2382538918e0ed2
+digest chainmail_chestplate 79832859968f3b33
+digest book:1000 3fed0651505f1022
+digest diamond_sword:100 14ca9eb972dbe065
+digest stick:3 028e2cb8e626d202
+digest iron_sword:2147483647 028e2cb8e626d202
+case book 0 0 | 2 8 1 efficiency=1 | 2 28 1 protection=1 | 6 33 1 sharpness=1
+case book 4 2147483646 | 3 8 1 efficiency=1 | 7 17 1 knockback=1 | 8 21 1 lunge=1
+case book 8 31337 | 3 8 1 efficiency=1 | 11 26 2 power=2 | 16 17 1 knockback=1
+case book 13 1 | 5 28 1 protection=1 | 12 26 2 power=2 | 26 28 3 protection=3
+case book 17 42 | 4 26 1 power=1 | 9 21 1 lunge=1 | 30 1 4 bane_of_arthropods=4
+case iron_sword 3 -31337 | 4 33 1 sharpness=1,fire_aspect=1 | 5 33 1 sharpness=1 | 7 17 1 knockback=1,sharpness=2
+case iron_sword 8 -1 | 4 17 1 knockback=1 | 9 33 2 unbreaking=2,sharpness=2 | 16 35 2 fire_aspect=1,smite=2,unbreaking=2
+case iron_sword 12 829 | 5 33 1 sharpness=1 | 14 17 1 knockback=1 | 24 1 3 bane_of_arthropods=3
+case iron_sword 16 1000003 | 3 35 1 smite=1 | 12 1 2 bane_of_arthropods=2 | 30 33 4 sharpness=4,unbreaking=3,looting=3
+case diamond_sword 3 2147483647 | 3 37 1 sweeping_edge=1 | 8 40 1 unbreaking=1 | 10 1 2 bane_of_arthropods=2
+case diamond_sword 7 -123456789 | 4 1 1 bane_of_arthropods=1 | 11 35 2 smite=2 | 14 17 1 knockback=1
+case diamond_sword 11 -7 | 5 1 1 bane_of_arthropods=1 | 10 40 1 unbreaking=1 | 22 18 2 looting=2
+case diamond_sword 16 -2147483648 | 5 40 1 unbreaking=1 | 11 1 2 bane_of_arthropods=2 | 30 17 2 knockback=2,bane_of_arthropods=4
+case golden_pickaxe 2 987654321 | 1 8 1 efficiency=1,unbreaking=1 | 7 40 1 unbreaking=1 | 4 8 1 efficiency=1
+case golden_pickaxe 7 0 | 5 40 1 efficiency=1,unbreaking=1 | 7 40 2 efficiency=2,unbreaking=2,fortune=1 | 14 8 2 unbreaking=2,efficiency=2
+case golden_pickaxe 11 2147483646 | 5 8 2 unbreaking=2,efficiency=2,fortune=1 | 11 40 2 efficiency=2,silk_touch=1,unbreaking=2 | 22 8 3 efficiency=3
+case golden_pickaxe 15 31337 | 6 40 2 unbreaking=2 | 17 8 3 efficiency=3 | 30 8 4 silk_touch=1,efficiency=4
+case netherite_axe 2 1 | 2 8 1 unbreaking=1,efficiency=1 | 4 40 1 efficiency=1,unbreaking=1 | 4 8 1 efficiency=1,unbreaking=1
+case netherite_axe 6 42 | 4 8 1 efficiency=1 | 9 8 2 efficiency=2 | 12 8 2 efficiency=2
+case netherite_axe 10 -31337 | 5 40 1 unbreaking=1,efficiency=2 | 9 8 2 unbreaking=2,efficiency=2 | 20 40 3 unbreaking=3,efficiency=3
+case netherite_axe 15 -1 | 5 40 1 unbreaking=1 | 11 40 2 fortune=1,unbreaking=2 | 30 40 3 efficiency=4,unbreaking=3,fortune=2
+case stone_shovel 1 829 | 2 40 1 unbreaking=1 | 5 8 1 efficiency=1 | 3 8 1 efficiency=1
+case stone_shovel 5 1000003 | 2 8 1 efficiency=1 | 11 8 2 efficiency=2 | 10 8 2 efficiency=2
+case stone_shovel 10 2147483647 | 3 8 1 efficiency=1 | 9 8 1 efficiency=1 | 20 40 3 unbreaking=3
+case stone_shovel 14 -123456789 | 7 40 1 unbreaking=1 | 19 40 3 unbreaking=3 | 28 8 4 efficiency=4
+case wooden_hoe 0 -7 | 1 8 1 efficiency=1 | 5 40 1 unbreaking=1 | 5 8 1 efficiency=1
+case wooden_hoe 5 -2147483648 | 2 8 1 efficiency=1 | 8 40 1 unbreaking=1 | 10 8 2 efficiency=2
+case wooden_hoe 9 987654321 | 4 8 1 efficiency=1,unbreaking=1 | 9 40 1 unbreaking=1 | 18 8 3 efficiency=3
+case wooden_hoe 14 0 | 8 40 2 efficiency=2,unbreaking=2 | 8 8 2 unbreaking=1,efficiency=2 | 28 8 4 unbreaking=3,efficiency=4
+case bow 0 2147483646 | 1 26 1 power=1 | 5 40 1 unbreaking=1 | 0 -1 -1
+case bow 4 31337 | 2 26 1 power=1 | 8 26 1 power=1 | 8 26 1 power=1
+case bow 9 1 | 6 40 1 power=1,unbreaking=1 | 8 40 1 power=1,unbreaking=1 | 18 40 2 unbreaking=2,power=2
+case bow 13 42 | 5 40 1 unbreaking=1 | 15 40 2 unbreaking=2 | 26 26 3 power=3
+case bow 17 -31337 | 9 26 1 power=1,unbreaking=1 | 11 40 1 power=2,unbreaking=1 | 30 26 3 power=3,flame=1
+case crossbow 4 -1 | 1 25 1 piercing=1 | 5 40 1 piercing=1,unbreaking=1 | 11 40 1 piercing=2,unbreaking=1,quick_charge=1
+case crossbow 8 829 | 4 25 1 piercing=1 | 11 25 2 piercing=2 | 16 25 2 piercing=2
+case crossbow 12 1000003 | 6 40 1 unbreaking=1 | 15 25 2 piercing=2 | 24 40 3 unbreaking=3
+case crossbow 17 2147483647 | 8 40 1 unbreaking=1,piercing=1 | 19 30 1 quick_charge=1 | 30 25 3 piercing=3,unbreaking=3
+case trident 3 -123456789 | 2 15 1 impaling=1 | 8 40 1 unbreaking=1 | 6 15 1 impaling=1
+case trident 7 -7 | 4 40 1 unbreaking=1 | 11 15 2 impaling=2 | 14 40 2 unbreaking=2
+case trident 12 -2147483648 | 5 40 1 unbreaking=1 | 15 40 2 unbreaking=2 | 24 19 2 loyalty=2
+case trident 16 987654321 | 8 15 2 impaling=2,unbreaking=1 | 12 19 1 loyalty=1 | 30 40 3 unbreaking=3
+case fishing_rod 3 0 | 3 -1 -1  | 4 40 1 unbreaking=1 | 8 40 1 unbreaking=1
+case fishing_rod 7 2147483646 | 4 40 1 unbreaking=1 | 7 40 1 unbreaking=1 | 14 40 2 unbreaking=2
+case fishing_rod 11 31337 | 5 40 1 unbreaking=1 | 12 40 1 unbreaking=1 | 22 40 3 unbreaking=3
+case fishing_rod 16 1 | 4 40 1 unbreaking=1 | 12 40 2 unbreaking=2 | 30 20 2 luck_of_the_sea=2,lure=2,unbreaking=3
+case mace 2 42 | 2 40 1 unbreaking=1 | 7 6 1 density=1 | 5 6 1 density=1
+case mace 6 -31337 | 5 40 1 unbreaking=1,density=1 | 10 6 2 unbreaking=2,density=2 | 12 40 2 unbreaking=2,density=2
+case mace 11 -1 | 4 40 1 unbreaking=1 | 12 40 2 breach=1,unbreaking=2 | 22 6 3 unbreaking=3,density=3
+case mace 15 829 | 7 40 2 unbreaking=2 | 18 40 3 unbreaking=3 | 30 40 3 unbreaking=3,density=4
+case iron_helmet 1 1000003 | 1 28 1 protection=1 | 6 28 1 protection=1 | 5 27 1 projectile_protection=1
+case iron_helmet 6 2147483647 | 4 40 1 unbreaking=1 | 9 28 2 protection=2 | 13 28 2 protection=2
+case iron_helmet 10 -123456789 | 5 28 1 protection=1 | 9 27 2 projectile_protection=2 | 20 0 1 aqua_affinity=1
+case iron_helmet 14 -7 | 7 28 1 protection=1 | 17 28 2 protection=2 | 28 40 3 unbreaking=3
+case golden_chestplate 1 -2147483648 | 1 11 1 fire_protection=1 | 3 40 1 unbreaking=1 | 5 28 2 protection=2
+case golden_chestplate 5 987654321 | 2 11 1 fire_protection=1,unbreaking=1 | 10 11 2 fire_protection=2 | 10 39 1 thorns=1
+case golden_chestplate 10 0 | 5 40 2 fire_protection=1,unbreaking=2 | 9 40 2 protection=2,unbreaking=2,thorns=1 | 20 39 1 protection=3,thorns=1
+case golden_chestplate 14 2147483646 | 4 40 1 unbreaking=1,protection=1 | 11 39 1 projectile_protection=4,unbreaking=3,thorns=1 | 28 40 3 blast_protection=4,unbreaking=3
+case leather_leggings 0 31337 | 1 28 1 protection=1 | 6 40 1 unbreaking=1 | 0 -1 -1
+case leather_leggings 5 1 | 4 3 1 unbreaking=1,blast_protection=1 | 7 28 1 unbreaking=1,protection=1 | 10 28 2 protection=2,unbreaking=2
+case leather_leggings 9 42 | 4 27 1 projectile_protection=1 | 10 28 2 protection=2 | 18 3 3 blast_protection=3
+case leather_leggings 13 -31337 | 6 11 1 fire_protection=1,unbreaking=2 | 12 27 3 unbreaking=2,projectile_protection=3 | 26 3 4 blast_protection=4,unbreaking=3
+case diamond_boots 0 -1 | 1 28 1 protection=1 | 0 -1 -1  | 6 9 1 protection=1,feather_falling=1
+case diamond_boots 4 829 | 3 27 1 projectile_protection=1 | 5 3 1 blast_protection=1 | 8 9 2 feather_falling=2
+case diamond_boots 8 1000003 | 2 28 1 protection=1 | 12 7 1 depth_strider=1 | 16 28 2 protection=2
+case diamond_boots 13 2147483647 | 7 40 1 fire_protection=1,depth_strider=1,unbreaking=1 | 11 40 2 unbreaking=2 | 26 11 3 fire_protection=3
+case diamond_boots 17 -123456789 | 7 28 2 protection=2 | 18 28 3 protection=3 | 30 11 4 fire_protection=4
+case turtle_helmet 3 -7 | 2 28 1 protection=1 | 7 28 1 protection=1 | 6 27 2 projectile_protection=2
+case turtle_helmet 8 -2147483648 | 4 3 1 blast_protection=1 | 11 28 2 protection=2 | 16 40 2 unbreaking=2
+case turtle_helmet 12 987654321 | 6 27 2 projectile_protection=2,unbreaking=1 | 11 28 2 protection=2 | 24 11 3 fire_protection=3
+case turtle_helmet 17 0 | 8 40 1 fire_protection=1,unbreaking=1 | 13 40 2 blast_protection=2,unbreaking=2,aqua_affinity=1 | 30 28 3 respiration=3,protection=3
+case copper_spear 3 2147483646 | 2 21 1 lunge=1 | 5 10 1 knockback=1,sharpness=2,fire_aspect=1 | 6 21 1 lunge=1
+case copper_spear 7 31337 | 3 1 1 bane_of_arthropods=1 | 11 33 2 sharpness=2 | 14 33 2 sharpness=2
+case copper_spear 12 1 | 4 35 1 lunge=1,smite=1 | 13 33 2 unbreaking=2,sharpness=2 | 24 33 3 sharpness=3,knockback=2,fire_aspect=1
+case copper_spear 16 42 | 4 33 1 sharpness=1 | 9 21 2 lunge=2 | 30 35 5 looting=3,smite=5
+case chainmail_chestplate 2 -31337 | 3 28 1 protection=1,thorns=1 | 5 3 1 blast_protection=1 | 7 11 1 fire_protection=1,unbreaking=1
+case chainmail_chestplate 7 -1 | 3 28 1 protection=1 | 6 40 1 fire_protection=1,unbreaking=1 | 14 40 2 protection=2,unbreaking=2,thorns=1
+case chainmail_chestplate 11 829 | 5 11 1 fire_protection=1 | 7 11 1 fire_protection=1 | 22 28 3 protection=3
+case chainmail_chestplate 15 1000003 | 3 40 1 unbreaking=1 | 12 28 2 protection=2 | 30 11 4 fire_protection=4,unbreaking=3,thorns=2
+case book:1000 2 2147483647 | 2 -1 -1  | 7 -1 -1  | 9 -1 -1
+case book:1000 6 -123456789 | 3 -1 -1  | 10 -1 -1  | 12 -1 -1
+case book:1000 10 -7 | 4 -1 -1  | 15 -1 -1  | 20 -1 -1
+case book:1000 15 -2147483648 | 5 -1 -1  | 11 -1 -1  | 30 -1 -1
+case diamond_sword:100 1 987654321 | 1 10 2 sharpness=4,unbreaking=3,fire_aspect=2 | 5 33 2 sharpness=2 | 0 -1 -1
+case diamond_sword:100 6 0 | 3 40 3 smite=5,unbreaking=3,fire_aspect=2,knockback=2 | 5 35 3 fire_aspect=1,smite=3,unbreaking=3 | 12 18 3 unbreaking=3,looting=3
+case diamond_sword:100 10 2147483646 | 6 33 3 unbreaking=3,sharpness=3,knockback=2 | 12 10 2 smite=5,knockback=2,fire_aspect=2 | 20 1 5 unbreaking=3,bane_of_arthropods=5
+case diamond_sword:100 14 31337 | 3 33 5 fire_aspect=2,sharpness=5,unbreaking=3 | 11 10 2 bane_of_arthropods=5,fire_aspect=2 | 28 40 3 sharpness=5,unbreaking=3,knockback=2,fire_aspect=2
+case stick:3 1 1 | 2 -1 -1  | 3 -1 -1  | 0 -1 -1
+case stick:3 5 42 | 3 -1 -1  | 7 -1 -1  | 10 -1 -1
+case stick:3 9 -31337 | 6 -1 -1  | 11 -1 -1  | 19 -1 -1
+case stick:3 14 -1 | 5 -1 -1  | 15 -1 -1  | 28 -1 -1
+case iron_sword:2147483647 0 829 | 2 -1 -1  | 4 -1 -1  | 0 -1 -1
+case iron_sword:2147483647 4 1000003 | 1 -1 -1  | 7 -1 -1  | 10 -1 -1
+case iron_sword:2147483647 9 2147483647 | 4 -1 -1  | 9 -1 -1  | 18 -1 -1
+case iron_sword:2147483647 13 -123456789 | 4 -1 -1  | 17 -1 -1  | 26 -1 -1
+case iron_sword:2147483647 17 -7 | 8 -1 -1  | 19 -1 -1  | 30 -1 -1

@@ -106,6 +106,13 @@ pub(super) fn with_levels(stack: &Stack, levels: &[(String, i32)]) -> Stack {
     stack.with_component(crafting_component(stack), all)
 }
 
+/// `transmuteCopy`: the same components on another item.
+pub(super) fn transmuted(stack: &Stack, item: Item) -> Stack {
+    let mut raw = stack.kind.raw.clone();
+    raw.insert("id", Tag::String(item.name().into()));
+    Stack::new(item, stack.count, raw)
+}
+
 /// `removeNonCursesFrom`: the curses stay, an enchanted book without any becomes a book, and
 /// the repair cost is that of as many anvil uses as there are curses.
 fn disenchanted(stack: &Stack) -> Stack {
@@ -115,9 +122,7 @@ fn disenchanted(stack: &Stack) -> Stack {
     if curses.is_empty() && stack.kind.item.name() == "minecraft:enchanted_book" {
         let book = Item::from_name("minecraft:book");
         if let Some(book) = book {
-            let mut raw = stack.kind.raw.clone();
-            raw.insert("id", Tag::String(book.name().into()));
-            stack = Stack::new(book, stack.count, raw);
+            stack = transmuted(&stack, book);
         }
     }
     let cost = curses

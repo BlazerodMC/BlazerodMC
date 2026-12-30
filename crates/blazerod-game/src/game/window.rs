@@ -17,7 +17,7 @@ use crate::block::connected;
 use crate::collision::BlockView;
 use crate::container;
 use crate::furnace::{FurnaceKind, RESULT};
-use crate::inventory::{Bench, Inventory, Slot};
+use crate::inventory::{Bench, Inventory, Offers, Slot};
 use crate::loaded_chunks::LoadedChunks;
 
 /// `minecraft:crafting` in the `minecraft:menu` registry (`reports/registries.json`).
@@ -60,6 +60,8 @@ pub(super) struct Window {
     data: Option<[i32; 4]>,
     /// The data slot of the open stonecutter, smithing table or loom as the client has it.
     selected: Option<i16>,
+    /// The ten values of an enchanting table as sent.
+    offers: Option<[i16; 10]>,
     /// The tick of the last sound of the open stonecutter: one a tick (`lastSoundTime`).
     sounded: Option<i64>,
 }
@@ -72,6 +74,7 @@ enum Open {
     Loom(BlockPos),
     Grindstone(BlockPos),
     Anvil(BlockPos),
+    Enchanting(BlockPos),
     /// The containers shown, the right half of a double chest first, and their block.
     Container {
         first: BlockPos,
@@ -90,6 +93,7 @@ impl Open {
             Self::Grindstone(pos) => (Block::GRINDSTONE, [Some(pos), None]),
             // Any anvil will do: it wears into another block.
             Self::Anvil(pos) => (Block::ANVIL, [Some(pos), None]),
+            Self::Enchanting(pos) => (Block::ENCHANTING_TABLE, [Some(pos), None]),
             Self::Container {
                 first,
                 second,
@@ -140,6 +144,7 @@ impl Playing {
     /// `broadcastChanges` of the data slot of the open stonecutter, smithing table or loom: sent when
     /// the window opens, then when it changes. After the content, which a client reads first.
     pub(super) fn send_bench_data(&mut self) {
+        self.send_offers();
         if !matches!(
             self.window.open,
             Some(Open::Stonecutter(_) | Open::Smithing(_) | Open::Loom(_) | Open::Anvil(_))
@@ -156,6 +161,38 @@ impl Playing {
                 id: 0,
                 value: selected,
             }));
+        }
+    }
+}
+
+impl Playing {
+    /// Where the open enchanting table is.
+    pub(super) fn table(&self) -> Option<BlockPos> {
+        match self.window.open {
+            Some(Open::Enchanting(pos)) => Some(pos),
+            _ => None,
+        }
+    }
+
+    /// The same for the ten values of an enchanting table.
+    fn send_offers(&mut self) {
+        if !matches!(self.window.open, Some(Open::Enchanting(_))) {
+            return;
+        }
+        let inventory = self.player.changed_inventory();
+        let Some(data) = inventory.and_then(Inventory::offer_data) else {
+            return;
+        };
+        let was = self.window.offers.replace(data);
+        let container_id = VarInt(self.window.counter);
+        for (id, value) in (0..).zip(data) {
+            if was.is_none_or(|was| was[usize::from(id as u16)] != value) {
+                self.send(&Clientbound::ContainerSetData(ContainerSetData {
+                    container_id,
+                    id,
+                    value,
+                }));
+            }
         }
     }
 }
@@ -278,6 +315,11 @@ impl Game {
             Some(Open::Grindstone(pos)) => {
                 if let Some(worth) = playing.player.inventory_mut().take_ground() {
                     self.ground(pos, worth);
+                }
+            }
+            Some(Open::Enchanting(pos)) => {
+                if let Some(levels) = playing.player.inventory_mut().take_enchanted() {
+                    self.enchanted(id, pos, levels);
                 }
             }
             Some(Open::Anvil(pos)) => {
@@ -413,6 +455,7 @@ impl Game {
             return;
         };
         let selected = playing.player.selected_slot.into();
+        let table = Bench::Enchanting(Offers::new(playing.player.xp_seed));
         let inventory = playing.player.inventory_mut();
         let left = match open {
             Open::Table(_) => inventory.open_bench(selected, Bench::Table),
@@ -423,6 +466,7 @@ impl Game {
                 inventory.open_bench(selected, Bench::Grindstone { taken: None })
             }
             Open::Anvil(_) => inventory.open_bench(selected, Bench::Anvil(Default::default())),
+            Open::Enchanting(_) => inventory.open_bench(selected, table),
             Open::Container { block, .. } => {
                 let left = inventory.open_container(selected, held);
                 inventory.furnace = FurnaceKind::of(block);
@@ -437,6 +481,7 @@ impl Game {
         playing.window.open = Some(open);
         playing.window.data = None;
         playing.window.selected = None;
+        playing.window.offers = None;
         playing.window.sounded = None;
         let container_id = VarInt(playing.window.counter);
         playing.send(&Clientbound::OpenScreen(OpenScreen {
@@ -589,10 +634,14 @@ impl Game {
 }
 
 pub(in crate::game) mod anvil;
+mod enchanting;
+pub(in crate::game) use enchanting::bookshelves;
 #[cfg(test)]
 mod anvil_tests;
 #[cfg(test)]
 mod container_tests;
+#[cfg(test)]
+mod enchanting_tests;
 #[cfg(test)]
 mod grindstone_tests;
 #[cfg(test)]

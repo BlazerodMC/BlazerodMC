@@ -49,7 +49,7 @@ fn lets_through(clicked: BlockState) -> bool {
     matches!(
         clicked.block().interaction(),
         // Opening it is answered before.
-        "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "GrindstoneBlock" | "AnvilBlock" | "FenceBlock" | "PumpkinBlock"
+        "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "GrindstoneBlock" | "AnvilBlock" | "EnchantingTableBlock" | "FenceBlock" | "PumpkinBlock"
         // Theirs too, or they keep shut: iron lets through, and so does the off hand.
             | "DoorBlock" | "TrapDoorBlock" | "FenceGateBlock" | "LeverBlock" | "ButtonBlock"
         // What a cauldron does not take goes on.
@@ -103,6 +103,7 @@ impl Game {
                 blazerod_data::Block::SMITHING_TABLE,
                 blazerod_data::Block::LOOM,
                 blazerod_data::Block::GRINDSTONE,
+                blazerod_data::Block::ENCHANTING_TABLE,
             ]
             .contains(&state.block())
                 || super::window::anvil::is_anvil(state.block())
@@ -125,6 +126,9 @@ impl Game {
             }
             if state.block() == blazerod_data::Block::GRINDSTONE {
                 return self.open_grindstone(id, click.pos);
+            }
+            if state.block() == blazerod_data::Block::ENCHANTING_TABLE {
+                return self.open_enchanting(id, click.pos);
             }
             if super::window::anvil::is_anvil(state.block()) {
                 return self.open_anvil(id, click.pos);
