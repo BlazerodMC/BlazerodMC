@@ -11,7 +11,6 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
 use super::super::damage::{Placed, tagged};
-use super::habits;
 use crate::loot::{Context, Tool};
 use crate::mob::{DEATH_TICKS, Mob};
 use crate::tool;
@@ -82,7 +81,7 @@ impl Game {
         };
         // The hurt sound stands in for the next of its own.
         if full {
-            mob.ambient_time = -habits::AMBIENT_INTERVAL;
+            mob.ambient_time = -mob.species.category.ambient_interval();
         }
         mob.remember_hit(tagged(kind, "minecraft:panic_causes"));
         if let Some((by, ..)) = by {
@@ -90,7 +89,7 @@ impl Game {
             mob.hurt_by(by);
         }
         let (at, dead, baby) = (mob.position, mob.dead(), mob.baby());
-        let (volume, voice) = (mob.species.volume, mob.species.voice(mob.sound, baby));
+        let (volume, voice) = (mob.species.volume, mob.voice());
         let source = mob.species.category.sound_source();
         if full {
             // An entity is written as its id plus one, none as 0.
@@ -117,8 +116,8 @@ impl Game {
                 };
                 self.throw_mob(id, HURT_KNOCKBACK, toward);
             }
-            if let Some([hurt, death]) = voice {
-                let sound = if dead { death } else { hurt };
+            if let Some(voice) = voice {
+                let sound = if dead { voice.death } else { voice.hurt };
                 let random = &mut self.entities.random;
                 let base = if baby { 1.5 } else { 1.0 };
                 let pitch = (random.next_float() - random.next_float()) * 0.2 + base;
