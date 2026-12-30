@@ -966,6 +966,16 @@ impl LoadedChunks {
         self.get(pos)?.saved()?.block_entity(x, y, z)
     }
 
+    /// [`Self::block_entity`] with what is held written in it first: what the drops of a
+    /// block which goes are made of. The entry of a container which is held lags behind.
+    pub(crate) fn synced_block_entity(&mut self, pos @ [x, _, z]: [i32; 3]) -> Option<&Compound> {
+        self.sync_containers(ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        });
+        self.block_entity(pos)
+    }
+
     /// Keeps the block entity of the bee nest at `pos`, which a tree brought with its bees.
     pub(crate) fn keep_bee_nest(&mut self, pos @ [x, _, z]: [i32; 3], bees: Vec<i32>) {
         let at = ChunkPos {
