@@ -293,7 +293,8 @@ pub struct LoadedChunks {
     /// The sea level while it rains, for what asks here where it does: set before the tick of
     /// a fire.
     pub(crate) raining_over: Option<i32>,
-    /// Those a sponge tore up: they drop, without the particles of a destroyed block.
+    /// Those which drop without the particles of a destroyed block: what a sponge tore up, and
+    /// wire left without its support.
     pub(crate) soaked: Vec<([i32; 3], BlockState)>,
     /// The block and shape updates which wait ([`crate::world_change`]).
     pub(crate) chain: Chain,

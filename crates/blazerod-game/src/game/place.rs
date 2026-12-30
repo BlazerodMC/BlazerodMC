@@ -176,6 +176,18 @@ impl Game {
         let Some(clicked) = self.chunks.block_state(x, y, z) else {
             return false;
         };
+        let abilities = &playing.player.abilities;
+        if !spectator
+            && abilities.may_build
+            && clicks_the_block(playing, click)
+            && self.chunks.toggle_wire([x, y, z])
+        {
+            self.swing_arm(id, false);
+            return true;
+        }
+        let Some(playing) = self.players.get(&id) else {
+            return false;
+        };
         let used = block::used(clicked, playing.player.yaw);
         let answers = used.is_some() || block::held_down(clicked);
         if !answers || spectator || !clicks_the_block(playing, click) {
