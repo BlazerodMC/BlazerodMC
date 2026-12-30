@@ -3,15 +3,16 @@
 use blazerod_data::{Block, BlockState, Item};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::serverbound::{ContainerInput, PlayerActionKind as Kind};
+use blazerod_text::Text;
 use blazerod_world::save::GameType;
 
-use super::container_tests::{AT, open, player, set, survival};
+use super::container_tests::{AT, encoded, open, player, set, survival, title};
 use super::opener_tests::{close, join, seen, ticks};
 use super::tests::{left, told, use_block, window};
 use crate::collision::BlockView;
 use crate::game::breaking::tests::dig;
 use crate::game::{Game, Input};
-use crate::inventory::Slot;
+use crate::inventory::{Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
 const BOX: &str = "minecraft:shulker_box";
@@ -178,6 +179,28 @@ fn no_shulker_box_goes_into_a_shulker_box() {
     // What is not one goes in.
     click(&mut game, id, HOTBAR + 2, 0, ContainerInput::QuickMove);
     assert_eq!(boxed(&mut game), [(Item::STONE, 5)]);
+}
+
+#[test]
+fn it_is_titled_as_a_shulker_box() {
+    let (mut game, id) = survival(Block::SHULKER_BOX, &[]);
+    open(&mut game, id, AT);
+    let expected = encoded(&Text::translatable("container.shulkerBox"));
+    assert_eq!(title(&mut game, id), expected);
+}
+
+#[test]
+fn a_hopper_puts_what_is_no_shulker_box_into_one() {
+    for (held, into) in [(Item::SHULKER_BOX, 0), (Item::STONE, 1)] {
+        let (mut game, _) = survival(Block::SHULKER_BOX, &[]);
+        let above = [AT[0], AT[1] + 1, AT[2]];
+        set(&mut game, above, Block::HOPPER.default_state());
+        let mut slots = game.chunks.container(above).unwrap().to_vec();
+        slots[0] = Slot::Stack(Stack::plain(held, 1));
+        game.chunks.set_container(above, &slots);
+        ticks(&mut game, 12);
+        assert_eq!(boxed(&mut game).len(), into, "{held:?}");
+    }
 }
 
 #[test]

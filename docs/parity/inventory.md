@@ -24,7 +24,7 @@
 | INV-0020 | `lectern` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0021 | `loom` menu | reports/registries.json (menu) | #71 | done | #771 | `game::window::loom_tests::a_right_click_opens_the_loom_with_no_pattern` |
 | INV-0022 | `merchant` menu | reports/registries.json (menu) | #71 | todo | | |
-| INV-0023 | `shulker_box` menu | reports/registries.json (menu) | #71 | done | | `it_opens_as_three_rows_and_its_lid_is_seen_and_heard` |
+| INV-0023 | `shulker_box` menu | reports/registries.json (menu) | #71 | done | #979 | `it_opens_as_three_rows_and_its_lid_is_seen_and_heard` |
 | INV-0024 | `smithing` menu | reports/registries.json (menu) | #71 | done | #760 | `game::window::smithing_tests::a_right_click_opens_the_table_without_an_error` |
 | INV-0025 | `smoker` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0026 | `stonecutter` menu | reports/registries.json (menu) | #71 | done | #748 | `game::window::stonecutter_tests::a_right_click_opens_the_stonecutter_and_says_nothing_is_chosen` |

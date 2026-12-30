@@ -90,6 +90,8 @@ mod items;
 mod maps;
 mod treasure;
 pub(crate) use treasure::is_map;
+#[cfg(test)]
+mod broken_tests;
 pub(crate) mod mobs;
 mod movement;
 mod night;
