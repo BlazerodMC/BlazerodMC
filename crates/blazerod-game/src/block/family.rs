@@ -2,13 +2,15 @@
 
 use blazerod_data::{Block, BlockState, Fluid, Property, PropertyValue, properties};
 
-use super::context::{self, Context, World, is_snow};
+use super::context::{self, Context, World, has_tag, is_snow};
 use super::redstone;
 use super::speleothem;
 use super::ticking::leaf_distance;
+use super::update::mushroom_face;
 use super::vine;
 use super::{Direction, Refusal, attach, chorus, connect};
 use crate::collision::BlockView;
+use crate::container;
 
 #[cfg(test)]
 mod tests;
@@ -34,6 +36,90 @@ pub(super) fn state<V: BlockView>(
     let away = || facing(context.horizontal().opposite());
     match block.placement() {
         "Block" | "PitcherCropBlock" => Ok(base),
+        "BarrierBlock" | "HeavyCoreBlock" | "MangroveRootsBlock" | "HangingRootsBlock"
+        | "SculkSensorBlock" | "SculkShriekerBlock" => watered(base),
+        // Any full water, falling too.
+        "ConduitBlock" => {
+            let full = full_water(context.state(pos)?);
+            with(base, properties::WATERLOGGED, full)
+        }
+        "CalibratedSculkSensorBlock" | "DecoratedPotBlock" => {
+            watered(facing(context.horizontal())?)
+        }
+        "DriedGhastBlock" | "CopperGolemStatueBlock" => watered(away()?),
+        "CampfireBlock" => {
+            let below = context.state(Direction::Down.from(pos))?;
+            let smoke = below.block() == Block::HAY_BLOCK;
+            let state = watered(facing(context.horizontal())?)?;
+            let state = with(state, properties::SIGNAL_FIRE, smoke)?;
+            with(state, properties::LIT, !context.water(pos)?)
+        }
+        // Away from a rod which points at it.
+        "EndRodBlock" => {
+            let behind = context.state(face.opposite().from(pos))?;
+            let pointed =
+                behind.block() == block && behind.get(properties::FACING) == Some(face.facing());
+            facing(if pointed { face.opposite() } else { face })
+        }
+        "JukeboxBlock" => {
+            let above = context.state(Direction::Up.from(pos))?;
+            with(base, properties::PLAYLIST_MODE, playlist(above))
+        }
+        // Between two logs it wakes or sleeps with the time of day, which is not read here.
+        "CreakingHeartBlock" => {
+            let logs = |towards: Direction| {
+                let next = context.state(towards.from(pos))?;
+                let along = next.get(properties::AXIS) == Some(face.axis());
+                Ok::<_, Refusal>(along && has_tag(next.block(), "minecraft:pale_oak_logs"))
+            };
+            let [from, to] = match face {
+                Direction::Down | Direction::Up => [Direction::Down, Direction::Up],
+                Direction::North | Direction::South => [Direction::North, Direction::South],
+                Direction::West | Direction::East => [Direction::West, Direction::East],
+            };
+            if logs(from)? && logs(to)? {
+                return Err(Refusal::Unsupported);
+            }
+            with(base, properties::AXIS, face.axis())
+        }
+        "CandleBlock" => match one_more(context, block, properties::CANDLES)? {
+            Some(state) => Ok(state),
+            None => watered(base),
+        },
+        "TurtleEggBlock" => Ok(one_more(context, block, properties::EGGS)?.unwrap_or(base)),
+        "SnowLayerBlock" => Ok(one_more(context, block, properties::LAYERS)?.unwrap_or(base)),
+        "HugeMushroomBlock" => Direction::ALL.into_iter().try_fold(base, |state, towards| {
+            let next = context.state(towards.from(pos))?;
+            with(state, mushroom_face(towards), next.block() != block)
+        }),
+        // Under what would turn it into dirt, it is dirt already.
+        "FarmlandBlock" | "PathBlock" => {
+            if attach::survives(context, pos, base)? {
+                Ok(base)
+            } else {
+                Ok(Block::DIRT.default_state())
+            }
+        }
+        "SkullBlock" => {
+            let powered = redstone::has_neighbor_signal(context.view, pos);
+            let turns = f64::from(context.used.yaw) * 16.0 / 360.0;
+            let segment = ((turns + 0.5).floor() as i64).rem_euclid(16) as u8;
+            let state = with(base, properties::POWERED, powered)?;
+            with(state, properties::ROTATION, segment)
+        }
+        // Out of the first wall looked at which is there.
+        "WallSkullBlock" => {
+            let powered = redstone::has_neighbor_signal(context.view, pos);
+            let state = with(base, properties::POWERED, powered)?;
+            for towards in context.directions() {
+                let flat = !matches!(towards, Direction::Down | Direction::Up);
+                if flat && !context.replaceable(towards.from(pos))? {
+                    let facing = towards.opposite().facing();
+                    return with(state, properties::FACING, facing);
+                }
+            }
+            Err(Refusal::Denied)
+        }
         "RedstoneLampBlock" => {
             let lit = redstone::has_neighbor_signal(context.view, pos);
             with(base, properties::LIT, lit)
@@ -145,6 +231,31 @@ pub(super) fn state<V: BlockView>(
         }
         _ => Err(Refusal::Unsupported),
     }
+}
+
+/// The block of the cell with one more of what it counts, if it is this one. A full one is not
+/// replaceable, so it is never asked.
+fn one_more<V: BlockView>(
+    context: &Context<V>,
+    block: Block,
+    count: Property<u8>,
+) -> Result<Option<BlockState>, Refusal> {
+    let replaced = context.state(context.pos)?;
+    if replaced.block() != block {
+        return Ok(None);
+    }
+    let more = replaced.get(count).ok_or(Refusal::Unsupported)? + 1;
+    with(replaced, count, more).map(Some)
+}
+
+/// `JukeboxBlockEntity.isInPlaylistMode`: a single container of the tag above.
+fn playlist(above: BlockState) -> bool {
+    has_tag(above.block(), "minecraft:jukebox_containers")
+        && container::kind(above.block()).is_some()
+        && !matches!(
+            above.get(properties::TYPE),
+            Some(properties::Type::Left | properties::Type::Right)
+        )
 }
 
 /// A plant of two blocks needs the cell above (`DoublePlantBlock`).

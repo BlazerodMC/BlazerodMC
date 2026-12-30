@@ -204,6 +204,13 @@ impl Player {
         true
     }
 
+    /// `removeModifier` of one which equipment gave. What is computed from it follows
+    /// with the next edit of the attributes.
+    pub(crate) fn drop_worn_modifier(&mut self, name: &str, id: &Identifier) {
+        let worn = &mut self.equipped.modifiers;
+        worn.retain(|m| m.attribute.name() != name || m.id != *id);
+    }
+
     /// The `Inventory` slot of the equipment slot `index` of [`EQUIPMENT`].
     pub(crate) fn equipment_slot(&self, index: usize) -> usize {
         match index {
