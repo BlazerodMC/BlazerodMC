@@ -223,4 +223,6 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 }
 
 #[cfg(test)]
+mod goals_tests;
+#[cfg(test)]
 mod tests;

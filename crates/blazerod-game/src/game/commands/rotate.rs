@@ -115,6 +115,7 @@ impl Game {
             set(&mut mob.pitch, pitch);
             set(&mut mob.yaw, yaw);
             set(&mut mob.head_yaw, yaw);
+            mob.control.hold();
         }
     }
 

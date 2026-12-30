@@ -421,7 +421,7 @@ fn a_repeated_attribute_is_told_once_and_written_back_whole() {
 #[test]
 fn a_cow_turned_by_rotate_turns_its_head_for_who_sees_it_and_for_newcomers() {
     let (mut game, player) = ready();
-    run(&mut game, "summon cow 4 -60 4");
+    run(&mut game, "summon cow 4 -60 4 {NoAI:1b}");
     for _ in 0..5 {
         game.tick();
     }
@@ -456,7 +456,7 @@ fn a_cow_turned_by_rotate_turns_its_head_for_who_sees_it_and_for_newcomers() {
 #[test]
 fn a_head_which_turns_each_tick_is_told_once_an_interval_after_the_data() {
     let (mut game, player) = ready();
-    run(&mut game, "summon cow 4 -60 4");
+    run(&mut game, "summon cow 4 -60 4 {NoAI:1b}");
     for _ in 0..5 {
         game.tick();
     }
