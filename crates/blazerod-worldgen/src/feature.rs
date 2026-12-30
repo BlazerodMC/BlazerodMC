@@ -15,6 +15,7 @@ mod disk;
 mod dungeon;
 mod freeze;
 mod geode;
+mod ice;
 mod lake;
 mod large_speleothem;
 mod magma;
@@ -163,6 +164,9 @@ pub enum Kind {
     Coral(coral::Coral),
     /// `template`.
     Template(Box<stamp::Stamp>),
+    Iceberg(ice::Iceberg),
+    /// `blue_ice`, under this sea level.
+    BlueIce(i32),
     Speleothem(Box<speleothem::Single>),
     SpeleothemCluster(Box<speleothem::Cluster>),
     LargeSpeleothem(Box<large_speleothem::LargeSpeleothem>),
@@ -201,6 +205,8 @@ impl Kind {
             Self::Geode(geode) => geode.place(region, random, origin),
             Self::Coral(coral) => coral.place(region, random, origin),
             Self::Template(stamp) => stamp.place(region, random, origin),
+            Self::Iceberg(iceberg) => iceberg.place(region, random, origin),
+            Self::BlueIce(sea_level) => ice::blue_ice(region, random, origin, *sea_level),
             Self::Speleothem(column) => column.place(region, random, origin),
             Self::SpeleothemCluster(cluster) => cluster.place(region, random, origin),
             Self::LargeSpeleothem(cones) => cones.place(region, random, origin),
@@ -239,6 +245,8 @@ impl Kind {
             Self::Geode(geode) => geode.cost(),
             Self::Coral(coral) => coral.cost(),
             Self::Template(stamp) => stamp.cost(),
+            Self::Iceberg(_) => ice::Iceberg::cost(),
+            Self::BlueIce(_) => ice::blue_ice_cost(),
             // Its patch and its column of two.
             Self::Speleothem(_) => 16,
             Self::SpeleothemCluster(cluster) => cluster.cost(),
@@ -290,6 +298,8 @@ impl Kind {
                 Some(stamp) => Self::Template(Box::new(stamp)),
                 None => Self::Unwritten("minecraft:template"),
             },
+            "minecraft:iceberg" => Self::Iceberg(ice::Iceberg::from_json(json, loader.sea_level)?),
+            "minecraft:blue_ice" => Self::BlueIce(loader.sea_level),
             "minecraft:disk" => Self::Disk(Box::new(disk::Disk::from_json(json, loader)?)),
             "minecraft:fallen_tree" => match tree::fallen::FallenTree::from_json(json, loader)? {
                 Some(tree) => Self::FallenTree(Box::new(tree)),

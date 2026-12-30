@@ -849,6 +849,9 @@ public class Extract {
         json.addProperty("possible_to_respawn_in", state.getBlock().isPossibleToRespawnInThis(state));
         json.addProperty("legacy_liquid", state.liquid());
         json.addProperty("solid_render", state.isSolidRender());
+        json.addProperty(
+                "pathfindable_land",
+                state.isPathfindable(net.minecraft.world.level.pathfinder.PathComputationType.LAND));
         json.addProperty("can_occlude", state.canOcclude());
         json.addProperty("replaceable", state.canBeReplaced());
         json.addProperty("ignited_by_lava", state.ignitedByLava());

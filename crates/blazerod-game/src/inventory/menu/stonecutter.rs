@@ -7,6 +7,7 @@ use blazerod_protocol::List;
 use blazerod_protocol::play::clientbound::StonecutterRecipe;
 use blazerod_protocol::play::item::ItemStack;
 
+use super::anvil::Anvil;
 use super::crafting::{CUTTER, GRIDS};
 use super::loom::Loom;
 use super::{Inventory, MENU_SLOTS, Slot};
@@ -46,6 +47,7 @@ pub(crate) enum Bench {
     Grindstone {
         taken: Option<i32>,
     },
+    Anvil(Anvil),
 }
 
 impl Bench {
@@ -65,6 +67,7 @@ impl Bench {
             Self::Smithing { .. } => super::crafting::SMITHY,
             Self::Loom(_) => super::crafting::LOOM,
             Self::Grindstone { .. } => super::crafting::GRIND,
+            Self::Anvil(_) => super::crafting::ANVIL,
         }
     }
 }
@@ -165,13 +168,14 @@ impl Inventory {
     }
 
     /// The data slot of the open menu: the button pressed, -1 for none, or whether the smithing
-    /// table has no recipe for its inputs.
+    /// table has no recipe for its inputs; the price of an anvil.
     /// `None` without such a window.
     pub(crate) fn data_slot(&self) -> Option<i16> {
         match self.bench? {
             Bench::Stonecutter(cutter) => Some(cutter.selected.map_or(-1, |place| place as i16)),
             Bench::Smithing { .. } => Some(self.smithing_error().into()),
             Bench::Loom(loom) => Some(Self::chosen_pattern(loom)),
+            Bench::Anvil(anvil) => Some(Self::forging_cost(anvil)),
             Bench::Table | Bench::Grindstone { .. } => None,
         }
     }

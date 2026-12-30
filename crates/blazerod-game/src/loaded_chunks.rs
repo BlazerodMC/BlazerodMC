@@ -10,8 +10,6 @@ use std::time::{Duration, Instant};
 
 use blazerod_data::{Block, BlockState, ChunkStatus, Fluid};
 use blazerod_nbt::Compound;
-#[cfg(test)]
-use blazerod_nbt::Tag;
 use blazerod_world::ChunkPos;
 use blazerod_world::chunk::Chunk;
 use blazerod_world::light::{ChangedSections, ChunkLight};
@@ -612,6 +610,20 @@ impl LoadedChunks {
         due
     }
 
+    /// `copyAreaFrom` of the block ticks: those of the box from `low` to `high` also wait
+    /// `offset` further, where a chunk is loaded.
+    pub(crate) fn copy_block_ticks(&mut self, low: [i32; 3], high: [i32; 3], offset: [i32; 3]) {
+        let chunks = &self.chunks;
+        let loaded = |at| {
+            chunks
+                .get(&at)
+                .is_some_and(|c| matches!(c, Some((Ok(_), _))))
+        };
+        for at in self.ticks.copy_area(low, high, offset, loaded) {
+            self.ticks_changed(at);
+        }
+    }
+
     /// `scheduleTick` of a fluid, like [`Self::schedule_tick`].
     pub(crate) fn schedule_fluid_tick(&mut self, pos: [i32; 3], fluid: Fluid, delay: i32) {
         let at = ChunkPos {
@@ -816,13 +828,7 @@ impl LoadedChunks {
         let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) else {
             panic!("not loaded");
         };
-        let kept = &mut Arc::make_mut(chunk).saved_mut().kept;
-        let empty = Tag::List(Vec::new());
-        let Some(Tag::List(mut entities)) = kept.insert("block_entities", empty) else {
-            panic!("a finished chunk has the list");
-        };
-        entities.push(Tag::Compound(entity));
-        kept.insert("block_entities", Tag::List(entities));
+        Arc::make_mut(chunk).saved_mut().set_block_entity(entity);
     }
 
     /// Why `pos`, requested, cannot be loaded.

@@ -71,6 +71,7 @@ enum Open {
     Smithing(BlockPos),
     Loom(BlockPos),
     Grindstone(BlockPos),
+    Anvil(BlockPos),
     /// The containers shown, the right half of a double chest first, and their block.
     Container {
         first: BlockPos,
@@ -87,6 +88,8 @@ impl Open {
             Self::Smithing(pos) => (Block::SMITHING_TABLE, [Some(pos), None]),
             Self::Loom(pos) => (Block::LOOM, [Some(pos), None]),
             Self::Grindstone(pos) => (Block::GRINDSTONE, [Some(pos), None]),
+            // Any anvil will do: it wears into another block.
+            Self::Anvil(pos) => (Block::ANVIL, [Some(pos), None]),
             Self::Container {
                 first,
                 second,
@@ -116,8 +119,10 @@ impl Playing {
             let there = chunks.block_state(pos.x, pos.y, pos.z);
             // A container put in its place with a loot table still to roll has no slots to show.
             let entity = chunks.block_entity([pos.x, pos.y, pos.z]);
-            there.is_some_and(|state| state.block() == block)
-                && entity.is_none_or(|entity| !container::awaits_loot(block, entity))
+            there.is_some_and(|state| match open {
+                Open::Anvil(_) => anvil::is_anvil(state.block()),
+                _ => state.block() == block,
+            }) && entity.is_none_or(|entity| !container::awaits_loot(block, entity))
                 && self.in_range(pos, STILL_VALID_BUFFER)
         })
     }
@@ -137,7 +142,7 @@ impl Playing {
     pub(super) fn send_bench_data(&mut self) {
         if !matches!(
             self.window.open,
-            Some(Open::Stonecutter(_) | Open::Smithing(_) | Open::Loom(_))
+            Some(Open::Stonecutter(_) | Open::Smithing(_) | Open::Loom(_) | Open::Anvil(_))
         ) {
             return;
         }
@@ -273,6 +278,11 @@ impl Game {
             Some(Open::Grindstone(pos)) => {
                 if let Some(worth) = playing.player.inventory_mut().take_ground() {
                     self.ground(pos, worth);
+                }
+            }
+            Some(Open::Anvil(pos)) => {
+                if let Some(levels) = playing.player.inventory_mut().take_forged() {
+                    self.forged(id, pos, levels);
                 }
             }
             Some(open @ (Open::Stonecutter(pos) | Open::Loom(pos))) => {
@@ -412,6 +422,7 @@ impl Game {
             Open::Grindstone(_) => {
                 inventory.open_bench(selected, Bench::Grindstone { taken: None })
             }
+            Open::Anvil(_) => inventory.open_bench(selected, Bench::Anvil(Default::default())),
             Open::Container { block, .. } => {
                 let left = inventory.open_container(selected, held);
                 inventory.furnace = FurnaceKind::of(block);
@@ -577,6 +588,9 @@ impl Game {
     }
 }
 
+pub(in crate::game) mod anvil;
+#[cfg(test)]
+mod anvil_tests;
 #[cfg(test)]
 mod container_tests;
 #[cfg(test)]

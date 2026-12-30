@@ -13,6 +13,8 @@ mod control;
 pub(crate) mod goals;
 pub(crate) mod harm;
 pub(crate) mod nbt;
+#[cfg_attr(not(test), expect(dead_code, reason = "the strolls, to come, walk it"))]
+mod path;
 
 use std::ops::{Deref, DerefMut};
 
@@ -261,12 +263,17 @@ fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> bool {
     })
 }
 
-/// The tag `climbable`.
-fn climbable(block: Block) -> bool {
+/// Whether the block tag `tag` holds `block`.
+fn tagged(block: Block, tag: &str) -> bool {
     TAGS.iter()
         .filter(|registry| registry.registry == Block::REGISTRY.name)
         .flat_map(|registry| registry.tags)
-        .any(|(name, ids)| *name == "minecraft:climbable" && ids.contains(&block.id()))
+        .any(|(name, ids)| *name == tag && ids.contains(&block.id()))
+}
+
+/// The tag `climbable`.
+fn climbable(block: Block) -> bool {
+    tagged(block, "minecraft:climbable")
 }
 
 /// `getFluidFallingAdjustedMovement`: the gravity in a fluid.

@@ -1,16 +1,14 @@
 //! [`SavedChunk::write`] (`SerializableChunkData.write`), and what a block change makes wrong in
 //! the kept data, decided at the time of the change.
 
-use std::collections::HashMap;
-
 use blazerod_data::{Block, BlockState, ChunkStatus, synced};
 use blazerod_nbt::{Compound, Tag};
 
 use std::sync::Arc;
 
 use super::{
-    Dimension, HEIGHTMAPS, SavedChunk, Unfinished, compound, full_name, kept, number,
-    preserved::rest,
+    BlockEntities, Dimension, HEIGHTMAPS, SavedChunk, Unfinished, compound, full_name, kept, local,
+    number, preserved::rest,
 };
 use crate::{
     chunk::Chunk,
@@ -29,8 +27,7 @@ pub(super) const WORLDGEN_HEIGHTMAPS: [(&str, HeightmapType); 2] = [
 
 /// The keys of an unfinished chunk that describe its blocks: they no longer make sense once the
 /// blocks are replaced.
-const OF_THE_TERRAIN: [&str; 9] = [
-    "block_entities",
+const OF_THE_TERRAIN: [&str; 8] = [
     "entities",
     "block_ticks",
     "fluid_ticks",
@@ -77,16 +74,6 @@ fn same_levels(a: &SectionLight, b: &SectionLight) -> bool {
         | (Data(data) | Waiting(data), Uniform(level)) => data.iter().all(|&b| b == level * 0x11),
         _ => false,
     }
-}
-
-/// Whether an entry of `block_entities` is at this position of the chunk
-/// (`BlockEntity.getPosFromTag`, which brings `x` and `z` into the chunk).
-fn is_at(entity: &Tag, x: i32, y: i32, z: i32) -> bool {
-    let Tag::Compound(entity) = entity else {
-        return false;
-    };
-    let get = |key| number(entity.get(key)).unwrap_or(0) as i32;
-    (get("x") & 15, get("y"), get("z") & 15) == (x & 15, y, z & 15)
 }
 
 /// `PalettedContainer.pack`, then its codec.
@@ -148,6 +135,7 @@ impl SavedChunk {
             misplaced: None,
             block_ticks: Arc::default(),
             fluid_ticks: Arc::default(),
+            block_entities: BlockEntities::default(),
             kept: kept(&Compound::new(), count, true).expect("empty root"),
             chunk,
             light,
@@ -274,6 +262,7 @@ impl SavedChunk {
             .retain(|p| p.blocks.is_some() || !p.tag.is_empty());
         self.block_ticks = Arc::default();
         self.fluid_ticks = Arc::default();
+        self.block_entities = BlockEntities::default();
         // With, for these keys, what vanilla writes when they are missing.
         self.kept = kept(&others, count, true).expect("without PostProcessing");
         self.finished = true;
@@ -318,7 +307,7 @@ impl SavedChunk {
     ///
     /// What this change makes wrong is immediately marked or removed: the light read, and the block
     /// entity of a replaced block (`LevelChunk.setBlockState`). The block entity of a new block is
-    /// added to `kept["block_entities"]` after this call.
+    /// set after this call.
     pub fn set_block(&mut self, x: i32, y: i32, z: i32, state: BlockState) -> Option<BlockState> {
         let old = self.chunk.set_block(x, y, z, state)?;
         self.modified = true;
@@ -338,12 +327,7 @@ impl SavedChunk {
             && (old.block_entity() || state.block_entity() || inexact)
             && !keeps_block_entity(old.block(), state.block())
         {
-            // The list is taken out then put back: copying it would copy all the inventories.
-            let empty = Tag::List(Vec::new());
-            if let Some(Tag::List(mut entities)) = self.kept.insert("block_entities", empty) {
-                entities.retain(|e| !is_at(e, x, y, z));
-                self.kept.insert("block_entities", Tag::List(entities));
-            }
+            self.block_entities.remove([x, y, z]);
         }
         Some(old)
     }
@@ -361,37 +345,24 @@ impl SavedChunk {
         }
     }
 
-    /// The entry of `block_entities` at this position of the chunk, as the file has it: the last
-    /// one, as vanilla keeps them.
+    /// The entry of `block_entities` at this position of the chunk.
     #[must_use]
     pub fn block_entity(&self, x: i32, y: i32, z: i32) -> Option<&Compound> {
-        let Some(Tag::List(entities)) = self.kept.get("block_entities") else {
-            return None;
-        };
-        match entities.iter().rfind(|entity| is_at(entity, x, y, z))? {
-            Tag::Compound(entity) => Some(entity),
-            _ => None,
-        }
+        self.block_entities.get([x, y, z])
+    }
+
+    /// The entries of `block_entities`.
+    pub fn block_entities(&self) -> impl Iterator<Item = &Compound> {
+        self.block_entities.iter()
     }
 
     /// Puts `entity` in `block_entities`, in the place of what is at its position.
     pub fn set_block_entity(&mut self, entity: Compound) {
         self.changed_in_play();
-        let get = |key| number(entity.get(key)).unwrap_or(0) as i32;
-        let (x, y, z) = (get("x"), get("y"), get("z"));
-        let empty = Tag::List(Vec::new());
-        // Taken out then put back, not to copy all the inventories.
-        let mut entities = match self.kept.insert("block_entities", empty) {
-            Some(Tag::List(entities)) => entities,
-            _ => Vec::new(),
-        };
-        entities.retain(|e| !is_at(e, x, y, z));
-        entities.push(Tag::Compound(entity));
-        self.kept.insert("block_entities", Tag::List(entities));
+        self.block_entities.insert(entity);
     }
 
-    /// Changes the entries at the positions of `at`, in one pass over `block_entities` and each
-    /// in its place: `change` gets the one [`Self::block_entity`] gives. A position without one
+    /// Changes the entries at the positions of `at`, each in its place: a position without one
     /// gets what `new` makes of it, at the end.
     pub fn change_block_entities<T>(
         &mut self,
@@ -402,48 +373,21 @@ impl SavedChunk {
         if !at.is_empty() {
             self.changed_in_play();
         }
-        let local = |[x, y, z]: [i32; 3]| [x & 15, y, z & 15];
-        let mut left: HashMap<[i32; 3], usize> = at
-            .iter()
-            .enumerate()
-            .map(|(index, &(pos, _))| (local(pos), index))
-            .collect();
-        let empty = Tag::List(Vec::new());
-        let mut entities = match self.kept.insert("block_entities", empty) {
-            Some(Tag::List(entities)) => entities,
-            _ => Vec::new(),
-        };
-        for entity in entities.iter_mut().rev() {
-            let Tag::Compound(entity) = entity else {
-                continue;
-            };
-            let get = |key| number(entity.get(key)).unwrap_or(0) as i32;
-            if let Some(index) = left.remove(&local([get("x"), get("y"), get("z")])) {
-                change(entity, &at[index].1);
+        for (pos, value) in at {
+            if let Some(entity) = self.block_entities.get_mut(*pos) {
+                change(entity, value);
+            } else {
+                let mut entity = new(*pos);
+                change(&mut entity, value);
+                self.block_entities.insert(entity);
             }
         }
-        let mut left: Vec<usize> = left.into_values().collect();
-        left.sort_unstable();
-        for (pos, value) in left.into_iter().map(|index| &at[index]) {
-            let mut entity = new(*pos);
-            change(&mut entity, value);
-            entities.push(Tag::Compound(entity));
-        }
-        self.kept.insert("block_entities", Tag::List(entities));
     }
 
     /// The positions of `block_entities`, `x` and `z` within the chunk.
     pub fn block_entity_positions(&self) -> impl Iterator<Item = [i32; 3]> {
-        let entities = match self.kept.get("block_entities") {
-            Some(Tag::List(entities)) => entities.as_slice(),
-            _ => &[],
-        };
-        entities.iter().filter_map(|entity| {
-            let Tag::Compound(entity) = entity else {
-                return None;
-            };
-            let get = |key| number(entity.get(key)).unwrap_or(0) as i32;
-            Some([get("x") & 15, get("y"), get("z") & 15])
+        self.block_entities.iter().map(|entity| {
+            local(["x", "y", "z"].map(|key| number(entity.get(key)).unwrap_or(0) as i32))
         })
     }
 
@@ -509,6 +453,7 @@ impl SavedChunk {
         let ticks = self.fluid_ticks.iter();
         let ticks = ticks.map(|tick| saved_tick(tick.kind.name(), tick));
         root.insert("fluid_ticks", Tag::List(ticks.collect()));
+        root.insert("block_entities", self.block_entities.to_tag());
         if root.get("PostProcessing").is_none() {
             let empty = (0..count).map(|_| Tag::List(Vec::new()));
             root.insert("PostProcessing", Tag::List(empty.collect()));

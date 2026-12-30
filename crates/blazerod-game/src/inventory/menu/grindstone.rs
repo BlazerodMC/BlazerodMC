@@ -9,6 +9,7 @@ use blazerod_data::synced::{ENCHANTMENT, TAGS};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::Identifier;
 
+use super::anvil::worn_to;
 use super::crafting::{GRIDS, GRIND};
 use super::{Bench, Inventory, MENU_SLOTS, Slot, Stack};
 use crate::enchantment::definition;
@@ -34,7 +35,7 @@ pub(super) fn index(menu: usize) -> Option<usize> {
 }
 
 /// Each enchantment of the component `name` of a stack, by name, with its level.
-fn levels(stack: &Stack, name: &str) -> Vec<(String, i32)> {
+pub(super) fn levels(stack: &Stack, name: &str) -> Vec<(String, i32)> {
     let Some(Tag::Compound(all)) = stack.component(name) else {
         return Vec::new();
     };
@@ -47,7 +48,7 @@ fn levels(stack: &Stack, name: &str) -> Vec<(String, i32)> {
 }
 
 /// The component `getEnchantmentsForCrafting` reads and writes.
-fn crafting_component(stack: &Stack) -> &'static str {
+pub(super) fn crafting_component(stack: &Stack) -> &'static str {
     if stack.kind.item.name() == "minecraft:enchanted_book" {
         "stored_enchantments"
     } else {
@@ -96,7 +97,7 @@ fn worth(stack: &Stack) -> i32 {
 }
 
 /// `stack` with these enchantments, none being the default.
-fn with_levels(stack: &Stack, levels: &[(String, i32)]) -> Stack {
+pub(super) fn with_levels(stack: &Stack, levels: &[(String, i32)]) -> Stack {
     let mut all = Compound::new();
     for (name, level) in levels {
         all.insert(name.as_str(), Tag::Int(*level));
@@ -126,7 +127,7 @@ fn disenchanted(stack: &Stack) -> Stack {
 }
 
 /// `getDamageValue` and `getMaxDamage`, whether or not the stack is unbreakable.
-fn wear(stack: &Stack) -> (i32, i32) {
+pub(super) fn wear(stack: &Stack) -> (i32, i32) {
     let breakable = stack.with_component("unbreakable", None);
     breakable.durability().unwrap_or((0, 0))
 }
@@ -148,10 +149,7 @@ fn merged(input: &Stack, additional: &Stack) -> Option<Stack> {
         let default = i32::from(input.kind.item.defaults().max_damage);
         let max = (durability != default).then_some(Tag::Int(durability));
         let damage = durability.saturating_sub(remaining).max(0);
-        new = new
-            .with_component("max_damage", max)
-            .with_component("damage", (damage != 0).then_some(Tag::Int(damage)))
-            .with_count(1);
+        new = worn_to(&new.with_component("max_damage", max), damage).with_count(1);
     } else {
         // `ItemStack.matches`: two of one stack.
         if input.kind.max < 2 {
