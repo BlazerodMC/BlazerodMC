@@ -774,3 +774,41 @@ packet! {
         pub total: VarInt,
     }
 }
+
+packet! {
+    /// `ClientboundSetTitleTextPacket`.
+    pub struct SetTitleText<'a> {
+        pub text: TextComponentNbt<'a>,
+    }
+}
+
+packet! {
+    /// `ClientboundSetSubtitleTextPacket`.
+    pub struct SetSubtitleText<'a> {
+        pub text: TextComponentNbt<'a>,
+    }
+}
+
+packet! {
+    /// `ClientboundSetActionBarTextPacket`.
+    pub struct SetActionBarText<'a> {
+        pub text: TextComponentNbt<'a>,
+    }
+}
+
+packet! {
+    /// `ClientboundClearTitlesPacket`.
+    pub struct ClearTitles {
+        /// The durations go back to those of the client.
+        pub reset_times: bool,
+    }
+}
+
+packet! {
+    /// `ClientboundSetTitlesAnimationPacket`: in ticks.
+    pub struct SetTitlesAnimation {
+        pub fade_in: i32,
+        pub stay: i32,
+        pub fade_out: i32,
+    }
+}

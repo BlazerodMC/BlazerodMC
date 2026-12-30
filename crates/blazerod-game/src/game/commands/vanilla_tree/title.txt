@@ -1,0 +1,15 @@
+help title <targets> (clear|reset|title|subtitle|actionbar|times)
+2 title restricted
+2 title <targets> Entity(EntityFlags { single: false, players_only: true })
+2 title <targets> clear run
+2 title <targets> reset run
+2 title <targets> title
+2 title <targets> title <title> run Plain(CommandArgumentType(6))
+2 title <targets> subtitle
+2 title <targets> subtitle <title> run Plain(CommandArgumentType(6))
+2 title <targets> actionbar
+2 title <targets> actionbar <title> run Plain(CommandArgumentType(6))
+2 title <targets> times
+2 title <targets> times <fadeIn> Time(Bounds { min: Some(0), max: None })
+2 title <targets> times <fadeIn> <stay> Time(Bounds { min: Some(0), max: None })
+2 title <targets> times <fadeIn> <stay> <fadeOut> run Time(Bounds { min: Some(0), max: None })

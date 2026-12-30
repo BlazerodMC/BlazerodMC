@@ -1,5 +1,7 @@
 //! Changing a block of the world, as `Level.setBlock`: the one way for the game to do it.
 
+use std::ops::RangeInclusive;
+
 use blazerod_data::{Block, BlockState};
 use blazerod_world::ChunkPos;
 use blazerod_world::ticks::{NORMAL_PRIORITY, Tick};
@@ -237,17 +239,42 @@ impl LoadedChunks {
             // Outside the world, there is only air to see.
             let next = self.block_state(x, y, z);
             let next = next.unwrap_or(Block::AIR.default_state());
-            if asks_tick(&*self, heights.clone(), pos, state, towards, next) {
-                let delay = tick_delay(state);
-                self.schedule_tick(pos, state.block(), delay, NORMAL_PRIORITY);
-            }
-            if let Some(fluid) = asked_by_shape(state, towards, next) {
-                let delay = self.fluid_rules.tick_delay(fluid);
-                self.schedule_fluid_tick(pos, fluid, delay);
-            }
+            self.ask_ticks(pos, heights.clone(), state, towards, next);
             state = update_shape(&*self, heights.clone(), pos, state, towards, next);
         }
         state
+    }
+
+    /// The ticks which `state` at `pos` asks for, its neighbour towards `towards` being `next`.
+    fn ask_ticks(
+        &mut self,
+        pos: [i32; 3],
+        heights: RangeInclusive<i32>,
+        state: BlockState,
+        towards: Direction,
+        next: BlockState,
+    ) {
+        if asks_tick(&*self, heights, pos, state, towards, next) {
+            let delay = tick_delay(state);
+            self.schedule_tick(pos, state.block(), delay, NORMAL_PRIORITY);
+        }
+        if let Some(fluid) = asked_by_shape(state, towards, next) {
+            let delay = self.fluid_rules.tick_delay(fluid);
+            self.schedule_fluid_tick(pos, fluid, delay);
+        }
+    }
+
+    /// `updateShapeAtEdge`, for a block just outside what has grown: the ticks it asks for,
+    /// which the writes of the growth, made without shape updates, did not.
+    pub(crate) fn ticks_at_edge(&mut self, pos: [i32; 3], towards: Direction) {
+        let Some(heights) = self.heights(pos) else {
+            return;
+        };
+        let at = |[x, y, z]: [i32; 3]| self.block_state(x, y, z);
+        let (Some(state), Some(next)) = (at(pos), at(towards.from(pos))) else {
+            return;
+        };
+        self.ask_ticks(pos, heights, state, towards, next);
     }
 
     /// `updateNeighboursOnBlockSet`: what a write without the flag of the neighbours left to do,
@@ -457,6 +484,10 @@ impl LoadedChunks {
             "RedstoneTorchBlock" | "RedstoneWallTorchBlock"
         ) {
             self.torch_tick(scheduled.pos, state);
+            return None;
+        }
+        if state.block().class() == "ObserverBlock" {
+            self.observer_tick(scheduled.pos, state);
             return None;
         }
         if state.block().class() == "RepeaterBlock" {
