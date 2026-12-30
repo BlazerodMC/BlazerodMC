@@ -39,5 +39,6 @@
 [123456789012,37,-11,0,"minecraft:shipwreck/sideways_fronthalf","COUNTERCLOCKWISE_90",581,-165,604,-157],
 [123456789012,-38,10,0,"minecraft:shipwreck/upsidedown_full_degraded","COUNTERCLOCKWISE_90",-619,171,-592,179],
 [123456789012,-31,31,0,"minecraft:shipwreck/sideways_fronthalf_degraded","COUNTERCLOCKWISE_90",-507,507,-484,515],
-[123456789012,-36,65,0,"minecraft:shipwreck/upsidedown_fronthalf","CLOCKWISE_180",-576,1049,-568,1070]
+[123456789012,-36,65,0,"minecraft:shipwreck/upsidedown_fronthalf","CLOCKWISE_180",-576,1049,-568,1070],
+[1,1243,-1525]
 ]

@@ -900,7 +900,8 @@ fn a_column_of_biomes_is_that_of_its_chunk() {
 }
 
 /// Where the wrecks of the overworld start, on the beach or under the sea, as which
-/// template turned how.
+/// template turned how. The last case has a cave biome on the floor of its sea and an
+/// ocean at its surface: it starts none.
 #[test]
 fn shipwrecks_start_where_vanilla_starts_them() {
     let registries = Registries::from_entries(&read("datapack_entries.json")).unwrap();
