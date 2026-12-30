@@ -898,7 +898,7 @@ impl LoadedChunks {
     }
 
     /// Puts `entity` in what the chunk keeps, as if it came from its file.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn keep_block_entity(&mut self, [x, _, z]: [i32; 3], entity: Compound) {
         let pos = ChunkPos {
             x: x >> 4,
