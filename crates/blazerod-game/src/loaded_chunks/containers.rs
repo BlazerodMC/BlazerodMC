@@ -38,6 +38,14 @@ pub(crate) enum News {
 }
 
 impl Container {
+    /// Its entry no longer says what it holds: `index`, where it is, goes among the `changed`.
+    fn mark(&mut self, index: usize, changed: &mut Vec<usize>) {
+        if !self.dirty {
+            self.dirty = true;
+            changed.push(index);
+        }
+    }
+
     /// What the entry of the block `block` at `pos` says. `None` with a loot table.
     fn read(pos: [i32; 3], block: Block, entity: &Compound) -> Option<Self> {
         let furnace = FurnaceKind::of(block).map(|_| Box::new(Furnace::read(entity)));
@@ -52,6 +60,53 @@ impl Container {
             furnace,
             brewing,
         })
+    }
+}
+
+/// The containers of one chunk whose items are held, found by their position.
+#[derive(Debug, Default)]
+pub(super) struct Held {
+    /// In the order they were taken, which is the order they tick and are written in. One let go
+    /// leaves a hole, so that the others keep their places.
+    list: Vec<Option<Container>>,
+    /// Where in `list` the one of a position is.
+    at: HashMap<[i32; 3], usize>,
+    /// The places of those marked as changed since they were last written.
+    changed: Vec<usize>,
+}
+
+impl Held {
+    fn get_mut(&mut self, pos: [i32; 3]) -> Option<&mut Container> {
+        self.list[*self.at.get(&pos)?].as_mut()
+    }
+
+    fn mark(&mut self, pos: [i32; 3]) {
+        if let Some(&index) = self.at.get(&pos)
+            && let Some(container) = &mut self.list[index]
+        {
+            container.mark(index, &mut self.changed);
+        }
+    }
+
+    fn push(&mut self, container: Container) {
+        self.at.insert(container.pos, self.list.len());
+        self.list.push(Some(container));
+    }
+
+    fn remove(&mut self, pos: [i32; 3]) {
+        let Some(index) = self.at.remove(&pos) else {
+            return;
+        };
+        self.list[index] = None;
+        // The holes are closed once they are the most of it: a removal costs the same.
+        if self.list.len() > 2 * self.at.len() {
+            self.list.retain(Option::is_some);
+            // Places move: a removal comes after a write, which leaves no place listed.
+            debug_assert!(self.changed.is_empty());
+            for (index, container) in self.list.iter().flatten().enumerate() {
+                self.at.insert(container.pos, index);
+            }
+        }
     }
 }
 
@@ -73,10 +128,17 @@ fn counters(furnace: &Furnace) -> [i32; 4] {
 
 /// Writes into the entries of `chunk` those of its containers `held` which changed, in one pass:
 /// every lit furnace changes each tick.
-pub(super) fn store(held: &mut [Container], chunk: &mut Arc<LoadedChunk>) {
+pub(super) fn store(held: &mut Held, chunk: &mut Arc<LoadedChunk>) {
+    let Held { list, changed, .. } = held;
+    // Written in the order of the list, whichever changed first.
+    changed.sort_unstable();
+    for &index in changed.iter() {
+        if let Some(held) = &mut list[index] {
+            held.dirty = false;
+        }
+    }
     let mut dirty: Vec<([i32; 3], &Container)> = Vec::new();
-    for held in held.iter_mut().filter(|held| held.dirty) {
-        held.dirty = false;
+    for held in changed.drain(..).filter_map(|index| list[index].as_ref()) {
         let [x, y, z] = held.pos;
         if container::kind(chunk.chunk.block(x, y, z).block()).is_some() {
             dirty.push((held.pos, held));
@@ -135,8 +197,10 @@ impl LoadedChunks {
         if self.hold(pos).is_none() {
             return false;
         }
-        let held = self.containers.get_mut(&chunk_of(pos));
-        let Some(held) = held.and_then(|held| held.iter_mut().find(|held| held.pos == pos)) else {
+        let Some(all) = self.containers.get_mut(&chunk_of(pos)) else {
+            return false;
+        };
+        let Some(held) = all.get_mut(pos) else {
             return false;
         };
         if held.slots.len() != slots.len() {
@@ -159,8 +223,8 @@ impl LoadedChunks {
         if let Some(brewing) = &mut held.brewing {
             brewing.wake();
         }
-        held.dirty |= changed;
         if changed {
+            all.mark(pos);
             self.changed_container(chunk_of(pos));
             self.contents_changed(pos);
         }
@@ -202,7 +266,9 @@ impl LoadedChunks {
             return 0;
         }
         let points = furnace.take_experience(next_float);
-        held.dirty = true;
+        if let Some(all) = self.containers.get_mut(&chunk_of(pos)) {
+            all.mark(pos);
+        }
         self.changed_container(chunk_of(pos));
         points
     }
@@ -222,31 +288,25 @@ impl LoadedChunks {
         let [x, y, z] = pos;
         let chunk = chunk_of(pos);
         let held = self.containers.get(&chunk);
-        let at = held.and_then(|held| held.iter().position(|held| held.pos == pos));
-        let at = match at {
-            Some(at) => at,
-            None => {
-                let loaded = self.get(chunk)?;
-                let height = loaded.chunk.sections().len() as i32 * 16;
-                let min = loaded.chunk.min_y();
-                let block = (min..min + height)
-                    .contains(&y)
-                    .then(|| loaded.chunk.block(x, y, z).block())?;
-                let kind = container::kind(block)?;
-                let entity = loaded.saved().and_then(|saved| saved.block_entity(x, y, z));
-                let container = match entity {
-                    Some(entity) => Container::read(pos, block, entity)?,
-                    None => Container::read(pos, block, &container::entity(kind, pos))?,
-                };
-                if container::ticks(block) && !self.tickers.contains(&chunk) {
-                    self.tickers.push(chunk);
-                }
-                let held = self.containers.entry(chunk).or_default();
-                held.push(container);
-                held.len() - 1
+        if !held.is_some_and(|held| held.at.contains_key(&pos)) {
+            let loaded = self.get(chunk)?;
+            let height = loaded.chunk.sections().len() as i32 * 16;
+            let min = loaded.chunk.min_y();
+            let block = (min..min + height)
+                .contains(&y)
+                .then(|| loaded.chunk.block(x, y, z).block())?;
+            let kind = container::kind(block)?;
+            let entity = loaded.saved().and_then(|saved| saved.block_entity(x, y, z));
+            let container = match entity {
+                Some(entity) => Container::read(pos, block, entity)?,
+                None => Container::read(pos, block, &container::entity(kind, pos))?,
+            };
+            if container::ticks(block) && !self.tickers.contains(&chunk) {
+                self.tickers.push(chunk);
             }
-        };
-        self.containers.get_mut(&chunk)?.get_mut(at)
+            self.containers.entry(chunk).or_default().push(container);
+        }
+        self.containers.get_mut(&chunk)?.get_mut(pos)
     }
 
     /// Holds what ticks of a chunk which arrives, in the order of its entries.
@@ -275,7 +335,10 @@ impl LoadedChunks {
             }
         }
         if !held.is_empty() {
-            self.containers.entry(chunk).or_default().extend(held);
+            let all = self.containers.entry(chunk).or_default();
+            for container in held {
+                all.push(container);
+            }
             self.tickers.push(chunk);
         }
     }
@@ -296,7 +359,11 @@ impl LoadedChunks {
             else {
                 continue;
             };
-            for held in held {
+            let marked = &mut held.changed;
+            for (index, held) in held.list.iter_mut().enumerate() {
+                let Some(held) = held else {
+                    continue;
+                };
                 let [x, y, z] = held.pos;
                 if let Some(furnace) = &mut held.furnace {
                     let kind = FurnaceKind::of(loaded.chunk.block(x, y, z).block());
@@ -306,7 +373,9 @@ impl LoadedChunks {
                     let before = counters(furnace);
                     let ticked = furnace.tick(kind, slots);
                     // What only counts is written with the chunk, and does not have it written.
-                    held.dirty |= ticked.changed || before != counters(furnace);
+                    if ticked.changed || before != counters(furnace) {
+                        held.mark(index, marked);
+                    }
                     if ticked.changed {
                         changed.push(chunk);
                         filled.push(held.pos);
@@ -319,7 +388,9 @@ impl LoadedChunks {
                 {
                     let before = brewing.brew_time;
                     let ticked = brewing.tick(slots);
-                    held.dirty |= ticked.changed || before != brewing.brew_time;
+                    if ticked.changed || before != brewing.brew_time {
+                        held.mark(index, marked);
+                    }
                     if ticked.changed {
                         changed.push(chunk);
                         filled.push(held.pos);
@@ -355,7 +426,7 @@ impl LoadedChunks {
         let chunk = chunk_of(pos);
         self.sync_containers(chunk);
         if let Some(held) = self.containers.get_mut(&chunk) {
-            held.retain(|held| held.pos != pos);
+            held.remove(pos);
         }
         if let Some(kept) = self.read_signals.get_mut(&chunk) {
             kept.remove(&pos);
