@@ -32,11 +32,14 @@ pub struct RecipeBook {
     /// Indices in [`BOOK`], so in the order of the names.
     known: BTreeSet<u16>,
     new: BTreeSet<u16>,
+    /// The names of both lists which are not in [`BOOK`], as the file has them: a data pack,
+    /// none of which we read, may give them a recipe, so they are written back.
+    kept: [Vec<Tag>; 2],
 }
 
 impl RecipeBook {
-    /// The book of a player file. As in vanilla, without both lists nothing is read, and the
-    /// recipes which do not exist are dropped.
+    /// The book of a player file. As in vanilla, without both lists nothing is read. A name
+    /// which no recipe of ours has is not sent, only kept.
     pub(crate) fn read(saved: Option<&Tag>) -> Self {
         let mut book = Self::default();
         let Some(Tag::Compound(saved)) = saved else {
@@ -49,19 +52,20 @@ impl RecipeBook {
         for (kind, names) in book.settings.iter_mut().zip(SETTINGS) {
             *kind = names.map(|name| saved.get(name).and_then(get_bool).unwrap_or(false));
         }
-        let mut unknown = 0;
-        for (set, list) in [(&mut book.known, known), (&mut book.new, new)] {
+        let [known_kept, new_kept] = &mut book.kept;
+        for (set, kept, list) in [
+            (&mut book.known, known_kept, known),
+            (&mut book.new, new_kept, new),
+        ] {
             for tag in list {
                 match recipe_named(tag) {
                     Some(recipe) => {
                         set.insert(recipe);
                     }
-                    None => unknown += 1,
+                    None if matches!(tag, Tag::String(_)) => kept.push(tag.clone()),
+                    None => {}
                 }
             }
-        }
-        if unknown > 0 {
-            log::error!("Dropped {unknown} unrecognized recipes of a recipe book");
         }
         book
     }
@@ -74,10 +78,11 @@ impl RecipeBook {
                 saved.insert(name, Tag::Byte(1));
             }
         }
-        for (name, set) in [(KNOWN, &self.known), (NEW, &self.new)] {
+        let sets = [(KNOWN, &self.known), (NEW, &self.new)];
+        for ((name, set), kept) in sets.into_iter().zip(&self.kept) {
             let names = set.iter().map(|&recipe| BOOK[usize::from(recipe)].name);
             let list = names.map(|name| Tag::String(name.into()));
-            saved.insert(name, Tag::List(list.collect()));
+            saved.insert(name, Tag::List(list.chain(kept.iter().cloned()).collect()));
         }
         Tag::Compound(saved)
     }
