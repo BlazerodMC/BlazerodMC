@@ -1444,9 +1444,11 @@ fn a_trident_with_loyalty_stays_and_one_left_behind_is_anybodys() {
         );
         game.run_console(&line, true);
         run(&mut game, 1300);
-        game.arrows().len()
+        // What is left of it has not aged.
+        let aged = |arrow: &Arrow| arrow.save().get("life") != Some(&Tag::Short(0));
+        (game.arrows().len(), game.arrows().iter().any(aged))
     };
-    assert_eq!((stuck(0), stuck(1)), (0, 1));
+    assert_eq!((stuck(0), stuck(1)), ((0, false), (1, false)));
 
     let (mut game, id) = world(GameType::Survival, &[]);
     advance(&mut game, &[]);

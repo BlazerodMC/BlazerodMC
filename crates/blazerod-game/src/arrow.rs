@@ -14,7 +14,7 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use crate::block::Direction;
 use crate::body::{Body, cell, state_at};
-use crate::collision::{BlockView, Bounds, Collider, offset};
+use crate::collision::{BlockView, Bounds, Collider, parts};
 use crate::game::potions::arrow_color;
 use crate::inventory::Stack;
 use crate::raycast::{clip_collider, clip_including_border, enter_box};
@@ -335,12 +335,14 @@ impl Arrow {
     fn inside_block(&self, world: &impl BlockView) -> bool {
         let at @ [x, y, z] = cell(self.position);
         let state = state_at(world, at);
-        let by = offset(state, x, z);
         let origin = [x, y, z].map(f64::from);
-        state.collision_shape().iter().any(|shape| {
-            (0..3).all(|a| {
-                let from = origin[a] + by[a];
-                from + shape[a] <= self.position[a] && self.position[a] < from + shape[a + 3]
+        let mut shaped = parts(world, at, state).into_iter().flatten();
+        shaped.any(|(state, by)| {
+            state.collision_shape().iter().any(|shape| {
+                (0..3).all(|a| {
+                    let from = origin[a] + by[a];
+                    from + shape[a] <= self.position[a] && self.position[a] < from + shape[a + 3]
+                })
             })
         })
     }
