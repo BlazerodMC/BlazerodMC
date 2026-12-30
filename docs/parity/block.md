@@ -411,12 +411,12 @@
 | BLK-0407 | Dispenser: registry of behaviors per item | core/dispenser/DispenseBehavior.java dispense | #191 | wip | #908 | game::dispensers::tests::what_cannot_be_done_stays_in_the_dispenser |
 | BLK-0408 | Dispenser: shooting projectiles | core/dispenser/ShootProjectileDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tests::what_is_shot_leaves_each_face_as_vanillas_does |
 | BLK-0409 | Dispenser: spawn eggs | core/dispenser/SpawnMobDispenseBehavior.java execute | #191 | todo | | |
-| BLK-0410 | Dispenser: buckets (filling) | core/dispenser/FillBucketDispenseBehavior.java execute | #191 | todo | | |
-| BLK-0411 | Dispenser: buckets (emptying) | core/dispenser/EmptyBucketDispenseBehavior.java execute | #191 | todo | | |
+| BLK-0410 | Dispenser: buckets (filling) | core/dispenser/FillBucketDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::a_bucket_takes_a_source_from_every_side |
+| BLK-0411 | Dispenser: buckets (emptying) | core/dispenser/EmptyBucketDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::a_full_bucket_is_poured |
 | BLK-0412 | Dispenser: equipping entities | core/dispenser/EquipDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tests::a_player_in_front_is_dressed_from_every_side |
 | BLK-0413 | Dispenser: boats and minecarts | core/dispenser/PlaceBoatDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0414 | Dispenser: building the wither and golems | core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java execute | #191 | todo | | |
-| BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | todo | | |
+| BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it |
 | BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | todo | | |
 | BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | done | #829 | `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
 | BLK-0418 | Gravity blocks: falling entity after 2 ticks | world/level/block/FallingBlock.java tick | #114 | todo | | |

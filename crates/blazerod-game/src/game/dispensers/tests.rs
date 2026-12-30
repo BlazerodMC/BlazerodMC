@@ -228,7 +228,7 @@ fn a_shot_is_heard_from_the_face_it_leaves() {
 #[test]
 fn what_cannot_be_done_stays_in_the_dispenser() {
     let held = [
-        Item::WATER_BUCKET,
+        Item::GLOWSTONE,
         Item::BONE_MEAL,
         Item::ICE_BALL,
         Item::CARVED_PUMPKIN,

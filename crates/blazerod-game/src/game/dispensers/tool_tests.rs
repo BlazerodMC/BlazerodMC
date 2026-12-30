@@ -146,6 +146,7 @@ fn a_full_bucket_is_poured() {
         assert_eq!(state(&game, EAST).block(), block);
         assert_eq!(slots(&mut game), [(4, Item::BUCKET, 1)]);
         assert_eq!(events(&game.take_out(id)), acted("east"));
+        let (mut game, id) = after(item, 1, Block::AIR);
         assert_eq!(sounds(&mut game, id), [sound(event)]);
     }
 }
@@ -173,6 +174,7 @@ fn a_bottle_is_filled_from_water() {
     assert_eq!(state(&game, EAST).block(), Block::WATER);
     let [smoke, _] = acted("east");
     assert_eq!(events(&game.take_out(id)), [smoke]);
+    let (mut game, id) = after(Item::GLASS_BOTTLE, 1, Block::WATER);
     assert_eq!(sounds(&mut game, id), [sound(SoundEvent::ITEM_BOTTLE_FILL)]);
 
     let (game, _) = after(Item::GLASS_BOTTLE, 1, Block::AIR);
@@ -215,7 +217,7 @@ fn a_bottle_of_water_makes_dirt_mud() {
         .collect();
     assert_eq!(splashes.len(), 5);
     for [x, y, z] in splashes {
-        assert!(x >= 4.0 && x < 5.0 && z >= 4.0 && z < 5.0);
+        assert!((4.0..5.0).contains(&x) && (4.0..5.0).contains(&z));
         assert_eq!(y, f64::from(AT[1] + 1));
     }
     let heard = found.iter().any(|packet| {
@@ -275,6 +277,10 @@ fn flint_and_steel_sets_fire_and_wears() {
     assert_eq!(damage(&mut game), Some(1));
     let [smoke, _] = acted("east");
     assert_eq!(events(&game.take_out(id)), [smoke]);
+    let (mut game, id) = dispenser("east", Stack::plain(Item::FLINT_AND_STEEL, 1));
+    put(&mut game, [EAST[0], EAST[1] - 1, EAST[2]], Block::STONE);
+    game.take_out(id);
+    game.tick_dropper(AT);
     assert_eq!(
         sounds(&mut game, id),
         [sound(SoundEvent::ITEM_FLINTANDSTEEL_USE)]

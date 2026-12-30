@@ -41,8 +41,16 @@ impl Game {
     fn send_out(&mut self, pos: [i32; 3], facing: Direction, stack: &Stack) -> bool {
         let one = stack.with_count(1);
         match stack.kind.item.defaults().dispense {
-            // Sulfur cubes and pack animals are not dressed yet.
-            Some("minecraft:default" | "minecraft:chest") => {}
+            // Sulfur cubes and pack animals are not dressed yet. The others are the tools which
+            // found nothing to do.
+            Some(
+                "minecraft:default"
+                | "minecraft:chest"
+                | "minecraft:empty_bucket"
+                | "minecraft:filled_bucket"
+                | "minecraft:glass_bottle"
+                | "minecraft:potion",
+            ) => {}
             Some("minecraft:default_projectile") => {
                 return self.shoot(pos, facing, one, PLAIN_SHOT);
             }
