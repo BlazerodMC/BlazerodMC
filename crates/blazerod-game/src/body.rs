@@ -6,6 +6,7 @@ use blazerod_data::{Block, BlockState};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use crate::collision::{BlockView, Bounds, Collider, Mover};
+use crate::game::{FENCES, WALLS_AND_GATES, block_tagged};
 
 /// `getAirDrag`, of both.
 pub(crate) const AIR_DRAG: f32 = 0.98;
@@ -108,6 +109,22 @@ impl Body {
         match self.supporting {
             Some([x, _, z]) => [x, below_y, z],
             None => [below_x, below_y, below_z],
+        }
+    }
+
+    /// [`Self::below`] as `getOnPos` answers where it matters that a block is higher than its
+    /// cell: the fence, wall or gate which carries it is what it stands on, not the air above.
+    pub(crate) fn on_pos(&self, world: &impl BlockView, offset: f32) -> [i32; 3] {
+        let Some(carrying) = self.supporting else {
+            return self.below(offset);
+        };
+        let block = state_at(world, carrying).block();
+        let tall =
+            block_tagged(block, WALLS_AND_GATES) || (offset <= 0.5 && block_tagged(block, FENCES));
+        if offset <= 1.0e-5 || tall {
+            carrying
+        } else {
+            self.below(offset)
         }
     }
 

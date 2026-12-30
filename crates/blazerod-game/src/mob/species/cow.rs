@@ -4,7 +4,7 @@ use blazerod_data::synced::{COW_SOUND_VARIANT, COW_VARIANT};
 use blazerod_data::{EntityType, SoundEvent};
 use blazerod_protocol::play::entity::EntityValue;
 
-use super::{Category, SpawnRule, Species, Variants};
+use super::{Category, SpawnRule, Species, Variants, Voice};
 use crate::mob::goals::Goal;
 
 pub static COW: Species = Species {
@@ -41,20 +41,26 @@ pub static COW: Species = Species {
     voices: &[
         (
             "minecraft:classic",
-            [SoundEvent::ENTITY_COW_HURT, SoundEvent::ENTITY_COW_DEATH],
+            Voice {
+                hurt: SoundEvent::ENTITY_COW_HURT,
+                death: SoundEvent::ENTITY_COW_DEATH,
+                ambient: SoundEvent::ENTITY_COW_AMBIENT,
+                step: SoundEvent::ENTITY_COW_STEP,
+                eat: None,
+            },
         ),
         (
             "minecraft:moody",
-            [
-                SoundEvent::ENTITY_COW_MOODY_HURT,
-                SoundEvent::ENTITY_COW_MOODY_DEATH,
-            ],
+            Voice {
+                hurt: SoundEvent::ENTITY_COW_MOODY_HURT,
+                death: SoundEvent::ENTITY_COW_MOODY_DEATH,
+                ambient: SoundEvent::ENTITY_COW_MOODY_AMBIENT,
+                step: SoundEvent::ENTITY_COW_MOODY_STEP,
+                eat: None,
+            },
         ),
     ],
     young_voice: None,
-    eating: &[],
-    young_eating: None,
-    ambient: None,
     loot: "minecraft:entities/cow",
     young_flag: false,
     burns_in_day: false,

@@ -45,7 +45,11 @@ fn barrels_and_chests_have_a_block_entity_of_their_own() {
         Some("minecraft:chest")
     );
     assert_eq!(of("minecraft:ender_chest"), None);
-    assert_eq!(of("minecraft:shulker_box"), None);
+    assert_eq!(of("minecraft:shulker_box"), Some("minecraft:shulker_box"));
+    assert_eq!(
+        of("minecraft:red_shulker_box"),
+        Some("minecraft:shulker_box")
+    );
 }
 
 #[test]

@@ -607,9 +607,9 @@ impl LoadedChunks {
     /// What the block entity of `state`, about to be destroyed, gives to its drops.
     pub(crate) fn keep_for_drops(&mut self, pos: [i32; 3], state: BlockState) {
         if state.block_entity()
-            && let Some(entity) = self.block_entity(pos)
+            && let Some(entity) = self.synced_block_entity(pos).cloned()
         {
-            self.washed_entities.push((pos, entity.clone()));
+            self.washed_entities.push((pos, entity));
         }
     }
 

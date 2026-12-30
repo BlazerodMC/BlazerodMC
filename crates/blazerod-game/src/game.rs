@@ -58,6 +58,7 @@ mod cloud;
 mod column_tests;
 mod combat;
 mod commands;
+mod copper;
 #[cfg(test)]
 mod cow_bench;
 mod crossbow;
@@ -92,6 +93,8 @@ mod maps;
 mod tnt;
 mod treasure;
 pub(crate) use treasure::is_map;
+#[cfg(test)]
+mod broken_tests;
 pub(crate) mod mobs;
 mod movement;
 mod night;
@@ -129,7 +132,7 @@ pub(crate) use entities::Tracked;
 pub use entity_files::EntityJob;
 use expel::Watch;
 pub use expel::is_action;
-pub(crate) use movement::{CLIMBABLE, DOORS, FENCES, tagged as block_tagged};
+pub(crate) use movement::{CLIMBABLE, DOORS, FENCES, WALLS_AND_GATES, tagged as block_tagged};
 use movement::{Terrain, Travel, creative_price};
 use prediction::Predictions;
 use visibility::Body;
