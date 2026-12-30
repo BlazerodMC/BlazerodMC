@@ -189,13 +189,15 @@ fn what_vanilla_refuses_places_nothing_and_resends_the_blocks() {
 
 #[test]
 fn a_block_that_answers_a_click_is_built_on_only_by_sneaking() {
-    let table = [(CELL, Block::CRAFTING_TABLE)];
-    let (mut game, id) = builder(GameType::Survival, "minecraft:stone", &table);
     let above = [2, Y + 1, 0];
-    refused(&mut game, id, CELL, above);
-    game.input(id, Input::Sneak(true)).unwrap();
-    click(&mut game, id, CELL, false);
-    assert_eq!(block_at(&game, above), Block::STONE);
+    for table in [Block::CRAFTING_TABLE, Block::CARTOGRAPHY_TABLE] {
+        let table = [(CELL, table)];
+        let (mut game, id) = builder(GameType::Survival, "minecraft:stone", &table);
+        refused(&mut game, id, CELL, above);
+        game.input(id, Input::Sneak(true)).unwrap();
+        click(&mut game, id, CELL, false);
+        assert_eq!(block_at(&game, above), Block::STONE);
+    }
     // A fence has nothing to tie: the click goes on.
     let fence = [(CELL, Block::OAK_FENCE)];
     let (mut game, id) = builder(GameType::Survival, "minecraft:stone", &fence);

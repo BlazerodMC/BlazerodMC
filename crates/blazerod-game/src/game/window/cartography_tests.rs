@@ -355,3 +355,19 @@ fn a_map_put_in_by_the_mouse_shows_its_preview() {
     };
     assert_eq!(result.component("map_post_processing"), Some(&Tag::Int(1)));
 }
+
+/// The components of the preview are in the order of their ids, as those of any stack sent,
+/// whatever follows that of the step.
+#[test]
+fn the_components_of_the_preview_are_in_order() {
+    let effects = Some(Tag::List(Vec::new()));
+    let charted_map = map(0, 1).with_component("suspicious_stew_effects", effects);
+    let stacks = [(BAG, charted_map), (BAG + 1, Stack::plain(Item::PAPER, 1))];
+    let (mut game, id) = open(&charted(0, false), &stacks);
+    click(&mut game, id, 3, 0, QuickMove);
+    click(&mut game, id, 4, 0, QuickMove);
+    let shown = preview(&mut game, id).expect("no preview");
+    let ids: Vec<_> = shown.added.iter().map(|added| added.kind().id()).collect();
+    // `map_id`, `map_post_processing`, `suspicious_stew_effects`.
+    assert_eq!(ids, [49, 51, 56]);
+}
