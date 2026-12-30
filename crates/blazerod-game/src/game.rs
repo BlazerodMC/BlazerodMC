@@ -110,6 +110,7 @@ mod prediction;
 mod random_ticks;
 mod rules;
 mod saplings;
+mod shelves;
 mod signs;
 mod sleeping;
 mod sound_blocks;

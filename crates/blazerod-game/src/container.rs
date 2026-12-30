@@ -37,11 +37,14 @@ pub fn kind(block: Block) -> Option<BlockEntityType> {
     BlockEntityType::from_name(name)
 }
 
-/// The block entity of a block whose items are held: a container, or a campfire, which no menu,
-/// hopper or comparator looks into.
+/// The block entity of a block whose items are held: a container, or a campfire or a shelf,
+/// which no menu or hopper looks into.
 pub(crate) fn held_kind(block: Block) -> Option<BlockEntityType> {
     let campfire = || campfire::is_campfire(block).then(|| block_entity::kind(block));
-    kind(block).or_else(|| campfire().flatten())
+    let shelf = || (block.class() == "ShelfBlock").then(|| block_entity::kind(block));
+    kind(block)
+        .or_else(|| campfire().flatten())
+        .or_else(|| shelf().flatten())
 }
 
 /// A new entry, of an empty container at `pos`.

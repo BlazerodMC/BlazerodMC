@@ -69,6 +69,8 @@ fn lets_through(clicked: BlockState) -> bool {
             | "CandleBlock"
         // What a note block does not keep, and a bell hit on the wrong side.
             | "NoteBlock" | "BellBlock"
+        // Only its front answers, which is done before.
+            | "ShelfBlock"
     )
 }
 
@@ -157,6 +159,9 @@ impl Game {
             }
             if super::window::anvil::is_anvil(state.block()) {
                 return self.open_anvil(id, click.pos);
+            }
+            if state.block().class() == "ShelfBlock" && self.use_shelf(id, click, state) {
+                return;
             }
             if state.block() == blazerod_data::Block::ENDER_CHEST {
                 return self.open_ender_chest(id, click.pos);

@@ -46,6 +46,7 @@ pub(super) fn state<V: BlockView>(
         "GrowingPlantBlock" | "KelpBlock" => growing::placement(context, block),
         "MultifaceBlock" => multiface::placement(context, block),
         "ShelfMushroomBlock" => shelf::placement(context, block),
+        "ShelfBlock" => watered(with(away()?, properties::POWERED, context.powered(pos)?)?),
         "BarrierBlock" | "HeavyCoreBlock" | "MangroveRootsBlock" | "HangingRootsBlock"
         | "SculkSensorBlock" | "SculkShriekerBlock" => watered(base),
         // In place of water too, whatever its level.

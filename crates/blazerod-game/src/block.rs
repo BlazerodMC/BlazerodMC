@@ -35,6 +35,7 @@ mod rail;
 mod random;
 pub(crate) mod redstone;
 mod shelf;
+pub(crate) mod shelves;
 mod signs;
 mod speleothem;
 #[cfg(test)]
