@@ -4,9 +4,10 @@
 //! What vanilla's tick does here, in its order: the fluids around (`baseTick`), small speeds
 //! dropped, `travel` (air, water or lava), then growing up (`AgeableMob.aiStep`).
 //!
-//! Not handled: any goal, the damage of the world (falls, fire, drowning, the void), currents
-//! of fluids, pushes between entities, and the blocks which act on what is inside them.
+//! Not handled: any goal, currents of fluids, pushes between entities, rain on a fire, and the
+//! blocks other than fire and lava which act on what is inside them or on them.
 
+pub(crate) mod harm;
 pub(crate) mod nbt;
 
 use std::ops::{Deref, DerefMut};
@@ -155,6 +156,11 @@ pub struct Mob {
     pub(crate) death_time: u32,
     /// Thrown by a hit: to be announced without waiting for the interval (`needsSync`).
     pub(crate) needs_sync: bool,
+    /// `Air` and `Fire`.
+    pub(crate) air: i32,
+    pub(crate) fire: i32,
+    /// What the world did to it in the last tick, for the game to apply.
+    pub(crate) harms: Vec<harm::Harm>,
     /// Ticks lived.
     pub(crate) ticks: u32,
     /// What players are told of it has changed.
@@ -258,6 +264,9 @@ impl Mob {
             hurt_time: 0,
             death_time: 0,
             needs_sync: false,
+            air: harm::MAX_AIR,
+            fire: 0,
+            harms: Vec::new(),
             ticks: 0,
             dirty: false,
             removed: false,
@@ -357,6 +366,9 @@ impl Mob {
             self.removed |= self.death_time >= DEATH_TICKS;
         }
         let [water, lava] = fluid_heights(world, &self.body);
+        if !self.dead() {
+            self.breathe(world, collider, (water, lava));
+        }
         if self.no_ai {
             // It moves no further by itself: not even gravity.
             self.velocity = self.velocity.map(|v| v * f64::from(DRAG[1]));
@@ -374,6 +386,9 @@ impl Mob {
                 self.walk(world, collider, gravity);
             }
             self.body.step_on(world, false);
+        }
+        if !self.dead() {
+            self.touch(world);
         }
         if self.age < 0 && !self.age_locked {
             self.set_age(self.age + 1);
@@ -401,7 +416,12 @@ impl Mob {
             self.body.fall_distance = 0.0;
         }
         let covered = self.body.travel(world, collider, false, gravity);
+        let fallen = self.body.fall_distance - covered.min(0.0);
         self.body.fall(covered);
+        if self.on_ground && fallen > 0.0 && !self.dead() {
+            let under = state_at(world, self.below(0.2));
+            self.harms.push(harm::Harm::Fall(fallen, under));
+        }
         let [x, mut y, z] = self.velocity;
         if self.horizontal_collision && climbable(state_at(world, cell(self.position)).block()) {
             y = 0.2;

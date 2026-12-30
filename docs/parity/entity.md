@@ -280,7 +280,7 @@
 | ENT-0276 | Push between entities (0.05), without vehicles or noPhysics | world/entity/Entity.java push | #132 | todo | | |
 | ENT-0277 | Ejection from a full block toward the closest free space | world/entity/Entity.java moveTowardsClosestSpace | #132 | todo | | |
 | ENT-0278 | Dimension change: repositioning to avoid getting stuck | world/entity/Entity.java fudgePositionAfterSizeChange | #132 | todo | | |
-| ENT-0279 | Suffocation detection at the eyes (suffocating block) | world/entity/Entity.java isInWall | #132 | todo | | |
+| ENT-0279 | Suffocation detection at the eyes (suffocating block) | world/entity/Entity.java isInWall | #132 | wip | Creatures and players | `lava_and_a_wall_over_the_eyes_are_noted` |
 | ENT-0280 | Invulnerability: permanent, temporary, fire, fall, bypasses by tags and creative | world/entity/Entity.java isInvulnerableToBase | #132 | todo | | |
 | ENT-0281 | Synced flags (fire, sneaking, sprinting, swimming, invisible, glowing, flying) and poses | world/entity/Entity.java setSharedFlag | #132 | todo | | |
 | ENT-0282 | Custom name, name visibility, silent, display name with team and hover | world/entity/Entity.java getDisplayName | #132 | todo | | |
@@ -326,7 +326,7 @@
 | ENT-0322 | Thresholds for cancelling residual velocity | world/entity/LivingEntity.java aiStep | #134 | todo | | |
 | ENT-0323 | Entity pushing and max_entity_cramming rule (6 damage) | world/entity/LivingEntity.java pushEntities | #134 | todo | | |
 | ENT-0324 | Riptide spin attack: collision with entities and stop | world/entity/LivingEntity.java checkAutoSpinAttack | #134 | todo | | |
-| ENT-0325 | Fall damage: safe distance, multiplier, sounds, propagation to passengers, particles | world/entity/LivingEntity.java causeFallDamage | #134 | todo | | |
+| ENT-0325 | Fall damage: safe distance, multiplier, sounds, propagation to passengers, particles | world/entity/LivingEntity.java causeFallDamage | #134 | wip | Creatures and players | `a_cow_is_hurt_by_its_fall_and_killed_by_the_void` |
 | ENT-0326 | Immunity to fall damage after an impulse (wind charge, mace) with grace period | world/entity/LivingEntity.java setIgnoreFallDamageFromCurrentImpulse | #134 | todo | | |
 | ENT-0327 | Entity-side sleep: pose, occupied bed, wake-up position, wake-up if bed destroyed | world/entity/LivingEntity.java startSleeping | #135 | done | #605 | `game::sleeping::tests::a_player_lies_down_at_night_and_the_others_see_it`, `game::sleeping::tests::a_sleeper_gets_up_when_asked_when_day_comes_when_hurt_or_without_a_bed` |
 | ENT-0328 | Random teleport to a valid ground (chorus, enderman) | world/entity/LivingEntity.java randomTeleport | #135 | todo | | |

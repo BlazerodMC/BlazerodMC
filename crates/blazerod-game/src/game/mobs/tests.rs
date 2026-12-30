@@ -305,3 +305,24 @@ fn a_sprinting_hit_throws_a_cow_further() {
     };
     assert!(thrown(true) > thrown(false) + 0.2);
 }
+
+/// From 10 blocks up: 7 points of fall damage; then the void takes the rest.
+#[test]
+fn a_cow_is_hurt_by_its_fall_and_killed_by_the_void() {
+    let (mut game, player) = ready();
+    let [x, y, z] = game.players[&player].player.position;
+    run(
+        &mut game,
+        &format!("summon cow {x:.2} {:.2} {z:.2}", y + 10.0),
+    );
+    for _ in 0..60 {
+        game.tick();
+    }
+    let health: Vec<f32> = game.mobs().iter().map(|mob| mob.health).collect();
+    assert_eq!(health, [3.0]);
+    run(&mut game, &format!("summon cow {x:.2} -200 {z:.2}"));
+    for _ in 0..60 {
+        game.tick();
+    }
+    assert_eq!(game.mobs().iter().count(), 1);
+}
