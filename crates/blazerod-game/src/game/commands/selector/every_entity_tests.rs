@@ -7,7 +7,7 @@ use crate::game::Game;
 use crate::game::movement::tests::{arrive, world};
 
 /// What `/summon` can make of each variant of `Entity`, and the name each is shown by.
-const KINDS: [(&str, &str); 13] = [
+const KINDS: [(&str, &str); 14] = [
     ("item", "Stone"),
     ("experience_orb", "Experience Orb"),
     ("cow", "Cow"),
@@ -21,6 +21,7 @@ const KINDS: [(&str, &str); 13] = [
     ("splash_potion", "Splash Potion"),
     ("lingering_potion", "Lingering Potion"),
     ("area_effect_cloud", "Area Effect Cloud"),
+    ("falling_block", "Falling Sand"),
 ];
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
@@ -37,6 +38,8 @@ fn all() -> Game {
     for (x, (kind, _)) in (2..).zip(KINDS) {
         let data = match kind {
             "item" => " {Item:{id:\"minecraft:stone\",count:1}}",
+            // It hangs for the moment the tests look at it.
+            "falling_block" => " {BlockState:{Name:\"minecraft:sand\"}}",
             _ => "",
         };
         run(&mut game, &format!("summon {kind} {x}.5 -50 0.5{data}"));
@@ -105,7 +108,7 @@ fn every_kind_is_teleported_turned_and_killed() {
             .find(|e| e.body().position[1] == -40.0);
         let turned = entity.expect(kind).rotation();
         let wanted = match kind {
-            "area_effect_cloud" => [0.0, 0.0],
+            "area_effect_cloud" | "falling_block" => [0.0, 0.0],
             "experience_orb" => [0.0, 30.0],
             _ => [20.0, 30.0],
         };
@@ -179,8 +182,8 @@ fn players_stand_among_the_entities_in_the_order_they_came() {
     arrive(&mut game, GameType::Creative, 2);
     run(&mut game, "summon arrow 2.5 -50 0.5");
     arrive(&mut game, GameType::Creative, 3);
-    // The first player, the arrow, then the second player.
-    for (limit, players, arrows) in [(1, 1, 0), (2, 1, 1), (3, 2, 1)] {
+    // Two players, the arrow, then a third one.
+    for (limit, players, arrows) in [(1, 1, 0), (2, 2, 0), (3, 2, 1), (4, 3, 1)] {
         run(&mut game, &format!("tag @e[limit={limit}] add first"));
         assert_eq!(count(&mut game, "@a[tag=first]"), players, "{limit}");
         assert_eq!(

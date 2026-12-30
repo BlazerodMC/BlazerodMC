@@ -3,6 +3,7 @@
 
 use blazerod_data::EntityType;
 use blazerod_nbt::Tag;
+use blazerod_text::Text;
 
 use super::Entity;
 
@@ -16,6 +17,21 @@ impl Entity {
             Self::Arrow(arrow) => arrow.kind.name(),
             Self::Thrown(thrown) => thrown.kind.name(),
             Self::Cloud(_) => EntityType::AREA_EFFECT_CLOUD.name(),
+            Self::Falling(_) => EntityType::FALLING_BLOCK.name(),
+        }
+    }
+
+    /// `getTypeName`: that of a falling block says which block.
+    pub(crate) fn type_name(&self) -> Text {
+        let key = |id: &str| id.replace(':', ".");
+        let kind = Text::translatable(format!("entity.{}", key(self.kind_name())));
+        match self {
+            Self::Falling(block) => {
+                let name = key(block.state.block().name());
+                Text::translatable("entity.minecraft.falling_block_type")
+                    .arg(Text::translatable(format!("block.{name}")))
+            }
+            _ => kind,
         }
     }
 
@@ -27,7 +43,7 @@ impl Entity {
             Self::Mob(mob) => [mob.pitch, mob.yaw],
             Self::Arrow(arrow) => [arrow.pitch, arrow.yaw],
             Self::Thrown(thrown) => [thrown.pitch, thrown.yaw],
-            Self::Cloud(_) => [0.0; 2],
+            Self::Cloud(_) | Self::Falling(_) => [0.0; 2],
         }
     }
 
@@ -40,7 +56,7 @@ impl Entity {
             Self::Mob(mob) => (mob.pitch, mob.yaw) = (pitch, yaw),
             Self::Arrow(arrow) => (arrow.pitch, arrow.yaw) = (pitch, yaw),
             Self::Thrown(thrown) => (thrown.pitch, thrown.yaw) = (pitch, yaw),
-            Self::Cloud(_) => {}
+            Self::Cloud(_) | Self::Falling(_) => {}
         }
     }
 
@@ -52,7 +68,9 @@ impl Entity {
             Self::Item(_) => 0.2125,
             Self::Mob(mob) => mob.eye_height(),
             Self::Arrow(_) => f64::from(0.13_f32),
-            Self::Orb(_) | Self::Thrown(_) | Self::Cloud(_) => f64::from(height * 0.85),
+            Self::Orb(_) | Self::Thrown(_) | Self::Cloud(_) | Self::Falling(_) => {
+                f64::from(height * 0.85)
+            }
         }
     }
 
@@ -65,6 +83,7 @@ impl Entity {
             Self::Arrow(arrow) => arrow.tag(name),
             Self::Thrown(thrown) => thrown.tag(name),
             Self::Cloud(cloud) => cloud.tag(name),
+            Self::Falling(block) => block.tag(name),
         }
     }
 
@@ -77,6 +96,7 @@ impl Entity {
             Self::Arrow(arrow) => arrow.set_tags(tags),
             Self::Thrown(thrown) => thrown.set_tags(tags),
             Self::Cloud(cloud) => cloud.set_tags(tags),
+            Self::Falling(block) => block.set_tags(tags),
         }
     }
 }

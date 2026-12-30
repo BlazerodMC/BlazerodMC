@@ -32,7 +32,10 @@ pub(crate) fn state_of(tag: &Tag) -> Option<BlockState> {
     let Tag::String(name) = name else {
         return None;
     };
-    let mut state = Block::from_name(&name.to_string_lossy())?.default_state();
+    let name = name.to_string_lossy();
+    // A name without a namespace is vanilla's.
+    let block = Block::from_name(&name).or_else(|| Block::from_name(&format!("minecraft:{name}")));
+    let mut state = block?.default_state();
     if let Some(Tag::Compound(properties)) = properties {
         for (key, value) in properties.iter() {
             if let Tag::String(value) = value {

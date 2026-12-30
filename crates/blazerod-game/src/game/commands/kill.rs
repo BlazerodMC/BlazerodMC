@@ -41,8 +41,7 @@ pub(super) fn stored_name(entity: &Stored) -> Text {
         _ => {
             let custom = entity.tag("CustomName");
             let custom = custom.and_then(|tag| Text::from_nbt(tag).0);
-            let kind = entity.kind_name().replace(':', ".");
-            custom.unwrap_or_else(|| Text::translatable(format!("entity.{kind}")))
+            custom.unwrap_or_else(|| entity.type_name())
         }
     }
 }
