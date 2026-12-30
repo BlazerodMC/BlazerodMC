@@ -18,13 +18,14 @@ const FALL: i32 = 3;
 /// `getMobJumpHeight`: a step of 0.6 is below it.
 const JUMP_HEIGHT: f64 = 1.125;
 
-/// `PathType`, those which a cow tells apart. What only differs by its name is `Passable`.
+/// `PathType`, those which a cow tells apart, in vanilla's order: of two kinds which cost the
+/// same, the later one stands for both cells of a body. What only differs by its name is
+/// `Passable`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Kind {
+    Blocked,
     Open,
     Walkable,
-    Blocked,
-    Passable,
     DropDown,
     PowderSnow,
     Fence,
@@ -36,20 +37,23 @@ pub(crate) enum Kind {
     Fire,
     DamagingNear,
     Damaging,
-    Sticky,
+    Passable,
+    Door,
     Leaves,
+    Sticky,
+    Cautious,
 }
 
 impl Kind {
     /// `getPathfindingMalus` of a cow (`Animal` keeps out of fire); negative: no way through.
     pub(crate) fn malus(self) -> f32 {
         match self {
-            Self::Open | Self::Walkable | Self::Passable | Self::DropDown => 0.0,
+            Self::Open | Self::Walkable | Self::DropDown | Self::Passable | Self::Cautious => 0.0,
             Self::Water | Self::WaterBorder | Self::DamagingNear | Self::Sticky => 8.0,
             Self::FireNear => 16.0,
             // A rail is only walked on by a creature which stands on one already: not handled.
             Self::Blocked | Self::PowderSnow | Self::Fence | Self::Lava | Self::Rail => -1.0,
-            Self::Fire | Self::Damaging | Self::Leaves => -1.0,
+            Self::Door | Self::Fire | Self::Damaging | Self::Leaves => -1.0,
         }
     }
 }
@@ -88,7 +92,7 @@ fn classify(state: BlockState) -> Kind {
         ("minecraft:pathfinding/leaves", Kind::Leaves),
         ("minecraft:pathfinding/sticky", Kind::Sticky),
         ("minecraft:pathfinding/avoid_in_air", Kind::Passable),
-        ("minecraft:pathfinding/damage_cautious", Kind::Passable),
+        ("minecraft:pathfinding/damage_cautious", Kind::Cautious),
     ];
     if let Some(&(_, kind)) = by_tag.iter().find(|(tag, _)| tagged(block, tag)) {
         return kind;
@@ -102,7 +106,7 @@ fn classify(state: BlockState) -> Kind {
     }
     if tagged(block, "minecraft:doors") {
         let open = state.get(properties::OPEN) == Some(true);
-        return if open { Kind::Passable } else { Kind::Fence };
+        return if open { Kind::Passable } else { Kind::Door };
     }
     let closed_gate =
         tagged(block, "minecraft:fence_gates") && state.get(properties::OPEN) != Some(true);
@@ -127,8 +131,8 @@ pub(crate) fn kind_at(world: &impl BlockView, at: [i32; 3]) -> Kind {
     let below = state_at(world, [x, y - 1, z]);
     match of_state(below) {
         Kind::Open | Kind::Water | Kind::Lava | Kind::Walkable => Kind::Open,
-        under @ (Kind::Fire | Kind::Damaging | Kind::Sticky) => under,
-        Kind::PowderSnow | Kind::DropDown | Kind::Passable => Kind::Passable,
+        under @ (Kind::Fire | Kind::Damaging | Kind::Sticky | Kind::Cautious) => under,
+        Kind::PowderSnow | Kind::DropDown => Kind::Passable,
         // `checkNeighbourBlocks`.
         _ => {
             for dx in -1..=1 {
@@ -141,6 +145,7 @@ pub(crate) fn kind_at(world: &impl BlockView, at: [i32; 3]) -> Kind {
                             Kind::Damaging => return Kind::DamagingNear,
                             Kind::Fire | Kind::Lava => return Kind::FireNear,
                             Kind::Water => return Kind::WaterBorder,
+                            Kind::Cautious => return Kind::Cautious,
                             _ => {}
                         }
                     }
@@ -152,9 +157,14 @@ pub(crate) fn kind_at(world: &impl BlockView, at: [i32; 3]) -> Kind {
 }
 
 /// `getPathTypeOfMob`: the worst of the two cells which the body takes.
-fn kind_for_body(world: &impl BlockView, at: [i32; 3]) -> Kind {
+fn kind_for_body(world: &impl BlockView, at: [i32; 3], height: f64) -> Kind {
     let feet = kind_at(world, at);
-    let head = kind_at(world, [at[0], at[1] + 1, at[2]]);
+    // A body under one block high fills one cell.
+    let head = if height < 1.0 {
+        feet
+    } else {
+        kind_at(world, [at[0], at[1] + 1, at[2]])
+    };
     if feet == head {
         return feet;
     }
@@ -166,11 +176,7 @@ fn kind_for_body(world: &impl BlockView, at: [i32; 3]) -> Kind {
         return closed;
     }
     let rank = |kind: Kind| (kind.malus(), kind);
-    let worst = if rank(head).partial_cmp(&rank(feet)) == Some(std::cmp::Ordering::Greater) {
-        head
-    } else {
-        feet
-    };
+    let worst = if rank(head) > rank(feet) { head } else { feet };
     if feet == Kind::Open && worst.malus() == 0.0 {
         Kind::Open
     } else {
@@ -191,6 +197,60 @@ pub(crate) fn ground(world: &impl BlockView, [x, y, z]: [i32; 3]) -> f64 {
     let under = state_at(world, [x, y - 1, z]);
     let top = under.collision_shape().iter().map(|shape| shape[4]);
     f64::from(y - 1) + top.fold(0.0, f64::max)
+}
+
+fn water(state: BlockState) -> bool {
+    state.fluid().name().ends_with("water")
+}
+
+/// `getStart`: the cell a way begins in, for a body of `size` whose feet are at `at`, on the
+/// ground or `afloat` in water.
+pub(crate) fn start(
+    world: &impl BlockView,
+    min_y: i32,
+    size: [f64; 2],
+    at: [f64; 3],
+    on_ground: bool,
+    afloat: bool,
+) -> [i32; 3] {
+    let [x, y, z] = at;
+    let [half, height] = size;
+    let [cx, mut cy, cz] = at.map(|v| v.floor() as i32);
+    if afloat {
+        while water(state_at(world, [cx, cy, cz])) {
+            cy += 1;
+        }
+        cy -= 1;
+    } else if on_ground {
+        cy = (y + 0.5).floor() as i32;
+    } else {
+        // Down to the cell over the first block which closes the way.
+        let mut under = (y + 1.0).floor() as i32;
+        while under > min_y {
+            cy = under;
+            under -= 1;
+            let state = state_at(world, [cx, under, cz]);
+            if !state.air() && !state.pathfindable_land() {
+                break;
+            }
+        }
+    }
+    // Over an edge, a corner of the box may stand where its middle does not.
+    let may = |[x, z]: [f64; 2]| {
+        let cell = [x.floor() as i32, cy, z.floor() as i32];
+        let kind = kind_for_body(world, cell, height);
+        (kind != Kind::Open && kind.malus() >= 0.0).then_some(cell)
+    };
+    [
+        [x, z],
+        [x - half, z - half],
+        [x - half, z + half],
+        [x + half, z - half],
+        [x + half, z + half],
+    ]
+    .into_iter()
+    .find_map(may)
+    .unwrap_or([cx, cy, cz])
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -286,16 +346,37 @@ struct Search<'a, V: BlockView> {
     kinds: HashMap<[i32; 3], Kind>,
 }
 
-/// A node, or a place seen which leads nowhere (`getBlockedNode`): it lets a diagonal by.
-type Step = Option<([i32; 3], Option<usize>)>;
+/// Where a step towards a cell ends, and how high.
+#[derive(Clone, Copy)]
+enum Landing {
+    /// A node which can be walked to.
+    Onto(usize),
+    /// A drop too deep, or into something which closes the way: nothing to walk to, but a
+    /// corner can be cut past it when it is lower.
+    Gap([i32; 3]),
+    /// A fence or a closed door: it stays in the way at its height.
+    Post(i32),
+    No,
+}
+
+/// What every step out of one node shares.
+#[derive(Clone, Copy)]
+struct Stride {
+    /// The floor which the walker leaves.
+    floor: f64,
+    /// How many blocks it can still climb.
+    climbs: u8,
+    /// The direction it goes in; of a diagonal, the first of its two.
+    way: [i32; 2],
+}
 
 impl<V: BlockView> Search<'_, V> {
     fn kind(&mut self, at: [i32; 3]) -> Kind {
-        let world = self.world;
+        let (world, height) = (self.world, self.size[1]);
         *self
             .kinds
             .entry(at)
-            .or_insert_with(|| kind_for_body(world, at))
+            .or_insert_with(|| kind_for_body(world, at, height))
     }
 
     fn node(&mut self, at: [i32; 3], kind: Kind) -> usize {
@@ -316,105 +397,147 @@ impl<V: BlockView> Search<'_, V> {
         });
         let node = &mut self.nodes[index];
         node.kind = kind;
-        node.malus = node.malus.max(kind.malus());
+        node.malus = kind.malus();
         index
     }
 
-    /// `findAcceptedNode`: where one ends up going towards the cell `at` from height `from`.
-    fn accepted(&mut self, at: [i32; 3], jumps: u8, from: f64, way: [i32; 2]) -> Step {
-        if floor(self.world, at) - from > JUMP_HEIGHT {
-            return None;
+    /// Where a walker which steps into the cell `at` ends up.
+    fn step(&mut self, at: [i32; 3], stride: Stride) -> Landing {
+        if floor(self.world, at) - stride.floor > JUMP_HEIGHT {
+            return Landing::No;
         }
-        let [x, y, z] = at;
         let kind = self.kind(at);
-        let mut best = (kind.malus() >= 0.0).then(|| (at, Some(self.node(at, kind))));
-        if kind == Kind::Walkable {
-            return best;
+        match kind {
+            Kind::Open => self.fall(at),
+            _ if kind.malus() >= 0.0 => Landing::Onto(self.node(at, kind)),
+            // Nothing is climbed from these.
+            Kind::Rail | Kind::DropDown | Kind::PowderSnow => Landing::No,
+            Kind::Door if stride.climbs == 0 => Landing::Post(at[1]),
+            Kind::Fence => Landing::Post(at[1]),
+            _ if stride.climbs == 0 => Landing::No,
+            _ => self.climb(at, stride),
         }
-        let no_jump = matches!(
-            kind,
-            Kind::Fence | Kind::Rail | Kind::DropDown | Kind::PowderSnow
-        );
-        if best.is_none() && jumps > 0 && !no_jump {
-            best = self.accepted([x, y + 1, z], jumps - 1, from, way);
-            // `tryJumpOn`: the head must not meet anything where the jump starts.
-            if let Some((above, Some(node))) = best
-                && matches!(self.nodes[node].kind, Kind::Open | Kind::Walkable)
-            {
-                let [half, height] = self.size;
-                let centre = [x - way[0], y + 1, z - way[1]];
-                let [cx, cz] = [f64::from(centre[0]) + 0.5, f64::from(centre[2]) + 0.5];
-                let bounds = Bounds {
-                    min: [cx - half, floor(self.world, centre) + 0.001, cz - half],
-                    max: [
-                        cx + half,
-                        height + floor(self.world, above) - 0.002,
-                        cz + half,
-                    ],
-                };
-                let mover = Mover {
-                    bottom: bounds.min[1],
-                    sneaking: false,
-                    snowshoes: false,
-                    fall_distance: 0.0,
-                };
-                if self.collider.touches(self.world, mover, bounds) {
-                    return None;
-                }
-            }
-        } else if kind == Kind::Open {
-            // `tryFindFirstGroundNodeBelow`.
-            for under in (self.min_y..y).rev() {
-                let at = [x, under, z];
-                if y - under > FALL {
-                    return Some((at, None));
-                }
-                let kind = self.kind(at);
-                if kind != Kind::Open {
-                    let node = (kind.malus() >= 0.0).then(|| self.node(at, kind));
-                    return Some((at, node));
-                }
-            }
-            return Some((at, None));
-        }
-        best
     }
 
-    /// `getNeighbors`.
+    /// Up one block onto what closes the cell `at`.
+    fn climb(&mut self, [x, y, z]: [i32; 3], stride: Stride) -> Landing {
+        let lower = Stride {
+            climbs: stride.climbs - 1,
+            ..stride
+        };
+        let landing = self.step([x, y + 1, z], lower);
+        let Landing::Onto(node) = landing else {
+            return landing;
+        };
+        let Node { at, kind, .. } = self.nodes[node];
+        let behind = [x - stride.way[0], y + 1, z - stride.way[1]];
+        if matches!(kind, Kind::Open | Kind::Walkable) && self.bumps(behind, at) {
+            return Landing::No;
+        }
+        landing
+    }
+
+    /// Whether the head meets something on the way up from the cell `behind` to the floor of
+    /// `onto`.
+    fn bumps(&mut self, behind: [i32; 3], onto: [i32; 3]) -> bool {
+        let [half, height] = self.size;
+        let [x, z] = [f64::from(behind[0]) + 0.5, f64::from(behind[2]) + 0.5];
+        let bounds = Bounds {
+            min: [x - half, floor(self.world, behind) + 0.001, z - half],
+            max: [x + half, height + floor(self.world, onto) - 0.002, z + half],
+        };
+        let mover = Mover {
+            bottom: bounds.min[1],
+            sneaking: false,
+            snowshoes: false,
+            fall_distance: 0.0,
+        };
+        self.collider.touches(self.world, mover, bounds)
+    }
+
+    /// Down from the open cell `at` to the first thing under it, three blocks at most.
+    fn fall(&mut self, at: [i32; 3]) -> Landing {
+        let [x, y, z] = at;
+        for under in (self.min_y..y).rev() {
+            let below = [x, under, z];
+            if y - under > FALL {
+                return Landing::Gap(below);
+            }
+            let kind = self.kind(below);
+            if kind != Kind::Open {
+                return if kind.malus() >= 0.0 {
+                    Landing::Onto(self.node(below, kind))
+                } else {
+                    Landing::Gap(below)
+                };
+            }
+        }
+        Landing::Gap(at)
+    }
+
+    /// The nodes one step from the node `of`: north, east, south, west, then the diagonals.
     fn neighbours(&mut self, of: usize, out: &mut Vec<usize>) {
         out.clear();
-        let [x, y, z] = self.nodes[of].at;
-        let above = self.kind([x, y + 1, z]);
-        let here = self.kind([x, y, z]);
-        let jumps = u8::from(above.malus() >= 0.0 && here != Kind::Sticky);
-        let from = floor(self.world, [x, y, z]);
-        // North, east, south, west.
+        let Node { at, malus, .. } = self.nodes[of];
+        let [x, y, z] = at;
+        let headroom = self.kind([x, y + 1, z]).malus() >= 0.0;
+        let stride = Stride {
+            floor: floor(self.world, at),
+            climbs: u8::from(headroom && self.kind(at) != Kind::Sticky),
+            way: [0, 0],
+        };
         let ways = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-        let mut sides = [None; 4];
-        for (side, way) in sides.iter_mut().zip(ways) {
-            *side = self.accepted([x + way[0], y, z + way[1]], jumps, from, way);
-            if let Some((_, Some(node))) = *side
-                && !self.nodes[node].closed
-            {
-                out.push(node);
+        let sides = ways.map(|way| {
+            let side = self.step([x + way[0], y, z + way[1]], Stride { way, ..stride });
+            match side {
+                Landing::Onto(node) if !self.nodes[node].closed => out.push(node),
+                // Out of a cell where it should not be, a walker takes any way.
+                Landing::Gap(gap) if malus < 0.0 => {
+                    let node = self.node(gap, Kind::Blocked);
+                    if !self.nodes[node].closed {
+                        self.nodes[node].malus = Kind::Blocked.malus();
+                        out.push(node);
+                    }
+                }
+                _ => {}
             }
-        }
-        for (i, way) in ways.into_iter().enumerate() {
-            let next = (i + 1) % 4;
-            // `isDiagonalValid`: both sides must be there and no higher.
-            let passable = |side: Step| {
-                side.is_some_and(|(at, node)| at[1] <= y && (at[1] < y || node.is_some()))
-            };
-            if !passable(sides[i]) || !passable(sides[next]) {
+            side
+        });
+        for (first, way) in ways.into_iter().enumerate() {
+            let second = (first + 1) % 4;
+            if !self.corner_is_clear([sides[first], sides[second]], y) {
                 continue;
             }
-            let at = [x + way[0] + ways[next][0], y, z + way[1] + ways[next][1]];
-            if let Some((_, Some(node))) = self.accepted(at, jumps, from, way)
+            let at = [
+                x + way[0] + ways[second][0],
+                y,
+                z + way[1] + ways[second][1],
+            ];
+            if let Landing::Onto(node) = self.step(at, Stride { way, ..stride })
                 && !self.nodes[node].closed
+                && self.nodes[node].malus >= 0.0
             {
                 out.push(node);
             }
         }
+    }
+
+    /// Whether a walker at height `y` can cut the corner between the landings of two sides.
+    fn corner_is_clear(&self, sides: [Landing; 2], y: i32) -> bool {
+        // A walker under half a block wide gets between two posts.
+        let posts = self.size[0] < 0.25
+            && sides
+                .iter()
+                .all(|side| matches!(side, Landing::Post(at) if *at == y));
+        posts
+            || sides.iter().all(|side| match *side {
+                Landing::Onto(node) => {
+                    let node = &self.nodes[node];
+                    node.at[1] < y || node.at[1] == y && node.malus >= 0.0
+                }
+                Landing::Gap(at) => at[1] < y,
+                Landing::Post(_) | Landing::No => false,
+            })
     }
 }
 
@@ -437,14 +560,13 @@ pub(crate) fn find(
         found: HashMap::new(),
         kinds: HashMap::new(),
     };
-    let first = search.node(start, kind_for_body(world, start));
+    let first = search.node(start, kind_for_body(world, start, size[1]));
     let mut open = Open::default();
     let mut closest = (distance(start, target), first);
     search.nodes[first].total = closest.0;
     open.push(&mut search.nodes, first);
     let mut around = Vec::with_capacity(8);
     let mut popped = 0;
-    let mut end = None;
     while let Some(current) = open.pop(&mut search.nodes) {
         popped += 1;
         if popped >= MOST_NODES {
@@ -454,12 +576,10 @@ pub(crate) fn find(
         let here = search.nodes[current];
         let manhattan: i32 = (0..3).map(|i| (target[i] - here.at[i]).abs()).sum();
         if manhattan <= 1 {
-            end = Some(current);
             break;
         }
-        if f64::from(distance(here.at, start)) >= RANGE {
-            continue;
-        }
+        // Vanilla stops here too at `RANGE` from the start, which the bound on the length walked,
+        // never the shorter of the two, has seen to.
         search.neighbours(current, &mut around);
         for &next in &around {
             let node = search.nodes[next];
@@ -496,7 +616,8 @@ pub(crate) fn find(
         }
     }
     let mut way = Vec::new();
-    let mut at = Some(end.unwrap_or(closest.1));
+    // Reached or not, the way leads to the nearest node seen, which may not have been looked at.
+    let mut at = Some(closest.1);
     while let Some(node) = at {
         way.push(search.nodes[node].at);
         at = search.nodes[node].from;

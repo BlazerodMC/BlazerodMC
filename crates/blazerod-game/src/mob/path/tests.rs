@@ -4,6 +4,8 @@ use blazerod_data::{Block, BlockState, properties};
 
 use super::*;
 
+mod vectors;
+
 #[derive(Default)]
 struct World(HashMap<[i32; 3], BlockState>);
 
@@ -241,27 +243,26 @@ fn each_block_is_of_its_kind() {
     }
 }
 
-/// A thousand cows each looking for a way in the same tick, over rough ground, to places they
-/// cannot reach: the worst a tick can ask. Run with `--ignored --nocapture` on a quiet machine.
+/// A thousand cows each looking for a way in the same tick: to a near place on open ground, and
+/// to one they cannot reach among posts, where each search stops at the bound of `MOST_NODES`.
+/// Run with `--ignored --nocapture` on a quiet machine.
 #[test]
 #[ignore = "a measurement, not a check"]
 fn a_thousand_searches_in_one_tick() {
-    let walled = world(&line(12, 2, Block::STONE, 8));
     let mut collider = Collider::default();
     for (name, ground, to) in [
-        ("near", &world(&[]), [6, 0, 0]),
-        ("out of reach", &walled, [30, 0, 0]),
+        ("near", world(&[]), [6, 0, 0]),
+        ("out of reach among posts", posts(), [8, 12, 8]),
     ] {
         let started = std::time::Instant::now();
-        let mut nodes = 0;
+        let mut looked = 0;
         for _ in 0..1000 {
-            nodes += find(ground, &mut collider, -64, [0.45, 1.4], [0, 0, 0], to)
-                .0
-                .len();
+            looked += find(&ground, &mut collider, -64, [0.45, 1.4], [0, 0, 0], to).1;
         }
+        let took = started.elapsed();
         println!(
-            "{name}: {:?} for 1000 searches, {nodes} nodes",
-            started.elapsed()
+            "{name}: {took:?} for 1000 searches of {} nodes",
+            looked / 1000
         );
     }
 }
@@ -278,10 +279,8 @@ fn what_is_at_the_height_of_the_head_is_gone_around() {
     );
 }
 
-/// A target out of reach over ground with posts every two blocks: there are more cells around
-/// than one search may look at.
-#[test]
-fn one_search_looks_at_256_nodes_at_most() {
+/// A floor with posts every two blocks: there are more cells around than one search may look at.
+fn posts() -> World {
     let mut ground = World::default();
     for x in -20..=20 {
         for z in -20..=20 {
@@ -292,14 +291,28 @@ fn one_search_looks_at_256_nodes_at_most() {
             }
         }
     }
+    ground
+}
+
+#[test]
+fn one_search_looks_at_256_nodes_at_most() {
     let mut collider = Collider::default();
-    let (_, looked) = find(
-        &ground,
-        &mut collider,
-        -64,
-        [0.45, 1.4],
-        [0, 0, 0],
-        [8, 12, 8],
-    );
+    let size = [0.45, 1.4];
+    let (_, looked) = find(&posts(), &mut collider, -64, size, [0, 0, 0], [8, 12, 8]);
     assert_eq!(looked, MOST_NODES);
+}
+
+/// The open cell over a block which is not for standing on as others are.
+#[test]
+fn what_is_below_tells_what_the_open_cell_over_it_is() {
+    let cases = [
+        (Block::POWDER_SNOW, Kind::Passable),
+        (Block::OAK_TRAPDOOR, Kind::Passable),
+        (Block::CACTUS, Kind::Damaging),
+        (Block::WATER, Kind::Open),
+    ];
+    for (block, kind) in cases {
+        let one = world(&[([0, 0, 0], block)]);
+        assert_eq!(kind_at(&one, [0, 1, 0]), kind, "{block:?}");
+    }
 }
