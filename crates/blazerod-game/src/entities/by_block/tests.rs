@@ -251,3 +251,23 @@ fn what_moved_is_filed_anew_by_the_next_search() {
     assert!(store.blocks.moved.is_empty());
     assert_in_blocks(&store);
 }
+
+/// A search which walks the list of one section and reads the blocks of the next files what
+/// moved too.
+#[test]
+fn what_moved_is_filed_when_only_a_part_of_the_search_reads_blocks() {
+    let mut store = Store::default();
+    spread(&mut store, 1, 1000);
+    // A pile in the section to the west, whose list is the walk to take.
+    let mut random = LegacyRandom::new(3);
+    for id in 2000..2100 {
+        let mut pile = item(id, &mut random);
+        pile.position = [-0.5, 20.0, 4.5];
+        pile.velocity = [0.0; 3];
+        store.insert(pile);
+    }
+    // One comes to the border, in the sparse section.
+    store.teleport(1000, [0.5, 20.0, 4.5]);
+    // Finds the same as the lists of the sections.
+    near(&mut store, [0.2, 20.0, 4.5]);
+}
