@@ -72,6 +72,14 @@ impl ItemEntity {
         self.saved.as_ref()?.get("CustomName")
     }
 
+    pub(crate) fn tags(&self) -> Option<&Tag> {
+        self.saved.as_ref()?.get("Tags")
+    }
+
+    pub(crate) fn set_tags(&mut self, tags: Tag) {
+        self.saved.get_or_insert_default().insert("Tags", tags);
+    }
+
     /// An item just created: no delay, and the velocity given.
     #[must_use]
     pub fn new(id: i32, uuid: u128, position: [f64; 3], velocity: [f64; 3], stack: Stack) -> Self {

@@ -191,6 +191,17 @@ pub struct Player {
     equipped: equipped::Equipped,
 }
 
+impl Player {
+    /// The `Tags` of the file.
+    pub(crate) fn tags(&self) -> Option<&blazerod_nbt::Tag> {
+        self.file.get("Tags")
+    }
+
+    pub(crate) fn set_tags(&mut self, tags: blazerod_nbt::Tag) {
+        Arc::make_mut(&mut self.file).insert("Tags", tags);
+    }
+}
+
 #[cfg(test)]
 impl Player {
     /// Gives the file this list of attributes.
