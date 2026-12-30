@@ -185,3 +185,12 @@ fn an_arrow_and_a_snowball_send_it_all_the_way_down() {
         assert_eq!(heard(&mut game, id), [true], "{what}");
     }
 }
+
+#[test]
+fn a_tilted_leaf_still_stood_on_goes_on_down() {
+    let (mut game, id) = leaf(GameType::Survival);
+    stand(&mut game, id, TOP, true);
+    game.tick();
+    assert_eq!(next_change(&mut game), (10, Tilt::Partial));
+    assert_eq!(next_change(&mut game), (10, Tilt::Full));
+}
