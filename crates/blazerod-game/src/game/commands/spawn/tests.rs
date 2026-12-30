@@ -226,3 +226,30 @@ fn the_world_spawn_is_where_the_sender_stands_without_a_position() {
         [0.0, 0.0]
     );
 }
+
+#[test]
+fn the_other_operators_are_told_of_a_spawn_set() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    game.set_command_rules(CommandRules {
+        operators: [(1, 2)].into_iter().collect(),
+        ..CommandRules::default()
+    });
+    for line in ["spawnpoint p1 1 -60 2", "setworldspawn 3 -60 4"] {
+        game.tick();
+        game.take_out(id);
+        run(&mut game, line);
+        game.tick();
+        let sent = game.take_out(id);
+        let told = sent.iter().any(|out| {
+            let Out::Packet(bytes) = out else {
+                return false;
+            };
+            let Ok(Packet::SystemChat(chat)) = Packet::decode(bytes) else {
+                return false;
+            };
+            let text = chat.content.0;
+            text.windows(15).any(|at| at == b"chat.type.admin")
+        });
+        assert!(told, "{line}");
+    }
+}
