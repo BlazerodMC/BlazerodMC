@@ -177,3 +177,38 @@ fn a_new_cow_takes_its_random_draws_in_vanillas_order() {
         assert_eq!(mob.left_handed, expected.next_float() < 0.05, "{seed}");
     }
 }
+
+/// `ServerEntity.sendChanges`: a head which turns alone is announced, and newcomers get it.
+#[test]
+fn a_cow_turned_by_rotate_turns_its_head_for_who_sees_it_and_for_newcomers() {
+    let (mut game, player) = ready();
+    run(&mut game, "summon cow 4 -60 4");
+    for _ in 0..5 {
+        game.tick();
+    }
+    let id = only(&game).id;
+    received(&mut game, player);
+    run(&mut game, "rotate @e[type=cow,limit=1] 90 0");
+    // Told at the next interval.
+    for _ in 0..3 {
+        game.tick();
+    }
+    let packets = received(&mut game, player);
+    let turn = format!("RotateHead(RotateHead {{ entity_id: VarInt({id}), ");
+    let told: Vec<&String> = packets.iter().filter(|p| p.starts_with(&turn)).collect();
+    assert_eq!(told.len(), 1, "{packets:?}");
+    assert!(told[0].ends_with("head_y_rot: Angle(64) })"), "{told:?}");
+
+    let newcomer = join(&mut game, 2);
+    for _ in 0..10 {
+        advance(&mut game);
+    }
+    received(&mut game, newcomer);
+    game.reconsider_entities(newcomer);
+    let packets = received(&mut game, newcomer);
+    let add = packets
+        .iter()
+        .find(|p| p.starts_with("AddEntity") && p.contains(&format!("entity_id: VarInt({id})")));
+    let add = add.unwrap_or_else(|| panic!("{packets:?}"));
+    assert!(add.contains("head_y_rot: Angle(64)"), "{add}");
+}

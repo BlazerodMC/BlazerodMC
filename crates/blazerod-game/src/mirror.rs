@@ -236,13 +236,22 @@ impl Mirror {
         if !changed.is_empty() {
             to(true, self.attributes(changed));
         }
+        self.head(state, out);
+    }
+
+    /// The end of an announcement: the head, if it has turned and no full placement has carried
+    /// it.
+    pub fn head(&mut self, state: &State, out: &mut Vec<Update>) {
         let head = pack(state.head_yaw);
         if std::mem::replace(&mut self.shown.head, head) != head {
             let turn = RotateHead {
                 entity_id: VarInt(self.id),
                 head_y_rot: Angle(head),
             };
-            to(false, Clientbound::RotateHead(turn));
+            out.push(Update {
+                to_self: false,
+                packet: Clientbound::RotateHead(turn),
+            });
         }
     }
 
