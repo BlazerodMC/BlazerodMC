@@ -12,6 +12,7 @@ use super::Game;
 pub(super) struct GameRules {
     pub(super) advance_time: bool,
     pub(super) advance_weather: bool,
+    pub(super) block_explosion_drop_decay: bool,
     pub(super) block_drops: bool,
     pub(super) drowning_damage: bool,
     pub(super) ender_pearls_vanish_on_death: bool,
@@ -24,6 +25,8 @@ pub(super) struct GameRules {
     pub(super) lava_source_conversion: bool,
     pub(super) max_block_modifications: i32,
     pub(super) max_snow_accumulation_height: i32,
+    pub(super) mob_explosion_drop_decay: bool,
+    pub(super) mob_griefing: bool,
     pub(super) natural_health_regeneration: bool,
     pub(super) player_movement_check: bool,
     pub(super) players_sleeping_percentage: i32,
@@ -33,6 +36,7 @@ pub(super) struct GameRules {
     pub(super) spawn_monsters: bool,
     pub(super) spawner_blocks_work: bool,
     pub(super) spread_vines: bool,
+    pub(super) tnt_explosion_drop_decay: bool,
     pub(super) water_source_conversion: bool,
 }
 
@@ -41,6 +45,7 @@ impl Default for GameRules {
         Self {
             advance_time: true,
             advance_weather: true,
+            block_explosion_drop_decay: true,
             block_drops: true,
             drowning_damage: true,
             ender_pearls_vanish_on_death: true,
@@ -53,6 +58,8 @@ impl Default for GameRules {
             lava_source_conversion: false,
             max_block_modifications: 32_768,
             max_snow_accumulation_height: 1,
+            mob_explosion_drop_decay: true,
+            mob_griefing: true,
             natural_health_regeneration: true,
             player_movement_check: true,
             players_sleeping_percentage: 100,
@@ -62,6 +69,7 @@ impl Default for GameRules {
             spawn_monsters: true,
             spawner_blocks_work: true,
             spread_vines: true,
+            tnt_explosion_drop_decay: false,
             water_source_conversion: true,
         }
     }
@@ -82,6 +90,10 @@ impl GameRules {
         visit(
             "minecraft:advance_weather",
             Boolean(&mut self.advance_weather),
+        );
+        visit(
+            "minecraft:block_explosion_drop_decay",
+            Boolean(&mut self.block_explosion_drop_decay),
         );
         visit("minecraft:block_drops", Boolean(&mut self.block_drops));
         visit(
@@ -113,6 +125,11 @@ impl GameRules {
             Integer(&mut self.max_snow_accumulation_height, 0..=8),
         );
         visit(
+            "minecraft:mob_explosion_drop_decay",
+            Boolean(&mut self.mob_explosion_drop_decay),
+        );
+        visit("minecraft:mob_griefing", Boolean(&mut self.mob_griefing));
+        visit(
             "minecraft:natural_health_regeneration",
             Boolean(&mut self.natural_health_regeneration),
         );
@@ -139,6 +156,10 @@ impl GameRules {
             Boolean(&mut self.spawner_blocks_work),
         );
         visit("minecraft:spread_vines", Boolean(&mut self.spread_vines));
+        visit(
+            "minecraft:tnt_explosion_drop_decay",
+            Boolean(&mut self.tnt_explosion_drop_decay),
+        );
         visit("minecraft:tnt_explodes", Boolean(&mut self.tnt_explodes));
         visit(
             "minecraft:water_source_conversion",
