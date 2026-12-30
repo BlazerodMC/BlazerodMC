@@ -105,7 +105,8 @@ fn a_pool_keeps_its_elements_as_often_as_they_weigh() {
     assert!(decor.elements.iter().any(feature));
 }
 
-/// Every state the templates hold, turned by vanilla's classes when they were extracted.
+/// The rules' outputs turn as the templates' own states, which were turned by vanilla's
+/// classes, one block at a time, when they were extracted.
 #[test]
 fn an_output_state_turns_as_vanillas_states_do() {
     let mut turned = 0;
@@ -113,28 +114,67 @@ fn an_output_state_turns_as_vanillas_states_do() {
         for palette in template.palettes {
             for ids in *palette {
                 let state = BlockState::from_id(ids[0]).unwrap();
-                if let Some(found) = turns(state) {
-                    assert_eq!(found[..], ids[..4], "{name} {state:?}");
-                    turned += 1;
-                }
+                assert_eq!(turns(state)[..], ids[..4], "{name} {state:?}");
+                turned += u32::from(turns(state)[1] != ids[0]);
             }
         }
     }
-    assert!(turned > 10_000, "{turned}");
-    for (block, property, value) in [
-        (Block::RAIL, "shape", "north_east"),
-        (Block::RAIL, "shape", "ascending_south"),
-        (Block::RAIL, "shape", "south_west"),
-        (Block::RAIL, "shape", "east_west"),
-        (Block::JIGSAW, "orientation", "up_north"),
-    ] {
-        let state = block.default_state().with_property(property, value);
-        assert_eq!(turns(state.unwrap()), None, "{value}");
+    assert!(turned > 1000, "{turned}");
+}
+
+/// Over all states: a turn keeps the block and four of them change nothing. Fire and the
+/// chorus plant have sides and vanilla does not turn them; rails and signs it does.
+#[test]
+fn every_state_turns_as_its_block_does() {
+    let mut kept = std::collections::BTreeSet::new();
+    for id in 0..BlockState::COUNT {
+        let state = BlockState::from_id(id).unwrap();
+        let quarter = state.turned();
+        assert_eq!(quarter.block(), state.block(), "{state:?}");
+        assert_eq!(turns(quarter)[3], id, "{state:?}");
+        let sided = ["north", "east", "south", "west"].iter().any(|side| {
+            state
+                .properties()
+                .any(|p| p.0 == *side && !matches!(p.1, "false" | "none"))
+        });
+        if sided && quarter == state {
+            kept.insert(state.block());
+        }
     }
-    let sign = Block::OAK_SIGN.default_state();
-    let at = |rotation: &str| sign.with_property("rotation", rotation).unwrap().id();
-    let turned = turns(sign.with_property("rotation", "15").unwrap());
-    assert_eq!(turned, Some([at("15"), at("3"), at("7"), at("11")]));
+    for block in [Block::FIRE, Block::CHORUS_PLANT] {
+        assert!(kept.contains(&block));
+        for id in 0..BlockState::COUNT {
+            let state = BlockState::from_id(id).unwrap();
+            if state.block() == block {
+                assert_eq!(state.turned(), state);
+            }
+        }
+    }
+    let with = |block: Block, property: &str, value: &str| {
+        let state = block.default_state().with_property(property, value);
+        state.unwrap()
+    };
+    for (block, property, value, turned) in [
+        (Block::OAK_FENCE, "north", "true", ("east", "true")),
+        (
+            Block::RAIL,
+            "shape",
+            "ascending_south",
+            ("shape", "ascending_west"),
+        ),
+        (Block::RAIL, "shape", "north_east", ("shape", "south_east")),
+        (Block::OAK_SIGN, "rotation", "15", ("rotation", "3")),
+        (
+            Block::JIGSAW,
+            "orientation",
+            "up_north",
+            ("orientation", "up_east"),
+        ),
+        (Block::OAK_LOG, "axis", "x", ("axis", "z")),
+    ] {
+        let state = with(block, property, value).turned();
+        assert!(state.properties().any(|p| p == turned), "{state:?}");
+    }
 }
 
 /// The registries of a pack with these pools, processor lists and features.
@@ -332,11 +372,6 @@ fn what_is_not_written_is_refused() {
             well(json!("a:l")),
             changed("output_state", json!("a:none")),
             "unknown block state",
-        ),
-        (
-            well(json!("a:l")),
-            changed("output_state", json!("minecraft:rail")),
-            "cannot be turned",
         ),
         (
             well(json!("a:l")),

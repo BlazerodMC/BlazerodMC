@@ -399,10 +399,7 @@ fn rule(json: &Value) -> Result<Rule, LoadError> {
     if !always("position_predicate", "minecraft:always_true") || modified {
         return invalid("a rule with a position or a block entity is not supported");
     }
-    let output = state(&json["output_state"])?;
-    let Some(output) = turns(output) else {
-        return invalid(format!("{} cannot be turned", json["output_state"]));
-    };
+    let output = turns(state(&json["output_state"])?);
     Ok(Rule {
         input: test(&json["input_predicate"])?,
         location: test(&json["location_predicate"])?,
@@ -444,54 +441,11 @@ fn state(json: &Value) -> Result<BlockState, LoadError> {
     state.map_or_else(|| invalid(format!("unknown block state {json}")), Ok)
 }
 
-/// A state under each rotation (`BlockState.rotate`), by the properties which turn;
-/// none for one which has a property whose turn is not written.
-fn turns(state: BlockState) -> Option<Turns> {
-    let mut turned = state;
-    let mut turns = [state.id(); 4];
-    for turn in &mut turns[1..] {
-        turned = quarter(turned)?;
-        *turn = turned.id();
-    }
-    Some(turns)
-}
-
-/// A state turned a quarter clockwise, seen from above.
-fn quarter(state: BlockState) -> Option<BlockState> {
-    const SIDES: [&str; 4] = ["north", "east", "south", "west"];
-    let value = |name: &str| {
-        let found = state.properties().find(|property| property.0 == name);
-        found.map(|property| property.1)
-    };
-    let next = |side: &str| {
-        let at = SIDES.iter().position(|&one| one == side)?;
-        Some(SIDES[(at + 1) % 4])
-    };
-    let shape = value("shape").unwrap_or_default();
-    let rail =
-        shape.starts_with("ascending") || ["north", "east"].iter().any(|s| shape.starts_with(s));
-    if value("orientation").is_some() || rail || shape.starts_with("south") {
-        return None;
-    }
-    let mut turned = state;
-    if let Some(facing) = value("facing").and_then(next) {
-        turned = turned.with_property("facing", facing)?;
-    }
-    match value("axis") {
-        Some("x") => turned = turned.with_property("axis", "z")?,
-        Some("z") => turned = turned.with_property("axis", "x")?,
-        _ => {}
-    }
-    if let Some(rotation) = value("rotation") {
-        let rotation: u8 = rotation.parse().ok()?;
-        turned = turned.with_property("rotation", &((rotation + 4) % 16).to_string())?;
-    }
-    for side in SIDES {
-        if let Some(held) = value(side) {
-            turned = turned.with_property(next(side)?, held)?;
-        }
-    }
-    Some(turned)
+/// A state under each rotation.
+fn turns(state: BlockState) -> Turns {
+    let quarter = state.turned();
+    let half = quarter.turned();
+    [state, quarter, half, half.turned()].map(BlockState::id)
 }
 
 fn invalid<T>(what: impl Into<String>) -> Result<T, LoadError> {

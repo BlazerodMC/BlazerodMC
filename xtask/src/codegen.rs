@@ -15,7 +15,7 @@ use crate::Result;
 /// The directory name gives the command in the compile error when it is missing.
 pub const OUTPUT: &str = "run cargo xtask vanilla";
 /// Files written into [`OUTPUT`].
-pub const FILES: [&str; 8] = [
+pub const FILES: [&str; 9] = [
     "data.rs",
     "en_us.rs",
     "recipes.rs",
@@ -24,10 +24,12 @@ pub const FILES: [&str; 8] = [
     STATE_BLOCK,
     STATE_DATA,
     STATE_SHAPE,
+    STATE_TURNED,
 ];
 const STATE_BLOCK: &str = "state_block.bin";
 const STATE_DATA: &str = "state_data.bin";
 const STATE_SHAPE: &str = "state_shape.bin";
+const STATE_TURNED: &str = "state_turned.bin";
 
 const FLAGS: [&str; 26] = [
     "propagates_skylight_down",
@@ -1392,8 +1394,10 @@ fn write_states(
     let (mut rows, mut shape_rows) = (Vec::new(), Vec::new());
     let (mut row_ids, mut shape_ids) = (HashMap::new(), HashMap::new());
     let (mut state_data, mut state_shape) = (Vec::new(), Vec::new());
+    let mut state_turned = Vec::new();
     for state in states {
         let state = state.ok_or("missing state")?;
+        state_turned.push(number(&state["turned"])? as u16);
         let mut flags = 0u32;
         for (bit, flag) in FLAGS.iter().enumerate() {
             flags |= u32::from(state[*flag].as_bool().ok_or("boolean expected")?) << bit;
@@ -1438,6 +1442,7 @@ fn write_states(
         (STATE_BLOCK, state_block),
         (STATE_DATA, &state_data),
         (STATE_SHAPE, &state_shape),
+        (STATE_TURNED, &state_turned),
     ] {
         let name = file.trim_end_matches(".bin").to_ascii_uppercase();
         let bytes: Vec<u8> = table.iter().flat_map(|v| v.to_le_bytes()).collect();
