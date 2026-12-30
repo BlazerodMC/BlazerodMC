@@ -7,6 +7,8 @@
 First come, first served. `quiet` waits for its turn, then for what runs to end, then for the
 processor to calm down, and says how busy it was before and after: nothing else starts
 meanwhile, so give it all the runs of a measure at once. What it runs takes no slot of its own.
+While it waits, every build behind it waits too: it is refused unless the file `quiet-ok` is in the
+folder of the slots, which only the main agent or the maintainer puts there.
 The locks are held by this process: Windows gives them back if it dies.
 """
 
@@ -109,6 +111,9 @@ def main():
         sys.exit(__doc__)
     program = shutil.which(command[0]) or sys.exit(f"{command[0]}: not found")
     PLACE.mkdir(exist_ok=True)
+    if kind == "quiet" and not (PLACE / "quiet-ok").exists():
+        say("quiet: not allowed now, nothing was run; count what is done instead of timing it")
+        sys.exit(75)
     start = time.monotonic()
     held = take_turn(SLOTS if kind == "quiet" else {kind: 1})
     if kind == "quiet":

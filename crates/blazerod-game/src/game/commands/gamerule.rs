@@ -64,18 +64,26 @@ impl Game {
                 }
             };
         });
+        // `getCommandResult`: a number is itself, and true is 1.
+        let value = said.parse().unwrap_or_else(|_| i32::from(said == "true"));
         let message = |key| {
             let text = Text::translatable(key).arg(name.to_owned());
             text.arg(said.clone())
         };
         if wanted.is_none() {
             let message = message("commands.gamerule.query");
-            self.succeed(source, message, false, output);
+            self.succeed(source, message, false, value, output);
         } else if rules == self.game_rules.values {
             self.fail(source, message("commands.gamerule.not_set"), output);
         } else {
             self.set_game_rules(rules);
-            self.succeed(source, message("commands.gamerule.set"), true, output);
+            self.succeed(
+                source,
+                message("commands.gamerule.set"),
+                true,
+                value,
+                output,
+            );
         }
     }
 }

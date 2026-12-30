@@ -59,10 +59,7 @@ impl Game {
         match self.summon(source, kind, pos, nbt) {
             Ok(name) => {
                 let message = Text::translatable("commands.summon.success").arg(name);
-                self.reply(source, &message, output);
-                if source.informs_admins {
-                    self.inform_ops(source, message, output);
-                }
+                self.succeed(source, message, true, 1, output);
             }
             Err(error) => self.fail(source, error, output),
         }

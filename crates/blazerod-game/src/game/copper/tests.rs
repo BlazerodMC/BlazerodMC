@@ -1,0 +1,431 @@
+use blazerod_data::{Block, BlockState, Item, properties};
+use blazerod_protocol::BlockPos;
+use blazerod_protocol::play::serverbound::Direction;
+use blazerod_world::save::GameType;
+use blazerod_worldgen::random::RandomSource;
+
+use crate::collision::BlockView;
+use crate::entity_data::SHIFT;
+use crate::game::movement::tests::{FLOOR, arrive, packets, world_of};
+use crate::game::place::tests::give;
+use crate::game::{Game, Input};
+use crate::inventory::{Slot, Stack};
+use crate::world_change::UPDATE_ALL;
+use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::play::Clientbound;
+
+const Y: i32 = FLOOR as i32;
+const AT: [i32; 3] = [2, Y, 0];
+/// Its partners: the player looks south, so the chest faces north, and its left half joins to
+/// the east.
+const EAST: [i32; 3] = [3, Y, 0];
+const WEST: [i32; 3] = [1, Y, 0];
+
+fn chest(name: &str, kind: &str) -> BlockState {
+    let block = Block::from_name(&format!("minecraft:{name}")).expect("block");
+    let state = block.default_state();
+    let state = state.with_property("facing", "north").expect("facing");
+    state.with_property("type", kind).expect("type")
+}
+
+fn state(game: &Game, [x, y, z]: [i32; 3]) -> BlockState {
+    game.chunks.block_state(x, y, z).expect("chunk")
+}
+
+fn name(game: &Game, at: [i32; 3]) -> &'static str {
+    state(game, at)
+        .block()
+        .name()
+        .trim_start_matches("minecraft:")
+}
+
+fn kind(game: &Game, at: [i32; 3]) -> properties::Type {
+    state(game, at).get(properties::TYPE).expect("type")
+}
+
+fn held(game: &Game, id: i32) -> Option<Stack> {
+    match &game.players[&id].player.inventory().slots[0] {
+        Slot::Stack(stack) => Some(stack.clone()),
+        _ => None,
+    }
+}
+
+fn click_at(game: &mut Game, id: i32, [x, y, z]: [i32; 3], face: Direction) {
+    let input = Input::UseItemOn {
+        position: BlockPos { x, y, z },
+        face,
+        cursor: [0.5, 0.5, 0.5],
+        sequence: 1,
+        offhand: false,
+    };
+    game.input(id, input).unwrap();
+}
+
+fn click(game: &mut Game, id: i32, at: [i32; 3]) {
+    click_at(game, id, at, Direction::Up);
+}
+
+/// A survival player looking south with 3 of `item`, in a world with these chests.
+fn player(item: &str, chests: &[([i32; 3], BlockState)]) -> (Game, i32) {
+    let (mut game, id) = world_of(GameType::Survival, chests);
+    give(&mut game, id, 0, item, 3, Vec::new());
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.yaw = 0.0;
+    game.take_out(id);
+    (game, id)
+}
+
+fn sneak(game: &mut Game, id: i32) {
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.body.data.set_flag(SHIFT, true);
+}
+
+fn fill(game: &mut Game, at: [i32; 3], item: Item) {
+    let mut slots = game.chunks.container(at).expect("container").to_vec();
+    slots[3] = Slot::Stack(Stack::plain(item, 7));
+    game.chunks.set_container(at, &slots);
+}
+
+fn holds(game: &mut Game, at: [i32; 3]) -> Option<(Item, i32)> {
+    match &game.chunks.container(at).expect("container")[3] {
+        Slot::Stack(stack) => Some((stack.kind.item, stack.count)),
+        _ => None,
+    }
+}
+
+#[test]
+fn a_placed_chest_and_the_one_it_joins_become_the_newer_of_the_two() {
+    // The one there, the one placed, and what both are then.
+    for (there, placed, both) in [
+        ("copper_chest", "exposed_copper_chest", "copper_chest"),
+        (
+            "oxidized_copper_chest",
+            "weathered_copper_chest",
+            "weathered_copper_chest",
+        ),
+        (
+            "waxed_copper_chest",
+            "waxed_exposed_copper_chest",
+            "waxed_copper_chest",
+        ),
+        ("waxed_copper_chest", "exposed_copper_chest", "copper_chest"),
+        (
+            "exposed_copper_chest",
+            "waxed_oxidized_copper_chest",
+            "exposed_copper_chest",
+        ),
+    ] {
+        for (at, side) in [
+            (EAST, properties::Type::Left),
+            (WEST, properties::Type::Right),
+        ] {
+            let (mut game, id) = player(
+                &format!("minecraft:{placed}"),
+                &[(at, chest(there, "single"))],
+            );
+            fill(&mut game, at, Item::STICK);
+            click(&mut game, id, [AT[0], AT[1] - 1, AT[2]]);
+            assert_eq!(
+                [name(&game, AT), name(&game, at)],
+                [both, both],
+                "{there} {placed}"
+            );
+            assert_eq!(kind(&game, AT), side);
+            assert_ne!(kind(&game, at), properties::Type::Single);
+            assert_eq!(holds(&mut game, at), Some((Item::STICK, 7)));
+        }
+    }
+}
+
+#[test]
+fn a_chest_which_is_not_copper_is_not_joined_and_sneaking_joins_the_clicked_one() {
+    let (mut game, id) = player(
+        "minecraft:copper_chest",
+        &[(EAST, chest("chest", "single"))],
+    );
+    click(&mut game, id, [AT[0], AT[1] - 1, AT[2]]);
+    assert_eq!(kind(&game, AT), properties::Type::Single);
+    assert_eq!(name(&game, EAST), "chest");
+
+    let there = chest("oxidized_copper_chest", "single");
+    let (mut game, id) = player("minecraft:copper_chest", &[(EAST, there)]);
+    sneak(&mut game, id);
+    click_at(&mut game, id, EAST, Direction::West);
+    assert_eq!([name(&game, AT), name(&game, EAST)], ["copper_chest"; 2]);
+}
+
+/// A double copper chest of `name`, its left half at `AT`, filled on both sides.
+fn double(name: &str, item: &str) -> (Game, i32) {
+    let chests = [(AT, chest(name, "left")), (EAST, chest(name, "right"))];
+    let (mut game, id) = player(item, &chests);
+    fill(&mut game, AT, Item::STICK);
+    fill(&mut game, EAST, Item::STONE);
+    game.take_out(id);
+    (game, id)
+}
+
+fn events(game: &mut Game, id: i32) -> Vec<String> {
+    let told = packets(game, id);
+    let told = told.iter().map(|packet| format!("{packet:?}"));
+    told.filter(|p| p.starts_with("LevelEvent") || p.starts_with("Sound"))
+        .collect()
+}
+
+/// Clicked sneaking, the half at `at`: what another player sees and hears, and the one who
+/// clicked does not.
+fn worked(name_before: &str, item: &str, at: [i32; 3]) -> (Game, i32, Vec<String>) {
+    let (mut game, id) = double(name_before, item);
+    let other = arrive(&mut game, GameType::Survival, 2);
+    game.tick();
+    sneak(&mut game, id);
+    game.take_out(id);
+    game.take_out(other);
+    click(&mut game, id, at);
+    let own = events(&mut game, id);
+    assert!(own.is_empty(), "{own:?}");
+    let seen = events(&mut game, other);
+    (game, id, seen)
+}
+
+#[test]
+fn honeycomb_waxes_both_halves_from_either() {
+    for (at, stage) in [(AT, ""), (EAST, "oxidized_")] {
+        let before = format!("{stage}copper_chest");
+        let (mut game, id, seen) = worked(&before, "minecraft:honeycomb", at);
+        let waxed = format!("waxed_{before}");
+        assert_eq!([name(&game, AT), name(&game, EAST)], [waxed.as_str(); 2]);
+        assert_eq!(held(&game, id).map(|stack| stack.count), Some(2));
+        assert_eq!(holds(&mut game, AT), Some((Item::STICK, 7)));
+        assert_eq!(holds(&mut game, EAST), Some((Item::STONE, 7)));
+        let count = |start: &str| seen.iter().filter(|p| p.starts_with(start)).count();
+        assert_eq!((count("LevelEvent"), count("Sound")), (2, 2), "{seen:?}");
+        assert!(
+            seen.iter()
+                .all(|p| !p.starts_with("LevelEvent") || p.contains("3003"))
+        );
+    }
+}
+
+#[test]
+fn an_axe_takes_wax_off_and_scrapes_one_stage_at_a_time() {
+    for (before, after, event) in [
+        (
+            "waxed_oxidized_copper_chest",
+            "oxidized_copper_chest",
+            "3004",
+        ),
+        ("waxed_copper_chest", "copper_chest", "3004"),
+        ("oxidized_copper_chest", "weathered_copper_chest", "3005"),
+        ("exposed_copper_chest", "copper_chest", "3005"),
+    ] {
+        let (mut game, id, seen) = worked(before, "minecraft:iron_axe", AT);
+        assert_eq!([name(&game, AT), name(&game, EAST)], [after; 2], "{before}");
+        assert_eq!(holds(&mut game, EAST), Some((Item::STONE, 7)));
+        let axe = held(&game, id).expect("axe");
+        assert_eq!(axe.durability().map(|d| d.0), Some(1));
+        let events: Vec<_> = seen
+            .iter()
+            .filter(|p| p.starts_with("LevelEvent"))
+            .collect();
+        assert_eq!(events.len(), 2, "{seen:?}");
+        assert!(events.iter().all(|p| p.contains(event)), "{events:?}");
+        assert_eq!(seen.len(), 3, "one sound: {seen:?}");
+    }
+}
+
+#[test]
+fn nothing_is_done_where_there_is_nothing_to_do() {
+    for (before, item) in [
+        ("copper_chest", "minecraft:iron_axe"),
+        ("waxed_copper_chest", "minecraft:honeycomb"),
+        ("chest", "minecraft:honeycomb"),
+    ] {
+        let (mut game, id) = double(before, item);
+        sneak(&mut game, id);
+        game.take_out(id);
+        click(&mut game, id, AT);
+        assert_eq!(name(&game, AT), before);
+        let left = held(&game, id).expect("held");
+        assert_eq!(left.count, 3, "{before} {item}");
+        assert!(left.durability().is_none_or(|d| d.0 == 0));
+    }
+}
+
+#[test]
+fn creative_keeps_the_comb_and_the_axe_stays_whole() {
+    for item in ["minecraft:honeycomb", "minecraft:iron_axe"] {
+        let (mut game, id) = double("exposed_copper_chest", item);
+        let player = &mut game.players.get_mut(&id).unwrap().player;
+        player.game_mode = GameType::Creative;
+        player.abilities.instabuild = true;
+        sneak(&mut game, id);
+        click(&mut game, id, AT);
+        assert_ne!(name(&game, AT), "exposed_copper_chest");
+        let left = held(&game, id).expect("held");
+        assert_eq!(left.count, 3);
+        assert!(left.durability().is_none_or(|d| d.0 == 0));
+    }
+}
+
+#[test]
+fn an_open_chest_stays_open_through_the_wax() {
+    let (mut game, id) = double("copper_chest", "minecraft:honeycomb");
+    let other = arrive(&mut game, GameType::Survival, 2);
+    game.tick();
+    click(&mut game, other, AT);
+    assert_eq!(game.chunks.openers(AT).copied(), Some(1));
+    sneak(&mut game, id);
+    click(&mut game, id, AT);
+    assert_eq!(name(&game, AT), "waxed_copper_chest");
+    game.tick();
+    assert_eq!(game.chunks.openers(AT).copied(), Some(1));
+}
+
+/// Gives the chest at `AT` many random ticks, each of which must weather it exactly when the
+/// two numbers vanilla draws say so for `chance`, `None` for never. Returns whether it has.
+fn ticked(game: &mut Game, chance: Option<f32>) -> bool {
+    for _ in 0..400 {
+        let before = state(game, AT);
+        let mut drawn = game.loot.level.clone();
+        let looks = drawn.next_float() < 0.056_888_89;
+        let due = looks && chance.is_some_and(|chance| drawn.next_float() < chance);
+        game.random_tick(AT, before);
+        assert_eq!(state(game, AT) != before, due, "{chance:?}");
+        if due {
+            return true;
+        }
+    }
+    false
+}
+
+/// A single chest of `name` at `AT` with these blocks around.
+fn lonely(name: &str, around: &[([i32; 3], &str)]) -> (Game, i32) {
+    let mut blocks = vec![(AT, chest(name, "single"))];
+    for &(at, other) in around {
+        let block = Block::from_name(&format!("minecraft:{other}")).expect("block");
+        blocks.push((at, block.default_state()));
+    }
+    player("minecraft:stick", &blocks)
+}
+
+#[test]
+fn a_chest_alone_weathers_a_stage_and_keeps_what_it_holds() {
+    for (name_before, after, chance) in [
+        ("copper_chest", "exposed_copper_chest", 0.75),
+        ("exposed_copper_chest", "weathered_copper_chest", 1.0),
+        ("weathered_copper_chest", "oxidized_copper_chest", 1.0),
+    ] {
+        let (mut game, _) = lonely(name_before, &[]);
+        fill(&mut game, AT, Item::STICK);
+        assert!(ticked(&mut game, Some(chance)));
+        assert_eq!(name(&game, AT), after);
+        assert_eq!(holds(&mut game, AT), Some((Item::STICK, 7)));
+    }
+}
+
+#[test]
+fn the_copper_within_four_steps_slows_hurries_or_stops_it() {
+    let up = [AT[0], Y + 4, AT[2]];
+    let far = [AT[0], Y + 5, AT[2]];
+    let side = [AT[0] - 2, Y + 1, AT[2] + 1];
+    let below = [AT[0], Y - 4, AT[2]];
+    // One of the same age: one half, squared. One which is further: no slower for it.
+    for at in [
+        up,
+        side,
+        below,
+        [AT[0] + 4, Y, AT[2]],
+        [AT[0], Y, AT[2] - 4],
+    ] {
+        let (mut game, _) = lonely("copper_chest", &[(at, "copper_block")]);
+        assert!(ticked(&mut game, Some(0.25 * 0.75)), "{at:?}");
+    }
+    // Five steps away, or waxed: as if alone.
+    for around in [(far, "copper_block"), (up, "waxed_copper_block")] {
+        let (mut game, _) = lonely("copper_chest", &[around]);
+        assert!(ticked(&mut game, Some(0.75)), "{around:?}");
+    }
+    // Two of the same age and one further: two thirds... of four.
+    let (mut game, _) = lonely(
+        "exposed_copper_chest",
+        &[
+            (up, "exposed_copper"),
+            (side, "weathered_cut_copper"),
+            (below, "exposed_copper"),
+        ],
+    );
+    assert!(ticked(&mut game, Some(0.25)));
+    // Anything newer stops it.
+    let (mut game, _) = lonely("exposed_copper_chest", &[(side, "copper_block")]);
+    assert!(!ticked(&mut game, None));
+}
+
+#[test]
+fn the_right_half_and_a_chest_looked_into_do_not_weather() {
+    let chests = [
+        (AT, chest("copper_chest", "right")),
+        (WEST, chest("copper_chest", "left")),
+    ];
+    let (mut game, _) = player("minecraft:stick", &chests);
+    assert!(!ticked(&mut game, None));
+
+    let (mut game, id) = double("copper_chest", "minecraft:stick");
+    click(&mut game, id, AT);
+    assert_eq!(game.chunks.openers(AT).copied(), Some(1));
+    assert!(!ticked(&mut game, None));
+    // The left half takes the right one with it: both count, each as the same age.
+    let (mut game, _) = double("copper_chest", "minecraft:stick");
+    assert!(ticked(&mut game, Some(0.25 * 0.75)));
+    assert_eq!(
+        [name(&game, AT), name(&game, EAST)],
+        ["exposed_copper_chest"; 2]
+    );
+    assert_eq!(holds(&mut game, EAST), Some((Item::STONE, 7)));
+}
+
+#[test]
+fn a_waxed_or_oxidized_chest_takes_no_random_tick() {
+    for name in [
+        "waxed_copper_chest",
+        "waxed_exposed_copper_chest",
+        "oxidized_copper_chest",
+    ] {
+        assert!(!chest(name, "single").random_ticks(), "{name}");
+    }
+    assert!(chest("copper_chest", "single").random_ticks());
+}
+
+#[test]
+fn a_half_copies_no_copper_but_its_partners() {
+    let (mut game, _) = double("copper_chest", "minecraft:iron_axe");
+    // In front of the left half, so it joins nothing.
+    let front = [AT[0], AT[1], AT[2] - 1];
+    let stranger = chest("oxidized_copper_chest", "single");
+    game.chunks.change_block(front, stranger, UPDATE_ALL);
+    game.tick();
+    assert_eq!([name(&game, AT), name(&game, EAST)], ["copper_chest"; 2]);
+}
+
+/// An axe with these components used on an exposed double chest: what is left of it, and
+/// whether the player is told that it broke.
+fn scraped_with(components: Vec<(&str, Tag)>) -> (Option<Stack>, bool) {
+    let (mut game, id) = double("exposed_copper_chest", "minecraft:iron_axe");
+    give(&mut game, id, 0, "minecraft:iron_axe", 1, components);
+    sneak(&mut game, id);
+    game.take_out(id);
+    click(&mut game, id, AT);
+    assert_eq!(name(&game, AT), "copper_chest");
+    let broke = packets(&mut game, id)
+        .iter()
+        .any(|packet| matches!(packet, Clientbound::EntityEvent(e) if e.entity_id == id));
+    (held(&game, id), broke)
+}
+
+#[test]
+fn the_axe_breaks_on_its_last_use_and_an_unbreakable_one_stays() {
+    let (left, broke) = scraped_with(vec![("minecraft:damage", Tag::Int(249))]);
+    assert!(left.is_none() && broke, "{left:?}");
+    let unbreakable = Tag::Compound(Compound::new());
+    let (left, broke) = scraped_with(vec![("minecraft:unbreakable", unbreakable)]);
+    assert!(left.is_some() && !broke);
+}

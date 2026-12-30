@@ -43,12 +43,6 @@ const REFUSED: &[(&str, &str)] = &[
          poplar_shelf",
     ),
     (
-        "copper chests are not written",
-        "copper_chest exposed_copper_chest weathered_copper_chest oxidized_copper_chest \
-         waxed_copper_chest waxed_exposed_copper_chest waxed_weathered_copper_chest \
-         waxed_oxidized_copper_chest",
-    ),
-    (
         "its behaviour is not written",
         "crafter vault potent_sulfur powder_snow_bucket",
     ),
