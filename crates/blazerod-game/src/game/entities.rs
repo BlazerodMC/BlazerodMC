@@ -455,6 +455,7 @@ impl Game {
             }
         }
 
+        self.mob_habits();
         let followers = self.followers();
         let targets = self.targets();
         let around = Surroundings {

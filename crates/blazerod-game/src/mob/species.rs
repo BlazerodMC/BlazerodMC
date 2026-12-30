@@ -6,12 +6,15 @@ use blazerod_data::{EntityType, SoundEvent};
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+use super::Mob;
 use super::goals::Goal;
 use crate::game::mobs::biome_tagged;
 
 mod cow;
+mod zombie;
 
 pub use cow::COW;
+pub use zombie::ZOMBIE;
 
 /// `SoundSource`, as the sound packet numbers them.
 const HOSTILE: i32 = 5;
@@ -135,21 +138,33 @@ pub struct Species {
     /// `Attributes.MOVEMENT_SPEED` and `FOLLOW_RANGE`.
     pub(crate) speed: f64,
     pub(crate) follow_range: f64,
+    /// `Attributes.ARMOR`.
+    pub(crate) armor: f64,
     pub(crate) variants: Option<Variants>,
     /// `getSoundVolume`.
     pub(crate) volume: f32,
     /// The hurt and death sounds of each voice, by its name; without variants, of the one.
     pub(crate) voices: &'static [(&'static str, [SoundEvent; 2])],
+    /// The sound it makes now and then, if it is heard at all.
+    pub(crate) ambient: Option<SoundEvent>,
     /// The table of what one drops.
     pub(crate) loot: &'static str,
-    /// The tag of what it follows a player for (`isFood`).
-    pub food: &'static str,
+    /// Whether a young one is a flag of its own (`IsBaby`), which it never grows out of: it is
+    /// faster and worth more.
+    pub(crate) young_flag: bool,
+    /// The tag `burn_in_daylight`.
+    pub(crate) burns_in_day: bool,
+    /// What `finalizeSpawn` draws for one more than for every creature, with the multiplier of
+    /// the difficulty where it is.
+    pub(crate) spawn: Option<fn(&mut Mob, &mut LegacyRandom, f32)>,
+    /// The tag of what it follows a player for (`isFood`), for one which does.
+    pub food: Option<&'static str>,
     /// Its goals with their priorities, in the order vanilla adds them; eight at most.
     pub goals: &'static [(u8, Goal)],
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 1] = [&COW];
+pub(crate) const SPECIES: [&Species; 2] = [&COW, &ZOMBIE];
 
 impl Species {
     /// The species of the entity type named `id`.
