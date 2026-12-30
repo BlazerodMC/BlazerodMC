@@ -84,9 +84,7 @@ impl Game {
         let done = self
             .loaded_block_pos(source, from)
             .and_then(|from| Ok((from, self.loaded_block_pos(source, to)?)))
-            .and_then(|(from, to)| {
-                self.fill(from, to, block, mode, filter.unwrap_or(Filter::All))
-            });
+            .and_then(|(from, to)| self.fill(from, to, block, mode, filter.unwrap_or(Filter::All)));
         match done {
             Ok(count) => {
                 let message = Text::translatable("commands.fill.success").arg(count);

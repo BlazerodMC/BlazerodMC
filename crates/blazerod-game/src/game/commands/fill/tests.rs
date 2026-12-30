@@ -65,10 +65,16 @@ fn a_box_is_filled_whatever_the_order_of_its_corners() {
 fn outline_and_hollow_leave_and_empty_the_inside() {
     let mut game = flat();
     run(&mut game, "setblock 3 -59 3 dirt");
-    assert_eq!(run(&mut game, "fill 2 -60 2 4 -58 4 glass outline"), filled(26));
+    assert_eq!(
+        run(&mut game, "fill 2 -60 2 4 -58 4 glass outline"),
+        filled(26)
+    );
     assert_eq!(counted(&game, Block::GLASS), 26);
     assert_eq!(state(&game, [3, Y + 1, 3]).block(), Block::DIRT);
-    assert_eq!(run(&mut game, "fill 2 -60 2 4 -58 4 stone hollow"), filled(27));
+    assert_eq!(
+        run(&mut game, "fill 2 -60 2 4 -58 4 stone hollow"),
+        filled(27)
+    );
     assert_eq!(counted(&game, Block::STONE), 26);
     assert!(state(&game, [3, Y + 1, 3]).air());
 }
@@ -102,7 +108,10 @@ fn destroy_drops_what_was_there_and_counts_what_it_broke() {
     let mut game = flat();
     run(&mut game, "setblock 2 -60 2 dirt");
     // The interior is not written by `outline`, and air over air changes nothing.
-    assert_eq!(run(&mut game, "fill 2 -60 2 4 -60 2 air destroy"), filled(1));
+    assert_eq!(
+        run(&mut game, "fill 2 -60 2 4 -60 2 air destroy"),
+        filled(1)
+    );
     assert_eq!(game.items().len(), 1);
     assert!(state(&game, [2, Y, 2]).air());
 }
@@ -116,7 +125,10 @@ fn what_cannot_be_read_is_not_destroyed_nor_written_over() {
     let mut slots = vec![Slot::Empty; 27];
     slots[0] = Slot::Unreadable(Arc::new(Tag::Compound(Compound::new())));
     assert!(game.chunks.set_container(at, &slots));
-    assert_eq!(run(&mut game, "fill 2 -60 2 3 -60 2 glass destroy"), filled(1));
+    assert_eq!(
+        run(&mut game, "fill 2 -60 2 3 -60 2 glass destroy"),
+        filled(1)
+    );
     assert_eq!(state(&game, at).block(), Block::CHEST);
 }
 
@@ -137,7 +149,10 @@ fn the_neighbours_are_updated_once_all_is_written_unless_strict() {
 fn the_volume_is_bounded_by_the_game_rule() {
     let mut game = flat();
     // 32 by 32 by 32 is the default limit.
-    assert_eq!(run(&mut game, "fill 0 -60 0 31 -29 31 glass"), filled(32_768));
+    assert_eq!(
+        run(&mut game, "fill 0 -60 0 31 -29 31 glass"),
+        filled(32_768)
+    );
     let toobig = said("commands.fill.toobig", &["32768", "33792"]);
     assert_eq!(run(&mut game, "fill 0 -60 0 31 -28 31 stone"), toobig);
     run(&mut game, "gamerule max_block_modifications 2");

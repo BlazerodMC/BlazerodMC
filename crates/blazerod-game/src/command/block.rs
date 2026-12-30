@@ -57,7 +57,9 @@ impl BlockPredicate {
 
 /// The tags of blocks, by their full names.
 fn tags() -> impl Iterator<Item = (&'static str, &'static [u16])> {
-    let blocks = TAGS.iter().filter(|tags| tags.registry == "minecraft:block");
+    let blocks = TAGS
+        .iter()
+        .filter(|tags| tags.registry == "minecraft:block");
     blocks.flat_map(|tags| tags.tags.iter().copied())
 }
 

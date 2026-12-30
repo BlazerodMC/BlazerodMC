@@ -189,7 +189,7 @@ impl<C> Parsed<'_, C> {
         values.sort_by_cached_key(|v| (v.to_ascii_lowercase(), v.to_owned()));
         if numbers {
             // Brigadier's integer suggestions among themselves.
-            values.sort_by(in_number_order);
+            values.sort_by(|a, b| in_number_order(a, b));
         }
         values.dedup();
         Suggestions {
@@ -200,7 +200,7 @@ impl<C> Parsed<'_, C> {
     }
 }
 
-fn in_number_order(a: &String, b: &String) -> std::cmp::Ordering {
+fn in_number_order(a: &str, b: &str) -> std::cmp::Ordering {
     match (a.parse::<i32>(), b.parse::<i32>()) {
         (Ok(a), Ok(b)) => a.cmp(&b),
         _ => a.to_ascii_lowercase().cmp(&b.to_ascii_lowercase()),
