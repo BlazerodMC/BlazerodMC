@@ -70,7 +70,11 @@ fn shape<V: BlockView>(
             let arm = connect::arm(towards).ok_or(Refusal::Unsupported)?;
             with(state, arm, connect::joins(world, pos, block, towards, next))
         }
-        "RepeaterBlock" if towards == Direction::Down && !redstone::holds_diode(next) => Ok(air()),
+        "RepeaterBlock" | "ComparatorBlock"
+            if towards == Direction::Down && !redstone::holds_diode(next) =>
+        {
+            Ok(air())
+        }
         "RepeaterBlock" if towards.axis() != facing()?.axis() => {
             let locked = redstone::locked(world.view, pos, state);
             with(state, properties::LOCKED, locked)

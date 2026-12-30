@@ -123,6 +123,7 @@ fn new_player() {
         ("XpP", Tag::Float(0.0)),
         ("XpLevel", Tag::Int(0)),
         ("XpTotal", Tag::Int(0)),
+        ("XpSeed", Tag::Int(0)),
         ("SelectedItemSlot", Tag::Int(0)),
         ("Score", Tag::Int(0)),
         ("SleepTimer", Tag::Short(0)),
