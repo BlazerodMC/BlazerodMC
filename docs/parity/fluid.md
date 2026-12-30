@@ -20,6 +20,6 @@
 | FLU-0016 | Lava and water contact: obsidian or cobblestone | world/level/block/LiquidBlock.java shouldSpreadLiquid | #186 | done | #552 | `fluid::tests::whole_flows_are_vanillas_step_by_step` |
 | FLU-0017 | Lava on soul soil touching blue ice: basalt | world/level/block/LiquidBlock.java shouldSpreadLiquid | #186 | done | #552 | `fluid::tests::whole_flows_are_vanillas_step_by_step` |
 | FLU-0018 | Water in horizontal contact with blue ice: frosted ice | world/level/block/LiquidBlock.java shouldSpreadLiquid | #186 | done | #552 | `fluid::tests::whole_flows_are_vanillas_step_by_step` |
-| FLU-0019 | Upward and downward bubble columns | world/level/block/BubbleColumnBlock.java updateColumn | #186 | todo | | |
+| FLU-0019 | Upward and downward bubble columns | world/level/block/BubbleColumnBlock.java updateColumn | #186 | done | | `post_processing::tests::a_column_rises_when_water_comes_and_falls_with_its_floor` |
 | FLU-0020 | Current vector pushing entities and items | world/level/material/FlowingFluid.java getFlow | #186 | todo | | |
 | FLU-0021 | Bucket pickup of sources only | world/level/block/LiquidBlock.java pickupBlock | #186 | done | #562 | `fluid::tests::buckets_pour_and_take_as_vanillas` |

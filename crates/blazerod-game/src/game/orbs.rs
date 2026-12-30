@@ -5,7 +5,6 @@ use blazerod_data::MobEffect;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
 
-use super::posture::size;
 use super::{Game, SHIFT};
 use crate::entities::Of;
 use crate::experience_orb::{ExperienceOrb, Follower, shares};
@@ -62,7 +61,7 @@ impl Game {
             })
             .map(|(&id, playing)| {
                 let player = &playing.player;
-                let (height, eyes) = size(playing.body.pose);
+                let size = playing.size();
                 let alive = player.health > 0.0;
                 let spared = player.invulnerable || player.abilities.invulnerable;
                 let sneaks = playing.body.data.flag(SHIFT);
@@ -80,8 +79,9 @@ impl Game {
                 Follower {
                     id,
                     position: player.position,
-                    eye_height: f64::from(eyes),
-                    height: f64::from(height),
+                    eye_height: f64::from(size.eye),
+                    height: f64::from(size.height),
+                    width: f64::from(size.width),
                     alive,
                     attackable: alive && !spared && !peaceful,
                     visibility,

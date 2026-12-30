@@ -47,6 +47,7 @@ fn player(id: i32, east: f64, south: f64) -> Follower {
         position: [0.5 + east, 0.0, 0.5 + south],
         eye_height: 1.62,
         height: 1.8,
+        width: 0.6_f32.into(),
         alive: true,
         attackable: true,
         visibility: 1.0,
@@ -444,4 +445,75 @@ fn the_attack_is_not_asked_again_at_once() {
         mob.tick(&world, &mut collider, &players, -64);
     }
     assert!(mob.hunt.raising > 0);
+}
+
+/// One who was called has no goal holding its target: it keeps coming, however long it does
+/// not see the player and however far it is, also if it had lost one before.
+#[test]
+fn a_called_zombie_keeps_coming() {
+    let hidden = wall(floor());
+    for players in [[player(7, 6.0, 0.0)], [player(7, 60.0, 0.0)]] {
+        let mut mob = zombie();
+        mob.hunt.unseen = 31;
+        mob.call(7);
+        for _ in 0..1000 {
+            mob.choose_target(&seen(&hidden, &players));
+        }
+        assert_eq!(mob.hunt.target, Some(7));
+    }
+    let spared = Follower {
+        attackable: false,
+        ..player(7, 3.0, 0.0)
+    };
+    for players in [&[spared][..], &[]] {
+        let mut mob = zombie();
+        mob.call(7);
+        mob.choose_target(&seen(&hidden, players));
+        assert_eq!(mob.hunt.target, None);
+    }
+}
+
+/// The nearest player it sees takes over, and is then forgotten as any other.
+#[test]
+fn what_a_called_zombie_sees_takes_over() {
+    let (open, hidden) = (floor(), wall(floor()));
+    let players = [player(7, 6.0, 0.0), player(8, -3.0, 0.0)];
+    let mut mob = zombie();
+    mob.call(7);
+    for _ in 0..200 {
+        mob.choose_target(&seen(&open, &players));
+    }
+    assert_eq!(mob.hunt.target, Some(8));
+    let away = [player(8, 6.0, 0.0)];
+    for _ in 0..31 {
+        mob.choose_target(&seen(&hidden, &away));
+    }
+    assert_eq!(mob.hunt.target, None);
+}
+
+#[test]
+fn it_looks_at_its_target() {
+    let world = floor();
+    let players = [player(7, 6.0, -2.0)];
+    let mut mob = zombie();
+    mob.hunt.target = Some(7);
+    mob.attack(&seen(&world, &players), &mut Collider::default(), 1.0);
+    let eyes = [6.5, 1.62, -1.5];
+    assert_eq!(mob.control.looks_at(), (eyes, Some(30.0)));
+}
+
+/// The boxes as they are: a giant player is reached from farther, a tiny one from nearer.
+#[test]
+fn the_reach_goes_by_the_size_of_the_player() {
+    let mob = zombie();
+    let within = |width: f64, east: f64| {
+        let one = Follower {
+            width,
+            ..player(7, east, 0.0)
+        };
+        mob.within_reach(&one)
+    };
+    // 0.3 of the zombie, 0.828 of its reach, half the player.
+    assert!(within(4.8, 3.5) && !within(4.8, 3.55));
+    assert!(within(0.06, 1.15) && !within(0.06, 1.17));
 }

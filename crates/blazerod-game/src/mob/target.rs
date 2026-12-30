@@ -20,8 +20,6 @@ const GRUDGE: u32 = 100;
 const NEVER_UNSEEN: f64 = 2.0;
 /// `DEFAULT_ATTACK_REACH`: how far around its box a creature strikes.
 const REACH: f64 = 0.828_285_694_122_314_5;
-/// Half the width of a player.
-const PLAYER_HALF: f64 = 0.3_f32 as f64;
 
 /// What a creature remembers of whom it is after.
 #[derive(Debug, Clone, Default)]
@@ -29,6 +27,9 @@ pub(crate) struct Hunt {
     pub(crate) target: Option<i32>,
     /// The target is kept by `HurtByTargetGoal`, which others do not take from it.
     avenging: bool,
+    /// The target was given by a call: no goal of its own holds it, so neither the distance
+    /// nor the sight drops it.
+    called: bool,
     unseen: u16,
     /// Who hurt it last, when, and the hit which was answered already.
     attacker: Option<(i32, u32)>,
@@ -91,12 +92,24 @@ impl Mob {
     fn forget(&mut self) {
         self.hunt.target = None;
         self.hunt.avenging = false;
+        self.hunt.called = false;
+    }
+
+    /// `alertOthers`: the target of a creature which was not looking for one.
+    pub(crate) fn call(&mut self, attacker: i32) {
+        self.hunt.target = Some(attacker);
+        self.hunt.called = true;
+        self.hunt.unseen = 0;
     }
 
     /// The target goals, asked every other tick.
     pub(super) fn choose_target<V: BlockView>(&mut self, seen: &Seen<V>) {
         // `TargetGoal.canContinueToUse`: gone, too far, or unseen for too long.
-        if self.hunt.target.is_some() {
+        if self.hunt.called {
+            if self.target_of(seen).is_none() {
+                self.forget();
+            }
+        } else if self.hunt.target.is_some() {
             let range = self.follow_range();
             let kept = self
                 .target_of(seen)
@@ -130,11 +143,13 @@ impl Mob {
         {
             self.hunt.target = Some(id);
             self.hunt.avenging = true;
+            self.hunt.called = false;
             self.hunt.answered = Some(at);
             self.hunt.unseen = 0;
             self.hunt.alarm = Some(id);
         }
-        if self.hunt.target.is_some() {
+        // One who was called still looks, and what it sees takes over.
+        if self.hunt.target.is_some() && !self.hunt.called {
             return;
         }
         // One chance in five (`reducedTickDelay(10)`).
@@ -157,6 +172,7 @@ impl Mob {
             .min_by(|a, b| a.0.total_cmp(&b.0));
         if let Some((_, id)) = found {
             self.hunt.target = Some(id);
+            self.hunt.called = false;
             self.hunt.unseen = 0;
         }
     }
@@ -165,9 +181,10 @@ impl Mob {
     pub(super) fn within_reach(&self, player: &Follower) -> bool {
         let own = self.body.bounds();
         let [x, y, z] = player.position;
+        let half = player.width / 2.0;
         let theirs = [
-            [x - PLAYER_HALF, y, z - PLAYER_HALF],
-            [x + PLAYER_HALF, y + player.height, z + PLAYER_HALF],
+            [x - half, y, z - half],
+            [x + half, y + player.height, z + half],
         ];
         let grow = [REACH, 0.0, REACH];
         (0..3).all(|a| own.min[a] - grow[a] < theirs[1][a] && own.max[a] + grow[a] > theirs[0][a])

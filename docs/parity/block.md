@@ -29,7 +29,7 @@
 | BLK-0025 | Block `BrewingStandBlock`: brewing_stand | world/level/block/BrewingStandBlock.java | #56 | wip | #813 | `game::furnaces::brewing_tests::a_stand_brews_where_it_stands_and_shows_its_bottles` |
 | BLK-0026 | Block `BrittleIceBlock`: brittle_ice | world/level/block/BrittleIceBlock.java | #56 | todo | | |
 | BLK-0027 | Block `BrushableBlock`: suspicious_sand, suspicious_gravel | world/level/block/BrushableBlock.java | #56 | todo | | |
-| BLK-0028 | Block `BubbleColumnBlock`: bubble_column | world/level/block/BubbleColumnBlock.java | #56 | todo | | |
+| BLK-0028 | Block `BubbleColumnBlock`: bubble_column | world/level/block/BubbleColumnBlock.java | #56 | wip | | `post_processing::tests::a_column_rises_when_water_comes_and_falls_with_its_floor` |
 | BLK-0029 | Block `BuddingAmethystBlock`: budding_amethyst | world/level/block/BuddingAmethystBlock.java | #56 | todo | | |
 | BLK-0030 | Block `BushBlock`: bush, red_shrub | world/level/block/BushBlock.java | #56 | wip | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0031 | Block `ButtonBlock`: stone_button, oak_button, spruce_button, birch_button, jungle_button, acacia_button (+9) | world/level/block/ButtonBlock.java | #56 | todo | | |
@@ -327,7 +327,7 @@
 | BLK-0323 | Internal order of a placement: section, heightmaps, light, removal of the block entity, affectNeighborsAfterRemoval, onPlace, new block entity | world/level/chunk/LevelChunk.java setBlockState | #116 | todo | | |
 | BLK-0324 | Destruction: particles, drops, replacement by the fluid present, game event | world/level/Level.java destroyBlock | #112 | todo | | |
 | BLK-0325 | Block turned to air by a shape update: destroyed with drops according to the suppression flag | world/level/block/Block.java updateOrDestroy | #56 | todo | | |
-| BLK-0326 | Post-processing on becoming a full chunk: deferred fluid ticks and shape updates | world/level/chunk/LevelChunk.java postProcessGeneration | #116 | todo | | |
+| BLK-0326 | Post-processing on becoming a full chunk: deferred fluid ticks and shape updates | world/level/chunk/LevelChunk.java postProcessGeneration | #116 | done | | `post_processing::tests` |
 | BLK-0327 | Cauldrons filled by rain or snow | world/level/block/CauldronBlock.java handlePrecipitation | #113 | done | #672 | cauldrons_fill_with_what_falls |
 | BLK-0328 | Block events sent to the server and executed after the chunk tick | world/level/Level.java blockEvent | #112 | done | #539 | `block_events_are_told_after_the_block_changes` |
 | BLK-0329 | Block event ignored if the block changed, postponed outside the ticked area, broadcast within 64 blocks on success | server/level/ServerLevel.java runBlockEvents | #111 | done | #539 | `a_block_event_is_told_within_64_blocks_while_the_block_is_there`, `a_block_event_waits_for_its_chunk_to_tick` |

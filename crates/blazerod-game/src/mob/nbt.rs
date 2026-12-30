@@ -186,6 +186,7 @@ impl Mob {
         if species.young_flag && flag("IsBaby") {
             mob.set_age(-1);
         }
+        mob.refit();
         // An entry unknown to the registry leaves the default, and is written back as it is.
         let rank = |key, registry| data.get(key).and_then(|tag| known(registry, tag));
         if let Some(variants) = &species.variants {

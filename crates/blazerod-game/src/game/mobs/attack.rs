@@ -67,7 +67,7 @@ impl Game {
                     let inside = (0..3).all(|a| bounds.min[a] < max[a] && bounds.max[a] > min[a]);
                     let free = other.species.kind == kind && other.id != id && !other.dead();
                     if inside && free && other.hunt.target.is_none() {
-                        other.hunt.target = Some(attacker);
+                        other.call(attacker);
                     }
                 }
             }

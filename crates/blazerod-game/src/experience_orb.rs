@@ -39,6 +39,7 @@ pub struct Follower {
     pub position: [f64; 3],
     pub eye_height: f64,
     pub height: f64,
+    pub width: f64,
     pub alive: bool,
     /// A monster may go after it: alive, in a mode which can be hurt, outside peaceful.
     pub attackable: bool,

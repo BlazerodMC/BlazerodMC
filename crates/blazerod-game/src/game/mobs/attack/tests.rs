@@ -1,9 +1,12 @@
+use blazerod_data::Item;
+use blazerod_nbt::Compound;
 use blazerod_protocol::play::Clientbound as Packet;
 
 use super::*;
 use crate::game::breaking::tests::hold;
 use crate::game::tests::{advance, game, join};
 use crate::game::{Input, Out};
+use crate::inventory::{Slot, Stack};
 
 fn run(game: &mut Game, line: &str) {
     game.run_console(line, true);
@@ -76,7 +79,11 @@ fn the_arm_swings_and_the_player_is_told_who_struck() {
     game.mob_attacks();
     let sent = packets(&mut game, player);
     let swing = format!("SwingAnimation(SwingAnimation {{ entity_id: VarInt({id})");
-    assert!(sent.iter().any(|one| one.starts_with(&swing)), "{sent:?}");
+    let swung = sent.iter().find(|one| one.starts_with(&swing));
+    assert!(
+        swung.is_some_and(|one| one.contains("duration: VarInt(6)")),
+        "{sent:?}"
+    );
     let cause = format!("source_cause: VarInt({}),", id + 1);
     assert!(
         sent.iter()
@@ -192,7 +199,10 @@ fn a_burning_zombie_passes_its_fire_on() {
                 mob.hunt.blow = Some(player);
             });
             game.mob_attacks();
-            lit += i32::from(game.players[&player].player.fire_ticks > 0);
+            let ticks = game.players[&player].player.fire_ticks;
+            // Twice the whole part of the difficulty, in seconds.
+            assert!(ticks == 0 || difficulty != "hard" || ticks == 80, "{ticks}");
+            lit += i32::from(ticks > 0);
         }
         lit
     };
@@ -244,19 +254,32 @@ fn a_shield_stops_the_blow_of_a_zombie_ahead() {
         for _ in 0..10 {
             game.tick();
         }
-        change(&mut game, id, |mob| mob.hunt.blow = Some(player));
-        game.mob_attacks();
-        game.players[&player].player.health
+        // Burning, and hard: a blow which lands would set on fire two times in three.
+        run(&mut game, "difficulty hard");
+        let mut lit = 0;
+        for _ in 0..20 {
+            game.players.get_mut(&player).unwrap().damage.cooldown = 0;
+            change(&mut game, id, |mob| {
+                mob.fire = 100;
+                mob.hunt.blow = Some(player);
+            });
+            game.mob_attacks();
+            lit += i32::from(game.players[&player].player.fire_ticks > 0);
+        }
+        (game.players[&player].player.health, lit)
     };
     // South is where it looks with a yaw of 0.
-    assert_eq!(health(0.0), 20.0);
-    assert!(health(180.0) < 20.0);
+    assert_eq!(health(0.0), (20.0, 0));
+    let (left, lit) = health(180.0);
+    assert!(left < 20.0 && lit > 0, "{left} {lit}");
 }
 
 /// What the creatures are told of a player: whether it can be hunted, and from how far.
 #[test]
 fn sneaking_invisibility_armor_and_peaceful_are_told_to_the_creatures() {
     let (mut game, player) = ready();
+    // Nobody is told of the players in a world without creatures.
+    summon(&mut game, player, [0.0, 0.0, 3.0], "{NoAI:1b}");
     let told = |game: &Game| {
         let one = game.followers()[0];
         (one.attackable, one.visibility)
@@ -272,14 +295,37 @@ fn sneaking_invisibility_armor_and_peaceful_are_told_to_the_creatures() {
     run(&mut game, "effect give @a minecraft:invisibility");
     let bare = told(&game).1;
     assert!((bare - 0.07).abs() < 1.0e-9, "{bare}");
-    for piece in ["head", "chest"] {
-        run(
-            &mut game,
-            &format!("item replace entity @a armor.{piece} with minecraft:iron_boots"),
-        );
+    // The chest and the head, of the four places of armor.
+    for place in [4, 5] {
+        let playing = game.players.get_mut(&player).unwrap();
+        let at = playing.player.equipment_slot(place);
+        let stack = Stack::new(Item::IRON_BOOTS, 1, Compound::new());
+        playing.player.inventory_mut().slots[at] = Slot::Stack(stack);
     }
     let half = told(&game).1;
     assert!((half - 0.35).abs() < 1.0e-9, "{half}");
     run(&mut game, "difficulty peaceful");
     assert!(!told(&game).0);
+}
+
+#[test]
+fn the_death_message_names_the_zombie() {
+    let (mut game, player) = ready();
+    let id = summon(&mut game, player, [0.0, 0.0, 3.0], "{NoAI:1b}");
+    game.take_out(player);
+    game.players.get_mut(&player).unwrap().player.health = 1.0;
+    change(&mut game, id, |mob| mob.hunt.blow = Some(player));
+    game.mob_attacks();
+    let sent = packets(&mut game, player);
+    // The message is an NBT tag, printed as its bytes.
+    let holds = |one: &String, key: &str| {
+        let bytes = format!("{:?}", key.as_bytes());
+        one.contains(bytes.trim_matches(['[', ']']))
+    };
+    let named = sent.iter().any(|one| {
+        one.starts_with("PlayerCombatKill")
+            && holds(one, "death.attack.mob")
+            && holds(one, "entity.minecraft.zombie")
+    });
+    assert!(named, "{sent:?}");
 }

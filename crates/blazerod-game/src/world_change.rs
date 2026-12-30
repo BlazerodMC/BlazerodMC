@@ -526,6 +526,10 @@ impl LoadedChunks {
             self.torch_tick(scheduled.pos, state);
             return None;
         }
+        if matches!(state.block(), Block::WATER | Block::BUBBLE_COLUMN) {
+            self.update_bubble_column(scheduled.pos);
+            return None;
+        }
         if state.block().class() == "DetectorRailBlock" {
             self.release_detector(scheduled.pos);
             return None;
