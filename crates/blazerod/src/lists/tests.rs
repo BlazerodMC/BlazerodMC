@@ -1,9 +1,9 @@
 use std::net::Ipv4Addr;
-use std::path::PathBuf;
 
 use super::*;
 use crate::network::offline_uuid;
 use crate::properties::Properties;
+use crate::scratch::Scratch;
 use crate::test_dir;
 
 const UUID: &str = "b50ad385-829d-3141-a216-7e7d7539ba7f";
@@ -16,7 +16,7 @@ fn load(dir: &Path, properties: &str) -> Result<Lists, String> {
 }
 
 /// A server directory holding these files.
-fn directory(name: &str, files: &[(&str, &str)]) -> PathBuf {
+fn directory(name: &str, files: &[(&str, &str)]) -> Scratch {
     let dir = test_dir(name);
     for (file, content) in files {
         std::fs::write(dir.join(file), content).unwrap();

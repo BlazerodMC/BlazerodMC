@@ -32,6 +32,7 @@ use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::Follower;
 use crate::game::mobs::biome_tagged;
+use crate::game::{CLIMBABLE, block_tagged};
 use crate::player::attribute as value_of;
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
@@ -79,6 +80,8 @@ pub struct Species {
     /// The spawn conditions of its variants (`data/minecraft/<species>_variant`): those of a tag
     /// of biomes come before the others.
     climates: &'static [(&'static str, Option<&'static str>)],
+    /// The tag of what it follows a player for (`isFood`).
+    pub food: &'static str,
     /// Its goals with their priorities, in the order vanilla adds them; eight at most.
     pub goals: &'static [(u8, Goal)],
 }
@@ -118,9 +121,11 @@ pub static COW: Species = Species {
             Some("minecraft:spawns_warm_variant_farm_animals"),
         ),
     ],
+    food: "minecraft:cow_food",
     goals: &[
         (0, Goal::Float),
         (1, Goal::Panic(2.0)),
+        (3, Goal::Tempt(1.25)),
         (5, Goal::Stroll(1.0)),
         (6, Goal::LookAtPlayer(6.0)),
         (7, Goal::LookAround),
@@ -277,15 +282,17 @@ fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> bool {
 
 /// Whether the block tag `tag` holds `block`.
 fn tagged(block: Block, tag: &str) -> bool {
+    #[cfg(test)]
+    tests::BY_NAME.with(|times| times.set(times.get() + 1));
     TAGS.iter()
         .filter(|registry| registry.registry == Block::REGISTRY.name)
         .flat_map(|registry| registry.tags)
         .any(|(name, ids)| *name == tag && ids.contains(&block.id()))
 }
 
-/// The tag `climbable`.
+/// The tag `climbable`: every creature asks for it at every tick.
 fn climbable(block: Block) -> bool {
-    tagged(block, "minecraft:climbable")
+    block_tagged(block, CLIMBABLE)
 }
 
 /// `getFluidFallingAdjustedMovement`: the gravity in a fluid.
@@ -369,6 +376,12 @@ impl Mob {
     pub(crate) fn max_health(&self) -> f32 {
         let range = (self.species.max_health, 1.0, 1024.0);
         value_of(self.attributes(), "minecraft:max_health", range) as f32
+    }
+
+    /// What it walks at, as its attributes make it.
+    pub(crate) fn movement_speed(&self) -> f64 {
+        let range = (self.species.speed, 0.0, 1024.0);
+        value_of(self.attributes(), "minecraft:movement_speed", range)
     }
 
     /// Set through this, whoever sets it: what players see of it follows.

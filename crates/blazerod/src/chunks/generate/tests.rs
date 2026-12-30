@@ -139,7 +139,8 @@ fn the_blocks_do_not_depend_on_the_number_of_workers() {
 fn a_stop_in_the_middle_of_the_decorations_loses_nothing() {
     let asked = square(3);
     let whole = {
-        let server = Server::start(&test_dir("generate-whole"), 3);
+        let dir = test_dir("generate-whole");
+        let server = Server::start(&dir, 3);
         let blocks = server.blocks(&asked);
         server.close();
         blocks

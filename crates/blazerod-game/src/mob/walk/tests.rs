@@ -119,6 +119,8 @@ fn strolled(world: &World, east: f64) -> f64 {
         position: [0.5 + east, 0.0, 0.5],
         eye_height: 1.62,
         alive: true,
+        hands: [blazerod_data::Item::AIR; 2],
+        crouching: false,
     }];
     let mut most: f64 = 0.0;
     for _ in 0..2400 {
@@ -418,6 +420,8 @@ fn only_a_player_within_32_blocks_counts_as_action() {
             position: [0.5 + east, 0.0, 0.5],
             eye_height: 1.62,
             alive: true,
+            hands: [blazerod_data::Item::AIR; 2],
+            crouching: false,
         };
         mob.tick(&floor, &mut Collider::default(), &[player], -64);
         assert_eq!(mob.idle, idle, "{east}");
@@ -602,6 +606,21 @@ fn steered(floor: &World, to: [f64; 3]) -> Mob {
 }
 
 #[test]
+fn a_cow_walks_at_the_speed_of_its_attribute() {
+    let floor = world(Block::STONE);
+    let mut mob = cow();
+    let mut speed = blazerod_nbt::Compound::new();
+    let id = blazerod_nbt::Tag::String("minecraft:movement_speed".into());
+    speed.insert("id", id);
+    speed.insert("base", blazerod_nbt::Tag::Double(0.5));
+    let list = vec![blazerod_nbt::Tag::Compound(speed)];
+    mob.set_tag("attributes", blazerod_nbt::Tag::List(list));
+    (mob.walk.modifier, mob.walk.wanted) = (2.0, Some([5.5, 0.0, 0.5]));
+    mob.steer(&floor, false);
+    assert_eq!(mob.walk.speed, 1.0);
+}
+
+#[test]
 fn a_step_is_jumped_only_from_within_a_block_of_it() {
     let floor = world(Block::STONE);
     assert!(steered(&floor, [1.0, 1.0, 0.5]).control.jump);
@@ -646,4 +665,23 @@ fn the_watch_on_progress_starts_from_the_height_followed_from() {
         assert!(!mob.walk.done());
         assert_eq!(mob.walk.checked_at[1], from, "{y}");
     }
+}
+
+/// What every tick of a walking cow asks of the tags is not looked up by name, stood in a block
+/// with a shape or not.
+#[test]
+fn walking_looks_no_tag_up_by_name() {
+    let mut floor = world(Block::STONE);
+    floor.0.insert([0, 0, 0], Block::STONE_SLAB.default_state());
+    let mut mob = cow();
+    let mut collider = Collider::default();
+    mob.body.position[1] = 0.2;
+    let by_name = || crate::mob::tests::BY_NAME.with(std::cell::Cell::get);
+    let before = by_name();
+    for _ in 0..3 {
+        mob.walk.wanted = Some([5.5, 0.2, 0.5]);
+        mob.steer(&floor, false);
+        mob.walk(&floor, &mut collider, 0.08);
+    }
+    assert_eq!(by_name(), before);
 }
