@@ -33,6 +33,10 @@ fn entry(slot: i8, text: &str) -> Compound {
     entry.insert("count", Tag::Int(count));
     let mut components = Compound::new();
     for word in words {
+        if let Some(cost) = word.strip_prefix("cost:") {
+            components.insert("minecraft:repair_cost", Tag::Int(cost.parse().unwrap()));
+            continue;
+        }
         if let Some(max) = word.strip_prefix("max:") {
             components.insert("minecraft:max_damage", Tag::Int(max.parse().unwrap()));
             continue;
@@ -290,6 +294,40 @@ fn a_double_click_gathers_the_result_and_takes_it() {
         assert_eq!(at(&game, id, slot), None, "{slot}");
     }
     assert_eq!(given(&mut game, id).1, 1);
+}
+
+/// A stick which the grindstone gives back as it is: a double click which gathers it from the
+/// inputs must not gather the result which they made too.
+#[test]
+fn a_double_click_makes_no_item() {
+    let stick = "stick 1 vanishing_curse=1 cost:1";
+    // In the inputs, then on the cursor and in the storage.
+    for (inputs, stored) in [(1, 0), (1, 1), (2, 1)] {
+        for button in [0, 1] {
+            let (mut game, id) = open(&[stick; 4][..inputs + 1 + stored]);
+            for place in 0..inputs as i16 {
+                left(&mut game, id, STORAGE + place);
+                left(&mut game, id, place);
+            }
+            left(&mut game, id, STORAGE + inputs as i16);
+            let count = |game: &Game| {
+                let inventory = game.players[&id].player.inventory();
+                let result = inventory.slot_at(RESULT as usize).unwrap();
+                let held = inventory.slots.iter().enumerate();
+                let held = held.filter(|&(slot, _)| slot != result);
+                let stacks = held.filter_map(|(_, slot)| match slot {
+                    Slot::Stack(stack) => Some(stack.count),
+                    _ => None,
+                });
+                let cursor = inventory.cursor.as_ref().map_or(0, |stack| stack.count);
+                stacks.sum::<i32>() + cursor
+            };
+            let before = count(&game);
+            assert_eq!(before, (inputs + 1 + stored) as i32);
+            click(&mut game, id, STORAGE + 20, button, PickupAll);
+            assert_eq!(count(&game), before, "{inputs} {stored} {button}");
+        }
+    }
 }
 
 #[test]

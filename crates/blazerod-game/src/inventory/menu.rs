@@ -855,6 +855,11 @@ impl Inventory {
                 if let Some(taken) = self.remove(slot, count, max - carried.count, who) {
                     carried.count += taken.count;
                     self.after_take(slot, who);
+                    // `Container.setChanged`: the next slot of the walk may be the result,
+                    // which must not be that of inputs which have gone.
+                    if let Some(grid) = GRIDS.iter().find(|grid| grid.cells.contains(&slot)) {
+                        self.refresh_result(grid);
+                    }
                 }
             }
         }
