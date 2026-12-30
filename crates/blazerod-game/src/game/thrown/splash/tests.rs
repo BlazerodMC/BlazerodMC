@@ -482,3 +482,15 @@ fn with_pvp_off_the_thrower_is_not_harmed_by_their_own() {
     assert_eq!(game.players[&id].player.health, 10.0);
     assert_eq!(game.players[&other].player.health, 10.0);
 }
+
+#[test]
+fn the_health_of_a_creature_stays_within_its_bounds_and_the_dead_do_not_heal() {
+    let (mut game, _, _) = pair(GameType::Survival, 9.0);
+    let cow = cow(&mut game);
+    let mob = game.entities.store.get_mut::<Mob>(cow).unwrap();
+    mob.heal(100.0);
+    assert_eq!(mob.health, 10.0);
+    mob.set_health(-3.0);
+    mob.heal(4.0);
+    assert!(mob.dead() && mob.health == 0.0);
+}
