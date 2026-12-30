@@ -2,11 +2,15 @@ use blazerod_data::{Block, BlockState, Item, properties};
 use blazerod_nbt::Compound;
 use blazerod_world::save::GameType;
 
+use crate::chunk_levels::BLOCK_TICKING_LEVEL;
 use crate::collision::BlockView;
-use crate::game::Game;
-use crate::game::movement::tests::{FLOOR, world};
+use crate::game::movement::tests::{FLOOR, advance, arrive, game_seeing, world};
+use crate::game::{Game, Out};
 use crate::inventory::Stack;
 use crate::world_change::UPDATE_ALL;
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::entity::Pose;
+use blazerod_world::ChunkPos;
 
 /// The height of a plate on the floor of the test world.
 const Y: i32 = FLOOR as i32;
@@ -148,4 +152,134 @@ fn a_plate_taken_away_stops_powering_the_block_it_lay_on() {
     game.chunks.change_block(AT, air, UPDATE_ALL);
     ticks(&mut game, 5);
     assert!(!lit(&game));
+}
+
+/// The sound events `id` is told of, in order.
+fn heard(game: &mut Game, id: i32) -> Vec<i32> {
+    let sound = |out: Out| match out {
+        Out::Packet(body) => match Clientbound::decode(&body) {
+            Ok(Clientbound::Sound(sound)) => Some(sound.sound.0 - 1),
+            _ => None,
+        },
+        _ => None,
+    };
+    game.take_out(id).into_iter().filter_map(sound).collect()
+}
+
+#[test]
+fn a_plate_clicks_going_down_and_once_more_coming_up() {
+    let (mut game, id) = plate(Block::STONE_PRESSURE_PLATE);
+    let click = Block::STONE_PRESSURE_PLATE.opening().expect("a plate");
+    heard(&mut game, id);
+    stand(&mut game, id, ON_IT);
+    ticks(&mut game, 25);
+    assert_eq!(heard(&mut game, id), [click.open]);
+    stand(&mut game, id, OFF_IT);
+    ticks(&mut game, 25);
+    assert_eq!(heard(&mut game, id), [click.close]);
+}
+
+#[test]
+fn a_plate_looks_again_after_twenty_ticks_and_a_weighted_one_after_ten() {
+    for (block, delay) in [
+        (Block::STONE_PRESSURE_PLATE, 20),
+        (Block::LIGHT_WEIGHTED_PRESSURE_PLATE, 10),
+    ] {
+        let (mut game, id) = plate(block);
+        stand(&mut game, id, ON_IT);
+        ticks(&mut game, 1);
+        stand(&mut game, id, OFF_IT);
+        ticks(&mut game, delay - 1);
+        assert!(signal(&game) > 0, "{block:?}");
+        ticks(&mut game, 1);
+        assert_eq!(signal(&game), 0, "{block:?}");
+    }
+}
+
+#[test]
+fn a_weighted_plate_which_is_down_follows_what_is_on_it() {
+    let (mut game, _) = plate(Block::LIGHT_WEIGHTED_PRESSURE_PLATE);
+    let first = drop_on_it(&mut game);
+    ticks(&mut game, 1);
+    assert_eq!(signal(&game), 1);
+    drop_on_it(&mut game);
+    drop_on_it(&mut game);
+    ticks(&mut game, 10);
+    assert_eq!(signal(&game), 3);
+    game.remove_entities(&[first]);
+    ticks(&mut game, 10);
+    assert_eq!(signal(&game), 2);
+}
+
+#[test]
+fn the_buried_dead_weigh_nothing_and_a_swimmer_is_low() {
+    let (mut game, id) = plate(Block::OAK_PRESSURE_PLATE);
+    stand(&mut game, id, ON_IT);
+    game.players.get_mut(&id).expect("there").death.buried = true;
+    game.press_plates();
+    assert_eq!(signal(&game), 0);
+    let playing = game.players.get_mut(&id).expect("there");
+    playing.death.buried = false;
+    // Under the plate: only a box of 1.8 reaches up into it.
+    stand(&mut game, id, [8.5, FLOOR - 1.7, 8.5]);
+    game.players.get_mut(&id).expect("there").body.pose = Pose::Swimming;
+    game.press_plates();
+    assert_eq!(signal(&game), 0);
+    game.players.get_mut(&id).expect("there").body.pose = Pose::Standing;
+    game.press_plates();
+    assert_eq!(signal(&game), 15);
+}
+
+#[test]
+fn a_plate_stays_down_under_an_item_which_no_longer_ticks() {
+    // Seen farther than entities tick.
+    let mut game = game_seeing(12);
+    arrive(&mut game, GameType::Creative, 1);
+    advance(&mut game, &[]);
+    // A chunk which ticks its blocks and not its entities.
+    let chunk = (1..13).map(|x| ChunkPos { x, z: 0 }).find(|&at| {
+        game.tickets.levels(at).simulation == BLOCK_TICKING_LEVEL && game.chunks.get(at).is_some()
+    });
+    let x = chunk.expect("a chunk at the edge").x * 16 + 8;
+    let at = [x, Y, 8];
+    let air = Block::OAK_PRESSURE_PLATE.default_state();
+    game.chunks.change_block(at, air, UPDATE_ALL);
+    let sword = Item::from_name("minecraft:iron_sword").expect("item");
+    let position = [f64::from(x) + 0.5, FLOOR, 8.5];
+    let item = game.new_item(position, Stack::new(sword, 1, Compound::new()));
+    game.add_item(item);
+    ticks(&mut game, 2);
+    let down = |game: &Game| crate::block::redstone::plate_signal(state(game, at));
+    // It does not tick, so it presses nothing.
+    assert_eq!(down(&game), Some(0));
+    // Pressed by hand, its tick finds the item and leaves it down.
+    let pressed = air.set(properties::POWERED, true).expect("a plate");
+    game.chunks.change_block(at, pressed, UPDATE_ALL);
+    let time = 20;
+    let normal = blazerod_world::ticks::NORMAL_PRIORITY;
+    game.chunks.schedule_tick(at, pressed.block(), time, normal);
+    ticks(&mut game, 25);
+    assert_eq!(down(&game), Some(15));
+}
+
+#[test]
+fn each_entity_near_the_plates_is_weighed_once_and_those_far_off_never() {
+    let (mut game, _) = plate(Block::OAK_PRESSURE_PLATE);
+    let plate = Block::OAK_PRESSURE_PLATE.default_state();
+    for x in 9..12 {
+        game.chunks.change_block([x, Y, 8], plate, UPDATE_ALL);
+    }
+    let sword = Item::from_name("minecraft:iron_sword").expect("item");
+    for x in [8.5, 9.5, 10.5, 11.5, 11.5] {
+        let mut item = game.new_item([x, FLOOR, 8.5], Stack::new(sword, 1, Compound::new()));
+        item.velocity = [0.0; 3];
+        game.add_item(item);
+    }
+    for _ in 0..50 {
+        let item = game.new_item([200.5, FLOOR, 200.5], Stack::new(sword, 1, Compound::new()));
+        game.add_item(item);
+    }
+    game.entities.weighed = 0;
+    game.press_plates();
+    assert_eq!(game.entities.weighed, 5);
 }
