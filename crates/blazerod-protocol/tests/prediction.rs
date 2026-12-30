@@ -6,7 +6,7 @@ use blazerod_data::packets::play::{clientbound, serverbound};
 use blazerod_data::{DataComponentType, Item};
 use blazerod_protocol::play::clientbound::{
     BlockChangedAck, BlockDestruction, BlockEvent, BlockUpdate, LevelEvent, SectionBlocksUpdate,
-    Sound,
+    Sound, SoundHolder,
 };
 use blazerod_protocol::play::item::{HashedItem, UntrustedStack};
 use blazerod_protocol::play::serverbound::{
@@ -319,7 +319,7 @@ fn block_destruction_matches_vanilla() {
 fn a_sound_matches_vanilla() {
     // `block.stone.place`, id 1434, at (-19.5, -59.5, 33.5) for `SoundSource.BLOCKS`.
     let packet = Clientbound::Sound(Sound {
-        sound: VarInt(1435),
+        sound: SoundHolder::Registered(1434),
         source: VarInt(4),
         x: -156,
         y: -476,

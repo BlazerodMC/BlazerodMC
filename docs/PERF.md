@@ -1101,6 +1101,27 @@ Keeping the blocks must not cost a pile which falls together: all its items leav
 
 The packets sent and the items left (place, velocity, count, age) of the two `/fill` cases are the same before and after, by a digest the benchmark prints. One run of seven had a tick of 56 ms: what is left of the worst tick is the first one, where all the items move at once. The pile of #460 is not helped: its stacks all stand in the same blocks.
 
+### Containers held, found by their position (#847)
+
+The containers of a chunk whose items are held (read by a menu, a hopper or a command, and every furnace of a chunk which arrives) were a list: taking one searched it, and replacing any block of the chunk first passed over it to write those which changed, then again to drop the one of that block. Temporary timers, `/fill` with dirt over 32,768 held chests (four chunks, 461 ms): 279 ms in the drop, 90 ms in the pass which writes, against 79 ms in all when nothing is held; reading them spent 152 of 200 ms searching.
+
+They are now found by position, and those which changed are listed apart. The order they tick and are written in is that of before.
+
+`release`, `main` at `defd5d83` against this change, one `slot.py quiet` run (processor 15 % busy before and after), before and after alternated, median and range of 5 runs. Command: `cargo test --release -p blazerod-game --lib held_containers -- --ignored --nocapture --test-threads=1`.
+
+| Case, 32,768 blocks over four chunks | Before | After |
+|---|---|---|
+| Chests held: reading them all | 105 ms (90 to 121) | 24 ms (24 to 27) |
+| Chests held: an entry put back in each, as `/clone` does | 324 ms (294 to 380) | 41 ms (39 to 53) |
+| Chests held: filled with dirt | 336 ms (315 to 440) | 63 ms (61 to 77) |
+| Furnaces held: reading them all | 108 ms (94 to 122) | 24 ms (23 to 43) |
+| Furnaces held: an entry put back in each | 758 ms (675 to 881) | 66 ms (63 to 90) |
+| Furnaces held: filled with dirt | 343 ms (312 to 389) | 70 ms (66 to 125) |
+| Chests never read: filled with dirt | 56 ms (53 to 65) | 52 ms (48 to 78), within noise |
+| 8 lit furnaces, one tick | 0.48 us (0.37 to 0.76) | 0.38 us (0.33 to 0.84), within noise |
+| 10,000 lit furnaces, one tick | 0.54 ms (0.51 to 0.78) | 0.55 ms (0.52 to 0.80), within noise |
+| 10,000 lit furnaces, written to their entries | 22 ms (21 to 24) | 23 ms (20 to 28), within noise |
+
 ### A wear of a heavy stack (#819)
 
 A stack is immutable: a hit which wears armour builds a new one. The whole entry of the file was copied and hashed for it. Stages of one wear before the change, 200,000 strings in `custom_data`: about 20 ms in the deep copy, 4 ms in the hash. A compound of 256 tags and bytes or more among the components is now held in common by the old stack and the new one, and hashed once.

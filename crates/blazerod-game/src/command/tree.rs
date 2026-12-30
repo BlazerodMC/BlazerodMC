@@ -177,6 +177,7 @@ impl<C> Tree<C> {
                                 Some(Suggestions::AskServer)
                             }
                             ArgumentType::EntityType => Some(Suggestions::SummonableEntities),
+                            ArgumentType::Sound => Some(Suggestions::AvailableSounds),
                             // `SuggestionProviders.serverOnly`.
                             ArgumentType::Timeline
                             | ArgumentType::TimeMarker

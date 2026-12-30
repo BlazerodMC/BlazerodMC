@@ -6,6 +6,7 @@ mod chunk;
 pub mod clientbound;
 pub mod entity;
 pub mod item;
+pub mod particle;
 pub mod serverbound;
 mod types;
 
@@ -32,7 +33,8 @@ use clientbound::{
     SectionBlocksUpdate, ServerData, SetActionBarText, SetBorderCenter, SetBorderLerpSize,
     SetBorderSize, SetBorderWarningDelay, SetBorderWarningDistance, SetChunkCacheCenter,
     SetDefaultSpawnPosition, SetExperience, SetHealth, SetHeldSlot, SetSubtitleText, SetTime,
-    SetTitleText, SetTitlesAnimation, Sound, SystemChat, TickingState, TickingStep, UpdateRecipes,
+    SetTitleText, SetTitlesAnimation, Sound, StopSound, SystemChat, TickingState, TickingStep,
+    UpdateRecipes,
 };
 use entity::{
     AddEntity, Animate, BundleDelimiter, EntityPositionSync, MoveEntityPos, MoveEntityPosRot,
@@ -180,6 +182,7 @@ packet_set! {
         STORE_COOKIE => StoreCookie(common_out::StoreCookie<'a>),
         SYSTEM_CHAT => SystemChat(SystemChat<'a>),
         SOUND => Sound(Sound),
+        STOP_SOUND => StopSound(StopSound),
         TICKING_STATE => TickingState(TickingState),
         TICKING_STEP => TickingStep(TickingStep),
         TRANSFER => Transfer(common_out::Transfer<'a>),

@@ -8,6 +8,7 @@ use super::types::{GlobalPos, Vec3, bit_flags};
 use crate::BlockPos;
 use crate::common::wire_enum;
 use crate::packet::packet;
+use crate::play::particle::Particle;
 use crate::{
     ByteArray, Decode, Encode, Error, Identifier, List, Reader, TextComponentNbt, VarInt, VarLong,
 };
@@ -453,8 +454,7 @@ packet! {
 packet! {
     /// `ClientboundSoundPacket`: a sound at a point.
     pub struct Sound {
-        /// The id in the sound registry plus one.
-        pub sound: VarInt,
+        pub sound: SoundHolder,
         /// `SoundSource`.
         pub source: VarInt,
         /// The point, in eighths of a block.
@@ -480,10 +480,9 @@ packet! {
 }
 
 packet! {
-    /// `ClientboundLevelParticlesPacket`, of a particle which carries no data: its registry
-    /// number alone says it.
+    /// `ClientboundLevelParticlesPacket`.
     pub struct LevelParticles {
-        pub particle: VarInt,
+        pub particle: Particle,
         pub override_limiter: bool,
         pub always_show: bool,
         pub x: f64,
@@ -810,5 +809,86 @@ packet! {
         pub fade_in: i32,
         pub stay: i32,
         pub fade_out: i32,
+    }
+}
+
+/// `Holder<SoundEvent>`: a sound of the registry, or one given by its name.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SoundHolder {
+    /// Its id in the sound registry.
+    Registered(i32),
+    /// With the range it is heard from, `None` for one which grows with the volume.
+    Named(Identifier, Option<f32>),
+}
+
+impl SoundHolder {
+    /// The id in the sound registry, `None` for a sound given by its name.
+    #[must_use]
+    pub fn registered(&self) -> Option<i32> {
+        match self {
+            Self::Registered(id) => Some(*id),
+            Self::Named(..) => None,
+        }
+    }
+}
+
+impl Encode for SoundHolder {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        match self {
+            // The id plus one: 0 announces a name.
+            Self::Registered(id) => VarInt(id.saturating_add(1)).encode(out),
+            Self::Named(name, range) => {
+                VarInt(0).encode(out)?;
+                name.encode(out)?;
+                range.encode(out)
+            }
+        }
+    }
+}
+
+impl<'a> Decode<'a> for SoundHolder {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        match VarInt::decode(reader)?.0 {
+            0 => Ok(Self::Named(
+                Decode::decode(reader)?,
+                Decode::decode(reader)?,
+            )),
+            id => Ok(Self::Registered(id.saturating_sub(1))),
+        }
+    }
+}
+
+/// `ClientboundStopSoundPacket`: the sounds to stop, of one source, of one name, both or all.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StopSound {
+    /// `SoundSource`.
+    pub source: Option<VarInt>,
+    pub name: Option<Identifier>,
+}
+
+impl Encode for StopSound {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        let flags = u8::from(self.source.is_some()) | u8::from(self.name.is_some()) << 1;
+        flags.encode(out)?;
+        if let Some(source) = self.source {
+            source.encode(out)?;
+        }
+        match &self.name {
+            Some(name) => name.encode(out),
+            None => Ok(()),
+        }
+    }
+}
+
+impl<'a> Decode<'a> for StopSound {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let flags = u8::decode(reader)?;
+        let source = (flags & 1 != 0).then(|| VarInt::decode(reader));
+        let source = source.transpose()?;
+        let name = (flags & 2 != 0).then(|| Identifier::decode(reader));
+        Ok(Self {
+            source,
+            name: name.transpose()?,
+        })
     }
 }

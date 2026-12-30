@@ -1,7 +1,8 @@
 use blazerod_data::{Block, MobEffect, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::entity::{EffectParticle, EntityValue};
+use blazerod_protocol::play::entity::EntityValue;
+use blazerod_protocol::play::particle::Particle;
 use blazerod_protocol::{Encode, VarInt};
 use blazerod_world::save::{GameType, Spawn};
 
@@ -156,11 +157,11 @@ fn ticks(game: &mut Game, count: usize) {
     }
 }
 
-fn coloured(alpha: u32, effect: MobEffect) -> EffectParticle {
-    EffectParticle {
-        kind: blazerod_data::ParticleType::ENTITY_EFFECT,
-        color: Some((alpha << 24 | effect.data().color) as i32),
-    }
+fn coloured(alpha: u32, effect: MobEffect) -> Particle {
+    Particle::of(
+        blazerod_data::ParticleType::ENTITY_EFFECT,
+        Some((alpha << 24 | effect.data().color) as i32),
+    )
 }
 
 #[test]
@@ -407,7 +408,7 @@ fn an_omen_is_heard_when_it_is_new() {
     let omen = MobEffect::BAD_OMEN;
     let heard = |game: &mut Game| {
         let sounds = packets(game, id).into_iter().filter_map(|p| match p {
-            Clientbound::Sound(sound) => Some(sound.sound.0 - 1),
+            Clientbound::Sound(sound) => Some(sound.sound.registered().unwrap()),
             _ => None,
         });
         sounds.collect::<Vec<_>>()

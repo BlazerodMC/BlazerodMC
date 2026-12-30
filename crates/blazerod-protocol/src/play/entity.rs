@@ -3,10 +3,11 @@
 
 use std::borrow::Cow;
 
-use blazerod_data::{Attribute, EntityType, ParticleType};
+use blazerod_data::{Attribute, EntityType};
 
 use super::clientbound::GameType;
 use super::item::ItemStack;
+use super::particle::Particle;
 use super::types::{Angle, LpVec3, Vec3};
 use crate::codec::write_length;
 use crate::common::serverbound::MainHand;
@@ -273,41 +274,13 @@ pub enum EntityValue<'a> {
     Pose(Pose),
     HumanoidArm(MainHand),
     /// The particles of the effects (`PARTICLES`).
-    Particles(Vec<EffectParticle>),
+    Particles(Vec<Particle>),
     /// The particle of an area effect cloud.
-    Particle(EffectParticle),
+    Particle(Particle),
     /// The ID of an entry of the `cow_variant` registry.
     CowVariant(i32),
     /// The ID of an entry of the `cow_sound_variant` registry.
     CowSoundVariant(i32),
-}
-
-/// A `ParticleOptions` which an effect shows: `entity_effect` with its colour, or a particle
-/// without options.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct EffectParticle {
-    pub kind: ParticleType,
-    /// ARGB, of `entity_effect` alone.
-    pub color: Option<i32>,
-}
-
-impl Encode for EffectParticle {
-    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
-        VarInt(self.kind.id().into()).encode(out)?;
-        self.color.map_or(Ok(()), |color| color.encode(out))
-    }
-}
-
-impl<'a> Decode<'a> for EffectParticle {
-    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-        let id = reader.var_int()?;
-        let kind = u16::try_from(id).ok().and_then(ParticleType::from_id);
-        let kind = kind.ok_or(Error::UnknownVariant(id))?;
-        let color = (kind == ParticleType::ENTITY_EFFECT)
-            .then(|| i32::decode(reader))
-            .transpose()?;
-        Ok(Self { kind, color })
-    }
 }
 
 impl Encode for EntityValue<'_> {
@@ -362,7 +335,7 @@ impl<'a> Decode<'a> for EntityValue<'a> {
             7 => Self::ItemStack(Decode::decode(reader)?),
             8 => Self::Boolean(Decode::decode(reader)?),
             16 => Self::Particle(Decode::decode(reader)?),
-            17 => Self::Particles(List::<EffectParticle, 128>::decode(reader)?.0),
+            17 => Self::Particles(List::<Particle, 128>::decode(reader)?.0),
             11 => Self::OptionalBlockPos(Decode::decode(reader)?),
             19 => {
                 let value = reader.var_int()?;
