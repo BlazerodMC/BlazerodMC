@@ -11,6 +11,7 @@ use crate::game::{Game, Input};
 use crate::inventory::Slot;
 use crate::mob::{BABY_AGE, Mob, SPECIES};
 use crate::world_change::UPDATE_ALL;
+use blazerod_protocol::play::Clientbound;
 
 const Y: i32 = FLOOR as i32;
 /// The floor block the tests click, away from the player.
@@ -98,7 +99,7 @@ fn every_species_has_an_egg_which_spawns_it() {
 }
 
 #[test]
-fn one_stands_where_it_was_put_turned_at_random_and_is_heard() {
+fn one_stands_where_it_was_put_turned_at_random() {
     let (mut game, id) = player_with("cow", &[]);
     let mut drawn = game.entities.random.clone();
     let turn = drawn.next_float() * 360.0;
@@ -114,15 +115,25 @@ fn one_stands_where_it_was_put_turned_at_random_and_is_heard() {
 }
 
 #[test]
-fn a_new_zombie_is_heard_at_once() {
-    // A cow has no voice of its own yet.
-    for (kind, sounds) in [("zombie", 1), ("cow", 0)] {
+fn a_new_creature_is_heard_with_the_others_at_the_end_of_the_tick() {
+    for kind in ["cow", "zombie"] {
         let (mut game, id) = player_with(kind, &[]);
         click(&mut game, id, UNDER);
+        let mob = one(&game);
+        let [said] = mob.noises[..] else {
+            panic!("{kind}: {:?}", mob.noises);
+        };
+        // The creature's own two draws, higher for a young one.
+        let base = if mob.baby() { 1.5 } else { 1.0 };
+        let voice = mob.voice().expect("voice").ambient;
+        assert_eq!((said.sound, said.at), (voice, mob.position), "{kind}");
+        assert_eq!(said.volume, mob.species.volume, "{kind}");
+        assert!((said.pitch - base).abs() < 0.2, "{kind}: {}", said.pitch);
+        game.take_out(id);
+        game.tick();
         let told = packets(&mut game, id);
-        let told = told.iter().map(|packet| format!("{packet:?}"));
-        let heard: Vec<_> = told.filter(|p| p.starts_with("Sound")).collect();
-        assert_eq!(heard.len(), sounds, "{heard:?}");
+        let heard = told.iter().filter(|p| matches!(p, Clientbound::Sound(_)));
+        assert_eq!(heard.count(), 1, "{kind}: {told:?}");
     }
 }
 
