@@ -66,6 +66,7 @@ fn a_number_out_of_its_bounds_leaves_the_default() {
     let speed: Field = |r| r.random_tick_speed;
     let radius: Field = |r| r.fire_spread_radius_around_player;
     let height: Field = |r| r.max_snow_accumulation_height;
+    let writes: Field = |r| r.max_block_modifications;
     let sleeping: Field = |r| r.players_sleeping_percentage;
     for (name, field, said, found) in [
         ("random_tick_speed", speed, 0, 0),
@@ -74,6 +75,8 @@ fn a_number_out_of_its_bounds_leaves_the_default() {
         ("fire_spread_radius_around_player", radius, 64, 64),
         ("fire_spread_radius_around_player", radius, -1, -1),
         ("fire_spread_radius_around_player", radius, -5, 128),
+        ("max_block_modifications", writes, 1, 1),
+        ("max_block_modifications", writes, 0, 32_768),
         ("max_snow_accumulation_height", height, 0, 0),
         ("max_snow_accumulation_height", height, 8, 8),
         ("max_snow_accumulation_height", height, 9, 1),

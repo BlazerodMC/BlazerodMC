@@ -11,6 +11,7 @@ use crate::game::Input;
 use crate::game::breaking::tests::hold;
 use crate::game::movement::tests::{FLOOR, advance, arrive, packets, world};
 use crate::inventory::Inventory;
+use crate::mob::Mob;
 
 /// An archer with a bow and `arrows` arrows, looking down at `pitch`.
 fn archer(mode: GameType, arrows: i32, pitch: f32) -> (Game, i32) {
@@ -241,6 +242,9 @@ fn health(game: &Game, id: i32) -> f32 {
 fn an_arrow_hurts_the_player_it_meets_and_stays_in_them_a_while() {
     let (mut game, id, other) = duel(GameType::Survival);
     shoot(&mut game, id, 25);
+    // Without the spread of the shot, which can add a point of damage.
+    let at = game.arrows().iter().next().unwrap().position;
+    place(&mut game, at, [0.0, 0.0, 3.0]);
     // The shooter is behind them by the time it lands.
     game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 10.5];
     run(&mut game, 2);
@@ -481,4 +485,234 @@ fn a_shield_stops_an_arrow_which_comes_from_the_front() {
     assert!(velocity[2] < 0.0, "{velocity:?}");
     let (health, _) = shielded(0.0);
     assert!(health < 20.0);
+}
+
+#[test]
+fn an_arrow_hurts_a_creature_throws_it_and_kills_it() {
+    let (mut game, id) = archer(GameType::Survival, 8, 0.0);
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 5.5"), true);
+    advance(&mut game, &[]);
+    let cow = game.mobs().iter().next().unwrap().id;
+    packets(&mut game, id);
+    // Half drawn: 1.25 blocks a tick, 3 points, no critical draw.
+    shoot(&mut game, id, 10);
+    // Thrown the way the arrow flies, though its shooter is beyond the cow by then.
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 10.5];
+    run(&mut game, 6);
+    let mob = game.mobs().iter().next().unwrap();
+    assert_eq!(mob.health, 7.0);
+    assert!(mob.position[2] > 5.5, "{:?}", mob.position);
+    assert_eq!(game.arrows().len(), 0);
+    let sent = packets(&mut game, id);
+    let hit = sent.iter().find_map(|p| match p {
+        Clientbound::DamageEvent(event) => Some((event.source_cause.0, event.source_direct.0)),
+        _ => None,
+    });
+    let (cause, direct) = hit.unwrap();
+    assert_eq!(cause, id + 1);
+    assert!(direct > cow + 1);
+    // No ding for a creature.
+    let ding = |p: &Clientbound| matches!(p, Clientbound::GameEvent(e) if e.event == GameEventKind::PlayArrowHitSound);
+    assert!(!sent.iter().any(ding));
+    for _ in 0..7 {
+        let Some(mob) = game.mobs().iter().next() else {
+            break;
+        };
+        if !mob.dead() {
+            let [x, _, z] = mob.position;
+            game.players.get_mut(&id).unwrap().player.position = [x, FLOOR, z - 5.0];
+            shoot(&mut game, id, 10);
+        }
+        run(&mut game, 30);
+    }
+    assert!(game.mobs().is_empty());
+    assert!(!game.items().is_empty(), "beef");
+    // For its shooter: the orbs lie there, or have already come.
+    assert!(!game.orbs().is_empty() || game.players[&id].player.xp_total > 0);
+}
+
+#[test]
+fn an_arrow_flies_through_a_dead_creature() {
+    let (mut game, id) = archer(GameType::Survival, 1, 0.0);
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 5.5"), true);
+    advance(&mut game, &[]);
+    let cow = game.mobs().iter().next().unwrap().id;
+    game.entities.store.get_mut::<Mob>(cow).unwrap().health = 0.0;
+    shoot(&mut game, id, 10);
+    run(&mut game, 6);
+    let arrow = game.arrows().iter().next().unwrap();
+    assert!(arrow.position[2] > 6.0 && arrow.velocity[2] > 0.0);
+}
+
+#[test]
+fn an_arrow_flies_through_a_dead_player() {
+    let (mut game, id, other) = duel(GameType::Survival);
+    game.players.get_mut(&other).unwrap().player.health = 0.0;
+    shoot(&mut game, id, 25);
+    run(&mut game, 3);
+    let arrow = game.arrows().iter().next().unwrap();
+    assert!(arrow.position[2] > 6.0 && arrow.velocity[2] > 0.0);
+}
+
+/// `blockUsingItem` is not for a projectile, whatever its shooter holds by the time it lands.
+#[test]
+fn a_blocked_arrow_does_not_disable_the_shield() {
+    let (mut game, id, other) = duel(GameType::Survival);
+    hold(&mut game, other, 0, "minecraft:shield", None);
+    let input = Input::UseItem {
+        sequence: 1,
+        offhand: false,
+        rotation: [180.0, 0.0],
+    };
+    game.input(other, input).unwrap();
+    run(&mut game, 10);
+    shoot(&mut game, id, 25);
+    hold(&mut game, id, 0, "minecraft:iron_axe", None);
+    run(&mut game, 2);
+    assert_eq!(health(&game, other), 20.0);
+    assert!(game.players[&other].is_using());
+}
+
+/// An archer and a cow five blocks ahead, summoned with `data`.
+fn cow(data: &str) -> (Game, i32, i32) {
+    let (mut game, id) = archer(GameType::Survival, 3, 0.0);
+    let line = format!("summon cow 0.5 {FLOOR} 5.5 {data}");
+    game.run_console(line.trim(), true);
+    advance(&mut game, &[]);
+    let cow = game.mobs().iter().next().unwrap().id;
+    (game, id, cow)
+}
+
+#[test]
+fn an_arrow_bounces_off_a_creature_which_refuses_it() {
+    let (mut game, id, cow) = cow("{Invulnerable:1b}");
+    shoot(&mut game, id, 10);
+    run(&mut game, 6);
+    let arrow = game.arrows().iter().next().expect("not used up");
+    assert!(arrow.velocity[2] < 0.0, "{:?}", arrow.velocity);
+    assert_eq!(game.entities.store.get::<Mob>(cow).unwrap().health, 10.0);
+}
+
+#[test]
+fn pvp_off_spares_no_creature() {
+    let (mut game, id, cow) = cow("");
+    game.game_rules.values.pvp = false;
+    shoot(&mut game, id, 10);
+    run(&mut game, 6);
+    assert_eq!(game.entities.store.get::<Mob>(cow).unwrap().health, 7.0);
+}
+
+/// `EntityEquipmentPredicate` of the direct attacker: an arrow holds nothing.
+#[test]
+fn what_the_shooter_holds_does_not_cook_the_beef() {
+    let (mut game, id, cow) = cow("");
+    game.entities.store.get_mut::<Mob>(cow).unwrap().health = 1.0;
+    shoot(&mut game, id, 10);
+    let mut levels = Compound::new();
+    levels.insert("minecraft:fire_aspect", Tag::Int(2));
+    let mut components = Compound::new();
+    components.insert("minecraft:enchantments", Tag::Compound(levels));
+    hold(&mut game, id, 0, "minecraft:iron_sword", Some(components));
+    run(&mut game, 6);
+    let items: Vec<Item> = game
+        .items()
+        .iter()
+        .map(|item| item.stack.kind.item)
+        .collect();
+    assert!(items.contains(&Item::BEEF), "{items:?}");
+    assert!(!items.contains(&Item::COOKED_BEEF), "{items:?}");
+}
+
+#[test]
+fn only_the_creatures_around_a_flight_are_looked_at() {
+    let (mut game, id) = archer(GameType::Survival, 3, 0.0);
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 3.5"), true);
+    advance(&mut game, &[]);
+    let near = game.mobs().iter().next().unwrap().id;
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 40.5"), true);
+    game.run_console(&format!("summon cow 30.5 {FLOOR} 3.5"), true);
+    advance(&mut game, &[]);
+    assert_eq!(game.mobs().iter().count(), 3);
+    shoot(&mut game, id, 25);
+    let arrow = game.arrows().iter().next().unwrap().id;
+    let targets = game.targets();
+    let looked: Vec<i32> = targets.of(arrow).iter().map(|target| target.id).collect();
+    assert_eq!(looked, [id, near]);
+    // Nor were the far ones even asked for.
+    assert_eq!(targets.looked, 1);
+}
+
+/// Summons a still cow at `cow` and throws an arrow from `from`, and says its health.
+fn cow_hit_from(cow: [f64; 3], from: [f64; 3], velocity: [f64; 3]) -> f32 {
+    let (mut game, id) = archer(GameType::Survival, 3, 0.0);
+    let [x, y, z] = cow;
+    game.run_console(&format!("summon cow {x} {y} {z} {{NoAI:1b}}"), true);
+    advance(&mut game, &[]);
+    let cow = game.mobs().iter().next().unwrap().id;
+    shoot(&mut game, id, 10);
+    place(&mut game, from, velocity);
+    run(&mut game, 1);
+    game.entities.store.get::<Mob>(cow).unwrap().health
+}
+
+/// The box searched is stretched along the movement, whichever way it goes.
+#[test]
+fn an_arrow_hits_a_creature_north_west_and_below() {
+    let cow = [0.5, FLOOR, 8.5];
+    let north = cow_hit_from(cow, [0.5, FLOOR + 1.0, 11.5], [0.0, 0.0, -3.0]);
+    let west = cow_hit_from(cow, [3.5, FLOOR + 1.0, 8.5], [-3.0, 0.0, 0.0]);
+    let down = cow_hit_from(cow, [0.5, FLOOR + 4.0, 8.5], [0.0, -3.0, 0.0]);
+    assert!(
+        north < 10.0 && west < 10.0 && down < 10.0,
+        "{north} {west} {down}"
+    );
+}
+
+/// Its feet are in the next section, its box reaches into the flight.
+#[test]
+fn a_creature_filed_in_the_next_section_is_found() {
+    let (mut game, id) = archer(GameType::Survival, 3, 0.0);
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 16.3 {{NoAI:1b}}"), true);
+    advance(&mut game, &[]);
+    let cow = game.mobs().iter().next().unwrap().id;
+    shoot(&mut game, id, 10);
+    // The searched box ends at 15.95: the cow begins at 15.85, its feet are past 16.
+    place(&mut game, [0.5, FLOOR + 1.0, 14.2], [0.0, 0.0, 0.5]);
+    let arrow = game.arrows().iter().next().unwrap().id;
+    assert!(game.targets().of(arrow).iter().any(|one| one.id == cow));
+}
+
+/// Vanilla reads Looting from what the shooter holds when the arrow lands.
+#[test]
+fn looting_in_the_hand_counts_for_a_kill_by_arrow() {
+    let (mut game, id) = archer(GameType::Survival, 3, 0.0);
+    let mut levels = Compound::new();
+    levels.insert("minecraft:looting", Tag::Int(255));
+    let mut components = Compound::new();
+    components.insert("minecraft:enchantments", Tag::Compound(levels));
+    // Two cows: without Looting they give 10 at most, with it about 500.
+    for x in [0.5, 4.5] {
+        game.run_console(&format!("summon cow {x} {FLOOR} 8.5 {{NoAI:1b}}"), true);
+        advance(&mut game, &[]);
+        let cow = game.mobs().iter().find(|mob| !mob.dead()).unwrap().id;
+        game.entities.store.get_mut::<Mob>(cow).unwrap().health = 1.0;
+        let playing = game.players.get_mut(&id).unwrap();
+        let bow = Stack::plain(Item::BOW, 1);
+        playing.player.inventory_mut().slots[0] = Slot::Stack(bow);
+        shoot(&mut game, id, 10);
+        place(&mut game, [x, FLOOR + 1.0, 5.5], [0.0, 0.0, 3.0]);
+        hold(
+            &mut game,
+            id,
+            0,
+            "minecraft:iron_sword",
+            Some(components.clone()),
+        );
+        run(&mut game, 1);
+        let playing = game.players.get_mut(&id).unwrap();
+        let arrows = Stack::plain(Item::ARROW, 3);
+        playing.player.inventory_mut().slots[9] = Slot::Stack(arrows);
+    }
+    let dropped: i32 = game.items().iter().map(|item| item.stack.count).sum();
+    assert!(dropped > 10, "{dropped}");
 }
