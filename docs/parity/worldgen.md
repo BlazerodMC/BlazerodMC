@@ -118,7 +118,7 @@
 | GEN-0114 | `ocean_monument` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0115 | `ocean_ruin` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0116 | `ruined_portal` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
-| GEN-0117 | `shipwreck` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
+| GEN-0117 | `shipwreck` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | | `shipwrecks_start_where_vanilla_starts_them` |
 | GEN-0118 | `stronghold` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0119 | `swamp_hut` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #699 | `a_new_world_has_its_structures`: in the server; no witch or cat |
 | GEN-0120 | `woodland_mansion` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
@@ -303,7 +303,7 @@
 | GEN-0299 | `sh5c` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0300 | `shcc` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0301 | `shfc` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
-| GEN-0302 | `shipwreck` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
+| GEN-0302 | `shipwreck` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | done | | `shipwrecks_are_built_as_vanilla_builds_them`, `a_new_world_has_its_shipwrecks` |
 | GEN-0303 | `shli` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0304 | `shlt` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0305 | `shph` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
