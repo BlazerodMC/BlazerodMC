@@ -16,7 +16,7 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
 use super::signs::Clicked;
-use super::{Game, Playing, SHIFT, encoded, posture, system_overlay};
+use super::{Game, Playing, SHIFT, encoded, system_overlay};
 use crate::block::{self, Direction, Use};
 use crate::block_entity;
 use crate::collision::{BlockView, Bounds};
@@ -356,10 +356,7 @@ impl Game {
             .values()
             // A removed body is in nobody's way.
             .filter(|other| other.player.game_mode != GameType::Spectator && !other.death.buried)
-            .map(|other| {
-                let height = posture::size(other.body.pose).0;
-                Bounds::player(other.player.position, height)
-            })
+            .map(|other| other.size().bounds(other.player.position))
             .collect();
         let face = match click.face {
             Face::Down => Direction::Down,
@@ -566,4 +563,4 @@ mod every_block;
 #[cfg(test)]
 mod small_tests;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

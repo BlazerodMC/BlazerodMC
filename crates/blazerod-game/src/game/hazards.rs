@@ -3,8 +3,9 @@
 
 use std::collections::HashSet;
 
+use super::posture::Size;
 use super::traversal::{enters, intersected};
-use crate::collision::{Bounds, bounded};
+use crate::collision::bounded;
 use blazerod_data::{Block, BlockState, SoundEvent};
 use blazerod_protocol::BlockPos;
 use blazerod_world::save::GameType;
@@ -12,7 +13,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::damage::tagged;
 use super::movement::{Movement, View};
-use super::{Game, Playing, posture};
+use super::{Game, Playing};
 use crate::entity_data::SHIFT;
 use crate::fluid::Liquid;
 use crate::world_change::UPDATE_ALL;
@@ -133,12 +134,12 @@ fn surface(view: &View, [x, y, z]: [i32; 3], liquid: Liquid) -> f32 {
     }
 }
 
-/// What the box of a player `height` high goes through along `movements`, as
+/// What the box of a player of `size` goes through along `movements`, as
 /// `checkInsideBlocks`: each cell once, when first entered, [`STEPS`] steps a movement.
-fn touched(view: &View, movements: &[Movement], height: f32) -> Touched {
+fn touched(view: &View, movements: &[Movement], size: Size) -> Touched {
     let mut walk = Walk {
         view,
-        height,
+        size,
         touched: Touched::default(),
         seen: HashSet::new(),
         group: 0,
@@ -172,7 +173,7 @@ fn touched(view: &View, movements: &[Movement], height: f32) -> Touched {
 /// The traversal of the movements of a tick.
 struct Walk<'a, 'chunks> {
     view: &'a View<'chunks>,
-    height: f32,
+    size: Size,
     touched: Touched,
     seen: HashSet<[i32; 3]>,
     /// The group of cells under way, and its step.
@@ -190,11 +191,11 @@ impl Walk<'_, '_> {
         } else {
             [0.0; 3]
         };
-        let mut at_target = Bounds::player(to, self.height);
+        let mut at_target = self.size.bounds(to);
         at_target.min = at_target.min.map(|c| c + DEFLATE);
         at_target.max = at_target.max.map(|c| c - DEFLATE);
         // The full box at the start, against which a fluid is judged.
-        let swept = Bounds::player(from, self.height);
+        let swept = self.size.bounds(from);
         let half: [f64; 3] = std::array::from_fn(|i| (swept.max[i] - swept.min[i]) * 0.5 - 1.0e-7);
         let center: [f64; 3] = std::array::from_fn(|i| swept.min[i] + half[i]);
         let end: [f64; 3] = std::array::from_fn(|i| center[i] + movement[i]);
@@ -301,9 +302,9 @@ impl Game {
             return;
         }
         let spectator = playing.player.game_mode == GameType::Spectator;
-        let height = posture::size(playing.body.pose).0;
+        let size = playing.size();
         let view = View::new(&self.chunks);
-        let in_lava = touched(&view, &[Movement::straight(at, at)], height).lava;
+        let in_lava = touched(&view, &[Movement::straight(at, at)], size).lava;
         // Without a movement, from where they were to where they are; else from where the
         // movements ended, if that is elsewhere.
         let apart = |end: [f64; 3]| (0..3).map(|i| (end[i] - at[i]).powi(2)).sum::<f64>() > APART;
@@ -322,7 +323,7 @@ impl Game {
         self.fall_out_of_world(id);
         self.breathe(id);
         // A spectator burns out, and no block acts on them.
-        let in_powder_snow = !spectator && self.blocks_on(id, from, &paths, height);
+        let in_powder_snow = !spectator && self.blocks_on(id, from, &paths, size);
         self.thaw(id, in_powder_snow);
         if let Some(playing) = self.players.get_mut(&id) {
             let burning = playing.player.fire_ticks > 0;
@@ -334,7 +335,7 @@ impl Game {
 
     /// `applyEffectsFromBlocks`: the block stood on, then those gone through since `from`.
     /// Whether they were in powder snow.
-    fn blocks_on(&mut self, id: i32, from: [f64; 3], paths: &[Movement], height: f32) -> bool {
+    fn blocks_on(&mut self, id: i32, from: [f64; 3], paths: &[Movement], size: Size) -> bool {
         let Some(playing) = self.players.get(&id) else {
             return false;
         };
@@ -345,10 +346,14 @@ impl Game {
         // The block which carries, at an edge not the one under the centre (`getOnPos`).
         let under = view.state(playing.on_block(0.2, [x, y, z])).block();
         let magma = player.on_ground && !sneaking && under == Block::MAGMA_BLOCK;
-        let went = touched(&view, paths, height);
+        let went = touched(&view, paths, size);
         // `isInRain`: at the feet or at the head.
         let feet = [x, y, z].map(|v| v.floor() as i32);
-        let head = [feet[0], (y + f64::from(height)).floor() as i32, feet[2]];
+        let head = [
+            feet[0],
+            (y + f64::from(size.height)).floor() as i32,
+            feet[2],
+        ];
         let rained_on = self.is_raining_at(feet) || self.is_raining_at(head);
         let before = player.fire_ticks;
         if magma {
