@@ -20,7 +20,7 @@
 | BLK-0016 | Block `BedBlock`: white_bed, orange_bed, magenta_bed, light_blue_bed, yellow_bed, lime_bed (+10) | world/level/block/BedBlock.java | #55 | todo | | |
 | BLK-0017 | Block `BeehiveBlock`: bee_nest, beehive | world/level/block/BeehiveBlock.java | #55 | todo | | |
 | BLK-0018 | Block `BeetrootBlock`: beetroots | world/level/block/BeetrootBlock.java | #55 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
-| BLK-0019 | Block `BellBlock`: bell | world/level/block/BellBlock.java | #55 | wip #971 | | `game::sound_blocks::tests` |
+| BLK-0019 | Block `BellBlock`: bell | world/level/block/BellBlock.java | #55 | wip | #971 | `game::sound_blocks::tests` (missing: no explosion rings it) |
 | BLK-0020 | Block `BigDripleafBlock`: big_dripleaf | world/level/block/BigDripleafBlock.java | #56 | wip #988 | | `game::place::water_plant_tests` |
 | BLK-0021 | Block `BigDripleafStemBlock`: big_dripleaf_stem | world/level/block/BigDripleafStemBlock.java | #56 | todo | | |
 | BLK-0022 | Block `BlastFurnaceBlock`: blast_furnace | world/level/block/BlastFurnaceBlock.java | #56 | done | #551, #894 | a_furnace_smelts_where_it_stands, a_furnace_takes_and_gives_by_its_faces, a_broken_furnace_leaves_the_experience_it_owes |
@@ -347,8 +347,8 @@
 | BLK-0343 | Entities in fire: ignition and damage | world/level/block/BaseFireBlock.java entityInside | #113 | wip |  | `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` (missing: dropped items are not burnt) |
 | BLK-0344 | Campfire: lighting by a flaming projectile | world/level/block/CampfireBlock.java onProjectileHit | #113 | todo | | |
 | BLK-0345 | Campfire: extinguishing by water and ejection | world/level/block/CampfireBlock.java douse | #113 | todo | | |
-| BLK-0346 | TNT: priming by redstone, fire or projectile, gamerule tnt_explodes | world/level/block/TntBlock.java prime | #116 | wip | | a_signal_lights_it_and_it_goes_after_its_fuse, fire_which_eats_it_lights_it |
-| BLK-0347 | TNT primed by an explosion with a shortened delay | world/level/block/TntBlock.java wasExploded | #116 | todo | | |
+| BLK-0346 | TNT: priming by redstone, fire or projectile, gamerule tnt_explodes | world/level/block/TntBlock.java prime | #116 | wip |  | a_signal_lights_it_and_it_goes_after_its_fuse, fire_which_eats_it_lights_it (missing: a burning projectile does not light it) |
+| BLK-0347 | TNT primed by an explosion with a shortened delay | world/level/block/TntBlock.java wasExploded | #116 | done | | another_tnt_goes_off_soon_after |
 | BLK-0348 | Bed: sleep, spawn, explosion where the rule requires it | world/level/block/AbstractBedBlock.java useWithoutItem | #112 | todo | | |
 | BLK-0349 | Respawn anchor: charging | world/level/block/RespawnAnchorBlock.java useItemOn | #115 | todo | | |
 | BLK-0350 | Respawn anchor: explosion outside the allowed dimension | world/level/block/RespawnAnchorBlock.java explode | #115 | todo | | |

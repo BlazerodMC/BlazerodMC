@@ -77,6 +77,8 @@ mod entity_files;
 mod equipment;
 mod equipping;
 mod expel;
+mod explosion;
+pub use explosion::Interaction;
 mod experience;
 mod falling;
 mod fire;

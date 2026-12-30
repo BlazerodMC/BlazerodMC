@@ -20,7 +20,7 @@ use crate::block::Direction;
 use crate::collision::BlockView;
 use crate::inventory::{Slot, Stack};
 use crate::item_entity::{HALF_WIDTH, HEIGHT};
-use crate::loot::{BlockDrops, Broken, Cause, Context, LootTables, RandomSequences, Tool};
+use crate::loot::{BlockDrops, Broken, Cause, Context, Drop, LootTables, RandomSequences, Tool};
 use crate::tool::{self, Against};
 use crate::world_change::UPDATE_CLIENTS;
 pub(super) use entity::{kept_back, shattered};
@@ -39,7 +39,7 @@ pub(super) struct Loot {
     /// The generator of the dimension.
     pub(super) level: LegacyRandom,
     /// The game rule `block_drops`.
-    block_drops: bool,
+    pub(super) block_drops: bool,
     #[cfg(test)]
     pub(super) spawned: Vec<BlockDrops>,
 }
@@ -174,25 +174,40 @@ impl Game {
         #[cfg(test)]
         self.loot.spawned.push(drops.clone());
         for drop in drops.stacks {
-            let copied = held.map(|(held, state)| entity::components(held, drop.copied, state));
-            let mut components = drop.components();
-            if let Some(copied) = copied {
-                let all = components.get_or_insert_with(Compound::new);
-                for (key, value) in copied.iter() {
-                    all.insert(key.clone(), value.clone());
-                }
-            }
-            let components = components.map(Tag::Compound);
-            let stack = crate::crafting::stack(drop.item, drop.count, components.as_ref());
-            let mut left = drop.count;
-            while left > 0 {
-                let count = left.min(stack.kind.max);
-                self.pop_resource(pos, stack.with_count(count));
-                left -= count;
+            for stack in split(drop, held) {
+                self.pop_resource(pos, stack);
             }
         }
         let center = [pos.x, pos.y, pos.z].map(|c| f64::from(c) + 0.5);
         self.award_experience(center, [0.0; 3], drops.experience);
+    }
+
+    /// The stacks which the block gives, for the caller to let fall.
+    pub(super) fn rolled_stacks(
+        &mut self,
+        pos: BlockPos,
+        broken: &Broken,
+        entity: Option<&Compound>,
+    ) -> Vec<Stack> {
+        let loot = &mut self.loot;
+        let rolled = TABLES.block_drops(
+            broken,
+            &mut loot.sequences,
+            loot.world_seed,
+            &mut loot.level,
+        );
+        match rolled {
+            Ok(drops) => {
+                let held = entity.map(|entity| (entity, broken.state));
+                let stacks = drops.stacks.into_iter();
+                stacks.flat_map(|drop| split(drop, held)).collect()
+            }
+            Err(refusal) => {
+                let name = broken.state.block().name();
+                log::warn!("What {name} at {pos:?} gives is lost: {refusal:?}");
+                Vec::new()
+            }
+        }
     }
 
     /// What leaves give as they decay (`Block.dropResources`, with no tool).
@@ -389,6 +404,29 @@ pub(super) fn double_plant(block: Block) -> bool {
         "TallSeagrassBlock",
     ]
     .contains(&block.class())
+}
+
+/// The stacks of `drop`, none larger than its maximum (`LootTable.createStackSplitter`), with the
+/// components which the block entity `held` gives.
+fn split(drop: Drop, held: Option<(&Compound, BlockState)>) -> Vec<Stack> {
+    let copied = held.map(|(held, state)| entity::components(held, drop.copied, state));
+    let mut components = drop.components();
+    if let Some(copied) = copied {
+        let all = components.get_or_insert_with(Compound::new);
+        for (key, value) in copied.iter() {
+            all.insert(key.clone(), value.clone());
+        }
+    }
+    let components = components.map(Tag::Compound);
+    let stack = crate::crafting::stack(drop.item, drop.count, components.as_ref());
+    let mut stacks = Vec::new();
+    let mut left = drop.count;
+    while left > 0 {
+        let count = left.min(stack.kind.max);
+        stacks.push(stack.with_count(count));
+        left -= count;
+    }
+    stacks
 }
 
 #[cfg(test)]
