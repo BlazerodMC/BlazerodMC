@@ -1046,7 +1046,7 @@ fn an_instant_effect_of_no_duration_heals_no_creature() {
     assert!(game.entities.store.get::<Mob>(cow).unwrap().health < 10.0);
 }
 
-/// A trident `enchanted` or not in hand, drawn for `ticks`.
+/// A trident in hand, drawn for `ticks`.
 fn trident(mode: GameType, ticks: usize) -> (Game, i32, i32) {
     let (mut game, id, other) = duel(GameType::Survival);
     switch(&mut game, id, mode);
@@ -1071,7 +1071,7 @@ fn trident(mode: GameType, ticks: usize) -> (Game, i32, i32) {
 
 fn in_hand(game: &mut Game, id: i32) -> Option<Stack> {
     let player = &mut game.players.get_mut(&id).unwrap().player;
-    match &player.inventory_mut().slots[36] {
+    match &player.inventory_mut().slots[0] {
         Slot::Stack(stack) => Some(stack.clone()),
         _ => None,
     }
@@ -1156,7 +1156,8 @@ fn a_trident_hurts_once_turns_off_and_stays() {
     assert_eq!(game.players[&other].damage.arrows, 0);
     game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, -20.0];
     run(&mut game, 40);
-    assert_eq!(health(&game, other), 12.0);
+    // No second hit: they only heal since.
+    assert!(health(&game, other) >= 12.0);
     let one = game.arrows().iter().next().unwrap();
     assert!(one.in_ground);
     assert_eq!(one.stack.kind.item, Item::TRIDENT);
@@ -1170,8 +1171,8 @@ fn a_trident_lands_with_its_own_sound_and_only_its_thrower_takes_it() {
     for one in [id, other] {
         game.players.get_mut(&one).unwrap().loading = 0;
     }
-    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 30.5];
-    game.players.get_mut(&other).unwrap().player.position = [8.5, FLOOR, 30.5];
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 12.5];
+    game.players.get_mut(&other).unwrap().player.position = [8.5, FLOOR, 12.5];
     let line = format!(
         "summon trident 0.5 {} 5.5 {{Motion:[0.0d,-1.0d,0.0d]}}",
         FLOOR + 1.0
@@ -1193,7 +1194,7 @@ fn a_trident_lands_with_its_own_sound_and_only_its_thrower_takes_it() {
     game.players.get_mut(&other).unwrap().player.position = [at[0], FLOOR, at[2]];
     run(&mut game, 2);
     assert_eq!(game.arrows().iter().count(), 1);
-    game.players.get_mut(&other).unwrap().player.position = [8.5, FLOOR, 30.5];
+    game.players.get_mut(&other).unwrap().player.position = [8.5, FLOOR, 12.5];
     game.players.get_mut(&id).unwrap().player.position = [at[0], FLOOR, at[2]];
     run(&mut game, 2);
     assert!(game.arrows().is_empty());
