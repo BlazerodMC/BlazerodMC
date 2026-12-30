@@ -22,6 +22,7 @@ impl Game {
             let levels = tickets.levels(at);
             levels.loading <= BLOCK_TICKING_LEVEL && levels.simulation <= BLOCK_TICKING_LEVEL
         };
+        self.chunks.tick_pistons(ticking);
         for (pos, news) in self.chunks.tick_containers(ticking) {
             let [x, y, z] = pos;
             match news {

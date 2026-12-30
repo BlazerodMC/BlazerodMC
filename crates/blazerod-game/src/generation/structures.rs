@@ -23,6 +23,8 @@ fn reaches(kind: StructureType, [dx, dz]: [i32; 2]) -> bool {
     let away = dx.abs().max(dz.abs());
     match kind {
         StructureType::Mineshaft => away <= FAR,
+        // The basement of an igloo can reach north.
+        StructureType::Igloo => away <= 1,
         // The small ruins of a cluster lie up to two chunks around the large one.
         StructureType::OceanRuin => away <= 3,
         // A mirrored portal reaches the chunk next to its own.
@@ -288,6 +290,7 @@ mod tests {
             "minecraft:buried_treasure",
             "minecraft:swamp_hut",
             "minecraft:desert_pyramid",
+            "minecraft:igloo",
         ] {
             let found = generator.closest_structure([0, 64, 0], &[name]);
             let ([x, _, z], what) = found.unwrap();
@@ -304,7 +307,7 @@ mod tests {
         }
         let origin = [0, 64, 0];
         assert_eq!(
-            generator.closest_structure(origin, &["minecraft:igloo"]),
+            generator.closest_structure(origin, &["minecraft:pillager_outpost"]),
             None
         );
         let treasure = ["minecraft:buried_treasure"];
@@ -328,6 +331,27 @@ mod tests {
         }
         let dark = ["minecraft:mineshaft_mesa"];
         assert_eq!(generator.closest_structure([0, 64, 0], &dark), None);
+    }
+
+    /// What the overworld has no biome for is not searched at all, alone or in a tag.
+    #[test]
+    fn a_structure_of_another_dimension_is_not_searched() {
+        let generator = overworld();
+        for name in [
+            "minecraft:ruined_portal_nether",
+            "minecraft:fortress",
+            "minecraft:end_city",
+        ] {
+            let mut tried = 0;
+            let found = generator.search_structure([0, 64, 0], &[name], &mut tried);
+            assert_eq!((found, tried), (None, 0), "{name}");
+        }
+        let both = ["minecraft:ruined_portal_nether", "minecraft:ruined_portal"];
+        let mut tried = 0;
+        let found = generator.search_structure([0, 64, 0], &both, &mut tried);
+        let alone = generator.closest_structure([0, 64, 0], &both[1..]);
+        assert_eq!(found, alone);
+        assert!(found.is_some() && tried > 0);
     }
 
     /// Of several sets the closest of the first radius to hold one answers

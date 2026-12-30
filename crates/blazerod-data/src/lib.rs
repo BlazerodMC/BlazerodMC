@@ -800,6 +800,8 @@ pub struct Template {
     /// What block entities hold: the metadata of a data marker, the final state of a
     /// jigsaw, the loot table of a container, empty for any other.
     pub held: &'static [&'static str],
+    /// Where a block entity holds more than a marker, and what, as NBT with a root name.
+    pub data: &'static [([u8; 3], &'static [u8])],
 }
 
 /// Name and value of each generated constant, for tests.

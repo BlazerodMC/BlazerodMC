@@ -32,6 +32,12 @@ pub trait BlockView {
         false
     }
 
+    /// The faces of `state` at `pos` which hold something up, a bit for each face and support:
+    /// those of a moving piston are of what it carries.
+    fn sturdy_faces(&self, _pos: [i32; 3], state: BlockState) -> u32 {
+        state.sturdy_faces()
+    }
+
     /// What the comparator at `pos` was last left giving: it is kept beside the block.
     fn comparator_output(&self, _pos: [i32; 3]) -> u8 {
         0

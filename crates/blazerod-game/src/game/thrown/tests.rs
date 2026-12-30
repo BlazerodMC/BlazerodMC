@@ -1,5 +1,7 @@
 use crate::mob::Mob;
-use blazerod_data::{EntityType, Item, SoundEvent};
+use blazerod_data::{Block, EntityType, Item, SoundEvent};
+use blazerod_protocol::BlockPos;
+use blazerod_worldgen::random::LegacyRandom;
 
 use super::*;
 use crate::game::breaking::tests::hold;
@@ -673,4 +675,130 @@ fn outside_the_border_things_fly_on() {
     game.run_console(&line, true);
     run(&mut game, 2);
     assert!(game.thrown().iter().next().unwrap().position[0] > 9.5);
+}
+
+/// From the bottle to the orbs: thrown high and slow, it falls faster than a snowball, and gives
+/// from 3 to 11 points where it breaks.
+#[test]
+fn a_bottle_of_experience_breaks_into_orbs() {
+    let mut seen = std::collections::BTreeSet::new();
+    for seed in 0..60 {
+        let (mut game, id) = thrower(GameType::Survival, "minecraft:experience_bottle", 2, 45.0);
+        game.entities.random = LegacyRandom::new(seed);
+        throw(&mut game, id, false);
+        assert_eq!(held(&mut game, id), 1);
+        let one = game.thrown().iter().next().unwrap();
+        assert_eq!(one.kind, EntityType::EXPERIENCE_BOTTLE);
+        let [_, y, z] = one.velocity;
+        // 0.7 along the look, raised by 20 degrees only in height.
+        assert!(
+            (y + 0.359).abs() < 0.02 && (z - 0.601).abs() < 0.02,
+            "{y} {z}"
+        );
+        assert!((one.next_movement()[1] - (y - 0.07) * f64::from(0.99_f32)).abs() < 1e-9);
+        let sound = i32::from(SoundEvent::ENTITY_EXPERIENCE_BOTTLE_THROW.id());
+        let mut sent = packets(&mut game, id);
+        assert!(sent.iter().any(|packet| matches!(
+            packet,
+            Clientbound::Sound(heard) if heard.sound.registered().unwrap() == sound
+        )));
+        // Looked at as it breaks, before somebody can pick an orb up.
+        for _ in 0..20 {
+            if game.thrown().is_empty() {
+                break;
+            }
+            run(&mut game, 1);
+        }
+        assert!(game.thrown().is_empty());
+        sent = packets(&mut game, id);
+        let events: Vec<(i32, i32)> = sent
+            .iter()
+            .filter_map(|packet| match packet {
+                Clientbound::LevelEvent(event) => Some((event.event, event.data)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(events, [(2002, -13_083_194), (1053, 0)]);
+        // It tells of itself by those alone, not by the pieces of an item.
+        let pieces = |packet: &Clientbound| matches!(packet, Clientbound::EntityEvent(event) if event.event == 3);
+        assert!(!sent.iter().any(pieces));
+        let orbs: i32 = game.orbs().iter().map(|orb| orb.value * orb.count).sum();
+        assert!((3..=11).contains(&orbs), "{orbs}");
+        seen.insert(orbs);
+    }
+    assert!(seen.contains(&3) && seen.contains(&11), "{seen:?}");
+}
+
+/// From a body the orbs go back the way the bottle came.
+#[test]
+fn a_bottle_which_meets_a_creature_sends_the_orbs_back() {
+    let (mut game, id) = thrower(GameType::Survival, "minecraft:snowball", 1, 0.0);
+    // Far enough for no orb to follow.
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 30.5];
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 5.5 {{NoAI:1b}}"), true);
+    advance(&mut game, &[]);
+    game.entities.random = LegacyRandom::new(1);
+    let line = format!(
+        "summon experience_bottle 0.5 {} 4.0 {{Motion:[0.0d,0.0d,0.6d]}}",
+        FLOOR + 1.0
+    );
+    game.run_console(&line, true);
+    for _ in 0..5 {
+        if !game.orbs().is_empty() {
+            break;
+        }
+        run(&mut game, 1);
+    }
+    let speeds: Vec<f64> = game.orbs().iter().map(|orb| orb.body.velocity[2]).collect();
+    assert!(!speeds.is_empty());
+    assert!(speeds.iter().all(|&speed| speed < 0.0), "{speeds:?}");
+}
+
+/// On a wall the orbs start against the face met, where the bottle broke, and leave it.
+#[test]
+fn a_bottle_which_meets_a_wall_sends_the_orbs_off_it() {
+    let wall = FLOOR as i32;
+    for seed in 0..8 {
+        let blocks = [
+            ([0, wall, 5], Block::STONE),
+            ([0, wall + 1, 5], Block::STONE),
+        ];
+        let (mut game, id) = world(GameType::Survival, &blocks);
+        advance(&mut game, &[]);
+        let playing = game.players.get_mut(&id).unwrap();
+        // Far enough for no orb to follow.
+        (playing.loading, playing.player.position) = (0, [0.5, FLOOR, 30.5]);
+        packets(&mut game, id);
+        game.entities.random = LegacyRandom::new(seed);
+        let line = format!(
+            "summon experience_bottle 0.5 {} 3.5 {{Motion:[0.0d,0.0d,0.6d]}}",
+            FLOOR + 1.5
+        );
+        game.run_console(&line, true);
+        for _ in 0..8 {
+            if !game.orbs().is_empty() {
+                break;
+            }
+            run(&mut game, 1);
+        }
+        let cells: Vec<BlockPos> = packets(&mut game, id)
+            .iter()
+            .filter_map(|packet| match packet {
+                Clientbound::LevelEvent(event) => Some(event.position),
+                _ => None,
+            })
+            .collect();
+        // Where it broke: on the face of the wall, not a step before.
+        let at_the_wall = |cell: &BlockPos| (cell.x, cell.z) == (0, 5);
+        assert!(
+            cells.len() == 2 && cells.iter().all(at_the_wall),
+            "{cells:?}"
+        );
+        let orbs: Vec<_> = game.orbs().iter().collect();
+        assert!(!orbs.is_empty());
+        for orb in orbs {
+            let (at, speed) = (orb.body.position[2], orb.body.velocity[2]);
+            assert!(speed < 0.0 && at > 4.6 && at < 4.9, "{at} {speed}");
+        }
+    }
 }

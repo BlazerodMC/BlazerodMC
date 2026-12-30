@@ -37,6 +37,12 @@ const POWER: f32 = 1.5;
 /// The speed of a potion, and how much above the look it is thrown (`ThrowablePotionItem.use`).
 const POTION_POWER: f32 = 0.5;
 const POTION_RISE: f32 = -20.0;
+const BOTTLE_POWER: f32 = 0.7;
+/// The level events of a broken bottle of experience: its pieces, in the colour of water, and
+/// their noise.
+const BOTTLE_PIECES: i32 = 2002;
+const BOTTLE_BREAKS: i32 = 1053;
+const WATER_COLOR: i32 = -13_083_194;
 
 fn is_potion(kind: EntityType) -> bool {
     matches!(
@@ -92,13 +98,13 @@ impl Game {
         let at @ [x, y, z] = player.position;
         let eyes = y + f64::from(posture::size(playing.body.pose).1);
         let mut aim = along_look([player.yaw, player.pitch]);
-        let power = if is_potion(kind) {
-            // Only the height is raised, not the way along the ground.
-            aim[1] = along_look([player.yaw, player.pitch + POTION_RISE])[1];
-            POTION_POWER
-        } else {
-            POWER
+        let (power, rise) = match kind {
+            EntityType::EXPERIENCE_BOTTLE => (BOTTLE_POWER, POTION_RISE),
+            kind if is_potion(kind) => (POTION_POWER, POTION_RISE),
+            _ => (POWER, 0.0),
         };
+        // Only the height is raised, not the way along the ground.
+        aim[1] = along_look([player.yaw, player.pitch + rise])[1];
         let moved = playing.known_movement;
         let lift = if player.on_ground { 0.0 } else { moved[1] };
         let owner = playing.uuid;
@@ -108,6 +114,9 @@ impl Game {
             EntityType::SPLASH_POTION => (SoundEvent::ENTITY_SPLASH_POTION_THROW, PLAYERS_SOURCE),
             EntityType::LINGERING_POTION => {
                 (SoundEvent::ENTITY_LINGERING_POTION_THROW, NEUTRAL_SOURCE)
+            }
+            EntityType::EXPERIENCE_BOTTLE => {
+                (SoundEvent::ENTITY_EXPERIENCE_BOTTLE_THROW, NEUTRAL_SOURCE)
             }
             _ => (SoundEvent::ENTITY_SNOWBALL_THROW, NEUTRAL_SOURCE),
         };
@@ -156,10 +165,12 @@ impl Game {
         for (hit, struck) in struck {
             if is_potion(hit.kind) {
                 self.splash(&hit, struck);
+            } else if hit.kind == EntityType::EXPERIENCE_BOTTLE {
+                self.shatter_bottle(&hit, struck);
             } else if let Struck::Entity(target) = struck {
                 self.hit_by_thrown(&hit, target);
             }
-            if is_potion(hit.kind) {
+            if is_potion(hit.kind) || hit.kind == EntityType::EXPERIENCE_BOTTLE {
                 // It tells of itself by its level events.
             } else if hit.kind == EntityType::ENDER_PEARL {
                 // The client draws the pieces of a pearl by itself.
@@ -174,6 +185,21 @@ impl Game {
             broken.push(hit.id);
         }
         self.remove_entities(&broken);
+    }
+
+    /// `ThrownExperienceBottle.onHit`: from 3 to 11 points, thrown away from the face met, or
+    /// back the way it came from a body.
+    fn shatter_bottle(&mut self, hit: &Hit, struck: Struck) {
+        let cell = hit.position.map(|c| c.floor() as i32);
+        self.level_event(BOTTLE_PIECES, cell, WATER_COLOR);
+        self.level_event(BOTTLE_BREAKS, cell, 0);
+        let random = &mut self.entities.random;
+        let points = 3 + random.next_int_bounded(5) + random.next_int_bounded(5);
+        let away = match struck {
+            Struck::Block(_, face) => face.from([0; 3]).map(f64::from),
+            Struck::Entity(_) => hit.velocity.map(|v| -v),
+        };
+        self.award_experience(hit.position, away, points);
     }
 
     /// `ThrownEnderpearl.onHit`: the thrower, if here, alive and awake, is put where the pearl

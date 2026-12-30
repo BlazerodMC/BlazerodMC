@@ -430,6 +430,30 @@ fn a_pack_which_says_something_unknown_is_refused() {
             .to_string();
         assert!(error.contains(why), "{error}: not {why}");
     }
+    // What an ocean ruin asks for, each with both ends of its range.
+    let ruin = json!({"type": "ocean_ruin", "biomes": "#minecraft:is_ocean",
+        "step": "surface_structures", "spawn_overrides": {}, "biome_temp": "cold",
+        "large_probability": 0.0, "cluster_probability": 1.0});
+    let loaded = |key: &str, value: Value| {
+        let mut json = ruin.clone();
+        json[key] = value;
+        let mut entries = read("datapack_entries.json");
+        entries["worldgen/structure"]["test:s"] = Value::String(json.to_string());
+        let registries = Registries::from_entries(&entries).unwrap();
+        Structures::load(&registries, &biomes()).map(|_| ())
+    };
+    assert!(loaded("biome_temp", json!("warm")).is_ok());
+    for (key, value) in [
+        ("biome_temp", json!("lukewarm")),
+        ("biome_temp", Value::Null),
+        ("large_probability", Value::Null),
+        ("large_probability", json!(-0.001)),
+        ("large_probability", json!(1.001)),
+        ("cluster_probability", json!("0.5")),
+        ("cluster_probability", json!(2)),
+    ] {
+        assert!(loaded(key, value.clone()).is_err(), "{key} {value}");
+    }
 }
 
 #[test]

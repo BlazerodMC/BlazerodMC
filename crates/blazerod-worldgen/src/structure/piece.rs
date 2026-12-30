@@ -3,6 +3,7 @@
 
 mod buried_treasure;
 pub(super) mod desert_pyramid;
+pub(super) mod igloo;
 pub(super) mod mineshaft;
 pub(super) mod ocean_ruin;
 pub(super) mod ruined_portal;
@@ -142,6 +143,8 @@ pub enum PieceKind {
     Shipwreck(shipwreck::Wreck),
     /// `orp`.
     OceanRuin(ocean_ruin::Ruin),
+    /// `iglu`.
+    Igloo(igloo::Igloo),
     /// `rupo`.
     RuinedPortal(ruined_portal::Portal),
 }
@@ -234,6 +237,11 @@ impl Piece {
             }
             PieceKind::BuriedTreasure => {
                 buried_treasure::place(self, placing);
+                None
+            }
+            PieceKind::Igloo(part) => {
+                let part = *part;
+                igloo::place(self, part, placing);
                 None
             }
             PieceKind::OceanRuin(ruin) => {

@@ -203,24 +203,24 @@ fn a_family_not_done_is_refused_and_never_placed_by_default() {
 }
 
 #[test]
-fn a_piston_or_a_hopper_next_to_a_signal_source_is_refused() {
-    assert!(put(&floor(), "minecraft:piston").is_ok());
+fn a_hopper_next_to_a_signal_source_is_refused() {
     assert!(put(&floor(), "minecraft:hopper").is_ok());
     let mut world = floor();
     world
         .0
         .insert([1, 64, 0], block("minecraft:redstone_block"));
-    assert_eq!(put(&world, "minecraft:piston"), Err(Refusal::Unsupported));
     assert_eq!(put(&world, "minecraft:hopper"), Err(Refusal::Unsupported));
+    // A piston goes there all the same, to extend at once.
+    assert!(put(&world, "minecraft:piston").is_ok());
     // A block of redstone gives nothing through a conducting block; a source whose signal is
     // not known here may.
     let mut world = floor();
     world.0.insert([1, 64, 0], block("minecraft:stone"));
     let beyond = [2, 64, 0];
     world.0.insert(beyond, block("minecraft:redstone_block"));
-    assert!(put(&world, "minecraft:piston").is_ok());
+    assert!(put(&world, "minecraft:hopper").is_ok());
     world.0.insert(beyond, block("minecraft:trapped_chest"));
-    assert_eq!(put(&world, "minecraft:piston"), Err(Refusal::Unsupported));
+    assert_eq!(put(&world, "minecraft:hopper"), Err(Refusal::Unsupported));
 }
 
 #[test]

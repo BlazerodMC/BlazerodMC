@@ -213,6 +213,7 @@ impl Portal {
             own_random: false,
             processors,
             archaeology: None,
+            waterlogging: true,
         }
     }
 
