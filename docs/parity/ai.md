@@ -134,7 +134,7 @@
 | IA-0130 | Air/water and hover positions for flyers | world/entity/ai/util/HoverRandomPos.java getPos | #162 | todo | | |
 | IA-0131 | Search limit: max length = max(follow_range, 16), visited nodes = length × 16 | world/entity/ai/navigation/PathNavigation.java updatePathfinderMaxVisitedNodes | #161 | wip | | |
 | IA-0132 | Path recomputation at most every 20 ticks after a block change near the route | world/entity/ai/navigation/PathNavigation.java recomputePath/shouldRecomputePath | #161 | todo | | |
-| IA-0133 | Path following: distance to the node depending on width, corner cutting except fire/door | world/entity/ai/navigation/PathNavigation.java followThePath | #161 | wip | | |
+| IA-0133 | Path following: distance to the node depending on width, corner cutting except fire/door | world/entity/ai/navigation/PathNavigation.java followThePath | #161 | done | | `mob::walk::tests::a_calf_counts_a_node_as_reached_from_a_little_farther`, `mob::walk::tests::a_corner_beside_fire_is_not_cut` |
 | IA-0134 | Stuck detection (100 ticks) and per-node expiration (3× estimated time) | world/entity/ai/navigation/PathNavigation.java doStuckDetection | #161 | done | | `mob::walk::tests::a_cow_which_gets_nowhere_gives_its_way_up` |
 | IA-0135 | Cauldrons: nodes raised by one block | world/entity/ai/navigation/PathNavigation.java trimPath | #161 | todo | | |
 | IA-0136 | Path types with default malus (water 8, fire 16, dangerous neighbor 8, breach 4, sticky 8, blocked -1) | world/level/pathfinder/PathType.java | #167 | wip | | |
