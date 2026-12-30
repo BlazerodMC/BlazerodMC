@@ -148,6 +148,30 @@ impl SavedChunk {
         self.modified = true;
     }
 
+    /// Fills the entries of the block entities which templates gave data to hold, once
+    /// [`Self::take_generated`] has placed them: by position, what each holds.
+    pub fn keep_block_data(&mut self, data: impl IntoIterator<Item = ([i32; 3], Compound)>) {
+        let mut by_place: BTreeMap<_, _> = data
+            .into_iter()
+            .map(|(pos, held)| (local(pos), held))
+            .collect();
+        if by_place.is_empty() {
+            return;
+        }
+        for entity in self.block_entities.iter_mut() {
+            let at = ["x", "y", "z"].map(|key| number(entity.get(key)).unwrap_or(0) as i32);
+            let Some(mut filled) = by_place.remove(&local(at)) else {
+                continue;
+            };
+            for (key, value) in ["x", "y", "z"].into_iter().zip(at) {
+                filled.insert(key, Tag::Int(value));
+            }
+            filled.insert("components", Tag::Compound(Compound::new()));
+            *entity = filled;
+            self.modified = true;
+        }
+    }
+
     /// Gives the chests and suspicious blocks which decorations wrote their loot table
     /// and its seed, once [`Self::take_generated`] has placed their entries: by position,
     /// the table and the seed. The loot is rolled when first opened or brushed.

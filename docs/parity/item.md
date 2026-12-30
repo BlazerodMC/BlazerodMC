@@ -22,11 +22,11 @@
 | ITM-0018 | Item `DoubleHighBlockItem`: small_dripleaf, sunflower, lilac, rose_bush, peony, tall_grass (+23) | world/item/DoubleHighBlockItem.java | #67 | todo | | |
 | ITM-0019 | Item `DyeItem`: white_dye, orange_dye, magenta_dye, light_blue_dye, yellow_dye, lime_dye (+10) | world/item/DyeItem.java | #67 | todo | | |
 | ITM-0020 | Item `EggItem`: egg, blue_egg, brown_egg | world/item/EggItem.java | #67 | wip | | `game::thrown::tests::creative_spends_none_and_an_egg_is_an_egg` |
-| ITM-0021 | Item `EmptyMapItem`: map | world/item/EmptyMapItem.java | #67 | todo | | |
+| ITM-0021 | Item `EmptyMapItem`: map | world/item/EmptyMapItem.java | #67 | done | #873 | `game::maps::tests::an_empty_map_becomes_a_filled_one` |
 | ITM-0022 | Item `EndCrystalItem`: end_crystal | world/item/EndCrystalItem.java | #67 | todo | | |
 | ITM-0023 | Item `EnderEyeItem`: ender_eye | world/item/EnderEyeItem.java | #68 | todo | | |
 | ITM-0024 | Item `EnderpearlItem`: ender_pearl | world/item/EnderpearlItem.java | #68 | done | | `game::thrown::tests::one_pearl_a_second` |
-| ITM-0025 | Item `ExperienceBottleItem`: experience_bottle | world/item/ExperienceBottleItem.java | #68 | todo | | |
+| ITM-0025 | Item `ExperienceBottleItem`: experience_bottle | world/item/ExperienceBottleItem.java | #68 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ITM-0026 | Item `FireChargeItem`: fire_charge | world/item/FireChargeItem.java | #68 | done | #682 | game::ignite::tests::a_fire_is_lit_on_a_block_and_goes_on |
 | ITM-0027 | Item `FireworkRocketItem`: firework_rocket | world/item/FireworkRocketItem.java | #68 | todo | | |
 | ITM-0028 | Item `FishingRodItem`: fishing_rod | world/item/FishingRodItem.java | #68 | todo | | |
@@ -46,7 +46,7 @@
 | ITM-0042 | Item `LeadItem`: lead | world/item/LeadItem.java | #68 | todo | | |
 | ITM-0043 | Item `LingeringPotionItem`: lingering_potion | world/item/LingeringPotionItem.java | #68 | done | | `game::cloud::tests::a_thrown_lingering_potion_leaves_a_cloud_and_is_heard` |
 | ITM-0044 | Item `MaceItem`: mace | world/item/MaceItem.java | #68 | done | | `game::combat::tests::mace::a_smash_holds_the_attacker_up_and_starts_the_fall_over` |
-| ITM-0045 | Item `MapItem`: filled_map, ocean_monument_map, woodland_mansion_map, buried_trial_chambers_map, jungle_pyramid_map, swamp_hut_map (+11) | world/item/MapItem.java | #69 | todo | | |
+| ITM-0045 | Item `MapItem`: filled_map, ocean_monument_map, woodland_mansion_map, buried_trial_chambers_map, jungle_pyramid_map, swamp_hut_map (+11) | world/item/MapItem.java | #69 | wip | #873 | `game::maps::tests::a_map_in_hand_is_drawn_and_sent` |
 | ITM-0046 | Item `MinecartItem`: minecart, chest_minecart, furnace_minecart, tnt_minecart, hopper_minecart, command_block_minecart | world/item/MinecartItem.java | #69 | todo | | |
 | ITM-0047 | Item `MobBucketItem`: pufferfish_bucket, salmon_bucket, cod_bucket, tropical_fish_bucket, axolotl_bucket, sulfur_cube_bucket (+1) | world/item/MobBucketItem.java | #69 | todo | | |
 | ITM-0048 | Item `NameTagItem`: name_tag | world/item/NameTagItem.java | #69 | todo | | |
@@ -490,7 +490,7 @@
 | ITM-0486 | Egg throw | world/item/EggItem.java use | #93 | wip | | `game::thrown::tests::creative_spends_none_and_an_egg_is_an_egg` |
 | ITM-0487 | Ice ball throw | world/item/IceBallItem.java use | #94 | todo | | |
 | ITM-0488 | Wind charge throw by player and dispenser | world/item/WindChargeItem.java use | #96 | todo | | |
-| ITM-0489 | Bottle o' enchanting throw (angle -20°, speed 0.7) | world/item/ExperienceBottleItem.java use | #94 | todo | | |
+| ITM-0489 | Bottle o' enchanting throw (angle -20°, speed 0.7) | world/item/ExperienceBottleItem.java use | #94 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ITM-0490 | Splash potion throw | world/item/SplashPotionItem.java use | #96 | done | | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ITM-0491 | Lingering potion throw (cloud) | world/item/LingeringPotionItem.java createPotion | #95 | done | | `game::cloud::tests::a_cloud_is_left_with_the_numbers_of_a_lingering_potion` |
 | ITM-0492 | Fire charge: lights campfires and candles or places fire | world/item/FireChargeItem.java useOn | #94 | done | #682 | game::ignite::tests::candles_and_campfires_light_out_of_water |

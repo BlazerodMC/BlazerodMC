@@ -21,12 +21,15 @@ use blazerod_world::ticks::{LevelTicks, NORMAL_PRIORITY, SavedTick, Tick};
 use crate::chunk_levels::{FULL_LEVEL, PosMap};
 use crate::chunk_tickets::{ChunkLevels, LevelChange};
 use crate::fluid::{FluidEffect, FluidRules};
+use crate::map::draw::Surface;
 use crate::world_change::Chain;
 
 mod comparators;
 mod containers;
+mod pistons;
 pub(crate) use containers::News;
 pub(crate) use containers::chunk_of;
+pub(crate) use pistons::Moving;
 
 /// Between two handovers to writing of the same chunk, outside a full save
 /// (`ChunkMap.saveChunkIfNeeded`).
@@ -50,6 +53,8 @@ pub struct LoadedChunk {
     /// The compressed frame of its packet (#272): built outside the tick by the first one that
     /// sends it, then shared. Whoever modifies the chunk must clear it.
     pub frame: OnceLock<Box<[u8]>>,
+    /// What maps see of the chunk.
+    pub(crate) surface: Surface,
     /// What the chunk file contains, with the same blocks as `chunk`. `None`: a generated chunk
     /// that nothing has changed yet.
     saved: Option<Box<SavedChunk>>,
@@ -66,6 +71,7 @@ impl LoadedChunk {
             chunk,
             light,
             frame: OnceLock::new(),
+            surface: Surface::default(),
             saved: None,
             unfinished: None,
             unsaved: AtomicBool::new(false),
@@ -135,6 +141,7 @@ impl LoadedChunk {
         self.saved_mut().set_block(x, y, z, state)?;
         let old = self.chunk.set_block(x, y, z, state)?;
         self.frame = OnceLock::new();
+        self.surface.forget(x, z);
         *self.unsaved.get_mut() = true;
         Some(old)
     }
@@ -178,6 +185,7 @@ impl Clone for LoadedChunk {
             chunk: self.chunk.clone(),
             light: self.light.clone(),
             frame: OnceLock::new(),
+            surface: self.surface.clone(),
             saved: self.saved.clone(),
             unfinished: self.unfinished.clone(),
             unsaved: AtomicBool::new(self.is_unsaved()),
@@ -203,8 +211,8 @@ fn settle(chunk: &mut Arc<LoadedChunk>, whole: bool, behind: bool) {
             Arc::make_mut(chunk).unlight();
         }
     } else if whole
-        && saved.status >= ChunkStatus::INITIALIZE_LIGHT
-        && !(saved.light_is_correct() && saved.has_levels_of(&chunk.light))
+        && saved.status >= ChunkStatus::FEATURES
+        && !(saved.light_is_correct() && saved.has_levels_of(&chunk.light) && !saved.awaits_light())
     {
         let chunk = Arc::make_mut(chunk);
         if let Some(saved) = &mut chunk.saved {
@@ -336,6 +344,17 @@ pub struct LoadedChunks {
     /// What the containers which are not held were last read to give, by chunk, forgotten
     /// with their entry or their chunk.
     pub(crate) read_signals: HashMap<ChunkPos, HashMap<[i32; 3], Option<u8>>>,
+    /// The moving pistons ([`pistons`]).
+    movers: pistons::Movers,
+    /// The events the pistons ask for: where, the block, the event and its direction.
+    pub(crate) piston_events: Vec<([i32; 3], Block, u8, u8)>,
+    /// The game time, set by the tick.
+    pub(crate) time: i64,
+    /// Whether the scheduled ticks, random ticks or block events of a tick are running
+    /// (`ServerLevel.isHandlingTick`).
+    pub(crate) handling_tick: bool,
+    /// The edges of the world border, `None` for no limit: west, north, east, south.
+    pub(crate) border: Option<[f64; 4]>,
     /// The signals the comparators of each chunk were left giving.
     comparators: HashMap<ChunkPos, comparators::Comparators>,
     /// What a fluid has done that players see or hear.
@@ -355,6 +374,8 @@ impl LoadedChunks {
         if !wanted {
             self.sync_containers(pos);
             self.read_signals.remove(&pos);
+            self.sync_movers(pos);
+            self.movers.forget(pos);
             self.comparators.remove(&pos);
             if self.containers.remove(&pos).is_some() {
                 self.tickers.retain(|&chunk| chunk != pos);
@@ -446,6 +467,7 @@ impl LoadedChunks {
                 if let Some(held) = self.comparators.get_mut(&pos) {
                     comparators::store(held, chunk);
                 }
+                pistons::store(&self.movers, pos, chunk);
                 self.delayed.insert(pos, now + SAVE_DELAY);
                 if behind {
                     // Its next wait is part of the delay: still ten seconds between two writes.
@@ -507,6 +529,14 @@ impl LoadedChunks {
         }
     }
 
+    /// Whether the column at `x`, `z` is within the world border.
+    pub(crate) fn within_border(&self, x: i32, z: i32) -> bool {
+        self.border.is_none_or(|[west, north, east, south]| {
+            let (x, z) = (f64::from(x), f64::from(z));
+            x >= west && x < east && z >= north && z < south
+        })
+    }
+
     /// [`LoadedChunk::set_block`] on the chunk loaded at `pos`, `x` and `z` taken within the chunk.
     pub fn set_block(
         &mut self,
@@ -533,6 +563,9 @@ impl LoadedChunks {
         if replaced {
             self.forget_container(at);
             self.forget_comparator(at);
+            if before.block() == Block::MOVING_PISTON {
+                self.movers.take(at);
+            }
             // `BlockEntity.preRemoveSideEffects`: every removal passes here.
             if before.block_entity() {
                 removed = self.block_entity(at).cloned();
@@ -724,7 +757,7 @@ impl LoadedChunks {
         self.whole.insert(pos);
         if let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos)
             && let Some(saved) = chunk.saved()
-            && !saved.has_levels_of(&chunk.light)
+            && (saved.awaits_light() || !saved.has_levels_of(&chunk.light))
         {
             touch(chunk);
             self.mark_changed(pos);
@@ -819,6 +852,7 @@ impl LoadedChunks {
             *slot = Some((loading, self.arrivals));
             self.hold_tickers(pos);
             self.hold_comparators(pos);
+            self.hold_movers(pos);
             if unsaved {
                 self.mark_changed(pos);
             }
@@ -1205,6 +1239,34 @@ mod tests {
 
     fn correct(chunk: &LoadedChunk) -> bool {
         chunk.saved().unwrap().light_is_correct()
+    }
+
+    /// A decorated chunk is written at `light` once its light is whole, also when its file
+    /// already holds these levels, and as `features` with no light before.
+    #[test]
+    fn a_decorated_chunk_reaches_light_with_its_whole_light() {
+        // The second as of vanilla: a file which says its light is right, too early.
+        for (status, correct) in [
+            (ChunkStatus::FEATURES, false),
+            (ChunkStatus::INITIALIZE_LIGHT, true),
+        ] {
+            let base = chunk();
+            let mut saved = SavedChunk::new(base.chunk.clone(), (*base.light).clone());
+            saved.status = status;
+            saved.light_correct = correct;
+            let decorated = Arc::new(LoadedChunk::stored(saved, base.light.clone()));
+            let mut chunks = LoadedChunks::default();
+            chunks.want(POS, true);
+            chunks.lit(POS, Ok(decorated.clone()), true, false);
+            assert!(!chunks.get(POS).unwrap().is_unsaved());
+            chunks.lit(POS, Ok(decorated), true, true);
+            let [written] = &chunks.take_changed(Instant::now())[..] else {
+                panic!("not written");
+            };
+            let written = written.saved().unwrap();
+            assert_eq!(written.status, ChunkStatus::LIGHT);
+            assert!(written.saved_light().is_some());
+        }
     }
 
     #[test]

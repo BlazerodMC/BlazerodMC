@@ -44,6 +44,7 @@ pub mod player_chunks;
 mod post_processing;
 mod raycast;
 pub mod respawn;
+mod sign;
 pub mod spawn;
 pub mod thrown;
 mod timeline;

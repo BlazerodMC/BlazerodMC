@@ -22,6 +22,7 @@ use blazerod_world::section::Section;
 
 use super::together::{self, lock};
 use super::*;
+use crate::scratch::Scratch;
 use crate::test_dir;
 use crate::world::{HEIGHT, MIN_Y, flat_generator};
 
@@ -31,22 +32,32 @@ const OTHER: ChunkPos = ChunkPos { x: 3, z: 2 };
 struct Flat {
     source: Arc<Source>,
     region: PathBuf,
+    /// The folder, when it is this one which made it.
+    _dir: Option<Scratch>,
 }
 
 impl Flat {
     fn new(name: &str) -> Self {
-        Self::at(test_dir(name))
+        let dir = test_dir(name);
+        let mut flat = Self::at(&dir);
+        flat._dir = Some(dir);
+        flat
     }
 
     /// The world of `dir`, made if it is not there.
-    fn at(dir: PathBuf) -> Self {
+    fn at(dir: impl AsRef<Path>) -> Self {
+        let dir = dir.as_ref();
         let plains = WORLDGEN_BIOME.registry.id("minecraft:plains").unwrap();
         let generator = flat_generator(&FlatSettings::default_with(plains));
-        let world = WorldDir::open(&dir).unwrap();
+        let world = WorldDir::open(dir).unwrap();
         let source = Arc::new(Source::new(&world, generator).unwrap());
         fs::create_dir_all(&source.folder).unwrap();
         let region = source.folder.join("r.0.0.mca");
-        Self { source, region }
+        Self {
+            source,
+            region,
+            _dir: None,
+        }
     }
 
     fn saver(&self) -> Saver {
@@ -174,7 +185,7 @@ fn only_changed_chunks_are_written_and_their_unknown_fields_survive() {
 #[test]
 fn a_changed_noise_chunk_is_saved_at_terrain_and_never_generated_again() {
     let dir = test_dir("save-noise");
-    let world = WorldDir::open(&dir).unwrap();
+    let world = WorldDir::open(&*dir).unwrap();
     let dimensions = crate::generator::dimensions("minecraft:normal", &Json::Null).unwrap();
     let Some(Tag::Compound(overworld)) = dimensions.get("minecraft:overworld") else {
         panic!("no overworld");
@@ -283,7 +294,7 @@ fn a_chunk_with_blocks_below_terrain_is_never_generated_over() {
     for (i, (status, retrogen, built)) in shapes.into_iter().enumerate() {
         for generator in 0..2 {
             let dir = test_dir(&format!("save-retrogen-{i}-{generator}"));
-            let world = WorldDir::open(&dir).unwrap();
+            let world = WorldDir::open(&*dir).unwrap();
             let source = sources(&world)[generator].clone();
             fs::create_dir_all(&source.folder).unwrap();
             let empty = Chunk::new(

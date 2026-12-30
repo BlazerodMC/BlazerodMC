@@ -270,6 +270,28 @@ fn an_observer_copied_in_its_pulse_ends_it() {
 }
 
 #[test]
+fn a_block_copied_or_moved_on_its_way_arrives() {
+    for how in ["", " strict", " replace move"] {
+        let mut game = flat();
+        lines(
+            &mut game,
+            &[
+                "setblock 2 -60 2 piston[facing=east]",
+                "setblock 3 -60 2 stone",
+                "setblock 1 -60 2 redstone_block",
+            ],
+        );
+        game.tick();
+        assert_eq!(name(&game, [4, Y, 2]), "minecraft:moving_piston");
+        run(&mut game, &format!("clone 4 -60 2 4 -60 2 14 -60 2{how}"));
+        for _ in 0..3 {
+            game.tick();
+        }
+        assert_eq!(name(&game, [14, Y, 2]), "minecraft:stone", "{how}");
+    }
+}
+
+#[test]
 fn the_limit_of_blocks_bounds_the_box() {
     let mut game = flat();
     lines(

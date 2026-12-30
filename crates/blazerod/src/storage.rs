@@ -13,6 +13,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use blazerod_game::game::{LEVELS, OVERWORLD};
+use blazerod_game::map::{COUNTER, file_id};
 use blazerod_game::player::{JoinRules, Player};
 use blazerod_game::spawn::find_spawn;
 use blazerod_protocol::Identifier;
@@ -69,6 +70,8 @@ enum Job {
         reply: oneshot::Sender<Prepared>,
     },
     Save(Save),
+    /// The file of a map.
+    Map(i32),
     /// Tries what could not be written once more, then says whether everything is on disk.
     Flush(mpsc::Sender<bool>),
     /// Dropped once the jobs before it are done.
@@ -91,6 +94,8 @@ enum Save {
     Border(Tag),
     Weather(Tag),
     GameRules(Tag),
+    /// The map `id`, or without one the counter of their ids.
+    Map(Option<i32>, Tag),
 }
 
 /// What a write replaces.
@@ -103,6 +108,7 @@ enum Key {
     Border,
     Weather,
     GameRules,
+    Map(Option<i32>),
 }
 
 impl Save {
@@ -115,6 +121,7 @@ impl Save {
             Self::Border(_) => Key::Border,
             Self::Weather(_) => Key::Weather,
             Self::GameRules(_) => Key::GameRules,
+            Self::Map(id, _) => Key::Map(*id),
         }
     }
 
@@ -127,6 +134,8 @@ impl Save {
             Self::Border(_) => "the world border".to_owned(),
             Self::Weather(_) => "the weather".to_owned(),
             Self::GameRules(_) => "the game rules".to_owned(),
+            Self::Map(Some(id), _) => format!("map {id}"),
+            Self::Map(None, _) => "the map ids".to_owned(),
         }
     }
 
@@ -139,8 +148,23 @@ impl Save {
             Self::Border(data) => dir.save_saved_data(Some(OVERWORLD), WORLD_BORDER, data.clone()),
             Self::Weather(data) => dir.save_saved_data(None, WEATHER, data.clone()),
             Self::GameRules(data) => dir.save_saved_data(None, GAME_RULES, data.clone()),
+            Self::Map(id, data) => dir.save_saved_data(None, &map_file(*id), data.clone()),
         }
     }
+}
+
+fn map_file(id: Option<i32>) -> String {
+    id.map_or_else(|| COUNTER.to_owned(), file_id)
+}
+
+/// The data of the file of a map, or `None` if there is none which can be read. Such a file
+/// is left as it is.
+fn read_map(dir: &WorldDir, id: i32) -> Option<Tag> {
+    dir.load_saved_data(None, &file_id(id))
+        .unwrap_or_else(|error| {
+            log::error!("Failed to load map {id}: {error}");
+            None
+        })
 }
 
 /// A player without a position, to be given one around `around`.
@@ -223,6 +247,8 @@ pub struct Storage {
     thread: JoinHandle<()>,
     /// The thread which searches the spawns. It ends once `thread` has.
     searcher: JoinHandle<()>,
+    /// The maps read, by id.
+    maps: mpsc::Receiver<(i32, Option<Tag>)>,
     #[cfg(test)]
     pub searches: Searches,
     #[cfg(test)]
@@ -240,6 +266,7 @@ impl Storage {
 
     fn timed(arrivals: Arrivals, retry: Duration, last_wait: Duration) -> io::Result<Self> {
         let (jobs, queue) = mpsc::channel();
+        let (read_maps, maps) = mpsc::channel();
         let dir = arrivals.dir.clone();
         #[cfg(test)]
         let faults = Faults::default();
@@ -261,6 +288,7 @@ impl Storage {
             queue,
             arrivals,
             to_search,
+            read_maps,
             unwritten: HashMap::new(),
             retry,
             last_wait,
@@ -274,6 +302,7 @@ impl Storage {
             jobs,
             thread,
             searcher,
+            maps,
             #[cfg(test)]
             searches,
             #[cfg(test)]
@@ -336,6 +365,19 @@ impl Storage {
 
     pub fn save_game_rules(&self, data: Tag) {
         self.write(Save::GameRules(data));
+    }
+
+    pub fn save_map(&self, id: Option<i32>, data: Tag) {
+        self.write(Save::Map(id, data));
+    }
+
+    /// Asks for the file of the map `id`, answered in [`Storage::maps_read`].
+    pub fn load_map(&self, id: i32) {
+        let _ = self.jobs.send(Job::Map(id));
+    }
+
+    pub fn maps_read(&self) -> impl Iterator<Item = (i32, Option<Tag>)> {
+        self.maps.try_iter()
     }
 
     /// Hands `save` to the thread, or writes it here once that is gone: the server is then
@@ -414,6 +456,7 @@ struct Files {
     queue: mpsc::Receiver<Job>,
     arrivals: Arc<Arrivals>,
     to_search: mpsc::SyncSender<Search>,
+    read_maps: mpsc::Sender<(i32, Option<Tag>)>,
     /// What the disk has refused. A player back meanwhile is read from here.
     unwritten: HashMap<Key, Save>,
     retry: Duration,
@@ -477,6 +520,19 @@ impl Files {
                 }
             }
             Job::Save(save) => self.attempt(save, false),
+            Job::Map(id) => {
+                // What the disk has refused is newer than the file.
+                let data = match self.unwritten.get(&Key::Map(Some(id))) {
+                    Some(Save::Map(_, data)) => Some(data.clone()),
+                    _ => catch_unwind(AssertUnwindSafe(|| read_map(&self.arrivals.dir, id)))
+                        .unwrap_or_else(|_| {
+                            log::error!("Failed to load map {id}: reading it panicked");
+                            None
+                        }),
+                };
+                // The server may be stopping.
+                let _ = self.read_maps.send((id, data));
+            }
             Job::Flush(done) => {
                 self.retry();
                 let _ = done.send(self.unwritten.is_empty());
@@ -525,6 +581,7 @@ impl Files {
             Key::Border => "border",
             Key::Weather => "weather",
             Key::GameRules => "game rules",
+            Key::Map(_) => "map",
         };
         let written = catch_unwind(AssertUnwindSafe(|| {
             self.fault(kind);

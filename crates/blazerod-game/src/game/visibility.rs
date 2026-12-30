@@ -96,6 +96,13 @@ fn state(player: &Player, head_yaw: f32, velocity: [f64; 3], pushed: bool) -> St
 }
 
 impl Body {
+    /// `setDeltaMovement` for a push: a velocity which is not finite is not taken.
+    pub(super) fn push_to(&mut self, velocity: [f64; 3]) {
+        if velocity.iter().all(|v| v.is_finite()) {
+            self.velocity = velocity;
+        }
+    }
+
     pub(super) fn new(
         id: i32,
         player: &Player,

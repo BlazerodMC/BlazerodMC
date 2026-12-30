@@ -29,7 +29,7 @@
 | BLK-0025 | Block `BrewingStandBlock`: brewing_stand | world/level/block/BrewingStandBlock.java | #56 | wip | #813 | `game::furnaces::brewing_tests::a_stand_brews_where_it_stands_and_shows_its_bottles` |
 | BLK-0026 | Block `BrittleIceBlock`: brittle_ice | world/level/block/BrittleIceBlock.java | #56 | todo | | |
 | BLK-0027 | Block `BrushableBlock`: suspicious_sand, suspicious_gravel | world/level/block/BrushableBlock.java | #56 | todo | | |
-| BLK-0028 | Block `BubbleColumnBlock`: bubble_column | world/level/block/BubbleColumnBlock.java | #56 | todo | | |
+| BLK-0028 | Block `BubbleColumnBlock`: bubble_column | world/level/block/BubbleColumnBlock.java | #56 | wip | | `post_processing::tests::a_column_rises_when_water_comes_and_falls_with_its_floor` |
 | BLK-0029 | Block `BuddingAmethystBlock`: budding_amethyst | world/level/block/BuddingAmethystBlock.java | #56 | todo | | |
 | BLK-0030 | Block `BushBlock`: bush, red_shrub | world/level/block/BushBlock.java | #56 | wip | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0031 | Block `ButtonBlock`: stone_button, oak_button, spruce_button, birch_button, jungle_button, acacia_button (+9) | world/level/block/ButtonBlock.java | #56 | todo | | |
@@ -104,7 +104,7 @@
 | BLK-0100 | Block `GlazedTerracottaBlock`: white_glazed_terracotta, orange_glazed_terracotta, magenta_glazed_terracotta, light_blue_glazed_terracotta, yellow_glazed_terracotta, lime_glazed_terracotta (+10) | world/level/block/GlazedTerracottaBlock.java | #59 | todo | | |
 | BLK-0101 | Block `GlowLichenBlock`: glow_lichen | world/level/block/GlowLichenBlock.java | #59 | todo | | |
 | BLK-0102 | Block `GrassBlock`: grass_block | world/level/block/GrassBlock.java | #59 | wip | #556 | growing_blocks_tick_at_random_as_vanilla_does |
-| BLK-0103 | Block `GrindstoneBlock`: grindstone | world/level/block/GrindstoneBlock.java | #59 | todo | | |
+| BLK-0103 | Block `GrindstoneBlock`: grindstone | world/level/block/GrindstoneBlock.java | #59 | done | #890 | a_grindstone_is_placed_on_every_face_and_needs_no_support, a_right_click_opens_the_grindstone |
 | BLK-0104 | Block `HalfTransparentBlock`: blue_ice | world/level/block/HalfTransparentBlock.java | #59 | todo | | |
 | BLK-0105 | Block `HangingMossBlock`: pale_hanging_moss | world/level/block/HangingMossBlock.java | #59 | todo | | |
 | BLK-0106 | Block `HangingRootsBlock`: hanging_roots | world/level/block/HangingRootsBlock.java | #59 | todo | | |
@@ -270,9 +270,9 @@
 | BLK-0266 | Block `WitherSkullBlock`: wither_skeleton_skull | world/level/block/WitherSkullBlock.java | #66 | todo | | |
 | BLK-0267 | Block `WitherWallSkullBlock`: wither_skeleton_wall_skull | world/level/block/WitherWallSkullBlock.java | #66 | todo | | |
 | BLK-0268 | Block `WoolCarpetBlock`: white_carpet, orange_carpet, magenta_carpet, light_blue_carpet, yellow_carpet, lime_carpet (+10) | world/level/block/WoolCarpetBlock.java | #66 | todo | | |
-| BLK-0269 | Block `MovingPistonBlock`: moving_piston | world/level/block/piston/MovingPistonBlock.java | #66 | todo | | |
-| BLK-0270 | Block `PistonBaseBlock`: sticky_piston, piston | world/level/block/piston/PistonBaseBlock.java | #66 | todo | | |
-| BLK-0271 | Block `PistonHeadBlock`: piston_head | world/level/block/piston/PistonHeadBlock.java | #66 | todo | | |
+| BLK-0269 | Block `MovingPistonBlock`: moving_piston | world/level/block/piston/MovingPistonBlock.java | #66 | done | #862 | block::redstone::tests::pistons::pistons_as_in_vanilla |
+| BLK-0270 | Block `PistonBaseBlock`: sticky_piston, piston | world/level/block/piston/PistonBaseBlock.java | #66 | done | #862 | block::redstone::tests::pistons::pistons_as_in_vanilla |
+| BLK-0271 | Block `PistonHeadBlock`: piston_head | world/level/block/piston/PistonHeadBlock.java | #66 | done | #862 | block::redstone::tests::pistons::pistons_as_in_vanilla |
 | BLK-0272 | Block entity `banner` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0273 | Block entity `barrel` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0274 | Block entity `beacon` | reports/registries.json (block_entity_type) | #182 | todo | | |
@@ -306,7 +306,7 @@
 | BLK-0302 | Block entity `jukebox` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0303 | Block entity `lectern` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0304 | Block entity `mob_spawner` | reports/registries.json (block_entity_type) | #183 | todo | | |
-| BLK-0305 | Block entity `piston` | reports/registries.json (block_entity_type) | #183 | todo | | |
+| BLK-0305 | Block entity `piston` | reports/registries.json (block_entity_type) | #183 | done | #862 | block::redstone::tests::pistons::pistons_as_in_vanilla |
 | BLK-0306 | Block entity `potent_sulfur` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0307 | Block entity `sculk_catalyst` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0308 | Block entity `sculk_sensor` | reports/registries.json (block_entity_type) | #183 | todo | | |
@@ -327,7 +327,7 @@
 | BLK-0323 | Internal order of a placement: section, heightmaps, light, removal of the block entity, affectNeighborsAfterRemoval, onPlace, new block entity | world/level/chunk/LevelChunk.java setBlockState | #116 | todo | | |
 | BLK-0324 | Destruction: particles, drops, replacement by the fluid present, game event | world/level/Level.java destroyBlock | #112 | todo | | |
 | BLK-0325 | Block turned to air by a shape update: destroyed with drops according to the suppression flag | world/level/block/Block.java updateOrDestroy | #56 | todo | | |
-| BLK-0326 | Post-processing on becoming a full chunk: deferred fluid ticks and shape updates | world/level/chunk/LevelChunk.java postProcessGeneration | #116 | todo | | |
+| BLK-0326 | Post-processing on becoming a full chunk: deferred fluid ticks and shape updates | world/level/chunk/LevelChunk.java postProcessGeneration | #116 | done | | `post_processing::tests` |
 | BLK-0327 | Cauldrons filled by rain or snow | world/level/block/CauldronBlock.java handlePrecipitation | #113 | done | #672 | cauldrons_fill_with_what_falls |
 | BLK-0328 | Block events sent to the server and executed after the chunk tick | world/level/Level.java blockEvent | #112 | done | #539 | `block_events_are_told_after_the_block_changes` |
 | BLK-0329 | Block event ignored if the block changed, postponed outside the ticked area, broadcast within 64 blocks on success | server/level/ServerLevel.java runBlockEvents | #111 | done | #539 | `a_block_event_is_told_within_64_blocks_while_the_block_is_there`, `a_block_event_waits_for_its_chunk_to_tick` |
@@ -356,10 +356,10 @@
 | BLK-0352 | Portal destroyed if the frame is broken | world/level/block/NetherPortalBlock.java updateShape | #115 | todo | | |
 | BLK-0353 | Pattern of the 12 frames with eyes of the End portal | world/level/block/EndPortalFrameBlock.java getOrCreatePortalShape | #114 | todo | | |
 | BLK-0354 | Placing the eyes and activating the End portal | world/item/EnderEyeItem.java useOn | #111 | todo | | |
-| BLK-0355 | Maps: decorations of players and item frames | world/level/saveddata/maps/MapItemSavedData.java tickCarriedBy | #116 | todo | | |
-| BLK-0356 | Maps: incremental sending of pixels and decorations | world/level/saveddata/maps/MapItemSavedData.java getUpdatePacket | #116 | todo | | |
+| BLK-0355 | Maps: decorations of players and item frames | world/level/saveddata/maps/MapItemSavedData.java tickCarriedBy | #116 | wip | #873 | `game::maps::tests::markers_stand_where_vanilla_puts_them` |
+| BLK-0356 | Maps: incremental sending of pixels and decorations | world/level/saveddata/maps/MapItemSavedData.java getUpdatePacket | #116 | done | #873 | `game::maps::tests::a_map_in_hand_is_drawn_and_sent` |
 | BLK-0357 | Maps: banner markers | world/level/saveddata/maps/MapItemSavedData.java toggleBanner | #116 | todo | | |
-| BLK-0358 | Maps: drawing the terrain around the holder | world/item/MapItem.java update | #111 | todo | | |
+| BLK-0358 | Maps: drawing the terrain around the holder | world/item/MapItem.java update | #111 | done | #859, #873 | `map::tests::maps_are_drawn_as_vanilla_draws_them` |
 | BLK-0359 | Trial vault: states depending on player proximity | world/level/block/entity/vault/VaultState.java tickAndGetNext | #185 | todo | | |
 | BLK-0360 | Vault: key, per-player loot, a single reward | world/level/block/entity/vault/VaultBlockEntity.java tryInsertKey | #185 | todo | | |
 | BLK-0361 | Block entity: full NBT and identifier | world/level/block/entity/BlockEntity.java saveWithFullMetadata | #184 | todo | | |
