@@ -168,6 +168,26 @@ impl Store {
             })
     }
 
+    /// Those the blocks from `from` to `to` hold.
+    fn lists(&self, from: [i32; 3], to: [i32; 3]) -> impl Iterator<Item = &Vec<usize>> {
+        (from[0]..=to[0]).flat_map(move |x| {
+            (from[1]..=to[1]).flat_map(move |y| {
+                let row = (from[2]..=to[2]).map(move |z| [x, y, z]);
+                row.filter_map(|block| self.blocks.cells.get(&block))
+            })
+        })
+    }
+
+    /// Whether the list of a section, already in order, is the walk to take from `low` to
+    /// `high`: it is short, or the blocks there hold a good part of it, as in a pile.
+    fn walks_list(&self, low: [i32; 3], high: [i32; 3], section: [i32; 3], group: &Group) -> bool {
+        let (from, to, blocks) = part(low, high, section);
+        let listed = group.members.len();
+        !self.blocks.kept
+            || listed <= blocks
+            || self.lists(from, to).map(Vec::len).sum::<usize>() > listed / 8
+    }
+
     /// [`Store::find`] of the items of the key `only.0` which stand from `low` to `high`, both
     /// blocks included, in sections where one has a count of `only.1` or less.
     pub(crate) fn find_in_blocks(
@@ -178,51 +198,37 @@ impl Store {
         keep: impl Fn(usize, &Entity) -> bool,
         found: &mut Vec<usize>,
     ) {
-        // The blocks are read only for a list longer than the blocks to look in.
+        // What moved is filed only for a search which reads the blocks. They may be out of
+        // date for this choice: the list of a section gives the same, only more slowly.
         if !self.blocks.moved.is_empty()
             && self
                 .sections_with(low, high, only)
-                .any(|(section, group)| group.members.len() > part(low, high, section).2)
+                .any(|(section, group)| !self.walks_list(low, high, section, group))
         {
             self.file_moved();
         }
         let store: &Store = self;
-        let kept = |&at: &usize| {
-            let entry = &store.entries[at];
-            entry.key == only.0 && keep(at, &entry.entity)
-        };
+        let kept = |&at: &usize| keep(at, &store.entries[at].entity);
         #[cfg(test)]
         let mut looked = 0;
         for (section, group) in store.sections_with(low, high, only) {
-            let (from, to, blocks) = part(low, high, section);
-            // The list of the section, already in order, is the walk to take when it is
-            // short, or when the blocks hold a good part of it, as in a pile.
-            let listed = group.members.len();
-            let in_blocks = || {
-                (from[0]..=to[0]).flat_map(move |x| {
-                    (from[1]..=to[1]).flat_map(move |y| {
-                        let row = (from[2]..=to[2]).map(move |z| [x, y, z]);
-                        row.filter_map(|block| store.blocks.cells.get(&block))
-                    })
-                })
-            };
-            if !store.blocks.kept
-                || listed <= blocks
-                || in_blocks().map(Vec::len).sum::<usize>() > listed / 8
-            {
+            if store.walks_list(low, high, section, group) {
                 #[cfg(test)]
                 {
-                    looked += listed;
+                    looked += group.members.len();
                 }
                 found.extend(group.members.iter().copied().filter(kept));
                 continue;
             }
+            let (from, to, _) = part(low, high, section);
             #[cfg(test)]
             {
-                looked += in_blocks().map(Vec::len).sum::<usize>();
+                looked += store.lists(from, to).map(Vec::len).sum::<usize>();
             }
             let start = found.len();
-            let near = in_blocks().flatten().copied();
+            let near = store.lists(from, to).flatten().copied();
+            // A block holds the items of every key; a list of a section, those of one.
+            let near = near.filter(|&at| store.entries[at].key == only.0);
             found.extend(near.filter(kept));
             // By arrival, as the list of the section has them.
             found[start..].sort_unstable_by_key(|&at| store.entries[at].arrival);

@@ -184,6 +184,17 @@ fn falling_items_bench() {
     );
 }
 
+/// One item of `kind`, which merges with none of another `at`.
+fn distinct(kind: Item, at: i32) -> Stack {
+    let mut data = Compound::new();
+    data.insert("at", Tag::Int(at));
+    let mut components = Compound::new();
+    components.insert("minecraft:custom_data", Tag::Compound(data));
+    let mut raw = Compound::new();
+    raw.insert("components", Tag::Compound(components));
+    Stack::new(kind, 1, raw)
+}
+
 /// #460: stacks which differ by their components, in one block, all of which look for each other.
 #[test]
 #[ignore = "a measurement"]
@@ -195,13 +206,7 @@ fn distinct_stacks_in_one_block_bench() {
     }
     let stone = Item::from_name("minecraft:stone").unwrap();
     for at in 0..10_000 {
-        let mut data = Compound::new();
-        data.insert("at", Tag::Int(at));
-        let mut components = Compound::new();
-        components.insert("minecraft:custom_data", Tag::Compound(data));
-        let mut raw = Compound::new();
-        raw.insert("components", Tag::Compound(components));
-        game.spawn_item([0.5, -60.0, 0.5], Stack::new(stone, 1, raw));
+        game.spawn_item([0.5, -60.0, 0.5], distinct(stone, at));
     }
     let worst = (0..40).map(|_| {
         let start = Instant::now();
@@ -216,7 +221,8 @@ fn distinct_stacks_in_one_block_bench() {
 }
 
 /// A pile of full stacks, which merge with nothing, resting at one point then falling; alone,
-/// then with 50 single ones among them, which look for each other as they fall.
+/// then with 50 single ones among them, which differ by their components: they look for a
+/// neighbour as they fall, and find none.
 #[test]
 #[ignore = "a measurement"]
 fn falling_pile_bench() {
@@ -229,8 +235,11 @@ fn falling_pile_bench() {
         }
         let stone = Item::from_name("minecraft:stone").unwrap();
         for at in 0..full + single {
-            let count = if at < full { 64 } else { 1 };
-            let stack = Stack::new(stone, count, Compound::new());
+            let stack = if at < full {
+                Stack::new(stone, 64, Compound::new())
+            } else {
+                distinct(stone, at)
+            };
             let id = game.spawn_item([0.5, 40.0, 0.5], stack);
             let item = game.entities.store.get_mut::<ItemEntity>(id).unwrap();
             item.velocity = [0.0; 3];

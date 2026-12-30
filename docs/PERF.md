@@ -1073,7 +1073,7 @@ A square of flat chunks, one decoration of 3x3 chunks per inner chunk, handed ov
 
 ### Thousands of items falling at once (#818)
 
-`/fill` breaks 32 by 32 by 32 blocks of dirt: 32,768 items, 3,762 left 40 ticks later, one player, in process (no network). Profile first, with temporary timers around each part of the entity tick (one run, machine in use, so only the shares count):
+`/fill` breaks 32 by 32 by 32 blocks of dirt: 32,768 items, 3,762 left 40 ticks later, one player, in process (no network). A tick here is `tick_entities` alone. Profile first, with temporary timers around each part of it (one run, machine in use, so only the shares count):
 
 | Part of the 40 ticks (5.47 s) | Time |
 |---|---|
@@ -1084,13 +1084,19 @@ A square of flat chunks, one decoration of 3x3 chunks per inner chunk, handed ov
 
 A search walked every item of the same kind in the 16 by 16 by 16 sections around it: 96,508 searches walked 198 million items to list 39,704. From 256 items on (down to 128) they are now also kept by block (`entities/by_block.rs`), and a search looks in the blocks around it, unless these hold a good part of the section, whose list is then the shorter walk. It lists the same items in the same order.
 
-`release`, one `slot.py quiet` run (processor 12 % busy before, 10 % after), before and after alternated. Median and range of 5 runs (3 for the pile). Commands: `cargo test --release -p blazerod-game --lib falling_items -- --ignored --nocapture` and the same with `distinct_stacks`.
+Keeping the blocks must not cost a pile which falls together: all its items leave the same blocks in the same ticks. A first version took each out of the list of its block by walking it, and 20,000 full stacks falling from one point went from 0.35 to 1.7 s for the 40 ticks. Each item now knows its place in that list. Two ways of following the moves were measured (3 alternated runs, medians, 40 ticks of the pile of 20,000): at once, 383 ms; only noted, and filed when a search reads the blocks, 356 ms; `main`, 343 ms. The second was kept. Full stacks look for no neighbour, so such a pile is never filed.
+
+`release`, `main` at `3c4d4211` against this change, one `slot.py quiet` run (processor 5 % busy before, 7 % after), before and after alternated, median and range of 7 runs. Commands: `cargo test --release -p blazerod-game --lib falling_items -- --ignored --nocapture`, and the same with `falling_pile` and `distinct_stacks`.
 
 | Case | Before | After |
 |---|---|---|
-| 32,768 items, worst of 40 ticks | 356 ms (295 to 406) | 43 ms (43 to 55) |
-| Same, the 40 ticks in all | 2.93 s (2.60 to 3.32) | 0.61 s (0.59 to 0.67) |
-| 100 items, mean tick of the 40 (200 drops in a run) | 34 µs (33 to 34) | 34 µs (33 to 36), within noise |
-| 10,000 stacks with distinct components in one block (#460), worst tick | 1.81 s (1.79 to 2.09) | 1.78 s (1.78 to 2.04), within noise |
+| 32,768 items, worst of 40 ticks | 302 ms (288 to 370) | 43 ms (41 to 56) |
+| Same, the 40 ticks in all | 2.66 s (2.52 to 2.89) | 0.61 s (0.59 to 0.63) |
+| 100 items, mean tick of the 40 (200 drops in a run) | 32 us (30 to 33) | 32 us (31 to 34), within noise |
+| 2,000 full stacks falling from one point, the 40 ticks | 25 ms (21 to 28) | 24 ms (23 to 25), within noise |
+| 10,000 | 152 ms (141 to 196) | 150 ms (145 to 159), within noise |
+| 20,000 | 362 ms (346 to 418) | 354 ms (343 to 375), within noise |
+| 20,000 and 50 single ones which merge with nothing | 459 ms (439 to 603) | 481 ms (437 to 483), within noise |
+| 10,000 stacks with distinct components in one block (#460), worst tick | 1.67 s (1.58 to 1.79) | 1.68 s (1.62 to 1.85), within noise |
 
-The packets sent and the items left (place, velocity, count, age) are the same before and after, by a digest the benchmark prints. One run of five had a tick of 55 ms: what is left of the worst tick is the first one, where all the items move at once. The pile of #460 is not helped: its stacks all stand in the same blocks.
+The packets sent and the items left (place, velocity, count, age) of the two `/fill` cases are the same before and after, by a digest the benchmark prints. One run of seven had a tick of 56 ms: what is left of the worst tick is the first one, where all the items move at once. The pile of #460 is not helped: its stacks all stand in the same blocks.
