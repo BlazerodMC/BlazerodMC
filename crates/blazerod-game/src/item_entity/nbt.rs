@@ -67,7 +67,7 @@ impl ItemEntity {
     /// Puts the list of `Tags` in what will be saved.
     pub(crate) fn set_tags(&mut self, tags: Tag) {
         let saved = self.saved.get_or_insert_with(|| Box::new(fresh()));
-        saved.insert("Tags", tags);
+        crate::player::put_tags(saved, tags);
     }
 
     /// The entry of the entity list of its chunk.

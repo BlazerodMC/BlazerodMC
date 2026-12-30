@@ -179,7 +179,7 @@ fn hide_online_players_keeps_the_count_and_drops_the_names() {
 }
 
 /// Runs to its end in a new directory, without any file.
-fn run_once(name: &str, args: &[&str]) -> (std::path::PathBuf, std::process::Output) {
+fn run_once(name: &str, args: &[&str]) -> (common::Scratch, std::process::Output) {
     let dir = common::temp_dir(name);
     let output = common::blazerod()
         .args(args)

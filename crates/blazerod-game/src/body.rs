@@ -167,6 +167,19 @@ impl Body {
         if out.applies { out.movement[1] } else { 0.0 }
     }
 
+    /// `Entity.move` by a piston: the body goes as far as the blocks let it, its velocity left
+    /// as it is.
+    pub(crate) fn shove(&mut self, world: &impl BlockView, collider: &mut Collider, by: [f64; 3]) {
+        let step = if self.living { STEP } else { 0.0 };
+        let (mover, bounds) = (self.mover(), self.bounds());
+        let out = collider.movement(world, mover, bounds, by, self.on_ground, step);
+        if out.applies {
+            self.position = [0, 1, 2].map(|a| self.position[a] + out.movement[a]);
+        }
+        self.on_ground = out.collision_below;
+        self.find_support(world, collider, out.movement);
+    }
+
     /// `checkSupportingBlock`.
     fn find_support(&mut self, world: &impl BlockView, collider: &mut Collider, by: [f64; 3]) {
         if !self.on_ground {

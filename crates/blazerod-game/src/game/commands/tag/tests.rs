@@ -6,6 +6,7 @@ use crate::game::commands::CommandRules;
 use crate::game::movement::tests::{arrive, world};
 use crate::game::{Game, Input, Out};
 use crate::item_entity::ItemEntity;
+use crate::mob::Mob;
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
     game.run_console(line, true).lines
@@ -55,6 +56,10 @@ fn tags_are_added_listed_and_removed_on_players_and_creatures() {
         "commands.tag.list.multiple.empty",
         &["0"],
     );
+    // Nothing is left in the files, not even an empty list.
+    assert!(game.players[&id].player.tags().is_none());
+    run(&mut game, "tag @e remove herd");
+    assert!(game.mobs().iter().all(|cow| cow.tag("Tags").is_none()));
 }
 
 #[test]
@@ -108,8 +113,10 @@ fn a_new_item_is_saved_whole_when_it_is_tagged() {
     let stack = crate::crafting::stack(blazerod_data::Item::STONE, 1, None);
     let mut item = ItemEntity::new(1, 1, [0.0; 3], [0.0; 3], stack);
     let untouched = item.save().len();
-    item.set_tags(Tag::List(Vec::new()));
+    item.set_tags(Tag::List(vec![Tag::String("loot".into())]));
     assert_eq!(item.save().len(), untouched + 1);
+    item.set_tags(Tag::List(Vec::new()));
+    assert_eq!(item.save().len(), untouched);
 }
 
 #[test]
@@ -144,7 +151,8 @@ fn an_item_is_tagged_and_saved_with_what_a_new_one_holds() {
     let saved = item.save();
     assert!(matches!(saved.get("Tags"), Some(Tag::List(list)) if list.len() == 1));
     bare.set_tags(Tag::List(Vec::new()));
-    assert_eq!(bare.save().len(), saved.len());
+    assert!(bare.save().get("Tags").is_none());
+    assert_eq!(bare.save().len(), saved.len() - 1);
 }
 
 #[test]
@@ -185,6 +193,22 @@ fn the_other_operators_are_told_of_changes_only() {
     assert_eq!(told("tag @e[type=cow] add herd"), 1);
     assert_eq!(told("tag @e[type=cow] remove herd"), 1);
     assert_eq!(told("tag @e[type=cow] list"), 0);
+}
+
+/// A list which a file or `/summon` gave is read no further than the limit.
+#[test]
+fn a_creature_with_more_than_1024_tags_is_not_found_by_the_last() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    run(&mut game, "summon cow 3 -60 3");
+    let cow = game.mobs().iter().next().expect("a cow").id;
+    let many = (0..1025).map(|n| Tag::String(format!("t{n}").as_str().into()));
+    let cow = game.entities.store.get_mut::<Mob>(cow).unwrap();
+    cow.set_tags(Tag::List(many.collect()));
+    let none = "argument.entity.notfound.entity";
+    check(&mut game, "tag @e[tag=t1024] add x", none, &[]);
+    let line = "tag @e[type=cow,tag=t1023] remove t0";
+    let removed = "commands.tag.remove.success.single";
+    check(&mut game, line, removed, &["t0", "Cow"]);
 }
 
 #[test]

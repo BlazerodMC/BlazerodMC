@@ -252,7 +252,7 @@ fn a_layer_height_java_cannot_convert_creates_nothing() {
 }
 
 /// Leaves a stored world without its `level.dat`, as a copy that lost it.
-fn without_level(name: &str) -> (std::path::PathBuf, std::path::PathBuf) {
+fn without_level(name: &str) -> (crate::scratch::Scratch, std::path::PathBuf) {
     let dir = test_dir(name);
     drop(open_flat(&dir, "level-seed=123456").unwrap());
     std::fs::remove_file(dir.join("level.dat")).unwrap();

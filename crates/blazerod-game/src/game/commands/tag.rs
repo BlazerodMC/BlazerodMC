@@ -56,12 +56,17 @@ fn strings(tags: Option<&Tag>) -> impl Iterator<Item = &JavaString> {
     })
 }
 
+/// Whether `tag` is `name`, without making a string of it.
+fn is(tag: &JavaString, name: &str) -> bool {
+    tag.units().eq(name.encode_utf16())
+}
+
 /// What `tag=name` asks: the tag, or with no name that there is none.
 pub(super) fn tagged(tags: Option<&Tag>, name: &str) -> bool {
     let mut tags = strings(tags);
     match name {
         "" => tags.next().is_none(),
-        name => tags.any(|tag| tag.to_string_lossy() == name),
+        name => tags.any(|tag| is(tag, name)),
     }
 }
 
@@ -121,12 +126,12 @@ impl Game {
     /// Adds or removes `name` on `id`; whether that changed anything.
     fn change_tag(&mut self, id: i32, name: &str, add: bool) -> bool {
         let tags = self.entity_tags(id);
-        let has = strings(tags).any(|tag| tag.to_string_lossy() == name);
+        let has = strings(tags).any(|tag| is(tag, name));
         if has == add || add && strings(tags).count() >= MOST {
             return false;
         }
         let mut list: Vec<Tag> = strings(tags)
-            .filter(|tag| add || tag.to_string_lossy() != name)
+            .filter(|tag| add || !is(tag, name))
             .map(|tag| Tag::String(tag.clone()))
             .collect();
         if add {
@@ -136,7 +141,7 @@ impl Game {
         if let Some(playing) = self.players.get_mut(&id) {
             playing.player.set_tags(list);
         } else if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
-            mob.set_tag("Tags", list);
+            mob.set_tags(list);
         } else if let Some(item) = self.entities.store.get_mut::<ItemEntity>(id) {
             item.set_tags(list);
         }

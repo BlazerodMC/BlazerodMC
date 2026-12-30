@@ -1,5 +1,9 @@
 //! The terrain around the holder of a map (`MapItem.update`): a sixteenth of the columns in
-//! sight at each call.
+//! sight at each call. What a column of blocks looks like from above is kept until a block of
+//! it changes, so deep water is walked down once, not at every call.
+
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use blazerod_data::{Block, BlockState, Fluid};
 use blazerod_world::{ChunkPos, chunk::Chunk, heightmap::HeightmapType};
@@ -34,7 +38,7 @@ impl Changed {
 }
 
 /// Where the map is drawn from.
-pub struct Level<'a, F: Fn(ChunkPos) -> Option<&'a Chunk>> {
+pub struct Level<'a, F: Fn(ChunkPos) -> Option<(&'a Chunk, &'a Surface)>> {
     /// The loaded chunks: what is in none is left as it is.
     pub chunk: F,
     /// Under a roof (the Nether), a map shows noise, half as far.
@@ -45,7 +49,7 @@ pub struct Level<'a, F: Fn(ChunkPos) -> Option<&'a Chunk>> {
 /// the map. `step` is counted for each holder, from 1.
 pub fn draw<'a>(
     map: &mut MapData,
-    level: &Level<'a, impl Fn(ChunkPos) -> Option<&'a Chunk>>,
+    level: &Level<'a, impl Fn(ChunkPos) -> Option<(&'a Chunk, &'a Surface)>>,
     [x, z]: [f64; 2],
     step: u32,
 ) -> Option<Changed> {
@@ -58,6 +62,8 @@ pub fn draw<'a>(
     let radius = side / blocks / if level.ceiling { 2 } else { 1 };
     let mut changed = None;
     let mut again = false;
+    // Pixels which follow each other are mostly of one chunk.
+    let mut last = None;
     for column in px.saturating_sub(radius).saturating_add(1)..px.saturating_add(radius) {
         if column & (PHASES - 1) != (step as i32) & (PHASES - 1) && !again {
             continue;
@@ -81,13 +87,18 @@ pub fn draw<'a>(
                 x: wx >> 4,
                 z: wz >> 4,
             };
-            let Some(chunk) = (level.chunk)(pos) else {
+            let found = match last {
+                Some((at, found)) if at == pos => found,
+                _ => (level.chunk)(pos),
+            };
+            last = Some((pos, found));
+            let Some((chunk, surface)) = found else {
                 continue;
             };
             let area = if level.ceiling {
                 roof(wx, wz)
             } else {
-                survey(chunk, [wx, wz], blocks)
+                survey(chunk, surface, [wx, wz], blocks)
             };
             let checker = (column + row) & 1;
             let shade = if area.color == water() {
@@ -155,48 +166,20 @@ fn roof(x: i32, z: i32) -> Area {
     }
 }
 
-/// The `blocks` by `blocks` columns from `x`, `z`, read in one chunk.
-fn survey(chunk: &Chunk, [x, z]: [i32; 2], blocks: i32) -> Area {
+/// The `blocks` by `blocks` columns from `x`, `z`, of one chunk.
+fn survey(chunk: &Chunk, surface: &Surface, [x, z]: [i32; 2], blocks: i32) -> Area {
     let mut counts = [0u16; COLORS];
     let mut met = [0u8; COLORS];
     let mut kinds = 0;
     let mut height = 0.0;
     let mut water_depth = 0;
     let columns = f64::from(blocks * blocks);
-    let floor = chunk.min_y();
-    let surface = chunk.heightmap(HeightmapType::WorldSurface);
     for x in x..x + blocks {
         for z in z..z + blocks {
-            let free = surface.get((x & 15) as usize, (z & 15) as usize);
-            let mut y = floor + free as i32;
-            let state = if y <= floor {
-                Block::BEDROCK.default_state()
-            } else {
-                // Down to the first block which has a colour.
-                let mut state;
-                loop {
-                    y -= 1;
-                    state = chunk.block(x, y, z);
-                    if state.map_color() != 0 || y <= floor {
-                        break;
-                    }
-                }
-                if y > floor && state.fluid() != Fluid::EMPTY {
-                    let mut below = y - 1;
-                    loop {
-                        let under = chunk.block(x, below, z);
-                        below -= 1;
-                        water_depth += 1;
-                        if below <= floor || under.fluid() == Fluid::EMPTY {
-                            break;
-                        }
-                    }
-                    state = seen_through(state);
-                }
-                state
-            };
-            height += f64::from(y) / columns;
-            let color = usize::from(state.map_color()) % COLORS;
+            let column = surface.column(chunk, [x, z]);
+            height += f64::from(column.height) / columns;
+            water_depth += i32::from(column.water_depth);
+            let color = usize::from(column.color) % COLORS;
             if counts[color] == 0 {
                 met[kinds] = color as u8;
                 kinds += 1;
@@ -214,6 +197,115 @@ fn survey(chunk: &Chunk, [x, z]: [i32; 2], blocks: i32) -> Area {
         color,
         height,
         water_depth: water_depth / (blocks * blocks),
+    }
+}
+
+/// A column of blocks seen from above.
+#[derive(Debug, Clone, Copy)]
+struct Column {
+    color: u8,
+    height: i16,
+    water_depth: u16,
+}
+
+/// Set in an entry of [`Surface`] which has been worked out.
+const KNOWN: u64 = 1 << 63;
+
+impl Column {
+    fn pack(self) -> u64 {
+        KNOWN
+            | u64::from(self.color)
+            | u64::from(self.height.cast_unsigned()) << 8
+            | u64::from(self.water_depth) << 24
+    }
+
+    fn unpack(packed: u64) -> Self {
+        Self {
+            color: packed as u8,
+            height: ((packed >> 8) as u16).cast_signed(),
+            water_depth: (packed >> 24) as u16,
+        }
+    }
+
+    /// Down from the top of the column `x`, `z` of `chunk` to the first block which has a
+    /// colour, then through the fluid.
+    fn of(chunk: &Chunk, [x, z]: [i32; 2]) -> Self {
+        let floor = chunk.min_y();
+        let surface = chunk.heightmap(HeightmapType::WorldSurface);
+        let free = surface.get((x & 15) as usize, (z & 15) as usize);
+        let mut y = floor + free as i32;
+        let mut water_depth = 0;
+        let state = if y <= floor {
+            Block::BEDROCK.default_state()
+        } else {
+            let mut state;
+            loop {
+                y -= 1;
+                state = chunk.block(x, y, z);
+                if state.map_color() != 0 || y <= floor {
+                    break;
+                }
+            }
+            if y > floor && state.fluid() != Fluid::EMPTY {
+                let mut below = y - 1;
+                loop {
+                    let under = chunk.block(x, below, z);
+                    below -= 1;
+                    water_depth += 1;
+                    if below <= floor || under.fluid() == Fluid::EMPTY {
+                        break;
+                    }
+                }
+                state = seen_through(state);
+            }
+            state
+        };
+        Self {
+            color: state.map_color(),
+            height: y as i16,
+            water_depth,
+        }
+    }
+}
+
+/// What the columns of a chunk look like from above, worked out as maps ask. Nothing is held
+/// for a chunk no map is drawn from.
+#[derive(Debug, Default)]
+pub struct Surface(OnceLock<Box<[AtomicU64; 256]>>);
+
+impl Surface {
+    fn column(&self, chunk: &Chunk, at: [i32; 2]) -> Column {
+        let columns = self
+            .0
+            .get_or_init(|| Box::new(std::array::from_fn(|_| AtomicU64::new(0))));
+        let entry = &columns[((at[0] & 15) | (at[1] & 15) << 4) as usize];
+        // Two threads which both work it out write the same.
+        match entry.load(Ordering::Relaxed) {
+            0 => {
+                let column = Column::of(chunk, at);
+                entry.store(column.pack(), Ordering::Relaxed);
+                column
+            }
+            packed => Column::unpack(packed),
+        }
+    }
+
+    /// Forgets the column of a block which has changed.
+    pub fn forget(&mut self, x: i32, z: i32) {
+        if let Some(columns) = self.0.get_mut() {
+            *columns[((x & 15) | (z & 15) << 4) as usize].get_mut() = 0;
+        }
+    }
+}
+
+impl Clone for Surface {
+    fn clone(&self) -> Self {
+        let copy = Self::default();
+        if let Some(columns) = self.0.get() {
+            let entry = |at: usize| AtomicU64::new(columns[at].load(Ordering::Relaxed));
+            let _ = copy.0.set(Box::new(std::array::from_fn(entry)));
+        }
+        copy
     }
 }
 
