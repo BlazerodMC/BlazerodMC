@@ -135,6 +135,7 @@ impl Mob {
         mob.velocity = motion(data.get("Motion"));
         [mob.yaw, mob.pitch] = rotation(data.get("Rotation"));
         mob.head_yaw = mob.yaw;
+        mob.control.body_yaw = mob.yaw;
         // What the file says replaces what is new, and the rest stays.
         for (key, value) in data.iter() {
             mob.data.insert(key.clone(), value.clone());
