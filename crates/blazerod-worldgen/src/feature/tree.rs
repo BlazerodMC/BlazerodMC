@@ -465,7 +465,7 @@ impl Growth<'_, '_, '_> {
         for &leaf in &self.leaves.0 {
             voxels.fill(leaf);
         }
-        shapes.at_edge(self.region, &voxels);
+        shapes.at_edge(self.region, &voxels, &|_, _, state, _, _| state);
         true
     }
 }

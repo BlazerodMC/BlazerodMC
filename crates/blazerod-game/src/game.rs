@@ -84,6 +84,7 @@ mod movement;
 mod night;
 mod orbs;
 mod place;
+mod plates;
 mod posture;
 mod potions;
 mod precipitation;
@@ -1146,8 +1147,12 @@ impl Game {
         playing.send(&Clientbound::Commands(commands::tree_packet(level)));
     }
 
-    fn send_spawn_position(&self, playing: &mut Playing) {
-        let spawn = &self.rules.spawn;
+    /// Where the world begins, which `setworldspawn` changes.
+    pub fn world_spawn(&self) -> &Spawn {
+        &self.rules.spawn
+    }
+
+    fn send_spawn_position(spawn: &Spawn, playing: &mut Playing) {
         let [x, y, z] = spawn.pos;
         if let Ok(dimension) = Identifier::parse(&spawn.dimension) {
             playing.send(&Clientbound::SetDefaultSpawnPosition(
@@ -1209,7 +1214,7 @@ impl Game {
         let ids = 0..WORLD_CLOCK.registry.entries.len();
         let clocks = ids.map(|id| self.clock_state(id)).collect();
         playing.send(&self.set_time(clocks));
-        self.send_spawn_position(playing);
+        Self::send_spawn_position(&self.rules.spawn, playing);
         self.send_weather(playing);
         playing.send(&Clientbound::GameEvent(packets::GameEvent {
             event: GameEventKind::LevelChunksLoadStart,
@@ -1396,6 +1401,7 @@ impl Game {
                 .tick(playing.player.game_mode == GameType::Creative);
         }
         self.tick_entities();
+        self.press_plates();
         self.tick_block_entities();
         for playing in self.players.values_mut() {
             let held = playing.player.changed_inventory();

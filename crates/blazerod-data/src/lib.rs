@@ -190,7 +190,8 @@ pub struct BlockSound {
     pub pitch: f32,
 }
 
-/// What a hand does to a door, a trapdoor, a fence gate, a lever or a button.
+/// What a hand does to a door, a trapdoor, a fence gate, a lever or a button, and what presses
+/// a pressure plate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Opening {
     /// `BlockSetType.canOpenByHand`: false for iron.
@@ -198,8 +199,20 @@ pub struct Opening {
     /// Ids in the `minecraft:sound_event` registry.
     pub open: i32,
     pub close: i32,
-    /// The game ticks a button stays down.
+    /// The game ticks a button or a plate stays down.
     pub press_ticks: Option<u8>,
+    /// For a pressure plate only.
+    pub plate: Option<Plate>,
+}
+
+/// What presses a pressure plate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Plate {
+    Everything,
+    /// Living things only.
+    Mobs,
+    /// Stronger the more there is, up to this many entities.
+    Weighted(u8),
 }
 
 /// What a block item places.
@@ -767,6 +780,21 @@ impl MobEffect {
     pub fn data(self) -> &'static EffectData {
         &EFFECTS[usize::from(self.id())]
     }
+}
+
+/// A structure template, as vanilla loads it (`StructureTemplate`).
+#[derive(Debug)]
+pub struct Template {
+    /// Blocks along `x`, `y` and `z`.
+    pub size: [u8; 3],
+    /// Per palette, the states the blocks use, each as the state ids it has under each
+    /// mirror then rotation: index `mirror * 4 + rotation`, in vanilla's order of both.
+    pub palettes: &'static [&'static [[u16; 12]]],
+    /// Place in the template, index of the state in the palette, and 0 without a block
+    /// entity, else one more than the index in `held`. In the order vanilla places them.
+    pub blocks: &'static [([u8; 3], u8, u8)],
+    /// What block entities hold: the metadata of a data marker, empty for any other.
+    pub held: &'static [&'static str],
 }
 
 /// Name and value of each generated constant, for tests.
