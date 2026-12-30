@@ -271,8 +271,8 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     summon::register(&mut tree, root);
     teleport::register(&mut tree, root);
     title::register_tellraw(&mut tree, root);
-    title::register(&mut tree, root);
     time::register(&mut tree, root);
+    title::register(&mut tree, root);
     weather::register(&mut tree, root);
     world_border::register(&mut tree, root);
     let ban_ip = tree.literal(root, "ban-ip");

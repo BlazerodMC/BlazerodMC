@@ -300,11 +300,11 @@
 | ADM-0296 | `/teammsg` command | reports/commands.json | #256 | todo | | |
 | ADM-0297 | `/teleport` command | reports/commands.json | #256 | done | #772 | `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another`, `game::commands::tests::teleport_refuses_where_nothing_can_be_and_who_is_not_there`, `game::commands::tests::teleport_and_rotate_move_creatures` |
 | ADM-0298 | `/tell` command | reports/commands.json | #256 | todo | | |
-| ADM-0299 | `/tellraw` command | reports/commands.json | #256 | todo | | |
+| ADM-0299 | `/tellraw` command | reports/commands.json | #256 | done | #PR | `game::commands::title::tests::tellraw_says_nothing_to_who_runs_it`, `game::commands::title::tests::a_score_is_empty_wherever_it_stands` |
 | ADM-0300 | `/test` command | reports/commands.json | #256 | todo | | |
 | ADM-0301 | `/tick` command | reports/commands.json | #256 | todo | | |
 | ADM-0302 | `/time` command | reports/commands.json | #256 | done | #662 | `game::commands::time::tests::each_form_changes_the_clock_and_answers_as_vanilla`, `game::commands::time::tests::queries_read_the_clock_and_its_timelines` |
-| ADM-0303 | `/title` command | reports/commands.json | #256 | todo | | |
+| ADM-0303 | `/title` command | reports/commands.json | #256 | done | #PR | `game::commands::title::tests::each_part_of_a_title_reaches_its_targets_only`, `game::commands::title::tests::level_2_is_needed_and_the_other_operators_are_told` |
 | ADM-0304 | `/tm` command | reports/commands.json | #256 | todo | | |
 | ADM-0305 | `/tp` command | reports/commands.json | #256 | done | #772 | `game::commands::tests::the_packets_are_those_of_vanilla`, `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another` |
 | ADM-0306 | `/transfer` command | reports/commands.json | #256 | todo | | |

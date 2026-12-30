@@ -17,8 +17,8 @@ fn said(key: &str, args: &[&str]) -> Vec<String> {
 
 /// The text of a component on the wire.
 fn plain(nbt: &[u8]) -> String {
-    let mut reader = nbt;
-    let tag = blazerod_nbt::read_network(&mut reader, u64::MAX).unwrap();
+    let reader = &mut &*nbt;
+    let tag = blazerod_nbt::read_network(reader, u64::MAX).unwrap();
     Text::from_nbt(&tag.0.unwrap()).0.unwrap().plain()
 }
 
