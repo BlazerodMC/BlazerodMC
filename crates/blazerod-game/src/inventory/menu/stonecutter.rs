@@ -9,6 +9,7 @@ use blazerod_protocol::play::item::ItemStack;
 
 use super::anvil::Anvil;
 use super::crafting::{CUTTER, GRIDS};
+use super::enchanting::Offers;
 use super::loom::Loom;
 use super::{Inventory, MENU_SLOTS, Slot};
 use crate::crafting::stack;
@@ -48,6 +49,7 @@ pub(crate) enum Bench {
         taken: Option<i32>,
     },
     Anvil(Anvil),
+    Enchanting(Offers),
 }
 
 impl Bench {
@@ -68,6 +70,7 @@ impl Bench {
             Self::Loom(_) => super::crafting::LOOM,
             Self::Grindstone { .. } => super::crafting::GRIND,
             Self::Anvil(_) => super::crafting::ANVIL,
+            Self::Enchanting(_) => super::crafting::ENCHANT,
         }
     }
 }
@@ -151,6 +154,9 @@ impl Inventory {
         if let Some(Bench::Loom(_)) = self.bench {
             return self.press_pattern(button);
         }
+        if let Some(Bench::Enchanting(_)) = self.bench {
+            return self.press_offer(button);
+        }
         let Some(cutter) = self.cutter() else {
             return false;
         };
@@ -176,7 +182,7 @@ impl Inventory {
             Bench::Smithing { .. } => Some(self.smithing_error().into()),
             Bench::Loom(loom) => Some(Self::chosen_pattern(loom)),
             Bench::Anvil(anvil) => Some(Self::forging_cost(anvil)),
-            Bench::Table | Bench::Grindstone { .. } => None,
+            Bench::Table | Bench::Grindstone { .. } | Bench::Enchanting(_) => None,
         }
     }
 

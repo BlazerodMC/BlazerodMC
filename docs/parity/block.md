@@ -486,7 +486,7 @@
 | BLK-0482 | Candles: lighting and extinguishing | world/level/block/AbstractCandleBlock.java onProjectileHit | #112 | todo | | |
 | BLK-0483 | Bell ringing by click, projectile, redstone and explosion | world/level/block/BellBlock.java onHit | #113 | todo | | |
 | BLK-0484 | Dragon egg teleported on click | world/level/block/DragonEggBlock.java teleport | #114 | todo | | |
-| BLK-0485 | Enchanting table: detection of bookshelves | world/level/block/EnchantingTableBlock.java isValidBookShelf | #114 | todo | | |
+| BLK-0485 | Enchanting table: detection of bookshelves | world/level/block/EnchantingTableBlock.java isValidBookShelf | #114 | done | #833 | `game::window::enchanting_tests::bookshelves_two_blocks_away_count_unless_something_is_between` |
 | BLK-0486 | Order of use: item on block, then block without item, then item | world/level/block/state/BlockBehaviour.java useItemOn | #116 | todo | | |
 | BLK-0487 | Placing a block by item: context, validation, survival, consumption, sound and game event | world/item/BlockItem.java place | #111 | todo | | |
 | BLK-0488 | Placement refused if an entity obstructs the collision shape | world/item/BlockItem.java canPlace | #111 | todo | | |

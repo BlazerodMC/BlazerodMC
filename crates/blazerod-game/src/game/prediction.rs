@@ -13,6 +13,7 @@ use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
 use super::place::Click;
+use super::window::bookshelves;
 use super::{Playing, posture};
 use crate::inventory::{Clicker, Creative, Inventory, MENU_SLOTS, Stack, index};
 use crate::loaded_chunks::LoadedChunks;
@@ -126,6 +127,7 @@ impl Playing {
             };
             let mut before = self.worn_stacks();
             let level = self.player.xp_level;
+            self.seat_at_table(chunks);
             let inventory = self.player.inventory_mut();
             inventory.seat_at_anvil(level, who.infinite);
             let dropped = inventory.click(slot, button, input, who);
@@ -148,6 +150,18 @@ impl Playing {
         self.body.equipment.refresh();
     }
 
+    /// What an enchanting table reads of the player and of the world.
+    fn seat_at_table(&mut self, chunks: &LoadedChunks) {
+        let Some(pos) = self.table() else {
+            return;
+        };
+        let shelves = bookshelves(chunks, pos);
+        let (level, infinite) = (self.player.xp_level, self.player.abilities.instabuild);
+        self.player
+            .inventory_mut()
+            .seat_at_table(level, infinite, shelves);
+    }
+
     /// `handleContainerButtonClick`: only the open window hears it, and a window has its
     /// buttons only while it is valid.
     pub(super) fn container_button(&mut self, chunks: &LoadedChunks, container: i32, button: i32) {
@@ -160,6 +174,7 @@ impl Playing {
         {
             return;
         }
+        self.seat_at_table(chunks);
         if self.player.inventory_mut().press_button(button) {
             self.body.equipment.touch();
             self.body.equipment.refresh();
