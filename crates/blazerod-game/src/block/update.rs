@@ -13,6 +13,7 @@ use super::context::{World, has_tag, is_snow};
 use super::family::{stair_shape, with};
 use super::fire;
 use super::growing;
+use super::piston;
 use super::redstone;
 use super::speleothem;
 use super::vine;
@@ -70,8 +71,14 @@ fn shape<V: BlockView>(
             let arm = connect::arm(towards).ok_or(Refusal::Unsupported)?;
             with(state, arm, connect::joins(world, pos, block, towards, next))
         }
+        "PistonHeadBlock"
+            if facing()?.opposite() == towards && !piston::head_holds(world.view, pos, state) =>
+        {
+            Ok(air())
+        }
         "RepeaterBlock" | "ComparatorBlock"
-            if towards == Direction::Down && !redstone::holds_diode(next) =>
+            if towards == Direction::Down
+                && !redstone::holds_diode(world.view, towards.from(pos), next) =>
         {
             Ok(air())
         }

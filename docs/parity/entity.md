@@ -51,7 +51,7 @@
 | ENT-0047 | `endermite` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0048 | `evoker` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0049 | `evoker_fangs` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0050 | `experience_bottle` entity | reports/registries.json (entity_type) | #123 | todo | | |
+| ENT-0050 | `experience_bottle` entity | reports/registries.json (entity_type) | #123 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ENT-0051 | `experience_orb` entity | reports/registries.json (entity_type) | #123 | wip | #565 | an_award_makes_orbs_which_the_players_near_see, an_orb_of_a_file_lives_and_goes_back_once |
 | ENT-0052 | `eye_of_ender` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0053 | `falling_block` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -413,7 +413,7 @@
 | ENT-0409 | Egg: 1/8 for one chick, 1/32 for four, variant of the item | world/entity/projectile/throwableitemprojectile/ThrownEgg.java onHit | #178 | todo | | |
 | ENT-0410 | Ender pearl: teleport, 5 damage, endermite 5%, cross-dimension | world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java onHit | #178 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` |
 | ENT-0411 | Ender pearl: chunk tickets, disappearance on death, persistence with the player | world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java tick | #178 | wip | | `game::thrown::tests::the_pearls_of_the_dead_vanish_unless_the_rule_says_no` |
-| ENT-0412 | Bottle o' enchanting: 3 to 11 points thrown according to the face | world/entity/projectile/throwableitemprojectile/ThrownExperienceBottle.java onHit | #178 | todo | | |
+| ENT-0412 | Bottle o' enchanting: 3 to 11 points thrown according to the face | world/entity/projectile/throwableitemprojectile/ThrownExperienceBottle.java onHit | #178 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ENT-0413 | Splash potion: effects attenuated by distance | world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java onHitAsPotion | #178 | wip | | `game::thrown::splash::tests::the_effects_weaken_with_the_distance` |
 | ENT-0414 | Lingering potion: effect cloud | world/entity/projectile/throwableitemprojectile/ThrownLingeringPotion.java onHitAsPotion | #178 | wip | | `game::cloud::tests::those_in_it_are_given_the_effects_once_it_has_waited` |
 | ENT-0415 | Water potion: extinguishes fires, candles, campfires, entities, hurts sensitive ones, rehydrates | world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java affectEntitiesAround | #178 | wip | | `game::thrown::splash::tests::water_puts_out_fires_candles_and_campfires` |

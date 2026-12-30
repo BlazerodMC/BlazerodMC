@@ -47,9 +47,31 @@ impl Circuit {
 
     fn tick(&mut self) {
         self.time += 1;
+        self.chunks.time = self.time;
+        self.chunks.handling_tick = true;
         for (at, tick) in self.chunks.due_ticks(self.time, |_| true, |_| true) {
             self.chunks.tick_block(at, tick);
         }
+        // `runBlockEvents`: in order, an equal event once, then the block entities.
+        let mut queue = Vec::new();
+        for asked in std::mem::take(&mut self.chunks.piston_events) {
+            if !queue.contains(&asked) {
+                queue.push(asked);
+            }
+        }
+        while let Some(&(pos, block, action, parameter)) = queue.first() {
+            if self.state(pos).block() == block {
+                self.chunks.piston_event(pos, action, parameter);
+            }
+            queue.remove(0);
+            for asked in std::mem::take(&mut self.chunks.piston_events) {
+                if !queue.contains(&asked) {
+                    queue.push(asked);
+                }
+            }
+        }
+        self.chunks.handling_tick = false;
+        self.chunks.tick_pistons(|_| true);
     }
 
     fn lit(&self, pos: [i32; 3]) -> bool {
@@ -820,6 +842,7 @@ fn cost_of_repeaters() {
 }
 
 mod comparators;
+mod pistons;
 
 const OBSERVER_AT: [i32; 3] = [0, 64, 0];
 

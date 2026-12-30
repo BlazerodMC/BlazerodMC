@@ -74,7 +74,7 @@ impl Mob {
 
     /// The best of ten cells drawn around which cost nothing to be in, so never water. `land`:
     /// brought up out of the ground (`LandRandomPos`), else as drawn (`DefaultRandomPos`).
-    fn random_spot<V: BlockView>(
+    pub(super) fn random_spot<V: BlockView>(
         &mut self,
         seen: &Seen<V>,
         [across, up]: [i32; 2],
