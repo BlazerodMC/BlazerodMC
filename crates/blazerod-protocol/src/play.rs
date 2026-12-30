@@ -11,8 +11,8 @@ pub mod serverbound;
 mod types;
 
 pub use chunk::{
-    BlockEntityInfo, ChunkData, LIGHT_ARRAY_LEN, LevelChunkWithLight, LightArray, LightData,
-    LightUpdate, MAX_CHUNK_DATA, SectionBytes,
+    BlockEntityData, BlockEntityInfo, ChunkData, LIGHT_ARRAY_LEN, LevelChunkWithLight, LightArray,
+    LightData, LightUpdate, MAX_CHUNK_DATA, SectionBytes,
 };
 pub use serverbound::Incoming;
 pub use types::{Angle, GlobalPos, LpVec3, Vec3};
@@ -28,8 +28,8 @@ use clientbound::{
     ChunkBatchFinished, ChunkBatchStart, ClearTitles, CommandSuggestions, ContainerSetContent,
     ContainerSetData, ContainerSetSlot, Cooldown, DamageEvent, DisguisedChat, EntityEvent,
     ForgetLevelChunk, GameEvent, HurtAnimation, InitializeBorder, LevelEvent, LevelParticles,
-    Login, LowDiskSpaceWarning, MapItemData, OpenScreen, PlayerAbilities, PlayerChat,
-    PlayerCombatKill, PlayerLookAt, PlayerPosition, PlayerRotation, RecipeBookAdd,
+    Login, LowDiskSpaceWarning, MapItemData, OpenScreen, OpenSignEditor, PlayerAbilities,
+    PlayerChat, PlayerCombatKill, PlayerLookAt, PlayerPosition, PlayerRotation, RecipeBookAdd,
     RecipeBookSettings, Respawn, SectionBlocksUpdate, ServerData, SetActionBarText,
     SetBorderCenter, SetBorderLerpSize, SetBorderSize, SetBorderWarningDelay,
     SetBorderWarningDistance, SetChunkCacheCenter, SetDefaultSpawnPosition, SetExperience,
@@ -48,7 +48,7 @@ use serverbound::{
     ChunkBatchReceived, ClientCommand, ClientTickEnd, CommandSuggestion, ContainerButtonClick,
     ContainerClick, ContainerClose, Interact, MovePlayerPos, MovePlayerPosRot, MovePlayerRot,
     MovePlayerStatusOnly, PlayerAction, PlayerCommand, PlayerInput, PlayerLoaded, Punch,
-    RenameItem, SetCarriedItem, SetCreativeModeSlot, UseItem, UseItemOn,
+    RenameItem, SetCarriedItem, SetCreativeModeSlot, SignUpdate, UseItem, UseItemOn,
 };
 
 packet_set! {
@@ -88,6 +88,7 @@ packet_set! {
         PONG => Pong(common_in::Pong),
         PUNCH => Punch(Punch),
         RENAME_ITEM => RenameItem(RenameItem<'a>),
+        SIGN_UPDATE => SignUpdate(SignUpdate<'a>),
         SET_CARRIED_ITEM => SetCarriedItem(SetCarriedItem),
         RESOURCE_PACK => ResourcePack(common_in::ResourcePack),
         CUSTOM_CLICK_ACTION => CustomClickAction(common_in::CustomClickAction<'a>),
@@ -141,6 +142,8 @@ packet_set! {
         BLOCK_UPDATE => BlockUpdate(BlockUpdate),
         SECTION_BLOCKS_UPDATE => SectionBlocksUpdate(SectionBlocksUpdate),
         LEVEL_EVENT => LevelEvent(LevelEvent),
+        BLOCK_ENTITY_DATA => BlockEntityData(BlockEntityData),
+        OPEN_SIGN_EDITOR => OpenSignEditor(OpenSignEditor),
         LEVEL_PARTICLES => LevelParticles(LevelParticles),
         GAME_EVENT => GameEvent(GameEvent),
         INITIALIZE_BORDER => InitializeBorder(InitializeBorder),

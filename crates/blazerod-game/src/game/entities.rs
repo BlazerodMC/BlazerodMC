@@ -465,6 +465,7 @@ impl Game {
         );
         self.harm_mobs();
         self.show_growth();
+        self.bear_young();
         self.tell_the_dead(&gone);
         // Told as each went (`Entity.discard`), before any change is sent.
         self.remove_entities(&gone);

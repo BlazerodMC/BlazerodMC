@@ -6,6 +6,7 @@ use std::f64::consts::TAU;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::Mob;
+use super::family::Kin;
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::Follower;
 use crate::inventory::item_tagged;
@@ -28,8 +29,12 @@ pub enum Goal {
     Float,
     /// `PanicGoal`, with its speed.
     Panic(f64),
+    /// `BreedGoal`, with its speed.
+    Breed(f64),
     /// `TemptGoal`, with its speed.
     Tempt(f64),
+    /// `FollowParentGoal`, with its speed.
+    FollowParent(f64),
     /// `WaterAvoidingRandomStrollGoal`, with its speed.
     Stroll(f64),
     /// `LookAtPlayerGoal`, with its distance.
@@ -44,7 +49,8 @@ impl Goal {
             Self::Float => JUMP,
             Self::Panic(_) | Self::Stroll(_) => MOVE,
             Self::LookAtPlayer(_) => LOOK,
-            Self::Tempt(_) | Self::LookAround => MOVE | LOOK,
+            Self::Breed(_) | Self::Tempt(_) | Self::LookAround => MOVE | LOOK,
+            Self::FollowParent(_) => 0,
         }
     }
 
@@ -52,7 +58,12 @@ impl Goal {
     fn every_tick(self) -> bool {
         !matches!(
             self,
-            Self::LookAtPlayer(_) | Self::Panic(_) | Self::Tempt(_) | Self::Stroll(_)
+            Self::LookAtPlayer(_)
+                | Self::Panic(_)
+                | Self::Breed(_)
+                | Self::Tempt(_)
+                | Self::FollowParent(_)
+                | Self::Stroll(_)
         )
     }
 }
@@ -72,6 +83,11 @@ pub(crate) struct Ai {
     /// The player followed, and the times `Tempt` is still asked before it looks again.
     pub(super) tempter: Option<i32>,
     calm: u8,
+    /// The partner courted or the parent followed, the askings of the courtship so far, and
+    /// those left before a new way to the parent.
+    pub(super) mate: Option<i32>,
+    pub(super) courting: u8,
+    pub(super) way_in: u8,
     /// Where `Panic` or `Stroll` goes.
     spot: [f64; 3],
 }
@@ -87,6 +103,9 @@ impl Ai {
             spot: [0.0; 3],
             tempter: None,
             calm: 0,
+            mate: None,
+            courting: 0,
+            way_in: 0,
         }
     }
 }
@@ -95,6 +114,8 @@ impl Ai {
 pub(crate) struct Seen<'a, V: BlockView> {
     pub(crate) world: &'a V,
     pub(crate) players: &'a [Follower],
+    /// Those of its species, if it looks for any.
+    pub(crate) kin: &'a [Kin],
     /// How high water and lava stand above the feet.
     pub(crate) fluids: (f64, f64),
     pub(crate) min_y: i32,
@@ -105,7 +126,7 @@ fn seen_from(player: &Follower, range: f64) -> f64 {
     range * if player.crouching { 0.8 } else { 1.0 }
 }
 
-fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
+pub(super) fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
     (0..3).map(|i| (a[i] - b[i]).powi(2)).sum()
 }
 
@@ -167,7 +188,9 @@ impl Mob {
                 self.ai.spot = spot.unwrap_or(self.ai.spot);
                 spot.is_some()
             }
+            Goal::Breed(_) => self.finds_partner(seen),
             Goal::Tempt(_) => self.tempted(seen),
+            Goal::FollowParent(_) => self.finds_parent(seen),
             // A chance in 60 each time it is asked (`reducedTickDelay(120)`).
             Goal::Stroll(_) => {
                 if self.idle >= 100 || self.ai.random.next_int_bounded(60) != 0 {
@@ -225,6 +248,8 @@ impl Mob {
             Goal::Float => self.swims(seen.fluids),
             // Asked anew, the nearest one with food at each asking.
             Goal::Tempt(_) => self.tempted(seen),
+            Goal::Breed(_) => self.goes_on_courting(seen),
+            Goal::FollowParent(_) => self.goes_on_following(seen),
             Goal::LookAtPlayer(distance) => self.looked_at(seen).is_some_and(|player| {
                 squared(self.position, player.position) <= distance * distance
                     && self.ai.look_time > 0
@@ -241,7 +266,8 @@ impl Mob {
         }
         let random = &mut self.ai.random;
         match goal {
-            Goal::Float | Goal::Panic(_) | Goal::Tempt(_) | Goal::Stroll(_) => {}
+            Goal::Float | Goal::Panic(_) | Goal::Breed(_) | Goal::Tempt(_) | Goal::Stroll(_) => {}
+            Goal::FollowParent(_) => self.ai.way_in = 0,
             // Counted every other tick (`adjustedTickDelay`).
             Goal::LookAtPlayer(_) => {
                 self.ai.look_time = (40 + random.next_int_bounded(40) + 1) / 2;
@@ -262,6 +288,9 @@ impl Mob {
         if matches!(goal, Goal::Tempt(_)) {
             self.ai.tempter = None;
             self.ai.calm = CALM;
+        }
+        if matches!(goal, Goal::Breed(_) | Goal::FollowParent(_)) {
+            (self.ai.mate, self.ai.courting) = (None, 0);
         }
         self.ai.running &= !(1 << at);
     }
@@ -296,6 +325,8 @@ impl Mob {
     fn act<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>, collider: &mut Collider) {
         match goal {
             Goal::Panic(_) | Goal::Stroll(_) => {}
+            Goal::Breed(modifier) => self.court(seen, collider, modifier),
+            Goal::FollowParent(modifier) => self.follow_parent(seen, collider, modifier),
             Goal::Tempt(modifier) => {
                 let tempter = self.ai.tempter;
                 let player = seen.players.iter().find(|one| Some(one.id) == tempter);
