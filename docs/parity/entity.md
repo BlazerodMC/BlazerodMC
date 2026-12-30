@@ -504,8 +504,8 @@
 | ENT-0500 | Glass bottle: fill with water or dragon's breath (shrinks the cloud) | world/item/BottleItem.java use | #140 | todo | | |
 | ENT-0501 | Rocket used on a block: launch | world/item/FireworkRocketItem.java useOn | #140 | todo | | |
 | ENT-0502 | Rocket with elytra: boost and breaking of leashes | world/item/FireworkRocketItem.java use | #140 | todo | | |
-| ENT-0503 | Spawn egg: on block or fluid, permissions, entity data | world/item/SpawnEggItem.java useOn | #141 | todo | | |
-| ENT-0504 | Spawn egg on a mob of the same type: baby | world/item/SpawnEggItem.java spawnOffspringFromSpawnEgg | #141 | todo | | |
+| ENT-0503 | Spawn egg: on block or fluid, permissions, entity data | world/item/SpawnEggItem.java useOn | #141 | wip | | `what_the_egg_carries_is_given_to_the_creature` |
+| ENT-0504 | Spawn egg on a mob of the same type: baby | world/item/SpawnEggItem.java spawnOffspringFromSpawnEgg | #141 | done | | `an_egg_on_a_creature_of_its_kind_gives_a_young_one` |
 | ENT-0505 | Boat placement by raycast, free space required | world/item/BoatItem.java use | #140 | todo | | |
 | ENT-0506 | Minecart placement on rail | world/item/MinecartItem.java useOn | #141 | todo | | |
 | ENT-0507 | Armor stand placement with rotation in 45° steps | world/item/ArmorStandItem.java useOn | #140 | todo | | |
@@ -547,7 +547,7 @@
 | ENT-0543 | Old equipment released according to drop chance; picked-up item with guaranteed drop | world/entity/Mob.java equipItemIfPossible | #136 | todo | | |
 | ENT-0544 | Equipment drop chances per slot, persisted, and preserved equipment returned intact | world/entity/DropChances.java | #131 | todo | | |
 | ENT-0545 | Persistence of Mob data: CanPickUpLoot, PersistenceRequired, drop_chances, leash, home, LeftHanded, DeathLootTable, NoAI | world/entity/Mob.java addAdditionalSaveData | #136 | todo | | |
-| ENT-0546 | Interaction: name tag then spawn egg (baby of the same type) before the mob's own interaction | world/entity/Mob.java checkAndHandleImportantInteractions | #136 | todo | | |
+| ENT-0546 | Interaction: name tag then spawn egg (baby of the same type) before the mob's own interaction | world/entity/Mob.java checkAndHandleImportantInteractions | #136 | wip | | `an_egg_on_a_creature_of_its_kind_gives_a_young_one` |
 | ENT-0547 | Melee reach: extended attack box (including the mount), weapon min/max reach | world/entity/Mob.java isWithinMeleeAttackRange | #136 | todo | | |
 | ENT-0548 | NoAI disables effective AI | world/entity/Mob.java isEffectiveAi | #136 | todo | | |
 | ENT-0549 | Leash: elastic distance 6 and break at 12, drops the lead (item) on break with sound | world/entity/Leashable.java tickLeash | #133 | todo | | |

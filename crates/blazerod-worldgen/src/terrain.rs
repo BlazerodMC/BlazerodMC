@@ -16,6 +16,7 @@ use crate::{
     density::{LoadError, Output, Registries, Router, Volume},
     provider::Anchors,
     random::{LegacyRandom, PositionalFactory, RandomSource, XoroshiroRandom},
+    structure::ground::Ground,
 };
 use aquifer::{Aquifer, ChunkAquifer, Fluids};
 pub use carver::{Carvers, CarvingMask};
@@ -391,11 +392,16 @@ impl Terrain {
     }
 
     pub fn chunk(&self, chunk_x: i32, chunk_z: i32) -> ChunkTerrain {
-        self.first_step(chunk_x, chunk_z).0
+        self.first_step(chunk_x, chunk_z, None).0
     }
 
     /// [`Self::chunk`], with the aquifers of the chunk, which carvers ask again.
-    fn first_step(&self, chunk_x: i32, chunk_z: i32) -> (ChunkTerrain, Option<ChunkAquifer<'_>>) {
+    fn first_step(
+        &self,
+        chunk_x: i32,
+        chunk_z: i32,
+        ground: Option<&Ground>,
+    ) -> (ChunkTerrain, Option<ChunkAquifer<'_>>) {
         let volume = Volume {
             min: [
                 chunk_x.wrapping_mul(16),
@@ -404,7 +410,7 @@ impl Terrain {
             ],
             size: [16, self.height, 16],
         };
-        self.fill(volume)
+        self.fill(volume, ground)
     }
 
     /// `ChunkGenerator.getBaseHeight` for `WORLD_SURFACE_WG`: the height above the highest
@@ -442,12 +448,23 @@ impl Terrain {
             min: [x, self.min_y, z],
             size: [1, self.height, 1],
         };
-        self.fill(volume).0.blocks
+        self.fill(volume, None).0.blocks
     }
 
     /// The blocks of `volume`, `y` first, then `z`, then `x`.
-    fn fill(&self, volume: Volume) -> (ChunkTerrain, Option<ChunkAquifer<'_>>) {
-        let densities = self.router.fill(Output::FinalDensity, volume);
+    fn fill(
+        &self,
+        volume: Volume,
+        ground: Option<&Ground>,
+    ) -> (ChunkTerrain, Option<ChunkAquifer<'_>>) {
+        let densities = match ground {
+            Some(ground) => {
+                let added = |block| ground.density(block);
+                self.router
+                    .fill_shaped(Output::FinalDensity, volume, &added)
+            }
+            None => self.router.fill(Output::FinalDensity, volume),
+        };
         let mut aquifer = self
             .aquifer
             .as_ref()

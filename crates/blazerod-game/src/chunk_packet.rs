@@ -102,7 +102,7 @@ pub(crate) fn block_entities(
 /// What a client is sent of a spawner (`getUpdateTag`): the fields `BaseSpawner` reads,
 /// each with its default if missing or wrong, and the creature it shows next. The list it
 /// picks from stays here, as do the light limits and equipment, which only a server uses.
-fn spawner_update(entity: &Compound) -> Tag {
+pub(crate) fn spawner_update(entity: &Compound) -> Tag {
     let mut sent = Compound::new();
     // `Delay` is read as a short, the others as integers which are then cut to shorts.
     let delay = entity.get("Delay").and_then(as_short);
