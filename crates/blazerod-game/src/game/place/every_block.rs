@@ -21,12 +21,6 @@ const AIMED: [i32; 3] = [2, -58, 0];
 /// which is written takes its names out, and a new refusal fails the test.
 const REFUSED: &[(&str, &str)] = &[
     (
-        "banners keep no pattern once placed",
-        "white_banner orange_banner magenta_banner light_blue_banner yellow_banner lime_banner \
-         pink_banner gray_banner light_gray_banner cyan_banner purple_banner blue_banner \
-         brown_banner green_banner red_banner black_banner",
-    ),
-    (
         "plants which grow, hang, climb or float are not written",
         "kelp lily_pad frogspawn twisting_vines weeping_vines glow_berries big_dripleaf \
          glow_lichen sculk_vein resin_clump pale_moss_carpet shelf_mushroom",

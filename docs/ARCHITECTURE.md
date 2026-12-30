@@ -233,7 +233,7 @@ Implemented: default state, pillars and chains, slabs, stairs, leaves, copper gr
 
 Plants: the `VegetationBlock` family (flowers, tall flowers and grasses, saplings, crops, stems, nether wart, mushrooms, petals, leaf litter, seagrass, dripleaf, propagules), sugar cane, cactus, bamboo, cocoa and sea pickles. What a plant stands on is the class of its `mayPlaceOn`, extracted like the families, with its tag when each block of the class has its own; crops also ask for light 8. Lily pads and frogspawn hold as vanilla says but cannot be placed: their item aims at water through `use_item`.
 
-Refused (`Refusal::Unsupported`): beds, copper chests, banners, heads, rails, corals, candles and the other things that stack onto themselves (snow, lichens, vines, turtle eggs), scaffolding, End rods, huge mushrooms, campfires, note blocks, tilled soils and paths, command blocks (`GameMasterBlockItem`), lily pads, and any other block with a rule coming from a class not mentioned above. A placement whose result depends on a signal (door, trapdoor, fence gate) reads it, and is refused when a source whose signal is not known yet could reach the cell. `onPlace` is left to the caller even where it changes the placed block (sponge next to water, copper bulb or TNT next to a signal).
+Refused (`Refusal::Unsupported`): beds, copper chests, heads, corals, candles and the other things that stack onto themselves (snow, lichens, vines, turtle eggs), scaffolding, End rods, huge mushrooms, campfires, note blocks, tilled soils and paths, command blocks (`GameMasterBlockItem`), lily pads, and any other block with a rule coming from a class not mentioned above. A placement whose result depends on a signal (door, trapdoor, fence gate) reads it, and is refused when a source whose signal is not known yet could reach the cell. `onPlace` is left to the caller even where it changes the placed block (sponge next to water, copper bulb or TNT next to a signal).
 
 ## Changing a block
 
@@ -253,7 +253,7 @@ A neighbour in a chunk that is not loaded is skipped, where vanilla loads it: it
 
 Waiting for other work: `onPlace`, the ticks of leaf distance and the `updateShape` of the families without a rule, whose blocks are left as they are. In game, where vanilla would do otherwise:
 
-- left floating or standing without their support: vines, glow lichen, hanging roots and moss, spore blossoms, big dripleaves, coral, banners, moss carpet, candles, cakes and candle cakes, flower pots, rails, redstone wire and tripwire, bells;
+- left floating or standing without their support: vines, glow lichen, hanging roots and moss, spore blossoms, big dripleaves, coral, moss carpet, candles, cakes and candle cakes, flower pots, rails, redstone wire and tripwire, bells;
 - left alone after their other half or frame: nether portals;
 - not changing shape: copper chests stay as they are (a half stays `left` or `right` when its other half goes), mushroom block faces do not change, leaves keep their distance;
 - not falling: sand, gravel, concrete powder, anvils, unsupported scaffolding.

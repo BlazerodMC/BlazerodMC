@@ -509,6 +509,7 @@ impl LoadedChunks {
         let mut broken = Vec::with_capacity(positions.len());
         for &pos in positions.iter().rev() {
             let state = self.state_or_air(pos);
+            self.keep_for_drops(pos, state);
             self.soaked.push((pos, state));
             self.change_block(pos, air, UPDATE_KNOWN_SHAPE | UPDATE_CLIENTS);
             broken.push((pos, state));
