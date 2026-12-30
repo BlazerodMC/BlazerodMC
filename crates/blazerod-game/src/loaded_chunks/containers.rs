@@ -441,18 +441,21 @@ impl LoadedChunks {
         }
     }
 
-    /// The entry of a block which has just taken the place of another, if it is a container.
-    pub(super) fn create_container(&mut self, pos: [i32; 3], block: Block) {
+    /// The entry of a block which has just taken the place of another, if it is a container
+    /// or is drawn from its block entity.
+    pub(super) fn create_block_entity(&mut self, pos: [i32; 3], block: Block) {
         let [x, y, z] = pos;
-        let Some(kind) = container::kind(block) else {
-            return;
+        let entity = match (container::kind(block), drawn::kind(block)) {
+            (Some(kind), _) => container::entity(kind, pos),
+            (None, Some(kind)) => drawn::entity(kind, pos),
+            (None, None) => return,
         };
         let Some(Some((Ok(loaded), _))) = self.chunks.get_mut(&chunk_of(pos)) else {
             return;
         };
         let saved = Arc::make_mut(loaded).saved_mut();
         if saved.block_entity(x, y, z).is_none() {
-            saved.set_block_entity(container::entity(kind, pos));
+            saved.set_block_entity(entity);
         }
     }
 

@@ -562,7 +562,7 @@ impl LoadedChunks {
             self.removed_entities.push((at, before, entity));
         }
         if replaced {
-            self.create_container(at, state.block());
+            self.create_block_entity(at, state.block());
             if state.block() == Block::COMPARATOR {
                 self.create_comparator(at);
             }
