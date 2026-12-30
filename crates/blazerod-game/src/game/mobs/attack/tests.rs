@@ -86,9 +86,12 @@ fn the_arm_swings_and_the_player_is_told_who_struck() {
         "{sent:?}"
     );
     let cause = format!("source_cause: VarInt({}),", id + 1);
+    let damage = sent
+        .iter()
+        .find(|one| one.starts_with("DamageEvent") && one.contains(&cause));
+    // A blow by hand has no place of its own.
     assert!(
-        sent.iter()
-            .any(|one| one.starts_with("DamageEvent") && one.contains(&cause)),
+        damage.is_some_and(|one| one.contains("source_position: None")),
         "{sent:?}"
     );
     // Once: the blow is not landed again.
