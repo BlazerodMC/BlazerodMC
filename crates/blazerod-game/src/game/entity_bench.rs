@@ -2,14 +2,18 @@
 //! `cargo test --release -p blazerod-game entity_bench -- --ignored --nocapture`
 
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::time::{Duration, Instant};
 
 use blazerod_data::Item;
-use blazerod_nbt::Compound;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
+use blazerod_world::save::GameType;
+use blazerod_worldgen::random::LegacyRandom;
 
+use super::movement::tests::world;
 use super::tests::{advance, game_with, join};
-use super::{EntityJob, Game};
+use super::{EntityJob, Game, Out};
 use crate::experience_orb::ExperienceOrb;
 use crate::inventory::Stack;
 
@@ -115,6 +119,99 @@ fn entity_bench() {
     println!("the chunk holds {held} entities among {}", 2 * EACH);
     report("storing that chunk", stores);
     report("loading that chunk", loads);
+}
+
+/// The 40 ticks after `/fill` breaks a box of dirt, with one player: the time of each tick, and a
+/// digest of the packets sent and of the items left, which a change of speed must not change.
+fn broken(to: &str) -> (usize, usize, Vec<f64>, u64) {
+    let (mut game, player) = world(GameType::Creative, &[]);
+    game.entities.random = LegacyRandom::new(818);
+    for block in ["dirt", "air destroy"] {
+        game.run_console(&format!("fill -16 -60 -16 {to} {block}"), true);
+    }
+    game.take_out(player);
+    let thrown = game.items().len();
+    let mut digest = DefaultHasher::new();
+    let mut times = Vec::new();
+    for _ in 0..40 {
+        let start = Instant::now();
+        game.tick_entities();
+        times.push(start.elapsed().as_secs_f64() * 1e3);
+        for out in game.take_out(player) {
+            if let Out::Packet(bytes) = out {
+                bytes.hash(&mut digest);
+            }
+        }
+    }
+    for item in game.items().iter() {
+        let motion = [item.position, item.velocity].map(|v| v.map(f64::to_bits));
+        (item.id, motion, item.stack.count, item.age).hash(&mut digest);
+    }
+    (thrown, game.items().len(), times, digest.finish())
+}
+
+#[test]
+#[ignore = "a measurement"]
+fn falling_items_bench() {
+    let (thrown, left, times, digest) = broken("15 -29 15");
+    let worst = times.iter().copied().fold(0.0, f64::max);
+    println!(
+        "{thrown} items, {left} left: 40 ticks {:.0} ms, worst {worst:.1} ms, digest {digest:x}",
+        times.iter().sum::<f64>(),
+    );
+    println!(
+        "each tick, ms: {:?}",
+        times.iter().map(|t| *t as u32).collect::<Vec<_>>()
+    );
+
+    // A handful, many times over.
+    let (mut sums, mut digests) = (Vec::new(), std::collections::HashSet::new());
+    let mut held = (0, 0);
+    for _ in 0..200 {
+        let (thrown, left, times, digest) = broken("-7 -60 -7");
+        sums.push(Duration::from_secs_f64(times.iter().sum::<f64>() / 40e3));
+        digests.insert(digest);
+        held = (thrown, left);
+    }
+    assert_eq!(digests.len(), 1);
+    report(
+        &format!(
+            "{} items, {} left, mean tick of 40, digest {digests:x?}",
+            held.0, held.1
+        ),
+        sums,
+    );
+}
+
+/// #460: stacks which differ by their components, in one block, all of which look for each other.
+#[test]
+#[ignore = "a measurement"]
+fn distinct_stacks_in_one_block_bench() {
+    let mut game = game_with(|_| {});
+    join(&mut game, 1);
+    for _ in 0..40 {
+        advance(&mut game);
+    }
+    let stone = Item::from_name("minecraft:stone").unwrap();
+    for at in 0..10_000 {
+        let mut data = Compound::new();
+        data.insert("at", Tag::Int(at));
+        let mut components = Compound::new();
+        components.insert("minecraft:custom_data", Tag::Compound(data));
+        let mut raw = Compound::new();
+        raw.insert("components", Tag::Compound(components));
+        game.spawn_item([0.5, -60.0, 0.5], Stack::new(stone, 1, raw));
+    }
+    let worst = (0..40).map(|_| {
+        let start = Instant::now();
+        game.tick_entities();
+        start.elapsed().as_secs_f64() * 1e3
+    });
+    let worst = worst.fold(0.0, f64::max);
+    println!(
+        "{} distinct stacks left, worst tick {worst:.0} ms",
+        game.items().len()
+    );
 }
 
 /// What a player costs who looks for the orbs they touch, among many items and few orbs.
