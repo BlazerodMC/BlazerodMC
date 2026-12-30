@@ -15,6 +15,8 @@ static MONSTER: Species = Species {
     kind: EntityType::ZOMBIE,
     name: "entity.minecraft.zombie",
     category: Category::Monster,
+    peaceful: false,
+    despawns_far: true,
     size: [[0.6, 1.95, 1.74], [0.3, 0.975, 0.87]],
     max_health: 20.0,
     speed: 0.25,

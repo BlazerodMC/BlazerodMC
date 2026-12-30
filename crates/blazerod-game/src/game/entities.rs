@@ -12,6 +12,7 @@ use blazerod_data::EntityType;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{BundleDelimiter, EntityValue, SetEntityData};
 use blazerod_world::ChunkPos;
+use blazerod_world::save::Difficulty;
 use blazerod_worldgen::random::LegacyRandom;
 
 use super::movement::View;
@@ -322,6 +323,13 @@ fn show_to_all(
     }
 }
 
+/// Whether the entities of the chunk at `[x, z]` are in the ticking list: it is entity ticking
+/// by its loading level, which reaches the view distance (`PersistentEntitySectionManager`).
+pub(super) fn listed(chunks: &LoadedChunks, tickets: &ChunkTickets, [x, z]: [i32; 2]) -> bool {
+    let at = ChunkPos { x, z };
+    tickets.levels(at).loading <= ENTITY_TICKING_LEVEL && chunks.get(at).is_some()
+}
+
 /// Whether the entities of the chunk `x`, `z` tick.
 pub(super) fn ticks(chunks: &LoadedChunks, tickets: &ChunkTickets, [x, z]: [i32; 2]) -> bool {
     let at = ChunkPos { x, z };
@@ -345,7 +353,7 @@ impl Game {
         let reach = self.entity_reach();
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let store = &mut self.entities.store;
-        let at = store.add(entity, |chunk| ticks(chunks, tickets, chunk));
+        let at = store.add(entity, |chunk| listed(chunks, tickets, chunk));
         let entry = self.entities.store.entry_mut(at);
         show_to_all(
             &mut self.players,
@@ -374,7 +382,7 @@ impl Game {
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let store = &mut self.entities.store;
         if let Some(at) = store.index(id) {
-            store.reindex(at, &|chunk| ticks(chunks, tickets, chunk));
+            store.reindex(at, &|chunk| listed(chunks, tickets, chunk));
         }
     }
 
@@ -425,7 +433,7 @@ impl Game {
     pub(super) fn follow_ticking_chunks(&mut self) {
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let store = &mut self.entities.store;
-        store.follow(|chunk| ticks(chunks, tickets, chunk));
+        store.follow(|chunk| listed(chunks, tickets, chunk));
     }
 
     /// The entity part of the level tick: visibility of those that changed section
@@ -451,6 +459,8 @@ impl Game {
             game_time: self.time,
             targets: &targets,
             darken: self.sky_darken(),
+            peaceful: self.rules.difficulty == Difficulty::Peaceful,
+            simulated: &|chunk| ticks(&self.chunks, &self.tickets, chunk),
         };
         let edges = self.border.edges();
         let (chunks, tickets) = (&self.chunks, &self.tickets);
@@ -460,7 +470,7 @@ impl Game {
             &mut self.collider,
             &mut entities.random,
             &around,
-            |chunk| ticks(chunks, tickets, chunk),
+            |chunk| listed(chunks, tickets, chunk),
         );
         self.harm_mobs();
         self.show_growth();
@@ -468,6 +478,7 @@ impl Game {
         self.tell_the_dead(&gone);
         // Told as each went (`Entity.discard`), before any change is sent.
         self.remove_entities(&gone);
+        self.tell_arrow_hits();
         self.strike_with_arrows();
         self.lose_pearls();
         self.break_thrown();
