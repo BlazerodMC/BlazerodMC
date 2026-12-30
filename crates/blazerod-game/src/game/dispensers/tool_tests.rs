@@ -313,3 +313,65 @@ fn flint_and_steel_with_nothing_to_light_is_left_whole() {
     assert_eq!(events(&game.take_out(id)), failed("east"));
     assert_eq!(damage(&mut game), Some(0));
 }
+
+/// The primed TNT of the world: where each is.
+fn primed(game: &Game) -> Vec<[f64; 3]> {
+    let lit = game.entities.store.of::<crate::tnt::Tnt>();
+    lit.iter().map(|tnt| tnt.position).collect()
+}
+
+#[test]
+fn tnt_comes_out_lit_in_front_of_every_face() {
+    for towards in FACINGS {
+        let (mut game, id) = dispenser(towards, Stack::plain(Item::TNT, 3));
+        game.take_out(id);
+        game.tick_dropper(AT);
+        let [x, y, z] = beside(AT, towards).map(f64::from);
+        assert_eq!(primed(&game), [[x + 0.5, y, z + 0.5]], "{towards}");
+        assert_eq!(slots(&mut game), [(4, Item::TNT, 2)]);
+        assert_eq!(state(&game, beside(AT, towards)).block(), Block::AIR);
+        let told = game.take_out(id);
+        assert_eq!(events(&told), acted(towards), "{towards}");
+    }
+    let (mut game, id) = dispenser("east", Stack::plain(Item::TNT, 1));
+    game.take_out(id);
+    game.tick_dropper(AT);
+    assert_eq!(
+        sounds(&mut game, id),
+        [sound(SoundEvent::ENTITY_TNT_PRIMED)]
+    );
+}
+
+#[test]
+fn flint_and_steel_lights_the_tnt_in_front_and_wears() {
+    let (mut game, id) = after(Item::FLINT_AND_STEEL, 1, Block::TNT);
+    assert_eq!(state(&game, EAST).block(), Block::AIR);
+    let [x, y, z] = EAST.map(f64::from);
+    assert_eq!(primed(&game), [[x + 0.5, y, z + 0.5]]);
+    assert_eq!(damage(&mut game), Some(1));
+    let heard = [
+        SoundEvent::ENTITY_TNT_PRIMED,
+        SoundEvent::ITEM_FLINTANDSTEEL_USE,
+    ];
+    assert_eq!(sounds(&mut game, id), heard.map(sound));
+}
+
+#[test]
+fn neither_lights_tnt_where_the_rules_forbid_it() {
+    for item in [Item::TNT, Item::FLINT_AND_STEEL] {
+        let block = if item == Item::TNT {
+            Block::AIR
+        } else {
+            Block::TNT
+        };
+        let (mut game, id) = dispenser("east", Stack::plain(item, 1));
+        game.chunks.tnt_inert = true;
+        put(&mut game, EAST, block);
+        game.take_out(id);
+        game.tick_dropper(AT);
+        assert_eq!(primed(&game), [] as [[f64; 3]; 0]);
+        assert_eq!(state(&game, EAST).block(), block);
+        assert_eq!(events(&game.take_out(id)), failed("east"));
+        assert_eq!(slots(&mut game), [(4, item, 1)]);
+    }
+}

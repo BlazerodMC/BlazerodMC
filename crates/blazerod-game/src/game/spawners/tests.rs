@@ -111,9 +111,8 @@ fn it_counts_down_only_with_a_living_player_within_its_range() {
 fn it_makes_no_more_than_may_be_nearby() {
     let fields = format!("{LIT},Delay:0s,MinSpawnDelay:1s,MaxSpawnDelay:1s,MaxNearbyEntities:3s");
     let (mut game, _) = dungeon(&fields);
-    // The spawner alone: a zombie which walks out of its reach would make room for another.
     for _ in 0..40 {
-        game.tick_spawners();
+        game.tick();
     }
     assert_eq!(zombies(&game).len(), 3);
 }
