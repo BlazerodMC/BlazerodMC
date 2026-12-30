@@ -225,6 +225,7 @@ impl LoadedChunks {
             "RedstoneLampBlock" => self.lamp_changed(pos, state),
             "NoteBlock" => self.note_changed(pos, state),
             "BellBlock" => self.bell_changed(pos, state),
+            "ShelfBlock" => self.shelf_changed(pos, state),
             "BigDripleafBlock" => self.leaf_changed(pos, state),
             "HopperBlock" => self.check_hopper(pos, state),
             "DropperBlock" | "DispenserBlock" => self.check_dropper(pos, state),
@@ -266,7 +267,9 @@ impl LoadedChunks {
                 self.change_block(pos, quiet, UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
             }
         }
-        if state.block() == Block::HOPPER && old.block() != Block::HOPPER {
+        if state.block().class() == "ShelfBlock" {
+            self.shelf_placed(pos, state, old);
+        } else if state.block() == Block::HOPPER && old.block() != Block::HOPPER {
             self.check_hopper(pos, state);
         } else if state.block() != old.block() && wire::is_wire(state) {
             self.wire_placed(pos, state);
@@ -393,7 +396,9 @@ impl LoadedChunks {
         if old.block_entity() && has_analog(old) {
             self.output_changed(pos, old.block());
         }
-        if is_on_switch(old) {
+        if old.block().class() == "ShelfBlock" {
+            self.shelf_left(pos, old);
+        } else if is_on_switch(old) {
             self.switch_changed(pos, old);
         } else if wire::is_wire(old) {
             self.wire_removed(pos, old);
