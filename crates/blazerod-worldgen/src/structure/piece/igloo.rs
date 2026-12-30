@@ -88,6 +88,7 @@ impl Igloo {
             integrity: None,
             archaeology: None,
             waterlogging: false,
+            own_random: false,
         }
     }
 
