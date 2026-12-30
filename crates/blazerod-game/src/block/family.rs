@@ -3,6 +3,7 @@
 use blazerod_data::{Block, BlockState, Fluid, Property, PropertyValue, properties};
 
 use super::context::{self, Context, World, has_tag, is_snow};
+use super::rail;
 use super::redstone;
 use super::speleothem;
 use super::ticking::leaf_distance;
@@ -125,6 +126,7 @@ pub(super) fn state<V: BlockView>(
             with(base, properties::LIT, lit)
         }
         "RedstoneWireBlock" => Ok(redstone::placed_wire(context.view, pos)),
+        "BaseRailBlock" => watered(rail::placed(base, context.horizontal())?),
         "DiodeBlock" => away(),
         "RepeaterBlock" => {
             let state = away()?;

@@ -21,10 +21,6 @@ const AIMED: [i32; 3] = [2, -58, 0];
 /// which is written takes its names out, and a new refusal fails the test.
 const REFUSED: &[(&str, &str)] = &[
     (
-        "rails have no shapes",
-        "rail powered_rail detector_rail activator_rail",
-    ),
-    (
         "concrete powder does not harden",
         "white_concrete_powder orange_concrete_powder magenta_concrete_powder \
          light_blue_concrete_powder yellow_concrete_powder lime_concrete_powder \

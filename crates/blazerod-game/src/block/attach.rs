@@ -58,6 +58,7 @@ pub(super) fn survives<V: BlockView>(
         "StandingSignBlock" => below.legacy_solid(),
         "WallSignBlock" => signs::wall_holds(world, pos, state)?,
         "CeilingHangingSignBlock" => held(Direction::Up, CENTER)?,
+        "BaseRailBlock" => held(Direction::Down, RIGID)?,
         "LanternBlock" => {
             let hanging = state.get(properties::HANGING) == Some(true);
             let towards = if hanging {

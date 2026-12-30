@@ -24,6 +24,7 @@ mod family;
 mod fire;
 mod growing;
 pub(crate) mod piston;
+mod rail;
 mod random;
 pub(crate) mod redstone;
 mod signs;
