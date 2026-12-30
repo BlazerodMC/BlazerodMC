@@ -19,7 +19,7 @@ use crate::mob::Mob;
 use crate::thrown::Thrown;
 
 mod by_block;
-use by_block::ByBlock;
+use by_block::{ByBlock, Place};
 
 /// One entity of any kind. An enum rather than a trait object: the kinds are known when
 /// compiling, those as small as these lie in the list itself, and each `match` makes a new kind
@@ -282,7 +282,7 @@ pub(crate) struct Entry {
     /// Where the index has it.
     section: [i32; 3],
     /// Where [`ByBlock`] has it, if an item.
-    block: [i32; 3],
+    place: Place,
     key: Key,
     /// When it entered its section.
     arrival: u64,
@@ -471,7 +471,7 @@ impl Store {
         self.entries.push(Entry {
             tracked: Tracked::of(&entity),
             section: section(entity.body().position),
-            block: cell(entity.body().position),
+            place: Place::default(),
             key: entity.key(),
             entity,
             arrival: 0,
@@ -633,7 +633,6 @@ impl Store {
     /// Takes the entities `ids` out, handing over what players knew of each, in that order.
     pub(crate) fn remove(&mut self, ids: &[i32], mut gone: impl FnMut(&mut Tracked)) {
         let mut left = HashSet::new();
-        let mut blocks = HashSet::new();
         for &id in ids {
             let Some(at) = self.index(id) else {
                 continue;
@@ -645,18 +644,13 @@ impl Store {
             self.counts[entry.entity.kind()] -= 1;
             self.uuids.remove(&entry.entity.uuid());
             left.insert((entry.section, entry.key));
-            if matches!(entry.key, Key::Item(_)) {
-                blocks.insert(entry.block);
-            }
             gone(&mut entry.tracked);
+            self.remove_block(at);
         }
         // Once for each part, however many go from it.
         let entries = &self.entries;
         for (section, key) in left {
             Self::leave(&mut self.columns, section, key, |at| !entries[at].gone);
-        }
-        for block in blocks {
-            self.blocks.retain(block, |at| !entries[at].gone);
         }
         self.drop_blocks_of_few();
         if self.gone * 2 > self.entries.len() {
@@ -670,6 +664,8 @@ impl Store {
         {
             self.compactions += 1;
         }
+        // Empties the list of those which moved, where the places of those gone may still be.
+        self.file_moved();
         // The new place of each.
         let moved = &mut self.scratch;
         moved.clear();

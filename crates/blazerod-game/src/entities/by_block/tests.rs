@@ -50,10 +50,15 @@ fn assert_in_blocks(store: &Store) {
     }
     for (&block, members) in &store.blocks.cells {
         assert!(!members.is_empty(), "{block:?}");
-        for &at in members {
+        for (slot, &at) in members.iter().enumerate() {
             let entry = &store.entries[at];
             assert!(!entry.gone);
-            assert_eq!(block, cell(entry.entity.body().position));
+            assert_eq!((entry.place.block, entry.place.slot), (block, slot));
+            if entry.place.moved {
+                assert!(store.blocks.moved.contains(&at), "{at}");
+            } else {
+                assert_eq!(block, cell(entry.entity.body().position));
+            }
             assert!(indexed.insert(at), "{at}");
         }
     }
@@ -62,7 +67,7 @@ fn assert_in_blocks(store: &Store) {
 }
 
 /// The items near `area`, as the blocks give them and as the sections do.
-fn both(store: &Store, area: Bounds, only: (Key, i32)) -> [Vec<usize>; 2] {
+fn both(store: &mut Store, area: Bounds, only: (Key, i32)) -> [Vec<usize>; 2] {
     let keep = |_, entity: &Entity| match entity {
         Entity::Item(item) => {
             !item.removed && item.stack.count <= only.1 && meet(item.bounds(), area)
@@ -129,7 +134,7 @@ fn the_blocks_find_what_the_sections_find_in_the_same_order() {
             let name = ["minecraft:stone", "minecraft:dirt"][pick(&mut random, 2)];
             let key = Key::Item(Item::from_name(name).unwrap());
             let only = (key, [0, 24, 63][pick(&mut random, 3)]);
-            let [by_blocks, by_sections] = both(&store, area, only);
+            let [by_blocks, by_sections] = both(&mut store, area, only);
             assert_eq!(by_blocks, by_sections, "tick {tick} {area:?}");
             found += by_blocks.len();
             let section = cell(area.min).map(|c| c >> 4);
@@ -164,4 +169,85 @@ fn an_empty_block_gives_its_memory_back() {
     let ids: Vec<i32> = (1800..1999).collect();
     store.remove(&ids, |_| {});
     assert_eq!(store.blocks.cells.capacity(), 0);
+}
+
+/// `count` items at rest, spread over the floor of one section.
+fn spread(store: &mut Store, first: i32, count: i32) {
+    let mut random = LegacyRandom::new(2);
+    for id in first..first + count {
+        let mut item = item(id, &mut random);
+        item.position = [
+            f64::from(id % 16) + 0.5,
+            20.0,
+            f64::from(id / 16 % 16) + 0.5,
+        ];
+        item.velocity = [0.0; 3];
+        store.insert(item);
+    }
+}
+
+/// The items near `position`, of either kind, checked against the plain search.
+fn near(store: &mut Store, position: [f64; 3]) -> Vec<usize> {
+    let area = Bounds {
+        min: [position[0] - 0.625, position[1], position[2] - 0.625],
+        max: [position[0] + 0.625, position[1] + 0.25, position[2] + 0.625],
+    };
+    let mut all = Vec::new();
+    for name in ["minecraft:stone", "minecraft:dirt"] {
+        let key = Key::Item(Item::from_name(name).unwrap());
+        let [by_blocks, by_sections] = both(store, area, (key, 64));
+        assert_eq!(by_blocks, by_sections, "{position:?}");
+        all.extend(by_blocks);
+    }
+    all
+}
+
+#[test]
+fn a_search_among_many_reads_the_blocks_around_it_only() {
+    let mut store = Store::default();
+    spread(&mut store, 1, 1000);
+    let section = [0, 1, 0];
+    let looked = |store: &mut Store| {
+        let before = store.blocks.looked;
+        let (low, high) = ([4, 20, 4], [5, 20, 5]);
+        let keys: Vec<Key> = store
+            .groups(section, section)
+            .map(|(&key, _)| key)
+            .collect();
+        for key in keys {
+            store.find_in_blocks(low, high, (key, 64), |_, _| true, &mut Vec::new());
+        }
+        store.blocks.looked - before
+    };
+    // Four blocks of the 256, for each of the two kinds, with four items in each at most.
+    let by_blocks = looked(&mut store);
+    assert!((1..=40).contains(&by_blocks), "{by_blocks} looked at");
+}
+
+#[test]
+fn the_blocks_are_taken_anew_when_there_come_to_be_many() {
+    let mut store = Store::default();
+    spread(&mut store, 1, MANY as i32 - 1);
+    assert!(!store.blocks.kept);
+    // They move while nothing follows their blocks.
+    for id in 1..100 {
+        store.teleport(id, [8.5, 21.0, 8.5]);
+    }
+    spread(&mut store, MANY as i32, 1);
+    assert!(store.blocks.kept);
+    assert_in_blocks(&store);
+    assert!(near(&mut store, [8.5, 21.0, 8.5]).len() >= 99);
+}
+
+/// A search files anew what moved since the last one, and only then.
+#[test]
+fn what_moved_is_filed_anew_by_the_next_search() {
+    let mut store = Store::default();
+    spread(&mut store, 1, 1000);
+    store.teleport(1, [8.5, 21.0, 8.5]);
+    store.teleport(2, [8.5, 21.0, 8.5]);
+    assert_eq!(store.blocks.moved.len(), 2);
+    assert_eq!(near(&mut store, [8.5, 21.0, 8.5]).len(), 2);
+    assert!(store.blocks.moved.is_empty());
+    assert_in_blocks(&store);
 }

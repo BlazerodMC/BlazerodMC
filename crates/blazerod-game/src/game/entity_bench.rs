@@ -16,6 +16,7 @@ use super::tests::{advance, game_with, join};
 use super::{EntityJob, Game, Out};
 use crate::experience_orb::ExperienceOrb;
 use crate::inventory::Stack;
+use crate::item_entity::ItemEntity;
 
 /// Items, and as many orbs.
 const EACH: usize = 2500;
@@ -212,6 +213,42 @@ fn distinct_stacks_in_one_block_bench() {
         "{} distinct stacks left, worst tick {worst:.0} ms",
         game.items().len()
     );
+}
+
+/// A pile of full stacks, which merge with nothing, resting at one point then falling; alone,
+/// then with 50 single ones among them, which look for each other as they fall.
+#[test]
+#[ignore = "a measurement"]
+fn falling_pile_bench() {
+    for (full, single) in [(2000, 0), (10_000, 0), (20_000, 0), (20_000, 50)] {
+        let mut game = game_with(|_| {});
+        game.entities.random = LegacyRandom::new(818);
+        join(&mut game, 1);
+        for _ in 0..40 {
+            advance(&mut game);
+        }
+        let stone = Item::from_name("minecraft:stone").unwrap();
+        for at in 0..full + single {
+            let count = if at < full { 64 } else { 1 };
+            let stack = Stack::new(stone, count, Compound::new());
+            let id = game.spawn_item([0.5, 40.0, 0.5], stack);
+            let item = game.entities.store.get_mut::<ItemEntity>(id).unwrap();
+            item.velocity = [0.0; 3];
+        }
+        let times: Vec<f64> = (0..40)
+            .map(|_| {
+                let start = Instant::now();
+                game.tick_entities();
+                start.elapsed().as_secs_f64() * 1e3
+            })
+            .collect();
+        println!(
+            "pile of {full} full and {single} single stacks, {} left: 40 ticks {:.0} ms, worst {:.0} ms",
+            game.items().len(),
+            times.iter().sum::<f64>(),
+            times.iter().copied().fold(0.0, f64::max),
+        );
+    }
 }
 
 /// What a player costs who looks for the orbs they touch, among many items and few orbs.
