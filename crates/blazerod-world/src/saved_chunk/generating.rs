@@ -183,6 +183,56 @@ impl SavedChunk {
         self.kept.insert("block_entities", Tag::List(entities));
     }
 
+    /// Makes the entries of the spawners which decorations set, once
+    /// [`Self::take_generated`] has placed them: `spawners` gives, by position, what
+    /// each spawns. The entry is that of a new `SpawnerBlockEntity` with its entity.
+    pub fn keep_spawners(&mut self, spawners: &BTreeMap<[i32; 3], &str>) {
+        if spawners.is_empty() {
+            return;
+        }
+        let local = |[x, y, z]: [i32; 3]| [x & 15, y, z & 15];
+        let by_place: BTreeMap<_, _> = spawners.iter().map(|(&p, &e)| (local(p), e)).collect();
+        let empty = Tag::List(Vec::new());
+        let mut entities = match self.kept.insert("block_entities", empty) {
+            Some(Tag::List(entities)) => entities,
+            _ => Vec::new(),
+        };
+        for entity in &mut entities {
+            let Tag::Compound(entity) = entity else {
+                continue;
+            };
+            let at = ["x", "y", "z"].map(|key| number(entity.get(key)).unwrap_or(0) as i32);
+            if let Some(spawned) = by_place.get(&local(at)) {
+                *entity = spawner(at, spawned);
+                self.modified = true;
+            }
+        }
+        self.kept.insert("block_entities", Tag::List(entities));
+    }
+
+    /// Adds the minecarts with a chest which decorations put in this chunk: each at the
+    /// middle of a block, with its loot table and seed. An unfinished chunk holds its
+    /// entities, as vanilla's does: they enter the world when it is made full.
+    pub fn keep_chest_minecarts<'a>(
+        &mut self,
+        carts: impl IntoIterator<Item = ([i32; 3], &'a str, i64)>,
+    ) {
+        let mut carts = carts.into_iter().peekable();
+        if carts.peek().is_none() {
+            return;
+        }
+        let empty = Tag::List(Vec::new());
+        let mut entities = match self.kept.insert("entities", empty) {
+            Some(Tag::List(entities)) => entities,
+            _ => Vec::new(),
+        };
+        for (pos, table, seed) in carts {
+            entities.push(Tag::Compound(chest_minecart(pos, table, seed)));
+        }
+        self.kept.insert("entities", Tag::List(entities));
+        self.modified = true;
+    }
+
     /// Makes the entries of the nests which decorations filled, once
     /// [`Self::take_generated`] has placed them: `bees` gives, by position, how long
     /// each occupant has been inside. The entry is that of `BeehiveBlockEntity`.
@@ -265,6 +315,68 @@ fn entity_of_loot(block: Block) -> Option<&'static str> {
         Block::SUSPICIOUS_SAND | Block::SUSPICIOUS_GRAVEL => Some("minecraft:brushable_block"),
         _ => None,
     }
+}
+
+/// The block entity of a new spawner of `spawned`.
+fn spawner([x, y, z]: [i32; 3], spawned: &str) -> Compound {
+    let mut entity = Compound::new();
+    entity.insert("x", Tag::Int(x));
+    entity.insert("y", Tag::Int(y));
+    entity.insert("z", Tag::Int(z));
+    entity.insert("id", Tag::String("minecraft:mob_spawner".into()));
+    for (key, value) in [
+        ("Delay", 20),
+        ("MinSpawnDelay", 200),
+        ("MaxSpawnDelay", 800),
+        ("SpawnCount", 4),
+        ("MaxNearbyEntities", 6),
+        ("RequiredPlayerRange", 16),
+        ("SpawnRange", 4),
+    ] {
+        entity.insert(key, Tag::Short(value));
+    }
+    let mut id = Compound::new();
+    id.insert("id", Tag::String(spawned.into()));
+    let mut data = Compound::new();
+    data.insert("entity", Tag::Compound(id));
+    entity.insert("SpawnData", Tag::Compound(data));
+    entity.insert("SpawnPotentials", Tag::List(Vec::new()));
+    entity.insert("components", Tag::Compound(Compound::new()));
+    entity
+}
+
+/// A new minecart with a chest, as vanilla saves it. Its UUID is made from its loot
+/// seed, so that one decorated again is the same entity.
+fn chest_minecart([x, y, z]: [i32; 3], table: &str, seed: i64) -> Compound {
+    let mut cart = Compound::new();
+    cart.insert("id", Tag::String("minecraft:chest_minecart".into()));
+    let pos = [x, y, z].map(|c| Tag::Double(f64::from(c) + 0.5));
+    cart.insert("Pos", Tag::List(pos.into()));
+    let zeros = |count| Tag::List(vec![Tag::Double(0.0); count]);
+    cart.insert("Motion", zeros(3));
+    cart.insert("Rotation", Tag::List(vec![Tag::Float(0.0); 2]));
+    cart.insert("fall_distance", Tag::Double(0.0));
+    cart.insert("Fire", Tag::Short(0));
+    cart.insert("Air", Tag::Short(300));
+    for key in ["OnGround", "Invulnerable", "FlippedRotation"] {
+        cart.insert(key, Tag::Byte(0));
+    }
+    cart.insert("HasTicked", Tag::Byte(1));
+    cart.insert("PortalCooldown", Tag::Int(0));
+    // A random UUID, version 4: its bits are those of the seed and of the place.
+    let [high, low] = [(seed >> 32) as i32, seed as i32];
+    let uuid = [
+        high,
+        low & !0xf000 | 0x4000,
+        x & 0x3fff_ffff | i32::MIN,
+        z.wrapping_mul(31) ^ y,
+    ];
+    cart.insert("UUID", Tag::IntArray(uuid.into()));
+    cart.insert("LootTable", Tag::String(table.into()));
+    if seed != 0 {
+        cart.insert("LootTableSeed", Tag::Long(seed));
+    }
+    cart
 }
 
 /// A nest at `at`, as vanilla saves it in an unfinished chunk (`saveWithFullMetadata`),

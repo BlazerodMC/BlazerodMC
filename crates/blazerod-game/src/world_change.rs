@@ -347,10 +347,18 @@ impl LoadedChunks {
     /// `ServerLevel.tickBlock`, for a due tick of the chunk `at`: nothing for a block which has
     /// changed since. The sound the block then makes, for all to hear.
     pub(crate) fn tick_block(&mut self, at: ChunkPos, scheduled: Tick) -> Option<i32> {
+        self.due_now.remove(&(scheduled.pos, scheduled.kind));
         let [x, y, z] = scheduled.pos;
         let state = self.block_state(x, y, z);
         let state = state.filter(|state| state.block() == scheduled.kind)?;
         let heights = self.heights(scheduled.pos)?;
+        if matches!(
+            state.block().class(),
+            "RedstoneTorchBlock" | "RedstoneWallTorchBlock"
+        ) {
+            self.torch_tick(scheduled.pos, state);
+            return None;
+        }
         match tick(&*self, heights, scheduled.pos, state) {
             // Kept for the file.
             Ticked::Unhandled => self.ticks.park(at, scheduled),

@@ -247,6 +247,18 @@ fn dust_is_placed_on_a_full_top_face_or_a_hopper_only() {
     assert_eq!(on("minecraft:oak_fence"), Err(Refusal::Denied));
 }
 
+#[test]
+fn a_redstone_torch_is_placed_on_what_holds_a_torch_only() {
+    let on = |under: &str| {
+        let world = World::with(&[([0, 63, 0], block(under))]);
+        let placed = put(&world, "minecraft:redstone_torch");
+        placed.map(|placed| placed.state.block())
+    };
+    assert_eq!(on("minecraft:stone"), Ok(Block::REDSTONE_TORCH));
+    assert_eq!(on("minecraft:oak_fence"), Ok(Block::REDSTONE_TORCH));
+    assert_eq!(on("minecraft:torch"), Err(Refusal::Denied));
+}
+
 /// `Level.setBlock` writes nothing past the last chunk, on x as on z.
 #[test]
 fn nothing_is_placed_past_the_last_chunk() {
