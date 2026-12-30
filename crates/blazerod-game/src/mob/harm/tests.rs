@@ -77,3 +77,20 @@ fn lava_stood_in_halves_a_fall() {
     mob.tick(&world(&[(0, Block::LAVA)]), &mut Collider::default());
     assert!(mob.body.fall_distance <= 4.1, "{}", mob.body.fall_distance);
 }
+
+/// A fall fast enough to cross a sheet of water and land in one tick is ended all the same.
+#[test]
+fn water_crossed_in_one_tick_ends_a_fall() {
+    let mut mob = cow(3.5);
+    mob.body.fall_distance = 10.0;
+    mob.body.velocity[1] = -5.0;
+    mob.tick(&world(&[(2, Block::WATER)]), &mut Collider::default());
+    assert!(
+        mob.on_ground && mob.position[1] == 0.0,
+        "{:?}",
+        mob.position
+    );
+    assert_eq!(mob.body.fall_distance, 0.0);
+    let fell = |harm: &Harm| matches!(harm, Harm::Fall(..));
+    assert!(!mob.harms.iter().any(fell), "{:?}", mob.harms);
+}
