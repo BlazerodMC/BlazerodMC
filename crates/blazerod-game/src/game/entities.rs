@@ -538,6 +538,7 @@ impl Game {
         self.strike_lightning();
         self.sound_arrows();
         self.wash_out_arrows();
+        self.douse_arrows();
 
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let mut updates = Vec::new();

@@ -18,6 +18,7 @@ use crate::collision::{BlockView, Bounds, Collider, parts};
 use crate::game::potions::arrow_color;
 use crate::inventory::Stack;
 use crate::raycast::{clip_collider, clip_including_border, enter_box};
+use crate::tool::enchantment;
 
 /// `sized(0.5F, 0.5F)`.
 const SIZE: f64 = 0.5;
@@ -113,6 +114,8 @@ pub struct Arrow {
     pub stack: Stack,
     /// The bow or crossbow it was shot from.
     pub weapon: Option<Stack>,
+    /// The ticks it burns for (`Fire`).
+    pub(crate) fire: i32,
     /// Shot by a crossbow: it lands with that sound (`SoundEvent`).
     pub crossbow: bool,
     pub owner: Option<u128>,
@@ -150,6 +153,8 @@ impl DerefMut for Arrow {
     }
 }
 
+/// The fire of Flame: 100 seconds.
+const FLAME: i32 = 2000;
 /// `SpectralArrow.DEFAULT_DURATION`.
 pub(crate) const GLOW: i32 = 200;
 
@@ -261,6 +266,7 @@ impl Arrow {
             critical: false,
             stack,
             weapon: None,
+            fire: 0,
             crossbow: false,
             owner: None,
             owner_id: 0,
@@ -357,6 +363,13 @@ impl Arrow {
         targets: &[Target],
     ) {
         let first = self.ticks == 0;
+        if self.fire > 0 {
+            self.fire = match self.in_water {
+                true => 0,
+                false => self.fire - 1,
+            };
+            self.dirty |= self.fire <= 0;
+        }
         self.ticks = self.ticks.wrapping_add(1);
         self.dealt = self.spent();
         if self.returning {
@@ -548,13 +561,35 @@ impl Arrow {
         }
         let speed = self.velocity.iter().map(|v| v * v).sum::<f64>().sqrt() as f32;
         // `Mth.ceil` of the product, which no number escapes.
-        let damage = (f64::from(speed) * self.base_damage)
+        let damage = (f64::from(speed) * self.powered())
             .clamp(0.0, f64::from(i32::MAX))
             .ceil() as i32;
         match self.critical {
             true => damage.saturating_add(random.next_int_bounded(damage / 2 + 2)),
             false => damage,
         }
+    }
+
+    /// Shot from `weapon`: Flame sets it alight as it leaves (`enchantment/flame.json`).
+    pub(crate) fn fired_from(&mut self, weapon: Stack) {
+        if enchantment(Some(&weapon), "minecraft:flame") > 0 {
+            self.fire = FLAME;
+        }
+        self.weapon = Some(weapon);
+    }
+
+    /// `modifyDamage`: its own base, and what Power of its weapon adds (`power.json`). Through
+    /// a `float` as soon as there is a weapon.
+    fn powered(&self) -> f64 {
+        let Some(weapon) = &self.weapon else {
+            return self.base_damage;
+        };
+        let level = enchantment(Some(weapon), "minecraft:power");
+        let added = match level {
+            0 => 0.0,
+            _ => 1.0 + 0.5 * (level - 1) as f32,
+        };
+        f64::from(self.base_damage as f32 + added)
     }
 
     /// `onHitBlock`: it backs off a little along the way it came and stays there.
