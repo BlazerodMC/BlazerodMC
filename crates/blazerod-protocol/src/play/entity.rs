@@ -268,6 +268,7 @@ pub enum EntityValue<'a> {
     OptionalComponent(Option<TextComponentNbt<'a>>),
     ItemStack(ItemStack),
     Boolean(bool),
+    BlockPos(BlockPos),
     OptionalBlockPos(Option<BlockPos>),
     /// Positive or zero integer, 0 on the wire for absence.
     OptionalUnsignedInt(Option<i32>),
@@ -298,6 +299,7 @@ impl Encode for EntityValue<'_> {
             Self::Boolean(_) => 8,
             Self::Particle(_) => 16,
             Self::Particles(_) => 17,
+            Self::BlockPos(_) => 10,
             Self::OptionalBlockPos(_) => 11,
             Self::OptionalUnsignedInt(_) => 19,
             Self::Pose(_) => 20,
@@ -315,6 +317,7 @@ impl Encode for EntityValue<'_> {
             Self::OptionalComponent(value) => value.encode(out),
             Self::ItemStack(value) => value.encode(out),
             Self::Boolean(value) => value.encode(out),
+            Self::BlockPos(value) => value.encode(out),
             Self::OptionalBlockPos(value) => value.encode(out),
             Self::OptionalUnsignedInt(value) => {
                 VarInt(value.map_or(0, |v| v.wrapping_add(1))).encode(out)
@@ -345,6 +348,7 @@ impl<'a> Decode<'a> for EntityValue<'a> {
             8 => Self::Boolean(Decode::decode(reader)?),
             16 => Self::Particle(Decode::decode(reader)?),
             17 => Self::Particles(List::<Particle, 128>::decode(reader)?.0),
+            10 => Self::BlockPos(Decode::decode(reader)?),
             11 => Self::OptionalBlockPos(Decode::decode(reader)?),
             19 => {
                 let value = reader.var_int()?;
