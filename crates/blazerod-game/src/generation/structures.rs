@@ -218,7 +218,7 @@ impl NoiseGenerator {
             }
             random.set_feature_seed(decoration, index_in_step as i32, step as i32);
             for referenced in starts {
-                let pools = Some(&state.structures().pools);
+                let pools = Some((&state.structures().pools, &self.features));
                 referenced
                     .start
                     .place_from(pools, &self.terrain, region, random, &connect);

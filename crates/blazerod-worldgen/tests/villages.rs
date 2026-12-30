@@ -17,6 +17,7 @@ use blazerod_world::{
 use blazerod_worldgen::{
     biome::BiomeSource,
     density::Registries,
+    feature::Features,
     random::{LegacyRandom, Random, RandomSource, WorldgenRandom, XoroshiroRandom},
     region::{ProtoChunk, Region},
     structure::{
@@ -48,6 +49,7 @@ struct World {
     terrain: Terrain,
     source: BiomeSource,
     state: StructureState,
+    features: Features,
 }
 
 fn world(registries: &Registries, seed: i64) -> World {
@@ -69,11 +71,15 @@ fn changed_world(registries: &Registries, seed: i64, change: fn(&mut Structures)
         }
     }
     change(&mut structures);
+    let pooled = structures.pools.features();
+    let features = terrain.features_with(registries, &biomes, &source, &pooled);
+    let features = features.unwrap();
     let state = terrain.structures(structures, &source, [0, 0], NonZeroUsize::MIN);
     World {
         terrain,
         source,
         state,
+        features,
     }
 }
 
@@ -340,7 +346,7 @@ fn the_templates_of_a_village_are_written_as_vanilla_writes_them() {
                 let decoration = random.set_decoration_seed(seed, x * 16, z * 16);
                 random.set_feature_seed(decoration, index as i32, step as i32);
                 start.place_from(
-                    Some(&structures.pools),
+                    Some((&structures.pools, &world.features)),
                     &world.terrain,
                     &mut Region::new(&mut protos),
                     &mut random,

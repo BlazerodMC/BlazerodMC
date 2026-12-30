@@ -25,6 +25,7 @@ mod multiface;
 mod order;
 mod ore;
 mod patch;
+mod pile;
 mod placement;
 mod plant;
 mod predicate;
@@ -180,6 +181,7 @@ pub enum Kind {
     UnderwaterMagma(magma::Magma),
     Multiface(Box<multiface::Multiface>),
     Selector(select::Selector),
+    BlockPile(Box<pile::BlockPile>),
     /// A kind of vanilla which is not written: nothing.
     Unwritten(&'static str),
 }
@@ -223,6 +225,7 @@ impl Kind {
             Self::UnderwaterMagma(magma) => magma.place(region, random, origin),
             Self::Multiface(growth) => growth.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
+            Self::BlockPile(pile) => pile.place(region, random, origin),
             Self::Unwritten(_) => false,
         }
     }
@@ -267,6 +270,7 @@ impl Kind {
             Self::UnderwaterMagma(magma) => magma.cost(),
             Self::Multiface(_) => multiface::COST,
             Self::Selector(selector) => selector.cost(),
+            Self::BlockPile(pile) => pile.cost(),
             Self::NoOp | Self::Unwritten(_) => 0,
         }
     }
@@ -375,6 +379,9 @@ impl Kind {
             | "minecraft:sequence"
             | "minecraft:overlay") => {
                 Self::Selector(select::Selector::from_json(name, json, loader)?)
+            }
+            "minecraft:block_pile" => {
+                Self::BlockPile(Box::new(pile::BlockPile::from_json(json, loader)?))
             }
             name => Self::Unwritten(name),
         })
@@ -776,6 +783,18 @@ impl Terrain {
         biomes: &[Biome],
         source: &BiomeSource,
     ) -> Result<Features, LoadError> {
+        self.features_with(registries, biomes, source, &[])
+    }
+
+    /// [`Self::features`] and the placed features `named`, which no biome need have: those
+    /// of the pools of jigsaw structures.
+    pub fn features_with(
+        &self,
+        registries: &Registries,
+        biomes: &[Biome],
+        source: &BiomeSource,
+        named: &[&str],
+    ) -> Result<Features, LoadError> {
         let mut loader = Loader {
             registries,
             biomes,
@@ -832,6 +851,9 @@ impl Terrain {
                     .collect()
             })
             .collect();
+        for &name in named {
+            loader.placed(&Value::from(name))?;
+        }
         // A biome the source does not give may still be asked whether it has a feature.
         let contents = biomes
             .iter()
