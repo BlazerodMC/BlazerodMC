@@ -187,8 +187,6 @@ fn can_break(components: Option<&Compound>, state: BlockState) -> bool {
         blocks && properties && data.iter().all(|key| predicate.get(key).is_none())
     };
     match components.and_then(|c| c.get("minecraft:can_break")) {
-        // As for a `tool`: no item has one, so too long a one allows nothing.
-        Some(all) if tool::entries(all) > tool::MOST_ENTRIES => false,
         Some(Tag::List(all)) => all.iter().any(matches),
         Some(one) => matches(one),
         None => false,

@@ -57,9 +57,6 @@ fn of_hit(damage: f32) -> i32 {
     (damage / 4.0).max(1.0) as i32
 }
 
-/// The most types a `damage_resistant` is read with: as many as there are.
-const MOST_TYPES: usize = blazerod_data::synced::DAMAGE_TYPE.registry.entries.len();
-
 /// Whether the armor piece is worn down by a hit of the type `kind`: an `equippable` with
 /// `damage_on_hurt`, on a stack which the type can hurt (`damage_resistant`).
 fn hurt_by(stack: &Stack, kind: u16) -> bool {
@@ -86,11 +83,6 @@ fn hurt_by(stack: &Stack, kind: u16) -> bool {
         None => defaults.damage_resistant.is_some_and(resisted),
         Some(None) => false,
         Some(Some(blazerod_nbt::Tag::Compound(data))) => match data.get("types") {
-            // Counted before anything is read: this happens at each hit. A list longer than the
-            // types there are, which only a made up stack has, is read as that of the item.
-            Some(blazerod_nbt::Tag::List(sets)) if sets.len() > MOST_TYPES => {
-                defaults.damage_resistant.is_some_and(resisted)
-            }
             Some(blazerod_nbt::Tag::String(set)) => resisted(&set.to_string_lossy()),
             Some(blazerod_nbt::Tag::List(sets)) => sets
                 .iter()

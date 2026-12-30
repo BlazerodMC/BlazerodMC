@@ -352,7 +352,7 @@ pub(crate) fn wire(slot: &Slot) -> ItemStack {
 
 pub(crate) fn wire_stack(stack: &Stack) -> ItemStack {
     let mut wire = ItemStack::new(stack.kind.item, stack.count);
-    let Some(Tag::Compound(components)) = stack.kind.raw.get("components") else {
+    let Some(components) = stack.kind.components() else {
         return wire;
     };
     wire.read_components(components);
@@ -389,6 +389,7 @@ pub(crate) fn fit(items: &mut [ItemStack], limit: usize) -> Result<u128, Error> 
     Ok(stripped)
 }
 
+mod bounds;
 mod creative;
 mod menu;
 mod stack;

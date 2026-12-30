@@ -31,34 +31,9 @@ const BARE: Against = Against {
     is_tool: false,
 };
 
-/// The most entries of the lists of a `tool` or of a `can_break`, which are walked while a
-/// player mines: over every block of the game named once, which no item and hardly a data pack
-/// reaches.
-pub(crate) const MOST_ENTRIES: usize = 2048;
-
-/// How many entries the list `set` and the block lists of its compounds have in all, `set`
-/// alone being one. A list already too long is not walked.
-pub(crate) fn entries(set: &Tag) -> usize {
-    let blocks = |one: &Tag| match one {
-        Tag::Compound(one) => match one.get("blocks") {
-            Some(Tag::List(blocks)) => blocks.len(),
-            _ => 0,
-        },
-        _ => 0,
-    };
-    match set {
-        Tag::List(all) if all.len() > MOST_ENTRIES => all.len(),
-        Tag::List(all) => all.len() + all.iter().map(blocks).sum::<usize>(),
-        one => 1 + blocks(one),
-    }
-}
-
 /// The components of a stack, as its file writes them.
 pub(crate) fn components(stack: Option<&Stack>) -> Option<&Compound> {
-    match stack?.kind.raw.get("components") {
-        Some(Tag::Compound(components)) => Some(components),
-        _ => None,
-    }
+    stack?.kind.components()
 }
 
 /// The level of the enchantment `name` on a stack, 0 without it.
@@ -127,12 +102,7 @@ pub fn of_item(item: Item, block: Block) -> Against {
 
 /// `Tool.CODEC` from the file.
 fn written(tool: &Compound, block: Block) -> Option<Against> {
-    let rules = tool.get("rules")?;
-    // Counted before anything is read: this happens at each tick of mining.
-    if entries(rules) > MOST_ENTRIES {
-        return None;
-    }
-    let Tag::List(rules) = rules else {
+    let Some(Tag::List(rules)) = tool.get("rules") else {
         return None;
     };
     let (mut speed, mut correct) = (None, None);
@@ -235,34 +205,6 @@ mod tests {
                 0x70d9b78abc7382a2,
             ],
         );
-    }
-
-    /// Past the bound, which only a made up stack reaches, the tool of the item applies.
-    #[test]
-    fn a_tool_with_too_many_entries_is_that_of_the_item() {
-        let stick = Item::from_name("minecraft:stick").unwrap();
-        let speed = |rules: usize, blocks: usize| {
-            let mut rule = Compound::new();
-            let stone = Tag::String("minecraft:stone".into());
-            rule.insert("blocks", Tag::List(vec![stone; blocks]));
-            rule.insert("speed", Tag::Float(7.0));
-            let mut tool = Compound::new();
-            tool.insert("rules", Tag::List(vec![Tag::Compound(rule); rules]));
-            let mut components = Compound::new();
-            components.insert("minecraft:tool", Tag::Compound(tool));
-            let mut raw = Compound::new();
-            raw.insert("id", Tag::String("minecraft:stick".into()));
-            raw.insert("components", Tag::Compound(components));
-            let stack = crate::inventory::Stack::new(stick, 1, raw);
-            against(Some(&stack), stick, Block::STONE).speed
-        };
-        // One rule and its blocks.
-        assert_eq!(speed(1, MOST_ENTRIES - 1), 7.0);
-        assert_eq!(speed(1, MOST_ENTRIES), 1.0);
-        // Rules which each name one block.
-        assert_eq!(speed(MOST_ENTRIES / 2, 1), 7.0);
-        assert_eq!(speed(MOST_ENTRIES / 2 + 1, 1), 1.0);
-        assert_eq!(speed(MOST_ENTRIES + 1, 0), 1.0);
     }
 
     #[test]
