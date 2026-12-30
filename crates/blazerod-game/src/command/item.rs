@@ -1,6 +1,7 @@
 //! `ItemParser`: an item and, in brackets, what its stack changes of its components.
 //! Values are SNBT, read by the codec of their component ([`Component::parse`]).
 
+use blazerod_data::synced::TAGS;
 use blazerod_data::{DataComponentType, Item};
 use blazerod_nbt::snbt;
 use blazerod_protocol::Identifier;
@@ -16,6 +17,93 @@ pub struct ItemInput {
     pub added: Vec<Component>,
     /// The components taken off the item.
     pub removed: Vec<DataComponentType>,
+}
+
+/// What a filter of items lets through (`ItemPredicateArgument`). The components between
+/// brackets are not read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ItemPredicate {
+    Any,
+    Item(Item),
+    /// The ids of the items of a tag.
+    Tag(&'static [u16]),
+}
+
+impl ItemPredicate {
+    #[must_use]
+    pub fn matches(&self, item: Item) -> bool {
+        match self {
+            Self::Any => true,
+            Self::Item(wanted) => item == *wanted,
+            Self::Tag(ids) => ids.contains(&item.id()),
+        }
+    }
+}
+
+/// The tags of items, by their full names.
+fn tags() -> impl Iterator<Item = (&'static str, &'static [u16])> {
+    let items = TAGS.iter().filter(|tags| tags.registry == "minecraft:item");
+    items.flat_map(|tags| tags.tags.iter().copied())
+}
+
+pub(super) fn parse_predicate(reader: &mut Reader) -> Result<ItemPredicate, SyntaxError> {
+    let found = match reader.peek() {
+        Some(unit) if unit == u16::from(b'*') => {
+            reader.cursor += 1;
+            ItemPredicate::Any
+        }
+        Some(unit) if unit == u16::from(b'#') => {
+            reader.cursor += 1;
+            skip_whitespace(reader);
+            let id = written_id(reader)?;
+            let Some((_, ids)) = tags().find(|(name, _)| *name == id.as_str()) else {
+                let error = SyntaxError::new("arguments.item.tag.unknown", reader.cursor);
+                return Err(error.arg(id.as_str().to_owned()));
+            };
+            ItemPredicate::Tag(ids)
+        }
+        _ => {
+            let id = written_id(reader)?;
+            let Some(item) = Item::from_name(id.as_str()) else {
+                let error = SyntaxError::new("argument.item.id.invalid", reader.cursor);
+                return Err(error.arg(id.as_str().to_owned()));
+            };
+            ItemPredicate::Item(item)
+        }
+    };
+    if reader.peek() == Some(u16::from(b'[')) {
+        let key = "The components of a filter are not supported yet";
+        return Err(SyntaxError::new(key, reader.cursor));
+    }
+    Ok(found)
+}
+
+/// An id of which something is written: `identifier` takes nothing for `minecraft:`.
+fn written_id(reader: &mut Reader) -> Result<Identifier, SyntaxError> {
+    let start = reader.cursor;
+    let id = identifier(reader)?;
+    if reader.cursor == start {
+        return Err(SyntaxError::new("argument.id.invalid", start));
+    }
+    Ok(id)
+}
+
+/// Where the suggestions of a filter go, and what they are. Nothing once what is typed
+/// names something: only brackets would follow.
+pub(super) fn predicate_suggestions(reader: &mut Reader) -> (usize, Vec<String>) {
+    let start = reader.cursor;
+    let typed = String::from_utf16_lossy(&reader.input[start..]).to_ascii_lowercase();
+    if parse_predicate(reader).is_ok() {
+        return (start, Vec::new());
+    }
+    if let Some(tag) = typed.strip_prefix('#') {
+        let names: Vec<&str> = tags().map(|(name, _)| name).collect();
+        let found = filtered(&names, tag).map(str::to_owned).collect();
+        return (start + 1, found);
+    }
+    let marks = ["#", "*"].into_iter().filter(|_| typed.is_empty());
+    let items = filtered(Item::REGISTRY.entries, &typed);
+    (start, marks.chain(items).map(str::to_owned).collect())
 }
 
 /// The components without a codec, which no command names (`isTransient`).
@@ -269,6 +357,80 @@ mod tests {
 
     use super::*;
     use crate::command::{ArgumentType, Tree, Value};
+
+    /// `item_predicate.tsv` holds what vanilla's `ItemPredicateArgument` answers, from a
+    /// Java program outside the repository, with the columns of `item.tsv`. Where it offers
+    /// `[` for the components, which are not read here, nothing is offered.
+    #[test]
+    fn filters_of_items_are_read_and_completed_as_vanilla_does() {
+        let mut cases = 0;
+        for row in include_str!("item_predicate.tsv").lines() {
+            let fields: Vec<&str> = row.split('\t').collect();
+            let units: Vec<u16> = fields[1].encode_utf16().collect();
+            let mut reader = Reader {
+                input: &units,
+                cursor: 0,
+            };
+            cases += 1;
+            if fields[0] == "item-suggest" {
+                let (start, mut values) = predicate_suggestions(&mut reader);
+                values.sort();
+                let start = if values.is_empty() { 0 } else { start };
+                let shown = match values.len() {
+                    0..=20 => values.join(" "),
+                    many => format!("#{many} {} {}", values[0], values[many - 1]),
+                };
+                let (start, wanted) = (start.to_string(), fields.get(3).copied().unwrap_or(""));
+                let expected = match wanted {
+                    "[" | "" => ("0", ""),
+                    wanted => (fields[2], wanted),
+                };
+                assert_eq!((start.as_str(), shown.as_str()), expected, "{row}");
+                continue;
+            }
+            match parse_predicate(&mut reader) {
+                Ok(_) => assert_eq!(
+                    (fields[2], fields[3]),
+                    ("ok", reader.cursor.to_string().as_str()),
+                    "{row}"
+                ),
+                Err(error) => {
+                    assert_eq!("err", fields[2], "{row}");
+                    assert_eq!(error.cursor().to_string(), fields[3], "{row}");
+                    let text = Text::translatable(fields[4].to_owned());
+                    let text = fields[5..]
+                        .iter()
+                        .fold(text, |text, arg| text.arg((*arg).to_owned()));
+                    assert_eq!(error.message(), text, "{row}");
+                }
+            }
+        }
+        assert_eq!(cases, 29);
+    }
+
+    #[test]
+    fn a_filter_lets_through_what_it_names() {
+        let read = |line: &str| {
+            let units: Vec<u16> = line.encode_utf16().collect();
+            parse_predicate(&mut Reader {
+                input: &units,
+                cursor: 0,
+            })
+        };
+        let item = |name| Item::from_name(name).unwrap();
+        let (stick, planks) = (item("minecraft:stick"), item("minecraft:oak_planks"));
+        for (line, lets) in [
+            ("*", [true, true]),
+            ("stick", [true, false]),
+            ("#planks", [false, true]),
+        ] {
+            let filter = read(line).unwrap();
+            assert_eq!([stick, planks].map(|i| filter.matches(i)), lets, "{line}");
+        }
+        for line in ["stick[", "#planks[]", "*[damage=1]"] {
+            assert!(read(line).is_err(), "{line}");
+        }
+    }
 
     /// `item.tsv` holds what vanilla's `ItemParser` answers, called by a Java program
     /// outside the repository: for `parse`, the line, then the cursor and what is read,

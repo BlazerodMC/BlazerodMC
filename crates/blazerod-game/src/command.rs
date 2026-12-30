@@ -15,7 +15,7 @@ mod usage;
 
 pub use argument::{ArgumentType, Offer, Value, Vec2, Vec3};
 pub use block::{BlockInput, BlockPredicate};
-pub use item::ItemInput;
+pub use item::{ItemInput, ItemPredicate};
 pub use parse::{Parsed, Stage};
 pub use reader::SyntaxError;
 #[cfg(feature = "test-support")]

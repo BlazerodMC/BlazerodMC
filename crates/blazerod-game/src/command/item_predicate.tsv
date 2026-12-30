@@ -1,0 +1,29 @@
+item	stick	ok	5
+item	minecraft:stick	ok	15
+item	#planks	ok	7
+item	#minecraft:planks	ok	17
+item	*	ok	1
+item	stick rest	ok	5
+item	*x	ok	1
+item	#planks x	ok	7
+item	apple2	err	6	argument.item.id.invalid	minecraft:apple2
+item	minecraft:nothing	err	17	argument.item.id.invalid	minecraft:nothing
+item	nothing	err	7	argument.item.id.invalid	minecraft:nothing
+item	#nothing	err	8	arguments.item.tag.unknown	minecraft:nothing
+item	#	err	1	argument.id.invalid
+item		err	0	argument.id.invalid
+item	Stick	err	0	argument.id.invalid
+item	a:b:c	err	0	argument.id.invalid
+item	# planks	ok	8
+item-suggest		0	#1688 # minecraft:zombified_piglin_spawn_egg
+item-suggest	st	0	#221 minecraft:acacia_stairs minecraft:yellow_wool_stairs
+item-suggest	stick	5	[
+item-suggest	minecraft:sti	0	minecraft:stick minecraft:sticky_piston
+item-suggest	#	1	#241 minecraft:acacia_logs minecraft:zombie_horse_food
+item-suggest	#pla	1	minecraft:knocks_back_players_even_with_zero_damage minecraft:planks minecraft:villager_plantable_seeds minecraft:wooden_pressure_plates
+item-suggest	#minecraft:pla	1	minecraft:planks
+item-suggest	#planks	7	[
+item-suggest	*	1	[
+item-suggest	nothing	0	
+item-suggest	minecraft:	0	#1686 minecraft:abandoned_camp_map minecraft:zombified_piglin_spawn_egg
+item-suggest	oak_pl	0	minecraft:dark_oak_planks minecraft:oak_planks minecraft:pale_oak_planks

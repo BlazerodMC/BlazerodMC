@@ -395,6 +395,7 @@ pub(crate) fn fit(items: &mut [ItemStack], limit: usize) -> Result<u128, Error> 
 }
 
 mod bounds;
+mod clear;
 mod creative;
 mod menu;
 mod stack;

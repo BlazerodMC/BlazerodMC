@@ -12,7 +12,7 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::mth;
 
 use super::block::{self, BlockInput, BlockPredicate};
-use super::item::{self, ItemInput};
+use super::item::{self, ItemInput, ItemPredicate};
 use super::reader::{Reader, SyntaxError};
 use super::selector::{self, Selector};
 
@@ -43,6 +43,8 @@ pub enum ArgumentType {
     Entity(EntityFlags),
     /// `ItemArgument`.
     Item,
+    /// `ItemPredicateArgument`.
+    ItemPredicate,
     /// `BlockPosArgument`: whole coordinates, or parts of them after `~` and `^`.
     BlockPos,
     /// `BlockStateArgument`.
@@ -119,6 +121,7 @@ pub enum Value {
     GameMode(GameType),
     Selector(Box<Selector>),
     Item(Box<ItemInput>),
+    ItemPredicate(ItemPredicate),
     /// The position itself for who runs the command, then the block which holds it.
     BlockPos(Vec3),
     Block(Box<BlockInput>),
@@ -307,6 +310,7 @@ impl ArgumentType {
             }
             Self::Item => Value::Item(Box::new(item::parse(reader)?)),
             Self::BlockPos => Value::BlockPos(block_pos(reader)?),
+            Self::ItemPredicate => Value::ItemPredicate(item::parse_predicate(reader)?),
             Self::BlockState => Value::Block(Box::new(block::parse_state(reader)?)),
             Self::BlockPredicate => Value::Filter(Box::new(block::parse_predicate(reader)?)),
             Self::Effect => Value::Effect(effect(reader)?),
@@ -370,6 +374,7 @@ impl ArgumentType {
             Self::Entity(flags) => Argument::Entity(flags),
             Self::Item => Argument::Plain(CommandArgumentType::ITEM_STACK),
             Self::BlockPos => Argument::Plain(CommandArgumentType::BLOCK_POS),
+            Self::ItemPredicate => Argument::Plain(CommandArgumentType::ITEM_PREDICATE),
             Self::BlockState => Argument::Plain(CommandArgumentType::BLOCK_STATE),
             Self::BlockPredicate => Argument::Plain(CommandArgumentType::BLOCK_PREDICATE),
             Self::Effect => Argument::ResourceOrTag(

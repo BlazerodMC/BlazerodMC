@@ -47,7 +47,7 @@
 | IA-0043 | Point of interest `test_instance` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
 | IA-0044 | Point of interest `toolsmith` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
 | IA-0045 | Point of interest `weaponsmith` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0046 | Goals fully evaluated every other tick (depending on id+tickCount), otherwise only active goals requiring every tick are ticked | world/entity/Mob.java serverAiStep | #151 | todo | | |
+| IA-0046 | Goals fully evaluated every other tick (depending on id+tickCount), otherwise only active goals requiring every tick are ticked | world/entity/Mob.java serverAiStep | #151 | done | | `mob::goals::tests::a_head_turned_by_a_command_is_left_for_one_tick`, `mob::goals::tests::a_cow_looks_at_a_player_it_sees_ten_degrees_a_tick` |
 | IA-0047 | Disabling of the MOVE/JUMP/LOOK flags when the mob is controlled by a mob passenger or is in a boat (every 5 ticks) | world/entity/Mob.java updateControlFlags | #151 | todo | | |
 | IA-0048 | Home area: radius limiting the movements of goals and brains | world/entity/Mob.java isWithinHome | #154 | todo | | |
 | IA-0049 | Melee attack of a mob: attribute damage + enchantments + weapon bonus, knockback, post-attack effects | world/entity/Mob.java doHurtTarget | #154 | todo | | |
@@ -60,9 +60,9 @@
 | IA-0056 | Animal that is sitting, ridden, leashed or whose owner is a spectator does not teleport/follow; panic with teleport | world/entity/TamableAnimal.java unableToMoveToOwner | #154 | todo | | |
 | IA-0057 | Persistent anger of neutral mobs: timer in game time, target remembered and saved | world/entity/NeutralMob.java updatePersistentAnger | #154 | todo | | |
 | IA-0058 | Gamerules universal_anger and forgive_dead_players; anger dropped in creative/spectator/peaceful | world/entity/NeutralMob.java isAngryAt/playerDied | #154 | todo | | |
-| IA-0059 | GoalSelector: numeric priority, exclusive MOVE/LOOK/JUMP/TARGET flags, preemption only by a higher priority over an interruptible goal | world/entity/ai/goal/GoalSelector.java tick | #158 | todo | | |
+| IA-0059 | GoalSelector: numeric priority, exclusive MOVE/LOOK/JUMP/TARGET flags, preemption only by a higher priority over an interruptible goal | world/entity/ai/goal/GoalSelector.java tick | #158 | wip | | |
 | IA-0060 | GoalSelector: stopping of goals with a disabled flag or that cannot continue, insertion order preserved | world/entity/ai/goal/GoalSelector.java tick | #159 | todo | | |
-| IA-0061 | Goal delays halved for goals not ticked every tick (reducedTickDelay) | world/entity/ai/goal/Goal.java adjustedTickDelay | #158 | todo | | |
+| IA-0061 | Goal delays halved for goals not ticked every tick (reducedTickDelay) | world/entity/ai/goal/Goal.java adjustedTickDelay | #158 | done | | `mob::goals::tests::a_cow_looks_at_a_player_it_sees_ten_degrees_a_tick` |
 | IA-0062 | Targeting conditions: visibility, line of sight, range reduced by invisibility/discretion (min 2), allies, peaceful | world/entity/ai/targeting/TargetingConditions.java test | #162 | todo | | |
 | IA-0063 | Keeping a target: follow_range, team, memory of an unseen target 60 ticks, home area | world/entity/ai/goal/target/TargetGoal.java canContinueToUse | #160 | todo | | |
 | IA-0064 | Target requiring a reachable path (mustReach) with a temporary cache | world/entity/ai/goal/target/TargetGoal.java canReach | #160 | todo | | |
@@ -76,11 +76,11 @@
 | IA-0072 | Melee attack goal: path recomputation 4-10 ticks (+5/+10 depending on distance, +15 on failure), attack every 20 ticks | world/entity/ai/goal/MeleeAttackGoal.java tick | #159 | todo | | |
 | IA-0073 | Panic: flight within 5×4 after panic-inducing damage; when on fire, search for water within 5 blocks | world/entity/ai/goal/PanicGoal.java canUse | #159 | todo | | |
 | IA-0074 | Fleeing a feared entity (16×7), faster within less than 7 blocks | world/entity/ai/goal/AvoidEntityGoal.java tick | #158 | todo | | |
-| IA-0075 | Floating in water and lava (jump) | world/entity/ai/goal/FloatGoal.java canUse | #158 | todo | | |
+| IA-0075 | Floating in water and lava (jump) | world/entity/ai/goal/FloatGoal.java canUse | #158 | done | | `mob::goals::tests::a_cow_swims_up_and_stays_at_the_surface` |
 | IA-0076 | Random strolling: interval, inhibited after 100 ticks without action | world/entity/ai/goal/RandomStrollGoal.java canUse | #159 | todo | | |
 | IA-0077 | Water-avoiding strolling (solid ground preferred) and flying variant toward trees | world/entity/ai/goal/WaterAvoidingRandomStrollGoal.java getPosition | #160 | todo | | |
 | IA-0078 | Random swimming for fish/aquatic creatures | world/entity/ai/goal/RandomSwimmingGoal.java getPosition | #159 | todo | | |
-| IA-0079 | Looking at the nearby player (40-79 ticks) and random look (2%) | world/entity/ai/goal/LookAtPlayerGoal.java canUse | #159 | todo | | |
+| IA-0079 | Looking at the nearby player (40-79 ticks) and random look (2%) | world/entity/ai/goal/LookAtPlayerGoal.java canUse | #159 | wip | | |
 | IA-0080 | Following food held by a player, with a 100-tick calm-down delay and getting spooked if the player moves | world/entity/ai/goal/TemptGoal.java canContinueToUse | #160 | todo | | |
 | IA-0081 | Breeding by goal: looks for a partner in love within 8 blocks, 60 ticks within 3 blocks, abandoned on panic | world/entity/ai/goal/BreedGoal.java tick | #158 | todo | | |
 | IA-0082 | Baby follows a parent between 3 and 16 blocks | world/entity/ai/goal/FollowParentGoal.java canContinueToUse | #158 | todo | | |
