@@ -8,10 +8,13 @@ use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
 use super::*;
+
 use crate::effect::Instance;
 use crate::game::Input;
 use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, packets, world};
 use crate::inventory::Inventory;
+
+mod shield;
 
 /// Where the victim stands: east of the attacker.
 const EAST: [f64; 3] = [2.0, FLOOR, 0.5];
@@ -908,7 +911,7 @@ fn a_punch_swings_as_its_item_says() {
 fn the_knockback_of_a_hit_is_the_32_bit_one_of_vanilla() {
     let (mut game, _, victim) = duel();
     let west = [EAST[0] - 1.0, FLOOR, EAST[2]];
-    game.default_knockback(victim, Some(west));
+    game.default_knockback(victim, Some(west), false);
     let thrown = game.players[&victim].body.velocity;
     // Sideways as widened, upward held by a 64 bit bound.
     assert_eq!(thrown, [f64::from(0.4_f32), 0.4, 0.0]);
@@ -1055,4 +1058,17 @@ fn a_spear_which_breaks_on_one_hits_the_next_as_a_bare_hand() {
             (far, kind("minecraft:player_attack"))
         ]
     );
+}
+
+#[test]
+fn a_stored_wear_under_zero_leaves_that_of_the_item() {
+    let item = blazerod_data::Item::from_name("minecraft:iron_sword").unwrap();
+    let mut weapon = Compound::new();
+    weapon.insert("item_damage_per_attack", Tag::Int(-5));
+    let mut components = Compound::new();
+    components.insert("minecraft:weapon", Tag::Compound(weapon));
+    let mut raw = Compound::new();
+    raw.insert("components", Tag::Compound(components));
+    let stack = crate::inventory::Stack::new(item, 1, raw);
+    assert_eq!(weapon_damage(&stack), Some(1));
 }

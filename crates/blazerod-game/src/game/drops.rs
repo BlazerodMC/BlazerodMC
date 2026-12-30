@@ -20,10 +20,13 @@ use crate::block::Direction;
 use crate::collision::BlockView;
 use crate::inventory::{Slot, Stack};
 use crate::item_entity::{HALF_WIDTH, HEIGHT};
-use crate::loot::{BlockDrops, Broken, Cause, LootTables, RandomSequences, Tool};
+use crate::loot::{BlockDrops, Broken, Cause, Context, LootTables, RandomSequences, Tool};
 use crate::tool::{self, Against};
 use crate::world_change::UPDATE_CLIENTS;
 pub(super) use entity::{kept_back, shattered};
+
+/// `setDefaultPickUpDelay`.
+const DEFAULT_PICKUP_DELAY: i32 = 10;
 
 static TABLES: LazyLock<LootTables> = LazyLock::new(LootTables::vanilla);
 
@@ -94,6 +97,27 @@ impl Game {
             .sequences
             .dirty()
             .then(|| self.loot.sequences.save())
+    }
+
+    /// The stacks of the loot table `name` of an entity which died at `at`
+    /// (`LivingEntity.dropFromLootTable`, `spawnAtLocation`).
+    pub(super) fn drop_entity_loot(&mut self, name: &str, context: &Context, at: [f64; 3]) {
+        let Ok(table) = TABLES.get(name) else {
+            log::warn!("What the loot table {name} gives is lost");
+            return;
+        };
+        let loot = &mut self.loot;
+        let drops = match table.sequence() {
+            Some(sequence) => table.roll(context, loot.sequences.get(sequence, loot.world_seed)),
+            None => table.roll(context, &mut loot.level),
+        };
+        for drop in drops {
+            let components = drop.components().map(Tag::Compound);
+            let stack = crate::crafting::stack(drop.item, drop.count, components.as_ref());
+            let mut item = self.new_item(at, stack);
+            item.pickup_delay = DEFAULT_PICKUP_DELAY;
+            self.add_item(item);
+        }
     }
 
     /// Rolls what `broken` gives, at `pos`. `entity` is what its block entity held.

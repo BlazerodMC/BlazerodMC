@@ -846,6 +846,58 @@ fn a_room_around_bedrock_has_no_spawner() {
     }
 }
 
+/// Amethyst geodes, and geodes of settings of our own.
+#[test]
+fn geodes_match_vanilla() {
+    features::places_as_vanilla("geode");
+}
+
+/// Sizes which would reach past the neighbours of the chunk, or draw nothing.
+#[test]
+fn hostile_geodes_are_refused() {
+    let stone = json!({"id": "minecraft:stone"});
+    let geode = |key: &str, value: Value| {
+        let mut geode = json!({"type": "geode", "invalid_blocks_threshold": 1, "blocks": {
+            "filling_provider": stone, "inner_layer_provider": stone,
+            "alternate_inner_layer_provider": stone, "middle_layer_provider": stone,
+            "outer_layer_provider": stone, "inner_placements": [stone],
+            "cannot_replace": [], "invalid_blocks": []}, "layers": {}, "crack": {}});
+        geode[key] = value;
+        geode
+    };
+    assert!(with(&[], geode("max_gen_offset", json!(32))).is_ok());
+    for (key, value) in [
+        ("max_gen_offset", json!(33)),
+        ("min_gen_offset", json!(-2_000_000_000)),
+        ("min_gen_offset", json!(17)),
+        ("distribution_points", json!(21)),
+        ("outer_wall_distance", json!(0)),
+        ("noise_multiplier", json!(2.0)),
+    ] {
+        refused(&[], geode(key, value), "invalid");
+    }
+}
+
+/// A geode looks at every block of its cube against every point, and that is counted: as
+/// wide as allowed it may not be placed 256 times, as narrow as this it may.
+#[test]
+fn a_geode_too_often_is_refused() {
+    let stone = json!({"id": "minecraft:stone"});
+    let often = |reach: i32| {
+        let geode = json!({"type": "geode", "invalid_blocks_threshold": 1,
+            "min_gen_offset": -reach, "max_gen_offset": reach, "blocks": {
+            "filling_provider": stone, "inner_layer_provider": stone,
+            "alternate_inner_layer_provider": stone, "middle_layer_provider": stone,
+            "outer_layer_provider": stone, "inner_placements": [stone],
+            "cannot_replace": [], "invalid_blocks": []}, "layers": {}, "crack": {}});
+        let placed = json!({"feature": geode,
+            "placement": [{"type": "count", "count": 256}]});
+        json!({"type": "sequence", "features": [placed]})
+    };
+    assert!(with(&[], often(1)).is_ok());
+    refused(&[], often(32), "too long");
+}
+
 /// The corals of warm oceans, and both shapes drawn with features of our own.
 #[test]
 fn corals_match_vanilla() {

@@ -136,6 +136,7 @@ impl LootTables {
             explosion_radius: radius,
             luck: 0.0,
             this_entity: entity,
+            on_fire: false,
             above: broken.above,
             below: broken.below,
         };

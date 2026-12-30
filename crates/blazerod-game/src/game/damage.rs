@@ -326,6 +326,11 @@ impl Game {
             return false;
         }
         self.wake(id, true);
+        // `applyItemBlocking`: before the helmet and the cooldown.
+        let at = from.as_ref().map(|from| from.2);
+        let block = self.block(id, kind, damage.max(0.0), attacker, at);
+        let blocked = block.is_some();
+        let damage = damage - block.as_ref().map_or(0.0, |block| block.stopped);
         let Some(playing) = self.players.get_mut(&id) else {
             return false;
         };
@@ -396,21 +401,27 @@ impl Game {
         let health = EntityValue::Float(player.health);
         playing.body.data.set(HEALTH, health);
         if full {
-            playing.body.hurt_marked |= !tagged(kind, "minecraft:no_impact");
+            // A hit wholly blocked pushes nothing.
+            let felt = !blocked || damage > 0.0;
+            playing.body.hurt_marked |= felt && !tagged(kind, "minecraft:no_impact");
             // An entity is written as its id plus one, none as 0.
             let source = from.as_ref().map_or(0, |from| from.0 + 1);
-            self.show_to_viewers_and_self(
-                id,
-                Clientbound::DamageEvent(DamageEvent {
-                    entity_id: VarInt(id),
-                    source_type: VarInt(kind.into()),
-                    source_cause: VarInt(source),
-                    source_direct: VarInt(source),
-                    source_position: None,
-                }),
-            );
-            if !tagged(kind, "minecraft:no_knockback") {
-                self.default_knockback(id, from.map(|from| from.2));
+            // The sound of the block stands for the damage event.
+            match block.filter(|block| block.kept) {
+                Some(block) => self.block_sound_of(id, block.sound),
+                None => self.show_to_viewers_and_self(
+                    id,
+                    Clientbound::DamageEvent(DamageEvent {
+                        entity_id: VarInt(id),
+                        source_type: VarInt(kind.into()),
+                        source_cause: VarInt(source),
+                        source_direct: VarInt(source),
+                        source_position: None,
+                    }),
+                ),
+            }
+            if !tagged(kind, "minecraft:no_knockback") && felt {
+                self.default_knockback(id, from.map(|from| from.2), blocked);
             }
             let sound = if dead {
                 SoundEvent::ENTITY_PLAYER_DEATH
@@ -423,7 +434,8 @@ impl Game {
         if dead {
             self.die(id);
         }
-        true
+        // A hit wholly blocked did not land: no sweep, no extra knockback.
+        !blocked || damage > 0.0
     }
 
     /// `Player.playSound`: the others hear it, the client of the player plays its own.

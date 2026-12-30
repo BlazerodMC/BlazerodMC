@@ -310,7 +310,7 @@
 | ENT-0306 | Suffocation in a wall (1 damage) and damage outside the world border (players) | world/entity/LivingEntity.java baseTick | #134 | wip | | `game::breathing::tests::a_block_over_the_eyes_suffocates_but_not_glass_or_a_spectator`, `game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows` |
 | ENT-0307 | Sensitivity to water/rain: 1 drowning damage | world/entity/LivingEntity.java aiStep | #134 | todo | | |
 | ENT-0308 | Enchantment effects on each tick and on block change (location) | world/entity/LivingEntity.java baseTick | #134 | todo | | |
-| ENT-0309 | Death: 20-tick animation then removal and particles | world/entity/LivingEntity.java tickDeath | #134 | todo | | |
+| ENT-0309 | Death: 20-tick animation then removal and particles | world/entity/LivingEntity.java tickDeath | #134 | done | | `a_dead_cow_stays_twenty_ticks` |
 | ENT-0310 | Memory of the last attacker (100 ticks) and of the responsible player (100 ticks, tamed wolves) | world/entity/LivingEntity.java resolvePlayerResponsibleForDamage | #134 | wip | | `game::combat::tests::who_hurt_last_is_credited_for_a_hundred_ticks` |
 | ENT-0311 | Detection of equipment changes: attribute modifiers, packet, hand swap | world/entity/LivingEntity.java detectEquipmentUpdates | #134 | done | | `game::visibility::tests::equipment::armor_is_told_to_the_wearer_and_to_those_who_see_it`, `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
 | ENT-0312 | Body rotation following the head and movement | world/entity/LivingEntity.java tickHeadTurn | #134 | todo | | |
@@ -339,8 +339,8 @@
 | ENT-0335 | Item dropped by an entity: eye position, directed or random velocity, delay 40 | world/entity/LivingEntity.java createItemStackToDrop | #135 | todo | | |
 | ENT-0336 | Attributes: recompute and clamp health/absorption, scale, waypoint | world/entity/LivingEntity.java onAttributeUpdated | #135 | todo | | |
 | ENT-0337 | Damage: refused if invulnerable, dead, fire with fire resistance; wake-up | world/entity/LivingEntity.java hurtServer | #135 | todo | | |
-| ENT-0338 | Damage: blocking by item (angle, delay, bypassing types, piercing arrows) | world/entity/LivingEntity.java applyItemBlocking | #135 | todo | | |
-| ENT-0339 | Blocking: attacker knockback, shield disabling, wear | world/entity/LivingEntity.java blockUsingItem | #135 | todo | | |
+| ENT-0338 | Damage: blocking by item (angle, delay, bypassing types, piercing arrows) | world/entity/LivingEntity.java applyItemBlocking | #135 | wip | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
+| ENT-0339 | Blocking: attacker knockback, shield disabling, wear | world/entity/LivingEntity.java blockUsingItem | #135 | done | | `game::combat::tests::shield::an_axe_brings_the_shield_down_for_five_seconds` |
 | ENT-0340 | Damage: x5 freezing on sensitive types, helmet reduces falling objects by 25% | world/entity/LivingEntity.java hurtServer | #135 | todo | | |
 | ENT-0341 | 20-tick damage cooldown: only the difference beyond 10 remaining ticks | world/entity/LivingEntity.java hurtServer | #135 | done | | `game::combat::tests::a_hit_within_the_cooldown_only_adds_what_is_stronger` |
 | ENT-0342 | Armor: wear and reduction with toughness | world/entity/LivingEntity.java getDamageAfterArmorAbsorb | #135 | wip | | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
@@ -528,7 +528,7 @@
 | ENT-0524 | Item cooldown by group | world/item/ItemCooldowns.java addCooldown | #140 | todo | | |
 | ENT-0525 | Spear: kinetic charge (relative velocity, delay, dismounting, knockback, damage) | world/item/component/KineticWeapon.java damageEntities | #141 | todo | | |
 | ENT-0526 | Spear: piercing attack on all entities in reach | world/item/component/PiercingWeapon.java attack | #141 | done | | `game::combat::tests::a_spear_jabs_through_everyone_in_line`, `game::combat::tests::a_jab_stops_at_its_range_and_at_what_it_cannot_reach` |
-| ENT-0527 | Shield: configurable angle and reduction, wear, disabling with cooldown | world/item/component/BlocksAttacks.java resolveBlockedDamage | #141 | todo | | |
+| ENT-0527 | Shield: configurable angle and reduction, wear, disabling with cooldown | world/item/component/BlocksAttacks.java resolveBlockedDamage | #141 | done | | `game::combat::tests::shield::an_axe_brings_the_shield_down_for_five_seconds` |
 | ENT-0528 | Consumption: duration, effects, sounds, stats, gameevent | world/item/component/Consumable.java onConsume | #141 | todo | | |
 | ENT-0529 | Remainder after consumption (bowl, bottle) | world/item/component/UseRemainder.java convertIntoRemainder | #141 | todo | | |
 | ENT-0530 | Consume effects: apply with probability, remove, clear | world/item/consume_effects/ApplyStatusEffectsConsumeEffect.java apply | #141 | wip | #632 | `game::eating::tests::the_steps_of_a_stack_run_in_order`; a tag of effects is not read |
