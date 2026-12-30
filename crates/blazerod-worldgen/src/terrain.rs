@@ -345,7 +345,7 @@ impl Terrain {
             terrain: self,
             source,
             zoom_seed,
-            tiles: HashMap::new(),
+            quarts: HashMap::new(),
         }
     }
 
@@ -503,44 +503,30 @@ fn world_random(seed: i64, legacy: bool) -> PositionalFactory {
     }
 }
 
-/// The quarts of a side of a tile of [`BlockBiomes`], and of its height.
-const TILE: i32 = 8;
-const TILE_HEIGHT: i32 = 2;
-
-/// Asked for blocks near one another: each column of quarts is computed once, by tiles.
+/// The biomes of blocks as [`Terrain::block_biome`] gives them, for many blocks close to
+/// each other: a quart is computed once, and only if a block asks for it.
 pub struct BlockBiomes<'a> {
     terrain: &'a Terrain,
     source: &'a BiomeSource,
     zoom_seed: i64,
-    tiles: HashMap<[i32; 3], Vec<u16>>,
+    quarts: HashMap<[i32; 3], u16>,
 }
 
 impl BlockBiomes<'_> {
     pub fn get(&mut self, [x, y, z]: [i32; 3]) -> Option<u16> {
-        let [x, y, z] = crate::biome::zoom(self.zoom_seed, x, y, z);
-        let [across, height] = [TILE, TILE_HEIGHT];
-        let tile = [
-            x.div_euclid(across),
-            y.div_euclid(height),
-            z.div_euclid(across),
-        ];
-        let (terrain, source) = (self.terrain, self.source);
-        let found = self.tiles.entry(tile).or_insert_with(|| {
-            let first = [tile[0] * across, tile[2] * across];
-            let width = across as u32;
-            source.fill(
-                &terrain.router,
-                first,
-                width,
-                tile[1] * height,
-                height as u32,
-            )
-        });
-        let [x, y, z] = [
-            x.rem_euclid(across),
-            y.rem_euclid(height),
-            z.rem_euclid(across),
-        ];
-        found.get((y + (z + x * across) * height) as usize).copied()
+        let quart @ [x, y, z] = crate::biome::zoom(self.zoom_seed, x, y, z);
+        if let Some(&biome) = self.quarts.get(&quart) {
+            return Some(biome);
+        }
+        let found = self.source.fill(&self.terrain.router, [x, z], 1, y, 1);
+        let biome = *found.first()?;
+        self.quarts.insert(quart, biome);
+        Some(biome)
+    }
+
+    /// How many quarts have been computed.
+    #[must_use]
+    pub fn computed(&self) -> usize {
+        self.quarts.len()
     }
 }

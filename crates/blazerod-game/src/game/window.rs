@@ -422,7 +422,7 @@ impl Game {
             // The search of a map is not over: the container opens at a later click.
             let mut awaited = false;
             for pos in [Some(first), second].into_iter().flatten() {
-                awaited |= self.hunt(at(pos));
+                awaited |= self.hunt(at(pos), true);
             }
             if awaited {
                 return;

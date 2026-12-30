@@ -2,6 +2,7 @@
 
 use blazerod_data::{Block, Item};
 use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::serverbound::PlayerActionKind as Kind;
 use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
@@ -296,7 +297,7 @@ fn a_chunk_which_comes_and_goes_piles_up_no_search() {
 
 #[test]
 fn the_chests_which_wait_are_lined_up_once_and_the_gone_ones_skipped() {
-    let (mut game, places) = chests(3);
+    let (mut game, _, places) = chests(3);
     let pos = ChunkPos { x: 0, z: 0 };
     let chunk = game.chunks.get(pos).unwrap().clone();
     game.chunk_loaded(pos, Ok(chunk.clone()));
@@ -324,8 +325,8 @@ fn the_chests_which_wait_are_lined_up_once_and_the_gone_ones_skipped() {
 }
 
 /// A chunk with a chest of a map in each of the first `count` places of its floor.
-fn chests(count: i32) -> (Game, Vec<[i32; 3]>) {
-    let (mut game, _) = survival(Block::CHEST, &[]);
+fn chests(count: i32) -> (Game, i32, Vec<[i32; 3]>) {
+    let (mut game, id) = survival(Block::CHEST, &[]);
     let places: Vec<_> = (0..count)
         .map(|n| [n % 16, AT[1] + 1 + n / 16, 0])
         .collect();
@@ -333,12 +334,12 @@ fn chests(count: i32) -> (Game, Vec<[i32; 3]>) {
         put(&mut game, at, Block::CHEST.default_state());
         give_table(&mut game, at);
     }
-    (game, places)
+    (game, id, places)
 }
 
 #[test]
 fn one_search_is_made_at_a_time_and_those_which_wait_are_bounded() {
-    let (mut game, places) = chests(80);
+    let (mut game, _, places) = chests(80);
     let pos = ChunkPos { x: 0, z: 0 };
     let chunk = game.chunks.get(pos).unwrap().clone();
     game.chunk_loaded(pos, Ok(chunk));
@@ -362,7 +363,7 @@ fn one_search_is_made_at_a_time_and_those_which_wait_are_bounded() {
 
 #[test]
 fn a_clicked_chest_is_searched_before_those_which_wait() {
-    let (mut game, places) = chests(70);
+    let (mut game, _, places) = chests(70);
     let pos = ChunkPos { x: 0, z: 0 };
     let chunk = game.chunks.get(pos).unwrap().clone();
     game.chunk_loaded(pos, Ok(chunk));
@@ -375,14 +376,14 @@ fn a_clicked_chest_is_searched_before_those_which_wait() {
         .copied()
         .filter(|at| *at != first.origin && !lined.contains(at))
         .collect();
-    assert!(game.hunt(outside[0]));
+    assert!(game.hunt(outside[0], true));
     assert_eq!(game.hunts.queue.len(), 64);
     assert!(game.hunts.known(lined[62]));
-    assert!(game.hunt(outside[1]));
+    assert!(game.hunt(outside[1], true));
     assert_eq!(game.hunts.queue.len(), 64);
     assert!(!game.hunts.known(lined[62]));
     // One which waits goes first, and is there once.
-    assert!(game.hunt(lined[40]));
+    assert!(game.hunt(lined[40], true));
     assert_eq!(game.hunts.queue.len(), 64);
     let ahead = [game.hunts.queue[0], game.hunts.queue[1]];
     assert_eq!(ahead, [lined[40], outside[1]]);
@@ -391,8 +392,67 @@ fn a_clicked_chest_is_searched_before_those_which_wait() {
     found(&mut game, first.request);
     assert_eq!(asked(&mut game)[0].origin, lined[40]);
     // The one being made is awaited and not asked again.
-    assert!(game.hunt(lined[40]));
+    assert!(game.hunt(lined[40], true));
     assert_eq!(asked(&mut game).len(), 0);
+}
+
+#[test]
+fn what_looks_into_a_chest_does_not_get_ahead_of_who_clicked() {
+    let (mut game, id, places) = chests(8);
+    let pos = ChunkPos { x: 0, z: 0 };
+    let chunk = game.chunks.get(pos).unwrap().clone();
+    game.chunk_loaded(pos, Ok(chunk));
+    let first = asked(&mut game).remove(0);
+    let clicked = places[3];
+    assert_ne!(clicked, first.origin);
+    open(&mut game, id, clicked);
+    // Hoppers under two which wait, one of them behind the clicked one and one ahead.
+    for at in [places[1], places[4]] {
+        let [x, y, z] = at;
+        set(&mut game, [x, y - 1, z], Block::HOPPER, &[]);
+    }
+    for _ in 0..12 {
+        game.tick();
+    }
+    assert_eq!(game.hunts.queue[0], clicked);
+    found(&mut game, first.request);
+    assert_eq!(asked(&mut game)[0].origin, clicked);
+}
+
+/// What only looks into a chest takes no room from those which are lined up.
+#[test]
+fn what_looks_into_a_chest_waits_for_room() {
+    let (mut game, _, places) = chests(70);
+    let pos = ChunkPos { x: 0, z: 0 };
+    let chunk = game.chunks.get(pos).unwrap().clone();
+    game.chunk_loaded(pos, Ok(chunk));
+    let first = asked(&mut game).remove(0);
+    let lined: Vec<[i32; 3]> = game.hunts.queue.iter().copied().collect();
+    let mut outside = places
+        .iter()
+        .copied()
+        .filter(|at| *at != first.origin && !lined.contains(at));
+    let [one, other] = [outside.next().unwrap(), outside.next().unwrap()];
+    // The one being made has left room for one.
+    assert!(game.hunt(one, false));
+    assert_eq!(game.hunts.queue.back(), Some(&one));
+    assert!(game.hunt(other, false));
+    assert_eq!(game.hunts.queue.len(), 64);
+    assert!(!game.hunts.known(other));
+    assert!(lined.iter().all(|&at| game.hunts.known(at)));
+}
+
+/// A chest drawn without its search leaves no place behind in the line.
+#[test]
+fn a_chest_which_is_drawn_leaves_the_line() {
+    let (mut game, _, places) = chests(8);
+    let pos = ChunkPos { x: 0, z: 0 };
+    let chunk = game.chunks.get(pos).unwrap().clone();
+    game.chunk_loaded(pos, Ok(chunk));
+    let [x, y, z] = places[3];
+    game.hunted(BlockPos { x, y, z });
+    assert_eq!(game.hunts.queue.len(), 6);
+    assert!(!game.hunts.queue.contains(&places[3]));
 }
 
 /// A block `dy` above and `dx` east of the chest.

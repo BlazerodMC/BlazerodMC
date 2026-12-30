@@ -59,25 +59,33 @@ fn chart_of(entity: &Compound) -> Option<Chart> {
 }
 
 impl Game {
-    /// Has the search of the map of the container at `at` made before those which wait, if
-    /// it has one to make. True while the answer is awaited.
-    pub(super) fn hunt(&mut self, at: [i32; 3]) -> bool {
+    /// Lines up the search of the map of the container at `at`, if it has one to make; a
+    /// player who has `clicked` it goes before all those which wait. True while the answer
+    /// is awaited.
+    pub(super) fn hunt(&mut self, at: [i32; 3], clicked: bool) -> bool {
         if self.chunks.block_entity(at).and_then(chart_of).is_none() {
             return false;
         }
         match self.hunts.chests.get(&at) {
             Some(Hunt::Over(_)) => return false,
             Some(Hunt::Asked(_)) => return true,
+            Some(Hunt::Queued) if !clicked => return true,
             Some(Hunt::Queued) => self.hunts.queue.retain(|&other| other != at),
+            // No room: it asks again when it next looks.
+            None if !clicked && self.hunts.queue.len() >= WAITING => return true,
             None => {}
         }
         self.hunts.chests.insert(at, Hunt::Queued);
-        self.hunts.queue.push_front(at);
-        // The last in line gives way: it is asked again when clicked.
-        if self.hunts.queue.len() > WAITING
-            && let Some(last) = self.hunts.queue.pop_back()
-        {
-            self.hunts.chests.remove(&last);
+        if clicked {
+            self.hunts.queue.push_front(at);
+            // The last in line gives way: it is asked again when clicked.
+            if self.hunts.queue.len() > WAITING
+                && let Some(last) = self.hunts.queue.pop_back()
+            {
+                self.hunts.chests.remove(&last);
+            }
+        } else {
+            self.hunts.queue.push_back(at);
         }
         self.dispatch_hunt();
         true
@@ -198,7 +206,10 @@ impl Game {
 
     /// Forgets the search of a container which has been drawn.
     pub(super) fn hunted(&mut self, pos: BlockPos) {
-        self.hunts.chests.remove(&[pos.x, pos.y, pos.z]);
+        let at = [pos.x, pos.y, pos.z];
+        if self.hunts.chests.remove(&at).is_some() {
+            self.hunts.queue.retain(|&other| other != at);
+        }
     }
 }
 

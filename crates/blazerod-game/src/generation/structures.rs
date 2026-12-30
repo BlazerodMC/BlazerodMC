@@ -360,15 +360,16 @@ mod tests {
         assert!((500..12_000).contains(&coloured), "{coloured}");
     }
 
-    /// The biomes of the preview, computed by tiles, are those of the chunks at the zoomed
-    /// quarts, on both sides of zero and across the edges of the tiles.
+    /// The biomes of the preview are those of the chunks at the zoomed quarts, on both sides
+    /// of zero and at several heights.
     #[test]
     fn the_biomes_of_blocks_are_those_of_their_zoomed_quarts() {
         let generator = overworld();
         let seed = hash_seed(generator.seed);
-        let mut by_tiles = generator.terrain.block_biomes(&generator.source, seed);
+        let mut by_quarts = generator.terrain.block_biomes(&generator.source, seed);
         let mut chunks = HashMap::new();
         let mut kinds = HashSet::new();
+        let mut asked = HashSet::new();
         // A chunk with a cave, where the biome changes with height, and the quart height of it.
         let (cave, deep) = (0..60)
             .flat_map(|x| (0..60).map(move |z| [x - 30, z - 30]))
@@ -382,21 +383,23 @@ mod tests {
         for [from_x, from_z] in [[-70, -70], cave.map(|c| c * 16 - 8)] {
             for x in (from_x..from_x + 40).step_by(3) {
                 for z in (from_z..from_z + 40).step_by(3) {
-                    // Both sides of an edge of a tile in height too.
                     for y in [deep, -3, 2, 66] {
                         let [qx, qy, qz] = zoom(seed, x, y, z);
+                        asked.insert([qx, qy, qz]);
                         let chunk = chunks.entry([qx >> 2, qz >> 2]).or_insert_with(|| {
                             let terrain = &generator.terrain;
                             terrain.noise_biomes(&generator.source, qx >> 2, qz >> 2)
                         });
                         let expected = chunk.get(qx, qy, qz);
-                        assert_eq!(by_tiles.get([x, y, z]), Some(expected), "{x} {y} {z}");
+                        assert_eq!(by_quarts.get([x, y, z]), Some(expected), "{x} {y} {z}");
                         kinds.insert(expected);
                     }
                 }
             }
         }
         assert!(kinds.len() > 2, "{kinds:?}");
+        // Each quart which was asked for, once, and no other.
+        assert_eq!(by_quarts.computed(), asked.len());
     }
 
     /// What the overworld has no biome for is not searched at all, alone or in a tag.
