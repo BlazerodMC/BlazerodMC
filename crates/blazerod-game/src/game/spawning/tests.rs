@@ -3,7 +3,7 @@ use blazerod_world::ChunkPos;
 use super::*;
 use crate::entities::Entity;
 use crate::game::Input;
-use crate::game::tests::{advance, game, join};
+use crate::game::tests::{advance, game, game_with, join};
 use crate::mob::COW;
 
 /// A game with a loaded player at the spawn, at a tick at which creatures are tried.
@@ -32,7 +32,10 @@ fn cows(game: &mut Game, player: i32, count: usize) {
 #[test]
 fn creatures_are_tried_every_400_ticks_and_under_both_rules_monsters() {
     let (mut game, _) = ready();
-    assert_eq!(game.spawn_round().categories, Category::ALL);
+    assert_eq!(
+        game.spawn_round().categories,
+        [Category::Monster, Category::Creature]
+    );
     game.time = 801;
     assert_eq!(game.spawn_round().categories, [Category::Monster]);
     game.game_rules.values.spawn_monsters = false;
@@ -112,4 +115,54 @@ fn the_middle_of_a_chunk_less_than_128_blocks_away_makes_it_close() {
     assert!(around([8.0, 0.0, 8.0]).count() <= 225);
     assert!(!within([-32.0, -32.0, 32.0, 32.0], ChunkPos { x: 2, z: 0 }));
     assert!(within([-32.0, -32.0, 32.0, 32.0], ChunkPos { x: -2, z: 1 }));
+}
+
+/// A game which sees 10 chunks and ticks 3, the chunks of its player loaded.
+fn far_sighted() -> Game {
+    let mut game = game_with(|rules| (rules.view_distance, rules.simulation_distance) = (10, 3));
+    let player = join(&mut game, 1);
+    for _ in 0..40 {
+        advance(&mut game);
+    }
+    game.input(player, Input::Loaded).unwrap();
+    game.tick();
+    game.time = 800;
+    game
+}
+
+/// How far in chunks the farthest chunk of a round is from the player, at the origin.
+fn farthest(round: &Round) -> i32 {
+    let far = round.chunks.iter().map(|at| at.x.abs().max(at.z.abs()));
+    far.max().unwrap_or(0)
+}
+
+/// `collectSpawningChunks` and `canSpawnEntitiesInChunk` go by the loading level, which
+/// reaches the view distance, not by the simulation distance.
+#[test]
+fn the_chunks_of_a_round_reach_beyond_the_simulation_distance() {
+    let mut game = far_sighted();
+    let round = game.spawn_round();
+    assert!(farthest(&round) >= 7, "{}", farthest(&round));
+}
+
+#[test]
+fn a_round_takes_listed_chunks_inside_the_border_in_no_order() {
+    // Chunks are wanted farther than the 2 which this game sees.
+    let (mut game, _) = ready();
+    let round = game.spawn_round();
+    assert!(!round.chunks.is_empty() && round.chunks.len() < round.near.len());
+    for &at in &round.chunks {
+        assert!(crate::game::entities::listed(
+            &game.chunks,
+            &game.tickets,
+            [at.x, at.z]
+        ));
+    }
+    let order = |at: &ChunkPos| (at.x, at.z);
+    assert!(!round.chunks.is_sorted_by_key(order));
+    // 48 blocks wide: the chunks which reach past an edge are left out.
+    game.border.resize(48.0);
+    let inside = game.spawn_round().chunks;
+    assert!(!inside.is_empty() && inside.len() < round.chunks.len());
+    assert!(inside.iter().all(|&at| within(game.border.edges(), at)));
 }

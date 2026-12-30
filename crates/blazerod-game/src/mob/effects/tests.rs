@@ -151,6 +151,83 @@ fn a_swift_cow_walks_faster() {
     assert!(push(Some(MobEffect::SLOWNESS)) < push(None));
 }
 
+/// A cow which falls and drowns, unlike [`cow`].
+fn free(height: f64, effect: MobEffect, amplifier: u8) -> Mob {
+    let mut mob = Mob::new(&COW, 1, 2, [0.5, height, 0.5]);
+    mob.add_effect(effect, Instance::new(1000, amplifier));
+    mob
+}
+
+fn ticks(mob: &mut Mob, world: &impl BlockView, count: u32) {
+    let mut collider = Collider::default();
+    for _ in 0..count {
+        mob.tick(world, &mut collider, &[], -64);
+    }
+}
+
+#[test]
+fn levitation_lifts_and_slow_falling_holds_back_without_a_fall_adding_up() {
+    let mut mob = free(5.0, MobEffect::LEVITATION, 0);
+    ticks(&mut mob, &Air, 1);
+    assert_eq!(mob.velocity[1], 0.05 * 0.2 * f64::from(0.98_f32));
+    ticks(&mut mob, &Air, 40);
+    assert!(mob.position[1] > 5.0 && mob.fall_distance == 0.0);
+    // A fall it was in ends.
+    mob.body.fall_distance = 50.0;
+    ticks(&mut mob, &Air, 1);
+    assert_eq!(mob.fall_distance, 0.0);
+    // The stronger, the faster.
+    let mut strong = free(5.0, MobEffect::LEVITATION, 3);
+    ticks(&mut strong, &Air, 41);
+    assert!(strong.position[1] > mob.position[1]);
+
+    let mut mob = free(5.0, MobEffect::SLOW_FALLING, 0);
+    ticks(&mut mob, &Air, 1);
+    assert_eq!(mob.velocity[1], -0.01 * f64::from(0.98_f32));
+    ticks(&mut mob, &Air, 30);
+    // What is left is the fall of the last tick alone.
+    assert!(
+        mob.fall_distance <= -mob.velocity[1] * 1.1,
+        "{}",
+        mob.fall_distance
+    );
+    // Going up, gravity is whole.
+    mob.body.velocity[1] = 1.0;
+    ticks(&mut mob, &Air, 1);
+    assert_eq!(mob.velocity[1], (1.0 - 0.08) * f64::from(0.98_f32));
+}
+
+struct Water;
+
+impl BlockView for Water {
+    fn block_state(&self, _: i32, _: i32, _: i32) -> Option<blazerod_data::BlockState> {
+        Some(blazerod_data::Block::WATER.default_state())
+    }
+}
+
+#[test]
+fn water_breathing_keeps_the_air_and_the_nautilus_does_not_give_it_back() {
+    let air_after = |effects: &[MobEffect]| {
+        let mut mob = Mob::new(&COW, 1, 2, [0.5, 0.0, 0.5]);
+        (mob.no_ai, mob.no_gravity) = (true, true);
+        mob.air = 100;
+        for &effect in effects {
+            mob.add_effect(effect, Instance::new(1000, 0));
+        }
+        ticks(&mut mob, &Water, 3);
+        mob.air
+    };
+    assert_eq!(air_after(&[]), 97);
+    assert_eq!(air_after(&[MobEffect::WATER_BREATHING]), 112);
+    assert_eq!(air_after(&[MobEffect::CONDUIT_POWER]), 112);
+    assert_eq!(air_after(&[MobEffect::BREATH_OF_THE_NAUTILUS]), 100);
+    let both = [
+        MobEffect::BREATH_OF_THE_NAUTILUS,
+        MobEffect::WATER_BREATHING,
+    ];
+    assert_eq!(air_after(&both), 112);
+}
+
 /// A floor of stone under air, which counts the cells read.
 #[derive(Default)]
 struct Counting(std::cell::Cell<u64>);
@@ -238,4 +315,34 @@ fn a_kind_which_is_spared_takes_no_effect() {
     assert!(!mob.add_effect(MobEffect::POISON, Instance::new(100, 0)));
     assert!(mob.effects.is_empty());
     assert!(mob.add_effect(MobEffect::SPEED, Instance::new(100, 0)));
+}
+
+#[test]
+fn slow_falling_gives_no_gravity_to_one_which_has_none() {
+    let mut mob = free(5.0, MobEffect::SLOW_FALLING, 0);
+    mob.no_gravity = true;
+    ticks(&mut mob, &Air, 5);
+    assert_eq!(mob.position[1], 5.0);
+}
+
+/// Air up to a ceiling of stone.
+struct Ceiling;
+
+impl BlockView for Ceiling {
+    fn block_state(&self, _: i32, y: i32, _: i32) -> Option<blazerod_data::BlockState> {
+        let block = match y >= 7 {
+            true => blazerod_data::Block::STONE,
+            false => blazerod_data::Block::AIR,
+        };
+        Some(block.default_state())
+    }
+}
+
+/// The gravity is picked from the velocity which the move leaves.
+#[test]
+fn slow_falling_holds_one_which_has_just_hit_a_ceiling() {
+    let mut mob = free(5.0, MobEffect::SLOW_FALLING, 0);
+    mob.body.velocity[1] = 1.0;
+    ticks(&mut mob, &Ceiling, 1);
+    assert_eq!(mob.velocity[1], -0.01 * f64::from(0.98_f32));
 }

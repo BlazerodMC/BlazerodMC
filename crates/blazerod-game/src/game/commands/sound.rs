@@ -1,5 +1,6 @@
 //! `PlaySoundCommand` and `StopSoundCommand`.
 
+use super::rotate::Stance;
 use blazerod_protocol::commands::{Bounds, EntityFlags};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{Sound, SoundHolder, StopSound};
@@ -130,14 +131,11 @@ impl Game {
             }
             None => source.player.into_iter().collect(),
         };
-        let sender = source.player.and_then(|id| self.players.get(&id));
-        let at = sender.map_or_else(
-            || self.rules.spawn.pos.map(f64::from),
-            |playing| playing.player.position,
-        );
-        let turned = sender.map_or([0.0; 2], |playing| {
-            [playing.player.pitch, playing.player.yaw]
-        });
+        let Stance {
+            position: at,
+            rotation: turned,
+            ..
+        } = self.stance(source);
         let at = asked.pos.map_or(at, |pos| pos.place(at, turned));
         let range = f64::from(if asked.volume > 1.0 {
             16.0 * asked.volume

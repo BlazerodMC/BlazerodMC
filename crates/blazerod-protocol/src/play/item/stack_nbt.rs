@@ -48,6 +48,8 @@ impl Component {
                 }
                 Tag::Compound(map)
             }
+            // Transient: no file has it.
+            Self::MapPostProcessing(_) => return None,
             Self::Data(kind, value) => value.to_nbt(*kind)?,
         })
     }
@@ -86,6 +88,10 @@ impl ItemStack {
     pub fn write_components(&self) -> Option<Compound> {
         let mut components = Compound::new();
         for component in &self.added {
+            // Transient: no file has it (`DataComponentPatch.CODEC` leaves it out).
+            if matches!(component, Component::MapPostProcessing(_)) {
+                continue;
+            }
             components.insert(component.kind().name(), component.to_nbt()?);
         }
         for kind in &self.removed {

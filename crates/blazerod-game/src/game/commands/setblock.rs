@@ -1,5 +1,6 @@
 //! `SetBlockCommand`, and what it shares with the other commands which write blocks.
 
+use super::rotate::Stance;
 use blazerod_data::{Block, BlockState};
 use blazerod_protocol::BlockPos;
 use blazerod_text::Text;
@@ -92,7 +93,11 @@ impl Game {
     /// `getLoadedBlockPos`: the block `pos` names for `source`, in a loaded chunk and in the
     /// world.
     pub(super) fn loaded_block_pos(&self, source: &Source, pos: Vec3) -> Result<[i32; 3], Text> {
-        let (at, looking) = self.stance(source);
+        let Stance {
+            position: at,
+            rotation: looking,
+            ..
+        } = self.stance(source);
         // Saturating, as Java's cast.
         let pos = pos.place(at, looking).map(|c| c.floor() as i32);
         let Some(heights) = self.chunks.heights(pos) else {

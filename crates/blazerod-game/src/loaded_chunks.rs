@@ -22,6 +22,7 @@ use crate::chunk_levels::{FULL_LEVEL, PosMap};
 use crate::chunk_tickets::{ChunkLevels, LevelChange};
 use crate::fluid::{FluidEffect, FluidRules};
 use crate::map::draw::Surface;
+use crate::sign::{self, Sign};
 use crate::world_change::Chain;
 
 mod comparators;
@@ -302,6 +303,9 @@ pub struct LoadedChunks {
     /// The block entities of the blocks which gave way to others, with the states those had:
     /// what they hold is still to be let out ([`crate::game::Game::spill_removed`]).
     pub(crate) removed_entities: Vec<([i32; 3], BlockState, Compound)>,
+    /// Who may write on which sign (`playerWhoMayEdit`): a player's id, until the text is
+    /// back, the player is too far or the block is another.
+    pub(crate) sign_editors: HashMap<[i32; 3], i32>,
     /// The sea level while it rains, for what asks here where it does: set before the tick of
     /// a fire.
     pub(crate) raining_over: Option<i32>,
@@ -572,6 +576,8 @@ impl LoadedChunks {
             self.removed_entities.push((at, before, entity));
         }
         if replaced {
+            self.sign_editors.remove(&at);
+            self.create_sign(at, state.block());
             self.create_container(at, state.block());
             if state.block() == Block::COMPARATOR {
                 self.create_comparator(at);
@@ -890,6 +896,47 @@ impl LoadedChunks {
             |pos| bee_nest(pos, &[]),
             |entity, bees| *entity = bee_nest(pos, bees),
         );
+    }
+
+    /// The entry of a sign which has just been written at `pos`.
+    fn create_sign(&mut self, pos @ [x, y, z]: [i32; 3], block: Block) {
+        let Some(kind) = sign::kind(block) else {
+            return;
+        };
+        let at = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&at) else {
+            return;
+        };
+        let saved = Arc::make_mut(chunk).saved_mut();
+        if saved.block_entity(x, y, z).is_none() {
+            saved.set_block_entity(sign::entity(kind, pos));
+        }
+    }
+
+    /// Writes `held` on the sign at `pos`: the chunk is to be saved, and those who see it
+    /// are told at the end of the tick (`sendBlockUpdated`).
+    pub(crate) fn write_sign(&mut self, pos @ [x, y, z]: [i32; 3], held: &Sign) {
+        let at = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&at) else {
+            return;
+        };
+        let Some(kind) = sign::kind(chunk.chunk.block(x, y, z).block()) else {
+            return;
+        };
+        touch(chunk);
+        let saved = Arc::make_mut(chunk).saved_mut();
+        let entry = saved.block_entity(x, y, z);
+        let mut entry = entry.map_or_else(|| sign::entity(kind, pos), Compound::clone);
+        held.write(&mut entry);
+        saved.set_block_entity(entry);
+        self.mark_changed(at);
+        self.block_changes.push(pos);
     }
 
     /// Puts `entity` in what the chunk keeps, as if it came from its file.

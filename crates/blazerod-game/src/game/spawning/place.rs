@@ -171,7 +171,7 @@ impl Game {
             z: there_z,
         };
         there == chunk
-            || (super::super::entities::ticks(&self.chunks, &self.tickets, [there.x, there.z])
+            || (super::super::entities::listed(&self.chunks, &self.tickets, [there.x, there.z])
                 && within(self.border.edges(), there))
     }
 

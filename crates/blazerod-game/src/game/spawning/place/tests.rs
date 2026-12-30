@@ -1,11 +1,12 @@
 use std::sync::Arc;
 
 use blazerod_world::flat::{FlatSettings, Layer};
+use blazerod_world::light::{ChunkLight, SectionLight};
 use blazerod_worldgen::random::LegacyRandom;
 
 use super::*;
-use crate::game::Input;
-use crate::game::tests::{game, join};
+use crate::game::tests::{game_with, join};
+use crate::game::{Input, Rules};
 use crate::loaded_chunks::LoadedChunk;
 use crate::mob::COW;
 use crate::world_change::UPDATE_ALL;
@@ -19,6 +20,11 @@ fn plains() -> u16 {
 /// A game on plains of `top` over stone, with a loaded player at the world spawn, at a tick at
 /// which creatures are tried. The ground of the player is at y -60.
 fn on(top: Block) -> (Game, i32) {
+    seeing(top, |_| {}, 3)
+}
+
+/// [`on`] with rules changed, after `rounds` of chunks.
+fn seeing(top: Block, change: impl FnOnce(&mut Rules), rounds: usize) -> (Game, i32) {
     let layers = [(3, Block::STONE), (1, top)].map(|(height, block)| Layer { height, block });
     let generator = FlatSettings {
         layers: layers.into(),
@@ -30,9 +36,9 @@ fn on(top: Block) -> (Game, i32) {
         blazerod_data::synced::WORLDGEN_BIOME.registry.entries.len() as u16,
     );
     let light = Arc::new(generator.light(true));
-    let mut game = game();
+    let mut game = game_with(change);
     let player = join(&mut game, 1);
-    for _ in 0..3 {
+    for _ in 0..rounds {
         for (pos, wanted) in game.take_chunk_requests() {
             if wanted {
                 let chunk = LoadedChunk::new(generator.generate(pos), light.clone());
@@ -156,6 +162,8 @@ fn a_place_needs_grass_two_free_blocks_light_and_nobody_in_it() {
     for (dy, block, allowed) in [
         (-1, Block::DIRT, false),
         (0, Block::SHORT_GRASS, true),
+        // Not a full cube, so the cell is free, but the box meets it.
+        (0, Block::STONE_SLAB, false),
         (0, Block::RAIL, false),
         (0, Block::FIRE, false),
         (0, Block::WATER, false),
@@ -170,6 +178,13 @@ fn a_place_needs_grass_two_free_blocks_light_and_nobody_in_it() {
         set(&mut game, 0, Block::AIR);
         set(&mut game, 1, Block::AIR);
     }
+    // Not listed where the creature would be.
+    let other = lists::Listed {
+        kind: "minecraft:cow".to_owned(),
+        weight: 999,
+        count: [4, 4],
+    };
+    assert!(!game.spawns_at(&COW, &other, at));
     let cow = game.new_mob(&COW, [30.5, -60.0, 0.5]);
     let bounds = spawn_bounds(&COW, [30.5, -60.0, 0.5]);
     assert!(game.unobstructed(bounds));
@@ -210,4 +225,64 @@ fn the_list_of_a_biome_and_the_draws_from_it() {
     // 8 of the 50 of the list.
     assert!((700..=900).contains(&cows), "{cows}");
     assert!(lists::pick(&[], &mut random).is_none());
+}
+
+/// Every section under a sky of `level`, where the cow would be.
+fn under(game: &mut Game, level: u8) {
+    let pos = ChunkPos { x: 1, z: 0 };
+    let chunk = game.chunks.get(pos).unwrap().chunk.clone();
+    let mut light = ChunkLight::absent(chunk.sections().len());
+    light.sky.fill(SectionLight::Uniform(level));
+    let lit = LoadedChunk::new(chunk, Arc::new(light));
+    game.chunks.lit(pos, Ok(Arc::new(lit)), true, false);
+}
+
+#[test]
+fn an_animal_wants_more_light_than_8() {
+    let (mut game, _) = on(Block::GRASS_BLOCK);
+    for (level, allowed) in [(8, false), (9, true)] {
+        under(&mut game, level);
+        assert_eq!(game.on_ground(&COW, [30, -60, 0]), allowed, "{level}");
+    }
+}
+
+/// `canSpawnEntitiesInChunk` goes by the loading level, not by the simulation distance.
+#[test]
+fn a_pack_may_wander_into_a_chunk_which_does_not_tick() {
+    let change = |rules: &mut Rules| (rules.view_distance, rules.simulation_distance) = (10, 3);
+    let (game, _) = seeing(Block::GRASS_BLOCK, change, 40);
+    assert!(game.far_enough([7 * 16, -60, 0], ChunkPos { x: 6, z: 0 }));
+}
+
+#[test]
+fn a_spectator_is_no_player_to_be_far_from() {
+    let (mut game, player) = on(Block::GRASS_BLOCK);
+    game.rules.spawn.pos = [900, -60, 0];
+    let at = [40, -60, 0];
+    let chunk = ChunkPos { x: 2, z: 0 };
+    let second = join(&mut game, 2);
+    let watching = &mut game.players.get_mut(&second).unwrap().player;
+    (watching.game_mode, watching.position) = (GameType::Spectator, [40.5, -60.0, 0.5]);
+    assert!(game.far_enough(at, chunk));
+    let first = &mut game.players.get_mut(&player).unwrap().player;
+    first.game_mode = GameType::Spectator;
+    assert!(!game.far_enough(at, chunk));
+}
+
+/// A column of stone: of the 5 heights drawn, the lowest is dropped, the 3 in the stone
+/// are conductors, and only the air above it is walked from.
+#[test]
+fn a_column_which_starts_in_a_redstone_conductor_is_dropped() {
+    let (mut game, _) = on(Block::STONE);
+    let mut walked = 0;
+    for _ in 0..500 {
+        let places = game.spawning.places;
+        game.spawn_in(
+            ChunkPos { x: 2, z: 0 },
+            Category::Creature,
+            &mut Round::default(),
+        );
+        walked += usize::from(game.spawning.places > places);
+    }
+    assert!((50..200).contains(&walked), "{walked}");
 }

@@ -2,7 +2,7 @@
 //! holds each map, their markers, what they draw and what they are sent
 //! (`MapItemSavedData.tickCarriedBy`, `ServerPlayer.synchronizeSpecialItemUpdates`).
 
-use std::collections::{BTreeMap, HashMap, btree_map::Entry};
+use std::collections::{BTreeMap, BTreeSet, HashMap, btree_map::Entry};
 
 use blazerod_data::{Item, SoundEvent};
 use blazerod_nbt::Tag;
@@ -12,7 +12,7 @@ use blazerod_protocol::{List, VarInt};
 
 use super::eating::PLAYERS_SOURCE;
 use super::{Game, OVERWORLD, Out, Playing, encoded};
-use crate::inventory::{OFFHAND, SLOTS, Slot, Stack, item_tagged};
+use crate::inventory::{Bench, MapFacts, OFFHAND, Post, SLOTS, Slot, Stack, item_tagged};
 use crate::map::draw::{Changed, Level, draw};
 use crate::map::{MapData, SIDE, next_id};
 
@@ -214,16 +214,47 @@ impl Maps {
         }
     }
 
-    /// A new blank map around `at`, and its id.
-    fn create(&mut self, at: [f64; 2]) -> i32 {
+    /// The id of the next new map.
+    fn next(&self) -> i32 {
+        next_id(self.counter.as_ref()).0
+    }
+
+    /// Gives out the next id.
+    fn give_out(&mut self) -> i32 {
         let (id, counter) = next_id(self.counter.as_ref());
         (self.counter, self.counter_changed) = (Some(counter), true);
+        id
+    }
+
+    fn keep(&mut self, id: i32, data: MapData) {
         let open = Open {
-            data: MapData::new(OVERWORLD, at, 0),
+            data,
             holders: BTreeMap::new(),
             changed: true,
         };
         self.known.insert(id, Known::Here(Box::new(open)));
+    }
+
+    /// The maps taken from a cartography table, each drawn up from another, in the order of
+    /// their ids (`MapItemSavedData.scaled` and `locked`).
+    pub(super) fn draw_up(&mut self, made: &[(i32, Post)]) {
+        for &(source, post) in made {
+            let id = self.give_out();
+            let Some(Known::Here(open)) = self.known.get(&source) else {
+                continue;
+            };
+            let data = match post {
+                Post::Scale => open.data.scaled(),
+                Post::Lock => open.data.locked(),
+            };
+            self.keep(id, data);
+        }
+    }
+
+    /// A new blank map around `at`, and its id.
+    fn create(&mut self, at: [f64; 2]) -> i32 {
+        let id = self.give_out();
+        self.keep(id, MapData::new(OVERWORLD, at, 0));
         id
     }
 }
@@ -306,6 +337,36 @@ impl Game {
             }
         }
         changed
+    }
+
+    /// Before a click of `id` at a cartography table: the table learns of the maps the player
+    /// has on them, on the cursor or in the window, and of the id of the next one.
+    pub(super) fn seat_at_cartography(&mut self, id: i32) {
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let inventory = playing.player.inventory_mut();
+        if inventory.bench != Some(Bench::Cartography) {
+            return;
+        }
+        let slots = inventory.slots.iter().filter_map(|slot| match slot {
+            Slot::Stack(stack) => Some(stack),
+            _ => None,
+        });
+        let ids: BTreeSet<i32> = slots
+            .chain(&inventory.cursor)
+            .filter_map(|stack| stack.kind.map)
+            .collect();
+        let facts = ids.into_iter().filter_map(|id| {
+            let data = &self.maps.open(id)?.data;
+            Some(MapFacts {
+                id,
+                scale: data.scale,
+                locked: data.locked,
+            })
+        });
+        inventory.charts.maps = facts.collect();
+        inventory.charts.free = self.maps.next();
     }
 
     /// The empty map `id` has just used (`EmptyMapItem.use`).
