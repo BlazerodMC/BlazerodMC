@@ -800,15 +800,12 @@ mod tests {
         assert!(matches!(saved.light.block[2], SectionLight::Data(_)));
         let again = saved.write(&dimension);
         let read_again = read(&again, ORIGIN, &dimension).unwrap();
-        // The layer of zeros under a dark bottom is not written back.
-        let mut expected = saved.light.clone();
-        expected.sky[1] = SectionLight::Absent;
-        assert_eq!(read_again.light, expected);
+        assert_eq!(read_again.light, saved.light);
         assert_eq!(read_again.write(&dimension), again);
     }
 
     #[test]
-    fn a_layer_of_zeros_is_left_out_where_it_reads_back_the_same() {
+    fn a_block_layer_of_zeros_is_left_out_and_a_sky_one_is_written() {
         const SECTIONS: usize = 7;
         let dimension = Dimension {
             height: 16 * SECTIONS as u16,
@@ -852,10 +849,11 @@ mod tests {
                 .collect()
         };
         // A section `Y` has the layer of index `Y + 1`.
-        assert_eq!(written("SkyLight"), [-1, 0, 3, 4, 5, 7]);
+        // Every sky layer there is, whatever its levels.
+        assert_eq!(written("SkyLight"), [-1, 0, 1, 3, 4, 5, 6, 7]);
         assert_eq!(written("BlockLight"), [0, 1]);
         let read_back = read(&root, ORIGIN, &dimension).unwrap();
-        assert_eq!(read_back.light.sky[2], SectionLight::Absent);
+        assert_eq!(read_back.light.block[0], SectionLight::Absent);
         // Neither the file read back nor the one just written is behind the engine.
         assert!(read_back.has_levels_of(&light));
         assert!(saved.has_levels_of(&read_back.light));

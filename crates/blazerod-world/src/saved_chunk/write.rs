@@ -63,43 +63,6 @@ fn keeps_block_entity(old: Block, new: Block) -> bool {
         })
 }
 
-/// The layers of blocks then of the sky as a file holds them: without those of zeros which are
-/// read back as zeros. `dark` says which layers may be left out.
-fn to_write(light: &ChunkLight, dark: impl Fn(&SectionLight) -> bool) -> [Vec<&SectionLight>; 2] {
-    const LEFT_OUT: &SectionLight = &SectionLight::Absent;
-    // A block layer which is not there is created at 0.
-    let block = light.block.iter();
-    let block = block.map(|layer| if dark(layer) { LEFT_OUT } else { layer });
-    // A sky layer which is not there is created as a copy of the bottom of the next one up: it can
-    // only be left out under a written one which is dark there.
-    let mut dark_above = false;
-    let mut sky: Vec<_> = light
-        .sky
-        .iter()
-        .rev()
-        .map(|layer| match layer {
-            _ if dark(layer) && dark_above => LEFT_OUT,
-            SectionLight::Absent => layer,
-            SectionLight::Uniform(level) => {
-                dark_above = *level == 0;
-                layer
-            }
-            SectionLight::Data(data) | SectionLight::Waiting(data) => {
-                dark_above = data[..128] == [0; 128];
-                layer
-            }
-        })
-        .collect();
-    sky.reverse();
-    [block.collect(), sky]
-}
-
-/// `Uniform(0)` is a `DataLayer` without an array, which vanilla does not write. An array of zeros
-/// is one which has had light: vanilla writes it, and so do we.
-fn no_array(layer: &SectionLight) -> bool {
-    matches!(layer, SectionLight::Uniform(0))
-}
-
 /// Whether two layers hold the same levels.
 fn same_levels(a: &SectionLight, b: &SectionLight) -> bool {
     use SectionLight::{Absent, Data, Uniform, Waiting};
@@ -111,6 +74,11 @@ fn same_levels(a: &SectionLight, b: &SectionLight) -> bool {
         | (Data(data) | Waiting(data), Uniform(level)) => data.iter().all(|&b| b == level * 0x11),
         _ => false,
     }
+}
+
+/// Whether a block layer gives no light: one which is not there is created at 0.
+fn dark(layer: &SectionLight) -> bool {
+    matches!(layer, SectionLight::Absent) || same_levels(layer, &SectionLight::Uniform(0))
 }
 
 /// `PalettedContainer.pack`, then its codec.
@@ -330,15 +298,16 @@ impl SavedChunk {
     /// Whether [`Self::light`] holds the levels of `light`.
     #[must_use]
     pub fn has_levels_of(&self, light: &ChunkLight) -> bool {
-        let same = |a: &[&SectionLight], b: &[&SectionLight]| {
+        let same = |a: &[SectionLight], b: &[SectionLight]| {
             a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_levels(a, b))
         };
-        // As what would be written, an array of zeros counting as the layer without one which it is
-        // once read back.
-        let zeros = |layer: &SectionLight| same_levels(layer, &SectionLight::Uniform(0));
-        let [block, sky] = to_write(&self.light, zeros);
-        let [other_block, other_sky] = to_write(light, zeros);
-        same(&block, &other_block) && same(&sky, &other_sky)
+        // A block layer of zeros may have been left out of the file.
+        let mine = self.light.block.iter().zip(&light.block);
+        same(&self.light.sky, &light.sky)
+            && self.light.block.len() == light.block.len()
+            && mine
+                .into_iter()
+                .all(|(a, b)| same_levels(a, b) || dark(a) && dark(b))
     }
 
     /// Takes `light`, computed from these blocks and the whole world around them: it is
@@ -529,7 +498,6 @@ impl SavedChunk {
         }
 
         let biome = |id: u16| Tag::String(dimension.biomes.entries[usize::from(id)].into());
-        let [block_light, sky_light] = to_write(&self.light, no_array);
         let mut sections = Vec::new();
         for i in 0..count + 2 {
             let y = min_section - 1 + i as i32;
@@ -545,9 +513,16 @@ impl SavedChunk {
                     tag.insert("noise_biomes", packed(noise, biome));
                 }
             }
-            for (key, light) in [("BlockLight", block_light[i]), ("SkyLight", sky_light[i])] {
+            for (key, light) in [
+                ("BlockLight", &self.light.block[i]),
+                ("SkyLight", &self.light.sky[i]),
+            ] {
                 let bytes = match light {
                     _ if self.relight => continue,
+                    // A `DataLayer` of zeros without an array, which vanilla does not write. Of
+                    // the sky it is written: left out, it would be read back as a copy of the
+                    // bottom of a layer above, which may be lit.
+                    SectionLight::Uniform(0) if key == "BlockLight" => continue,
                     SectionLight::Absent => continue,
                     SectionLight::Uniform(level) => vec![(level * 0x11).cast_signed(); 2048],
                     SectionLight::Data(data) | SectionLight::Waiting(data) => {

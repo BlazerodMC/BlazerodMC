@@ -368,17 +368,14 @@ fn stored_light_is_given_as_it_is() {
     let mut root = flat.chunk(SPAWN);
     flat.store_chunk(SPAWN, &root);
     let loaded = flat.load(SPAWN).unwrap();
-    // A layer of one level is read back without an array, as it was. Those of zeros are not in
-    // the file: of blocks, and of the sky under the bedrock, which reads the same from above.
+    // A layer of one level is read back without an array, as it was. The block layers of zeros
+    // are not in the file.
     let mut expected = flat_light();
     let dark = SectionLight::Uniform(0);
-    assert_eq!(expected.sky[0], dark);
-    expected.sky[0] = SectionLight::Absent;
     for layer in expected.block.iter_mut().filter(|layer| **layer == dark) {
         *layer = SectionLight::Absent;
     }
     assert_eq!(*loaded.light, expected);
-    assert!((0..4096).all(|cell| loaded.light.sky_brightness(0, cell) == 0));
     assert!(loaded.saved().unwrap().light_is_correct());
     root.insert("isLightOn", Tag::Byte(0));
     flat.store_chunk(SPAWN, &root);
