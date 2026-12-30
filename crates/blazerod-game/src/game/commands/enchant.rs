@@ -9,7 +9,7 @@ use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{EquipmentSlot, SetEquipment};
 use blazerod_text::{Color, Text};
 
-use super::kill::{display_name, item_name, mob_name};
+use super::kill::{display_name, mob_name, stored_name};
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Selector, Tree, Value};
 use crate::enchantment::{Facts, definition, facts};
@@ -174,9 +174,9 @@ impl Game {
         } else if let Some(mob) = self.mobs().get(id) {
             let name = display_name(mob.species.kind.name(), mob.uuid, mob_name(mob));
             (Holder::Mob, name, main_hand(mob))
-        } else if let Some(item) = self.items().get(id) {
+        } else if let Some(entity) = self.stored(id) {
             let error = Text::translatable("commands.enchant.failed.entity");
-            return Err(error.arg(item_name(item).plain()));
+            return Err(error.arg(stored_name(entity).plain()));
         } else {
             return Ok(None);
         };
