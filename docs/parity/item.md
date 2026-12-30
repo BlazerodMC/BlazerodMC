@@ -131,7 +131,7 @@
 | ITM-0127 | `item_model` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0128 | `item_name` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0129 | `jukebox_playable` component | reports/registries.json (data_component_type) | #78 | todo | | |
-| ITM-0130 | `kinetic_weapon` component | reports/registries.json (data_component_type) | #79 | todo | | |
+| ITM-0130 | `kinetic_weapon` component | reports/registries.json (data_component_type) | #79 | done | | `game::combat::tests::charge::a_stored_charge_which_the_codec_refuses_leaves_that_of_the_item` |
 | ITM-0131 | `llama/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0132 | `lock` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0133 | `lodestone_tracker` component | reports/registries.json (data_component_type) | #79 | todo | | |
@@ -439,7 +439,7 @@
 | ITM-0435 | Displayed name: custom_name, otherwise written book title, otherwise item_name | world/item/ItemStack.java getCustomName | #95 | todo | | |
 | ITM-0436 | Operator warning tooltip for items with sensitive NBT | world/item/ItemStack.java getTooltipLines | #95 | todo | | |
 | ITM-0437 | Game vibration emitted on use according to use_effects | world/item/ItemStack.java causeUseVibration | #95 | todo | | |
-| ITM-0438 | Default use according to components: consume, equip by swapping, block, kinetic weapon | world/item/Item.java use | #94 | todo | | |
+| ITM-0438 | Default use according to components: consume, equip by swapping, block, kinetic weapon | world/item/Item.java use | #94 | done | | `game::combat::tests::charge::a_right_click_raises_a_spear_which_then_charges_each_tick` |
 | ITM-0439 | Durability bar: width 13 and HSV hue according to wear | world/item/Item.java getBarWidth | #94 | todo | | |
 | ITM-0440 | Block transformation by block_transformer component (axe, hoe, shovel) | world/item/Item.java useOn | #94 | todo | | |
 | ITM-0441 | Mining: tool wear only if the block hardness is non-zero | world/item/Item.java mineBlock | #94 | done | #457 | `what_takes_no_time_and_what_cannot_wear_do_not_wear`, `a_pickaxe_gets_cobblestone_and_wears` |
@@ -539,8 +539,8 @@
 | ITM-0535 | Consume effect: removal of listed effects (milk, honey) | world/item/consume_effects/RemoveStatusEffectsConsumeEffect.java apply | #99 | todo | | |
 | ITM-0536 | Consume effect: removal of all effects | world/item/consume_effects/ClearAllStatusEffectsConsumeEffect.java apply | #98 | todo | | |
 | ITM-0537 | Random teleport (chorus): 16 attempts, mount dismount, blocks forbidden by tag | world/item/consume_effects/TeleportRandomlyConsumeEffect.java apply | #99 | todo | | |
-| ITM-0538 | Kinetic weapon (spear): speed and duration conditions for damage, knockback, dismounting | world/item/component/KineticWeapon.java damageEntities | #98 | todo | | |
-| ITM-0539 | Recontact delay per target and multiplier on relative velocity | world/item/component/KineticWeapon.java damageEntities | #98 | todo | | |
+| ITM-0538 | Kinetic weapon (spear): speed and duration conditions for damage, knockback, dismounting | world/item/component/KineticWeapon.java damageEntities | #98 | done | | `game::combat::tests::charge::a_charge_waits_for_its_delay_and_ends_after_its_longest` |
+| ITM-0539 | Recontact delay per target and multiplier on relative velocity | world/item/component/KineticWeapon.java damageEntities | #98 | done | | `game::combat::tests::charge::a_target_is_met_again_only_after_the_contact_cooldown` |
 | ITM-0540 | Piercing attack: hits all entities along the aim within reach | world/item/component/PiercingWeapon.java attack | #98 | done | | `game::combat::tests::a_spear_jabs_through_everyone_in_line`, `game::combat::tests::a_wall_stops_a_jab` |
 | ITM-0541 | Magnetized compass loses its target if the lodestone is destroyed | world/item/component/LodestoneTracker.java tick | #98 | todo | | |
 | ITM-0542 | Tool rules: first matching rule for speed and drops | world/item/component/Tool.java getMiningSpeed | #98 | todo | | |
@@ -629,7 +629,7 @@
 | ITM-0625 | Worn item changing visibility to some mob types (factor 0-10) | world/item/component/MobVisibility.java MobVisibility | #98 | todo | | |
 | ITM-0626 | Ominous bottle: omen of level 0-4 for 120000 ticks | world/item/component/OminousBottleAmplifier.java onConsume | #98 | todo | | |
 | ITM-0627 | Pierceable targets: living, non-invulnerable, excluding own mount and PvP-protected players | world/item/component/PiercingWeapon.java canHitEntity | #98 | done | | `game::combat::tests::a_jab_needs_a_charged_spear_and_pvp` |
-| ITM-0628 | Kinetic weapon: 0.2 factor on mob speed thresholds, damage = attack + floor(relative velocity × multiplier) | world/item/component/KineticWeapon.java damageEntities | #98 | todo | | |
+| ITM-0628 | Kinetic weapon: 0.2 factor on mob speed thresholds, damage = attack + floor(relative velocity × multiplier) | world/item/component/KineticWeapon.java damageEntities | #98 | wip | | `game::combat::tests::charge::a_charge_hurts_by_the_speed_between_the_two` |
 | ITM-0629 | Container with loot table and seed carried by the item, contents unknown before generation | world/item/component/SeededContainerLoot.java addToTooltip | #98 | todo | | |
 | ITM-0630 | Tooltip can be hidden entirely or component by component | world/item/component/TooltipDisplay.java shows | #98 | todo | | |
 | ITM-0631 | Entity or block entity data merged into the existing one (UUID kept, restoration on failure) | world/item/component/TypedEntityData.java loadInto | #98 | todo | | |

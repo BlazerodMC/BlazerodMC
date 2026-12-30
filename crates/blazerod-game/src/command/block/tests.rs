@@ -1,0 +1,77 @@
+use blazerod_text::Text;
+
+use super::*;
+
+/// `block_state.tsv` holds what vanilla's `BlockStateParser` answers, called by a Java
+/// program outside the repository: for `state`, the line, then `ok`, the cursor, the id of
+/// the state and the properties given, or `err`, the cursor, the key and the arguments;
+/// for `state-suggest`, the line, where the suggestions start and them, a long list being
+/// its size, first and last. The `{` which vanilla offers is left out: the data of a block
+/// is not taken.
+#[test]
+fn blocks_are_read_and_completed_as_vanilla_does() {
+    let mut cases = 0;
+    for row in include_str!("../block_state.tsv").lines() {
+        let fields: Vec<&str> = row.split('\t').collect();
+        let units: Vec<u16> = fields[1].encode_utf16().collect();
+        let mut reader = Reader {
+            input: &units,
+            cursor: 0,
+        };
+        cases += 1;
+        if fields[0] == "state-suggest" {
+            let (start, mut values, numbers) = suggestions(&mut reader);
+            if !numbers {
+                values.sort();
+            }
+            let start = if values.is_empty() { 0 } else { start };
+            let shown = match values.len() {
+                0..=20 => values.join(" "),
+                many => format!("#{many} {} {}", values[0], values[many - 1]),
+            };
+            let vanilla = fields[3].strip_suffix(" {").unwrap_or(fields[3]);
+            assert_eq!(
+                (start.to_string().as_str(), shown.as_str()),
+                (fields[2], vanilla),
+                "{row}"
+            );
+            continue;
+        }
+        match parse(&mut reader) {
+            Ok(input) => {
+                let mut names: Vec<&str> = input.properties.iter().map(|p| p.0).collect();
+                names.sort_unstable();
+                let found = [
+                    "ok".to_owned(),
+                    reader.cursor.to_string(),
+                    input.state.id().to_string(),
+                    names.join(" "),
+                ];
+                assert_eq!(found[..], fields[2..], "{row}");
+            }
+            Err(error) => {
+                assert_eq!("err", fields[2], "{row}");
+                assert_eq!(error.cursor().to_string(), fields[3], "{row}");
+                let text = Text::translatable(fields[4].to_owned());
+                let text = fields[5..]
+                    .iter()
+                    .fold(text, |text, arg| text.arg((*arg).to_owned()));
+                assert_eq!(error.message(), text, "{row}");
+            }
+        }
+    }
+    assert_eq!(cases, 79);
+}
+
+#[test]
+fn the_data_of_a_block_is_refused() {
+    let units: Vec<u16> = "chest[facing=east]{Items:[]}".encode_utf16().collect();
+    let mut reader = Reader {
+        input: &units,
+        cursor: 0,
+    };
+    let error = parse(&mut reader).unwrap_err();
+    assert_eq!(error.cursor(), 18);
+    let text = Text::translatable("The data of a block is not supported yet");
+    assert_eq!(error.message(), text);
+}

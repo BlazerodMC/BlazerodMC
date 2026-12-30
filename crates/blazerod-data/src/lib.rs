@@ -540,6 +540,8 @@ pub struct ItemDefaults {
     pub attack_range: Option<AttackRange>,
     /// `piercing_weapon`.
     pub piercing_weapon: Option<PiercingWeapon>,
+    /// `kinetic_weapon`.
+    pub kinetic_weapon: Option<KineticWeapon>,
     /// The `type` and `duration` of `attack_animation`, for the items whose is not the default.
     pub attack_animation: Option<(&'static str, u32)>,
     /// `blocks_attacks`.
@@ -560,6 +562,28 @@ pub struct BlocksAttacks {
     pub bypassed_by: &'static [&'static str],
     pub block_sound: Option<&'static str>,
     pub disabled_sound: Option<&'static str>,
+}
+
+/// A weapon which hits by the speed it is run into someone with (`KineticWeapon`), without
+/// `dismount_conditions`: there is nothing to ride.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct KineticWeapon {
+    pub contact_cooldown_ticks: i32,
+    pub delay_ticks: i32,
+    pub knockback: Option<SpeedCondition>,
+    pub damage: Option<SpeedCondition>,
+    pub damage_multiplier: f32,
+    /// Played when the weapon is raised; the clients play `hit_sound` themselves.
+    pub sound: Option<&'static str>,
+}
+
+/// When a charge does one of its things (`KineticWeapon.Condition`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SpeedCondition {
+    pub max_duration_ticks: i32,
+    /// In blocks a second.
+    pub min_speed: f32,
+    pub min_relative_speed: f32,
 }
 
 /// One entry of `damage_reductions`.
