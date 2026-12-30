@@ -15,6 +15,7 @@ use crate::game::tests::{advance, game, join};
 use crate::game::weather::tests::land;
 use crate::mob::ZOMBIE;
 use crate::world_change::UPDATE_ALL;
+use blazerod_world::save::GameType;
 
 fn special(difficulty: u8, time: i64, lived: i64, moon: f32) -> f32 {
     multiplier(effective(difficulty, time, lived, moon))
@@ -126,6 +127,54 @@ fn the_multiplier_of_a_place_follows_the_world() {
         game.special_difficulty(far),
         special(3, 24_000 * 64, 0, 0.0)
     );
+}
+
+/// A tick a game tick, however many are near: from the file, into the difficulty, and back.
+#[test]
+fn the_time_lived_near_a_chunk_is_counted_and_kept() {
+    let (mut game, player) = ready();
+    let at = game.players[&player].player.position;
+    let here = ChunkPos { x: 0, z: 0 };
+    let lived = |game: &Game| game.chunks.get(here).unwrap().inhabited_time();
+    let before = lived(&game);
+    join(&mut game, 2);
+    for _ in 0..10 {
+        game.tick();
+    }
+    assert_eq!(lived(&game), before + 10);
+    // Nobody is close 200 blocks away, and a spectator counts for none.
+    for playing in game.players.values_mut() {
+        playing.player.position = [200.0, -60.0, 0.5];
+    }
+    game.tick();
+    assert_eq!(lived(&game), before + 10);
+    for playing in game.players.values_mut() {
+        playing.player.position = at;
+        playing.player.game_mode = GameType::Spectator;
+    }
+    game.tick();
+    assert_eq!(lived(&game), before + 10);
+    // Written, then read by vanilla's rule.
+    game.chunks.want(here, false);
+    let written = game.chunks.take_unloaded();
+    let saved = written.iter().find_map(|chunk| chunk.saved()).unwrap();
+    assert_eq!(saved.inhabited_time, before + 10);
+}
+
+#[test]
+fn a_chunk_long_lived_in_is_harder() {
+    let (mut game, player) = ready();
+    let at = game.players[&player].player.position;
+    run(&mut game, "difficulty hard");
+    game.set_day_time(24_000 * 68);
+    let fresh = game.effective_difficulty(at);
+    let here = ChunkPos { x: 0, z: 0 };
+    let chunk = game.chunks.get(here).unwrap().clone();
+    for now in 0..1_800_000 {
+        chunk.live(-1 - now);
+    }
+    // Half of the 3,600,000 ticks, of a share of 1 in hard, three times over.
+    assert!((game.effective_difficulty(at) - fresh - 1.5).abs() < 1.0e-3);
 }
 
 #[test]

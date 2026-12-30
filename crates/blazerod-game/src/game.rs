@@ -1499,6 +1499,7 @@ impl Game {
         // `chunkSource.tick`: the distance manager first, then the random ticks.
         self.follow_ticking_chunks();
         self.populate_chunks();
+        self.live_in_chunks();
         self.spawn_naturally();
         self.tick_random();
         self.tick_mining();
