@@ -1,6 +1,6 @@
 //! The window a player has open over their inventory (`ServerPlayer.openMenu`,
 //! `closeContainer`, `AbstractContainerMenu.stillValid`): that of a crafting table, a
-//! stonecutter, a smithing table, a loom, a furnace, a barrel or a chest.
+//! stonecutter, a smithing table, a loom, a grindstone, a furnace, a barrel or a chest.
 
 use blazerod_data::{Block, BlockState, properties};
 use blazerod_nbt::{Compound, Tag};
@@ -35,6 +35,10 @@ const STONECUTTER_MENU: i32 = 25;
 const CUT_SOUND: &str = "minecraft:ui.stonecutter.take_result";
 /// `minecraft:smithing`, there too.
 const SMITHING_MENU: i32 = 22;
+/// `minecraft:grindstone`, there too.
+const GRINDSTONE_MENU: i32 = 16;
+/// `levelEvent` of the sound of a grindstone used.
+const GROUND_EVENT: i32 = 1042;
 /// `minecraft:loom`, there too.
 const LOOM_MENU: i32 = 19;
 const LOOM_SOUND: &str = "minecraft:ui.loom.take_result";
@@ -64,6 +68,7 @@ enum Open {
     Stonecutter(BlockPos),
     Smithing(BlockPos),
     Loom(BlockPos),
+    Grindstone(BlockPos),
     /// The containers shown, the right half of a double chest first, and their block.
     Container {
         first: BlockPos,
@@ -79,6 +84,7 @@ impl Open {
             Self::Stonecutter(pos) => (Block::STONECUTTER, [Some(pos), None]),
             Self::Smithing(pos) => (Block::SMITHING_TABLE, [Some(pos), None]),
             Self::Loom(pos) => (Block::LOOM, [Some(pos), None]),
+            Self::Grindstone(pos) => (Block::GRINDSTONE, [Some(pos), None]),
             Self::Container {
                 first,
                 second,
@@ -228,6 +234,24 @@ impl Game {
         self.open_menu(id, LOOM_MENU, &title, Open::Loom(pos), &mut []);
     }
 
+    /// `openMenu` of the grindstone at `pos` (`GrindstoneBlock.useWithoutItem`).
+    pub(super) fn open_grindstone(&mut self, id: i32, pos: BlockPos) {
+        let title = Text::translatable("container.grindstone_title");
+        let open = Open::Grindstone(pos);
+        self.open_menu(id, GRINDSTONE_MENU, &title, open, &mut []);
+    }
+
+    /// `onTake` of the result of a grindstone: the orbs and the sound.
+    fn ground(&mut self, pos: BlockPos, worth: i32) {
+        if worth > 0 {
+            let half = worth.saturating_add(1) / 2;
+            let amount = half.saturating_add(self.entities.random.next_int_bounded(half));
+            let centre = [pos.x, pos.y, pos.z].map(|c| f64::from(c) + 0.5);
+            self.award_experience(centre, [0.0; 3], amount);
+        }
+        self.level_event(GROUND_EVENT, [pos.x, pos.y, pos.z], 0);
+    }
+
     /// After a click of `id`: what was taken from a stonecutter or a loom is heard, once a tick,
     /// and every result of a smithing table.
     pub(super) fn sound_of_taking(&mut self, id: i32) {
@@ -242,6 +266,11 @@ impl Game {
             Some(Open::Smithing(pos)) => {
                 for _ in 0..playing.player.inventory_mut().take_smithed() {
                     self.level_event(SMITHED_EVENT, [pos.x, pos.y, pos.z], 0);
+                }
+            }
+            Some(Open::Grindstone(pos)) => {
+                if let Some(worth) = playing.player.inventory_mut().take_ground() {
+                    self.ground(pos, worth);
                 }
             }
             Some(open @ (Open::Stonecutter(pos) | Open::Loom(pos))) => {
@@ -376,6 +405,9 @@ impl Game {
             Open::Stonecutter(_) => inventory.open_bench(selected, Bench::stonecutter()),
             Open::Smithing(_) => inventory.open_bench(selected, Bench::Smithing { taken: 0 }),
             Open::Loom(_) => inventory.open_bench(selected, Bench::loom()),
+            Open::Grindstone(_) => {
+                inventory.open_bench(selected, Bench::Grindstone { taken: None })
+            }
             Open::Container { block, .. } => {
                 let left = inventory.open_container(selected, held);
                 inventory.furnace = FurnaceKind::of(block);
@@ -542,6 +574,8 @@ impl Game {
 
 #[cfg(test)]
 mod container_tests;
+#[cfg(test)]
+mod grindstone_tests;
 #[cfg(test)]
 mod loom_tests;
 #[cfg(test)]

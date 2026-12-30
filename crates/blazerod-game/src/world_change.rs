@@ -9,6 +9,7 @@ use crate::block::{
     Direction, Ticked, aged_head, asks_tick, is_stalactite, tick, tick_delay, update_shape,
 };
 use crate::collision::BlockView;
+use crate::command::BlockInput;
 use crate::fluid::{asked_by_shape, left_by};
 use crate::loaded_chunks::LoadedChunks;
 
@@ -20,6 +21,10 @@ pub const UPDATE_CLIENTS: u16 = 2;
 pub const UPDATE_KNOWN_SHAPE: u16 = 16;
 /// What the change destroys drops nothing (nothing drops yet).
 pub const UPDATE_SUPPRESS_DROPS: u16 = 32;
+/// The block entity which goes takes what it holds with it, without letting it out.
+pub const UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS: u16 = 256;
+/// The block written does nothing about being there (`onPlace`).
+pub const UPDATE_SKIP_ON_PLACE: u16 = 512;
 pub const UPDATE_ALL: u16 = UPDATE_NEIGHBORS | UPDATE_CLIENTS;
 
 /// `Block.UPDATE_LIMIT`: how far a change may propagate from neighbour to neighbour.
@@ -165,7 +170,7 @@ impl LoadedChunks {
         let Some(standing) = self.write_block(pos, state, flags) else {
             return false;
         };
-        if let Some(old) = old {
+        if let Some(old) = old.filter(|_| flags & UPDATE_SKIP_ON_PLACE == 0) {
             // `onPlace`, which may have written another state: that change has had its updates.
             self.signal_placed(pos, standing, old);
             if self.block_state(x, y, z) != Some(standing) {
@@ -193,6 +198,56 @@ impl LoadedChunks {
             self.update_diagonal_wires(pos, standing, shapes, limit - 1);
         }
         true
+    }
+
+    /// `BlockInput.place`: `input` at `pos`, shaped by what is around unless the flags say the
+    /// shape is known. False if nothing was written.
+    pub(crate) fn place_input(&mut self, pos: [i32; 3], input: &BlockInput, flags: u16) -> bool {
+        let mut state = input.state;
+        if flags & UPDATE_KNOWN_SHAPE == 0 {
+            let shaped = self.shaped_by_neighbors(pos, state);
+            if !shaped.air() && shaped != state {
+                state = input.overwrite(shaped);
+            }
+        }
+        self.change_block(pos, state, flags)
+    }
+
+    /// `updateFromNeighbourShapes`: `state` once each neighbour of `pos` has had its say, with
+    /// the ticks it asks for on the way.
+    fn shaped_by_neighbors(&mut self, pos: [i32; 3], mut state: BlockState) -> BlockState {
+        let Some(heights) = self.heights(pos) else {
+            return state;
+        };
+        for towards in SHAPE_ORDER {
+            let [x, y, z] = towards.from(pos);
+            // Outside the world, there is only air to see.
+            let next = self.block_state(x, y, z);
+            let next = next.unwrap_or(Block::AIR.default_state());
+            if asks_tick(&*self, heights.clone(), pos, state, towards, next) {
+                let delay = tick_delay(state);
+                self.schedule_tick(pos, state.block(), delay, NORMAL_PRIORITY);
+            }
+            if let Some(fluid) = asked_by_shape(state, towards, next) {
+                let delay = self.fluid_rules.tick_delay(fluid);
+                self.schedule_fluid_tick(pos, fluid, delay);
+            }
+            state = update_shape(&*self, heights.clone(), pos, state, towards, next);
+        }
+        state
+    }
+
+    /// `updateNeighboursOnBlockSet`: what a write without the flag of the neighbours left to do,
+    /// `old` being what was at `pos`.
+    pub(crate) fn update_neighbors_on_set(&mut self, pos: [i32; 3], old: BlockState) {
+        let [x, y, z] = pos;
+        let Some(now) = self.block_state(x, y, z) else {
+            return;
+        };
+        if old.block() != now.block() {
+            self.signal_removed(pos, old);
+        }
+        self.update_neighbors(pos, old.block());
     }
 
     /// `updateNeighborsAt`: `neighborChanged` of the six blocks around `pos`.
@@ -425,13 +480,20 @@ impl LoadedChunks {
             z: z >> 4,
         };
         // Nothing for a state which is there already: nothing was placed.
+        let removed = self.removed_entities.len();
         let old = self.set_block(pos, (x & 15, y, z & 15), state)?;
+        if flags & UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS != 0 {
+            self.removed_entities.truncate(removed);
+        }
         if flags & UPDATE_CLIENTS != 0 {
             self.block_changes.push([x, y, z]);
         }
         // `affectNeighborsAfterRemoval`.
         if old.block() != state.block() && flags & UPDATE_NEIGHBORS != 0 {
             self.signal_removed([x, y, z], old);
+        }
+        if flags & UPDATE_SKIP_ON_PLACE != 0 {
+            return Some(state);
         }
         if let Some((event, data)) = crate::block::placed_event(&*self, [x, y, z], state) {
             self.level_events.push(([x, y, z], event, data));

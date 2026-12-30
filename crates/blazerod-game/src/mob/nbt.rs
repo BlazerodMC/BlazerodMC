@@ -88,6 +88,9 @@ impl Mob {
         put("OnGround", Tag::Byte(self.on_ground.into()));
         put("UUID", words(self.uuid));
         put("Health", Tag::Float(self.health));
+        let held = |n: i32| i16::try_from(n).unwrap_or(if n < 0 { i16::MIN } else { i16::MAX });
+        put("Air", Tag::Short(held(self.air)));
+        put("Fire", Tag::Short(held(self.fire)));
         let short = |ticks: u32| Tag::Short(i16::try_from(ticks).unwrap_or(i16::MAX));
         put("HurtTime", short(self.hurt_time));
         put("DeathTime", short(self.death_time));
@@ -150,6 +153,8 @@ impl Mob {
             u32::try_from(ticks).unwrap_or(0)
         };
         (mob.hurt_time, mob.death_time) = (ticks("HurtTime"), ticks("DeathTime"));
+        let short = |key, or| data.get(key).and_then(Tag::as_int).unwrap_or(or);
+        (mob.air, mob.fire) = (short("Air", mob.air), short("Fire", 0));
         mob.fall_distance = number("fall_distance")
             .filter(|n| n.is_finite())
             .unwrap_or(0.0);

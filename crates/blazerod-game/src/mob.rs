@@ -4,15 +4,16 @@
 //! What vanilla's tick does here, in its order: the fluids around (`baseTick`), small speeds
 //! dropped, `travel` (air, water or lava), then growing up (`AgeableMob.aiStep`).
 //!
-//! Not handled: any goal, the damage of the world (falls, fire, drowning, the void), currents
-//! of fluids, pushes between entities, and the blocks which act on what is inside them.
+//! Not handled: any goal, currents of fluids, pushes between entities, rain on a fire, and the
+//! blocks other than fire and lava which act on what is inside them or on them.
 
+pub(crate) mod harm;
 pub(crate) mod nbt;
 
 use std::ops::{Deref, DerefMut};
 
 use blazerod_data::synced::{COW_SOUND_VARIANT, COW_VARIANT, SyncedRegistry, TAGS};
-use blazerod_data::{Block, EntityType, Fluid, SoundEvent};
+use blazerod_data::{Block, BlockState, EntityType, Fluid, SoundEvent};
 use blazerod_nbt::Compound;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -157,6 +158,11 @@ pub struct Mob {
     pub(crate) death_time: u32,
     /// Thrown by a hit: to be announced without waiting for the interval (`needsSync`).
     pub(crate) needs_sync: bool,
+    /// `Air` and `Fire`.
+    pub(crate) air: i32,
+    pub(crate) fire: i32,
+    /// What the world did to it in the last tick, for the game to apply.
+    pub(crate) harms: Vec<harm::Harm>,
     /// The ticks for which the last hit of a player still counts for them.
     player_memory: u32,
     /// Ticks lived.
@@ -197,14 +203,7 @@ fn fluid_heights(world: &impl BlockView, body: &Body) -> [f64; 2] {
                 if state.fluid() == Fluid::EMPTY {
                     continue;
                 }
-                // `FluidState.getHeight`: a full cell under the same fluid.
-                let above = state_at(world, [x, y + 1, z]);
-                let depth = if above.fluid() == state.fluid() {
-                    1.0
-                } else {
-                    f32::from(state.fluid_amount()) / 9.0
-                };
-                let top = f64::from(y) + f64::from(depth);
+                let top = surface(world, [x, y, z], state);
                 if top >= min[1] {
                     let lava = usize::from(state.fluid().name().ends_with("lava"));
                     heights[lava] = heights[lava].max(top - body.position[1]);
@@ -213,6 +212,37 @@ fn fluid_heights(world: &impl BlockView, body: &Body) -> [f64; 2] {
         }
     }
     heights
+}
+
+/// `FluidState.getHeight` above the bottom of the cell `at`, which holds `state`: a full cell
+/// under the same fluid.
+fn surface(world: &impl BlockView, [x, y, z]: [i32; 3], state: BlockState) -> f64 {
+    let above = state_at(world, [x, y + 1, z]);
+    let depth = if above.fluid() == state.fluid() {
+        1.0
+    } else {
+        f32::from(state.fluid_amount()) / 9.0
+    };
+    f64::from(y) + f64::from(depth)
+}
+
+/// Whether the movement of `body` from `from` to where it is met water. What is looked at is the
+/// box around both ends: exact for a fall, wide for a movement which also goes sideways.
+fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> bool {
+    let bounds = body.bounds();
+    let back: [f64; 3] = std::array::from_fn(|a| from[a] - body.position[a]);
+    let min: [f64; 3] = std::array::from_fn(|a| bounds.min[a] + back[a].min(0.0) + 0.001);
+    let max: [f64; 3] = std::array::from_fn(|a| bounds.max[a] + back[a].max(0.0) - 0.001);
+    let (first, last) = (cell(min), cell(max));
+    (first[0]..=last[0]).any(|x| {
+        (first[1]..=last[1]).any(|y| {
+            (first[2]..=last[2]).any(|z| {
+                let state = state_at(world, [x, y, z]);
+                state.fluid().name().ends_with("water")
+                    && surface(world, [x, y, z], state) >= min[1]
+            })
+        })
+    })
 }
 
 /// The tag `climbable`.
@@ -262,6 +292,9 @@ impl Mob {
             hurt_time: 0,
             death_time: 0,
             needs_sync: false,
+            air: harm::MAX_AIR,
+            fire: 0,
+            harms: Vec::new(),
             player_memory: 0,
             ticks: 0,
             dirty: false,
@@ -373,6 +406,9 @@ impl Mob {
             self.removed |= self.death_time >= DEATH_TICKS;
         }
         let [water, lava] = fluid_heights(world, &self.body);
+        if !self.dead() {
+            self.breathe(world, collider, (water, lava));
+        }
         if self.no_ai {
             // It moves no further by itself: not even gravity.
             self.velocity = self.velocity.map(|v| v * f64::from(DRAG[1]));
@@ -384,12 +420,17 @@ impl Mob {
         }
         if !self.no_ai {
             let gravity = if self.no_gravity { 0.0 } else { GRAVITY };
-            if water > 0.0 || lava > 0.0 {
-                self.swim(world, collider, gravity, (water, lava));
+            let from = self.position;
+            let covered = if water > 0.0 || lava > 0.0 {
+                self.swim(world, collider, gravity, (water, lava))
             } else {
-                self.walk(world, collider, gravity);
-            }
+                self.walk(world, collider, gravity)
+            };
+            self.settle(world, from, covered, lava > 0.0);
             self.body.step_on(world, false);
+        }
+        if !self.dead() {
+            self.touch(world);
         }
         if self.age < 0 && !self.age_locked {
             self.set_age(self.age + 1);
@@ -398,8 +439,30 @@ impl Mob {
         }
     }
 
-    /// `travelInAir`.
-    fn walk(&mut self, world: &impl BlockView, collider: &mut Collider, gravity: f64) {
+    /// `updateFallDistanceAndCheckFallDamage`, after a movement from `from` which went
+    /// `covered` in height: water met on the way ends the fall, lava stood in halves it.
+    fn settle(&mut self, world: &impl BlockView, from: [f64; 3], covered: f64, in_lava: bool) {
+        let mut fallen = self.body.fall_distance - covered.min(0.0);
+        if fallen <= 0.0 {
+            return;
+        }
+        if met_water(world, &self.body, from) {
+            fallen = 0.0;
+        } else if in_lava {
+            fallen *= 0.5;
+        }
+        self.body.fall_distance = fallen;
+        if self.on_ground {
+            self.body.fall_distance = 0.0;
+            if fallen > 0.0 && !self.dead() {
+                let under = state_at(world, self.below(0.2));
+                self.harms.push(harm::Harm::Fall(fallen, under));
+            }
+        }
+    }
+
+    /// `travelInAir`; the height covered.
+    fn walk(&mut self, world: &impl BlockView, collider: &mut Collider, gravity: f64) -> f64 {
         let friction = if self.on_ground {
             state_at(world, self.below(0.500_001)).block().friction()
         } else {
@@ -417,7 +480,6 @@ impl Mob {
             self.body.fall_distance = 0.0;
         }
         let covered = self.body.travel(world, collider, false, gravity);
-        self.body.fall(covered);
         let [x, mut y, z] = self.velocity;
         if self.horizontal_collision && climbable(state_at(world, cell(self.position)).block()) {
             y = 0.2;
@@ -426,28 +488,26 @@ impl Mob {
         let drag = |base: f32, friction: f32| f64::from(friction * (1.0 - (1.0 - base)));
         let level = drag(DRAG[0], friction);
         self.velocity = [x * level, y * drag(DRAG[1], 1.0), z * level];
+        covered
     }
 
-    /// `travelInFluid`.
+    /// `travelInFluid`; the height covered.
     fn swim(
         &mut self,
         world: &impl BlockView,
         collider: &mut Collider,
         gravity: f64,
         (water, lava): (f64, f64),
-    ) {
+    ) -> f64 {
         let falling = self.velocity[1] <= 0.0;
-        self.body.travel(world, collider, false, gravity);
+        let covered = self.body.travel(world, collider, false, gravity);
         let [x, y, z] = self.velocity;
         if water > 0.0 {
-            // Water cancels falls.
-            self.body.fall_distance = 0.0;
             let drag = f64::from(WATER_DRAG);
             self.velocity = [x * drag, y * drag, z * drag];
             sink(&mut self.body.velocity, gravity, falling);
-            return;
+            return covered;
         }
-        self.body.fall_distance *= 0.5;
         let drag = f64::from(LAVA_DRAG);
         // `getFluidJumpThreshold`.
         let shallow = if self.eye_height() < 0.4 { 0.0 } else { 0.4 };
@@ -458,6 +518,7 @@ impl Mob {
             sink(&mut self.body.velocity, gravity, falling);
         }
         self.body.velocity[1] -= gravity / 4.0;
+        covered
     }
 }
 

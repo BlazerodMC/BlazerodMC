@@ -4,6 +4,7 @@ use blazerod_data::MobEffect;
 use blazerod_data::synced::{TIMELINE, WORLD_CLOCK};
 
 use super::argument::{ArgumentType, GAME_MODES, TIME_UNITS};
+use super::block;
 use super::item;
 use super::reader::Reader;
 use super::selector;
@@ -89,6 +90,8 @@ impl<C> Parsed<'_, C> {
         // Those of entity and item arguments, which may replace less than the whole
         // argument.
         let mut entities = Vec::new();
+        // Numbers are in their own order already.
+        let mut numbers = false;
         for &child in &self.tree.nodes[parent].children {
             match &self.tree.nodes[child].kind {
                 Kind::Literal(name) if matches(&name.to_lowercase()) => values.push(name),
@@ -147,6 +150,15 @@ impl<C> Parsed<'_, C> {
                     };
                     entities.push(item::suggestions(&mut reader));
                 }
+                Kind::Argument(_, ArgumentType::BlockState) => {
+                    let mut reader = Reader {
+                        input: &self.input[..cursor],
+                        cursor: start,
+                    };
+                    let (at, found, as_numbers) = block::suggestions(&mut reader);
+                    numbers = as_numbers;
+                    entities.push((at, found));
+                }
                 _ => {}
             }
         }
@@ -170,7 +182,9 @@ impl<C> Parsed<'_, C> {
         }
         // `compareToIgnoreCase`, for ASCII names; for names differing only in case, vanilla's
         // order comes from a `HashSet`.
-        values.sort_by_cached_key(|v| (v.to_ascii_lowercase(), v.to_owned()));
+        if !numbers {
+            values.sort_by_cached_key(|v| (v.to_ascii_lowercase(), v.to_owned()));
+        }
         values.dedup();
         Suggestions {
             start: from,

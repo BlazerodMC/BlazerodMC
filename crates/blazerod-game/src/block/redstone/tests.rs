@@ -579,11 +579,19 @@ fn what_opens_by_power_is_heard_once_each_time_it_turns() {
 fn a_waterlogged_trapdoor_which_turns_asks_for_its_water_tick() {
     let at = [1, 64, 0];
     let wet = state(Block::OAK_TRAPDOOR, &[("waterlogged", "true")]);
-    let mut circuit = Circuit::new(&[(at, wet)]);
-    circuit.set([0, 64, 0], Block::REDSTONE_BLOCK.default_state());
-    let chunk = ChunkPos { x: 0, z: 0 };
-    let saved = circuit.chunks.fluid_ticks.saved(chunk);
-    assert!(saved.iter().any(|tick| tick.pos == at));
+    let source = ([0, 64, 0], Block::REDSTONE_BLOCK.default_state());
+    let mut circuit = Circuit::new(&[(at, wet), source]);
+    let asked = |circuit: &Circuit| {
+        let saved = circuit.chunks.fluid_ticks.saved(ChunkPos { x: 0, z: 0 });
+        saved.iter().any(|tick| tick.pos == at)
+    };
+    assert!(!asked(&circuit));
+    // Told of the power without a change of shape beside it, which would ask for the tick too.
+    circuit
+        .chunks
+        .update_neighbors(source.0, Block::REDSTONE_BLOCK);
+    assert_eq!(opened(&circuit, at), (true, true));
+    assert!(asked(&circuit));
 }
 
 #[test]
