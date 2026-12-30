@@ -51,6 +51,16 @@ impl Game {
                 | "minecraft:glass_bottle"
                 | "minecraft:potion",
             ) => {}
+            Some("minecraft:spawn_egg") => {
+                let settle = (facing != Direction::Up).then_some(false);
+                let spawned = self.spawn_from_egg(&one, facing.from(pos), settle);
+                if spawned {
+                    self.clicked(pos, facing);
+                } else {
+                    self.failed(pos, facing);
+                }
+                return spawned;
+            }
             Some("minecraft:default_projectile") => {
                 return self.shoot(pos, facing, one, PLAIN_SHOT);
             }

@@ -217,6 +217,8 @@ fn a_piece_which_cannot_be_built_is_not_read() {
         (false, "PosZ", Some(Tag::Int(i32::MIN))),
         (false, "rotation", string("SIDEWAYS")),
         (false, "ground_level_delta", None),
+        (false, "ground_level_delta", Some(Tag::Int(4097))),
+        (false, "ground_level_delta", Some(Tag::Int(i32::MIN))),
         (false, "junctions", Some(Tag::Int(1))),
         (true, "element_type", string("minecraft:list_pool_element")),
         (true, "location", string("minecraft:no/such")),
@@ -227,7 +229,12 @@ fn a_piece_which_cannot_be_built_is_not_read() {
         let found = changed(element, key, value.clone());
         assert!(found.is_none(), "{key}: {value:?}");
     }
-    for (key, value) in [("PosX", 30_100_000), ("PosY", -4096)] {
+    for (key, value) in [
+        ("PosX", 30_100_000),
+        ("PosY", -4096),
+        ("ground_level_delta", -4096),
+        ("ground_level_delta", 4096),
+    ] {
         assert!(changed(false, key, Some(Tag::Int(value))).is_some());
     }
     // A written-out list which does something is not the empty one.

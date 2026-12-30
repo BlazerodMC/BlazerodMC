@@ -9,6 +9,7 @@ use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{EquipmentSlot, SetEquipment};
 use blazerod_text::{Color, Text};
 
+use super::admin::count;
 use super::kill::{display_name, mob_name, stored_name};
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Selector, Tree, Value};
@@ -143,6 +144,7 @@ impl Game {
             }
         }
         let full = enchantment.full_name(level);
+        let enchanted = count(done.len());
         let message = match done.len() {
             0 => {
                 let error = Text::translatable("commands.enchant.failed");
@@ -155,7 +157,7 @@ impl Game {
                 .arg(full)
                 .arg(i32::try_from(count).unwrap_or(i32::MAX)),
         };
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, enchanted, output);
     }
 
     /// Enchants what `id` holds, and gives their name. `None` for an entity which is gone.

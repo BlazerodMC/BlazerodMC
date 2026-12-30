@@ -134,6 +134,7 @@ impl Game {
             };
             self.level_event(event, pos, state.id().into());
         }
+        self.send_rings();
         for (pos, event, data) in std::mem::take(&mut self.chunks.level_events) {
             self.level_event(event, pos, data);
         }
@@ -177,7 +178,8 @@ impl Game {
             // `broadcastBlockEntity`, after the blocks.
             let entities = changes.iter().filter_map(|&(at, _)| {
                 let data = self.sign_data(at).or_else(|| self.banner_data(at));
-                data.or_else(|| self.campfire_data(at))
+                data.or_else(|| self.spawner_data(at))
+                    .or_else(|| self.campfire_data(at))
             });
             let entities: Vec<_> = entities.collect();
             for out in std::iter::once(out).chain(entities) {
@@ -188,6 +190,21 @@ impl Game {
                 }
             }
         }
+    }
+
+    /// `block_entity_data` of the spawner at `at`: what turns in its cage.
+    fn spawner_data(&self, at @ [x, y, z]: [i32; 3]) -> Option<Out> {
+        let state = self.chunks.block_state(x, y, z)?;
+        if state.block() != Block::SPAWNER {
+            return None;
+        }
+        let tag = crate::chunk_packet::spawner_update(self.chunks.block_entity(at)?);
+        let data = BlockEntityData {
+            position: BlockPos { x, y, z },
+            kind: block_entity::kind(state.block())?,
+            tag: Some(tag),
+        };
+        encoded(&Clientbound::BlockEntityData(data)).ok()
     }
 
     /// `block_entity_data` of the banner at `at`, if there is one: its patterns show at once.
@@ -207,7 +224,18 @@ impl Game {
         encoded(&Clientbound::BlockEntityData(data)).ok()
     }
 
-    pub(super) fn level_event(&mut self, event: i32, [x, y, z]: [i32; 3], data: i32) {
+    pub(super) fn level_event(&mut self, event: i32, at: [i32; 3], data: i32) {
+        self.level_event_except(None, event, at, data);
+    }
+
+    /// The same but for `except`, whose client has shown it already.
+    pub(super) fn level_event_except(
+        &mut self,
+        except: Option<i32>,
+        event: i32,
+        [x, y, z]: [i32; 3],
+        data: i32,
+    ) {
         let packet = Clientbound::LevelEvent(LevelEvent {
             event,
             position: BlockPos { x, y, z },
@@ -217,7 +245,10 @@ impl Game {
         let Ok(out) = encoded(&packet) else {
             return;
         };
-        for playing in self.players.values_mut() {
+        for (&id, playing) in &mut self.players {
+            if Some(id) == except {
+                continue;
+            }
             let away = playing.player.position.iter().zip([x, y, z]);
             let squared: f64 = away.map(|(&at, c)| (f64::from(c) - at).powi(2)).sum();
             if squared < EVENT_RANGE * EVENT_RANGE {

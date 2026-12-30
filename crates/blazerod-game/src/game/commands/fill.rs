@@ -88,7 +88,7 @@ impl Game {
         match done {
             Ok(count) => {
                 let message = Text::translatable("commands.fill.success").arg(count);
-                self.succeed(source, message, true, output);
+                self.succeed(source, message, true, count, output);
             }
             Err(error) => self.fail(source, error, output),
         }

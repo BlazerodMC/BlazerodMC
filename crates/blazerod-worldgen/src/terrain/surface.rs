@@ -15,6 +15,7 @@ use crate::{
     density::{LoadError, Output, Registries, Volume},
     noise::{Noise, NoiseStack, PerlinNoise},
     random::RandomSource,
+    structure::ground::Ground,
 };
 
 const AIR: Block = Block(0);
@@ -662,9 +663,21 @@ impl Terrain {
         biomes: &ChunkBiomes,
         mask: &CarvingMask,
     ) -> ChunkBlocks {
+        self.shaped_blocks(rules, [chunk_x, chunk_z], biomes, mask, None)
+    }
+
+    /// [`Self::carved_blocks`] with the ground shaped for the structures of the chunk.
+    pub fn shaped_blocks(
+        &self,
+        rules: &Rules,
+        [chunk_x, chunk_z]: [i32; 2],
+        biomes: &ChunkBiomes,
+        mask: &CarvingMask,
+        ground: Option<&Ground>,
+    ) -> ChunkBlocks {
         assert_eq!(biomes.chunk, [chunk_x, chunk_z], "biomes of another chunk");
         let biome_at = |x, y, z| usize::from(biomes.get(x, y, z));
-        let (terrain, mut aquifer) = self.first_step(chunk_x, chunk_z);
+        let (terrain, mut aquifer) = self.first_step(chunk_x, chunk_z, ground);
         let height = terrain.height as usize;
         let mut blocks = vec![AIR; terrain.blocks.len()];
         let mut post_process = vec![false; terrain.blocks.len()];

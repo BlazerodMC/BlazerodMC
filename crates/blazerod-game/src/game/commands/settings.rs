@@ -48,14 +48,6 @@ impl Game {
         self.default_mode_set.take()
     }
 
-    /// `enforceGameTypeForPlayers`, for `force-gamemode`.
-    pub fn force_game_mode(&mut self, mode: GameType) {
-        let players: Vec<i32> = self.players.keys().copied().collect();
-        for id in players {
-            self.set_game_mode(id, mode);
-        }
-    }
-
     /// Whether the world is saved as time passes: `false` between `save-off` and `save-on`
     /// (`ServerLevel.noSave`). `save-all` and the stop save either way.
     pub fn saves_world(&self) -> bool {
@@ -72,7 +64,7 @@ impl Game {
     pub fn save_done(&mut self, asked: SaveAsked, saved: bool, output: &mut ConsoleOutput) {
         if saved {
             let message = Text::translatable("commands.save.success");
-            self.succeed(&asked.source, message, true, output);
+            self.succeed(&asked.source, message, true, 1, output);
         } else {
             let message = Text::translatable("commands.save.failed");
             self.fail(&asked.source, message, output);
@@ -82,7 +74,7 @@ impl Game {
     pub(super) fn seed_command(&mut self, source: &Source, output: &mut ConsoleOutput) {
         let seed = copy_on_click(self.world_seed().to_string());
         let message = Text::translatable("commands.seed.success").arg(seed);
-        self.succeed(source, message, false, output);
+        self.succeed(source, message, false, self.world_seed() as i32, output);
     }
 
     pub(super) fn default_game_mode_command(
@@ -93,9 +85,16 @@ impl Game {
     ) {
         self.rules.game_mode = mode;
         self.default_mode_set = Some(mode);
+        // `enforceGameTypeForPlayers`: how many it changes is the result.
+        let mut changed = 0;
+        if self.commands.forced_game_mode {
+            for id in self.ids() {
+                changed += i32::from(self.set_game_mode(id, mode));
+            }
+        }
         let name = Text::translatable(super::game_mode::long_name(mode));
         let message = Text::translatable("commands.defaultgamemode.success").arg(name);
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, changed, output);
     }
 
     /// `difficulty`, a query without `wanted`.
@@ -108,7 +107,13 @@ impl Game {
         let Some(wanted) = wanted else {
             let name = difficulty_name(self.rules.difficulty);
             let message = Text::translatable("commands.difficulty.query").arg(name);
-            return self.succeed(source, message, false, output);
+            return self.succeed(
+                source,
+                message,
+                false,
+                i32::from(self.rules.difficulty as u8),
+                output,
+            );
         };
         let name = difficulty_name(wanted);
         if self.rules.difficulty == wanted {
@@ -126,7 +131,7 @@ impl Game {
         }
         self.players = players;
         let message = Text::translatable("commands.difficulty.success").arg(name);
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, 0, output);
     }
 
     pub(super) fn idle_timeout_command(
@@ -143,7 +148,7 @@ impl Game {
             0 => Text::translatable("commands.setidletimeout.success.disabled"),
             _ => Text::translatable("commands.setidletimeout.success").arg(minutes),
         };
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, minutes, output);
     }
 
     /// `save-off` and `save-on`, refused when that is already so (`setAutoSave`).
@@ -165,7 +170,7 @@ impl Game {
             true => "commands.save.enabled",
             false => "commands.save.disabled",
         };
-        self.succeed(source, Text::translatable(key), true, output);
+        self.succeed(source, Text::translatable(key), true, 1, output);
     }
 
     /// `save-all [flush]`. The server saves once the command has run, then answers.
@@ -176,7 +181,7 @@ impl Game {
         output: &mut ConsoleOutput,
     ) {
         let message = Text::translatable("commands.save.saving");
-        self.succeed(&source, message, false, output);
+        self.succeed(&source, message, false, 1, output);
         self.saves_asked.push(SaveAsked { flush, source });
     }
 }

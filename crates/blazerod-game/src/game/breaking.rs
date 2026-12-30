@@ -303,6 +303,13 @@ impl Game {
                     return;
                 }
                 playing.mining.start = playing.mining.ticks;
+                // `NoteBlock.attack`.
+                if state.block() == blazerod_data::Block::NOTE_BLOCK {
+                    self.chunks.play_note([pos.x, pos.y, pos.z]);
+                }
+                let Some(playing) = self.players.get_mut(&id) else {
+                    return;
+                };
                 let each = if state.air() {
                     1.0
                 } else {
@@ -513,15 +520,13 @@ impl Game {
         {
             return false;
         }
-        // What the chunk keeps of its block entity, gone with the block.
-        self.chunks
-            .sync_containers(super::prediction::chunk_of(pos));
         // `preRemoveSideEffects` reads the items, which draws the loot, with no player.
         if state.block_entity() {
             self.unpack_loot(pos, None);
         }
+        // What the chunk keeps of its block entity, gone with the block.
         let entity = match state.block_entity() {
-            true => self.chunks.block_entity([pos.x, pos.y, pos.z]),
+            true => self.chunks.synced_block_entity([pos.x, pos.y, pos.z]),
             false => None,
         };
         // What the block is as it breaks. Without an entry, a pot has no sherds to let go.

@@ -75,6 +75,22 @@ impl Category {
         }
     }
 
+    /// `getAmbientSoundInterval`: the ticks it is quiet for after speaking.
+    pub(crate) fn ambient_interval(self) -> i32 {
+        match self {
+            Self::Creature => 120,
+            Self::Monster => 80,
+        }
+    }
+
+    /// `getSwimSound`.
+    pub(crate) fn swim_sound(self) -> SoundEvent {
+        match self {
+            Self::Creature => SoundEvent::ENTITY_GENERIC_SWIM,
+            Self::Monster => SoundEvent::ENTITY_HOSTILE_SWIM,
+        }
+    }
+
     /// `getFallSounds`: of a small fall, then of a big one.
     pub(crate) fn fall_sounds(self) -> [SoundEvent; 2] {
         match self {
@@ -101,6 +117,18 @@ impl Category {
             Self::Monster => 5,
         }
     }
+}
+
+/// What one voice of a species is heard to do.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Voice {
+    pub(crate) hurt: SoundEvent,
+    pub(crate) death: SoundEvent,
+    /// Now and then, for no reason.
+    pub(crate) ambient: SoundEvent,
+    pub(crate) step: SoundEvent,
+    /// `playEatingSound`; none where it eats in silence.
+    pub(crate) eat: Option<SoundEvent>,
 }
 
 /// The looks and the voices of a species which has several, drawn when one is made.
@@ -157,16 +185,10 @@ pub struct Species {
     pub(crate) variants: Option<Variants>,
     /// `getSoundVolume`.
     pub(crate) volume: f32,
-    /// The hurt and death sounds of each voice, by its name; without variants, of the one.
-    pub(crate) voices: &'static [(&'static str, [SoundEvent; 2])],
-    /// Those of every young one, where it has its own whatever its voice.
-    pub(crate) young_voice: Option<[SoundEvent; 2]>,
-    /// `playEatingSound` of each voice, by its name, and that of every young one; none where
-    /// the species eats in silence.
-    pub(crate) eating: &'static [(&'static str, SoundEvent)],
-    pub(crate) young_eating: Option<SoundEvent>,
-    /// The sound it makes now and then, if it is heard at all.
-    pub(crate) ambient: Option<SoundEvent>,
+    /// Each voice by its name; without variants, the one.
+    pub(crate) voices: &'static [(&'static str, Voice)],
+    /// That of every young one, where it has its own whatever its voice.
+    pub(crate) young_voice: Option<Voice>,
     /// The table of what one drops.
     pub(crate) loot: &'static str,
     /// Whether a young one is a flag of its own (`IsBaby`), which it never grows out of: it is
@@ -197,8 +219,8 @@ impl Species {
             .find(|species| species.kind.name() == id)
     }
 
-    /// The hurt and death sounds of the voice `sound` of a creature.
-    pub(crate) fn voice(&self, sound: u16, baby: bool) -> Option<[SoundEvent; 2]> {
+    /// The voice `sound` of a creature of this kind.
+    pub(crate) fn voice(&self, sound: u16, baby: bool) -> Option<Voice> {
         if baby && self.young_voice.is_some() {
             return self.young_voice;
         }
@@ -209,17 +231,6 @@ impl Species {
             }
             None => self.voices.first(),
         };
-        found.map(|one| one.1)
-    }
-
-    /// What one of the voice `sound` is heard to do when it is fed.
-    pub(crate) fn eat_sound(&self, sound: u16, baby: bool) -> Option<SoundEvent> {
-        if baby && self.young_eating.is_some() {
-            return self.young_eating;
-        }
-        let voices = self.variants.as_ref()?.voices.0;
-        let name = voices.registry.entries.get(usize::from(sound))?;
-        let found = self.eating.iter().find(|one| one.0 == *name);
         found.map(|one| one.1)
     }
 

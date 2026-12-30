@@ -106,7 +106,8 @@ impl Terrain {
         wanted: impl Fn(usize) -> bool,
     ) -> Vec<Start> {
         let mut starts = Vec::new();
-        for set in state.starting_sets(chunk).filter(|&set| wanted(set)) {
+        // Asked first: whether a chunk is one of a set's takes drawing its random.
+        for set in state.starting_sets_of(chunk, &wanted) {
             let set = &state.structures().sets[set];
             let chosen = set.choose(state.seed(), chunk, |index| {
                 let structure = &state.structures().structures[index];

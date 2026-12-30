@@ -9,6 +9,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::chorus;
 use super::context::{CENTER, World, has_fluid_tag, has_tag, is_snow};
+use super::copper;
 use super::family::with;
 use super::growing;
 use super::speleothem;
@@ -76,6 +77,11 @@ fn rule<V: BlockView>(
             speleothem::random_tick(world, pos, state, random, writes)?;
         }
         "ChorusFlowerBlock" => chorus::grow(world, pos, state, random, writes)?,
+        "WeatheringCopperChestBlock" if !copper::is_right_half(state) => {
+            if let Some(next) = copper::weathered(world.view, pos, state, random) {
+                writes.push((pos, next, UPDATE_ALL));
+            }
+        }
         "VineBlock" => vine::random_tick(world, pos, state, random, writes)?,
         "MushroomBlock" => spread_mushroom(world, pos, state, random, writes)?,
         "CropBlock" => grow_crop(world, pos, state, random, writes)?,
