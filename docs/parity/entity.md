@@ -84,7 +84,7 @@
 | ENT-0080 | `jungle_chest_boat` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0081 | `leash_knot` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0082 | `lightning_bolt` entity | reports/registries.json (entity_type) | #124 | todo | | |
-| ENT-0083 | `lingering_potion` entity | reports/registries.json (entity_type) | #124 | done | #861 | `game::cloud::tests::a_thrown_lingering_potion_leaves_a_cloud_and_is_heard` |
+| ENT-0083 | `lingering_potion` entity | reports/registries.json (entity_type) | #124 | wip | | `game::cloud::tests::a_thrown_lingering_potion_leaves_a_cloud_and_is_heard` |
 | ENT-0084 | `llama` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0085 | `llama_spit` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0086 | `magma_cube` entity | reports/registries.json (entity_type) | #124 | todo | | |
@@ -252,9 +252,9 @@
 | ENT-0248 | igniteForTicks never reduces the duration and cancels freezing | world/entity/Entity.java igniteForTicks | #131 | done | #894 | game::freezing::tests::fire_and_death_thaw, game::hazards::tests |
 | ENT-0249 | Fire immunity delay (negative ticks) rearmed when the entity is no longer on fire | world/entity/Entity.java applyEffectsFromBlocks | #131 | wip | | `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` (missing: creatures do not rearm the delay) |
 | ENT-0250 | Extinguishing by rain or a block with the extinguish sound (at most 1 per 20 ticks) | world/entity/Entity.java playEntityOnFireExtinguishedSound | #131 | done | #652 | `game::weather::tests::the_rain_puts_out_a_burning_player_who_is_under_it`, `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` |
-| ENT-0251 | Lava: set on fire 15 s, 4 damage and burning sound | world/entity/Entity.java lavaHurt | #131 | wip | | `game::hazards::tests::lava_sets_on_fire_and_the_game_rule_of_fire_spares` (missing: dropped items are not burnt) |
+| ENT-0251 | Lava: set on fire 15 s, 4 damage and burning sound | world/entity/Entity.java lavaHurt | #131 | wip | | `game::hazards::tests::lava_sets_on_fire_and_the_game_rule_of_fire_spares` |
 | ENT-0252 | Lightning: +1 fire tick, 8 s if zero, 5 damage | world/entity/Entity.java thunderHit | #131 | todo | | |
-| ENT-0253 | Below the world (minY-64): entity removed (4 damage per tick for living ones) | world/entity/Entity.java checkBelowWorld | #131 | wip | | `game::breathing::tests::the_void_hurts_everyone` (missing: TNT in the void is not removed) |
+| ENT-0253 | Below the world (minY-64): entity removed (4 damage per tick for living ones) | world/entity/Entity.java checkBelowWorld | #131 | wip | | `game::breathing::tests::the_void_hurts_everyone` |
 | ENT-0254 | move: no-physics mode (direct movement without collision) | world/entity/Entity.java move | #131 | todo | | |
 | ENT-0255 | Swept collision per axis against blocks, entities and the world border, axis order according to the movement | world/entity/Entity.java collide | #131 | todo | | |
 | ENT-0256 | Step up (maxUpStep) by trying candidate heights | world/entity/Entity.java collectCandidateStepUpHeights | #131 | done | #358 | `collision::tests::the_vectors_of_vanilla_match_to_the_bit` |
