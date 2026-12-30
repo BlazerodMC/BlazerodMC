@@ -806,6 +806,8 @@ impl Players {
     /// `PlayerList.removeAll` then `saveAll`: everyone is told, taken out and saved. Returns
     /// once the files are written and the connections are over, or give no sign.
     pub fn close(mut self) {
+        // What no player will see is not made, and the light does not wait for it.
+        self.source.halt_generation();
         let mut told = Vec::new();
         for mut session in std::mem::take(&mut self.sessions) {
             if let Some((mut join, _)) = session.joining.take() {
