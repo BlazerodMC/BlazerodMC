@@ -82,4 +82,11 @@ fn what_is_worked_out_once_is_kept_by_the_shared_alone() {
     let copy = plain.clone();
     assert_eq!((memo(&plain), memo(&copy)), ([4, 0, 0], [4, 0, 0]));
     assert_eq!(worked.get(), 3);
+    // A change, through a copy or on the only holder, has it worked out anew.
+    let mut changed = copy.clone();
+    changed.insert("new", Tag::Int(1));
+    assert_eq!(memo(&changed), [5, 0, 0]);
+    changed.insert("newer", Tag::Int(1));
+    assert_eq!((memo(&changed), memo(&copy)), ([6, 0, 0], [4, 0, 0]));
+    assert_eq!(worked.get(), 5);
 }

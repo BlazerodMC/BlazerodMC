@@ -335,14 +335,18 @@ const SHARED_FROM: usize = 256;
 fn share_components(raw: &mut Compound) {
     if let Some(Tag::Compound(components)) = raw.get_mut("components") {
         for value in components.values_mut() {
-            if let Tag::Compound(data) = value {
-                let mut left = SHARED_FROM;
-                if heavier(data, &mut left) {
-                    data.share();
-                }
+            if let Tag::Compound(data) = value
+                && heavy(data)
+            {
+                data.share();
             }
         }
     }
+}
+
+/// Whether `data` is one of the components to hold in common, by its value alone.
+fn heavy(data: &Compound) -> bool {
+    heavier(data, &mut { SHARED_FROM })
 }
 
 /// Whether `data` holds more than `left` tags and bytes: it is not walked further than that.
@@ -472,9 +476,9 @@ fn hash_tag(tag: &Tag, hash: &mut DefaultHasher, size: &mut Size) {
     }
 }
 
-/// [`hash_compound`] of an entry, each component held in common being hashed apart: what is
-/// hashed once is then known for all the stacks which hold it. Those are the heavy ones, so
-/// equal entries are hashed alike.
+/// [`hash_compound`] of an entry, each heavy component being hashed apart: what is hashed once
+/// is then known for all the stacks which hold it. Which are heavy depends on their value and
+/// not on how they are held, so equal entries are hashed alike.
 fn hash_entry(raw: &Compound, hash: &mut DefaultHasher, size: &mut Size) {
     raw.len().hash(hash);
     for (key, value) in sorted(raw) {
@@ -499,12 +503,8 @@ fn hash_entry(raw: &Compound, hash: &mut DefaultHasher, size: &mut Size) {
 
 fn hash_component(value: &Tag, hash: &mut DefaultHasher, size: &mut Size) {
     match value {
-        Tag::Compound(shared) if shared.is_shared() => {
-            let [of_value, weight, bytes] = shared.memo(|data| {
-                let (mut own, mut size) = (HASHER.build_hasher(), Size::default());
-                hash_compound(data, &mut own, &mut size);
-                [own.finish(), size.weight as u64, size.bytes as u64]
-            });
+        Tag::Compound(data) if heavy(data) => {
+            let [of_value, weight, bytes] = data.memo(hash_apart);
             value.id().hash(hash);
             of_value.hash(hash);
             // The tag itself, then what it holds.
@@ -513,6 +513,15 @@ fn hash_component(value: &Tag, hash: &mut DefaultHasher, size: &mut Size) {
         }
         value => hash_tag(value, hash, size),
     }
+}
+
+/// The hash, weight and bytes of what a heavy component holds.
+fn hash_apart(data: &Compound) -> [u64; 3] {
+    #[cfg(test)]
+    tests::HASHED_APART.with(|times| times.set(times.get() + 1));
+    let (mut own, mut size) = (HASHER.build_hasher(), Size::default());
+    hash_compound(data, &mut own, &mut size);
+    [own.finish(), size.weight as u64, size.bytes as u64]
 }
 
 fn sorted(data: &Compound) -> Vec<(&JavaString, &Tag)> {
@@ -555,3 +564,6 @@ fn same_compound(a: &Compound, b: &Compound) -> bool {
             && a.iter()
                 .all(|(key, value)| b.get_java(key).is_some_and(|other| same_tag(value, other)))
 }
+
+#[cfg(test)]
+mod tests;
