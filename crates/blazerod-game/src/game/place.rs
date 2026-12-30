@@ -8,7 +8,7 @@ use std::ops::RangeInclusive;
 use blazerod_data::{Block, BlockState, Fluid, SoundEvent, properties};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::clientbound::Sound;
+use blazerod_protocol::play::clientbound::{Sound, SoundHolder};
 use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_protocol::{BlockPos, VarInt};
 use blazerod_text::{Arg, Color, Text};
@@ -474,8 +474,7 @@ impl Game {
             .wrapping_mul(0x9E37_79B9_7F4A_7C15)
             .wrapping_add((x * 3 + y * 5 + z * 7) as u64);
         let packet = Clientbound::Sound(Sound {
-            // 0 would announce a sound given by its name.
-            sound: VarInt(event + 1),
+            sound: SoundHolder::Registered(event),
             source: VarInt(source),
             x: eighths[0],
             y: eighths[1],

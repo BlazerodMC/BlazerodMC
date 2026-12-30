@@ -145,7 +145,9 @@ fn levels_cost_more_and_more_and_every_fifth_is_heard() {
         packets(game, id)
             .iter()
             .filter_map(|packet| match packet {
-                Clientbound::Sound(sound) if sound.sound.0 - 1 == level_up => Some(sound.volume),
+                Clientbound::Sound(sound) if sound.sound.registered().unwrap() == level_up => {
+                    Some(sound.volume)
+                }
                 _ => None,
             })
             .collect::<Vec<_>>()
