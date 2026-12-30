@@ -83,7 +83,7 @@ impl Game {
             Ok([x, y, z]) => {
                 let message = Text::translatable("commands.setblock.success");
                 let message = message.arg(x).arg(y).arg(z);
-                self.succeed(source, message, true, output);
+                self.succeed(source, message, true, 1, output);
             }
             Err(error) => self.fail(source, error, output),
         }

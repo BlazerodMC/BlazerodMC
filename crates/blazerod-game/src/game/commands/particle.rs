@@ -121,7 +121,7 @@ impl Game {
             return self.fail(source, error, output);
         }
         let message = Text::translatable("commands.particle.success").arg(name);
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, super::admin::count(shown), output);
     }
 
     /// `sendParticles`: `packet` to those of `players` near enough `pos`, and how many.

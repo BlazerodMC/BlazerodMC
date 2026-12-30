@@ -187,6 +187,7 @@ impl Game {
             };
             done.track(name, changed);
         }
+        let done_changed = done.changed;
         let message = match (kind, effect) {
             (Effect::Clear, None) if done.changed == 0 => {
                 let key = "commands.effect.clear.everything.failed";
@@ -211,10 +212,7 @@ impl Game {
                 done.success("commands.effect.give.success", count)
             }
         };
-        self.reply(source, &message, output);
-        if source.informs_admins {
-            self.inform_ops(source, message, output);
-        }
+        self.succeed(source, message, true, done_changed, output);
     }
 }
 

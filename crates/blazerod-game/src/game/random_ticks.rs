@@ -7,7 +7,7 @@ use blazerod_world::ChunkPos;
 use blazerod_world::section::Section;
 
 use super::Game;
-use crate::block;
+use crate::block::{self, copper};
 use crate::chunk_levels::{BLOCK_TICKING_LEVEL, ENTITY_TICKING_LEVEL};
 
 /// The default of `random_tick_speed`.
@@ -150,6 +150,12 @@ impl Game {
             return self.tick_propagule(pos, state);
         }
         if state.block() == blazerod_data::Block::VINE && !self.random_ticks.spread_vines {
+            return;
+        }
+        // A copper chest which somebody looks into does not weather.
+        if copper::is_chest(state.block())
+            && self.chunks.openers(pos).is_some_and(|count| *count > 0)
+        {
             return;
         }
         let Some(heights) = self.chunks.heights(pos) else {

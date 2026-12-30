@@ -89,7 +89,7 @@ impl Game {
             let message = Text::translatable("commands.damage.success")
                 .arg(amount)
                 .arg(name);
-            self.succeed(source, message, true, output);
+            self.succeed(source, message, true, 1, output);
         } else {
             let error = Text::translatable("commands.damage.invulnerable");
             self.fail(source, error, output);

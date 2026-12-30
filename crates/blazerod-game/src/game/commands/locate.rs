@@ -205,7 +205,7 @@ impl Game {
             .arg(name)
             .arg(coordinates(x, (!structure).then_some(y), z))
             .arg(distance);
-        self.succeed(&source, message, false, &mut output);
+        self.succeed(&source, message, false, distance, &mut output);
         output
     }
 }

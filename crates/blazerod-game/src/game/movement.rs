@@ -386,6 +386,8 @@ pub(super) const TRAPDOOR: u8 = 2;
 pub(super) const FALL_RESETTING: u8 = 4;
 pub(crate) const DOORS: u8 = 8;
 pub(crate) const FENCES: u8 = 16;
+/// The walls and the fence gates, which `getOnPos` keeps as the block stood on at more depths.
+pub(crate) const WALLS_AND_GATES: u8 = 32;
 
 /// The tags physics and walking read, resolved once for each block.
 static TAGS: LazyLock<Vec<u8>> = LazyLock::new(|| {
@@ -396,6 +398,8 @@ static TAGS: LazyLock<Vec<u8>> = LazyLock::new(|| {
         ("minecraft:fall_damage_resetting", FALL_RESETTING),
         ("minecraft:doors", DOORS),
         ("minecraft:fences", FENCES),
+        ("minecraft:walls", WALLS_AND_GATES),
+        ("minecraft:fence_gates", WALLS_AND_GATES),
     ];
     let blocks = synced::TAGS
         .iter()
@@ -709,6 +713,12 @@ impl Playing {
         if distance > 0.0 {
             self.player.exhaust(per_centimetre * distance * 0.01);
         }
+    }
+
+    /// The hop of Riptide off the ground.
+    pub(super) fn hop(&mut self, chunks: &LoadedChunks, collider: &mut Collider) {
+        self.simulate(chunks, collider, [0.0, f64::from(1.199_999_9_f32), 0.0]);
+        self.player.on_ground = false;
     }
 
     /// `Player.move` on the server side: the position, flags and velocity that the obstacles leave.
