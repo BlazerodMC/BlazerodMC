@@ -5,12 +5,13 @@
 //! signal, where vanilla loads it. The sources so far: levers, buttons, blocks of redstone,
 //! torches and wire.
 
-use blazerod_data::{BlockState, properties};
+use blazerod_data::{Block, BlockState, properties};
 use blazerod_world::ticks::NORMAL_PRIORITY;
 
 use super::Direction;
 use super::used::Used;
 
+mod openable;
 mod torch;
 mod wire;
 use crate::collision::BlockView;
@@ -38,6 +39,34 @@ fn switch_front(state: BlockState) -> Option<Direction> {
 
 fn is_on_switch(state: BlockState) -> bool {
     switch_front(state).is_some() && state.get(properties::POWERED) == Some(true)
+}
+
+/// Whether `state` is a source which may be giving a signal not known here yet: one which
+/// says neither that it is not powered, nor that its power is 0, nor that it has no record.
+fn unknown_source(state: BlockState) -> bool {
+    let known = wire::is_wire(state)
+        || torch::is_torch(state)
+        || state.block().class() == "PoweredBlock"
+        || switch_front(state).is_some();
+    let quiet = state.get(properties::POWERED) == Some(false)
+        || state.get(properties::POWER) == Some(0)
+        // A jukebox gives only while a song plays.
+        || state.get(properties::HAS_RECORD) == Some(false);
+    state.signal_source() && !known && !quiet
+}
+
+/// Whether such a source is near enough to `pos` to power it.
+pub(super) fn unknown_reaches(view: &impl BlockView, pos: [i32; 3]) -> bool {
+    let unknown = |at| state_at(view, at).is_some_and(unknown_source);
+    Direction::ALL.into_iter().any(|towards| {
+        let next = towards.from(pos);
+        let beyond = || {
+            Direction::ALL
+                .into_iter()
+                .any(|side| unknown(side.from(next)))
+        };
+        unknown(next) || state_at(view, next).is_some_and(|s| s.redstone_conductor()) && beyond()
+    })
 }
 
 /// `getSignal` of a source other than wire.
@@ -107,12 +136,17 @@ pub(crate) fn has_neighbor_signal(view: &impl BlockView, pos: [i32; 3]) -> bool 
 
 impl LoadedChunks {
     /// `neighborChanged` of the block `state` at `pos`, for what listens to redstone.
-    pub(crate) fn signal_changed(&mut self, pos: [i32; 3], state: BlockState) {
+    pub(crate) fn signal_changed(&mut self, pos: [i32; 3], state: BlockState, source: Block) {
         match state.block().class() {
             "RedstoneLampBlock" => self.lamp_changed(pos, state),
             "RedstoneWireBlock" => self.wire_changed(pos, state),
             "RedstoneTorchBlock" | "RedstoneWallTorchBlock" => self.torch_changed(pos, state),
-            _ => {}
+            _ => match state.block().shape_update() {
+                "DoorBlock" | "TrapDoorBlock" | "FenceGateBlock" => {
+                    self.openable_changed(pos, state, source);
+                }
+                _ => {}
+            },
         }
     }
 
@@ -121,7 +155,7 @@ impl LoadedChunks {
         if state.block() != old.block() && wire::is_wire(state) {
             self.wire_placed(pos, state);
         } else if torch::is_torch(state) {
-            self.torch_notifies(pos);
+            self.torch_notifies(pos, state.block());
         }
     }
 
@@ -144,8 +178,8 @@ impl LoadedChunks {
     /// (`updateNeighbours`): its neighbours, then those of the block it is on.
     pub(crate) fn switch_changed(&mut self, pos: [i32; 3], state: BlockState) {
         if let Some(front) = switch_front(state) {
-            self.update_neighbors(pos);
-            self.update_neighbors(front.opposite().from(pos));
+            self.update_neighbors(pos, state.block());
+            self.update_neighbors(front.opposite().from(pos), state.block());
         }
     }
 
@@ -166,7 +200,7 @@ impl LoadedChunks {
         } else if wire::is_wire(old) {
             self.wire_removed(pos, old);
         } else if torch::is_torch(old) {
-            self.torch_notifies(pos);
+            self.torch_notifies(pos, old.block());
         }
     }
 }
