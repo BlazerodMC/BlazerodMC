@@ -66,6 +66,12 @@ impl LoadedChunks {
         }
     }
 
+    /// An entry read elsewhere has been put at the comparator at `pos`: it gives what that one
+    /// gave.
+    pub(super) fn restore_comparator(&mut self, pos: [i32; 3], entity: &Compound) {
+        self.set_output(pos, signal_in(entity));
+    }
+
     /// Reads those of a chunk which arrives, in one pass over its entries.
     pub(crate) fn hold_comparators(&mut self, chunk: ChunkPos) {
         let Some(loaded) = self.get(chunk) else {
@@ -88,7 +94,7 @@ impl LoadedChunks {
                 continue;
             }
             let pos = [chunk.x * 16 + (x & 15), y, chunk.z * 16 + (z & 15)];
-            held.outputs.insert(pos, get("OutputSignal").unwrap_or(0));
+            held.outputs.insert(pos, signal_in(entity));
         }
         if !held.outputs.is_empty() {
             self.comparators.insert(chunk, held);
@@ -104,6 +110,12 @@ impl LoadedChunks {
             store(held, loaded);
         }
     }
+}
+
+/// What the entry of a comparator says it gives.
+fn signal_in(entity: &Compound) -> i32 {
+    let found = entity.get("OutputSignal").and_then(number);
+    found.map_or(0, |signal| signal as i32)
 }
 
 /// Writes into the entries of `chunk` those of its comparators `held` which changed.

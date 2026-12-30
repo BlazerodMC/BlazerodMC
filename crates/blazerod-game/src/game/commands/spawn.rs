@@ -134,6 +134,7 @@ impl Game {
         // `MinecraftServer.setRespawnData`: the players are told of a change only.
         if spawn != self.rules.spawn {
             self.rules.spawn = spawn;
+            self.world_spawn_moved = true;
             for playing in self.players.values_mut() {
                 Self::send_spawn_position(&self.rules.spawn, playing);
             }

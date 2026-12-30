@@ -161,6 +161,35 @@ fn what_cannot_be_read_leaves_the_comparator_as_it_is() {
 }
 
 #[test]
+fn chests_which_face_different_ways_are_not_one() {
+    let mut circuit = comparator();
+    let half = |facing, kind| state(Block::CHEST, &[("facing", facing), ("type", kind)]);
+    circuit.set(FARTHER, half("south", "left"));
+    circuit.set(BEHIND, half("north", "right"));
+    circuit.chunks.set_container(FARTHER, &slots(27, 27, 64));
+    circuit.chunks.set_container(BEHIND, &slots(27, 1, 1));
+    assert_eq!(given(&mut circuit), 1);
+}
+
+#[test]
+fn a_container_with_an_item_which_is_not_known_leaves_the_comparator_as_it_is() {
+    for block in [Block::BARREL, Block::SHULKER_BOX] {
+        let mut circuit = comparator();
+        circuit.set(BEHIND, Block::REDSTONE_BLOCK.default_state());
+        assert_eq!(given(&mut circuit), 15);
+        circuit.set(BEHIND, block.default_state());
+        let mut entity = entry(BEHIND, block, "minecraft:cobblestone", 0);
+        let mut unknown = Compound::new();
+        unknown.insert("Slot", Tag::Byte(0));
+        unknown.insert("id", Tag::String("minecraft:no_such_item".into()));
+        unknown.insert("count", Tag::Int(1));
+        entity.insert("Items", Tag::List(vec![Tag::Compound(unknown)]));
+        circuit.chunks.replace_container(BEHIND, entity);
+        assert_eq!(given(&mut circuit), 15, "{block:?}");
+    }
+}
+
+#[test]
 fn what_it_gives_is_kept_with_its_chunk() {
     let chunk = ChunkPos { x: 0, z: 0 };
     let mut circuit = comparator();
