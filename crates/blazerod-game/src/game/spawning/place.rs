@@ -182,6 +182,18 @@ impl Game {
         if !here.is_some_and(|biome| lists::list(biome, species.category).contains(entry)) {
             return false;
         }
+        if !self.on_ground(species, [x, y, z]) {
+            return false;
+        }
+        let bounds = spawn_bounds(
+            species,
+            [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5],
+        );
+        !Collider::default().touches(&self.chunks, Mover::default(), bounds)
+    }
+
+    /// `ON_GROUND` and the rule of the species: the block, the one above and the one below.
+    pub(super) fn on_ground(&self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
         let state = |dy: i32| self.chunks.block_state(x, y + dy, z);
         let ground = match species.spawn_rule {
             // `isValidSpawn` of the block below holds for every block of this tag; the other
@@ -193,16 +205,12 @@ impl Game {
             }
             None => false,
         };
-        if !ground || ![0, 1].into_iter().all(|dy| state(dy).is_some_and(empty)) {
-            return false;
-        }
-        let bounds = spawn_bounds(species, [x, y, z]);
-        !Collider::default().touches(&self.chunks, Mover::default(), bounds)
+        ground && [0, 1].into_iter().all(|dy| state(dy).is_some_and(empty))
     }
 
     /// `Level.isUnobstructed`: no player but the spectators and no creature in the box. No
     /// liquid either: a box no wider than a block holds the cells found empty.
-    fn unobstructed(&self, bounds: Bounds) -> bool {
+    pub(super) fn unobstructed(&self, bounds: Bounds) -> bool {
         let met = |other: Bounds| {
             (0..3).all(|a| other.min[a] < bounds.max[a] && other.max[a] > bounds.min[a])
         };
@@ -236,25 +244,35 @@ impl Game {
         round: &mut Round,
     ) -> bool {
         let yaw = self.entities.random.next_float() * 360.0;
-        if !self.unobstructed(spawn_bounds(species, at)) {
-            return false;
-        }
         let [x, y, z] = at;
         let position = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
-        let mut mob = self.new_mob_of_pack(species, position, others);
-        (mob.yaw, mob.head_yaw) = (yaw, yaw);
-        self.add_entity(Entity::from(mob));
+        if !self.unobstructed(spawn_bounds(species, position)) {
+            return false;
+        }
+        self.add_new(species, position, yaw, others);
         let (x, z) = chunk_of(position);
         round.spawned(ChunkPos { x, z }, species.category);
         true
     }
+
+    /// The creature itself, once its place is found good.
+    pub(super) fn add_new(
+        &mut self,
+        species: &'static Species,
+        position: [f64; 3],
+        yaw: f32,
+        others: u32,
+    ) {
+        let mut mob = self.new_mob_of_pack(species, position, others);
+        (mob.yaw, mob.head_yaw) = (yaw, yaw);
+        self.add_entity(Entity::from(mob));
+    }
 }
 
-/// `getSpawnAABB` of an adult in the middle of the block `at`.
-fn spawn_bounds(species: &Species, [x, y, z]: [i32; 3]) -> Bounds {
+/// `getSpawnAABB` of an adult standing at `position`.
+pub(super) fn spawn_bounds(species: &Species, [cx, y, cz]: [f64; 3]) -> Bounds {
     let [width, height, _] = species.size[0];
     let half = f64::from(width / 2.0);
-    let [cx, y, cz] = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
     Bounds {
         min: [cx - half, y, cz - half],
         max: [cx + half, y + f64::from(height), cz + half],
