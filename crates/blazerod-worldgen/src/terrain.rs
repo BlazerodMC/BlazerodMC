@@ -9,6 +9,7 @@ mod material;
 mod surface;
 
 use serde_json::Value;
+use std::collections::HashMap;
 
 use crate::{
     biome::{BiomeSource, ChunkBiomes, NoiseBiomes, hash_seed},
@@ -337,17 +338,16 @@ impl Terrain {
         source.find_closest(&self.router, [x, z], 6400 / 32, 32, &ys, allowed)
     }
 
-    /// The biome of a block which no chunk holds (`BiomeManager.getBiome`). `zoom_seed` is
+    /// The biomes of blocks which no chunk holds (`BiomeManager.getBiome`). `zoom_seed` is
     /// [`hash_seed`] of the seed of the world.
     #[must_use]
-    pub fn block_biome(
-        &self,
-        source: &BiomeSource,
-        zoom_seed: i64,
-        [x, y, z]: [i32; 3],
-    ) -> Option<u16> {
-        let [x, y, z] = crate::biome::zoom(zoom_seed, x, y, z);
-        source.fill(&self.router, [x, z], 1, y, 1).first().copied()
+    pub fn block_biomes<'a>(&'a self, source: &'a BiomeSource, zoom_seed: i64) -> BlockBiomes<'a> {
+        BlockBiomes {
+            terrain: self,
+            source,
+            zoom_seed,
+            quarts: HashMap::new(),
+        }
     }
 
     /// The biomes of the quarts of a chunk over the height of the dimension.
@@ -517,5 +517,33 @@ fn world_random(seed: i64, legacy: bool) -> PositionalFactory {
         LegacyRandom::new(seed).fork_positional()
     } else {
         XoroshiroRandom::new(seed).fork_positional()
+    }
+}
+
+/// The biomes of blocks which no chunk holds (`BiomeManager.getBiome`), for many blocks close to
+/// each other: a quart is computed once, and only if a block asks for it.
+pub struct BlockBiomes<'a> {
+    terrain: &'a Terrain,
+    source: &'a BiomeSource,
+    zoom_seed: i64,
+    quarts: HashMap<[i32; 3], u16>,
+}
+
+impl BlockBiomes<'_> {
+    pub fn get(&mut self, [x, y, z]: [i32; 3]) -> Option<u16> {
+        let quart @ [x, y, z] = crate::biome::zoom(self.zoom_seed, x, y, z);
+        if let Some(&biome) = self.quarts.get(&quart) {
+            return Some(biome);
+        }
+        let found = self.source.fill(&self.terrain.router, [x, z], 1, y, 1);
+        let biome = *found.first()?;
+        self.quarts.insert(quart, biome);
+        Some(biome)
+    }
+
+    /// How many quarts have been computed.
+    #[must_use]
+    pub fn computed(&self) -> usize {
+        self.quarts.len()
     }
 }

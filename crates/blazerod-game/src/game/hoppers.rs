@@ -203,7 +203,7 @@ impl Game {
         if self.chunks.container(pos).is_some() {
             return true;
         }
-        if self.hunt(pos) {
+        if self.hunt(pos, false) {
             return false;
         }
         self.unpack_loot(BlockPos { x, y, z }, None);

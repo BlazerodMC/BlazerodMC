@@ -333,8 +333,9 @@ impl NoiseGenerator {
         let water = water_on_map_outlines();
         let level = self.sea_level();
         let center = MapData::new(OVERWORLD, center.map(f64::from), scale).center;
+        let mut biomes = self.terrain.block_biomes(&self.source, seed);
         preview(center, scale, |x, z| {
-            let biome = self.terrain.block_biome(&self.source, seed, [x, level, z]);
+            let biome = biomes.get([x, level, z]);
             biome.is_some_and(|biome| water.contains(&biome))
         })
     }
