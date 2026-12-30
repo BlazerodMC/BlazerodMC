@@ -116,13 +116,26 @@ impl Game {
         arguments: &[(&str, Value)],
         output: &mut ConsoleOutput,
     ) {
+        let before = self.border.size;
+        let asked = arguments.first().map(|(_, value)| value);
         match self.change_border(source, change, arguments) {
             Ok((message, packet)) => {
                 if let Some(Ok(packet)) = packet.map(|packet| encoded(&packet)) {
                     self.broadcast(&packet);
                 }
                 let told = !matches!(change, Change::Get);
-                self.succeed(source, message, told, output);
+                // How far the size moves, the value set, or the size read.
+                let result = match (change, asked) {
+                    (Change::Add, Some(&Value::Double(more))) => more as i32,
+                    (Change::Set, Some(&Value::Double(size))) => (size - before) as i32,
+                    (Change::DamageAmount | Change::DamageBuffer, Some(&Value::Float(set))) => {
+                        set as i32
+                    }
+                    (_, Some(&Value::Integer(set))) => set,
+                    (Change::Get, _) => (before + 0.5).floor() as i32,
+                    _ => 0,
+                };
+                self.succeed(source, message, told, result, output);
             }
             Err(message) => self.fail(source, message, output),
         }

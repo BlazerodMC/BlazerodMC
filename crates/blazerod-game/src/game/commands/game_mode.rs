@@ -43,9 +43,14 @@ impl Game {
         if targets.is_empty() {
             return self.fail(source, Text::translatable(missing), output);
         }
+        // None changed is no failure: it gives back 0.
+        let mut changed = 0;
+        output.result = Some(changed);
         for id in targets {
             if self.set_game_mode(id, mode) {
+                changed += 1;
                 self.log_game_mode(source, id, mode, output);
+                output.result = Some(changed);
             }
         }
     }

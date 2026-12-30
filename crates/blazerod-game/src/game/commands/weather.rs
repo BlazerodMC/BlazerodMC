@@ -48,6 +48,8 @@ impl Game {
             Weather::Rain => RAIN_DURATION,
             Weather::Thunder => THUNDER_DURATION,
         };
+        // The number given back is what was asked, not what was drawn.
+        let asked = duration.unwrap_or(-1);
         let duration = duration.unwrap_or_else(|| self.draw(range));
         let key = match what {
             Weather::Clear => {
@@ -63,7 +65,7 @@ impl Game {
                 "commands.weather.set.thunder"
             }
         };
-        self.succeed(source, Text::translatable(key), true, output);
+        self.succeed(source, Text::translatable(key), true, asked, output);
     }
 }
 
