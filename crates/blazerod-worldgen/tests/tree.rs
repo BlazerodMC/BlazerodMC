@@ -937,3 +937,34 @@ fn a_coral_too_deep_is_refused() {
     assert!(with(&added, chain(14)).is_ok());
     refused(&added, chain(15), "too deeply");
 }
+
+#[test]
+fn multiface_growths_match_vanilla() {
+    features::places_as_vanilla("multiface");
+}
+
+/// Only lichen and veins spread, and the numbers have vanilla's bounds.
+#[test]
+fn odd_multiface_growths_are_refused() {
+    let growth = |name: &str, value: Value| {
+        let mut json = json!({"type": "multiface_growth", "block": "minecraft:glow_lichen",
+            "can_be_placed_on": ["minecraft:stone"]});
+        json[name] = value;
+        json
+    };
+    for (name, value) in [
+        ("search_range", json!(64)),
+        ("chance_of_spreading", json!(1.0)),
+    ] {
+        assert!(with(&[], growth(name, value)).is_ok());
+    }
+    for (name, value) in [
+        ("block", json!("minecraft:vine")),
+        ("search_range", json!(0)),
+        ("search_range", json!(65)),
+        ("chance_of_spreading", json!(1.5)),
+        ("can_place_on_floor", json!(1)),
+    ] {
+        refused(&[], growth(name, value), name);
+    }
+}
