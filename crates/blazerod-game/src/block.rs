@@ -42,6 +42,7 @@ mod speleothem;
 #[cfg(test)]
 mod tests;
 mod ticking;
+mod tilt;
 mod update;
 mod used;
 mod vine;
