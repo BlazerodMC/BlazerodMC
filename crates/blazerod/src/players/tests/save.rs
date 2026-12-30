@@ -311,14 +311,16 @@ fn a_killed_server_leaves_a_world_that_reads_back() {
             .spawn()
             .unwrap();
         let lines = BufReader::new(child.stdout.take().unwrap()).lines();
-        let saves = lines.map(Result::unwrap).filter(|l| l.contains("saved "));
-        let count = saves.take(2 + round as usize).count();
+        // Kept until the end: a child which can no longer write what it saves fails by itself.
+        let mut saves = lines.map(Result::unwrap).filter(|l| l.contains("saved "));
+        let count = saves.by_ref().take(2 + round as usize).count();
         sleep(Duration::from_millis(u64::from(round * 7 % 23)));
         // Still running: it did not fail on its own.
         assert_eq!(child.try_wait().unwrap(), None, "round {round}");
         assert_eq!(count, 2 + round as usize, "round {round}");
         child.kill().unwrap();
         child.wait().unwrap();
+        drop(saves);
         read_back(&dir, &mut seen, &mut time);
     }
     assert_eq!(seen.len(), changed_chunks().len());
