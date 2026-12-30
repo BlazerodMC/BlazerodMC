@@ -246,7 +246,9 @@ Waiting for other work: `onPlace`, the ticks of leaf distance and the `updateSha
 
 ## Redstone
 
-`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons, blocks of redstone and wire, and lamps and wire listen.
+`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons, blocks of redstone, torches and wire, and lamps, torches and wire listen.
+
+A torch (`block/redstone/torch.rs`) answers in two ticks, and burns out after eight times off within 60 ticks. Vanilla keeps those times beside the level, not in the world: a restart forgets them here too.
 
 Wire (`block/redstone/wire.rs`) is `DefaultRedstoneWireEvaluator`: each wire computes its power alone and tells the blocks around and around those, in the order a `HashSet` of Java gives the seven positions, which contraptions depend on. The experimental evaluator belongs to the `redstone_experiments` feature, which the server does not enable. A chunk which is not loaded gives no signal, where vanilla loads it.
 
