@@ -14,6 +14,7 @@ use blazerod_data::{Block, BlockState, Fluid};
 
 use self::mineshaft::Shaft;
 
+use super::jigsaw;
 use crate::{
     feature::{Heightmap, Level},
     random::{Random, RandomSource, WorldgenRandom},
@@ -147,6 +148,8 @@ pub enum PieceKind {
     Igloo(igloo::Igloo),
     /// `rupo`.
     RuinedPortal(ruined_portal::Portal),
+    /// `minecraft:jigsaw`: an element of a template pool.
+    Jigsaw(Box<jigsaw::Part>),
 }
 
 /// One piece of a structure.
@@ -163,6 +166,16 @@ pub struct Piece {
 }
 
 impl Piece {
+    pub(super) fn jigsaw(part: jigsaw::Part, bounds: BoundingBox) -> Self {
+        Self {
+            kind: PieceKind::Jigsaw(Box::new(part)),
+            bounds,
+            facing: None,
+            gen_depth: 0,
+            height_position: -1,
+        }
+    }
+
     /// `ScatteredFeaturePiece`: a piece of `size` (width, height, depth) at the corner of
     /// a chunk, facing a direction drawn from `random`, its floor at 64 until placed.
     fn scattered(
@@ -267,6 +280,8 @@ impl Piece {
                 self.kind = PieceKind::DesertPyramid { chests };
                 sands
             }
+            // Its blocks are not written yet (#899): no jigsaw structure is switched on.
+            PieceKind::Jigsaw(_) => None,
         }
     }
 
