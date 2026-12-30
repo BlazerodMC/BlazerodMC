@@ -78,6 +78,7 @@ mod expel;
 mod experience;
 mod falling;
 mod fire;
+mod floating;
 mod fluids;
 mod freezing;
 mod furnaces;
@@ -1401,16 +1402,18 @@ impl Game {
         playing.body.appearance = None;
         let changed_hat = hat(playing) != before;
         let click = playing.predictions.click.take();
-        let bucket = playing.predictions.bucket.take();
+        let aimed = playing.predictions.aimed.take();
         self.swing_accepted(id);
         self.eat_at_once(id);
         self.loose_arrow(id);
         self.shoot_crossbow(id);
         self.throw_item(id);
         self.use_empty_map(id);
-        if let Some(offhand) = bucket {
+        if let Some(offhand) = aimed {
             let built = self.players.get(&id).map_or(0, Playing::built);
+            // Each leaves the other's items alone.
             self.use_bucket(id, offhand);
+            self.lay_on_water(id, offhand);
             if let Some(playing) = self.players.get_mut(&id) {
                 playing.charge_builds(built, &mut self.load);
             }

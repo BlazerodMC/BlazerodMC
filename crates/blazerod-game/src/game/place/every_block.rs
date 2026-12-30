@@ -22,8 +22,8 @@ const AIMED: [i32; 3] = [2, -58, 0];
 const REFUSED: &[(&str, &str)] = &[
     (
         "plants which grow, hang, climb or float are not written",
-        "kelp lily_pad frogspawn twisting_vines weeping_vines glow_berries big_dripleaf \
-         glow_lichen sculk_vein resin_clump pale_moss_carpet shelf_mushroom",
+        "kelp lily_pad frogspawn twisting_vines weeping_vines glow_berries \
+         glow_lichen sculk_vein resin_clump shelf_mushroom",
     ),
     (
         "corals do not die",

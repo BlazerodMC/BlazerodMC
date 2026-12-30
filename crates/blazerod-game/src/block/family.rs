@@ -12,7 +12,7 @@ use super::speleothem;
 use super::ticking::leaf_distance;
 use super::update::mushroom_face;
 use super::vine;
-use super::{Direction, Refusal, attach, chorus, connect, signs};
+use super::{Direction, Refusal, attach, chorus, connect, dripleaf, moss, signs};
 use crate::collision::BlockView;
 use crate::container;
 
@@ -40,6 +40,8 @@ pub(super) fn state<V: BlockView>(
     let away = || facing(context.horizontal().opposite());
     match block.placement() {
         "Block" | "PitcherCropBlock" => Ok(base),
+        "BigDripleafBlock" => dripleaf::placement(context),
+        "MossyCarpetBlock" => moss::placement(context),
         "BarrierBlock" | "HeavyCoreBlock" | "MangroveRootsBlock" | "HangingRootsBlock"
         | "SculkSensorBlock" | "SculkShriekerBlock" => watered(base),
         // In place of water too, whatever its level.

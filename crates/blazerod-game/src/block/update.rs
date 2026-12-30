@@ -12,9 +12,11 @@ use super::bell;
 use super::chorus;
 use super::concrete::hardened;
 use super::context::{World, has_tag, is_snow};
+use super::dripleaf;
 use super::family::{stair_shape, with};
 use super::fire;
 use super::growing;
+use super::moss;
 use super::note;
 use super::piston;
 use super::redstone;
@@ -185,6 +187,8 @@ fn shape<V: BlockView>(
         }
         "FireBlock" | "SoulFireBlock" => fire::shape(world, pos, state),
         "CakeBlock" => unless_held(Direction::Down),
+        "BigDripleafBlock" => dripleaf::shape(world, pos, state, towards, next),
+        "MossyCarpetBlock" => moss::shape(world, pos, state),
         "SporeBlossomBlock" | "HangingRootsBlock" => unless_held(Direction::Up),
         "NoteBlock" if vertical => {
             let above = match towards {
