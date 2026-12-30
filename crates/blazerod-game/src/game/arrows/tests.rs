@@ -1104,3 +1104,58 @@ fn a_target_set_down_with_a_signal_and_no_tick_loses_it() {
     let state = game.chunks.block_state(x, y, z).expect("loaded");
     assert_eq!(state.get(blazerod_data::properties::POWER), Some(0));
 }
+
+/// Changes the block at `pos` as a command does.
+fn put(game: &mut Game, pos: [i32; 3], state: blazerod_data::BlockState) {
+    game.chunks
+        .change_block(pos, state, crate::world_change::UPDATE_ALL);
+}
+
+fn there(game: &Game, [x, y, z]: [i32; 3]) -> blazerod_data::BlockState {
+    use crate::collision::BlockView;
+    game.chunks.block_state(x, y, z).expect("loaded")
+}
+
+#[test]
+fn a_target_hit_again_keeps_its_signal_and_only_a_target_takes_one() {
+    use blazerod_data::{Block, properties};
+
+    use crate::block::Direction;
+    let mut game = archer(GameType::Creative, 0, 0.0).0;
+    let (at, other) = ([8, FLOOR as i32, 8], [6, FLOOR as i32, 8]);
+    put(&mut game, at, Block::TARGET.default_state());
+    put(&mut game, other, Block::DAYLIGHT_DETECTOR.default_state());
+    let middle = [8.5, FLOOR + 1.0, 8.5];
+    game.chunks.hit_target(at, middle, Direction::Up, 20);
+    let edge = [8.0, FLOOR + 1.0, 8.5];
+    game.chunks.hit_target(at, edge, Direction::Up, 20);
+    assert_eq!(there(&game, at).get(properties::POWER), Some(15));
+    game.chunks.hit_target(other, middle, Direction::Up, 20);
+    assert_eq!(
+        there(&game, other),
+        Block::DAYLIGHT_DETECTOR.default_state()
+    );
+}
+
+#[test]
+fn a_target_is_a_known_source_and_keeps_its_signal_while_its_tick_waits() {
+    use blazerod_data::{Block, properties};
+
+    use crate::block::Direction;
+    let mut game = archer(GameType::Creative, 0, 0.0).0;
+    let [at, stone, lamp, beside] = [8, 9, 10, 11].map(|x| [x, FLOOR as i32, 8]);
+    put(&mut game, at, Block::TARGET.default_state());
+    put(&mut game, stone, Block::STONE.default_state());
+    put(&mut game, lamp, Block::REDSTONE_LAMP.default_state());
+    game.chunks
+        .hit_target(at, [8.5, FLOOR + 1.0, 8.5], Direction::Up, 200);
+    let powered = there(&game, at);
+    // Its signal does not go through the stone, and the lamp goes out as beside any stone.
+    put(&mut game, beside, Block::REDSTONE_BLOCK.default_state());
+    put(&mut game, beside, Block::AIR.default_state());
+    run(&mut game, 10);
+    assert_eq!(there(&game, lamp).get(properties::LIT), Some(false));
+    put(&mut game, at, Block::AIR.default_state());
+    put(&mut game, at, powered);
+    assert_eq!(there(&game, at), powered);
+}
