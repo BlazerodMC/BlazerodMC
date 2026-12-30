@@ -19,8 +19,6 @@ use blazerod_worldgen::mth::{cos, sin};
 const THROWN_DELAY: i32 = 40;
 /// `ItemEntity.setDefaultPickUpDelay`.
 pub(super) const POPPED_DELAY: i32 = 10;
-/// `EntityTypes.PLAYER`, halved as vanilla does, in single precision.
-pub(super) const PLAYER_HALF_WIDTH: f32 = 0.6 / 2.0;
 
 /// A stack that has left a player and is not yet in the world.
 #[derive(Debug)]
@@ -45,7 +43,7 @@ fn hand([x, y, z]: [f64; 3], eye: f32) -> [f64; 3] {
 
 impl Thrower {
     fn new(playing: &Playing) -> Self {
-        let eye = posture::size(playing.body.pose).1;
+        let eye = playing.size().eye;
         Self {
             uuid: playing.uuid,
             hand: hand(playing.player.position, eye),
@@ -224,8 +222,8 @@ impl Game {
                 continue;
             }
             let [x, y, z] = player.position;
-            let half = f64::from(PLAYER_HALF_WIDTH);
-            let height = f64::from(posture::size(playing.body.pose).0);
+            let size = playing.size();
+            let (half, height) = (f64::from(size.width / 2.0), f64::from(size.height));
             // The box, widened by 1 block on the sides and half a block up and down.
             let area = Bounds {
                 min: [x - half - 1.0, y - 0.5, z - half - 1.0],

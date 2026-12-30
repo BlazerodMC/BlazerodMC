@@ -55,8 +55,14 @@ impl Bounds {
     /// The box of a player standing at `position`: 0.6 wide, and `height` tall (1.8 standing, 1.5
     /// sneaking, 0.6 swimming).
     #[must_use]
-    pub fn player([x, y, z]: [f64; 3], height: f32) -> Self {
-        let half = f64::from(0.6_f32 / 2.0);
+    pub fn player(position: [f64; 3], height: f32) -> Self {
+        Self::sized(position, 0.6, height)
+    }
+
+    /// The box of an entity `width` wide and `height` high which stands at a position.
+    #[must_use]
+    pub fn sized([x, y, z]: [f64; 3], width: f32, height: f32) -> Self {
+        let half = f64::from(width / 2.0);
         Self {
             min: [x - half, y, z - half],
             max: [x + half, y + f64::from(height), z + half],

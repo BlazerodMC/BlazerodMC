@@ -7,7 +7,6 @@ use blazerod_protocol::play::entity::TakeItemEntity;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
-use super::drop::PLAYER_HALF_WIDTH;
 use super::posture;
 use super::{Game, encoded};
 use crate::collision::Bounds;
@@ -41,8 +40,8 @@ impl Game {
                 continue;
             }
             let [x, y, z] = player.position;
-            let half = f64::from(PLAYER_HALF_WIDTH);
-            let height = f64::from(posture::size(playing.body.pose).0);
+            let size = playing.size();
+            let (half, height) = (f64::from(size.width / 2.0), f64::from(size.height));
             let area = Bounds {
                 min: [x - half - 1.0, y - 0.5, z - half - 1.0],
                 max: [x + half + 1.0, y + height + 0.5, z + half + 1.0],

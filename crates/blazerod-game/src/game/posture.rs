@@ -42,13 +42,35 @@ pub(super) struct Touched {
 /// touches a few dozen.
 const SEEN: usize = 256;
 
-/// The height of the box and that of the eyes (`Avatar.POSES`).
-pub(super) fn size(pose: Pose) -> (f32, f32) {
-    match pose {
-        Pose::Crouching => (1.5, 1.27),
-        Pose::Swimming => (0.6, 0.4),
-        Pose::Sleeping => (0.2, 0.2),
-        _ => (1.8, 1.62),
+/// The box of a player and the height of their eyes.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct Size {
+    pub width: f32,
+    pub height: f32,
+    pub eye: f32,
+}
+
+impl Size {
+    /// The box of a player who stands at `position`.
+    pub(super) fn bounds(self, position: [f64; 3]) -> Bounds {
+        Bounds::sized(position, self.width, self.height)
+    }
+}
+
+/// `Avatar.POSES`, as `scale` makes them (`LivingEntity.getDimensions`): a sleeper's is left
+/// as it is.
+pub(super) fn size(pose: Pose, scale: f32) -> Size {
+    let (width, height, eye) = match pose {
+        Pose::Crouching => (0.6, 1.5, 1.27),
+        Pose::Swimming => (0.6, 0.6, 0.4),
+        Pose::Sleeping => (0.2, 0.2, 0.2),
+        _ => (0.6, 1.8, 1.62),
+    };
+    let scale = if pose == Pose::Sleeping { 1.0 } else { scale };
+    Size {
+        width: width * scale,
+        height: height * scale,
+        eye: eye * scale,
     }
 }
 
@@ -90,7 +112,7 @@ impl Playing {
         let columns = |axis: usize| (first[axis] - 1) >> 4..=(last[axis] + 1) >> 4;
         if columns(0).all(|x| columns(2).all(|z| view.has_chunk(x, z))) {
             let [x, y, z] = self.player.position;
-            let eye = y + f64::from(size(self.body.pose).1);
+            let eye = y + f64::from(self.size().eye);
             let column = cell([x, y, z]);
             for at in cells(first, last) {
                 let state = view.state(at);
@@ -250,12 +272,12 @@ impl Playing {
         if bounded(movement) != movement {
             return found;
         }
-        let height = size(self.body.pose).0;
-        let mut at_target = Bounds::player(to, height);
+        let size = self.size();
+        let mut at_target = size.bounds(to);
         // `applyEffectsFromBlocks` reads the deflated box, the packet the full box.
         at_target.min = at_target.min.map(|c| c + margin);
         at_target.max = at_target.max.map(|c| c - margin);
-        let swept = Bounds::player(from, height);
+        let swept = size.bounds(from);
         let center = [0, 1, 2].map(|a| swept.min[a] + 0.5 * (swept.max[a] - swept.min[a]));
         let end = [0, 1, 2].map(|a| center[a] + movement[a]);
         let half = [0, 1, 2].map(|a| (swept.max[a] - swept.min[a]) * 0.5 - 1.0e-7);
@@ -316,9 +338,9 @@ impl Playing {
         };
         let view = View::new(terrain.chunks);
         let mover = self.mover();
-        let position = self.player.position;
+        let (position, scale) = (self.player.position, self.player.scale);
         let mut fits = |pose| {
-            let Bounds { min, max } = Bounds::player(position, size(pose).0);
+            let Bounds { min, max } = size(pose, scale).bounds(position);
             let shrunk = Bounds {
                 min: min.map(|c| c + 1.0e-7),
                 max: max.map(|c| c - 1.0e-7),

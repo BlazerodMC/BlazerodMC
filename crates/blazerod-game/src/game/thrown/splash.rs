@@ -125,7 +125,7 @@ impl Game {
         };
         let players = self.players.iter().filter_map(|(&id, playing)| {
             let player = &playing.player;
-            let bounds = Bounds::player(player.position, posture::size(playing.body.pose).0);
+            let bounds = playing.size().bounds(player.position);
             let there = player.game_mode != GameType::Spectator && player.health > 0.0;
             (there && inside(bounds)).then_some(Around {
                 id,

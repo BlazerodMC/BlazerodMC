@@ -24,10 +24,9 @@ const REFILL: i32 = 4;
 const DROWNS: i32 = -20;
 /// The entity event of the bubbles of drowning.
 const DROWN_EVENT: i8 = 67;
-/// Half the width of the box of the eyes: 0.8 of that of a player.
-const EYE_HALF: f64 = 0.24;
 /// How far under the world the void starts.
 const VOID_DEPTH: i32 = 64;
+
 impl Game {
     /// `checkBelowWorld`, which spares nobody.
     pub(super) fn fall_out_of_world(&mut self, id: i32) {
@@ -71,10 +70,12 @@ impl Game {
             return false;
         }
         let [x, y, z] = playing.player.position;
-        let eye = y + f64::from(posture::size(playing.body.pose).1);
+        let eye = y + f64::from(playing.size().eye);
         let mover = playing.mover();
-        let low = [x - EYE_HALF, eye - 5.0e-7, z - EYE_HALF];
-        let high = [x + EYE_HALF, eye + 5.0e-7, z + EYE_HALF];
+        // `Entity.isInWall`: a box four fifths as wide as the entity.
+        let across = f64::from(playing.size().width * 0.8) / 2.0;
+        let low = [x - across, eye - 5.0e-7, z - across];
+        let high = [x + across, eye + 5.0e-7, z + across];
         let view = View::new(&self.chunks);
         let ([x0, row, z0], [x1, _, z1]) = (cell(low), cell(high));
         (x0..=x1).any(|x| {
@@ -100,12 +101,7 @@ impl Game {
     fn past_border(&self, id: i32) -> Option<f32> {
         let playing = self.players.get(&id)?;
         let [x, _, z] = playing.player.position;
-        // `Avatar.POSES`: only a sleeper is narrower.
-        let width: f32 = match playing.body.pose {
-            Pose::Sleeping => 0.2,
-            _ => 0.6,
-        };
-        let half = f64::from(width / 2.0);
+        let half = f64::from(playing.size().width / 2.0);
         self.border.damage([x, z], half)
     }
 
@@ -126,7 +122,7 @@ impl Game {
         };
         let player = &playing.player;
         let [x, y, z] = player.position;
-        let eye = y + f64::from(posture::size(playing.body.pose).1);
+        let eye = y + f64::from(playing.size().eye);
         let view = View::new(&self.chunks);
         let at = cell([x, eye, z]);
         let eyes_in_water = liquid_over(&view, at, eye).is_some_and(|liquid| !lava(liquid));

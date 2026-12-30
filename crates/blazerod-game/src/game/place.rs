@@ -320,10 +320,7 @@ impl Game {
             .values()
             // A removed body is in nobody's way.
             .filter(|other| other.player.game_mode != GameType::Spectator && !other.death.buried)
-            .map(|other| {
-                let height = posture::size(other.body.pose).0;
-                Bounds::player(other.player.position, height)
-            })
+            .map(|other| other.size().bounds(other.player.position))
             .collect();
         let face = match click.face {
             Face::Down => Direction::Down,

@@ -79,7 +79,7 @@ impl Game {
         };
         let range = RANGE + if user.creative { CREATIVE_RANGE } else { 0.0 };
         let [x, y, z] = playing.player.position;
-        let eye = [x, y + f64::from(posture::size(playing.body.pose).1), z];
+        let eye = [x, y + f64::from(playing.size().eye), z];
         let towards = view(playing.player.yaw, playing.player.pitch);
         let to = std::array::from_fn(|i| eye[i] + towards[i] * range);
         let hit = raycast::clip(&self.chunks, eye, to, fluid == Fluid::EMPTY)?;

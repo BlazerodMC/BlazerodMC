@@ -543,8 +543,13 @@ impl Playing {
         [self.player.yaw, self.player.pitch] = [yaw, pitch.clamp(-90.0, 90.0)];
     }
 
+    /// The box and the eyes, in their pose and at their scale.
+    pub(super) fn size(&self) -> Size {
+        size(self.body.pose, self.player.scale)
+    }
+
     pub(super) fn bounds(&self) -> Bounds {
-        Bounds::player(self.player.position, size(self.body.pose).0)
+        self.size().bounds(self.player.position)
     }
 
     pub(super) fn mover(&self) -> Mover {

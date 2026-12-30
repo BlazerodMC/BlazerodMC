@@ -3,6 +3,7 @@
 
 use std::collections::HashSet;
 
+use super::posture::Size;
 use super::traversal::{enters, intersected};
 use crate::collision::{Bounds, bounded};
 use blazerod_data::{Block, BlockState, SoundEvent};
@@ -135,10 +136,10 @@ fn surface(view: &View, [x, y, z]: [i32; 3], liquid: Liquid) -> f32 {
 
 /// What the box of a player `height` high goes through along `movements`, as
 /// `checkInsideBlocks`: each cell once, when first entered, [`STEPS`] steps a movement.
-fn touched(view: &View, movements: &[Movement], height: f32) -> Touched {
+fn touched(view: &View, movements: &[Movement], size: Size) -> Touched {
     let mut walk = Walk {
         view,
-        height,
+        size,
         touched: Touched::default(),
         seen: HashSet::new(),
         group: 0,
@@ -172,7 +173,7 @@ fn touched(view: &View, movements: &[Movement], height: f32) -> Touched {
 /// The traversal of the movements of a tick.
 struct Walk<'a, 'chunks> {
     view: &'a View<'chunks>,
-    height: f32,
+    size: Size,
     touched: Touched,
     seen: HashSet<[i32; 3]>,
     /// The group of cells under way, and its step.
@@ -190,11 +191,11 @@ impl Walk<'_, '_> {
         } else {
             [0.0; 3]
         };
-        let mut at_target = Bounds::player(to, self.height);
+        let mut at_target = self.size.bounds(to);
         at_target.min = at_target.min.map(|c| c + DEFLATE);
         at_target.max = at_target.max.map(|c| c - DEFLATE);
         // The full box at the start, against which a fluid is judged.
-        let swept = Bounds::player(from, self.height);
+        let swept = self.size.bounds(from);
         let half: [f64; 3] = std::array::from_fn(|i| (swept.max[i] - swept.min[i]) * 0.5 - 1.0e-7);
         let center: [f64; 3] = std::array::from_fn(|i| swept.min[i] + half[i]);
         let end: [f64; 3] = std::array::from_fn(|i| center[i] + movement[i]);
@@ -301,9 +302,9 @@ impl Game {
             return;
         }
         let spectator = playing.player.game_mode == GameType::Spectator;
-        let height = posture::size(playing.body.pose).0;
+        let size = playing.size();
         let view = View::new(&self.chunks);
-        let in_lava = touched(&view, &[Movement::straight(at, at)], height).lava;
+        let in_lava = touched(&view, &[Movement::straight(at, at)], size).lava;
         // Without a movement, from where they were to where they are; else from where the
         // movements ended, if that is elsewhere.
         let apart = |end: [f64; 3]| (0..3).map(|i| (end[i] - at[i]).powi(2)).sum::<f64>() > APART;

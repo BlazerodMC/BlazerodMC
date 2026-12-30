@@ -60,7 +60,7 @@ impl Game {
         let at = playing.player.position;
         let ratio = const { index_of("minecraft:sweeping_damage_ratio") };
         let swept = (1.0 + playing.player.value(ratio) as f32 * damage) * scale;
-        let height = f64::from(posture::size(playing.body.pose).0);
+        let height = f64::from(playing.size().height);
         for (axis, by) in SWEEP_AROUND.into_iter().enumerate() {
             around.min[axis] -= by;
             around.max[axis] += by;
@@ -114,7 +114,7 @@ impl Game {
     pub(super) fn damage_indicator(&mut self, target: i32, before: f32) {
         let found = match self.players.get(&target) {
             Some(them) => {
-                let height = f64::from(posture::size(them.body.pose).0);
+                let height = f64::from(them.size().height);
                 Some((them.player.health, them.player.position, height))
             }
             None => self.mobs().get(target).map(|mob| {

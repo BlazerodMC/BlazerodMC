@@ -75,7 +75,7 @@ impl Game {
             return Some(Turned {
                 name: decorated_name(playing),
                 position: playing.player.position,
-                eyes: size(playing.body.pose).1.into(),
+                eyes: playing.size().eye.into(),
                 rotation: [playing.player.pitch, playing.player.yaw],
             });
         }

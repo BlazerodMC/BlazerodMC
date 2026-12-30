@@ -62,10 +62,7 @@ impl Game {
         let players = self.players.values().filter(|playing| {
             playing.player.game_mode != GameType::Spectator && !playing.death.buried
         });
-        players.map(|playing| {
-            let height = posture::size(playing.body.pose).0;
-            Bounds::player(playing.player.position, height)
-        })
+        players.map(|playing| playing.size().bounds(playing.player.position))
     }
 
     /// What is known before any plate is asked about: the players, who are few.

@@ -22,6 +22,7 @@ pub(crate) type Range = (f64, f64, f64);
 pub(super) const MAX_HEALTH: Range = (20.0, 1.0, 1024.0);
 pub(super) const MAX_ABSORPTION: Range = (0.0, 0.0, 2048.0);
 pub(super) const SAFE_FALL_DISTANCE: Range = (3.0, -1024.0, 1024.0);
+pub(super) const SCALE: Range = (1.0, 0.0625, 16.0);
 /// One attribute a player has (`Player.createAttributes`): its default and bounds (`Attributes`),
 /// and whether the client is told (`setSyncable`).
 #[derive(Debug, Clone, Copy)]
@@ -389,6 +390,7 @@ impl Player {
         self.max_health = self.value(const { index_of("minecraft:max_health") }) as f32;
         self.max_absorption = self.value(const { index_of("minecraft:max_absorption") }) as f32;
         self.safe_fall_distance = self.value(const { index_of("minecraft:safe_fall_distance") });
+        self.scale = self.value(const { index_of("minecraft:scale") }) as f32;
         self.fall_damage_multiplier =
             self.value(const { index_of("minecraft:fall_damage_multiplier") });
         self.oxygen_bonus = self.value(const { index_of("minecraft:oxygen_bonus") });
