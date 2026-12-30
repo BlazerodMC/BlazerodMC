@@ -19,7 +19,7 @@ use blazerod_world::light::{ChunkLight, SectionLight};
 use blazerod_world::saved_chunk::SavedChunk;
 use blazerod_world::section::Section;
 
-use crate::{container, drawn, sign};
+use crate::{block_entity, container, sign};
 
 /// The sections of a chunk, written at encoding time.
 #[derive(Debug, Clone, Copy)]
@@ -60,7 +60,7 @@ fn light_data<'a>(
     )
 }
 
-/// The containers, spawners and signs of the chunk, and what is drawn from its block entity.
+/// The block entities of the chunk.
 /// The client only learns that a container is there, which it draws. Of a spawner it
 /// also gets the data, to turn the creature in the cage (`getUpdateTag`). `update`
 /// makes it, once for a position however often a file lists it.
@@ -89,9 +89,9 @@ pub(crate) fn block_entities(
             let kind = BlockEntityType::from_name(kind)?;
             let held = saved.block_entity(x, y, z)?;
             (kind, Some(sign::update_tag(held)))
-        } else if let Some(kind) = drawn::kind(block) {
+        } else if let Some(kind) = block_entity::kind(block) {
             let held = saved.block_entity(x, y, z)?;
-            (kind, drawn::update_tag(kind, held))
+            (kind, block_entity::update_tag(kind, held))
         } else {
             (container::kind(block)?, None)
         };

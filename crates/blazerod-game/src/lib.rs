@@ -6,6 +6,7 @@
 
 pub mod arrow;
 pub mod block;
+mod block_entity;
 pub mod body;
 pub mod brewing;
 pub mod chunk_levels;
@@ -17,7 +18,6 @@ pub mod collision;
 pub mod command;
 pub mod container;
 pub mod crafting;
-mod drawn;
 pub mod effect;
 mod enchantment;
 pub mod entities;

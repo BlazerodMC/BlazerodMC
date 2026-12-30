@@ -8,10 +8,10 @@ use blazerod_nbt::Compound;
 use blazerod_world::ChunkPos;
 
 use super::{LoadedChunk, LoadedChunks, touch};
+use crate::block_entity;
 use crate::brewing::{self, Brewing};
 use crate::collision::BlockView;
 use crate::container;
-use crate::drawn;
 use crate::furnace::{Furnace, FurnaceKind, INPUT, Ticked};
 use crate::inventory::Slot;
 use crate::player::number;
@@ -442,13 +442,13 @@ impl LoadedChunks {
         }
     }
 
-    /// The entry of a block which has just taken the place of another, if it is a container
-    /// or is drawn from its block entity.
+    /// The entry of a block which has just taken the place of another, if it has a block
+    /// entity.
     pub(super) fn create_block_entity(&mut self, pos: [i32; 3], block: Block) {
         let [x, y, z] = pos;
-        let entity = match (container::kind(block), drawn::kind(block)) {
+        let entity = match (container::kind(block), block_entity::kind(block)) {
             (Some(kind), _) => container::entity(kind, pos),
-            (None, Some(kind)) => drawn::entity(kind, pos),
+            (None, Some(kind)) => block_entity::entity(kind, pos),
             (None, None) => return,
         };
         let Some(Some((Ok(loaded), _))) = self.chunks.get_mut(&chunk_of(pos)) else {

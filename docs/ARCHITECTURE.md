@@ -352,8 +352,11 @@ copied at each change), when first asked for (`LoadedChunks::container`), and go
 before the chunk is written, the block breaks or the chunk leaves; the other fields of the entry stay
 as they are. A chunk whose containers nobody asks for costs nothing more. A container with a loot
 table gives no slots until its loot is drawn. The chunk packet lists the containers,
-without data, and nothing else: vanilla sends no `block_entity_data` for them
-(`BlockEntity.getUpdatePacket`). The other block entities are not sent yet. Placing a stack which
+without data: vanilla sends no `block_entity_data` for them (`BlockEntity.getUpdatePacket`).
+Every other block entity is made with its block (`block_entity.rs`, `create_block_entity`), saved
+and listed too, as in vanilla, with what `getUpdateTag` sends of its kind; a test goes over the
+blocks of each kind of vanilla. Signs wait for their editor (#866) and a moving piston is held by
+the pistons; a trial spawner is sent without its data. Placing a stack which
 carries components weighs like a crafted result against `BUILD_BUDGET`.
 
 **Signs and spawners** (`sign.rs`, `chunk_packet.rs`) are sent as vanilla reads their entry, not as

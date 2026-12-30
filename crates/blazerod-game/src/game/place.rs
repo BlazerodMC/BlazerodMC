@@ -532,7 +532,7 @@ impl Game {
 }
 
 #[cfg(test)]
-mod drawn_tests;
+mod block_entity_tests;
 #[cfg(test)]
 mod every_block;
 #[cfg(test)]
