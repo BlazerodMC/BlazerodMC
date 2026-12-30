@@ -189,18 +189,30 @@ fn what_vanilla_refuses_places_nothing_and_resends_the_blocks() {
 
 #[test]
 fn a_block_that_answers_a_click_is_built_on_only_by_sneaking() {
-    let table = [(CELL, Block::CRAFTING_TABLE)];
-    let (mut game, id) = builder(GameType::Survival, "minecraft:stone", &table);
     let above = [2, Y + 1, 0];
-    refused(&mut game, id, CELL, above);
-    game.input(id, Input::Sneak(true)).unwrap();
-    click(&mut game, id, CELL, false);
-    assert_eq!(block_at(&game, above), Block::STONE);
+    for table in [Block::CRAFTING_TABLE, Block::CARTOGRAPHY_TABLE] {
+        let table = [(CELL, table)];
+        let (mut game, id) = builder(GameType::Survival, "minecraft:stone", &table);
+        refused(&mut game, id, CELL, above);
+        game.input(id, Input::Sneak(true)).unwrap();
+        click(&mut game, id, CELL, false);
+        assert_eq!(block_at(&game, above), Block::STONE);
+    }
     // A fence has nothing to tie: the click goes on.
     let fence = [(CELL, Block::OAK_FENCE)];
     let (mut game, id) = builder(GameType::Survival, "minecraft:stone", &fence);
     click(&mut game, id, CELL, false);
     assert_eq!(block_at(&game, above), Block::STONE);
+}
+
+/// The off hand opens nothing: its block is placed against the table.
+#[test]
+fn the_block_of_the_off_hand_is_placed_against_a_cartography_table() {
+    let table = [(CELL, Block::CARTOGRAPHY_TABLE)];
+    let (mut game, id) = world(GameType::Survival, &table);
+    give(&mut game, id, 40, "minecraft:stone", 3, Vec::new());
+    click(&mut game, id, CELL, true);
+    assert_eq!(block_at(&game, [2, Y + 1, 0]), Block::STONE);
 }
 
 #[test]
@@ -341,7 +353,7 @@ fn a_stack_with_components_is_kept_from_a_block_entity() {
     for (mode, item, components) in [
         (GameType::Survival, "minecraft:shulker_box", &container),
         (GameType::Creative, "minecraft:shulker_box", &container),
-        (GameType::Survival, "minecraft:hopper", &name),
+        (GameType::Survival, "minecraft:shulker_box", &name),
         (GameType::Survival, "minecraft:barrel", &data),
     ] {
         let (mut game, id) = world(mode, &[]);

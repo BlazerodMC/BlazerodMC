@@ -359,10 +359,8 @@ pub(super) fn place(piece: &mut Piece, portal: &Portal, placing: &mut Placing) {
         placing.connect,
     );
     // What the jigsaws of the template become.
-    for (pos, held) in settings.markers(template, all) {
-        if let Some(block) = Block::from_name(held) {
-            region.set_block(pos, block.default_state(), 3);
-        }
+    for (pos, becomes) in settings.jigsaws(template, all) {
+        region.set_block(pos, becomes, 3);
     }
     spread_netherrack(portal, bounds, region, random);
     let BoundingBox { min, max } = bounds;
