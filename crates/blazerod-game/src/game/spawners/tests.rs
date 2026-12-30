@@ -1,0 +1,227 @@
+use blazerod_data::Block;
+use blazerod_nbt::{Compound, Tag, snbt};
+use blazerod_protocol::play::Clientbound;
+use blazerod_world::save::{Difficulty, GameType};
+
+use crate::game::Game;
+use crate::game::movement::tests::{FLOOR, packets, world};
+use crate::mob::{Mob, SPECIES};
+use crate::spawner::Spawner;
+use crate::world_change::UPDATE_ALL;
+
+const Y: i32 = FLOOR as i32;
+const AT: [i32; 3] = [6, Y, 0];
+/// Zombies in any light.
+const LIT: &str = r#"SpawnData:{entity:{id:"minecraft:zombie"},custom_spawn_rules:{}}"#;
+
+fn compound(text: &str) -> Compound {
+    let units: Vec<u16> = text.encode_utf16().collect();
+    let (Tag::Compound(found), _) = snbt::parse_argument(&units, 0).unwrap() else {
+        panic!("{text}");
+    };
+    found
+}
+
+/// A player on a floor of stone, with a spawner of these fields 6 blocks away.
+fn dungeon(fields: &str) -> (Game, i32) {
+    let (mut game, player) = world(GameType::Creative, &[]);
+    game.chunks
+        .change_block(AT, Block::SPAWNER.default_state(), UPDATE_ALL);
+    let mut entry = compound(&format!("{{id:\"minecraft:mob_spawner\",{fields}}}"));
+    for (key, value) in ["x", "y", "z"].into_iter().zip(AT) {
+        entry.insert(key, Tag::Int(value));
+    }
+    game.chunks.keep_block_entity(AT, entry);
+    game.chunks.hold_spawner(AT);
+    // What it makes is told apart from what the night brings by itself.
+    game.game_rules.values.spawn_monsters = false;
+    for _ in 0..2 {
+        game.tick();
+    }
+    packets(&mut game, player);
+    (game, player)
+}
+
+fn zombies(game: &Game) -> Vec<&Mob> {
+    let all = game.mobs().iter();
+    all.filter(|mob| mob.species.kind.name() == "minecraft:zombie")
+        .collect()
+}
+
+fn held(game: &Game) -> &Spawner {
+    &game.chunks.spawners()[0].spawner
+}
+
+/// Ticks until there is a zombie, `most` at most.
+fn until_made(game: &mut Game, most: usize) -> bool {
+    (0..most).any(|_| {
+        game.tick();
+        !zombies(game).is_empty()
+    })
+}
+
+/// The dungeon of a new world says its creature and nothing else: the dark is what it wants,
+/// of a ground which is stone.
+#[test]
+fn the_dungeon_of_a_zombie_makes_zombies_around_it_and_waits_again() {
+    let (mut game, _) = dungeon(r#"SpawnData:{entity:{id:"minecraft:zombie"}}"#);
+    for _ in 0..200 {
+        game.tick();
+    }
+    assert!(zombies(&game).is_empty(), "made in the daylight");
+    assert_eq!(held(&game).delay, 0);
+    game.set_day_time(18_000);
+    assert!(until_made(&mut game, 200));
+    for zombie in zombies(&game) {
+        let [x, y, z] = zombie.position;
+        assert!((x - 6.5).abs() < 4.1 && (z - 0.5).abs() < 4.1, "{x} {z}");
+        assert!((FLOOR..=FLOOR + 1.0).contains(&y), "{y}");
+    }
+    let delay = held(&game).delay;
+    assert!((200..800).contains(&delay), "{delay}");
+}
+
+#[test]
+fn it_counts_down_only_with_a_living_player_within_its_range() {
+    let (mut game, player) = dungeon(LIT);
+    let before = held(&game).delay;
+    game.tick();
+    assert_eq!(held(&game).delay, before - 1);
+    // 16 blocks from the middle of the spawner are out.
+    for (x, mode, rule) in [
+        (-9.5, GameType::Creative, true),
+        (0.5, GameType::Spectator, true),
+        (0.5, GameType::Creative, false),
+    ] {
+        let playing = game.players.get_mut(&player).unwrap();
+        playing.player.position = [x, FLOOR, 0.5];
+        playing.player.game_mode = mode;
+        game.game_rules.values.spawner_blocks_work = rule;
+        let still = held(&game).delay;
+        game.tick();
+        assert_eq!(held(&game).delay, still, "{x} {mode:?} {rule}");
+    }
+}
+
+#[test]
+fn it_makes_no_more_than_may_be_nearby() {
+    let fields = format!("{LIT},Delay:0s,MinSpawnDelay:1s,MaxSpawnDelay:1s,MaxNearbyEntities:3s");
+    let (mut game, _) = dungeon(&fields);
+    for _ in 0..40 {
+        game.tick();
+    }
+    assert_eq!(zombies(&game).len(), 3);
+}
+
+#[test]
+fn the_players_are_told_of_what_it_makes() {
+    let fields = format!("{LIT},Delay:0s");
+    let (mut game, player) = dungeon(r#"SpawnData:{entity:{id:"minecraft:spider"}}"#);
+    let entry = compound(&format!(
+        "{{id:\"minecraft:mob_spawner\",x:6,y:{Y},z:0,{fields}}}"
+    ));
+    game.chunks.keep_block_entity(AT, entry);
+    game.chunks.hold_spawner(AT);
+    game.tick();
+    let made = zombies(&game).len();
+    // The block events of a tick have run before its block entities.
+    game.tick();
+    let sent = packets(&mut game, player);
+    assert!(made > 0);
+    let count = |wanted: fn(&Clientbound) -> bool| sent.iter().filter(|p| wanted(p)).count();
+    let flames = |p: &Clientbound| matches!(p, Clientbound::LevelEvent(e) if e.event == 2004);
+    let poof = |p: &Clientbound| matches!(p, Clientbound::EntityEvent(e) if e.event == 20);
+    assert_eq!([count(flames), count(poof)], [made, made]);
+    assert_eq!(count(|p| matches!(p, Clientbound::BlockEvent(_))), 1);
+    assert_eq!(count(|p| matches!(p, Clientbound::BlockEntityData(_))), 1);
+}
+
+#[test]
+fn a_species_which_is_not_there_yet_waits_for_it() {
+    assert!(SPECIES.iter().all(|s| s.kind.name() != "minecraft:spider"));
+    let (mut game, _) = dungeon(r#"SpawnData:{entity:{id:"minecraft:spider"}},Delay:0s"#);
+    for _ in 0..40 {
+        game.tick();
+    }
+    assert_eq!(game.mobs().len(), 0);
+    assert_eq!(held(&game).delay, 0);
+}
+
+#[test]
+fn its_own_light_limits_replace_the_dark_and_peaceful_keeps_monsters_away() {
+    let rules = |sky: &str| {
+        format!(
+            "SpawnData:{{entity:{{id:\"minecraft:zombie\"}},custom_spawn_rules:{{sky_light_limit:{sky}}}}},Delay:0s"
+        )
+    };
+    // At noon the sky gives 15 above the floor.
+    for (sky, difficulty, made) in [
+        ("[0,14]", Difficulty::Easy, false),
+        ("15", Difficulty::Easy, true),
+        ("15", Difficulty::Peaceful, false),
+    ] {
+        let (mut game, _) = dungeon(r#"SpawnData:{entity:{id:"minecraft:spider"}}"#);
+        game.rules.difficulty = difficulty;
+        let entry = compound(&format!(
+            "{{id:\"minecraft:mob_spawner\",x:6,y:{Y},z:0,{}}}",
+            rules(sky)
+        ));
+        game.chunks.keep_block_entity(AT, entry);
+        game.chunks.hold_spawner(AT);
+        game.tick();
+        assert_eq!(!zombies(&game).is_empty(), made, "{sky} {difficulty:?}");
+    }
+}
+
+#[test]
+fn its_count_down_is_written_and_a_removed_block_takes_it_away() {
+    let (mut game, _) = dungeon(LIT);
+    let delay = held(&game).delay;
+    game.chunks
+        .sync_spawners(blazerod_world::ChunkPos { x: 0, z: 0 });
+    let entry = game.chunks.block_entity(AT).unwrap();
+    assert_eq!(entry.get("Delay"), Some(&Tag::Short(delay as i16)));
+    assert_eq!(entry.get("RequiredPlayerRange"), Some(&Tag::Short(16)));
+    game.chunks
+        .change_block(AT, Block::STONE.default_state(), UPDATE_ALL);
+    assert!(game.chunks.spawners().is_empty());
+}
+
+/// What an egg writes in the entry is what the spawner holds from then on.
+#[test]
+fn an_entry_written_anew_is_read_anew() {
+    let (mut game, _) = dungeon(r#"SpawnData:{entity:{id:"minecraft:spider"}},Delay:0s"#);
+    let lit = compound(&format!("{{{LIT}}}"));
+    game.chunks.write_spawner(AT, |entry| {
+        entry.insert("SpawnData", lit.get("SpawnData").unwrap().clone());
+    });
+    game.tick();
+    assert!(!zombies(&game).is_empty());
+}
+
+/// The work of spawners which nobody is near is a look at each and at the players.
+#[test]
+fn a_thousand_spawners_far_from_everybody_draw_and_write_nothing() {
+    let (mut game, player) = dungeon(LIT);
+    for n in 0..999 {
+        let at = [n % 40, Y + 5 + n / 40, 8];
+        game.chunks
+            .change_block(at, Block::SPAWNER.default_state(), UPDATE_ALL);
+    }
+    assert_eq!(game.chunks.spawners().len(), 1000);
+    game.players.get_mut(&player).unwrap().player.position = [-200.0, FLOOR, 0.5];
+    game.chunks
+        .sync_spawners(blazerod_world::ChunkPos { x: 0, z: 0 });
+    let delays = |game: &Game| {
+        let all = game.chunks.spawners().iter();
+        all.map(|placed| (placed.spawner.delay, placed.dirty))
+            .collect::<Vec<_>>()
+    };
+    let before = delays(&game);
+    let drawn = format!("{:?}", game.entities.random);
+    for _ in 0..20 {
+        game.tick_spawners();
+    }
+    assert_eq!(delays(&game), before);
+    assert_eq!(format!("{:?}", game.entities.random), drawn);
+}

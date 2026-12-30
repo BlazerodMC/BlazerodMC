@@ -110,6 +110,7 @@ mod saplings;
 mod signs;
 mod sleeping;
 mod spawn_eggs;
+mod spawners;
 mod spawning;
 mod thrown;
 mod traversal;

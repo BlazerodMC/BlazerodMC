@@ -632,6 +632,7 @@ impl LoadedChunks {
         if saved.block_entity(x, y, z).is_none() {
             saved.set_block_entity(entity);
         }
+        self.hold_spawner(pos);
         // A hopper works from the start, before anybody opens it.
         if block == Block::HOPPER {
             self.hold(pos);
@@ -662,6 +663,7 @@ impl LoadedChunks {
             self.restore_mover(pos, &entity);
         }
         self.replace_container(pos, entity);
+        self.hold_spawner(pos);
         if block.is_some_and(container::has_tick) {
             self.hold(pos);
         }

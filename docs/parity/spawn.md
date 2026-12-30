@@ -8,9 +8,9 @@
 | SPN-0004 | Chunk eligible if a non-spectator player is less than 128 blocks horizontally from the center | server/level/ChunkMap.java playerIsCloseEnoughForSpawning | #170 | done | | `the_middle_of_a_chunk_less_than_128_blocks_away_makes_it_close` |
 | SPN-0005 | Count of spawn chunks around players used for the caps | server/level/DistanceManager.java getNaturalSpawnChunkCount | #170 | done | | `a_spectator_counts_its_chunks_but_brings_none_to_spawn_in` |
 | SPN-0006 | Zombified piglins spawning from portals according to difficulty | world/level/block/NetherPortalBlock.java randomTick | #174 | todo | | |
-| SPN-0007 | Spawner: activation by proximity, delay, attempts and limit of nearby entities | world/level/BaseSpawner.java serverTick | #173 | todo | | |
-| SPN-0008 | Spawner: spawn rules and mob finalization according to the configuration | world/level/BaseSpawner.java serverTick | #173 | todo | | |
-| SPN-0009 | Spawner: weighted potentials and custom light rules | world/level/BaseSpawner.java setNextSpawnData | #173 | todo | | |
+| SPN-0007 | Spawner: activation by proximity, delay, attempts and limit of nearby entities | world/level/BaseSpawner.java serverTick | #173 | done | | `it_counts_down_only_with_a_living_player_within_its_range`, `it_makes_no_more_than_may_be_nearby` |
+| SPN-0008 | Spawner: spawn rules and mob finalization according to the configuration | world/level/BaseSpawner.java serverTick | #173 | wip | no equipment, no riders, mobs of our species only | `the_dungeon_of_a_zombie_makes_zombies_around_it_and_waits_again` |
+| SPN-0009 | Spawner: weighted potentials and custom light rules | world/level/BaseSpawner.java setNextSpawnData | #173 | done | | `a_wait_draws_the_delay_then_the_next_by_weight`, `its_own_light_limits_replace_the_dark_and_peaceful_keeps_monsters_away` |
 | SPN-0010 | Trial spawner: state machine and cooldown | world/level/block/entity/trialspawner/TrialSpawnerState.java tickAndGetNext | #174 | todo | | |
 | SPN-0011 | Trial spawner: detection of players in line of sight and total according to their number | world/level/block/entity/trialspawner/TrialSpawnerStateData.java tryDetectPlayers | #174 | todo | | |
 | SPN-0012 | Trial spawner: Bad Omen converted into Trial Omen | world/level/block/entity/trialspawner/TrialSpawnerStateData.java transformBadOmenIntoTrialOmen | #174 | todo | | |

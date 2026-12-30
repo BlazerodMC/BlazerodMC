@@ -47,7 +47,8 @@ fn takes(block: Block, action: u8) -> bool {
     action == 1
         && matches!(
             block.class(),
-            "ChestBlock"
+            "SpawnerBlock"
+                | "ChestBlock"
                 | "TrappedChestBlock"
                 | "CopperChestBlock"
                 | "WeatheringCopperChestBlock"
