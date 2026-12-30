@@ -308,6 +308,11 @@ impl LoadedChunks {
         self.movers.order.iter().map(|(&t, &p)| (t, p)).collect()
     }
 
+    /// Whether any block is moving.
+    pub(crate) fn any_moving(&self) -> bool {
+        !self.movers.order.is_empty()
+    }
+
     /// The tick of the moving piston at `pos`, if it is still the one of `turn`: it arrives, or
     /// goes on by half a block, and then this gives what it was, for what stands in its way.
     pub(crate) fn tick_piston(&mut self, turn: u64, pos: [i32; 3]) -> Option<Moving> {

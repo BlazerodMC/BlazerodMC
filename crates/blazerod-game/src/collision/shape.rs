@@ -62,6 +62,12 @@ pub trait BlockView {
         [None; 2]
     }
 
+    /// Whether a moving block is anywhere: only then is one looked for across the edges of an
+    /// area.
+    fn moves_blocks(&self) -> bool {
+        false
+    }
+
     /// What the comparator at `pos` was last left giving: it is kept beside the block.
     fn comparator_output(&self, _pos: [i32; 3]) -> u8 {
         0
@@ -273,17 +279,19 @@ impl Region {
         let Self { first, last, .. } = *self;
         // Read once, with edges skipped per row: this path is the one of every step.
         let kinds = &**KINDS;
-        // Across a face, only what extends out; across an edge, nothing.
+        // Across a face, only what extends out; across an edge, only a moving block
+        // (`BlockCollisions.computeNext`); across a corner, nothing.
+        let outermost = if view.moves_blocks() { 2 } else { 1 };
         let edge = |c: i32, a: usize| u8::from(c == first[a] || c == last[a]);
         for z in from[2]..=to[2] {
             for y in from[1]..=to[1] {
                 let outer = edge(z, 2) + edge(y, 1);
-                if outer > 1 {
+                if outer > outermost {
                     continue;
                 }
                 for x in from[0]..=to[0] {
                     let outer = outer + edge(x, 0);
-                    if outer > 1 {
+                    if outer > outermost {
                         continue;
                     }
                     let cell = [x, y, z];
@@ -291,7 +299,10 @@ impl Region {
                         continue;
                     };
                     let kind = kinds[usize::from(state.id())];
-                    if kind == EMPTY || (outer == 1 && kind == INSIDE) {
+                    if kind == EMPTY
+                        || (outer == 1 && kind == INSIDE)
+                        || (outer == 2 && kind != MOVING)
+                    {
                         continue;
                     }
                     if kind == MOVING {

@@ -139,6 +139,68 @@ fn what_lies_on_a_block_pushed_sideways_stays_up_while_the_block_is_under_it() {
     }
 }
 
+/// A wall is one block and a half high: what rests on it is beside its cell, across an edge of
+/// the area its collisions read.
+#[test]
+fn what_lies_on_a_wall_pushed_sideways_does_not_sink_into_it() {
+    for phase in 0..4 {
+        let mut game = flat();
+        piston(&mut game, [0, Y, 0], "east");
+        set(
+            &mut game,
+            [1, Y, 0],
+            Block::COBBLESTONE_WALL.default_state(),
+        );
+        let y = f64::from(Y);
+        for _ in 0..phase {
+            item(&mut game, [5.5, y, 5.5]);
+        }
+        let id = item(&mut game, [1.7, y + 1.5, 0.5]);
+        for _ in 0..10 {
+            game.tick();
+        }
+        power(&mut game, [-1, Y, 0], true);
+        for _ in 0..2 {
+            game.tick();
+            assert_eq!(position(&game, id), [1.7, y + 1.5, 0.5], "{phase}");
+        }
+    }
+}
+
+/// What moves another way than the push is in its way.
+#[test]
+fn a_push_is_stopped_by_a_block_which_moves_another_way() {
+    let mut game = flat();
+    set(&mut game, [2, Y - 1, 0], Block::AIR.default_state());
+    piston(&mut game, [2, Y - 1, 0], "up");
+    set(&mut game, [2, Y, 0], Block::STONE.default_state());
+    piston(&mut game, [0, Y, 0], "east");
+    let y = f64::from(Y);
+    let id = item(&mut game, [1.1, y, 0.5]);
+    power(&mut game, [1, Y - 1, 0], true);
+    power(&mut game, [-1, Y, 0], true);
+    for _ in 0..2 {
+        game.tick();
+    }
+    let [x, ..] = position(&game, id);
+    assert!(x <= 1.875 + 1.0e-6, "{x}");
+}
+
+/// A slime block gives its speed to all that its stroke goes through, met by a face or not.
+#[test]
+fn a_slime_block_gives_its_speed_to_what_no_face_of_it_meets() {
+    let mut game = flat();
+    // Off the floor, which slime would take along.
+    piston(&mut game, [0, Y + 5, 0], "east");
+    set(&mut game, [1, Y + 5, 0], Block::SLIME_BLOCK.default_state());
+    power(&mut game, [-1, Y + 5, 0], true);
+    // Inside the block as it starts, behind the face which leads.
+    let id = item(&mut game, [1.5, f64::from(Y + 5) + 0.25, 0.5]);
+    game.tick();
+    let velocity = game.items().get(id).expect("there").body.velocity;
+    assert_eq!(velocity[0], 1.0);
+}
+
 #[test]
 fn a_cow_is_lifted_by_a_piston() {
     let mut game = flat();
@@ -297,6 +359,12 @@ fn a_face_beside_an_entity_does_not_move_it() {
     let east = crate::block::Direction::East;
     // Under the arm, its front face passes beside.
     assert_eq!(super::way_out(&[plate, arm], east, at(0.0)), 0.0);
+    // Nor one which the face has already passed.
+    let behind = Bounds {
+        min: [0.0, 0.0, 0.4],
+        max: [0.2, 0.25, 0.65],
+    };
+    assert_eq!(super::way_out(&[plate], east, behind), 0.0);
     let level = super::way_out(&[plate, arm], east, at(0.4));
     assert!((level - 0.55).abs() < 1.0e-9, "{level}");
 }

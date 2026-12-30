@@ -127,6 +127,10 @@ impl BlockView for LoadedChunks {
         }
     }
 
+    fn moves_blocks(&self) -> bool {
+        self.any_moving()
+    }
+
     fn moving_shapes(&self, pos: [i32; 3]) -> Parts {
         let moving = self.moving(pos);
         moving.map_or([None; 2], |moving| moving.shapes(None))

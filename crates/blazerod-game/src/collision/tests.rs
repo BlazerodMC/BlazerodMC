@@ -285,6 +285,10 @@ fn nothing_is_asked_of_pistons_where_none_is_moving() {
             self.0.block_state(x, y, z)
         }
 
+        fn moves_blocks(&self) -> bool {
+            true
+        }
+
         #[allow(private_interfaces)]
         fn moving_shapes(&self, _: [i32; 3]) -> Parts {
             self.1.set(self.1.get() + 1);

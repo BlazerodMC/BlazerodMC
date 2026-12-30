@@ -355,6 +355,10 @@ impl BlockView for View<'_> {
         self.border
     }
 
+    fn moves_blocks(&self) -> bool {
+        self.chunks.any_moving()
+    }
+
     fn moving_shapes(&self, pos: [i32; 3]) -> Parts {
         let moving = self.chunks.moving(pos);
         moving.map_or([None; 2], |moving| moving.shapes(self.noclip))
