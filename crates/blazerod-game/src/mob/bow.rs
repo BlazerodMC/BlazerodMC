@@ -156,3 +156,6 @@ impl Mob {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

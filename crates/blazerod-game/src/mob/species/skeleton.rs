@@ -4,7 +4,7 @@ use blazerod_data::{EntityType, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-use super::{Category, SpawnRule, Species};
+use super::{Category, SpawnRule, Species, Voice};
 use crate::mob::Mob;
 use crate::mob::goals::Goal;
 
@@ -25,15 +25,15 @@ pub static SKELETON: Species = Species {
     volume: 1.0,
     voices: &[(
         "",
-        [
-            SoundEvent::ENTITY_SKELETON_HURT,
-            SoundEvent::ENTITY_SKELETON_DEATH,
-        ],
+        Voice {
+            hurt: SoundEvent::ENTITY_SKELETON_HURT,
+            death: SoundEvent::ENTITY_SKELETON_DEATH,
+            ambient: SoundEvent::ENTITY_SKELETON_AMBIENT,
+            step: SoundEvent::ENTITY_SKELETON_STEP,
+            eat: None,
+        },
     )],
     young_voice: None,
-    eating: &[],
-    young_eating: None,
-    ambient: Some(SoundEvent::ENTITY_SKELETON_AMBIENT),
     loot: "minecraft:entities/skeleton",
     young_flag: false,
     burns_in_day: true,

@@ -342,7 +342,7 @@ impl Mob {
     /// of stepping where there is no walking.
     fn strafe(&mut self, world: &impl BlockView, [forward, right]: [f32; 2]) {
         let speed = (0.25 * self.movement_speed()) as f32;
-        let by = speed / mth::sqrt(forward * forward + right * right).max(1.0);
+        let by = speed / forward.hypot(right).max(1.0);
         let turn = self.yaw * (std::f32::consts::PI / 180.0);
         let [sin, cos] = [mth::sin(turn), mth::cos(turn)];
         let [ahead, aside] = [forward * by, right * by];

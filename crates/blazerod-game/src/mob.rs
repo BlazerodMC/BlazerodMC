@@ -133,8 +133,6 @@ pub struct Mob {
     pub(crate) ambient_time: i32,
     /// Ticks lived.
     pub(crate) ticks: u32,
-    /// What players are told of it has changed.
-    pub(crate) dirty: bool,
     pub(crate) removed: bool,
     /// Its entry in the entity files: what is not simulated is written back.
     data: Box<Compound>,
@@ -297,7 +295,6 @@ impl Mob {
             player_memory: 0,
             ambient_time: 0,
             ticks: 0,
-            dirty: false,
             removed: false,
             data: Box::new(nbt::fresh(species)),
             scale: 1.0,
@@ -316,7 +313,6 @@ impl Mob {
         self.age = age;
         if was != self.baby() {
             self.refit();
-            self.dirty = true;
         }
     }
 
@@ -451,7 +447,6 @@ impl Mob {
     /// Set through this, whoever sets it: what players see of it follows.
     pub(crate) fn set_health(&mut self, health: f32) {
         let health = health.clamp(0.0, self.max_health());
-        self.dirty |= health != self.health;
         self.health = health;
     }
 
@@ -511,7 +506,6 @@ impl Mob {
         };
         self.love = 0;
         self.set_health(self.health - taken);
-        self.dirty = true;
         Some(full)
     }
 

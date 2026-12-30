@@ -9,6 +9,8 @@ use crate::game::tests::{advance, game, join};
 use crate::game::{Input, Out};
 use crate::inventory::{Slot, Stack};
 
+mod bow;
+
 fn run(game: &mut Game, line: &str) {
     game.run_console(line, true);
 }
@@ -24,6 +26,8 @@ fn ready() -> (Game, i32) {
         game.tick();
     }
     run(&mut game, "time set midnight");
+    // Nothing else comes in the dark.
+    run(&mut game, "gamerule spawn_mobs false");
     run(&mut game, "gamemode survival @a");
     game.take_out(player);
     (game, player)

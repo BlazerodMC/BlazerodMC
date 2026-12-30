@@ -68,7 +68,7 @@ impl Mob {
         self.hunt.attacker = Some((attacker, self.ticks));
     }
 
-    fn sees<V: BlockView>(&self, player: &Follower, seen: &Seen<V>) -> bool {
+    pub(super) fn sees<V: BlockView>(&self, player: &Follower, seen: &Seen<V>) -> bool {
         let [x, y, z] = self.position;
         let eyes = [x, y + self.eye_height(), z];
         let [x, y, z] = player.position;
