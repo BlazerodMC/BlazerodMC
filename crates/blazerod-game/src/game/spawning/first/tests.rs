@@ -161,7 +161,7 @@ fn made(game: &Game) -> Vec<[f64; 4]> {
 /// The cows of the seed 0 on grassy plains, by a model of `spawnMobsForChunkGeneration`
 /// written apart from this code: chunk, then `x`, `z` and yaw of each.
 type Expected = ([i32; 2], &'static [[f64; 3]]);
-const VANILLA: [Expected; 4] = [
+const VANILLA: [Expected; 5] = [
     (
         [-7, -5],
         &[
@@ -194,6 +194,8 @@ const VANILLA: [Expected; 4] = [
         ],
     ),
     ([0, 0], &[]),
+    // Its first draw is above the 0.1 of plains: a higher probability would fill it.
+    ([1, -5], &[]),
 ];
 
 #[test]
