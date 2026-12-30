@@ -16,6 +16,16 @@ use crate::inventory::Stack;
 use crate::player::{codec_int, index_of};
 use crate::raycast::{clip_box, clip_colliders};
 
+/// One hit of a spear, jabbed or run into someone.
+pub(super) struct Blow {
+    pub(super) offhand: bool,
+    pub(super) base: f32,
+    /// Whether the hand is in use: a charge.
+    pub(super) charged: bool,
+    pub(super) hurts: bool,
+    pub(super) knocks: bool,
+}
+
 /// What `piercing_weapon` says of a jab.
 struct Piercing {
     knockback: bool,
@@ -131,8 +141,16 @@ impl Game {
             .player
             .value(const { index_of("minecraft:attack_damage") }) as f32;
         let mut hit = false;
+        let blow = Blow {
+            offhand: false,
+            base,
+            // A jab while the same hand is raised has its full weight too.
+            charged: playing.uses_main_hand(),
+            hurts: true,
+            knocks: jab.knockback,
+        };
         for target in self.in_line(id, &weapon) {
-            hit |= self.stab(id, target, base, jab.knockback);
+            hit |= self.stab(id, target, &blow);
         }
         let Some(playing) = self.players.get_mut(&id) else {
             return;
@@ -153,7 +171,7 @@ impl Game {
     }
 
     /// Those the jab of `id` goes through (`ProjectileUtil.getHitEntitiesAlong`).
-    fn in_line(&self, id: i32, weapon: &Stack) -> Vec<i32> {
+    pub(super) fn in_line(&self, id: i32, weapon: &Stack) -> Vec<i32> {
         let Some(playing) = self.players.get(&id) else {
             return Vec::new();
         };
@@ -203,7 +221,13 @@ impl Game {
             enters(bounds.min, bounds.max, near, middle).is_some()
         };
         let pvp = self.game_rules.values.pvp;
-        self.players
+        let creatures = self.mobs().iter().filter(|mob| {
+            // `isInvulnerableToPiercingWeapon`.
+            let spared = mob.tag("Invulnerable").and_then(Tag::as_int) == Some(1);
+            !mob.dead() && !spared && meets(mob.body.bounds())
+        });
+        let players = self
+            .players
             .iter()
             .filter(|&(&other, them)| {
                 other != id
@@ -215,34 +239,55 @@ impl Game {
                     && !them.player.invulnerable
                     && meets(them.hit_box())
             })
-            .map(|(&other, _)| other)
-            .collect()
+            .map(|(&other, _)| other);
+        players.chain(creatures.map(|mob| mob.id)).collect()
     }
 
     /// `stabAttack` on `target`, with what the hand holds by then: a spear which broke on
     /// someone nearer hits the next as a bare hand. Whether it did anything to them.
-    fn stab(&mut self, id: i32, target: i32, base: f32, knocks: bool) -> bool {
-        let weapon = self.players.get(&id).and_then(|them| them.held_stack());
+    pub(super) fn stab(&mut self, id: i32, target: i32, blow: &Blow) -> bool {
+        let weapon = self
+            .players
+            .get_mut(&id)
+            .and_then(|them| them.held(blow.offhand));
         let Some(kind) = source_of(weapon.as_ref()) else {
             return false;
         };
-        let (Some(playing), Some(them)) = (self.players.get(&id), self.players.get(&target)) else {
+        let Some(playing) = self.players.get(&id) else {
             return false;
         };
+        let mob = self.mobs().get(target).is_some();
+        let (before, health) = match self.players.get(&target) {
+            Some(them) => (them.body.velocity, them.player.health),
+            None => match self.mobs().get(target) {
+                Some(mob) => ([0.0; 3], mob.health),
+                None => return false,
+            },
+        };
         let player = &playing.player;
+        // The hand in use is not weighed by the charge of the attack.
         let scale = playing.charge_scale(0.5);
-        let damage = base * (0.2 + scale * scale * 0.8);
+        let weight = if blow.charged {
+            1.0
+        } else {
+            0.2 + scale * scale * 0.8
+        };
+        let damage = blow.base * weight;
         let own = player.value(const { index_of("minecraft:attack_knockback") }) as f32;
-        let slot = usize::from(player.selected_slot);
+        let slot = playing.hand_slot(blow.offhand);
         let yaw = player.yaw * (std::f32::consts::PI / 180.0);
-        let (before, health) = (them.body.velocity, them.player.health);
-        let hurt = self.damaged(target, kind, damage, Some(id));
-        if knocks {
+        let hurt = blow.hurts
+            && if mob {
+                self.hurt_mob(target, kind, damage, Some(id))
+            } else {
+                self.damaged(target, kind, damage, Some(id))
+            };
+        if blow.knocks {
             let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];
             self.extra_knockback(id, target, HURT_KNOCKBACK as f32, toward, before);
             self.extra_knockback(id, target, own / 2.0, toward, before);
         }
-        if !hurt && !knocks {
+        if !hurt && !blow.knocks {
             return false;
         }
         if let Some(amount) = weapon.as_ref().and_then(weapon_damage) {

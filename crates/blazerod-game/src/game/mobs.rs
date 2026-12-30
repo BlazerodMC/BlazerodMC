@@ -20,10 +20,12 @@ use super::equipment::for_others;
 use crate::entities::Of;
 use crate::entity_data::{AIR, FLAGS, HEALTH};
 use crate::inventory::{Slot, read_slot, wire_stack};
+use crate::mob::harm::MAX_AIR;
 use crate::mob::{Mob, Species};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
 mod combat;
+mod harm;
 
 /// `Entity.DATA_POSE`.
 const POSE: u8 = 6;
@@ -60,10 +62,9 @@ fn fields(mob: &Mob) -> [(u8, EntityValue<'static>, EntityValue<'static>); 9] {
         i32::from(registry.registry.id(name).unwrap_or(0))
     };
     let [first, voice] = mob.species.default_names();
-    let air = mob.tag("Air").and_then(Tag::as_int).unwrap_or(300);
     [
-        (FLAGS, Byte(0), Byte(0)),
-        (AIR, Int(air), Int(300)),
+        (FLAGS, Byte(i8::from(mob.fire > 0)), Byte(0)),
+        (AIR, Int(mob.air), Int(MAX_AIR)),
         (
             POSE,
             EntityValue::Pose(if mob.dead() {
