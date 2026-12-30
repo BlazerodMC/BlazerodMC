@@ -255,6 +255,8 @@ struct Made {
     solid: bool,
     /// Stone with low narrow caves every eight blocks, for rooms to open onto.
     caves: bool,
+    /// Rock around rooms of uneven floors and ceilings, with small pockets in it.
+    halls: bool,
 }
 
 impl Made {
@@ -264,6 +266,9 @@ impl Made {
         }
         if self.caves {
             return self.min_y + 72;
+        }
+        if self.halls {
+            return self.min_y + 8;
         }
         self.min_y + 70 + (hash(x >> 2, -1000, z >> 2) % 5) as i32
     }
@@ -285,6 +290,14 @@ impl Made {
                 _ if y < ground => dirt,
                 _ => air,
             };
+        }
+        if self.halls {
+            let floor = self.min_y + 8 + (hash(x >> 2, -8000, z >> 2) % 4) as i32;
+            let ceiling = floor + 3 + (hash(x >> 4, -8500, z >> 4) % 30) as i32;
+            if h.is_multiple_of(self.rarity) {
+                return pick(&self.palette, h >> 8);
+            }
+            return if y > floor && y < ceiling { air } else { stone };
         }
         if self.caves {
             if h.is_multiple_of(self.rarity) {
@@ -369,6 +382,7 @@ pub fn places_as_vanilla(name: &str) {
             min_y: number(&world["min_y"]),
             rarity,
             open: world.get("open").is_some(),
+            halls: world.get("halls").is_some(),
             solid: world.get("solid").is_some(),
             caves: world.get("caves").is_some(),
         };
