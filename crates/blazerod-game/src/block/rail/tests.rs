@@ -430,3 +430,16 @@ fn a_detector_rail_left_pressed_lets_go_at_its_tick() {
     }
     assert!(!powered(&chunks, pos));
 }
+
+/// A removed rail tells around itself, by its own doing too: a lamp left lit with nothing to
+/// power it asks for its tick once told.
+#[test]
+fn a_removed_rail_tells_the_blocks_around_it() {
+    let pos = [0, 80, 0];
+    let beside = [1, 80, 0];
+    let lit = state(Block::REDSTONE_LAMP, &[("lit", "true")]);
+    let mut chunks = floored(&[pos]);
+    put(&mut chunks, beside, lit);
+    chunks.rail_removed(pos, Block::POWERED_RAIL.default_state());
+    assert!(chunks.awaits_tick(beside, Block::REDSTONE_LAMP));
+}
