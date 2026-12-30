@@ -56,7 +56,7 @@
 | BLK-0052 | Block `CocoaBlock`: cocoa | world/level/block/CocoaBlock.java | #57 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0053 | Block `ColoredFallingBlock`: gravel | world/level/block/ColoredFallingBlock.java | #57 | todo | | |
 | BLK-0054 | Block `CommandBlock`: command_block, repeating_command_block, chain_command_block | world/level/block/CommandBlock.java | #57 | todo | | |
-| BLK-0055 | Block `ComparatorBlock`: comparator | world/level/block/ComparatorBlock.java | #57 | todo | | |
+| BLK-0055 | Block `ComparatorBlock`: comparator | world/level/block/ComparatorBlock.java | #57 | done | #841 | block::redstone::tests::circuits_as_in_vanilla |
 | BLK-0056 | Block `ComposterBlock`: composter | world/level/block/ComposterBlock.java | #57 | todo | | |
 | BLK-0057 | Block `ConcretePowderBlock`: white_concrete_powder, orange_concrete_powder, magenta_concrete_powder, light_blue_concrete_powder, yellow_concrete_powder, lime_concrete_powder (+10) | world/level/block/ConcretePowderBlock.java | #57 | todo | | |
 | BLK-0058 | Block `ConduitBlock`: conduit | world/level/block/ConduitBlock.java | #57 | todo | | |

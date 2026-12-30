@@ -1482,20 +1482,22 @@ fn a_repeater_placed_against_its_input_follows_a_tick_later() {
 }
 
 #[test]
-fn a_repeater_looks_where_the_player_who_places_it_looks_back_from() {
+fn a_diode_looks_where_the_player_who_places_it_looks_back_from() {
     for (yaw, facing) in [
         (0.0, properties::Facing::North),
         (90.0, properties::Facing::East),
         (180.0, properties::Facing::South),
         (-90.0, properties::Facing::West),
     ] {
-        let edits = [(UNDER, Block::STONE)];
-        let (mut game, id) = builder(GameType::Survival, "minecraft:repeater", &edits);
-        game.players.get_mut(&id).unwrap().player.yaw = yaw;
-        click(&mut game, id, UNDER, false);
-        let [x, y, z] = CELL;
-        let state = game.chunks.block_state(x, y, z).unwrap();
-        assert_eq!(state.get(properties::FACING), Some(facing), "{yaw}");
+        for item in ["minecraft:repeater", "minecraft:comparator"] {
+            let edits = [(UNDER, Block::STONE)];
+            let (mut game, id) = builder(GameType::Survival, item, &edits);
+            game.players.get_mut(&id).unwrap().player.yaw = yaw;
+            click(&mut game, id, UNDER, false);
+            let [x, y, z] = CELL;
+            let state = game.chunks.block_state(x, y, z).unwrap();
+            assert_eq!(state.get(properties::FACING), Some(facing), "{item} {yaw}");
+        }
     }
 }
 
@@ -1519,12 +1521,24 @@ fn a_repeater_placed_beside_a_powered_one_is_locked_at_once() {
 }
 
 #[test]
-fn a_repeater_is_not_placed_on_half_a_block() {
-    let edits = [(UNDER, Block::OAK_SLAB)];
-    let (mut game, id) = builder(GameType::Survival, "minecraft:repeater", &edits);
-    click(&mut game, id, UNDER, false);
-    assert_eq!(block_at(&game, CELL), Block::AIR);
-    assert_eq!(held(&game, id, 0), 3);
+fn a_diode_is_not_placed_on_half_a_block() {
+    for item in ["minecraft:repeater", "minecraft:comparator"] {
+        let edits = [(UNDER, Block::OAK_SLAB)];
+        let (mut game, id) = builder(GameType::Survival, item, &edits);
+        click(&mut game, id, UNDER, false);
+        assert_eq!(block_at(&game, CELL), Block::AIR, "{item}");
+        assert_eq!(held(&game, id, 0), 3);
+    }
+}
+
+#[test]
+fn only_one_who_may_build_changes_the_mode_of_a_comparator() {
+    let edits = [(UNDER, Block::STONE), (CELL, Block::COMPARATOR)];
+    let (mut game, id) = world(GameType::Adventure, &edits);
+    click_face(&mut game, id, CELL, Direction::Up);
+    let [x, y, z] = CELL;
+    let state = game.chunks.block_state(x, y, z).unwrap();
+    assert_eq!(state.get(properties::MODE), Some(properties::Mode::Compare));
 }
 
 #[test]
@@ -1537,4 +1551,56 @@ fn only_one_who_may_build_turns_the_delay_of_a_repeater() {
         let state = game.chunks.block_state(x, y, z).unwrap();
         assert_eq!(state.get(properties::DELAY), Some(delay), "{mode:?}");
     }
+}
+
+#[test]
+fn a_click_on_a_comparator_changes_its_mode_and_the_others_hear_it() {
+    let edits = [(UNDER, Block::STONE), (CELL, Block::COMPARATOR)];
+    let (mut game, id) = world(GameType::Survival, &edits);
+    let other = arrive(&mut game, GameType::Survival, 2);
+    meet(&mut game, [id, other]);
+    for mode in [properties::Mode::Subtract, properties::Mode::Compare] {
+        click_face(&mut game, id, CELL, Direction::Up);
+        let [x, y, z] = CELL;
+        let state = game.chunks.block_state(x, y, z).unwrap();
+        assert_eq!(state.get(properties::MODE), Some(mode));
+        let pitch = if mode == properties::Mode::Subtract {
+            0.55
+        } else {
+            0.5
+        };
+        game.tick();
+        assert_eq!(clicks(&mut game, other), [(0.3, pitch)]);
+        assert_eq!(clicks(&mut game, id), []);
+    }
+}
+
+/// The volume and pitch of the sounds of a comparator `id` is told of.
+fn clicks(game: &mut Game, id: i32) -> Vec<(f32, f32)> {
+    let click = i32::from(blazerod_data::SoundEvent::BLOCK_COMPARATOR_CLICK.id()) + 1;
+    let sound = |out: Out| match out {
+        Out::Packet(body) => match Clientbound::decode(&body) {
+            Ok(Clientbound::Sound(sound)) if sound.sound.0 == click => {
+                Some((sound.volume, sound.pitch))
+            }
+            _ => None,
+        },
+        _ => None,
+    };
+    game.take_out(id).into_iter().filter_map(sound).collect()
+}
+
+#[test]
+fn a_comparator_placed_against_its_input_follows_a_tick_later() {
+    let north = [2, Y, -1];
+    let (mut game, id) = builder(
+        GameType::Survival,
+        "minecraft:comparator",
+        &[(UNDER, Block::STONE), (north, Block::REDSTONE_BLOCK)],
+    );
+    click(&mut game, id, UNDER, false);
+    for _ in 0..2 {
+        game.tick();
+    }
+    assert_eq!(game.chunks.output_of(CELL), 15);
 }
