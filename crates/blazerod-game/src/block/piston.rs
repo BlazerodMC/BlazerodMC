@@ -321,6 +321,11 @@ impl LoadedChunks {
         else {
             return false;
         };
+        // Nothing happens while the chunk its head is in is away: vanilla loads it.
+        let arm = facing.from(pos);
+        if self.heights(arm).is_none() {
+            return false;
+        }
         let sticky = state.block() == Block::STICKY_PISTON;
         let powered = self.piston_signal(pos, facing);
         if powered && action != EXTEND {
@@ -335,7 +340,6 @@ impl LoadedChunks {
             self.change_block(pos, out, flags);
             return true;
         }
-        let arm = facing.from(pos);
         self.finish_moving(arm);
         let moving = turned(Block::MOVING_PISTON, facing, sticky);
         let back = Direction::ALL.get(usize::from(parameter & 7));

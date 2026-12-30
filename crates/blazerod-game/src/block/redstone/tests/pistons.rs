@@ -346,6 +346,20 @@ fn nothing_is_pushed_out_of_the_loaded_world_or_past_its_border() {
 }
 
 #[test]
+fn a_piston_whose_head_is_in_a_chunk_which_is_away_waits_for_it() {
+    // Its head is the first block of the next chunk.
+    let piston = state(Block::PISTON, &[("facing", "east")]);
+    let mut circuit = Circuit::new(&[([15, 64, 0], piston)]);
+    circuit.set([14, 64, 0], Block::REDSTONE_BLOCK.default_state());
+    run(&mut circuit, 3);
+    let next = ChunkPos { x: 1, z: 0 };
+    circuit.chunks.want(next, false);
+    circuit.set([14, 64, 0], Block::AIR.default_state());
+    run(&mut circuit, 3);
+    assert!(circuit.state([15, 64, 0]).get(properties::EXTENDED) == Some(true));
+}
+
+#[test]
 fn a_move_survives_its_chunk_being_unloaded_or_saved_and_loaded_again() {
     let chunk = ChunkPos { x: 0, z: 0 };
     for unload in [false, true] {

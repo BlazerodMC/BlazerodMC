@@ -184,10 +184,9 @@ fn read(entity: &Compound) -> Moving {
         .and_then(number)
         .map_or(0, |f| f as usize);
     let flag = |key| entity.get(key).and_then(number).is_some_and(|v| v != 0.0);
-    let progress = entity
-        .get("progress")
-        .and_then(number)
-        .map_or(0.0, |p| p as f32);
+    let progress = entity.get("progress").and_then(number);
+    // Whatever the file says, it arrives in two ticks at most.
+    let progress = progress.map_or(0.0, |p| (p as f32).clamp(0.0, 1.0));
     Moving {
         carried: carried.unwrap_or(Block::AIR.default_state()),
         facing: Direction::ALL[facing % 6],
@@ -250,6 +249,12 @@ impl LoadedChunks {
             turn: 0,
         };
         self.movers.put(pos, moving);
+    }
+
+    /// An entry read elsewhere has been put at the moving piston at `pos`: it carries on from
+    /// where that one was.
+    pub(super) fn restore_mover(&mut self, pos: [i32; 3], entity: &Compound) {
+        self.movers.put(pos, read(entity));
     }
 
     /// Reads those of a chunk which arrives, in the order of its entries.

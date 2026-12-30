@@ -397,6 +397,9 @@ impl LoadedChunks {
         if block == Some(Block::COMPARATOR) {
             self.restore_comparator(pos, &entity);
         }
+        if block == Some(Block::MOVING_PISTON) {
+            self.restore_mover(pos, &entity);
+        }
         self.replace_container(pos, entity);
         if block.is_some_and(container::ticks) {
             self.hold(pos);
