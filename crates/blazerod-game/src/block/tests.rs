@@ -184,7 +184,6 @@ fn floor() -> World {
 fn a_family_not_done_is_refused_and_never_placed_by_default() {
     for name in [
         "minecraft:copper_chest",
-        "minecraft:redstone",
         "minecraft:command_block",
         "minecraft:oak_sign",
         "minecraft:lily_pad",

@@ -41,13 +41,13 @@
 | RED-0037 | Sculk sensor: power according to distance and remembered frequency | world/level/block/entity/SculkSensorBlockEntity.java onReceiveVibration | #189 | todo | | |
 | RED-0038 | Sculk sensor: active and cooldown phases, resonance through amethyst | world/level/block/SculkSensorBlock.java activate | #189 | todo | | |
 | RED-0039 | Calibrated sensor: frequency filter by back signal | world/level/block/entity/CalibratedSculkSensorBlockEntity.java canReceiveVibration | #189 | todo | | |
-| RED-0040 | Redstone wire: incoming power from neighboring blocks | world/level/block/RedstoneWireBlock.java getBlockSignal | #189 | todo | | |
-| RED-0041 | Redstone wire: going up, going down and decay of 1 | world/level/redstone/RedstoneWireEvaluator.java getIncomingWireSignal | #190 | todo | | |
-| RED-0042 | Default evaluator: neighbor updates in the iteration order of a HashSet of positions | world/level/redstone/DefaultRedstoneWireEvaluator.java updatePowerStrength | #190 | todo | | |
+| RED-0040 | Redstone wire: incoming power from neighboring blocks | world/level/block/RedstoneWireBlock.java getBlockSignal | #189 | done | | block::redstone::tests::circuits_as_in_vanilla |
+| RED-0041 | Redstone wire: going up, going down and decay of 1 | world/level/redstone/RedstoneWireEvaluator.java getIncomingWireSignal | #190 | done | | block::redstone::tests::wire_loses_one_of_its_power_at_each_block, block::redstone::tests::circuits_as_in_vanilla |
+| RED-0042 | Default evaluator: neighbor updates in the iteration order of a HashSet of positions | world/level/redstone/DefaultRedstoneWireEvaluator.java updatePowerStrength | #190 | done | | block::redstone::tests::circuits_as_in_vanilla |
 | RED-0043 | Experimental evaluator (redstone_experiments flag): ordered turning off then turning on | world/level/redstone/ExperimentalRedstoneWireEvaluator.java updatePowerStrength | #190 | todo | | |
 | RED-0044 | Experimental orientation drawn at random when the source is unknown | world/level/redstone/Orientation.java random | #190 | todo | | |
 | RED-0045 | Strong and weak power through conductive blocks | world/level/SignalGetter.java getSignal | #188 | done | #782 | block::redstone::tests::circuits_as_in_vanilla |
-| RED-0046 | Maximum signal of the six neighbors | world/level/SignalGetter.java getBestNeighborSignal | #188 | todo | | |
+| RED-0046 | Maximum signal of the six neighbors | world/level/SignalGetter.java getBestNeighborSignal | #188 | done | | block::redstone::tests::circuits_as_in_vanilla |
 | RED-0047 | Diodes: tick priorities according to orientation and state | world/level/block/DiodeBlock.java checkTickOnNeighbor | #188 | todo | | |
 | RED-0048 | Repeater: short pulse extended to its delay duration | world/level/block/DiodeBlock.java tick | #188 | todo | | |
 | RED-0049 | Locking a repeater from the side | world/level/block/RepeaterBlock.java isLocked | #189 | todo | | |
