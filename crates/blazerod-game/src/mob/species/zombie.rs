@@ -4,7 +4,7 @@ use blazerod_data::{EntityType, SoundEvent};
 use blazerod_nbt::Tag;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-use super::{Category, Species};
+use super::{Category, SpawnRule, Species};
 use crate::mob::Mob;
 use crate::mob::goals::Goal;
 
@@ -20,7 +20,7 @@ pub static ZOMBIE: Species = Species {
     peaceful: false,
     despawns_far: true,
     // Monsters do not appear by themselves yet: the rule of the dark is not written.
-    spawn_rule: None,
+    spawn_rule: Some(SpawnRule::Monster),
     size: [[0.6, 1.95, 1.74], [0.49, 0.98, 0.775]],
     max_health: 20.0,
     speed: 0.23_f32 as f64,
@@ -55,10 +55,11 @@ pub static ZOMBIE: Species = Species {
 /// What a new zombie draws after what every creature does. `special` is the multiplier of the
 /// difficulty where it is. Vanilla's chicken jockeys, pumpkin heads of Halloween and equipment
 /// are not there.
-fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32) {
+fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, young: &mut Option<bool>) {
     let picks_up = random.next_float() < 0.55 * special;
     mob.set_tag("CanPickUpLoot", Tag::Byte(picks_up.into()));
-    if random.next_float() < 0.05 {
+    // `ZombieGroupData`: drawn by the first of a pack for all of it.
+    if *young.get_or_insert_with(|| random.next_float() < 0.05) {
         mob.set_age(-1);
         // The two draws of a jockey.
         if random.next_float() >= 0.05 {
