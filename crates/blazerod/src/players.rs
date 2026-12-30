@@ -23,7 +23,7 @@ use blazerod_world::ChunkPos;
 use blazerod_world::light::ChangedSections;
 use blazerod_world::region::Compression;
 use blazerod_world::save::WorldDir;
-use blazerod_world::save::{GameType, LevelData};
+use blazerod_world::save::{GameType, LevelData, Spawn};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::bridge::{
@@ -149,6 +149,7 @@ pub struct Players {
     level: LevelData,
     /// The game mode of who arrives, which the file thread reads.
     arrival_mode: Arc<Mutex<GameType>>,
+    arrival_spawn: Arc<Mutex<Spawn>>,
     force_gamemode: bool,
     hide_online_players: bool,
     /// Whether the status is out of date (`invalidateStatus`).
@@ -279,11 +280,12 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     };
     let sequences = sequences(&world.dir)?;
     let arrival_mode = Arc::new(Mutex::new(level.game_type));
+    let arrival_spawn = Arc::new(Mutex::new(level.spawn.clone()));
     let storage = Storage::start(Arrivals {
         dir: world.dir.clone(),
         game_mode: arrival_mode.clone(),
         forced: config.force_gamemode,
-        spawn: level.spawn.clone(),
+        spawn: arrival_spawn.clone(),
         source: source.clone(),
     })?;
     let entity_folder = world.dir.dimension_dir(OVERWORLD);
@@ -314,6 +316,7 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
         waiting: Vec::new(),
         storage,
         arrival_mode,
+        arrival_spawn,
         force_gamemode: config.force_gamemode,
         hide_online_players: config.hide_online_players,
         changed: false,
@@ -974,6 +977,7 @@ impl Players {
     fn save_level(&mut self) {
         self.level.time = self.game.time();
         (self.level.difficulty, self.level.game_type) = self.game.level_settings();
+        self.level.spawn = self.game.world_spawn().clone();
         self.storage.save_level(self.level.clone());
     }
 
@@ -1055,6 +1059,13 @@ impl Players {
                 self.game.force_game_mode(mode);
             }
         }
+        // Who arrives from now on begins where `setworldspawn` said.
+        self.game.world_spawn().clone_into(
+            &mut self
+                .arrival_spawn
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner),
+        );
         let asked = self.game.take_saves_asked();
         if asked.is_empty() {
             return;

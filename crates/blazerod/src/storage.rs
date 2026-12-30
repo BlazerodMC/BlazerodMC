@@ -55,7 +55,8 @@ pub struct Arrivals {
     /// `defaultgamemode` changes it.
     pub game_mode: Arc<Mutex<GameType>>,
     pub forced: bool,
-    pub spawn: Spawn,
+    /// The world spawn, which `setworldspawn` changes.
+    pub spawn: Arc<Mutex<Spawn>>,
     /// The chunks the spawn of a new player is searched in.
     pub source: Arc<Source>,
 }
@@ -665,11 +666,16 @@ impl Arrivals {
     /// The player its file `data` makes.
     fn join(&self, data: Option<Compound>) -> Loaded {
         let mode = self.game_mode();
+        let spawn = self
+            .spawn
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
         let rules = JoinRules {
             default_game_mode: mode,
             forced_game_mode: self.forced.then_some(mode),
             dimensions: &LEVELS,
-            spawn: &self.spawn,
+            spawn: &spawn,
             random_yaw: random(360) as f32,
         };
         // Only asked for a player without a position, which is then searched elsewhere: until
