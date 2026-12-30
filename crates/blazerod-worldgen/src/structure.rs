@@ -19,7 +19,7 @@ use crate::{
 use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
 
 pub use choice::{Attempt, Chosen};
-pub use piece::mineshaft::{Shaft, ShaftPiece, mineshaft};
+pub use piece::mineshaft::{Shaft, mineshaft};
 pub use piece::{BoundingBox, Facing, Piece, PieceKind};
 pub use placement::{Exclusion, Placement, RandomSpread, Reduction, Rings, Spread, Spreading};
 pub use start::Start;

@@ -9,7 +9,9 @@ use blazerod_world::light::ChunkLight;
 use blazerod_world::saved_chunk::{self, Dimension, SavedChunk, Unfinished};
 use blazerod_world::section::Section;
 use blazerod_world::ticks::SavedTick;
-use blazerod_worldgen::feature::{Heightmap, Level};
+use blazerod_worldgen::feature::{self, Heightmap, Level};
+use blazerod_worldgen::provider::Anchors;
+use blazerod_worldgen::random::{Random, XoroshiroRandom};
 use blazerod_worldgen::region::{ProtoChunk, Region};
 
 use std::io::Read;
@@ -510,4 +512,75 @@ fn the_entity_of_a_spawner_is_saved_with_the_unfinished_chunk() {
         keep(saved, chunk, false);
     }
     assert_eq!(held(&read), []);
+}
+
+/// A dungeon built by its feature is there after the chunks are written and read back,
+/// with the loot table and seed of its chests and the entity of its spawner, and stays
+/// when a neighbour is decorated afterwards.
+#[test]
+fn a_dungeon_is_there_after_a_restart() {
+    let registries = crate::generation::registries().unwrap();
+    let anchors = Anchors {
+        min_y: -64,
+        height: 384,
+        sea_level: 63,
+    };
+    let room = feature::configured(&registries, "minecraft:monster_room", anchors).unwrap();
+    let origin = [-20, -45, 3];
+    let mut saved = region();
+    let mut chunks = saved.each_ref().map(proto);
+    let mut decoration = Region::new(&mut chunks);
+    // A doorway out of the rock, wherever the wall falls.
+    for dx in -5..=0 {
+        for dy in 0..2 {
+            let at = [origin[0] + dx, origin[1] + dy, origin[2]];
+            assert!(decoration.set_block(at, state(Block::CAVE_AIR), 2));
+        }
+    }
+    let mut random = Random::Xoroshiro(XoroshiroRandom::new(3));
+    assert!(room.place(&mut decoration, &mut random, origin));
+    for (saved, chunk) in saved.iter_mut().zip(chunks) {
+        keep(saved, chunk, false);
+    }
+    // The entries of the chests and of the spawner, by their place.
+    let held = |saved: &[SavedChunk; 9]| {
+        let mut entries = Vec::new();
+        for x in -5..=5 {
+            for z in -5..=5 {
+                let [x, y, z] = [origin[0] + x, origin[1], origin[2] + z];
+                let found = saved.iter().find_map(|chunk| {
+                    let pos = chunk.chunk().pos();
+                    ((x >> 4, z >> 4) == (pos.x, pos.z))
+                        .then(|| chunk.block_entity(x, y, z).cloned())
+                        .flatten()
+                });
+                entries.extend(found);
+            }
+        }
+        entries
+    };
+    let mut read = saved.each_ref().map(written);
+    let entries = held(&read);
+    let is = |entry: &&Compound, id: &str| entry.get("id") == Some(&Tag::String(id.into()));
+    let chests: Vec<_> = entries
+        .iter()
+        .filter(|e| is(e, "minecraft:chest"))
+        .collect();
+    assert!(!chests.is_empty());
+    let table = Tag::String("minecraft:chests/simple_dungeon".into());
+    for chest in &chests {
+        assert_eq!(chest.get("LootTable"), Some(&table));
+        assert!(matches!(chest.get("LootTableSeed"), Some(Tag::Long(_))));
+    }
+    let spawners: Vec<_> = entries
+        .iter()
+        .filter(|e| is(e, "minecraft:mob_spawner"))
+        .collect();
+    assert_eq!(spawners.len(), 1);
+    assert!(spawners[0].get("SpawnData").is_some());
+    for chunk in &mut read {
+        let proto = proto(chunk);
+        keep(chunk, proto, true);
+    }
+    assert_eq!(held(&read.each_ref().map(written)), entries);
 }

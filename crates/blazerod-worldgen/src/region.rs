@@ -50,8 +50,10 @@ pub struct ProtoChunk {
     pub bees: BTreeMap<[i32; 3], Vec<i32>>,
     /// The loot of the chests and suspicious blocks among them.
     pub loot: BTreeMap<[i32; 3], Loot>,
-    /// The entity of the spawners among them.
+    /// What the spawners among them spawn.
     pub spawners: BTreeMap<[i32; 3], &'static str>,
+    /// The minecarts with a chest which structures put in it, with their loot.
+    pub minecarts: Vec<([i32; 3], Loot)>,
     /// Those of `block_entities` written since the chunk was made or read back: what its
     /// file held for them is not theirs.
     pub new_block_entities: BTreeSet<[i32; 3]>,
@@ -86,6 +88,7 @@ impl ProtoChunk {
             bees: BTreeMap::new(),
             loot: BTreeMap::new(),
             spawners: BTreeMap::new(),
+            minecarts: Vec::new(),
             new_block_entities: BTreeSet::new(),
         }
     }
@@ -304,6 +307,13 @@ impl<'a> Region<'a> {
         }
     }
 
+    /// `addFreshEntity` of a minecart with a chest, at the middle of a block.
+    pub(crate) fn add_chest_minecart(&mut self, pos: [i32; 3], loot: Loot) {
+        if let Some(index) = self.index(pos[0], pos[2]) {
+            self.chunks[index].minecarts.push((pos, loot));
+        }
+    }
+
     /// Writes the block alone, without heightmaps or anything else.
     pub(crate) fn set_section_block(&mut self, [x, y, z]: [i32; 3], state: BlockState) {
         if let Some(index) = self.index(x, z) {
@@ -424,6 +434,24 @@ mod tests {
             region.set_block(pos, next, 2);
             assert_eq!(chunks[4].bees.contains_key(&pos), kept, "{next:?}");
         }
+    }
+
+    #[test]
+    fn a_spawner_written_over_spawns_nothing() {
+        let mut chunks: [ProtoChunk; 9] = std::array::from_fn(|i| {
+            let sections = (0..4).map(|_| Arc::new(blazerod_world::section::Section::new(0, 1)));
+            let at = blazerod_world::ChunkPos {
+                x: i as i32 % 3 - 1,
+                z: i as i32 / 3 - 1,
+            };
+            ProtoChunk::new(Chunk::new(at, 0, sections.collect()))
+        });
+        let pos = [3, 1, 5];
+        let mut region = Region::new(&mut chunks);
+        region.set_block(pos, Block::SPAWNER.default_state(), 2);
+        region.set_spawner(pos, "minecraft:cave_spider");
+        region.set_block(pos, Block::STONE.default_state(), 2);
+        assert!(chunks[4].spawners.is_empty());
     }
 
     #[test]

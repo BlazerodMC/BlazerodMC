@@ -22,7 +22,7 @@
 | INV-0018 | `hopper` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0019 | `jukebox` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0020 | `lectern` menu | reports/registries.json (menu) | #71 | todo | | |
-| INV-0021 | `loom` menu | reports/registries.json (menu) | #71 | todo | | |
+| INV-0021 | `loom` menu | reports/registries.json (menu) | #71 | done | #771 | `game::window::loom_tests::a_right_click_opens_the_loom_with_no_pattern` |
 | INV-0022 | `merchant` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0023 | `shulker_box` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0024 | `smithing` menu | reports/registries.json (menu) | #71 | done | #760 | `game::window::smithing_tests::a_right_click_opens_the_table_without_an_error` |
@@ -82,7 +82,7 @@
 | INV-0078 | Enchanting table: payment in lapis and levels, enchanted book, new seed | world/inventory/EnchantmentMenu.java clickMenuButton | #74 | todo | | |
 | INV-0079 | Smithing table: template, base, addition; recipe error signal | world/inventory/SmithingMenu.java createResult | #75 | done | #760 | `game::window::smithing_tests::each_input_takes_only_what_a_recipe_has_there`, `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error` |
 | INV-0080 | Stonecutter: list of recipes according to the input and selection by button | world/inventory/StonecutterMenu.java clickMenuButton | #75 | done | #748 | `game::window::stonecutter_tests::a_button_gives_the_result_and_taking_it_uses_one_input`, `game::window::stonecutter_tests::a_button_without_a_recipe_or_a_window_changes_nothing` |
-| INV-0081 | Loom: patterns, limit of 6 layers, pattern items | world/inventory/LoomMenu.java slotsChanged | #75 | todo | | |
+| INV-0081 | Loom: patterns, limit of 6 layers, pattern items | world/inventory/LoomMenu.java slotsChanged | #75 | done | #771 | `game::window::loom_tests::a_pattern_item_gives_its_pattern_and_stays`, `game::window::loom_tests::a_button_without_a_pattern_or_past_six_layers_is_ignored` |
 | INV-0082 | Cartography table: enlarge, lock, duplicate a map | world/inventory/CartographyTableMenu.java setupResultSlot | #73 | todo | | |
 | INV-0083 | Furnace / blast furnace / smoker: slots, fuel, synced progress | world/inventory/AbstractFurnaceMenu.java quickMoveStack | #73 | done | #557 | those_who_look_see_the_furnace_work, each_furnace_opens_its_menu_with_its_values |
 | INV-0084 | Automatic placement from the recipe book into the furnace | world/inventory/AbstractFurnaceMenu.java handlePlacement | #73 | todo | | |
@@ -122,7 +122,7 @@
 | INV-0118 | Grindstone: XP equal to half, rounded, of the minimum costs of the enchantments plus a random part | world/inventory/GrindstoneMenu.java getExperienceAmount | #74 | todo | | |
 | INV-0119 | Grindstone: identical non-damageable stackables merged in pairs, curses kept | world/inventory/GrindstoneMenu.java mergeItems | #74 | todo | | |
 | INV-0120 | Grindstone: emptied enchanted book converted back into a book and repair cost recomputed | world/inventory/GrindstoneMenu.java removeNonCursesFrom | #74 | todo | | |
-| INV-0121 | Loom: single pattern auto-selected, selection kept between lists, buttons validated | world/inventory/LoomMenu.java slotsChanged | #75 | todo | | |
+| INV-0121 | Loom: single pattern auto-selected, selection kept between lists, buttons validated | world/inventory/LoomMenu.java slotsChanged | #75 | done | #771 | `game::window::loom_tests::the_choice_follows_the_pattern_it_names`, `game::window::loom_tests::a_button_adds_a_layer_and_taking_uses_the_banner_and_the_dye` |
 | INV-0122 | Stonecutter: selection reset only if the item type changes, sound limited to one per tick | world/inventory/StonecutterMenu.java setupRecipeList | #75 | done | #748 | `game::window::stonecutter_tests::only_another_item_loses_the_choice`, `game::window::stonecutter_tests::a_button_gives_the_result_and_taking_it_uses_one_input` |
 | INV-0123 | Trading: payment items thrown if the player is dead or disconnected | world/inventory/MerchantMenu.java removed | #75 | todo | | |
 | INV-0124 | Trading: no pickup by double-click | world/inventory/MerchantMenu.java canTakeItemForPickAll | #75 | todo | | |

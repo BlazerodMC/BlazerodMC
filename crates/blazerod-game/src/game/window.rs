@@ -1,6 +1,6 @@
 //! The window a player has open over their inventory (`ServerPlayer.openMenu`,
 //! `closeContainer`, `AbstractContainerMenu.stillValid`): that of a crafting table, a
-//! stonecutter, a smithing table, a furnace, a barrel or a chest.
+//! stonecutter, a smithing table, a loom, a furnace, a barrel or a chest.
 
 use blazerod_data::{Block, BlockState, properties};
 use blazerod_nbt::{Compound, Tag};
@@ -35,6 +35,9 @@ const STONECUTTER_MENU: i32 = 25;
 const CUT_SOUND: &str = "minecraft:ui.stonecutter.take_result";
 /// `minecraft:smithing`, there too.
 const SMITHING_MENU: i32 = 22;
+/// `minecraft:loom`, there too.
+const LOOM_MENU: i32 = 19;
+const LOOM_SOUND: &str = "minecraft:ui.loom.take_result";
 /// `levelEvent` of the sound of a smithing table used (`SmithingMenu.onTake`).
 const SMITHED_EVENT: i32 = 1044;
 /// `AbstractContainerMenu.stillValid`: how much farther than a click a window stays open.
@@ -49,7 +52,7 @@ pub(super) struct Window {
     closed: Vec<Open>,
     /// The values of the open furnace as the client has them.
     data: Option<[i32; 4]>,
-    /// The data slot of the open stonecutter or smithing table as the client has it.
+    /// The data slot of the open stonecutter, smithing table or loom as the client has it.
     selected: Option<i16>,
     /// The tick of the last sound of the open stonecutter: one a tick (`lastSoundTime`).
     sounded: Option<i64>,
@@ -60,6 +63,7 @@ enum Open {
     Table(BlockPos),
     Stonecutter(BlockPos),
     Smithing(BlockPos),
+    Loom(BlockPos),
     /// The containers shown, the right half of a double chest first, and their block.
     Container {
         first: BlockPos,
@@ -74,6 +78,7 @@ impl Open {
             Self::Table(pos) => (Block::CRAFTING_TABLE, [Some(pos), None]),
             Self::Stonecutter(pos) => (Block::STONECUTTER, [Some(pos), None]),
             Self::Smithing(pos) => (Block::SMITHING_TABLE, [Some(pos), None]),
+            Self::Loom(pos) => (Block::LOOM, [Some(pos), None]),
             Self::Container {
                 first,
                 second,
@@ -119,12 +124,12 @@ impl Playing {
 }
 
 impl Playing {
-    /// `broadcastChanges` of the data slot of the open stonecutter or smithing table: sent when
+    /// `broadcastChanges` of the data slot of the open stonecutter, smithing table or loom: sent when
     /// the window opens, then when it changes. After the content, which a client reads first.
     pub(super) fn send_bench_data(&mut self) {
         if !matches!(
             self.window.open,
-            Some(Open::Stonecutter(_) | Open::Smithing(_))
+            Some(Open::Stonecutter(_) | Open::Smithing(_) | Open::Loom(_))
         ) {
             return;
         }
@@ -217,8 +222,14 @@ impl Game {
         self.open_menu(id, SMITHING_MENU, &title, Open::Smithing(pos), &mut []);
     }
 
-    /// After a click of `id`: what was taken from a stonecutter is heard, once a tick, and every
-    /// result of a smithing table.
+    /// `openMenu` of the loom at `pos` (`LoomBlock.useWithoutItem`).
+    pub(super) fn open_loom(&mut self, id: i32, pos: BlockPos) {
+        let title = Text::translatable("container.loom");
+        self.open_menu(id, LOOM_MENU, &title, Open::Loom(pos), &mut []);
+    }
+
+    /// After a click of `id`: what was taken from a stonecutter or a loom is heard, once a tick,
+    /// and every result of a smithing table.
     pub(super) fn sound_of_taking(&mut self, id: i32) {
         let time = self.time;
         let Some(playing) = self.players.get_mut(&id) else {
@@ -233,13 +244,17 @@ impl Game {
                     self.level_event(SMITHED_EVENT, [pos.x, pos.y, pos.z], 0);
                 }
             }
-            Some(Open::Stonecutter(pos)) => {
-                let taken = playing.player.inventory_mut().take_cut();
+            Some(open @ (Open::Stonecutter(pos) | Open::Loom(pos))) => {
+                let inventory = playing.player.inventory_mut();
+                let (taken, name) = match open {
+                    Open::Loom(_) => (inventory.take_woven(), LOOM_SOUND),
+                    _ => (inventory.take_cut(), CUT_SOUND),
+                };
                 if !taken || playing.window.sounded.replace(time) == Some(time) {
                     return;
                 }
                 let centre = [pos.x, pos.y, pos.z].map(|c| f64::from(c) + 0.5);
-                if let Some(sound) = openers::sound(CUT_SOUND) {
+                if let Some(sound) = openers::sound(name) {
                     self.play_sound(None, centre, sound, BLOCKS_SOURCE, 1.0, 1.0);
                 }
             }
@@ -360,6 +375,7 @@ impl Game {
             Open::Table(_) => inventory.open_bench(selected, Bench::Table),
             Open::Stonecutter(_) => inventory.open_bench(selected, Bench::stonecutter()),
             Open::Smithing(_) => inventory.open_bench(selected, Bench::Smithing { taken: 0 }),
+            Open::Loom(_) => inventory.open_bench(selected, Bench::loom()),
             Open::Container { block, .. } => {
                 let left = inventory.open_container(selected, held);
                 inventory.furnace = FurnaceKind::of(block);
@@ -526,6 +542,8 @@ impl Game {
 
 #[cfg(test)]
 mod container_tests;
+#[cfg(test)]
+mod loom_tests;
 #[cfg(test)]
 mod loot_tests;
 #[cfg(test)]

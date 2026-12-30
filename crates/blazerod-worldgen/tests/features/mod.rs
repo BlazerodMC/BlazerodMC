@@ -389,7 +389,8 @@ pub fn places_as_vanilla(name: &str) {
                 pos,
                 made.min_y,
                 height,
-                made.palette[0],
+                // Only air may be left unwritten; the first of the palette may be water.
+                state("air"),
                 biome,
                 |x, y, z| made.block(x, y, z),
             )

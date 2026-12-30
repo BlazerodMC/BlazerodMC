@@ -818,3 +818,104 @@ fn a_tree_is_deeper_than_the_patch_of_its_moss() {
 fn monster_rooms_match_vanilla() {
     features::places_as_vanilla("dungeon");
 }
+
+/// Where the centre of a room cannot be replaced, there is a room without a spawner,
+/// and nothing is drawn for what it would hold.
+#[test]
+fn a_room_around_bedrock_has_no_spawner() {
+    let features = with(&[], json!({"type": "monster_room"})).unwrap();
+    let room = features.kind(features.steps()[0][0]);
+    for (centre, spawns) in [("stone", true), ("bedrock", false)] {
+        let [air, stone, centre] = [state("air"), state("stone"), state(centre)];
+        let mut chunks: [ProtoChunk; 9] = std::array::from_fn(|i| {
+            let pos = ChunkPos {
+                x: i as i32 % 3 - 1,
+                z: i as i32 / 3 - 1,
+            };
+            // Rock, with a passage through the west wall of the room.
+            features::chunk(pos, -64, 384, air, [0, 1], |x, y, z| match (x, y, z) {
+                (..=0, 10 | 11, 0) if x < 0 => air,
+                (0, 10, 0) => centre,
+                _ => stone,
+            })
+        });
+        let mut region = Region::new(&mut chunks);
+        let mut random = Random::Xoroshiro(XoroshiroRandom::new(1));
+        assert!(room.place(&mut region, &mut random, [0, 10, 0]));
+        assert_eq!(!chunks[4].spawners.is_empty(), spawns);
+    }
+}
+
+/// The corals of warm oceans, and both shapes drawn with features of our own.
+#[test]
+fn corals_match_vanilla() {
+    features::places_as_vanilla("coral");
+}
+
+/// A shape of shapes costs as many times more, and is refused before it is placed.
+#[test]
+fn corals_of_corals_are_refused() {
+    let block = json!({"type": "simple_block", "to_place": {"id": "minecraft:pumpkin"}});
+    let coral =
+        |of: &Value| json!({"type": "coral_tree", "feature": {"feature": of, "placement": []}});
+    let mut shape = coral(&block);
+    assert!(with(&[], shape.clone()).is_ok());
+    for _ in 0..8 {
+        shape = coral(&shape);
+    }
+    refused(&[], shape, "too");
+}
+
+/// A feature which does nothing still takes a call: shapes of it, and lists of those,
+/// multiply the calls all the same.
+#[test]
+fn features_over_nothing_are_refused() {
+    let placed = |of: Value| json!({"feature": of, "placement": []});
+    let tree = |of: &str| json!({"type": "coral_tree", "feature": of});
+    let claw = |of: &str| json!({"type": "coral_claw", "feature": of});
+    let many = |of: &str| json!({"type": "sequence", "features": vec![of; 64]});
+    for wrap in [&tree as &dyn Fn(&str) -> Value, &claw, &many] {
+        // Each level by name, so that the data does not grow with the levels.
+        let names: Vec<String> = (0..13).map(|i| format!("minecraft:nothing_{i}")).collect();
+        let added: Vec<_> = (0..13)
+            .map(|i| {
+                let feature = match i {
+                    0 => json!({"type": "no_op"}),
+                    _ => wrap(&names[i - 1]),
+                };
+                (
+                    "worldgen/placed_feature",
+                    names[i].as_str(),
+                    placed(feature),
+                )
+            })
+            .collect();
+        assert!(with(&added, wrap(&names[0])).is_ok());
+        refused(&added, wrap(&names[12]), "too");
+    }
+}
+
+/// A coral counts as one feature more in a chain of features which place each other.
+#[test]
+fn a_coral_too_deep_is_refused() {
+    let names: Vec<String> = (0..16).map(|i| format!("minecraft:link_{i}")).collect();
+    let added: Vec<_> = (0..16)
+        .map(|i| {
+            let feature = match i {
+                0 => json!({"type": "no_op"}),
+                _ => json!({"type": "sequence", "features": [names[i - 1]]}),
+            };
+            let placed = json!({"feature": feature, "placement": []});
+            ("worldgen/placed_feature", names[i].as_str(), placed)
+        })
+        .collect();
+    // The links are read in turn, then a coral placing the one of depth `over`.
+    let chain = |over: usize| {
+        let coral = json!({"type": "coral_tree", "feature": names[over]});
+        let mut features: Vec<Value> = names[..=over].iter().map(|n| json!(n)).collect();
+        features.push(json!({"feature": coral, "placement": []}));
+        json!({"type": "sequence", "features": features})
+    };
+    assert!(with(&added, chain(14)).is_ok());
+    refused(&added, chain(15), "too deeply");
+}

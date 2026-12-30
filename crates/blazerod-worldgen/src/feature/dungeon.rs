@@ -78,19 +78,17 @@ impl Room {
                 for dz in -z..=z {
                     let offset = [dx, dy, dz];
                     let at = self.at(offset);
-                    let there = region.block(at);
-                    let kept = there.block() == Block::CHEST;
                     if !(self.wall(offset) || dy == FLOOR) {
-                        if !kept && there.block() != Block::SPAWNER {
-                            self.set(region, at, air);
-                        }
+                        // Chests and spawners stay: no feature replaces them.
+                        self.set(region, at, air);
                         continue;
                     }
+                    let there = region.block(at);
                     let below = region.block(offset_by(at, [0, -1, 0]));
                     if at[1] >= region.min_y() && !below.legacy_solid() {
                         // What would hang over a hole goes, whatever it is.
                         region.set_block(at, air, 2);
-                    } else if there.legacy_solid() && !kept {
+                    } else if there.legacy_solid() && there.block() != Block::CHEST {
                         let mossy = dy == FLOOR && random.next_int_bounded(4) != 0;
                         let block = match mossy {
                             true => Block::MOSSY_COBBLESTONE,
@@ -118,14 +116,13 @@ impl Room {
                 continue;
             }
             let chest = reoriented(region, at);
+            // Into air, so the chest is there.
             self.set(region, at, chest);
-            if region.block(at).block() == Block::CHEST {
-                let loot = Loot {
-                    table: CHEST_LOOT,
-                    seed: random.next_long(),
-                };
-                region.set_loot(at, loot);
-            }
+            let loot = Loot {
+                table: CHEST_LOOT,
+                seed: random.next_long(),
+            };
+            region.set_loot(at, loot);
             return;
         }
     }

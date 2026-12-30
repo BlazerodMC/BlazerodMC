@@ -9,6 +9,7 @@
 //! places others holds them as [`Nested`] ones.
 
 mod bamboo;
+mod coral;
 mod decorate;
 mod disk;
 mod dungeon;
@@ -55,6 +56,7 @@ const MAX_FEATURE_WORK: u64 = 1 << 30;
 // worker for ever or fill its memory.
 pub use decorate::TooMuchWork;
 pub use survival::can_attach_to;
+pub(crate) use survival::sturdy;
 
 /// Positions one placed feature may be built at in one chunk, counted as if every draw
 /// were the largest: vanilla's own reach 74,112 (`crimson_forest_vegetation`).
@@ -150,6 +152,7 @@ pub enum Kind {
     VegetationPatch(Box<patch::VegetationPatch>),
     /// With the blocks no feature replaces.
     MonsterRoom(&'static [u16]),
+    Coral(coral::Coral),
     Selector(select::Selector),
     /// A kind of vanilla which is not written: nothing.
     Unwritten(&'static str),
@@ -180,6 +183,7 @@ impl Kind {
             Self::RootSystem(roots) => roots.place(region, random, origin),
             Self::VegetationPatch(patch) => patch.place(region, random, origin),
             Self::MonsterRoom(kept) => dungeon::place(region, random, origin, kept),
+            Self::Coral(coral) => coral.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
             Self::Unwritten(_) => false,
         }
@@ -210,6 +214,7 @@ impl Kind {
             Self::RootSystem(roots) => roots.cost(),
             Self::VegetationPatch(patch) => patch.cost(),
             Self::MonsterRoom(_) => dungeon::COST,
+            Self::Coral(coral) => coral.cost(),
             Self::Selector(selector) => selector.cost(),
             Self::NoOp | Self::Unwritten(_) => 0,
         }
@@ -221,6 +226,7 @@ impl Kind {
             Self::FallenTree(tree) => tree.depth(),
             Self::RootSystem(roots) => roots.depth(),
             Self::VegetationPatch(patch) => patch.depth(),
+            Self::Coral(coral) => coral.depth(),
             Self::Selector(selector) => selector.depth(),
             _ => 0,
         }
@@ -271,6 +277,10 @@ impl Kind {
                 "minecraft:block",
                 "minecraft:features_cannot_replace",
             )?),
+            name @ ("minecraft:coral_claw" | "minecraft:coral_tree") => {
+                let claw = name == "minecraft:coral_claw";
+                Self::Coral(coral::Coral::from_json(json, loader, claw)?)
+            }
             "minecraft:lake" => Self::Lake(Box::new(lake::Lake::from_json(json, loader)?)),
             "minecraft:spring_feature" => {
                 Self::Spring(Box::new(spring::Spring::from_json(json, loader)?))
@@ -285,6 +295,14 @@ impl Kind {
             }
             name => Self::Unwritten(name),
         })
+    }
+}
+
+/// `Util.shuffle`.
+fn shuffle<T>(list: &mut [T], random: &mut impl RandomSource) {
+    for i in (2..=list.len()).rev() {
+        let other = random.next_int_bounded(i32::try_from(i).unwrap_or(i32::MAX)) as usize;
+        list.swap(i - 1, other);
     }
 }
 
@@ -595,10 +613,13 @@ impl Loader<'_> {
                 return invalid("placement may take too long");
             }
         }
-        if positions.saturating_mul(cost) > MAX_FEATURE_WORK {
+        // A call takes time even where the feature looks at nothing: features which
+        // place each other would otherwise multiply their calls for free.
+        let placed = positions.saturating_mul(cost.saturating_add(1));
+        if placed > MAX_FEATURE_WORK {
             return invalid("the feature may take too long");
         }
-        Ok(work.saturating_add(positions.saturating_mul(cost)))
+        Ok(work.saturating_add(placed))
     }
 
     /// The features of each step of a biome, as written.

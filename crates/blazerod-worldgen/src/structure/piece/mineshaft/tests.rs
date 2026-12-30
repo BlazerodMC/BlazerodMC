@@ -5,17 +5,21 @@
 
 use super::*;
 
-fn written(piece: &ShaftPiece) -> String {
+fn written(piece: &Piece) -> String {
     let numbers = |bounds: &BoundingBox| {
         let all = bounds.min.iter().chain(&bounds.max);
         all.map(|v| format!(" {v}")).collect::<String>()
     };
-    let (name, more) = match &piece.shaft {
+    let PieceKind::Mineshaft { part, .. } = &piece.kind else {
+        panic!("{piece:?}");
+    };
+    let (name, more) = match part {
         Shaft::Room { entrances } => ("room", entrances.iter().map(numbers).collect()),
         Shaft::Corridor {
             rails,
             spiders,
             sections,
+            ..
         } => (
             "corridor",
             format!(" {} {} {sections}", u8::from(*rails), u8::from(*spiders)),
@@ -62,5 +66,5 @@ fn mineshafts_are_laid_out_as_vanilla_lays_them_out() {
         }
         checked += 1;
     }
-    assert_eq!(checked, 22);
+    assert_eq!(checked, 23);
 }

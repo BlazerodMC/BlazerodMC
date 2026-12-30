@@ -4,7 +4,10 @@
 
 use blazerod_nbt::{Compound, Tag};
 
-use super::{BoundingBox, Facing, Piece, PieceKind, Start, StructureType};
+use super::{
+    BoundingBox, Facing, Piece, PieceKind, Shaft, Start, StructureType,
+    piece::{HUT_SIZE, PYRAMID_SIZE},
+};
 
 /// `ChunkGenerator.createReferences` looks no further, and a reference further is dropped
 /// when read.
@@ -56,21 +59,57 @@ fn unpacked(packed: i64) -> [i32; 2] {
 }
 
 impl PieceKind {
-    fn id(self) -> &'static str {
+    fn id(&self) -> &'static str {
         match self {
             Self::SwampHut { .. } => "minecraft:tesh",
             Self::DesertPyramid { .. } => "minecraft:tedp",
             Self::BuriedTreasure => "minecraft:btp",
+            Self::Mineshaft { part, .. } => match part {
+                Shaft::Room { .. } => "minecraft:msroom",
+                Shaft::Corridor { .. } => "minecraft:mscorridor",
+                Shaft::Crossing { .. } => "minecraft:mscrossing",
+                Shaft::Stairs => "minecraft:msstairs",
+            },
         }
     }
 
-    /// Width, height and depth.
-    pub(super) fn size(self) -> [i32; 3] {
+    /// Width, height and depth, for a piece whose type has them.
+    fn size(&self) -> Option<[i32; 3]> {
         match self {
-            Self::SwampHut { .. } => [7, 7, 9],
-            Self::DesertPyramid { .. } => [21, 15, 21],
-            Self::BuriedTreasure => [1, 1, 1],
+            Self::SwampHut { .. } => Some(HUT_SIZE),
+            Self::DesertPyramid { .. } => Some(PYRAMID_SIZE),
+            Self::BuriedTreasure => Some([1, 1, 1]),
+            Self::Mineshaft { .. } => None,
         }
+    }
+}
+
+/// What a part of a mineshaft holds (`addAdditionalSaveData`).
+fn shaft_tags(tag: &mut Compound, mesa: bool, part: &Shaft) {
+    tag.insert("MST", Tag::Int(mesa.into()));
+    let flag = |value: bool| Tag::Byte(value.into());
+    match part {
+        Shaft::Room { entrances } => {
+            let boxes = entrances.iter();
+            let boxes = boxes.map(|b| Tag::IntArray([b.min, b.max].concat()));
+            tag.insert("Entrances", Tag::List(boxes.collect()));
+        }
+        &Shaft::Corridor {
+            rails,
+            spiders,
+            spawner,
+            sections,
+        } => {
+            tag.insert("hr", flag(rails));
+            tag.insert("sc", flag(spiders));
+            tag.insert("hps", flag(spawner));
+            tag.insert("Num", Tag::Int(sections));
+        }
+        &Shaft::Crossing { from, two_floored } => {
+            tag.insert("tf", flag(two_floored));
+            tag.insert("D", Tag::Byte(from.data_2d() as i8));
+        }
+        Shaft::Stairs => {}
     }
 }
 
@@ -84,11 +123,16 @@ impl Piece {
         let orientation = self.facing.map_or(-1, Facing::data_2d);
         tag.insert("O", Tag::Int(orientation));
         tag.insert("GD", Tag::Int(self.gen_depth));
-        // The treasure is no `ScatteredFeaturePiece`: it has nothing else.
-        if self.kind == PieceKind::BuriedTreasure {
+        if let PieceKind::Mineshaft { mesa, part } = &self.kind {
+            shaft_tags(&mut tag, *mesa, part);
             return tag;
         }
-        let [width, height, depth] = self.kind.size();
+        // The treasure is no `ScatteredFeaturePiece`: it has nothing else.
+        let size = self.kind.size();
+        let Some([width, height, depth]) = size.filter(|_| self.kind != PieceKind::BuriedTreasure)
+        else {
+            return tag;
+        };
         tag.insert("Width", Tag::Int(width));
         tag.insert("Height", Tag::Int(height));
         tag.insert("Depth", Tag::Int(depth));
@@ -97,7 +141,7 @@ impl Piece {
             tag.insert(key, Tag::Byte(value.into()));
         };
         match self.kind {
-            PieceKind::BuriedTreasure => {}
+            PieceKind::BuriedTreasure | PieceKind::Mineshaft { .. } => {}
             PieceKind::SwampHut { witch, cat } => {
                 flag("Witch", witch);
                 flag("Cat", cat);
@@ -151,7 +195,7 @@ impl Piece {
         if facing.is_none() != treasure {
             return None;
         }
-        let [width, height, depth] = kind.size();
+        let [width, height, depth] = kind.size()?;
         let [along_x, along_z] =
             facing.map_or([width, depth], |facing| facing.across([width, depth]));
         let offset = if treasure { 9 } else { 0 };
@@ -220,6 +264,7 @@ pub fn read_start(
         PieceKind::SwampHut { .. } => StructureType::SwampHut,
         PieceKind::DesertPyramid { .. } => StructureType::DesertPyramid,
         PieceKind::BuriedTreasure => StructureType::BuriedTreasure,
+        PieceKind::Mineshaft { .. } => StructureType::Mineshaft,
     };
     (kind == expected).then(|| Start {
         structure: index,
