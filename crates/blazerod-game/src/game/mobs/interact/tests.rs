@@ -118,3 +118,34 @@ fn a_fed_calf_grows_and_shows_it() {
         .count();
     assert_eq!(shown, 1);
 }
+
+/// The hand of the player changes on their own screen, and the swing of a calf fed is their
+/// client's to show.
+#[test]
+fn the_player_is_told_of_their_slot_and_swings_a_calf_food_alone() {
+    let (mut game, player, cow) = facing("{NoAI:1b,Age:-24000}");
+    give(&mut game, player, false, Item::WHEAT, 2);
+    received(&mut game, player);
+    feed(&mut game, player, cow, false);
+    let packets = received(&mut game, player).join("\n");
+    assert!(packets.contains("ContainerSetSlot"), "{packets}");
+    assert!(!packets.contains("SwingAnimation"), "{packets}");
+}
+
+#[test]
+fn a_creative_player_reaches_two_blocks_farther_and_none_beyond_the_border() {
+    let (mut game, player, cow) = facing("{NoAI:1b}");
+    give(&mut game, player, false, Item::WHEAT, 2);
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.game_mode = GameType::Creative;
+    playing.player.position[2] -= 6.0;
+    feed(&mut game, player, cow, false);
+    assert_eq!(only(&game).love, 600);
+
+    let (mut game, player, cow) = facing("{NoAI:1b}");
+    give(&mut game, player, false, Item::WHEAT, 2);
+    run(&mut game, "worldborder center 100 100");
+    run(&mut game, "worldborder set 10");
+    feed(&mut game, player, cow, false);
+    assert_eq!((only(&game).love, held(&game, player, false)), (0, 2));
+}
