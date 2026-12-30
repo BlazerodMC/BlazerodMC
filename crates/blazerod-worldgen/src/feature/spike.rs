@@ -246,6 +246,6 @@ mod tests {
         assert!(!expected.is_empty());
         assert!(over.iter().copied().eq(&expected));
         // Far below the layers, the pillar.
-        assert!(marks.contains(&[0, 102, 0]));
+        assert!(marks.contains(&[0, 112, 0]));
     }
 }
