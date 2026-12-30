@@ -26,6 +26,7 @@ use crate::fluid::{FluidEffect, FluidRules};
 use crate::world_change::Chain;
 
 mod containers;
+pub(crate) use containers::News;
 
 /// Between two handovers to writing of the same chunk, outside a full save
 /// (`ChunkMap.saveChunkIfNeeded`).
@@ -304,8 +305,9 @@ pub struct LoadedChunks {
     pub(crate) shape_random: Option<LegacyRandom>,
     /// The containers whose items are held, by chunk ([`containers`]).
     containers: PosMap<Vec<containers::Container>>,
-    /// The chunks which hold a furnace, in the order they came to: those which are ticked.
-    furnaces: Vec<ChunkPos>,
+    /// The chunks which hold a furnace or a brewing stand, in the order they came to: those
+    /// which are ticked.
+    tickers: Vec<ChunkPos>,
     /// The scheduled block ticks of the loaded chunks.
     pub(crate) ticks: LevelTicks,
     /// The block ticks of this game tick which have not run yet.
@@ -337,7 +339,7 @@ impl LoadedChunks {
         if !wanted {
             self.sync_containers(pos);
             if self.containers.remove(&pos).is_some() {
-                self.furnaces.retain(|&chunk| chunk != pos);
+                self.tickers.retain(|&chunk| chunk != pos);
             }
         }
         match self.chunks.entry(pos) {
@@ -746,7 +748,7 @@ impl LoadedChunks {
                 self.fluid_ticks.load(pos, saved.fluid_ticks().clone());
             }
             *slot = Some((loading, self.arrivals));
-            self.hold_furnaces(pos);
+            self.hold_tickers(pos);
             if unsaved {
                 self.mark_changed(pos);
             }

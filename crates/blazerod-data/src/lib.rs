@@ -542,6 +542,9 @@ pub struct ItemDefaults {
     /// The `burn_time` and `speed_multiplier` providers of `cooking_fuel`
     /// ([`recipes::burn_time`], [`recipes::speed_multiplier`]).
     pub cooking_fuel: Option<(&'static str, &'static str)>,
+    /// The `uses` and `speed_multiplier` providers of `brewing_fuel`
+    /// ([`recipes::brew_uses`], [`recipes::brew_speed`]).
+    pub brewing_fuel: Option<(&'static str, &'static str)>,
     /// The entries of `attribute_modifiers`.
     pub attribute_modifiers: &'static [ItemModifier],
     /// `item_damage_per_attack` of `weapon`, for the items which have it.

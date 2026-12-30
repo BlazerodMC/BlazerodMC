@@ -24,6 +24,8 @@ pub struct Kind {
     pub item: Item,
     /// The file entry, without `Slot` or a valid count.
     pub raw: Compound,
+    /// The components which are read, if not all those of `raw` are: see [`super::bounds`].
+    read: Option<Compound>,
     /// `max_stack_size`, from the stack, otherwise from the item.
     pub max: i32,
     /// `isStackable`: stackable, and not damaged.
@@ -70,7 +72,7 @@ impl PartialEq for Stack {
 impl Stack {
     /// Whether the stack itself sets the component `name` of the `minecraft` namespace.
     pub(crate) fn has_component(&self, name: &str) -> bool {
-        let Some(Tag::Compound(components)) = self.kind.raw.get("components") else {
+        let Some(components) = self.kind.components() else {
             return false;
         };
         components.iter().any(|(key, _)| {
@@ -81,9 +83,7 @@ impl Stack {
 
     /// What the stack itself sets for the component `name` of the `minecraft` namespace.
     pub(crate) fn component(&self, name: &str) -> Option<&Tag> {
-        let Some(Tag::Compound(components)) = self.kind.raw.get("components") else {
-            return None;
-        };
+        let components = self.kind.components()?;
         let found = components.iter().find(|(key, _)| {
             let key = key.to_string_lossy();
             key.strip_prefix("minecraft:").unwrap_or(&key) == name
@@ -93,9 +93,7 @@ impl Stack {
 
     /// The component `name` as the stack patches it: `Some(None)` if removed.
     pub(crate) fn patch(&self, name: &str) -> Option<Option<&Tag>> {
-        let Some(Tag::Compound(components)) = self.kind.raw.get("components") else {
-            return None;
-        };
+        let components = self.kind.components()?;
         components.iter().find_map(|(key, value)| {
             let key = key.to_string_lossy();
             let (key, removed) = match key.strip_prefix('!') {
@@ -112,7 +110,7 @@ impl Stack {
     pub(crate) fn durability(&self) -> Option<(i32, i32)> {
         let mut max = i32::from(self.kind.item.defaults().max_damage);
         let mut damage = (max > 0).then_some(0);
-        if let Some(Tag::Compound(components)) = self.kind.raw.get("components") {
+        if let Some(components) = self.kind.components() {
             for (key, value) in components.iter() {
                 let key = key.to_string_lossy();
                 let (name, removed) = match key.strip_prefix('!') {
@@ -240,7 +238,8 @@ impl Kind {
         let mut bound = false;
         let mut vanishes = false;
         let mut bundle = defaults.bundle;
-        if let Some(Tag::Compound(components)) = raw.get("components") {
+        let read = super::bounds::cut(&raw);
+        if let Some(components) = read.as_ref().or_else(|| components_of(&raw)) {
             for (key, value) in components.iter() {
                 let key = key.to_string_lossy();
                 let (name, removed) = match key.strip_prefix('!') {
@@ -278,6 +277,7 @@ impl Kind {
         Self {
             item,
             raw,
+            read,
             max,
             stackable: max > 1 && !damaged,
             equips,
@@ -290,6 +290,12 @@ impl Kind {
             charge: OnceLock::new(),
             form: OnceLock::new(),
         }
+    }
+
+    /// The components which are read and sent: those of the entry, without the lists too long
+    /// to be, in whose place the item's own apply. The file is written from `raw`.
+    pub(crate) fn components(&self) -> Option<&Compound> {
+        self.read.as_ref().or_else(|| components_of(&self.raw))
     }
 
     /// Counts this kind wherever `source` is counted, whatever its size: what crafting makes of
@@ -316,6 +322,13 @@ impl Kind {
         // Only the game thread charges: the cell is still empty.
         let _ = self.charge.set(Charge { tally, bytes });
         true
+    }
+}
+
+fn components_of(raw: &Compound) -> Option<&Compound> {
+    match raw.get("components") {
+        Some(Tag::Compound(components)) => Some(components),
+        _ => None,
     }
 }
 
