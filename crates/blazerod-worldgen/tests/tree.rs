@@ -1053,3 +1053,40 @@ fn a_multiface_growth_too_often_is_refused() {
     assert!(with(&[], patches.clone()).is_ok());
     refused(&[], often(patches), "too long");
 }
+
+#[test]
+fn large_speleothems_match_vanilla() {
+    features::places_as_vanilla("large_speleothem");
+}
+
+/// The numbers have vanilla's bounds, and the cones are counted as tall as they can be.
+#[test]
+fn odd_large_speleothems_are_refused() {
+    let large = |name: &str, value: Value| {
+        let mut json = json!({"type": "large_speleothem", "base_block": "minecraft:stone",
+            "replaceable_blocks": [], "column_radius": 16, "height_scale": 1.0,
+            "max_column_radius_to_cave_height_ratio": 0.5, "stalactite_bluntness": 1.0,
+            "stalagmite_bluntness": 1.0, "wind_speed": 0.0, "min_radius_for_wind": 0,
+            "min_bluntness_for_wind": 0.0});
+        json[name] = value;
+        json
+    };
+    for (name, value) in [
+        ("column_radius", json!(17)),
+        ("height_scale", json!(21.0)),
+        ("stalagmite_bluntness", json!(0.0)),
+        ("wind_speed", json!(2.5)),
+        ("floor_to_ceiling_search_range", json!(0)),
+        ("max_column_radius_to_cave_height_ratio", json!(0.0)),
+    ] {
+        refused(&[], large(name, value), name);
+    }
+    let often = |of: Value, count: u32| {
+        let placed = json!({"feature": of, "placement": [{"type": "count", "count": count}]});
+        json!({"type": "sequence", "features": [placed]})
+    };
+    let short = large("height_scale", json!(0.0));
+    let long = large("height_scale", json!(20.0));
+    assert!(with(&[], often(often(short, 256), 4)).is_ok());
+    refused(&[], often(often(long, 256), 4), "too long");
+}
