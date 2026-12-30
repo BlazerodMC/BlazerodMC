@@ -257,6 +257,16 @@ impl Inventory {
         true
     }
 
+    /// A click has been made on `slot`. That on an input of the loom marks its inputs changed
+    /// (`Slot.setChanged`), whether anything moved or not.
+    pub(super) fn touched(&mut self, slot: usize) {
+        if GRIDS[LOOM].cells.contains(&slot)
+            && let Some(loom) = self.loom()
+        {
+            loom.changed = true;
+        }
+    }
+
     /// The data slot: the place of the chosen pattern, -1 for none.
     pub(super) fn chosen_pattern(loom: Loom) -> i16 {
         let none = if loom.changed { -1 } else { 0 };
