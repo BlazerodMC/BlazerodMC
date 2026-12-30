@@ -49,13 +49,17 @@ pub(super) fn held(game: &Game, id: i32, slot: usize) -> i32 {
 }
 
 /// A player with 3 of `item` in hand, in a flat world with these blocks.
-pub(super) fn builder(mode: GameType, item: &str, edits: &[([i32; 3], Block)]) -> (Game, i32) {
+pub(in crate::game) fn builder(
+    mode: GameType,
+    item: &str,
+    edits: &[([i32; 3], Block)],
+) -> (Game, i32) {
     let (mut game, id) = world(mode, edits);
     give(&mut game, id, 0, item, 3, Vec::new());
     (game, id)
 }
 
-pub(super) fn click(game: &mut Game, id: i32, [x, y, z]: [i32; 3], offhand: bool) {
+pub(in crate::game) fn click(game: &mut Game, id: i32, [x, y, z]: [i32; 3], offhand: bool) {
     let input = Input::UseItemOn {
         position: BlockPos { x, y, z },
         face: Direction::Up,
@@ -66,7 +70,7 @@ pub(super) fn click(game: &mut Game, id: i32, [x, y, z]: [i32; 3], offhand: bool
     game.input(id, input).unwrap();
 }
 
-pub(super) fn block_at(game: &Game, [x, y, z]: [i32; 3]) -> Block {
+pub(in crate::game) fn block_at(game: &Game, [x, y, z]: [i32; 3]) -> Block {
     game.chunks.block_state(x, y, z).unwrap().block()
 }
 

@@ -158,7 +158,7 @@ impl Mob {
             return;
         }
         self.walk.target = Some(target);
-        let [width, height, _] = self.species.size[usize::from(self.baby())];
+        let [width, height, _] = self.dimensions();
         let size = [(width / 2.0).into(), height.into()];
         let afloat = seen.fluids.0 > 0.0;
         let start = path::start(world, min_y, size, self.position, self.on_ground, afloat);
@@ -226,7 +226,7 @@ impl Mob {
     /// `followThePath`, then `doStuckDetection`.
     fn follow(&mut self, world: &impl BlockView, at: [f64; 3], node: [i32; 3]) {
         let [x, y, z] = self.position;
-        let [width, height, _] = self.species.size[usize::from(self.baby())];
+        let [width, height, _] = self.dimensions();
         // `maxDistanceToWaypoint`.
         let near = f64::from(if width > 0.75 {
             width / 2.0

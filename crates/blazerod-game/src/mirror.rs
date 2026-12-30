@@ -105,7 +105,7 @@ pub struct Mirror {
     /// An arrow: its position and rotation go at each announcement, and whoever sees it is told
     /// who shot it.
     arrow: Option<i32>,
-    /// Who threw it, which the spawn packet of a thrown item tells.
+    /// The data of the spawn packet: who threw a thrown item, the state of a falling block.
     thrower: i32,
 }
 
@@ -174,6 +174,15 @@ impl Mirror {
         Self {
             thrower: owner,
             ..Self::living(id, interval, state)
+        }
+    }
+
+    /// The mirror of a block falling: what it is made of goes with its spawn packet.
+    #[must_use]
+    pub fn falling(id: i32, interval: u32, state: &State, block: i32) -> Self {
+        Self {
+            thrower: block,
+            ..Self::orb(id, interval, state)
         }
     }
 

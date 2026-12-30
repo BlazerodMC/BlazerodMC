@@ -75,6 +75,7 @@ mod equipment;
 mod equipping;
 mod expel;
 mod experience;
+mod falling;
 mod fire;
 mod fluids;
 mod freezing;
@@ -1471,6 +1472,7 @@ impl Game {
         self.tick_weather();
         self.tick_night();
         self.time += 1;
+        self.post_process_chunks();
         self.chunks.time = self.time;
         self.chunks.border = Some(self.border.edges());
         self.chunks.handling_tick = true;
@@ -1478,6 +1480,7 @@ impl Game {
         self.tick_fluids();
         // `chunkSource.tick`: the distance manager first, then the random ticks.
         self.follow_ticking_chunks();
+        self.populate_chunks();
         self.spawn_naturally();
         self.tick_random();
         self.tick_mining();
