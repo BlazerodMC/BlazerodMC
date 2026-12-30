@@ -35,7 +35,7 @@ use crate::effect::Effects;
 use crate::experience_orb::Follower;
 use crate::game::mobs::biome_tagged;
 use crate::game::{CLIMBABLE, block_tagged};
-use crate::player::attribute as value_of;
+use crate::player::{attribute as value_of, player_range};
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
 const GRAVITY: f64 = 0.08;
@@ -380,6 +380,32 @@ impl Mob {
     pub(crate) fn max_health(&self) -> f32 {
         let range = (self.species.max_health, 1.0, 1024.0);
         value_of(self.attributes(), "minecraft:max_health", range) as f32
+    }
+
+    /// The default and bounds of an attribute a creature has: those of every living entity, and of
+    /// a mob and an animal (`Cow.createAttributes`).
+    pub(crate) fn attribute_range(&self, name: &str) -> Option<(f64, f64, f64)> {
+        const PLAYERS_ONLY: [&str; 10] = [
+            "minecraft:attack_damage",
+            "minecraft:attack_speed",
+            "minecraft:block_break_speed",
+            "minecraft:block_interaction_range",
+            "minecraft:luck",
+            "minecraft:mining_efficiency",
+            "minecraft:sneaking_speed",
+            "minecraft:submerged_mining_speed",
+            "minecraft:sweeping_damage_ratio",
+            "minecraft:waypoint_receive_range",
+        ];
+        match name {
+            "minecraft:follow_range" => Some((16.0, 0.0, 2048.0)),
+            "minecraft:tempt_range" => Some((10.0, 0.0, 2048.0)),
+            "minecraft:movement_speed" => Some((self.species.speed, 0.0, 1024.0)),
+            "minecraft:max_health" => Some((self.species.max_health, 1.0, 1024.0)),
+            "minecraft:waypoint_transmit_range" => Some((0.0, 0.0, 6.0e7)),
+            name if PLAYERS_ONLY.contains(&name) => None,
+            name => player_range(name),
+        }
     }
 
     /// What it walks at, as its attributes make it.

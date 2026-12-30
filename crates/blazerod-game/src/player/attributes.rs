@@ -292,15 +292,18 @@ pub(crate) fn set_modifier(
 
 /// `addAttributeModifiers` and `removeAttributeModifiers` of `effect` on the list of attributes
 /// of a living entity: at `amplifier`, or none. `default` is the base of one which the list has
-/// not.
+/// not, `None` for an attribute which the entity does not have: it gets no modifier.
 pub(crate) fn effect_modifiers(
     list: &mut Vec<Tag>,
     effect: MobEffect,
     amplifier: Option<u8>,
-    default: impl Fn(&str) -> f64,
+    default: impl Fn(&str) -> Option<f64>,
 ) {
     for modifier in effect.data().modifiers {
         let name = modifier.attribute.name();
+        let Some(base) = default(name) else {
+            continue;
+        };
         let added = amplifier.map(|amplifier| {
             let operation = match modifier.operation {
                 ModifierOperation::AddValue => 0,
@@ -314,14 +317,14 @@ pub(crate) fn effect_modifiers(
             tag.insert("operation", Tag::String(OPERATIONS[operation].into()));
             Tag::Compound(tag)
         });
-        set_modifier(list, name, default(name), modifier.id, added);
+        set_modifier(list, name, base, modifier.id, added);
     }
 }
 
-/// The default value of the attribute `name` of a player.
-fn default_of(name: &str) -> f64 {
+/// The default and bounds of the attribute `name` of a player.
+pub(crate) fn player_range(name: &str) -> Option<Range> {
     let known = ATTRIBUTES.iter().find(|a| a.name == name);
-    known.map_or(0.0, |a| a.range.0)
+    known.map(|a| a.range)
 }
 
 impl Player {
@@ -341,7 +344,8 @@ impl Player {
     pub(crate) fn refresh_modifiers(&mut self, effect: MobEffect) {
         if !effect.data().modifiers.is_empty() {
             let amplifier = self.effects.get(effect).map(|i| i.amplifier);
-            self.edit_attributes(|list| effect_modifiers(list, effect, amplifier, default_of));
+            let default = |name: &str| player_range(name).map(|range| range.0);
+            self.edit_attributes(|list| effect_modifiers(list, effect, amplifier, default));
         }
     }
 

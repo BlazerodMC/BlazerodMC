@@ -56,12 +56,16 @@ impl Mob {
             return;
         }
         let amplifier = self.effects.get(effect).map(|i| i.amplifier);
-        let species = self.species;
-        // Speed and health are all which effects change.
-        let default = |name: &str| match name {
-            "minecraft:movement_speed" => species.speed,
-            _ => species.max_health,
-        };
+        let has: Vec<(&str, f64)> = effect
+            .data()
+            .modifiers
+            .iter()
+            .filter_map(|modifier| {
+                let name = modifier.attribute.name();
+                Some((name, self.attribute_range(name)?.0))
+            })
+            .collect();
+        let default = |name: &str| has.iter().find(|one| one.0 == name).map(|one| one.1);
         self.edit_attributes(|list| effect_modifiers(list, effect, amplifier, default));
         self.harms.push(Harm::Attributes);
     }

@@ -311,3 +311,28 @@ fn an_effect_and_a_modifier_set_by_hand_each_outlive_the_other() {
     run(&mut game, "effect clear @e[type=cow]");
     assert_eq!(speed(&game), 0.5);
 }
+
+/// What a modifier is added to is what the creature has by itself, and an attribute it has not
+/// gets none.
+#[test]
+fn an_effect_leaves_the_base_of_a_cow_and_gives_it_no_attribute_it_has_not() {
+    let (mut game, _, cow) = ready();
+    for (effect, attribute, base) in [
+        ("jump_boost", "minecraft:safe_fall_distance", 3.0),
+        ("absorption", "minecraft:max_absorption", 0.0),
+        ("health_boost", "minecraft:max_health", 10.0),
+    ] {
+        run(&mut game, &format!("effect give @e[type=cow] {effect} 100"));
+        run(&mut game, "effect clear @e[type=cow]");
+        let line = format!("attribute @e[type=cow,limit=1] {attribute} base get");
+        let said = run(&mut game, &line);
+        assert!(said[0].ends_with(&format!(" is {base:?}")), "{said:?}");
+    }
+    for effect in ["strength", "haste", "luck"] {
+        run(&mut game, &format!("effect give @e[type=cow] {effect} 100"));
+    }
+    let held = format!("{:?}", game.mobs().get(cow).unwrap().attributes());
+    for none in ["attack_damage", "attack_speed", "luck"] {
+        assert!(!held.contains(none), "{none}: {held}");
+    }
+}
