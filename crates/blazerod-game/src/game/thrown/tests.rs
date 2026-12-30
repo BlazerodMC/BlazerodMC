@@ -158,17 +158,20 @@ fn a_snowball_breaks_on_a_player_without_harm() {
     assert_eq!(game.players[&other].player.health, 20.0);
 }
 
-/// A plain one is what the client draws by itself.
+/// Whoever sees it is told its item, the plain default too, without what others must not see.
 #[test]
-fn only_a_stack_of_its_own_look_is_sent() {
-    let (mut game, id) = thrower(GameType::Survival, "minecraft:snowball", 1, 0.0);
-    throw(&mut game, id, false);
-    let one = game.thrown().iter().next().unwrap();
-    assert!(data(one).is_empty());
-    let mut named = one.clone();
-    let value = Some(blazerod_nbt::Tag::Compound(Default::default()));
-    named.stack = named.stack.with_component("custom_model_data", value);
-    assert_eq!(data(&named)[0].0, DATA_ITEM);
+fn whoever_sees_a_thrown_item_is_told_it() {
+    for name in ["minecraft:snowball", "minecraft:ender_pearl"] {
+        let (mut game, id) = thrower(GameType::Survival, name, 1, 0.0);
+        packets(&mut game, id);
+        throw(&mut game, id, false);
+        run(&mut game, 1);
+        let told = packets(&mut game, id).iter().any(|packet| {
+            matches!(packet, Clientbound::SetEntityData(data)
+            if matches!(data.values[..], [(DATA_ITEM, EntityValue::ItemStack(_))]))
+        });
+        assert!(told, "{name}");
+    }
 }
 
 /// A hundred uses in a tick throw no more than there is.
@@ -347,17 +350,17 @@ fn a_snowball_which_holds_another_item_is_not_felt() {
 /// All three eggs are thrown, each looking as itself.
 #[test]
 fn every_egg_is_thrown_and_looks_as_itself() {
-    for (name, item, sent) in [
-        ("minecraft:egg", Item::EGG, false),
-        ("minecraft:blue_egg", Item::BLUE_EGG, true),
-        ("minecraft:brown_egg", Item::BROWN_EGG, true),
+    for (name, item) in [
+        ("minecraft:egg", Item::EGG),
+        ("minecraft:blue_egg", Item::BLUE_EGG),
+        ("minecraft:brown_egg", Item::BROWN_EGG),
     ] {
         let (mut game, id) = thrower(GameType::Survival, name, 2, 0.0);
         throw(&mut game, id, false);
         assert_eq!(held(&mut game, id), 1, "{name}");
         let one = game.thrown().iter().next().unwrap();
         assert_eq!((one.kind, one.stack.kind.item), (EntityType::EGG, item));
-        assert_eq!(!data(one).is_empty(), sent, "{name}");
+        assert!(matches!(data(one)[..], [(DATA_ITEM, _)]), "{name}");
     }
 }
 
