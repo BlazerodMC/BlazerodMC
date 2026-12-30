@@ -331,6 +331,8 @@ pub struct LoadedChunks {
     pub(crate) shape_random: Option<LegacyRandom>,
     /// The containers whose items are held, by chunk ([`containers`]).
     containers: PosMap<containers::Held>,
+    /// How many look into each ender chest looked into.
+    ender_openers: HashMap<[i32; 3], i32>,
     /// The chunks which hold a furnace or a brewing stand, in the order they came to: those
     /// which are ticked.
     tickers: Vec<ChunkPos>,
@@ -829,6 +831,13 @@ impl LoadedChunks {
     /// The light of the first `batches` given by [`Self::take_written`] is back.
     pub fn applied(&mut self, batches: u64) {
         self.behind.retain(|_, &mut batch| batch > batches);
+    }
+
+    /// Whether the chunk at `at` still has marks of generation to do: vanilla starts to tick a
+    /// chunk, and to spawn in it, only after the last (`ChunkHolder.getTickingChunk`).
+    pub(crate) fn is_unfinished(&self, at: ChunkPos) -> bool {
+        self.get(at)
+            .is_some_and(|chunk| chunk.awaits_post_processing())
     }
 
     /// Whether the chunk at `at` has its 8 neighbours, so that it may tick.

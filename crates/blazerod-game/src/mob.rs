@@ -31,7 +31,7 @@ use blazerod_protocol::Identifier;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-pub use species::{COW, Category, Species, Variants, ZOMBIE};
+pub use species::{COW, Category, PIG, Species, Variants, ZOMBIE};
 pub(crate) use species::{SPECIES, SpawnRule};
 
 use crate::body::{Body, cell, state_at};

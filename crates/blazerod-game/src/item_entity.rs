@@ -72,8 +72,8 @@ impl ItemEntity {
         self.saved.as_ref()?.get("CustomName")
     }
 
-    pub(crate) fn tags(&self) -> Option<&Tag> {
-        self.saved.as_ref()?.get("Tags")
+    pub(crate) fn tag(&self, name: &str) -> Option<&Tag> {
+        self.saved.as_ref()?.get(name)
     }
 
     /// An item just created: no delay, and the velocity given.

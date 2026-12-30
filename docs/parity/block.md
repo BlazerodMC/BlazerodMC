@@ -37,7 +37,7 @@
 | BLK-0033 | Block `CactusFlowerBlock`: cactus_flower | world/level/block/CactusFlowerBlock.java | #56 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0034 | Block `CakeBlock`: cake | world/level/block/CakeBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0035 | Block `CalibratedSculkSensorBlock`: calibrated_sculk_sensor | world/level/block/CalibratedSculkSensorBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0036 | Block `CampfireBlock`: campfire, soul_campfire | world/level/block/CampfireBlock.java | #56 | wip | | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage` |
+| BLK-0036 | Block `CampfireBlock`: campfire, soul_campfire | world/level/block/CampfireBlock.java | #56 | wip #962 | | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage`, `game::campfires::tests` |
 | BLK-0037 | Block `CandleBlock`: candle, white_candle, orange_candle, magenta_candle, light_blue_candle, yellow_candle (+11) | world/level/block/CandleBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0038 | Block `CandleCakeBlock`: candle_cake, white_candle_cake, orange_candle_cake, magenta_candle_cake, light_blue_candle_cake, yellow_candle_cake (+11) | world/level/block/CandleCakeBlock.java | #56 | todo | | |
 | BLK-0039 | Block `CarpetBlock`: moss_carpet | world/level/block/CarpetBlock.java | #56 | todo | | |
@@ -88,7 +88,7 @@
 | BLK-0084 | Block `EndPortalBlock`: end_portal | world/level/block/EndPortalBlock.java | #58 | todo | | |
 | BLK-0085 | Block `EndPortalFrameBlock`: end_portal_frame | world/level/block/EndPortalFrameBlock.java | #58 | todo | | |
 | BLK-0086 | Block `EndRodBlock`: end_rod | world/level/block/EndRodBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0087 | Block `EnderChestBlock`: ender_chest | world/level/block/EnderChestBlock.java | #58 | todo | | |
+| BLK-0087 | Block `EnderChestBlock`: ender_chest | world/level/block/EnderChestBlock.java | #58 | wip | | |
 | BLK-0088 | Block `EyeblossomBlock`: open_eyeblossom, closed_eyeblossom | world/level/block/EyeblossomBlock.java | #58 | wip | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0089 | Block `FarmlandBlock`: farmland | world/level/block/FarmlandBlock.java | #59 | wip | #556 | growing_blocks_tick_at_random_as_vanilla_does, a_field_is_tilled_sown_and_harvested |
 | BLK-0090 | Block `FenceBlock`: oak_fence, nether_brick_fence, spruce_fence, birch_fence, jungle_fence, acacia_fence (+8) | world/level/block/FenceBlock.java | #59 | todo | | |
@@ -282,7 +282,7 @@
 | BLK-0278 | Block entity `brewing_stand` | reports/registries.json (block_entity_type) | #182 | done | #813 | `game::furnaces::brewing_tests::a_stand_is_kept_with_all_its_fields`, `game::furnaces::brewing_tests::a_stand_goes_on_after_its_chunk_comes_back`, `game::furnaces::brewing_tests::a_broken_stand_lets_out_what_it_holds` |
 | BLK-0279 | Block entity `brushable_block` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0280 | Block entity `calibrated_sculk_sensor` | reports/registries.json (block_entity_type) | #182 | todo | | |
-| BLK-0281 | Block entity `campfire` | reports/registries.json (block_entity_type) | #182 | todo | | |
+| BLK-0281 | Block entity `campfire` | reports/registries.json (block_entity_type) | #182 | wip #962 | | `campfire::tests`, `game::campfires::tests` |
 | BLK-0282 | Block entity `chest` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0283 | Block entity `chiseled_bookshelf` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0284 | Block entity `command_block` | reports/registries.json (block_entity_type) | #182 | todo | | |

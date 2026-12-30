@@ -353,3 +353,13 @@ fn a_young_one_of_a_kind_without_family_gathers_nobody() {
     assert_eq!(young(&crate::mob::ZOMBIE), 0);
     assert_eq!(young(&COW), 1);
 }
+
+#[test]
+fn the_kin_of_a_scaled_cow_is_as_large_as_it() {
+    let mut cow = crate::mob::Mob::new(&crate::mob::COW, 1, 1, [0.0; 3]);
+    let plain = super::Kin::of(&cow);
+    cow.scale = 2.0;
+    let scaled = super::Kin::of(&cow);
+    assert_eq!(scaled.height, 2.0 * plain.height);
+    assert_eq!(scaled.half_width, 2.0 * plain.half_width);
+}

@@ -4,9 +4,10 @@ use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_protocol::commands::{Bounds, EntityFlags};
 use blazerod_text::Text;
 
-use super::kill::{display_name, mob_name};
+use super::kill::stored_display_name;
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Selector, Tree, Value, Vec3};
+use crate::entities::Entity as Stored;
 use crate::game::damage::{Placed, Through};
 use crate::game::{Game, decorated_name};
 
@@ -100,8 +101,7 @@ impl Game {
         if let Some(playing) = self.players.get(&id) {
             return Some(playing.player.position);
         }
-        let item = || self.items().get(id).map(|item| item.position);
-        self.mobs().get(id).map(|mob| mob.position).or_else(item)
+        self.stored(id).map(|entity| entity.body().position)
     }
 
     /// `getDisplayName`.
@@ -109,11 +109,13 @@ impl Game {
         if let Some(playing) = self.players.get(&id) {
             return Some(decorated_name(playing));
         }
-        if let Some(mob) = self.mobs().get(id) {
-            let kind = mob.species.kind.name();
-            return Some(display_name(kind, mob.uuid, mob_name(mob)));
-        }
-        self.items().get(id).map(super::kill::item_display_name)
+        self.stored(id).map(stored_display_name)
+    }
+
+    /// The entity `id` which is no player.
+    pub(super) fn stored(&self, id: i32) -> Option<&Stored> {
+        let store = &self.entities.store;
+        Some(&store.entry(store.index(id)?).entity)
     }
 
     /// `hurtServer` of the target: whether it was hurt. Items keep no health here and are

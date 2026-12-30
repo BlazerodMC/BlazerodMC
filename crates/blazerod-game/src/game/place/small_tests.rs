@@ -324,18 +324,20 @@ fn a_jukebox_and_a_campfire_keep_the_clicks_they_take() {
     let jukebox = Block::JUKEBOX.default_state();
     let full = jukebox.set(properties::HAS_RECORD, true).unwrap();
     let campfire = Block::CAMPFIRE.default_state();
-    for (clicked, item, placed) in [
-        (jukebox, "minecraft:stone", true),
-        (full, "minecraft:stone", false),
-        (campfire, "minecraft:stone", true),
-        (campfire, "minecraft:potato", false),
-        (campfire, "minecraft:kelp", false),
+    // What goes: what is laid on the campfire counts too, but nothing is placed against it.
+    for (clicked, item, used, placed) in [
+        (jukebox, "minecraft:stone", 1, true),
+        (full, "minecraft:stone", 0, false),
+        (campfire, "minecraft:stone", 1, true),
+        (campfire, "minecraft:potato", 1, false),
+        (campfire, "minecraft:kelp", 1, false),
     ] {
         let (mut game, id) = holding(item, &[]);
         game.chunks.change_block(CELL, clicked, UPDATE_KNOWN_SHAPE);
         click(&mut game, id, CELL, false);
-        let used = 20 - held(&game, id, 0);
-        assert_eq!(used, i32::from(placed), "{item} on {:?}", clicked.block());
+        let case = format!("{item} on {:?}", clicked.block());
+        assert_eq!(20 - held(&game, id, 0), used, "{case}");
+        assert_eq!(!state(&game, ABOVE).air(), placed, "{case}");
     }
 }
 

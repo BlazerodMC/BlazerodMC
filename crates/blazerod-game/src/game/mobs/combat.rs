@@ -90,7 +90,7 @@ impl Game {
             mob.hurt_by(by);
         }
         let (at, dead, baby) = (mob.position, mob.dead(), mob.baby());
-        let (volume, voice) = (mob.species.volume, mob.species.voice(mob.sound));
+        let (volume, voice) = (mob.species.volume, mob.species.voice(mob.sound, baby));
         let source = mob.species.category.sound_source();
         if full {
             // An entity is written as its id plus one, none as 0.
