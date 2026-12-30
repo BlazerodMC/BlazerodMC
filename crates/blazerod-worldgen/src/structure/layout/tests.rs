@@ -16,10 +16,23 @@ fn ground(x: i32, z: i32) -> i32 {
 const KINDS: [&str; 5] = ["desert", "plains", "savanna", "snowy", "taiga"];
 
 fn villages() -> Pools {
+    villages_with(None)
+}
+
+/// The pools of the villages, with every element of one projection if one is given.
+fn villages_with(projection: Option<&str>) -> Pools {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/generated");
     let path = path.join("datapack_entries.json");
     let text = fs::read(path).expect("run `cargo xtask vanilla`");
-    let entries: Value = serde_json::from_slice(&text).unwrap();
+    let mut entries: Value = serde_json::from_slice(&text).unwrap();
+    if let Some(projection) = projection {
+        let pools = entries["worldgen/template_pool"].as_object_mut().unwrap();
+        for pool in pools.values_mut() {
+            let text = pool.as_str().unwrap();
+            let text = text.replace("rigid", projection);
+            *pool = Value::String(text);
+        }
+    }
     let registries = Registries::from_entries(&entries).unwrap();
     let starts = KINDS.map(|kind| format!("village/{kind}/town_centers"));
     Pools::load(&registries, &starts.each_ref().map(String::as_str)).unwrap()
@@ -122,13 +135,16 @@ fn villages_are_laid_out_as_vanilla_lays_them_out() {
 /// expansion hack, sizes of 0, 2 and 20, a small box, a start jigsaw which is or is not
 /// there, no ground to start on, the padding and one block past each end of it.
 /// A line: pool; jigsaw; size; hack; ground; y; the two distances; the two paddings.
+/// The lines which start with `T` have every element of every pool terrain-matching.
 #[test]
 fn other_settings_are_followed_as_vanilla_follows_them() {
     let pools = villages();
+    let terrain = villages_with(Some("terrain_matching"));
     let mut checked = 0;
     for line in include_str!("variants.txt").lines() {
         let words: Vec<&str> = line.split(' ').collect();
         let number = |i: usize| words[i].parse::<i64>().unwrap();
+        let pools = if words[0] == "T" { &terrain } else { &pools };
         let set: Vec<&str> = words[1].split(';').collect();
         let small = |i: usize| set[i].parse::<i32>().unwrap();
         let config = Config {
@@ -144,8 +160,8 @@ fn other_settings_are_followed_as_vanilla_follows_them() {
         let chunk = [number(3) as i32, number(4) as i32];
         let mut random = random(number(2), chunk);
         let position = [chunk[0] * 16, small(5), chunk[1] * 16];
-        let layout = assemble(&pools, &config, position, WORLD, &mut random, ground);
-        let text = layout.as_ref().map(|layout| written(&pools, layout));
+        let layout = assemble(pools, &config, position, WORLD, &mut random, ground);
+        let text = layout.as_ref().map(|layout| written(pools, layout));
         let (heights, tries) = layout
             .as_ref()
             .map_or((0, 0), |layout| (layout.cost.heights, layout.cost.tries));
@@ -156,7 +172,7 @@ fn other_settings_are_followed_as_vanilla_follows_them() {
         eprintln!("COST {} {heights} {tries} {count}", set[0]);
         checked += 1;
     }
-    assert_eq!(checked, 112);
+    assert_eq!(checked, 128);
 }
 
 #[test]
@@ -237,6 +253,16 @@ fn a_jigsaw_takes_one_which_faces_it() {
         assert_eq!(source.faced(), faced);
         assert_eq!(source.rise(), faced[1]);
     }
+}
+
+#[test]
+fn room_is_made_in_pieces_of_16_blocks_and_under() {
+    let pools = villages();
+    let mut config = config(&pools, "plains");
+    assert!(makes_room(&config, 16));
+    assert!(!makes_room(&config, 17));
+    config.expansion_hack = false;
+    assert!(!makes_room(&config, 1));
 }
 
 #[test]

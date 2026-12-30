@@ -145,6 +145,11 @@ impl Joint {
     }
 }
 
+/// Whether room is made above a piece `tall` blocks high for those joined within it.
+fn makes_room(config: &Config, tall: i32) -> bool {
+    config.expansion_hack && tall <= 16
+}
+
 /// `Util.shuffle`.
 fn shuffle<T>(list: &mut [T], random: &mut impl RandomSource) {
     for size in (2..=list.len()).rev() {
@@ -490,7 +495,7 @@ impl<R: RandomSource, H: FnMut(i32, i32) -> i32> Assembly<'_, R, H> {
                     let others = joints(element, [0; 3], turn, self.random);
                     let box_ = bounds(element, [0; 3], turn);
                     let tall = box_.max[1] - box_.min[1] + 1;
-                    let expand = if self.config.expansion_hack && tall <= 16 {
+                    let expand = if makes_room(self.config, tall) {
                         self.expansion(&others, &box_)
                     } else {
                         0
