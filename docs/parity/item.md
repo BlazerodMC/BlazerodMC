@@ -45,7 +45,7 @@
 | ITM-0041 | Item `KnowledgeBookItem`: knowledge_book | world/item/KnowledgeBookItem.java | #68 | todo | | |
 | ITM-0042 | Item `LeadItem`: lead | world/item/LeadItem.java | #68 | todo | | |
 | ITM-0043 | Item `LingeringPotionItem`: lingering_potion | world/item/LingeringPotionItem.java | #68 | todo | | |
-| ITM-0044 | Item `MaceItem`: mace | world/item/MaceItem.java | #68 | todo | | |
+| ITM-0044 | Item `MaceItem`: mace | world/item/MaceItem.java | #68 | done | | `game::combat::tests::mace::a_smash_holds_the_attacker_up_and_starts_the_fall_over` |
 | ITM-0045 | Item `MapItem`: filled_map, ocean_monument_map, woodland_mansion_map, buried_trial_chambers_map, jungle_pyramid_map, swamp_hut_map (+11) | world/item/MapItem.java | #69 | todo | | |
 | ITM-0046 | Item `MinecartItem`: minecart, chest_minecart, furnace_minecart, tnt_minecart, hopper_minecart, command_block_minecart | world/item/MinecartItem.java | #69 | todo | | |
 | ITM-0047 | Item `MobBucketItem`: pufferfish_bucket, salmon_bucket, cod_bucket, tropical_fish_bucket, axolotl_bucket, sulfur_cube_bucket (+1) | world/item/MobBucketItem.java | #69 | todo | | |
@@ -514,8 +514,8 @@
 | ITM-0510 | Water potion on dirt: turns it into mud | world/item/PotionItem.java useOn | #176 | todo | | |
 | ITM-0511 | Trident: throw after 10 ticks, refused if about to break | world/item/TridentItem.java releaseUsing | #96 | todo | | |
 | ITM-0512 | Riptide: propulsion and spin attack, only in water or rain | world/item/TridentItem.java releaseUsing | #96 | todo | | |
-| ITM-0513 | Mace smash attack: damage by fall steps, cancellation of fall damage | world/item/MaceItem.java getAttackDamageBonus | #95 | todo | | |
-| ITM-0514 | Mace knockback wave (radius 3.5) and particles | world/item/MaceItem.java knockback | #95 | todo | | |
+| ITM-0513 | Mace smash attack: damage by fall steps, cancellation of fall damage | world/item/MaceItem.java getAttackDamageBonus | #95 | done | | `game::combat::tests::mace::a_fall_adds_to_the_damage_less_and_less` |
+| ITM-0514 | Mace knockback wave (radius 3.5) and particles | world/item/MaceItem.java knockback | #95 | done | | `game::combat::tests::mace::those_around_the_target_are_pushed` |
 | ITM-0515 | Goat horn: sound with variable range and cooldown according to the instrument | world/item/InstrumentItem.java use | #94 | todo | | |
 | ITM-0516 | Knowledge book: unlocks the listed recipes | world/item/KnowledgeBookItem.java use | #95 | todo | | |
 | ITM-0517 | Spyglass: max use 1200 ticks | world/item/SpyglassItem.java getUseDuration | #96 | todo | | |
