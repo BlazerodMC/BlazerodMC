@@ -4,12 +4,13 @@
 
 use std::borrow::Cow;
 
-use blazerod_data::{DataComponentType, Item, synced};
+use blazerod_data::{DataComponentType, synced};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::Identifier;
 
 use super::crafting::{GRIDS, LOOM};
 use super::{Bench, Inventory, MENU_SLOTS, Slot, Stack};
+use crate::inventory::item_tagged;
 
 /// Its slots: the three inputs, the result, then the storage and the hotbar.
 pub(super) const BANNER: usize = 0;
@@ -44,12 +45,6 @@ pub(super) fn index(menu: usize) -> Option<usize> {
         HOTBAR..SLOTS => Some(menu - HOTBAR),
         _ => None,
     }
-}
-
-fn item_tagged(item: Item, tag: &str) -> bool {
-    let items = synced::TAGS.iter().find(|t| t.registry == "minecraft:item");
-    let ids = items.and_then(|t| t.tags.iter().find(|t| t.0 == tag));
-    ids.is_some_and(|t| t.1.contains(&item.id()))
 }
 
 /// The entries of a `banner_pattern` tag, in its order.

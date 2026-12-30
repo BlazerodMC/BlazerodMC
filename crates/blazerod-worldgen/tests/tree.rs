@@ -1192,3 +1192,107 @@ fn a_deep_magma_search_is_counted() {
     assert!(with(&[], many.clone()).is_ok());
     refused(&[], often(many, 64), "too long");
 }
+
+#[test]
+fn large_speleothems_match_vanilla() {
+    features::places_as_vanilla("large_speleothem");
+}
+
+fn large_with(changes: &[(&str, Value)]) -> Value {
+    let mut json = json!({"type": "large_speleothem", "base_block": "minecraft:stone",
+        "replaceable_blocks": [], "floor_to_ceiling_search_range": 1, "column_radius": 4,
+        "height_scale": 1.0, "max_column_radius_to_cave_height_ratio": 0.5,
+        "stalactite_bluntness": 1.0, "stalagmite_bluntness": 1.0, "wind_speed": 0.0,
+        "min_radius_for_wind": 0, "min_bluntness_for_wind": 0.0});
+    for (name, value) in changes {
+        json[*name] = value.clone();
+    }
+    json
+}
+
+/// Every setting has vanilla's bounds, at both ends.
+#[test]
+fn large_speleothem_settings_out_of_range_are_refused() {
+    for (name, inside, outside) in [
+        (
+            "floor_to_ceiling_search_range",
+            [json!(1), json!(512)],
+            [json!(0), json!(513)],
+        ),
+        (
+            "column_radius",
+            [json!(1), json!(16)],
+            [json!(0), json!(17)],
+        ),
+        (
+            "height_scale",
+            [json!(0.0), json!(20.0)],
+            [json!(-0.1), json!(20.1)],
+        ),
+        (
+            "max_column_radius_to_cave_height_ratio",
+            [json!(0.1), json!(1.0)],
+            [json!(0.09), json!(1.1)],
+        ),
+        (
+            "stalactite_bluntness",
+            [json!(0.1), json!(10.0)],
+            [json!(0.09), json!(10.1)],
+        ),
+        (
+            "stalagmite_bluntness",
+            [json!(0.1), json!(10.0)],
+            [json!(0.09), json!(10.1)],
+        ),
+        (
+            "wind_speed",
+            [json!(0.0), json!(2.0)],
+            [json!(-0.1), json!(2.1)],
+        ),
+        (
+            "min_radius_for_wind",
+            [json!(0), json!(100)],
+            [json!(-1), json!(101)],
+        ),
+        (
+            "min_bluntness_for_wind",
+            [json!(0.0), json!(5.0)],
+            [json!(-0.1), json!(5.1)],
+        ),
+    ] {
+        for value in inside {
+            assert!(with(&[], large_with(&[(name, value)])).is_ok(), "{name}");
+        }
+        for value in outside {
+            refused(
+                &[],
+                large_with(&[(name, value)]),
+                &format!("invalid {name}"),
+            );
+        }
+    }
+}
+
+/// The cones weigh by the widest, the longest and the sharpest they can be, the search by
+/// both ways. Each term of the settings below is far above one.
+#[test]
+fn large_speleothems_are_counted() {
+    let often = |[first, second]: [u32; 2], changes: &[(&str, Value)]| {
+        let placed = json!({"feature": large_with(changes), "placement": [{"type": "count", "count": first}]});
+        let inner = json!({"type": "sequence", "features": [placed]});
+        let placed = json!({"feature": inner, "placement": [{"type": "count", "count": second}]});
+        json!({"type": "sequence", "features": [placed]})
+    };
+    // 2,068 of these cones are under the limit of the work and 2,070 over it.
+    let uniform = |least: f64, most: f64| json!({"type": "uniform", "min_inclusive": least, "max_exclusive": most});
+    let wide = json!({"type": "uniform", "min_inclusive": 1, "max_inclusive": 16});
+    let base = [
+        ("column_radius", wide),
+        ("height_scale", uniform(0.5, 4.0)),
+        ("stalactite_bluntness", uniform(0.5, 2.0)),
+        ("stalagmite_bluntness", uniform(1.0, 2.0)),
+        ("floor_to_ceiling_search_range", json!(512)),
+    ];
+    assert!(with(&[], often([44, 47], &base)).is_ok());
+    refused(&[], often([90, 23], &base), "too long");
+}

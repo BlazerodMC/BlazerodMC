@@ -31,7 +31,7 @@ pub(super) struct Context<'a, V> {
 }
 
 impl Direction {
-    pub(super) const ALL: [Self; 6] = [
+    pub(crate) const ALL: [Self; 6] = [
         Self::Down,
         Self::Up,
         Self::North,

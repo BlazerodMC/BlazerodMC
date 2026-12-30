@@ -11,6 +11,7 @@ use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::RandomSource;
 
 use super::place::BLOCKS_SOURCE;
+use super::plates::Weighing;
 use super::{Game, Out, encoded};
 use crate::chunk_levels::BLOCK_TICKING_LEVEL;
 use crate::chunk_packet::encode_light_update;
@@ -37,6 +38,8 @@ impl Game {
         // simulation level.
         let starting = |at| tickets.levels(at).loading <= BLOCK_TICKING_LEVEL;
         let ticking = |at| tickets.levels(at).simulation <= BLOCK_TICKING_LEVEL;
+        // What lies on the plates which tick now.
+        let mut weighing = Weighing::default();
         for (at, tick) in self.chunks.due_ticks(self.time, starting, ticking) {
             // Barrels and chests count who looks into them.
             if container::kind(tick.kind).is_some() {
@@ -49,6 +52,15 @@ impl Game {
             }
             if tick.kind == Block::FIRE {
                 self.tick_fire(tick.pos);
+                continue;
+            }
+            if tick.kind.opening().is_some_and(|kind| kind.plate.is_some()) {
+                self.chunks.has_run(&tick);
+                let [x, y, z] = tick.pos;
+                let there = self.chunks.block_state(x, y, z);
+                if there.is_some_and(|state| state.block() == tick.kind) {
+                    self.tick_plate(tick.pos, &mut weighing);
+                }
                 continue;
             }
             if let Some(sound) = self.chunks.tick_block(at, tick) {

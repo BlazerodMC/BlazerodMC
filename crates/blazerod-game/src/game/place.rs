@@ -184,7 +184,7 @@ impl Game {
         if !spectator
             && abilities.may_build
             && clicks_the_block(playing, click)
-            && self.chunks.toggle_wire([x, y, z])
+            && self.chunks.use_redstone([x, y, z])
         {
             self.swing_arm(id, false);
             return true;
@@ -372,6 +372,8 @@ impl Game {
         if let Some(above) = placed.above {
             self.chunks.change_block(top, above, UPDATE_ALL);
         }
+        // `setPlacedBy` of a repeater.
+        self.chunks.repeater_placed(placed.pos);
         if let Some((at, state)) = head {
             self.chunks.change_block(at, state, UPDATE_ALL);
         }

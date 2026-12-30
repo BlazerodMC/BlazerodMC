@@ -1,0 +1,360 @@
+//! Placing one of vanilla's structure templates (`StructureTemplate.placeInWorld`), with
+//! the one processor the pieces written so far use: `BlockIgnoreProcessor`. A template's
+//! entities are not placed: none of those extracted has one.
+
+use blazerod_data::{Block, BlockState, Fluid, TEMPLATES, Template};
+
+use super::piece::BoundingBox;
+use crate::{
+    density::LoadError,
+    feature::{Level, Shapes, Voxels},
+    random::{LegacyRandom, RandomSource as _, WorldgenRandom, position_seed},
+    region::Region,
+};
+
+/// The flags of a block written by a structure (`UPDATE_CLIENTS`), of the barrier which
+/// clears the place of a block entity, and of what a neighbour changes.
+const CLIENTS: u32 = 2;
+const CLEARING: u32 = 820;
+const KNOWN_SHAPE: u32 = 16;
+
+/// Up, north, east, south and west: where a drowned block looks for a source to take.
+const SOURCES: [usize; 5] = [1, 2, 5, 3, 4];
+/// West, east, north, south, down and up (`UPDATE_SHAPE_ORDER`).
+const NEIGHBOURS: [usize; 6] = [4, 5, 2, 3, 0, 1];
+const STEPS: [[i32; 3]; 6] = [
+    [0, -1, 0],
+    [0, 1, 0],
+    [0, 0, -1],
+    [0, 0, 1],
+    [-1, 0, 0],
+    [1, 0, 0],
+];
+
+/// What a block becomes when the neighbour towards a direction, numbered as vanilla does,
+/// is the second state: the connections of fences, stairs, chests and doors, whose rules
+/// are those of a running world. The ticks asked of the block are already scheduled.
+pub type Connect = dyn Fn(&Region<'_>, [i32; 3], BlockState, usize, BlockState) -> BlockState;
+
+/// In vanilla's order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mirror {
+    None,
+    LeftRight,
+    FrontBack,
+}
+
+/// Clockwise, in vanilla's order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rotation {
+    None,
+    Quarter,
+    Half,
+    ThreeQuarters,
+}
+
+/// How a template is turned and where (`StructurePlaceSettings`).
+#[derive(Clone, Copy, Debug)]
+pub struct Settings {
+    pub mirror: Mirror,
+    pub rotation: Rotation,
+    /// What it turns around, within it.
+    pub pivot: [i32; 3],
+    /// Where its corner would be, unturned.
+    pub position: [i32; 3],
+    /// The blocks of the template which are not placed.
+    pub ignored: &'static [Block],
+}
+
+impl Settings {
+    /// Where a position within the template is in the world.
+    #[must_use]
+    pub fn world_pos(&self, [mut x, y, mut z]: [i32; 3]) -> [i32; 3] {
+        match self.mirror {
+            Mirror::None => {}
+            Mirror::LeftRight => z = -z,
+            Mirror::FrontBack => x = -x,
+        }
+        let [px, _, pz] = self.pivot;
+        let [x, z] = match self.rotation {
+            Rotation::None => [x, z],
+            Rotation::Quarter => [px + pz - z, pz - px + x],
+            Rotation::Half => [px + px - x, pz + pz - z],
+            Rotation::ThreeQuarters => [px - pz + z, px + pz - x],
+        };
+        let [to_x, to_y, to_z] = self.position;
+        [x + to_x, y + to_y, z + to_z]
+    }
+
+    /// What the whole template covers.
+    #[must_use]
+    pub fn bounds(&self, template: &Template) -> BoundingBox {
+        let [x, y, z] = template.size.map(|size| i32::from(size) - 1);
+        let (a, b) = (self.world_pos([0; 3]), self.world_pos([x, y, z]));
+        BoundingBox {
+            min: [0, 1, 2].map(|i| a[i].min(b[i])),
+            max: [0, 1, 2].map(|i| a[i].max(b[i])),
+        }
+    }
+
+    /// The states of the palette the position chooses.
+    fn palette(&self, template: &Template) -> &'static [[u16; 12]] {
+        let [x, y, z] = self.position;
+        let mut random = LegacyRandom::new(position_seed(x, y, z));
+        let count = i32::try_from(template.palettes.len()).unwrap_or(1);
+        template.palettes[random.next_int_bounded(count) as usize]
+    }
+
+    /// The data markers within `bounds`, with their metadata, in the order of the template.
+    pub fn markers(
+        &self,
+        template: &Template,
+        bounds: BoundingBox,
+    ) -> impl Iterator<Item = ([i32; 3], &'static str)> {
+        let marked = template.blocks.iter().filter_map(|&(at, _, held)| {
+            let metadata = template.held.get(usize::from(held).checked_sub(1)?)?;
+            let metadata = Some(*metadata).filter(|metadata| !metadata.is_empty())?;
+            Some((self.world_pos(at.map(i32::from)), metadata))
+        });
+        marked.filter(move |&(pos, _)| bounds.contains(pos))
+    }
+}
+
+/// The template of a name, such as `minecraft:shipwreck/with_mast`.
+#[must_use]
+pub fn by_name(name: &str) -> Option<&'static Template> {
+    let found = TEMPLATES.binary_search_by_key(&name, |entry| entry.0);
+    found.ok().map(|i| &TEMPLATES[i].1)
+}
+
+/// What places templates.
+#[derive(Debug)]
+pub struct Placer {
+    shapes: Shapes,
+}
+
+impl Placer {
+    /// # Errors
+    ///
+    /// If a tag the shapes need is missing from the data.
+    pub fn load() -> Result<Self, LoadError> {
+        Ok(Self {
+            shapes: Shapes::load()?,
+        })
+    }
+
+    /// Writes what of the template is within `bounds`, everything without them, in the nine
+    /// chunks of the region. A chest or other container draws the seed of its loot.
+    pub fn place(
+        &self,
+        region: &mut Region<'_>,
+        template: &Template,
+        settings: &Settings,
+        bounds: Option<BoundingBox>,
+        random: &mut WorldgenRandom,
+        connect: &Connect,
+    ) {
+        let palette = settings.palette(template);
+        let turn = settings.mirror as usize * 4 + settings.rotation as usize;
+        let mut placed = Vec::new();
+        // Positions with their own source, and those which may take that of a neighbour.
+        let (mut sources, mut dry) = (Vec::new(), Vec::new());
+        for &(at, state, held) in template.blocks {
+            let block_entity = held > 0;
+            let states = &palette[usize::from(state)];
+            let Some(written) = BlockState::from_id(states[turn]) else {
+                continue;
+            };
+            let pos = settings.world_pos(at.map(i32::from));
+            if settings.ignored.contains(&written.block())
+                || bounds.is_some_and(|bounds| !bounds.contains(pos))
+            {
+                continue;
+            }
+            let before = region.block(pos);
+            if block_entity {
+                region.set_block(pos, Block::BARRIER.default_state(), CLEARING);
+            }
+            if !region.set_block(pos, written, CLIENTS) {
+                continue;
+            }
+            placed.push(pos);
+            if block_entity && written.loot_container() {
+                random.next_long();
+            }
+            if is_source(written) {
+                sources.push(pos);
+            } else if holds_water(written) {
+                fill(region, pos, before);
+                if !is_source(before) {
+                    dry.push(pos);
+                }
+            }
+        }
+        flow(region, &sources, dry);
+        self.update_shapes(region, &placed, connect);
+    }
+
+    /// The faces of what was placed, then each of its blocks against its neighbours.
+    fn update_shapes(&self, region: &mut Region<'_>, placed: &[[i32; 3]], connect: &Connect) {
+        let Some(mut voxels) = Voxels::around(placed.iter().copied()) else {
+            return;
+        };
+        for &pos in placed {
+            voxels.fill(pos);
+        }
+        self.shapes.at_edge(region, &voxels, connect);
+        for &pos in placed {
+            let state = region.block(pos);
+            let new = NEIGHBOURS.into_iter().fold(state, |state, towards| {
+                let neighbour = region.block(step(pos, towards));
+                self.shapes
+                    .updated(region, pos, state, towards, neighbour, connect)
+            });
+            if new != state {
+                region.set_block(pos, new, CLIENTS | KNOWN_SHAPE);
+            }
+        }
+    }
+}
+
+fn step(pos: [i32; 3], towards: usize) -> [i32; 3] {
+    [0, 1, 2].map(|i| pos[i] + STEPS[towards][i])
+}
+
+fn is_source(state: BlockState) -> bool {
+    state.fluid_amount() == 8 && !state.fluid_falling()
+}
+
+/// Whether water can be put in it (`LiquidBlockContainer` of a waterlogged block).
+fn holds_water(state: BlockState) -> bool {
+    state.with_property("waterlogged", "true").is_some()
+        && !state.properties().any(|p| p == ("type", "double"))
+}
+
+/// `placeLiquid`: a source of water waterlogs what holds it.
+fn fill(region: &mut Region<'_>, pos: [i32; 3], from: BlockState) {
+    let water = is_source(from) && from.fluid() == Fluid::WATER;
+    let state = region.block(pos);
+    if let Some(filled) = state.with_property("waterlogged", "true").filter(|_| water)
+        && filled != state
+    {
+        region.set_block(pos, filled, 3);
+        region.schedule_fluid_tick(pos, Fluid::WATER);
+    }
+}
+
+/// The blocks which were placed where there was no source take one from a neighbour which
+/// has one the template did not bring, until none takes one any more.
+fn flow(region: &mut Region<'_>, locked: &[[i32; 3]], mut dry: Vec<[i32; 3]>) {
+    let mut filled = true;
+    while filled && !dry.is_empty() {
+        filled = false;
+        dry.retain(|&pos| {
+            let mut from = region.block(pos);
+            for towards in SOURCES {
+                if is_source(from) {
+                    break;
+                }
+                let next = step(pos, towards);
+                let neighbour = region.block(next);
+                if is_source(neighbour) && !locked.contains(&next) {
+                    from = neighbour;
+                }
+            }
+            let takes = is_source(from) && holds_water(region.block(pos));
+            if takes {
+                fill(region, pos, from);
+                filled = true;
+            }
+            !takes
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use blazerod_world::{ChunkPos, chunk::Chunk, section::Section};
+
+    use super::*;
+    use crate::region::ProtoChunk;
+
+    /// Those of a chest of any kind, whose list is vanilla's.
+    #[test]
+    fn a_container_draws_the_seed_of_its_loot() {
+        let loot = |name| {
+            let block = Block::from_name(name).unwrap();
+            block.default_state().loot_container()
+        };
+        for name in [
+            "minecraft:chest",
+            "minecraft:trapped_chest",
+            "minecraft:copper_chest",
+            "minecraft:waxed_oxidized_copper_chest",
+            "minecraft:barrel",
+            "minecraft:shulker_box",
+            "minecraft:decorated_pot",
+            "minecraft:crafter",
+        ] {
+            assert!(loot(name), "{name}");
+        }
+        for name in [
+            "minecraft:ender_chest",
+            "minecraft:furnace",
+            "minecraft:stone",
+        ] {
+            assert!(!loot(name), "{name}");
+        }
+    }
+
+    fn air_chunk(i: usize) -> ProtoChunk {
+        let air = Block::AIR.default_state().id();
+        let sections = (0..4).map(|_| Arc::new(Section::new(air, 1)));
+        let pos = ChunkPos {
+            x: i as i32 % 3 - 1,
+            z: i as i32 / 3 - 1,
+        };
+        ProtoChunk::new(Chunk::new(pos, 0, sections.collect()))
+    }
+
+    /// Water goes from block to block, however far from its source they are listed, but
+    /// not out of a source the template brought, and into no double slab.
+    #[test]
+    fn water_flows_from_block_to_block_but_not_from_what_was_placed() {
+        let fence = Block::OAK_FENCE.default_state();
+        let slab = Block::OAK_SLAB.default_state();
+        let double = slab.with_property("type", "double").unwrap();
+        let mut chunks = std::array::from_fn(air_chunk);
+        let mut region = Region::new(&mut chunks);
+        let row: Vec<[i32; 3]> = (1..6).map(|x| [x, 10, 1]).collect();
+        for &pos in &row {
+            region.set_block(pos, fence, 2);
+        }
+        region.set_block(row[4], double, 2);
+        let source = [0, 10, 1];
+        region.set_block(source, Block::WATER.default_state(), 2);
+        let wet = |region: &Region<'_>, pos| {
+            let state = region.block(pos);
+            state.properties().any(|p| p == ("waterlogged", "true"))
+        };
+        let backwards: Vec<_> = row.iter().rev().copied().collect();
+        flow(&mut region, &[source], backwards.clone());
+        assert!(row.iter().all(|&pos| !wet(&region, pos)));
+        // Falling water is no source: nothing takes it, nor is waterlogged by it.
+        let falling = Block::WATER.default_state();
+        let falling = falling.with_property("level", "8").unwrap();
+        let [beside, under] = [[1, 10, 3], [1, 10, 5]];
+        region.set_block([0, 10, 3], falling, 2);
+        for pos in [beside, under] {
+            region.set_block(pos, fence, 2);
+        }
+        flow(&mut region, &[], vec![beside]);
+        fill(&mut region, under, falling);
+        assert!(!wet(&region, beside) && !wet(&region, under));
+        flow(&mut region, &[], backwards);
+        let got: Vec<bool> = row.iter().map(|&pos| wet(&region, pos)).collect();
+        assert_eq!(got, [true, true, true, true, false]);
+    }
+}

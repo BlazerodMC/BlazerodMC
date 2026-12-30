@@ -16,6 +16,7 @@ mod dungeon;
 mod freeze;
 mod geode;
 mod lake;
+mod large_speleothem;
 mod magma;
 mod multiface;
 mod order;
@@ -27,6 +28,7 @@ mod predicate;
 mod roots;
 mod select;
 mod shape;
+pub(crate) use shape::{Shapes, Voxels};
 mod speleothem;
 mod spring;
 mod state;
@@ -160,6 +162,7 @@ pub enum Kind {
     Coral(coral::Coral),
     Speleothem(Box<speleothem::Single>),
     SpeleothemCluster(Box<speleothem::Cluster>),
+    LargeSpeleothem(Box<large_speleothem::LargeSpeleothem>),
     UnderwaterMagma(magma::Magma),
     Multiface(Box<multiface::Multiface>),
     Selector(select::Selector),
@@ -196,6 +199,7 @@ impl Kind {
             Self::Coral(coral) => coral.place(region, random, origin),
             Self::Speleothem(column) => column.place(region, random, origin),
             Self::SpeleothemCluster(cluster) => cluster.place(region, random, origin),
+            Self::LargeSpeleothem(cones) => cones.place(region, random, origin),
             Self::UnderwaterMagma(magma) => magma.place(region, random, origin),
             Self::Multiface(growth) => growth.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
@@ -233,6 +237,7 @@ impl Kind {
             // Its patch and its column of two.
             Self::Speleothem(_) => 16,
             Self::SpeleothemCluster(cluster) => cluster.cost(),
+            Self::LargeSpeleothem(cones) => cones.cost(),
             Self::UnderwaterMagma(magma) => magma.cost(),
             Self::Multiface(_) => multiface::COST,
             Self::Selector(selector) => selector.cost(),
@@ -316,6 +321,9 @@ impl Kind {
             "minecraft:speleothem_cluster" => {
                 Self::SpeleothemCluster(Box::new(speleothem::Cluster::from_json(json)?))
             }
+            "minecraft:large_speleothem" => Self::LargeSpeleothem(Box::new(
+                large_speleothem::LargeSpeleothem::from_json(json)?,
+            )),
             "minecraft:lake" => Self::Lake(Box::new(lake::Lake::from_json(json, loader)?)),
             "minecraft:spring_feature" => {
                 Self::Spring(Box::new(spring::Spring::from_json(json, loader)?))

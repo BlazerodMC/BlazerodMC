@@ -74,7 +74,7 @@
 | GEN-0070 | `huge_red_mushroom` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0071 | `iceberg` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0072 | `lake` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `lakes_match_vanilla` |
-| GEN-0073 | `large_speleothem` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0073 | `large_speleothem` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `large_speleothems_match_vanilla` |
 | GEN-0074 | `monster_room` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `monster_rooms_match_vanilla` |
 | GEN-0075 | `multiface_growth` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `multiface_growths_match_vanilla` |
 | GEN-0076 | `netherrack_replace_blobs` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
@@ -497,7 +497,7 @@
 | GEN-0493 | Jigsaw: pool aliases (direct, random, group) resolved from seed + position | world/level/levelgen/structure/pools/alias/PoolAliasLookup.java create | #210 | todo | | |
 | GEN-0494 | Pool elements (single, legacy_single, list, feature, empty) and projection | world/level/levelgen/structure/pools/StructurePoolElement.java place | #210 | todo | | |
 | GEN-0495 | Placement of a structure piece in the chunk: intersection, common reference position, afterPlace | world/level/levelgen/structure/StructureStart.java placeInChunk | #209 | todo | | |
-| GEN-0496 | Placement of NBT templates: random palette per position, mirror/rotation, processors, waterlogging, shape update | world/level/levelgen/structure/templatesystem/StructureTemplate.java placeInWorld | #210 | todo | | |
+| GEN-0496 | Placement of NBT templates: random palette per position, mirror/rotation, processors, waterlogging, shape update | world/level/levelgen/structure/templatesystem/StructureTemplate.java placeInWorld | #210 | wip | | `templates_are_placed_as_vanilla_places_them` (ignore processor alone; no entities) |
 | GEN-0497 | Structure processors (rules, rot, gravity, capped, protected, etc.) applied in order then finalization | world/level/levelgen/structure/templatesystem/StructureTemplate.java processBlockInfos | #210 | todo | | |
 | GEN-0498 | Loot table seed of chests and dispensers drawn from the placement random | world/level/levelgen/structure/StructurePiece.java createChest | #209 | todo | | |
 | GEN-0499 | Primitives of hard-coded pieces (oriented coordinates, boxes, columns, block rotation) | world/level/levelgen/structure/StructurePiece.java placeBlock | #209 | todo | | |

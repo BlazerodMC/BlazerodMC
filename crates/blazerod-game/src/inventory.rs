@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use crate::furnace::FurnaceKind;
 use blazerod_data::Item;
+use blazerod_data::synced::TAGS;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::ContainerSetContent;
@@ -405,5 +406,12 @@ mod clear;
 mod creative;
 mod menu;
 mod stack;
+/// Whether `item` is in the item tag `tag`.
+pub(crate) fn item_tagged(item: Item, tag: &str) -> bool {
+    let items = TAGS.iter().find(|t| t.registry == "minecraft:item");
+    let ids = items.and_then(|t| t.tags.iter().find(|t| t.0 == tag));
+    ids.is_some_and(|t| t.1.contains(&item.id()))
+}
+
 #[cfg(test)]
 mod tests;

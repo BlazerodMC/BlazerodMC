@@ -48,9 +48,9 @@
 | RED-0044 | Experimental orientation drawn at random when the source is unknown | world/level/redstone/Orientation.java random | #190 | todo | | |
 | RED-0045 | Strong and weak power through conductive blocks | world/level/SignalGetter.java getSignal | #188 | done | #782 | block::redstone::tests::circuits_as_in_vanilla |
 | RED-0046 | Maximum signal of the six neighbors | world/level/SignalGetter.java getBestNeighborSignal | #188 | done | #786 | block::redstone::tests::circuits_as_in_vanilla |
-| RED-0047 | Diodes: tick priorities according to orientation and state | world/level/block/DiodeBlock.java checkTickOnNeighbor | #188 | todo | | |
-| RED-0048 | Repeater: short pulse extended to its delay duration | world/level/block/DiodeBlock.java tick | #188 | todo | | |
-| RED-0049 | Locking a repeater from the side | world/level/block/RepeaterBlock.java isLocked | #189 | todo | | |
+| RED-0047 | Diodes: tick priorities according to orientation and state | world/level/block/DiodeBlock.java checkTickOnNeighbor | #188 | wip |  | block::redstone::tests::circuits_as_in_vanilla |
+| RED-0048 | Repeater: short pulse extended to its delay duration | world/level/block/DiodeBlock.java tick | #188 | done | #835 | block::redstone::tests::a_pulse_shorter_than_the_delay_comes_out_as_long_as_the_delay |
+| RED-0049 | Locking a repeater from the side | world/level/block/RepeaterBlock.java isLocked | #189 | wip |  | block::redstone::tests::a_powered_repeater_at_its_side_holds_a_repeater_as_it_is |
 | RED-0050 | Comparator: comparison and subtraction modes | world/level/block/ComparatorBlock.java calculateOutputSignal | #188 | todo | | |
 | RED-0051 | Comparator: analog signal reading through a block and item frames | world/level/block/ComparatorBlock.java getInputSignal | #188 | todo | | |
 | RED-0052 | Torch: 2-tick delay, burnout after 8 toggles in 60 ticks, recovery after 160 | world/level/block/RedstoneTorchBlock.java tick | #189 | done | #803 | block::redstone::tests::a_torch_remembers_its_toggles_for_sixty_ticks, block::redstone::tests::circuits_as_in_vanilla |
@@ -58,7 +58,7 @@
 | RED-0054 | Lamp: delayed turning off | world/level/block/RedstoneLampBlock.java tick | #189 | done | #782 | block::redstone::tests::a_lever_lights_a_lamp_which_goes_out_four_ticks_later |
 | RED-0055 | Copper bulb: toggles on rising edge | world/level/block/CopperBulbBlock.java checkAndFlip | #188 | todo | | |
 | RED-0056 | Buttons: duration per material, activation by arrows | world/level/block/ButtonBlock.java checkPressed | #188 | todo | | |
-| RED-0057 | Pressure plates: detection, hold, weighted signal | world/level/block/BasePressurePlateBlock.java checkPressed | #188 | todo | | |
+| RED-0057 | Pressure plates: detection, hold, weighted signal | world/level/block/BasePressurePlateBlock.java checkPressed | #188 | done | | game::plates::tests::a_player_presses_a_plate_which_comes_up_after_they_leave |
 | RED-0058 | Tripwire hooks and tripwires: arming the line and disarming | world/level/block/TripWireHookBlock.java calculateState | #189 | todo | | |
 | RED-0059 | Daylight detector: sun angle and inverted mode | world/level/block/DaylightDetectorBlock.java updateSignalStrength | #188 | todo | | |
 | RED-0060 | Target: power according to impact accuracy, duration according to the projectile | world/level/block/TargetBlock.java updateRedstoneOutput | #189 | todo | | |

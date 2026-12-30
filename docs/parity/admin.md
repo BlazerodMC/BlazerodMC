@@ -286,8 +286,8 @@
 | ADM-0282 | `/seed` command | reports/commands.json | #255 | done | #638 | `game::commands::tests::the_seed_can_be_copied_and_hardcore_stays_hard`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0283 | `/setblock` command | reports/commands.json | #255 | wip | | `game::commands::setblock::tests::a_block_is_written_where_it_was_asked_for`, `game::commands::setblock::tests::a_block_takes_its_shape_from_those_around_and_keeps_what_was_given`, `command::block::tests::blocks_are_read_and_completed_as_vanilla_does` (lacks: the data of a block entity, in braces, is refused) |
 | ADM-0284 | `/setidletimeout` command | reports/commands.json | #255 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
-| ADM-0285 | `/setworldspawn` command | reports/commands.json | #255 | todo | | |
-| ADM-0286 | `/spawnpoint` command | reports/commands.json | #255 | todo | | |
+| ADM-0285 | `/setworldspawn` command | reports/commands.json | #255 | wip | | `game::commands::spawn::tests::every_player_is_told_of_a_new_world_spawn_once`, `players::tests::admin::a_new_world_spawn_is_where_the_next_player_begins_and_is_saved` (lacks: a world spawn outside the world border is not moved to the border's center) |
+| ADM-0286 | `/spawnpoint` command | reports/commands.json | #255 | done | | `game::commands::spawn::tests::a_point_is_set_where_asked_and_holds_without_a_bed` |
 | ADM-0287 | `/spectate` command | reports/commands.json | #255 | todo | | |
 | ADM-0288 | `/spreadplayers` command | reports/commands.json | #255 | todo | | |
 | ADM-0289 | `/stop` command | reports/commands.json | #255 | done | #638 | `game::commands::tests::say_and_stop_reach_who_vanilla_sends_them_to`, `game::commands::tests::the_packets_are_those_of_vanilla` |

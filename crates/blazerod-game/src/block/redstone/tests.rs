@@ -34,7 +34,7 @@ impl Circuit {
 
     /// A right click which needs nothing in hand.
     fn click(&mut self, pos: [i32; 3]) {
-        if self.chunks.toggle_wire(pos) {
+        if self.chunks.use_redstone(pos) {
         } else if let Some(used) = used(self.state(pos), 0.0) {
             self.chunks.write_used(pos, &used);
         }
@@ -343,7 +343,7 @@ fn a_torch_about_to_tick_asks_for_no_other_tick() {
 }
 
 /// The blocks of the random circuits, wire twice as often as the others.
-const BLOCKS: [Block; 12] = [
+const BLOCKS: [Block; 17] = [
     Block::REDSTONE_TORCH,
     Block::REDSTONE_WALL_TORCH,
     Block::REDSTONE_WIRE,
@@ -356,6 +356,11 @@ const BLOCKS: [Block; 12] = [
     Block::REDSTONE_LAMP,
     Block::OAK_TRAPDOOR,
     Block::OAK_FENCE_GATE,
+    Block::STONE_PRESSURE_PLATE,
+    Block::LIGHT_WEIGHTED_PRESSURE_PLATE,
+    Block::REPEATER,
+    Block::REPEATER,
+    Block::REPEATER,
 ];
 
 /// The states of `block` out of water, which is not part of these circuits.
@@ -451,14 +456,14 @@ fn case(seed: u64) -> String {
 fn circuits_as_in_vanilla() {
     let lines: Vec<String> = (0..2000).map(case).collect();
     let digests = [
-        0x00c7_e2ba_f8cf_0a2d,
-        0xd279_c9bb_63ba_6ce4,
-        0x1300_f9bb_b288_e593,
-        0x814c_053a_e89c_3536,
-        0x2902_0557_6a03_bebe,
-        0x2e51_eae6_4634_8db5,
-        0x0abd_f388_30b3_10e2,
-        0x3a44_7699_e0e1_7675,
+        0x4379_7786_6338_4e83,
+        0xead1_dfa4_1c75_a8f6,
+        0x86c3_0729_4731_6e39,
+        0x23d6_8754_574a_942c,
+        0xd792_e083_30a4_91ff,
+        0xa347_cb59_09a2_5ed2,
+        0x4399_8964_075d_3b89,
+        0xaa39_21c3_dea2_4770,
     ];
     cases::check("redstone_circuits", &lines, 250, &digests);
 }
@@ -654,4 +659,149 @@ fn a_write_which_left_the_neighbours_to_do_tells_them_the_block_which_is_there_n
     circuit.chunks.change_block(pos, new, UPDATE_CLIENTS);
     circuit.chunks.update_neighbors_on_set(pos, redstone);
     assert_eq!(opened(&circuit, door), (true, true));
+}
+
+/// Where the repeater of these tests is; it looks west and gives east, to [`LAMP_AT`].
+const REPEATER_AT: [i32; 3] = [0, 64, 0];
+const INPUT_AT: [i32; 3] = [-1, 64, 0];
+
+fn repeater(facing: &str) -> BlockState {
+    state(Block::REPEATER, &[("facing", facing)])
+}
+
+fn repeater_with_lamp(delay: &str) -> Circuit {
+    let repeater = state(Block::REPEATER, &[("facing", "west"), ("delay", delay)]);
+    let wire = [2, 64, 0];
+    Circuit::new(&[
+        stone_under(REPEATER_AT),
+        stone_under(wire),
+        (REPEATER_AT, repeater),
+        (LAMP_AT, Block::REDSTONE_LAMP.default_state()),
+    ])
+}
+
+fn on(circuit: &Circuit, pos: [i32; 3]) -> bool {
+    circuit.state(pos).get(properties::POWERED) == Some(true)
+}
+
+#[test]
+fn a_repeater_follows_after_two_ticks_for_each_step_of_its_delay() {
+    for delay in 1..=4 {
+        let mut circuit = repeater_with_lamp(&delay.to_string());
+        for (input, lit) in [(Block::REDSTONE_BLOCK, true), (Block::AIR, false)] {
+            circuit.set(INPUT_AT, input.default_state());
+            run(&mut circuit, delay * 2 - 1);
+            assert_eq!(on(&circuit, REPEATER_AT), !lit, "delay {delay}");
+            run(&mut circuit, 1);
+            assert_eq!(on(&circuit, REPEATER_AT), lit, "delay {delay}");
+            // The lamp beside lights at once and goes out four ticks later.
+            run(&mut circuit, if lit { 0 } else { 4 });
+            assert_eq!(circuit.lit(LAMP_AT), lit);
+        }
+    }
+}
+
+#[test]
+fn a_hand_turns_the_delay_round_its_four_steps() {
+    let mut circuit = repeater_with_lamp("1");
+    for delay in [2, 3, 4, 1] {
+        circuit.click(REPEATER_AT);
+        let state = circuit.state(REPEATER_AT);
+        assert_eq!(state.get(properties::DELAY), Some(delay));
+    }
+}
+
+#[test]
+fn a_pulse_shorter_than_the_delay_comes_out_as_long_as_the_delay() {
+    let mut circuit = repeater_with_lamp("4");
+    circuit.set(INPUT_AT, Block::REDSTONE_BLOCK.default_state());
+    run(&mut circuit, 1);
+    circuit.set(INPUT_AT, Block::AIR.default_state());
+    for tick in 2..=17 {
+        run(&mut circuit, 1);
+        let expected = (8..16).contains(&tick);
+        assert_eq!(on(&circuit, REPEATER_AT), expected, "tick {tick}");
+    }
+}
+
+#[test]
+fn a_powered_repeater_at_its_side_holds_a_repeater_as_it_is() {
+    let mut circuit = repeater_with_lamp("1");
+    let side = [0, 64, 1];
+    let feed = [0, 64, 2];
+    circuit.set(stone_under(side).0, Block::STONE.default_state());
+    circuit.set(side, repeater("south"));
+    circuit.set(feed, Block::REDSTONE_BLOCK.default_state());
+    run(&mut circuit, 2);
+    let locked = |c: &Circuit| c.state(REPEATER_AT).get(properties::LOCKED) == Some(true);
+    assert!(locked(&circuit));
+    circuit.set(INPUT_AT, Block::REDSTONE_BLOCK.default_state());
+    run(&mut circuit, 10);
+    assert!(!on(&circuit, REPEATER_AT), "held off");
+    circuit.set(feed, Block::AIR.default_state());
+    run(&mut circuit, 4);
+    assert!(!locked(&circuit) && on(&circuit, REPEATER_AT));
+}
+
+#[test]
+fn a_repeater_gives_fifteen_to_the_wire_ahead_and_nothing_behind() {
+    let mut circuit = repeater_with_lamp("1");
+    let ahead = [1, 64, 0];
+    let behind = [-2, 64, 0];
+    for pos in [ahead, INPUT_AT, behind] {
+        circuit.set(stone_under(pos).0, Block::STONE.default_state());
+    }
+    circuit.set(ahead, Block::REDSTONE_WIRE.default_state());
+    circuit.set(INPUT_AT, Block::REDSTONE_WIRE.default_state());
+    let power = |c: &Circuit, at| c.state(at).get(properties::POWER);
+    circuit.set(behind, Block::REDSTONE_BLOCK.default_state());
+    run(&mut circuit, 2);
+    assert_eq!(power(&circuit, ahead), Some(15));
+    assert_eq!(power(&circuit, INPUT_AT), Some(15));
+    circuit.set(behind, Block::AIR.default_state());
+    run(&mut circuit, 2);
+    assert_eq!(
+        (power(&circuit, ahead), power(&circuit, INPUT_AT)),
+        (Some(0), Some(0))
+    );
+}
+
+#[test]
+fn a_repeater_whose_support_goes_is_dropped() {
+    let mut circuit = repeater_with_lamp("1");
+    circuit.set(stone_under(REPEATER_AT).0, Block::AIR.default_state());
+    assert_eq!(circuit.state(REPEATER_AT).block(), Block::AIR);
+    assert_eq!(circuit.chunks.soaked.len(), 1);
+}
+
+/// `cargo test --release -p blazerod-game --lib cost_of_repeaters -- --ignored --nocapture`.
+///
+/// 1,024 repeaters fed together, all due in the same tick.
+#[test]
+#[ignore = "benchmark"]
+fn cost_of_repeaters() {
+    // Four floors of 16 by 16, in the chunks which tick.
+    let cells: Vec<[i32; 3]> = (0..1024)
+        .map(|at| [at % 16 * 2 - 16, 64 + at / 256 * 2, at / 16 % 16 - 8])
+        .collect();
+    let repeater = repeater("west");
+    let under = cells.iter().map(|&pos| stone_under(pos));
+    let placed: Vec<_> = under
+        .chain(cells.iter().map(|&pos| (pos, repeater)))
+        .collect();
+    let mut circuit = Circuit::new(&placed);
+    for input in [Block::REDSTONE_BLOCK, Block::AIR] {
+        let start = std::time::Instant::now();
+        for &[x, y, z] in &cells {
+            circuit.set([x - 1, y, z], input.default_state());
+        }
+        let writes = start.elapsed();
+        circuit.tick();
+        let start = std::time::Instant::now();
+        circuit.tick();
+        let tick = start.elapsed();
+        let wanted = input == Block::REDSTONE_BLOCK;
+        assert!(cells.iter().all(|&at| on(&circuit, at) == wanted));
+        println!("{input:?}: the inputs {writes:?}, the tick which follows {tick:?}");
+    }
 }

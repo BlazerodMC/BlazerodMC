@@ -84,6 +84,7 @@ mod movement;
 mod night;
 mod orbs;
 mod place;
+mod plates;
 mod posture;
 mod potions;
 mod precipitation;
@@ -92,6 +93,7 @@ mod random_ticks;
 mod rules;
 mod saplings;
 mod sleeping;
+mod thrown;
 mod traversal;
 
 mod visibility;
@@ -311,6 +313,8 @@ struct Playing {
     looses: Option<(bool, i32)>,
     /// The hand of a loaded crossbow just used, for [`Game::shoot_crossbow`].
     shoots: Option<bool>,
+    /// The hand of a snowball or an egg just thrown, for [`Game::throw_item`].
+    throws: Option<bool>,
     cooldowns: eating::Cooldowns,
     /// What the last input dropped, to be put in the world.
     tosses: Vec<drop::Toss>,
@@ -973,6 +977,7 @@ impl Game {
             stabbed: Default::default(),
             looses: None,
             shoots: None,
+            throws: None,
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
             known_movement: [0.0; 3],
@@ -1153,8 +1158,12 @@ impl Game {
         playing.send(&Clientbound::Commands(commands::tree_packet(level)));
     }
 
-    fn send_spawn_position(&self, playing: &mut Playing) {
-        let spawn = &self.rules.spawn;
+    /// Where the world begins, which `setworldspawn` changes.
+    pub fn world_spawn(&self) -> &Spawn {
+        &self.rules.spawn
+    }
+
+    fn send_spawn_position(spawn: &Spawn, playing: &mut Playing) {
         let [x, y, z] = spawn.pos;
         if let Ok(dimension) = Identifier::parse(&spawn.dimension) {
             playing.send(&Clientbound::SetDefaultSpawnPosition(
@@ -1216,7 +1225,7 @@ impl Game {
         let ids = 0..WORLD_CLOCK.registry.entries.len();
         let clocks = ids.map(|id| self.clock_state(id)).collect();
         playing.send(&self.set_time(clocks));
-        self.send_spawn_position(playing);
+        Self::send_spawn_position(&self.rules.spawn, playing);
         self.send_weather(playing);
         playing.send(&Clientbound::GameEvent(packets::GameEvent {
             event: GameEventKind::LevelChunksLoadStart,
@@ -1317,6 +1326,7 @@ impl Game {
         self.eat_at_once(id);
         self.loose_arrow(id);
         self.shoot_crossbow(id);
+        self.throw_item(id);
         if let Some(offhand) = bucket {
             let built = self.players.get(&id).map_or(0, Playing::built);
             self.use_bucket(id, offhand);
@@ -1403,6 +1413,7 @@ impl Game {
                 .tick(playing.player.game_mode == GameType::Creative);
         }
         self.tick_entities();
+        self.press_plates();
         self.tick_block_entities();
         for playing in self.players.values_mut() {
             let held = playing.player.changed_inventory();
