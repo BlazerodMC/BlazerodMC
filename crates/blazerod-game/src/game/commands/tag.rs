@@ -7,6 +7,7 @@ use blazerod_nbt::{JavaString, Tag};
 use blazerod_protocol::commands::EntityFlags;
 use blazerod_text::{Color, Text};
 
+use super::admin::count;
 use super::{Action, ConsoleOutput, Source, format_list};
 use crate::command::{ArgumentType, Tree, Value};
 use crate::game::Game;
@@ -118,7 +119,7 @@ impl Game {
                 .arg(name.to_owned())
                 .arg(i32::try_from(changed.len()).unwrap_or(i32::MAX)),
         };
-        self.succeed(source, said, true, output);
+        self.succeed(source, said, true, count(changed.len()), output);
     }
 
     /// Adds or removes `name` on `id`; whether that changed anything.
@@ -178,7 +179,7 @@ impl Game {
             }
             _ => said("multiple.success").arg(count).arg(tags).arg(shown),
         };
-        self.succeed(source, message, false, output);
+        self.succeed(source, message, false, tags, output);
     }
 }
 

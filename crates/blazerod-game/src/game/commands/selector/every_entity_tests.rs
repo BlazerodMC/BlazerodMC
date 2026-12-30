@@ -7,7 +7,9 @@ use crate::game::Game;
 use crate::game::movement::tests::{arrive, world};
 
 /// What `/summon` can make of each variant of `Entity`, and the name each is shown by.
-const KINDS: [(&str, &str); 14] = [
+const KINDS: [(&str, &str); 15] = [
+    // First: it is gone after two ticks, and a kill takes one.
+    ("lightning_bolt", "Lightning Bolt"),
     ("item", "Stone"),
     ("experience_orb", "Experience Orb"),
     ("cow", "Cow"),
@@ -26,6 +28,13 @@ const KINDS: [(&str, &str); 14] = [
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
     game.run_console(line, false).lines
+}
+
+/// A UUID as a command writes it.
+fn hyphened(uuid: u128) -> String {
+    let hex = format!("{uuid:032x}");
+    let [a, b, c, d, e] = [0..8, 8..12, 12..16, 16..20, 20..32].map(|at| &hex[at]);
+    format!("{a}-{b}-{c}-{d}-{e}")
 }
 
 fn told(key: &str, args: &[&str]) -> Vec<String> {
@@ -68,6 +77,8 @@ fn every_kind_is_found_by_its_type_name_tag_and_distance() {
     let mut game = all();
     assert_eq!(count(&mut game, "@e[type=!player]"), KINDS.len());
     for (x, (kind, name)) in (2..).zip(KINDS) {
+        let uuid = hyphened(of(&mut game, kind).uuid());
+        assert_eq!(count(&mut game, &uuid), 1, "{kind}");
         let typed = format!("@e[type={kind}]");
         assert_eq!(count(&mut game, &typed), 1, "{typed}");
         let named = format!("@e[name=\"{name}\"]");
@@ -108,7 +119,7 @@ fn every_kind_is_teleported_turned_and_killed() {
             .find(|e| e.body().position[1] == -40.0);
         let turned = entity.expect(kind).rotation();
         let wanted = match kind {
-            "area_effect_cloud" | "falling_block" => [0.0, 0.0],
+            "area_effect_cloud" | "falling_block" | "lightning_bolt" => [0.0, 0.0],
             "experience_orb" => [0.0, 30.0],
             _ => [20.0, 30.0],
         };
@@ -198,12 +209,7 @@ fn players_stand_among_the_entities_in_the_order_they_came() {
 #[test]
 fn a_uuid_names_an_entity_until_it_is_gone() {
     let mut game = all();
-    let hex = format!("{:032x}", of(&mut game, "arrow").uuid());
-    let (a, rest) = hex.split_at(8);
-    let (b, rest) = rest.split_at(4);
-    let (c, rest) = rest.split_at(4);
-    let (d, e) = rest.split_at(4);
-    let uuid = format!("{a}-{b}-{c}-{d}-{e}");
+    let uuid = hyphened(of(&mut game, "arrow").uuid());
     let killed = run(&mut game, &format!("tag {uuid} add mine"));
     let wanted = told("commands.tag.add.success.single", &["mine", "Arrow"]);
     assert_eq!(killed, wanted);

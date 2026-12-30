@@ -2,6 +2,7 @@ use blazerod_data::{Block, EntityType, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_world::save::{Difficulty, GameType};
+use blazerod_worldgen::random::LegacyRandom;
 
 use crate::bolt::Bolt;
 use crate::collision::BlockView;
@@ -10,6 +11,7 @@ use crate::game::Game;
 use crate::game::breaking::tests::hold;
 use crate::game::movement::tests::{FLOOR, advance, packets, world};
 use crate::inventory::{Slot, Stack};
+use crate::mob::Mob;
 
 fn bolts(game: &Game) -> usize {
     let bolts: Of<'_, Bolt> = game.entities.store.of();
@@ -48,9 +50,11 @@ fn a_bolt_is_seen_harms_those_around_and_goes() {
     game.run_console(&format!("summon cow 1.5 {} 3.5", at[1]), true);
     let cow = game.mobs().iter().next().unwrap().id;
     let whole = game.mobs().get(cow).unwrap().health;
-    let mut seen = 0;
+    let (mut seen, mut least) = (0, 20.0_f32);
     for _ in 0..80 {
         advance(&mut game, &[]);
+        // It heals between the strikes, or does not.
+        least = least.min(game.players[&id].player.health);
         seen += packets(&mut game, id)
             .into_iter()
             .filter(|packet| {
@@ -61,7 +65,7 @@ fn a_bolt_is_seen_harms_those_around_and_goes() {
     }
     assert_eq!((seen, bolts(&game)), (1, 0));
     // Five, and what it burns after that.
-    assert!(game.players[&id].player.health <= 15.0);
+    assert!(least <= 15.0);
     assert!(
         game.mobs()
             .get(cow)
@@ -129,12 +133,9 @@ fn channeling_calls_a_bolt_on_who_is_hurt_under_the_sky_in_a_thunderstorm() {
     ];
     for (thundering, channeling, roofed, called) in cases {
         let (mut game, id) = storm(thundering);
-        let y = game.players[&id].player.position[1] as i32;
         if roofed == 1 {
-            game.run_console(&format!("setblock 0 {} 0 stone", y + 3), true);
-            for _ in 0..5 {
-                advance(&mut game, &[]);
-            }
+            // In the ground, where no light of the sky comes.
+            game.players.get_mut(&id).unwrap().player.position[1] = FLOOR - 3.0;
         }
         let trident = trident(&mut game, id, channeling);
         game.channel_into_body(&trident, id);
@@ -168,4 +169,65 @@ fn channeling_calls_a_bolt_on_a_lightning_rod_alone() {
         matches!(packet, Clientbound::Sound(heard) if heard.sound.registered() == Some(sound))
     });
     assert!(heard);
+}
+
+/// `thunderHit`: a tick more of fire, and eight seconds for whom that brings to none.
+#[test]
+fn a_creature_struck_may_catch_fire() {
+    let (mut game, id) = struck(Difficulty::Easy, 2.0);
+    let at = game.players[&id].player.position;
+    game.run_console(&format!("summon cow 1.5 {} 3.5", at[1]), true);
+    let cow = game.mobs().iter().next().unwrap().id;
+    game.entities.store.get_mut::<Mob>(cow).unwrap().fire = -1;
+    advance(&mut game, &[]);
+    let burns = game.mobs().get(cow).unwrap().fire;
+    assert!(burns > 100, "{burns}");
+}
+
+/// The box reaches 9 above the spot and 3 below it; a spectator is not in it.
+#[test]
+fn whom_a_bolt_strikes_above_and_below_and_how_they_burn() {
+    let cases = [
+        (FLOOR + 7.0, GameType::Survival, true),
+        (FLOOR, GameType::Spectator, false),
+    ];
+    for (height, mode, struck_too) in cases {
+        let (mut game, id) = struck(Difficulty::Easy, 0.0);
+        let playing = game.players.get_mut(&id).unwrap();
+        playing.player.position[1] = height;
+        playing.player.game_mode = mode;
+        playing.player.fire_ticks = -1;
+        advance(&mut game, &[]);
+        let playing = &game.players[&id];
+        assert_eq!(playing.player.fire_ticks > 100, struck_too, "{height}");
+        assert_eq!(playing.player.health < 20.0, struck_too, "{height}");
+    }
+    // A bolt overhead reaches down to who stands under it.
+    let (mut game, id) = struck(Difficulty::Easy, 40.0);
+    let above = format!("summon lightning_bolt 0.5 {} 0.5", FLOOR + 4.0);
+    game.run_console(&above, true);
+    advance(&mut game, &[]);
+    assert!(game.players[&id].player.health < 20.0);
+}
+
+/// The first flash lights around its spot too, and strikes for two ticks.
+#[test]
+fn the_first_flash_strikes_twice_and_lights_around() {
+    let mut random = LegacyRandom::new(1);
+    let mut bolt = Bolt::new(1, 1, [0.0; 3]);
+    for tick in 0..2 {
+        bolt.tick(&mut random);
+        assert!(bolt.strikes, "{tick}");
+    }
+
+    let (mut game, _) = struck(Difficulty::Normal, 40.0);
+    for x in 0..10 {
+        let at = format!("summon lightning_bolt {}.5 {FLOOR} 8.5", x * 4 - 20);
+        game.run_console(&at, true);
+    }
+    advance(&mut game, &[]);
+    let lit: usize = (0..10)
+        .map(|x| fires(&game, [x * 4 - 20, FLOOR as i32, 8]))
+        .sum();
+    assert!(lit > 10, "{lit}");
 }

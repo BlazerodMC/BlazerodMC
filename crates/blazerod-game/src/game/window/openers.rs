@@ -29,6 +29,7 @@ pub(super) fn lid_sound(block: Block, open: bool) -> Option<i32> {
     let material = match block.class() {
         "BarrelBlock" => "barrel",
         "EnderChestBlock" => "ender_chest",
+        "ShulkerBoxBlock" => "shulker_box",
         "CopperChestBlock" | "WeatheringCopperChestBlock" => {
             if block.name().contains("oxidized") {
                 "copper_chest_oxidized"
@@ -153,7 +154,10 @@ impl Game {
     }
 
     fn schedule_recheck(&mut self, [x, y, z]: [i32; 3]) {
-        if let Some(state) = self.chunks.block_state(x, y, z) {
+        // A shulker box has no tick of its own to count them again.
+        if let Some(state) = self.chunks.block_state(x, y, z)
+            && state.block().class() != "ShulkerBoxBlock"
+        {
             self.chunks
                 .schedule_tick([x, y, z], state.block(), RECHECK, 0);
         }

@@ -3,6 +3,7 @@ use blazerod_data::Item;
 use blazerod_nbt::Tag;
 
 use super::*;
+use crate::bolt::Bolt;
 use crate::game::tests::{advance, game, join};
 use crate::inventory::Stack;
 
@@ -223,4 +224,28 @@ fn a_chunk_is_written_section_by_section_then_by_arrival() {
     let expected: Vec<Compound> = [3, 0, 1, 2, 4, 5].into_iter().map(saved).collect();
     game.save_entities();
     assert_eq!(writes(&mut game), [(HERE, expected, true)]);
+}
+
+/// Vanilla's type is `noSave`: one in a file strikes, and none is ever written.
+#[test]
+fn a_lightning_bolt_is_read_but_never_written() {
+    let mut game = read_game();
+    game.follow_entities(&[(HERE, false)]);
+    writes(&mut game);
+    let mut bolt = Compound::new();
+    bolt.insert("id", Tag::String("minecraft:lightning_bolt".into()));
+    let at = [0.5, -60.0, 0.5].map(Tag::Double).to_vec();
+    bolt.insert("Pos", Tag::List(at));
+    read_again(&mut game, HERE, vec![bolt]);
+    let bolts = |game: &Game| game.entities.store.of::<Bolt>().len();
+    assert_eq!(bolts(&game), 1);
+    game.save_entities();
+    for (_, entities, _) in writes(&mut game) {
+        assert_eq!(entities, []);
+    }
+    game.release_entities();
+    for (_, entities, _) in writes(&mut game) {
+        assert_eq!(entities, []);
+    }
+    assert_eq!(bolts(&game), 0);
 }
