@@ -30,6 +30,7 @@ use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::Follower;
 use crate::game::mobs::biome_tagged;
+use crate::player::attribute as value_of;
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
 const GRAVITY: f64 = 0.08;
@@ -349,9 +350,15 @@ impl Mob {
         self.species.size[usize::from(self.baby())][2].into()
     }
 
+    /// `getMaxHealth`, as its attributes make it.
+    pub(crate) fn max_health(&self) -> f32 {
+        let range = (self.species.max_health, 1.0, 1024.0);
+        value_of(self.attributes(), "minecraft:max_health", range) as f32
+    }
+
     /// Set through this, whoever sets it: what players see of it follows.
     pub(crate) fn set_health(&mut self, health: f32) {
-        let health = health.clamp(0.0, self.species.max_health as f32);
+        let health = health.clamp(0.0, self.max_health());
         self.dirty |= health != self.health;
         self.health = health;
     }

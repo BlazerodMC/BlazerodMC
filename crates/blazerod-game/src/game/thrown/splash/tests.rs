@@ -494,3 +494,21 @@ fn the_health_of_a_creature_stays_within_its_bounds_and_the_dead_do_not_heal() {
     mob.heal(4.0);
     assert!(mob.dead() && mob.health == 0.0);
 }
+
+/// A creature whose attributes raise its maximum keeps its health above its species'.
+#[test]
+fn the_maximum_of_a_creature_is_that_of_its_attributes() {
+    let (mut game, _, _) = pair(GameType::Survival, 9.0);
+    let line = format!(
+        "summon cow -0.5 {FLOOR} 0.5 {{NoAI:1b,Health:30f,attributes:[{{id:\"minecraft:max_health\",base:40d}}]}}"
+    );
+    game.run_console(&line, true);
+    advance(&mut game, &[]);
+    let id = game.mobs().iter().next().unwrap().id;
+    let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+    assert_eq!(mob.health, 30.0);
+    mob.set_health(mob.health - 1.0);
+    assert_eq!(mob.health, 29.0);
+    mob.heal(100.0);
+    assert_eq!(mob.health, 40.0);
+}
