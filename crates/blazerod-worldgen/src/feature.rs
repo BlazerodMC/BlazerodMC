@@ -55,6 +55,7 @@ const MAX_FEATURE_WORK: u64 = 1 << 30;
 // worker for ever or fill its memory.
 pub use decorate::TooMuchWork;
 pub use survival::can_attach_to;
+pub(crate) use survival::sturdy;
 
 /// Positions one placed feature may be built at in one chunk, counted as if every draw
 /// were the largest: vanilla's own reach 74,112 (`crimson_forest_vegetation`).
