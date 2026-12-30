@@ -402,50 +402,71 @@ fn the_packet_is_written_as_vanilla_writes_it() {
     assert_eq!(cases, 3);
 }
 
+/// A sea from the floor of the flat world up to the sea level, as far as the maps reach.
+fn flood(game: &mut Game) {
+    let water = Block::WATER.default_state();
+    for x in -176..176 {
+        for z in -176..176 {
+            for y in -60..=62 {
+                game.chunks.change_block([x, y, z], water, 0);
+            }
+        }
+    }
+}
+
 /// Run by hand on a quiet machine, in release.
 #[test]
 #[ignore = "a measure"]
 fn what_maps_cost_a_tick() {
-    let measure = |maps: i32, players: i32| {
-        let mut game = game_seeing(10);
+    let measure = |what: &str, maps: i32, players: i32, sea: bool| {
+        let mut game = game_seeing(12);
         let ids: Vec<i32> = (0..players)
-            .map(|n| arrive(&mut game, GameType::Survival, n as u128 + 1))
+            .map(|n| arrive(&mut game, GameType::Creative, n as u128 + 1))
             .collect();
         crate::game::movement::tests::advance(&mut game, &[]);
+        if sea {
+            flood(&mut game);
+        }
         for (n, &id) in ids.iter().enumerate() {
             let n = n as i32;
+            // Spread over a square of 80 blocks.
+            let position = &mut game.players.get_mut(&id).unwrap().player.position;
+            position[0] = f64::from(n % 10 * 8 - 40);
+            position[2] = f64::from(n / 10 * 8 - 40);
+            let slot = selected(&game, id);
             if n < maps {
-                let slot = selected(&game, id);
                 hold(&mut game, id, slot, Stack::plain(Item::MAP, 1));
                 use_hand(&mut game, id, false);
             } else {
-                let slot = selected(&game, id);
                 hold(&mut game, id, slot, map_of(n % maps));
             }
         }
-        for _ in 0..40 {
-            game.tick();
+        let mut worst_start = std::time::Duration::ZERO;
+        let mut times = Vec::new();
+        for step in 0..440 {
+            // Walking about, at the pace of a walk.
+            for &id in &ids {
+                let position = &mut game.players.get_mut(&id).unwrap().player.position;
+                position[0] += if step % 160 < 80 { 0.216 } else { -0.216 };
+                game.take_out(id);
+            }
+            let start = Instant::now();
+            game.tick_maps();
+            let took = start.elapsed();
+            if step < 40 {
+                worst_start = worst_start.max(took);
+            } else {
+                times.push(took);
+            }
         }
-        let mut times: Vec<_> = (0..400)
-            .map(|step| {
-                // Walking about.
-                for &id in &ids {
-                    let position = &mut game.players.get_mut(&id).unwrap().player.position;
-                    position[0] += if step % 80 < 40 { 0.2 } else { -0.2 };
-                    game.take_out(id);
-                }
-                let start = Instant::now();
-                game.tick_maps();
-                start.elapsed()
-            })
-            .collect();
         times.sort();
         println!(
-            "{players} players, {maps} maps: median {:?}, 99th {:?}",
+            "{what}: {players} players, {maps} maps: median {:?}, 99th {:?}, worst of the \
+             first 40 ticks {worst_start:?}",
             times[200], times[396]
         );
     };
-    measure(100, 100);
-    measure(1, 50);
-    measure(100, 100);
+    measure("land", 100, 100, false);
+    measure("sea", 100, 100, true);
+    measure("sea", 1, 50, true);
 }
