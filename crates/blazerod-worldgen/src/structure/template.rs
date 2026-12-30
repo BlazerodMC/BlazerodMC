@@ -606,7 +606,7 @@ mod tests {
         let template = by_name("minecraft:village/desert/houses/desert_farm_2").unwrap();
         let settings = Settings {
             mirror: Mirror::FrontBack,
-            rotation: Rotation::Quarter,
+            rotation: Rotation::Half,
             pivot: [0; 3],
             position: [100, 60, 200],
             ignored: &[],
@@ -619,14 +619,14 @@ mod tests {
             let found = settings.jigsaws(template, BoundingBox { min, max });
             found.collect::<Vec<_>>()
         };
-        // At 0, 1, 3 in the template, facing east: west once mirrored, north once turned.
-        let found = within([97, 61, 200], [97, 61, 200]);
+        // At 0, 1, 3 in the template, facing east: west once mirrored, east once turned half round.
+        let found = within([100, 61, 197], [100, 61, 197]);
         let [(pos, becomes)] = found[..] else {
             panic!("{found:?}");
         };
-        assert_eq!(pos, [97, 61, 200]);
+        assert_eq!(pos, [100, 61, 197]);
         assert_eq!(becomes.block(), Block::SMOOTH_SANDSTONE_STAIRS);
-        assert!(becomes.properties().any(|one| one == ("facing", "north")));
-        assert_eq!(within([98, 61, 200], [120, 70, 220]), []);
+        assert!(becomes.properties().any(|one| one == ("facing", "east")));
+        assert_eq!(within([101, 61, 197], [120, 70, 220]), []);
     }
 }
