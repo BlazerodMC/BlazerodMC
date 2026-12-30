@@ -39,9 +39,9 @@ const MAIN_SLOTS: usize = 36;
 const EQUIPMENT: [&str; 5] = ["feet", "legs", "chest", "head", "offhand"];
 /// The slots held here: those of the `Inventory`, then the crafting result and its 2 × 2 grid
 /// (`InventoryMenu.resultSlots` and `craftSlots`), then those of the crafting table that is open,
-/// with its 3 × 3 grid, then the results and inputs of the stonecutter, of the smithing table and
-/// of the loom. No file holds them.
-const ALL: usize = SLOTS + 25;
+/// with its 3 × 3 grid, then the results and inputs of the stonecutter, of the smithing table, of
+/// the loom and of the grindstone. No file holds them.
+const ALL: usize = SLOTS + 28;
 /// The off hand's `Inventory` slot.
 pub const OFFHAND: usize = 40;
 /// Size of the packet body beyond which components are removed from what is sent. Below the limit
@@ -61,7 +61,8 @@ pub enum Slot {
 pub struct Inventory {
     /// The `Inventory` slots, the crafting result (41) and grid (42 to 45), then those of the
     /// table (46, and 47 to 55), of the stonecutter (56 and 57) and of the smithing table (58,
-    /// and 59 to 61) and of the loom (62, and 63 to 65). While a chest or a barrel is open, its slots follow
+    /// and 59 to 61) of the loom (62, and 63 to 65) and of the grindstone (66, and
+    /// 67 and 68). While a chest or a barrel is open, its slots follow
     /// ([`Self::show_container`]).
     pub slots: Vec<Slot>,
     /// The stack held by the mouse. It is not a field of the file: before writing, it is put away
@@ -73,7 +74,7 @@ pub struct Inventory {
     /// What a click or a closing let go of other than by the player's hand: a crafted stack or a
     /// remainder with no room, to be dropped.
     pub(crate) thrown: Vec<Stack>,
-    /// A crafting table, a stonecutter, a smithing table or a loom is open: menu slots and clicks are those of its menu.
+    /// A crafting table, a stonecutter, a smithing table, a loom or a grindstone is open: menu slots and clicks are those of its menu.
     pub(crate) bench: Option<Bench>,
     /// The open container is a furnace: its three slots have their own rules.
     pub(crate) furnace: Option<FurnaceKind>,
@@ -209,6 +210,7 @@ impl Inventory {
             (Some(Bench::Table), _) => Some(10),
             (Some(Bench::Stonecutter(_)), _) => Some(2),
             (Some(Bench::Smithing { .. } | Bench::Loom(_)), _) => Some(4),
+            (Some(Bench::Grindstone { .. }), _) => Some(3),
             (None, 0) => None,
             (None, slots) => Some(slots),
         };
