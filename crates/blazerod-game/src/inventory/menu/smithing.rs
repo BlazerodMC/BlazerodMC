@@ -6,7 +6,7 @@ use std::sync::{Arc, Weak};
 use blazerod_data::recipes::{SMITHING, SmithingOutput, SmithingRecipe};
 use blazerod_data::{DataComponentType, Item, synced};
 use blazerod_nbt::{Compound, Tag};
-use blazerod_protocol::{Identifier, List, VarInt};
+use blazerod_protocol::Identifier;
 
 use super::super::stack::Kind;
 use super::crafting::{GRIDS, SMITHY};
@@ -19,13 +19,6 @@ pub(super) const RESULT: usize = 3;
 pub(super) const STORAGE: usize = 4;
 pub(super) const HOTBAR: usize = 31;
 pub(super) const SLOTS: usize = 40;
-
-/// The `recipe_property_set` of each input.
-const SETS: [&str; 3] = [
-    "minecraft:smithing_template",
-    "minecraft:smithing_base",
-    "minecraft:smithing_addition",
-];
 
 /// The last result built and what it came from: the same stacks give it again without copying
 /// the components of the base.
@@ -58,7 +51,7 @@ pub(super) fn index(menu: usize) -> Option<usize> {
     }
 }
 
-fn ingredients(recipe: &SmithingRecipe) -> [&'static [Item]; 3] {
+pub(super) fn ingredients(recipe: &SmithingRecipe) -> [&'static [Item]; 3] {
     [recipe.template, recipe.base, recipe.addition]
 }
 
@@ -66,19 +59,6 @@ fn ingredients(recipe: &SmithingRecipe) -> [&'static [Item]; 3] {
 pub(super) fn takes(place: usize, item: Item) -> bool {
     let has = |recipe| ingredients(recipe)[place].binary_search(&item).is_ok();
     SMITHING.iter().any(has)
-}
-
-/// The sets of accepted items, as the client gets them on entry.
-pub(crate) fn property_sets() -> List<(Identifier, List<VarInt>)> {
-    let sets = SETS.iter().enumerate().filter_map(|(place, name)| {
-        let items = SMITHING.iter().flat_map(|r| ingredients(r)[place]);
-        let mut ids: Vec<i32> = items.map(|item| item.id().into()).collect();
-        ids.sort_unstable();
-        ids.dedup();
-        let ids = List(ids.into_iter().map(VarInt).collect());
-        Some((Identifier::parse(name).ok()?, ids))
-    });
-    List(sets.collect())
 }
 
 /// The id of a `trim_material` a tag names.
@@ -240,29 +220,6 @@ mod tests {
 
     fn items() -> impl Iterator<Item = Item> {
         (0..u16::MAX).map_while(Item::from_id)
-    }
-
-    /// The three sets as vanilla's `RecipeManager` answers them over every item: their size and
-    /// the digest of their ids.
-    #[test]
-    fn the_sets_of_accepted_items_are_vanillas() {
-        let sets: Vec<(String, usize, u64)> = property_sets()
-            .0
-            .into_iter()
-            .map(|(name, ids)| {
-                let ids: Vec<String> = ids.0.iter().map(|id| id.0.to_string()).collect();
-                (name.as_str().to_owned(), ids.len(), fnv(&ids))
-            })
-            .collect();
-        let expected = [
-            ("minecraft:smithing_template", 19, 0x6d6a_6fe0_8cbb_18a2),
-            ("minecraft:smithing_base", 37, 0xa718_de9d_93ee_a44f),
-            ("minecraft:smithing_addition", 11, 0xce1e_7304_166b_4361),
-        ];
-        assert_eq!(
-            sets,
-            expected.map(|(name, size, hash)| (name.to_owned(), size, hash))
-        );
     }
 
     /// Every upgrade, and every trim of an iron chestplate, of bases worn by 3: the bytes of

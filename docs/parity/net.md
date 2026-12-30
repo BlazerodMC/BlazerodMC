@@ -190,7 +190,7 @@
 | NET-0186 | Clientbound play packet `update_advancements` | reports/packets.json | #51 | todo | | |
 | NET-0187 | Clientbound play packet `update_attributes` | reports/packets.json | #51 | done | #322 | `play_entity::entity_packets_match_vanilla` |
 | NET-0188 | Clientbound play packet `update_mob_effect` | reports/packets.json | #51 | todo | | |
-| NET-0189 | Clientbound play packet `update_recipes` | reports/packets.json | #52 | todo | | |
+| NET-0189 | Clientbound play packet `update_recipes` | reports/packets.json | #52 | done | #953 | `property_sets::the_sets_of_accepted_items_are_vanillas` |
 | NET-0190 | Clientbound play packet `update_tags` | reports/packets.json | #52 | done | #320 | `play::common_packets_use_play_ids` |
 | NET-0191 | Clientbound play packet `waypoint` | reports/packets.json | #52 | done | #322 | `play_entity::waypoints_match_vanilla` |
 | NET-0192 | Serverbound play packet `accept_teleportation` | reports/packets.json | #52 | done | #321 | `play_serverbound::serverbound_packets_match_vanilla` |
