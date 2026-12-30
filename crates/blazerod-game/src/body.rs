@@ -75,6 +75,14 @@ impl Body {
         self.height = height;
     }
 
+    pub(crate) fn half_width(&self) -> f64 {
+        self.half_width
+    }
+
+    pub(crate) fn height(&self) -> f64 {
+        self.height
+    }
+
     #[must_use]
     pub fn bounds(&self) -> Bounds {
         let [x, y, z] = self.position;

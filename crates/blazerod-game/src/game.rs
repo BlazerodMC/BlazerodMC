@@ -62,6 +62,7 @@ mod cow_bench;
 mod crossbow;
 mod damage;
 mod death;
+mod dispensers;
 mod drop;
 mod droppers;
 mod drops;
@@ -75,6 +76,7 @@ mod equipment;
 mod equipping;
 mod expel;
 mod experience;
+mod falling;
 mod fire;
 mod fluids;
 mod freezing;
@@ -119,6 +121,7 @@ pub use chat::{ChatKey, SignedChat};
 pub use commands::{
     Answer, CommandRules, ConsoleOutput, LocateJob, SaveAsked, Wanted, signable_argument,
 };
+pub(crate) use damage::after_armor;
 pub(crate) use entities::Tracked;
 pub use entity_files::EntityJob;
 use expel::Watch;
@@ -1470,6 +1473,7 @@ impl Game {
         self.tick_weather();
         self.tick_night();
         self.time += 1;
+        self.post_process_chunks();
         self.chunks.time = self.time;
         self.chunks.border = Some(self.border.edges());
         self.chunks.handling_tick = true;
@@ -1477,6 +1481,7 @@ impl Game {
         self.tick_fluids();
         // `chunkSource.tick`: the distance manager first, then the random ticks.
         self.follow_ticking_chunks();
+        self.populate_chunks();
         self.spawn_naturally();
         self.tick_random();
         self.tick_mining();

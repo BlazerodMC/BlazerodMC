@@ -1,7 +1,7 @@
 //! Droppers (`DropperBlock`): told to by a signal, one item of a slot drawn at random goes into
 //! the container in front of it, or out into the world.
 
-use blazerod_data::{Block, properties};
+use blazerod_data::{Block, BlockState, properties};
 
 use blazerod_worldgen::random::RandomSource;
 
@@ -23,19 +23,32 @@ impl Game {
     pub(super) fn tick_dropper(&mut self, pos: [i32; 3]) {
         let [x, y, z] = pos;
         let state = self.chunks.block_state(x, y, z);
-        let Some(state) = state.filter(|state| state.block() == Block::DROPPER) else {
+        let acting =
+            |state: &BlockState| matches!(state.block(), Block::DROPPER | Block::DISPENSER);
+        let Some(state) = state.filter(acting) else {
             return;
         };
         let Some(facing) = state.get(properties::FACING).map(Direction::of) else {
             return;
         };
+        if !self.draw_loot(pos) {
+            return;
+        }
         let Some((slot, stack)) = self.drawn_slot(pos) else {
             self.level_event(EMPTY_CLICK, pos, 0);
             return;
         };
+        if state.block() == Block::DISPENSER {
+            self.dispense(pos, facing, slot, &stack);
+            return;
+        }
         let one = stack.with_count(1);
         let target = facing.from(pos);
-        if let Some(reach) = self.reach(target, facing.opposite()) {
+        // One which waits for its map keeps what it was to be given.
+        let Ok(reach) = self.reach(target, facing.opposite()) else {
+            return;
+        };
+        if let Some(reach) = reach {
             let wakes = reach.block == Block::HOPPER && self.holds_nothing(target);
             if self.insert(reach, &one, 1) == 0 {
                 return;
@@ -45,9 +58,28 @@ impl Game {
             }
         } else {
             self.spit(pos, facing, one);
-            self.level_event(SMOKE, pos, number(facing));
-            self.level_event(CLICK, pos, 0);
+            self.clicked(pos, facing);
         }
+        self.take_drawn(pos, slot, &stack);
+    }
+
+    /// The puff of smoke and the click of one which acted.
+    pub(super) fn clicked(&mut self, pos: [i32; 3], facing: Direction) {
+        self.smoke(pos, facing);
+        self.level_event(CLICK, pos, 0);
+    }
+
+    pub(super) fn smoke(&mut self, pos: [i32; 3], facing: Direction) {
+        self.level_event(SMOKE, pos, number(facing));
+    }
+
+    /// The dry click of one which did nothing.
+    pub(super) fn failed(&mut self, pos: [i32; 3], facing: Direction) {
+        self.level_event(EMPTY_CLICK, pos, 0);
+        self.smoke(pos, facing);
+    }
+
+    pub(super) fn take_drawn(&mut self, pos: [i32; 3], slot: usize, stack: &Stack) {
         let left = match stack.count {
             1 => Slot::Empty,
             count => Slot::Stack(stack.with_count(count - 1)),
@@ -56,7 +88,7 @@ impl Game {
     }
 
     /// One of the slots which hold something, each as likely (`getRandomSlot`).
-    fn drawn_slot(&mut self, pos: [i32; 3]) -> Option<(usize, Stack)> {
+    pub(super) fn drawn_slot(&mut self, pos: [i32; 3]) -> Option<(usize, Stack)> {
         let held = self.chunks.container(pos)?;
         let mut drawn = None;
         let mut seen = 0;
@@ -71,8 +103,8 @@ impl Game {
         drawn.map(|(slot, stack)| (slot, stack.clone()))
     }
 
-    /// An item thrown out of the face of the dropper (`DefaultDispenseItemBehavior`).
-    fn spit(&mut self, pos: [i32; 3], facing: Direction, stack: Stack) {
+    /// An item thrown out of the face of the block (`DropItemDispenseBehavior`).
+    pub(super) fn spit(&mut self, pos: [i32; 3], facing: Direction, stack: Stack) {
         let step = facing.from([0; 3]).map(f64::from);
         let mut at = [0, 1, 2].map(|a| f64::from(pos[a]) + 0.5 + REACH * step[a]);
         at[1] -= if step[1] == 0.0 { 0.156_25 } else { 0.125 };

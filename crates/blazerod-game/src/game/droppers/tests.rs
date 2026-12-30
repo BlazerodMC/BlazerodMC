@@ -332,3 +332,88 @@ fn a_dropper_is_saved_and_compared_as_a_container() {
     );
     assert!(matches!(entity.get("Items"), Some(Tag::List(items)) if items.len() == 2));
 }
+
+const TABLE: &str = "minecraft:chests/desert_pyramid";
+
+/// Makes the container at `at` one whose loot is not drawn yet.
+fn with_table(game: &mut Game, at: [i32; 3], block: Block) {
+    let kind = crate::container::kind(block).expect("container");
+    let mut entity = crate::container::entity(kind, at);
+    entity.insert("LootTable", Tag::String(TABLE.into()));
+    entity.insert("LootTableSeed", Tag::Long(7));
+    game.chunks.keep_block_entity(at, entity);
+}
+
+fn awaits(game: &Game, at: [i32; 3]) -> bool {
+    let entity = game.chunks.block_entity(at).expect("entry");
+    entity.get("LootTable").is_some()
+}
+
+fn total(game: &mut Game, at: [i32; 3]) -> i32 {
+    holds(game, at).iter().map(|&(.., count)| count).sum()
+}
+
+/// What the table gives by itself.
+fn drawn() -> i32 {
+    let (mut game, _) = world(GameType::Spectator, &[]);
+    put(&mut game, EAST, Block::CHEST);
+    with_table(&mut game, EAST, Block::CHEST);
+    let [x, y, z] = EAST;
+    game.unpack_loot(BlockPos { x, y, z }, None);
+    let drawn = total(&mut game, EAST);
+    assert!(drawn > 0);
+    drawn
+}
+
+#[test]
+fn a_dropper_draws_the_loot_of_the_chest_it_feeds() {
+    let drawn = drawn();
+    let mut game = dropper("east");
+    put(&mut game, EAST, Block::CHEST);
+    with_table(&mut game, EAST, Block::CHEST);
+    game.tick_dropper(AT);
+    assert!(!awaits(&game, EAST));
+    assert_eq!(total(&mut game, EAST), drawn + 1);
+    assert_eq!(game.items().iter().count(), 0);
+}
+
+#[test]
+fn a_dropper_draws_the_loot_of_both_halves_of_a_double_chest() {
+    let mut game = dropper("east");
+    let other = [EAST[0], EAST[1], EAST[2] + 1];
+    let half = |kind: &str| {
+        let state = facing(Block::CHEST, "west");
+        state.with_property("type", kind).expect("type")
+    };
+    // Facing west, the right half has its other half to the south.
+    set(&mut game, EAST, half("right"));
+    set(&mut game, other, half("left"));
+    with_table(&mut game, EAST, Block::CHEST);
+    with_table(&mut game, other, Block::CHEST);
+    game.tick_dropper(AT);
+    assert!(!awaits(&game, EAST) && !awaits(&game, other));
+}
+
+#[test]
+fn a_dropper_with_loot_of_its_own_draws_it_to_act() {
+    let mut game = world(GameType::Spectator, &[]).0;
+    set(&mut game, AT, facing(Block::DROPPER, "east"));
+    with_table(&mut game, AT, Block::DROPPER);
+    game.tick_dropper(AT);
+    assert!(!awaits(&game, AT));
+    assert_eq!(game.items().iter().count(), 1);
+}
+
+#[test]
+fn a_hopper_draws_the_loot_of_the_chest_above_and_of_the_one_it_faces() {
+    let mut game = world(GameType::Spectator, &[]).0;
+    let above = [AT[0], AT[1] + 1, AT[2]];
+    set(&mut game, AT, facing(Block::HOPPER, "east"));
+    put(&mut game, above, Block::CHEST);
+    put(&mut game, EAST, Block::CHEST);
+    with_table(&mut game, above, Block::CHEST);
+    with_table(&mut game, EAST, Block::CHEST);
+    fill(&mut game, AT, 0, Item::STONE, 1);
+    ticks(&mut game, 1);
+    assert!(!awaits(&game, above) && !awaits(&game, EAST));
+}

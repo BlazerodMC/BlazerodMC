@@ -533,6 +533,8 @@ pub struct ItemDefaults {
     pub damage_on_hurt: bool,
     /// `swappable` of `equippable`.
     pub swappable: bool,
+    /// `dispense_behavior`: the list of what a dispenser does with one.
+    pub dispense: Option<&'static str>,
     /// The `equip_sound` of `equippable`.
     pub equip_sound: Option<&'static str>,
     /// The `items` of `repairable`, what repairs it at an anvil: a `#` tag or an item.

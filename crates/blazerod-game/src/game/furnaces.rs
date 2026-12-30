@@ -51,6 +51,7 @@ impl Game {
             self.show_to_viewers([Some(at), None], None);
         }
         // Vanilla ticks hoppers from the same list as furnaces; here they go after.
+        self.draw_compared_loot();
         self.tick_hoppers();
         self.send_container_data();
     }

@@ -1,0 +1,164 @@
+//! Dispensers (`DispenserBlock`): what they do with the item of a slot drawn at random is named
+//! by the item. Here they throw it, shoot it, put it on a player, drop it, or use it as a tool
+//! ([`tools`]). What places or summons is not done yet: the item stays.
+
+use blazerod_data::SoundEvent;
+use blazerod_world::save::GameType;
+
+use super::Game;
+use super::equipping::dispensed_slot;
+use super::place::BLOCKS_SOURCE;
+use crate::arrow::{Arrow, Pickup, spread};
+use crate::block::Direction;
+use crate::collision::Bounds;
+use crate::inventory::{Slot, Stack};
+use crate::thrown::{Thrown, kind_of};
+
+/// `power` and `uncertainty` of the two lists which shoot.
+const PLAIN_SHOT: (f32, f32) = (1.1, 6.0);
+const POTION_SHOT: (f32, f32) = (1.375, 3.0);
+/// Where the projectile starts: this far towards the face, then this much higher.
+const MUZZLE: f64 = 0.699_999_988_079_071;
+const LIFT: f64 = 0.1;
+/// The pitch of the launch.
+const LAUNCH_PITCH: f32 = 1.2;
+
+impl Game {
+    /// What a dispenser does with the `stack` of its slot `slot`, drawn.
+    pub(super) fn dispense(
+        &mut self,
+        pos: [i32; 3],
+        facing: Direction,
+        slot: usize,
+        stack: &Stack,
+    ) {
+        if !self.use_tool((pos, slot), facing, stack) && self.send_out(pos, facing, stack) {
+            self.take_drawn(pos, slot, stack);
+        }
+    }
+
+    /// Throws, shoots, dresses or drops one item of `stack`, and says whether one is gone.
+    fn send_out(&mut self, pos: [i32; 3], facing: Direction, stack: &Stack) -> bool {
+        let one = stack.with_count(1);
+        match stack.kind.item.defaults().dispense {
+            // Sulfur cubes and pack animals are not dressed yet. The others are the tools which
+            // found nothing to do.
+            Some(
+                "minecraft:default"
+                | "minecraft:chest"
+                | "minecraft:empty_bucket"
+                | "minecraft:filled_bucket"
+                | "minecraft:glass_bottle"
+                | "minecraft:potion",
+            ) => {}
+            Some("minecraft:default_projectile") => {
+                return self.shoot(pos, facing, one, PLAIN_SHOT);
+            }
+            Some("minecraft:thrown_potion") => return self.shoot(pos, facing, one, POTION_SHOT),
+            Some("minecraft:equipment") => {
+                if self.dress(facing.from(pos), &one) {
+                    self.clicked(pos, facing);
+                    return true;
+                }
+            }
+            // No golem and no wither is made yet, and these are never dropped.
+            Some("minecraft:carved_pumpkin" | "minecraft:wither_skeleton_skull") => {
+                let worn = self.dress(facing.from(pos), &one);
+                if worn {
+                    self.clicked(pos, facing);
+                } else {
+                    self.failed(pos, facing);
+                }
+                return worn;
+            }
+            _ => {
+                self.failed(pos, facing);
+                return false;
+            }
+        }
+        self.spit(pos, facing, one);
+        self.clicked(pos, facing);
+        true
+    }
+
+    /// An arrow or a thrown item out of the face of the dispenser, of nobody
+    /// (`ShootProjectileDispenseBehavior`).
+    fn shoot(
+        &mut self,
+        pos: [i32; 3],
+        facing: Direction,
+        stack: Stack,
+        (power, uncertainty): (f32, f32),
+    ) -> bool {
+        let arrow = super::arrows::is_arrow(&stack);
+        let kind = kind_of(stack.kind.item);
+        if !arrow && kind.is_none() {
+            self.failed(pos, facing);
+            return false;
+        }
+        let step = facing.from([0; 3]).map(f64::from);
+        let centre = pos.map(|c| f64::from(c) + 0.5);
+        let at = [0, 1, 2].map(|a| {
+            let lift = if a == 1 { LIFT } else { 0.0 };
+            centre[a] + (MUZZLE * step[a] + lift)
+        });
+        self.last_entity_id += 1;
+        let id = self.last_entity_id;
+        // The velocity is drawn first, then the identifier of what has it.
+        if let Some(kind) = kind {
+            let velocity = spread(step, power, uncertainty, &mut self.entities.random);
+            let mut thrown = Thrown::new(id, self.random_uuid(), kind, at, stack);
+            thrown.launch(velocity);
+            self.add_entity(thrown);
+        } else {
+            let mut shot = Arrow::new(id, 0, at, stack);
+            shot.shoot_along(step, power, uncertainty, &mut self.entities.random);
+            shot.uuid = self.random_uuid();
+            shot.pickup = Pickup::Allowed;
+            self.add_entity(shot);
+        }
+        self.smoke(pos, facing);
+        let heard = [0, 1, 2].map(|a| centre[a] + 0.5 * step[a]);
+        let sound = i32::from(SoundEvent::BLOCK_DISPENSER_LAUNCH.id());
+        self.play_sound(None, heard, sound, BLOCKS_SOURCE, 1.0, LAUNCH_PITCH);
+        true
+    }
+
+    /// Puts `stack` on the first player in the cell `target` who may wear it there and wears
+    /// nothing (`EquipDispenseBehavior`). Mobs are not dressed yet.
+    fn dress(&mut self, target: [i32; 3], stack: &Stack) -> bool {
+        let Some(slot) = dispensed_slot(stack) else {
+            return false;
+        };
+        let cell = Bounds {
+            min: target.map(f64::from),
+            max: target.map(|c| f64::from(c) + 1.0),
+        };
+        let found = self.players.iter_mut().find_map(|(&id, playing)| {
+            let body = playing.size().bounds(playing.player.position);
+            let inside = (0..3).all(|a| body.min[a] < cell.max[a] && body.max[a] > cell.min[a]);
+            let there = inside
+                && playing.player.game_mode != GameType::Spectator
+                && playing.player.health > 0.0;
+            let inventory = there.then(|| playing.player.inventory_mut())?;
+            let free = inventory.slots[slot] == Slot::Empty && inventory.may_change(slot);
+            free.then_some((id, playing))
+        });
+        let Some((id, playing)) = found else {
+            return false;
+        };
+        let before = playing.worn_stacks();
+        playing.player.inventory_mut().fill(slot, stack.clone());
+        playing.send_slots(&[slot]);
+        playing.heard_equipping(&before);
+        self.play_equip_sounds(id);
+        true
+    }
+}
+
+mod tools;
+
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+mod tool_tests;

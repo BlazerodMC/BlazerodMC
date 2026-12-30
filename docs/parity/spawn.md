@@ -34,8 +34,8 @@
 | SPN-0030 | Weighted choice of the mob in the biome or structure list; water_ambient rejected 98% of the time in biomes with reduced spawn (rivers) | world/level/NaturalSpawner.java getRandomSpawnMobAt | #174 | todo | | |
 | SPN-0031 | Nether fortress spawn list when a monster appears on Nether bricks in the structure | world/level/NaturalSpawner.java isInNetherFortressBounds | #174 | todo | | |
 | SPN-0032 | Valid empty spawn block: not a full cube, no redstone source, no fluid, no preventing tag, not dangerous for the type | world/level/NaturalSpawner.java isValidEmptySpawnBlock | #174 | done | | `a_place_needs_grass_two_free_blocks_light_and_nobody_in_it` |
-| SPN-0033 | Creature population at chunk generation according to biome probability, 4 attempts per mob, scattering bounded to the chunk | world/level/NaturalSpawner.java spawnMobsForChunkGeneration | #174 | todo | | |
-| SPN-0034 | Surface position at generation: descent below the ceiling in the Nether then adjustment according to placement | world/level/NaturalSpawner.java getTopNonCollidingPos | #174 | todo | | |
+| SPN-0033 | Creature population at chunk generation according to biome probability, 4 attempts per mob, scattering bounded to the chunk | world/level/NaturalSpawner.java spawnMobsForChunkGeneration | #174 | done | | `a_chunk_read_before_spawn_gets_its_animals_once_and_is_full`, `four_chunks_are_filled_in_a_tick_at_most` |
+| SPN-0034 | Surface position at generation: descent below the ceiling in the Nether then adjustment according to placement | world/level/NaturalSpawner.java getTopNonCollidingPos | #174 | partial | the descent below a ceiling comes with the Nether | |
 | SPN-0035 | on_ground placement: ground valid for spawn, two free blocks, within the world border, downward adjustment | world/entity/SpawnPlacementTypes.java ON_GROUND | #171 | todo | | |
 | SPN-0036 | in_water (water and non-conductor above), in_lava and unrestricted placements | world/entity/SpawnPlacementTypes.java IN_WATER/IN_LAVA/NO_RESTRICTIONS | #171 | todo | | |
 | SPN-0037 | Table per type: placement, heightmap and spawn rule predicate; types forbidden in peaceful rejected | world/entity/SpawnPlacements.java checkSpawnRules | #171 | todo | | |
@@ -68,8 +68,8 @@
 | SPN-0064 | Slimes: slime chunks below y=40 according to the seed (1/10) and swamps between 50 and 70 according to attribute and light | world/entity/monster/cubemob/Slime.java checkSlimeSpawnRules | #172 | todo | | |
 | SPN-0065 | Random size of slimes/magma cubes according to difficulty, derived health/damage | world/entity/monster/cubemob/AbstractCubeMob.java setSpawnSize | #172 | todo | | |
 | SPN-0066 | Magma cube: dedicated spawn rules and longer jump | world/entity/monster/cubemob/MagmaCube.java checkMagmaCubeSpawnRules | #172 | todo | | |
-| SPN-0067 | Zombie: 5% baby, chicken jockey (5% existing, 5% new) | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | todo | | |
-| SPN-0068 | Zombie: item pickup 55% and ability to break doors 10% × multiplier | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | todo | | |
+| SPN-0067 | Zombie: 5% baby, chicken jockey (5% existing, 5% new) | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | wip | | |
+| SPN-0068 | Zombie: item pickup 55% and ability to break doors 10% × multiplier | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | wip | | |
 | SPN-0069 | Zombie: rare weapons on spawn (sword, spear, shovel) | world/entity/monster/zombie/Zombie.java populateDefaultEquipmentSlots | #173 | todo | | |
 | SPN-0070 | Zombie: random knockback/follow_range bonuses and zombie leader (reinforcements, health) | world/entity/monster/zombie/Zombie.java handleAttributes | #173 | todo | | |
 | SPN-0071 | Halloween pumpkins according to the real date | world/entity/monster/zombie/Zombie.java finalizeSpawn | #173 | todo | | |

@@ -13,12 +13,13 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::place::BLOCKS_SOURCE;
 use super::plates::Weighing;
-use super::{Game, Out, encoded};
+use super::{Game, Out, Playing, encoded};
 use crate::block_entity;
 use crate::chunk_levels::BLOCK_TICKING_LEVEL;
 use crate::chunk_packet::encode_light_update;
 use crate::collision::BlockView;
 use crate::container;
+use crate::post_processing::{MARKS_A_TICK, distance_to_nearest};
 
 /// `LevelEvent.PARTICLES_DESTROY_BLOCK`, its data being the destroyed state.
 const DESTROY_PARTICLES: i32 = 2001;
@@ -33,6 +34,19 @@ fn packed(x: i32, y: i32, z: i32) -> i64 {
 }
 
 impl Game {
+    /// The chunks which have just come to tick blocks get what generation left to them.
+    pub(super) fn post_process_chunks(&mut self) {
+        let tickets = &self.tickets;
+        let full = |at| tickets.levels(at).loading <= BLOCK_TICKING_LEVEL;
+        let near: Vec<ChunkPos> = self.players.values().map(Playing::chunk_pos).collect();
+        let distance = |at| distance_to_nearest(&near, at);
+        let marks = self
+            .chunks
+            .take_post_processing(full, distance, MARKS_A_TICK);
+        // What it makes heard is told with the fluid ticks.
+        self.chunks.post_process(&marks, &mut self.loot.level);
+    }
+
     /// `blockTicks.tick` in `ServerLevel.tick`: the due ticks of the chunks which tick blocks.
     pub(super) fn tick_blocks(&mut self) {
         let tickets = &self.tickets;
@@ -43,7 +57,7 @@ impl Game {
         // What lies on the plates which tick now.
         let mut weighing = Weighing::default();
         for (at, tick) in self.chunks.due_ticks(self.time, starting, ticking) {
-            if tick.kind == Block::DROPPER {
+            if matches!(tick.kind, Block::DROPPER | Block::DISPENSER) {
                 self.chunks.has_run(&tick);
                 self.tick_dropper(tick.pos);
                 continue;
@@ -73,6 +87,9 @@ impl Game {
             if let Some(sound) = self.chunks.tick_block(at, tick) {
                 let at = tick.pos.map(|c| f64::from(c) + 0.5);
                 self.play_sound(None, at, sound, BLOCKS_SOURCE, 1.0, 1.0);
+            }
+            if let Some((pos, state)) = self.chunks.fallen.take() {
+                self.spawn_falling(pos, state);
             }
         }
     }

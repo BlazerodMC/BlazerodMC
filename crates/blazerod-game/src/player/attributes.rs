@@ -22,6 +22,7 @@ pub(crate) type Range = (f64, f64, f64);
 pub(super) const MAX_HEALTH: Range = (20.0, 1.0, 1024.0);
 pub(super) const MAX_ABSORPTION: Range = (0.0, 0.0, 2048.0);
 pub(super) const SAFE_FALL_DISTANCE: Range = (3.0, -1024.0, 1024.0);
+pub(super) const SCALE: Range = (1.0, 0.0625, 16.0);
 /// One attribute a player has (`Player.createAttributes`): its default and bounds (`Attributes`),
 /// and whether the client is told (`setSyncable`).
 #[derive(Debug, Clone, Copy)]
@@ -194,7 +195,19 @@ fn keep_last<K: Hash + Eq, A, B>(modifiers: &mut Vec<(K, A, B)>) {
 /// The value of an attribute as `Entity.load` knows it: that of the file's attributes, effects
 /// included, without equipment.
 pub(crate) fn attribute(attributes: Option<&Tag>, name: &str, range: Range) -> f64 {
-    calculate(entry(attributes, name, range.0), range)
+    attribute_with(attributes, name, range, None)
+}
+
+/// The same with a modifier which the file does not keep.
+pub(crate) fn attribute_with(
+    attributes: Option<&Tag>,
+    name: &str,
+    range: Range,
+    extra: Option<(Identifier, usize, f64)>,
+) -> f64 {
+    let mut found = entry(attributes, name, range.0);
+    found.1.extend(extra);
+    calculate(found, range)
 }
 
 /// The value made of a base and the modifiers, held within the bounds. The operations act one
@@ -402,6 +415,7 @@ impl Player {
         self.max_health = self.value(const { index_of("minecraft:max_health") }) as f32;
         self.max_absorption = self.value(const { index_of("minecraft:max_absorption") }) as f32;
         self.safe_fall_distance = self.value(const { index_of("minecraft:safe_fall_distance") });
+        self.scale = self.value(const { index_of("minecraft:scale") }) as f32;
         self.fall_damage_multiplier =
             self.value(const { index_of("minecraft:fall_damage_multiplier") });
         self.oxygen_bonus = self.value(const { index_of("minecraft:oxygen_bonus") });

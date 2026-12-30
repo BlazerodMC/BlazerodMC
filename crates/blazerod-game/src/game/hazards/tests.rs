@@ -465,7 +465,13 @@ fn reaches(at: [i32; 3], movements: &[Movement]) -> bool {
     let (mut game, _) = player(GameType::Survival);
     set(&mut game, at, Block::SOUL_FIRE);
     let view = View::new(&game.chunks);
-    touched(&view, movements, 1.8).fire.is_some()
+    touched(
+        &view,
+        movements,
+        crate::game::posture::size(blazerod_protocol::play::entity::Pose::Standing, 1.0),
+    )
+    .fire
+    .is_some()
 }
 
 #[test]
