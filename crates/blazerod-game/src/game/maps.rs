@@ -384,7 +384,10 @@ impl Game {
                     holder.step = holder.step.wrapping_add(1);
                     let [x, _, z] = playing.player.position;
                     let level = Level {
-                        chunk: |pos| self.chunks.get(pos).map(|loaded| &loaded.chunk),
+                        chunk: |pos| {
+                            let loaded = self.chunks.get(pos)?;
+                            Some((&loaded.chunk, &loaded.surface))
+                        },
                         ceiling: false,
                     };
                     let step = holder.step;

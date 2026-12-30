@@ -421,7 +421,7 @@ fn what_maps_cost_a_tick() {
     let measure = |what: &str, maps: i32, players: i32, sea: bool| {
         let mut game = game_seeing(12);
         let ids: Vec<i32> = (0..players)
-            .map(|n| arrive(&mut game, GameType::Creative, n as u128 + 1))
+            .map(|n| arrive(&mut game, GameType::Survival, n as u128 + 1))
             .collect();
         crate::game::movement::tests::advance(&mut game, &[]);
         if sea {
@@ -440,6 +440,15 @@ fn what_maps_cost_a_tick() {
             } else {
                 hold(&mut game, id, slot, map_of(n % maps));
             }
+        }
+        // Every holder draws, or the figures mean nothing.
+        game.tick_maps();
+        for &id in &ids {
+            let slot = selected(&game, id);
+            let inventory = game.players.get_mut(&id).unwrap().player.inventory_mut();
+            assert!(
+                matches!(&inventory.slots[slot], Slot::Stack(stack) if stack.kind.map.is_some())
+            );
         }
         let mut worst_start = std::time::Duration::ZERO;
         let mut times = Vec::new();
