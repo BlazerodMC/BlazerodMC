@@ -54,7 +54,6 @@ impl Census {
     }
 
     /// The same, made from the entries.
-    #[cfg(any(test, debug_assertions))]
     pub(super) fn anew<'a>(entries: impl Iterator<Item = &'a Entry>) -> Self {
         let mut census = Self::default();
         for (chunk, category) in entries.filter_map(place) {
@@ -64,7 +63,6 @@ impl Census {
         census
     }
 
-    #[cfg(any(test, debug_assertions))]
     pub(super) fn same(&self, other: &Self) -> bool {
         self.total == other.total && self.chunks == other.chunks
     }

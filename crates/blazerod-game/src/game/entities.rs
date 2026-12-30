@@ -146,8 +146,11 @@ impl Tracked {
             mirror,
             section: section(now.position),
             changed_section: false,
-            // The value set on a new orb marks it: the first announcement sends it again.
-            unsent: matches!(entity, Entity::Orb(orb) if orb.value != 0),
+            // The value set on a new orb, thrown item or trident marks it: the first
+            // announcement sends it again.
+            unsent: matches!(entity, Entity::Orb(orb) if orb.value != 0)
+                || matches!(entity, Entity::Thrown(_))
+                || matches!(entity, Entity::Arrow(arrow) if arrow.kind == EntityType::TRIDENT),
             data,
             viewers: Vec::new(),
             appearance: None,
@@ -196,11 +199,12 @@ impl Tracked {
     pub(super) fn announce(&mut self, entity: &mut Entity, out: &mut Vec<Update>) {
         let changed = match entity {
             Entity::Item(item) => item.dirty.then(|| items::data(item)),
-            Entity::Orb(_) => self.unsent.then(|| self.data.clone()),
+            // What an orb or a thrown item looks like never changes.
+            Entity::Orb(_) | Entity::Thrown(_) => self.unsent.then(|| self.data.clone()),
             Entity::Mob(mob) => mob.dirty.then(|| mobs::changes(mob, &self.data)),
+            // What a new trident was made with is marked too, and sent again.
+            Entity::Arrow(arrow) if self.unsent => Some(arrows::data(arrow)),
             Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
-            // What it looks like never changes.
-            Entity::Thrown(_) => None,
             Entity::Cloud(cloud) => cloud.dirty.then(|| cloud::changes(cloud, &self.data)),
         };
         let now = state(entity);
@@ -451,6 +455,7 @@ impl Game {
             }
         }
 
+        self.mob_habits();
         let followers = self.followers();
         let targets = self.targets();
         let around = Surroundings {

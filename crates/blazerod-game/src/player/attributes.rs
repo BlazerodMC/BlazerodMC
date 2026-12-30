@@ -194,7 +194,19 @@ fn keep_last<K: Hash + Eq, A, B>(modifiers: &mut Vec<(K, A, B)>) {
 /// The value of an attribute as `Entity.load` knows it: that of the file's attributes, effects
 /// included, without equipment.
 pub(crate) fn attribute(attributes: Option<&Tag>, name: &str, range: Range) -> f64 {
-    calculate(entry(attributes, name, range.0), range)
+    attribute_with(attributes, name, range, None)
+}
+
+/// The same with a modifier which the file does not keep.
+pub(crate) fn attribute_with(
+    attributes: Option<&Tag>,
+    name: &str,
+    range: Range,
+    extra: Option<(Identifier, usize, f64)>,
+) -> f64 {
+    let mut found = entry(attributes, name, range.0);
+    found.1.extend(extra);
+    calculate(found, range)
 }
 
 /// The value made of a base and the modifiers, held within the bounds. The operations act one

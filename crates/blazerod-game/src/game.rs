@@ -61,6 +61,7 @@ mod cow_bench;
 mod crossbow;
 mod damage;
 mod death;
+mod dispensers;
 mod drop;
 mod droppers;
 mod drops;
@@ -118,6 +119,7 @@ pub use chat::{ChatKey, SignedChat};
 pub use commands::{
     Answer, CommandRules, ConsoleOutput, LocateJob, SaveAsked, Wanted, signable_argument,
 };
+pub(crate) use damage::after_armor;
 pub(crate) use entities::Tracked;
 pub use entity_files::EntityJob;
 use expel::Watch;
@@ -1476,6 +1478,7 @@ impl Game {
         self.tick_fluids();
         // `chunkSource.tick`: the distance manager first, then the random ticks.
         self.follow_ticking_chunks();
+        self.spawn_naturally();
         self.tick_random();
         self.tick_mining();
         // Light first, as `ChunkHolder.broadcastChanges`.
