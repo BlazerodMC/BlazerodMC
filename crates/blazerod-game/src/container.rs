@@ -26,6 +26,7 @@ pub fn kind(block: Block) -> Option<BlockEntityType> {
         "BlastFurnaceBlock" => "minecraft:blast_furnace",
         "SmokerBlock" => "minecraft:smoker",
         "BrewingStandBlock" => "minecraft:brewing_stand",
+        "HopperBlock" => "minecraft:hopper",
         _ => return None,
     };
     BlockEntityType::from_name(name)
@@ -40,6 +41,9 @@ pub(crate) fn entity(kind: BlockEntityType, [x, y, z]: [i32; 3]) -> Compound {
     }
     entity.insert("keepPacked", Tag::Byte(0));
     entity.insert("Items", Tag::List(Vec::new()));
+    if kind.name() == "minecraft:hopper" {
+        entity.insert("TransferCooldown", Tag::Int(-1));
+    }
     let furnaces = ["furnace", "blast_furnace", "smoker"];
     if furnaces.contains(&kind.name().trim_start_matches("minecraft:")) {
         Furnace::default().write(&mut entity);
@@ -100,6 +104,11 @@ pub(crate) fn listed(block: Block, entity: &Compound) -> Vec<(usize, Slot, &Tag)
 /// a `RandomizableContainerBlockEntity`.
 pub(crate) fn ticks(block: Block) -> bool {
     FurnaceKind::of(block).is_some() || block == Block::BREWING_STAND
+}
+
+/// Whether the block entity does something each tick.
+pub(crate) fn has_tick(block: Block) -> bool {
+    ticks(block) || block == Block::HOPPER
 }
 
 /// Whether the items of the container are still to be rolled. A block which ticks ignores

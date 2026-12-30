@@ -193,6 +193,37 @@ pub struct Player {
     equipped: equipped::Equipped,
 }
 
+impl Player {
+    /// The `Tags` of the file.
+    pub(crate) fn tags(&self) -> Option<&blazerod_nbt::Tag> {
+        self.file.get("Tags")
+    }
+
+    pub(crate) fn set_tags(&mut self, tags: blazerod_nbt::Tag) {
+        put_tags(Arc::make_mut(&mut self.file), tags);
+    }
+}
+
+/// `compound` without the entries `dropped`.
+fn without(compound: &Compound, dropped: &[&str]) -> Compound {
+    let mut kept = Compound::new();
+    for (key, value) in compound.iter() {
+        if !dropped.iter().any(|d| key.as_bytes() == d.as_bytes()) {
+            kept.insert(key.clone(), value.clone());
+        }
+    }
+    kept
+}
+
+/// Writes the list of `Tags` of an entity in its file: none at all when it is empty.
+pub(crate) fn put_tags(file: &mut Compound, tags: blazerod_nbt::Tag) {
+    if matches!(&tags, blazerod_nbt::Tag::List(list) if list.is_empty()) {
+        *file = without(file, &["Tags"]);
+    } else {
+        file.insert("Tags", tags);
+    }
+}
+
 #[cfg(test)]
 impl Player {
     /// Gives the file this list of attributes.
@@ -354,15 +385,6 @@ impl Player {
             "TicksFrozen",
             "active_effects",
         ];
-        let without = |compound: &Compound, dropped: &[&str]| {
-            let mut kept = Compound::new();
-            for (key, value) in compound.iter() {
-                if !dropped.iter().any(|d| key.as_bytes() == d.as_bytes()) {
-                    kept.insert(key.clone(), value.clone());
-                }
-            }
-            kept
-        };
         let mut file = without(&self.file, &OF_THE_DEAD);
         if let Some(Tag::List(list)) = file.get("attributes") {
             let base = |entry: &Tag| match entry {

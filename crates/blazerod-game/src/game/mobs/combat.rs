@@ -15,8 +15,6 @@ use crate::loot::{Context, Tool};
 use crate::mob::{DEATH_TICKS, Mob};
 use crate::tool;
 
-/// `SoundSource.NEUTRAL`, that of animals.
-pub(super) const NEUTRAL_SOURCE: i32 = 6;
 /// The knockback of any hit which has one: a 32 bit number in vanilla.
 const HURT_KNOCKBACK: f64 = 0.4_f32 as f64;
 /// The entity events of a death, then of the smoke of the body which goes.
@@ -85,9 +83,8 @@ impl Game {
             mob.hurt_by_player();
         }
         let (at, dead, baby) = (mob.position, mob.dead(), mob.baby());
-        let (volume, sounds) = (mob.species.volume, mob.species.voices);
-        let voice = mob.species.sounds.0.registry.entries;
-        let voice = voice.get(usize::from(mob.sound));
+        let (volume, voice) = (mob.species.volume, mob.species.voice(mob.sound));
+        let source = mob.species.category.sound_source();
         if full {
             // An entity is written as its id plus one, none as 0.
             let through = direct.map(|(id, _)| id + 1);
@@ -113,14 +110,13 @@ impl Game {
                 };
                 self.throw_mob(id, HURT_KNOCKBACK, toward);
             }
-            let found = voice.and_then(|voice| sounds.iter().find(|one| one.0 == *voice));
-            if let Some(&(_, [hurt, death])) = found {
+            if let Some([hurt, death]) = voice {
                 let sound = if dead { death } else { hurt };
                 let random = &mut self.entities.random;
                 let base = if baby { 1.5 } else { 1.0 };
                 let pitch = (random.next_float() - random.next_float()) * 0.2 + base;
                 let sound = i32::from(sound.id());
-                self.play_sound(None, at, sound, NEUTRAL_SOURCE, volume, pitch);
+                self.play_sound(None, at, sound, source, volume, pitch);
             }
         }
         if dead {
@@ -144,10 +140,11 @@ impl Game {
             return;
         };
         let (at, baby, table) = (mob.position, mob.baby(), mob.species.loot);
+        let category = mob.species.category;
         let on_fire = mob.fire > 0;
         let players_doing = mob.player_kill();
-        // A baby drops nothing and gives no experience.
-        if !baby {
+        // A baby animal drops nothing and gives no experience.
+        if !(baby && category.ages()) {
             let playing = killer.and_then(|by| self.players.get(&by));
             let held = playing.and_then(|playing| playing.held_stack());
             let enchantments = tool::enchantments(held.as_ref());
@@ -164,8 +161,7 @@ impl Game {
             };
             self.drop_entity_loot(table, &context, at);
             if players_doing {
-                // `Animal.getBaseExperienceReward`.
-                let points = 1 + self.entities.random.next_int_bounded(3);
+                let points = category.experience(&mut self.entities.random);
                 self.award_experience(at, [0.0; 3], points);
             }
         }

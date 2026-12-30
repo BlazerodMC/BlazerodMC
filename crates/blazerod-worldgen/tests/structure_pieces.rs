@@ -20,7 +20,7 @@ use blazerod_worldgen::{
     random::{LegacyRandom, Random, WorldgenRandom, XoroshiroRandom},
     region::{ProtoChunk, Region},
     structure::{
-        BoundingBox, Facing, Piece, PieceKind, Start, StructureType, Structures, Wreck,
+        BoundingBox, Facing, Piece, PieceKind, Portal, Start, StructureType, Structures, Wreck,
         nbt::{add_reference, has_start, read_start, references, write_start},
         template::Rotation,
     },
@@ -989,4 +989,139 @@ fn a_wreck_vanilla_cannot_have_made_is_not_read() {
         };
         assert_eq!(read(&changed), None, "{to}");
     }
+}
+
+/// [`biomes`] with their temperatures, which say whether a portal is cold.
+fn temperate_biomes(entries: &Value) -> Vec<Biome> {
+    let mut biomes = biomes();
+    for biome in &mut biomes {
+        let json = entries["worldgen/biome"][&biome.name].as_str().unwrap();
+        let json: Value = serde_json::from_str(json).unwrap();
+        biome.temperature = json["temperature"].as_f64().unwrap() as f32;
+        biome.frozen = json["temperature_modifier"] == "frozen";
+    }
+    biomes
+}
+
+/// Where the ruined portals of the overworld start, on or under the ground, as which
+/// template turned how, with an air pocket or not and cold or not.
+#[test]
+fn ruined_portals_start_where_vanilla_starts_them() {
+    let entries = read("datapack_entries.json");
+    let registries = Registries::from_entries(&entries).unwrap();
+    let biomes = temperate_biomes(&entries);
+    let source = overworld(&registries, &biomes);
+    let cases: Vec<Vec<Value>> =
+        serde_json::from_str(include_str!("data/portal_starts.json")).unwrap();
+    let turns = [
+        ("NONE", Rotation::None),
+        ("CLOCKWISE_90", Rotation::Quarter),
+        ("CLOCKWISE_180", Rotation::Half),
+        ("COUNTERCLOCKWISE_90", Rotation::ThreeQuarters),
+    ];
+    let seed = cases[0][0].as_i64().unwrap();
+    let terrain = Terrain::new(&registries, "overworld", seed, -64, 384).unwrap();
+    let structures = Structures::load(&registries, &biomes).unwrap();
+    let threads = NonZeroUsize::new(4).unwrap();
+    let state = terrain.structures(structures, &source, [0, 0], threads);
+    let mut wrong = Vec::new();
+    for case in &cases {
+        assert_eq!(case[0].as_i64(), Some(seed));
+        let chunk = [int(&case[1]), int(&case[2])];
+        let name = format!("minecraft:{}", case[3].as_str().unwrap());
+        let starts = terrain.structure_starts(&state, &source, chunk);
+        let found = starts.iter().find_map(|start| {
+            let structure = &state.structures().structures[start.structure];
+            match start.pieces[0].kind {
+                PieceKind::RuinedPortal(portal) => Some((structure, portal)),
+                _ => None,
+            }
+        });
+        let Some((structure, portal)) = found else {
+            wrong.push(format!("{case:?}: none"));
+            continue;
+        };
+        let turn = turns.iter().find(|turn| turn.1 == portal.rotation).unwrap();
+        let got = (
+            structure.name.clone(),
+            portal.position[1],
+            portal.template,
+            turn.0,
+            portal.mirrored,
+            portal.air_pocket,
+            portal.cold,
+        );
+        let expected = (
+            name,
+            int(&case[4]),
+            case[5].as_str().unwrap(),
+            case[6].as_str().unwrap(),
+            case[7] == "FRONT_BACK",
+            case[8] == true,
+            case[9] == true,
+        );
+        if got != expected {
+            wrong.push(format!("{case:?}: {got:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// The portal of `chunk` with the one setup of a pack in the standard structure.
+fn portal_of_a_setup(
+    placement: &str,
+    air_pocket: f64,
+    can_be_cold: bool,
+    seed: i64,
+    chunk: [i32; 2],
+) -> Option<Portal> {
+    let mut entries = read("datapack_entries.json");
+    let name = "minecraft:ruined_portal";
+    let text = entries["worldgen/structure"][name].as_str().unwrap();
+    let mut json: Value = serde_json::from_str(text).unwrap();
+    json["setups"] = json!([{"placement": placement, "air_pocket_probability": air_pocket,
+        "mossiness": 0.2, "overgrown": false, "vines": false, "can_be_cold": can_be_cold,
+        "replace_with_blackstone": false, "weight": 1.0}]);
+    entries["worldgen/structure"][name] = Value::String(json.to_string());
+    let registries = Registries::from_entries(&entries).unwrap();
+    let biomes = temperate_biomes(&entries);
+    let source = overworld(&registries, &biomes);
+    let terrain = Terrain::new(&registries, "overworld", seed, -64, 384).unwrap();
+    let structures = Structures::load(&registries, &biomes).unwrap();
+    let threads = NonZeroUsize::new(4).unwrap();
+    let state = terrain.structures(structures, &source, [0, 0], threads);
+    let starts = terrain.structure_starts(&state, &source, chunk);
+    starts.iter().find_map(|start| {
+        let found = &state.structures().structures[start.structure];
+        match start.pieces[0].kind {
+            PieceKind::RuinedPortal(portal) if found.name == name => Some(portal),
+            _ => None,
+        }
+    })
+}
+
+/// The heights of the placements which the overworld of vanilla gives no portal, or few:
+/// vanilla's for a structure of one setup.
+#[test]
+fn a_portal_of_every_placement_is_as_high_as_vanillas() {
+    let cases: Vec<(String, f64, i64, i32, i32, i32)> =
+        serde_json::from_str(include_str!("data/portal_heights.json")).unwrap();
+    let mut wrong = Vec::new();
+    for case in &cases {
+        let (placement, air_pocket, seed, x, z, y) = case;
+        let portal = portal_of_a_setup(placement, *air_pocket, true, *seed, [*x, *z]);
+        let got = portal.map(|portal| portal.position[1]);
+        if got != Some(*y) {
+            wrong.push(format!("{case:?}: {got:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// A portal which may not be cold is not, where one which may is.
+#[test]
+fn a_portal_which_may_not_be_cold_is_not() {
+    let cold =
+        |may| portal_of_a_setup("on_land_surface", 0.0, may, 7531, [-355, -269]).map(|p| p.cold);
+    assert_eq!((cold(true), cold(false)), (Some(true), Some(false)));
 }
