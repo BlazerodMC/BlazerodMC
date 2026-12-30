@@ -461,6 +461,7 @@ impl Game {
         self.lose_pearls();
         self.break_thrown();
         self.sound_arrows();
+        self.wash_out_arrows();
 
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let mut updates = Vec::new();

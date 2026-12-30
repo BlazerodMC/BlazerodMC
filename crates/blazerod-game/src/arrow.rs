@@ -81,6 +81,10 @@ pub struct Arrow {
     pub yaw: f32,
     pub pitch: f32,
     pub life: i32,
+    /// Ticks it has stuck since it was read or last fell (`inGroundTime`).
+    pub(crate) ground_time: i32,
+    /// How long a spectral arrow makes glow (`Duration`).
+    pub(crate) glow: i32,
     /// `shake`: it cannot be picked up while it lasts.
     pub shake: i32,
     pub in_ground: bool,
@@ -129,6 +133,9 @@ impl DerefMut for Arrow {
         &mut self.body
     }
 }
+
+/// `SpectralArrow.DEFAULT_DURATION`.
+pub(crate) const GLOW: i32 = 200;
 
 /// The type of the entity which the item `item` shoots.
 pub(crate) fn kind_of(item: Item) -> EntityType {
@@ -223,6 +230,8 @@ impl Arrow {
             yaw: 0.0,
             pitch: 0.0,
             life: 0,
+            ground_time: 0,
+            glow: GLOW,
             shake: 0,
             in_ground: false,
             struck: None,
@@ -348,8 +357,10 @@ impl Arrow {
                 self.life += 1;
                 self.removed |= self.life >= LIFETIME;
             }
+            self.ground_time = self.ground_time.saturating_add(1);
             return;
         }
+        self.ground_time = 0;
         let from = self.position;
         if self.in_water {
             self.velocity = self.velocity.map(|v| v * f64::from(WATER_INERTIA));

@@ -2,7 +2,7 @@
 //! suspicious stew and the ominous bottle.
 
 use blazerod_data::synced::TAGS;
-use blazerod_data::{MobEffect, Potion};
+use blazerod_data::{Item, MobEffect, Potion};
 use blazerod_nbt::Tag;
 
 use super::Game;
@@ -65,6 +65,11 @@ pub(super) fn potion_contents(stack: &Stack) -> PotionContents {
 }
 
 impl PotionContents {
+    /// Whether it is `PotionContents.EMPTY`.
+    pub(super) fn is_empty(&self) -> bool {
+        self.potion.is_none() && self.custom_color.is_none() && self.effects.is_empty()
+    }
+
     /// Whether the potion, not its custom effects, is in the potion tag `tag`.
     pub(super) fn is(&self, tag: &str) -> bool {
         let potions = TAGS.iter().find(|t| t.registry == "minecraft:potion");
@@ -115,6 +120,15 @@ fn contents(stack: &Stack) -> Given {
         }
     }
     given
+}
+
+/// What an arrow gives to who it hurts (`doPostHurtEffects`): a spectral one makes glow, another
+/// gives what its stack holds.
+pub(super) fn on_arrow(stack: &Stack, glow: i32) -> Given {
+    if stack.kind.item == Item::SPECTRAL_ARROW {
+        return vec![(MobEffect::GLOWING, Instance::new(glow, 0))];
+    }
+    contents(stack)
 }
 
 /// Those which are added as they are: suspicious stew, then the omen of an ominous bottle.

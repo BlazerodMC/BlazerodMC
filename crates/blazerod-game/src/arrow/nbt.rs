@@ -4,7 +4,7 @@
 use blazerod_data::{Block, BlockState, EntityType, Item};
 use blazerod_nbt::{Compound, Tag};
 
-use super::{Arrow, BASE_DAMAGE, Pickup};
+use super::{Arrow, BASE_DAMAGE, GLOW, Pickup};
 use crate::inventory::{Slot, Stack, read_slot};
 use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
 
@@ -85,6 +85,9 @@ impl Arrow {
         put("damage", Tag::Double(self.base_damage));
         put("crit", Tag::Byte(self.critical.into()));
         put("item", Tag::Compound(self.stack.entry()));
+        if self.kind == EntityType::SPECTRAL_ARROW {
+            put("Duration", Tag::Int(self.glow));
+        }
         if self.crossbow {
             put("SoundEvent", Tag::String(CROSSBOW_HIT.into()));
         }
@@ -116,6 +119,7 @@ impl Arrow {
         let own = uuid(data.get("UUID")).unwrap_or(new_uuid);
         let mut arrow = Self::new(id, own, position, stack);
         arrow.kind = kind;
+        arrow.glow = data.get("Duration").and_then(Tag::as_int).unwrap_or(GLOW);
         arrow.velocity = motion(data.get("Motion"));
         [arrow.yaw, arrow.pitch] = rotation(data.get("Rotation"));
         let number = |key| data.get(key).and_then(Tag::as_int);
