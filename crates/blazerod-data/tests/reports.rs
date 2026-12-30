@@ -167,6 +167,7 @@ fn attributes_match_extracted_properties() {
                     "possible_to_respawn_in",
                     state.possible_to_respawn_in().into(),
                 ),
+                ("loot_container", state.loot_container().into()),
             ];
             // All the extractor fields are compared, here or just after.
             assert_eq!(expected.as_object().unwrap().len(), ours.len() + 8);
