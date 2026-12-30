@@ -300,10 +300,35 @@ fn color_and_shearing_are_saved_and_read() {
     assert_eq!(saved.get("Color").and_then(Tag::as_int), Some(12));
     assert_eq!(saved.get("Sheared").and_then(Tag::as_int), Some(1));
     run(&mut game, "kill @e[type=sheep]");
-    for (data, color) in [("{Color:16b}", 0), ("{Color:-1b}", 0), ("{Color:15b}", 15)] {
+    for (data, color) in [("{Color:17b}", 0), ("{Color:-1b}", 0), ("{Color:15b}", 15)] {
         let (game, _, _) = sheep(data, Item::STICK, 1);
         assert_eq!((only(&game).color(), only(&game).shorn()), (color, false));
     }
+}
+
+/// What is saved is what it has now, not what it was made with.
+#[test]
+fn a_color_and_a_shearing_given_later_are_saved() {
+    let (mut game, _, id) = sheep("{NoAI:1b}", Item::STICK, 1);
+    let mob = sheep_of(&mut game, id);
+    mob.set_color(9);
+    mob.set_shorn(true);
+    let saved = mob.save();
+    assert_eq!(saved.get("Color").and_then(Tag::as_int), Some(9));
+    assert_eq!(saved.get("Sheared").and_then(Tag::as_int), Some(1));
+}
+
+#[test]
+fn the_others_are_shown_the_new_color() {
+    let (mut game, player, id) = sheep("{NoAI:1b}", Item::RED_DYE, 2);
+    for _ in 0..3 {
+        game.tick();
+    }
+    game.take_out(player);
+    click(&mut game, player, id);
+    game.tick();
+    let packets = received(&mut game, player).join("\n");
+    assert!(packets.contains("Byte(14)"), "{packets}");
 }
 
 #[test]

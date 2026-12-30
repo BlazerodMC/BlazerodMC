@@ -66,6 +66,15 @@ fn a_meal_stops_the_walk_and_ends() {
 }
 
 #[test]
+fn a_meal_stops_a_walk_under_way() {
+    let mut mob = sheep(0);
+    mob.walk.way = vec![[5, 0, 0]];
+    assert!(!mob.walk.done());
+    mob.start_grazing();
+    assert!(mob.walk.done());
+}
+
+#[test]
 fn the_byte_holds_the_color_and_the_shearing() {
     let mut mob = sheep(0);
     mob.set_color(14);
