@@ -16,7 +16,18 @@ const AMOUNT: i32 = 15;
 impl Game {
     /// Uses the bone meal in `slot` on the clicked block. False if it does nothing to it.
     pub(super) fn bone_meal(&mut self, id: i32, click: Click, slot: usize) -> bool {
-        let pos @ BlockPos { x, y, z } = click.pos;
+        self.grow(click.pos, |game| {
+            let Some(playing) = game.players.get_mut(&id) else {
+                return false;
+            };
+            // A slot which may not change gives nothing, or it would grow for ever.
+            playing.player.abilities.instabuild || playing.player.inventory_mut().take_one(slot)
+        })
+    }
+
+    /// Grows what stands at `pos`, if bone meal does anything to it and `spend` gives one.
+    pub(super) fn grow(&mut self, pos: BlockPos, spend: impl FnOnce(&mut Self) -> bool) -> bool {
+        let BlockPos { x, y, z } = pos;
         let (Some(state), Some(heights)) = (
             self.chunks.block_state(x, y, z),
             self.chunks.heights([x, y, z]),
@@ -35,11 +46,7 @@ impl Game {
                 }
             }
         };
-        let Some(playing) = self.players.get_mut(&id) else {
-            return false;
-        };
-        // A slot which may not change gives nothing, or it would grow for ever.
-        if !playing.player.abilities.instabuild && !playing.player.inventory_mut().take_one(slot) {
+        if !spend(self) {
             return false;
         }
         if let Some(grown) = grown {
