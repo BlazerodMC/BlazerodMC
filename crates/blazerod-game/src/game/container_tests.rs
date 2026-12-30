@@ -259,6 +259,76 @@ fn the_others_keep_their_order_when_containers_are_let_go() {
     }
 }
 
+/// One hole, not yet closed: those taken after it tick on, and each is listed as changed once.
+#[test]
+fn the_furnaces_behind_a_hole_tick_on() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    let chunks = &mut game.chunks;
+    let at = |x: i32| [x, FLOOR as i32 + 1, 0];
+    let stack = |item, name: &str| {
+        let mut raw = Compound::new();
+        raw.insert("id", Tag::String(name.into()));
+        Slot::Stack(Stack::new(item, 3, raw))
+    };
+    let slots = [
+        stack(Item::RAW_IRON, "minecraft:raw_iron"),
+        stack(Item::COAL, "minecraft:coal"),
+        Slot::Empty,
+    ];
+    for x in 0..3 {
+        assert!(chunks.change_block(at(x), Block::FURNACE.default_state(), UPDATE_ALL));
+        assert!(chunks.set_container(at(x), &slots));
+    }
+    assert!(chunks.change_block(at(0), Block::AIR.default_state(), UPDATE_ALL));
+    assert_eq!(chunks.container_places(POS), (3, 0));
+    let news = chunks.tick_containers(|_| true);
+    let ticked: Vec<_> = news.iter().map(|&(pos, _)| pos).collect();
+    assert_eq!(ticked, [at(1), at(2)]);
+    for _ in 0..3 {
+        chunks.tick_containers(|_| true);
+    }
+    assert_eq!(chunks.container_places(POS), (3, 2));
+}
+
+/// The holes are closed once they are the most of the list, not at each removal.
+#[test]
+fn the_holes_are_closed_once_they_are_the_most() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    let chunks = &mut game.chunks;
+    let at = |x: i32| [x, FLOOR as i32 + 1, 0];
+    for x in 0..6 {
+        assert!(chunks.change_block(at(x), Block::BARREL.default_state(), UPDATE_ALL));
+        assert!(chunks.container(at(x)).is_some());
+    }
+    for (x, places) in [(0, 6), (1, 6), (2, 6), (3, 2)] {
+        assert!(chunks.change_block(at(x), Block::AIR.default_state(), UPDATE_ALL));
+        assert_eq!(chunks.container_places(POS).0, places, "after {x}");
+    }
+    assert!(chunks.container(at(4)).is_some() && chunks.container(at(5)).is_some());
+}
+
+/// Experience taken from a furnace is not in its entry, so not there again after a reload.
+#[test]
+fn experience_taken_from_a_furnace_does_not_come_back() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    let chunks = &mut game.chunks;
+    set(chunks, Block::FURNACE);
+    let mut used = Compound::new();
+    used.insert("minecraft:iron_ingot_from_smelting_raw_iron", Tag::Int(10));
+    let mut fields = Compound::new();
+    fields.insert("RecipesUsed", Tag::Compound(used));
+    chunks.fill_container(AT, fields);
+    chunks.sync_containers(POS);
+    assert!(chunks.furnace_experience(AT, || 0.0) > 0);
+    chunks.want(POS, false);
+    let released = chunks.take_unloaded();
+    let released = released.iter().find(|chunk| chunk.chunk.pos() == POS);
+    let released = released.unwrap().clone();
+    chunks.want(POS, true);
+    chunks.insert(POS, Ok(released));
+    assert_eq!(chunks.furnace_experience(AT, || 0.0), 0);
+}
+
 /// An entry which is missing comes at the end as the containers were taken, not as they changed.
 #[test]
 fn entries_which_are_missing_are_written_in_the_order_of_the_containers() {

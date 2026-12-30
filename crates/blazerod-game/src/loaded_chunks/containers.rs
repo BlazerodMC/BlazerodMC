@@ -176,6 +176,14 @@ impl LoadedChunks {
         self.containers.len()
     }
 
+    /// The places of the list of those held of the chunk at `chunk`, holes and all, and how many
+    /// are listed as changed.
+    #[cfg(test)]
+    pub(crate) fn container_places(&self, chunk: ChunkPos) -> (usize, usize) {
+        let held = self.containers.get(&chunk);
+        held.map_or((0, 0), |held| (held.list.len(), held.changed.len()))
+    }
+
     /// The positions of the entries of the chunk at `chunk`, as it would be written.
     #[cfg(test)]
     pub(crate) fn entry_positions(&mut self, chunk: ChunkPos) -> Vec<[i32; 3]> {
