@@ -8,7 +8,7 @@
 | ENT-0004 | `area_effect_cloud` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0005 | `armadillo` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0006 | `armor_stand` entity | reports/registries.json (entity_type) | #121 | todo | | |
-| ENT-0007 | `arrow` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0007 | `arrow` entity | reports/registries.json (entity_type) | #121 | wip | | `game::arrows::tests::a_drawn_bow_spends_an_arrow_wears_and_shoots` |
 | ENT-0008 | `axolotl` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0009 | `bamboo_chest_raft` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0010 | `bamboo_raft` entity | reports/registries.json (entity_type) | #121 | todo | | |
@@ -394,17 +394,17 @@
 | ENT-0390 | Enchantment damage: immunity to some types (walking on ice) | world/item/enchantment/EnchantmentHelper.java isImmuneToDamage | #141 | todo | | |
 | ENT-0391 | Enchantment protection by damage type | world/item/enchantment/EnchantmentHelper.java getDamageProtection | #141 | todo | | |
 | ENT-0392 | Projectiles: persistent owner, leaving the shooter's hitbox before being able to hit them | world/entity/projectile/Projectile.java checkLeftOwner | #177 | todo | | |
-| ENT-0393 | Projectiles: shot with triangular spread and velocity inherited from the shooter | world/entity/projectile/Projectile.java shootFromRotation | #177 | todo | | |
+| ENT-0393 | Projectiles: shot with triangular spread and velocity inherited from the shooter | world/entity/projectile/Projectile.java shootFromRotation | #177 | done | | `arrow::tests::a_shot_is_spread_turned_and_carried_as_vanillas`, `game::arrows::tests::a_drawn_bow_spends_an_arrow_wears_and_shoots` |
 | ENT-0394 | Projectiles: deflection (reversed, aim, momentum) by entities and the world border | world/entity/projectile/ProjectileDeflection.java | #177 | todo | | |
 | ENT-0395 | Projectiles: redirection on hit (fireballs, wind charges) | world/entity/projectile/Projectile.java onRedirectProjectile | #177 | todo | | |
 | ENT-0396 | Projectiles: block breaking according to gamerule, adventure mode and can_break | world/entity/projectile/Projectile.java mayBreak | #177 | todo | | |
 | ENT-0397 | Projectiles: PROJECTILE_SHOOT and PROJECTILE_LAND events, reaction of the hit block | world/entity/projectile/Projectile.java onHit | #177 | todo | | |
-| ENT-0398 | Movement raycast against blocks and entities with growing margin (0 to 0.3) | world/entity/projectile/ProjectileUtil.java getHitResult | #177 | todo | | |
+| ENT-0398 | Movement raycast against blocks and entities with growing margin (0 to 0.3) | world/entity/projectile/ProjectileUtil.java getHitResult | #177 | wip | | `arrow::tests::it_stops_just_short_of_the_block_it_strikes_and_lasts_1200_ticks` |
 | ENT-0399 | Thrown projectiles: gravity, air/water inertia, bubbles on the first tick | world/entity/projectile/ThrowableProjectile.java tick | #177 | todo | | |
 | ENT-0400 | Arrows: sweep, collision with several entities in order, piercing | world/entity/projectile/arrow/AbstractArrow.java stepMoveAndHit | #177 | todo | | |
 | ENT-0401 | Arrows: damage = speed x base, random critical, enchantments, fire, knockback | world/entity/projectile/arrow/AbstractArrow.java onHitEntity | #177 | todo | | |
-| ENT-0402 | Arrows: stuck in a block, shaking, fall if the block is removed, despawn at 1200 ticks | world/entity/projectile/arrow/AbstractArrow.java tick | #178 | todo | | |
-| ENT-0403 | Arrows: pickup (allowed, creative, forbidden) and returned item | world/entity/projectile/arrow/AbstractArrow.java playerTouch | #178 | todo | | |
+| ENT-0402 | Arrows: stuck in a block, shaking, fall if the block is removed, despawn at 1200 ticks | world/entity/projectile/arrow/AbstractArrow.java tick | #178 | done | | `arrow::tests::it_falls_when_the_block_goes`, `arrow::tests::it_stops_just_short_of_the_block_it_strikes_and_lasts_1200_ticks` |
+| ENT-0403 | Arrows: pickup (allowed, creative, forbidden) and returned item | world/entity/projectile/arrow/AbstractArrow.java playerTouch | #178 | done | | `game::arrows::tests::an_arrow_in_the_ground_shakes_thuds_and_is_picked_up_again` |
 | ENT-0404 | Tipped arrows: effects applied, color fading after 600 ticks on the ground | world/entity/projectile/arrow/Arrow.java doPostHurtEffects | #178 | todo | | |
 | ENT-0405 | Spectral arrow: glowing 200 ticks | world/entity/projectile/arrow/SpectralArrow.java doPostHurtEffects | #178 | todo | | |
 | ENT-0406 | Trident: damage, a single hit, return by Loyalty, drop if owner invalid | world/entity/projectile/arrow/ThrownTrident.java tick | #178 | todo | | |

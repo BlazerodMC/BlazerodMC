@@ -360,4 +360,3 @@ fn a_spear_raised_in_the_off_hand_charges_from_there_as_the_game_ticks() {
         (1, 0)
     );
 }
-

@@ -39,6 +39,7 @@ use crate::player_chunks::PlayerChunks;
 use crate::tracker::Tracker;
 
 pub mod access;
+mod arrows;
 mod beds;
 mod block_events;
 mod blocks;
@@ -98,7 +99,7 @@ mod weather;
 mod window;
 
 pub use chat::{ChatKey, SignedChat};
-pub use commands::{CommandRules, ConsoleOutput, SaveAsked, signable_argument};
+pub use commands::{CommandRules, ConsoleOutput, LocateJob, SaveAsked, signable_argument};
 pub(crate) use entities::Tracked;
 pub use entity_files::EntityJob;
 use expel::Watch;
@@ -303,6 +304,8 @@ struct Playing {
     raised: Option<blazerod_data::SoundEvent>,
     /// Who the charge of a spear has met, and after how many ticks of it.
     stabbed: std::collections::HashMap<i32, i32>,
+    /// The hand and the ticks drawn of a bow just let go, for [`Game::loose_arrow`].
+    looses: Option<(bool, i32)>,
     cooldowns: eating::Cooldowns,
     /// What the last input dropped, to be put in the world.
     tosses: Vec<drop::Toss>,
@@ -355,6 +358,7 @@ pub struct Game {
     /// The sea level of an overworld of noise terrain; `None` in a flat world.
     noise_sea_level: Option<i32>,
     commands: CommandRules,
+    locating: commands::Locating,
     /// A player ran `/stop`.
     stop_requested: bool,
     pub rules: Rules,
@@ -718,6 +722,7 @@ impl Game {
             players: BTreeMap::new(),
             listed: Vec::new(),
             commands: CommandRules::default(),
+            locating: commands::Locating::default(),
             stop_requested: false,
             tracker: Tracker::default(),
             collider: Collider::default(),
@@ -956,6 +961,7 @@ impl Game {
             eats_at_once: None,
             raised: None,
             stabbed: Default::default(),
+            looses: None,
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
             known_movement: [0.0; 3],
@@ -1298,6 +1304,7 @@ impl Game {
         let bucket = playing.predictions.bucket.take();
         self.swing_accepted(id);
         self.eat_at_once(id);
+        self.loose_arrow(id);
         if let Some(offhand) = bucket {
             let built = self.players.get(&id).map_or(0, Playing::built);
             self.use_bucket(id, offhand);
@@ -1395,6 +1402,7 @@ impl Game {
         self.announce_all();
         self.pick_up_items();
         self.pick_up_orbs();
+        self.pick_up_arrows();
         let turn = self.turn;
         for (&id, playing) in &mut self.players {
             // `doTick`, then `updatePlayerPose`.

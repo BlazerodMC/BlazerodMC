@@ -1,6 +1,6 @@
 //! Brigadier's argument types.
 
-use blazerod_data::synced::{TIMELINE, WORLD_CLOCK};
+use blazerod_data::synced::{TAGS, TIMELINE, WORLD_CLOCK, WORLDGEN_BIOME};
 use blazerod_data::{CommandArgumentType, EntityType, MobEffect, Registry};
 use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_protocol::Identifier;
@@ -65,6 +65,8 @@ pub enum ArgumentType {
     IntRange,
     /// `IdentifierArgument` of a random sequence.
     Sequence,
+    /// `ResourceOrTagArgument` of the biomes.
+    Biome,
     /// `GameProfileArgument`: a name or a selector of players.
     GameProfile(Offer),
 }
@@ -121,6 +123,11 @@ pub enum Value {
     /// The ranks of a world clock and of a timeline in their registries.
     Clock(usize),
     Timeline(usize),
+    /// A biome or a tag of biomes: as vanilla writes it, and the biomes it names.
+    Biomes {
+        asked: String,
+        ids: Vec<u16>,
+    },
 }
 
 /// What [`ArgumentType::Vec2`] reads, to be placed by who runs the command.
@@ -294,6 +301,7 @@ impl ArgumentType {
                 Value::String(item::identifier(reader)?.as_str().to_owned())
             }
             Self::IntRange => int_range(reader)?,
+            Self::Biome => biome(reader)?,
             Self::GameProfile(_) if reader.peek() == Some(u16::from(b'@')) => {
                 let found = selector::parse(reader, allow_selectors)?;
                 if found.includes_entities {
@@ -357,6 +365,7 @@ impl ArgumentType {
                 Argument::Plain(CommandArgumentType::RESOURCE_LOCATION)
             }
             Self::IntRange => Argument::Plain(CommandArgumentType::INT_RANGE),
+            Self::Biome => Argument::ResourceOrTag(registry_name(&WORLDGEN_BIOME.registry)),
             Self::GameProfile(_) => Argument::Plain(CommandArgumentType::GAME_PROFILE),
         }
     }
@@ -374,6 +383,32 @@ fn resource(reader: &mut Reader, registry: &'static Registry) -> Result<usize, S
         error
             .arg(id.as_str().to_owned())
             .arg(registry.name.to_owned())
+    })
+}
+
+/// `ResourceOrTagArgument.parse` of a biome or of `#` and a tag of biomes.
+fn biome(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let registry = &WORLDGEN_BIOME.registry;
+    if reader.peek() != Some(u16::from(b'#')) {
+        let id = resource(reader, registry)?;
+        let ids = vec![u16::try_from(id).unwrap_or(u16::MAX)];
+        let asked = registry.entries[id].to_owned();
+        return Ok(Value::Biomes { asked, ids });
+    }
+    let start = reader.cursor;
+    reader.cursor += 1;
+    let tag = item::identifier(reader)?;
+    let mut tags = TAGS.iter().filter(|tags| tags.registry == registry.name);
+    let found = tags.find_map(|tags| tags.tags.iter().find(|(name, _)| *name == tag.as_str()));
+    let Some(&(name, ids)) = found else {
+        let error = SyntaxError::new("argument.resource_tag.not_found", reader.cursor);
+        reader.cursor = start;
+        let error = error.arg(tag.as_str().to_owned());
+        return Err(error.arg(registry.name.to_owned()));
+    };
+    Ok(Value::Biomes {
+        asked: format!("#{name}"),
+        ids: ids.to_vec(),
     })
 }
 
