@@ -26,7 +26,7 @@ BlazerodMC is a blazing fast Minecraft: Java Edition 26.4.1 server, written from
 | Area | Works today | Not yet |
 |---|---|---|
 | **Connection** | Online and offline login, encryption, signed chat, resource pack, RCON, query | |
-| **World** | Flat worlds, noise terrain with biomes, caves, ores, geodes, plants, trees, coral reefs, snow and ice, lakes, mineshafts, shipwrecks, dungeons, light, saving, reading of vanilla 26.4.1 worlds and their world border, rain and thunder | Most structures (swamp huts, desert pyramids and buried treasures are built, their chests open with their loot; of a shipwreck only the treasure chest does); Nether and End |
+| **World** | Flat worlds, noise terrain with biomes, caves, ores, geodes, plants, trees, coral reefs, snow and ice, lakes, mineshafts, shipwrecks, ocean ruins, dungeons, light, saving, reading of vanilla 26.4.1 worlds and their world border, rain and thunder | Most structures (swamp huts, desert pyramids and buried treasures are built, their chests open with their loot; of a shipwreck only the treasure chest does; the chests of ocean ruins stay shut); Nether and End |
 | **Blocks** | Placing and breaking with drops, crops, saplings which grow into trees, bamboo, kelp and vines, chorus, amethyst, leaves, ice and snow which form and melt, fire, water and lava, sponges, cauldrons, beds, levers, buttons, redstone wire, torches, repeaters, comparators and lamps, doors, trapdoors and fence gates which open by hand or by power, pressure plates | Observers, pistons, hoppers, dispensers |
 | **Inventory** | Crafting, stonecutter, smithing, loom, grindstone, anvil, chests, barrels, furnaces, brewing stands, creative menu | Other workstations |
 | **Player** | Hunger, falls, drowning, fire, lava, cactus and powder snow, armor, death and respawn, experience, sleeping, effects of food, drinks and potions, hits between players with critical hits, sweeping, spears, maces and shields, bows and crossbows whose arrows hurt, snowballs, eggs and ender pearls | Tridents, splash potions |
@@ -84,7 +84,7 @@ Type `stop` to save and stop.
 | For | Commands |
 |---|---|
 | Players | `/help`, `/list`, `/me`, `/msg`, `/random` |
-| Operators | `/clear`, `/clone`, `/effect`, `/experience`, `/xp`, `/fill`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/locate biome`, `/rotate`, `/say`, `/setblock`, `/setworldspawn`, `/spawnpoint`, `/summon`, `/teleport`, `/tp`, `/time`, `/weather`, `/worldborder` |
+| Operators | `/clear`, `/clone`, `/effect`, `/enchant`, `/experience`, `/xp`, `/fill`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/locate biome`, `/rotate`, `/say`, `/setblock`, `/setworldspawn`, `/spawnpoint`, `/summon`, `/teleport`, `/tp`, `/time`, `/weather`, `/worldborder` |
 | Administration | `/op`, `/deop`, `/whitelist`, `/kick`, `/ban`, `/ban-ip`, `/pardon`, `/pardon-ip`, `/banlist`, `/save-all`, `/save-off`, `/save-on`, `/difficulty`, `/defaultgamemode`, `/setidletimeout`, `/seed`, `/stop` |
 
 In the console, name the player: `gamemode creative <name>`.
