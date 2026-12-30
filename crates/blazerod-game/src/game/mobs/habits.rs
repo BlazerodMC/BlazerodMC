@@ -48,7 +48,7 @@ fn glow(brightness: u8) -> f32 {
 impl Game {
     /// The multiplier of the difficulty at `position`. How long a chunk has been lived in is not
     /// counted yet: as one just made.
-    pub(super) fn special_difficulty(&self, position: [f64; 3]) -> f32 {
+    pub(in crate::game) fn special_difficulty(&self, position: [f64; 3]) -> f32 {
         let time = self.day_time();
         let phase = time.div_euclid(24_000).rem_euclid(8);
         let moon = usize::try_from(phase).map_or(0.0, |phase| MOON[phase]);
@@ -118,9 +118,9 @@ impl Game {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return;
         };
-        let Some(ambient) = mob.species.ambient else {
+        if mob.species.ambient.is_none() {
             return;
-        };
+        }
         let draw = random.next_int_bounded(1000);
         let due = draw < mob.ambient_time;
         mob.ambient_time = mob.ambient_time.saturating_add(1);
@@ -128,6 +128,18 @@ impl Game {
             return;
         }
         mob.ambient_time = -AMBIENT_INTERVAL;
+        self.say(id);
+    }
+
+    /// `playAmbientSound`: nothing from a species which has no voice of its own.
+    pub(in crate::game) fn say(&mut self, id: i32) {
+        let random = &mut self.entities.random;
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return;
+        };
+        let Some(ambient) = mob.species.ambient else {
+            return;
+        };
         let (at, volume) = (mob.position, mob.species.volume);
         let source = mob.species.category.sound_source();
         let base = if mob.baby() { 1.5 } else { 1.0 };
