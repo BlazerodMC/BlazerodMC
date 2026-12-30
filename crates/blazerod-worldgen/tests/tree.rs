@@ -973,6 +973,31 @@ fn a_coral_too_deep_is_refused() {
 }
 
 #[test]
+fn underwater_magma_matches_vanilla() {
+    features::places_as_vanilla("magma");
+}
+
+/// The numbers have vanilla's bounds, and a wide cube laid often is too much work.
+#[test]
+fn odd_underwater_magma_is_refused() {
+    let magma = |search: i32, radius: i32, chance: f64| {
+        json!({"type": "underwater_magma", "floor_search_range": search,
+            "placement_radius_around_floor": radius,
+            "placement_probability_per_valid_position": chance})
+    };
+    assert!(with(&[], magma(512, 8, 1.0)).is_ok());
+    refused(&[], magma(513, 1, 0.5), "floor_search_range");
+    refused(&[], magma(5, 65, 0.5), "radius");
+    refused(&[], magma(5, 1, 1.5), "probability");
+    let often = |of: Value| {
+        let placed = json!({"feature": of, "placement": [{"type": "count", "count": 256}]});
+        json!({"type": "sequence", "features": [placed]})
+    };
+    assert!(with(&[], often(magma(5, 8, 0.5))).is_ok());
+    refused(&[], often(magma(5, 64, 0.5)), "too long");
+}
+
+#[test]
 fn multiface_growths_match_vanilla() {
     features::places_as_vanilla("multiface");
 }
@@ -1061,4 +1086,18 @@ fn odd_speleothems_are_refused() {
         "max_distance_from_center_affecting_height_bias": 1});
     assert!(with(&[], cluster.clone()).is_ok());
     refused(&[], often(cluster, 256), "too long");
+}
+
+/// The column under an origin is counted, up to its whole search range.
+#[test]
+fn a_deep_magma_search_is_counted() {
+    let often = |of: Value, count: u32| {
+        let placed = json!({"feature": of, "placement": [{"type": "count", "count": count}]});
+        json!({"type": "sequence", "features": [placed]})
+    };
+    let magma = json!({"type": "underwater_magma", "floor_search_range": 512,
+        "placement_radius_around_floor": 0, "placement_probability_per_valid_position": 0.5});
+    let many = often(often(magma, 256), 256);
+    assert!(with(&[], many.clone()).is_ok());
+    refused(&[], often(many, 64), "too long");
 }

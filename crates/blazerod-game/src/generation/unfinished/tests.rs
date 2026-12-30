@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::chunk_packet::encode_level_chunk;
+use crate::chunk_packet::{block_entities, encode_level_chunk};
 use blazerod_data::synced::WORLDGEN_BIOME;
 use blazerod_data::{Block, BlockState, ChunkStatus, Fluid};
 use blazerod_nbt::{Compound, Tag, read_named};
@@ -612,4 +612,31 @@ fn a_dungeon_is_there_after_a_restart() {
         keep(chunk, proto, true);
     }
     assert_eq!(held(&read.each_ref().map(written)), entries);
+}
+
+/// A position listed many times in a file is sent once, its data copied once.
+#[test]
+fn a_spawner_listed_many_times_is_copied_once() {
+    let at = [-20, 40, 3];
+    let mut saved = region();
+    let mut chunks = saved.each_ref().map(proto);
+    let mut decoration = Region::new(&mut chunks);
+    assert!(decoration.set_block(at, state(Block::SPAWNER), 2));
+    decoration.set_spawner(at, "minecraft:spider");
+    for (saved, chunk) in saved.iter_mut().zip(chunks) {
+        keep(saved, chunk, false);
+    }
+    let holder = |chunk: &&SavedChunk| chunk.block_entity(at[0], at[1], at[2]).is_some();
+    let held = saved.iter().find(holder).unwrap();
+    let mut root = held.write(&DIMENSION);
+    let entry = held.block_entity(at[0], at[1], at[2]).unwrap().clone();
+    let entries = vec![Tag::Compound(entry); 1000];
+    root.insert("block_entities", Tag::List(entries));
+    let read = saved_chunk::read(&root, held.chunk().pos(), &DIMENSION).unwrap();
+    let mut copies = 0;
+    let sent = block_entities(read.chunk(), &read, |_| {
+        copies += 1;
+        Tag::Compound(Compound::new())
+    });
+    assert_eq!((sent.len(), copies), (1, 1));
 }

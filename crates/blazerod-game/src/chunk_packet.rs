@@ -62,20 +62,28 @@ fn light_data<'a>(
 
 /// The containers and spawners of the chunk, the only block entities there are yet.
 /// The client only learns that a container is there, which it draws. Of a spawner it
-/// also gets the data, to turn the creature in the cage (`getUpdateTag`).
-fn block_entities(chunk: &Chunk, saved: &SavedChunk) -> Vec<BlockEntityInfo> {
+/// also gets the data, to turn the creature in the cage (`getUpdateTag`). `update`
+/// makes it, once for a position however often a file lists it.
+pub(crate) fn block_entities(
+    chunk: &Chunk,
+    saved: &SavedChunk,
+    mut update: impl FnMut(&Compound) -> Tag,
+) -> Vec<BlockEntityInfo> {
     let height = chunk.sections().len() as i32 * 16;
     let mut seen = HashSet::new();
     let sent = saved.block_entity_positions().filter_map(|[x, y, z]| {
         let inside = (chunk.min_y()..chunk.min_y() + height).contains(&y);
         let block = inside.then(|| chunk.block(x, y, z).block())?;
+        if !seen.insert([x, y, z]) {
+            return None;
+        }
         let (kind, tag) = if block == Block::SPAWNER {
             let kind = BlockEntityType::from_name("minecraft:mob_spawner")?;
-            (kind, saved.block_entity(x, y, z).map(spawner_update))
+            (kind, saved.block_entity(x, y, z).map(&mut update))
         } else {
             (container::kind(block)?, None)
         };
-        seen.insert([x, y, z]).then_some(BlockEntityInfo {
+        Some(BlockEntityInfo {
             packed_xz: (x << 4 | z) as u8,
             y: y as i16,
             kind,
@@ -128,7 +136,7 @@ fn level_chunk<'a>(
             heightmaps: heightmaps.collect(),
             sections: Sections(chunk.sections()),
             block_entities: saved
-                .map(|saved| block_entities(chunk, saved))
+                .map(|saved| block_entities(chunk, saved, spawner_update))
                 .unwrap_or_default()
                 .into(),
         },

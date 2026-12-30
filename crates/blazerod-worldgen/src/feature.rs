@@ -16,6 +16,7 @@ mod dungeon;
 mod freeze;
 mod geode;
 mod lake;
+mod magma;
 mod multiface;
 mod order;
 mod ore;
@@ -159,6 +160,7 @@ pub enum Kind {
     Coral(coral::Coral),
     Speleothem(Box<speleothem::Single>),
     SpeleothemCluster(Box<speleothem::Cluster>),
+    UnderwaterMagma(magma::Magma),
     Multiface(Box<multiface::Multiface>),
     Selector(select::Selector),
     /// A kind of vanilla which is not written: nothing.
@@ -194,6 +196,7 @@ impl Kind {
             Self::Coral(coral) => coral.place(region, random, origin),
             Self::Speleothem(column) => column.place(region, random, origin),
             Self::SpeleothemCluster(cluster) => cluster.place(region, random, origin),
+            Self::UnderwaterMagma(magma) => magma.place(region, random, origin),
             Self::Multiface(growth) => growth.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
             Self::Unwritten(_) => false,
@@ -230,6 +233,7 @@ impl Kind {
             // Its patch and its column of two.
             Self::Speleothem(_) => 16,
             Self::SpeleothemCluster(cluster) => cluster.cost(),
+            Self::UnderwaterMagma(magma) => magma.cost(),
             Self::Multiface(_) => multiface::COST,
             Self::Selector(selector) => selector.cost(),
             Self::NoOp | Self::Unwritten(_) => 0,
@@ -302,6 +306,7 @@ impl Kind {
                 let claw = name == "minecraft:coral_claw";
                 Self::Coral(coral::Coral::from_json(json, loader, claw)?)
             }
+            "minecraft:underwater_magma" => Self::UnderwaterMagma(magma::Magma::from_json(json)?),
             "minecraft:multiface_growth" => {
                 Self::Multiface(Box::new(multiface::Multiface::from_json(json)?))
             }
