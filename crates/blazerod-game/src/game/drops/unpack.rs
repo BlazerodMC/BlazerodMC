@@ -45,6 +45,7 @@ impl Game {
             explosion_radius: None,
             luck,
             this_entity: player.is_some(),
+            on_fire: false,
             above: self.chunks.block_state(x, y + 1, z),
             below: self.chunks.block_state(x, y - 1, z),
         };

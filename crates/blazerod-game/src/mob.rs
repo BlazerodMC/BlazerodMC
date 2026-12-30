@@ -4,17 +4,18 @@
 //! What vanilla's tick does here, in its order: the fluids around (`baseTick`), small speeds
 //! dropped, `travel` (air, water or lava), then growing up (`AgeableMob.aiStep`).
 //!
-//! Not handled: any goal, damage, currents of fluids, pushes between entities, and the blocks
-//! which act on what is inside them.
+//! Not handled: any goal, the damage of the world (falls, fire, drowning, the void), currents
+//! of fluids, pushes between entities, and the blocks which act on what is inside them.
 
 pub(crate) mod nbt;
 
 use std::ops::{Deref, DerefMut};
 
 use blazerod_data::synced::{COW_SOUND_VARIANT, COW_VARIANT, SyncedRegistry, TAGS};
-use blazerod_data::{Block, EntityType, Fluid};
+use blazerod_data::{Block, EntityType, Fluid, SoundEvent};
 use blazerod_nbt::Compound;
 use blazerod_protocol::play::entity::EntityValue;
+use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
@@ -29,6 +30,12 @@ const WATER_DRAG: f32 = 0.8;
 const LAVA_DRAG: f32 = 0.5;
 /// What `aiStep` drops of each component of the speed.
 const STILL: f64 = 0.003;
+/// `damageCooldownTime` after a hit; during its first half only a stronger one adds damage.
+const COOLDOWN: u32 = 20;
+/// `hurtDuration`.
+const HURT_TIME: u32 = 10;
+/// The ticks a dead creature stays (`tickDeath`).
+pub(crate) const DEATH_TICKS: u32 = 20;
 /// `getBabyStartAge`.
 pub const BABY_AGE: i32 = -24000;
 
@@ -48,6 +55,12 @@ pub struct Species {
     pub(crate) sounds: (&'static SyncedRegistry, fn(i32) -> EntityValue<'static>),
     /// The names of the variant and of the voice of one just defined.
     defaults: [&'static str; 2],
+    /// `getSoundVolume`.
+    pub(crate) volume: f32,
+    /// The sounds of each sound variant: hurt, then death.
+    pub(crate) voices: &'static [(&'static str, [SoundEvent; 2])],
+    /// The table of what one drops.
+    pub(crate) loot: &'static str,
     /// The spawn conditions of its variants (`data/minecraft/<species>_variant`): those of a tag
     /// of biomes come before the others.
     climates: &'static [(&'static str, Option<&'static str>)],
@@ -62,6 +75,21 @@ pub static COW: Species = Species {
     variants: (&COW_VARIANT, EntityValue::CowVariant),
     sounds: (&COW_SOUND_VARIANT, EntityValue::CowSoundVariant),
     defaults: ["minecraft:temperate", "minecraft:classic"],
+    volume: 0.4,
+    voices: &[
+        (
+            "minecraft:classic",
+            [SoundEvent::ENTITY_COW_HURT, SoundEvent::ENTITY_COW_DEATH],
+        ),
+        (
+            "minecraft:moody",
+            [
+                SoundEvent::ENTITY_COW_MOODY_HURT,
+                SoundEvent::ENTITY_COW_MOODY_DEATH,
+            ],
+        ),
+    ],
+    loot: "minecraft:entities/cow",
     climates: &[
         (
             "minecraft:cold",
@@ -120,6 +148,13 @@ pub struct Mob {
     /// Ranks in the registries of the species.
     pub variant: u16,
     pub sound: u16,
+    /// `damageCooldownTime`, `lastHurt`, `hurtTime` and `deathTime`.
+    cooldown: u32,
+    last_hurt: f32,
+    pub(crate) hurt_time: u32,
+    pub(crate) death_time: u32,
+    /// Thrown by a hit: to be announced without waiting for the interval (`needsSync`).
+    pub(crate) needs_sync: bool,
     /// Ticks lived.
     pub(crate) ticks: u32,
     /// What players are told of it has changed.
@@ -218,6 +253,11 @@ impl Mob {
             no_gravity: false,
             variant: rank(species.variants.0, species.defaults[0]),
             sound: rank(species.sounds.0, species.defaults[1]),
+            cooldown: 0,
+            last_hurt: 0.0,
+            hurt_time: 0,
+            death_time: 0,
+            needs_sync: false,
             ticks: 0,
             dirty: false,
             removed: false,
@@ -246,8 +286,76 @@ impl Mob {
         self.species.size[usize::from(self.baby())][2].into()
     }
 
+    /// `isDeadOrDying`.
+    #[must_use]
+    pub fn dead(&self) -> bool {
+        self.health <= 0.0
+    }
+
+    /// The hit of `LivingEntity.hurtServer` on the health: whether it was a full one, `None` for
+    /// what does nothing. `forced` is a hit which the cooldown does not soften (the tag
+    /// `bypasses_cooldown`). Armor and absorption are not there.
+    pub(crate) fn hurt(&mut self, damage: f32, forced: bool) -> Option<bool> {
+        if self.dead() {
+            return None;
+        }
+        let damage = if damage.is_finite() {
+            damage.max(0.0)
+        } else {
+            f32::MAX
+        };
+        let full = forced || self.cooldown <= COOLDOWN / 2;
+        let taken = if full {
+            self.cooldown = COOLDOWN;
+            self.hurt_time = HURT_TIME;
+            damage
+        } else if damage <= self.last_hurt {
+            return None;
+        } else {
+            damage - self.last_hurt
+        };
+        self.last_hurt = damage;
+        self.health = (self.health - taken).max(0.0);
+        self.dirty = true;
+        Some(full)
+    }
+
+    /// `LivingEntity.knockback`: thrown away from the direction `[x, z]`. The attribute of
+    /// resistance is not read.
+    pub(crate) fn knockback(
+        &mut self,
+        power: f64,
+        [mut x, mut z]: [f64; 2],
+        random: &mut LegacyRandom,
+    ) {
+        if power <= 0.0 {
+            return;
+        }
+        // Too short to say a direction: any will do.
+        while x * x + z * z < f64::from(1.0e-5_f32) {
+            x = (random.next_double() - random.next_double()) * 0.01;
+            z = (random.next_double() - random.next_double()) * 0.01;
+        }
+        let length = (x * x + z * z).sqrt();
+        let [x, z] = [x / length * power, z / length * power];
+        let [vx, vy, vz] = self.velocity;
+        let up = if self.on_ground {
+            (vy / 2.0 + power).min(0.4)
+        } else {
+            vy
+        };
+        self.body.velocity = [vx / 2.0 - x, up, vz / 2.0 - z];
+        self.needs_sync = true;
+    }
+
     pub(crate) fn tick(&mut self, world: &impl BlockView, collider: &mut Collider) {
         self.ticks = self.ticks.wrapping_add(1);
+        self.hurt_time = self.hurt_time.saturating_sub(1);
+        self.cooldown = self.cooldown.saturating_sub(1);
+        if self.dead() {
+            self.death_time = self.death_time.saturating_add(1);
+            self.removed |= self.death_time >= DEATH_TICKS;
+        }
         let [water, lava] = fluid_heights(world, &self.body);
         if self.no_ai {
             // It moves no further by itself: not even gravity.
