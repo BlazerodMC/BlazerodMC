@@ -104,7 +104,7 @@ impl Mob {
             !air(block) && (on_ground || climbs(block))
         };
         let heard = stands(effect);
-        let stepped = heard || effect != under && stands(under);
+        let stepped = heard || stands(under);
         if heard && let Some(voice) = self.voice() {
             self.noise(voice.step, STEP_VOLUME, 1.0);
         }
