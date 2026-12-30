@@ -179,7 +179,7 @@ impl Placer {
                 continue;
             }
             placed.push(pos);
-            if block_entity && is_container(written.block()) {
+            if block_entity && written.loot_container() {
                 random.next_long();
             }
             if is_source(written) {
@@ -220,22 +220,6 @@ impl Placer {
 
 fn step(pos: [i32; 3], towards: usize) -> [i32; 3] {
     [0, 1, 2].map(|i| pos[i] + STEPS[towards][i])
-}
-
-/// `RandomizableContainer`, among blocks.
-fn is_container(block: Block) -> bool {
-    [
-        Block::CHEST,
-        Block::TRAPPED_CHEST,
-        Block::BARREL,
-        Block::DISPENSER,
-        Block::DROPPER,
-        Block::HOPPER,
-        Block::CRAFTER,
-        Block::DECORATED_POT,
-    ]
-    .contains(&block)
-        || block.name().ends_with("shulker_box")
 }
 
 fn is_source(state: BlockState) -> bool {
@@ -297,6 +281,34 @@ mod tests {
     use super::*;
     use crate::region::ProtoChunk;
 
+    /// Those of a chest of any kind, whose list is vanilla's.
+    #[test]
+    fn a_container_draws_the_seed_of_its_loot() {
+        let loot = |name| {
+            let block = Block::from_name(name).unwrap();
+            block.default_state().loot_container()
+        };
+        for name in [
+            "minecraft:chest",
+            "minecraft:trapped_chest",
+            "minecraft:copper_chest",
+            "minecraft:waxed_oxidized_copper_chest",
+            "minecraft:barrel",
+            "minecraft:shulker_box",
+            "minecraft:decorated_pot",
+            "minecraft:crafter",
+        ] {
+            assert!(loot(name), "{name}");
+        }
+        for name in [
+            "minecraft:ender_chest",
+            "minecraft:furnace",
+            "minecraft:stone",
+        ] {
+            assert!(!loot(name), "{name}");
+        }
+    }
+
     fn air_chunk(i: usize) -> ProtoChunk {
         let air = Block::AIR.default_state().id();
         let sections = (0..4).map(|_| Arc::new(Section::new(air, 1)));
@@ -330,6 +342,17 @@ mod tests {
         let backwards: Vec<_> = row.iter().rev().copied().collect();
         flow(&mut region, &[source], backwards.clone());
         assert!(row.iter().all(|&pos| !wet(&region, pos)));
+        // Falling water is no source: nothing takes it, nor is waterlogged by it.
+        let falling = Block::WATER.default_state();
+        let falling = falling.with_property("level", "8").unwrap();
+        let [beside, under] = [[1, 10, 3], [1, 10, 5]];
+        region.set_block([0, 10, 3], falling, 2);
+        for pos in [beside, under] {
+            region.set_block(pos, fence, 2);
+        }
+        flow(&mut region, &[], vec![beside]);
+        fill(&mut region, under, falling);
+        assert!(!wet(&region, beside) && !wet(&region, under));
         flow(&mut region, &[], backwards);
         let got: Vec<bool> = row.iter().map(|&pos| wet(&region, pos)).collect();
         assert_eq!(got, [true, true, true, true, false]);

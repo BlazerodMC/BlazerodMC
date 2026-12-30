@@ -485,6 +485,8 @@ fn a_new_world_has_its_buried_treasure() {
 fn a_new_world_has_its_shipwrecks() {
     let start = ChunkPos { x: -17, z: -13 };
     let west = ChunkPos { x: -18, z: -13 };
+    // Its ring of decorated chunks ends at the western one.
+    let asked = ChunkPos { x: -19, z: -13 };
     let dir = test_dir("generate-shipwreck");
     let noise = noise_of(STRUCTURES_SEED);
     let number = |saved: &SavedChunk, key: &str| {
@@ -497,13 +499,14 @@ fn a_new_world_has_its_shipwrecks() {
     };
 
     let server = Server::with(noise.clone(), &dir, 3);
-    server.blocks(&[west]);
+    server.blocks(&[asked]);
     server.close();
     let server = Server::with(noise.clone(), &dir, 1);
     let saved = server.saved(start).unwrap();
     assert_eq!(number(&saved, "height_adjusted"), 1);
     let height = number(&saved, "TPY");
     assert_ne!(server.status(start), Some(ChunkStatus::FEATURES));
+    assert_eq!(server.status(west), Some(ChunkStatus::FEATURES));
     server.blocks(&[start]);
     server.close();
 

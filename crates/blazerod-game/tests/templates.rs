@@ -44,7 +44,7 @@ fn base(x: i32, y: i32, z: i32) -> BlockState {
             10..14 => Block::SAND,
             14..18 => Block::OAK_PLANKS,
             18..20 => Block::DARK_OAK_PLANKS,
-            1 => Block::STONE,
+            1 => Block::LAVA,
             _ => match hash(x, y, z) % 64 {
                 0 => Block::OAK_SLAB,
                 1 => Block::CAVE_AIR,
@@ -178,8 +178,8 @@ fn templates_are_placed_as_vanilla_places_them() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
-/// A feature places a template without bounds: all of it is written, and lava around a
-/// block which holds water does not get into it.
+/// Without bounds all of the template is written, and lava around a block which holds
+/// water does not get into it.
 #[test]
 fn a_template_is_placed_whole_without_bounds() {
     let template = by_name("minecraft:shipwreck/with_mast").unwrap();
@@ -318,7 +318,7 @@ fn wrecked(terrain: &Terrain, case: &Wrecked) -> (String, String, i32, usize, us
     }
     let mut loot: Vec<_> = chunks.values().flat_map(|chunk| &chunk.loot).collect();
     loot.sort_by_key(|&(&[x, y, z], _)| (y, z, x));
-    for (&[x, y, z], loot) in &loot {
+    for &(&[x, y, z], loot) in &loot {
         writeln!(text, "L {x} {y} {z} {} {}", loot.table, loot.seed).unwrap();
     }
     let name = wreck.template.trim_start_matches("minecraft:shipwreck/");
