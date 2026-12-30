@@ -204,4 +204,48 @@ mod tests {
         };
         assert_eq!(spike.cost(), 4064 + 3 + 4 * (980 + 9 * 4064));
     }
+
+    /// A block which asks for an update of what is over it asks once for each write,
+    /// in the layers and in the pillar: the lowest layer is written once, not mirrored.
+    #[test]
+    fn every_write_asks_for_its_updates_and_the_middle_layer_is_written_once() {
+        let air = Block::AIR.default_state().id();
+        let mut chunks = std::array::from_fn(|i| {
+            let pos = ChunkPos {
+                x: i as i32 % 3 - 1,
+                z: i as i32 / 3 - 1,
+            };
+            let sections = (0..16).map(|_| Arc::new(Section::new(air, 1)));
+            ProtoChunk::new(Chunk::new(pos, 0, sections.collect()))
+        });
+        let mut region = Region::new(&mut chunks);
+        let magma = Block::MAGMA_BLOCK.default_state();
+        let air = Predicate::MatchingBlocks([0; 3], vec![Block::AIR.id()]);
+        let spike = Spike {
+            state: magma,
+            on: Predicate::Not(Box::new(air)),
+            replace: Predicate::AllOf(Vec::new()),
+        };
+        region.set_block([0, 150, 0], Block::STONE.default_state(), 2);
+        // The first draw of a spike is how far over the ground its middle is.
+        let middle = 150 + LegacyRandom::new(1).next_int_bounded(4);
+        assert!(spike.place(&mut region, &mut LegacyRandom::new(1), [0, 160, 0]));
+        let layer: Vec<_> = (-4..=4)
+            .flat_map(|x| (-4..=4).map(move |z| [x, middle, z]))
+            .filter(|&at| region.block(at) == magma)
+            .collect();
+        drop(region);
+        let marks: Vec<[i32; 3]> = chunks
+            .iter()
+            .flat_map(|chunk| chunk.post_processing.clone())
+            .collect();
+        let mut over: Vec<_> = marks.iter().filter(|at| at[1] == middle + 1).collect();
+        over.sort_unstable();
+        let mut expected: Vec<_> = layer.iter().map(|&[x, y, z]| [x, y + 1, z]).collect();
+        expected.sort_unstable();
+        assert!(!expected.is_empty());
+        assert!(over.iter().copied().eq(&expected));
+        // Far below the layers, the pillar.
+        assert!(marks.contains(&[0, 102, 0]));
+    }
 }
