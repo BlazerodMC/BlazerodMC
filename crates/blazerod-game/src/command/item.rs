@@ -165,7 +165,7 @@ fn expect(reader: &mut Reader, wanted: u8, shown: &str) -> Result<(), SyntaxErro
 }
 
 /// `StringReader.skipWhitespace`.
-fn skip_whitespace(reader: &mut Reader) {
+pub(super) fn skip_whitespace(reader: &mut Reader) {
     while reader.peek().is_some_and(snbt::is_whitespace) {
         reader.cursor += 1;
     }

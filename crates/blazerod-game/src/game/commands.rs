@@ -2,7 +2,7 @@
 //! of [`crate::command`], with `ban`, `ban-ip`, `banlist`, `defaultgamemode`,
 //! `deop`, `difficulty`, `effect`, `gamemode`, `give`,
 //! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `random`, `rotate`,
-//! `say`, `stop`, `summon`, `teleport`, `tp`, `whitelist`, `seed`, `save-all`, `save-off`,
+//! `say`, `setblock`, `stop`, `summon`, `teleport`, `tp`, `whitelist`, `seed`, `save-all`, `save-off`,
 //! `save-on`, `setidletimeout` and `time`.
 //! Vanilla's execution queue is not needed until a command forks.
 
@@ -37,6 +37,7 @@ mod locate;
 mod random;
 mod rotate;
 mod selector;
+mod setblock;
 mod settings;
 mod summon;
 mod teleport;
@@ -129,6 +130,7 @@ enum Action {
     Random(random::Random),
     Rotate,
     Say,
+    SetBlock(setblock::Mode),
     Stop,
     Summon,
     Teleport,
@@ -243,6 +245,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     let seed = tree.literal(root, "seed");
     tree.require(seed, 2);
     tree.executes(seed, Action::Seed);
+    setblock::register(&mut tree, root);
     summon::register(&mut tree, root);
     teleport::register(&mut tree, root);
     time::register(&mut tree, root);
@@ -652,6 +655,9 @@ impl Game {
             }
             Some(Action::Teleport) => {
                 self.teleport_command(source, &stage.arguments, output);
+            }
+            Some(Action::SetBlock(mode)) => {
+                self.set_block_command(source, *mode, &stage.arguments, output);
             }
             Some(Action::Locate) => self.locate_command(source, &stage.arguments, output),
             Some(Action::Say) => {
