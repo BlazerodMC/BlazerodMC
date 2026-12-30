@@ -489,7 +489,7 @@ fn egg_broke(game: &mut Game, id: i32) -> (usize, usize) {
             continue;
         };
         match Clientbound::decode(&body) {
-            Ok(Clientbound::Sound(p)) if p.sound.0 == sound => sounds += 1,
+            Ok(Clientbound::Sound(p)) if p.sound.registered() == Some(sound - 1) => sounds += 1,
             Ok(Clientbound::LevelEvent(p)) if p.event == 2001 => particles += 1,
             _ => {}
         }

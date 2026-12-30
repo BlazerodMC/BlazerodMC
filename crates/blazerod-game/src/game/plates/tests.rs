@@ -158,7 +158,7 @@ fn a_plate_taken_away_stops_powering_the_block_it_lay_on() {
 fn heard(game: &mut Game, id: i32) -> Vec<i32> {
     let sound = |out: Out| match out {
         Out::Packet(body) => match Clientbound::decode(&body) {
-            Ok(Clientbound::Sound(sound)) => Some(sound.sound.0 - 1),
+            Ok(Clientbound::Sound(sound)) => Some(sound.sound.registered().unwrap()),
             _ => None,
         },
         _ => None,
