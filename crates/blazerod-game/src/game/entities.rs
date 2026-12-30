@@ -16,7 +16,7 @@ use blazerod_worldgen::random::LegacyRandom;
 
 use super::movement::View;
 use super::visibility::{removal, within_reach};
-use super::{Game, Out, Playing, chunk_of, encoded, entity_files, items, mobs, orbs};
+use super::{Game, Out, Playing, arrows, chunk_of, encoded, entity_files, items, mobs, orbs};
 use crate::chunk_levels::ENTITY_TICKING_LEVEL;
 use crate::chunk_tickets::ChunkTickets;
 use crate::entities::{Entity, Store, section};
@@ -81,11 +81,12 @@ pub(crate) struct Tracked {
 
 fn state(entity: &Entity) -> State {
     let body = entity.body();
-    // Neither of these turns its head.
+    // None of these turns its head.
     let (yaw, pitch, head_yaw, pushed) = match entity {
         Entity::Item(item) => (item.yaw, item.pitch, 0.0, item.needs_sync),
         Entity::Orb(orb) => (orb.yaw, 0.0, 0.0, orb.needs_sync),
-        Entity::Mob(mob) => (mob.yaw, mob.pitch, mob.head_yaw, false),
+        Entity::Mob(mob) => (mob.yaw, mob.pitch, mob.head_yaw, mob.needs_sync),
+        Entity::Arrow(arrow) => (arrow.yaw, arrow.pitch, 0.0, arrow.needs_sync),
     };
     State {
         position: body.position,
@@ -108,12 +109,17 @@ impl Tracked {
             Entity::Item(_) => EntityType::ITEM,
             Entity::Orb(_) => EntityType::EXPERIENCE_ORB,
             Entity::Mob(mob) => mob.species.kind,
+            Entity::Arrow(arrow) => arrow.kind,
         };
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
             Entity::Item(item) => (Mirror::item(id, interval, &now), items::data(item)),
             Entity::Orb(orb) => (Mirror::orb(id, interval, &now), orbs::data(orb)),
             Entity::Mob(mob) => (Mirror::living(id, interval, &now), mobs::data(mob)),
+            Entity::Arrow(arrow) => (
+                Mirror::arrow(id, interval, &now, arrow.owner_id),
+                arrows::data(arrow),
+            ),
         };
         Self {
             id,
@@ -175,21 +181,30 @@ impl Tracked {
             Entity::Item(item) => item.dirty.then(|| items::data(item)),
             Entity::Orb(_) => self.unsent.then(|| self.data.clone()),
             Entity::Mob(mob) => mob.dirty.then(|| mobs::changes(mob, &self.data)),
+            Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
         };
-        let announced = self.mirror.movement(&state(entity), changed.is_some(), out);
+        let now = state(entity);
+        let announced = self.mirror.movement(&now, changed.is_some(), out);
         entity.body_mut().sync_position = false;
         if !announced {
             return;
         }
         if let Some(data) = changed {
+            let told = |entity_id, values: Vec<_>| {
+                (!values.is_empty()).then_some(Clientbound::SetEntityData(SetEntityData {
+                    entity_id,
+                    values,
+                }))
+            };
             let packet = match entity {
                 // Those who see it are told what changed, newcomers all that is not defined.
                 Entity::Mob(mob) => {
                     self.data = mobs::data(mob);
-                    (!data.is_empty()).then_some(Clientbound::SetEntityData(SetEntityData {
-                        entity_id: self.id,
-                        values: data,
-                    }))
+                    told(self.id, data)
+                }
+                Entity::Arrow(arrow) => {
+                    self.data = arrows::data(arrow);
+                    told(self.id, data)
                 }
                 _ => {
                     self.data = data;
@@ -201,12 +216,14 @@ impl Tracked {
                 packet,
             }));
         }
+        self.mirror.head(&now, out);
         self.appearance = None;
         self.unsent = false;
         match entity {
             Entity::Item(item) => (item.needs_sync, item.dirty) = (false, false),
             Entity::Orb(orb) => orb.needs_sync = false,
-            Entity::Mob(mob) => mob.dirty = false,
+            Entity::Mob(mob) => (mob.needs_sync, mob.dirty) = (false, false),
+            Entity::Arrow(arrow) => (arrow.needs_sync, arrow.dirty) = (false, false),
         }
     }
 
@@ -312,6 +329,21 @@ impl Game {
         );
     }
 
+    /// Sends `packet` to those who see the entity `id`.
+    pub(super) fn send_to_viewers(&mut self, id: i32, packet: &Clientbound<'_>) {
+        let Some(at) = self.entities.store.index(id) else {
+            return;
+        };
+        let Ok(out) = encoded(packet) else {
+            return;
+        };
+        for viewer in &self.entities.store.entry_mut(at).tracked.viewers {
+            if let Some(viewer) = self.players.get_mut(viewer) {
+                viewer.out.push(out.clone());
+            }
+        }
+    }
+
     /// The body of the entity `id` was set elsewhere: it is then in the section there.
     pub(super) fn entity_moved(&mut self, id: i32) {
         let (chunks, tickets) = (&self.chunks, &self.tickets);
@@ -401,8 +433,10 @@ impl Game {
             &around,
             |chunk| ticks(chunks, tickets, chunk),
         );
+        self.tell_the_dead(&gone);
         // Told as each went (`Entity.discard`), before any change is sent.
         self.remove_entities(&gone);
+        self.sound_arrows();
 
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let mut updates = Vec::new();

@@ -13,7 +13,9 @@ permissions:
   contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A push to a pull request replaces its run. On `main` a run goes to its end, or many merges in a
+  # row would leave none finished: only the newest commit waits behind it.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
     runs-on: ubuntu-latest

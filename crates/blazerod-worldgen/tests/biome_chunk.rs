@@ -356,6 +356,26 @@ fn an_iceberg_as_high_as_an_int_goes_is_walked_from_the_surface() {
     black_box(terrain.blocks(&rules, 8, 0, &biomes));
 }
 
+/// The middle of the End is 6000 blocks from here: it is found, where vanilla samples it.
+/// The source is the End's, which places it by the distance to the origin, on any terrain.
+#[test]
+fn a_biome_is_searched_6400_blocks_away() {
+    let registries = registries();
+    let biomes = world_biomes(&cases());
+    let source = json!({"type": "minecraft:the_end"});
+    let source = BiomeSource::from_json(&registries, &source, &biomes).unwrap();
+    let terrain = Terrain::new(&registries, "minecraft:overworld", 1, -64, 384).unwrap();
+    let middle = biomes.iter().position(|b| b.name == "minecraft:the_end");
+    let middle = middle.unwrap() as u16;
+    // The chunks at 64 of the origin or less are the middle.
+    for (origin, axis) in [([7000, 64, 0], 0), ([0, 64, 7000], 2)] {
+        let found = terrain.closest_biome(&source, origin, |biome| biome == middle);
+        let (found, _) = found.unwrap();
+        assert_eq!(found[axis], 1016, "{found:?}");
+        assert!(found[2 - axis].abs() <= 176, "{found:?}");
+    }
+}
+
 /// Milliseconds a chunk, median of the last six of twelve rounds: the quarts from the
 /// climate, then the zoom to blocks.
 #[test]

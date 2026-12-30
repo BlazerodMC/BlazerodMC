@@ -67,6 +67,11 @@ fn a_summoned_cow_is_shown_falls_and_is_killed() {
         run(&mut game, "kill @e[type=cow]"),
         ["System chat: Killed Cow"]
     );
+    // It lies twenty ticks before it goes.
+    assert!(only(&game).dead());
+    for _ in 0..20 {
+        game.tick();
+    }
     assert!(game.mobs().is_empty());
     let packets = received(&mut game, player).join("\n");
     assert!(packets.contains("RemoveEntities"), "{packets}");
@@ -176,4 +181,196 @@ fn a_new_cow_takes_its_random_draws_in_vanillas_order() {
         assert!(saved.contains(&drawn), "{seed}: {saved}");
         assert_eq!(mob.left_handed, expected.next_float() < 0.05, "{seed}");
     }
+}
+
+/// A player hits a cow with an empty hand until it dies: health, knockback, drops, experience.
+#[test]
+fn a_cow_hit_by_a_player_is_hurt_thrown_and_dies_with_its_loot() {
+    let (mut game, player) = ready();
+    game.input(player, crate::game::Input::Loaded).unwrap();
+    let at = game.players[&player].player.position;
+    let [x, y, z] = at;
+    run(&mut game, &format!("summon cow {x} {y} {}", z + 2.0));
+    let cow = only(&game).id;
+    game.take_out(player);
+    game.attack_packet(player, cow);
+    let mob = only(&game);
+    assert!(mob.health < 10.0, "{}", mob.health);
+    assert!(mob.velocity[2] > 0.0, "{:?}", mob.velocity);
+    let packets = received(&mut game, player).join("\n");
+    assert!(packets.contains("DamageEvent"), "{packets}");
+    // Within the cooldown, a hit no stronger does nothing.
+    let health = only(&game).health;
+    game.attack_packet(player, cow);
+    assert_eq!(only(&game).health, health);
+    // An empty hand takes 1 of its 10 points.
+    for _ in 0..20 {
+        for _ in 0..20 {
+            game.tick();
+        }
+        if game.mobs().is_empty() {
+            break;
+        }
+        let at = only(&game).position;
+        game.players.get_mut(&player).unwrap().player.position = [at[0], at[1], at[2] - 2.0];
+        game.attack_packet(player, cow);
+    }
+    assert!(game.mobs().is_empty());
+    let packets = received(&mut game, player).join("\n");
+    assert!(packets.contains("event: 60"), "{packets}");
+    assert!(!game.items().is_empty(), "beef");
+    // The orbs lie there, or have already come to the player.
+    let got = game.players[&player].player.xp_total;
+    assert!(!game.orbs().is_empty() || got > 0, "experience");
+}
+
+/// A game whose player, loaded and facing south, has a cow of the data `data` in front of them.
+fn facing(data: &str) -> (Game, i32, i32) {
+    let (mut game, player) = ready();
+    game.input(player, crate::game::Input::Loaded).unwrap();
+    for _ in 0..20 {
+        game.tick();
+    }
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.yaw = 0.0;
+    let [x, y, z] = playing.player.position;
+    let command = format!("summon cow {x} {y} {} {data}", z + 2.0);
+    run(&mut game, command.trim_end());
+    let cow = only(&game).id;
+    game.take_out(player);
+    (game, player, cow)
+}
+
+/// What the cow left on the ground.
+fn dropped(game: &Game) -> Vec<blazerod_data::Item> {
+    game.items()
+        .iter()
+        .map(|item| item.stack.kind.item)
+        .collect()
+}
+
+#[test]
+fn kill_is_heard_right_after_a_hit_and_gives_no_experience_by_itself() {
+    let (mut game, player, cow) = facing("");
+    game.attack_packet(player, cow);
+    received(&mut game, player);
+    run(&mut game, "kill @e[type=cow]");
+    let packets = received(&mut game, player).join("\n");
+    assert!(packets.contains("DamageEvent"), "{packets}");
+    assert!(packets.contains("event: 3"), "{packets}");
+    // The body which lies there is not picked any more.
+    let again = run(&mut game, "kill @e[type=cow]");
+    assert_eq!(again, ["System chat: No entity was found"]);
+
+    let (mut game, _, _) = facing("");
+    run(&mut game, "kill @e[type=cow]");
+    assert!(game.orbs().is_empty());
+}
+
+#[test]
+fn a_baby_leaves_nothing_and_a_burning_cow_leaves_cooked_beef() {
+    let (mut game, _, _) = facing("{Age:-24000}");
+    run(&mut game, "kill @e[type=cow]");
+    assert!(game.items().is_empty() && game.orbs().is_empty());
+
+    let (mut game, _, _) = facing("{Fire:100s}");
+    run(&mut game, "kill @e[type=cow]");
+    assert!(dropped(&game).contains(&blazerod_data::Item::COOKED_BEEF));
+    assert!(!dropped(&game).contains(&blazerod_data::Item::BEEF));
+}
+
+#[test]
+fn an_invulnerable_cow_is_only_killed_by_the_command() {
+    let (mut game, player, cow) = facing("{Invulnerable:1b}");
+    // Only a player in creative mode gets through.
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.abilities.instabuild = false;
+    game.attack_packet(player, cow);
+    assert_eq!(only(&game).health, 10.0);
+    run(&mut game, "kill @e[type=cow]");
+    assert!(only(&game).dead());
+}
+
+#[test]
+fn a_sprinting_hit_throws_a_cow_further() {
+    let thrown = |sprinting: bool| {
+        let (mut game, player, cow) = facing("");
+        if sprinting {
+            let start = blazerod_protocol::play::serverbound::PlayerCommandAction::StartSprinting;
+            game.input(player, crate::game::Input::Command(start))
+                .unwrap();
+        }
+        game.attack_packet(player, cow);
+        only(&game).velocity[2]
+    };
+    assert!(thrown(true) > thrown(false) + 0.2);
+}
+
+/// `ServerEntity.sendChanges`: a head which turns alone is announced, and newcomers get it.
+#[test]
+fn a_cow_turned_by_rotate_turns_its_head_for_who_sees_it_and_for_newcomers() {
+    let (mut game, player) = ready();
+    run(&mut game, "summon cow 4 -60 4");
+    for _ in 0..5 {
+        game.tick();
+    }
+    let id = only(&game).id;
+    received(&mut game, player);
+    run(&mut game, "rotate @e[type=cow,limit=1] 90 0");
+    // Told at the next interval.
+    for _ in 0..3 {
+        game.tick();
+    }
+    let packets = received(&mut game, player);
+    let turn = format!("RotateHead(RotateHead {{ entity_id: VarInt({id}), ");
+    let told: Vec<&String> = packets.iter().filter(|p| p.starts_with(&turn)).collect();
+    assert_eq!(told.len(), 1, "{packets:?}");
+    assert!(told[0].ends_with("head_y_rot: Angle(64) })"), "{told:?}");
+
+    let newcomer = join(&mut game, 2);
+    for _ in 0..10 {
+        advance(&mut game);
+    }
+    received(&mut game, newcomer);
+    game.reconsider_entities(newcomer);
+    let packets = received(&mut game, newcomer);
+    let add = packets
+        .iter()
+        .find(|p| p.starts_with("AddEntity") && p.contains(&format!("entity_id: VarInt({id})")));
+    let add = add.unwrap_or_else(|| panic!("{packets:?}"));
+    assert!(add.contains("head_y_rot: Angle(64)"), "{add}");
+}
+
+/// The head is part of an announcement, after the data: once an interval, however often it turns.
+#[test]
+fn a_head_which_turns_each_tick_is_told_once_an_interval_after_the_data() {
+    let (mut game, player) = ready();
+    run(&mut game, "summon cow 4 -60 4");
+    for _ in 0..5 {
+        game.tick();
+    }
+    let id = only(&game).id;
+    received(&mut game, player);
+    // Three intervals of a cow.
+    for turn in 0..9_u8 {
+        let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+        mob.head_yaw = f32::from(turn) * 10.0 + 5.0;
+        game.tick();
+    }
+    let turns = |packets: &[String]| {
+        let turns = packets.iter().filter(|p| p.starts_with("RotateHead"));
+        turns.count()
+    };
+    assert_eq!(turns(&received(&mut game, player)), 3);
+
+    let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+    (mob.head_yaw, mob.health, mob.dirty) = (-90.0, 7.0, true);
+    game.tick();
+    let packets = received(&mut game, player);
+    let at = |kind| packets.iter().position(|p| p.starts_with(kind));
+    assert_eq!(turns(&packets), 1, "{packets:?}");
+    assert!(
+        at("SetEntityData").unwrap() < at("RotateHead").unwrap(),
+        "{packets:?}"
+    );
 }
