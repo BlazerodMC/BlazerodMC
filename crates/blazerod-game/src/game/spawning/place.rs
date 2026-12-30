@@ -261,10 +261,7 @@ impl Game {
         let players = self.players.values();
         let player = players
             .filter(|p| p.player.game_mode != GameType::Spectator && !p.death.buried)
-            .any(|p| {
-                let height = super::super::posture::size(p.body.pose).0;
-                met(Bounds::player(p.player.position, height))
-            });
+            .any(|p| met(p.size().bounds(p.player.position)));
         let span =
             |a: usize| ((bounds.min[a] - 2.0) as i32 >> 4)..=((bounds.max[a] + 2.0) as i32 >> 4);
         let store = &self.entities.store;
