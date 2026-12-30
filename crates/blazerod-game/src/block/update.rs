@@ -13,6 +13,7 @@ use super::context::{World, has_tag, is_snow};
 use super::family::{stair_shape, with};
 use super::fire;
 use super::growing;
+use super::redstone;
 use super::speleothem;
 use super::vine;
 use super::{Direction, Refusal, attach, connect};
@@ -144,6 +145,7 @@ fn shape<V: BlockView>(
             with(state, properties::THICKNESS, thickness)
         }
         // Grass, podzol and mycelium under snow.
+        "RedstoneWireBlock" => Ok(redstone::wire_shape(world.view, pos, state, towards, next)),
         "SnowyBlock" if towards == Direction::Up => with(state, properties::SNOWY, is_snow(next)),
         // Without its hold it waits for its tick, as it was.
         "ChorusPlantBlock" => {

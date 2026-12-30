@@ -12,6 +12,7 @@ mod journal;
 mod light;
 mod limits;
 mod lists;
+mod locate;
 mod network;
 mod players;
 mod properties;
