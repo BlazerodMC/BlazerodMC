@@ -737,6 +737,21 @@ fn what_is_no_map_shows_nothing() {
         }
     }
     assert!(here(&game, chart).marks.is_empty());
+    // Nor do the marks of one map go on another.
+    let other = game
+        .maps
+        .chart([0, 0], 0, Box::new([0; crate::map::PIXELS]));
+    let stack = treasure_map(
+        Item::FILLED_MAP,
+        other,
+        marks("+", "minecraft:red_x", 9.0, 9.0),
+    );
+    let held = treasure_map(Item::FILLED_MAP, chart, Tag::Compound(Compound::new()));
+    hold(&mut game, id, slot, stack);
+    hold(&mut game, id, 8, held);
+    game.tick();
+    assert_eq!(here(&game, other).marks.len(), 1);
+    assert!(here(&game, chart).marks.is_empty());
 }
 
 /// Within the edges of any map, beyond them only of one which shows all, and nothing of
@@ -753,7 +768,7 @@ fn what_a_stack_marks_is_checked() {
     };
     let [x, z] = plain.map(f64::from);
     let refused = [
-        marks("a", "minecraft:red_x", x + 1000.0, z),
+        marks("a", "minecraft:red_x", x + 200.0, z),
         marks("b", "minecraft:stone", x, z),
         marks("c", "minecraft:red_x", f64::NAN, z),
         Tag::Int(1),

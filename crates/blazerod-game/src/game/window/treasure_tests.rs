@@ -135,6 +135,10 @@ fn the_chest_opens_once_its_map_is_found() {
     // Nothing is left to search.
     open(&mut game, id, AT);
     assert_eq!(asked(&mut game).len(), 0);
+    // A chest put there again has a search of its own.
+    give_table(&mut game, AT);
+    open(&mut game, id, AT);
+    assert_eq!(asked(&mut game).len(), 1);
 }
 
 #[test]
@@ -227,7 +231,7 @@ fn a_chest_broken_before_the_answer_drops_its_things_without_a_map() {
 /// The search starts when the chunk arrives, so that the first click opens the chest.
 #[test]
 fn a_chunk_which_arrives_has_its_searches_made_and_forgets_them_when_released() {
-    let (mut game, id) = chest();
+    let (mut game, _) = chest();
     let pos = ChunkPos {
         x: AT[0] >> 4,
         z: AT[2] >> 4,
@@ -239,17 +243,20 @@ fn a_chunk_which_arrives_has_its_searches_made_and_forgets_them_when_released() 
     assert_eq!(jobs[0].origin, AT);
     let request = jobs[0].request;
     // Another arrival of the same chunk asks nothing new.
-    game.chunk_loaded(pos, Ok(chunk));
+    game.chunk_loaded(pos, Ok(chunk.clone()));
     assert_eq!(asked(&mut game).len(), 0);
     // Releasing another chunk keeps the search, releasing this one forgets it.
     let other = ChunkPos {
         x: pos.x + 1,
         z: pos.z,
     };
-    game.forget_hunts(&[(other, false), (pos, true)]);
+    game.chunks.want(other, false);
+    game.take_chunk_requests();
     assert!(game.is_hunt(request));
-    game.forget_hunts(&[(pos, false)]);
+    game.chunks.want(pos, false);
+    game.take_chunk_requests();
     assert!(!game.is_hunt(request));
-    open(&mut game, id, AT);
+    game.chunks.want(pos, true);
+    game.chunk_loaded(pos, Ok(chunk));
     assert_eq!(asked(&mut game).len(), 1);
 }
