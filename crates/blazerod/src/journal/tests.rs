@@ -77,7 +77,8 @@ fn start(folder: &Path, day: u32, text: &str) {
 /// day, the oldest deleted and the others renumbered, dated by the last modification.
 #[test]
 fn starts_archive_the_previous_file_and_keep_seven_a_day() {
-    let folder = crate::test_dir("rotation").join("logs");
+    let dir = crate::test_dir("rotation");
+    let folder = dir.join("logs");
     start(&folder, 1, "first day");
     for run in 0..10 {
         start(&folder, 2, &format!("run {run}"));
@@ -104,7 +105,8 @@ fn starts_archive_the_previous_file_and_keep_seven_a_day() {
 /// Another server may keep more archives a day: Paper keeps 1000.
 #[test]
 fn the_archives_of_other_days_are_all_kept() {
-    let folder = crate::test_dir("other-days").join("logs");
+    let dir = crate::test_dir("other-days");
+    let folder = dir.join("logs");
     fs::create_dir_all(&folder).unwrap();
     for index in 1..=10 {
         let name = format!("2026-03-01-{index}.log.gz");

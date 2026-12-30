@@ -43,6 +43,7 @@ pub mod player;
 pub mod player_chunks;
 mod raycast;
 pub mod respawn;
+mod sign;
 pub mod spawn;
 pub mod thrown;
 mod timeline;

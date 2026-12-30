@@ -3,7 +3,7 @@
 use crate::common;
 use blazerod_text::english_message;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -12,7 +12,7 @@ struct Server {
     child: Child,
     stdin: ChildStdin,
     stdout: Option<BufReader<ChildStdout>>,
-    dir: PathBuf,
+    dir: common::Scratch,
     _place: common::Slot,
 }
 

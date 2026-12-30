@@ -257,9 +257,9 @@ fn the_broadcast_range_percentage_hides_the_players_farther_off() {
     }
 }
 
-/// A server on the directory of `stopped`, which goes to it: the new one removes it.
+/// A server on the directory of `stopped`, which the two then hold.
 fn restart(stopped: &mut Server) -> Server {
-    let dir = std::mem::take(&mut stopped.dir);
+    let dir = stopped.dir.clone();
     Server::spawn(common::blazerod(), dir)
 }
 
