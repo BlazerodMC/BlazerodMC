@@ -1,4 +1,4 @@
-//! The block entities which tick: the furnaces and the brewing stands of the world.
+//! The block entities which tick: the furnaces, brewing stands and campfires of the world.
 
 use blazerod_data::properties;
 use blazerod_protocol::BlockPos;
@@ -14,8 +14,8 @@ use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS};
 const BREWED_EVENT: i32 = 1035;
 
 impl Game {
-    /// `Level.tickBlockEntities`: the furnaces and brewing stands of the chunks which tick
-    /// blocks.
+    /// `Level.tickBlockEntities`: the furnaces, brewing stands and campfires of the chunks which
+    /// tick blocks.
     pub(super) fn tick_block_entities(&mut self) {
         // Vanilla ticks moving pistons and furnaces from one list; here the pistons go first.
         self.tick_pistons();
@@ -39,6 +39,13 @@ impl Game {
                     }
                 }
                 News::Brewing(ticked) => self.brewing_news(pos, ticked),
+                News::Campfire(done) => {
+                    for stack in done {
+                        self.scatter(pos.map(f64::from), &stack);
+                    }
+                    // Nobody has it open.
+                    continue;
+                }
             }
             let at = BlockPos { x, y, z };
             self.show_to_viewers([Some(at), None], None);

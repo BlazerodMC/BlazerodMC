@@ -5,7 +5,9 @@
 use blazerod_data::{Block, BlockEntityType};
 use blazerod_nbt::{Compound, Tag};
 
+use crate::block_entity;
 use crate::brewing::Brewing;
+use crate::campfire;
 use crate::furnace::{Furnace, FurnaceKind};
 use crate::inventory::{Slot, Stack, read_slot};
 use crate::player::{codec_int, identifier, number};
@@ -31,6 +33,13 @@ pub fn kind(block: Block) -> Option<BlockEntityType> {
         _ => return None,
     };
     BlockEntityType::from_name(name)
+}
+
+/// The block entity of a block whose items are held: a container, or a campfire, which no menu,
+/// hopper or comparator looks into.
+pub(crate) fn held_kind(block: Block) -> Option<BlockEntityType> {
+    let campfire = || campfire::is_campfire(block).then(|| block_entity::kind(block));
+    kind(block).or_else(|| campfire().flatten())
 }
 
 /// A new entry, of an empty container at `pos`.
@@ -101,10 +110,12 @@ pub(crate) fn listed(block: Block, entity: &Compound) -> Vec<(usize, Slot, &Tag)
         .collect()
 }
 
-/// Whether the block entity keeps counters and ticks: a furnace or a brewing stand. Neither is
-/// a `RandomizableContainerBlockEntity`.
+/// Whether the block entity keeps counters and ticks: a furnace, a brewing stand or a campfire.
+/// None is a `RandomizableContainerBlockEntity`.
 pub(crate) fn ticks(block: Block) -> bool {
-    FurnaceKind::of(block).is_some() || block == Block::BREWING_STAND
+    FurnaceKind::of(block).is_some()
+        || block == Block::BREWING_STAND
+        || campfire::is_campfire(block)
 }
 
 /// Whether the block entity does something each tick.
@@ -160,10 +171,11 @@ pub(crate) fn from_components(block: Block, components: &Compound) -> Option<Com
         }
         let name = blazerod_protocol::Identifier::parse(&name).ok()?;
         match name.as_str() {
-            "minecraft:custom_name" => {
+            // A campfire keeps its name and its lock as any other component.
+            "minecraft:custom_name" if !campfire::is_campfire(block) => {
                 fields.insert("CustomName", value.clone());
             }
-            "minecraft:lock" => {
+            "minecraft:lock" if !campfire::is_campfire(block) => {
                 fields.insert("lock", value.clone());
             }
             "minecraft:container" => {

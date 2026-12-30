@@ -155,7 +155,9 @@ impl Game {
             };
             let pos = ChunkPos { x, z };
             // `broadcastBlockEntity`, after the blocks.
-            let signs = changes.iter().filter_map(|&(at, _)| self.sign_data(at));
+            let signs = changes
+                .iter()
+                .filter_map(|&(at, _)| self.sign_data(at).or_else(|| self.campfire_data(at)));
             let signs: Vec<_> = signs.collect();
             for out in std::iter::once(out).chain(signs) {
                 for playing in self.players.values_mut() {

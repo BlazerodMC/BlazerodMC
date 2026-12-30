@@ -5,7 +5,7 @@
 
 use std::ops::RangeInclusive;
 
-use blazerod_data::{Block, BlockState, Fluid, Item, SoundEvent, properties};
+use blazerod_data::{Block, BlockState, Fluid, SoundEvent, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{Sound, SoundHolder};
@@ -18,6 +18,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::signs::Clicked;
 use super::{Game, Playing, SHIFT, encoded, posture, system_overlay};
 use crate::block::{self, Direction, Use};
+use crate::campfire;
 use crate::collision::{BlockView, Bounds};
 use crate::container;
 use crate::inventory::{Inventory, OFFHAND, Slot};
@@ -47,8 +48,7 @@ fn clicks_the_block(playing: &Playing, click: Click) -> bool {
 /// Whether this block takes nothing from what the hand holds, and lets the click go on: a
 /// jukebox without a disc, a campfire for what it does not cook.
 fn takes_nothing(clicked: BlockState, inventory: &Inventory, slot: usize) -> bool {
-    let cooked = matches!(&inventory.slots[slot], Slot::Stack(stack)
-        if matches!(stack.kind.item, Item::POTATO | Item::KELP));
+    let cooked = campfire::recipe(&inventory.slots[slot]).is_some();
     match clicked.block().interaction() {
         "JukeboxBlock" => clicked.get(properties::HAS_RECORD) == Some(false),
         "CampfireBlock" => !cooked,
@@ -161,7 +161,11 @@ impl Game {
                 return self.open_container(id, click.pos, state);
             }
         }
-        if self.use_bed(id, click) || self.use_cauldron(id, click) || self.use_block(id, click) {
+        if self.use_bed(id, click)
+            || self.use_cauldron(id, click)
+            || self.use_campfire(id, click)
+            || self.use_block(id, click)
+        {
             return;
         }
         let Some(playing) = self.players.get(&id) else {
@@ -392,7 +396,7 @@ impl Game {
                 _ => None,
             };
             let block = placed.state.block();
-            let container = container::kind(block).and(components);
+            let container = container::held_kind(block).and(components);
             let taken = container.and_then(|found| container::from_components(block, found));
             let Some(taken) = taken else {
                 return false;
