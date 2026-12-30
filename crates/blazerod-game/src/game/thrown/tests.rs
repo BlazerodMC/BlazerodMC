@@ -263,32 +263,82 @@ fn creative_players_and_those_without_pvp_feel_no_snowball() {
     }
 }
 
-/// A shield held up stops the push and is not worn by it.
+/// A shield held up stops the push and is not worn by it, but not from behind.
 #[test]
-fn a_raised_shield_stops_the_push_of_a_snowball() {
-    let (mut game, id, other) = pair(GameType::Survival, "minecraft:snowball");
-    hold(&mut game, other, 0, "minecraft:shield", None);
-    let input = Input::UseItem {
-        sequence: 1,
-        offhand: false,
-        rotation: [180.0, 0.0],
-    };
-    game.input(other, input).unwrap();
-    run(&mut game, 10);
-    packets(&mut game, other);
-    throw(&mut game, id, false);
-    run(&mut game, 6);
-    let sent = packets(&mut game, other);
-    assert_eq!(felt(&sent, other), (false, false));
-    let block = i32::from(SoundEvent::ITEM_SHIELD_BLOCK.id());
-    let heard = sent
-        .iter()
-        .any(|packet| matches!(packet, Clientbound::Sound(heard) if heard.sound.0 - 1 == block));
-    assert!(heard);
-    let inventory = game.players.get_mut(&other).unwrap().player.inventory_mut();
-    let worn = matches!(&inventory.slots[0], Slot::Stack(stack)
+fn a_raised_shield_stops_the_push_of_a_snowball_from_the_front_only() {
+    for (yaw, felt_it) in [(180.0, false), (0.0, true)] {
+        let (mut game, id, other) = pair(GameType::Survival, "minecraft:snowball");
+        game.players.get_mut(&other).unwrap().player.yaw = yaw;
+        hold(&mut game, other, 0, "minecraft:shield", None);
+        let input = Input::UseItem {
+            sequence: 1,
+            offhand: false,
+            rotation: [yaw, 0.0],
+        };
+        game.input(other, input).unwrap();
+        run(&mut game, 10);
+        packets(&mut game, other);
+        throw(&mut game, id, false);
+        run(&mut game, 6);
+        let sent = packets(&mut game, other);
+        assert_eq!(felt(&sent, other), (felt_it, felt_it), "{yaw}");
+        let block = i32::from(SoundEvent::ITEM_SHIELD_BLOCK.id());
+        let heard = sent.iter().any(
+            |packet| matches!(packet, Clientbound::Sound(heard) if heard.sound.0 - 1 == block),
+        );
+        assert_eq!(heard, !felt_it, "{yaw}");
+        let inventory = game.players.get_mut(&other).unwrap().player.inventory_mut();
+        let worn = matches!(&inventory.slots[0], Slot::Stack(stack)
         if stack.durability().is_some_and(|(damage, _)| damage > 0));
-    assert!(!worn);
+        assert!(!worn);
+    }
+}
+
+/// Away from where it came, whichever way that was.
+#[test]
+fn a_snowball_pushes_a_player_the_way_it_flies() {
+    let ways: [([f64; 2], f32); 4] = [
+        ([0.0, 1.0], 0.0),
+        ([0.0, -1.0], 180.0),
+        ([1.0, 0.0], -90.0),
+        ([-1.0, 0.0], 90.0),
+    ];
+    for ([dx, dz], yaw) in ways {
+        let (mut game, id, other) = pair(GameType::Survival, "minecraft:snowball");
+        game.players.get_mut(&other).unwrap().player.position =
+            [0.5 + 5.0 * dx, FLOOR, 0.5 + 5.0 * dz];
+        game.players.get_mut(&id).unwrap().player.yaw = yaw;
+        throw(&mut game, id, false);
+        run(&mut game, 6);
+        let pushed = packets(&mut game, other)
+            .iter()
+            .find_map(|packet| match packet {
+                Clientbound::SetEntityMotion(motion) if motion.entity_id.0 == other => {
+                    Some(motion.movement.x * dx + motion.movement.z * dz)
+                }
+                _ => None,
+            });
+        assert!(pushed.is_some_and(|along| along > 0.0), "{dx} {dz}");
+    }
+}
+
+/// The item it holds is what knocks: a stone knocks nobody.
+#[test]
+fn a_snowball_which_holds_another_item_is_not_felt() {
+    let (mut game, id, other) = pair(GameType::Survival, "minecraft:snowball");
+    throw(&mut game, id, false);
+    let one = game
+        .entities
+        .store
+        .live_mut()
+        .find_map(|entry| match &mut entry.entity {
+            Entity::Thrown(one) => Some(one),
+            _ => None,
+        });
+    one.unwrap().stack = crate::inventory::Stack::plain(Item::STONE, 1);
+    run(&mut game, 6);
+    assert_eq!(game.thrown().len(), 0);
+    assert_eq!(felt(&packets(&mut game, other), other), (false, false));
 }
 
 /// All three eggs are thrown, each looking as itself.
