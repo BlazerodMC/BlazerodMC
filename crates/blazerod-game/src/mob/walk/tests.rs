@@ -602,6 +602,21 @@ fn steered(floor: &World, to: [f64; 3]) -> Mob {
 }
 
 #[test]
+fn a_cow_walks_at_the_speed_of_its_attribute() {
+    let floor = world(Block::STONE);
+    let mut mob = cow();
+    let mut speed = blazerod_nbt::Compound::new();
+    let id = blazerod_nbt::Tag::String("minecraft:movement_speed".into());
+    speed.insert("id", id);
+    speed.insert("base", blazerod_nbt::Tag::Double(0.5));
+    let list = vec![blazerod_nbt::Tag::Compound(speed)];
+    mob.set_tag("attributes", blazerod_nbt::Tag::List(list));
+    (mob.walk.modifier, mob.walk.wanted) = (2.0, Some([5.5, 0.0, 0.5]));
+    mob.steer(&floor, false);
+    assert_eq!(mob.walk.speed, 1.0);
+}
+
+#[test]
 fn a_step_is_jumped_only_from_within_a_block_of_it() {
     let floor = world(Block::STONE);
     assert!(steered(&floor, [1.0, 1.0, 0.5]).control.jump);

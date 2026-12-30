@@ -4,13 +4,12 @@ use blazerod_data::Attribute;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::commands::EntityFlags;
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::entity::{EntityValue, UpdateAttributes};
+use blazerod_protocol::play::entity::UpdateAttributes;
 use blazerod_protocol::{Identifier, List, VarInt};
 use blazerod_text::Text;
 
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Tree, Value};
-use crate::entity_data::HEALTH;
 use crate::game::Game;
 use crate::mob::Mob;
 use crate::player::{
@@ -250,11 +249,7 @@ impl Game {
         if let Some(playing) = self.players.get_mut(&id) {
             let health = playing.player.health;
             playing.player.edit_attributes(edit);
-            playing.body.attributes.refresh(&playing.player);
-            if playing.player.health != health {
-                let health = EntityValue::Float(playing.player.health);
-                playing.body.data.set(HEALTH, health);
-            }
+            playing.show_attributes(health);
             return;
         }
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
