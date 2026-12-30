@@ -106,6 +106,16 @@ fn it_opens_as_three_rows_with_its_lid_and_its_sounds() {
 }
 
 #[test]
+fn the_others_see_the_arm_of_who_opens_it() {
+    let (mut game, first) = survival(Block::ENDER_CHEST, &[]);
+    let second = join(&mut game, first);
+    open(&mut game, first, AT);
+    game.tick();
+    let arm = |packet: &Clientbound| matches!(packet, Clientbound::SwingAnimation(_));
+    assert!(packets(&mut game, second).iter().any(arm));
+}
+
+#[test]
 fn what_is_put_in_follows_the_player_from_chest_to_chest() {
     let (mut game, first) = survival(Block::ENDER_CHEST, &[]);
     keeps(&mut game, first, vec![entry(26, DIAMOND, 7)]);
@@ -216,10 +226,15 @@ fn only_the_27_slots_of_the_file_are_read_and_the_rest_is_kept() {
             unknown.clone(),
             entry(27, DIAMOND, 3),
             entry(2, DIAMOND, 9),
+            entry(6, DIAMOND, 5),
+            entry(7, DIAMOND, 4),
+            entry(7, "minecraft:not_an_item", 8),
         ],
     );
     open(&mut game, id, AT);
-    // The last entry of a slot wins, and what cannot be read holds its place.
+    // The last entry of a slot wins, unless it cannot be read and another can; what cannot
+    // be read holds its place.
+    assert_eq!(taken(&mut game, id, 7), 4);
     assert_eq!(taken(&mut game, id, 2), 9);
     left(&mut game, id, 2);
     left(&mut game, id, 1);
@@ -235,12 +250,18 @@ fn only_the_27_slots_of_the_file_are_read_and_the_rest_is_kept() {
             unknown.clone(),
             entry(27, DIAMOND, 3),
             entry(2, DIAMOND, 9),
+            entry(6, DIAMOND, 5),
+            entry(7, DIAMOND, 4),
+            entry(7, "minecraft:not_an_item", 8),
         ]),
     );
     game.players[&id].player.inventory().write(&mut file);
     let expected = [
         (1, "minecraft:not_an_item".to_owned(), 2),
         (27, DIAMOND.to_owned(), 3),
+        (6, DIAMOND.to_owned(), 5),
+        (7, DIAMOND.to_owned(), 4),
+        (7, "minecraft:not_an_item".to_owned(), 8),
         (4, DIAMOND.to_owned(), 9),
     ];
     assert_eq!(listed(&file), expected);

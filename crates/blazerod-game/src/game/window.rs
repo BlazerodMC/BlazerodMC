@@ -564,16 +564,11 @@ impl Game {
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
-        let Some(open @ (Open::Container { .. } | Open::Ender(_))) = playing.window.open else {
+        // An ender chest changes by the clicks of its player alone: nothing to read again.
+        let Some(open @ Open::Container { .. }) = playing.window.open else {
             return;
         };
         if !playing.window_valid(&self.chunks) {
-            return;
-        }
-        if let Open::Ender(_) = open {
-            let inventory = playing.player.inventory_mut();
-            let mut held = inventory.ender.clone();
-            inventory.show_container(&mut held);
             return;
         }
         let mut held = Vec::new();
