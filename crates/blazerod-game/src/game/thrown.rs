@@ -18,9 +18,10 @@ use super::eating::PLAYERS_SOURCE;
 use super::equipment::for_others;
 use super::{Game, posture};
 use crate::arrow::{along_look, spread};
+use crate::block::redstone::OTHER_ON_TARGET;
 use crate::entities::{Entity, Of};
 use crate::inventory::{Stack, item_tagged, wire_stack};
-use crate::thrown::{Struck, Thrown, default_item, kind_of};
+use crate::thrown::{Struck, Thrown, kind_of};
 
 /// `SoundSource.NEUTRAL`.
 const NEUTRAL_SOURCE: i32 = 6;
@@ -51,12 +52,9 @@ fn is_potion(kind: EntityType) -> bool {
     )
 }
 
-/// What the client cannot know by itself: a stack which is not the plain default item.
+/// The item, told even when it is the plain default: vanilla's stacks are never equal to the
+/// default they are compared with.
 pub(super) fn data(thrown: &Thrown) -> Vec<(u8, EntityValue<'static>)> {
-    let plain = default_item(thrown.kind) == Some(thrown.stack.kind.item);
-    if plain && !thrown.stack.has_patch() {
-        return Vec::new();
-    }
     let stack = for_others(&Arc::new(wire_stack(&thrown.stack)));
     vec![(
         DATA_ITEM,
@@ -163,6 +161,10 @@ impl Game {
             .collect();
         let mut broken = Vec::with_capacity(struck.len());
         for (hit, struck) in struck {
+            if let Struck::Block(cell, face) = struck {
+                self.chunks
+                    .hit_target(cell, hit.position, face, OTHER_ON_TARGET);
+            }
             if is_potion(hit.kind) {
                 self.splash(&hit, struck);
             } else if hit.kind == EntityType::EXPERIENCE_BOTTLE {

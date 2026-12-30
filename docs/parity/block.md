@@ -10,7 +10,7 @@
 | BLK-0006 | Block `AzaleaBlock`: azalea, flowering_azalea | world/level/block/AzaleaBlock.java | #55 | wip | #527, #766 | plants_hold_and_break_as_vanilla_says, bone_meal_grows_saplings_and_azaleas_as_vanilla_does |
 | BLK-0007 | Block `BambooSaplingBlock`: bamboo_sapling | world/level/block/BambooSaplingBlock.java | #55 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0008 | Block `BambooStalkBlock`: bamboo | world/level/block/BambooStalkBlock.java | #55 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
-| BLK-0009 | Block `BannerBlock`: white_banner, orange_banner, magenta_banner, light_blue_banner, yellow_banner, lime_banner (+10) | world/level/block/BannerBlock.java | #55 | todo | | |
+| BLK-0009 | Block `BannerBlock`: white_banner, orange_banner, magenta_banner, light_blue_banner, yellow_banner, lime_banner (+10) | world/level/block/BannerBlock.java | #55 | wip | #946 | |
 | BLK-0010 | Block `BarrelBlock`: barrel | world/level/block/BarrelBlock.java | #55 | todo | | |
 | BLK-0011 | Block `BarrierBlock`: barrier | world/level/block/BarrierBlock.java | #55 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0012 | Block `BaseCoralFanBlock`: dead_tube_coral_fan, dead_brain_coral_fan, dead_bubble_coral_fan, dead_fire_coral_fan, dead_horn_coral_fan | world/level/block/BaseCoralFanBlock.java | #55 | todo | | |
@@ -58,7 +58,7 @@
 | BLK-0054 | Block `CommandBlock`: command_block, repeating_command_block, chain_command_block | world/level/block/CommandBlock.java | #57 | todo | | |
 | BLK-0055 | Block `ComparatorBlock`: comparator | world/level/block/ComparatorBlock.java | #57 | done | #841 | block::redstone::tests::circuits_as_in_vanilla |
 | BLK-0056 | Block `ComposterBlock`: composter | world/level/block/ComposterBlock.java | #57 | todo | | |
-| BLK-0057 | Block `ConcretePowderBlock`: white_concrete_powder, orange_concrete_powder, magenta_concrete_powder, light_blue_concrete_powder, yellow_concrete_powder, lime_concrete_powder (+10) | world/level/block/ConcretePowderBlock.java | #57 | todo | | |
+| BLK-0057 | Block `ConcretePowderBlock`: white_concrete_powder, orange_concrete_powder, magenta_concrete_powder, light_blue_concrete_powder, yellow_concrete_powder, lime_concrete_powder (+10) | world/level/block/ConcretePowderBlock.java | #57 | wip | #931 | |
 | BLK-0058 | Block `ConduitBlock`: conduit | world/level/block/ConduitBlock.java | #57 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0059 | Block `CopperBulbBlock`: waxed_copper_bulb, waxed_exposed_copper_bulb, waxed_weathered_copper_bulb, waxed_oxidized_copper_bulb | world/level/block/CopperBulbBlock.java | #57 | todo | | |
 | BLK-0060 | Block `CopperChestBlock`: waxed_copper_chest, waxed_exposed_copper_chest, waxed_weathered_copper_chest, waxed_oxidized_copper_chest | world/level/block/CopperChestBlock.java | #57 | todo | | |
@@ -75,13 +75,13 @@
 | BLK-0071 | Block `DaylightDetectorBlock`: daylight_detector | world/level/block/DaylightDetectorBlock.java | #58 | todo | | |
 | BLK-0072 | Block `DecoratedPotBlock`: decorated_pot | world/level/block/DecoratedPotBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0073 | Block `DetectorRailBlock`: detector_rail | world/level/block/DetectorRailBlock.java | #58 | wip | #914 | |
-| BLK-0074 | Block `DispenserBlock`: dispenser | world/level/block/DispenserBlock.java | #58 | todo | | |
+| BLK-0074 | Block `DispenserBlock`: dispenser | world/level/block/DispenserBlock.java | #58 | wip | #908 | game::dispensers::tests::a_signal_makes_a_dispenser_act_four_ticks_later |
 | BLK-0075 | Block `DoorBlock`: oak_door, iron_door, spruce_door, birch_door, jungle_door, acacia_door (+12) | world/level/block/DoorBlock.java | #58 | todo | | |
 | BLK-0076 | Block `DoublePlantBlock`: tall_grass, large_fern, pitcher_plant | world/level/block/DoublePlantBlock.java | #58 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0077 | Block `DragonEggBlock`: dragon_egg | world/level/block/DragonEggBlock.java | #58 | todo | | |
 | BLK-0078 | Block `DriedGhastBlock`: dried_ghast | world/level/block/DriedGhastBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0079 | Block `DropExperienceBlock`: gold_ore, deepslate_gold_ore, iron_ore, deepslate_iron_ore, coal_ore, deepslate_coal_ore (+10) | world/level/block/DropExperienceBlock.java | #58 | todo | | |
-| BLK-0080 | Block `DropperBlock`: dropper | world/level/block/DropperBlock.java | #58 | todo | | |
+| BLK-0080 | Block `DropperBlock`: dropper | world/level/block/DropperBlock.java | #58 | done | #908 | game::droppers::tests::what_is_thrown_goes_out_of_each_face_as_vanillas_does |
 | BLK-0081 | Block `DryVegetationBlock`: dead_bush | world/level/block/DryVegetationBlock.java | #58 | done | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0082 | Block `EnchantingTableBlock`: enchanting_table | world/level/block/EnchantingTableBlock.java | #58 | todo | | |
 | BLK-0083 | Block `EndGatewayBlock`: end_gateway | world/level/block/EndGatewayBlock.java | #58 | todo | | |
@@ -221,7 +221,7 @@
 | BLK-0217 | Block `TallFlowerBlock`: sunflower, lilac, rose_bush, peony | world/level/block/TallFlowerBlock.java | #64 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0218 | Block `TallGrassBlock`: short_grass, fern | world/level/block/TallGrassBlock.java | #64 | wip | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0219 | Block `TallSeagrassBlock`: tall_seagrass | world/level/block/TallSeagrassBlock.java | #64 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
-| BLK-0220 | Block `TargetBlock`: target | world/level/block/TargetBlock.java | #64 | todo | | |
+| BLK-0220 | Block `TargetBlock`: target | world/level/block/TargetBlock.java | #64 | done | #928 | a_target_gives_a_signal_20_ticks_after_an_arrow_and_8_after_a_snowball, the_middle_of_a_target_gives_15_and_its_edge_1 |
 | BLK-0221 | Block `TestBlock`: test_block | world/level/block/TestBlock.java | #64 | todo | | |
 | BLK-0222 | Block `TestInstanceBlock`: test_instance_block | world/level/block/TestInstanceBlock.java | #64 | todo | | |
 | BLK-0223 | Block `TintedGlassBlock`: tinted_glass | world/level/block/TintedGlassBlock.java | #64 | todo | | |
@@ -241,7 +241,7 @@
 | BLK-0237 | Block `UntintedParticleLeavesBlock`: cherry_leaves, pale_oak_leaves, red_poplar_leaves, orange_poplar_leaves, yellow_poplar_leaves, azalea_leaves (+1) | world/level/block/UntintedParticleLeavesBlock.java | #65 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
 | BLK-0238 | Block `VaultBlock`: vault | world/level/block/VaultBlock.java | #65 | todo | | |
 | BLK-0239 | Block `VineBlock`: vine | world/level/block/VineBlock.java | #65 | wip | #737 | a_vine_holds_and_loses_its_faces_as_in_vanilla, a_vine_is_placed_as_vanilla_places_it |
-| BLK-0240 | Block `WallBannerBlock`: white_wall_banner, orange_wall_banner, magenta_wall_banner, light_blue_wall_banner, yellow_wall_banner, lime_wall_banner (+10) | world/level/block/WallBannerBlock.java | #65 | todo | | |
+| BLK-0240 | Block `WallBannerBlock`: white_wall_banner, orange_wall_banner, magenta_wall_banner, light_blue_wall_banner, yellow_wall_banner, lime_wall_banner (+10) | world/level/block/WallBannerBlock.java | #65 | wip | #946 | |
 | BLK-0241 | Block `WallBlock`: snow_brick_wall, resin_brick_wall, cobblestone_wall, mossy_cobblestone_wall, packed_ice_brick_wall, brick_wall (+31) | world/level/block/WallBlock.java | #65 | todo | | |
 | BLK-0242 | Block `WallHangingSignBlock`: oak_wall_hanging_sign, spruce_wall_hanging_sign, birch_wall_hanging_sign, acacia_wall_hanging_sign, cherry_wall_hanging_sign, jungle_wall_hanging_sign (+7) | world/level/block/WallHangingSignBlock.java | #65 | done | #866 | block::signs::tests::a_hanging_sign_beside_a_block_goes_across_the_clicked_face |
 | BLK-0243 | Block `WallSignBlock`: oak_wall_sign, spruce_wall_sign, birch_wall_sign, acacia_wall_sign, cherry_wall_sign, jungle_wall_sign (+7) | world/level/block/WallSignBlock.java | #65 | done | #866 | block::signs::tests::a_sign_stands_on_a_solid_block_and_hangs_on_a_solid_wall, a_sign_falls_with_what_holds_it |
@@ -293,8 +293,8 @@
 | BLK-0289 | Block entity `creaking_heart` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0290 | Block entity `daylight_detector` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0291 | Block entity `decorated_pot` | reports/registries.json (block_entity_type) | #182 | todo | | |
-| BLK-0292 | Block entity `dispenser` | reports/registries.json (block_entity_type) | #182 | todo | | |
-| BLK-0293 | Block entity `dropper` | reports/registries.json (block_entity_type) | #183 | todo | | |
+| BLK-0292 | Block entity `dispenser` | reports/registries.json (block_entity_type) | #182 | done | #908 | game::dispensers::tests::a_dispenser_is_saved_as_a_container |
+| BLK-0293 | Block entity `dropper` | reports/registries.json (block_entity_type) | #183 | done | #908 | game::droppers::tests::a_dropper_is_saved_and_compared_as_a_container |
 | BLK-0294 | Block entity `enchanting_table` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0295 | Block entity `end_gateway` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0296 | Block entity `end_portal` | reports/registries.json (block_entity_type) | #183 | todo | | |
@@ -408,19 +408,19 @@
 | BLK-0404 | Composter: per-item probabilities and ripening | world/level/block/ComposterBlock.java insertItem | #113 | todo | | |
 | BLK-0405 | Cauldron filled by a stalactite (water, lava) | world/level/block/AbstractCauldronBlock.java tick | #112 | todo | | |
 | BLK-0406 | Item and cauldron interactions | core/cauldron/CauldronInteraction.java interact | #191 | done | #573 | `game::cauldrons::tests::cauldrons_take_and_give_as_vanillas_do` |
-| BLK-0407 | Dispenser: registry of behaviors per item | core/dispenser/DispenseBehavior.java dispense | #191 | todo | | |
-| BLK-0408 | Dispenser: shooting projectiles | core/dispenser/ShootProjectileDispenseBehavior.java execute | #191 | todo | | |
+| BLK-0407 | Dispenser: registry of behaviors per item | core/dispenser/DispenseBehavior.java dispense | #191 | wip | #908 | game::dispensers::tests::what_cannot_be_done_stays_in_the_dispenser |
+| BLK-0408 | Dispenser: shooting projectiles | core/dispenser/ShootProjectileDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tests::what_is_shot_leaves_each_face_as_vanillas_does |
 | BLK-0409 | Dispenser: spawn eggs | core/dispenser/SpawnMobDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0410 | Dispenser: buckets (filling) | core/dispenser/FillBucketDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0411 | Dispenser: buckets (emptying) | core/dispenser/EmptyBucketDispenseBehavior.java execute | #191 | todo | | |
-| BLK-0412 | Dispenser: equipping entities | core/dispenser/EquipDispenseBehavior.java execute | #191 | todo | | |
+| BLK-0412 | Dispenser: equipping entities | core/dispenser/EquipDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tests::a_player_in_front_is_dressed_from_every_side |
 | BLK-0413 | Dispenser: boats and minecarts | core/dispenser/PlaceBoatDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0414 | Dispenser: building the wither and golems | core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | todo | | |
 | BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | done | #829 | `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
 | BLK-0418 | Gravity blocks: falling entity after 2 ticks | world/level/block/FallingBlock.java tick | #114 | todo | | |
-| BLK-0419 | Concrete powder hardened on contact with water | world/level/block/ConcretePowderBlock.java updateShape | #113 | todo | | |
+| BLK-0419 | Concrete powder hardened on contact with water | world/level/block/ConcretePowderBlock.java updateShape | #113 | wip | #931 | |
 | BLK-0420 | Scaffolding: support distance 7 and falling | world/level/block/ScaffoldingBlock.java tick | #115 | todo | | |
 | BLK-0421 | Leaves: distance to logs and decay | world/level/block/LeavesBlock.java randomTick | #114 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
 | BLK-0422 | Crops: growth depending on light | world/level/block/CropBlock.java randomTick | #113 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
@@ -504,7 +504,7 @@
 | BLK-0500 | Falling block: restoring the block entity, max lifetime, portal passage to the End | world/entity/item/FallingBlockEntity.java tick | #55 | todo | | |
 | BLK-0501 | Primed TNT: fuse, physics, explosion 4, gamerule tnt_explodes | world/entity/item/PrimedTnt.java tick | #111 | todo | | |
 | BLK-0502 | TNT that went through a portal: does not damage portals | world/entity/item/PrimedTnt.java USED_PORTAL_DAMAGE_CALCULATOR | #111 | todo | | |
-| BLK-0503 | Block collisions: sweeping a box, neighbors with overflowing shapes and moving piston | world/level/BlockCollisions.java computeNext | #112 | todo | | |
+| BLK-0503 | Block collisions: sweeping a box, neighbors with overflowing shapes and moving piston | world/level/BlockCollisions.java computeNext | #112 | wip | #917 | a_piston_which_faces_up_lifts_what_is_on_it, nothing_is_asked_of_pistons_where_none_is_moving |
 | BLK-0504 | Main supporting block under an entity | world/level/CollisionGetter.java findSupportingBlock | #55 | todo | | |
 | BLK-0505 | Block placement prevented by blocking entities | world/level/EntityGetter.java isUnobstructed | #112 | todo | | |
 | BLK-0506 | Collision depending on the entity (sneaking, above, held item, walking on fluid) | world/phys/shapes/EntityCollisionContext.java isAbove | #116 | todo | | |

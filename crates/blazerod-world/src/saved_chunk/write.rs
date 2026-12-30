@@ -76,6 +76,11 @@ fn same_levels(a: &SectionLight, b: &SectionLight) -> bool {
     }
 }
 
+/// Whether a block layer gives no light: one which is not there is created at 0.
+fn dark(layer: &SectionLight) -> bool {
+    matches!(layer, SectionLight::Absent) || same_levels(layer, &SectionLight::Uniform(0))
+}
+
 /// `PalettedContainer.pack`, then its codec.
 fn packed<const LEN: usize, const MIN: u8, const MAX: u8>(
     container: &Container<LEN, MIN, MAX>,
@@ -296,7 +301,13 @@ impl SavedChunk {
         let same = |a: &[SectionLight], b: &[SectionLight]| {
             a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_levels(a, b))
         };
-        same(&self.light.sky, &light.sky) && same(&self.light.block, &light.block)
+        // A block layer of zeros may have been left out of the file.
+        let mine = self.light.block.iter().zip(&light.block);
+        same(&self.light.sky, &light.sky)
+            && self.light.block.len() == light.block.len()
+            && mine
+                .into_iter()
+                .all(|(a, b)| same_levels(a, b) || dark(a) && dark(b))
     }
 
     /// Takes `light`, computed from these blocks and the whole world around them: it is
@@ -508,8 +519,10 @@ impl SavedChunk {
             ] {
                 let bytes = match light {
                     _ if self.relight => continue,
-                    // A present layer is written, even at 0: omitted, it would be recreated on read
-                    // back by copying the one above.
+                    // A `DataLayer` of zeros without an array, which vanilla does not write. Of
+                    // the sky it is written: left out, it would be read back as a copy of the
+                    // bottom of a layer above, which may be lit.
+                    SectionLight::Uniform(0) if key == "BlockLight" => continue,
                     SectionLight::Absent => continue,
                     SectionLight::Uniform(level) => vec![(level * 0x11).cast_signed(); 2048],
                     SectionLight::Data(data) | SectionLight::Waiting(data) => {

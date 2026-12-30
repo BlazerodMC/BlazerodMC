@@ -434,7 +434,8 @@ fn a_dead_cow_walks_no_more() {
 #[test]
 fn only_a_player_within_32_blocks_counts_as_action() {
     let floor = world(Block::STONE);
-    for (east, idle) in [(31.0, 0), (33.0, 8)] {
+    // As vanilla: started anew by the despawn check, then counted by the tick which follows.
+    for (east, idle) in [(31.0, 1), (33.0, 8)] {
         let mut mob = cow();
         mob.idle = 7;
         let player = Follower {

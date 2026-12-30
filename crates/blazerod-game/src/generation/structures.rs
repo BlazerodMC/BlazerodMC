@@ -335,6 +335,29 @@ mod tests {
         assert_eq!(generator.closest_structure([0, 64, 0], &dark), None);
     }
 
+    /// A map looks no further than its radius, and draws what is around the centre of
+    /// its own grid.
+    #[test]
+    fn an_exploration_map_looks_within_its_radius_and_draws_its_surroundings() {
+        let generator = overworld();
+        let treasure = ["minecraft:buried_treasure"];
+        // The treasure of seed 1 is 28 chunks west of the origin.
+        let near = generator.closest_structure_within([0, 64, 0], &treasure, 27);
+        assert_eq!(near, None);
+        let found = generator.closest_structure_within([0, 64, 0], &treasure, 28);
+        assert_eq!(found, Some(([-439, 0, -343], treasure[0])));
+
+        let colors = generator.preview_map([-439, -343], 1);
+        // The grid of this scale: the same map for any target on it.
+        assert_eq!(colors, generator.preview_map([-448, -448], 1));
+        assert_ne!(colors, generator.preview_map([-439, -343], 0));
+        // A beach: land, sea and the waves of the open sea or their blank rows.
+        let has = |color: u8| colors.iter().any(|&c| c >> 2 == color);
+        assert!(has(15) && has(26) && has(0));
+        let coloured = colors.iter().filter(|&&color| color != 0).count();
+        assert!((500..12_000).contains(&coloured), "{coloured}");
+    }
+
     /// What the overworld has no biome for is not searched at all, alone or in a tag.
     #[test]
     fn a_structure_of_another_dimension_is_not_searched() {
@@ -345,12 +368,12 @@ mod tests {
             "minecraft:end_city",
         ] {
             let mut tried = 0;
-            let found = generator.search_structure([0, 64, 0], &[name], &mut tried);
+            let found = generator.search_structure([0, 64, 0], &[name], 100, &mut tried);
             assert_eq!((found, tried), (None, 0), "{name}");
         }
         let both = ["minecraft:ruined_portal_nether", "minecraft:ruined_portal"];
         let mut tried = 0;
-        let found = generator.search_structure([0, 64, 0], &both, &mut tried);
+        let found = generator.search_structure([0, 64, 0], &both, 100, &mut tried);
         let alone = generator.closest_structure([0, 64, 0], &both[1..]);
         assert_eq!(found, alone);
         assert!(found.is_some() && tried > 0);
