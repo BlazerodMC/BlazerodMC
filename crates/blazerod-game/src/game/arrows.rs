@@ -19,7 +19,7 @@ use super::drop::PLAYER_HALF_WIDTH;
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
 use super::entities::MIN_Y;
 use super::movement::View;
-use super::potions;
+use super::potions::{self, NO_COLOR};
 use super::{Game, Playing, encoded, posture, wear};
 use crate::arrow::{Arrow, Pickup, Target, Targets, power};
 use crate::collision::Bounds;
@@ -35,9 +35,8 @@ const DATA_FLAGS: u8 = 8;
 const CRITICAL: i8 = 1;
 /// `AbstractArrow.IN_GROUND`, after the pierce level.
 const DATA_IN_GROUND: u8 = 10;
-/// `Arrow.ID_EFFECT_COLOR`, and what an arrow which holds no potion says.
+/// `Arrow.ID_EFFECT_COLOR`.
 const DATA_COLOR: u8 = 11;
-const NO_COLOR: i32 = -1;
 /// The ticks after which a tipped arrow in the ground is a plain one, and the entity event then.
 const WASHED_OUT: i32 = 600;
 const POTION_PUFF: i8 = 0;
@@ -59,15 +58,11 @@ pub(super) fn data(arrow: &Arrow) -> Vec<(u8, EntityValue<'static>)> {
     flags.into_iter().chain(stuck).chain(color).collect()
 }
 
-/// The colour of the potion of a tipped arrow (`Arrow.updateColor`).
+/// Only the plain arrow tells a colour.
 fn color(arrow: &Arrow) -> i32 {
-    if arrow.kind != EntityType::ARROW || arrow.stack.patch("potion_contents").is_none() {
-        return NO_COLOR;
-    }
-    let contents = potions::potion_contents(&arrow.stack);
-    match contents.is_empty() {
-        true => NO_COLOR,
-        false => contents.color(),
+    match arrow.kind == EntityType::ARROW {
+        true => arrow.color,
+        false => NO_COLOR,
     }
 }
 
@@ -401,6 +396,7 @@ impl Game {
             self.send_to_viewers(id, &event);
             if let Some(arrow) = self.entities.store.get_mut::<Arrow>(id) {
                 arrow.stack = Stack::plain(Item::ARROW, 1);
+                arrow.color = NO_COLOR;
                 arrow.dirty = true;
             }
         }

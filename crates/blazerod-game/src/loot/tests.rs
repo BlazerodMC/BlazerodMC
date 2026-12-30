@@ -206,10 +206,6 @@ fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
     // A table is refused for the first thing it uses that is not handled.
     let expected = [
         (
-            "unsupported `enchant_randomly` of what may not be a book",
-            5,
-        ),
-        (
             "unsupported condition `minecraft:damage_source_properties`",
             3,
         ),
@@ -221,15 +217,14 @@ fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
         ("unsupported entity predicate", 6),
         ("unsupported entry `minecraft:loot_table`", 10),
         ("unsupported function `minecraft:enchant_with_levels`", 6),
-        ("unsupported function `minecraft:exploration_map`", 2),
-        ("unsupported function `minecraft:set_damage`", 11),
+        ("unsupported function `minecraft:exploration_map`", 4),
+        ("unsupported function `minecraft:set_damage`", 12),
         ("unsupported function `minecraft:set_instrument`", 1),
         ("unsupported function `minecraft:set_name`", 1),
         (
             "unsupported function `minecraft:set_ominous_bottle_amplifier`",
             2,
         ),
-        ("unsupported function `minecraft:set_stew_effect`", 3),
         ("unsupported location offset", 1),
     ];
     assert_eq!(reasons.into_iter().collect::<Vec<_>>(), expected);

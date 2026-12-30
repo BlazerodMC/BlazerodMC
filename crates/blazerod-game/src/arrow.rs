@@ -14,6 +14,7 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Bounds, Collider, offset};
+use crate::game::potions::arrow_color;
 use crate::inventory::Stack;
 use crate::raycast::{clip_collider, clip_including_border, enter_box};
 
@@ -85,6 +86,8 @@ pub struct Arrow {
     pub(crate) ground_time: i32,
     /// How long a spectral arrow makes glow (`Duration`).
     pub(crate) glow: i32,
+    /// Of the potion of its item, read once; -1 without one.
+    pub(crate) color: i32,
     /// `shake`: it cannot be picked up while it lasts.
     pub shake: i32,
     pub in_ground: bool,
@@ -232,6 +235,7 @@ impl Arrow {
             life: 0,
             ground_time: 0,
             glow: GLOW,
+            color: arrow_color(&stack),
             shake: 0,
             in_ground: false,
             struck: None,

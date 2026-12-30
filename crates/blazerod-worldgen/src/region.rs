@@ -158,6 +158,8 @@ pub struct Region<'a> {
     visits: u64,
     /// The blocks written since [`Region::record_writes`], in order, with their flags.
     writes: Option<Vec<([i32; 3], BlockState, u32)>>,
+    /// The faces at the edge of what was built, kept with them.
+    edges: Vec<([i32; 3], usize)>,
 }
 
 impl<'a> Region<'a> {
@@ -184,6 +186,7 @@ impl<'a> Region<'a> {
             random: None,
             visits: 0,
             writes: None,
+            edges: Vec::new(),
         }
     }
 
@@ -242,6 +245,19 @@ impl<'a> Region<'a> {
     /// Those kept, in the order they were written.
     pub fn take_writes(&mut self) -> Vec<([i32; 3], BlockState, u32)> {
         self.writes.take().unwrap_or_default()
+    }
+
+    pub(crate) fn record_edge(&mut self, pos: [i32; 3], towards: usize) {
+        if self.writes.is_some() {
+            self.edges.push((pos, towards));
+        }
+    }
+
+    /// Each block just outside what was built, with the side its neighbour in it is on (down,
+    /// up, north, south, west, east), in the order of `updateShapeAtEdge`: a running world asks
+    /// them for their ticks once the writes are made.
+    pub fn take_edges(&mut self) -> Vec<([i32; 3], usize)> {
+        std::mem::take(&mut self.edges)
     }
 
     /// `WorldGenRegion.setBlock`: false if the block is too far to be written.

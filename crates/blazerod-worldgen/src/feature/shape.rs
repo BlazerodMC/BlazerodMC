@@ -169,6 +169,7 @@ impl Shapes {
     pub(crate) fn at_edge(&self, region: &mut Region<'_>, voxels: &Voxels, connect: &Connect) {
         voxels.faces(|pos, towards| {
             let next = offset_by(pos, STEPS[towards].1);
+            region.record_edge(next, towards ^ 1);
             let (state, neighbour) = (region.block(pos), region.block(next));
             let new = self.updated(region, pos, state, towards, neighbour, connect);
             if new != state {

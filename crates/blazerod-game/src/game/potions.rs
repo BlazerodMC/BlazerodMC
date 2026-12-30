@@ -65,11 +65,6 @@ pub(super) fn potion_contents(stack: &Stack) -> PotionContents {
 }
 
 impl PotionContents {
-    /// Whether it is `PotionContents.EMPTY`.
-    pub(super) fn is_empty(&self) -> bool {
-        self.potion.is_none() && self.custom_color.is_none() && self.effects.is_empty()
-    }
-
     /// Whether the potion, not its custom effects, is in the potion tag `tag`.
     pub(super) fn is(&self, tag: &str) -> bool {
         let potions = TAGS.iter().find(|t| t.registry == "minecraft:potion");
@@ -101,6 +96,21 @@ impl PotionContents {
         }
         let [red, green, blue] = sum.map(|total| total / weights);
         (0xFF00_0000 | red << 16 | green << 8 | blue) as i32
+    }
+}
+
+/// The colour of an arrow which holds no potion.
+pub(crate) const NO_COLOR: i32 = -1;
+
+/// What an arrow of this item tells of its potion (`Arrow.updateColor`): -1 without one.
+pub(crate) fn arrow_color(stack: &Stack) -> i32 {
+    if stack.patch("potion_contents").is_none() {
+        return NO_COLOR;
+    }
+    let held = potion_contents(stack);
+    match held.potion.is_none() && held.custom_color.is_none() && held.effects.is_empty() {
+        true => NO_COLOR,
+        false => held.color(),
     }
 }
 

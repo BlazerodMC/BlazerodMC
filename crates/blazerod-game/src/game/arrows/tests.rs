@@ -7,12 +7,14 @@ use blazerod_protocol::play::entity::EntityValue;
 use blazerod_protocol::play::serverbound::PlayerActionKind as Kind;
 
 use super::*;
+use crate::collision::Collider;
 use crate::entity_data::ARROW_COUNT;
 use crate::game::Input;
 use crate::game::breaking::tests::hold;
 use crate::game::movement::tests::{FLOOR, advance, arrive, packets, world};
 use crate::inventory::Inventory;
 use crate::mob::Mob;
+use blazerod_worldgen::random::LegacyRandom;
 
 /// An archer with a bow and `arrows` arrows, looking down at `pitch`.
 fn archer(mode: GameType, arrows: i32, pitch: f32) -> (Game, i32) {
@@ -865,4 +867,44 @@ fn a_plain_arrow_has_no_colour() {
             .any(|packet| matches!(packet, Clientbound::SetEntityData(data)
         if data.values.iter().any(|value| value.0 == 11)))
     );
+}
+
+/// Only a potion washes out, and only a plain arrow tells a colour.
+#[test]
+fn a_spectral_arrow_stays_itself_in_the_ground() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    advance(&mut game, &[]);
+    game.players.get_mut(&id).unwrap().loading = 0;
+    packets(&mut game, id);
+    for extra in [
+        "",
+        ",item:{id:\"minecraft:tipped_arrow\",count:1,components:{\"minecraft:potion_contents\":\"minecraft:swiftness\"}}",
+    ] {
+        let line = format!(
+            "summon spectral_arrow 8.5 {} 0.5 {{Motion:[0.0d,-1.0d,0.0d]{extra}}}",
+            FLOOR + 1.0
+        );
+        game.run_console(&line, true);
+    }
+    run(&mut game, 610);
+    let kept: Vec<Item> = game.arrows().iter().map(|a| a.stack.kind.item).collect();
+    assert_eq!(kept, [Item::SPECTRAL_ARROW, Item::TIPPED_ARROW]);
+    assert!(!packets(&mut game, id).iter().any(|packet| {
+        matches!(packet, Clientbound::SetEntityData(data)
+            if data.values.iter().any(|value| value.0 == 11))
+            || matches!(packet, Clientbound::EntityEvent(event) if event.event == 0)
+    }));
+    let plain = Arrow::new(99, 5, [0.0, FLOOR, 0.0], Stack::plain(Item::ARROW, 1));
+    assert_eq!(plain.save().get("Duration"), None);
+}
+
+/// The count starts over when it falls.
+#[test]
+fn an_arrow_which_falls_again_has_not_stuck() {
+    let mut arrow = Arrow::new(99, 5, [8.5, FLOOR + 3.0, 0.5], Stack::plain(Item::ARROW, 1));
+    let (game, _) = world(GameType::Survival, &[]);
+    arrow.ground_time = 400;
+    let (mut collider, mut random) = (Collider::default(), LegacyRandom::new(1));
+    arrow.tick(&game.chunks, &mut collider, &mut random, -64, &[]);
+    assert_eq!(arrow.ground_time, 0);
 }

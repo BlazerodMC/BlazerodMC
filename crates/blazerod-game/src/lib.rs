@@ -35,6 +35,7 @@ pub mod loaded_chunks;
 #[expect(dead_code, reason = "not all of it is used here")]
 mod logged;
 pub mod loot;
+pub mod map;
 pub mod mirror;
 pub mod mob;
 pub mod player;
