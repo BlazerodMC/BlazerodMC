@@ -1,0 +1,227 @@
+use blazerod_protocol::play::Clientbound as Packet;
+use blazerod_text::english_message;
+use blazerod_world::save::GameType;
+
+use crate::game::movement::tests::{arrive, world};
+use crate::game::{Game, Input, Out};
+
+fn run(game: &mut Game, line: &str) -> Vec<String> {
+    game.run_console(line, true).lines
+}
+
+fn said(key: &str, args: &[&str]) -> Vec<String> {
+    vec![format!("System chat: {}", english_message(key, args))]
+}
+
+/// The `attribute` line, and the only thing it must say.
+fn check(game: &mut Game, line: &str, key: &str, args: &[&str]) {
+    let told = run(game, &format!("attribute {line}"));
+    assert_eq!(told, said(key, args), "{line}");
+}
+
+fn with_cow() -> (Game, i32, i32) {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    run(&mut game, "summon cow 3 -60 3");
+    let cow = game.mobs().iter().next().expect("a cow").id;
+    game.tick();
+    game.take_out(id);
+    (game, id, cow)
+}
+
+/// The attributes packets about `entity` sent to `id`, as text.
+fn updates(game: &mut Game, id: i32, entity: i32) -> Vec<String> {
+    let outs = game.take_out(id);
+    let packets = outs.iter().filter_map(|out| match out {
+        Out::Packet(bytes) => Packet::decode(bytes).ok(),
+        _ => None,
+    });
+    let updates = packets.filter_map(|packet| match packet {
+        Packet::UpdateAttributes(update) if update.entity_id.0 == entity => {
+            Some(format!("{update:?}"))
+        }
+        _ => None,
+    });
+    updates.collect()
+}
+
+const HEALTH: &str = "Max Health";
+
+#[test]
+fn the_base_of_a_player_is_read_written_and_reset() {
+    let (mut game, id, _) = with_cow();
+    let get = "commands.attribute.value.get.success";
+    let base = "commands.attribute.base_value.get.success";
+    check(&mut game, "p1 max_health get", get, &[HEALTH, "p1", "20.0"]);
+    let set = "commands.attribute.base_value.set.success";
+    check(
+        &mut game,
+        "p1 max_health base set 10",
+        set,
+        &[HEALTH, "p1", "10.0"],
+    );
+    let player = &game.players[&id].player;
+    assert_eq!((player.max_health, player.health), (10.0, 10.0));
+    check(
+        &mut game,
+        "p1 max_health base get 2",
+        base,
+        &[HEALTH, "p1", "10.0"],
+    );
+    game.tick();
+    assert_eq!(updates(&mut game, id, id).len(), 1);
+    let reset = "commands.attribute.base_value.reset.success";
+    check(
+        &mut game,
+        "p1 max_health base reset",
+        reset,
+        &[HEALTH, "p1", "20.0"],
+    );
+    assert_eq!(game.players[&id].player.max_health, 20.0);
+}
+
+#[test]
+fn modifiers_are_added_once_read_and_removed() {
+    let (mut game, id, _) = with_cow();
+    let added = "commands.attribute.modifier.add.success";
+    let named = &["test:a", HEALTH, "p1"];
+    check(
+        &mut game,
+        "p1 max_health modifier add test:a 4 add_value",
+        added,
+        named,
+    );
+    check(
+        &mut game,
+        "p1 max_health modifier add test:a 1 add_value",
+        "commands.attribute.failed.modifier_already_present",
+        &["p1", HEALTH, "test:a"],
+    );
+    let base = "add test:b 0.5 add_multiplied_base";
+    run(
+        &mut game,
+        &format!("attribute p1 max_health modifier {base}"),
+    );
+    let total = "add test:c 1 add_multiplied_total";
+    run(
+        &mut game,
+        &format!("attribute p1 max_health modifier {total}"),
+    );
+    // (20 + 4) and half of that, then doubled.
+    assert_eq!(game.players[&id].player.max_health, 72.0);
+    check(
+        &mut game,
+        "p1 max_health modifier value get test:b",
+        "commands.attribute.modifier.value.get.success",
+        &["test:b", HEALTH, "p1", "0.5"],
+    );
+    check(
+        &mut game,
+        "p1 max_health modifier remove test:c",
+        "commands.attribute.modifier.remove.success",
+        named
+            .map(|a| if a == "test:a" { "test:c" } else { a })
+            .as_slice(),
+    );
+    assert_eq!(game.players[&id].player.max_health, 36.0);
+    let none = &["p1", HEALTH, "test:c"];
+    let missing = "commands.attribute.failed.no_modifier";
+    check(
+        &mut game,
+        "p1 max_health modifier remove test:c",
+        missing,
+        none,
+    );
+    check(
+        &mut game,
+        "p1 max_health modifier value get test:c",
+        missing,
+        none,
+    );
+}
+
+#[test]
+fn what_has_no_attributes_or_not_that_one_is_refused() {
+    let (mut game, _, _) = with_cow();
+    let no = "commands.attribute.failed.no_attribute";
+    check(
+        &mut game,
+        "p1 follow_range get",
+        no,
+        &["p1", "Mob Follow Range"],
+    );
+    let cow = "@e[type=cow,limit=1]";
+    for line in ["get", "base set 1", "base reset"] {
+        let line = format!("{cow} attack_damage {line}");
+        check(&mut game, &line, no, &["Cow", "Attack Damage"]);
+    }
+    run(&mut game, "summon item 1 -60 1 {Item:{id:'stone',count:1}}");
+    let item = "@e[type=item,limit=1] max_health get";
+    let not = "commands.attribute.failed.entity";
+    check(&mut game, item, not, &["Stone"]);
+    check(
+        &mut game,
+        "nobody max_health get",
+        "argument.entity.notfound.entity",
+        &[],
+    );
+}
+
+#[test]
+fn a_creature_is_changed_and_those_who_see_it_are_told() {
+    let (mut game, id, cow) = with_cow();
+    let get = "commands.attribute.value.get.success";
+    let one = "@e[type=cow,limit=1]";
+    for (name, shown, value) in [
+        ("max_health", HEALTH, "10.0"),
+        ("tempt_range", "Mob Tempt Range", "10.0"),
+    ] {
+        let line = format!("{one} {name} get");
+        check(&mut game, &line, get, &[shown, "Cow", value]);
+    }
+    // Its value has the bonus drawn when it came: the base is the plain one.
+    check(
+        &mut game,
+        &format!("{one} follow_range base get"),
+        "commands.attribute.base_value.get.success",
+        &["Mob Follow Range", "Cow", "16.0"],
+    );
+    run(&mut game, &format!("attribute {one} max_health base set 4"));
+    assert_eq!(game.mobs().get(cow).unwrap().health, 4.0);
+    assert_eq!(updates(&mut game, id, cow).len(), 1);
+    run(
+        &mut game,
+        &format!("attribute {one} movement_speed base set 0.5"),
+    );
+    assert_eq!(game.mobs().get(cow).unwrap().movement_speed(), 0.5);
+    run(
+        &mut game,
+        &format!("attribute {one} movement_speed base reset"),
+    );
+    let speed = game.mobs().get(cow).unwrap().movement_speed();
+    assert_eq!(speed, f64::from(0.2_f32));
+}
+
+#[test]
+fn level_2_is_needed_and_the_other_operators_are_not_told() {
+    let (mut game, id, _) = with_cow();
+    let other = arrive(&mut game, GameType::Survival, 2);
+    game.tick();
+    let line = || Input::ChatCommand("attribute p1 max_health base set 5".to_owned());
+    game.input(id, line()).unwrap();
+    game.tick();
+    assert_eq!(game.players[&id].player.max_health, 20.0);
+    game.set_command_rules(crate::game::commands::CommandRules {
+        operators: [(1, 2), (2, 2)].into_iter().collect(),
+        ..Default::default()
+    });
+    game.take_out(other);
+    game.input(id, line()).unwrap();
+    game.tick();
+    assert_eq!(game.players[&id].player.max_health, 5.0);
+    let outs = game.take_out(other);
+    let chats = outs.iter().filter(|out| match out {
+        Out::Packet(bytes) => matches!(Packet::decode(bytes), Ok(Packet::SystemChat(_))),
+        _ => false,
+    });
+    assert_eq!(chats.count(), 0);
+}
