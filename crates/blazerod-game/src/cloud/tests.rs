@@ -65,6 +65,16 @@ fn it_is_saved_and_read_back_with_what_we_do_not_know() {
     let read = Cloud::load(5, &saved, 1).unwrap();
     assert_eq!(read.save(), saved);
     assert_eq!((read.id, read.uuid, read.radius), (5, 2, 2.0));
+    assert_eq!(
+        (read.owner, read.reapplication, read.scale),
+        (Some(9), 7, 0.25)
+    );
+    assert_eq!((read.age, read.duration, read.wait), (4, 600, 10));
+    assert_eq!((read.duration_on_use, read.radius_on_use), (-3, -0.5));
+    assert_eq!(
+        (read.radius_per_tick, read.contents),
+        (-0.005, one.contents)
+    );
 }
 
 #[test]

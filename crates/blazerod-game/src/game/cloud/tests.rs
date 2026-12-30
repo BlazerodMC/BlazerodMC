@@ -227,6 +227,9 @@ fn the_client_is_told_its_colour_its_wait_and_its_radius() {
         (9, EntityValue::Boolean(false)),
     ];
     assert_eq!(told(&mut game), ended);
+    run(&mut game, 1);
+    let shrunk = [(8, EntityValue::Float(2.995 - 0.005))];
+    assert_eq!(told(&mut game), shrunk);
 }
 
 #[test]
@@ -245,6 +248,9 @@ fn a_thrown_lingering_potion_leaves_a_cloud_and_is_heard() {
     game.input(id, input).unwrap();
     let thrown = game.thrown().iter().next().unwrap();
     assert_eq!(thrown.kind, EntityType::LINGERING_POTION);
+    // As heavy as a splash potion.
+    let fallen = (thrown.velocity[1] - 0.05) * f64::from(0.99_f32);
+    assert_eq!(thrown.next_movement()[1], fallen);
     let sound = i32::from(SoundEvent::ENTITY_LINGERING_POTION_THROW.id());
     assert!(packets(&mut game, id).iter().any(|packet| matches!(
         packet,
