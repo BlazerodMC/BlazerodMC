@@ -4,7 +4,7 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use blazerod_data::Block;
-use blazerod_game::generation::NoiseGenerator;
+use blazerod_game::generation::{Generator, NoiseGenerator};
 use blazerod_nbt::{Compound, Tag, write_named};
 use blazerod_text::json::Json;
 use blazerod_world::flat::FlatSettings;
@@ -526,6 +526,35 @@ fn a_noise_chunk_comes_out_of_the_workers_lit() {
     assert_eq!(chunk.light.brightness(1, 0), 0);
     light.close();
     let _ = fs::remove_dir_all(dir);
+}
+
+/// What `/locate biome` answers is a block of that biome in the chunk as it is generated.
+#[test]
+fn a_located_biome_is_the_one_the_chunk_is_generated_with() {
+    let dimensions = crate::generator::dimensions("minecraft:normal", &Json::Null).unwrap();
+    let Some(Tag::Compound(overworld)) = dimensions.get("minecraft:overworld") else {
+        panic!("no overworld");
+    };
+    let generator = NoiseGenerator::new(overworld, 1, MIN_Y, HEIGHT).unwrap();
+    let biome_at = |[x, y, z]: [i32; 3]| {
+        let pos = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        generator.generate(pos).0.biome(x & 15, y, z & 15)
+    };
+    // Far from the origin of the world, where a wrong scale would sample elsewhere.
+    let origin = [5000, 64, -3000];
+    let here = biome_at(origin);
+    let elsewhere: Vec<u16> = (0..200).filter(|&biome| biome != here).collect();
+    let (found, biome) = generator.closest_biome(origin, &elsewhere).unwrap();
+    assert_ne!(biome, here);
+    assert_eq!(biome_at(found), biome, "{found:?}");
+    assert_eq!(
+        generator.closest_biome(origin, &[here]),
+        Some((origin, here))
+    );
+    assert_eq!(generator.closest_biome(origin, &[]), None);
 }
 
 #[test]

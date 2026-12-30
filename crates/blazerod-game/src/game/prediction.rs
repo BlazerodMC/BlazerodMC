@@ -257,7 +257,8 @@ impl Playing {
                 self.heard_equipping(&before);
                 self.stop_using();
             }
-            Kind::ReleaseUseItem | Kind::CancelUseItem => self.stop_using(),
+            Kind::ReleaseUseItem => self.release_using(),
+            Kind::CancelUseItem => self.stop_using(),
             Kind::DropItem | Kind::DropAllItems if !spectator => {
                 self.drop_held(action == Kind::DropAllItems);
                 // `ServerPlayer.drop`.
