@@ -1,10 +1,14 @@
 use blazerod_data::Block;
 use blazerod_nbt::{Compound, Tag, snbt};
+use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::serverbound::Direction;
 use blazerod_world::save::{Difficulty, GameType};
+use blazerod_worldgen::random::LegacyRandom;
 
-use crate::game::Game;
 use crate::game::movement::tests::{FLOOR, packets, world};
+use crate::game::place::tests::give;
+use crate::game::{Game, Input};
 use crate::mob::{Mob, SPECIES};
 use crate::spawner::Spawner;
 use crate::world_change::UPDATE_ALL;
@@ -144,7 +148,8 @@ fn a_species_which_is_not_there_yet_waits_for_it() {
         game.tick();
     }
     assert_eq!(game.mobs().len(), 0);
-    assert_eq!(held(&game).delay, 0);
+    let delay = held(&game).delay;
+    assert!((100..800).contains(&delay), "{delay}");
 }
 
 #[test]
@@ -194,6 +199,7 @@ fn an_entry_written_anew_is_read_anew() {
     let lit = compound(&format!("{{{LIT}}}"));
     game.chunks.write_spawner(AT, |entry| {
         entry.insert("SpawnData", lit.get("SpawnData").unwrap().clone());
+        entry.insert("Delay", Tag::Short(0));
     });
     game.tick();
     assert!(!zombies(&game).is_empty());
@@ -224,4 +230,84 @@ fn a_thousand_spawners_far_from_everybody_draw_and_write_nothing() {
     }
     assert_eq!(delays(&game), before);
     assert_eq!(format!("{:?}", game.entities.random), drawn);
+}
+
+/// Removes what was made, and says whether there was any.
+fn cleared(game: &mut Game) -> bool {
+    let made: Vec<i32> = zombies(game).iter().map(|mob| mob.id).collect();
+    game.remove_entities(&made);
+    !made.is_empty()
+}
+
+/// A placed spawner has an empty list: what an egg puts in it stays.
+#[test]
+fn an_egg_on_a_placed_spawner_lasts_past_the_first_batch() {
+    let (mut game, player) = world(GameType::Creative, &[]);
+    game.game_rules.values.spawn_monsters = false;
+    game.set_day_time(18_000);
+    let at = [2, Y, 0];
+    game.chunks
+        .change_block(at, Block::SPAWNER.default_state(), UPDATE_ALL);
+    game.tick();
+    give(
+        &mut game,
+        player,
+        0,
+        "minecraft:zombie_spawn_egg",
+        1,
+        vec![],
+    );
+    let click = Input::UseItemOn {
+        position: BlockPos {
+            x: at[0],
+            y: at[1],
+            z: at[2],
+        },
+        face: Direction::Up,
+        cursor: [0.5, 0.5, 0.5],
+        sequence: 1,
+        offhand: false,
+    };
+    game.input(player, click).unwrap();
+    let mut batches = 0;
+    for _ in 0..4000 {
+        game.tick();
+        batches += u32::from(cleared(&mut game));
+    }
+    assert!(batches >= 3, "{batches}");
+}
+
+#[test]
+fn a_list_goes_on_past_a_species_which_is_not_there() {
+    let entry = |kind: &str| {
+        format!("{{weight:1,data:{{entity:{{id:\"minecraft:{kind}\"}},custom_spawn_rules:{{}}}}}}")
+    };
+    let fields = format!(
+        "SpawnPotentials:[{},{}],MinSpawnDelay:1s,MaxSpawnDelay:1s",
+        entry("spider"),
+        entry("zombie")
+    );
+    let (mut game, _) = dungeon(&fields);
+    let mut batches = 0;
+    for _ in 0..200 {
+        game.tick();
+        batches += u32::from(cleared(&mut game));
+    }
+    assert!(batches >= 10, "{batches}");
+}
+
+/// A count of millions draws as much as one of 256.
+#[test]
+fn the_attempts_of_a_time_are_bounded() {
+    let drawn = |count: i32| {
+        // No light of the sky is wanted at noon: every attempt comes to nothing.
+        let (mut game, _) = dungeon(&format!(
+            "SpawnData:{{entity:{{id:\"minecraft:zombie\"}},custom_spawn_rules:{{sky_light_limit:0}}}},Delay:2s,SpawnCount:{count}"
+        ));
+        game.entities.random = LegacyRandom::new(5);
+        game.tick_spawners();
+        format!("{:?}", game.entities.random)
+    };
+    assert_eq!(drawn(256), drawn(100_000));
+    assert_ne!(drawn(255), drawn(256));
 }

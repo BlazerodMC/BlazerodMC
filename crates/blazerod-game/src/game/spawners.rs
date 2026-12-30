@@ -26,16 +26,18 @@ const POOF: i8 = 20;
 const RESET_ACTION: u8 = 1;
 /// Beyond so many chunks around, the nearby creatures are looked for among all of them.
 const MOST_CHUNKS: i32 = 8;
+/// The most attempts of a time, and creatures nearby, whatever a spawner says: vanilla has
+/// no bound, and a `SpawnCount` of millions would stop the server. A game makes 4 and 6.
+const MOST_AT_ONCE: i32 = 256;
 
 /// What an attempt came to.
 enum Attempt {
     /// Nothing there: the next is tried.
     Nothing,
     Made,
-    /// No more is tried, and the spawner waits for its next time.
+    /// No more is tried, and the spawner waits for its next time: enough are nearby, or
+    /// there is nothing which can be made, as of a species which is not there yet.
     Full,
-    /// No more is tried, and the next tick tries again: a species which is not there yet.
-    Later,
 }
 
 impl Game {
@@ -83,16 +85,15 @@ impl Game {
         }
         let data = placed.spawner.next(&mut self.entities.random).clone();
         let (count, spread, most) = (
-            placed.spawner.count,
+            placed.spawner.count.min(MOST_AT_ONCE),
             placed.spawner.range,
-            placed.spawner.max_nearby,
+            placed.spawner.max_nearby.min(MOST_AT_ONCE),
         );
         let mut made = false;
         for _ in 0..count {
             match self.attempt([x, y, z], &data, spread, most) {
                 Attempt::Nothing => {}
                 Attempt::Made => made = true,
-                Attempt::Later => return,
                 Attempt::Full => {
                     made = true;
                     break;
@@ -143,7 +144,7 @@ impl Game {
             return Attempt::Full;
         }
         let Some(species) = Species::of(id.as_str()) else {
-            return Attempt::Later;
+            return Attempt::Full;
         };
         let position = match given_position(entity) {
             Some(position) => position,

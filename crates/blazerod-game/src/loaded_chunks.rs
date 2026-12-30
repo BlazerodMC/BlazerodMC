@@ -590,7 +590,9 @@ impl LoadedChunks {
         let mut removed = None;
         if replaced {
             self.forget_container(at);
-            self.forget_spawner(at);
+            if before.block() == Block::SPAWNER {
+                self.forget_spawner(at);
+            }
             self.forget_comparator(at);
             if before.block() == Block::MOVING_PISTON {
                 self.movers.take(at);

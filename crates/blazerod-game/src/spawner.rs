@@ -21,8 +21,9 @@ pub(crate) struct Spawner {
     pub(crate) range: i32,
     /// `SpawnData`: what it shows and makes next.
     next: Option<Compound>,
-    /// `SpawnPotentials`: what it picks the next from, with their weights.
-    potentials: Vec<(i32, Compound)>,
+    /// `SpawnPotentials`: what it picks the next from, with their weights. `None` without a
+    /// list beside a `SpawnData`: that is then the only one, whatever is written in it.
+    potentials: Option<Vec<(i32, Compound)>>,
 }
 
 /// The light a `custom_spawn_rules` allows.
@@ -86,8 +87,8 @@ impl Spawner {
             Some(Tag::List(list)) => list.iter().map(potential).collect::<Option<Vec<_>>>(),
             _ => None,
         };
-        let potentials =
-            potentials.unwrap_or_else(|| vec![(1, next.clone().unwrap_or_else(empty_data))]);
+        // A spawner just placed has neither: its list is empty.
+        let potentials = potentials.or_else(|| next.is_none().then(Vec::new));
         Self {
             delay: entity.get("Delay").and_then(as_short).map_or(20, i32::from),
             min_delay: number("MinSpawnDelay", 200),
@@ -118,24 +119,31 @@ impl Spawner {
         if let Some(next) = &self.next {
             entity.insert("SpawnData", Tag::Compound(next.clone()));
         }
-        let potentials = self.potentials.iter().map(|(weight, data)| {
-            let mut entry = Compound::new();
-            entry.insert("data", Tag::Compound(data.clone()));
-            entry.insert("weight", Tag::Int(*weight));
-            Tag::Compound(entry)
-        });
-        entity.insert("SpawnPotentials", Tag::List(potentials.collect()));
+        if let Some(potentials) = &self.potentials {
+            let potentials = potentials.iter().map(|(weight, data)| {
+                let mut entry = Compound::new();
+                entry.insert("data", Tag::Compound(data.clone()));
+                entry.insert("weight", Tag::Int(*weight));
+                Tag::Compound(entry)
+            });
+            entity.insert("SpawnPotentials", Tag::List(potentials.collect()));
+        }
     }
 
     /// `WeightedList.getRandom`: no draw without a weight.
     fn pick(&self, random: &mut LegacyRandom) -> Option<Compound> {
-        let weights = self.potentials.iter().map(|&(weight, _)| weight);
+        let Some(potentials) = &self.potentials else {
+            // The list of one: drawn all the same.
+            random.next_int_bounded(1);
+            return self.next.clone();
+        };
+        let weights = potentials.iter().map(|&(weight, _)| weight);
         let total = weights.fold(0, i32::saturating_add);
         if total <= 0 {
             return None;
         }
         let mut drawn = random.next_int_bounded(total);
-        let found = self.potentials.iter().find(|&&(weight, _)| {
+        let found = potentials.iter().find(|&&(weight, _)| {
             drawn -= weight;
             drawn < 0
         });

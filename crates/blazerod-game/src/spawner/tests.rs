@@ -79,3 +79,18 @@ fn light_limits_are_one_number_or_two_within_the_levels() {
     assert_eq!(limits("{sky_light_limit:16}"), None);
     assert_eq!(rules_of(&Compound::new()), None);
 }
+
+#[test]
+fn a_spawn_data_without_a_list_is_the_list_and_a_placed_spawner_has_none() {
+    let mut random = LegacyRandom::new(1);
+    let mut alone = Spawner::read(&compound(r#"{SpawnData:{entity:{id:"a"}}}"#));
+    assert!(alone.wait(&mut random));
+    let mut written = Compound::new();
+    alone.write(&mut written);
+    assert_eq!(written.get("SpawnPotentials"), None);
+    let mut placed = Spawner::read(&Compound::new());
+    assert!(!placed.wait(&mut random));
+    let mut written = Compound::new();
+    placed.write(&mut written);
+    assert_eq!(written.get("SpawnPotentials"), Some(&Tag::List(Vec::new())));
+}
