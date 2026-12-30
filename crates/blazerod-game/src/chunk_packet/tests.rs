@@ -50,7 +50,7 @@ fn a_file_is_sent_as_vanilla_reads_it() {
         assert_eq!(sent, Tag::Compound(without_server_only(expected)), "{line}");
         cases += 1;
     }
-    assert_eq!(cases, 53);
+    assert_eq!(cases, 56);
 }
 
 /// A selector or a dialog is not read by this server yet: it is sent as the file has it.

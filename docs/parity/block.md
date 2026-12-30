@@ -104,7 +104,7 @@
 | BLK-0100 | Block `GlazedTerracottaBlock`: white_glazed_terracotta, orange_glazed_terracotta, magenta_glazed_terracotta, light_blue_glazed_terracotta, yellow_glazed_terracotta, lime_glazed_terracotta (+10) | world/level/block/GlazedTerracottaBlock.java | #59 | todo | | |
 | BLK-0101 | Block `GlowLichenBlock`: glow_lichen | world/level/block/GlowLichenBlock.java | #59 | todo | | |
 | BLK-0102 | Block `GrassBlock`: grass_block | world/level/block/GrassBlock.java | #59 | wip | #556 | growing_blocks_tick_at_random_as_vanilla_does |
-| BLK-0103 | Block `GrindstoneBlock`: grindstone | world/level/block/GrindstoneBlock.java | #59 | todo | | |
+| BLK-0103 | Block `GrindstoneBlock`: grindstone | world/level/block/GrindstoneBlock.java | #59 | done | #890 | a_grindstone_is_placed_on_every_face_and_needs_no_support, a_right_click_opens_the_grindstone |
 | BLK-0104 | Block `HalfTransparentBlock`: blue_ice | world/level/block/HalfTransparentBlock.java | #59 | todo | | |
 | BLK-0105 | Block `HangingMossBlock`: pale_hanging_moss | world/level/block/HangingMossBlock.java | #59 | todo | | |
 | BLK-0106 | Block `HangingRootsBlock`: hanging_roots | world/level/block/HangingRootsBlock.java | #59 | todo | | |

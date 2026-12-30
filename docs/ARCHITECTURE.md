@@ -360,8 +360,9 @@ glow is the default one, a field of a spawner which is no number takes its defau
 creature shown next is kept of `SpawnData`. `chunk_packet/vectors.txt` is what vanilla's classes
 send for the same entries. The file is not rewritten. **Deviations**: a text or a creature which
 passes what a client reads (2 MiB as it counts them, 512 levels) is left out, where vanilla sends
-it and the client disconnects; a line this server cannot read (selector, dialog) is sent as the
-file has it; the lines of a sign with `allow_op_features` are not resolved.
+it and the client disconnects; a line this server cannot read (selector, `nbt`, a player object, a
+`show_item` hover, a `custom` or `show_dialog` click, a lone surrogate) is sent as the file has it,
+damaged parts included, where vanilla cleans it or empties the side; the lines of a sign with `allow_op_features` are not resolved.
 
 **Writing on signs** (`game/signs.rs`, `block/signs.rs`). A sign has one editor at a time
 (`LoadedChunks::sign_editors`), given to who places it or clicks it, taken back when the text comes,

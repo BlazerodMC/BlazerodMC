@@ -109,3 +109,9 @@ sign {is_waxed:256L,allow_op_features:-1L}
 = {allow_op_features:1b,back_text:{color:"black",has_glowing_text:0b,messages:["","","",""]},front_text:{color:"black",has_glowing_text:0b,messages:["","","",""]},is_waxed:0b}
 spawner {Delay:40000.0f,MinSpawnDelay:65536,MaxSpawnDelay:-40000.0d,SpawnCount:-128b,MaxNearbyEntities:32768,RequiredPlayerRange:-32769,SpawnRange:65540L}
 = {Delay:32767s,MaxNearbyEntities:-32768s,MaxSpawnDelay:25536s,MinSpawnDelay:0s,RequiredPlayerRange:32767s,SpawnCount:-128s,SpawnRange:4s}
+sign {front_text:{messages:["a","b","c","d"],filtered_messages:["e","f","g","h"]},allow_op_features:1b}
+= {allow_op_features:1b,back_text:{color:"black",has_glowing_text:0b,messages:["","","",""]},front_text:{color:"black",has_glowing_text:0b,messages:["a","b","c","d"]},is_waxed:0b}
+sign {back_text:{messages:["a","b","c","d"],filtered_messages:["e","f","g","h"],color:"red"},allow_op_features:1b}
+= {allow_op_features:1b,back_text:{color:"red",has_glowing_text:0b,messages:["a","b","c","d"]},front_text:{color:"black",has_glowing_text:0b,messages:["","","",""]},is_waxed:0b}
+sign {front_text:{messages:["a","b","c","d"],filtered_messages:["e","f","g","h"]},allow_op_features:0b}
+= {back_text:{color:"black",has_glowing_text:0b,messages:["","","",""]},front_text:{color:"black",filtered_messages:["e","f","g","h"],has_glowing_text:0b,messages:["a","b","c","d"]},is_waxed:0b}
