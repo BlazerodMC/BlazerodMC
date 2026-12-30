@@ -1,12 +1,25 @@
+use std::collections::HashMap;
+
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::super::Store;
+use super::Counts;
 use crate::mob::{COW, Category, Mob, Species};
 
 static WILD: Species = Species {
     category: Category::Monster,
     ..COW
 };
+
+/// The counts by this test's own rule: every creature not kept for good, where it stands.
+fn counted(store: &Store) -> HashMap<[i32; 2], Counts> {
+    let mut chunks = HashMap::<[i32; 2], Counts>::new();
+    for mob in store.of::<Mob>().iter().filter(|mob| !mob.persistent) {
+        let at = [0, 2].map(|axis| (mob.position[axis] / 16.0).floor() as i32);
+        chunks.entry(at).or_default()[mob.species.category.index()] += 1;
+    }
+    chunks
+}
 
 /// Random comings, goings, moves between chunks and creatures kept for good: the kept counts
 /// are at every step those made anew.
@@ -42,6 +55,7 @@ fn the_kept_counts_are_those_of_a_count_made_anew() {
             _ => {}
         }
         assert!(store.census_is_exact(), "step {step}");
+        assert_eq!(store.census().chunks, counted(&store), "step {step}");
     }
     let total: u32 = store.census().total.iter().sum();
     assert!(total > 100, "{total}");
