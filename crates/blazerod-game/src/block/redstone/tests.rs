@@ -2,6 +2,7 @@
 //! come from vanilla 26.4.1: its blocks on a fake level with its `CollectingNeighborUpdater` and
 //! `LevelTicks`, given the cases this test writes (`block/cases.rs`).
 
+use blazerod_data::properties::Side;
 use blazerod_data::{Block, BlockState};
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -314,4 +315,44 @@ fn circuits_as_in_vanilla() {
         0x4a9e_3d3f_802c_1342,
     ];
     cases::check("redstone_circuits", &lines, 250, &digests);
+}
+
+/// How dust at [`LEVER_AT`], on stone and beside a block of redstone to the north, joins east,
+/// where `others` are.
+fn east_arm(others: &[([i32; 3], BlockState)]) -> Option<Side> {
+    let power = ([0, 64, -1], Block::REDSTONE_BLOCK.default_state());
+    let mut cells = vec![stone_under(LEVER_AT), power];
+    cells.extend_from_slice(others);
+    let circuit = Circuit::new(&cells);
+    let dust = super::wire::placed(&circuit.chunks, LEVER_AT);
+    dust.get(blazerod_data::properties::EAST_SIDE)
+}
+
+#[test]
+fn dust_joins_a_repeater_at_its_ends_and_an_observer_at_its_back() {
+    for (block, facing, joined) in [
+        (Block::REPEATER, "east", Side::Side),
+        (Block::REPEATER, "west", Side::Side),
+        (Block::REPEATER, "north", Side::None),
+        (Block::OBSERVER, "east", Side::Side),
+        (Block::OBSERVER, "west", Side::None),
+        (Block::OBSERVER, "north", Side::None),
+    ] {
+        let beside = ([1, 64, 0], state(block, &[("facing", facing)]));
+        assert_eq!(east_arm(&[beside]), Some(joined), "{block:?} {facing}");
+    }
+}
+
+#[test]
+fn dust_climbs_a_step_and_lies_flat_against_one_without_a_full_side() {
+    let dust = ([1, 65, 0], Block::REDSTONE_WIRE.default_state());
+    for (step, arm) in [
+        (Block::STONE.default_state(), Side::Up),
+        (state(Block::OAK_SLAB, &[("type", "top")]), Side::Side),
+        (Block::OAK_TRAPDOOR.default_state(), Side::Side),
+        // Nothing to stand on: no step.
+        (Block::OAK_SLAB.default_state(), Side::None),
+    ] {
+        assert_eq!(east_arm(&[([1, 64, 0], step), dust]), Some(arm), "{step:?}");
+    }
 }
