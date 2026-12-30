@@ -88,8 +88,15 @@ fn a_signal_makes_one_item_drop_four_ticks_later_and_once() {
     assert_eq!(holds(&mut game, AT), [(4, Item::STONE, 2)]);
     ticks(&mut game, 20);
     assert_eq!(holds(&mut game, AT), [(4, Item::STONE, 2)]);
+    // Another update while it is still powered is not another signal.
+    put(&mut game, [2, Y + 1, 1], Block::STONE);
+    ticks(&mut game, 4);
+    assert_eq!(holds(&mut game, AT), [(4, Item::STONE, 2)]);
     put(&mut game, WEST, Block::AIR);
     assert_eq!(triggered(&game, AT), Some(false));
+    // The signal going away drops nothing.
+    ticks(&mut game, 4);
+    assert_eq!(holds(&mut game, AT), [(4, Item::STONE, 2)]);
     put(&mut game, WEST, Block::REDSTONE_BLOCK);
     ticks(&mut game, 4);
     assert_eq!(holds(&mut game, AT), [(4, Item::STONE, 1)]);
@@ -134,6 +141,16 @@ fn a_hopper_fed_by_a_dropper_waits_eight_ticks() {
     assert_eq!(holds(&mut game, EAST), [(0, Item::STONE, 1)]);
     // Given 8 before the hoppers' turn of the same tick, which takes one off.
     assert_eq!(game.chunks.hopper(EAST).expect("held").cooldown, 7);
+}
+
+#[test]
+fn a_hopper_which_has_ticked_waits_as_long_for_a_dropper() {
+    let mut game = dropper("east");
+    set(&mut game, EAST, facing(Block::HOPPER, "down"));
+    game.tick();
+    game.tick_dropper(AT);
+    // A hopper giving it would leave it one tick less.
+    assert_eq!(game.chunks.hopper(EAST).expect("held").cooldown, 8);
 }
 
 #[test]
