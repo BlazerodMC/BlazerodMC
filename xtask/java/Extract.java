@@ -1,3 +1,5 @@
+import net.minecraft.core.component.DataComponentInitializers;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.Blocks;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.world.level.block.FireBlock;
@@ -15,6 +17,8 @@ import com.google.gson.*;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -196,7 +200,7 @@ public class Extract {
     }
 
     /** The folders of {@code data/minecraft/structure} whose templates the server places. */
-    static final List<String> TEMPLATES = List.of("shipwreck", "underwater_ruin");
+    static final List<String> TEMPLATES = List.of("shipwreck", "underwater_ruin", "igloo");
 
     /**
      * Each template as {@code StructureTemplate} loads it: its size, the states its blocks use, per
@@ -210,23 +214,33 @@ public class Extract {
         repository.reload();
         repository.setSelected(List.of("vanilla"));
         var resources = new MultiPackResourceManager(PackType.SERVER_DATA, repository.openAllSelected());
+        // What a block entity holds is read by vanilla: its items need their components.
+        var full = RegistryLayer.createRegistryAccess()
+                .replaceFrom(RegistryLayer.WORLD, datapack().freeze())
+                .compositeAccess();
+        BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(full)
+                .forEach(DataComponentInitializers.PendingComponents::apply);
         for (String folder: TEMPLATES) {
             var found = resources.listResources("structure/" + folder, id -> id.getPath().endsWith(".nbt"));
             for (var entry: new TreeMap<>(found).entrySet()) {
                 String path = entry.getKey().getPath();
                 String name = path.substring("structure/".length(), path.length() - ".nbt".length());
                 try (var in = entry.getValue().open()) {
-                    all.add("minecraft:" + name, template(in));
+                    all.add("minecraft:" + name, template(in, full));
                 }
             }
         }
         return all;
     }
 
-    static JsonObject template(InputStream in) throws Exception {
+    static JsonObject template(InputStream in, RegistryAccess registries) throws Exception {
         CompoundTag tag = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
-        if (!tag.getListOrEmpty("entities").isEmpty()) {
-            throw new IllegalStateException("entities, which nothing would place");
+        // The two villagers of an igloo are left out: the server has none yet.
+        for (Tag entity: tag.getListOrEmpty("entities")) {
+            String id = ((CompoundTag) entity).getCompoundOrEmpty("nbt").getStringOr("id", "");
+            if (!Set.of("minecraft:villager", "minecraft:zombie_villager").contains(id)) {
+                throw new IllegalStateException("entities, which nothing would place");
+            }
         }
         StructureTemplate template = StructureTemplate.load(BuiltInRegistries.BLOCK, tag);
         var field = StructureTemplate.class.getDeclaredField("palettes");
@@ -257,6 +271,16 @@ public class Extract {
             block.add(states.computeIfAbsent(of, key -> states.size()));
             if (first.nbt() != null) {
                 block.add(marker(first));
+                CompoundTag data = data(first, of.get(0), registries);
+                if (data != null) {
+                    var bytes = new ByteArrayOutputStream();
+                    NbtIo.write(data, new DataOutputStream(bytes));
+                    JsonArray array = new JsonArray();
+                    for (byte b: bytes.toByteArray()) {
+                        array.add(b & 255);
+                    }
+                    block.add(array);
+                }
             }
             placed.add(block);
         }
@@ -285,23 +309,46 @@ public class Extract {
         return json;
     }
 
-    /**
-     * The metadata of a data marker, or nothing for a block entity which holds nothing but its
-     * kind. A template with another one stops the extraction: nothing would place what it holds.
-     */
+    /** The metadata of a data marker, or nothing for any other block entity. */
     static String marker(StructureTemplate.StructureBlockInfo info) {
         CompoundTag nbt = info.nbt();
         if (info.state().is(Blocks.STRUCTURE_BLOCK) && nbt.getStringOr("mode", "").equals("DATA")) {
             return nbt.getStringOr("metadata", "");
         }
-        CompoundTag held = nbt.copy();
+        return "";
+    }
+
+    /**
+     * What a block entity holds besides its kind, as vanilla saves it once it has loaded it, or
+     * null. A block whose data nothing would place stops the extraction.
+     */
+    static CompoundTag data(
+            StructureTemplate.StructureBlockInfo info, BlockState state, RegistryAccess registries) {
+        if (info.state().is(Blocks.STRUCTURE_BLOCK)) {
+            return null;
+        }
+        CompoundTag held = info.nbt().copy();
         if (held.getListOrEmpty("Items").isEmpty()) {
             held.remove("Items");
         }
-        if (!held.keySet().equals(Set.of("id"))) {
+        if (held.keySet().equals(Set.of("id"))) {
+            return null;
+        }
+        if (!Set.of("minecraft:furnace", "minecraft:brewing_stand", "minecraft:sign")
+                .contains(held.getStringOr("id", ""))) {
             throw new IllegalStateException("block entity with data");
         }
-        return "";
+        CompoundTag saved = BlockEntity.loadStatic(BlockPos.ZERO, state, info.nbt().copy(), registries)
+                .saveWithFullMetadata(registries);
+        // Where it is is given when it is placed.
+        for (String key: List.of("x", "y", "z")) {
+            saved.remove(key);
+        }
+        // Vanilla drops with a log what it cannot read.
+        if (saved.getListOrEmpty("Items").size() != held.getListOrEmpty("Items").size()) {
+            throw new IllegalStateException("block entity which loses items");
+        }
+        return saved;
     }
 
     /**

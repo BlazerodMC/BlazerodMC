@@ -589,6 +589,67 @@ fn a_new_world_has_its_ocean_ruins() {
     server.close();
 }
 
+/// An igloo with a shaft of seven pieces, in the chunk [-216, 169] of a new world: its
+/// pieces, the loot of its chest and what its furnace, sign and brewing stand hold.
+#[test]
+fn a_new_world_has_its_igloos() {
+    let dir = test_dir("generate-igloos");
+    let noise = noise_of(STRUCTURES_SEED);
+    let start = ChunkPos { x: -216, z: 169 };
+    // The basement reaches north of the chunk it starts in.
+    let around: Vec<ChunkPos> = (0..9)
+        .map(|i| ChunkPos {
+            x: start.x - 1 + i % 3,
+            z: start.z - 1 + i / 3,
+        })
+        .collect();
+    let server = Server::with(noise.clone(), &dir, 3);
+    server.blocks(&around);
+    server.close();
+
+    let server = Server::with(noise, &dir, 1);
+    let first = server.saved(start).unwrap();
+    let structures = first.structures().unwrap();
+    let igloo = child(child(structures, "starts"), "minecraft:igloo");
+    let pieces = compounds(igloo, "Children");
+    let templates: Vec<_> = pieces.iter().map(|p| named(p, "Template")).collect();
+    assert_eq!(templates.len(), 7, "{templates:?}");
+    assert_eq!(templates[0], "minecraft:igloo/bottom");
+    assert_eq!(templates[6], "minecraft:igloo/top");
+
+    let saved: Vec<SavedChunk> = around.iter().map(|&p| server.saved(p).unwrap()).collect();
+    let chests: Vec<String> = saved
+        .iter()
+        .flat_map(loot)
+        .filter(|held| held.table == "minecraft:chests/igloo_chest")
+        .map(|held| held.id)
+        .collect();
+    assert_eq!(chests, ["minecraft:chest"]);
+    let of = |id: &str| -> Vec<&Compound> {
+        let held = saved.iter().flat_map(SavedChunk::block_entities);
+        held.filter(|held| named(held, "id") == id).collect()
+    };
+    // In the dome and in the basement.
+    assert_eq!(of("minecraft:furnace").len(), 1);
+    let [sign] = of("minecraft:sign")[..] else {
+        panic!("one sign");
+    };
+    let lines = child(sign, "front_text");
+    assert!(lines.get("messages").is_some());
+    let [stand] = of("minecraft:brewing_stand")[..] else {
+        panic!("one brewing stand");
+    };
+    let [potion] = compounds(stand, "Items")[..] else {
+        panic!("one potion");
+    };
+    assert_eq!(named(potion, "id"), "minecraft:splash_potion");
+    let contents = child(child(potion, "components"), "minecraft:potion_contents");
+    assert_eq!(named(contents, "potion"), "minecraft:weakness");
+    let ladders: usize = saved.iter().map(|chunk| count(chunk, Block::LADDER)).sum();
+    assert!(ladders > 12, "{ladders}");
+    server.close();
+}
+
 /// The compounds of a list of what a chunk's file keeps.
 fn compounds<'a>(compound: &'a Compound, key: &str) -> Vec<&'a Compound> {
     let Some(Tag::List(list)) = compound.get(key) else {

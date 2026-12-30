@@ -6,7 +6,9 @@ use blazerod_nbt::{Compound, Tag};
 
 use super::{
     BoundingBox, Facing, Piece, PieceKind, Shaft, Start, StructureType,
-    piece::{HUT_SIZE, PYRAMID_SIZE, ocean_ruin, ocean_ruin::Ruin, shipwreck::Wreck},
+    piece::{
+        HUT_SIZE, PYRAMID_SIZE, igloo, igloo::Igloo, ocean_ruin, ocean_ruin::Ruin, shipwreck::Wreck,
+    },
     template::Rotation,
 };
 
@@ -73,6 +75,7 @@ impl PieceKind {
             Self::BuriedTreasure => "minecraft:btp",
             Self::Shipwreck(_) => "minecraft:shipwreck",
             Self::OceanRuin(_) => "minecraft:orp",
+            Self::Igloo(_) => "minecraft:iglu",
             Self::Mineshaft { part, .. } => match part {
                 Shaft::Room { .. } => "minecraft:msroom",
                 Shaft::Corridor { .. } => "minecraft:mscorridor",
@@ -88,7 +91,9 @@ impl PieceKind {
             Self::SwampHut { .. } => Some(HUT_SIZE),
             Self::DesertPyramid { .. } => Some(PYRAMID_SIZE),
             Self::BuriedTreasure => Some([1, 1, 1]),
-            Self::Mineshaft { .. } | Self::Shipwreck(_) | Self::OceanRuin(_) => None,
+            Self::Mineshaft { .. } | Self::Shipwreck(_) | Self::OceanRuin(_) | Self::Igloo(_) => {
+                None
+            }
         }
     }
 }
@@ -211,6 +216,55 @@ fn wreck_piece(tag: &Compound, chunk: [i32; 2]) -> Option<Piece> {
     fits.then(|| wreck.piece()).flatten()
 }
 
+/// What a piece of an igloo holds (`addAdditionalSaveData`).
+fn igloo_tags(tag: &mut Compound, igloo: &Igloo) {
+    for (key, value) in ["TPX", "TPY", "TPZ"].into_iter().zip(igloo.position) {
+        tag.insert(key, Tag::Int(value));
+    }
+    tag.insert("Template", Tag::String(igloo.part.template.into()));
+    tag.insert("Rot", Tag::String(rotation_name(igloo.rotation).into()));
+}
+
+/// A piece of the igloo of a start in `chunk`, `None` for one which vanilla cannot have
+/// made: an unknown template or turn, or elsewhere than where that template is put.
+fn igloo_piece(tag: &Compound, chunk: [i32; 2]) -> Option<Piece> {
+    let part = Igloo::part_of(&string(tag, "Template")?)?;
+    let rotation = string(tag, "Rot")?;
+    let rotation = ROTATIONS.iter().find(|known| known.1 == rotation)?.0;
+    let position = [
+        number(tag, "TPX")?,
+        number(tag, "TPY")?,
+        number(tag, "TPZ")?,
+    ];
+    let [x, z] = chunk;
+    let corner = [x.checked_mul(16)?, z.checked_mul(16)?];
+    let igloo = Igloo {
+        part,
+        position,
+        rotation,
+    };
+    let fits = corner
+        .iter()
+        .all(|c| c.unsigned_abs() <= MAX_HORIZONTAL as u32)
+        && igloo.fits(corner);
+    fits.then(|| igloo.piece()).flatten()
+}
+
+/// The pieces of an igloo, no more of them than a start can have.
+fn igloo_pieces(children: &[Tag], chunk: [i32; 2]) -> Option<Vec<Piece>> {
+    if children.is_empty() || children.len() > igloo::MOST {
+        return None;
+    }
+    let piece = |child: &Tag| {
+        let Tag::Compound(child) = child else {
+            return None;
+        };
+        let piece = Piece::from_tag(child, chunk)?;
+        matches!(piece.kind, PieceKind::Igloo(_)).then_some(piece)
+    };
+    children.iter().map(piece).collect()
+}
+
 /// What a part of a mineshaft holds (`addAdditionalSaveData`).
 fn shaft_tags(tag: &mut Compound, mesa: bool, part: &Shaft) {
     tag.insert("MST", Tag::Int(mesa.into()));
@@ -258,6 +312,10 @@ impl Piece {
             ruin_tags(&mut tag, ruin);
             return tag;
         }
+        if let PieceKind::Igloo(igloo) = &self.kind {
+            igloo_tags(&mut tag, igloo);
+            return tag;
+        }
         if let PieceKind::Shipwreck(wreck) = &self.kind {
             wreck_tags(&mut tag, wreck);
             return tag;
@@ -279,7 +337,8 @@ impl Piece {
             PieceKind::BuriedTreasure
             | PieceKind::Mineshaft { .. }
             | PieceKind::Shipwreck(_)
-            | PieceKind::OceanRuin(_) => {}
+            | PieceKind::OceanRuin(_)
+            | PieceKind::Igloo(_) => {}
             PieceKind::SwampHut { witch, cat } => {
                 flag("Witch", witch);
                 flag("Cat", cat);
@@ -312,6 +371,7 @@ impl Piece {
             "minecraft:btp" | "btp" => PieceKind::BuriedTreasure,
             "minecraft:shipwreck" | "shipwreck" => return wreck_piece(tag, chunk),
             "minecraft:orp" | "orp" => return ruin_piece(tag, chunk),
+            "minecraft:iglu" | "iglu" => return igloo_piece(tag, chunk),
             _ => return None,
         };
         let Some(Tag::IntArray(ints)) = tag.get("BB") else {
@@ -528,6 +588,8 @@ pub fn read_start(
         shaft_pieces(children, chunk)?
     } else if kind == StructureType::OceanRuin {
         ruin_pieces(children, chunk)?
+    } else if kind == StructureType::Igloo {
+        igloo_pieces(children, chunk)?
     } else {
         // The other structures written are of one piece: more of them would multiply
         // the work.
@@ -541,6 +603,7 @@ pub fn read_start(
             PieceKind::BuriedTreasure => StructureType::BuriedTreasure,
             PieceKind::Shipwreck(_) => StructureType::Shipwreck,
             PieceKind::OceanRuin(_) => StructureType::OceanRuin,
+            PieceKind::Igloo(_) => StructureType::Igloo,
             PieceKind::Mineshaft { .. } => StructureType::Mineshaft,
         };
         (kind == expected).then(|| vec![piece])?

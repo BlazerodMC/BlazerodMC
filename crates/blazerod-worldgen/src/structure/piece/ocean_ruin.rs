@@ -139,6 +139,7 @@ impl Ruin {
             position: self.position,
             ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
             integrity: Some(self.integrity),
+            waterlogging: true,
             archaeology: Some(Archaeology {
                 from,
                 to,
@@ -223,6 +224,7 @@ fn turned(corner: [i32; 3], size: [i32; 3], rotation: Rotation) -> BoundingBox {
         ignored: &[],
         integrity: None,
         archaeology: None,
+        waterlogging: true,
     };
     let other = settings.world_pos(size);
     BoundingBox {

@@ -97,6 +97,7 @@ impl Wreck {
             ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
             integrity: None,
             archaeology: None,
+            waterlogging: true,
         }
     }
 
