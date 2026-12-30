@@ -1,8 +1,10 @@
 use std::sync::Arc;
 
+use crate::chunk_packet::encode_level_chunk;
 use blazerod_data::synced::WORLDGEN_BIOME;
 use blazerod_data::{Block, BlockState, ChunkStatus, Fluid};
 use blazerod_nbt::{Compound, Tag, read_named};
+use blazerod_protocol::play::Clientbound;
 use blazerod_world::ChunkPos;
 use blazerod_world::chunk::Chunk;
 use blazerod_world::light::ChunkLight;
@@ -491,20 +493,47 @@ fn the_entity_of_a_spawner_is_saved_with_the_unfinished_chunk() {
     let mut read = saved.each_ref().map(written);
     let spawners = held(&read);
     assert_eq!(spawners.len(), 1);
-    let spawner = &spawners[0];
-    let named = |name: &str| Some(&Tag::String(name.into())) == spawner.get("id");
-    assert!(named("minecraft:mob_spawner"));
-    let Some(Tag::Compound(data)) = spawner.get("SpawnData") else {
-        panic!("no spawn data");
+    let mut entity = Compound::new();
+    entity.insert("id", Tag::String("minecraft:spider".into()));
+    let mut data = Compound::new();
+    data.insert("entity", Tag::Compound(entity));
+    // What a client is sent, then what only the file holds.
+    let mut update = Compound::new();
+    for (key, value) in [
+        ("Delay", 20),
+        ("MinSpawnDelay", 200),
+        ("MaxSpawnDelay", 800),
+        ("SpawnCount", 4),
+        ("MaxNearbyEntities", 6),
+        ("RequiredPlayerRange", 16),
+        ("SpawnRange", 4),
+    ] {
+        update.insert(key, Tag::Short(value));
+    }
+    update.insert("SpawnData", Tag::Compound(data));
+    let mut whole = update.clone();
+    for (key, value) in [("x", at[0]), ("y", at[1]), ("z", at[2])] {
+        whole.insert(key, Tag::Int(value));
+    }
+    whole.insert("id", Tag::String("minecraft:mob_spawner".into()));
+    whole.insert("SpawnPotentials", Tag::List(Vec::new()));
+    whole.insert("components", Tag::Compound(Compound::new()));
+    assert_eq!(spawners[0], whole);
+
+    let holder = |chunk: &&SavedChunk| chunk.block_entity(at[0], at[1], at[2]).is_some();
+    let chunk = read.iter().find(holder).unwrap();
+    let mut bytes = Vec::new();
+    let light = ChunkLight::absent(24);
+    encode_level_chunk(chunk.chunk(), &light, Some(chunk), &mut bytes).unwrap();
+    let Ok(Clientbound::LevelChunkWithLight(packet)) = Clientbound::decode(&bytes) else {
+        panic!("not decoded");
     };
-    let Some(Tag::Compound(entity)) = data.get("entity") else {
-        panic!("no entity");
+    let [sent] = &packet.chunk.block_entities[..] else {
+        panic!("{:?}", packet.chunk.block_entities);
     };
-    assert_eq!(
-        entity.get("id"),
-        Some(&Tag::String("minecraft:spider".into()))
-    );
-    assert_eq!(spawner.get("Delay"), Some(&Tag::Short(20)));
+    assert_eq!((sent.packed_xz, sent.y), (12 << 4 | 3, 40));
+    assert_eq!(sent.kind.name(), "minecraft:mob_spawner");
+    assert_eq!(sent.tag, Some(Tag::Compound(update)));
     // Another block in its place has no entity to spawn.
     let mut chunks = read.each_ref().map(proto);
     assert!(Region::new(&mut chunks).set_block(at, state(Block::STONE), 3));

@@ -971,3 +971,15 @@ fn a_coral_too_deep_is_refused() {
     assert!(with(&added, chain(14)).is_ok());
     refused(&added, chain(15), "too deeply");
 }
+
+/// A room is counted as the blocks it looks at.
+#[test]
+fn a_dungeon_too_often_is_refused() {
+    let often = |of: Value| {
+        let placed = json!({"feature": of, "placement": [{"type": "count", "count": 256}]});
+        json!({"type": "sequence", "features": [placed]})
+    };
+    let rooms = often(often(json!({"type": "monster_room"})));
+    assert!(with(&[], rooms.clone()).is_ok());
+    refused(&[], often(rooms), "too long");
+}
