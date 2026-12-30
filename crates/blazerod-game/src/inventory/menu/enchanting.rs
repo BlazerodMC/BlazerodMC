@@ -12,7 +12,7 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 use super::crafting::{ENCHANT, GRIDS};
 use super::grindstone::{crafting_component, levels, transmuted, with_levels};
 use super::{Bench, Inventory, MENU_SLOTS, Slot, Stack};
-use crate::enchantment::{Facts, among, definition, facts};
+use crate::enchantment::{Selectable, select, selectable};
 use crate::player::codec_int;
 
 /// Its slots: the item, the lapis lazuli, then the storage and the hotbar.
@@ -89,21 +89,8 @@ pub(super) fn index(menu: usize) -> Option<usize> {
     }
 }
 
-/// What the table needs of an enchantment it may offer, besides what a menu reads of any.
-struct Offered {
-    name: &'static str,
-    /// Its ID in the registry.
-    id: usize,
-    facts: &'static Facts,
-    weight: i32,
-    /// The base and the step of the least and the largest cost.
-    min_cost: (i32, i32),
-    max_cost: (i32, i32),
-    primary: Option<Tag>,
-}
-
 /// The tag `#minecraft:in_enchanting_table`, in its order, which the draws follow.
-static OFFERED: LazyLock<Vec<Offered>> = LazyLock::new(|| {
+static OFFERED: LazyLock<Vec<&'static Selectable>> = LazyLock::new(|| {
     let of = TAGS
         .iter()
         .find(|t| t.registry == ENCHANTMENT.registry.name);
@@ -112,28 +99,8 @@ static OFFERED: LazyLock<Vec<Offered>> = LazyLock::new(|| {
             .iter()
             .find(|t| t.0 == "minecraft:in_enchanting_table")
     });
-    let offered = tag.map_or(&[][..], |t| t.1).iter().filter_map(|&id| {
-        let name = *ENCHANTMENT.registry.entries.get(usize::from(id))?;
-        let ((id, facts), definition) = (facts(name)?, definition(name)?);
-        let number = |of: Option<&Tag>| of.and_then(codec_int).unwrap_or(0);
-        let cost = |field| match definition.get(field) {
-            Some(Tag::Compound(cost)) => (
-                number(cost.get("base")),
-                number(cost.get("per_level_above_first")),
-            ),
-            _ => (0, 0),
-        };
-        Some(Offered {
-            name,
-            id,
-            facts,
-            weight: number(definition.get("weight")),
-            min_cost: cost("min_cost"),
-            max_cost: cost("max_cost"),
-            primary: definition.get("primary_items").cloned(),
-        })
-    });
-    offered.collect()
+    let ids = tag.map_or(&[][..], |t| t.1).iter();
+    ids.filter_map(|&id| selectable(id)).collect()
 });
 
 /// The `value` of `enchantable`, `None` for an item which has none.
@@ -164,22 +131,8 @@ fn cost(random: &mut LegacyRandom, offer: usize, shelves: u32) -> i32 {
     }
 }
 
-/// One of `among`, places in [`OFFERED`] with their level, by weight (`WeightedRandom`).
-fn weighted(random: &mut LegacyRandom, among: &[(usize, i32)]) -> Option<(usize, i32)> {
-    let weight = |&(at, _): &(usize, i32)| OFFERED[at].weight;
-    let total: i32 = among.iter().map(weight).sum();
-    if total <= 0 {
-        return None;
-    }
-    let mut left = random.next_int_bounded(total);
-    among.iter().copied().find(|one| {
-        left -= weight(one);
-        left < 0
-    })
-}
-
 /// `getEnchantmentList`: what offer `offer` of `cost` levels gives, by name, and the generator
-/// after its draws. The draws are vanilla's, in number and order.
+/// after its draws.
 fn list(
     stack: &Stack,
     seed: i32,
@@ -190,51 +143,14 @@ fn list(
     let Some(value) = enchantability(stack) else {
         return (Vec::new(), random);
     };
-    let spread = value / 4 + 1;
-    let mut power = cost
-        .saturating_add(1)
-        .saturating_add(random.next_int_bounded(spread))
-        .saturating_add(random.next_int_bounded(spread));
-    // Then up to 15% more or less, rounded half up as Java does.
-    let span = (random.next_float() + random.next_float() - 1.0) * 0.15;
-    let whole = power as f32;
-    power = (((whole + whole * span) + 0.5).floor() as i32).max(1);
     let item = stack.kind.item;
-    let book = item.name() == "minecraft:book";
-    let mut available: Vec<(usize, i32)> = Vec::new();
-    for (at, one) in OFFERED.iter().enumerate() {
-        let primary = one.primary.as_ref().is_none_or(|set| among(set, item));
-        if !book && !(one.facts.supports(item) && primary) {
-            continue;
-        }
-        let cost = |(base, step): (i32, i32), level: i32| base + step * (level - 1);
-        let level = (1..=one.facts.max_level).rev().find(|&level| {
-            power >= cost(one.min_cost, level) && power <= cost(one.max_cost, level)
-        });
-        available.extend(level.map(|level| (at, level)));
-    }
-    let mut drawn: Vec<(usize, i32)> = Vec::new();
-    if !available.is_empty() {
-        drawn.extend(weighted(&mut random, &available));
-        while random.next_int_bounded(50) <= power {
-            if let Some(&(last, _)) = drawn.last() {
-                available.retain(|&(at, _)| !OFFERED[last].facts.excludes(OFFERED[at].id));
-            }
-            if available.is_empty() {
-                break;
-            }
-            drawn.extend(weighted(&mut random, &available));
-            power /= 2;
-        }
-    }
+    let mut drawn = select(&mut random, item, value, cost, &OFFERED);
     // A book keeps one less than drawn.
-    if book && drawn.len() > 1 {
+    if item == Item::BOOK && drawn.len() > 1 {
         let out = random.next_int_bounded(drawn.len() as i32);
         drawn.remove(out as usize);
     }
-    let named = drawn
-        .into_iter()
-        .map(|(at, level)| (OFFERED[at].name, level));
+    let named = drawn.into_iter().map(|(one, level)| (one.name, level));
     (named.collect(), random)
 }
 
