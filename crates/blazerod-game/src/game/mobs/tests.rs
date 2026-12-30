@@ -643,8 +643,14 @@ fn creatures_see_what_a_player_holds() {
         [blazerod_data::Item::WHEAT, blazerod_data::Item::STICK]
     );
     assert!(!seen[0].crouching);
-    game.players.get_mut(&player).unwrap().body.pose =
-        blazerod_protocol::play::entity::Pose::Crouching;
+    // The sneak key tells, not the pose: a player who flies with it held stands.
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.body.pose = blazerod_protocol::play::entity::Pose::Crouching;
+    assert!(!game.followers()[0].crouching);
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.body.pose = blazerod_protocol::play::entity::Pose::Standing;
+    let shift = crate::entity_data::SHIFT;
+    playing.body.data.set_flag(shift, true);
     assert!(game.followers()[0].crouching);
 }
 

@@ -151,19 +151,19 @@ fn food_takes_the_legs_from_a_stroll_and_a_fright_from_food() {
     assert!(COW.goals[at(Goal::Panic(2.0))].0 < COW.goals[tempt].0);
 }
 
-/// `canUpdatePath`: no way is asked from the air, and the one walked is dropped.
+/// `canUpdatePath`: no way is asked from the air, and the one walked goes on.
 #[test]
-fn a_cow_in_the_air_drops_its_way() {
+fn a_cow_in_the_air_keeps_its_way() {
     let (world, mut mob) = meadow();
     let mut collider = Collider::default();
     let sight = seen(&world, &[]);
     mob.walk_to(&sight, &mut collider, [8.2, 0.0, 0.5], 1.25);
-    assert!(!mob.walk.done());
+    let way = mob.walk.way.clone();
     mob.on_ground = false;
-    mob.walk_to(&sight, &mut collider, [8.2, 0.0, 0.5], 1.25);
-    assert!(mob.walk.done());
+    mob.walk_to(&sight, &mut collider, [-8.2, 0.0, 0.5], 2.0);
+    assert_eq!((&mob.walk.way, mob.walk.modifier), (&way, 1.25));
+    assert!(!mob.walk.done());
 }
-
 /// `getMaxHeadYRot() + 20`: the head turns to the food by 95 degrees a tick, not by 10.
 #[test]
 fn the_head_turns_fast_to_the_food() {
@@ -176,4 +176,44 @@ fn the_head_turns_fast_to_the_food() {
     mob.turn_head();
     let turned = (mob.head_yaw - 90.0).abs();
     assert!((turned - 95.0).abs() < 0.1, "{turned}");
+}
+
+#[test]
+fn a_tempted_cow_walks_faster_than_it_strolls() {
+    let (world, mut mob) = meadow();
+    let players = [holding(8.0, WHEAT)];
+    let mut collider = Collider::default();
+    mob.ticks = 0;
+    mob.tick_goals(&seen(&world, &players), &mut collider);
+    assert_eq!(mob.walk.modifier, 1.25);
+}
+
+/// A way kept takes the speed asked now, and one walked to its end is looked for again.
+#[test]
+fn a_kept_way_takes_the_new_speed_and_a_finished_one_is_not_kept() {
+    let (world, mut mob) = meadow();
+    let mut collider = Collider::default();
+    let sight = seen(&world, &[]);
+    mob.walk_to(&sight, &mut collider, [8.2, 0.0, 0.5], 1.25);
+    mob.walk_to(&sight, &mut collider, [8.8, 0.0, 0.5], 2.0);
+    assert_eq!(mob.walk.modifier, 2.0);
+    mob.walk.next = mob.walk.way.len();
+    mob.body.position[2] = 3.5;
+    mob.walk_to(&sight, &mut collider, [8.2, 0.0, 0.5], 1.25);
+    assert!(!mob.walk.done());
+}
+
+/// The looks at a player see a discreet one from as much less far.
+#[test]
+fn a_crouching_player_is_looked_at_from_less_far() {
+    let (world, mob) = meadow();
+    let looked = |east: f64, crouching| {
+        let players = [Follower {
+            crouching,
+            ..player(east)
+        }];
+        mob.nearest(6.0, &seen(&world, &players)).is_some()
+    };
+    assert!(looked(6.0, false) && !looked(6.1, false));
+    assert!(looked(4.8, true) && !looked(4.9, true));
 }

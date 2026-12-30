@@ -19,7 +19,7 @@ pub(crate) struct Walker {
     /// The cells to go through, and which one is next.
     pub(super) way: Vec<[i32; 3]>,
     pub(super) next: usize,
-    modifier: f64,
+    pub(super) modifier: f64,
     /// `doStuckDetection`: ticks walked, when and where progress was last looked at.
     ticks: u32,
     checked: u32,
@@ -134,8 +134,8 @@ impl Mob {
     ) {
         let Seen { world, min_y, .. } = *seen;
         if !(self.on_ground || seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0) {
-            // `moveTo` with no way: the one walked is dropped.
-            self.walk.stop();
+            // `canUpdatePath`: no way is looked for, and the one walked goes on, as with the
+            // `moveTo` which takes an entity.
             return;
         }
         // `findSurfacePosition`: down from the air, up out of a block.

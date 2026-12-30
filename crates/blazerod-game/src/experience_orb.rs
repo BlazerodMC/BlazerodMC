@@ -41,6 +41,7 @@ pub struct Follower {
     pub alive: bool,
     /// What is in the main hand and in the other one.
     pub hands: [Item; 2],
+    /// The sneak key is held (`isDiscrete`), whatever the pose.
     pub crouching: bool,
 }
 
