@@ -18,7 +18,7 @@ use std::iter;
 use std::num::NonZeroUsize;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use blazerod_data::synced::WORLDGEN_BIOME;
+use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
 use blazerod_data::{Block, BlockState, WORLDGEN};
 use blazerod_nbt::{Compound, Tag, read_network};
 use blazerod_world::ChunkPos;
@@ -27,13 +27,17 @@ use blazerod_world::flat::FlatGenerator;
 use blazerod_world::saved_chunk::Unfinished;
 use blazerod_world::section::{self, Biomes, Blocks, NoiseBiomes as SectionNoiseBiomes, Section};
 use blazerod_worldgen::biome::{
-    BiomeSource, ChunkBiomes, NoiseBiomes, SourceClimates, quantize, squared_distance,
+    BiomeSource, ChunkBiomes, NoiseBiomes, SourceClimates, hash_seed, quantize, squared_distance,
 };
 use blazerod_worldgen::density::{Function, Registries};
 use blazerod_worldgen::feature::Features;
 use blazerod_worldgen::structure::{Placement, StructureState, Structures};
 use blazerod_worldgen::terrain::{Biome, Carvers, ChunkBlocks, Rules, Terrain};
 use serde_json::{Map, Value};
+
+use crate::game::OVERWORLD;
+use crate::map::preview::preview;
+use crate::map::{MapData, PIXELS};
 
 /// How many chunks of noise biomes are kept: the chunks around a chunk need them too.
 const KEPT_BIOMES: usize = 4096;
@@ -55,6 +59,20 @@ impl<G: Generator> Generator for Arc<G> {
     fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>) {
         G::generate(self, pos)
     }
+}
+
+/// The biomes drawn as water by the outlines of a map, by id.
+fn water_on_map_outlines() -> &'static [u16] {
+    let biomes = TAGS
+        .iter()
+        .find(|tags| tags.registry == "minecraft:worldgen/biome");
+    biomes
+        .and_then(|tags| {
+            let tags = tags.tags.iter();
+            tags.into_iter()
+                .find(|tag| tag.0 == "minecraft:water_on_map_outlines")
+        })
+        .map_or(&[], |tag| tag.1)
 }
 
 /// The `minecraft:noise` generator of an overworld.
@@ -209,14 +227,26 @@ impl NoiseGenerator {
         origin: [i32; 3],
         wanted: &[&str],
     ) -> Option<([i32; 3], &'static str)> {
-        self.search_structure(origin, wanted, &mut 0)
+        self.closest_structure_within(origin, wanted, 100)
     }
 
-    /// [`Self::closest_structure`], counting in `tried` the chunks asked for their starts.
+    /// The same no further than `radius` squares of the grid of each set.
+    #[must_use]
+    pub fn closest_structure_within(
+        &self,
+        origin: [i32; 3],
+        wanted: &[&str],
+        radius: i32,
+    ) -> Option<([i32; 3], &'static str)> {
+        self.search_structure(origin, wanted, radius, &mut 0)
+    }
+
+    /// [`Self::closest_structure_within`], counting in `tried` the chunks asked for their starts.
     fn search_structure(
         &self,
         origin: [i32; 3],
         wanted: &[&str],
+        radius: i32,
         tried: &mut usize,
     ) -> Option<([i32; 3], &'static str)> {
         let state = self.structures.as_ref()?;
@@ -255,7 +285,7 @@ impl NoiseGenerator {
             let along = |axis| f64::from(position[axis]) - f64::from(origin[axis]);
             (0..3).map(along).map(|d| d * d).sum()
         };
-        for radius in 0..=100 {
+        for radius in 0..=radius {
             let mut found: Option<([i32; 3], &'static str)> = None;
             for &(set, placed, salt, spread) in &sets {
                 // The first of the set on this square, in vanilla's order.
@@ -281,6 +311,20 @@ impl NoiseGenerator {
             }
         }
         None
+    }
+
+    /// What a new exploration map of `scale` around `center` shows: the coasts, from the
+    /// biomes at sea level.
+    #[must_use]
+    pub fn preview_map(&self, center: [i32; 2], scale: u8) -> Box<[u8; PIXELS]> {
+        let seed = hash_seed(self.seed);
+        let water = water_on_map_outlines();
+        let level = self.sea_level();
+        let center = MapData::new(OVERWORLD, center.map(f64::from), scale).center;
+        preview(center, scale, |x, z| {
+            let biome = self.terrain.block_biome(&self.source, seed, [x, level, z]);
+            biome.is_some_and(|biome| water.contains(&biome))
+        })
     }
 
     /// The chunk around which the first spawn is looked for

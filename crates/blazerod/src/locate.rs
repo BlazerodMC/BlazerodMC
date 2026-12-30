@@ -6,13 +6,10 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc;
 use std::thread;
 
-use blazerod_game::game::LocateJob;
-
-/// A block and what is there, if the search found one.
-pub type Found = Option<([i32; 3], &'static str)>;
+use blazerod_game::game::{Answer, LocateJob};
 
 /// What became of a search: `Err` if it broke, which is not to find nothing.
-pub type Outcome = Result<Found, Broken>;
+pub type Outcome = Result<Answer, Broken>;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Broken;
@@ -24,7 +21,7 @@ pub struct Locator {
 
 impl Locator {
     /// The thread ends once the `Locator` is dropped and its search is over.
-    pub fn start(search: impl Fn(&LocateJob) -> Found + Send + 'static) -> io::Result<Self> {
+    pub fn start(search: impl Fn(&LocateJob) -> Answer + Send + 'static) -> io::Result<Self> {
         let (jobs, asked) = mpsc::channel::<LocateJob>();
         let (answer, found) = mpsc::channel();
         thread::Builder::new()
@@ -74,7 +71,7 @@ mod tests {
     fn a_search_which_panics_is_told_apart_and_the_next_one_made() {
         let locator = Locator::start(|job| {
             assert!(job.request != 1, "no search");
-            Some(([1, 2, 3], "found"))
+            Answer::Place(Some(([1, 2, 3], "found")))
         })
         .unwrap();
         for request in [1, 2] {
@@ -86,6 +83,6 @@ mod tests {
         }
         let next = || locator.found.recv_timeout(Duration::from_secs(30)).unwrap();
         assert_eq!(next(), (1, Err(Broken)));
-        assert_eq!(next(), (2, Ok(Some(([1, 2, 3], "found")))));
+        assert_eq!(next(), (2, Ok(Answer::Place(Some(([1, 2, 3], "found"))))));
     }
 }

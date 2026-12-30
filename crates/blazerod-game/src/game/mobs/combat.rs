@@ -166,6 +166,7 @@ impl Game {
                 on_fire,
                 killed_by_player: players_doing,
                 baby,
+                unfound_map: false,
                 ..Context::default()
             };
             self.drop_entity_loot(table, &context, at);

@@ -5,14 +5,14 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 
 use blazerod_data::synced::{ENCHANTMENT, TAGS};
-use blazerod_data::{Block, Item, LOOT_TABLES, MobEffect, PREDICATES, Potion};
+use blazerod_data::{Block, Item, LOOT_TABLES, MobEffect, PREDICATES, Potion, STRUCTURE_TAGS};
 use blazerod_protocol::Identifier;
 use blazerod_text::json::{self, Json};
 
 use crate::enchantment::{self, Selectable};
 
 use super::{
-    Action, COPIED, Condition, Enchantable, Entry, EntryKind, Formula, Function, Int,
+    Action, COPIED, Chart, Condition, Enchantable, Entry, EntryKind, Formula, Function, Int,
     ItemPredicate, Pool, Range, Table,
 };
 
@@ -428,6 +428,14 @@ impl Reader<'_> {
             "minecraft:set_stew_effect" => &["effects"],
             "minecraft:copy_components" => &["source", "include"],
             "minecraft:copy_state" => &["block", "properties"],
+            "minecraft:exploration_map" => &[
+                "destination",
+                "decoration",
+                "zoom",
+                "search_radius",
+                "skip_existing_chunks",
+            ],
+            "minecraft:filtered" => &["item_filter", "on_fail"],
             _ => return Err(format!("unsupported function `{kind}`")),
         };
         let object = Object::new(json, &[keys, &["type", "condition"]].concat())?;
@@ -501,6 +509,18 @@ impl Reader<'_> {
                 Action::Copy(bits.try_fold(0, |all, bit| bit.map(|bit| all | bit))?)
             }
             "minecraft:copy_state" => Action::Copy(copied("minecraft:block_state")?),
+            "minecraft:exploration_map" => Action::Explore(chart(&object)?),
+            "minecraft:filtered" => {
+                // The one filter of the tables: what has no map is discarded.
+                let filter = Object::new(object.need("item_filter")?, &["predicates"])?;
+                let wanted = Object::new(filter.need("predicates")?, &["minecraft:map_id"])?;
+                wanted.need("minecraft:map_id")?;
+                let failed = Object::new(object.need("on_fail")?, &["type"])?;
+                if name(failed.need("type")?)? != "minecraft:discard" {
+                    return Err("unsupported filtered item".to_owned());
+                }
+                Action::Charted
+            }
             _ => Action::Sequence(self.modifier(Some(object.need("functions")?))?),
         };
         Ok(Function {
@@ -706,4 +726,37 @@ fn copied(name: &str) -> Result<u32> {
     let bit = COPIED.iter().position(|&known| known == name);
     bit.map(|bit| 1 << bit)
         .ok_or_else(|| format!("unsupported component `{name}`"))
+}
+
+/// The marks of the maps of the tables handled, by their id in `map_decoration_type`.
+const MARKS: [(&str, i32); 1] = [("minecraft:red_x", 26)];
+
+/// `ExplorationMapFunction`, with its defaults.
+fn chart(object: &Object) -> Result<Chart> {
+    let destination = string(object.need("destination")?)?;
+    let tag = destination.strip_prefix('#');
+    let structures = tag
+        .and_then(|tag| STRUCTURE_TAGS.iter().find(|(name, _)| *name == tag))
+        .map(|&(_, structures)| structures)
+        .ok_or_else(|| format!("unsupported destination `{destination}`"))?;
+    let mark = match object.get("decoration") {
+        None => "minecraft:woodland_mansion".to_owned(),
+        Some(mark) => name(mark)?,
+    };
+    let mark = MARKS
+        .iter()
+        .find(|(name, _)| *name == mark)
+        .map(|&(_, id)| id)
+        .ok_or_else(|| format!("unsupported decoration `{mark}`"))?;
+    // Marking structures as referred to, to skip those which have their map, is not handled.
+    if !matches!(object.get("skip_existing_chunks"), Some(Json::Bool(false))) {
+        return Err("unsupported skip of known structures".to_owned());
+    }
+    let number = |key, without: f32| object.get(key).map_or(Ok(without), float);
+    Ok(Chart {
+        structures,
+        mark,
+        scale: (number("zoom", 2.0)? as u8).min(4),
+        radius: (number("search_radius", 50.0)? as i32).clamp(0, 100),
+    })
 }

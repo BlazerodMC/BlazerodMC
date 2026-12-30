@@ -803,3 +803,40 @@ fn a_new_state_of_the_same_block_keeps_the_content() {
         assert!(entry.get(field).is_some(), "{name}");
     }
 }
+
+/// The item of a new pot holds four bricks: placed by hand and broken it is that item again,
+/// while one put by a command holds no decorations at all.
+#[test]
+fn a_plain_pot_placed_by_hand_drops_as_the_item_it_was() {
+    let pot = "minecraft:decorated_pot";
+    let dropped = |by_hand: bool| {
+        let (mut game, miner, _) = mine(GameType::Survival, Block::STONE);
+        let air = Block::AIR.default_state();
+        game.chunks
+            .change_block([AT.x, AT.y, AT.z], air, UPDATE_ALL);
+        if by_hand {
+            crate::game::breaking::tests::hold(&mut game, miner, 0, pot, None);
+            let input = crate::game::Input::UseItemOn {
+                position: BlockPos { y: AT.y - 1, ..AT },
+                face: blazerod_protocol::play::serverbound::Direction::Up,
+                cursor: [0.5, 1.0, 0.5],
+                sequence: 1,
+                offhand: false,
+            };
+            game.input(miner, input).unwrap();
+        } else {
+            let state = block(pot).default_state();
+            game.chunks
+                .change_block([AT.x, AT.y, AT.z], state, UPDATE_ALL);
+        }
+        assert_eq!(game.state_at(AT).block().name(), pot);
+        go(&mut game, miner);
+        let items = lying(&game);
+        assert_eq!(items.len(), 1, "{items:?}");
+        items[0].2.clone()
+    };
+    assert_eq!(dropped(true), Compound::new());
+    let mut bare = Compound::new();
+    bare.insert("minecraft:pot_decorations", Tag::Compound(Compound::new()));
+    assert_eq!(dropped(false), bare);
+}
