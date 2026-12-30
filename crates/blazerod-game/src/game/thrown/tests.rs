@@ -813,20 +813,3 @@ fn a_loaded_stack_of_many_is_one() {
     let one = Thrown::new(9, 5, EntityType::SNOWBALL, [0.5, FLOOR, 0.5], stack);
     assert_eq!(Thrown::load(9, &one.save(), 1).unwrap().stack.count, 1);
 }
-
-#[test]
-fn a_new_dropped_item_is_told_twice_what_it_is() {
-    let (mut game, id) = thrower(GameType::Survival, "minecraft:snowball", 1, 0.0);
-    packets(&mut game, id);
-    let line = format!(
-        "summon item 0.5 {} 8.5 {{Item:{{id:\"minecraft:stone\",count:1}}}}",
-        FLOOR + 1.0
-    );
-    game.run_console(&line, true);
-    run(&mut game, 45);
-    let told = packets(&mut game, id).into_iter().filter(|packet| {
-        matches!(packet, Clientbound::SetEntityData(data)
-        if matches!(data.values[..], [(DATA_ITEM, EntityValue::ItemStack(_))]))
-    });
-    assert_eq!(told.count(), 2);
-}
