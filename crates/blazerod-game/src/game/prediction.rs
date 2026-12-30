@@ -12,9 +12,9 @@ use blazerod_protocol::{BlockPos, VarInt};
 use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
+use super::Playing;
 use super::place::Click;
 use super::window::bookshelves;
-use super::{Playing, posture};
 use crate::inventory::{Clicker, Creative, Inventory, MENU_SLOTS, Stack, index};
 use crate::loaded_chunks::LoadedChunks;
 
@@ -377,7 +377,7 @@ impl Playing {
         let creative = self.player.game_mode == GameType::Creative;
         let range = BLOCK_RANGE + if creative { CREATIVE_RANGE } else { 0.0 } + buffer;
         let [x, y, z] = self.player.position;
-        let eye = [x, y + f64::from(posture::size(self.body.pose).1), z];
+        let eye = [x, y + f64::from(self.size().eye), z];
         let gaps = eye.iter().zip([pos.x, pos.y, pos.z]).map(|(&eye, low)| {
             let low = f64::from(low);
             (low - eye).max(eye - (low + 1.0)).max(0.0)
