@@ -25,26 +25,33 @@ fn only(game: &Game) -> Mob {
     game.mobs().iter().next().unwrap().clone()
 }
 
-/// Whether a cow turns its head right at the player, who is three blocks west of it and one
-/// north: an angle which no step of ten degrees from straight ahead comes to.
-fn looked_at(mode: GameType) -> bool {
+/// A game with a player of `mode`, a cow three blocks east and one south, and no orb.
+fn meeting(mode: GameType) -> (Game, i32) {
     let (mut game, player) = ready();
     game.players.get_mut(&player).unwrap().player.game_mode = mode;
     let [x, y, z] = game.players[&player].player.position;
     let at = format!("summon cow {} {y:.2} {}", x + 3.0, z + 1.0);
     game.run_console(&at, true);
-    let to_player = f32::atan2(-1.0, -3.0).to_degrees() - 90.0;
-    (0..1200).any(|_| {
-        game.tick();
-        let off = (only(&game).head_yaw - to_player).rem_euclid(360.0);
-        off.min(360.0 - off) < 0.1
-    })
+    (game, player)
 }
 
 #[test]
-fn a_cow_of_a_game_looks_at_its_players_and_not_at_spectators() {
-    assert!(looked_at(GameType::Survival));
-    assert!(!looked_at(GameType::Spectator));
+fn the_players_a_cow_may_look_at_leave_out_spectators() {
+    assert_eq!(meeting(GameType::Survival).0.followers().len(), 1);
+    assert!(meeting(GameType::Spectator).0.followers().is_empty());
+}
+
+/// The angle to the player is one which no step of ten degrees from straight ahead comes to.
+#[test]
+fn a_cow_of_a_game_looks_at_a_player_who_stands_near() {
+    let (mut game, _) = meeting(GameType::Survival);
+    let to_player = f32::atan2(-1.0, -3.0).to_degrees() - 90.0;
+    let looked = (0..1200).any(|_| {
+        game.tick();
+        let off = (only(&game).head_yaw - to_player).rem_euclid(360.0);
+        off.min(360.0 - off) < 0.1
+    });
+    assert!(looked);
 }
 
 /// `disableLookControlThisTick`: the head and pitch a teleport gives last one tick.
