@@ -34,7 +34,7 @@ impl Circuit {
 
     /// A right click which needs nothing in hand.
     fn click(&mut self, pos: [i32; 3]) {
-        if self.chunks.toggle_wire(pos) {
+        if self.chunks.use_redstone(pos) {
         } else if let Some(used) = used(self.state(pos), 0.0) {
             self.chunks.write_used(pos, &used);
         }
@@ -343,7 +343,7 @@ fn a_torch_about_to_tick_asks_for_no_other_tick() {
 }
 
 /// The blocks of the random circuits, wire twice as often as the others.
-const BLOCKS: [Block; 14] = [
+const BLOCKS: [Block; 17] = [
     Block::REDSTONE_TORCH,
     Block::REDSTONE_WALL_TORCH,
     Block::REDSTONE_WIRE,
@@ -358,6 +358,9 @@ const BLOCKS: [Block; 14] = [
     Block::OAK_FENCE_GATE,
     Block::STONE_PRESSURE_PLATE,
     Block::LIGHT_WEIGHTED_PRESSURE_PLATE,
+    Block::REPEATER,
+    Block::REPEATER,
+    Block::REPEATER,
 ];
 
 /// The states of `block` out of water, which is not part of these circuits.
@@ -453,14 +456,14 @@ fn case(seed: u64) -> String {
 fn circuits_as_in_vanilla() {
     let lines: Vec<String> = (0..2000).map(case).collect();
     let digests = [
-        0x6bc4_9406_cdce_1639,
-        0x0f40_95f0_6140_ce47,
-        0x81ee_dc5e_c757_fc88,
-        0x4933_effc_627c_5ff3,
-        0x9943_b1b4_8d2d_7bde,
-        0x8014_3ea7_8cba_d2f0,
-        0x3d7a_fa44_ba5b_c019,
-        0xb59c_62c3_db04_a66a,
+        0x4379_7786_6338_4e83,
+        0xead1_dfa4_1c75_a8f6,
+        0x86c3_0729_4731_6e39,
+        0x23d6_8754_574a_942c,
+        0xd792_e083_30a4_91ff,
+        0xa347_cb59_09a2_5ed2,
+        0x4399_8964_075d_3b89,
+        0xaa39_21c3_dea2_4770,
     ];
     cases::check("redstone_circuits", &lines, 250, &digests);
 }
