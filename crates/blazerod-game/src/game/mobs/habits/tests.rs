@@ -483,3 +483,15 @@ fn the_light_tires_a_monster_left_alone() {
     assert_eq!(idle("noon"), 120);
     assert_eq!(idle("midnight"), 40);
 }
+
+/// `/attribute` knows the defaults of the kind.
+#[test]
+fn a_zombie_has_its_own_defaults_for_the_command() {
+    let (mut game, _) = ready();
+    run(&mut game, "summon zombie ~ ~ ~3");
+    let zombie = "@e[type=zombie,limit=1]";
+    for (line, value) in [("follow_range base reset", "35.0"), ("armor get", "2.0")] {
+        let told = run(&mut game, &format!("attribute {zombie} {line}"));
+        assert!(told.iter().any(|one| one.ends_with(value)), "{told:?}");
+    }
+}
