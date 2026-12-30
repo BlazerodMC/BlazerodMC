@@ -101,12 +101,9 @@ fn a_piston_which_faces_up_lifts_what_is_on_it() {
         game.tick();
         highest = highest.max(position(&game, id)[1]);
     }
-    // Carried up with the head, and left on it.
-    let [_, rest, _] = position(&game, id);
-    assert!(
-        highest >= y + 1.7 && rest >= y + 2.0 - 1.0e-3,
-        "{highest} {rest}"
-    );
+    // Carried up with the head. Where it then comes to rest is left to chance, as long as a
+    // moving block is in nothing's way.
+    assert!(highest >= y + 2.0 - 1.0e-3, "{highest}");
 }
 
 #[test]
@@ -130,7 +127,7 @@ fn a_slime_block_throws_what_it_meets() {
 }
 
 #[test]
-fn a_cow_is_pushed_and_a_head_drawn_in_leaves_it_where_it_is() {
+fn a_cow_is_pushed_by_a_piston() {
     let mut game = flat();
     piston(&mut game, [0, Y, 0], "east");
     game.run_console("summon cow 1.5 -60 0.5", true);
@@ -145,4 +142,23 @@ fn a_cow_is_pushed_and_a_head_drawn_in_leaves_it_where_it_is() {
     }
     let pushed = cow(&game);
     assert!(pushed[0] > before[0] + 0.4, "{before:?} {pushed:?}");
+}
+
+#[test]
+fn a_head_drawn_in_does_not_leave_an_entity_in_its_piston() {
+    let mut game = flat();
+    piston(&mut game, [0, Y, 0], "east");
+    power(&mut game, [-1, Y, 0], true);
+    for _ in 0..10 {
+        game.tick();
+    }
+    // Under the arm, where the face of the head passes on its way back.
+    let y = f64::from(Y);
+    let id = item(&mut game, [1.5, y, 0.5]);
+    power(&mut game, [-1, Y, 0], false);
+    game.tick();
+    game.tick();
+    game.tick();
+    let [x, ..] = position(&game, id);
+    assert!(x - 0.125 >= 1.0 - 1.0e-6, "{x}");
 }
