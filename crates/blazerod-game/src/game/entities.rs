@@ -15,6 +15,7 @@ use blazerod_world::ChunkPos;
 use blazerod_world::save::Difficulty;
 use blazerod_worldgen::random::LegacyRandom;
 
+use super::falling;
 use super::movement::View;
 use super::visibility::{removal, within_reach};
 use super::{
@@ -29,6 +30,8 @@ use crate::mirror::{Mirror, State, Update};
 
 /// The lowest height of the Overworld.
 pub(super) const MIN_Y: i32 = -64;
+/// Its highest.
+const MAX_Y: i32 = 319;
 
 /// The entities that are not players. Vanilla seeds `Level.random` from no fixed value.
 #[derive(Debug)]
@@ -97,6 +100,7 @@ fn state(entity: &Entity) -> State {
         Entity::Arrow(arrow) => (arrow.yaw, arrow.pitch, 0.0, arrow.needs_sync),
         Entity::Thrown(thrown) => (thrown.yaw, thrown.pitch, 0.0, thrown.needs_sync),
         Entity::Cloud(cloud) => (0.0, 0.0, 0.0, cloud.needs_sync),
+        Entity::Falling(block) => (0.0, 0.0, 0.0, block.needs_sync),
     };
     State {
         position: body.position,
@@ -122,6 +126,7 @@ impl Tracked {
             Entity::Arrow(arrow) => arrow.kind,
             Entity::Thrown(thrown) => thrown.kind,
             Entity::Cloud(_) => EntityType::AREA_EFFECT_CLOUD,
+            Entity::Falling(_) => EntityType::FALLING_BLOCK,
         };
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
@@ -137,6 +142,10 @@ impl Tracked {
                 thrown::data(thrown),
             ),
             Entity::Cloud(cloud) => (Mirror::new(id, interval, &now), cloud::data(cloud)),
+            Entity::Falling(block) => (
+                Mirror::falling(id, interval, &now, i32::from(block.state.id())),
+                falling::data(block),
+            ),
         };
         Self {
             id,
@@ -146,11 +155,12 @@ impl Tracked {
             mirror,
             section: section(now.position),
             changed_section: false,
-            // The value set on a new orb, thrown item or trident marks it: the first
-            // announcement sends it again.
+            // The value set on a new orb, thrown item, trident or fallen block marks it: the
+            // first announcement sends it again.
             unsent: matches!(entity, Entity::Orb(orb) if orb.value != 0)
                 || matches!(entity, Entity::Thrown(_))
-                || matches!(entity, Entity::Arrow(arrow) if arrow.kind == EntityType::TRIDENT),
+                || matches!(entity, Entity::Arrow(arrow) if arrow.kind == EntityType::TRIDENT)
+                || matches!(entity, Entity::Falling(block) if block.start != [0; 3]),
             data,
             viewers: Vec::new(),
             appearance: None,
@@ -199,8 +209,10 @@ impl Tracked {
     pub(super) fn announce(&mut self, entity: &mut Entity, out: &mut Vec<Update>) {
         let changed = match entity {
             Entity::Item(item) => item.dirty.then(|| items::data(item)),
-            // What an orb or a thrown item looks like never changes.
-            Entity::Orb(_) | Entity::Thrown(_) => self.unsent.then(|| self.data.clone()),
+            // What an orb, a thrown item or a falling block looks like never changes.
+            Entity::Orb(_) | Entity::Thrown(_) | Entity::Falling(_) => {
+                self.unsent.then(|| self.data.clone())
+            }
             Entity::Mob(mob) => mob.dirty.then(|| mobs::changes(mob, &self.data)),
             // What a new trident was made with is marked too, and sent again.
             Entity::Arrow(arrow) if self.unsent => Some(arrows::data(arrow)),
@@ -254,6 +266,7 @@ impl Tracked {
             Entity::Arrow(arrow) => (arrow.needs_sync, arrow.dirty) = (false, false),
             Entity::Thrown(thrown) => thrown.needs_sync = false,
             Entity::Cloud(cloud) => (cloud.needs_sync, cloud.dirty) = (false, false),
+            Entity::Falling(block) => block.needs_sync = false,
         }
     }
 
@@ -458,25 +471,41 @@ impl Game {
         self.mob_habits();
         let followers = self.followers();
         let targets = self.targets();
-        let around = Surroundings {
-            followers: &followers,
-            min_y: MIN_Y,
-            game_time: self.time,
-            targets: &targets,
-            darken: self.sky_darken(),
-            peaceful: self.rules.difficulty == Difficulty::Peaceful,
-            simulated: &|chunk| ticks(&self.chunks, &self.tickets, chunk),
-        };
+        let (game_time, darken) = (self.time, self.sky_darken());
+        let peaceful = self.rules.difficulty == Difficulty::Peaceful;
         let edges = self.border.edges();
-        let (chunks, tickets) = (&self.chunks, &self.tickets);
-        let entities = &mut self.entities;
-        let gone = entities.store.tick(
-            &View::new(chunks).bordered(edges),
-            &mut self.collider,
-            &mut entities.random,
-            &around,
-            |chunk| listed(chunks, tickets, chunk),
-        );
+        let mut pass = self.entities.store.begin_tick();
+        loop {
+            let (chunks, tickets) = (&self.chunks, &self.tickets);
+            let entities = &mut self.entities;
+            let around = Surroundings {
+                followers: &followers,
+                min_y: MIN_Y,
+                max_y: MAX_Y,
+                game_time,
+                targets: &targets,
+                darken,
+                peaceful,
+                simulated: &|chunk| ticks(chunks, tickets, chunk),
+            };
+            let at = entities.store.resume(
+                &mut pass,
+                &View::new(chunks).bordered(edges),
+                &mut self.collider,
+                &mut entities.random,
+                &around,
+                |chunk| listed(chunks, tickets, chunk),
+            );
+            let Some(at) = at else {
+                break;
+            };
+            self.settle_falling(at);
+            let (chunks, tickets) = (&self.chunks, &self.tickets);
+            self.entities
+                .store
+                .settled(&mut pass, at, |chunk| listed(chunks, tickets, chunk));
+        }
+        let gone = pass.gone;
         self.harm_mobs();
         self.mob_attacks();
         self.show_growth();

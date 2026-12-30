@@ -54,7 +54,7 @@ pub(crate) fn asks_tick(
                 && bubble::can_occupy(next);
     }
     match state.block().shape_update() {
-        "ScaffoldingBlock" => true,
+        "ScaffoldingBlock" | "FallingBlock" | "ConcretePowderBlock" => true,
         "ObserverBlock" => {
             state.get(properties::FACING).map(Direction::of) == Some(towards)
                 && state.get(properties::POWERED) == Some(false)
@@ -97,6 +97,9 @@ pub(crate) fn tick_delay(state: BlockState) -> i32 {
     }
     if redstone::is_observer(state) {
         return redstone::PULSE;
+    }
+    if crate::falling::falls(state.block()) {
+        return crate::falling::delay(state.block());
     }
     match speleothem::tip_direction(state) {
         Some(Direction::Down) => 2,

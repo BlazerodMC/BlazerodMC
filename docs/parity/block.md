@@ -419,7 +419,7 @@
 | BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | todo | | |
 | BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | done | #829 | `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
-| BLK-0418 | Gravity blocks: falling entity after 2 ticks | world/level/block/FallingBlock.java tick | #114 | todo | | |
+| BLK-0418 | Gravity blocks: falling entity after 2 ticks | world/level/block/FallingBlock.java tick | #114 | wip | #947 | sand_hung_in_the_air_falls_and_is_set_down_below, what_is_dug_away_under_a_column_brings_all_of_it_down |
 | BLK-0419 | Concrete powder hardened on contact with water | world/level/block/ConcretePowderBlock.java updateShape | #113 | wip | #931 | |
 | BLK-0420 | Scaffolding: support distance 7 and falling | world/level/block/ScaffoldingBlock.java tick | #115 | todo | | |
 | BLK-0421 | Leaves: distance to logs and decay | world/level/block/LeavesBlock.java randomTick | #114 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
@@ -498,10 +498,10 @@
 | BLK-0494 | Scaffolding placement extended at a distance | world/item/ScaffoldingBlockItem.java updatePlacementContext | #112 | todo | | |
 | BLK-0495 | Knowledge book unlocking recipes | world/item/KnowledgeBookItem.java use | #111 | todo | | |
 | BLK-0496 | Opening and resolving a written book | world/item/WrittenBookItem.java use | #112 | todo | | |
-| BLK-0497 | Falling block: creation, fall, placement if replaceable, otherwise item dropped | world/entity/item/FallingBlockEntity.java tick | #55 | todo | | |
+| BLK-0497 | Falling block: creation, fall, placement if replaceable, otherwise item dropped | world/entity/item/FallingBlockEntity.java tick | #55 | wip | #947 | what_lands_where_it_cannot_stand_is_dropped_as_its_item, what_gives_way_is_taken_the_place_of |
 | BLK-0498 | Concrete powder: stops on contact with water while falling | world/entity/item/FallingBlockEntity.java tick | #111 | todo | | |
 | BLK-0499 | Falling block: damage to entities, wear of anvils | world/entity/item/FallingBlockEntity.java causeFallDamage | #55 | todo | | |
-| BLK-0500 | Falling block: restoring the block entity, max lifetime, portal passage to the End | world/entity/item/FallingBlockEntity.java tick | #55 | todo | | |
+| BLK-0500 | Falling block: restoring the block entity, max lifetime, portal passage to the End | world/entity/item/FallingBlockEntity.java tick | #55 | wip | #947 | one_which_stays_too_long_in_the_air_is_given_up |
 | BLK-0501 | Primed TNT: fuse, physics, explosion 4, gamerule tnt_explodes | world/entity/item/PrimedTnt.java tick | #111 | todo | | |
 | BLK-0502 | TNT that went through a portal: does not damage portals | world/entity/item/PrimedTnt.java USED_PORTAL_DAMAGE_CALCULATOR | #111 | todo | | |
 | BLK-0503 | Block collisions: sweeping a box, neighbors with overflowing shapes and moving piston | world/level/BlockCollisions.java computeNext | #112 | wip | #917 | a_piston_which_faces_up_lifts_what_is_on_it, nothing_is_asked_of_pistons_where_none_is_moving |
