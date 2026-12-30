@@ -556,9 +556,9 @@
 | ENT-0552 | Leash broken if entity or holder can no longer interact (death, dimension), item according to entity_drops gamerule | world/entity/Leashable.java tickLeash | #133 | todo | | |
 | ENT-0553 | Only non-enemy mobs can be leashed; riding a vehicle drops the leash | world/entity/Mob.java canBeLeashed/startRiding | #137 | todo | | |
 | ENT-0554 | Age: baby at -24000 ticks growing each tick, adult with a decreasing breeding cooldown | world/entity/AgeableMob.java aiStep | #130 | todo | | |
-| ENT-0555 | Feeding a baby speeds up growth by 10% of the remaining time (forced age, particles) | world/entity/AgeableMob.java ageUp | #130 | todo | | |
+| ENT-0555 | Feeding a baby speeds up growth by 10% of the remaining time (forced age, particles) | world/entity/AgeableMob.java ageUp | #130 | done | | `mob::love::tests::food_takes_a_tenth_of_what_is_left_off_a_young_one_in_whole_seconds`, `game::mobs::interact::tests::a_fed_calf_grows_and_shows_it` |
 | ENT-0556 | Golden dandelion: locks/unlocks a baby's growth (persistent, 40-tick cooldown, cannot_be_age_locked tag) | world/entity/AgeableMob.java setAgeLockedData | #130 | todo | | |
-| ENT-0557 | Persistence of Age, ForcedAge, AgeLocked | world/entity/AgeableMob.java addAdditionalSaveData | #130 | todo | | |
+| ENT-0557 | Persistence of Age, ForcedAge, AgeLocked | world/entity/AgeableMob.java addAdditionalSaveData | #130 | done | | `mob::love::tests::love_and_the_forced_age_are_saved` |
 | ENT-0558 | Taming: owner, sitting pose, success/failure particles, tame_animal criterion | world/entity/TamableAnimal.java tame | #137 | todo | | |
 | ENT-0559 | Death message sent to the owner (show_death_messages gamerule) | world/entity/TamableAnimal.java die | #137 | todo | | |
 | ENT-0560 | Persistence of Owner (conversion of the old format) and Sitting | world/entity/TamableAnimal.java readAdditionalSaveData | #137 | todo | | |

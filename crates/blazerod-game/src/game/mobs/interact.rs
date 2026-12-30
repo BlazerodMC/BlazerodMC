@@ -100,6 +100,8 @@ impl Game {
             let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
                 continue;
             };
+            // Shown once, also where the creature does not tick again for a while.
+            mob.shows_growth = false;
             let [x, y, z] = mob.somewhere();
             let packet = Clientbound::LevelParticles(LevelParticles {
                 particle: Particle {

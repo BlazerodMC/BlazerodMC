@@ -159,3 +159,35 @@ fn an_interaction_is_heard() {
     feed(&mut game, player, -5, false);
     assert!(game.players[&player].watch.heard);
 }
+
+/// Neither a player being put out nor wheat whose cooldown runs feeds (`Player.interactOn`).
+#[test]
+fn nothing_is_fed_by_a_player_put_out_or_with_food_which_cools_down() {
+    let refused = |change: &dyn Fn(&mut Game, i32)| {
+        let (mut game, player, cow) = facing("{NoAI:1b}");
+        give(&mut game, player, false, Item::WHEAT, 3);
+        change(&mut game, player);
+        feed(&mut game, player, cow, false);
+        assert_eq!((only(&game).love, held(&game, player, false)), (0, 3));
+    };
+    refused(&|game, player| game.expelled.push((player, "disconnect.spam")));
+    refused(&|game, player| {
+        let playing = game.players.get_mut(&player).unwrap();
+        let group = Item::WHEAT.name().to_owned();
+        playing.cooldowns.insert(group, 5);
+    });
+}
+
+/// Also where the creature does not tick again to say otherwise.
+#[test]
+fn a_particle_of_growth_is_shown_once() {
+    let (mut game, _, _) = facing("{NoAI:1b,Age:-24000}");
+    let id = only(&game).id;
+    game.entities
+        .store
+        .get_mut::<crate::mob::Mob>(id)
+        .unwrap()
+        .shows_growth = true;
+    game.show_growth();
+    assert!(!only(&game).shows_growth);
+}
