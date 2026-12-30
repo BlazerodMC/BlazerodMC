@@ -1,5 +1,6 @@
 use crate::mob::Mob;
-use blazerod_data::{EntityType, Item, SoundEvent};
+use blazerod_data::{Block, EntityType, Item, SoundEvent};
+use blazerod_protocol::BlockPos;
 use blazerod_worldgen::random::LegacyRandom;
 
 use super::*;
@@ -751,4 +752,53 @@ fn a_bottle_which_meets_a_creature_sends_the_orbs_back() {
     let speeds: Vec<f64> = game.orbs().iter().map(|orb| orb.body.velocity[2]).collect();
     assert!(!speeds.is_empty());
     assert!(speeds.iter().all(|&speed| speed < 0.0), "{speeds:?}");
+}
+
+/// On a wall the orbs start against the face met, where the bottle broke, and leave it.
+#[test]
+fn a_bottle_which_meets_a_wall_sends_the_orbs_off_it() {
+    let wall = FLOOR as i32;
+    for seed in 0..8 {
+        let blocks = [
+            ([0, wall, 5], Block::STONE),
+            ([0, wall + 1, 5], Block::STONE),
+        ];
+        let (mut game, id) = world(GameType::Survival, &blocks);
+        advance(&mut game, &[]);
+        let playing = game.players.get_mut(&id).unwrap();
+        // Far enough for no orb to follow.
+        (playing.loading, playing.player.position) = (0, [0.5, FLOOR, 30.5]);
+        packets(&mut game, id);
+        game.entities.random = LegacyRandom::new(seed);
+        let line = format!(
+            "summon experience_bottle 0.5 {} 3.5 {{Motion:[0.0d,0.0d,0.6d]}}",
+            FLOOR + 1.5
+        );
+        game.run_console(&line, true);
+        for _ in 0..8 {
+            if !game.orbs().is_empty() {
+                break;
+            }
+            run(&mut game, 1);
+        }
+        let cells: Vec<BlockPos> = packets(&mut game, id)
+            .iter()
+            .filter_map(|packet| match packet {
+                Clientbound::LevelEvent(event) => Some(event.position),
+                _ => None,
+            })
+            .collect();
+        // Where it broke: on the face of the wall, not a step before.
+        let at_the_wall = |cell: &BlockPos| (cell.x, cell.z) == (0, 5);
+        assert!(
+            cells.len() == 2 && cells.iter().all(at_the_wall),
+            "{cells:?}"
+        );
+        let orbs: Vec<_> = game.orbs().iter().collect();
+        assert!(!orbs.is_empty());
+        for orb in orbs {
+            let (at, speed) = (orb.body.position[2], orb.body.velocity[2]);
+            assert!(speed < 0.0 && at > 4.6 && at < 4.9, "{at} {speed}");
+        }
+    }
 }
