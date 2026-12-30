@@ -1,7 +1,7 @@
 //! Redstone torches (`RedstoneTorchBlock`, `RedstoneWallTorchBlock`), which give the opposite of
 //! what their support does, and burn out if that changes too often.
 
-use blazerod_data::{BlockState, properties};
+use blazerod_data::{Block, BlockState, properties};
 use blazerod_world::ticks::NORMAL_PRIORITY;
 
 use super::{MAX_SIGNAL, signal};
@@ -70,9 +70,9 @@ impl LoadedChunks {
     }
 
     /// Around each of its six neighbours (`notifyNeighbors`), as it is written and as it goes.
-    pub(super) fn torch_notifies(&mut self, pos: [i32; 3]) {
+    pub(super) fn torch_notifies(&mut self, pos: [i32; 3], block: Block) {
         for towards in Direction::ALL {
-            self.update_neighbors(towards.from(pos));
+            self.update_neighbors(towards.from(pos), block);
         }
     }
 

@@ -30,6 +30,8 @@ mod attributes;
 mod equipped;
 mod invalid;
 
+#[cfg(test)]
+pub(crate) use attributes::WALKED;
 pub(crate) use attributes::{
     ATTRIBUTES, COUNT as ATTRIBUTE_COUNT, MOST_SENT, Synced, attribute, every_entry, index_of,
 };
@@ -42,6 +44,8 @@ pub(crate) const MAX_AIR: i32 = 300;
 pub(crate) const FULLY_FROZEN: i32 = 140;
 const OVERWORLD: &str = "minecraft:overworld";
 const FALL_DAMAGE_MULTIPLIER: (f64, f64, f64) = (1.0, 0.0, 100.0);
+const OXYGEN_BONUS: (f64, f64, f64) = (0.0, 0.0, 1024.0);
+const BURNING_TIME: (f64, f64, f64) = (1.0, 0.0, 1024.0);
 
 /// `Abilities`, with its default values.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -147,6 +151,9 @@ pub struct Player {
     /// `ticksFrozen`: how far the powder snow has taken them.
     pub ticks_frozen: i32,
     pub fall_damage_multiplier: f64,
+    /// The attributes of those names, read at every tick: see `recompute_attributes`.
+    pub(crate) oxygen_bonus: f64,
+    pub(crate) burning_time: f64,
     pub effects: Effects,
     /// `deathTime`: the ticks spent dead.
     pub death_time: i16,
@@ -179,6 +186,14 @@ pub struct Player {
     moved: Option<Arc<Inventory>>,
     /// What the equipment gives to the attributes.
     equipped: equipped::Equipped,
+}
+
+#[cfg(test)]
+impl Player {
+    /// Gives the file this list of attributes.
+    pub(crate) fn set_file_attributes(&mut self, list: blazerod_nbt::Tag) {
+        Arc::make_mut(&mut self.file).insert("attributes", list);
+    }
 }
 
 impl Player {
@@ -310,6 +325,8 @@ impl Player {
                 "minecraft:fall_damage_multiplier",
                 FALL_DAMAGE_MULTIPLIER,
             ),
+            oxygen_bonus: attribute("minecraft:oxygen_bonus", OXYGEN_BONUS),
+            burning_time: attribute("minecraft:burning_time", BURNING_TIME),
             death_time: int("DeathTime", 0).try_into().unwrap_or(0),
             invulnerable: tag("Invulnerable").and_then(codec_int).unwrap_or(0) != 0,
             file: Arc::new(file),
@@ -354,6 +371,8 @@ impl Player {
         self.safe_fall_distance = of("minecraft:safe_fall_distance", SAFE_FALL_DISTANCE);
         self.fall_damage_multiplier =
             of("minecraft:fall_damage_multiplier", FALL_DAMAGE_MULTIPLIER);
+        self.oxygen_bonus = of("minecraft:oxygen_bonus", OXYGEN_BONUS);
+        self.burning_time = of("minecraft:burning_time", BURNING_TIME);
         self.invulnerable = false;
         self.effects.clear();
         self.fire_ticks = 0;
