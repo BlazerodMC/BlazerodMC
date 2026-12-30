@@ -661,9 +661,56 @@ fn write_templates(code: &mut String, templates: &Map<String, Value>) -> Result 
             let data: Result<Vec<u8>> = array(data)?.iter().map(byte).collect();
             writeln!(code, "([{}, {}, {}], &{:?}),", x?, y?, z?, data?)?;
         }
+        writeln!(code, "],\njigsaws: &[")?;
+        for jigsaw in array(&template["jigsaws"])? {
+            write_jigsaw(code, array(jigsaw)?)?;
+        }
         writeln!(code, "],\n}}),")?;
     }
     writeln!(code, "];")?;
+    Ok(())
+}
+
+fn write_jigsaw(code: &mut String, jigsaw: &[Value]) -> Result {
+    let [
+        x,
+        y,
+        z,
+        state,
+        name,
+        pool,
+        target,
+        rollable,
+        placement,
+        selection,
+        becomes,
+    ] = jigsaw
+    else {
+        return Err("a jigsaw has eleven parts".into());
+    };
+    let becomes = match becomes {
+        Value::Null => "None".to_owned(),
+        turned => {
+            let ids = array(turned)?.iter().map(number);
+            format!("Some({:?})", ids.collect::<Result<Vec<_>>>()?)
+        }
+    };
+    let priority = |value: &Value| value.as_i64().ok_or("JSON integer expected");
+    writeln!(
+        code,
+        "Jigsaw {{ at: [{}, {}, {}], state: {}, name: {:?}, pool: {:?}, target: {:?}, \
+         rollable: {}, placement_priority: {}, selection_priority: {}, becomes: {becomes} }},",
+        number(x)?,
+        number(y)?,
+        number(z)?,
+        number(state)?,
+        text(name)?,
+        text(pool)?,
+        text(target)?,
+        matches!(rollable, Value::Bool(true)),
+        priority(placement)?,
+        priority(selection)?,
+    )?;
     Ok(())
 }
 
@@ -1463,4 +1510,38 @@ fn write_shapes(code: &mut String, shapes: &Value) -> Result {
     }
     writeln!(code, "];")?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    /// The jigsaws of vanilla's villages have no priority and mostly one name for both
+    /// ends: each part is told apart here.
+    #[test]
+    fn each_part_of_a_jigsaw_is_written_in_its_place() {
+        let turned: Vec<u16> = (20..32).collect();
+        let parts = json!([
+            1, 2, 3, 4, "a:name", "a:pool", "a:target", true, -5, 6, turned
+        ]);
+        let mut code = String::new();
+        write_jigsaw(&mut code, array(&parts).unwrap()).unwrap();
+        assert_eq!(
+            code,
+            "Jigsaw { at: [1, 2, 3], state: 4, name: \"a:name\", pool: \"a:pool\", \
+             target: \"a:target\", rollable: true, placement_priority: -5, \
+             selection_priority: 6, becomes: Some([20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, \
+             31]) },\n"
+        );
+        let parts = json!([0, 0, 0, 0, "a", "b", "c", false, 0, 0, null]);
+        let mut code = String::new();
+        write_jigsaw(&mut code, array(&parts).unwrap()).unwrap();
+        assert!(code.ends_with(
+            "rollable: false, placement_priority: 0, selection_priority: 0, \
+                                becomes: None },\n"
+        ));
+        assert!(write_jigsaw(&mut code, &[]).is_err());
+    }
 }
