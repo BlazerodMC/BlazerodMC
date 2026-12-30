@@ -54,6 +54,20 @@ fn hold(game: &mut Game, id: i32, item: &str, slot: usize) {
     slots.swap(from, slot);
 }
 
+/// The stack of the first slot, in each of `into`.
+fn copy(game: &mut Game, id: i32, into: std::ops::Range<usize>) {
+    let slots = &mut game
+        .players
+        .get_mut(&id)
+        .unwrap()
+        .player
+        .inventory_mut()
+        .slots;
+    for slot in into {
+        slots[slot] = slots[0].clone();
+    }
+}
+
 fn empty(game: &mut Game, id: i32) {
     let slots = &mut game
         .players
@@ -86,8 +100,10 @@ fn what_is_taken_back_waits_for_its_item() {
     game.run_console("recipe take p1 *", false);
     game.take_out(id);
     advance(&mut game, &[]);
-    // A count which changes brings no item.
-    hold(&mut game, id, "oak_log", 1);
+    // A count which changes brings no item, nor does an item which leaves.
+    game.run_console("give p1 oak_log", false);
+    advance(&mut game, &[]);
+    assert_eq!(added(&mut game, id), [0; 0]);
     empty(&mut game, id);
     advance(&mut game, &[]);
     assert_eq!(added(&mut game, id), [0; 0]);
@@ -132,7 +148,7 @@ fn another_item_in_the_same_slot_is_seen() {
 fn a_saved_inventory_unlocks_at_the_first_tick() {
     let (mut game, id) = world(GameType::Survival, &[]);
     hold(&mut game, id, "oak_log", 0);
-    let mut file = game.players[&id].player.save(1);
+    let file = game.players[&id].player.save(1);
     let mut kept = Compound::new();
     for (name, value) in file.iter().filter(|(name, _)| *name != "recipeBook") {
         kept.insert(name.clone(), value.clone());
@@ -156,12 +172,11 @@ fn a_saved_inventory_unlocks_at_the_first_tick() {
 #[test]
 fn ten_slots_occupied_unlock_the_chest() {
     let (mut game, id) = world(GameType::Survival, &[]);
-    for slot in 0..9 {
-        hold(&mut game, id, "dirt", slot);
-    }
+    hold(&mut game, id, "dirt", 0);
+    copy(&mut game, id, 1..9);
     advance(&mut game, &[]);
     assert!(!knows(&game, id, "chest"));
-    hold(&mut game, id, "dirt", 40);
+    copy(&mut game, id, 40..41);
     advance(&mut game, &[]);
     assert!(knows(&game, id, "chest"));
 }
