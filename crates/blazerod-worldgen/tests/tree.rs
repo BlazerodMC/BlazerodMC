@@ -1028,3 +1028,37 @@ fn a_multiface_growth_too_often_is_refused() {
     assert!(with(&[], patches.clone()).is_ok());
     refused(&[], often(patches), "too long");
 }
+
+#[test]
+fn speleothems_match_vanilla() {
+    features::places_as_vanilla("speleothem");
+}
+
+/// Only blocks which grow as dripstone does may be grown, and a column is counted as the
+/// blocks it looks at.
+#[test]
+fn odd_speleothems_are_refused() {
+    let single = |pointed: &str| {
+        json!({"type": "speleothem", "base_block": "minecraft:stone", "pointed_block": pointed,
+            "replaceable_blocks": []})
+    };
+    refused(&[], single("minecraft:stone"), "pointed_block");
+    let often = |of: Value, count: u32| {
+        let placed = json!({"feature": of, "placement": [{"type": "count", "count": count}]});
+        json!({"type": "sequence", "features": [placed]})
+    };
+    let thrice = |of: Value| often(often(often(of, 256), 256), 256);
+    let column = thrice(single("minecraft:pointed_dripstone"));
+    assert!(with(&[], often(column.clone(), 2)).is_ok());
+    refused(&[], often(column, 4), "too long");
+    let cluster = json!({"type": "speleothem_cluster", "base_block": "minecraft:stone",
+        "pointed_block": "minecraft:pointed_dripstone", "replaceable_blocks": [],
+        "floor_to_ceiling_search_range": 512, "height": 1, "radius": 128,
+        "max_stalagmite_stalactite_height_diff": 0, "height_deviation": 1,
+        "speleothem_block_layer_thickness": 0, "density": 1.0, "wetness": 0.0,
+        "chance_of_speleothem_at_max_distance_from_center": 0.0,
+        "max_distance_from_edge_affecting_chance_of_speleothem": 1,
+        "max_distance_from_center_affecting_height_bias": 1});
+    assert!(with(&[], cluster.clone()).is_ok());
+    refused(&[], often(cluster, 256), "too long");
+}
