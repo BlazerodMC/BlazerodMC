@@ -202,6 +202,11 @@ pub enum Input {
     Punch,
     /// `attack`: the number of the entity hit, as the client writes it.
     Attack(i32),
+    /// `interact`: what is used on an entity.
+    Interact {
+        target: i32,
+        offhand: bool,
+    },
     /// The selected hotbar slot, as the client writes it.
     HeldSlot(i16),
     /// `player_action`.
@@ -635,7 +640,7 @@ impl Playing {
             // Run by `Game::input`.
             Input::ChatCommand(_) | Input::SignedCommand(_) | Input::Chat(_) => {}
             // Handled by the game.
-            Input::Attack(_) => {}
+            Input::Attack(_) | Input::Interact { .. } => {}
             Input::VerifiedCommand(..) | Input::VerifiedChat(..) => {}
             Input::RefusedChat(_) | Input::RefusedCommand(_) | Input::ChatSession(_) => {}
             Input::Suggest { id, command } => self.suggestion = Some((id, command)),
@@ -1299,6 +1304,7 @@ impl Game {
             Input::ChatSession(session) => self.set_chat_session(id, session),
             Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
             Input::Attack(target) => self.attack_packet(id, *target),
+            Input::Interact { target, offhand } => self.interact_packet(id, *target, *offhand),
             Input::Action {
                 action: PlayerActionKind::Stab,
                 ..
@@ -1565,5 +1571,7 @@ fn difficulty(difficulty: Difficulty) -> packets::Difficulty {
 mod container_tests;
 #[cfg(test)]
 mod crafting_tests;
+#[cfg(test)]
+mod despawn_tests;
 #[cfg(test)]
 mod tests;
