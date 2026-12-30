@@ -329,10 +329,13 @@ impl<'a, V: BlockView> Context<'a, V> {
 
     /// An entity covers the collision shape of `state` placed at `pos`.
     pub(super) fn obstructed(&self, state: BlockState) -> bool {
+        let [x, _, z] = self.pos;
+        let [dx, _, dz] = offset(state, x, z);
+        let at = [dx, 0.0, dz];
         state.collision_shape().iter().any(|shape| {
             self.used.entities.iter().any(|entity| {
                 (0..3).all(|axis| {
-                    let corner = f64::from(self.pos[axis]);
+                    let corner = f64::from(self.pos[axis]) + at[axis];
                     let from = (shape[axis] + corner).max(entity.min[axis]);
                     let to = (shape[axis + 3] + corner).min(entity.max[axis]);
                     from < to - EPSILON

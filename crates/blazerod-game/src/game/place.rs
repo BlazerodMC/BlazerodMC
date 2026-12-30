@@ -21,6 +21,7 @@ use crate::block::{self, Direction, Use};
 use crate::block_entity;
 use crate::collision::{BlockView, Bounds};
 use crate::container;
+use crate::entities::Entity;
 use crate::inventory::{OFFHAND, Slot};
 use crate::world_change::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
 
@@ -93,6 +94,10 @@ fn passes_bone_meal(clicked: BlockState) -> bool {
         _ => false,
     }
 }
+
+/// How far from the clicked block an entity which reaches the cell built in may be filed: the
+/// cell itself, and a body two blocks large.
+const AROUND: i32 = 4;
 
 impl Game {
     /// Answers a click: the block of the hand is placed if vanilla would and the rules are known,
@@ -208,6 +213,34 @@ impl Game {
             Face::Down if y <= min => self.build_limit(id, "build.tooLow", min),
             _ => {}
         }
+    }
+
+    /// The boxes which may stop a block being placed at or beside `clicked` (`isUnobstructed`,
+    /// `blocksBuilding`): the players but the spectators, the creatures, falling blocks and
+    /// lit TNT.
+    fn in_the_way(&self, clicked: [i32; 3]) -> Vec<Bounds> {
+        let mut boxes: Vec<Bounds> = self
+            .players
+            .values()
+            // A removed body is in nobody's way.
+            .filter(|other| other.player.game_mode != GameType::Spectator && !other.death.buried)
+            .map(|other| other.size().bounds(other.player.position))
+            .collect();
+        // Only the sections around are looked into, however many entities the world holds.
+        let section = |by: i32| clicked.map(|c| c.saturating_add(by) >> 4);
+        let stops = |_, entity: &Entity| {
+            let building = matches!(entity, Entity::Mob(_) | Entity::Falling(_) | Entity::Tnt(_));
+            building && !entity.removed()
+        };
+        let mut found = Vec::new();
+        let store = &self.entities.store;
+        store.find(section(-AROUND), section(AROUND), None, stops, &mut found);
+        boxes.extend(
+            found
+                .iter()
+                .map(|&at| store.entry(at).entity.body().bounds()),
+        );
+        boxes
     }
 
     /// The clicked block, if it gets to answer (`useItemOn`): any click of a spectator, else the
@@ -377,14 +410,7 @@ impl Game {
             return false;
         }
 
-        // `isUnobstructed`: every player but the spectators.
-        let entities: Vec<Bounds> = self
-            .players
-            .values()
-            // A removed body is in nobody's way.
-            .filter(|other| other.player.game_mode != GameType::Spectator && !other.death.buried)
-            .map(|other| other.size().bounds(other.player.position))
-            .collect();
+        let entities = self.in_the_way([x, y, z]);
         let face = towards(click.face);
         let used = Use {
             item,
