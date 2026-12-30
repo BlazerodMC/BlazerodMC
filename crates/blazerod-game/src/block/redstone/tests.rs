@@ -337,8 +337,8 @@ fn a_torch_about_to_tick_asks_for_no_other_tick() {
     circuit.tick();
     let due = circuit.chunks.due_ticks(2, |_| true, |_| true);
     assert_eq!(due.len(), 1);
-    // Unpowered again before its turn: lit as it is, it would ask for a tick.
-    circuit.click(SWITCH_AT);
+    // Told again before its turn that its support is powered while it is lit.
+    circuit.chunks.update_neighbors([0, 64, 0]);
     let block = Block::REDSTONE_WALL_TORCH;
     assert!(!circuit.chunks.awaits_tick(TORCH_AT, block));
 }
