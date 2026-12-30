@@ -8,7 +8,7 @@
 | ENT-0004 | `area_effect_cloud` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0005 | `armadillo` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0006 | `armor_stand` entity | reports/registries.json (entity_type) | #121 | todo | | |
-| ENT-0007 | `arrow` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0007 | `arrow` entity | reports/registries.json (entity_type) | #121 | wip | | `game::arrows::tests::a_drawn_bow_spends_an_arrow_wears_and_shoots` |
 | ENT-0008 | `axolotl` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0009 | `bamboo_chest_raft` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0010 | `bamboo_raft` entity | reports/registries.json (entity_type) | #121 | todo | | |
@@ -327,7 +327,7 @@
 | ENT-0323 | Entity pushing and max_entity_cramming rule (6 damage) | world/entity/LivingEntity.java pushEntities | #134 | todo | | |
 | ENT-0324 | Riptide spin attack: collision with entities and stop | world/entity/LivingEntity.java checkAutoSpinAttack | #134 | todo | | |
 | ENT-0325 | Fall damage: safe distance, multiplier, sounds, propagation to passengers, particles | world/entity/LivingEntity.java causeFallDamage | #134 | todo | | |
-| ENT-0326 | Immunity to fall damage after an impulse (wind charge, mace) with grace period | world/entity/LivingEntity.java setIgnoreFallDamageFromCurrentImpulse | #134 | todo | | |
+| ENT-0326 | Immunity to fall damage after an impulse (wind charge, mace) with grace period | world/entity/LivingEntity.java setIgnoreFallDamageFromCurrentImpulse | #134 | wip | | `game::combat::tests::mace::a_fall_after_a_smash_counts_from_where_it_started` |
 | ENT-0327 | Entity-side sleep: pose, occupied bed, wake-up position, wake-up if bed destroyed | world/entity/LivingEntity.java startSleeping | #135 | done | #605 | `game::sleeping::tests::a_player_lies_down_at_night_and_the_others_see_it`, `game::sleeping::tests::a_sleeper_gets_up_when_asked_when_day_comes_when_hurt_or_without_a_bed` |
 | ENT-0328 | Random teleport to a valid ground (chorus, enderman) | world/entity/LivingEntity.java randomTeleport | #135 | todo | | |
 | ENT-0329 | Vehicle dismount: search for a free spot | world/entity/LivingEntity.java dismountVehicle | #135 | todo | | |
@@ -393,18 +393,18 @@
 | ENT-0389 | Fall location according to the last climbable block or water | world/damagesource/FellFromLocation.java getCurrentFellFromLocation | #130 | todo | | |
 | ENT-0390 | Enchantment damage: immunity to some types (walking on ice) | world/item/enchantment/EnchantmentHelper.java isImmuneToDamage | #141 | todo | | |
 | ENT-0391 | Enchantment protection by damage type | world/item/enchantment/EnchantmentHelper.java getDamageProtection | #141 | todo | | |
-| ENT-0392 | Projectiles: persistent owner, leaving the shooter's hitbox before being able to hit them | world/entity/projectile/Projectile.java checkLeftOwner | #177 | todo | | |
-| ENT-0393 | Projectiles: shot with triangular spread and velocity inherited from the shooter | world/entity/projectile/Projectile.java shootFromRotation | #177 | todo | | |
+| ENT-0392 | Projectiles: persistent owner, leaving the shooter's hitbox before being able to hit them | world/entity/projectile/Projectile.java checkLeftOwner | #177 | done | | `arrow::tests::the_nearest_on_the_way_is_met_and_the_shooter_only_once_left` |
+| ENT-0393 | Projectiles: shot with triangular spread and velocity inherited from the shooter | world/entity/projectile/Projectile.java shootFromRotation | #177 | done | | `arrow::tests::a_shot_is_spread_turned_and_carried_as_vanillas`, `game::arrows::tests::a_drawn_bow_spends_an_arrow_wears_and_shoots` |
 | ENT-0394 | Projectiles: deflection (reversed, aim, momentum) by entities and the world border | world/entity/projectile/ProjectileDeflection.java | #177 | todo | | |
 | ENT-0395 | Projectiles: redirection on hit (fireballs, wind charges) | world/entity/projectile/Projectile.java onRedirectProjectile | #177 | todo | | |
 | ENT-0396 | Projectiles: block breaking according to gamerule, adventure mode and can_break | world/entity/projectile/Projectile.java mayBreak | #177 | todo | | |
 | ENT-0397 | Projectiles: PROJECTILE_SHOOT and PROJECTILE_LAND events, reaction of the hit block | world/entity/projectile/Projectile.java onHit | #177 | todo | | |
-| ENT-0398 | Movement raycast against blocks and entities with growing margin (0 to 0.3) | world/entity/projectile/ProjectileUtil.java getHitResult | #177 | todo | | |
+| ENT-0398 | Movement raycast against blocks and entities with growing margin (0 to 0.3) | world/entity/projectile/ProjectileUtil.java getHitResult | #177 | done | | `arrow::tests::a_near_miss_counts_once_the_arrow_has_flown_a_while` |
 | ENT-0399 | Thrown projectiles: gravity, air/water inertia, bubbles on the first tick | world/entity/projectile/ThrowableProjectile.java tick | #177 | todo | | |
-| ENT-0400 | Arrows: sweep, collision with several entities in order, piercing | world/entity/projectile/arrow/AbstractArrow.java stepMoveAndHit | #177 | todo | | |
-| ENT-0401 | Arrows: damage = speed x base, random critical, enchantments, fire, knockback | world/entity/projectile/arrow/AbstractArrow.java onHitEntity | #177 | todo | | |
-| ENT-0402 | Arrows: stuck in a block, shaking, fall if the block is removed, despawn at 1200 ticks | world/entity/projectile/arrow/AbstractArrow.java tick | #178 | todo | | |
-| ENT-0403 | Arrows: pickup (allowed, creative, forbidden) and returned item | world/entity/projectile/arrow/AbstractArrow.java playerTouch | #178 | todo | | |
+| ENT-0400 | Arrows: sweep, collision with several entities in order, piercing | world/entity/projectile/arrow/AbstractArrow.java stepMoveAndHit | #177 | wip | | `arrow::tests::the_nearest_on_the_way_is_met_and_the_shooter_only_once_left` |
+| ENT-0401 | Arrows: damage = speed x base, random critical, enchantments, fire, knockback | world/entity/projectile/arrow/AbstractArrow.java onHitEntity | #177 | wip | | `arrow::tests::damage_comes_from_the_speed_and_a_critical_draw_adds_to_it`, `game::arrows::tests::an_arrow_hurts_the_player_it_meets_and_stays_in_them_a_while` |
+| ENT-0402 | Arrows: stuck in a block, shaking, fall if the block is removed, despawn at 1200 ticks | world/entity/projectile/arrow/AbstractArrow.java tick | #178 | done | | `arrow::tests::it_falls_when_the_block_goes`, `arrow::tests::it_stops_just_short_of_the_block_it_strikes_and_lasts_1200_ticks` |
+| ENT-0403 | Arrows: pickup (allowed, creative, forbidden) and returned item | world/entity/projectile/arrow/AbstractArrow.java playerTouch | #178 | done | | `game::arrows::tests::an_arrow_in_the_ground_shakes_thuds_and_is_picked_up_again` |
 | ENT-0404 | Tipped arrows: effects applied, color fading after 600 ticks on the ground | world/entity/projectile/arrow/Arrow.java doPostHurtEffects | #178 | todo | | |
 | ENT-0405 | Spectral arrow: glowing 200 ticks | world/entity/projectile/arrow/SpectralArrow.java doPostHurtEffects | #178 | todo | | |
 | ENT-0406 | Trident: damage, a single hit, return by Loyalty, drop if owner invalid | world/entity/projectile/arrow/ThrownTrident.java tick | #178 | todo | | |
@@ -521,7 +521,7 @@
 | ENT-0517 | Crossbow: loading, sounds, arrow or rocket shot | world/item/CrossbowItem.java performShooting | #140 | todo | | |
 | ENT-0518 | Projectile weapons: multishot, spread, ammunition consumption, durability | world/item/ProjectileWeaponItem.java shoot | #141 | todo | | |
 | ENT-0519 | Trident: throw or riptide in water or rain | world/item/TridentItem.java releaseUsing | #141 | todo | | |
-| ENT-0520 | Mace: damage according to the fall, knockback wave, cancellation of fall damage | world/item/MaceItem.java hurtEnemy | #141 | todo | | |
+| ENT-0520 | Mace: damage according to the fall, knockback wave, cancellation of fall damage | world/item/MaceItem.java hurtEnemy | #141 | done | | `game::combat::tests::mace::a_smash_holds_the_attacker_up_and_starts_the_fall_over` |
 | ENT-0521 | Fishing rod: cast, reel in, wear | world/item/FishingRodItem.java use | #140 | todo | | |
 | ENT-0522 | Carrot or warped fungus on a stick: mount boost | world/item/FoodOnAStickItem.java use | #140 | todo | | |
 | ENT-0523 | Bundle: progressive emptying by use and contents dropped on destruction | world/item/BundleItem.java onUseTick | #140 | todo | | |

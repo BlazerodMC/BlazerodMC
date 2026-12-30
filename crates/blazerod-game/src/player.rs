@@ -31,7 +31,7 @@ mod equipped;
 mod invalid;
 
 pub(crate) use attributes::{
-    ATTRIBUTES, COUNT as ATTRIBUTE_COUNT, Synced, attribute, entry, index_of,
+    ATTRIBUTES, COUNT as ATTRIBUTE_COUNT, MOST_SENT, Synced, attribute, every_entry, index_of,
 };
 use attributes::{MAX_ABSORPTION, MAX_HEALTH, SAFE_FALL_DISTANCE};
 pub(crate) use equipped::{EQUIPMENT, FEET_SLOT, HEAD_SLOT};

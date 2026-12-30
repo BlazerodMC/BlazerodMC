@@ -17,7 +17,9 @@
 //! one step, and in full when a collision would keep the rounding of the relative form, and a
 //! bounce starts the interval over.
 //!
-//! No passenger, minecart, arrow or gliding: no entity here has any.
+//! An arrow is as an orb, but each announcement places and turns it.
+//!
+//! No passenger, minecart or gliding: no entity here has any.
 
 use blazerod_data::EntityType;
 use blazerod_protocol::play::entity::{
@@ -100,6 +102,9 @@ pub struct Mirror {
     precise: bool,
     /// `trackDelta`: its velocity follows without a push.
     follows: bool,
+    /// An arrow: its position and rotation go at each announcement, and whoever sees it is told
+    /// who shot it.
+    arrow: Option<i32>,
 }
 
 fn pack(degrees: f32) -> i8 {
@@ -147,6 +152,16 @@ impl Mirror {
             item: false,
             precise: false,
             follows: false,
+            arrow: None,
+        }
+    }
+
+    /// The mirror of an arrow shot by the entity `owner`, 0 if unknown.
+    #[must_use]
+    pub fn arrow(id: i32, interval: u32, state: &State, owner: i32) -> Self {
+        Self {
+            arrow: Some(owner),
+            ..Self::orb(id, interval, state)
         }
     }
 
@@ -190,7 +205,7 @@ impl Mirror {
             x_rot: pitch,
             y_rot: yaw,
             head_y_rot: Angle(self.shown.head),
-            data: VarInt(0),
+            data: VarInt(self.arrow.unwrap_or(0)),
         })
     }
 
@@ -325,7 +340,7 @@ impl Mirror {
             return Placement::Complete;
         }
         let shifted = distance_squared(state.position, self.shown.position) >= MIN_SHIFT;
-        if shifted || tick.is_multiple_of(REFRESH_TICKS) {
+        if self.arrow.is_some() || shifted || tick.is_multiple_of(REFRESH_TICKS) {
             // Too far for 16 bits: full, without pushing back the deadline.
             position_delta(vec3(self.shown.position), vec3(state.position))
                 .filter(|&delta| !(self.precise && keeps_rounding(state, delta)))
@@ -382,7 +397,7 @@ impl Mirror {
                     },
                     None => VecDelta::Linear(delta),
                 };
-                Some(if turned {
+                Some(if turned || self.arrow.is_some() {
                     Clientbound::MoveEntityPosRot(MoveEntityPosRot {
                         entity_id,
                         delta,

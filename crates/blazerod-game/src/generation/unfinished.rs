@@ -61,6 +61,7 @@ pub fn keep(saved: &mut SavedChunk, proto: ProtoChunk, decorated: bool) {
     let bees = proto.bees.clone();
     let loot = proto.loot.clone();
     let spawners = proto.spawners.clone();
+    let carts = proto.minecarts.clone();
     let (chunk, terrain) = proto.into_chunk();
     saved.take_generated(
         chunk,
@@ -72,6 +73,11 @@ pub fn keep(saved: &mut SavedChunk, proto: ProtoChunk, decorated: bool) {
     );
     saved.keep_bees(&bees);
     saved.keep_spawners(&spawners);
+    saved.keep_chest_minecarts(
+        carts
+            .iter()
+            .map(|(pos, loot)| (*pos, loot.table, loot.seed)),
+    );
     saved.keep_loot(loot.iter().map(|(&pos, loot)| (pos, loot.table, loot.seed)));
 }
 
