@@ -52,9 +52,9 @@
 | SPN-0048 | Phantoms: group of 1 to 1+difficulty, 20-34 blocks above the player, interval 60-119 s, gamerule | world/level/levelgen/PhantomSpawner.java tick | #174 | todo | | |
 | SPN-0049 | Village siege: 1/10 draw at the night time marker, on a player in a village outside excluded biomes | world/entity/ai/village/VillageSiege.java tick | #171 | todo | | |
 | SPN-0050 | Siege: 20 zombies, one every 2 ticks, 32 blocks from the center, position in village validated by monster rule | world/entity/ai/village/VillageSiege.java trySpawn | #171 | todo | | |
-| SPN-0051 | Immediate despawn in peaceful of disallowed types | world/entity/Mob.java checkDespawn | #170 | todo | | |
-| SPN-0052 | Immediate despawn beyond the category distance from the nearest player, unless persistent | world/entity/Mob.java checkDespawn | #170 | todo | | |
-| SPN-0053 | Random despawn 1/800 after 600 ticks of inaction beyond 32 blocks; counter reset within 32 blocks | world/entity/Mob.java checkDespawn | #170 | todo | | |
+| SPN-0051 | Immediate despawn in peaceful of disallowed types | world/entity/Mob.java checkDespawn | #170 | done | | `peaceful_removes_the_kinds_it_does_not_allow` |
+| SPN-0052 | Immediate despawn beyond the category distance from the nearest player, unless persistent | world/entity/Mob.java checkDespawn | #170 | done | | `beyond_the_distance_of_its_kind_a_creature_is_gone_at_once` |
+| SPN-0053 | Random despawn 1/800 after 600 ticks of inaction beyond 32 blocks; counter reset within 32 blocks | world/entity/Mob.java checkDespawn | #170 | done | | `an_idle_creature_goes_by_chance_between_the_two_distances` |
 | SPN-0054 | Implicit persistence of passenger or leashed mobs (and per-type cases through requiresCustomPersistence) | world/entity/Mob.java requiresCustomPersistence | #170 | todo | | |
 | SPN-0055 | Common finalizeSpawn: random follow_range bonus (triangle 0.11485) and 5% left-handed | world/entity/Mob.java finalizeSpawn | #170 | done | | `a_cow_is_written_with_its_chunk_and_read_back` |
 | SPN-0056 | Armor on spawn: 15% × special difficulty multiplier, drawn material, random stop per piece (stricter in hard) | world/entity/Mob.java populateDefaultEquipmentSlots | #170 | todo | | |
@@ -82,7 +82,7 @@
 | SPN-0078 | Pillager: spawn rule (block light ≤ 8), enchanted crossbow possible | world/entity/monster/PatrollingMonster.java checkPatrollingMonsterSpawnRules | #172 | todo | | |
 | SPN-0079 | Warden: alert level per player (shriekers), cooldown and decay | world/entity/monster/warden/WardenSpawnTracker.java tryWarn | #172 | todo | | |
 | SPN-0080 | Animals: "animals_spawnable_on" ground and raw light > 8 | world/entity/animal/Animal.java checkAnimalSpawnRules | #171 | todo | | |
-| SPN-0081 | Animals never despawn by distance | world/entity/animal/Animal.java removeWhenFarAway | #171 | todo | | |
+| SPN-0081 | Animals never despawn by distance | world/entity/animal/Animal.java removeWhenFarAway | #171 | done | | `beyond_the_distance_of_its_kind_a_creature_is_gone_at_once` |
 | SPN-0082 | Variant selection by priority and conditions (biome, structure, moon phase) | world/entity/variant/PriorityProvider.java select | #173 | todo | | |
 | SPN-0083 | Variants passed on to babies and shared within the spawn group | world/entity/variant/VariantUtils.java selectVariantToSpawn | #173 | todo | | |
 | SPN-0084 | Cold/temperate/warm variants of farm animals according to biome | world/entity/animal/TemperatureVariants.java | #171 | todo | | |
