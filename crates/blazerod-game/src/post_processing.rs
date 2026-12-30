@@ -418,12 +418,14 @@ pub(crate) mod tests {
             let mut chunks = chunks_to(2);
             replace(&mut chunks, ChunkPos { x: 0, z: 0 }, scene());
             let (mut time, mut random) = (0, LegacyRandom::new(0));
-            loop {
+            // Six marks: a chunk which kept one would give it for ever.
+            for cut in 0.. {
                 let marks = chunks.take_post_processing(|_| true, |_| 0, most);
                 if marks.is_empty() {
                     break;
                 }
                 assert!(marks.len() <= most);
+                assert!(cut < 6, "cut at {most}: the marks are not forgotten");
                 chunks.post_process(&marks, &mut random);
                 run_all(&mut chunks, &mut time, 1);
             }
