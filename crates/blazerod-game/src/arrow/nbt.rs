@@ -88,6 +88,9 @@ impl Arrow {
         if self.kind == EntityType::SPECTRAL_ARROW {
             put("Duration", Tag::Int(self.glow));
         }
+        if self.kind == EntityType::TRIDENT {
+            put("DealtDamage", Tag::Byte(self.dealt.into()));
+        }
         if self.crossbow {
             put("SoundEvent", Tag::String(CROSSBOW_HIT.into()));
         }
@@ -103,22 +106,22 @@ impl Arrow {
             return None;
         };
         let name = name.to_string_lossy();
-        let kind = [EntityType::ARROW, EntityType::SPECTRAL_ARROW]
-            .into_iter()
-            .find(|kind| kind.name() == name)?;
+        let kinds = [
+            (EntityType::ARROW, Item::ARROW),
+            (EntityType::SPECTRAL_ARROW, Item::SPECTRAL_ARROW),
+            (EntityType::TRIDENT, Item::TRIDENT),
+        ];
+        let (kind, default) = kinds.into_iter().find(|(kind, _)| kind.name() == name)?;
         let position: [f64; 3] = numbers(data.get("Pos"))?;
         if !position.iter().all(|n| n.is_finite()) {
             return None;
         }
         let position = std::array::from_fn(|a| position[a].clamp(-FARTHEST[a], FARTHEST[a]));
-        let default = match kind == EntityType::SPECTRAL_ARROW {
-            true => Item::SPECTRAL_ARROW,
-            false => Item::ARROW,
-        };
         let stack = stack_of(data.get("item")).unwrap_or_else(|| Stack::plain(default, 1));
         let own = uuid(data.get("UUID")).unwrap_or(new_uuid);
         let mut arrow = Self::new(id, own, position, stack);
         arrow.kind = kind;
+        arrow.dealt = data.get("DealtDamage").and_then(Tag::as_int).unwrap_or(0) != 0;
         arrow.glow = data.get("Duration").and_then(Tag::as_int).unwrap_or(GLOW);
         arrow.velocity = motion(data.get("Motion"));
         [arrow.yaw, arrow.pitch] = rotation(data.get("Rotation"));
