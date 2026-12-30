@@ -369,27 +369,34 @@ mod tests {
         let mut by_tiles = generator.terrain.block_biomes(&generator.source, seed);
         let mut chunks = HashMap::new();
         let mut kinds = HashSet::new();
-        // Columns whose biome at depth is another than above: caves.
-        let mut columns = 0;
-        for x in (-70..70).step_by(3) {
-            for z in (-70..70).step_by(3) {
-                // Both sides of an edge of a tile in height too.
-                let mut down = HashSet::new();
-                for y in [-51, -3, 2, 63] {
-                    let [qx, qy, qz] = zoom(seed, x, y, z);
-                    let chunk = chunks.entry([qx >> 2, qz >> 2]).or_insert_with(|| {
-                        let terrain = &generator.terrain;
-                        terrain.noise_biomes(&generator.source, qx >> 2, qz >> 2)
-                    });
-                    let expected = chunk.get(qx, qy, qz);
-                    assert_eq!(by_tiles.get([x, y, z]), Some(expected), "{x} {y} {z}");
-                    kinds.insert(expected);
-                    down.insert(expected);
+        // A chunk with a cave, where the biome changes with height, and the quart height of it.
+        let (cave, deep) = (0..60)
+            .flat_map(|x| (0..60).map(move |z| [x - 30, z - 30]))
+            .find_map(|[x, z]| {
+                let chunk = generator.terrain.noise_biomes(&generator.source, x, z);
+                let above = chunk.get(0, 16, 0);
+                let deep = (-14..8).find(|&y| chunk.get(0, y, 0) != above)?;
+                Some(([x, z], deep * 4 + 1))
+            })
+            .unwrap();
+        for [from_x, from_z] in [[-70, -70], cave.map(|c| c * 16 - 8)] {
+            for x in (from_x..from_x + 40).step_by(3) {
+                for z in (from_z..from_z + 40).step_by(3) {
+                    // Both sides of an edge of a tile in height too.
+                    for y in [deep, -3, 2, 66] {
+                        let [qx, qy, qz] = zoom(seed, x, y, z);
+                        let chunk = chunks.entry([qx >> 2, qz >> 2]).or_insert_with(|| {
+                            let terrain = &generator.terrain;
+                            terrain.noise_biomes(&generator.source, qx >> 2, qz >> 2)
+                        });
+                        let expected = chunk.get(qx, qy, qz);
+                        assert_eq!(by_tiles.get([x, y, z]), Some(expected), "{x} {y} {z}");
+                        kinds.insert(expected);
+                    }
                 }
-                columns += usize::from(down.len() > 1);
             }
         }
-        assert!(kinds.len() > 1 && columns > 0, "{columns}");
+        assert!(kinds.len() > 2, "{kinds:?}");
     }
 
     /// What the overworld has no biome for is not searched at all, alone or in a tag.
