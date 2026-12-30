@@ -37,7 +37,7 @@ pub(crate) enum Harm {
 }
 
 impl Mob {
-    fn ignite(&mut self, ticks: i32) {
+    pub(crate) fn ignite(&mut self, ticks: i32) {
         if self.fire < ticks {
             self.set_fire(ticks);
         }

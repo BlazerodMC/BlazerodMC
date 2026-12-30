@@ -244,7 +244,7 @@ impl Walk<'_, '_> {
 
 impl Playing {
     /// `setRemainingFireTicks`: an invulnerable player hardly burns.
-    fn set_fire(&mut self, ticks: i32) {
+    pub(super) fn set_fire(&mut self, ticks: i32) {
         let most = if self.player.abilities.invulnerable {
             1
         } else {
