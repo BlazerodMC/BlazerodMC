@@ -25,13 +25,22 @@ pub(crate) fn clip<V: BlockView>(
 /// How far along the line from `from` to `to` the first collision shape is met, from 0 to 1
 /// (`ClipContext.Block.COLLIDER`).
 pub(crate) fn clip_colliders<V: BlockView>(view: &V, from: [f64; 3], to: [f64; 3]) -> Option<f64> {
+    clip_collider(view, from, to).map(|hit| hit.1)
+}
+
+/// [`clip_colliders`] with the block met.
+pub(crate) fn clip_collider<V: BlockView>(
+    view: &V,
+    from: [f64; 3],
+    to: [f64; 3],
+) -> Option<([i32; 3], f64)> {
     let meets = |cell @ [x, y, z]: [i32; 3]| {
         let state = view.block_state(x, y, z)?;
         let by = offset(state, x, z);
         let boxes = state.collision_shape().iter().map(|b| moved(*b, by));
         clip_shape(boxes, cell, from, to).map(|hit| hit.0)
     };
-    walk(from, to, meets).map(|hit| hit.1)
+    walk(from, to, meets)
 }
 
 /// How far along the line from `from` to `to` the box from `min` to `max` is met (`AABB.clip`).

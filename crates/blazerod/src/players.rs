@@ -37,6 +37,7 @@ use crate::generator::Terrain;
 use crate::journal;
 use crate::light::{Light, Lit};
 use crate::lists::Lists;
+use crate::locate::{Broken, Locator};
 use crate::storage::{
     Arrivals, GAME_RULES, RANDOM_SEQUENCES, Storage, WEATHER, WORLD_BORDER, WORLD_CLOCKS, Written,
     random,
@@ -124,6 +125,8 @@ type Look = Box<dyn FnOnce(&Players)>;
 
 pub struct Players {
     pub game: Game,
+    /// Where `/locate` searches.
+    locator: Locator,
     requests: mpsc::Receiver<Request>,
     /// Where the chunks come from.
     source: Arc<Source>,
@@ -221,6 +224,24 @@ fn sequences(dir: &WorldDir) -> io::Result<RandomSequences> {
     Ok(RandomSequences::default())
 }
 
+/// The search of `/locate biome`: that of the noise terrain, or in a flat world its one
+/// biome, at the first block vanilla looks at.
+fn locator(world: &World) -> io::Result<Locator> {
+    let noise = world.noise.clone();
+    let flat = match &world.terrain {
+        Terrain::Flat(flat) => Some(flat.biome),
+        Terrain::Unavailable(_) => None,
+    };
+    Locator::start(move |job| {
+        if let Some(biome) = flat {
+            let [x, y, z] = job.origin;
+            let y = y.clamp(world::MIN_Y + 1, world::MIN_Y + i32::from(world::HEIGHT));
+            return job.biomes.contains(&biome).then_some(([x, y, z], biome));
+        }
+        noise.as_ref()?.closest_biome(job.origin, &job.biomes)
+    })
+}
+
 /// The way in, and the tick's side of it. Without terrain there is only a closed gate.
 pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, Option<Players>)> {
     let source = match (&world.terrain, &world.noise) {
@@ -266,8 +287,10 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     if let Some(noise) = &world.noise {
         source.start_generation(noise.clone(), Some(saver.handle()))?;
     }
+    let locator = locator(world)?;
     let players = Players {
         game: Game::new(rules, level.time),
+        locator,
         light: Light::start(&source)?,
         saver,
         disk: source.disk.clone(),
@@ -951,6 +974,22 @@ impl Players {
     /// The directory of the server, where a chunk which cannot be read or written is reported.
     pub fn report_failures_in(&self, server: &std::path::Path) {
         self.disk.report_in(server);
+    }
+
+    /// Hands the searches asked for to their thread, and answers those which are over.
+    /// What is left for the console and for RCON.
+    pub fn located(&mut self) -> Vec<ConsoleOutput> {
+        for job in self.game.take_locate_jobs() {
+            self.locator.ask(job);
+        }
+        let found: Vec<_> = self.locator.found().collect();
+        let answers = found.into_iter();
+        answers
+            .map(|(request, outcome)| match outcome {
+                Ok(found) => self.game.located(request, found),
+                Err(Broken) => self.game.locate_broke(request),
+            })
+            .collect()
     }
 
     /// Runs a line of the console; `inform_ops` is `broadcast-console-to-ops`.
