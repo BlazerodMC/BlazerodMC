@@ -3,7 +3,7 @@
 
 use super::{
     Attempt, Chosen, Piece, StructureState, StructureType, mineshaft,
-    piece::{Placing, desert_pyramid, ocean_ruin::Ruin, shipwreck::Wreck},
+    piece::{Placing, desert_pyramid, igloo::Igloo, ocean_ruin::Ruin, shipwreck::Wreck},
     template::Connect,
 };
 use crate::{
@@ -185,6 +185,9 @@ impl Terrain {
         }
         let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
         random.set_large_feature_seed(seed, chunk[0], chunk[1]);
+        if structure.kind == StructureType::Igloo {
+            return Attempt::Start(Igloo::start(chunk, &mut random));
+        }
         if let Some(config) = structure.ruin {
             return Attempt::Start(Ruin::start(chunk, config, &mut random));
         }

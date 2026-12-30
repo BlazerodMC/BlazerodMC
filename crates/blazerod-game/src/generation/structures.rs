@@ -23,6 +23,8 @@ fn reaches(kind: StructureType, [dx, dz]: [i32; 2]) -> bool {
     let away = dx.abs().max(dz.abs());
     match kind {
         StructureType::Mineshaft => away <= FAR,
+        // The basement of an igloo can reach north.
+        StructureType::Igloo => away <= 1,
         // The small ruins of a cluster lie up to two chunks around the large one.
         StructureType::OceanRuin => away <= 3,
         // No other is wider than 32 blocks, a turned template begins no further than a
@@ -280,6 +282,7 @@ mod tests {
             "minecraft:buried_treasure",
             "minecraft:swamp_hut",
             "minecraft:desert_pyramid",
+            "minecraft:igloo",
         ] {
             let found = generator.closest_structure([0, 64, 0], &[name]);
             let ([x, _, z], what) = found.unwrap();
@@ -296,7 +299,7 @@ mod tests {
         }
         let origin = [0, 64, 0];
         assert_eq!(
-            generator.closest_structure(origin, &["minecraft:igloo"]),
+            generator.closest_structure(origin, &["minecraft:pillager_outpost"]),
             None
         );
         let treasure = ["minecraft:buried_treasure"];

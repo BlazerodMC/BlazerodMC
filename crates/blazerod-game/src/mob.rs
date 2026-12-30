@@ -34,6 +34,7 @@ use crate::collision::{BlockView, Collider};
 use crate::effect::Effects;
 use crate::experience_orb::Follower;
 use crate::game::mobs::biome_tagged;
+use crate::game::{CLIMBABLE, block_tagged};
 use crate::player::attribute as value_of;
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
@@ -282,15 +283,17 @@ fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> bool {
 
 /// Whether the block tag `tag` holds `block`.
 fn tagged(block: Block, tag: &str) -> bool {
+    #[cfg(test)]
+    tests::BY_NAME.with(|times| times.set(times.get() + 1));
     TAGS.iter()
         .filter(|registry| registry.registry == Block::REGISTRY.name)
         .flat_map(|registry| registry.tags)
         .any(|(name, ids)| *name == tag && ids.contains(&block.id()))
 }
 
-/// The tag `climbable`.
+/// The tag `climbable`: every creature asks for it at every tick.
 fn climbable(block: Block) -> bool {
-    tagged(block, "minecraft:climbable")
+    block_tagged(block, CLIMBABLE)
 }
 
 /// `getFluidFallingAdjustedMovement`: the gravity in a fluid.
@@ -461,7 +464,7 @@ impl Mob {
         } else {
             vy
         };
-        self.body.velocity = [vx / 2.0 - x, up, vz / 2.0 - z];
+        self.body.push_to([vx / 2.0 - x, up, vz / 2.0 - z]);
         self.needs_sync = true;
     }
 
