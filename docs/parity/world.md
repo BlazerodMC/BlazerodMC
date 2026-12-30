@@ -233,7 +233,7 @@
 | WLD-0229 | Border: center, size and absolute limits | world/level/border/WorldBorder.java setSize | #37 | done | | `game::border::tests::the_border_grows_hurts_and_holds_as_vanillas_does`, `game::commands::world_border::tests::what_changes_nothing_or_goes_too_far_is_refused` |
 | WLD-0230 | Gradual shrinking and growing of the border | world/level/border/WorldBorder.java lerpSizeBetween | #37 | done | | `game::border::tests::the_border_grows_hurts_and_holds_as_vanillas_does` |
 | WLD-0231 | Collision with the border | world/level/border/WorldBorder.java getCollisionShape | #37 | todo | | |
-| WLD-0232 | Distance to the border for damage, safe zone and warnings | world/level/border/WorldBorder.java getDistanceToBorder | #37 | done |  | game::border::tests::the_border_grows_hurts_and_holds_as_vanillas_does, game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows |
+| WLD-0232 | Distance to the border for damage, safe zone and warnings | world/level/border/WorldBorder.java getDistanceToBorder | #37 | wip |  | game::border::tests::the_border_grows_hurts_and_holds_as_vanillas_does, game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows (missing: creatures outside the border take no damage) |
 | WLD-0233 | Detection of a Nether portal frame and its valid dimensions | world/level/portal/PortalShape.java findEmptyPortalShape | #38 | todo | | |
 | WLD-0234 | Exit portal by POI (radius 16 Nether side, 128 Overworld side), the closest then the lowest | world/level/portal/PortalForcer.java findClosestPortalPosition | #38 | todo | | |
 | WLD-0235 | Creation of a portal by spiral search with a fallback platform | world/level/portal/PortalForcer.java createPortal | #38 | todo | | |
