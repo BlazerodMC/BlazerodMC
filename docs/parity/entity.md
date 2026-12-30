@@ -107,7 +107,7 @@
 | ENT-0103 | `parched` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0104 | `parrot` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0105 | `phantom` entity | reports/registries.json (entity_type) | #125 | todo | | |
-| ENT-0106 | `pig` entity | reports/registries.json (entity_type) | #125 | todo | | |
+| ENT-0106 | `pig` entity | reports/registries.json (entity_type) | #125 | wip | | `game::mobs::pig_tests::a_summoned_pig_is_shown_with_its_size_health_and_looks` |
 | ENT-0107 | `piglin` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0108 | `piglin_brute` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0109 | `pillager` entity | reports/registries.json (entity_type) | #125 | todo | | |
