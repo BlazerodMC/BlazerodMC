@@ -8,12 +8,14 @@ use std::ops::RangeInclusive;
 
 use blazerod_data::{Block, BlockState, Property, properties};
 
+use super::bell;
 use super::chorus;
 use super::concrete::hardened;
 use super::context::{World, has_tag, is_snow};
 use super::family::{stair_shape, with};
 use super::fire;
 use super::growing;
+use super::note;
 use super::piston;
 use super::redstone;
 use super::speleothem;
@@ -184,6 +186,18 @@ fn shape<V: BlockView>(
         "FireBlock" | "SoulFireBlock" => fire::shape(world, pos, state),
         "CakeBlock" => unless_held(Direction::Down),
         "SporeBlossomBlock" | "HangingRootsBlock" => unless_held(Direction::Up),
+        "NoteBlock" if vertical => {
+            let above = match towards {
+                Direction::Up => next,
+                _ => world.state(Direction::Up.from(pos))?,
+            };
+            let below = match towards {
+                Direction::Down => next,
+                _ => world.state(Direction::Down.from(pos))?,
+            };
+            note::instrumented(state, above, below)
+        }
+        "BellBlock" => bell::shape(world, pos, state, towards, next),
         "CampfireBlock" if towards == Direction::Down => {
             let smoke = next.block() == Block::HAY_BLOCK;
             with(state, properties::SIGNAL_FIRE, smoke)

@@ -109,6 +109,7 @@ mod rules;
 mod saplings;
 mod signs;
 mod sleeping;
+mod sound_blocks;
 mod spawning;
 mod thrown;
 mod traversal;
