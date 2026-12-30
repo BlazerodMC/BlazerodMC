@@ -1334,3 +1334,48 @@ fn fossils_match_vanilla() {
 fn blobs_and_spikes_match_vanilla() {
     features::places_as_vanilla("blob");
 }
+
+#[test]
+fn sculk_patches_match_vanilla() {
+    features::places_as_vanilla("sculk");
+}
+
+fn sculk_patch(charges: i32, amount: i32, attempts: i32, growth: i32, spread: i32) -> Value {
+    json!({"type": "sculk_patch", "charge_count": charges, "amount_per_charge": amount,
+        "spread_attempts": attempts, "growth_rounds": growth, "spread_rounds": spread})
+}
+
+#[test]
+fn hostile_sculk_patches_are_refused() {
+    for ends in [[1, 1, 1, 0, 0], [32, 500, 64, 8, 8]] {
+        let [charges, amount, attempts, growth, spread] = ends;
+        let patch = sculk_patch(charges, amount, attempts, growth, spread);
+        assert!(with(&[], patch).is_ok(), "{ends:?}");
+    }
+    let good = [1, 1, 1, 0, 0];
+    for (part, past) in [[0, 33], [0, 501], [0, 65], [-1, 9], [-1, 9]]
+        .iter()
+        .enumerate()
+    {
+        for value in past {
+            let mut ends = good;
+            ends[part] = *value;
+            let [charges, amount, attempts, growth, spread] = ends;
+            let patch = sculk_patch(charges, amount, attempts, growth, spread);
+            refused(&[], patch, "invalid");
+        }
+    }
+}
+
+#[test]
+fn a_sculk_patch_counts_every_step_of_every_charge() {
+    let many = |count: u32| {
+        with(
+            &[],
+            json!({"type": "sequence", "features": [{"feature": sculk_patch(32, 500, 64, 8, 8),
+                "placement": [{"type": "count", "count": count}]}]}),
+        )
+    };
+    assert!(many(31).is_ok());
+    assert!(many(32).is_err());
+}
