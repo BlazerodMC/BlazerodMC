@@ -216,16 +216,23 @@ def main():
             print("| `%s` | %s | %s | %.1f |" % (name, left, right, score))
     if not args.types:
         return
-    types = args.types.split(",")
+    # Many names are both a block's and a block entity's: a column for each.
+    columns = []
+    for name in args.types.split(","):
+        found = [kind for kind in (0, 1)
+                 if any(total(counts, kept, kind)[name] for counts, _ in worlds)]
+        columns += [(name, kind) for kind in found or [0]]
+    heads = ["`%s`%s" % (name, " (block entity)" if kind else "") for name, kind in columns]
     print("\nBy place, `vanilla / ours`:\n\n| place (chunks) | %s |\n%s" %
-          (" | ".join("`%s`" % t for t in types), "|---" * (len(types) + 1) + "|"))
+          (" | ".join(heads), "|---" * (len(columns) + 1) + "|"))
     for place in places + [("all", None)]:
         here = kept if place[0] == "all" else kept & set(square(*place[1:]))
         if not here:
             continue
-        a = [total(counts, here, 0) + total(counts, here, 1) for counts, _ in vanilla]
-        b = [total(counts, here, 0) + total(counts, here, 1) for counts, _ in ours]
-        cells = ["%s / %s" % (span([c[t] for c in a]), span([c[t] for c in b])) for t in types]
+        a = [[total(counts, here, kind) for kind in (0, 1)] for counts, _ in vanilla]
+        b = [[total(counts, here, kind) for kind in (0, 1)] for counts, _ in ours]
+        cells = ["%s / %s" % (span([c[kind][name] for c in a]), span([c[kind][name] for c in b]))
+                 for name, kind in columns]
         print("| %s (%d) | %s |" % (place[0], len(here), " | ".join(cells)))
 
 

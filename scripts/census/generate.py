@@ -8,7 +8,7 @@
                    and vanilla/eula.txt. Default: .ref of the main checkout
     --places a,b   only these places (default: all)
     --pieces N     side of the squares of chunks forced at once (vanilla, default 12)
-    --port N       default 25631
+    --port N       default 25631; 25565, 25575 and a port in use are refused
     --java PATH    default `java`
 
 The Minecraft EULA is yours to accept: without eula=true in <ref>/vanilla/eula.txt nothing
@@ -142,6 +142,24 @@ def accepted(path):
     return bool(found) and found[-1] == "true"
 
 
+def refuse_port(port):
+    """Stops if a server could be on this port: the usual ones, or one something listens on."""
+    if port in (25565, 25575):
+        sys.exit("port %d is that of a server or its RCON by default: choose another" % port)
+    for address in ("127.0.0.1", "0.0.0.0"):
+        with socket.socket() as probe:
+            # Without it, Windows lets an address be bound beside another on the same port.
+            if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            else:
+                # A port whose last connections are still closing is free.
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                probe.bind((address, port))
+            except (OSError, OverflowError):
+                sys.exit("port %d cannot be used: choose another" % port)
+
+
 def main_checkout():
     git = ["git", "-C", os.path.dirname(os.path.abspath(__file__))]
     common = subprocess.run(git + ["rev-parse", "--path-format=absolute", "--git-common-dir"],
@@ -223,6 +241,7 @@ def main():
     ours = args.which == "ours"
     if ours and not args.server:
         parser.error("ours needs --server")
+    refuse_port(args.port)
     places = chosen(args.places)
     ref = os.path.abspath(args.ref or os.path.join(main_checkout(), ".ref"))
     eula = os.path.join(ref, "vanilla", "eula.txt")
