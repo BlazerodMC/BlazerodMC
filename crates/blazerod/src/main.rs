@@ -18,6 +18,8 @@ mod players;
 mod properties;
 mod report;
 mod resource_pack;
+#[cfg(test)]
+mod scratch;
 mod server;
 mod signals;
 mod storage;
@@ -147,11 +149,8 @@ fn load_settings(path: &Path, content: Option<Vec<u8>>) -> Result<Config, Box<dy
 
 /// A new empty directory for one test.
 #[cfg(test)]
-fn test_dir(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("blazerod-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
+fn test_dir(name: &str) -> scratch::Scratch {
+    scratch::Scratch::new(name)
 }
 
 #[cfg(test)]
