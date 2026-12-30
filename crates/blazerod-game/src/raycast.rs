@@ -93,7 +93,8 @@ pub(crate) fn clip_including_border<V: BlockView>(
     Some(Stop {
         cell: at.map(|c| c.floor() as i32),
         at,
-        face: nearest(std::array::from_fn(|a| at[a] - from[a])),
+        // The way to the end of the line, before it is brought within.
+        face: nearest(std::array::from_fn(|a| end[a] - from[a])),
         border: true,
     })
 }

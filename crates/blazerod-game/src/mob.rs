@@ -349,6 +349,20 @@ impl Mob {
         self.species.size[usize::from(self.baby())][2].into()
     }
 
+    /// Set through this, whoever sets it: what players see of it follows.
+    pub(crate) fn set_health(&mut self, health: f32) {
+        let health = health.clamp(0.0, self.species.max_health as f32);
+        self.dirty |= health != self.health;
+        self.health = health;
+    }
+
+    /// `heal`: nothing for the dead.
+    pub(crate) fn heal(&mut self, amount: f32) {
+        if !self.dead() {
+            self.set_health(self.health + amount);
+        }
+    }
+
     /// `isDeadOrDying`.
     #[must_use]
     pub fn dead(&self) -> bool {
@@ -388,7 +402,7 @@ impl Mob {
             damage - self.last_hurt
         };
         self.last_hurt = damage;
-        self.health = (self.health - taken).max(0.0);
+        self.set_health(self.health - taken);
         self.dirty = true;
         Some(full)
     }

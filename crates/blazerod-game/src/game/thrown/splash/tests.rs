@@ -2,10 +2,12 @@ use blazerod_data::Item;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 
-use super::super::Hit;
+use super::super::{Hit, NEUTRAL_SOURCE};
 use super::*;
+use crate::entity_data::FLAGS;
 use crate::game::movement::tests::{FLOOR, advance, arrive, packets, world};
 use crate::inventory::Stack;
+use blazerod_protocol::play::entity::EntityValue;
 
 /// Where the flask breaks, at the feet of the first player.
 const AT: [f64; 3] = [0.5, FLOOR, 0.5];
@@ -313,37 +315,47 @@ fn water_reaches_the_burning_within_four_blocks() {
     splash(&mut game, of("minecraft:water"), id, FLOOR_HIT);
     assert_eq!(game.entities.store.get::<Mob>(cow).unwrap().fire, 0);
     assert!(game.players[&other].player.fire_ticks > 0);
-    let out = i32::from(SoundEvent::ENTITY_GENERIC_EXTINGUISH_FIRE.id());
+    let neutral = i32::from(SoundEvent::ENTITY_GENERIC_EXTINGUISH_FIRE.id());
     assert!(packets(&mut game, id).iter().any(|packet| matches!(
         packet,
-        Clientbound::Sound(heard) if heard.sound.0 - 1 == out
-            && heard.source.0 == PLAYERS_SOURCE && heard.volume == 0.7
+        Clientbound::Sound(heard) if heard.sound.0 - 1 == neutral
+            && heard.source.0 == NEUTRAL_SOURCE && heard.volume == 0.7
+    )));
+    game.players.get_mut(&other).unwrap().player.position = [AT[0] + 2.0, AT[1], AT[2]];
+    splash(&mut game, of("minecraft:water"), id, FLOOR_HIT);
+    assert_eq!(game.players[&other].player.fire_ticks, 0);
+    assert!(packets(&mut game, id).iter().any(|packet| matches!(
+        packet,
+        Clientbound::Sound(heard) if heard.sound.0 - 1 == neutral
+            && heard.source.0 == PLAYERS_SOURCE
     )));
 }
 
 #[test]
 fn a_candle_is_heard_to_go_out() {
-    let (mut game, id, _) = pair(GameType::Survival, 9.0);
-    let y = FLOOR as i32;
-    game.run_console(
-        &format!("setblock 0 {y} 0 minecraft:candle[lit=true] strict"),
-        true,
-    );
-    packets(&mut game, id);
-    // Against the side of a block: what is beside the cell before the face.
-    splash(
-        &mut game,
-        of("minecraft:water"),
-        id,
-        Struck::Block([1, y, 0], Direction::West),
-    );
-    let out = i32::from(SoundEvent::BLOCK_CANDLE_EXTINGUISH.id());
-    assert!(packets(&mut game, id).iter().any(|packet| matches!(
-        packet,
-        Clientbound::Sound(heard) if heard.sound.0 - 1 == out && heard.source.0 == BLOCKS_SOURCE
-    )));
-    let state = game.chunks.block_state(0, y, 0).unwrap();
-    assert_eq!(state.get(properties::LIT), Some(false));
+    for block in ["candle", "candle_cake"] {
+        let (mut game, id, _) = pair(GameType::Survival, 9.0);
+        let y = FLOOR as i32;
+        game.run_console(
+            &format!("setblock 0 {y} 0 minecraft:{block}[lit=true] strict"),
+            true,
+        );
+        packets(&mut game, id);
+        // Against the side of a block: what is beside the cell before the face.
+        splash(
+            &mut game,
+            of("minecraft:water"),
+            id,
+            Struck::Block([1, y, 0], Direction::West),
+        );
+        let out = i32::from(SoundEvent::BLOCK_CANDLE_EXTINGUISH.id());
+        assert!(packets(&mut game, id).iter().any(|packet| matches!(
+            packet,
+            Clientbound::Sound(heard) if heard.sound.0 - 1 == out && heard.source.0 == BLOCKS_SOURCE
+        )));
+        let state = game.chunks.block_state(0, y, 0).unwrap();
+        assert_eq!(state.get(properties::LIT), Some(false));
+    }
 }
 
 /// Thrown at the floor it splashes its thrower, with no pieces event.
@@ -385,4 +397,88 @@ fn only_water_puts_out_the_campfire_it_breaks_on() {
         let state = game.chunks.block_state(0, y, 0).unwrap();
         assert_eq!(state.get(properties::LIT), Some(lit), "{potion}");
     }
+}
+
+/// What `viewer` is told of the data of the entity `of` in the next tick.
+fn told(game: &mut Game, viewer: i32, of: i32) -> Vec<(u8, EntityValue<'static>)> {
+    advance(game, &[]);
+    let mut values = Vec::new();
+    for packet in packets(game, viewer) {
+        if let Clientbound::SetEntityData(data) = packet
+            && data.entity_id == of
+        {
+            values.extend(data.values);
+        }
+    }
+    values
+}
+
+fn cow(game: &mut Game) -> i32 {
+    game.run_console(&format!("summon cow -0.5 {FLOOR} 0.5 {{NoAI:1b}}"), true);
+    advance(game, &[]);
+    game.mobs().iter().next().unwrap().id
+}
+
+#[test]
+fn a_creature_put_out_or_healed_is_told_to_those_who_see_it() {
+    let (mut game, id, _) = pair(GameType::Survival, 9.0);
+    let cow = cow(&mut game);
+    let mob = game.entities.store.get_mut::<Mob>(cow).unwrap();
+    mob.set_fire(100);
+    mob.set_health(9.0);
+    advance(&mut game, &[]);
+    packets(&mut game, id);
+    splash(&mut game, of("minecraft:water"), id, FLOOR_HIT);
+    let put_out = (FLAGS, EntityValue::Byte(0));
+    assert!(told(&mut game, id, cow).contains(&put_out));
+    splash(&mut game, of("minecraft:healing"), id, FLOOR_HIT);
+    let healed = (HEALTH, EntityValue::Float(10.0));
+    assert!(told(&mut game, id, cow).contains(&healed));
+}
+
+/// The harm kills: the healing after it finds nobody.
+#[test]
+fn nothing_is_given_to_those_an_effect_before_killed() {
+    let (mut game, id, other) = pair(GameType::Survival, 0.0);
+    let cow = cow(&mut game);
+    let stack = custom(&[
+        ("minecraft:instant_damage", 3, 1, true),
+        ("minecraft:instant_health", 1, 1, true),
+        ("minecraft:speed", 0, 600, true),
+    ]);
+    splash(&mut game, stack, id, FLOOR_HIT);
+    let dead = game.entities.store.get::<Mob>(cow).unwrap();
+    assert!(dead.dead() && dead.health == 0.0);
+    assert_eq!(game.players[&other].player.health, 0.0);
+    assert_eq!(speed(&game, other), None);
+    for _ in 0..40 {
+        advance(&mut game, &[]);
+    }
+    assert!(game.mobs().is_empty());
+}
+
+#[test]
+fn a_potion_which_has_flown_reaches_a_little_further() {
+    let (mut game, id, other) = pair(GameType::Survival, 2.425);
+    let hit = Hit {
+        id: 999,
+        kind: blazerod_data::EntityType::SPLASH_POTION,
+        stack: of("minecraft:swiftness"),
+        ticks: 8,
+        owner: Some(game.players[&id].uuid),
+        position: AT,
+        velocity: [0.0; 3],
+        last: AT,
+    };
+    game.splash(&hit, FLOOR_HIT);
+    assert_eq!(speed(&game, other), Some(2070));
+}
+
+#[test]
+fn with_pvp_off_the_thrower_is_not_harmed_by_their_own() {
+    let (mut game, id, other) = pair(GameType::Survival, 1.0);
+    game.run_console("gamerule pvp false", true);
+    splash(&mut game, of("minecraft:harming"), id, FLOOR_HIT);
+    assert_eq!(game.players[&id].player.health, 10.0);
+    assert_eq!(game.players[&other].player.health, 10.0);
 }

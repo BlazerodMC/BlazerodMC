@@ -13,7 +13,7 @@ use super::super::eating::PLAYERS_SOURCE;
 use super::super::place::BLOCKS_SOURCE;
 use super::super::potions::{PotionContents, duration_scale, potion_contents};
 use super::super::{Game, posture};
-use super::Hit;
+use super::{Hit, NEUTRAL_SOURCE};
 use crate::block::Direction;
 use crate::collision::{BlockView, Bounds};
 use crate::effect::{INFINITE, Instance};
@@ -151,7 +151,7 @@ impl Game {
     fn put_out(&mut self, one: &Around) {
         if !one.player {
             if let Some(mob) = self.entities.store.get_mut::<Mob>(one.id) {
-                mob.fire = 0;
+                mob.set_fire(0);
             }
         } else if let Some(playing) = self.players.get_mut(&one.id) {
             playing.clear_fire();
@@ -159,7 +159,12 @@ impl Game {
         let random = &mut self.entities.random;
         let pitch = 1.6 + (random.next_float() - random.next_float()) * 0.4;
         let sound = i32::from(SoundEvent::ENTITY_GENERIC_EXTINGUISH_FIRE.id());
-        self.play_sound(None, one.feet, sound, PLAYERS_SOURCE, 0.7, pitch);
+        // `getSoundSource`.
+        let source = match one.player {
+            true => PLAYERS_SOURCE,
+            false => NEUTRAL_SOURCE,
+        };
+        self.play_sound(None, one.feet, sound, source, 0.7, pitch);
     }
 
     /// `ThrownSplashPotion.onHitAsPotion`.
@@ -188,23 +193,55 @@ impl Game {
             let scale = 1.0 - square.sqrt() / RANGE;
             for &(effect, ref instance) in &contents.effects {
                 if effect.data().instantaneous {
-                    self.splash_instant(hit, one, shooter, effect, instance.amplifier, scale);
+                    self.potion_effect(hit, one, shooter, effect, instance.clone(), scale);
                     continue;
                 }
                 let duration = match instance.duration {
                     INFINITE | 0 => instance.duration,
                     ticks => (scale * f64::from(ticks) * lasting + 0.5) as i32,
                 };
-                // Creatures have no effects yet.
-                if !one.player || duration != INFINITE && duration <= TOO_SHORT {
+                if duration != INFINITE && duration <= TOO_SHORT {
                     continue;
                 }
                 let given = Instance {
                     duration,
                     ..instance.clone()
                 };
-                self.add_effect(one.id, effect, given);
+                self.potion_effect(hit, one, shooter, effect, given, scale);
             }
+        }
+    }
+
+    /// One effect of a potion on one around it, an instant one `scale` of its strength. Nothing
+    /// is given to the dead, whom an effect before this one may have killed.
+    fn potion_effect(
+        &mut self,
+        hit: &Hit,
+        one: &Around,
+        shooter: Option<i32>,
+        effect: MobEffect,
+        instance: Instance,
+        scale: f64,
+    ) {
+        let alive = match one.player {
+            true => self
+                .players
+                .get(&one.id)
+                .map(|them| them.player.health > 0.0),
+            false => self
+                .entities
+                .store
+                .get::<Mob>(one.id)
+                .map(|mob| !mob.dead()),
+        };
+        if alive != Some(true) {
+            return;
+        }
+        if effect.data().instantaneous {
+            self.splash_instant(hit, one, shooter, effect, instance.amplifier, scale);
+        } else if one.player {
+            // Creatures have no effects yet.
+            self.add_effect(one.id, effect, instance);
         }
     }
 
@@ -225,7 +262,7 @@ impl Game {
             let amount = scaled(4).max(0) as f32;
             if !one.player {
                 if let Some(mob) = self.entities.store.get_mut::<Mob>(one.id) {
-                    mob.health = (mob.health + amount).min(mob.species.max_health as f32);
+                    mob.heal(amount);
                 }
             } else if let Some(playing) = self.players.get_mut(&one.id) {
                 playing.player.heal(amount);
@@ -266,9 +303,9 @@ impl Game {
         self.douse_cell(met);
         for beside in [
             Direction::North,
+            Direction::East,
             Direction::South,
             Direction::West,
-            Direction::East,
         ] {
             self.douse_cell(beside.from(before));
         }
