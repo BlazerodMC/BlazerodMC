@@ -25,6 +25,7 @@ pub static ZOMBIE: Species = Species {
     max_health: 20.0,
     speed: 0.23_f32 as f64,
     follow_range: 35.0,
+    attack_damage: 3.0,
     armor: 2.0,
     variants: None,
     volume: 1.0,
@@ -42,6 +43,7 @@ pub static ZOMBIE: Species = Species {
     spawn: Some(spawn),
     food: None,
     goals: &[
+        (3, Goal::Attack(1.0)),
         (7, Goal::Stroll(1.0)),
         (8, Goal::LookAtPlayer(8.0)),
         (8, Goal::LookAround),

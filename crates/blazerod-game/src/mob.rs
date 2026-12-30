@@ -19,6 +19,7 @@ pub(crate) mod nbt;
 mod panic;
 mod path;
 mod species;
+mod target;
 mod walk;
 
 use std::ops::{Deref, DerefMut};
@@ -110,6 +111,7 @@ pub struct Mob {
     /// The ticks for which the last hit of a player still counts for them.
     player_memory: u32,
     pub(crate) ai: goals::Ai,
+    pub(crate) hunt: target::Hunt,
     pub(crate) control: control::Control,
     pub(crate) walk: walk::Walker,
     /// `noActionTime`: ticks with no player near, after which it strolls no more.
@@ -270,6 +272,7 @@ impl Mob {
             effects: Effects::default(),
             harms: Vec::new(),
             ai: goals::Ai::new(uuid as i64),
+            hunt: target::Hunt::default(),
             control: control::Control::default(),
             walk: walk::Walker::default(),
             idle: 0,
@@ -313,8 +316,14 @@ impl Mob {
     }
 
     /// `getAttributeValue` of one which `base` and what its file adds make.
-    fn value(&self, name: &str, base: f64, [least, most]: [f64; 2]) -> f64 {
+    pub(crate) fn value(&self, name: &str, base: f64, [least, most]: [f64; 2]) -> f64 {
         value_of(self.attributes(), name, (base, least, most))
+    }
+
+    /// `ATTACK_DAMAGE` of its attributes.
+    pub(crate) fn attack_damage(&self) -> f32 {
+        let base = self.species.attack_damage;
+        self.value("minecraft:attack_damage", base, [0.0, 2048.0]) as f32
     }
 
     /// What a young monster gains, which is not saved (`Zombie.SPEED_MODIFIER_BABY`).

@@ -22,6 +22,7 @@ static MONSTER: Species = Species {
     max_health: 20.0,
     speed: 0.25,
     follow_range: 35.0,
+    attack_damage: 0.0,
     armor: 0.0,
     variants: None,
     volume: 1.0,

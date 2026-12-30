@@ -259,7 +259,7 @@ impl Playing {
     }
 
     /// `LivingEntity.igniteForTicks`: shortened by what is worn.
-    fn ignite(&mut self, ticks: i32) {
+    pub(super) fn ignite(&mut self, ticks: i32) {
         self.set_frozen(0);
         let time = self.player.burning_time;
         let ticks = (f64::from(ticks) * time).ceil() as i32;

@@ -25,6 +25,9 @@ fn player(distance: f64) -> Follower {
         position: [distance, 64.0, 0.0],
         eye_height: 1.62,
         alive: true,
+        height: 1.8,
+        attackable: true,
+        visibility: 1.0,
         hands: [Item::AIR; 2],
         crouching: false,
     }

@@ -139,6 +139,9 @@ fn strolled(world: &World, east: f64) -> f64 {
         position: [0.5 + east, 0.0, 0.5],
         eye_height: 1.62,
         alive: true,
+        height: 1.8,
+        attackable: true,
+        visibility: 1.0,
         hands: [blazerod_data::Item::AIR; 2],
         crouching: false,
     }];
@@ -443,6 +446,9 @@ fn only_a_player_within_32_blocks_counts_as_action() {
             position: [0.5 + east, 0.0, 0.5],
             eye_height: 1.62,
             alive: true,
+            height: 1.8,
+            attackable: true,
+            visibility: 1.0,
             hands: [blazerod_data::Item::AIR; 2],
             crouching: false,
         };

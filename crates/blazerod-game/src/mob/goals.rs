@@ -29,6 +29,8 @@ pub enum Goal {
     Float,
     /// `PanicGoal`, with its speed.
     Panic(f64),
+    /// `ZombieAttackGoal`, a `MeleeAttackGoal`, with its speed.
+    Attack(f64),
     /// `BreedGoal`, with its speed.
     Breed(f64),
     /// `TemptGoal`, with its speed.
@@ -49,7 +51,7 @@ impl Goal {
             Self::Float => JUMP,
             Self::Panic(_) | Self::Stroll(_) => MOVE,
             Self::LookAtPlayer(_) => LOOK,
-            Self::Breed(_) | Self::Tempt(_) | Self::LookAround => MOVE | LOOK,
+            Self::Attack(_) | Self::Breed(_) | Self::Tempt(_) | Self::LookAround => MOVE | LOOK,
             Self::FollowParent(_) => 0,
         }
     }
@@ -144,6 +146,9 @@ impl Mob {
             .is_multiple_of(2);
         let only_running = odd && self.ticks > 1;
         if !only_running {
+            if self.hunts() {
+                self.choose_target(seen);
+            }
             for (at, &(_, goal)) in goals.iter().enumerate() {
                 if self.runs(at) && !self.goes_on(goal, seen) {
                     self.stop(at);
@@ -183,6 +188,15 @@ impl Mob {
     fn may_start<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>) -> bool {
         match goal {
             Goal::Float => self.swims(seen.fluids),
+            // Not asked again for a second.
+            Goal::Attack(_) => {
+                let ticks = self.ticks;
+                if (self.hunt.asked).is_some_and(|at| ticks.wrapping_sub(at) < 20) {
+                    return false;
+                }
+                self.hunt.asked = Some(ticks);
+                self.target_of(seen).is_some()
+            }
             Goal::Panic(_) => {
                 let spot = self.escape(seen);
                 self.ai.spot = spot.unwrap_or(self.ai.spot);
@@ -255,6 +269,8 @@ impl Mob {
                     && self.ai.look_time > 0
             }),
             Goal::Panic(_) | Goal::Stroll(_) => !self.walk.done(),
+            // Until its way is walked: it does not follow what it no longer sees.
+            Goal::Attack(_) => self.target_of(seen).is_some() && !self.walk.done(),
             Goal::LookAround => self.ai.look_time >= 0,
         }
     }
@@ -264,9 +280,22 @@ impl Mob {
             self.walk_to(seen, collider, self.ai.spot, modifier);
             return;
         }
+        if let Goal::Attack(modifier) = goal {
+            if let Some(player) = self.target_of(seen) {
+                self.walk_to(seen, collider, player.position, modifier);
+            }
+            (self.hunt.recalc, self.hunt.cooldown, self.hunt.raising) = (0, 0, 0);
+            self.hunt.pathed = None;
+            return;
+        }
         let random = &mut self.ai.random;
         match goal {
-            Goal::Float | Goal::Panic(_) | Goal::Breed(_) | Goal::Tempt(_) | Goal::Stroll(_) => {}
+            Goal::Float
+            | Goal::Panic(_)
+            | Goal::Attack(_)
+            | Goal::Breed(_)
+            | Goal::Tempt(_)
+            | Goal::Stroll(_) => {}
             Goal::FollowParent(_) => self.ai.way_in = 0,
             // Counted every other tick (`adjustedTickDelay`).
             Goal::LookAtPlayer(_) => {
@@ -282,8 +311,14 @@ impl Mob {
 
     fn stop(&mut self, at: usize) {
         let goal = self.species.goals[at].1;
-        if matches!(goal, Goal::Panic(_) | Goal::Tempt(_) | Goal::Stroll(_)) {
+        if matches!(
+            goal,
+            Goal::Panic(_) | Goal::Attack(_) | Goal::Tempt(_) | Goal::Stroll(_)
+        ) {
             self.walk.stop();
+        }
+        if matches!(goal, Goal::Attack(_)) {
+            self.hunt.aggressive = false;
         }
         if matches!(goal, Goal::Tempt(_)) {
             self.ai.tempter = None;
@@ -325,6 +360,7 @@ impl Mob {
     fn act<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>, collider: &mut Collider) {
         match goal {
             Goal::Panic(_) | Goal::Stroll(_) => {}
+            Goal::Attack(modifier) => self.attack(seen, collider, modifier),
             Goal::Breed(modifier) => self.court(seen, collider, modifier),
             Goal::FollowParent(modifier) => self.follow_parent(seen, collider, modifier),
             Goal::Tempt(modifier) => {

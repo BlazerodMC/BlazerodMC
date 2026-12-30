@@ -135,12 +135,12 @@ impl Mob {
         collider: &mut Collider,
         at: [f64; 3],
         modifier: f64,
-    ) {
+    ) -> bool {
         let Seen { world, min_y, .. } = *seen;
         if !(self.on_ground || seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0) {
             // `canUpdatePath`: no way is looked for, and the one walked goes on, as with the
             // `moveTo` which takes an entity.
-            return;
+            return false;
         }
         // `findSurfacePosition`: down from the air, up out of a block.
         let mut target = cell(at);
@@ -155,7 +155,7 @@ impl Mob {
         // A way to the same cell is kept while it is walked.
         if !self.walk.done() && self.walk.target == Some(target) {
             self.walk.modifier = modifier;
-            return;
+            return true;
         }
         self.walk.target = Some(target);
         let [width, height, _] = self.species.size[usize::from(self.baby())];
@@ -175,6 +175,7 @@ impl Mob {
         // `resetTimeout`, for every way found.
         (walk.node, walk.waited, walk.limit) = ([0; 3], 0.0, 0.0);
         walk.modifier = modifier;
+        !walk.way.is_empty()
     }
 
     /// `getTempMobPos`: the feet, at the height a way is followed from: swimming, the surface,

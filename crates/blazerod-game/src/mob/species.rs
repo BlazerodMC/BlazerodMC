@@ -138,6 +138,8 @@ pub struct Species {
     /// `Attributes.MOVEMENT_SPEED` and `FOLLOW_RANGE`.
     pub(crate) speed: f64,
     pub(crate) follow_range: f64,
+    /// `Attributes.ATTACK_DAMAGE`.
+    pub(crate) attack_damage: f64,
     /// `Attributes.ARMOR`.
     pub(crate) armor: f64,
     pub(crate) variants: Option<Variants>,

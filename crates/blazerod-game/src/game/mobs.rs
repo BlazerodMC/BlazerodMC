@@ -27,6 +27,7 @@ use crate::mob::harm::MAX_AIR;
 use crate::mob::{BABY_AGE, Mob, Species};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
+mod attack;
 mod breed;
 mod combat;
 mod effects;
@@ -46,6 +47,7 @@ const VARIANT: u8 = 18;
 const SOUND: u8 = 19;
 const LEFT_HANDED: u8 = 2;
 const NO_AI: u8 = 1;
+const AGGRESSIVE: i8 = 4;
 /// `random.triangle(0, …)` of `Mob.finalizeSpawn`.
 const FOLLOW_SPREAD: f64 = 0.114_850_000_000_000_01;
 /// The chance of a baby in a pack, but for its first: `AgeableMobGroupData`.
@@ -83,7 +85,9 @@ type Field = (u8, EntityValue<'static>, EntityValue<'static>);
 /// Every field a creature may show. Kept off the heap: each one which changes is asked twice.
 fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     use EntityValue::{Boolean, Byte, Float, Int, Particles};
-    let flags = i8::from(mob.no_ai) * NO_AI as i8 + i8::from(mob.left_handed) * LEFT_HANDED as i8;
+    let flags = i8::from(mob.no_ai) * NO_AI as i8
+        + i8::from(mob.left_handed) * LEFT_HANDED as i8
+        + i8::from(mob.hunt.aggressive) * AGGRESSIVE;
     let pose = if mob.dead() {
         Pose::Dying
     } else {
