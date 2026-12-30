@@ -718,6 +718,9 @@ fn a_bottle_of_experience_breaks_into_orbs() {
             })
             .collect();
         assert_eq!(events, [(2002, -13_083_194), (1053, 0)]);
+        // It tells of itself by those alone, not by the pieces of an item.
+        let pieces = |packet: &Clientbound| matches!(packet, Clientbound::EntityEvent(event) if event.event == 3);
+        assert!(!sent.iter().any(pieces));
         let orbs: i32 = game.orbs().iter().map(|orb| orb.value * orb.count).sum();
         assert!((3..=11).contains(&orbs), "{orbs}");
         seen.insert(orbs);
