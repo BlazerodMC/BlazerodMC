@@ -21,6 +21,7 @@ use blazerod_world::ticks::{LevelTicks, NORMAL_PRIORITY, SavedTick, Tick};
 use crate::chunk_levels::{FULL_LEVEL, PosMap};
 use crate::chunk_tickets::{ChunkLevels, LevelChange};
 use crate::fluid::{FluidEffect, FluidRules};
+use crate::map::draw::Surface;
 use crate::sign::{self, Sign};
 use crate::world_change::Chain;
 
@@ -52,6 +53,8 @@ pub struct LoadedChunk {
     /// The compressed frame of its packet (#272): built outside the tick by the first one that
     /// sends it, then shared. Whoever modifies the chunk must clear it.
     pub frame: OnceLock<Box<[u8]>>,
+    /// What maps see of the chunk.
+    pub(crate) surface: Surface,
     /// What the chunk file contains, with the same blocks as `chunk`. `None`: a generated chunk
     /// that nothing has changed yet.
     saved: Option<Box<SavedChunk>>,
@@ -68,6 +71,7 @@ impl LoadedChunk {
             chunk,
             light,
             frame: OnceLock::new(),
+            surface: Surface::default(),
             saved: None,
             unfinished: None,
             unsaved: AtomicBool::new(false),
@@ -137,6 +141,7 @@ impl LoadedChunk {
         self.saved_mut().set_block(x, y, z, state)?;
         let old = self.chunk.set_block(x, y, z, state)?;
         self.frame = OnceLock::new();
+        self.surface.forget(x, z);
         *self.unsaved.get_mut() = true;
         Some(old)
     }
@@ -171,6 +176,7 @@ impl Clone for LoadedChunk {
             chunk: self.chunk.clone(),
             light: self.light.clone(),
             frame: OnceLock::new(),
+            surface: self.surface.clone(),
             saved: self.saved.clone(),
             unfinished: self.unfinished.clone(),
             unsaved: AtomicBool::new(self.is_unsaved()),

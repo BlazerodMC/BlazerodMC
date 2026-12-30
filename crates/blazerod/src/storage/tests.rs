@@ -339,3 +339,38 @@ fn a_panic_of_a_write_after_the_death_keeps_the_other_saves() {
     storage.close();
     std::fs::remove_dir_all(path).unwrap();
 }
+
+/// A map and the counter of ids are read back, from memory while the disk refuses them; a
+/// file which cannot be read gives nothing and is left as it is.
+#[test]
+fn maps_are_written_and_read_back() {
+    let (path, world, storage) = start("storage-maps", NEVER);
+    let read = |id| {
+        storage.load_map(id);
+        settle(&storage);
+        storage.maps_read().collect::<Vec<_>>()
+    };
+    assert_eq!(read(4), [(4, None)]);
+    let tag = |n| {
+        let mut data = Compound::new();
+        data.insert("n", Tag::Int(n));
+        Tag::Compound(data)
+    };
+    storage.save_map(Some(4), tag(1));
+    storage.save_map(None, tag(2));
+    assert_eq!(read(4), [(4, Some(tag(1)))]);
+    let file = path.join("data/minecraft/maps");
+    assert!(file.join("4.dat").is_file() && file.join("last_id.dat").is_file());
+    let load = world.dir.load_saved_data(None, "minecraft:maps/last_id");
+    assert_eq!(load.unwrap(), Some(tag(2)));
+
+    fault(&storage, "map");
+    storage.save_map(Some(4), tag(3));
+    assert_eq!(read(4), [(4, Some(tag(3)))]);
+
+    std::fs::write(file.join("5.dat"), b"not NBT").unwrap();
+    assert_eq!(read(5), [(5, None)]);
+    assert_eq!(std::fs::read(file.join("5.dat")).unwrap(), b"not NBT");
+    storage.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
