@@ -6,7 +6,7 @@
 use std::ops::RangeInclusive;
 
 use blazerod_data::{Block, BlockState, Fluid, Item, SoundEvent, properties};
-use blazerod_nbt::Tag;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{Sound, SoundHolder};
 use blazerod_protocol::play::serverbound::Direction as Face;
@@ -428,6 +428,18 @@ impl Game {
         if let Some(above) = placed.above {
             self.chunks.change_block(top, above, UPDATE_ALL);
         }
+        if placed.state.block() == blazerod_data::Block::DECORATED_POT {
+            // The item's own `pot_decorations`: four bricks, which vanilla writes too.
+            let mut sherds = Compound::new();
+            for side in ["back", "left", "right", "front"] {
+                let mut brick = Compound::new();
+                brick.insert("id", Tag::String("minecraft:brick".into()));
+                sherds.insert(side, Tag::Compound(brick));
+            }
+            let mut pot = Compound::new();
+            pot.insert("sherds", Tag::Compound(sherds));
+            self.chunks.fill_container(placed.pos, pot);
+        }
         // `setPlacedBy` of a repeater or a comparator.
         self.chunks.diode_placed(placed.pos);
         if let Some((at, state)) = head {
@@ -539,6 +551,8 @@ impl Game {
     }
 }
 
+#[cfg(test)]
+mod block_entity_tests;
 #[cfg(test)]
 mod every_block;
 #[cfg(test)]

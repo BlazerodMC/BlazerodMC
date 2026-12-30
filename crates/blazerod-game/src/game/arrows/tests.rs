@@ -1059,3 +1059,117 @@ fn an_arrow_meets_the_head_of_a_large_player() {
         assert_eq!(!game.arrows().iter().any(past), hurt, "{scale}");
     }
 }
+
+/// A target at the floor with a lamp beside it, and something summoned to fall on it: the ticks
+/// for which it gives a signal, with that signal, and whether the lamp was lit.
+fn on_a_target(what: &str, x: f64) -> (usize, u8, bool) {
+    use crate::collision::BlockView;
+    let (mut game, _) = archer(GameType::Creative, 0, 0.0);
+    let (at, lamp) = ([8, FLOOR as i32, 8], [9, FLOOR as i32, 8]);
+    for (pos, block) in [
+        (at, blazerod_data::Block::TARGET),
+        (lamp, blazerod_data::Block::REDSTONE_LAMP),
+    ] {
+        let state = block.default_state();
+        game.chunks
+            .change_block(pos, state, crate::world_change::UPDATE_ALL);
+    }
+    let line = format!(
+        "summon {what} {x} {} 8.5 {{Motion:[0.0d,-1.0d,0.0d]}}",
+        FLOOR + 3.0
+    );
+    game.run_console(&line, true);
+    let (mut lasted, mut most, mut lit) = (0, 0, false);
+    let [x, y, z] = at;
+    for _ in 0..60 {
+        game.tick();
+        let state = game.chunks.block_state(x, y, z).expect("loaded");
+        let power = state
+            .get(blazerod_data::properties::POWER)
+            .expect("a target");
+        lasted += usize::from(power > 0);
+        most = most.max(power);
+        let [x, y, z] = lamp;
+        let state = game.chunks.block_state(x, y, z).expect("loaded");
+        lit |= state.get(blazerod_data::properties::LIT) == Some(true);
+    }
+    (lasted, most, lit)
+}
+
+#[test]
+fn a_target_gives_a_signal_20_ticks_after_an_arrow_and_8_after_a_snowball() {
+    assert_eq!(on_a_target("arrow", 8.5), (20, 15, true));
+    assert_eq!(on_a_target("snowball", 8.5), (8, 15, true));
+    assert_eq!(on_a_target("arrow", 8.75), (20, 8, true));
+}
+
+#[test]
+fn a_target_set_down_with_a_signal_and_no_tick_loses_it() {
+    use crate::collision::BlockView;
+    let (mut game, _) = archer(GameType::Creative, 0, 0.0);
+    let at = [8, FLOOR as i32, 8];
+    let powered = blazerod_data::Block::TARGET.default_state();
+    let powered = powered
+        .set(blazerod_data::properties::POWER, 9)
+        .expect("a target");
+    game.chunks
+        .change_block(at, powered, crate::world_change::UPDATE_ALL);
+    let [x, y, z] = at;
+    let state = game.chunks.block_state(x, y, z).expect("loaded");
+    assert_eq!(state.get(blazerod_data::properties::POWER), Some(0));
+}
+
+/// Changes the block at `pos` as a command does.
+fn put(game: &mut Game, pos: [i32; 3], state: blazerod_data::BlockState) {
+    game.chunks
+        .change_block(pos, state, crate::world_change::UPDATE_ALL);
+}
+
+fn there(game: &Game, [x, y, z]: [i32; 3]) -> blazerod_data::BlockState {
+    use crate::collision::BlockView;
+    game.chunks.block_state(x, y, z).expect("loaded")
+}
+
+#[test]
+fn a_target_hit_again_keeps_its_signal_and_only_a_target_takes_one() {
+    use blazerod_data::{Block, properties};
+
+    use crate::block::Direction;
+    let mut game = archer(GameType::Creative, 0, 0.0).0;
+    let (at, other) = ([8, FLOOR as i32, 8], [6, FLOOR as i32, 8]);
+    put(&mut game, at, Block::TARGET.default_state());
+    put(&mut game, other, Block::DAYLIGHT_DETECTOR.default_state());
+    let middle = [8.5, FLOOR + 1.0, 8.5];
+    game.chunks.hit_target(at, middle, Direction::Up, 20);
+    let edge = [8.0, FLOOR + 1.0, 8.5];
+    game.chunks.hit_target(at, edge, Direction::Up, 20);
+    assert_eq!(there(&game, at).get(properties::POWER), Some(15));
+    game.chunks.hit_target(other, middle, Direction::Up, 20);
+    assert_eq!(
+        there(&game, other),
+        Block::DAYLIGHT_DETECTOR.default_state()
+    );
+}
+
+#[test]
+fn a_target_is_a_known_source_and_keeps_its_signal_while_its_tick_waits() {
+    use blazerod_data::{Block, properties};
+
+    use crate::block::Direction;
+    let mut game = archer(GameType::Creative, 0, 0.0).0;
+    let [at, stone, trapdoor, beside] = [8, 9, 10, 11].map(|x| [x, FLOOR as i32, 8]);
+    put(&mut game, at, Block::TARGET.default_state());
+    put(&mut game, stone, Block::STONE.default_state());
+    put(&mut game, trapdoor, Block::OAK_TRAPDOOR.default_state());
+    game.chunks
+        .hit_target(at, [8.5, FLOOR + 1.0, 8.5], Direction::Up, 200);
+    let powered = there(&game, at);
+    // Its signal does not go through the stone, and a trapdoor closes as beside any stone.
+    put(&mut game, beside, Block::REDSTONE_BLOCK.default_state());
+    put(&mut game, beside, Block::AIR.default_state());
+    run(&mut game, 10);
+    assert_eq!(there(&game, trapdoor).get(properties::POWERED), Some(false));
+    put(&mut game, at, Block::AIR.default_state());
+    put(&mut game, at, powered);
+    assert_eq!(there(&game, at), powered);
+}

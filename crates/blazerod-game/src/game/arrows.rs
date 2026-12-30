@@ -21,6 +21,7 @@ use super::movement::View;
 use super::potions::{self, NO_COLOR};
 use super::{Game, Playing, encoded, wear};
 use crate::arrow::{Arrow, Pickup, Target, Targets, power};
+use crate::block::redstone::ARROW_ON_TARGET;
 use crate::collision::Bounds;
 use crate::entities::{Entity, Of, section};
 use crate::entity_data::ARROW_COUNT;
@@ -284,6 +285,25 @@ impl Game {
             players,
             near,
             looked: looked.get(),
+        }
+    }
+
+    /// What the arrows have struck which a hit changes.
+    pub(super) fn tell_arrow_hits(&mut self) {
+        if self.arrows().is_empty() {
+            return;
+        }
+        let hits: Vec<_> = self
+            .entities
+            .store
+            .live_mut()
+            .filter_map(|entry| match &mut entry.entity {
+                Entity::Arrow(arrow) => arrow.hit.take(),
+                _ => None,
+            })
+            .collect();
+        for (cell, at, face) in hits {
+            self.chunks.hit_target(cell, at, face, ARROW_ON_TARGET);
         }
     }
 
