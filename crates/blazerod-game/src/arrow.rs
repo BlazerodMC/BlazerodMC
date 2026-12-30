@@ -555,13 +555,13 @@ impl Arrow {
     }
 
     /// `onHitEntity`: what a hit at its speed does, drawn again for a critical arrow.
-    pub(crate) fn damage(&self, random: &mut LegacyRandom) -> i32 {
+    pub(crate) fn damage(&self, base: f64, random: &mut LegacyRandom) -> i32 {
         if self.kind == EntityType::TRIDENT {
             return TRIDENT_DAMAGE;
         }
         let speed = self.velocity.iter().map(|v| v * v).sum::<f64>().sqrt() as f32;
         // `Mth.ceil` of the product, which no number escapes.
-        let damage = (f64::from(speed) * self.powered())
+        let damage = (f64::from(speed) * base)
             .clamp(0.0, f64::from(i32::MAX))
             .ceil() as i32;
         match self.critical {
@@ -576,20 +576,6 @@ impl Arrow {
             self.fire = FLAME;
         }
         self.weapon = Some(weapon);
-    }
-
-    /// `modifyDamage`: its own base, and what Power of its weapon adds (`power.json`). Through
-    /// a `float` as soon as there is a weapon.
-    fn powered(&self) -> f64 {
-        let Some(weapon) = &self.weapon else {
-            return self.base_damage;
-        };
-        let level = enchantment(Some(weapon), "minecraft:power");
-        let added = match level {
-            0 => 0.0,
-            _ => 1.0 + 0.5 * (level - 1) as f32,
-        };
-        f64::from(self.base_damage as f32 + added)
     }
 
     /// `onHitBlock`: it backs off a little along the way it came and stays there.

@@ -381,7 +381,18 @@ impl Game {
         let (kind_of_arrow, stack, glow) = (arrow.kind, arrow.stack.clone(), arrow.glow);
         let name = arrow.kind.name().replace("minecraft:", "entity.minecraft.");
         let (burns, punch) = (arrow.fire > 0, punch_of(arrow));
-        let damage = arrow.damage(&mut self.entities.random);
+        // Through a `float` as soon as there is a weapon.
+        let base = match &arrow.weapon {
+            Some(weapon) => {
+                let base = arrow.base_damage as f32;
+                f64::from(self.projectile_damage(weapon, target, true, base))
+            }
+            None => arrow.base_damage,
+        };
+        let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
+            return;
+        };
+        let damage = arrow.damage(base, &mut self.entities.random);
         let mut owners = self.players.iter();
         let shooter = owners
             .find(|(_, playing)| Some(playing.uuid) == owner)
