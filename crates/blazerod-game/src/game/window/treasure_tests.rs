@@ -6,7 +6,7 @@ use blazerod_protocol::play::serverbound::PlayerActionKind as Kind;
 use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
-use super::container_tests::{AT, EAST, double, open, player, set, survival};
+use super::container_tests::{AT, EAST, double, open, player, set as put, survival};
 use super::tests::window;
 use crate::collision::BlockView;
 use crate::container;
@@ -315,7 +315,7 @@ fn the_chests_which_wait_are_lined_up_once_and_the_gone_ones_skipped() {
     assert_eq!(asked(&mut game).len(), 0);
     // The next in line is broken before its turn: the one after is searched.
     let next = game.hunts.queue[0];
-    set(&mut game, next, Block::AIR.default_state());
+    put(&mut game, next, Block::AIR.default_state());
     found(&mut game, first.request);
     let second = asked(&mut game);
     assert_eq!(second.len(), 1);
@@ -330,7 +330,7 @@ fn chests(count: i32) -> (Game, Vec<[i32; 3]>) {
         .map(|n| [n % 16, AT[1] + 1 + n / 16, 0])
         .collect();
     for &at in &places {
-        set(&mut game, at, Block::CHEST.default_state());
+        put(&mut game, at, Block::CHEST.default_state());
         give_table(&mut game, at);
     }
     (game, places)
