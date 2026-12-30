@@ -268,4 +268,4 @@
 | WLD-0264 | Water bucket: evaporation in hot dimensions | world/item/BucketItem.java emptyContents | #36 | todo | | |
 | WLD-0265 | Goat horn: ranged sound, cooldown, vibration | world/item/InstrumentItem.java use | #36 | todo | | |
 | WLD-0266 | Empty map: creates a map (global identifier) | world/item/EmptyMapItem.java use | #36 | todo | | |
-| WLD-0267 | Map: enlargement, locking, banners, biome preview | world/item/MapItem.java onCraftedPostProcess | #36 | todo | | |
+| WLD-0267 | Map: enlargement, locking, banners, biome preview | world/item/MapItem.java onCraftedPostProcess | #36 | wip | #932 | enlargement and locking (#905), biome preview (#932); no banners |
