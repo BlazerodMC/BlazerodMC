@@ -338,3 +338,110 @@ fn a_moving_target_costs_a_search_every_few_ticks() {
     }
     assert!((100..=250).contains(&searched), "{searched}");
 }
+
+#[test]
+fn one_who_cannot_be_hurt_is_not_answered() {
+    let spared = Follower {
+        attackable: false,
+        ..player(7, 3.0, 0.0)
+    };
+    let mut mob = zombie();
+    mob.hurt_by(7);
+    mob.choose_target(&seen(&floor(), &[spared]));
+    assert_eq!((mob.hunt.target, mob.hunt.alarm), (None, None));
+}
+
+/// `HurtByTargetGoal` runs on: a second attacker does not take it from the first.
+#[test]
+fn it_stays_on_the_first_who_hurt_it() {
+    let world = floor();
+    let players = [player(7, 3.0, 0.0), player(8, -3.0, 0.0)];
+    let mut mob = zombie();
+    mob.hurt_by(7);
+    mob.choose_target(&seen(&world, &players));
+    mob.ticks += 1;
+    mob.hurt_by(8);
+    mob.choose_target(&seen(&world, &players));
+    assert_eq!(mob.hunt.target, Some(7));
+}
+
+/// One asking in five looks around.
+#[test]
+fn it_looks_around_now_and_then() {
+    let world = floor();
+    let players = [player(7, 3.0, 0.0)];
+    let found = (0..500).filter(|&seed| {
+        let mut mob = Mob::new(&ZOMBIE, 1, seed, [0.5, 0.0, 0.5]);
+        mob.choose_target(&seen(&world, &players));
+        mob.hunt.target.is_some()
+    });
+    let found = found.count();
+    assert!((60..150).contains(&found), "{found}");
+}
+
+#[test]
+fn no_way_is_searched_to_one_out_of_sight() {
+    let hidden = wall(floor());
+    let players = [player(7, 6.0, 0.0)];
+    let mut mob = zombie();
+    mob.on_ground = true;
+    mob.hunt.target = Some(7);
+    mob.attack(&seen(&hidden, &players), &mut Collider::default(), 1.0);
+    assert_eq!((mob.hunt.pathed, mob.hunt.recalc), (None, 0));
+}
+
+/// Out of reach, nothing holds the arms down but the first ticks.
+#[test]
+fn the_arms_wait_five_ticks() {
+    let world = floor();
+    let players = [player(7, 6.0, 0.0)];
+    let mut mob = zombie();
+    mob.hunt.target = Some(7);
+    let raised: Vec<bool> = (0..6)
+        .map(|_| {
+            mob.attack(&seen(&world, &players), &mut Collider::default(), 1.0);
+            mob.hunt.aggressive
+        })
+        .collect();
+    assert_eq!(raised, [false, false, false, false, true, true]);
+}
+
+#[test]
+fn the_arms_come_down_when_it_gives_up() {
+    let world = floor();
+    let players = [player(7, 6.0, 0.0)];
+    let mut mob = zombie();
+    let mut collider = Collider::default();
+    mob.on_ground = true;
+    mob.hunt.target = Some(7);
+    let up = (0..100).any(|_| {
+        mob.tick(&world, &mut collider, &players, -64);
+        mob.hunt.aggressive
+    });
+    assert!(up);
+    for _ in 0..4 {
+        mob.tick(&world, &mut collider, &[], -64);
+    }
+    assert!(!mob.hunt.aggressive);
+}
+
+/// `MeleeAttackGoal.canUse` answers once a second at most.
+#[test]
+fn the_attack_is_not_asked_again_at_once() {
+    let world = floor();
+    let players = [player(7, 6.0, 0.0)];
+    let mut mob = zombie();
+    let mut collider = Collider::default();
+    mob.on_ground = true;
+    mob.tick(&world, &mut collider, &[], -64);
+    assert!(mob.hunt.asked.is_some());
+    mob.hunt.target = Some(7);
+    for _ in 0..15 {
+        mob.tick(&world, &mut collider, &players, -64);
+    }
+    assert_eq!(mob.hunt.raising, 0);
+    for _ in 0..10 {
+        mob.tick(&world, &mut collider, &players, -64);
+    }
+    assert!(mob.hunt.raising > 0);
+}

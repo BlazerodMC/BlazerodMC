@@ -138,6 +138,8 @@ fn a_hurt_zombie_calls_the_others() {
     let west = summon(&mut game, player, [-30.0, 0.0, 5.0], still);
     let far = summon(&mut game, player, [0.0, 0.0, 45.0], still);
     let above = summon(&mut game, player, [0.0, 14.0, 5.0], still);
+    let dying = summon(&mut game, player, [4.0, 0.0, 5.0], still);
+    change(&mut game, dying, |mob| mob.health = 0.0);
     let busy = summon(&mut game, player, [2.0, 0.0, 5.0], still);
     change(&mut game, busy, |mob| mob.hunt.target = Some(9999));
     let [x, y, z] = game.players[&player].player.position;
@@ -151,6 +153,7 @@ fn a_hurt_zombie_calls_the_others() {
     assert_eq!([target(near), target(west)], [Some(player); 2]);
     assert_eq!([target(far), target(above)], [None; 2]);
     assert_eq!(target(busy), Some(9999));
+    assert_eq!(target(dying), None);
     let others = game.mobs().iter().filter(|mob| !mob.hunts());
     let cows: Vec<Option<i32>> = others.map(|cow| cow.hunt.target).collect();
     assert_eq!(cows, [None]);
@@ -248,4 +251,35 @@ fn a_shield_stops_the_blow_of_a_zombie_ahead() {
     // South is where it looks with a yaw of 0.
     assert_eq!(health(0.0), 20.0);
     assert!(health(180.0) < 20.0);
+}
+
+/// What the creatures are told of a player: whether it can be hunted, and from how far.
+#[test]
+fn sneaking_invisibility_armor_and_peaceful_are_told_to_the_creatures() {
+    let (mut game, player) = ready();
+    let told = |game: &Game| {
+        let one = game.followers()[0];
+        (one.attackable, one.visibility)
+    };
+    assert_eq!(told(&game), (true, 1.0));
+    let sneak = |game: &mut Game, on| {
+        let playing = game.players.get_mut(&player).unwrap();
+        playing.body.data.set_flag(crate::entity_data::SHIFT, on);
+    };
+    sneak(&mut game, true);
+    assert_eq!(told(&game), (true, 0.8));
+    sneak(&mut game, false);
+    run(&mut game, "effect give @a minecraft:invisibility");
+    let bare = told(&game).1;
+    assert!((bare - 0.07).abs() < 1.0e-9, "{bare}");
+    for piece in ["head", "chest"] {
+        run(
+            &mut game,
+            &format!("item replace entity @a armor.{piece} with minecraft:iron_boots"),
+        );
+    }
+    let half = told(&game).1;
+    assert!((half - 0.35).abs() < 1.0e-9, "{half}");
+    run(&mut game, "difficulty peaceful");
+    assert!(!told(&game).0);
 }
