@@ -247,7 +247,7 @@ impl LoadedChunks {
         if old.block() != now.block() {
             self.signal_removed(pos, old);
         }
-        self.update_neighbors(pos);
+        self.update_neighbors(pos, old.block());
     }
 
     /// `updateNeighborsAt`: `neighborChanged` of the six blocks around `pos`.
