@@ -10,7 +10,7 @@ use blazerod_data::Item;
 use blazerod_nbt::Tag;
 
 use super::crafting::{CARTOGRAPHY, GRIDS};
-use super::{Bench, Inventory, MENU_SLOTS, Slot, Stack};
+use super::{Inventory, MENU_SLOTS, Slot, Stack};
 use crate::inventory::item_tagged;
 use crate::map::MAX_SCALE;
 
