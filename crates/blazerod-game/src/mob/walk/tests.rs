@@ -662,3 +662,22 @@ fn the_watch_on_progress_starts_from_the_height_followed_from() {
         assert_eq!(mob.walk.checked_at[1], from, "{y}");
     }
 }
+
+/// What every tick of a walking cow asks of the tags is not looked up by name, stood in a block
+/// with a shape or not.
+#[test]
+fn walking_looks_no_tag_up_by_name() {
+    let mut floor = world(Block::STONE);
+    floor.0.insert([0, 0, 0], Block::STONE_SLAB.default_state());
+    let mut mob = cow();
+    let mut collider = Collider::default();
+    mob.body.position[1] = 0.2;
+    let by_name = || crate::mob::tests::BY_NAME.with(std::cell::Cell::get);
+    let before = by_name();
+    for _ in 0..3 {
+        mob.walk.wanted = Some([5.5, 0.2, 0.5]);
+        mob.steer(&floor, false);
+        mob.walk(&floor, &mut collider, 0.08);
+    }
+    assert_eq!(by_name(), before);
+}
