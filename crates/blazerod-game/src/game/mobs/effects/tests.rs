@@ -8,6 +8,7 @@ use crate::entity_data::{EFFECT_PARTICLES, FLAGS, GLOWING, INVISIBLE};
 use crate::game::Out;
 use crate::game::entity_files::EntityJob;
 use crate::game::tests::{advance, game, join};
+use blazerod_data::synced::DAMAGE_TYPE;
 
 fn ready() -> (Game, i32, i32) {
     let mut game = game();
@@ -157,4 +158,16 @@ fn a_summoned_cow_has_the_effects_of_its_data_and_a_dead_one_takes_none() {
     let flags = format!("({FLAGS}, Byte({}))", GLOWING as i8);
     let packets = sent(&mut game, player);
     assert!(packets.contains(&flags), "{packets}");
+}
+
+#[test]
+fn a_cow_with_fire_resistance_is_not_burnt_but_still_poisoned() {
+    let (mut game, _, cow) = ready();
+    run(&mut game, "effect give @e[type=cow] fire_resistance 100");
+    let kind = |name| DAMAGE_TYPE.registry.id(name).unwrap();
+    for name in ["minecraft:in_fire", "minecraft:on_fire", "minecraft:lava"] {
+        assert!(!game.hurt_mob(cow, kind(name), 4.0, None), "{name}");
+    }
+    assert_eq!(health(&game, cow), 10.0);
+    assert!(game.hurt_mob(cow, kind("minecraft:magic"), 1.0, None));
 }

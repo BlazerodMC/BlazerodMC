@@ -21,7 +21,7 @@ mod walk;
 use std::ops::{Deref, DerefMut};
 
 use blazerod_data::synced::{COW_SOUND_VARIANT, COW_VARIANT, SyncedRegistry, TAGS};
-use blazerod_data::{Block, BlockState, EntityType, Fluid, SoundEvent};
+use blazerod_data::{Block, BlockState, EntityType, Fluid, MobEffect, SoundEvent};
 use blazerod_nbt::Compound;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::mth;
@@ -38,6 +38,8 @@ use crate::player::attribute as value_of;
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
 const GRAVITY: f64 = 0.08;
+/// The most gravity of one which falls slowly.
+const SLOW_FALL: f64 = 0.01;
 /// `getAirDrag` of the horizontal and of the vertical speed.
 const DRAG: [f32; 2] = [0.91, 0.98];
 /// `Fluid.getDrag`.
@@ -526,7 +528,16 @@ impl Mob {
             self.walk.forward = 0.0;
         }
         if !self.no_ai {
-            let gravity = if self.no_gravity { 0.0 } else { GRAVITY };
+            let mut gravity = if self.no_gravity { 0.0 } else { GRAVITY };
+            let held = |effect| self.effects.get(effect).is_some();
+            // `getEffectiveGravity`, then `aiStep`: neither lets a fall add up.
+            let slowed = held(MobEffect::SLOW_FALLING);
+            if slowed || held(MobEffect::LEVITATION) {
+                self.body.fall_distance = 0.0;
+            }
+            if slowed && self.velocity[1] <= 0.0 {
+                gravity = gravity.min(SLOW_FALL);
+            }
             let covered = if water > 0.0 || lava > 0.0 {
                 self.swim(world, collider, gravity, (water, lava))
             } else {
@@ -620,7 +631,11 @@ impl Mob {
         if self.horizontal_collision && climbable(state_at(world, cell(self.position)).block()) {
             y = 0.2;
         }
-        y -= gravity;
+        match self.effects.get(MobEffect::LEVITATION) {
+            // It tends to a speed upwards instead of falling.
+            Some(held) => y += (0.05 * (f64::from(held.amplifier) + 1.0) - y) * 0.2,
+            None => y -= gravity,
+        }
         let drag = |base: f32, friction: f32| f64::from(friction * (1.0 - (1.0 - base)));
         let level = drag(DRAG[0], friction);
         self.velocity = [x * level, y * drag(DRAG[1], 1.0), z * level];

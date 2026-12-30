@@ -145,3 +145,76 @@ fn a_swift_cow_walks_faster() {
     assert!(push(Some(MobEffect::SPEED)) > push(None));
     assert!(push(Some(MobEffect::SLOWNESS)) < push(None));
 }
+
+/// A cow which falls and drowns, unlike [`cow`].
+fn free(height: f64, effect: MobEffect, amplifier: u8) -> Mob {
+    let mut mob = Mob::new(&COW, 1, 2, [0.5, height, 0.5]);
+    mob.add_effect(effect, Instance::new(1000, amplifier));
+    mob
+}
+
+fn ticks(mob: &mut Mob, world: &impl BlockView, count: u32) {
+    let mut collider = Collider::default();
+    for _ in 0..count {
+        mob.tick(world, &mut collider, &[], -64);
+    }
+}
+
+#[test]
+fn levitation_lifts_and_slow_falling_holds_back_without_a_fall_adding_up() {
+    let mut mob = free(5.0, MobEffect::LEVITATION, 0);
+    ticks(&mut mob, &Air, 1);
+    assert_eq!(mob.velocity[1], 0.05 * 0.2 * f64::from(0.98_f32));
+    ticks(&mut mob, &Air, 40);
+    assert!(mob.position[1] > 5.0 && mob.fall_distance == 0.0);
+    // The stronger, the faster.
+    let mut strong = free(5.0, MobEffect::LEVITATION, 3);
+    ticks(&mut strong, &Air, 41);
+    assert!(strong.position[1] > mob.position[1]);
+
+    let mut mob = free(5.0, MobEffect::SLOW_FALLING, 0);
+    ticks(&mut mob, &Air, 1);
+    assert_eq!(mob.velocity[1], -0.01 * f64::from(0.98_f32));
+    ticks(&mut mob, &Air, 30);
+    // What is left is the fall of the last tick alone.
+    assert!(
+        mob.fall_distance <= -mob.velocity[1] * 1.1,
+        "{}",
+        mob.fall_distance
+    );
+    // Going up, gravity is whole.
+    mob.body.velocity[1] = 1.0;
+    ticks(&mut mob, &Air, 1);
+    assert_eq!(mob.velocity[1], (1.0 - 0.08) * f64::from(0.98_f32));
+}
+
+struct Water;
+
+impl BlockView for Water {
+    fn block_state(&self, _: i32, _: i32, _: i32) -> Option<blazerod_data::BlockState> {
+        Some(blazerod_data::Block::WATER.default_state())
+    }
+}
+
+#[test]
+fn water_breathing_keeps_the_air_and_the_nautilus_does_not_give_it_back() {
+    let air_after = |effects: &[MobEffect]| {
+        let mut mob = Mob::new(&COW, 1, 2, [0.5, 0.0, 0.5]);
+        (mob.no_ai, mob.no_gravity) = (true, true);
+        mob.air = 100;
+        for &effect in effects {
+            mob.add_effect(effect, Instance::new(1000, 0));
+        }
+        ticks(&mut mob, &Water, 3);
+        mob.air
+    };
+    assert_eq!(air_after(&[]), 97);
+    assert_eq!(air_after(&[MobEffect::WATER_BREATHING]), 112);
+    assert_eq!(air_after(&[MobEffect::CONDUIT_POWER]), 112);
+    assert_eq!(air_after(&[MobEffect::BREATH_OF_THE_NAUTILUS]), 100);
+    let both = [
+        MobEffect::BREATH_OF_THE_NAUTILUS,
+        MobEffect::WATER_BREATHING,
+    ];
+    assert_eq!(air_after(&both), 112);
+}
