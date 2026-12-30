@@ -44,6 +44,7 @@ mod rotate;
 mod selector;
 mod setblock;
 mod settings;
+mod sound;
 mod spawn;
 mod summon;
 mod teleport;
@@ -129,6 +130,8 @@ enum Action {
     Clone(clone::Copying),
     Enchant,
     Tellraw,
+    PlaySound(usize),
+    StopSound(Option<usize>),
     Title(title::Part),
     GameMode,
     GameRule(&'static str),
@@ -257,6 +260,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
         let alias = tree.literal(root, alias);
         tree.redirect(alias, msg, None);
     }
+    sound::register_play(&mut tree, root);
     random::register(&mut tree, root);
     rotate::register(&mut tree, root);
     let say = tree.literal(root, "say");
@@ -268,6 +272,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     tree.executes(seed, Action::Seed);
     setblock::register(&mut tree, root);
     spawn::register(&mut tree, root);
+    sound::register_stop(&mut tree, root);
     summon::register(&mut tree, root);
     teleport::register(&mut tree, root);
     title::register_tellraw(&mut tree, root);
@@ -622,6 +627,12 @@ impl Game {
             }
             Some(Action::Clone(how)) => {
                 self.clone_command(source, *how, &stage.arguments, output);
+            }
+            Some(Action::PlaySound(heard)) => {
+                self.play_sound_command(source, *heard, &stage.arguments, output);
+            }
+            Some(Action::StopSound(heard)) => {
+                self.stop_sound_command(source, *heard, &stage.arguments, output);
             }
             Some(Action::Tellraw) => self.tellraw_command(source, &stage.arguments, output),
             Some(Action::Title(part)) => {

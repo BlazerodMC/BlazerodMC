@@ -366,7 +366,7 @@ fn the_rain_puts_out_a_burning_player_who_is_under_it() {
         let hiss = i32::from(SoundEvent::ENTITY_GENERIC_EXTINGUISH_FIRE.id());
         let hissed = packets(&mut game, id)
             .iter()
-            .any(|p| matches!(p, Clientbound::Sound(s) if s.sound.0 - 1 == hiss));
+            .any(|p| matches!(p, Clientbound::Sound(s) if s.sound.registered().unwrap() == hiss));
         assert_eq!(hissed, out, "{biome} {roofed}");
     }
 }
