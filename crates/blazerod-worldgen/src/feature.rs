@@ -9,6 +9,7 @@
 //! places others holds them as [`Nested`] ones.
 
 mod bamboo;
+mod blob;
 mod coral;
 mod decorate;
 mod disk;
@@ -33,6 +34,7 @@ mod shape;
 pub(crate) use predicate::tag;
 pub(crate) use shape::{Shapes, Voxels};
 mod speleothem;
+mod spike;
 mod spring;
 mod stamp;
 mod state;
@@ -155,6 +157,8 @@ pub enum Kind {
     Freeze(Box<freeze::Freeze>),
     /// `disk`.
     Disk(Box<disk::Disk>),
+    BlockBlob(Box<blob::Blob>),
+    Spike(Box<spike::Spike>),
     /// `fallen_tree`.
     FallenTree(Box<tree::fallen::FallenTree>),
     /// One of the features which place other ones.
@@ -201,6 +205,8 @@ impl Kind {
             Self::Spring(spring) => spring.place(region, origin),
             Self::Freeze(freeze) => freeze.place(region, random, origin),
             Self::Disk(disk) => disk.place(region, random, origin),
+            Self::BlockBlob(blob) => blob.place(region, random, origin),
+            Self::Spike(spike) => spike.place(region, random, origin),
             Self::FallenTree(tree) => tree.place(region, random, origin),
             Self::RootSystem(roots) => roots.place(region, random, origin),
             Self::VegetationPatch(patch) => patch.place(region, random, origin),
@@ -242,6 +248,8 @@ impl Kind {
             Self::Spring(_) => spring::Spring::cost(),
             Self::Freeze(_) => freeze::Freeze::cost(),
             Self::Disk(disk) => disk.cost(),
+            Self::BlockBlob(blob) => blob.cost(),
+            Self::Spike(spike) => spike.cost(),
             Self::FallenTree(tree) => tree.cost(),
             Self::RootSystem(roots) => roots.cost(),
             Self::VegetationPatch(patch) => patch.cost(),
@@ -310,6 +318,10 @@ impl Kind {
             "minecraft:iceberg" => Self::Iceberg(ice::Iceberg::from_json(json, loader.sea_level)?),
             "minecraft:blue_ice" => Self::BlueIce(loader.sea_level),
             "minecraft:disk" => Self::Disk(Box::new(disk::Disk::from_json(json, loader)?)),
+            "minecraft:block_blob" => {
+                Self::BlockBlob(Box::new(blob::Blob::from_json(json, loader)?))
+            }
+            "minecraft:spike" => Self::Spike(Box::new(spike::Spike::from_json(json, loader)?)),
             "minecraft:fallen_tree" => match tree::fallen::FallenTree::from_json(json, loader)? {
                 Some(tree) => Self::FallenTree(Box::new(tree)),
                 None => Self::Unwritten("minecraft:fallen_tree"),
@@ -513,6 +525,29 @@ fn kind(json: &Value) -> Result<&str, LoadError> {
 
 fn offset_by(pos: [i32; 3], offset: [i32; 3]) -> [i32; 3] {
     [0, 1, 2].map(|a| pos[a].wrapping_add(offset[a]))
+}
+
+// How far [`walk_down`] has gone on this thread.
+#[cfg(test)]
+thread_local!(static STEPS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) });
+
+/// Goes down from `y` while `goes_on`, no further than `lowest`, and returns where it
+/// stops. Data may put `y` anywhere, and nothing is there far above the world: the way
+/// starts `above` blocks over it at most.
+fn walk_down(
+    level: &impl Level,
+    y: i32,
+    above: i32,
+    lowest: i32,
+    mut goes_on: impl FnMut(i32) -> bool,
+) -> i32 {
+    let mut y = y.min(level.max_y().saturating_add(above));
+    while y > lowest && goes_on(y) {
+        #[cfg(test)]
+        STEPS.set(STEPS.get() + 1);
+        y -= 1;
+    }
+    y
 }
 
 /// `markAboveForPostProcessing`: the two blocks over `pos`, up to the first of air.

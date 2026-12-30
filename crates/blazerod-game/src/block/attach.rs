@@ -74,6 +74,22 @@ pub(super) fn survives<V: BlockView>(
         }
         "AbstractCrystalClusterBlock" => held(facing()?.opposite(), FULL)?,
         "CarpetBlock" => !below.air(),
+        "CakeBlock" => below.legacy_solid(),
+        "CandleBlock" => held(Direction::Down, CENTER)?,
+        "HangingRootsBlock" => held(Direction::Up, FULL)?,
+        "SporeBlossomBlock" => {
+            let water = has_fluid_tag(world.state(pos)?.fluid(), "minecraft:water");
+            !water && held(Direction::Up, CENTER)?
+        }
+        // More of itself, or a full face by either of its shapes.
+        "HangingMossBlock" => {
+            let at = Direction::Up.from(pos);
+            let above = world.state(at)?;
+            let face = face_of(above.collision_shape(), above, at, Direction::Down);
+            above.block() == state.block()
+                || held(Direction::Up, FULL)?
+                || covers(&face, (0.0, 1.0), (0.0, 1.0))
+        }
         "SpeleothemBlock" => {
             let tip = speleothem::tip_direction(state).ok_or(Refusal::Unsupported)?;
             speleothem::holds(world, pos, state.block(), tip)?
