@@ -171,7 +171,7 @@ fn templates_are_placed_as_vanilla_places_them() {
             position: [x, y, z],
             ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
             own_random: false,
-            integrity: None,
+            processors: &[],
             archaeology: None,
             waterlogging: true,
         };
@@ -195,7 +195,7 @@ fn a_template_is_placed_whole_without_bounds() {
         position: [2, 100, 2],
         ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
         own_random: false,
-        integrity: None,
+        processors: &[],
         archaeology: None,
         waterlogging: true,
     };

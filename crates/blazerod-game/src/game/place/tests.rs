@@ -106,7 +106,7 @@ fn a_placed_block_is_counted_told_and_heard_by_the_others() {
     let [sound] = &sounds[..] else {
         panic!("one sound, not {sounds:?}");
     };
-    assert_eq!(sound.sound, VarInt(stone.event + 1));
+    assert_eq!(sound.sound.registered(), Some(stone.event));
     assert_eq!(sound.source, VarInt(4));
     assert_eq!((sound.x, sound.y, sound.z), (20, Y * 8 + 4, 4));
     assert_eq!((sound.volume, sound.pitch), (1.0, 0.8));
@@ -546,7 +546,7 @@ fn a_button_goes_down_for_its_time_then_comes_up_by_itself() {
         let heard = packets(&mut game, other)
             .into_iter()
             .filter_map(|p| match p {
-                Clientbound::Sound(sound) => Some(sound.sound.0),
+                Clientbound::Sound(sound) => Some(sound.sound.registered().unwrap() + 1),
                 _ => None,
             });
         assert_eq!(heard.collect::<Vec<_>>(), [released + 1], "{button}");
@@ -1580,7 +1580,7 @@ fn clicks(game: &mut Game, id: i32) -> Vec<(f32, f32)> {
     let click = i32::from(blazerod_data::SoundEvent::BLOCK_COMPARATOR_CLICK.id()) + 1;
     let sound = |out: Out| match out {
         Out::Packet(body) => match Clientbound::decode(&body) {
-            Ok(Clientbound::Sound(sound)) if sound.sound.0 == click => {
+            Ok(Clientbound::Sound(sound)) if sound.sound.registered() == Some(click - 1) => {
                 Some((sound.volume, sound.pitch))
             }
             _ => None,

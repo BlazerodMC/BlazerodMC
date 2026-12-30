@@ -142,7 +142,7 @@ impl Stamp {
             position: offset_by(origin, [dx, 0, dz]),
             ignored: &[],
             own_random: true,
-            integrity: None,
+            processors: &[],
             waterlogging: true,
             archaeology: self.loot.map(|(block, table)| Archaeology {
                 from: block,

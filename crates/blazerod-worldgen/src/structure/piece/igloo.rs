@@ -78,14 +78,14 @@ impl Igloo {
         [x, z] == [expected[0], expected[2]] && (deepest..=expected[1]).contains(&y)
     }
 
-    fn settings(&self, position: [i32; 3]) -> Settings {
+    fn settings(&self, position: [i32; 3]) -> Settings<'static> {
         Settings {
             mirror: Mirror::None,
             rotation: self.rotation,
             pivot: self.part.pivot,
             position,
             ignored: &[Block::STRUCTURE_BLOCK],
-            integrity: None,
+            processors: &[],
             archaeology: None,
             waterlogging: false,
             own_random: false,

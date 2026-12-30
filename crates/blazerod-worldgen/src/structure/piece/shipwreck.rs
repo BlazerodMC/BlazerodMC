@@ -88,7 +88,7 @@ impl Wreck {
             .find(|&known| known == name)
     }
 
-    fn settings(&self) -> Settings {
+    fn settings(&self) -> Settings<'static> {
         Settings {
             mirror: Mirror::None,
             rotation: self.rotation,
@@ -96,7 +96,7 @@ impl Wreck {
             position: self.position,
             ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
             own_random: false,
-            integrity: None,
+            processors: &[],
             archaeology: None,
             waterlogging: true,
         }

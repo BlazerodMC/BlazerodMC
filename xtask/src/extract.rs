@@ -74,6 +74,7 @@ fn datapack_entries(generated: &Path, extracted: &Path) -> Result {
         "worldgen/carver",
         "worldgen/feature",
         "worldgen/placed_feature",
+        "worldgen/processor_list",
         "worldgen/block_state_provider",
         "worldgen/structure",
         "worldgen/structure_set",

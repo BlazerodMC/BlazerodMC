@@ -113,7 +113,7 @@ fn told(game: &mut Game, id: i32) -> (Vec<(i16, i16)>, Vec<f32>) {
     let used = super::openers::sound("minecraft:block.enchantment_table.use").unwrap();
     let pitches = sent.iter().filter_map(|packet| match packet {
         Clientbound::Sound(sound) => {
-            assert_eq!(sound.sound, VarInt(used + 1));
+            assert_eq!(sound.sound.registered(), Some(used));
             assert_eq!((sound.source, sound.volume), (VarInt(4), 1.0));
             Some(sound.pitch)
         }
