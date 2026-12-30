@@ -246,13 +246,46 @@ fn what_the_codec_refuses_is_refused() {
         "flame{",
         "block{block_state:{id:'stone',properties:{a:[[[[[[[[[[1]]]]]]]]]]}}}",
     ] {
-        let told = run(&mut game, &format!("particle {text}"));
+        // Where the players stand: what is accepted is seen.
+        let told = run(&mut game, &format!("particle {text} 0 64 0"));
         assert_ne!(
             told,
             said("commands.particle.success", &["minecraft:flame"])
         );
         assert_eq!(seen(&mut game, id), [], "{text}: {told:?}");
     }
+    run(&mut game, "particle flame 0 64 0");
+    assert_eq!(seen(&mut game, id).len(), 1);
+}
+
+#[test]
+fn the_distance_is_from_the_middle_of_the_block_of_the_player() {
+    let (mut game, id, _) = two();
+    place(&mut game, id, [0.0, 64.0, 0.5]);
+    run(
+        &mut game,
+        "particle flame 32.2 64.5 0.5 0 0 0 0 1 normal p1",
+    );
+    assert_eq!(seen(&mut game, id).len(), 1);
+}
+
+#[test]
+fn the_other_operators_are_told() {
+    let (mut game, id, other) = two();
+    game.set_command_rules(crate::game::commands::CommandRules {
+        operators: [(1, 2), (2, 2)].into_iter().collect(),
+        ..Default::default()
+    });
+    game.take_out(other);
+    let line = Input::ChatCommand("particle flame 0 64 0".to_owned());
+    game.input(id, line).unwrap();
+    game.tick();
+    let outs = game.take_out(other);
+    let chats = outs.iter().filter(|out| match out {
+        Out::Packet(bytes) => matches!(Packet::decode(bytes), Ok(Packet::SystemChat(_))),
+        _ => false,
+    });
+    assert_eq!(chats.count(), 1);
 }
 
 #[test]
