@@ -1,19 +1,23 @@
 //! The block entities of the containers: created with their block, their items held as stacks
 //! beside the chunks once asked for, and written back before the chunk is written.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::HashMap,
+    sync::{Arc, OnceLock},
+};
 
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
 
 use super::{LoadedChunk, LoadedChunks, touch};
 use crate::block_entity;
 use crate::brewing::{self, Brewing};
+use crate::campfire::{self, Campfire};
 use crate::collision::BlockView;
 use crate::container;
 use crate::furnace::{Furnace, FurnaceKind, INPUT, Ticked};
-use crate::inventory::Slot;
+use crate::inventory::{Slot, Stack};
 use crate::player::number;
 use crate::sign;
 
@@ -32,6 +36,8 @@ pub(super) struct Container {
     brewing: Option<Box<Brewing>>,
     /// The wait of a hopper.
     hopper: Option<Hopper>,
+    /// The times of a campfire, whose four places are those of `slots`.
+    campfire: Option<Box<Campfire>>,
 }
 
 /// When a hopper may move items again.
@@ -48,6 +54,8 @@ pub(crate) struct Hopper {
 pub(crate) enum News {
     Furnace(Ticked),
     Brewing(brewing::Ticked),
+    /// What a campfire has cooked.
+    Campfire(Vec<Stack>),
 }
 
 impl Container {
@@ -72,6 +80,7 @@ impl Container {
                 ticked: 0,
             }
         });
+        let campfire = campfire::is_campfire(block).then(|| Box::new(Campfire::read(entity)));
         Some(Self {
             pos,
             slots,
@@ -80,6 +89,7 @@ impl Container {
             furnace,
             brewing,
             hopper,
+            campfire,
         })
     }
 }
@@ -161,7 +171,7 @@ pub(super) fn store(held: &mut Held, chunk: &mut Arc<LoadedChunk>) {
     let mut dirty: Vec<([i32; 3], &Container)> = Vec::new();
     for held in changed.drain(..).filter_map(|index| list[index].as_ref()) {
         let [x, y, z] = held.pos;
-        if container::kind(chunk.chunk.block(x, y, z).block()).is_some() {
+        if container::held_kind(chunk.chunk.block(x, y, z).block()).is_some() {
             dirty.push((held.pos, held));
         }
     }
@@ -173,7 +183,10 @@ pub(super) fn store(held: &mut Held, chunk: &mut Arc<LoadedChunk>) {
     let kinds: HashMap<[i32; 3], _> = dirty
         .iter()
         .filter_map(|&(pos @ [x, y, z], _)| {
-            Some((pos, container::kind(loaded.chunk.block(x, y, z).block())?))
+            Some((
+                pos,
+                container::held_kind(loaded.chunk.block(x, y, z).block())?,
+            ))
         })
         .collect();
     loaded.saved_mut().change_block_entities(
@@ -186,6 +199,9 @@ pub(super) fn store(held: &mut Held, chunk: &mut Arc<LoadedChunk>) {
             }
             if let Some(brewing) = &held.brewing {
                 brewing.write(entity);
+            }
+            if let Some(campfire) = &held.campfire {
+                campfire.write(entity);
             }
             if let Some(hopper) = &held.hopper {
                 entity.insert("TransferCooldown", Tag::Int(hopper.cooldown));
@@ -219,7 +235,42 @@ impl LoadedChunks {
     /// The slots of the container at `pos`: `None` for another block, an unloaded chunk, or a
     /// container whose loot table is not rolled.
     pub fn container(&mut self, pos: [i32; 3]) -> Option<&[Slot]> {
-        self.hold(pos).map(|held| &*held.slots)
+        let held = self.hold(pos).filter(|held| held.campfire.is_none());
+        held.map(|held| &*held.slots)
+    }
+
+    /// `placeFood`: puts one of `stack` on the campfire at `pos`. False if it takes none.
+    pub(crate) fn place_food(&mut self, pos: [i32; 3], stack: &Stack) -> bool {
+        if self.hold(pos).is_none() {
+            return false;
+        }
+        let Some(all) = self.containers.get_mut(&chunk_of(pos)) else {
+            return false;
+        };
+        let Some(held) = all.get_mut(pos) else {
+            return false;
+        };
+        let Some(campfire) = &mut held.campfire else {
+            return false;
+        };
+        if !campfire.place(&mut held.slots, stack) {
+            return false;
+        }
+        all.mark(pos);
+        self.show_items(pos);
+        true
+    }
+
+    /// `sendBlockUpdated` of a campfire: its entry says what lies on it, for those who see it
+    /// now and those who get the chunk later.
+    fn show_items(&mut self, pos: [i32; 3]) {
+        let chunk = chunk_of(pos);
+        self.changed_container(chunk);
+        self.sync_containers(chunk);
+        if let Some(Some((Ok(loaded), _))) = self.chunks.get_mut(&chunk) {
+            Arc::make_mut(loaded).frame = OnceLock::new();
+        }
+        self.block_changes.push(pos);
     }
 
     /// Puts `stack`, which is not what is there, in the slot `slot` of the container at `pos`,
@@ -234,7 +285,8 @@ impl LoadedChunks {
         let Some(held) = all.get_mut(pos) else {
             return false;
         };
-        if slot >= held.slots.len() {
+        // A campfire is not a container.
+        if held.campfire.is_some() || slot >= held.slots.len() {
             return false;
         }
         if let Some(furnace) = &mut held.furnace
@@ -267,7 +319,7 @@ impl LoadedChunks {
         let Some(held) = all.get_mut(pos) else {
             return false;
         };
-        if held.slots.len() != slots.len() {
+        if held.campfire.is_some() || held.slots.len() != slots.len() {
             return false;
         }
         // An entry which cannot be read may hold a NaN: it is the same if it is not another.
@@ -370,7 +422,7 @@ impl LoadedChunks {
             let block = (min..min + height)
                 .contains(&y)
                 .then(|| loaded.chunk.block(x, y, z).block())?;
-            let kind = container::kind(block)?;
+            let kind = container::held_kind(block)?;
             let entity = loaded.saved().and_then(|saved| saved.block_entity(x, y, z));
             let container = match entity {
                 Some(entity) => Container::read(pos, block, entity)?,
@@ -428,6 +480,7 @@ impl LoadedChunks {
         let mut news = Vec::new();
         let mut changed = Vec::new();
         let mut filled = Vec::new();
+        let mut served = Vec::new();
         for &chunk in self.tickers.iter().filter(|&&chunk| ticking(chunk)) {
             let (Some(held), Some(Some((Ok(loaded), _)))) =
                 (self.containers.get_mut(&chunk), self.chunks.get(&chunk))
@@ -440,7 +493,24 @@ impl LoadedChunks {
                     continue;
                 };
                 let [x, y, z] = held.pos;
-                if let Some(furnace) = &mut held.furnace {
+                if let Some(campfire) = &mut held.campfire {
+                    let state = loaded.chunk.block(x, y, z);
+                    if !campfire::is_campfire(state.block()) {
+                        continue;
+                    }
+                    let (counted, done) = if state.get(properties::LIT) == Some(true) {
+                        campfire.cook(&mut held.slots)
+                    } else {
+                        (campfire.cool(), Vec::new())
+                    };
+                    if counted {
+                        held.mark(index, marked);
+                    }
+                    if !done.is_empty() {
+                        served.push(held.pos);
+                        news.push((held.pos, News::Campfire(done)));
+                    }
+                } else if let Some(furnace) = &mut held.furnace {
                     let kind = FurnaceKind::of(loaded.chunk.block(x, y, z).block());
                     let (Some(kind), Ok(slots)) = (kind, (&mut *held.slots).try_into()) else {
                         continue;
@@ -482,6 +552,9 @@ impl LoadedChunks {
         }
         for pos in filled {
             self.contents_changed(pos);
+        }
+        for pos in served {
+            self.show_items(pos);
         }
         news
     }
