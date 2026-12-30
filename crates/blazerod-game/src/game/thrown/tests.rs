@@ -1,5 +1,6 @@
 use crate::mob::Mob;
 use blazerod_data::{EntityType, Item, SoundEvent};
+use blazerod_worldgen::random::LegacyRandom;
 
 use super::*;
 use crate::game::breaking::tests::hold;
@@ -669,4 +670,53 @@ fn outside_the_border_things_fly_on() {
     game.run_console(&line, true);
     run(&mut game, 2);
     assert!(game.thrown().iter().next().unwrap().position[0] > 9.5);
+}
+
+/// From the bottle to the orbs: thrown high and slow, it falls faster than a snowball, and gives
+/// from 3 to 11 points where it breaks.
+#[test]
+fn a_bottle_of_experience_breaks_into_orbs() {
+    let mut seen = std::collections::BTreeSet::new();
+    for seed in 0..60 {
+        let (mut game, id) = thrower(GameType::Survival, "minecraft:experience_bottle", 2, 45.0);
+        game.entities.random = LegacyRandom::new(seed);
+        throw(&mut game, id, false);
+        assert_eq!(held(&mut game, id), 1);
+        let one = game.thrown().iter().next().unwrap();
+        assert_eq!(one.kind, EntityType::EXPERIENCE_BOTTLE);
+        let [_, y, z] = one.velocity;
+        // 0.7 along the look, raised by 20 degrees only in height.
+        assert!(
+            (y + 0.359).abs() < 0.02 && (z - 0.601).abs() < 0.02,
+            "{y} {z}"
+        );
+        assert!((one.next_movement()[1] - (y - 0.07) * f64::from(0.99_f32)).abs() < 1e-9);
+        let sound = i32::from(SoundEvent::ENTITY_EXPERIENCE_BOTTLE_THROW.id());
+        let mut sent = packets(&mut game, id);
+        assert!(sent.iter().any(|packet| matches!(
+            packet,
+            Clientbound::Sound(heard) if heard.sound.0 - 1 == sound
+        )));
+        // Looked at as it breaks, before somebody can pick an orb up.
+        for _ in 0..20 {
+            if game.thrown().is_empty() {
+                break;
+            }
+            run(&mut game, 1);
+        }
+        assert!(game.thrown().is_empty());
+        sent = packets(&mut game, id);
+        let events: Vec<(i32, i32)> = sent
+            .iter()
+            .filter_map(|packet| match packet {
+                Clientbound::LevelEvent(event) => Some((event.event, event.data)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(events, [(2002, -13_083_194), (1053, 0)]);
+        let orbs: i32 = game.orbs().iter().map(|orb| orb.value * orb.count).sum();
+        assert!((3..=11).contains(&orbs), "{orbs}");
+        seen.insert(orbs);
+    }
+    assert!(seen.contains(&3) && seen.contains(&11), "{seen:?}");
 }
