@@ -132,6 +132,9 @@ pub fn run(
         players.close();
     }
     drop(network);
+    // Before RCON is joined: a client which waits for a search only stops once its way to
+    // be answered is gone.
+    drop(locating);
     drop(rcon);
     drop(query);
     Ok(shutdown.status())

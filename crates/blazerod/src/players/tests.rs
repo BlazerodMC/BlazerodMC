@@ -171,6 +171,18 @@ fn a_search_of_locate_is_answered_by_its_thread() {
         "{:?}",
         answer.lines
     );
+    // A flat world has its one biome, and no other.
+    players.run_console("locate biome desert", true);
+    let answer = loop {
+        if let Some(answer) = players.located().pop() {
+            break answer;
+        }
+        assert!(std::time::Instant::now() < deadline, "no answer");
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    let asked = "minecraft:desert";
+    let none = blazerod_text::english_message("commands.locate.biome.not_found", &[asked]);
+    assert!(answer.lines[0].contains(&none), "{:?}", answer.lines);
     players.close();
     std::fs::remove_dir_all(path).unwrap();
 }

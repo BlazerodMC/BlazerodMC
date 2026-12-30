@@ -1,7 +1,8 @@
 //! End to end: the server runs in a child process, this test binary started again,
 //! so that the tick can be made to hang or panic.
 
-use std::io::Write;
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::thread::sleep;
@@ -46,6 +47,7 @@ fn child() {
             "slow" => sleep(Duration::from_secs(1)),
             "lagging" => sleep(Duration::from_millis(200)),
             "hang" => sleep(Duration::from_secs(3600)),
+            "slower" => sleep(Duration::from_secs(3)),
             "panic" if ticks == 3 => panic!("boom"),
             "thread-panic" if ticks == 1 => {
                 let other = std::thread::Builder::new().name("Worker".to_owned());
@@ -83,6 +85,87 @@ fn spawn(dir: &Path, mode: &str, settings: &str) -> Child {
         .unwrap()
 }
 
+/// Waits for the child to end, and fails instead of hanging.
+fn wait_for(child: &mut Child, mode: &str, started: Instant) {
+    while child.try_wait().unwrap().is_none() {
+        if started.elapsed() > Duration::from_secs(40) {
+            child.kill().unwrap();
+            panic!("{mode}: server did not stop");
+        }
+        sleep(Duration::from_millis(10));
+    }
+}
+
+/// A child with RCON on a port which was free, and a client of it which has logged in.
+fn serve_rcon(mode: &str, name: &str) -> (PathBuf, Child, TcpStream) {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    drop(listener);
+    let dir: PathBuf = crate::test_dir(name);
+    let settings = format!(
+        "level-type=flat\nmax-tick-time=0\nenable-rcon=true\nrcon.password=x\nrcon.port={port}"
+    );
+    let child = spawn(&dir, mode, &settings);
+    let started = Instant::now();
+    let mut stream = loop {
+        if let Ok(stream) = TcpStream::connect(("127.0.0.1", port)) {
+            break stream;
+        }
+        assert!(started.elapsed() < Duration::from_secs(30), "no RCON");
+        sleep(Duration::from_millis(50));
+    };
+    stream
+        .set_read_timeout(Some(Duration::from_secs(30)))
+        .unwrap();
+    send_rcon(&mut stream, 3, "x");
+    read_rcon(&mut stream);
+    (dir, child, stream)
+}
+
+fn send_rcon(stream: &mut TcpStream, kind: i32, body: &str) {
+    let mut packet = Vec::new();
+    for number in [body.len() as i32 + 10, 1, kind] {
+        packet.extend(number.to_le_bytes());
+    }
+    packet.extend(body.as_bytes());
+    packet.extend([0, 0]);
+    stream.write_all(&packet).unwrap();
+}
+
+fn read_rcon(stream: &mut TcpStream) -> String {
+    let mut length = [0; 4];
+    stream.read_exact(&mut length).unwrap();
+    let mut rest = vec![0; i32::from_le_bytes(length) as usize];
+    stream.read_exact(&mut rest).unwrap();
+    String::from_utf8_lossy(&rest[8..rest.len() - 2]).into_owned()
+}
+
+/// The answer of `/locate` comes after the command: the client which asked waits for it.
+#[test]
+fn a_search_of_rcon_is_answered_once_it_is_over() {
+    let (dir, mut child, mut stream) = serve_rcon("idle", "server-rcon-locate");
+    send_rcon(&mut stream, 2, "locate biome plains");
+    let answer = read_rcon(&mut stream);
+    assert!(answer.contains("minecraft:plains"), "{answer:?}");
+    let mut stdin = child.stdin.take().unwrap();
+    stdin.write_all(b"stop\n").unwrap();
+    wait_for(&mut child, "idle", Instant::now());
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// The command and `stop` arrive within one tick: the search is still to be made when the
+/// server stops, and must not hold it.
+#[test]
+fn a_stop_during_a_search_of_rcon_is_not_held_by_it() {
+    let (dir, mut child, mut stream) = serve_rcon("slower", "server-rcon-stop");
+    send_rcon(&mut stream, 2, "locate biome plains");
+    sleep(Duration::from_millis(100));
+    let mut stdin = child.stdin.take().unwrap();
+    stdin.write_all(b"stop\n").unwrap();
+    wait_for(&mut child, "slower", Instant::now());
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 /// Runs the child, types `input` after `wait`, and fails instead of hanging.
 fn serve(mode: &str, settings: &str, wait: Duration, input: &str) -> Outcome {
     let dir: PathBuf = crate::test_dir(&format!("server-{mode}-{}", settings.len()));
@@ -94,13 +177,7 @@ fn serve(mode: &str, settings: &str, wait: Duration, input: &str) -> Outcome {
         assert!(child.try_wait().unwrap().is_none(), "exited before input");
         stdin.write_all(input.as_bytes()).unwrap();
     }
-    while child.try_wait().unwrap().is_none() {
-        if started.elapsed() > Duration::from_secs(40) {
-            child.kill().unwrap();
-            panic!("{mode}: server did not stop");
-        }
-        sleep(Duration::from_millis(10));
-    }
+    wait_for(&mut child, mode, started);
     let elapsed = started.elapsed();
     let output = child.wait_with_output().unwrap();
     let report = std::fs::read_dir(dir.join("crash-reports"))

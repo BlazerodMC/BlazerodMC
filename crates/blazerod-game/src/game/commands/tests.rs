@@ -1460,15 +1460,19 @@ fn locate_leaves_the_search_and_answers_once_it_is_over() {
     assert_eq!((job.origin, &job.biomes), (spawn, &vec![plains]));
     assert_eq!(output.later, Some(job.request));
     let [x, y, z] = spawn;
-    let answer = game.located(job.request, Some(([x + 3, y + 4, z], plains)));
+    let answer = game.located(job.request, Some(([x + 2, y + 3, z + 6], plains)));
     let coordinates = english_message(
         "chat.coordinates",
-        &[&(x + 3).to_string(), &(y + 4).to_string(), &z.to_string()],
+        &[
+            &(x + 2).to_string(),
+            &(y + 3).to_string(),
+            &(z + 6).to_string(),
+        ],
     );
     let square = english_message("chat.square_brackets", &[&coordinates]);
     let said = english_message(
         "commands.locate.biome.success",
-        &["minecraft:plains", &square, "5"],
+        &["minecraft:plains", &square, "7"],
     );
     assert_eq!(answer.lines, [format!("System chat: {said}")]);
     assert_eq!((answer.later, answer.reply), (output.later, None));

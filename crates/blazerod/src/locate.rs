@@ -2,6 +2,7 @@
 //! does not have. One at a time, in the order asked.
 
 use std::io;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc;
 use std::thread;
 
@@ -25,7 +26,9 @@ impl Locator {
             .spawn(move || {
                 for job in asked {
                     let started = std::time::Instant::now();
-                    let result = search(&job);
+                    // A search which panics is reported and answers nothing found: what waits
+                    // for it must be let go.
+                    let result = catch_unwind(AssertUnwindSafe(|| search(&job))).unwrap_or(None);
                     let taken = started.elapsed().as_millis();
                     log::info!("Locating a biome took {taken} ms");
                     if answer.send((job.request, result)).is_err() {
@@ -37,13 +40,38 @@ impl Locator {
     }
 
     pub fn ask(&self, job: LocateJob) {
-        // The thread only ends with a search which panics: the command then stays
-        // unanswered, as the panic is already reported.
+        // The thread only ends once the `Locator` is dropped.
         let _ = self.jobs.send(job);
     }
 
     /// The searches which are over.
     pub fn found(&self) -> impl Iterator<Item = (u64, Found)> {
         self.found.try_iter()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+
+    #[test]
+    fn a_search_which_panics_is_answered_and_the_next_one_made() {
+        let locator = Locator::start(|job| {
+            assert!(job.request != 1, "no search");
+            Some(([1, 2, 3], 4))
+        })
+        .unwrap();
+        for request in [1, 2] {
+            locator.ask(LocateJob {
+                request,
+                origin: [0; 3],
+                biomes: Vec::new(),
+            });
+        }
+        let next = || locator.found.recv_timeout(Duration::from_secs(30)).unwrap();
+        assert_eq!(next(), (1, None));
+        assert_eq!(next(), (2, Some(([1, 2, 3], 4))));
     }
 }

@@ -343,14 +343,14 @@ fn spiral(radius: i32) -> impl Iterator<Item = [i32; 2]> {
 }
 
 /// `Mth.outFromOrigin`: `origin`, clamped to the bounds, then the heights `step` apart
-/// below and above it in turn.
+/// above and below it in turn.
 pub(crate) fn out_from(origin: i32, min: i32, max: i32, step: i32) -> Vec<i32> {
     let origin = origin.clamp(min, max);
     let mut found = vec![origin];
     let mut distance = step;
     while origin - distance >= min || origin + distance <= max {
         found.extend(
-            [origin - distance, origin + distance]
+            [origin + distance, origin - distance]
                 .into_iter()
                 .filter(|y| (min..=max).contains(y)),
         );
@@ -380,7 +380,7 @@ mod tests {
         ];
         assert_eq!(square, vanilla);
         assert_eq!(spiral(200).count(), 401 * 401);
-        assert_eq!(out_from(70, -63, 320, 64), [70, 6, 134, -58, 198, 262]);
+        assert_eq!(out_from(70, -63, 320, 64), [70, 134, 6, 198, -58, 262]);
         assert_eq!(out_from(900, -63, 320, 64), [320, 256, 192, 128, 64, 0]);
     }
 }
