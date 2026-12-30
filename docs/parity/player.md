@@ -206,7 +206,7 @@
 | PLR-0202 | Crowding: damage beyond maxEntityCramming | world/entity/LivingEntity.java pushEntities | #108 | todo | | |
 | PLR-0203 | Elytra: flight conditions, wear every 20 ticks | world/entity/LivingEntity.java updateFallFlying | #108 | todo | | |
 | PLR-0204 | Elytra: collision damage against a wall | world/entity/LivingEntity.java handleFallFlyingCollisions | #108 | todo | | |
-| PLR-0205 | Spin attack (riptide): collision with entities and stop against a wall | world/entity/LivingEntity.java checkAutoSpinAttack | #108 | todo | | |
+| PLR-0205 | Spin attack (riptide): collision with entities and stop against a wall | world/entity/LivingEntity.java checkAutoSpinAttack | #108 | wip | | `game::arrows::tests::a_spin_attack_strikes_the_first_it_meets` |
 | PLR-0206 | Effects: addition, merging, removal, attribute modifiers, resync every 600 ticks | world/entity/LivingEntity.java tickEffects | #108 | todo | | |
 | PLR-0207 | Effect immunities per entity type | world/entity/LivingEntity.java canBeAffected | #108 | todo | | |
 | PLR-0208 | Effect particles, synced invisibility and glowing | world/entity/LivingEntity.java updateDirtyEffects | #108 | todo | | |

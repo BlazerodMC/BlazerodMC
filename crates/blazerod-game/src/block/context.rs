@@ -4,7 +4,7 @@ use std::ops::{Deref, RangeInclusive};
 
 use blazerod_data::{Aabb, Block, BlockState, Fluid, properties, synced};
 
-use super::{Direction, Refusal, Use, redstone};
+use super::{Direction, Refusal, Use, multiface, redstone};
 use crate::collision::{BlockView, EPSILON, offset};
 use blazerod_worldgen::mth::{cos, sin};
 
@@ -262,7 +262,7 @@ impl<'a, V: BlockView> Context<'a, V> {
                 }
                 layers => layers == Some(1),
             }),
-            "MultifaceBlock" => unstacked(true),
+            "MultifaceBlock" => Ok(!own || multiface::vacant(state)?),
             "ScaffoldingBlock" => unstacked(false),
             "PitcherCropBlock" => Ok(false),
             // Vanilla also keeps the head's item out, which only matters for a replaceable body.

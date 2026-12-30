@@ -13,6 +13,7 @@ use crate::collision::BlockView;
 use crate::game::movement::tests::world;
 use crate::game::{Game, Input};
 use crate::world_change::UPDATE_KNOWN_SHAPE;
+use blazerod_worldgen::random::LegacyRandom;
 
 /// The cell aimed at, as in the file.
 const AIMED: [i32; 3] = [2, -58, 0];
@@ -21,9 +22,8 @@ const AIMED: [i32; 3] = [2, -58, 0];
 /// which is written takes its names out, and a new refusal fails the test.
 const REFUSED: &[(&str, &str)] = &[
     (
-        "plants which grow, hang, climb or float are not written",
-        "kelp lily_pad frogspawn twisting_vines weeping_vines glow_berries big_dripleaf \
-         glow_lichen sculk_vein resin_clump pale_moss_carpet shelf_mushroom",
+        "leaves on water and mossy carpets are not written",
+        "lily_pad frogspawn big_dripleaf pale_moss_carpet",
     ),
     (
         "corals do not die",
@@ -136,6 +136,8 @@ impl Case<'_> {
             sequence: 1,
             offhand: false,
         };
+        // The level of the extractor draws from a new random of seed 0 at each call.
+        game.loot.level = LegacyRandom::new(0);
         game.input(id, input).unwrap();
         game.take_out(id);
 
