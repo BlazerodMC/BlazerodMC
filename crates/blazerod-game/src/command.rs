@@ -4,6 +4,7 @@
 //! The line is read in UTF-16 units: positions and slices are Java's.
 
 mod argument;
+mod block;
 mod item;
 mod parse;
 mod reader;
@@ -13,6 +14,7 @@ mod tree;
 mod usage;
 
 pub use argument::{ArgumentType, Offer, Value, Vec2, Vec3};
+pub use block::BlockInput;
 pub use item::ItemInput;
 pub use parse::{Parsed, Stage};
 pub use reader::SyntaxError;

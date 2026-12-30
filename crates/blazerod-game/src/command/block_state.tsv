@@ -1,0 +1,79 @@
+state	stone	ok	5	1	
+state	minecraft:stone	ok	15	1	
+state	stone_slab	ok	10	16077	
+state	oak_stairs[facing=east,half=top]	ok	32	5524	facing half
+state	oak_stairs[ facing = east , half = top ]	ok	40	5524	facing half
+state	oak_stairs[facing=east,]	ok	24	5534	facing
+state	oak_stairs[]	ok	12	5474	
+state	stone[]	ok	7	1	
+state	oak_log[axis="x"]	ok	17	139	axis
+state	oak_log['axis'='z']	ok	19	141	axis
+state	wheat[age=007]	ok	14	6874	age
+state	wheat[age=+3]	ok	13	6870	age
+state	wheat[age=-1]	err	10	argument.block.property.invalid	minecraft:wheat	-1	age
+state	wheat[age=8]	err	10	argument.block.property.invalid	minecraft:wheat	8	age
+state	wheat[age=a]	err	10	argument.block.property.invalid	minecraft:wheat	a	age
+state	oak_slab[type=double,waterlogged=true]	ok	38	16006	type waterlogged
+state	chest	ok	5	5544	
+state	chest[facing=north]	ok	19	5544	facing
+state	redstone_wire[power=15,north=side]	ok	34	6718	north power
+state	stone[facing=north]	err	6	argument.block.property.unknown	minecraft:stone	facing
+state	oak_stairs[facing=up]	err	18	argument.block.property.invalid	minecraft:oak_stairs	up	facing
+state	oak_stairs[color=red]	err	11	argument.block.property.unknown	minecraft:oak_stairs	color
+state	oak_stairs[facing]	err	17	argument.block.property.novalue	facing	minecraft:oak_stairs
+state	oak_stairs[facing east]	err	18	argument.block.property.novalue	facing	minecraft:oak_stairs
+state	oak_stairs[facing=east half=top]	err	23	argument.block.property.unclosed
+state	oak_stairs[facing=east	err	22	argument.block.property.unclosed
+state	oak_stairs[facing=east,	err	23	argument.block.property.unclosed
+state	oak_stairs[	err	11	argument.block.property.unclosed
+state	oak_stairs[facing=east,facing=west]	err	23	argument.block.property.duplicate	facing	minecraft:oak_stairs
+state	oak_stairs[facing=]	err	18	argument.block.property.invalid	minecraft:oak_stairs		facing
+state	oak_stairs[=x]	err	11	argument.block.property.unknown	minecraft:oak_stairs	
+state	oak_stairs[facing=east]x	ok	23	5534	facing
+state	oak_stairs[facing=east] x	ok	23	5534	facing
+state	oak_log[axis="x]	err	16	parsing.quote.expected.end
+state	oak_log[axis=TRUE]	err	13	argument.block.property.invalid	minecraft:oak_log	TRUE	axis
+state	lever[powered=True]	err	14	argument.block.property.invalid	minecraft:lever	True	powered
+state	nothing	err	0	argument.block.id.invalid	minecraft:nothing
+state	foo:stone	err	0	argument.block.id.invalid	foo:stone
+state	Stone	err	0	argument.block.id.invalid	minecraft:
+state		err	0	argument.block.id.invalid	minecraft:
+state	stone x	ok	5	1	
+state	#slabs	err	0	argument.block.tag.disallowed
+state	#minecraft:nothing	err	0	argument.block.tag.disallowed
+state	a:b:c	err	0	argument.id.invalid
+state	oak_stairs[facing=east,waterlogged=false,shape=straight,half=bottom]	ok	68	5534	facing half shape waterlogged
+state	water[level=15]	ok	15	104	level
+state	snow[layers=8]	ok	14	8596	layers
+state-suggest		0	#1311 minecraft:acacia_button minecraft:zombie_wall_head
+state-suggest	s	0	#490 minecraft:acacia_hanging_sign minecraft:yellow_wool_stairs
+state-suggest	sto	0	#28 minecraft:chiseled_stone_bricks minecraft:stonecutter
+state-suggest	minecraft:oak_	0	minecraft:oak_button minecraft:oak_door minecraft:oak_fence minecraft:oak_fence_gate minecraft:oak_hanging_sign minecraft:oak_leaves minecraft:oak_log minecraft:oak_planks minecraft:oak_pressure_plate minecraft:oak_sapling minecraft:oak_shelf minecraft:oak_sign minecraft:oak_slab minecraft:oak_stairs minecraft:oak_trapdoor minecraft:oak_wall_hanging_sign minecraft:oak_wall_sign minecraft:oak_wood
+state-suggest	mine	0	#1311 minecraft:acacia_button minecraft:zombie_wall_head
+state-suggest	oak_stairs	10	[
+state-suggest	stone	0	
+state-suggest	chest	5	[ {
+state-suggest	oak_stairs[	11	] facing= half= shape= waterlogged=
+state-suggest	oak_stairs[f	11	facing=
+state-suggest	oak_stairs[facing	17	=
+state-suggest	oak_stairs[facing=	18	east north south west
+state-suggest	oak_stairs[facing=e	18	east north south west
+state-suggest	oak_stairs[facing=east	22	, ]
+state-suggest	oak_stairs[facing=east,	23	half= shape= waterlogged=
+state-suggest	oak_stairs[facing=east,h	23	half=
+state-suggest	oak_stairs[facing=east]	0	
+state-suggest	oak_stairs[x	0	
+state-suggest	oak_stairs[F	11	facing=
+state-suggest	wheat[age=	10	0 1 2 3 4 5 6 7
+state-suggest	wheat[age=3	11	]
+state-suggest	snow[layers=	12	1 2 3 4 5 6 7 8
+state-suggest	redstone_wire[power=	20	0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+state-suggest	oak_stairs[facing=east,half=top,shape=straight,waterlogged=true	63	]
+state-suggest	oak_stairs[facing=east,half=top,shape=straight,waterlogged=true,	0	
+state-suggest	stone[	6	]
+state-suggest	#	0	
+state-suggest	nothing	0	
+state-suggest	nothing[	0	
+state-suggest	oak_stairs[facing=east,half=top,	32	shape= waterlogged=
+state-suggest	lever[powered=	14	false true
+state-suggest	water[level=	12	0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
