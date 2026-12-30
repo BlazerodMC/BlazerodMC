@@ -200,3 +200,20 @@ fn a_copied_area_keeps_the_delays_priorities_and_order_of_its_ticks() {
         "{order:?}"
     );
 }
+
+thread_local! {
+    /// How many ticks a copy has looked at.
+    pub(super) static LOOKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[test]
+fn a_copy_only_looks_at_the_ticks_of_the_chunks_of_the_box() {
+    let mut ticks = LevelTicks::default();
+    for x in 0..1000 {
+        let at = ChunkPos { x, z: 0 };
+        ticks.schedule(at, [x * 16, 0, 0], Block::STONE, 1, NORMAL_PRIORITY);
+    }
+    LOOKED.with(|looked| looked.set(0));
+    ticks.copy_area([0, 0, 0], [31, 0, 15], [0, 1, 0], |_| true);
+    assert_eq!(LOOKED.with(std::cell::Cell::get), 2);
+}

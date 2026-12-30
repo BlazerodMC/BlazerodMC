@@ -366,3 +366,36 @@ fn a_box_which_runs_into_an_unloaded_chunk_is_refused() {
     assert_eq!(run(&mut game, &line), said("argument.pos.unloaded", &[]));
     assert!(state(&game, [edge, Y, 0]).air());
 }
+
+#[test]
+fn the_neighbours_of_the_emptied_box_are_told_by_move() {
+    let mut game = flat();
+    lines(
+        &mut game,
+        &["setblock 2 -60 2 stone", "setblock 2 -59 2 torch"],
+    );
+    let line = "clone 2 -60 2 2 -60 2 10 -60 2 replace move";
+    assert_eq!(run(&mut game, line), cloned(1));
+    assert!(state(&game, [2, Y + 1, 2]).air());
+}
+
+#[test]
+fn a_copied_furnace_works() {
+    let mut game = flat();
+    let furnace = Block::FURNACE.default_state();
+    game.chunks.change_block([2, Y, 2], furnace, UPDATE_ALL);
+    let mut slots = vec![Slot::Empty; 3];
+    for (at, item) in ["minecraft:raw_iron", "minecraft:coal"].iter().enumerate() {
+        let item = Item::from_name(item).unwrap();
+        slots[at] = Slot::Stack(crate::crafting::stack(item, 1, None));
+    }
+    assert!(game.chunks.set_container([2, Y, 2], &slots));
+    assert_eq!(run(&mut game, "clone 2 -60 2 2 -60 2 8 -60 2"), cloned(1));
+    for _ in 0..3 {
+        game.tick();
+    }
+    let lit = state(&game, [8, Y, 2])
+        .properties()
+        .any(|property| property == ("lit", "true"));
+    assert!(lit);
+}

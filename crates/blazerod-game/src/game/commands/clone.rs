@@ -231,6 +231,10 @@ impl Game {
                 }
                 self.chunks.restore_block_entity(block.pos, entity);
             }
+            // Vanilla writes the state again, which the writes since may have changed.
+            if block.state.block_entity() {
+                self.chunks.change_block(block.pos, block.state, flags);
+            }
         }
         if !how.strict {
             for block in copied.iter().rev() {

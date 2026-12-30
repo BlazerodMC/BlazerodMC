@@ -203,7 +203,8 @@ impl<T: Ticking> LevelTicks<T> {
     /// `copyAreaFrom`: each tick waiting in the box from `low` to `high` is scheduled again
     /// `offset` further, at the same time and priority and in the same order among
     /// themselves, in the chunks which are `loaded`. A position which already waits for that
-    /// kind keeps its tick. The chunks which got one are returned.
+    /// kind keeps its tick. The chunks which got one are returned. Only the chunks of the box
+    /// are looked at, which is to be in loaded ones.
     pub fn copy_area(
         &mut self,
         low: [i32; 3],
@@ -211,9 +212,15 @@ impl<T: Ticking> LevelTicks<T> {
         offset: [i32; 3],
         loaded: impl Fn(ChunkPos) -> bool,
     ) -> Vec<ChunkPos> {
-        let inside = |pos: [i32; 3]| (0..3).all(|a| (low[a]..=high[a]).contains(&pos[a]));
+        let inside = |pos: [i32; 3]| {
+            #[cfg(test)]
+            tests::LOOKED.with(|looked| looked.set(looked.get() + 1));
+            (0..3).all(|a| (low[a]..=high[a]).contains(&pos[a]))
+        };
         let mut found = Vec::new();
-        for chunk in self.chunks.values() {
+        let of_the_box = (low[2] >> 4..=high[2] >> 4)
+            .flat_map(|z| (low[0] >> 4..=high[0] >> 4).map(move |x| ChunkPos { x, z }));
+        for chunk in of_the_box.filter_map(|at| self.chunks.get(&at)) {
             let queued = chunk.queue.iter().map(|tick| tick.0);
             found.extend(queued.filter(|tick| inside(tick.pos)));
             // Those of a file which have not started keep their delay whole.
