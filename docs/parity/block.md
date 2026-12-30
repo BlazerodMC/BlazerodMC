@@ -28,7 +28,7 @@
 | BLK-0024 | Block `BonemealableFeaturePlacerBlock`: moss_block, pale_moss_block | world/level/block/BonemealableFeaturePlacerBlock.java | #56 | todo | | |
 | BLK-0025 | Block `BrewingStandBlock`: brewing_stand | world/level/block/BrewingStandBlock.java | #56 | done | #813 | `game::furnaces::brewing_tests::a_stand_brews_where_it_stands_and_shows_its_bottles` |
 | BLK-0026 | Block `BrittleIceBlock`: brittle_ice | world/level/block/BrittleIceBlock.java | #56 | todo | | |
-| BLK-0027 | Block `BrushableBlock`: suspicious_sand, suspicious_gravel | world/level/block/BrushableBlock.java | #56 | todo | | |
+| BLK-0027 | Block `BrushableBlock`: suspicious_sand, suspicious_gravel | world/level/block/BrushableBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: does not fall, cannot be brushed) |
 | BLK-0028 | Block `BubbleColumnBlock`: bubble_column | world/level/block/BubbleColumnBlock.java | #56 | wip |  | `post_processing::tests::a_column_rises_when_water_comes_and_falls_with_its_floor` (missing: does not drag creatures or items) |
 | BLK-0029 | Block `BuddingAmethystBlock`: budding_amethyst | world/level/block/BuddingAmethystBlock.java | #56 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: no chime when a projectile hits it) |
 | BLK-0030 | Block `BushBlock`: bush, red_shrub | world/level/block/BushBlock.java | #56 | done | #527 | plants_hold_and_break_as_vanilla_says |
