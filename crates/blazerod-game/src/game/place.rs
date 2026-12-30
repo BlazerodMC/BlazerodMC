@@ -49,7 +49,7 @@ fn lets_through(clicked: BlockState) -> bool {
     matches!(
         clicked.block().interaction(),
         // Opening it is answered before.
-        "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "GrindstoneBlock" | "FenceBlock" | "PumpkinBlock"
+        "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "GrindstoneBlock" | "AnvilBlock" | "FenceBlock" | "PumpkinBlock"
         // Theirs too, or they keep shut: iron lets through, and so does the off hand.
             | "DoorBlock" | "TrapDoorBlock" | "FenceGateBlock" | "LeverBlock" | "ButtonBlock"
         // What a cauldron does not take goes on.
@@ -105,6 +105,7 @@ impl Game {
                 blazerod_data::Block::GRINDSTONE,
             ]
             .contains(&state.block())
+                || super::window::anvil::is_anvil(state.block())
                 || container::kind(state.block()).is_some();
             // A spectator only looks (`CONSUME`).
             if menu && !spectator {
@@ -124,6 +125,9 @@ impl Game {
             }
             if state.block() == blazerod_data::Block::GRINDSTONE {
                 return self.open_grindstone(id, click.pos);
+            }
+            if super::window::anvil::is_anvil(state.block()) {
+                return self.open_anvil(id, click.pos);
             }
             if container::kind(state.block()).is_some() {
                 return self.open_container(id, click.pos, state);
@@ -180,7 +184,7 @@ impl Game {
         if !spectator
             && abilities.may_build
             && clicks_the_block(playing, click)
-            && self.chunks.toggle_wire([x, y, z])
+            && self.chunks.use_redstone([x, y, z])
         {
             self.swing_arm(id, false);
             return true;
@@ -368,6 +372,8 @@ impl Game {
         if let Some(above) = placed.above {
             self.chunks.change_block(top, above, UPDATE_ALL);
         }
+        // `setPlacedBy` of a repeater.
+        self.chunks.repeater_placed(placed.pos);
         if let Some((at, state)) = head {
             self.chunks.change_block(at, state, UPDATE_ALL);
         }

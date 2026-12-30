@@ -69,6 +69,11 @@ pub(crate) enum Update {
         except: Option<Direction>,
     },
     Shape(ShapeUpdate),
+    /// `neighborChanged` of the one block at `pos`.
+    Changed {
+        pos: [i32; 3],
+        source: Block,
+    },
 }
 
 /// `CollectingNeighborUpdater`: the updates which wait, depth first. One chain runs at a time:
@@ -276,6 +281,11 @@ impl LoadedChunks {
         });
     }
 
+    /// `neighborChanged` of the block at `pos` alone.
+    pub(crate) fn neighbor_changed_at(&mut self, pos: [i32; 3], source: Block) {
+        self.add_update(Update::Changed { pos, source });
+    }
+
     /// `neighborShapeChanged` of the block at `pos`, whose neighbour `towards` is `next`.
     pub(crate) fn update_shape_at(
         &mut self,
@@ -305,7 +315,9 @@ impl LoadedChunks {
         if count < max {
             self.chain.layer.push(update);
         } else if count == max {
-            let (Update::Neighbors { pos, .. } | Update::Shape(ShapeUpdate { pos, .. })) = update;
+            let (Update::Neighbors { pos, .. }
+            | Update::Changed { pos, .. }
+            | Update::Shape(ShapeUpdate { pos, .. })) = update;
             log::error!("too many chained neighbour updates, skipping the rest from {pos:?}");
         }
         if count == 0 {
@@ -341,6 +353,7 @@ impl LoadedChunks {
                         self.neighbor_changed(direction.from(pos), source);
                     }
                 }
+                Some(Update::Changed { pos, source }) => self.neighbor_changed(pos, source),
                 Some(Update::Shape(update)) => self.update_one(update),
             }
         }
@@ -433,6 +446,10 @@ impl LoadedChunks {
             "RedstoneTorchBlock" | "RedstoneWallTorchBlock"
         ) {
             self.torch_tick(scheduled.pos, state);
+            return None;
+        }
+        if state.block().class() == "RepeaterBlock" {
+            self.repeater_tick(scheduled.pos, state);
             return None;
         }
         match tick(&*self, heights, scheduled.pos, state) {

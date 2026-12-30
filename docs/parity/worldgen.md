@@ -51,7 +51,7 @@
 | GEN-0047 | `block_blob` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0048 | `block_column` feature | reports/registries.json (worldgen/feature_type) | #196 | done | #629 | `plants_match_vanilla` |
 | GEN-0049 | `block_pile` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
-| GEN-0050 | `blue_ice` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0050 | `blue_ice` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `icebergs_and_blue_ice_match_vanilla` |
 | GEN-0051 | `bonus_chest` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0052 | `chorus_plant` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0053 | `coral_claw` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
@@ -72,7 +72,7 @@
 | GEN-0068 | `huge_brown_mushroom` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0069 | `huge_fungus` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0070 | `huge_red_mushroom` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
-| GEN-0071 | `iceberg` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0071 | `iceberg` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `icebergs_and_blue_ice_match_vanilla` |
 | GEN-0072 | `lake` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `lakes_match_vanilla` |
 | GEN-0073 | `large_speleothem` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `large_speleothems_match_vanilla` |
 | GEN-0074 | `monster_room` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `monster_rooms_match_vanilla` |
@@ -118,7 +118,7 @@
 | GEN-0114 | `ocean_monument` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0115 | `ocean_ruin` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0116 | `ruined_portal` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
-| GEN-0117 | `shipwreck` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
+| GEN-0117 | `shipwreck` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | | `shipwrecks_start_where_vanilla_starts_them` |
 | GEN-0118 | `stronghold` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0119 | `swamp_hut` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #699 | `a_new_world_has_its_structures`: in the server; no witch or cat |
 | GEN-0120 | `woodland_mansion` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
@@ -303,7 +303,7 @@
 | GEN-0299 | `sh5c` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0300 | `shcc` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0301 | `shfc` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
-| GEN-0302 | `shipwreck` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
+| GEN-0302 | `shipwreck` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | done | | `shipwrecks_are_built_as_vanilla_builds_them`, `a_new_world_has_its_shipwrecks` |
 | GEN-0303 | `shli` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0304 | `shlt` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0305 | `shph` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |

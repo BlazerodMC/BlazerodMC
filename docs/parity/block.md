@@ -173,7 +173,7 @@
 | BLK-0169 | Block `RedstoneTorchBlock`: redstone_torch | world/level/block/RedstoneTorchBlock.java | #62 | todo | | |
 | BLK-0170 | Block `RedstoneWallTorchBlock`: redstone_wall_torch | world/level/block/RedstoneWallTorchBlock.java | #62 | todo | | |
 | BLK-0171 | Block `RedstoneWireBlock`: redstone_wire | world/level/block/RedstoneWireBlock.java | #62 | todo | | |
-| BLK-0172 | Block `RepeaterBlock`: repeater | world/level/block/RepeaterBlock.java | #62 | todo | | |
+| BLK-0172 | Block `RepeaterBlock`: repeater | world/level/block/RepeaterBlock.java | #62 | done | #835 | block::redstone::tests::circuits_as_in_vanilla |
 | BLK-0173 | Block `RespawnAnchorBlock`: respawn_anchor | world/level/block/RespawnAnchorBlock.java | #62 | todo | | |
 | BLK-0174 | Block `RootedDirtBlock`: rooted_dirt | world/level/block/RootedDirtBlock.java | #62 | todo | | |
 | BLK-0175 | Block `RotatedPillarBlock`: pale_oak_wood, oak_log, spruce_log, birch_log, jungle_log, acacia_log (+55) | world/level/block/RotatedPillarBlock.java | #62 | todo | | |
@@ -418,7 +418,7 @@
 | BLK-0414 | Dispenser: building the wither and golems | core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | todo | | |
-| BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | todo | | |
+| BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | done | #829 | `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
 | BLK-0418 | Gravity blocks: falling entity after 2 ticks | world/level/block/FallingBlock.java tick | #114 | todo | | |
 | BLK-0419 | Concrete powder hardened on contact with water | world/level/block/ConcretePowderBlock.java updateShape | #113 | todo | | |
 | BLK-0420 | Scaffolding: support distance 7 and falling | world/level/block/ScaffoldingBlock.java tick | #115 | todo | | |

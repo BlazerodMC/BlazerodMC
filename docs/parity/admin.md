@@ -11,7 +11,7 @@
 | ADM-0007 | Game rule `command_blocks_work` | reports/registries.json (game_rule) | #217 | todo | | |
 | ADM-0008 | Game rule `drowning_damage` | reports/registries.json (game_rule) | #217 | done | | `game::breathing::tests::effects_creative_and_the_game_rule_spare_from_drowning`, `game::rules::tests::each_rule_is_read_under_its_name` |
 | ADM-0009 | Game rule `elytra_movement_check` | reports/registries.json (game_rule) | #217 | todo | | |
-| ADM-0010 | Game rule `ender_pearls_vanish_on_death` | reports/registries.json (game_rule) | #217 | todo | | |
+| ADM-0010 | Game rule `ender_pearls_vanish_on_death` | reports/registries.json (game_rule) | #217 | done | | `game::thrown::tests::the_pearls_of_the_dead_vanish_unless_the_rule_says_no` |
 | ADM-0011 | Game rule `entity_drops` | reports/registries.json (game_rule) | #217 | todo | | |
 | ADM-0012 | Game rule `fall_damage` | reports/registries.json (game_rule) | #217 | done | | `game::breathing::tests::the_game_rule_of_falls_spares_from_a_fall_and_nothing_else`, `game::rules::tests::each_rule_is_read_under_its_name` |
 | ADM-0013 | Game rule `fire_damage` | reports/registries.json (game_rule) | #217 | done | | `game::hazards::tests::lava_sets_on_fire_and_the_game_rule_of_fire_spares`, `game::rules::tests::each_rule_is_read_under_its_name` |
