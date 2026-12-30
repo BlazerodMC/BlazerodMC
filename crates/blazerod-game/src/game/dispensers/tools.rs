@@ -1,6 +1,6 @@
 //! What a dispenser uses on the block in front: buckets, bottles, bone meal, flint and steel.
 
-use blazerod_data::{Block, Item, ParticleType, SoundEvent};
+use blazerod_data::{Block, Fluid, Item, ParticleType, SoundEvent};
 use blazerod_protocol::BlockPos;
 use blazerod_worldgen::random::RandomSource;
 
@@ -8,9 +8,9 @@ use super::super::Game;
 use super::super::buckets::content;
 use super::super::cauldrons::{is_water, water_bottle};
 use super::super::place::BLOCKS_SOURCE;
-use crate::block::{self, Direction, has_tag};
+use crate::block::{Direction, has_tag};
 use crate::collision::BlockView;
-use crate::fluid::{Emptied, Fluid, User};
+use crate::fluid::bucket::{Emptied, User};
 use crate::inventory::{Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
@@ -75,7 +75,7 @@ impl Game {
         }
         let sound = i32::from(taken.sound.id());
         self.play_sound(None, centre(target), sound, BLOCKS_SOURCE, 1.0, 1.0);
-        self.leave(drawn, facing, stack, Stack::plain(full, 1));
+        self.leave_behind(drawn, facing, stack, Stack::plain(full, 1));
         self.clicked(drawn.0, facing);
         true
     }
@@ -112,7 +112,7 @@ impl Game {
                 self.play_sound(None, centre(at), sound, BLOCKS_SOURCE, 0.5, pitch);
             }
         }
-        self.leave(drawn, facing, stack, Stack::plain(Item::BUCKET, 1));
+        self.leave_behind(drawn, facing, stack, Stack::plain(Item::BUCKET, 1));
         self.clicked(drawn.0, facing);
         true
     }
@@ -123,7 +123,7 @@ impl Game {
         &mut self,
         drawn: Drawn,
         facing: Direction,
-        target @ [x, y, z]: [i32; 3],
+        [x, y, z]: [i32; 3],
         stack: &Stack,
     ) -> bool {
         let Some(state) = self.chunks.block_state(x, y, z) else {
@@ -134,11 +134,11 @@ impl Game {
             self.failed(drawn.0, facing);
             return true;
         }
-        let water = crate::fluid::Liquid::of(state).is_some_and(|liquid| liquid.water());
+        let water = state.fluid() == Fluid::WATER;
         let Some(bottle) = water.then(water_bottle).flatten() else {
             return false;
         };
-        self.leave(drawn, facing, stack, bottle);
+        self.leave_behind(drawn, facing, stack, bottle);
         let pos = drawn.0;
         self.smoke(pos, facing);
         let out = facing.from([0; 3]).map(f64::from);
@@ -179,7 +179,7 @@ impl Game {
         self.play_sound(None, centre(pos), sound, BLOCKS_SOURCE, 1.0, 1.0);
         self.chunks
             .change_block(target, Block::MUD.default_state(), UPDATE_ALL);
-        self.leave(drawn, facing, stack, Stack::plain(Item::GLASS_BOTTLE, 1));
+        self.leave_behind(drawn, facing, stack, Stack::plain(Item::GLASS_BOTTLE, 1));
         self.clicked(pos, facing);
         true
     }
@@ -220,7 +220,7 @@ impl Game {
             self.failed(pos, facing);
             return;
         }
-        if let Some(after) = crate::wear::worn(stack, 1, &mut self.loot.level) {
+        if let Some(after) = super::super::wear::worn(stack, 1, &mut self.loot.level) {
             let left = match after.count {
                 0 => Slot::Empty,
                 _ => Slot::Stack(after),
@@ -235,15 +235,14 @@ impl Game {
 
     /// The slot drawn holds `stack`, of which one has become `new`: `new` takes its place if it
     /// was the last, and otherwise goes where it fits, or out (`consumeWithRemainder`).
-    fn leave(&mut self, (pos, slot): Drawn, facing: Direction, stack: &Stack, new: Stack) {
+    fn leave_behind(&mut self, (pos, slot): Drawn, facing: Direction, stack: &Stack, new: Stack) {
         if stack.count == 1 {
             self.set_slot((pos, slot), Slot::Stack(new));
             return;
         }
         self.take_drawn(pos, slot, stack);
-        let kept = self
-            .reach(pos, Direction::Up)
-            .map_or(0, |reach| self.insert(reach, &new, 1));
+        let reach = self.reach(pos, Direction::Up).ok().flatten();
+        let kept = reach.map_or(0, |reach| self.insert(reach, &new, 1));
         if kept == 0 {
             self.spit(pos, facing, new);
             self.level_event(CLICK, pos, 0);

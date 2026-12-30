@@ -16,21 +16,21 @@ use crate::inventory::{Inventory, Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
 /// The flat world of the tests has stone up to -61.
-const Y: i32 = -60;
-const AT: [i32; 3] = [4, Y + 2, 4];
-const FACINGS: [&str; 6] = ["down", "up", "north", "south", "west", "east"];
+pub(super) const Y: i32 = -60;
+pub(super) const AT: [i32; 3] = [4, Y + 2, 4];
+pub(super) const FACINGS: [&str; 6] = ["down", "up", "north", "south", "west", "east"];
 const HEAD: usize = 39;
 
-fn set(game: &mut Game, pos: [i32; 3], state: BlockState) {
+pub(super) fn set(game: &mut Game, pos: [i32; 3], state: BlockState) {
     game.chunks.change_block(pos, state, UPDATE_ALL);
 }
 
-fn facing(block: Block, towards: &str) -> BlockState {
+pub(super) fn facing(block: Block, towards: &str) -> BlockState {
     let state = block.default_state();
     state.with_property("facing", towards).expect("facing")
 }
 
-fn beside([x, y, z]: [i32; 3], towards: &str) -> [i32; 3] {
+pub(super) fn beside([x, y, z]: [i32; 3], towards: &str) -> [i32; 3] {
     match towards {
         "down" => [x, y - 1, z],
         "up" => [x, y + 1, z],
@@ -41,11 +41,11 @@ fn beside([x, y, z]: [i32; 3], towards: &str) -> [i32; 3] {
     }
 }
 
-fn number(towards: &str) -> i32 {
+pub(super) fn number(towards: &str) -> i32 {
     i32::try_from(FACINGS.iter().position(|&f| f == towards).unwrap()).unwrap()
 }
 
-fn stack(text: &str) -> Stack {
+pub(super) fn stack(text: &str) -> Stack {
     let units: Vec<u16> = text.encode_utf16().collect();
     let (Tag::Compound(mut entry), _) = snbt::parse_argument(&units, 0).unwrap() else {
         panic!("{text}");
@@ -60,7 +60,7 @@ fn stack(text: &str) -> Stack {
 }
 
 /// A dispenser facing `towards` with `held` in its slot 4, and the player who watches it.
-fn dispenser(towards: &str, held: Stack) -> (Game, i32) {
+pub(super) fn dispenser(towards: &str, held: Stack) -> (Game, i32) {
     let (mut game, id) = world(GameType::Creative, &[]);
     set(&mut game, AT, facing(Block::DISPENSER, towards));
     let mut slots = game.chunks.container(AT).expect("container").to_vec();
@@ -70,7 +70,7 @@ fn dispenser(towards: &str, held: Stack) -> (Game, i32) {
     (game, id)
 }
 
-fn left(game: &mut Game, pos: [i32; 3]) -> i32 {
+pub(super) fn left(game: &mut Game, pos: [i32; 3]) -> i32 {
     let slots = game.chunks.container(pos).expect("container");
     let counts = slots.iter().map(|slot| match slot {
         Slot::Stack(stack) => stack.count,
@@ -79,7 +79,7 @@ fn left(game: &mut Game, pos: [i32; 3]) -> i32 {
     counts.sum()
 }
 
-fn events(out: &[Out]) -> Vec<Vec<u8>> {
+pub(super) fn events(out: &[Out]) -> Vec<Vec<u8>> {
     let kind = u8::try_from(ids::LEVEL_EVENT).unwrap();
     let bodies = out.iter().filter_map(|out| match out {
         Out::Packet(packet) if packet[0] == kind => Some(packet[1..].to_vec()),
@@ -88,7 +88,7 @@ fn events(out: &[Out]) -> Vec<Vec<u8>> {
     bodies.collect()
 }
 
-fn event(number: i32, [x, y, z]: [i32; 3], data: i32) -> Vec<u8> {
+pub(super) fn event(number: i32, [x, y, z]: [i32; 3], data: i32) -> Vec<u8> {
     let mut body = number.to_be_bytes().to_vec();
     BlockPos { x, y, z }.encode(&mut body).unwrap();
     body.extend_from_slice(&data.to_be_bytes());
@@ -97,11 +97,11 @@ fn event(number: i32, [x, y, z]: [i32; 3], data: i32) -> Vec<u8> {
 }
 
 /// What a dispenser which acted, and one which did not, tell of their face.
-fn acted(towards: &str) -> [Vec<u8>; 2] {
+pub(super) fn acted(towards: &str) -> [Vec<u8>; 2] {
     [event(2000, AT, number(towards)), event(1000, AT, 0)]
 }
 
-fn failed(towards: &str) -> [Vec<u8>; 2] {
+pub(super) fn failed(towards: &str) -> [Vec<u8>; 2] {
     [event(1001, AT, 0), event(2000, AT, number(towards))]
 }
 
@@ -145,7 +145,7 @@ fn vectors() -> impl Iterator<Item = (Vec<&'static str>, Vec<f64>)> {
 }
 
 /// The sounds heard: which, where in eighths, of what source, how loud and how high.
-fn heard(game: &mut Game, id: i32) -> Vec<(i32, [i32; 3], i32, f32, f32)> {
+pub(super) fn heard(game: &mut Game, id: i32) -> Vec<(i32, [i32; 3], i32, f32, f32)> {
     let sound = |p: &Clientbound| match p {
         Clientbound::Sound(sound) => Some((
             sound.sound.registered().unwrap(),

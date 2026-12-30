@@ -88,7 +88,7 @@ impl Game {
     }
 
     /// One of the slots which hold something, each as likely (`getRandomSlot`).
-    fn drawn_slot(&mut self, pos: [i32; 3]) -> Option<(usize, Stack)> {
+    pub(super) fn drawn_slot(&mut self, pos: [i32; 3]) -> Option<(usize, Stack)> {
         let held = self.chunks.container(pos)?;
         let mut drawn = None;
         let mut seen = 0;

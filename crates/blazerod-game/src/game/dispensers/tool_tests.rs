@@ -1,0 +1,305 @@
+use blazerod_data::{Block, BlockState, Item, SoundEvent};
+use blazerod_protocol::play::Clientbound;
+use blazerod_worldgen::random::LegacyRandom;
+
+use super::tests::{AT, FACINGS, acted, beside, dispenser, events, failed, set, stack};
+use crate::collision::BlockView;
+use crate::game::Game;
+use crate::game::movement::tests::packets;
+use crate::inventory::{Slot, Stack};
+
+const EAST: [i32; 3] = [AT[0] + 1, AT[1], AT[2]];
+
+fn state(game: &Game, [x, y, z]: [i32; 3]) -> BlockState {
+    game.chunks.block_state(x, y, z).expect("loaded")
+}
+
+fn put(game: &mut Game, at: [i32; 3], block: Block) {
+    set(game, at, block.default_state());
+}
+
+/// What the dispenser holds, slot by slot.
+fn slots(game: &mut Game) -> Vec<(usize, Item, i32)> {
+    let slots = game.chunks.container(AT).expect("container");
+    let held = slots.iter().enumerate();
+    let held = held.filter_map(|(at, slot)| match slot {
+        Slot::Stack(stack) => Some((at, stack.kind.item, stack.count)),
+        _ => None,
+    });
+    held.collect()
+}
+
+fn thrown(game: &Game) -> Vec<Item> {
+    let items = game.items().iter();
+    items.map(|item| item.stack.kind.item).collect()
+}
+
+/// The sounds heard, by their event.
+fn sounds(game: &mut Game, id: i32) -> Vec<i32> {
+    let sound = |p: &Clientbound| match p {
+        Clientbound::Sound(sound) => sound.sound.registered(),
+        _ => None,
+    };
+    packets(game, id).iter().filter_map(sound).collect()
+}
+
+fn sound(event: SoundEvent) -> i32 {
+    event.id().into()
+}
+
+/// A dispenser facing east with `count` of `item`, `block` in front, after it has acted.
+fn after(item: Item, count: i32, block: Block) -> (Game, i32) {
+    let (mut game, id) = dispenser("east", Stack::plain(item, count));
+    put(&mut game, EAST, block);
+    game.take_out(id);
+    game.tick_dropper(AT);
+    (game, id)
+}
+
+#[test]
+fn a_bucket_takes_a_source_from_every_side() {
+    for towards in FACINGS {
+        let (mut game, id) = dispenser(towards, Stack::plain(Item::BUCKET, 1));
+        let front = beside(AT, towards);
+        put(&mut game, front, Block::WATER);
+        game.take_out(id);
+        game.tick_dropper(AT);
+        assert!(state(&game, front).air(), "{towards}");
+        assert_eq!(slots(&mut game), [(4, Item::WATER_BUCKET, 1)]);
+        assert_eq!(events(&game.take_out(id)), acted(towards));
+    }
+}
+
+#[test]
+fn lava_and_powder_snow_are_taken_with_their_own_sounds() {
+    let (mut game, id) = after(Item::BUCKET, 1, Block::LAVA);
+    assert_eq!(slots(&mut game), [(4, Item::LAVA_BUCKET, 1)]);
+    assert_eq!(
+        sounds(&mut game, id),
+        [sound(SoundEvent::ITEM_BUCKET_FILL_LAVA)]
+    );
+    let (mut game, id) = dispenser("east", Stack::plain(Item::BUCKET, 1));
+    put(&mut game, EAST, Block::POWDER_SNOW);
+    let snow = state(&game, EAST).id();
+    game.take_out(id);
+    game.tick_dropper(AT);
+    assert_eq!(slots(&mut game), [(4, Item::POWDER_SNOW_BUCKET, 1)]);
+    let broken = super::tests::event(2001, EAST, snow.into());
+    let [smoke, click] = acted("east");
+    assert_eq!(events(&game.take_out(id)), [broken, smoke, click]);
+}
+
+#[test]
+fn a_bucket_with_nothing_to_take_is_dropped() {
+    let (mut game, _) = after(Item::BUCKET, 2, Block::AIR);
+    assert_eq!(thrown(&game), [Item::BUCKET]);
+    assert_eq!(slots(&mut game), [(4, Item::BUCKET, 1)]);
+}
+
+#[test]
+fn a_full_bucket_of_a_stack_goes_where_it_fits_or_out() {
+    let (mut game, id) = after(Item::BUCKET, 2, Block::WATER);
+    assert_eq!(
+        slots(&mut game),
+        [(0, Item::WATER_BUCKET, 1), (4, Item::BUCKET, 1)]
+    );
+    assert_eq!(events(&game.take_out(id)), acted("east"));
+    assert_eq!(thrown(&game), []);
+
+    let (mut game, id) = dispenser("east", Stack::plain(Item::BUCKET, 2));
+    let mut full = vec![Slot::Stack(Stack::plain(Item::STONE, 64)); 9];
+    full[4] = Slot::Stack(Stack::plain(Item::BUCKET, 2));
+    game.chunks.set_container(AT, &full);
+    put(&mut game, EAST, Block::WATER);
+    game.take_out(id);
+    // A seed with which the bucket is drawn among the stone.
+    let drawn = |game: &mut Game, seed| {
+        game.entities.random = LegacyRandom::new(seed);
+        game.drawn_slot(AT).expect("filled").0
+    };
+    let seed = (0..)
+        .find(|&seed| drawn(&mut game, seed) == 4)
+        .expect("one");
+    game.entities.random = LegacyRandom::new(seed);
+    game.tick_dropper(AT);
+    assert_eq!(thrown(&game), [Item::WATER_BUCKET]);
+    let [smoke, click] = acted("east");
+    let out = events(&game.take_out(id));
+    assert_eq!(out, [click.clone(), smoke.clone(), smoke, click]);
+}
+
+#[test]
+fn a_full_bucket_is_poured() {
+    for (item, block, event) in [
+        (
+            Item::WATER_BUCKET,
+            Block::WATER,
+            SoundEvent::ITEM_BUCKET_EMPTY,
+        ),
+        (
+            Item::LAVA_BUCKET,
+            Block::LAVA,
+            SoundEvent::ITEM_BUCKET_EMPTY_LAVA,
+        ),
+    ] {
+        let (mut game, id) = after(item, 1, Block::AIR);
+        assert_eq!(state(&game, EAST).block(), block);
+        assert_eq!(slots(&mut game), [(4, Item::BUCKET, 1)]);
+        assert_eq!(events(&game.take_out(id)), acted("east"));
+        assert_eq!(sounds(&mut game, id), [sound(event)]);
+    }
+}
+
+#[test]
+fn a_bucket_which_may_not_be_poured_is_dropped_and_a_fish_stays() {
+    let (game, _) = after(Item::WATER_BUCKET, 1, Block::STONE);
+    assert_eq!(thrown(&game), [Item::WATER_BUCKET]);
+    assert_eq!(state(&game, EAST).block(), Block::STONE);
+    let (mut game, id) = after(Item::COD_BUCKET, 1, Block::AIR);
+    assert_eq!(events(&game.take_out(id)), failed("east"));
+    assert_eq!(slots(&mut game), [(4, Item::COD_BUCKET, 1)]);
+}
+
+#[test]
+fn a_bottle_is_filled_from_water() {
+    let (mut game, id) = after(Item::GLASS_BOTTLE, 1, Block::WATER);
+    assert_eq!(slots(&mut game), [(4, Item::POTION, 1)]);
+    let held = game.chunks.container(AT).expect("container")[4].clone();
+    let Slot::Stack(bottle) = held else {
+        panic!("{held:?}");
+    };
+    assert!(crate::game::cauldrons::is_water(&bottle));
+    // The water stays.
+    assert_eq!(state(&game, EAST).block(), Block::WATER);
+    let [smoke, _] = acted("east");
+    assert_eq!(events(&game.take_out(id)), [smoke]);
+    assert_eq!(sounds(&mut game, id), [sound(SoundEvent::ITEM_BOTTLE_FILL)]);
+
+    let (game, _) = after(Item::GLASS_BOTTLE, 1, Block::AIR);
+    assert_eq!(thrown(&game), [Item::GLASS_BOTTLE]);
+}
+
+#[test]
+fn a_full_hive_keeps_the_bottle() {
+    let (mut game, id) = dispenser("east", Stack::plain(Item::GLASS_BOTTLE, 1));
+    let hive = Block::BEEHIVE.default_state();
+    set(
+        &mut game,
+        EAST,
+        hive.with_property("honey_level", "5").expect("level"),
+    );
+    game.take_out(id);
+    game.tick_dropper(AT);
+    assert_eq!(events(&game.take_out(id)), failed("east"));
+    assert_eq!(slots(&mut game), [(4, Item::GLASS_BOTTLE, 1)]);
+}
+
+const WATER_BOTTLE: &str = r#"{id:"minecraft:potion",count:1,components:{"minecraft:potion_contents":{potion:"minecraft:water"}}}"#;
+
+#[test]
+fn a_bottle_of_water_makes_dirt_mud() {
+    let (mut game, id) = dispenser("east", stack(WATER_BOTTLE));
+    put(&mut game, EAST, Block::DIRT);
+    game.take_out(id);
+    packets(&mut game, id);
+    game.tick_dropper(AT);
+    assert_eq!(state(&game, EAST).block(), Block::MUD);
+    assert_eq!(slots(&mut game), [(4, Item::GLASS_BOTTLE, 1)]);
+    let found = packets(&mut game, id);
+    let splashes: Vec<_> = found
+        .iter()
+        .filter_map(|packet| match packet {
+            Clientbound::LevelParticles(one) => Some([one.x, one.y, one.z]),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(splashes.len(), 5);
+    for [x, y, z] in splashes {
+        assert!(x >= 4.0 && x < 5.0 && z >= 4.0 && z < 5.0);
+        assert_eq!(y, f64::from(AT[1] + 1));
+    }
+    let heard = found.iter().any(|packet| {
+        matches!(packet, Clientbound::Sound(one) if one.sound.registered() == Some(sound(SoundEvent::ITEM_BOTTLE_EMPTY)))
+    });
+    assert!(heard);
+}
+
+#[test]
+fn another_potion_or_another_block_has_the_bottle_dropped() {
+    let (mut game, _) = dispenser("east", stack(WATER_BOTTLE));
+    put(&mut game, EAST, Block::STONE);
+    game.tick_dropper(AT);
+    assert_eq!(thrown(&game), [Item::POTION]);
+    assert_eq!(state(&game, EAST).block(), Block::STONE);
+    let healing = WATER_BOTTLE.replace("minecraft:water", "minecraft:healing");
+    let (mut game, _) = dispenser("east", stack(&healing));
+    put(&mut game, EAST, Block::DIRT);
+    game.tick_dropper(AT);
+    assert_eq!(thrown(&game), [Item::POTION]);
+    assert_eq!(state(&game, EAST).block(), Block::DIRT);
+}
+
+#[test]
+fn bone_meal_grows_what_takes_it() {
+    let (mut game, id) = dispenser("east", Stack::plain(Item::BONE_MEAL, 2));
+    put(&mut game, [EAST[0], EAST[1] - 1, EAST[2]], Block::FARMLAND);
+    put(&mut game, EAST, Block::WHEAT);
+    game.take_out(id);
+    game.tick_dropper(AT);
+    assert_ne!(state(&game, EAST), Block::WHEAT.default_state());
+    assert_eq!(slots(&mut game), [(4, Item::BONE_MEAL, 1)]);
+    let grown = super::tests::event(1505, EAST, 15);
+    let [smoke, click] = acted("east");
+    assert_eq!(events(&game.take_out(id)), [grown, smoke, click]);
+
+    let (mut game, id) = after(Item::BONE_MEAL, 1, Block::STONE);
+    assert_eq!(events(&game.take_out(id)), failed("east"));
+    assert_eq!(slots(&mut game), [(4, Item::BONE_MEAL, 1)]);
+}
+
+/// The damage of the flint and steel left in the dispenser.
+fn damage(game: &mut Game) -> Option<i32> {
+    match &game.chunks.container(AT).expect("container")[4] {
+        Slot::Stack(stack) => stack.durability().map(|(damage, _)| damage),
+        _ => None,
+    }
+}
+
+#[test]
+fn flint_and_steel_sets_fire_and_wears() {
+    let (mut game, id) = dispenser("east", Stack::plain(Item::FLINT_AND_STEEL, 1));
+    put(&mut game, [EAST[0], EAST[1] - 1, EAST[2]], Block::STONE);
+    game.take_out(id);
+    game.tick_dropper(AT);
+    assert_eq!(state(&game, EAST).block(), Block::FIRE);
+    assert_eq!(damage(&mut game), Some(1));
+    let [smoke, _] = acted("east");
+    assert_eq!(events(&game.take_out(id)), [smoke]);
+    assert_eq!(
+        sounds(&mut game, id),
+        [sound(SoundEvent::ITEM_FLINTANDSTEEL_USE)]
+    );
+}
+
+#[test]
+fn flint_and_steel_lights_a_campfire_and_breaks_at_its_last_use() {
+    let worn = r#"{id:"minecraft:flint_and_steel",count:1,components:{"minecraft:damage":63}}"#;
+    let (mut game, _) = dispenser("east", stack(worn));
+    let campfire = Block::CAMPFIRE.default_state();
+    set(
+        &mut game,
+        EAST,
+        campfire.with_property("lit", "false").expect("lit"),
+    );
+    game.tick_dropper(AT);
+    let lit = state(&game, EAST).get(blazerod_data::properties::LIT);
+    assert_eq!(lit, Some(true));
+    assert_eq!(slots(&mut game), []);
+}
+
+#[test]
+fn flint_and_steel_with_nothing_to_light_is_left_whole() {
+    let (mut game, id) = after(Item::FLINT_AND_STEEL, 1, Block::STONE);
+    assert_eq!(events(&game.take_out(id)), failed("east"));
+    assert_eq!(damage(&mut game), Some(0));
+}
