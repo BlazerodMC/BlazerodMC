@@ -2,6 +2,7 @@
 //! counter of the ids (`MapIndex`, `maps/last_id.dat`). The terrain is drawn by [`draw`].
 
 pub mod draw;
+pub mod preview;
 #[cfg(test)]
 mod tests;
 
@@ -192,4 +193,9 @@ impl MapData {
         }
         Tag::Compound(data)
     }
+}
+
+/// The id of a mark in `map_decoration_type`: those which tables put on their maps.
+pub(crate) fn map_decoration(name: &str) -> Option<i32> {
+    (name == "minecraft:red_x").then_some(26)
 }

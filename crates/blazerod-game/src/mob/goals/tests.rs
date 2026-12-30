@@ -301,6 +301,7 @@ fn a_stroll_begins_one_time_in_sixty() {
     let seen = Seen {
         world: &ground,
         players: &[],
+        kin: &[],
         fluids: (0.0, 0.0),
         min_y: -64,
     };
@@ -323,6 +324,7 @@ fn a_stroll_ends_with_its_way_and_takes_it_along() {
     let seen = Seen {
         world: &ground,
         players: &[],
+        kin: &[],
         fluids: (0.0, 0.0),
         min_y: -64,
     };
@@ -350,6 +352,7 @@ fn a_stroll_takes_the_legs_from_looking_around() {
     let seen = Seen {
         world: &ground,
         players: &[],
+        kin: &[],
         fluids: (0.0, 0.0),
         min_y: -64,
     };

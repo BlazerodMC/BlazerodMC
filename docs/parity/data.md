@@ -33,10 +33,10 @@
 | DAT-0029 | `enchant_randomly` loot function | reports/registries.json (loot_function_type) | #85 | wip | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: only with `options`, once, on the entry of an item |
 | DAT-0030 | `enchant_with_levels` loot function | reports/registries.json (loot_function_type) | #85 | wip | | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: once, on the entry of an item; no additional trade cost |
 | DAT-0031 | `enchanted_count_increase` loot function | reports/registries.json (loot_function_type) | #85 | done | | `the_table_of_cows_cooks_what_burns_and_gives_more_to_looting` |
-| DAT-0032 | `exploration_map` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0032 | `exploration_map` loot function | reports/registries.json (loot_function_type) | #85 | wip | #932 | `the_chest_opens_once_its_map_is_found`: the maps to buried treasure only |
 | DAT-0033 | `explosion_decay` loot function | reports/registries.json (loot_function_type) | #85 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0034 | `fill_player_head` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
-| DAT-0035 | `filtered` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
+| DAT-0035 | `filtered` loot function | reports/registries.json (loot_function_type) | #85 | wip | #932 | `what_is_not_handled_of_an_exploration_map_refuses_its_table`: the filter of those maps only |
 | DAT-0036 | `furnace_smelt` loot function | reports/registries.json (loot_function_type) | #85 | done | | `the_table_of_cows_cooks_what_burns_and_gives_more_to_looting` |
 | DAT-0037 | `limit_count` loot function | reports/registries.json (loot_function_type) | #85 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0038 | `modify_contents` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |

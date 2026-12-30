@@ -221,7 +221,7 @@
 | BLK-0217 | Block `TallFlowerBlock`: sunflower, lilac, rose_bush, peony | world/level/block/TallFlowerBlock.java | #64 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0218 | Block `TallGrassBlock`: short_grass, fern | world/level/block/TallGrassBlock.java | #64 | wip | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0219 | Block `TallSeagrassBlock`: tall_seagrass | world/level/block/TallSeagrassBlock.java | #64 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
-| BLK-0220 | Block `TargetBlock`: target | world/level/block/TargetBlock.java | #64 | todo | | |
+| BLK-0220 | Block `TargetBlock`: target | world/level/block/TargetBlock.java | #64 | done | #928 | a_target_gives_a_signal_20_ticks_after_an_arrow_and_8_after_a_snowball, the_middle_of_a_target_gives_15_and_its_edge_1 |
 | BLK-0221 | Block `TestBlock`: test_block | world/level/block/TestBlock.java | #64 | todo | | |
 | BLK-0222 | Block `TestInstanceBlock`: test_instance_block | world/level/block/TestInstanceBlock.java | #64 | todo | | |
 | BLK-0223 | Block `TintedGlassBlock`: tinted_glass | world/level/block/TintedGlassBlock.java | #64 | todo | | |

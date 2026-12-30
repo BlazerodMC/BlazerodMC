@@ -8,12 +8,14 @@ use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
 
 use super::{LoadedChunk, LoadedChunks, touch};
+use crate::block_entity;
 use crate::brewing::{self, Brewing};
 use crate::collision::BlockView;
 use crate::container;
 use crate::furnace::{Furnace, FurnaceKind, INPUT, Ticked};
 use crate::inventory::Slot;
 use crate::player::number;
+use crate::sign;
 
 #[derive(Debug)]
 pub(super) struct Container {
@@ -532,10 +534,17 @@ impl LoadedChunks {
         }
     }
 
-    /// The entry of a block which has just taken the place of another, if it is a container.
-    pub(super) fn create_container(&mut self, pos: [i32; 3], block: Block) {
+    /// The entry of a block which has just taken the place of another, if it has a block
+    /// entity.
+    pub(super) fn create_block_entity(&mut self, pos: [i32; 3], block: Block) {
         let [x, y, z] = pos;
-        let Some(kind) = container::kind(block) else {
+        let entity = if let Some(kind) = container::kind(block) {
+            container::entity(kind, pos)
+        } else if let Some(kind) = block_entity::kind(block) {
+            block_entity::entity(kind, pos)
+        } else if let Some(kind) = sign::kind(block) {
+            sign::entity(kind, pos)
+        } else {
             return;
         };
         let Some(Some((Ok(loaded), _))) = self.chunks.get_mut(&chunk_of(pos)) else {
@@ -543,7 +552,7 @@ impl LoadedChunks {
         };
         let saved = Arc::make_mut(loaded).saved_mut();
         if saved.block_entity(x, y, z).is_none() {
-            saved.set_block_entity(container::entity(kind, pos));
+            saved.set_block_entity(entity);
         }
         // A hopper works from the start, before anybody opens it.
         if block == Block::HOPPER {
@@ -580,7 +589,7 @@ impl LoadedChunks {
         }
     }
 
-    /// Adds `fields` to the entry of the container at `pos`.
+    /// Adds `fields` to the entry of the block entity at `pos`.
     pub(crate) fn fill_container(&mut self, pos: [i32; 3], fields: Compound) {
         let [x, y, z] = pos;
         let chunk = chunk_of(pos);

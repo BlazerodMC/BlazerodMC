@@ -47,6 +47,7 @@ impl Game {
             luck,
             this_entity: player.is_some(),
             on_fire: false,
+            unfound_map: !self.found_target(pos),
             above: self.chunks.block_state(x, y + 1, z),
             below: self.chunks.block_state(x, y - 1, z),
         };
@@ -69,7 +70,14 @@ impl Game {
         };
         let mut slots = vec![Slot::Empty; size];
         for (slot, drop) in drawn {
-            let components = drop.components().map(Tag::Compound);
+            let mut components = drop.components();
+            if let Some(map) = drop.chart.and_then(|chart| self.new_chart(pos, chart)) {
+                let components = components.get_or_insert_default();
+                for (key, value) in map.iter() {
+                    components.insert(key.clone(), value.clone());
+                }
+            }
+            let components = components.map(Tag::Compound);
             let stack = crate::crafting::stack(drop.item, drop.count, components.as_ref());
             slots[slot] = Slot::Stack(stack);
         }
@@ -81,6 +89,7 @@ impl Game {
             }
         }
         container::write(&mut unpacked, &slots);
+        self.hunted(pos);
         Some(unpacked)
     }
 

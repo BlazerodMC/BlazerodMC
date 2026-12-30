@@ -416,6 +416,14 @@ impl Game {
         }
         // `createMenu`: a spectator does not draw the loot.
         if !spectator {
+            // The search of a map is not over: the container opens at a later click.
+            let mut awaited = false;
+            for pos in [Some(first), second].into_iter().flatten() {
+                awaited |= self.hunt(at(pos));
+            }
+            if awaited {
+                return;
+            }
             for pos in [Some(first), second].into_iter().flatten() {
                 self.unpack_loot(pos, Some(id));
             }
@@ -687,3 +695,5 @@ mod smithing_tests;
 mod stonecutter_tests;
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(test)]
+mod treasure_tests;

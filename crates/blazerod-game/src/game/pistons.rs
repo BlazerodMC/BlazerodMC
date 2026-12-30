@@ -204,7 +204,7 @@ impl Game {
             let chunks = &self.chunks;
             self.entities
                 .store
-                .reindex(at, &|chunk| super::entities::ticks(chunks, tickets, chunk));
+                .reindex(at, &|chunk| super::entities::listed(chunks, tickets, chunk));
         }
     }
 }
