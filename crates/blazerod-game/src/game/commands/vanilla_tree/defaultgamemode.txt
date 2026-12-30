@@ -1,0 +1,3 @@
+help defaultgamemode <gamemode>
+2 defaultgamemode restricted
+2 defaultgamemode <gamemode> run Plain(CommandArgumentType(19))

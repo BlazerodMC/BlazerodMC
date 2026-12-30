@@ -1,0 +1,3 @@
+help say <message>
+2 say restricted
+2 say <message> run Plain(CommandArgumentType(33))
