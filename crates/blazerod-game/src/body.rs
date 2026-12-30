@@ -59,6 +59,10 @@ impl Body {
         }
     }
 
+    pub(crate) fn living(&self) -> bool {
+        self.living
+    }
+
     pub(crate) fn resize(&mut self, width: f64, height: f64) {
         self.half_width = width / 2.0;
         self.height = height;

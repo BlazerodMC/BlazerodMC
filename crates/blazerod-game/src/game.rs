@@ -84,6 +84,7 @@ mod movement;
 mod night;
 mod orbs;
 mod place;
+mod plates;
 mod posture;
 mod potions;
 mod precipitation;
@@ -1396,6 +1397,7 @@ impl Game {
                 .tick(playing.player.game_mode == GameType::Creative);
         }
         self.tick_entities();
+        self.press_plates();
         self.tick_block_entities();
         for playing in self.players.values_mut() {
             let held = playing.player.changed_inventory();
