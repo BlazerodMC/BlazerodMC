@@ -1291,3 +1291,28 @@ fn a_trident_without_glint_or_owner() {
     run(&mut game, 2);
     assert!(game.arrows().is_empty());
 }
+
+/// What has had its hit passes through; what wore out while drawn is not thrown.
+#[test]
+fn a_spent_trident_meets_nobody_and_a_worn_out_one_stays_in_hand() {
+    let (mut game, _, other) = duel(GameType::Survival);
+    let line = format!(
+        "summon trident 0.5 {} 3.5 {{DealtDamage:1b,Motion:[0.0d,0.0d,2.0d]}}",
+        FLOOR + 1.0
+    );
+    game.run_console(&line, true);
+    run(&mut game, 3);
+    assert_eq!(health(&game, other), 20.0);
+    assert!(game.arrows().iter().next().unwrap().position[2] > 6.0);
+
+    let (mut game, id, _) = duel(GameType::Survival);
+    hold(&mut game, id, 0, "minecraft:trident", None);
+    draw(&mut game, id);
+    run(&mut game, 10);
+    let mut components = Compound::new();
+    components.insert("minecraft:damage", Tag::Int(249));
+    hold(&mut game, id, 0, "minecraft:trident", Some(components));
+    let_go(&mut game, id);
+    run(&mut game, 1);
+    assert!(game.arrows().is_empty() && in_hand(&mut game, id).is_some());
+}
