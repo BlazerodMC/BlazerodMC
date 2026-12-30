@@ -21,6 +21,7 @@ use blazerod_world::ticks::{LevelTicks, NORMAL_PRIORITY, SavedTick, Tick};
 use crate::chunk_levels::{FULL_LEVEL, PosMap};
 use crate::chunk_tickets::{ChunkLevels, LevelChange};
 use crate::fluid::{FluidEffect, FluidRules};
+use crate::map::draw::Surface;
 use crate::world_change::Chain;
 
 mod comparators;
@@ -51,6 +52,8 @@ pub struct LoadedChunk {
     /// The compressed frame of its packet (#272): built outside the tick by the first one that
     /// sends it, then shared. Whoever modifies the chunk must clear it.
     pub frame: OnceLock<Box<[u8]>>,
+    /// What maps see of the chunk.
+    pub(crate) surface: Surface,
     /// What the chunk file contains, with the same blocks as `chunk`. `None`: a generated chunk
     /// that nothing has changed yet.
     saved: Option<Box<SavedChunk>>,
@@ -67,6 +70,7 @@ impl LoadedChunk {
             chunk,
             light,
             frame: OnceLock::new(),
+            surface: Surface::default(),
             saved: None,
             unfinished: None,
             unsaved: AtomicBool::new(false),
@@ -136,6 +140,7 @@ impl LoadedChunk {
         self.saved_mut().set_block(x, y, z, state)?;
         let old = self.chunk.set_block(x, y, z, state)?;
         self.frame = OnceLock::new();
+        self.surface.forget(x, z);
         *self.unsaved.get_mut() = true;
         Some(old)
     }
@@ -170,6 +175,7 @@ impl Clone for LoadedChunk {
             chunk: self.chunk.clone(),
             light: self.light.clone(),
             frame: OnceLock::new(),
+            surface: self.surface.clone(),
             saved: self.saved.clone(),
             unfinished: self.unfinished.clone(),
             unsaved: AtomicBool::new(self.is_unsaved()),
@@ -195,8 +201,8 @@ fn settle(chunk: &mut Arc<LoadedChunk>, whole: bool, behind: bool) {
             Arc::make_mut(chunk).unlight();
         }
     } else if whole
-        && saved.status >= ChunkStatus::INITIALIZE_LIGHT
-        && !(saved.light_is_correct() && saved.has_levels_of(&chunk.light))
+        && saved.status >= ChunkStatus::FEATURES
+        && !(saved.light_is_correct() && saved.has_levels_of(&chunk.light) && !saved.awaits_light())
     {
         let chunk = Arc::make_mut(chunk);
         if let Some(saved) = &mut chunk.saved {
@@ -712,7 +718,7 @@ impl LoadedChunks {
         self.whole.insert(pos);
         if let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos)
             && let Some(saved) = chunk.saved()
-            && !saved.has_levels_of(&chunk.light)
+            && (saved.awaits_light() || !saved.has_levels_of(&chunk.light))
         {
             touch(chunk);
             self.mark_changed(pos);
@@ -1191,6 +1197,34 @@ mod tests {
 
     fn correct(chunk: &LoadedChunk) -> bool {
         chunk.saved().unwrap().light_is_correct()
+    }
+
+    /// A decorated chunk is written at `light` once its light is whole, also when its file
+    /// already holds these levels, and as `features` with no light before.
+    #[test]
+    fn a_decorated_chunk_reaches_light_with_its_whole_light() {
+        // The second as of vanilla: a file which says its light is right, too early.
+        for (status, correct) in [
+            (ChunkStatus::FEATURES, false),
+            (ChunkStatus::INITIALIZE_LIGHT, true),
+        ] {
+            let base = chunk();
+            let mut saved = SavedChunk::new(base.chunk.clone(), (*base.light).clone());
+            saved.status = status;
+            saved.light_correct = correct;
+            let decorated = Arc::new(LoadedChunk::stored(saved, base.light.clone()));
+            let mut chunks = LoadedChunks::default();
+            chunks.want(POS, true);
+            chunks.lit(POS, Ok(decorated.clone()), true, false);
+            assert!(!chunks.get(POS).unwrap().is_unsaved());
+            chunks.lit(POS, Ok(decorated), true, true);
+            let [written] = &chunks.take_changed(Instant::now())[..] else {
+                panic!("not written");
+            };
+            let written = written.saved().unwrap();
+            assert_eq!(written.status, ChunkStatus::LIGHT);
+            assert!(written.saved_light().is_some());
+        }
     }
 
     #[test]

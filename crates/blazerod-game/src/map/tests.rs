@@ -4,7 +4,7 @@ use std::sync::Arc;
 use blazerod_data::{Block, BlockState};
 use blazerod_world::{ChunkPos, chunk::Chunk, section::Section};
 
-use super::draw::{Changed, Level, draw};
+use super::draw::{Changed, Level, Surface, draw};
 use super::*;
 
 const MIN_Y: i32 = -64;
@@ -89,13 +89,13 @@ fn chunk(pos: ChunkPos, palette: &[BlockState]) -> Chunk {
 }
 
 /// The chunks within reach of `x`, `z`, but one in 29, which is not there.
-fn around([x, z]: [f64; 2]) -> HashMap<ChunkPos, Chunk> {
+fn around([x, z]: [f64; 2]) -> HashMap<ChunkPos, (Chunk, Surface)> {
     let palette = palette();
     let [x, z] = [x, z].map(|at| (at.floor() as i32) >> 4);
     (x - 10..=x + 10)
         .flat_map(|x| (z - 10..=z + 10).map(move |z| ChunkPos { x, z }))
         .filter(|pos| (pos.x * 7 + pos.z * 3).rem_euclid(29) != 0)
-        .map(|pos| (pos, chunk(pos, &palette)))
+        .map(|pos| (pos, (chunk(pos, &palette), Surface::default())))
         .collect()
 }
 
@@ -122,7 +122,7 @@ fn maps_are_drawn_as_vanilla_draws_them() {
         let player = [number(4), number(5)];
         let chunks = around(player);
         let level = Level {
-            chunk: |pos| chunks.get(&pos),
+            chunk: |pos| chunks.get(&pos).map(|(chunk, surface)| (chunk, surface)),
             ceiling: words[1] == "1",
         };
         for step in from..=to {
@@ -149,7 +149,7 @@ fn the_changes_are_those_made() {
     let player = [3.0, -5.0];
     let chunks = around(player);
     let level = Level {
-        chunk: |pos| chunks.get(&pos),
+        chunk: |pos| chunks.get(&pos).map(|(chunk, surface)| (chunk, surface)),
         ceiling: false,
     };
     let mut map = MapData::new("minecraft:overworld", player, 1);
@@ -175,7 +175,7 @@ fn the_changes_are_those_made() {
 #[test]
 fn positions_at_the_ends_of_the_numbers_are_drawn_without_harm() {
     let level = Level {
-        chunk: |_| None::<&Chunk>,
+        chunk: |_| None::<(&Chunk, &Surface)>,
         ceiling: false,
     };
     // The last two are those whose columns in sight pass the ends of the numbers.
@@ -192,6 +192,36 @@ fn positions_at_the_ends_of_the_numbers_are_drawn_without_harm() {
             }
         }
     }
+}
+
+/// A column is looked at again once a block of it has changed, and only then.
+#[test]
+fn a_column_is_kept_until_it_changes() {
+    let palette = palette();
+    let pos = ChunkPos { x: 0, z: 0 };
+    let mut at = (chunk(pos, &palette), Surface::default());
+    let player = [0.0, 0.0];
+    let drawn = |at: &(Chunk, Surface)| {
+        let level = Level {
+            chunk: |asked| (asked == pos).then_some((&at.0, &at.1)),
+            ceiling: false,
+        };
+        let mut map = MapData::new("minecraft:overworld", player, 0);
+        for step in 1..=16 {
+            draw(&mut map, &level, player, step);
+        }
+        *map.colors
+    };
+    let first = drawn(&at);
+    at.0.set_block(3, 120, 5, state("minecraft:lava"));
+    assert_eq!(drawn(&at), first);
+    at.1.forget(3 + 16, 5 - 32);
+    let second = drawn(&at);
+    assert_ne!(second, first);
+    // A copy keeps what was known.
+    at.0.set_block(3, 120, 5, state("minecraft:stone"));
+    let copy = (at.0.clone(), at.1.clone());
+    assert_eq!(drawn(&copy), second);
 }
 
 fn sample() -> MapData {

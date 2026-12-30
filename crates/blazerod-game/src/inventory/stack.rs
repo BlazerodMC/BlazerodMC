@@ -38,6 +38,8 @@ pub struct Kind {
     pub vanishes: bool,
     /// Carries `bundle_contents`, whose actions are not handled.
     pub bundle: bool,
+    /// The `map_id` the stack shows.
+    pub(crate) map: Option<i32>,
     /// Of `raw`, whatever its order: two kinds are compared in full only if it is the same.
     hash: u64,
     /// About the number of tags and bytes of `raw`: what handling the stack costs.
@@ -239,6 +241,7 @@ impl Kind {
         let mut bound = false;
         let mut vanishes = false;
         let mut bundle = defaults.bundle;
+        let mut map = None;
         let read = super::bounds::cut(&raw);
         if let Some(components) = read.as_ref().or_else(|| components_of(&raw)) {
             for (key, value) in components.iter() {
@@ -266,6 +269,7 @@ impl Kind {
                         vanishes = value.is_some_and(|v| has_enchantment(v, VANISHING));
                     }
                     "minecraft:bundle_contents" => bundle = !removed,
+                    "minecraft:map_id" => map = value.and_then(codec_int),
                     _ => {}
                 }
             }
@@ -285,6 +289,7 @@ impl Kind {
             bound,
             vanishes,
             bundle,
+            map,
             hash,
             weight: size.weight,
             bytes: size.bytes,

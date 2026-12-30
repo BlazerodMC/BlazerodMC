@@ -13,6 +13,7 @@ use blazerod_world::region::{Compression, RegionStorage};
 
 use super::*;
 use crate::light::Light;
+use crate::scratch::Scratch;
 use crate::test_dir;
 use crate::world::flat_generator;
 
@@ -34,7 +35,7 @@ fn flat_light() -> ChunkLight {
 }
 
 struct Flat {
-    dir: PathBuf,
+    dir: Scratch,
     source: Arc<Source>,
 }
 
@@ -104,12 +105,6 @@ impl Flat {
 
     fn is_stored(&self, loaded: &LoadedChunk) -> bool {
         loaded.chunk.block(0, MIN_Y, 0) == Block::STONE.default_state()
-    }
-}
-
-impl Drop for Flat {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.dir);
     }
 }
 

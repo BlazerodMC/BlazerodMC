@@ -11,7 +11,7 @@ use blazerod_protocol::play::{
     BlockEntityInfo, ChunkData, LevelChunkWithLight, LightArray, LightData, LightUpdate,
     SectionBytes,
 };
-use blazerod_protocol::{Encode, Error, VarInt};
+use blazerod_protocol::{Encode, Error, Identifier, VarInt};
 use blazerod_world::ChunkPos;
 use blazerod_world::chunk::Chunk;
 use blazerod_world::heightmap::HeightmapType;
@@ -19,7 +19,7 @@ use blazerod_world::light::{ChunkLight, SectionLight};
 use blazerod_world::saved_chunk::SavedChunk;
 use blazerod_world::section::Section;
 
-use crate::container;
+use crate::{container, sign};
 
 /// The sections of a chunk, written at encoding time.
 #[derive(Debug, Clone, Copy)]
@@ -88,7 +88,7 @@ pub(crate) fn block_entities(
             };
             let kind = BlockEntityType::from_name(kind)?;
             let held = saved.block_entity(x, y, z)?;
-            (kind, Some(sign_update(held)))
+            (kind, Some(sign::update_tag(held)))
         } else {
             (container::kind(block)?, None)
         };
@@ -102,38 +102,76 @@ pub(crate) fn block_entities(
     sent.collect()
 }
 
-/// The text of a sign (`getUpdateTag`), and nothing else of its entry.
-fn sign_update(entity: &Compound) -> Tag {
+/// What a client is sent of a spawner (`getUpdateTag`): the fields `BaseSpawner` reads,
+/// each with its default if missing or wrong, and the creature it shows next. The list it
+/// picks from stays here, as do the light limits and equipment, which only a server uses.
+fn spawner_update(entity: &Compound) -> Tag {
     let mut sent = Compound::new();
-    for key in ["front_text", "back_text", "is_waxed"] {
-        if let Some(tag) = entity.get(key) {
-            sent.insert(key, tag.clone());
+    // `Delay` is read as a short, the others as integers which are then cut to shorts.
+    let delay = entity.get("Delay").and_then(as_short);
+    sent.insert("Delay", Tag::Short(delay.unwrap_or(20)));
+    let fields = [
+        ("MinSpawnDelay", 200),
+        ("MaxSpawnDelay", 800),
+        ("SpawnCount", 4),
+        ("MaxNearbyEntities", 6),
+        ("RequiredPlayerRange", 16),
+        ("SpawnRange", 4),
+    ];
+    for (key, default) in fields {
+        let value = entity.get(key).and_then(as_integer);
+        sent.insert(key, Tag::Short(value.unwrap_or(default) as i16));
+    }
+    if let Some(data) = spawn_data(entity) {
+        let mut with = sent.clone();
+        with.insert("SpawnData", data);
+        let with = Tag::Compound(with);
+        // Vanilla sends a creature of any size, which throws the player out.
+        if sign::fits_client(&with) {
+            return with;
         }
     }
     Tag::Compound(sent)
 }
 
-/// What `SpawnerBlockEntity` saves of its own, without the list it picks from.
-fn spawner_update(entity: &Compound) -> Tag {
-    let withheld = [
-        "x",
-        "y",
-        "z",
-        "id",
-        "keepPacked",
-        "components",
-        "SpawnPotentials",
-    ];
-    let mut sent = Compound::new();
-    for (key, tag) in entity.iter() {
-        if !withheld
-            .iter()
-            .any(|name| key.as_bytes() == name.as_bytes())
-        {
-            sent.insert(key.clone(), tag.clone());
+/// `Tag.shortValue`: an integer is cut, another number is floored and stops at the ends.
+fn as_short(tag: &Tag) -> Option<i16> {
+    match tag {
+        Tag::Float(value) => Some(value.floor() as i16),
+        Tag::Double(value) => Some(value.floor() as i16),
+        _ => tag.as_int().map(|value| value as i16),
+    }
+}
+
+/// `Tag.intValue`.
+fn as_integer(tag: &Tag) -> Option<i32> {
+    match tag {
+        Tag::Float(value) => Some(value.floor() as i32),
+        Tag::Double(value) => Some(value.floor() as i32),
+        _ => tag.as_int(),
+    }
+}
+
+/// `SpawnData`: nothing without an `entity` compound, whose `id` is written in full, or
+/// removed if it is no identifier.
+fn spawn_data(entity: &Compound) -> Option<Tag> {
+    let Some(Tag::Compound(data)) = entity.get("SpawnData") else {
+        return None;
+    };
+    let Some(Tag::Compound(creature)) = data.get("entity") else {
+        return None;
+    };
+    let mut shown = Compound::new();
+    for (key, tag) in creature.iter() {
+        if key.as_bytes() != b"id" {
+            shown.insert(key.clone(), tag.clone());
+        } else if let Some(id) = Identifier::from_nbt(tag) {
+            shown.insert("id", Tag::String(id.as_str().into()));
         }
     }
-    Tag::Compound(sent)
+    let mut data = Compound::new();
+    data.insert("entity", Tag::Compound(shown));
+    Some(Tag::Compound(data))
 }
 
 /// The packet of a chunk, which borrows its sections, heightmaps and light.
@@ -201,3 +239,6 @@ pub fn encode_light_update(
     }
     .encode(out)
 }
+
+#[cfg(test)]
+mod tests;
