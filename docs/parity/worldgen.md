@@ -54,8 +54,8 @@
 | GEN-0050 | `blue_ice` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0051 | `bonus_chest` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0052 | `chorus_plant` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
-| GEN-0053 | `coral_claw` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
-| GEN-0054 | `coral_tree` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0053 | `coral_claw` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
+| GEN-0054 | `coral_tree` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
 | GEN-0055 | `crevasse` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0056 | `delta_feature` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0057 | `disk` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `disks_match_vanilla` |
