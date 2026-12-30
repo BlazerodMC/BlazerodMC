@@ -178,7 +178,8 @@ fn positions_at_the_ends_of_the_numbers_are_drawn_without_harm() {
         chunk: |_| None::<&Chunk>,
         ceiling: false,
     };
-    let ends = [i32::MIN, -1, 0, 1, i32::MAX];
+    // The last two are those whose columns in sight pass the ends of the numbers.
+    let ends = [i32::MIN, -1, 0, 1, i32::MAX, 2_147_483_585, -2_147_483_585];
     let far = [f64::MIN, -3.0e7, 0.0, 3.0e7, f64::MAX, f64::NAN];
     for scale in 0..=MAX_SCALE {
         for center in ends {
@@ -200,7 +201,12 @@ fn sample() -> MapData {
     map.locked = true;
     map.unlimited_tracking = true;
     map.tracking_position = false;
-    map.markers = [vec![Tag::Int(1)], vec![Tag::Int(2), Tag::Int(3)]];
+    let marker = |n| {
+        let mut marker = Compound::new();
+        marker.insert("n", Tag::Int(n));
+        Tag::Compound(marker)
+    };
+    map.markers = [vec![marker(1)], vec![marker(2), marker(3)]];
     map
 }
 
@@ -230,7 +236,7 @@ fn the_file_holds_what_vanillas_does() {
         panic!("no colors");
     };
     assert_eq!((colors.len(), colors[PIXELS - 1]), (PIXELS, -1));
-    assert_eq!(data.get("banners"), Some(&Tag::List(vec![Tag::Int(1)])));
+    assert!(matches!(data.get("banners"), Some(Tag::List(list)) if list.len() == 1));
 }
 
 #[test]
@@ -275,6 +281,16 @@ fn a_file_from_elsewhere_is_bounded() {
     }
     let short = with("dimension", Some(Tag::String("overworld".into()))).unwrap();
     assert_eq!(short.dimension, "minecraft:overworld");
+    let odd = Tag::String("Not A Dimension".into());
+    assert_eq!(with("dimension", Some(odd)), None);
+    let entry = Tag::Compound(Compound::new());
+    for (key, most) in [("banners", 257), ("frames", 4096)] {
+        let list = |count| Some(Tag::List(vec![entry.clone(); count]));
+        assert!(with(key, list(most)).is_some(), "{key}");
+        assert_eq!(with(key, list(most + 1)), None, "{key}");
+        let other = Some(Tag::List(vec![Tag::Int(1)]));
+        assert_eq!(with(key, other), None, "{key}");
+    }
     assert_eq!(MapData::read(&Tag::List(Vec::new())), None);
 }
 
