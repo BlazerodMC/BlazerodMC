@@ -16,7 +16,7 @@ use blazerod_worldgen::{
     random::{LegacyRandom, Random, RandomSource, WorldgenRandom, XoroshiroRandom},
     region::{ProtoChunk, Region},
     structure::{
-        BoundingBox, Igloo, PieceKind, Ruin, RuinConfig, Start, StructureType, Wreck, nbt,
+        BoundingBox, Igloo, Piece, PieceKind, Ruin, RuinConfig, Start, StructureType, Wreck, nbt,
         template::{Mirror, Placer, Rotation, Settings, by_name},
     },
     terrain::Terrain,
@@ -751,4 +751,43 @@ fn a_ruin_no_vanilla_wrote_is_not_read() {
     assert!(with(many(27)).is_some());
     assert_eq!(with(many(28)), None);
     assert_eq!(with(Vec::new()), None);
+}
+
+/// An igloo is read from a file only no deeper than its longest shaft goes, and with no
+/// more pieces than that shaft makes.
+#[test]
+fn an_igloo_no_vanilla_wrote_is_not_read() {
+    let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(1)));
+    let mut start = Start {
+        structure: 0,
+        chunk: [2, -3],
+        references: 0,
+        pieces: Igloo::start([2, -3], &mut random),
+    };
+    // The dome alone, then copies of it.
+    let dome = start.pieces.pop().unwrap();
+    let read = |pieces: Vec<Piece>| {
+        let written = Start {
+            pieces,
+            ..start.clone()
+        };
+        let mut held = Compound::new();
+        nbt::write_start(&mut held, "test:igloo", &written);
+        nbt::read_start(&held, "test:igloo", 0, StructureType::Igloo, [2, -3])
+    };
+    assert!(read(vec![dome.clone(); 12]).is_some());
+    assert!(read(vec![dome.clone(); 13]).is_none());
+    // Laid out at 90, and at most ten lengths of three blocks and the basement below.
+    let at = |height: i32| {
+        let mut piece = dome.clone();
+        let PieceKind::Igloo(mut igloo) = piece.kind else {
+            panic!("not an igloo");
+        };
+        igloo.position[1] = height;
+        piece.kind = PieceKind::Igloo(igloo);
+        read(vec![piece])
+    };
+    for (height, read) in [(91, false), (90, true), (57, true), (56, false)] {
+        assert_eq!(at(height).is_some(), read, "{height}");
+    }
 }
