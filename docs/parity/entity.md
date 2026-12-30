@@ -270,7 +270,7 @@
 | ENT-0266 | Order and deduplication of block effects (fire, freeze, extinguish, lava) per traversal step | world/entity/InsideBlockEffectApplier.java StepBasedCollector | #133 | wip | | `game::hazards::tests::what_is_met_last_on_the_way_decides_of_the_fire` |
 | ENT-0267 | Accumulated fall distance, block fallOn and HIT_GROUND event on landing | world/entity/Entity.java checkFallDamage | #132 | todo | | |
 | ENT-0268 | Fall dampened by fluid and reset in blocks that cancel the fall | world/entity/Entity.java updateFallDistanceAndCheckFallDamage | #132 | todo | | |
-| ENT-0269 | Step sounds, swim sounds and STEP/SWIM/FLAP vibrations according to the distance traveled | world/entity/Entity.java applyMovementEmissionAndPlaySound | #132 | todo | | |
+| ENT-0269 | Step sounds, swim sounds and STEP/SWIM/FLAP vibrations according to the distance traveled | world/entity/Entity.java applyMovementEmissionAndPlaySound | #132 | wip | | `mob::noise::tests::a_step_is_heard_for_each_block_and_two_thirds_walked`, `mob::noise::tests::it_swims_where_it_takes_no_step`, `game::mobs::voice_tests::a_cow_is_heard_to_walk` |
 | ENT-0270 | Amethyst chime sound when walking on crystal blocks | world/entity/Entity.java playAmethystStepSound | #132 | todo | | |
 | ENT-0271 | Fluids: detection by box, fluid height, submerged eyes | world/entity/EntityFluidInteraction.java update | #133 | todo | | |
 | ENT-0272 | Fluids: current push (water, lava) and scale according to dimension | world/entity/EntityFluidInteraction.java applyCurrentsTo | #133 | todo | | |
