@@ -302,3 +302,21 @@ fn the_oxygen_bonus_and_the_burning_time_are_those_of_the_file() {
     player.recompute_attributes();
     assert_eq!((player.oxygen_bonus, player.burning_time), (5.0, 0.75));
 }
+
+/// The respawned entity has not the modifiers of the dead one: the two values it keeps are
+/// computed without them.
+#[test]
+fn a_respawn_computes_the_oxygen_bonus_and_the_burning_time_again() {
+    let mut player = player();
+    let list = vec![
+        told("oxygen_bonus", 5.0, &[("a", 2.0)]),
+        told("burning_time", 0.5, &[("a", 0.25)]),
+    ];
+    let mut file = Compound::new();
+    file.insert("attributes", Tag::List(list));
+    player.file = Arc::new(file);
+    player.recompute_attributes();
+    assert_eq!((player.oxygen_bonus, player.burning_time), (7.0, 0.75));
+    player.reborn();
+    assert_eq!((player.oxygen_bonus, player.burning_time), (5.0, 0.5));
+}
