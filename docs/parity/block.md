@@ -139,9 +139,9 @@
 | BLK-0135 | Block `MagmaBlock`: magma_block | world/level/block/MagmaBlock.java | #61 | wip |  | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage` (missing: only players are hurt, not creatures) |
 | BLK-0136 | Block `MangroveLeavesBlock`: mangrove_leaves | world/level/block/MangroveLeavesBlock.java | #61 | done | #627, #631 | bone_meal_grows_as_vanilla_does |
 | BLK-0137 | Block `MangrovePropaguleBlock`: mangrove_propagule | world/level/block/MangrovePropaguleBlock.java | #61 | done | #527, #766 | plants_hold_and_break_as_vanilla_says, a_propagule_ages_where_it_hangs_and_grows_where_it_stands |
-| BLK-0138 | Block `MangroveRootsBlock`: mangrove_roots | world/level/block/MangroveRootsBlock.java | #61 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
+| BLK-0138 | Block `MangroveRootsBlock`: mangrove_roots | world/level/block/MangroveRootsBlock.java | #61 | done | #900, #894 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0139 | Block `MossyCarpetBlock`: pale_moss_carpet | world/level/block/MossyCarpetBlock.java | #61 | wip #988 | | `game::place::water_plant_tests` |
-| BLK-0140 | Block `MudBlock`: mud | world/level/block/MudBlock.java | #61 | todo | | |
+| BLK-0140 | Block `MudBlock`: mud | world/level/block/MudBlock.java | #61 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0141 | Block `MultifaceBlock`: resin_clump | world/level/block/MultifaceBlock.java | #61 | done | #974 | game::place::plant_tests, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0142 | Block `MushroomBlock`: brown_mushroom, red_mushroom | world/level/block/MushroomBlock.java | #61 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them (missing: bone meal grows no huge mushroom) |
 | BLK-0143 | Block `MyceliumBlock`: mycelium | world/level/block/MyceliumBlock.java | #61 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does, grass_stops_spreading_when_the_light_of_the_evening_falls_under_9, every_block_item_is_placed_as_vanilla_places_it |
@@ -524,6 +524,6 @@
 | BLK-0520 | Brush: progressive brushing of suspicious blocks | world/item/BrushItem.java onUseTick | #111 | todo | | |
 | BLK-0521 | Debug stick: cycles a block's properties | world/item/DebugStickItem.java useOn | #111 | todo | | |
 | BLK-0522 | Placing on a fluid (lily pad, frogspawn) | world/item/PlaceOnFluidBlockItem.java use | #111 | wip #988 | | `game::place::water_plant_tests` |
-| BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | wip | #556 | a_field_is_tilled_sown_and_harvested, a_hoe_leaves_what_it_cannot_till |
+| BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | wip | #556 | a_field_is_tilled_sown_and_harvested, a_hoe_leaves_what_it_cannot_till (missing: no shovel paths, no log stripping) |
 | BLK-0524 | Axe on copper: deoxidation and wax removal, doors and double chests | world/item/component/BlockTransformers.java copper | #112 | todo | | |
 | BLK-0525 | Compass on a lodestone: binding and target tracking | world/item/CompassItem.java useOn | #111 | todo | | |
