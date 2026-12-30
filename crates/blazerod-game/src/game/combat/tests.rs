@@ -597,7 +597,7 @@ fn flashes(packets: &[Clientbound]) -> Vec<(i32, u8)> {
 fn particles(packets: &[Clientbound]) -> Vec<(u16, i32, [f64; 3])> {
     let shown = |p: &Clientbound| match p {
         Clientbound::LevelParticles(shown) => Some((
-            shown.particle.0 as u16,
+            shown.particle.kind as u16,
             shown.count.0,
             [shown.x, shown.y, shown.z],
         )),

@@ -7,6 +7,7 @@ mod argument;
 mod block;
 mod item;
 mod parse;
+mod particle;
 mod reader;
 mod selector;
 mod suggest;
