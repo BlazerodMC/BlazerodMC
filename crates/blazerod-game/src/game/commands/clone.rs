@@ -266,6 +266,7 @@ impl Game {
     ) -> (Vec<Copied>, VecDeque<[i32; 3]>) {
         for at in from.chunks() {
             self.chunks.sync_containers(at);
+            self.chunks.sync_movers(at);
         }
         let (mut full, mut entities, mut rest) = (Vec::new(), Vec::new(), Vec::new());
         let mut taken = VecDeque::new();
