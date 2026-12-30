@@ -4,6 +4,7 @@
 //! Not handled: what it hits other than blocks, the push of flowing water, what blocks do when an
 //! arrow strikes them, the world border.
 
+use std::collections::BTreeMap;
 use std::ops::{Deref, DerefMut};
 
 use blazerod_data::{BlockState, EntityType, Fluid, Item};
@@ -29,6 +30,21 @@ const SHAKE: i32 = 7;
 pub const BASE_DAMAGE: f64 = 2.0;
 /// No shot goes this fast; a ray stays short whatever its owner was doing.
 const FASTEST: f64 = 100.0;
+
+/// Who each arrow can meet in a tick: the players, and the creatures around its flight.
+#[derive(Debug, Default)]
+pub struct Targets {
+    pub players: Vec<Target>,
+    /// The players and those creatures, for the arrows which have any around.
+    pub near: BTreeMap<i32, Vec<Target>>,
+}
+
+impl Targets {
+    #[must_use]
+    pub fn of(&self, arrow: i32) -> &[Target] {
+        self.near.get(&arrow).unwrap_or(&self.players)
+    }
+}
 
 /// What an arrow may strike besides blocks: a living thing and its box.
 #[derive(Debug, Clone, Copy)]

@@ -242,6 +242,9 @@ fn health(game: &Game, id: i32) -> f32 {
 fn an_arrow_hurts_the_player_it_meets_and_stays_in_them_a_while() {
     let (mut game, id, other) = duel(GameType::Survival);
     shoot(&mut game, id, 25);
+    // Without the spread of the shot, which can add a point of damage.
+    let at = game.arrows().iter().next().unwrap().position;
+    place(&mut game, at, [0.0, 0.0, 3.0]);
     // The shooter is behind them by the time it lands.
     game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 10.5];
     run(&mut game, 2);
@@ -568,4 +571,71 @@ fn a_blocked_arrow_does_not_disable_the_shield() {
     run(&mut game, 2);
     assert_eq!(health(&game, other), 20.0);
     assert!(game.players[&other].is_using());
+}
+
+/// An archer and a cow five blocks ahead, summoned with `data`.
+fn cow(data: &str) -> (Game, i32, i32) {
+    let (mut game, id) = archer(GameType::Survival, 3, 0.0);
+    let line = format!("summon cow 0.5 {FLOOR} 5.5 {data}");
+    game.run_console(line.trim(), true);
+    advance(&mut game, &[]);
+    let cow = game.mobs().iter().next().unwrap().id;
+    (game, id, cow)
+}
+
+#[test]
+fn an_arrow_bounces_off_a_creature_which_refuses_it() {
+    let (mut game, id, cow) = cow("{Invulnerable:1b}");
+    shoot(&mut game, id, 10);
+    run(&mut game, 6);
+    let arrow = game.arrows().iter().next().expect("not used up");
+    assert!(arrow.velocity[2] < 0.0, "{:?}", arrow.velocity);
+    assert_eq!(game.entities.store.get::<Mob>(cow).unwrap().health, 10.0);
+}
+
+#[test]
+fn pvp_off_spares_no_creature() {
+    let (mut game, id, cow) = cow("");
+    game.game_rules.values.pvp = false;
+    shoot(&mut game, id, 10);
+    run(&mut game, 6);
+    assert_eq!(game.entities.store.get::<Mob>(cow).unwrap().health, 7.0);
+}
+
+/// `EntityEquipmentPredicate` of the direct attacker: an arrow holds nothing.
+#[test]
+fn what_the_shooter_holds_does_not_cook_the_beef() {
+    let (mut game, id, cow) = cow("");
+    game.entities.store.get_mut::<Mob>(cow).unwrap().health = 1.0;
+    shoot(&mut game, id, 10);
+    let mut levels = Compound::new();
+    levels.insert("minecraft:fire_aspect", Tag::Int(2));
+    let mut components = Compound::new();
+    components.insert("minecraft:enchantments", Tag::Compound(levels));
+    hold(&mut game, id, 0, "minecraft:iron_sword", Some(components));
+    run(&mut game, 6);
+    let items: Vec<Item> = game
+        .items()
+        .iter()
+        .map(|item| item.stack.kind.item)
+        .collect();
+    assert!(items.contains(&Item::BEEF), "{items:?}");
+    assert!(!items.contains(&Item::COOKED_BEEF), "{items:?}");
+}
+
+#[test]
+fn only_the_creatures_around_a_flight_are_looked_at() {
+    let (mut game, id) = archer(GameType::Survival, 3, 0.0);
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 3.5"), true);
+    advance(&mut game, &[]);
+    let near = game.mobs().iter().next().unwrap().id;
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 40.5"), true);
+    game.run_console(&format!("summon cow 30.5 {FLOOR} 3.5"), true);
+    advance(&mut game, &[]);
+    assert_eq!(game.mobs().iter().count(), 3);
+    shoot(&mut game, id, 25);
+    let arrow = game.arrows().iter().next().unwrap().id;
+    let targets = game.targets();
+    let looked: Vec<i32> = targets.of(arrow).iter().map(|target| target.id).collect();
+    assert_eq!(looked, [id, near]);
 }

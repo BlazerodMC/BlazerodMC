@@ -48,7 +48,13 @@ impl Surroundings<'_> {
             followers: &[],
             min_y,
             game_time: 0,
-            targets: &[],
+            targets: {
+                static NOBODY: crate::arrow::Targets = crate::arrow::Targets {
+                    players: Vec::new(),
+                    near: std::collections::BTreeMap::new(),
+                };
+                &NOBODY
+            },
         }
     }
 }
@@ -59,7 +65,7 @@ pub struct Surroundings<'a> {
     pub min_y: i32,
     pub game_time: i64,
     /// Those the arrows may strike.
-    pub targets: &'a [crate::arrow::Target],
+    pub targets: &'a crate::arrow::Targets,
 }
 
 #[derive(Debug, Clone)]

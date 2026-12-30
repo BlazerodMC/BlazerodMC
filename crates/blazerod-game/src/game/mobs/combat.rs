@@ -99,7 +99,7 @@ impl Game {
             }
         }
         if dead {
-            self.die_mob(id, by.map(|by| by.0));
+            self.die_mob(id, by.map(|by| by.0), direct.is_some());
         }
         true
     }
@@ -113,7 +113,7 @@ impl Game {
     }
 
     /// `LivingEntity.die`: what it drops, the experience for a player, then the fall on its side.
-    fn die_mob(&mut self, id: i32, killer: Option<i32>) {
+    fn die_mob(&mut self, id: i32, killer: Option<i32>, through_projectile: bool) {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return;
         };
@@ -130,6 +130,7 @@ impl Game {
                     item,
                     enchantments: &enchantments,
                 }),
+                through_projectile,
                 this_entity: true,
                 on_fire,
                 ..Context::default()
