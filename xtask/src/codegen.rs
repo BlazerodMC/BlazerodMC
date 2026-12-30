@@ -1511,3 +1511,37 @@ fn write_shapes(code: &mut String, shapes: &Value) -> Result {
     writeln!(code, "];")?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    /// The jigsaws of vanilla's villages have no priority and mostly one name for both
+    /// ends: each part is told apart here.
+    #[test]
+    fn each_part_of_a_jigsaw_is_written_in_its_place() {
+        let turned: Vec<u16> = (20..32).collect();
+        let parts = json!([
+            1, 2, 3, 4, "a:name", "a:pool", "a:target", true, -5, 6, turned
+        ]);
+        let mut code = String::new();
+        write_jigsaw(&mut code, array(&parts).unwrap()).unwrap();
+        assert_eq!(
+            code,
+            "Jigsaw { at: [1, 2, 3], state: 4, name: \"a:name\", pool: \"a:pool\", \
+             target: \"a:target\", rollable: true, placement_priority: -5, \
+             selection_priority: 6, becomes: Some([20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, \
+             31]) },\n"
+        );
+        let parts = json!([0, 0, 0, 0, "a", "b", "c", false, 0, 0, null]);
+        let mut code = String::new();
+        write_jigsaw(&mut code, array(&parts).unwrap()).unwrap();
+        assert!(code.ends_with(
+            "rollable: false, placement_priority: 0, selection_priority: 0, \
+                                becomes: None },\n"
+        ));
+        assert!(write_jigsaw(&mut code, &[]).is_err());
+    }
+}

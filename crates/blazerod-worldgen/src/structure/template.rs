@@ -600,4 +600,33 @@ mod tests {
         }
         assert_eq!(random.next_long(), counted.next_long());
     }
+
+    #[test]
+    fn a_jigsaw_is_placed_turned_and_only_within_the_bounds() {
+        let template = by_name("minecraft:village/desert/houses/desert_farm_2").unwrap();
+        let settings = Settings {
+            mirror: Mirror::FrontBack,
+            rotation: Rotation::Quarter,
+            pivot: [0; 3],
+            position: [100, 60, 200],
+            ignored: &[],
+            own_random: false,
+            processors: &[],
+            archaeology: None,
+            waterlogging: true,
+        };
+        let within = |min, max| {
+            let found = settings.jigsaws(template, BoundingBox { min, max });
+            found.collect::<Vec<_>>()
+        };
+        // At 0, 1, 3 in the template, facing east: west once mirrored, north once turned.
+        let found = within([97, 61, 200], [97, 61, 200]);
+        let [(pos, becomes)] = found[..] else {
+            panic!("{found:?}");
+        };
+        assert_eq!(pos, [97, 61, 200]);
+        assert_eq!(becomes.block(), Block::SMOOTH_SANDSTONE_STAIRS);
+        assert!(becomes.properties().any(|one| one == ("facing", "north")));
+        assert_eq!(within([98, 61, 200], [120, 70, 220]), []);
+    }
 }
