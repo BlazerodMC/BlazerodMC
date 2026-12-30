@@ -1,0 +1,6 @@
+oak 0 {BB:[I;-254,13,50,-246,19,61],Entrances:[[I;-251,16,50,-249,18,51],[I;-249,15,60,-245,17,61],[I;-254,15,50,-253,17,52],[I;-254,16,55,-253,18,57]],GD:0,MST:0,O:-1,id:"minecraft:msroom"}
+oak 1 {BB:[I;-251,16,40,-249,18,49],GD:1,MST:0,Num:2,O:2,hps:1b,hr:0b,id:"minecraft:mscorridor",sc:1b}
+oak 4 {BB:[I;-219,11,40,-210,13,42],GD:4,MST:0,Num:2,O:3,hps:0b,hr:1b,id:"minecraft:mscorridor",sc:0b}
+oak 50 {BB:[I;-236,11,97,-232,17,101],D:3b,GD:6,MST:0,O:-1,id:"minecraft:mscrossing",tf:1b}
+oak 2 {BB:[I;-248,11,40,-240,18,42],GD:2,MST:0,O:3,id:"minecraft:msstairs"}
+mesa 32 {BB:[I;379,65,-73,381,67,-54],GD:9,MST:1,Num:4,O:0,hps:1b,hr:0b,id:"minecraft:mscorridor",sc:1b}
