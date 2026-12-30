@@ -633,6 +633,7 @@ fn creatures_see_what_a_player_holds() {
     let (mut game, player) = ready();
     run(&mut game, "summon cow 4 -60 4 {NoAI:1b}");
     let playing = game.players.get_mut(&player).unwrap();
+    playing.player.selected_slot = 3;
     let held = usize::from(playing.player.selected_slot);
     let inventory = playing.player.inventory_mut();
     inventory.slots[held] = Slot::Stack(Stack::plain(blazerod_data::Item::WHEAT, 1));

@@ -144,10 +144,12 @@ fn food_takes_the_legs_from_a_stroll_and_a_fright_from_food() {
     let (tempt, stroll) = (at(Goal::Tempt(1.25)), at(Goal::Stroll(1.0)));
     let mut collider = Collider::default();
     mob.walk.way = vec![[1, 0, 0]];
-    mob.ai.running = 1 << stroll;
+    // It takes the eyes too.
+    let around = at(Goal::LookAround);
+    mob.ai.running = 1 << stroll | 1 << around;
     mob.ticks = 0;
     mob.tick_goals(&sight, &mut collider);
-    assert!(mob.runs(tempt) && !mob.runs(stroll));
+    assert!(mob.runs(tempt) && !mob.runs(stroll) && !mob.runs(around));
     assert!(COW.goals[at(Goal::Panic(2.0))].0 < COW.goals[tempt].0);
 }
 
