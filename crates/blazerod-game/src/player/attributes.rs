@@ -98,7 +98,7 @@ pub(super) const OPERATIONS: [&str; 3] =
 pub(crate) type Synced = (f64, Vec<(Identifier, usize, f64)>);
 
 /// The entry of `name` among `attributes`: the base, then the modifiers. A repeat replaces.
-fn entry(attributes: Option<&Tag>, name: &str, mut base: f64) -> Synced {
+pub(crate) fn entry(attributes: Option<&Tag>, name: &str, mut base: f64) -> Synced {
     let mut modifiers: Vec<(Identifier, usize, f64)> = Vec::new();
     let Some(Tag::List(list)) = attributes else {
         return (base, modifiers);
@@ -138,7 +138,7 @@ fn entry(attributes: Option<&Tag>, name: &str, mut base: f64) -> Synced {
 
 /// The value of an attribute as `Entity.load` knows it: that of the file's attributes, effects
 /// included, without equipment.
-pub(super) fn attribute(attributes: Option<&Tag>, name: &str, range: Range) -> f64 {
+pub(crate) fn attribute(attributes: Option<&Tag>, name: &str, range: Range) -> f64 {
     calculate(entry(attributes, name, range.0), range)
 }
 

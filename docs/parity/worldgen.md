@@ -54,8 +54,8 @@
 | GEN-0050 | `blue_ice` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0051 | `bonus_chest` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0052 | `chorus_plant` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
-| GEN-0053 | `coral_claw` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
-| GEN-0054 | `coral_tree` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0053 | `coral_claw` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
+| GEN-0054 | `coral_tree` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
 | GEN-0055 | `crevasse` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0056 | `delta_feature` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0057 | `disk` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `disks_match_vanilla` |
@@ -104,7 +104,7 @@
 | GEN-0100 | `vegetation_patch` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `pale_gardens_match_vanilla` |
 | GEN-0101 | `vines` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `bamboo_vines_and_springs_match_vanilla` |
 | GEN-0102 | `void_start_platform` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
-| GEN-0103 | `waterlogged_vegetation_patch` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
+| GEN-0103 | `waterlogged_vegetation_patch` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `lush_cave_patches_match_vanilla` |
 | GEN-0104 | `weighted_random_selector` feature | reports/registries.json (worldgen/feature_type) | #198 | done | #629 | `plants_match_vanilla` |
 | GEN-0105 | `buried_treasure` structure type | reports/registries.json (worldgen/structure_type) | #203 | wip | #711 | `treasures_are_sunk_as_vanilla_sinks_them`: starts, blocks and loot seeds; in the server `a_new_world_has_its_buried_treasure` |
 | GEN-0106 | `desert_pyramid` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #703 | `a_new_world_has_its_structures`: in the server; suspicious blocks cannot be brushed |
@@ -113,7 +113,7 @@
 | GEN-0109 | `igloo` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0110 | `jigsaw` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0111 | `jungle_temple` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
-| GEN-0112 | `mineshaft` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
+| GEN-0112 | `mineshaft` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | | `mineshafts_are_laid_out_as_vanilla_lays_them_out`: the pieces; their blocks are not written |
 | GEN-0113 | `nether_fossil` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0114 | `ocean_monument` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0115 | `ocean_ruin` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |

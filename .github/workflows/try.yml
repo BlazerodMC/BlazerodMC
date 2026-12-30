@@ -1,0 +1,64 @@
+name: Try
+# Runs one `cargo` command on a branch, then the same command again for each fault given, to see
+# which ones the tests catch. Started by hand or by `.claude/try.py`, never by a pull request. It
+# runs from `main`, on the branch named, and leaves nothing in the caches.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: What this run is, to find it again
+        required: true
+      branch:
+        description: A branch of this repository
+        required: true
+      command:
+        description: Arguments of `cargo`, such as "test -p blazerod-game --lib -- combat"
+        required: true
+      faults:
+        description: Groups run side by side, each a string which holds a JSON list of faults
+        default: '["[]"]'
+run-name: ${{ inputs.name }}
+permissions:
+  contents: read
+jobs:
+  # Named as the job of `ci.yml`, whose cache it reads.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        faults: ${{ fromJSON(inputs.faults) }}
+    name: group ${{ strategy.job-index }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/heads/${{ inputs.branch }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: target/tool
+          sparse-checkout: .github/try.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: mv target/tool/.github/try.py "$RUNNER_TEMP/try.py" && rm -rf target/tool
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: test rest
+          save-if: false
+      - uses: actions/setup-java@v6
+        id: java
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/cache/restore@v6
+        with:
+          path: .ref/extracted
+          key: vanilla-${{ steps.java.outputs.version }}-${{ hashFiles('xtask/src/extract.rs', 'xtask/java/Extract.java') }}
+      - run: cargo xtask vanilla
+      - run: python3 -I "$RUNNER_TEMP/try.py"
+        env:
+          COMMAND: ${{ inputs.command }}
+          FAULTS: ${{ matrix.faults }}
+          FIRST: ${{ strategy.job-index == 0 }}

@@ -176,6 +176,7 @@ impl<C> Tree<C> {
                             ArgumentType::GameProfile(offer) if *offer != Offer::Online => {
                                 Some(Suggestions::AskServer)
                             }
+                            ArgumentType::EntityType => Some(Suggestions::SummonableEntities),
                             // `SuggestionProviders.serverOnly`.
                             ArgumentType::Timeline
                             | ArgumentType::TimeMarker

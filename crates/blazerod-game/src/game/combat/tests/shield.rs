@@ -307,6 +307,12 @@ fn a_list_too_long_to_be_read_at_each_hit_leaves_that_of_the_item() {
     for written in [
         format!("damage_reductions:[{reductions}]"),
         format!("bypassed_by:[{types}]"),
+        format!("damage_reductions:[{{base:0.0f,factor:0.0f,type:[{types}]}}]"),
+        // Short ones, too many together.
+        format!(
+            "damage_reductions:[{}]",
+            "{base:0.0f,factor:0.0f,type:[\"minecraft:arrow\"]},".repeat(33)
+        ),
     ] {
         let (mut game, attacker, victim) = guard_with(&shield_with(&written));
         strike(&mut game, attacker, victim, 90.0);

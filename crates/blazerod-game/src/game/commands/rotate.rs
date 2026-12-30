@@ -1,5 +1,5 @@
-//! `RotateCommand`: `Entity.forceSetRotation` and `lookAt` of a player or of an item on the
-//! ground.
+//! `RotateCommand`: `Entity.forceSetRotation` and `lookAt` of a player, of an item on the
+//! ground or of a creature.
 
 use blazerod_protocol::VarInt;
 use blazerod_protocol::commands::EntityFlags;
@@ -8,12 +8,13 @@ use blazerod_protocol::play::{Clientbound, Vec3};
 use blazerod_text::Text;
 use blazerod_worldgen::mth;
 
-use super::kill::item_display_name;
+use super::kill::{display_name, item_display_name, mob_name};
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Selector, Tree, Value};
 use crate::game::posture::size;
 use crate::game::{Game, decorated_name, wrap_degrees};
 use crate::item_entity::ItemEntity;
+use crate::mob::Mob;
 
 /// `EntityType.ITEM`'s eye height.
 const ITEM_EYES: f32 = 0.2125;
@@ -38,20 +39,20 @@ pub(super) fn register(tree: &mut Tree<Action>, root: usize) {
     tree.executes(location, Action::Rotate);
 }
 
-/// What `rotate` reads of an entity.
-struct Turned {
-    name: Text,
-    position: [f64; 3],
-    eyes: f32,
+/// What `rotate` and `teleport` read of an entity.
+pub(super) struct Turned {
+    pub(super) name: Text,
+    pub(super) position: [f64; 3],
+    eyes: f64,
     /// Pitch and yaw.
-    rotation: [f32; 2],
+    pub(super) rotation: [f32; 2],
 }
 
 impl Turned {
     /// The point of `EntityAnchorArgument.Anchor.apply`.
     fn anchor(&self, eyes: bool) -> [f64; 3] {
         let [x, y, z] = self.position;
-        let up = if eyes { f64::from(self.eyes) } else { 0.0 };
+        let up = if eyes { self.eyes } else { 0.0 };
         [x, y + up, z]
     }
 }
@@ -69,20 +70,29 @@ fn toward(from: [f64; 3], to: [f64; 3]) -> [f32; 2] {
 }
 
 impl Game {
-    fn turned(&self, id: i32) -> Option<Turned> {
+    pub(super) fn turned(&self, id: i32) -> Option<Turned> {
         if let Some(playing) = self.players.get(&id) {
             return Some(Turned {
                 name: decorated_name(playing),
                 position: playing.player.position,
-                eyes: size(playing.body.pose).1,
+                eyes: size(playing.body.pose).1.into(),
                 rotation: [playing.player.pitch, playing.player.yaw],
+            });
+        }
+        if let Some(mob) = self.mobs().get(id) {
+            let name = mob_name(mob);
+            return Some(Turned {
+                name: display_name(mob.species.kind.name(), mob.uuid, name),
+                position: mob.body.position,
+                eyes: mob.eye_height(),
+                rotation: [mob.pitch, mob.yaw],
             });
         }
         let item = self.items().get(id)?;
         Some(Turned {
             name: item_display_name(item),
             position: item.position,
-            eyes: ITEM_EYES,
+            eyes: ITEM_EYES.into(),
             rotation: [item.pitch, item.yaw],
         })
     }
@@ -101,6 +111,10 @@ impl Game {
         } else if let Some(item) = self.entities.store.get_mut::<ItemEntity>(id) {
             set(&mut item.pitch, pitch);
             set(&mut item.yaw, yaw);
+        } else if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+            set(&mut mob.pitch, pitch);
+            set(&mut mob.yaw, yaw);
+            set(&mut mob.head_yaw, yaw);
         }
     }
 
@@ -111,9 +125,57 @@ impl Game {
     }
 
     /// The only entity `selector` names.
-    fn single(&mut self, source: &Source, selector: &Selector) -> Option<(i32, Turned)> {
+    pub(super) fn single(&mut self, source: &Source, selector: &Selector) -> Option<(i32, Turned)> {
         let id = *self.find_entities(source, selector).first()?;
         Some((id, self.turned(id)?))
+    }
+
+    /// Where the sender stands, and their pitch and yaw. The console stands at the lower
+    /// corner of the spawn block, and looks south.
+    pub(super) fn stance(&self, source: &Source) -> ([f64; 3], [f32; 2]) {
+        source.player.and_then(|id| self.turned(id)).map_or_else(
+            || (self.rules.spawn.pos.map(f64::from), [0.0; 2]),
+            |sender| (sender.position, sender.rotation),
+        )
+    }
+
+    /// `LookAt.perform`: `id` faces `point`, from their feet, the anchor of a command.
+    pub(super) fn face(&mut self, id: i32, point: [f64; 3], entity: Option<LookedAt>) {
+        let Some(turned) = self.turned(id) else {
+            return;
+        };
+        self.set_rotation(id, toward(turned.position, point));
+        let [x, y, z] = point;
+        let packet = PlayerLookAt {
+            from: VarInt(0),
+            position: Vec3 { x, y, z },
+            entity,
+        };
+        self.turn_packet(id, &Clientbound::PlayerLookAt(packet));
+    }
+
+    /// What `facing entity <facingEntity> [<facingAnchor>]` faces: `None` if there is no
+    /// such entity.
+    pub(super) fn faced_entity(
+        &mut self,
+        source: &Source,
+        faced: &Selector,
+        anchor: Option<&Value>,
+    ) -> Option<(i32, bool)> {
+        let (id, _) = self.single(source, faced)?;
+        Some((id, anchor == Some(&Value::Anchor(true))))
+    }
+
+    /// [`Self::face`] the anchor of the entity `faced`.
+    pub(super) fn face_entity(&mut self, id: i32, (faced, eyes): (i32, bool)) {
+        let Some(point) = self.turned(faced).map(|faced| faced.anchor(eyes)) else {
+            return;
+        };
+        let entity = LookedAt {
+            entity_id: VarInt(faced),
+            anchor: VarInt(eyes.into()),
+        };
+        self.face(id, point, Some(entity));
     }
 
     pub(super) fn rotate_command(
@@ -133,38 +195,23 @@ impl Game {
         let Some((id, target)) = self.single(source, targets) else {
             return self.fail(source, missing(), output);
         };
-        // The console stands at the lower corner of the spawn block, and looks south.
-        let (at, looking) = source.player.and_then(|id| self.turned(id)).map_or_else(
-            || (self.rules.spawn.pos.map(f64::from), [0.0; 2]),
-            |sender| (sender.position, sender.rotation),
-        );
+        let (at, looking) = self.stance(source);
         if let Some(&Value::Rotation([yaw, pitch])) = argument("rotation") {
             self.turn_by(id, target.rotation, looking, [pitch, yaw]);
         } else {
-            let (point, entity) = match (argument("facingEntity"), argument("facingLocation")) {
+            match (argument("facingEntity"), argument("facingLocation")) {
                 (Some(Value::Selector(faced)), _) => {
-                    let Some((faced_id, faced)) = self.single(source, faced) else {
+                    let anchor = argument("facingAnchor");
+                    let Some(faced) = self.faced_entity(source, faced, anchor) else {
                         return self.fail(source, missing(), output);
                     };
-                    let eyes = argument("facingAnchor") == Some(&Value::Anchor(true));
-                    let entity = LookedAt {
-                        entity_id: VarInt(faced_id),
-                        anchor: VarInt(eyes.into()),
-                    };
-                    (faced.anchor(eyes), Some(entity))
+                    self.face_entity(id, faced);
                 }
-                (_, Some(&Value::Vec3(position))) => (position.place(at, looking), None),
+                (_, Some(&Value::Vec3(position))) => {
+                    self.face(id, position.place(at, looking), None);
+                }
                 _ => return,
-            };
-            // Looked from the feet, the anchor of a command.
-            self.set_rotation(id, toward(target.position, point));
-            let [x, y, z] = point;
-            let packet = PlayerLookAt {
-                from: VarInt(0),
-                position: Vec3 { x, y, z },
-                entity,
-            };
-            self.turn_packet(id, &Clientbound::PlayerLookAt(packet));
+            }
         }
         let message = Text::translatable("commands.rotate.success").arg(target.name);
         self.succeed(source, message, true, output);
