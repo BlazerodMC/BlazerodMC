@@ -580,6 +580,22 @@ fn five_thousand_cows_about_a_player() {
     );
 }
 
+/// The damage type of a hit says whether the creature runs.
+#[test]
+fn a_hit_frightens_by_its_damage_type() {
+    for (name, runs) in [
+        ("minecraft:player_attack", true),
+        ("minecraft:lava", true),
+        ("minecraft:drown", false),
+    ] {
+        let (mut game, _, cows) = herd(1);
+        let kind = DAMAGE_TYPE.registry.id(name).unwrap();
+        assert!(game.hurt_mob(cows[0], kind, 1.0, None));
+        let mob = game.mobs().get(cows[0]).unwrap();
+        assert_eq!(mob.frightened(), runs, "{name}");
+    }
+}
+
 /// Creatures weigh the light as it is at this hour.
 #[test]
 fn a_creature_is_told_how_dark_the_sky_is() {
