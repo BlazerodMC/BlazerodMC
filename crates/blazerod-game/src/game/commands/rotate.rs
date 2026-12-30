@@ -68,6 +68,13 @@ fn toward(from: [f64; 3], to: [f64; 3]) -> [f32; 2] {
     ]
 }
 
+/// The place, the turn (pitch and yaw) and the dimension of a source.
+pub(super) struct Stance {
+    pub position: [f64; 3],
+    pub rotation: [f32; 2],
+    pub dimension: &'static str,
+}
+
 impl Game {
     pub(super) fn turned(&self, id: i32) -> Option<Turned> {
         if let Some(playing) = self.players.get(&id) {
@@ -130,13 +137,23 @@ impl Game {
         Some((id, self.turned(id)?))
     }
 
-    /// Where the sender stands, and their pitch and yaw. The console stands at the lower
-    /// corner of the spawn block, and looks south.
-    pub(super) fn stance(&self, source: &Source) -> ([f64; 3], [f32; 2]) {
-        source.player.and_then(|id| self.turned(id)).map_or_else(
-            || (self.rules.spawn.pos.map(f64::from), [0.0; 2]),
-            |sender| (sender.position, sender.rotation),
-        )
+    /// Where a command runs from, the only thing to ask: a sign's command is at the sign,
+    /// looking south, the sender's is where they stand, and the console's at the lower
+    /// corner of the spawn block, looking south.
+    pub(super) fn stance(&self, source: &Source) -> Stance {
+        let (position, rotation) = match source.at {
+            Some(at) => (at, [0.0; 2]),
+            None => source.player.and_then(|id| self.turned(id)).map_or_else(
+                || (self.rules.spawn.pos.map(f64::from), [0.0; 2]),
+                |sender| (sender.position, sender.rotation),
+            ),
+        };
+        Stance {
+            position,
+            rotation,
+            // The only one which is served.
+            dimension: crate::game::OVERWORLD,
+        }
     }
 
     /// `LookAt.perform`: `id` faces `point`, from their feet, the anchor of a command.
@@ -195,7 +212,11 @@ impl Game {
         let Some((id, target)) = self.single(source, targets) else {
             return self.fail(source, missing(), output);
         };
-        let (at, looking) = self.stance(source);
+        let Stance {
+            position: at,
+            rotation: looking,
+            ..
+        } = self.stance(source);
         if let Some(&Value::Rotation([yaw, pitch])) = argument("rotation") {
             self.turn_by(id, target.rotation, looking, [pitch, yaw]);
         } else {

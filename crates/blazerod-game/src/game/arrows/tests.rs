@@ -1045,3 +1045,17 @@ fn an_instant_effect_of_no_duration_heals_no_creature() {
     run(&mut game, 3);
     assert!(game.entities.store.get::<Mob>(cow).unwrap().health < 10.0);
 }
+
+#[test]
+fn an_arrow_meets_the_head_of_a_large_player() {
+    for (scale, hurt) in [("1", false), ("2", true)] {
+        let (mut game, id, other) = duel(GameType::Survival);
+        game.run_console(&format!("attribute p2 scale base set {scale}"), true);
+        game.players.get_mut(&other).unwrap().player.position = [0.5, FLOOR - 2.0, 5.5];
+        shoot(&mut game, id, 25);
+        run(&mut game, 3);
+        // One which met nobody is well past them, still flying.
+        let past = |arrow: &Arrow| arrow.position[2] > 6.0 && arrow.velocity[2] > 0.0;
+        assert_eq!(!game.arrows().iter().any(past), hurt, "{scale}");
+    }
+}

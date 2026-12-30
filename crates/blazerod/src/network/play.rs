@@ -16,6 +16,7 @@ use blazerod_protocol::common::clientbound::Disconnect;
 use blazerod_protocol::common::serverbound::ChatVisibility;
 use blazerod_protocol::common::serverbound::{ClientInformation, ResourcePackAction};
 use blazerod_protocol::ping::PongResponse;
+use blazerod_protocol::play::clientbound::SignSide;
 use blazerod_protocol::play::serverbound;
 use blazerod_protocol::play::serverbound::InteractionHand;
 use blazerod_protocol::play::serverbound::MovementFlags;
@@ -606,6 +607,11 @@ fn input(packet: Serverbound) -> Option<Input> {
             button: p.button_id.0,
         },
         Serverbound::RenameItem(p) => Input::RenameItem(p.name.0.into_owned()),
+        Serverbound::SignUpdate(p) => Input::SignUpdate {
+            position: p.position,
+            lines: Box::new([p.first, p.second, p.third, p.fourth].map(|line| line.0.into_owned())),
+            front: p.side == SignSide::Front,
+        },
         // As in vanilla, the named window is not read.
         Serverbound::ContainerClose(_) => Input::CloseContainer,
         Serverbound::UseItemOn(p) => Input::UseItemOn {

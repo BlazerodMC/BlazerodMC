@@ -202,19 +202,9 @@ impl Game {
     /// `setCenter`.
     #[allow(clippy::float_cmp)]
     fn move_border(&mut self, source: &Source, pos: crate::command::Vec2) -> Result<Done, Text> {
-        // The console stands at the lower corner of the spawn block, and looks south.
-        let sender = source.player.and_then(|id| self.players.get(&id));
-        let (at, yaw) = sender.map_or_else(
-            || {
-                let [x, _, z] = self.rules.spawn.pos.map(f64::from);
-                ([x, z], 0.0)
-            },
-            |playing| {
-                let [x, _, z] = playing.player.position;
-                ([x, z], playing.player.yaw)
-            },
-        );
-        let [x, z] = pos.place(at, yaw).map(f64::from);
+        let stance = self.stance(source);
+        let [x, _, z] = stance.position;
+        let [x, z] = pos.place([x, z], stance.rotation[1]).map(f64::from);
         if self.border.center == [x, z] {
             return Err(message("center.failed"));
         }

@@ -17,6 +17,7 @@
 //! width other than 0.6 (`scale` attribute), and backing off from a block edge while sneaking (it
 //! is built on [`Collider::touches`]).
 
+mod free;
 mod lazy;
 mod shape;
 

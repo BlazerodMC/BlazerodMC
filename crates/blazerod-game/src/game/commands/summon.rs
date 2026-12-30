@@ -1,5 +1,6 @@
 //! `SummonCommand`.
 
+use super::rotate::Stance;
 use blazerod_data::EntityType;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_text::Text;
@@ -79,14 +80,11 @@ impl Game {
             let refused = Text::translatable("entity.not_summonable");
             return Err(refused.arg(Text::literal(kind.name())));
         }
-        let sender = source.player.and_then(|id| self.players.get(&id));
-        let at = sender.map_or_else(
-            || self.rules.spawn.pos.map(f64::from),
-            |playing| playing.player.position,
-        );
-        let turned = sender.map_or([0.0; 2], |playing| {
-            [playing.player.pitch, playing.player.yaw]
-        });
+        let Stance {
+            position: at,
+            rotation: turned,
+            ..
+        } = self.stance(source);
         let position = pos.map_or(at, |pos| pos.place(at, turned));
         if !spawnable(position) {
             return Err(Text::translatable("commands.summon.invalidPosition"));

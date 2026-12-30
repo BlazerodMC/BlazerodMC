@@ -1,7 +1,7 @@
 //! What the world does to a creature: `Entity.baseTick` and `LivingEntity.baseTick`, what the
 //! blocks it is in do, and the end of a fall. A tick only notes it, [`crate::game`] hurts.
 
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, MobEffect};
 
 use super::{Mob, fluid_heights, surface};
 use crate::body::{cell, state_at};
@@ -88,14 +88,18 @@ impl Mob {
         let under_water = state.fluid().name().ends_with("water")
             && eye < surface(world, at, state)
             && state.block() != Block::BUBBLE_COLUMN;
-        if under_water {
+        let held = |effect| self.effects.get(effect).is_some();
+        // `MobEffectUtil.hasWaterBreathing` and `shouldEffectsRefillAirsupply`.
+        let water = held(MobEffect::WATER_BREATHING) || held(MobEffect::CONDUIT_POWER);
+        let nautilus = held(MobEffect::BREATH_OF_THE_NAUTILUS);
+        if under_water && !(water || nautilus) {
             // A file may hold any number.
             self.set_air(self.air.saturating_sub(1));
             if self.air <= DROWNS {
                 self.set_air(0);
                 self.harms.push(Harm::Drown);
             }
-        } else if self.air < MAX_AIR {
+        } else if self.air < MAX_AIR && (!under_water || water || !nautilus) {
             self.set_air(self.air.saturating_add(REFILL).min(MAX_AIR));
         }
     }

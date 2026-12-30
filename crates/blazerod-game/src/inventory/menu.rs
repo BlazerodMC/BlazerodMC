@@ -15,6 +15,7 @@ use blazerod_protocol::play::serverbound::ContainerInput;
 use super::{Inventory, MAIN_SLOTS, OFFHAND, SLOTS, Slot, Stack};
 
 mod anvil;
+mod cartography;
 mod container;
 mod crafting;
 mod enchanting;
@@ -23,6 +24,7 @@ mod loom;
 mod smithing;
 mod stonecutter;
 pub(crate) use anvil::{Kept, hover_name};
+pub(crate) use cartography::{Charts, MapFacts, PENDING, Post};
 pub(crate) use crafting::BUILD_BUDGET;
 use crafting::grid_of;
 pub(super) use crafting::{GRIDS, Transmuted};
@@ -165,13 +167,15 @@ impl Inventory {
     pub(super) fn transaction(&mut self, change: impl FnOnce(&mut Self) -> bool) -> bool {
         let before = (self.slots.clone(), self.cursor.clone());
         let thrown = self.thrown.len();
+        self.charts.left = false;
         let done = change(self);
         if !done {
             (self.slots, self.cursor) = before;
             self.thrown.truncate(thrown);
         } else {
             for grid in &GRIDS {
-                if self.slots[grid.cells.clone()] != before.0[grid.cells.clone()] {
+                let left = self.charts.left && grid.result == GRIDS[crafting::CARTOGRAPHY].result;
+                if !left && self.slots[grid.cells.clone()] != before.0[grid.cells.clone()] {
                     self.refresh_result(grid);
                 }
             }
@@ -308,6 +312,11 @@ impl Inventory {
             }
             (Input::Clone, Some(menu)) if who.infinite && self.cursor.is_none() => {
                 if let Some(stack) = self.slot_at(menu).and_then(|slot| self.movable(slot)) {
+                    let mut stack = stack.clone();
+                    // `safeClone` of the result: a new map of its own, nothing used up.
+                    if self.slot_at(menu) == Some(GRIDS[crafting::CARTOGRAPHY].result) {
+                        stack = self.draw_up(stack);
+                    }
                     self.cursor = Some(stack.with_count(stack.kind.max));
                 }
             }
@@ -329,6 +338,8 @@ impl Inventory {
             loom::index(menu)
         } else if let Some(Bench::Grindstone { .. }) = self.bench {
             grindstone::index(menu)
+        } else if let Some(Bench::Cartography) = self.bench {
+            cartography::index(menu)
         } else if let Some(Bench::Anvil(_)) = self.bench {
             anvil::index(menu)
         } else if let Some(Bench::Enchanting(_)) = self.bench {
@@ -443,7 +454,13 @@ impl Inventory {
         let ground = !GRIDS[crafting::GRIND].cells.contains(&slot) || grindstone::takes(stack);
         let lapis = slot != GRIDS[crafting::ENCHANT].cells.start + enchanting::LAPIS
             || stack.kind.item == blazerod_data::Item::LAPIS_LAZULI;
-        let special = furnace && smithed && woven && ground && brewed && lapis;
+        let input = slot.checked_sub(GRIDS[crafting::CARTOGRAPHY].cells.start);
+        let charted = match input {
+            Some(cartography::MAP) => stack.kind.map.is_some(),
+            Some(cartography::ADDITION) => cartography::is_addition(stack.kind.item),
+            _ => true,
+        };
+        let special = charted && furnace && smithed && woven && ground && brewed && lapis;
         !self.fixed(slot) && grid_of(slot).is_none() && fits && special
     }
 
@@ -527,6 +544,7 @@ impl Inventory {
             Action::Nothing => {}
             Action::Place(amount) => self.insert(slot, amount),
             Action::Take(amount) => {
+                self.draw_up_result(slot);
                 self.cursor = self.remove(slot, amount, i32::MAX, who);
                 self.after_take(slot, who);
             }
@@ -611,6 +629,7 @@ impl Inventory {
         slot: usize,
         who: Clicker,
     ) -> Option<blazerod_data::Item> {
+        self.draw_up_result(slot);
         let mut moving = self.movable(slot)?.clone();
         let count = moving.count;
         let equips = moving.kind.equips.as_deref();
@@ -691,6 +710,19 @@ impl Inventory {
                 grindstone::STORAGE..grindstone::HOTBAR => grindstone::HOTBAR..grindstone::SLOTS,
                 _ => grindstone::STORAGE..grindstone::HOTBAR,
             },
+            // `CartographyTableMenu.quickMoveStack`: a map to its slot, what is added to one
+            // to the other, and nothing else into either.
+            _ if let Some(Bench::Cartography) = self.bench => match menu {
+                0..cartography::STORAGE => cartography::STORAGE..cartography::SLOTS,
+                _ if moving.kind.map.is_some() => cartography::MAP..cartography::ADDITION,
+                _ if cartography::is_addition(moving.kind.item) => {
+                    cartography::ADDITION..cartography::RESULT
+                }
+                cartography::STORAGE..cartography::HOTBAR => {
+                    cartography::HOTBAR..cartography::SLOTS
+                }
+                _ => cartography::STORAGE..cartography::HOTBAR,
+            },
             // `EnchantmentMenu.quickMoveStack`: lapis lazuli to its slot, else one of the
             // item to the empty input, and nothing between the storage and the hotbar.
             _ if let Some(Bench::Enchanting(_)) = self.bench => match menu {
@@ -739,6 +771,7 @@ impl Inventory {
             self.move_to(&mut moving, other, false);
         }
         if moving.count == count {
+            self.charts.left = slot == GRIDS[crafting::CARTOGRAPHY].result;
             return None;
         }
         let item = moving.kind.item;
@@ -860,6 +893,7 @@ impl Inventory {
         }
         match (self.movable(source).cloned(), self.movable(target).cloned()) {
             (None, Some(_)) if self.may_pickup(target, who) => {
+                self.draw_up_result(target);
                 self.slots.swap(source, target);
                 self.after_take(target, who);
             }

@@ -15,6 +15,7 @@ use blazerod_text::{Arg, Color, Text};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use super::signs::Clicked;
 use super::{Game, Playing, SHIFT, encoded, system_overlay};
 use crate::block::{self, Direction, Use};
 use crate::collision::{BlockView, Bounds};
@@ -61,7 +62,7 @@ fn lets_through(clicked: BlockState) -> bool {
     matches!(
         clicked.block().interaction(),
         // Opening it is answered before.
-        "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "GrindstoneBlock" | "AnvilBlock" | "EnchantingTableBlock" | "FenceBlock" | "PumpkinBlock"
+        "SignBlock" | "CeilingHangingSignBlock" | "WallHangingSignBlock" | "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "CartographyTableBlock" | "GrindstoneBlock" | "AnvilBlock" | "EnchantingTableBlock" | "FenceBlock" | "PumpkinBlock"
         // Theirs too, or they keep shut: iron lets through, and so does the off hand.
             | "DoorBlock" | "TrapDoorBlock" | "FenceGateBlock" | "LeverBlock" | "ButtonBlock"
         // What a cauldron does not take goes on.
@@ -110,6 +111,12 @@ impl Game {
         }
 
         let spectator = playing.player.game_mode == GameType::Spectator;
+        if self.click_sign(id, click) == Clicked::Taken {
+            return;
+        }
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
         if let Some(state) = self.answering(playing, click) {
             let menu = [
                 blazerod_data::Block::CRAFTING_TABLE,
@@ -137,6 +144,9 @@ impl Game {
             }
             if state.block() == blazerod_data::Block::LOOM {
                 return self.open_loom(id, click.pos);
+            }
+            if state.block() == blazerod_data::Block::CARTOGRAPHY_TABLE {
+                return self.open_cartography(id, click.pos);
             }
             if state.block() == blazerod_data::Block::GRINDSTONE {
                 return self.open_grindstone(id, click.pos);
@@ -447,6 +457,7 @@ impl Game {
             self.play_sound(None, at, i32::from(sound.id()), BLOCKS_SOURCE, 1.0, 1.0);
         }
         self.swing_arm(id, click.offhand);
+        self.sign_placed(id, placed.pos);
         true
     }
 
@@ -533,4 +544,4 @@ mod every_block;
 #[cfg(test)]
 mod small_tests;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

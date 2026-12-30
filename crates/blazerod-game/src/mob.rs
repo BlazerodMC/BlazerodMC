@@ -22,7 +22,7 @@ mod walk;
 use std::ops::{Deref, DerefMut};
 
 use blazerod_data::synced::{SyncedRegistry, TAGS};
-use blazerod_data::{Block, BlockState, Fluid};
+use blazerod_data::{Block, BlockState, Fluid, MobEffect};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -38,6 +38,8 @@ use crate::player::{attribute as value_of, player_range};
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
 const GRAVITY: f64 = 0.08;
+/// The most gravity of one which falls slowly.
+const SLOW_FALL: f64 = 0.01;
 /// `getAirDrag` of the horizontal and of the vertical speed.
 const DRAG: [f32; 2] = [0.91, 0.98];
 /// `Fluid.getDrag`.
@@ -116,6 +118,8 @@ pub struct Mob {
     /// `Attributes.SCALE`, kept as [`Mob::refit`] read it: the box and the eyes are asked for
     /// at every tick.
     scale: f32,
+    /// The width and the height it had before it grew, until it has been given room.
+    grown: Option<[f32; 2]>,
 }
 
 impl Deref for Mob {
@@ -265,6 +269,7 @@ impl Mob {
             removed: false,
             data: Box::new(nbt::fresh(species)),
             scale: 1.0,
+            grown: None,
         }
     }
 
@@ -292,10 +297,45 @@ impl Mob {
 
     /// `refreshDimensions`: after anything which changes them.
     pub(crate) fn refit(&mut self) {
+        let old = [2.0 * self.body.half_width(), self.body.height()].map(|by| by as f32);
         let range = (1.0, 0.0625, 16.0);
         self.scale = value_of(self.attributes(), "minecraft:scale", range) as f32;
         let [width, height, _] = self.dimensions();
         self.body.resize(width.into(), height.into());
+        // `firstTick`: what has not lived a tick, as when it is read, stays where it is put.
+        if self.ticks > 0 && (width > old[0] || height > old[1]) {
+            self.grown.get_or_insert(old);
+        }
+    }
+
+    /// `fudgePositionAfterSizeChange`: a creature which grew, to at most 4 by 4, is moved to
+    /// where it is free.
+    fn make_room(&mut self, world: &impl BlockView, collider: &mut Collider) {
+        let Some([old_width, old_height]) = self.grown.take() else {
+            return;
+        };
+        let [width, height, _] = self.dimensions();
+        let larger = width > old_width || height > old_height;
+        if !larger || width > 4.0 || height > 4.0 {
+            return;
+        }
+        let [x, y, z] = self.body.position;
+        let center = [x, y + f64::from(old_height) / 2.0, z];
+        let more = |new: f32, old: f32| f64::from((new - old).max(0.0)) + 1.0e-6;
+        let (wider, higher) = (more(width, old_width), more(height, old_height));
+        let mover = self.body.mover();
+        let room = [wider, higher, wider];
+        let size = [width, height, width].map(f64::from);
+        if let Some([x, y, z]) = collider.free_position(world, mover, center, room, size) {
+            self.body.position = [x, y - f64::from(height) / 2.0, z];
+        } else if width > old_width && height > old_height {
+            // Failing that, as high as it was, and no higher or lower.
+            let room = [wider, 1.0e-6, wider];
+            let size = [width, old_height, width].map(f64::from);
+            if let Some([x, y, z]) = collider.free_position(world, mover, center, room, size) {
+                self.body.position = [x, y - f64::from(old_height) / 2.0 + 1.0e-6, z];
+            }
+        }
     }
 
     #[must_use]
@@ -456,6 +496,7 @@ impl Mob {
         self.cooldown = self.cooldown.saturating_sub(1);
         self.player_memory = self.player_memory.saturating_sub(1);
         self.fear = self.fear.saturating_sub(1);
+        self.make_room(world, collider);
         if self.dead() {
             self.death_time = self.death_time.saturating_add(1);
             self.removed |= self.death_time >= DEATH_TICKS;
@@ -504,11 +545,21 @@ impl Mob {
             self.walk.forward = 0.0;
         }
         if !self.no_ai {
-            let gravity = if self.no_gravity { 0.0 } else { GRAVITY };
+            let held = |effect| self.effects.get(effect).is_some();
+            // `aiStep`: neither lets a fall add up.
+            if held(MobEffect::SLOW_FALLING) || held(MobEffect::LEVITATION) {
+                self.body.fall_distance = 0.0;
+            }
+            let whole = if self.no_gravity { 0.0 } else { GRAVITY };
             let covered = if water > 0.0 || lava > 0.0 {
-                self.swim(world, collider, gravity, (water, lava))
+                self.swim(
+                    world,
+                    collider,
+                    self.effective_gravity(whole),
+                    (water, lava),
+                )
             } else {
-                self.walk(world, collider, gravity)
+                self.walk(world, collider, whole)
             };
             self.settle(world, from, covered, lava > 0.0);
             self.body.step_on(world, false);
@@ -569,8 +620,17 @@ impl Mob {
         self.body.velocity[2] += push * f64::from(cos);
     }
 
+    /// `getEffectiveGravity`: what pulls it at the velocity it has.
+    fn effective_gravity(&self, whole: f64) -> f64 {
+        let slowed = self.effects.get(MobEffect::SLOW_FALLING).is_some();
+        match slowed && self.velocity[1] <= 0.0 {
+            true => whole.min(SLOW_FALL),
+            false => whole,
+        }
+    }
+
     /// `travelInAir`; the height covered.
-    fn walk(&mut self, world: &impl BlockView, collider: &mut Collider, gravity: f64) -> f64 {
+    fn walk(&mut self, world: &impl BlockView, collider: &mut Collider, whole: f64) -> f64 {
         let friction = if self.on_ground {
             state_at(world, self.below(0.500_001)).block().friction()
         } else {
@@ -596,12 +656,19 @@ impl Mob {
             ];
             self.body.fall_distance = 0.0;
         }
+        let gravity = self.effective_gravity(whole);
         let covered = self.body.travel(world, collider, false, gravity);
+        // Picked again: the move may have ended the fall, or turned it round.
+        let gravity = self.effective_gravity(whole);
         let [x, mut y, z] = self.velocity;
         if self.horizontal_collision && climbable(state_at(world, cell(self.position)).block()) {
             y = 0.2;
         }
-        y -= gravity;
+        match self.effects.get(MobEffect::LEVITATION) {
+            // It tends to a speed upwards instead of falling.
+            Some(held) => y += (0.05 * (f64::from(held.amplifier) + 1.0) - y) * 0.2,
+            None => y -= gravity,
+        }
         let drag = |base: f32, friction: f32| f64::from(friction * (1.0 - (1.0 - base)));
         let level = drag(DRAG[0], friction);
         self.velocity = [x * level, y * drag(DRAG[1], 1.0), z * level];

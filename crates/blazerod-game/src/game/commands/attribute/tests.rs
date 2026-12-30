@@ -3,9 +3,11 @@ use blazerod_text::english_message;
 use blazerod_world::save::GameType;
 
 use crate::collision::Bounds;
-use crate::game::movement::tests::{arrive, world};
+use crate::game::movement::tests::{FLOOR, advance, arrive, world};
+use crate::game::place::tests::{block_at, builder, click};
 use crate::game::{Game, Input, Out, posture};
 use crate::mob::Mob;
+use blazerod_data::Block;
 use blazerod_protocol::play::entity::Pose;
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
@@ -390,4 +392,56 @@ fn a_small_player_slides_down_honey_from_closer() {
 
 fn feet_of(position: [f64; 3]) -> [i32; 3] {
     position.map(|c| c.floor() as i32)
+}
+
+#[test]
+fn a_creature_which_grows_beside_a_wall_is_moved_out_of_it() {
+    let (mut game, _) = world(GameType::Creative, &[]);
+    let y = FLOOR as i32;
+    for (dy, dz) in (0..5).flat_map(|dy| (-3..4).map(move |dz| (dy, dz))) {
+        run(&mut game, &format!("setblock 4 {} {dz} stone", y + dy));
+    }
+    run(&mut game, &format!("summon cow 3.5 {y} 0.5 {{NoAI:1b}}"));
+    let cow = game.mobs().iter().next().unwrap().id;
+    advance(&mut game, &[]);
+    run(
+        &mut game,
+        "attribute @e[type=cow,limit=1] scale base set 2.5",
+    );
+    for _ in 0..200 {
+        advance(&mut game, &[]);
+    }
+    let mob = game.mobs().get(cow).unwrap();
+    // Half of 2.25 from the wall, on the same floor, unhurt.
+    assert_eq!(mob.body.position, [2.875, FLOOR, 0.5]);
+    assert_eq!(mob.health, 10.0);
+}
+
+#[test]
+fn a_blow_and_a_block_meet_a_large_player_where_a_small_one_is_not() {
+    for scale in ["1", "2"] {
+        let large = scale == "2";
+        // Seven blocks under, two to the east: only the head of a large one is in reach.
+        let (mut game, id) = world(GameType::Survival, &[]);
+        let other = arrive(&mut game, GameType::Survival, 2);
+        for _ in 0..30 {
+            advance(&mut game, &[]);
+        }
+        run(&mut game, &format!("attribute p2 scale base set {scale}"));
+        let them = game.players.get_mut(&other).unwrap();
+        them.player.position = [2.5, FLOOR - 7.0, 0.5];
+        game.input(id, Input::Attack(other)).unwrap();
+        assert_eq!(game.players[&other].player.health < 20.0, large, "{scale}");
+
+        // Feet two and a half under the cell: only a large one reaches up into it.
+        let (mut game, id) = builder(GameType::Creative, "minecraft:stone", &[]);
+        let other = arrive(&mut game, GameType::Survival, 2);
+        advance(&mut game, &[]);
+        run(&mut game, &format!("attribute p2 scale base set {scale}"));
+        let them = game.players.get_mut(&other).unwrap();
+        them.player.position = [2.5, FLOOR - 2.5, 0.5];
+        click(&mut game, id, [2, FLOOR as i32 - 1, 0], false);
+        let placed = block_at(&game, [2, FLOOR as i32, 0]) == Block::STONE;
+        assert_eq!(placed, !large, "{scale}");
+    }
 }
