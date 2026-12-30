@@ -1,0 +1,5 @@
+help give <targets> <item> [<count>]
+2 give restricted
+2 give <targets> Entity(EntityFlags { single: false, players_only: true })
+2 give <targets> <item> run Plain(CommandArgumentType(28))
+2 give <targets> <item> <count> run Integer(Bounds { min: Some(1), max: None })

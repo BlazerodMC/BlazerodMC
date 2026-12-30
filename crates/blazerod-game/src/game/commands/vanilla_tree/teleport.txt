@@ -1,0 +1,13 @@
+help teleport (<location>|<destination>|<targets>)
+2 teleport restricted
+2 teleport <location> run Vec3(true)
+2 teleport <destination> run Entity(EntityFlags { single: true, players_only: false })
+2 teleport <targets> Entity(EntityFlags { single: false, players_only: false })
+2 teleport <targets> <location> run Vec3(true)
+2 teleport <targets> <location> <rotation> run Plain(CommandArgumentType(47))
+2 teleport <targets> <location> facing
+2 teleport <targets> <location> facing entity
+2 teleport <targets> <location> facing entity <facingEntity> run Entity(EntityFlags { single: true, players_only: false })
+2 teleport <targets> <location> facing entity <facingEntity> <facingAnchor> run Plain(CommandArgumentType(13))
+2 teleport <targets> <location> facing <facingLocation> run Vec3(true)
+2 teleport <targets> <destination> run Entity(EntityFlags { single: true, players_only: false })

@@ -1,0 +1,31 @@
+help time (set|add|pause|resume|rate|query|of)
+2 time restricted
+2 time set
+2 time set <time> run Time(Bounds { min: Some(0), max: None })
+2 time set <timemarker> run Plain(CommandArgumentType(44)) AskServer
+2 time add
+2 time add <time> run Time(Bounds { min: None, max: None })
+2 time pause run
+2 time resume run
+2 time rate
+2 time rate <rate> run Float(Bounds { min: Some(1e-5), max: Some(1000.0) })
+2 time query
+2 time query time run
+2 time query <timeline> run Resource(Identifier("minecraft:timeline")) AskServer
+2 time query <timeline> repetition run
+2 time query gametime run
+2 time of
+2 time of <clock> Resource(Identifier("minecraft:world_clock"))
+2 time of <clock> set
+2 time of <clock> set <time> run Time(Bounds { min: Some(0), max: None })
+2 time of <clock> set <timemarker> run Plain(CommandArgumentType(44)) AskServer
+2 time of <clock> add
+2 time of <clock> add <time> run Time(Bounds { min: None, max: None })
+2 time of <clock> pause run
+2 time of <clock> resume run
+2 time of <clock> rate
+2 time of <clock> rate <rate> run Float(Bounds { min: Some(1e-5), max: Some(1000.0) })
+2 time of <clock> query
+2 time of <clock> query time run
+2 time of <clock> query <timeline> run Resource(Identifier("minecraft:timeline")) AskServer
+2 time of <clock> query <timeline> repetition run

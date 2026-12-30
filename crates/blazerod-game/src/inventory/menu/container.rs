@@ -48,6 +48,7 @@ impl Inventory {
         self.bench = None;
         self.furnace = None;
         self.typed_name = None;
+        self.brewing = false;
         self.slots.truncate(ALL);
     }
 
@@ -55,9 +56,9 @@ impl Inventory {
     /// share their [`Kind`], in `held` too, so that clicks combine them and the next call finds
     /// them shared.
     pub fn show_container(&mut self, held: &mut [Slot]) {
-        let furnace = self.furnace;
+        let (furnace, brewing) = (self.furnace, self.brewing);
         self.close_window();
-        self.furnace = furnace;
+        (self.furnace, self.brewing) = (furnace, brewing);
         // Those already compared: a container of equal heavy stacks reads them once.
         let mut known: Vec<(Arc<Kind>, Arc<Kind>)> = Vec::new();
         for slot in held {

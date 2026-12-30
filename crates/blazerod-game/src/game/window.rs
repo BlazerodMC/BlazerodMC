@@ -29,6 +29,8 @@ const DOUBLE_CHEST_MENU: i32 = 5;
 const FURNACE_MENU: i32 = 15;
 const BLAST_FURNACE_MENU: i32 = 11;
 const SMOKER_MENU: i32 = 23;
+/// `minecraft:brewing_stand`, there too.
+const BREWING_MENU: i32 = 12;
 /// `minecraft:stonecutter`, there too.
 const STONECUTTER_MENU: i32 = 25;
 /// `minecraft:ui.stonecutter.take_result` in the sound registry.
@@ -54,7 +56,7 @@ pub(super) struct Window {
     open: Option<Open>,
     /// Closed, their containers not yet told ([`Game::settle_openers`]).
     closed: Vec<Open>,
-    /// The values of the open furnace as the client has them.
+    /// The values of the open furnace or brewing stand as the client has them.
     data: Option<[i32; 4]>,
     /// The data slot of the open stonecutter, smithing table or loom as the client has it.
     selected: Option<i16>,
@@ -166,8 +168,8 @@ fn halves(
     pos: BlockPos,
     state: BlockState,
 ) -> Option<(BlockPos, Option<BlockPos>)> {
-    // A barrel and a furnace open under anything.
-    if state.block().class() == "BarrelBlock" || FurnaceKind::of(state.block()).is_some() {
+    // A barrel, a furnace and a brewing stand open under anything.
+    if state.block().class() == "BarrelBlock" || container::ticks(state.block()) {
         return Some((pos, None));
     }
     let blocked = |at: BlockPos| {
@@ -314,6 +316,7 @@ impl Game {
         let furnace = FurnaceKind::of(state.block());
         let title = name.unwrap_or_else(|| {
             Text::translatable(match (furnace, state.block().class()) {
+                (None, "BrewingStandBlock") => "container.brewing",
                 (Some(FurnaceKind::Furnace), _) => "container.furnace",
                 (Some(FurnaceKind::BlastFurnace), _) => "container.blast_furnace",
                 (Some(FurnaceKind::Smoker), _) => "container.smoker",
@@ -373,6 +376,7 @@ impl Game {
             (Some(FurnaceKind::BlastFurnace), _) => BLAST_FURNACE_MENU,
             (Some(FurnaceKind::Smoker), _) => SMOKER_MENU,
             (None, Some(_)) => DOUBLE_CHEST_MENU,
+            (None, None) if state.block() == Block::BREWING_STAND => BREWING_MENU,
             (None, None) => CHEST_MENU,
         };
         let open = Open::Container {
@@ -422,6 +426,7 @@ impl Game {
             Open::Container { block, .. } => {
                 let left = inventory.open_container(selected, held);
                 inventory.furnace = FurnaceKind::of(block);
+                inventory.brewing = block == Block::BREWING_STAND;
                 left
             }
         };
@@ -534,18 +539,18 @@ impl Game {
         }
     }
 
-    /// `broadcastChanges` of the values of the open furnaces: all of them when the window opens,
+    /// `broadcastChanges` of the values of the open furnaces and brewing stands: all of them when the window opens,
     /// then those which change.
-    pub(super) fn send_furnace_data(&mut self) {
+    pub(super) fn send_container_data(&mut self) {
         for playing in self.players.values_mut() {
             let Some(Open::Container { first, block, .. }) = playing.window.open else {
                 continue;
             };
-            if FurnaceKind::of(block).is_none() {
+            if !container::ticks(block) {
                 continue;
             }
             let pos = [first.x, first.y, first.z];
-            let Some(now) = self.chunks.furnace_data(pos) else {
+            let Some(now) = self.chunks.container_data(pos) else {
                 continue;
             };
             let was = playing.window.data.replace(now);

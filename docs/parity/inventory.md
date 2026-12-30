@@ -5,7 +5,7 @@
 | INV-0001 | `anvil` menu | reports/registries.json (menu) | #70 | done | #829 | `game::window::anvil_tests::a_right_click_opens_the_anvil_and_shows_its_price` |
 | INV-0002 | `beacon` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0003 | `blast_furnace` menu | reports/registries.json (menu) | #70 | todo | | |
-| INV-0004 | `brewing_stand` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0004 | `brewing_stand` menu | reports/registries.json (menu) | #70 | done | #822 | `game::furnaces::brewing_menu_tests::the_window_opens_and_shows_the_brew_and_the_fuel`, `game::furnaces::brewing_menu_tests::a_brew_is_followed_in_the_window` |
 | INV-0005 | `cartography_table` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0006 | `crafter_3x3` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0007 | `crafting` menu | reports/registries.json (menu) | #70 | todo | | |
@@ -87,7 +87,7 @@
 | INV-0083 | Furnace / blast furnace / smoker: slots, fuel, synced progress | world/inventory/AbstractFurnaceMenu.java quickMoveStack | #73 | done | #557 | those_who_look_see_the_furnace_work, each_furnace_opens_its_menu_with_its_values |
 | INV-0084 | Automatic placement from the recipe book into the furnace | world/inventory/AbstractFurnaceMenu.java handlePlacement | #73 | todo | | |
 | INV-0085 | Furnace result: XP and stats on taking | world/inventory/FurnaceResultSlot.java checkTakeAchievements | #74 | wip | #557 | taking_the_result_gives_its_experience_once |
-| INV-0086 | Brewing stand: potion, reagent and fuel slots, and brewing criterion | world/inventory/BrewingStandMenu.java quickMoveStack | #73 | todo | | |
+| INV-0086 | Brewing stand: potion, reagent and fuel slots, and brewing criterion | world/inventory/BrewingStandMenu.java quickMoveStack | #73 | wip | #822 | `game::furnaces::brewing_menu_tests::the_slots_take_only_what_is_theirs`, `game::furnaces::brewing_menu_tests::shift_clicks_put_each_item_in_its_slot` |
 | INV-0087 | Beacon: payment, effect choice validated against the pyramid level | world/inventory/BeaconMenu.java updateEffects | #73 | todo | | |
 | INV-0088 | Trading: offer selection and automatic filling of payments | world/inventory/MerchantMenu.java tryMoveItems | #75 | todo | | |
 | INV-0089 | Trading: payments returned on close | world/inventory/MerchantMenu.java removed | #75 | todo | | |
@@ -113,7 +113,7 @@
 | INV-0109 | Crafter: result in a fake slot that cannot be taken, recomputed on each change, disabled slots refusing deposits | world/inventory/CrafterMenu.java refreshRecipeResult | #74 | todo | | |
 | INV-0110 | Furnaces: shift-click to the ingredient slot if smeltable, otherwise fuel if it has the cooking_fuel component | world/inventory/AbstractFurnaceMenu.java quickMoveStack | #73 | done | #557 | a_shift_click_sends_each_item_where_it_is_used |
 | INV-0111 | Fuel slot: empty bucket accepted, limited to 1 | world/inventory/FurnaceFuelSlot.java getMaxStackSize | #74 | done | #557 | the_fuel_slot_takes_one_bucket_and_the_result_slot_nothing |
-| INV-0112 | Brewing stand: shift-click routing (brewing_fuel fuel, reagent, potion) and advancement on taking a potion | world/inventory/BrewingStandMenu.java quickMoveStack | #73 | todo | | |
+| INV-0112 | Brewing stand: shift-click routing (brewing_fuel fuel, reagent, potion) and advancement on taking a potion | world/inventory/BrewingStandMenu.java quickMoveStack | #73 | wip | #822 | `game::furnaces::brewing_menu_tests::shift_clicks_put_each_item_in_its_slot` |
 | INV-0113 | Beacon: a single payment item, dropped when the menu closes | world/inventory/BeaconMenu.java removed | #73 | todo | | |
 | INV-0114 | Smithing: recipe consuming one of each input, sound and unlocked recipe | world/inventory/SmithingMenu.java onTake | #75 | todo | | |
 | INV-0115 | Combination menus: validity tied to the block and to the range of 4 | world/inventory/ItemCombinerMenu.java stillValid | #74 | todo | | |

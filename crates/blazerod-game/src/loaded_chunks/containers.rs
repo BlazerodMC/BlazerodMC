@@ -168,10 +168,16 @@ impl LoadedChunks {
         changed
     }
 
-    /// The four values of the furnace at `pos` which its menu shows (`dataAccess`).
-    pub(crate) fn furnace_data(&mut self, pos: [i32; 3]) -> Option<[i32; 4]> {
-        let furnace = self.hold(pos)?.furnace.as_ref()?;
-        Some(counters(furnace))
+    /// The four values of the furnace or brewing stand at `pos` which its menu shows
+    /// (`dataAccess`).
+    pub(crate) fn container_data(&mut self, pos: [i32; 3]) -> Option<[i32; 4]> {
+        let held = self.hold(pos)?;
+        if let Some(stand) = &held.brewing {
+            let brew = [stand.brew_time, stand.fuel];
+            let total = [stand.total_brew_time, stand.total_fuel];
+            return Some([brew[0], brew[1], total[0], total[1]]);
+        }
+        held.furnace.as_deref().map(counters)
     }
 
     /// The experience the furnace at `pos` owes, which it forgets.

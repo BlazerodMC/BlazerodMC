@@ -6,9 +6,10 @@
 //!
 //! Refused, without changing anything: gestures specific to bundles.
 
+use crate::brewing;
 use crate::furnace::{FUEL, FurnaceKind, INPUT, RESULT};
 use crate::inventory::ALL;
-use blazerod_data::Item;
+use blazerod_data::{Item, recipes};
 use blazerod_protocol::play::serverbound::ContainerInput;
 
 use super::{Inventory, MAIN_SLOTS, OFFHAND, SLOTS, Slot, Stack};
@@ -401,6 +402,11 @@ impl Inventory {
         slot.checked_sub(ALL)
     }
 
+    /// Which slot of the open brewing stand `slot` is.
+    fn brewing_slot(&self, slot: usize) -> Option<usize> {
+        slot.checked_sub(ALL).filter(|_| self.brewing)
+    }
+
     fn may_place(&self, slot: usize, stack: &Stack) -> bool {
         let fits = armor(slot).is_none_or(|name| stack.kind.equips.as_deref() == Some(name));
         // `FurnaceFuelSlot` and `FurnaceResultSlot`.
@@ -421,14 +427,16 @@ impl Inventory {
             Some(place @ 0..loom::RESULT) if slot < ALL => loom::takes(place, stack),
             _ => true,
         };
+        // `PotionSlot`, `IngredientsSlot` and `FuelSlot` of `BrewingStandMenu`.
+        let brewed = match self.brewing_slot(slot) {
+            Some(0..brewing::BOTTLES) => recipes::is_brewing_input(stack.kind.item),
+            Some(brewing::INGREDIENT) => recipes::is_brewing_reagent(stack.kind.item),
+            Some(brewing::FUEL) => brewing::is_fuel(stack),
+            _ => true,
+        };
         let ground = !GRIDS[crafting::GRIND].cells.contains(&slot) || grindstone::takes(stack);
-        !self.fixed(slot)
-            && grid_of(slot).is_none()
-            && fits
-            && furnace
-            && smithed
-            && woven
-            && ground
+        let special = furnace && smithed && woven && ground && brewed;
+        !self.fixed(slot) && grid_of(slot).is_none() && fits && special
     }
 
     fn may_pickup(&self, slot: usize, who: Clicker) -> bool {
@@ -441,7 +449,8 @@ impl Inventory {
 
     fn max_in(&self, slot: usize, stack: &Stack) -> i32 {
         let bucket = self.furnace_slot(slot) == Some(FUEL) && stack.kind.item == Item::BUCKET;
-        if armor(slot).is_some() || bucket {
+        let bottle = matches!(self.brewing_slot(slot), Some(0..brewing::BOTTLES));
+        if armor(slot).is_some() || bucket || bottle {
             1
         } else {
             stack.kind.max
@@ -609,6 +618,30 @@ impl Inventory {
                 _ if FurnaceKind::is_fuel(&moving) => FUEL..FUEL + 1,
                 3..30 => 30..39,
                 _ => 3..30,
+            },
+            // `BrewingStandMenu.quickMoveStack`: a fuel to its slot and, if nothing of it goes
+            // there, to the ingredient's; an ingredient and a bottle to theirs and nowhere else.
+            _ if self.brewing => match menu {
+                0..brewing::SLOTS => brewing::SLOTS..self.menu_len(),
+                _ if brewing::is_fuel(&moving) => {
+                    self.move_to(&mut moving, brewing::FUEL..brewing::FUEL + 1, false);
+                    if moving.count < count {
+                        // Nothing is moved again after this one.
+                        self.set(slot, Some(moving));
+                        return None;
+                    }
+                    if !recipes::is_brewing_reagent(moving.kind.item) {
+                        return None;
+                    }
+                    brewing::INGREDIENT..brewing::INGREDIENT + 1
+                }
+                _ if recipes::is_brewing_reagent(moving.kind.item) => {
+                    brewing::INGREDIENT..brewing::INGREDIENT + 1
+                }
+                _ if recipes::is_brewing_input(moving.kind.item) => 0..brewing::BOTTLES,
+                5..32 => 32..41,
+                32..41 => 5..32,
+                _ => 5..41,
             },
             // `ChestMenu.quickMoveStack`: between the container and the inventory, which fills
             // from the end of the hotbar.

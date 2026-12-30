@@ -1,0 +1,2 @@
+help tp -> teleport
+2 tp restricted -> teleport

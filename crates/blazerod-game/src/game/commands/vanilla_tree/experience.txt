@@ -1,0 +1,16 @@
+help experience (add|set|query)
+2 experience restricted
+2 experience add
+2 experience add <target> Entity(EntityFlags { single: false, players_only: true })
+2 experience add <target> <amount> run Integer(Bounds { min: None, max: None })
+2 experience add <target> <amount> points run
+2 experience add <target> <amount> levels run
+2 experience set
+2 experience set <target> Entity(EntityFlags { single: false, players_only: true })
+2 experience set <target> <amount> run Integer(Bounds { min: Some(0), max: None })
+2 experience set <target> <amount> points run
+2 experience set <target> <amount> levels run
+2 experience query
+2 experience query <target> Entity(EntityFlags { single: true, players_only: true })
+2 experience query <target> points run
+2 experience query <target> levels run

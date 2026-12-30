@@ -198,6 +198,8 @@ fn a_stack_can_say_what_it_gives_as_a_fuel() {
     assert_eq!(fuel(&named), Some((20, 1.0)));
     let removed = with("!minecraft:brewing_fuel", Tag::Compound(Compound::new()));
     assert_eq!(fuel(&removed), None);
+    // What the fuel slot takes is what has the component.
+    assert!(is_fuel(&set) && !is_fuel(&removed));
     assert_eq!(
         fuel(&Stack::plain(item("blaze_powder"), 1)),
         Some((20, 1.0))
