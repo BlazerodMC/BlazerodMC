@@ -23,6 +23,8 @@ pub const HEALTH: u8 = 9;
 /// The particles of the effects, and whether all of them are ambient.
 pub const EFFECT_PARTICLES: u8 = 10;
 pub const EFFECT_AMBIENT: u8 = 11;
+/// `DATA_ARROW_COUNT_ID`: the arrows drawn stuck in the body.
+pub const ARROW_COUNT: u8 = 12;
 pub const SLEEPING_POS: u8 = 14;
 pub const MAIN_HAND: u8 = 15;
 pub const CUSTOMISATION: u8 = 16;
@@ -36,7 +38,7 @@ pub const SWIMMING: u8 = 1 << 4;
 pub const INVISIBLE: u8 = 1 << 5;
 pub const GLOWING: u8 = 1 << 6;
 
-const FIELD_COUNT: usize = 13;
+const FIELD_COUNT: usize = 14;
 const FIELDS: [(u8, EntityValue<'static>); FIELD_COUNT] = [
     (FLAGS, EntityValue::Byte(0)),
     (AIR, EntityValue::Int(300)),
@@ -46,6 +48,7 @@ const FIELDS: [(u8, EntityValue<'static>); FIELD_COUNT] = [
     (HEALTH, EntityValue::Float(1.0)),
     (EFFECT_PARTICLES, EntityValue::Particles(Vec::new())),
     (EFFECT_AMBIENT, EntityValue::Boolean(false)),
+    (ARROW_COUNT, EntityValue::Int(0)),
     (SLEEPING_POS, EntityValue::OptionalBlockPos(None)),
     (MAIN_HAND, EntityValue::HumanoidArm(MainHand::Right)),
     (CUSTOMISATION, EntityValue::Byte(0)),
