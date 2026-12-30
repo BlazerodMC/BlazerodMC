@@ -1,4 +1,4 @@
-//! The items thrown as projectiles (`ThrowableItemProjectile`): snowballs and eggs. They fly until
+//! The items thrown as projectiles (`ThrowableItemProjectile`): snowballs, eggs and ender pearls. They fly until
 //! they meet a block or a body, where they break.
 
 use std::ops::{Deref, DerefMut};
@@ -10,16 +10,17 @@ use crate::arrow::{FASTEST, Target, clear_of_owner, facing, lerp_rotation, wet};
 use crate::body::Body;
 use crate::collision::{BlockView, Bounds};
 use crate::inventory::{Stack, item_tagged};
-use crate::raycast::{clip_collider, enter_box};
+use crate::raycast::{clip_including_border, enter_box};
 
 const SIZE: f64 = 0.25;
 const GRAVITY: f64 = 0.03;
 const AIR_INERTIA: f32 = 0.99;
 const WATER_INERTIA: f32 = 0.8;
 /// Entity type and the item it looks like when nothing says otherwise.
-const KINDS: [(EntityType, Item); 2] = [
+const KINDS: [(EntityType, Item); 3] = [
     (EntityType::SNOWBALL, Item::SNOWBALL),
     (EntityType::EGG, Item::EGG),
+    (EntityType::ENDER_PEARL, Item::ENDER_PEARL),
 ];
 
 /// What a projectile broke against.
@@ -44,6 +45,8 @@ pub struct Thrown {
     pub(crate) owner_id: i32,
     /// `LeftOwner`: it has been clear of its shooter, whom it may now strike.
     pub(crate) left_owner: bool,
+    /// Where it was before its latest move (`oldPosition`).
+    pub(crate) last: [f64; 3],
     /// Ticks lived (`tickCount`).
     pub(crate) ticks: u32,
     in_water: bool,
@@ -100,6 +103,7 @@ impl Thrown {
             owner: None,
             owner_id: 0,
             left_owner: false,
+            last: position,
             ticks: 0,
             in_water: false,
             struck: None,
@@ -132,12 +136,10 @@ impl Thrown {
         self.ticks = self.ticks.wrapping_add(1);
         self.velocity = self.next_movement();
         let from = self.position;
+        self.last = from;
         let to = std::array::from_fn(|a| from[a] + self.velocity[a]);
-        let block = clip_collider(world, from, to);
-        let end = match block {
-            Some((_, along)) => std::array::from_fn(|a| from[a] + along * (to[a] - from[a])),
-            None => to,
-        };
+        let block = clip_including_border(world, from, to);
+        let end = block.as_ref().map_or(to, |stop| stop.at);
         let met = self.meets(targets, from, end);
         self.position = met.map_or(end, |(_, at)| at);
         let [yaw, pitch] = facing(self.velocity);

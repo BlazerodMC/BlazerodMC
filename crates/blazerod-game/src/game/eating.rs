@@ -364,6 +364,13 @@ impl Playing {
         self.cooldowns.insert(group, ticks);
     }
 
+    /// The cooldown a use of `stack` starts, if it has `use_cooldown`.
+    pub(super) fn start_cooldown(&mut self, stack: &Stack) {
+        if let (_, Some(ticks)) = cooldown(stack) {
+            self.add_cooldown(stack, ticks);
+        }
+    }
+
     /// `stopUsingItem`; the hand stays in the flags, as vanilla leaves it.
     pub(super) fn stop_using(&mut self) {
         if let Some(using) = self.using.take() {

@@ -25,7 +25,7 @@
 | ITM-0021 | Item `EmptyMapItem`: map | world/item/EmptyMapItem.java | #67 | todo | | |
 | ITM-0022 | Item `EndCrystalItem`: end_crystal | world/item/EndCrystalItem.java | #67 | todo | | |
 | ITM-0023 | Item `EnderEyeItem`: ender_eye | world/item/EnderEyeItem.java | #68 | todo | | |
-| ITM-0024 | Item `EnderpearlItem`: ender_pearl | world/item/EnderpearlItem.java | #68 | todo | | |
+| ITM-0024 | Item `EnderpearlItem`: ender_pearl | world/item/EnderpearlItem.java | #68 | done | | `game::thrown::tests::one_pearl_a_second` |
 | ITM-0025 | Item `ExperienceBottleItem`: experience_bottle | world/item/ExperienceBottleItem.java | #68 | todo | | |
 | ITM-0026 | Item `FireChargeItem`: fire_charge | world/item/FireChargeItem.java | #68 | done | #682 | game::ignite::tests::a_fire_is_lit_on_a_block_and_goes_on |
 | ITM-0027 | Item `FireworkRocketItem`: firework_rocket | world/item/FireworkRocketItem.java | #68 | todo | | |
@@ -485,7 +485,7 @@
 | ITM-0481 | End crystal on obsidian or bedrock, triggers the dragon's respawn | world/item/EndCrystalItem.java useOn | #93 | todo | | |
 | ITM-0482 | Eye of ender: filling the frame and opening the portal when the ring is complete | world/item/EnderEyeItem.java useOn | #93 | todo | | |
 | ITM-0483 | Eye of ender thrown toward the nearest stronghold (radius 100) | world/item/EnderEyeItem.java use | #94 | todo | | |
-| ITM-0484 | Ender pearl throw (speed 1.5) | world/item/EnderpearlItem.java use | #94 | todo | | |
+| ITM-0484 | Ender pearl throw (speed 1.5) | world/item/EnderpearlItem.java use | #94 | done | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` |
 | ITM-0485 | Snowball throw | world/item/SnowballItem.java use | #96 | done | | `game::thrown::tests::a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent` |
 | ITM-0486 | Egg throw | world/item/EggItem.java use | #93 | wip | | `game::thrown::tests::creative_spends_none_and_an_egg_is_an_egg` |
 | ITM-0487 | Ice ball throw | world/item/IceBallItem.java use | #94 | todo | | |

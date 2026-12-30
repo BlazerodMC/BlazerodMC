@@ -30,11 +30,14 @@ fn changed(change: Change) -> GameRules {
 #[test]
 fn each_rule_is_read_under_its_name() {
     assert_eq!(read(&[]), GameRules::default());
-    let flags: [(&str, i8, Change); 12] = [
+    let flags: [(&str, i8, Change); 13] = [
         ("advance_time", 0, |r| r.advance_time = false),
         ("advance_weather", 0, |r| r.advance_weather = false),
         ("block_drops", 0, |r| r.block_drops = false),
         ("drowning_damage", 0, |r| r.drowning_damage = false),
+        ("ender_pearls_vanish_on_death", 0, |r| {
+            r.ender_pearls_vanish_on_death = false;
+        }),
         ("fall_damage", 0, |r| r.fall_damage = false),
         ("fire_damage", 0, |r| r.fire_damage = false),
         ("freeze_damage", 0, |r| r.freeze_damage = false),
