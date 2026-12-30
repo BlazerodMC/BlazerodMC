@@ -81,7 +81,7 @@ fn counts(game: &mut Game, id: i32) -> (i32, usize) {
 fn sounds(sent: &[Clientbound]) -> Vec<i32> {
     sent.iter()
         .filter_map(|packet| match packet {
-            Clientbound::Sound(sound) => Some(sound.sound.0 - 1),
+            Clientbound::Sound(sound) => Some(sound.sound.registered().unwrap()),
             _ => None,
         })
         .collect()
@@ -304,7 +304,9 @@ fn the_end_of_the_loading_has_a_random_pitch() {
     let pitch = packets(&mut game, id)
         .into_iter()
         .find_map(|packet| match packet {
-            Clientbound::Sound(sound) if sound.sound.0 - 1 == end => Some(sound.pitch),
+            Clientbound::Sound(sound) if sound.sound.registered().unwrap() == end => {
+                Some(sound.pitch)
+            }
             _ => None,
         });
     let pitch = pitch.unwrap();
