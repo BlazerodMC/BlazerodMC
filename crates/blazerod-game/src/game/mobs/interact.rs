@@ -12,7 +12,6 @@ use crate::game::Game;
 use crate::inventory::item_tagged;
 use crate::mob::Mob;
 use crate::mob::love::Fed;
-use blazerod_worldgen::random::RandomSource;
 
 /// `IN_LOVE_HEARTS`.
 const HEARTS: i8 = 18;
@@ -101,12 +100,10 @@ impl Game {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return;
         };
-        let Some(sound) = mob.species.eat_sound(mob.sound, mob.baby()) else {
+        let Some(sound) = mob.voice().and_then(|voice| voice.eat) else {
             return;
         };
-        let base = if mob.baby() { 1.5 } else { 1.0 };
-        let random = &mut mob.ai.random;
-        let pitch = (random.next_float() - random.next_float()) * 0.2 + base;
+        let pitch = mob.voice_pitch();
         let (at, volume) = (mob.position, mob.species.volume);
         let source = mob.species.category.sound_source();
         self.creature_sound(id, at, i32::from(sound.id()), source, (volume, pitch));

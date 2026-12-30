@@ -141,10 +141,10 @@ impl Game {
         let yaw = if turn >= 180.0 { turn - 360.0 } else { turn };
         let mut mob = self.new_mob(species, at);
         (mob.yaw, mob.head_yaw, mob.control.body_yaw) = (yaw, yaw, yaw);
-        let mob = dressed(mob, stack, true);
-        let id = mob.id;
+        let mut mob = dressed(mob, stack, true);
+        // Heard at the end of the tick, with what the others are heard to do.
+        mob.play_ambient();
         self.add_entity(Entity::from(mob));
-        self.say(id);
         true
     }
 
