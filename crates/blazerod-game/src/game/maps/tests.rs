@@ -78,6 +78,9 @@ fn an_empty_map_becomes_a_filled_one() {
     let (mut game, id) = world(GameType::Survival, &[]);
     let slot = selected(&game, id);
     hold(&mut game, id, slot, Stack::plain(Item::MAP, 1));
+    // The new map is centred on the grid cell its maker stands in, not on the world's origin.
+    let position = &mut game.players.get_mut(&id).unwrap().player.position;
+    (position[0], position[2]) = (200.5, 300.5);
     packets(&mut game, id);
     use_hand(&mut game, id, false);
     let slots = &mut game
@@ -95,12 +98,14 @@ fn an_empty_map_becomes_a_filled_one() {
         (Item::FILLED_MAP, Some(0))
     );
     let sound = i32::from(SoundEvent::UI_CARTOGRAPHY_TABLE_TAKE_RESULT.id()) + 1;
-    let heard = packets(&mut game, id)
-        .iter()
-        .any(|p| matches!(p, Clientbound::Sound(s) if s.sound.0 == sound));
+    let heard = packets(&mut game, id).iter().any(|p| {
+        matches!(p, Clientbound::Sound(s) if s.sound.0 == sound
+                && (s.source.0, s.volume, s.pitch) == (PLAYERS_SOURCE, 1.0, 1.0)
+                && (s.x, s.z) == (1604, 2404))
+    });
     assert!(heard);
     let map = &here(&game, 0).data;
-    assert_eq!((map.center, map.scale, map.locked), ([0, 0], 0, false));
+    assert_eq!((map.center, map.scale, map.locked), ([256, 256], 0, false));
     assert!(map.tracking_position && !map.unlimited_tracking);
 }
 
