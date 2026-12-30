@@ -30,7 +30,6 @@ mod recorded {
     use std::cell::RefCell;
     use std::fs::{self, File, OpenOptions};
     use std::io::{self, Read, Seek, SeekFrom, Write};
-    use std::ops::Deref;
     use std::path::{Path, PathBuf};
 
     /// One change to the files.
@@ -80,12 +79,19 @@ mod recorded {
         path: PathBuf,
     }
 
-    /// For what changes nothing: the length, and waiting for the disk.
-    impl Deref for Disk {
-        type Target = File;
+    /// What [`File`] does without changing what it holds. Nothing else of it is reachable: a
+    /// new way of writing does not compile until it is recorded here.
+    impl Disk {
+        pub fn metadata(&self) -> io::Result<fs::Metadata> {
+            self.file.metadata()
+        }
 
-        fn deref(&self) -> &File {
-            &self.file
+        pub fn sync_data(&self) -> io::Result<()> {
+            self.file.sync_data()
+        }
+
+        pub fn sync_all(&self) -> io::Result<()> {
+            self.file.sync_all()
         }
     }
 

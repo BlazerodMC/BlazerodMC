@@ -1,6 +1,7 @@
 //! What a killed process leaves of the region files: the changes to the files are recorded
 //! while chunks are written, replayed one by one into another folder, and every chunk is read
-//! back after each of them and in the middle of each write. A process which dies, not a machine
+//! back after each of them and within each write. The start which finishes a journal is cut
+//! the same way. A process which dies, not a machine
 //! which loses power: what was written before is all there.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -228,30 +229,81 @@ fn told(nbt: &[u8]) -> ([i32; 3], usize) {
     ([word(0), word(1), word(2)], nbt.len())
 }
 
-/// What a kill leaves must read back; and with a journal there, so must what a start makes of
-/// it, the whole batch then there or not at all.
-fn killed(folder: &Path, scratch: &Path, step: &Step, cut: &str) {
-    let journal = folder.join(journal::NAME);
-    if !journal.exists() {
-        check(folder, step, cut, true);
-        return;
+/// Where a kill may tear the write `op`, to be applied in `folder`: in its middle; a region
+/// header between two of the entries it changes.
+fn torn(op: &Op, from: &Path, folder: &Path) -> Vec<usize> {
+    let Op::Write { path, at, bytes } = op else {
+        return Vec::new();
+    };
+    if *at != 0 || path.extension().is_none_or(|extension| extension != "mca") {
+        return vec![bytes.len() / 2];
     }
-    check(folder, step, cut, false);
-    let _ = fs::remove_dir_all(scratch);
-    fs::create_dir_all(scratch).unwrap();
+    let was = fs::read(folder.join(path.strip_prefix(from).unwrap())).unwrap_or_default();
+    let entry = |bytes: &[u8], i: usize| {
+        bytes
+            .get(i..i + 4)
+            .map_or([0; 4], |b| b.try_into().unwrap())
+    };
+    let changed: Vec<usize> = (0..bytes.len())
+        .step_by(4)
+        .filter(|&i| entry(bytes, i) != entry(&was, i))
+        .collect();
+    let between = changed.len().saturating_sub(1);
+    changed[..between].iter().map(|i| i + 4).collect()
+}
+
+/// Makes `to` a copy of the files of `folder`.
+fn copy(folder: &Path, to: &Path) {
+    let _ = fs::remove_dir_all(to);
+    fs::create_dir_all(to).unwrap();
     for entry in fs::read_dir(folder).unwrap() {
         let entry = entry.unwrap();
-        fs::copy(entry.path(), scratch.join(entry.file_name())).unwrap();
+        fs::copy(entry.path(), to.join(entry.file_name())).unwrap();
     }
-    let mut regions = RegionStorage::new(scratch, COMPRESSION, false);
-    let journal = scratch.join(journal::NAME);
+}
+
+/// What a start does of the journal in `folder`.
+fn recover(folder: &Path, cut: &str) {
+    let mut regions = RegionStorage::new(folder, COMPRESSION, false);
+    let journal = folder.join(journal::NAME);
     let recovered = journal::recover(&journal, &mut regions, |_| Ok(())).unwrap();
     assert!(
         !matches!(recovered, Recovery::SetAside(..)),
         "{cut}: {recovered:?}"
     );
-    drop(regions);
+}
+
+/// What a kill leaves must read back; and with a journal there, so must what a start makes of
+/// it, the whole batch then there or not at all.
+fn killed(folder: &Path, scratch: &Path, step: &Step, cut: &str) {
+    if !folder.join(journal::NAME).exists() {
+        check(folder, step, cut, true);
+        return;
+    }
+    check(folder, step, cut, false);
+    copy(folder, scratch);
+    recover(scratch, cut);
     check(scratch, step, cut, true);
+}
+
+/// The start which finishes the journal in `folder` is killed too, at any point of its writes:
+/// the next one must still finish.
+fn killed_again(folder: &Path, root: &Path, step: &Step, cut: &str) {
+    let [from, to, scratch] = ["recovering", "cut", "scratch"].map(|name| root.join(name));
+    copy(folder, &from);
+    copy(folder, &to);
+    disk::start();
+    recover(&from, cut);
+    for (i, op) in disk::stop().iter().enumerate() {
+        for part in torn(op, &from, &to) {
+            apply(op, &from, &to, Some(part));
+            let cut = format!("{cut}, then recovery change {i} cut at byte {part}");
+            killed(&to, &scratch, step, &cut);
+        }
+        apply(op, &from, &to, None);
+        let cut = format!("{cut}, then after recovery change {i}");
+        killed(&to, &scratch, step, &cut);
+    }
 }
 
 /// One run of [`work`], cut everywhere. Without `sync` sectors are used again sooner; with it
@@ -266,6 +318,8 @@ fn kill_everywhere(sync: bool) {
     let (ops, steps) = work(&written, sync);
     let mut of = steps.iter();
     let mut step = of.next().unwrap();
+    // The end of the last batch whose recovery was cut.
+    let mut recovered_to = 0;
     for (i, op) in ops.iter().enumerate() {
         while i >= step.end {
             // Closing the files writes no chunk: the last state holds.
@@ -274,17 +328,26 @@ fn kill_everywhere(sync: bool) {
                 None => break,
             }
         }
-        // In the middle of a write; a header is cut between two entries.
-        if let Op::Write { at, bytes, .. } = op {
-            let half = bytes.len() / 2;
-            let half = if *at == 0 { half & !3 } else { half };
-            apply(op, &written, &replayed, Some(half));
-            let cut = format!("sync {sync}, change {i} cut at byte {half}");
+        // A recovery is cut with all of the batch to redo, and with a header half published.
+        let mut again = |cut: &str, torn_header: bool| {
+            let journal = replayed.join(journal::NAME).exists();
+            if journal && (torn_header || recovered_to != step.end) {
+                recovered_to = step.end;
+                killed_again(&replayed, &root, step, cut);
+            }
+        };
+        for part in torn(op, &written, &replayed) {
+            apply(op, &written, &replayed, Some(part));
+            let cut = format!("sync {sync}, change {i} cut at byte {part}");
             killed(&replayed, &scratch, step, &cut);
+            let header = matches!(op, Op::Write { path, at: 0, .. }
+                if path.extension().is_some_and(|extension| extension == "mca"));
+            again(&cut, header);
         }
         apply(op, &written, &replayed, None);
         let cut = format!("sync {sync}, after change {i} ({op:.40?})");
         killed(&replayed, &scratch, step, &cut);
+        again(&cut, false);
     }
     // The replay ends as the files the storage wrote.
     for entry in fs::read_dir(&written).unwrap() {
