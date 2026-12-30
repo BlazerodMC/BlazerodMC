@@ -379,6 +379,11 @@ fn each_throw_is_heard_and_the_stack_is_sent_back() {
             SoundEvent::ENTITY_ENDER_PEARL_THROW,
             NEUTRAL_SOURCE,
         ),
+        (
+            "minecraft:splash_potion",
+            SoundEvent::ENTITY_SPLASH_POTION_THROW,
+            PLAYERS_SOURCE,
+        ),
     ] {
         let (mut game, id) = thrower(GameType::Survival, item, 2, 0.0);
         throw(&mut game, id, false);

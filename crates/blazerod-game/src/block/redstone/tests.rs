@@ -4,6 +4,7 @@
 
 use blazerod_data::{Block, BlockState, properties, properties::Side};
 use blazerod_world::ChunkPos;
+use blazerod_world::ticks::NORMAL_PRIORITY;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use crate::block::{cases, used};
@@ -343,7 +344,7 @@ fn a_torch_about_to_tick_asks_for_no_other_tick() {
 }
 
 /// The blocks of the random circuits, wire twice as often as the others.
-const BLOCKS: [Block; 22] = [
+const BLOCKS: [Block; 25] = [
     Block::REDSTONE_TORCH,
     Block::REDSTONE_WALL_TORCH,
     Block::REDSTONE_WIRE,
@@ -366,6 +367,9 @@ const BLOCKS: [Block; 22] = [
     Block::COMPARATOR,
     Block::COMPOSTER,
     Block::WATER_CAULDRON,
+    Block::OBSERVER,
+    Block::OBSERVER,
+    Block::OBSERVER,
 ];
 
 /// The states of `block` out of water, which is not part of these circuits.
@@ -465,14 +469,14 @@ fn case(seed: u64) -> String {
 fn circuits_as_in_vanilla() {
     let lines: Vec<String> = (0..2000).map(case).collect();
     let digests = [
-        0x2fd5_5fb5_f26a_6c04,
-        0xcd1d_2016_d2ab_48d0,
-        0xe100_0a1c_0563_ba23,
-        0x3766_4737_8580_3888,
-        0x2e83_d1d1_408b_ca54,
-        0x3e61_28bd_7051_be99,
-        0x9c08_cd88_2bbf_11a1,
-        0x17a9_afe0_bd98_8841,
+        0x9471_4ea7_94e8_ce25,
+        0x3289_46fa_9a89_0abb,
+        0xe591_ab37_5593_fc9e,
+        0x2f76_6148_7bb5_6465,
+        0x8d25_e5ad_62c4_960e,
+        0x38c0_384f_6766_a342,
+        0x11a4_9222_84dd_bba6,
+        0x6de0_eb93_6389_1cbe,
     ];
     cases::check("redstone_circuits", &lines, 250, &digests);
 }
@@ -816,3 +820,126 @@ fn cost_of_repeaters() {
 }
 
 mod comparators;
+
+const OBSERVER_AT: [i32; 3] = [0, 64, 0];
+
+/// An observer which watches the block west of it and gives to [`LAMP_AT`], east.
+fn observer_with_lamp() -> Circuit {
+    let observer = state(Block::OBSERVER, &[("facing", "west")]);
+    let lamp = Block::REDSTONE_LAMP.default_state();
+    Circuit::new(&[(OBSERVER_AT, observer), (LAMP_AT, lamp)])
+}
+
+#[test]
+fn an_observer_pulses_for_two_ticks_two_ticks_after_what_it_watches_changes() {
+    let mut circuit = observer_with_lamp();
+    let mut pulses = Vec::new();
+    circuit.set(INPUT_AT, Block::STONE.default_state());
+    for tick in 1..=8 {
+        run(&mut circuit, 1);
+        if on(&circuit, OBSERVER_AT) {
+            pulses.push(tick);
+        }
+    }
+    assert_eq!(pulses, [2, 3]);
+}
+
+#[test]
+fn an_observer_does_not_see_what_changes_beside_it() {
+    let mut circuit = observer_with_lamp();
+    circuit.set([0, 64, 1], Block::STONE.default_state());
+    circuit.set([0, 65, 0], Block::STONE.default_state());
+    run(&mut circuit, 4);
+    assert!(!on(&circuit, OBSERVER_AT) && !circuit.lit(LAMP_AT));
+}
+
+#[test]
+fn an_observer_placed_powered_goes_out_at_once() {
+    let mut circuit = Circuit::new(&[]);
+    let observer = state(Block::OBSERVER, &[("powered", "true")]);
+    circuit.set(OBSERVER_AT, observer);
+    assert!(!on(&circuit, OBSERVER_AT));
+}
+
+#[test]
+fn an_observer_placed_powered_where_a_tick_waits_is_left_to_it() {
+    let mut circuit = Circuit::new(&[]);
+    circuit
+        .chunks
+        .schedule_tick(OBSERVER_AT, Block::OBSERVER, 2, NORMAL_PRIORITY);
+    circuit.set(OBSERVER_AT, state(Block::OBSERVER, &[("powered", "true")]));
+    assert!(on(&circuit, OBSERVER_AT));
+    run(&mut circuit, 2);
+    assert!(!on(&circuit, OBSERVER_AT));
+}
+
+#[test]
+fn an_observer_taken_away_while_it_pulses_leaves_nothing_powered() {
+    let mut circuit = observer_with_lamp();
+    circuit.set(INPUT_AT, Block::STONE.default_state());
+    run(&mut circuit, 2);
+    assert!(circuit.lit(LAMP_AT));
+    circuit.set(OBSERVER_AT, Block::AIR.default_state());
+    run(&mut circuit, 4);
+    assert!(!circuit.lit(LAMP_AT));
+}
+
+#[test]
+fn two_observers_which_watch_each_other_are_a_clock() {
+    let east = state(Block::OBSERVER, &[("facing", "east")]);
+    let west = state(Block::OBSERVER, &[("facing", "west")]);
+    let mut circuit = Circuit::new(&[(OBSERVER_AT, east)]);
+    circuit.set(LAMP_AT, west);
+    let mut pulses = 0;
+    let mut was = false;
+    for _ in 0..40 {
+        run(&mut circuit, 1);
+        let now = on(&circuit, OBSERVER_AT);
+        pulses += usize::from(now && !was);
+        was = now;
+    }
+    // Each pulse of one starts the next of the other, for good.
+    assert!(pulses >= 5, "{pulses}");
+}
+
+/// `cargo test --release -p blazerod-game --lib cost_of_observers -- --ignored --nocapture`.
+///
+/// 1,024 observers whose watched blocks change together.
+#[test]
+#[ignore = "benchmark"]
+fn cost_of_observers() {
+    let cells: Vec<[i32; 3]> = (0..1024)
+        .map(|at| [at % 16 * 2 - 16, 64 + at / 256 * 2, at / 16 % 16 - 8])
+        .collect();
+    let observer = state(Block::OBSERVER, &[("facing", "west")]);
+    let placed: Vec<_> = cells.iter().map(|&pos| (pos, observer)).collect();
+    let mut circuit = Circuit::new(&placed);
+    let start = std::time::Instant::now();
+    for &[x, y, z] in &cells {
+        circuit.set([x - 1, y, z], Block::STONE.default_state());
+    }
+    let writes = start.elapsed();
+    circuit.tick();
+    let start = std::time::Instant::now();
+    circuit.tick();
+    let tick = start.elapsed();
+    assert!(cells.iter().all(|&at| on(&circuit, at)));
+    println!("the watched blocks set {writes:?}, the tick in which all pulse {tick:?}");
+}
+
+#[test]
+fn an_observer_taken_away_tells_what_it_powered_through_a_block() {
+    // Out of reach of the updates of its own removal: only what it tells the block it powers.
+    let observer = state(Block::OBSERVER, &[("facing", "west")]);
+    let lamp = Block::REDSTONE_LAMP.default_state();
+    let stone = Block::STONE.default_state();
+    let beyond = [2, 64, 0];
+    let cells = [(OBSERVER_AT, observer), (LAMP_AT, stone), (beyond, lamp)];
+    let mut circuit = Circuit::new(&cells);
+    circuit.set(INPUT_AT, stone);
+    run(&mut circuit, 2);
+    assert!(circuit.lit(beyond));
+    circuit.set(OBSERVER_AT, Block::AIR.default_state());
+    run(&mut circuit, 4);
+    assert!(!circuit.lit(beyond));
+}

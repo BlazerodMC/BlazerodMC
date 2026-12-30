@@ -103,9 +103,41 @@ pub(crate) struct Shapes {
     logs: &'static [u16],
     /// `supports_cocoa`.
     cocoa: &'static [u16],
+    /// `causes_periodic_geyser_eruptions` and `causes_continuous_geyser_eruptions`.
+    periodic_geysers: &'static [u16],
+    continuous_geysers: &'static [u16],
 }
 
 impl Shapes {
+    /// `PotentSulfurBlock.validBlockState`: what it does follows from the water above and
+    /// what heats it from below.
+    fn potent_sulfur(&self, region: &Region<'_>, state: BlockState, pos: [i32; 3]) -> BlockState {
+        let at = |towards: usize| region.block(offset_by(pos, STEPS[towards].1));
+        let (above, below) = (at(UP), at(DOWN));
+        // No fluid, or a source of one.
+        let still =
+            below.fluid_amount() == 0 || (below.fluid_amount() == 8 && !below.fluid_falling());
+        let new = if !(above.fluid() == Fluid::WATER
+            && above.fluid_amount() == 8
+            && !above.fluid_falling())
+        {
+            "dry"
+        } else if still && in_block_tag(self.continuous_geysers, below) {
+            "continuous"
+        } else if still && in_block_tag(self.periodic_geysers, below) {
+            if property(state, "potent_sulfur_state") == "erupting" {
+                "erupting"
+            } else {
+                "dormant"
+            }
+        } else {
+            "wet"
+        };
+        state
+            .with_property("potent_sulfur_state", new)
+            .unwrap_or(state)
+    }
+
     pub(crate) fn load() -> Result<Self, LoadError> {
         let block = |name| tag("minecraft:block", name);
         Ok(Self {
@@ -116,6 +148,8 @@ impl Shapes {
             bubble_up: block("minecraft:enables_bubble_column_push_up")?,
             logs: block("minecraft:prevents_nearby_leaf_decay")?,
             cocoa: block("minecraft:supports_cocoa")?,
+            periodic_geysers: block("minecraft:causes_periodic_geyser_eruptions")?,
+            continuous_geysers: block("minecraft:causes_continuous_geyser_eruptions")?,
         })
     }
 
@@ -135,6 +169,7 @@ impl Shapes {
     pub(crate) fn at_edge(&self, region: &mut Region<'_>, voxels: &Voxels, connect: &Connect) {
         voxels.faces(|pos, towards| {
             let next = offset_by(pos, STEPS[towards].1);
+            region.record_edge(next, towards ^ 1);
             let (state, neighbour) = (region.block(pos), region.block(next));
             let new = self.updated(region, pos, state, towards, neighbour, connect);
             if new != state {
@@ -237,6 +272,8 @@ impl Shapes {
                 tick_water(region);
                 state
             }
+            "SpeleothemBlock" => speleothem(region, state, pos, towards),
+            "PotentSulfurBlock" => self.potent_sulfur(region, state, pos),
             "SnowyBlock" if towards == UP => {
                 let snowy = if in_block_tag(self.snow, neighbour) {
                     "true"
@@ -345,6 +382,61 @@ impl Shapes {
     }
 }
 
+/// `SpeleothemBlock.updateShape`: how thick a piece is follows from what is above and
+/// below it. One which lost its hold waits for its tick as it was.
+fn speleothem(
+    region: &mut Region<'_>,
+    state: BlockState,
+    pos: [i32; 3],
+    towards: usize,
+) -> BlockState {
+    let block = state.block();
+    if property(state, "waterlogged") == "true" {
+        region.schedule_fluid_tick(pos, Fluid::WATER);
+    }
+    if towards > UP {
+        return state;
+    }
+    // The tip direction of a speleothem, numbered as `STEPS` is.
+    let tip_of = |state: BlockState| match property(state, "vertical_direction") {
+        "up" if state.block().survival() == "SpeleothemBlock" => Some(UP),
+        "down" if state.block().survival() == "SpeleothemBlock" => Some(DOWN),
+        _ => None,
+    };
+    let Some(tip) = tip_of(state) else {
+        return state;
+    };
+    // A stalactite about to fall is left as it is.
+    if tip == DOWN && region.has_block_tick(pos, block) {
+        return state;
+    }
+    let at = |region: &Region<'_>, towards: usize| region.block(offset_by(pos, STEPS[towards].1));
+    if towards == tip ^ 1 {
+        let behind = at(region, tip ^ 1);
+        let holds =
+            sturdy(behind, tip, FULL) || behind.block() == block && tip_of(behind) == Some(tip);
+        if !holds {
+            region.schedule_block_tick(pos, block);
+            return state;
+        }
+    }
+    let front = at(region, tip);
+    let thickness = if tip_of(front) == Some(tip ^ 1) && front.block() == block {
+        let merged = property(state, "thickness") == "tip_merge"
+            || property(front, "thickness") == "tip_merge";
+        if merged { "tip_merge" } else { "tip" }
+    } else if tip_of(front) != Some(tip) {
+        "tip"
+    } else if matches!(property(front, "thickness"), "tip" | "tip_merge") {
+        "frustum"
+    } else if tip_of(at(region, tip ^ 1)) == Some(tip) {
+        "middle"
+    } else {
+        "base"
+    };
+    state.with_property("thickness", thickness).unwrap_or(state)
+}
+
 /// `VineBlock.getUpdatedState`: the faces which still hang on something.
 fn vine(region: &Region<'_>, mut state: BlockState, pos: [i32; 3]) -> BlockState {
     // `MultifaceBlock.canAttachTo`, from the face of the neighbour which looks back.
@@ -375,5 +467,112 @@ fn vine(region: &Region<'_>, mut state: BlockState, pos: [i32; 3]) -> BlockState
         state
     } else {
         Block::AIR.default_state()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use blazerod_world::{ChunkPos, chunk::Chunk, section::Section};
+
+    use super::*;
+    use crate::region::ProtoChunk;
+
+    fn chunks() -> [ProtoChunk; 9] {
+        let air = Block::AIR.default_state().id();
+        std::array::from_fn(|i| {
+            let sections = (0..4).map(|_| Arc::new(Section::new(air, 1)));
+            let pos = ChunkPos {
+                x: i as i32 % 3 - 1,
+                z: i as i32 / 3 - 1,
+            };
+            ProtoChunk::new(Chunk::new(pos, 0, sections.collect()))
+        })
+    }
+
+    fn state(name: &str, properties: &[(&str, &str)]) -> BlockState {
+        let block = Block::from_name(name).unwrap();
+        properties
+            .iter()
+            .fold(block.default_state(), |state, &(name, value)| {
+                state.with_property(name, value).unwrap()
+            })
+    }
+
+    /// What `at` becomes when asked about what is above it.
+    fn updated(region: &mut Region<'_>, at: [i32; 3]) -> BlockState {
+        let shapes = Shapes::load().unwrap();
+        let (held, above) = (region.block(at), region.block(offset_by(at, STEPS[UP].1)));
+        shapes.update(region, at, held, UP, above)
+    }
+
+    /// The water above and what is below say what potent sulfur does.
+    #[test]
+    fn potent_sulfur_follows_its_surroundings() {
+        let flowing = |name| state(name, &[("level", "1")]);
+        let water = state("minecraft:water", &[]);
+        let magma = state("minecraft:magma_block", &[]);
+        let lava = state("minecraft:lava", &[]);
+        let cases = [
+            (Block::AIR.default_state(), magma, "dry"),
+            (flowing("minecraft:water"), magma, "dry"),
+            (water, state("minecraft:stone", &[]), "wet"),
+            (water, magma, "dormant"),
+            (water, lava, "continuous"),
+            (water, flowing("minecraft:lava"), "wet"),
+        ];
+        for (above, below, expected) in cases {
+            let mut chunks = chunks();
+            let mut region = Region::new(&mut chunks);
+            region.set_block([1, 9, 1], below, 2);
+            let held = state("minecraft:potent_sulfur", &[]);
+            region.set_block([1, 10, 1], held, 2);
+            region.set_block([1, 11, 1], above, 2);
+            let new = updated(&mut region, [1, 10, 1]);
+            assert_eq!(property(new, "potent_sulfur_state"), expected, "{above:?}");
+        }
+    }
+
+    /// A piece is as thick as what is above and below it asks; one without its hold
+    /// only asks for its tick.
+    #[test]
+    fn a_speleothem_takes_its_thickness() {
+        let piece = |tip: &str, thickness: &str| {
+            let properties = [("vertical_direction", tip), ("thickness", thickness)];
+            state("minecraft:sulfur_spike", &properties)
+        };
+        let stone = state("minecraft:stone", &[]);
+        let (tip, frustum) = (piece("up", "tip"), piece("up", "frustum"));
+        let cases: [(BlockState, &[BlockState], &str); 6] = [
+            (stone, &[], "tip"),
+            (stone, &[tip], "frustum"),
+            (stone, &[frustum, tip], "base"),
+            (frustum, &[frustum, tip], "middle"),
+            (stone, &[piece("down", "tip")], "tip"),
+            (stone, &[piece("down", "tip_merge")], "tip_merge"),
+        ];
+        for (below, above, expected) in cases {
+            let mut chunks = chunks();
+            let mut region = Region::new(&mut chunks);
+            region.set_block([1, 9, 1], below, 2);
+            region.set_block([1, 10, 1], piece("up", "tip"), 2);
+            for (y, &next) in (11..).zip(above) {
+                region.set_block([1, y, 1], next, 2);
+            }
+            let new = updated(&mut region, [1, 10, 1]);
+            assert_eq!(property(new, "thickness"), expected, "{above:?}");
+        }
+        let mut chunks = chunks();
+        let mut region = Region::new(&mut chunks);
+        region.set_block([1, 10, 1], piece("up", "base"), 2);
+        let shapes = Shapes::load().unwrap();
+        let air = Block::AIR.default_state();
+        let new = shapes.update(&mut region, [1, 10, 1], piece("up", "base"), DOWN, air);
+        assert_eq!(new, piece("up", "base"));
+        // A neighbour beside it says nothing of its thickness.
+        let new = shapes.update(&mut region, [1, 10, 1], piece("up", "base"), 2, air);
+        assert_eq!(new, piece("up", "base"));
+        assert_eq!(chunks[4].block_ticks.len(), 1);
     }
 }

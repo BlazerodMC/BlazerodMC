@@ -77,8 +77,8 @@
 | IA-0073 | Panic: flight within 5×4 after panic-inducing damage; when on fire, search for water within 5 blocks | world/entity/ai/goal/PanicGoal.java canUse | #159 | todo | | |
 | IA-0074 | Fleeing a feared entity (16×7), faster within less than 7 blocks | world/entity/ai/goal/AvoidEntityGoal.java tick | #158 | todo | | |
 | IA-0075 | Floating in water and lava (jump) | world/entity/ai/goal/FloatGoal.java canUse | #158 | done | | `mob::goals::tests::a_cow_swims_up_and_stays_at_the_surface` |
-| IA-0076 | Random strolling: interval, inhibited after 100 ticks without action | world/entity/ai/goal/RandomStrollGoal.java canUse | #159 | todo | | |
-| IA-0077 | Water-avoiding strolling (solid ground preferred) and flying variant toward trees | world/entity/ai/goal/WaterAvoidingRandomStrollGoal.java getPosition | #160 | todo | | |
+| IA-0076 | Random strolling: interval, inhibited after 100 ticks without action | world/entity/ai/goal/RandomStrollGoal.java canUse | #159 | wip | | |
+| IA-0077 | Water-avoiding strolling (solid ground preferred) and flying variant toward trees | world/entity/ai/goal/WaterAvoidingRandomStrollGoal.java getPosition | #160 | wip | | |
 | IA-0078 | Random swimming for fish/aquatic creatures | world/entity/ai/goal/RandomSwimmingGoal.java getPosition | #159 | todo | | |
 | IA-0079 | Looking at the nearby player (40-79 ticks) and random look (2%) | world/entity/ai/goal/LookAtPlayerGoal.java canUse | #159 | wip | | |
 | IA-0080 | Following food held by a player, with a 100-tick calm-down delay and getting spooked if the player moves | world/entity/ai/goal/TemptGoal.java canContinueToUse | #160 | todo | | |
@@ -121,9 +121,9 @@
 | IA-0117 | Horse rears randomly when idle | world/entity/ai/goal/RandomStandGoal.java canUse | #159 | todo | | |
 | IA-0118 | Wolf begs (tilts its head) in front of a player holding meat/bone | world/entity/ai/goal/BegGoal.java canUse | #158 | todo | | |
 | IA-0119 | Raiders join the raid and recruit the others | world/entity/ai/goal/PathfindToRaidGoal.java tick | #159 | todo | | |
-| IA-0120 | MoveControl: max rotation 90°/tick, jump if step higher than step_height or low obstacle | world/entity/ai/control/MoveControl.java tick | #158 | todo | | |
+| IA-0120 | MoveControl: max rotation 90°/tick, jump if step higher than step_height or low obstacle | world/entity/ai/control/MoveControl.java tick | #158 | done | | `mob::walk::tests::a_cow_jumps_up_a_step_on_its_way` |
 | IA-0121 | MoveControl: sideways movement (strafe) cancelled if the targeted cell is not walkable | world/entity/ai/control/MoveControl.java tick | #158 | todo | | |
-| IA-0122 | LookControl: max rotation speeds, pitch reset, clamping of the head to the body while navigating | world/entity/ai/control/StandardLookControl.java tick | #158 | todo | | |
+| IA-0122 | LookControl: max rotation speeds, pitch reset, clamping of the head to the body while navigating | world/entity/ai/control/StandardLookControl.java tick | #158 | wip | | |
 | IA-0123 | Body rotation: follows the head beyond 75°, realigns after 10 ticks of stable head | world/entity/ai/control/BodyRotationControl.java clientTick | #157 | todo | | |
 | IA-0124 | JumpControl: jump impulse applied once per request | world/entity/ai/control/JumpControl.java tick | #157 | todo | | |
 | IA-0125 | Flight control (flying speed, gravity off, hovering) | world/entity/ai/control/FlyingMoveControl.java tick | #157 | todo | | |
@@ -132,10 +132,10 @@
 | IA-0128 | Random positions: 10 attempts weighted by walk target value, direction toward/away from a point | world/entity/ai/util/RandomPos.java generateRandomPos | #162 | todo | | |
 | IA-0129 | Ground positions: rejected if outside the home area, water, unstable or malus cell, moved out of solid blocks | world/entity/ai/util/LandRandomPos.java generateRandomPosTowardDirection | #162 | todo | | |
 | IA-0130 | Air/water and hover positions for flyers | world/entity/ai/util/HoverRandomPos.java getPos | #162 | todo | | |
-| IA-0131 | Search limit: max length = max(follow_range, 16), visited nodes = length × 16 | world/entity/ai/navigation/PathNavigation.java updatePathfinderMaxVisitedNodes | #161 | todo | | |
+| IA-0131 | Search limit: max length = max(follow_range, 16), visited nodes = length × 16 | world/entity/ai/navigation/PathNavigation.java updatePathfinderMaxVisitedNodes | #161 | wip | | |
 | IA-0132 | Path recomputation at most every 20 ticks after a block change near the route | world/entity/ai/navigation/PathNavigation.java recomputePath/shouldRecomputePath | #161 | todo | | |
-| IA-0133 | Path following: distance to the node depending on width, corner cutting except fire/door | world/entity/ai/navigation/PathNavigation.java followThePath | #161 | todo | | |
-| IA-0134 | Stuck detection (100 ticks) and per-node expiration (3× estimated time) | world/entity/ai/navigation/PathNavigation.java doStuckDetection | #161 | todo | | |
+| IA-0133 | Path following: distance to the node depending on width, corner cutting except fire/door | world/entity/ai/navigation/PathNavigation.java followThePath | #161 | done | | `mob::walk::tests::a_calf_counts_a_node_as_reached_from_a_little_farther`, `mob::walk::tests::a_corner_beside_fire_is_not_cut` |
+| IA-0134 | Stuck detection (100 ticks) and per-node expiration (3× estimated time) | world/entity/ai/navigation/PathNavigation.java doStuckDetection | #161 | done | | `mob::walk::tests::a_cow_which_gets_nowhere_gives_its_way_up` |
 | IA-0135 | Cauldrons: nodes raised by one block | world/entity/ai/navigation/PathNavigation.java trimPath | #161 | todo | | |
 | IA-0136 | Path types with default malus (water 8, fire 16, dangerous neighbor 8, breach 4, sticky 8, blocked -1) | world/level/pathfinder/PathType.java | #167 | wip | | |
 | IA-0137 | Classification of a block into a path type by tags, fluid, fire, doors (wooden/iron/open), fences, walls, fence gates | world/level/pathfinder/WalkNodeEvaluator.java getPathTypeFromState | #167 | done | | `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |

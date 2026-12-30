@@ -200,7 +200,8 @@ public class Extract {
     }
 
     /** The folders of {@code data/minecraft/structure} whose templates the server places. */
-    static final List<String> TEMPLATES = List.of("shipwreck", "underwater_ruin", "igloo");
+    static final List<String> TEMPLATES =
+            List.of("desert_well", "igloo", "shipwreck", "spring", "underwater_ruin");
 
     /**
      * Each template as {@code StructureTemplate} loads it: its size, the states its blocks use, per
@@ -330,6 +331,9 @@ public class Extract {
         CompoundTag held = info.nbt().copy();
         if (held.getListOrEmpty("Items").isEmpty()) {
             held.remove("Items");
+        }
+        if (held.getCompoundOrEmpty("components").isEmpty()) {
+            held.remove("components");
         }
         if (held.keySet().equals(Set.of("id"))) {
             return null;

@@ -9,7 +9,7 @@ use super::piece::BoundingBox;
 use crate::{
     density::LoadError,
     feature::{Level, Shapes, Voxels},
-    random::{LegacyRandom, RandomSource as _, WorldgenRandom, position_seed},
+    random::{LegacyRandom, RandomSource, WorldgenRandom, position_seed},
     region::{Loot, Region},
 };
 
@@ -62,9 +62,10 @@ impl Rotation {
     }
 }
 
-/// A `CappedProcessor` of one rule: up to `limit` blocks `from` of the whole template,
-/// taken in an order drawn from the seed of the world and the position of the template,
-/// become `to`, with loot to brush out of them.
+/// The rule which gives blocks to brush: up to `limit` blocks `from` of the whole template
+/// become `to`, with loot whose seed is that of their position. With a limit, which are
+/// taken is drawn from the seed of the world and the position of the template
+/// (`CappedProcessor`); without one, every one is (a lone `rule`).
 #[derive(Clone, Copy, Debug)]
 pub struct Archaeology {
     pub from: Block,
@@ -85,6 +86,9 @@ pub struct Settings {
     pub position: [i32; 3],
     /// The blocks of the template which are not placed.
     pub ignored: &'static [Block],
+    /// Whether the palette is drawn from the random given to the placement, as for the
+    /// feature which gives vanilla its own, and not from the position.
+    pub own_random: bool,
     /// `BlockRotProcessor`: the part of the blocks which stays.
     pub integrity: Option<f32>,
     pub archaeology: Option<Archaeology>,
@@ -123,12 +127,16 @@ impl Settings {
         }
     }
 
-    /// The states of the palette the position chooses.
-    fn palette(&self, template: &Template) -> &'static [[u16; 12]] {
+    /// The states of the palette drawn: even a lone one is.
+    fn palette(&self, template: &Template, own: &mut impl RandomSource) -> &'static [[u16; 12]] {
         let [x, y, z] = self.position;
-        let mut random = LegacyRandom::new(position_seed(x, y, z));
         let count = i32::try_from(template.palettes.len()).unwrap_or(1);
-        template.palettes[random.next_int_bounded(count) as usize]
+        let index = if self.own_random {
+            own.next_int_bounded(count)
+        } else {
+            LegacyRandom::new(position_seed(x, y, z)).next_int_bounded(count)
+        };
+        template.palettes[index as usize]
     }
 
     /// The blocks of the whole template as the processors leave them (`processBlockInfos`),
@@ -233,10 +241,10 @@ impl Placer {
         template: &Template,
         settings: &Settings,
         bounds: Option<BoundingBox>,
-        random: &mut WorldgenRandom,
+        random: &mut impl RandomSource,
         connect: &Connect,
     ) {
-        let palette = settings.palette(template);
+        let palette = settings.palette(template, random);
         let turn = settings.mirror as usize * 4 + settings.rotation as usize;
         let blocks = settings.processed(template, palette, turn);
         let mut placed = Vec::new();

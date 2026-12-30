@@ -4,7 +4,7 @@ use blazerod_data::{Block, BlockState, properties};
 
 use super::*;
 
-mod vectors;
+pub(in crate::mob) mod vectors;
 
 #[derive(Default)]
 struct World(HashMap<[i32; 3], BlockState>);
@@ -250,14 +250,23 @@ fn each_block_is_of_its_kind() {
 #[ignore = "a measurement, not a check"]
 fn a_thousand_searches_in_one_tick() {
     let mut collider = Collider::default();
-    for (name, ground, to) in [
-        ("near", world(&[]), [6, 0, 0]),
-        ("out of reach among posts", posts(), [8, 12, 8]),
+    let ring = |x: i32, z: i32| x.abs() == 2 && z.abs() <= 2 || z.abs() == 2 && x.abs() <= 2;
+    let pen: Vec<_> = (-2..=2)
+        .flat_map(|x| (-2..=2).map(move |z| (x, z)))
+        .filter(|&(x, z)| ring(x, z))
+        .map(|(x, z)| ([x, 0, z], Block::OAK_FENCE))
+        .collect();
+    let pillar: Vec<_> = (0..5).map(|y| ([0, y, 0], Block::STONE)).collect();
+    for (name, ground, from, to) in [
+        ("near", world(&[]), 0, [6, 0, 0]),
+        ("from a pen", world(&pen), 0, [8, 0, 0]),
+        ("from a pillar", world(&pillar), 5, [6, 0, 0]),
+        ("out of reach among posts", posts(), 0, [8, 12, 8]),
     ] {
         let started = std::time::Instant::now();
         let mut looked = 0;
         for _ in 0..1000 {
-            looked += find(&ground, &mut collider, -64, [0.45, 1.4], [0, 0, 0], to).1;
+            looked += find(&ground, &mut collider, -64, [0.45, 1.4], [0, from, 0], to).1;
         }
         let took = started.elapsed();
         println!(

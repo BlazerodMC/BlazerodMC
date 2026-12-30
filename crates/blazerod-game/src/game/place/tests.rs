@@ -1604,3 +1604,21 @@ fn a_comparator_placed_against_its_input_follows_a_tick_later() {
     }
     assert_eq!(game.chunks.output_of(CELL), 15);
 }
+
+#[test]
+fn an_observer_watches_what_the_player_who_places_it_looks_at() {
+    for (yaw, facing) in [
+        (0.0, properties::Facing::South),
+        (90.0, properties::Facing::West),
+        (180.0, properties::Facing::North),
+        (-90.0, properties::Facing::East),
+    ] {
+        let edits = [(UNDER, Block::STONE)];
+        let (mut game, id) = builder(GameType::Survival, "minecraft:observer", &edits);
+        game.players.get_mut(&id).unwrap().player.yaw = yaw;
+        click(&mut game, id, UNDER, false);
+        let [x, y, z] = CELL;
+        let state = game.chunks.block_state(x, y, z).unwrap();
+        assert_eq!(state.get(properties::FACING), Some(facing), "{yaw}");
+    }
+}

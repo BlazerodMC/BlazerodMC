@@ -139,6 +139,7 @@ impl Ruin {
             position: self.position,
             ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
             integrity: Some(self.integrity),
+            own_random: false,
             waterlogging: true,
             archaeology: Some(Archaeology {
                 from,
@@ -223,6 +224,7 @@ fn turned(corner: [i32; 3], size: [i32; 3], rotation: Rotation) -> BoundingBox {
         position: corner,
         ignored: &[],
         integrity: None,
+        own_random: false,
         archaeology: None,
         waterlogging: true,
     };

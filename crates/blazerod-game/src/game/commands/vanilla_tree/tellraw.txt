@@ -1,0 +1,4 @@
+help tellraw <targets> <message>
+2 tellraw restricted
+2 tellraw <targets> Entity(EntityFlags { single: false, players_only: true })
+2 tellraw <targets> <message> run Plain(CommandArgumentType(6))
