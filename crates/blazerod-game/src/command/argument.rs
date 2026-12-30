@@ -8,6 +8,7 @@ use blazerod_nbt::write_network;
 use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_protocol::Identifier;
 use blazerod_protocol::commands::{Argument, Bounds, EntityFlags};
+use blazerod_protocol::play::particle::Particle;
 use blazerod_text::Arg;
 use blazerod_text::Text;
 use blazerod_world::save::GameType;
@@ -15,6 +16,7 @@ use blazerod_worldgen::mth;
 
 use super::block::{self, BlockInput, BlockPredicate};
 use super::item::{self, ItemInput, ItemPredicate};
+use super::particle;
 use super::reader::{Reader, SyntaxError};
 use super::selector::{self, Selector};
 
@@ -78,6 +80,10 @@ pub enum ArgumentType {
     /// `ResourceArgument` of the world clocks and of the timelines.
     Clock,
     Timeline,
+    /// `Vec3Argument` without the move to the middle of a block: a distance on each axis.
+    Offset,
+    /// `ParticleArgument`: the name of a particle, then the data of those which have some.
+    Particle,
     /// `IdentifierArgument` of a sound, which the client suggests.
     Sound,
     /// `IdentifierArgument` of a time marker.
@@ -147,6 +153,7 @@ pub enum Value {
     Anchor(bool),
     Dimension(String),
     Component(Box<Text>),
+    Particle(Box<Particle>),
     /// The rank of an enchantment in its registry.
     Enchantment(usize),
     /// The bounds of a range, a missing one being open. At least one is there.
@@ -330,7 +337,9 @@ impl ArgumentType {
             Self::Effect => Value::Effect(effect(reader)?),
             Self::Vec2 => Value::Vec2(vec2(reader)?),
             Self::Rotation => rotation(reader)?,
-            Self::Vec3 => Value::Vec3(vec3(reader)?),
+            Self::Vec3 => Value::Vec3(vec3(reader, true)?),
+            Self::Offset => Value::Vec3(vec3(reader, false)?),
+            Self::Particle => Value::Particle(Box::new(particle::parse(reader)?)),
             Self::EntityType => Value::EntityType(entity_type(reader)?),
             Self::Compound => Value::Compound(Box::new(compound(reader)?)),
             Self::Anchor => anchor(reader)?,
@@ -401,6 +410,8 @@ impl ArgumentType {
             Self::Vec2 => Argument::Vec2(true),
             Self::Rotation => Argument::Plain(CommandArgumentType::ROTATION),
             Self::Vec3 => Argument::Vec3(true),
+            Self::Offset => Argument::Vec3(false),
+            Self::Particle => Argument::Plain(CommandArgumentType::PARTICLE),
             Self::EntityType => Argument::Resource(
                 Identifier::parse(blazerod_data::EntityType::REGISTRY.name)
                     .expect("a constant identifier"),
@@ -671,7 +682,7 @@ fn component(reader: &mut Reader) -> Result<Text, SyntaxError> {
 }
 
 /// `Vec3Argument.parse`: the middle of the block for a whole `x` or `z`, not for `y`.
-fn vec3(reader: &mut Reader) -> Result<Vec3, SyntaxError> {
+fn vec3(reader: &mut Reader, center: bool) -> Result<Vec3, SyntaxError> {
     let start = reader.cursor;
     let local = reader.peek() == Some(u16::from(b'^'));
     let mut all = [(false, 0.0); 3];
@@ -685,7 +696,7 @@ fn vec3(reader: &mut Reader) -> Result<Vec3, SyntaxError> {
         }
         *found = match local {
             true => (true, local_coordinate(reader, start)?),
-            false => world_coordinate(reader, axis != 1)?,
+            false => world_coordinate(reader, center && axis != 1)?,
         };
     }
     Ok(match local {

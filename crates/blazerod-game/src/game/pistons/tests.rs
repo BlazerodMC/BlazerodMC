@@ -2,6 +2,7 @@ use blazerod_data::{Block, BlockState, Item};
 use blazerod_nbt::Compound;
 use blazerod_world::save::GameType;
 
+use crate::collision::Bounds;
 use crate::game::Game;
 use crate::game::movement::tests::world;
 use crate::inventory::Stack;
@@ -183,4 +184,26 @@ fn a_head_drawn_in_pulls_what_it_passes_and_nothing_which_stands_past_it() {
     let [x, ..] = position(&game, passed);
     assert!((x - 1.145).abs() < 1.0e-6, "{x}");
     assert_eq!(position(&game, past), [2.1, y, 0.5]);
+}
+
+#[test]
+fn a_face_beside_an_entity_does_not_move_it() {
+    // A head which faces east, drawn west: its plate, and the arm which leads.
+    let plate = Bounds {
+        min: [0.0, 0.0, 0.0],
+        max: [0.25, 1.0, 1.0],
+    };
+    let arm = Bounds {
+        min: [0.25, 0.375, 0.375],
+        max: [1.25, 0.625, 0.625],
+    };
+    let at = |y: f64| Bounds {
+        min: [1.2, y, 0.4],
+        max: [1.45, y + 0.25, 0.65],
+    };
+    let east = crate::block::Direction::East;
+    // Under the arm, its front face passes beside.
+    assert_eq!(super::way_out(&[plate, arm], east, at(0.0)), 0.0);
+    let level = super::way_out(&[plate, arm], east, at(0.4));
+    assert!((level - 0.55).abs() < 1.0e-9, "{level}");
 }

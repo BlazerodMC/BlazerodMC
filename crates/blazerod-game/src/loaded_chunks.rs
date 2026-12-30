@@ -306,7 +306,7 @@ pub struct LoadedChunks {
     /// What an `updateShape` draws from (the level's generator in vanilla), 0 until seeded.
     pub(crate) shape_random: Option<LegacyRandom>,
     /// The containers whose items are held, by chunk ([`containers`]).
-    containers: PosMap<Vec<containers::Container>>,
+    containers: PosMap<containers::Held>,
     /// The chunks which hold a furnace or a brewing stand, in the order they came to: those
     /// which are ticked.
     tickers: Vec<ChunkPos>,

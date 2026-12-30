@@ -4,12 +4,13 @@
 use blazerod_data::packets::play::clientbound as ids;
 use blazerod_data::{Block, BlockState, SoundEvent, properties};
 use blazerod_protocol::BlockPos;
-use blazerod_protocol::play::serverbound::PlayerActionKind;
+use blazerod_protocol::play::serverbound::{Direction as Face, PlayerActionKind};
 use blazerod_world::save::GameType;
 
 use crate::collision::BlockView;
 use crate::game::breaking::tests::dig;
 use crate::game::movement::tests::world;
+use crate::game::place::Click;
 use crate::game::{Game, Out};
 use crate::world_change::UPDATE_ALL;
 
@@ -137,6 +138,20 @@ fn a_moving_block_destroyed_by_a_command_drops_what_it_carries() {
             .collect();
         assert_eq!(dropped, ["minecraft:cobblestone"], "{command}");
     }
+}
+
+#[test]
+fn a_moving_block_which_carries_nothing_goes_when_it_is_used() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    put(&mut game, [2, Y, 0], Block::MOVING_PISTON);
+    let click = Click {
+        pos: BlockPos { x: 2, y: Y, z: 0 },
+        face: Face::Up,
+        cursor: [0.5, 1.0, 0.5],
+        offhand: false,
+    };
+    game.place(id, click);
+    assert_eq!(block(&game, [2, Y, 0]), Block::AIR);
 }
 
 #[test]
