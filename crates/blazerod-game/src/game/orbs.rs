@@ -61,6 +61,8 @@ impl Game {
                 position: playing.player.position,
                 eye_height: f64::from(playing.size().eye),
                 alive: playing.player.health > 0.0,
+                hands: playing.player.hands(),
+                crouching: playing.body.data.flag(crate::entity_data::SHIFT),
             })
             .collect()
     }
