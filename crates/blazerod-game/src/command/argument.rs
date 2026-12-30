@@ -1,7 +1,9 @@
 //! Brigadier's argument types.
 
 use blazerod_data::synced::{TAGS, TIMELINE, WORLD_CLOCK, WORLDGEN_BIOME};
-use blazerod_data::{CommandArgumentType, EntityType, MobEffect, Registry};
+use blazerod_data::{
+    CommandArgumentType, EntityType, MobEffect, Registry, STRUCTURE_TAGS, WORLDGEN,
+};
 use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_protocol::Identifier;
 use blazerod_protocol::commands::{Argument, Bounds, EntityFlags};
@@ -74,6 +76,7 @@ pub enum ArgumentType {
     Sequence,
     /// `ResourceOrTagArgument` of the biomes.
     Biome,
+    Structure,
     /// `GameProfileArgument`: a name or a selector of players.
     GameProfile(Offer),
 }
@@ -138,6 +141,11 @@ pub enum Value {
     Biomes {
         asked: String,
         ids: Vec<u16>,
+    },
+    /// A structure or a tag of structures, as asked.
+    Structures {
+        asked: String,
+        names: Vec<&'static str>,
     },
 }
 
@@ -316,6 +324,7 @@ impl ArgumentType {
             }
             Self::IntRange => int_range(reader)?,
             Self::Biome => biome(reader)?,
+            Self::Structure => structure(reader)?,
             Self::GameProfile(_) if reader.peek() == Some(u16::from(b'@')) => {
                 let found = selector::parse(reader, allow_selectors)?;
                 if found.includes_entities {
@@ -383,6 +392,9 @@ impl ArgumentType {
             }
             Self::IntRange => Argument::Plain(CommandArgumentType::INT_RANGE),
             Self::Biome => Argument::ResourceOrTag(registry_name(&WORLDGEN_BIOME.registry)),
+            Self::Structure => Argument::ResourceOrTag(
+                Identifier::parse(STRUCTURE).expect("a constant identifier"),
+            ),
             Self::GameProfile(_) => Argument::Plain(CommandArgumentType::GAME_PROFILE),
         }
     }
@@ -427,6 +439,42 @@ fn biome(reader: &mut Reader) -> Result<Value, SyntaxError> {
         asked: format!("#{name}"),
         ids: ids.to_vec(),
     })
+}
+
+const STRUCTURE: &str = "minecraft:worldgen/structure";
+
+/// `ResourceOrTagArgument.parse` of a structure or of `#` and a tag of structures, those
+/// of the vanilla datapack.
+fn structure(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let start = reader.cursor;
+    let tagged = reader.peek() == Some(u16::from(b'#'));
+    if tagged {
+        reader.cursor += 1;
+    }
+    let id = item::identifier(reader)?;
+    let found = if tagged {
+        let tag = STRUCTURE_TAGS.iter().find(|(name, _)| *name == id.as_str());
+        tag.map(|&(name, names)| (format!("#{name}"), names.to_vec()))
+    } else {
+        let registry = WORLDGEN
+            .iter()
+            .find(|(name, _)| *name == "worldgen/structure");
+        let mut entries = registry.into_iter().flat_map(|(_, entries)| entries.iter());
+        let entry = entries.find(|(name, _)| *name == id.as_str());
+        entry.map(|&(name, _)| (name.to_owned(), vec![name]))
+    };
+    let Some((asked, names)) = found else {
+        let key = if tagged {
+            "argument.resource_tag.not_found"
+        } else {
+            "argument.resource.not_found"
+        };
+        let error = SyntaxError::new(key, reader.cursor);
+        reader.cursor = start;
+        let error = error.arg(id.as_str().to_owned());
+        return Err(error.arg(STRUCTURE.to_owned()));
+    };
+    Ok(Value::Structures { asked, names })
 }
 
 /// `MinMaxBounds.Ints.fromReader`. Its errors are where the range starts.

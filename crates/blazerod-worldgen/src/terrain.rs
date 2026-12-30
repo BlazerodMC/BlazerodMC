@@ -344,8 +344,23 @@ impl Terrain {
             chunk,
             min_quart_y,
             quarts,
-            biomes: source.fill(&self.router, chunk, min_quart_y, quarts),
+            biomes: source.fill(
+                &self.router,
+                chunk.map(|c| c.wrapping_mul(4)),
+                4,
+                min_quart_y,
+                quarts,
+            ),
         }
+    }
+
+    /// The biomes of one column of quarts, from the bottom of the dimension up: what
+    /// [`Self::noise_biomes`] holds there, without the fifteen other columns of the
+    /// chunk. `[x, z]` are quarts.
+    #[must_use]
+    pub fn biome_column(&self, source: &BiomeSource, column: [i32; 2]) -> Vec<u16> {
+        let (min_quart_y, quarts) = (self.dimension.0 >> 2, self.dimension.1 / 4);
+        source.fill(&self.router, column, 1, min_quart_y, quarts)
     }
 
     /// The biomes of the blocks of a chunk, from the [`Self::noise_biomes`] of it and
