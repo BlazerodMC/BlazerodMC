@@ -18,6 +18,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown.kind.name(),
             Self::Cloud(_) => EntityType::AREA_EFFECT_CLOUD.name(),
             Self::Falling(_) => EntityType::FALLING_BLOCK.name(),
+            Self::Tnt(_) => EntityType::TNT.name(),
         }
     }
 
@@ -43,7 +44,7 @@ impl Entity {
             Self::Mob(mob) => [mob.pitch, mob.yaw],
             Self::Arrow(arrow) => [arrow.pitch, arrow.yaw],
             Self::Thrown(thrown) => [thrown.pitch, thrown.yaw],
-            Self::Cloud(_) | Self::Falling(_) => [0.0; 2],
+            Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) => [0.0; 2],
         }
     }
 
@@ -56,7 +57,7 @@ impl Entity {
             Self::Mob(mob) => (mob.pitch, mob.yaw) = (pitch, yaw),
             Self::Arrow(arrow) => (arrow.pitch, arrow.yaw) = (pitch, yaw),
             Self::Thrown(thrown) => (thrown.pitch, thrown.yaw) = (pitch, yaw),
-            Self::Cloud(_) | Self::Falling(_) => {}
+            Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) => {}
         }
     }
 
@@ -68,6 +69,7 @@ impl Entity {
             Self::Item(_) => 0.2125,
             Self::Mob(mob) => mob.eye_height(),
             Self::Arrow(_) => f64::from(0.13_f32),
+            Self::Tnt(_) => f64::from(0.15_f32),
             Self::Orb(_) | Self::Thrown(_) | Self::Cloud(_) | Self::Falling(_) => {
                 f64::from(height * 0.85)
             }
@@ -84,6 +86,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown.tag(name),
             Self::Cloud(cloud) => cloud.tag(name),
             Self::Falling(block) => block.tag(name),
+            Self::Tnt(tnt) => tnt.tag(name),
         }
     }
 
@@ -97,6 +100,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown.set_tags(tags),
             Self::Cloud(cloud) => cloud.set_tags(tags),
             Self::Falling(block) => block.set_tags(tags),
+            Self::Tnt(tnt) => tnt.set_tags(tags),
         }
     }
 }

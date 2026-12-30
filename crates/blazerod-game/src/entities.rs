@@ -20,6 +20,7 @@ use crate::game::Tracked;
 use crate::item_entity::ItemEntity;
 use crate::mob::Mob;
 use crate::thrown::Thrown;
+use crate::tnt::Tnt;
 
 mod by_block;
 pub(crate) mod census;
@@ -39,6 +40,7 @@ pub enum Entity {
     Thrown(Box<Thrown>),
     Cloud(Box<Cloud>),
     Falling(Box<FallingBlock>),
+    Tnt(Box<Tnt>),
 }
 
 /// What a piston does to an entity in the way of what it moves.
@@ -50,7 +52,7 @@ pub(crate) enum PistonReaction {
 }
 
 /// The number of variants of [`Entity`].
-const KINDS: usize = 7;
+const KINDS: usize = 8;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -63,6 +65,7 @@ pub(crate) enum Key {
     Thrown(EntityType),
     Cloud,
     Falling,
+    Tnt,
 }
 
 /// A variant of [`Entity`], to ask the list for those of one kind.
@@ -223,6 +226,30 @@ impl Kind for FallingBlock {
     }
 }
 
+impl From<Tnt> for Entity {
+    fn from(tnt: Tnt) -> Self {
+        Self::Tnt(Box::new(tnt))
+    }
+}
+
+impl Kind for Tnt {
+    const INDEX: usize = 7;
+
+    fn of(entity: &Entity) -> Option<&Self> {
+        match entity {
+            Entity::Tnt(tnt) => Some(tnt),
+            _ => None,
+        }
+    }
+
+    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
+        match entity {
+            Entity::Tnt(tnt) => Some(tnt),
+            _ => None,
+        }
+    }
+}
+
 impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
     pub(crate) fn load(id: i32, data: &Compound, new_uuid: u128) -> Option<Self> {
@@ -233,6 +260,7 @@ impl Entity {
             .or_else(|| Thrown::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Cloud::load(id, data, new_uuid).map(Self::from))
             .or_else(|| FallingBlock::load(id, data, new_uuid).map(Self::from))
+            .or_else(|| Tnt::load(id, data, new_uuid).map(Self::from))
     }
 
     /// The entry of the entity list of its chunk.
@@ -245,6 +273,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown.save(),
             Self::Cloud(cloud) => cloud.save(),
             Self::Falling(block) => block.save(),
+            Self::Tnt(tnt) => tnt.save(),
         }
     }
 
@@ -257,6 +286,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown.id,
             Self::Cloud(cloud) => cloud.id,
             Self::Falling(block) => block.id,
+            Self::Tnt(tnt) => tnt.id,
         }
     }
 
@@ -269,6 +299,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown.uuid,
             Self::Cloud(cloud) => cloud.uuid,
             Self::Falling(block) => block.uuid,
+            Self::Tnt(tnt) => tnt.uuid,
         }
     }
 
@@ -281,6 +312,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown,
             Self::Cloud(cloud) => cloud,
             Self::Falling(block) => block,
+            Self::Tnt(tnt) => tnt,
         }
     }
 
@@ -293,6 +325,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown,
             Self::Cloud(cloud) => cloud,
             Self::Falling(block) => block,
+            Self::Tnt(tnt) => tnt,
         }
     }
 
@@ -305,6 +338,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown.removed,
             Self::Cloud(cloud) => cloud.removed,
             Self::Falling(block) => block.removed,
+            Self::Tnt(tnt) => tnt.removed,
         }
     }
 
@@ -318,7 +352,8 @@ impl Entity {
             | Self::Mob(_)
             | Self::Arrow(_)
             | Self::Thrown(_)
-            | Self::Falling(_) => PistonReaction::Push,
+            | Self::Falling(_)
+            | Self::Tnt(_) => PistonReaction::Push,
         }
     }
 
@@ -331,6 +366,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown.removed = true,
             Self::Cloud(cloud) => cloud.removed = true,
             Self::Falling(block) => block.removed = true,
+            Self::Tnt(tnt) => tnt.removed = true,
         }
     }
 
@@ -343,6 +379,7 @@ impl Entity {
             Self::Thrown(thrown) => Key::Thrown(thrown.kind),
             Self::Cloud(_) => Key::Cloud,
             Self::Falling(_) => Key::Falling,
+            Self::Tnt(_) => Key::Tnt,
         }
     }
 
@@ -352,7 +389,9 @@ impl Entity {
             Self::Item(item) => item.stack.count,
             Self::Orb(orb) => orb.count,
             Self::Mob(_) => 1,
-            Self::Arrow(_) | Self::Thrown(_) | Self::Cloud(_) | Self::Falling(_) => 1,
+            Self::Arrow(_) | Self::Thrown(_) | Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) => {
+                1
+            }
         }
     }
 
@@ -365,6 +404,7 @@ impl Entity {
             Self::Thrown(_) => Thrown::INDEX,
             Self::Cloud(_) => Cloud::INDEX,
             Self::Falling(_) => FallingBlock::INDEX,
+            Self::Tnt(_) => Tnt::INDEX,
         }
     }
 }
@@ -829,6 +869,11 @@ impl Store {
                         && block.tick(world, collider, around.min_y..=around.max_y)
                     {
                         return Some(at);
+                    }
+                }
+                Entity::Tnt(_) => {
+                    if let Some(tnt) = self.at_mut::<Tnt>(at) {
+                        tnt.tick(world, collider);
                     }
                 }
             }

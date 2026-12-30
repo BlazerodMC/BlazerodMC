@@ -311,6 +311,10 @@ pub struct LoadedChunks {
     pub(crate) destroyed: Vec<([i32; 3], BlockState)>,
     /// The block which has just left its cell to fall, for the game to make its entity.
     pub(crate) fallen: Option<([i32; 3], BlockState)>,
+    /// Where TNT was lit, for the game to make the entities before those tick.
+    pub(crate) primed: Vec<[i32; 3]>,
+    /// The game rule `tnt_explodes` is off: nothing lights TNT.
+    pub(crate) tnt_inert: bool,
     /// The block entities of the blocks which gave way to others, with the states those had:
     /// what they hold is still to be let out ([`crate::game::Game::spill_removed`]).
     pub(crate) removed_entities: Vec<([i32; 3], BlockState, Compound)>,
