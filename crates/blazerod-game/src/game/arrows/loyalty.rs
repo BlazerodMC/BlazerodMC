@@ -24,7 +24,7 @@ impl Game {
         let loyal: Vec<i32> = self
             .arrows()
             .iter()
-            .filter(|arrow| arrow.loyalty() > 0 && (arrow.dealt || arrow.returning))
+            .filter(|arrow| arrow.loyalty() > 0 && (arrow.spent() || arrow.returning))
             .filter(|arrow| {
                 let [x, _, z] = arrow.position.map(|c| c.floor() as i32);
                 ticks(&self.chunks, &self.tickets, [x >> 4, z >> 4])
@@ -73,7 +73,6 @@ impl Game {
             PULL * level / length
         };
         trident.velocity = std::array::from_fn(|a| trident.velocity[a] * KEPT + way[a] * pull);
-        trident.needs_sync = true;
         if !std::mem::replace(&mut trident.returning, true) {
             trident.dirty = true;
             let at = trident.position;

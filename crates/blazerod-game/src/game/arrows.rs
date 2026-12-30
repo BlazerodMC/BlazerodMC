@@ -546,6 +546,7 @@ impl Game {
             return;
         };
         let (pickup, mut stack) = (arrow.pickup, arrow.stack.clone());
+        let back = arrow.returning;
         // A trident is its thrower's for as long as they are there.
         let owner = arrow.owner.filter(|_| arrow.kind == EntityType::TRIDENT);
         let others = owner.is_some_and(|owner| {
@@ -565,10 +566,9 @@ impl Game {
         let infinite = playing.player.abilities.instabuild;
         let selected = playing.player.selected_slot.into();
         let changed = match pickup {
-            Pickup::Disallowed => return,
-            Pickup::CreativeOnly if !infinite => return,
-            Pickup::CreativeOnly => Vec::new(),
-            Pickup::Allowed => {
+            Pickup::CreativeOnly if infinite => Vec::new(),
+            // What flies back goes to its thrower, whoever may pick it up (`tryPickup`).
+            _ if pickup == Pickup::Allowed || back => {
                 let inventory = playing.player.inventory_mut();
                 inventory.adopt(&mut stack);
                 match inventory.add(&mut stack, selected, infinite) {
@@ -576,6 +576,7 @@ impl Game {
                     None => return,
                 }
             }
+            _ => return,
         };
         playing.send_slots(&changed);
         let take = encoded(&Clientbound::TakeItemEntity(TakeItemEntity {

@@ -1600,7 +1600,7 @@ fn a_returning_trident_is_lifted_and_pulled_through_walls() {
     run(&mut game, 1);
     game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 0.5];
     let from = [0.5, FLOOR + 4.0, 10.5];
-    place(&mut game, from, [0.0; 3]);
+    place(&mut game, from, [0.2, 0.0, 0.0]);
     let arrow = game.arrows().iter().next().unwrap().id;
     game.entities.store.get_mut::<Arrow>(arrow).unwrap().dealt = true;
     // A block where it is: without physics it does not care.
@@ -1612,10 +1612,10 @@ fn a_returning_trident_is_lifted_and_pulled_through_walls() {
     let way = [0.0, f64::from(1.62_f32) - 4.0, -10.0];
     let length = f64::hypot(way[1], way[2]);
     let pull = 0.05 * 3.0 / length;
-    let speed = [0.0, way[1] * pull, way[2] * pull];
+    let speed = [0.2 * 0.95, way[1] * pull, way[2] * pull];
     let one = game.arrows().iter().next().unwrap();
     let at = [
-        0.5,
+        from[0] + speed[0],
         from[1] + way[1] * 0.015 * 3.0 + speed[1],
         from[2] + speed[2],
     ];
@@ -1633,4 +1633,82 @@ fn a_returning_trident_is_lifted_and_pulled_through_walls() {
         );
     }
     assert!(one.returning && one.pitch < 0.0 && !one.removed);
+    // Its yaw turns away from where it goes, a fifth of the way at a time.
+    assert!(one.yaw.abs() > 1.0, "{}", one.yaw);
+}
+
+/// Water slows it a hundredth a tick.
+#[test]
+fn water_slows_a_returning_trident_and_its_owner_takes_it_in_flight() {
+    let (mut game, id) = thrown_down(1);
+    run(&mut game, 1);
+    let owner = &mut game.players.get_mut(&id).unwrap().player;
+    owner.position = [0.5, FLOOR, -30.0];
+    place(&mut game, [0.5, FLOOR + 4.0, 10.5], [0.0; 3]);
+    let arrow = game.arrows().iter().next().unwrap().id;
+    let one = game.entities.store.get_mut::<Arrow>(arrow).unwrap();
+    (one.dealt, one.in_water, one.velocity) = (true, true, [1.0, 0.0, 0.0]);
+    run(&mut game, 1);
+    let one = game.arrows().iter().next().unwrap();
+    // The pull is along -z: across, it keeps 0.95, then the water takes its part.
+    let left = 0.95 * f64::from(0.99_f32);
+    assert!(
+        (one.velocity[0] - left).abs() < 1.0e-9,
+        "{}",
+        one.velocity[0]
+    );
+
+    // Met on its way, in the air, it is taken.
+    let at = one.position;
+    game.players.get_mut(&id).unwrap().player.position = [at[0], at[1] - 1.0, at[2]];
+    // Done shaking from the floor.
+    game.entities.store.get_mut::<Arrow>(arrow).unwrap().shake = 0;
+    run(&mut game, 1);
+    assert!(game.arrows().is_empty());
+    assert!(in_hand(&mut game, id).is_some());
+}
+
+/// Out of a block it starts back on the tick after its fifth there, and is told at the pace of a
+/// trident, not on every tick.
+#[test]
+fn a_loyal_trident_starts_back_in_time_and_is_told_now_and_then() {
+    let (mut game, id) = thrown_down(1);
+    let mut lain = 0;
+    loop {
+        let arrow = game.arrows().iter().next().unwrap();
+        if arrow.returning {
+            break;
+        }
+        lain = arrow.ground_time;
+        run(&mut game, 1);
+    }
+    assert_eq!(lain, 5);
+
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, -30.0];
+    packets(&mut game, id);
+    let mut telling = 0;
+    for _ in 0..40 {
+        run(&mut game, 1);
+        telling += usize::from(packets(&mut game, id).iter().any(|packet| {
+            matches!(
+                packet,
+                Clientbound::SetEntityMotion(_) | Clientbound::EntityPositionSync(_)
+            )
+        }));
+    }
+    assert!(game.arrows().iter().next().unwrap().returning);
+    assert!(telling <= 3, "{telling}");
+}
+
+/// What nobody may pick up, or only in creative, still comes back to its thrower's inventory.
+#[test]
+fn any_returning_trident_goes_to_its_thrower() {
+    for pickup in [Pickup::Disallowed, Pickup::CreativeOnly] {
+        let (mut game, id) = thrown_down(1);
+        let arrow = game.arrows().iter().next().unwrap().id;
+        game.entities.store.get_mut::<Arrow>(arrow).unwrap().pickup = pickup;
+        run(&mut game, 100);
+        assert!(game.arrows().is_empty(), "{pickup:?}");
+        assert!(in_hand(&mut game, id).is_some(), "{pickup:?}");
+    }
 }

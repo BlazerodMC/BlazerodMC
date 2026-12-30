@@ -124,7 +124,7 @@ pub struct Arrow {
     pub(crate) met: Option<i32>,
     /// Ticks lived (`tickCount`).
     pub(crate) ticks: u32,
-    in_water: bool,
+    pub(crate) in_water: bool,
     /// The pitch of the sound of the strike, until it is played.
     pub(crate) thud: Option<(f32, SoundEvent)>,
     /// To be announced without waiting for the interval (`needsSync`).
@@ -358,7 +358,7 @@ impl Arrow {
     ) {
         let first = self.ticks == 0;
         self.ticks = self.ticks.wrapping_add(1);
-        self.dealt |= self.ground_time > HARMLESS_AFTER;
+        self.dealt = self.spent();
         if self.returning {
             return self.fly_back(world, min_y);
         }
@@ -426,6 +426,12 @@ impl Arrow {
             None => {}
         }
         self.coast(world, min_y);
+    }
+
+    /// A trident which has had its hit, or has lain long enough to have none left
+    /// (`inGroundTime > 4`).
+    pub(crate) fn spent(&self) -> bool {
+        self.dealt || self.ground_time > HARMLESS_AFTER
     }
 
     /// A tick of one without physics: no block holds it, it meets nobody and nothing pulls it
