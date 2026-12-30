@@ -27,6 +27,8 @@ pub(super) struct GameRules {
     pub(super) players_sleeping_percentage: i32,
     pub(super) pvp: bool,
     pub(super) random_tick_speed: i32,
+    pub(super) spawn_mobs: bool,
+    pub(super) spawn_monsters: bool,
     pub(super) spread_vines: bool,
     pub(super) water_source_conversion: bool,
 }
@@ -51,6 +53,8 @@ impl Default for GameRules {
             players_sleeping_percentage: 100,
             pvp: true,
             random_tick_speed: 3,
+            spawn_mobs: true,
+            spawn_monsters: true,
             spread_vines: true,
             water_source_conversion: true,
         }
@@ -117,6 +121,11 @@ impl GameRules {
         visit(
             "minecraft:random_tick_speed",
             Integer(&mut self.random_tick_speed, 0..=ANY),
+        );
+        visit("minecraft:spawn_mobs", Boolean(&mut self.spawn_mobs));
+        visit(
+            "minecraft:spawn_monsters",
+            Boolean(&mut self.spawn_monsters),
         );
         visit("minecraft:spread_vines", Boolean(&mut self.spread_vines));
         visit(

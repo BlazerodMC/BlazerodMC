@@ -81,7 +81,7 @@
 | BLK-0077 | Block `DragonEggBlock`: dragon_egg | world/level/block/DragonEggBlock.java | #58 | todo | | |
 | BLK-0078 | Block `DriedGhastBlock`: dried_ghast | world/level/block/DriedGhastBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0079 | Block `DropExperienceBlock`: gold_ore, deepslate_gold_ore, iron_ore, deepslate_iron_ore, coal_ore, deepslate_coal_ore (+10) | world/level/block/DropExperienceBlock.java | #58 | todo | | |
-| BLK-0080 | Block `DropperBlock`: dropper | world/level/block/DropperBlock.java | #58 | todo | | |
+| BLK-0080 | Block `DropperBlock`: dropper | world/level/block/DropperBlock.java | #58 | done | #908 | game::droppers::tests::what_is_thrown_goes_out_of_each_face_as_vanillas_does |
 | BLK-0081 | Block `DryVegetationBlock`: dead_bush | world/level/block/DryVegetationBlock.java | #58 | done | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0082 | Block `EnchantingTableBlock`: enchanting_table | world/level/block/EnchantingTableBlock.java | #58 | todo | | |
 | BLK-0083 | Block `EndGatewayBlock`: end_gateway | world/level/block/EndGatewayBlock.java | #58 | todo | | |
@@ -294,7 +294,7 @@
 | BLK-0290 | Block entity `daylight_detector` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0291 | Block entity `decorated_pot` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0292 | Block entity `dispenser` | reports/registries.json (block_entity_type) | #182 | todo | | |
-| BLK-0293 | Block entity `dropper` | reports/registries.json (block_entity_type) | #183 | todo | | |
+| BLK-0293 | Block entity `dropper` | reports/registries.json (block_entity_type) | #183 | done | #908 | game::droppers::tests::a_dropper_is_saved_and_compared_as_a_container |
 | BLK-0294 | Block entity `enchanting_table` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0295 | Block entity `end_gateway` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0296 | Block entity `end_portal` | reports/registries.json (block_entity_type) | #183 | todo | | |
@@ -504,7 +504,7 @@
 | BLK-0500 | Falling block: restoring the block entity, max lifetime, portal passage to the End | world/entity/item/FallingBlockEntity.java tick | #55 | todo | | |
 | BLK-0501 | Primed TNT: fuse, physics, explosion 4, gamerule tnt_explodes | world/entity/item/PrimedTnt.java tick | #111 | todo | | |
 | BLK-0502 | TNT that went through a portal: does not damage portals | world/entity/item/PrimedTnt.java USED_PORTAL_DAMAGE_CALCULATOR | #111 | todo | | |
-| BLK-0503 | Block collisions: sweeping a box, neighbors with overflowing shapes and moving piston | world/level/BlockCollisions.java computeNext | #112 | todo | | |
+| BLK-0503 | Block collisions: sweeping a box, neighbors with overflowing shapes and moving piston | world/level/BlockCollisions.java computeNext | #112 | wip | #917 | a_piston_which_faces_up_lifts_what_is_on_it, nothing_is_asked_of_pistons_where_none_is_moving |
 | BLK-0504 | Main supporting block under an entity | world/level/CollisionGetter.java findSupportingBlock | #55 | todo | | |
 | BLK-0505 | Block placement prevented by blocking entities | world/level/EntityGetter.java isUnobstructed | #112 | todo | | |
 | BLK-0506 | Collision depending on the entity (sneaking, above, held item, walking on fluid) | world/phys/shapes/EntityCollisionContext.java isAbove | #116 | todo | | |

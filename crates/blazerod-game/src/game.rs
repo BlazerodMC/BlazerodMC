@@ -62,6 +62,7 @@ mod crossbow;
 mod damage;
 mod death;
 mod drop;
+mod droppers;
 mod drops;
 mod eating;
 pub(crate) mod effects;
@@ -104,6 +105,7 @@ mod rules;
 mod saplings;
 mod signs;
 mod sleeping;
+mod spawning;
 mod thrown;
 mod traversal;
 
@@ -403,6 +405,7 @@ pub struct Game {
     chunks: LoadedChunks,
     tickets: ChunkTickets,
     players: BTreeMap<i32, Playing>,
+    spawning: spawning::Spawning,
     /// Their IDs in the order of `PlayerList.players` and of the players of the level: by
     /// joining, a respawn moving to the end.
     listed: Vec<i32>,
@@ -767,6 +770,7 @@ impl Game {
             chunks,
             tickets,
             players: BTreeMap::new(),
+            spawning: spawning::Spawning::default(),
             listed: Vec::new(),
             commands: CommandRules::default(),
             locating: commands::Locating::default(),

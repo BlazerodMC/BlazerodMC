@@ -487,3 +487,68 @@ fn who_looks_into_a_barrel_sees_what_a_hopper_puts_in() {
         Clientbound::ContainerSetSlot(_) | Clientbound::ContainerSetContent(_)
     )));
 }
+
+#[test]
+fn a_dropper_opens_as_a_square_and_schedules_no_tick_for_it() {
+    let (mut game, id) = survival(Block::DROPPER, &[]);
+    set(
+        &mut game,
+        [AT[0], AT[1] + 1, AT[2]],
+        Block::STONE.default_state(),
+    );
+    open(&mut game, id, AT);
+    game.tick();
+    let found = packets(&mut game, id);
+    let screen = found.iter().find_map(|packet| match packet {
+        Clientbound::OpenScreen(open) => Some((open.menu, open.title.0.to_vec())),
+        _ => None,
+    });
+    let title = encoded(&Text::translatable("container.dropper"));
+    assert_eq!(screen, Some((blazerod_protocol::VarInt(6), title)));
+    assert!(game.chunks.openers(AT).is_none());
+}
+
+/// Nothing is made or lost by any click on the window of a dropper, a double click and a
+/// close included.
+#[test]
+fn no_click_on_a_dropper_makes_or_loses_an_item() {
+    let stacks = [
+        (9, PLANKS, 40),
+        (10, PLANKS, 40),
+        (0, STICK, 3),
+        (1, PLANKS, 64),
+    ];
+    let (mut game, id) = survival(Block::DROPPER, &stacks);
+    let all = count(&mut game, id, &[AT]);
+    let mut seed = 7_u32;
+    let mut next = |bound: u32| {
+        seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        (seed >> 16) % bound
+    };
+    let kinds = [
+        ContainerInput::Pickup,
+        ContainerInput::QuickMove,
+        ContainerInput::Swap,
+        ContainerInput::PickupAll,
+        ContainerInput::Throw,
+        ContainerInput::Clone,
+    ];
+    for round in 0..3000 {
+        if window(&game, id) == 0 {
+            open(&mut game, id, AT);
+        }
+        if next(40) == 0 {
+            game.input(id, Input::CloseContainer).unwrap();
+        } else {
+            let input = Input::Click {
+                container: window(&game, id),
+                // Nine of the dropper and 36 of the player.
+                slot: next(45) as i16,
+                button: next(2) as i8,
+                input: kinds[next(6) as usize],
+            };
+            game.input(id, input).unwrap();
+        }
+        assert_eq!(count(&mut game, id, &[AT]), all, "{round}");
+    }
+}

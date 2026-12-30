@@ -107,7 +107,7 @@
 | INV-0103 | Mount menu: shift-click order (armor, saddle, chest, then player inventory) | world/inventory/AbstractMountInventoryMenu.java quickMoveStack | #73 | todo | | |
 | INV-0104 | Horse and llama: saddle and armor slots active according to entity tags, variable 3-row chest | world/inventory/HorseInventoryMenu.java HorseInventoryMenu | #74 | todo | | |
 | INV-0105 | Nautilus menu: dedicated saddle and armor slots | world/inventory/NautilusInventoryMenu.java NautilusInventoryMenu | #75 | todo | | |
-| INV-0106 | 3×3 dispenser/dropper grid with shift-click | world/inventory/DispenserMenu.java quickMoveStack | #74 | todo | | |
+| INV-0106 | 3×3 dispenser/dropper grid with shift-click | world/inventory/DispenserMenu.java quickMoveStack | #74 | wip | #908 | game::window::container_tests::no_click_on_a_dropper_makes_or_loses_an_item |
 | INV-0107 | 5-slot hopper menu with opening and closing signaled | world/inventory/HopperMenu.java removed | #74 | todo | | |
 | INV-0108 | Jukebox with a 27-slot inventory with synced playback position | world/inventory/JukeboxMenu.java getPlayingNextPos | #74 | todo | | |
 | INV-0109 | Crafter: result in a fake slot that cannot be taken, recomputed on each change, disabled slots refusing deposits | world/inventory/CrafterMenu.java refreshRecipeResult | #74 | todo | | |
