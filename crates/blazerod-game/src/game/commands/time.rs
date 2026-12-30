@@ -150,11 +150,11 @@ impl Game {
             Time::Query => {
                 let args = [name.into(), now.time.into()];
                 let answer = message("commands.time.query.absolute", args);
-                return self.reply(source, &answer, output);
+                return self.succeed(source, answer, false, wrapped(now.time), output);
             }
             Time::Gametime => {
                 let answer = message("commands.time.query.gametime", [self.time.into()]);
-                return self.reply(source, &answer, output);
+                return self.succeed(source, answer, false, wrapped(self.time), output);
             }
             Time::Timeline | Time::Repetition => {
                 let of = TIMELINE.registry.entries[timeline];
@@ -174,11 +174,17 @@ impl Game {
                     ("commands.time.query.timeline.repetitions", count.into())
                 };
                 let answer = message(key, [of.into(), value.into()]);
-                return self.reply(source, &answer, output);
+                return self.succeed(source, answer, false, wrapped(value), output);
             }
         };
+        // The time set, or else the clock as it now stands; a pause and a rate count 1.
+        let result = match what {
+            Time::Set => ticks,
+            Time::Pause(_) | Time::Rate => 1,
+            _ => wrapped(self.clocks.get(clock).time),
+        };
         match changed {
-            Ok(done) => self.succeed(source, done, true, output),
+            Ok(done) => self.succeed(source, done, true, result, output),
             Err(error) => self.fail(source, error, output),
         }
     }
@@ -186,3 +192,8 @@ impl Game {
 
 #[cfg(test)]
 mod tests;
+
+/// `wrapTime`: a time as the number a command gives back.
+fn wrapped(time: i64) -> i32 {
+    (time % i64::from(i32::MAX)) as i32
+}
