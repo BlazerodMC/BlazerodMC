@@ -10,7 +10,7 @@
 | ITM-0006 | Item `BoatItem`: oak_boat, oak_chest_boat, spruce_boat, spruce_chest_boat, birch_boat, birch_chest_boat (+16) | world/item/BoatItem.java | #67 | todo | | |
 | ITM-0007 | Item `BoneMealItem`: bone_meal | world/item/BoneMealItem.java | #67 | todo | | |
 | ITM-0008 | Item `BottleItem`: glass_bottle | world/item/BottleItem.java | #67 | todo | | |
-| ITM-0009 | Item `BowItem`: bow | world/item/BowItem.java | #67 | todo | | |
+| ITM-0009 | Item `BowItem`: bow | world/item/BowItem.java | #67 | wip | | `game::arrows::tests::a_tap_shoots_nothing_and_a_hundred_releases_shoot_once` |
 | ITM-0010 | Item `BrushItem`: brush | world/item/BrushItem.java | #67 | todo | | |
 | ITM-0011 | Item `BucketItem`: bucket, water_bucket, lava_bucket | world/item/BucketItem.java | #67 | done | #562 | `game::buckets::tests::a_water_bucket_is_poured_against_the_face_and_filled_again` |
 | ITM-0012 | Item `BundleItem`: bundle, white_bundle, orange_bundle, magenta_bundle, light_blue_bundle, yellow_bundle (+11) | world/item/BundleItem.java | #67 | todo | | |
@@ -45,7 +45,7 @@
 | ITM-0041 | Item `KnowledgeBookItem`: knowledge_book | world/item/KnowledgeBookItem.java | #68 | todo | | |
 | ITM-0042 | Item `LeadItem`: lead | world/item/LeadItem.java | #68 | todo | | |
 | ITM-0043 | Item `LingeringPotionItem`: lingering_potion | world/item/LingeringPotionItem.java | #68 | todo | | |
-| ITM-0044 | Item `MaceItem`: mace | world/item/MaceItem.java | #68 | todo | | |
+| ITM-0044 | Item `MaceItem`: mace | world/item/MaceItem.java | #68 | done | | `game::combat::tests::mace::a_smash_holds_the_attacker_up_and_starts_the_fall_over` |
 | ITM-0045 | Item `MapItem`: filled_map, ocean_monument_map, woodland_mansion_map, buried_trial_chambers_map, jungle_pyramid_map, swamp_hut_map (+11) | world/item/MapItem.java | #69 | todo | | |
 | ITM-0046 | Item `MinecartItem`: minecart, chest_minecart, furnace_minecart, tnt_minecart, hopper_minecart, command_block_minecart | world/item/MinecartItem.java | #69 | todo | | |
 | ITM-0047 | Item `MobBucketItem`: pufferfish_bucket, salmon_bucket, cod_bucket, tropical_fish_bucket, axolotl_bucket, sulfur_cube_bucket (+1) | world/item/MobBucketItem.java | #69 | todo | | |
@@ -378,7 +378,7 @@
 | ITM-0374 | `fortune` enchantment | data/minecraft/enchantment/fortune.json | #142 | todo | | |
 | ITM-0375 | `frost_walker` enchantment | data/minecraft/enchantment/frost_walker.json | #142 | todo | | |
 | ITM-0376 | `impaling` enchantment | data/minecraft/enchantment/impaling.json | #142 | todo | | |
-| ITM-0377 | `infinity` enchantment | data/minecraft/enchantment/infinity.json | #142 | todo | | |
+| ITM-0377 | `infinity` enchantment | data/minecraft/enchantment/infinity.json | #142 | done | | `game::arrows::tests::infinity_keeps_the_arrow` |
 | ITM-0378 | `knockback` enchantment | data/minecraft/enchantment/knockback.json | #142 | todo | | |
 | ITM-0379 | `looting` enchantment | data/minecraft/enchantment/looting.json | #142 | todo | | |
 | ITM-0380 | `loyalty` enchantment | data/minecraft/enchantment/loyalty.json | #142 | todo | | |
@@ -455,10 +455,10 @@
 | ITM-0451 | Bone meal on crop: consumed even if growth fails by chance | world/item/BoneMealItem.java growCrop | #93 | todo | | |
 | ITM-0452 | Bone meal underwater: seagrass and corals in warm biomes over 128 attempts | world/item/BoneMealItem.java growWaterPlant | #93 | todo | | |
 | ITM-0453 | Glass bottle: pick up dragon's breath from a cloud (radius reduced by 0.5) or water from a source | world/item/BottleItem.java use | #93 | todo | | |
-| ITM-0454 | Bow: power (t²+2t)/3 capped at 1, minimum 0.1, critical at full charge | world/item/BowItem.java releaseUsing | #93 | todo | | |
-| ITM-0455 | Ammunition choice: off hand before main hand | world/item/ProjectileWeaponItem.java getHeldProjectile | #96 | todo | | |
+| ITM-0454 | Bow: power (t²+2t)/3 capped at 1, minimum 0.1, critical at full charge | world/item/BowItem.java releaseUsing | #93 | done | | `arrow::tests::the_draw_and_the_turn_are_vanillas` |
+| ITM-0455 | Ammunition choice: off hand before main hand | world/item/ProjectileWeaponItem.java getHeldProjectile | #96 | done | | `game::arrows::tests::the_other_hand_is_taken_from_first_and_its_spectral_arrow_flies_as_one` |
 | ITM-0456 | Multiple projectiles fanned out according to the enchantment | world/item/ProjectileWeaponItem.java shoot | #147 | todo | | |
-| ITM-0457 | Infinite ammunition: intangible projectile that cannot be picked up | world/item/ProjectileWeaponItem.java useAmmo | #96 | todo | | |
+| ITM-0457 | Infinite ammunition: intangible projectile that cannot be picked up | world/item/ProjectileWeaponItem.java useAmmo | #96 | done | | `game::arrows::tests::without_arrows_only_creative_draws_and_nothing_is_to_be_had_back` |
 | ITM-0458 | Projectile count and weapon wear per projectile | world/item/ProjectileWeaponItem.java draw | #96 | todo | | |
 | ITM-0459 | Crossbow: 1.25 s charge (reduced by enchantment), storage in charged_projectiles | world/item/CrossbowItem.java onUseTick | #147 | todo | | |
 | ITM-0460 | Crossbow shot: power 3.15 (arrow) or 1.6 (rocket), wear 3 for a rocket | world/item/CrossbowItem.java performShooting | #93 | todo | | |
@@ -514,8 +514,8 @@
 | ITM-0510 | Water potion on dirt: turns it into mud | world/item/PotionItem.java useOn | #176 | todo | | |
 | ITM-0511 | Trident: throw after 10 ticks, refused if about to break | world/item/TridentItem.java releaseUsing | #96 | todo | | |
 | ITM-0512 | Riptide: propulsion and spin attack, only in water or rain | world/item/TridentItem.java releaseUsing | #96 | todo | | |
-| ITM-0513 | Mace smash attack: damage by fall steps, cancellation of fall damage | world/item/MaceItem.java getAttackDamageBonus | #95 | todo | | |
-| ITM-0514 | Mace knockback wave (radius 3.5) and particles | world/item/MaceItem.java knockback | #95 | todo | | |
+| ITM-0513 | Mace smash attack: damage by fall steps, cancellation of fall damage | world/item/MaceItem.java getAttackDamageBonus | #95 | done | | `game::combat::tests::mace::a_fall_adds_to_the_damage_less_and_less` |
+| ITM-0514 | Mace knockback wave (radius 3.5) and particles | world/item/MaceItem.java knockback | #95 | done | | `game::combat::tests::mace::those_around_the_target_are_pushed` |
 | ITM-0515 | Goat horn: sound with variable range and cooldown according to the instrument | world/item/InstrumentItem.java use | #94 | todo | | |
 | ITM-0516 | Knowledge book: unlocks the listed recipes | world/item/KnowledgeBookItem.java use | #95 | todo | | |
 | ITM-0517 | Spyglass: max use 1200 ticks | world/item/SpyglassItem.java getUseDuration | #96 | todo | | |
@@ -550,7 +550,7 @@
 | ITM-0546 | Player head profile resolved asynchronously by name or UUID | world/item/component/ResolvableProfile.java resolveProfile | #98 | todo | | |
 | ITM-0547 | Data-driven enchantment effects, iterated over compatible slots | world/item/enchantment/EnchantmentHelper.java runIterationOnItem | #147 | todo | | |
 | ITM-0548 | Modification of wear by enchantment (unbreaking) | world/item/enchantment/EnchantmentHelper.java processDurabilityChange | #147 | done | | `game::wear::tests::armor_wears_as_in_vanilla` |
-| ITM-0549 | Modification of consumed ammunition (infinity) | world/item/enchantment/EnchantmentHelper.java processAmmoUse | #147 | todo | | |
+| ITM-0549 | Modification of consumed ammunition (infinity) | world/item/enchantment/EnchantmentHelper.java processAmmoUse | #147 | done | | `game::arrows::tests::infinity_keeps_the_arrow` |
 | ITM-0550 | Modification of block and mob XP by enchantment | world/item/enchantment/EnchantmentHelper.java processBlockExperience | #148 | todo | | |
 | ITM-0551 | Damage immunity and protection by enchantment | world/item/enchantment/EnchantmentHelper.java getDamageProtection | #148 | todo | | |
 | ITM-0552 | Damage, knockback, armor effectiveness and fall damage modifiers | world/item/enchantment/EnchantmentHelper.java modifyDamage | #148 | todo | | |

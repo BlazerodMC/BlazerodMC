@@ -1,3 +1,4 @@
+use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound as Packet;
 
@@ -361,4 +362,125 @@ fn a_sword_sweeps_the_cow_beside_and_hearts_fly_off() {
     let packets = received(&mut game, player).join("\n");
     // The arc of the sweep, then the hearts of the cow which was hit hard.
     assert_eq!(packets.matches("LevelParticles(").count(), 2, "{packets}");
+}
+
+/// `ServerEntity.sendChanges`: a head which turns alone is announced, and newcomers get it.
+#[test]
+fn a_cow_turned_by_rotate_turns_its_head_for_who_sees_it_and_for_newcomers() {
+    let (mut game, player) = ready();
+    run(&mut game, "summon cow 4 -60 4");
+    for _ in 0..5 {
+        game.tick();
+    }
+    let id = only(&game).id;
+    received(&mut game, player);
+    run(&mut game, "rotate @e[type=cow,limit=1] 90 0");
+    // Told at the next interval.
+    for _ in 0..3 {
+        game.tick();
+    }
+    let packets = received(&mut game, player);
+    let turn = format!("RotateHead(RotateHead {{ entity_id: VarInt({id}), ");
+    let told: Vec<&String> = packets.iter().filter(|p| p.starts_with(&turn)).collect();
+    assert_eq!(told.len(), 1, "{packets:?}");
+    assert!(told[0].ends_with("head_y_rot: Angle(64) })"), "{told:?}");
+
+    let newcomer = join(&mut game, 2);
+    for _ in 0..10 {
+        advance(&mut game);
+    }
+    received(&mut game, newcomer);
+    game.reconsider_entities(newcomer);
+    let packets = received(&mut game, newcomer);
+    let add = packets
+        .iter()
+        .find(|p| p.starts_with("AddEntity") && p.contains(&format!("entity_id: VarInt({id})")));
+    let add = add.unwrap_or_else(|| panic!("{packets:?}"));
+    assert!(add.contains("head_y_rot: Angle(64)"), "{add}");
+}
+
+/// The head is part of an announcement, after the data: once an interval, however often it turns.
+#[test]
+fn a_head_which_turns_each_tick_is_told_once_an_interval_after_the_data() {
+    let (mut game, player) = ready();
+    run(&mut game, "summon cow 4 -60 4");
+    for _ in 0..5 {
+        game.tick();
+    }
+    let id = only(&game).id;
+    received(&mut game, player);
+    // Three intervals of a cow.
+    for turn in 0..9_u8 {
+        let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+        mob.head_yaw = f32::from(turn) * 10.0 + 5.0;
+        game.tick();
+    }
+    let turns = |packets: &[String]| {
+        let turns = packets.iter().filter(|p| p.starts_with("RotateHead"));
+        turns.count()
+    };
+    assert_eq!(turns(&received(&mut game, player)), 3);
+
+    let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+    (mob.head_yaw, mob.health, mob.dirty) = (-90.0, 7.0, true);
+    game.tick();
+    let packets = received(&mut game, player);
+    let at = |kind| packets.iter().position(|p| p.starts_with(kind));
+    assert_eq!(turns(&packets), 1, "{packets:?}");
+    assert!(
+        at("SetEntityData").unwrap() < at("RotateHead").unwrap(),
+        "{packets:?}"
+    );
+}
+
+/// A game whose player has a netherite sword, charged, and a cow at each of `cows` blocks to the
+/// east and to the south of them.
+fn sweeping(cows: &[[f64; 2]]) -> (Game, i32, Vec<i32>) {
+    let (mut game, player, _) = herd(0);
+    let [x, y, z] = game.players[&player].player.position;
+    for [east, south] in cows {
+        let at = format!("{:.2} {y:.2} {:.2}", x + east, z + south);
+        run(&mut game, &format!("summon cow {at}"));
+    }
+    let name = game.players[&player].name.clone();
+    run(&mut game, &format!("give {name} netherite_sword"));
+    for _ in 0..40 {
+        game.tick();
+    }
+    game.players.get_mut(&player).unwrap().player.on_ground = true;
+    game.take_out(player);
+    let ids = game.mobs().iter().map(|mob| mob.id).collect();
+    (game, player, ids)
+}
+
+/// `doSweepAttack` reaches who is both in the box around the target and within 3 of the attacker,
+/// and throws them where the attacker looks.
+#[test]
+fn a_sweep_is_bounded_by_the_box_of_the_target_and_by_the_attacker() {
+    // The target, one beside it, one behind the attacker, one past the target.
+    let cows = [[0.0, 2.0], [0.8, 2.0], [0.0, -1.5], [0.0, 3.2]];
+    let (mut game, player, ids) = sweeping(&cows);
+    game.attack_packet(player, ids[0]);
+    let health: Vec<f32> = game.mobs().iter().map(|mob| mob.health).collect();
+    assert_eq!(health[1..], [9.0, 10.0, 10.0], "{health:?}");
+    // The hit throws away from the attacker, then the sweep to the south.
+    let beside = game.mobs().get(ids[1]).unwrap().velocity;
+    assert!(beside[2] > 0.5 && beside[0].abs() < 0.1, "{beside:?}");
+}
+
+/// A hit which the cooldown refuses does not renew the memory of the player.
+#[test]
+fn a_refused_hit_does_not_renew_the_memory_of_a_player() {
+    let (mut game, player, cows) = herd(1);
+    let kind = DAMAGE_TYPE.registry.id("minecraft:player_attack").unwrap();
+    assert!(game.hurt_mob(cows[0], kind, 2.0, Some(player)));
+    for _ in 0..5 {
+        game.tick();
+    }
+    assert!(!game.hurt_mob(cows[0], kind, 2.0, Some(player)));
+    for _ in 0..96 {
+        game.tick();
+    }
+    run(&mut game, "kill @e[type=cow]");
+    assert!(game.orbs().is_empty());
 }

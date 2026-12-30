@@ -1,7 +1,7 @@
 //! A hit by a player: `ServerGamePacketListenerImpl.handleAttack`, `Player.attack` and the
 //! knockback of `LivingEntity`. The sweep and the particles are in `combat/sweep.rs`, the jab of a piercing weapon in
-//! `combat/stab.rs`, blocking in `combat/shield.rs`. Players and creatures can be hit
-//! ([`Game::attack_packet`]); the spear only reaches players.
+//! `combat/stab.rs`, blocking in `combat/shield.rs`, the smash of a mace in `combat/mace.rs`.
+//! Players and creatures can be hit ([`Game::attack_packet`]); the spear only reaches players.
 
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{AttackRange, DataComponentType, Item, MobEffect, SoundEvent};
@@ -24,6 +24,7 @@ use crate::loaded_chunks::LoadedChunks;
 use crate::mirror::lp;
 use crate::player::{codec_int, identifier, index_of, number};
 
+mod mace;
 pub(super) mod shield;
 mod stab;
 mod sweep;
@@ -141,6 +142,15 @@ fn weapon_damage(stack: &Stack) -> Option<i32> {
             damage.filter(|&damage| damage >= 0).or_else(own)
         }
         Some(_) => None,
+    }
+}
+
+/// The damage type of a smash: the `damage_type` of the stack, else that of the mace, as when
+/// the stack has had it removed.
+fn source_of_smash(stack: Option<&Stack>) -> Option<u16> {
+    match stack.filter(|stack| matches!(stack.patch("damage_type"), Some(Some(_)))) {
+        Some(stack) => source_of(Some(stack)),
+        None => DAMAGE_TYPE.registry.id("minecraft:mace_smash"),
     }
 }
 
@@ -365,10 +375,16 @@ impl Game {
 
     /// `Player.attack` on another player or on a creature.
     fn attack(&mut self, id: i32, target: i32, weapon: Option<&Stack>) {
-        let Some(kind) = source_of(weapon) else {
+        let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
-        let Some(playing) = self.players.get_mut(&id) else {
+        let smashes = playing.smashes(weapon);
+        let kind = match smashes {
+            // The component of the stack goes before what the item says.
+            true => source_of_smash(weapon),
+            false => source_of(weapon),
+        };
+        let Some(kind) = kind else {
             return;
         };
         let player = &playing.player;
@@ -391,8 +407,12 @@ impl Game {
         };
         let sweeps = full && !critical && !sprint_hit && playing.can_sweep(weapon);
         let yaw = playing.player.yaw * (std::f32::consts::PI / 180.0);
+        let playing_fall = playing.player.fall_distance;
         if sprint_hit {
             self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_KNOCKBACK);
+        }
+        if smashes {
+            damage += mace::smash_bonus(playing_fall);
         }
         if critical {
             damage *= 1.5;
@@ -433,7 +453,10 @@ impl Game {
             };
             self.attack_sound(id, strength);
         }
-        // `itemAttackInteraction`: what has the `weapon` component wears out.
+        // `itemAttackInteraction`: the smash, then what has the `weapon` component wears out.
+        if smashes {
+            self.smash(id, target);
+        }
         if let Some(amount) = weapon.and_then(weapon_damage) {
             self.damage_item(id, slot, amount);
         }

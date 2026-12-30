@@ -320,6 +320,22 @@ impl Terrain {
         &self.default_fluid
     }
 
+    /// `ServerLevel.findClosestBiome3d` as `locate` asks it: within 6400 blocks of `origin`,
+    /// every 32 across and every 64 up and down.
+    pub fn closest_biome(
+        &self,
+        source: &BiomeSource,
+        [x, y, z]: [i32; 3],
+        allowed: impl Fn(u16) -> bool,
+    ) -> Option<([i32; 3], u16)> {
+        let (min, height) = (
+            self.dimension.0,
+            i32::try_from(self.dimension.1).unwrap_or(0),
+        );
+        let ys = crate::biome::out_from(y, min + 1, min + height, 64);
+        source.find_closest(&self.router, [x, z], 6400 / 32, 32, &ys, allowed)
+    }
+
     /// The biomes of the quarts of a chunk over the height of the dimension.
     pub fn noise_biomes(&self, source: &BiomeSource, chunk_x: i32, chunk_z: i32) -> NoiseBiomes {
         let chunk = [chunk_x, chunk_z];
