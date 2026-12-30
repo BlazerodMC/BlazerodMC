@@ -97,9 +97,9 @@ fn an_empty_map_becomes_a_filled_one() {
         (filled.kind.item, filled.kind.map),
         (Item::FILLED_MAP, Some(0))
     );
-    let sound = i32::from(SoundEvent::UI_CARTOGRAPHY_TABLE_TAKE_RESULT.id()) + 1;
+    let sound = i32::from(SoundEvent::UI_CARTOGRAPHY_TABLE_TAKE_RESULT.id());
     let heard = packets(&mut game, id).iter().any(|p| {
-        matches!(p, Clientbound::Sound(s) if s.sound.0 == sound
+        matches!(p, Clientbound::Sound(s) if s.sound.registered() == Some(sound)
                 && (s.source.0, s.volume, s.pitch) == (PLAYERS_SOURCE, 1.0, 1.0)
                 && (s.x, s.z) == (1604, 2404))
     });
