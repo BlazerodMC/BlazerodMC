@@ -21,7 +21,14 @@ fn compound(entries: Vec<(&str, Tag)>) -> Compound {
 }
 
 /// Puts `count` of `item` in the inventory slot `slot` of the player, with these components.
-fn give(game: &mut Game, id: i32, slot: i8, item: &str, count: i32, components: Vec<(&str, Tag)>) {
+pub(super) fn give(
+    game: &mut Game,
+    id: i32,
+    slot: i8,
+    item: &str,
+    count: i32,
+    components: Vec<(&str, Tag)>,
+) {
     let entry = compound(vec![
         ("Slot", Tag::Byte(0)),
         ("id", Tag::String(item.into())),

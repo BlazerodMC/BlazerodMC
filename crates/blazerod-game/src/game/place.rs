@@ -500,4 +500,6 @@ impl Game {
 }
 
 #[cfg(test)]
+mod every_block;
+#[cfg(test)]
 mod tests;
