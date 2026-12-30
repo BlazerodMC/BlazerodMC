@@ -384,3 +384,47 @@ fn ten_thousand_fall_at_once() {
     assert!(falling(&game).is_empty());
     assert_eq!(landed + dropped(&game).len(), 625 * layers as usize);
 }
+
+#[test]
+fn it_falls_into_water_and_out_of_the_bottom_of_the_world() {
+    let mut game = flat();
+    set(&mut game, [0, Y + 2, 0], Block::WATER);
+    set(&mut game, [0, Y + 3, 0], Block::SAND);
+    // Nothing is below the lowest level.
+    let lowest = -64;
+    set(&mut game, [3, lowest, 0], Block::AIR);
+    set(&mut game, [3, lowest, 0], Block::SAND);
+    run(&mut game, 2);
+    assert_eq!(at(&game, [0, Y + 3, 0]), Block::AIR);
+    assert_eq!(at(&game, [3, lowest, 0]), Block::AIR);
+}
+
+#[test]
+fn one_given_up_just_above_the_ground_is_not_set_down() {
+    let mut game = flat();
+    let y = f64::from(Y) + 0.5;
+    game.run_console(
+        &format!("summon falling_block 0.5 {y} 0.5 {{Time:600}}"),
+        true,
+    );
+    run(&mut game, 1);
+    assert_eq!(at(&game, [0, Y, 0]), Block::AIR);
+    assert_eq!(dropped(&game), [(item(Block::SAND), 1)]);
+}
+
+#[test]
+fn a_piston_pushes_one_in_its_fall() {
+    let mut game = flat();
+    let y = Y + 6;
+    let east = Block::PISTON
+        .default_state()
+        .with_property("facing", "east");
+    set_state(&mut game, [0, y, 0], east.expect("a facing"));
+    set(&mut game, [-1, y, 0], Block::REDSTONE_BLOCK);
+    game.run_console(&format!("summon falling_block 1.5 {y} 0.5"), true);
+    run(&mut game, 2);
+    let [one] = falling(&game)[..] else {
+        panic!("one falls");
+    };
+    assert!(one.position[0] > 2.0, "{:?}", one.position);
+}
