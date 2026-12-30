@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, properties};
 
 use super::*;
 use crate::collision::Collider;
@@ -179,4 +179,90 @@ fn a_cow_which_does_not_burn_does_not_look_for_water() {
     for _ in 0..20 {
         assert_ne!(mob.escape(&dry(&world)), Some([2.0, 0.0, 0.0]));
     }
+}
+
+/// `PanicGoal` takes the legs only: a frightened cow still looks at who is near.
+#[test]
+fn a_frightened_cow_still_looks_at_players() {
+    let mut world = meadow();
+    world.0.insert([2, 0, 0], Block::WATER.default_state());
+    let player = [Follower {
+        id: 9,
+        position: [3.5, 0.0, 0.5],
+        eye_height: 1.62,
+        alive: true,
+    }];
+    let seen = Seen {
+        players: &player,
+        ..dry(&world)
+    };
+    let look = COW
+        .goals
+        .iter()
+        .position(|goal| goal.1 == Goal::LookAtPlayer(6.0))
+        .unwrap();
+    let mut mob = cow();
+    mob.on_ground = true;
+    mob.fire = 100;
+    let mut collider = Collider::default();
+    let mut both = false;
+    for _ in 0..1000 {
+        mob.remember_hit(true);
+        mob.ticks = 0;
+        mob.tick_goals(&seen, &mut collider);
+        both |= panics(&mob) && mob.runs(look);
+    }
+    assert!(both);
+}
+
+/// Forgotten on the way, the flight still ends where it was going.
+#[test]
+fn a_flight_ends_with_its_way_not_with_the_fright() {
+    let world = meadow();
+    let mut mob = cow();
+    mob.walk.way = vec![[3, 0, 0]];
+    assert_eq!(mob.fear, 0);
+    assert!(mob.goes_on(Goal::Panic(2.0), &dry(&world)));
+    mob.walk.way.clear();
+    assert!(!mob.goes_on(Goal::Panic(2.0), &dry(&world)));
+}
+
+#[test]
+fn a_flight_is_to_a_spot_within_five_blocks() {
+    let world = meadow();
+    let mut mob = cow();
+    mob.remember_hit(true);
+    let far = (0..300)
+        .filter_map(|_| mob.escape(&dry(&world)))
+        .map(|spot| (spot[0] - 0.5).abs().max((spot[2] - 0.5).abs()))
+        .fold(0.0, f64::max);
+    assert_eq!(far, 5.0);
+}
+
+/// `DefaultRandomPos`: a cell drawn inside the ground is not brought up out of it.
+#[test]
+fn a_flight_is_not_to_a_spot_raised_out_of_the_ground() {
+    let mut world = World::default();
+    for x in -6..=6 {
+        for z in -6..=6 {
+            for y in -12..=0 {
+                world.0.insert([x, y, z], Block::STONE.default_state());
+            }
+        }
+    }
+    let mut mob = cow();
+    mob.body.position[1] = -5.0;
+    mob.remember_hit(true);
+    for _ in 0..50 {
+        assert_eq!(mob.escape(&dry(&world)), None);
+    }
+}
+
+#[test]
+fn a_waterlogged_block_is_water_to_run_to() {
+    let mut world = meadow();
+    let slab = Block::STONE_SLAB.default_state();
+    let wet = slab.set(properties::WATERLOGGED, true).unwrap();
+    world.0.insert([2, 0, 0], wet);
+    assert_eq!(cow().nearest_water(&world), Some([2, 0, 0]));
 }

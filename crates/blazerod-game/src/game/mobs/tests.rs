@@ -606,3 +606,20 @@ fn a_creature_is_told_how_dark_the_sky_is() {
     assert_eq!(dark, game.sky_darken());
     assert!(dark > 0);
 }
+
+/// `setLastDamageSource` is reached by a hit which did something, a partial one too.
+#[test]
+fn only_a_hit_which_does_something_is_remembered() {
+    let kind = |name| DAMAGE_TYPE.registry.id(name).unwrap();
+    let frightened = |game: &Game, cow| game.mobs().get(cow).unwrap().frightened();
+    // Refused within the cooldown: the fright of the first goes on.
+    let (mut game, _, cows) = herd(1);
+    assert!(game.hurt_mob(cows[0], kind("minecraft:lava"), 4.0, None));
+    assert!(!game.hurt_mob(cows[0], kind("minecraft:drown"), 1.0, None));
+    assert!(frightened(&game, cows[0]));
+    // Stronger within the cooldown: it takes the difference, and frightens.
+    let (mut game, _, cows) = herd(1);
+    assert!(game.hurt_mob(cows[0], kind("minecraft:drown"), 1.0, None));
+    assert!(game.hurt_mob(cows[0], kind("minecraft:player_attack"), 5.0, None));
+    assert!(frightened(&game, cows[0]));
+}
