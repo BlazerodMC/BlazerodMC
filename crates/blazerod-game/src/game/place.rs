@@ -5,7 +5,7 @@
 
 use std::ops::RangeInclusive;
 
-use blazerod_data::{Block, BlockState, Fluid, Item, SoundEvent, properties};
+use blazerod_data::{Block, BlockState, Fluid, SoundEvent, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{Sound, SoundHolder};
@@ -21,7 +21,7 @@ use crate::block::{self, Direction, Use};
 use crate::block_entity;
 use crate::collision::{BlockView, Bounds};
 use crate::container;
-use crate::inventory::{Inventory, OFFHAND, Slot};
+use crate::inventory::{OFFHAND, Slot};
 use crate::world_change::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
 
 /// `SoundSource.BLOCKS`.
@@ -46,15 +46,10 @@ fn clicks_the_block(playing: &Playing, click: Click) -> bool {
 }
 
 /// Whether this block takes nothing from what the hand holds, and lets the click go on: a
-/// jukebox without a disc, a campfire for what it does not cook.
-fn takes_nothing(clicked: BlockState, inventory: &Inventory, slot: usize) -> bool {
-    let cooked = matches!(&inventory.slots[slot], Slot::Stack(stack)
-        if matches!(stack.kind.item, Item::POTATO | Item::KELP));
-    match clicked.block().interaction() {
-        "JukeboxBlock" => clicked.get(properties::HAS_RECORD) == Some(false),
-        "CampfireBlock" => !cooked,
-        _ => false,
-    }
+/// jukebox without a disc.
+fn takes_nothing(clicked: BlockState) -> bool {
+    clicked.block().interaction() == "JukeboxBlock"
+        && clicked.get(properties::HAS_RECORD) == Some(false)
 }
 
 /// Whether a right click on this block, with a block in hand and nothing leashed, goes on to
@@ -68,6 +63,8 @@ fn lets_through(clicked: BlockState) -> bool {
             | "DoorBlock" | "TrapDoorBlock" | "FenceGateBlock" | "LeverBlock" | "ButtonBlock"
         // What a cauldron does not take goes on.
             | "AbstractCauldronBlock" | "AbstractBedBlock"
+        // What a campfire cooks it has taken before.
+            | "CampfireBlock"
         // With something in hand, a candle is not put out.
             | "CandleBlock"
     )
@@ -129,6 +126,7 @@ impl Game {
             ]
             .contains(&state.block())
                 || super::window::anvil::is_anvil(state.block())
+                || state.block() == blazerod_data::Block::ENDER_CHEST
                 || container::kind(state.block()).is_some();
             // A spectator only looks (`CONSUME`).
             if menu && !spectator {
@@ -158,11 +156,18 @@ impl Game {
             if super::window::anvil::is_anvil(state.block()) {
                 return self.open_anvil(id, click.pos);
             }
+            if state.block() == blazerod_data::Block::ENDER_CHEST {
+                return self.open_ender_chest(id, click.pos);
+            }
             if container::kind(state.block()).is_some() {
                 return self.open_container(id, click.pos, state);
             }
         }
-        if self.use_bed(id, click) || self.use_cauldron(id, click) || self.use_block(id, click) {
+        if self.use_bed(id, click)
+            || self.use_cauldron(id, click)
+            || self.use_campfire(id, click)
+            || self.use_block(id, click)
+        {
             return;
         }
         let Some(playing) = self.players.get(&id) else {
@@ -307,7 +312,7 @@ impl Game {
             if super::ignite::lights(stack.kind.item));
         if !sneaking
             && !lets_through(clicked)
-            && !takes_nothing(clicked, &inventory, slot)
+            && !takes_nothing(clicked)
             && !(bone_meal && passes_bone_meal(clicked))
             && !(lighter && super::ignite::passes(clicked))
         {
@@ -392,7 +397,7 @@ impl Game {
                 _ => None,
             };
             let block = placed.state.block();
-            let taken = components.and_then(|found| match container::kind(block) {
+            let taken = components.and_then(|found| match container::held_kind(block) {
                 Some(_) => container::from_components(block, found),
                 None => block_entity::from_components(block_entity::kind(block)?, found),
             });

@@ -10,8 +10,6 @@ use blazerod_text::{Color, Text};
 use super::{Action, ConsoleOutput, Source, format_list};
 use crate::command::{ArgumentType, Tree, Value};
 use crate::game::Game;
-use crate::item_entity::ItemEntity;
-use crate::mob::Mob;
 
 /// `MAX_ENTITY_TAG_COUNT`.
 const MOST: usize = 1024;
@@ -140,23 +138,18 @@ impl Game {
         let list = Tag::List(list);
         if let Some(playing) = self.players.get_mut(&id) {
             playing.player.set_tags(list);
-        } else if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
-            mob.set_tags(list);
-        } else if let Some(item) = self.entities.store.get_mut::<ItemEntity>(id) {
-            item.set_tags(list);
+        } else if let Some(at) = self.entities.store.index(id) {
+            self.entities.store.entry_mut(at).entity.set_tags(list);
         }
         true
     }
 
-    /// The `Tags` of a player, a creature or an item.
+    /// The `Tags` of a player or of another entity.
     fn entity_tags(&self, id: i32) -> Option<&Tag> {
         if let Some(playing) = self.players.get(&id) {
             return playing.player.tags();
         }
-        if let Some(mob) = self.mobs().get(id) {
-            return mob.tag("Tags");
-        }
-        self.items().get(id).and_then(ItemEntity::tags)
+        self.stored(id)?.tag("Tags")
     }
 
     /// `listTags`: the tags of all of them together, sorted.

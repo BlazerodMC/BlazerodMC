@@ -23,6 +23,7 @@ use crate::thrown::Thrown;
 
 mod by_block;
 pub(crate) mod census;
+pub(crate) mod described;
 use by_block::{ByBlock, Place};
 
 /// One entity of any kind. An enum rather than a trait object: the kinds are known when
@@ -547,6 +548,11 @@ impl Store {
     /// The chunks which hold entities, in no particular order.
     pub(crate) fn chunks(&self) -> impl Iterator<Item = [i32; 2]> {
         self.columns.keys().copied()
+    }
+
+    /// Every entity of the world, by id: the order in which they came into it.
+    pub(crate) fn entities(&self) -> impl Iterator<Item = &Entity> {
+        self.live().map(|entry| &entry.entity)
     }
 
     pub(crate) fn get<T: Kind>(&self, id: i32) -> Option<&T> {

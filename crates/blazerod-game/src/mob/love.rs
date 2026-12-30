@@ -56,7 +56,7 @@ impl Mob {
 
     /// Where a particle of this creature appears: `getRandomX`, `getRandomY` and half a block.
     pub(crate) fn somewhere(&mut self) -> [f64; 3] {
-        let [width, height, _] = self.species.size[usize::from(self.baby())];
+        let [width, height, _] = self.dimensions();
         let [x, y, z] = self.position;
         let mut across = || f64::from(width) * (2.0 * self.ai.random.next_double() - 1.0);
         let x = x + across();
