@@ -144,7 +144,8 @@ impl Game {
         let blow = Blow {
             offhand: false,
             base,
-            charged: false,
+            // A jab while the same hand is raised has its full weight too.
+            charged: playing.uses_main_hand(),
             hurts: true,
             knocks: jab.knockback,
         };

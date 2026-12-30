@@ -126,3 +126,147 @@ fn a_stored_charge_which_the_codec_refuses_leaves_that_of_the_item() {
         assert_eq!(health(&game, victim), 10.0, "{field}");
     }
 }
+
+#[test]
+fn a_charge_pushes_by_the_speed_of_the_holder_until_its_longest() {
+    // Fled from faster than the holder runs: no damage, but a push from 5.1 blocks a second.
+    let (mut game, attacker, victim, spear) = lance();
+    charge(&mut game, (attacker, victim, &spear), DELAY, 0.3, 0.4);
+    assert_eq!(health(&game, victim), 20.0);
+    // A push without a hit is not told to the player: only the server holds it.
+    assert!(game.players[&victim].body.velocity[0] > 0.0);
+
+    // Under 4.6 between the two and under 5.1 for the holder: nothing at all.
+    let (mut game, attacker, victim, spear) = lance();
+    charge(&mut game, (attacker, victim, &spear), DELAY, 0.2, 0.0);
+    assert_eq!(game.players[&victim].body.velocity[0], 0.0);
+
+    // The damage of a spear pushes nobody by itself. A hit is told its push while the holder
+    // runs from 5.1 blocks a second and the knockback lasts: 135 ticks past the delay.
+    for (used, run, told) in [
+        (DELAY, 0.24, false),
+        (DELAY, 0.3, true),
+        (DELAY + 135, 0.5, true),
+        (DELAY + 136, 0.5, false),
+    ] {
+        let (mut game, attacker, victim, spear) = lance();
+        charge(&mut game, (attacker, victim, &spear), used, run, 0.0);
+        assert!(health(&game, victim) < 20.0, "{used} {run}");
+        let received = packets(&mut game, victim);
+        let pushed = received.iter().any(|p| {
+            matches!(p, Clientbound::SetEntityMotion(m) if m.entity_id.0 == victim && m.movement.x > 0.0)
+        });
+        assert_eq!(pushed, told, "{used} {run}");
+    }
+}
+
+#[test]
+fn the_speed_is_that_along_the_look_up_and_down_too() {
+    let (mut game, attacker, victim, spear) = lance();
+    place(&mut game, attacker, [0.5, FLOOR + 10.0, 0.5], -90.0);
+    place(&mut game, victim, [0.5, FLOOR + 6.0, 0.5], 0.0);
+    let playing = game.players.get_mut(&attacker).unwrap();
+    playing.player.pitch = 90.0;
+    playing.known_movement = [0.0, -0.5, 0.0];
+    let kinetic = Kinetic::of(&spear).unwrap();
+    game.charge_tick(attacker, false, &kinetic, DELAY);
+    assert_eq!(health(&game, victim), 10.0);
+}
+
+/// The stack of the slot `slot`, and the points it has worn.
+fn worn(game: &Game, id: i32, slot: usize) -> i32 {
+    match &game.players[&id].player.inventory().slots[slot] {
+        Slot::Stack(stack) => stack.durability().unwrap().0,
+        _ => -1,
+    }
+}
+
+#[test]
+fn a_spear_of_the_off_hand_hits_and_wears_from_there() {
+    let (mut game, attacker, victim, _) = lance();
+    give(&mut game, attacker, 0, SWORD);
+    give(&mut game, attacker, 40, SPEAR);
+    place(&mut game, victim, [3.5, FLOOR, 0.5], 0.0);
+    let spear = game.players.get_mut(&attacker).unwrap().held(true).unwrap();
+    game.players.get_mut(&attacker).unwrap().known_movement = [0.5, 0.0, 0.0];
+    let kinetic = Kinetic::of(&spear).unwrap();
+    game.charge_tick(attacker, true, &kinetic, DELAY);
+    assert_eq!(health(&game, victim), 10.0);
+    assert_eq!(
+        (worn(&game, attacker, 40), worn(&game, attacker, 0)),
+        (1, 0)
+    );
+}
+
+#[test]
+fn a_stored_charge_replaces_that_of_the_item_and_a_removed_one_is_none() {
+    // Its own: no delay, half the speed as damage.
+    let own = concat!(
+        "{id:\"minecraft:iron_spear\",count:1,components:{\"minecraft:kinetic_weapon\":",
+        "{damage_conditions:{max_duration_ticks:100},damage_multiplier:0.5f}}}"
+    );
+    let (mut game, attacker, victim, _) = lance();
+    give(&mut game, attacker, 0, own);
+    place(&mut game, victim, [3.5, FLOOR, 0.5], 0.0);
+    let spear = game
+        .players
+        .get_mut(&attacker)
+        .unwrap()
+        .held(false)
+        .unwrap();
+    charge(&mut game, (attacker, victim, &spear), 0, 0.5, 0.0);
+    // `1 + floor(10 * 0.5)`.
+    assert_eq!(health(&game, victim), 14.0);
+
+    let removed =
+        "{id:\"minecraft:iron_spear\",count:1,components:{\"!minecraft:kinetic_weapon\":{}}}";
+    give(&mut game, attacker, 0, removed);
+    let spear = game
+        .players
+        .get_mut(&attacker)
+        .unwrap()
+        .held(false)
+        .unwrap();
+    assert!(Kinetic::of(&spear).is_none());
+    raise(&mut game, attacker);
+    assert!(!game.players[&attacker].is_using());
+}
+
+fn raise(game: &mut Game, id: i32) {
+    let input = Input::UseItem {
+        sequence: 1,
+        offhand: false,
+        rotation: [-90.0, 0.0],
+    };
+    game.input(id, input).unwrap();
+}
+
+#[test]
+fn a_spear_raised_again_meets_the_same_target_at_once() {
+    let (mut game, attacker, victim, spear) = lance();
+    raise(&mut game, attacker);
+    charge(&mut game, (attacker, victim, &spear), DELAY, 0.5, 0.0);
+    game.players.get_mut(&attacker).unwrap().stop_using();
+    raise(&mut game, attacker);
+    heal(&mut game, victim);
+    charge(&mut game, (attacker, victim, &spear), DELAY + 1, 0.5, 0.0);
+    assert_eq!(health(&game, victim), 10.0);
+}
+
+#[test]
+fn a_jab_while_the_spear_is_raised_has_its_full_weight() {
+    let mut lost = Vec::new();
+    for raised in [false, true] {
+        let (mut game, attacker, victim, _) = lance();
+        ticks(&mut game, 30);
+        place(&mut game, victim, [3.5, FLOOR, 0.5], 0.0);
+        if raised {
+            raise(&mut game, attacker);
+        }
+        // Enough for a jab, with the leeway of the packet, not for its full weight.
+        game.players.get_mut(&attacker).unwrap().charge.ticks = 17;
+        jab(&mut game, attacker);
+        lost.push(20.0 - health(&game, victim));
+    }
+    assert!(lost[1] > lost[0], "{lost:?}");
+}

@@ -16,6 +16,7 @@ use crate::player::{codec_int, identifier, index_of, number};
 const CHARGE_HIT: i8 = 2;
 
 /// What `kinetic_weapon` says, from the item or from the stack.
+#[derive(Debug, Clone, Copy)]
 pub(in crate::game) struct Kinetic {
     contact_cooldown: i32,
     delay: i32,
@@ -133,13 +134,20 @@ impl Game {
         // Blocks a second along the look of the attacker (`getMotion`).
         let along = |moved: [f64; 3]| (0..3).map(|a| moved[a] * 20.0 * look[a]).sum::<f64>();
         let speed = along(playing.known_movement);
-        // The attribute without what modifies it.
+        let targets = self.in_line(id, &weapon);
+        if targets.is_empty() {
+            return;
+        }
+        // The attribute without what modifies it, read once someone is there.
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
         let base = playing
             .player
             .synced_attribute(const { index_of("minecraft:attack_damage") })
             .0 as f32;
         let mut hit = false;
-        for target in self.in_line(id, &weapon) {
+        for target in targets {
             let Some(them) = self.players.get(&target) else {
                 continue;
             };

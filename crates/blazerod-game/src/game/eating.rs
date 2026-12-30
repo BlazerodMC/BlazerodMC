@@ -42,6 +42,8 @@ const HELD_UP: i32 = 72_000;
 pub(super) struct Using {
     offhand: bool,
     item: Item,
+    /// The charge of a spear, read when it was raised rather than at each tick.
+    charge: Option<Kinetic>,
     /// `getUseDuration` of the stack when the use began.
     ticks: i32,
     /// `useItemRemaining`.
@@ -298,6 +300,7 @@ impl Playing {
         if self.using.is_none() {
             self.stabbed.clear();
             self.using = Some(Using {
+                charge: Kinetic::of(stack),
                 offhand,
                 item: stack.kind.item,
                 ticks,
@@ -312,6 +315,11 @@ impl Playing {
     #[cfg(test)]
     pub(super) fn is_using(&self) -> bool {
         self.using.is_some()
+    }
+
+    /// Whether what is in use is in the main hand.
+    pub(super) fn uses_main_hand(&self) -> bool {
+        self.using.is_some_and(|using| !using.offhand)
     }
 
     /// Whether what is in use is in the off hand.
@@ -409,7 +417,7 @@ impl Game {
         let remaining = using.remaining;
         using.remaining -= 1;
         playing.using = Some(using);
-        if let Some(charge) = Kinetic::of(&stack) {
+        if let Some(charge) = using.charge {
             // `onUseTick`.
             self.charge_tick(id, using.offhand, &charge, using.ticks - remaining);
         }
