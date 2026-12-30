@@ -445,3 +445,75 @@ fn a_blow_and_a_block_meet_a_large_player_where_a_small_one_is_not() {
         assert_eq!(placed, !large, "{scale}");
     }
 }
+
+/// A wall east of x 4, from the floor up, and a cow without a mind summoned by `summon`.
+fn cow_by_a_wall(summon: &str) -> (Game, i32) {
+    let (mut game, _) = world(GameType::Creative, &[]);
+    let y = FLOOR as i32;
+    for (dy, dz) in (0..5).flat_map(|dy| (-3..4).map(move |dz| (dy, dz))) {
+        run(&mut game, &format!("setblock 4 {} {dz} stone", y + dy));
+    }
+    run(&mut game, &format!("summon cow {summon}"));
+    let cow = game.mobs().iter().next().unwrap().id;
+    advance(&mut game, &[]);
+    (game, cow)
+}
+
+fn settle(game: &mut Game) {
+    for _ in 0..20 {
+        advance(game, &[]);
+    }
+}
+
+#[test]
+fn a_calf_which_grows_up_beside_a_wall_is_moved_out_of_it() {
+    let (mut game, cow) = cow_by_a_wall(&format!("3.75 {FLOOR} 0.5 {{NoAI:1b,Age:-10}}"));
+    settle(&mut game);
+    let mob = game.mobs().get(cow).unwrap();
+    assert!(!mob.baby());
+    let [x, y, _] = mob.body.position;
+    assert!((x - 3.55).abs() < 1e-5 && y == FLOOR, "{x} {y}");
+}
+
+#[test]
+fn under_a_low_ceiling_a_creature_which_grows_is_only_moved_aside() {
+    let (mut game, cow) = cow_by_a_wall(&format!("3.5 {FLOOR} 0.5 {{NoAI:1b}}"));
+    for (x, z) in (0..4).flat_map(|x| (-3..4).map(move |z| (x, z))) {
+        run(
+            &mut game,
+            &format!("setblock {x} {} {z} stone", FLOOR as i32 + 2),
+        );
+    }
+    run(
+        &mut game,
+        "attribute @e[type=cow,limit=1] scale base set 2.5",
+    );
+    advance(&mut game, &[]);
+    let [x, y, _] = game.mobs().get(cow).unwrap().body.position;
+    assert!(
+        (x - 2.875).abs() < 1e-5 && (y - FLOOR).abs() < 1e-5,
+        "{x} {y}"
+    );
+}
+
+#[test]
+fn what_is_read_so_large_or_grows_past_four_blocks_stays_where_it_is() {
+    let scaled = "attributes:[{id:\"minecraft:scale\",base:2.5d}]";
+    let (mut game, cow) = cow_by_a_wall(&format!("3.5 {FLOOR} 0.5 {{NoAI:1b,{scaled}}}"));
+    settle(&mut game);
+    assert_eq!(game.mobs().get(cow).unwrap().body.position[0], 3.5);
+    // 4.5 wide, then 3 high and less wide: neither is moved.
+    for scale in ["5", "1"] {
+        let (mut game, cow) = cow_by_a_wall(&format!("3.5 {FLOOR} 0.5 {{NoAI:1b}}"));
+        run(
+            &mut game,
+            &format!("attribute @e[type=cow,limit=1] scale base set {scale}"),
+        );
+        advance(&mut game, &[]);
+        assert_eq!(
+            game.mobs().get(cow).unwrap().body.position[0],
+            3.5,
+            "{scale}"
+        );
+    }
+}

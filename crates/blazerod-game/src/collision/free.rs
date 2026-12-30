@@ -86,3 +86,50 @@ fn without(pieces: Vec<Bounds>, taken: Bounds) -> Vec<Bounds> {
     }
     left
 }
+
+#[cfg(test)]
+mod tests {
+    use blazerod_data::{Block, BlockState};
+
+    use super::*;
+
+    /// Stone at each cell of `stone`, and a world border.
+    struct World {
+        stone: Vec<[i32; 3]>,
+        border: Option<[f64; 4]>,
+    }
+
+    impl BlockView for World {
+        fn block_state(&self, x: i32, y: i32, z: i32) -> Option<BlockState> {
+            let stone = self.stone.contains(&[x, y, z]);
+            let block = if stone { Block::STONE } else { Block::AIR };
+            Some(block.default_state())
+        }
+
+        fn border(&self) -> Option<[f64; 4]> {
+            self.border
+        }
+    }
+
+    fn free(world: &World, center: [f64; 3], room: f64) -> Option<[f64; 3]> {
+        Collider::default().free_position(world, Mover::default(), center, [room; 3], [1.0; 3])
+    }
+
+    #[test]
+    fn the_nearest_of_the_places_left_is_taken() {
+        let mut world = World {
+            stone: vec![[1, 0, 0]],
+            border: None,
+        };
+        // Free air: where it asks.
+        assert_eq!(free(&world, [5.0, 0.5, 0.5], 1.0), Some([5.0, 0.5, 0.5]));
+        // Beside the block, which is nearer to one side.
+        assert_eq!(free(&world, [0.75, 0.5, 0.5], 1.0), Some([0.5, 0.5, 0.5]));
+        assert_eq!(free(&world, [2.25, 0.5, 0.5], 1.0), Some([2.5, 0.5, 0.5]));
+        // Too little room to get clear of it.
+        assert_eq!(free(&world, [1.5, 0.5, 0.5], 1.0), None);
+        // A block outside the border is in nobody's way.
+        world.border = Some([-8.0, -8.0, 1.5, 8.0]);
+        assert_eq!(free(&world, [0.75, 0.5, 0.5], 1.0), Some([0.75, 0.5, 0.5]));
+    }
+}
