@@ -295,3 +295,39 @@ fn jigsaws_and_pieces_are_taken_by_priority() {
     assert_eq!(pop(&mut queue), Some(7));
     assert_eq!(pop(&mut queue), None);
 }
+
+/// The padding of the world holds for what is joined as for the first piece, at both
+/// ends: a limit at the lowest or highest block of a village leaves it as it is, and one
+/// block further in leaves no piece past it.
+#[test]
+fn joined_pieces_stay_within_the_padding() {
+    let pools = villages();
+    let plains = config(&pools, "plains");
+    let lay = |padding, seed| {
+        let config = Config {
+            padding,
+            ..plains.clone()
+        };
+        let random = &mut random(seed, [0, 0]);
+        assemble(&pools, &config, [0; 3], WORLD, random, ground)
+    };
+    let low = |layout: &Layout| layout.pieces.iter().map(|p| p.bounds.min[1]).min();
+    let high = |layout: &Layout| layout.pieces.iter().map(|p| p.bounds.max[1]).max();
+    // A village which goes below and above its first piece.
+    let (seed, free) = (0..200)
+        .find_map(|seed| {
+            let free = lay([0, 0], seed)?;
+            let start = free.pieces[0].bounds;
+            let beyond = low(&free)? < start.min[1] && high(&free)? > start.max[1];
+            beyond.then_some((seed, free))
+        })
+        .unwrap();
+    let (bottom, top) = (low(&free).unwrap(), high(&free).unwrap());
+    let whole = written(&pools, &free);
+    let (under, over) = (bottom - WORLD[0], WORLD[1] - top);
+    assert_eq!(written(&pools, &lay([under, over], seed).unwrap()), whole);
+    let raised = lay([under + 1, 0], seed).unwrap();
+    assert!(low(&raised).unwrap() > bottom);
+    let lowered = lay([0, over + 1], seed).unwrap();
+    assert!(high(&lowered).unwrap() < top);
+}
