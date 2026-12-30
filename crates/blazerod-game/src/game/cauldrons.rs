@@ -45,7 +45,7 @@ fn plain(name: &str) -> Option<Stack> {
 }
 
 /// A bottle of water (`PotionContents.createItemStack`).
-fn water_bottle() -> Option<Stack> {
+pub(super) fn water_bottle() -> Option<Stack> {
     let item = Item::from_name("minecraft:potion")?;
     let mut contents = Compound::new();
     contents.insert("potion", Tag::String("minecraft:water".into()));
@@ -54,7 +54,7 @@ fn water_bottle() -> Option<Stack> {
 }
 
 /// `PotionContents.is(Potions.WATER)`: that potion, with no effect of its own.
-fn is_water(stack: &Stack) -> bool {
+pub(super) fn is_water(stack: &Stack) -> bool {
     let kind = DataComponentType::POTION_CONTENTS;
     let contents = stack.component("potion_contents");
     let Some(Value::Record(fields)) = contents.and_then(|tag| Value::from_nbt(kind, tag)) else {
