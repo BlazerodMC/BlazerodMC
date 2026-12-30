@@ -804,6 +804,61 @@ mod tests {
         assert_eq!(read_again.write(&dimension), again);
     }
 
+    #[test]
+    fn a_block_layer_of_zeros_is_left_out_and_a_sky_one_is_written() {
+        const SECTIONS: usize = 7;
+        let dimension = Dimension {
+            height: 16 * SECTIONS as u16,
+            ..two_sections()
+        };
+        let empty = Arc::new(Section::new(0, 1));
+        let chunk = Chunk::new(ORIGIN, 0, vec![empty; SECTIONS]);
+        let dark = || SectionLight::Uniform(0);
+        let array = |bottom: u8, rest: u8| {
+            let mut data = [rest; 2048];
+            data[..128].fill(bottom);
+            SectionLight::Data(Arc::new(data))
+        };
+        let mut light = ChunkLight::absent(SECTIONS);
+        // From the bottom up.
+        light.sky = [
+            dark(),
+            array(0x11, 0),
+            dark(),
+            SectionLight::Absent,
+            array(0, 0x11),
+            dark(),
+            SectionLight::Uniform(15),
+            dark(),
+            dark(),
+        ]
+        .into();
+        light.block[0] = dark();
+        light.block[1] = array(0, 0);
+        light.block[2] = SectionLight::Uniform(3);
+        light.block[8] = dark();
+        let saved = SavedChunk::new(chunk, light.clone());
+        let root = saved.write(&dimension);
+        let written = |key: &str| -> Vec<i8> {
+            let sections = compounds(&root, "sections").filter(|s| s.get(key).is_some());
+            sections
+                .map(|s| match s.get("Y") {
+                    Some(&Tag::Byte(y)) => y,
+                    _ => panic!("no Y"),
+                })
+                .collect()
+        };
+        // A section `Y` has the layer of index `Y + 1`.
+        // Every sky layer there is, whatever its levels.
+        assert_eq!(written("SkyLight"), [-1, 0, 1, 3, 4, 5, 6, 7]);
+        assert_eq!(written("BlockLight"), [0, 1]);
+        let read_back = read(&root, ORIGIN, &dimension).unwrap();
+        assert_eq!(read_back.light.block[0], SectionLight::Absent);
+        // Neither the file read back nor the one just written is behind the engine.
+        assert!(read_back.has_levels_of(&light));
+        assert!(saved.has_levels_of(&read_back.light));
+    }
+
     /// Without an unknown property alongside to have the section kept.
     #[test]
     fn a_name_alone_unknown_is_written_back() {

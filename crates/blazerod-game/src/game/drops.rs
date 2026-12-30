@@ -28,7 +28,7 @@ pub(super) use entity::{kept_back, shattered};
 /// `setDefaultPickUpDelay`.
 const DEFAULT_PICKUP_DELAY: i32 = 10;
 
-static TABLES: LazyLock<LootTables> = LazyLock::new(LootTables::vanilla);
+pub(super) static TABLES: LazyLock<LootTables> = LazyLock::new(LootTables::vanilla);
 
 /// The generators the drops draw from.
 #[derive(Debug)]
