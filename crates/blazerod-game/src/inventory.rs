@@ -13,7 +13,7 @@ use blazerod_data::synced::TAGS;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::ContainerSetContent;
-use blazerod_protocol::play::item::ItemStack;
+use blazerod_protocol::play::item::{Component, ItemStack};
 use blazerod_protocol::{Encode, Error, List, MAX_FRAME_LENGTH, VarInt};
 
 use crate::game::{Out, encoded};
@@ -42,7 +42,7 @@ const EQUIPMENT: [&str; 5] = ["feet", "legs", "chest", "head", "offhand"];
 /// (`InventoryMenu.resultSlots` and `craftSlots`), then those of the crafting table that is open,
 /// with its 3 × 3 grid, then the results and inputs of the stonecutter, of the smithing table, of
 /// the loom and of the grindstone. No file holds them.
-const ALL: usize = SLOTS + 34;
+const ALL: usize = SLOTS + 37;
 /// The off hand's `Inventory` slot.
 pub const OFFHAND: usize = 40;
 /// Size of the packet body beyond which components are removed from what is sent. Below the limit
@@ -63,7 +63,8 @@ pub struct Inventory {
     /// The `Inventory` slots, the crafting result (41) and grid (42 to 45), then those of the
     /// table (46, and 47 to 55), of the stonecutter (56 and 57) and of the smithing table (58,
     /// and 59 to 61) of the loom (62, and 63 to 65) and of the grindstone (66, and
-    /// 67 and 68). While a chest or a barrel is open, its slots follow
+    /// 67 and 68), of the anvil (69, and 70 and 71), of the enchanting table (73 and 74) and
+    /// of the cartography table (75, and 76 and 77). While a chest or a barrel is open, its slots follow
     /// ([`Self::show_container`]).
     pub slots: Vec<Slot>,
     /// The stack held by the mouse. It is not a field of the file: before writing, it is put away
@@ -91,6 +92,8 @@ pub struct Inventory {
     smithed: menu::Smithed,
     /// The weight of the results built since the last tick ([`menu::BUILD_BUDGET`]).
     pub(crate) built: usize,
+    /// What the open cartography table knows of the maps, and has given out.
+    pub(crate) charts: menu::Charts,
 }
 
 impl Inventory {
@@ -145,6 +148,7 @@ impl Inventory {
             made: menu::Transmuted::default(),
             smithed: menu::Smithed::default(),
             built: 0,
+            charts: menu::Charts::default(),
         }
     }
 
@@ -220,7 +224,7 @@ impl Inventory {
             (Some(Bench::Table), _) => Some(10),
             (Some(Bench::Stonecutter(_) | Bench::Enchanting(_)), _) => Some(2),
             (Some(Bench::Smithing { .. } | Bench::Loom(_)), _) => Some(4),
-            (Some(Bench::Grindstone { .. } | Bench::Anvil(_)), _) => Some(3),
+            (Some(Bench::Grindstone { .. } | Bench::Anvil(_) | Bench::Cartography), _) => Some(3),
             (None, 0) => None,
             (None, slots) => Some(slots),
         };
@@ -368,6 +372,12 @@ pub(crate) fn wire_stack(stack: &Stack) -> ItemStack {
         return wire;
     };
     wire.read_components(components);
+    // Transient, so not read as the others: the client draws the preview of a cartography table
+    // from it.
+    if let Some(Tag::Int(post)) = stack.component(menu::PENDING) {
+        wire.added.push(Component::MapPostProcessing(VarInt(*post)));
+        wire.added.sort_by_key(|component| component.kind().id());
+    }
     wire
 }
 /// Removes the components of the largest stacks as long as their total exceeds `limit` bytes.
@@ -405,7 +415,7 @@ mod bounds;
 mod clear;
 mod creative;
 mod menu;
-pub(crate) use menu::{curse, hover_name, levels};
+pub(crate) use menu::{MapFacts, Post, curse, hover_name, levels};
 mod stack;
 /// Whether `item` is in the item tag `tag`.
 pub(crate) fn item_tagged(item: Item, tag: &str) -> bool {
