@@ -580,8 +580,8 @@
 | ENT-0576 | Shearable bogged (mushrooms) | world/entity/monster/skeleton/Bogged.java shear | #139 | todo | | |
 | ENT-0577 | Creeper: fuse, explosion (×2 when charged by lightning), flint and steel, cloud of its effects, mob heads | world/entity/monster/Creeper.java explodeCreeper | #139 | todo | | |
 | ENT-0578 | Zombification of hoglins and piglins outside the Nether (delay, gamerule/attribute) | world/entity/monster/piglin/AbstractPiglin.java finishConversion | #139 | todo | | |
-| ENT-0579 | Breeding: feeding puts in love (600 ticks), radiating hearts, cancelled if age is non-zero | world/entity/animal/Animal.java mobInteract/setInLove | #137 | wip | | `game::mobs::interact::tests::wheat_from_either_hand_puts_a_cow_in_love`, `mob::love::tests::love_runs_out_and_is_only_for_the_grown_and_rested` |
-| ENT-0580 | Birth: baby, 6000-tick cooldown, 1-7 XP (mob_drops), statistic and criterion | world/entity/animal/Animal.java finalizeSpawnChildFromBreeding | #137 | todo | | |
+| ENT-0579 | Breeding: feeding puts in love (600 ticks), radiating hearts, cancelled if age is non-zero | world/entity/animal/Animal.java mobInteract/setInLove | #137 | done | | `game::mobs::interact::tests::wheat_from_either_hand_puts_a_cow_in_love`, `game::mobs::breed::tests::two_cows_in_love_come_together_and_have_one_calf` |
+| ENT-0580 | Birth: baby, 6000-tick cooldown, 1-7 XP (mob_drops), statistic and criterion | world/entity/animal/Animal.java finalizeSpawnChildFromBreeding | #137 | wip | | `game::mobs::breed::tests::two_cows_in_love_come_together_and_have_one_calf` |
 | ENT-0581 | Persistence of InLove and love cause | world/entity/animal/Animal.java addAdditionalSaveData | #137 | done | | `mob::love::tests::love_and_the_forced_age_are_saved` |
 | ENT-0582 | Wolf: taming 1/3 with bones, healing with food, dyed collar, sitting on click | world/entity/animal/wolf/Wolf.java tryToTame/mobInteract | #138 | todo | | |
 | ENT-0583 | Wolf: wolf armor absorbing damage, repair with scute, shearable | world/entity/animal/wolf/Wolf.java canArmorAbsorb | #138 | todo | | |

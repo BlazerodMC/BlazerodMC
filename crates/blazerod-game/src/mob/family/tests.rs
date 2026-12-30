@@ -277,8 +277,9 @@ fn courting_holds_off_food_walks_at_its_own_pace_and_looks_at_the_partner() {
     assert_eq!(mob.walk.modifier, 1.0);
     let eyes = [5.5, f64::from(1.3_f32), 0.5];
     assert_eq!(mob.control.aim(), (eyes, Some(10.0)));
-    // Its partner out of love, it forgets it.
+    // Its partner out of love and itself too, it forgets it.
     let gone = [other(5, 5.0, |k| k.in_love = false)];
+    mob.love = 0;
     live(&mut mob, &gone, &[], 4);
     assert!(!mob.runs(BREED));
     assert_eq!((mob.ai.mate, mob.ai.courting), (None, 0));
