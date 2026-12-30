@@ -559,7 +559,7 @@ impl Store {
                 Entity::Orb(_) => self.tick_orb(at, world, collider, random, around, &mut gone),
                 Entity::Mob(_) => {
                     if let Some(mob) = self.at_mut::<Mob>(at) {
-                        mob.tick(world, collider);
+                        mob.tick(world, collider, around.followers);
                     }
                 }
                 Entity::Arrow(_) => {

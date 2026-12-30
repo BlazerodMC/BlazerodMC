@@ -862,3 +862,23 @@ fn room_of(
         &[("Entrances", Tag::List(entrances))],
     )
 }
+
+/// A structure reads one column of the biomes of its chunk, made on its own.
+#[test]
+fn a_column_of_biomes_is_that_of_its_chunk() {
+    let registries = Registries::from_entries(&read("datapack_entries.json")).unwrap();
+    let biomes = biomes();
+    let source = overworld(&registries, &biomes);
+    let terrain = Terrain::new(&registries, "overworld", 1, -64, 384).unwrap();
+    let mut found = BTreeSet::new();
+    for chunk in (-40..40).map(|i| [i * 13, i * -7 + 3]) {
+        let whole = terrain.noise_biomes(&source, chunk[0], chunk[1]);
+        for [x, z] in [[2, 0], [2, 2]] {
+            let column = terrain.biome_column(&source, [chunk[0] * 4 + x, chunk[1] * 4 + z]);
+            let expected: Vec<u16> = (-16..80).map(|y| whole.get(x, y, z)).collect();
+            assert_eq!(column, expected, "{chunk:?} {x} {z}");
+            found.extend(column);
+        }
+    }
+    assert!(found.len() > 10, "{found:?}");
+}

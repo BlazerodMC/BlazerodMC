@@ -279,6 +279,7 @@ impl Game {
             mob.body.position = place(mob.body.position);
             mob.yaw = angle(1, mob.yaw);
             mob.head_yaw = mob.yaw;
+            mob.control.hold();
             mob.pitch = angle(0, mob.pitch).clamp(-90.0, 90.0);
             mob.body.velocity = keep(mob.body.velocity);
             mob.body.on_ground = true;
