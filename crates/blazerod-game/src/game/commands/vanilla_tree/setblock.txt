@@ -1,0 +1,8 @@
+help setblock <pos> <block> [destroy|keep|replace|strict]
+2 setblock restricted
+2 setblock <pos> Plain(CommandArgumentType(1))
+2 setblock <pos> <block> run Plain(CommandArgumentType(3))
+2 setblock <pos> <block> destroy run
+2 setblock <pos> <block> keep run
+2 setblock <pos> <block> replace run
+2 setblock <pos> <block> strict run

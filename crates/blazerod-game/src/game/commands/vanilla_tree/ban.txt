@@ -1,0 +1,4 @@
+help ban <targets> [<reason>]
+3 ban restricted
+3 ban <targets> run Plain(CommandArgumentType(18))
+3 ban <targets> <reason> run Plain(CommandArgumentType(33))

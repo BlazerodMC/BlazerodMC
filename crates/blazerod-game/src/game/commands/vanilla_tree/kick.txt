@@ -1,0 +1,4 @@
+help kick <targets> [<reason>]
+3 kick restricted
+3 kick <targets> run Entity(EntityFlags { single: false, players_only: true })
+3 kick <targets> <reason> run Plain(CommandArgumentType(33))
