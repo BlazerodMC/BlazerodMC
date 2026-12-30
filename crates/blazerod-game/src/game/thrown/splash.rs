@@ -9,11 +9,11 @@ use blazerod_text::Text;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use super::super::Game;
 use super::super::damage::Through;
 use super::super::eating::PLAYERS_SOURCE;
 use super::super::place::BLOCKS_SOURCE;
 use super::super::potions::{PotionContents, duration_scale, potion_contents};
-use super::super::{Game, posture};
 use super::{Hit, NEUTRAL_SOURCE};
 use crate::block::Direction;
 use crate::collision::{BlockView, Bounds};
@@ -125,7 +125,7 @@ impl Game {
         };
         let players = self.players.iter().filter_map(|(&id, playing)| {
             let player = &playing.player;
-            let bounds = Bounds::player(player.position, posture::size(playing.body.pose).0);
+            let bounds = playing.size().bounds(player.position);
             let there = player.game_mode != GameType::Spectator && player.health > 0.0;
             (there && inside(bounds)).then_some(Around {
                 id,

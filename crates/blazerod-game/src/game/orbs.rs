@@ -5,7 +5,6 @@ use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
 
 use super::Game;
-use super::posture::size;
 use crate::entities::Of;
 use crate::experience_orb::{ExperienceOrb, Follower, shares};
 
@@ -59,7 +58,7 @@ impl Game {
             .map(|(&id, playing)| Follower {
                 id,
                 position: playing.player.position,
-                eye_height: f64::from(size(playing.body.pose).1),
+                eye_height: f64::from(playing.size().eye),
                 alive: playing.player.health > 0.0,
                 hands: playing.player.hands(),
                 crouching: playing.body.data.flag(crate::entity_data::SHIFT),

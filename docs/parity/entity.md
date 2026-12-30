@@ -54,7 +54,7 @@
 | ENT-0050 | `experience_bottle` entity | reports/registries.json (entity_type) | #123 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ENT-0051 | `experience_orb` entity | reports/registries.json (entity_type) | #123 | wip | #565 | an_award_makes_orbs_which_the_players_near_see, an_orb_of_a_file_lives_and_goes_back_once |
 | ENT-0052 | `eye_of_ender` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0053 | `falling_block` entity | reports/registries.json (entity_type) | #123 | todo | | |
+| ENT-0053 | `falling_block` entity | reports/registries.json (entity_type) | #123 | wip | #947 | it_is_saved_in_its_fall_and_read_back, one_is_summoned_as_sand_or_as_the_block_of_its_data |
 | ENT-0054 | `fireball` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0055 | `firework_rocket` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0056 | `fishing_bobber` entity | reports/registries.json (entity_type) | #123 | todo | | |
