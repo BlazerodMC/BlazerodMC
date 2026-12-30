@@ -676,6 +676,7 @@ fn the_hands_are_those_the_file_holds() {
             entry(2, "minecraft:apple"),
             entry(2, "minecraft:wheat"),
             entry(2, "minecraft:not_an_item"),
+            entry(2, "minecraft:air"),
             entry(3, "minecraft:bread"),
         ]),
     );
@@ -687,4 +688,23 @@ fn the_hands_are_those_the_file_holds() {
         assert!(matches!(&read.slots[slot], Slot::Stack(stack) if stack.kind.item == item));
     }
     assert_eq!(crate::inventory::hands(&file, 5)[0], Item::AIR);
+}
+
+/// From the wheat in their hand to the cow at their side.
+#[test]
+fn a_summoned_cow_comes_to_the_wheat_in_hand() {
+    let (mut game, player, _) = facing("");
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.position[2] -= 6.0;
+    let slot = playing.hand_slot(false);
+    playing.player.inventory_mut().slots[slot] =
+        Slot::Stack(Stack::plain(blazerod_data::Item::WHEAT, 1));
+    for _ in 0..300 {
+        game.tick();
+        game.take_out(player);
+    }
+    let from = game.players[&player].player.position;
+    let at = only(&game).position;
+    let away = (at[0] - from[0]).hypot(at[2] - from[2]);
+    assert!(away < 3.0, "{away}");
 }

@@ -217,3 +217,27 @@ fn a_crouching_player_is_looked_at_from_less_far() {
     assert!(looked(6.0, false) && !looked(6.1, false));
     assert!(looked(4.8, true) && !looked(4.9, true));
 }
+
+/// Tick after tick: it goes to the one with the food, looks at their eyes, and stops following
+/// when the food is put away.
+#[test]
+fn a_cow_follows_the_one_with_food_until_it_is_put_away() {
+    let (world, mut mob) = meadow();
+    let empty = Follower {
+        id: 1,
+        ..holding(-3.0, [Item::AIR; 2])
+    };
+    let mut players = [empty, holding(8.0, WHEAT)];
+    let mut collider = Collider::default();
+    for _ in 0..200 {
+        mob.tick(&world, &mut collider, &players, -64);
+    }
+    assert!(mob.position[0] > 5.0, "{:?}", mob.position);
+    assert!(mob.pitch < -3.0, "{}", mob.pitch);
+    players[1].hands = [Item::AIR; 2];
+    players[1].position[0] = -7.5;
+    for _ in 0..4 {
+        mob.tick(&world, &mut collider, &players, -64);
+    }
+    assert_eq!(mob.ai.tempter, None);
+}
