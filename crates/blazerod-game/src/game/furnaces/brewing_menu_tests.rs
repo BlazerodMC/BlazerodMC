@@ -178,3 +178,30 @@ fn the_slots_take_only_what_is_theirs() {
         [("", 0), (BOTTLE, 1), ("", 0), ("", 0), ("", 0)]
     );
 }
+
+/// What fits of a fuel goes to the fuel slot, and nothing of the rest to the ingredient's.
+#[test]
+fn a_fuel_which_partly_fits_stops_at_the_fuel_slot() {
+    let (mut game, id) = opened(&[(4, BLAZE, 63)], &[(9, BLAZE, 3)]);
+    shift(&mut game, id, STORAGE);
+    assert_eq!(holds(&mut game, AT)[3..], [("", 0), (BLAZE, 64)]);
+    assert_eq!(has(&game, id, 9), (BLAZE, 2));
+}
+
+#[test]
+fn the_inventory_has_its_own_rules_once_the_window_is_closed() {
+    let (mut game, id) = opened(&[], &[(9, BLAZE, 3)]);
+    game.input(id, Input::CloseContainer).unwrap();
+    // Menu slot 9 of the inventory's window: from the storage to the hotbar.
+    let click = Input::Click {
+        container: 0,
+        slot: 9,
+        button: 0,
+        input: ContainerInput::QuickMove,
+    };
+    game.input(id, click).unwrap();
+    assert_eq!(
+        (has(&game, id, 9), has(&game, id, 0)),
+        (("", 0), (BLAZE, 3))
+    );
+}
