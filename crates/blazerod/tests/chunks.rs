@@ -420,7 +420,7 @@ fn a_kill_during_the_decorations_leaves_the_world_of_an_uninterrupted_run() {
     );
     // No random tick: one turns grass under water into dirt, in a chunk which has been
     // given to the player, whenever it happens to draw it.
-    let still = |dir: &PathBuf| {
+    let still = |dir: &Path| {
         std::fs::create_dir_all(dir.join("world")).unwrap();
         let mut rules = Compound::new();
         rules.insert("minecraft:random_tick_speed", Tag::Int(0));

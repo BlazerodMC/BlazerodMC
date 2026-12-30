@@ -1,12 +1,11 @@
 //! A fault put in on purpose for each job of the player file thread.
 
-use std::path::PathBuf;
-
 use blazerod_nbt::Compound;
 
 use super::*;
 use crate::config::Config;
 use crate::properties::Properties;
+use crate::scratch::Scratch;
 use crate::test_dir;
 use crate::world::{self, World};
 
@@ -15,7 +14,7 @@ const NEVER: Duration = Duration::from_secs(3600);
 const SOON: Duration = Duration::from_millis(10);
 const SAVED_AT: [f64; 3] = [3.5, -60.0, 7.5];
 
-fn start(name: &str, retry: Duration) -> (PathBuf, World, Storage) {
+fn start(name: &str, retry: Duration) -> (Scratch, World, Storage) {
     let path = test_dir(name);
     let properties = "level-type=flat\nwhite-list=false";
     let config = Config::load(&mut Properties::parse(properties).unwrap()).unwrap();

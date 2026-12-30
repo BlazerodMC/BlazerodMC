@@ -28,6 +28,7 @@ use crate::journal;
 use crate::light::Answer;
 use crate::lists::Lists;
 use crate::properties::Properties;
+use crate::scratch::Scratch;
 use crate::test_dir;
 use crate::tick::TickLoop;
 
@@ -120,7 +121,7 @@ fn settle(players: &mut Players) {
 }
 
 /// The players of a new flat world, with [`ENTERED`] in it, and their inboxes.
-fn entered(name: &str) -> (PathBuf, World, Players, Vec<mpsc::Sender<Inbound>>) {
+fn entered(name: &str) -> (Scratch, World, Players, Vec<mpsc::Sender<Inbound>>) {
     let (dir, world, mut players, requests) = flat(name, "max-players=100");
     // The connections are gone as soon as their queues are.
     let inboxes = (0..ENTERED)
@@ -132,7 +133,7 @@ fn entered(name: &str) -> (PathBuf, World, Players, Vec<mpsc::Sender<Inbound>>) 
 }
 
 /// A new flat world with these settings, and the way into it.
-fn flat(name: &str, settings: &str) -> (PathBuf, World, Players, mpsc::Sender<Request>) {
+fn flat(name: &str, settings: &str) -> (Scratch, World, Players, mpsc::Sender<Request>) {
     let dir = test_dir(name);
     let (world, players, requests) = reopen(&dir, settings);
     (dir, world, players, requests)
