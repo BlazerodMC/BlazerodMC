@@ -36,7 +36,7 @@ fn cow(height: f64) -> Mob {
 fn ticks(mob: &mut Mob, world: &World, count: u32) {
     let mut collider = Collider::default();
     for _ in 0..count {
-        mob.tick(world, &mut collider, &[]);
+        mob.tick(world, &mut collider, &[], -64);
     }
 }
 
@@ -249,7 +249,7 @@ fn harmed(mob: &mut Mob, world: &World, count: u32) -> Vec<(u32, harm::Harm)> {
     let mut collider = Collider::default();
     let mut all = Vec::new();
     for tick in 1..=count {
-        mob.tick(world, &mut collider, &[]);
+        mob.tick(world, &mut collider, &[], -64);
         all.extend(
             std::mem::take(&mut mob.harms)
                 .into_iter()

@@ -157,7 +157,7 @@ pub(crate) fn kind_at(world: &impl BlockView, at: [i32; 3]) -> Kind {
 }
 
 /// `getPathTypeOfMob`: the worst of the two cells which the body takes.
-fn kind_for_body(world: &impl BlockView, at: [i32; 3], height: f64) -> Kind {
+pub(super) fn kind_for_body(world: &impl BlockView, at: [i32; 3], height: f64) -> Kind {
     let feet = kind_at(world, at);
     // A body under one block high fills one cell.
     let head = if height < 1.0 {
