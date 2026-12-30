@@ -7,6 +7,7 @@ use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_protocol::{BlockPos, Encode};
 use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
+use blazerod_world::saved_chunk::{self, Dimension};
 
 use super::faces_front;
 use crate::collision::BlockView;
@@ -737,8 +738,9 @@ fn a_command_of_a_sign_runs_from_the_sign() {
     assert_eq!(game.players[&id].player.health, health);
 }
 
+/// What a restart finds: the chunk as written to its file and read back.
 #[test]
-fn a_changed_sign_is_to_be_saved() {
+fn a_changed_sign_is_saved_and_read_back() {
     let (mut game, id) = signed(GameType::Survival);
     let column = ChunkPos { x: 0, z: 0 };
     game.take_changed_chunks(Instant::now());
@@ -746,6 +748,25 @@ fn a_changed_sign_is_to_be_saved() {
     game.open_sign(id, AT, true);
     typed(&mut game, id, true, ["kept", "", "", ""]);
     let (changed, _) = game.take_changed_chunks(Instant::now());
-    assert!(changed.iter().any(|chunk| chunk.is_unsaved()));
-    assert!(game.chunks.get(column).unwrap().is_unsaved());
+    let loaded = changed.iter().find(|c| c.chunk.pos() == column);
+    let loaded = loaded.expect("to save");
+    assert!(loaded.is_unsaved());
+    let chunk = &loaded.chunk;
+    let dimension = Dimension {
+        min_y: chunk.min_y(),
+        height: u16::try_from(chunk.sections().len()).unwrap() * 16,
+        sky_light: true,
+        biomes: &blazerod_data::synced::WORLDGEN_BIOME.registry,
+    };
+    let file = loaded.saved().unwrap().write(&dimension);
+    let read = saved_chunk::read(&file, column, &dimension).unwrap();
+    let entity = read.block_entity(AT[0], AT[1], AT[2]).unwrap();
+    assert_eq!(
+        entity.get("id"),
+        Some(&Tag::String("minecraft:sign".into()))
+    );
+    assert_eq!(Sign::read(entity), entry(&game));
+    for (key, at) in [("x", AT[0]), ("y", AT[1]), ("z", AT[2])] {
+        assert_eq!(entity.get(key), Some(&Tag::Int(at)), "{key}");
+    }
 }
