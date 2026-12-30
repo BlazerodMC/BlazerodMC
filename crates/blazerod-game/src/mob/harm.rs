@@ -29,6 +29,11 @@ pub(crate) enum Harm {
     /// A fire block, with its damage.
     Fire(f32),
     Lava,
+    /// Poison, instant damage and wither which act on this tick.
+    Magic(f32),
+    Wither,
+    /// What its effects make of its attributes changed: the players are to be told.
+    Attributes,
 }
 
 impl Mob {
