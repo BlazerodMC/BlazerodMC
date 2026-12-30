@@ -367,6 +367,45 @@ fn a_piston_whose_head_is_in_a_chunk_which_is_away_waits_for_it() {
     assert!(circuit.state([15, 64, 0]).get(properties::EXTENDED) == Some(true));
 }
 
+/// Whether the block at `pos` is an observer in its pulse.
+fn pulses(circuit: &Circuit, pos: [i32; 3]) -> bool {
+    let state = circuit.state(pos);
+    state.block() == Block::OBSERVER && state.get(properties::POWERED) == Some(true)
+}
+
+#[test]
+fn an_observer_sees_a_block_which_a_piston_moved() {
+    let mut circuit = line(Block::PISTON, &[Block::STONE]);
+    let above = [2, 65, 0];
+    circuit.set(above, state(Block::OBSERVER, &[("facing", "down")]));
+    run(&mut circuit, 4);
+    assert!(!pulses(&circuit, above));
+    power(&mut circuit, true);
+    let pulsed: Vec<_> = (1..=7)
+        .filter(|_| {
+            circuit.tick();
+            pulses(&circuit, above)
+        })
+        .collect();
+    assert_eq!(pulsed.len(), 2, "{pulsed:?}");
+}
+
+#[test]
+fn a_moved_observer_pulses_where_it_arrives() {
+    let mut circuit = line(Block::PISTON, &[]);
+    let observer = state(Block::OBSERVER, &[("facing", "up")]);
+    circuit.set([1, 64, 0], observer);
+    run(&mut circuit, 4);
+    assert!(!pulses(&circuit, [1, 64, 0]));
+    power(&mut circuit, true);
+    run(&mut circuit, 3);
+    assert_eq!(at(&circuit, 2), Block::OBSERVER);
+    run(&mut circuit, 2);
+    assert!(pulses(&circuit, [2, 64, 0]));
+    run(&mut circuit, 2);
+    assert!(!pulses(&circuit, [2, 64, 0]));
+}
+
 #[test]
 fn a_move_survives_its_chunk_being_unloaded_or_saved_and_loaded_again() {
     let chunk = ChunkPos { x: 0, z: 0 };

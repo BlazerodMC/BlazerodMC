@@ -348,6 +348,11 @@ impl<'a> Region<'a> {
         }
     }
 
+    pub(crate) fn has_block_tick(&self, pos: [i32; 3], block: Block) -> bool {
+        self.index(pos[0], pos[2])
+            .is_some_and(|i| self.chunks[i].ticking.contains(&(pos, Ok(block.id()))))
+    }
+
     pub(crate) fn schedule_fluid_tick(&mut self, pos: [i32; 3], fluid: Fluid) {
         let Some(index) = self.index(pos[0], pos[2]) else {
             return;
