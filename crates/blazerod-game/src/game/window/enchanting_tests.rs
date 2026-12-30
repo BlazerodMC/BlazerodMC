@@ -5,12 +5,14 @@ use blazerod_data::Block;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::serverbound::ContainerInput::{self, Pickup, QuickMove};
+use blazerod_protocol::play::serverbound::ContainerInput::{self, Pickup, QuickMove, Swap};
+use blazerod_text::Text;
 use blazerod_world::save::{GameType, Spawn};
 
 use super::bookshelves;
 use super::grindstone_tests::{entry, written};
 use super::tests::{use_block, window};
+use crate::collision::BlockView as _;
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::game::{Game, Input};
 use crate::inventory::{Inventory, Slot};
@@ -140,6 +142,69 @@ fn a_right_click_opens_the_table_and_tells_its_ten_values() {
     let none = [0, 0, 0, SEED as i16, -1, -1, -1, -1, -1, -1];
     assert_eq!(values, (0..).zip(none).collect::<Vec<_>>());
     assert_eq!(game.players[&id].player.inventory().menu_len(), 38);
+}
+
+/// The new window has nothing of the one before: its values are all sent again.
+#[test]
+fn a_table_opened_again_is_told_its_values_again() {
+    let (mut game, id) = open(GameType::Survival, 0, 0, &[]);
+    game.tick();
+    assert_eq!(told(&mut game, id).0.len(), 10);
+    game.input(id, Input::CloseContainer).unwrap();
+    use_block(&mut game, id, AT, false);
+    game.tick();
+    assert_eq!(told(&mut game, id).0.len(), 10);
+}
+
+#[test]
+fn a_named_table_gives_its_name_to_the_window() {
+    let (mut game, id) = open(GameType::Survival, 0, 0, &[]);
+    game.input(id, Input::CloseContainer).unwrap();
+    let title = |game: &mut Game| {
+        use_block(game, id, AT, false);
+        let title = packets(game, id)
+            .into_iter()
+            .find_map(|packet| match packet {
+                Clientbound::OpenScreen(open) => Some(open.title.0.to_vec()),
+                _ => None,
+            });
+        game.input(id, Input::CloseContainer).unwrap();
+        title.expect("a window")
+    };
+    let encoded = |text: Text| {
+        let mut bytes = Vec::new();
+        blazerod_nbt::write_network(Some(&text.to_nbt()), &mut bytes).unwrap();
+        bytes
+    };
+    let generic = encoded(Text::translatable("container.enchant"));
+    assert_eq!(title(&mut game), generic);
+    let mut entity = Compound::new();
+    entity.insert("id", Tag::String("minecraft:enchanting_table".into()));
+    for (key, value) in ["x", "y", "z"].into_iter().zip(AT) {
+        entity.insert(key, Tag::Int(value));
+    }
+    entity.insert("CustomName", Tag::String("Runes".into()));
+    game.chunks.keep_block_entity(AT, entity);
+    assert_eq!(title(&mut game), encoded(Text::literal("Runes")));
+}
+
+/// `EnchantingTableBlock` has no `useItemOn`: the off hand's block is placed on it, and the
+/// main hand's click opens it whatever it holds.
+#[test]
+fn a_block_in_hand_opens_the_table_or_is_placed_from_the_off_hand() {
+    let (mut game, id) = open(GameType::Survival, 0, 0, &["stone 2"]);
+    click(&mut game, id, STORAGE, 40, Swap);
+    game.input(id, Input::CloseContainer).unwrap();
+    use_block(&mut game, id, AT, true);
+    assert_eq!(window(&game, id), 0);
+    let above = game.chunks.block_state(AT[0], AT[1] + 1, AT[2]).unwrap();
+    assert_eq!(above.block(), Block::STONE);
+
+    let (mut game, id) = open(GameType::Survival, 0, 0, &["stone 2"]);
+    click(&mut game, id, STORAGE, 0, Swap);
+    game.input(id, Input::CloseContainer).unwrap();
+    use_block(&mut game, id, AT, false);
+    assert_ne!(window(&game, id), 0);
 }
 
 #[test]

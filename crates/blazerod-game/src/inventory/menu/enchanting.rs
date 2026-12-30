@@ -349,7 +349,7 @@ impl Inventory {
         let price = offer as i32 + 1;
         let lapis = self.table_input(LAPIS).map_or(0, |stack| stack.count);
         let need = was.costs[offer];
-        if need <= 0 || (!was.infinite && (lapis < price || was.level < price.max(need))) {
+        if need <= 0 || (!was.infinite && (lapis < price || was.level < need)) {
             return false;
         }
         let Some(stack) = self.table_input(0) else {
@@ -559,6 +559,18 @@ mod tests {
             }
         }
         assert!(made > 20, "{made} enchantments");
+    }
+
+    /// `isEnchantable` asks for the component: an item which had it removed has no offer.
+    #[test]
+    fn an_item_without_its_enchantments_component_has_no_offer() {
+        let sword = Item::from_name("minecraft:diamond_sword").unwrap();
+        let mut components = Compound::new();
+        components.insert("!minecraft:enchantments", Tag::Compound(Compound::new()));
+        let removed = crate::crafting::stack(sword, 1, Some(&Tag::Compound(components)));
+        assert_eq!(removed.patch("enchantments"), Some(None));
+        assert!(enchantable(&made("diamond_sword")));
+        assert!(!enchantable(&removed));
     }
 
     /// The offers and the enchanted item are built from the item: each counts what it weighs.
