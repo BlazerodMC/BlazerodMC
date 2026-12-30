@@ -34,13 +34,22 @@ pub(crate) fn clip_collider<V: BlockView>(
     from: [f64; 3],
     to: [f64; 3],
 ) -> Option<([i32; 3], f64)> {
+    clip_collider_face(view, from, to).map(|(pos, along, _)| (pos, along))
+}
+
+/// [`clip_collider`] with the face by which the block is entered.
+fn clip_collider_face<V: BlockView>(
+    view: &V,
+    from: [f64; 3],
+    to: [f64; 3],
+) -> Option<([i32; 3], f64, Direction)> {
     let meets = |cell @ [x, y, z]: [i32; 3]| {
         let state = view.block_state(x, y, z)?;
         let by = offset(state, x, z);
         let boxes = state.collision_shape().iter().map(|b| moved(*b, by));
-        clip_shape(boxes, cell, from, to).map(|hit| hit.0)
+        clip_shape(boxes, cell, from, to)
     };
-    walk(from, to, meets)
+    walk(from, to, meets).map(|(pos, (along, face))| (pos, along, face))
 }
 
 /// What [`clip_including_border`] meets: a block, or the world border.
@@ -48,6 +57,8 @@ pub(crate) struct Stop {
     pub(crate) cell: [i32; 3],
     /// Where the line is stopped.
     pub(crate) at: [f64; 3],
+    /// The face entered, or at the border the way of the line (`getApproximateNearest`).
+    pub(crate) face: Direction,
     pub(crate) border: bool,
 }
 
@@ -58,9 +69,10 @@ pub(crate) fn clip_including_border<V: BlockView>(
     from: [f64; 3],
     to: [f64; 3],
 ) -> Option<Stop> {
-    let block = clip_collider(view, from, to).map(|(cell, along)| Stop {
+    let block = clip_collider_face(view, from, to).map(|(cell, along, face)| Stop {
         cell,
         at: std::array::from_fn(|a| from[a] + along * (to[a] - from[a])),
+        face,
         border: false,
     });
     let Some([west, north, east, south]) = view.border() else {
@@ -81,6 +93,8 @@ pub(crate) fn clip_including_border<V: BlockView>(
     Some(Stop {
         cell: at.map(|c| c.floor() as i32),
         at,
+        // The way to the end of the line, before it is brought within.
+        face: nearest(std::array::from_fn(|a| end[a] - from[a])),
         border: true,
     })
 }

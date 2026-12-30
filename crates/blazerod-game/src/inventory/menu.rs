@@ -17,6 +17,7 @@ use super::{Inventory, MAIN_SLOTS, OFFHAND, SLOTS, Slot, Stack};
 mod anvil;
 mod container;
 mod crafting;
+mod enchanting;
 mod grindstone;
 mod loom;
 mod smithing;
@@ -25,6 +26,7 @@ pub(crate) use anvil::{Kept, hover_name};
 pub(crate) use crafting::BUILD_BUDGET;
 use crafting::grid_of;
 pub(super) use crafting::{GRIDS, Transmuted};
+pub(crate) use enchanting::Offers;
 pub(crate) use grindstone::{curse, levels};
 #[cfg(test)]
 pub(crate) use loom::NAMES_READ;
@@ -329,6 +331,8 @@ impl Inventory {
             grindstone::index(menu)
         } else if let Some(Bench::Anvil(_)) = self.bench {
             anvil::index(menu)
+        } else if let Some(Bench::Enchanting(_)) = self.bench {
+            enchanting::index(menu)
         } else if self.bench.is_some() {
             table_index(menu)
         } else {
@@ -437,7 +441,9 @@ impl Inventory {
             _ => true,
         };
         let ground = !GRIDS[crafting::GRIND].cells.contains(&slot) || grindstone::takes(stack);
-        let special = furnace && smithed && woven && ground && brewed;
+        let lapis = slot != GRIDS[crafting::ENCHANT].cells.start + enchanting::LAPIS
+            || stack.kind.item == blazerod_data::Item::LAPIS_LAZULI;
+        let special = furnace && smithed && woven && ground && brewed && lapis;
         !self.fixed(slot) && grid_of(slot).is_none() && fits && special
     }
 
@@ -452,7 +458,9 @@ impl Inventory {
     fn max_in(&self, slot: usize, stack: &Stack) -> i32 {
         let bucket = self.furnace_slot(slot) == Some(FUEL) && stack.kind.item == Item::BUCKET;
         let bottle = matches!(self.brewing_slot(slot), Some(0..brewing::BOTTLES));
-        if armor(slot).is_some() || bucket || bottle {
+        // One item is enchanted at a time.
+        let enchanted = slot == GRIDS[crafting::ENCHANT].cells.start;
+        if armor(slot).is_some() || bucket || bottle || enchanted {
             1
         } else {
             stack.kind.max
@@ -683,6 +691,15 @@ impl Inventory {
                 grindstone::STORAGE..grindstone::HOTBAR => grindstone::HOTBAR..grindstone::SLOTS,
                 _ => grindstone::STORAGE..grindstone::HOTBAR,
             },
+            // `EnchantmentMenu.quickMoveStack`: lapis lazuli to its slot, else one of the
+            // item to the empty input, and nothing between the storage and the hotbar.
+            _ if let Some(Bench::Enchanting(_)) = self.bench => match menu {
+                0..enchanting::STORAGE => enchanting::STORAGE..enchanting::SLOTS,
+                _ if moving.kind.item == blazerod_data::Item::LAPIS_LAZULI => {
+                    enchanting::LAPIS..enchanting::STORAGE
+                }
+                _ => 0..enchanting::LAPIS,
+            },
             // `ItemCombinerMenu.quickMoveStack`: both inputs take anything, so nothing goes
             // between the storage and the hotbar.
             _ if let Some(Bench::Anvil(_)) = self.bench => match menu {
@@ -704,7 +721,12 @@ impl Inventory {
         // The result fills from the end of the hotbar.
         let back = match self.furnace {
             Some(_) => menu == RESULT,
-            None => grid.is_some() || menu < container,
+            // An enchanting table also fills from the end of what it moves to.
+            None => {
+                let table = matches!(self.bench, Some(Bench::Enchanting(_)));
+                let lapis = moving.kind.item == blazerod_data::Item::LAPIS_LAZULI;
+                grid.is_some() || menu < container || table && (menu < enchanting::STORAGE || lapis)
+            }
         };
         self.move_to(&mut moving, destination, back);
         // What the grid of a table takes nothing of goes between the storage and the hotbar.

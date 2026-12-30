@@ -530,6 +530,8 @@ pub struct ItemDefaults {
     pub equip_sound: Option<&'static str>,
     /// The `items` of `repairable`, what repairs it at an anvil: a `#` tag or an item.
     pub repairable: Option<&'static str>,
+    /// The `value` of `enchantable`, for the items an enchanting table takes.
+    pub enchantability: Option<i32>,
     /// The damage types of `damage_resistant`: a `#` tag.
     pub damage_resistant: Option<&'static str>,
     /// Has `bundle_contents`.

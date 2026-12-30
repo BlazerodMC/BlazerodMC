@@ -45,3 +45,24 @@ fn lines_meet_what_vanillas_meet() {
     }
     assert!(lines > 1000);
 }
+
+/// A square border of 12 and nothing else.
+struct Border;
+
+impl BlockView for Border {
+    fn block_state(&self, _x: i32, _y: i32, _z: i32) -> Option<BlockState> {
+        None
+    }
+
+    fn border(&self) -> Option<[f64; 4]> {
+        Some([-6.0, -6.0, 6.0, 6.0])
+    }
+}
+
+/// The face is that of the way the line went, not of what is left of it within.
+#[test]
+fn the_face_of_the_border_is_taken_before_the_line_is_brought_within() {
+    let stop = clip_including_border(&Border, [5.9, 64.0, 0.5], [6.5, 63.9, 0.5]).unwrap();
+    assert_eq!(stop.face, Direction::East);
+    assert_eq!(stop.cell, [5, 63, 0]);
+}

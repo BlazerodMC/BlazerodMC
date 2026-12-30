@@ -56,7 +56,7 @@
 | BLK-0052 | Block `CocoaBlock`: cocoa | world/level/block/CocoaBlock.java | #57 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0053 | Block `ColoredFallingBlock`: gravel | world/level/block/ColoredFallingBlock.java | #57 | todo | | |
 | BLK-0054 | Block `CommandBlock`: command_block, repeating_command_block, chain_command_block | world/level/block/CommandBlock.java | #57 | todo | | |
-| BLK-0055 | Block `ComparatorBlock`: comparator | world/level/block/ComparatorBlock.java | #57 | todo | | |
+| BLK-0055 | Block `ComparatorBlock`: comparator | world/level/block/ComparatorBlock.java | #57 | done | #841 | block::redstone::tests::circuits_as_in_vanilla |
 | BLK-0056 | Block `ComposterBlock`: composter | world/level/block/ComposterBlock.java | #57 | todo | | |
 | BLK-0057 | Block `ConcretePowderBlock`: white_concrete_powder, orange_concrete_powder, magenta_concrete_powder, light_blue_concrete_powder, yellow_concrete_powder, lime_concrete_powder (+10) | world/level/block/ConcretePowderBlock.java | #57 | todo | | |
 | BLK-0058 | Block `ConduitBlock`: conduit | world/level/block/ConduitBlock.java | #57 | todo | | |
@@ -486,7 +486,7 @@
 | BLK-0482 | Candles: lighting and extinguishing | world/level/block/AbstractCandleBlock.java onProjectileHit | #112 | todo | | |
 | BLK-0483 | Bell ringing by click, projectile, redstone and explosion | world/level/block/BellBlock.java onHit | #113 | todo | | |
 | BLK-0484 | Dragon egg teleported on click | world/level/block/DragonEggBlock.java teleport | #114 | todo | | |
-| BLK-0485 | Enchanting table: detection of bookshelves | world/level/block/EnchantingTableBlock.java isValidBookShelf | #114 | todo | | |
+| BLK-0485 | Enchanting table: detection of bookshelves | world/level/block/EnchantingTableBlock.java isValidBookShelf | #114 | done | #833 | `game::window::enchanting_tests::bookshelves_two_blocks_away_count_unless_something_is_between` |
 | BLK-0486 | Order of use: item on block, then block without item, then item | world/level/block/state/BlockBehaviour.java useItemOn | #116 | todo | | |
 | BLK-0487 | Placing a block by item: context, validation, survival, consumption, sound and game event | world/item/BlockItem.java place | #111 | todo | | |
 | BLK-0488 | Placement refused if an entity obstructs the collision shape | world/item/BlockItem.java canPlace | #111 | todo | | |

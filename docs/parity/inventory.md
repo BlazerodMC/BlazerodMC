@@ -9,7 +9,7 @@
 | INV-0005 | `cartography_table` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0006 | `crafter_3x3` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0007 | `crafting` menu | reports/registries.json (menu) | #70 | todo | | |
-| INV-0008 | `enchantment` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0008 | `enchantment` menu | reports/registries.json (menu) | #70 | done | #833 | `game::window::enchanting_tests::a_right_click_opens_the_table_and_tells_its_ten_values` |
 | INV-0009 | `furnace` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0010 | `generic_3x3` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0011 | `generic_9x1` menu | reports/registries.json (menu) | #70 | todo | | |
@@ -78,8 +78,8 @@
 | INV-0074 | Anvil: XP taken, anvil wear at 12%, sounds | world/inventory/AnvilMenu.java onTake | #73 | done | #829 | `game::window::anvil_tests::a_taking_uses_the_inputs_and_the_levels`, `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
 | INV-0075 | Combination menus: recomputed result, shift-click, emptying on close | world/inventory/ItemCombinerMenu.java quickMoveStack | #74 | todo | | |
 | INV-0076 | Grindstone: removal of non-curse enchantments, +5% repair, XP given back | world/inventory/GrindstoneMenu.java computeResult | #74 | done | #794 | `game::window::grindstone_tests::every_result_is_what_vanilla_computes`, `game::window::grindstone_tests::taking_uses_both_inputs_and_gives_their_experience` |
-| INV-0077 | Enchanting table: bookshelves, per-player seed, 3 offers and clue | world/inventory/EnchantmentMenu.java slotsChanged | #74 | todo | | |
-| INV-0078 | Enchanting table: payment in lapis and levels, enchanted book, new seed | world/inventory/EnchantmentMenu.java clickMenuButton | #74 | todo | | |
+| INV-0077 | Enchanting table: bookshelves, per-player seed, 3 offers and clue | world/inventory/EnchantmentMenu.java slotsChanged | #74 | done | #833 | `game::window::enchanting_tests::bookshelves_two_blocks_away_count_unless_something_is_between`, `inventory::menu::enchanting::tests::every_offer_is_what_vanillas_classes_compute` |
+| INV-0078 | Enchanting table: payment in lapis and levels, enchanted book, new seed | world/inventory/EnchantmentMenu.java clickMenuButton | #74 | done | #833 | `game::window::enchanting_tests::an_offer_costs_its_place_and_needs_the_levels_shown`, `game::window::enchanting_tests::a_book_becomes_an_enchanted_book` |
 | INV-0079 | Smithing table: template, base, addition; recipe error signal | world/inventory/SmithingMenu.java createResult | #75 | done | #760 | `game::window::smithing_tests::each_input_takes_only_what_a_recipe_has_there`, `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error` |
 | INV-0080 | Stonecutter: list of recipes according to the input and selection by button | world/inventory/StonecutterMenu.java clickMenuButton | #75 | done | #748 | `game::window::stonecutter_tests::a_button_gives_the_result_and_taking_it_uses_one_input`, `game::window::stonecutter_tests::a_button_without_a_recipe_or_a_window_changes_nothing` |
 | INV-0081 | Loom: patterns, limit of 6 layers, pattern items | world/inventory/LoomMenu.java slotsChanged | #75 | done | #771 | `game::window::loom_tests::a_pattern_item_gives_its_pattern_and_stays`, `game::window::loom_tests::a_button_without_a_pattern_or_past_six_layers_is_ignored` |
