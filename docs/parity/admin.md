@@ -241,7 +241,7 @@
 | ADM-0237 | `/dialog` command | reports/commands.json | #253 | todo | | |
 | ADM-0238 | `/difficulty` command | reports/commands.json | #253 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0239 | `/effect` command | reports/commands.json | #253 | done | #645 | `game::commands::effect::tests::give_computes_the_duration_and_the_particles_of_each_form`, `game::commands::effect::tests::give_and_clear_count_the_targets_they_change`, `game::commands::tests::the_packets_are_those_of_vanilla` |
-| ADM-0240 | `/enchant` command | reports/commands.json | #253 | done | | `game::commands::enchant::tests::an_enchantment_is_put_on_the_held_item` |
+| ADM-0240 | `/enchant` command | reports/commands.json | #253 | done | #850 | `game::commands::enchant::tests::an_enchantment_is_put_on_the_held_item` |
 | ADM-0241 | `/execute` command | reports/commands.json | #253 | todo | | |
 | ADM-0242 | `/experience` command | reports/commands.json | #253 | done | | `game::commands::experience::tests::points_are_given_and_taken_across_levels`, `game::commands::experience::tests::levels_are_added_and_below_zero_everything_goes`, `game::commands::experience::tests::several_players_are_counted_and_those_who_cannot_are_not` |
 | ADM-0243 | `/fetchprofile` command | reports/commands.json | #253 | todo | | |
