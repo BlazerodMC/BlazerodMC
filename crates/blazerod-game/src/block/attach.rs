@@ -12,6 +12,7 @@ use super::family::with;
 use super::fire;
 use super::growing;
 use super::redstone;
+use super::signs;
 use super::speleothem;
 use super::vine;
 use super::{Direction, Refusal};
@@ -54,6 +55,9 @@ pub(super) fn survives<V: BlockView>(
             held(facing()?.opposite(), FULL)?
         }
         "DoorBlock" => held(Direction::Down, FULL)?,
+        "StandingSignBlock" => below.legacy_solid(),
+        "WallSignBlock" => signs::wall_holds(world, pos, state)?,
+        "CeilingHangingSignBlock" => held(Direction::Up, CENTER)?,
         "BaseRailBlock" => held(Direction::Down, RIGID)?,
         "LanternBlock" => {
             let hanging = state.get(properties::HANGING) == Some(true);
