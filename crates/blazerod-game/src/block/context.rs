@@ -248,12 +248,20 @@ impl<'a, V: BlockView> Context<'a, V> {
         match block.replacement() {
             "BlockBehaviour" => Ok(state.replaceable() && !own),
             "SlabBlock" => Ok(own && self.completes_slab(state, pos)),
-            "CandleBlock" | "TurtleEggBlock" => unstacked(state.replaceable()),
+            "CandleBlock" if more(state.get(properties::CANDLES)) => Ok(true),
+            "TurtleEggBlock" if more(state.get(properties::EGGS)) => Ok(true),
+            "CandleBlock" | "TurtleEggBlock" => default(),
             "SeaPickleBlock" if more(state.get(properties::PICKLES)) => Ok(true),
             "FlowerBedBlock" if more(state.get(properties::FLOWER_AMOUNT)) => Ok(true),
             "LeafLitterBlock" if more(state.get(properties::SEGMENT_AMOUNT)) => Ok(true),
             "SeaPickleBlock" | "FlowerBedBlock" | "LeafLitterBlock" => default(),
-            "SnowLayerBlock" => unstacked(state.get(properties::LAYERS) == Some(1)),
+            // More snow goes on from the top, or from beside the cell.
+            "SnowLayerBlock" => Ok(match state.get(properties::LAYERS) {
+                Some(layers) if own && layers < 8 => {
+                    !self.replacing || self.used.face == Direction::Up
+                }
+                layers => layers == Some(1),
+            }),
             "MultifaceBlock" => unstacked(true),
             "ScaffoldingBlock" => unstacked(false),
             "PitcherCropBlock" => Ok(false),

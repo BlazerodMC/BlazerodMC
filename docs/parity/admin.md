@@ -224,7 +224,7 @@
 | ADM-0220 | Command suggestion `post_effects` | reports/registries.json (command_suggestion_type) | #232 | todo | | |
 | ADM-0221 | Command suggestion `summonable_entities` | reports/registries.json (command_suggestion_type) | #232 | done | | `the_packets_are_those_of_vanilla` |
 | ADM-0222 | `/advancement` command | reports/commands.json | #253 | todo | | |
-| ADM-0223 | `/attribute` command | reports/commands.json | #253 | todo | | |
+| ADM-0223 | `/attribute` command | reports/commands.json | #253 | wip | #893 | `game::commands::attribute::tests::the_base_of_a_player_is_read_written_and_reset`, `game::commands::attribute::tests::modifiers_are_added_once_read_and_removed`, `game::commands::attribute::tests::a_creature_is_changed_and_those_who_see_it_are_told` (lacks: identifiers of modifiers are not suggested; the box of a player does not follow scale, nor the reach of buckets block_interaction_range; of a creature only max_health and movement_speed act) |
 | ADM-0224 | `/ban` command | reports/commands.json | #253 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0225 | `/ban-ip` command | reports/commands.json | #253 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0226 | `/banlist` command | reports/commands.json | #253 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |

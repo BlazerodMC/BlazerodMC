@@ -28,13 +28,11 @@ fn spread(mut stacks: Vec<Drop>, slots: usize, random: &mut dyn RandomSource) ->
         let mut stack = several.remove(int_between(random, 0, several.len() as i32 - 1) as usize);
         let cut = int_between(random, 1, stack.count / 2);
         stack.count -= cut;
-        for part in [
-            stack,
-            Drop {
-                count: cut,
-                ..stack
-            },
-        ] {
+        let other = Drop {
+            count: cut,
+            ..stack.clone()
+        };
+        for part in [stack, other] {
             if part.count > 1 && random.next_bool() {
                 several.push(part);
             } else {

@@ -120,7 +120,7 @@ pub fn can_attach_to(state: BlockState, face: usize) -> bool {
 }
 
 /// `isFaceFull(shape, face)`: the parts cover the whole square.
-pub(super) fn face_is_full(shape: &'static [Aabb], face: usize) -> bool {
+pub(crate) fn face_is_full(shape: &'static [Aabb], face: usize) -> bool {
     let parts: Vec<_> = face_parts(shape, face).collect();
     let cuts = |low: usize, high: usize| {
         let mut cuts: Vec<f64> = parts.iter().flat_map(|p| [p[low], p[high]]).collect();

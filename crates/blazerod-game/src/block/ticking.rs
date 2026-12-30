@@ -57,6 +57,7 @@ pub(crate) fn asks_tick(
             attach::survives(&World { view, heights }, pos, state) == Ok(false)
         }
         "LeavesBlock" => state.get(properties::DISTANCE) != Some(distance_from(next) + 1),
+        "HangingMossBlock" => attach::survives(&World { view, heights }, pos, state) == Ok(false),
         // These two only listen to what is above them.
         "FarmlandBlock" | "PathBlock" if towards != Direction::Up => false,
         "CactusBlock" | "SugarCaneBlock" | "BambooStalkBlock" | "FarmlandBlock" | "PathBlock" => {
@@ -119,7 +120,8 @@ pub(crate) fn tick(
         | "ChorusFlowerBlock"
         | "ChorusPlantBlock"
         | "GrowingPlantHeadBlock"
-        | "GrowingPlantBodyBlock" => match attach::survives(&world, pos, state) {
+        | "GrowingPlantBodyBlock"
+        | "HangingMossBlock" => match attach::survives(&world, pos, state) {
             Ok(false) => Ticked::Destroyed,
             _ => Ticked::Nothing,
         },

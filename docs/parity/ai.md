@@ -81,7 +81,7 @@
 | IA-0077 | Water-avoiding strolling (solid ground preferred) and flying variant toward trees | world/entity/ai/goal/WaterAvoidingRandomStrollGoal.java getPosition | #160 | wip | | |
 | IA-0078 | Random swimming for fish/aquatic creatures | world/entity/ai/goal/RandomSwimmingGoal.java getPosition | #159 | todo | | |
 | IA-0079 | Looking at the nearby player (40-79 ticks) and random look (2%) | world/entity/ai/goal/LookAtPlayerGoal.java canUse | #159 | wip | | |
-| IA-0080 | Following food held by a player, with a 100-tick calm-down delay and getting spooked if the player moves | world/entity/ai/goal/TemptGoal.java canContinueToUse | #160 | todo | | |
+| IA-0080 | Following food held by a player, with a 100-tick calm-down delay and getting spooked if the player moves | world/entity/ai/goal/TemptGoal.java canContinueToUse | #160 | wip | | `mob::goals::tests::tempt::a_cow_walks_to_the_food_and_stops_short_of_it`, `mob::goals::tests::tempt::after_the_food_is_gone_the_cow_waits_before_it_follows_again` |
 | IA-0081 | Breeding by goal: looks for a partner in love within 8 blocks, 60 ticks within 3 blocks, abandoned on panic | world/entity/ai/goal/BreedGoal.java tick | #158 | todo | | |
 | IA-0082 | Baby follows a parent between 3 and 16 blocks | world/entity/ai/goal/FollowParentGoal.java canContinueToUse | #158 | todo | | |
 | IA-0083 | Following the owner (start/stop distances, teleport when far) | world/entity/ai/goal/FollowOwnerGoal.java tick | #158 | todo | | |
