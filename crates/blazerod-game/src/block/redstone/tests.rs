@@ -205,8 +205,52 @@ fn wire_alone_turns_between_a_cross_and_a_dot_under_the_hand() {
     assert_eq!(circuit.state(LEVER_AT), cross);
 }
 
+/// A torch on the side of a stone, a lever on top of the stone.
+fn inverter() -> Circuit {
+    let torch = state(Block::REDSTONE_WALL_TORCH, &[("facing", "east")]);
+    let stone = ([0, 64, 0], Block::STONE.default_state());
+    let lever = ([0, 65, 0], lever());
+    Circuit::new(&[stone, lever, ([1, 64, 0], torch)])
+}
+
+#[test]
+fn a_torch_goes_out_two_ticks_after_its_support_is_powered() {
+    let mut circuit = inverter();
+    for powered in [true, false] {
+        circuit.click([0, 65, 0]);
+        circuit.tick();
+        assert_eq!(circuit.lit([1, 64, 0]), powered);
+        circuit.tick();
+        assert_eq!(circuit.lit([1, 64, 0]), !powered);
+    }
+}
+
+#[test]
+fn a_torch_toggled_eight_times_in_sixty_ticks_burns_out_and_comes_back() {
+    let mut circuit = inverter();
+    let toggle = |circuit: &mut Circuit| {
+        circuit.click([0, 65, 0]);
+        circuit.tick();
+        circuit.tick();
+    };
+    // Out seven times and lit again: the eighth time out is the last.
+    for _ in 0..15 {
+        toggle(&mut circuit);
+    }
+    assert!(!circuit.lit([1, 64, 0]));
+    toggle(&mut circuit);
+    assert!(!circuit.lit([1, 64, 0]), "burnt out");
+    assert_eq!(circuit.chunks.level_events, [([1, 64, 0], 1502, 0)]);
+    for _ in 0..170 {
+        circuit.tick();
+    }
+    assert!(circuit.lit([1, 64, 0]), "came back");
+}
+
 /// The blocks of the random circuits, wire twice as often as the others.
-const BLOCKS: [Block; 8] = [
+const BLOCKS: [Block; 10] = [
+    Block::REDSTONE_TORCH,
+    Block::REDSTONE_WALL_TORCH,
     Block::REDSTONE_WIRE,
     Block::REDSTONE_WIRE,
     Block::STONE,
