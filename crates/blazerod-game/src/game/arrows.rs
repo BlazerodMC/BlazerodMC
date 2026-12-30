@@ -74,7 +74,7 @@ pub(super) fn data(arrow: &Arrow) -> Vec<(u8, EntityValue<'static>)> {
 
 /// `ID_FLAGS`: critical, and without physics.
 fn flags(arrow: &Arrow) -> i8 {
-    i8::from(arrow.critical) * CRITICAL | i8::from(arrow.returning) * NO_PHYSICS
+    (i8::from(arrow.critical) * CRITICAL) | (i8::from(arrow.returning) * NO_PHYSICS)
 }
 
 /// Only the plain arrow tells a colour.

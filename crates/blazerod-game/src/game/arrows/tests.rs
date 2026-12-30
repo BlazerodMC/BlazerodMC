@@ -1523,6 +1523,7 @@ fn loyalty_brings_a_trident_back_to_the_hand() {
                     flags += usize::from(data.values.contains(&(8, EntityValue::Byte(2))));
                 }
                 Clientbound::Sound(heard) if heard.sound.registered().unwrap() == sound => {
+                    assert_eq!(heard.volume, 10.0);
                     sounds += 1;
                 }
                 _ => {}
@@ -1539,6 +1540,8 @@ fn loyalty_brings_a_trident_back_to_the_hand() {
 
     // Without Loyalty it stays in the floor.
     let (mut game, id) = thrown_down(0);
+    // Out of reach of where it lands.
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, -30.0];
     run(&mut game, 100);
     assert!(in_hand(&mut game, id).is_none());
     assert!(game.arrows().iter().next().unwrap().in_ground);
@@ -1573,14 +1576,61 @@ fn a_loyal_trident_falls_for_the_dead_and_spectators_and_waits_for_the_absent() 
             true => player.health = 0.0,
             false => player.game_mode = GameType::Spectator,
         }
-        run(&mut game, 30);
+        player.position = [0.5, FLOOR, -30.0];
+        // Before the dead are taken away, and their chunks with them.
+        run(&mut game, 15);
         assert!(game.arrows().is_empty());
         let item = game.items().iter().next().unwrap();
         assert_eq!(item.stack.kind.item, Item::TRIDENT);
     }
-    let (mut game, _) = thrown_down(1);
+    let (mut game, id) = thrown_down(1);
+    run(&mut game, 1);
+    // Out of reach: what nobody's owner is there for is anybody's.
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, -30.0];
     let arrow = game.arrows().iter().next().unwrap().id;
     game.entities.store.get_mut::<Arrow>(arrow).unwrap().owner = Some(123_456);
     run(&mut game, 100);
     assert!(game.arrows().iter().next().unwrap().in_ground);
+}
+
+/// One tick of the way back, through whatever is in it, by the numbers of the game.
+#[test]
+fn a_returning_trident_is_lifted_and_pulled_through_walls() {
+    let (mut game, id) = thrown_down(3);
+    run(&mut game, 1);
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 0.5];
+    let from = [0.5, FLOOR + 4.0, 10.5];
+    place(&mut game, from, [0.0; 3]);
+    let arrow = game.arrows().iter().next().unwrap().id;
+    game.entities.store.get_mut::<Arrow>(arrow).unwrap().dealt = true;
+    // A block where it is: without physics it does not care.
+    let cell = [0, FLOOR as i32 + 4, 10];
+    let stone = blazerod_data::Block::STONE.default_state();
+    game.chunks
+        .change_block(cell, stone, crate::world_change::UPDATE_ALL);
+    run(&mut game, 1);
+    let way = [0.0, f64::from(1.62_f32) - 4.0, -10.0];
+    let length = f64::hypot(way[1], way[2]);
+    let pull = 0.05 * 3.0 / length;
+    let speed = [0.0, way[1] * pull, way[2] * pull];
+    let one = game.arrows().iter().next().unwrap();
+    let at = [
+        0.5,
+        from[1] + way[1] * 0.015 * 3.0 + speed[1],
+        from[2] + speed[2],
+    ];
+    for a in 0..3 {
+        assert!(
+            (one.position[a] - at[a]).abs() < 1.0e-9,
+            "{:?} {at:?}",
+            one.position
+        );
+        let left = speed[a] * f64::from(0.99_f32);
+        assert!(
+            (one.velocity[a] - left).abs() < 1.0e-9,
+            "{:?}",
+            one.velocity
+        );
+    }
+    assert!(one.returning && one.pitch < 0.0 && !one.removed);
 }
