@@ -641,3 +641,78 @@ fn only_the_creatures_around_a_flight_are_looked_at() {
     // Nor were the far ones even asked for.
     assert_eq!(targets.looked, 1);
 }
+
+/// Summons a still cow at `cow` and throws an arrow from `from`, and says its health.
+fn cow_hit_from(cow: [f64; 3], from: [f64; 3], velocity: [f64; 3]) -> f32 {
+    let (mut game, id) = archer(GameType::Survival, 3, 0.0);
+    let [x, y, z] = cow;
+    game.run_console(&format!("summon cow {x} {y} {z} {{NoAI:1b}}"), true);
+    advance(&mut game, &[]);
+    let cow = game.mobs().iter().next().unwrap().id;
+    shoot(&mut game, id, 10);
+    place(&mut game, from, velocity);
+    run(&mut game, 1);
+    game.entities.store.get::<Mob>(cow).unwrap().health
+}
+
+/// The box searched is stretched along the movement, whichever way it goes.
+#[test]
+fn an_arrow_hits_a_creature_north_west_and_below() {
+    let cow = [0.5, FLOOR, 8.5];
+    let north = cow_hit_from(cow, [0.5, FLOOR + 1.0, 11.5], [0.0, 0.0, -3.0]);
+    let west = cow_hit_from(cow, [3.5, FLOOR + 1.0, 8.5], [-3.0, 0.0, 0.0]);
+    let down = cow_hit_from(cow, [0.5, FLOOR + 4.0, 8.5], [0.0, -3.0, 0.0]);
+    assert!(
+        north < 10.0 && west < 10.0 && down < 10.0,
+        "{north} {west} {down}"
+    );
+}
+
+/// Its feet are in the next section, its box reaches into the flight.
+#[test]
+fn a_creature_filed_in_the_next_section_is_found() {
+    let (mut game, id) = archer(GameType::Survival, 3, 0.0);
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 16.3 {{NoAI:1b}}"), true);
+    advance(&mut game, &[]);
+    let cow = game.mobs().iter().next().unwrap().id;
+    shoot(&mut game, id, 10);
+    // The searched box ends at 15.95: the cow begins at 15.85, its feet are past 16.
+    place(&mut game, [0.5, FLOOR + 1.0, 14.2], [0.0, 0.0, 0.5]);
+    let arrow = game.arrows().iter().next().unwrap().id;
+    assert!(game.targets().of(arrow).iter().any(|one| one.id == cow));
+}
+
+/// Vanilla reads Looting from what the shooter holds when the arrow lands.
+#[test]
+fn looting_in_the_hand_counts_for_a_kill_by_arrow() {
+    let (mut game, id) = archer(GameType::Survival, 3, 0.0);
+    let mut levels = Compound::new();
+    levels.insert("minecraft:looting", Tag::Int(255));
+    let mut components = Compound::new();
+    components.insert("minecraft:enchantments", Tag::Compound(levels));
+    // Two cows: without Looting they give 10 at most, with it about 500.
+    for x in [0.5, 4.5] {
+        game.run_console(&format!("summon cow {x} {FLOOR} 8.5 {{NoAI:1b}}"), true);
+        advance(&mut game, &[]);
+        let cow = game.mobs().iter().find(|mob| !mob.dead()).unwrap().id;
+        game.entities.store.get_mut::<Mob>(cow).unwrap().health = 1.0;
+        let playing = game.players.get_mut(&id).unwrap();
+        let bow = Stack::plain(Item::BOW, 1);
+        playing.player.inventory_mut().slots[0] = Slot::Stack(bow);
+        shoot(&mut game, id, 10);
+        place(&mut game, [x, FLOOR + 1.0, 5.5], [0.0, 0.0, 3.0]);
+        hold(
+            &mut game,
+            id,
+            0,
+            "minecraft:iron_sword",
+            Some(components.clone()),
+        );
+        run(&mut game, 1);
+        let playing = game.players.get_mut(&id).unwrap();
+        let arrows = Stack::plain(Item::ARROW, 3);
+        playing.player.inventory_mut().slots[9] = Slot::Stack(arrows);
+    }
+    let dropped: i32 = game.items().iter().map(|item| item.stack.count).sum();
+    assert!(dropped > 10, "{dropped}");
+}
