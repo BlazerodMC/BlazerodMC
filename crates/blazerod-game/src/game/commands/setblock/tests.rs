@@ -230,11 +230,6 @@ fn replace_loses_what_a_container_held_and_destroy_lets_it_out() {
 
     chest(&mut game, [2, Y, 3], None);
     let lines = run(&mut game, "setblock 2 -60 3 stone destroy");
-    eprintln!(
-        "DEBUG {lines:?} {:?} {:?}",
-        lying(&game),
-        state(&game, [2, Y, 3])
-    );
     assert_eq!(lines, placed([2, Y, 3]));
     // At once, not with what goes at the end of the tick.
     assert_eq!(
@@ -242,6 +237,32 @@ fn replace_loses_what_a_container_held_and_destroy_lets_it_out() {
         [("minecraft:chest", 1), ("minecraft:diamond", 2)]
     );
     assert_eq!(state(&game, [2, Y, 3]), Block::STONE.default_state());
+}
+
+#[test]
+fn destroy_rolls_the_loot_of_a_container_before_letting_it_out() {
+    let mut game = flat();
+    let at = [2, Y, 3];
+    game.chunks
+        .change_block(at, Block::CHEST.default_state(), UPDATE_ALL);
+    let mut entity = game.chunks.block_entity(at).cloned().unwrap_or_default();
+    let table = "minecraft:chests/simple_dungeon";
+    entity.insert("LootTable", Tag::String(table.into()));
+    game.chunks.fill_container(at, entity);
+    let lines = run(&mut game, "setblock 2 -60 3 stone destroy");
+    assert_eq!(lines, placed(at));
+    assert_eq!(state(&game, at), Block::STONE.default_state());
+    // The chest, and something of the dungeon's.
+    assert!(lying(&game).len() > 1, "{:?}", lying(&game));
+}
+
+/// `BlockInput.place` keeps the state given when its neighbours would leave air.
+#[test]
+fn a_block_without_support_is_written_as_asked() {
+    let mut game = flat();
+    let at = [2, Y + 3, 3];
+    assert_eq!(run(&mut game, "setblock 2 -57 3 torch"), placed(at));
+    assert_eq!(state(&game, at).block(), Block::TORCH);
 }
 
 #[test]
