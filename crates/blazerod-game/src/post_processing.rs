@@ -12,6 +12,9 @@ use crate::world_change::{
     UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE, UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS,
 };
 
+/// How many marks a game tick does at most: the others wait for the next ones.
+pub(crate) const MARKS_A_TICK: usize = 4096;
+
 impl LoadedChunks {
     /// Each block of `marks`, in their order.
     pub(crate) fn post_process(&mut self, marks: &[[i32; 3]], random: &mut impl RandomSource) {
@@ -47,8 +50,9 @@ pub(crate) mod tests {
     use blazerod_world::ChunkPos;
     use blazerod_world::chunk::Chunk;
     use blazerod_world::light::{ChunkLight, SectionLight};
-    use blazerod_world::saved_chunk::{SavedChunk, Unfinished};
+    use blazerod_world::saved_chunk::{self, Dimension, SavedChunk, Unfinished};
     use blazerod_world::section::Section;
+    use blazerod_world::ticks::NORMAL_PRIORITY;
     use blazerod_worldgen::random::LegacyRandom;
 
     use super::*;
@@ -93,6 +97,16 @@ pub(crate) mod tests {
             chunks.set_tick_time(*time);
             for (at, tick) in chunks.due_ticks(*time, |_| true, |_| true) {
                 chunks.tick_block(at, tick);
+            }
+        }
+    }
+
+    /// [`run`], with the ticks of the fluids too.
+    fn run_all(chunks: &mut LoadedChunks, time: &mut i64, ticks: i64) {
+        for _ in 0..ticks {
+            run(chunks, time, 1);
+            for (_, tick) in chunks.due_fluid_ticks(|_| true) {
+                chunks.tick_fluid(tick.pos, tick.kind, &mut LegacyRandom::new(0));
             }
         }
     }
@@ -266,27 +280,33 @@ pub(crate) mod tests {
             (*marked.light).clone(),
             marked.unfinished().expect("generated"),
         );
-        let replace = |chunks: &mut LoadedChunks, chunk| {
-            chunks.want(pos, false);
-            chunks.want(pos, true);
-            chunks.insert(pos, Ok(chunk));
-        };
         let stored = Arc::new(LoadedChunk::stored(saved, marked.light.clone()));
-        replace(&mut chunks, stored.clone());
+        replace(&mut chunks, pos, stored.clone());
         chunks.take_changed(Instant::now());
-        assert_eq!(chunks.take_post_processing(|_| true), [[0, -59, 0]]);
+        assert_eq!(
+            chunks.take_post_processing(|_| true, |_| 0, usize::MAX),
+            [[0, -59, 0]]
+        );
         assert_eq!(chunks.take_changed(Instant::now()).len(), 1);
         // Once is all: the next tick finds nothing and writes nothing.
-        assert!(chunks.take_post_processing(|_| true).is_empty());
+        assert!(
+            chunks
+                .take_post_processing(|_| true, |_| 0, usize::MAX)
+                .is_empty()
+        );
         assert!(chunks.take_changed(Instant::now()).is_empty());
 
         // Given up before its turn, then back without marks: nothing to do to it.
-        replace(&mut chunks, stored);
+        replace(&mut chunks, pos, stored);
         let mut bare = (*marked).clone();
-        bare.saved_mut().take_post_processing();
-        replace(&mut chunks, Arc::new(bare));
+        bare.saved_mut().take_post_processing(usize::MAX);
+        replace(&mut chunks, pos, Arc::new(bare));
         chunks.take_changed(Instant::now());
-        assert!(chunks.take_post_processing(|_| true).is_empty());
+        assert!(
+            chunks
+                .take_post_processing(|_| true, |_| 0, usize::MAX)
+                .is_empty()
+        );
         assert!(chunks.take_changed(Instant::now()).is_empty());
 
         // The same for a chunk which generation left nothing to do in.
@@ -300,28 +320,41 @@ pub(crate) mod tests {
             marked.light.clone(),
             Some(Arc::new(left)),
         );
-        replace(&mut chunks, Arc::new(none));
+        replace(&mut chunks, pos, Arc::new(none));
         chunks.take_changed(Instant::now());
-        assert!(chunks.take_post_processing(|_| true).is_empty());
+        assert!(
+            chunks
+                .take_post_processing(|_| true, |_| 0, usize::MAX)
+                .is_empty()
+        );
         assert!(chunks.take_changed(Instant::now()).is_empty());
     }
 
-    /// A chunk fresh from generation, with water over magma and the mark of it.
-    pub(crate) fn generated(pos: ChunkPos) -> Arc<LoadedChunk> {
+    /// A chunk fresh from generation at `pos`, with `blocks` and `marks` in their order,
+    /// each by its place in the chunk.
+    pub(crate) fn with_marks(
+        pos: ChunkPos,
+        blocks: &[([i32; 3], BlockState)],
+        marks: &[[i32; 3]],
+    ) -> Arc<LoadedChunk> {
         let air = Block::AIR.default_state().id();
         let empty = Arc::new(Section::new(air, 1));
         let sections = std::iter::repeat_n(empty, 24).collect();
         let mut chunk = Chunk::new(pos, -64, sections);
-        chunk.set_block(0, -60, 0, Block::MAGMA_BLOCK.default_state());
-        chunk.set_block(0, -59, 0, water());
+        for &([x, y, z], state) in blocks {
+            chunk.set_block(x, y, z, state);
+        }
         let layers = || vec![SectionLight::Absent; 26].into_boxed_slice();
         let light = Arc::new(ChunkLight {
             sky: layers(),
             block: layers(),
         });
         let mut post_processing = vec![Vec::new(); 24];
-        // `y` -59 is 5 above the bottom of the first section.
-        post_processing[0].push(5 << 4);
+        for &[x, y, z] in marks {
+            let section = usize::try_from((y + 64) >> 4).expect("a height");
+            let offset = x | (y & 15) << 4 | z << 8;
+            post_processing[section].push(i16::try_from(offset).expect("an offset"));
+        }
         let unfinished = Unfinished {
             noise_biomes: Vec::new(),
             post_processing,
@@ -331,13 +364,149 @@ pub(crate) mod tests {
         Arc::new(LoadedChunk::generated(chunk, light, unfinished))
     }
 
+    /// A marked water over magma.
+    pub(crate) fn generated(pos: ChunkPos) -> Arc<LoadedChunk> {
+        let magma = Block::MAGMA_BLOCK.default_state();
+        let blocks = [([0, -60, 0], magma), ([0, -59, 0], water())];
+        with_marks(pos, &blocks, &[[0, -59, 0]])
+    }
+
+    fn replace(chunks: &mut LoadedChunks, pos: ChunkPos, chunk: Arc<LoadedChunk>) {
+        chunks.want(pos, false);
+        chunks.want(pos, true);
+        chunks.insert(pos, Ok(chunk));
+    }
+
+    /// Water over magma, two fences, water and lava on stone, and water a section above.
+    fn scene() -> Arc<LoadedChunk> {
+        let fence = Block::OAK_FENCE.default_state();
+        let mut blocks = vec![
+            ([2, -60, 2], Block::MAGMA_BLOCK.default_state()),
+            ([5, -59, 5], fence),
+            ([6, -59, 5], fence),
+            ([8, -60, 8], stone()),
+            ([8, -59, 8], water()),
+            ([12, -60, 12], stone()),
+            ([12, -59, 12], Block::LAVA.default_state()),
+            ([4, -41, 12], stone()),
+            ([4, -40, 12], water()),
+        ];
+        blocks.extend((-59..=-55).map(|y| ([2, y, 2], water())));
+        let marks = [
+            [2, -59, 2],
+            [5, -59, 5],
+            [8, -59, 8],
+            [12, -59, 12],
+            [6, -59, 5],
+            [4, -40, 12],
+        ];
+        with_marks(ChunkPos { x: 0, z: 0 }, &blocks, &marks)
+    }
+
+    #[test]
+    fn a_chunk_is_the_same_wherever_its_marks_are_cut() {
+        let finished = |most| {
+            let mut chunks = chunks_to(2);
+            replace(&mut chunks, ChunkPos { x: 0, z: 0 }, scene());
+            let (mut time, mut random) = (0, LegacyRandom::new(0));
+            loop {
+                let marks = chunks.take_post_processing(|_| true, |_| 0, most);
+                if marks.is_empty() {
+                    break;
+                }
+                assert!(marks.len() <= most);
+                chunks.post_process(&marks, &mut random);
+                run_all(&mut chunks, &mut time, 1);
+            }
+            run_all(&mut chunks, &mut time, 200);
+            let around = (-16..32).flat_map(|x| (-16..32).map(move |z| (x, z)));
+            let blocks = around.flat_map(|(x, z)| (-64..-32).map(move |y| [x, y, z]));
+            blocks.map(|at| state(&chunks, at)).collect::<Vec<_>>()
+        };
+        let whole = finished(usize::MAX);
+        for most in 1..=6 {
+            assert!(finished(most) == whole, "cut at {most}");
+        }
+    }
+
+    #[test]
+    fn a_chunk_left_with_marks_runs_none_of_its_ticks() {
+        let mut chunks = chunks_to(2);
+        replace(&mut chunks, ChunkPos { x: 0, z: 0 }, scene());
+        let (mut time, mut random) = (0, LegacyRandom::new(0));
+        // The water on stone is the third mark: it flows one block at once, and would fall
+        // from there at its first tick.
+        let marks = chunks.take_post_processing(|_| true, |_| 0, 3);
+        chunks.post_process(&marks, &mut random);
+        chunks.schedule_tick([2, -59, 2], Block::WATER, 1, NORMAL_PRIORITY);
+        run_all(&mut chunks, &mut time, 100);
+        assert_eq!(state(&chunks, [9, -59, 8]).block(), Block::WATER);
+        assert_eq!(state(&chunks, [9, -60, 8]), Block::AIR.default_state());
+        put(&mut chunks, [2, -55, 2], water());
+        assert_eq!(state(&chunks, [2, -55, 2]), water());
+
+        let marks = chunks.take_post_processing(|_| true, |_| 0, usize::MAX);
+        assert_eq!(marks.len(), 3);
+        chunks.post_process(&marks, &mut random);
+        run_all(&mut chunks, &mut time, 20);
+        assert_eq!(state(&chunks, [9, -60, 8]).block(), Block::WATER);
+    }
+
+    #[test]
+    fn the_nearest_chunk_is_done_first_then_the_one_which_came_first() {
+        let mut chunks = chunks_to(4);
+        for x in [1, -1, 0] {
+            let pos = ChunkPos { x, z: 0 };
+            replace(&mut chunks, pos, generated(pos));
+        }
+        let near = |at: ChunkPos| i64::from(at.x * at.x);
+        let mut next = |most| {
+            let marks = chunks.take_post_processing(|_| true, near, most);
+            marks.iter().map(|mark| mark[0] >> 4).collect::<Vec<_>>()
+        };
+        assert_eq!(next(0), [0; 0]);
+        assert_eq!(next(2), [0, 1]);
+        assert_eq!(next(2), [-1]);
+    }
+
+    #[test]
+    fn a_stop_between_two_cuts_loses_no_mark() {
+        let pos = ChunkPos { x: 0, z: 0 };
+        let mut chunks = chunks_to(2);
+        replace(&mut chunks, pos, scene());
+        let first = chunks.take_post_processing(|_| true, |_| 0, 2);
+        assert_eq!(first, [[2, -59, 2], [5, -59, 5]]);
+
+        // Written and read back, as when the server stops here.
+        let dimension = Dimension {
+            min_y: -64,
+            height: 384,
+            sky_light: true,
+            biomes: &blazerod_data::synced::WORLDGEN_BIOME.registry,
+        };
+        let saved = chunks
+            .get(pos)
+            .and_then(|chunk| chunk.saved())
+            .expect("saved");
+        let mut read = saved_chunk::read(&saved.write(&dimension), pos, &dimension).expect("read");
+        assert_eq!(
+            read.take_post_processing(usize::MAX),
+            [[8, -59, 8], [12, -59, 12], [6, -59, 5], [4, -40, 12]]
+        );
+        assert!(!read.awaits_post_processing());
+    }
+
     #[test]
     fn the_marks_wait_for_the_neighbours_and_are_given_once() {
         let pos = ChunkPos { x: 5, z: 5 };
         let mut chunks = chunks_to(2);
         chunks.want(pos, true);
         chunks.insert(pos, Ok(generated(pos)));
-        assert!(chunks.take_post_processing(|_| true).is_empty());
+        assert!(
+            chunks
+                .take_post_processing(|_| true, |_| 0, usize::MAX)
+                .is_empty()
+        );
         for x in 4..=6 {
             for z in 4..=6 {
                 let around = ChunkPos { x, z };
@@ -348,10 +517,18 @@ pub(crate) mod tests {
             }
         }
         // Only the chunk in the middle has its eight neighbours.
-        assert!(chunks.take_post_processing(|_| false).is_empty());
-        let marks = chunks.take_post_processing(|_| true);
+        assert!(
+            chunks
+                .take_post_processing(|_| false, |_| 0, usize::MAX)
+                .is_empty()
+        );
+        let marks = chunks.take_post_processing(|_| true, |_| 0, usize::MAX);
         assert_eq!(marks, [[80, -59, 80]]);
-        assert!(chunks.take_post_processing(|_| true).is_empty());
+        assert!(
+            chunks
+                .take_post_processing(|_| true, |_| 0, usize::MAX)
+                .is_empty()
+        );
         let chunk = chunks.get(pos).expect("loaded");
         assert!(
             chunk

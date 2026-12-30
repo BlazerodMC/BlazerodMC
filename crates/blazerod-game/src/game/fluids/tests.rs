@@ -2,6 +2,7 @@ use blazerod_data::packets::play::clientbound as ids;
 use blazerod_data::{Block, BlockState, Fluid, SoundEvent, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::BlockPos;
+use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::serverbound::Direction;
 use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
@@ -368,4 +369,45 @@ fn a_chunk_which_does_not_tick_blocks_keeps_its_marks() {
     crate::game::movement::tests::advance(&mut game, &[]);
     let above = game.chunks.block_state(x * 16, -59, 0).expect("loaded");
     assert_eq!(above.block(), Block::WATER);
+}
+
+/// What a tick does not get to is done in the next one, the chunk under the player first,
+/// and the player is told.
+#[test]
+fn a_game_tick_does_so_many_marks_and_leaves_the_rest_to_the_next() {
+    let (mut game, id) = crate::game::movement::tests::world(GameType::Creative, &[]);
+    let fence = Block::OAK_FENCE.default_state();
+    let mut marks = vec![[1, -59, 1]; crate::post_processing::MARKS_A_TICK];
+    marks.push([5, -59, 5]);
+    let blocks = [([5, -59, 5], fence), ([6, -59, 5], fence)];
+    let under = ChunkPos { x: 0, z: 0 };
+    let far = ChunkPos { x: 3, z: 0 };
+    // The far one comes first.
+    for (pos, chunk) in [
+        (far, crate::post_processing::tests::generated(far)),
+        (
+            under,
+            crate::post_processing::tests::with_marks(under, &blocks, &marks),
+        ),
+    ] {
+        game.chunks.want(pos, false);
+        game.chunks.want(pos, true);
+        game.chunk_loaded(pos, Ok(chunk));
+    }
+    let block = |game: &Game, x, y, z| game.chunks.block_state(x, y, z).expect("loaded");
+    crate::game::movement::tests::advance(&mut game, &[]);
+    assert_eq!(block(&game, 5, -59, 5), fence);
+    assert_eq!(block(&game, 48, -59, 0).block(), Block::WATER);
+    game.take_out(id);
+
+    crate::game::movement::tests::advance(&mut game, &[]);
+    assert_ne!(block(&game, 5, -59, 5), fence);
+    assert_eq!(block(&game, 48, -59, 0).block(), Block::BUBBLE_COLUMN);
+    let told = crate::game::movement::tests::packets(&mut game, id)
+        .into_iter()
+        .any(|packet| {
+            matches!(packet, Clientbound::BlockUpdate(update)
+                if (update.position.x, update.position.y, update.position.z) == (5, -59, 5))
+        });
+    assert!(told);
 }

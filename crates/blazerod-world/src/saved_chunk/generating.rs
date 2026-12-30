@@ -61,13 +61,29 @@ impl SavedChunk {
         marks
     }
 
-    /// [`Self::post_processing`], which are then forgotten: the chunk has had its
-    /// updates.
-    pub fn take_post_processing(&mut self) -> Vec<[i32; 3]> {
-        let marks = self.post_processing();
-        if !marks.is_empty() {
-            let lists = vec![Tag::List(Vec::new()); self.chunk.sections().len()];
-            self.kept.insert("PostProcessing", Tag::List(lists));
+    /// Whether there is any of [`Self::post_processing`], without listing them.
+    #[must_use]
+    pub fn awaits_post_processing(&self) -> bool {
+        let lists = list(&self.kept, "PostProcessing").iter();
+        lists
+            .into_iter()
+            .any(|offsets| matches!(offsets, Tag::List(o) if !o.is_empty()))
+    }
+
+    /// The first `most` of [`Self::post_processing`], which are then forgotten: they have
+    /// had their updates. The others stay in the file, in their order.
+    pub fn take_post_processing(&mut self, most: usize) -> Vec<[i32; 3]> {
+        let mut marks = self.post_processing();
+        marks.truncate(most);
+        if let Some(Tag::List(lists)) = self.kept.get_mut("PostProcessing") {
+            let mut left = marks.len();
+            for offsets in lists {
+                if let Tag::List(offsets) = offsets {
+                    let taken = left.min(offsets.len());
+                    offsets.drain(..taken);
+                    left -= taken;
+                }
+            }
         }
         marks
     }

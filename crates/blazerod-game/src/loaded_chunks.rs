@@ -166,7 +166,7 @@ impl LoadedChunk {
     /// Whether blocks of it await the updates of a chunk which has just been finished.
     fn awaits_post_processing(&self) -> bool {
         match (&self.saved, &self.unfinished) {
-            (Some(saved), _) => !saved.post_processing().is_empty(),
+            (Some(saved), _) => saved.awaits_post_processing(),
             (None, Some(unfinished)) => unfinished.post_processing.iter().any(|l| !l.is_empty()),
             (None, None) => false,
         }
@@ -592,29 +592,39 @@ impl LoadedChunks {
         Some(old)
     }
 
-    /// The marks of the chunks which `ticks` blocks and have their eight neighbours, which
-    /// forget them.
+    /// The next `most` marks of the chunks which `ticks`, their 8 neighbours being there:
+    /// those of the chunk at the least `distance` first, at the same one of the chunk which
+    /// came first. A chunk left with marks runs none of its ticks until they are done, as
+    /// vanilla starts to tick a chunk only after all of its own.
     pub(crate) fn take_post_processing(
         &mut self,
         ticks: impl Fn(ChunkPos) -> bool,
+        distance: impl Fn(ChunkPos) -> i64,
+        most: usize,
     ) -> Vec<[i32; 3]> {
-        let mut due = Vec::new();
-        self.unprocessed.retain(|&pos| {
-            let now = ticks(pos) && surrounded(&self.chunks, pos);
-            if now {
-                due.push(pos);
-            }
-            !now
-        });
+        let waiting = self.unprocessed.iter().copied();
+        let mut due: Vec<ChunkPos> = waiting
+            .filter(|&pos| ticks(pos) && surrounded(&self.chunks, pos))
+            .collect();
+        due.sort_by_cached_key(|&pos| distance(pos));
         let mut marks = Vec::new();
+        let mut done = HashSet::new();
         for pos in due {
+            if marks.len() >= most {
+                break;
+            }
             if let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) {
                 let chunk = Arc::make_mut(chunk);
-                marks.extend(chunk.saved_mut().take_post_processing());
+                let saved = chunk.saved_mut();
+                marks.extend(saved.take_post_processing(most - marks.len()));
+                if !saved.awaits_post_processing() {
+                    done.insert(pos);
+                }
                 *chunk.unsaved.get_mut() = true;
                 self.mark_changed(pos);
             }
         }
+        self.unprocessed.retain(|pos| !done.contains(pos));
         marks
     }
 
@@ -664,9 +674,10 @@ impl LoadedChunks {
         self.fluid_ticks.unpack(|at| starting(at) && there(at));
         self.set_tick_time(now);
         let chunks = &self.chunks;
-        let due = self
-            .ticks
-            .take_due(MAX_TICKS, |at| ticking(at) && surrounded(chunks, at));
+        let unfinished: HashSet<ChunkPos> = self.unprocessed.iter().copied().collect();
+        let due = self.ticks.take_due(MAX_TICKS, |at| {
+            ticking(at) && !unfinished.contains(&at) && surrounded(chunks, at)
+        });
         for &(at, _) in &due {
             self.ticks_changed(at);
         }
@@ -688,9 +699,10 @@ impl LoadedChunks {
         ticking: impl Fn(ChunkPos) -> bool,
     ) -> Vec<(ChunkPos, Tick<Fluid>)> {
         let chunks = &self.chunks;
-        let due = self
-            .fluid_ticks
-            .take_due(MAX_TICKS, |at| ticking(at) && surrounded(chunks, at));
+        let unfinished: HashSet<ChunkPos> = self.unprocessed.iter().copied().collect();
+        let due = self.fluid_ticks.take_due(MAX_TICKS, |at| {
+            ticking(at) && !unfinished.contains(&at) && surrounded(chunks, at)
+        });
         for &(at, _) in &due {
             self.ticks_changed(at);
         }
