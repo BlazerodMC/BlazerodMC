@@ -1,6 +1,6 @@
 """Runs a command once there is room for it on this machine, and says how long it waited.
 
-    python -I .claude/slot.py build -- cargo test --workspace   one of 4 builds
+    python -I .claude/slot.py build -- cargo test --workspace   one of 5 builds
     python -I .claude/slot.py java -- java -jar server.jar      one of 2 Java servers
     python -I .claude/slot.py quiet -- <measure>                alone: no build, no Java server
 
@@ -20,7 +20,7 @@ import tempfile
 import time
 from pathlib import Path
 
-SLOTS = {"build": 4, "java": 2}
+SLOTS = {"build": 5, "java": 2}
 # A processor busier than this, in percent, is not quiet.
 QUIET = 20
 PLACE = Path(tempfile.gettempdir()) / "blazerod-slots"
