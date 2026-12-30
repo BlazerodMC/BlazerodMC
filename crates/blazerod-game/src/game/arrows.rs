@@ -15,12 +15,11 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
 use super::damage::Through;
-use super::drop::PLAYER_HALF_WIDTH;
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
 use super::entities::MIN_Y;
 use super::movement::View;
 use super::potions::{self, NO_COLOR};
-use super::{Game, Playing, encoded, posture, wear};
+use super::{Game, Playing, encoded, wear};
 use crate::arrow::{Arrow, Pickup, Target, Targets, power};
 use crate::block::redstone::ARROW_ON_TARGET;
 use crate::collision::Bounds;
@@ -33,6 +32,7 @@ use crate::tool;
 
 /// `AbstractArrow.ID_FLAGS`, the first field after the eight of `Entity`, and its bit.
 const DATA_FLAGS: u8 = 8;
+const NO_PHYSICS: i8 = 2;
 const CRITICAL: i8 = 1;
 /// `AbstractArrow.IN_GROUND`, after the pierce level.
 const DATA_IN_GROUND: u8 = 10;
@@ -41,8 +41,9 @@ const DATA_COLOR: u8 = 11;
 /// The ticks after which a tipped arrow in the ground is a plain one, and the entity event then.
 const WASHED_OUT: i32 = 600;
 const POTION_PUFF: i8 = 0;
-/// `ThrownTrident.ID_FOIL`: it glints. `ID_LOYALTY` stays untold while nothing returns here: the
-/// client would fly the trident back by itself.
+/// `ThrownTrident.ID_LOYALTY` and `ID_FOIL`: its level of Loyalty, with which the client flies it
+/// back by itself, and whether it glints.
+const DATA_LOYALTY: u8 = 11;
 const DATA_FOIL: u8 = 12;
 /// `SoundSource.NEUTRAL`.
 const NEUTRAL_SOURCE: i32 = 6;
@@ -51,21 +52,28 @@ const SLOTS: usize = 41;
 
 /// What players are told of `arrow`, of what differs from the default.
 pub(super) fn data(arrow: &Arrow) -> Vec<(u8, EntityValue<'static>)> {
-    let flags = arrow
-        .critical
-        .then_some((DATA_FLAGS, EntityValue::Byte(CRITICAL)));
+    let flags = Some(flags(arrow)).filter(|&flags| flags != 0);
+    let flags = flags.map(|flags| (DATA_FLAGS, EntityValue::Byte(flags)));
     let stuck = arrow
         .in_ground
         .then_some((DATA_IN_GROUND, EntityValue::Boolean(true)));
     let color = Some(color(arrow)).filter(|&color| color != NO_COLOR);
     let color = color.map(|color| (DATA_COLOR, EntityValue::Int(color)));
     let foil = trident::glints(arrow).then_some((DATA_FOIL, EntityValue::Boolean(true)));
+    let loyalty = Some(arrow.loyalty()).filter(|&level| level > 0);
+    let loyalty = loyalty.map(|level| (DATA_LOYALTY, EntityValue::Byte(level)));
     flags
         .into_iter()
         .chain(stuck)
         .chain(color)
         .chain(foil)
+        .chain(loyalty)
         .collect()
+}
+
+/// `ID_FLAGS`: critical, and without physics.
+fn flags(arrow: &Arrow) -> i8 {
+    (i8::from(arrow.critical) * CRITICAL) | (i8::from(arrow.returning) * NO_PHYSICS)
 }
 
 /// Only the plain arrow tells a colour.
@@ -81,7 +89,7 @@ pub(super) fn changes(
     arrow: &Arrow,
     sent: &[(u8, EntityValue<'static>)],
 ) -> Vec<(u8, EntityValue<'static>)> {
-    let flags = i8::from(arrow.critical) * CRITICAL;
+    let flags = flags(arrow);
     let all = [
         (DATA_FLAGS, EntityValue::Byte(flags), EntityValue::Byte(0)),
         (
@@ -191,7 +199,7 @@ impl Game {
         }
         let player = &playing.player;
         let [x, y, z] = player.position;
-        let eyes = y + f64::from(posture::size(playing.body.pose).1);
+        let eyes = y + f64::from(playing.size().eye);
         let position = [x, eyes - f64::from(0.1_f32), z];
         let looks = [player.yaw, player.pitch];
         let moving = (playing.known_movement, player.on_ground);
@@ -235,7 +243,7 @@ impl Game {
                 id,
                 uuid: playing.uuid,
                 position,
-                bounds: Bounds::player(position, posture::size(playing.body.pose).0),
+                bounds: playing.size().bounds(position),
                 hittable: playing.player.game_mode != GameType::Spectator
                     && playing.player.health > 0.0,
                 player: true,
@@ -500,8 +508,8 @@ impl Game {
                 continue;
             }
             let [x, y, z] = player.position;
-            let half = f64::from(PLAYER_HALF_WIDTH);
-            let height = f64::from(posture::size(playing.body.pose).0);
+            let size = playing.size();
+            let (half, height) = (f64::from(size.width / 2.0), f64::from(size.height));
             // The box, widened by 1 block on the sides and half a block up and down.
             let area = Bounds {
                 min: [x - half - 1.0, y - 0.5, z - half - 1.0],
@@ -515,7 +523,9 @@ impl Game {
                 None,
                 |_, entity| {
                     matches!(entity, Entity::Arrow(arrow)
-                        if arrow.in_ground && arrow.shake <= 0 && meets(arrow.bounds(), area))
+                        if (arrow.in_ground || arrow.returning)
+                            && arrow.shake <= 0
+                            && meets(arrow.bounds(), area))
                 },
                 &mut found,
             );
@@ -535,6 +545,8 @@ impl Game {
             return;
         };
         let (pickup, mut stack) = (arrow.pickup, arrow.stack.clone());
+        // Its thrower alone passes over who may pick it up.
+        let thrower = arrow.owner.filter(|_| arrow.returning);
         // A trident is its thrower's for as long as they are there.
         let owner = arrow.owner.filter(|_| arrow.kind == EntityType::TRIDENT);
         let others = owner.is_some_and(|owner| {
@@ -552,12 +564,12 @@ impl Game {
             return;
         };
         let infinite = playing.player.abilities.instabuild;
+        let back = thrower == Some(playing.uuid);
         let selected = playing.player.selected_slot.into();
         let changed = match pickup {
-            Pickup::Disallowed => return,
-            Pickup::CreativeOnly if !infinite => return,
-            Pickup::CreativeOnly => Vec::new(),
-            Pickup::Allowed => {
+            Pickup::CreativeOnly if infinite => Vec::new(),
+            // What flies back goes to its thrower, whoever may pick it up (`tryPickup`).
+            _ if pickup == Pickup::Allowed || back => {
                 let inventory = playing.player.inventory_mut();
                 inventory.adopt(&mut stack);
                 match inventory.add(&mut stack, selected, infinite) {
@@ -565,6 +577,7 @@ impl Game {
                     None => return,
                 }
             }
+            _ => return,
         };
         playing.send_slots(&changed);
         let take = encoded(&Clientbound::TakeItemEntity(TakeItemEntity {
@@ -585,6 +598,7 @@ impl Game {
     }
 }
 
+mod loyalty;
 mod trident;
 
 #[cfg(test)]

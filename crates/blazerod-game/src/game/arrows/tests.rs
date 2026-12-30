@@ -1046,6 +1046,20 @@ fn an_instant_effect_of_no_duration_heals_no_creature() {
     assert!(game.entities.store.get::<Mob>(cow).unwrap().health < 10.0);
 }
 
+#[test]
+fn an_arrow_meets_the_head_of_a_large_player() {
+    for (scale, hurt) in [("1", false), ("2", true)] {
+        let (mut game, id, other) = duel(GameType::Survival);
+        game.run_console(&format!("attribute p2 scale base set {scale}"), true);
+        game.players.get_mut(&other).unwrap().player.position = [0.5, FLOOR - 2.0, 5.5];
+        shoot(&mut game, id, 25);
+        run(&mut game, 3);
+        // One which met nobody is well past them, still flying.
+        let past = |arrow: &Arrow| arrow.position[2] > 6.0 && arrow.velocity[2] > 0.0;
+        assert_eq!(!game.arrows().iter().any(past), hurt, "{scale}");
+    }
+}
+
 /// A trident in hand, drawn for `ticks`.
 fn trident(mode: GameType, ticks: usize) -> (Game, i32, i32) {
     let (mut game, id, other) = duel(GameType::Survival);
@@ -1485,11 +1499,248 @@ fn whoever_sees_a_new_enchanted_trident_is_told_twice_that_it_glints() {
         })
         .collect();
     assert_eq!(told.len(), 2);
-    // The level of Loyalty is not: the client would act on it.
-    let loyalty = |data: &SetEntityData| data.values.iter().any(|one| one.0 == 11);
+    // With its level of Loyalty.
+    let loyalty = |data: &SetEntityData| data.values.contains(&(11, EntityValue::Byte(3)));
     assert!(
-        !told
-            .iter()
-            .any(|packet| matches!(packet, Clientbound::SetEntityData(data) if loyalty(data)))
+        told.iter()
+            .all(|packet| matches!(packet, Clientbound::SetEntityData(data) if loyalty(data)))
     );
+}
+
+/// A trident with `level` of Loyalty in the hand of a survival player, thrown at the floor before
+/// their feet.
+fn thrown_down(level: i32) -> (Game, i32) {
+    let (mut game, id) = archer(GameType::Survival, 0, 60.0);
+    let mut levels = Compound::new();
+    levels.insert("minecraft:loyalty", Tag::Int(level));
+    let mut components = Compound::new();
+    components.insert("minecraft:enchantments", Tag::Compound(levels));
+    hold(&mut game, id, 0, "minecraft:trident", Some(components));
+    draw(&mut game, id);
+    run(&mut game, 10);
+    let_go(&mut game, id);
+    assert!(in_hand(&mut game, id).is_none());
+    packets(&mut game, id);
+    (game, id)
+}
+
+#[test]
+fn loyalty_brings_a_trident_back_to_the_hand() {
+    let (mut game, id) = thrown_down(1);
+    let (mut flags, mut sounds) = (0, 0);
+    let sound = i32::from(SoundEvent::ITEM_TRIDENT_RETURN.id());
+    for _ in 0..100 {
+        run(&mut game, 1);
+        for packet in packets(&mut game, id) {
+            match packet {
+                Clientbound::SetEntityData(data) => {
+                    flags += usize::from(data.values.contains(&(8, EntityValue::Byte(2))));
+                }
+                Clientbound::Sound(heard) if heard.sound.registered().unwrap() == sound => {
+                    assert_eq!(heard.volume, 10.0);
+                    sounds += 1;
+                }
+                _ => {}
+            }
+        }
+    }
+    assert!(game.arrows().is_empty());
+    let back = in_hand(&mut game, id).unwrap();
+    assert_eq!(
+        (back.kind.item, back.durability()),
+        (Item::TRIDENT, Some((1, 250)))
+    );
+    assert_eq!((flags, sounds), (1, 1));
+
+    // Without Loyalty it stays in the floor.
+    let (mut game, id) = thrown_down(0);
+    // Out of reach of where it lands.
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, -30.0];
+    run(&mut game, 100);
+    assert!(in_hand(&mut game, id).is_none());
+    assert!(game.arrows().iter().next().unwrap().in_ground);
+}
+
+/// The stronger, the sooner.
+#[test]
+fn more_loyalty_brings_it_back_sooner() {
+    let ticks = |level| {
+        let (mut game, id) = thrown_down(level);
+        run(&mut game, 5);
+        // Far off, so that the way takes a while.
+        game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, -30.0];
+        let mut ticks = 0;
+        while game.arrows().iter().any(|arrow| arrow.position[2] > -20.0) {
+            run(&mut game, 1);
+            ticks += 1;
+            assert!(ticks < 500);
+        }
+        ticks
+    };
+    assert!(ticks(3) < ticks(1));
+}
+
+/// Who cannot take it gets an item where it was; while nobody is there it waits.
+#[test]
+fn a_loyal_trident_falls_for_the_dead_and_spectators_and_waits_for_the_absent() {
+    for dead in [true, false] {
+        let (mut game, id) = thrown_down(1);
+        let player = &mut game.players.get_mut(&id).unwrap().player;
+        match dead {
+            true => player.health = 0.0,
+            false => player.game_mode = GameType::Spectator,
+        }
+        player.position = [0.5, FLOOR, -30.0];
+        // Before the dead are taken away, and their chunks with them.
+        run(&mut game, 15);
+        assert!(game.arrows().is_empty());
+        let item = game.items().iter().next().unwrap();
+        assert_eq!(item.stack.kind.item, Item::TRIDENT);
+    }
+    let (mut game, id) = thrown_down(1);
+    run(&mut game, 1);
+    // Out of reach: what nobody's owner is there for is anybody's.
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, -30.0];
+    let arrow = game.arrows().iter().next().unwrap().id;
+    game.entities.store.get_mut::<Arrow>(arrow).unwrap().owner = Some(123_456);
+    run(&mut game, 100);
+    assert!(game.arrows().iter().next().unwrap().in_ground);
+}
+
+/// One tick of the way back, through whatever is in it, by the numbers of the game.
+#[test]
+fn a_returning_trident_is_lifted_and_pulled_through_walls() {
+    let (mut game, id) = thrown_down(3);
+    run(&mut game, 1);
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 0.5];
+    let from = [0.5, FLOOR + 4.0, 10.5];
+    place(&mut game, from, [0.2, 0.0, 0.0]);
+    let arrow = game.arrows().iter().next().unwrap().id;
+    game.entities.store.get_mut::<Arrow>(arrow).unwrap().dealt = true;
+    // A block where it is: without physics it does not care.
+    let cell = [0, FLOOR as i32 + 4, 10];
+    let stone = blazerod_data::Block::STONE.default_state();
+    game.chunks
+        .change_block(cell, stone, crate::world_change::UPDATE_ALL);
+    run(&mut game, 1);
+    let way = [0.0, f64::from(1.62_f32) - 4.0, -10.0];
+    let length = f64::hypot(way[1], way[2]);
+    let pull = 0.05 * 3.0 / length;
+    let speed = [0.2 * 0.95, way[1] * pull, way[2] * pull];
+    let one = game.arrows().iter().next().unwrap();
+    let at = [
+        from[0] + speed[0],
+        from[1] + way[1] * 0.015 * 3.0 + speed[1],
+        from[2] + speed[2],
+    ];
+    for a in 0..3 {
+        assert!(
+            (one.position[a] - at[a]).abs() < 1.0e-9,
+            "{:?} {at:?}",
+            one.position
+        );
+        let left = speed[a] * f64::from(0.99_f32);
+        assert!(
+            (one.velocity[a] - left).abs() < 1.0e-9,
+            "{:?}",
+            one.velocity
+        );
+    }
+    assert!(one.returning && one.pitch < 0.0 && !one.removed);
+    // Its yaw turns away from where it goes, a fifth of the way at a time.
+    assert!(one.yaw.abs() > 1.0, "{}", one.yaw);
+}
+
+/// Water slows it a hundredth a tick.
+#[test]
+fn water_slows_a_returning_trident_and_its_owner_takes_it_in_flight() {
+    let (mut game, id) = thrown_down(1);
+    run(&mut game, 1);
+    let owner = &mut game.players.get_mut(&id).unwrap().player;
+    owner.position = [0.5, FLOOR, -30.0];
+    place(&mut game, [0.5, FLOOR + 4.0, 10.5], [0.0; 3]);
+    let arrow = game.arrows().iter().next().unwrap().id;
+    let one = game.entities.store.get_mut::<Arrow>(arrow).unwrap();
+    (one.dealt, one.in_water, one.velocity) = (true, true, [1.0, 0.0, 0.0]);
+    run(&mut game, 1);
+    let one = game.arrows().iter().next().unwrap();
+    // The pull is along -z: across, it keeps 0.95, then the water takes its part.
+    let left = 0.95 * f64::from(0.99_f32);
+    assert!(
+        (one.velocity[0] - left).abs() < 1.0e-9,
+        "{}",
+        one.velocity[0]
+    );
+
+    // Met on its way, in the air, it is taken.
+    let at = one.position;
+    game.players.get_mut(&id).unwrap().player.position = [at[0], at[1] - 1.0, at[2]];
+    // Done shaking from the floor.
+    game.entities.store.get_mut::<Arrow>(arrow).unwrap().shake = 0;
+    run(&mut game, 1);
+    assert!(game.arrows().is_empty());
+    assert!(in_hand(&mut game, id).is_some());
+}
+
+/// Out of a block it starts back on the tick after its fifth there, and is told at the pace of a
+/// trident, not on every tick.
+#[test]
+fn a_loyal_trident_starts_back_in_time_and_is_told_now_and_then() {
+    let (mut game, id) = thrown_down(1);
+    let mut lain = 0;
+    loop {
+        let arrow = game.arrows().iter().next().unwrap();
+        if arrow.returning {
+            break;
+        }
+        lain = arrow.ground_time;
+        run(&mut game, 1);
+    }
+    assert_eq!(lain, 5);
+
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, -30.0];
+    packets(&mut game, id);
+    let mut telling = 0;
+    for _ in 0..40 {
+        run(&mut game, 1);
+        telling += usize::from(packets(&mut game, id).iter().any(|packet| {
+            matches!(
+                packet,
+                Clientbound::SetEntityMotion(_) | Clientbound::EntityPositionSync(_)
+            )
+        }));
+    }
+    assert!(game.arrows().iter().next().unwrap().returning);
+    assert!(telling <= 3, "{telling}");
+}
+
+/// What nobody may pick up, or only in creative, still comes back to its thrower's inventory.
+#[test]
+fn any_returning_trident_goes_to_its_thrower() {
+    for pickup in [Pickup::Disallowed, Pickup::CreativeOnly] {
+        let (mut game, id) = thrown_down(1);
+        let arrow = game.arrows().iter().next().unwrap().id;
+        game.entities.store.get_mut::<Arrow>(arrow).unwrap().pickup = pickup;
+        run(&mut game, 100);
+        assert!(game.arrows().is_empty(), "{pickup:?}");
+        assert!(in_hand(&mut game, id).is_some(), "{pickup:?}");
+    }
+}
+
+/// With the thrower gone, another takes only what anybody may.
+#[test]
+fn a_returning_trident_left_behind_keeps_its_pickup_rule_for_others() {
+    for pickup in [Pickup::Disallowed, Pickup::CreativeOnly] {
+        let (mut game, id) = thrown_down(1);
+        run(&mut game, 1);
+        let arrow = game.arrows().iter().next().unwrap().id;
+        let one = game.entities.store.get_mut::<Arrow>(arrow).unwrap();
+        (one.pickup, one.returning, one.shake) = (pickup, true, 0);
+        one.owner = Some(123_456);
+        let at = one.position;
+        game.players.get_mut(&id).unwrap().player.position = [at[0], at[1], at[2]];
+        game.pick_up_arrows();
+        assert_eq!(game.arrows().len(), 1, "{pickup:?}");
+        assert!(in_hand(&mut game, id).is_none(), "{pickup:?}");
+    }
 }

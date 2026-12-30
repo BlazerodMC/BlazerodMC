@@ -32,7 +32,7 @@ pub(crate) struct Kin {
 
 impl Kin {
     fn of(mob: &Mob) -> Self {
-        let [width, height, _] = mob.species.size[usize::from(mob.baby())];
+        let [width, height, _] = mob.dimensions();
         Self {
             id: mob.id,
             position: mob.position,

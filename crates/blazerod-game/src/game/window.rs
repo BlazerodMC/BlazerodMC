@@ -83,6 +83,8 @@ enum Open {
     Anvil(BlockPos),
     Enchanting(BlockPos),
     Cartography(BlockPos),
+    /// The ender chest looked into: what is shown is the player's own.
+    Ender(BlockPos),
     /// The containers shown, the right half of a double chest first, and their block.
     Container {
         first: BlockPos,
@@ -103,6 +105,7 @@ impl Open {
             Self::Anvil(pos) => (Block::ANVIL, [Some(pos), None]),
             Self::Enchanting(pos) => (Block::ENCHANTING_TABLE, [Some(pos), None]),
             Self::Cartography(pos) => (Block::CARTOGRAPHY_TABLE, [Some(pos), None]),
+            Self::Ender(pos) => (Block::ENDER_CHEST, [Some(pos), None]),
             Self::Container {
                 first,
                 second,
@@ -470,6 +473,23 @@ impl Game {
         self.share_containers(open, &held);
     }
 
+    /// `useWithoutItem` of an ender chest: nothing under a block which conducts redstone, and
+    /// nothing for a spectator, its block entity being no menu.
+    pub(super) fn open_ender_chest(&mut self, id: i32, pos: BlockPos) {
+        let above = self.chunks.block_state(pos.x, pos.y + 1, pos.z);
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
+        if above.is_some_and(BlockState::redstone_conductor)
+            || playing.player.game_mode == GameType::Spectator
+        {
+            return;
+        }
+        let mut held = playing.player.inventory().ender;
+        let title = Text::translatable("container.enderchest");
+        self.open_menu(id, CHEST_MENU, &title, Open::Ender(pos), &mut held);
+    }
+
     /// `ServerPlayer.openMenu`, `held` being what the containers shown hold.
     fn open_menu(&mut self, id: i32, menu: i32, title: &Text, open: Open, held: &mut [Slot]) {
         let Some(playing) = self.players.get_mut(&id) else {
@@ -508,6 +528,7 @@ impl Game {
             Open::Cartography(_) => inventory.open_bench(selected, Bench::Cartography),
             Open::Anvil(_) => inventory.open_bench(selected, Bench::Anvil(Default::default())),
             Open::Enchanting(_) => inventory.open_bench(selected, table),
+            Open::Ender(_) => inventory.open_container(selected, held),
             Open::Container { block, .. } => {
                 let left = inventory.open_container(selected, held);
                 inventory.furnace = FurnaceKind::of(block);
@@ -548,6 +569,7 @@ impl Game {
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
+        // An ender chest changes by the clicks of its player alone: nothing to read again.
         let Some(open @ Open::Container { .. }) = playing.window.open else {
             return;
         };
@@ -569,10 +591,15 @@ impl Game {
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
-        let Some(open @ Open::Container { .. }) = playing.window.open else {
+        let Some(open @ (Open::Container { .. } | Open::Ender(_))) = playing.window.open else {
             return;
         };
         if !playing.window_valid(&self.chunks) {
+            return;
+        }
+        if let Open::Ender(_) = open {
+            let inventory = playing.player.inventory_mut();
+            inventory.ender = inventory.container_slots().to_vec();
             return;
         }
         let held = playing.player.inventory_mut().container_slots().to_vec();
@@ -685,6 +712,8 @@ mod cartography_tests;
 mod container_tests;
 #[cfg(test)]
 mod enchanting_tests;
+#[cfg(test)]
+mod ender_tests;
 #[cfg(test)]
 mod grindstone_tests;
 #[cfg(test)]

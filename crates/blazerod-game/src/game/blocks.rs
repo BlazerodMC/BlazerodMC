@@ -13,12 +13,13 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::place::BLOCKS_SOURCE;
 use super::plates::Weighing;
-use super::{Game, Out, encoded};
+use super::{Game, Out, Playing, encoded};
 use crate::block_entity;
 use crate::chunk_levels::BLOCK_TICKING_LEVEL;
 use crate::chunk_packet::encode_light_update;
 use crate::collision::BlockView;
 use crate::container;
+use crate::post_processing::{MARKS_A_TICK, distance_to_nearest};
 
 /// `LevelEvent.PARTICLES_DESTROY_BLOCK`, its data being the destroyed state.
 const DESTROY_PARTICLES: i32 = 2001;
@@ -33,6 +34,19 @@ fn packed(x: i32, y: i32, z: i32) -> i64 {
 }
 
 impl Game {
+    /// The chunks which have just come to tick blocks get what generation left to them.
+    pub(super) fn post_process_chunks(&mut self) {
+        let tickets = &self.tickets;
+        let full = |at| tickets.levels(at).loading <= BLOCK_TICKING_LEVEL;
+        let near: Vec<ChunkPos> = self.players.values().map(Playing::chunk_pos).collect();
+        let distance = |at| distance_to_nearest(&near, at);
+        let marks = self
+            .chunks
+            .take_post_processing(full, distance, MARKS_A_TICK);
+        // What it makes heard is told with the fluid ticks.
+        self.chunks.post_process(&marks, &mut self.loot.level);
+    }
+
     /// `blockTicks.tick` in `ServerLevel.tick`: the due ticks of the chunks which tick blocks.
     pub(super) fn tick_blocks(&mut self) {
         let tickets = &self.tickets;
@@ -49,7 +63,7 @@ impl Game {
                 continue;
             }
             // Barrels and chests count who looks into them.
-            if container::kind(tick.kind).is_some() {
+            if tick.kind == Block::ENDER_CHEST || container::kind(tick.kind).is_some() {
                 let [x, y, z] = tick.pos;
                 let there = self.chunks.block_state(x, y, z);
                 if there.is_some_and(|state| state.block() == tick.kind) {
@@ -73,6 +87,9 @@ impl Game {
             if let Some(sound) = self.chunks.tick_block(at, tick) {
                 let at = tick.pos.map(|c| f64::from(c) + 0.5);
                 self.play_sound(None, at, sound, BLOCKS_SOURCE, 1.0, 1.0);
+            }
+            if let Some((pos, state)) = self.chunks.fallen.take() {
+                self.spawn_falling(pos, state);
             }
         }
     }
@@ -158,9 +175,10 @@ impl Game {
             };
             let pos = ChunkPos { x, z };
             // `broadcastBlockEntity`, after the blocks.
-            let entities = changes
-                .iter()
-                .filter_map(|&(at, _)| self.sign_data(at).or_else(|| self.banner_data(at)));
+            let entities = changes.iter().filter_map(|&(at, _)| {
+                let data = self.sign_data(at).or_else(|| self.banner_data(at));
+                data.or_else(|| self.campfire_data(at))
+            });
             let entities: Vec<_> = entities.collect();
             for out in std::iter::once(out).chain(entities) {
                 for playing in self.players.values_mut() {
