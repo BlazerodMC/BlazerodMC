@@ -277,6 +277,8 @@ impl Player {
         self.safe_fall_distance = self.value(const { index_of("minecraft:safe_fall_distance") });
         self.fall_damage_multiplier =
             self.value(const { index_of("minecraft:fall_damage_multiplier") });
+        self.oxygen_bonus = self.value(const { index_of("minecraft:oxygen_bonus") });
+        self.burning_time = self.value(const { index_of("minecraft:burning_time") });
         self.health = self.health.min(self.max_health);
         self.absorption = self.absorption.min(self.max_absorption);
     }
