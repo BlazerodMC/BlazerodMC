@@ -265,7 +265,7 @@ fn an_anvil_is_heard_as_it_lands_and_as_it_breaks() {
     let (mut game, id) = world(GameType::Spectator, &[]);
     set(&mut game, [2, Y, 0], Block::TORCH);
     let y = Y + 3;
-    let mut heard = |game: &mut Game, x: i32, data: &str| {
+    let heard = |game: &mut Game, x: i32, data: &str| {
         packets(game, id);
         let line = format!("summon falling_block {x}.5 {y} 0.5 {{{data}}}");
         game.run_console(&line, true);
