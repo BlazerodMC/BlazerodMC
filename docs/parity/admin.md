@@ -284,7 +284,7 @@
 | ADM-0280 | `/schedule` command | reports/commands.json | #255 | todo | | |
 | ADM-0281 | `/scoreboard` command | reports/commands.json | #255 | todo | | |
 | ADM-0282 | `/seed` command | reports/commands.json | #255 | done | #638 | `game::commands::tests::the_seed_can_be_copied_and_hardcore_stays_hard`, `game::commands::tests::the_packets_are_those_of_vanilla` |
-| ADM-0283 | `/setblock` command | reports/commands.json | #255 | todo | | |
+| ADM-0283 | `/setblock` command | reports/commands.json | #255 | wip | | `game::commands::setblock::tests::a_block_is_written_where_it_was_asked_for`, `game::commands::setblock::tests::a_block_takes_its_shape_from_those_around_and_keeps_what_was_given`, `command::block::tests::blocks_are_read_and_completed_as_vanilla_does` (lacks: the data of a block entity, in braces, is refused) |
 | ADM-0284 | `/setidletimeout` command | reports/commands.json | #255 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0285 | `/setworldspawn` command | reports/commands.json | #255 | todo | | |
 | ADM-0286 | `/spawnpoint` command | reports/commands.json | #255 | todo | | |
@@ -458,7 +458,7 @@
 | ADM-0454 | Schedule: zero time and macro function refused, replace or append, persisted | server/commands/ScheduleCommand.java schedule | #250 | todo | | |
 | ADM-0455 | Scoreboard: commands that change nothing refused (display slot, trigger already enabled) | server/commands/ScoreboardCommand.java setDisplaySlot | #250 | todo | | |
 | ADM-0456 | Serverpack: push and pop of resource packs to all connections, id derived from the URL | server/commands/ServerPackCommand.java pushPack | #250 | todo | | |
-| ADM-0457 | Setblock: replace, keep, destroy, strict modes | server/commands/SetBlockCommand.java setBlock | #250 | todo | | |
+| ADM-0457 | Setblock: replace, keep, destroy, strict modes | server/commands/SetBlockCommand.java setBlock | #250 | done | | `game::commands::setblock::tests::keep_writes_only_into_air`, `game::commands::setblock::tests::replace_loses_what_a_container_held_and_destroy_lets_it_out`, `game::commands::setblock::tests::destroy_shows_the_block_breaking_and_leaves_its_fluid`, `game::commands::setblock::tests::a_strict_write_does_nothing_about_being_there`, `game::commands::setblock::tests::a_block_without_support_goes_with_its_drops_unless_the_write_is_strict`, `game::commands::setblock::tests::a_write_tells_the_neighbours_unless_it_is_strict` |
 | ADM-0458 | Spawnpoint: normalized angle, forced respawn point | server/commands/SetSpawnCommand.java setSpawn | #250 | todo | | |
 | ADM-0459 | Spreadplayers: iterative spreading (10000 max), max height, safe ground, teams grouped | server/commands/SpreadPlayersCommand.java spreadPositions | #250 | todo | | |
 | ADM-0460 | Summon: invalid position, hostile in peaceful and duplicate UUID refused | server/commands/SummonCommand.java createEntity | #251 | todo | | |
