@@ -188,6 +188,8 @@ pub struct Mob {
     pub(crate) walk: walk::Walker,
     /// `noActionTime`: ticks with no player near, after which it strolls no more.
     idle: u32,
+    /// `getSkyDarken`, as of this tick.
+    pub(crate) darken: u8,
     /// Ticks lived.
     pub(crate) ticks: u32,
     /// What players are told of it has changed.
@@ -327,6 +329,7 @@ impl Mob {
             control: control::Control::default(),
             walk: walk::Walker::default(),
             idle: 0,
+            darken: 0,
             player_memory: 0,
             ticks: 0,
             dirty: false,

@@ -123,7 +123,7 @@
 | IA-0119 | Raiders join the raid and recruit the others | world/entity/ai/goal/PathfindToRaidGoal.java tick | #159 | todo | | |
 | IA-0120 | MoveControl: max rotation 90°/tick, jump if step higher than step_height or low obstacle | world/entity/ai/control/MoveControl.java tick | #158 | done | | `mob::walk::tests::a_cow_jumps_up_a_step_on_its_way` |
 | IA-0121 | MoveControl: sideways movement (strafe) cancelled if the targeted cell is not walkable | world/entity/ai/control/MoveControl.java tick | #158 | todo | | |
-| IA-0122 | LookControl: max rotation speeds, pitch reset, clamping of the head to the body while navigating | world/entity/ai/control/StandardLookControl.java tick | #158 | todo | | |
+| IA-0122 | LookControl: max rotation speeds, pitch reset, clamping of the head to the body while navigating | world/entity/ai/control/StandardLookControl.java tick | #158 | wip | | |
 | IA-0123 | Body rotation: follows the head beyond 75°, realigns after 10 ticks of stable head | world/entity/ai/control/BodyRotationControl.java clientTick | #157 | todo | | |
 | IA-0124 | JumpControl: jump impulse applied once per request | world/entity/ai/control/JumpControl.java tick | #157 | todo | | |
 | IA-0125 | Flight control (flying speed, gravity off, hovering) | world/entity/ai/control/FlyingMoveControl.java tick | #157 | todo | | |

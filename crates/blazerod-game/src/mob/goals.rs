@@ -52,7 +52,7 @@ pub(crate) struct Ai {
     /// The player looked at.
     look_at: Option<i32>,
     /// The ticks left of the goal which looks.
-    look_time: i32,
+    pub(super) look_time: i32,
     /// Where `LookAround` looks, from the creature.
     toward: [f64; 2],
     /// Where `Stroll` goes.

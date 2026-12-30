@@ -4,7 +4,7 @@ use blazerod_data::{Block, BlockState, properties};
 
 use super::*;
 
-mod vectors;
+pub(in crate::mob) mod vectors;
 
 #[derive(Default)]
 struct World(HashMap<[i32; 3], BlockState>);

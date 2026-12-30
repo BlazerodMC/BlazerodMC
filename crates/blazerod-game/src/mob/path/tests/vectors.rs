@@ -9,10 +9,10 @@ use blazerod_data::{Block, BlockState, properties};
 use super::super::*;
 use super::World;
 
-struct Draw(u64);
+pub(in crate::mob) struct Draw(u64);
 
 impl Draw {
-    fn next(&mut self, bound: u64) -> i32 {
+    pub(in crate::mob) fn next(&mut self, bound: u64) -> i32 {
         self.0 = self
             .0
             .wrapping_mul(6_364_136_223_846_793_005)
@@ -21,7 +21,11 @@ impl Draw {
     }
 }
 
-fn put(blocks: &mut HashMap<[i32; 3], BlockState>, [x, y, z]: [i32; 3], what: i32) {
+pub(in crate::mob) fn put(
+    blocks: &mut HashMap<[i32; 3], BlockState>,
+    [x, y, z]: [i32; 3],
+    what: i32,
+) {
     let block = match what {
         0 => Block::AIR,
         1 => Block::STONE,
@@ -67,8 +71,17 @@ fn put(blocks: &mut HashMap<[i32; 3], BlockState>, [x, y, z]: [i32; 3], what: i3
     }
 }
 
-/// The ground of case `i`, where the walker is, and the way it then finds.
-fn way(i: u64) -> String {
+/// The ground of case `i`.
+pub(in crate::mob) struct Ground {
+    pub(in crate::mob) blocks: HashMap<[i32; 3], BlockState>,
+    pub(in crate::mob) at: [f64; 3],
+    pub(in crate::mob) on_ground: bool,
+    pub(in crate::mob) target: [i32; 3],
+    /// Where the draws are, to draw more on the same ground.
+    pub(in crate::mob) draw: Draw,
+}
+
+pub(in crate::mob) fn ground(i: u64) -> Ground {
     let mut draw = Draw(i);
     let mut blocks = HashMap::new();
     for x in -12..=12 {
@@ -148,10 +161,28 @@ fn way(i: u64) -> String {
         let y = 3 + draw.next(8);
         [x, y, draw.next(9) - 4]
     };
+    let at = [px, py, pz];
+    Ground {
+        blocks,
+        at,
+        on_ground,
+        target,
+        draw,
+    }
+}
+
+/// Where the walker is, and the way it then finds.
+fn way(i: u64) -> String {
+    let Ground {
+        blocks,
+        at,
+        on_ground,
+        target,
+        ..
+    } = ground(i);
     let [width, height]: [f32; 2] = if i % 3 == 2 { [0.45, 0.7] } else { [0.9, 1.4] };
     let size = [f64::from(width / 2.0), f64::from(height)];
     let world = World(blocks);
-    let at = [px, py, pz];
     let cell = at.map(|v| v.floor() as i32);
     let afloat = world
         .block_state(cell[0], cell[1], cell[2])

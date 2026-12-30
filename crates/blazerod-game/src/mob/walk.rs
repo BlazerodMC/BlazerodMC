@@ -7,6 +7,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::goals::Seen;
 use super::{Mob, path, tagged};
+use crate::block::{is_water_at, light_now};
 use crate::body::{cell, state_at};
 use crate::collision::{BlockView, Bounds, Collider, Mover};
 
@@ -25,6 +26,7 @@ pub(crate) struct Walker {
     checked_at: [f64; 3],
     /// The node walked to, how long the way has been waited on, and for how long at most.
     node: [i32; 3],
+    timed: u32,
     waited: f64,
     limit: f64,
     /// `MoveControl`: where to go this tick, and whether a jump is going on.
@@ -95,7 +97,13 @@ impl Mob {
                     at[1] += 1;
                 }
             }
-            if path::kind_at(seen.world, at).malus() != 0.0 {
+            // `LandRandomPos` takes no water, even one which costs nothing.
+            if land && is_water_at(state_at(seen.world, at)) {
+                continue;
+            }
+            // A rail costs nothing here: only a way refuses one.
+            let kind = path::kind_at(seen.world, at);
+            if kind != path::Kind::Rail && kind.malus() != 0.0 {
                 continue;
             }
             // `Animal.getWalkTargetValue`: grass, then light.
@@ -103,7 +111,7 @@ impl Mob {
             let worth = if state_at(seen.world, [x, y - 1, z]).block() == Block::GRASS_BLOCK {
                 10.0
             } else {
-                let light = f32::from(seen.world.brightness(x, y, z)) / 15.0;
+                let light = f32::from(light_now(seen.world, at, self.darken)) / 15.0;
                 light / (4.0 - 3.0 * light) - 0.5
             };
             if worth > most {
@@ -141,16 +149,35 @@ impl Mob {
         let afloat = seen.fluids.0 > 0.0;
         let start = path::start(world, min_y, size, self.position, self.on_ground, afloat);
         let (way, _) = path::find(world, collider, min_y, size, start, target);
+        let from = self.surface(world, seen.fluids.0);
         let walk = &mut self.walk;
         if walk.way != way {
             walk.way = way;
             walk.next = 0;
             walk.checked = walk.ticks;
-            walk.checked_at = self.body.position;
+            walk.checked_at = from;
         }
         // `resetTimeout`, for every way found.
         (walk.node, walk.waited, walk.limit) = ([0; 3], 0.0, 0.0);
         walk.modifier = modifier;
+    }
+
+    /// `getTempMobPos`: the feet, at the height a way is followed from: swimming, the surface,
+    /// unless it is too far up; else the nearest whole height.
+    fn surface(&self, world: &impl BlockView, water: f64) -> [f64; 3] {
+        let [x, y, z] = self.position;
+        if water <= 0.0 {
+            return [x, (y + 0.5).floor(), z];
+        }
+        let [cx, feet, cz] = cell(self.position);
+        let mut top = feet;
+        while wet(world, [cx, top, cz]) {
+            top += 1;
+            if top - feet > 16 {
+                return [x, f64::from(feet), z];
+            }
+        }
+        [x, f64::from(top), z]
     }
 
     /// `PathNavigation.tick`.
@@ -159,24 +186,13 @@ impl Mob {
         if self.walk.done() {
             return;
         }
-        let [x, mut y, z] = self.position;
         let afloat = seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0;
-        // `getSurfaceY`: swimming, the surface; else the nearest floor.
-        if seen.fluids.0 > 0.0 {
-            let [cx, mut top, cz] = cell(self.position);
-            while wet(seen.world, [cx, top, cz]) && f64::from(top) < y + 16.0 {
-                top += 1;
-            }
-            y = f64::from(top);
-        } else {
-            y = (y + 0.5).floor();
-        }
-        let at = [x, y, z];
+        let at = self.surface(seen.world, seen.fluids.0);
         let node = self.walk.way[self.walk.next];
         if self.on_ground || afloat {
             self.follow(seen.world, at, node);
         } else {
-            let above = self.position[1] > f64::from(node[1]);
+            let above = at[1] > f64::from(node[1]);
             let over = cell(self.position);
             if above && over[0] == node[0] && over[2] == node[2] {
                 self.walk.next += 1;
@@ -238,8 +254,11 @@ impl Mob {
         let Some(&node) = walk.way.get(walk.next) else {
             return;
         };
+        // The ticks since the last look count too, those in the air among them.
+        let since = walk.ticks.wrapping_sub(walk.timed);
+        walk.timed = walk.ticks;
         if node == walk.node {
-            walk.waited += 1.0;
+            walk.waited += f64::from(since);
         } else {
             walk.node = node;
             let far = squared(at, centre(node)).sqrt();

@@ -627,4 +627,4 @@ pub(crate) fn find(
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

@@ -3,6 +3,8 @@ use std::collections::HashMap;
 use blazerod_data::{Block, BlockState};
 
 use super::*;
+
+mod spots;
 use crate::experience_orb::Follower;
 use crate::mob::COW;
 
@@ -497,4 +499,137 @@ fn a_node_reached_starts_the_watch_on_progress_again() {
     mob.follow(&World::default(), mob.position, [0, 0, 0]);
     assert_eq!((mob.walk.next, mob.walk.checked), (1, 101));
     assert!(!mob.walk.done());
+}
+
+/// In the air a node is left once the height, rounded to the nearest block, is above it.
+#[test]
+fn a_cow_in_the_air_leaves_a_node_from_half_a_block_up() {
+    let floor = world(Block::STONE);
+    for (y, next) in [(0.3, 0), (0.6, 1)] {
+        let mut mob = cow();
+        mob.body.position[1] = y;
+        mob.on_ground = false;
+        mob.walk.way = vec![[0, 0, 0], [1, 0, 0]];
+        mob.navigate(&dry(&floor));
+        assert_eq!(mob.walk.next, next, "{y}");
+    }
+}
+
+#[test]
+fn swimming_far_under_the_surface_the_feet_are_followed_from() {
+    let mut pool = world(Block::STONE);
+    for y in 0..40 {
+        pool.0.insert([0, y, 0], Block::WATER.default_state());
+    }
+    let mut mob = cow();
+    for (y, from) in [(30.5, 40.0), (2.5, 2.0)] {
+        mob.body.position[1] = y;
+        assert_eq!(mob.surface(&pool, 1.0)[1], from);
+    }
+}
+
+/// The ticks between two looks at the same node are waited ones too.
+#[test]
+fn the_ticks_in_the_air_count_for_the_node() {
+    let mut mob = cow();
+    let node = [0, 2, 0];
+    (mob.walk.way, mob.walk.speed) = (vec![node], 2.0);
+    mob.walk.ticks = 1;
+    mob.follow(&World::default(), mob.position, node);
+    mob.walk.ticks = 90;
+    mob.follow(&World::default(), mob.position, node);
+    assert!(mob.walk.done());
+}
+
+#[test]
+fn a_cow_in_water_looks_farther_for_a_bank() {
+    let floor = world(Block::STONE);
+    let mut mob = cow();
+    let seen = Seen {
+        fluids: (1.0, 0.0),
+        ..dry(&floor)
+    };
+    let far = (0..200)
+        .filter_map(|_| mob.wander(&seen))
+        .map(|spot| (spot[0] - 0.5).abs().max((spot[2] - 0.5).abs()))
+        .fold(0.0, f64::max);
+    assert_eq!(far, 15.0);
+}
+
+#[test]
+fn a_cow_in_lava_looks_for_a_way() {
+    let floor = world(Block::STONE);
+    let mut mob = cow();
+    mob.on_ground = false;
+    let seen = Seen {
+        fluids: (0.0, 1.0),
+        ..dry(&floor)
+    };
+    mob.walk_to(&seen, &mut Collider::default(), [4.5, 0.0, 0.5], 1.0);
+    assert!(!mob.walk.done());
+}
+
+/// Under a wall which leaves one block free: a calf goes, a cow does not.
+#[test]
+fn a_calf_finds_its_way_under_what_stops_a_cow() {
+    let mut walled = world(Block::STONE);
+    for z in -24..=24 {
+        for y in 1..4 {
+            walled.0.insert([3, y, z], Block::STONE.default_state());
+        }
+    }
+    for (age, through) in [(-24_000, true), (0, false)] {
+        let mut mob = cow();
+        (mob.age, mob.on_ground) = (age, true);
+        mob.walk_to(
+            &dry(&walled),
+            &mut Collider::default(),
+            [6.5, 0.0, 0.5],
+            1.0,
+        );
+        let end = mob.walk.way.last().unwrap()[0];
+        assert_eq!(end > 3, through, "{age} {end}");
+    }
+}
+
+/// What the legs do about a spot `to` of a cow at the middle of `floor`.
+fn steered(floor: &World, to: [f64; 3]) -> Mob {
+    let mut mob = cow();
+    mob.walk.modifier = 1.0;
+    mob.walk.wanted = Some(to);
+    mob.steer(floor, false);
+    mob
+}
+
+#[test]
+fn a_step_is_jumped_only_from_within_a_block_of_it() {
+    let floor = world(Block::STONE);
+    assert!(steered(&floor, [1.0, 1.0, 0.5]).control.jump);
+    assert!(!steered(&floor, [3.5, 1.0, 0.5]).control.jump);
+}
+
+#[test]
+fn a_door_stood_in_is_not_jumped_out_of() {
+    let mut floor = world(Block::STONE);
+    floor.0.insert([0, 0, 0], Block::OAK_DOOR.default_state());
+    assert!(!steered(&floor, [5.5, 0.0, 0.5]).control.jump);
+}
+
+#[test]
+fn a_cow_already_there_stands() {
+    let mob = steered(&world(Block::STONE), [0.5, 0.0, 0.5]);
+    assert_eq!((mob.walk.forward, mob.yaw), (0.0, 0.0));
+}
+
+/// At the speed of a stroll, a cow which made less than a block in five seconds gives up.
+#[test]
+fn five_seconds_of_less_than_a_block_give_the_way_up() {
+    for (moved, done) in [(0.5, true), (1.5, false)] {
+        let mut mob = cow();
+        (mob.walk.way, mob.walk.speed, mob.walk.ticks) = (vec![[9, 0, 0]], 0.2, 101);
+        mob.walk.checked_at = mob.position;
+        let at = [0.5 + moved, 0.0, 0.5];
+        mob.follow(&World::default(), at, [9, 0, 0]);
+        assert_eq!(mob.walk.done(), done, "{moved}");
+    }
 }

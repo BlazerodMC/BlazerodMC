@@ -330,3 +330,38 @@ fn a_stroll_ends_with_its_way_and_takes_it_along() {
     mob.stop(at);
     assert!(mob.walk.done() && !mob.goes_on(stroll, &seen));
 }
+
+/// Its number, 5, is lower than that of the two looks: it takes the legs from the one which
+/// holds them.
+#[test]
+fn a_stroll_takes_the_legs_from_looking_around() {
+    let mut ground = World::default();
+    for x in -12..=12 {
+        for z in -12..=12 {
+            ground
+                .0
+                .insert([x, -1, z], Block::GRASS_BLOCK.default_state());
+        }
+    }
+    let seen = Seen {
+        world: &ground,
+        players: &[],
+        fluids: (0.0, 0.0),
+        min_y: -64,
+    };
+    let at = |goal| COW.goals.iter().position(|one| one.1 == goal).unwrap();
+    let (stroll, around) = (at(Goal::Stroll(1.0)), at(Goal::LookAround));
+    let mut mob = Mob::new(&COW, 1, 2, [0.5, 0.0, 0.5]);
+    mob.on_ground = true;
+    mob.ai.running = 1 << around;
+    mob.ai.look_time = i32::MAX;
+    let mut collider = Collider::default();
+    for _ in 0..2000 {
+        mob.ticks = 0;
+        mob.tick_goals(&seen, &mut collider);
+        if mob.runs(stroll) {
+            break;
+        }
+    }
+    assert!(mob.runs(stroll) && !mob.runs(around));
+}
