@@ -130,7 +130,11 @@ impl Game {
                 }
                 found
             }
-            None => source.player.into_iter().collect(),
+            None => source
+                .entity
+                .filter(|id| self.players.contains_key(id))
+                .into_iter()
+                .collect(),
         };
         let Stance {
             position: at,

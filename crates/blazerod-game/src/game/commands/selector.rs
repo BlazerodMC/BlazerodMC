@@ -153,7 +153,7 @@ impl Game {
             || selector.distance.is_some();
         let candidates = self.listed().filter(|&(id, playing)| {
             let there = match selector.current_entity {
-                true => source.player == Some(id),
+                true => source.entity == Some(id),
                 false => !(limited && playing.death.buried),
             };
             there && matches(selector, playing, from)
@@ -170,7 +170,7 @@ impl Game {
         // `@s` of who is no player is searched among all, and only itself kept.
         let itself = selector.current_entity
             && source
-                .player
+                .entity
                 .is_some_and(|id| !self.players.contains_key(&id));
         if !selector.includes_entities || (selector.current_entity && !itself) {
             return self.find_players(source, selector);
@@ -207,7 +207,7 @@ impl Game {
         let mut players: Vec<(i32, [f64; 3])> = players.collect();
         players.sort_unstable_by_key(|&(id, _)| id);
         let others = stored().filter(|entity| {
-            if selector.current_entity && source.player != Some(entity.id()) {
+            if selector.current_entity && source.entity != Some(entity.id()) {
                 return false;
             }
             // The name is only asked for by the options which read it.

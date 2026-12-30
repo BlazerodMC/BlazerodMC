@@ -26,7 +26,7 @@ use crate::ping::{PingRequest, PongResponse};
 use clientbound::{
     BlockChangedAck, BlockDestruction, BlockEvent, BlockUpdate, ChangeDifficulty,
     ChunkBatchFinished, ChunkBatchStart, ClearTitles, CommandSuggestions, ContainerSetContent,
-    ContainerSetData, ContainerSetSlot, Cooldown, DamageEvent, DisguisedChat, EntityEvent,
+    ContainerSetData, ContainerSetSlot, Cooldown, DamageEvent, DisguisedChat, EntityEvent, Explode,
     ForgetLevelChunk, GameEvent, HurtAnimation, InitializeBorder, LevelEvent, LevelParticles,
     Login, LowDiskSpaceWarning, MapItemData, OpenScreen, OpenSignEditor, PlayerAbilities,
     PlayerChat, PlayerCombatKill, PlayerLookAt, PlayerPosition, PlayerRotation, RecipeBookAdd,
@@ -145,6 +145,7 @@ packet_set! {
         BLOCK_ENTITY_DATA => BlockEntityData(BlockEntityData),
         OPEN_SIGN_EDITOR => OpenSignEditor(OpenSignEditor),
         LEVEL_PARTICLES => LevelParticles(LevelParticles),
+        EXPLODE => Explode(Explode),
         GAME_EVENT => GameEvent(GameEvent),
         INITIALIZE_BORDER => InitializeBorder(InitializeBorder),
         SET_BORDER_CENTER => SetBorderCenter(SetBorderCenter),

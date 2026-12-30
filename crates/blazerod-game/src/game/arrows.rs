@@ -328,6 +328,7 @@ impl Game {
         for (cell, at, face) in hits {
             self.chunks.hit_target(cell, at, face, ARROW_ON_TARGET);
             self.chunks.projectile_hit_bell(cell, at, face);
+            self.chunks.projectile_hit_leaf(cell);
         }
     }
 

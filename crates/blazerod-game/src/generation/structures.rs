@@ -218,9 +218,10 @@ impl NoiseGenerator {
             }
             random.set_feature_seed(decoration, index_in_step as i32, step as i32);
             for referenced in starts {
+                let pools = Some(&state.structures().pools);
                 referenced
                     .start
-                    .place(&self.terrain, region, random, &connect);
+                    .place_from(pools, &self.terrain, region, random, &connect);
             }
         }
     }
@@ -284,6 +285,7 @@ mod tests {
 
     use super::*;
     use crate::generation::Generator as _;
+    use blazerod_data::Block;
 
     fn overworld() -> NoiseGenerator {
         overworld_with(|_| {})
@@ -378,6 +380,36 @@ mod tests {
         assert!(changed(0) > 0);
         assert!(changed(1) > 0);
         assert_eq!(changed(12), 0);
+    }
+
+    /// The streets and the walls of a village stand once its chunk is decorated.
+    #[test]
+    fn a_village_switched_on_is_written_when_its_chunk_is_decorated() {
+        let shaped = overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                structure.written |= structure.jigsaw.is_some();
+            }
+        });
+        let ([x, _, z], _) = shaped
+            .closest_structure([0, 64, 0], &["minecraft:village_plains"])
+            .unwrap();
+        let built = |generator: &NoiseGenerator| {
+            let mut nine: [Held; 9] = std::array::from_fn(|i| {
+                generator.held(ChunkPos {
+                    x: (x >> 4) + i as i32 % 3 - 1,
+                    z: (z >> 4) + i as i32 / 3 - 1,
+                })
+            });
+            generator.decorate(&mut nine).unwrap();
+            let chunk = nine[4].saved.chunk();
+            let columns = (0..16).flat_map(|x| (0..16).map(move |z| [x, z]));
+            let blocks = columns.flat_map(|[x, z]| (-64..320).map(move |y| [x, y, z]));
+            let states = blocks.map(|[x, y, z]| chunk.block(x, y, z).block());
+            let village = [Block::DIRT_PATH, Block::COBBLESTONE_WALL, Block::BELL];
+            states.filter(|block| village.contains(block)).count()
+        };
+        assert_eq!(built(&overworld()), 0);
+        assert!(built(&shaped) > 0);
     }
 
     /// A data pack may have any structure shape the ground, which goes further than what

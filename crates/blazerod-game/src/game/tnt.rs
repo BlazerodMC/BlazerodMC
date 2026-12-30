@@ -7,6 +7,7 @@ use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Game;
+use super::explosion::Interaction;
 use super::place::BLOCKS_SOURCE;
 use crate::tnt::{FUSE, Tnt};
 
@@ -25,20 +26,48 @@ pub(super) fn data(tnt: &Tnt) -> Vec<(u8, EntityValue<'static>)> {
 }
 
 impl Game {
-    /// The entity of the TNT lit in the cell `pos`, thrown up a little to a side drawn.
+    /// The entity of the TNT lit in the cell `pos`, with its sound.
     pub(super) fn prime_tnt(&mut self, pos: [i32; 3]) {
-        // A `float` in vanilla, as the height below.
-        let turn = self.loot.level.next_double() * f64::from(TAU);
-        let [x, y, z] = pos.map(f64::from);
-        let uuid = self.random_uuid();
-        self.last_entity_id += 1;
-        let at = [x + 0.5, y, z + 0.5];
-        let mut tnt = Tnt::new(self.last_entity_id, uuid, at);
-        tnt.velocity = [-turn.sin() * 0.02, f64::from(0.2_f32), -turn.cos() * 0.02];
+        let tnt = self.new_tnt(pos);
+        let at = tnt.position;
         self.add_entity(tnt);
         if let Some(sound) = super::eating::sound_id("minecraft:entity.tnt.primed") {
             self.play_sound(None, at, sound, BLOCKS_SOURCE, 1.0, 1.0);
         }
+    }
+
+    /// `wasExploded`: the TNT which an explosion reaches goes off soon after, in silence.
+    pub(super) fn set_off_tnt(&mut self, pos: [i32; 3]) {
+        let mut tnt = self.new_tnt(pos);
+        // `getRandomShortFuse`, drawn after the side.
+        tnt.fuse = self.loot.level.next_int_bounded(FUSE / 4) + FUSE / 8;
+        self.add_entity(tnt);
+    }
+
+    /// Thrown up a little to a side drawn.
+    fn new_tnt(&mut self, pos: [i32; 3]) -> Tnt {
+        // A `float` in vanilla, as the height.
+        let turn = self.loot.level.next_double() * f64::from(TAU);
+        let [x, y, z] = pos.map(f64::from);
+        let uuid = self.random_uuid();
+        self.last_entity_id += 1;
+        let mut tnt = Tnt::new(self.last_entity_id, uuid, [x + 0.5, y, z + 0.5]);
+        tnt.velocity = [-turn.sin() * 0.02, f64::from(0.2_f32), -turn.cos() * 0.02];
+        tnt
+    }
+
+    /// Blows up the TNT at the place `at`, which has burnt down. False if it is not one.
+    pub(super) fn explode_tnt(&mut self, at: usize) -> bool {
+        let Some(tnt) = self.entities.store.at_mut::<Tnt>(at) else {
+            return false;
+        };
+        let (mut center, power) = (tnt.position, tnt.power());
+        // `getY(0.0625)`.
+        center[1] += crate::tnt::SIZE * 0.0625;
+        if self.game_rules.values.tnt_explodes {
+            self.explode(center, power, Interaction::Tnt);
+        }
+        true
     }
 
     /// The entities of the TNT which the world lit since the last time.

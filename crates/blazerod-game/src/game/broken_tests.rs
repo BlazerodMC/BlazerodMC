@@ -8,9 +8,9 @@ use blazerod_protocol::play::serverbound::PlayerActionKind as Kind;
 use blazerod_world::save::GameType;
 
 use crate::collision::BlockView;
-use crate::game::Game;
 use crate::game::breaking::tests::dig;
 use crate::game::movement::tests::world;
+use crate::game::{Game, Interaction};
 use crate::inventory::{Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
@@ -38,6 +38,8 @@ enum Way {
     Piston,
     /// What water and whatever else destroys does: the drops, then the block gives way.
     Destroyed,
+    /// A blast from beside it, whose drops do not decay.
+    Exploded,
 }
 
 const BLOCKS: [(&str, Holds, Item); 19] = [
@@ -113,7 +115,7 @@ fn fill(game: &mut Game, holds: Holds, item: Item) -> i32 {
 }
 
 /// Every `item` which lies on the ground, those inside a dropped box counted too.
-fn lying(game: &Game, item: Item) -> i32 {
+pub(in crate::game) fn lying(game: &Game, item: Item) -> i32 {
     let inside = |stack: &Stack| -> i32 {
         let Some(Tag::Compound(components)) = stack.kind.raw.get("components") else {
             return 0;
@@ -186,6 +188,12 @@ fn go(game: &mut Game, id: i32, way: Way, then: impl FnOnce(&mut Game)) {
             put(game, AT, Block::AIR.default_state());
             game.tick();
         }
+        Way::Exploded => {
+            then(game);
+            let [x, y, z] = AT.map(f64::from);
+            game.explode([x + 1.5, y + 0.5, z + 0.5], 4.0, Interaction::Tnt);
+            game.tick();
+        }
         Way::Piston => {
             let piston = Block::PISTON.default_state();
             let piston = piston.with_property("facing", "east").unwrap();
@@ -209,6 +217,7 @@ fn what_a_block_holds_drops_once_however_it_goes() {
         Way::Command,
         Way::Destroyed,
         Way::Piston,
+        Way::Exploded,
     ];
     let mut wrong = Vec::new();
     for (name, holds, item) in BLOCKS {

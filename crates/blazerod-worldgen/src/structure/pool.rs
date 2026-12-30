@@ -14,7 +14,7 @@ use blazerod_data::{Block, BlockState, Template};
 use serde_json::Value;
 
 use super::{
-    qualified,
+    BoundingBox, qualified,
     template::{self, Rotation},
 };
 use crate::{
@@ -124,6 +124,8 @@ pub struct Placed {
     pub at: [u8; 3],
     pub pos: [i32; 3],
     pub state: BlockState,
+    /// What its block entity holds, if it has one: the loot table of a container.
+    pub held: Option<&'static str>,
 }
 
 impl Element {
@@ -159,6 +161,18 @@ impl Piece {
         rotation: Rotation,
         level: &impl Level,
     ) -> Vec<Placed> {
+        self.blocks_within(position, rotation, level, None)
+    }
+
+    /// [`Self::blocks`] of the columns of `bounds` alone, if given: each block is
+    /// processed by itself, so the others change nothing for these.
+    pub(super) fn blocks_within(
+        &self,
+        position: [i32; 3],
+        rotation: Rotation,
+        level: &impl Level,
+        bounds: Option<BoundingBox>,
+    ) -> Vec<Placed> {
         let template = self.template;
         let [x, y, z] = position;
         let drawn = match template.palettes.len() {
@@ -173,7 +187,7 @@ impl Piece {
         };
         // In the order of the blocks, so one is looked at at a time.
         let mut jigsaws = template.jigsaws.iter().peekable();
-        let block = |&(at, index, _): &([u8; 3], u8, u8)| {
+        let block = |&(at, index, held): &([u8; 3], u8, u8)| {
             let jigsaw = jigsaws.next_if(|jigsaw| jigsaw.at == at);
             let turns = palette.get(usize::from(index))?;
             let mut turns: Turns = [turns[0], turns[1], turns[2], turns[3]];
@@ -188,6 +202,14 @@ impl Piece {
             }
             let [x, y, z] = turned_place(at.map(i32::from), rotation);
             let mut pos = [position[0] + x, position[1] + y, position[2] + z];
+            let outside = |bounds: BoundingBox| {
+                [0, 2]
+                    .iter()
+                    .any(|&a| pos[a] < bounds.min[a] || pos[a] > bounds.max[a])
+            };
+            if bounds.is_some_and(outside) {
+                return None;
+            }
             if !self.rules.is_empty() {
                 let mut random = LegacyRandom::new(position_seed(pos[0], pos[1], pos[2]));
                 let holds = |rule: &&Rule| {
@@ -208,7 +230,15 @@ impl Piece {
                 return None;
             }
             let state = BlockState::from_id(turns[rotation as usize])?;
-            Some(Placed { at, pos, state })
+            // What a jigsaw held is gone with it.
+            let held = usize::from(held).checked_sub(1);
+            let held = held.filter(|_| jigsaw.is_none());
+            Some(Placed {
+                at,
+                pos,
+                state,
+                held: held.and_then(|held| template.held.get(held)).copied(),
+            })
         };
         template.blocks.iter().filter_map(block).collect()
     }
@@ -222,6 +252,28 @@ impl Pools {
         elements.all(|element| match element {
             Element::Template(piece) => piece.processors.is_some() || piece.rules.is_empty(),
             Element::Empty | Element::Feature { .. } => true,
+        })
+    }
+
+    /// The element of a piece read back or laid out: that of this template which is
+    /// processed and projected so.
+    pub(super) fn element(
+        &self,
+        location: &str,
+        processors: Option<&str>,
+        projection: Projection,
+        legacy: bool,
+    ) -> Option<&Piece> {
+        let elements = self.pools.iter().flat_map(|pool| &pool.elements);
+        let mut pieces = elements.filter_map(|element| match element {
+            Element::Template(piece) => Some(&**piece),
+            Element::Empty | Element::Feature { .. } => None,
+        });
+        pieces.find(|piece| {
+            piece.name == location
+                && piece.processors.as_deref() == processors
+                && piece.projection == projection
+                && piece.legacy == legacy
         })
     }
 
