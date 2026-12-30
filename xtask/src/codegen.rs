@@ -46,6 +46,7 @@ const FLAGS: [&str; 26] = [
     "block_entity",
     "offset",
     "redstone_conductor",
+    "valid_spawn",
     "suffocating",
     "signal_source",
     "analog_output",

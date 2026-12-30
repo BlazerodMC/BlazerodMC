@@ -184,6 +184,23 @@ impl BlockView for LoadedChunks {
 }
 
 impl LoadedChunks {
+    /// The light of the sky alone at a position, not darkened by the hour: 15 outside the
+    /// loaded chunks.
+    pub(crate) fn sky_light(&self, x: i32, y: i32, z: i32) -> u8 {
+        let pos = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        let found = self.get(pos).and_then(|chunk| {
+            let section = usize::try_from(((y - chunk.chunk.min_y()) >> 4) + 1).ok()?;
+            Some((chunk, section))
+        });
+        found.map_or(15, |(chunk, section)| {
+            let cell = (y & 15) << 8 | (z & 15) << 4 | (x & 15);
+            chunk.light.sky_brightness(section, cell as usize)
+        })
+    }
+
     /// Writes `state` at `pos` in a loaded chunk, then updates what is around according to `flags`,
     /// as far as the changes go. Stores, keeps the heightmaps and marks the chunks to be saved;
     /// records what the watchers must be told. False if nothing was written.

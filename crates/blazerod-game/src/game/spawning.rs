@@ -9,7 +9,7 @@
 use std::collections::{HashMap, HashSet};
 
 use blazerod_world::ChunkPos;
-use blazerod_world::save::GameType;
+use blazerod_world::save::{Difficulty, GameType};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 mod first;
@@ -130,7 +130,8 @@ impl Game {
         if !self.game_rules.values.spawn_mobs {
             return Vec::new();
         }
-        let monsters = self.game_rules.values.spawn_monsters;
+        let monsters =
+            self.game_rules.values.spawn_monsters && self.rules.difficulty != Difficulty::Peaceful;
         let persistent = self.time % PERSISTENT_EVERY == 0;
         // Monsters first, as `MobCategory` declares them: the draws of a chunk follow.
         let tried: Vec<Category> = Category::ALL

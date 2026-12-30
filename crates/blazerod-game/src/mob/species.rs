@@ -114,6 +114,8 @@ pub struct Variants {
 pub(crate) enum SpawnRule {
     /// `Animal.checkAnimalSpawnRules`, on the ground.
     Animal,
+    /// `Monster.checkMonsterSpawnRules`, on the ground.
+    Monster,
 }
 
 /// What all the creatures of one entity type share.

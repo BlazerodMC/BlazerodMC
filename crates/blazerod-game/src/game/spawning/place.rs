@@ -177,7 +177,7 @@ impl Game {
 
     /// `isValidSpawnPostitionForType`: listed where it is, on ground its rule takes, with
     /// room for it.
-    fn spawns_at(&self, species: &Species, entry: &Listed, [x, y, z]: [i32; 3]) -> bool {
+    fn spawns_at(&mut self, species: &Species, entry: &Listed, [x, y, z]: [i32; 3]) -> bool {
         let here = self.biome_at([x, y, z]);
         if !here.is_some_and(|biome| lists::list(biome, species.category).contains(entry)) {
             return false;
@@ -192,20 +192,45 @@ impl Game {
         !Collider::default().touches(&self.chunks, Mover::default(), bounds)
     }
 
-    /// `ON_GROUND` and the rule of the species: the block, the one above and the one below.
-    pub(super) fn on_ground(&self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
+    /// `ON_GROUND`, then the rule of the species.
+    pub(super) fn on_ground(&mut self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
         let state = |dy: i32| self.chunks.block_state(x, y + dy, z);
-        let ground = match species.spawn_rule {
-            // `isValidSpawn` of the block below holds for every block of this tag; the other
-            // rules will need it, with them.
+        let Some(below) = state(-1) else {
+            return false;
+        };
+        let free = [0, 1].into_iter().all(|dy| state(dy).is_some_and(empty));
+        if !below.valid_spawn() || !free {
+            return false;
+        }
+        match species.spawn_rule {
             Some(SpawnRule::Animal) => {
-                state(-1)
-                    .is_some_and(|below| has_tag(below.block(), "minecraft:animals_spawnable_on"))
+                has_tag(below.block(), "minecraft:animals_spawnable_on")
                     && self.chunks.brightness(x, y, z) > DIM
             }
+            Some(SpawnRule::Monster) => self.dark_enough([x, y, z]),
             None => false,
+        }
+    }
+
+    /// `Monster.isDarkEnoughToSpawn` in the overworld, whose dimension type lets no light of
+    /// blocks in (`monster_spawn_block_light_limit`) and draws the most light allowed among
+    /// 0 to 7 (`monster_spawn_light_level`).
+    pub(super) fn dark_enough(&mut self, [x, y, z]: [i32; 3]) -> bool {
+        let random = &mut self.entities.random;
+        if i32::from(self.chunks.sky_light(x, y, z)) > random.next_int_bounded(32) {
+            return false;
+        }
+        if self.chunks.block_light(x, y, z) > 0 {
+            return false;
+        }
+        // In a thunderstorm the sky counts for 10 less, whatever the hour.
+        let darken = if self.is_thundering() {
+            10
+        } else {
+            self.sky_darken()
         };
-        ground && [0, 1].into_iter().all(|dy| state(dy).is_some_and(empty))
+        let light = crate::block::light_now(&self.chunks, [x, y, z], darken);
+        i32::from(light) <= self.entities.random.next_int_bounded(8)
     }
 
     /// `Level.isUnobstructed`: no player but the spectators and no creature in the box. No
