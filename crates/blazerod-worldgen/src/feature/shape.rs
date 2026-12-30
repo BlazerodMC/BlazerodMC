@@ -568,6 +568,9 @@ mod tests {
         let air = Block::AIR.default_state();
         let new = shapes.update(&mut region, [1, 10, 1], piece("up", "base"), DOWN, air);
         assert_eq!(new, piece("up", "base"));
+        // A neighbour beside it says nothing of its thickness.
+        let new = shapes.update(&mut region, [1, 10, 1], piece("up", "base"), 2, air);
+        assert_eq!(new, piece("up", "base"));
         assert_eq!(chunks[4].block_ticks.len(), 1);
     }
 }
