@@ -146,10 +146,11 @@ impl Tracked {
             mirror,
             section: section(now.position),
             changed_section: false,
-            // The value set on a new orb or thrown item marks it: the first announcement sends
-            // it again.
+            // The value set on a new orb, thrown item or trident marks it: the first
+            // announcement sends it again.
             unsent: matches!(entity, Entity::Orb(orb) if orb.value != 0)
-                || matches!(entity, Entity::Thrown(_)),
+                || matches!(entity, Entity::Thrown(_))
+                || matches!(entity, Entity::Arrow(arrow) if arrow.kind == EntityType::TRIDENT),
             data,
             viewers: Vec::new(),
             appearance: None,
@@ -201,6 +202,8 @@ impl Tracked {
             // What an orb or a thrown item looks like never changes.
             Entity::Orb(_) | Entity::Thrown(_) => self.unsent.then(|| self.data.clone()),
             Entity::Mob(mob) => mob.dirty.then(|| mobs::changes(mob, &self.data)),
+            // What a new trident was made with is marked too, and sent again.
+            Entity::Arrow(arrow) if self.unsent => Some(arrows::data(arrow)),
             Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
             Entity::Cloud(cloud) => cloud.dirty.then(|| cloud::changes(cloud, &self.data)),
         };
