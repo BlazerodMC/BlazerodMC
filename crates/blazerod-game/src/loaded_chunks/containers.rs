@@ -9,6 +9,7 @@ use blazerod_world::ChunkPos;
 
 use super::{LoadedChunk, LoadedChunks, touch};
 use crate::brewing::{self, Brewing};
+use crate::collision::BlockView;
 use crate::container;
 use crate::furnace::{Furnace, FurnaceKind, INPUT, Ticked};
 use crate::inventory::Slot;
@@ -54,7 +55,7 @@ impl Container {
     }
 }
 
-fn chunk_of([x, _, z]: [i32; 3]) -> ChunkPos {
+pub(crate) fn chunk_of([x, _, z]: [i32; 3]) -> ChunkPos {
     ChunkPos {
         x: x >> 4,
         z: z >> 4,
@@ -161,8 +162,16 @@ impl LoadedChunks {
         held.dirty |= changed;
         if changed {
             self.changed_container(chunk_of(pos));
+            self.contents_changed(pos);
         }
         changed
+    }
+
+    /// `BlockEntity.setChanged`: the comparators which read the block are told.
+    fn contents_changed(&mut self, [x, y, z]: [i32; 3]) {
+        if let Some(state) = self.block_state(x, y, z) {
+            self.output_changed([x, y, z], state.block());
+        }
     }
 
     /// The four values of the furnace or brewing stand at `pos` which its menu shows
@@ -202,7 +211,7 @@ impl LoadedChunks {
         self.hold(pos).map(|held| &mut held.openers)
     }
 
-    fn changed_container(&mut self, chunk: ChunkPos) {
+    pub(super) fn changed_container(&mut self, chunk: ChunkPos) {
         if let Some(Some((Ok(loaded), _))) = self.chunks.get_mut(&chunk) {
             touch(loaded);
             self.mark_changed(chunk);
@@ -280,6 +289,7 @@ impl LoadedChunks {
     ) -> Vec<([i32; 3], News)> {
         let mut news = Vec::new();
         let mut changed = Vec::new();
+        let mut filled = Vec::new();
         for &chunk in self.tickers.iter().filter(|&&chunk| ticking(chunk)) {
             let (Some(held), Some(Some((Ok(loaded), _)))) =
                 (self.containers.get_mut(&chunk), self.chunks.get(&chunk))
@@ -299,6 +309,7 @@ impl LoadedChunks {
                     held.dirty |= ticked.changed || before != counters(furnace);
                     if ticked.changed {
                         changed.push(chunk);
+                        filled.push(held.pos);
                         news.push((held.pos, News::Furnace(ticked)));
                     }
                 } else if let Some(brewing) = &mut held.brewing
@@ -311,6 +322,7 @@ impl LoadedChunks {
                     held.dirty |= ticked.changed || before != brewing.brew_time;
                     if ticked.changed {
                         changed.push(chunk);
+                        filled.push(held.pos);
                     }
                     if !ticked.is_quiet() {
                         news.push((held.pos, News::Brewing(ticked)));
@@ -322,11 +334,15 @@ impl LoadedChunks {
         for chunk in changed {
             self.changed_container(chunk);
         }
+        for pos in filled {
+            self.contents_changed(pos);
+        }
         news
     }
 
     /// Puts in the entries of the chunk at `chunk` what its containers hold.
     pub(crate) fn sync_containers(&mut self, chunk: ChunkPos) {
+        self.sync_comparators(chunk);
         if let Some(held) = self.containers.get_mut(&chunk)
             && let Some(Some((Ok(loaded), _))) = self.chunks.get_mut(&chunk)
         {
@@ -340,6 +356,9 @@ impl LoadedChunks {
         self.sync_containers(chunk);
         if let Some(held) = self.containers.get_mut(&chunk) {
             held.retain(|held| held.pos != pos);
+        }
+        if let Some(kept) = self.read_signals.get_mut(&chunk) {
+            kept.remove(&pos);
         }
     }
 
@@ -365,16 +384,20 @@ impl LoadedChunks {
         if let Some(Some((Ok(loaded), _))) = self.chunks.get_mut(&chunk) {
             Arc::make_mut(loaded).saved_mut().set_block_entity(entity);
             self.changed_container(chunk);
+            self.contents_changed(pos);
         }
     }
 
     /// Puts back an entry read elsewhere at the block which has just been written at `pos`,
     /// ticked from now on if it is one which works by itself.
     pub(crate) fn restore_block_entity(&mut self, pos @ [x, y, z]: [i32; 3], entity: Compound) {
-        self.replace_container(pos, entity);
         let block = self
             .get(chunk_of(pos))
             .map(|loaded| loaded.chunk.block(x, y, z).block());
+        if block == Some(Block::COMPARATOR) {
+            self.restore_comparator(pos, &entity);
+        }
+        self.replace_container(pos, entity);
         if block.is_some_and(container::ticks) {
             self.hold(pos);
         }
@@ -403,5 +426,6 @@ impl LoadedChunks {
         if container::ticks(block) {
             self.hold(pos);
         }
+        self.contents_changed(pos);
     }
 }

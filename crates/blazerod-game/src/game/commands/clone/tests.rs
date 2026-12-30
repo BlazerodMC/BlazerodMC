@@ -1,4 +1,4 @@
-use blazerod_data::{Block, BlockState, Item};
+use blazerod_data::{Block, BlockState, Item, properties};
 use blazerod_text::english_message;
 use blazerod_world::save::GameType;
 
@@ -218,6 +218,35 @@ fn the_ticks_waiting_in_the_source_are_copied() {
     assert_eq!(run(&mut game, "clone 2 -60 2 2 -60 2 40 -60 2"), cloned(1));
     assert!(game.chunks.awaits_tick([40, Y, 2], Block::STONE));
     assert!(game.chunks.awaits_tick([2, Y, 2], Block::STONE));
+}
+
+#[test]
+fn a_copied_comparator_gives_what_the_one_it_comes_from_gave() {
+    for how in ["", " strict", " replace move", " strict replace move"] {
+        let mut game = flat();
+        lines(
+            &mut game,
+            &[
+                "setblock 1 -60 2 composter[level=5]",
+                "setblock 2 -60 2 comparator[facing=west]",
+                "setblock 3 -60 2 redstone_wire",
+            ],
+        );
+        for _ in 0..6 {
+            game.tick();
+        }
+        let gave = |game: &Game, x| {
+            let power = state(game, [x + 1, Y, 2]).get(properties::POWER);
+            (game.chunks.output_of([x, Y, 2]), power)
+        };
+        assert_eq!(gave(&game, 2), (5, Some(5)));
+        run(&mut game, &format!("clone 1 -60 2 3 -60 2 11 -60 2{how}"));
+        assert_eq!(gave(&game, 12), (5, Some(5)), "{how}");
+        for _ in 0..6 {
+            game.tick();
+            assert_eq!(gave(&game, 12), (5, Some(5)), "{how}");
+        }
+    }
 }
 
 #[test]

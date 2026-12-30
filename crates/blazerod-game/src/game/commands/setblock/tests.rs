@@ -333,3 +333,40 @@ fn a_block_is_completed_by_the_tree() {
     let power = values("setblock 0 0 0 redstone_wire[power=");
     assert_eq!(power[9..11], ["9".to_owned(), "10".to_owned()]);
 }
+
+#[test]
+fn a_comparator_hears_of_a_composter_put_or_filled_behind_it() {
+    let mut game = flat();
+    let comparator = Block::COMPARATOR.default_state();
+    let comparator = comparator.with_property("facing", "west").unwrap();
+    let at = [2, Y, 3];
+    game.chunks.change_block(at, comparator, UPDATE_ALL);
+    let waits = |game: &Game| game.chunks.awaits_tick(at, Block::COMPARATOR);
+    for (line, level) in [
+        ("setblock 1 -60 3 composter[level=4]", 4),
+        // The same block: only what it shows has changed.
+        ("setblock 1 -60 3 composter[level=2]", 2),
+    ] {
+        run(&mut game, line);
+        assert!(waits(&game), "{line}");
+        for _ in 0..3 {
+            game.tick();
+        }
+        assert_eq!(game.chunks.output_of(at), level, "{line}");
+    }
+}
+
+#[test]
+fn a_block_put_behind_a_conductor_reaches_the_comparator_through_it() {
+    let mut game = flat();
+    let comparator = Block::COMPARATOR.default_state();
+    let comparator = comparator.with_property("facing", "west").unwrap();
+    let at = [2, Y, 3];
+    game.chunks.change_block(at, comparator, UPDATE_ALL);
+    run(&mut game, "setblock 1 -60 3 stone");
+    run(&mut game, "setblock 0 -60 3 composter[level=3]");
+    for _ in 0..3 {
+        game.tick();
+    }
+    assert_eq!(game.chunks.output_of(at), 3);
+}
