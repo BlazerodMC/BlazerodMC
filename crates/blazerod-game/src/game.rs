@@ -89,6 +89,7 @@ mod hunger;
 mod ignite;
 mod items;
 mod maps;
+mod tnt;
 mod treasure;
 pub(crate) use treasure::is_map;
 pub(crate) mod mobs;
