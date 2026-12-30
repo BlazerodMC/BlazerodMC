@@ -881,7 +881,14 @@ pub fn configured(
     name: &str,
     anchors: Anchors,
 ) -> Result<Arc<Kind>, LoadError> {
-    let mut loader = Loader {
+    let mut loader = alone(registries, anchors);
+    let kind = loader.feature(&Value::from(name))?;
+    Ok(Arc::clone(&loader.kinds[kind]))
+}
+
+/// A reader of what is used by itself, out of any terrain.
+fn alone(registries: &Registries, anchors: Anchors) -> Loader<'_> {
+    Loader {
         registries,
         biomes: &[],
         anchors,
@@ -898,9 +905,35 @@ pub fn configured(
         named_placed: HashMap::new(),
         named_nested: HashMap::new(),
         contents: HashMap::new(),
-    };
-    let kind = loader.feature(&Value::from(name))?;
-    Ok(Arc::clone(&loader.kinds[kind]))
+    }
+}
+
+/// A block state provider by itself, as a block transformer writes its own.
+#[derive(Debug)]
+pub struct BlockProvider(state::StateProvider);
+
+impl BlockProvider {
+    /// One which names no entry of a registry and reads no height of a dimension.
+    pub fn read(json: &Value) -> Result<Self, LoadError> {
+        let registries = Registries::default();
+        let anchors = Anchors {
+            min_y: 0,
+            height: 0,
+            sea_level: 0,
+        };
+        let loader = alone(&registries, anchors);
+        state::StateProvider::from_json(json, &loader).map(Self)
+    }
+
+    /// `getOptionalState`: none where no rule holds.
+    pub fn state(
+        &self,
+        level: &impl Level,
+        random: &mut impl RandomSource,
+        pos: [i32; 3],
+    ) -> Option<BlockState> {
+        self.0.optional(level, random, pos)
+    }
 }
 
 impl Features {

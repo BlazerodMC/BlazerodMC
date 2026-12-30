@@ -341,15 +341,13 @@ impl Game {
             // The client swings by itself.
             return self.egg_on_block(id, click, slot);
         }
-        if item == blazerod_data::Item::HONEYCOMB || super::copper::is_axe(item) {
-            return self.work_copper(id, click, slot, item);
+        if item == blazerod_data::Item::HONEYCOMB {
+            return self.wax(id, click, slot);
         }
-        if super::hoe::is_hoe(item) {
-            let tilled = self.till(id, click, slot);
-            if tilled {
-                self.swing_arm(id, click.offhand);
-            }
-            return tilled;
+        // `Item.useOn`, which the items that place a block replace with their own.
+        let places = Block::from_name(item.name()).is_some();
+        if !places && super::transform::transformer(stack).is_some() {
+            return self.transform(id, click, slot);
         }
         if lighter {
             let lit = self.ignite(id, click, slot, item);

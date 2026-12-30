@@ -429,3 +429,211 @@ fn the_axe_breaks_on_its_last_use_and_an_unbreakable_one_stays() {
     let (left, broke) = scraped_with(vec![("minecraft:unbreakable", unbreakable)]);
     assert!(left.is_some() && !broke);
 }
+
+#[test]
+fn every_transformer_of_the_datapack_is_read_whole() {
+    let mut read: Vec<(&str, usize)> = super::TRANSFORMERS
+        .iter()
+        .map(|(name, entries)| (*name, entries.len()))
+        .collect();
+    read.sort_unstable();
+    let expected = [
+        ("minecraft:axe", 7),
+        ("minecraft:hoe", 2),
+        ("minecraft:honeycomb", 3),
+        ("minecraft:shovel", 1),
+    ];
+    assert_eq!(read, expected);
+}
+
+fn block(name: &str, properties: &[(&str, &str)]) -> BlockState {
+    let block = Block::from_name(&format!("minecraft:{name}")).expect("block");
+    let state = block.default_state();
+    properties.iter().fold(state, |state, (name, value)| {
+        state.with_property(name, value).expect("property")
+    })
+}
+
+/// A survival player with `item` and another, who see the block `state` set at `AT`.
+fn facing(item: &str, state: BlockState) -> (Game, i32, i32) {
+    let (mut game, id) = player(item, &[(AT, state)]);
+    let other = arrive(&mut game, GameType::Survival, 2);
+    game.tick();
+    game.take_out(id);
+    game.take_out(other);
+    (game, id, other)
+}
+
+fn wear(game: &Game, id: i32) -> i32 {
+    held(game, id)
+        .and_then(|s| s.durability())
+        .map_or(0, |d| d.0)
+}
+
+#[test]
+fn an_axe_strips_logs_along_each_axis_and_from_either_hand() {
+    for (axis, offhand) in [("x", false), ("y", true), ("z", false)] {
+        let log = block("oak_log", &[("axis", axis)]);
+        let (mut game, id, other) = facing("minecraft:iron_axe", log);
+        if offhand {
+            let inventory = game.players.get_mut(&id).unwrap().player.inventory_mut();
+            inventory.slots.swap(0, crate::inventory::OFFHAND);
+        }
+        let input = Input::UseItemOn {
+            position: BlockPos {
+                x: AT[0],
+                y: AT[1],
+                z: AT[2],
+            },
+            face: Direction::North,
+            cursor: [0.5, 0.5, 0.5],
+            sequence: 1,
+            offhand,
+        };
+        game.input(id, input).unwrap();
+        assert_eq!(
+            state(&game, AT),
+            block("stripped_oak_log", &[("axis", axis)])
+        );
+        let inventory = game.players[&id].player.inventory();
+        let slot = if offhand {
+            crate::inventory::OFFHAND
+        } else {
+            0
+        };
+        let Slot::Stack(axe) = &inventory.slots[slot] else {
+            panic!("no axe");
+        };
+        assert_eq!(axe.durability().map(|d| d.0), Some(1));
+        assert!(events(&mut game, id).is_empty());
+        let seen = events(&mut game, other);
+        assert_eq!(seen.len(), 1, "{seen:?}");
+        assert!(seen[0].starts_with("Sound"), "{seen:?}");
+    }
+}
+
+#[test]
+fn a_shovel_digs_a_path_under_air_from_any_face_but_below() {
+    for (soil, above, face, dug) in [
+        ("grass_block", "air", Direction::Up, true),
+        ("dirt", "air", Direction::North, true),
+        ("podzol", "air", Direction::Up, true),
+        ("coarse_dirt", "air", Direction::Up, true),
+        ("rooted_dirt", "air", Direction::Up, true),
+        ("mycelium", "air", Direction::Up, true),
+        ("grass_block", "air", Direction::Down, false),
+        ("grass_block", "stone", Direction::North, false),
+        ("stone", "air", Direction::Up, false),
+    ] {
+        let (mut game, id, _) = facing("minecraft:iron_shovel", block(soil, &[]));
+        let over = [AT[0], AT[1] + 1, AT[2]];
+        game.chunks
+            .change_block(over, block(above, &[]), UPDATE_ALL);
+        click_at(&mut game, id, AT, face);
+        let now = name(&game, AT);
+        assert_eq!(now == "dirt_path", dug, "{soil} {above} {face:?}");
+        assert_eq!(wear(&game, id), i32::from(dug), "{soil} {above} {face:?}");
+    }
+}
+
+#[test]
+fn a_shield_in_the_other_hand_comes_first_unless_sneaking() {
+    for (sneaking, stripped) in [(false, false), (true, true)] {
+        let (mut game, id, _) = facing("minecraft:iron_axe", block("oak_log", &[]));
+        give(&mut game, id, 40, "minecraft:shield", 1, Vec::new());
+        if sneaking {
+            sneak(&mut game, id);
+        }
+        click(&mut game, id, AT);
+        assert_eq!(
+            name(&game, AT) == "stripped_oak_log",
+            stripped,
+            "{sneaking}"
+        );
+    }
+    // An axe held in the off hand is not stopped by what that hand holds.
+    let (mut game, id, _) = facing("minecraft:shield", block("oak_log", &[]));
+    give(&mut game, id, 40, "minecraft:iron_axe", 1, Vec::new());
+    let position = BlockPos {
+        x: AT[0],
+        y: AT[1],
+        z: AT[2],
+    };
+    let input = Input::UseItemOn {
+        position,
+        face: Direction::Up,
+        cursor: [0.5, 1.0, 0.5],
+        sequence: 1,
+        offhand: true,
+    };
+    game.input(id, input).unwrap();
+    assert_eq!(name(&game, AT), "stripped_oak_log");
+}
+
+#[test]
+fn the_component_says_what_a_stack_does() {
+    // Any item which carries it, and one of the stack is spent.
+    let (mut game, id, _) = facing("minecraft:stick", block("oak_log", &[]));
+    let axe = vec![("minecraft:block_transformer", Tag::String("axe".into()))];
+    give(&mut game, id, 0, "minecraft:stick", 3, axe);
+    click(&mut game, id, AT);
+    assert_eq!(name(&game, AT), "stripped_oak_log");
+    assert_eq!(held(&game, id).map(|stack| stack.count), Some(2));
+
+    let (mut game, id, _) = facing("minecraft:iron_axe", block("oak_log", &[]));
+    let removed = vec![(
+        "!minecraft:block_transformer",
+        Tag::Compound(Compound::new()),
+    )];
+    give(&mut game, id, 0, "minecraft:iron_axe", 1, removed);
+    click(&mut game, id, AT);
+    assert_eq!(name(&game, AT), "oak_log");
+}
+
+#[test]
+fn copper_blocks_are_waxed_and_scraped_and_keep_their_shape() {
+    let stairs = [("facing", "east"), ("half", "top")];
+    for (before, item, after) in [
+        ("copper_block", "minecraft:honeycomb", "waxed_copper_block"),
+        (
+            "exposed_cut_copper_stairs",
+            "minecraft:honeycomb",
+            "waxed_exposed_cut_copper_stairs",
+        ),
+        ("waxed_copper_block", "minecraft:iron_axe", "copper_block"),
+        (
+            "oxidized_cut_copper_stairs",
+            "minecraft:iron_axe",
+            "weathered_cut_copper_stairs",
+        ),
+    ] {
+        let shape: &[_] = if before.ends_with("stairs") {
+            &stairs
+        } else {
+            &[]
+        };
+        let (mut game, id, _) = facing(item, block(before, shape));
+        sneak(&mut game, id);
+        click(&mut game, id, AT);
+        assert_eq!(state(&game, AT), block(after, shape), "{before}");
+    }
+}
+
+#[test]
+fn both_halves_of_a_copper_door_follow_either() {
+    let over = [AT[0], AT[1] + 1, AT[2]];
+    for (at, item, after) in [
+        (AT, "minecraft:honeycomb", "waxed_exposed_copper_door"),
+        (over, "minecraft:honeycomb", "waxed_exposed_copper_door"),
+        (AT, "minecraft:iron_axe", "copper_door"),
+        (over, "minecraft:iron_axe", "copper_door"),
+    ] {
+        let lower = block("exposed_copper_door", &[("half", "lower")]);
+        let (mut game, id, _) = facing(item, lower);
+        let upper = block("exposed_copper_door", &[("half", "upper")]);
+        game.chunks.change_block(over, upper, UPDATE_ALL);
+        sneak(&mut game, id);
+        click(&mut game, id, at);
+        assert_eq!([name(&game, AT), name(&game, over)], [after; 2], "{at:?}");
+    }
+}
