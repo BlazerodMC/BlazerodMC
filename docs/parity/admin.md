@@ -232,7 +232,7 @@
 | ADM-0228 | `/clear` command | reports/commands.json | #253 | wip | | `game::commands::clear::tests::everything_goes_without_a_filter`, `command::item::tests::filters_of_items_are_read_and_completed_as_vanilla_does` (lacks: the components of a filter, between brackets, are refused) |
 | ADM-0229 | `/clone` command | reports/commands.json | #253 | wip | | `game::commands::clone::tests::a_box_is_copied_whatever_the_order_of_its_corners` (lacks: the other dimensions, the data of a block in a filter; a copied block entity is only sent to clients with its chunk) |
 | ADM-0230 | `/compute` command | reports/commands.json | #253 | todo | | |
-| ADM-0231 | `/damage` command | reports/commands.json | #253 | todo | | |
+| ADM-0231 | `/damage` command | reports/commands.json | #253 | done | #PR | `game::commands::damage::tests::a_player_is_hurt_by_the_amount_of_the_type`, `game::commands::damage::tests::what_cannot_be_hurt_is_said_to_be_invulnerable`, `game::commands::damage::tests::the_entities_of_the_source_are_the_cause_and_the_direct_one` |
 | ADM-0232 | `/data` command | reports/commands.json | #253 | todo | | |
 | ADM-0233 | `/datapack` command | reports/commands.json | #253 | todo | | |
 | ADM-0234 | `/debug` command | reports/commands.json | #253 | todo | | |
