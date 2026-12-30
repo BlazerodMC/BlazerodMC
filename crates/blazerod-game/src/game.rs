@@ -90,6 +90,7 @@ mod night;
 mod orbs;
 #[cfg(test)]
 mod piston_tests;
+mod pistons;
 mod place;
 mod plates;
 mod posture;
