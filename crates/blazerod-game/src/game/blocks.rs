@@ -224,7 +224,18 @@ impl Game {
         encoded(&Clientbound::BlockEntityData(data)).ok()
     }
 
-    pub(super) fn level_event(&mut self, event: i32, [x, y, z]: [i32; 3], data: i32) {
+    pub(super) fn level_event(&mut self, event: i32, at: [i32; 3], data: i32) {
+        self.level_event_except(None, event, at, data);
+    }
+
+    /// The same but for `except`, whose client has shown it already.
+    pub(super) fn level_event_except(
+        &mut self,
+        except: Option<i32>,
+        event: i32,
+        [x, y, z]: [i32; 3],
+        data: i32,
+    ) {
         let packet = Clientbound::LevelEvent(LevelEvent {
             event,
             position: BlockPos { x, y, z },
@@ -234,7 +245,10 @@ impl Game {
         let Ok(out) = encoded(&packet) else {
             return;
         };
-        for playing in self.players.values_mut() {
+        for (&id, playing) in &mut self.players {
+            if Some(id) == except {
+                continue;
+            }
             let away = playing.player.position.iter().zip([x, y, z]);
             let squared: f64 = away.map(|(&at, c)| (f64::from(c) - at).powi(2)).sum();
             if squared < EVENT_RANGE * EVENT_RANGE {
