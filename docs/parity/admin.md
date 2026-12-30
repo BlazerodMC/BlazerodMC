@@ -229,7 +229,7 @@
 | ADM-0225 | `/ban-ip` command | reports/commands.json | #253 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0226 | `/banlist` command | reports/commands.json | #253 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0227 | `/bossbar` command | reports/commands.json | #253 | todo | | |
-| ADM-0228 | `/clear` command | reports/commands.json | #253 | todo | | |
+| ADM-0228 | `/clear` command | reports/commands.json | #253 | wip | | `game::commands::clear::tests::everything_goes_without_a_filter`, `command::item::tests::filters_of_items_are_read_and_completed_as_vanilla_does` (lacks: the components of a filter, between brackets, are refused) |
 | ADM-0229 | `/clone` command | reports/commands.json | #253 | todo | | |
 | ADM-0230 | `/compute` command | reports/commands.json | #253 | todo | | |
 | ADM-0231 | `/damage` command | reports/commands.json | #253 | todo | | |
@@ -243,7 +243,7 @@
 | ADM-0239 | `/effect` command | reports/commands.json | #253 | done | #645 | `game::commands::effect::tests::give_computes_the_duration_and_the_particles_of_each_form`, `game::commands::effect::tests::give_and_clear_count_the_targets_they_change`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0240 | `/enchant` command | reports/commands.json | #253 | todo | | |
 | ADM-0241 | `/execute` command | reports/commands.json | #253 | todo | | |
-| ADM-0242 | `/experience` command | reports/commands.json | #253 | todo | | |
+| ADM-0242 | `/experience` command | reports/commands.json | #253 | done | | `game::commands::experience::tests::points_are_given_and_taken_across_levels`, `game::commands::experience::tests::levels_are_added_and_below_zero_everything_goes`, `game::commands::experience::tests::several_players_are_counted_and_those_who_cannot_are_not` |
 | ADM-0243 | `/fetchprofile` command | reports/commands.json | #253 | todo | | |
 | ADM-0244 | `/fill` command | reports/commands.json | #253 | wip | | `game::commands::fill::tests::a_box_is_filled_whatever_the_order_of_its_corners`, `command::block::tests::filters_are_read_and_completed_as_vanilla_does` (lacks: the data of a block entity, in braces, is refused; a chunk which is not loaded between the two corners is left as it is) |
 | ADM-0245 | `/fillbiome` command | reports/commands.json | #254 | todo | | |
@@ -316,7 +316,7 @@
 | ADM-0312 | `/weather` command | reports/commands.json | #256 | done | #666 | `game::commands::weather::tests::each_form_sets_the_timers_and_answers_as_vanilla` |
 | ADM-0313 | `/whitelist` command | reports/commands.json | #256 | done | #626 | `players::tests::admin::op_and_whitelist_change_who_may_do_what_at_once`, `rcon::a_password_opens_the_console_and_never_reaches_the_log`, `lists::tests::the_files_are_those_vanilla_writes` |
 | ADM-0314 | `/worldborder` command | reports/commands.json | #256 | done | | `game::commands::tests::the_packets_are_those_of_vanilla`, `game::commands::world_border::tests::each_change_is_answered_told_to_all_and_saved` |
-| ADM-0315 | `/xp` command | reports/commands.json | #256 | todo | | |
+| ADM-0315 | `/xp` command | reports/commands.json | #256 | done | | `game::commands::tests::the_packets_are_those_of_vanilla`, `game::commands::experience::tests::points_are_given_and_taken_across_levels` |
 | ADM-0316 | Difficulty and difficulty lock by packet: gamemaster permission | server/network/ServerGamePacketListenerImpl.java handleChangeDifficulty | #252 | todo | | |
 | ADM-0317 | Game mode change by packet (F3 selector): permission required | server/network/ServerGamePacketListenerImpl.java handleChangeGameMode | #252 | todo | | |
 | ADM-0318 | Reading/writing game rules by packet, reserved to gamemasters, announced to ops | server/network/ServerGamePacketListenerImpl.java handleSetGameRule | #252 | todo | | |
@@ -410,7 +410,7 @@
 | ADM-0406 | Attribute: reading returns value × scale, duplicate or missing modifier refused | server/commands/AttributeCommand.java addModifier | #248 | todo | | |
 | ADM-0407 | IP ban: address or connected player name, duplicate refused, kick of all players from the IP | server/commands/BanIpCommands.java banIpOrName | #248 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out` |
 | ADM-0408 | Bossbar: any modification that changes nothing returns an error | server/commands/BossBarCommands.java setValue | #248 | todo | | |
-| ADM-0409 | Clear with maximum 0: count without removal, crafting grid included | server/commands/ClearInventoryCommands.java clearInventory | #248 | todo | | |
+| ADM-0409 | Clear with maximum 0: count without removal, crafting grid included | server/commands/ClearInventoryCommands.java clearInventory | #248 | done | | `game::commands::clear::tests::a_filter_chooses_and_a_count_bounds` |
 | ADM-0410 | Clone: area limited by max_block_modifications, overlap forbidden except force or move | server/commands/CloneCommands.java clone | #248 | todo | | |
 | ADM-0411 | Clone: block entities with components, scheduled ticks copied, strict mode without neighbor updates | server/commands/CloneCommands.java clone | #248 | todo | | |
 | ADM-0412 | Damage: error if the target is invulnerable to the damage | server/commands/DamageCommand.java damage | #248 | todo | | |
@@ -431,7 +431,7 @@
 | ADM-0427 | Execute if function: condition on the return value, evaluated in the execution queue | server/commands/ExecuteCommand.java scheduleFunctionConditionsAndTest | #249 | todo | | |
 | ADM-0428 | Execute positioned over: heightmap height, unloaded chunk refused | server/commands/ExecuteCommand.java ExecuteCommand | #249 | todo | | |
 | ADM-0429 | Execute summon: entity created then becomes the executor | server/commands/ExecuteCommand.java spawnEntityAndRedirect | #249 | todo | | |
-| ADM-0430 | Experience set points: refused beyond the points of the current level | server/commands/ExperienceCommand.java setExperience | #249 | todo | | |
+| ADM-0430 | Experience set points: refused beyond the points of the current level | server/commands/ExperienceCommand.java setExperience | #249 | done | | `game::commands::experience::tests::points_are_set_within_the_level_only` |
 | ADM-0431 | Fetchprofile: asynchronous resolution off the server thread, response with clickable actions | server/commands/FetchProfileCommand.java resolveName | #249 | todo | | |
 | ADM-0432 | Fillbiome: limited volume, loaded chunks required, biomes resent to clients | server/commands/FillBiomeCommand.java fill | #249 | todo | | |
 | ADM-0433 | Fill: volume limited by max_block_modifications, replace, keep, outline, hollow, destroy, strict modes | server/commands/FillCommand.java fillBlocks | #249 | done | | `game::commands::fill::tests::outline_and_hollow_leave_and_empty_the_inside`, `game::commands::fill::tests::keep_and_replace_choose_the_blocks`, `game::commands::fill::tests::destroy_drops_what_was_there_and_counts_what_it_broke`, `game::commands::fill::tests::the_neighbours_are_updated_once_all_is_written_unless_strict`, `game::commands::fill::tests::the_volume_is_bounded_by_the_game_rule` |
