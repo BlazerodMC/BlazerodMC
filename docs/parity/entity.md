@@ -394,7 +394,7 @@
 | ENT-0390 | Enchantment damage: immunity to some types (walking on ice) | world/item/enchantment/EnchantmentHelper.java isImmuneToDamage | #141 | todo | | |
 | ENT-0391 | Enchantment protection by damage type | world/item/enchantment/EnchantmentHelper.java getDamageProtection | #141 | todo | | |
 | ENT-0392 | Projectiles: persistent owner, leaving the shooter's hitbox before being able to hit them | world/entity/projectile/Projectile.java checkLeftOwner | #177 | todo | | |
-| ENT-0393 | Projectiles: shot with triangular spread and velocity inherited from the shooter | world/entity/projectile/Projectile.java shootFromRotation | #177 | done | | `arrow::tests::the_draw_and_the_turn_are_vanillas`, `game::arrows::tests::a_drawn_bow_spends_an_arrow_wears_and_shoots` |
+| ENT-0393 | Projectiles: shot with triangular spread and velocity inherited from the shooter | world/entity/projectile/Projectile.java shootFromRotation | #177 | done | | `arrow::tests::a_shot_is_spread_turned_and_carried_as_vanillas`, `game::arrows::tests::a_drawn_bow_spends_an_arrow_wears_and_shoots` |
 | ENT-0394 | Projectiles: deflection (reversed, aim, momentum) by entities and the world border | world/entity/projectile/ProjectileDeflection.java | #177 | todo | | |
 | ENT-0395 | Projectiles: redirection on hit (fireballs, wind charges) | world/entity/projectile/Projectile.java onRedirectProjectile | #177 | todo | | |
 | ENT-0396 | Projectiles: block breaking according to gamerule, adventure mode and can_break | world/entity/projectile/Projectile.java mayBreak | #177 | todo | | |

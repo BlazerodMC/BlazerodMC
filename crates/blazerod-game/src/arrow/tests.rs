@@ -155,3 +155,48 @@ fn the_draw_and_the_turn_are_vanillas() {
     }
     cases::check("arrow", &lines, lines.len(), &[0xe3ec_478e_249e_95e7]);
 }
+
+/// A shot of `Projectile.shootFromRotation`, with vanilla's vector, sines and random source: the
+/// spread, the turn and the movement of the shooter, on the ground or not.
+#[test]
+fn a_shot_is_spread_turned_and_carried_as_vanillas() {
+    let turns: [[f32; 2]; 5] = [
+        [0.0, 0.0],
+        [90.0, -30.0],
+        [-135.5, 45.0],
+        [200.0, 89.5],
+        [10.0, -90.0],
+    ];
+    let movements = [[0.0; 3], [0.2, -0.5, 0.1]];
+    let mut lines = Vec::new();
+    for seed in 1..=3 {
+        for [yaw, pitch] in turns {
+            for moved in movements {
+                for ground in [false, true] {
+                    let mut arrow = flying([0.0; 3]);
+                    let random = &mut LegacyRandom::new(seed);
+                    arrow.shoot([yaw, pitch], 3.0, 1.0, (moved, ground), random);
+                    let [x, y, z] = arrow.velocity.map(f64::to_bits);
+                    lines.push(format!(
+                        "shot {seed} {:x} {:x} {:x} {} {x:x} {y:x} {z:x} {:x} {:x}",
+                        yaw.to_bits(),
+                        pitch.to_bits(),
+                        moved[1].to_bits(),
+                        u8::from(ground),
+                        arrow.yaw.to_bits(),
+                        arrow.pitch.to_bits(),
+                    ));
+                }
+            }
+        }
+    }
+    cases::check("arrow-shot", &lines, lines.len(), &[0x9e23_32ff_be20_337f]);
+}
+
+#[test]
+fn a_saved_arrow_is_one_of_the_entities_of_its_chunk() {
+    use crate::entities::Entity;
+    let saved = flying([1.0, 0.0, 0.0]).save();
+    let read = Entity::load(9, &saved, 3);
+    assert!(matches!(read, Some(Entity::Arrow(_))), "{read:?}");
+}

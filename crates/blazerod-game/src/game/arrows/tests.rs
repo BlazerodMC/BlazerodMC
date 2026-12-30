@@ -216,3 +216,69 @@ fn the_other_hand_is_taken_from_first_and_its_spectral_arrow_flies_as_one() {
     let arrow = game.arrows().iter().next().unwrap();
     assert_eq!(arrow.kind.name(), "minecraft:spectral_arrow");
 }
+
+/// Puts the player in `mode`, with the abilities which go with it.
+fn switch(game: &mut Game, id: i32, mode: GameType) {
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    player.game_mode = mode;
+    player.abilities.instabuild = mode == GameType::Creative;
+}
+
+#[test]
+fn the_dead_and_spectators_take_no_arrow() {
+    let (mut game, id) = archer(GameType::Survival, 1, 80.0);
+    shoot(&mut game, id, 25);
+    run(&mut game, 1);
+    game.players.get_mut(&id).unwrap().player.health = 0.0;
+    run(&mut game, 10);
+    assert_eq!(game.arrows().len(), 1);
+    game.players.get_mut(&id).unwrap().player.health = 20.0;
+    switch(&mut game, id, GameType::Spectator);
+    run(&mut game, 10);
+    assert_eq!(game.arrows().len(), 1);
+    switch(&mut game, id, GameType::Survival);
+    run(&mut game, 1);
+    assert_eq!(game.arrows().len(), 0);
+}
+
+#[test]
+fn an_arrow_of_creative_is_not_to_be_had_in_survival() {
+    let (mut game, id) = archer(GameType::Creative, 0, 80.0);
+    shoot(&mut game, id, 25);
+    run(&mut game, 1);
+    switch(&mut game, id, GameType::Survival);
+    run(&mut game, 20);
+    assert!(game.arrows().iter().next().unwrap().in_ground);
+    assert_eq!(count(&mut game, id, 1), 0);
+}
+
+#[test]
+fn another_slot_ends_the_draw() {
+    let (mut game, id) = archer(GameType::Survival, 3, 0.0);
+    draw(&mut game, id);
+    run(&mut game, 10);
+    game.input(id, Input::HeldSlot(1)).unwrap();
+    game.input(id, Input::HeldSlot(0)).unwrap();
+    run(&mut game, 10);
+    let_go(&mut game, id);
+    assert_eq!((game.arrows().len(), count(&mut game, id, 9)), (0, 3));
+}
+
+#[test]
+fn those_who_see_an_arrow_are_told_how_it_turns() {
+    let (mut game, id) = archer(GameType::Survival, 1, -30.0);
+    shoot(&mut game, id, 25);
+    packets(&mut game, id);
+    // Slowed to a crawl, so that it moves and turns in a step which a move packet can say.
+    let arrow = game.arrows().iter().next().unwrap().id;
+    let flying = game.entities.store.get_mut::<Arrow>(arrow).unwrap();
+    assert!(flying.pitch > 25.0, "{}", flying.pitch);
+    (flying.velocity, flying.needs_sync) = ([0.0, 0.0, 0.3], true);
+    run(&mut game, 1);
+    let pitch = packets(&mut game, id).iter().find_map(|p| match p {
+        Clientbound::MoveEntityPosRot(told) if told.entity_id == arrow => Some(told.x_rot.0),
+        _ => None,
+    });
+    // It was told 30 degrees up, 21 as a byte: it now levels off.
+    assert!(pitch.is_some_and(|pitch| pitch < 20), "{pitch:?}");
+}
