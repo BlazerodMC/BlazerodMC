@@ -6,6 +6,7 @@ use blazerod_data::Block;
 use blazerod_data::synced::WORLDGEN_BIOME;
 use blazerod_game::game::{CommandRules, Input, Out};
 use blazerod_game::loaded_chunks::LoadedChunk;
+use blazerod_game::map::{COUNTER, file_id};
 use blazerod_nbt::read_named;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::McString;
@@ -1121,5 +1122,73 @@ fn a_new_player_has_its_spawn_searched_once() {
     let made = &players.storage.searches.made;
     assert_eq!(made.load(Ordering::SeqCst), 1);
     players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// The maps sent to the client of `queue`, by id, with whether colours came with them.
+fn maps_sent(queue: &mut Queue) -> Vec<i32> {
+    let mut maps = Vec::new();
+    while let Some(batch) = queue.try_next() {
+        for message in batch {
+            let ToClient::Game(Out::Packet(body)) = message else {
+                continue;
+            };
+            if let Ok(Clientbound::MapItemData(data)) = Clientbound::decode(&body) {
+                maps.push(data.map.0);
+            }
+        }
+    }
+    maps
+}
+
+/// Uses what `id` holds in a hand, as a client which has loaded.
+fn used(players: &mut Players, id: i32) {
+    for input in [
+        Input::Loaded,
+        Input::UseItem {
+            sequence: 1,
+            offhand: false,
+            rotation: [0.0; 2],
+        },
+    ] {
+        players.game.input(id, input).unwrap();
+    }
+    players.tick();
+}
+
+/// A map made before a stop is read back after it, and the next one has the next id.
+#[test]
+fn maps_and_their_ids_survive_a_stop_of_the_server() {
+    let (path, world, mut players, requests) = flat("players-maps", "");
+    let (_sender, _queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    let id = players.game.entity_id(1).unwrap();
+    players.run_console("give p1 minecraft:map", true);
+    used(&mut players, id);
+    players.close();
+    let saved = |id| world.dir.load_saved_data(None, &file_id(id)).unwrap();
+    assert!(saved(0).is_some() && saved(1).is_none());
+    assert!(world.dir.load_saved_data(None, COUNTER).unwrap().is_some());
+    drop(world);
+
+    let (world, mut players, requests) = reopen(&path, "");
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    let id = players.game.entity_id(1).unwrap();
+    // The one still in hand is asked for, read and sent.
+    let deadline = patient();
+    while !maps_sent(&mut queue).contains(&0) {
+        waited(deadline);
+        players.receive();
+        players.tick();
+        players.flush();
+    }
+    // A second one, which goes beside the first: in the next slot of the hotbar.
+    players.run_console("give p1 minecraft:map", true);
+    players.game.input(id, Input::HeldSlot(1)).unwrap();
+    used(&mut players, id);
+    players.close();
+    let saved = |id| world.dir.load_saved_data(None, &file_id(id)).unwrap();
+    assert!(saved(1).is_some() && saved(2).is_none());
     std::fs::remove_dir_all(path).unwrap();
 }
