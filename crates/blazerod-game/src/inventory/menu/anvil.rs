@@ -771,6 +771,16 @@ mod tests {
         assert_eq!(priced(&plain, Some("a"), false).cost, 1);
     }
 
+    /// Only infinity names the set which keeps it from mending: it excludes both ways.
+    #[test]
+    fn an_exclusion_holds_whichever_of_the_two_names_it() {
+        for (held, given) in [("infinity", "mending"), ("mending", "infinity")] {
+            let bow = parsed(&format!("bow 1 {held}=1"));
+            let book = parsed(&format!("enchanted_book 1 {given}=1"));
+            assert!(labour(&bow, Some(&book), false).is_none(), "{held} {given}");
+        }
+    }
+
     #[test]
     fn a_repair_leaves_an_item_wearing_out_by_its_own_components() {
         let stick = |damage| {
