@@ -53,3 +53,22 @@ fn armor_wears_as_in_vanilla() {
     }
     assert!(lines >= 80);
 }
+
+/// A list of `damage_resistant` types longer than the types there are is read as that of the
+/// item, and golden leggings resist nothing.
+#[test]
+fn a_damage_resistant_with_too_many_types_is_that_of_the_item() {
+    let fall = DAMAGE_TYPE.registry.id("minecraft:fall").unwrap();
+    let most = DAMAGE_TYPE.registry.entries.len();
+    let worn_down = |types: usize| {
+        let types = vec!["\"minecraft:fall\""; types].join(",");
+        let text = format!(
+            "{{id:\"minecraft:golden_leggings\",count:1,\
+             components:{{\"minecraft:damage_resistant\":{{types:[{types}]}}}}}}"
+        );
+        hurt_by(&stack(&text).unwrap(), fall)
+    };
+    // A list of the type of the hit: resisted up to the bound.
+    assert!(!worn_down(most));
+    assert!(worn_down(most + 1));
+}

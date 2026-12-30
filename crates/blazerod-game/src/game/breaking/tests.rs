@@ -540,6 +540,23 @@ fn can_break_reads_the_state_and_refuses_data_predicates() {
 }
 
 #[test]
+fn a_can_break_with_too_many_entries_allows_nothing() {
+    let stone = Block::STONE.default_state();
+    let test = |predicates: usize, blocks: usize| {
+        let mut predicate = Compound::new();
+        let name = Tag::String("minecraft:stone".into());
+        predicate.insert("blocks", Tag::List(vec![name; blocks]));
+        let all = Tag::List(vec![Tag::Compound(predicate); predicates]);
+        let mut components = Compound::new();
+        components.insert("minecraft:can_break", all);
+        can_break(Some(&components), stone)
+    };
+    assert!(test(1, tool::MOST_ENTRIES - 1));
+    assert!(!test(1, tool::MOST_ENTRIES));
+    assert!(!test(tool::MOST_ENTRIES + 1, 1));
+}
+
+#[test]
 fn spawn_protection_keeps_the_block_and_says_so() {
     let (mut game, miner, _) = mine(GameType::Creative, Block::STONE);
     game.rules.spawn_protection = 16;
