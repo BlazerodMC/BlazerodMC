@@ -565,6 +565,18 @@ fn write_datapack(code: &mut String, registries: &Map<String, Value>) -> Result 
         writeln!(code, "{name:?},")?;
     }
     writeln!(code, "];")?;
+    let tags = object(&registries["tags/worldgen/structure"])?;
+    writeln!(
+        code,
+        "/// The tags of the structures, which are not sent to clients: name and structures."
+    )?;
+    writeln!(code, "pub const STRUCTURE_TAGS: &[(&str, &[&str])] = &[")?;
+    for name in tags.keys() {
+        let mut structures = Vec::new();
+        tagged(tags, name, &mut structures)?;
+        writeln!(code, "({name:?},&{structures:?}),")?;
+    }
+    writeln!(code, "];")?;
     writeln!(code, "/// World presets: name and JSON.")?;
     writeln!(code, "pub const WORLD_PRESETS: &[(&str, &str)] = &[")?;
     for (name, json) in object(&registries["worldgen/world_preset"])? {
@@ -619,6 +631,19 @@ fn write_datapack(code: &mut String, registries: &Map<String, Value>) -> Result 
         writeln!(code, "]),")?;
     }
     writeln!(code, "];")?;
+    Ok(())
+}
+
+/// Adds what the tag `name` holds, `#` naming another tag.
+fn tagged(tags: &Map<String, Value>, name: &str, into: &mut Vec<String>) -> Result {
+    let json: Value = serde_json::from_str(text(&tags[name])?)?;
+    for value in json["values"].as_array().ok_or("a tag without values")? {
+        let value = text(value)?;
+        match value.strip_prefix('#') {
+            Some(other) => tagged(tags, other, into)?,
+            None => into.push(value.to_owned()),
+        }
+    }
     Ok(())
 }
 

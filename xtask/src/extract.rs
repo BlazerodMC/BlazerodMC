@@ -76,6 +76,7 @@ fn datapack_entries(generated: &Path, extracted: &Path) -> Result {
         "worldgen/block_state_provider",
         "worldgen/structure",
         "worldgen/structure_set",
+        "tags/worldgen/structure",
         "worldgen/multi_noise_biome_source_parameter_list",
         "recipe",
         "loot_table",

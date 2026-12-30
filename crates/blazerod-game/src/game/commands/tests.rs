@@ -1457,10 +1457,14 @@ fn locate_leaves_the_search_and_answers_once_it_is_over() {
     let [job] = &game.take_locate_jobs()[..] else {
         panic!("one search");
     };
-    assert_eq!((job.origin, &job.biomes), (spawn, &vec![plains]));
+    let wanted = Wanted::Biomes(vec![plains]);
+    assert_eq!((job.origin, &job.wanted), (spawn, &wanted));
     assert_eq!(output.later, Some(job.request));
     let [x, y, z] = spawn;
-    let answer = game.located(job.request, Some(([x + 2, y + 3, z + 6], plains)));
+    let answer = game.located(
+        job.request,
+        Some(([x + 2, y + 3, z + 6], "minecraft:plains")),
+    );
     let coordinates = english_message(
         "chat.coordinates",
         &[
@@ -1482,7 +1486,10 @@ fn locate_leaves_the_search_and_answers_once_it_is_over() {
     // A tag is named with what was found, and nothing found is said so. RCON gets it back.
     let output = game.run_rcon("locate biome #minecraft:is_ocean", false);
     let job = game.take_locate_jobs().remove(0);
-    assert!(job.biomes.len() > 5, "{job:?}");
+    assert!(
+        matches!(&job.wanted, Wanted::Biomes(ids) if ids.len() > 5),
+        "{job:?}"
+    );
     let answer = game.located(job.request, None);
     let said = english_message("commands.locate.biome.not_found", &["#minecraft:is_ocean"]);
     assert_eq!(answer.reply, Some(said));
@@ -1495,15 +1502,11 @@ fn locate_leaves_the_search_and_answers_once_it_is_over() {
     game.input(id, Input::ChatCommand(command)).unwrap();
     game.tick();
     let job = game.take_locate_jobs().remove(0);
-    let ocean = job.biomes[0];
     sent(&mut game, id);
-    let answer = game.located(job.request, Some(([10, 63, -20], ocean)));
+    let answer = game.located(job.request, Some(([10, 63, -20], "minecraft:ocean")));
     assert_eq!((answer.later, answer.lines.len()), (None, 0));
     let out = sent(&mut game, id);
-    let name = format!(
-        "#minecraft:is_ocean ({})",
-        WORLDGEN_BIOME.registry.entries[usize::from(ocean)]
-    );
+    let name = "#minecraft:is_ocean (minecraft:ocean)";
     let found = out.iter().find_map(|out| match out {
         Out::Packet(body) if matches!(Packet::decode(body), Ok(Packet::SystemChat(_))) => {
             Some(String::from_utf8_lossy(body).into_owned())
@@ -1512,9 +1515,56 @@ fn locate_leaves_the_search_and_answers_once_it_is_over() {
     });
     let found = found.unwrap();
     assert!(
-        found.contains(&name) && found.contains("/tp @s 10 63 -20"),
+        found.contains(name) && found.contains("/tp @s 10 63 -20"),
         "{found}"
     );
+}
+
+/// A structure is told by its column: no height, the distance over the ground, and a `~`
+/// where a click writes it.
+#[test]
+fn locate_of_a_structure_answers_without_a_height() {
+    let mut game = game();
+    let [x, y, z] = game.rules.spawn.pos;
+    run(&mut game, "locate structure #on_treasure_maps");
+    let job = game.take_locate_jobs().remove(0);
+    let wanted = Wanted::Structures(vec!["minecraft:buried_treasure"]);
+    assert_eq!(job.wanted, wanted);
+    let found = Some(([x + 3, y + 90, z + 4], "minecraft:buried_treasure"));
+    let answer = game.located(job.request, found);
+    let coordinates = english_message(
+        "chat.coordinates",
+        &[&(x + 3).to_string(), "~", &(z + 4).to_string()],
+    );
+    let square = english_message("chat.square_brackets", &[&coordinates]);
+    let name = "#minecraft:on_treasure_maps (minecraft:buried_treasure)";
+    let said = english_message("commands.locate.structure.success", &[name, &square, "5"]);
+    assert_eq!(answer.lines, [format!("System chat: {said}")]);
+
+    run(&mut game, "locate structure swamp_hut");
+    let job = game.take_locate_jobs().remove(0);
+    let answer = game.located(job.request, None);
+    let said = english_message(
+        "commands.locate.structure.not_found",
+        &["minecraft:swamp_hut"],
+    );
+    assert_eq!(answer.lines, [format!("System chat: {said}")]);
+    for (line, key, asked) in [
+        (
+            "nowhere",
+            "argument.resource.not_found",
+            "minecraft:nowhere",
+        ),
+        (
+            "#nowhere",
+            "argument.resource_tag.not_found",
+            "minecraft:nowhere",
+        ),
+    ] {
+        let lines = run(&mut game, &format!("locate structure {line}")).lines;
+        let said = english_message(key, &[asked, "minecraft:worldgen/structure"]);
+        assert!(lines[0].contains(&said), "{lines:?}");
+    }
 }
 
 /// A search which broke is a command which failed, not a biome which is nowhere.
@@ -1807,7 +1857,7 @@ fn rcon_gets_the_output_and_operators_hear_of_it_when_asked() {
     let help = game.run_rcon("/help", true);
     assert_eq!(
         help.reply.unwrap(),
-        "/defaultgamemode <gamemode>/difficulty [peaceful|easy|normal|hard]/effect (clear|give)/me <action>/gamemode <gamemode> [<target>]/gamerule (advance_time|minecraft:advance_time|advance_weather|minecraft:advance_weather|block_drops|minecraft:block_drops|drowning_damage|minecraft:drowning_damage|fall_damage|minecraft:fall_damage|fire_damage|minecraft:fire_damage|fire_spread_radius_around_player|minecraft:fire_spread_radius_around_player|freeze_damage|minecraft:freeze_damage|lava_source_conversion|minecraft:lava_source_conversion|max_snow_accumulation_height|minecraft:max_snow_accumulation_height|natural_health_regeneration|minecraft:natural_health_regeneration|player_movement_check|minecraft:player_movement_check|players_sleeping_percentage|minecraft:players_sleeping_percentage|pvp|minecraft:pvp|random_tick_speed|minecraft:random_tick_speed|spread_vines|minecraft:spread_vines|water_source_conversion|minecraft:water_source_conversion)/give <targets> <item> [<count>]/help [<command>]/kick <targets> [<reason>]/kill [<targets>]/list [uuids]/locate biome <biome>\
+        "/defaultgamemode <gamemode>/difficulty [peaceful|easy|normal|hard]/effect (clear|give)/me <action>/gamemode <gamemode> [<target>]/gamerule (advance_time|minecraft:advance_time|advance_weather|minecraft:advance_weather|block_drops|minecraft:block_drops|drowning_damage|minecraft:drowning_damage|fall_damage|minecraft:fall_damage|fire_damage|minecraft:fire_damage|fire_spread_radius_around_player|minecraft:fire_spread_radius_around_player|freeze_damage|minecraft:freeze_damage|lava_source_conversion|minecraft:lava_source_conversion|max_snow_accumulation_height|minecraft:max_snow_accumulation_height|natural_health_regeneration|minecraft:natural_health_regeneration|player_movement_check|minecraft:player_movement_check|players_sleeping_percentage|minecraft:players_sleeping_percentage|pvp|minecraft:pvp|random_tick_speed|minecraft:random_tick_speed|spread_vines|minecraft:spread_vines|water_source_conversion|minecraft:water_source_conversion)/give <targets> <item> [<count>]/help [<command>]/kick <targets> [<reason>]/kill [<targets>]/list [uuids]/locate (biome|structure)\
          /msg <targets> <message>/tell -> msg/w -> msg/random (value|roll|reset)/rotate <target> (<rotation>|facing)/say <message>/seed/summon <entity> [<pos>]/teleport (<location>|<destination>|<targets>)/tp -> teleport/time (set|add|pause|resume|rate|query|of)/weather (clear|rain|thunder)/worldborder (add|set|center|damage|get|warning)/ban-ip <target> [<reason>]/banlist [ips|players]/ban <targets> [<reason>]/deop <targets>/op <targets>/pardon <targets>/pardon-ip <target>/save-all [flush]/save-off/save-on/setidletimeout <minutes>/stop/whitelist (on|off|list|add|remove|reload)"
     );
     assert!(help.lines.is_empty());

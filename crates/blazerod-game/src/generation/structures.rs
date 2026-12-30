@@ -150,3 +150,67 @@ impl NoiseGenerator {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn overworld() -> NoiseGenerator {
+        let compound = |entries: &[(&str, Tag)]| {
+            let mut compound = Compound::new();
+            for (key, value) in entries {
+                compound.insert(*key, value.clone());
+            }
+            Tag::Compound(compound)
+        };
+        let text = |text: &str| Tag::String(text.into());
+        let source = compound(&[
+            ("type", text("minecraft:multi_noise")),
+            ("preset", text("minecraft:overworld")),
+        ]);
+        let generator = compound(&[
+            ("type", text("minecraft:noise")),
+            ("settings", text("minecraft:overworld")),
+            ("biome_source", source),
+        ]);
+        let Tag::Compound(stem) = compound(&[
+            ("type", text("minecraft:overworld")),
+            ("generator", generator),
+        ]) else {
+            unreachable!()
+        };
+        NoiseGenerator::new(&stem, 1, -64, 384).unwrap()
+    }
+
+    /// The column answered is in a chunk which the terrain starts the structure in.
+    #[test]
+    fn a_located_structure_is_started_by_the_chunk_it_is_in() {
+        let generator = overworld();
+        for name in [
+            "minecraft:buried_treasure",
+            "minecraft:swamp_hut",
+            "minecraft:desert_pyramid",
+        ] {
+            let found = generator.closest_structure([0, 64, 0], &[name]);
+            let ([x, _, z], what) = found.unwrap();
+            assert_eq!(what, name);
+            let pos = ChunkPos {
+                x: x >> 4,
+                z: z >> 4,
+            };
+            let held = generator.new_structures(pos);
+            let Some(Tag::Compound(starts)) = held.get("starts") else {
+                panic!("{name} at {x} {z}: no start");
+            };
+            assert!(starts.get(name).is_some(), "{name} at {x} {z}");
+        }
+        let origin = [0, 64, 0];
+        assert_eq!(
+            generator.closest_structure(origin, &["minecraft:igloo"]),
+            None
+        );
+        let treasure = ["minecraft:buried_treasure"];
+        let without = generator.without_structures();
+        assert_eq!(without.closest_structure(origin, &treasure), None);
+    }
+}

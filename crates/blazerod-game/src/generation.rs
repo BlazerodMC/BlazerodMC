@@ -30,7 +30,7 @@ use blazerod_worldgen::biome::{
 };
 use blazerod_worldgen::density::{Function, Registries};
 use blazerod_worldgen::feature::Features;
-use blazerod_worldgen::structure::{StructureState, Structures};
+use blazerod_worldgen::structure::{Placement, StructureState, Structures};
 use blazerod_worldgen::terrain::{Biome, Carvers, ChunkBlocks, Rules, Terrain};
 use serde_json::{Map, Value};
 
@@ -176,7 +176,11 @@ impl NoiseGenerator {
     /// `locate biome`: the closest block to `origin` of one of the `wanted` biomes, and
     /// which it is. A biome the source cannot give is not searched for.
     #[must_use]
-    pub fn closest_biome(&self, origin: [i32; 3], wanted: &[u16]) -> Option<([i32; 3], u16)> {
+    pub fn closest_biome(
+        &self,
+        origin: [i32; 3],
+        wanted: &[u16],
+    ) -> Option<([i32; 3], &'static str)> {
         let possible = self.source.possible_biomes();
         let wanted: Vec<u16> = possible
             .into_iter()
@@ -186,7 +190,74 @@ impl NoiseGenerator {
             return None;
         }
         let allowed = |biome| wanted.contains(&biome);
-        self.terrain.closest_biome(&self.source, origin, allowed)
+        let (position, biome) = self.terrain.closest_biome(&self.source, origin, allowed)?;
+        let names = &blazerod_data::synced::WORLDGEN_BIOME.registry.entries;
+        Some((position, names.get(usize::from(biome))?))
+    }
+
+    /// `locate structure`: the closest to `origin` of the `wanted` structures, as
+    /// `ChunkGenerator.findNearestMapStructure`, and which it is. Only those written here
+    /// start anywhere, and all of them by `random_spread`: the rings are not searched.
+    #[must_use]
+    pub fn closest_structure(
+        &self,
+        origin: [i32; 3],
+        wanted: &[&str],
+    ) -> Option<([i32; 3], &'static str)> {
+        let state = self.structures.as_ref()?;
+        let structures = state.structures();
+        let name = |index: usize| {
+            let name = structures.structures[index].name.as_str();
+            blazerod_data::WORLDGEN
+                .iter()
+                .filter(|(registry, _)| *registry == "worldgen/structure")
+                .flat_map(|(_, entries)| entries.iter())
+                .map(|&(known, _)| known)
+                .find(|&known| known == name && wanted.contains(&known))
+        };
+        let sets: Vec<_> = (state.possible_sets().iter())
+            .filter_map(|&set| {
+                let placed = &structures.sets[set];
+                let Placement::RandomSpread(spreading, spread) = &placed.placement else {
+                    return None;
+                };
+                let asked = placed.entries.iter().any(|e| name(e.structure).is_some());
+                asked.then_some((set, placed, spreading.salt, *spread))
+            })
+            .collect();
+        if sets.is_empty() {
+            return None;
+        }
+        let [x, z] = [origin[0] >> 4, origin[2] >> 4];
+        let squared = |position: [i32; 3]| -> f64 {
+            let along = |axis| f64::from(position[axis]) - f64::from(origin[axis]);
+            (0..3).map(along).map(|d| d * d).sum()
+        };
+        for radius in 0..=100 {
+            let mut found: Option<([i32; 3], &'static str)> = None;
+            for &(set, placed, salt, spread) in &sets {
+                // The first of the set on this square, in vanilla's order.
+                let first = square(radius).find_map(|[dx, dz]| {
+                    let sector = [x + spread.spacing * dx, z + spread.spacing * dz];
+                    let chunk = spread.potential_chunk(state.seed(), salt, sector);
+                    if !state.is_structure_chunk(set, chunk) {
+                        return None;
+                    }
+                    let starts = self.terrain.structure_starts(state, &self.source, chunk);
+                    let start = starts.iter().find_map(|start| name(start.structure))?;
+                    Some((placed.placement.locate_pos(chunk), start))
+                });
+                if let Some(first) = first
+                    && found.is_none_or(|found| squared(first.0) < squared(found.0))
+                {
+                    found = Some(first);
+                }
+            }
+            if found.is_some() {
+                return found;
+            }
+        }
+        None
     }
 
     /// The chunk around which the first spawn is looked for
@@ -457,6 +528,17 @@ fn json(tag: &Tag) -> Result<Value, String> {
             Value::Object(entries.collect::<Result<_, String>>()?)
         }
         _ => return Err("an array in the biome source".into()),
+    })
+}
+
+/// The border of the square of `radius`, in the order `getNearestGeneratedStructure`
+/// walks it.
+fn square(radius: i32) -> impl Iterator<Item = [i32; 2]> {
+    (-radius..=radius).flat_map(move |x| {
+        let edge = x.abs() == radius;
+        let step = if edge { 1 } else { (2 * radius).max(1) };
+        let along = (-radius..=radius).step_by(step as usize);
+        along.map(move |z| [x, z])
     })
 }
 
