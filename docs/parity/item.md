@@ -133,7 +133,7 @@
 | ITM-0129 | `jukebox_playable` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0130 | `kinetic_weapon` component | reports/registries.json (data_component_type) | #79 | done | | `game::combat::tests::charge::a_stored_charge_which_the_codec_refuses_leaves_that_of_the_item` |
 | ITM-0131 | `llama/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
-| ITM-0132 | `lock` component | reports/registries.json (data_component_type) | #79 | wip | #894 | (missing: a lock does not keep a container shut) |
+| ITM-0132 | `lock` component | reports/registries.json (data_component_type) | #79 | wip | #894 | (missing: the predicate of a lock is not evaluated, so a locked container opens for no item) |
 | ITM-0133 | `lodestone_tracker` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0134 | `lore` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0135 | `map_decorations` component | reports/registries.json (data_component_type) | #79 | wip | #932 | `the_marks_of_a_stack_are_shown_on_its_map`: shown on maps, the red cross only |
@@ -552,7 +552,7 @@
 | ITM-0548 | Modification of wear by enchantment (unbreaking) | world/item/enchantment/EnchantmentHelper.java processDurabilityChange | #147 | done | | `game::wear::tests::armor_wears_as_in_vanilla` |
 | ITM-0549 | Modification of consumed ammunition (infinity) | world/item/enchantment/EnchantmentHelper.java processAmmoUse | #147 | done | | `game::arrows::tests::infinity_keeps_the_arrow` |
 | ITM-0550 | Modification of block and mob XP by enchantment | world/item/enchantment/EnchantmentHelper.java processBlockExperience | #148 | todo | | |
-| ITM-0551 | Damage immunity and protection by enchantment | world/item/enchantment/EnchantmentHelper.java getDamageProtection | #148 | wip | #894 | (missing: no immunity by enchantment) |
+| ITM-0551 | Damage immunity and protection by enchantment | world/item/enchantment/EnchantmentHelper.java getDamageProtection | #148 | done | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says, game::hazards::tests::frost_walker_spares_from_magma_and_campfires_but_not_from_fire |
 | ITM-0552 | Damage, knockback, armor effectiveness and fall damage modifiers | world/item/enchantment/EnchantmentHelper.java modifyDamage | #148 | todo | | |
 | ITM-0553 | Post-attack effects on the victim and attacker side | world/item/enchantment/EnchantmentHelper.java doPostAttackEffectsWithItemSourceOnBreak | #148 | todo | | |
 | ITM-0554 | Effects triggered on position change and stopped when the equipment changes | world/item/enchantment/EnchantmentHelper.java runLocationChangedEffects | #148 | todo | | |
