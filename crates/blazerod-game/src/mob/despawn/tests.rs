@@ -2,6 +2,8 @@ use blazerod_nbt::Tag;
 
 use blazerod_data::Item;
 
+use blazerod_worldgen::random::RandomSource;
+
 use super::*;
 use crate::mob::{COW, Category, Species};
 
@@ -83,4 +85,21 @@ fn peaceful_removes_the_kinds_it_does_not_allow() {
         mob.peaceful = true;
         assert_eq!(mob.check_despawn(&[]), goes);
     }
+}
+
+/// A cow past its idle time draws one in 800 whether or not its kind goes: the draws which
+/// follow are those after it.
+#[test]
+fn a_kind_which_never_goes_draws_all_the_same() {
+    let mut idle = at(&COW);
+    idle.idle = 601;
+    assert!(!idle.check_despawn(&[player(100.0)]));
+    let mut drawn = at(&COW);
+    drawn.ai.random.next_int_bounded(800);
+    assert_eq!(idle.ai.random.next_int(), drawn.ai.random.next_int());
+    // Without the draw the next value is another.
+    let mut fresh = at(&COW);
+    let mut after = at(&COW);
+    after.ai.random.next_int_bounded(800);
+    assert_ne!(fresh.ai.random.next_int(), after.ai.random.next_int());
 }
