@@ -9,7 +9,8 @@ use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::WorldgenRandom;
 use blazerod_worldgen::region::Region;
 use blazerod_worldgen::structure::{
-    PieceKind, Shaft, Start, StructureState, StructureType, Structures, nbt,
+    PieceKind, Shaft, Start, Structure, StructureState, StructureType, Structures,
+    TerrainAdjustment, ground::Ground, nbt,
 };
 
 use super::{Held, NoiseGenerator, templates::connect};
@@ -110,6 +111,42 @@ impl NoiseGenerator {
             }
         }
         found
+    }
+
+    /// What the structures around shape of the ground of the chunk at `pos`, while its
+    /// terrain is filled.
+    pub(super) fn ground(&self, pos: ChunkPos) -> Option<Ground> {
+        let state = self.structures.as_ref()?;
+        let structures = state.structures();
+        let shapes = |structure: &Structure| {
+            structure.written && structure.terrain_adaptation != TerrainAdjustment::None
+        };
+        // Most dimensions and packs have none: no chunk around is asked.
+        if !structures.structures.iter().any(shapes) {
+            return None;
+        }
+        let mut starts = Vec::new();
+        for dx in -FAR..=FAR {
+            for dz in -FAR..=FAR {
+                let source = [pos.x.wrapping_add(dx), pos.z.wrapping_add(dz)];
+                let wanted = |set: usize| {
+                    let mut entries = structures.sets[set].entries.iter();
+                    entries.any(|entry| shapes(&structures.structures[entry.structure]))
+                        && set_reaches(state, set, [dx, dz])
+                };
+                starts.extend(self.terrain.structure_starts_of(
+                    state,
+                    &self.source,
+                    source,
+                    wanted,
+                ));
+            }
+        }
+        let starts = starts.iter().map(|start| {
+            let structure = &structures.structures[start.structure];
+            (start, structure.terrain_adaptation)
+        });
+        Ground::new(starts, [pos.x, pos.z])
     }
 
     /// The starts which the middle chunk of `chunks` refers to, as the files of their

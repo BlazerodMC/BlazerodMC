@@ -460,9 +460,14 @@ impl Generator for NoiseGenerator {
             pos.x,
             pos.z,
         );
-        let blocks = self
-            .terrain
-            .carved_blocks(&self.rules, pos.x, pos.z, &biomes, &mask);
+        let ground = self.ground(pos);
+        let blocks = self.terrain.shaped_blocks(
+            &self.rules,
+            [pos.x, pos.z],
+            &biomes,
+            &mask,
+            ground.as_ref(),
+        );
         let count = i32::from(self.height / 16);
         let mut unfinished = Unfinished {
             noise_biomes: Vec::new(),
