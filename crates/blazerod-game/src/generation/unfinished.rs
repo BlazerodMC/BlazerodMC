@@ -61,6 +61,7 @@ pub fn keep(saved: &mut SavedChunk, proto: ProtoChunk, decorated: bool) {
     let bees = proto.bees.clone();
     let loot = proto.loot.clone();
     let spawners = proto.spawners.clone();
+    let data = proto.block_data.clone();
     let carts = proto.minecarts.clone();
     let (chunk, terrain) = proto.into_chunk();
     saved.take_generated(
@@ -73,6 +74,12 @@ pub fn keep(saved: &mut SavedChunk, proto: ProtoChunk, decorated: bool) {
     );
     saved.keep_bees(&bees);
     saved.keep_spawners(&spawners);
+    // Ours, extracted from vanilla's templates: far under the quota of a file.
+    let data = data.iter().filter_map(|(&pos, held)| {
+        let (held, _) = blazerod_nbt::read_named(held, 1 << 20).ok()?;
+        Some((pos, held))
+    });
+    saved.keep_block_data(data);
     saved.keep_chest_minecarts(
         carts
             .iter()

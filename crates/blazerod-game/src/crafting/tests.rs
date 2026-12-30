@@ -112,6 +112,11 @@ fn grids(recipe: &CraftingRecipe, turn: usize) -> Vec<(usize, Vec<Slot>)> {
             grids
         }
         Pattern::Shapeless(ingredients) => spread(ingredients.iter().map(|i| choose(i)).collect()),
+        Pattern::Imbue { source, material } => {
+            let mut slots = vec![choose(material); CELLS];
+            slots[CELLS / 2] = choose(source);
+            vec![(SIDE, slots)]
+        }
         Pattern::Transmute {
             input,
             material,
@@ -135,6 +140,7 @@ fn every_vanilla_recipe_is_found_from_its_ingredients() {
         let choices = match recipe.pattern {
             Pattern::Shaped { cells, .. } => cells.iter().flatten().map(|i| i.len()).max(),
             Pattern::Shapeless(ingredients) => ingredients.iter().map(|i| i.len()).max(),
+            Pattern::Imbue { source, material } => Some(source.len().max(material.len())),
             Pattern::Transmute {
                 input, material, ..
             } => Some(input.len().max(material.len())),
@@ -174,7 +180,7 @@ fn every_vanilla_recipe_is_found_from_its_ingredients() {
     let shaped = CRAFTING
         .iter()
         .filter(|r| matches!(r.pattern, Pattern::Shaped { .. }));
-    assert_eq!((CRAFTING.len(), shaped.count()), (1256, 848));
+    assert_eq!((CRAFTING.len(), shaped.count()), (1257, 848));
     assert_eq!(refused.len(), 17);
     assert!(
         refused
@@ -442,4 +448,49 @@ fn worst_search_time() {
         time(name, 3, &vec![slot(item(name)); 9]);
     }
     println!("slowest search: {:?} ({})", worst.0, worst.1);
+}
+
+/// Eight arrows around a lingering potion, and nothing but its potion passes to them.
+#[test]
+fn arrows_around_a_lingering_potion_take_its_potion() {
+    let potion = Tag::String("minecraft:poison".into());
+    let named = Tag::String("mine".into());
+    let held = with(
+        "lingering_potion",
+        &[
+            ("minecraft:potion_contents", potion.clone()),
+            ("minecraft:custom_name", named),
+        ],
+    );
+    let mut cells = vec![slot(item("arrow")); 9];
+    cells[4] = held.clone();
+    let made = owned(3, &cells).expect("tipped arrows");
+    assert_eq!(
+        (made.result.kind.item, made.result.count),
+        (Item::TIPPED_ARROW, 8)
+    );
+    assert_eq!(made.result.patch("potion_contents"), Some(Some(&potion)));
+    assert_eq!(made.result.patch("custom_name"), None);
+    assert!(made.remainders.iter().all(Option::is_none));
+    // A potion with nothing written gives arrows with nothing written.
+    cells[4] = slot(item("lingering_potion"));
+    let plain = owned(3, &cells).expect("tipped arrows");
+    assert!(!plain.result.has_patch());
+
+    // The potion elsewhere, another potion, one arrow short, another arrow: nothing.
+    for (at, what) in [
+        (4, slot(item("splash_potion"))),
+        (4, slot(item("arrow"))),
+        (0, Slot::Empty),
+        (8, slot(item("spectral_arrow"))),
+        (1, held.clone()),
+    ] {
+        let mut cells = vec![slot(item("arrow")); 9];
+        cells[4] = held.clone();
+        cells[at] = what;
+        assert_eq!(owned(3, &cells), None, "{at}");
+    }
+    let mut aside = vec![slot(item("arrow")); 9];
+    aside[0] = held;
+    assert_eq!(owned(3, &aside), None);
 }

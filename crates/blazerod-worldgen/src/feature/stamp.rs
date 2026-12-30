@@ -143,6 +143,7 @@ impl Stamp {
             ignored: &[],
             own_random: true,
             processors: &[],
+            waterlogging: true,
             archaeology: self.loot.map(|(block, table)| Archaeology {
                 from: block,
                 to: block,

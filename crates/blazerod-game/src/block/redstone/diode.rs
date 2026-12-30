@@ -67,8 +67,8 @@ pub(crate) fn locked(view: &impl BlockView, pos: [i32; 3], state: BlockState) ->
 }
 
 /// `canSurviveOn`: a rigid top face.
-pub(crate) fn holds_diode(below: BlockState) -> bool {
-    below.sturdy_faces() & (1 << (Direction::Up as u32 * 3 + RIGID)) != 0
+pub(crate) fn holds_diode(view: &impl BlockView, at: [i32; 3], below: BlockState) -> bool {
+    view.sturdy_faces(at, below) & (1 << (Direction::Up as u32 * 3 + RIGID)) != 0
 }
 
 fn delay(state: BlockState) -> i32 {
@@ -99,7 +99,8 @@ impl LoadedChunks {
 
     /// `neighborChanged` of a diode whose support has gone. Whether it was so.
     fn drops_unsupported(&mut self, pos: [i32; 3], state: BlockState) -> bool {
-        if state_at(self, Direction::Down.from(pos)).is_some_and(holds_diode) {
+        let below = Direction::Down.from(pos);
+        if state_at(self, below).is_some_and(|state| holds_diode(self, below, state)) {
             return false;
         }
         self.soaked.push((pos, state));

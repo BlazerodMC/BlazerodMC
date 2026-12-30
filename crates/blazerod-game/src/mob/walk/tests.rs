@@ -633,3 +633,36 @@ fn five_seconds_of_less_than_a_block_give_the_way_up() {
         assert_eq!(mob.walk.done(), done, "{moved}");
     }
 }
+
+/// `resetStuckCheck` starts from the height a way is followed from, not from that of the feet.
+#[test]
+fn the_watch_on_progress_starts_from_the_height_followed_from() {
+    let floor = world(Block::STONE);
+    for (y, from) in [(0.3, 0.0), (0.6, 1.0)] {
+        let mut mob = cow();
+        mob.body.position[1] = y;
+        mob.on_ground = true;
+        mob.walk_to(&dry(&floor), &mut Collider::default(), [6.5, 0.0, 0.5], 1.0);
+        assert!(!mob.walk.done());
+        assert_eq!(mob.walk.checked_at[1], from, "{y}");
+    }
+}
+
+/// What every tick of a walking cow asks of the tags is not looked up by name, stood in a block
+/// with a shape or not.
+#[test]
+fn walking_looks_no_tag_up_by_name() {
+    let mut floor = world(Block::STONE);
+    floor.0.insert([0, 0, 0], Block::STONE_SLAB.default_state());
+    let mut mob = cow();
+    let mut collider = Collider::default();
+    mob.body.position[1] = 0.2;
+    let by_name = || crate::mob::tests::BY_NAME.with(std::cell::Cell::get);
+    let before = by_name();
+    for _ in 0..3 {
+        mob.walk.wanted = Some([5.5, 0.2, 0.5]);
+        mob.steer(&floor, false);
+        mob.walk(&floor, &mut collider, 0.08);
+    }
+    assert_eq!(by_name(), before);
+}

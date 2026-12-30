@@ -229,7 +229,8 @@ impl Stack {
 }
 
 impl Kind {
-    pub(super) fn new(item: Item, raw: Compound) -> Self {
+    pub(super) fn new(item: Item, mut raw: Compound) -> Self {
+        share_components(&mut raw);
         let defaults = item.defaults();
         let mut max = i32::from(defaults.max_stack_size);
         let mut max_damage = i32::from(defaults.max_damage);
@@ -276,7 +277,7 @@ impl Kind {
         let damaged = max_damage > 0 && !unbreakable && damage.is_some_and(|d| d > 0);
         let mut size = Size::default();
         let mut hash = HASHER.build_hasher();
-        hash_compound(&raw, &mut hash, &mut size);
+        hash_entry(&raw, &mut hash, &mut size);
         let hash = hash.finish();
         Self {
             item,
@@ -328,6 +329,52 @@ impl Kind {
         let _ = self.charge.set(Charge { tally, bytes });
         true
     }
+}
+
+/// From about this many tags and bytes, a component is held in common rather than copied:
+/// above what items have in play.
+const SHARED_FROM: usize = 256;
+
+/// A wear, or any other change of one component, makes a new stack with all the others: the
+/// heavy compounds among them are held in common by the two, not copied.
+fn share_components(raw: &mut Compound) {
+    if let Some(Tag::Compound(components)) = raw.get_mut("components") {
+        for value in components.values_mut() {
+            if let Tag::Compound(data) = value
+                && heavy(data)
+            {
+                data.share();
+            }
+        }
+    }
+}
+
+/// Whether `data` is one of the components to hold in common, by its value alone.
+fn heavy(data: &Compound) -> bool {
+    heavier(data, &mut { SHARED_FROM })
+}
+
+/// Whether `data` holds more than `left` tags and bytes: it is not walked further than that.
+fn heavier(data: &Compound, left: &mut usize) -> bool {
+    fn over(tag: &Tag, left: &mut usize) -> bool {
+        let held = match tag {
+            Tag::String(v) => v.as_bytes().len(),
+            Tag::ByteArray(v) => v.len(),
+            Tag::IntArray(v) => v.len(),
+            Tag::LongArray(v) => v.len(),
+            _ => 0,
+        };
+        let Some(rest) = left.checked_sub(1 + held) else {
+            return true;
+        };
+        *left = rest;
+        match tag {
+            Tag::List(all) => all.iter().any(|tag| over(tag, left)),
+            Tag::Compound(data) => heavier(data, left),
+            _ => false,
+        }
+    }
+    data.iter().any(|(_, tag)| over(tag, left))
 }
 
 fn components_of(raw: &Compound) -> Option<&Compound> {
@@ -434,14 +481,70 @@ fn hash_tag(tag: &Tag, hash: &mut DefaultHasher, size: &mut Size) {
     }
 }
 
-/// In the order of the keys: that of the compound does not count.
-fn hash_compound(data: &Compound, hash: &mut DefaultHasher, size: &mut Size) {
+/// [`hash_compound`] of an entry, each heavy component being hashed apart: what is hashed once
+/// is then known for all the stacks which hold it. Which are heavy depends on their value and
+/// not on how they are held, so equal entries are hashed alike.
+fn hash_entry(raw: &Compound, hash: &mut DefaultHasher, size: &mut Size) {
+    raw.len().hash(hash);
+    for (key, value) in sorted(raw) {
+        count_key(key, size);
+        key.as_bytes().hash(hash);
+        match value {
+            Tag::Compound(components) if key.as_bytes() == b"components" => {
+                size.weight += 1;
+                size.bytes += size_of::<Tag>();
+                value.id().hash(hash);
+                components.len().hash(hash);
+                for (key, value) in sorted(components) {
+                    count_key(key, size);
+                    key.as_bytes().hash(hash);
+                    hash_component(value, hash, size);
+                }
+            }
+            value => hash_tag(value, hash, size),
+        }
+    }
+}
+
+fn hash_component(value: &Tag, hash: &mut DefaultHasher, size: &mut Size) {
+    match value {
+        Tag::Compound(data) if heavy(data) => {
+            let [of_value, weight, bytes] = data.memo(hash_apart);
+            value.id().hash(hash);
+            of_value.hash(hash);
+            // The tag itself, then what it holds.
+            size.weight += 1 + weight as usize;
+            size.bytes += size_of::<Tag>() + bytes as usize;
+        }
+        value => hash_tag(value, hash, size),
+    }
+}
+
+/// The hash, weight and bytes of what a heavy component holds.
+fn hash_apart(data: &Compound) -> [u64; 3] {
+    #[cfg(test)]
+    tests::HASHED_APART.with(|times| times.set(times.get() + 1));
+    let (mut own, mut size) = (HASHER.build_hasher(), Size::default());
+    hash_compound(data, &mut own, &mut size);
+    [own.finish(), size.weight as u64, size.bytes as u64]
+}
+
+fn sorted(data: &Compound) -> Vec<(&JavaString, &Tag)> {
     let mut entries: Vec<_> = data.iter().collect();
     entries.sort_unstable_by_key(|(key, _)| key.as_bytes());
-    entries.len().hash(hash);
-    for (key, value) in entries {
-        size.holds(key.as_bytes().len(), 1);
-        size.bytes += size_of::<JavaString>();
+    entries
+}
+
+fn count_key(key: &JavaString, size: &mut Size) {
+    size.holds(key.as_bytes().len(), 1);
+    size.bytes += size_of::<JavaString>();
+}
+
+/// In the order of the keys: that of the compound does not count.
+fn hash_compound(data: &Compound, hash: &mut DefaultHasher, size: &mut Size) {
+    data.len().hash(hash);
+    for (key, value) in sorted(data) {
+        count_key(key, size);
         key.as_bytes().hash(hash);
         hash_tag(value, hash, size);
     }
@@ -461,7 +564,11 @@ fn same_tag(a: &Tag, b: &Tag) -> bool {
 }
 
 fn same_compound(a: &Compound, b: &Compound) -> bool {
-    a.len() == b.len()
-        && a.iter()
-            .all(|(key, value)| b.get_java(key).is_some_and(|other| same_tag(value, other)))
+    a.shares_with(b)
+        || a.len() == b.len()
+            && a.iter()
+                .all(|(key, value)| b.get_java(key).is_some_and(|other| same_tag(value, other)))
 }
+
+#[cfg(test)]
+mod tests;
