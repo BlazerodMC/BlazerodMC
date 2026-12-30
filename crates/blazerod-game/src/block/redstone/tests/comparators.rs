@@ -281,7 +281,7 @@ fn entry([x, y, z]: [i32; 3], block: Block, item: &str, filled: usize) -> Compou
         entity.insert(key, Tag::Int(value));
     }
     let item = Item::from_name(item).expect("item");
-    let mut stack = Stack::new(item, 1, Compound::new());
+    let mut stack = Stack::plain(item, 1);
     stack.count = stack.kind.max;
     let stack = Slot::Stack(stack);
     let mut held = vec![Slot::Empty; crate::container::size(block)];
@@ -388,10 +388,13 @@ fn a_brew_which_ends_tells_the_comparator() {
     contents.insert("potion", Tag::String("minecraft:water".into()));
     let mut water = Compound::new();
     water.insert("minecraft:potion_contents", Tag::Compound(contents));
+    let mut bottle = Compound::new();
+    bottle.insert("id", Tag::String("minecraft:potion".into()));
+    bottle.insert("components", Tag::Compound(water));
     // One bottle and 6 others of 3 slots full by 64 give 4; the fuel burnt still does; an
     // ingredient used, 3.
     let slots = [
-        stack("minecraft:potion", 1, water),
+        stack("minecraft:potion", 1, bottle),
         Slot::Empty,
         Slot::Empty,
         stack("minecraft:nether_wart", 5, Compound::new()),
