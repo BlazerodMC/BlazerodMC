@@ -2,15 +2,18 @@
 //! (`Mob.doHurtTarget`) and the calls for help (`HurtByTargetGoal.alertOthers`).
 
 use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_data::{EntityType, MobEffect};
 use blazerod_nbt::Tag;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{Hand, SwingAnimation, SwingKind};
+use blazerod_world::save::Difficulty;
 use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
 use super::super::damage::Placed;
 use super::super::entities::MIN_Y;
+use crate::effect::Instance;
 use crate::game::commands::kill::mob_name;
 use crate::mob::Mob;
 
@@ -74,12 +77,23 @@ impl Game {
         }
     }
 
+    /// `CaveSpider.doHurtTarget`: none on easy, longer on hard.
+    fn poison(&mut self, player: i32) {
+        let seconds = match self.rules.difficulty {
+            Difficulty::Normal => 7,
+            Difficulty::Hard => 15,
+            Difficulty::Peaceful | Difficulty::Easy => return,
+        };
+        self.add_effect(player, MobEffect::POISON, Instance::new(seconds * 20, 0));
+    }
+
     /// The arm swings, the player is hurt, and may catch the fire of the one who struck.
     fn strike_player(&mut self, id: i32, player: i32) {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
         let (at, damage, burning) = (mob.position, mob.attack_damage(), mob.fire > 0);
+        let venomous = mob.species.kind == EntityType::CAVE_SPIDER;
         let empty_handed = !matches!(
             mob.tag("equipment"),
             Some(Tag::Compound(worn)) if worn.get("mainhand").is_some()
@@ -101,7 +115,13 @@ impl Game {
             creature: true,
             no_projectile: true,
         };
-        if !self.damaged_from(player, kind, damage, None, None, placed) || !burning {
+        if !self.damaged_from(player, kind, damage, None, None, placed) {
+            return;
+        }
+        if venomous {
+            self.poison(player);
+        }
+        if !burning {
             return;
         }
         let hard = self.effective_difficulty([at[0], at[1].max(f64::from(MIN_Y)), at[2]]);

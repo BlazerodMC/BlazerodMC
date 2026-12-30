@@ -74,7 +74,7 @@
 | SPN-0070 | Zombie: random knockback/follow_range bonuses and zombie leader (reinforcements, health) | world/entity/monster/zombie/Zombie.java handleAttributes | #173 | todo | | |
 | SPN-0071 | Halloween pumpkins according to the real date | world/entity/monster/zombie/Zombie.java finalizeSpawn | #173 | todo | | |
 | SPN-0072 | Drowned: 1/15 frequent rivers, 1/40 at depth elsewhere, nautilus shell 3%, zombie nautilus mount | world/entity/monster/zombie/Drowned.java checkDrownedSpawnRules/finalizeSpawn | #172 | todo | | |
-| SPN-0073 | Spider: skeleton rider 1/100, permanent potion effect in hard | world/entity/monster/spider/Spider.java finalizeSpawn | #172 | todo | | |
+| SPN-0073 | Spider: skeleton rider 1/100, permanent potion effect in hard | world/entity/monster/spider/Spider.java finalizeSpawn | #172 | wip | | `game::mobs::spider_tests::the_spiders_of_a_pack_share_the_effect_of_a_hard_world` (missing: skeleton rider) |
 | SPN-0074 | Silverfish/endermite: spawn refused near a player; endermite disappears after 2400 ticks | world/entity/monster/Endermite.java checkEndermiteSpawnRules | #172 | todo | | |
 | SPN-0075 | Ghast: 1 chance in 20 and clear space | world/entity/monster/Ghast.java checkGhastSpawnRules | #172 | todo | | |
 | SPN-0076 | Guardian: underwater spawn rules (sky/depth) | world/entity/monster/Guardian.java checkGuardianSpawnRules | #172 | todo | | |

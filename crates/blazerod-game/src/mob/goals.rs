@@ -7,6 +7,7 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::Mob;
 use super::family::Kin;
+use crate::block::light_now;
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::Follower;
 use crate::inventory::item_tagged;
@@ -31,6 +32,11 @@ pub enum Goal {
     Panic(f64),
     /// `ZombieAttackGoal`, a `MeleeAttackGoal`, with its speed.
     Attack(f64),
+    /// The `MeleeAttackGoal` of a spider, with its speed: it goes on without seeing the target,
+    /// and loses interest in the light.
+    Bite(f64),
+    /// `LeapAtTargetGoal`, with its speed upwards.
+    Leap(f64),
     /// `BreedGoal`, with its speed.
     Breed(f64),
     /// `TemptGoal`, with its speed.
@@ -49,9 +55,14 @@ impl Goal {
     fn controls(self) -> u8 {
         match self {
             Self::Float => JUMP,
+            Self::Leap(_) => JUMP | MOVE,
             Self::Panic(_) | Self::Stroll(_) => MOVE,
             Self::LookAtPlayer(_) => LOOK,
-            Self::Attack(_) | Self::Breed(_) | Self::Tempt(_) | Self::LookAround => MOVE | LOOK,
+            Self::Attack(_)
+            | Self::Bite(_)
+            | Self::Breed(_)
+            | Self::Tempt(_)
+            | Self::LookAround => MOVE | LOOK,
             Self::FollowParent(_) => 0,
         }
     }
@@ -62,6 +73,7 @@ impl Goal {
             self,
             Self::LookAtPlayer(_)
                 | Self::Panic(_)
+                | Self::Leap(_)
                 | Self::Breed(_)
                 | Self::Tempt(_)
                 | Self::FollowParent(_)
@@ -180,6 +192,25 @@ impl Mob {
         }
     }
 
+    /// `LeapAtTargetGoal.start`: towards `at`, keeping a fifth of the speed it had.
+    fn leap(&mut self, at: [f64; 3], up: f64) {
+        let [mut x, mut z] = [at[0] - self.position[0], at[2] - self.position[2]];
+        let square = x * x + z * z;
+        if square > 1.0e-7 {
+            let [vx, _, vz] = self.velocity;
+            let by = f64::from(0.4_f32) / square.sqrt();
+            (x, z) = (x * by + vx * 0.2, z * by + vz * 0.2);
+        }
+        self.velocity = [x, up, z];
+    }
+
+    /// `getLightLevelDependentMagicValue` of a half or more at its eyes: a light of 12.
+    pub(super) fn in_light<V: BlockView>(&self, seen: &Seen<V>) -> bool {
+        let [x, y, z] = self.position;
+        let eyes = [x, y + self.eye_height(), z].map(|c| c.floor() as i32);
+        light_now(seen.world, eyes, self.darken) >= 12
+    }
+
     /// `isFluidDeepEnoughToSwim` in water, or in lava.
     fn swims(&self, (water, lava): (f64, f64)) -> bool {
         water > self.shallow() || lava > 0.0
@@ -189,7 +220,7 @@ impl Mob {
         match goal {
             Goal::Float => self.swims(seen.fluids),
             // Not asked again for a second.
-            Goal::Attack(_) => {
+            Goal::Attack(_) | Goal::Bite(_) => {
                 let ticks = self.ticks;
                 if (self.hunt.asked).is_some_and(|at| ticks.wrapping_sub(at) < 20) {
                     return false;
@@ -201,6 +232,13 @@ impl Mob {
                 let spot = self.escape(seen);
                 self.ai.spot = spot.unwrap_or(self.ai.spot);
                 spot.is_some()
+            }
+            // Two to four blocks away, one chance in three (`reducedTickDelay(5)`).
+            Goal::Leap(_) => {
+                self.target_of(seen).is_some_and(|player| {
+                    (4.0..=16.0).contains(&squared(self.position, player.position))
+                }) && self.on_ground
+                    && self.ai.random.next_int_bounded(3) == 0
             }
             Goal::Breed(_) => self.finds_partner(seen),
             Goal::Tempt(_) => self.tempted(seen),
@@ -271,6 +309,13 @@ impl Mob {
             Goal::Panic(_) | Goal::Stroll(_) => !self.walk.done(),
             // Until its way is walked: it does not follow what it no longer sees.
             Goal::Attack(_) => self.target_of(seen).is_some() && !self.walk.done(),
+            Goal::Bite(_) => {
+                if self.in_light(seen) && self.ai.random.next_int_bounded(100) == 0 {
+                    self.forget();
+                }
+                self.target_of(seen).is_some()
+            }
+            Goal::Leap(_) => !self.on_ground,
             Goal::LookAround => self.ai.look_time >= 0,
         }
     }
@@ -280,12 +325,19 @@ impl Mob {
             self.walk_to(seen, collider, self.ai.spot, modifier);
             return;
         }
-        if let Goal::Attack(modifier) = goal {
+        if let Goal::Leap(up) = goal {
+            if let Some(player) = self.target_of(seen) {
+                self.leap(player.position, up);
+            }
+            return;
+        }
+        if let Goal::Attack(modifier) | Goal::Bite(modifier) = goal {
             if let Some(player) = self.target_of(seen) {
                 self.walk_to(seen, collider, player.position, modifier);
             }
             (self.hunt.recalc, self.hunt.cooldown, self.hunt.raising) = (0, 0, 0);
             self.hunt.pathed = None;
+            self.hunt.aggressive = matches!(goal, Goal::Bite(_));
             return;
         }
         let random = &mut self.ai.random;
@@ -293,6 +345,8 @@ impl Mob {
             Goal::Float
             | Goal::Panic(_)
             | Goal::Attack(_)
+            | Goal::Bite(_)
+            | Goal::Leap(_)
             | Goal::Breed(_)
             | Goal::Tempt(_)
             | Goal::Stroll(_) => {}
@@ -313,11 +367,11 @@ impl Mob {
         let goal = self.species.goals[at].1;
         if matches!(
             goal,
-            Goal::Panic(_) | Goal::Attack(_) | Goal::Tempt(_) | Goal::Stroll(_)
+            Goal::Panic(_) | Goal::Attack(_) | Goal::Bite(_) | Goal::Tempt(_) | Goal::Stroll(_)
         ) {
             self.walk.stop();
         }
-        if matches!(goal, Goal::Attack(_)) {
+        if matches!(goal, Goal::Attack(_) | Goal::Bite(_)) {
             self.hunt.aggressive = false;
         }
         if matches!(goal, Goal::Tempt(_)) {
@@ -358,8 +412,9 @@ impl Mob {
 
     fn act<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>, collider: &mut Collider) {
         match goal {
-            Goal::Panic(_) | Goal::Stroll(_) => {}
-            Goal::Attack(modifier) => self.attack(seen, collider, modifier),
+            Goal::Panic(_) | Goal::Stroll(_) | Goal::Leap(_) => {}
+            Goal::Attack(modifier) => self.attack(seen, collider, modifier, false),
+            Goal::Bite(modifier) => self.attack(seen, collider, modifier, true),
             Goal::Breed(modifier) => self.court(seen, collider, modifier),
             Goal::FollowParent(modifier) => self.follow_parent(seen, collider, modifier),
             Goal::Tempt(modifier) => {

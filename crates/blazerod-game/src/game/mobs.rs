@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
-use blazerod_data::{Attribute, MobEffect};
+use blazerod_data::{Attribute, EntityType, MobEffect};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{
@@ -13,6 +13,7 @@ use blazerod_protocol::play::entity::{
 };
 use blazerod_protocol::{List, VarInt};
 use blazerod_world::ChunkPos;
+use blazerod_world::save::Difficulty;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Game;
@@ -24,7 +25,7 @@ use crate::entity_data::{
 };
 use crate::inventory::{Slot, read_slot, wire_stack};
 use crate::mob::harm::MAX_AIR;
-use crate::mob::{BABY_AGE, Mob, Species};
+use crate::mob::{BABY_AGE, Mob, Pack, Species};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
 mod attack;
@@ -41,6 +42,8 @@ const POSE: u8 = 6;
 const MOB_FLAGS: u8 = 15;
 /// `AgeableMob.DATA_BABY_ID` and `AGE_LOCKED`.
 const BABY: u8 = 16;
+/// `Spider.DATA_FLAGS_ID`, where the young flag of the others is.
+const CLIMBING: u8 = 16;
 const AGE_LOCKED: u8 = 17;
 const LEFT_HANDED: u8 = 2;
 const NO_AI: u8 = 1;
@@ -134,6 +137,9 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         Some((EFFECT_AMBIENT, Boolean(ambient), Boolean(false))),
         Some((MOB_FLAGS, Byte(flags), Byte(0))),
         young.then_some((BABY, Boolean(mob.baby()), Boolean(false))),
+        mob.species
+            .climbs()
+            .then_some((CLIMBING, Byte(i8::from(mob.climbing)), Byte(0))),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
     ];
     let variant = variant.into_iter().flatten();
@@ -237,7 +243,7 @@ impl Game {
     /// Makes a creature at `position` as `finalizeSpawn` does: the variant of the biome, a voice,
     /// the bonus on the follow range and the hand, drawn in that order. It is not in the world yet.
     pub(super) fn new_mob(&mut self, species: &'static Species, position: [f64; 3]) -> Mob {
-        self.new_mob_of_pack(species, position, 0, &mut None)
+        self.new_mob_of_pack(species, position, 0, &mut Pack::default())
     }
 
     /// [`Self::new_mob`] for one made after `others` of a pack: `AgeableMobGroupData`.
@@ -246,7 +252,7 @@ impl Game {
         species: &'static Species,
         position: [f64; 3],
         others: u32,
-        young: &mut Option<bool>,
+        pack: &mut Pack,
     ) -> Mob {
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
@@ -269,12 +275,16 @@ impl Game {
         if species.category.ages() && others > 0 && random.next_float() <= BABY_CHANCE {
             mob.set_age(BABY_AGE);
         }
-        let bonus = FOLLOW_SPREAD * (random.next_double() - random.next_double());
-        mob.set_spawn_bonus(bonus);
-        mob.left_handed = random.next_float() < 0.05;
+        // `CaveSpider.finalizeSpawn` does not reach that of every creature.
+        if species.kind != EntityType::CAVE_SPIDER {
+            let bonus = FOLLOW_SPREAD * (random.next_double() - random.next_double());
+            mob.set_spawn_bonus(bonus);
+            mob.left_handed = random.next_float() < 0.05;
+        }
         if let Some(spawn) = species.spawn {
             let special = self.special_difficulty(position);
-            spawn(&mut mob, &mut self.entities.random, special, young);
+            pack.hard = self.rules.difficulty == Difficulty::Hard;
+            spawn(&mut mob, &mut self.entities.random, special, pack);
         }
         mob
     }
@@ -303,6 +313,8 @@ mod goals_tests;
 mod kinds_tests;
 #[cfg(test)]
 mod pig_tests;
+#[cfg(test)]
+mod spider_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
