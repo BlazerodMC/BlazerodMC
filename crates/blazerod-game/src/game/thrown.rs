@@ -1,5 +1,6 @@
-//! Snowballs and eggs: thrown by a use (`SnowballItem.use`, `EggItem.use`), broken by what they
-//! meet. No chicken comes out of an egg yet, and the world border stops none.
+//! Snowballs, eggs and ender pearls: thrown by a use (`SnowballItem.use` and its kin), broken by
+//! what they meet. A pearl brings its thrower there. No chicken comes out of an egg yet, no
+//! endermite of a pearl.
 
 use std::sync::Arc;
 
@@ -7,6 +8,7 @@ use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{EntityType, Item, SoundEvent};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::EntityEvent;
+use blazerod_protocol::play::clientbound::Relatives;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_text::Text;
 use blazerod_worldgen::random::RandomSource;
@@ -26,6 +28,10 @@ const NEUTRAL_SOURCE: i32 = 6;
 const DATA_ITEM: u8 = 8;
 /// The entity event at which the client draws the pieces.
 const BROKEN: i8 = 3;
+/// What a teleport by a pearl costs.
+const PEARL_DAMAGE: f32 = 5.0;
+/// The bits of a position packet for a yaw and a pitch which are added to the client's own.
+const KEEPS_ITS_LOOK: u16 = 1 << 3 | 1 << 4;
 /// The speed of a throw.
 const POWER: f32 = 1.5;
 
@@ -71,6 +77,7 @@ impl Game {
             }
             playing.send_slots(&[slot]);
         }
+        playing.start_cooldown(&stack);
         let player = &playing.player;
         let at @ [x, y, z] = player.position;
         let eyes = y + f64::from(posture::size(playing.body.pose).1);
@@ -80,6 +87,7 @@ impl Game {
         let owner = playing.uuid;
         let (sound, source) = match kind {
             EntityType::EGG => (SoundEvent::ENTITY_EGG_THROW, PLAYERS_SOURCE),
+            EntityType::ENDER_PEARL => (SoundEvent::ENTITY_ENDER_PEARL_THROW, NEUTRAL_SOURCE),
             _ => (SoundEvent::ENTITY_SNOWBALL_THROW, NEUTRAL_SOURCE),
         };
         let pitch = 0.4 / (self.entities.random.next_float() * 0.4 + 0.8);
@@ -115,6 +123,7 @@ impl Game {
                         owner: one.owner,
                         position: one.position,
                         velocity: one.velocity,
+                        last: one.last,
                     };
                     Some((hit, struck))
                 }
@@ -126,14 +135,62 @@ impl Game {
             if let Struck::Entity(target) = struck {
                 self.hit_by_thrown(&hit, target);
             }
-            let event = EntityEvent {
-                entity_id: hit.id,
-                event: BROKEN,
-            };
-            self.send_to_viewers(hit.id, &Clientbound::EntityEvent(event));
+            if hit.kind == EntityType::ENDER_PEARL {
+                // The client draws the pieces of a pearl by itself.
+                self.bring_thrower(hit.owner, hit.last);
+            } else {
+                let event = EntityEvent {
+                    entity_id: hit.id,
+                    event: BROKEN,
+                };
+                self.send_to_viewers(hit.id, &Clientbound::EntityEvent(event));
+            }
             broken.push(hit.id);
         }
         self.remove_entities(&broken);
+    }
+
+    /// `ThrownEnderpearl.onHit`: the thrower, if here, alive and awake, is put where the pearl
+    /// was before its latest move, their look unchanged, and hurt.
+    fn bring_thrower(&mut self, owner: Option<u128>, to: [f64; 3]) {
+        let mut players = self.players.iter_mut();
+        let found = players.find(|(_, playing)| Some(playing.uuid) == owner);
+        let Some((&id, playing)) = found else {
+            return;
+        };
+        if playing.player.health <= 0.0 || playing.player.sleeping.is_some() {
+            return;
+        }
+        (playing.player.position, playing.player.fall_distance) = (to, 0.0);
+        playing.teleport_relatively(to, [0.0; 2], Relatives(KEEPS_ITS_LOOK));
+        playing.body.moved = true;
+        self.hurt(id, "minecraft:ender_pearl", PEARL_DAMAGE);
+        let sound = i32::from(SoundEvent::ENTITY_PLAYER_TELEPORT.id());
+        self.play_sound(None, to, sound, PLAYERS_SOURCE, 1.0, 1.0);
+    }
+
+    /// The pearls of the dead go, unless `ender_pearls_vanish_on_death` is off.
+    pub(super) fn lose_pearls(&mut self) {
+        if !self.game_rules.values.ender_pearls_vanish_on_death || self.thrown().is_empty() {
+            return;
+        }
+        let dead: Vec<u128> = self
+            .players
+            .values()
+            .filter(|playing| playing.player.health <= 0.0)
+            .map(|playing| playing.uuid)
+            .collect();
+        if dead.is_empty() {
+            return;
+        }
+        let lost: Vec<i32> = self
+            .thrown()
+            .iter()
+            .filter(|one| one.kind == EntityType::ENDER_PEARL)
+            .filter(|one| one.owner.is_some_and(|owner| dead.contains(&owner)))
+            .map(|one| one.id)
+            .collect();
+        self.remove_entities(&lost);
     }
 
     /// `onHitEntity`: no damage, yet a creature flinches and is pushed. A player does too if
@@ -173,6 +230,8 @@ struct Hit {
     owner: Option<u128>,
     position: [f64; 3],
     velocity: [f64; 3],
+    /// Where it was before its latest move.
+    last: [f64; 3],
 }
 
 #[cfg(test)]

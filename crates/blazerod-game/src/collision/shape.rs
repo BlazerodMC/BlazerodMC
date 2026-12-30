@@ -12,6 +12,11 @@ pub trait BlockView {
     /// `None`: the chunk is not there; as in vanilla, nothing in it obstructs.
     fn block_state(&self, x: i32, y: i32, z: i32) -> Option<BlockState>;
 
+    /// The west, north, east and south edges of the world border, for what it stops.
+    fn border(&self) -> Option<[f64; 4]> {
+        None
+    }
+
     /// `getRawBrightness(pos, 0)`, the light plants ask for. Full where none is computed.
     fn brightness(&self, _x: i32, _y: i32, _z: i32) -> u8 {
         15
