@@ -88,7 +88,7 @@
 | GEN-0084 | `replace_single_block` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0085 | `root_system` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `azaleas_match_vanilla` |
 | GEN-0086 | `scattered_ore` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
-| GEN-0087 | `sculk_patch` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0087 | `sculk_patch` feature | reports/registries.json (worldgen/feature_type) | #197 | done | `tree::sculk_patches_match_vanilla`, `tree::hostile_sculk_patches_are_refused`, `tree::a_sculk_patch_counts_every_step_of_every_charge` | Makes no sound and pushes no entity: there is neither while a chunk is generated. |
 | GEN-0088 | `sequence` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
 | GEN-0089 | `simple_block` feature | reports/registries.json (worldgen/feature_type) | #197 | wip | #629 | |
 | GEN-0090 | `simple_random_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
