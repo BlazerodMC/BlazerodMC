@@ -30,15 +30,20 @@ fn amount(stack: &Stack, name: &str) -> Option<f64> {
 
 /// The `potion_contents` of a stack.
 #[derive(Default)]
-pub(super) struct PotionContents {
+pub(crate) struct PotionContents {
     pub(super) potion: Option<Potion>,
     custom_color: Option<i32>,
     /// Those of the potion then the custom ones, their durations as written.
-    pub(super) effects: Given,
+    pub(crate) effects: Given,
 }
 
 pub(super) fn potion_contents(stack: &Stack) -> PotionContents {
-    let Some(Some(tag)) = stack.patch("potion_contents") else {
+    contents_of(stack.patch("potion_contents").flatten())
+}
+
+/// What a `potion_contents` holds.
+pub(crate) fn contents_of(tag: Option<&Tag>) -> PotionContents {
+    let Some(tag) = tag else {
         return PotionContents::default();
     };
     let of = |name: &Tag| Potion::from_name(identifier(name)?.as_str());
@@ -75,7 +80,7 @@ impl PotionContents {
 
     /// `getColor`: the custom one, else those of the effects which show, each weighed by its
     /// level.
-    pub(super) fn color(&self) -> i32 {
+    pub(crate) fn color(&self) -> i32 {
         /// `PotionContents.BASE_POTION_COLOR`.
         const PLAIN: i32 = -13_083_194;
         if let Some(color) = self.custom_color {
@@ -106,8 +111,10 @@ pub(super) fn duration_scale(stack: &Stack) -> f32 {
 
 /// `PotionContents.forEachEffect`: the effects with their durations scaled.
 fn contents(stack: &Stack) -> Given {
-    let mut given = potion_contents(stack).effects;
-    let scale = duration_scale(stack);
+    scaled(potion_contents(stack).effects, duration_scale(stack))
+}
+
+pub(super) fn scaled(mut given: Given, scale: f32) -> Given {
     for (_, instance) in &mut given {
         if instance.duration != INFINITE && instance.duration != 0 {
             // `withScaledDuration`.

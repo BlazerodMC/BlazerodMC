@@ -40,6 +40,10 @@ pub(crate) fn asks_tick(
 ) -> bool {
     match state.block().shape_update() {
         "ScaffoldingBlock" => true,
+        "ObserverBlock" => {
+            state.get(properties::FACING).map(Direction::of) == Some(towards)
+                && state.get(properties::POWERED) == Some(false)
+        }
         "GrowingPlantHeadBlock" | "GrowingPlantBodyBlock" => {
             growing::holder(state.block()) == Some(towards)
                 && attach::survives(&World { view, heights }, pos, state) == Ok(false)
@@ -69,6 +73,9 @@ pub(crate) fn is_stalactite(state: BlockState) -> bool {
 
 /// The delay of the tick asked for: a stalactite hangs on a moment longer.
 pub(crate) fn tick_delay(state: BlockState) -> i32 {
+    if redstone::is_observer(state) {
+        return redstone::PULSE;
+    }
     match speleothem::tip_direction(state) {
         Some(Direction::Down) => 2,
         _ => 1,

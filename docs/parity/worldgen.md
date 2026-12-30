@@ -98,7 +98,7 @@
 | GEN-0094 | `spike` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0095 | `spring_feature` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `bamboo_vines_and_springs_match_vanilla` |
 | GEN-0096 | `stepped_column_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
-| GEN-0097 | `template` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
+| GEN-0097 | `template` feature | reports/registries.json (worldgen/feature_type) | #198 | wip | | `templates_match_vanilla` (of the processors only the loot rule of the desert well; no data pack templates) |
 | GEN-0098 | `tree` feature | reports/registries.json (worldgen/feature_type) | #198 | wip | | `trees_match_vanilla` |
 | GEN-0099 | `underwater_magma` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `underwater_magma_matches_vanilla` |
 | GEN-0100 | `vegetation_patch` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `pale_gardens_match_vanilla` |
@@ -303,7 +303,7 @@
 | GEN-0299 | `sh5c` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0300 | `shcc` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0301 | `shfc` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
-| GEN-0302 | `shipwreck` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip | #830 | `shipwrecks_are_built_as_vanilla_builds_them`, `a_new_world_has_its_shipwrecks`: the chests of supplies and of the map stay shut |
+| GEN-0302 | `shipwreck` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip | #830 | `shipwrecks_are_built_as_vanilla_builds_them`, `a_new_world_has_its_shipwrecks`: the chest of the map stays shut |
 | GEN-0303 | `shli` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0304 | `shlt` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0305 | `shph` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
