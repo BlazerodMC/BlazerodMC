@@ -35,7 +35,7 @@ impl Range {
     }
 
     fn tick(&mut self, arrow: &mut Arrow) {
-        arrow.tick(&self.world, &mut self.collider, &mut self.random, -64);
+        arrow.tick(&self.world, &mut self.collider, &mut self.random, -64, &[]);
     }
 }
 
@@ -154,4 +154,82 @@ fn the_draw_and_the_turn_are_vanillas() {
         }
     }
     cases::check("arrow", &lines, lines.len(), &[0xe3ec_478e_249e_95e7]);
+}
+
+fn standing(id: i32, uuid: u128, x: f64, z: f64) -> Target {
+    let position = [x, 9.0, z];
+    Target {
+        id,
+        uuid,
+        position,
+        bounds: Bounds::player(position, 1.8),
+    }
+}
+
+fn fly_at(range: &mut Range, arrow: &mut Arrow, targets: &[Target]) -> Option<i32> {
+    arrow.tick(
+        &range.world,
+        &mut range.collider,
+        &mut range.random,
+        -64,
+        targets,
+    );
+    arrow.met
+}
+
+#[test]
+fn the_nearest_on_the_way_is_met_and_the_shooter_only_once_left() {
+    let mut range = Range::new();
+    let targets = [standing(1, 10, 4.5, 0.5), standing(2, 20, 2.5, 0.5)];
+    let mut arrow = flying([6.0, 0.0, 0.0]);
+    assert_eq!(fly_at(&mut range, &mut arrow, &targets), Some(2));
+    // Where it met the box, with its speed still whole.
+    assert_eq!(arrow.position[0], 2.5 - f64::from(0.6_f32 / 2.0));
+    assert_eq!(arrow.velocity, [6.0, 0.0, 0.0]);
+    // Its shooter, around it as it starts, is passed through.
+    let shooter = [standing(3, 7, 0.5, 0.5)];
+    let mut arrow = flying([1.0, 0.0, 0.0]);
+    arrow.owner = Some(7);
+    assert_eq!(fly_at(&mut range, &mut arrow, &shooter), None);
+    assert!(!arrow.left_owner);
+    let mut arrow = flying([1.0, 0.0, 0.0]);
+    arrow.owner = Some(8);
+    assert_eq!(fly_at(&mut range, &mut arrow, &shooter), Some(3));
+    // Behind a wall there is nobody.
+    range.set([1, 10, 0], Block::STONE);
+    let mut arrow = flying([6.0, 0.0, 0.0]);
+    assert_eq!(fly_at(&mut range, &mut arrow, &targets), None);
+    assert!(arrow.in_ground);
+}
+
+#[test]
+fn a_near_miss_counts_once_the_arrow_has_flown_a_while() {
+    let mut range = Range::new();
+    // The box ends 0.2 short of the line of flight.
+    let targets = [standing(1, 10, 2.5, 1.0)];
+    let mut arrow = flying([4.0, 0.0, 0.0]);
+    assert_eq!(fly_at(&mut range, &mut arrow, &targets), None);
+    let mut arrow = flying([4.0, 0.0, 0.0]);
+    arrow.ticks = 20;
+    assert_eq!(fly_at(&mut range, &mut arrow, &targets), Some(1));
+}
+
+#[test]
+fn damage_comes_from_the_speed_and_a_critical_draw_adds_to_it() {
+    let mut random = LegacyRandom::new(1);
+    let mut arrow = flying([0.0, 0.0, 3.0]);
+    assert_eq!(arrow.damage(&mut random), 6);
+    arrow.velocity = [0.0, 0.0, 1.01];
+    assert_eq!(arrow.damage(&mut random), 3);
+    arrow.velocity = [0.0, 0.0, 3.0];
+    arrow.critical = true;
+    let drawn: std::collections::BTreeSet<i32> =
+        (0..200).map(|_| arrow.damage(&mut random)).collect();
+    assert_eq!(drawn.into_iter().collect::<Vec<_>>(), [6, 7, 8, 9, 10]);
+    arrow.base_damage = f64::NAN;
+    arrow.critical = false;
+    assert_eq!(arrow.damage(&mut random), 0);
+    arrow.base_damage = 1.0e300;
+    arrow.critical = true;
+    assert_eq!(arrow.damage(&mut random), i32::MAX);
 }

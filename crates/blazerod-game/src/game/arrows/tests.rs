@@ -1,13 +1,14 @@
 use blazerod_data::synced::ENCHANTMENT;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::BlockPos;
+use blazerod_protocol::play::clientbound::GameEventKind;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_protocol::play::serverbound::PlayerActionKind as Kind;
 
 use super::*;
 use crate::game::Input;
 use crate::game::breaking::tests::hold;
-use crate::game::movement::tests::{FLOOR, advance, packets, world};
+use crate::game::movement::tests::{FLOOR, advance, arrive, packets, world};
 use crate::inventory::Inventory;
 
 /// An archer with a bow and `arrows` arrows, looking down at `pitch`.
@@ -215,4 +216,65 @@ fn the_other_hand_is_taken_from_first_and_its_spectral_arrow_flies_as_one() {
     assert_eq!((count(&mut game, id, 40), count(&mut game, id, 9)), (1, 3));
     let arrow = game.arrows().iter().next().unwrap();
     assert_eq!(arrow.kind.name(), "minecraft:spectral_arrow");
+}
+
+/// An archer and another player five blocks ahead, both well.
+fn duel(mode: GameType) -> (Game, i32, i32) {
+    let (mut game, archer) = archer(GameType::Survival, 3, 0.0);
+    let other = arrive(&mut game, mode, 2);
+    advance(&mut game, &[]);
+    advance(&mut game, &[]);
+    let playing = game.players.get_mut(&other).unwrap();
+    playing.loading = 0;
+    playing.player.position = [0.5, FLOOR, 5.5];
+    packets(&mut game, archer);
+    packets(&mut game, other);
+    (game, archer, other)
+}
+
+fn health(game: &Game, id: i32) -> f32 {
+    game.players[&id].player.health
+}
+
+#[test]
+fn an_arrow_hurts_the_player_it_meets_and_stays_in_them_a_while() {
+    let (mut game, id, other) = duel(GameType::Survival);
+    shoot(&mut game, id, 25);
+    run(&mut game, 2);
+    // Six from its speed, up to four more for a full draw.
+    let left = health(&game, other);
+    assert!((10.0..=14.0).contains(&left), "{left}");
+    assert_eq!(game.arrows().len(), 0);
+    assert_eq!(game.players[&other].damage.arrows, 1);
+    // Thrown the way the arrow flew.
+    assert!(game.players[&other].body.velocity[2] > 0.0);
+    let ding = |p: &Clientbound| matches!(p, Clientbound::GameEvent(e) if e.event == GameEventKind::PlayArrowHitSound);
+    assert!(packets(&mut game, id).iter().any(ding));
+    let sent = packets(&mut game, other);
+    assert!(!sent.iter().any(ding));
+    let hit = sent.iter().find_map(|p| match p {
+        Clientbound::DamageEvent(event) => Some((event.source_cause.0, event.source_direct.0)),
+        _ => None,
+    });
+    let (cause, direct) = hit.unwrap();
+    assert_eq!(cause, id + 1);
+    assert!(direct > other + 1);
+    // The last one drops out after 29 times 20 ticks.
+    run(&mut game, 580);
+    assert_eq!(game.players[&other].damage.arrows, 0);
+}
+
+#[test]
+fn an_arrow_bounces_off_who_cannot_be_hurt() {
+    let (mut game, id, other) = duel(GameType::Creative);
+    shoot(&mut game, id, 25);
+    run(&mut game, 2);
+    assert_eq!(health(&game, other), 20.0);
+    let arrow = game.arrows().iter().next().unwrap();
+    assert!(
+        arrow.velocity[2] < 0.0 && !arrow.in_ground,
+        "{:?}",
+        arrow.velocity
+    );
+    assert_eq!(game.players[&other].damage.arrows, 0);
 }

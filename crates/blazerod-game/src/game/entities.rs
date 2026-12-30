@@ -393,10 +393,12 @@ impl Game {
         }
 
         let followers = self.followers();
+        let targets = self.targets();
         let around = Surroundings {
             followers: &followers,
             min_y: MIN_Y,
             game_time: self.time,
+            targets: &targets,
         };
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let entities = &mut self.entities;
@@ -409,6 +411,7 @@ impl Game {
         );
         // Told as each went (`Entity.discard`), before any change is sent.
         self.remove_entities(&gone);
+        self.strike_with_arrows();
         self.sound_arrows();
 
         let (chunks, tickets) = (&self.chunks, &self.tickets);

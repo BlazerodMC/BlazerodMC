@@ -35,6 +35,9 @@ pub(super) struct Damage {
     pub(super) cooldown: u32,
     /// `lastHurt`.
     last: f32,
+    /// The arrows stuck in the body, and the ticks before one drops out.
+    pub(super) arrows: i32,
+    arrow_timer: i32,
     /// A fall the latest movement ended, judged once the packet is handled.
     pub(super) landing: Option<Landing>,
     /// The block climbed during the current fall (`lastClimbablePos`).
@@ -61,6 +64,16 @@ impl Damage {
             Some((id, ticks)) if ticks > 0 => Some((id, ticks - 1)),
             _ => None,
         };
+        // `LivingEntity.tick`: the more there are, the sooner one goes.
+        if self.arrows > 0 {
+            if self.arrow_timer <= 0 {
+                self.arrow_timer = 20_i32.saturating_mul(30_i32.saturating_sub(self.arrows));
+            }
+            self.arrow_timer = self.arrow_timer.saturating_sub(1);
+            if self.arrow_timer <= 0 {
+                self.arrows -= 1;
+            }
+        }
     }
 }
 
@@ -288,6 +301,19 @@ impl Game {
         damage: f32,
         attacker: Option<i32>,
     ) -> bool {
+        self.damaged_by(id, kind, damage, attacker, None)
+    }
+
+    /// The same through a projectile, of which the entity ID and the velocity are `direct`: it
+    /// throws the player the way it flies.
+    pub(super) fn damaged_by(
+        &mut self,
+        id: i32,
+        kind: u16,
+        damage: f32,
+        attacker: Option<i32>,
+        direct: Option<(i32, [f64; 3])>,
+    ) -> bool {
         // `canHarmPlayer`: the `pvp` rule. There are no teams.
         if attacker.is_some() && !self.game_rules.values.pvp {
             return false;
@@ -398,19 +424,30 @@ impl Game {
         if full {
             playing.body.hurt_marked |= !tagged(kind, "minecraft:no_impact");
             // An entity is written as its id plus one, none as 0.
-            let source = from.as_ref().map_or(0, |from| from.0 + 1);
+            let mut source = from.as_ref().map_or(0, |from| from.0 + 1);
+            // A projectile whose shooter is gone is its own cause.
+            let struck = direct.map_or(source, |(entity, _)| entity + 1);
+            if source == 0 {
+                source = struck;
+            }
             self.show_to_viewers_and_self(
                 id,
                 Clientbound::DamageEvent(DamageEvent {
                     entity_id: VarInt(id),
                     source_type: VarInt(kind.into()),
                     source_cause: VarInt(source),
-                    source_direct: VarInt(source),
+                    source_direct: VarInt(struck),
                     source_position: None,
                 }),
             );
             if !tagged(kind, "minecraft:no_knockback") {
-                self.default_knockback(id, from.map(|from| from.2));
+                let along = direct
+                    .zip(self.players.get(&id))
+                    .map(|((_, [x, _, z]), them)| {
+                        let [a, b, c] = them.player.position;
+                        [a - x, b, c - z]
+                    });
+                self.default_knockback(id, along.or(from.map(|from| from.2)));
             }
             let sound = if dead {
                 SoundEvent::ENTITY_PLAYER_DEATH
