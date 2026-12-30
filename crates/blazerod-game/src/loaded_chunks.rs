@@ -1197,22 +1197,28 @@ mod tests {
     /// already holds these levels, and as `features` with no light before.
     #[test]
     fn a_decorated_chunk_reaches_light_with_its_whole_light() {
-        let base = chunk();
-        let mut saved = SavedChunk::new(base.chunk.clone(), (*base.light).clone());
-        saved.status = ChunkStatus::FEATURES;
-        saved.light_correct = false;
-        let decorated = Arc::new(LoadedChunk::stored(saved, base.light.clone()));
-        let mut chunks = LoadedChunks::default();
-        chunks.want(POS, true);
-        chunks.lit(POS, Ok(decorated.clone()), true, false);
-        assert!(!chunks.get(POS).unwrap().is_unsaved());
-        chunks.lit(POS, Ok(decorated), true, true);
-        let [written] = &chunks.take_changed(Instant::now())[..] else {
-            panic!("not written");
-        };
-        let written = written.saved().unwrap();
-        assert_eq!(written.status, ChunkStatus::LIGHT);
-        assert!(written.saved_light().is_some());
+        // The second as of vanilla: a file which says its light is right, too early.
+        for (status, correct) in [
+            (ChunkStatus::FEATURES, false),
+            (ChunkStatus::INITIALIZE_LIGHT, true),
+        ] {
+            let base = chunk();
+            let mut saved = SavedChunk::new(base.chunk.clone(), (*base.light).clone());
+            saved.status = status;
+            saved.light_correct = correct;
+            let decorated = Arc::new(LoadedChunk::stored(saved, base.light.clone()));
+            let mut chunks = LoadedChunks::default();
+            chunks.want(POS, true);
+            chunks.lit(POS, Ok(decorated.clone()), true, false);
+            assert!(!chunks.get(POS).unwrap().is_unsaved());
+            chunks.lit(POS, Ok(decorated), true, true);
+            let [written] = &chunks.take_changed(Instant::now())[..] else {
+                panic!("not written");
+            };
+            let written = written.saved().unwrap();
+            assert_eq!(written.status, ChunkStatus::LIGHT);
+            assert!(written.saved_light().is_some());
+        }
     }
 
     #[test]
