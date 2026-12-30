@@ -43,6 +43,7 @@ use crate::storage::{
     random,
 };
 use crate::world::{self, World};
+use blazerod_game::game::Wanted;
 
 /// `MinecraftServer.STATUS_EXPIRE_TIME_NANOS`, in ticks.
 const STATUS_INTERVAL: u32 = 100;
@@ -224,21 +225,26 @@ fn sequences(dir: &WorldDir) -> io::Result<RandomSequences> {
     Ok(RandomSequences::default())
 }
 
-/// The search of `/locate biome`: that of the noise terrain, or in a flat world its one
-/// biome, at the first block vanilla looks at.
+/// The search of `/locate`: that of the noise terrain, or in a flat world, which has no
+/// structure here, its one biome at the first block vanilla looks at.
 fn locator(world: &World) -> io::Result<Locator> {
     let noise = world.noise.clone();
     let flat = match &world.terrain {
         Terrain::Flat(flat) => Some(flat.biome),
         Terrain::Unavailable(_) => None,
     };
-    Locator::start(move |job| {
-        if let Some(biome) = flat {
+    Locator::start(move |job| match &job.wanted {
+        Wanted::Biomes(wanted) => {
+            let Some(biome) = flat else {
+                return noise.as_ref()?.closest_biome(job.origin, wanted);
+            };
             let [x, y, z] = job.origin;
             let y = y.clamp(world::MIN_Y + 1, world::MIN_Y + i32::from(world::HEIGHT));
-            return job.biomes.contains(&biome).then_some(([x, y, z], biome));
+            let names = &blazerod_data::synced::WORLDGEN_BIOME.registry.entries;
+            let name = names.get(usize::from(biome))?;
+            wanted.contains(&biome).then_some(([x, y, z], *name))
         }
-        noise.as_ref()?.closest_biome(job.origin, &job.biomes)
+        Wanted::Structures(wanted) => noise.as_ref()?.closest_structure(job.origin, wanted),
     })
 }
 

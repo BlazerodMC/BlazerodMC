@@ -140,11 +140,18 @@ impl Game {
     }
 
     /// `giveExperiencePoints`, with the sound of every fifth level.
-    fn give_experience(&mut self, id: i32, points: i32) {
+    pub(super) fn give_experience(&mut self, id: i32, points: i32) {
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
-        let Some(level) = playing.player.give_experience(points) else {
+        if let Some(level) = playing.player.give_experience(points) {
+            self.level_up_sound(id, level);
+        }
+    }
+
+    /// The sound of a fifth level gained, once in five seconds.
+    pub(super) fn level_up_sound(&mut self, id: i32, level: i32) {
+        let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
         if playing.level_up_at.saturating_add(100) >= playing.ticks {

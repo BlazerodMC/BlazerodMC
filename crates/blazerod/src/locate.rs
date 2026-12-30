@@ -8,8 +8,8 @@ use std::thread;
 
 use blazerod_game::game::LocateJob;
 
-/// A block and its biome, if the search found one.
-pub type Found = Option<([i32; 3], u16)>;
+/// A block and what is there, if the search found one.
+pub type Found = Option<([i32; 3], &'static str)>;
 
 /// What became of a search: `Err` if it broke, which is not to find nothing.
 pub type Outcome = Result<Found, Broken>;
@@ -42,7 +42,7 @@ impl Locator {
                         Broken
                     });
                     let taken = started.elapsed().as_millis();
-                    log::info!("Locating a biome took {taken} ms");
+                    log::info!("Locating {:?} took {taken} ms", job.wanted);
                     if answer.send((job.request, result)).is_err() {
                         break;
                     }
@@ -66,24 +66,26 @@ impl Locator {
 mod tests {
     use std::time::Duration;
 
+    use blazerod_game::game::Wanted;
+
     use super::*;
 
     #[test]
     fn a_search_which_panics_is_told_apart_and_the_next_one_made() {
         let locator = Locator::start(|job| {
             assert!(job.request != 1, "no search");
-            Some(([1, 2, 3], 4))
+            Some(([1, 2, 3], "found"))
         })
         .unwrap();
         for request in [1, 2] {
             locator.ask(LocateJob {
                 request,
                 origin: [0; 3],
-                biomes: Vec::new(),
+                wanted: Wanted::Biomes(Vec::new()),
             });
         }
         let next = || locator.found.recv_timeout(Duration::from_secs(30)).unwrap();
         assert_eq!(next(), (1, Err(Broken)));
-        assert_eq!(next(), (2, Ok(Some(([1, 2, 3], 4)))));
+        assert_eq!(next(), (2, Ok(Some(([1, 2, 3], "found")))));
     }
 }

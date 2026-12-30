@@ -1,0 +1,4 @@
+help banlist [ips|players]
+3 banlist run restricted
+3 banlist ips run
+3 banlist players run

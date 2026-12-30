@@ -547,12 +547,14 @@ fn a_located_biome_is_the_one_the_chunk_is_generated_with() {
     let origin = [5000, 64, -3000];
     let here = biome_at(origin);
     let elsewhere: Vec<u16> = (0..200).filter(|&biome| biome != here).collect();
+    let names = &blazerod_data::synced::WORLDGEN_BIOME.registry.entries;
+    let named = |biome: u16| names[usize::from(biome)];
     let (found, biome) = generator.closest_biome(origin, &elsewhere).unwrap();
-    assert_ne!(biome, here);
-    assert_eq!(biome_at(found), biome, "{found:?}");
+    assert_ne!(biome, named(here));
+    assert_eq!(named(biome_at(found)), biome, "{found:?}");
     assert_eq!(
         generator.closest_biome(origin, &[here]),
-        Some((origin, here))
+        Some((origin, named(here)))
     );
     assert_eq!(generator.closest_biome(origin, &[]), None);
 }

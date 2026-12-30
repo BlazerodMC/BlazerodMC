@@ -1,0 +1,17 @@
+help random (value|roll|reset)
+0 random
+0 random value
+0 random value <range> run Plain(CommandArgumentType(23))
+2 random value <range> <sequence> run restricted Plain(CommandArgumentType(44)) AskServer
+0 random roll
+0 random roll <range> run Plain(CommandArgumentType(23))
+2 random roll <range> <sequence> run restricted Plain(CommandArgumentType(44)) AskServer
+2 random reset restricted
+2 random reset * run
+2 random reset * <seed> run Integer(Bounds { min: None, max: None })
+2 random reset * <seed> <includeWorldSeed> run Plain(CommandArgumentType(4))
+2 random reset * <seed> <includeWorldSeed> <includeSequenceId> run Plain(CommandArgumentType(4))
+2 random reset <sequence> run Plain(CommandArgumentType(44)) AskServer
+2 random reset <sequence> <seed> run Integer(Bounds { min: None, max: None })
+2 random reset <sequence> <seed> <includeWorldSeed> run Plain(CommandArgumentType(4))
+2 random reset <sequence> <seed> <includeWorldSeed> <includeSequenceId> run Plain(CommandArgumentType(4))

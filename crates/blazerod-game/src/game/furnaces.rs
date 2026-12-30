@@ -41,7 +41,7 @@ impl Game {
             let at = BlockPos { x, y, z };
             self.show_to_viewers([Some(at), None], None);
         }
-        self.send_furnace_data();
+        self.send_container_data();
     }
 
     /// What the tick of the brewing stand at `pos` did to the world.
@@ -71,6 +71,8 @@ impl Game {
     }
 }
 
+#[cfg(test)]
+mod brewing_menu_tests;
 #[cfg(test)]
 mod brewing_tests;
 #[cfg(test)]

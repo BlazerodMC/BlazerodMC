@@ -33,6 +33,9 @@ pub(super) struct Entities {
     pub(super) store: Store,
     pub(super) files: entity_files::Files,
     pub(super) random: LegacyRandom,
+    /// How many entities the plates have weighed.
+    #[cfg(test)]
+    pub(super) weighed: usize,
 }
 
 impl Default for Entities {
@@ -42,6 +45,8 @@ impl Default for Entities {
             store: Store::default(),
             files: entity_files::Files::default(),
             random: LegacyRandom::new(seed as i64),
+            #[cfg(test)]
+            weighed: 0,
         }
     }
 }

@@ -150,6 +150,13 @@ impl<C> Parsed<'_, C> {
                     };
                     entities.push(item::suggestions(&mut reader));
                 }
+                Kind::Argument(_, ArgumentType::ItemPredicate) => {
+                    let mut reader = Reader {
+                        input: &self.input[..cursor],
+                        cursor: start,
+                    };
+                    entities.push(item::predicate_suggestions(&mut reader));
+                }
                 Kind::Argument(
                     _,
                     kind @ (ArgumentType::BlockState | ArgumentType::BlockPredicate),
