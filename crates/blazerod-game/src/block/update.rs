@@ -16,9 +16,11 @@ use super::copper;
 use super::family::{stair_shape, with};
 use super::fire;
 use super::growing;
+use super::multiface;
 use super::note;
 use super::piston;
 use super::redstone;
+use super::shelf;
 use super::speleothem;
 use super::vine;
 use super::{Direction, Refusal, attach, connect};
@@ -197,6 +199,8 @@ fn shape<V: BlockView>(
         }
         "FireBlock" | "SoulFireBlock" => fire::shape(world, pos, state),
         "CakeBlock" => unless_held(Direction::Down),
+        "MultifaceBlock" => multiface::shape(state, towards, next),
+        "ShelfMushroomBlock" => shelf::shape(world, pos, state, towards),
         "SporeBlossomBlock" | "HangingRootsBlock" => unless_held(Direction::Up),
         "NoteBlock" if vertical => {
             let above = match towards {

@@ -389,9 +389,11 @@ impl Game {
             entities: &entities,
         };
         // Refused or unknown, the client already receives the blocks it clicked.
-        let Ok(placed) = block::place(&self.chunks, &used) else {
+        let Ok(mut placed) = block::place(&self.chunks, &used) else {
             return false;
         };
+        // `getStateForPlacement(RandomSource)`: a head of kelp or of vines laid by hand.
+        placed.state = block::placed_age(placed.state, &mut self.loot.level);
         // A block entity keeps the components of its stack (`applyComponentsFromItemStack`): only
         // the containers and the banners take them, placing any other would lose them.
         let mut fields = None;
@@ -587,6 +589,8 @@ mod banner_tests;
 mod block_entity_tests;
 #[cfg(test)]
 mod every_block;
+#[cfg(test)]
+mod plant_tests;
 #[cfg(test)]
 mod small_tests;
 #[cfg(test)]

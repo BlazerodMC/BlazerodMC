@@ -12,7 +12,9 @@ use super::context::{
 use super::family::with;
 use super::fire;
 use super::growing;
+use super::multiface;
 use super::redstone;
+use super::shelf;
 use super::signs;
 use super::speleothem;
 use super::vine;
@@ -117,6 +119,8 @@ pub(super) fn survives<V: BlockView>(
         "ChorusPlantBlock" => chorus::plant_survives(world, pos)?,
         "FireBlock" | "SoulFireBlock" => fire::survives(world, pos, state)?,
         "GrowingPlantBlock" => growing::holds(world, pos, state)?,
+        "MultifaceBlock" => multiface::survives(world, pos, state)?,
+        "ShelfMushroomBlock" => shelf::survives(world, pos, state)?,
         "BambooStalkBlock" | "BambooSaplingBlock" => {
             has_tag(below.block(), "minecraft:supports_bamboo")
         }

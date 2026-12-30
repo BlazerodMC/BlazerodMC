@@ -1,6 +1,6 @@
 //! The thrown trident (`TridentItem`, `ThrownTrident`): an arrow in flight and in the ground, but
-//! it hits one body for the same harm at any speed, turns off it and stays in the world. No riptide,
-//! loyalty, channeling or impaling yet.
+//! it hits one body for the same harm at any speed, turns off it and stays in the world. No
+//! channeling or impaling yet.
 
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{EntityType, Item, SoundEvent};
@@ -15,6 +15,7 @@ use crate::game::eating::{PLAYERS_SOURCE, about_to_break};
 use crate::game::entities::MIN_Y;
 use crate::game::movement::View;
 use crate::inventory::Stack;
+use crate::tool;
 
 /// `TridentItem.THROW_THRESHOLD_TIME` and `PROJECTILE_SHOOT_POWER`.
 const DRAWN: i32 = 10;
@@ -42,6 +43,13 @@ impl Game {
         let slot = playing.hand_slot(offhand);
         let ready = |stack: &Stack| stack.kind.item == Item::TRIDENT && !about_to_break(stack);
         if ticks < DRAWN || !playing.held(offhand).is_some_and(|stack| ready(&stack)) {
+            return;
+        }
+        let riptide = playing.held(offhand).map_or(0, |stack| {
+            tool::enchantment(Some(&stack), "minecraft:riptide")
+        });
+        if riptide > 0 {
+            self.launch(id, slot, riptide);
             return;
         }
         // It wears first, and is thrown as worn.
