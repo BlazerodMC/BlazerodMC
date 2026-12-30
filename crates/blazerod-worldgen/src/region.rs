@@ -437,6 +437,24 @@ mod tests {
     }
 
     #[test]
+    fn a_spawner_written_over_spawns_nothing() {
+        let mut chunks: [ProtoChunk; 9] = std::array::from_fn(|i| {
+            let sections = (0..4).map(|_| Arc::new(blazerod_world::section::Section::new(0, 1)));
+            let at = blazerod_world::ChunkPos {
+                x: i as i32 % 3 - 1,
+                z: i as i32 / 3 - 1,
+            };
+            ProtoChunk::new(Chunk::new(at, 0, sections.collect()))
+        });
+        let pos = [3, 1, 5];
+        let mut region = Region::new(&mut chunks);
+        region.set_block(pos, Block::SPAWNER.default_state(), 2);
+        region.set_spawner(pos, "minecraft:cave_spider");
+        region.set_block(pos, Block::STONE.default_state(), 2);
+        assert!(chunks[4].spawners.is_empty());
+    }
+
+    #[test]
     fn a_saved_tick_is_not_asked_twice() {
         let pos = [3, 0, 5];
         let chunk = |i: i32| {

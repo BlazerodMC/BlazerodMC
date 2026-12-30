@@ -2,7 +2,8 @@
 //! repository, builds the pieces and calls `postProcess` of each over a world of its own,
 //! chunk after chunk, on the ground of `base`. `data/mineshaft_blocks.txt`: kind, seed,
 //! chunk, how many chunks and blocks, and a digest of all they wrote.
-//! `data/mineshaft_pieces.txt`: what the file of a chunk holds of some pieces afterwards.
+//! `data/mineshaft_pieces.txt`: what the file of a chunk holds of some pieces afterwards,
+//! of the oak mineshaft of the second line and of the dark oak one of the third.
 
 use std::{fmt::Write as _, path::Path, sync::Arc};
 
@@ -197,25 +198,37 @@ fn mineshafts_are_written_as_vanilla_writes_them() {
     assert_eq!(checked, 8);
 }
 
-/// The room, two corridors, a crossing and stairs, as their file holds them.
+/// The room, two corridors, a crossing, stairs and a corridor of dark oak, as their file
+/// holds them.
 #[test]
 fn the_pieces_are_saved_as_vanilla_saves_them() {
-    let (.., start) = build(2, false, [-16, 3]);
-    let mut structures = Compound::new();
-    write_start(&mut structures, "minecraft:mineshaft", &start);
-    let Some(Tag::Compound(starts)) = structures.get("starts") else {
-        panic!("{structures:?}");
+    let saved = |seed, mesa, chunk| {
+        let (.., start) = build(seed, mesa, chunk);
+        let mut structures = Compound::new();
+        write_start(&mut structures, "minecraft:mineshaft", &start);
+        let Some(Tag::Compound(starts)) = structures.get("starts") else {
+            panic!("{structures:?}");
+        };
+        let Some(Tag::Compound(saved)) = starts.get("minecraft:mineshaft") else {
+            panic!("{starts:?}");
+        };
+        let Some(Tag::List(pieces)) = saved.get("Children") else {
+            panic!("{saved:?}");
+        };
+        pieces.clone()
     };
-    let Some(Tag::Compound(saved)) = starts.get("minecraft:mineshaft") else {
-        panic!("{starts:?}");
-    };
-    let Some(Tag::List(pieces)) = saved.get("Children") else {
-        panic!("{saved:?}");
-    };
+    let oak = saved(2, false, [-16, 3]);
+    let dark = saved(2, true, [22, -6]);
     for line in PIECES.lines() {
-        let (at, expected) = line.split_once(' ').unwrap();
+        let mut words = line.splitn(3, ' ');
+        let [wood, at, expected] = std::array::from_fn(|_| words.next().unwrap());
+        let pieces = if wood == "mesa" { &dark } else { &oak };
         let expected: Vec<u16> = expected.encode_utf16().collect();
         let (expected, _) = snbt::parse_argument(&expected, 0).unwrap();
-        assert_eq!(pieces[at.parse::<usize>().unwrap()], expected, "{at}");
+        assert_eq!(
+            pieces[at.parse::<usize>().unwrap()],
+            expected,
+            "{wood} {at}"
+        );
     }
 }

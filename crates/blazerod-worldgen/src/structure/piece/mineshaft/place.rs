@@ -474,3 +474,6 @@ impl Work<'_, '_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
