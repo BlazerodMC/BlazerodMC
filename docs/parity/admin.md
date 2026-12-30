@@ -230,7 +230,7 @@
 | ADM-0226 | `/banlist` command | reports/commands.json | #253 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0227 | `/bossbar` command | reports/commands.json | #253 | todo | | |
 | ADM-0228 | `/clear` command | reports/commands.json | #253 | wip | | `game::commands::clear::tests::everything_goes_without_a_filter`, `command::item::tests::filters_of_items_are_read_and_completed_as_vanilla_does` (lacks: the components of a filter, between brackets, are refused) |
-| ADM-0229 | `/clone` command | reports/commands.json | #253 | todo | | |
+| ADM-0229 | `/clone` command | reports/commands.json | #253 | wip | | `game::commands::clone::tests::a_box_is_copied_whatever_the_order_of_its_corners` (lacks: the other dimensions, the data of a block in a filter; a copied block entity is only sent to clients with its chunk) |
 | ADM-0230 | `/compute` command | reports/commands.json | #253 | todo | | |
 | ADM-0231 | `/damage` command | reports/commands.json | #253 | todo | | |
 | ADM-0232 | `/data` command | reports/commands.json | #253 | todo | | |
@@ -459,7 +459,7 @@
 | ADM-0455 | Scoreboard: commands that change nothing refused (display slot, trigger already enabled) | server/commands/ScoreboardCommand.java setDisplaySlot | #250 | todo | | |
 | ADM-0456 | Serverpack: push and pop of resource packs to all connections, id derived from the URL | server/commands/ServerPackCommand.java pushPack | #250 | todo | | |
 | ADM-0457 | Setblock: replace, keep, destroy, strict modes | server/commands/SetBlockCommand.java setBlock | #250 | done | | `game::commands::setblock::tests::keep_writes_only_into_air`, `game::commands::setblock::tests::replace_loses_what_a_container_held_and_destroy_lets_it_out`, `game::commands::setblock::tests::destroy_shows_the_block_breaking_and_leaves_its_fluid`, `game::commands::setblock::tests::a_strict_write_does_nothing_about_being_there`, `game::commands::setblock::tests::a_block_without_support_goes_with_its_drops_unless_the_write_is_strict`, `game::commands::setblock::tests::a_write_tells_the_neighbours_unless_it_is_strict` |
-| ADM-0458 | Spawnpoint: normalized angle, forced respawn point | server/commands/SetSpawnCommand.java setSpawn | #250 | todo | | |
+| ADM-0458 | Spawnpoint: normalized angle, forced respawn point | server/commands/SetSpawnCommand.java setSpawn | #250 | done | #834 | `game::commands::spawn::tests::angles_are_brought_within_their_range`, `game::commands::spawn::tests::a_point_is_set_where_asked_and_holds_without_a_bed` |
 | ADM-0459 | Spreadplayers: iterative spreading (10000 max), max height, safe ground, teams grouped | server/commands/SpreadPlayersCommand.java spreadPositions | #250 | todo | | |
 | ADM-0460 | Summon: invalid position, hostile in peaceful and duplicate UUID refused | server/commands/SummonCommand.java createEntity | #251 | todo | | |
 | ADM-0461 | Team: a modification that changes nothing returns an error | server/commands/TeamCommand.java setFriendlyFire | #251 | todo | | |

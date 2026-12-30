@@ -601,6 +601,7 @@ fn input(packet: Serverbound) -> Option<Input> {
             container: p.container_id.0,
             button: p.button_id.0,
         },
+        Serverbound::RenameItem(p) => Input::RenameItem(p.name.0.into_owned()),
         // As in vanilla, the named window is not read.
         Serverbound::ContainerClose(_) => Input::CloseContainer,
         Serverbound::UseItemOn(p) => Input::UseItemOn {

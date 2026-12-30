@@ -125,7 +125,9 @@ impl Playing {
                 infinite: self.player.abilities.instabuild,
             };
             let mut before = self.worn_stacks();
+            let level = self.player.xp_level;
             let inventory = self.player.inventory_mut();
+            inventory.seat_at_anvil(level, who.infinite);
             let dropped = inventory.click(slot, button, input, who);
             let let_go = std::mem::take(&mut inventory.thrown);
             self.body.equipment.touch();
@@ -159,6 +161,23 @@ impl Playing {
             return;
         }
         if self.player.inventory_mut().press_button(button) {
+            self.body.equipment.touch();
+            self.body.equipment.refresh();
+        }
+    }
+
+    /// `handleRenameItem`: the name typed at an anvil.
+    pub(super) fn rename_item(&mut self, chunks: &LoadedChunks, name: &str) {
+        if !self.window_valid(chunks) {
+            return;
+        }
+        let (level, infinite) = (self.player.xp_level, self.player.abilities.instabuild);
+        let Some(_) = self.player.changed_inventory() else {
+            return;
+        };
+        let inventory = self.player.inventory_mut();
+        inventory.seat_at_anvil(level, infinite);
+        if inventory.rename(name) {
             self.body.equipment.touch();
             self.body.equipment.refresh();
         }

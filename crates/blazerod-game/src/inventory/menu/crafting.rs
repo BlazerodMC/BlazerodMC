@@ -40,8 +40,8 @@ pub(in crate::inventory) struct Grid {
 }
 
 /// The 2 × 2 grid of `InventoryMenu`, the 3 × 3 one of `CraftingMenu`, then the inputs of
-/// `StonecutterMenu`, `SmithingMenu`, `LoomMenu` and `GrindstoneMenu`.
-pub(in crate::inventory) const GRIDS: [Grid; 6] = [
+/// `StonecutterMenu`, `SmithingMenu`, `LoomMenu`, `GrindstoneMenu` and `AnvilMenu`.
+pub(in crate::inventory) const GRIDS: [Grid; 7] = [
     Grid {
         result: SLOTS,
         cells: SLOTS + 1..SLOTS + 5,
@@ -72,6 +72,11 @@ pub(in crate::inventory) const GRIDS: [Grid; 6] = [
         cells: SLOTS + 26..SLOTS + 28,
         width: 2,
     },
+    Grid {
+        result: SLOTS + 28,
+        cells: SLOTS + 29..SLOTS + 31,
+        width: 2,
+    },
 ];
 const OWN: usize = 0;
 pub(super) const TABLE: usize = 1;
@@ -79,6 +84,7 @@ pub(super) const CUTTER: usize = 2;
 pub(super) const SMITHY: usize = 3;
 pub(super) const LOOM: usize = 4;
 pub(super) const GRIND: usize = 5;
+pub(super) const ANVIL: usize = 6;
 
 /// The grid whose result is shown by `slot`.
 pub(super) fn grid_of(slot: usize) -> Option<&'static Grid> {
@@ -98,6 +104,9 @@ impl Inventory {
         }
         if grid.result == GRIDS[GRIND].result {
             return self.refresh_grindstone();
+        }
+        if grid.result == GRIDS[ANVIL].result {
+            return self.refresh_anvil();
         }
         let recipe = craft(grid.width, &self.slots[grid.cells.clone()]);
         let mut result = recipe.map(|recipe| {
@@ -160,6 +169,9 @@ impl Inventory {
         if grid.result == GRIDS[GRIND].result {
             return self.grind();
         }
+        if grid.result == GRIDS[ANVIL].result {
+            return self.forge();
+        }
         let cells = &self.slots[grid.cells.clone()];
         let left = craft(grid.width, cells).map(|recipe| recipe.remainders());
         for (slot, remainder) in grid.cells.clone().zip(left.unwrap_or_default()) {
@@ -193,7 +205,9 @@ impl Inventory {
         who: Clicker,
         dropped: &mut Vec<Stack>,
     ) {
-        while let Slot::Stack(result) = &self.slots[grid.result] {
+        while let Slot::Stack(result) = &self.slots[grid.result]
+            && self.may_pickup(grid.result, who)
+        {
             let result = result.clone();
             let item = result.kind.item;
             self.set(grid.result, None);

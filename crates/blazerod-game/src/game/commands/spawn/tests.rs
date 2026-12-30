@@ -253,3 +253,28 @@ fn the_other_operators_are_told_of_a_spawn_set() {
         assert!(told, "{line}");
     }
 }
+
+#[test]
+fn a_player_who_names_nobody_sets_their_own_point_only() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    let other = arrive(&mut game, GameType::Survival, 2);
+    game.set_command_rules(CommandRules {
+        operators: [(1, 2)].into_iter().collect(),
+        ..CommandRules::default()
+    });
+    let line = "spawnpoint".to_owned();
+    game.input(id, crate::game::Input::ChatCommand(line))
+        .unwrap();
+    game.tick();
+    assert!(point(&game, id).is_some());
+    assert_eq!(point(&game, other), None);
+}
+
+#[test]
+fn a_moved_world_spawn_is_handed_over_once() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    assert_eq!(game.take_world_spawn(), None);
+    run(&mut game, "setworldspawn 3 -60 4");
+    assert_eq!(game.take_world_spawn().map(|s| s.pos), Some([3, Y, 4]));
+    assert_eq!(game.take_world_spawn(), None);
+}

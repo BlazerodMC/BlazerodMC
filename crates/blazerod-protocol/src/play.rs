@@ -46,7 +46,7 @@ use serverbound::{
     ChunkBatchReceived, ClientCommand, ClientTickEnd, CommandSuggestion, ContainerButtonClick,
     ContainerClick, ContainerClose, MovePlayerPos, MovePlayerPosRot, MovePlayerRot,
     MovePlayerStatusOnly, PlayerAction, PlayerCommand, PlayerInput, PlayerLoaded, Punch,
-    SetCarriedItem, SetCreativeModeSlot, UseItem, UseItemOn,
+    RenameItem, SetCarriedItem, SetCreativeModeSlot, UseItem, UseItemOn,
 };
 
 packet_set! {
@@ -84,6 +84,7 @@ packet_set! {
         PLAYER_LOADED => PlayerLoaded(PlayerLoaded),
         PONG => Pong(common_in::Pong),
         PUNCH => Punch(Punch),
+        RENAME_ITEM => RenameItem(RenameItem<'a>),
         SET_CARRIED_ITEM => SetCarriedItem(SetCarriedItem),
         RESOURCE_PACK => ResourcePack(common_in::ResourcePack),
         CUSTOM_CLICK_ACTION => CustomClickAction(common_in::CustomClickAction<'a>),
