@@ -107,3 +107,19 @@ fn love_and_the_forced_age_are_saved() {
         (-21_600, 2400, None)
     );
 }
+
+/// Food given while it still shows does not start the forty ticks again.
+#[test]
+fn a_second_feeding_does_not_show_for_longer() {
+    let mut mob = cow(-24_000);
+    mob.feed(7);
+    let mut shown = 0;
+    for tick in 0..100 {
+        if tick == 20 {
+            mob.feed(7);
+        }
+        mob.pass_love();
+        shown += usize::from(mob.shows_growth);
+    }
+    assert_eq!(shown, 10);
+}

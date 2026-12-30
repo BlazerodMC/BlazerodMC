@@ -149,3 +149,13 @@ fn a_creative_player_reaches_two_blocks_farther_and_none_beyond_the_border() {
     feed(&mut game, player, cow, false);
     assert_eq!((only(&game).love, held(&game, player, false)), (0, 2));
 }
+
+/// Whatever it aims at, the packet is one by which a player is heard from, which the check for
+/// flying waits for.
+#[test]
+fn an_interaction_is_heard() {
+    let (mut game, player, _) = facing("{NoAI:1b}");
+    game.players.get_mut(&player).unwrap().watch.heard = false;
+    feed(&mut game, player, -5, false);
+    assert!(game.players[&player].watch.heard);
+}
