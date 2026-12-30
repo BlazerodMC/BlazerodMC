@@ -361,15 +361,29 @@ impl Mob {
         let was = self.baby();
         self.age = age;
         if was != self.baby() {
-            let [width, height, _] = self.species.size[usize::from(self.baby())];
-            self.body.resize(width.into(), height.into());
+            self.refit();
             self.dirty = true;
         }
     }
 
+    /// `getDimensions`: the width, the height and that of the eyes, as its age and its
+    /// `scale` make them.
+    pub(crate) fn dimensions(&self) -> [f32; 3] {
+        let size = self.species.size[usize::from(self.baby())];
+        let range = (1.0, 0.0625, 16.0);
+        let scale = value_of(self.attributes(), "minecraft:scale", range) as f32;
+        size.map(|by| by * scale)
+    }
+
+    /// `refreshDimensions`: after anything which changes them.
+    pub(crate) fn refit(&mut self) {
+        let [width, height, _] = self.dimensions();
+        self.body.resize(width.into(), height.into());
+    }
+
     #[must_use]
     pub fn eye_height(&self) -> f64 {
-        self.species.size[usize::from(self.baby())][2].into()
+        self.dimensions()[2].into()
     }
 
     /// `getMaxHealth`, as its attributes make it.

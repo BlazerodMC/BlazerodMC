@@ -6,7 +6,7 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::mth::{cos, sin};
 
 use super::place::BLOCKS_SOURCE;
-use super::{Game, Playing, eating, posture};
+use super::{Game, Playing, eating};
 use crate::collision::BlockView;
 use crate::fluid::bucket::{Emptied, User};
 use crate::inventory::{Slot, Stack};

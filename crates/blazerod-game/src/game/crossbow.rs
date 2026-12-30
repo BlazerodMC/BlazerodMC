@@ -8,7 +8,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::arrows::is_arrow;
 use super::buckets::view;
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
-use super::{Game, Playing, posture};
+use super::{Game, Playing};
 use crate::arrow::{Arrow, Pickup};
 use crate::inventory::{Slot, Stack, read_slot};
 use crate::tool;

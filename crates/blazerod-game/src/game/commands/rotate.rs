@@ -11,7 +11,6 @@ use blazerod_worldgen::mth;
 use super::kill::{display_name, item_display_name, mob_name};
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Selector, Tree, Value};
-use crate::game::posture::size;
 use crate::game::{Game, decorated_name, wrap_degrees};
 use crate::item_entity::ItemEntity;
 use crate::mob::Mob;

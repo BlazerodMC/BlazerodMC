@@ -5,9 +5,9 @@ use std::collections::{HashMap, HashSet};
 use blazerod_data::Plate;
 use blazerod_world::save::GameType;
 
+use super::Game;
 use super::entities::ticks;
 use super::place::BLOCKS_SOURCE;
-use super::{Game, posture};
 use crate::block::redstone::{MAX_SIGNAL, plate_signal};
 use crate::collision::{BlockView, Bounds};
 use crate::entities::Entity;

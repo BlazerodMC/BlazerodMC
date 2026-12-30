@@ -19,7 +19,7 @@ use super::eating::{HELD_UP, PLAYERS_SOURCE};
 use super::entities::MIN_Y;
 use super::movement::View;
 use super::potions::{self, NO_COLOR};
-use super::{Game, Playing, encoded, posture, wear};
+use super::{Game, Playing, encoded, wear};
 use crate::arrow::{Arrow, Pickup, Target, Targets, power};
 use crate::collision::Bounds;
 use crate::entities::{Entity, Of, section};

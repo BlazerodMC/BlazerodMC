@@ -163,6 +163,7 @@ impl Mob {
         mob.no_ai = flag("NoAI");
         mob.no_gravity = flag("NoGravity");
         mob.set_age(data.get("Age").and_then(Tag::as_int).unwrap_or(0));
+        mob.refit();
         // An entry unknown to the registry leaves the default, and is written back as it is.
         let rank = |key, registry| data.get(key).and_then(|tag| known(registry, tag));
         mob.variant = rank("variant", species.variants.0).unwrap_or(mob.variant);

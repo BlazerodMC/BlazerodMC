@@ -12,9 +12,9 @@ use blazerod_protocol::{BlockPos, VarInt};
 use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
+use super::Playing;
 use super::place::Click;
 use super::window::bookshelves;
-use super::{Playing, posture};
 use crate::inventory::{Clicker, Creative, Inventory, MENU_SLOTS, Stack, index};
 use crate::loaded_chunks::LoadedChunks;
 

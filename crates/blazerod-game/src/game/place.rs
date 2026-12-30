@@ -15,7 +15,7 @@ use blazerod_text::{Arg, Color, Text};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
-use super::{Game, Playing, SHIFT, encoded, posture, system_overlay};
+use super::{Game, Playing, SHIFT, encoded, system_overlay};
 use crate::block::{self, Direction, Use};
 use crate::collision::{BlockView, Bounds};
 use crate::container;

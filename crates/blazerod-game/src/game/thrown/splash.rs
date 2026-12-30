@@ -9,11 +9,11 @@ use blazerod_text::Text;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use super::super::Game;
 use super::super::damage::Through;
 use super::super::eating::PLAYERS_SOURCE;
 use super::super::place::BLOCKS_SOURCE;
 use super::super::potions::{PotionContents, duration_scale, potion_contents};
-use super::super::{Game, posture};
 use super::{Hit, NEUTRAL_SOURCE};
 use crate::block::Direction;
 use crate::collision::{BlockView, Bounds};

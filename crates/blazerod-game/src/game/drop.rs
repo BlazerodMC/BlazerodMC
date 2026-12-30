@@ -9,7 +9,7 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::visibility::removal;
-use super::{Game, Playing, encoded, posture};
+use super::{Game, Playing, encoded};
 use crate::collision::Bounds;
 use crate::inventory::{Inventory, Room, Stack};
 use crate::item_entity::{HEIGHT, ItemEntity, LIFETIME, NEVER_PICKED_UP};

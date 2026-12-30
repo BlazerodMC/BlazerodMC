@@ -13,7 +13,7 @@ use blazerod_protocol::play::particle::Particle;
 use blazerod_world::save::GameType;
 
 use crate::collision::Bounds;
-use crate::game::{Game, posture};
+use crate::game::Game;
 use crate::mirror::Update;
 use crate::player::index_of;
 

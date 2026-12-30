@@ -7,7 +7,6 @@ use blazerod_protocol::play::entity::TakeItemEntity;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
-use super::posture;
 use super::{Game, encoded};
 use crate::collision::Bounds;
 use crate::experience_orb::ExperienceOrb;

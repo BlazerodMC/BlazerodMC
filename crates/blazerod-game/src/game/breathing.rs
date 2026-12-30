@@ -11,7 +11,6 @@ use blazerod_worldgen::random::RandomSource;
 use super::Game;
 use super::hazards::{lava, liquid_over};
 use super::movement::{View, cell};
-use super::posture;
 use super::prediction::chunk_of;
 use crate::collision::Bounds;
 use crate::effect::Instance;

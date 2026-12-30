@@ -17,7 +17,7 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::mth::{cos, sin};
 use blazerod_worldgen::random::RandomSource;
 
-use super::{Game, Playing, posture};
+use super::{Game, Playing};
 use crate::collision::Bounds;
 use crate::entity_data::SPRINT;
 use crate::inventory::{Slot, Stack};

@@ -28,7 +28,7 @@ use blazerod_world::save::GameType;
 
 use super::damage::Landing;
 use super::effects::jump_boost;
-use super::posture::{Touched, size};
+use super::posture::{Size, Touched, size};
 use super::{Game, Input, InvalidMovement, Playing, wrap_degrees};
 use crate::collision::{BlockView, Bounds, Collider, Mover, bounded};
 use crate::entity_data::{SHIFT, SPRINT, SWIMMING};

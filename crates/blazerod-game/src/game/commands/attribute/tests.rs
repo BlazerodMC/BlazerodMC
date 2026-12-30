@@ -2,8 +2,11 @@ use blazerod_protocol::play::Clientbound as Packet;
 use blazerod_text::english_message;
 use blazerod_world::save::GameType;
 
+use crate::collision::Bounds;
 use crate::game::movement::tests::{arrive, world};
-use crate::game::{Game, Input, Out};
+use crate::game::{Game, Input, Out, posture};
+use crate::mob::Mob;
+use blazerod_protocol::play::entity::Pose;
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
     game.run_console(line, true).lines
@@ -262,4 +265,62 @@ fn a_modifier_which_equipment_gives_is_removed_too() {
         "commands.attribute.failed.no_modifier",
         &["Attack Damage", "p1", sword],
     );
+}
+
+#[test]
+fn the_scale_of_a_player_changes_their_box_and_their_eyes() {
+    let (mut game, id, _) = with_cow();
+    let sizes = |game: &Game| {
+        let playing = &game.players[&id];
+        let Bounds { min, max } = playing.bounds();
+        let eye = playing.size().eye;
+        ([max[0] - min[0], max[1] - min[1]], eye)
+    };
+    let as_made = sizes(&game);
+    assert_eq!(as_made.1, 1.62);
+    run(&mut game, "attribute p1 scale base set 0.5");
+    let (half, eye) = sizes(&game);
+    assert_eq!(eye, 0.81);
+    for axis in [0, 1] {
+        assert!(
+            (half[axis] - as_made.0[axis] / 2.0).abs() < 1.0e-6,
+            "{half:?}"
+        );
+    }
+    run(&mut game, "attribute p1 scale base reset");
+    assert_eq!(sizes(&game), as_made);
+    // A sleeper keeps theirs.
+    run(&mut game, "attribute p1 scale base set 4");
+    let asleep = posture::size(Pose::Sleeping, 4.0);
+    assert_eq!((asleep.width, asleep.height, asleep.eye), (0.2, 0.2, 0.2));
+}
+
+#[test]
+fn a_small_player_stays_under_a_block_and_keeps_their_size_when_they_respawn() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    run(&mut game, "attribute p1 scale base set 0.5");
+    run(&mut game, "kill p1");
+    game.tick();
+    game.input(id, Input::ClientCommand(0)).unwrap();
+    game.tick();
+    assert_eq!(game.players[&id].player.scale, 0.5);
+}
+
+#[test]
+fn the_scale_of_a_creature_changes_its_box_and_its_eyes_and_stays_in_its_file() {
+    let (mut game, _, cow) = with_cow();
+    let size = |game: &Game| {
+        let mob = game.mobs().get(cow).expect("the cow");
+        let Bounds { min, max } = mob.bounds();
+        (max[1] - min[1], max[0] - min[0], mob.eye_height())
+    };
+    let (height, width, eye) = size(&game);
+    run(&mut game, "attribute @e[type=cow,limit=1] scale base set 2");
+    let big = size(&game);
+    assert!((big.0 - 2.0 * height).abs() < 1.0e-6 && (big.1 - 2.0 * width).abs() < 1.0e-6);
+    assert_eq!(big.2, 2.0 * eye);
+    let saved = game.mobs().get(cow).unwrap().save();
+    let loaded = Mob::load(99, &saved, 99).expect("a cow");
+    let Bounds { min, max } = loaded.bounds();
+    assert!((max[1] - min[1] - big.0).abs() < 1.0e-6);
 }

@@ -5,7 +5,6 @@ use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
 
 use super::Game;
-use super::posture::size;
 use crate::entities::Of;
 use crate::experience_orb::{ExperienceOrb, Follower, shares};
 

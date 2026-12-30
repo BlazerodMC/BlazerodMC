@@ -266,6 +266,7 @@ impl Game {
         edit(&mut list);
         mob.set_tag("attributes", Tag::List(list));
         mob.set_health(mob.health);
+        mob.refit();
         let update = UpdateAttributes {
             entity_id: VarInt(id),
             attributes: List(crate::game::mobs::attributes(mob, mob.ticks > 0)),
