@@ -1517,6 +1517,35 @@ fn locate_leaves_the_search_and_answers_once_it_is_over() {
     );
 }
 
+/// A search which broke is a command which failed, not a biome which is nowhere.
+#[test]
+fn locate_answers_a_broken_search_as_a_failed_command() {
+    let mut game = game();
+    let id = join(&mut game, 1);
+    let failed = english_message("command.failed", &[]);
+
+    let output = game.run_rcon("locate biome desert", false);
+    let job = game.take_locate_jobs().remove(0);
+    let answer = game.locate_broke(job.request);
+    assert_eq!(answer.reply, Some(failed.clone()));
+    assert_eq!(answer.later, output.later);
+    assert!(game.locate_broke(job.request).lines.is_empty());
+
+    operators(&mut game, &[(1, 2)]);
+    let command = "locate biome desert".to_owned();
+    game.input(id, Input::ChatCommand(command)).unwrap();
+    game.tick();
+    let job = game.take_locate_jobs().remove(0);
+    sent(&mut game, id);
+    game.locate_broke(job.request);
+    let out = sent(&mut game, id);
+    assert!(
+        out.iter().any(|out| matches!(out, Out::Packet(body)
+            if String::from_utf8_lossy(body).contains("command.failed"))),
+        "{out:?}"
+    );
+}
+
 /// A search costs seconds: no more than eight wait.
 #[test]
 fn locate_bounds_the_searches_which_wait_and_refuses_unknown_biomes() {

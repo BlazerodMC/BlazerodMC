@@ -37,7 +37,7 @@ use crate::generator::Terrain;
 use crate::journal;
 use crate::light::{Light, Lit};
 use crate::lists::Lists;
-use crate::locate::Locator;
+use crate::locate::{Broken, Locator};
 use crate::storage::{
     Arrivals, GAME_RULES, RANDOM_SEQUENCES, Storage, WEATHER, WORLD_BORDER, WORLD_CLOCKS, Written,
     random,
@@ -985,7 +985,10 @@ impl Players {
         let found: Vec<_> = self.locator.found().collect();
         let answers = found.into_iter();
         answers
-            .map(|(request, found)| self.game.located(request, found))
+            .map(|(request, outcome)| match outcome {
+                Ok(found) => self.game.located(request, found),
+                Err(Broken) => self.game.locate_broke(request),
+            })
             .collect()
     }
 

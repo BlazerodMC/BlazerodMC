@@ -102,25 +102,40 @@ impl Game {
         std::mem::take(&mut self.locating.jobs)
     }
 
+    /// The answer of a search which broke, as vanilla answers a command which throws.
+    pub fn locate_broke(&mut self, request: u64) -> ConsoleOutput {
+        let Some((source, mut output)) = self.end_search(request).map(|(w, o)| (w.source, o))
+        else {
+            return ConsoleOutput::default();
+        };
+        let message = Text::translatable("command.failed");
+        self.fail(&source, message, &mut output);
+        output
+    }
+
+    /// What waits for the search `request`, and the start of its answer.
+    fn end_search(&mut self, request: u64) -> Option<(Waiting, ConsoleOutput)> {
+        let waiting = self.locating.waiting.remove(&request)?;
+        let output = ConsoleOutput {
+            reply: waiting.rcon.then(String::new),
+            later: waiting.source.player.is_none().then_some(request),
+            ..ConsoleOutput::default()
+        };
+        Some((waiting, output))
+    }
+
     /// `showLocateResult`: what the search `request` found, a block and its biome. For the
     /// console and RCON, what the answer leaves to the server.
     pub fn located(&mut self, request: u64, found: Option<([i32; 3], u16)>) -> ConsoleOutput {
-        let mut output = ConsoleOutput::default();
-        let Some(waiting) = self.locating.waiting.remove(&request) else {
-            return output;
+        let Some((waiting, mut output)) = self.end_search(request) else {
+            return ConsoleOutput::default();
         };
         let Waiting {
             source,
             origin,
             asked,
-            rcon,
+            ..
         } = waiting;
-        if rcon {
-            output.reply = Some(String::new());
-        }
-        if source.player.is_none() {
-            output.later = Some(request);
-        }
         let Some((position, biome)) = found else {
             let message = Text::translatable("commands.locate.biome.not_found").arg(asked);
             self.fail(&source, message, &mut output);
