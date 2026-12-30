@@ -192,7 +192,9 @@ fn a_cow_hit_by_a_player_is_hurt_thrown_and_dies_with_its_loot() {
     game.input(player, crate::game::Input::Loaded).unwrap();
     let at = game.players[&player].player.position;
     let [x, y, z] = at;
-    run(&mut game, &format!("summon cow {x} {y} {}", z + 2.0));
+    // A cow which is hit runs off by chance: this one is held still, and thrown all the same.
+    let command = format!("summon cow {x} {y} {} {{NoAI:1b}}", z + 2.0);
+    run(&mut game, &command);
     let cow = only(&game).id;
     game.take_out(player);
     game.attack_packet(player, cow);
