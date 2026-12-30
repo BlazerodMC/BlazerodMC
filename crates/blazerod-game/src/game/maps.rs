@@ -11,10 +11,11 @@ use blazerod_protocol::play::clientbound::{MapIcon, MapItemData, MapPatch};
 use blazerod_protocol::{List, VarInt};
 
 use super::eating::PLAYERS_SOURCE;
+use super::treasure::is_map;
 use super::{Game, OVERWORLD, Out, Playing, encoded};
 use crate::inventory::{Bench, MapFacts, OFFHAND, Post, SLOTS, Slot, Stack, item_tagged};
 use crate::map::draw::{Changed, Level, draw};
-use crate::map::{MapData, SIDE, next_id};
+use crate::map::{MapData, PIXELS, SIDE, map_decoration, next_id};
 
 /// `map_decoration_type` of a player on the map, beyond its edge and far beyond.
 const PLAYER: i32 = 0;
@@ -26,6 +27,8 @@ const EDGE: f32 = 63.0;
 const FAR: f32 = 320.0;
 /// The slots of what is worn: what hides a marker is looked for there.
 const WORN: std::ops::Range<usize> = 36..OFFHAND;
+/// No map takes more marks from stacks, whatever names they give them.
+const MARKS: usize = 64;
 /// Icons which changed are sent at the first of this many changes.
 const ICON_PERIOD: u32 = 5;
 
@@ -54,6 +57,8 @@ struct Open {
     holders: BTreeMap<i32, Holder>,
     /// Not written since it changed.
     changed: bool,
+    /// The marks which the stacks of the holders put on the map, by name. No file has them.
+    marks: BTreeMap<String, Icon>,
 }
 
 #[derive(Debug, Default)]
@@ -124,12 +129,45 @@ fn icon(map: &MapData, [x, z]: [f64; 2], yaw: f32) -> Option<Icon> {
     Some(Icon { kind, at, turn })
 }
 
+/// Where one `mark` of a `map_decorations` stands: within the edges, or beyond them on a map
+/// which shows all.
+fn stack_mark(map: &MapData, mark: &Tag) -> Option<Icon> {
+    let Tag::Compound(mark) = mark else {
+        return None;
+    };
+    let kind = mark.get("type").and_then(crate::player::identifier)?;
+    let kind = map_decoration(kind.as_str())?;
+    let [x, z] = ["x", "z"].map(|key| mark.get(key).and_then(Tag::as_double));
+    let yaw = mark.get("rotation").and_then(Tag::as_float)?;
+    let stands = icon(map, [x?, z?], yaw)?;
+    (stands.kind == PLAYER || map.unlimited_tracking).then_some(Icon { kind, ..stands })
+}
+
 impl Open {
     fn mark_colors(&mut self, changed: Changed) {
         self.changed = true;
         for holder in self.holders.values_mut() {
             Changed::add(&mut holder.colors, changed.min);
             Changed::add(&mut holder.colors, changed.max);
+        }
+    }
+
+    /// The marks which `marks`, the `map_decorations` of a stack, adds to the map
+    /// (`MapItemSavedData.addDecoration`).
+    fn add_marks(&mut self, marks: &Tag) {
+        let Tag::Compound(marks) = marks else {
+            return;
+        };
+        for (name, mark) in marks.iter() {
+            let name = name.to_string_lossy();
+            if self.marks.len() >= MARKS || self.marks.contains_key(&*name) {
+                continue;
+            }
+            let Some(icon) = stack_mark(&self.data, mark) else {
+                continue;
+            };
+            self.marks.insert(name.to_owned(), icon);
+            self.mark_icons();
         }
     }
 
@@ -159,7 +197,10 @@ impl Open {
             };
             let icons = self.holders.iter().filter_map(shown);
             List(
-                icons
+                self.marks
+                    .values()
+                    .copied()
+                    .chain(icons)
                     .map(|icon| MapIcon {
                         kind: VarInt(icon.kind),
                         x: icon.at[0].cast_unsigned(),
@@ -231,6 +272,7 @@ impl Maps {
             data,
             holders: BTreeMap::new(),
             changed: true,
+            marks: BTreeMap::new(),
         };
         self.known.insert(id, Known::Here(Box::new(open)));
     }
@@ -251,6 +293,25 @@ impl Maps {
         }
     }
 
+    #[cfg(test)]
+    pub(super) fn data(&self, id: i32) -> Option<&MapData> {
+        match self.known.get(&id)? {
+            Known::Here(open) => Some(&open.data),
+            _ => None,
+        }
+    }
+
+    /// A new map around `at` which shows `colors` from the start and marks what is beyond its
+    /// edges too (`ExplorationMapFunction`), and its id.
+    pub(super) fn chart(&mut self, at: [i32; 2], scale: u8, colors: Box<[u8; PIXELS]>) -> i32 {
+        let id = self.give_out();
+        let mut data = MapData::new(OVERWORLD, at.map(f64::from), scale);
+        data.unlimited_tracking = true;
+        data.colors = colors;
+        self.keep(id, data);
+        id
+    }
+
     /// A new blank map around `at`, and its id.
     fn create(&mut self, at: [f64; 2]) -> i32 {
         let id = self.give_out();
@@ -261,7 +322,7 @@ impl Maps {
 
 impl Playing {
     /// The maps among what the player has on them.
-    fn maps_carried(&mut self) -> HashMap<i32, Carried> {
+    fn maps_carried(&mut self, marks: &mut Vec<(i32, Tag)>) -> HashMap<i32, Carried> {
         let selected = usize::from(self.player.selected_slot);
         let mut carried: HashMap<i32, Carried> = HashMap::new();
         // `Inventory.contains`: what is carried and worn, not the grid nor the open container.
@@ -270,7 +331,12 @@ impl Playing {
             let Slot::Stack(stack) = stack else {
                 continue;
             };
-            if let Some(map) = stack.kind.map {
+            if let Some(map) = stack.kind.map
+                && is_map(stack.kind.item)
+            {
+                if let Some(mark) = stack.component("map_decorations") {
+                    marks.push((map, mark.clone()));
+                }
                 let entry = carried.entry(map).or_default();
                 entry.stacks = entry.stacks.saturating_add(1);
                 entry.hands += u8::from(slot == selected) + u8::from(slot == OFFHAND);
@@ -315,6 +381,7 @@ impl Game {
                 data,
                 holders: BTreeMap::new(),
                 changed: false,
+                marks: BTreeMap::new(),
             })),
             None => Known::Missing,
         };
@@ -396,12 +463,13 @@ impl Game {
     pub(super) fn tick_maps(&mut self) {
         // By map, the players who carry it.
         let mut carried: BTreeMap<i32, BTreeMap<i32, Carried>> = BTreeMap::new();
+        let mut marks = Vec::new();
         for (&player, playing) in &mut self.players {
             // The body of a dead player is removed (`tickDeath`), and they with it.
             if playing.death.buried {
                 continue;
             }
-            for (map, has) in playing.maps_carried() {
+            for (map, has) in playing.maps_carried(&mut marks) {
                 carried.entry(map).or_default().insert(player, has);
             }
         }
@@ -421,6 +489,9 @@ impl Game {
                 .retain(|player, _| carriers.contains_key(player));
             if open.holders.len() != before {
                 open.mark_icons();
+            }
+            for (_, mark) in marks.iter().filter(|(map, _)| *map == id) {
+                open.add_marks(mark);
             }
             let here = open.data.dimension == OVERWORLD;
             let mut moved = false;

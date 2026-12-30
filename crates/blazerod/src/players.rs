@@ -9,8 +9,8 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use blazerod_game::game::{
-    Arrival, CommandRules, ConsoleOutput, EntityJob, Game, Input, InvalidMovement, OVERWORLD,
-    Rules, chunk_of,
+    Answer, Arrival, CommandRules, ConsoleOutput, EntityJob, Game, Input, InvalidMovement,
+    OVERWORLD, Rules, chunk_of,
 };
 use blazerod_game::loaded_chunks::LoadedChunk;
 use blazerod_game::loot::RandomSequences;
@@ -236,17 +236,29 @@ fn locator(world: &World) -> io::Result<Locator> {
         Terrain::Unavailable(_) => None,
     };
     Locator::start(move |job| match &job.wanted {
-        Wanted::Biomes(wanted) => {
-            let Some(biome) = flat else {
-                return noise.as_ref()?.closest_biome(job.origin, wanted);
-            };
-            let [x, y, z] = job.origin;
-            let y = y.clamp(world::MIN_Y + 1, world::MIN_Y + i32::from(world::HEIGHT));
-            let names = &blazerod_data::synced::WORLDGEN_BIOME.registry.entries;
-            let name = names.get(usize::from(biome))?;
-            wanted.contains(&biome).then_some(([x, y, z], *name))
-        }
-        Wanted::Structures(wanted) => noise.as_ref()?.closest_structure(job.origin, wanted),
+        Wanted::Biomes(wanted) => Answer::Place(match flat {
+            None => noise
+                .as_ref()
+                .and_then(|noise| noise.closest_biome(job.origin, wanted)),
+            Some(biome) => {
+                let [x, y, z] = job.origin;
+                let y = y.clamp(world::MIN_Y + 1, world::MIN_Y + i32::from(world::HEIGHT));
+                let names = &blazerod_data::synced::WORLDGEN_BIOME.registry.entries;
+                let name = names.get(usize::from(biome));
+                name.filter(|_| wanted.contains(&biome))
+                    .map(|name| ([x, y, z], *name))
+            }
+        }),
+        Wanted::Structures(wanted) => Answer::Place(
+            noise
+                .as_ref()
+                .and_then(|noise| noise.closest_structure(job.origin, wanted)),
+        ),
+        Wanted::Chart(chart) => Answer::Chart(noise.as_ref().and_then(|noise| {
+            let (at, _) =
+                noise.closest_structure_within(job.origin, chart.structures, chart.radius)?;
+            Some((at, noise.preview_map([at[0], at[2]], chart.scale)))
+        })),
     })
 }
 
@@ -1003,7 +1015,16 @@ impl Players {
         let answers = found.into_iter();
         answers
             .map(|(request, outcome)| match outcome {
-                Ok(found) => self.game.located(request, found),
+                Ok(Answer::Place(found)) => self.game.located(request, found),
+                Ok(Answer::Chart(found)) => {
+                    self.game.charted(request, found);
+                    ConsoleOutput::default()
+                }
+                // A map which cannot be searched for is not given.
+                Err(Broken) if self.game.is_hunt(request) => {
+                    self.game.charted(request, None);
+                    ConsoleOutput::default()
+                }
                 Err(Broken) => self.game.locate_broke(request),
             })
             .collect()

@@ -11,6 +11,7 @@ use blazerod_nbt::Tag;
 
 use super::crafting::{CARTOGRAPHY, GRIDS};
 use super::{Inventory, MENU_SLOTS, Slot, Stack};
+use crate::game::is_map;
 use crate::inventory::item_tagged;
 use crate::map::MAX_SCALE;
 
@@ -129,7 +130,7 @@ impl Inventory {
     /// its new map.
     pub(super) fn draw_up(&mut self, stack: Stack) -> Stack {
         // Only a filled map does this: another item with a `map_id` is taken as it is shown.
-        if stack.kind.item != Item::FILLED_MAP {
+        if !is_map(stack.kind.item) {
             return stack;
         }
         let post = match stack.component(PENDING) {
