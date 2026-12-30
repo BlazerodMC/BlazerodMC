@@ -146,7 +146,7 @@ fn every_state_turns_as_its_block_does() {
         for id in 0..BlockState::COUNT {
             let state = BlockState::from_id(id).unwrap();
             if state.block() == block {
-                assert_eq!(state.turned(), state);
+                assert_eq!(turns(state), [id; 4], "{state:?}");
             }
         }
     }
