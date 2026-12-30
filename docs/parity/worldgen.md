@@ -48,7 +48,7 @@
 | GEN-0044 | `truncate` density function | reports/registries.json (worldgen/density_function_type) | #194 | todo | | |
 | GEN-0045 | `upscale` density function | reports/registries.json (worldgen/density_function_type) | #194 | todo | | |
 | GEN-0046 | `bamboo` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `bamboo_vines_and_springs_match_vanilla` |
-| GEN-0047 | `block_blob` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0047 | `block_blob` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `blobs_and_spikes_match_vanilla` |
 | GEN-0048 | `block_column` feature | reports/registries.json (worldgen/feature_type) | #196 | done | #629 | `plants_match_vanilla` |
 | GEN-0049 | `block_pile` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0050 | `blue_ice` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `icebergs_and_blue_ice_match_vanilla` |
@@ -95,7 +95,7 @@
 | GEN-0091 | `single_block_pillar` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0092 | `speleothem` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `speleothems_match_vanilla` |
 | GEN-0093 | `speleothem_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `speleothems_match_vanilla` |
-| GEN-0094 | `spike` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
+| GEN-0094 | `spike` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `blobs_and_spikes_match_vanilla` |
 | GEN-0095 | `spring_feature` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `bamboo_vines_and_springs_match_vanilla` |
 | GEN-0096 | `stepped_column_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0097 | `template` feature | reports/registries.json (worldgen/feature_type) | #198 | wip | | `templates_match_vanilla` (of the processors only the loot rule of the desert well; no data pack templates) |
