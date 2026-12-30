@@ -258,6 +258,8 @@ struct Made {
     /// Rock around rooms of uneven floors and ceilings, with small pockets in it, more of
     /// them near the rooms, and here and there a thin roof of dirt under the sky.
     halls: bool,
+    /// A sea up to the sea level of the overworld, with lumps of ice in it.
+    ocean: bool,
 }
 
 impl Made {
@@ -270,6 +272,9 @@ impl Made {
         }
         if self.halls {
             return self.min_y + 8;
+        }
+        if self.ocean {
+            return self.min_y + 126;
         }
         self.min_y + 70 + (hash(x >> 2, -1000, z >> 2) % 5) as i32
     }
@@ -314,6 +319,18 @@ impl Made {
             } else {
                 stone
             };
+        }
+        if self.ocean {
+            if y < self.min_y + 100 {
+                return stone;
+            }
+            if h.is_multiple_of(self.rarity) {
+                return pick(&self.palette, h >> 8);
+            }
+            if hash(x >> 2, y >> 2, z >> 2) % 7 == 0 {
+                return pick(&self.surfaces[..3], h >> 8);
+            }
+            return if y <= ground { self.surfaces[10] } else { air };
         }
         if self.caves {
             if h.is_multiple_of(self.rarity) {
@@ -399,6 +416,7 @@ pub fn places_as_vanilla(name: &str) {
             rarity,
             open: world.get("open").is_some(),
             halls: world.get("halls").is_some(),
+            ocean: world.get("ocean").is_some(),
             solid: world.get("solid").is_some(),
             caves: world.get("caves").is_some(),
         };
