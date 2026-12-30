@@ -322,6 +322,9 @@ impl Game {
             return false;
         };
         let item = stack.kind.item;
+        if item == blazerod_data::Item::HONEYCOMB || super::copper::is_axe(item) {
+            return self.work_copper(id, click, slot, item);
+        }
         if super::hoe::is_hoe(item) {
             let tilled = self.till(id, click, slot);
             if tilled {

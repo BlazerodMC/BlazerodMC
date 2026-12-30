@@ -21,6 +21,7 @@ mod chorus;
 mod concrete;
 mod connect;
 mod context;
+pub(crate) mod copper;
 pub(crate) use context::{covers, has_tag};
 mod family;
 mod fire;

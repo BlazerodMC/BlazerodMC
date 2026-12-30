@@ -13,7 +13,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::place::BLOCKS_SOURCE;
 use super::{Game, Playing, system_overlay};
-use crate::block::connected;
+use crate::block::{connected, copper};
 use crate::collision::BlockView;
 use crate::container;
 use crate::furnace::{FurnaceKind, RESULT};
@@ -137,7 +137,11 @@ impl Playing {
             let entity = chunks.block_entity([pos.x, pos.y, pos.z]);
             there.is_some_and(|state| match open {
                 Open::Anvil(_) => anvil::is_anvil(state.block()),
-                _ => state.block() == block,
+                // A copper chest stays the one which was opened through any change of copper.
+                _ => {
+                    let there = state.block();
+                    there == block || copper::is_chest(block) && copper::is_chest(there)
+                }
             }) && entity.is_none_or(|entity| !container::awaits_loot(block, entity))
                 && self.in_range(pos, STILL_VALID_BUFFER)
         })

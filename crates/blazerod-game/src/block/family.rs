@@ -4,10 +4,12 @@ use blazerod_data::{Block, BlockState, Fluid, Property, PropertyValue, propertie
 
 use super::concrete::{self, hardened};
 use super::context::{self, Context, World, has_tag, is_snow, is_water_at};
+use super::copper;
 use super::rail;
 use super::redstone;
 use super::speleothem;
 use super::ticking::leaf_distance;
+use super::update;
 use super::update::mushroom_face;
 use super::vine;
 use super::{Direction, Refusal, attach, chorus, connect, signs};
@@ -175,6 +177,7 @@ pub(super) fn state<V: BlockView>(
         | "EndPortalFrameBlock" => away(),
         "EnderChestBlock" => watered(away()?),
         "ChestBlock" => watered(chest(context, base)?),
+        "CopperChestBlock" | "WeatheringCopperChestBlock" => watered(copper_chest(context, base)?),
         "AnvilBlock" => facing(context.horizontal().clockwise()),
         "DispenserBlock" | "BarrelBlock" => facing(context.looking()[0].opposite()),
         "ObserverBlock" => facing(context.looking()[0]),
@@ -365,6 +368,23 @@ fn segment<V: BlockView>(
     with(block.default_state(), properties::FACING, facing)
 }
 
+/// `CopperChestBlock.getStateForPlacement`: a chest which joins another agrees with it on what
+/// copper they are.
+fn copper_chest<V: BlockView>(
+    context: &Context<V>,
+    base: BlockState,
+) -> Result<BlockState, Refusal> {
+    let placed = chest(context, base)?;
+    let Some((kind, towards)) = update::connected(placed) else {
+        return Ok(placed);
+    };
+    if kind == properties::Type::Single {
+        return Ok(placed);
+    }
+    let other = context.state(towards.from(context.pos))?;
+    Ok(copper::agreed(placed, other))
+}
+
 /// `ChestBlock.getStateForPlacement`: alone, or half of a double chest.
 fn chest<V: BlockView>(context: &Context<V>, base: BlockState) -> Result<BlockState, Refusal> {
     use properties::Type;
@@ -387,8 +407,10 @@ fn partner<V: BlockView>(
     // Where the chest of `block` on the side `side` faces, if it is not yet double.
     let single = |side: Direction| {
         let state = context.state(side.from(context.pos))?;
-        let alone =
-            state.block() == block && state.get(properties::TYPE) == Some(properties::Type::Single);
+        // `chestCanConnectTo`: any copper chest takes any other.
+        let joins =
+            state.block() == block || copper::is_chest(block) && copper::is_chest(state.block());
+        let alone = joins && state.get(properties::TYPE) == Some(properties::Type::Single);
         let facing = state.get(properties::FACING).filter(|_| alone);
         Ok::<_, Refusal>(facing.map(Direction::of))
     };

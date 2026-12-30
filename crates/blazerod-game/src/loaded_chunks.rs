@@ -18,6 +18,7 @@ use blazerod_world::saved_chunk::Unfinished;
 use blazerod_world::saved_chunk::bee_nest;
 use blazerod_world::ticks::{LevelTicks, NORMAL_PRIORITY, SavedTick, Tick};
 
+use crate::block::copper;
 use crate::chunk_levels::{FULL_LEVEL, PosMap};
 use crate::chunk_tickets::{ChunkLevels, LevelChange};
 use crate::fluid::{FluidEffect, FluidRules};
@@ -570,8 +571,10 @@ impl LoadedChunks {
         let at = [pos.x * 16 + (x & 15), y, pos.z * 16 + (z & 15)];
         let before = chunk.chunk.block(x, y, z);
         let replaced = before.block() != state.block();
-        // Vanilla keeps the block entity, and how many look into it, from one copper chest to
-        // another: oxidation, waxing and scraping will have to.
+        // The block entity, and how many look into it, stay from one copper chest to another
+        // (`shouldChangedStateKeepBlockEntity`).
+        let replaced =
+            replaced && !(copper::is_chest(before.block()) && copper::is_chest(state.block()));
         let mut removed = None;
         if replaced {
             self.forget_container(at);
