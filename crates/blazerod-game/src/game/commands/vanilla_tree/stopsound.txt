@@ -1,0 +1,27 @@
+help stopsound <targets> [*|master|music|record|weather|block|hostile|neutral|player|ambient|voice|ui]
+2 stopsound restricted
+2 stopsound <targets> run Entity(EntityFlags { single: false, players_only: true })
+2 stopsound <targets> *
+2 stopsound <targets> * <sound> run Plain(CommandArgumentType(44)) AvailableSounds
+2 stopsound <targets> master run
+2 stopsound <targets> master <sound> run Plain(CommandArgumentType(44)) AvailableSounds
+2 stopsound <targets> music run
+2 stopsound <targets> music <sound> run Plain(CommandArgumentType(44)) AvailableSounds
+2 stopsound <targets> record run
+2 stopsound <targets> record <sound> run Plain(CommandArgumentType(44)) AvailableSounds
+2 stopsound <targets> weather run
+2 stopsound <targets> weather <sound> run Plain(CommandArgumentType(44)) AvailableSounds
+2 stopsound <targets> block run
+2 stopsound <targets> block <sound> run Plain(CommandArgumentType(44)) AvailableSounds
+2 stopsound <targets> hostile run
+2 stopsound <targets> hostile <sound> run Plain(CommandArgumentType(44)) AvailableSounds
+2 stopsound <targets> neutral run
+2 stopsound <targets> neutral <sound> run Plain(CommandArgumentType(44)) AvailableSounds
+2 stopsound <targets> player run
+2 stopsound <targets> player <sound> run Plain(CommandArgumentType(44)) AvailableSounds
+2 stopsound <targets> ambient run
+2 stopsound <targets> ambient <sound> run Plain(CommandArgumentType(44)) AvailableSounds
+2 stopsound <targets> voice run
+2 stopsound <targets> voice <sound> run Plain(CommandArgumentType(44)) AvailableSounds
+2 stopsound <targets> ui run
+2 stopsound <targets> ui <sound> run Plain(CommandArgumentType(44)) AvailableSounds
