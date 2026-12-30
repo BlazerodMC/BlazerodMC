@@ -345,8 +345,8 @@ impl LoadedChunks {
             return Some(self.ender_openers.entry(pos).or_default());
         }
         self.ender_openers.remove(&pos);
-        // A dropper counts nobody: its scheduled tick is the one which makes it drop.
-        if block == Some(Block::DROPPER) {
+        // Droppers and dispensers count nobody: their scheduled tick is the one which acts.
+        if matches!(block, Some(Block::DROPPER | Block::DISPENSER)) {
             return None;
         }
         self.hold(pos).map(|held| &mut held.openers)

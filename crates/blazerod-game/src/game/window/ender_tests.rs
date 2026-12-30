@@ -8,8 +8,8 @@ use blazerod_world::save::GameType;
 use super::container_tests::{AT, EAST, open, player, set, survival};
 use super::opener_tests::{close, join, seen, ticks};
 use super::tests::{left, told, window};
-use crate::game::Game;
 use crate::game::movement::tests::packets;
+use crate::game::{Game, Input};
 use crate::inventory::{Inventory, Slot};
 
 const DIAMOND: &str = "minecraft:diamond";
@@ -109,6 +109,17 @@ fn it_opens_as_three_rows_with_its_lid_and_its_sounds() {
 fn the_others_see_the_arm_of_who_opens_it() {
     let (mut game, first) = survival(Block::ENDER_CHEST, &[]);
     let second = join(&mut game, first);
+    // Both move, so that who sees whom is examined again.
+    for _ in 0..4 {
+        for (player, x) in [(first, 0.5), (second, 1.5)] {
+            game.input(player, Input::ChunkBatch(64.0)).unwrap();
+            let at = [x, f64::from(AT[1]), 0.5];
+            crate::game::movement::tests::go(&mut game, player, at, true);
+            game.update_view(player);
+        }
+        game.tick();
+    }
+    packets(&mut game, second);
     open(&mut game, first, AT);
     game.tick();
     let arm = |packet: &Clientbound| matches!(packet, Clientbound::SwingAnimation(_));

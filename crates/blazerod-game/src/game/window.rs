@@ -218,8 +218,10 @@ fn halves(
     state: BlockState,
 ) -> Option<(BlockPos, Option<BlockPos>)> {
     // Chests alone stay shut under a block.
-    if matches!(state.block().class(), "BarrelBlock" | "DropperBlock")
-        || container::has_tick(state.block())
+    if matches!(
+        state.block().class(),
+        "BarrelBlock" | "DropperBlock" | "DispenserBlock"
+    ) || container::has_tick(state.block())
     {
         return Some((pos, None));
     }
@@ -392,6 +394,7 @@ impl Game {
                 (None, "BarrelBlock") => "container.barrel",
                 (None, "HopperBlock") => "container.hopper",
                 (None, "DropperBlock") => "container.dropper",
+                (None, "DispenserBlock") => "container.dispenser",
                 (None, _) => "container.chest",
             })
         });
@@ -456,7 +459,9 @@ impl Game {
             (None, Some(_)) => DOUBLE_CHEST_MENU,
             (None, None) if state.block() == Block::BREWING_STAND => BREWING_MENU,
             (None, None) if state.block() == Block::HOPPER => HOPPER_MENU,
-            (None, None) if state.block() == Block::DROPPER => SQUARE_MENU,
+            (None, None) if matches!(state.block(), Block::DROPPER | Block::DISPENSER) => {
+                SQUARE_MENU
+            }
             (None, None) => CHEST_MENU,
         };
         let open = Open::Container {

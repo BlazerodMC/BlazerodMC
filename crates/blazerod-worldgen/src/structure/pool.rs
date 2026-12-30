@@ -50,6 +50,8 @@ pub struct Pool {
     /// The elements, each as many times as its weight and in the order of the pool:
     /// what vanilla draws from and shuffles.
     pub weighted: Vec<u16>,
+    /// The height of its highest element, 0 without any (`getMaxSize`).
+    pub max_height: i32,
 }
 
 #[derive(Debug)]
@@ -122,6 +124,29 @@ pub struct Placed {
     pub state: BlockState,
 }
 
+impl Element {
+    /// The blocks it covers along `y`: 1 for a feature, none for what is empty.
+    fn height(&self) -> i32 {
+        match self {
+            Self::Empty => 0,
+            Self::Template(piece) => i32::from(piece.template.size[1]),
+            Self::Feature { .. } => 1,
+        }
+    }
+}
+
+/// A place of a template turned around its corner (`Rotation`, with no pivot).
+#[must_use]
+pub(super) fn turned_place([x, y, z]: [i32; 3], rotation: Rotation) -> [i32; 3] {
+    let [x, z] = match rotation {
+        Rotation::None => [x, z],
+        Rotation::Quarter => [-z, x],
+        Rotation::Half => [-x, -z],
+        Rotation::ThreeQuarters => [z, -x],
+    };
+    [x, y, z]
+}
+
 impl Piece {
     /// The blocks of the piece with its corner at `position`, turned, as the processors
     /// leave them and in their order. `level` is the world before any is written.
@@ -159,13 +184,7 @@ impl Piece {
                 turns = [becomes[0], becomes[1], becomes[2], becomes[3]];
                 state = BlockState::from_id(turns[0])?;
             }
-            let [x, y, z] = at.map(i32::from);
-            let [x, z] = match rotation {
-                Rotation::None => [x, z],
-                Rotation::Quarter => [-z, x],
-                Rotation::Half => [-x, -z],
-                Rotation::ThreeQuarters => [z, -x],
-            };
+            let [x, y, z] = turned_place(at.map(i32::from), rotation);
             let mut pos = [position[0] + x, position[1] + y, position[2] + z];
             if !self.rules.is_empty() {
                 let mut random = LegacyRandom::new(position_seed(pos[0], pos[1], pos[2]));
@@ -239,7 +258,9 @@ impl Pools {
                     }
                 }
             }
+            let max_height = elements.iter().map(Element::height).max().unwrap_or(0);
             pools.push(Pool {
+                max_height,
                 name,
                 fallback,
                 elements,
