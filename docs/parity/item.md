@@ -61,7 +61,7 @@
 | ITM-0057 | Item `SolidBucketItem`: powder_snow_bucket | world/item/SolidBucketItem.java | #69 | todo | | |
 | ITM-0058 | Item `SpawnEggItem`: chicken_spawn_egg, cow_spawn_egg, pig_spawn_egg, sheep_spawn_egg, camel_spawn_egg, donkey_spawn_egg (+83) | world/item/SpawnEggItem.java | #69 | todo | | |
 | ITM-0059 | Item `SpectralArrowItem`: spectral_arrow | world/item/SpectralArrowItem.java | #69 | todo | | |
-| ITM-0060 | Item `SplashPotionItem`: splash_potion | world/item/SplashPotionItem.java | #69 | todo | | |
+| ITM-0060 | Item `SplashPotionItem`: splash_potion | world/item/SplashPotionItem.java | #69 | done | | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ITM-0061 | Item `SpyglassItem`: spyglass | world/item/SpyglassItem.java | #69 | todo | | |
 | ITM-0062 | Item `StandingAndWallBlockItem`: torch, soul_torch, copper_torch, tube_coral_fan, brain_coral_fan, bubble_coral_fan (+27) | world/item/StandingAndWallBlockItem.java | #69 | todo | | |
 | ITM-0063 | Item `TippedArrowItem`: tipped_arrow | world/item/TippedArrowItem.java | #69 | todo | | |
@@ -491,7 +491,7 @@
 | ITM-0487 | Ice ball throw | world/item/IceBallItem.java use | #94 | todo | | |
 | ITM-0488 | Wind charge throw by player and dispenser | world/item/WindChargeItem.java use | #96 | todo | | |
 | ITM-0489 | Bottle o' enchanting throw (angle -20°, speed 0.7) | world/item/ExperienceBottleItem.java use | #94 | todo | | |
-| ITM-0490 | Splash potion throw | world/item/SplashPotionItem.java use | #96 | todo | | |
+| ITM-0490 | Splash potion throw | world/item/SplashPotionItem.java use | #96 | done | | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ITM-0491 | Lingering potion throw (cloud) | world/item/LingeringPotionItem.java createPotion | #95 | todo | | |
 | ITM-0492 | Fire charge: lights campfires and candles or places fire | world/item/FireChargeItem.java useOn | #94 | done | #682 | game::ignite::tests::candles_and_campfires_light_out_of_water |
 | ITM-0493 | Flint and steel: lights fire/campfire/candle with wear | world/item/FlintAndSteelItem.java useOn | #94 | done | #682 | game::ignite::tests::a_fire_is_lit_on_a_block_and_goes_on |
