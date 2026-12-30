@@ -10,6 +10,7 @@
 
 mod control;
 mod effects;
+pub(crate) mod family;
 pub(crate) mod goals;
 pub(crate) mod harm;
 pub(crate) mod love;
@@ -73,6 +74,10 @@ pub struct Mob {
     pub age_locked: bool,
     /// `InLove`: the ticks left of its love, and the player who fed it (`LoveCause`).
     pub(crate) love: i32,
+    /// The partner beside which it is to have a young one, until the game has made it.
+    pub(crate) bred_with: Option<i32>,
+    /// Those of its species around it, gathered before its tick.
+    pub(crate) kin: Vec<family::Kin>,
     pub(crate) love_cause: Option<u128>,
     /// `ForcedAge`, the age food has taken off a young one, and `forcedAgeTimer`.
     pub(crate) forced_age: i32,
@@ -234,6 +239,8 @@ impl Mob {
             age: 0,
             age_locked: false,
             love: 0,
+            bred_with: None,
+            kin: Vec::new(),
             love_cause: None,
             forced_age: 0,
             growth_shown: 0,
@@ -461,9 +468,11 @@ impl Mob {
         }
         if !self.no_ai && !self.dead() {
             let fluids = (water, lava);
+            let kin = std::mem::take(&mut self.kin);
             let seen = goals::Seen {
                 world,
                 players,
+                kin: &kin,
                 fluids,
                 min_y,
             };
@@ -482,6 +491,8 @@ impl Mob {
             self.steer(world, water > 0.0 || lava > 0.0);
             self.turn_head();
             self.jump(fluids);
+            // Kept, so that the next gathering finds its room.
+            self.kin = kin;
         }
         if self.dead() {
             self.walk.forward = 0.0;
