@@ -255,7 +255,7 @@ fn a_thrown_lingering_potion_leaves_a_cloud_and_is_heard() {
     let sound = i32::from(SoundEvent::ENTITY_LINGERING_POTION_THROW.id());
     assert!(packets(&mut game, id).iter().any(|packet| matches!(
         packet,
-        Clientbound::Sound(heard) if heard.sound.0 - 1 == sound && heard.source.0 == 6
+        Clientbound::Sound(heard) if heard.sound.registered() == Some(sound) && heard.source.0 == 6
     )));
     run(&mut game, 20);
     // It holds no potion: nothing is left.
