@@ -5,9 +5,9 @@
 | RED-0001 | `brush_armadillo` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0002 | `charge_respawn_anchor` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0003 | `convert_to_mud` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
-| RED-0004 | `drop_item` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0004 | `drop_item` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #908 | game::dispensers::tests::what_has_no_use_of_its_own_is_dropped_and_never_put_into_a_container |
 | RED-0005 | `empty_bucket` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
-| RED-0006 | `equip` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0006 | `equip` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tests::who_may_not_be_dressed_is_passed_by |
 | RED-0007 | `equip_chest` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0008 | `equip_sulfur_cube` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0009 | `fill_bottle` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
@@ -20,7 +20,7 @@
 | RED-0016 | `place_boat` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0017 | `place_minecart` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0018 | `shear` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
-| RED-0019 | `shoot_projectile` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0019 | `shoot_projectile` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tests::what_is_shot_leaves_each_face_as_vanillas_does |
 | RED-0020 | `spawn_golem_from_carved_pumpkin` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0021 | `spawn_mob` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0022 | `spawn_tnt` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | todo | | |
@@ -67,7 +67,7 @@
 | RED-0063 | Detector rail and analog signal of minecarts | world/level/block/DetectorRailBlock.java checkPressed | #188 | todo | | |
 | RED-0064 | Powered rails: limited-distance propagation along the track | world/level/block/PoweredRailBlock.java findPoweredRailSignal | #189 | todo | | |
 | RED-0065 | Note block: instrument according to the block below or the head above, through block event | world/level/block/NoteBlock.java triggerEvent | #189 | todo | | |
-| RED-0066 | Dispenser: delay, random slot and item behavior | world/level/block/DispenserBlock.java dispenseFrom | #188 | todo | | |
+| RED-0066 | Dispenser: delay, random slot and item behavior | world/level/block/DispenserBlock.java dispenseFrom | #188 | wip | #908 | game::dispensers::tests::a_signal_makes_a_dispenser_act_four_ticks_later |
 | RED-0067 | Dispenser and dropper: quasi-connectivity | world/level/block/DispenserBlock.java neighborChanged | #188 | wip | #908 | game::droppers::tests::a_signal_to_the_cell_above_counts_at_the_next_update |
 | RED-0068 | Dropper: transfer to a container or ejection | world/level/block/DropperBlock.java getDispenseMethods | #188 | done | #908 | game::droppers::tests::a_dropper_feeds_on_every_side_without_a_sound |
 | RED-0069 | Crafter: redstone trigger, ejection of the result and remainders | world/level/block/CrafterBlock.java dispenseFrom | #188 | todo | | |

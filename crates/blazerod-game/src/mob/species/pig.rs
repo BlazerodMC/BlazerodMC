@@ -4,7 +4,7 @@ use blazerod_data::synced::{PIG_SOUND_VARIANT, PIG_VARIANT};
 use blazerod_data::{EntityType, Item, SoundEvent};
 use blazerod_protocol::play::entity::EntityValue;
 
-use super::{Category, Species, Variants};
+use super::{Category, SpawnRule, Species, Variants};
 use crate::mob::goals::Goal;
 
 pub static PIG: Species = Species {
@@ -13,6 +13,7 @@ pub static PIG: Species = Species {
     category: Category::Creature,
     peaceful: true,
     despawns_far: false,
+    spawn_rule: Some(SpawnRule::Animal),
     size: [[0.9, 0.9, 0.765], [0.45, 0.45, 0.40625]],
     max_health: 10.0,
     speed: 0.25_f32 as f64,

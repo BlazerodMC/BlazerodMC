@@ -3,7 +3,7 @@
 
 use blazerod_worldgen::random::LegacyRandom;
 use std::collections::hash_map::Entry;
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
@@ -339,6 +339,8 @@ pub struct LoadedChunks {
     /// What the containers which are not held were last read to give, by chunk, forgotten
     /// with their entry or their chunk.
     pub(crate) read_signals: HashMap<ChunkPos, HashMap<[i32; 3], Option<u8>>>,
+    /// The containers with a loot table which a comparator has read, for the game to draw.
+    pub(crate) compared_loot: BTreeSet<[i32; 3]>,
     /// The moving pistons ([`pistons`]).
     movers: pistons::Movers,
     /// The events the pistons ask for: where, the block, the event and its direction.
@@ -354,7 +356,7 @@ pub struct LoadedChunks {
     comparators: HashMap<ChunkPos, comparators::Comparators>,
     /// What a fluid has done that players see or hear.
     pub(crate) fluid_effects: Vec<([i32; 3], FluidEffect)>,
-    /// What the block entities of the blocks a fluid washed away held (heads).
+    /// What the block entities of the destroyed blocks held, for their drops.
     pub(crate) washed_entities: Vec<([i32; 3], Compound)>,
     /// Those handed over recently, and when they can be handed over again
     /// (`ChunkMap.nextChunkSaveTime`).
