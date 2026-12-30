@@ -324,3 +324,52 @@ fn the_scale_of_a_creature_changes_its_box_and_its_eyes_and_stays_in_its_file() 
     let Bounds { min, max } = loaded.bounds();
     assert!((max[1] - min[1] - big.0).abs() < 1.0e-6);
 }
+
+/// Where the player `p1` stands.
+fn feet(game: &Game, id: i32) -> [i32; 3] {
+    game.players[&id].player.position.map(|c| c.floor() as i32)
+}
+
+#[test]
+fn a_small_player_stands_where_a_block_is_at_head_height() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    run(&mut game, "attribute p1 scale base set 0.5");
+    let [x, y, z] = feet(&game, id);
+    run(&mut game, &format!("setblock {x} {} {z} stone", y + 1));
+    game.tick();
+    game.tick();
+    assert_eq!(game.players[&id].body.pose, Pose::Standing);
+    run(&mut game, "attribute p1 scale base reset");
+    game.tick();
+    game.tick();
+    assert_ne!(game.players[&id].body.pose, Pose::Standing);
+}
+
+#[test]
+fn the_eyes_of_a_large_player_are_in_the_water_which_is_that_high() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    run(&mut game, "attribute p1 scale base set 4");
+    let [x, y, z] = feet(&game, id);
+    run(&mut game, &format!("setblock {x} {} {z} water", y + 6));
+    let air = game.players[&id].player.air;
+    game.tick();
+    assert!(game.players[&id].player.air < air);
+}
+
+#[test]
+fn a_large_player_picks_up_from_further() {
+    for (scale, taken) in [("1", false), ("4", true)] {
+        let (mut game, id) = world(GameType::Survival, &[]);
+        run(&mut game, &format!("attribute p1 scale base set {scale}"));
+        let [x, y, z] = game.players[&id].player.position;
+        let line = format!("summon item {} {y} {z}", x + 2.0);
+        run(
+            &mut game,
+            &format!("{line} {{Item:{{id:'stone',count:1}}}}"),
+        );
+        for _ in 0..3 {
+            game.tick();
+        }
+        assert_eq!(game.items().iter().next().is_none(), taken, "{scale}");
+    }
+}

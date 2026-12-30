@@ -283,6 +283,7 @@ struct Rest {
     pending: Touched,
     carried: Option<[i32; 3]>,
     pose: Pose,
+    scale: u32,
     /// Those of the chunks within one block of the box.
     chunks: [u64; 4],
 }
@@ -1087,6 +1088,7 @@ impl Playing {
             carried: travel.carried,
             pending: body.wet.pending,
             pose: body.pose,
+            scale: player.scale.to_bits(),
             chunks: [
                 stamp(low[0], low[2]),
                 stamp(low[0], high[2]),
