@@ -5,13 +5,13 @@
 
 use std::ops::RangeInclusive;
 
-use blazerod_data::{Block, BlockState, Item, properties};
+use blazerod_data::{Block, BlockState, Fluid, Item, properties};
 use blazerod_worldgen::random::RandomSource;
 
 use super::context::{World, has_tag};
 use super::family::with;
 use super::random::{self, Write};
-use super::{Direction, Refusal, attach, growing};
+use super::{Direction, Refusal, attach, growing, moss};
 use crate::collision::BlockView;
 use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS};
 
@@ -311,6 +311,39 @@ fn rule<V: BlockView>(
                 }
             }
             writes.push((pos, with(state, properties::PICKLES, 4)?, UPDATE_CLIENTS));
+        }
+        "BigDripleafBlock" | "BigDripleafStemBlock" => {
+            // The head of the plant which the clicked block is part of.
+            let mut head = pos;
+            while world.state(head)?.block() == Block::BIG_DRIPLEAF_STEM {
+                head = Direction::Up.from(head);
+            }
+            let grows = Direction::Up.from(head);
+            if world.state(head)?.block() != Block::BIG_DRIPLEAF || !world.heights.contains(&grows[1])
+            {
+                return Ok(false);
+            }
+            let there = world.state(grows)?;
+            if !(there.air() || matches!(there.block(), Block::WATER | Block::SMALL_DRIPLEAF)) {
+                return Ok(false);
+            }
+            let facing = state.get(properties::FACING).ok_or(Refusal::Unsupported)?;
+            for (at, part) in [(head, Block::BIG_DRIPLEAF_STEM), (grows, Block::BIG_DRIPLEAF)] {
+                let part = with(part.default_state(), properties::FACING, facing)?;
+                let wet = world.state(at)?.fluid() == Fluid::WATER;
+                writes.push((at, with(part, properties::WATERLOGGED, wet)?, UPDATE_ALL));
+            }
+        }
+        "MossyCarpetBlock" => {
+            let base = state.get(properties::BOTTOM) == Some(true);
+            let heights = world.heights.clone();
+            let grown = base
+                .then(|| moss::topper(world.view, heights, pos, &mut || true))
+                .flatten();
+            let Some(grown) = grown else {
+                return Ok(false);
+            };
+            writes.push((above, grown, UPDATE_ALL));
         }
         _ => return Ok(false),
     }

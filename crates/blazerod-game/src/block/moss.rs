@@ -5,7 +5,6 @@ use std::ops::RangeInclusive;
 
 use blazerod_data::{Block, BlockState, Property, properties, properties::Side};
 use blazerod_worldgen::feature::can_attach_to;
-use blazerod_worldgen::random::RandomSource;
 
 use super::context::{Context, World};
 use super::family::with;
@@ -110,7 +109,7 @@ pub(crate) fn topper<V: BlockView>(
     view: &V,
     heights: RangeInclusive<i32>,
     pos: [i32; 3],
-    random: &mut dyn RandomSource,
+    keep: &mut dyn FnMut() -> bool,
 ) -> Option<BlockState> {
     let world = World { view, heights };
     let above = Direction::Up.from(pos);
@@ -127,7 +126,7 @@ pub(crate) fn topper<V: BlockView>(
     let side = side.set(properties::BOTTOM, false)?;
     let mut grown = updated(&world, above, side, true).ok()?;
     for (_, property) in SIDES {
-        if grown.get(property) != Some(Side::None) && !random.next_bool() {
+        if grown.get(property) != Some(Side::None) && !keep() {
             grown = grown.set(property, Side::None)?;
         }
     }

@@ -462,7 +462,7 @@ impl Game {
         self.chunks.diode_placed(placed.pos);
         if placed.state.block() == Block::PALE_MOSS_CARPET {
             let random = &mut self.loot.level;
-            if let Some(grown) = block::topper(&self.chunks, heights, placed.pos, random) {
+            if let Some(grown) = block::topper(&self.chunks, heights, placed.pos, &mut || random.next_bool()) {
                 self.chunks.change_block(top, grown, UPDATE_ALL);
             }
         }

@@ -249,3 +249,70 @@ fn a_layer_without_a_base_goes_with_its_last_side() {
         Some(Side::Low)
     );
 }
+
+#[test]
+fn bone_meal_grows_a_dripleaf_by_one_from_any_of_its_blocks() {
+    let (mut game, id) = builder(GameType::Survival, "minecraft:big_dripleaf", &[]);
+    set(&mut game, UNDER, Block::CLAY.default_state());
+    set(&mut game, CELL, water(0));
+    game.players.get_mut(&id).unwrap().player.yaw = 90.0;
+    click_face(&mut game, id, UNDER, Direction::Up);
+    let facing = state(&game, CELL).get(properties::FACING);
+    give(&mut game, id, 0, "minecraft:bone_meal", 9, Vec::new());
+    let top = [2, Y + 2, 0];
+    // From the leaf, then from the lowest stem.
+    for (clicked, head) in [(CELL, ABOVE), (CELL, top)] {
+        click_face(&mut game, id, clicked, Direction::North);
+        assert_eq!(state(&game, head).block(), Block::BIG_DRIPLEAF);
+        assert_eq!(state(&game, head).get(properties::FACING), facing);
+        assert_eq!(state(&game, head).get(properties::WATERLOGGED), Some(false));
+        let stem = state(&game, [2, head[1] - 1, 0]);
+        assert_eq!(stem.block(), Block::BIG_DRIPLEAF_STEM);
+        assert_eq!(stem.get(properties::FACING), facing);
+    }
+    assert_eq!(state(&game, CELL).get(properties::WATERLOGGED), Some(true));
+    assert_eq!(held(&game, id, 0), 7);
+    // Nothing to grow into: the bone meal stays.
+    set(&mut game, [2, Y + 3, 0], Block::STONE.default_state());
+    click_face(&mut game, id, CELL, Direction::North);
+    assert_eq!(held(&game, id, 0), 7);
+    // Into water, the new leaf is waterlogged.
+    set(&mut game, [2, Y + 3, 0], water(0));
+    click_face(&mut game, id, CELL, Direction::North);
+    let leaf = state(&game, [2, Y + 3, 0]);
+    assert_eq!(leaf.block(), Block::BIG_DRIPLEAF);
+    assert_eq!(leaf.get(properties::WATERLOGGED), Some(true));
+}
+
+#[test]
+fn a_second_moss_layer_grows_through_nothing_solid_and_bone_meal_gives_it_every_wall() {
+    let (mut game, id) = builder(GameType::Survival, "minecraft:pale_moss_carpet", &[]);
+    set(&mut game, UNDER, Block::STONE.default_state());
+    set(&mut game, ABOVE, Block::STONE.default_state());
+    for ([x, z], _) in WALLS {
+        for y in [Y, Y + 1] {
+            set(&mut game, [2 + x, y, z], Block::STONE.default_state());
+        }
+    }
+    game.loot.level = LegacyRandom::new(0);
+    click_face(&mut game, id, UNDER, Direction::Up);
+    assert_eq!(state(&game, ABOVE).block(), Block::STONE);
+    give(&mut game, id, 0, "minecraft:bone_meal", 9, Vec::new());
+    click_face(&mut game, id, CELL, Direction::Up);
+    assert_eq!(held(&game, id, 0), 9);
+
+    set(&mut game, ABOVE, Block::AIR.default_state());
+    click_face(&mut game, id, CELL, Direction::Up);
+    assert_eq!(held(&game, id, 0), 8);
+    let [low, top] = [state(&game, CELL), state(&game, ABOVE)];
+    assert_eq!(top.get(properties::BOTTOM), Some(false));
+    for (_, side) in WALLS {
+        assert_eq!(low.get(side), Some(Side::Tall));
+        assert_eq!(top.get(side), Some(Side::Low));
+    }
+    // It has its second layer: nothing more, on either.
+    for clicked in [CELL, ABOVE] {
+        click_face(&mut game, id, clicked, Direction::Up);
+    }
+    assert_eq!(held(&game, id, 0), 8);
+}
