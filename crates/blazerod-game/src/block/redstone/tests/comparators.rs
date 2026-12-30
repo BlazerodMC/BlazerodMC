@@ -282,7 +282,7 @@ fn entry([x, y, z]: [i32; 3], block: Block, item: &str, filled: usize) -> Compou
     }
     let item = Item::from_name(item).expect("item");
     let mut stack = Stack::new(item, 1, Compound::new());
-    stack.count = i32::from(stack.kind.max);
+    stack.count = stack.kind.max;
     let stack = Slot::Stack(stack);
     let mut held = vec![Slot::Empty; crate::container::size(block)];
     held[..filled].fill(stack);
