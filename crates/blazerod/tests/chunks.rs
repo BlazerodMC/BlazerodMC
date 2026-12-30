@@ -385,32 +385,30 @@ fn blocks(chunk: &Chunk) -> Vec<Block> {
     all.map(|(x, y, z)| chunk.block(x, y, z).block()).collect()
 }
 
-/// The blocks of the chunks of the world which are saved as decorated.
-fn decorated_on_disk(dir: &Path) -> HashMap<ChunkPos, Chunk> {
+/// The chunks of the world which are saved as decorated, as the region files hold them.
+fn saved_as_decorated(dir: &Path) -> impl Iterator<Item = (ChunkPos, Compound)> {
     let mut regions = RegionStorage::read_only(region_folder(dir));
-    let dimension = overworld();
     // Those near a player then take their light, and the status which says it.
     let decorated =
         ["minecraft:features", "minecraft:light"].map(|status| Tag::String(status.into()));
-    let mut chunks = HashMap::new();
-    for (x, z) in (-16..16).flat_map(|x| (-16..16).map(move |z| (x, z))) {
-        let pos = ChunkPos { x, z };
+    let square = (-16..16).flat_map(|x| (-16..16).map(move |z| ChunkPos { x, z }));
+    square.filter_map(move |pos| {
         // The server may be writing: what cannot be read yet is not there yet.
-        let Ok(Some(nbt)) = regions.read(pos) else {
-            continue;
-        };
-        let Ok((root, _)) = read_named(&nbt, u64::MAX) else {
-            continue;
-        };
-        if root
-            .get("status")
-            .is_some_and(|status| decorated.contains(status))
-        {
-            let saved = saved_chunk::read(&root, pos, &dimension).unwrap();
-            chunks.insert(pos, saved.chunk().clone());
-        }
-    }
-    chunks
+        let nbt = regions.read(pos).ok()??;
+        let (root, _) = read_named(&nbt, u64::MAX).ok()?;
+        let status = root.get("status")?;
+        decorated.contains(status).then_some((pos, root))
+    })
+}
+
+/// The blocks of those chunks.
+fn decorated_on_disk(dir: &Path) -> HashMap<ChunkPos, Chunk> {
+    let dimension = overworld();
+    let chunk = |(pos, root): (ChunkPos, Compound)| {
+        let saved = saved_chunk::read(&root, pos, &dimension).unwrap();
+        (pos, saved.chunk().clone())
+    };
+    saved_as_decorated(dir).map(chunk).collect()
 }
 
 /// Of the chunks which the whole view leaves decorated, those nothing flows in.
@@ -456,19 +454,30 @@ fn a_kill_during_the_decorations_leaves_the_world_of_an_uninterrupted_run() {
     whole.stop();
     let expected = decorated_on_disk(&whole.dir);
 
-    let mut killed = Server::start_with("chunks-killed", &settings, &[], still);
-    // It reads nothing more: the server is killed while it generates.
-    let client = enter_slowly(&killed);
-    let deadline = Instant::now() + Duration::from_secs(120);
-    while decorated_on_disk(&killed.dir).len() < 3 {
-        assert!(Instant::now() < deadline, "nothing is saved");
-        sleep(Duration::from_millis(1));
-    }
-    killed.child.kill().unwrap();
-    killed.child.wait().unwrap();
-    drop(client);
-    let before = decorated_on_disk(&killed.dir).len();
-    assert!(before < expected.len(), "killed too late: {before}");
+    // Killed as soon as three of its chunks are seen on disk. It may have written all of
+    // them before this thread looks, on a machine which runs much else: then again.
+    let mut attempts = 0;
+    let (killed, before) = loop {
+        let name = format!("chunks-killed-{attempts}");
+        let mut killed = Server::start_with(&name, &settings, &[], still);
+        // It reads nothing more: the server is killed while it generates.
+        let client = enter_slowly(&killed);
+        let deadline = Instant::now() + Duration::from_secs(120);
+        // Only as far as the third, so that the kill follows at once.
+        while saved_as_decorated(&killed.dir).take(3).count() < 3 {
+            assert!(Instant::now() < deadline, "nothing is saved");
+            sleep(Duration::from_millis(1));
+        }
+        killed.child.kill().unwrap();
+        killed.child.wait().unwrap();
+        drop(client);
+        let before = saved_as_decorated(&killed.dir).count();
+        if before < expected.len() {
+            break (killed, before);
+        }
+        attempts += 1;
+        assert!(attempts < 5, "killed too late {attempts} times: {before}");
+    };
 
     let mut again = Server::spawn(common::blazerod(), killed.dir.clone());
     let (client, _) = play(&again);

@@ -18,6 +18,7 @@ use blazerod_world::saved_chunk::Unfinished;
 use blazerod_world::saved_chunk::bee_nest;
 use blazerod_world::ticks::{LevelTicks, NORMAL_PRIORITY, SavedTick, Tick};
 
+use crate::block::copper;
 use crate::chunk_levels::{FULL_LEVEL, PosMap};
 use crate::chunk_tickets::{ChunkLevels, LevelChange};
 use crate::fluid::{FluidEffect, FluidRules};
@@ -576,8 +577,10 @@ impl LoadedChunks {
         let at = [pos.x * 16 + (x & 15), y, pos.z * 16 + (z & 15)];
         let before = chunk.chunk.block(x, y, z);
         let replaced = before.block() != state.block();
-        // Vanilla keeps the block entity, and how many look into it, from one copper chest to
-        // another: oxidation, waxing and scraping will have to.
+        // The block entity, and how many look into it, stay from one copper chest to another
+        // (`shouldChangedStateKeepBlockEntity`).
+        let replaced =
+            replaced && !(copper::is_chest(before.block()) && copper::is_chest(state.block()));
         let mut removed = None;
         if replaced {
             self.forget_container(at);
@@ -953,6 +956,16 @@ impl LoadedChunks {
         self.get(pos)?.saved()?.block_entity(x, y, z)
     }
 
+    /// [`Self::block_entity`] with what is held written in it first: what the drops of a
+    /// block which goes are made of. The entry of a container which is held lags behind.
+    pub(crate) fn synced_block_entity(&mut self, pos @ [x, _, z]: [i32; 3]) -> Option<&Compound> {
+        self.sync_containers(ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        });
+        self.block_entity(pos)
+    }
+
     /// Keeps the block entity of the bee nest at `pos`, which a tree brought with its bees.
     pub(crate) fn keep_bee_nest(&mut self, pos @ [x, _, z]: [i32; 3], bees: Vec<i32>) {
         let at = ChunkPos {
@@ -967,6 +980,42 @@ impl LoadedChunks {
             |pos| bee_nest(pos, &[]),
             |entity, bees| *entity = bee_nest(pos, bees),
         );
+    }
+
+    /// Changes the block entity of the spawner at `pos`, and has the players told.
+    pub(crate) fn write_spawner(
+        &mut self,
+        pos @ [x, y, z]: [i32; 3],
+        edit: impl FnOnce(&mut Compound),
+    ) -> bool {
+        let at = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&at) else {
+            return false;
+        };
+        touch(chunk);
+        let saved = Arc::make_mut(chunk).saved_mut();
+        let mut entry = saved.block_entity(x, y, z).map_or_else(
+            || {
+                let mut entry = Compound::new();
+                entry.insert(
+                    "id",
+                    blazerod_nbt::Tag::String("minecraft:mob_spawner".into()),
+                );
+                for (key, value) in ["x", "y", "z"].into_iter().zip(pos) {
+                    entry.insert(key, blazerod_nbt::Tag::Int(value));
+                }
+                entry
+            },
+            Compound::clone,
+        );
+        edit(&mut entry);
+        saved.set_block_entity(entry);
+        self.mark_changed(at);
+        self.block_changes.push(pos);
+        true
     }
 
     /// Writes `held` on the sign at `pos`: the chunk is to be saved, and those who see it

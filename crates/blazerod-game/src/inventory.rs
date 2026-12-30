@@ -88,6 +88,8 @@ pub struct Inventory {
     kept: Option<menu::Kept>,
     /// The open container is a brewing stand: its five slots have their own rules.
     pub(crate) brewing: bool,
+    /// The open container is a shulker box.
+    pub(crate) boxed: bool,
     /// The results of transmutations already built.
     made: menu::Transmuted,
     /// The last result of the smithing table.
@@ -148,6 +150,7 @@ impl Inventory {
             typed_name: None,
             kept: None,
             brewing: false,
+            boxed: false,
             made: menu::Transmuted::default(),
             smithed: menu::Smithed::default(),
             built: 0,

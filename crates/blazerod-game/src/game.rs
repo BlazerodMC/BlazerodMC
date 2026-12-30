@@ -43,6 +43,7 @@ mod arrows;
 mod beds;
 mod block_events;
 mod blocks;
+mod bolts;
 mod bone_meal;
 pub(crate) mod border;
 mod breaking;
@@ -57,6 +58,7 @@ mod cloud;
 mod column_tests;
 mod combat;
 mod commands;
+mod copper;
 #[cfg(test)]
 mod cow_bench;
 mod crossbow;
@@ -91,6 +93,8 @@ mod maps;
 mod tnt;
 mod treasure;
 pub(crate) use treasure::is_map;
+#[cfg(test)]
+mod broken_tests;
 pub(crate) mod mobs;
 mod movement;
 mod night;
@@ -111,6 +115,7 @@ mod saplings;
 mod signs;
 mod sleeping;
 mod sound_blocks;
+mod spawn_eggs;
 mod spawning;
 mod thrown;
 mod traversal;
@@ -129,7 +134,7 @@ pub(crate) use entities::Tracked;
 pub use entity_files::EntityJob;
 use expel::Watch;
 pub use expel::is_action;
-pub(crate) use movement::{CLIMBABLE, DOORS, FENCES, tagged as block_tagged};
+pub(crate) use movement::{CLIMBABLE, DOORS, FENCES, WALLS_AND_GATES, tagged as block_tagged};
 use movement::{Terrain, Travel, creative_price};
 use prediction::Predictions;
 use visibility::Body;
@@ -1412,6 +1417,7 @@ impl Game {
         let changed_hat = hat(playing) != before;
         let click = playing.predictions.click.take();
         let bucket = playing.predictions.bucket.take();
+        let egg = playing.predictions.egg.take();
         self.swing_accepted(id);
         self.eat_at_once(id);
         self.loose_arrow(id);
@@ -1424,6 +1430,9 @@ impl Game {
             if let Some(playing) = self.players.get_mut(&id) {
                 playing.charge_builds(built, &mut self.load);
             }
+        }
+        if let Some(offhand) = egg {
+            self.use_egg(id, offhand);
         }
         self.spawn_tosses(id);
         self.play_equip_sounds(id);

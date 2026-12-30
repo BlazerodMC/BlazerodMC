@@ -35,6 +35,18 @@ pub(super) struct Click {
     pub offhand: bool,
 }
 
+/// The side of the block which was clicked.
+pub(super) fn towards(face: Face) -> Direction {
+    match face {
+        Face::Down => Direction::Down,
+        Face::Up => Direction::Up,
+        Face::North => Direction::North,
+        Face::South => Direction::South,
+        Face::West => Direction::West,
+        Face::East => Direction::East,
+    }
+}
+
 /// Whether the block gets to answer (`useItemOn`): the main hand, unless sneaking with something
 /// in either hand.
 fn clicks_the_block(playing: &Playing, click: Click) -> bool {
@@ -325,6 +337,13 @@ impl Game {
             return false;
         };
         let item = stack.kind.item;
+        if super::spawn_eggs::is_egg(item) {
+            // The client swings by itself.
+            return self.egg_on_block(id, click, slot);
+        }
+        if item == blazerod_data::Item::HONEYCOMB || super::copper::is_axe(item) {
+            return self.work_copper(id, click, slot, item);
+        }
         if super::hoe::is_hoe(item) {
             let tilled = self.till(id, click, slot);
             if tilled {
@@ -366,14 +385,7 @@ impl Game {
             .filter(|other| other.player.game_mode != GameType::Spectator && !other.death.buried)
             .map(|other| other.size().bounds(other.player.position))
             .collect();
-        let face = match click.face {
-            Face::Down => Direction::Down,
-            Face::Up => Direction::Up,
-            Face::North => Direction::North,
-            Face::South => Direction::South,
-            Face::West => Direction::West,
-            Face::East => Direction::East,
-        };
+        let face = towards(click.face);
         let used = Use {
             item,
             clicked: [x, y, z],
