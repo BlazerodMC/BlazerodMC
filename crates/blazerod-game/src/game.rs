@@ -64,7 +64,7 @@ mod death;
 mod drop;
 mod drops;
 mod eating;
-mod effects;
+pub(crate) mod effects;
 mod entities;
 #[cfg(test)]
 mod entity_bench;
