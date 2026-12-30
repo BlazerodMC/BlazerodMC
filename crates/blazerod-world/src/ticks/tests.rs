@@ -154,3 +154,49 @@ fn a_chunk_gives_every_copy_of_its_file_and_a_parked_tick_stays_in_it() {
     assert_eq!(level.unload(at).len(), 1);
     assert!(level.saved(at).is_empty());
 }
+
+#[test]
+fn a_copied_area_keeps_the_delays_priorities_and_order_of_its_ticks() {
+    let here = ChunkPos { x: 0, z: 0 };
+    let there = ChunkPos { x: -1, z: 0 };
+    let mut level = LevelTicks::default();
+    level.set_time(10);
+    let saved = SavedTick {
+        kind: Block::STONE,
+        pos: [1, 0, 0],
+        delay: 3,
+        priority: 0,
+    };
+    level.load(here, Arc::from([saved]));
+    level.schedule(here, [2, 0, 0], Block::CACTUS, 3, 0);
+    level.schedule(here, [3, 0, 0], Block::STONE, 7, -1);
+    // Just past the box, and in a chunk which is not loaded once moved.
+    level.schedule(here, [4, 0, 0], Block::STONE, 1, 0);
+    // Where one already waits, it stays.
+    level.schedule(there, [-14, 0, 0], Block::CACTUS, 50, 0);
+    let changed = level.copy_area([1, 0, 0], [3, 0, 0], [-16, 0, 0], |at| at == there);
+    assert_eq!(changed, [there]);
+    let tick = |x, kind, delay, priority| SavedTick {
+        kind,
+        pos: [x, 0, 0],
+        delay,
+        priority,
+    };
+    let copied: Vec<_> = level.saved(there).iter().copied().collect();
+    let wanted = [
+        tick(-14, Block::CACTUS, 50, 0),
+        tick(-15, Block::STONE, 3, 0),
+        tick(-13, Block::STONE, 7, -1),
+    ];
+    assert_eq!(copied.len(), 3, "{copied:?}");
+    assert!(wanted.iter().all(|t| copied.contains(t)), "{copied:?}");
+    // The one of the file still runs first among those of its time.
+    level.schedule(there, [-12, 0, 0], Block::STONE, 3, 0);
+    level.set_time(13);
+    let due = level.take_due(10, |_| true);
+    let order: Vec<_> = due.iter().map(|(_, tick)| tick.pos[0]).collect();
+    assert!(
+        order.iter().position(|&x| x == -15) < order.iter().position(|&x| x == -12),
+        "{order:?}"
+    );
+}

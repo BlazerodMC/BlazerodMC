@@ -200,6 +200,62 @@ impl<T: Ticking> LevelTicks<T> {
         true
     }
 
+    /// `copyAreaFrom`: each tick waiting in the box from `low` to `high` is scheduled again
+    /// `offset` further, at the same time and priority and in the same order among
+    /// themselves, in the chunks which are `loaded`. A position which already waits for that
+    /// kind keeps its tick. The chunks which got one are returned.
+    pub fn copy_area(
+        &mut self,
+        low: [i32; 3],
+        high: [i32; 3],
+        offset: [i32; 3],
+        loaded: impl Fn(ChunkPos) -> bool,
+    ) -> Vec<ChunkPos> {
+        let inside = |pos: [i32; 3]| (0..3).all(|a| (low[a]..=high[a]).contains(&pos[a]));
+        let mut found = Vec::new();
+        for chunk in self.chunks.values() {
+            let queued = chunk.queue.iter().map(|tick| tick.0);
+            found.extend(queued.filter(|tick| inside(tick.pos)));
+            // Those of a file which have not started keep their delay whole.
+            let pending = chunk.pending.iter().flat_map(|list| list.iter());
+            let count = chunk.pending.as_ref().map_or(0, |list| list.len() as i64);
+            for (order, tick) in (-count..).zip(pending) {
+                if inside(tick.pos) {
+                    found.push(Tick {
+                        at: self.now.saturating_add(tick.delay.into()),
+                        priority: tick.priority,
+                        order,
+                        pos: tick.pos,
+                        kind: tick.kind,
+                    });
+                }
+            }
+        }
+        found.sort_unstable_by_key(|tick| (tick.order, tick.pos, tick.kind));
+        let lowest = found.first().map_or(0, |tick| tick.order);
+        let highest = found.last().map_or(0, |tick| tick.order);
+        let mut changed = Vec::new();
+        for mut tick in found {
+            tick.pos = std::array::from_fn(|axis| tick.pos[axis].saturating_add(offset[axis]));
+            tick.order = tick.order - lowest + highest + 1;
+            let at = ChunkPos {
+                x: tick.pos[0] >> 4,
+                z: tick.pos[2] >> 4,
+            };
+            if !loaded(at) {
+                continue;
+            }
+            let chunk = self.chunks.entry(at).or_default();
+            if !chunk.waiting.contains(&(tick.pos, tick.kind)) {
+                chunk.push(tick);
+                if !changed.contains(&at) {
+                    changed.push(at);
+                }
+            }
+        }
+        changed
+    }
+
     /// `hasScheduledTick`: whether `kind` waits for a tick at `pos` in the chunk `at`.
     pub fn waits(&self, at: ChunkPos, pos: [i32; 3], kind: T) -> bool {
         let chunk = self.chunks.get(&at);
