@@ -48,6 +48,11 @@ pub(super) struct Damage {
     /// The player who last hurt this one and the ticks they are still credited for
     /// (`lastHurtByPlayer`).
     pub(super) credit: Option<(i32, u32)>,
+    /// Where a smash sent the player up from (`currentImpulseImpactPos`): a fall which ends there
+    /// or above costs nothing, and one below counts from there.
+    pub(super) impulse: Option<[f64; 3]>,
+    /// Ticks during which landing does not forget it.
+    pub(super) grace: u32,
 }
 
 /// How long the player who hurt stays credited.
@@ -57,10 +62,33 @@ impl Damage {
     /// One tick of the counters.
     pub(super) fn tick(&mut self) {
         self.cooldown = self.cooldown.saturating_sub(1);
+        self.grace = self.grace.saturating_sub(1);
         self.credit = match self.credit {
             Some((id, ticks)) if ticks > 0 => Some((id, ticks - 1)),
             _ => None,
         };
+    }
+
+    /// Forgets where a smash started, once its grace is over (`tryResetCurrentImpulseContext`).
+    pub(super) fn settle(&mut self) {
+        if self.grace == 0 {
+            self.impulse = None;
+        }
+    }
+
+    /// The height which counts of a fall of `distance` ending at `y`
+    /// (`LivingEntity.causeFallDamage`).
+    pub(super) fn fallen(&mut self, distance: f64, y: f64) -> f64 {
+        let Some(from) = self.impulse else {
+            return distance;
+        };
+        let counted = distance.min(from[1] - y);
+        if counted <= 0.0 {
+            (self.impulse, self.grace) = (None, 0);
+        } else {
+            self.settle();
+        }
+        counted
     }
 }
 
@@ -506,13 +534,14 @@ impl Game {
 
     /// `causeFallDamage` of a player; whether the height was enough to hurt.
     fn fall_damage(&mut self, id: i32, kind: &str, distance: f64, modifier: f32) -> bool {
-        let Some(playing) = self.players.get(&id) else {
+        let Some(playing) = self.players.get_mut(&id) else {
             return false;
         };
         let player = &playing.player;
         if player.abilities.may_fly {
             return false;
         }
+        let distance = playing.damage.fallen(distance, player.position[1]);
         let damage = fall_amount(
             distance,
             modifier,
@@ -523,6 +552,7 @@ impl Game {
             return false;
         }
         let [x, y, z] = player.position;
+        (playing.damage.impulse, playing.damage.grace) = (None, 0);
         let under = View::new(&self.chunks).state(cell([x, y - f64::from(0.2_f32), z]));
         let sound = if damage > 4 {
             SoundEvent::ENTITY_PLAYER_BIG_FALL
