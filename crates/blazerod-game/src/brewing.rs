@@ -52,6 +52,16 @@ fn brewed(recipe: &BrewingRecipe) -> Stack {
     Stack::new(recipe.output, 1, raw)
 }
 
+/// Whether the stack has the `brewing_fuel` component, whatever it says: what the fuel slot
+/// takes.
+#[must_use]
+pub fn is_fuel(stack: &Stack) -> bool {
+    match stack.patch("brewing_fuel") {
+        None => stack.kind.item.defaults().brewing_fuel.is_some(),
+        Some(set) => set.is_some(),
+    }
+}
+
 /// The brews and the speed which `stack` gives as a fuel (`brewing_fuel`). `None`: it is not one.
 #[must_use]
 pub fn fuel(stack: &Stack) -> Option<(i32, f32)> {

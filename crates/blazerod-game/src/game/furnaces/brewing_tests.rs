@@ -18,14 +18,14 @@ use crate::world_change::UPDATE_ALL;
 
 const HOME: ChunkPos = ChunkPos { x: 0, z: 0 };
 
-/// A game with a stand which holds two bottles, nether wart and blaze powder.
-fn stand() -> (Game, i32) {
-    let (mut game, id) = world(GameType::Creative, &[]);
-    let state = Block::BREWING_STAND.default_state();
-    assert!(game.chunks.change_block(AT, state, UPDATE_ALL));
-    let mut bottles = match items(&[(0, "minecraft:potion", 1), (2, "minecraft:potion", 1)]) {
-        Tag::List(bottles) => bottles,
-        _ => unreachable!(),
+/// Entries of water bottles in these slots.
+pub(super) fn water_bottles(slots: &[i8]) -> Vec<Tag> {
+    let bottles: Vec<_> = slots
+        .iter()
+        .map(|&slot| (slot, "minecraft:potion", 1))
+        .collect();
+    let Tag::List(mut bottles) = items(&bottles) else {
+        unreachable!();
     };
     for bottle in &mut bottles {
         let Tag::Compound(bottle) = bottle else {
@@ -37,6 +37,15 @@ fn stand() -> (Game, i32) {
         components.insert("minecraft:potion_contents", Tag::Compound(contents));
         bottle.insert("components", Tag::Compound(components));
     }
+    bottles
+}
+
+/// A game with a stand which holds two bottles, nether wart and blaze powder.
+fn stand() -> (Game, i32) {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    let state = Block::BREWING_STAND.default_state();
+    assert!(game.chunks.change_block(AT, state, UPDATE_ALL));
+    let mut bottles = water_bottles(&[0, 2]);
     let others = [
         (3, "minecraft:nether_wart", 1),
         (4, "minecraft:blaze_powder", 1),

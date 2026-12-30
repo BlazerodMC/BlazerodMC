@@ -8,7 +8,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::Open;
 use crate::block::{Direction, connected};
 use crate::collision::BlockView;
-use crate::furnace::FurnaceKind;
+use crate::container;
 use crate::game::place::BLOCKS_SOURCE;
 use crate::game::{Game, Playing};
 use crate::world_change::UPDATE_ALL;
@@ -46,8 +46,8 @@ pub(super) fn lid_sound(block: Block, open: bool) -> Option<i32> {
 impl Open {
     fn containers(self) -> impl Iterator<Item = [i32; 3]> {
         let at = match self {
-            // A furnace has no lid and counts nobody.
-            Self::Container { block, .. } if FurnaceKind::of(block).is_some() => [None, None],
+            // A furnace and a brewing stand have no lid and count nobody.
+            Self::Container { block, .. } if container::ticks(block) => [None, None],
             Self::Table(_) | Self::Stonecutter(_) | Self::Smithing(_) | Self::Loom(_) => {
                 [None, None]
             }

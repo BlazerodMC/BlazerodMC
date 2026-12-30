@@ -77,6 +77,8 @@ pub struct Inventory {
     pub(crate) bench: Option<Bench>,
     /// The open container is a furnace: its three slots have their own rules.
     pub(crate) furnace: Option<FurnaceKind>,
+    /// The open container is a brewing stand: its five slots have their own rules.
+    pub(crate) brewing: bool,
     /// The results of transmutations already built.
     made: menu::Transmuted,
     /// The last result of the smithing table.
@@ -131,6 +133,7 @@ impl Inventory {
             thrown: Vec::new(),
             bench: None,
             furnace: None,
+            brewing: false,
             made: menu::Transmuted::default(),
             smithed: menu::Smithed::default(),
             built: 0,
