@@ -154,5 +154,11 @@ mod tests {
         let room = |width: f64| vec![taken(1.0 + width)];
         assert_eq!(without(room(5.0e-8), taken(1.0)).len(), 0);
         assert_eq!(without(room(5.0e-7), taken(1.0)).len(), 1);
+        // One which reaches in by less than the margin takes nothing away.
+        let mut beside = taken(2.0);
+        beside.min[0] = 1.0 - 5.0e-8;
+        let left = without(vec![taken(1.0)], beside);
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].max[0], 1.0);
     }
 }

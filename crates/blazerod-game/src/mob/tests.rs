@@ -337,3 +337,17 @@ fn the_tags_of_walking_are_those_of_the_data() {
     }
     assert!(climbable(Block::LADDER) && !climbable(Block::STONE));
 }
+
+#[test]
+fn the_particles_of_a_scaled_cow_are_spread_as_wide_as_it_is() {
+    let mut plain = cow(0.0);
+    // The same draws for both.
+    let mut scaled = plain.clone();
+    scaled.scale = 2.0;
+    let [x, y, z] = plain.position;
+    let [a, b] = [plain.somewhere(), scaled.somewhere()];
+    for (offset, doubled) in [(a[0] - x, b[0] - x), (a[2] - z, b[2] - z)] {
+        assert!((doubled - 2.0 * offset).abs() < 1e-9, "{a:?} {b:?}");
+    }
+    assert!(((b[1] - y - 0.5) - 2.0 * (a[1] - y - 0.5)).abs() < 1e-9);
+}
