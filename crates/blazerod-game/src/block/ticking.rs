@@ -5,6 +5,7 @@ use std::ops::RangeInclusive;
 
 use blazerod_data::{Block, BlockState, properties};
 
+use super::bubble;
 use super::context::{FULL, World, has_tag};
 use super::growing;
 use super::redstone;
@@ -38,8 +39,22 @@ pub(crate) fn asks_tick(
     towards: Direction,
     next: BlockState,
 ) -> bool {
+    if state.block() == Block::WATER {
+        return towards == Direction::Down
+            && bubble::is_source(state)
+            && bubble::starts_column(next.block());
+    }
+    if state.block() == Block::BUBBLE_COLUMN {
+        let [x, y, z] = pos;
+        let below = view.block_state(x, y - 1, z);
+        return below.is_some_and(|below| !bubble::holds_column(below.block()))
+            || towards == Direction::Down
+            || towards == Direction::Up
+                && next.block() != Block::BUBBLE_COLUMN
+                && bubble::can_occupy(next);
+    }
     match state.block().shape_update() {
-        "ScaffoldingBlock" => true,
+        "ScaffoldingBlock" | "FallingBlock" | "ConcretePowderBlock" => true,
         "ObserverBlock" => {
             state.get(properties::FACING).map(Direction::of) == Some(towards)
                 && state.get(properties::POWERED) == Some(false)
@@ -74,8 +89,17 @@ pub(crate) fn is_stalactite(state: BlockState) -> bool {
 
 /// The delay of the tick asked for: a stalactite hangs on a moment longer.
 pub(crate) fn tick_delay(state: BlockState) -> i32 {
+    if state.block() == Block::WATER {
+        return bubble::RISE_DELAY;
+    }
+    if state.block() == Block::BUBBLE_COLUMN {
+        return bubble::CHECK_DELAY;
+    }
     if redstone::is_observer(state) {
         return redstone::PULSE;
+    }
+    if crate::falling::falls(state.block()) {
+        return crate::falling::delay(state.block());
     }
     match speleothem::tip_direction(state) {
         Some(Direction::Down) => 2,

@@ -198,7 +198,11 @@ fn run(flow: &mut Flow) -> Vec<String> {
         note(chunks, 100 + tick);
         let time = 101 + tick;
         for (at, due) in chunks.due_ticks(time, |_| true, |_| true) {
-            chunks.tick_block(at, due);
+            // The records hold the ticks of fluids alone: a column of a sponge flow, which
+            // stands on nothing, would turn back to water here.
+            if due.kind != Block::BUBBLE_COLUMN {
+                chunks.tick_block(at, due);
+            }
         }
         for (_, due) in chunks.due_fluid_ticks(|_| true) {
             chunks.tick_fluid(due.pos, due.kind, &mut random);

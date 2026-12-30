@@ -118,15 +118,27 @@ fn click(client: &mut Client, [x, y, z]: [i32; 3], sequence: i32) {
 }
 
 /// The state the client is next told for the block at `pos`, and whether a sound came first.
+/// It comes alone, or with the others of its section if several changed in the tick: a random
+/// tick may always be one of them.
 fn told(client: &mut Client, [x, y, z]: [i32; 3]) -> (BlockState, bool) {
+    // `SectionPos.asLong`, and the position within the section.
+    let at = |c: i32| i64::from(c >> 4);
+    let section = (at(x) & 0x3f_ffff) << 42 | (at(z) & 0x3f_ffff) << 20 | (at(y) & 0xf_ffff);
+    let cell = i64::from((x & 15) << 8 | (z & 15) << 4 | (y & 15));
+    let state = |id: i64| BlockState::from_id(id.try_into().unwrap()).unwrap();
     let mut heard = false;
     loop {
         let body = client.packet();
         match Clientbound::decode(&body) {
             Ok(Clientbound::Sound(_)) => heard = true,
             Ok(Clientbound::BlockUpdate(update)) if update.position == (BlockPos { x, y, z }) => {
-                let state = BlockState::from_id(update.state.0.try_into().unwrap()).unwrap();
-                return (state, heard);
+                return (state(update.state.0.into()), heard);
+            }
+            Ok(Clientbound::SectionBlocksUpdate(update)) if update.section == section => {
+                let changes = update.changes.0.iter().map(|change| change.0);
+                if let Some(change) = changes.into_iter().find(|change| change & 0xfff == cell) {
+                    return (state(change >> 12), heard);
+                }
             }
             _ => {}
         }
@@ -211,6 +223,21 @@ fn halves_told(client: &mut Client) -> ([BlockState; 2], bool) {
             _ => {}
         }
     }
+}
+
+/// A door changes two blocks of a section in one tick.
+#[test]
+fn a_block_changed_with_another_of_its_section_is_told() {
+    let mut server = Server::start_with("told-door", SETTINGS, &[], |dir| {
+        save_players(dir, "minecraft:oak_door");
+    });
+    let mut viewer = enter(&server, "jeb_");
+    let mut builder = enter(&server, "Notch");
+    click(&mut builder, [2, Y - 1, 0], 1);
+    let (upper, _) = told(&mut viewer, [2, Y + 1, 0]);
+    assert_eq!(upper.block(), Block::OAK_DOOR);
+    drop((viewer, builder));
+    server.stop();
 }
 
 #[test]

@@ -5,9 +5,9 @@
 use blazerod_data::SoundEvent;
 use blazerod_world::save::GameType;
 
+use super::Game;
 use super::equipping::dispensed_slot;
 use super::place::BLOCKS_SOURCE;
-use super::{Game, posture};
 use crate::arrow::{Arrow, Pickup, spread};
 use crate::block::Direction;
 use crate::collision::Bounds;
@@ -135,8 +135,7 @@ impl Game {
             max: target.map(|c| f64::from(c) + 1.0),
         };
         let found = self.players.iter_mut().find_map(|(&id, playing)| {
-            let height = posture::size(playing.body.pose).0;
-            let body = Bounds::player(playing.player.position, height);
+            let body = playing.size().bounds(playing.player.position);
             let inside = (0..3).all(|a| body.min[a] < cell.max[a] && body.max[a] > cell.min[a]);
             let there = inside
                 && playing.player.game_mode != GameType::Spectator

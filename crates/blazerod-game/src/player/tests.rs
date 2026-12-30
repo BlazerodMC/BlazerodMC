@@ -657,3 +657,10 @@ fn a_worn_modifier_goes_by_its_attribute_and_its_identifier() {
     let left = vec![worn(damage, "b"), worn(speed, "a")];
     assert_eq!(player.equipped.modifiers, left);
 }
+
+#[test]
+fn the_scale_of_the_file_is_the_size_of_the_player_who_joins() {
+    let scale = compound([("id", text("scale")), ("base", Tag::Double(0.5))]);
+    let list = Tag::List(vec![Tag::Compound(scale)]);
+    assert_eq!(join(compound([("attributes", list)])).unwrap().scale, 0.5);
+}

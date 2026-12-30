@@ -49,6 +49,7 @@ fn tick(scenario: &mut Scenario, random: &mut LegacyRandom) {
     let around = Surroundings {
         followers: &scenario.followers,
         min_y: -64,
+        max_y: 319,
         game_time: 0,
         targets: &Default::default(),
         darken: 0,
@@ -420,6 +421,7 @@ fn what_an_area_touches_is_what_a_walk_of_all_orbs_finds() {
         let around = Surroundings {
             followers: &[],
             min_y: -64,
+            max_y: 319,
             game_time: step,
             targets: &Default::default(),
             darken: 0,
