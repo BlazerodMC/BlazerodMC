@@ -15,12 +15,11 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
 use super::damage::Through;
-use super::drop::PLAYER_HALF_WIDTH;
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
 use super::entities::MIN_Y;
 use super::movement::View;
 use super::potions::{self, NO_COLOR};
-use super::{Game, Playing, encoded, posture, wear};
+use super::{Game, Playing, encoded, wear};
 use crate::arrow::{Arrow, Pickup, Target, Targets, power};
 use crate::block::redstone::ARROW_ON_TARGET;
 use crate::collision::Bounds;
@@ -191,7 +190,7 @@ impl Game {
         }
         let player = &playing.player;
         let [x, y, z] = player.position;
-        let eyes = y + f64::from(posture::size(playing.body.pose).1);
+        let eyes = y + f64::from(playing.size().eye);
         let position = [x, eyes - f64::from(0.1_f32), z];
         let looks = [player.yaw, player.pitch];
         let moving = (playing.known_movement, player.on_ground);
@@ -235,7 +234,7 @@ impl Game {
                 id,
                 uuid: playing.uuid,
                 position,
-                bounds: Bounds::player(position, posture::size(playing.body.pose).0),
+                bounds: playing.size().bounds(position),
                 hittable: playing.player.game_mode != GameType::Spectator
                     && playing.player.health > 0.0,
                 player: true,
@@ -500,8 +499,8 @@ impl Game {
                 continue;
             }
             let [x, y, z] = player.position;
-            let half = f64::from(PLAYER_HALF_WIDTH);
-            let height = f64::from(posture::size(playing.body.pose).0);
+            let size = playing.size();
+            let (half, height) = (f64::from(size.width / 2.0), f64::from(size.height));
             // The box, widened by 1 block on the sides and half a block up and down.
             let area = Bounds {
                 min: [x - half - 1.0, y - 0.5, z - half - 1.0],
