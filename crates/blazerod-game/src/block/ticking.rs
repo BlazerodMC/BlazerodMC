@@ -73,6 +73,11 @@ pub(crate) fn asks_tick(
         }
         "LeavesBlock" => state.get(properties::DISTANCE) != Some(distance_from(next) + 1),
         "HangingMossBlock" => attach::survives(&World { view, heights }, pos, state) == Ok(false),
+        // A stem which lost the plant below or above goes at its tick.
+        "BigDripleafStemBlock" => {
+            matches!(towards, Direction::Down | Direction::Up)
+                && attach::survives(&World { view, heights }, pos, state) == Ok(false)
+        }
         // These two only listen to what is above them.
         "FarmlandBlock" | "PathBlock" if towards != Direction::Up => false,
         "CactusBlock" | "SugarCaneBlock" | "BambooStalkBlock" | "FarmlandBlock" | "PathBlock" => {
@@ -145,7 +150,8 @@ pub(crate) fn tick(
         | "ChorusPlantBlock"
         | "GrowingPlantHeadBlock"
         | "GrowingPlantBodyBlock"
-        | "HangingMossBlock" => match attach::survives(&world, pos, state) {
+        | "HangingMossBlock"
+        | "BigDripleafStemBlock" => match attach::survives(&world, pos, state) {
             Ok(false) => Ticked::Destroyed,
             _ => Ticked::Nothing,
         },

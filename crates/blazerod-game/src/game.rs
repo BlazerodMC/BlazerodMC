@@ -80,6 +80,7 @@ mod expel;
 mod experience;
 mod falling;
 mod fire;
+mod floating;
 mod fluids;
 mod freezing;
 mod furnaces;
@@ -90,6 +91,7 @@ mod hunger;
 mod ignite;
 mod items;
 mod maps;
+mod tilting;
 mod tnt;
 mod treasure;
 pub(crate) use treasure::is_map;
@@ -1413,7 +1415,7 @@ impl Game {
         playing.body.appearance = None;
         let changed_hat = hat(playing) != before;
         let click = playing.predictions.click.take();
-        let bucket = playing.predictions.bucket.take();
+        let aimed = playing.predictions.aimed.take();
         let egg = playing.predictions.egg.take();
         self.swing_accepted(id);
         self.eat_at_once(id);
@@ -1421,9 +1423,11 @@ impl Game {
         self.shoot_crossbow(id);
         self.throw_item(id);
         self.use_empty_map(id);
-        if let Some(offhand) = bucket {
+        if let Some(offhand) = aimed {
             let built = self.players.get(&id).map_or(0, Playing::built);
+            // Each leaves the other's items alone.
             self.use_bucket(id, offhand);
+            self.lay_on_water(id, offhand);
             if let Some(playing) = self.players.get_mut(&id) {
                 playing.charge_builds(built, &mut self.load);
             }
@@ -1518,6 +1522,7 @@ impl Game {
         }
         self.tick_entities();
         self.press_plates();
+        self.tilt_leaves();
         self.tick_block_entities();
         self.tick_sign_editors();
         for playing in self.players.values_mut() {
