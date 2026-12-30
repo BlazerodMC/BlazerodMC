@@ -8,7 +8,6 @@ use blazerod_protocol::{List, VarInt};
 
 use super::super::Game;
 use super::attributes;
-use super::combat::NEUTRAL_SOURCE;
 use crate::effect::Instance;
 use crate::mob::Mob;
 use crate::mob::harm::Harm;
@@ -28,12 +27,12 @@ impl Game {
         if mob.dead() || !mob.add_effect(effect, instance) {
             return false;
         }
-        let at = mob.position;
+        let (at, source) = (mob.position, mob.species.category.sound_source());
         self.tell_attributes(id);
         let sound = effect.data().sound.and_then(SoundEvent::from_name);
         if let Some(sound) = sound.filter(|_| new) {
             let sound = i32::from(sound.id());
-            self.play_sound(None, at, sound, NEUTRAL_SOURCE, 1.0, 1.0);
+            self.play_sound(None, at, sound, source, 1.0, 1.0);
         }
         true
     }

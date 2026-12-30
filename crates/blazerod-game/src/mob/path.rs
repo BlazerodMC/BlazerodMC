@@ -10,9 +10,10 @@ use super::tagged;
 use crate::body::state_at;
 use crate::collision::{BlockView, Bounds, Collider, Mover};
 
-/// `followRange`, the longest way, and the nodes looked at for it (`followRange * 16`).
-const RANGE: f64 = 16.0;
-const MOST_NODES: usize = 256;
+/// `requiredPathLength`: a way is never held shorter than this, whatever the follow range.
+const LEAST_LENGTH: f64 = 16.0;
+/// The nodes looked at for each block of follow range.
+const NODES_PER_BLOCK: f64 = 16.0;
 /// `getMaxFallDistance` of a creature with no target.
 const FALL: i32 = 3;
 /// `getMobJumpHeight`: a step of 0.6 is below it.
@@ -543,6 +544,7 @@ impl<V: BlockView> Search<'_, V> {
 
 /// `findPath` from the cell `start` to within one block of `target`: the cells to go through,
 /// those of the nearest point reached when it cannot be; and how many nodes were looked at.
+/// `range` is the follow range of the walker: how long the way may be, and how much is looked at.
 pub(crate) fn find(
     world: &impl BlockView,
     collider: &mut Collider,
@@ -550,7 +552,10 @@ pub(crate) fn find(
     size: [f64; 2],
     start: [i32; 3],
     target: [i32; 3],
+    range: f64,
 ) -> (Vec<[i32; 3]>, usize) {
+    let length = range.max(LEAST_LENGTH);
+    let most_nodes = (range * NODES_PER_BLOCK).floor() as usize;
     let mut search = Search {
         world,
         collider,
@@ -569,7 +574,7 @@ pub(crate) fn find(
     let mut popped = 0;
     while let Some(current) = open.pop(&mut search.nodes) {
         popped += 1;
-        if popped >= MOST_NODES {
+        if popped >= most_nodes {
             break;
         }
         search.nodes[current].closed = true;
@@ -578,7 +583,7 @@ pub(crate) fn find(
         if manhattan <= 1 {
             break;
         }
-        // Vanilla stops here too at `RANGE` from the start, which the bound on the length walked,
+        // Vanilla stops here too at `length` from the start, which the bound on the length walked,
         // never the shorter of the two, has seen to.
         search.neighbours(current, &mut around);
         for &next in &around {
@@ -587,7 +592,7 @@ pub(crate) fn find(
             let walked = here.walked + step;
             search.nodes[next].walked = walked;
             let cost = here.cost + step + node.malus;
-            if f64::from(walked) >= RANGE || (node.place.is_some() && cost >= node.cost) {
+            if f64::from(walked) >= length || (node.place.is_some() && cost >= node.cost) {
                 continue;
             }
             let left = distance(node.at, target);
