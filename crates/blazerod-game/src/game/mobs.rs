@@ -24,6 +24,7 @@ use crate::mob::harm::MAX_AIR;
 use crate::mob::{Mob, Species};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
+mod breed;
 mod combat;
 mod harm;
 mod interact;
