@@ -182,7 +182,8 @@ impl<C> Tree<C> {
                             ArgumentType::Timeline
                             | ArgumentType::TimeMarker
                             | ArgumentType::Sequence
-                            | ArgumentType::Modifier => Some(Suggestions::AskServer),
+                            | ArgumentType::Modifier
+                            | ArgumentType::TagName => Some(Suggestions::AskServer),
                             _ => None,
                         },
                     },

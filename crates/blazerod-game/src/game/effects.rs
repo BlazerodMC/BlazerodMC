@@ -12,7 +12,7 @@ use blazerod_protocol::play::particle::Particle;
 use blazerod_world::save::GameType;
 
 use super::{Game, Playing};
-use crate::effect::{Added, Change, INFINITE, Instance};
+use crate::effect::{Added, Change, Effects, INFINITE, Instance};
 use crate::entity_data::{
     ABSORPTION, EFFECT_AMBIENT, EFFECT_PARTICLES, GLOWING, HEALTH, INVISIBLE, Values,
 };
@@ -34,18 +34,24 @@ fn particle(effect: MobEffect, instance: &Instance) -> Particle {
     }
 }
 
-/// `updateInvisibilityStatus`: the particles of the visible effects, none for a spectator.
-/// Without any effect, whether they are ambient is left as it was.
+/// What `updateInvisibilityStatus` shows of `effects`: the particles of the visible ones, and
+/// whether all of those are ambient.
+pub(super) fn shown(effects: &Effects) -> (Vec<Particle>, bool) {
+    let visible = || effects.iter().filter(|(_, i)| i.visible);
+    let particles = visible().map(|(effect, instance)| particle(effect, instance));
+    (particles.collect(), visible().all(|(_, i)| i.ambient))
+}
+
+/// The particles of a spectator are none. Without any effect, whether they are ambient is left as
+/// it was.
 pub(super) fn values(player: &Player) -> Values {
     let spectator = player.game_mode == GameType::Spectator;
-    let visible = || player.effects.iter().filter(|(_, i)| i.visible);
-    let particles = visible()
-        .filter(|_| !spectator)
-        .map(|(effect, instance)| particle(effect, instance))
-        .collect();
+    let (mut particles, ambient) = shown(&player.effects);
+    if spectator {
+        particles.clear();
+    }
     let mut values = vec![(EFFECT_PARTICLES, EntityValue::Particles(particles))];
     if !spectator && !player.effects.is_empty() {
-        let ambient = visible().all(|(_, i)| i.ambient);
         values.push((EFFECT_AMBIENT, EntityValue::Boolean(ambient)));
     }
     values
@@ -314,9 +320,9 @@ impl Game {
     }
 }
 
-/// `shouldApplyEffectTickThisTick`, for what is done to a player: `tick` is the duration left, or
-/// the age of the player.
-fn applies(effect: MobEffect, tick: i32, amplifier: u8) -> bool {
+/// `shouldApplyEffectTickThisTick`, for what is done to a living entity: `tick` is the duration
+/// left, or its age.
+pub(crate) fn applies(effect: MobEffect, tick: i32, amplifier: u8) -> bool {
     let every = |interval: i32| {
         let interval = interval.wrapping_shr(amplifier.into());
         interval == 0 || tick % interval == 0

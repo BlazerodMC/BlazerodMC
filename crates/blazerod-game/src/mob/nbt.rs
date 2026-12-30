@@ -5,6 +5,7 @@ use blazerod_data::synced::SyncedRegistry;
 use blazerod_nbt::{Compound, Tag};
 
 use super::{Mob, Species};
+use crate::effect::Effects;
 use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
 
 /// The modifier `finalizeSpawn` draws on the follow range.
@@ -22,7 +23,7 @@ pub(super) fn fresh(species: &Species) -> Compound {
     let mut data = Compound::new();
     data.insert("id", Tag::String(species.kind.name().into()));
     let attributes = [
-        attribute("minecraft:follow_range", 16.0),
+        attribute("minecraft:follow_range", species.follow_range),
         attribute("minecraft:movement_speed", species.speed),
     ];
     data.insert(
@@ -40,13 +41,12 @@ pub(super) fn fresh(species: &Species) -> Compound {
         data.insert(key, Tag::Short(0));
     }
     data.insert("AbsorptionAmount", Tag::Float(0.0));
-    for key in [
-        "PortalCooldown",
-        "current_impulse_context_reset_grace_time",
-        "InLove",
-        "ForcedAge",
-    ] {
+    for key in ["PortalCooldown", "current_impulse_context_reset_grace_time"] {
         data.insert(key, Tag::Int(0));
+    }
+    if species.category.ages() {
+        data.insert("InLove", Tag::Int(0));
+        data.insert("ForcedAge", Tag::Int(0));
     }
     data.insert("Fire", Tag::Short(0));
     data.insert("Air", Tag::Short(300));
@@ -93,13 +93,17 @@ impl Mob {
         let short = |ticks: u32| Tag::Short(i16::try_from(ticks).unwrap_or(i16::MAX));
         put("HurtTime", short(self.hurt_time));
         put("DeathTime", short(self.death_time));
-        put("Age", Tag::Int(self.age));
-        put("AgeLocked", Tag::Byte(self.age_locked.into()));
+        if self.species.category.ages() {
+            put("Age", Tag::Int(self.age));
+            put("AgeLocked", Tag::Byte(self.age_locked.into()));
+        }
         put("LeftHanded", Tag::Byte(self.left_handed.into()));
-        let looks = [
-            ("variant", self.species.variants.0, self.variant),
-            ("sound_variant", self.species.sounds.0, self.sound),
-        ];
+        let looks = self.species.variants.iter().flat_map(|variants| {
+            [
+                ("variant", variants.looks.0, self.variant),
+                ("sound_variant", variants.voices.0, self.sound),
+            ]
+        });
         for (key, registry, rank) in looks {
             let unknown = data
                 .get(key)
@@ -107,6 +111,9 @@ impl Mob {
             if let Some(name) = name(registry, rank).filter(|_| !unknown) {
                 data.insert(key, Tag::String(name.into()));
             }
+        }
+        if let Some(effects) = self.effects.write() {
+            data.insert("active_effects", effects);
         }
         data
     }
@@ -136,11 +143,14 @@ impl Mob {
         mob.head_yaw = mob.yaw;
         mob.control.body_yaw = mob.yaw;
         // What the file says replaces what is new, and the rest stays.
-        for (key, value) in data.iter() {
+        // The effects are written from what is held, and not at all once there are none.
+        for (key, value) in data.iter().filter(|e| e.0.as_bytes() != b"active_effects") {
             mob.data.insert(key.clone(), value.clone());
         }
         let number = |key| data.get(key).and_then(Tag::as_double);
         let flag = |key| data.get(key).and_then(Tag::as_int).unwrap_or(0) != 0;
+        // As vanilla: the modifiers of the effects are those which the attributes hold.
+        mob.effects = Effects::read(data.get("active_effects"));
         // `setHealth`: within the maximum which the entry's own attributes make, which is also
         // the health of an entry without one.
         let most = mob.max_health();
@@ -158,15 +168,19 @@ impl Mob {
             .filter(|n| n.is_finite())
             .unwrap_or(0.0);
         mob.on_ground = flag("OnGround");
-        mob.age_locked = flag("AgeLocked");
         mob.left_handed = flag("LeftHanded");
         mob.no_ai = flag("NoAI");
         mob.no_gravity = flag("NoGravity");
-        mob.set_age(data.get("Age").and_then(Tag::as_int).unwrap_or(0));
+        if species.category.ages() {
+            mob.age_locked = flag("AgeLocked");
+            mob.set_age(data.get("Age").and_then(Tag::as_int).unwrap_or(0));
+        }
         // An entry unknown to the registry leaves the default, and is written back as it is.
         let rank = |key, registry| data.get(key).and_then(|tag| known(registry, tag));
-        mob.variant = rank("variant", species.variants.0).unwrap_or(mob.variant);
-        mob.sound = rank("sound_variant", species.sounds.0).unwrap_or(mob.sound);
+        if let Some(variants) = &species.variants {
+            mob.variant = rank("variant", variants.looks.0).unwrap_or(mob.variant);
+            mob.sound = rank("sound_variant", variants.voices.0).unwrap_or(mob.sound);
+        }
         Some(mob)
     }
 
@@ -184,13 +198,18 @@ impl Mob {
         self.data.insert(key, value);
     }
 
+    /// The list of `Tags`.
+    pub(crate) fn set_tags(&mut self, tags: Tag) {
+        crate::player::put_tags(&mut self.data, tags);
+    }
+
     /// The bonus on the follow range which `Mob.finalizeSpawn` draws.
     pub(crate) fn set_spawn_bonus(&mut self, amount: f64) {
         let mut bonus = Compound::new();
         bonus.insert("id", Tag::String(SPAWN_BONUS.into()));
         bonus.insert("amount", Tag::Double(amount));
         bonus.insert("operation", Tag::String("add_multiplied_base".into()));
-        let mut follow = attribute("minecraft:follow_range", 16.0);
+        let mut follow = attribute("minecraft:follow_range", self.species.follow_range);
         follow.insert("modifiers", Tag::List(vec![Tag::Compound(bonus)]));
         let speed = attribute("minecraft:movement_speed", self.species.speed);
         let list = vec![Tag::Compound(follow), Tag::Compound(speed)];
