@@ -76,7 +76,7 @@
 | GEN-0072 | `lake` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `lakes_match_vanilla` |
 | GEN-0073 | `large_speleothem` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0074 | `monster_room` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `monster_rooms_match_vanilla` |
-| GEN-0075 | `multiface_growth` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0075 | `multiface_growth` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `multiface_growths_match_vanilla` |
 | GEN-0076 | `netherrack_replace_blobs` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0077 | `no_op` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
 | GEN-0078 | `ore` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
@@ -100,7 +100,7 @@
 | GEN-0096 | `stepped_column_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0097 | `template` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0098 | `tree` feature | reports/registries.json (worldgen/feature_type) | #198 | wip | | `trees_match_vanilla` |
-| GEN-0099 | `underwater_magma` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
+| GEN-0099 | `underwater_magma` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `underwater_magma_matches_vanilla` |
 | GEN-0100 | `vegetation_patch` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `pale_gardens_match_vanilla` |
 | GEN-0101 | `vines` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `bamboo_vines_and_springs_match_vanilla` |
 | GEN-0102 | `void_start_platform` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
