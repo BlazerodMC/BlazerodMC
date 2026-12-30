@@ -2,7 +2,7 @@
 //! about. Crops, which ask for light, fire, which asks what burns around it, and the
 //! blocks no feature places have none.
 
-use blazerod_data::{Block, BlockState, Fluid};
+use blazerod_data::{Aabb, Block, BlockState, Fluid};
 
 use super::{
     Level, offset_by,
@@ -100,7 +100,7 @@ fn source(state: BlockState, fluids: &[u16]) -> bool {
 }
 
 /// The parts of the collision shape of `state` which reach a face, seen from there.
-fn face_parts(state: BlockState, face: usize) -> impl Iterator<Item = [f64; 4]> {
+fn face_parts(shape: &'static [Aabb], face: usize) -> impl Iterator<Item = [f64; 4]> {
     // The axis of the face, then the two others.
     let [a, u, v] = [[1, 0, 2], [2, 0, 1], [0, 1, 2]][face / 2];
     let at = if face % 2 == 0 {
@@ -108,7 +108,7 @@ fn face_parts(state: BlockState, face: usize) -> impl Iterator<Item = [f64; 4]> 
     } else {
         0.999_999_9
     };
-    let parts = state.collision_shape().iter();
+    let parts = shape.iter();
     let reaching = parts.filter(move |b| b[a] <= at && at < b[a + 3]);
     reaching.map(move |b| [b[u], b[v], b[u + 3], b[v + 3]])
 }
@@ -116,12 +116,12 @@ fn face_parts(state: BlockState, face: usize) -> impl Iterator<Item = [f64; 4]> 
 /// `MultifaceBlock.canAttachTo`: the face of the support shape or that of the collision
 /// shape is full. Leaves have only the second.
 pub fn can_attach_to(state: BlockState, face: usize) -> bool {
-    sturdy(state, face, FULL) || face_is_full(state, face)
+    sturdy(state, face, FULL) || face_is_full(state.collision_shape(), face)
 }
 
 /// `isFaceFull(shape, face)`: the parts cover the whole square.
-fn face_is_full(state: BlockState, face: usize) -> bool {
-    let parts: Vec<_> = face_parts(state, face).collect();
+pub(super) fn face_is_full(shape: &'static [Aabb], face: usize) -> bool {
+    let parts: Vec<_> = face_parts(shape, face).collect();
     let cuts = |low: usize, high: usize| {
         let mut cuts: Vec<f64> = parts.iter().flat_map(|p| [p[low], p[high]]).collect();
         cuts.extend([0.0, 1.0]);
@@ -191,7 +191,9 @@ impl Soil {
                     && level.block(pos).fluid() == Fluid::EMPTY
             }
             Self::Seagrass(never) => sturdy(below, UP, FULL) && !in_block_tag(never, below),
-            Self::SeaPickle => face_parts(below, UP).next().is_some() || sturdy(below, UP, FULL),
+            Self::SeaPickle => {
+                face_parts(below.collision_shape(), UP).next().is_some() || sturdy(below, UP, FULL)
+            }
             Self::SmallDripleaf { any, under_water } => {
                 let water = [Fluid::WATER.id()];
                 in_block_tag(any, below)
@@ -294,7 +296,7 @@ impl Survival {
             Self::Snow { never, always } => {
                 !in_block_tag(never, below)
                     && (in_block_tag(always, below)
-                        || face_is_full(below, UP)
+                        || face_is_full(below.collision_shape(), UP)
                         || below.block() == block && property(below, "layers") == "8")
             }
             Self::SoulFire(base) => in_block_tag(base, below),

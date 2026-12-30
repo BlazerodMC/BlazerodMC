@@ -13,10 +13,6 @@ use crate::player::{identifier, number};
 
 /// The knockback an attacker gives through a block which did not stop everything.
 const THROUGH_BLOCK: f64 = 0.5;
-/// The most entries read from all the lists of a component, at each hit: one with more, which
-/// only a creative client or a written file can make, is read as that of the item.
-const MOST_ENTRIES: usize = 64;
-
 /// What a block did to a hit.
 pub(in crate::game) struct Blocked {
     /// The damage stopped.
@@ -53,26 +49,6 @@ fn field(written: Option<&Compound>, name: &str, default: f32, least: f32) -> Op
         None => default,
     };
     (value.is_finite() && value >= least).then_some(value)
-}
-
-/// How many entries the lists of a `blocks_attacks` have in all.
-fn entries(written: &Compound) -> usize {
-    let len = |set: Option<&Tag>| match set {
-        Some(Tag::List(all)) => all.len(),
-        _ => 0,
-    };
-    let typed = match written.get("damage_reductions") {
-        // Too many already: not even walked.
-        Some(Tag::List(all)) if all.len() <= MOST_ENTRIES => {
-            let types = all.iter().map(|one| match one {
-                Tag::Compound(one) => len(one.get("type")),
-                _ => 0,
-            });
-            types.sum()
-        }
-        _ => 0,
-    };
-    len(written.get("damage_reductions")) + len(written.get("bypassed_by")) + typed
 }
 
 /// A set of damage types: a tag, a type, or a list.
@@ -115,10 +91,6 @@ impl Shield {
     }
 
     fn read(written: &Compound) -> Option<Self> {
-        // Counted before anything is read: this happens at each hit.
-        if entries(written) > MOST_ENTRIES {
-            return None;
-        }
         let sound = |name| {
             let id = written.get(name).and_then(identifier)?;
             SoundEvent::from_name(id.as_str())

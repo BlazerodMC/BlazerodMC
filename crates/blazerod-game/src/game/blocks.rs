@@ -8,6 +8,7 @@ use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{BlockUpdate, LevelEvent, SectionBlocksUpdate};
 use blazerod_protocol::{BlockPos, List, VarInt, VarLong};
 use blazerod_world::ChunkPos;
+use blazerod_worldgen::random::RandomSource;
 
 use super::place::BLOCKS_SOURCE;
 use super::{Game, Out, encoded};
@@ -98,6 +99,11 @@ impl Game {
         }
         for (pos, event, data) in std::mem::take(&mut self.chunks.level_events) {
             self.level_event(event, pos, data);
+        }
+        for (pos, sound) in std::mem::take(&mut self.chunks.sounds) {
+            let at = pos.map(|c| f64::from(c) + 0.5);
+            let pitch = self.entities.random.next_float() * 0.1 + 0.9;
+            self.play_sound(None, at, sound, BLOCKS_SOURCE, 1.0, pitch);
         }
         // By chunk, then by section: each position once, with its state now.
         let mut sections: BTreeMap<(i32, i32, i32), BTreeSet<[i32; 3]>> = BTreeMap::new();

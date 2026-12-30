@@ -11,6 +11,12 @@ use blazerod_protocol::Identifier;
 use super::FULLY_FROZEN;
 use super::{Player, identifier, number};
 
+#[cfg(test)]
+thread_local! {
+    /// The entries of attribute lists which were walked.
+    pub(crate) static WALKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Default value and bounds (`Attributes`, with what `Player.createAttributes` changes).
 pub(super) type Range = (f64, f64, f64);
 pub(super) const MAX_HEALTH: Range = (20.0, 1.0, 1024.0);
@@ -143,7 +149,7 @@ fn entries(attributes: Option<&Tag>) -> impl Iterator<Item = (Identifier, &Compo
     };
     list.iter().filter_map(|entry| {
         #[cfg(test)]
-        tests::WALKED.with(|walked| walked.set(walked.get() + 1));
+        WALKED.with(|walked| walked.set(walked.get() + 1));
         match entry {
             Tag::Compound(entry) => Some((entry.get("id").and_then(identifier)?, entry)),
             _ => None,
@@ -346,6 +352,8 @@ impl Player {
         self.safe_fall_distance = self.value(const { index_of("minecraft:safe_fall_distance") });
         self.fall_damage_multiplier =
             self.value(const { index_of("minecraft:fall_damage_multiplier") });
+        self.oxygen_bonus = self.value(const { index_of("minecraft:oxygen_bonus") });
+        self.burning_time = self.value(const { index_of("minecraft:burning_time") });
         self.health = self.health.min(self.max_health);
         self.absorption = self.absorption.min(self.max_absorption);
     }

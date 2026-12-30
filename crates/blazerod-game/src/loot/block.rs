@@ -133,6 +133,7 @@ impl LootTables {
         let context = Context {
             block_state: Some(broken.state),
             tool: Some(tool),
+            through_projectile: false,
             explosion_radius: radius,
             luck: 0.0,
             this_entity: entity,

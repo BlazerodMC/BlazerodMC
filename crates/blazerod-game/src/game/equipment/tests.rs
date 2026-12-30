@@ -77,10 +77,12 @@ fn large_described_components_are_left_out_and_enchantments_stay() {
         compound.insert(key, value);
         Tag::Compound(compound)
     };
-    let Tag::Compound(rule) = compound("blocks", text("minecraft:stone")) else {
+    let Tag::Compound(mut rule) = compound("blocks", text("minecraft:stone")) else {
         unreachable!()
     };
-    let rules = Tag::List(vec![Tag::Compound(rule); 4_000]);
+    rule.insert("speed", Tag::Float(2.0));
+    // As many as are read (`inventory::bounds`), and past `SHOWN_LIMIT` once encoded.
+    let rules = Tag::List(vec![Tag::Compound(rule); 2_000]);
     let strings = Tag::List(vec![text(&"a".repeat(9_000))]);
     let mut components = Compound::new();
     components.insert("tool", compound("rules", rules));

@@ -564,7 +564,8 @@ impl Store {
                 }
                 Entity::Arrow(_) => {
                     if let Some(arrow) = self.at_mut::<Arrow>(at) {
-                        arrow.tick(world, collider, random, around.min_y, around.targets);
+                        let targets = around.targets.of(arrow.id);
+                        arrow.tick(world, collider, random, around.min_y, targets);
                     }
                 }
             }
