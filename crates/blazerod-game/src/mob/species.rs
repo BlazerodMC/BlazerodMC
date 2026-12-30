@@ -121,7 +121,13 @@ pub struct Variants {
 pub(crate) enum SpawnRule {
     /// `Animal.checkAnimalSpawnRules`, on the ground.
     Animal,
+    /// `Monster.checkMonsterSpawnRules`, on the ground.
+    Monster,
 }
+
+/// What a species draws for a new creature: with the special multiplier of the difficulty
+/// where it is, and whether those of its pack are young, once the first has drawn it.
+pub(crate) type Draws = fn(&mut Mob, &mut LegacyRandom, f32, &mut Option<bool>);
 
 /// What all the creatures of one entity type share.
 #[derive(Debug, Clone, Copy)]
@@ -166,7 +172,7 @@ pub struct Species {
     pub(crate) burns_in_day: bool,
     /// What `finalizeSpawn` draws for one more than for every creature, with the multiplier of
     /// the difficulty where it is.
-    pub(crate) spawn: Option<fn(&mut Mob, &mut LegacyRandom, f32)>,
+    pub(crate) spawn: Option<Draws>,
     /// The tag of what it follows a player for (`isFood`), for one which does.
     pub food: Option<&'static str>,
     /// What it follows a player for besides its food, and cannot be fed.

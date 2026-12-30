@@ -16,6 +16,7 @@ pub(super) struct GameRules {
     pub(super) drowning_damage: bool,
     pub(super) ender_pearls_vanish_on_death: bool,
     pub(super) entity_drops: bool,
+    pub(super) tnt_explodes: bool,
     pub(super) fall_damage: bool,
     pub(super) fire_damage: bool,
     pub(super) fire_spread_radius_around_player: i32,
@@ -43,6 +44,7 @@ impl Default for GameRules {
             drowning_damage: true,
             ender_pearls_vanish_on_death: true,
             entity_drops: true,
+            tnt_explodes: true,
             fall_damage: true,
             fire_damage: true,
             fire_spread_radius_around_player: 128,
@@ -131,6 +133,7 @@ impl GameRules {
             Boolean(&mut self.spawn_monsters),
         );
         visit("minecraft:spread_vines", Boolean(&mut self.spread_vines));
+        visit("minecraft:tnt_explodes", Boolean(&mut self.tnt_explodes));
         visit(
             "minecraft:water_source_conversion",
             Boolean(&mut self.water_source_conversion),
@@ -224,6 +227,7 @@ impl Game {
             rules.drowning_damage,
             rules.freeze_damage,
         );
+        self.chunks.tnt_inert = !rules.tnt_explodes;
         self.set_fire_spread_radius(rules.fire_spread_radius_around_player);
         self.set_max_snow_height(u8::try_from(rules.max_snow_accumulation_height).unwrap_or(0));
         self.set_movement_check(rules.player_movement_check);

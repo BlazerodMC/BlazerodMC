@@ -142,7 +142,7 @@
 | ENT-0138 | `sulfur_cube` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0139 | `tadpole` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0140 | `text_display` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0141 | `tnt` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0141 | `tnt` entity | reports/registries.json (entity_type) | #127 | wip | | it_is_saved_and_read_back, clients_are_told_its_fuse_and_another_block |
 | ENT-0142 | `tnt_minecart` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0143 | `trader_llama` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0144 | `trident` entity | reports/registries.json (entity_type) | #127 | wip | | `game::arrows::tests::a_trident_let_go_after_ten_ticks_is_thrown_worn_by_one` |
