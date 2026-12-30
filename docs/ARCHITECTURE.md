@@ -221,7 +221,7 @@ Implemented: default state, pillars and chains, slabs, stairs, leaves, copper gr
 
 Plants: the `VegetationBlock` family (flowers, tall flowers and grasses, saplings, crops, stems, nether wart, mushrooms, petals, leaf litter, seagrass, dripleaf, propagules), sugar cane, cactus, bamboo, cocoa and sea pickles. What a plant stands on is the class of its `mayPlaceOn`, extracted like the families, with its tag when each block of the class has its own; crops also ask for light 8. Lily pads and frogspawn hold as vanilla says but cannot be placed: their item aims at water through `use_item`.
 
-Refused (`Refusal::Unsupported`): beds, copper chests, signs, banners, heads, rails, comparators, corals, candles and the other things that stack onto themselves (snow, lichens, vines, turtle eggs), scaffolding, End rods, huge mushrooms, campfires, note blocks, tilled soils and paths, concrete powders, command blocks (`GameMasterBlockItem`), lily pads, and any other block with a rule coming from a class not mentioned above. A placement whose result depends on a signal (door, trapdoor, fence gate) reads it, and is refused when a source whose signal is not known yet could reach the cell; a piston or a hopper is refused under any power. `onPlace` is left to the caller even where it changes the placed block (sponge next to water, copper bulb or TNT next to a signal).
+Refused (`Refusal::Unsupported`): beds, copper chests, signs, banners, heads, rails, corals, candles and the other things that stack onto themselves (snow, lichens, vines, turtle eggs), scaffolding, End rods, huge mushrooms, campfires, note blocks, tilled soils and paths, concrete powders, command blocks (`GameMasterBlockItem`), lily pads, and any other block with a rule coming from a class not mentioned above. A placement whose result depends on a signal (door, trapdoor, fence gate) reads it, and is refused when a source whose signal is not known yet could reach the cell; a piston or a hopper is refused under any power. `onPlace` is left to the caller even where it changes the placed block (sponge next to water, copper bulb or TNT next to a signal).
 
 ## Changing a block
 
@@ -241,20 +241,22 @@ A neighbour in a chunk that is not loaded is skipped, where vanilla loads it: it
 
 Waiting for other work: `onPlace`, the ticks of leaf distance and the `updateShape` of the families without a rule, whose blocks are left as they are. In game, where vanilla would do otherwise:
 
-- left floating or standing without their support: vines, glow lichen, hanging roots and moss, spore blossoms, big dripleaves, coral, signs and hanging signs, banners, moss carpet, candles, cakes and candle cakes, flower pots, rails, redstone wire, comparators and tripwire, bells;
+- left floating or standing without their support: vines, glow lichen, hanging roots and moss, spore blossoms, big dripleaves, coral, signs and hanging signs, banners, moss carpet, candles, cakes and candle cakes, flower pots, rails, redstone wire and tripwire, bells;
 - left alone after their other half or frame: nether portals, piston heads;
 - not changing shape: copper chests stay as they are (a half stays `left` or `right` when its other half goes), mushroom block faces do not change, leaves keep their distance;
 - not falling: sand, gravel, concrete powder, anvils, unsupported scaffolding.
 
 ## Redstone
 
-`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons, blocks of redstone, torches and wire, and lamps, torches, wire, doors, trapdoors and fence gates listen. Pressure plates and repeaters are sources too.
+`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons, blocks of redstone, torches and wire, and lamps, torches, wire, doors, trapdoors and fence gates listen. Pressure plates, repeaters and comparators are sources too.
 
 A door, a trapdoor and a fence gate (`block/redstone/openable.rs`) keep in `powered` what they last heard, so that a hand can turn them in between. A neighbour update says which block sends it (`sourceBlock`), which only doors read: a door does not listen to a door of its own kind. Placed, they are open at once under power. Near a source whose signal is not computed yet, and which does not say that it is quiet, they are left as they are rather than closed.
 
 A pressure plate is pressed (`game/plates.rs`) by what reaches into it once everything has moved in the tick, and looks again every 20 ticks, or 10 if it is weighted, while it is down. Vanilla also asks along the way an entity went: here what crosses a plate within one tick does not press it.
 
-A repeater (`block/redstone/diode.rs`) is `DiodeBlock`: it asks for its tick at a priority which says which of two diodes runs first, lets a pulse shorter than its delay out for as long as its delay, and is held by a repeater which powers its side. A comparator does not hold it yet. Each of these costs the few blocks around the one asked about, however many there are.
+A repeater (`block/redstone/diode.rs`) is `DiodeBlock`: it asks for its tick at a priority which says which of two diodes runs first, lets a pulse shorter than its delay out for as long as its delay, and is held by a repeater or a comparator which powers its side. Each of these costs the few blocks around the one asked about, however many there are.
+
+A comparator gives a number, kept in its block entity: `loaded_chunks/comparators.rs` holds them by position while the chunk is here and writes them when it is saved, so reading one does not search the chunk's entries. What it reads in a block is `block/redstone/analog.rs`; a block or a container which changes tells the comparators beside it, and those behind a conductor beside it (`updateNeighbourForOutputSignal`), with no walk over the world. Not computed, so the comparator keeps what it gives: a container whose loot is not drawn (vanilla draws it then), a jukebox or a lectern which is not empty, crafters, chiseled bookshelves, shelves, decorated pots, command blocks, sculk sensors, creaking hearts, detector rails and copper golem statues. Item frames are not there yet.
 
 A torch (`block/redstone/torch.rs`) answers in two ticks, and burns out after eight times off within 60 ticks. Vanilla keeps those times beside the level, not in the world: a restart forgets them here too.
 

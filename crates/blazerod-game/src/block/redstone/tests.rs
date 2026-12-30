@@ -465,14 +465,14 @@ fn case(seed: u64) -> String {
 fn circuits_as_in_vanilla() {
     let lines: Vec<String> = (0..2000).map(case).collect();
     let digests = [
-        0x4379_7786_6338_4e83,
-        0xead1_dfa4_1c75_a8f6,
-        0x86c3_0729_4731_6e39,
-        0x23d6_8754_574a_942c,
-        0xd792_e083_30a4_91ff,
-        0xa347_cb59_09a2_5ed2,
-        0x4399_8964_075d_3b89,
-        0xaa39_21c3_dea2_4770,
+        0x2fd5_5fb5_f26a_6c04,
+        0xcd1d_2016_d2ab_48d0,
+        0xe100_0a1c_0563_ba23,
+        0x3766_4737_8580_3888,
+        0x2e83_d1d1_408b_ca54,
+        0x3e61_28bd_7051_be99,
+        0x9c08_cd88_2bbf_11a1,
+        0x17a9_afe0_bd98_8841,
     ];
     cases::check("redstone_circuits", &lines, 250, &digests);
 }
@@ -814,3 +814,5 @@ fn cost_of_repeaters() {
         println!("{input:?}: the inputs {writes:?}, the tick which follows {tick:?}");
     }
 }
+
+mod comparators;

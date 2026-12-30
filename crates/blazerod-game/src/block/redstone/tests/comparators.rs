@@ -1,0 +1,239 @@
+//! Comparators beyond the random circuits: what they read in containers, what they keep.
+
+use blazerod_data::{Block, BlockState, Item, properties};
+use blazerod_nbt::{Compound, Tag};
+use blazerod_world::ChunkPos;
+
+use super::{Circuit, run, state, stone_under};
+use crate::inventory::{Slot, Stack};
+
+/// Where the comparator is; it looks west and gives east, to wire.
+const AT: [i32; 3] = [0, 64, 0];
+const BEHIND: [i32; 3] = [-1, 64, 0];
+const FARTHER: [i32; 3] = [-2, 64, 0];
+const AHEAD: [i32; 3] = [1, 64, 0];
+const SIDE: [i32; 3] = [0, 64, 1];
+
+fn comparator() -> Circuit {
+    let comparator = state(Block::COMPARATOR, &[("facing", "west")]);
+    let wire = Block::REDSTONE_WIRE.default_state();
+    Circuit::new(&[
+        stone_under(AT),
+        stone_under(AHEAD),
+        stone_under(SIDE),
+        (AT, comparator),
+        (AHEAD, wire),
+    ])
+}
+
+/// What the wire ahead has, after the comparator's tick.
+fn given(circuit: &mut Circuit) -> u8 {
+    run(circuit, 2);
+    let wire = circuit.state(AHEAD);
+    wire.get(properties::POWER).expect("wire")
+}
+
+fn slots(size: usize, filled: usize, count: i32) -> Vec<Slot> {
+    let item = Item::from_name("minecraft:cobblestone").expect("item");
+    let stack = Slot::Stack(Stack::new(item, count, Compound::new()));
+    (0..size)
+        .map(|at| {
+            if at < filled {
+                stack.clone()
+            } else {
+                Slot::Empty
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn what_comes_from_the_side_is_compared_or_taken_away() {
+    let mut circuit = comparator();
+    // Wire at the side, three blocks from its source: 13.
+    for z in 2..=3 {
+        circuit.set(stone_under([0, 64, z]).0, Block::STONE.default_state());
+    }
+    for z in 1..=3 {
+        circuit.set([0, 64, z], Block::REDSTONE_WIRE.default_state());
+    }
+    circuit.set([0, 64, 4], Block::REDSTONE_BLOCK.default_state());
+    circuit.set(BEHIND, Block::REDSTONE_BLOCK.default_state());
+    assert_eq!(given(&mut circuit), 15);
+    circuit.click(AT);
+    assert_eq!(given(&mut circuit), 2);
+    circuit.click(AT);
+    assert_eq!(given(&mut circuit), 15);
+    // As strong at the side as behind: on when it compares, off when it takes away.
+    circuit.set(SIDE, Block::REDSTONE_BLOCK.default_state());
+    assert_eq!(given(&mut circuit), 15);
+    circuit.click(AT);
+    assert_eq!(given(&mut circuit), 0);
+}
+
+#[test]
+fn a_block_behind_or_behind_a_conductor_shows_how_full_it_is() {
+    let cake = state(Block::CAKE, &[("bites", "2")]);
+    let composter = state(Block::COMPOSTER, &[("level", "6")]);
+    let cauldron = state(Block::WATER_CAULDRON, &[("level", "3")]);
+    let frame = state(Block::END_PORTAL_FRAME, &[("eye", "true")]);
+    let anchor = state(Block::RESPAWN_ANCHOR, &[("charges", "2")]);
+    let nest = state(Block::BEE_NEST, &[("honey_level", "4")]);
+    let lava = Block::LAVA_CAULDRON.default_state();
+    let states: [(BlockState, u8); 7] = [
+        (cake, 10),
+        (composter, 6),
+        (cauldron, 3),
+        (frame, 15),
+        (anchor, 7),
+        (nest, 4),
+        (lava, 3),
+    ];
+    for (block, signal) in states {
+        for through in [false, true] {
+            let mut circuit = comparator();
+            if through {
+                circuit.set(BEHIND, Block::STONE.default_state());
+                circuit.set(FARTHER, block);
+                // Nothing tells it from there: the conductor says so.
+                circuit.set([-1, 64, -1], Block::REDSTONE_BLOCK.default_state());
+                circuit.set([-1, 64, -1], Block::AIR.default_state());
+            } else {
+                circuit.set(BEHIND, block);
+            }
+            assert_eq!(given(&mut circuit), signal, "{block:?} {through}");
+        }
+    }
+}
+
+#[test]
+fn a_container_which_changes_tells_the_comparator_by_itself() {
+    for (block, through) in [(Block::BARREL, false), (Block::BARREL, true)] {
+        let mut circuit = comparator();
+        let at = if through { FARTHER } else { BEHIND };
+        if through {
+            circuit.set(BEHIND, Block::STONE.default_state());
+        }
+        circuit.set(at, block.default_state());
+        for (filled, count, signal) in [(1, 1, 1), (9, 64, 5), (27, 64, 15), (0, 0, 0)] {
+            assert!(circuit.chunks.set_container(at, &slots(27, filled, count)));
+            assert_eq!(given(&mut circuit), signal, "{filled} of {count}");
+        }
+    }
+    let mut circuit = comparator();
+    circuit.set(BEHIND, Block::FURNACE.default_state());
+    circuit.chunks.set_container(BEHIND, &slots(3, 2, 64));
+    assert_eq!(given(&mut circuit), 10);
+    circuit.set(BEHIND, Block::AIR.default_state());
+    assert_eq!(given(&mut circuit), 0);
+}
+
+#[test]
+fn a_double_chest_is_read_whole_and_gives_nothing_when_it_cannot_open() {
+    let mut circuit = comparator();
+    let half = |kind| state(Block::CHEST, &[("facing", "north"), ("type", kind)]);
+    // Facing north, the left half has the right one to its east.
+    let other = [-2, 64, 0];
+    circuit.set(other, half("left"));
+    circuit.set(BEHIND, half("right"));
+    circuit.chunks.set_container(other, &slots(27, 27, 64));
+    circuit.chunks.set_container(BEHIND, &slots(27, 1, 1));
+    // Half of 54 slots full, and one item.
+    assert_eq!(given(&mut circuit), 8);
+    circuit.set([-2, 65, 0], Block::STONE.default_state());
+    circuit.chunks.set_container(BEHIND, &slots(27, 2, 1));
+    assert_eq!(given(&mut circuit), 0);
+}
+
+#[test]
+fn what_cannot_be_read_leaves_the_comparator_as_it_is() {
+    let mut circuit = comparator();
+    let jukebox = |has| state(Block::JUKEBOX, &[("has_record", has)]);
+    circuit.set(BEHIND, Block::REDSTONE_BLOCK.default_state());
+    assert_eq!(given(&mut circuit), 15);
+    circuit.set(BEHIND, jukebox("true"));
+    assert_eq!(given(&mut circuit), 15);
+    circuit.set(BEHIND, jukebox("false"));
+    assert_eq!(given(&mut circuit), 0);
+}
+
+#[test]
+fn what_it_gives_is_kept_with_its_chunk() {
+    let chunk = ChunkPos { x: 0, z: 0 };
+    let mut circuit = comparator();
+    let saved = |c: &mut Circuit| {
+        c.chunks.sync_containers(chunk);
+        let entity = c.chunks.block_entity(AT)?;
+        Some((
+            entity.get("id").cloned(),
+            entity.get("OutputSignal").cloned(),
+        ))
+    };
+    let kept = |signal| {
+        let id = Tag::String("minecraft:comparator".into());
+        Some((Some(id), Some(Tag::Int(signal))))
+    };
+    circuit.set(BEHIND, state(Block::COMPOSTER, &[("level", "5")]));
+    given(&mut circuit);
+    assert_eq!(saved(&mut circuit), kept(5));
+    // Read back, it gives what the file says.
+    let mut entity = circuit.chunks.block_entity(AT).expect("kept").clone();
+    entity.insert("OutputSignal", Tag::Int(9));
+    circuit.chunks.keep_block_entity(AT, entity);
+    circuit.chunks.hold_comparators(chunk);
+    assert_eq!(circuit.chunks.output_of(AT), 9);
+    circuit.set(AT, Block::AIR.default_state());
+    assert_eq!(
+        (saved(&mut circuit), circuit.chunks.output_of(AT)),
+        (None, 0)
+    );
+}
+
+#[test]
+fn a_comparator_at_its_side_holds_a_repeater() {
+    let repeater = state(Block::REPEATER, &[("facing", "west")]);
+    let side = state(Block::COMPARATOR, &[("facing", "south")]);
+    let cells = [
+        stone_under(AT),
+        stone_under(SIDE),
+        (AT, repeater),
+        (SIDE, side),
+    ];
+    let mut circuit = Circuit::new(&cells);
+    circuit.set([0, 64, 2], Block::REDSTONE_BLOCK.default_state());
+    run(&mut circuit, 2);
+    let locked = circuit.state(AT).get(properties::LOCKED);
+    assert_eq!(locked, Some(true));
+}
+
+/// `cargo test --release -p blazerod-game --lib cost_of_comparators -- --ignored --nocapture`.
+///
+/// 1,024 comparators, each reading a barrel in the same chunks, all filled together.
+#[test]
+#[ignore = "benchmark"]
+fn cost_of_comparators() {
+    let cells: Vec<[i32; 3]> = (0..1024)
+        .map(|at| [at % 16 * 2 - 16, 64 + at / 256 * 2, at / 16 % 16 - 8])
+        .collect();
+    let comparator = state(Block::COMPARATOR, &[("facing", "west")]);
+    let mut circuit = Circuit::new(&[]);
+    for &[x, y, z] in &cells {
+        circuit.set([x, y - 1, z], Block::STONE.default_state());
+        circuit.set([x, y, z], comparator);
+        circuit.set([x - 1, y, z], Block::BARREL.default_state());
+    }
+    run(&mut circuit, 4);
+    let start = std::time::Instant::now();
+    for &[x, y, z] in &cells {
+        circuit
+            .chunks
+            .set_container([x - 1, y, z], &slots(27, 9, 64));
+    }
+    let filled = start.elapsed();
+    circuit.tick();
+    let start = std::time::Instant::now();
+    circuit.tick();
+    let tick = start.elapsed();
+    assert!(cells.iter().all(|&pos| circuit.chunks.output_of(pos) == 5));
+    println!("the barrels filled {filled:?}, the tick which follows {tick:?}");
+}

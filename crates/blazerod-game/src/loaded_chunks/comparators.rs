@@ -67,7 +67,7 @@ impl LoadedChunks {
     }
 
     /// Reads those of a chunk which arrives, in one pass over its entries.
-    pub(super) fn hold_comparators(&mut self, chunk: ChunkPos) {
+    pub(crate) fn hold_comparators(&mut self, chunk: ChunkPos) {
         let Some(loaded) = self.get(chunk) else {
             return;
         };
