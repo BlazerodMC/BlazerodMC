@@ -2,7 +2,7 @@
 //! to (`LiquidBlock`, the waterlogged blocks).
 //!
 //! The order is what players see: vanilla's order of the directions is kept everywhere, as it
-//! decides which tick is scheduled first. Not done: currents, bubble columns, lava setting fire.
+//! decides which tick is scheduled first. Bubble columns are in [`crate::block::bubble`]. Not done: currents, lava setting fire.
 
 pub(crate) mod bucket;
 mod shape;
@@ -16,9 +16,10 @@ use blazerod_data::synced::TAGS;
 use blazerod_data::{Block, BlockState, Fluid, SoundEvent, properties};
 use blazerod_worldgen::random::RandomSource;
 
-use crate::block::Direction;
+use crate::block::{Direction, bubble};
 use crate::loaded_chunks::LoadedChunks;
 use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS, UPDATE_NEIGHBORS};
+use blazerod_world::ticks::NORMAL_PRIORITY;
 pub(crate) use shape::passes;
 
 /// `Direction.Plane.HORIZONTAL`.
@@ -661,10 +662,20 @@ impl LoadedChunks {
         if turned.is_none() {
             let delay = self.fluid_rules.tick_delay(state.fluid());
             self.schedule_fluid_tick(pos, state.fluid(), delay);
+            self.ask_bubble_column(pos, state);
         } else if state.fluid() == Fluid::LAVA {
             self.fluid_effects.push((pos, FluidEffect::Fizz));
         }
         turned
+    }
+
+    /// `tryScheduleBubbleBlockColumn`: water placed, or told of a neighbour, over a block
+    /// which makes a column.
+    fn ask_bubble_column(&mut self, pos: [i32; 3], state: BlockState) {
+        let below = at(self, Direction::Down.from(pos)).block();
+        if bubble::is_source(state) && bubble::holds_column(below) {
+            self.schedule_tick(pos, Block::WATER, bubble::RISE_DELAY, NORMAL_PRIORITY);
+        }
     }
 
     /// `shouldSpreadLiquid`: water and lava against each other, and both against blue ice.

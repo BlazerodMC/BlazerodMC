@@ -156,6 +156,15 @@ impl LoadedChunk {
         self.unsaved.load(Ordering::Acquire)
     }
 
+    /// Whether blocks of it await the updates of a chunk which has just been finished.
+    fn awaits_post_processing(&self) -> bool {
+        match (&self.saved, &self.unfinished) {
+            (Some(saved), _) => !saved.post_processing().is_empty(),
+            (None, Some(unfinished)) => unfinished.post_processing.iter().any(|l| !l.is_empty()),
+            (None, None) => false,
+        }
+    }
+
     /// This chunk, as it is, is on disk.
     pub fn mark_saved(&self) {
         self.unsaved.store(false, Ordering::Release);
@@ -333,6 +342,8 @@ pub struct LoadedChunks {
     pub(crate) fluid_effects: Vec<([i32; 3], FluidEffect)>,
     /// What the block entities of the blocks a fluid washed away held (heads).
     pub(crate) washed_entities: Vec<([i32; 3], Compound)>,
+    /// The chunks which hold marks to post-process, in the order they arrived.
+    unprocessed: Vec<ChunkPos>,
     /// Those handed over recently, and when they can be handed over again
     /// (`ChunkMap.nextChunkSaveTime`).
     delayed: HashMap<ChunkPos, Instant>,
@@ -355,6 +366,7 @@ impl LoadedChunks {
                 self.requests.push((pos, true));
             }
             Entry::Occupied(entry) if !wanted => {
+                self.unprocessed.retain(|&at| at != pos);
                 self.delayed.remove(&pos);
                 self.waiting.remove(&pos);
                 self.held.remove(&pos);
@@ -545,6 +557,32 @@ impl LoadedChunks {
         self.written.push((at, state));
         self.behind.insert(pos, self.batches + 1);
         Some(old)
+    }
+
+    /// The marks of the chunks which `ticks` blocks and have their eight neighbours, which
+    /// forget them.
+    pub(crate) fn take_post_processing(
+        &mut self,
+        ticks: impl Fn(ChunkPos) -> bool,
+    ) -> Vec<[i32; 3]> {
+        let mut due = Vec::new();
+        self.unprocessed.retain(|&pos| {
+            let now = ticks(pos) && surrounded(&self.chunks, pos);
+            if now {
+                due.push(pos);
+            }
+            !now
+        });
+        let mut marks = Vec::new();
+        for pos in due {
+            if let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) {
+                let chunk = Arc::make_mut(chunk);
+                marks.extend(chunk.saved_mut().take_post_processing());
+                *chunk.unsaved.get_mut() = true;
+                self.mark_changed(pos);
+            }
+        }
+        marks
     }
 
     /// The file of `pos` is to be written again for its ticks.
@@ -774,6 +812,9 @@ impl LoadedChunks {
             {
                 self.ticks.load(pos, saved.block_ticks().clone());
                 self.fluid_ticks.load(pos, saved.fluid_ticks().clone());
+            }
+            if loading.as_ref().is_ok_and(|c| c.awaits_post_processing()) {
+                self.unprocessed.push(pos);
             }
             *slot = Some((loading, self.arrivals));
             self.hold_tickers(pos);

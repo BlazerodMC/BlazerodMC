@@ -31,6 +31,15 @@ fn packed(x: i32, y: i32, z: i32) -> i64 {
 }
 
 impl Game {
+    /// The chunks which have just come to tick blocks get what generation left to them.
+    pub(super) fn post_process_chunks(&mut self) {
+        let tickets = &self.tickets;
+        let full = |at| tickets.levels(at).loading <= BLOCK_TICKING_LEVEL;
+        let marks = self.chunks.take_post_processing(full);
+        self.chunks.post_process(&marks, &mut self.loot.level);
+        self.tell_fluids();
+    }
+
     /// `blockTicks.tick` in `ServerLevel.tick`: the due ticks of the chunks which tick blocks.
     pub(super) fn tick_blocks(&mut self) {
         let tickets = &self.tickets;

@@ -1404,6 +1404,7 @@ impl Game {
         self.tick_weather();
         self.tick_night();
         self.time += 1;
+        self.post_process_chunks();
         self.tick_blocks();
         self.tick_fluids();
         // `chunkSource.tick`: the distance manager first, then the random ticks.

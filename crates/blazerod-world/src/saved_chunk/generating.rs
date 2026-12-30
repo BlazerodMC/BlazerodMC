@@ -61,6 +61,18 @@ impl SavedChunk {
         marks
     }
 
+    /// [`Self::post_processing`], which are then forgotten: the chunk has had its
+    /// updates.
+    pub fn take_post_processing(&mut self) -> Vec<[i32; 3]> {
+        let marks = self.post_processing();
+        if !marks.is_empty() {
+            let lists = vec![Tag::List(Vec::new()); self.chunk.sections().len()];
+            self.kept.insert("PostProcessing", Tag::List(lists));
+            self.modified = true;
+        }
+        marks
+    }
+
     /// Takes back what decorations made of this unfinished chunk: its blocks, its marks
     /// in the order they were made, the positions of its block entities, those of them
     /// which the decorations wrote,

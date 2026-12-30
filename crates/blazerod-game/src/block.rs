@@ -14,6 +14,7 @@
 
 mod attach;
 mod bonemeal;
+pub(crate) mod bubble;
 #[cfg(test)]
 pub(crate) mod cases;
 mod chorus;

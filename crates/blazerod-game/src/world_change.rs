@@ -230,7 +230,11 @@ impl LoadedChunks {
 
     /// `updateFromNeighbourShapes`: `state` once each neighbour of `pos` has had its say, with
     /// the ticks it asks for on the way.
-    fn shaped_by_neighbors(&mut self, pos: [i32; 3], mut state: BlockState) -> BlockState {
+    pub(crate) fn shaped_by_neighbors(
+        &mut self,
+        pos: [i32; 3],
+        mut state: BlockState,
+    ) -> BlockState {
         let Some(heights) = self.heights(pos) else {
             return state;
         };
@@ -484,6 +488,10 @@ impl LoadedChunks {
             "RedstoneTorchBlock" | "RedstoneWallTorchBlock"
         ) {
             self.torch_tick(scheduled.pos, state);
+            return None;
+        }
+        if matches!(state.block(), Block::WATER | Block::BUBBLE_COLUMN) {
+            self.update_bubble_column(scheduled.pos);
             return None;
         }
         if state.block().class() == "ObserverBlock" {
