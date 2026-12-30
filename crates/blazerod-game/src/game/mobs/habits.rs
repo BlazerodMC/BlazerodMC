@@ -74,7 +74,8 @@ impl Game {
             let eyes = [x, y + mob.eye_height(), z].map(|c| c.floor() as i32);
             let glow = glow(self.brightness_now(eyes));
             let view = View::new(&self.chunks);
-            let [ex, ey, ez] = eyes;
+            let [ex, _, ez] = eyes;
+            let feet = y.floor() as i32;
             let top = mob.body.bounds().max[1].floor() as i32;
             let chunk = self.chunks.get(ChunkPos {
                 x: ex >> 4,
@@ -82,9 +83,9 @@ impl Game {
             });
             let open = chunk.is_some_and(|chunk| sees_sky(chunk, eyes))
                 && !mob.drenched(&view)
-                && !self.is_raining_at([ex, ey, ez])
+                && !self.is_raining_at([ex, feet, ez])
                 && !self.is_raining_at([ex, top, ez]);
-            let burns = mob.species.burns_in_day && !mob.no_ai && sun && open && glow > 0.5;
+            let burns = mob.species.burns_in_day && sun && open && glow > 0.5;
             let burns = burns && self.entities.random.next_float() * 30.0 < (glow - 0.4) * 2.0;
             self.speak(id);
             let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
@@ -126,7 +127,7 @@ impl Game {
         let base = if mob.baby() { 1.5 } else { 1.0 };
         let pitch = (random.next_float() - random.next_float()) * 0.2 + base;
         let sound = i32::from(SoundEvent::id(ambient));
-        self.play_sound(None, at, sound, source, volume, pitch);
+        self.creature_sound(id, at, sound, source, (volume, pitch));
     }
 }
 

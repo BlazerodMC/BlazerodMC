@@ -339,7 +339,8 @@ fn put(game: &mut Game, at: [i32; 3], block: Block) {
 fn the_sun_sets_a_zombie_alight_unless_something_guards_it() {
     let still = "{}";
     assert!(burns(still, |_, _| {}));
-    assert!(!burns("{NoAI:1b}", |_, _| {}));
+    // `burnUndead` asks nothing of `NoAI`.
+    assert!(burns("{NoAI:1b}", |_, _| {}));
     assert!(!burns(
         r#"{equipment:{head:{id:"minecraft:stone"}}}"#,
         |_, _| {}
@@ -542,6 +543,50 @@ fn the_rare_drops_of_a_zombie_need_a_player() {
     };
     assert!((0..300).all(|_| !kill(false)));
     assert!((0..300).any(|_| kill(true)));
+}
+
+#[test]
+fn a_zombie_in_powder_snow_does_not_burn() {
+    let (mut game, player) = ready();
+    let id = summon(&mut game, player, "{}");
+    let feet = mob(&game, id).position.map(|c| c.floor() as i32);
+    put(&mut game, feet, Block::POWDER_SNOW);
+    for _ in 0..400 {
+        game.mob_habits();
+        assert!(mob(&game, id).fire <= 0);
+    }
+}
+
+/// `Silent`: neither its groan nor what a hit or a death of it says.
+#[test]
+fn a_silent_zombie_is_not_heard() {
+    let kind = blazerod_data::synced::DAMAGE_TYPE
+        .registry
+        .id("minecraft:generic")
+        .unwrap();
+    for (data, count) in [("{NoAI:1b}", 3), ("{NoAI:1b,Silent:1b}", 0)] {
+        let (mut game, player) = ready();
+        let id = summon(&mut game, player, data);
+        game.take_out(player);
+        game.entities.store.get_mut::<Mob>(id).unwrap().ambient_time = 2000;
+        game.mob_habits();
+        game.hurt_mob(id, kind, 1.0, None);
+        game.kill_mob(id);
+        let heard = heard(&mut game, player);
+        assert_eq!(heard.len(), count, "{data}: {heard:?}");
+    }
+}
+
+#[test]
+fn no_zombie_is_summoned_in_a_peaceful_world() {
+    let (mut game, _) = ready();
+    run(&mut game, "difficulty peaceful");
+    let lines = run(&mut game, "summon zombie ~ ~ ~3");
+    let refused = blazerod_text::english_message("commands.summon.failed.peaceful", &[]);
+    assert_eq!(lines, [format!("System chat: {refused}")]);
+    assert!(game.mobs().is_empty());
+    run(&mut game, "summon cow ~ ~ ~3");
+    assert_eq!(game.mobs().len(), 1);
 }
 
 /// `Monster.updateNoActionTime`: in the light, with no player near, two ticks more each tick.

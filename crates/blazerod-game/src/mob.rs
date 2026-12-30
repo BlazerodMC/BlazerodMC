@@ -547,6 +547,11 @@ impl Mob {
         self.idle
     }
 
+    /// `Silent`: its own sounds are not heard.
+    pub(crate) fn silent(&self) -> bool {
+        matches!(self.tag("Silent"), Some(Tag::Byte(silent)) if *silent != 0)
+    }
+
     /// `noActionTime`, from outside the tick.
     pub(crate) fn tire(&mut self, ticks: u32) {
         self.idle = self.idle.saturating_add(ticks);

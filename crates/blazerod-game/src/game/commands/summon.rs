@@ -3,6 +3,7 @@
 use blazerod_data::EntityType;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_text::Text;
+use blazerod_world::save::Difficulty;
 
 use super::kill::{display_name, item_display_name, mob_name};
 use super::{ConsoleOutput, Source};
@@ -93,6 +94,10 @@ impl Game {
         }
         let failed = || Text::translatable("commands.summon.failed");
         let species = Species::of(kind.name());
+        let peaceful = self.rules.difficulty == Difficulty::Peaceful;
+        if peaceful && species.is_some_and(|species| !species.peaceful) {
+            return Err(Text::translatable("commands.summon.failed.peaceful"));
+        }
         // Without data, a creature is made as `finalizeSpawn` does.
         let entity = if let (None, Some(species)) = (nbt, species) {
             Entity::from(self.new_mob(species, position))

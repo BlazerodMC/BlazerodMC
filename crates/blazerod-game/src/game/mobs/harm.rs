@@ -101,13 +101,13 @@ impl Game {
         let [small, big] = category.fall_sounds();
         let sound = i32::from(if damage > 4 { big } else { small }.id());
         let source = category.sound_source();
-        self.play_sound(None, at, sound, source, 1.0, 1.0);
+        self.creature_sound(id, at, sound, source, (1.0, 1.0));
         // `playBlockFallSound`.
         let [x, y, z] = at;
         let under = View::new(&self.chunks).state(cell([x, y - f64::from(0.2_f32), z]));
         if let Some(sound) = under.block().fall_sound() {
             let (volume, pitch) = (sound.volume * 0.5, sound.pitch * 0.75);
-            self.play_sound(None, at, sound.event, source, volume, pitch);
+            self.creature_sound(id, at, sound.event, source, (volume, pitch));
         }
         self.harm_mob(id, kind, damage as f32);
     }
@@ -120,7 +120,7 @@ impl Game {
         if let Some((at, category)) = self.heard_from(id) {
             let pitch = 2.0 + self.entities.random.next_float() * 0.4;
             let sound = i32::from(SoundEvent::ENTITY_GENERIC_BURN.id());
-            self.play_sound(None, at, sound, category.sound_source(), 0.4, pitch);
+            self.creature_sound(id, at, sound, category.sound_source(), (0.4, pitch));
         }
     }
 }

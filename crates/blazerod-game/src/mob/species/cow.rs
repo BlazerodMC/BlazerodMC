@@ -52,6 +52,7 @@ pub static COW: Species = Species {
     burns_in_day: false,
     spawn: None,
     food: Some("minecraft:cow_food"),
+    peaceful: true,
     goals: &[
         (0, Goal::Float),
         (1, Goal::Panic(2.0)),

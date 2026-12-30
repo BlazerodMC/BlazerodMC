@@ -112,6 +112,8 @@ pub struct Species {
     pub(crate) spawn: Option<fn(&mut Mob, &mut LegacyRandom, f32)>,
     /// The tag of what it follows a player for (`isFood`), for one which does.
     pub food: Option<&'static str>,
+    /// `isAllowedInPeaceful`.
+    pub(crate) peaceful: bool,
     /// Its goals with their priorities, in the order vanilla adds them; eight at most.
     pub goals: &'static [(u8, Goal)],
 }

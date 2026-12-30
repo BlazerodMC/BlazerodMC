@@ -120,7 +120,7 @@ impl Game {
                 let base = if baby { 1.5 } else { 1.0 };
                 let pitch = (random.next_float() - random.next_float()) * 0.2 + base;
                 let sound = i32::from(sound.id());
-                self.play_sound(None, at, sound, source, volume, pitch);
+                self.creature_sound(id, at, sound, source, (volume, pitch));
             }
         }
         if dead {

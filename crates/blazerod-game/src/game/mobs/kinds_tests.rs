@@ -35,6 +35,7 @@ static MONSTER: Species = Species {
     burns_in_day: false,
     spawn: None,
     food: None,
+    peaceful: false,
     goals: &[],
 };
 

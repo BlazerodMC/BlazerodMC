@@ -58,6 +58,22 @@ const SLOTS: [(&str, EquipmentSlot); 8] = [
     ("saddle", EquipmentSlot::Saddle),
 ];
 
+impl Game {
+    /// `Entity.playSound` of the creature `id`: nothing from a silent one.
+    fn creature_sound(
+        &mut self,
+        id: i32,
+        at: [f64; 3],
+        sound: i32,
+        source: i32,
+        (volume, pitch): (f32, f32),
+    ) {
+        if !self.mobs().get(id).is_some_and(Mob::silent) {
+            self.play_sound(None, at, sound, source, volume, pitch);
+        }
+    }
+}
+
 /// One field of a creature: its index, its value, and the one it has when just defined.
 type Field = (u8, EntityValue<'static>, EntityValue<'static>);
 
