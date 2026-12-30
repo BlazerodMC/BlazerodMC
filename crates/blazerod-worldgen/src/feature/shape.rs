@@ -303,7 +303,8 @@ impl Shapes {
                 region.schedule_block_tick(pos, block);
                 state
             }
-            "FallingBlock" => {
+            // A block to brush falls as sand does.
+            "FallingBlock" | "BrushableBlock" => {
                 region.schedule_block_tick(pos, block);
                 state
             }

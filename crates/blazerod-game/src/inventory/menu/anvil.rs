@@ -85,7 +85,7 @@ fn component_text(tag: &Tag) -> String {
 }
 
 /// `ItemStack.getHoverName`, in English: what the window first writes in its field.
-fn hover_name(stack: &Stack) -> String {
+pub(crate) fn hover_name(stack: &Stack) -> String {
     if let Some(name) = stack.component("custom_name") {
         return component_text(name);
     }

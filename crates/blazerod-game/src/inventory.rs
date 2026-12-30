@@ -26,7 +26,7 @@ use menu::Drag;
 pub(crate) use menu::NAMES_READ;
 pub(crate) use menu::Room;
 pub(crate) use menu::index;
-pub(crate) use menu::{Bench, property_sets, recipes_sent};
+pub(crate) use menu::{Bench, Offers, property_sets, recipes_sent};
 pub use menu::{Clicker, MENU_SLOTS};
 pub use stack::{Kind, Stack};
 
@@ -42,7 +42,7 @@ const EQUIPMENT: [&str; 5] = ["feet", "legs", "chest", "head", "offhand"];
 /// (`InventoryMenu.resultSlots` and `craftSlots`), then those of the crafting table that is open,
 /// with its 3 × 3 grid, then the results and inputs of the stonecutter, of the smithing table, of
 /// the loom and of the grindstone. No file holds them.
-const ALL: usize = SLOTS + 31;
+const ALL: usize = SLOTS + 34;
 /// The off hand's `Inventory` slot.
 pub const OFFHAND: usize = 40;
 /// Size of the packet body beyond which components are removed from what is sent. Below the limit
@@ -218,7 +218,7 @@ impl Inventory {
         // Where the storage and the hotbar start, after what the window adds.
         let storage = match (self.bench, self.container_len()) {
             (Some(Bench::Table), _) => Some(10),
-            (Some(Bench::Stonecutter(_)), _) => Some(2),
+            (Some(Bench::Stonecutter(_) | Bench::Enchanting(_)), _) => Some(2),
             (Some(Bench::Smithing { .. } | Bench::Loom(_)), _) => Some(4),
             (Some(Bench::Grindstone { .. } | Bench::Anvil(_)), _) => Some(3),
             (None, 0) => None,
@@ -405,6 +405,7 @@ mod bounds;
 mod clear;
 mod creative;
 mod menu;
+pub(crate) use menu::hover_name;
 mod stack;
 /// Whether `item` is in the item tag `tag`.
 pub(crate) fn item_tagged(item: Item, tag: &str) -> bool {

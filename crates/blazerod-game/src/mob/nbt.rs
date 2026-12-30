@@ -179,6 +179,11 @@ impl Mob {
         self.data.get(key)
     }
 
+    /// Puts `value` in what the file of the creature keeps.
+    pub(crate) fn set_tag(&mut self, key: &str, value: Tag) {
+        self.data.insert(key, value);
+    }
+
     /// The bonus on the follow range which `Mob.finalizeSpawn` draws.
     pub(crate) fn set_spawn_bonus(&mut self, amount: f64) {
         let mut bonus = Compound::new();

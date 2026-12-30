@@ -7,6 +7,9 @@
 //! operations only fail on I/O (or a rejected argument) and return an `io::Result`.
 
 mod compression;
+#[cfg(test)]
+mod crash_tests;
+mod disk;
 #[cfg(any(test, feature = "faults"))]
 pub mod faults;
 mod file;

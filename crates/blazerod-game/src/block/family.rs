@@ -39,6 +39,7 @@ pub(super) fn state<V: BlockView>(
             with(base, properties::LIT, lit)
         }
         "RedstoneWireBlock" => Ok(redstone::placed_wire(context.view, pos)),
+        "DiodeBlock" => away(),
         "RepeaterBlock" => {
             let state = away()?;
             let locked = redstone::locked(context.view, pos, state);
