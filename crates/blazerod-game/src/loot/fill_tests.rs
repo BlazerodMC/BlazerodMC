@@ -30,13 +30,12 @@ fn written((slot, drop): &(usize, Drop)) -> String {
     text
 }
 
-#[test]
-fn chests_are_filled_as_vanilla_fills_them() {
-    let tables = LootTables::vanilla();
+/// Compares each line with what the table of its name puts in the slots; how many.
+fn filled_as_written(tables: &LootTables, lines: &str) -> usize {
     let context = Context::default();
     let mut sequences = RandomSequences::default();
     let mut level = LegacyRandom::new(0);
-    let lines = include_str!("chest_vectors.txt").lines();
+    let lines = lines.lines();
     let mut checked = 0;
     for line in lines {
         let mut words = line.split(' ');
@@ -66,7 +65,79 @@ fn chests_are_filled_as_vanilla_fills_them() {
         assert_eq!(filled, words.collect::<Vec<_>>(), "{line}");
         checked += 1;
     }
-    assert_eq!(checked, 170);
+    checked
+}
+
+#[test]
+fn chests_are_filled_as_vanilla_fills_them() {
+    let lines = include_str!("chest_vectors.txt");
+    assert_eq!(filled_as_written(&LootTables::vanilla(), lines), 170);
+}
+
+/// `enchanted_vectors.txt`: what vanilla puts in a chest of swords, bows, armor, tools, books
+/// and sticks, each enchanted with 0 to 50 levels, from the tag of the loot and from all.
+#[test]
+fn whatever_is_enchanted_with_levels_gets_what_vanilla_gives_it() {
+    let tables = LootTables::load(
+        &[
+            ("minecraft:t/loot", include_str!("enchanted.json")),
+            ("minecraft:t/any", include_str!("enchanted_any.json")),
+        ],
+        &[],
+    );
+    let lines = include_str!("enchanted_vectors.txt");
+    assert_eq!(filled_as_written(&tables, lines), 16);
+}
+
+/// The items of a table of one entry which `modifier` changes.
+fn rolled(item: &str, modifier: &str) -> (Vec<Drop>, i32) {
+    let json = format!(
+        r#"{{"pools":[{{"rolls":1,"entries":[{{"type":"item","name":"{item}","modifier":{modifier}}}]}}]}}"#
+    );
+    let tables = LootTables::load(&[("a:t", &json)], &[]);
+    let mut random = LegacyRandom::new(5);
+    let drops = tables
+        .get("a:t")
+        .unwrap()
+        .roll(&Context::default(), &mut random);
+    (drops, random.next_int_bounded(1_000_000))
+}
+
+#[test]
+fn a_book_with_nothing_to_draw_is_enchanted_all_the_same_and_an_emptied_one_is_not() {
+    let none = r#"{"type":"enchant_with_levels","levels":30,"options":[]}"#;
+    let (drops, _) = rolled("book", none);
+    assert_eq!(drops[0].item, Item::ENCHANTED_BOOK);
+    assert_eq!(drops[0].components(), None);
+    // The levels of an emptied stack are drawn, nothing else.
+    let emptied = r#"[{"type":"set_count","count":0},{"type":"enchant_with_levels",
+        "levels":{"type":"uniform","min":1,"max":30}}]"#;
+    let mut alone = LegacyRandom::new(5);
+    alone.next_int_bounded(30);
+    let (drops, after) = rolled("book", emptied);
+    assert!(drops.is_empty());
+    assert_eq!(after, alone.next_int_bounded(1_000_000));
+}
+
+#[test]
+fn a_stack_is_enchanted_with_levels_once_and_from_known_options() {
+    let once = r#"{"type":"enchant_with_levels","levels":30}"#;
+    let twice = format!("[{once},{once}]");
+    let unknown = r#"{"type":"enchant_with_levels","levels":30,"options":"a:b"}"#;
+    let trade =
+        r#"{"type":"enchant_with_levels","levels":30,"include_additional_cost_component":true}"#;
+    for (modifier, taken) in [
+        (once, true),
+        (&twice, false),
+        (unknown, false),
+        (trade, false),
+    ] {
+        let json = format!(
+            r#"{{"pools":[{{"rolls":1,"entries":[{{"type":"item","name":"book","modifier":{modifier}}}]}}]}}"#
+        );
+        let tables = LootTables::load(&[("a:t", &json)], &[]);
+        assert_eq!(tables.get("a:t").is_ok(), taken, "{modifier}");
+    }
 }
 
 #[test]

@@ -253,9 +253,7 @@ fn selectable_options(options: Option<&Json>) -> Result<Vec<&'static Selectable>
 /// How many of these draw what a stack can only hold once, however deep.
 fn draws(functions: &[Function]) -> usize {
     let each = functions.iter().map(|function| match &function.action {
-        Action::EnchantRandomly(_)
-        | Action::EnchantWithLevels { .. }
-        | Action::StewEffect(_) => 1,
+        Action::EnchantRandomly(_) | Action::EnchantWithLevels { .. } | Action::StewEffect(_) => 1,
         Action::Sequence(functions) => draws(functions),
         _ => 0,
     });
