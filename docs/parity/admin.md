@@ -101,7 +101,7 @@
 | ADM-0097 | `objective` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0098 | `objective_criteria` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0099 | `operation` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
-| ADM-0100 | `particle` command argument | reports/registries.json (command_argument_type) | #231 | done | #PR | `game::commands::particle::tests::the_data_of_each_kind_is_written_and_read_back`, `game::commands::particle::tests::what_the_codec_refuses_is_refused` |
+| ADM-0100 | `particle` command argument | reports/registries.json (command_argument_type) | #231 | done | #872 | `game::commands::particle::tests::the_data_of_each_kind_is_written_and_read_back`, `game::commands::particle::tests::what_the_codec_refuses_is_refused` |
 | ADM-0101 | `pattern` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0102 | `quoted_string` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0103 | `resource` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
@@ -265,7 +265,7 @@
 | ADM-0261 | `/op` command | reports/commands.json | #254 | done | #626 | `players::tests::admin::op_and_whitelist_change_who_may_do_what_at_once`, `rcon::a_password_opens_the_console_and_never_reaches_the_log`, `game::commands::tests::the_list_commands_complete_their_names` |
 | ADM-0262 | `/pardon` command | reports/commands.json | #254 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0263 | `/pardon-ip` command | reports/commands.json | #254 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
-| ADM-0264 | `/particle` command | reports/commands.json | #254 | done | #PR | `game::commands::particle::tests::every_number_of_the_line_is_in_the_packet`, `game::commands::particle::tests::only_those_near_enough_are_shown_and_counted`, `game::commands::particle::tests::the_data_of_each_kind_is_written_and_read_back` |
+| ADM-0264 | `/particle` command | reports/commands.json | #254 | done | #872 | `game::commands::particle::tests::every_number_of_the_line_is_in_the_packet`, `game::commands::particle::tests::only_those_near_enough_are_shown_and_counted`, `game::commands::particle::tests::the_data_of_each_kind_is_written_and_read_back` |
 | ADM-0265 | `/perf` command | reports/commands.json | #254 | todo | | |
 | ADM-0266 | `/place` command | reports/commands.json | #254 | todo | | |
 | ADM-0267 | `/playsound` command | reports/commands.json | #254 | done | #864 | `game::commands::sound::tests::a_sound_by_its_name_reaches_who_is_named_with_each_number`, `game::commands::sound::tests::who_is_too_far_hears_nothing_or_the_least_volume_from_their_side` |
