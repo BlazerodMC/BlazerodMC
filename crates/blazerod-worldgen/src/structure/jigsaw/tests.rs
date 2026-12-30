@@ -87,8 +87,10 @@ fn a_structure_file_out_of_bounds_is_refused_and_one_unwritten_is_left() {
         "max_distance_from_center": 128, "start_height": {"absolute": 0}});
     let read = Config::from_json(&json, TerrainAdjustment::None);
     assert_eq!(read.unwrap().unwrap().horizontal, 128);
-    json["max_distance_from_center"] = json!(129);
-    assert!(Config::from_json(&json, TerrainAdjustment::None).is_err());
+    for distance in [json!(129), json!({"horizontal": 129})] {
+        json["max_distance_from_center"] = distance;
+        assert!(Config::from_json(&json, TerrainAdjustment::None).is_err());
+    }
     for (key, value) in [
         ("start_height", json!({"type": "minecraft:uniform"})),
         ("start_height", json!({"absolute": i64::MAX})),
@@ -154,7 +156,15 @@ fn a_piece_is_read_back_whole_turned_each_way() {
         ] {
             let feature = matches!(element, Named::Feature(_));
             let part = part(element, rotation);
-            let piece = read(&written(&part)).unwrap();
+            let tag = written(&part);
+            let name = match rotation {
+                Rotation::None => "NONE",
+                Rotation::Quarter => "CLOCKWISE_90",
+                Rotation::Half => "CLOCKWISE_180",
+                Rotation::ThreeQuarters => "COUNTERCLOCKWISE_90",
+            };
+            assert_eq!(tag.get("rotation"), Some(&Tag::String(name.into())));
+            let piece = read(&tag).unwrap();
             assert_eq!(piece.kind, PieceKind::Jigsaw(Box::new(part)));
             let (min, max) = if feature {
                 ([0; 3], [0; 3])
@@ -231,8 +241,22 @@ fn a_piece_which_cannot_be_built_is_not_read() {
     let most = vec![junctions[0].clone(); MAX_JUNCTIONS];
     junction.insert("junctions", Tag::List(most.clone()));
     assert!(read(&junction).is_some());
-    junction.insert("junctions", Tag::List([most, junctions].concat()));
+    junction.insert("junctions", Tag::List([most, junctions.clone()].concat()));
     assert!(read(&junction).is_none());
+    let Tag::Compound(one) = &junctions[0] else {
+        panic!("no junction");
+    };
+    for (delta, taken) in [
+        (4096, true),
+        (-4096, true),
+        (4097, false),
+        (i32::MIN, false),
+    ] {
+        let mut one = one.clone();
+        one.insert("delta_y", Tag::Int(delta));
+        junction.insert("junctions", Tag::List(vec![Tag::Compound(one)]));
+        assert_eq!(read(&junction).is_some(), taken, "{delta}");
+    }
 }
 
 #[test]

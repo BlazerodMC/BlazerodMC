@@ -45,6 +45,10 @@ struct World {
 }
 
 fn world(registries: &Registries, seed: i64) -> World {
+    changed_world(registries, seed, |_| {})
+}
+
+fn changed_world(registries: &Registries, seed: i64, change: fn(&mut Structures)) -> World {
     let biomes = biomes();
     let source = json!({"type": "minecraft:multi_noise", "preset": "minecraft:overworld"});
     let source = BiomeSource::from_json(registries, &source, &biomes).unwrap();
@@ -58,6 +62,7 @@ fn world(registries: &Registries, seed: i64) -> World {
             set.entries.clear();
         }
     }
+    change(&mut structures);
     let state = terrain.structures(structures, &source, [0, 0], NonZeroUsize::MIN);
     World {
         terrain,
@@ -174,6 +179,27 @@ fn villages_start_and_are_saved_as_vanillas_are() {
         found += 1;
     }
     assert_eq!((checked, found), (30, 18));
+}
+
+/// `start_height` is where the first piece is put above the ground, 0 for every village
+/// of vanilla's.
+#[test]
+fn a_village_starts_at_the_height_its_structure_says() {
+    let registries = registries();
+    let bottom = |world: World| {
+        let starts = world
+            .terrain
+            .structure_starts(&world.state, &world.source, [-203, -670]);
+        starts[0].pieces[0].bounds.min[1]
+    };
+    let raised = changed_world(&registries, 1, |structures| {
+        for structure in &mut structures.structures {
+            if let Some(config) = &mut structure.jigsaw {
+                config.start_height = 3;
+            }
+        }
+    });
+    assert_eq!(bottom(raised), bottom(world(&registries, 1)) + 3);
 }
 
 /// The chunks which refer to a village reach 12 blocks further than its pieces.
