@@ -56,6 +56,8 @@ mod cloud;
 mod column_tests;
 mod combat;
 mod commands;
+#[cfg(test)]
+mod cow_bench;
 mod crossbow;
 mod damage;
 mod death;

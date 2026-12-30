@@ -319,3 +319,14 @@ fn a_hit_of_a_player_counts_for_100_ticks() {
     ticks(&mut mob, &world(Block::AIR, 0), 1);
     assert!(!mob.player_kill());
 }
+
+/// The blocks kept apart are those of the tag, no more and no less.
+#[test]
+fn what_is_climbed_is_what_the_tag_holds() {
+    let every = Block::REGISTRY.entries.iter();
+    let blocks = every.filter_map(|name| Block::from_name(name));
+    for block in blocks {
+        assert_eq!(climbable(block), tagged(block, "minecraft:climbable"));
+    }
+    assert!(climbable(Block::LADDER) && !climbable(Block::STONE));
+}

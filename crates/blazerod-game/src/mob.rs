@@ -18,6 +18,7 @@ mod path;
 mod walk;
 
 use std::ops::{Deref, DerefMut};
+use std::sync::LazyLock;
 
 use blazerod_data::synced::{COW_SOUND_VARIANT, COW_VARIANT, SyncedRegistry, TAGS};
 use blazerod_data::{Block, BlockState, EntityType, Fluid, SoundEvent};
@@ -283,9 +284,15 @@ fn tagged(block: Block, tag: &str) -> bool {
         .any(|(name, ids)| *name == tag && ids.contains(&block.id()))
 }
 
-/// The tag `climbable`.
+/// The tag `climbable`, found once among the tags: every creature asks for it at every tick.
 fn climbable(block: Block) -> bool {
-    tagged(block, "minecraft:climbable")
+    static IDS: LazyLock<Vec<u16>> = LazyLock::new(|| {
+        let every = 0..Block::REGISTRY.entries.len();
+        let blocks = every.filter_map(|at| Block::from_name(Block::REGISTRY.entries[at]));
+        let climbed = blocks.filter(|&block| tagged(block, "minecraft:climbable"));
+        climbed.map(Block::id).collect()
+    });
+    IDS.contains(&block.id())
 }
 
 /// `getFluidFallingAdjustedMovement`: the gravity in a fluid.
