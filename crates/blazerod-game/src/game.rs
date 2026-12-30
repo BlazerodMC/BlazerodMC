@@ -401,6 +401,8 @@ pub struct Game {
     saving_off: bool,
     /// What `defaultgamemode` set, for the server.
     default_mode_set: Option<GameType>,
+    /// `setworldspawn` has moved the world spawn since the server last asked.
+    world_spawn_moved: bool,
     /// The lists of players, which the server holds.
     access: Option<Box<dyn access::Access>>,
 }
@@ -750,6 +752,7 @@ impl Game {
             saves_asked: Vec::new(),
             saving_off: false,
             default_mode_set: None,
+            world_spawn_moved: false,
         }
     }
 
@@ -1150,6 +1153,12 @@ impl Game {
     /// Where the world begins, which `setworldspawn` changes.
     pub fn world_spawn(&self) -> &Spawn {
         &self.rules.spawn
+    }
+
+    /// The world spawn, if `setworldspawn` has moved it since the last call, which the server
+    /// gives to who arrives.
+    pub fn take_world_spawn(&mut self) -> Option<Spawn> {
+        std::mem::take(&mut self.world_spawn_moved).then(|| self.rules.spawn.clone())
     }
 
     fn send_spawn_position(spawn: &Spawn, playing: &mut Playing) {
