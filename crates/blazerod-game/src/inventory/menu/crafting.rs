@@ -40,8 +40,9 @@ pub(in crate::inventory) struct Grid {
 }
 
 /// The 2 × 2 grid of `InventoryMenu`, the 3 × 3 one of `CraftingMenu`, then the inputs of
-/// `StonecutterMenu`, `SmithingMenu`, `LoomMenu`, `GrindstoneMenu`, `AnvilMenu` and `EnchantmentMenu`, which has no result: its place is kept empty.
-pub(in crate::inventory) const GRIDS: [Grid; 8] = [
+/// `StonecutterMenu`, `SmithingMenu`, `LoomMenu`, `GrindstoneMenu`, `AnvilMenu`,
+/// `EnchantmentMenu` (which has no result: its place is kept empty) and `CartographyTableMenu`.
+pub(in crate::inventory) const GRIDS: [Grid; 9] = [
     Grid {
         result: SLOTS,
         cells: SLOTS + 1..SLOTS + 5,
@@ -82,6 +83,11 @@ pub(in crate::inventory) const GRIDS: [Grid; 8] = [
         cells: SLOTS + 32..SLOTS + 34,
         width: 2,
     },
+    Grid {
+        result: SLOTS + 34,
+        cells: SLOTS + 35..SLOTS + 37,
+        width: 2,
+    },
 ];
 const OWN: usize = 0;
 pub(super) const TABLE: usize = 1;
@@ -91,6 +97,7 @@ pub(super) const LOOM: usize = 4;
 pub(super) const GRIND: usize = 5;
 pub(super) const ANVIL: usize = 6;
 pub(super) const ENCHANT: usize = 7;
+pub(super) const CARTOGRAPHY: usize = 8;
 
 /// The grid whose result is shown by `slot`.
 pub(super) fn grid_of(slot: usize) -> Option<&'static Grid> {
@@ -116,6 +123,9 @@ impl Inventory {
         }
         if grid.result == GRIDS[ENCHANT].result {
             return self.refresh_offers();
+        }
+        if grid.result == GRIDS[CARTOGRAPHY].result {
+            return self.refresh_cartography();
         }
         let recipe = craft(grid.width, &self.slots[grid.cells.clone()]);
         let mut result = recipe.map(|recipe| {
@@ -181,6 +191,9 @@ impl Inventory {
         if grid.result == GRIDS[ANVIL].result {
             return self.forge();
         }
+        if grid.result == GRIDS[CARTOGRAPHY].result {
+            return self.chart();
+        }
         let cells = &self.slots[grid.cells.clone()];
         let left = craft(grid.width, cells).map(|recipe| recipe.remainders());
         for (slot, remainder) in grid.cells.clone().zip(left.unwrap_or_default()) {
@@ -214,9 +227,12 @@ impl Inventory {
         who: Clicker,
         dropped: &mut Vec<Stack>,
     ) {
-        while let Slot::Stack(result) = &self.slots[grid.result]
-            && self.may_pickup(grid.result, who)
+        while matches!(self.slots[grid.result], Slot::Stack(_)) && self.may_pickup(grid.result, who)
         {
+            self.draw_up_result(grid.result);
+            let Slot::Stack(result) = &self.slots[grid.result] else {
+                break;
+            };
             let result = result.clone();
             let item = result.kind.item;
             self.set(grid.result, None);

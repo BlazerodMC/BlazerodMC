@@ -63,6 +63,9 @@ pub enum Component {
     RepairCost(VarInt),
     EnchantmentGlintOverride(bool),
     StoredEnchantments(List<(VarInt, VarInt)>),
+    /// What is to be done to the map of a cartography table's result (`MapPostProcessing`):
+    /// transient, so no file has it.
+    MapPostProcessing(VarInt),
     /// The components described field by field.
     Data(DataComponentType, Value),
 }
@@ -81,6 +84,7 @@ impl Component {
             Self::RepairCost(_) => DataComponentType::REPAIR_COST,
             Self::EnchantmentGlintOverride(_) => DataComponentType::ENCHANTMENT_GLINT_OVERRIDE,
             Self::StoredEnchantments(_) => DataComponentType::STORED_ENCHANTMENTS,
+            Self::MapPostProcessing(_) => DataComponentType::MAP_POST_PROCESSING,
             Self::Data(kind, _) => *kind,
         }
     }
@@ -94,7 +98,8 @@ impl Encode for Component {
             Self::MaxStackSize(value)
             | Self::MaxDamage(value)
             | Self::Damage(value)
-            | Self::RepairCost(value) => value.encode(out),
+            | Self::RepairCost(value)
+            | Self::MapPostProcessing(value) => value.encode(out),
             Self::Unbreakable => Ok(()),
             Self::ItemModel(model) => model.encode(out),
             Self::Enchantments(levels) | Self::StoredEnchantments(levels) => levels.encode(out),
@@ -133,6 +138,7 @@ impl Component {
                 | Kind::REPAIR_COST
                 | Kind::ENCHANTMENT_GLINT_OVERRIDE
                 | Kind::STORED_ENCHANTMENTS
+                | Kind::MAP_POST_PROCESSING
         ) || schema::schema(kind).is_some()
     }
 
@@ -161,6 +167,9 @@ impl Component {
             }
             DataComponentType::STORED_ENCHANTMENTS => {
                 Self::StoredEnchantments(levels(reader, budget)?)
+            }
+            DataComponentType::MAP_POST_PROCESSING => {
+                Self::MapPostProcessing(Decode::decode(reader)?)
             }
             other => Self::Data(other, Value::decode(other, reader, budget)?),
         })
@@ -666,5 +675,13 @@ mod tests {
             let read = Component::from_nbt(DataComponentType::BUNDLE_CONTENTS, &tag).unwrap();
             assert_eq!(read == nested(depth), fits, "{depth}");
         }
+    }
+
+    /// What a cartography table has still to do to a map is in no file.
+    #[test]
+    fn the_step_of_a_map_being_made_is_not_written() {
+        let mut map = ItemStack::new(Item::from_name("minecraft:filled_map").unwrap(), 1);
+        map.added = vec![Component::MapPostProcessing(VarInt(1))];
+        assert_eq!(map.write_components(), Some(Compound::new()));
     }
 }
