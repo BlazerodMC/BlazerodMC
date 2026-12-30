@@ -30,7 +30,7 @@ BlazerodMC is a blazing fast Minecraft: Java Edition 26.4.1 server, written from
 | **Blocks** | Placing and breaking with drops, doors, buttons, crops, saplings which grow into trees, bamboo, kelp and vines, chorus, amethyst, leaves, ice and snow which form and melt, fire, water and lava, sponges, cauldrons, beds, levers, buttons, redstone wire, torches and lamps | Repeaters, comparators, observers, pistons, hoppers |
 | **Inventory** | Crafting, stonecutter, smithing, loom, grindstone, chests, barrels, furnaces, creative menu | Other workstations |
 | **Player** | Hunger, falls, drowning, fire, lava, cactus and powder snow, armor, death and respawn, experience, sleeping, effects of food, drinks and potions, hits between players with critical hits, sweeping, spears, maces and shields, bows whose arrows hurt | Crossbows, tridents, splash potions and brewing |
-| **Creatures** | Cows, made with `/summon`: they fall, sink, are hurt by falls, fire, lava, water, walls and the void, are hit and die with their drops and experience, and are saved. Items and experience orbs on the ground | Anything a cow does by itself, other animals, monsters, villagers |
+| **Creatures** | Cows, made with `/summon`: they fall, sink, are hurt by falls, fire, lava, water, walls and the void, are hit and die with their drops and experience, float in water, look at players and around them, and are saved. Items and experience orbs on the ground | Walking, other animals, monsters, villagers |
 
 The exact state, behaviour by behaviour, is in [`docs/PARITY.md`](docs/PARITY.md).
 
