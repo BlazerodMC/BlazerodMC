@@ -6,6 +6,7 @@ pub mod draw;
 mod tests;
 
 use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::Identifier;
 
 /// Pixels along a side.
 pub const SIDE: usize = 128;
@@ -53,7 +54,10 @@ pub struct MapData {
     markers: [Vec<Tag>; 2],
 }
 
-const MARKERS: [&str; 2] = ["banners", "frames"];
+/// The lists of markers of a file, each with the most it may hold. Vanilla refuses a banner
+/// past 256 markers, so writes no more than 257; it sets no limit to frames, and this one is
+/// ours: a frame for each of as many blocks on one map.
+const MARKERS: [(&str, usize); 2] = [("banners", 257), ("frames", 4096)];
 
 impl MapData {
     /// A blank map on the grid of its scale which holds the position `x`, `z`.
@@ -78,8 +82,9 @@ impl MapData {
         }
     }
 
-    /// The `data` tag of a map file; `None` if vanilla would not read it. The scale is brought
-    /// into its range and colours of another length are dropped, as vanilla does.
+    /// The `data` tag of a map file; `None` if a field is not of its type, the dimension is no
+    /// identifier, or a list of markers is longer than [`MARKERS`] allows. The scale is
+    /// brought into its range and colours of another length are dropped, as vanilla does.
     #[must_use]
     pub fn read(data: &Tag) -> Option<Self> {
         let Tag::Compound(data) = data else {
@@ -88,12 +93,7 @@ impl MapData {
         let Tag::String(dimension) = data.get("dimension")? else {
             return None;
         };
-        let dimension = dimension.to_string_lossy();
-        let dimension = if dimension.contains(':') {
-            dimension
-        } else {
-            format!("minecraft:{dimension}")
-        };
+        let dimension = Identifier::parse(&dimension.to_string_lossy()).ok()?;
         let number = |key: &str, default: i32| match data.get(key) {
             None => Some(default),
             Some(tag) => tag.as_int(),
@@ -112,16 +112,21 @@ impl MapData {
             }
         }
         let mut markers: [Vec<Tag>; 2] = Default::default();
-        for (list, key) in markers.iter_mut().zip(MARKERS) {
+        for (list, (key, most)) in markers.iter_mut().zip(MARKERS) {
             match data.get(key) {
                 None => {}
-                Some(Tag::List(saved)) => list.clone_from(saved),
+                Some(Tag::List(saved))
+                    if saved.len() <= most
+                        && saved.iter().all(|one| matches!(one, Tag::Compound(_))) =>
+                {
+                    list.clone_from(saved);
+                }
                 Some(_) => return None,
             }
         }
         let scale = (number("scale", 0)? as i8).clamp(0, MAX_SCALE as i8);
         Some(Self {
-            dimension,
+            dimension: dimension.as_str().to_owned(),
             center: [
                 data.get("xCenter")?.as_int()?,
                 data.get("zCenter")?.as_int()?,
@@ -152,7 +157,7 @@ impl MapData {
         ] {
             data.insert(key, Tag::Byte(flag.into()));
         }
-        for (list, key) in self.markers.iter().zip(MARKERS) {
+        for (list, (key, _)) in self.markers.iter().zip(MARKERS) {
             data.insert(key, Tag::List(list.clone()));
         }
         Tag::Compound(data)

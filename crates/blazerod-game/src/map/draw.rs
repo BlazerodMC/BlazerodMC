@@ -58,7 +58,7 @@ pub fn draw<'a>(
     let radius = side / blocks / if level.ceiling { 2 } else { 1 };
     let mut changed = None;
     let mut again = false;
-    for column in px.wrapping_sub(radius) + 1..px.saturating_add(radius) {
+    for column in px.saturating_sub(radius).saturating_add(1)..px.saturating_add(radius) {
         if column & (PHASES - 1) != (step as i32) & (PHASES - 1) && !again {
             continue;
         }
@@ -68,7 +68,7 @@ pub fn draw<'a>(
         }
         // The row above the first drawn only serves the shade of the first.
         let mut above = 0.0;
-        let first = py.wrapping_sub(radius).wrapping_sub(1).max(-1);
+        let first = py.saturating_sub(radius).saturating_sub(1).max(-1);
         for row in first..py.saturating_add(radius).min(side) {
             let [dx, dy] = [column - px, row - py];
             let away = dx * dx + dy * dy;
