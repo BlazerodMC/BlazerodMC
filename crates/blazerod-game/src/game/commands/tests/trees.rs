@@ -11,6 +11,10 @@
 //! identity, so that it changes at each start: they are written by name, and compared as a set
 //! (`by_name`).
 //!
+//! `execute.txt` holds the part of the command which is served: the lines of vanilla's for
+//! `run`, `if` and `unless` on blocks and entities, `as`, `at` and `positioned` without `over`,
+//! and a `help` line cut to the same.
+//!
 //! One difference is written into them: the targets of `ban-ip` and `pardon-ip` can hold an
 //! IPv6 address here (`docs/ARCHITECTURE.md`).
 

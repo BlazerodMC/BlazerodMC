@@ -673,6 +673,28 @@ packet! {
 }
 
 packet! {
+    /// `ClientboundExplodePacket`.
+    pub struct Explode {
+        pub center: Vec3,
+        pub radius: f32,
+        pub block_count: i32,
+        pub particle: Option<Particle>,
+        pub sound: Option<SoundHolder>,
+        pub block_particles: List<BlockParticle>,
+    }
+}
+
+packet! {
+    /// One of the particles thrown up where the blocks were, drawn as often as its weight.
+    pub struct BlockParticle {
+        pub particle: Particle,
+        pub scaling: f32,
+        pub speed: f32,
+        pub weight: VarInt,
+    }
+}
+
+packet! {
     /// `ClientboundHurtAnimationPacket`: the direction a hit comes from, in degrees from where
     /// the player hurt looks.
     pub struct HurtAnimation {

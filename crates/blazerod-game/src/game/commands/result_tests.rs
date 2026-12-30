@@ -107,6 +107,7 @@ const SAID: &[(&str, Option<i32>)] = &[
     ("list", Some(2)),
     ("list uuids", Some(2)),
     ("say hi", Some(1)),
+    ("execute as @a run say hi", Some(1)),
     ("me waves", Some(1)),
     ("msg @a hi", Some(2)),
     ("tell @a hi", Some(2)),
@@ -218,6 +219,8 @@ const SET: &[(&str, Option<i32>)] = &[
 ];
 
 const LISTS: &[(&str, Option<i32>)] = &[
+    // Nothing to show is no failure.
+    ("banlist", Some(0)),
     ("whitelist add ab", Some(1)),
     ("whitelist add abc", Some(1)),
     ("whitelist list", Some(2)),
@@ -356,6 +359,10 @@ const VANILLA: &[(&str, &str)] = &[
         "EffectCommands: how many effects given or removed",
     ),
     ("enchant", "EnchantCommand: how many were enchanted"),
+    (
+        "execute",
+        "ExecuteCommand: what the command it runs returns",
+    ),
     (
         "experience",
         "ExperienceCommand: how many players, or what was asked about",

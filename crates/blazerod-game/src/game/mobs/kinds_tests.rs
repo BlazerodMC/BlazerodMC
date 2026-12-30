@@ -46,6 +46,9 @@ static MONSTER: Species = Species {
     goals: &[],
 };
 
+/// An idle voice this far from due is not heard in the length of a test.
+const QUIET: i32 = -10_000;
+
 /// A game with a loaded player, and `species` standing `up` blocks above the ground, `ahead`
 /// blocks south of them.
 fn facing(species: &'static Species, up: f64, ahead: f64) -> (Game, i32, i32) {
@@ -60,6 +63,8 @@ fn facing(species: &'static Species, up: f64, ahead: f64) -> (Game, i32, i32) {
     let [x, y, z] = game.players[&player].player.position;
     let mut mob = game.new_mob(species, [x, y + up, z + ahead]);
     mob.no_ai = up == 0.0;
+    // It says nothing of its own meanwhile: what is heard is what was done to it.
+    mob.ambient_time = QUIET;
     let id = mob.id;
     game.add_entity(Entity::from(mob));
     game.take_out(player);
