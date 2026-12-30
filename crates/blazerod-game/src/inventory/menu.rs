@@ -15,11 +15,14 @@ use super::{Inventory, MAIN_SLOTS, OFFHAND, SLOTS, Slot, Stack};
 
 mod container;
 mod crafting;
+mod loom;
 mod smithing;
 mod stonecutter;
 pub(crate) use crafting::BUILD_BUDGET;
 use crafting::grid_of;
 pub(super) use crafting::{GRIDS, Transmuted};
+#[cfg(test)]
+pub(crate) use loom::NAMES_READ;
 pub(super) use smithing::Smithed;
 pub(crate) use smithing::property_sets;
 pub(crate) use stonecutter::{Bench, recipes_sent};
@@ -315,6 +318,8 @@ impl Inventory {
             stonecutter::index(menu)
         } else if let Some(Bench::Smithing { .. }) = self.bench {
             smithing::index(menu)
+        } else if let Some(Bench::Loom(_)) = self.bench {
+            loom::index(menu)
         } else if self.bench.is_some() {
             table_index(menu)
         } else {
@@ -405,7 +410,12 @@ impl Inventory {
             }
             _ => true,
         };
-        !self.fixed(slot) && grid_of(slot).is_none() && fits && furnace && smithed
+        let input = slot.checked_sub(GRIDS[crafting::LOOM].cells.start);
+        let woven = match input {
+            Some(place @ 0..loom::RESULT) if slot < ALL => loom::takes(place, stack),
+            _ => true,
+        };
+        !self.fixed(slot) && grid_of(slot).is_none() && fits && furnace && smithed && woven
     }
 
     fn may_pickup(&self, slot: usize, who: Clicker) -> bool {
@@ -609,6 +619,13 @@ impl Inventory {
                 _ if self.wants_input(moving.kind.item) => 0..smithing::RESULT,
                 smithing::STORAGE..smithing::HOTBAR => smithing::HOTBAR..smithing::SLOTS,
                 _ => smithing::STORAGE..smithing::HOTBAR,
+            },
+            // `LoomMenu.quickMoveStack`: each input has what it takes, and nothing else.
+            _ if let Some(Bench::Loom(_)) = self.bench => match menu {
+                0..loom::STORAGE => loom::STORAGE..loom::SLOTS,
+                _ if let Some(place) = self.loom_input(&moving) => place..place + 1,
+                loom::STORAGE..loom::HOTBAR => loom::HOTBAR..loom::SLOTS,
+                _ => loom::STORAGE..loom::HOTBAR,
             },
             _ if table && menu >= TABLE_STORAGE => 1..TABLE_STORAGE,
             _ if table => TABLE_STORAGE..MENU_SLOTS,

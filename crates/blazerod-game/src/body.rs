@@ -1,5 +1,5 @@
-//! The box of an entity which is not alive, and how `Entity.move` takes it through the blocks:
-//! items and experience orbs.
+//! The box of an entity and how `Entity.move` takes it through the blocks: items, experience
+//! orbs and creatures.
 
 use blazerod_data::synced::TAGS;
 use blazerod_data::{Block, BlockState};
@@ -25,7 +25,12 @@ pub struct Body {
     on_ground_no_blocks: bool,
     /// Bounced: the announcement interval starts over (`syncPosition`).
     pub(crate) sync_position: bool,
+    /// A `LivingEntity`: it steps up and bounces with the whole restitution of a block.
+    living: bool,
 }
+
+/// `maxUpStep` of a creature (`STEP_HEIGHT`).
+const STEP: f32 = 0.6;
 
 impl Body {
     pub(crate) fn new(width: f64, height: f64, position: [f64; 3], velocity: [f64; 3]) -> Self {
@@ -41,7 +46,22 @@ impl Body {
             supporting: None,
             on_ground_no_blocks: false,
             sync_position: false,
+            living: false,
         }
+    }
+
+    /// The body of a creature.
+    pub(crate) fn alive(width: f64, height: f64, position: [f64; 3], velocity: [f64; 3]) -> Self {
+        let body = Self::new(width, height, position, velocity);
+        Self {
+            living: true,
+            ..body
+        }
+    }
+
+    pub(crate) fn resize(&mut self, width: f64, height: f64) {
+        self.half_width = width / 2.0;
+        self.height = height;
     }
 
     #[must_use]
@@ -114,7 +134,9 @@ impl Body {
             return wanted[1];
         }
         let mover = self.mover();
-        let out = collider.movement(world, mover, self.bounds(), wanted, self.on_ground, 0.0);
+        let step = if self.living { STEP } else { 0.0 };
+        let bounds = self.bounds();
+        let out = collider.movement(world, mover, bounds, wanted, self.on_ground, step);
         if out.applies {
             self.position = [0, 1, 2].map(|a| self.position[a] + out.movement[a]);
         }
@@ -156,7 +178,8 @@ impl Body {
         self.on_ground_no_blocks = found.is_none();
     }
 
-    /// `restituteMovementAfterCollisions`: what is not alive only bounces off what is below it.
+    /// `restituteMovementAfterCollisions`: with no bounciness of its own, an entity only bounces
+    /// off what is below it.
     fn bounce(&mut self, effect: BlockState, [x, z]: [bool; 2], covered: f64, gravity: f64) {
         let [vx, vy, vz] = self.velocity;
         if x {
@@ -170,7 +193,8 @@ impl Body {
         }
         let below = self.on_ground;
         let restitution = if below && -vy > gravity && !suppresses_bounce(effect.block()) {
-            f64::from(effect.block().bounce_restitution() * 0.8)
+            let factor = if self.living { 1.0 } else { 0.8 };
+            f64::from(effect.block().bounce_restitution() * factor)
         } else {
             0.0
         };

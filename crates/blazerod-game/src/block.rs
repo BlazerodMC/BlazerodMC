@@ -24,6 +24,7 @@ mod family;
 mod fire;
 mod growing;
 mod random;
+pub(crate) mod redstone;
 mod speleothem;
 #[cfg(test)]
 mod tests;

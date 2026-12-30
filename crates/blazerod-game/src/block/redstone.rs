@@ -1,0 +1,143 @@
+//! Signals (`SignalGetter`), and what the blocks of redstone do with them.
+//!
+//! A `towards` is the side of the reader where the block read is, as vanilla passes it: a lever
+//! standing on a block is read from that block with `Up`. A chunk which is not loaded gives no
+//! signal, where vanilla loads it. The sources so far: levers, buttons and blocks of redstone.
+
+use blazerod_data::{BlockState, properties};
+use blazerod_world::ticks::NORMAL_PRIORITY;
+
+use super::Direction;
+use super::used::Used;
+use crate::collision::BlockView;
+use crate::loaded_chunks::LoadedChunks;
+use crate::world_change::UPDATE_CLIENTS;
+
+/// The strongest signal.
+pub(crate) const MAX_SIGNAL: u8 = 15;
+/// The game ticks a lamp stays lit once nothing powers it.
+const LAMP_DELAY: i32 = 4;
+
+/// Whether `state` is a lever or a button, and which side of it its support is not on
+/// (`getConnectedDirection`).
+fn switch_front(state: BlockState) -> Option<Direction> {
+    if !matches!(state.block().interaction(), "LeverBlock" | "ButtonBlock") {
+        return None;
+    }
+    Some(match state.get(properties::FACE)? {
+        properties::Face::Floor => Direction::Up,
+        properties::Face::Ceiling => Direction::Down,
+        properties::Face::Wall => Direction::of(state.get(properties::FACING)?),
+    })
+}
+
+fn is_on_switch(state: BlockState) -> bool {
+    switch_front(state).is_some() && state.get(properties::POWERED) == Some(true)
+}
+
+/// `getSignal` of the block itself: what it gives to all around.
+fn own_signal(state: BlockState) -> u8 {
+    let gives = state.block().class() == "PoweredBlock" || is_on_switch(state);
+    if gives { MAX_SIGNAL } else { 0 }
+}
+
+/// `getDirectSignal`: what the block gives to the one it powers through (strong power).
+fn direct_signal(state: BlockState, towards: Direction) -> u8 {
+    let gives = is_on_switch(state) && switch_front(state) == Some(towards);
+    if gives { MAX_SIGNAL } else { 0 }
+}
+
+fn state_at(view: &impl BlockView, [x, y, z]: [i32; 3]) -> Option<BlockState> {
+    view.block_state(x, y, z)
+}
+
+/// `getDirectSignalTo`: the strong power the block at `pos` gets.
+fn direct_signal_to(view: &impl BlockView, pos: [i32; 3]) -> u8 {
+    let given = |towards: Direction| {
+        let state = state_at(view, towards.from(pos));
+        state.map_or(0, |state| direct_signal(state, towards))
+    };
+    Direction::ALL.into_iter().map(given).max().unwrap_or(0)
+}
+
+/// `getSignal`: what the block at `pos` gives, a conductor giving on the strong power it gets.
+fn signal(view: &impl BlockView, pos: [i32; 3]) -> u8 {
+    let Some(state) = state_at(view, pos) else {
+        return 0;
+    };
+    let own = own_signal(state);
+    match state.redstone_conductor() {
+        true => own.max(direct_signal_to(view, pos)),
+        false => own,
+    }
+}
+
+/// `hasNeighborSignal`.
+pub(crate) fn has_neighbor_signal(view: &impl BlockView, pos: [i32; 3]) -> bool {
+    Direction::ALL
+        .into_iter()
+        .any(|towards| signal(view, towards.from(pos)) > 0)
+}
+
+impl LoadedChunks {
+    /// `neighborChanged` of the block `state` at `pos`, for what listens to redstone.
+    pub(crate) fn signal_changed(&mut self, pos: [i32; 3], state: BlockState) {
+        if state.block().class() == "RedstoneLampBlock" {
+            self.lamp_changed(pos, state);
+        }
+    }
+
+    /// Lights at once, goes out after a while (`RedstoneLampBlock`).
+    fn lamp_changed(&mut self, pos: [i32; 3], state: BlockState) {
+        let Some(lit) = state.get(properties::LIT) else {
+            return;
+        };
+        if lit == has_neighbor_signal(self, pos) {
+            return;
+        }
+        if lit {
+            self.schedule_tick(pos, state.block(), LAMP_DELAY, NORMAL_PRIORITY);
+        } else if let Some(on) = state.set(properties::LIT, true) {
+            self.change_block(pos, on, UPDATE_CLIENTS);
+        }
+    }
+
+    /// What a lever or a button does around it once `state` is written at `pos`
+    /// (`updateNeighbours`): its neighbours, then those of the block it is on.
+    pub(crate) fn switch_changed(&mut self, pos: [i32; 3], state: BlockState) {
+        if let Some(front) = switch_front(state) {
+            self.update_neighbors(pos);
+            self.update_neighbors(front.opposite().from(pos));
+        }
+    }
+
+    /// What a hand which did `used` at `pos` has written, and what follows.
+    pub(crate) fn write_used(&mut self, pos: [i32; 3], used: &Used) {
+        self.change_block(pos, used.state, used.flags);
+        self.switch_changed(pos, used.state);
+        // A button asks to come back up.
+        if let Some(ticks) = used.press_ticks {
+            self.schedule_tick(pos, used.state.block(), ticks.into(), NORMAL_PRIORITY);
+        }
+    }
+
+    /// `affectNeighborsAfterRemoval` of the block `old` which gave way to another at `pos`.
+    pub(crate) fn signal_removed(&mut self, pos: [i32; 3], old: BlockState) {
+        if is_on_switch(old) {
+            self.switch_changed(pos, old);
+        }
+    }
+}
+
+/// What the tick of the lamp `state` at `pos` writes, `None` if it stays as it is.
+pub(super) fn lamp_tick(
+    view: &impl BlockView,
+    pos: [i32; 3],
+    state: BlockState,
+) -> Option<BlockState> {
+    let off = state.set(properties::LIT, false)?;
+    (state.get(properties::LIT)? && !has_neighbor_signal(view, pos)).then_some(off)
+}
+
+#[cfg(test)]
+mod tests;

@@ -136,6 +136,24 @@ fn what_was_drawn_is_written_with_the_chunk() {
     assert_eq!(game.take_random_sequences(), None);
 }
 
+/// Drawn alone, with nothing else to say that the chunk changed: an opened chest also
+/// schedules a tick, which would have it written all the same.
+#[test]
+fn a_chunk_whose_loot_was_drawn_is_to_be_written() {
+    let (mut game, id) = survival(Block::CHEST, &[]);
+    give_table(&mut game, AT, PYRAMID, SEED);
+    game.chunks.take_written();
+    game.chunks.applied(u64::MAX);
+    for chunk in game.chunks.take_changed(Instant::now()) {
+        chunk.mark_saved();
+    }
+    let [x, y, z] = AT;
+    game.unpack_loot(BlockPos { x, y, z }, Some(id));
+    let due = game.chunks.take_changed(Instant::now());
+    let chunk = ChunkPos { x: 0, z: 0 };
+    assert!(due.iter().any(|c| c.chunk.pos() == chunk && c.is_unsaved()));
+}
+
 #[test]
 fn a_spectator_does_not_draw_the_loot() {
     let (mut game, id) = player(GameType::Spectator, Block::CHEST, &[]);

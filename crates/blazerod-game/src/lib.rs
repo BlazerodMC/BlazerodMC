@@ -34,6 +34,7 @@ pub mod loaded_chunks;
 mod logged;
 pub mod loot;
 pub mod mirror;
+pub mod mob;
 pub mod player;
 pub mod player_chunks;
 mod raycast;

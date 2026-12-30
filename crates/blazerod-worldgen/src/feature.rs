@@ -9,6 +9,7 @@
 //! places others holds them as [`Nested`] ones.
 
 mod bamboo;
+mod coral;
 mod decorate;
 mod disk;
 mod freeze;
@@ -147,6 +148,7 @@ pub enum Kind {
     /// One of the features which place other ones.
     RootSystem(Box<roots::RootSystem>),
     VegetationPatch(Box<patch::VegetationPatch>),
+    Coral(coral::Coral),
     Selector(select::Selector),
     /// A kind of vanilla which is not written: nothing.
     Unwritten(&'static str),
@@ -176,6 +178,7 @@ impl Kind {
             Self::FallenTree(tree) => tree.place(region, random, origin),
             Self::RootSystem(roots) => roots.place(region, random, origin),
             Self::VegetationPatch(patch) => patch.place(region, random, origin),
+            Self::Coral(coral) => coral.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
             Self::Unwritten(_) => false,
         }
@@ -205,6 +208,7 @@ impl Kind {
             Self::FallenTree(tree) => tree.cost(),
             Self::RootSystem(roots) => roots.cost(),
             Self::VegetationPatch(patch) => patch.cost(),
+            Self::Coral(coral) => coral.cost(),
             Self::Selector(selector) => selector.cost(),
             Self::NoOp | Self::Unwritten(_) => 0,
         }
@@ -216,6 +220,7 @@ impl Kind {
             Self::FallenTree(tree) => tree.depth(),
             Self::RootSystem(roots) => roots.depth(),
             Self::VegetationPatch(patch) => patch.depth(),
+            Self::Coral(coral) => coral.depth(),
             Self::Selector(selector) => selector.depth(),
             _ => 0,
         }
@@ -256,8 +261,15 @@ impl Kind {
                 Some(roots) => Self::RootSystem(Box::new(roots)),
                 None => Self::Unwritten("minecraft:root_system"),
             },
-            "minecraft:vegetation_patch" => {
-                Self::VegetationPatch(Box::new(patch::VegetationPatch::from_json(json, loader)?))
+            name @ ("minecraft:vegetation_patch" | "minecraft:waterlogged_vegetation_patch") => {
+                let pool = name == "minecraft:waterlogged_vegetation_patch";
+                Self::VegetationPatch(Box::new(patch::VegetationPatch::from_json(
+                    json, loader, pool,
+                )?))
+            }
+            name @ ("minecraft:coral_claw" | "minecraft:coral_tree") => {
+                let claw = name == "minecraft:coral_claw";
+                Self::Coral(coral::Coral::from_json(json, loader, claw)?)
             }
             "minecraft:lake" => Self::Lake(Box::new(lake::Lake::from_json(json, loader)?)),
             "minecraft:spring_feature" => {
@@ -273,6 +285,14 @@ impl Kind {
             }
             name => Self::Unwritten(name),
         })
+    }
+}
+
+/// `Util.shuffle`.
+fn shuffle<T>(list: &mut [T], random: &mut impl RandomSource) {
+    for i in (2..=list.len()).rev() {
+        let other = random.next_int_bounded(i32::try_from(i).unwrap_or(i32::MAX)) as usize;
+        list.swap(i - 1, other);
     }
 }
 
@@ -583,10 +603,13 @@ impl Loader<'_> {
                 return invalid("placement may take too long");
             }
         }
-        if positions.saturating_mul(cost) > MAX_FEATURE_WORK {
+        // A call takes time even where the feature looks at nothing: features which
+        // place each other would otherwise multiply their calls for free.
+        let placed = positions.saturating_mul(cost.saturating_add(1));
+        if placed > MAX_FEATURE_WORK {
             return invalid("the feature may take too long");
         }
-        Ok(work.saturating_add(positions.saturating_mul(cost)))
+        Ok(work.saturating_add(placed))
     }
 
     /// The features of each step of a biome, as written.
