@@ -158,10 +158,11 @@ impl Tracked {
             mirror,
             section: section(now.position),
             changed_section: false,
-            // The value set on a new orb, thrown item or fallen block marks it: the first
-            // announcement sends it again.
+            // The value set on a new orb, thrown item, trident or fallen block marks it: the
+            // first announcement sends it again.
             unsent: matches!(entity, Entity::Orb(orb) if orb.value != 0)
                 || matches!(entity, Entity::Thrown(_))
+                || matches!(entity, Entity::Arrow(arrow) if arrow.kind == EntityType::TRIDENT)
                 || matches!(entity, Entity::Falling(block) if block.start != [0; 3]),
             data,
             viewers: Vec::new(),
@@ -216,6 +217,8 @@ impl Tracked {
                 self.unsent.then(|| self.data.clone())
             }
             Entity::Mob(mob) => mob.dirty.then(|| mobs::changes(mob, &self.data)),
+            // What a new trident was made with is marked too, and sent again.
+            Entity::Arrow(arrow) if self.unsent => Some(arrows::data(arrow)),
             Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
             Entity::Cloud(cloud) => cloud.dirty.then(|| cloud::changes(cloud, &self.data)),
             Entity::Tnt(entity) => entity.dirty.then(|| tnt::data(entity)),
@@ -471,6 +474,7 @@ impl Game {
             }
         }
 
+        self.mob_habits();
         let followers = self.followers();
         let targets = self.targets();
         let (game_time, darken) = (self.time, self.sky_darken());

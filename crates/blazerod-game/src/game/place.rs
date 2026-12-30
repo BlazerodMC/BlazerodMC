@@ -16,8 +16,9 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
 use super::signs::Clicked;
-use super::{Game, Playing, SHIFT, encoded, posture, system_overlay};
+use super::{Game, Playing, SHIFT, encoded, system_overlay};
 use crate::block::{self, Direction, Use};
+use crate::block_entity;
 use crate::collision::{BlockView, Bounds};
 use crate::container;
 use crate::inventory::{Inventory, OFFHAND, Slot};
@@ -355,10 +356,7 @@ impl Game {
             .values()
             // A removed body is in nobody's way.
             .filter(|other| other.player.game_mode != GameType::Spectator && !other.death.buried)
-            .map(|other| {
-                let height = posture::size(other.body.pose).0;
-                Bounds::player(other.player.position, height)
-            })
+            .map(|other| other.size().bounds(other.player.position))
             .collect();
         let face = match click.face {
             Face::Down => Direction::Down,
@@ -384,7 +382,7 @@ impl Game {
             return false;
         };
         // A block entity keeps the components of its stack (`applyComponentsFromItemStack`): only
-        // the containers take them, placing any other would lose them.
+        // the containers and the banners take them, placing any other would lose them.
         let mut fields = None;
         if patched && placed.state.block_entity() {
             let components = match held.kind.raw.get("components") {
@@ -392,8 +390,10 @@ impl Game {
                 _ => None,
             };
             let block = placed.state.block();
-            let container = container::kind(block).and(components);
-            let taken = container.and_then(|found| container::from_components(block, found));
+            let taken = components.and_then(|found| match container::kind(block) {
+                Some(_) => container::from_components(block, found),
+                None => block_entity::from_components(block_entity::kind(block)?, found),
+            });
             let Some(taken) = taken else {
                 return false;
             };
@@ -555,10 +555,12 @@ impl Game {
 }
 
 #[cfg(test)]
+mod banner_tests;
+#[cfg(test)]
 mod block_entity_tests;
 #[cfg(test)]
 mod every_block;
 #[cfg(test)]
 mod small_tests;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

@@ -35,9 +35,9 @@ mod invalid;
 pub(crate) use attributes::WALKED;
 pub(crate) use attributes::{
     ATTRIBUTES, COUNT as ATTRIBUTE_COUNT, MOST_SENT, OPERATIONS, Range, Synced, attribute,
-    entry as attribute_entry, every_entry, index_of, set_base, set_modifier,
+    attribute_with, entry as attribute_entry, every_entry, index_of, set_base, set_modifier,
 };
-use attributes::{MAX_ABSORPTION, MAX_HEALTH, SAFE_FALL_DISTANCE};
+use attributes::{MAX_ABSORPTION, MAX_HEALTH, SAFE_FALL_DISTANCE, SCALE};
 pub(crate) use attributes::{effect_modifiers, player_range};
 pub(crate) use equipped::{EQUIPMENT, FEET_SLOT, HEAD_SLOT};
 
@@ -147,6 +147,8 @@ pub struct Player {
     /// Hearts which go before the health (`AbsorptionAmount`).
     pub absorption: f32,
     pub safe_fall_distance: f64,
+    /// `Attributes.SCALE`, kept beside the attributes like the ones around it.
+    pub scale: f32,
     /// `remainingFireTicks`: burning above 0, the immunity left below.
     pub fire_ticks: i32,
     /// `airSupply`: the breaths left under water.
@@ -360,6 +362,7 @@ impl Player {
             sleep_timer: int("SleepTimer", 0) as i16,
             max_health,
             safe_fall_distance: attribute("minecraft:safe_fall_distance", SAFE_FALL_DISTANCE),
+            scale: attribute("minecraft:scale", SCALE) as f32,
             fall_damage_multiplier: attribute(
                 "minecraft:fall_damage_multiplier",
                 FALL_DAMAGE_MULTIPLIER,
@@ -399,6 +402,7 @@ impl Player {
         self.max_absorption = of("minecraft:max_absorption", MAX_ABSORPTION) as f32;
         self.absorption = 0.0;
         self.safe_fall_distance = of("minecraft:safe_fall_distance", SAFE_FALL_DISTANCE);
+        self.scale = of("minecraft:scale", SCALE) as f32;
         self.fall_damage_multiplier =
             of("minecraft:fall_damage_multiplier", FALL_DAMAGE_MULTIPLIER);
         self.oxygen_bonus = of("minecraft:oxygen_bonus", OXYGEN_BONUS);

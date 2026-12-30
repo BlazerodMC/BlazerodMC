@@ -371,6 +371,14 @@ impl Solid {
         self.corner.map(|c| c as i32)
     }
 
+    /// Its boxes, in the world.
+    pub(super) fn world_boxes(&self) -> impl Iterator<Item = Bounds> {
+        self.boxes.iter().map(|shape| Bounds {
+            min: [0, 1, 2].map(|a| self.world(a, shape[a])),
+            max: [0, 1, 2].map(|a| self.world(a, shape[a + 3])),
+        })
+    }
+
     pub(super) fn planes(&self, axis: usize) -> &'static [f64] {
         self.planes[axis]
     }

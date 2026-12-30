@@ -485,13 +485,15 @@ impl LoadedChunks {
         if new == current {
             return;
         }
+        if new.air() {
+            self.destroy(update.pos, current);
+        }
         let random = self
             .shape_random
             .get_or_insert_with(|| LegacyRandom::new(0));
         let new = aged_head(current, new, random);
         // `updateOrDestroy`.
         let (new, flags) = if new.air() {
-            self.destroyed.push((update.pos, current));
             (left_by(current), UPDATE_ALL)
         } else {
             (new, update.flags & !UPDATE_SUPPRESS_DROPS)
@@ -526,6 +528,10 @@ impl LoadedChunks {
             "RedstoneTorchBlock" | "RedstoneWallTorchBlock"
         ) {
             self.torch_tick(scheduled.pos, state);
+            return None;
+        }
+        if matches!(state.block(), Block::WATER | Block::BUBBLE_COLUMN) {
+            self.update_bubble_column(scheduled.pos);
             return None;
         }
         if state.block().class() == "DetectorRailBlock" {

@@ -6,7 +6,7 @@ use blazerod_worldgen::mth;
 use blazerod_worldgen::random::RandomSource;
 
 use super::goals::Seen;
-use super::{Mob, path};
+use super::{Category, Mob, path};
 use crate::block::{is_water_at, light_now};
 use crate::body::{cell, state_at};
 use crate::collision::{BlockView, Bounds, Collider, Mover};
@@ -109,13 +109,16 @@ impl Mob {
             if kind != path::Kind::Rail && kind.malus() != 0.0 {
                 continue;
             }
-            // `Animal.getWalkTargetValue`: grass, then light.
+            // `getWalkTargetValue`: an animal likes grass, then light; a monster the dark.
             let [x, y, z] = at;
-            let worth = if state_at(seen.world, [x, y - 1, z]).block() == Block::GRASS_BLOCK {
+            let light = f32::from(light_now(seen.world, at, self.darken)) / 15.0;
+            let light = light / (4.0 - 3.0 * light) - 0.5;
+            let worth = if self.species.category == Category::Monster {
+                -light
+            } else if state_at(seen.world, [x, y - 1, z]).block() == Block::GRASS_BLOCK {
                 10.0
             } else {
-                let light = f32::from(light_now(seen.world, at, self.darken)) / 15.0;
-                light / (4.0 - 3.0 * light) - 0.5
+                light
             };
             if worth > most {
                 most = worth;
@@ -155,7 +158,7 @@ impl Mob {
             return;
         }
         self.walk.target = Some(target);
-        let [width, height, _] = self.species.size[usize::from(self.baby())];
+        let [width, height, _] = self.dimensions();
         let size = [(width / 2.0).into(), height.into()];
         let afloat = seen.fluids.0 > 0.0;
         let start = path::start(world, min_y, size, self.position, self.on_ground, afloat);
@@ -223,7 +226,7 @@ impl Mob {
     /// `followThePath`, then `doStuckDetection`.
     fn follow(&mut self, world: &impl BlockView, at: [f64; 3], node: [i32; 3]) {
         let [x, y, z] = self.position;
-        let [width, height, _] = self.species.size[usize::from(self.baby())];
+        let [width, height, _] = self.dimensions();
         // `maxDistanceToWaypoint`.
         let near = f64::from(if width > 0.75 {
             width / 2.0
