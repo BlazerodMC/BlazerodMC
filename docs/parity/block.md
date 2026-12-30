@@ -81,7 +81,7 @@
 | BLK-0077 | Block `DragonEggBlock`: dragon_egg | world/level/block/DragonEggBlock.java | #58 | todo | | |
 | BLK-0078 | Block `DriedGhastBlock`: dried_ghast | world/level/block/DriedGhastBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0079 | Block `DropExperienceBlock`: gold_ore, deepslate_gold_ore, iron_ore, deepslate_iron_ore, coal_ore, deepslate_coal_ore (+10) | world/level/block/DropExperienceBlock.java | #58 | todo | | |
-| BLK-0080 | Block `DropperBlock`: dropper | world/level/block/DropperBlock.java | #58 | todo | | |
+| BLK-0080 | Block `DropperBlock`: dropper | world/level/block/DropperBlock.java | #58 | done | #908 | game::droppers::tests::what_is_thrown_goes_out_of_each_face_as_vanillas_does |
 | BLK-0081 | Block `DryVegetationBlock`: dead_bush | world/level/block/DryVegetationBlock.java | #58 | done | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0082 | Block `EnchantingTableBlock`: enchanting_table | world/level/block/EnchantingTableBlock.java | #58 | todo | | |
 | BLK-0083 | Block `EndGatewayBlock`: end_gateway | world/level/block/EndGatewayBlock.java | #58 | todo | | |
@@ -294,7 +294,7 @@
 | BLK-0290 | Block entity `daylight_detector` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0291 | Block entity `decorated_pot` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0292 | Block entity `dispenser` | reports/registries.json (block_entity_type) | #182 | todo | | |
-| BLK-0293 | Block entity `dropper` | reports/registries.json (block_entity_type) | #183 | todo | | |
+| BLK-0293 | Block entity `dropper` | reports/registries.json (block_entity_type) | #183 | done | #908 | game::droppers::tests::a_dropper_is_saved_and_compared_as_a_container |
 | BLK-0294 | Block entity `enchanting_table` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0295 | Block entity `end_gateway` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0296 | Block entity `end_portal` | reports/registries.json (block_entity_type) | #183 | todo | | |
