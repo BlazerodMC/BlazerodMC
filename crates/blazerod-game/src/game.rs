@@ -113,6 +113,7 @@ mod saplings;
 mod signs;
 mod sleeping;
 mod sound_blocks;
+mod spawn_eggs;
 mod spawning;
 mod thrown;
 mod traversal;
@@ -1411,6 +1412,7 @@ impl Game {
         let changed_hat = hat(playing) != before;
         let click = playing.predictions.click.take();
         let bucket = playing.predictions.bucket.take();
+        let egg = playing.predictions.egg.take();
         self.swing_accepted(id);
         self.eat_at_once(id);
         self.loose_arrow(id);
@@ -1423,6 +1425,9 @@ impl Game {
             if let Some(playing) = self.players.get_mut(&id) {
                 playing.charge_builds(built, &mut self.load);
             }
+        }
+        if let Some(offhand) = egg {
+            self.use_egg(id, offhand);
         }
         self.spawn_tosses(id);
         self.play_equip_sounds(id);
