@@ -153,7 +153,7 @@
 | BLK-0149 | Block `NetherrackBlock`: netherrack | world/level/block/NetherrackBlock.java | #61 | todo | | |
 | BLK-0150 | Block `NoteBlock`: note_block | world/level/block/NoteBlock.java | #61 | todo | | |
 | BLK-0151 | Block `NyliumBlock`: warped_nylium, crimson_nylium | world/level/block/NyliumBlock.java | #61 | todo | | |
-| BLK-0152 | Block `ObserverBlock`: observer | world/level/block/ObserverBlock.java | #61 | todo | | |
+| BLK-0152 | Block `ObserverBlock`: observer | world/level/block/ObserverBlock.java | #61 | done |  | block::redstone::tests::circuits_as_in_vanilla |
 | BLK-0153 | Block `PathBlock`: dirt_path | world/level/block/PathBlock.java | #61 | wip | #556 | a_covered_dirt_path_turns_to_dirt, whole_flows_are_vanillas_step_by_step |
 | BLK-0154 | Block `PiglinWallSkullBlock`: piglin_wall_head | world/level/block/PiglinWallSkullBlock.java | #61 | todo | | |
 | BLK-0155 | Block `PitcherCropBlock`: pitcher_crop | world/level/block/PitcherCropBlock.java | #61 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does |

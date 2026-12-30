@@ -54,7 +54,7 @@
 | RED-0050 | Comparator: comparison and subtraction modes | world/level/block/ComparatorBlock.java calculateOutputSignal | #188 | done | #841 | block::redstone::tests::comparators::what_comes_from_the_side_is_compared_or_taken_away |
 | RED-0051 | Comparator: analog signal reading through a block and item frames | world/level/block/ComparatorBlock.java getInputSignal | #188 | wip | #841 | block::redstone::tests::comparators::a_block_behind_or_behind_a_conductor_shows_how_full_it_is |
 | RED-0052 | Torch: 2-tick delay, burnout after 8 toggles in 60 ticks, recovery after 160 | world/level/block/RedstoneTorchBlock.java tick | #189 | done | #803 | block::redstone::tests::a_torch_remembers_its_toggles_for_sixty_ticks, block::redstone::tests::circuits_as_in_vanilla |
-| RED-0053 | Observer: 2-tick pulse on shape change | world/level/block/ObserverBlock.java tick | #189 | todo | | |
+| RED-0053 | Observer: 2-tick pulse on shape change | world/level/block/ObserverBlock.java tick | #189 | done |  | block::redstone::tests::an_observer_pulses_for_two_ticks_two_ticks_after_what_it_watches_changes |
 | RED-0054 | Lamp: delayed turning off | world/level/block/RedstoneLampBlock.java tick | #189 | done | #782 | block::redstone::tests::a_lever_lights_a_lamp_which_goes_out_four_ticks_later |
 | RED-0055 | Copper bulb: toggles on rising edge | world/level/block/CopperBulbBlock.java checkAndFlip | #188 | todo | | |
 | RED-0056 | Buttons: duration per material, activation by arrows | world/level/block/ButtonBlock.java checkPressed | #188 | todo | | |

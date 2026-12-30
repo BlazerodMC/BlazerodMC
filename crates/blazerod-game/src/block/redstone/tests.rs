@@ -888,3 +888,28 @@ fn two_observers_which_watch_each_other_are_a_clock() {
     // Each pulse of one starts the next of the other, for good.
     assert!(pulses >= 8, "{pulses}");
 }
+
+/// `cargo test --release -p blazerod-game --lib cost_of_observers -- --ignored --nocapture`.
+///
+/// 1,024 observers whose watched blocks change together.
+#[test]
+#[ignore = "benchmark"]
+fn cost_of_observers() {
+    let cells: Vec<[i32; 3]> = (0..1024)
+        .map(|at| [at % 16 * 2 - 16, 64 + at / 256 * 2, at / 16 % 16 - 8])
+        .collect();
+    let observer = state(Block::OBSERVER, &[("facing", "west")]);
+    let placed: Vec<_> = cells.iter().map(|&pos| (pos, observer)).collect();
+    let mut circuit = Circuit::new(&placed);
+    let start = std::time::Instant::now();
+    for &[x, y, z] in &cells {
+        circuit.set([x - 1, y, z], Block::STONE.default_state());
+    }
+    let writes = start.elapsed();
+    circuit.tick();
+    let start = std::time::Instant::now();
+    circuit.tick();
+    let tick = start.elapsed();
+    assert!(cells.iter().all(|&at| on(&circuit, at)));
+    println!("the watched blocks set {writes:?}, the tick in which all pulse {tick:?}");
+}
