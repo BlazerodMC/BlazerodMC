@@ -93,6 +93,7 @@ impl Game {
                 let levels = tickets.levels(at);
                 levels.simulation <= ENTITY_TICKING_LEVEL && levels.loading <= BLOCK_TICKING_LEVEL
             })
+            .filter(|&(at, _)| !self.chunks.is_unfinished(at))
             .collect();
         for (at, ticks) in chunks {
             // What falls may give a quiet chunk its first block which ticks.

@@ -836,6 +836,13 @@ impl LoadedChunks {
         self.behind.retain(|_, &mut batch| batch > batches);
     }
 
+    /// Whether the chunk at `at` still has marks of generation to do: vanilla starts to tick a
+    /// chunk, and to spawn in it, only after the last (`ChunkHolder.getTickingChunk`).
+    pub(crate) fn is_unfinished(&self, at: ChunkPos) -> bool {
+        self.get(at)
+            .is_some_and(|chunk| chunk.awaits_post_processing())
+    }
+
     /// Whether the chunk at `at` has its 8 neighbours, so that it may tick.
     pub(crate) fn is_surrounded(&self, at: ChunkPos) -> bool {
         surrounded(&self.chunks, at)
