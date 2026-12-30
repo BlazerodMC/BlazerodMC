@@ -17,8 +17,9 @@ mod sequences;
 #[cfg(test)]
 mod tests;
 
+use crate::enchantment::Facts;
 use blazerod_data::recipes::SMELTING;
-use blazerod_data::{Block, BlockState, Item};
+use blazerod_data::{Block, BlockState, Item, MobEffect};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::random::RandomSource;
 
@@ -79,9 +80,15 @@ pub struct Drop {
     pub copied: u32,
     /// `set_potion`.
     pub potion: Option<&'static str>,
-    /// The enchantment of a book made by `enchant_randomly`, and its level.
+    /// The enchantment `enchant_randomly` put on it, and its level; a book has become an
+    /// enchanted one, which stores it.
     pub enchantment: Option<(&'static str, i32)>,
+    /// `set_stew_effect`: the effect of a suspicious stew, and its duration in ticks.
+    pub stew: Option<(MobEffect, i32)>,
 }
+
+/// The duration of an entry of a stew which says none (`SuspiciousStewEffects.Entry`).
+const STEW_DURATION: i32 = 160;
 
 impl Drop {
     /// The components the table gives the stack, `None` without any.
@@ -96,7 +103,22 @@ impl Drop {
         if let Some((name, level)) = self.enchantment {
             let mut stored = Compound::new();
             stored.insert(name, Tag::Int(level));
-            components.insert("minecraft:stored_enchantments", Tag::Compound(stored));
+            let held = if self.item == Item::ENCHANTED_BOOK {
+                "minecraft:stored_enchantments"
+            } else {
+                "minecraft:enchantments"
+            };
+            components.insert(held, Tag::Compound(stored));
+        }
+        if let Some((effect, duration)) = self.stew {
+            let mut entry = Compound::new();
+            entry.insert("id", Tag::String(effect.name().into()));
+            // As vanilla writes it, so that equal stacks are equal.
+            if duration != STEW_DURATION {
+                entry.insert("duration", Tag::Int(duration));
+            }
+            let entries = vec![Tag::Compound(entry)];
+            components.insert("minecraft:suspicious_stew_effects", Tag::List(entries));
         }
         (!components.is_empty()).then_some(components)
     }
@@ -249,11 +271,18 @@ enum Action {
     },
     Sequence(Vec<Function>),
     SetPotion(&'static str),
-    /// `enchant_randomly` on a book: the enchantments to choose from, in the order of the
-    /// tag, each with its highest level.
-    EnchantRandomly(Vec<(&'static str, i32)>),
+    /// `enchant_randomly`: the enchantments to choose from, in the order of the tag.
+    EnchantRandomly(Vec<Enchantable>),
+    /// `set_stew_effect`: each effect with its duration in seconds.
+    StewEffect(Vec<(MobEffect, Int)>),
     /// `copy_components` from the block entity, and `copy_state`: bits of [`COPIED`].
     Copy(u32),
+}
+
+#[derive(Debug, Clone)]
+struct Enchantable {
+    name: &'static str,
+    facts: &'static Facts,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -287,6 +316,8 @@ impl Table {
             copied: 0,
             potion: None,
             enchantment: None,
+            stew: None,
+            item: Item::AIR,
             smelts: false,
         };
         let mut drops = Vec::new();
@@ -305,7 +336,8 @@ impl Table {
                 };
                 let mut count = 1;
                 (roll.copied, roll.potion, roll.enchantment) = (0, None, None);
-                roll.smelts = false;
+                (roll.stew, roll.smelts) = (None, false);
+                roll.item = item;
                 let entry = chosen.functions.iter().rev().copied();
                 for functions in entry.chain([&*pool.functions, &self.functions]) {
                     roll.apply(functions, &mut count);
@@ -316,8 +348,9 @@ impl Table {
                     copied: roll.copied,
                     potion: roll.potion,
                     enchantment: roll.enchantment,
+                    stew: roll.stew,
                 };
-                if roll.enchantment.is_some() {
+                if roll.enchantment.is_some() && item == Item::BOOK {
                     stack.item = Item::ENCHANTED_BOOK;
                 }
                 split(stack, &mut drops);
@@ -345,6 +378,9 @@ struct Roll<'a, 'c> {
     copied: u32,
     potion: Option<&'static str>,
     enchantment: Option<(&'static str, i32)>,
+    stew: Option<(MobEffect, i32)>,
+    /// The item of the entry.
+    item: Item,
     smelts: bool,
 }
 
@@ -565,16 +601,37 @@ impl Roll<'_, '_> {
                 Action::Sequence(functions) => self.apply(functions, count),
                 Action::Copy(copied) => self.copied |= copied,
                 Action::SetPotion(potion) => self.potion = Some(potion),
-                // A book becomes a new stack of one; an emptied stack is no book.
+                // An emptied stack is none of its item: nothing fits it.
                 Action::EnchantRandomly(options) => {
-                    if current == 0 || options.is_empty() {
+                    let book = self.item == Item::BOOK;
+                    let fitting: Vec<&Enchantable> = options
+                        .iter()
+                        .filter(|option| book || option.facts.supports(self.item))
+                        .collect();
+                    if current == 0 || fitting.is_empty() {
                         continue;
                     }
-                    let index = self.random.next_int_bounded(options.len() as i32);
-                    let (name, highest) = options[index as usize];
-                    let level = fill::int_between(self.random, 1, highest);
-                    self.enchantment = Some((name, level));
-                    *count = 1;
+                    let index = self.random.next_int_bounded(fitting.len() as i32);
+                    let chosen = fitting[index as usize];
+                    let level = fill::int_between(self.random, 1, chosen.facts.max_level);
+                    self.enchantment = Some((chosen.name, level));
+                    // A book becomes a new stack of one.
+                    if book {
+                        *count = 1;
+                    }
+                }
+                Action::StewEffect(effects) => {
+                    let stew = self.item == Item::SUSPICIOUS_STEW;
+                    if current == 0 || !stew || effects.is_empty() {
+                        continue;
+                    }
+                    let index = self.random.next_int_bounded(effects.len() as i32);
+                    let (effect, duration) = &effects[index as usize];
+                    let mut duration = self.int(duration);
+                    if !effect.data().instantaneous {
+                        duration = duration.wrapping_mul(20);
+                    }
+                    self.stew = Some((*effect, duration));
                 }
             }
         }
