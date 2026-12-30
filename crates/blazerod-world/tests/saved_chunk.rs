@@ -431,6 +431,40 @@ fn a_full_chunk_is_written_without_noise_biomes() {
 }
 
 #[test]
+fn whole_light_takes_a_decorated_chunk_to_light() {
+    let read_full = load(&vector("chunk_full"));
+    let light = read_full.light.clone();
+    let at = |status| {
+        let mut saved = load(&vector("chunk_full"));
+        saved.status = status;
+        saved.light_correct = false;
+        saved
+    };
+    // Each status, and the one written once it is given its light.
+    for (status, reached) in [
+        (ChunkStatus::TERRAIN, ChunkStatus::TERRAIN),
+        (ChunkStatus::FEATURES, ChunkStatus::LIGHT),
+        (ChunkStatus::INITIALIZE_LIGHT, ChunkStatus::LIGHT),
+        (ChunkStatus::SPAWN, ChunkStatus::SPAWN),
+        (ChunkStatus::FULL, ChunkStatus::FULL),
+    ] {
+        let mut saved = at(status);
+        assert!(saved.saved_light().is_none());
+        saved.set_light(&light);
+        assert_eq!(saved.status, reached);
+        let written = saved.write(&OVERWORLD);
+        assert_eq!(written.get("status"), Some(&string(reached.name())));
+        let on = written.get("isLightOn").is_some();
+        assert_eq!(on, status >= ChunkStatus::FEATURES);
+        assert_eq!(load(&written).saved_light().is_some(), on);
+    }
+    // As vanilla, the light of a file below `light` is computed again.
+    let mut early = at(ChunkStatus::INITIALIZE_LIGHT);
+    early.light_correct = true;
+    assert!(early.saved_light().is_none() && early.awaits_light());
+}
+
+#[test]
 fn a_new_chunk_is_read_back() {
     let loaded = load(&vector("chunk_full"));
     let mut light = loaded.light.clone();

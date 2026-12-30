@@ -5,7 +5,7 @@
 
 use std::ops::RangeInclusive;
 
-use blazerod_data::{Block, BlockState, Fluid, SoundEvent, properties};
+use blazerod_data::{Block, BlockState, Fluid, Item, SoundEvent, properties};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{Sound, SoundHolder};
@@ -20,7 +20,7 @@ use super::{Game, Playing, SHIFT, encoded, posture, system_overlay};
 use crate::block::{self, Direction, Use};
 use crate::collision::{BlockView, Bounds};
 use crate::container;
-use crate::inventory::{OFFHAND, Slot};
+use crate::inventory::{Inventory, OFFHAND, Slot};
 use crate::world_change::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
 
 /// `SoundSource.BLOCKS`.
@@ -44,6 +44,18 @@ fn clicks_the_block(playing: &Playing, click: Click) -> bool {
     !click.offhand && !(playing.body.data.flag(SHIFT) && holds)
 }
 
+/// Whether this block takes nothing from what the hand holds, and lets the click go on: a
+/// jukebox without a disc, a campfire for what it does not cook.
+fn takes_nothing(clicked: BlockState, inventory: &Inventory, slot: usize) -> bool {
+    let cooked = matches!(&inventory.slots[slot], Slot::Stack(stack)
+        if matches!(stack.kind.item, Item::POTATO | Item::KELP));
+    match clicked.block().interaction() {
+        "JukeboxBlock" => clicked.get(properties::HAS_RECORD) == Some(false),
+        "CampfireBlock" => !cooked,
+        _ => false,
+    }
+}
+
 /// Whether a right click on this block, with a block in hand and nothing leashed, goes on to
 /// place it. The other blocks that answer a click are not implemented.
 fn lets_through(clicked: BlockState) -> bool {
@@ -55,6 +67,8 @@ fn lets_through(clicked: BlockState) -> bool {
             | "DoorBlock" | "TrapDoorBlock" | "FenceGateBlock" | "LeverBlock" | "ButtonBlock"
         // What a cauldron does not take goes on.
             | "AbstractCauldronBlock" | "AbstractBedBlock"
+        // With something in hand, a candle is not put out.
+            | "CandleBlock"
     )
 }
 
@@ -191,6 +205,16 @@ impl Game {
         let Some(clicked) = self.chunks.block_state(x, y, z) else {
             return false;
         };
+        // `MovingPistonBlock.useWithoutItem`: one which carries nothing goes.
+        if clicked.block() == blazerod_data::Block::MOVING_PISTON
+            && !spectator
+            && clicks_the_block(playing, click)
+            && self.chunks.moving([x, y, z]).is_none()
+        {
+            let air = blazerod_data::Block::AIR.default_state();
+            self.chunks.change_block([x, y, z], air, UPDATE_ALL);
+            return true;
+        }
         let abilities = &playing.player.abilities;
         if !spectator
             && abilities.may_build
@@ -279,6 +303,7 @@ impl Game {
             if super::ignite::lights(stack.kind.item));
         if !sneaking
             && !lets_through(clicked)
+            && !takes_nothing(clicked, &inventory, slot)
             && !(bone_meal && passes_bone_meal(clicked))
             && !(lighter && super::ignite::passes(clicked))
         {
@@ -421,6 +446,16 @@ impl Game {
             playing.player.inventory_mut().built += held.kind.weight;
         }
         self.place_sound(id, placed.pos, placed.state);
+        // `DriedGhastBlock.setPlacedBy`: a cry of its own, which the placer hears from here.
+        if placed.state.block() == Block::DRIED_GHAST {
+            let sound = if placed.state.get(properties::WATERLOGGED) == Some(true) {
+                SoundEvent::BLOCK_DRIED_GHAST_PLACE_IN_WATER
+            } else {
+                SoundEvent::BLOCK_DRIED_GHAST_PLACE
+            };
+            let at = placed.pos.map(|c| f64::from(c) + 0.5);
+            self.play_sound(None, at, i32::from(sound.id()), BLOCKS_SOURCE, 1.0, 1.0);
+        }
         self.swing_arm(id, click.offhand);
         self.sign_placed(id, placed.pos);
         true
@@ -506,5 +541,7 @@ impl Game {
 
 #[cfg(test)]
 mod every_block;
+#[cfg(test)]
+mod small_tests;
 #[cfg(test)]
 mod tests;

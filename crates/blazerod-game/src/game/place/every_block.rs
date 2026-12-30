@@ -21,31 +21,6 @@ const AIMED: [i32; 3] = [2, -58, 0];
 /// which is written takes its names out, and a new refusal fails the test.
 const REFUSED: &[(&str, &str)] = &[
     (
-        "a placement rule not written yet",
-        "cake spore_blossom pale_hanging_moss hanging_roots barrier heavy_core mangrove_roots \
-         conduit jukebox end_rod sculk_sensor calibrated_sculk_sensor sculk_shrieker \
-         creaking_heart dried_ghast decorated_pot campfire soul_campfire turtle_egg snow \
-         brown_mushroom_block red_mushroom_block mushroom_stem farmland dirt_path",
-    ),
-    (
-        "a placement rule not written yet: statues",
-        "copper_golem_statue exposed_copper_golem_statue weathered_copper_golem_statue \
-         oxidized_copper_golem_statue waxed_copper_golem_statue \
-         waxed_exposed_copper_golem_statue waxed_weathered_copper_golem_statue \
-         waxed_oxidized_copper_golem_statue",
-    ),
-    (
-        "a placement rule not written yet: heads",
-        "skeleton_skull wither_skeleton_skull zombie_head creeper_head piglin_head dragon_head \
-         player_head",
-    ),
-    (
-        "a placement rule not written yet: candles",
-        "candle white_candle orange_candle magenta_candle light_blue_candle yellow_candle \
-         lime_candle pink_candle gray_candle light_gray_candle cyan_candle purple_candle \
-         blue_candle brown_candle green_candle red_candle black_candle",
-    ),
-    (
         "rails have no shapes",
         "rail powered_rail detector_rail activator_rail",
     ),
@@ -165,7 +140,7 @@ impl Case<'_> {
     }
 
     /// Clicks with `item` and writes what changed as the file does, then clears the cells.
-    fn click(&self, game: &mut Game, id: i32, item: &str) -> String {
+    fn click(&self, game: &mut Game, id: i32, item: &str, vanilla: &str) -> String {
         let air = Block::AIR.default_state();
         for &(at, state) in &self.blocks {
             game.chunks.change_block(at, state, UPDATE_KNOWN_SHAPE);
@@ -191,11 +166,16 @@ impl Case<'_> {
                     let now = game.chunks.block_state(x, y, z).unwrap();
                     let was = self.blocks.iter().find(|(at, _)| *at == [x, y, z]);
                     let was = was.map_or(air, |&(_, state)| state);
+                    let at = [x - ax, y - ay, z - az];
                     // A block of the situation which only changes its state was told of its new
                     // neighbour: vanilla's level here tells nobody.
-                    let told = [x, y, z] != AIMED && now.block() == was.block();
-                    if now != was && !told {
-                        changed.push(([x - ax, y - ay, z - az], now.id()));
+                    let told = at != [0, 0, 0] && now.block() == was.block();
+                    let wrote = vanilla.split('+').any(|cell| {
+                        cell.rsplit_once(',')
+                            .is_some_and(|(of, _)| of == format!("{},{},{}", at[0], at[1], at[2]))
+                    });
+                    if now != was && (!told || wrote) {
+                        changed.push((at, now.id()));
                     }
                     if now != air {
                         game.chunks.change_block([x, y, z], air, UPDATE_KNOWN_SHAPE);
@@ -235,9 +215,10 @@ fn every_block_item_is_placed_as_vanilla_places_it() {
         let mut placed = false;
         let mut wrong = Vec::new();
         for (case, vanilla) in cases.iter().zip(&answers) {
-            let ours = case.click(&mut game, id, &item);
+            let ours = case.click(&mut game, id, &item, vanilla);
             placed |= ours != "-";
-            if *vanilla != "?" && ours != *vanilla {
+            // `?`, where vanilla asked its level for more than it has, matches nothing.
+            if ours != *vanilla {
                 wrong.push(format!("{}: {ours} for {vanilla}", case.name));
             }
         }

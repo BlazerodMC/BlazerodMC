@@ -1,3 +1,5 @@
+mod tempt;
+
 use std::collections::HashMap;
 
 use blazerod_data::{Block, BlockState};
@@ -63,6 +65,8 @@ fn player(east: f64) -> Follower {
         position: [0.5 + east, 0.0, 0.5],
         eye_height: 1.62,
         alive: true,
+        hands: [blazerod_data::Item::AIR; 2],
+        crouching: false,
     }
 }
 
