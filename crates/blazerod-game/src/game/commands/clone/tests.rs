@@ -399,3 +399,15 @@ fn a_copied_furnace_works() {
         .any(|property| property == ("lit", "true"));
     assert!(lit);
 }
+
+#[test]
+fn a_state_which_the_later_writes_changed_is_written_again() {
+    let mut game = flat();
+    // Half of a double chest on its own: air written beside it makes it single.
+    lines(&mut game, &["setblock 2 -60 2 chest[type=left] strict"]);
+    assert_eq!(run(&mut game, "clone 1 -60 2 3 -60 2 10 -60 2"), cloned(3));
+    let half = state(&game, [11, Y, 2])
+        .properties()
+        .any(|property| property == ("type", "left"));
+    assert!(half);
+}
