@@ -80,7 +80,7 @@
 | ITM-0076 | `block_entity_data` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0077 | `block_state` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0078 | `block_transformer` component | reports/registries.json (data_component_type) | #76 | todo | | |
-| ITM-0079 | `blocks_attacks` component | reports/registries.json (data_component_type) | #76 | todo | | |
+| ITM-0079 | `blocks_attacks` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
 | ITM-0080 | `break_sound` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0081 | `brewing_fuel` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0082 | `bucket_entity_data` component | reports/registries.json (data_component_type) | #76 | todo | | |
@@ -524,10 +524,10 @@
 | ITM-0520 | Filling a container: stack converted, surplus into the inventory or dropped, creative without duplicate | world/item/ItemUtils.java createFilledResult | #95 | todo | | |
 | ITM-0521 | Jukebox playback: song duration, event every 20 ticks, automatic stop | world/item/JukeboxSongPlayer.java tick | #95 | todo | | |
 | ITM-0522 | Min/max attack reach per weapon, creative and mob variants, hitbox margin | world/item/component/AttackRange.java isInRange | #96 | wip | | `game::combat::tests::the_reach_is_that_of_the_attribute_with_three_blocks_of_leeway` |
-| ITM-0523 | Blocking: reduction according to horizontal angle and damage type (base + factor) | world/item/component/BlocksAttacks.java resolveBlockedDamage | #97 | todo | | |
-| ITM-0524 | Blocking active after a delay (block_delay_seconds) | world/item/component/BlocksAttacks.java blockDelayTicks | #97 | todo | | |
-| ITM-0525 | Blocking disabled (axe): cooldown and end of use | world/item/component/BlocksAttacks.java disable | #97 | todo | | |
-| ITM-0526 | Shield wear beyond a damage threshold | world/item/component/BlocksAttacks.java hurtBlockingItem | #97 | todo | | |
+| ITM-0523 | Blocking: reduction according to horizontal angle and damage type (base + factor) | world/item/component/BlocksAttacks.java resolveBlockedDamage | #97 | done | | `game::combat::tests::shield::a_shield_stops_nothing_from_behind_or_before_its_delay` |
+| ITM-0524 | Blocking active after a delay (block_delay_seconds) | world/item/component/BlocksAttacks.java blockDelayTicks | #97 | done | | `game::combat::tests::shield::a_shield_stops_nothing_from_behind_or_before_its_delay` |
+| ITM-0525 | Blocking disabled (axe): cooldown and end of use | world/item/component/BlocksAttacks.java disable | #97 | done | | `game::combat::tests::shield::an_axe_brings_the_shield_down_for_five_seconds` |
+| ITM-0526 | Shield wear beyond a damage threshold | world/item/component/BlocksAttacks.java hurtBlockingItem | #97 | done | | `game::combat::tests::shield::the_cooldown_of_a_hit_blocked_pushes_neither_side` |
 | ITM-0527 | Weight of a bundle: 1/max size, nested bundle +1/16, full beehive = full | world/item/component/BundleContents.java getWeight | #97 | todo | | |
 | ITM-0528 | Insertion into a bundle: merge and placement at the head, weight capacity of 1 | world/item/component/BundleContents.java tryInsert | #97 | todo | | |
 | ITM-0529 | Consumption: configurable duration, instant if 0, refused if hunger is full | world/item/component/Consumable.java startConsuming | #97 | done | #515 | `game::eating::tests::each_consumable_is_eaten_as_vanilla_does`, `game::eating::tests::a_meal_of_no_time_is_over_with_its_packet`, `game::eating::tests::the_components_of_a_stack_replace_those_of_its_item`, `game::eating::tests::a_full_player_eats_only_what_can_always_be` |
@@ -613,7 +613,7 @@
 | ITM-0609 | Enchantment tooltip order according to the tooltip_order tag | world/item/enchantment/ItemEnchantments.java addToTooltip | #148 | todo | | |
 | ITM-0610 | Attack range: bounds 0-64, margin 0-1, mob factor 0-2, default taken from the interaction attribute | world/item/component/AttackRange.java defaultFor | #96 | todo | | |
 | ITM-0611 | Block state properties carried by the item: unknown properties or values ignored | world/item/component/BlockItemStateProperties.java apply | #97 | todo | | |
-| ITM-0612 | Blocking: block sound with random pitch | world/item/component/BlocksAttacks.java onBlocked | #97 | todo | | |
+| ITM-0612 | Blocking: block sound with random pitch | world/item/component/BlocksAttacks.java onBlocked | #97 | done | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
 | ITM-0613 | Bundle: selection toggles, removal of the selected or first element | world/item/component/BundleContents.java removeOne | #97 | todo | | |
 | ITM-0614 | Bundle: items forbidden in containers refused, excessive weight invalid | world/item/component/BundleContents.java canItemBeInBundle | #97 | todo | | |
 | ITM-0615 | custom_data: NBT or SNBT, component removed if empty, partial comparison for predicates | world/item/component/CustomData.java update | #97 | todo | | |
@@ -634,7 +634,7 @@
 | ITM-0630 | Tooltip can be hidden entirely or component by component | world/item/component/TooltipDisplay.java shows | #98 | todo | | |
 | ITM-0631 | Entity or block entity data merged into the existing one (UUID kept, restoration on failure) | world/item/component/TypedEntityData.java loadInto | #98 | todo | | |
 | ITM-0632 | Use cooldown in seconds with optional shared group | world/item/component/UseCooldown.java apply | #98 | todo | | |
-| ITM-0633 | Weapon: wear per attack and blocking disable duration | world/item/component/Weapon.java Weapon | #98 | todo | | |
+| ITM-0633 | Weapon: wear per attack and blocking disable duration | world/item/component/Weapon.java Weapon | #98 | done | | `game::combat::tests::shield::an_axe_brings_the_shield_down_for_five_seconds` |
 | ITM-0634 | Title 32 characters max; resolved page too long or invalid: book marked resolved without change | world/item/component/WrittenBookContent.java resolveForItem | #98 | todo | | |
 | ITM-0635 | Configurable swing animation (type, duration 6 ticks by default) | world/item/component/SwingAnimation.java SwingAnimation | #98 | todo | | |
 | ITM-0636 | custom_model_data: lists of floats, booleans, strings and colors kept as is | world/item/component/CustomModelData.java CustomModelData | #97 | todo | | |

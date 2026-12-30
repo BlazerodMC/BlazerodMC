@@ -20,3 +20,4 @@ D mineshaft_mesa 7531 40 40 72 70 522f1b1500827782
 D mineshaft_mesa 99 5 5 63 144 013355ae9fb58761
 D mineshaft_mesa 0 1 0 63 65 2f9f37030eb0f0fd
 D mineshaft_mesa 1234567890123 -250 77 63 121 b30257c49a02e65f
+D mineshaft 7 0 0 0 237 f5d6cfd9699b2629

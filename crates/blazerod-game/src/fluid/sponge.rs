@@ -8,7 +8,7 @@ use super::bucket::User;
 use super::{FluidEffect, Liquid, air, at, is_liquid_block};
 use crate::block::Direction;
 use crate::loaded_chunks::LoadedChunks;
-use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS, Update};
+use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS};
 
 /// `MAX_DEPTH`, and `MAX_COUNT` with the sponge itself.
 const DEPTH: u8 = 6;
@@ -36,12 +36,10 @@ impl LoadedChunks {
         at(self, pos)
     }
 
-    /// `neighborChanged` of the sponge at `pos`, from inside a chain of updates: what it writes
-    /// asks for updates which wait until it is done, and are returned in order.
-    pub(crate) fn sponge_updated(&mut self, pos: [i32; 3]) -> Vec<Update> {
-        self.deferred = Some(Vec::new());
+    /// `neighborChanged` of the sponge at `pos`: it comes from a chain of updates, where what
+    /// it writes leaves its updates to wait.
+    pub(crate) fn sponge_updated(&mut self, pos: [i32; 3]) {
         self.try_absorb(pos);
-        self.deferred.take().unwrap_or_default()
     }
 
     /// `tryAbsorbWater`.

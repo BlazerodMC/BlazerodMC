@@ -182,6 +182,10 @@ fn write_items(
             .transpose()?;
         let range = write_range(components)?;
         let piercing = write_piercing(components)?;
+        let blocking = write_blocking(components)?;
+        let disables = components.get("minecraft:weapon");
+        let disables = disables.and_then(|one| one.get("disable_blocking_for_seconds"));
+        let disables = disables.map_or(Ok(0.0), float)? as f32;
         let animation = write_animation(components)?;
         let translated = text(&components["minecraft:item_name"]["translate"])?;
         let rarity = text(&components["minecraft:rarity"])?;
@@ -219,6 +223,7 @@ fn write_items(
               use_cooldown: {cooldown:?}, cooking_fuel: {fuel}, attribute_modifiers: &[{modifiers}], \
               weapon_damage: {weapon:?}, attack_range: {range}, \
               piercing_weapon: {piercing}, attack_animation: {animation:?}, \
+              blocks_attacks: {blocking}, disable_blocking_seconds: {disables:?}, \
               components: &[{}], plain: &[{}] }},",
             held.join(", "),
             plain.join(", ")
@@ -240,6 +245,57 @@ fn write_piercing(components: &Map<String, Value>) -> Result<String> {
         knockback.unwrap_or(true),
         sound("sound")?,
         sound("hit_sound")?
+    ))
+}
+
+/// The `blocks_attacks` of an item, with the defaults of its codec for what the report leaves out.
+fn write_blocking(components: &Map<String, Value>) -> Result<String> {
+    let Some(blocks) = components.get("minecraft:blocks_attacks") else {
+        return Ok("None".to_owned());
+    };
+    let of = |value: &Value, name, default| -> Result<f32> {
+        Ok(value.get(name).map_or(Ok(default), float)? as f32)
+    };
+    let set = |value: &Value| -> Result<String> {
+        let names = match value {
+            Value::Array(all) => all.iter().map(text).collect::<Result<Vec<_>>>()?,
+            one => vec![text(one)?],
+        };
+        Ok(format!("&{names:?}"))
+    };
+    let mut reductions = String::new();
+    let none = vec![Value::Object(Map::new())];
+    let listed = blocks.get("damage_reductions").map(array).transpose()?;
+    for one in listed.unwrap_or(&none) {
+        let types = one.get("type").map(set).transpose()?;
+        let types = types.map_or_else(|| "None".to_owned(), |types| format!("Some({types})"));
+        let angle = of(one, "horizontal_blocking_angle", 90.0)?;
+        let base = of(one, "base", 0.0)?;
+        let factor = of(one, "factor", 1.0)?;
+        reductions += &format!(
+            "DamageReduction {{ angle: {angle:?}, types: {types}, base: {base:?}, \
+             factor: {factor:?} }}, "
+        );
+    }
+    let wear = blocks.get("item_damage");
+    let empty = Value::Null;
+    let wear = wear.unwrap_or(&empty);
+    let item_damage = [
+        of(wear, "threshold", 1.0)?,
+        of(wear, "base", 0.0)?,
+        of(wear, "factor", 1.0)?,
+    ];
+    let bypassed = blocks.get("bypassed_by").map(set).transpose()?;
+    let sound = |name| blocks.get(name).map(text).transpose();
+    Ok(format!(
+        "Some(BlocksAttacks {{ delay_seconds: {:?}, disable_cooldown_scale: {:?}, \
+         reductions: &[{reductions}], item_damage: {item_damage:?}, bypassed_by: {}, \
+         block_sound: {:?}, disabled_sound: {:?} }})",
+        of(blocks, "block_delay_seconds", 0.0)?,
+        of(blocks, "disable_cooldown_scale", 1.0)?,
+        bypassed.unwrap_or_else(|| "&[]".to_owned()),
+        sound("block_sound")?,
+        sound("disabled_sound")?
     ))
 }
 
