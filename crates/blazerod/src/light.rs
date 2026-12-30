@@ -16,7 +16,7 @@ use blazerod_world::ChunkPos;
 use blazerod_world::light::{Arrival, ChangedSections, LightStore};
 use blazerod_world::saved_chunk::SavedChunk;
 
-use crate::chunks::{Loader, Source};
+use crate::chunks::{HALTED, Loader, Source};
 
 /// What the tick changed since its last message.
 #[derive(Default)]
@@ -427,6 +427,10 @@ impl Worker {
 
     fn arrive(&mut self, pos: ChunkPos, loading: Loading) {
         self.reading.remove(&pos);
+        // Not made: the server stops, and nobody is to be told.
+        if matches!(&loading, Err(reason) if **reason == *HALTED) {
+            return;
+        }
         match loading {
             Ok(chunk) => {
                 let blocks = chunk.chunk.clone();
