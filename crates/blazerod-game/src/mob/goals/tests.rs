@@ -4,7 +4,7 @@ use blazerod_data::{Block, BlockState};
 
 use super::*;
 use crate::collision::Collider;
-use crate::mob::COW;
+use crate::mob::{COW, Species};
 
 #[derive(Default)]
 struct World(HashMap<[i32; 3], BlockState>);
@@ -29,8 +29,18 @@ fn world(block: Block, depth: i32) -> World {
     world
 }
 
+/// A cow which strolls nowhere, so that only its looks are seen.
+static STILL: Species = Species {
+    goals: &[
+        (0, Goal::Float),
+        (6, Goal::LookAtPlayer(6.0)),
+        (7, Goal::LookAround),
+    ],
+    ..COW
+};
+
 fn cow(height: f64) -> Mob {
-    Mob::new(&COW, 1, 2, [0.5, height, 0.5])
+    Mob::new(&STILL, 1, 2, [0.5, height, 0.5])
 }
 
 #[test]
@@ -40,8 +50,8 @@ fn a_cow_swims_up_and_stays_at_the_surface() {
     let (mut mob, mut still) = (cow(1.0), cow(1.0));
     still.no_ai = true;
     for _ in 0..200 {
-        mob.tick(&pool, &mut collider, &[]);
-        still.tick(&pool, &mut collider, &[]);
+        mob.tick(&pool, &mut collider, &[], -64);
+        still.tick(&pool, &mut collider, &[], -64);
     }
     assert!(mob.position[1] > 4.0, "{:?}", mob.position);
     assert_eq!(still.position[1], 1.0);
@@ -67,7 +77,7 @@ fn looks(world: &World, east: f64) -> Vec<(f32, f32, u8)> {
     let mut collider = Collider::default();
     (0..1200)
         .map(|_| {
-            mob.tick(world, &mut collider, &[player(east)]);
+            mob.tick(world, &mut collider, &[player(east)], -64);
             (mob.head_yaw, mob.pitch, mob.ai.running)
         })
         .collect()
@@ -191,9 +201,9 @@ fn a_head_turned_by_a_command_is_left_for_one_tick() {
     let open = world(Block::AIR, 0);
     mob.head_yaw = 60.0;
     mob.control.hold();
-    mob.tick(&open, &mut collider, &[]);
+    mob.tick(&open, &mut collider, &[], -64);
     assert_eq!(mob.head_yaw, 60.0);
-    mob.tick(&open, &mut collider, &[]);
+    mob.tick(&open, &mut collider, &[], -64);
     assert_eq!(mob.head_yaw, 50.0);
 }
 
@@ -201,10 +211,10 @@ fn a_head_turned_by_a_command_is_left_for_one_tick() {
 fn first_look(mob: &mut Mob, world: &World, players: &[Follower]) -> Option<f32> {
     let mut collider = Collider::default();
     for _ in 0..1200 {
-        mob.tick(world, &mut collider, players);
+        mob.tick(world, &mut collider, players, -64);
         if mob.ai.running & AT_PLAYER != 0 {
             for _ in 0..20 {
-                mob.tick(world, &mut collider, players);
+                mob.tick(world, &mut collider, players, -64);
             }
             return Some(mob.head_yaw);
         }
@@ -260,7 +270,7 @@ fn a_cow_swims_up_in_lava_too() {
     let mut collider = Collider::default();
     let mut mob = cow(1.0);
     for _ in 0..300 {
-        mob.tick(&pool, &mut collider, &[]);
+        mob.tick(&pool, &mut collider, &[], -64);
     }
     assert!(mob.position[1] > 4.0, "{:?}", mob.position);
 }
@@ -271,4 +281,87 @@ fn a_cow_read_from_a_file_has_its_body_turned_as_it_is() {
     saved.yaw = 90.0;
     let back = Mob::load(1, &saved.save(), 2).unwrap();
     assert_eq!(back.control.body_yaw, 90.0);
+}
+
+/// A chance in 60 each time it is asked, and nothing once nobody is near for five seconds.
+#[test]
+fn a_stroll_begins_one_time_in_sixty() {
+    let mut ground = World::default();
+    for x in -12..=12 {
+        for z in -12..=12 {
+            ground
+                .0
+                .insert([x, -1, z], Block::GRASS_BLOCK.default_state());
+        }
+    }
+    let seen = Seen {
+        world: &ground,
+        players: &[],
+        fluids: (0.0, 0.0),
+        min_y: -64,
+    };
+    let mut mob = cow(0.0);
+    let begins = |mob: &mut Mob| {
+        (0..6000)
+            .filter(|_| mob.may_start(Goal::Stroll(1.0), &seen))
+            .count()
+    };
+    let count = begins(&mut mob);
+    // One in sixty of six thousand is a hundred, and about half of the draws of spots find one.
+    assert!((20..130).contains(&count), "{count}");
+    mob.idle = 100;
+    assert_eq!(begins(&mut mob), 0);
+}
+
+#[test]
+fn a_stroll_ends_with_its_way_and_takes_it_along() {
+    let ground = world(Block::GRASS_BLOCK, 0);
+    let seen = Seen {
+        world: &ground,
+        players: &[],
+        fluids: (0.0, 0.0),
+        min_y: -64,
+    };
+    let mut mob = Mob::new(&COW, 1, 2, [0.5, 0.0, 0.5]);
+    let stroll = Goal::Stroll(1.0);
+    mob.walk.way = vec![[1, 0, 0]];
+    assert!(mob.goes_on(stroll, &seen));
+    let at = COW.goals.iter().position(|goal| goal.1 == stroll).unwrap();
+    mob.stop(at);
+    assert!(mob.walk.done() && !mob.goes_on(stroll, &seen));
+}
+
+/// Its number, 5, is lower than that of the two looks: it takes the legs from the one which
+/// holds them.
+#[test]
+fn a_stroll_takes_the_legs_from_looking_around() {
+    let mut ground = World::default();
+    for x in -12..=12 {
+        for z in -12..=12 {
+            ground
+                .0
+                .insert([x, -1, z], Block::GRASS_BLOCK.default_state());
+        }
+    }
+    let seen = Seen {
+        world: &ground,
+        players: &[],
+        fluids: (0.0, 0.0),
+        min_y: -64,
+    };
+    let at = |goal| COW.goals.iter().position(|one| one.1 == goal).unwrap();
+    let (stroll, around) = (at(Goal::Stroll(1.0)), at(Goal::LookAround));
+    let mut mob = Mob::new(&COW, 1, 2, [0.5, 0.0, 0.5]);
+    mob.on_ground = true;
+    mob.ai.running = 1 << around;
+    mob.ai.look_time = i32::MAX;
+    let mut collider = Collider::default();
+    for _ in 0..2000 {
+        mob.ticks = 0;
+        mob.tick_goals(&seen, &mut collider);
+        if mob.runs(stroll) {
+            break;
+        }
+    }
+    assert!(mob.runs(stroll) && !mob.runs(around));
 }

@@ -450,6 +450,7 @@ impl Game {
             min_y: MIN_Y,
             game_time: self.time,
             targets: &targets,
+            darken: self.sky_darken(),
         };
         let edges = self.border.edges();
         let (chunks, tickets) = (&self.chunks, &self.tickets);

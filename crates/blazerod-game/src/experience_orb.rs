@@ -48,6 +48,7 @@ impl Surroundings<'_> {
             followers: &[],
             min_y,
             game_time: 0,
+            darken: 0,
             targets: {
                 static NOBODY: crate::arrow::Targets = crate::arrow::Targets {
                     players: Vec::new(),
@@ -67,6 +68,8 @@ pub struct Surroundings<'a> {
     pub game_time: i64,
     /// Those the arrows may strike.
     pub targets: &'a crate::arrow::Targets,
+    /// `getSkyDarken`, which creatures weigh the light with.
+    pub darken: u8,
 }
 
 #[derive(Debug, Clone)]
