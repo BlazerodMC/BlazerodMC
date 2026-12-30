@@ -7,8 +7,9 @@ use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::{Circuit, dry_states, run, state, stone_under};
+use crate::block::Direction;
 use crate::block::cases;
-use crate::block::piston::{DROP, RETRACT};
+use crate::block::piston::{self, DROP, RETRACT};
 
 const BLOCKS: [Block; 14] = [
     Block::STONE,
@@ -69,22 +70,13 @@ fn case(seed: u64) -> String {
         };
         cells.push((pos, state));
     }
-    let mut circuit = Circuit::new(&cells);
-    let cell = |(pos, state): &([i32; 3], BlockState)| {
-        let [x, y, z] = pos;
-        format!("{x},{y},{z},{}", state.id())
-    };
-    let world: Vec<String> = cells.iter().map(cell).collect();
-    let mut asked = Vec::new();
-    let mut answers = Vec::new();
+    let mut acts = Vec::new();
     for _ in 0..40 {
         let action = random.next_int_bounded(10);
         match action {
             0 | 1 => {
                 let pos = cells[random.next_int_bounded(cells.len() as i32) as usize].0;
-                let [x, y, z] = pos;
-                asked.push(format!("u,{x},{y},{z}"));
-                circuit.click(pos);
+                acts.push(Act::Use(pos));
             }
             2..7 => {
                 // By a piston most of the time, to power it or to stand in its way.
@@ -106,13 +98,47 @@ fn case(seed: u64) -> String {
                     2 => piston(&mut random),
                     _ => block(&mut random),
                 };
-                let [x, y, z] = pos;
-                asked.push(format!("s,{x},{y},{z},{}", new.id()));
-                circuit.set(pos, new);
+                acts.push(Act::Set(pos, new));
             }
             _ => {
                 // One or two most of the time: pulses shorter than a move.
                 let ticks = 1 + random.next_int_bounded(if action == 9 { 6 } else { 2 });
+                acts.push(Act::Tick(ticks));
+            }
+        }
+    }
+    play(&cells, &acts)
+}
+
+enum Act {
+    Use([i32; 3]),
+    Set([i32; 3], BlockState),
+    Tick(i32),
+}
+
+/// What is asked of a build, and every block written by each action.
+fn play(cells: &[([i32; 3], BlockState)], acts: &[Act]) -> String {
+    let mut circuit = Circuit::new(cells);
+    let cell = |(pos, state): &([i32; 3], BlockState)| {
+        let [x, y, z] = pos;
+        format!("{x},{y},{z},{}", state.id())
+    };
+    let world: Vec<String> = cells.iter().map(cell).collect();
+    let mut asked = Vec::new();
+    let mut answers = Vec::new();
+    for act in acts {
+        match *act {
+            Act::Use(pos) => {
+                let [x, y, z] = pos;
+                asked.push(format!("u,{x},{y},{z}"));
+                circuit.click(pos);
+            }
+            Act::Set(pos, new) => {
+                let [x, y, z] = pos;
+                asked.push(format!("s,{x},{y},{z},{}", new.id()));
+                circuit.set(pos, new);
+            }
+            Act::Tick(ticks) => {
                 asked.push(format!("t,{ticks}"));
                 for _ in 0..ticks {
                     circuit.tick();
@@ -129,6 +155,104 @@ fn case(seed: u64) -> String {
         asked.join("|"),
         answers.join("|")
     )
+}
+
+/// Slime at these, stone at those: two columns of the move run into each other.
+const MEETING: ([[i32; 3]; 5], [[i32; 3]; 2]) = (
+    [[1, 64, 0], [1, 64, 1], [1, 65, 1], [2, 65, 0], [3, 64, 0]],
+    [[1, 65, 0], [2, 65, 1]],
+);
+
+fn meeting() -> Vec<([i32; 3], BlockState)> {
+    let piston = state(Block::PISTON, &[("facing", "east")]);
+    let mut cells = vec![stone_under(PISTON), (PISTON, piston)];
+    let (slime, stone) = MEETING;
+    let slime = slime.map(|p| (p, Block::SLIME_BLOCK.default_state()));
+    cells.extend(slime);
+    cells.extend(stone.map(|p| (p, Block::STONE.default_state())));
+    cells
+}
+
+/// One piston before a box packed with slime, honey and stone, pushed out and drawn back.
+fn colliding_case(seed: u64) -> String {
+    let mut random = LegacyRandom::new(seed as i64);
+    let kinds = [
+        Block::SLIME_BLOCK,
+        Block::SLIME_BLOCK,
+        Block::SLIME_BLOCK,
+        Block::HONEY_BLOCK,
+        Block::HONEY_BLOCK,
+        Block::STONE,
+        Block::STONE,
+        Block::GLASS,
+    ];
+    let block = [Block::PISTON, Block::STICKY_PISTON][random.next_int_bounded(2) as usize];
+    let base = [0, 64, random.next_int_bounded(3)];
+    let power = [-1, 64, base[2]];
+    let mut cells = vec![(base, state(block, &[("facing", "east")]))];
+    for x in 1..4 {
+        for y in 64..66 {
+            for z in 0..3 {
+                // The block in front and the one above it are always there: two columns to run
+                // into each other.
+                let front = x == 1 && z == base[2];
+                if front || random.next_int_bounded(4) < 3 {
+                    let kind = kinds[random.next_int_bounded(kinds.len() as i32) as usize];
+                    cells.push(([x, y, z], kind.default_state()));
+                }
+            }
+        }
+    }
+    play(&cells, &strokes(power))
+}
+
+fn strokes(power: [i32; 3]) -> Vec<Act> {
+    let on = Block::REDSTONE_BLOCK.default_state();
+    let off = Block::AIR.default_state();
+    let once = |state| [Act::Set(power, state), Act::Tick(3)];
+    [on, off, on, off].into_iter().flat_map(once).collect()
+}
+
+#[test]
+fn two_columns_which_run_into_each_other_are_ordered_as_in_vanilla() {
+    let circuit = Circuit::new(&meeting());
+    let moves = circuit.chunks.resolve(PISTON, Direction::East, true);
+    let moves = moves.expect("they move");
+    let order = [
+        [1, 64, 0],
+        [1, 65, 0],
+        [2, 65, 0],
+        [1, 64, 1],
+        [1, 65, 1],
+        [2, 65, 1],
+    ];
+    assert_eq!(moves.push, order);
+    assert_eq!(moves.destroy, [] as [[i32; 3]; 0]);
+}
+
+/// Fewer than these, and the comparison has stopped seeing what it is there for.
+const MET: u32 = 100;
+const ADDED: u32 = 15;
+
+#[test]
+fn colliding_columns_as_in_vanilla() {
+    piston::MET.set(0);
+    piston::ADDED.set(0);
+    let mut lines = vec![play(&meeting(), &strokes(POWER))];
+    lines.extend((1..2000).map(colliding_case));
+    let (met, added) = (piston::MET.get(), piston::ADDED.get());
+    assert!(met >= MET && added >= ADDED, "{met} {added}");
+    let digests = [
+        0x4a22_5617_fa1b_ae0e,
+        0x3785_c2de_983a_2906,
+        0xb5d1_eb5e_4981_c760,
+        0x7790_e1b5_5a75_d227,
+        0x88a1_4dac_6ce8_b4c4,
+        0x027a_2452_2386_7b72,
+        0xb8a7_55db_8201_b831,
+        0x41b5_7f4b_38f4_f7c0,
+    ];
+    cases::check("piston_collisions", &lines, 250, &digests);
 }
 
 #[test]

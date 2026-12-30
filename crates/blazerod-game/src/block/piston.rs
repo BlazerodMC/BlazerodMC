@@ -78,6 +78,14 @@ fn stick(a: BlockState, b: BlockState) -> bool {
     !apart && (sticky_block(a) || sticky_block(b))
 }
 
+// How often a column ran into an earlier one, and how often looking again at the sticky blocks
+// it displaced added to the move: a comparison with vanilla which never gets there sees nothing.
+#[cfg(test)]
+thread_local! {
+    pub(crate) static MET: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    pub(crate) static ADDED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
 /// What stands where a column goes on to.
 enum Ahead {
     /// Nothing: the column ends freely.
@@ -191,7 +199,16 @@ impl Gather<'_> {
         };
         let displaced = met + column.len();
         self.moves.push.splice(met..met, column);
-        self.spread(displaced)
+        #[cfg(test)]
+        let before = self.moves.push.len();
+        self.spread(displaced)?;
+        #[cfg(test)]
+        {
+            MET.set(MET.get() + 1);
+            let added = u32::from(self.moves.push.len() > before);
+            ADDED.set(ADDED.get() + added);
+        }
+        Some(())
     }
 
     /// The columns which the sticky blocks of the list drag from their sides, up to the one at
