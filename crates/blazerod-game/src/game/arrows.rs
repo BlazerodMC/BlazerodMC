@@ -220,8 +220,11 @@ impl Game {
                 section([a + 2.0, b + 2.0, c + 2.0]),
                 None,
                 |_, entity| {
+                    let Entity::Mob(mob) = entity else {
+                        return false;
+                    };
                     looked.set(looked.get() + 1);
-                    matches!(entity, Entity::Mob(mob) if !mob.dead() && meets(mob.bounds(), area))
+                    !mob.dead() && meets(mob.bounds(), area)
                 },
                 &mut found,
             );
