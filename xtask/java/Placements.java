@@ -73,7 +73,7 @@ public class Placements {
         BlockPos below = AIMED.below();
         String[] grounds = {
             "stone", "grass_block", "dirt", "farmland", "sand", "soul_sand", "soul_soil", "end_stone",
-            "netherrack", "crimson_nylium", "mycelium", "clay", "snow_block", "moss_block",
+            "netherrack", "crimson_nylium", "mycelium", "clay", "snow_block", "moss_block", "hay_block",
         };
         float[] yaws = {0, 90, 180, -90};
         for (int i = 0; i < grounds.length; i++) {
@@ -101,6 +101,14 @@ public class Placements {
         // Held from below and from above alike: which of the two a block takes shows.
         cases.add(new Case("between", Direction.UP, 1, 0, -40,
                 Map.of(below, block("stone"), AIMED.above(), block("stone"))));
+        // Onto one of its own: the clicked block takes one more, or turns what is put against it.
+        for (String name: List.of("candle", "snow", "turtle_egg", "end_rod", "brown_mushroom_block", "jukebox",
+                "campfire")) {
+            cases.add(new Case("onto_" + name, Direction.UP, 1, 0, 40,
+                    Map.of(below, block(name), below.below(), block("sand"))));
+        }
+        cases.add(new Case("beside_mushroom", Direction.NORTH, 0.5F, 0, 0,
+                Map.of(AIMED.south(), block("brown_mushroom_block"))));
         cases.add(new Case("by_water", Direction.UP, 1, 0, 40,
                 Map.of(below, block("sand"), below.east(), block("water"))));
         return cases;
@@ -203,6 +211,9 @@ public class Placements {
                 Predicate<? super T> selector) {
             return List.of();
         }
+
+        @Override
+        public void blockEvent(BlockPos pos, Block block, int type, int data) {}
 
         @Override
         public void updateNeighborsAt(BlockPos pos, Block block) {}

@@ -106,6 +106,8 @@ fn love_and_the_forced_age_are_saved() {
         (read.age, read.forced_age, read.love_cause),
         (-21_600, 2400, None)
     );
+    young.age_locked = true;
+    assert!(Mob::load(1, &young.save(), 3).unwrap().age_locked);
 }
 
 /// Food given while it still shows does not start the forty ticks again.
