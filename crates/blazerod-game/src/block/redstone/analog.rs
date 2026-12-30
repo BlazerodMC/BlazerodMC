@@ -91,6 +91,16 @@ impl LoadedChunks {
             "BarrelBlock" | "FurnaceBlock" | "BlastFurnaceBlock" | "SmokerBlock"
             | "BrewingStandBlock" | "HopperBlock" | "DispenserBlock" | "DropperBlock"
             | "ShulkerBoxBlock" => self.container_signal(pos, state.block()),
+            // One for each slot which holds something or is turned off.
+            "CrafterBlock" => {
+                let disabled = self.disabled_slots(pos);
+                self.compared(pos).map(|slots| {
+                    let taken = slots.iter().enumerate();
+                    let taken =
+                        taken.filter(|&(at, slot)| *slot != Slot::Empty || disabled >> at & 1 != 0);
+                    taken.count() as u8
+                })
+            }
             "LayeredCauldronBlock" | "ComposterBlock" => state.get(properties::LEVEL),
             "CauldronBlock" => Some(0),
             "LavaCauldronBlock" => Some(3),

@@ -194,6 +194,15 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundContainerSlotStateChangedPacket`: a slot of the open crafter turned on or off.
+    pub struct ContainerSlotStateChanged {
+        pub slot_id: VarInt,
+        pub container_id: VarInt,
+        pub enabled: bool,
+    }
+}
+
+packet! {
     /// `ServerboundRenameItemPacket`: the name typed at an anvil.
     pub struct RenameItem<'a> {
         pub name: McString<'a>,

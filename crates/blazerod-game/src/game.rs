@@ -251,6 +251,12 @@ pub enum Input {
         container: i32,
         button: i32,
     },
+    /// `container_slot_state_changed`: a slot of a crafter turned on or off.
+    SlotState {
+        container: i32,
+        slot: i32,
+        enabled: bool,
+    },
     /// `rename_item`: the name typed at an anvil.
     RenameItem(String),
     /// `sign_update`: the four lines typed in the editor of a sign, for one side.
@@ -674,6 +680,7 @@ impl Playing {
             Input::ChatCommand(_) | Input::SignedCommand(_) | Input::Chat(_) => {}
             // Handled by the game.
             Input::Attack(_) | Input::SignUpdate { .. } | Input::Interact { .. } => {}
+            Input::SlotState { .. } => {}
             Input::VerifiedCommand(..) | Input::VerifiedChat(..) => {}
             Input::RefusedChat(_) | Input::RefusedCommand(_) | Input::ChatSession(_) => {}
             Input::Suggest { id, command } => self.suggestion = Some((id, command)),
@@ -1360,6 +1367,11 @@ impl Game {
                 lines,
                 front,
             } => self.sign_update(id, *position, lines, *front),
+            &Input::SlotState {
+                container,
+                slot,
+                enabled,
+            } => self.change_slot_state(id, container, slot, enabled),
             Input::Chat(message) => self.player_chat(id, message, None),
             Input::VerifiedChat(message, chat) => self.player_chat(id, message, Some(chat)),
             Input::RefusedChat(reason) => self.refused_chat(id, reason),

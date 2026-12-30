@@ -467,7 +467,10 @@ impl Inventory {
         let nested = self.boxed
             && (ALL..ALL + crate::container::SLOTS).contains(&slot)
             && crate::container::is_shulker_box(stack.kind.item);
-        !self.fixed(slot) && grid_of(slot).is_none() && fits && special && !nested
+        // `CrafterSlot`: nothing goes into a slot turned off.
+        let off = self.crafter.zip(slot.checked_sub(ALL));
+        let off = off.is_some_and(|(disabled, at)| at < 9 && disabled & 1 << at != 0);
+        !self.fixed(slot) && grid_of(slot).is_none() && fits && special && !nested && !off
     }
 
     fn may_pickup(&self, slot: usize, who: Clicker) -> bool {
