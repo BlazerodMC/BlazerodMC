@@ -377,8 +377,8 @@ impl<'a> Decode<'a> for RecipeEntries {
     /// The entries are not read one by one: they are all but the last byte of the packet,
     /// `replace`.
     fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-        // An entry is more than one byte: no more of them than bytes.
-        let count = reader.length(reader.remaining().saturating_sub(1))?;
+        // No more entries than the bytes between the count and `replace`.
+        let count = reader.length(reader.remaining().saturating_sub(2))?;
         let length = reader.remaining().saturating_sub(1);
         let bytes = reader.take(length)?.to_vec();
         Ok(Self {
