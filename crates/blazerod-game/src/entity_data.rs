@@ -8,7 +8,7 @@ use blazerod_protocol::play::entity::{
 };
 use blazerod_protocol::{Identifier, List};
 
-use crate::player::{ATTRIBUTE_COUNT, ATTRIBUTES, Player, Synced, index_of};
+use crate::player::{ATTRIBUTE_COUNT, ATTRIBUTES, MOST_SENT, Player, Synced, index_of};
 
 /// `defineId` numbers: `Entity`, `LivingEntity`, `Avatar`, `Player`, in that order.
 pub const FLAGS: u8 = 0;
@@ -206,8 +206,7 @@ impl Attributes {
 
     /// Takes what the player's file, effects and equipment give, and marks what changed.
     pub(crate) fn refresh(&mut self, player: &Player) {
-        for which in (0..COUNT).filter(|&which| ATTRIBUTES[which].synced) {
-            let now = player.synced_attribute(which);
+        for (which, now) in player.synced_attributes() {
             if self.held[which] != now {
                 self.held[which] = now;
                 self.created[which] = true;
@@ -259,7 +258,8 @@ impl Attributes {
                 Operation::AddMultipliedBase,
                 Operation::AddMultipliedTotal,
             ];
-            let held = held.iter().map(|(id, operation, amount)| Modifier {
+            let told = held.iter().skip(held.len().saturating_sub(MOST_SENT));
+            let held = told.map(|(id, operation, amount)| Modifier {
                 id: id.clone(),
                 amount: *amount,
                 operation: operations[*operation],
