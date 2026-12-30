@@ -189,18 +189,30 @@ fn what_vanilla_refuses_places_nothing_and_resends_the_blocks() {
 
 #[test]
 fn a_block_that_answers_a_click_is_built_on_only_by_sneaking() {
-    let table = [(CELL, Block::CRAFTING_TABLE)];
-    let (mut game, id) = builder(GameType::Survival, "minecraft:stone", &table);
     let above = [2, Y + 1, 0];
-    refused(&mut game, id, CELL, above);
-    game.input(id, Input::Sneak(true)).unwrap();
-    click(&mut game, id, CELL, false);
-    assert_eq!(block_at(&game, above), Block::STONE);
+    for table in [Block::CRAFTING_TABLE, Block::CARTOGRAPHY_TABLE] {
+        let table = [(CELL, table)];
+        let (mut game, id) = builder(GameType::Survival, "minecraft:stone", &table);
+        refused(&mut game, id, CELL, above);
+        game.input(id, Input::Sneak(true)).unwrap();
+        click(&mut game, id, CELL, false);
+        assert_eq!(block_at(&game, above), Block::STONE);
+    }
     // A fence has nothing to tie: the click goes on.
     let fence = [(CELL, Block::OAK_FENCE)];
     let (mut game, id) = builder(GameType::Survival, "minecraft:stone", &fence);
     click(&mut game, id, CELL, false);
     assert_eq!(block_at(&game, above), Block::STONE);
+}
+
+/// The off hand opens nothing: its block is placed against the table.
+#[test]
+fn the_block_of_the_off_hand_is_placed_against_a_cartography_table() {
+    let table = [(CELL, Block::CARTOGRAPHY_TABLE)];
+    let (mut game, id) = world(GameType::Survival, &table);
+    give(&mut game, id, 40, "minecraft:stone", 3, Vec::new());
+    click(&mut game, id, CELL, true);
+    assert_eq!(block_at(&game, [2, Y + 1, 0]), Block::STONE);
 }
 
 #[test]
@@ -1632,6 +1644,21 @@ fn an_observer_watches_what_the_player_who_places_it_looks_at() {
 
 /// A grindstone goes on the floor, a wall or a ceiling, turned as a lever is, opens its window,
 /// and stays when what it was placed against goes.
+#[test]
+fn a_cartography_table_is_placed_and_opens() {
+    let (mut game, id) = builder(GameType::Survival, "minecraft:cartography_table", &[]);
+    click(&mut game, id, UNDER, false);
+    assert_eq!(block_at(&game, CELL), Block::CARTOGRAPHY_TABLE);
+    assert_eq!(held(&game, id, 0), 2);
+    game.tick();
+    packets(&mut game, id);
+    click(&mut game, id, CELL, false);
+    let opened = packets(&mut game, id)
+        .iter()
+        .any(|packet| matches!(packet, Clientbound::OpenScreen(open) if open.menu.0 == 24));
+    assert!(opened);
+}
+
 #[test]
 fn a_grindstone_is_placed_on_every_face_and_needs_no_support() {
     use properties::{Face, Facing};
