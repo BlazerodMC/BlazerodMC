@@ -79,6 +79,7 @@ mod freezing;
 mod furnaces;
 mod hazards;
 mod hoe;
+mod hoppers;
 mod hunger;
 mod ignite;
 mod items;
