@@ -26,10 +26,10 @@ BlazerodMC is a blazing fast Minecraft: Java Edition 26.4.1 server, written from
 | Area | Works today | Not yet |
 |---|---|---|
 | **Connection** | Online and offline login, encryption, signed chat, resource pack, RCON, query | |
-| **World** | Flat worlds, noise terrain with biomes, caves, ores, geodes, plants, trees, coral reefs, snow and ice, lakes, light, saving, reading of vanilla 26.4.1 worlds and their world border, rain and thunder | Dungeons; most structures (swamp huts, desert pyramids and buried treasures are built, their chests open with their loot); Nether and End |
+| **World** | Flat worlds, noise terrain with biomes, caves, ores, geodes, plants, trees, coral reefs, snow and ice, lakes, mineshafts, dungeons, light, saving, reading of vanilla 26.4.1 worlds and their world border, rain and thunder | Most structures (swamp huts, desert pyramids and buried treasures are built, their chests open with their loot); Nether and End |
 | **Blocks** | Placing and breaking with drops, doors, buttons, crops, saplings which grow into trees, bamboo, kelp and vines, chorus, amethyst, leaves, ice and snow which form and melt, fire, water and lava, sponges, cauldrons, beds, levers, buttons, redstone wire, torches and lamps | Repeaters, comparators, observers, pistons, hoppers |
 | **Inventory** | Crafting, stonecutter, smithing, loom, grindstone, chests, barrels, furnaces, creative menu | Other workstations |
-| **Player** | Hunger, falls, drowning, fire, lava, cactus and powder snow, armor, death and respawn, experience, sleeping, effects of food, drinks and potions, hits between players with critical hits, sweeping, spears and shields, bows whose arrows fly and stick | Arrows which hurt, maces, splash potions and brewing |
+| **Player** | Hunger, falls, drowning, fire, lava, cactus and powder snow, armor, death and respawn, experience, sleeping, effects of food, drinks and potions, hits between players with critical hits, sweeping, spears, maces and shields, bows whose arrows hurt | Crossbows, tridents, splash potions and brewing |
 | **Creatures** | Cows, made with `/summon`: they fall, sink, are hit and die with their drops and experience, and are saved. Items and experience orbs on the ground | Anything a cow does by itself, falls, fire and drowning of animals, other animals, monsters, villagers |
 
 The exact state, behaviour by behaviour, is in [`docs/PARITY.md`](docs/PARITY.md).
