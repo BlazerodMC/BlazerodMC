@@ -113,6 +113,9 @@ pub struct Mob {
     pub(crate) removed: bool,
     /// Its entry in the entity files: what is not simulated is written back.
     data: Box<Compound>,
+    /// `Attributes.SCALE`, kept as [`Mob::refit`] read it: the box and the eyes are asked for
+    /// at every tick.
+    scale: f32,
 }
 
 impl Deref for Mob {
@@ -261,6 +264,7 @@ impl Mob {
             dirty: false,
             removed: false,
             data: Box::new(nbt::fresh(species)),
+            scale: 1.0,
         }
     }
 
@@ -283,13 +287,13 @@ impl Mob {
     /// `scale` make them.
     pub(crate) fn dimensions(&self) -> [f32; 3] {
         let size = self.species.size[usize::from(self.baby())];
-        let range = (1.0, 0.0625, 16.0);
-        let scale = value_of(self.attributes(), "minecraft:scale", range) as f32;
-        size.map(|by| by * scale)
+        size.map(|by| by * self.scale)
     }
 
     /// `refreshDimensions`: after anything which changes them.
     pub(crate) fn refit(&mut self) {
+        let range = (1.0, 0.0625, 16.0);
+        self.scale = value_of(self.attributes(), "minecraft:scale", range) as f32;
         let [width, height, _] = self.dimensions();
         self.body.resize(width.into(), height.into());
     }

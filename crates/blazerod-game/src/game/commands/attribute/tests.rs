@@ -373,3 +373,21 @@ fn a_large_player_picks_up_from_further() {
         assert_eq!(game.items().iter().next().is_none(), taken, "{scale}");
     }
 }
+
+#[test]
+fn a_small_player_slides_down_honey_from_closer() {
+    for (scale, slides) in [("1", false), ("0.5", true)] {
+        let (mut game, id) = world(GameType::Survival, &[]);
+        run(&mut game, &format!("attribute p1 scale base set {scale}"));
+        let playing = game.players.get_mut(&id).unwrap();
+        let [x, y, z] = feet_of(playing.player.position);
+        playing.player.position = [f64::from(x) + 1.15, f64::from(y), f64::from(z) + 0.5];
+        playing.player.on_ground = false;
+        playing.body.velocity = [0.0, -1.0, 0.0];
+        assert_eq!(playing.slides_down([x, y, z]), slides, "{scale}");
+    }
+}
+
+fn feet_of(position: [f64; 3]) -> [i32; 3] {
+    position.map(|c| c.floor() as i32)
+}

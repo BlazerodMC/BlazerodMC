@@ -233,9 +233,9 @@ impl Playing {
     }
 
     /// `HoneyBlock.isSlidingDown`: falling against a side of the block at `at`.
-    fn slides_down(&self, [x, y, z]: [i32; 3]) -> bool {
+    pub(super) fn slides_down(&self, [x, y, z]: [i32; 3]) -> bool {
         let [px, py, pz] = self.player.position;
-        let beside = 0.4375 + f64::from(0.6_f32 / 2.0);
+        let beside = 0.4375 + f64::from(self.size().width / 2.0);
         !self.player.on_ground
             && py <= f64::from(y) + 0.9375 - 1.0e-7
             && old_speed(self.body.velocity[1]) < -0.08
