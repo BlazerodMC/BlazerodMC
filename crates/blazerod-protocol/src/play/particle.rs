@@ -90,6 +90,17 @@ impl Particle {
     }
 }
 
+impl Particle {
+    /// A particle of the registry which has a colour, ARGB, or none.
+    #[must_use]
+    pub fn of(kind: ParticleType, color: Option<i32>) -> Self {
+        Self {
+            kind: kind.id().into(),
+            data: color.map_or(ParticleData::None, ParticleData::Int),
+        }
+    }
+}
+
 impl Encode for Particle {
     fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
         VarInt(self.kind).encode(out)?;
