@@ -305,3 +305,72 @@ fn a_sprinting_hit_throws_a_cow_further() {
     };
     assert!(thrown(true) > thrown(false) + 0.2);
 }
+
+/// `ServerEntity.sendChanges`: a head which turns alone is announced, and newcomers get it.
+#[test]
+fn a_cow_turned_by_rotate_turns_its_head_for_who_sees_it_and_for_newcomers() {
+    let (mut game, player) = ready();
+    run(&mut game, "summon cow 4 -60 4");
+    for _ in 0..5 {
+        game.tick();
+    }
+    let id = only(&game).id;
+    received(&mut game, player);
+    run(&mut game, "rotate @e[type=cow,limit=1] 90 0");
+    // Told at the next interval.
+    for _ in 0..3 {
+        game.tick();
+    }
+    let packets = received(&mut game, player);
+    let turn = format!("RotateHead(RotateHead {{ entity_id: VarInt({id}), ");
+    let told: Vec<&String> = packets.iter().filter(|p| p.starts_with(&turn)).collect();
+    assert_eq!(told.len(), 1, "{packets:?}");
+    assert!(told[0].ends_with("head_y_rot: Angle(64) })"), "{told:?}");
+
+    let newcomer = join(&mut game, 2);
+    for _ in 0..10 {
+        advance(&mut game);
+    }
+    received(&mut game, newcomer);
+    game.reconsider_entities(newcomer);
+    let packets = received(&mut game, newcomer);
+    let add = packets
+        .iter()
+        .find(|p| p.starts_with("AddEntity") && p.contains(&format!("entity_id: VarInt({id})")));
+    let add = add.unwrap_or_else(|| panic!("{packets:?}"));
+    assert!(add.contains("head_y_rot: Angle(64)"), "{add}");
+}
+
+/// The head is part of an announcement, after the data: once an interval, however often it turns.
+#[test]
+fn a_head_which_turns_each_tick_is_told_once_an_interval_after_the_data() {
+    let (mut game, player) = ready();
+    run(&mut game, "summon cow 4 -60 4");
+    for _ in 0..5 {
+        game.tick();
+    }
+    let id = only(&game).id;
+    received(&mut game, player);
+    // Three intervals of a cow.
+    for turn in 0..9_u8 {
+        let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+        mob.head_yaw = f32::from(turn) * 10.0 + 5.0;
+        game.tick();
+    }
+    let turns = |packets: &[String]| {
+        let turns = packets.iter().filter(|p| p.starts_with("RotateHead"));
+        turns.count()
+    };
+    assert_eq!(turns(&received(&mut game, player)), 3);
+
+    let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+    (mob.head_yaw, mob.health, mob.dirty) = (-90.0, 7.0, true);
+    game.tick();
+    let packets = received(&mut game, player);
+    let at = |kind| packets.iter().position(|p| p.starts_with(kind));
+    assert_eq!(turns(&packets), 1, "{packets:?}");
+    assert!(
+        at("SetEntityData").unwrap() < at("RotateHead").unwrap(),
+        "{packets:?}"
+    );
+}
