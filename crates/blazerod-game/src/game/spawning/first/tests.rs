@@ -1,0 +1,270 @@
+use std::sync::Arc;
+
+use blazerod_data::{Block, ChunkStatus};
+use blazerod_nbt::{Compound, Tag};
+use blazerod_world::chunk::Chunk;
+use blazerod_world::flat::{FlatSettings, Layer};
+use blazerod_world::saved_chunk::SavedChunk;
+
+use super::*;
+use crate::entities::Entity;
+use crate::game::tests::{game_with, join};
+use crate::loaded_chunks::LoadedChunk;
+
+/// A game on grassy plains whose chunks were read at `status`, 8 chunks seen, after `ticks`.
+fn read_at(status: ChunkStatus, ticks: usize, mobs: bool) -> Game {
+    ground(status, ticks, mobs, &[], |_| {})
+}
+
+/// [`read_at`] with layers added on the grass and each chunk edited.
+fn ground(
+    status: ChunkStatus,
+    ticks: usize,
+    mobs: bool,
+    above: &[Block],
+    edit: impl Fn(&mut Chunk),
+) -> Game {
+    let mut layers = vec![(3, Block::STONE), (1, Block::GRASS_BLOCK)];
+    layers.extend(above.iter().map(|&block| (1, block)));
+    let layers = layers.into_iter();
+    let layers = layers.map(|(height, block)| Layer { height, block });
+    let names = blazerod_data::synced::WORLDGEN_BIOME.registry.entries;
+    let plains = names.iter().position(|&name| name == "minecraft:plains");
+    let generator = FlatSettings {
+        layers: layers.collect(),
+        biome: plains.and_then(|at| u16::try_from(at).ok()).unwrap(),
+    }
+    .generator(-64, 384, names.len() as u16);
+    let light = Arc::new(generator.light(true));
+    let mut game = game_with(|rules| rules.view_distance = 8);
+    // A world of noise terrain: a flat one gets no first animals.
+    game.set_noise_terrain(63);
+    game.game_rules.values.spawn_mobs = mobs;
+    join(&mut game, 1);
+    for _ in 0..ticks {
+        for (pos, wanted) in game.take_chunk_requests() {
+            if wanted {
+                let mut chunk = generator.generate(pos);
+                edit(&mut chunk);
+                let mut saved = SavedChunk::new(chunk, (*light).clone());
+                saved.status = status;
+                let chunk = LoadedChunk::stored(saved, light.clone());
+                game.chunk_loaded(pos, Ok(Arc::new(chunk)));
+            }
+        }
+        game.tick();
+    }
+    game
+}
+
+fn cows(game: &Game) -> Vec<[f64; 3]> {
+    let entries = game.entities.store.live();
+    entries
+        .filter_map(|entry| match &entry.entity {
+            Entity::Mob(mob) => Some(mob.body.position),
+            _ => None,
+        })
+        .collect()
+}
+
+/// How many of the chunks whose entities are listed still await their animals.
+fn awaiting(game: &Game) -> usize {
+    let chunks = game.chunks.loaded_chunks();
+    chunks
+        .filter(|&(pos, _)| {
+            let listed = crate::game::entities::listed(&game.chunks, &game.tickets, [pos.x, pos.z]);
+            let saved = game.chunks.get(pos).and_then(|chunk| chunk.saved());
+            listed && saved.is_some_and(SavedChunk::awaits_creatures)
+        })
+        .count()
+}
+
+#[test]
+fn a_chunk_read_before_spawn_gets_its_animals_once_and_is_full() {
+    let mut game = read_at(ChunkStatus::LIGHT, 2, true);
+    let mut checked = 0;
+    for _ in 0..200 {
+        game.tick();
+        // A creature just made has not left its chunk yet, which is written as `full`.
+        let made = cows(&game);
+        for at in &made[checked..] {
+            let [x, z] = [at[0], at[2]].map(|c| (c.floor() as i32) >> 4);
+            let chunk = game.chunks.get(ChunkPos { x, z }).unwrap();
+            let saved = chunk.saved().unwrap();
+            assert_eq!(saved.status, ChunkStatus::FULL);
+            assert_eq!(at[1], -60.0);
+        }
+        checked = made.len();
+    }
+    let made = cows(&game);
+    assert!(!made.is_empty());
+    // Sheep, pigs and chickens are not there yet: their chunks are left for vanilla.
+    let left = awaiting(&game);
+    assert!(left > 0 && left < 100, "{left}");
+    for _ in 0..50 {
+        game.tick();
+    }
+    assert_eq!((cows(&game).len(), awaiting(&game)), (made.len(), left));
+}
+
+#[test]
+fn four_chunks_are_filled_in_a_tick_at_most() {
+    // One tick after the chunks arrive: 4 of them have left the list of those which wait.
+    let mut game = read_at(ChunkStatus::LIGHT, 3, true);
+    let before = game.chunks.unpopulated().len();
+    game.populate_chunks();
+    assert_eq!(before - game.chunks.unpopulated().len(), 4);
+}
+
+#[test]
+fn a_full_chunk_and_a_game_without_spawning_get_none() {
+    let mut game = read_at(ChunkStatus::FULL, 30, true);
+    assert!(cows(&game).is_empty() && game.chunks.unpopulated().is_empty());
+    let game = read_at(ChunkStatus::LIGHT, 200, false);
+    assert!(cows(&game).is_empty());
+    assert_eq!(awaiting(&game), 0);
+}
+
+/// Entities of its generation are only added by vanilla, when it takes a chunk to `full`.
+#[test]
+fn a_chunk_which_holds_entities_of_its_generation_is_left_for_vanilla() {
+    let game = read_at(ChunkStatus::LIGHT, 1, true);
+    let mut chunks = game.chunks.loaded_chunks();
+    let mut saved = chunks
+        .find_map(|(pos, _)| {
+            let saved = game.chunks.get(pos)?.saved()?;
+            saved.awaits_creatures().then(|| saved.clone())
+        })
+        .unwrap();
+    assert!(saved.awaits_creatures());
+    let witch = Tag::Compound(Compound::new());
+    saved.kept.insert("entities", Tag::List(vec![witch]));
+    assert!(!saved.awaits_creatures());
+}
+
+/// Position and yaw, by position.
+fn made(game: &Game) -> Vec<[f64; 4]> {
+    let entries = game.entities.store.live();
+    let mut found: Vec<[f64; 4]> = entries
+        .filter_map(|entry| match &entry.entity {
+            Entity::Mob(mob) => {
+                let [x, y, z] = mob.body.position;
+                Some([x, y, z, f64::from(mob.yaw)])
+            }
+            _ => None,
+        })
+        .collect();
+    found.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[2].total_cmp(&b[2])));
+    found
+}
+
+/// The cows of the seed 0 on grassy plains, by a model of `spawnMobsForChunkGeneration`
+/// written apart from this code: chunk, then `x`, `z` and yaw of each.
+type Expected = ([i32; 2], &'static [[f64; 3]]);
+const VANILLA: [Expected; 5] = [
+    (
+        [-7, -5],
+        &[
+            [-100.0, -79.1, 72.934],
+            [-100.0, -76.0, 121.644],
+            [-98.0, -77.0, 259.686],
+            [-97.0, -75.0, 148.476],
+        ],
+    ),
+    (
+        [-6, -5],
+        &[
+            [-95.0, -73.0, 131.687],
+            [-94.0, -65.0, 89.523],
+            [-93.0, -67.0, 138.212],
+            [-92.0, -75.0, 321.045],
+            [-92.0, -71.0, 4.36],
+            [-92.0, -67.0, 77.389],
+            [-91.0, -77.0, 71.771],
+            [-89.0, -78.0, 80.938],
+        ],
+    ),
+    (
+        [1, 6],
+        &[
+            [23.0, 110.0, 215.546],
+            [24.0, 107.0, 208.347],
+            [25.0, 107.0, 314.235],
+            [25.0, 110.0, 110.268],
+        ],
+    ),
+    ([0, 0], &[]),
+    // Its first draw is above the 0.1 of plains: a higher probability would fill it.
+    ([1, -5], &[]),
+];
+
+#[test]
+fn the_cows_of_a_chunk_are_where_the_seed_puts_them() {
+    for ([x, z], expected) in VANILLA {
+        let mut game = read_at(ChunkStatus::FULL, 30, true);
+        game.populate(ChunkPos { x, z });
+        let found = made(&game);
+        assert_eq!(found.len(), expected.len(), "{x} {z}: {found:?}");
+        for (cow, wanted) in found.iter().zip(expected) {
+            let off = [cow[0] - wanted[0], cow[2] - wanted[1], cow[3] - wanted[2]];
+            assert!(off.iter().all(|d| d.abs() < 0.01), "{cow:?} {wanted:?}");
+            assert_eq!(cow[1], -60.0);
+        }
+    }
+}
+
+/// `getTopNonCollidingPos` goes down into a block which can be walked through.
+#[test]
+fn a_cow_stands_in_a_banner_on_the_grass() {
+    let game = ground(
+        ChunkStatus::LIGHT,
+        200,
+        true,
+        &[Block::WHITE_BANNER],
+        |_| {},
+    );
+    let made = made(&game);
+    assert!(!made.is_empty());
+    assert!(made.iter().all(|cow| cow[1] == -60.0));
+}
+
+/// `checkSpawnObstruction`: no creature whose box meets a liquid. Every other block is wet
+/// here, and a cow at a whole coordinate reaches two.
+#[test]
+fn no_cow_is_made_in_water_or_lava() {
+    for liquid in [Block::WATER, Block::LAVA] {
+        let game = ground(ChunkStatus::LIGHT, 200, true, &[], |chunk| {
+            for x in 0..16 {
+                for z in (0..16).filter(|z| (x + z) % 2 == 1) {
+                    chunk.set_block(x, -60, z, liquid.default_state());
+                }
+            }
+        });
+        assert_eq!(made(&game), Vec::<[f64; 4]>::new(), "{liquid:?}");
+    }
+}
+
+#[test]
+fn a_chunk_waits_for_its_light() {
+    let mut game = read_at(ChunkStatus::LIGHT, 1, true);
+    // The light thread takes them all back: nothing may be told of them yet.
+    let chunks: Vec<_> = game.chunks.loaded_chunks().map(|(pos, _)| pos).collect();
+    for pos in chunks {
+        let chunk = game.chunks.get(pos).unwrap().clone();
+        game.chunks.lit(pos, Ok(chunk), false, false);
+    }
+    let found = made(&game).len();
+    for _ in 0..200 {
+        game.tick();
+    }
+    assert_eq!(made(&game).len(), found);
+    assert!(!game.chunks.unpopulated().is_empty());
+}
+
+#[test]
+fn a_flat_world_gets_no_first_animals() {
+    let mut game = read_at(ChunkStatus::FULL, 30, true);
+    game.noise_sea_level = None;
+    game.populate(ChunkPos { x: -6, z: -5 });
+    assert!(made(&game).is_empty());
+}
