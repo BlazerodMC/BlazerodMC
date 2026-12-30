@@ -55,3 +55,5 @@ impl FallingBlock {
         Some(block)
     }
 }
+
+crate::entities::described::kept!(FallingBlock, blazerod_nbt::Compound::new);

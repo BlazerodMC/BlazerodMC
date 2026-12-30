@@ -5,13 +5,12 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Source;
-use super::kill::{item_name, mob_name};
+use super::kill::stored_name;
 use super::tag::tagged;
 use crate::collision::Bounds;
 use crate::command::{Order, Range, Selector, Target};
+use crate::entities::Entity as Stored;
 use crate::game::{Game, Playing, wrap_degrees};
-use crate::item_entity::{HEIGHT, ItemEntity};
-use crate::mob::Mob;
 
 /// Whether `value` is within the bounds, each included.
 fn within<T: PartialOrd>(range: &Range<T>, value: &T) -> bool {
@@ -57,47 +56,23 @@ fn matches(selector: &Selector, playing: &Playing, from: [f64; 3]) -> bool {
         )
 }
 
-/// `getPredicate` of a selector which includes entities, for an item: it has no level and
-/// no game mode. `name` is its `getPlainTextName`.
-fn matches_item(selector: &Selector, item: &ItemEntity, name: &str, from: [f64; 3]) -> bool {
-    let [x, y, z] = item.position;
-    // `EntityTypes.ITEM` is as wide as high.
-    let half = HEIGHT / 2.0;
-    selector.modes.is_empty()
-        && selector.level.is_none()
-        && of_entity(
-            selector,
-            from,
-            Entity {
-                kind: "minecraft:item",
-                name,
-                tags: item.tags(),
-                position: item.position,
-                bounds: Bounds {
-                    min: [x - half, y, z - half],
-                    max: [x + half, y + HEIGHT, z + half],
-                },
-                rotation: [item.pitch, item.yaw],
-            },
-        )
-}
-
-/// `matches_item` for a creature.
-fn matches_mob(selector: &Selector, mob: &Mob, name: &str, from: [f64; 3]) -> bool {
+/// `getPredicate` of a selector which includes entities, for what is no player: it has no
+/// level and no game mode. `name` is its `getPlainTextName`.
+fn matches_other(selector: &Selector, entity: &Stored, name: &str, from: [f64; 3]) -> bool {
     selector.modes.is_empty()
         && selector.level.is_none()
         // `Entity::isAlive`: a creature which lies dead is not picked.
-        && (!selector.alive_only || !mob.dead())
+        && (!selector.alive_only || !matches!(entity, Stored::Mob(mob) if mob.dead()))
         && of_entity(
             selector,
             from,
             Entity {
-                kind: mob.species.kind.name(),
+                kind: entity.kind_name(),
                 name,
-                tags: mob.tag("Tags"),
-                position: mob.position,
-                bounds: mob.bounds(),
-                rotation: [mob.pitch, mob.yaw],
+                tags: entity.tag("Tags"),
+                position: entity.body().position,
+                bounds: entity.body().bounds(),
+                rotation: entity.rotation(),
             },
         )
 }
@@ -192,52 +167,58 @@ impl Game {
 
     /// `findEntities`: the players, the items on the ground and the creatures `selector` names.
     pub(super) fn find_entities(&mut self, source: &Source, selector: &Selector) -> Vec<i32> {
-        if !selector.includes_entities || selector.current_entity {
+        // `@s` of who is no player is searched among all, and only itself kept.
+        let itself = selector.current_entity
+            && source
+                .player
+                .is_some_and(|id| !self.players.contains_key(&id));
+        if !selector.includes_entities || (selector.current_entity && !itself) {
             return self.find_players(source, selector);
         }
+        let stored = || {
+            let live = self.entities.store.entities();
+            live.filter(|entity| !entity.removed())
+        };
         match &selector.target {
             Target::Name(_) => return self.find_players(source, selector),
-            // `ServerLevel.getEntity`: a removed body has left the level, like a removed
-            // item.
+            // `ServerLevel.getEntity`: a removed body has left the level, like any other
+            // removed entity.
             Target::Uuid(uuid) => {
-                let mut found = self.find_players(source, selector);
-                found.retain(|id| self.players.get(id).is_some_and(|p| !p.death.buried));
-                let mut items = self.items().iter();
-                let item = items.find(|item| item.uuid == *uuid && !item.removed);
-                found.extend(item.map(|item| item.id));
-                let mut mobs = self.mobs().iter();
-                let mob = mobs.find(|mob| mob.uuid == *uuid && !mob.removed);
-                found.extend(mob.map(|mob| mob.id));
-                return found;
+                let found = stored().find(|entity| entity.uuid() == *uuid);
+                let found = found.map(Stored::id);
+                let mut players = self.find_players(source, selector);
+                players.retain(|id| self.players.get(id).is_some_and(|p| !p.death.buried));
+                players.extend(found);
+                return players;
             }
             Target::Search => {}
         }
         let from = self.search_origin(source, selector);
-        // The entities of the level, which a removed body has left.
-        let players = self
-            .listed()
-            .filter(|(_, playing)| !playing.death.buried && matches(selector, playing, from));
+        // The entities of the level, which a removed body has left, in the order they came:
+        // that of their ids.
+        let stored = || {
+            let live = self.entities.store.entities();
+            live.filter(|entity| !entity.removed())
+        };
+        let players = self.listed().filter(|(_, playing)| {
+            !selector.current_entity && !playing.death.buried && matches(selector, playing, from)
+        });
         let players = players.map(|(id, playing)| (id, playing.player.position));
-        let items = self.items().iter().filter(|item| {
+        let mut players: Vec<(i32, [f64; 3])> = players.collect();
+        players.sort_unstable_by_key(|&(id, _)| id);
+        let others = stored().filter(|entity| {
+            if selector.current_entity && source.player != Some(entity.id()) {
+                return false;
+            }
             // The name is only asked for by the options which read it.
             let name = match selector.names.is_empty() {
                 true => String::new(),
-                false => item_name(item).plain(),
+                false => stored_name(entity).plain(),
             };
-            !item.removed && matches_item(selector, item, &name, from)
+            matches_other(selector, entity, &name, from)
         });
-        let items = items.map(|item| (item.id, item.position));
-        let mobs = self.mobs().iter().filter(|mob| {
-            let name = match selector.names.is_empty() {
-                true => String::new(),
-                false => mob_name(mob).plain(),
-            };
-            !mob.removed && matches_mob(selector, mob, &name, from)
-        });
-        let mobs = mobs.map(|mob| (mob.id, mob.position));
-        let found: Vec<(i32, f64)> = players
-            .chain(items)
-            .chain(mobs)
+        let others = others.map(|entity| (entity.id(), entity.body().position));
+        let found: Vec<(i32, f64)> = by_id(players.into_iter(), others)
             .take(arbitrary_limit(selector))
             .map(|(id, position)| (id, squared_distance(position, from)))
             .collect();
@@ -270,6 +251,21 @@ impl Game {
     }
 }
 
+/// The two lists, each sorted by id, as one.
+fn by_id<T>(
+    first: impl Iterator<Item = (i32, T)>,
+    second: impl Iterator<Item = (i32, T)>,
+) -> impl Iterator<Item = (i32, T)> {
+    let (mut first, mut second) = (first.peekable(), second.peekable());
+    std::iter::from_fn(move || {
+        let early = match (first.peek(), second.peek()) {
+            (Some(a), Some(b)) => a.0 < b.0,
+            (a, _) => a.is_some(),
+        };
+        if early { first.next() } else { second.next() }
+    })
+}
+
 /// `getResultLimit`: an arbitrary order stops the search at the limit.
 fn arbitrary_limit(selector: &Selector) -> usize {
     match selector.order {
@@ -277,3 +273,6 @@ fn arbitrary_limit(selector: &Selector) -> usize {
         _ => usize::MAX,
     }
 }
+
+#[cfg(test)]
+mod every_entity_tests;

@@ -48,6 +48,7 @@ pub(crate) mod border;
 mod breaking;
 mod breathing;
 mod buckets;
+mod campfires;
 mod cauldrons;
 mod chat;
 mod clock;

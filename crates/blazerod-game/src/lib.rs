@@ -9,6 +9,7 @@ pub mod block;
 mod block_entity;
 pub mod body;
 pub mod brewing;
+pub mod campfire;
 pub mod chunk_levels;
 pub mod chunk_packet;
 pub mod chunk_tickets;

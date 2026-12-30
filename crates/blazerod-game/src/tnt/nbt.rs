@@ -53,3 +53,5 @@ impl Tnt {
         Some(tnt)
     }
 }
+
+crate::entities::described::kept!(Tnt, Compound::new);
