@@ -105,6 +105,8 @@ pub struct Mirror {
     /// An arrow: its position and rotation go at each announcement, and whoever sees it is told
     /// who shot it.
     arrow: Option<i32>,
+    /// Who threw it, which the spawn packet of a thrown item tells.
+    thrower: i32,
 }
 
 fn pack(degrees: f32) -> i8 {
@@ -153,6 +155,7 @@ impl Mirror {
             precise: false,
             follows: false,
             arrow: None,
+            thrower: 0,
         }
     }
 
@@ -162,6 +165,15 @@ impl Mirror {
         Self {
             arrow: Some(owner),
             ..Self::orb(id, interval, state)
+        }
+    }
+
+    /// The mirror of an item thrown by the entity `owner`, 0 if unknown.
+    #[must_use]
+    pub fn thrown(id: i32, interval: u32, state: &State, owner: i32) -> Self {
+        Self {
+            thrower: owner,
+            ..Self::living(id, interval, state)
         }
     }
 
@@ -205,7 +217,7 @@ impl Mirror {
             x_rot: pitch,
             y_rot: yaw,
             head_y_rot: Angle(self.shown.head),
-            data: VarInt(self.arrow.unwrap_or(0)),
+            data: VarInt(self.arrow.unwrap_or(self.thrower)),
         })
     }
 

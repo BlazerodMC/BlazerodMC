@@ -3,7 +3,7 @@
 //! A `towards` is the side of the reader where the block read is, as vanilla passes it: a lever
 //! standing on a block is read from that block with `Up`. A chunk which is not loaded gives no
 //! signal, where vanilla loads it. The sources so far: levers, buttons, blocks of redstone,
-//! torches, wire and pressure plates.
+//! torches, wire, pressure plates and repeaters.
 
 use blazerod_data::{Block, BlockState, Plate, properties};
 use blazerod_world::ticks::NORMAL_PRIORITY;
@@ -11,12 +11,14 @@ use blazerod_world::ticks::NORMAL_PRIORITY;
 use super::Direction;
 use super::used::Used;
 
+mod diode;
 mod openable;
 mod torch;
 mod wire;
 use crate::collision::BlockView;
 use crate::loaded_chunks::LoadedChunks;
 use crate::world_change::UPDATE_CLIENTS;
+pub(crate) use diode::{holds_diode, locked};
 pub(crate) use wire::{holds_wire, placed as placed_wire, shape as wire_shape};
 
 /// The strongest signal.
@@ -48,7 +50,8 @@ fn unknown_source(state: BlockState) -> bool {
         || torch::is_torch(state)
         || state.block().class() == "PoweredBlock"
         || switch_front(state).is_some()
-        || plate_signal(state).is_some();
+        || plate_signal(state).is_some()
+        || diode::is_repeater(state);
     let quiet = state.get(properties::POWERED) == Some(false)
         || state.get(properties::POWER) == Some(0)
         // A jukebox gives only while a song plays.
@@ -86,6 +89,9 @@ fn own_signal(state: BlockState, towards: Direction) -> u8 {
     if torch::is_torch(state) {
         return torch::own_signal(state, towards);
     }
+    if diode::is_repeater(state) {
+        return diode::own_signal(state, towards);
+    }
     if let Some(signal) = plate_signal(state) {
         return signal;
     }
@@ -97,6 +103,9 @@ fn own_signal(state: BlockState, towards: Direction) -> u8 {
 fn direct_signal(state: BlockState, towards: Direction) -> u8 {
     if torch::is_torch(state) {
         return torch::direct_signal(state, towards);
+    }
+    if diode::is_repeater(state) {
+        return diode::own_signal(state, towards);
     }
     // A plate powers the block it lies on.
     if let Some(signal) = plate_signal(state) {
@@ -158,6 +167,7 @@ impl LoadedChunks {
     pub(crate) fn signal_changed(&mut self, pos: [i32; 3], state: BlockState, source: Block) {
         match state.block().class() {
             "RedstoneLampBlock" => self.lamp_changed(pos, state),
+            "RepeaterBlock" => self.repeater_changed(pos, state),
             "RedstoneWireBlock" => self.wire_changed(pos, state),
             "RedstoneTorchBlock" | "RedstoneWallTorchBlock" => self.torch_changed(pos, state),
             _ => match state.block().shape_update() {
@@ -175,6 +185,8 @@ impl LoadedChunks {
             self.wire_placed(pos, state);
         } else if torch::is_torch(state) {
             self.torch_notifies(pos, state.block());
+        } else if diode::is_repeater(state) {
+            self.repeater_notifies(pos, state);
         }
     }
 
@@ -220,6 +232,17 @@ impl LoadedChunks {
         self.update_neighbors(Direction::Down.from(pos), block);
     }
 
+    /// A hand on wire or on a repeater at `pos` (`useWithoutItem`). Whether it did anything.
+    pub(crate) fn use_redstone(&mut self, pos: [i32; 3]) -> bool {
+        match state_at(self, pos) {
+            Some(state) if diode::is_repeater(state) => {
+                self.turn_delay(pos, state);
+                true
+            }
+            _ => self.toggle_wire(pos),
+        }
+    }
+
     /// What a hand which did `used` at `pos` has written, and what follows.
     pub(crate) fn write_used(&mut self, pos: [i32; 3], used: &Used) {
         self.change_block(pos, used.state, used.flags);
@@ -238,6 +261,8 @@ impl LoadedChunks {
             self.wire_removed(pos, old);
         } else if plate_signal(old).is_some_and(|signal| signal > 0) {
             self.plate_notifies(pos, old.block());
+        } else if diode::is_repeater(old) {
+            self.repeater_notifies(pos, old);
         } else if torch::is_torch(old) {
             self.torch_notifies(pos, old.block());
         }
