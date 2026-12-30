@@ -14,6 +14,7 @@ use blazerod_protocol::{Identifier, VarInt};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use super::combat::kinetic::Kinetic;
 use super::combat::shield::Shield;
 use super::equipping::equippable;
 use super::potions::spend;
@@ -229,7 +230,7 @@ impl Playing {
         }
     }
 
-    fn held(&mut self, offhand: bool) -> Option<Stack> {
+    pub(super) fn held(&mut self, offhand: bool) -> Option<Stack> {
         let slot = self.hand_slot(offhand);
         match &self.player.inventory_mut().slots[slot] {
             Slot::Stack(stack) => Some(stack.clone()),
@@ -266,8 +267,13 @@ impl Playing {
         let Some(consumable) = consumable(&stack) else {
             // `Item.use`: what blocks is held up, unless a use of it swaps it on.
             let worn = equippable(&stack).is_some_and(|one| one.swappable);
-            if worn || Shield::of(&stack).is_none() {
+            let charge = Kinetic::of(&stack);
+            if worn || Shield::of(&stack).is_none() && charge.is_none() {
                 return false;
+            }
+            if Shield::of(&stack).is_none() {
+                // `KineticWeapon.makeSound`.
+                self.raised = charge.and_then(|charge| charge.sound);
             }
             self.begin_use(offhand, &stack, HELD_UP);
             return true;
@@ -290,6 +296,7 @@ impl Playing {
     /// `startUsingItem`: a use which goes on is not started over.
     fn begin_use(&mut self, offhand: bool, stack: &Stack, ticks: i32) {
         if self.using.is_none() {
+            self.stabbed.clear();
             self.using = Some(Using {
                 offhand,
                 item: stack.kind.item,
@@ -402,6 +409,10 @@ impl Game {
         let remaining = using.remaining;
         using.remaining -= 1;
         playing.using = Some(using);
+        if let Some(charge) = Kinetic::of(&stack) {
+            // `onUseTick`.
+            self.charge_tick(id, using.offhand, &charge, using.ticks - remaining);
+        }
         if let Some(consumable) = consumable(&stack) {
             let used = consumable.ticks.saturating_sub(remaining);
             // `shouldEmitParticlesAndSounds`.
@@ -427,7 +438,18 @@ impl Game {
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
-        let Some(offhand) = playing.eats_at_once.take() else {
+        let raised = playing
+            .raised
+            .take()
+            .map(|sound| (sound, playing.player.position));
+        let eats = playing.eats_at_once.take();
+        if let Some((sound, at)) = raised {
+            self.play_sound(Some(id), at, sound.id().into(), PLAYERS_SOURCE, 1.0, 1.0);
+        }
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let Some(offhand) = eats else {
             return;
         };
         let built = playing.built();

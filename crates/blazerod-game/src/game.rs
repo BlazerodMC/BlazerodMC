@@ -298,6 +298,10 @@ struct Playing {
     using: Option<eating::Using>,
     /// The hand of a use which takes no time, for [`Game::eat_at_once`].
     eats_at_once: Option<bool>,
+    /// The sound of a spear just raised, for [`Game::eat_at_once`] to play.
+    raised: Option<blazerod_data::SoundEvent>,
+    /// Who the charge of a spear has met, and after how many ticks of it.
+    stabbed: std::collections::HashMap<i32, i32>,
     cooldowns: eating::Cooldowns,
     /// What the last input dropped, to be put in the world.
     tosses: Vec<drop::Toss>,
@@ -947,6 +951,8 @@ impl Game {
             ticks: 0,
             using: None,
             eats_at_once: None,
+            raised: None,
+            stabbed: Default::default(),
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
             known_movement: [0.0; 3],
