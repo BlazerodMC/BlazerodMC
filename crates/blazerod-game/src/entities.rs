@@ -479,10 +479,7 @@ impl Store {
             gone: false,
         });
         self.enter(at, &ticking);
-        let entry = &self.entries[at];
-        if matches!(entry.key, Key::Item(_)) {
-            self.blocks.add(entry.block, at);
-        }
+        self.add_block(at);
         at
     }
 
@@ -661,6 +658,7 @@ impl Store {
         for block in blocks {
             self.blocks.retain(block, |at| !entries[at].gone);
         }
+        self.drop_blocks_of_few();
         if self.gone * 2 > self.entries.len() {
             self.compact();
         }

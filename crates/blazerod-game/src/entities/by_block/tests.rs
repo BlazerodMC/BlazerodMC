@@ -27,7 +27,7 @@ fn pick(random: &mut LegacyRandom, of: usize) -> usize {
 /// Some blocks across the borders of sections, on both sides of zero.
 fn somewhere(random: &mut LegacyRandom) -> [f64; 3] {
     let mut within = |from: f64, width: f64| from + random.next_double() * width;
-    [within(-3.0, 6.0), within(14.0, 4.0), within(13.0, 6.0)]
+    [within(-8.0, 16.0), within(14.0, 4.0), within(8.0, 16.0)]
 }
 
 fn item(id: i32, random: &mut LegacyRandom) -> ItemEntity {
@@ -43,7 +43,12 @@ fn item(id: i32, random: &mut LegacyRandom) -> ItemEntity {
 /// Every item is in the block where it stands, once, and nothing else is.
 fn assert_in_blocks(store: &Store) {
     let mut indexed = HashSet::new();
-    for (&block, members) in &store.blocks.0 {
+    if !store.blocks.kept {
+        assert!(store.blocks.cells.is_empty());
+        assert!(store.of::<ItemEntity>().len() < MANY);
+        return;
+    }
+    for (&block, members) in &store.blocks.cells {
         assert!(!members.is_empty(), "{block:?}");
         for &at in members {
             let entry = &store.entries[at];
@@ -81,9 +86,10 @@ fn the_blocks_find_what_the_sections_find_in_the_same_order() {
     let mut collider = Collider::default();
     let mut last = 0;
     let (mut found, mut merged, mut walked_by_blocks) = (0, 0, 0);
+    let mut not_kept = 0;
     for tick in 0..400 {
         // A burst now and then, so that sections hold far more items than a search looks at.
-        let added = if tick % 100 == 0 { 250 } else { 2 };
+        let added = if tick % 100 == 0 { 600 } else { 4 };
         for _ in 0..added {
             last += 1;
             store.insert(item(last, &mut random));
@@ -99,6 +105,13 @@ fn the_blocks_find_what_the_sections_find_in_the_same_order() {
             let id = 1 + pick(&mut random, last as usize) as i32;
             store.teleport(id, somewhere(&mut random));
         }
+        // Nearly all go: too few are left to be kept by block, until the next burst.
+        if tick == 250 {
+            let ids = store.live().map(|entry| entry.entity.id());
+            let ids: Vec<i32> = ids.filter(|id| id % 50 != 0).collect();
+            store.remove(&ids, |_| {});
+        }
+        not_kept += usize::from(!store.blocks.kept);
         // In half of the ticks most go at once, which compacts the list.
         if tick % 97 == 96 {
             let ids = store.live().map(|entry| entry.entity.id());
@@ -125,6 +138,7 @@ fn the_blocks_find_what_the_sections_find_in_the_same_order() {
         }
     }
     assert!(store.compactions > 0);
+    assert!((1..200).contains(&not_kept), "{not_kept} ticks not kept");
     assert!(merged > 100, "{merged} merged");
     assert!(found > 1_000, "{found} found");
     assert!(
@@ -142,9 +156,12 @@ fn an_empty_block_gives_its_memory_back() {
         item.position = [f64::from(id), 20.0, 0.5];
         store.insert(item);
     }
-    let taken = store.blocks.0.capacity();
-    let ids: Vec<i32> = (0..1999).collect();
+    let taken = store.blocks.cells.capacity();
+    let ids: Vec<i32> = (0..1800).collect();
     store.remove(&ids, |_| {});
-    assert_eq!(store.blocks.0.len(), 1);
-    assert!(store.blocks.0.capacity() < taken / 16);
+    assert_eq!(store.blocks.cells.len(), 200);
+    assert!(store.blocks.cells.capacity() < taken / 2);
+    let ids: Vec<i32> = (1800..1999).collect();
+    store.remove(&ids, |_| {});
+    assert_eq!(store.blocks.cells.capacity(), 0);
 }
