@@ -30,6 +30,8 @@ mod attributes;
 mod equipped;
 mod invalid;
 
+#[cfg(test)]
+pub(crate) use attributes::WALKED;
 pub(crate) use attributes::{
     ATTRIBUTES, COUNT as ATTRIBUTE_COUNT, MOST_SENT, Synced, attribute, every_entry, index_of,
 };
@@ -184,6 +186,14 @@ pub struct Player {
     moved: Option<Arc<Inventory>>,
     /// What the equipment gives to the attributes.
     equipped: equipped::Equipped,
+}
+
+#[cfg(test)]
+impl Player {
+    /// Gives the file this list of attributes.
+    pub(crate) fn set_file_attributes(&mut self, list: blazerod_nbt::Tag) {
+        Arc::make_mut(&mut self.file).insert("attributes", list);
+    }
 }
 
 impl Player {

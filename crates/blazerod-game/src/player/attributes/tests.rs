@@ -5,15 +5,11 @@ use super::*;
 use crate::block::cases;
 use crate::effect::Instance;
 use crate::player::JoinRules;
+use crate::player::WALKED;
 
 /// Random additions and removals through vanilla's `AttributeMap`: after each, for every
 /// attribute of the effect, its base, its value and its modifiers.
 const VANILLA: &str = include_str!("../attribute_vectors.txt");
-
-thread_local! {
-    /// The entries of attribute lists which were walked.
-    pub(super) static WALKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
 
 /// An entry of the attribute `name`, with its modifiers: identifier and amount.
 fn told(name: &str, base: f64, modifiers: &[(&str, f64)]) -> Tag {
@@ -281,4 +277,28 @@ fn a_client_is_told_a_bounded_number_of_modifiers() {
     let told = &health.next().unwrap().modifiers.0;
     assert_eq!(told.len(), MOST_SENT);
     assert_eq!(told[0].id.as_str(), "minecraft:m10");
+}
+
+/// The values kept are those of the file, when it is read as when they are computed again.
+#[test]
+fn the_oxygen_bonus_and_the_burning_time_are_those_of_the_file() {
+    let list = vec![
+        told("oxygen_bonus", 5.0, &[]),
+        told("burning_time", 0.5, &[("a", 0.25)]),
+    ];
+    let mut file = Compound::new();
+    file.insert("attributes", Tag::List(list));
+    let spawn = Spawn::default();
+    let rules = JoinRules {
+        default_game_mode: GameType::Survival,
+        forced_game_mode: None,
+        dimensions: &[],
+        spawn: &spawn,
+        random_yaw: 0.0,
+    };
+    let mut player = Player::join(Some(file), &rules, |_, _| [0.5, 0.0, 0.5]).unwrap();
+    assert_eq!((player.oxygen_bonus, player.burning_time), (5.0, 0.75));
+    (player.oxygen_bonus, player.burning_time) = (0.0, 0.0);
+    player.recompute_attributes();
+    assert_eq!((player.oxygen_bonus, player.burning_time), (5.0, 0.75));
 }
