@@ -465,3 +465,56 @@ fn a_single_element_keeps_the_air_and_neither_keeps_a_structure_block() {
     assert_eq!(left("minecraft:single_pool_element"), whole);
     assert_eq!(left("minecraft:legacy_single_pool_element"), whole - air);
 }
+
+#[test]
+fn a_saved_element_is_found_only_whole() {
+    let pools = villages();
+    let found = pools.pools.iter().flat_map(|pool| &pool.elements);
+    let piece = found
+        .filter_map(|element| match element {
+            Element::Template(piece) if piece.legacy => Some(&**piece),
+            _ => None,
+        })
+        .find(|piece| piece.projection == Projection::Rigid)
+        .unwrap();
+    let (name, list) = (&piece.name, piece.processors.as_deref());
+    let other = Projection::TerrainMatching;
+    assert!(pools.element(name, list, Projection::Rigid, true).is_some());
+    assert!(pools.element(name, list, other, true).is_none());
+    assert!(
+        pools
+            .element(name, list, Projection::Rigid, false)
+            .is_none()
+    );
+    assert!(
+        pools
+            .element(name, Some("none"), Projection::Rigid, true)
+            .is_none()
+    );
+}
+
+/// The final state of a jigsaw is written without what the jigsaw itself held.
+#[test]
+fn what_a_jigsaw_held_is_gone_with_it() {
+    let pools = villages();
+    let mut checked = 0;
+    let elements = pools.pools.iter().flat_map(|pool| &pool.elements);
+    for element in elements {
+        let Element::Template(piece) = element else {
+            continue;
+        };
+        let template = piece.template;
+        let blocks = piece.blocks([0, 64, 0], Rotation::None, &Ground);
+        for jigsaw in template.jigsaws {
+            let holds = |&(at, _, held): &([u8; 3], u8, u8)| at == jigsaw.at && held != 0;
+            if !template.blocks.iter().any(holds) {
+                continue;
+            }
+            for block in blocks.iter().filter(|block| block.at == jigsaw.at) {
+                assert_eq!(block.held, None, "{}", piece.name);
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked > 0);
+}

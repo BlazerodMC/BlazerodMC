@@ -29,6 +29,17 @@ pub struct Multiface {
 }
 
 impl Multiface {
+    /// The sculk vein as a sculk patch creeps with it: by [`Self::room`] and
+    /// [`Self::with_face`] alone.
+    pub(super) fn vein() -> Self {
+        Self {
+            block: Block::SCULK_VEIN,
+            faces: Vec::new(),
+            chance_of_spreading: 0.0,
+            on: Vec::new(),
+        }
+    }
+
     pub(super) fn from_json(json: &Value) -> Result<Self, LoadError> {
         let block = json["block"].as_str().and_then(Block::from_name);
         let Some(block @ (Block::GLOW_LICHEN | Block::SCULK_VEIN)) = block else {
@@ -132,7 +143,12 @@ impl Multiface {
     }
 
     /// The block at `pos` with `face` added, if it can hold there.
-    fn with_face(&self, region: &Region<'_>, pos: [i32; 3], face: usize) -> Option<BlockState> {
+    pub(super) fn with_face(
+        &self,
+        region: &Region<'_>,
+        pos: [i32; 3],
+        face: usize,
+    ) -> Option<BlockState> {
         let there = region.block(pos);
         let same = there.block() == self.block;
         let next = region.block(step(pos, face));
@@ -194,7 +210,7 @@ impl Multiface {
     }
 
     /// Whether a patch at `from` may creep onto the face `onto` of the block at `at`.
-    fn room(
+    pub(super) fn room(
         &self,
         region: &Region<'_>,
         from: [i32; 3],
@@ -233,10 +249,10 @@ fn open(state: BlockState) -> bool {
 }
 
 /// Holds a source of water.
-fn source(state: BlockState) -> bool {
+pub(super) fn source(state: BlockState) -> bool {
     state.fluid() == Fluid::WATER && state.fluid_amount() == 8 && !state.fluid_falling()
 }
 
-fn has(state: BlockState, face: usize) -> bool {
+pub(super) fn has(state: BlockState, face: usize) -> bool {
     survival::property(state, survival::STEPS[face].0) == "true"
 }

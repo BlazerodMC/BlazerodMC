@@ -83,7 +83,7 @@
 | ENT-0079 | `jungle_boat` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0080 | `jungle_chest_boat` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0081 | `leash_knot` entity | reports/registries.json (entity_type) | #124 | todo | | |
-| ENT-0082 | `lightning_bolt` entity | reports/registries.json (entity_type) | #124 | todo | | |
+| ENT-0082 | `lightning_bolt` entity | reports/registries.json (entity_type) | #124 | wip | | `game::bolts::tests::a_bolt_is_seen_harms_those_around_and_goes` |
 | ENT-0083 | `lingering_potion` entity | reports/registries.json (entity_type) | #124 | wip | | `game::cloud::tests::a_thrown_lingering_potion_leaves_a_cloud_and_is_heard` |
 | ENT-0084 | `llama` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0085 | `llama_spit` entity | reports/registries.json (entity_type) | #124 | todo | | |
@@ -253,7 +253,7 @@
 | ENT-0249 | Fire immunity delay (negative ticks) rearmed when the entity is no longer on fire | world/entity/Entity.java applyEffectsFromBlocks | #131 | wip | | `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` (missing: creatures do not rearm the delay) |
 | ENT-0250 | Extinguishing by rain or a block with the extinguish sound (at most 1 per 20 ticks) | world/entity/Entity.java playEntityOnFireExtinguishedSound | #131 | done | #652 | `game::weather::tests::the_rain_puts_out_a_burning_player_who_is_under_it`, `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` |
 | ENT-0251 | Lava: set on fire 15 s, 4 damage and burning sound | world/entity/Entity.java lavaHurt | #131 | wip | | `game::hazards::tests::lava_sets_on_fire_and_the_game_rule_of_fire_spares` |
-| ENT-0252 | Lightning: +1 fire tick, 8 s if zero, 5 damage | world/entity/Entity.java thunderHit | #131 | todo | | |
+| ENT-0252 | Lightning: +1 fire tick, 8 s if zero, 5 damage | world/entity/Entity.java thunderHit | #131 | wip | | `game::bolts::tests::a_bolt_is_seen_harms_those_around_and_goes` |
 | ENT-0253 | Below the world (minY-64): entity removed (4 damage per tick for living ones) | world/entity/Entity.java checkBelowWorld | #131 | wip | | `game::breathing::tests::the_void_hurts_everyone` |
 | ENT-0254 | move: no-physics mode (direct movement without collision) | world/entity/Entity.java move | #131 | todo | | |
 | ENT-0255 | Swept collision per axis against blocks, entities and the world border, axis order according to the movement | world/entity/Entity.java collide | #131 | todo | | |
@@ -504,8 +504,8 @@
 | ENT-0500 | Glass bottle: fill with water or dragon's breath (shrinks the cloud) | world/item/BottleItem.java use | #140 | todo | | |
 | ENT-0501 | Rocket used on a block: launch | world/item/FireworkRocketItem.java useOn | #140 | todo | | |
 | ENT-0502 | Rocket with elytra: boost and breaking of leashes | world/item/FireworkRocketItem.java use | #140 | todo | | |
-| ENT-0503 | Spawn egg: on block or fluid, permissions, entity data | world/item/SpawnEggItem.java useOn | #141 | todo | | |
-| ENT-0504 | Spawn egg on a mob of the same type: baby | world/item/SpawnEggItem.java spawnOffspringFromSpawnEgg | #141 | todo | | |
+| ENT-0503 | Spawn egg: on block or fluid, permissions, entity data | world/item/SpawnEggItem.java useOn | #141 | wip | | `what_the_egg_carries_is_given_to_the_creature` |
+| ENT-0504 | Spawn egg on a mob of the same type: baby | world/item/SpawnEggItem.java spawnOffspringFromSpawnEgg | #141 | done | | `an_egg_on_a_creature_of_its_kind_gives_a_young_one` |
 | ENT-0505 | Boat placement by raycast, free space required | world/item/BoatItem.java use | #140 | todo | | |
 | ENT-0506 | Minecart placement on rail | world/item/MinecartItem.java useOn | #141 | todo | | |
 | ENT-0507 | Armor stand placement with rotation in 45° steps | world/item/ArmorStandItem.java useOn | #140 | todo | | |
@@ -547,7 +547,7 @@
 | ENT-0543 | Old equipment released according to drop chance; picked-up item with guaranteed drop | world/entity/Mob.java equipItemIfPossible | #136 | todo | | |
 | ENT-0544 | Equipment drop chances per slot, persisted, and preserved equipment returned intact | world/entity/DropChances.java | #131 | todo | | |
 | ENT-0545 | Persistence of Mob data: CanPickUpLoot, PersistenceRequired, drop_chances, leash, home, LeftHanded, DeathLootTable, NoAI | world/entity/Mob.java addAdditionalSaveData | #136 | todo | | |
-| ENT-0546 | Interaction: name tag then spawn egg (baby of the same type) before the mob's own interaction | world/entity/Mob.java checkAndHandleImportantInteractions | #136 | todo | | |
+| ENT-0546 | Interaction: name tag then spawn egg (baby of the same type) before the mob's own interaction | world/entity/Mob.java checkAndHandleImportantInteractions | #136 | wip | | `an_egg_on_a_creature_of_its_kind_gives_a_young_one` |
 | ENT-0547 | Melee reach: extended attack box (including the mount), weapon min/max reach | world/entity/Mob.java isWithinMeleeAttackRange | #136 | todo | | |
 | ENT-0548 | NoAI disables effective AI | world/entity/Mob.java isEffectiveAi | #136 | todo | | |
 | ENT-0549 | Leash: elastic distance 6 and break at 12, drops the lead (item) on break with sound | world/entity/Leashable.java tickLeash | #133 | todo | | |

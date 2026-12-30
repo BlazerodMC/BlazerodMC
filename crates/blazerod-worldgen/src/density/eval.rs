@@ -148,9 +148,12 @@ pub(super) enum Metric {
 #[derive(Debug)]
 pub(super) enum Node {
     Constant(f32),
-    /// `blend_alpha`, `blend_offset` or `beardifier` with nothing to blend: the value is
-    /// fixed, but vanilla does not compile it as a constant.
+    /// `blend_alpha` or `blend_offset` with nothing to blend: the value is fixed, but
+    /// vanilla does not compile it as a constant.
     Neutral(f32, u8),
+    /// `beardifier`: what the structures of a chunk add while it is filled, zero
+    /// elsewhere.
+    Beardifier,
     /// `blend_density`, or an operation that its bounds make ineffective.
     Same(usize),
     /// `cache`: over a volume, computed once for each box it is asked for.
@@ -374,6 +377,7 @@ impl Graph {
         let [x, y, z] = block;
         match &entry.node {
             Node::Constant(value) | Node::Neutral(value, _) => *value,
+            Node::Beardifier => 0.0,
             Node::Same(input) | Node::Cache(input) => at(*input),
             Node::Unary(op, input) => op.apply(at(*input)),
             Node::Binary {
