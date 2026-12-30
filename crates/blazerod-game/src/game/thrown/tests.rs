@@ -699,7 +699,7 @@ fn a_bottle_of_experience_breaks_into_orbs() {
         let mut sent = packets(&mut game, id);
         assert!(sent.iter().any(|packet| matches!(
             packet,
-            Clientbound::Sound(heard) if heard.sound.0 - 1 == sound
+            Clientbound::Sound(heard) if heard.sound.registered().unwrap() == sound
         )));
         // Looked at as it breaks, before somebody can pick an orb up.
         for _ in 0..20 {
@@ -723,4 +723,26 @@ fn a_bottle_of_experience_breaks_into_orbs() {
         seen.insert(orbs);
     }
     assert!(seen.contains(&3) && seen.contains(&11), "{seen:?}");
+}
+
+/// From a body the orbs go back the way the bottle came.
+#[test]
+fn a_bottle_which_meets_a_player_sends_the_orbs_back() {
+    let (mut game, _, other) = pair(GameType::Survival, "minecraft:snowball");
+    let [x, y, z] = game.players[&other].player.position;
+    let line = format!(
+        "summon experience_bottle {x} {} {} {{Motion:[0.0d,0.0d,0.6d]}}",
+        y + 1.0,
+        z - 1.0
+    );
+    game.run_console(&line, true);
+    for _ in 0..5 {
+        if !game.orbs().is_empty() {
+            break;
+        }
+        run(&mut game, 1);
+    }
+    let orbs: Vec<_> = game.orbs().iter().collect();
+    assert!(!orbs.is_empty());
+    assert!(orbs.iter().all(|orb| orb.body.velocity[2] < 0.0));
 }
