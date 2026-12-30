@@ -235,6 +235,18 @@ fn a_lamp_placed_beside_power_is_lit_at_once() {
     assert_eq!(lit(put(&world, "minecraft:redstone_lamp")), Some(true));
 }
 
+#[test]
+fn dust_is_placed_on_a_full_top_face_or_a_hopper_only() {
+    let on = |under: &str| {
+        let world = World::with(&[([0, 63, 0], block(under))]);
+        put(&world, "minecraft:redstone").map(|placed| placed.pos)
+    };
+    assert_eq!(on("minecraft:stone"), Ok([0, 64, 0]));
+    assert_eq!(on("minecraft:hopper"), Ok([0, 64, 0]));
+    assert_eq!(on("minecraft:oak_slab"), Err(Refusal::Denied));
+    assert_eq!(on("minecraft:oak_fence"), Err(Refusal::Denied));
+}
+
 /// `Level.setBlock` writes nothing past the last chunk, on x as on z.
 #[test]
 fn nothing_is_placed_past_the_last_chunk() {
