@@ -1,5 +1,6 @@
 use blazerod_data::ParticleType;
 use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound as Packet;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_protocol::play::particle::Particle;
@@ -332,7 +333,9 @@ fn an_effect_leaves_the_base_of_a_cow_and_gives_it_no_attribute_it_has_not() {
         run(&mut game, &format!("effect give @e[type=cow] {effect} 100"));
     }
     let held = format!("{:?}", game.mobs().get(cow).unwrap().attributes());
+    // Text is shown as its bytes: the names are compared as tags.
     for none in ["attack_damage", "attack_speed", "luck"] {
-        assert!(!held.contains(none), "{none}: {held}");
+        let name = Tag::String(format!("minecraft:{none}").as_str().into());
+        assert!(!held.contains(&format!("{name:?}")), "{none}: {held}");
     }
 }
