@@ -517,6 +517,101 @@ mod tests {
         crate::crafting::stack(item, 1, Some(&Tag::Compound(all)))
     }
 
+    /// A stack written `item count damage name=level,... cost:N name:X`, all but the first two
+    /// optional.
+    fn parsed(text: &str) -> Stack {
+        let mut words = text.split(' ');
+        let item = format!("minecraft:{}", words.next().unwrap());
+        let count: i32 = words.next().unwrap().parse().unwrap();
+        let mut components = Compound::new();
+        for word in words {
+            if let Some(cost) = word.strip_prefix("cost:") {
+                components.insert("minecraft:repair_cost", Tag::Int(cost.parse().unwrap()));
+            } else if let Some(name) = word.strip_prefix("name:") {
+                components.insert("minecraft:custom_name", Tag::String(name.into()));
+            } else if word.contains('=') {
+                let mut levels = Compound::new();
+                for one in word.split(',') {
+                    let (name, level) = one.split_once('=').unwrap();
+                    let name = format!("minecraft:{name}");
+                    levels.insert(name.as_str(), Tag::Int(level.parse().unwrap()));
+                }
+                let component = if item == "minecraft:enchanted_book" {
+                    "minecraft:stored_enchantments"
+                } else {
+                    "minecraft:enchantments"
+                };
+                components.insert(component, Tag::Compound(levels));
+            } else {
+                components.insert("minecraft:damage", Tag::Int(word.parse().unwrap()));
+            }
+        }
+        let item = blazerod_data::Item::from_name(&item).unwrap();
+        crate::crafting::stack(item, count, Some(&Tag::Compound(components)))
+    }
+
+    /// The same text for a result.
+    fn written(stack: &Stack) -> String {
+        let name = stack.kind.item.name().strip_prefix("minecraft:").unwrap();
+        let mut text = format!("{name} {}", stack.count);
+        if let Some((damage, _)) = stack.durability()
+            && damage > 0
+        {
+            text += &format!(" {damage}");
+        }
+        for component in ["enchantments", "stored_enchantments"] {
+            let mut all: Vec<String> = levels(stack, component)
+                .iter()
+                .map(|(name, level)| {
+                    format!("{}={level}", name.strip_prefix("minecraft:").unwrap())
+                })
+                .collect();
+            if !all.is_empty() {
+                all.sort_unstable();
+                text += &format!(" {}", all.join(","));
+            }
+        }
+        let cost = prior_work(stack);
+        if cost != 0 {
+            text += &format!(" cost:{cost}");
+        }
+        if let Some(name) = stack.component("custom_name") {
+            text += &format!(" name:{}", component_text(name));
+        }
+        text
+    }
+
+    /// `createResult` of vanilla's `AnvilMenu`, run on inputs of ours: the two stacks, the
+    /// typed name or `*` for none, whether creative; then the result and the price, and for a
+    /// result the material used and whether only the name changes.
+    #[test]
+    fn every_result_is_what_vanillas_class_computes() {
+        let mut wrong = Vec::new();
+        let cases = include_str!("anvil_vectors.txt").lines();
+        for case in cases.clone() {
+            let fields: Vec<&str> = case.split('|').collect();
+            let input = parsed(fields[0]);
+            let addition = (fields[1] != "-").then(|| parsed(fields[1]));
+            let name = (fields[2] != "*").then_some(fields[2]);
+            let made = forged(&input, addition.as_ref(), name, fields[3] == "true");
+            let mut got = made.result.as_ref().map_or_else(|| "-".to_owned(), written);
+            got += &format!("|{}", made.cost);
+            if made.result.is_some() {
+                got += &format!("|{}|{}", made.material, made.renaming);
+            }
+            if got != fields[4..].join("|") {
+                wrong.push(format!("{case} -> {got}"));
+            }
+        }
+        assert!(cases.count() >= 700);
+        assert!(
+            wrong.is_empty(),
+            "{}: {:#?}",
+            wrong.len(),
+            &wrong[..wrong.len().min(12)]
+        );
+    }
+
     fn compound(field: &str, value: &str) -> Tag {
         let mut all = Compound::new();
         all.insert(field, Tag::String(value.into()));

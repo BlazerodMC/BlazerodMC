@@ -1,0 +1,700 @@
+iron_pickaxe 1|enchanted_book 1 name:Old|*|true|-|0
+trident 1 18 name:Old|enchanted_book 1 respiration=2|*|false|-|0
+iron_pickaxe 1 104|copper_ingot 3|*|false|-|0
+fishing_rod 1 multishot=3 name:Old|fishing_rod 1 35|Old|false|-|0
+netherite_sword 1|phantom_membrane 6|Old|false|-|0
+carved_pumpkin 1 cost:40|enchanted_book 1 binding_curse=3|*|false|-|44
+turtle_helmet 1 212|turtle_helmet 1 protection=1 cost:41|*|true|turtle_helmet 1 protection=1 cost:83|44|0|false
+stone_hoe 1 76|oak_planks 4||false|-|0
+skeleton_skull 1 cost:41|enchanted_book 1 frost_walker=2,binding_curse=2,lure=2|Rock|false|-|46
+stone_hoe 1 118|stone_hoe 1 94 cost:15|*|false|stone_hoe 1 66 cost:31|17|0|false
+stone_hoe 1|gold_ingot 6|*|false|-|0
+enchanted_book 1 multishot=6,vanishing_curse=1|-|*|false|-|0
+mace 1 451|-|*|false|-|0
+leather_helmet 1|leather_helmet 1 41|Stone|false|leather_helmet 1 name:Stone|1|0|true
+stone 1 looting=1,protection=1|enchanted_book 1 loyalty=4,fire_protection=3,frost_walker=5|*|true|stone 1 frost_walker=2,looting=1,loyalty=3,protection=1 cost:1|8|0|false
+wooden_axe 1 unbreaking=2,mending=3,power=4 name:Old|enchanted_book 1 mending=2|*|false|wooden_axe 1 mending=1,power=4,unbreaking=2 cost:1|3|0|false
+leather_helmet 1 33 power=3,breach=2,vanishing_curse=7|enchanted_book 1 depth_strider=1,lure=2,fire_protection=1 cost:15|*|true|leather_helmet 1 33 breach=2,depth_strider=1,fire_protection=1,lure=2,power=3,vanishing_curse=7 cost:31|22|0|false
+diamond_sword 1 cost:36 name:Old|-|*|false|diamond_sword 1 cost:36|37|0|true
+crossbow 1 347|stick 4||false|-|0
+iron_pickaxe 1|iron_ingot 5|*|false|-|0
+enchanted_book 1 smite=4 cost:40|enchanted_book 1 looting=2,unbreaking=2|*|false|-|46
+enchanted_book 1 cost:41|diamond 2|*|false|-|0
+carved_pumpkin 1 channeling=1,smite=3|breeze_rod 6|Old|false|-|0
+turtle_helmet 1 44 lure=3,unbreaking=1 cost:7|enchanted_book 1 depth_strider=1,efficiency=1,sweeping_edge=2|*|true|turtle_helmet 1 44 depth_strider=1,efficiency=1,lure=3,sweeping_edge=2,unbreaking=1 cost:15|14|0|false
+iron_chestplate 1 49|enchanted_book 1 piercing=2,vanishing_curse=1|*|false|iron_chestplate 1 49 vanishing_curse=1 cost:1|4|0|false
+trident 1 118|enchanted_book 1 vanishing_curse=3,mending=7|Stone|false|trident 1 118 mending=1,vanishing_curse=1 cost:1 name:Stone|7|0|false
+trident 1|trident 1|*|false|-|0
+enchanted_book 1 channeling=2,fire_protection=2,piercing=1|oak_planks 4|*|false|-|0
+shears 1 138 sweeping_edge=3 name:Old|netherite_ingot 5 cost:40|*|false|-|0
+elytra 1 310 sweeping_edge=3|elytra 1 binding_curse=7 cost:40|*|false|-|50
+enchanted_book 1 frost_walker=3,infinity=2 cost:3|enchanted_book 1 fire_protection=2,smite=1,looting=2 name:Old|*|false|enchanted_book 1 fire_protection=2,frost_walker=3,infinity=2,looting=2,smite=1 cost:7|10|0|false
+copper_spear 1|phantom_membrane 3|*|false|-|0
+diamond_sword 1 vanishing_curse=1,unbreaking=5|enchanted_book 1 cost:3|*|false|-|0
+leather_helmet 1 16 wind_burst=2,thorns=2,binding_curse=2|leather_helmet 1|*|true|leather_helmet 1 binding_curse=2,thorns=2,wind_burst=2 cost:1|2|0|false
+bow 1 333 cost:1|phantom_membrane 2 cost:1|*|false|-|0
+stone_hoe 1 54 vanishing_curse=2,unbreaking=1,density=2|enchanted_book 1 breach=1 name:Old|Old|false|-|0
+wooden_axe 1 50|gold_ingot 5|*|true|-|0
+bow 1 383 protection=1,piercing=3,silk_touch=2|copper_ingot 5||false|-|0
+netherite_sword 1 1526|-|*|false|-|0
+shears 1 28 loyalty=1,silk_touch=1|enchanted_book 1 cost:1|*|false|-|0
+carved_pumpkin 1 cost:1|iron_ingot 3|*|false|-|0
+netherite_sword 1 319 cost:1|netherite_sword 1 657 cost:39|Old|false|-|43
+book 1 binding_curse=2,mending=3|stick 2|Stone|false|-|0
+enchanted_book 1 lure=2,piercing=1,fire_protection=4|-|*|false|-|0
+elytra 1|elytra 1 298 cost:37|Stone|false|elytra 1 cost:37 name:Stone|38|0|true
+mace 1 268 bane_of_arthropods=3|mace 1|*|false|mace 1 bane_of_arthropods=3 cost:1|2|0|false
+iron_chestplate 1 166 cost:2147483647|gold_ingot 3 cost:1|Old|false|-|0
+leather_helmet 1 13|enchanted_book 1 sweeping_edge=2,smite=2 cost:2147483647 name:Old|*|false|-|0
+enchanted_book 1 mending=7,fortune=3,unbreaking=7|enchanted_book 1 punch=2,depth_strider=2,channeling=2|*|false|enchanted_book 1 channeling=1,depth_strider=2,fortune=3,mending=7,punch=2,unbreaking=7 cost:1|12|0|false
+enchanted_book 1 vanishing_curse=3,silk_touch=1,power=3|copper_ingot 1||false|-|0
+stone 3|stone 1 name:Old|*|false|-|0
+iron_pickaxe 1 60 cost:1 name:Old|enchanted_book 1|*|false|iron_pickaxe 1 60 cost:1|2|0|true
+enchanted_book 1 bane_of_arthropods=2 name:Old|enchanted_book 1|*|false|enchanted_book 1 bane_of_arthropods=2|1|0|true
+iron_chestplate 1 224 fire_protection=1,thorns=3 cost:37|-|*|false|-|0
+crossbow 1 cost:63|enchanted_book 1 piercing=2|*|true|crossbow 1 piercing=2 cost:127|65|0|false
+skeleton_skull 1|stick 3|*|true|-|0
+leather_helmet 1 54 fire_protection=2,thorns=3 name:Old|enchanted_book 1 thorns=2|*|false|leather_helmet 1 54 fire_protection=2,thorns=3 cost:1|13|0|false
+leather_helmet 1 14|leather_helmet 1 45 name:Old|*|false|leather_helmet 1 cost:1|2|0|false
+compass 1|turtle_scute 2 cost:7|*|false|-|0
+trident 1|enchanted_book 1 loyalty=2,protection=2,density=6 cost:15|*|false|trident 1 loyalty=2 cost:31|17|0|false
+copper_spear 1 129 cost:15|enchanted_book 1|*|false|-|0
+bow 1|enchanted_book 1 silk_touch=3,punch=2,sweeping_edge=2|*|false|bow 1 punch=2 cost:1|4|0|false
+book 1 efficiency=2,bane_of_arthropods=1,power=2|book 1|Stone|false|-|0
+crossbow 1 356|armadillo_scute 1|Rock|false|-|0
+skeleton_skull 1|enchanted_book 1 sharpness=2,vanishing_curse=4,punch=6 name:Old|*|false|skeleton_skull 1 vanishing_curse=1 cost:1|4|0|false
+enchanted_book 1|enchanted_book 1 thorns=1,fortune=3|Old|false|enchanted_book 1 fortune=3,thorns=1 cost:1 name:Old|11|0|false
+wolf_armor 1 31 cost:40 name:Old|copper_ingot 3||false|-|0
+trident 1 141|enchanted_book 1 riptide=2 name:Old|Old|false|trident 1 141 riptide=2 cost:1 name:Old|5|0|false
+elytra 1 344|elytra 1 46|*|true|elytra 1 cost:1|2|0|false
+trident 1|trident 1 91|*|false|-|0
+iron_pickaxe 1 69 cost:63|iron_pickaxe 1 11|*|false|-|65
+wooden_axe 1 39 unbreaking=4,smite=1,mending=3|-|Rock|false|wooden_axe 1 39 mending=3,smite=1,unbreaking=4 name:Rock|1|0|true
+mace 1 308|mace 1 loyalty=3,power=6|*|false|-|0
+wolf_armor 1 8|wolf_armor 1 15 cost:7 name:Old||false|wolf_armor 1 cost:15|9|0|false
+trident 1 11|oak_planks 5|*|false|-|0
+elytra 1 420 channeling=7,piercing=7 name:Old|elytra 1 219 knockback=3,infinity=2|*|false|-|0
+mace 1|enchanted_book 1 looting=3|*|true|mace 1 looting=3 cost:1|6|0|false
+shield 1 cost:63|enchanted_book 1|Rock|false|shield 1 cost:63 name:Rock|39|0|true
+book 1 efficiency=3,smite=2,sweeping_edge=2|-|Stone|true|book 1 efficiency=3,smite=2,sweeping_edge=2 name:Stone|1|0|true
+trident 1 201|enchanted_book 1|Old|true|trident 1 201 name:Old|1|0|true
+golden_boots 1 name:Old|iron_pickaxe 1|*|false|-|0
+leather_helmet 1|enchanted_book 1 multishot=3,vanishing_curse=1 name:Old|*|false|leather_helmet 1 vanishing_curse=1 cost:1|4|0|false
+diamond_sword 1|enchanted_book 1 looting=1,smite=3 name:Old|*|false|diamond_sword 1 looting=1,smite=3 cost:1|5|0|false
+enchanted_book 1 mending=3|enchanted_book 1 lure=1|*|false|enchanted_book 1 lure=1,mending=3 cost:1|2|0|false
+elytra 1|leather 2|*|false|-|0
+iron_chestplate 1 197 knockback=3|iron_chestplate 1 82 cost:1|*|false|iron_chestplate 1 11 knockback=3 cost:3|3|0|false
+crossbow 1 433 cost:37|oak_planks 6||false|-|0
+copper_spear 1 113|enchanted_book 1||true|-|0
+iron_chestplate 1 163 efficiency=3,mending=3|iron_chestplate 1 35|Stone|false|iron_chestplate 1 efficiency=3,mending=3 cost:1 name:Stone|3|0|false
+trident 1 73 vanishing_curse=7 cost:39|enchanted_book 1|*|false|-|0
+wooden_axe 1|iron_ingot 3|*|false|-|0
+skeleton_skull 1 mending=3|gold_ingot 1|*|false|-|0
+fishing_rod 1 6|enchanted_book 1 breach=6,punch=5,unbreaking=2|*|false|fishing_rod 1 6 unbreaking=2 cost:1|2|0|false
+fishing_rod 1|enchanted_book 1 density=2,silk_touch=3 cost:15|*|false|-|0
+shield 1 silk_touch=3,piercing=1,knockback=2 name:Old|shield 1 39 multishot=4|*|false|-|0
+wooden_axe 1 26|wooden_axe 1|Rock|false|wooden_axe 1 cost:1 name:Rock|3|0|false
+diamond_sword 1 1545|enchanted_book 1 mending=1,knockback=4,protection=3 cost:2147483647|*|false|-|2147483647
+stone 3|stick 5|Old|false|-|0
+fishing_rod 1 bane_of_arthropods=1 cost:31 name:Old|fishing_rod 1 61 name:Old|*|false|fishing_rod 1 bane_of_arthropods=1 cost:31|32|0|true
+iron_chestplate 1 168|-|*|false|-|0
+fishing_rod 1 name:Old|fishing_rod 1 48 mending=1,protection=7,riptide=3 cost:37||false|-|42
+wolf_armor 1 0|iron_ingot 3|*|false|-|0
+mace 1 372|mace 1|*|false|mace 1 cost:1|2|0|false
+leather_helmet 1 13|leather_helmet 1 15||true|leather_helmet 1 cost:1|2|0|false
+crossbow 1|crossbow 1 258|*|false|-|0
+iron_pickaxe 1 150 cost:38 name:Old|enchanted_book 1 mending=2|Stone|false|-|41
+stone 1 sharpness=1,mending=3|-|Rock|false|stone 1 mending=3,sharpness=1 name:Rock|1|0|true
+enchanted_book 1 knockback=3,riptide=7,fortune=1|phantom_membrane 6|*|false|-|0
+mace 1|enchanted_book 1|Rock|true|mace 1 name:Rock|1|0|true
+compass 3 cost:41|cobblestone 4|*|false|-|0
+fishing_rod 1 6|gold_ingot 5|*|false|-|0
+enchanted_book 1 breach=3 cost:15|enchanted_book 1 mending=6|Rock|false|enchanted_book 1 breach=3,mending=1 cost:31 name:Rock|18|0|false
+diamond_sword 1 88 looting=3|iron_ingot 4|*|false|-|0
+trident 1 176|enchanted_book 1 looting=2,loyalty=4|*|false|trident 1 176 loyalty=3 cost:1|3|0|false
+compass 2 frost_walker=1,vanishing_curse=1 cost:36 name:Old|stick 5|*|false|-|0
+stone 3|enchanted_book 1 infinity=3,frost_walker=3,fire_protection=1|*|false|-|0
+netherite_sword 1|armadillo_scute 3 cost:1||false|-|0
+turtle_helmet 1|enchanted_book 1 mending=3 cost:38 name:Old|*|false|-|40
+turtle_helmet 1 depth_strider=2|enchanted_book 1 mending=6 cost:36|*|false|turtle_helmet 1 depth_strider=2,mending=1 cost:73|38|0|false
+mace 1 431|enchanted_book 1 mending=1|Stone|false|mace 1 431 mending=1 cost:1 name:Stone|3|0|false
+turtle_helmet 1 26 smite=3|turtle_helmet 1 34 cost:39|*|false|-|41
+enchanted_book 1 sweeping_edge=3,looting=2,unbreaking=1|enchanted_book 1|*|true|-|0
+stone_hoe 1 77|enchanted_book 1 cost:31|Old|false|stone_hoe 1 77 cost:31 name:Old|32|0|true
+enchanted_book 1 cost:63|enchanted_book 1 cost:36|*|false|-|0
+shield 1 292|oak_planks 5|Rock|true|shield 1 cost:1 name:Rock|5|4|false
+fishing_rod 1|enchanted_book 1|*|true|-|0
+book 1|armadillo_scute 2|*|false|-|0
+mace 1 punch=2|mace 1 153 sweeping_edge=3|Old|true|mace 1 punch=2,sweeping_edge=3 cost:1 name:Old|13|0|false
+fishing_rod 1 48 name:Old|enchanted_book 1|*|false|fishing_rod 1 48|1|0|true
+bow 1 infinity=1,power=3|bow 1 175 cost:36|Stone|false|bow 1 infinity=1,power=3 cost:36 name:Stone|37|0|true
+enchanted_book 1 mending=1,vanishing_curse=2,sharpness=2|enchanted_book 1 protection=3,lure=3|Rock|false|enchanted_book 1 lure=3,mending=1,protection=3,sharpness=2,vanishing_curse=2 cost:1 name:Rock|10|0|false
+wolf_armor 1 27 depth_strider=1,power=1|armadillo_scute 3|*|false|wolf_armor 1 depth_strider=1,power=1 cost:1|2|2|false
+carved_pumpkin 1 riptide=3,vanishing_curse=3,multishot=1 cost:1 name:Old|carved_pumpkin 1|*|false|-|0
+shears 1 name:Old|armadillo_scute 1|*|false|-|0
+diamond_sword 1 943 name:Old|diamond_sword 1 1005 cost:36 name:Old|Rock|false|diamond_sword 1 200 cost:73 name:Rock|39|0|false
+copper_spear 1 98 multishot=6,vanishing_curse=3,punch=1|turtle_scute 4 cost:7|Old|false|-|0
+netherite_sword 1 cost:36|netherite_sword 1 969|*|true|-|0
+netherite_sword 1 1624|gold_ingot 5|Old|true|-|0
+diamond_sword 1|-||true|-|0
+fishing_rod 1 29|enchanted_book 1 power=5,punch=4|Rock|false|-|0
+crossbow 1 thorns=6|oak_planks 5 cost:1|*|false|-|0
+stone_hoe 1 89|enchanted_book 1 loyalty=1,density=1,silk_touch=4|Rock|true|stone_hoe 1 89 density=1,loyalty=1,silk_touch=1 cost:1 name:Rock|7|0|false
+mace 1 188 cost:7|netherite_ingot 5|*|true|-|0
+fishing_rod 1 36|wooden_axe 1 binding_curse=1||true|-|0
+trident 1 5 cost:3|enchanted_book 1 fire_protection=2|*|false|-|0
+iron_pickaxe 1|phantom_membrane 6|*|false|-|0
+leather_helmet 1|shield 1 144|*|false|-|0
+enchanted_book 1 name:Old|-|*|false|enchanted_book 1|1|0|true
+shield 1 loyalty=3|phantom_membrane 3 cost:40|*|false|-|0
+book 1|enchanted_book 1 power=5,mending=3,binding_curse=1|*|false|-|0
+enchanted_book 1 unbreaking=3,respiration=5|gold_ingot 2|Stone|false|-|0
+trident 1|iron_ingot 2 cost:1|*|false|-|0
+compass 3|enchanted_book 1 lure=3,sharpness=1,vanishing_curse=2||false|-|40
+iron_chestplate 1 223 binding_curse=3,vanishing_curse=6,quick_charge=1|enchanted_book 1 thorns=1,knockback=1 cost:2147483647|*|false|-|2147483647
+elytra 1|elytra 1|*|false|-|0
+compass 2|compass 1|Stone|false|-|0
+diamond_sword 1|-|*|false|-|0
+stone 3|stone 1|Old|true|-|0
+turtle_helmet 1|leather 1|Stone|false|-|0
+iron_pickaxe 1 192 name:Old|enchanted_book 1 unbreaking=2,vanishing_curse=2,channeling=2 cost:3 name:Old|*|true|iron_pickaxe 1 192 channeling=1,unbreaking=2,vanishing_curse=1 cost:7|14|0|false
+shield 1|enchanted_book 1 density=1|*|false|-|0
+crossbow 1|enchanted_book 1|*|false|-|0
+stone_hoe 1|leather 2|*|true|-|0
+copper_spear 1 157 sharpness=1,channeling=2|enchanted_book 1 infinity=2,smite=6,wind_burst=2|*|false|-|0
+crossbow 1 276 cost:15 name:Old|stick 6 cost:1|*|true|-|0
+carved_pumpkin 1 multishot=7,silk_touch=2,vanishing_curse=4 cost:63|carved_pumpkin 1|*|false|-|0
+iron_chestplate 1 233 name:Old|turtle_scute 4|*|false|-|0
+enchanted_book 1 depth_strider=2,piercing=2,riptide=1 cost:31|enchanted_book 1|Stone|false|enchanted_book 1 depth_strider=2,piercing=2,riptide=1 cost:31 name:Stone|32|0|true
+shield 1|shield 1 94 multishot=6,unbreaking=3,breach=3|*|false|shield 1 unbreaking=3 cost:1|6|0|false
+wooden_axe 1|oak_planks 4|*|false|-|0
+skeleton_skull 1 wind_burst=1,protection=4 name:Old|skeleton_skull 1|*|false|-|0
+shield 1 189|enchanted_book 1 piercing=3,efficiency=2,respiration=2|*|false|-|0
+carved_pumpkin 1 piercing=2,binding_curse=2,punch=3|diamond 3|Stone|false|-|0
+fishing_rod 1 47|diamond 1|Stone|false|-|0
+netherite_sword 1 128 efficiency=2|-||false|-|0
+enchanted_book 1 quick_charge=1|enchanted_book 1 piercing=1|Old|true|enchanted_book 1 piercing=1,quick_charge=1 cost:1 name:Old|2|0|false
+copper_spear 1 mending=1 cost:7|copper_spear 1 84 cost:3|Old|false|copper_spear 1 mending=1 cost:7 name:Old|11|0|true
+fishing_rod 1 2|turtle_scute 6 cost:40|*|false|-|0
+elytra 1 cost:37|phantom_membrane 1|Old|false|-|0
+diamond_sword 1 312 cost:15|diamond_sword 1 360|*|true|diamond_sword 1 cost:31|17|0|false
+wolf_armor 1 name:Old|wolf_armor 1 45|*|false|wolf_armor 1|1|0|true
+diamond_sword 1 267|stone_hoe 1 71|Rock|true|-|0
+wooden_axe 1 37 cost:2147483647|wooden_axe 1 3|*|false|-|2147483647
+bow 1|bow 1|*|true|-|0
+leather_helmet 1 7|leather_helmet 1 29|*|false|leather_helmet 1 cost:1|2|0|false
+copper_spear 1 160 cost:38|copper_spear 1 33 cost:39|*|false|-|79
+crossbow 1 80 cost:15|diamond 6|*|false|-|0
+copper_spear 1 47|leather 6|Stone|false|-|0
+elytra 1|elytra 1|*|true|-|0
+enchanted_book 1 depth_strider=1|-|*|false|-|0
+copper_spear 1 59 breach=2 cost:3|copper_spear 1 151 unbreaking=3 cost:31|*|false|-|42
+enchanted_book 1 channeling=1|netherite_ingot 3|*|false|-|0
+enchanted_book 1|enchanted_book 1 silk_touch=1,loyalty=1||false|enchanted_book 1 loyalty=1,silk_touch=1 cost:1|5|0|false
+skeleton_skull 1|skeleton_skull 1 cost:15|*|false|-|0
+netherite_sword 1 name:Old|netherite_ingot 1 cost:1|*|false|-|0
+carved_pumpkin 1|diamond 3 cost:40|Stone|true|-|0
+enchanted_book 1|enchanted_book 1 cost:40|Rock|false|enchanted_book 1 cost:40 name:Rock|39|0|true
+golden_boots 1 18|enchanted_book 1 mending=1|*|false|golden_boots 1 18 mending=1 cost:1|2|0|false
+trident 1 188 channeling=6,loyalty=5|trident 1 134 cost:3|*|false|trident 1 42 channeling=6,loyalty=5 cost:7|5|0|false
+enchanted_book 1 fortune=6 name:Old|enchanted_book 1 loyalty=2,unbreaking=1|*|false|enchanted_book 1 fortune=6,loyalty=2,unbreaking=1 cost:1|4|0|false
+stone_hoe 1 cost:3|stone_hoe 1 42|Rock|false|stone_hoe 1 cost:3 name:Rock|4|0|true
+elytra 1 lure=1,unbreaking=4,vanishing_curse=3|enchanted_book 1 binding_curse=3,efficiency=2|*|false|elytra 1 binding_curse=1,lure=1,unbreaking=4,vanishing_curse=3 cost:1|4|0|false
+elytra 1|leather 1|*|false|-|0
+trident 1 21|cobblestone 1|*|true|-|0
+bow 1 153 cost:7|cobblestone 2|*|false|-|0
+fishing_rod 1 name:Old|fishing_rod 1 4|*|false|fishing_rod 1|1|0|true
+mace 1 cost:40|enchanted_book 1 vanishing_curse=3,mending=1|*|false|-|46
+bow 1 285 name:Old|-|*|false|bow 1 285|1|0|true
+netherite_sword 1 1579 bane_of_arthropods=2,fortune=3|netherite_sword 1 1904|*|false|netherite_sword 1 1209 bane_of_arthropods=2,fortune=3 cost:1|2|0|false
+shears 1 212 sharpness=2,mending=2,efficiency=1 cost:63|shears 1 182|*|false|-|65
+wolf_armor 1 29|armadillo_scute 3|Old|false|wolf_armor 1 cost:1 name:Old|3|2|false
+diamond_sword 1 781|diamond 5 cost:40||false|-|43
+trident 1 92|trident 1 73||false|trident 1 cost:1|2|0|false
+enchanted_book 1 vanishing_curse=2,wind_burst=4 cost:63|enchanted_book 1 sharpness=3,fire_protection=4,fortune=1|Rock|false|-|73
+turtle_helmet 1 259|enchanted_book 1 piercing=1||false|-|0
+iron_chestplate 1 120|iron_ingot 2|Stone|false|iron_chestplate 1 cost:1 name:Stone|3|2|false
+trident 1 23|turtle_scute 3 cost:7|*|false|-|0
+iron_pickaxe 1 105|enchanted_book 1 thorns=2,vanishing_curse=2|*|false|iron_pickaxe 1 105 vanishing_curse=1 cost:1|4|0|false
+fishing_rod 1 cost:7|iron_ingot 4|*|true|-|0
+wolf_armor 1 11|wolf_armor 1 52|Stone|true|wolf_armor 1 cost:1 name:Stone|3|0|false
+shield 1 21 name:Old|-|*|false|shield 1 21|1|0|true
+carved_pumpkin 1|-|*|false|-|0
+bow 1 180 cost:40|enchanted_book 1 unbreaking=1 cost:36||false|-|77
+fishing_rod 1 16|leather 4|*|false|-|0
+shield 1 304|-|*|false|-|0
+turtle_helmet 1 1 cost:63|turtle_helmet 1|Stone|false|-|66
+elytra 1 4|leather 5|Rock|false|-|0
+golden_boots 1|gold_ingot 4|*|true|-|0
+netherite_sword 1|enchanted_book 1 loyalty=5,lure=1,unbreaking=2 cost:1|*|false|netherite_sword 1 unbreaking=2 cost:3|3|0|false
+iron_chestplate 1 131|copper_ingot 5|*|true|-|0
+crossbow 1 71 mending=2|gold_ingot 5|*|false|-|0
+elytra 1 414|cobblestone 3|Stone|false|-|0
+turtle_helmet 1 piercing=1,fire_protection=3,breach=2|iron_ingot 1||true|-|0
+enchanted_book 1 smite=2,mending=2 cost:40|enchanted_book 1 piercing=1|*|true|enchanted_book 1 mending=2,piercing=1,smite=2 cost:81|41|0|false
+iron_pickaxe 1 111 cost:15|netherite_ingot 6||false|-|0
+netherite_sword 1 542|enchanted_book 1|Rock|false|netherite_sword 1 542 name:Rock|1|0|true
+trident 1 25|trident 1 46|Stone|false|trident 1 cost:1 name:Stone|3|0|false
+netherite_sword 1 191 cost:7|netherite_ingot 1|*|false|netherite_sword 1 cost:15|8|1|false
+compass 2 cost:1 name:Old|breeze_rod 4|*|false|-|0
+wooden_axe 1 cost:37|enchanted_book 1 mending=5,unbreaking=3|*|false|-|42
+mace 1 punch=3|breeze_rod 3|*|true|-|0
+trident 1 90|fishing_rod 1 cost:7|Stone|false|-|0
+trident 1 154 loyalty=2,efficiency=1|enchanted_book 1 protection=3,mending=2,density=1|*|false|trident 1 154 efficiency=1,loyalty=2,mending=1 cost:1|2|0|false
+enchanted_book 1 cost:3|enchanted_book 1 respiration=4,protection=1,unbreaking=1 cost:63|Stone|false|-|75
+stone 2 power=3,bane_of_arthropods=5 cost:40|enchanted_book 1 efficiency=1,piercing=7 cost:37|*|false|-|0
+carved_pumpkin 1|diamond 2|*|false|-|0
+shield 1 270 mending=2,vanishing_curse=2 name:Old|oak_planks 4|*|false|shield 1 mending=2,vanishing_curse=2 cost:1|5|4|false
+turtle_helmet 1 multishot=1|turtle_scute 2|*|true|-|0
+bow 1 37 cost:63|-|*|false|-|0
+fishing_rod 1 7 cost:3|copper_ingot 4||false|-|0
+wolf_armor 1 24|turtle_scute 1|*|false|-|0
+trident 1 96|enchanted_book 1 quick_charge=3,piercing=2,riptide=1|Rock|false|trident 1 96 riptide=1 cost:1 name:Rock|3|0|false
+copper_spear 1 bane_of_arthropods=5|-|*|false|-|0
+mace 1 cost:40 name:Old|mace 1 498|*|false|mace 1 cost:40|39|0|true
+copper_spear 1 32 looting=6 name:Old|oak_planks 4|*|true|-|0
+enchanted_book 1 wind_burst=6,multishot=1|enchanted_book 1 depth_strider=3,binding_curse=3,looting=2|*|true|enchanted_book 1 binding_curse=1,depth_strider=3,looting=2,multishot=1,wind_burst=6 cost:1|14|0|false
+golden_boots 1 52|cobblestone 2|Rock|false|-|0
+iron_pickaxe 1 138 cost:15|enchanted_book 1|*|false|-|0
+crossbow 1 297|diamond 4 cost:40|*|false|-|0
+shears 1|armadillo_scute 4|*|false|-|0
+leather_helmet 1 6|enchanted_book 1 vanishing_curse=2,binding_curse=7,power=6 cost:40|*|false|-|48
+turtle_helmet 1 191|trident 1 cost:41|*|false|-|0
+stone 1|-|Stone|false|-|0
+turtle_helmet 1 41 name:Old|enchanted_book 1 vanishing_curse=3||false|turtle_helmet 1 41 vanishing_curse=1 cost:1|5|0|false
+iron_pickaxe 1|enchanted_book 1|*|false|-|0
+iron_chestplate 1 cost:2147483647 name:Old|iron_chestplate 1 113 name:Old|*|true|iron_chestplate 1 cost:2147483647|39|0|true
+iron_chestplate 1 189 cost:36|iron_chestplate 1 mending=2,fortune=7|*|false|-|42
+carved_pumpkin 1|enchanted_book 1 vanishing_curse=1,density=1|*|false|carved_pumpkin 1 vanishing_curse=1 cost:1|4|0|false
+book 1 cost:38 name:Old|book 1 efficiency=2,frost_walker=1,thorns=3|*|true|-|0
+shield 1|stick 6|*|false|-|0
+wolf_armor 1 10 unbreaking=3|phantom_membrane 2|*|false|-|0
+enchanted_book 1|gold_ingot 3|*|false|-|0
+stone_hoe 1 silk_touch=3,channeling=2|trident 1 cost:41||false|-|0
+enchanted_book 1|-|*|true|-|0
+enchanted_book 1 vanishing_curse=1,frost_walker=2|enchanted_book 1 wind_burst=2,silk_touch=3 cost:36 name:Old||false|-|44
+copper_spear 1|copper_spear 1 cost:39|*|false|-|0
+diamond_sword 1 497|enchanted_book 1 vanishing_curse=2,unbreaking=2|*|true|diamond_sword 1 497 unbreaking=2,vanishing_curse=1 cost:1|6|0|false
+crossbow 1|enchanted_book 1 multishot=3 cost:1|*|false|crossbow 1 multishot=1 cost:3|3|0|false
+stone_hoe 1 51 name:Old|gold_ingot 5||false|-|0
+wooden_axe 1 15 cost:41|oak_planks 2|Stone|false|-|44
+enchanted_book 1 cost:63|-||false|-|0
+enchanted_book 1|enchanted_book 1|Rock|false|enchanted_book 1 name:Rock|1|0|true
+trident 1 137 cost:37|stick 4|*|false|-|0
+enchanted_book 1 loyalty=5,looting=2,vanishing_curse=6|enchanted_book 1|*|false|-|0
+wooden_axe 1 0 vanishing_curse=1,looting=2 cost:1|turtle_helmet 1 227 thorns=2,fortune=1|*|true|-|0
+enchanted_book 1 vanishing_curse=3|phantom_membrane 5|Stone|false|-|0
+enchanted_book 1 protection=2,riptide=3|enchanted_book 1 riptide=2 cost:1|*|false|enchanted_book 1 protection=2,riptide=3 cost:3|7|0|false
+stone 2 name:Old|armadillo_scute 5|*|false|-|0
+copper_spear 1 cost:31|copper_spear 1 knockback=3,vanishing_curse=1|*|false|-|43
+bow 1 78 cost:40|turtle_helmet 1 61 cost:3|*|false|-|0
+leather_helmet 1 47 cost:40|leather_helmet 1 38 unbreaking=3,quick_charge=3|*|false|-|48
+enchanted_book 1 riptide=6,binding_curse=1,fortune=1|enchanted_book 1 thorns=1,looting=2,punch=1 cost:37|*|false|-|47
+stone 1|-|*|false|-|0
+bow 1|copper_ingot 4|*|false|-|0
+shears 1 151|cobblestone 5|*|false|-|0
+wooden_axe 1 52 unbreaking=1 cost:40|breeze_rod 6|*|false|-|0
+elytra 1 169|netherite_ingot 2|*|false|-|0
+turtle_helmet 1 164 looting=3,power=7|turtle_helmet 1 174|*|true|turtle_helmet 1 30 looting=3,power=7 cost:1|2|0|false
+golden_boots 1 89|golden_boots 1 fire_protection=5,thorns=5,sharpness=3|*|false|golden_boots 1 fire_protection=4,thorns=3 cost:1|34|0|false
+enchanted_book 1|leather 5|Stone|false|-|0
+stone_hoe 1 65|-|*|false|-|0
+book 1 cost:1 name:Old|book 1 cost:41|Old|false|-|0
+wooden_axe 1 49 piercing=1,smite=1|wooden_axe 1 name:Old|*|false|wooden_axe 1 piercing=1,smite=1 cost:1|2|0|false
+turtle_helmet 1 246 respiration=7|turtle_helmet 1 66 cost:7|*|true|turtle_helmet 1 4 respiration=7 cost:15|9|0|false
+diamond_sword 1 675 riptide=3|iron_ingot 5 cost:40|*|false|-|0
+trident 1 224|armadillo_scute 4 cost:7|Old|false|-|0
+stone_hoe 1|enchanted_book 1 multishot=4,looting=1,thorns=2||true|stone_hoe 1 looting=1,multishot=1,thorns=2 cost:1|12|0|false
+iron_pickaxe 1 118|enchanted_book 1|*|false|-|0
+enchanted_book 1 vanishing_curse=1,protection=2,punch=5|leather 3||false|-|0
+skeleton_skull 1|iron_ingot 1|*|false|-|0
+wooden_axe 1 21 cost:63|turtle_scute 1|*|false|-|0
+enchanted_book 1 riptide=3,thorns=3|armadillo_scute 1 cost:7|Stone|false|-|0
+netherite_sword 1 554|enchanted_book 1 bane_of_arthropods=1,vanishing_curse=1|*|false|netherite_sword 1 554 bane_of_arthropods=1,vanishing_curse=1 cost:1|5|0|false
+shears 1 149 cost:15|enchanted_book 1 frost_walker=3,quick_charge=1,channeling=1|*|false|-|0
+copper_spear 1 179 cost:39|enchanted_book 1 mending=2,looting=2|*|false|-|45
+stone_hoe 1 26 name:Old|phantom_membrane 4|*|false|-|0
+shield 1 310|iron_ingot 6|Rock|false|-|0
+trident 1 40 name:Old|trident 1 123 lure=4|Stone|false|-|0
+book 1|iron_ingot 2|*|false|-|0
+netherite_sword 1 632|copper_ingot 4|*|false|-|0
+golden_boots 1 riptide=6,mending=3,depth_strider=2|enchanted_book 1 protection=3,riptide=1,depth_strider=3|*|false|golden_boots 1 depth_strider=3,mending=3,protection=3,riptide=6 cost:1|9|0|false
+enchanted_book 1 sweeping_edge=2|enchanted_book 1 name:Old|*|false|-|0
+skeleton_skull 1|enchanted_book 1 binding_curse=2,loyalty=2 cost:63|*|false|-|67
+stone 2 cost:36|enchanted_book 1 knockback=2|*|false|-|0
+fishing_rod 1 47|fishing_rod 1 46|Old|false|fishing_rod 1 22 cost:1 name:Old|3|0|false
+golden_boots 1 85 name:Old|oak_planks 3|*|false|-|0
+book 1 piercing=3,unbreaking=1|iron_ingot 5 cost:1|Stone|true|-|0
+diamond_sword 1 859|enchanted_book 1 riptide=3|*|true|diamond_sword 1 859 riptide=3 cost:1|6|0|false
+enchanted_book 1 depth_strider=1,breach=3|enchanted_book 1 cost:38|*|true|-|0
+enchanted_book 1 thorns=7,mending=2,frost_walker=4 cost:40|armadillo_scute 1|*|false|-|0
+compass 3|compass 1 cost:39|*|false|-|0
+enchanted_book 1 bane_of_arthropods=3,vanishing_curse=2 cost:3|enchanted_book 1 quick_charge=2 cost:40|Old|false|-|46
+iron_pickaxe 1 201 cost:2147483647|enchanted_book 1 fortune=1,mending=6|*|false|-|2147483647
+carved_pumpkin 1 cost:15|enchanted_book 1|*|false|-|0
+netherite_sword 1 1064 bane_of_arthropods=1,knockback=1,sweeping_edge=3|diamond 1|Rock|false|-|0
+diamond_sword 1 1204|diamond_sword 1|*|false|diamond_sword 1 cost:1|2|0|false
+stone_hoe 1 30 name:Old|copper_ingot 4|Rock|false|-|0
+diamond_sword 1 cost:38|enchanted_book 1 binding_curse=7,knockback=6,mending=1 name:Old||false|-|42
+iron_chestplate 1 41 cost:15|gold_ingot 3|*|true|-|0
+elytra 1 198|elytra 1 26 lure=6,mending=3,binding_curse=3|Old|false|elytra 1 binding_curse=1,mending=1 cost:1 name:Old|15|0|false
+diamond_sword 1 cost:3|armadillo_scute 3|*|false|-|0
+wooden_axe 1 efficiency=3,wind_burst=2,mending=2 cost:15|enchanted_book 1 density=2|Old|false|-|0
+book 1 fortune=2|book 1|*|false|-|0
+enchanted_book 1 lure=2,punch=1|enchanted_book 1 quick_charge=2||false|enchanted_book 1 lure=2,punch=1,quick_charge=2 cost:1|2|0|false
+enchanted_book 1 power=1,protection=1,depth_strider=2|enchanted_book 1 vanishing_curse=3||false|enchanted_book 1 depth_strider=2,power=1,protection=1,vanishing_curse=1 cost:1|4|0|false
+mace 1|mace 1 2 respiration=3,bane_of_arthropods=1,mending=2|*|false|mace 1 bane_of_arthropods=1,mending=1 cost:1|6|0|false
+enchanted_book 1 loyalty=2|enchanted_book 1 unbreaking=1|*|false|enchanted_book 1 loyalty=2,unbreaking=1 cost:1|1|0|false
+turtle_helmet 1 14|turtle_scute 6|Rock|false|turtle_helmet 1 cost:1 name:Rock|2|1|false
+mace 1 cost:1|enchanted_book 1 mending=2,density=3 cost:15 name:Old|*|false|mace 1 density=3,mending=1 cost:31|21|0|false
+enchanted_book 1 punch=2|phantom_membrane 2|*|false|-|0
+shears 1 mending=2,knockback=4,piercing=1|armadillo_scute 5|*|true|-|0
+stone 2|diamond 4|*|false|-|0
+wooden_axe 1 47|wooden_axe 1 55 name:Old|*|false|wooden_axe 1 36 cost:1|2|0|false
+shears 1 cost:3|stick 1|*|false|-|0
+enchanted_book 1 cost:7|enchanted_book 1 cost:38|*|false|-|0
+diamond_sword 1 310|enchanted_book 1 depth_strider=3,smite=5||true|diamond_sword 1 310 depth_strider=3,smite=5 cost:1|11|0|false
+diamond_sword 1 sweeping_edge=1,bane_of_arthropods=2|turtle_scute 6|*|false|-|0
+wooden_axe 1 17|wooden_axe 1 25|*|false|wooden_axe 1 cost:1|2|0|false
+iron_chestplate 1|enchanted_book 1 loyalty=1,piercing=2 cost:40|*|false|-|0
+stone 2|enchanted_book 1||false|-|0
+book 1|book 1 protection=6,density=1|*|false|-|0
+crossbow 1 322 cost:31|enchanted_book 1 loyalty=1,binding_curse=3|*|false|-|0
+crossbow 1 33 cost:7|netherite_ingot 2|*|false|-|0
+wolf_armor 1 51|armadillo_scute 2||true|wolf_armor 1 19 cost:1|2|2|false
+elytra 1 305 looting=3,loyalty=3|-|*|false|-|0
+diamond_sword 1 259 mending=3 cost:7|-||false|-|0
+compass 1 name:Old|compass 1 cost:3|*|false|-|0
+turtle_helmet 1 168 thorns=2|turtle_helmet 1 cost:41|*|false|-|43
+book 1 name:Old|-|Rock|false|book 1 name:Rock|1|0|true
+trident 1|trident 1 148|*|false|-|0
+diamond_sword 1 757 cost:41|-|*|false|-|0
+diamond_sword 1 636|diamond_sword 1|*|false|diamond_sword 1 cost:1|2|0|false
+elytra 1 388|leather 3||false|-|0
+iron_pickaxe 1 133|iron_ingot 3|*|false|iron_pickaxe 1 cost:1|3|3|false
+shears 1 34|phantom_membrane 3|Old|false|-|0
+wolf_armor 1 1 cost:37|phantom_membrane 2|*|false|-|0
+turtle_helmet 1 216|-|*|false|-|0
+enchanted_book 1 unbreaking=1 cost:63|turtle_scute 1|Old|true|-|0
+elytra 1 153|phantom_membrane 6|*|false|elytra 1 cost:1|2|2|false
+diamond_sword 1|enchanted_book 1 vanishing_curse=3,lure=1,sweeping_edge=1|Stone|false|diamond_sword 1 sweeping_edge=1,vanishing_curse=1 cost:1 name:Stone|7|0|false
+golden_boots 1 protection=3|golden_boots 1 68|Stone|false|golden_boots 1 protection=3 name:Stone|1|0|true
+copper_spear 1 18|copper_spear 1 57 cost:15|Old|false|copper_spear 1 cost:31 name:Old|18|0|false
+bow 1 276 cost:7|phantom_membrane 2|Stone|false|-|0
+wooden_axe 1 33 fortune=2,efficiency=2,lure=3|enchanted_book 1 silk_touch=1,binding_curse=1|*|false|-|0
+stone_hoe 1 80|stone_hoe 1 77 name:Old|*|false|stone_hoe 1 11 cost:1|2|0|false
+mace 1 347 name:Old|gold_ingot 4 cost:7|Rock|false|-|0
+wolf_armor 1 cost:39|wolf_armor 1 24 silk_touch=2|*|true|wolf_armor 1 silk_touch=1 cost:79|47|0|false
+bow 1 quick_charge=3,punch=3|enchanted_book 1 infinity=2,channeling=2|*|false|bow 1 infinity=1,punch=3,quick_charge=3 cost:1|4|0|false
+trident 1 piercing=3,unbreaking=2,sweeping_edge=1|enchanted_book 1 unbreaking=2,fire_protection=3,infinity=1|Old|false|trident 1 piercing=3,sweeping_edge=1,unbreaking=3 cost:1 name:Old|4|0|false
+wolf_armor 1|iron_ingot 1|*|false|-|0
+crossbow 1|trident 1|*|false|-|0
+bow 1 bane_of_arthropods=3,thorns=2,vanishing_curse=3 name:Old|bow 1 name:Old|*|false|bow 1 bane_of_arthropods=3,thorns=2,vanishing_curse=3|1|0|true
+fishing_rod 1 cost:37|turtle_helmet 1 231 fortune=3,protection=1,multishot=6|*|true|-|0
+enchanted_book 1 channeling=3,wind_burst=3,sharpness=3|iron_ingot 1 cost:1||false|-|0
+iron_chestplate 1 89|enchanted_book 1|*|false|-|0
+wolf_armor 1 infinity=1,unbreaking=2,smite=1|stick 1|*|false|-|0
+compass 2|-|*|true|-|0
+enchanted_book 1 fire_protection=4,breach=1,efficiency=2|enchanted_book 1 multishot=3|Rock|false|enchanted_book 1 breach=1,efficiency=2,fire_protection=4,multishot=1 cost:1 name:Rock|3|0|false
+skeleton_skull 1|netherite_ingot 6|*|false|-|0
+mace 1 301 mending=3 cost:31|enchanted_book 1 breach=1,wind_burst=3,quick_charge=2|*|false|mace 1 301 breach=1,mending=3,wind_burst=3 cost:63|39|0|false
+bow 1 49 cost:40|oak_planks 2||false|-|0
+stone_hoe 1 92 fire_protection=3,infinity=4,smite=1 name:Old|-|*|false|stone_hoe 1 92 fire_protection=3,infinity=4,smite=1|1|0|true
+mace 1 157 bane_of_arthropods=6,wind_burst=3,power=6|turtle_scute 3|*|false|-|0
+stone 1 cost:2147483647|stick 1|*|false|-|0
+enchanted_book 1 mending=1,density=2,unbreaking=5|enchanted_book 1 riptide=2|*|false|enchanted_book 1 density=2,mending=1,riptide=2,unbreaking=5 cost:1|4|0|false
+crossbow 1 59|netherite_ingot 6|Stone|false|-|0
+elytra 1 192 vanishing_curse=3,binding_curse=2 cost:39|enchanted_book 1 lure=3 cost:7|*|false|-|0
+iron_pickaxe 1 knockback=2,efficiency=6,bane_of_arthropods=6|netherite_ingot 2 cost:7|Stone|false|-|0
+stone_hoe 1 67|armadillo_scute 5|*|true|-|0
+crossbow 1 47 name:Old|stick 6|*|true|-|0
+shield 1|cobblestone 5|*|true|-|0
+shield 1 22 mending=1|enchanted_book 1|*|false|-|0
+leather_helmet 1 53 cost:1|gold_ingot 6|*|false|-|0
+wolf_armor 1 26|wolf_armor 1|*|false|wolf_armor 1 cost:1|2|0|false
+shield 1 224|-|Stone|true|shield 1 224 name:Stone|1|0|true
+diamond_sword 1 1228 sharpness=3,sweeping_edge=2|diamond_sword 1 1032 vanishing_curse=2 name:Old|Old|true|diamond_sword 1 512 sharpness=3,sweeping_edge=2,vanishing_curse=1 cost:1 name:Old|11|0|false
+enchanted_book 1 looting=2,sharpness=1,protection=2|cobblestone 2|*|false|-|0
+wooden_axe 1 23 name:Old|enchanted_book 1 multishot=2,fortune=3||false|wooden_axe 1 23 fortune=3 cost:1|7|0|false
+bow 1 168 riptide=3,unbreaking=2 cost:1|bow 1 punch=3,infinity=7,thorns=2 cost:40 name:Old|*|false|-|59
+fishing_rod 1 8 name:Old|-|Stone|true|fishing_rod 1 8 name:Stone|1|0|true
+stone 1 fire_protection=2,frost_walker=3|breeze_rod 3||false|-|0
+enchanted_book 1 respiration=2 cost:36|enchanted_book 1 sweeping_edge=3,lure=1,fortune=2|*|true|enchanted_book 1 fortune=2,lure=1,respiration=2,sweeping_edge=3 cost:73|48|0|false
+turtle_helmet 1 51|turtle_helmet 1 234 cost:3|*|false|turtle_helmet 1 cost:7|5|0|false
+elytra 1 mending=1,smite=1,thorns=3 cost:37|enchanted_book 1 vanishing_curse=3,multishot=2||false|-|41
+book 1 name:Old|gold_ingot 3|*|false|-|0
+enchanted_book 1 respiration=3|enchanted_book 1 multishot=3,lure=2,power=2|Old|false|enchanted_book 1 lure=2,multishot=1,power=2,respiration=3 cost:1 name:Old|9|0|false
+enchanted_book 1|-|*|false|-|0
+enchanted_book 1 sweeping_edge=5,density=2,binding_curse=1|enchanted_book 1|Rock|true|enchanted_book 1 binding_curse=1,density=2,sweeping_edge=5 name:Rock|1|0|true
+trident 1 204|leather 2|*|false|-|0
+iron_pickaxe 1 158 efficiency=2,density=1|iron_ingot 6|*|false|iron_pickaxe 1 density=1,efficiency=2 cost:1|3|3|false
+enchanted_book 1 wind_burst=2,unbreaking=2,smite=3|enchanted_book 1 efficiency=1,mending=6|*|false|enchanted_book 1 efficiency=1,mending=1,smite=3,unbreaking=2,wind_burst=2 cost:1|3|0|false
+enchanted_book 1 looting=1|enchanted_book 1 thorns=1,binding_curse=3,mending=3 cost:15|*|false|enchanted_book 1 binding_curse=1,looting=1,mending=1,thorns=1 cost:31|25|0|false
+elytra 1|phantom_membrane 2|*|false|-|0
+book 1|enchanted_book 1 piercing=3,lure=4,frost_walker=3|*|false|-|0
+enchanted_book 1 smite=3,channeling=1,infinity=2 name:Old|netherite_ingot 1|*|false|-|0
+stone_hoe 1 silk_touch=1,infinity=3|stone_hoe 1|*|false|-|0
+wooden_axe 1 19 piercing=1,efficiency=1,unbreaking=6|oak_planks 2|*|false|wooden_axe 1 efficiency=1,piercing=1,unbreaking=6 cost:1|2|2|false
+diamond_sword 1 58|-|*|true|-|0
+leather_helmet 1 15 cost:7 name:Old|enchanted_book 1 protection=1,unbreaking=1|*|false|leather_helmet 1 15 protection=1,unbreaking=1 cost:15|10|0|false
+stone_hoe 1 82|stone_hoe 1 cost:63|Rock|false|-|66
+crossbow 1|leather 6|*|false|-|0
+compass 2 vanishing_curse=1,bane_of_arthropods=3,piercing=3 cost:36|turtle_scute 3|*|false|-|0
+turtle_helmet 1 189 mending=2|cobblestone 4|*|true|-|0
+diamond_sword 1 308|enchanted_book 1 fire_protection=1 cost:36 name:Old|Stone|false|-|0
+enchanted_book 1 efficiency=3|enchanted_book 1 vanishing_curse=3|Rock|false|enchanted_book 1 efficiency=3,vanishing_curse=1 cost:1 name:Rock|5|0|false
+fishing_rod 1 34 cost:37|gold_ingot 6|Old|true|-|0
+golden_boots 1|enchanted_book 1 binding_curse=3,fire_protection=2 cost:36|*|false|-|42
+copper_spear 1 41 cost:3|enchanted_book 1 sharpness=3,loyalty=3 cost:37|*|false|-|43
+netherite_sword 1 322 cost:7 name:Old|copper_ingot 6|*|false|-|0
+elytra 1 169 cost:7|gold_ingot 5|*|false|-|0
+wolf_armor 1|enchanted_book 1 fire_protection=1,respiration=3 cost:2147483647|Stone|false|-|0
+turtle_helmet 1 9|enchanted_book 1 efficiency=3,breach=3,unbreaking=3|*|false|turtle_helmet 1 9 unbreaking=3 cost:1|3|0|false
+turtle_helmet 1 241|turtle_scute 6|Stone|true|turtle_helmet 1 cost:1 name:Stone|5|4|false
+iron_pickaxe 1 147 cost:31|iron_ingot 3|Old|false|iron_pickaxe 1 cost:63 name:Old|35|3|false
+carved_pumpkin 1 cost:39|-|*|false|-|0
+wooden_axe 1 47 efficiency=5,thorns=1|turtle_scute 4|*|true|-|0
+skeleton_skull 1 bane_of_arthropods=3|iron_ingot 3|*|false|-|0
+wolf_armor 1 11 name:Old|wolf_armor 1 11|Old|true|wolf_armor 1 cost:1 name:Old|2|0|false
+golden_boots 1 70|oak_planks 2||false|-|0
+copper_spear 1|copper_spear 1 8 cost:36|Stone|false|copper_spear 1 cost:36 name:Stone|37|0|true
+iron_pickaxe 1|enchanted_book 1 efficiency=3|*|false|iron_pickaxe 1 efficiency=3 cost:1|3|0|false
+golden_boots 1 61 binding_curse=3|iron_ingot 1|*|true|-|0
+shears 1|enchanted_book 1 mending=1,thorns=1,quick_charge=2 cost:1|*|false|shears 1 mending=1 cost:3|3|0|false
+enchanted_book 1 cost:3|enchanted_book 1 breach=2,mending=3|*|true|enchanted_book 1 breach=2,mending=1 cost:7|9|0|false
+iron_pickaxe 1 unbreaking=2,power=1,breach=6 name:Old|-|*|false|iron_pickaxe 1 breach=6,power=1,unbreaking=2|1|0|true
+golden_boots 1|-|*|false|-|0
+golden_boots 1|enchanted_book 1 breach=1,unbreaking=7,binding_curse=1 name:Old|*|false|golden_boots 1 binding_curse=1,unbreaking=3 cost:1|7|0|false
+elytra 1 413|elytra 1 281|Old|true|elytra 1 211 cost:1 name:Old|3|0|false
+shield 1 190 name:Old|enchanted_book 1 multishot=2,smite=1,sweeping_edge=1 name:Old|*|false|-|0
+mace 1 cost:15|phantom_membrane 1|Old|false|-|0
+iron_pickaxe 1 bane_of_arthropods=2,silk_touch=1,riptide=4|phantom_membrane 3||false|-|0
+trident 1|trident 1 172 mending=2,unbreaking=2|Rock|false|trident 1 mending=1,unbreaking=2 cost:1 name:Rock|9|0|false
+golden_boots 1 binding_curse=1|golden_boots 1 fire_protection=2,breach=7,mending=1||false|golden_boots 1 binding_curse=1,fire_protection=2,mending=1 cost:1|8|0|false
+leather_helmet 1 name:Old|enchanted_book 1 silk_touch=3,thorns=2,respiration=3 cost:37|*|false|-|52
+netherite_sword 1|iron_ingot 5|*|false|-|0
+wolf_armor 1 28 cost:7|wolf_armor 1 32 loyalty=7,breach=1,binding_curse=2|*|false|-|0
+elytra 1 318 cost:2147483647|diamond 2 cost:40||false|-|0
+leather_helmet 1 thorns=1|leather_helmet 1 4 cost:2147483647|*|false|-|0
+wolf_armor 1 27 name:Old|mace 1 273||false|-|0
+diamond_sword 1 850|enchanted_book 1 smite=1|*|false|diamond_sword 1 850 smite=1 cost:1|1|0|false
+wooden_axe 1 25|stick 3 cost:1|*|false|-|0
+enchanted_book 1 fortune=5,depth_strider=2|enchanted_book 1 name:Old|Stone|false|enchanted_book 1 depth_strider=2,fortune=5 name:Stone|1|0|true
+bow 1 315 name:Old|enchanted_book 1 vanishing_curse=4,punch=2,depth_strider=3|Rock|true|bow 1 315 depth_strider=3,punch=2,vanishing_curse=1 cost:1 name:Rock|15|0|false
+mace 1 473|enchanted_book 1||true|-|0
+netherite_sword 1 1864|diamond 2 cost:40|Old|false|-|0
+mace 1 271 mending=2 name:Old|breeze_rod 5|*|false|mace 1 mending=2 cost:1|4|3|false
+golden_boots 1 84|-|*|false|-|0
+leather_helmet 1 10|armadillo_scute 3||true|-|0
+copper_spear 1|copper_spear 1 knockback=1,thorns=2,piercing=5|*|false|copper_spear 1 knockback=1 cost:1|2|0|false
+skeleton_skull 1|phantom_membrane 4 cost:40|*|false|-|0
+mace 1|mace 1|Stone|false|mace 1 name:Stone|1|0|true
+elytra 1 69|diamond 6 cost:40|*|true|-|0
+enchanted_book 1 vanishing_curse=2,smite=5 cost:39|iron_ingot 1|*|false|-|0
+leather_helmet 1 47|enchanted_book 1 piercing=7|*|false|-|0
+netherite_sword 1|enchanted_book 1 wind_burst=3 cost:39|*|false|-|0
+carved_pumpkin 1|carved_pumpkin 1 breach=3|*|false|-|0
+golden_boots 1 66 mending=2|gold_ingot 3|*|true|golden_boots 1 mending=2 cost:1|3|3|false
+diamond_sword 1 979|enchanted_book 1|*|true|-|0
+iron_pickaxe 1 56|iron_pickaxe 1 name:Old|*|false|iron_pickaxe 1 cost:1|2|0|false
+iron_chestplate 1|crossbow 1 261|Stone|false|-|0
+mace 1|enchanted_book 1 loyalty=1,vanishing_curse=4,breach=1 cost:7|Old|true|mace 1 breach=1,loyalty=1,vanishing_curse=1 cost:15 name:Old|15|0|false
+shield 1 158|-|*|false|-|0
+copper_spear 1 41|copper_spear 1 73 name:Old|*|true|copper_spear 1 cost:1|2|0|false
+elytra 1 389|phantom_membrane 1|Old|true|elytra 1 281 cost:1 name:Old|2|1|false
+enchanted_book 1 riptide=2|armadillo_scute 2 cost:7|*|false|-|0
+leather_helmet 1 name:Old|iron_ingot 3|*|false|-|0
+bow 1 132 wind_burst=1|armadillo_scute 2||false|-|0
+diamond_sword 1|enchanted_book 1 looting=1,sweeping_edge=1||false|diamond_sword 1 looting=1,sweeping_edge=1 cost:1|4|0|false
+golden_boots 1 26 wind_burst=1,depth_strider=2,binding_curse=2|diamond 3 cost:7|Old|false|-|0
+shield 1 205 wind_burst=1,unbreaking=1 cost:63|-|*|false|-|0
+mace 1|enchanted_book 1|*|true|-|0
+leather_helmet 1 name:Old|-|*|false|leather_helmet 1|1|0|true
+book 1 cost:3|enchanted_book 1 lure=3,silk_touch=2|*|false|-|0
+shield 1 loyalty=3,mending=3|enchanted_book 1 looting=1,multishot=1|*|false|-|0
+shield 1 cost:1|enchanted_book 1 wind_burst=2,depth_strider=1|*|true|shield 1 depth_strider=1,wind_burst=2 cost:3|7|0|false
+elytra 1 124|elytra 1 120|*|false|elytra 1 cost:1|2|0|false
+netherite_sword 1 911 cost:39|netherite_sword 1 1863|*|false|-|41
+stone 1|netherite_ingot 6 cost:7|Rock|false|-|0
+skeleton_skull 1 cost:41|breeze_rod 1|*|false|-|0
+iron_pickaxe 1|stick 2|*|false|-|0
+stone_hoe 1 23|enchanted_book 1|Stone|true|stone_hoe 1 23 name:Stone|1|0|true
+skeleton_skull 1|enchanted_book 1 punch=3,sweeping_edge=2,knockback=3|*|false|-|0
+fishing_rod 1|fishing_rod 1 60 loyalty=2,sweeping_edge=2 name:Old|Old|false|-|0
+fishing_rod 1 56 cost:41 name:Old|armadillo_scute 2|*|false|-|0
+shears 1 153|shears 1 27 cost:7||false|shears 1 cost:15|9|0|false
+carved_pumpkin 1|enchanted_book 1 name:Old|Old|true|carved_pumpkin 1 name:Old|1|0|true
+book 1 name:Old|-|*|false|book 1|1|0|true
+turtle_helmet 1 191|enchanted_book 1 frost_walker=5,respiration=3|*|true|turtle_helmet 1 191 frost_walker=2,respiration=3 cost:1|10|0|false
+enchanted_book 1 wind_burst=1|enchanted_book 1 power=1,efficiency=3 name:Old||false|enchanted_book 1 efficiency=3,power=1,wind_burst=1 cost:1|4|0|false
+diamond_sword 1 1152 name:Old|-|*|false|diamond_sword 1 1152|1|0|true
+carved_pumpkin 1 respiration=1|phantom_membrane 3|*|false|-|0
+iron_pickaxe 1 212|enchanted_book 1 cost:41|*|true|-|0
+shears 1|shears 1 188 multishot=3,power=1,density=3|*|false|-|0
+turtle_helmet 1 124|enchanted_book 1 fortune=7 name:Old|*|false|-|0
+wolf_armor 1 30 power=1,loyalty=3 cost:3|enchanted_book 1 wind_burst=1,looting=1||false|-|0
+wolf_armor 1 wind_burst=1|wolf_armor 1 9 cost:2147483647 name:Old|*|false|-|0
+crossbow 1|crossbow 1 vanishing_curse=7,mending=1,unbreaking=3|*|false|crossbow 1 mending=1,unbreaking=3,vanishing_curse=1 cost:1|18|0|false
+copper_spear 1 62 cost:37|enchanted_book 1 bane_of_arthropods=3,multishot=2|Rock|false|-|41
+wooden_axe 1 35|enchanted_book 1 efficiency=1 cost:63||false|-|64
+wolf_armor 1 32 binding_curse=3 cost:36|wooden_axe 1 31|Old|true|-|0
+skeleton_skull 1 loyalty=1,thorns=2,quick_charge=1|skeleton_skull 1|*|false|-|0
+carved_pumpkin 1|enchanted_book 1 respiration=5,channeling=2,quick_charge=2|*|true|carved_pumpkin 1 channeling=1,quick_charge=2,respiration=3 cost:1|12|0|false
+wooden_axe 1 47 cost:1|copper_ingot 1||false|-|0
+turtle_helmet 1 78 unbreaking=3,respiration=1,punch=5 cost:3|breeze_rod 6|Rock|false|-|0
+enchanted_book 1 thorns=3,mending=3|enchanted_book 1 quick_charge=2,channeling=3|*|false|enchanted_book 1 channeling=1,mending=3,quick_charge=2,thorns=3 cost:1|6|0|false
+mace 1 211|enchanted_book 1 vanishing_curse=4,piercing=3,wind_burst=3|*|false|mace 1 211 vanishing_curse=1,wind_burst=3 cost:1|10|0|false
+elytra 1 38 cost:40 name:Old|elytra 1|Old|false|-|42
+shield 1 311 thorns=1,channeling=1,infinity=5 cost:1|enchanted_book 1 binding_curse=1,knockback=2,piercing=3|*|false|-|0
+compass 3 cost:40 name:Old|elytra 1 name:Old|*|false|-|0
+shield 1|copper_ingot 4|*|true|-|0
+golden_boots 1 1|-|*|true|-|0
+trident 1 31|enchanted_book 1 name:Old|*|false|-|0
+iron_chestplate 1 180 name:Old|enchanted_book 1 protection=1,knockback=1 name:Old|*|false|iron_chestplate 1 180 protection=1 cost:1|2|0|false
+crossbow 1 quick_charge=6 cost:2147483647|crossbow 1 164|*|false|-|0
+book 1|book 1 multishot=3,riptide=2 cost:3|*|false|-|0
+carved_pumpkin 1|shears 1 14 punch=3,efficiency=1|*|false|-|0
+wolf_armor 1 57|oak_planks 2|*|false|-|0
+fishing_rod 1 7 cost:15|enchanted_book 1 thorns=1|*|true|fishing_rod 1 7 thorns=1 cost:31|19|0|false
+netherite_sword 1 vanishing_curse=5,unbreaking=2,protection=6|-|Rock|false|netherite_sword 1 protection=6,unbreaking=2,vanishing_curse=5 name:Rock|1|0|true
+netherite_sword 1 1134|netherite_sword 1 loyalty=2,vanishing_curse=1|*|false|netherite_sword 1 vanishing_curse=1 cost:1|10|0|false
+shears 1 77|enchanted_book 1 thorns=6||false|-|0
+mace 1|mace 1 311 cost:40|Stone|false|mace 1 cost:40 name:Stone|39|0|true
+stone_hoe 1 0 mending=1,fire_protection=3|enchanted_book 1 fortune=4|*|false|stone_hoe 1 fire_protection=3,fortune=3,mending=1 cost:1|6|0|false
+stone_hoe 1 cost:63|enchanted_book 1 sharpness=2,fortune=3 cost:7|Old|false|-|77
+shield 1 52|oak_planks 4|*|false|shield 1 cost:1|1|1|false
+crossbow 1 419|crossbow 1 100|Stone|false|crossbow 1 cost:1 name:Stone|3|0|false
+stone_hoe 1 12|-|*|false|-|0
+skeleton_skull 1|enchanted_book 1 density=4,unbreaking=6,binding_curse=3 cost:3|*|false|skeleton_skull 1 binding_curse=1 cost:7|7|0|false
+enchanted_book 1|phantom_membrane 3|Old|true|-|0
+shield 1 205 riptide=3,wind_burst=2,unbreaking=3|enchanted_book 1 binding_curse=3,unbreaking=1,breach=6|Rock|false|shield 1 205 riptide=3,unbreaking=3,wind_burst=2 cost:1 name:Rock|4|0|false
+trident 1 164|turtle_scute 6|Stone|false|-|0
+diamond_sword 1 1523|diamond_sword 1 820|Rock|false|diamond_sword 1 595 cost:1 name:Rock|3|0|false
+shield 1|shield 1 name:Old|Old|true|shield 1 name:Old|1|0|true
+bow 1 285 power=3|bow 1|*|false|bow 1 power=3 cost:1|2|0|false
+turtle_helmet 1|enchanted_book 1 vanishing_curse=1,binding_curse=2|Stone|false|turtle_helmet 1 binding_curse=1,vanishing_curse=1 cost:1 name:Stone|9|0|false
+copper_spear 1 14 name:Old|copper_spear 1 185 quick_charge=4,vanishing_curse=2,mending=2|*|false|copper_spear 1 mending=1,vanishing_curse=1 cost:1|15|0|false
+enchanted_book 1 sweeping_edge=2,wind_burst=3 cost:41 name:Old|enchanted_book 1 fire_protection=1|*|false|-|43
+enchanted_book 1 fire_protection=3,vanishing_curse=4,fortune=3|phantom_membrane 6|Stone|false|-|0
+stone 3|stone 1 cost:37|*|false|-|0
+trident 1 name:Old|cobblestone 1||false|-|0
+diamond_sword 1 cost:1|diamond_sword 1|*|false|-|0
+skeleton_skull 1 cost:36|enchanted_book 1 fortune=4,looting=2,fire_protection=2|*|false|-|0
+stone_hoe 1|stone_hoe 1 84 cost:38 name:Old|*|false|-|0
+enchanted_book 1 quick_charge=1|leather 3 cost:40|*|false|-|0
+stone_hoe 1 42|stone_hoe 1 129 unbreaking=3|Old|false|stone_hoe 1 25 unbreaking=3 cost:1 name:Old|9|0|false
+shears 1 116|shears 1|*|false|shears 1 cost:1|2|0|false
+trident 1|trident 1 215 respiration=2,infinity=1,density=2|*|false|-|0
+iron_chestplate 1|iron_chestplate 1 139|*|false|-|0
+enchanted_book 1 protection=2,density=1,power=2|oak_planks 3|*|false|-|0
+compass 2|compass 1|Old|false|-|0
+elytra 1 186|-|*|false|-|0
+netherite_sword 1|crossbow 1 176 bane_of_arthropods=3,mending=2 cost:2147483647|*|true|-|0
+compass 1 piercing=3,power=3|compass 1|Stone|false|-|0
+elytra 1 421|elytra 1|*|false|elytra 1 cost:1|2|0|false
+leather_helmet 1 27|leather_helmet 1 10|*|false|leather_helmet 1 cost:1|2|0|false
+mace 1 344|copper_spear 1 77|*|true|-|0
+fishing_rod 1 5|enchanted_book 1 vanishing_curse=1,quick_charge=2,lure=4|*|false|fishing_rod 1 5 lure=3,vanishing_curse=1 cost:1|10|0|false
+enchanted_book 1 breach=1,thorns=1|phantom_membrane 4|*|false|-|0
+leather_helmet 1 47|leather_helmet 1 cost:36|*|false|leather_helmet 1 cost:73|38|0|false
+enchanted_book 1|copper_spear 1 cost:3|*|false|-|0
+shears 1|netherite_ingot 4|Rock|true|-|0
+skeleton_skull 1 sweeping_edge=3|enchanted_book 1 sweeping_edge=1,wind_burst=3|*|false|-|0
+bow 1 176|bow 1 78 cost:31||false|bow 1 cost:63|33|0|false
+shears 1 140|enchanted_book 1 wind_burst=6 cost:15|Old|false|-|0
+diamond_sword 1 cost:40|enchanted_book 1 channeling=2,sharpness=4,looting=3|Old|false|-|51
+wolf_armor 1 13 looting=6,lure=3|wolf_armor 1 42|*|false|wolf_armor 1 looting=6,lure=3 cost:1|2|0|false
+elytra 1|elytra 1 196 wind_burst=3|*|false|-|0
+stone 1|turtle_scute 3|*|false|-|0
+shield 1 name:Old|enchanted_book 1|*|false|shield 1|1|0|true
+fishing_rod 1 47 loyalty=4,mending=2,smite=3 cost:37|fishing_rod 1 47 efficiency=3 name:Old|*|false|-|0
+netherite_sword 1 1203|gold_ingot 2|Stone|false|-|0
+enchanted_book 1|mace 1 cost:40|Old|false|-|0
+wolf_armor 1 15|fishing_rod 1 62|*|false|-|0
+enchanted_book 1 cost:15|stick 4|*|false|-|0
+skeleton_skull 1|iron_ingot 5|*|false|-|0
+enchanted_book 1 power=1,smite=3,wind_burst=3 cost:39|enchanted_book 1 unbreaking=1|*|false|-|40
+wooden_axe 1 54 name:Old|enchanted_book 1|Rock|false|wooden_axe 1 54 name:Rock|1|0|true
+elytra 1 258 sharpness=3|stick 5|*|true|-|0
+wolf_armor 1 1 protection=6,vanishing_curse=7,smite=1|iron_ingot 2||true|-|0
+crossbow 1 337 cost:3|enchanted_book 1|*|false|-|0
+bow 1 170 cost:15|-|*|false|-|0
+bow 1 59 unbreaking=2 name:Old|bow 1 13 cost:37|Old|false|bow 1 unbreaking=2 cost:75 name:Old|39|0|false
+iron_pickaxe 1 179 cost:7 name:Old|iron_pickaxe 1 188 vanishing_curse=1,fire_protection=2,fortune=2|*|false|iron_pickaxe 1 87 fortune=2,vanishing_curse=1 cost:15|26|0|false
+elytra 1 183|phantom_membrane 2||false|elytra 1 cost:1|2|2|false
+turtle_helmet 1 162 thorns=1,power=2,fire_protection=2|-|*|true|-|0
+enchanted_book 1 mending=1,fire_protection=1,breach=1|enchanted_book 1 channeling=3,frost_walker=2||false|enchanted_book 1 breach=1,channeling=1,fire_protection=1,frost_walker=2,mending=1 cost:1|8|0|false
+enchanted_book 1 silk_touch=2,efficiency=7|enchanted_book 1|*|false|-|0
+shield 1 cost:7|oak_planks 2|*|true|-|0
+turtle_helmet 1 239 smite=3 name:Old|turtle_helmet 1 234|*|false|turtle_helmet 1 165 smite=3 cost:1|3|0|false
+stone 2|stone 1||false|-|0
+skeleton_skull 1 loyalty=1,binding_curse=7|enchanted_book 1 smite=1||false|-|0
+enchanted_book 1|enchanted_book 1 breach=4,mending=4 name:Old|Rock|false|enchanted_book 1 breach=4,mending=1 cost:1 name:Rock|11|0|false
+bow 1 13|oak_planks 1 cost:1|*|false|-|0
+golden_boots 1 cost:1|-|Stone|false|golden_boots 1 cost:1 name:Stone|2|0|true
+netherite_sword 1 cost:41|enchanted_book 1 vanishing_curse=7|Rock|false|-|46
+wooden_axe 1 27|enchanted_book 1 cost:40 name:Old|Rock|false|wooden_axe 1 27 cost:40 name:Rock|39|0|true
+bow 1|enchanted_book 1 bane_of_arthropods=1,wind_burst=1|*|false|-|0
+shears 1 76 cost:2147483647|-|*|false|-|0
+diamond_sword 1 loyalty=2,sweeping_edge=1|wolf_armor 1 unbreaking=2,channeling=1|*|false|-|0
+stone_hoe 1 129|enchanted_book 1 mending=2,respiration=3|*|false|stone_hoe 1 129 mending=1 cost:1|2|0|false
+leather_helmet 1 name:Old|-|Stone|false|leather_helmet 1 name:Stone|1|0|true
+enchanted_book 1 silk_touch=3|cobblestone 1 cost:1|*|false|-|0
+skeleton_skull 1|enchanted_book 1|Stone|false|skeleton_skull 1 name:Stone|1|0|true
+turtle_helmet 1 fortune=1,binding_curse=1|bow 1|*|false|-|0
+turtle_helmet 1 145 cost:15|enchanted_book 1 looting=2,respiration=3,mending=1|*|false|turtle_helmet 1 145 mending=1,respiration=3 cost:31|23|0|false
+shield 1 110|shield 1 32||true|shield 1 cost:1|2|0|false
+shears 1|shears 1 66 cost:2147483647|*|false|-|0
+copper_spear 1 185|breeze_rod 3|*|false|-|0
+bow 1 29 mending=1,thorns=3 name:Old|armadillo_scute 5|*|false|-|0
+golden_boots 1 27|enchanted_book 1 vanishing_curse=6,infinity=2,frost_walker=7|*|false|golden_boots 1 27 frost_walker=2,vanishing_curse=1 cost:1|8|0|false
+wooden_axe 1 29 vanishing_curse=3,looting=2,bane_of_arthropods=5|-|*|false|-|0
+wolf_armor 1 38|enchanted_book 1|*|false|-|0
+wooden_axe 1 42|oak_planks 1|*|false|wooden_axe 1 28 cost:1|1|1|false
+enchanted_book 1 mending=2,vanishing_curse=5 cost:37|-|*|true|-|0
+iron_chestplate 1 37 cost:37|turtle_scute 1|Rock|false|-|0
+iron_chestplate 1 protection=3 cost:15|iron_chestplate 1 139 cost:15 name:Old|*|false|-|0
+netherite_sword 1 405 density=2 cost:39|enchanted_book 1 unbreaking=1,sharpness=2|*|false|-|41
+leather_helmet 1 14|leather 5|Rock|false|leather_helmet 1 cost:1 name:Rock|3|2|false
+wolf_armor 1 56|copper_spear 1|*|false|-|0
+bow 1 37 protection=1,power=1|bow 1|*|false|bow 1 power=1,protection=1 cost:1|2|0|false
+shears 1 25 efficiency=1,fire_protection=1|turtle_scute 3|*|false|-|0
+netherite_sword 1 quick_charge=2,mending=2,unbreaking=2|netherite_sword 1 495|*|false|-|0
+diamond_sword 1 1179|-|Rock|false|diamond_sword 1 1179 name:Rock|1|0|true
+carved_pumpkin 1 fortune=1,binding_curse=2|carved_pumpkin 1|*|false|-|0
+enchanted_book 1 sharpness=2,vanishing_curse=1 cost:31|enchanted_book 1 lure=2,respiration=5,power=3|*|false|-|44
+carved_pumpkin 1|carved_pumpkin 1 cost:1|*|false|-|0
+trident 1 143|diamond 6|Old|false|-|0
+golden_boots 1 57 silk_touch=2,channeling=1,knockback=2|enchanted_book 1 protection=1,unbreaking=3,loyalty=3|Stone|false|golden_boots 1 57 channeling=1,knockback=2,protection=1,silk_touch=2,unbreaking=3 cost:1 name:Stone|5|0|false
+mace 1|mace 1 133|*|false|-|0
+bow 1 341|bow 1 riptide=3,mending=7,protection=5|*|false|bow 1 mending=1 cost:1|6|0|false
+shield 1 301|enchanted_book 1|*|false|-|0
+leather_helmet 1 44 binding_curse=3 cost:3 name:Old|enchanted_book 1 vanishing_curse=3,fire_protection=1,smite=7|Rock|false|leather_helmet 1 44 binding_curse=3,fire_protection=1,vanishing_curse=1 cost:7 name:Rock|9|0|false
+bow 1 80 fire_protection=3,unbreaking=2|armadillo_scute 1|*|false|-|0
+compass 3|-|*|false|-|0
+wolf_armor 1 cost:38|wolf_armor 1 59 cost:3||false|-|0
+enchanted_book 1 bane_of_arthropods=1 cost:1|phantom_membrane 1|*|false|-|0
+carved_pumpkin 1|enchanted_book 1 sharpness=1,vanishing_curse=3|*|false|carved_pumpkin 1 vanishing_curse=1 cost:1|4|0|false
+crossbow 1 187 density=5 cost:2147483647|crossbow 1 296 multishot=1 name:Old|*|false|-|2147483647
+golden_boots 1 22 cost:15|enchanted_book 1 mending=2,respiration=2,quick_charge=5|*|false|golden_boots 1 22 mending=1 cost:31|17|0|false
+shears 1|breeze_rod 2|*|false|-|0
+fishing_rod 1 63|armadillo_scute 2|Rock|false|-|0
+book 1 name:Old|turtle_scute 6|Rock|false|-|0
+leather_helmet 1|leather_helmet 1 23|*|true|-|0
+iron_chestplate 1 infinity=3,unbreaking=3|iron_chestplate 1 38|Old|false|iron_chestplate 1 infinity=3,unbreaking=3 name:Old|1|0|true
+elytra 1 137 binding_curse=2,infinity=1,smite=5|phantom_membrane 4||false|elytra 1 binding_curse=2,infinity=1,smite=5 cost:1|2|2|false
+leather_helmet 1 23 thorns=2,wind_burst=1 cost:63|leather_helmet 1 45 cost:63|Old|false|-|129
+stone 2 cost:36|stone 1|*|false|-|0
+compass 3 vanishing_curse=3,smite=3 cost:38|enchanted_book 1 multishot=1 cost:2147483647|*|false|-|0
+enchanted_book 1 smite=2,vanishing_curse=1,punch=3 cost:38|enchanted_book 1 cost:39|*|false|-|0
+diamond_sword 1 139 looting=1,sweeping_edge=5,binding_curse=2|netherite_ingot 2|*|false|-|0
+enchanted_book 1 thorns=3 name:Old|-|*|true|enchanted_book 1 thorns=3|1|0|true
+book 1|enchanted_book 1 piercing=1,depth_strider=1||true|book 1 depth_strider=1,piercing=1 cost:1|3|0|false
+mace 1|breeze_rod 1|Rock|true|-|0
+shears 1 56 vanishing_curse=2 name:Old|enchanted_book 1 efficiency=2|*|false|shears 1 56 efficiency=2,vanishing_curse=2 cost:1|3|0|false
+stone_hoe 1 60 cost:2147483647 name:Old|-||true|stone_hoe 1 60 cost:2147483647|39|0|true
+fishing_rod 1 28|oak_planks 1|*|false|-|0
+diamond_sword 1 1065 cost:37|cobblestone 2|*|false|-|0
+enchanted_book 1 riptide=3 cost:39|enchanted_book 1|*|false|-|0
+enchanted_book 1 density=2,unbreaking=3,thorns=2|enchanted_book 1 mending=1,sharpness=2 cost:15|Rock|false|enchanted_book 1 density=2,mending=1,thorns=2,unbreaking=3 cost:31 name:Rock|19|0|false
+bow 1|oak_planks 6||true|-|0
