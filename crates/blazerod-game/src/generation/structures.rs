@@ -12,10 +12,10 @@ use blazerod_worldgen::structure::{
     PieceKind, Shaft, Start, StructureState, StructureType, Structures, nbt,
 };
 
-use super::{Held, NoiseGenerator};
+use super::{Held, NoiseGenerator, templates::connect};
 
-/// How many chunks past the one it starts in a structure of one piece reaches, to the
-/// east and to the south: none is wider than 32 blocks, from the corner of its chunk.
+/// How many chunks around the one it starts in a structure of one piece reaches: none
+/// is wider than 32 blocks, and a turned template begins no further than a chunk west.
 const REACH: i32 = 1;
 
 /// How far around a chunk the starts are which may reach it (`createReferences`), which
@@ -67,7 +67,7 @@ impl NoiseGenerator {
         for dx in -FAR..=FAR {
             for dz in -FAR..=FAR {
                 let source = [pos.x.wrapping_add(dx), pos.z.wrapping_add(dz)];
-                let near = (-REACH..=0).contains(&dx) && (-REACH..=0).contains(&dz);
+                let near = dx.abs() <= REACH && dz.abs() <= REACH;
                 let wanted = |set| near || wide(state, set);
                 let starts = self
                     .terrain
@@ -165,7 +165,9 @@ impl NoiseGenerator {
             }
             random.set_feature_seed(decoration, index_in_step as i32, step as i32);
             for referenced in starts {
-                referenced.start.place(&self.terrain, region, random);
+                referenced
+                    .start
+                    .place(&self.terrain, region, random, &connect);
             }
         }
     }

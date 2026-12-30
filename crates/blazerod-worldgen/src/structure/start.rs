@@ -3,7 +3,8 @@
 
 use super::{
     Attempt, Chosen, Piece, StructureState, StructureType, mineshaft,
-    piece::{Placing, desert_pyramid},
+    piece::{Placing, desert_pyramid, shipwreck::Wreck},
+    template::Connect,
 };
 use crate::{
     biome::BiomeSource,
@@ -36,13 +37,20 @@ impl Start {
     /// `placeInChunk`: writes what of its pieces is in the chunk decorated, the middle of
     /// `region`, with the `random` of the decoration seeded for its structure. The pieces
     /// remember what they found, so a start is to be kept from one chunk to the next.
-    pub fn place(&mut self, terrain: &Terrain, region: &mut Region, random: &mut WorldgenRandom) {
+    pub fn place(
+        &mut self,
+        terrain: &Terrain,
+        region: &mut Region,
+        random: &mut WorldgenRandom,
+        connect: &Connect,
+    ) {
         let mut placing = Placing {
             chunk_box: region.writable_box(),
             region,
             random,
             terrain,
             seed: terrain.seed(),
+            connect,
         };
         let mut sands = None;
         for piece in &mut self.pieces {
@@ -156,8 +164,10 @@ impl Terrain {
                 return Attempt::Cannot;
             }
         }
-        // `onTopOfChunkCenter`: the treasure looks under the sea.
-        let height = if structure.kind == StructureType::BuriedTreasure {
+        // `onTopOfChunkCenter`: the treasure and a wreck under the sea look under it.
+        let wreck = structure.kind == StructureType::Shipwreck;
+        let sunken = wreck && !structure.beached;
+        let height = if structure.kind == StructureType::BuriedTreasure || sunken {
             self.ocean_floor_height(x + 8, z + 8)
         } else {
             self.base_height(x + 8, z + 8)
@@ -171,6 +181,10 @@ impl Terrain {
         }
         let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
         random.set_large_feature_seed(seed, chunk[0], chunk[1]);
+        if wreck {
+            let piece = Wreck::start(chunk, structure.beached, &mut random);
+            return piece.map_or(Attempt::Cannot, |piece| Attempt::Start(vec![piece]));
+        }
         Attempt::Start(vec![if pyramid {
             Piece::desert_pyramid(chunk, &mut random)
         } else {

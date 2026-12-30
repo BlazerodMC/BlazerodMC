@@ -4,6 +4,7 @@
 mod buried_treasure;
 pub(super) mod desert_pyramid;
 pub(super) mod mineshaft;
+pub(super) mod shipwreck;
 mod swamp_hut;
 
 use blazerod_data::{Block, BlockState, Fluid};
@@ -71,6 +72,8 @@ pub(super) struct Placing<'a, 'r> {
     pub random: &'a mut WorldgenRandom,
     pub terrain: &'a Terrain,
     pub seed: i64,
+    /// How the blocks of a template join.
+    pub connect: &'a Connect,
 }
 
 impl Placing<'_, '_> {
@@ -132,6 +135,8 @@ pub enum PieceKind {
     DesertPyramid { chests: [bool; 4] },
     /// A part of a mineshaft, `mesa` for the dark wood one of badlands.
     Mineshaft { mesa: bool, part: Shaft },
+    /// `shipwreck`.
+    Shipwreck(shipwreck::Wreck),
 }
 
 /// One piece of a structure.
@@ -222,6 +227,12 @@ impl Piece {
             }
             PieceKind::BuriedTreasure => {
                 buried_treasure::place(self, placing);
+                None
+            }
+            PieceKind::Shipwreck(wreck) => {
+                let mut wreck = *wreck;
+                shipwreck::place(self, &mut wreck, placing);
+                self.kind = PieceKind::Shipwreck(wreck);
                 None
             }
             PieceKind::DesertPyramid { chests } => {
