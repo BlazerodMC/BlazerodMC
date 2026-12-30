@@ -16,7 +16,9 @@ use blazerod_worldgen::random::LegacyRandom;
 
 use super::movement::View;
 use super::visibility::{removal, within_reach};
-use super::{Game, Out, Playing, arrows, chunk_of, encoded, entity_files, items, mobs, orbs};
+use super::{
+    Game, Out, Playing, arrows, chunk_of, encoded, entity_files, items, mobs, orbs, thrown,
+};
 use crate::chunk_levels::ENTITY_TICKING_LEVEL;
 use crate::chunk_tickets::ChunkTickets;
 use crate::entities::{Entity, Store, section};
@@ -87,6 +89,7 @@ fn state(entity: &Entity) -> State {
         Entity::Orb(orb) => (orb.yaw, 0.0, 0.0, orb.needs_sync),
         Entity::Mob(mob) => (mob.yaw, mob.pitch, mob.head_yaw, mob.needs_sync),
         Entity::Arrow(arrow) => (arrow.yaw, arrow.pitch, 0.0, arrow.needs_sync),
+        Entity::Thrown(thrown) => (thrown.yaw, thrown.pitch, 0.0, thrown.needs_sync),
     };
     State {
         position: body.position,
@@ -110,6 +113,7 @@ impl Tracked {
             Entity::Orb(_) => EntityType::EXPERIENCE_ORB,
             Entity::Mob(mob) => mob.species.kind,
             Entity::Arrow(arrow) => arrow.kind,
+            Entity::Thrown(thrown) => thrown.kind,
         };
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
@@ -119,6 +123,10 @@ impl Tracked {
             Entity::Arrow(arrow) => (
                 Mirror::arrow(id, interval, &now, arrow.owner_id),
                 arrows::data(arrow),
+            ),
+            Entity::Thrown(thrown) => (
+                Mirror::thrown(id, interval, &now, thrown.owner_id),
+                thrown::data(thrown),
             ),
         };
         Self {
@@ -182,6 +190,8 @@ impl Tracked {
             Entity::Orb(_) => self.unsent.then(|| self.data.clone()),
             Entity::Mob(mob) => mob.dirty.then(|| mobs::changes(mob, &self.data)),
             Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
+            // What it looks like never changes.
+            Entity::Thrown(_) => None,
         };
         let now = state(entity);
         let announced = self.mirror.movement(&now, changed.is_some(), out);
@@ -224,6 +234,7 @@ impl Tracked {
             Entity::Orb(orb) => orb.needs_sync = false,
             Entity::Mob(mob) => (mob.needs_sync, mob.dirty) = (false, false),
             Entity::Arrow(arrow) => (arrow.needs_sync, arrow.dirty) = (false, false),
+            Entity::Thrown(thrown) => thrown.needs_sync = false,
         }
     }
 
@@ -440,6 +451,7 @@ impl Game {
         // Told as each went (`Entity.discard`), before any change is sent.
         self.remove_entities(&gone);
         self.strike_with_arrows();
+        self.break_thrown();
         self.sound_arrows();
 
         let (chunks, tickets) = (&self.chunks, &self.tickets);

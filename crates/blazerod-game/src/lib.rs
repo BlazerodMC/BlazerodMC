@@ -42,6 +42,7 @@ pub mod player_chunks;
 mod raycast;
 pub mod respawn;
 pub mod spawn;
+pub mod thrown;
 mod timeline;
 pub mod tool;
 pub mod tracker;

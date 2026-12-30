@@ -25,6 +25,7 @@ use crate::collision::Bounds;
 use crate::entities::{Entity, Of, section};
 use crate::entity_data::ARROW_COUNT;
 use crate::inventory::{Slot, Stack};
+use crate::thrown::Thrown;
 use crate::tool;
 
 /// `AbstractArrow.ID_FLAGS`, the first field after the eight of `Entity`, and its bit.
@@ -187,7 +188,8 @@ impl Game {
 
     /// Those the arrows may strike: the players alive who are not spectators.
     pub(super) fn targets(&self) -> Targets {
-        if self.arrows().is_empty() {
+        let thrown: Of<'_, Thrown> = self.entities.store.of();
+        if self.arrows().is_empty() && thrown.is_empty() {
             return Targets::default();
         }
         let spared = !self.game_rules.values.pvp;
@@ -209,9 +211,13 @@ impl Game {
         let mut near = BTreeMap::new();
         let mut found = Vec::new();
         let looked = Cell::new(0);
-        for arrow in self.arrows().iter().filter(|arrow| !arrow.in_ground) {
-            // `findHitEntities`: the box of the arrow, stretched along its movement and 1 wider.
-            let (bounds, velocity) = (arrow.bounds(), arrow.velocity);
+        let flying = self.arrows().iter().filter(|arrow| !arrow.in_ground);
+        let flying = flying.map(|arrow| (arrow.id, arrow.bounds(), arrow.velocity));
+        let thrown = thrown.iter();
+        let thrown = thrown.map(|one| (one.id, one.bounds(), one.next_movement()));
+        for (id, bounds, velocity) in flying.chain(thrown) {
+            // `findHitEntities`: the box of the projectile, stretched along its movement and 1
+            // wider.
             let area = Bounds {
                 min: std::array::from_fn(|a| bounds.min[a] + velocity[a].min(0.0) - 1.0),
                 max: std::array::from_fn(|a| bounds.max[a] + velocity[a].max(0.0) + 1.0),
@@ -251,7 +257,7 @@ impl Game {
                     _ => None,
                 });
             let around = players.iter().copied().chain(creatures).collect();
-            near.insert(arrow.id, around);
+            near.insert(id, around);
         }
         Targets {
             players,

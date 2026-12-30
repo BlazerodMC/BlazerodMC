@@ -1,0 +1,178 @@
+use blazerod_data::{EntityType, Item, SoundEvent};
+
+use super::*;
+use crate::game::breaking::tests::hold;
+use crate::game::movement::tests::{FLOOR, advance, arrive, packets, world};
+use crate::game::{GameType, Input};
+use crate::inventory::Slot;
+
+/// A player with a stack of `count` of `item` in hand, looking south and down at `pitch`.
+fn thrower(mode: GameType, item: &str, count: i32, pitch: f32) -> (Game, i32) {
+    let (mut game, id) = world(mode, &[]);
+    advance(&mut game, &[]);
+    hold(&mut game, id, 0, item, None);
+    let playing = game.players.get_mut(&id).unwrap();
+    let slots = &mut playing.player.inventory_mut().slots;
+    if let Slot::Stack(stack) = &slots[0] {
+        slots[0] = Slot::Stack(stack.with_count(count));
+    }
+    (playing.loading, playing.player.pitch) = (0, pitch);
+    packets(&mut game, id);
+    (game, id)
+}
+
+fn throw(game: &mut Game, id: i32, offhand: bool) {
+    let player = &game.players[&id].player;
+    let input = Input::UseItem {
+        sequence: 1,
+        offhand,
+        rotation: [player.yaw, player.pitch],
+    };
+    game.input(id, input).unwrap();
+}
+
+fn run(game: &mut Game, ticks: usize) {
+    for _ in 0..ticks {
+        advance(game, &[]);
+    }
+}
+
+fn held(game: &mut Game, id: i32) -> i32 {
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    match &player.inventory_mut().slots[0] {
+        Slot::Stack(stack) => stack.count,
+        _ => 0,
+    }
+}
+
+#[test]
+fn a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent() {
+    let (mut game, id) = thrower(GameType::Survival, "minecraft:snowball", 3, 0.0);
+    let feet = game.players[&id].player.position;
+    throw(&mut game, id, false);
+    assert_eq!(held(&mut game, id), 2);
+    let one = game.thrown().iter().next().unwrap();
+    assert_eq!(one.kind, EntityType::SNOWBALL);
+    let eyes = feet[1] + f64::from(1.62_f32);
+    assert_eq!(one.position[1], eyes - f64::from(0.1_f32));
+    let along = one.velocity[2];
+    assert!((along - 1.5).abs() < 0.05, "{along}");
+    assert_eq!((one.owner_id, one.owner.is_some()), (id, true));
+    let sent = packets(&mut game, id);
+    let spawned = sent.iter().any(|packet| {
+        matches!(
+            packet,
+            Clientbound::AddEntity(add) if add.kind.0 == EntityType::SNOWBALL && add.data.0 == id
+        )
+    });
+    assert!(spawned);
+    let sound = i32::from(SoundEvent::ENTITY_SNOWBALL_THROW.id());
+    assert!(sent.iter().any(|packet| matches!(
+        packet,
+        Clientbound::Sound(heard) if heard.sound.0 - 1 == sound && heard.volume == 0.5
+    )));
+}
+
+#[test]
+fn creative_spends_none_and_an_egg_is_an_egg() {
+    let (mut game, id) = thrower(GameType::Creative, "minecraft:egg", 1, 0.0);
+    throw(&mut game, id, false);
+    assert_eq!(held(&mut game, id), 1);
+    let one = game.thrown().iter().next().unwrap();
+    assert_eq!(
+        (one.kind, one.stack.kind.item),
+        (EntityType::EGG, Item::EGG)
+    );
+}
+
+#[test]
+fn the_other_hand_throws_its_own() {
+    let (mut game, id) = thrower(GameType::Survival, "minecraft:egg", 2, 0.0);
+    let other = crate::game::eating::OFF_HAND_SLOT;
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    let slots = &mut player.inventory_mut().slots;
+    slots[other] = std::mem::replace(&mut slots[0], Slot::Empty);
+    throw(&mut game, id, true);
+    assert_eq!(game.thrown().len(), 1);
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    let left = &player.inventory_mut().slots[other];
+    assert!(matches!(left, Slot::Stack(stack) if stack.count == 1));
+}
+
+#[test]
+fn it_breaks_on_the_floor_with_its_pieces_told() {
+    let (mut game, id) = thrower(GameType::Survival, "minecraft:snowball", 1, 80.0);
+    throw(&mut game, id, false);
+    let entity = game.thrown().iter().next().unwrap().id;
+    packets(&mut game, id);
+    run(&mut game, 3);
+    assert_eq!(game.thrown().len(), 0);
+    let sent = packets(&mut game, id);
+    assert!(sent.iter().any(|packet| matches!(
+        packet,
+        Clientbound::EntityEvent(event) if event.entity_id == entity && event.event == 3
+    )));
+}
+
+/// Whichever way it goes, a creature flinches and takes no harm.
+#[test]
+fn a_snowball_pushes_a_creature_north_south_east_and_west_without_harm() {
+    let ways: [([f64; 2], f32); 4] = [
+        ([0.0, 1.0], 0.0),
+        ([0.0, -1.0], 180.0),
+        ([1.0, 0.0], -90.0),
+        ([-1.0, 0.0], 90.0),
+    ];
+    for ([dx, dz], yaw) in ways {
+        let (mut game, id) = thrower(GameType::Survival, "minecraft:snowball", 1, 0.0);
+        let at = [0.5 + 6.0 * dx, FLOOR, 0.5 + 6.0 * dz];
+        let line = format!("summon cow {} {} {} {{NoAI:1b}}", at[0], at[1], at[2]);
+        game.run_console(&line, true);
+        advance(&mut game, &[]);
+        let cow = game.mobs().iter().next().unwrap().id;
+        game.players.get_mut(&id).unwrap().player.yaw = yaw;
+        throw(&mut game, id, false);
+        run(&mut game, 8);
+        let cow = game.entities.store.get::<Mob>(cow).unwrap();
+        assert_eq!(cow.health, 10.0);
+        let pushed = cow.velocity[0] * dx + cow.velocity[2] * dz;
+        assert!(pushed > 0.0, "{dx} {dz}: {:?}", cow.velocity);
+        assert_eq!(game.thrown().len(), 0);
+    }
+}
+
+#[test]
+fn a_snowball_breaks_on_a_player_without_harm() {
+    let (mut game, id) = thrower(GameType::Survival, "minecraft:snowball", 1, 0.0);
+    let other = arrive(&mut game, GameType::Survival, 2);
+    let playing = game.players.get_mut(&other).unwrap();
+    playing.player.position = [0.5, FLOOR, 5.5];
+    playing.loading = 0;
+    throw(&mut game, id, false);
+    run(&mut game, 6);
+    assert_eq!(game.thrown().len(), 0);
+    assert_eq!(game.players[&other].player.health, 20.0);
+}
+
+/// A plain one is what the client draws by itself.
+#[test]
+fn only_a_stack_of_its_own_look_is_sent() {
+    let (mut game, id) = thrower(GameType::Survival, "minecraft:snowball", 1, 0.0);
+    throw(&mut game, id, false);
+    let one = game.thrown().iter().next().unwrap();
+    assert!(data(one).is_empty());
+    let mut named = one.clone();
+    let value = Some(blazerod_nbt::Tag::Compound(Default::default()));
+    named.stack = named.stack.with_component("custom_model_data", value);
+    assert_eq!(data(&named)[0].0, DATA_ITEM);
+}
+
+/// A hundred uses in a tick throw no more than there is.
+#[test]
+fn no_more_are_thrown_than_are_held() {
+    let (mut game, id) = thrower(GameType::Survival, "minecraft:snowball", 3, 0.0);
+    for _ in 0..100 {
+        throw(&mut game, id, false);
+    }
+    assert_eq!((game.thrown().len(), held(&mut game, id)), (3, 0));
+}
