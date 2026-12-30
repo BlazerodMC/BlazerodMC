@@ -513,4 +513,50 @@ mod tests {
         let got: Vec<bool> = row.iter().map(|&pos| wet(&region, pos)).collect();
         assert_eq!(got, [true, true, true, true, false]);
     }
+
+    /// What lies outside the box draws nothing from the random of the rot, unless a rule
+    /// is over the whole template (`processBlockInfos`).
+    #[test]
+    fn only_the_blocks_within_the_box_draw_their_rot() {
+        let template = by_name("minecraft:fossil/skull_4").unwrap();
+        let mut chunks = std::array::from_fn(air_chunk);
+        let mut region = Region::new(&mut chunks);
+        let settings = Settings {
+            mirror: Mirror::None,
+            rotation: Rotation::None,
+            pivot: [0; 3],
+            position: [0, 10, 0],
+            ignored: &[],
+            own_random: true,
+            archaeology: None,
+            processors: &[Processor::Rot {
+                integrity: 1.0,
+                rottable: None,
+            }],
+        };
+        let mut low = settings.bounds(template);
+        low.max[1] = 10;
+        let mut random = LegacyRandom::new(1);
+        Placer::load().unwrap().place(
+            &mut region,
+            template,
+            &settings,
+            Some(low),
+            &mut random,
+            &|_, _, state, _, _| state,
+        );
+        // One draw for the palette, one for each block of the lowest layer.
+        let layer = template
+            .blocks
+            .iter()
+            .filter(|block| block.0[1] == 0)
+            .count();
+        assert!(layer > 0 && layer < template.blocks.len());
+        let mut counted = LegacyRandom::new(1);
+        counted.next_int_bounded(1);
+        for _ in 0..layer {
+            counted.next_float();
+        }
+        assert_eq!(random.next_long(), counted.next_long());
+    }
 }
