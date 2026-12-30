@@ -354,7 +354,7 @@
 | ENT-0350 | Death: kill score, loot, event, pose, log of named entities | world/entity/LivingEntity.java die | #135 | todo | | |
 | ENT-0351 | Wither rose on the Wither's victims (mob_griefing) | world/entity/LivingEntity.java createWitherRose | #135 | todo | | |
 | ENT-0352 | Death loot: table, parameters (killer, luck), seed, mob_drops gamerule, not for babies | world/entity/LivingEntity.java dropFromLootTable | #136 | todo | | |
-| ENT-0353 | XP on death: recent player condition, enchantment modifier | world/entity/LivingEntity.java dropExperience | #136 | todo | | |
+| ENT-0353 | XP on death: recent player condition, enchantment modifier | world/entity/LivingEntity.java dropExperience | #136 | wip | | `a_cow_finished_by_kill_after_a_hit_still_gives_experience` |
 | ENT-0354 | Interaction, shearing and gift loot tables | world/entity/LivingEntity.java dropFromEntityInteractLootTable | #136 | todo | | |
 | ENT-0355 | Hurt, death and fall sounds, volume and pitch (baby) | world/entity/LivingEntity.java playHurtSound | #136 | todo | | |
 | ENT-0356 | Effects: addition, upgrade, merging with hidden effect, immunities by entity tags | world/entity/LivingEntity.java addEffect | #136 | wip | #597, #607 | `effect::tests::additions_and_ticks_do_as_vanilla`, `game::effects::tests::an_effect_is_told_when_given_and_when_it_ends` |
@@ -526,7 +526,7 @@
 | ENT-0522 | Carrot or warped fungus on a stick: mount boost | world/item/FoodOnAStickItem.java use | #140 | todo | | |
 | ENT-0523 | Bundle: progressive emptying by use and contents dropped on destruction | world/item/BundleItem.java onUseTick | #140 | todo | | |
 | ENT-0524 | Item cooldown by group | world/item/ItemCooldowns.java addCooldown | #140 | todo | | |
-| ENT-0525 | Spear: kinetic charge (relative velocity, delay, dismounting, knockback, damage) | world/item/component/KineticWeapon.java damageEntities | #141 | todo | | |
+| ENT-0525 | Spear: kinetic charge (relative velocity, delay, dismounting, knockback, damage) | world/item/component/KineticWeapon.java damageEntities | #141 | done | | `game::combat::tests::charge::a_charge_hurts_by_the_speed_between_the_two` |
 | ENT-0526 | Spear: piercing attack on all entities in reach | world/item/component/PiercingWeapon.java attack | #141 | done | | `game::combat::tests::a_spear_jabs_through_everyone_in_line`, `game::combat::tests::a_jab_stops_at_its_range_and_at_what_it_cannot_reach` |
 | ENT-0527 | Shield: configurable angle and reduction, wear, disabling with cooldown | world/item/component/BlocksAttacks.java resolveBlockedDamage | #141 | done | | `game::combat::tests::shield::an_axe_brings_the_shield_down_for_five_seconds` |
 | ENT-0528 | Consumption: duration, effects, sounds, stats, gameevent | world/item/component/Consumable.java onConsume | #141 | todo | | |

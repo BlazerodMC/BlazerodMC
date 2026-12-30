@@ -257,20 +257,6 @@ fn a_fall_after_a_smash_counts_from_where_it_started() {
     assert_eq!(playing.damage.fallen(10.0, FLOOR - 4.0), 4.0);
 }
 
-/// A cow of the duel, standing at `at`.
-fn cow(game: &mut Game, at: [f64; 3]) -> i32 {
-    let before: Vec<i32> = game.mobs().iter().map(|mob| mob.id).collect();
-    let [x, y, z] = at;
-    // With a point, or the command would take the middle of the block.
-    game.run_console(&format!("summon cow {x:?} {y:?} {z:?}"), true);
-    let new = game.mobs().iter().find(|mob| !before.contains(&mob.id));
-    new.unwrap().id
-}
-
-fn velocity(game: &Game, cow: i32) -> [f64; 3] {
-    game.mobs().get(cow).unwrap().body.velocity
-}
-
 #[test]
 fn a_smash_on_a_creature_holds_the_attacker_up_and_spares_the_fall() {
     let (mut game, attacker, victim) = armed();
@@ -312,5 +298,9 @@ fn a_smash_throws_the_creatures_around_the_target() {
         assert!((thrown[0] - 1.4).abs() < 1.0e-6, "{thrown:?}");
         assert_eq!(thrown[1], f64::from(0.7_f32));
         assert_eq!(velocity(&game, far), [0.0; 3]);
+        if on_a_creature {
+            // The one smashed has the knockback of the hit alone.
+            assert!(velocity(&game, target)[1] < f64::from(0.7_f32));
+        }
     }
 }
