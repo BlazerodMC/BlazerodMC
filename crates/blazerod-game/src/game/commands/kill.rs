@@ -6,6 +6,7 @@ use blazerod_world::save::hyphenated;
 
 use super::{ConsoleOutput, Source};
 use crate::command::Selector;
+use crate::entities::Entity as Stored;
 use crate::game::{Game, decorated_name};
 use crate::item_entity::ItemEntity;
 use crate::mob::Mob;
@@ -31,9 +32,24 @@ pub(super) fn mob_name(mob: &Mob) -> Text {
     custom.unwrap_or_else(|| Text::translatable(mob.species.name))
 }
 
-/// `Entity.getDisplayName` of an item.
-pub(super) fn item_display_name(item: &ItemEntity) -> Text {
-    display_name("minecraft:item", item.uuid, item_name(item))
+/// `Entity.getName`: the custom name, or else that of the type, and of an item that of its
+/// stack.
+pub(super) fn stored_name(entity: &Stored) -> Text {
+    match entity {
+        Stored::Item(item) => item_name(item),
+        Stored::Mob(mob) => mob_name(mob),
+        _ => {
+            let custom = entity.tag("CustomName");
+            let custom = custom.and_then(|tag| Text::from_nbt(tag).0);
+            let kind = entity.kind_name().replace(':', ".");
+            custom.unwrap_or_else(|| Text::translatable(format!("entity.{kind}")))
+        }
+    }
+}
+
+/// `Entity.getDisplayName`.
+pub(super) fn stored_display_name(entity: &Stored) -> Text {
+    display_name(entity.kind_name(), entity.uuid(), stored_name(entity))
 }
 
 /// `Entity.getDisplayName`.
@@ -81,14 +97,15 @@ impl Game {
                 // `LivingEntity.kill`. It does nothing to the dead, nor to a client not
                 // loaded yet.
                 self.hurt(id, "minecraft:generic_kill", f32::MAX);
-            } else if let Some(item) = self.items().get(id) {
-                name = alone.then(|| item_display_name(item));
-                gone.push(id);
-            } else if let Some(mob) = self.mobs().get(id) {
-                let kind = mob.species.kind.name();
-                name = alone.then(|| display_name(kind, mob.uuid, mob_name(mob)));
-                // `LivingEntity.kill`: it dies like from any hit.
-                self.kill_mob(id);
+            } else if let Some(entity) = self.stored(id) {
+                name = alone.then(|| stored_display_name(entity));
+                if matches!(entity, Stored::Mob(_)) {
+                    // `LivingEntity.kill`: it dies like from any hit.
+                    self.kill_mob(id);
+                } else {
+                    // `Entity.kill`: it is discarded.
+                    gone.push(id);
+                }
             }
         }
         self.remove_entities(&gone);

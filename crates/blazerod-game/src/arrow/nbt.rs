@@ -51,6 +51,8 @@ fn stack_of(tag: Option<&Tag>) -> Option<Stack> {
     }
 }
 
+crate::entities::described::kept!(Arrow, fresh);
+
 impl Arrow {
     /// The entry of the entity list of its chunk.
     pub(crate) fn save(&self) -> Compound {

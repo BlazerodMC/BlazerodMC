@@ -5,7 +5,7 @@ use blazerod_data::EntityType;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_text::Text;
 
-use super::kill::{display_name, item_display_name, mob_name};
+use super::kill::{display_name, stored_display_name};
 use super::{ConsoleOutput, Source};
 use crate::command::{ArgumentType, Tree, Value, Vec3};
 use crate::entities::Entity;
@@ -116,19 +116,7 @@ impl Game {
         if self.entities.store.holds(entity.uuid()) {
             return Err(Text::translatable("commands.summon.failed.uuid"));
         }
-        let name = match &entity {
-            Entity::Item(item) => item_display_name(item),
-            Entity::Orb(orb) => {
-                let name = Text::translatable("entity.minecraft.experience_orb");
-                display_name(kind.name(), orb.uuid, name)
-            }
-            Entity::Mob(mob) => display_name(kind.name(), mob.uuid, mob_name(mob)),
-            Entity::Arrow(_) | Entity::Thrown(_) | Entity::Cloud(_) => {
-                let key = kind.name().replace(':', ".");
-                let name = Text::translatable(format!("entity.{key}"));
-                display_name(kind.name(), entity.uuid(), name)
-            }
-        };
+        let name = stored_display_name(&entity);
         self.add_entity(entity);
         Ok(name)
     }
