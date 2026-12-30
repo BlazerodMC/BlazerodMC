@@ -91,7 +91,7 @@ fn holds(game: &mut Game, at: [i32; 3]) -> Vec<(usize, &'static str, i32)> {
 }
 
 /// The title of the next window opened among what the client was told.
-fn title(game: &mut Game, id: i32) -> Vec<u8> {
+pub(super) fn title(game: &mut Game, id: i32) -> Vec<u8> {
     let found = packets(game, id)
         .into_iter()
         .find_map(|packet| match packet {
@@ -101,7 +101,7 @@ fn title(game: &mut Game, id: i32) -> Vec<u8> {
     found.expect("a window")
 }
 
-fn encoded(text: &Text) -> Vec<u8> {
+pub(super) fn encoded(text: &Text) -> Vec<u8> {
     let mut bytes = Vec::new();
     blazerod_nbt::write_network(Some(&text.to_nbt()), &mut bytes).unwrap();
     bytes

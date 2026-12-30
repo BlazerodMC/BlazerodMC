@@ -50,7 +50,7 @@ fn glow(brightness: u8) -> f32 {
 impl Game {
     /// The multiplier of the difficulty at `position`. How long a chunk has been lived in is not
     /// counted yet: as one just made.
-    pub(super) fn special_difficulty(&self, position: [f64; 3]) -> f32 {
+    pub(in crate::game) fn special_difficulty(&self, position: [f64; 3]) -> f32 {
         multiplier(self.effective_difficulty(position))
     }
 

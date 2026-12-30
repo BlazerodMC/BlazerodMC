@@ -956,6 +956,16 @@ impl LoadedChunks {
         self.get(pos)?.saved()?.block_entity(x, y, z)
     }
 
+    /// [`Self::block_entity`] with what is held written in it first: what the drops of a
+    /// block which goes are made of. The entry of a container which is held lags behind.
+    pub(crate) fn synced_block_entity(&mut self, pos @ [x, _, z]: [i32; 3]) -> Option<&Compound> {
+        self.sync_containers(ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        });
+        self.block_entity(pos)
+    }
+
     /// Keeps the block entity of the bee nest at `pos`, which a tree brought with its bees.
     pub(crate) fn keep_bee_nest(&mut self, pos @ [x, _, z]: [i32; 3], bees: Vec<i32>) {
         let at = ChunkPos {
@@ -970,6 +980,42 @@ impl LoadedChunks {
             |pos| bee_nest(pos, &[]),
             |entity, bees| *entity = bee_nest(pos, bees),
         );
+    }
+
+    /// Changes the block entity of the spawner at `pos`, and has the players told.
+    pub(crate) fn write_spawner(
+        &mut self,
+        pos @ [x, y, z]: [i32; 3],
+        edit: impl FnOnce(&mut Compound),
+    ) -> bool {
+        let at = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&at) else {
+            return false;
+        };
+        touch(chunk);
+        let saved = Arc::make_mut(chunk).saved_mut();
+        let mut entry = saved.block_entity(x, y, z).map_or_else(
+            || {
+                let mut entry = Compound::new();
+                entry.insert(
+                    "id",
+                    blazerod_nbt::Tag::String("minecraft:mob_spawner".into()),
+                );
+                for (key, value) in ["x", "y", "z"].into_iter().zip(pos) {
+                    entry.insert(key, blazerod_nbt::Tag::Int(value));
+                }
+                entry
+            },
+            Compound::clone,
+        );
+        edit(&mut entry);
+        saved.set_block_entity(entry);
+        self.mark_changed(at);
+        self.block_changes.push(pos);
+        true
     }
 
     /// Writes `held` on the sign at `pos`: the chunk is to be saved, and those who see it

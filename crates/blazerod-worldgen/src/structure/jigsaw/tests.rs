@@ -1,7 +1,18 @@
+use std::sync::Arc;
+
+use blazerod_data::{Block, BlockState, TEMPLATES};
+use blazerod_world::{
+    ChunkPos,
+    chunk::Chunk,
+    section::{Biomes, Blocks, Section},
+};
 use serde_json::json;
 
 use super::*;
-use crate::structure::PieceKind;
+use crate::feature::Level;
+use crate::random::LegacyRandom;
+use crate::region::{ProtoChunk, Region};
+use crate::structure::{PieceKind, pool::Placed};
 
 /// As `village_plains.json`, with `key` replaced, or taken away for a null.
 fn config(key: &str, value: Value) -> Result<Option<Config>, LoadError> {
@@ -217,6 +228,8 @@ fn a_piece_which_cannot_be_built_is_not_read() {
         (false, "PosZ", Some(Tag::Int(i32::MIN))),
         (false, "rotation", string("SIDEWAYS")),
         (false, "ground_level_delta", None),
+        (false, "ground_level_delta", Some(Tag::Int(4097))),
+        (false, "ground_level_delta", Some(Tag::Int(i32::MIN))),
         (false, "junctions", Some(Tag::Int(1))),
         (true, "element_type", string("minecraft:list_pool_element")),
         (true, "location", string("minecraft:no/such")),
@@ -227,7 +240,12 @@ fn a_piece_which_cannot_be_built_is_not_read() {
         let found = changed(element, key, value.clone());
         assert!(found.is_none(), "{key}: {value:?}");
     }
-    for (key, value) in [("PosX", 30_100_000), ("PosY", -4096)] {
+    for (key, value) in [
+        ("PosX", 30_100_000),
+        ("PosY", -4096),
+        ("ground_level_delta", -4096),
+        ("ground_level_delta", 4096),
+    ] {
         assert!(changed(false, key, Some(Tag::Int(value))).is_some());
     }
     // A written-out list which does something is not the empty one.
@@ -268,4 +286,71 @@ fn a_start_has_from_one_piece_to_those_of_a_layout() {
     assert_eq!(count(layout::MAX_PIECES), Some(layout::MAX_PIECES));
     assert_eq!(count(layout::MAX_PIECES + 1), None);
     assert!(read_pieces(&[Tag::Int(1)]).is_none());
+}
+
+/// Air, but for some sources of water in the middle chunk.
+fn ground(water: &[[i32; 3]]) -> [ProtoChunk; 9] {
+    std::array::from_fn(|i| {
+        let pos = ChunkPos {
+            x: i as i32 % 3 - 1,
+            z: i as i32 / 3 - 1,
+        };
+        let sections = (0..24).map(|_| {
+            let air = Block::AIR.default_state().id();
+            let blocks = Blocks::new(air, BlockState::COUNT);
+            Arc::new(Section::from_parts(blocks, Biomes::new(0, 1)))
+        });
+        let mut chunk = Chunk::new(pos, -64, sections.collect());
+        if i == 4 {
+            for &[x, y, z] in water {
+                chunk.set_generated_block(x, y, z, Block::WATER.default_state());
+            }
+        }
+        ProtoChunk::new(chunk)
+    })
+}
+
+/// The flags of `placeInWorld` with a known shape, the water, and the data of a block
+/// entity, which the villages of the vectors have no case of.
+#[test]
+fn a_block_of_a_jigsaw_piece_keeps_water_and_data_and_marks_nothing() {
+    let (template, at, data) = TEMPLATES
+        .iter()
+        .find_map(|(_, template)| template.data.first().map(|d| (template, d.0, d.1)))
+        .unwrap();
+    let block = |pos, block: Block, held| Placed {
+        at,
+        pos,
+        state: block.default_state(),
+        held,
+    };
+    let mut blocks = vec![
+        block([1, 70, 1], Block::MAGMA_BLOCK, None),
+        block([3, 70, 3], Block::OAK_FENCE, None),
+        block([5, 70, 5], Block::CHEST, Some("")),
+        block([7, 70, 7], Block::CAMPFIRE, None),
+        block([9, 70, 9], Block::CANDLE, None),
+        block([11, 70, 11], Block::CAMPFIRE, None),
+    ];
+    // Lit as the template has them: two in water and one dry.
+    for block in &mut blocks[3..] {
+        block.state = block.state.with_property("lit", "true").unwrap();
+    }
+    let mut protos = ground(&[[3, 70, 3], [7, 70, 7], [9, 70, 9]]);
+    let bounds = BoundingBox {
+        min: [0, -64, 0],
+        max: [15, 319, 15],
+    };
+    let mut random = LegacyRandom::new(0);
+    let region = &mut Region::new(&mut protos);
+    PLACER.place_processed(region, template, blocks, bounds, &mut random);
+    for (at, lit) in [(7, "false"), (9, "false"), (11, "true")] {
+        let fire = region.block([at, 70, at]);
+        assert!(fire.properties().any(|p| p == ("lit", lit)), "{fire:?}");
+        assert_eq!(fire.fluid_amount() == 8, lit == "false", "{fire:?}");
+    }
+    let fence = region.block([3, 70, 3]);
+    assert_eq!(fence.fluid_amount(), 8, "{fence:?}");
+    assert_eq!(protos[4].block_data.get(&[5, 70, 5]), Some(&data));
+    assert!(protos[4].post_processing.is_empty());
 }

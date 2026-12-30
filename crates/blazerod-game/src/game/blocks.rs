@@ -178,7 +178,8 @@ impl Game {
             // `broadcastBlockEntity`, after the blocks.
             let entities = changes.iter().filter_map(|&(at, _)| {
                 let data = self.sign_data(at).or_else(|| self.banner_data(at));
-                data.or_else(|| self.campfire_data(at))
+                data.or_else(|| self.spawner_data(at))
+                    .or_else(|| self.campfire_data(at))
             });
             let entities: Vec<_> = entities.collect();
             for out in std::iter::once(out).chain(entities) {
@@ -189,6 +190,21 @@ impl Game {
                 }
             }
         }
+    }
+
+    /// `block_entity_data` of the spawner at `at`: what turns in its cage.
+    fn spawner_data(&self, at @ [x, y, z]: [i32; 3]) -> Option<Out> {
+        let state = self.chunks.block_state(x, y, z)?;
+        if state.block() != Block::SPAWNER {
+            return None;
+        }
+        let tag = crate::chunk_packet::spawner_update(self.chunks.block_entity(at)?);
+        let data = BlockEntityData {
+            position: BlockPos { x, y, z },
+            kind: block_entity::kind(state.block())?,
+            tag: Some(tag),
+        };
+        encoded(&Clientbound::BlockEntityData(data)).ok()
     }
 
     /// `block_entity_data` of the banner at `at`, if there is one: its patterns show at once.

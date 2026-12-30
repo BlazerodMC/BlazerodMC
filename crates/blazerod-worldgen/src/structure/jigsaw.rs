@@ -7,6 +7,7 @@ use serde_json::Value;
 use super::{
     BoundingBox, Piece, TerrainAdjustment, integer, invalid, layout,
     layout::{Junction, Layout},
+    piece::{Placing, shipwreck::PLACER},
     pool::{Element, Pools, Projection, turned_place},
     qualified,
     template::{self, Rotation},
@@ -181,6 +182,31 @@ pub(super) fn pieces(pools: &Pools, layout: &Layout) -> Vec<Piece> {
     layout.pieces.iter().filter_map(piece).collect()
 }
 
+/// `PoolElementStructurePiece.postProcess`: what of the piece is in the chunk.
+pub(super) fn place(part: &Part, placing: &mut Placing) {
+    // A feature of a pool is not written yet (#899).
+    let Named::Template {
+        location,
+        processors,
+        legacy,
+    } = &part.element
+    else {
+        return;
+    };
+    let Some(pools) = placing.pools else {
+        return;
+    };
+    let processors = processors.as_deref();
+    let Some(piece) = pools.element(location, processors, part.projection, *legacy) else {
+        return;
+    };
+    let bounds = placing.chunk_box;
+    let region = &*placing.region;
+    let blocks = piece.blocks_within(part.position, part.rotation, region, Some(bounds));
+    let region = &mut *placing.region;
+    PLACER.place_processed(region, piece.template, blocks, bounds, placing.random);
+}
+
 const PROJECTIONS: [(Projection, &str); 2] = [
     (Projection::Rigid, "rigid"),
     (Projection::TerrainMatching, "terrain_matching"),
@@ -336,7 +362,9 @@ pub(super) fn read(tag: &Compound) -> Option<Piece> {
         number(tag, "PosY")?,
         number(tag, "PosZ")?,
     ];
-    if !in_world(position) {
+    // From the bottom of the box to its ground: no more than a world is high.
+    let ground_delta = number(tag, "ground_level_delta")?;
+    if !in_world(position) || ground_delta.unsigned_abs() > MAX_VERTICAL {
         return None;
     }
     let size = match &element {
@@ -360,7 +388,7 @@ pub(super) fn read(tag: &Compound) -> Option<Piece> {
         projection: projection(held, "projection")?,
         position,
         rotation,
-        ground_delta: number(tag, "ground_level_delta")?,
+        ground_delta,
         junctions,
     };
     Some(Piece::jigsaw(part, bounds))
