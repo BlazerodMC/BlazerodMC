@@ -17,7 +17,7 @@ use blazerod_worldgen::random::LegacyRandom;
 use super::movement::View;
 use super::visibility::{removal, within_reach};
 use super::{
-    Game, Out, Playing, arrows, chunk_of, encoded, entity_files, items, mobs, orbs, thrown,
+    Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, items, mobs, orbs, thrown,
 };
 use crate::chunk_levels::ENTITY_TICKING_LEVEL;
 use crate::chunk_tickets::ChunkTickets;
@@ -95,6 +95,7 @@ fn state(entity: &Entity) -> State {
         Entity::Mob(mob) => (mob.yaw, mob.pitch, mob.head_yaw, mob.needs_sync),
         Entity::Arrow(arrow) => (arrow.yaw, arrow.pitch, 0.0, arrow.needs_sync),
         Entity::Thrown(thrown) => (thrown.yaw, thrown.pitch, 0.0, thrown.needs_sync),
+        Entity::Cloud(cloud) => (0.0, 0.0, 0.0, cloud.needs_sync),
     };
     State {
         position: body.position,
@@ -119,6 +120,7 @@ impl Tracked {
             Entity::Mob(mob) => mob.species.kind,
             Entity::Arrow(arrow) => arrow.kind,
             Entity::Thrown(thrown) => thrown.kind,
+            Entity::Cloud(_) => EntityType::AREA_EFFECT_CLOUD,
         };
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
@@ -133,6 +135,7 @@ impl Tracked {
                 Mirror::thrown(id, interval, &now, thrown.owner_id),
                 thrown::data(thrown),
             ),
+            Entity::Cloud(cloud) => (Mirror::new(id, interval, &now), cloud::data(cloud)),
         };
         Self {
             id,
@@ -197,6 +200,7 @@ impl Tracked {
             Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
             // What it looks like never changes.
             Entity::Thrown(_) => None,
+            Entity::Cloud(cloud) => cloud.dirty.then(|| cloud::changes(cloud, &self.data)),
         };
         let now = state(entity);
         let announced = self.mirror.movement(&now, changed.is_some(), out);
@@ -221,6 +225,10 @@ impl Tracked {
                     self.data = arrows::data(arrow);
                     told(self.id, data)
                 }
+                Entity::Cloud(cloud) => {
+                    self.data = cloud::data(cloud);
+                    told(self.id, data)
+                }
                 _ => {
                     self.data = data;
                     Some(self.set_data())
@@ -240,6 +248,7 @@ impl Tracked {
             Entity::Mob(mob) => (mob.needs_sync, mob.dirty) = (false, false),
             Entity::Arrow(arrow) => (arrow.needs_sync, arrow.dirty) = (false, false),
             Entity::Thrown(thrown) => thrown.needs_sync = false,
+            Entity::Cloud(cloud) => (cloud.needs_sync, cloud.dirty) = (false, false),
         }
     }
 
@@ -460,6 +469,7 @@ impl Game {
         self.strike_with_arrows();
         self.lose_pearls();
         self.break_thrown();
+        self.look_from_clouds();
         self.sound_arrows();
         self.wash_out_arrows();
 

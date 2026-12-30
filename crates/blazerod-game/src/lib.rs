@@ -12,6 +12,7 @@ pub mod chunk_levels;
 pub mod chunk_packet;
 pub mod chunk_tickets;
 pub mod chunk_view;
+pub mod cloud;
 pub mod collision;
 pub mod command;
 pub mod container;
