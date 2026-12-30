@@ -42,6 +42,7 @@ impl Game {
         let context = Context {
             block_state: None,
             tool: None,
+            through_projectile: false,
             explosion_radius: None,
             luck,
             this_entity: player.is_some(),

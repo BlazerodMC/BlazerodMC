@@ -1,6 +1,9 @@
 //! The bow and the arrows of the world (`BowItem`, `ProjectileWeaponItem`): the shot, what players
 //! are told of an arrow, and its pickup. Its flight is in [`crate::arrow`].
 
+use std::cell::Cell;
+use std::collections::BTreeMap;
+
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{Item, SoundEvent};
 use blazerod_protocol::VarInt;
@@ -17,7 +20,7 @@ use super::eating::{HELD_UP, PLAYERS_SOURCE};
 use super::entities::MIN_Y;
 use super::movement::View;
 use super::{Game, Playing, encoded, posture, wear};
-use crate::arrow::{Arrow, Pickup, Target, power};
+use crate::arrow::{Arrow, Pickup, Target, Targets, power};
 use crate::collision::Bounds;
 use crate::entities::{Entity, Of, section};
 use crate::entity_data::ARROW_COUNT;
@@ -178,27 +181,78 @@ impl Game {
     }
 
     /// Those the arrows may strike: the players alive who are not spectators.
-    pub(super) fn targets(&self) -> Vec<Target> {
+    pub(super) fn targets(&self) -> Targets {
         if self.arrows().is_empty() {
-            return Vec::new();
+            return Targets::default();
         }
         let spared = !self.game_rules.values.pvp;
-        self.players
-            .iter()
-            .map(|(&id, playing)| {
-                let position = playing.player.position;
-                Target {
-                    id,
-                    uuid: playing.uuid,
-                    position,
-                    bounds: Bounds::player(position, posture::size(playing.body.pose).0),
-                    hittable: playing.player.game_mode != GameType::Spectator
-                        && playing.player.health > 0.0,
-                    player: true,
-                    spared,
-                }
-            })
-            .collect()
+        let players = self.players.iter().map(|(&id, playing)| {
+            let position = playing.player.position;
+            Target {
+                id,
+                uuid: playing.uuid,
+                position,
+                bounds: Bounds::player(position, posture::size(playing.body.pose).0),
+                hittable: playing.player.game_mode != GameType::Spectator
+                    && playing.player.health > 0.0,
+                player: true,
+                spared,
+            }
+        });
+        let players: Vec<Target> = players.collect();
+        let store = &self.entities.store;
+        let mut near = BTreeMap::new();
+        let mut found = Vec::new();
+        let looked = Cell::new(0);
+        for arrow in self.arrows().iter().filter(|arrow| !arrow.in_ground) {
+            // `findHitEntities`: the box of the arrow, stretched along its movement and 1 wider.
+            let (bounds, velocity) = (arrow.bounds(), arrow.velocity);
+            let area = Bounds {
+                min: std::array::from_fn(|a| bounds.min[a] + velocity[a].min(0.0) - 1.0),
+                max: std::array::from_fn(|a| bounds.max[a] + velocity[a].max(0.0) + 1.0),
+            };
+            // A creature is filed where its feet are: as far again as vanilla looks.
+            let [x, y, z] = area.min;
+            let [a, b, c] = area.max;
+            found.clear();
+            store.find(
+                section([x - 2.0, y - 4.0, z - 2.0]),
+                section([a + 2.0, b + 2.0, c + 2.0]),
+                None,
+                |_, entity| {
+                    let Entity::Mob(mob) = entity else {
+                        return false;
+                    };
+                    looked.set(looked.get() + 1);
+                    !mob.dead() && meets(mob.bounds(), area)
+                },
+                &mut found,
+            );
+            if found.is_empty() {
+                continue;
+            }
+            let creatures = found
+                .iter()
+                .filter_map(|&at| match &store.entry(at).entity {
+                    Entity::Mob(mob) => Some(Target {
+                        id: mob.id,
+                        uuid: mob.uuid,
+                        position: mob.position,
+                        bounds: mob.bounds(),
+                        hittable: true,
+                        player: false,
+                        spared: false,
+                    }),
+                    _ => None,
+                });
+            let around = players.iter().copied().chain(creatures).collect();
+            near.insert(arrow.id, around);
+        }
+        Targets {
+            players,
+            near,
+            looked: looked.get(),
+        }
     }
 
     /// `AbstractArrow.onHitEntity`, for the arrows which met someone in this tick.
@@ -234,6 +288,10 @@ impl Game {
             .map(|(&id, _)| id);
         let kind = DAMAGE_TYPE.registry.id("minecraft:arrow");
         let hurt = kind.is_some_and(|kind| {
+            if !self.players.contains_key(&target) {
+                let direct = Some((arrow_id, velocity));
+                return self.hurt_mob_by(target, kind, damage as f32, shooter, direct);
+            }
             let direct = Some(Through {
                 id: arrow_id,
                 position: at,
@@ -245,12 +303,14 @@ impl Game {
         if !hurt {
             return self.bounce(arrow_id, at, pickup);
         }
-        if let Some(playing) = self.players.get_mut(&target) {
+        let struck = self.players.get_mut(&target);
+        let player_struck = struck.is_some();
+        if let Some(playing) = struck {
             playing.damage.arrows = playing.damage.arrows.saturating_add(1);
         }
         // The ding its shooter hears for a player struck.
         if let Some(playing) = shooter
-            .filter(|&id| id != target)
+            .filter(|&id| player_struck && id != target)
             .and_then(|id| self.players.get_mut(&id))
         {
             playing.send(&Clientbound::GameEvent(GameEvent {

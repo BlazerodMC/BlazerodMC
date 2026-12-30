@@ -42,15 +42,17 @@ fn is_on_switch(state: BlockState) -> bool {
 }
 
 /// Whether `state` is a source which may be giving a signal not known here yet: one which
-/// says neither that it is not powered nor that its power is 0.
+/// says neither that it is not powered, nor that its power is 0, nor that it has no record.
 fn unknown_source(state: BlockState) -> bool {
     let known = wire::is_wire(state)
         || torch::is_torch(state)
         || state.block().class() == "PoweredBlock"
         || switch_front(state).is_some()
         || plate_signal(state).is_some();
-    let quiet =
-        state.get(properties::POWERED) == Some(false) || state.get(properties::POWER) == Some(0);
+    let quiet = state.get(properties::POWERED) == Some(false)
+        || state.get(properties::POWER) == Some(0)
+        // A jukebox gives only while a song plays.
+        || state.get(properties::HAS_RECORD) == Some(false);
     state.signal_source() && !known && !quiet
 }
 

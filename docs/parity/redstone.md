@@ -73,7 +73,7 @@
 | RED-0069 | Crafter: redstone trigger, ejection of the result and remainders | world/level/block/CrafterBlock.java dispenseFrom | #188 | todo | | |
 | RED-0070 | Crafter: disabled slots and item distribution | world/level/block/entity/CrafterBlockEntity.java setSlotState | #189 | todo | | |
 | RED-0071 | Crafter: comparator signal | world/level/block/entity/CrafterBlockEntity.java getRedstoneSignal | #189 | todo | | |
-| RED-0072 | Redstone-controlled doors, with sounds and game events | world/level/block/DoorBlock.java neighborChanged | #188 | done | | block::redstone::tests::power_on_either_half_opens_a_door_and_its_loss_closes_it |
+| RED-0072 | Redstone-controlled doors, with sounds and game events | world/level/block/DoorBlock.java neighborChanged | #188 | wip | | block::redstone::tests::power_on_either_half_opens_a_door_and_its_loss_closes_it |
 | RED-0073 | Redstone-controlled trapdoors | world/level/block/TrapDoorBlock.java neighborChanged | #189 | done | | block::redstone::tests::circuits_as_in_vanilla |
 | RED-0074 | Redstone-controlled fence gates | world/level/block/FenceGateBlock.java neighborChanged | #188 | done | | block::redstone::tests::circuits_as_in_vanilla |
 | RED-0075 | Piston: quasi-connectivity (powering of the block above) | world/level/block/piston/PistonBaseBlock.java getNeighborSignal | #189 | todo | | |
