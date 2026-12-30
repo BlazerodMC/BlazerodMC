@@ -24,7 +24,7 @@ use crate::entity_data::{
 };
 use crate::inventory::{Slot, read_slot, wire_stack};
 use crate::mob::harm::MAX_AIR;
-use crate::mob::{BABY_AGE, Mob, Species};
+use crate::mob::{BABY_AGE, Mob, Species, drawn_color};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
 mod attack;
@@ -34,6 +34,7 @@ mod effects;
 mod habits;
 mod harm;
 mod interact;
+mod wool;
 
 /// `Entity.DATA_POSE`.
 const POSE: u8 = 6;
@@ -42,6 +43,8 @@ const MOB_FLAGS: u8 = 15;
 /// `AgeableMob.DATA_BABY_ID` and `AGE_LOCKED`.
 const BABY: u8 = 16;
 const AGE_LOCKED: u8 = 17;
+/// `DATA_WOOL_ID` of a sheep, the first of its own.
+const WOOL: u8 = 18;
 const LEFT_HANDED: u8 = 2;
 const NO_AI: u8 = 1;
 const AGGRESSIVE: i8 = 4;
@@ -133,6 +136,9 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         )),
         Some((EFFECT_AMBIENT, Boolean(ambient), Boolean(false))),
         Some((MOB_FLAGS, Byte(flags), Byte(0))),
+        mob.species
+            .wool
+            .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
         young.then_some((BABY, Boolean(mob.baby()), Boolean(false))),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
     ];
@@ -266,6 +272,9 @@ impl Game {
             mob.sound = u16::try_from(at).unwrap_or(0);
         }
         let random = &mut self.entities.random;
+        if species.wool {
+            mob.set_color(drawn_color(biome, random));
+        }
         if species.category.ages() && others > 0 && random.next_float() <= BABY_CHANCE {
             mob.set_age(BABY_AGE);
         }

@@ -210,8 +210,8 @@ fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
             3,
         ),
         ("unsupported decoration `minecraft:ancient_city`", 1),
-        ("unsupported entity predicate", 4),
-        ("unsupported entry `minecraft:loot_table`", 12),
+        ("unsupported entity predicate", 5),
+        ("unsupported entry `minecraft:loot_table`", 10),
         ("unsupported function `minecraft:set_damage`", 12),
         ("unsupported function `minecraft:set_enchantments`", 1),
         ("unsupported function `minecraft:set_instrument`", 1),
@@ -508,5 +508,35 @@ fn what_is_not_handled_of_an_exploration_map_refuses_its_table() {
     ];
     for (n, refused) in refused.into_iter().enumerate() {
         assert!(refused.is_err(), "{n}: {refused:?}");
+    }
+}
+
+/// A table named by an entry is taken as its one item, only where rolling it would give that
+/// and draw nothing.
+#[test]
+fn a_named_table_is_read_only_if_it_is_one_plain_item() {
+    let item = r#"{"type":"minecraft:item","name":"minecraft:stone"}"#;
+    let pool = |rolls: &str, entries: &str| format!(r#"{{"rolls":{rolls},"entries":[{entries}]}}"#);
+    let modified = r#"{"type":"minecraft:item","name":"minecraft:stone","modifier":[]}"#;
+    let empty = r#"{"type":"minecraft:empty"}"#;
+    let two = format!("{item},{item}");
+    let cases = [
+        ("a:one", pool("1", item), true),
+        ("a:twice", pool("2", item), false),
+        ("a:two", pool("1", &two), false),
+        (
+            "a:pools",
+            format!("{},{}", pool("1", item), pool("1", item)),
+            false,
+        ),
+        ("a:modified", pool("1", modified), false),
+        ("a:empty", pool("1", empty), false),
+    ];
+    for (name, pools, read) in cases {
+        let named = format!(r#"{{"pools":[{pools}]}}"#);
+        let naming = r#"{"pools":[{"rolls":1,"entries":[
+            {"type":"minecraft:loot_table","value":"a:named"}]}]}"#;
+        let loaded = LootTables::load(&[("a:named", &named), ("a:naming", naming)], &[]);
+        assert_eq!(loaded.get("a:naming").is_ok(), read, "{name}");
     }
 }

@@ -24,6 +24,7 @@ pub(super) struct GameRules {
     pub(super) lava_source_conversion: bool,
     pub(super) max_block_modifications: i32,
     pub(super) max_snow_accumulation_height: i32,
+    pub(super) mob_griefing: bool,
     pub(super) natural_health_regeneration: bool,
     pub(super) player_movement_check: bool,
     pub(super) players_sleeping_percentage: i32,
@@ -53,6 +54,7 @@ impl Default for GameRules {
             lava_source_conversion: false,
             max_block_modifications: 32_768,
             max_snow_accumulation_height: 1,
+            mob_griefing: true,
             natural_health_regeneration: true,
             player_movement_check: true,
             players_sleeping_percentage: 100,
@@ -112,6 +114,7 @@ impl GameRules {
             "minecraft:max_snow_accumulation_height",
             Integer(&mut self.max_snow_accumulation_height, 0..=8),
         );
+        visit("minecraft:mob_griefing", Boolean(&mut self.mob_griefing));
         visit(
             "minecraft:natural_health_regeneration",
             Boolean(&mut self.natural_health_regeneration),

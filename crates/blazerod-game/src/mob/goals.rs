@@ -43,6 +43,8 @@ pub enum Goal {
     LookAtPlayer(f64),
     /// `RandomLookAroundGoal`.
     LookAround,
+    /// `EatBlockGoal`.
+    EatGrass,
 }
 
 impl Goal {
@@ -52,6 +54,7 @@ impl Goal {
             Self::Panic(_) | Self::Stroll(_) => MOVE,
             Self::LookAtPlayer(_) => LOOK,
             Self::Attack(_) | Self::Breed(_) | Self::Tempt(_) | Self::LookAround => MOVE | LOOK,
+            Self::EatGrass => MOVE | LOOK | JUMP,
             Self::FollowParent(_) => 0,
         }
     }
@@ -66,6 +69,7 @@ impl Goal {
                 | Self::Tempt(_)
                 | Self::FollowParent(_)
                 | Self::Stroll(_)
+                | Self::EatGrass
         )
     }
 }
@@ -75,7 +79,9 @@ impl Goal {
 pub(crate) struct Ai {
     pub(crate) random: LegacyRandom,
     /// A bit for each goal of the species which runs.
-    pub(super) running: u8,
+    pub(super) running: u16,
+    /// The ticks of its goals left in the bite of grass it takes.
+    pub(super) bite: u8,
     /// The player looked at.
     pub(super) look_at: Option<i32>,
     /// The ticks left of the goal which looks.
@@ -99,6 +105,7 @@ impl Ai {
         Self {
             random: LegacyRandom::new(seed),
             running: 0,
+            bite: 0,
             look_at: None,
             look_time: 0,
             toward: [0.0; 2],
@@ -222,6 +229,7 @@ impl Mob {
                 self.ai.look_at.is_some()
             }
             Goal::LookAround => self.ai.random.next_float() < 0.02,
+            Goal::EatGrass => self.may_graze(seen),
         }
     }
 
@@ -272,6 +280,7 @@ impl Mob {
             // Until its way is walked: it does not follow what it no longer sees.
             Goal::Attack(_) => self.target_of(seen).is_some() && !self.walk.done(),
             Goal::LookAround => self.ai.look_time >= 0,
+            Goal::EatGrass => self.ai.bite > 0,
         }
     }
 
@@ -288,6 +297,10 @@ impl Mob {
             self.hunt.pathed = None;
             return;
         }
+        if matches!(goal, Goal::EatGrass) {
+            self.start_grazing();
+            return;
+        }
         let random = &mut self.ai.random;
         match goal {
             Goal::Float
@@ -295,7 +308,8 @@ impl Mob {
             | Goal::Attack(_)
             | Goal::Breed(_)
             | Goal::Tempt(_)
-            | Goal::Stroll(_) => {}
+            | Goal::Stroll(_)
+            | Goal::EatGrass => {}
             Goal::FollowParent(_) => self.ai.way_in = 0,
             // Counted every other tick (`adjustedTickDelay`).
             Goal::LookAtPlayer(_) => {
@@ -316,6 +330,9 @@ impl Mob {
             Goal::Panic(_) | Goal::Attack(_) | Goal::Tempt(_) | Goal::Stroll(_)
         ) {
             self.walk.stop();
+        }
+        if matches!(goal, Goal::EatGrass) {
+            self.ai.bite = 0;
         }
         if matches!(goal, Goal::Attack(_)) {
             self.hunt.aggressive = false;
@@ -359,6 +376,7 @@ impl Mob {
     fn act<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>, collider: &mut Collider) {
         match goal {
             Goal::Panic(_) | Goal::Stroll(_) => {}
+            Goal::EatGrass => self.go_on_grazing(),
             Goal::Attack(modifier) => self.attack(seen, collider, modifier),
             Goal::Breed(modifier) => self.court(seen, collider, modifier),
             Goal::FollowParent(modifier) => self.follow_parent(seen, collider, modifier),
