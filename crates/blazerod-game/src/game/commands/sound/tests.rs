@@ -250,20 +250,17 @@ fn several_hearers_are_counted_hear_one_variant_and_operators_are_told() {
     assert_eq!((near[0].volume, far[0].volume), (1.0, 0.5));
     assert_eq!(near[0].seed, far[0].seed);
     // An operator who runs it, and the other one, who is told.
-    let line = Input::ChatCommand("stopsound p1".to_owned());
-    game.input(id, line).unwrap();
-    game.tick();
-    let chats = |game: &mut Game, id: i32| {
-        let outs = game.take_out(id);
+    for line in ["playsound a master p1", "stopsound p1"] {
+        game.input(id, Input::ChatCommand(line.to_owned())).unwrap();
+        game.tick();
+        let outs = game.take_out(other);
         let packets = outs.iter().filter_map(|out| match out {
             Out::Packet(bytes) => Packet::decode(bytes).ok(),
             _ => None,
         });
-        packets
-            .filter(|packet| matches!(packet, Packet::SystemChat(_)))
-            .count()
-    };
-    assert_eq!(chats(&mut game, other), 1);
+        let chats = packets.filter(|packet| matches!(packet, Packet::SystemChat(_)));
+        assert_eq!(chats.count(), 1, "{line}");
+    }
 }
 
 #[test]
