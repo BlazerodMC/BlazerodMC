@@ -520,10 +520,10 @@
 | BLK-0516 | Water bottle on dirt: mud | world/item/PotionItem.java useOn | #112 | todo | | |
 | BLK-0517 | Shears: stopping the growth of a plant, wear when mining | world/item/ShearsItem.java useOn | #112 | todo | | |
 | BLK-0518 | Dye, ink, glow ink and wax on a sign | world/item/SignApplicator.java tryApplyToSign | #112 | done | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
-| BLK-0519 | Wax on copper (double chests included) | world/item/HoneycombItem.java useOn | #111 | todo | | |
+| BLK-0519 | Wax on copper (double chests included) | world/item/HoneycombItem.java useOn | #111 | wip #1019 | | `game::transform::tests` |
 | BLK-0520 | Brush: progressive brushing of suspicious blocks | world/item/BrushItem.java onUseTick | #111 | todo | | |
 | BLK-0521 | Debug stick: cycles a block's properties | world/item/DebugStickItem.java useOn | #111 | todo | | |
 | BLK-0522 | Placing on a fluid (lily pad, frogspawn) | world/item/PlaceOnFluidBlockItem.java use | #111 | todo | | |
-| BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | wip | #556 | a_field_is_tilled_sown_and_harvested, a_hoe_leaves_what_it_cannot_till |
-| BLK-0524 | Axe on copper: deoxidation and wax removal, doors and double chests | world/item/component/BlockTransformers.java copper | #112 | todo | | |
+| BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | wip #1019 | #556 | `game::transform::tests` |
+| BLK-0524 | Axe on copper: deoxidation and wax removal, doors and double chests | world/item/component/BlockTransformers.java copper | #112 | wip #1019 | | `game::transform::tests` |
 | BLK-0525 | Compass on a lodestone: binding and target tracking | world/item/CompassItem.java useOn | #111 | todo | | |

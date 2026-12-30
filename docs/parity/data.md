@@ -646,7 +646,7 @@
 | DAT-0642 | Slot collections: filter, concatenation, limit; item replacement counting successes | world/item/slot/SlotCollection.java replaceSlotItems | #245 | todo | | |
 | DAT-0643 | Enchantment definition: weight 1-1024, max level 1-255, linear costs, anvil cost, slots, exclusive set | world/item/enchantment/Enchantment.java areCompatible | #147 | todo | | |
 | DAT-0644 | Level-based values: constant, linear, clamped, fraction (0 if denominator is zero), squared, exponent, lookup | world/item/enchantment/LevelBasedValue.java bootstrap | #148 | todo | | |
-| DAT-0645 | Tool transformations in registry: shovel (path), axe (stripping, scraping, wax removal), hoe, wax | world/item/component/BlockTransformers.java bootstrap | #245 | todo | | |
+| DAT-0645 | Tool transformations in registry: shovel (path), axe (stripping, scraping, wax removal), hoe, wax | world/item/component/BlockTransformers.java bootstrap | #245 | wip #1019 | | `game::transform::tests` |
 | DAT-0646 | Trigger evaluation: only the player's listening criteria, then the "player" condition | advancements/triggers/SimpleCriterionTrigger.java trigger | #222 | todo | | |
 | DAT-0647 | Impossible criterion: granted only by command | advancements/triggers/ImpossibleTrigger.java codec | #221 | todo | | |
 | DAT-0648 | Inventory changed: counts of occupied, full and empty slots; one predicate = modified item, several = whole inventory | advancements/triggers/InventoryChangeTrigger.java matches | #221 | todo | | |
