@@ -114,3 +114,43 @@ fn what_is_no_place_is_refused_and_a_wild_speed_is_dropped() {
     assert!(read.position[0] < 1.0e8, "{:?}", read.position);
     assert!(read.velocity.iter().all(|v| v.abs() <= 10.0));
 }
+
+/// Water drags harder than air.
+#[test]
+fn water_slows_it_more() {
+    let mut one = snowball([1.0, 0.0, 0.0]);
+    one.in_water = true;
+    let water = f64::from(0.8_f32);
+    assert_eq!(one.next_movement(), [water, -0.03 * water, 0.0]);
+}
+
+#[test]
+fn it_turns_the_way_it_flies() {
+    let world = LoadedChunks::default();
+    let mut one = snowball([0.0, 0.0, 1.0]);
+    let level = one.pitch;
+    for _ in 0..20 {
+        one.tick(&world, -64, &[]);
+    }
+    assert!(one.pitch < level, "{} {level}", one.pitch);
+}
+
+#[test]
+fn it_is_clear_of_its_shooter_once_past_them() {
+    let shooter = target(1, 9, 0.5, 0.5);
+    let mut one = snowball([2.0, 0.0, 0.0]);
+    one.owner = Some(9);
+    assert_eq!(struck(&mut one, &[shooter]), None);
+    for _ in 0..2 {
+        assert_eq!(struck(&mut one, &[shooter]), None);
+    }
+    assert!(one.left_owner);
+}
+
+#[test]
+fn its_look_is_saved() {
+    let mut one = snowball([0.0; 3]);
+    one.stack = Stack::plain(Item::BLUE_EGG, 1);
+    let read = Thrown::load(3, &one.save(), 1).unwrap();
+    assert_eq!(read.stack.kind.item, Item::BLUE_EGG);
+}

@@ -487,7 +487,7 @@
 | ITM-0483 | Eye of ender thrown toward the nearest stronghold (radius 100) | world/item/EnderEyeItem.java use | #94 | todo | | |
 | ITM-0484 | Ender pearl throw (speed 1.5) | world/item/EnderpearlItem.java use | #94 | todo | | |
 | ITM-0485 | Snowball throw | world/item/SnowballItem.java use | #96 | done | | `game::thrown::tests::a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent` |
-| ITM-0486 | Egg throw | world/item/EggItem.java use | #93 | done | | `game::thrown::tests::creative_spends_none_and_an_egg_is_an_egg` |
+| ITM-0486 | Egg throw | world/item/EggItem.java use | #93 | wip | | `game::thrown::tests::creative_spends_none_and_an_egg_is_an_egg` |
 | ITM-0487 | Ice ball throw | world/item/IceBallItem.java use | #94 | todo | | |
 | ITM-0488 | Wind charge throw by player and dispenser | world/item/WindChargeItem.java use | #96 | todo | | |
 | ITM-0489 | Bottle o' enchanting throw (angle -20°, speed 0.7) | world/item/ExperienceBottleItem.java use | #94 | todo | | |

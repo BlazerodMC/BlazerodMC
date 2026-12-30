@@ -1,5 +1,5 @@
 //! Snowballs and eggs: thrown by a use (`SnowballItem.use`, `EggItem.use`), broken by what they
-//! meet. No chicken comes out of an egg yet.
+//! meet. No chicken comes out of an egg yet, and the world border stops none.
 
 use std::sync::Arc;
 
@@ -8,16 +8,17 @@ use blazerod_data::{EntityType, Item, SoundEvent};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::EntityEvent;
 use blazerod_protocol::play::entity::EntityValue;
+use blazerod_text::Text;
 use blazerod_worldgen::random::RandomSource;
 
+use super::damage::Through;
 use super::eating::PLAYERS_SOURCE;
 use super::equipment::for_others;
 use super::{Game, posture};
 use crate::arrow::{along_look, spread};
 use crate::entities::{Entity, Of};
-use crate::inventory::wire_stack;
-use crate::mob::Mob;
-use crate::thrown::{Struck, Thrown, kind_of};
+use crate::inventory::{item_tagged, wire_stack};
+use crate::thrown::{Struck, Thrown, default_item, kind_of};
 
 /// `SoundSource.NEUTRAL`.
 const NEUTRAL_SOURCE: i32 = 6;
@@ -28,9 +29,10 @@ const BROKEN: i8 = 3;
 /// The speed of a throw.
 const POWER: f32 = 1.5;
 
-/// What the client cannot know by itself: the look of a stack which is not a plain one.
+/// What the client cannot know by itself: a stack which is not the plain default item.
 pub(super) fn data(thrown: &Thrown) -> Vec<(u8, EntityValue<'static>)> {
-    if !thrown.stack.has_patch() {
+    let plain = default_item(thrown.kind) == Some(thrown.stack.kind.item);
+    if plain && !thrown.stack.has_patch() {
         return Vec::new();
     }
     let stack = for_others(&Arc::new(wire_stack(&thrown.stack)));
@@ -76,8 +78,8 @@ impl Game {
         let moved = playing.known_movement;
         let lift = if player.on_ground { 0.0 } else { moved[1] };
         let owner = playing.uuid;
-        let (sound, source) = match stack.kind.item {
-            Item::EGG => (SoundEvent::ENTITY_EGG_THROW, PLAYERS_SOURCE),
+        let (sound, source) = match kind {
+            EntityType::EGG => (SoundEvent::ENTITY_EGG_THROW, PLAYERS_SOURCE),
             _ => (SoundEvent::ENTITY_SNOWBALL_THROW, NEUTRAL_SOURCE),
         };
         let pitch = 0.4 / (self.entities.random.next_float() * 0.4 + 0.8);
@@ -106,47 +108,71 @@ impl Game {
             .filter_map(|entry| match &mut entry.entity {
                 Entity::Thrown(one) => {
                     let struck = one.struck.take()?;
-                    Some((one.id, struck, one.kind, one.owner, one.velocity))
+                    let hit = Hit {
+                        id: one.id,
+                        kind: one.kind,
+                        item: one.stack.kind.item,
+                        owner: one.owner,
+                        position: one.position,
+                        velocity: one.velocity,
+                    };
+                    Some((hit, struck))
                 }
                 _ => None,
             })
             .collect();
-        for (id, struck, kind, owner, velocity) in struck {
+        let mut broken = Vec::with_capacity(struck.len());
+        for (hit, struck) in struck {
             if let Struck::Entity(target) = struck {
-                self.hit_by_thrown(id, target, kind, owner, velocity);
+                self.hit_by_thrown(&hit, target);
             }
             let event = EntityEvent {
-                entity_id: id,
+                entity_id: hit.id,
                 event: BROKEN,
             };
-            self.send_to_viewers(id, &Clientbound::EntityEvent(event));
-            self.remove_entities(&[id]);
+            self.send_to_viewers(hit.id, &Clientbound::EntityEvent(event));
+            broken.push(hit.id);
         }
+        self.remove_entities(&broken);
     }
 
-    /// `onHitEntity`: no damage but to a blaze, yet a creature flinches and is pushed. A player
-    /// takes no harm, and so nothing, from a hit of no damage.
-    fn hit_by_thrown(
-        &mut self,
-        id: i32,
-        target: i32,
-        kind: EntityType,
-        owner: Option<u128>,
-        velocity: [f64; 3],
-    ) {
-        let Some(mob) = self.entities.store.get::<Mob>(target) else {
-            return;
-        };
-        let blaze = mob.species.kind == EntityType::BLAZE && kind == EntityType::SNOWBALL;
-        let damage = if blaze { 3.0 } else { 0.0 };
+    /// `onHitEntity`: no damage, yet a creature flinches and is pushed. A player does too if
+    /// the item is one of those which do (`Player.hurtServer`), as a snowball.
+    fn hit_by_thrown(&mut self, hit: &Hit, target: i32) {
         let mut owners = self.players.iter();
         let shooter = owners
-            .find(|(_, playing)| Some(playing.uuid) == owner)
+            .find(|(_, playing)| Some(playing.uuid) == hit.owner)
             .map(|(&id, _)| id);
-        if let Some(cause) = DAMAGE_TYPE.registry.id("minecraft:thrown") {
-            self.hurt_mob_by(target, cause, damage, shooter, Some((id, velocity)));
+        let Some(cause) = DAMAGE_TYPE.registry.id("minecraft:thrown") else {
+            return;
+        };
+        if self.players.contains_key(&target) {
+            // Only a `ThrowableBallProjectile` has its item as its weapon, not the egg.
+            let tag = "minecraft:knocks_back_players_even_with_zero_damage";
+            let name = hit.kind.name().replace("minecraft:", "entity.minecraft.");
+            let through = Through {
+                id: hit.id,
+                position: hit.position,
+                velocity: hit.velocity,
+                name: Text::translatable(name),
+                knocks: hit.kind == EntityType::SNOWBALL && item_tagged(hit.item, tag),
+            };
+            self.damaged_by(target, cause, 0.0, shooter, Some(through));
+        } else {
+            let direct = Some((hit.id, hit.velocity));
+            self.hurt_mob_by(target, cause, 0.0, shooter, direct);
         }
     }
+}
+
+/// What a projectile which met something was.
+struct Hit {
+    id: i32,
+    kind: EntityType,
+    item: Item,
+    owner: Option<u128>,
+    position: [f64; 3],
+    velocity: [f64; 3],
 }
 
 #[cfg(test)]

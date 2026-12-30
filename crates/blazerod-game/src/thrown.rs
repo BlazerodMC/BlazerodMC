@@ -9,7 +9,7 @@ use blazerod_nbt::Compound;
 use crate::arrow::{FASTEST, Target, clear_of_owner, facing, lerp_rotation, wet};
 use crate::body::Body;
 use crate::collision::{BlockView, Bounds};
-use crate::inventory::Stack;
+use crate::inventory::{Stack, item_tagged};
 use crate::raycast::{clip_collider, enter_box};
 
 const SIZE: f64 = 0.25;
@@ -71,8 +71,18 @@ impl DerefMut for Thrown {
 
 /// The type of the entity which the item `item` throws, if it is one of these.
 pub(crate) fn kind_of(item: Item) -> Option<EntityType> {
+    // The three eggs are one `EggItem`, as the tag says.
+    if item_tagged(item, "minecraft:eggs") {
+        return Some(EntityType::EGG);
+    }
     let found = KINDS.iter().find(|(_, of)| *of == item);
     found.map(|&(kind, _)| kind)
+}
+
+/// The item which one of `kind` looks like by itself (`getDefaultItem`).
+pub(crate) fn default_item(kind: EntityType) -> Option<Item> {
+    let found = KINDS.iter().find(|(of, _)| *of == kind);
+    found.map(|&(_, item)| item)
 }
 
 impl Thrown {

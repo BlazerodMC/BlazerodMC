@@ -309,6 +309,7 @@ impl Game {
                 position: at,
                 velocity,
                 name: Text::translatable(name),
+                knocks: false,
             });
             self.damaged_by(target, kind, damage as f32, shooter, direct)
         });
