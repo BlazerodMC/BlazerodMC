@@ -33,10 +33,7 @@ const BARE: Against = Against {
 
 /// The components of a stack, as its file writes them.
 pub(crate) fn components(stack: Option<&Stack>) -> Option<&Compound> {
-    match stack?.kind.raw.get("components") {
-        Some(Tag::Compound(components)) => Some(components),
-        _ => None,
-    }
+    stack?.kind.components()
 }
 
 /// The level of the enchantment `name` on a stack, 0 without it.

@@ -2,8 +2,7 @@
 //! come from vanilla 26.4.1: its blocks on a fake level with its `CollectingNeighborUpdater` and
 //! `LevelTicks`, given the cases this test writes (`block/cases.rs`).
 
-use blazerod_data::properties::Side;
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, properties, properties::Side};
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
@@ -11,7 +10,7 @@ use crate::block::{cases, used};
 use crate::collision::BlockView;
 use crate::fluid::tests::{chunks_to, put};
 use crate::loaded_chunks::LoadedChunks;
-use crate::world_change::UPDATE_ALL;
+use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS};
 
 /// A world in which redstone runs, one game tick at a time.
 struct Circuit {
@@ -53,7 +52,7 @@ impl Circuit {
     }
 
     fn lit(&self, pos: [i32; 3]) -> bool {
-        self.state(pos).get(blazerod_data::properties::LIT) == Some(true)
+        self.state(pos).get(properties::LIT) == Some(true)
     }
 }
 
@@ -338,13 +337,13 @@ fn a_torch_about_to_tick_asks_for_no_other_tick() {
     let due = circuit.chunks.due_ticks(2, |_| true, |_| true);
     assert_eq!(due.len(), 1);
     // Told again before its turn that its support is powered while it is lit.
-    circuit.chunks.update_neighbors([0, 64, 0]);
+    circuit.chunks.update_neighbors([0, 64, 0], Block::STONE);
     let block = Block::REDSTONE_WALL_TORCH;
     assert!(!circuit.chunks.awaits_tick(TORCH_AT, block));
 }
 
 /// The blocks of the random circuits, wire twice as often as the others.
-const BLOCKS: [Block; 10] = [
+const BLOCKS: [Block; 12] = [
     Block::REDSTONE_TORCH,
     Block::REDSTONE_WALL_TORCH,
     Block::REDSTONE_WIRE,
@@ -355,10 +354,18 @@ const BLOCKS: [Block; 10] = [
     Block::LEVER,
     Block::STONE_BUTTON,
     Block::REDSTONE_LAMP,
+    Block::OAK_TRAPDOOR,
+    Block::OAK_FENCE_GATE,
 ];
 
+/// The states of `block` out of water, which is not part of these circuits.
+fn dry_states(block: Block) -> Vec<BlockState> {
+    let dry = |state: &BlockState| state.get(properties::WATERLOGGED) != Some(true);
+    block.states().filter(dry).collect()
+}
+
 fn any_state(random: &mut LegacyRandom, block: Block) -> BlockState {
-    let states: Vec<BlockState> = block.states().collect();
+    let states = dry_states(block);
     states[random.next_int_bounded(states.len() as i32) as usize]
 }
 
@@ -382,7 +389,7 @@ fn case(seed: u64) -> String {
         }
     }
     for (pos, block, pick) in picks {
-        let states: Vec<BlockState> = BLOCKS[block as usize].states().collect();
+        let states = dry_states(BLOCKS[block as usize]);
         cells.push((pos, states[pick as usize % states.len()]));
     }
     let mut circuit = Circuit::new(&cells);
@@ -444,14 +451,14 @@ fn case(seed: u64) -> String {
 fn circuits_as_in_vanilla() {
     let lines: Vec<String> = (0..2000).map(case).collect();
     let digests = [
-        0x2099_913e_050c_a173,
-        0x7079_8b35_2b9a_2b49,
-        0x9129_3cd7_b457_ac6d,
-        0xfab7_4e88_eee9_1553,
-        0x8223_2e83_45f7_3a1f,
-        0x7790_6c42_389f_96cd,
-        0xd634_7b0e_061a_82c6,
-        0xe603_df7a_15a6_b07c,
+        0x00c7_e2ba_f8cf_0a2d,
+        0xd279_c9bb_63ba_6ce4,
+        0x1300_f9bb_b288_e593,
+        0x814c_053a_e89c_3536,
+        0x2902_0557_6a03_bebe,
+        0x2e51_eae6_4634_8db5,
+        0x0abd_f388_30b3_10e2,
+        0x3a44_7699_e0e1_7675,
     ];
     cases::check("redstone_circuits", &lines, 250, &digests);
 }
@@ -464,7 +471,7 @@ fn east_arm(others: &[([i32; 3], BlockState)]) -> Option<Side> {
     cells.extend_from_slice(others);
     let circuit = Circuit::new(&cells);
     let dust = super::wire::placed(&circuit.chunks, LEVER_AT);
-    dust.get(blazerod_data::properties::EAST_SIDE)
+    dust.get(properties::EAST_SIDE)
 }
 
 #[test]
@@ -494,4 +501,157 @@ fn dust_climbs_a_step_and_lies_flat_against_one_without_a_full_side() {
     ] {
         assert_eq!(east_arm(&[([1, 64, 0], step), dust]), Some(arm), "{step:?}");
     }
+}
+
+/// A door on [`LEVER_AT`]'s floor, two blocks high.
+fn door_at(block: Block, x: i32) -> [([i32; 3], BlockState); 3] {
+    [
+        stone_under([x, 64, 0]),
+        ([x, 64, 0], state(block, &[("half", "lower")])),
+        ([x, 65, 0], state(block, &[("half", "upper")])),
+    ]
+}
+
+/// Whether the block at `pos` is open and powered.
+fn opened(circuit: &Circuit, pos: [i32; 3]) -> (bool, bool) {
+    let state = circuit.state(pos);
+    let on = |property| state.get(property) == Some(true);
+    (on(properties::OPEN), on(properties::POWERED))
+}
+
+#[test]
+fn power_on_either_half_opens_a_door_and_its_loss_closes_it() {
+    for y in [64, 65] {
+        let mut circuit = Circuit::new(&door_at(Block::IRON_DOOR, 1));
+        let beside = [0, y, 0];
+        circuit.set(beside, Block::REDSTONE_BLOCK.default_state());
+        for half in [[1, 64, 0], [1, 65, 0]] {
+            assert_eq!(opened(&circuit, half), (true, true), "{y} {half:?}");
+        }
+        circuit.set(beside, Block::AIR.default_state());
+        for half in [[1, 64, 0], [1, 65, 0]] {
+            assert_eq!(opened(&circuit, half), (false, false), "{y} {half:?}");
+        }
+    }
+}
+
+#[test]
+fn a_door_does_not_listen_to_a_door_of_its_own_kind() {
+    let door = [1, 64, 0];
+    for (teller, opens) in [(Block::OAK_DOOR, false), (Block::IRON_DOOR, true)] {
+        let mut cells = door_at(Block::OAK_DOOR, 1).to_vec();
+        // Power it has not heard of yet.
+        cells.push(([2, 64, 0], Block::REDSTONE_BLOCK.default_state()));
+        let mut circuit = Circuit::new(&cells);
+        circuit.chunks.update_neighbors([0, 64, 0], teller);
+        assert_eq!(opened(&circuit, door), (opens, opens), "{teller:?}");
+    }
+}
+
+#[test]
+fn what_opens_by_power_is_heard_once_each_time_it_turns() {
+    for block in [Block::OAK_DOOR, Block::OAK_TRAPDOOR, Block::OAK_FENCE_GATE] {
+        let at = [1, 64, 0];
+        let mut cells = vec![stone_under(at), (at, block.default_state())];
+        if block == Block::OAK_DOOR {
+            cells = door_at(block, 1).to_vec();
+        }
+        let mut circuit = Circuit::new(&cells);
+        let sounds = block.opening().expect("it opens");
+        let beside = [0, 64, 0];
+        for (power, sound) in [
+            (Block::REDSTONE_BLOCK, sounds.open),
+            (Block::AIR, sounds.close),
+        ] {
+            circuit.set(beside, power.default_state());
+            let heard = std::mem::take(&mut circuit.chunks.sounds);
+            assert_eq!(heard, [(at, sound)], "{block:?}");
+        }
+        // Opened by hand, power which comes turns nothing and says nothing.
+        circuit.click(at);
+        circuit.set(beside, Block::REDSTONE_BLOCK.default_state());
+        assert_eq!(circuit.chunks.sounds, [], "{block:?}");
+        assert_eq!(opened(&circuit, at), (true, true), "{block:?}");
+    }
+}
+
+#[test]
+fn a_waterlogged_trapdoor_which_turns_asks_for_its_water_tick() {
+    let at = [1, 64, 0];
+    let wet = state(Block::OAK_TRAPDOOR, &[("waterlogged", "true")]);
+    let source = ([0, 64, 0], Block::REDSTONE_BLOCK.default_state());
+    let mut circuit = Circuit::new(&[(at, wet), source]);
+    let asked = |circuit: &Circuit| {
+        let saved = circuit.chunks.fluid_ticks.saved(ChunkPos { x: 0, z: 0 });
+        saved.iter().any(|tick| tick.pos == at)
+    };
+    assert!(!asked(&circuit));
+    // Told of the power without a change of shape beside it, which would ask for the tick too.
+    circuit
+        .chunks
+        .update_neighbors(source.0, Block::REDSTONE_BLOCK);
+    assert_eq!(opened(&circuit, at), (true, true));
+    assert!(asked(&circuit));
+}
+
+#[test]
+fn every_toggle_older_than_sixty_ticks_is_forgotten_at_once() {
+    let mut circuit = inverter();
+    // Another torch, whose one toggle is older than all of the first one's.
+    let other = state(Block::REDSTONE_WALL_TORCH, &[("facing", "east")]);
+    circuit.set([3, 64, 0], Block::STONE.default_state());
+    circuit.set([4, 64, 0], other);
+    circuit.set([3, 65, 0], lever());
+    circuit.click([3, 65, 0]);
+    run(&mut circuit, 2);
+    for _ in 0..15 {
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+    }
+    circuit.click(SWITCH_AT);
+    run(&mut circuit, 170);
+    assert!(circuit.lit(TORCH_AT));
+}
+
+#[test]
+fn a_door_is_not_closed_under_a_source_whose_signal_is_not_known() {
+    for (source, left) in [
+        (Block::TRAPPED_CHEST.default_state(), true),
+        // A plate nothing stands on gives nothing: the door closes.
+        (Block::STONE_PRESSURE_PLATE.default_state(), false),
+        // Nor does a detector of power 0, or a jukebox without a record.
+        (Block::DAYLIGHT_DETECTOR.default_state(), false),
+        (Block::JUKEBOX.default_state(), false),
+        (state(Block::JUKEBOX, &[("has_record", "true")]), true),
+    ] {
+        let mut cells = door_at(Block::OAK_DOOR, 1).to_vec();
+        let open = [("open", "true"), ("powered", "true"), ("half", "lower")];
+        cells[1].1 = state(Block::OAK_DOOR, &open);
+        cells.push(([2, 64, 0], source));
+        let mut circuit = Circuit::new(&cells);
+        circuit.chunks.update_neighbors([0, 64, 0], Block::STONE);
+        assert_eq!(opened(&circuit, [1, 64, 0]), (left, left), "{source:?}");
+    }
+}
+
+#[test]
+fn a_write_which_left_the_neighbours_to_do_tells_them_the_block_which_is_there_now() {
+    let (pos, door) = ([1, 64, 0], [2, 64, 0]);
+    let oak = door_at(Block::OAK_DOOR, 2);
+    let redstone = Block::REDSTONE_BLOCK.default_state();
+    // A door gives way to a source: the door beside hears it, and opens.
+    let mut cells = door_at(Block::OAK_DOOR, 1).to_vec();
+    cells.extend(oak);
+    let mut circuit = Circuit::new(&cells);
+    let old = circuit.state(pos);
+    circuit.chunks.change_block(pos, redstone, UPDATE_CLIENTS);
+    circuit.chunks.update_neighbors_on_set(pos, old);
+    assert_eq!(opened(&circuit, door), (true, true));
+    // A source gives way to a door: the door it powered does not listen.
+    let mut circuit = Circuit::new(&oak);
+    circuit.set(pos, redstone);
+    let new = state(Block::OAK_DOOR, &[("half", "lower")]);
+    circuit.chunks.change_block(pos, new, UPDATE_CLIENTS);
+    circuit.chunks.update_neighbors_on_set(pos, redstone);
+    assert_eq!(opened(&circuit, door), (true, true));
 }

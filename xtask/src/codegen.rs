@@ -100,7 +100,13 @@ pub fn generate(data: &Path) -> Result {
         &load("synced.json")?["tags"]["minecraft:item"],
         &ids["minecraft:item"],
     )?;
-    fs::write(out.join("recipes.rs"), recipes + &cooking)?;
+    let brewing = crate::brewing::generate(
+        &load("datapack_entries.json")?,
+        &load("synced.json")?["tags"]["minecraft:item"],
+        &ids["minecraft:item"],
+        &ids["minecraft:potion"],
+    )?;
+    fs::write(out.join("recipes.rs"), recipes + &cooking + &brewing)?;
     let english = translations(object(&load("en_us.json")?)?)?;
     fs::write(out.join("en_us.rs"), english)?;
     fs::write(out.join("synced.rs"), synced(&load("synced.json")?)?)?;
@@ -174,6 +180,13 @@ fn write_items(
             Ok(format!("Some(({burn:?}, {speed:?}))"))
         });
         let fuel = fuel.transpose()?.unwrap_or_else(|| "None".to_owned());
+        let brewed = components.get("minecraft:brewing_fuel");
+        let brewed = brewed.map(|one| -> Result<String> {
+            let uses = text(&one["uses"])?;
+            let speed = text(&one["speed_multiplier"])?;
+            Ok(format!("Some(({uses:?}, {speed:?}))"))
+        });
+        let brewed = brewed.transpose()?.unwrap_or_else(|| "None".to_owned());
         let modifiers = write_modifiers(components, attributes)?;
         let weapon = components.get("minecraft:weapon");
         // The report leaves a damage of one out.
@@ -221,7 +234,7 @@ fn write_items(
               swappable: {swappable}, equip_sound: {equip_sound:?}, \
               damage_resistant: {resistant:?}, bundle: {bundle}, tool: {tool}, \
               consumable: {consumable}, food: {food}, use_remainder: {remainder:?}, \
-              use_cooldown: {cooldown:?}, cooking_fuel: {fuel}, attribute_modifiers: &[{modifiers}], \
+              use_cooldown: {cooldown:?}, cooking_fuel: {fuel}, brewing_fuel: {brewed}, attribute_modifiers: &[{modifiers}], \
               weapon_damage: {weapon:?}, attack_range: {range}, \
               piercing_weapon: {piercing}, attack_animation: {animation:?}, \
               blocks_attacks: {blocking}, kinetic_weapon: {kinetic}, disable_blocking_seconds: {disables:?}, \
@@ -599,6 +612,18 @@ fn write_datapack(code: &mut String, registries: &Map<String, Value>) -> Result 
         writeln!(code, "{name:?},")?;
     }
     writeln!(code, "];")?;
+    let tags = object(&registries["tags/worldgen/structure"])?;
+    writeln!(
+        code,
+        "/// The tags of the structures, which are not sent to clients: name and structures."
+    )?;
+    writeln!(code, "pub const STRUCTURE_TAGS: &[(&str, &[&str])] = &[")?;
+    for name in tags.keys() {
+        let mut structures = Vec::new();
+        tagged(tags, name, &mut structures)?;
+        writeln!(code, "({name:?},&{structures:?}),")?;
+    }
+    writeln!(code, "];")?;
     writeln!(code, "/// World presets: name and JSON.")?;
     writeln!(code, "pub const WORLD_PRESETS: &[(&str, &str)] = &[")?;
     for (name, json) in object(&registries["worldgen/world_preset"])? {
@@ -653,6 +678,19 @@ fn write_datapack(code: &mut String, registries: &Map<String, Value>) -> Result 
         writeln!(code, "]),")?;
     }
     writeln!(code, "];")?;
+    Ok(())
+}
+
+/// Adds what the tag `name` holds, `#` naming another tag.
+fn tagged(tags: &Map<String, Value>, name: &str, into: &mut Vec<String>) -> Result {
+    let json: Value = serde_json::from_str(text(&tags[name])?)?;
+    for value in json["values"].as_array().ok_or("a tag without values")? {
+        let value = text(value)?;
+        match value.strip_prefix('#') {
+            Some(other) => tagged(tags, other, into)?,
+            None => into.push(value.to_owned()),
+        }
+    }
     Ok(())
 }
 
