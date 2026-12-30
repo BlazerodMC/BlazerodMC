@@ -95,12 +95,6 @@ pub(crate) fn kind_of(item: Item) -> Option<EntityType> {
     found.map(|&(kind, _)| kind)
 }
 
-/// The item which one of `kind` looks like by itself (`getDefaultItem`).
-pub(crate) fn default_item(kind: EntityType) -> Option<Item> {
-    let found = KINDS.iter().find(|(of, _)| *of == kind);
-    found.map(|&(_, item)| item)
-}
-
 impl Thrown {
     /// One of `kind` at `position`, still.
     #[must_use]

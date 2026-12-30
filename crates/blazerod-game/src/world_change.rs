@@ -12,6 +12,7 @@ use crate::block::{
     Direction, Ticked, aged_head, asks_tick, is_stalactite, tick, tick_delay, update_shape,
 };
 use crate::collision::BlockView;
+use crate::collision::Parts;
 use crate::command::BlockInput;
 use crate::fluid::{asked_by_shape, left_by};
 use crate::loaded_chunks::LoadedChunks;
@@ -124,6 +125,15 @@ impl BlockView for LoadedChunks {
         } else {
             state.sturdy_faces()
         }
+    }
+
+    fn moves_blocks(&self) -> bool {
+        self.any_moving()
+    }
+
+    fn moving_shapes(&self, pos: [i32; 3]) -> Parts {
+        let moving = self.moving(pos);
+        moving.map_or([None; 2], |moving| moving.shapes(None))
     }
 
     fn comparator_output(&self, pos: [i32; 3]) -> u8 {
@@ -475,13 +485,15 @@ impl LoadedChunks {
         if new == current {
             return;
         }
+        if new.air() {
+            self.destroy(update.pos, current);
+        }
         let random = self
             .shape_random
             .get_or_insert_with(|| LegacyRandom::new(0));
         let new = aged_head(current, new, random);
         // `updateOrDestroy`.
         let (new, flags) = if new.air() {
-            self.destroyed.push((update.pos, current));
             (left_by(current), UPDATE_ALL)
         } else {
             (new, update.flags & !UPDATE_SUPPRESS_DROPS)

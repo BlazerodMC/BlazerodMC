@@ -397,3 +397,25 @@ fn a_campfire_keeps_what_it_cooks_under_the_limit_of_the_world() {
         assert_eq!(messages > 0, told, "{item}");
     }
 }
+
+/// Powder is concrete already when water is where it goes, or beside; it stays powder on water.
+#[test]
+fn powder_placed_in_or_beside_water_is_concrete() {
+    let item = "white_concrete_powder";
+    let north = [CELL[0], CELL[1], CELL[2] - 1];
+    for (water, placed) in [
+        (CELL, Block::WHITE_CONCRETE),
+        (north, Block::WHITE_CONCRETE),
+        (ABOVE, Block::WHITE_CONCRETE),
+    ] {
+        let (mut game, id) = holding(item, &[(water, Block::WATER)]);
+        click(&mut game, id, UNDER, false);
+        assert_eq!(block_at(&game, CELL), placed, "water at {water:?}");
+    }
+    // On water, against the block beside: powder still.
+    let beside = [CELL[0] + 1, CELL[1], CELL[2]];
+    let edits = [(UNDER, Block::WATER), (beside, Block::STONE)];
+    let (mut game, id) = holding(item, &edits);
+    click_face(&mut game, id, beside, Direction::West);
+    assert_eq!(block_at(&game, CELL), Block::WHITE_CONCRETE_POWDER);
+}

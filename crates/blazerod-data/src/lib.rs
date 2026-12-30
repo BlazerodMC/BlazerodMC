@@ -371,6 +371,13 @@ impl BlockState {
         Block(read(STATE_BLOCK, self.0))
     }
 
+    /// This state a quarter turn clockwise, seen from above (`BlockState.rotate`, as
+    /// each block of vanilla has it: some, such as fire, are not turned).
+    #[must_use]
+    pub fn turned(self) -> Self {
+        Self(read(STATE_TURNED, self.0))
+    }
+
     /// Each property of the block, its stride and the rank of its value in this state.
     fn slots(self) -> impl Iterator<Item = (&'static PropertyDef, u16, u16)> {
         let info = self.block().info();
@@ -526,6 +533,8 @@ pub struct ItemDefaults {
     pub damage_on_hurt: bool,
     /// `swappable` of `equippable`.
     pub swappable: bool,
+    /// `dispense_behavior`: the list of what a dispenser does with one.
+    pub dispense: Option<&'static str>,
     /// The `equip_sound` of `equippable`.
     pub equip_sound: Option<&'static str>,
     /// The `items` of `repairable`, what repairs it at an anvil: a `#` tag or an item.

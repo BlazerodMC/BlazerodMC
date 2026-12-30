@@ -2,7 +2,8 @@
 
 use blazerod_data::{Block, BlockState, Fluid, Property, PropertyValue, properties};
 
-use super::context::{self, Context, World, has_tag, is_snow};
+use super::concrete::{self, hardened};
+use super::context::{self, Context, World, has_tag, is_snow, is_water_at};
 use super::rail;
 use super::redstone;
 use super::speleothem;
@@ -39,6 +40,16 @@ pub(super) fn state<V: BlockView>(
         "Block" | "PitcherCropBlock" => Ok(base),
         "BarrierBlock" | "HeavyCoreBlock" | "MangroveRootsBlock" | "HangingRootsBlock"
         | "SculkSensorBlock" | "SculkShriekerBlock" => watered(base),
+        // In place of water too, whatever its level.
+        "ConcretePowderBlock" => {
+            let replaced = is_water_at(context.state(pos)?);
+            let hard = if replaced {
+                Some(concrete::concrete(block)?)
+            } else {
+                hardened(context, pos, block)?
+            };
+            Ok(hard.map_or(base, Block::default_state))
+        }
         // Any full water, falling too.
         "ConduitBlock" => {
             let full = full_water(context.state(pos)?);
@@ -196,8 +207,8 @@ pub(super) fn state<V: BlockView>(
         "WallBlock" => connect::wall(context, block),
         "FenceGateBlock" => connect::fence_gate(context, block),
         "DoorBlock" => attach::door(context, block),
-        "StandingSignBlock" => signs::standing(context, block),
-        "WallSignBlock" => signs::on_wall(context, block),
+        "StandingSignBlock" | "BannerBlock" => signs::standing(context, block),
+        "WallSignBlock" | "WallBannerBlock" => signs::on_wall(context, block),
         "CeilingHangingSignBlock" => signs::ceiling(context, block),
         // It holds where this finds it (`canPlace`).
         "WallHangingSignBlock" => signs::wall_hanging(context, block),

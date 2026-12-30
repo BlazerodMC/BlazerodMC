@@ -599,13 +599,18 @@ impl LoadedChunks {
     }
 
     /// The drops of `destroyBlock`, for which the block entity is kept.
-    fn destroy(&mut self, pos: [i32; 3], state: BlockState) {
+    pub(crate) fn destroy(&mut self, pos: [i32; 3], state: BlockState) {
+        self.keep_for_drops(pos, state);
+        self.destroyed.push((pos, state));
+    }
+
+    /// What the block entity of `state`, about to be destroyed, gives to its drops.
+    pub(crate) fn keep_for_drops(&mut self, pos: [i32; 3], state: BlockState) {
         if state.block_entity()
             && let Some(entity) = self.block_entity(pos)
         {
             self.washed_entities.push((pos, entity.clone()));
         }
-        self.destroyed.push((pos, state));
     }
 
     /// `placeLiquid` of the blocks which can be waterlogged. False if the block takes no water.

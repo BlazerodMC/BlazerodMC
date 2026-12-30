@@ -6,7 +6,7 @@
 use std::ops::RangeInclusive;
 
 use blazerod_data::{Block, BlockState, Fluid, Item, SoundEvent, properties};
-use blazerod_nbt::Tag;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{Sound, SoundHolder};
 use blazerod_protocol::play::serverbound::Direction as Face;
@@ -18,6 +18,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::signs::Clicked;
 use super::{Game, Playing, SHIFT, encoded, posture, system_overlay};
 use crate::block::{self, Direction, Use};
+use crate::block_entity;
 use crate::collision::{BlockView, Bounds};
 use crate::container;
 use crate::inventory::{Inventory, OFFHAND, Slot};
@@ -384,7 +385,7 @@ impl Game {
             return false;
         };
         // A block entity keeps the components of its stack (`applyComponentsFromItemStack`): only
-        // the containers take them, placing any other would lose them.
+        // the containers and the banners take them, placing any other would lose them.
         let mut fields = None;
         if patched && placed.state.block_entity() {
             let components = match held.kind.raw.get("components") {
@@ -392,8 +393,10 @@ impl Game {
                 _ => None,
             };
             let block = placed.state.block();
-            let container = container::kind(block).and(components);
-            let taken = container.and_then(|found| container::from_components(block, found));
+            let taken = components.and_then(|found| match container::kind(block) {
+                Some(_) => container::from_components(block, found),
+                None => block_entity::from_components(block_entity::kind(block)?, found),
+            });
             let Some(taken) = taken else {
                 return false;
             };
@@ -430,6 +433,18 @@ impl Game {
         }
         if let Some(above) = placed.above {
             self.chunks.change_block(top, above, UPDATE_ALL);
+        }
+        if placed.state.block() == blazerod_data::Block::DECORATED_POT {
+            // The item's own `pot_decorations`: four bricks, which vanilla writes too.
+            let mut sherds = Compound::new();
+            for side in ["back", "left", "right", "front"] {
+                let mut brick = Compound::new();
+                brick.insert("id", Tag::String("minecraft:brick".into()));
+                sherds.insert(side, Tag::Compound(brick));
+            }
+            let mut pot = Compound::new();
+            pot.insert("sherds", Tag::Compound(sherds));
+            self.chunks.fill_container(placed.pos, pot);
         }
         // `setPlacedBy` of a repeater or a comparator.
         self.chunks.diode_placed(placed.pos);
@@ -542,6 +557,10 @@ impl Game {
     }
 }
 
+#[cfg(test)]
+mod banner_tests;
+#[cfg(test)]
+mod block_entity_tests;
 #[cfg(test)]
 mod every_block;
 #[cfg(test)]
