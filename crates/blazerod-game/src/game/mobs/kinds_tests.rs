@@ -123,7 +123,8 @@ fn a_young_monster_drops_and_gives_five_points_where_a_calf_gives_nothing() {
         mob.set_age(-24000);
         mob.hurt_by_player();
         game.kill_mob(id);
-        let orbs = game.orbs().iter().map(|orb| orb.value);
+        // Two orbs of one may have joined: one which stands for both.
+        let orbs = game.orbs().iter().map(|orb| orb.value * orb.count);
         (orbs.sum::<i32>(), game.items().is_empty())
     };
     assert_eq!(points(&MONSTER), (5, false));
