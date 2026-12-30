@@ -35,6 +35,9 @@ pub(super) struct Entities {
     pub(super) store: Store,
     pub(super) files: entity_files::Files,
     pub(super) random: LegacyRandom,
+    /// How many entities the plates have weighed.
+    #[cfg(test)]
+    pub(super) weighed: usize,
 }
 
 impl Default for Entities {
@@ -44,6 +47,8 @@ impl Default for Entities {
             store: Store::default(),
             files: entity_files::Files::default(),
             random: LegacyRandom::new(seed as i64),
+            #[cfg(test)]
+            weighed: 0,
         }
     }
 }
@@ -309,7 +314,7 @@ fn show_to_all(
 }
 
 /// Whether the entities of the chunk `x`, `z` tick.
-fn ticks(chunks: &LoadedChunks, tickets: &ChunkTickets, [x, z]: [i32; 2]) -> bool {
+pub(super) fn ticks(chunks: &LoadedChunks, tickets: &ChunkTickets, [x, z]: [i32; 2]) -> bool {
     let at = ChunkPos { x, z };
     tickets.levels(at).simulation <= ENTITY_TICKING_LEVEL && chunks.get(at).is_some()
 }

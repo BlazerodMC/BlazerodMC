@@ -38,7 +38,8 @@ const YAWS: [f32; 15] = [
 /// The states of the blocks which a hand opens or presses, in id order.
 fn states() -> impl Iterator<Item = BlockState> {
     let states = (0..BlockState::COUNT).filter_map(BlockState::from_id);
-    states.filter(|state| state.block().opening().is_some())
+    // A plate answers no hand.
+    states.filter(|state| state.block().opening().is_some_and(|o| o.plate.is_none()))
 }
 
 fn line(state: BlockState, yaw: f32, answer: &str) -> String {

@@ -1198,7 +1198,8 @@ fn block_sound(sound: &Value) -> Result<String> {
     ))
 }
 
-/// `[opens by hand, open sound, close sound]` or null, as the code of an `Option<Opening>`.
+/// `[opens by hand, open sound, close sound, ticks down?, plate?]` or null, as the code of an
+/// `Option<Opening>`: a plate says `"everything"`, `"mobs"` or the weight which fills it.
 fn opening(opening: &Value) -> Result<String> {
     if opening.is_null() {
         return Ok("None".into());
@@ -1207,8 +1208,14 @@ fn opening(opening: &Value) -> Result<String> {
         Some(ticks) => format!("Some({})", number(ticks)?),
         None => "None".into(),
     };
+    let plate = match opening.get(4) {
+        Some(Value::String(who)) if who == "mobs" => "Some(Plate::Mobs)".into(),
+        Some(Value::String(_)) => "Some(Plate::Everything)".into(),
+        Some(weight) => format!("Some(Plate::Weighted({}))", number(weight)?),
+        None => "None".into(),
+    };
     Ok(format!(
-        "Some(Opening {{ by_hand: {}, open: {}, close: {}, press_ticks: {press_ticks} }})",
+        "Some(Opening {{ by_hand: {}, open: {}, close: {}, press_ticks: {press_ticks}, plate: {plate} }})",
         opening[0],
         number(&opening[1])?,
         number(&opening[2])?,
