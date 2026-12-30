@@ -61,6 +61,7 @@ mod cow_bench;
 mod crossbow;
 mod damage;
 mod death;
+mod dispensers;
 mod drop;
 mod droppers;
 mod drops;

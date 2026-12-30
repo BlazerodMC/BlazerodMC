@@ -26,6 +26,8 @@ const GENERIC: &str = "minecraft:item.armor.equip_generic";
 /// What `equippable` says of a stack which a player can put on.
 pub(super) struct Equippable {
     pub(super) swappable: bool,
+    /// May be put on a player by a dispenser.
+    dispensable: bool,
     /// `None` for a sound given inline, which is not played.
     sound: Option<String>,
 }
@@ -37,6 +39,8 @@ pub(super) fn equippable(stack: &Stack) -> Option<Equippable> {
             let item = stack.kind.item.defaults();
             Some(Equippable {
                 swappable: item.swappable,
+                // No item which a player wears says otherwise.
+                dispensable: true,
                 sound: item.equip_sound.map(str::to_owned),
             })
         }
@@ -45,6 +49,11 @@ pub(super) fn equippable(stack: &Stack) -> Option<Equippable> {
                 .get("swappable")
                 .and_then(number)
                 .is_none_or(|v| v != 0.0),
+            dispensable: one
+                .get("dispensable")
+                .and_then(number)
+                .is_none_or(|v| v != 0.0)
+                && one.get("allowed_entities").is_none_or(names_players),
             sound: match one.get("equip_sound") {
                 None => Some(GENERIC.to_owned()),
                 set @ Some(Tag::String(_)) => name_of(set),
@@ -52,6 +61,23 @@ pub(super) fn equippable(stack: &Stack) -> Option<Equippable> {
             },
         }),
     }
+}
+
+/// Whether `allowed_entities` names the player. A tag is not looked into.
+fn names_players(allowed: &Tag) -> bool {
+    let player = |name: &Tag| name_of(Some(name)).as_deref() == Some("minecraft:player");
+    match allowed {
+        Tag::List(names) => names.iter().any(player),
+        name => player(name),
+    }
+}
+
+/// The slot of a player where a dispenser may put `stack` on.
+pub(super) fn dispensed_slot(stack: &Stack) -> Option<usize> {
+    equippable(stack).filter(|one| one.dispensable)?;
+    let equips = stack.kind.equips.as_deref();
+    let found = WORN.into_iter().find(|&(name, _)| equips == Some(name));
+    found.map(|(_, slot)| slot)
 }
 
 impl Playing {

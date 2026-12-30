@@ -41,7 +41,7 @@ impl Game {
         // What lies on the plates which tick now.
         let mut weighing = Weighing::default();
         for (at, tick) in self.chunks.due_ticks(self.time, starting, ticking) {
-            if tick.kind == Block::DROPPER {
+            if matches!(tick.kind, Block::DROPPER | Block::DISPENSER) {
                 self.chunks.has_run(&tick);
                 self.tick_dropper(tick.pos);
                 continue;

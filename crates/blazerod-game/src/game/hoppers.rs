@@ -134,7 +134,7 @@ impl Game {
         let state = self.chunks.block_state(x, y, z)?;
         let block = state.block();
         container::kind(block)?;
-        let size = self.chunks.container(pos)?.len();
+        let size = self.with_loot_drawn(pos)?.len();
         let slots: &'static [usize] = if FurnaceKind::of(block).is_some() {
             match face {
                 Direction::Up => &[0],
@@ -156,7 +156,7 @@ impl Game {
             && kind != properties::Type::Single
         {
             let other = towards.from(pos);
-            if self.other_half(state, other, towards) && self.chunks.container(other).is_some() {
+            if self.other_half(state, other, towards) && self.with_loot_drawn(other).is_some() {
                 halves = match kind {
                     properties::Type::Right => [Some(pos), Some(other)],
                     _ => [Some(other), Some(pos)],
@@ -168,6 +168,16 @@ impl Game {
             halves,
             slots,
         })
+    }
+
+    /// The slots of the container at `pos`, its loot drawn first if it has not been: whatever
+    /// looks into one makes it (`unpackLootTable`).
+    pub(super) fn with_loot_drawn(&mut self, pos @ [x, y, z]: [i32; 3]) -> Option<&[Slot]> {
+        // One which is held has its items.
+        if self.chunks.container(pos).is_none() {
+            self.unpack_loot(BlockPos { x, y, z }, None);
+        }
+        self.chunks.container(pos)
     }
 
     /// Whether the chest at `other`, `towards` from the half `state`, is its other half.
