@@ -978,6 +978,7 @@ fn a_wreck_vanilla_cannot_have_made_is_not_read() {
         ("TPZ:-48", "TPZ:-32"),
         ("TPY:90", "TPY:5000"),
         ("TPY:90", "TPY:-5000"),
+        ("TPY:90", "TPY:2147483647"),
         ("shipwreck/", "igloo/"),
         ("Rot:\"", "Rot:\"X"),
     ] {
