@@ -579,3 +579,14 @@ fn five_thousand_cows_about_a_player() {
         took[1199]
     );
 }
+
+/// Creatures weigh the light as it is at this hour.
+#[test]
+fn a_creature_is_told_how_dark_the_sky_is() {
+    let (mut game, _, cows) = herd(1);
+    game.set_day_time(18_000);
+    game.tick();
+    let dark = game.mobs().get(cows[0]).unwrap().darken;
+    assert_eq!(dark, game.sky_darken());
+    assert!(dark > 0);
+}
