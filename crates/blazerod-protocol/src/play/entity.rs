@@ -282,6 +282,10 @@ pub enum EntityValue<'a> {
     CowVariant(i32),
     /// The ID of an entry of the `cow_sound_variant` registry.
     CowSoundVariant(i32),
+    /// The ID of an entry of the `pig_variant` registry.
+    PigVariant(i32),
+    /// The ID of an entry of the `pig_sound_variant` registry.
+    PigSoundVariant(i32),
 }
 
 impl Encode for EntityValue<'_> {
@@ -302,6 +306,8 @@ impl Encode for EntityValue<'_> {
             Self::HumanoidArm(_) => 42,
             Self::CowVariant(_) => 23,
             Self::CowSoundVariant(_) => 24,
+            Self::PigVariant(_) => 28,
+            Self::PigSoundVariant(_) => 29,
         };
         VarInt(serializer).encode(out)?;
         match self {
@@ -318,7 +324,10 @@ impl Encode for EntityValue<'_> {
             }
             Self::Pose(value) => value.encode(out),
             Self::HumanoidArm(value) => value.encode(out),
-            Self::CowVariant(id) | Self::CowSoundVariant(id) => VarInt(*id).encode(out),
+            Self::CowVariant(id)
+            | Self::CowSoundVariant(id)
+            | Self::PigVariant(id)
+            | Self::PigSoundVariant(id) => VarInt(*id).encode(out),
             Self::Particle(particle) => particle.encode(out),
             Self::Particles(particles) => {
                 write_length(out, particles.len(), 128)?;
@@ -348,6 +357,8 @@ impl<'a> Decode<'a> for EntityValue<'a> {
             20 => Self::Pose(Decode::decode(reader)?),
             23 => Self::CowVariant(reader.var_int()?),
             24 => Self::CowSoundVariant(reader.var_int()?),
+            28 => Self::PigVariant(reader.var_int()?),
+            29 => Self::PigSoundVariant(reader.var_int()?),
             42 => Self::HumanoidArm(Decode::decode(reader)?),
             id => return Err(Error::UnknownVariant(id)),
         })
