@@ -4,7 +4,8 @@ use blazerod_data::Item;
 
 use super::tests::{only, ready, received, run};
 use crate::game::{Game, Input};
-use crate::mob::{Mob, PIG};
+use crate::mob::goals::Goal;
+use crate::mob::{Mob, PIG, Species};
 
 fn pig_before(data: &str) -> (Game, i32) {
     let (mut game, player) = ready();
@@ -104,13 +105,18 @@ fn a_pig_eats_its_own_food_and_follows_a_carrot_on_a_stick() {
         .unwrap();
         assert_eq!(only(&game).love, love, "{item:?}");
 
-        // Six blocks off, with a mind of its own.
+        // Six blocks off, one with no mind but for what tempts it: it walks for that alone.
+        static TEMPTED: Species = Species {
+            goals: &[(4, Goal::Tempt(1.2))],
+            ..PIG
+        };
         let [x, y, z] = game.players[&player].player.position;
         run(&mut game, "kill @e[type=pig]");
         for _ in 0..30 {
             game.tick();
         }
-        run(&mut game, &format!("summon pig {x} {y} {}", z + 6.0));
+        let pig = game.new_mob(&TEMPTED, [x, y, z + 6.0]);
+        game.add_entity(pig);
         for _ in 0..80 {
             game.tick();
         }
@@ -123,7 +129,6 @@ fn a_pig_eats_its_own_food_and_follows_a_carrot_on_a_stick() {
 /// The numbers of `Pig`: its size, its attributes, its goals with their priorities.
 #[test]
 fn a_pig_is_made_as_vanillas() {
-    use crate::mob::goals::Goal;
     assert_eq!(PIG.size, [[0.9, 0.9, 0.765], [0.45, 0.45, 0.40625]]);
     assert_eq!(
         [PIG.max_health, PIG.speed, PIG.follow_range],
@@ -212,6 +217,11 @@ fn a_fed_pig_is_heard_to_eat() {
         if let Some(heard) = heard {
             let id = heard.id().to_string();
             assert!(sounds[0].contains(&id), "{data}: {id} {sounds:?}");
+            let written = sounds[0].split("pitch: ").nth(1).unwrap();
+            let end = written.find([',', ' ']).unwrap();
+            let pitch: f32 = written[..end].parse().unwrap();
+            let base = if data.contains("Age") { 1.5 } else { 1.0 };
+            assert!((pitch - base).abs() <= 0.2, "{data}: {pitch}");
         }
     }
     let voices = [
