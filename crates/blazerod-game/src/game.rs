@@ -43,6 +43,7 @@ mod arrows;
 mod beds;
 mod block_events;
 mod blocks;
+mod bolts;
 mod bone_meal;
 pub(crate) mod border;
 mod breaking;

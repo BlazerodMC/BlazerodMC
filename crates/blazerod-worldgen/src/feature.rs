@@ -30,6 +30,7 @@ mod placement;
 mod plant;
 mod predicate;
 mod roots;
+mod sculk;
 mod select;
 mod shape;
 pub(crate) use predicate::tag;
@@ -180,6 +181,7 @@ pub enum Kind {
     LargeSpeleothem(Box<large_speleothem::LargeSpeleothem>),
     UnderwaterMagma(magma::Magma),
     Multiface(Box<multiface::Multiface>),
+    SculkPatch(Box<sculk::SculkPatch>),
     Selector(select::Selector),
     BlockPile(Box<pile::BlockPile>),
     /// A kind of vanilla which is not written: nothing.
@@ -224,6 +226,7 @@ impl Kind {
             Self::LargeSpeleothem(cones) => cones.place(region, random, origin),
             Self::UnderwaterMagma(magma) => magma.place(region, random, origin),
             Self::Multiface(growth) => growth.place(region, random, origin),
+            Self::SculkPatch(patch) => patch.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
             Self::BlockPile(pile) => pile.place(region, random, origin),
             Self::Unwritten(_) => false,
@@ -269,6 +272,7 @@ impl Kind {
             Self::LargeSpeleothem(cones) => cones.cost(),
             Self::UnderwaterMagma(magma) => magma.cost(),
             Self::Multiface(_) => multiface::COST,
+            Self::SculkPatch(patch) => patch.cost(),
             Self::Selector(selector) => selector.cost(),
             Self::BlockPile(pile) => pile.cost(),
             Self::NoOp | Self::Unwritten(_) => 0,
@@ -358,6 +362,9 @@ impl Kind {
             "minecraft:underwater_magma" => Self::UnderwaterMagma(magma::Magma::from_json(json)?),
             "minecraft:multiface_growth" => {
                 Self::Multiface(Box::new(multiface::Multiface::from_json(json)?))
+            }
+            "minecraft:sculk_patch" => {
+                Self::SculkPatch(Box::new(sculk::SculkPatch::from_json(json)?))
             }
             "minecraft:speleothem" => {
                 Self::Speleothem(Box::new(speleothem::Single::from_json(json)?))
