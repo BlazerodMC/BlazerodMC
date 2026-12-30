@@ -190,7 +190,8 @@ pub struct BlockSound {
     pub pitch: f32,
 }
 
-/// What a hand does to a door, a trapdoor, a fence gate, a lever or a button.
+/// What a hand does to a door, a trapdoor, a fence gate, a lever or a button, and what presses
+/// a pressure plate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Opening {
     /// `BlockSetType.canOpenByHand`: false for iron.
@@ -198,8 +199,20 @@ pub struct Opening {
     /// Ids in the `minecraft:sound_event` registry.
     pub open: i32,
     pub close: i32,
-    /// The game ticks a button stays down.
+    /// The game ticks a button or a plate stays down.
     pub press_ticks: Option<u8>,
+    /// For a pressure plate only.
+    pub plate: Option<Plate>,
+}
+
+/// What presses a pressure plate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Plate {
+    Everything,
+    /// Living things only.
+    Mobs,
+    /// Stronger the more there is, up to this many entities.
+    Weighted(u8),
 }
 
 /// What a block item places.
