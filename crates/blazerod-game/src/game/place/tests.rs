@@ -5,7 +5,7 @@ use blazerod_protocol::play::entity::Hand;
 use blazerod_protocol::play::serverbound::Direction;
 
 use super::*;
-use crate::game::movement::tests::{FLOOR, arrive, packets, world};
+use crate::game::movement::tests::{FLOOR, arrive, packets, world, world_of};
 use crate::game::{Input, Out};
 use crate::inventory::{Inventory, Stack};
 use crate::world_change::UPDATE_KNOWN_SHAPE;
@@ -1460,4 +1460,81 @@ fn a_player_who_powers_a_door_hears_it_open() {
     // The sound of the placed block is for the others only: this one is the door's.
     let heard = told(&mut game, id);
     assert_eq!(heard.iter().filter(|&&what| what == "sound").count(), 1);
+}
+
+#[test]
+fn a_repeater_placed_against_its_input_follows_a_tick_later() {
+    let north = [2, Y, -1];
+    let (mut game, id) = builder(
+        GameType::Survival,
+        "minecraft:repeater",
+        &[(UNDER, Block::STONE), (north, Block::REDSTONE_BLOCK)],
+    );
+    let powered = |game: &Game| {
+        let [x, y, z] = CELL;
+        let state = game.chunks.block_state(x, y, z).unwrap();
+        state.get(properties::POWERED)
+    };
+    click(&mut game, id, UNDER, false);
+    assert_eq!(powered(&game), Some(false));
+    game.tick();
+    assert_eq!(powered(&game), Some(true));
+}
+
+#[test]
+fn a_repeater_looks_where_the_player_who_places_it_looks_back_from() {
+    for (yaw, facing) in [
+        (0.0, properties::Facing::North),
+        (90.0, properties::Facing::East),
+        (180.0, properties::Facing::South),
+        (-90.0, properties::Facing::West),
+    ] {
+        let edits = [(UNDER, Block::STONE)];
+        let (mut game, id) = builder(GameType::Survival, "minecraft:repeater", &edits);
+        game.players.get_mut(&id).unwrap().player.yaw = yaw;
+        click(&mut game, id, UNDER, false);
+        let [x, y, z] = CELL;
+        let state = game.chunks.block_state(x, y, z).unwrap();
+        assert_eq!(state.get(properties::FACING), Some(facing), "{yaw}");
+    }
+}
+
+#[test]
+fn a_repeater_placed_beside_a_powered_one_is_locked_at_once() {
+    let [x, y, z] = CELL;
+    let side = Block::REPEATER.default_state();
+    let side = side.with_property("facing", "west").unwrap();
+    let side = side.with_property("powered", "true").unwrap();
+    let stone = Block::STONE.default_state();
+    let edits = [
+        (UNDER, stone),
+        ([x - 1, y - 1, z], stone),
+        ([x - 1, y, z], side),
+    ];
+    let (mut game, id) = world_of(GameType::Survival, &edits);
+    give(&mut game, id, 0, "minecraft:repeater", 3, Vec::new());
+    click(&mut game, id, UNDER, false);
+    let state = game.chunks.block_state(x, y, z).unwrap();
+    assert_eq!(state.get(properties::LOCKED), Some(true));
+}
+
+#[test]
+fn a_repeater_is_not_placed_on_half_a_block() {
+    let edits = [(UNDER, Block::OAK_SLAB)];
+    let (mut game, id) = builder(GameType::Survival, "minecraft:repeater", &edits);
+    click(&mut game, id, UNDER, false);
+    assert_eq!(block_at(&game, CELL), Block::AIR);
+    assert_eq!(held(&game, id, 0), 3);
+}
+
+#[test]
+fn only_one_who_may_build_turns_the_delay_of_a_repeater() {
+    for (mode, delay) in [(GameType::Survival, 2), (GameType::Adventure, 1)] {
+        let edits = [(UNDER, Block::STONE), (CELL, Block::REPEATER)];
+        let (mut game, id) = world(mode, &edits);
+        click_face(&mut game, id, CELL, Direction::Up);
+        let [x, y, z] = CELL;
+        let state = game.chunks.block_state(x, y, z).unwrap();
+        assert_eq!(state.get(properties::DELAY), Some(delay), "{mode:?}");
+    }
 }

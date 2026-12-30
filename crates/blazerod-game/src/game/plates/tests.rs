@@ -283,3 +283,21 @@ fn each_entity_near_the_plates_is_weighed_once_and_those_far_off_never() {
     game.press_plates();
     assert_eq!(game.entities.weighed, 5);
 }
+
+#[test]
+fn an_item_filed_in_the_next_chunk_still_weighs() {
+    let (mut game, _) = plate(Block::OAK_PRESSURE_PLATE);
+    let at = [15, Y, 15];
+    let plate = Block::OAK_PRESSURE_PLATE.default_state();
+    game.chunks.change_block(at, plate, UPDATE_ALL);
+    let sword = Item::from_name("minecraft:iron_sword").expect("item");
+    let stack = Stack::new(sword, 1, Compound::new());
+    let mut item = game.new_item([16.05, FLOOR, 16.05], stack);
+    item.velocity = [0.0; 3];
+    game.add_item(item);
+    game.press_plates();
+    assert_eq!(
+        crate::block::redstone::plate_signal(state(&game, at)),
+        Some(15)
+    );
+}

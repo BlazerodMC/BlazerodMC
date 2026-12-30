@@ -156,3 +156,13 @@ fn a_book_enchanted_is_one_book() {
         assert_eq!(filled.join(" "), expected, "{count} {seed}");
     }
 }
+
+/// What a shipwreck's chests can be filled with today: the tables of its supplies and of
+/// its map ask for functions which are not written, so their chests keep them unrolled.
+#[test]
+fn of_the_tables_of_a_shipwreck_the_treasure_one_rolls() {
+    let tables = LootTables::vanilla();
+    assert!(tables.get("minecraft:chests/shipwreck_treasure").is_ok());
+    assert!(tables.get("minecraft:chests/shipwreck_supply").is_err());
+    assert!(tables.get("minecraft:chests/shipwreck_map").is_err());
+}
