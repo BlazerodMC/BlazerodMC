@@ -2,7 +2,7 @@
 //! (`ChunkGenerator.createStructures`, `Structure.generate`).
 
 use super::{
-    Attempt, Chosen, Piece, StructureState, StructureType,
+    Attempt, Chosen, Piece, StructureState, StructureType, mineshaft,
     piece::{Placing, desert_pyramid},
 };
 use crate::{
@@ -67,9 +67,21 @@ impl Terrain {
         source: &BiomeSource,
         chunk: [i32; 2],
     ) -> Vec<Start> {
+        self.structure_starts_of(state, source, chunk, |_| true)
+    }
+
+    /// Those of them whose set, by its index, is `wanted`.
+    #[must_use]
+    pub fn structure_starts_of(
+        &self,
+        state: &StructureState,
+        source: &BiomeSource,
+        chunk: [i32; 2],
+        wanted: impl Fn(usize) -> bool,
+    ) -> Vec<Start> {
         let mut biomes = None;
         let mut starts = Vec::new();
-        for set in state.starting_sets(chunk) {
+        for set in state.starting_sets(chunk).filter(|&set| wanted(set)) {
             let set = &state.structures().sets[set];
             let chosen = set.choose(state.seed(), chunk, |index| {
                 let structure = &state.structures().structures[index];
@@ -101,9 +113,22 @@ impl Terrain {
         biomes: &NoiseBiomes,
     ) -> Attempt<Vec<Piece>> {
         let valid = |biome| structure.biomes.binary_search(&biome).is_ok();
+        let (min_y, height) = self.height_range();
+        // The pieces give the height at which the biome is asked for, under the first
+        // column of the chunk.
+        if structure.kind == StructureType::Mineshaft {
+            let surface = |x, z| self.base_height(x, z);
+            let dark: Option<&dyn Fn(i32, i32) -> i32> = structure.mesa.then_some(&surface);
+            let pieces = mineshaft(seed, chunk, self.sea_level(), min_y, dark);
+            let y = pieces.first().map_or(0, |room| room.bounds.min[1]);
+            return if valid(biomes.get(2, y >> 2, 0)) {
+                Attempt::Start(pieces)
+            } else {
+                Attempt::Cannot
+            };
+        }
         // Cheaper than the height: whether any biome of the column of the middle will do.
         // The quart of the middle of a chunk is its third one.
-        let (min_y, height) = self.height_range();
         let mut column = (min_y - 1) >> 2..=(min_y + height as i32 - 1) >> 2;
         if !column.any(|y| valid(biomes.get(2, y, 2))) {
             return Attempt::Cannot;
