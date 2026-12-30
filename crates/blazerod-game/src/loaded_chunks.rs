@@ -963,8 +963,6 @@ impl LoadedChunks {
         );
     }
 
-    /// Writes `held` on the sign at `pos`: the chunk is to be saved, and those who see it
-    /// are told at the end of the tick (`sendBlockUpdated`).
     /// Changes the block entity of the spawner at `pos`, and has the players told.
     pub(crate) fn write_spawner(
         &mut self,
@@ -1001,6 +999,8 @@ impl LoadedChunks {
         true
     }
 
+    /// Writes `held` on the sign at `pos`: the chunk is to be saved, and those who see it
+    /// are told at the end of the tick (`sendBlockUpdated`).
     pub(crate) fn write_sign(&mut self, pos @ [x, y, z]: [i32; 3], held: &Sign) {
         let at = ChunkPos {
             x: x >> 4,

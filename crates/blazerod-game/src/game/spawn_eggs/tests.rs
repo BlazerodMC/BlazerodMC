@@ -507,18 +507,23 @@ fn peaceful_keeps_monsters_out_of_spawners() {
 fn dispensed(towards: &str, kind: &str, difficulty: Difficulty) -> (Game, i32) {
     let (mut game, id) = world(GameType::Creative, &[]);
     game.rules.difficulty = difficulty;
-    set(&mut game, AT, state(Block::DISPENSER, "facing", towards));
+    game.take_out(id);
+    fire(&mut game, towards, kind);
+    (game, id)
+}
+
+/// The dispenser at `AT`, its eggs and its signal.
+fn fire(game: &mut Game, towards: &str, kind: &str) {
+    set(game, AT, state(Block::DISPENSER, "facing", towards));
     let item = Item::from_name(&format!("minecraft:{kind}_spawn_egg")).unwrap();
     let mut slots = game.chunks.container(AT).expect("container").to_vec();
     slots[0] = Slot::Stack(crate::inventory::Stack::plain(item, 3));
     game.chunks.set_container(AT, &slots);
     let power = [AT[0], AT[1], AT[2] + 1];
-    set(&mut game, power, Block::REDSTONE_BLOCK.default_state());
-    game.take_out(id);
+    set(game, power, Block::REDSTONE_BLOCK.default_state());
     for _ in 0..4 {
         game.tick();
     }
-    (game, id)
 }
 
 const AT: [i32; 3] = [4, Y + 2, 4];
@@ -592,4 +597,67 @@ fn an_egg_in_the_off_hand_is_the_one_used() {
     };
     game.input(id, input).unwrap();
     assert_eq!((mobs(&game).len(), count(&game, id, 40)), (1, 2));
+}
+
+#[test]
+fn water_is_left_alone_by_who_may_not_touch_it() {
+    let under = [0, Y - 1, 0];
+    let tried = |change: &dyn Fn(&mut Game, i32)| {
+        let (mut game, id) = player_with("cow", &[(under, Block::WATER)]);
+        change(&mut game, id);
+        let used = Input::UseItem {
+            offhand: false,
+            sequence: 1,
+            rotation: [0.0, 90.0],
+        };
+        game.input(id, used).unwrap();
+        (mobs(&game).len(), count(&game, id, 0))
+    };
+    let spectator = |game: &mut Game, id| {
+        let playing = game.players.get_mut(&id).unwrap();
+        playing.player.game_mode = GameType::Spectator;
+    };
+    assert_eq!(tried(&spectator), (0, 3));
+    // Around the spawn, where only operators build once there is one.
+    let protected = |game: &mut Game, _| {
+        game.rules.spawn_protection = 16;
+        game.commands.operators.insert(99, 4);
+    };
+    assert_eq!(tried(&protected), (0, 3));
+    let outside = |game: &mut Game, _| {
+        game.run_console("worldborder center 100 100", true);
+        game.run_console("worldborder set 10", true);
+    };
+    assert_eq!(tried(&outside), (0, 3));
+    assert_eq!(tried(&|_, _| {}), (1, 2));
+}
+
+#[test]
+fn the_look_of_the_egg_is_that_of_the_creature() {
+    for look in ["warm", "cold"] {
+        let (mut game, id) = world(GameType::Survival, &[]);
+        let with = format!(r#"{{"minecraft:cow/variant":"minecraft:{look}"}}"#);
+        hold(&mut game, id, "minecraft:cow_spawn_egg", &with);
+        click(&mut game, id, UNDER);
+        let name = format!("minecraft:{look}");
+        let saved = one(&game).save();
+        assert_eq!(
+            saved.get("variant"),
+            Some(&Tag::String(name.as_str().into()))
+        );
+    }
+}
+
+#[test]
+fn a_dispenser_lets_one_down_onto_what_is_in_front_but_not_upwards() {
+    let bottom = state(Block::STONE_SLAB, "type", "bottom");
+    // Sideways onto the slab; upwards it stays at the foot of the cell.
+    for (towards, front, expected) in [
+        ("east", [AT[0] + 1, AT[1], AT[2]], [5.5, -57.5, 4.5]),
+        ("up", [AT[0], AT[1] + 1, AT[2]], [4.5, -57.0, 4.5]),
+    ] {
+        let (mut game, _) = world_of(GameType::Creative, &[(front, bottom)]);
+        fire(&mut game, towards, "cow");
+        assert_eq!(one(&game).position, expected, "{towards}");
+    }
 }
