@@ -489,7 +489,7 @@ impl LoadedChunks {
         }
     }
 
-    /// Adds `fields` to the entry of the container at `pos`.
+    /// Adds `fields` to the entry of the block entity at `pos`.
     pub(crate) fn fill_container(&mut self, pos: [i32; 3], fields: Compound) {
         let [x, y, z] = pos;
         let chunk = chunk_of(pos);
