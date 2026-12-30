@@ -36,7 +36,10 @@ fn seen(game: &mut Game, id: i32) -> Vec<String> {
                 "copper_chest.open",
             ]
             .into_iter()
-            .find(|name| sound(&format!("minecraft:block.{name}")) == Some(packet.sound.0 - 1))?;
+            .find(|name| {
+                sound(&format!("minecraft:block.{name}"))
+                    == Some(packet.sound.registered().unwrap())
+            })?;
             let [x, y, z] = [packet.x, packet.y, packet.z];
             Some(format!(
                 "{name} {} {} {}",

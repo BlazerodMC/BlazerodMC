@@ -78,6 +78,8 @@ pub enum ArgumentType {
     /// `ResourceArgument` of the world clocks and of the timelines.
     Clock,
     Timeline,
+    /// `IdentifierArgument` of a sound, which the client suggests.
+    Sound,
     /// `IdentifierArgument` of a time marker.
     TimeMarker,
     /// `RangeArgument.intRange`: `1..6`, `..6`, `6..` or `6`.
@@ -338,7 +340,7 @@ impl ArgumentType {
             Self::Component => Value::Component(Box::new(component(reader)?)),
             Self::Enchantment => Value::Enchantment(resource(reader, &ENCHANTMENT.registry)?),
             Self::Timeline => Value::Timeline(resource(reader, &TIMELINE.registry)?),
-            Self::TimeMarker | Self::Sequence => {
+            Self::Sound | Self::TimeMarker | Self::Sequence => {
                 Value::String(item::identifier(reader)?.as_str().to_owned())
             }
             Self::IntRange => int_range(reader)?,
@@ -410,7 +412,7 @@ impl ArgumentType {
             Self::Component => Argument::Plain(CommandArgumentType::COMPONENT),
             Self::Enchantment => Argument::Resource(registry_name(&ENCHANTMENT.registry)),
             Self::Timeline => Argument::Resource(registry_name(&TIMELINE.registry)),
-            Self::TimeMarker | Self::Sequence => {
+            Self::Sound | Self::TimeMarker | Self::Sequence => {
                 Argument::Plain(CommandArgumentType::RESOURCE_LOCATION)
             }
             Self::IntRange => Argument::Plain(CommandArgumentType::INT_RANGE),
