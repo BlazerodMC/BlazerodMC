@@ -10,7 +10,7 @@ use crate::block::{cases, used};
 use crate::collision::BlockView;
 use crate::fluid::tests::{chunks_to, put};
 use crate::loaded_chunks::LoadedChunks;
-use crate::world_change::UPDATE_ALL;
+use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS};
 
 /// A world in which redstone runs, one game tick at a time.
 struct Circuit {
@@ -619,6 +619,10 @@ fn a_door_is_not_closed_under_a_source_whose_signal_is_not_known() {
         (Block::TRAPPED_CHEST.default_state(), true),
         // A plate nothing stands on gives nothing: the door closes.
         (Block::STONE_PRESSURE_PLATE.default_state(), false),
+        // Nor does a detector of power 0, or a jukebox without a record.
+        (Block::DAYLIGHT_DETECTOR.default_state(), false),
+        (Block::JUKEBOX.default_state(), false),
+        (state(Block::JUKEBOX, &[("has_record", "true")]), true),
     ] {
         let mut cells = door_at(Block::OAK_DOOR, 1).to_vec();
         let open = [("open", "true"), ("powered", "true"), ("half", "lower")];
@@ -628,4 +632,26 @@ fn a_door_is_not_closed_under_a_source_whose_signal_is_not_known() {
         circuit.chunks.update_neighbors([0, 64, 0], Block::STONE);
         assert_eq!(opened(&circuit, [1, 64, 0]), (left, left), "{source:?}");
     }
+}
+
+#[test]
+fn a_write_which_left_the_neighbours_to_do_tells_them_the_block_which_is_there_now() {
+    let (pos, door) = ([1, 64, 0], [2, 64, 0]);
+    let oak = door_at(Block::OAK_DOOR, 2);
+    let redstone = Block::REDSTONE_BLOCK.default_state();
+    // A door gives way to a source: the door beside hears it, and opens.
+    let mut cells = door_at(Block::OAK_DOOR, 1).to_vec();
+    cells.extend(oak);
+    let mut circuit = Circuit::new(&cells);
+    let old = circuit.state(pos);
+    circuit.chunks.change_block(pos, redstone, UPDATE_CLIENTS);
+    circuit.chunks.update_neighbors_on_set(pos, old);
+    assert_eq!(opened(&circuit, door), (true, true));
+    // A source gives way to a door: the door it powered does not listen.
+    let mut circuit = Circuit::new(&oak);
+    circuit.set(pos, redstone);
+    let new = state(Block::OAK_DOOR, &[("half", "lower")]);
+    circuit.chunks.change_block(pos, new, UPDATE_CLIENTS);
+    circuit.chunks.update_neighbors_on_set(pos, redstone);
+    assert_eq!(opened(&circuit, door), (true, true));
 }

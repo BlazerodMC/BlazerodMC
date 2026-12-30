@@ -28,15 +28,15 @@ impl LoadedChunks {
         let halves = [Some(pos), other_half];
         let mut halves = halves.into_iter().flatten();
         let powered = halves.clone().any(|half| has_neighbor_signal(self, half));
-        // Left as it is rather than closed under a source which may be powering it.
-        if !powered && halves.any(|half| unknown_reaches(self, half)) {
-            return;
-        }
         let (Some(was), Some(open)) = (state.get(properties::POWERED), state.get(properties::OPEN))
         else {
             return;
         };
         if was == powered {
+            return;
+        }
+        // Left as it is rather than closed under a source which may be powering it.
+        if !powered && halves.any(|half| unknown_reaches(self, half)) {
             return;
         }
         let next = state.set(properties::POWERED, powered);
@@ -45,15 +45,10 @@ impl LoadedChunks {
         };
         let sound = state.block().opening();
         let sound = sound.map(|opening| if powered { opening.open } else { opening.close });
-        // A gate writes before it sounds, the others after.
-        let first = class != "FenceGateBlock";
-        if open != powered && first {
+        if open != powered {
             self.sounds.extend(sound.map(|sound| (pos, sound)));
         }
         self.change_block(pos, next, UPDATE_CLIENTS);
-        if open != powered && !first {
-            self.sounds.extend(sound.map(|sound| (pos, sound)));
-        }
         if class == "TrapDoorBlock" && next.get(properties::WATERLOGGED) == Some(true) {
             let delay = self.fluid_rules.tick_delay(Fluid::WATER);
             self.schedule_fluid_tick(pos, Fluid::WATER, delay);
