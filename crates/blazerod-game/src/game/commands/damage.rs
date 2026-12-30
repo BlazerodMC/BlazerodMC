@@ -141,6 +141,7 @@ impl Game {
         let other = cause.filter(|_| attacker.is_none());
         let placed = Placed {
             at,
+            no_projectile: true,
             creature: other.is_some_and(|id| self.mobs().get(id).is_some()),
             cause: other.and_then(|id| Some((id, self.entity_name(id)?))),
         };

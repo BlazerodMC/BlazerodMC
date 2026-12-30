@@ -317,6 +317,8 @@ pub(super) struct Placed {
     pub(super) cause: Option<(i32, Text)>,
     /// It is a living one.
     pub(super) creature: bool,
+    /// The direct entity is no projectile, for what its loot asks.
+    pub(super) no_projectile: bool,
 }
 
 /// What a hit came through, as an arrow: the direct entity of the damage source.

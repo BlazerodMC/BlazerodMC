@@ -268,3 +268,67 @@ fn level_2_is_needed_and_the_other_operators_are_told() {
     });
     assert_eq!(chats.count(), 1);
 }
+
+#[test]
+fn a_place_beyond_any_number_leaves_every_velocity_finite() {
+    let (mut game, id) = survivor();
+    let target = cow(&mut game, "3 -60 3");
+    let far = format!("1{}", "0".repeat(400));
+    for victim in ["p1", "@e[type=cow,limit=1]"] {
+        let line = format!("damage {victim} 1 mob_attack at {far} -60 0.5");
+        assert_eq!(run(&mut game, &line).len(), 1);
+    }
+    game.tick();
+    let player = game.players[&id].body.velocity;
+    let creature = game.mobs().get(target).unwrap().velocity;
+    for velocity in [player, creature] {
+        assert!(velocity.iter().all(|v| v.is_finite()), "{velocity:?}");
+    }
+}
+
+#[test]
+fn peaceful_spares_from_a_creature() {
+    let (mut game, id) = survivor();
+    game.rules.difficulty = Difficulty::Peaceful;
+    cow(&mut game, "3 -60 3");
+    let line = "damage p1 4 mob_attack by @e[type=cow,limit=1]";
+    let refused = said("commands.damage.invulnerable", &[]);
+    assert_eq!(run(&mut game, line), refused);
+    assert_eq!(health(&game, id), 20.0);
+}
+
+#[test]
+fn a_relative_place_is_counted_from_the_source() {
+    let (mut game, id) = survivor();
+    game.rules.spawn.pos = [7, -60, -9];
+    let spawn = game.rules.spawn.pos.map(f64::from);
+    run(&mut game, "damage p1 1 generic at ~3 ~ ~");
+    let told = events(&mut game, id)[0].source_position.expect("a place");
+    let wanted = [spawn[0] + 3.0, spawn[1], spawn[2]];
+    assert_eq!([told.x, told.y, told.z], wanted);
+}
+
+#[test]
+fn a_death_names_a_cause_which_is_not_the_direct_entity() {
+    let (mut game, id) = survivor();
+    cow(&mut game, "3 -60 3");
+    arrive(&mut game, GameType::Survival, 2);
+    game.tick();
+    game.take_out(id);
+    run(
+        &mut game,
+        "damage p1 40 mob_attack by p2 from @e[type=cow,limit=1]",
+    );
+    game.tick();
+    let outs = game.take_out(id);
+    let killed = outs.iter().find_map(|out| match out {
+        Out::Packet(bytes) => match Packet::decode(bytes) {
+            Ok(Packet::PlayerCombatKill(kill)) => Some(kill.message.0),
+            _ => None,
+        },
+        _ => None,
+    });
+    let message = killed.expect("a death");
+    let message = String::from_utf8_lossy(message);
+    assert!(message.contains("entity.minecraft.cow"), "{message}");
+}

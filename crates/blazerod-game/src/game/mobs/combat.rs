@@ -122,7 +122,8 @@ impl Game {
             }
         }
         if dead {
-            self.die_mob(id, by.map(|by| by.0), direct.is_some());
+            let through_projectile = direct.is_some() && !placed.no_projectile;
+            self.die_mob(id, by.map(|by| by.0), through_projectile);
         }
         true
     }
