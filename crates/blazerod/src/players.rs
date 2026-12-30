@@ -1060,12 +1060,12 @@ impl Players {
             }
         }
         // Who arrives from now on begins where `setworldspawn` said.
-        self.game.world_spawn().clone_into(
-            &mut self
+        if let Some(spawn) = self.game.take_world_spawn() {
+            *self
                 .arrival_spawn
                 .lock()
-                .unwrap_or_else(PoisonError::into_inner),
-        );
+                .unwrap_or_else(PoisonError::into_inner) = spawn;
+        }
         let asked = self.game.take_saves_asked();
         if asked.is_empty() {
             return;

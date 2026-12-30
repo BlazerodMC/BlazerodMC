@@ -368,6 +368,18 @@ impl LoadedChunks {
         }
     }
 
+    /// Puts back an entry read elsewhere at the block which has just been written at `pos`,
+    /// ticked from now on if it is one which works by itself.
+    pub(crate) fn restore_block_entity(&mut self, pos @ [x, y, z]: [i32; 3], entity: Compound) {
+        self.replace_container(pos, entity);
+        let block = self
+            .get(chunk_of(pos))
+            .map(|loaded| loaded.chunk.block(x, y, z).block());
+        if block.is_some_and(container::ticks) {
+            self.hold(pos);
+        }
+    }
+
     /// Adds `fields` to the entry of the container at `pos`.
     pub(crate) fn fill_container(&mut self, pos: [i32; 3], fields: Compound) {
         let [x, y, z] = pos;

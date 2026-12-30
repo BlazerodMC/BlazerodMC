@@ -67,6 +67,8 @@ pub enum ArgumentType {
     Compound,
     /// `EntityAnchorArgument`: `eyes` or `feet`.
     Anchor,
+    /// `DimensionArgument`: an identifier, checked by the command.
+    Dimension,
     /// `ResourceArgument` of the world clocks and of the timelines.
     Clock,
     Timeline,
@@ -135,6 +137,7 @@ pub enum Value {
     Compound(Box<Compound>),
     /// Whether the anchor is the eyes.
     Anchor(bool),
+    Dimension(String),
     /// The bounds of a range, a missing one being open. At least one is there.
     IntRange(Option<i32>, Option<i32>),
     /// The ranks of a world clock and of a timeline in their registries.
@@ -320,6 +323,7 @@ impl ArgumentType {
             Self::EntityType => Value::EntityType(entity_type(reader)?),
             Self::Compound => Value::Compound(Box::new(compound(reader)?)),
             Self::Anchor => anchor(reader)?,
+            Self::Dimension => Value::Dimension(item::identifier(reader)?.as_str().to_owned()),
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
             Self::Timeline => Value::Timeline(resource(reader, &TIMELINE.registry)?),
@@ -390,6 +394,7 @@ impl ArgumentType {
             ),
             Self::Compound => Argument::Plain(CommandArgumentType::NBT_COMPOUND_TAG),
             Self::Anchor => Argument::Plain(CommandArgumentType::ENTITY_ANCHOR),
+            Self::Dimension => Argument::Plain(CommandArgumentType::DIMENSION),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Timeline => Argument::Resource(registry_name(&TIMELINE.registry)),
             Self::TimeMarker | Self::Sequence => {

@@ -83,6 +83,7 @@ fn value(value: &Value) -> String {
         Value::Rotation(v) => format!("o{v:?}"),
         Value::Vec3(v) => format!("p{v:?}"),
         Value::Anchor(v) => format!("a{v}"),
+        Value::Dimension(v) => format!("w{v}"),
         Value::Biomes { asked, .. } => format!("b{asked}"),
         Value::Structures { asked, .. } => format!("s{asked}"),
         Value::Clock(v) => format!("c{v}"),

@@ -610,6 +610,20 @@ impl LoadedChunks {
         due
     }
 
+    /// `copyAreaFrom` of the block ticks: those of the box from `low` to `high` also wait
+    /// `offset` further, where a chunk is loaded.
+    pub(crate) fn copy_block_ticks(&mut self, low: [i32; 3], high: [i32; 3], offset: [i32; 3]) {
+        let chunks = &self.chunks;
+        let loaded = |at| {
+            chunks
+                .get(&at)
+                .is_some_and(|c| matches!(c, Some((Ok(_), _))))
+        };
+        for at in self.ticks.copy_area(low, high, offset, loaded) {
+            self.ticks_changed(at);
+        }
+    }
+
     /// `scheduleTick` of a fluid, like [`Self::schedule_tick`].
     pub(crate) fn schedule_fluid_tick(&mut self, pos: [i32; 3], fluid: Fluid, delay: i32) {
         let at = ChunkPos {

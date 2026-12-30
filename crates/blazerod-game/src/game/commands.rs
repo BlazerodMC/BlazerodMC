@@ -1,5 +1,5 @@
 //! The commands of the console and of the players: `Commands.performCommand` over the engine
-//! of [`crate::command`], with `ban`, `ban-ip`, `banlist`, `clear`, `defaultgamemode`,
+//! of [`crate::command`], with `ban`, `ban-ip`, `banlist`, `clear`, `clone`, `defaultgamemode`,
 //! `deop`, `difficulty`, `effect`, `experience`, `fill`, `gamemode`, `give`,
 //! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `random`, `rotate`,
 //! `say`, `setblock`, `setworldspawn`, `spawnpoint`, `stop`, `summon`, `teleport`, `tp`, `whitelist`, `seed`, `save-all`, `save-off`,
@@ -29,6 +29,7 @@ use admin::{Bans, Whitelist};
 
 mod admin;
 mod clear;
+mod clone;
 mod effect;
 mod experience;
 mod fill;
@@ -123,6 +124,7 @@ enum Action {
     Effect(effect::Effect),
     Experience(experience::Asked),
     Fill(fill::Mode),
+    Clone(clone::Copying),
     GameMode,
     GameRule(&'static str),
     Give,
@@ -168,6 +170,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     let mut tree = Tree::default();
     let root = Tree::<Action>::ROOT;
     clear::register(&mut tree, root);
+    clone::register(&mut tree, root);
     let default_mode = tree.literal(root, "defaultgamemode");
     tree.require(default_mode, 2);
     let mode = tree.argument(default_mode, "gamemode", ArgumentType::GameMode);
@@ -599,6 +602,9 @@ impl Game {
             }
             Some(Action::Fill(mode)) => {
                 self.fill_command(source, *mode, &stage.arguments, output);
+            }
+            Some(Action::Clone(how)) => {
+                self.clone_command(source, *how, &stage.arguments, output);
             }
             Some(Action::Clear) => self.clear_command(source, &stage.arguments, output),
             Some(Action::Experience(asked)) => {
