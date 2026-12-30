@@ -5,6 +5,7 @@ use blazerod_world::ChunkPos;
 use blazerod_world::ticks::{NORMAL_PRIORITY, Tick};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+use crate::block::redstone::has_analog;
 use crate::block::{
     Direction, Ticked, aged_head, asks_tick, is_stalactite, tick, tick_delay, update_shape,
 };
@@ -111,6 +112,10 @@ fn around(pos: [i32; 3], state: BlockState, flags: u16, limit: u16) -> [ShapeUpd
 }
 
 impl BlockView for LoadedChunks {
+    fn comparator_output(&self, pos: [i32; 3]) -> u8 {
+        self.output_of(pos).clamp(0, 15) as u8
+    }
+
     fn block_state(&self, x: i32, y: i32, z: i32) -> Option<BlockState> {
         let chunk = self.get(ChunkPos {
             x: x >> 4,
@@ -191,6 +196,9 @@ impl LoadedChunks {
         }
         if flags & UPDATE_NEIGHBORS != 0 {
             self.update_neighbors(pos, old.map_or(Block::AIR, BlockState::block));
+            if has_analog(standing) {
+                self.output_changed(pos, standing.block());
+            }
         }
         if flags & UPDATE_KNOWN_SHAPE == 0 && limit > 0 {
             let shapes = flags & !(UPDATE_NEIGHBORS | UPDATE_SUPPRESS_DROPS);
@@ -254,6 +262,9 @@ impl LoadedChunks {
         }
         // The block which is there now, where `Level.setBlock` says the one which was.
         self.update_neighbors(pos, now.block());
+        if has_analog(now) {
+            self.output_changed(pos, now.block());
+        }
     }
 
     /// `updateNeighborsAt`: `neighborChanged` of the six blocks around `pos`.
@@ -450,6 +461,10 @@ impl LoadedChunks {
         }
         if state.block().class() == "RepeaterBlock" {
             self.repeater_tick(scheduled.pos, state);
+            return None;
+        }
+        if state.block().class() == "ComparatorBlock" {
+            self.comparator_tick(scheduled.pos, state);
             return None;
         }
         match tick(&*self, heights, scheduled.pos, state) {

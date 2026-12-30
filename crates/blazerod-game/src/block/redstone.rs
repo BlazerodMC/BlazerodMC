@@ -11,6 +11,7 @@ use blazerod_world::ticks::NORMAL_PRIORITY;
 use super::Direction;
 use super::used::Used;
 
+mod analog;
 mod diode;
 mod openable;
 mod torch;
@@ -18,6 +19,7 @@ mod wire;
 use crate::collision::BlockView;
 use crate::loaded_chunks::LoadedChunks;
 use crate::world_change::UPDATE_CLIENTS;
+pub(crate) use analog::has_analog;
 pub(crate) use diode::{holds_diode, locked};
 pub(crate) use wire::{holds_wire, placed as placed_wire, shape as wire_shape};
 
@@ -51,7 +53,7 @@ fn unknown_source(state: BlockState) -> bool {
         || state.block().class() == "PoweredBlock"
         || switch_front(state).is_some()
         || plate_signal(state).is_some()
-        || diode::is_repeater(state);
+        || diode::is_diode(state);
     let quiet = state.get(properties::POWERED) == Some(false)
         || state.get(properties::POWER) == Some(0)
         // A jukebox gives only while a song plays.
@@ -119,6 +121,29 @@ fn state_at(view: &impl BlockView, [x, y, z]: [i32; 3]) -> Option<BlockState> {
     view.block_state(x, y, z)
 }
 
+/// What a comparator at `at` gives: what it was left giving, out of its output side.
+fn comparator_signal(
+    view: &impl BlockView,
+    at: [i32; 3],
+    state: BlockState,
+    towards: Direction,
+) -> u8 {
+    if diode::gives(state, towards) {
+        view.comparator_output(at)
+    } else {
+        0
+    }
+}
+
+/// `getDirectSignal` of the block at `at`, wire aside.
+fn direct_at(view: &impl BlockView, at: [i32; 3], state: BlockState, towards: Direction) -> u8 {
+    if diode::is_comparator(state) {
+        comparator_signal(view, at, state, towards)
+    } else {
+        direct_signal(state, towards)
+    }
+}
+
 /// `getDirectSignalTo`: the strong power the block at `pos` gets, from wire too if `wires`.
 fn direct_signal_to(view: &impl BlockView, pos: [i32; 3], wires: bool) -> u8 {
     let given = |towards: Direction| {
@@ -126,7 +151,7 @@ fn direct_signal_to(view: &impl BlockView, pos: [i32; 3], wires: bool) -> u8 {
         state_at(view, at).map_or(0, |state| match wire::is_wire(state) {
             true if wires => wire::signal(view, at, state, towards),
             true => 0,
-            false => direct_signal(state, towards),
+            false => direct_at(view, at, state, towards),
         })
     };
     Direction::ALL.into_iter().map(given).max().unwrap_or(0)
@@ -141,6 +166,7 @@ fn signal(view: &impl BlockView, pos: [i32; 3], towards: Direction, wires: bool)
     let own = match wire::is_wire(state) {
         true if wires => wire::signal(view, pos, state, towards),
         true => 0,
+        false if diode::is_comparator(state) => comparator_signal(view, pos, state, towards),
         false => own_signal(state, towards),
     };
     match state.redstone_conductor() {
@@ -168,6 +194,7 @@ impl LoadedChunks {
         match state.block().class() {
             "RedstoneLampBlock" => self.lamp_changed(pos, state),
             "RepeaterBlock" => self.repeater_changed(pos, state),
+            "ComparatorBlock" => self.comparator_changed(pos, state),
             "RedstoneWireBlock" => self.wire_changed(pos, state),
             "RedstoneTorchBlock" | "RedstoneWallTorchBlock" => self.torch_changed(pos, state),
             _ => match state.block().shape_update() {
@@ -185,8 +212,8 @@ impl LoadedChunks {
             self.wire_placed(pos, state);
         } else if torch::is_torch(state) {
             self.torch_notifies(pos, state.block());
-        } else if diode::is_repeater(state) {
-            self.repeater_notifies(pos, state);
+        } else if diode::is_diode(state) {
+            self.diode_notifies(pos, state);
         }
     }
 
@@ -239,6 +266,10 @@ impl LoadedChunks {
                 self.turn_delay(pos, state);
                 true
             }
+            Some(state) if diode::is_comparator(state) => {
+                self.turn_mode(pos, state);
+                true
+            }
             _ => self.toggle_wire(pos),
         }
     }
@@ -255,14 +286,18 @@ impl LoadedChunks {
 
     /// `affectNeighborsAfterRemoval` of the block `old` which gave way to another at `pos`.
     pub(crate) fn signal_removed(&mut self, pos: [i32; 3], old: BlockState) {
+        // `Containers.updateNeighboursAfterDestroy`.
+        if old.block_entity() && has_analog(old) {
+            self.output_changed(pos, old.block());
+        }
         if is_on_switch(old) {
             self.switch_changed(pos, old);
         } else if wire::is_wire(old) {
             self.wire_removed(pos, old);
         } else if plate_signal(old).is_some_and(|signal| signal > 0) {
             self.plate_notifies(pos, old.block());
-        } else if diode::is_repeater(old) {
-            self.repeater_notifies(pos, old);
+        } else if diode::is_diode(old) {
+            self.diode_notifies(pos, old);
         } else if torch::is_torch(old) {
             self.torch_notifies(pos, old.block());
         }

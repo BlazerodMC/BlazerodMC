@@ -343,7 +343,7 @@ fn a_torch_about_to_tick_asks_for_no_other_tick() {
 }
 
 /// The blocks of the random circuits, wire twice as often as the others.
-const BLOCKS: [Block; 17] = [
+const BLOCKS: [Block; 22] = [
     Block::REDSTONE_TORCH,
     Block::REDSTONE_WALL_TORCH,
     Block::REDSTONE_WIRE,
@@ -361,12 +361,21 @@ const BLOCKS: [Block; 17] = [
     Block::REPEATER,
     Block::REPEATER,
     Block::REPEATER,
+    Block::COMPARATOR,
+    Block::COMPARATOR,
+    Block::COMPARATOR,
+    Block::COMPOSTER,
+    Block::WATER_CAULDRON,
 ];
 
 /// The states of `block` out of water, which is not part of these circuits.
 fn dry_states(block: Block) -> Vec<BlockState> {
     let dry = |state: &BlockState| state.get(properties::WATERLOGGED) != Some(true);
-    block.states().filter(dry).collect()
+    // A composter at 7 fills by itself a second later, which is not part of them either.
+    let filling = |state: &BlockState| {
+        state.block() == Block::COMPOSTER && state.get(properties::LEVEL) == Some(7)
+    };
+    block.states().filter(|s| dry(s) && !filling(s)).collect()
 }
 
 fn any_state(random: &mut LegacyRandom, block: Block) -> BlockState {
@@ -780,8 +789,9 @@ fn a_repeater_whose_support_goes_is_dropped() {
 #[test]
 #[ignore = "benchmark"]
 fn cost_of_repeaters() {
+    // Four floors of 16 by 16, in the chunks which tick.
     let cells: Vec<[i32; 3]> = (0..1024)
-        .map(|at| [at % 16 * 2 - 16, 64, at / 16 - 32])
+        .map(|at| [at % 16 * 2 - 16, 64 + at / 256 * 2, at / 16 % 16 - 8])
         .collect();
     let repeater = repeater("west");
     let under = cells.iter().map(|&pos| stone_under(pos));
@@ -799,7 +809,8 @@ fn cost_of_repeaters() {
         let start = std::time::Instant::now();
         circuit.tick();
         let tick = start.elapsed();
-        assert!(on(&circuit, cells[1023]) == (input == Block::REDSTONE_BLOCK));
+        let wanted = input == Block::REDSTONE_BLOCK;
+        assert!(cells.iter().all(|&at| on(&circuit, at) == wanted));
         println!("{input:?}: the inputs {writes:?}, the tick which follows {tick:?}");
     }
 }

@@ -5,7 +5,7 @@
 
 use std::ops::RangeInclusive;
 
-use blazerod_data::{BlockState, Fluid, properties};
+use blazerod_data::{Block, BlockState, Fluid, SoundEvent, properties};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::Sound;
@@ -182,6 +182,7 @@ impl Game {
             && clicks_the_block(playing, click)
             && self.chunks.use_redstone([x, y, z])
         {
+            self.comparator_click(id, [x, y, z]);
             self.swing_arm(id, false);
             return true;
         }
@@ -213,6 +214,25 @@ impl Game {
         self.play_sound(except, at, used.sound, BLOCKS_SOURCE, used.volume, pitch);
         self.swing_arm(id, false);
         true
+    }
+
+    /// The click of a comparator turned by `id`, whose client has played it already.
+    fn comparator_click(&mut self, id: i32, pos @ [x, y, z]: [i32; 3]) {
+        let state = self.chunks.block_state(x, y, z);
+        let Some(mode) = state
+            .filter(|state| state.block() == Block::COMPARATOR)
+            .and_then(|state| state.get(properties::MODE))
+        else {
+            return;
+        };
+        let pitch = if mode == properties::Mode::Subtract {
+            0.55
+        } else {
+            0.5
+        };
+        let sound = i32::from(SoundEvent::BLOCK_COMPARATOR_CLICK.id());
+        let at = pos.map(|c| f64::from(c) + 0.5);
+        self.play_sound(Some(id), at, sound, BLOCKS_SOURCE, 0.3, pitch);
     }
 
     /// `ServerPlayerGameMode.useItemOn`, as far as placing goes. False if nothing came of it;
@@ -368,8 +388,8 @@ impl Game {
         if let Some(above) = placed.above {
             self.chunks.change_block(top, above, UPDATE_ALL);
         }
-        // `setPlacedBy` of a repeater.
-        self.chunks.repeater_placed(placed.pos);
+        // `setPlacedBy` of a repeater or a comparator.
+        self.chunks.diode_placed(placed.pos);
         if let Some((at, state)) = head {
             self.chunks.change_block(at, state, UPDATE_ALL);
         }

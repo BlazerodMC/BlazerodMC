@@ -26,6 +26,11 @@ pub trait BlockView {
     fn water_evaporates(&self) -> bool {
         false
     }
+
+    /// What the comparator at `pos` was last left giving: it is kept beside the block.
+    fn comparator_output(&self, _pos: [i32; 3]) -> u8 {
+        0
+    }
 }
 
 /// What certain shapes ask of the entity.
