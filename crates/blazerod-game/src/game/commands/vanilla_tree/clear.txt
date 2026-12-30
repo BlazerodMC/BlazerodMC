@@ -1,0 +1,5 @@
+help clear [<targets>]
+2 clear run restricted
+2 clear <targets> run Entity(EntityFlags { single: false, players_only: true })
+2 clear <targets> <item> run Plain(CommandArgumentType(25))
+2 clear <targets> <item> <maxCount> run Integer(Bounds { min: Some(0), max: None })

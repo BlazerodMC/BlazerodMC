@@ -273,6 +273,9 @@ impl Playing {
             }
             return loaded;
         }
+        if stack.kind.item == Item::CROSSBOW {
+            return self.use_crossbow(offhand, &stack);
+        }
         let Some(consumable) = consumable(&stack) else {
             // `Item.use`: what blocks is held up, unless a use of it swaps it on.
             let worn = equippable(&stack).is_some_and(|one| one.swappable);
@@ -303,7 +306,7 @@ impl Playing {
     }
 
     /// `startUsingItem`: a use which goes on is not started over.
-    fn begin_use(&mut self, offhand: bool, stack: &Stack, ticks: i32) {
+    pub(super) fn begin_use(&mut self, offhand: bool, stack: &Stack, ticks: i32) {
         if self.using.is_none() {
             self.stabbed.clear();
             self.using = Some(Using {
@@ -433,6 +436,10 @@ impl Game {
         if let Some(charge) = using.charge {
             // `onUseTick`.
             self.charge_tick(id, using.offhand, &charge, using.ticks - remaining);
+        }
+        if using.item == Item::CROSSBOW {
+            let held_for = using.ticks - remaining;
+            self.crossbow_tick(id, using.offhand, &stack, held_for);
         }
         if let Some(consumable) = consumable(&stack) {
             let used = consumable.ticks.saturating_sub(remaining);

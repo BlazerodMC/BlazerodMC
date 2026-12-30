@@ -80,14 +80,12 @@ enum Offer {
     /// The names of the properties of the blocks of a tag, and `]` right after `[`.
     TagName {
         ids: &'static [u16],
-        given: Vec<String>,
         first: bool,
     },
     /// The values of a property in the blocks of a tag, `,` if another is left, and `]`.
     TagValue {
         ids: &'static [u16],
         name: String,
-        given: Vec<String>,
     },
     /// `[`, after a block which has properties.
     Start(Block),
@@ -107,10 +105,15 @@ enum Offer {
 }
 
 pub(super) fn parse_predicate(reader: &mut Reader) -> Result<BlockPredicate, SyntaxError> {
-    read_predicate(reader, &mut Offer::Nothing)
+    read_predicate(reader, &mut Offer::Nothing, &mut BTreeMap::new())
 }
 
-fn read_predicate(reader: &mut Reader, offer: &mut Offer) -> Result<BlockPredicate, SyntaxError> {
+/// `properties`: where those of a tag go, kept when the line stops short.
+fn read_predicate(
+    reader: &mut Reader,
+    offer: &mut Offer,
+    properties: &mut BTreeMap<String, String>,
+) -> Result<BlockPredicate, SyntaxError> {
     if reader.peek() != Some(u16::from(b'#')) {
         let found = read(reader, offer, true);
         return found.map(BlockPredicate::Block);
@@ -125,12 +128,12 @@ fn read_predicate(reader: &mut Reader, offer: &mut Offer) -> Result<BlockPredica
         return Err(error.arg(id.as_str().to_owned()));
     };
     *offer = Offer::TagStart(ids);
-    let mut properties = BTreeMap::new();
     if reader.peek() == Some(u16::from(b'[')) {
-        tag_properties(reader, offer, ids, &mut properties)?;
+        tag_properties(reader, offer, ids, properties)?;
         *offer = Offer::Nothing;
     }
     refuse_data(reader, offer)?;
+    let properties = std::mem::take(properties);
     Ok(BlockPredicate::Tag { ids, properties })
 }
 
@@ -151,16 +154,12 @@ fn tag_properties(
     found: &mut BTreeMap<String, String>,
 ) -> Result<(), SyntaxError> {
     let is = |reader: &Reader, wanted: u8| reader.peek() == Some(u16::from(wanted));
-    let names = |found: &BTreeMap<String, String>, first| Offer::TagName {
-        ids,
-        given: found.keys().cloned().collect(),
-        first,
-    };
+    let names = |first| Offer::TagName { ids, first };
     // Vanilla names no block in these errors.
     let id = || "minecraft:".to_owned();
     let unclosed = |at| SyntaxError::new("argument.block.property.unclosed", at);
     reader.cursor += 1;
-    *offer = names(found, true);
+    *offer = names(true);
     // Where the value starts, while nothing follows it.
     let mut open = None;
     skip_whitespace(reader);
@@ -181,12 +180,9 @@ fn tag_properties(
         }
         reader.cursor += 1;
         skip_whitespace(reader);
-        let mut given: Vec<String> = found.keys().cloned().collect();
-        given.push(key.clone());
         *offer = Offer::TagValue {
             ids,
             name: key.clone(),
-            given,
         };
         open = Some(reader.cursor);
         let value = reader.string()?;
@@ -201,7 +197,7 @@ fn tag_properties(
                 break;
             }
             reader.cursor += 1;
-            *offer = names(found, false);
+            *offer = names(false);
         }
     }
     if reader.peek().is_none() {
@@ -356,9 +352,10 @@ fn values(block: Block, name: &str) -> Vec<&'static str> {
 /// numbers, which are not sorted as words.
 pub(super) fn suggestions(reader: &mut Reader, filter: bool) -> (usize, Vec<String>, bool) {
     let mut offer = Offer::Nothing;
+    let mut given = BTreeMap::new();
     // The error leaves the reader where the suggestions go.
     if filter {
-        let _ = read_predicate(reader, &mut offer);
+        let _ = read_predicate(reader, &mut offer, &mut given);
     } else {
         let _ = read(reader, &mut offer, false);
     }
@@ -379,22 +376,22 @@ pub(super) fn suggestions(reader: &mut Reader, filter: bool) -> (usize, Vec<Stri
             let has = tagged(ids).any(|b| b.default_state().properties().next().is_some());
             alone("[").filter(|_| has).into_iter().collect()
         }
-        Offer::TagName { ids, given, first } => {
+        Offer::TagName { ids, first } => {
             let mut found: Vec<String> = alone("]").filter(|_| first).into_iter().collect();
             for block in tagged(ids) {
                 for (name, _) in block.default_state().properties() {
-                    if !given.iter().any(|g| g == name) && name.starts_with(&typed) {
+                    if !given.contains_key(name) && name.starts_with(&typed) {
                         found.push(format!("{name}="));
                     }
                 }
             }
             found
         }
-        Offer::TagValue { ids, name, given } => {
+        Offer::TagValue { ids, name } => {
             let mut all: Vec<&str> = tagged(ids).flat_map(|b| values(b, &name)).collect();
             let more = tagged(ids).any(|block| {
                 let mut names = block.default_state().properties();
-                names.any(|p| !given.iter().any(|g| g == p.0))
+                names.any(|p| p.0 != name && !given.contains_key(p.0))
             });
             all.extend(more.then_some(","));
             all.push("]");

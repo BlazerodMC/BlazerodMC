@@ -15,7 +15,7 @@
 | ITM-0011 | Item `BucketItem`: bucket, water_bucket, lava_bucket | world/item/BucketItem.java | #67 | done | #562 | `game::buckets::tests::a_water_bucket_is_poured_against_the_face_and_filled_again` |
 | ITM-0012 | Item `BundleItem`: bundle, white_bundle, orange_bundle, magenta_bundle, light_blue_bundle, yellow_bundle (+11) | world/item/BundleItem.java | #67 | todo | | |
 | ITM-0013 | Item `CompassItem`: compass | world/item/CompassItem.java | #67 | todo | | |
-| ITM-0014 | Item `CrossbowItem`: crossbow | world/item/CrossbowItem.java | #67 | todo | | |
+| ITM-0014 | Item `CrossbowItem`: crossbow | world/item/CrossbowItem.java | #67 | wip | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use` |
 | ITM-0015 | Item `CushionItem`: white_cushion, orange_cushion, magenta_cushion, light_blue_cushion, yellow_cushion, lime_cushion (+10) | world/item/CushionItem.java | #67 | todo | | |
 | ITM-0016 | Item `DebugStickItem`: debug_stick | world/item/DebugStickItem.java | #67 | todo | | |
 | ITM-0017 | Item `DiscFragmentItem`: disc_fragment_5 | world/item/DiscFragmentItem.java | #67 | todo | | |
@@ -196,7 +196,7 @@
 | ITM-0192 | `armor_effectiveness` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | todo | | |
 | ITM-0193 | `attributes` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | todo | | |
 | ITM-0194 | `block_experience` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | todo | | |
-| ITM-0195 | `crossbow_charge_time` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | todo | | |
+| ITM-0195 | `crossbow_charge_time` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | done | | `game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound` |
 | ITM-0196 | `crossbow_charging_sounds` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0197 | `damage` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0198 | `damage_immunity` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
@@ -274,54 +274,54 @@
 | ITM-0270 | `by_cost` enchantment provider | reports/registries.json (enchantment_provider_type) | #146 | todo | | |
 | ITM-0271 | `by_cost_with_difficulty` enchantment provider | reports/registries.json (enchantment_provider_type) | #146 | todo | | |
 | ITM-0272 | `single` enchantment provider | reports/registries.json (enchantment_provider_type) | #146 | todo | | |
-| ITM-0273 | `awkward` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0274 | `fire_resistance` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0275 | `freezing` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0276 | `harming` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0277 | `healing` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0278 | `infested` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0279 | `invisibility` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0280 | `leaping` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0281 | `long_fire_resistance` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0282 | `long_freezing` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0283 | `long_invisibility` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0284 | `long_leaping` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0285 | `long_night_vision` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0286 | `long_poison` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0287 | `long_regeneration` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0288 | `long_slow_falling` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0289 | `long_slowness` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0290 | `long_strength` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0291 | `long_swiftness` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0292 | `long_turtle_master` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0293 | `long_water_breathing` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0294 | `long_weakness` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0295 | `luck` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0296 | `mundane` potion | reports/registries.json (potion) | #175 | todo | | |
-| ITM-0297 | `night_vision` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0298 | `oozing` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0299 | `poison` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0300 | `regeneration` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0301 | `slow_falling` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0302 | `slowness` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0303 | `strength` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0304 | `strong_harming` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0305 | `strong_healing` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0306 | `strong_leaping` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0307 | `strong_poison` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0308 | `strong_regeneration` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0309 | `strong_slowness` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0310 | `strong_strength` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0311 | `strong_swiftness` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0312 | `strong_turtle_master` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0313 | `swiftness` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0314 | `thick` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0315 | `turtle_master` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0316 | `water` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0317 | `water_breathing` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0318 | `weakness` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0319 | `weaving` potion | reports/registries.json (potion) | #176 | todo | | |
-| ITM-0320 | `wind_charged` potion | reports/registries.json (potion) | #176 | todo | | |
+| ITM-0273 | `awkward` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0274 | `fire_resistance` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0275 | `freezing` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0276 | `harming` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0277 | `healing` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0278 | `infested` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0279 | `invisibility` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0280 | `leaping` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0281 | `long_fire_resistance` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0282 | `long_freezing` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0283 | `long_invisibility` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0284 | `long_leaping` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0285 | `long_night_vision` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0286 | `long_poison` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0287 | `long_regeneration` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0288 | `long_slow_falling` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0289 | `long_slowness` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0290 | `long_strength` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0291 | `long_swiftness` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0292 | `long_turtle_master` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0293 | `long_water_breathing` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0294 | `long_weakness` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0295 | `luck` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0296 | `mundane` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0297 | `night_vision` potion | reports/registries.json (potion) | #176 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0298 | `oozing` potion | reports/registries.json (potion) | #176 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0299 | `poison` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0300 | `regeneration` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0301 | `slow_falling` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0302 | `slowness` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0303 | `strength` potion | reports/registries.json (potion) | #176 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0304 | `strong_harming` potion | reports/registries.json (potion) | #176 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0305 | `strong_healing` potion | reports/registries.json (potion) | #176 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0306 | `strong_leaping` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0307 | `strong_poison` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0308 | `strong_regeneration` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0309 | `strong_slowness` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0310 | `strong_strength` potion | reports/registries.json (potion) | #176 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0311 | `strong_swiftness` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0312 | `strong_turtle_master` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0313 | `swiftness` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0314 | `thick` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0315 | `turtle_master` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0316 | `water` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0317 | `water_breathing` potion | reports/registries.json (potion) | #176 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0318 | `weakness` potion | reports/registries.json (potion) | #176 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0319 | `weaving` potion | reports/registries.json (potion) | #176 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
+| ITM-0320 | `wind_charged` potion | reports/registries.json (potion) | #176 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
 | ITM-0321 | `abandoned_camp` map marker | reports/registries.json (map_decoration_type) | #90 | todo | | |
 | ITM-0322 | `ancient_city` map marker | reports/registries.json (map_decoration_type) | #90 | todo | | |
 | ITM-0323 | `banner_black` map marker | reports/registries.json (map_decoration_type) | #90 | todo | | |
@@ -460,9 +460,9 @@
 | ITM-0456 | Multiple projectiles fanned out according to the enchantment | world/item/ProjectileWeaponItem.java shoot | #147 | todo | | |
 | ITM-0457 | Infinite ammunition: intangible projectile that cannot be picked up | world/item/ProjectileWeaponItem.java useAmmo | #96 | done | | `game::arrows::tests::without_arrows_only_creative_draws_and_nothing_is_to_be_had_back` |
 | ITM-0458 | Projectile count and weapon wear per projectile | world/item/ProjectileWeaponItem.java draw | #96 | todo | | |
-| ITM-0459 | Crossbow: 1.25 s charge (reduced by enchantment), storage in charged_projectiles | world/item/CrossbowItem.java onUseTick | #147 | todo | | |
-| ITM-0460 | Crossbow shot: power 3.15 (arrow) or 1.6 (rocket), wear 3 for a rocket | world/item/CrossbowItem.java performShooting | #93 | todo | | |
-| ITM-0461 | Loading sounds at 20% and 50%, random pitch per projectile | world/item/CrossbowItem.java onUseTick | #93 | todo | | |
+| ITM-0459 | Crossbow: 1.25 s charge (reduced by enchantment), storage in charged_projectiles | world/item/CrossbowItem.java onUseTick | #147 | done | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound` |
+| ITM-0460 | Crossbow shot: power 3.15 (arrow) or 1.6 (rocket), wear 3 for a rocket | world/item/CrossbowItem.java performShooting | #93 | wip | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use` |
+| ITM-0461 | Loading sounds at 20% and 50%, random pitch per projectile | world/item/CrossbowItem.java onUseTick | #93 | done | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound` |
 | ITM-0462 | Brush: brushing every 10 ticks on a suspicious block, wear on each progression | world/item/BrushItem.java onUseTick | #93 | todo | | |
 | ITM-0463 | Bucket: pick up a source fluid or a BucketPickup block, with stack conversion | world/item/BucketItem.java use | #93 | done | #562 | `game::buckets::tests::one_bucket_of_a_stack_is_filled_and_goes_elsewhere`, `fluid::tests::buckets_pour_and_take_as_vanillas`, `raycast::tests::lines_meet_what_vanillas_meet` |
 | ITM-0464 | Bucket: empty into a containing or replaceable block, otherwise the adjacent face | world/item/BucketItem.java emptyContents | #93 | done | #562 | `fluid::tests::buckets_pour_and_take_as_vanillas`, `game::buckets::tests::a_sneaking_player_pours_beside_the_block_rather_than_into_it` |

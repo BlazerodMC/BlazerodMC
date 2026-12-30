@@ -1,0 +1,3 @@
+help deop <targets>
+3 deop restricted
+3 deop <targets> run Plain(CommandArgumentType(18)) AskServer

@@ -1,0 +1,9 @@
+help rotate <target> (<rotation>|facing)
+2 rotate restricted
+2 rotate <target> Entity(EntityFlags { single: true, players_only: false })
+2 rotate <target> <rotation> run Plain(CommandArgumentType(47))
+2 rotate <target> facing
+2 rotate <target> facing entity
+2 rotate <target> facing entity <facingEntity> run Entity(EntityFlags { single: true, players_only: false })
+2 rotate <target> facing entity <facingEntity> <facingAnchor> run Plain(CommandArgumentType(13))
+2 rotate <target> facing <facingLocation> run Vec3(true)
