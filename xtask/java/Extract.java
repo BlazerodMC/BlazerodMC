@@ -947,9 +947,21 @@ public class Extract {
         }
     }
 
+    /** The state a quarter turn makes of it; a half and three quarters must be quarters again. */
+    static int turned(BlockState state) {
+        BlockState quarter = state.rotate(Rotation.CLOCKWISE_90);
+        BlockState half = quarter.rotate(Rotation.CLOCKWISE_90);
+        if (half != state.rotate(Rotation.CLOCKWISE_180)
+                || half.rotate(Rotation.CLOCKWISE_90) != state.rotate(Rotation.COUNTERCLOCKWISE_90)) {
+            throw new IllegalStateException("a turn of " + state + " is not made of quarters");
+        }
+        return Block.getId(quarter);
+    }
+
     static JsonObject state(BlockState state) {
         JsonObject json = new JsonObject();
         json.addProperty("id", Block.getId(state));
+        json.addProperty("turned", turned(state));
         json.addProperty("destroy_speed", state.getDestroySpeed(LEVEL, POS));
         json.addProperty("light_emission", state.getLightEmission());
         json.addProperty("light_dampening", state.getLightDampening());

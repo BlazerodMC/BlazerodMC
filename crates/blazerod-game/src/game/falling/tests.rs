@@ -1,11 +1,14 @@
 use blazerod_data::{Block, BlockState, EntityType, Item, properties};
-use blazerod_nbt::Tag;
+use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::BlockPos;
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
 
 use crate::collision::BlockView;
 use crate::falling::FallingBlock;
 use crate::game::Game;
-use crate::game::movement::tests::world;
+use crate::game::movement::tests::{packets, world};
 use crate::world_change::UPDATE_ALL;
 
 /// The flat world of the tests has stone up to -61.
@@ -100,7 +103,12 @@ fn what_lands_where_it_cannot_stand_is_dropped_as_its_item() {
         let mut game = flat();
         set(&mut game, [0, Y, 0], holder);
         set(&mut game, [0, Y + 5, 0], Block::SAND);
-        run(&mut game, 40);
+        while game.items().is_empty() {
+            run(&mut game, 1);
+        }
+        // Not to be picked up at once.
+        let delay = game.items().iter().next().expect("an item").pickup_delay;
+        assert!((8..=10).contains(&delay), "{delay}");
         assert_eq!(at(&game, [0, Y, 0]), holder);
         assert_eq!(
             dropped(&game),
@@ -123,7 +131,7 @@ fn what_gives_way_is_taken_the_place_of() {
         assert_eq!(at(&game, [0, Y, 0]), Block::GRAVEL, "{}", soft.name());
         assert!(dropped(&game).is_empty());
     }
-    // Deeper snow holds it, and it goes on top.
+    // Deeper snow holds it above its cell, which it cannot take.
     let mut game = flat();
     let snow = Block::SNOW.default_state();
     let snow = snow.set(properties::LAYERS, 3).expect("layers");
@@ -131,6 +139,7 @@ fn what_gives_way_is_taken_the_place_of() {
     set(&mut game, [0, Y + 5, 0], Block::GRAVEL);
     run(&mut game, 60);
     assert_eq!(at(&game, [0, Y, 0]), Block::SNOW);
+    assert_eq!(dropped(&game), [(item(Block::GRAVEL), 1)]);
 }
 
 #[test]
@@ -153,6 +162,85 @@ fn it_waits_for_a_block_which_a_piston_moves() {
     run(&mut game, 30);
     assert_eq!(falling(&game).len(), 1, "still falling");
     assert!(dropped(&game).is_empty());
+    // It keeps part of its speed while it waits.
+    let block = game.entities.store.live_mut().next().expect("there");
+    block.entity.body_mut().velocity = [0.1, 0.0, 0.0];
+    run(&mut game, 1);
+    let [x, ..] = falling(&game)[0].velocity;
+    assert!((x - 0.1 * 0.7 * 0.98).abs() < 1.0e-9, "{x}");
+}
+
+#[test]
+fn it_gains_speed_as_vanilla_says_and_players_are_told_what_it_is() {
+    let (mut game, id) = world(GameType::Spectator, &[]);
+    packets(&mut game, id);
+    let y = Y + 20;
+    set(&mut game, [0, y, 0], Block::SAND);
+    run(&mut game, 4);
+    let speed = (0..3).fold(0.0, |speed, _| (speed - 0.04) * 0.98);
+    let [_, vertical, _] = falling(&game)[0].velocity;
+    assert!((vertical - speed).abs() < 1.0e-12, "{vertical}");
+    let sent = packets(&mut game, id);
+    let state = i32::from(Block::SAND.default_state().id());
+    let added = sent.iter().find_map(|packet| match packet {
+        Clientbound::AddEntity(add) => Some((add.kind.0, add.data.0)),
+        _ => None,
+    });
+    assert_eq!(added, Some((EntityType::FALLING_BLOCK, state)));
+    let from = EntityValue::BlockPos(BlockPos { x: 0, y, z: 0 });
+    let told = sent.iter().any(|packet| match packet {
+        Clientbound::SetEntityData(data) => data.values.iter().any(|v| *v == (8, from.clone())),
+        _ => false,
+    });
+    assert!(told);
+}
+
+#[test]
+fn what_rests_on_the_edge_of_a_block_beside_its_cell_is_dropped() {
+    let mut game = flat();
+    set(&mut game, [1, Y, 0], Block::STONE);
+    game.run_console(&format!("summon falling_block 0.9 {} 0.5", Y + 3), true);
+    run(&mut game, 30);
+    assert_eq!(at(&game, [0, Y + 1, 0]), Block::AIR);
+    assert_eq!(dropped(&game), [(item(Block::SAND), 1)]);
+}
+
+#[test]
+fn one_of_air_goes_at_once_and_one_above_the_world_is_given_up_sooner() {
+    let mut game = flat();
+    let y = Y + 3;
+    let air = format!("summon falling_block 0.5 {y} 0.5 {{BlockState:\"minecraft:air\"}}");
+    game.run_console(&air, true);
+    game.run_console("summon falling_block 4.5 500 0.5", true);
+    run(&mut game, 1);
+    assert_eq!(falling(&game).len(), 1);
+    assert!(dropped(&game).is_empty());
+    run(&mut game, 110);
+    assert!(falling(&game).is_empty());
+    assert_eq!(dropped(&game), [(item(Block::SAND), 1)]);
+}
+
+#[test]
+fn a_file_is_read_with_care() {
+    let tag = |entries: &[(&str, Tag)]| {
+        let mut data = Compound::new();
+        for (key, value) in entries {
+            data.insert(*key, value.clone());
+        }
+        data
+    };
+    let list = |at: [f64; 3]| Tag::List(at.map(Tag::Double).to_vec());
+    let id = Tag::String(EntityType::FALLING_BLOCK.name().into());
+    let load = |data: &Compound| FallingBlock::load(1, data, 5);
+    let pos = list([1.0e30, 2.0, 3.0]);
+    let read = load(&tag(&[("id", id.clone()), ("Pos", pos)])).expect("read");
+    assert_eq!(read.state, Block::SAND.default_state());
+    assert_eq!((read.time, read.drop_item, read.uuid), (0, true, 5));
+    assert!(read.position[0] < 1.0e8, "{:?}", read.position);
+    let nowhere = list([f64::NAN, 2.0, 3.0]);
+    assert!(load(&tag(&[("id", id), ("Pos", nowhere)])).is_none());
+    let other = Tag::String("minecraft:pig".into());
+    assert!(load(&tag(&[("id", other), ("Pos", list([0.0; 3]))])).is_none());
 }
 
 #[test]
@@ -214,13 +302,20 @@ fn one_is_summoned_as_sand_or_as_the_block_of_its_data() {
     let y = Y + 3;
     game.run_console(&format!("summon falling_block 0.5 {y} 0.5"), true);
     let line =
-        format!("summon falling_block 4.5 {y} 0.5 {{BlockState:{{Name:anvil}},DropItem:0b}}");
+        format!("summon falling_block 4.5 {y} 0.5 {{BlockState:{{id:\"anvil\"}},DropItem:0b}}");
     game.run_console(&line, true);
     let kinds: Vec<_> = falling(&game).iter().map(|one| one.state.block()).collect();
     assert_eq!(kinds, [Block::SAND, Block::ANVIL]);
     run(&mut game, 30);
     assert_eq!(at(&game, [0, Y, 0]), Block::SAND);
     assert_eq!(at(&game, [4, Y, 0]), Block::ANVIL);
+    // Without `DropItem`, one which cannot be set down leaves nothing.
+    set(&mut game, [8, Y, 0], Block::TORCH);
+    let line = format!("summon falling_block 8.5 {y} 0.5 {{DropItem:0b}}");
+    game.run_console(&line, true);
+    run(&mut game, 30);
+    assert!(falling(&game).is_empty());
+    assert!(dropped(&game).is_empty());
 }
 
 /// Ten thousand hung at once: all of them land, none is lost and none doubled.

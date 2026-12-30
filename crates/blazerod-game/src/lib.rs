@@ -6,6 +6,7 @@
 
 pub mod arrow;
 pub mod block;
+mod block_entity;
 pub mod body;
 pub mod brewing;
 pub mod chunk_levels;

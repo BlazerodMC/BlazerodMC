@@ -66,9 +66,8 @@ pub(crate) fn delay(block: Block) -> i32 {
 
 /// Whether a falling block goes through `state` (`FallingBlock.isFree`).
 pub(crate) fn is_free(state: BlockState) -> bool {
-    let fire = matches!(state.block(), Block::FIRE | Block::SOUL_FIRE);
-    let liquid = matches!(state.block(), Block::WATER | Block::LAVA);
-    state.air() || fire || liquid || state.replaceable()
+    // Air, fire and liquids are all replaceable.
+    state.replaceable()
 }
 
 impl FallingBlock {

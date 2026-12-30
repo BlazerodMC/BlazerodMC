@@ -508,7 +508,7 @@ impl LoadedChunks {
         let state = state.filter(|state| state.block() == scheduled.kind)?;
         let heights = self.heights(scheduled.pos)?;
         if crate::falling::falls(state.block()) {
-            self.let_fall(scheduled.pos, state, heights);
+            self.let_fall(scheduled.pos, state);
             return None;
         }
         if matches!(
@@ -558,16 +558,11 @@ impl LoadedChunks {
     }
 
     /// `FallingBlock.tick`: what nothing holds leaves its cell.
-    fn let_fall(
-        &mut self,
-        pos: [i32; 3],
-        state: BlockState,
-        heights: std::ops::RangeInclusive<i32>,
-    ) {
+    fn let_fall(&mut self, pos: [i32; 3], state: BlockState) {
         let [x, y, z] = pos;
         // Under the world there is nothing to stand on.
         let below = self.block_state(x, y - 1, z);
-        if below.is_none_or(crate::falling::is_free) && y >= *heights.start() {
+        if below.is_none_or(crate::falling::is_free) {
             self.fallen = Some((pos, state));
             self.change_block(pos, left_by(state), UPDATE_ALL);
         }

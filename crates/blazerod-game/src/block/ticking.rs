@@ -99,6 +99,13 @@ pub(crate) fn tick(
     if state.block().class() == "RedstoneLampBlock" {
         return redstone::lamp_tick(view, pos, state).map_or(Ticked::Nothing, Ticked::Seen);
     }
+    if state.block() == Block::TARGET {
+        let quiet = state.set(properties::POWER, 0);
+        return match quiet {
+            Some(quiet) if quiet != state => Ticked::Becomes(quiet),
+            _ => Ticked::Nothing,
+        };
+    }
     // Air does nothing with its tick: a lake asks for one where it has dug.
     if state.air() {
         return Ticked::Nothing;

@@ -34,6 +34,7 @@ fn dry(world: &World) -> Seen<'_, World> {
     Seen {
         world,
         players: &[],
+        kin: &[],
         fluids: (0.0, 0.0),
         min_y: -64,
     }
@@ -204,6 +205,7 @@ fn a_cow_swims_to_a_bank_and_climbs_out() {
     let mut collider = Collider::default();
     for tick in 0..200 {
         let seen = Seen {
+            kin: &[],
             fluids: super::super::fluid_heights(&pool, &mob.body).into(),
             ..dry(&pool)
         };
@@ -308,6 +310,7 @@ fn a_swimming_cow_cuts_a_corner_as_from_the_surface() {
     mob.body.position = [1.1, -1.5, 0.5];
     mob.walk.way = vec![[0, 0, 0], [1, 0, 0]];
     let seen = Seen {
+        kin: &[],
         fluids: (1.4, 0.0),
         ..dry(&pool)
     };
@@ -431,7 +434,8 @@ fn a_dead_cow_walks_no_more() {
 #[test]
 fn only_a_player_within_32_blocks_counts_as_action() {
     let floor = world(Block::STONE);
-    for (east, idle) in [(31.0, 0), (33.0, 8)] {
+    // As vanilla: started anew by the despawn check, then counted by the tick which follows.
+    for (east, idle) in [(31.0, 1), (33.0, 8)] {
         let mut mob = cow();
         mob.idle = 7;
         let player = Follower {
@@ -569,6 +573,7 @@ fn a_cow_in_water_looks_farther_for_a_bank() {
     let floor = world(Block::STONE);
     let mut mob = cow();
     let seen = Seen {
+        kin: &[],
         fluids: (1.0, 0.0),
         ..dry(&floor)
     };
@@ -585,6 +590,7 @@ fn a_cow_in_lava_looks_for_a_way() {
     let mut mob = cow();
     mob.on_ground = false;
     let seen = Seen {
+        kin: &[],
         fluids: (0.0, 1.0),
         ..dry(&floor)
     };

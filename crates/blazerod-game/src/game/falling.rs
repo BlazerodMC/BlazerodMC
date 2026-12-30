@@ -6,7 +6,6 @@ use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::entity::EntityValue;
 
 use super::Game;
-use super::entities::MIN_Y;
 use crate::body::cell;
 use crate::collision::BlockView;
 use crate::falling::{FallingBlock, is_free};
@@ -26,10 +25,9 @@ pub(super) fn data(block: &FallingBlock) -> Vec<(u8, EntityValue<'static>)> {
 /// Whether a block falling into `current` takes its place (`canBeReplaced` with empty hands,
 /// from above).
 fn gives_way(current: BlockState) -> bool {
-    match current.block().replacement() {
-        "SlabBlock" | "ScaffoldingBlock" | "PitcherCropBlock" => false,
-        "SnowLayerBlock" => current.get(properties::LAYERS) == Some(1),
-        "MultifaceBlock" => true,
+    match current.block() {
+        // Only the thinnest snow.
+        Block::SNOW => current.get(properties::LAYERS) == Some(1),
         _ => current.replaceable(),
     }
 }
@@ -37,12 +35,11 @@ fn gives_way(current: BlockState) -> bool {
 impl Game {
     /// The entity of `state`, which leaves the cell `pos` (`FallingBlockEntity.fall`).
     pub(super) fn spawn_falling(&mut self, pos: [i32; 3], state: BlockState) {
-        let dry = state.set(properties::WATERLOGGED, false).unwrap_or(state);
         let [x, y, z] = pos.map(f64::from);
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
         let at = [x + 0.5, y, z + 0.5];
-        self.add_entity(FallingBlock::new(self.last_entity_id, uuid, at, dry));
+        self.add_entity(FallingBlock::new(self.last_entity_id, uuid, at, state));
     }
 
     /// What becomes of the falling block at `at`, which stands on something or has been too
@@ -67,7 +64,7 @@ impl Game {
             return;
         }
         let below = self.chunks.block_state(x, y - 1, z);
-        let held = y < MIN_Y || !below.is_none_or(is_free);
+        let held = below.is_some_and(|below| !is_free(below));
         let stays = on_ground && held && current.is_some_and(gives_way);
         if let Some(block) = self.entities.store.at_mut::<FallingBlock>(at) {
             block.removed = true;

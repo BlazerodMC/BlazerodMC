@@ -55,6 +55,8 @@ impl Surroundings<'_> {
             max_y: 319,
             game_time: 0,
             darken: 0,
+            peaceful: false,
+            simulated: &|_| true,
             targets: {
                 static NOBODY: crate::arrow::Targets = crate::arrow::Targets {
                     players: Vec::new(),
@@ -78,6 +80,11 @@ pub struct Surroundings<'a> {
     pub targets: &'a crate::arrow::Targets,
     /// `getSkyDarken`, which creatures weigh the light with.
     pub darken: u8,
+    /// Whether the difficulty is peaceful.
+    pub peaceful: bool,
+    /// `inEntityTickingRange`: whether the entities of the chunk at `[x, z]` are within the
+    /// simulation distance. Those of the ticking list beyond it are only checked for leaving.
+    pub simulated: &'a dyn Fn([i32; 2]) -> bool,
 }
 
 #[derive(Debug, Clone)]

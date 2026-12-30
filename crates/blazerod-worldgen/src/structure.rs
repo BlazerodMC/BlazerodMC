@@ -8,6 +8,7 @@ pub mod decay;
 pub mod nbt;
 pub(crate) mod piece;
 mod placement;
+pub mod pool;
 mod start;
 mod state;
 pub mod template;
@@ -331,7 +332,7 @@ fn invalid<T>(what: impl Into<String>) -> Result<T, LoadError> {
     Err(LoadError(what.into()))
 }
 
-fn qualified(name: &str) -> String {
+pub(super) fn qualified(name: &str) -> String {
     if name.contains(':') {
         name.to_owned()
     } else {

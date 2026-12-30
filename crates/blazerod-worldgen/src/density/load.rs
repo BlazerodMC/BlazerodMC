@@ -85,6 +85,7 @@ pub struct Registries {
     biomes: HashMap<String, Value>,
     structures: HashMap<String, Value>,
     structure_sets: HashMap<String, Value>,
+    template_pools: HashMap<String, Value>,
     /// The parameter list of each preset, as the data generator reports it: its text,
     /// parsed only when a biome source asks for it.
     biome_parameters: HashMap<String, String>,
@@ -169,6 +170,10 @@ impl Registries {
             let value = parse(&name, json)?;
             registries.structure_sets.insert(name, value);
         }
+        for (name, json) in optional("worldgen/template_pool")? {
+            let value = parse(&name, json)?;
+            registries.template_pools.insert(name, value);
+        }
         for (name, json) in optional("biome_parameters")? {
             registries.biome_parameters.insert(name, json.to_owned());
         }
@@ -211,6 +216,10 @@ impl Registries {
 
     pub(crate) fn placed_feature(&self, name: &str) -> Option<&Value> {
         self.placed_features.get(name)
+    }
+
+    pub(crate) fn template_pool(&self, name: &str) -> Option<&Value> {
+        self.template_pools.get(name)
     }
 
     pub(crate) fn processor_list(&self, name: &str) -> Option<&Value> {
