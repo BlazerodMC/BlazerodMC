@@ -213,8 +213,14 @@ fn the_cows_of_a_chunk_are_where_the_seed_puts_them() {
 
 /// `getTopNonCollidingPos` goes down into a block which can be walked through.
 #[test]
-fn a_cow_stands_in_a_sign_on_the_grass() {
-    let game = ground(ChunkStatus::LIGHT, 200, true, &[Block::OAK_SIGN], |_| {});
+fn a_cow_stands_in_a_banner_on_the_grass() {
+    let game = ground(
+        ChunkStatus::LIGHT,
+        200,
+        true,
+        &[Block::WHITE_BANNER],
+        |_| {},
+    );
     let made = made(&game);
     assert!(!made.is_empty());
     assert!(made.iter().all(|cow| cow[1] == -60.0));
@@ -238,8 +244,18 @@ fn no_cow_is_made_in_water_or_lava() {
 
 #[test]
 fn a_chunk_waits_for_its_light() {
-    let mut game = read_at(ChunkStatus::FEATURES, 30, true);
-    assert!(made(&game).is_empty());
+    let mut game = read_at(ChunkStatus::LIGHT, 1, true);
+    // The light thread takes them all back: nothing may be told of them yet.
+    let chunks: Vec<_> = game.chunks.loaded_chunks().map(|(pos, _)| pos).collect();
+    for pos in chunks {
+        let chunk = game.chunks.get(pos).unwrap().clone();
+        game.chunks.lit(pos, Ok(chunk), false, false);
+    }
+    let found = made(&game).len();
+    for _ in 0..200 {
+        game.tick();
+    }
+    assert_eq!(made(&game).len(), found);
     assert!(!game.chunks.unpopulated().is_empty());
 }
 
