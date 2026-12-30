@@ -1045,3 +1045,62 @@ fn an_instant_effect_of_no_duration_heals_no_creature() {
     run(&mut game, 3);
     assert!(game.entities.store.get::<Mob>(cow).unwrap().health < 10.0);
 }
+
+/// A target at the floor with a lamp beside it, and something summoned to fall on it: the ticks
+/// for which it gives a signal, with that signal, and whether the lamp was lit.
+fn on_a_target(what: &str, x: f64) -> (usize, u8, bool) {
+    use crate::collision::BlockView;
+    let (mut game, _) = archer(GameType::Creative, 0, 0.0);
+    let (at, lamp) = ([8, FLOOR as i32, 8], [9, FLOOR as i32, 8]);
+    for (pos, block) in [
+        (at, blazerod_data::Block::TARGET),
+        (lamp, blazerod_data::Block::REDSTONE_LAMP),
+    ] {
+        let state = block.default_state();
+        game.chunks
+            .change_block(pos, state, crate::world_change::UPDATE_ALL);
+    }
+    let line = format!(
+        "summon {what} {x} {} 8.5 {{Motion:[0.0d,-1.0d,0.0d]}}",
+        FLOOR + 3.0
+    );
+    game.run_console(&line, true);
+    let (mut lasted, mut most, mut lit) = (0, 0, false);
+    let [x, y, z] = at;
+    for _ in 0..60 {
+        game.tick();
+        let state = game.chunks.block_state(x, y, z).expect("loaded");
+        let power = state
+            .get(blazerod_data::properties::POWER)
+            .expect("a target");
+        lasted += usize::from(power > 0);
+        most = most.max(power);
+        let [x, y, z] = lamp;
+        let state = game.chunks.block_state(x, y, z).expect("loaded");
+        lit |= state.get(blazerod_data::properties::LIT) == Some(true);
+    }
+    (lasted, most, lit)
+}
+
+#[test]
+fn a_target_gives_a_signal_20_ticks_after_an_arrow_and_8_after_a_snowball() {
+    assert_eq!(on_a_target("arrow", 8.5), (20, 15, true));
+    assert_eq!(on_a_target("snowball", 8.5), (8, 15, true));
+    assert_eq!(on_a_target("arrow", 8.75), (20, 8, true));
+}
+
+#[test]
+fn a_target_set_down_with_a_signal_and_no_tick_loses_it() {
+    use crate::collision::BlockView;
+    let (mut game, _) = archer(GameType::Creative, 0, 0.0);
+    let at = [8, FLOOR as i32, 8];
+    let powered = blazerod_data::Block::TARGET.default_state();
+    let powered = powered
+        .set(blazerod_data::properties::POWER, 9)
+        .expect("a target");
+    game.chunks
+        .change_block(at, powered, crate::world_change::UPDATE_ALL);
+    let [x, y, z] = at;
+    let state = game.chunks.block_state(x, y, z).expect("loaded");
+    assert_eq!(state.get(blazerod_data::properties::POWER), Some(0));
+}
