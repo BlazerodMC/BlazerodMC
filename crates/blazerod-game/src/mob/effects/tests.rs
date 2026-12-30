@@ -129,3 +129,19 @@ fn effects_are_saved_read_back_and_forgotten_once_gone() {
     assert_eq!(hostile.effects.iter().count(), 1);
     harmed(&mut hostile, 2);
 }
+
+#[test]
+fn a_swift_cow_walks_faster() {
+    let push = |effect: Option<MobEffect>| {
+        let mut mob = cow();
+        if let Some(effect) = effect {
+            mob.add_effect(effect, Instance::new(100, 1));
+        }
+        (mob.walk.modifier, mob.walk.wanted) = (1.0, Some([5.5, 0.0, 0.5]));
+        mob.steer(&Air, false);
+        mob.walk.speed
+    };
+    assert_eq!(push(None), COW.speed as f32);
+    assert!(push(Some(MobEffect::SPEED)) > push(None));
+    assert!(push(Some(MobEffect::SLOWNESS)) < push(None));
+}

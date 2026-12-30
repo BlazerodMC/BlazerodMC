@@ -19,7 +19,7 @@ pub(crate) struct Walker {
     /// The cells to go through, and which one is next.
     pub(super) way: Vec<[i32; 3]>,
     pub(super) next: usize,
-    modifier: f64,
+    pub(super) modifier: f64,
     /// `doStuckDetection`: ticks walked, when and where progress was last looked at.
     ticks: u32,
     checked: u32,
@@ -30,7 +30,7 @@ pub(crate) struct Walker {
     waited: f64,
     limit: f64,
     /// `MoveControl`: where to go this tick, and whether a jump is going on.
-    wanted: Option<[f64; 3]>,
+    pub(super) wanted: Option<[f64; 3]>,
     jumping: bool,
     /// `zza` and `getSpeed`.
     pub(super) forward: f32,
