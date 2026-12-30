@@ -459,6 +459,10 @@ impl LoadedChunks {
             self.torch_tick(scheduled.pos, state);
             return None;
         }
+        if state.block().class() == "ObserverBlock" {
+            self.observer_tick(scheduled.pos, state);
+            return None;
+        }
         if state.block().class() == "RepeaterBlock" {
             self.repeater_tick(scheduled.pos, state);
             return None;
