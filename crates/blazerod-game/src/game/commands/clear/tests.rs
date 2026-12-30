@@ -4,8 +4,8 @@ use blazerod_text::english_message;
 use blazerod_world::save::GameType;
 
 use super::*;
-use crate::game::Out;
 use crate::game::movement::tests::{arrive, world};
+use crate::game::{Input, Out};
 use crate::inventory::Slot;
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
@@ -153,14 +153,26 @@ fn a_cleared_player_is_sent_their_inventory_again() {
 
 #[test]
 fn who_sees_a_cleared_player_is_told_of_the_armor() {
-    let (mut game, _) = equipped();
+    let (mut game, id) = equipped();
     let other = arrive(&mut game, GameType::Survival, 2);
-    for _ in 0..30 {
+    // What was put in the slots above is worn for the others too.
+    game.players.get_mut(&id).unwrap().body.equipment.touch();
+    // Until each sees the other.
+    for _ in 0..4 {
+        for player in [id, other] {
+            game.input(player, Input::ChunkBatch(64.0)).unwrap();
+            // A step, so that who sees whom is examined again.
+            let at = [0.5 + f64::from(player) / 100.0, -60.0, 0.5];
+            crate::game::movement::tests::go(&mut game, player, at, true);
+            game.update_view(player);
+        }
         game.tick();
     }
     game.take_out(other);
     run(&mut game, "clear p1");
-    game.tick();
+    for _ in 0..3 {
+        game.tick();
+    }
     let sent = game.take_out(other);
     let told = sent.iter().any(|out| {
         let Out::Packet(bytes) = out else {

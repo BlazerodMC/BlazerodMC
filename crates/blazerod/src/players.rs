@@ -23,7 +23,7 @@ use blazerod_world::ChunkPos;
 use blazerod_world::light::ChangedSections;
 use blazerod_world::region::Compression;
 use blazerod_world::save::WorldDir;
-use blazerod_world::save::{GameType, LevelData, Spawn};
+use blazerod_world::save::{GameType, LevelData, Spawn as WorldSpawn};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::bridge::{
@@ -149,7 +149,7 @@ pub struct Players {
     level: LevelData,
     /// The game mode of who arrives, which the file thread reads.
     arrival_mode: Arc<Mutex<GameType>>,
-    arrival_spawn: Arc<Mutex<Spawn>>,
+    arrival_spawn: Arc<Mutex<WorldSpawn>>,
     force_gamemode: bool,
     hide_online_players: bool,
     /// Whether the status is out of date (`invalidateStatus`).

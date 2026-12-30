@@ -1,0 +1,5 @@
+help spawnpoint [<targets>]
+2 spawnpoint run restricted
+2 spawnpoint <targets> run Entity(EntityFlags { single: false, players_only: true })
+2 spawnpoint <targets> <pos> run Plain(CommandArgumentType(1))
+2 spawnpoint <targets> <pos> <rotation> run Plain(CommandArgumentType(47))
