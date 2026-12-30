@@ -5,6 +5,7 @@
 use blazerod_data::{Block, BlockEntityType};
 use blazerod_nbt::{Compound, Tag};
 
+use crate::brewing::Brewing;
 use crate::furnace::{Furnace, FurnaceKind};
 use crate::inventory::{Slot, Stack, read_slot};
 use crate::player::{codec_int, identifier, number};
@@ -24,6 +25,7 @@ pub fn kind(block: Block) -> Option<BlockEntityType> {
         "FurnaceBlock" => "minecraft:furnace",
         "BlastFurnaceBlock" => "minecraft:blast_furnace",
         "SmokerBlock" => "minecraft:smoker",
+        "BrewingStandBlock" => "minecraft:brewing_stand",
         _ => return None,
     };
     BlockEntityType::from_name(name)
@@ -41,6 +43,9 @@ pub(crate) fn entity(kind: BlockEntityType, [x, y, z]: [i32; 3]) -> Compound {
     let furnaces = ["furnace", "blast_furnace", "smoker"];
     if furnaces.contains(&kind.name().trim_start_matches("minecraft:")) {
         Furnace::default().write(&mut entity);
+    }
+    if kind.name() == "minecraft:brewing_stand" {
+        Brewing::new().write(&mut entity);
     }
     entity
 }
@@ -91,10 +96,16 @@ pub(crate) fn listed(block: Block, entity: &Compound) -> Vec<(usize, Slot, &Tag)
         .collect()
 }
 
-/// Whether the items of the container are still to be rolled. A furnace is not a
-/// `RandomizableContainerBlockEntity`: it ignores `LootTable`.
+/// Whether the block entity keeps counters and ticks: a furnace or a brewing stand. Neither is
+/// a `RandomizableContainerBlockEntity`.
+pub(crate) fn ticks(block: Block) -> bool {
+    FurnaceKind::of(block).is_some() || block == Block::BREWING_STAND
+}
+
+/// Whether the items of the container are still to be rolled. A block which ticks ignores
+/// `LootTable`.
 pub(crate) fn awaits_loot(block: Block, entity: &Compound) -> bool {
-    FurnaceKind::of(block).is_none() && entity.get("LootTable").is_some()
+    !ticks(block) && entity.get("LootTable").is_some()
 }
 
 /// The slots of a container. `None` if it has a loot table: its items are not there yet.
@@ -148,8 +159,8 @@ pub(crate) fn from_components(block: Block, components: &Compound) -> Option<Com
             "minecraft:container" => {
                 fields.insert("Items", contents(value)?);
             }
-            // A furnace keeps it as any other component.
-            "minecraft:container_loot" if FurnaceKind::of(block).is_none() => {
+            // A furnace and a brewing stand keep it as any other component.
+            "minecraft:container_loot" if !ticks(block) => {
                 let Tag::Compound(loot) = value else {
                     return None;
                 };

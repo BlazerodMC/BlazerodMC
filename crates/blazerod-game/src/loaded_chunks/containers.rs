@@ -11,6 +11,7 @@ use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
 
 use super::{LoadedChunk, LoadedChunks, touch};
+use crate::brewing::{self, Brewing};
 use crate::container;
 use crate::furnace::{Furnace, FurnaceKind, INPUT, Ticked};
 use crate::inventory::Slot;
@@ -27,18 +28,31 @@ pub(super) struct Container {
     openers: i32,
     /// The counters of a furnace, whose slots are the three of `slots`.
     furnace: Option<Box<Furnace>>,
+    /// The counters of a brewing stand, whose slots are the five of `slots`.
+    brewing: Option<Box<Brewing>>,
+}
+
+/// What a tick did to one of those which tick.
+#[derive(Debug)]
+pub(crate) enum News {
+    Furnace(Ticked),
+    Brewing(brewing::Ticked),
 }
 
 impl Container {
     /// What the entry of the block `block` at `pos` says. `None` with a loot table.
     fn read(pos: [i32; 3], block: Block, entity: &Compound) -> Option<Self> {
         let furnace = FurnaceKind::of(block).map(|_| Box::new(Furnace::read(entity)));
+        let slots = container::read(block, entity)?;
+        let brewing =
+            (block == Block::BREWING_STAND).then(|| Box::new(Brewing::read(entity, &slots)));
         Some(Self {
             pos,
-            slots: container::read(block, entity)?,
+            slots,
             dirty: false,
             openers: 0,
             furnace,
+            brewing,
         })
     }
 }
@@ -88,6 +102,9 @@ pub(super) fn store(held: &mut [Container], chunk: &mut Arc<LoadedChunk>) {
             container::write(entity, &held.slots);
             if let Some(furnace) = &held.furnace {
                 furnace.write(entity);
+            }
+            if let Some(brewing) = &held.brewing {
+                brewing.write(entity);
             }
         },
     );
@@ -141,6 +158,9 @@ impl LoadedChunks {
             furnace.input_set(kind, &held.slots[INPUT], &slots[INPUT]);
         }
         held.slots.clone_from_slice(slots);
+        if let Some(brewing) = &mut held.brewing {
+            brewing.wake();
+        }
         held.dirty |= changed;
         if changed {
             self.changed_container(chunk_of(pos));
@@ -206,8 +226,8 @@ impl LoadedChunks {
                     Some(entity) => Container::read(pos, block, entity)?,
                     None => Container::read(pos, block, &container::entity(kind, pos))?,
                 };
-                if container.furnace.is_some() && !self.furnaces.contains(&chunk) {
-                    self.furnaces.push(chunk);
+                if container::ticks(block) && !self.tickers.contains(&chunk) {
+                    self.tickers.push(chunk);
                 }
                 let held = self.containers.entry(chunk).or_default();
                 held.push(container);
@@ -217,8 +237,8 @@ impl LoadedChunks {
         self.containers.get_mut(&chunk)?.get_mut(at)
     }
 
-    /// Holds the furnaces of a chunk which arrives, in the order of its entries.
-    pub(super) fn hold_furnaces(&mut self, chunk: ChunkPos) {
+    /// Holds what ticks of a chunk which arrives, in the order of its entries.
+    pub(super) fn hold_tickers(&mut self, chunk: ChunkPos) {
         let Some(loaded) = self.get(chunk) else {
             return;
         };
@@ -245,7 +265,7 @@ impl LoadedChunks {
             }
             let pos = [chunk.x * 16 + (x & 15), y, chunk.z * 16 + (z & 15)];
             let block = loaded.chunk.block(x, y, z).block();
-            if FurnaceKind::of(block).is_none() {
+            if !container::ticks(block) {
                 continue;
             }
             match at.entry(pos) {
@@ -262,40 +282,54 @@ impl LoadedChunks {
             .collect();
         if !held.is_empty() {
             self.containers.entry(chunk).or_default().extend(held);
-            self.furnaces.push(chunk);
+            self.tickers.push(chunk);
         }
     }
 
-    /// The tick of the furnaces in the chunks which `ticking`, in the order they came to be held.
-    /// Returns those which did more than count, with where they are.
-    pub(crate) fn tick_furnaces(
+    /// The tick of the furnaces and brewing stands in the chunks which `ticking`, in the order
+    /// their chunks came to hold one. Returns those which did more than count, with where they
+    /// are.
+    pub(crate) fn tick_containers(
         &mut self,
         ticking: impl Fn(ChunkPos) -> bool,
-    ) -> Vec<([i32; 3], Ticked)> {
+    ) -> Vec<([i32; 3], News)> {
         let mut news = Vec::new();
         let mut changed = Vec::new();
-        for &chunk in self.furnaces.iter().filter(|&&chunk| ticking(chunk)) {
+        for &chunk in self.tickers.iter().filter(|&&chunk| ticking(chunk)) {
             let (Some(held), Some(Some((Ok(loaded), _)))) =
                 (self.containers.get_mut(&chunk), self.chunks.get(&chunk))
             else {
                 continue;
             };
             for held in held {
-                let Some(furnace) = &mut held.furnace else {
-                    continue;
-                };
                 let [x, y, z] = held.pos;
-                let kind = FurnaceKind::of(loaded.chunk.block(x, y, z).block());
-                let (Some(kind), Ok(slots)) = (kind, (&mut *held.slots).try_into()) else {
-                    continue;
-                };
-                let before = counters(furnace);
-                let ticked = furnace.tick(kind, slots);
-                // What only counts is written with the chunk, and does not have it written.
-                held.dirty |= ticked.changed || before != counters(furnace);
-                if ticked.changed {
-                    changed.push(chunk);
-                    news.push((held.pos, ticked));
+                if let Some(furnace) = &mut held.furnace {
+                    let kind = FurnaceKind::of(loaded.chunk.block(x, y, z).block());
+                    let (Some(kind), Ok(slots)) = (kind, (&mut *held.slots).try_into()) else {
+                        continue;
+                    };
+                    let before = counters(furnace);
+                    let ticked = furnace.tick(kind, slots);
+                    // What only counts is written with the chunk, and does not have it written.
+                    held.dirty |= ticked.changed || before != counters(furnace);
+                    if ticked.changed {
+                        changed.push(chunk);
+                        news.push((held.pos, News::Furnace(ticked)));
+                    }
+                } else if let Some(brewing) = &mut held.brewing
+                    && !brewing.asleep()
+                    && loaded.chunk.block(x, y, z).block() == Block::BREWING_STAND
+                    && let Ok(slots) = (&mut *held.slots).try_into()
+                {
+                    let before = brewing.brew_time;
+                    let ticked = brewing.tick(slots);
+                    held.dirty |= ticked.changed || before != brewing.brew_time;
+                    if ticked.changed {
+                        changed.push(chunk);
+                    }
+                    if !ticked.is_quiet() {
+                        news.push((held.pos, News::Brewing(ticked)));
+                    }
                 }
             }
         }
@@ -369,7 +403,7 @@ impl LoadedChunks {
         let block = loaded.chunk.block(x, y, z).block();
         self.changed_container(chunk);
         // Ticked from now on, whether anyone looks into it or not.
-        if FurnaceKind::of(block).is_some() {
+        if container::ticks(block) {
             self.hold(pos);
         }
     }

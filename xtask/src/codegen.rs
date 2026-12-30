@@ -100,7 +100,13 @@ pub fn generate(data: &Path) -> Result {
         &load("synced.json")?["tags"]["minecraft:item"],
         &ids["minecraft:item"],
     )?;
-    fs::write(out.join("recipes.rs"), recipes + &cooking)?;
+    let brewing = crate::brewing::generate(
+        &load("datapack_entries.json")?,
+        &load("synced.json")?["tags"]["minecraft:item"],
+        &ids["minecraft:item"],
+        &ids["minecraft:potion"],
+    )?;
+    fs::write(out.join("recipes.rs"), recipes + &cooking + &brewing)?;
     let english = translations(object(&load("en_us.json")?)?)?;
     fs::write(out.join("en_us.rs"), english)?;
     fs::write(out.join("synced.rs"), synced(&load("synced.json")?)?)?;
@@ -174,6 +180,13 @@ fn write_items(
             Ok(format!("Some(({burn:?}, {speed:?}))"))
         });
         let fuel = fuel.transpose()?.unwrap_or_else(|| "None".to_owned());
+        let brewed = components.get("minecraft:brewing_fuel");
+        let brewed = brewed.map(|one| -> Result<String> {
+            let uses = text(&one["uses"])?;
+            let speed = text(&one["speed_multiplier"])?;
+            Ok(format!("Some(({uses:?}, {speed:?}))"))
+        });
+        let brewed = brewed.transpose()?.unwrap_or_else(|| "None".to_owned());
         let modifiers = write_modifiers(components, attributes)?;
         let weapon = components.get("minecraft:weapon");
         // The report leaves a damage of one out.
@@ -220,7 +233,7 @@ fn write_items(
               swappable: {swappable}, equip_sound: {equip_sound:?}, \
               damage_resistant: {resistant:?}, bundle: {bundle}, tool: {tool}, \
               consumable: {consumable}, food: {food}, use_remainder: {remainder:?}, \
-              use_cooldown: {cooldown:?}, cooking_fuel: {fuel}, attribute_modifiers: &[{modifiers}], \
+              use_cooldown: {cooldown:?}, cooking_fuel: {fuel}, brewing_fuel: {brewed}, attribute_modifiers: &[{modifiers}], \
               weapon_damage: {weapon:?}, attack_range: {range}, \
               piercing_weapon: {piercing}, attack_animation: {animation:?}, \
               blocks_attacks: {blocking}, disable_blocking_seconds: {disables:?}, \
