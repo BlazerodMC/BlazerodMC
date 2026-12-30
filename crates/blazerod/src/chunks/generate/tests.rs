@@ -478,6 +478,62 @@ fn a_new_world_has_its_buried_treasure() {
     server.close();
 }
 
+/// A wreck of a new world which starts in the chunk [-17, -13] and, turned, reaches the
+/// one west of it: that one is decorated first and alone, sets the height of the wreck in
+/// the file of its start, and the second run goes on at the same height.
+#[test]
+fn a_new_world_has_its_shipwrecks() {
+    let start = ChunkPos { x: -17, z: -13 };
+    let west = ChunkPos { x: -18, z: -13 };
+    let dir = test_dir("generate-shipwreck");
+    let noise = noise_of(STRUCTURES_SEED);
+    let number = |saved: &SavedChunk, key: &str| {
+        let piece = piece(saved, "minecraft:shipwreck");
+        match piece.get(key) {
+            Some(&Tag::Int(number)) => number,
+            Some(&Tag::Byte(number)) => number.into(),
+            other => panic!("{key}: {other:?}"),
+        }
+    };
+
+    let server = Server::with(noise.clone(), &dir, 3);
+    server.blocks(&[west]);
+    server.close();
+    let server = Server::with(noise.clone(), &dir, 1);
+    let saved = server.saved(start).unwrap();
+    assert_eq!(number(&saved, "height_adjusted"), 1);
+    let height = number(&saved, "TPY");
+    assert_ne!(server.status(start), Some(ChunkStatus::FEATURES));
+    server.blocks(&[start]);
+    server.close();
+
+    let server = Server::with(noise, &dir, 1);
+    assert_eq!(number(&server.saved(start).unwrap(), "TPY"), height);
+    let saved = [west, start].map(|pos| server.saved(pos).unwrap());
+    let held: Vec<_> = saved.iter().flat_map(loot).collect();
+    let chests: Vec<_> = held
+        .iter()
+        .filter(|held| held.table.starts_with("minecraft:chests/shipwreck_"))
+        .collect();
+    assert!(!chests.is_empty(), "{held:?}");
+    // The hull is some blocks high over the height of the piece, in both chunks.
+    for chunk in &saved {
+        let pos = chunk.chunk().pos();
+        let wood = (0..16 * 16 * 9).filter(|i| {
+            let [x, z, y] = [i & 15, i >> 4 & 15, i >> 8];
+            let state = chunk
+                .chunk()
+                .block(pos.x * 16 + x, height + y, pos.z * 16 + z);
+            let name = state.block().name();
+            ["_planks", "_log", "_stairs", "_slab"]
+                .iter()
+                .any(|part| name.ends_with(part))
+        });
+        assert!(wood.count() > 10, "{pos:?}");
+    }
+    server.close();
+}
+
 /// The compounds of a list of what a chunk's file keeps.
 fn compounds<'a>(compound: &'a Compound, key: &str) -> Vec<&'a Compound> {
     let Some(Tag::List(list)) = compound.get(key) else {
