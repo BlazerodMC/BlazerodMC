@@ -192,24 +192,28 @@ impl Game {
         !Collider::default().touches(&self.chunks, Mover::default(), bounds)
     }
 
-    /// `ON_GROUND` and the rule of the species: the block, the one above and the one below.
+    /// `ON_GROUND`: the rule of the species, with two empty blocks to stand in.
     pub(super) fn on_ground(&self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
-        let state = |dy: i32| self.chunks.block_state(x, y + dy, z);
-        let ground = match species.spawn_rule {
+        let empty_at = |dy: i32| self.chunks.block_state(x, y + dy, z).is_some_and(empty);
+        self.rule_holds(species, [x, y, z]) && [0, 1].into_iter().all(empty_at)
+    }
+
+    /// `checkSpawnRules` of the species: what it wants of the ground and of the light.
+    pub(super) fn rule_holds(&self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
+        match species.spawn_rule {
             // `isValidSpawn` of the block below holds for every block of this tag; the other
             // rules will need it, with them.
             Some(SpawnRule::Animal) => {
-                state(-1)
-                    .is_some_and(|below| has_tag(below.block(), "minecraft:animals_spawnable_on"))
+                let below = self.chunks.block_state(x, y - 1, z);
+                below.is_some_and(|below| has_tag(below.block(), "minecraft:animals_spawnable_on"))
                     && self.chunks.brightness(x, y, z) > DIM
             }
             None => false,
-        };
-        ground && [0, 1].into_iter().all(|dy| state(dy).is_some_and(empty))
+        }
     }
 
-    /// `Level.isUnobstructed`: no player but the spectators and no creature in the box. No
-    /// liquid either: a box no wider than a block holds the cells found empty.
+    /// `Mob.checkSpawnObstruction`: no liquid in the box, and no player but the spectators
+    /// nor creature (`Level.isUnobstructed`).
     pub(super) fn unobstructed(&self, bounds: Bounds) -> bool {
         let met = |other: Bounds| {
             (0..3).all(|a| other.min[a] < bounds.max[a] && other.max[a] > bounds.min[a])
@@ -224,7 +228,15 @@ impl Game {
         let span =
             |a: usize| ((bounds.min[a] - 2.0) as i32 >> 4)..=((bounds.max[a] + 2.0) as i32 >> 4);
         let store = &self.entities.store;
+        // `Level.containsAnyLiquid`.
+        let cells = |a: usize| bounds.min[a].floor() as i32..bounds.max[a].ceil() as i32;
+        let wet = |x, y, z| {
+            let state = self.chunks.block_state(x, y, z);
+            state.is_some_and(|state| state.fluid() != Fluid::EMPTY)
+        };
+        let liquid = cells(0).any(|x| cells(1).any(|y| cells(2).any(|z| wet(x, y, z))));
         !player
+            && !liquid
             && !span(0).any(|cx| {
                 span(2).any(|cz| {
                     store.in_chunk([cx, cz]).into_iter().any(|at| {
