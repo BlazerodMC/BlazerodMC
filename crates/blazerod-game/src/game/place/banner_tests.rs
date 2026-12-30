@@ -206,3 +206,31 @@ fn a_piston_leaves_a_banner_and_breaks_a_box_with_what_it_holds() {
         assert_eq!(components.get("minecraft:custom_name"), Some(&text("Mine")));
     }
 }
+
+/// What one banner held is not given to the next which goes at the same place.
+#[test]
+fn what_a_gone_banner_held_is_forgotten() {
+    let (mut game, _) = world(GameType::Spectator, &[]);
+    let set = |game: &mut Game, pos, block: Block| {
+        game.chunks
+            .change_block(pos, block.default_state(), UPDATE_ALL);
+        game.tick();
+    };
+    for woven in [true, false] {
+        set(&mut game, UNDER, Block::STONE);
+        set(&mut game, CELL, Block::WHITE_BANNER);
+        if woven {
+            let mut entry = game.chunks.block_entity(CELL).unwrap().clone();
+            entry.insert("patterns", layers());
+            game.chunks.keep_block_entity(CELL, entry);
+        }
+        set(&mut game, UNDER, Block::AIR);
+    }
+    let items: Vec<_> = game.items().iter().collect();
+    let patterned = |item: &crate::item_entity::ItemEntity| {
+        let components = item.stack.kind.raw.get("components");
+        matches!(components, Some(Tag::Compound(c)) if c.get("minecraft:banner_patterns").is_some())
+    };
+    assert_eq!(items.len(), 2);
+    assert_eq!(items.iter().filter(|item| patterned(item)).count(), 1);
+}
