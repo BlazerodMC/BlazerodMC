@@ -26,6 +26,40 @@ pub enum Category {
 }
 
 impl Category {
+    /// Those which a species described here has.
+    pub(crate) const COUNT: usize = 2;
+    pub(crate) const ALL: [Self; Self::COUNT] = [Self::Creature, Self::Monster];
+
+    /// Its place in [`Self::ALL`].
+    pub(crate) fn index(self) -> usize {
+        self as usize
+    }
+
+    /// `getMaxInstancesPerChunk`: the cap for a square of 17 chunks around a player.
+    pub(crate) fn cap(self) -> u32 {
+        match self {
+            Self::Creature => 10,
+            Self::Monster => 70,
+        }
+    }
+
+    /// `isFriendly`.
+    pub(crate) fn friendly(self) -> bool {
+        self == Self::Creature
+    }
+
+    /// `isPersistent`: only tried now and then.
+    pub(crate) fn persistent(self) -> bool {
+        self == Self::Creature
+    }
+
+    /// `getDespawnDistance`.
+    pub(crate) fn despawn_distance(self) -> f64 {
+        match self {
+            Self::Creature | Self::Monster => 128.0,
+        }
+    }
+
     /// `getSoundSource`, of its voice and of what it makes heard.
     pub(crate) fn sound_source(self) -> i32 {
         match self {
@@ -82,6 +116,10 @@ pub struct Species {
     /// `getDescriptionId`.
     pub name: &'static str,
     pub category: Category,
+    /// `EntityType.isAllowedInPeaceful`.
+    pub(crate) peaceful: bool,
+    /// `removeWhenFarAway`: `false` for the animals.
+    pub(crate) despawns_far: bool,
     /// Width, height and height of the eyes, of an adult then of a baby.
     pub(crate) size: [[f32; 3]; 2],
     pub(crate) max_health: f64,

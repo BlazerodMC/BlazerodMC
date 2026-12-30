@@ -17,6 +17,7 @@ mod bonemeal;
 #[cfg(test)]
 pub(crate) mod cases;
 mod chorus;
+mod concrete;
 mod connect;
 mod context;
 pub(crate) use context::{covers, has_tag};

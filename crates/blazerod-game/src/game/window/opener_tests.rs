@@ -81,6 +81,18 @@ pub(super) fn join(game: &mut Game, first: i32) -> i32 {
 }
 
 #[test]
+fn a_hopper_is_silent_and_counts_nobody() {
+    let (mut game, id) = survival(Block::HOPPER, &[]);
+    seen(&mut game, id);
+    open(&mut game, id, AT);
+    ticks(&mut game, 1);
+    assert_eq!(seen(&mut game, id), Vec::<String>::new());
+    close(&mut game, id);
+    ticks(&mut game, 1);
+    assert_eq!(seen(&mut game, id), Vec::<String>::new());
+}
+
+#[test]
 fn a_barrel_is_open_while_someone_looks_into_it() {
     let (mut game, first) = survival(Block::BARREL, &[]);
     let second = join(&mut game, first);

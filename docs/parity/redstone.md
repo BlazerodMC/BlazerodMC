@@ -61,15 +61,15 @@
 | RED-0057 | Pressure plates: detection, hold, weighted signal | world/level/block/BasePressurePlateBlock.java checkPressed | #188 | done | | game::plates::tests::a_player_presses_a_plate_which_comes_up_after_they_leave |
 | RED-0058 | Tripwire hooks and tripwires: arming the line and disarming | world/level/block/TripWireHookBlock.java calculateState | #189 | todo | | |
 | RED-0059 | Daylight detector: sun angle and inverted mode | world/level/block/DaylightDetectorBlock.java updateSignalStrength | #188 | todo | | |
-| RED-0060 | Target: power according to impact accuracy, duration according to the projectile | world/level/block/TargetBlock.java updateRedstoneOutput | #189 | todo | | |
+| RED-0060 | Target: power according to impact accuracy, duration according to the projectile | world/level/block/TargetBlock.java updateRedstoneOutput | #189 | done | #928 | a_target_gives_a_signal_20_ticks_after_an_arrow_and_8_after_a_snowball, the_middle_of_a_target_gives_15_and_its_edge_1 |
 | RED-0061 | Lightning rod: pulse on impact | world/level/block/LightningRodBlock.java onLightningStrike | #189 | todo | | |
 | RED-0062 | Trapped chest: signal according to the number of openers | world/level/block/TrappedChestBlock.java getSignal | #189 | todo | | |
 | RED-0063 | Detector rail and analog signal of minecarts | world/level/block/DetectorRailBlock.java checkPressed | #188 | todo | | |
 | RED-0064 | Powered rails: limited-distance propagation along the track | world/level/block/PoweredRailBlock.java findPoweredRailSignal | #189 | todo | | |
 | RED-0065 | Note block: instrument according to the block below or the head above, through block event | world/level/block/NoteBlock.java triggerEvent | #189 | todo | | |
 | RED-0066 | Dispenser: delay, random slot and item behavior | world/level/block/DispenserBlock.java dispenseFrom | #188 | todo | | |
-| RED-0067 | Dispenser and dropper: quasi-connectivity | world/level/block/DispenserBlock.java neighborChanged | #188 | todo | | |
-| RED-0068 | Dropper: transfer to a container or ejection | world/level/block/DropperBlock.java getDispenseMethods | #188 | todo | | |
+| RED-0067 | Dispenser and dropper: quasi-connectivity | world/level/block/DispenserBlock.java neighborChanged | #188 | wip | #908 | game::droppers::tests::a_signal_to_the_cell_above_counts_at_the_next_update |
+| RED-0068 | Dropper: transfer to a container or ejection | world/level/block/DropperBlock.java getDispenseMethods | #188 | done | #908 | game::droppers::tests::a_dropper_feeds_on_every_side_without_a_sound |
 | RED-0069 | Crafter: redstone trigger, ejection of the result and remainders | world/level/block/CrafterBlock.java dispenseFrom | #188 | todo | | |
 | RED-0070 | Crafter: disabled slots and item distribution | world/level/block/entity/CrafterBlockEntity.java setSlotState | #189 | todo | | |
 | RED-0071 | Crafter: comparator signal | world/level/block/entity/CrafterBlockEntity.java getRedstoneSignal | #189 | todo | | |

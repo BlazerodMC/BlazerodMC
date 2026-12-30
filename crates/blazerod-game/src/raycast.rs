@@ -3,7 +3,7 @@
 use blazerod_data::{Aabb, Block, BlockState, Fluid, properties};
 
 use crate::block::Direction;
-use crate::collision::{BlockView, offset, outline_offset};
+use crate::collision::{BlockView, outline_offset, parts};
 
 pub(crate) struct Hit {
     pub pos: [i32; 3],
@@ -45,8 +45,11 @@ fn clip_collider_face<V: BlockView>(
 ) -> Option<([i32; 3], f64, Direction)> {
     let meets = |cell @ [x, y, z]: [i32; 3]| {
         let state = view.block_state(x, y, z)?;
-        let by = offset(state, x, z);
-        let boxes = state.collision_shape().iter().map(|b| moved(*b, by));
+        let shaped = parts(view, cell, state).into_iter().flatten();
+        let boxes = shaped.flat_map(|(state, by)| {
+            let shape = state.collision_shape().iter();
+            shape.map(move |b| moved(*b, by))
+        });
         clip_shape(boxes, cell, from, to)
     };
     walk(from, to, meets).map(|(pos, (along, face))| (pos, along, face))

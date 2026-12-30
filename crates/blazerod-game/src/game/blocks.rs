@@ -41,6 +41,11 @@ impl Game {
         // What lies on the plates which tick now.
         let mut weighing = Weighing::default();
         for (at, tick) in self.chunks.due_ticks(self.time, starting, ticking) {
+            if tick.kind == Block::DROPPER {
+                self.chunks.has_run(&tick);
+                self.tick_dropper(tick.pos);
+                continue;
+            }
             // Barrels and chests count who looks into them.
             if tick.kind == Block::ENDER_CHEST || container::kind(tick.kind).is_some() {
                 let [x, y, z] = tick.pos;

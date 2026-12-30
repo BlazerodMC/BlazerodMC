@@ -48,8 +48,8 @@ impl Open {
     fn containers(self) -> impl Iterator<Item = [i32; 3]> {
         let at = match self {
             Self::Ender(pos) => [Some(pos), None],
-            // A furnace and a brewing stand have no lid and count nobody.
-            Self::Container { block, .. } if container::ticks(block) => [None, None],
+            // A furnace, a brewing stand and a hopper have no lid, count nobody and are silent.
+            Self::Container { block, .. } if container::has_tick(block) => [None, None],
             Self::Table(_)
             | Self::Stonecutter(_)
             | Self::Smithing(_)
