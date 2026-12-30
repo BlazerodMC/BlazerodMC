@@ -30,7 +30,7 @@
 | DAT-0026 | `copy_name` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
 | DAT-0027 | `copy_state` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
 | DAT-0028 | `discard` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
-| DAT-0029 | `enchant_randomly` loot function | reports/registries.json (loot_function_type) | #85 | wip | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: only with `options`, on a book |
+| DAT-0029 | `enchant_randomly` loot function | reports/registries.json (loot_function_type) | #85 | wip | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: only with `options`, once, on the entry of an item |
 | DAT-0030 | `enchant_with_levels` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
 | DAT-0031 | `enchanted_count_increase` loot function | reports/registries.json (loot_function_type) | #85 | done | | `the_table_of_cows_cooks_what_burns_and_gives_more_to_looting` |
 | DAT-0032 | `exploration_map` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
@@ -62,7 +62,7 @@
 | DAT-0058 | `set_potion` loot function | reports/registries.json (loot_function_type) | #86 | done | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them` |
 | DAT-0059 | `set_random_dyes` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
 | DAT-0060 | `set_random_potion` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
-| DAT-0061 | `set_stew_effect` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
+| DAT-0061 | `set_stew_effect` loot function | reports/registries.json (loot_function_type) | #87 | wip | #855 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: once, on the entry of an item |
 | DAT-0062 | `set_writable_book_pages` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
 | DAT-0063 | `set_written_book_pages` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
 | DAT-0064 | `toggle_tooltips` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |

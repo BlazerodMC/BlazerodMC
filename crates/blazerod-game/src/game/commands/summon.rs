@@ -125,7 +125,7 @@ impl Game {
                 display_name(kind.name(), orb.uuid, name)
             }
             Entity::Mob(mob) => display_name(kind.name(), mob.uuid, mob_name(mob)),
-            Entity::Arrow(_) | Entity::Thrown(_) => {
+            Entity::Arrow(_) | Entity::Thrown(_) | Entity::Cloud(_) => {
                 let key = kind.name().replace(':', ".");
                 let name = Text::translatable(format!("entity.{key}"));
                 display_name(kind.name(), entity.uuid(), name)

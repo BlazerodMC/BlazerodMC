@@ -93,11 +93,12 @@ fn custom_effects_follow_those_of_the_potion_and_durations_are_scaled() {
     ];
     wanted.sort_by_key(|e| e.0);
     assert_eq!(sorted(&game, eater), wanted);
-    // A lingering potion made drinkable keeps the scale of its item.
+    // A tipped arrow made drinkable keeps the scale of its item. A lingering potion is thrown
+    // whatever it can be consumed as (`ThrowablePotionItem.use`).
     let mut components = contents("minecraft:swiftness", Vec::new()).unwrap();
     components.insert("minecraft:consumable", Tag::Compound(Compound::new()));
-    let (game, eater) = after_drinking("minecraft:lingering_potion", Some(components));
-    assert_eq!(effects(&game, eater), [(MobEffect::SPEED, 900, 0)]);
+    let (game, eater) = after_drinking("minecraft:tipped_arrow", Some(components));
+    assert_eq!(effects(&game, eater), [(MobEffect::SPEED, 450, 0)]);
 }
 
 #[test]

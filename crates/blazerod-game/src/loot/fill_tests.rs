@@ -1,9 +1,12 @@
 //! `chest_vectors.txt`: what vanilla 26.4.1's own classes put in the 27 slots of a container
-//! for the chest tables of desert pyramids and buried treasures (`LootTable.fill`): `V` with
-//! a seed, `Q` two draws in a row from the sequence of the table in a world of that seed.
+//! (`LootTable.fill`) for the chest tables of desert pyramids and buried treasures, of a
+//! shipwreck's supplies and of ruined portals, and for those of the ice box of an ancient
+//! city, of desert wells and of bartering piglins: `V` with a seed, `Q` two draws in a row from the sequence of the table in a world of that seed.
 //! Then the slots already taken, and what each other slot got.
 
 use blazerod_worldgen::random::LegacyRandom;
+
+use blazerod_data::MobEffect;
 
 use super::*;
 
@@ -16,6 +19,9 @@ fn written((slot, drop): &(usize, Drop)) -> String {
     }
     if let Some((name, level)) = drop.enchantment {
         text += &format!("@{}:{level}", short(name));
+    }
+    if let Some((effect, duration)) = drop.stew {
+        text += &format!("@{}:{duration}", short(effect.name()));
     }
     text
 }
@@ -56,7 +62,7 @@ fn chests_are_filled_as_vanilla_fills_them() {
         assert_eq!(filled, words.collect::<Vec<_>>(), "{line}");
         checked += 1;
     }
-    assert_eq!(checked, 32);
+    assert_eq!(checked, 122);
 }
 
 #[test]
@@ -67,6 +73,7 @@ fn a_drawn_component_is_given_to_the_stack() {
         copied: 0,
         potion: None,
         enchantment: None,
+        stew: None,
     };
     assert_eq!(drop.components(), None);
     drop.enchantment = Some(("minecraft:mending", 1));
@@ -79,9 +86,10 @@ fn a_drawn_component_is_given_to_the_stack() {
     );
 }
 
-/// `enchant_randomly` is refused where the stack may not be a book not yet enchanted.
+/// `enchant_randomly` and `set_stew_effect` are refused where the stack may already have
+/// what they give: only once, in the entry of an item.
 #[test]
-fn enchanting_what_may_not_be_a_book_is_refused() {
+fn a_component_drawn_twice_or_out_of_an_entry_is_refused() {
     let enchant = r##"{"type":"enchant_randomly","options":"#on_random_loot"}"##;
     let table = |entry: &str, pool: &str| {
         let json = format!(r#"{{"pools":[{{"rolls":1,"entries":[{entry}]{pool}}}]}}"#);
@@ -91,14 +99,88 @@ fn enchanting_what_may_not_be_a_book_is_refused() {
     let entry = |item: &str, modifier: &str| {
         format!(r#"{{"type":"item","name":"{item}","modifier":{modifier}}}"#)
     };
-    assert!(table(&entry("book", enchant), ""));
-    assert!(!table(&entry("stick", enchant), ""));
-    assert!(!table(
-        &entry("book", &format!("[{enchant},{enchant}]")),
-        ""
-    ));
+    let stew = r#"{"type":"set_stew_effect","effects":[]}"#;
     let plain = r#"{"type":"item","name":"book"}"#;
-    assert!(!table(plain, &format!(r#","modifier":{enchant}"#)));
+    for function in [enchant, stew] {
+        assert!(table(&entry("book", function), ""));
+        assert!(table(&entry("stick", function), ""));
+        let twice = format!("[{function},{function}]");
+        assert!(!table(&entry("book", &twice), ""));
+        assert!(!table(plain, &format!(r#","modifier":{function}"#)));
+        let group = format!(r#"{{"type":"group","children":[{plain}],"modifier":{function}}}"#);
+        assert!(!table(&group, ""));
+    }
+    assert!(!table(&entry("book", &format!("[{enchant},{stew}]")), ""));
+    let effect = r#"{"type":"poison","duration":1}"#;
+    let twice = format!(r#"{{"type":"set_stew_effect","effects":[{effect},{effect}]}}"#);
+    assert!(!table(&entry("suspicious_stew", &twice), ""));
+}
+
+/// What neither function changes: a stack it does not fit gets nothing and draws nothing.
+#[test]
+fn a_stack_which_nothing_fits_draws_nothing() {
+    let fill = |item: &str, modifier: &str| {
+        let entry = format!(r#"{{"type":"item","name":"{item}"{modifier}}}"#);
+        let gold = r#"{"type":"item","name":"gold_ingot","modifier":
+            {"type":"set_count","count":{"type":"uniform","min":2,"max":8}}}"#;
+        let json = format!(
+            r#"{{"pools":[{{"rolls":1,"entries":[{entry}]}},{{"rolls":4,"entries":[{gold}]}}]}}"#
+        );
+        let tables = LootTables::load(&[("a:t", &json)], &[]);
+        let table = tables.get("a:t").unwrap();
+        let mut random = LegacyRandom::new(7);
+        table.fill(&Context::default(), (0..27).collect(), &mut random)
+    };
+    let enchant = r##","modifier":{"type":"enchant_randomly","options":"#on_random_loot"}"##;
+    let stew = r#","modifier":{"type":"set_stew_effect",
+        "effects":[{"type":"poison","duration":5}]}"#;
+    assert_eq!(fill("stick", enchant), fill("stick", ""));
+    assert_eq!(fill("stick", stew), fill("stick", ""));
+    // An emptied stew is none.
+    let emptied = r#"{"type":"set_count","count":0}"#;
+    let stew = stew.replace(r#""modifier":"#, &format!(r#""modifier":[{emptied},"#)) + "]";
+    let empty = format!(r#","modifier":{emptied}"#);
+    assert_eq!(
+        fill("suspicious_stew", &stew),
+        fill("suspicious_stew", &empty)
+    );
+}
+
+/// The effect of a stew as vanilla writes it, and the enchantments of what is no book.
+#[test]
+fn a_stew_and_an_enchanted_armour_are_given_their_components() {
+    let mut drop = Drop {
+        item: Item::SUSPICIOUS_STEW,
+        count: 1,
+        copied: 0,
+        potion: None,
+        enchantment: None,
+        stew: Some((MobEffect::POISON, 200)),
+    };
+    let entries = |drop: &Drop| {
+        let components = drop.components().unwrap();
+        components.get("minecraft:suspicious_stew_effects").cloned()
+    };
+    let mut entry = Compound::new();
+    entry.insert("id", Tag::String("minecraft:poison".into()));
+    entry.insert("duration", Tag::Int(200));
+    let written = Tag::List(vec![Tag::Compound(entry.clone())]);
+    assert_eq!(entries(&drop), Some(written));
+    // The default duration is left out.
+    drop.stew = Some((MobEffect::POISON, 160));
+    let mut entry = Compound::new();
+    entry.insert("id", Tag::String("minecraft:poison".into()));
+    assert_eq!(entries(&drop), Some(Tag::List(vec![Tag::Compound(entry)])));
+
+    drop.item = Item::LEATHER_HELMET;
+    (drop.stew, drop.enchantment) = (None, Some(("minecraft:unbreaking", 2)));
+    let components = drop.components().unwrap();
+    let mut held = Compound::new();
+    held.insert("minecraft:unbreaking", Tag::Int(2));
+    assert_eq!(
+        components.get("minecraft:enchantments"),
+        Some(&Tag::Compound(held))
+    );
 }
 
 /// The count which a book had is lost as it is enchanted, and an emptied one draws
@@ -157,12 +239,12 @@ fn a_book_enchanted_is_one_book() {
     }
 }
 
-/// What a shipwreck's chests can be filled with today: the tables of its supplies and of
-/// its map ask for functions which are not written, so their chests keep them unrolled.
+/// What a shipwreck's chests can be filled with today: the table of its map asks for a
+/// map, which is not written, so that chest keeps it unrolled.
 #[test]
-fn of_the_tables_of_a_shipwreck_the_treasure_one_rolls() {
+fn of_the_tables_of_a_shipwreck_the_map_one_does_not_roll() {
     let tables = LootTables::vanilla();
     assert!(tables.get("minecraft:chests/shipwreck_treasure").is_ok());
-    assert!(tables.get("minecraft:chests/shipwreck_supply").is_err());
+    assert!(tables.get("minecraft:chests/shipwreck_supply").is_ok());
     assert!(tables.get("minecraft:chests/shipwreck_map").is_err());
 }
