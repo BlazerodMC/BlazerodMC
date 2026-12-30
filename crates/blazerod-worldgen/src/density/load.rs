@@ -609,6 +609,7 @@ impl Builder<'_> {
         };
         match node {
             Node::Neutral(_, axes) => *axes,
+            Node::Beardifier => X | Y | Z,
             Node::Noise {
                 xz_scale, y_scale, ..
             } => scaled(*xz_scale, *y_scale),
@@ -726,7 +727,7 @@ impl Builder<'_> {
                 self.push(node, &[], Interval::new(0.0, 1.0))
             }
             "blend_offset" => self.push(Node::Neutral(0.0, X | Z), &[], Interval::INFINITE),
-            "beardifier" => self.push(Node::Neutral(0.0, X | Y | Z), &[], Interval::INFINITE),
+            "beardifier" => self.push(Node::Beardifier, &[], Interval::INFINITE),
             "cache" | "blend_density" => {
                 let input = self.child(f, "input")?;
                 let range = self.range(input);

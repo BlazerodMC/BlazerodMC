@@ -152,6 +152,8 @@ struct Filler<'a> {
     /// One box for each cache, as vanilla (`SamplerContext.sampleVolumeCached`): the last
     /// one it was asked for.
     cached: RefCell<HashMap<usize, (Grid, Values)>>,
+    /// What `beardifier` adds at a block; nothing without it.
+    ground: Option<&'a dyn Fn([i32; 3]) -> f32>,
 }
 
 impl Graph {
@@ -160,6 +162,16 @@ impl Graph {
     }
 
     pub(super) fn fill_apart(&self, node: usize, volume: Volume, step: i32) -> Vec<f32> {
+        self.fill_shaped(node, volume, step, None)
+    }
+
+    pub(super) fn fill_shaped(
+        &self,
+        node: usize,
+        volume: Volume,
+        step: i32,
+        ground: Option<&dyn Fn([i32; 3]) -> f32>,
+    ) -> Vec<f32> {
         let grid = Grid {
             min: volume.min,
             size: volume.size.map(|s| s as usize),
@@ -171,6 +183,7 @@ impl Graph {
         let filler = Filler {
             graph: self,
             cached: RefCell::default(),
+            ground,
         };
         Rc::unwrap_or_clone(filler.fill(node, grid, ALL))
     }
@@ -245,6 +258,10 @@ impl Filler<'_> {
         };
         match entry.node {
             Node::Constant(value) | Node::Neutral(value, _) => Rc::new(vec![value; grid.len()]),
+            Node::Beardifier => Rc::new(match self.ground {
+                None => vec![0.0; grid.len()],
+                Some(ground) => (0..grid.len()).map(|i| ground(grid.block(i))).collect(),
+            }),
             // A node with one operand writes over it.
             Node::Same(input) => self.fill(input, grid, entry.axes),
             Node::Unary(op, input) => map(self.fill(input, grid, entry.axes), |v| op.apply(v)),

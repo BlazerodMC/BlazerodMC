@@ -75,6 +75,11 @@ impl Mob {
             return;
         }
         self.ambient_time = -self.species.category.ambient_interval();
+        self.play_ambient();
+    }
+
+    /// `playAmbientSound`: nothing from a species which has no voice of its own.
+    pub(crate) fn play_ambient(&mut self) {
         let Some(voice) = self.voice() else {
             return;
         };

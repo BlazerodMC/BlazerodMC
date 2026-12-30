@@ -59,7 +59,7 @@
 | ITM-0055 | Item `SmithingTemplateItem`: netherite_upgrade_smithing_template, sentry_armor_trim_smithing_template, dune_armor_trim_smithing_template, coast_armor_trim_smithing_template, wild_armor_trim_smithing_template, ward_armor_trim_smithing_template (+13) | world/item/SmithingTemplateItem.java | #69 | todo | | |
 | ITM-0056 | Item `SnowballItem`: snowball | world/item/SnowballItem.java | #69 | done | | `game::thrown::tests::a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent` |
 | ITM-0057 | Item `SolidBucketItem`: powder_snow_bucket | world/item/SolidBucketItem.java | #69 | todo | | |
-| ITM-0058 | Item `SpawnEggItem`: chicken_spawn_egg, cow_spawn_egg, pig_spawn_egg, sheep_spawn_egg, camel_spawn_egg, donkey_spawn_egg (+83) | world/item/SpawnEggItem.java | #69 | todo | | |
+| ITM-0058 | Item `SpawnEggItem`: chicken_spawn_egg, cow_spawn_egg, pig_spawn_egg, sheep_spawn_egg, camel_spawn_egg, donkey_spawn_egg (+83) | world/item/SpawnEggItem.java | #69 | wip | | `every_species_has_an_egg_which_spawns_it` |
 | ITM-0059 | Item `SpectralArrowItem`: spectral_arrow | world/item/SpectralArrowItem.java | #69 | done | | `game::arrows::tests::a_spectral_arrow_makes_its_target_glow` |
 | ITM-0060 | Item `SplashPotionItem`: splash_potion | world/item/SplashPotionItem.java | #69 | done | | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ITM-0061 | Item `SpyglassItem`: spyglass | world/item/SpyglassItem.java | #69 | todo | | |
@@ -377,7 +377,7 @@
 | ITM-0373 | `flame` enchantment | data/minecraft/enchantment/flame.json | #142 | todo | | |
 | ITM-0374 | `fortune` enchantment | data/minecraft/enchantment/fortune.json | #142 | todo | | |
 | ITM-0375 | `frost_walker` enchantment | data/minecraft/enchantment/frost_walker.json | #142 | todo | | |
-| ITM-0376 | `impaling` enchantment | data/minecraft/enchantment/impaling.json | #142 | todo | | |
+| ITM-0376 | `impaling` enchantment (nothing to harm until a creature of `#sensitive_to_impaling` exists) | data/minecraft/enchantment/impaling.json | #142 | todo | | |
 | ITM-0377 | `infinity` enchantment | data/minecraft/enchantment/infinity.json | #142 | done | | `game::arrows::tests::infinity_keeps_the_arrow` |
 | ITM-0378 | `knockback` enchantment | data/minecraft/enchantment/knockback.json | #142 | todo | | |
 | ITM-0379 | `looting` enchantment | data/minecraft/enchantment/looting.json | #142 | todo | | |
@@ -499,8 +499,8 @@
 | ITM-0495 | Rocket fired on the ground from a face | world/item/FireworkRocketItem.java useOn | #94 | todo | | |
 | ITM-0496 | Fishing rod: cast with luck and speed bonus, reel in with variable wear | world/item/FishingRodItem.java use | #94 | todo | | |
 | ITM-0497 | Carrot on a stick: mount boost with wear then turns back into a rod | world/item/FoodOnAStickItem.java use | #94 | todo | | |
-| ITM-0498 | Spawn egg on a spawner: type or data (operators), spawner gamerule | world/item/SpawnEggItem.java useOn | #96 | todo | | |
-| ITM-0499 | Egg on liquid and on a parent entity (baby) | world/item/SpawnEggItem.java spawnOffspringFromSpawnEgg | #96 | todo | | |
+| ITM-0498 | Spawn egg on a spawner: type or data (operators), spawner gamerule | world/item/SpawnEggItem.java useOn | #96 | wip | | `an_operators_egg_gives_a_spawner_its_data` |
+| ITM-0499 | Egg on liquid and on a parent entity (baby) | world/item/SpawnEggItem.java spawnOffspringFromSpawnEgg | #96 | done | | `an_egg_aimed_at_water_or_lava_spawns_in_it` |
 | ITM-0500 | Game master blocks placeable only with permission | world/item/GameMasterBlockItem.java getPlacementState | #94 | todo | | |
 | ITM-0501 | Item frames and paintings: vertical placement forbidden, choice of painting variant | world/item/HangingEntityItem.java useOn | #94 | todo | | |
 | ITM-0502 | Lead: attach held mobs to a fence (knot) | world/item/LeadItem.java bindPlayerMobs | #95 | todo | | |

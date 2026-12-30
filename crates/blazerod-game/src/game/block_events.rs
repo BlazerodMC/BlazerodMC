@@ -42,8 +42,8 @@ impl BlockEvents {
 }
 
 /// `BlockState.triggerEvent`: whether the block takes the event, which the clients are then told.
-/// The lid of a chest (`ChestBlockEntity.triggerEvent`) and the swing of a bell
-/// (`BellBlockEntity.triggerEvent`). Pistons and note blocks are answered apart.
+/// The lid of a chest or a shulker box (`triggerEvent` of their block entities) and the swing
+/// of a bell (`BellBlockEntity.triggerEvent`). Pistons and note blocks are answered apart.
 fn takes(block: Block, action: u8) -> bool {
     action == 1
         && matches!(
@@ -54,6 +54,7 @@ fn takes(block: Block, action: u8) -> bool {
                 | "WeatheringCopperChestBlock"
                 | "BellBlock"
                 | "EnderChestBlock"
+                | "ShulkerBoxBlock"
         )
 }
 

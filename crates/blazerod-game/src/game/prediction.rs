@@ -38,6 +38,8 @@ pub(super) struct Predictions {
     pub click: Option<Click>,
     /// The hand of a bucket which was used, for the game to answer.
     pub bucket: Option<bool>,
+    /// The same of a spawn egg, which may act on water.
+    pub egg: Option<bool>,
     /// A negative sequence: vanilla throws an exception and cuts the connection.
     pub broken: bool,
 }
@@ -360,6 +362,8 @@ impl Playing {
             }
             if self.holds_bucket(offhand) {
                 self.predictions.bucket = Some(offhand);
+            } else if self.holds_egg(offhand) {
+                self.predictions.egg = Some(offhand);
             } else if !self.start_using(offhand) {
                 self.swap_equipment(offhand);
                 self.body.equipment.refresh();
