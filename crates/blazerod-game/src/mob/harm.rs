@@ -3,7 +3,7 @@
 
 use blazerod_data::{Block, BlockState};
 
-use super::{Mob, fluid_heights};
+use super::{Mob, fluid_heights, surface};
 use crate::body::{cell, state_at};
 use crate::collision::{BlockView, Bounds, Collider};
 
@@ -79,14 +79,8 @@ impl Mob {
         }
         let at = cell([x, eye, z]);
         let state = state_at(world, at);
-        let above = state_at(world, [at[0], at[1] + 1, at[2]]);
-        let depth = if above.fluid() == state.fluid() {
-            1.0
-        } else {
-            f32::from(state.fluid_amount()) / 9.0
-        };
         let under_water = state.fluid().name().ends_with("water")
-            && eye < f64::from(at[1]) + f64::from(depth)
+            && eye < surface(world, at, state)
             && state.block() != Block::BUBBLE_COLUMN;
         if under_water {
             // A file may hold any number.
@@ -160,3 +154,6 @@ fn suffocates(world: &impl BlockView, collider: &mut Collider, mob: &Mob, eyes: 
         })
     })
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,6 +1,7 @@
 //! The damage of the world to creatures: what their tick noted, and the void.
 
 use super::super::entities::MIN_Y;
+use super::super::movement::{View, cell};
 use blazerod_data::SoundEvent;
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_protocol::play::Clientbound;
@@ -32,11 +33,11 @@ impl Game {
             let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
                 continue;
             };
-            let harms = std::mem::take(&mut mob.harms);
+            let mut harms = std::mem::take(&mut mob.harms);
             if mob.position[1] < floor {
                 self.harm_mob(id, "minecraft:out_of_world", 4.0);
             }
-            for harm in harms {
+            for harm in harms.drain(..) {
                 match harm {
                     Harm::Burn => {
                         self.harm_mob(id, "minecraft:on_fire", 1.0);
@@ -58,6 +59,10 @@ impl Game {
                     }
                     Harm::Lava => self.lava_on_mob(id),
                 }
+            }
+            // The list keeps its room for the next tick.
+            if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+                mob.harms = harms;
             }
         }
     }
@@ -86,6 +91,13 @@ impl Game {
         };
         let sound = i32::from(sound.id());
         self.play_sound(None, at, sound, NEUTRAL_SOURCE, 1.0, 1.0);
+        // `playBlockFallSound`.
+        let [x, y, z] = at;
+        let under = View::new(&self.chunks).state(cell([x, y - f64::from(0.2_f32), z]));
+        if let Some(sound) = under.block().fall_sound() {
+            let (volume, pitch) = (sound.volume * 0.5, sound.pitch * 0.75);
+            self.play_sound(None, at, sound.event, NEUTRAL_SOURCE, volume, pitch);
+        }
         self.harm_mob(id, kind, damage as f32);
     }
 
@@ -101,3 +113,6 @@ impl Game {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
