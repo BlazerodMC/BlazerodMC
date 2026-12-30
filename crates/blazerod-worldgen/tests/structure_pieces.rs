@@ -833,6 +833,9 @@ fn a_hostile_mineshaft_gives_no_start() {
             &[2, 50, 2, 12, 56, 12],
             vec![ints(&[-900, 50, 2, 900, 51, 3])],
         ),
+        // Each of its own size, and near: too large for what vanilla makes.
+        corridor(&[2, 50, 13, 4, 52, 37], 5),
+        room_of(&piece, &[2, 50, 2, 21, 56, 12], Vec::new()),
         Tag::Int(1),
     ];
     for child in hostile {

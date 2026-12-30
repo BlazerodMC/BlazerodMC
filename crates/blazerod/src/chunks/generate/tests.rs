@@ -552,9 +552,9 @@ fn a_new_world_has_its_mineshafts() {
         "{position:?}"
     );
 
-    let saved = server.saved(far).unwrap();
-    assert_eq!(count(&saved, Block::SPAWNER), 1);
-    let entities = compounds(&saved.kept, "block_entities");
+    let far_saved = server.saved(far).unwrap();
+    assert_eq!(count(&far_saved, Block::SPAWNER), 1);
+    let entities = compounds(&far_saved.kept, "block_entities");
     let spawners: Vec<_> = entities
         .into_iter()
         .filter(|entity| named(entity, "id") == "minecraft:mob_spawner")
@@ -575,7 +575,18 @@ fn a_new_world_has_its_mineshafts() {
     assert_eq!(pieces.len(), 177);
     // The spawner of the far chunk, which could not write in this file, is in it since
     // the decoration of the start.
-    let set = |piece: &&&Compound| piece.get("hps") == Some(&Tag::Byte(1));
-    assert!(pieces.iter().filter(set).count() >= 1);
+    let at = ["x", "y", "z"].map(|axis| match spawner.get(axis) {
+        Some(&Tag::Int(at)) => at,
+        other => panic!("{axis}: {other:?}"),
+    });
+    let holds = |piece: &&&Compound| {
+        let Some(Tag::IntArray(bounds)) = piece.get("BB") else {
+            panic!("{piece:?}");
+        };
+        (0..3).all(|a| (bounds[a]..=bounds[a + 3]).contains(&at[a]))
+    };
+    let corridor = |piece: &&&Compound| piece.get("sc") == Some(&Tag::Byte(1));
+    let set = pieces.iter().filter(corridor).find(holds).unwrap();
+    assert_eq!(set.get("hps"), Some(&Tag::Byte(1)), "{set:?}");
     server.close();
 }
