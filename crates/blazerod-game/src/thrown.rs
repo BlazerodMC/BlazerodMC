@@ -7,6 +7,7 @@ use blazerod_data::{EntityType, Item};
 use blazerod_nbt::Compound;
 
 use crate::arrow::{FASTEST, Target, clear_of_owner, facing, lerp_rotation, wet};
+use crate::block::Direction;
 use crate::body::Body;
 use crate::collision::{BlockView, Bounds};
 use crate::inventory::{Stack, item_tagged};
@@ -14,19 +15,22 @@ use crate::raycast::{clip_including_border, enter_box};
 
 const SIZE: f64 = 0.25;
 const GRAVITY: f64 = 0.03;
+const POTION_GRAVITY: f64 = 0.05;
 const AIR_INERTIA: f32 = 0.99;
 const WATER_INERTIA: f32 = 0.8;
 /// Entity type and the item it looks like when nothing says otherwise.
-const KINDS: [(EntityType, Item); 3] = [
+const KINDS: [(EntityType, Item); 4] = [
     (EntityType::SNOWBALL, Item::SNOWBALL),
     (EntityType::EGG, Item::EGG),
     (EntityType::ENDER_PEARL, Item::ENDER_PEARL),
+    (EntityType::SPLASH_POTION, Item::SPLASH_POTION),
 ];
 
 /// What a projectile broke against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Struck {
-    Block,
+    /// The block met and the face it was entered by.
+    Block([i32; 3], Direction),
     Entity(i32),
 }
 
@@ -70,6 +74,12 @@ impl DerefMut for Thrown {
     fn deref_mut(&mut self) -> &mut Body {
         &mut self.body
     }
+}
+
+/// `ProjectileUtil.computeMargin`: how much wider a target is for a projectile of this age.
+pub(crate) fn margin(ticks: u32) -> f64 {
+    let age = i32::try_from(ticks).unwrap_or(i32::MAX);
+    f64::from((age.saturating_sub(2) as f32 / 20.0).clamp(0.0, 0.3))
 }
 
 /// The type of the entity which the item `item` throws, if it is one of these.
@@ -126,8 +136,12 @@ impl Thrown {
             true => WATER_INERTIA,
             false => AIR_INERTIA,
         };
+        let gravity = match self.kind {
+            EntityType::SPLASH_POTION => POTION_GRAVITY,
+            _ => GRAVITY,
+        };
         let [x, y, z] = self.velocity;
-        [x, y - GRAVITY, z].map(|v| v * f64::from(inertia))
+        [x, y - gravity, z].map(|v| v * f64::from(inertia))
     }
 
     /// One tick. `min_y` is the lowest height of the dimension.
@@ -149,7 +163,7 @@ impl Thrown {
             self.left_owner || clear_of_owner(self.owner, self.bounds(), self.velocity, targets);
         self.struck = match met {
             Some((id, _)) => Some(Struck::Entity(id)),
-            None => block.map(|_| Struck::Block),
+            None => block.map(|stop| Struck::Block(stop.cell, stop.face)),
         };
         self.removed |= self.position[1] < f64::from(min_y - 64);
     }
@@ -157,8 +171,7 @@ impl Thrown {
     /// `getEntityHitResult`: the target whose box, widened by up to 0.3 as the projectile ages,
     /// is entered first on the way from `from` to `to`, and where.
     fn meets(&self, targets: &[Target], from: [f64; 3], to: [f64; 3]) -> Option<(i32, [f64; 3])> {
-        let age = i32::try_from(self.ticks).unwrap_or(i32::MAX);
-        let margin = f64::from(((age.saturating_sub(2)) as f32 / 20.0).clamp(0.0, 0.3));
+        let margin = margin(self.ticks);
         let met = targets.iter().filter_map(|target| {
             let own = !self.left_owner && Some(target.uuid) == self.owner;
             if own || !target.hittable {
