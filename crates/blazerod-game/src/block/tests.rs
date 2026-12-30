@@ -185,7 +185,7 @@ fn a_family_not_done_is_refused_and_never_placed_by_default() {
     for name in [
         "minecraft:vault",
         "minecraft:command_block",
-        "minecraft:lily_pad",
+        "minecraft:jigsaw",
     ] {
         assert_eq!(put(&floor(), name), Err(Refusal::Unsupported), "{name}");
     }

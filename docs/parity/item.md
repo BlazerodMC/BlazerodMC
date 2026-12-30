@@ -50,7 +50,7 @@
 | ITM-0046 | Item `MinecartItem`: minecart, chest_minecart, furnace_minecart, tnt_minecart, hopper_minecart, command_block_minecart | world/item/MinecartItem.java | #69 | todo | | |
 | ITM-0047 | Item `MobBucketItem`: pufferfish_bucket, salmon_bucket, cod_bucket, tropical_fish_bucket, axolotl_bucket, sulfur_cube_bucket (+1) | world/item/MobBucketItem.java | #69 | todo | | |
 | ITM-0048 | Item `NameTagItem`: name_tag | world/item/NameTagItem.java | #69 | todo | | |
-| ITM-0049 | Item `PlaceOnFluidBlockItem`: lily_pad, frogspawn | world/item/PlaceOnFluidBlockItem.java | #69 | todo | | |
+| ITM-0049 | Item `PlaceOnFluidBlockItem`: lily_pad, frogspawn | world/item/PlaceOnFluidBlockItem.java | #69 | wip #988 | | `game::place::water_plant_tests` |
 | ITM-0050 | Item `PlayerHeadItem`: player_head | world/item/PlayerHeadItem.java | #69 | todo | | |
 | ITM-0051 | Item `PotionItem`: potion | world/item/PotionItem.java | #69 | wip | #641 | `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` (missing: a water bottle makes no mud by hand) |
 | ITM-0052 | Item `ScaffoldingBlockItem`: scaffolding | world/item/ScaffoldingBlockItem.java | #69 | todo | | |
@@ -445,7 +445,7 @@
 | ITM-0441 | Mining: tool wear only if the block hardness is non-zero | world/item/Item.java mineBlock | #94 | done | #457 | `what_takes_no_time_and_what_cannot_wear_do_not_wear`, `a_pickaxe_gets_cobblestone_and_wears` |
 | ITM-0442 | Tool forbidden to break in creative (can_destroy_blocks_in_creative) | world/item/Item.java canDestroyBlock | #94 | done | #447 | `what_may_not_be_broken_is_sent_back` |
 | ITM-0443 | Armor stand placement: forbidden from below, rotation in 45° steps, free space required | world/item/ArmorStandItem.java useOn | #92 | todo | | |
-| ITM-0444 | Block placement: canPlace, survival and entity obstruction checks | world/item/BlockItem.java place | #92 | wip | #894 | game::place::tests::what_vanilla_refuses_places_nothing_and_resends_the_blocks, game::place::tests::a_spectator_does_not_stand_in_the_way, plants_are_placed_as_vanilla_places_them (missing: only players are in the way of a block, not creatures) |
+| ITM-0444 | Block placement: canPlace, survival and entity obstruction checks | world/item/BlockItem.java place | #92 | done | #894, #1002 | game::place::tests::what_vanilla_refuses_places_nothing_and_resends_the_blocks, game::place::tests::a_spectator_does_not_stand_in_the_way, plants_are_placed_as_vanilla_places_them, `game::place::tests::creatures_falling_blocks_and_lit_tnt_stand_in_the_way_and_nothing_else` |
 | ITM-0445 | Edible block item consumed if placement fails | world/item/BlockItem.java useOn | #92 | todo | | |
 | ITM-0446 | Application of state properties (block_state) after placement | world/item/BlockItem.java updateBlockStateFromTag | #92 | todo | | |
 | ITM-0447 | block_entity_data applied only if the type is identical; types reserved for operators | world/item/BlockItem.java updateCustomBlockEntityTag | #92 | todo | | |
@@ -507,7 +507,7 @@
 | ITM-0503 | Name tag: renames an entity and makes it persistent | world/item/NameTagItem.java interactLivingEntity | #96 | todo | | |
 | ITM-0504 | Minecart placed on a rail, refused if collision (experimental movement) | world/item/MinecartItem.java useOn | #96 | todo | | |
 | ITM-0505 | Scaffolding: extension in the targeted direction, max distance 7 | world/item/ScaffoldingBlockItem.java updatePlacementContext | #96 | todo | | |
-| ITM-0506 | Blocks placed on water (lily pad) by aiming at the source | world/item/PlaceOnFluidBlockItem.java use | #96 | todo | | |
+| ITM-0506 | Blocks placed on water (lily pad) by aiming at the source | world/item/PlaceOnFluidBlockItem.java use | #96 | wip #988 | | `game::place::water_plant_tests` |
 | ITM-0507 | Powder snow bucket: places a block and returns the bucket | world/item/SolidBucketItem.java useOn | #96 | todo | | |
 | ITM-0508 | Shears: stop plant growth | world/item/ShearsItem.java useOn | #96 | todo | | |
 | ITM-0509 | Shears: special mining speeds and wear except on fire | world/item/ShearsItem.java createToolProperties | #96 | todo | | |
