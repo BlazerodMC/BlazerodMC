@@ -82,6 +82,7 @@ fn datapack_entries(generated: &Path, extracted: &Path) -> Result {
         "tags/worldgen/structure",
         "worldgen/multi_noise_biome_source_parameter_list",
         "recipe",
+        "advancement/recipes",
         "loot_table",
         "predicate",
         "context_int_provider",
