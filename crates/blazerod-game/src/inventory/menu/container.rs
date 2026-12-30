@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use super::super::stack::Kind;
-use super::{Bench, Inventory, Slot, Stack, grindstone, loom, smithing, stonecutter};
+use super::{Bench, Inventory, Slot, Stack, anvil, grindstone, loom, smithing, stonecutter};
 use crate::inventory::ALL;
 
 /// Menu slot `menu` of a window over a container of `len` slots, in [`Inventory::slots`].
@@ -33,6 +33,7 @@ impl Inventory {
             (Some(Bench::Smithing { .. }), _) => smithing::SLOTS,
             (Some(Bench::Loom(_)), _) => loom::SLOTS,
             (Some(Bench::Grindstone { .. }), _) => grindstone::SLOTS,
+            (Some(Bench::Anvil(_)), _) => anvil::SLOTS,
             (_, 0) => super::MENU_SLOTS,
             (_, slots) => slots + 36,
         }
@@ -46,6 +47,7 @@ impl Inventory {
     pub(super) fn close_window(&mut self) {
         self.bench = None;
         self.furnace = None;
+        self.typed_name = None;
         self.slots.truncate(ALL);
     }
 

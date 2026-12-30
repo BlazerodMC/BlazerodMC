@@ -41,7 +41,7 @@ const EQUIPMENT: [&str; 5] = ["feet", "legs", "chest", "head", "offhand"];
 /// (`InventoryMenu.resultSlots` and `craftSlots`), then those of the crafting table that is open,
 /// with its 3 × 3 grid, then the results and inputs of the stonecutter, of the smithing table, of
 /// the loom and of the grindstone. No file holds them.
-const ALL: usize = SLOTS + 28;
+const ALL: usize = SLOTS + 31;
 /// The off hand's `Inventory` slot.
 pub const OFFHAND: usize = 40;
 /// Size of the packet body beyond which components are removed from what is sent. Below the limit
@@ -78,6 +78,8 @@ pub struct Inventory {
     pub(crate) bench: Option<Bench>,
     /// The open container is a furnace: its three slots have their own rules.
     pub(crate) furnace: Option<FurnaceKind>,
+    /// The name last typed at the open anvil.
+    typed_name: Option<Arc<str>>,
     /// The results of transmutations already built.
     made: menu::Transmuted,
     /// The last result of the smithing table.
@@ -132,6 +134,7 @@ impl Inventory {
             thrown: Vec::new(),
             bench: None,
             furnace: None,
+            typed_name: None,
             made: menu::Transmuted::default(),
             smithed: menu::Smithed::default(),
             built: 0,
@@ -210,7 +213,7 @@ impl Inventory {
             (Some(Bench::Table), _) => Some(10),
             (Some(Bench::Stonecutter(_)), _) => Some(2),
             (Some(Bench::Smithing { .. } | Bench::Loom(_)), _) => Some(4),
-            (Some(Bench::Grindstone { .. }), _) => Some(3),
+            (Some(Bench::Grindstone { .. } | Bench::Anvil(_)), _) => Some(3),
             (None, 0) => None,
             (None, slots) => Some(slots),
         };

@@ -211,6 +211,8 @@ pub enum Input {
         container: i32,
         button: i32,
     },
+    /// `rename_item`: the name typed at an anvil.
+    RenameItem(String),
     /// `container_close`.
     CloseContainer,
     /// `set_creative_mode_slot`: the slot, negative to drop, and the stack as read.
@@ -565,6 +567,11 @@ impl Playing {
             Input::ContainerButton { container, button } => {
                 let built = self.built();
                 self.container_button(terrain.chunks, container, button);
+                self.charge_builds(built, terrain.load);
+            }
+            Input::RenameItem(name) => {
+                let built = self.built();
+                self.rename_item(terrain.chunks, &name);
                 self.charge_builds(built, terrain.load);
             }
             Input::CloseContainer => self.close_container(),

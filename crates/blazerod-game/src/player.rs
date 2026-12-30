@@ -401,6 +401,14 @@ impl Player {
         fifth
     }
 
+    /// `giveExperienceLevels`, for levels paid: below level 0, nothing is left.
+    pub(crate) fn pay_levels(&mut self, levels: i32) {
+        self.xp_level = self.xp_level.saturating_sub(levels.max(0));
+        if self.xp_level < 0 {
+            (self.xp_level, self.xp_total, self.xp_progress) = (0, 0, 0.0);
+        }
+    }
+
     /// The inventory to modify, kept from then on.
     pub fn inventory_mut(&mut self) -> &mut Inventory {
         let file = &self.file;

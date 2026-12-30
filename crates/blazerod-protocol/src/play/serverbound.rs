@@ -193,6 +193,13 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundRenameItemPacket`: the name typed at an anvil.
+    pub struct RenameItem<'a> {
+        pub name: McString<'a>,
+    }
+}
+
+packet! {
     /// `ServerboundContainerClosePacket`.
     pub struct ContainerClose {
         pub container_id: VarInt,

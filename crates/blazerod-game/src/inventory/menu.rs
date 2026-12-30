@@ -13,6 +13,7 @@ use blazerod_protocol::play::serverbound::ContainerInput;
 
 use super::{Inventory, MAIN_SLOTS, OFFHAND, SLOTS, Slot, Stack};
 
+mod anvil;
 mod container;
 mod crafting;
 mod grindstone;
@@ -323,6 +324,8 @@ impl Inventory {
             loom::index(menu)
         } else if let Some(Bench::Grindstone { .. }) = self.bench {
             grindstone::index(menu)
+        } else if let Some(Bench::Anvil(_)) = self.bench {
+            anvil::index(menu)
         } else if self.bench.is_some() {
             table_index(menu)
         } else {
@@ -432,7 +435,8 @@ impl Inventory {
         let bound = armor(slot).is_some()
             && !who.creative
             && self.movable(slot).is_some_and(|stack| stack.kind.bound);
-        !self.fixed(slot) && !bound
+        let unpaid = slot == GRIDS[crafting::ANVIL].result && !self.may_forge();
+        !self.fixed(slot) && !bound && !unpaid
     }
 
     fn max_in(&self, slot: usize, stack: &Stack) -> i32 {
@@ -643,6 +647,12 @@ impl Inventory {
                 _ if !self.grinding() => 0..grindstone::INPUTS,
                 grindstone::STORAGE..grindstone::HOTBAR => grindstone::HOTBAR..grindstone::SLOTS,
                 _ => grindstone::STORAGE..grindstone::HOTBAR,
+            },
+            // `ItemCombinerMenu.quickMoveStack`: both inputs take anything, so nothing goes
+            // between the storage and the hotbar.
+            _ if let Some(Bench::Anvil(_)) = self.bench => match menu {
+                0..anvil::STORAGE => anvil::STORAGE..anvil::SLOTS,
+                _ => 0..anvil::INPUTS,
             },
             _ if table && menu >= TABLE_STORAGE => 1..TABLE_STORAGE,
             _ if table => TABLE_STORAGE..MENU_SLOTS,
