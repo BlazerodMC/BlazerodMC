@@ -101,7 +101,7 @@
 | ADM-0097 | `objective` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0098 | `objective_criteria` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0099 | `operation` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
-| ADM-0100 | `particle` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
+| ADM-0100 | `particle` command argument | reports/registries.json (command_argument_type) | #231 | done | #PR | `game::commands::particle::tests::the_data_of_each_kind_is_written_and_read_back`, `game::commands::particle::tests::what_the_codec_refuses_is_refused` |
 | ADM-0101 | `pattern` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0102 | `quoted_string` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0103 | `resource` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
