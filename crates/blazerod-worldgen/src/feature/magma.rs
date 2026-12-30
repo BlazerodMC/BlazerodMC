@@ -4,10 +4,8 @@
 use blazerod_data::Block;
 use serde_json::Value;
 
-use super::{Level, invalid, survival};
+use super::{HORIZONTAL, Level, invalid, survival};
 use crate::{density::LoadError, random::RandomSource, region::Region};
-
-const HORIZONTAL: [usize; 4] = [2, 5, 3, 4];
 
 #[derive(Debug)]
 pub struct Magma {

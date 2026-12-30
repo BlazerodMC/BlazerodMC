@@ -1088,6 +1088,97 @@ fn odd_speleothems_are_refused() {
     refused(&[], often(cluster, 256), "too long");
 }
 
+/// A pool never takes the place of the base block, nor of a pointed one.
+#[test]
+fn speleothem_pools_spare_their_blocks() {
+    features::places_as_vanilla("speleothem_pool");
+}
+
+fn cluster_with(changes: &[(&str, Value)]) -> Value {
+    let mut json = json!({"type": "speleothem_cluster", "base_block": "minecraft:stone",
+        "pointed_block": "minecraft:pointed_dripstone", "replaceable_blocks": [],
+        "floor_to_ceiling_search_range": 1, "height": 1, "radius": 10,
+        "max_stalagmite_stalactite_height_diff": 0, "height_deviation": 1,
+        "speleothem_block_layer_thickness": 0, "density": 1.0, "wetness": 0.0,
+        "chance_of_speleothem_at_max_distance_from_center": 0.0,
+        "max_distance_from_edge_affecting_chance_of_speleothem": 1,
+        "max_distance_from_center_affecting_height_bias": 1});
+    for (name, value) in changes {
+        json[*name] = value.clone();
+    }
+    json
+}
+
+/// The layers and the heights of a cluster weigh, each on its own.
+#[test]
+fn a_thick_or_tall_cluster_is_counted() {
+    let often = |changes: &[(&str, Value)]| {
+        let placed = json!({"feature": cluster_with(changes), "placement": [{"type": "count", "count": 256}]});
+        let inner = json!({"type": "sequence", "features": [placed]});
+        let placed = json!({"feature": inner, "placement": [{"type": "count", "count": 64}]});
+        json!({"type": "sequence", "features": [placed]})
+    };
+    assert!(with(&[], often(&[])).is_ok());
+    for (name, value) in [
+        ("speleothem_block_layer_thickness", 128),
+        ("height", 128),
+        ("max_stalagmite_stalactite_height_diff", 64),
+    ] {
+        refused(&[], often(&[(name, json!(value))]), "too long");
+    }
+}
+
+/// Every setting has vanilla's bounds, at both ends.
+#[test]
+fn speleothem_settings_out_of_range_are_refused() {
+    for (name, outside) in [
+        ("floor_to_ceiling_search_range", [json!(0), json!(513)]),
+        ("height", [json!(0), json!(129)]),
+        ("radius", [json!(0), json!(129)]),
+        (
+            "max_stalagmite_stalactite_height_diff",
+            [json!(-1), json!(65)],
+        ),
+        ("height_deviation", [json!(0), json!(65)]),
+        ("speleothem_block_layer_thickness", [json!(-1), json!(129)]),
+        ("density", [json!(-0.1), json!(2.1)]),
+        ("wetness", [json!(-0.1), json!(2.1)]),
+        (
+            "chance_of_speleothem_at_max_distance_from_center",
+            [json!(-0.1), json!(1.1)],
+        ),
+        (
+            "max_distance_from_edge_affecting_chance_of_speleothem",
+            [json!(0), json!(65)],
+        ),
+        (
+            "max_distance_from_center_affecting_height_bias",
+            [json!(0), json!(65)],
+        ),
+    ] {
+        for value in outside {
+            refused(
+                &[],
+                cluster_with(&[(name, value)]),
+                &format!("invalid {name}"),
+            );
+        }
+    }
+    for name in [
+        "chance_of_taller_generation",
+        "chance_of_directional_spread",
+        "chance_of_spread_radius2",
+        "chance_of_spread_radius3",
+    ] {
+        for value in [-0.1, 1.1] {
+            let mut json = json!({"type": "speleothem", "base_block": "minecraft:stone",
+                "pointed_block": "minecraft:pointed_dripstone", "replaceable_blocks": []});
+            json[name] = json!(value);
+            refused(&[], json, &format!("invalid {name}"));
+        }
+    }
+}
+
 /// The column under an origin is counted, up to its whole search range.
 #[test]
 fn a_deep_magma_search_is_counted() {

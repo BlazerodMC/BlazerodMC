@@ -4,7 +4,7 @@
 use blazerod_data::{Block, BlockState};
 use serde_json::Value;
 
-use super::{Level, invalid, offset_by, predicate, survival};
+use super::{HORIZONTAL, Level, invalid, offset_by, predicate, step, survival};
 use crate::{
     density::LoadError,
     provider::{FloatProvider, IntProvider, normal},
@@ -15,8 +15,6 @@ use crate::{
 /// Down, up, north, south, west, east, as `Direction` numbers them.
 const DOWN: usize = 0;
 const UP: usize = 1;
-/// North, east, south, west.
-const HORIZONTAL: [usize; 4] = [2, 5, 3, 4];
 
 fn bad<T>(name: &str) -> Result<T, LoadError> {
     invalid(format!("speleothem: invalid {name}"))
@@ -110,10 +108,6 @@ impl Stone {
 
 fn set(state: BlockState, property: &str, value: &str) -> BlockState {
     state.with_property(property, value).unwrap_or(state)
-}
-
-fn step(pos: [i32; 3], direction: usize) -> [i32; 3] {
-    offset_by(pos, survival::STEPS[direction].1)
 }
 
 fn open(state: BlockState) -> bool {
@@ -363,11 +357,7 @@ impl Cluster {
     fn pool(&self, region: &Region<'_>, pos: [i32; 3]) -> bool {
         let wet = |state: BlockState| self.stone.water.contains(&state.fluid().id());
         let there = region.block(pos).block();
-        let own = [
-            Block::WATER,
-            self.stone.base.block(),
-            self.stone.pointed.block(),
-        ];
+        let own = [self.stone.base.block(), self.stone.pointed.block()];
         if own.contains(&there) || wet(region.block(step(pos, UP))) {
             return false;
         }

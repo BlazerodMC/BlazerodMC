@@ -333,6 +333,15 @@ impl Kind {
     }
 }
 
+/// The horizontal directions of `survival::STEPS`, in the order of
+/// `Direction.Plane.HORIZONTAL`: north, east, south, west.
+const HORIZONTAL: [usize; 4] = [2, 5, 3, 4];
+
+/// The position next to `pos` towards the direction of this index in `survival::STEPS`.
+fn step(pos: [i32; 3], direction: usize) -> [i32; 3] {
+    offset_by(pos, survival::STEPS[direction].1)
+}
+
 /// `Util.shuffle`.
 fn shuffle<T>(list: &mut [T], random: &mut impl RandomSource) {
     for i in (2..=list.len()).rev() {
