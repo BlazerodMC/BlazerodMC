@@ -390,7 +390,8 @@ impl Reader<'_> {
         let keys: &[&str] = match kind.as_str() {
             "minecraft:set_count" => &["count", "add"],
             "minecraft:limit_count" => &["limit"],
-            "minecraft:explosion_decay" => &[],
+            "minecraft:explosion_decay" | "minecraft:furnace_smelt" => &[],
+            "minecraft:enchanted_count_increase" => &["enchantment", "count"],
             "minecraft:apply_bonus" => &["enchantment", "formula", "parameters"],
             "minecraft:sequence" => &["functions"],
             "minecraft:set_potion" => &["id"],
@@ -418,6 +419,20 @@ impl Reader<'_> {
                 }
             }
             "minecraft:explosion_decay" => Action::ExplosionDecay,
+            "minecraft:furnace_smelt" => Action::Smelt,
+            "minecraft:enchanted_count_increase" => {
+                let name = name(object.need("enchantment")?)?;
+                let count = Object::new(object.need("count")?, &["type", "min", "max"])?;
+                if self::name(count.need("type")?)? != "minecraft:uniform" {
+                    return Err("unsupported count of an enchantment".to_owned());
+                }
+                Action::Looting {
+                    enchantment: self::enchantment(&name)
+                        .ok_or_else(|| format!("unknown enchantment `{name}`"))?,
+                    min: float(count.need("min")?)?,
+                    max: float(count.need("max")?)?,
+                }
+            }
             "minecraft:set_potion" => {
                 let id = name(object.need("id")?)?;
                 let potion = Potion::from_name(&id);
@@ -517,11 +532,10 @@ impl Reader<'_> {
             }
             "minecraft:match_block" => match_block(&object)?,
             "minecraft:entity_properties" => {
-                let empty = |json: &Json| matches!(json, Json::Object(e) if e.is_empty());
-                if string(object.need("entity")?)? != "this" || !empty(object.need("predicate")?) {
-                    return Err("unsupported entity predicate".to_owned());
-                }
-                Condition::ThisEntity
+                let entity = string(object.need("entity")?)?;
+                // Whatever is not one of those handled, for one reason.
+                entity_predicate(entity, object.need("predicate")?)
+                    .map_err(|_| "unsupported entity predicate".to_owned())?
             }
             "minecraft:location_check" => location_check(&object)?,
             "minecraft:inverted" => {
@@ -530,6 +544,34 @@ impl Reader<'_> {
             "minecraft:all_of" => Condition::AllOf(terms()?),
             _ => Condition::AnyOf(terms()?),
         })
+    }
+}
+
+/// The predicates on an entity which are handled: none, on fire, the enchantments of a weapon.
+fn entity_predicate(entity: &str, predicate: &Json) -> Result<Condition> {
+    let unsupported = || "unsupported entity predicate".to_owned();
+    if entity == "this" && matches!(predicate, Json::Object(e) if e.is_empty()) {
+        return Ok(Condition::ThisEntity);
+    }
+    if entity == "this" {
+        let flags = Object::new(predicate, &["minecraft:flags"])?.need("minecraft:flags")?;
+        let on_fire = Object::new(flags, &["is_on_fire"])?.need("is_on_fire")?;
+        return match on_fire {
+            Json::Bool(true) => Ok(Condition::OnFire),
+            _ => Err(unsupported()),
+        };
+    }
+    if entity != "direct_attacker" {
+        return Err(unsupported());
+    }
+    let equipment = Object::new(predicate, &["minecraft:equipment"])?;
+    let slots = Object::new(equipment.need("minecraft:equipment")?, &["mainhand"])?;
+    let held = item_predicate(slots.need("mainhand")?)?;
+    match (held.items, held.enchantments.as_deref()) {
+        (None, Some([(Some(names), levels)])) if levels.is_any() => {
+            Ok(Condition::AttackerEnchanted(names.clone()))
+        }
+        _ => Err(unsupported()),
     }
 }
 

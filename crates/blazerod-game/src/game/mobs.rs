@@ -8,7 +8,8 @@ use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{
-    AttributeKind, AttributeSnapshot, EntityValue, EquipmentSlot, Modifier, Operation, SetEquipment,
+    AttributeKind, AttributeSnapshot, EntityValue, EquipmentSlot, Modifier, Operation, Pose,
+    SetEquipment,
 };
 use blazerod_protocol::{List, VarInt};
 use blazerod_world::ChunkPos;
@@ -22,6 +23,10 @@ use crate::inventory::{Slot, read_slot, wire_stack};
 use crate::mob::{Mob, Species};
 use crate::player::{ATTRIBUTES, entry};
 
+mod combat;
+
+/// `Entity.DATA_POSE`.
+const POSE: u8 = 6;
 /// `Mob.DATA_MOB_FLAGS_ID`, after the seven fields of `LivingEntity`.
 const MOB_FLAGS: u8 = 15;
 /// `AgeableMob.DATA_BABY_ID` and `AGE_LOCKED`.
@@ -46,7 +51,7 @@ const SLOTS: [(&str, EquipmentSlot); 8] = [
 ];
 
 /// Every field a creature may show, with the value one just defined has.
-fn fields(mob: &Mob) -> [(u8, EntityValue<'static>, EntityValue<'static>); 8] {
+fn fields(mob: &Mob) -> [(u8, EntityValue<'static>, EntityValue<'static>); 9] {
     use EntityValue::{Boolean, Byte, Float, Int};
     let flags = i8::from(mob.no_ai) * NO_AI as i8 + i8::from(mob.left_handed) * LEFT_HANDED as i8;
     let (registry, variant) = mob.species.variants;
@@ -59,6 +64,15 @@ fn fields(mob: &Mob) -> [(u8, EntityValue<'static>, EntityValue<'static>); 8] {
     [
         (FLAGS, Byte(0), Byte(0)),
         (AIR, Int(air), Int(300)),
+        (
+            POSE,
+            EntityValue::Pose(if mob.dead() {
+                Pose::Dying
+            } else {
+                Pose::Standing
+            }),
+            EntityValue::Pose(Pose::Standing),
+        ),
         (HEALTH, Float(mob.health), Float(1.0)),
         (MOB_FLAGS, Byte(flags), Byte(0)),
         (BABY, Boolean(mob.baby()), Boolean(false)),
