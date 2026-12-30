@@ -162,3 +162,25 @@ fn a_head_drawn_in_does_not_leave_an_entity_in_its_piston() {
     let [x, ..] = position(&game, id);
     assert!(x - 0.125 >= 1.0 - 1.0e-6, "{x}");
 }
+
+#[test]
+fn a_head_drawn_in_pulls_what_it_passes_and_nothing_which_stands_past_it() {
+    let mut game = flat();
+    piston(&mut game, [0, Y, 0], "east");
+    power(&mut game, [-1, Y, 0], true);
+    for _ in 0..10 {
+        game.tick();
+    }
+    let y = f64::from(Y);
+    // The face of the head passes through the first and puts it in the piston, which puts it
+    // back out; the second stands past where the face starts.
+    let passed = item(&mut game, [1.2, y, 0.5]);
+    let past = item(&mut game, [2.1, y, 0.5]);
+    power(&mut game, [-1, Y, 0], false);
+    for _ in 0..3 {
+        game.tick();
+    }
+    let [x, ..] = position(&game, passed);
+    assert!((x - 1.145).abs() < 1.0e-6, "{x}");
+    assert_eq!(position(&game, past), [2.1, y, 0.5]);
+}
