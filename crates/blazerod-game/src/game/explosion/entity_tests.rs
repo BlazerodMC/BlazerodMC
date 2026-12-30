@@ -1,14 +1,18 @@
 use blazerod_data::{Block, Item};
 use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_text::Text;
 use blazerod_world::save::GameType;
 
 use super::{Interaction, Source};
 use crate::game::Game;
 use crate::game::movement::tests::{packets, world};
-use crate::inventory::Stack;
+use crate::game::place::Click;
+use crate::inventory::{Slot, Stack};
 use crate::mob::Mob;
+use crate::player::FEET_SLOT;
 use crate::tnt::Tnt;
 use crate::world_change::UPDATE_ALL;
 
@@ -111,7 +115,12 @@ fn killed(owned: bool) -> String {
         creature: false,
     };
     game.explode_from(CENTER, 4.0, Interaction::None, &source);
-    let message = packets(&mut game, id)
+    death_key(&mut game, id)
+}
+
+/// The key of the death message `id` has been sent.
+fn death_key(game: &mut Game, id: i32) -> String {
+    let message = packets(game, id)
         .into_iter()
         .find_map(|packet| match packet {
             Clientbound::PlayerCombatKill(kill) => {
@@ -247,4 +256,81 @@ fn a_burning_arrow_lights_tnt() {
         }
         assert_eq!(game.entities.store.of::<Tnt>().len(), lit, "{data}");
     }
+}
+
+/// From the flint and steel, through the TNT which the first one sets off, to the message.
+#[test]
+fn who_lit_the_first_tnt_is_blamed_for_the_last_one() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    for x in [2, 4] {
+        let tnt = Block::TNT.default_state();
+        game.chunks.change_block([x, -60, 0], tnt, UPDATE_ALL);
+    }
+    let stack = crate::crafting::stack(Item::FLINT_AND_STEEL, 1, None);
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.inventory_mut().slots[0] = Slot::Stack(stack);
+    playing.player.selected_slot = 0;
+    playing.player.position = [2.5, Y, 2.5];
+    let click = Click {
+        pos: BlockPos { x: 2, y: -60, z: 0 },
+        face: Face::Up,
+        cursor: [0.5, 1.0, 0.5],
+        offhand: false,
+    };
+    game.place(id, click);
+    assert_eq!(game.entities.store.of::<Tnt>().len(), 1);
+    // Out of the reach of the first one.
+    game.players.get_mut(&id).unwrap().player.position = [20.5, Y, 0.5];
+    for _ in 0..80 {
+        game.tick();
+    }
+    assert_eq!(game.entities.store.of::<Tnt>().len(), 1);
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    (player.position, player.health) = ([5.5, Y, 0.5], 1.0);
+    packets(&mut game, id);
+    for _ in 0..30 {
+        if game.players[&id].player.health <= 0.0 {
+            break;
+        }
+        game.tick();
+    }
+    assert_eq!(death_key(&mut game, id), "death.attack.explosion.player");
+}
+
+/// Blast Protection IV holds back 0.6 of the push.
+#[test]
+fn blast_protection_holds_a_player_back() {
+    let pushed = |level: i32| {
+        let (mut game, id) = beside(GameType::Survival);
+        let mut levels = Compound::new();
+        levels.insert("minecraft:blast_protection", Tag::Int(level));
+        let mut components = Compound::new();
+        components.insert("minecraft:enchantments", Tag::Compound(levels));
+        let mut raw = Compound::new();
+        raw.insert("id", Tag::String("minecraft:iron_boots".into()));
+        raw.insert("components", Tag::Compound(components));
+        let boots = Item::from_name("minecraft:iron_boots").unwrap();
+        let player = &mut game.players.get_mut(&id).unwrap().player;
+        let feet = player.equipment_slot(FEET_SLOT);
+        player.inventory_mut().slots[feet] = Slot::Stack(Stack::new(boots, 1, raw));
+        game.tick();
+        game.players.get_mut(&id).unwrap().player.position = [5.5, Y, 0.5];
+        packets(&mut game, id);
+        game.explode(CENTER, 4.0, Interaction::None);
+        push(&mut game, id).expect("told")[0]
+    };
+    let (bare, protected) = (pushed(0), pushed(4));
+    assert!((protected / bare - 0.4).abs() < 0.01, "{protected} {bare}");
+}
+
+#[test]
+fn a_creature_which_resists_is_not_thrown() {
+    let (mut game, _) = beside(GameType::Spectator);
+    let data = "{NoAI:1b,attributes:[{id:\"minecraft:explosion_knockback_resistance\",base:1.0d}]}";
+    summon(&mut game, &format!("cow 3.5 -60 0.5 {data}"));
+    let cow = game.mobs().iter().next().unwrap().id;
+    let before = game.entities.store.get_mut::<Mob>(cow).unwrap().velocity;
+    game.explode(CENTER, 2.0, Interaction::None);
+    let mob = game.entities.store.get_mut::<Mob>(cow).unwrap();
+    assert_eq!(mob.velocity, before);
 }

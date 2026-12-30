@@ -103,16 +103,12 @@ impl Game {
             let carried = (state.block() == Block::MOVING_PISTON)
                 .then(|| self.chunks.moving(cell).map(|moving| moving.carried))
                 .flatten();
-            // A TNT on its way keeps to none of what a TNT which stands does: its item falls,
-            // which the loot gives for no explosion.
-            let cause = match carried {
-                Some(carried) if carried.block() == Block::TNT => Cause::World,
-                _ => Cause::Explosion {
-                    radius,
-                    entity: true,
-                    by_player: owner.is_some(),
-                    creative: false,
-                },
+            let cause = Cause::Explosion {
+                radius,
+                entity: true,
+                by_player: owner.is_some(),
+                creative: false,
+                carried: carried.is_some(),
             };
             let broken = Broken {
                 state: carried.unwrap_or(state),
