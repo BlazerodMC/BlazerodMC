@@ -339,7 +339,7 @@ fn a_spear_passes_an_invulnerable_creature() {
     let target = in_front(&mut game, attacker, victim);
     game.run_console("kill @e[type=cow]", true);
     assert!(game.in_line(attacker, &spear).is_empty());
-    game.run_console("summon cow 3.5 -60.0 0.5 {Invulnerable:1b}", true);
+    game.run_console("summon cow 3.5 -60.0 0.5 {NoAI:1b,Invulnerable:1b}", true);
     assert_eq!(game.mobs().iter().filter(|mob| mob.id != target).count(), 1);
     assert!(game.in_line(attacker, &spear).is_empty());
 }
