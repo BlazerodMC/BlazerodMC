@@ -150,12 +150,16 @@ impl<C> Parsed<'_, C> {
                     };
                     entities.push(item::suggestions(&mut reader));
                 }
-                Kind::Argument(_, ArgumentType::BlockState) => {
+                Kind::Argument(
+                    _,
+                    kind @ (ArgumentType::BlockState | ArgumentType::BlockPredicate),
+                ) => {
                     let mut reader = Reader {
                         input: &self.input[..cursor],
                         cursor: start,
                     };
-                    let (at, found, as_numbers) = block::suggestions(&mut reader);
+                    let filter = *kind == ArgumentType::BlockPredicate;
+                    let (at, found, as_numbers) = block::suggestions(&mut reader, filter);
                     numbers = as_numbers;
                     entities.push((at, found));
                 }
@@ -182,8 +186,10 @@ impl<C> Parsed<'_, C> {
         }
         // `compareToIgnoreCase`, for ASCII names; for names differing only in case, vanilla's
         // order comes from a `HashSet`.
-        if !numbers {
-            values.sort_by_cached_key(|v| (v.to_ascii_lowercase(), v.to_owned()));
+        values.sort_by_cached_key(|v| (v.to_ascii_lowercase(), v.to_owned()));
+        if numbers {
+            // Brigadier's integer suggestions among themselves.
+            values.sort_by(|a, b| in_number_order(a, b));
         }
         values.dedup();
         Suggestions {
@@ -191,6 +197,13 @@ impl<C> Parsed<'_, C> {
             end: cursor,
             values,
         }
+    }
+}
+
+fn in_number_order(a: &str, b: &str) -> std::cmp::Ordering {
+    match (a.parse::<i32>(), b.parse::<i32>()) {
+        (Ok(a), Ok(b)) => a.cmp(&b),
+        _ => a.to_ascii_lowercase().cmp(&b.to_ascii_lowercase()),
     }
 }
 

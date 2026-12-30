@@ -89,6 +89,7 @@ fn value(value: &Value) -> String {
         Value::Compound(v) => format!("o{v:?}"),
         Value::BlockPos(v) => format!("p{v:?}"),
         Value::Block(v) => format!("k{v:?}"),
+        Value::Filter(v) => format!("q{v:?}"),
     }
 }
 
