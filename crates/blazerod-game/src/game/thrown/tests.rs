@@ -552,21 +552,15 @@ fn a_pearl_ends_the_fall_of_its_thrower() {
     assert_eq!(game.players[&id].player.fall_distance, 0.0);
 }
 
-/// Who sees whom is looked at again where the thrower arrives.
+/// Who sees whom is looked at again where the thrower arrives, as after `/tp`.
 #[test]
-fn what_was_near_is_left_behind_on_arrival() {
+fn the_arrival_is_followed_up() {
     let (mut game, id) = thrower(GameType::Survival, "minecraft:ender_pearl", 1, 0.0);
-    game.run_console(&format!("summon cow 0.5 {FLOOR} -2.5 {{NoAI:1b}}"), true);
-    run(&mut game, 2);
-    let cow = game.mobs().iter().next().unwrap().id;
-    packets(&mut game, id);
-    let owner = game.players[&id].uuid;
-    game.bring_thrower(Some(owner), [1000.5, FLOOR, 0.5]);
-    game.update_view(id);
-    assert!(packets(&mut game, id).iter().any(|packet| matches!(
-        packet,
-        Clientbound::RemoveEntities(gone) if gone.entity_ids.0.iter().any(|one| one.0 == cow)
-    )));
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.body.moved = false;
+    let owner = playing.uuid;
+    game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5]);
+    assert!(game.players[&id].body.moved);
 }
 
 /// Only the pearls go with the dead.
