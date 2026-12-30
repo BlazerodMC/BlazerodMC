@@ -360,17 +360,21 @@ fn property(state: BlockState, name: &str) -> Option<&'static str> {
     found.map(|property| property.1)
 }
 
-pub(super) const CLIMBABLE: u8 = 1;
+pub(crate) const CLIMBABLE: u8 = 1;
 pub(super) const TRAPDOOR: u8 = 2;
 pub(super) const FALL_RESETTING: u8 = 4;
+pub(crate) const DOORS: u8 = 8;
+pub(crate) const FENCES: u8 = 16;
 
-/// The tags physics reads, resolved once for each block.
+/// The tags physics and walking read, resolved once for each block.
 static TAGS: LazyLock<Vec<u8>> = LazyLock::new(|| {
     let mut tags = Vec::new();
     let names = [
         ("minecraft:climbable", CLIMBABLE),
         ("minecraft:trapdoors", TRAPDOOR),
         ("minecraft:fall_damage_resetting", FALL_RESETTING),
+        ("minecraft:doors", DOORS),
+        ("minecraft:fences", FENCES),
     ];
     let blocks = synced::TAGS
         .iter()
@@ -388,7 +392,8 @@ static TAGS: LazyLock<Vec<u8>> = LazyLock::new(|| {
     tags
 });
 
-pub(super) fn tagged(block: Block, tag: u8) -> bool {
+/// Whether the block is in one of the tags of `tag`.
+pub(crate) fn tagged(block: Block, tag: u8) -> bool {
     TAGS.get(usize::from(block.id()))
         .is_some_and(|tags| tags & tag != 0)
 }

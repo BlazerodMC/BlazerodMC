@@ -30,6 +30,7 @@ use admin::{Bans, Whitelist};
 mod admin;
 mod clear;
 mod clone;
+mod damage;
 mod effect;
 mod enchant;
 mod experience;
@@ -130,6 +131,7 @@ enum Action {
     Fill(fill::Mode),
     Clone(clone::Copying),
     Enchant,
+    Damage,
     Tellraw,
     Particle {
         force: bool,
@@ -183,6 +185,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     let root = Tree::<Action>::ROOT;
     clear::register(&mut tree, root);
     clone::register(&mut tree, root);
+    damage::register(&mut tree, root);
     let default_mode = tree.literal(root, "defaultgamemode");
     tree.require(default_mode, 2);
     let mode = tree.argument(default_mode, "gamemode", ArgumentType::GameMode);
@@ -647,6 +650,7 @@ impl Game {
                 self.title_command(source, *part, &stage.arguments, output);
             }
             Some(Action::Enchant) => self.enchant_command(source, &stage.arguments, output),
+            Some(Action::Damage) => self.damage_command(source, &stage.arguments, output),
             Some(Action::Clear) => self.clear_command(source, &stage.arguments, output),
             Some(Action::Experience(asked)) => {
                 self.experience_command(source, *asked, &stage.arguments, output);

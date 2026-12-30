@@ -107,6 +107,8 @@ pub struct Settings<'a> {
     /// Asked in this order of each block, before the rule of the archaeology.
     pub processors: &'a [Processor],
     pub archaeology: Option<Archaeology>,
+    /// Whether water already there fills what is placed in it (`LiquidSettings`).
+    pub waterlogging: bool,
 }
 
 impl Settings<'_> {
@@ -222,6 +224,7 @@ impl Settings<'_> {
                 state: self.apply(region, pos, state, random)?,
                 block_entity: held > 0,
                 loot: None,
+                data: template.data.iter().find(|d| d.0 == at).map(|d| d.1),
             })
         });
         let mut blocks: Vec<Processed> = kept.collect();
@@ -272,6 +275,8 @@ struct Processed {
     state: BlockState,
     block_entity: bool,
     loot: Option<Loot>,
+    /// What its block entity holds, as NBT.
+    data: Option<&'static [u8]>,
 }
 
 /// The template of a name, such as `minecraft:shipwreck/with_mast`.
@@ -319,6 +324,7 @@ impl Placer {
             state: written,
             block_entity,
             loot,
+            data,
         } in blocks
         {
             if bounds.is_some_and(|bounds| !bounds.contains(pos)) {
@@ -337,6 +343,12 @@ impl Placer {
             }
             if let Some(loot) = loot {
                 region.set_loot(pos, loot);
+            }
+            if let Some(data) = data {
+                region.set_block_data(pos, data);
+            }
+            if !settings.waterlogging {
+                continue;
             }
             if is_source(written) {
                 sources.push(pos);
@@ -528,6 +540,7 @@ mod tests {
             position: [0, 10, 0],
             ignored: &[],
             own_random: true,
+            waterlogging: true,
             archaeology: None,
             processors: &[Processor::Rot {
                 integrity: 1.0,
