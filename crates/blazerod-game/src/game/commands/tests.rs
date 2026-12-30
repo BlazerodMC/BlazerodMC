@@ -16,6 +16,7 @@ use crate::game::Input;
 use crate::game::movement::tests::world;
 use crate::game::tests::{game, join};
 use crate::inventory::{Slot, Stack};
+use crate::mob::Mob;
 
 fn run(game: &mut Game, line: &str) -> ConsoleOutput {
     game.run_console(line, true)
@@ -1677,6 +1678,32 @@ fn teleport_and_rotate_move_creatures() {
         panic!("{out:?}");
     };
     assert_eq!(look.position.y, 80.0 + eyes);
+}
+
+/// What is relative is added to what a creature had, and keeps its velocity across; it
+/// lands on the ground, and is named as it is called.
+#[test]
+fn teleport_of_a_creature_keeps_what_is_relative_and_names_it() {
+    let mut game = game();
+    join(&mut game, 1);
+    run(&mut game, "summon cow 2 70 2 {CustomName:\"Bessie\"}");
+    let cow = game.mobs().iter().next().unwrap().id;
+    let mob = game.entities.store.get_mut::<Mob>(cow).unwrap();
+    (mob.yaw, mob.pitch) = (30.0, 20.0);
+    mob.body.velocity = [0.5, -0.25, 0.125];
+    mob.body.on_ground = false;
+
+    let lines = run(&mut game, "tp @e[type=cow] ~1 80 ~ ~15 ~-5").lines;
+    let mob = game.mobs().get(cow).unwrap();
+    // `~` of an angle is from the sender, whose angles are zero, not from the creature.
+    assert_eq!([mob.yaw, mob.head_yaw, mob.pitch], [15.0, 15.0, -5.0]);
+    // Across, the velocity goes on where the position is relative.
+    assert_eq!(mob.body.velocity, [0.5, 0.0, 0.125]);
+    assert!(mob.body.on_ground);
+    assert!(lines[0].contains("Bessie"), "{lines:?}");
+
+    run(&mut game, "tp @e[type=cow] 4 80 4");
+    assert_eq!(game.mobs().get(cow).unwrap().body.velocity, [0.0; 3]);
 }
 
 /// The system messages among what was sent.
