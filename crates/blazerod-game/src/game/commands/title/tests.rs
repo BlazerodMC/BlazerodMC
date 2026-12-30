@@ -121,10 +121,34 @@ fn a_score_is_empty_wherever_it_stands() {
 }
 
 #[test]
+fn no_score_is_left_for_the_client() {
+    let score = "{score:{name:'p1',objective:'none'}}";
+    for text in [
+        format!("{{translate:'%s',with:[{score}]}}"),
+        format!("['a',{score}]"),
+    ] {
+        let units: Vec<u16> = text.encode_utf16().collect();
+        let tag = blazerod_nbt::snbt::parse_argument(&units, 0).unwrap().0;
+        let read = Text::from_nbt(&tag).0.unwrap();
+        assert!(format!("{read:?}").contains("Score"), "{text}");
+        let shown = format!("{:?}", resolved(&read));
+        assert!(!shown.contains("Score"), "{shown}");
+    }
+}
+
+#[test]
 fn what_cannot_be_read_is_refused_and_nothing_is_sent() {
     let (mut game, id, _) = two();
     let deep = format!("{}{}", "[".repeat(100), "]".repeat(100));
-    for text in ["", "{", "5", "{selector:'@a'}", "{color:'red'}", &deep] {
+    for text in [
+        "",
+        "{",
+        "5",
+        "{selector:'@a'}",
+        "{color:'red'}",
+        "{text:'a',color:'nocolor'}",
+        &deep,
+    ] {
         let told = run(&mut game, &format!("title p1 title {text}"));
         assert!(!told.is_empty(), "{text}");
         assert_eq!(sent(&mut game, id), [""; 0], "{text}");
@@ -134,10 +158,14 @@ fn what_cannot_be_read_is_refused_and_nothing_is_sent() {
 #[test]
 fn level_2_is_needed_and_the_other_operators_are_told() {
     let (mut game, id, other) = two();
-    let line = Input::ChatCommand("title @a clear".to_owned());
-    game.input(id, line).unwrap();
-    game.tick();
-    assert!(!sent(&mut game, other).contains(&"clear false".to_owned()));
+    // By name: a selector itself needs the level.
+    for line in ["title p2 clear", "tellraw p2 'x'"] {
+        game.input(id, Input::ChatCommand(line.to_owned())).unwrap();
+        game.tick();
+        let got = sent(&mut game, other);
+        assert!(!got.contains(&"clear false".to_owned()), "{got:?}");
+        assert!(!got.contains(&"chat x".to_owned()), "{got:?}");
+    }
     game.set_command_rules(CommandRules {
         operators: [(1, 2)].into_iter().collect(),
         ..CommandRules::default()
