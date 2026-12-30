@@ -162,6 +162,8 @@ fn write_items(
             sound.map_or(Ok("minecraft:item.armor.equip_generic"), text)
         });
         let equip_sound = equip_sound.transpose()?;
+        let repairable = components.get("minecraft:repairable");
+        let repairable = repairable.map(|one| text(&one["items"])).transpose()?;
         let resistant = components.get("minecraft:damage_resistant");
         let resistant = resistant.map(|one| text(&one["types"])).transpose()?;
         let bundle = components.contains_key("minecraft:bundle_contents");
@@ -233,7 +235,7 @@ fn write_items(
             code,
             "ItemDefaults {{ name: {translated:?}, rarity: {rarity:?}, max_stack_size: {stack}, \
               max_damage: {damage}, equippable: {slot:?}, damage_on_hurt: {damage_on_hurt}, \
-              swappable: {swappable}, equip_sound: {equip_sound:?}, \
+              swappable: {swappable}, equip_sound: {equip_sound:?}, repairable: {repairable:?}, \
               damage_resistant: {resistant:?}, bundle: {bundle}, tool: {tool}, \
               consumable: {consumable}, food: {food}, use_remainder: {remainder:?}, \
               use_cooldown: {cooldown:?}, cooking_fuel: {fuel}, brewing_fuel: {brewed}, attribute_modifiers: &[{modifiers}], \

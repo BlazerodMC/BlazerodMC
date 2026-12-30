@@ -14,12 +14,14 @@ use blazerod_protocol::play::serverbound::ContainerInput;
 
 use super::{Inventory, MAIN_SLOTS, OFFHAND, SLOTS, Slot, Stack};
 
+mod anvil;
 mod container;
 mod crafting;
 mod grindstone;
 mod loom;
 mod smithing;
 mod stonecutter;
+pub(crate) use anvil::Kept;
 pub(crate) use crafting::BUILD_BUDGET;
 use crafting::grid_of;
 pub(super) use crafting::{GRIDS, Transmuted};
@@ -324,6 +326,8 @@ impl Inventory {
             loom::index(menu)
         } else if let Some(Bench::Grindstone { .. }) = self.bench {
             grindstone::index(menu)
+        } else if let Some(Bench::Anvil(_)) = self.bench {
+            anvil::index(menu)
         } else if self.bench.is_some() {
             table_index(menu)
         } else {
@@ -440,7 +444,8 @@ impl Inventory {
         let bound = armor(slot).is_some()
             && !who.creative
             && self.movable(slot).is_some_and(|stack| stack.kind.bound);
-        !self.fixed(slot) && !bound
+        let unpaid = slot == GRIDS[crafting::ANVIL].result && !self.may_forge();
+        !self.fixed(slot) && !bound && !unpaid
     }
 
     fn max_in(&self, slot: usize, stack: &Stack) -> i32 {
@@ -677,6 +682,12 @@ impl Inventory {
                 grindstone::STORAGE..grindstone::HOTBAR => grindstone::HOTBAR..grindstone::SLOTS,
                 _ => grindstone::STORAGE..grindstone::HOTBAR,
             },
+            // `ItemCombinerMenu.quickMoveStack`: both inputs take anything, so nothing goes
+            // between the storage and the hotbar.
+            _ if let Some(Bench::Anvil(_)) = self.bench => match menu {
+                0..anvil::STORAGE => anvil::STORAGE..anvil::SLOTS,
+                _ => 0..anvil::INPUTS,
+            },
             _ if table && menu >= TABLE_STORAGE => 1..TABLE_STORAGE,
             _ if table => TABLE_STORAGE..MENU_SLOTS,
             _ if menu < 9 => 9..45,
@@ -875,8 +886,12 @@ impl Inventory {
                 let Some(there) = self.movable(slot) else {
                     continue;
                 };
-                // Of the results, only that of a grindstone is gathered, as a taking.
-                if grid_of(slot).is_some() && slot != GRIDS[crafting::GRIND].result
+                // The results of a crafting grid, a stonecutter and a smithing table are not
+                // gathered (`canTakeItemForPickAll`); the others are, as a taking.
+                let gathers = [crafting::GRIND, crafting::ANVIL, crafting::LOOM]
+                    .iter()
+                    .any(|&grid| slot == GRIDS[grid].result);
+                if grid_of(slot).is_some() && !gathers
                     || carried.count >= max
                     || !there.same(&carried)
                     || there.count > max

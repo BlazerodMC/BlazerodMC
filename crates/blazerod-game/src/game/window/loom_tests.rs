@@ -182,6 +182,22 @@ fn a_button_adds_a_layer_and_taking_uses_the_banner_and_the_dye() {
     assert_eq!(told(&mut game, id), (vec![-1], 1));
 }
 
+/// `LoomMenu` does not keep its result from a double click: it is taken, and its inputs used.
+#[test]
+fn a_double_click_gathers_the_result_and_takes_it() {
+    let (mut game, id) = loaded(&[("white_banner", 3), ("red_dye", 2)]);
+    press(&mut game, id, button("cross"));
+    let made = stack(&game, id, RESULT).unwrap();
+    let inventory = game.players.get_mut(&id).unwrap().player.inventory_mut();
+    inventory.cursor = Some(made);
+    click(&mut game, id, STORAGE, 0, ContainerInput::PickupAll);
+    let inventory = game.players[&id].player.inventory();
+    // The walk is made twice, and the result comes back after each taking.
+    assert_eq!(inventory.cursor.as_ref().unwrap().count, 3);
+    assert_eq!(at(&game, id, BANNER), Some(("white_banner", 1)));
+    assert_eq!(at(&game, id, DYE), None);
+}
+
 #[test]
 fn a_pattern_item_gives_its_pattern_and_stays() {
     let stacks = [
