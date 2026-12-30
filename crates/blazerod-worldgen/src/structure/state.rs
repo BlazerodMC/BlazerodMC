@@ -95,8 +95,17 @@ impl StructureState {
     /// The sets which try to start in `chunk`, in the order of the registry. A set whose
     /// structures the chunk already holds is for the caller to leave out.
     pub fn starting_sets(&self, chunk: [i32; 2]) -> impl Iterator<Item = usize> {
+        self.starting_sets_of(chunk, |_| true)
+    }
+
+    /// Those of them which are `wanted`, by their index.
+    pub(super) fn starting_sets_of(
+        &self,
+        chunk: [i32; 2],
+        wanted: impl Fn(usize) -> bool,
+    ) -> impl Iterator<Item = usize> {
         let possible = self.possible.iter().copied();
-        possible.filter(move |&set| self.is_structure_chunk(set, chunk))
+        possible.filter(move |&set| wanted(set) && self.is_structure_chunk(set, chunk))
     }
 
     /// `StructurePlacement.isStructureChunk` of the set `set`, possible here or not.
