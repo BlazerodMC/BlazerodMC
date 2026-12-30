@@ -5,10 +5,11 @@ use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound as Packet;
 use blazerod_protocol::play::serverbound::RecipeBookType;
 use blazerod_text::english_message;
-use blazerod_world::save::GameType;
+use blazerod_world::save::{GameType, Spawn};
 
-use crate::game::movement::tests::world;
+use crate::game::movement::tests::{arrive_as, world};
 use crate::game::{Game, Input, Out};
+use crate::player::{JoinRules, Player};
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
     game.run_console(line, true).lines
@@ -133,4 +134,47 @@ fn what_the_client_changes_is_saved() {
     assert_eq!(saved.get("toBeDisplayed"), Some(&Tag::List(Vec::new())));
     assert_eq!(saved.get("isBlastingFurnaceGuiOpen"), Some(&Tag::Byte(1)));
     assert_eq!(saved.get("isFurnaceGuiOpen"), None);
+}
+
+/// The settings and the recipes of the player file are those sent at login.
+#[test]
+fn the_saved_book_is_sent_at_login() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    run(&mut game, "recipe give p1 stick");
+    let opened = Input::BookSettings {
+        book: RecipeBookType::Furnace,
+        open: true,
+        filtering: false,
+    };
+    game.input(id, opened).unwrap();
+    game.tick();
+    let file = game.players[&id].player.save(1);
+    let spawn = Spawn::default();
+    let rules = JoinRules {
+        default_game_mode: GameType::Survival,
+        forced_game_mode: None,
+        dimensions: &[],
+        spawn: &spawn,
+        random_yaw: 0.0,
+    };
+    let player = Player::join(Some(file), &rules, |_, _| [0.5, -60.0, 0.5]);
+    let again = arrive_as(&mut game, player.unwrap(), 2);
+    let mut sent = Vec::new();
+    for out in game.take_out(again) {
+        let Out::Packet(body) = out else {
+            continue;
+        };
+        match Packet::decode(&body).unwrap() {
+            Packet::RecipeBookSettings(settings) => {
+                assert!(settings.furnace.open && !settings.furnace.filtering);
+                assert!(!settings.crafting.open);
+                sent.push("settings".to_owned());
+            }
+            Packet::RecipeBookAdd(add) => {
+                sent.push(format!("add {} {}", add.entries.count, add.replace));
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(sent, ["settings", "add 1 true"]);
 }

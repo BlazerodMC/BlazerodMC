@@ -2,10 +2,11 @@
 
 use std::collections::BTreeSet;
 
-use blazerod_data::blocks::Block;
+use blazerod_data::Block;
 use blazerod_data::recipes::{
     BOOK, UNLOCKED_AT_ONCE, UNLOCKED_BY_ITEM, UNLOCKED_BY_SLOTS, UNLOCKED_IN_WATER, book_index,
 };
+use blazerod_nbt::Compound;
 use blazerod_protocol::play::Clientbound as Packet;
 use blazerod_world::save::{GameType, Spawn};
 
@@ -132,7 +133,11 @@ fn a_saved_inventory_unlocks_at_the_first_tick() {
     let (mut game, id) = world(GameType::Survival, &[]);
     hold(&mut game, id, "oak_log", 0);
     let mut file = game.players[&id].player.save(1);
-    file.remove("recipeBook");
+    let mut kept = Compound::new();
+    for (name, value) in file.iter().filter(|(name, _)| *name != "recipeBook") {
+        kept.insert(name, value.clone());
+    }
+    let file = kept;
     let spawn = Spawn::default();
     let rules = JoinRules {
         default_game_mode: GameType::Survival,

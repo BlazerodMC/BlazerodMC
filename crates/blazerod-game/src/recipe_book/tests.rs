@@ -104,6 +104,10 @@ fn a_transmutation_has_a_display_for_each_number_of_materials() {
     for (more, body) in recipe.displays.iter().enumerate() {
         // Shapeless, the map to copy and the empty ones.
         assert_eq!(body[..2], [0, more as u8 + 2]);
+        // The result counts the map copied and one for each empty one.
+        let count = more as i32 + 2;
+        let result = bytes(&[5, item("filled_map"), count, 0, 0]);
+        assert!(body.windows(result.len()).any(|at| at == result));
     }
 }
 
@@ -271,9 +275,17 @@ fn the_file_of_vanilla_is_read_and_written() {
         ("isSmokerFilteringCraftable", Tag::Byte(1)),
         (
             "recipes",
-            strings(&["minecraft:stick", "oak_planks", "minecraft:gone"]),
+            strings(&[
+                "mypack:torch",
+                "minecraft:stick",
+                "oak_planks",
+                "minecraft:gone",
+            ]),
         ),
-        ("toBeDisplayed", strings(&["minecraft:stick"])),
+        (
+            "toBeDisplayed",
+            strings(&["minecraft:stick", "mypack:torch"]),
+        ),
     ]);
     let book = RecipeBook::read(Some(&saved));
     assert!(book.knows(index("stick")) && book.knows(index("oak_planks")));
@@ -293,12 +305,17 @@ fn the_file_of_vanilla_is_read_and_written() {
     let Tag::Compound(written) = book.write() else {
         panic!("a compound");
     };
-    let names = strings(&["minecraft:oak_planks", "minecraft:stick"]);
-    assert_eq!(
-        written.get("recipes"),
-        Some(&names),
-        "the unknown one is gone"
-    );
+    // Those of a data pack come back, after ours and only in their own list.
+    let names = strings(&[
+        "minecraft:oak_planks",
+        "minecraft:stick",
+        "mypack:torch",
+        "minecraft:gone",
+    ]);
+    assert_eq!(written.get("recipes"), Some(&names));
+    let new = strings(&["minecraft:stick", "mypack:torch"]);
+    assert_eq!(written.get("toBeDisplayed"), Some(&new));
+    assert_eq!(entries.count, 2, "an unknown one is not sent");
     assert_eq!(written.get("isGuiOpen"), Some(&Tag::Byte(1)));
     assert_eq!(written.get("isFurnaceGuiOpen"), None, "off is not written");
     assert_eq!(RecipeBook::read(Some(&book.write())), book);
