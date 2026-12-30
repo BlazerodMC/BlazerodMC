@@ -22,7 +22,7 @@ pub(super) struct World<'a, V> {
 
 /// A placement: the world around, and what the player did.
 pub(super) struct Context<'a, V> {
-    world: World<'a, V>,
+    pub(super) world: World<'a, V>,
     pub used: &'a Use<'a>,
     /// Where the block goes.
     pub pos: [i32; 3],

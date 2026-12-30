@@ -42,13 +42,18 @@ impl BlockEvents {
 }
 
 /// `BlockState.triggerEvent`: whether the block takes the event, which the clients are then told.
-/// Only the lid of a chest so far (`ChestBlockEntity.triggerEvent`).
+/// The lid of a chest (`ChestBlockEntity.triggerEvent`) and the swing of a bell
+/// (`BellBlockEntity.triggerEvent`). Pistons and note blocks are answered apart.
 fn takes(block: Block, action: u8) -> bool {
     action == 1
         && block.class() != "BarrelBlock"
         && matches!(
             block.class(),
-            "ChestBlock" | "TrappedChestBlock" | "CopperChestBlock" | "WeatheringCopperChestBlock"
+            "ChestBlock"
+                | "TrappedChestBlock"
+                | "CopperChestBlock"
+                | "WeatheringCopperChestBlock"
+                | "BellBlock"
         )
 }
 
@@ -67,8 +72,8 @@ impl Game {
         });
     }
 
-    fn queue_piston_events(&mut self) {
-        for (pos, block, action, parameter) in std::mem::take(&mut self.chunks.piston_events) {
+    fn queue_asked_events(&mut self) {
+        for (pos, block, action, parameter) in std::mem::take(&mut self.chunks.asked_events) {
             self.block_event(pos, block, action, parameter);
         }
     }
@@ -87,7 +92,7 @@ impl Game {
     /// Those of a chunk which does not tick blocks wait for it to.
     pub(super) fn run_block_events(&mut self) {
         let mut postponed = Vec::new();
-        self.queue_piston_events();
+        self.queue_asked_events();
         while let Some(event) = self.block_events.queue.pop_front() {
             self.block_events.queued.remove(&event);
             let [x, y, z] = event.pos;
@@ -108,11 +113,13 @@ impl Game {
                     .chunks
                     .piston_event(event.pos, event.action, event.parameter);
                 // What it asked for runs after what already waits.
-                self.queue_piston_events();
+                self.queue_asked_events();
                 if taken {
                     self.piston_sound(event.pos, event.action);
                 }
                 taken
+            } else if event.block.class() == "NoteBlock" {
+                there.is_some_and(|state| self.sound_note(event.pos, state))
             } else {
                 takes(event.block, event.action)
             };

@@ -164,6 +164,7 @@ impl Game {
             if let Struck::Block(cell, face) = struck {
                 self.chunks
                     .hit_target(cell, hit.position, face, OTHER_ON_TARGET);
+                self.chunks.projectile_hit_bell(cell, hit.position, face);
             }
             if is_potion(hit.kind) {
                 self.splash(&hit, struck);
