@@ -109,6 +109,13 @@ pub struct Variants {
     pub(crate) climates: &'static [(&'static str, Option<&'static str>)],
 }
 
+/// What the ground and the light of a place must be for one to spawn there by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SpawnRule {
+    /// `Animal.checkAnimalSpawnRules`, on the ground.
+    Animal,
+}
+
 /// What all the creatures of one entity type share.
 #[derive(Debug, Clone, Copy)]
 pub struct Species {
@@ -120,6 +127,8 @@ pub struct Species {
     pub(crate) peaceful: bool,
     /// `removeWhenFarAway`: `false` for the animals.
     pub(crate) despawns_far: bool,
+    /// `None`: natural spawning makes none yet.
+    pub(crate) spawn_rule: Option<SpawnRule>,
     /// Width, height and height of the eyes, of an adult then of a baby.
     pub(crate) size: [[f32; 3]; 2],
     pub(crate) max_health: f64,
@@ -139,11 +148,16 @@ pub struct Species {
     pub goals: &'static [(u8, Goal)],
 }
 
+/// The species the server has.
+pub(crate) const SPECIES: [&Species; 1] = [&COW];
+
 impl Species {
     /// The species of the entity type named `id`.
     #[must_use]
     pub fn of(id: &str) -> Option<&'static Self> {
-        [&COW].into_iter().find(|species| species.kind.name() == id)
+        SPECIES
+            .into_iter()
+            .find(|species| species.kind.name() == id)
     }
 
     /// The hurt and death sounds of the voice `sound` of a creature.

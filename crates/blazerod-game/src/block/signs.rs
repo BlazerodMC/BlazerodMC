@@ -36,6 +36,14 @@ pub(super) fn standing<V: BlockView>(
 ) -> Result<BlockState, Refusal> {
     let turn = segment(context.used.yaw + 180.0);
     let state = with(block.default_state(), properties::ROTATION, turn)?;
+    watered(context, state)
+}
+
+/// Full of the water it is placed in, if it is a block which holds any: a banner does not.
+fn watered<V: BlockView>(context: &Context<V>, state: BlockState) -> Result<BlockState, Refusal> {
+    if state.get(properties::WATERLOGGED).is_none() {
+        return Ok(state);
+    }
     with(state, properties::WATERLOGGED, context.water(context.pos)?)
 }
 
@@ -48,7 +56,7 @@ pub(super) fn on_wall<V: BlockView>(
         let facing = towards.opposite().facing();
         let state = with(block.default_state(), properties::FACING, facing)?;
         if wall_holds(context, context.pos, state)? {
-            return with(state, properties::WATERLOGGED, context.water(context.pos)?);
+            return watered(context, state);
         }
     }
     Err(Refusal::Denied)
