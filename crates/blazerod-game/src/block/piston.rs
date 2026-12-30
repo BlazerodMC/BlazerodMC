@@ -351,7 +351,7 @@ impl LoadedChunks {
         } else {
             return;
         };
-        self.piston_events
+        self.asked_events
             .push((pos, state.block(), action, facing as u8));
     }
 

@@ -39,7 +39,7 @@ mod fill;
 mod game_mode;
 mod gamerule;
 mod give;
-mod kill;
+pub(super) mod kill;
 mod locate;
 mod particle;
 mod random;

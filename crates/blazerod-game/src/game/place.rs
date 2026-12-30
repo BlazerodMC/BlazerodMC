@@ -58,7 +58,7 @@ fn lets_through(clicked: BlockState) -> bool {
     matches!(
         clicked.block().interaction(),
         // Opening it is answered before.
-        "SignBlock" | "CeilingHangingSignBlock" | "WallHangingSignBlock" | "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "CartographyTableBlock" | "GrindstoneBlock" | "AnvilBlock" | "EnchantingTableBlock" | "FenceBlock" | "PumpkinBlock"
+        "SignBlock" | "CeilingHangingSignBlock" | "WallHangingSignBlock" | "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "CartographyTableBlock" | "GrindstoneBlock" | "AnvilBlock" | "EnchantingTableBlock" | "FenceBlock" | "PumpkinBlock" | "TntBlock"
         // Theirs too, or they keep shut: iron lets through, and so does the off hand.
             | "DoorBlock" | "TrapDoorBlock" | "FenceGateBlock" | "LeverBlock" | "ButtonBlock"
         // What a cauldron does not take goes on.
@@ -67,6 +67,8 @@ fn lets_through(clicked: BlockState) -> bool {
             | "CampfireBlock"
         // With something in hand, a candle is not put out.
             | "CandleBlock"
+        // What a note block does not keep, and a bell hit on the wrong side.
+            | "NoteBlock" | "BellBlock"
     )
 }
 
@@ -166,6 +168,7 @@ impl Game {
         if self.use_bed(id, click)
             || self.use_cauldron(id, click)
             || self.use_campfire(id, click)
+            || self.use_sound_block(id, click)
             || self.use_block(id, click)
         {
             return;
@@ -529,22 +532,38 @@ impl Game {
         volume: f32,
         pitch: f32,
     ) {
-        let range = f64::from(volume.max(1.0)) * 16.0;
-        let eighths = at.map(|c| (c * 8.0) as i32);
         // Picks the variant each client plays.
-        let [x, y, z] = eighths.map(i64::from);
+        let [x, y, z] = at.map(|c| i64::from((c * 8.0) as i32));
         let seed = (self.time as u64)
             .wrapping_mul(0x9E37_79B9_7F4A_7C15)
             .wrapping_add((x * 3 + y * 5 + z * 7) as u64);
+        let sound = SoundHolder::Registered(event);
+        self.play_held_sound(except, at, sound, source, volume, pitch, seed as i64);
+    }
+
+    /// [`Self::play_sound`], of a sound which may be given by its name, with its seed.
+    #[expect(clippy::too_many_arguments, reason = "the fields of the packet")]
+    pub(super) fn play_held_sound(
+        &mut self,
+        except: Option<i32>,
+        at: [f64; 3],
+        sound: SoundHolder,
+        source: i32,
+        volume: f32,
+        pitch: f32,
+        seed: i64,
+    ) {
+        let range = f64::from(volume.max(1.0)) * 16.0;
+        let eighths = at.map(|c| (c * 8.0) as i32);
         let packet = Clientbound::Sound(Sound {
-            sound: SoundHolder::Registered(event),
+            sound,
             source: VarInt(source),
             x: eighths[0],
             y: eighths[1],
             z: eighths[2],
             volume,
             pitch,
-            seed: seed as i64,
+            seed,
         });
         let Ok(out) = encoded(&packet) else {
             return;

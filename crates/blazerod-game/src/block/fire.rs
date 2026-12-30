@@ -33,6 +33,8 @@ pub(crate) trait FireWorld: BlockView {
     fn raining_at(&self, pos: [i32; 3]) -> bool;
     /// A block tick of the fire at `pos`.
     fn schedule(&mut self, pos: [i32; 3], delay: i32);
+    /// The TNT which fire has eaten at `pos` is lit.
+    fn prime(&mut self, _pos: [i32; 3]) {}
 }
 
 /// What the world around a fire says.
@@ -329,10 +331,14 @@ impl Blaze<'_> {
             }
             // The older the fire, the less often the block catches.
             let catches = random.next_int_bounded(i32::from(self.age) + 10) < 5;
+            let tnt = self.view(world).state(at)?.block() == Block::TNT;
             if catches && !world.raining_at(at) {
                 self.light(world, at, random)?;
             } else {
                 remove(world, at);
+            }
+            if tnt {
+                world.prime(at);
             }
         }
         Ok(())
