@@ -389,7 +389,7 @@ fn a_sticky_piston_pulls_its_block_back_and_leaves_it_after_a_short_pulse() {
     run(&mut circuit, 3);
     // What clients are told: a whole stroke retracts, a short pulse drops.
     let asked = |circuit: &Circuit| {
-        let events = circuit.chunks.piston_events.iter();
+        let events = circuit.chunks.asked_events.iter();
         events.map(|event| event.2).collect::<Vec<_>>()
     };
     power(&mut circuit, false);

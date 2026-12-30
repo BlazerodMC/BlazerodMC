@@ -48,14 +48,6 @@ impl Game {
         self.default_mode_set.take()
     }
 
-    /// `enforceGameTypeForPlayers`, for `force-gamemode`.
-    pub fn force_game_mode(&mut self, mode: GameType) {
-        let players: Vec<i32> = self.players.keys().copied().collect();
-        for id in players {
-            self.set_game_mode(id, mode);
-        }
-    }
-
     /// Whether the world is saved as time passes: `false` between `save-off` and `save-on`
     /// (`ServerLevel.noSave`). `save-all` and the stop save either way.
     pub fn saves_world(&self) -> bool {
@@ -93,9 +85,16 @@ impl Game {
     ) {
         self.rules.game_mode = mode;
         self.default_mode_set = Some(mode);
+        // `enforceGameTypeForPlayers`: how many it changes is the result.
+        let mut changed = 0;
+        if self.commands.forced_game_mode {
+            for id in self.ids() {
+                changed += i32::from(self.set_game_mode(id, mode));
+            }
+        }
         let name = Text::translatable(super::game_mode::long_name(mode));
         let message = Text::translatable("commands.defaultgamemode.success").arg(name);
-        self.succeed(source, message, true, 0, output);
+        self.succeed(source, message, true, changed, output);
     }
 
     /// `difficulty`, a query without `wanted`.

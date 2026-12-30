@@ -513,7 +513,7 @@
 | ITM-0509 | Shears: special mining speeds and wear except on fire | world/item/ShearsItem.java createToolProperties | #96 | todo | | |
 | ITM-0510 | Water potion on dirt: turns it into mud | world/item/PotionItem.java useOn | #176 | todo | | |
 | ITM-0511 | Trident: throw after 10 ticks, refused if about to break | world/item/TridentItem.java releaseUsing | #96 | todo | | |
-| ITM-0512 | Riptide: propulsion and spin attack, only in water or rain | world/item/TridentItem.java releaseUsing | #96 | todo | | |
+| ITM-0512 | Riptide: propulsion and spin attack, only in water or rain | world/item/TridentItem.java releaseUsing | #96 | wip | | `game::arrows::tests::riptide_throws_the_wet_player_and_keeps_the_trident` |
 | ITM-0513 | Mace smash attack: damage by fall steps, cancellation of fall damage | world/item/MaceItem.java getAttackDamageBonus | #95 | done | | `game::combat::tests::mace::a_fall_adds_to_the_damage_less_and_less` |
 | ITM-0514 | Mace knockback wave (radius 3.5) and particles | world/item/MaceItem.java knockback | #95 | done | | `game::combat::tests::mace::those_around_the_target_are_pushed` |
 | ITM-0515 | Goat horn: sound with variable range and cooldown according to the instrument | world/item/InstrumentItem.java use | #94 | todo | | |

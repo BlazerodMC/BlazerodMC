@@ -1,0 +1,235 @@
+//! Whom a monster wants, and the blows it lands: `HurtByTargetGoal`, `NearestAttackableTargetGoal`
+//! for players, and the state of `MeleeAttackGoal`. A tick only notes a blow and a call for
+//! help, [`crate::game`] does them.
+
+use blazerod_worldgen::random::RandomSource;
+
+use super::Mob;
+use super::goals::{Goal, Seen};
+use crate::collision::BlockView;
+use crate::experience_orb::Follower;
+use crate::raycast::clip_colliders;
+
+/// The unseen target is kept this many askings, one every other tick (`unseenMemoryTicks` 60
+/// and 300).
+const MEMORY: u16 = 30;
+const HURT_MEMORY: u16 = 150;
+/// How long the one who hurt it is remembered (`getLastHurtByMob`).
+const GRUDGE: u32 = 100;
+/// Invisible or not, nobody is missed this close.
+const NEVER_UNSEEN: f64 = 2.0;
+/// `DEFAULT_ATTACK_REACH`: how far around its box a creature strikes.
+const REACH: f64 = 0.828_285_694_122_314_5;
+
+/// What a creature remembers of whom it is after.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Hunt {
+    pub(crate) target: Option<i32>,
+    /// The target is kept by `HurtByTargetGoal`, which others do not take from it.
+    avenging: bool,
+    /// The target was given by a call: no goal of its own holds it, so neither the distance
+    /// nor the sight drops it.
+    called: bool,
+    unseen: u16,
+    /// Who hurt it last, when, and the hit which was answered already.
+    attacker: Option<(i32, u32)>,
+    answered: Option<u32>,
+    /// A call to the others of its kind, for the game to pass on.
+    pub(crate) alarm: Option<i32>,
+    /// A blow for the game to land on this player.
+    pub(crate) blow: Option<i32>,
+    /// `MeleeAttackGoal`: when it last asked to start, the ticks before the next way and the
+    /// next blow, where the way goes, and the ticks it has been at it.
+    pub(super) asked: Option<u32>,
+    pub(super) recalc: i32,
+    pub(super) cooldown: i32,
+    pub(super) pathed: Option<[f64; 3]>,
+    pub(super) raising: u32,
+    /// Its arms are raised (`Mob.isAggressive`).
+    pub(crate) aggressive: bool,
+}
+
+fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
+    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum()
+}
+
+impl Mob {
+    /// Whether this species goes after players at all.
+    pub(crate) fn hunts(&self) -> bool {
+        let goals = self.species.goals.iter();
+        goals
+            .into_iter()
+            .any(|(_, goal)| matches!(goal, Goal::Attack(_)))
+    }
+
+    /// `setLastHurtByMob`.
+    pub(crate) fn hurt_by(&mut self, attacker: i32) {
+        self.hunt.attacker = Some((attacker, self.ticks));
+    }
+
+    fn sees<V: BlockView>(&self, player: &Follower, seen: &Seen<V>) -> bool {
+        let [x, y, z] = self.position;
+        let eyes = [x, y + self.eye_height(), z];
+        let [x, y, z] = player.position;
+        clip_colliders(seen.world, eyes, [x, y + player.eye_height, z]).is_none()
+    }
+
+    /// `FOLLOW_RANGE` of its attributes.
+    fn follow_range(&self) -> f64 {
+        self.value(
+            "minecraft:follow_range",
+            self.species.follow_range,
+            [0.0, 2048.0],
+        )
+    }
+
+    pub(super) fn target_of<V: BlockView>(&self, seen: &Seen<V>) -> Option<Follower> {
+        let id = self.hunt.target?;
+        let mut players = seen.players.iter().copied();
+        players.find(|player| player.id == id && player.attackable)
+    }
+
+    fn forget(&mut self) {
+        self.hunt.target = None;
+        self.hunt.avenging = false;
+        self.hunt.called = false;
+    }
+
+    /// `alertOthers`: the target of a creature which was not looking for one.
+    pub(crate) fn call(&mut self, attacker: i32) {
+        self.hunt.target = Some(attacker);
+        self.hunt.called = true;
+    }
+
+    /// The target goals, asked every other tick.
+    pub(super) fn choose_target<V: BlockView>(&mut self, seen: &Seen<V>) {
+        // `TargetGoal.canContinueToUse`: gone, too far, or unseen for too long.
+        if self.hunt.called {
+            if self.target_of(seen).is_none() {
+                self.forget();
+            }
+        } else if self.hunt.target.is_some() {
+            let range = self.follow_range();
+            let kept = self
+                .target_of(seen)
+                .filter(|player| squared(self.position, player.position) <= range * range);
+            match kept {
+                None => self.forget(),
+                Some(player) if self.sees(&player, seen) => self.hunt.unseen = 0,
+                Some(_) => {
+                    self.hunt.unseen += 1;
+                    let memory = if self.hunt.avenging {
+                        HURT_MEMORY
+                    } else {
+                        MEMORY
+                    };
+                    if self.hunt.unseen > memory {
+                        self.forget();
+                    }
+                }
+            }
+        }
+        // The one who hurt it comes before the nearest, seen or not.
+        let ticks = self.ticks;
+        let attacker = self
+            .hunt
+            .attacker
+            .filter(|&(_, at)| ticks.wrapping_sub(at) <= GRUDGE);
+        if let Some((id, at)) = attacker
+            && !self.hunt.avenging
+            && self.hunt.answered != Some(at)
+            && seen.players.iter().any(|p| p.id == id && p.attackable)
+        {
+            self.hunt.target = Some(id);
+            self.hunt.avenging = true;
+            self.hunt.called = false;
+            self.hunt.answered = Some(at);
+            self.hunt.unseen = 0;
+            self.hunt.alarm = Some(id);
+        }
+        // One who was called still looks, and what it sees takes over.
+        if self.hunt.target.is_some() && !self.hunt.called {
+            return;
+        }
+        // One chance in five (`reducedTickDelay(10)`).
+        if self.ai.random.next_int_bounded(5) != 0 {
+            return;
+        }
+        let range = self.follow_range();
+        let [x, y, z] = self.position;
+        let eyes = [x, y + self.eye_height(), z];
+        let found = seen
+            .players
+            .iter()
+            .filter(|player| player.attackable)
+            .filter(|player| {
+                let far = (range * player.visibility).max(NEVER_UNSEEN);
+                squared(self.position, player.position) <= far * far
+            })
+            .filter(|player| self.sees(player, seen))
+            .map(|player| (squared(eyes, player.position), player.id))
+            .min_by(|a, b| a.0.total_cmp(&b.0));
+        if let Some((_, id)) = found {
+            self.hunt.target = Some(id);
+            self.hunt.called = false;
+            self.hunt.unseen = 0;
+        }
+    }
+
+    /// `isWithinMeleeAttackRange`: its box, grown sideways, meets that of the player.
+    pub(super) fn within_reach(&self, player: &Follower) -> bool {
+        let own = self.body.bounds();
+        let [x, y, z] = player.position;
+        let half = player.width / 2.0;
+        let theirs = [
+            [x - half, y, z - half],
+            [x + half, y + player.height, z + half],
+        ];
+        let grow = [REACH, 0.0, REACH];
+        (0..3).all(|a| own.min[a] - grow[a] < theirs[1][a] && own.max[a] + grow[a] > theirs[0][a])
+    }
+
+    /// `MeleeAttackGoal.tick`: the way to the target, and the blow.
+    pub(super) fn attack<V: BlockView>(
+        &mut self,
+        seen: &Seen<V>,
+        collider: &mut crate::collision::Collider,
+        modifier: f64,
+    ) {
+        let Some(player) = self.target_of(seen) else {
+            return;
+        };
+        let [x, y, z] = player.position;
+        self.control.look_at_by([x, y + player.eye_height, z], 30.0);
+        let sees = self.sees(&player, seen);
+        self.hunt.recalc = (self.hunt.recalc - 1).max(0);
+        let moved = self
+            .hunt
+            .pathed
+            .is_none_or(|at| squared(at, player.position) >= 1.0);
+        if sees && self.hunt.recalc <= 0 && (moved || self.ai.random.next_float() < 0.05) {
+            self.hunt.pathed = Some(player.position);
+            self.hunt.recalc = 4 + self.ai.random.next_int_bounded(7);
+            let far = squared(self.position, player.position);
+            if far > 1024.0 {
+                self.hunt.recalc += 10;
+            } else if far > 256.0 {
+                self.hunt.recalc += 5;
+            }
+            if !self.walk_to(seen, collider, player.position, modifier) {
+                self.hunt.recalc += 15;
+            }
+        }
+        self.hunt.cooldown = (self.hunt.cooldown - 1).max(0);
+        if self.hunt.cooldown == 0 && self.within_reach(&player) && sees {
+            self.hunt.cooldown = 20;
+            self.hunt.blow = Some(player.id);
+        }
+        // `ZombieAttackGoal`: the arms go up half way to the next blow.
+        self.hunt.raising += 1;
+        self.hunt.aggressive = self.hunt.raising >= 5 && self.hunt.cooldown < 10;
+    }
+}
+
+#[cfg(test)]
+mod tests;
