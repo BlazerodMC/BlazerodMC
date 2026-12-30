@@ -46,15 +46,6 @@ const REFUSED: &[(&str, &str)] = &[
          blue_candle brown_candle green_candle red_candle black_candle",
     ),
     (
-        "signs have no editor (#866)",
-        "oak_sign oak_hanging_sign spruce_sign spruce_hanging_sign birch_sign \
-         birch_hanging_sign jungle_sign jungle_hanging_sign acacia_sign acacia_hanging_sign \
-         cherry_sign cherry_hanging_sign dark_oak_sign dark_oak_hanging_sign pale_oak_sign \
-         pale_oak_hanging_sign mangrove_sign mangrove_hanging_sign bamboo_sign \
-         bamboo_hanging_sign crimson_sign crimson_hanging_sign warped_sign warped_hanging_sign \
-         poplar_sign poplar_hanging_sign",
-    ),
-    (
         "rails have no shapes",
         "rail powered_rail detector_rail activator_rail",
     ),

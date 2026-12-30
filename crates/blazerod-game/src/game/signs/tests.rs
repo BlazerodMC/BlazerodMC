@@ -570,11 +570,18 @@ fn what_is_typed_takes_the_style_of_the_line_it_replaces() {
     let held = entry(&game);
     assert_eq!(held.front.color, "lime");
     assert!(held.front.glowing);
-    let written = format!("{:?}", held.front.write());
-    for kept in ["red", "custom"] {
-        assert_eq!(written.matches(kept).count(), 1, "{kept} in {written}");
-    }
-    assert!(!written.contains("old"), "{written}");
+    let text = |value: &str| Tag::String(value.into());
+    let mut click = Compound::new();
+    click.insert("action", text("custom"));
+    let mut styled = Compound::new();
+    styled.insert("color", text("red"));
+    styled.insert("click_event", Tag::Compound(click));
+    styled.insert("text", text("b"));
+    let Tag::Compound(written) = held.front.write() else {
+        panic!("not a side");
+    };
+    let lines = vec![text("a"), Tag::Compound(styled), text("c"), text("d")];
+    assert_eq!(written.get("messages"), Some(&Tag::List(lines)));
 }
 
 #[test]
@@ -627,18 +634,19 @@ fn nobody_dyes_a_sign_somebody_else_writes_on() {
 
 #[test]
 fn the_others_see_the_arm_swing() {
-    let (mut game, id) = signed(GameType::Survival);
-    let other = arrive(&mut game, GameType::Survival, 2);
+    let (mut game, watcher) = signed(GameType::Survival);
+    // The one who joins second: the first one sees them.
+    let id = arrive(&mut game, GameType::Survival, 2);
     for _ in 0..5 {
         game.tick();
     }
     let swings = |game: &mut Game| {
         game.take_out(id);
-        game.take_out(other);
+        game.take_out(watcher);
         click(game, id, false);
         game.tick();
         let of_self = of(&game.take_out(id), ids::SWING_ANIMATION).len();
-        let of_other = of(&game.take_out(other), ids::SWING_ANIMATION).len();
+        let of_other = of(&game.take_out(watcher), ids::SWING_ANIMATION).len();
         (of_self, of_other)
     };
     // The editor is the server's to open: the client is told to swing too.
