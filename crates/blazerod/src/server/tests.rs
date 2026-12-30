@@ -2,7 +2,7 @@
 //! so that the tick can be made to hang or panic.
 
 use crate::scratch::Scratch;
-use std::io::{Read, Write};
+use std::io::{self, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::process::{Child, Command, Stdio};
 use std::thread::sleep;
@@ -107,8 +107,10 @@ fn serve_rcon(mode: &str, name: &str) -> (Scratch, Child, TcpStream) {
     );
     let child = spawn(&dir, mode, &settings);
     let started = Instant::now();
-    let mut stream = loop {
-        if let Ok(stream) = TcpStream::connect(("127.0.0.1", port)) {
+    // Another test may hold the port for a moment, before this server has it: what answers there
+    // hangs up, or knows no RCON. Only an answer to the login is that of the child.
+    let stream = loop {
+        if let Ok(stream) = log_in(port) {
             break stream;
         }
         assert!(started.elapsed() < Duration::from_secs(30), "no RCON");
@@ -117,27 +119,45 @@ fn serve_rcon(mode: &str, name: &str) -> (Scratch, Child, TcpStream) {
     stream
         .set_read_timeout(Some(Duration::from_secs(30)))
         .unwrap();
-    send_rcon(&mut stream, 3, "x");
-    read_rcon(&mut stream);
     (dir, child, stream)
 }
 
+fn log_in(port: u16) -> io::Result<TcpStream> {
+    let mut stream = TcpStream::connect(("127.0.0.1", port))?;
+    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+    write_rcon(&mut stream, 3, "x")?;
+    answer(&mut stream)?;
+    Ok(stream)
+}
+
 fn send_rcon(stream: &mut TcpStream, kind: i32, body: &str) {
+    write_rcon(stream, kind, body).unwrap();
+}
+
+fn write_rcon(stream: &mut TcpStream, kind: i32, body: &str) -> io::Result<()> {
     let mut packet = Vec::new();
     for number in [body.len() as i32 + 10, 1, kind] {
         packet.extend(number.to_le_bytes());
     }
     packet.extend(body.as_bytes());
     packet.extend([0, 0]);
-    stream.write_all(&packet).unwrap();
+    stream.write_all(&packet)
 }
 
 fn read_rcon(stream: &mut TcpStream) -> String {
+    answer(stream).unwrap()
+}
+
+fn answer(stream: &mut TcpStream) -> io::Result<String> {
     let mut length = [0; 4];
-    stream.read_exact(&mut length).unwrap();
-    let mut rest = vec![0; i32::from_le_bytes(length) as usize];
-    stream.read_exact(&mut rest).unwrap();
-    String::from_utf8_lossy(&rest[8..rest.len() - 2]).into_owned()
+    stream.read_exact(&mut length)?;
+    let length = i32::from_le_bytes(length);
+    if !(10..=4096 + 10).contains(&length) {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    let mut rest = vec![0; length as usize];
+    stream.read_exact(&mut rest)?;
+    Ok(String::from_utf8_lossy(&rest[8..rest.len() - 2]).into_owned())
 }
 
 /// The answer of `/locate` comes after the command: the client which asked waits for it.
