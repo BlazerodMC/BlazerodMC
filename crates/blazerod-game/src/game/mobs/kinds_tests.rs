@@ -17,10 +17,12 @@ static MONSTER: Species = Species {
     category: Category::Monster,
     peaceful: false,
     despawns_far: true,
+    spawn_rule: None,
     size: [[0.6, 1.95, 1.74], [0.3, 0.975, 0.87]],
     max_health: 20.0,
     speed: 0.25,
     follow_range: 35.0,
+    armor: 0.0,
     variants: None,
     volume: 1.0,
     voices: &[(
@@ -30,8 +32,12 @@ static MONSTER: Species = Species {
             SoundEvent::ENTITY_ZOMBIE_DEATH,
         ],
     )],
+    ambient: None,
     loot: "minecraft:entities/cow",
-    food: "minecraft:cow_food",
+    young_flag: false,
+    burns_in_day: false,
+    spawn: None,
+    food: None,
     goals: &[],
 };
 
