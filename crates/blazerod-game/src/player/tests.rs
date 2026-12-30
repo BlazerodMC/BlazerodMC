@@ -640,3 +640,20 @@ fn effects_are_read_written_back_and_die_with_the_player() {
     assert!(dead.effects.is_empty());
     assert_eq!(dead.save(7).get("active_effects"), None);
 }
+
+#[test]
+fn a_worn_modifier_goes_by_its_attribute_and_its_identifier() {
+    let mut player = join(compound([])).unwrap();
+    let damage = "minecraft:attack_damage";
+    let speed = "minecraft:attack_speed";
+    let worn = |name, id| equipped::Modifier {
+        attribute: blazerod_data::Attribute::from_name(name).unwrap(),
+        id: Identifier::parse(id).unwrap(),
+        operation: 0,
+        amount: 1.0,
+    };
+    player.equipped.modifiers = vec![worn(damage, "a"), worn(damage, "b"), worn(speed, "a")];
+    player.drop_worn_modifier(damage, &Identifier::parse("a").unwrap());
+    let left = vec![worn(damage, "b"), worn(speed, "a")];
+    assert_eq!(player.equipped.modifiers, left);
+}
