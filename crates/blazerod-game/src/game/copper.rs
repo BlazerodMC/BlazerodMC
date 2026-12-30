@@ -3,14 +3,11 @@
 use blazerod_data::synced::TAGS;
 use blazerod_data::{BlockState, Item, SoundEvent};
 use blazerod_protocol::BlockPos;
-use blazerod_world::save::GameType;
 
 use super::Game;
 use super::place::{BLOCKS_SOURCE, Click};
-use super::wear::worn;
 use crate::block::{connected, copper};
 use crate::collision::BlockView;
-use crate::inventory::Slot;
 use crate::world_change::UPDATE_ALL;
 
 /// `LevelEvent.PARTICLES_AND_SOUND_WAX_ON`, `PARTICLES_WAX_OFF` and `PARTICLES_SCRAPE`.
@@ -54,14 +51,10 @@ impl Game {
         else {
             return false;
         };
-        if playing.player.game_mode != GameType::Creative {
-            let inventory = playing.player.inventory_mut();
-            if comb {
-                inventory.take_one(slot);
-            } else if let Slot::Stack(stack) = &inventory.slots[slot] {
-                let left = worn(stack, 1, &mut self.loot.level);
-                inventory.slots[slot] = left.map_or(Slot::Empty, Slot::Stack);
-            }
+        if !comb {
+            self.damage_item(id, slot, 1);
+        } else if !playing.player.abilities.instabuild {
+            playing.player.inventory_mut().take_one(slot);
             playing.send_slots(&[slot]);
         }
         // The other half follows by itself, as its neighbour changed.

@@ -10,6 +10,9 @@ use crate::game::movement::tests::{FLOOR, arrive, packets, world_of};
 use crate::game::place::tests::give;
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
+use crate::world_change::UPDATE_ALL;
+use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::play::Clientbound;
 
 const Y: i32 = FLOOR as i32;
 const AT: [i32; 3] = [2, Y, 0];
@@ -252,7 +255,9 @@ fn nothing_is_done_where_there_is_nothing_to_do() {
 fn creative_keeps_the_comb_and_the_axe_stays_whole() {
     for item in ["minecraft:honeycomb", "minecraft:iron_axe"] {
         let (mut game, id) = double("exposed_copper_chest", item);
-        game.players.get_mut(&id).unwrap().player.game_mode = GameType::Creative;
+        let player = &mut game.players.get_mut(&id).unwrap().player;
+        player.game_mode = GameType::Creative;
+        player.abilities.instabuild = true;
         sneak(&mut game, id);
         click(&mut game, id, AT);
         assert_ne!(name(&game, AT), "exposed_copper_chest");
@@ -388,4 +393,39 @@ fn a_waxed_or_oxidized_chest_takes_no_random_tick() {
         assert!(!chest(name, "single").random_ticks(), "{name}");
     }
     assert!(chest("copper_chest", "single").random_ticks());
+}
+
+#[test]
+fn a_half_copies_no_copper_but_its_partners() {
+    let (mut game, _) = double("copper_chest", "minecraft:iron_axe");
+    // In front of the left half, so it joins nothing.
+    let front = [AT[0], AT[1], AT[2] - 1];
+    let stranger = chest("oxidized_copper_chest", "single");
+    game.chunks.change_block(front, stranger, UPDATE_ALL);
+    game.tick();
+    assert_eq!([name(&game, AT), name(&game, EAST)], ["copper_chest"; 2]);
+}
+
+/// An axe with these components used on an exposed double chest: what is left of it, and
+/// whether the player is told that it broke.
+fn scraped_with(components: Vec<(&str, Tag)>) -> (Option<Stack>, bool) {
+    let (mut game, id) = double("exposed_copper_chest", "minecraft:iron_axe");
+    give(&mut game, id, 0, "minecraft:iron_axe", 1, components);
+    sneak(&mut game, id);
+    game.take_out(id);
+    click(&mut game, id, AT);
+    assert_eq!(name(&game, AT), "copper_chest");
+    let broke = packets(&mut game, id)
+        .iter()
+        .any(|packet| matches!(packet, Clientbound::EntityEvent(e) if e.entity_id == id));
+    (held(&game, id), broke)
+}
+
+#[test]
+fn the_axe_breaks_on_its_last_use_and_an_unbreakable_one_stays() {
+    let (left, broke) = scraped_with(vec![("minecraft:damage", Tag::Int(249))]);
+    assert!(left.is_none() && broke, "{left:?}");
+    let unbreakable = Tag::Compound(Compound::new());
+    let (left, broke) = scraped_with(vec![("minecraft:unbreakable", unbreakable)]);
+    assert!(left.is_some() && !broke);
 }
