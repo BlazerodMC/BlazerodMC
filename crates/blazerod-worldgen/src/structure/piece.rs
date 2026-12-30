@@ -5,6 +5,7 @@ mod buried_treasure;
 pub(super) mod desert_pyramid;
 pub(super) mod mineshaft;
 pub(super) mod ocean_ruin;
+pub(super) mod ruined_portal;
 pub(super) mod shipwreck;
 mod swamp_hut;
 
@@ -141,6 +142,8 @@ pub enum PieceKind {
     Shipwreck(shipwreck::Wreck),
     /// `orp`.
     OceanRuin(ocean_ruin::Ruin),
+    /// `rupo`.
+    RuinedPortal(ruined_portal::Portal),
 }
 
 /// One piece of a structure.
@@ -237,6 +240,11 @@ impl Piece {
                 let mut ruin = *ruin;
                 ocean_ruin::place(self, &mut ruin, placing);
                 self.kind = PieceKind::OceanRuin(ruin);
+                None
+            }
+            PieceKind::RuinedPortal(portal) => {
+                let portal = *portal;
+                ruined_portal::place(self, &portal, placing);
                 None
             }
             PieceKind::Shipwreck(wreck) => {

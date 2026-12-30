@@ -5,7 +5,7 @@
 
 use blazerod_data::{Block, BlockState, Fluid, TEMPLATES, Template};
 
-use super::piece::BoundingBox;
+use super::{decay::Decay, piece::BoundingBox};
 use crate::{
     density::LoadError,
     feature::{Level, Shapes, Voxels},
@@ -92,6 +92,8 @@ pub struct Settings {
     /// `BlockRotProcessor`: the part of the blocks which stays.
     pub integrity: Option<f32>,
     pub archaeology: Option<Archaeology>,
+    /// The processors of a ruined portal.
+    pub decay: Option<Decay>,
 }
 
 impl Settings {
@@ -139,7 +141,13 @@ impl Settings {
 
     /// The blocks of the whole template as the processors leave them (`processBlockInfos`),
     /// in its order.
-    fn processed(&self, template: &Template, palette: &[[u16; 12]], turn: usize) -> Vec<Processed> {
+    fn processed(
+        &self,
+        region: &Region,
+        template: &'static Template,
+        palette: &[[u16; 12]],
+    ) -> Vec<Processed> {
+        let turn = self.mirror as usize * 4 + self.rotation as usize;
         let kept = template.blocks.iter().filter_map(|&(at, state, held)| {
             let state = BlockState::from_id(palette[usize::from(state)][turn])?;
             let pos = self.world_pos(at.map(i32::from));
@@ -147,11 +155,18 @@ impl Settings {
                 let [x, y, z] = pos;
                 LegacyRandom::new(position_seed(x, y, z)).next_float() > integrity
             });
-            let gone = rotted || self.ignored.contains(&state.block());
-            (!gone).then_some(Processed {
+            if rotted || self.ignored.contains(&state.block()) {
+                return None;
+            }
+            let state = match self.decay {
+                Some(decay) => decay.apply(region, pos, state, (self.mirror, self.rotation))?,
+                None => state,
+            };
+            let held = usize::from(held).checked_sub(1);
+            Some(Processed {
                 pos,
                 state,
-                block_entity: held > 0,
+                held: held.and_then(|held| template.held.get(held)).copied(),
                 loot: None,
             })
         });
@@ -201,7 +216,8 @@ impl Settings {
 struct Processed {
     pos: [i32; 3],
     state: BlockState,
-    block_entity: bool,
+    /// What its block entity holds, if it has one.
+    held: Option<&'static str>,
     loot: Option<Loot>,
 }
 
@@ -233,22 +249,21 @@ impl Placer {
     pub fn place(
         &self,
         region: &mut Region<'_>,
-        template: &Template,
+        template: &'static Template,
         settings: &Settings,
         bounds: Option<BoundingBox>,
         random: &mut impl RandomSource,
         connect: &Connect,
     ) {
         let palette = settings.palette(template, random);
-        let turn = settings.mirror as usize * 4 + settings.rotation as usize;
-        let blocks = settings.processed(template, palette, turn);
+        let blocks = settings.processed(region, template, palette);
         let mut placed = Vec::new();
         // Positions with their own source, and those which may take that of a neighbour.
         let (mut sources, mut dry) = (Vec::new(), Vec::new());
         for Processed {
             pos,
             state: written,
-            block_entity,
+            held,
             loot,
         } in blocks
         {
@@ -256,15 +271,19 @@ impl Placer {
                 continue;
             }
             let before = region.block(pos);
-            if block_entity || loot.is_some() {
+            if held.is_some() || loot.is_some() {
                 region.set_block(pos, Block::BARRIER.default_state(), CLEARING);
             }
             if !region.set_block(pos, written, CLIENTS) {
                 continue;
             }
             placed.push(pos);
-            if block_entity && written.loot_container() {
-                random.next_long();
+            if let Some(held) = held.filter(|_| written.loot_container()) {
+                let seed = random.next_long();
+                // The loot table of a container of a template, if it has one.
+                if held.starts_with("minecraft:chests/") {
+                    region.set_loot(pos, Loot { table: held, seed });
+                }
             }
             if let Some(loot) = loot {
                 region.set_loot(pos, loot);

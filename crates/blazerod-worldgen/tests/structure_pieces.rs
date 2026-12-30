@@ -990,3 +990,74 @@ fn a_wreck_vanilla_cannot_have_made_is_not_read() {
         assert_eq!(read(&changed), None, "{to}");
     }
 }
+
+/// Where the ruined portals of the overworld start, on or under the ground, as which
+/// template turned how, with an air pocket or not and cold or not.
+#[test]
+fn ruined_portals_start_where_vanilla_starts_them() {
+    let entries = read("datapack_entries.json");
+    let registries = Registries::from_entries(&entries).unwrap();
+    let mut biomes = biomes();
+    // Whether a portal is cold goes by the temperature of its biome.
+    for biome in &mut biomes {
+        let json = entries["worldgen/biome"][&biome.name].as_str().unwrap();
+        let json: Value = serde_json::from_str(json).unwrap();
+        biome.temperature = json["temperature"].as_f64().unwrap() as f32;
+        biome.frozen = json["temperature_modifier"] == "frozen";
+    }
+    let source = overworld(&registries, &biomes);
+    let cases: Vec<Vec<Value>> =
+        serde_json::from_str(include_str!("data/portal_starts.json")).unwrap();
+    let turns = [
+        ("NONE", Rotation::None),
+        ("CLOCKWISE_90", Rotation::Quarter),
+        ("CLOCKWISE_180", Rotation::Half),
+        ("COUNTERCLOCKWISE_90", Rotation::ThreeQuarters),
+    ];
+    let seed = cases[0][0].as_i64().unwrap();
+    let terrain = Terrain::new(&registries, "overworld", seed, -64, 384).unwrap();
+    let structures = Structures::load(&registries, &biomes).unwrap();
+    let threads = NonZeroUsize::new(4).unwrap();
+    let state = terrain.structures(structures, &source, [0, 0], threads);
+    let mut wrong = Vec::new();
+    for case in &cases {
+        assert_eq!(case[0].as_i64(), Some(seed));
+        let chunk = [int(&case[1]), int(&case[2])];
+        let name = format!("minecraft:{}", case[3].as_str().unwrap());
+        let starts = terrain.structure_starts(&state, &source, chunk);
+        let found = starts.iter().find_map(|start| {
+            let structure = &state.structures().structures[start.structure];
+            match start.pieces[0].kind {
+                PieceKind::RuinedPortal(portal) => Some((structure, portal)),
+                _ => None,
+            }
+        });
+        let Some((structure, portal)) = found else {
+            wrong.push(format!("{case:?}: none"));
+            continue;
+        };
+        let turn = turns.iter().find(|turn| turn.1 == portal.rotation).unwrap();
+        let got = (
+            structure.name.clone(),
+            portal.position[1],
+            portal.template,
+            turn.0,
+            portal.mirrored,
+            portal.air_pocket,
+            portal.cold,
+        );
+        let expected = (
+            name,
+            int(&case[4]),
+            case[5].as_str().unwrap(),
+            case[6].as_str().unwrap(),
+            case[7] == "FRONT_BACK",
+            case[8] == true,
+            case[9] == true,
+        );
+        if got != expected {
+            wrong.push(format!("{case:?}: {got:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}

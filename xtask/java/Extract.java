@@ -197,7 +197,7 @@ public class Extract {
 
     /** The folders of {@code data/minecraft/structure} whose templates the server places. */
     static final List<String> TEMPLATES =
-            List.of("desert_well", "shipwreck", "spring", "underwater_ruin");
+            List.of("desert_well", "ruined_portal", "shipwreck", "spring", "underwater_ruin");
 
     /**
      * Each template as {@code StructureTemplate} loads it: its size, the states its blocks use, per
@@ -287,8 +287,8 @@ public class Extract {
     }
 
     /**
-     * The metadata of a data marker, or nothing for a block entity which holds nothing but its
-     * kind. A template with another one stops the extraction: nothing would place what it holds.
+     * The metadata of a data marker, the final state of a jigsaw, the loot table of a
+     * container, or nothing for a block entity which holds nothing but its kind. A template with another one stops the extraction: nothing would place what it holds.
      */
     static String marker(StructureTemplate.StructureBlockInfo info) {
         CompoundTag nbt = info.nbt();
@@ -296,6 +296,15 @@ public class Extract {
             return nbt.getStringOr("metadata", "");
         }
         CompoundTag held = nbt.copy();
+        if (info.state().is(Blocks.JIGSAW)) {
+            String state = nbt.getStringOr("final_state", "minecraft:air");
+            if (BuiltInRegistries.BLOCK.containsKey(Identifier.parse(state))) {
+                return state;
+            }
+            throw new IllegalStateException("a jigsaw which becomes " + state);
+        }
+        String table = nbt.getStringOr("LootTable", "");
+        held.remove("LootTable");
         if (held.getListOrEmpty("Items").isEmpty()) {
             held.remove("Items");
         }
@@ -305,7 +314,7 @@ public class Extract {
         if (!held.keySet().equals(Set.of("id"))) {
             throw new IllegalStateException("block entity with data");
         }
-        return "";
+        return table;
     }
 
     /**

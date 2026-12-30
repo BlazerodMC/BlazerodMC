@@ -5,7 +5,7 @@
 use blazerod_nbt::{Compound, Tag};
 
 use super::{
-    BoundingBox, Facing, Piece, PieceKind, Shaft, Start, StructureType,
+    BoundingBox, Facing, Piece, PieceKind, Portal, Shaft, Site, Start, StructureType,
     piece::{HUT_SIZE, PYRAMID_SIZE, ocean_ruin, ocean_ruin::Ruin, shipwreck::Wreck},
     template::Rotation,
 };
@@ -73,6 +73,7 @@ impl PieceKind {
             Self::BuriedTreasure => "minecraft:btp",
             Self::Shipwreck(_) => "minecraft:shipwreck",
             Self::OceanRuin(_) => "minecraft:orp",
+            Self::RuinedPortal(_) => "minecraft:rupo",
             Self::Mineshaft { part, .. } => match part {
                 Shaft::Room { .. } => "minecraft:msroom",
                 Shaft::Corridor { .. } => "minecraft:mscorridor",
@@ -88,7 +89,10 @@ impl PieceKind {
             Self::SwampHut { .. } => Some(HUT_SIZE),
             Self::DesertPyramid { .. } => Some(PYRAMID_SIZE),
             Self::BuriedTreasure => Some([1, 1, 1]),
-            Self::Mineshaft { .. } | Self::Shipwreck(_) | Self::OceanRuin(_) => None,
+            Self::Mineshaft { .. }
+            | Self::Shipwreck(_)
+            | Self::OceanRuin(_)
+            | Self::RuinedPortal(_) => None,
         }
     }
 }
@@ -156,6 +160,86 @@ fn ruin_piece(tag: &Compound, chunk: [i32; 2]) -> Option<Piece> {
         large: flag(tag, "IsLarge"),
     };
     fits.then(|| ruin.piece()).flatten()
+}
+
+/// What a portal holds (`addAdditionalSaveData`).
+fn portal_tags(tag: &mut Compound, portal: &Portal) {
+    for (key, value) in ["TPX", "TPY", "TPZ"].into_iter().zip(portal.position) {
+        tag.insert(key, Tag::Int(value));
+    }
+    tag.insert("Template", Tag::String(portal.template.into()));
+    tag.insert(
+        "Rotation",
+        Tag::String(rotation_name(portal.rotation).into()),
+    );
+    let mirror = if portal.mirrored {
+        "FRONT_BACK"
+    } else {
+        "NONE"
+    };
+    tag.insert("Mirror", Tag::String(mirror.into()));
+    let site = Site::ALL.iter().find(|known| known.0 == portal.site);
+    let site = site.map_or("on_land_surface", |known| known.1);
+    tag.insert("VerticalPlacement", Tag::String(site.into()));
+    let mut held = Compound::new();
+    held.insert("mossiness", Tag::Float(portal.mossiness));
+    for (key, value) in [
+        ("cold", portal.cold),
+        ("air_pocket", portal.air_pocket),
+        ("overgrown", portal.overgrown),
+        ("vines", portal.vines),
+        ("replace_with_blackstone", portal.blackstone),
+    ] {
+        held.insert(key, Tag::Byte(value.into()));
+    }
+    tag.insert("Properties", Tag::Compound(held));
+}
+
+/// The portal of a start in `chunk`, `None` for one which vanilla cannot have made: an
+/// unknown template, turn, mirror or site, a mossiness which is none, or elsewhere than
+/// at the corner of its chunk.
+fn portal_piece(tag: &Compound, chunk: [i32; 2]) -> Option<Piece> {
+    let template = Portal::name_of(&string(tag, "Template")?)?;
+    let rotation = string(tag, "Rotation")?;
+    let rotation = ROTATIONS.iter().find(|known| known.1 == rotation)?.0;
+    let mirrored = match string(tag, "Mirror")?.as_str() {
+        "FRONT_BACK" => true,
+        "NONE" => false,
+        _ => return None,
+    };
+    let site = string(tag, "VerticalPlacement")?;
+    let site = Site::ALL.iter().find(|known| known.1 == site)?.0;
+    let held = child(tag, "Properties")?;
+    let &Tag::Float(mossiness) = held.get("mossiness")? else {
+        return None;
+    };
+    let position = [
+        number(tag, "TPX")?,
+        number(tag, "TPY")?,
+        number(tag, "TPZ")?,
+    ];
+    let [x, y, z] = position;
+    let corner = chunk.map(|c| c.checked_mul(16));
+    let fits = corner == [Some(x), Some(z)]
+        && [x, z]
+            .iter()
+            .all(|c| c.unsigned_abs() <= MAX_HORIZONTAL as u32)
+        && y.unsigned_abs() <= MAX_VERTICAL as u32
+        && (0.0..=1.0).contains(&mossiness);
+    let portal = Portal {
+        template,
+        position,
+        rotation,
+        mirrored,
+        site,
+        cold: flag(held, "cold"),
+        mossiness,
+        air_pocket: flag(held, "air_pocket"),
+        overgrown: flag(held, "overgrown"),
+        vines: flag(held, "vines"),
+        blackstone: flag(held, "replace_with_blackstone"),
+    };
+    fits.then(|| portal.piece()).flatten()
 }
 
 fn string(tag: &Compound, key: &str) -> Option<String> {
@@ -262,6 +346,10 @@ impl Piece {
             wreck_tags(&mut tag, wreck);
             return tag;
         }
+        if let PieceKind::RuinedPortal(portal) = &self.kind {
+            portal_tags(&mut tag, portal);
+            return tag;
+        }
         // The treasure is no `ScatteredFeaturePiece`: it has nothing else.
         let size = self.kind.size();
         let Some([width, height, depth]) = size.filter(|_| self.kind != PieceKind::BuriedTreasure)
@@ -279,7 +367,8 @@ impl Piece {
             PieceKind::BuriedTreasure
             | PieceKind::Mineshaft { .. }
             | PieceKind::Shipwreck(_)
-            | PieceKind::OceanRuin(_) => {}
+            | PieceKind::OceanRuin(_)
+            | PieceKind::RuinedPortal(_) => {}
             PieceKind::SwampHut { witch, cat } => {
                 flag("Witch", witch);
                 flag("Cat", cat);
@@ -312,6 +401,7 @@ impl Piece {
             "minecraft:btp" | "btp" => PieceKind::BuriedTreasure,
             "minecraft:shipwreck" | "shipwreck" => return wreck_piece(tag, chunk),
             "minecraft:orp" | "orp" => return ruin_piece(tag, chunk),
+            "minecraft:rupo" | "rupo" => return portal_piece(tag, chunk),
             _ => return None,
         };
         let Some(Tag::IntArray(ints)) = tag.get("BB") else {
@@ -541,6 +631,7 @@ pub fn read_start(
             PieceKind::BuriedTreasure => StructureType::BuriedTreasure,
             PieceKind::Shipwreck(_) => StructureType::Shipwreck,
             PieceKind::OceanRuin(_) => StructureType::OceanRuin,
+            PieceKind::RuinedPortal(_) => StructureType::RuinedPortal,
             PieceKind::Mineshaft { .. } => StructureType::Mineshaft,
         };
         (kind == expected).then(|| vec![piece])?

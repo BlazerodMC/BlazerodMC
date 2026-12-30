@@ -143,6 +143,7 @@ impl Stamp {
             ignored: &[],
             own_random: true,
             integrity: None,
+            decay: None,
             archaeology: self.loot.map(|(block, table)| Archaeology {
                 from: block,
                 to: block,

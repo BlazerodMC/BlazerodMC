@@ -140,6 +140,7 @@ impl Ruin {
             ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
             integrity: Some(self.integrity),
             own_random: false,
+            decay: None,
             archaeology: Some(Archaeology {
                 from,
                 to,
@@ -225,6 +226,7 @@ fn turned(corner: [i32; 3], size: [i32; 3], rotation: Rotation) -> BoundingBox {
         integrity: None,
         own_random: false,
         archaeology: None,
+        decay: None,
     };
     let other = settings.world_pos(size);
     BoundingBox {

@@ -96,6 +96,7 @@ impl Wreck {
             position: self.position,
             ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
             own_random: false,
+            decay: None,
             integrity: None,
             archaeology: None,
         }

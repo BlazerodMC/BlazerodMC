@@ -797,7 +797,8 @@ pub struct Template {
     /// Place in the template, index of the state in the palette, and 0 without a block
     /// entity, else one more than the index in `held`. In the order vanilla places them.
     pub blocks: &'static [([u8; 3], u8, u8)],
-    /// What block entities hold: the metadata of a data marker, empty for any other.
+    /// What block entities hold: the metadata of a data marker, the final state of a
+    /// jigsaw, the loot table of a container, empty for any other.
     pub held: &'static [&'static str],
 }
 

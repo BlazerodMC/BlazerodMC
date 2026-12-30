@@ -25,6 +25,8 @@ fn reaches(kind: StructureType, [dx, dz]: [i32; 2]) -> bool {
         StructureType::Mineshaft => away <= FAR,
         // The small ruins of a cluster lie up to two chunks around the large one.
         StructureType::OceanRuin => away <= 3,
+        // A mirrored portal reaches the chunk next to its own.
+        StructureType::RuinedPortal => away <= 1,
         // No other is wider than 32 blocks, a turned template begins no further than a
         // chunk west, and none reaches north.
         _ => dx.abs() <= 1 && (-1..=0).contains(&dz),
