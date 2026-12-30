@@ -86,7 +86,7 @@ fn a_cow_walks_to_the_food_and_stops_short_of_it() {
         mob.tick(&world, &mut collider, &players, -64);
     }
     let away = (mob.position[0] - 8.5).hypot(mob.position[2] - 0.5);
-    assert!((1.0..2.6).contains(&away), "{away}");
+    assert!((1.8..2.5).contains(&away), "{away}");
     assert!(mob.walk.done());
     // It looks at whom it follows.
     assert!(
@@ -162,4 +162,18 @@ fn a_cow_in_the_air_drops_its_way() {
     mob.on_ground = false;
     mob.walk_to(&sight, &mut collider, [8.2, 0.0, 0.5], 1.25);
     assert!(mob.walk.done());
+}
+
+/// `getMaxHeadYRot() + 20`: the head turns to the food by 95 degrees a tick, not by 10.
+#[test]
+fn the_head_turns_fast_to_the_food() {
+    let (world, mut mob) = meadow();
+    let players = [holding(8.0, WHEAT)];
+    let mut collider = Collider::default();
+    (mob.head_yaw, mob.control.body_yaw, mob.ticks) = (90.0, 90.0, 0);
+    mob.tick_goals(&seen(&world, &players), &mut collider);
+    mob.walk.stop();
+    mob.turn_head();
+    let turned = (mob.head_yaw - 90.0).abs();
+    assert!((turned - 95.0).abs() < 0.1, "{turned}");
 }

@@ -643,4 +643,7 @@ fn creatures_see_what_a_player_holds() {
         [blazerod_data::Item::WHEAT, blazerod_data::Item::STICK]
     );
     assert!(!seen[0].crouching);
+    game.players.get_mut(&player).unwrap().body.pose =
+        blazerod_protocol::play::entity::Pose::Crouching;
+    assert!(game.followers()[0].crouching);
 }
