@@ -95,6 +95,11 @@ impl Mob {
         put("DeathTime", short(self.death_time));
         put("Age", Tag::Int(self.age));
         put("AgeLocked", Tag::Byte(self.age_locked.into()));
+        put("ForcedAge", Tag::Int(self.forced_age));
+        put("InLove", Tag::Int(self.love));
+        if let Some(cause) = self.love_cause {
+            put("LoveCause", words(cause));
+        }
         put("LeftHanded", Tag::Byte(self.left_handed.into()));
         let looks = [
             ("variant", self.species.variants.0, self.variant),
@@ -159,6 +164,8 @@ impl Mob {
             .unwrap_or(0.0);
         mob.on_ground = flag("OnGround");
         mob.age_locked = flag("AgeLocked");
+        (mob.forced_age, mob.love) = (short("ForcedAge", 0), short("InLove", 0));
+        mob.love_cause = uuid(data.get("LoveCause"));
         mob.left_handed = flag("LeftHanded");
         mob.no_ai = flag("NoAI");
         mob.no_gravity = flag("NoGravity");
