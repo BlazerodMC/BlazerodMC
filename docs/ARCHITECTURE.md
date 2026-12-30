@@ -225,19 +225,28 @@ Refused (`Refusal::Unsupported`): beds, copper chests, signs, banners, heads, ra
 
 - storage in the chunk and its file copy, heightmaps, mark to be saved, cached packet dropped. Nothing is written outside the heights, past the last chunk or in a chunk that is not loaded;
 - `UPDATE_CLIENTS`: the position is recorded, and at the end of the tick, before the acknowledgments, those who have the chunk get `block_update`, or `section_blocks_update` for several changes in one section;
-- unless `UPDATE_KNOWN_SHAPE`: the six neighbours are judged again (`updateShape`) in vanilla's order, depth first, 512 deep at most and `max-chained-neighbor-updates` updates per starting neighbour (negative for no limit). A block that can no longer stay is destroyed, leaving its water, with the `level_event` of its particles to players within 64 blocks. Destroyed blocks are listed with their old state, all with drops (neighbour updates clear `UPDATE_SUPPRESS_DROPS`): that list is where their drops are rolled (`game/drops.rs`);
+- `UPDATE_NEIGHBORS`: `neighborChanged` of the six neighbours, in the order west, east, down, up, north, south;
+- unless `UPDATE_KNOWN_SHAPE`: the six neighbours are judged again (`updateShape`) in vanilla's order, 512 deep at most. A block that can no longer stay is destroyed, leaving its water, with the `level_event` of its particles to players within 64 blocks. Destroyed blocks are listed with their old state, all with drops (neighbour updates clear `UPDATE_SUPPRESS_DROPS`): that list is where their drops are rolled (`game/drops.rs`);
 - `write_block`, which sees every write, notes the position for the light (section "Light").
 
 **What a block held** (`BlockEntity.preRemoveSideEffects`). Every write which puts another block where there was a block entity passes through `LoadedChunks::set_block`, which keeps the entry that goes; `Game::spill_removed` lets its items out, at once when a player breaks the block and at the end of the tick otherwise. So a fire, or anything written later, loses no content: the loot of a chest or barrel not opened yet is drawn there, with no player. A loot table which is not drawn (refused, or of another block) and an item which cannot be read are still lost: a player cannot break such a block, a fire burns it.
 
 A neighbour in a chunk that is not loaded is skipped, where vanilla loads it: its stale shape is then saved.
 
-Waiting for other work: `neighborChanged` of redstone (only fluids listen to `UPDATE_NEIGHBORS`), `onPlace`, the ticks of leaf distance and the `updateShape` of the families without a rule, whose blocks are left as they are. In game, where vanilla would do otherwise:
+**The chain of updates** (`CollectingNeighborUpdater`). Both kinds wait in one stack. A change made by the game itself starts a chain for its neighbour updates, then one for each shape update, and each runs to its end. What an update asks for while it runs goes before what was waiting, in the order asked. A chain takes `max-chained-neighbor-updates` updates at most (negative for no limit), the rest is left out with an error. Nothing calls itself from one block to the next.
+
+Waiting for other work: `onPlace`, the ticks of leaf distance and the `updateShape` of the families without a rule, whose blocks are left as they are. In game, where vanilla would do otherwise:
 
 - left floating or standing without their support: vines, glow lichen, hanging roots and moss, spore blossoms, big dripleaves, coral, signs and hanging signs, banners, moss carpet, candles, cakes and candle cakes, flower pots, rails, redstone wire, repeaters, comparators and tripwire, bells;
 - left alone after their other half or frame: nether portals, piston heads;
 - not changing shape: copper chests stay as they are (a half stays `left` or `right` when its other half goes), mushroom block faces do not change, leaves keep their distance;
 - not falling: sand, gravel, concrete powder, anvils, unsupported scaffolding.
+
+## Redstone
+
+`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons and blocks of redstone, and the only block which listens is the lamp. A chunk which is not loaded gives no signal, where vanilla loads it.
+
+**#592 did not have to come first.** A reaction to a signal reads and writes blocks and scheduled ticks, which the loaded chunks hold, so it runs inside the chain of updates there. What needs the game (entities, drops) is still carried out after the chain; dispensers will be where that shows.
 
 ## Scheduled block ticks
 
@@ -265,7 +274,7 @@ lava setting fire, swimming, the `PostProcessing` positions of generated terrain
 
 A sponge (`fluid/sponge.rs`) looks for water as it is placed and each time a neighbour changes,
 breadth first, 65 cells with itself and 6 steps deep. From a neighbour change it runs inside the
-chain of updates, so what it writes leaves its updates to wait (`LoadedChunks::deferred`), as
+chain of updates, so what it writes leaves its updates to wait, as
 vanilla's neighbour updater does; as it is placed, each write runs its updates at once. The plants
 it tears up drop without particles. A wet sponge placed where water evaporates dries. A chunk which
 is not loaded holds no water for it. Until bubble columns have their updates, a column of them does
