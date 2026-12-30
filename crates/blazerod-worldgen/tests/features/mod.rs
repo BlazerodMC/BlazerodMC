@@ -255,7 +255,8 @@ struct Made {
     solid: bool,
     /// Stone with low narrow caves every eight blocks, for rooms to open onto.
     caves: bool,
-    /// Rock around rooms of uneven floors and ceilings, with small pockets in it.
+    /// Rock around rooms of uneven floors and ceilings, with small pockets in it, more of
+    /// them near the rooms, and here and there a thin roof of dirt under the sky.
     halls: bool,
 }
 
@@ -294,10 +295,25 @@ impl Made {
         if self.halls {
             let floor = self.min_y + 8 + (hash(x >> 2, -8000, z >> 2) % 4) as i32;
             let ceiling = floor + 3 + (hash(x >> 4, -8500, z >> 4) % 30) as i32;
+            let loose = (hash(x >> 4, -8600, z >> 4) % 14) as i32;
+            if hash(x >> 4, -8700, z >> 4) % 3 == 0 && y >= ceiling {
+                return if y < ceiling + 2 {
+                    self.surfaces[1]
+                } else {
+                    air
+                };
+            }
             if h.is_multiple_of(self.rarity) {
                 return pick(&self.palette, h >> 8);
             }
-            return if y > floor && y < ceiling { air } else { stone };
+            if y > floor && y < ceiling {
+                return air;
+            }
+            return if y > floor - loose && y < ceiling + loose && h % 3 == 1 {
+                pick(&self.palette[..4], h >> 8)
+            } else {
+                stone
+            };
         }
         if self.caves {
             if h.is_multiple_of(self.rarity) {

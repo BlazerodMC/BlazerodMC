@@ -214,12 +214,9 @@ impl LargeSpeleothem {
     }
 
     /// The floor and ceiling around `pos`: the first block out of air and water each way,
-    /// if it is one a cone may stand on, or lava.
+    /// if it is one a cone may stand on, or lava. Both are `pos` itself if it is neither.
     fn scan(&self, region: &Region<'_>, [x, y, z]: [i32; 3]) -> Option<[i32; 2]> {
         let at = |y| region.block([x, y, z]);
-        if !open(at(y)) {
-            return None;
-        }
         let [floor, ceiling] = [-1, 1].map(|towards| {
             let mut end = y;
             for _ in 1..self.search {
@@ -248,9 +245,7 @@ impl LargeSpeleothem {
         for dx in -cone.radius..=cone.radius {
             for dz in -cone.radius..=cone.radius {
                 let distance = f64::from(dx * dx + dz * dz).sqrt() as f32;
-                if distance > cone.radius as f32 {
-                    continue;
-                }
+                // Nothing from the rim on.
                 let mut length = cone.height(distance);
                 if length <= 0 {
                     continue;
