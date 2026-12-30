@@ -5,16 +5,15 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 
 use blazerod_data::synced::{ENCHANTMENT, TAGS};
-use blazerod_data::{Block, Item, LOOT_TABLES, PREDICATES, Potion};
+use blazerod_data::{Block, Item, LOOT_TABLES, MobEffect, PREDICATES, Potion};
 use blazerod_protocol::Identifier;
 use blazerod_text::json::{self, Json};
 
-use crate::enchantment::definition;
-use crate::player::codec_int;
+use crate::enchantment;
 
 use super::{
-    Action, COPIED, Condition, Entry, EntryKind, Formula, Function, Int, ItemPredicate, Pool,
-    Range, Table,
+    Action, COPIED, Condition, Enchantable, Entry, EntryKind, Formula, Function, Int,
+    ItemPredicate, Pool, Range, Table,
 };
 
 /// Named predicates that refer to each other deeper than this are refused, loops included.
@@ -228,34 +227,55 @@ fn enchantments(json: &Json) -> Result<Vec<String>> {
     set(json, "minecraft:enchantment", enchantment, by_id)
 }
 
-/// The name of an enchantment and `Enchantment.getMaxLevel`.
-fn highest_level(name: &str) -> Result<(&'static str, i32)> {
-    let registry = &ENCHANTMENT.registry;
-    let found = registry.id(name).and_then(|id| {
-        let name = *registry.entries.get(usize::from(id))?;
-        let level = definition(name)?.get("max_level").and_then(codec_int)?;
-        Some((name, level))
+/// An option of `enchant_randomly`.
+fn enchantable(name: &str) -> Result<Enchantable> {
+    let found = enchantment::facts(name).and_then(|(id, facts)| {
+        let name = *ENCHANTMENT.registry.entries.get(id)?;
+        Some(Enchantable { name, facts })
     });
-    found.ok_or_else(|| format!("no highest level of `{name}`"))
+    found.ok_or_else(|| format!("no definition of `{name}`"))
 }
 
-/// Whether one of these is `enchant_randomly`, however deep.
-fn enchants(functions: &[Function]) -> usize {
+/// How many of these draw what a stack can only hold once, however deep.
+fn draws(functions: &[Function]) -> usize {
     let each = functions.iter().map(|function| match &function.action {
-        Action::EnchantRandomly(_) => 1,
-        Action::Sequence(functions) => enchants(functions),
+        Action::EnchantRandomly(_) | Action::StewEffect(_) => 1,
+        Action::Sequence(functions) => draws(functions),
         _ => 0,
     });
     each.sum()
 }
 
-/// `enchant_randomly` is only handled where the stack is surely a book which is not yet
-/// enchanted: once, in the modifier of the entry of a book.
-fn no_enchanting(functions: Vec<Function>) -> Result<Vec<Function>> {
-    match enchants(&functions) {
+/// `enchant_randomly` and `set_stew_effect` are only handled once, in the modifier of the
+/// entry of an item: vanilla adds to what the stack already has, which is not kept.
+fn no_draws(functions: Vec<Function>) -> Result<Vec<Function>> {
+    match draws(&functions) {
         0 => Ok(functions),
-        _ => Err("unsupported `enchant_randomly` of what may not be a book".to_owned()),
+        _ => Err("unsupported draw of a component out of the entry of an item".to_owned()),
     }
+}
+
+/// The `effects` of `set_stew_effect`, none by default.
+fn stew_effects(function: &Object) -> Result<Vec<(MobEffect, Int)>> {
+    if function.get("effects").is_none() {
+        return Ok(Vec::new());
+    }
+    let one = |json: &Json| {
+        let entry = Object::new(json, &["type", "duration"])?;
+        let effect = name(entry.need("type")?)?;
+        let effect = MobEffect::from_name(&effect);
+        let effect = effect.ok_or_else(|| "unknown effect".to_owned())?;
+        Ok((effect, provider(entry.need("duration")?)?))
+    };
+    let effects = function.list("effects")?.iter().map(one);
+    let effects: Vec<(MobEffect, Int)> = effects.collect::<Result<_>>()?;
+    let mut seen: Vec<MobEffect> = effects.iter().map(|entry| entry.0).collect();
+    seen.sort_unstable();
+    seen.dedup();
+    if seen.len() != effects.len() {
+        return Err("an effect named twice".to_owned());
+    }
+    Ok(effects)
 }
 
 fn item_predicate(json: &Json) -> Result<ItemPredicate> {
@@ -297,7 +317,7 @@ impl Reader<'_> {
         Ok(Table {
             sequence,
             pools: pools.collect::<Result<_>>()?,
-            functions: no_enchanting(self.modifier(object.get("modifier"))?)?,
+            functions: no_draws(self.modifier(object.get("modifier"))?)?,
         })
     }
 
@@ -306,7 +326,7 @@ impl Reader<'_> {
         let object = Object::new(json, &keys)?;
         Ok(Pool {
             condition: self.optional_condition(object.get("condition"))?,
-            functions: no_enchanting(self.modifier(object.get("modifier"))?)?,
+            functions: no_draws(self.modifier(object.get("modifier"))?)?,
             rolls: provider(object.need("rolls")?)?,
             bonus_rolls: object
                 .get("bonus_rolls")
@@ -356,18 +376,12 @@ impl Reader<'_> {
             }
         };
         let functions = self.modifier(object.get("modifier"))?;
-        let book = matches!(
-            kind,
-            EntryKind::Single {
-                item: Some(Item::BOOK),
-                ..
-            }
-        );
+        let item = matches!(kind, EntryKind::Single { item: Some(_), .. });
         Ok(Entry {
             condition: self.optional_condition(object.get("condition"))?,
-            functions: match book && enchants(&functions) == 1 {
+            functions: match item && draws(&functions) == 1 {
                 true => functions,
-                false => no_enchanting(functions)?,
+                false => no_draws(functions)?,
             },
             kind,
         })
@@ -396,6 +410,7 @@ impl Reader<'_> {
             "minecraft:sequence" => &["functions"],
             "minecraft:set_potion" => &["id"],
             "minecraft:enchant_randomly" => &["options"],
+            "minecraft:set_stew_effect" => &["effects"],
             "minecraft:copy_components" => &["source", "include"],
             "minecraft:copy_state" => &["block", "properties"],
             _ => return Err(format!("unsupported function `{kind}`")),
@@ -444,9 +459,10 @@ impl Reader<'_> {
             }
             "minecraft:enchant_randomly" => {
                 let options = enchantments(object.need("options")?)?;
-                let options = options.iter().map(|name| highest_level(name));
+                let options = options.iter().map(|name| enchantable(name));
                 Action::EnchantRandomly(options.collect::<Result<_>>()?)
             }
+            "minecraft:set_stew_effect" => Action::StewEffect(stew_effects(&object)?),
             "minecraft:apply_bonus" => {
                 let enchantment = name(object.need("enchantment")?)?;
                 Action::ApplyBonus {

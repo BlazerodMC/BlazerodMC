@@ -303,7 +303,7 @@
 | GEN-0299 | `sh5c` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0300 | `shcc` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0301 | `shfc` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
-| GEN-0302 | `shipwreck` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip | #830 | `shipwrecks_are_built_as_vanilla_builds_them`, `a_new_world_has_its_shipwrecks`: the chests of supplies and of the map stay shut |
+| GEN-0302 | `shipwreck` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip | #830 | `shipwrecks_are_built_as_vanilla_builds_them`, `a_new_world_has_its_shipwrecks`: the chest of the map stays shut |
 | GEN-0303 | `shli` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0304 | `shlt` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0305 | `shph` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
