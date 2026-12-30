@@ -281,6 +281,9 @@ pub struct LoadedChunks {
     arrivals: u64,
     /// The chunks not to be sent yet: their neighbors are not all lit.
     held: HashSet<ChunkPos>,
+    /// The chunks which arrived without their first animals, the oldest first; some may be
+    /// gone since.
+    unpopulated: VecDeque<ChunkPos>,
     /// The chunks released since the last take that still have to be written.
     unloaded: Vec<Arc<LoadedChunk>>,
     /// The chunks changed since their last handover to writing, in order
@@ -866,6 +869,9 @@ impl LoadedChunks {
             {
                 self.ticks.load(pos, saved.block_ticks().clone());
                 self.fluid_ticks.load(pos, saved.fluid_ticks().clone());
+                if saved.awaits_creatures() {
+                    self.unpopulated.push_back(pos);
+                }
             }
             if loading.as_ref().is_ok_and(|c| c.awaits_post_processing()) {
                 self.unprocessed.push(pos);
@@ -877,6 +883,23 @@ impl LoadedChunks {
             if unsaved {
                 self.mark_changed(pos);
             }
+        }
+    }
+
+    /// The chunks which may still await their first animals.
+    pub(crate) fn unpopulated(&mut self) -> &mut VecDeque<ChunkPos> {
+        &mut self.unpopulated
+    }
+
+    /// The first animals of `pos` have been made: it is written as `full`.
+    pub(crate) fn set_populated(&mut self, pos: ChunkPos) {
+        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) else {
+            return;
+        };
+        if let Some(saved) = &mut Arc::make_mut(chunk).saved {
+            saved.set_full();
+            touch(chunk);
+            self.mark_changed(pos);
         }
     }
 

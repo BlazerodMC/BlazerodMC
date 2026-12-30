@@ -136,7 +136,7 @@ impl Game {
     }
 
     /// `ServerLevel.sendParticles`: to those close enough to see them.
-    fn send_particles(
+    pub(in crate::game) fn send_particles(
         &mut self,
         kind: ParticleType,
         at: [f64; 3],
