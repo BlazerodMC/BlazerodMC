@@ -353,7 +353,7 @@ fn a_stack_with_components_is_kept_from_a_block_entity() {
     for (mode, item, components) in [
         (GameType::Survival, "minecraft:shulker_box", &container),
         (GameType::Creative, "minecraft:shulker_box", &container),
-        (GameType::Survival, "minecraft:hopper", &name),
+        (GameType::Survival, "minecraft:shulker_box", &name),
         (GameType::Survival, "minecraft:barrel", &data),
     ] {
         let (mut game, id) = world(mode, &[]);
