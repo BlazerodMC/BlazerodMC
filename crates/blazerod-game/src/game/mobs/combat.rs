@@ -15,7 +15,7 @@ use crate::mob::{DEATH_TICKS, Mob};
 use crate::tool;
 
 /// `SoundSource.NEUTRAL`, that of animals.
-const NEUTRAL_SOURCE: i32 = 6;
+pub(super) const NEUTRAL_SOURCE: i32 = 6;
 /// The knockback of any hit which has one: a 32 bit number in vanilla.
 const HURT_KNOCKBACK: f64 = 0.4_f32 as f64;
 /// The entity events of a death, then of the smoke of the body which goes.
@@ -102,7 +102,7 @@ impl Game {
         };
         let (at, baby, table) = (mob.position, mob.baby(), mob.species.loot);
         let players_doing = mob.player_kill();
-        let on_fire = mob.tag("Fire").and_then(blazerod_nbt::Tag::as_int) > Some(0);
+        let on_fire = mob.fire > 0;
         // A baby drops nothing and gives no experience.
         if !baby {
             let playing = killer.and_then(|by| self.players.get(&by));

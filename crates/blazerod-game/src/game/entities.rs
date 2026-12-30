@@ -407,6 +407,7 @@ impl Game {
             &around,
             |chunk| ticks(chunks, tickets, chunk),
         );
+        self.harm_mobs();
         self.tell_the_dead(&gone);
         // Told as each went (`Entity.discard`), before any change is sent.
         self.remove_entities(&gone);

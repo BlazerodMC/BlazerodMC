@@ -238,7 +238,7 @@ fn armor_absorbed(player: &Player, kind: u16, damage: f32) -> f32 {
 }
 
 /// `Block.fallOn`: what it passes to `causeFallDamage` for a fall of `distance`, if it calls it.
-fn fall_on(on: BlockState, distance: f64) -> Option<(&'static str, f64, f32)> {
+pub(super) fn fall_on(on: BlockState, distance: f64) -> Option<(&'static str, f64, f32)> {
     let property = |name| on.properties().find(|p| p.0 == name).map(|p| p.1);
     let fall = "minecraft:fall";
     Some(match on.block() {
@@ -260,7 +260,7 @@ fn fall_on(on: BlockState, distance: f64) -> Option<(&'static str, f64, f32)> {
 }
 
 /// `LivingEntity.calculateFallDamage`.
-fn fall_amount(distance: f64, modifier: f32, safe: f64, multiplier: f64) -> i32 {
+pub(super) fn fall_amount(distance: f64, modifier: f32, safe: f64, multiplier: f64) -> i32 {
     let power = distance + 1.0e-6 - safe;
     (power * f64::from(modifier) * multiplier).floor() as i32
 }
