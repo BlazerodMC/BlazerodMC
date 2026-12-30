@@ -9,7 +9,9 @@
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
 mod control;
+mod despawn;
 mod effects;
+pub(crate) mod family;
 pub(crate) mod goals;
 pub(crate) mod harm;
 pub(crate) mod love;
@@ -73,6 +75,10 @@ pub struct Mob {
     pub age_locked: bool,
     /// `InLove`: the ticks left of its love, and the player who fed it (`LoveCause`).
     pub(crate) love: i32,
+    /// The partner beside which it is to have a young one, until the game has made it.
+    pub(crate) bred_with: Option<i32>,
+    /// Those of its species around it, gathered before its tick.
+    pub(crate) kin: Vec<family::Kin>,
     pub(crate) love_cause: Option<u128>,
     /// `ForcedAge`, the age food has taken off a young one, and `forcedAgeTimer`.
     pub(crate) forced_age: i32,
@@ -104,6 +110,8 @@ pub struct Mob {
     pub(crate) walk: walk::Walker,
     /// `noActionTime`: ticks with no player near, after which it strolls no more.
     idle: u32,
+    /// Whether the difficulty is peaceful, as of this tick.
+    pub(crate) peaceful: bool,
     /// The ticks during which the last hit is still remembered as one to run from.
     fear: u8,
     /// `getSkyDarken`, as of this tick.
@@ -239,6 +247,8 @@ impl Mob {
             age: 0,
             age_locked: false,
             love: 0,
+            bred_with: None,
+            kin: Vec::new(),
             love_cause: None,
             forced_age: 0,
             growth_shown: 0,
@@ -261,6 +271,7 @@ impl Mob {
             control: control::Control::default(),
             walk: walk::Walker::default(),
             idle: 0,
+            peaceful: false,
             fear: 0,
             darken: 0,
             player_memory: 0,
@@ -490,6 +501,9 @@ impl Mob {
         players: &[Follower],
         min_y: i32,
     ) {
+        if self.check_despawn(players) {
+            return;
+        }
         let from = self.position;
         self.ticks = self.ticks.wrapping_add(1);
         self.hurt_time = self.hurt_time.saturating_sub(1);
@@ -519,27 +533,22 @@ impl Mob {
         }
         if !self.no_ai && !self.dead() {
             let fluids = (water, lava);
+            let kin = std::mem::take(&mut self.kin);
             let seen = goals::Seen {
                 world,
                 players,
+                kin: &kin,
                 fluids,
                 min_y,
             };
-            // `checkDespawn`, as far as it resets `noActionTime`.
-            let near = |player: &Follower| {
-                let far = [0, 1, 2].map(|a| player.position[a] - self.position[a]);
-                far.iter().map(|d| d * d).sum::<f64>() < 32.0 * 32.0
-            };
-            self.idle = if players.iter().any(near) {
-                0
-            } else {
-                self.idle.saturating_add(1)
-            };
+            self.idle = self.idle.saturating_add(1);
             self.tick_goals(&seen, collider);
             self.navigate(&seen);
             self.steer(world, water > 0.0 || lava > 0.0);
             self.turn_head();
             self.jump(fluids);
+            // Kept, so that the next gathering finds its room.
+            self.kin = kin;
         }
         if self.dead() {
             self.walk.forward = 0.0;
