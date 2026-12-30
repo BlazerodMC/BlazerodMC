@@ -128,7 +128,7 @@ pub(crate) use entities::Tracked;
 pub use entity_files::EntityJob;
 use expel::Watch;
 pub use expel::is_action;
-pub(crate) use movement::{CLIMBABLE, DOORS, FENCES, tagged as block_tagged};
+pub(crate) use movement::{CLIMBABLE, DOORS, FENCES, WALLS_AND_GATES, tagged as block_tagged};
 use movement::{Terrain, Travel, creative_price};
 use prediction::Predictions;
 use visibility::Body;
