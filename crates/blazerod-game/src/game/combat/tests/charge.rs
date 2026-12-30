@@ -3,6 +3,7 @@
 use super::*;
 use crate::game::combat::kinetic::Kinetic;
 use crate::inventory::Stack;
+use crate::mob::Mob;
 
 /// The ticks an iron spear takes before it charges.
 const DELAY: i32 = 12;
@@ -190,8 +191,17 @@ fn a_spear_of_the_off_hand_hits_and_wears_from_there() {
     let spear = game.players.get_mut(&attacker).unwrap().held(true).unwrap();
     game.players.get_mut(&attacker).unwrap().known_movement = [0.5, 0.0, 0.0];
     let kinetic = Kinetic::of(&spear).unwrap();
+    packets(&mut game, victim);
     game.charge_tick(attacker, true, &kinetic, DELAY);
     assert_eq!(health(&game, victim), 10.0);
+    // The damage of a spear, not that of the sword in the main hand.
+    let spear = blazerod_data::synced::DAMAGE_TYPE
+        .registry
+        .id("minecraft:spear");
+    let of_a_spear = packets(&mut game, victim).iter().any(|p| {
+        matches!(p, Clientbound::DamageEvent(d) if Some(d.source_type.0) == spear.map(i32::from))
+    });
+    assert!(of_a_spear);
     assert_eq!(
         (worn(&game, attacker, 40), worn(&game, attacker, 0)),
         (1, 0)
@@ -270,3 +280,84 @@ fn a_jab_while_the_spear_is_raised_has_its_full_weight() {
     }
     assert!(lost[1] > lost[0], "{lost:?}");
 }
+
+fn cow_health(game: &Game, cow: i32) -> f32 {
+    game.mobs().get(cow).unwrap().health
+}
+
+/// The cow `cow` of a `lance`, the player out of the way.
+fn in_front(game: &mut Game, attacker: i32, victim: i32) -> i32 {
+    place(game, victim, [-20.0, FLOOR, 0.5], 0.0);
+    // A cow is lower than the eyes.
+    game.players.get_mut(&attacker).unwrap().player.pitch = 20.0;
+    cow(game, [3.5, FLOOR, 0.5])
+}
+
+#[test]
+fn a_jab_and_a_charge_hurt_a_creature() {
+    let (mut game, attacker, victim, _) = lance();
+    ticks(&mut game, 30);
+    let target = in_front(&mut game, attacker, victim);
+    jab(&mut game, attacker);
+    assert_eq!(cow_health(&game, target), 7.0);
+
+    let (mut game, attacker, victim, spear) = lance();
+    let target = in_front(&mut game, attacker, victim);
+    game.players.get_mut(&attacker).unwrap().known_movement = [0.25, 0.0, 0.0];
+    let kinetic = Kinetic::of(&spear).unwrap();
+    game.charge_tick(attacker, false, &kinetic, DELAY);
+    // `1 + floor(5 * 0.95)` of its 10.
+    assert_eq!(cow_health(&game, target), 5.0);
+
+    // One which flees takes its speed off: under 4.6 blocks a second between the two.
+    let (mut game, attacker, victim, spear) = lance();
+    let target = in_front(&mut game, attacker, victim);
+    game.players.get_mut(&attacker).unwrap().known_movement = [0.25, 0.0, 0.0];
+    let mob = game.entities.store.get_mut::<Mob>(target).unwrap();
+    mob.body.velocity = [0.1, 0.0, 0.0];
+    let kinetic = Kinetic::of(&spear).unwrap();
+    game.charge_tick(attacker, false, &kinetic, DELAY);
+    assert_eq!(cow_health(&game, target), 10.0);
+}
+
+#[test]
+fn a_spear_passes_an_invulnerable_creature() {
+    let (mut game, attacker, victim, spear) = lance();
+    let target = in_front(&mut game, attacker, victim);
+    game.run_console("kill @e[type=cow]", true);
+    assert!(game.in_line(attacker, &spear).is_empty());
+    game.run_console("summon cow 3.5 -60.0 0.5 {Invulnerable:1b}", true);
+    assert_eq!(game.mobs().iter().filter(|mob| mob.id != target).count(), 1);
+    assert!(game.in_line(attacker, &spear).is_empty());
+}
+
+#[test]
+fn a_spear_raised_in_the_off_hand_charges_from_there_as_the_game_ticks() {
+    let (mut game, attacker, victim, _) = lance();
+    give(&mut game, attacker, 0, SWORD);
+    give(&mut game, attacker, 40, SPEAR);
+    place(&mut game, victim, [3.5, FLOOR, 0.5], 0.0);
+    let raised = Input::UseItem {
+        sequence: 1,
+        offhand: true,
+        rotation: [-90.0, 0.0],
+    };
+    game.input(attacker, raised).unwrap();
+    packets(&mut game, victim);
+    for _ in 0..=DELAY {
+        game.players.get_mut(&attacker).unwrap().known_movement = [0.5, 0.0, 0.0];
+        ticks(&mut game, 1);
+    }
+    let spear = blazerod_data::synced::DAMAGE_TYPE
+        .registry
+        .id("minecraft:spear");
+    let of_a_spear = packets(&mut game, victim).iter().any(|p| {
+        matches!(p, Clientbound::DamageEvent(d) if Some(d.source_type.0) == spear.map(i32::from))
+    });
+    assert!(of_a_spear);
+    assert_eq!(
+        (worn(&game, attacker, 40), worn(&game, attacker, 0)),
+        (1, 0)
+    );
+}
+

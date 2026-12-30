@@ -256,3 +256,51 @@ fn a_fall_after_a_smash_counts_from_where_it_started() {
     // Four blocks under it, only those count.
     assert_eq!(playing.damage.fallen(10.0, FLOOR - 4.0), 4.0);
 }
+
+#[test]
+fn a_smash_on_a_creature_holds_the_attacker_up_and_spares_the_fall() {
+    let (mut game, attacker, victim) = armed();
+    place(&mut game, victim, [-20.0, FLOOR, 0.5], 0.0);
+    let cow = cow(&mut game, EAST);
+    fall_on_it(&mut game, attacker, cow, 2.0);
+    let playing = &game.players[&attacker];
+    assert_eq!(playing.player.fall_distance, 0.0);
+    assert_eq!(playing.damage.impulse, Some(SPAWN));
+    assert_eq!(playing.body.velocity[1], f64::from(0.01_f32));
+    fall_to_the_floor(&mut game, attacker, 10.0);
+    assert_eq!(health(&game, attacker), 20.0);
+}
+
+#[test]
+fn a_smash_on_a_creature_pushes_the_players_around_it() {
+    let (mut game, attacker, victim) = armed();
+    place(&mut game, victim, [3.5, FLOOR, 0.5], 0.0);
+    let cow = cow(&mut game, EAST);
+    fall_on_it(&mut game, attacker, cow, 2.0);
+    let pushed = game.players[&victim].body.velocity;
+    assert!((pushed[0] - 1.4).abs() < 1.0e-6, "{pushed:?}");
+}
+
+#[test]
+fn a_smash_throws_the_creatures_around_the_target() {
+    for on_a_creature in [false, true] {
+        let (mut game, attacker, victim) = armed();
+        let target = if on_a_creature {
+            place(&mut game, victim, [-20.0, FLOOR, 0.5], 0.0);
+            cow(&mut game, EAST)
+        } else {
+            victim
+        };
+        let near = cow(&mut game, [3.5, FLOOR, 0.5]);
+        let far = cow(&mut game, [6.0, FLOOR, 0.5]);
+        fall_on_it(&mut game, attacker, target, 2.0);
+        let thrown = velocity(&game, near);
+        assert!((thrown[0] - 1.4).abs() < 1.0e-6, "{thrown:?}");
+        assert_eq!(thrown[1], f64::from(0.7_f32));
+        assert_eq!(velocity(&game, far), [0.0; 3]);
+        if on_a_creature {
+            // The one smashed has the knockback of the hit alone.
+            assert!(velocity(&game, target)[1] < f64::from(0.7_f32));
+        }
+    }
+}

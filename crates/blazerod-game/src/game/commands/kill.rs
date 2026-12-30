@@ -87,7 +87,8 @@ impl Game {
             } else if let Some(mob) = self.mobs().get(id) {
                 let kind = mob.species.kind.name();
                 name = alone.then(|| display_name(kind, mob.uuid, mob_name(mob)));
-                gone.push(id);
+                // `LivingEntity.kill`: it dies like from any hit.
+                self.kill_mob(id);
             }
         }
         self.remove_entities(&gone);

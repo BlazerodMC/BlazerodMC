@@ -310,7 +310,7 @@
 | ENT-0306 | Suffocation in a wall (1 damage) and damage outside the world border (players) | world/entity/LivingEntity.java baseTick | #134 | wip | | `game::breathing::tests::a_block_over_the_eyes_suffocates_but_not_glass_or_a_spectator`, `game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows` |
 | ENT-0307 | Sensitivity to water/rain: 1 drowning damage | world/entity/LivingEntity.java aiStep | #134 | todo | | |
 | ENT-0308 | Enchantment effects on each tick and on block change (location) | world/entity/LivingEntity.java baseTick | #134 | todo | | |
-| ENT-0309 | Death: 20-tick animation then removal and particles | world/entity/LivingEntity.java tickDeath | #134 | todo | | |
+| ENT-0309 | Death: 20-tick animation then removal and particles | world/entity/LivingEntity.java tickDeath | #134 | done | | `a_dead_cow_stays_twenty_ticks` |
 | ENT-0310 | Memory of the last attacker (100 ticks) and of the responsible player (100 ticks, tamed wolves) | world/entity/LivingEntity.java resolvePlayerResponsibleForDamage | #134 | wip | | `game::combat::tests::who_hurt_last_is_credited_for_a_hundred_ticks` |
 | ENT-0311 | Detection of equipment changes: attribute modifiers, packet, hand swap | world/entity/LivingEntity.java detectEquipmentUpdates | #134 | done | | `game::visibility::tests::equipment::armor_is_told_to_the_wearer_and_to_those_who_see_it`, `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
 | ENT-0312 | Body rotation following the head and movement | world/entity/LivingEntity.java tickHeadTurn | #134 | todo | | |

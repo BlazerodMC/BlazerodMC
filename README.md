@@ -26,11 +26,11 @@ BlazerodMC is a blazing fast Minecraft: Java Edition 26.4.1 server, written from
 | Area | Works today | Not yet |
 |---|---|---|
 | **Connection** | Online and offline login, encryption, signed chat, resource pack, RCON, query | |
-| **World** | Flat worlds, noise terrain with biomes, caves, ores, plants, trees, snow and ice, lakes, light, saving, reading of vanilla 26.4.1 worlds and their world border, rain and thunder | Coral reefs; most structures (swamp huts, desert pyramids and buried treasures are built, their chests open with their loot); Nether and End |
-| **Blocks** | Placing and breaking with drops, doors, buttons, crops, saplings which grow into trees, bamboo, kelp and vines, chorus, amethyst, leaves, ice and snow which form and melt, fire, water and lava, sponges, cauldrons, beds | Redstone, pistons |
+| **World** | Flat worlds, noise terrain with biomes, caves, ores, geodes, plants, trees, coral reefs, snow and ice, lakes, light, saving, reading of vanilla 26.4.1 worlds and their world border, rain and thunder | Dungeons; most structures (swamp huts, desert pyramids and buried treasures are built, their chests open with their loot); Nether and End |
+| **Blocks** | Placing and breaking with drops, doors, buttons, crops, saplings which grow into trees, bamboo, kelp and vines, chorus, amethyst, leaves, ice and snow which form and melt, fire, water and lava, sponges, cauldrons, beds, levers, buttons and redstone lamps | The rest of redstone, pistons |
 | **Inventory** | Crafting, stonecutter, smithing, loom, chests, barrels, furnaces, creative menu | Other workstations |
-| **Player** | Hunger, falls, drowning, fire, lava, cactus and powder snow, armor, death and respawn, experience, sleeping, effects of food, drinks and potions, hits between players with critical hits, sweeping and spears | Shields, maces, bows, splash potions and brewing |
-| **Creatures** | Cows, made with `/summon`: they fall, sink and are saved. Items and experience orbs on the ground | Anything a cow does by itself, other animals, monsters, villagers |
+| **Player** | Hunger, falls, drowning, fire, lava, cactus and powder snow, armor, death and respawn, experience, sleeping, effects of food, drinks and potions, hits between players with critical hits, sweeping, spears and shields | Maces, bows, splash potions and brewing |
+| **Creatures** | Cows, made with `/summon`: they fall, sink, are hit and die with their drops and experience, and are saved. Items and experience orbs on the ground | Anything a cow does by itself, falls, fire and drowning of animals, other animals, monsters, villagers |
 
 The exact state, behaviour by behaviour, is in [`docs/PARITY.md`](docs/PARITY.md).
 
@@ -75,7 +75,7 @@ Type `stop` to save and stop.
 | Key | Use |
 |---|---|
 | `level-type=flat` | A flat world |
-| `level-type=normal` with `experimental-noise-terrain=true` | Real terrain. Set both **before the first start**, in a world you can throw away: most structures and the coral reefs are missing, and a chunk keeps what it had when it was made |
+| `level-type=normal` with `experimental-noise-terrain=true` | Real terrain. Set both **before the first start**, in a world you can throw away: most structures are missing, and a chunk keeps what it had when it was made |
 | `server-ip=127.0.0.1` | Keeps the server to your own machine |
 | `white-list=false` | Lets everybody in |
 
@@ -84,7 +84,7 @@ Type `stop` to save and stop.
 | For | Commands |
 |---|---|
 | Players | `/help`, `/list`, `/me`, `/msg`, `/random` |
-| Operators | `/effect`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/rotate`, `/say`, `/summon`, `/time`, `/weather`, `/worldborder` |
+| Operators | `/effect`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/rotate`, `/say`, `/summon`, `/teleport`, `/tp`, `/time`, `/weather`, `/worldborder` |
 | Administration | `/op`, `/deop`, `/whitelist`, `/kick`, `/ban`, `/ban-ip`, `/pardon`, `/pardon-ip`, `/banlist`, `/save-all`, `/save-off`, `/save-on`, `/difficulty`, `/defaultgamemode`, `/setidletimeout`, `/seed`, `/stop` |
 
 In the console, name the player: `gamemode creative <name>`.

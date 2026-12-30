@@ -2,6 +2,7 @@
 //! come from vanilla 26.4.1: its blocks on a fake level with its `CollectingNeighborUpdater` and
 //! `LevelTicks`, given the cases this test writes (`block/cases.rs`).
 
+use blazerod_data::properties::Side;
 use blazerod_data::{Block, BlockState};
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -34,7 +35,8 @@ impl Circuit {
 
     /// A right click which needs nothing in hand.
     fn click(&mut self, pos: [i32; 3]) {
-        if let Some(used) = used(self.state(pos), 0.0) {
+        if self.chunks.toggle_wire(pos) {
+        } else if let Some(used) = used(self.state(pos), 0.0) {
             self.chunks.write_used(pos, &used);
         }
     }
@@ -153,8 +155,61 @@ fn the_edge_of_what_is_loaded_gives_no_power() {
     assert!(circuit.chunks.get(ChunkPos { x: 2, z: 2 }).is_none());
 }
 
-/// The blocks of the random circuits.
-const BLOCKS: [Block; 6] = [
+/// Wire on stone from `x = 0` to `end`, not included.
+fn line(end: i32) -> Vec<([i32; 3], BlockState)> {
+    let dust = Block::REDSTONE_WIRE.default_state();
+    let dust = dust.with_property("west", "side").expect("a side");
+    let dust = dust.with_property("east", "side").expect("a side");
+    let cell = |x| {
+        [
+            ([x, 63, 0], Block::STONE.default_state()),
+            ([x, 64, 0], dust),
+        ]
+    };
+    (0..end).flat_map(cell).collect()
+}
+
+fn power(circuit: &Circuit, pos: [i32; 3]) -> u8 {
+    let power = circuit.state(pos).get(blazerod_data::properties::POWER);
+    power.expect("wire")
+}
+
+#[test]
+fn wire_loses_one_of_its_power_at_each_block() {
+    let mut circuit = Circuit::new(&line(20));
+    circuit.set([-1, 64, 0], Block::REDSTONE_BLOCK.default_state());
+    for x in 0..20 {
+        let expected = 15_u8.saturating_sub(x as u8);
+        assert_eq!(power(&circuit, [x, 64, 0]), expected, "at {x}");
+    }
+    circuit.set([-1, 64, 0], Block::AIR.default_state());
+    assert!((0..20).all(|x| power(&circuit, [x, 64, 0]) == 0));
+}
+
+#[test]
+fn wire_whose_support_goes_drops() {
+    let mut circuit = Circuit::new(&line(1));
+    circuit.set([0, 63, 0], Block::AIR.default_state());
+    assert!(circuit.state([0, 64, 0]).air());
+}
+
+#[test]
+fn wire_alone_turns_between_a_cross_and_a_dot_under_the_hand() {
+    let stone = stone_under(LEVER_AT);
+    let mut circuit = Circuit::new(&[stone]);
+    circuit.set(LEVER_AT, super::wire::placed(&circuit.chunks, LEVER_AT));
+    let cross = circuit.state(LEVER_AT);
+    circuit.click(LEVER_AT);
+    let dot = circuit.state(LEVER_AT);
+    assert_eq!(dot, Block::REDSTONE_WIRE.default_state());
+    circuit.click(LEVER_AT);
+    assert_eq!(circuit.state(LEVER_AT), cross);
+}
+
+/// The blocks of the random circuits, wire twice as often as the others.
+const BLOCKS: [Block; 8] = [
+    Block::REDSTONE_WIRE,
+    Block::REDSTONE_WIRE,
     Block::STONE,
     Block::GLASS,
     Block::REDSTONE_BLOCK,
@@ -172,7 +227,11 @@ fn any_state(random: &mut LegacyRandom, block: Block) -> BlockState {
 fn case(seed: u64) -> String {
     let mut random = LegacyRandom::new(seed as i64);
     let mut draw = |bound: i32| random.next_int_bounded(bound);
-    let mut cells = Vec::new();
+    // A floor for wire to stand on.
+    let floor = Block::STONE.default_state();
+    let mut cells: Vec<([i32; 3], BlockState)> = (0..5)
+        .flat_map(|x| (0..4).map(move |z| ([x, 63, z], floor)))
+        .collect();
     let mut picks = Vec::new();
     for x in 0..5 {
         for y in 64..67 {
@@ -246,14 +305,54 @@ fn case(seed: u64) -> String {
 fn circuits_as_in_vanilla() {
     let lines: Vec<String> = (0..2000).map(case).collect();
     let digests = [
-        0xbae4_b0af_9e9f_aabd,
-        0x860e_cd44_3c4c_bf65,
-        0x2d0d_e0c3_8e64_f61b,
-        0xe83c_26e5_a143_195c,
-        0x5732_fd50_8baf_04a8,
-        0xcf3a_3f9d_68a3_60c4,
-        0xa5f9_2b45_82de_5db3,
-        0xf0a4_b82b_db6c_a268,
+        0x1d89_ed8b_d795_4c55,
+        0xfa96_fa8c_c059_f832,
+        0x236e_b786_d681_aea4,
+        0xe8b1_042b_886b_1d8d,
+        0xd9a6_5dfb_9c62_f19a,
+        0x8b23_5e05_32f5_4ce0,
+        0xf85c_0437_99aa_55f1,
+        0x4a9e_3d3f_802c_1342,
     ];
     cases::check("redstone_circuits", &lines, 250, &digests);
+}
+
+/// How dust at [`LEVER_AT`], on stone and beside a block of redstone to the north, joins east,
+/// where `others` are.
+fn east_arm(others: &[([i32; 3], BlockState)]) -> Option<Side> {
+    let power = ([0, 64, -1], Block::REDSTONE_BLOCK.default_state());
+    let mut cells = vec![stone_under(LEVER_AT), power];
+    cells.extend_from_slice(others);
+    let circuit = Circuit::new(&cells);
+    let dust = super::wire::placed(&circuit.chunks, LEVER_AT);
+    dust.get(blazerod_data::properties::EAST_SIDE)
+}
+
+#[test]
+fn dust_joins_a_repeater_at_its_ends_and_an_observer_at_its_back() {
+    for (block, facing, joined) in [
+        (Block::REPEATER, "east", Side::Side),
+        (Block::REPEATER, "west", Side::Side),
+        (Block::REPEATER, "north", Side::None),
+        (Block::OBSERVER, "east", Side::Side),
+        (Block::OBSERVER, "west", Side::None),
+        (Block::OBSERVER, "north", Side::None),
+    ] {
+        let beside = ([1, 64, 0], state(block, &[("facing", facing)]));
+        assert_eq!(east_arm(&[beside]), Some(joined), "{block:?} {facing}");
+    }
+}
+
+#[test]
+fn dust_climbs_a_step_and_lies_flat_against_one_without_a_full_side() {
+    let dust = ([1, 65, 0], Block::REDSTONE_WIRE.default_state());
+    for (step, arm) in [
+        (Block::STONE.default_state(), Side::Up),
+        (state(Block::OAK_SLAB, &[("type", "top")]), Side::Side),
+        (Block::OAK_TRAPDOOR.default_state(), Side::Side),
+        // Nothing to stand on: no step.
+        (Block::OAK_SLAB.default_state(), Side::None),
+    ] {
+        assert_eq!(east_arm(&[([1, 64, 0], step), dust]), Some(arm), "{step:?}");
+    }
 }

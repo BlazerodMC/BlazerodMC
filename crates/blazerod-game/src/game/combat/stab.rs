@@ -221,7 +221,13 @@ impl Game {
             enters(bounds.min, bounds.max, near, middle).is_some()
         };
         let pvp = self.game_rules.values.pvp;
-        self.players
+        let creatures = self.mobs().iter().filter(|mob| {
+            // `isInvulnerableToPiercingWeapon`.
+            let spared = mob.tag("Invulnerable").and_then(Tag::as_int) == Some(1);
+            !mob.dead() && !spared && meets(mob.body.bounds())
+        });
+        let players = self
+            .players
             .iter()
             .filter(|&(&other, them)| {
                 other != id
@@ -233,8 +239,8 @@ impl Game {
                     && !them.player.invulnerable
                     && meets(them.hit_box())
             })
-            .map(|(&other, _)| other)
-            .collect()
+            .map(|(&other, _)| other);
+        players.chain(creatures.map(|mob| mob.id)).collect()
     }
 
     /// `stabAttack` on `target`, with what the hand holds by then: a spear which broke on
@@ -247,8 +253,14 @@ impl Game {
         let Some(kind) = source_of(weapon.as_ref()) else {
             return false;
         };
-        let (Some(playing), Some(them)) = (self.players.get(&id), self.players.get(&target)) else {
+        let Some(playing) = self.players.get(&id) else {
             return false;
+        };
+        let mob = self.mobs().get(target).is_some();
+        let (before, health) = match self.players.get(&target) {
+            Some(them) => (them.body.velocity, them.player.health),
+            None if mob => ([0.0; 3], 0.0),
+            None => return false,
         };
         let player = &playing.player;
         // The hand in use is not weighed by the charge of the attack.
@@ -262,8 +274,12 @@ impl Game {
         let own = player.value(const { index_of("minecraft:attack_knockback") }) as f32;
         let slot = playing.hand_slot(blow.offhand);
         let yaw = player.yaw * (std::f32::consts::PI / 180.0);
-        let (before, health) = (them.body.velocity, them.player.health);
-        let hurt = blow.hurts && self.damaged(target, kind, damage, Some(id));
+        let hurt = blow.hurts
+            && if mob {
+                self.hurt_mob(target, kind, damage, Some(id))
+            } else {
+                self.damaged(target, kind, damage, Some(id))
+            };
         if blow.knocks {
             let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];
             self.extra_knockback(id, target, HURT_KNOCKBACK as f32, toward, before);

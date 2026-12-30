@@ -109,6 +109,17 @@ fn met(condition: Option<SpeedCondition>, used: i32, speed: f64, relative: f64) 
 }
 
 impl Game {
+    /// How far a player or a creature goes in a tick (`getKnownSpeed`). That of a creature is its
+    /// velocity, without the pull it keeps on the ground.
+    fn motion_of(&self, id: i32) -> Option<[f64; 3]> {
+        if let Some(them) = self.players.get(&id) {
+            return Some(them.known_movement);
+        }
+        let mob = self.mobs().get(id)?;
+        let [x, y, z] = mob.body.velocity;
+        Some([x, if mob.on_ground { 0.0 } else { y }, z])
+    }
+
     /// `damageEntities`, after `used` ticks of the charge of `id`.
     pub(in crate::game) fn charge_tick(
         &mut self,
@@ -148,10 +159,10 @@ impl Game {
             .0 as f32;
         let mut hit = false;
         for target in targets {
-            let Some(them) = self.players.get(&target) else {
+            let Some(motion) = self.motion_of(target) else {
                 continue;
             };
-            let relative = (speed - along(them.known_movement)).max(0.0);
+            let relative = (speed - along(motion)).max(0.0);
             let Some(playing) = self.players.get_mut(&id) else {
                 return;
             };

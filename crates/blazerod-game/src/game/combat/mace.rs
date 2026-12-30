@@ -8,9 +8,11 @@ use blazerod_protocol::play::entity::SetEntityMotion;
 use blazerod_world::save::GameType;
 
 use super::PLAYERS_SOURCE;
+use crate::body::cell;
 use crate::game::{Game, Playing};
 use crate::inventory::Stack;
 use crate::mirror::lp;
+use crate::mob::Mob;
 use crate::player::index_of;
 
 /// The fall from which a hit smashes, and that from which it is a heavy one.
@@ -49,11 +51,16 @@ impl Playing {
 impl Game {
     /// `MaceItem.hurtEnemy` and `postHurtEnemy` of a smash by `id` on `target`.
     pub(super) fn smash(&mut self, id: i32, target: i32) {
-        let Some(them) = self.players.get(&target) else {
+        let (center, grounded, under) = if let Some(them) = self.players.get(&target) {
+            let at = them.player.position;
+            (at, them.player.on_ground, them.on_block(1.0e-5, at))
+        } else if let Some(mob) = self.mobs().get(target) {
+            let [x, y, z] = mob.position;
+            let under = cell([x, y - f64::from(1.0e-5_f32), z]);
+            (mob.position, mob.on_ground, under)
+        } else {
             return;
         };
-        let (center, grounded) = (them.player.position, them.player.on_ground);
-        let under = them.on_block(1.0e-5, center);
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
@@ -90,32 +97,62 @@ impl Game {
             {
                 continue;
             }
-            let [x, y, z] = [0, 1, 2].map(|a| near.player.position[a] - center[a]);
-            let length = (x * x + y * y + z * z).sqrt();
-            let resistance = near
-                .player
-                .value(const { index_of("minecraft:knockback_resistance") });
-            let power = (PUSH_RADIUS - length) * PUSH * heavy * (1.0 - resistance);
-            // Past the radius the power is negative.
-            if power <= 0.0 {
-                continue;
-            }
-            // As `Vec3.normalize`, which gives nothing for what is too short.
-            let scale = if length < f64::from(1.0e-5_f32) {
-                0.0
-            } else {
-                power / length
+            let resistance = || {
+                near.player
+                    .value(const { index_of("minecraft:knockback_resistance") })
             };
-            let velocity = &mut near.body.velocity;
-            velocity[0] += x * scale;
-            velocity[1] += PUSH;
-            velocity[2] += z * scale;
+            let Some(added) = thrown(center, near.player.position, heavy, resistance) else {
+                continue;
+            };
+            for (speed, more) in near.body.velocity.iter_mut().zip(added) {
+                *speed += more;
+            }
             let motion = SetEntityMotion {
                 entity_id: VarInt(other),
-                movement: lp(*velocity),
+                movement: lp(near.body.velocity),
             };
             near.body.pushed = true;
             near.send(&Clientbound::SetEntityMotion(motion));
         }
+        let creatures: Vec<i32> = self
+            .mobs()
+            .iter()
+            .filter(|mob| mob.id != target && !mob.dead())
+            .map(|mob| mob.id)
+            .collect();
+        for other in creatures {
+            // The resistance of a creature is not read, as for the knockback of a hit.
+            if let Some(mob) = self.entities.store.get_mut::<Mob>(other)
+                && let Some(added) = thrown(center, mob.position, heavy, || 0.0)
+            {
+                for (speed, more) in mob.body.velocity.iter_mut().zip(added) {
+                    *speed += more;
+                }
+                mob.needs_sync = true;
+            }
+        }
     }
+}
+
+/// What a smash around `center` adds to the velocity of who stands at `at`, `None` for those too
+/// far. `resistance` is only asked of those within the radius.
+fn thrown(
+    center: [f64; 3],
+    at: [f64; 3],
+    heavy: f64,
+    resistance: impl FnOnce() -> f64,
+) -> Option<[f64; 3]> {
+    let [x, y, z] = [0, 1, 2].map(|a| at[a] - center[a]);
+    let length = (x * x + y * y + z * z).sqrt();
+    if length > PUSH_RADIUS {
+        return None;
+    }
+    let power = (PUSH_RADIUS - length) * PUSH * heavy * (1.0 - resistance());
+    // As `Vec3.normalize`, which gives nothing for what is too short.
+    let scale = if length < f64::from(1.0e-5_f32) {
+        0.0
+    } else {
+        power / length
+    };
+    (power > 0.0).then_some([x * scale, PUSH, z * scale])
 }
