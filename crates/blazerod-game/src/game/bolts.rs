@@ -1,8 +1,8 @@
 //! What a lightning bolt does where it stands (`LightningBolt.tick`, `Entity.thunderHit`): fire on
 //! normal and hard, and harm to those around.
 
-use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::SoundEvent;
+use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_world::ChunkPos;
 use blazerod_world::save::{Difficulty, GameType};
 
