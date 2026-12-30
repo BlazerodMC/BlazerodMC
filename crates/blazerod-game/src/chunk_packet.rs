@@ -132,7 +132,7 @@ pub(crate) fn spawner_update(entity: &Compound) -> Tag {
 }
 
 /// `Tag.shortValue`: an integer is cut, another number is floored and stops at the ends.
-fn as_short(tag: &Tag) -> Option<i16> {
+pub(crate) fn as_short(tag: &Tag) -> Option<i16> {
     match tag {
         Tag::Float(value) => Some(value.floor() as i16),
         Tag::Double(value) => Some(value.floor() as i16),
@@ -141,7 +141,7 @@ fn as_short(tag: &Tag) -> Option<i16> {
 }
 
 /// `Tag.intValue`.
-fn as_integer(tag: &Tag) -> Option<i32> {
+pub(crate) fn as_integer(tag: &Tag) -> Option<i32> {
     match tag {
         Tag::Float(value) => Some(value.floor() as i32),
         Tag::Double(value) => Some(value.floor() as i32),

@@ -2,13 +2,13 @@
 
 | ID | Description | Source | Issue | Status | PR | Test |
 |---|---|---|---|---|---|---|
-| PLR-0001 | Effect class `AbsorptionMobEffect`: absorption | world/effect/AbsorptionMobEffect.java | #118 | todo | | |
+| PLR-0001 | Effect class `AbsorptionMobEffect`: absorption | world/effect/AbsorptionMobEffect.java | #118 | wip |  | game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them, game::effects::tests::absorption_goes_with_its_effect (missing: creatures get no absorption hearts) |
 | PLR-0002 | Effect class `BadOmenMobEffect`: bad_omen | world/effect/BadOmenMobEffect.java | #118 | todo | | |
 | PLR-0003 | Effect class `FreezingMobEffect`: freezing | world/effect/FreezingMobEffect.java | #119 | todo | | |
 | PLR-0004 | Effect class `HealOrHarmMobEffect`: instant_health, instant_damage | world/effect/HealOrHarmMobEffect.java | #119 | todo | | |
 | PLR-0005 | Effect class `HungerMobEffect`: hunger | world/effect/HungerMobEffect.java | #119 | done | #609 | `game::effects::tests::hunger_tires_and_saturation_feeds`, `game::effects::tests::effects_apply_on_vanillas_ticks` |
 | PLR-0006 | Effect class `InfestedMobEffect`: infested | world/effect/InfestedMobEffect.java | #119 | todo | | |
-| PLR-0007 | Effect class `MobEffect`: speed, slowness, haste, mining_fatigue, strength, jump_boost (+20) | world/effect/MobEffect.java | #119 | wip | #621, #624 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
+| PLR-0007 | Effect class `MobEffect`: speed, slowness, haste, mining_fatigue, strength, jump_boost (+20) | world/effect/MobEffect.java | #119 | wip | #621, #624 | player::attributes::tests::effects_change_attributes_as_vanilla_does, game::breaking::tests::haste_conduit_power_and_mining_fatigue_change_the_speed (missing: a creature falls with a safe distance of 3 and a multiplier of 1, whatever its attributes and Jump Boost) |
 | PLR-0008 | Effect class `OozingMobEffect`: oozing | world/effect/OozingMobEffect.java | #120 | todo | | |
 | PLR-0009 | Effect class `PoisonMobEffect`: poison | world/effect/PoisonMobEffect.java | #120 | done | #609 | `game::effects::tests::poison_stops_at_one_and_wither_kills`, `game::effects::tests::effects_apply_on_vanillas_ticks` |
 | PLR-0010 | Effect class `RaidOmenMobEffect`: raid_omen | world/effect/RaidOmenMobEffect.java | #120 | todo | | |
@@ -21,7 +21,7 @@
 | PLR-0017 | `bad_omen` effect | reports/registries.json (mob_effect) | #117 | todo | | |
 | PLR-0018 | `blindness` effect | reports/registries.json (mob_effect) | #117 | todo | | |
 | PLR-0019 | `breath_of_the_nautilus` effect | reports/registries.json (mob_effect) | #117 | todo | | |
-| PLR-0020 | `conduit_power` effect | reports/registries.json (mob_effect) | #117 | wip | #624 | `game::breaking::tests::haste_conduit_power_and_mining_fatigue_change_the_speed` |
+| PLR-0020 | `conduit_power` effect | reports/registries.json (mob_effect) | #117 | done | #624 | game::breaking::tests::haste_conduit_power_and_mining_fatigue_change_the_speed, game::breathing::tests |
 | PLR-0021 | `darkness` effect | reports/registries.json (mob_effect) | #117 | todo | | |
 | PLR-0022 | `dolphins_grace` effect | reports/registries.json (mob_effect) | #117 | todo | | |
 | PLR-0023 | `fire_resistance` effect | reports/registries.json (mob_effect) | #117 | done | #609 | `game::effects::tests::resistance_takes_a_fifth_a_level_and_fire_resistance_all_of_fire` |
@@ -32,12 +32,12 @@
 | PLR-0028 | `hero_of_the_village` effect | reports/registries.json (mob_effect) | #117 | todo | | |
 | PLR-0029 | `hunger` effect | reports/registries.json (mob_effect) | #117 | done | #609 | `game::effects::tests::hunger_tires_and_saturation_feeds` |
 | PLR-0030 | `infested` effect | reports/registries.json (mob_effect) | #117 | todo | | |
-| PLR-0031 | `instant_damage` effect | reports/registries.json (mob_effect) | #117 | wip | #609 | `game::effects::tests::instant_damage_hurts_and_kills` |
-| PLR-0032 | `instant_health` effect | reports/registries.json (mob_effect) | #117 | wip | #609 | `game::effects::tests::regeneration_and_instant_health_give_health_back` |
-| PLR-0033 | `invisibility` effect | reports/registries.json (mob_effect) | #117 | wip | #607 | `game::effects::tests::others_see_particles_invisibility_and_glowing_but_no_effect` |
+| PLR-0031 | `instant_damage` effect | reports/registries.json (mob_effect) | #117 | wip | #609 | `game::effects::tests::instant_damage_hurts_and_kills` (missing: not inverted on the undead) |
+| PLR-0032 | `instant_health` effect | reports/registries.json (mob_effect) | #117 | wip | #609 | `game::effects::tests::regeneration_and_instant_health_give_health_back` (missing: not inverted on the undead) |
+| PLR-0033 | `invisibility` effect | reports/registries.json (mob_effect) | #117 | done | #607, #963 | game::effects::tests::others_see_particles_invisibility_and_glowing_but_no_effect, mob::target::tests::visibility_shortens_the_range_down_to_two_blocks, game::mobs::attack::tests::sneaking_invisibility_armor_and_peaceful_are_told_to_the_creatures |
 | PLR-0034 | `jump_boost` effect | reports/registries.json (mob_effect) | #117 | done | #624 | `game::effects::tests::jump_boost_adds_a_tenth_a_level_to_a_jump`, `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
-| PLR-0035 | `levitation` effect | reports/registries.json (mob_effect) | #117 | wip | #624 | `game::effects::tests::the_speed_check_follows_a_rise_by_levitation` |
-| PLR-0036 | `luck` effect | reports/registries.json (mob_effect) | #117 | wip | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
+| PLR-0035 | `levitation` effect | reports/registries.json (mob_effect) | #117 | done | #624 | `game::effects::tests::the_speed_check_follows_a_rise_by_levitation` |
+| PLR-0036 | `luck` effect | reports/registries.json (mob_effect) | #117 | wip | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` (missing: no test of a loot table rolled with the luck of a player) |
 | PLR-0037 | `mining_fatigue` effect | reports/registries.json (mob_effect) | #117 | done | #624 | `game::breaking::tests::haste_conduit_power_and_mining_fatigue_change_the_speed`, `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
 | PLR-0038 | `nausea` effect | reports/registries.json (mob_effect) | #117 | todo | | |
 | PLR-0039 | `night_vision` effect | reports/registries.json (mob_effect) | #118 | todo | | |
@@ -50,11 +50,11 @@
 | PLR-0046 | `slow_falling` effect | reports/registries.json (mob_effect) | #118 | done | #624 | `game::effects::tests::slow_falling_and_levitation_take_the_fall_away`, `game::effects::tests::a_player_at_rest_is_lifted_and_slow_falling_lets_down_gently` |
 | PLR-0047 | `slowness` effect | reports/registries.json (mob_effect) | #118 | done | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
 | PLR-0048 | `speed` effect | reports/registries.json (mob_effect) | #118 | done | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
-| PLR-0049 | `strength` effect | reports/registries.json (mob_effect) | #118 | wip | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
+| PLR-0049 | `strength` effect | reports/registries.json (mob_effect) | #118 | done | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
 | PLR-0050 | `trial_omen` effect | reports/registries.json (mob_effect) | #118 | todo | | |
-| PLR-0051 | `unluck` effect | reports/registries.json (mob_effect) | #118 | wip | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
+| PLR-0051 | `unluck` effect | reports/registries.json (mob_effect) | #118 | wip | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` (missing: no test of a loot table rolled with the luck of a player) |
 | PLR-0052 | `water_breathing` effect | reports/registries.json (mob_effect) | #118 | todo | | |
-| PLR-0053 | `weakness` effect | reports/registries.json (mob_effect) | #118 | wip | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
+| PLR-0053 | `weakness` effect | reports/registries.json (mob_effect) | #118 | done | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
 | PLR-0054 | `weaving` effect | reports/registries.json (mob_effect) | #118 | todo | | |
 | PLR-0055 | `wind_charged` effect | reports/registries.json (mob_effect) | #118 | todo | | |
 | PLR-0056 | `wither` effect | reports/registries.json (mob_effect) | #118 | done | #609 | `game::effects::tests::poison_stops_at_one_and_wither_kills` |
@@ -82,11 +82,11 @@
 | PLR-0078 | UseItemOn: range, hit point in the block, height limits with message, resend of both blocks | server/network/ServerGamePacketListenerImpl.java handleUseItemOn | #106 | todo | | |
 | PLR-0079 | UseItemOn: spawn protection with message, forbidden during a teleport | server/network/ServerGamePacketListenerImpl.java handleUseItemOn | #106 | todo | | |
 | PLR-0080 | UseItem: applies the packet's rotation before using the item | server/network/ServerGamePacketListenerImpl.java handleUseItem | #106 | todo | | |
-| PLR-0081 | Swing (punch) broadcasts the animation and resets the attack charge | server/network/ServerGamePacketListenerImpl.java handlePunch | #106 | wip | | `game::combat::tests::a_swing_a_drop_and_another_item_start_the_charge_over` |
+| PLR-0081 | Swing (punch) broadcasts the animation and resets the attack charge | server/network/ServerGamePacketListenerImpl.java handlePunch | #106 | done |  | `game::combat::tests::a_swing_a_drop_and_another_item_start_the_charge_over`, `game::visibility::tests::an_arm_swings_again_only_past_half_of_the_swing` |
 | PLR-0082 | Player commands: sprint, leaving the bed, mount jump, mount inventory, elytra flight | server/network/ServerGamePacketListenerImpl.java handlePlayerCommand | #106 | todo | | |
 | PLR-0083 | Spectator: teleport to an entity by UUID, all dimensions | server/network/ServerGamePacketListenerImpl.java handleTeleportToEntityPacket | #107 | todo | | |
 | PLR-0084 | Spectator: take the camera of an entity in range | server/network/ServerGamePacketListenerImpl.java handleSpectatorAction | #107 | todo | | |
-| PLR-0085 | Attack on an item, orb, non-attackable arrow or oneself: "invalid_entity_attacked" kick | server/network/ServerGamePacketListenerImpl.java handleAttack | #107 | wip | | `game::combat::tests::hitting_oneself_is_refused` |
+| PLR-0085 | Attack on an item, orb, non-attackable arrow or oneself: "invalid_entity_attacked" kick | server/network/ServerGamePacketListenerImpl.java handleAttack | #107 | wip | | `game::combat::tests::hitting_oneself_is_refused` (missing: no test with an item, an orb or an arrow) |
 | PLR-0086 | Attack: target within the world border and within the weapon's reach (3-block tolerance) | server/network/ServerGamePacketListenerImpl.java handleAttack | #107 | done | | `game::combat::tests::the_reach_is_that_of_the_attribute_with_three_blocks_of_leeway`, `game::combat::tests::who_cannot_attack_or_be_hit_is_left_alone` |
 | PLR-0087 | Entity interaction: range and border, hand and relative position transmitted | server/network/ServerGamePacketListenerImpl.java handleInteract | #107 | todo | | |
 | PLR-0088 | Boat paddles | server/network/ServerGamePacketListenerImpl.java handlePaddleBoat | #107 | todo | | |
@@ -112,7 +112,7 @@
 | PLR-0108 | Instant destruction in creative or if progress ≥ 1 on the first hit | server/level/ServerPlayerGameMode.java handleBlockBreakAction | #105 | done | #447 | `a_creative_player_breaks_at_once_and_only_others_get_the_particles`, `an_instant_block_breaks_on_the_start` |
 | PLR-0109 | Starting a new mining: previous block resynchronized; inconsistent abort cleaned up | server/level/ServerPlayerGameMode.java abortDestroyBlock | #105 | done | #447 | `starting_another_block_sends_the_first_back`, `an_abort_clears_the_cracks_and_nothing_breaks` |
 | PLR-0110 | Mining refused out of range, too high, protected, outside the border or restricted, with block resend | server/level/ServerPlayerGameMode.java handleBlockBreakAction | #105 | done | #447 | `what_may_not_be_broken_is_sent_back`, `nothing_breaks_past_the_world_border`, `spawn_protection_keeps_the_block_and_says_so`, `a_block_out_of_reach_is_left_alone` |
-| PLR-0111 | First hit: "hit block" enchantments and block attack (note block, TNT…) | server/level/ServerPlayerGameMode.java handleBlockBreakAction | #105 | todo | | |
+| PLR-0111 | First hit: "hit block" enchantments and block attack (note block, TNT…) | server/level/ServerPlayerGameMode.java handleBlockBreakAction | #105 | wip | #971 | game::sound_blocks::tests::a_hit_in_survival_plays_it (missing: only the note block, no hit block enchantment) |
 | PLR-0112 | Game mode change: abilities, flight cut near the ground, player list, sleep recounted | server/level/ServerPlayerGameMode.java changeGameModeForPlayer | #105 | todo | | |
 | PLR-0113 | Item use: cooldown, passive spectator, stack replacement, inventory resynchronization | server/level/ServerPlayerGameMode.java useItem | #105 | todo | | |
 | PLR-0114 | UseItemOn: block first unless sneaking with item, then empty hand, then item; creative does not consume | server/level/ServerPlayerGameMode.java useItemOn | #105 | todo | | |
@@ -128,7 +128,7 @@
 | PLR-0124 | Death: loot, death score, stats, fire/freeze extinguished, last death position, client "unloaded" | server/level/ServerPlayer.java die | #104 | todo | | |
 | PLR-0125 | Death: nearby neutral mobs (32×10) forget their anger | server/level/ServerPlayer.java tellNeutralMobsThatIDied | #104 | todo | | |
 | PLR-0126 | Kill score: stats, playerKillCount/totalKillCount criteria, teamkill and killedByTeam per color | server/level/ServerPlayer.java awardKillScore | #104 | todo | | |
-| PLR-0127 | PvP can be disabled and team friendly fire | server/level/ServerPlayer.java canHarmPlayer | #104 | wip | | `game::combat::tests::who_cannot_attack_or_be_hit_is_left_alone` |
+| PLR-0127 | PvP can be disabled and team friendly fire | server/level/ServerPlayer.java canHarmPlayer | #104 | wip | | `game::combat::tests::who_cannot_attack_or_be_hit_is_left_alone` (missing: no team setting stops friendly fire) |
 | PLR-0128 | Invulnerability during dimension change and client loading | server/level/ServerPlayer.java isInvulnerableTo | #104 | todo | | |
 | PLR-0129 | Respawn at anchor (consumes a charge), bed, or forced position; otherwise world spawn with warning | server/level/ServerPlayer.java findRespawnAndUseSpawnBlock | #104 | todo | | |
 | PLR-0130 | Respawn point: "spawn set" message at the new position | server/level/ServerPlayer.java setRespawnPosition | #105 | todo | | |
@@ -153,19 +153,19 @@
 | PLR-0149 | XP dropped on death: level × 7, max 100 | world/entity/player/Player.java getBaseExperienceReward | #109 | todo | | |
 | PLR-0150 | Mining speed: tool, efficiency, haste, fatigue, underwater, in the air ÷5 | world/entity/player/Player.java getDestroySpeed | #109 | done | #624 | `game::breaking::tests::the_speed_follows_the_enchantments_the_water_and_the_ground`, `game::breaking::tests::haste_conduit_power_and_mining_fatigue_change_the_speed` |
 | PLR-0151 | Game rules cancelling drowning, fall, fire and freeze | world/entity/player/Player.java isInvulnerableTo | #109 | todo | | |
-| PLR-0152 | Damage to players adjusted by difficulty (peaceful 0, easy, hard ×1.5) | world/entity/player/Player.java hurtServer | #109 | todo | | |
-| PLR-0153 | Absorption consumed before health, damage and exhaustion stats per damage type | world/entity/player/Player.java actuallyHurt | #109 | wip | #621 | `game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them` |
+| PLR-0152 | Damage to players adjusted by difficulty (peaceful 0, easy, hard ×1.5) | world/entity/player/Player.java hurtServer | #109 | done | #880 | game::damage::tests::the_difficulty_scales_the_types_that_always_do, game::commands::damage::tests::only_a_living_cause_which_is_no_player_makes_the_difficulty_count |
+| PLR-0153 | Absorption consumed before health, damage and exhaustion stats per damage type | world/entity/player/Player.java actuallyHurt | #109 | wip | #621 | `game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them` (missing: no statistics) |
 | PLR-0154 | Armor damaged when damage is received, helmet only for falling objects | world/entity/player/Player.java hurtArmor | #109 | done | | `game::damage::tests::a_hit_wears_the_armor_and_a_piece_which_breaks_protects_no_more`, `game::damage::tests::what_falls_wears_the_helmet_first_and_what_passes_armor_wears_none` |
 | PLR-0155 | Shield disabled by attacks that disarm it (axe) | world/entity/player/Player.java blockUsingItem | #109 | done | | `game::combat::tests::shield::an_axe_brings_the_shield_down_for_five_seconds` |
-| PLR-0156 | Attack: charge according to attack_speed, damage 0.2 + charge² × 0.8, enchantment proportional | world/entity/player/Player.java attack | #109 | wip | | `game::combat::tests::the_charge_weighs_the_damage_and_the_sound` |
+| PLR-0156 | Attack: charge according to attack_speed, damage 0.2 + charge² × 0.8, enchantment proportional | world/entity/player/Player.java attack | #109 | wip | | `game::combat::tests::the_charge_weighs_the_damage_and_the_sound` (missing: no test of the enchantment bonus scaled by the charge) |
 | PLR-0157 | Sprint knockback at full charge, slowdown and end of the attacker's sprint | world/entity/player/Player.java causeExtraKnockback | #109 | done | | `game::combat::tests::a_hit_of_a_sprinting_player_throws_further_and_ends_the_sprint` |
 | PLR-0158 | Critical hit ×1.5 (while falling, excluding on the ground, without sprinting or blindness) | world/entity/player/Player.java canCriticalAttack | #109 | done | | `game::combat::tests::a_hit_while_falling_is_critical`, `game::combat::tests::what_keeps_a_fall_from_a_critical_hit` |
 | PLR-0159 | Sword sweep: damage according to sweeping_damage_ratio, range 3, allies excluded | world/entity/player/Player.java doSweepAttack | #109 | done | | `game::combat::tests::a_sword_sweeps_those_next_to_the_target`, `game::combat::tests::the_sweep_grows_with_its_attribute` |
 | PLR-0160 | Sweep conditions: full charge, on the ground, low speed, sword | world/entity/player/Player.java isSweepAttack | #109 | done | | `game::combat::tests::what_keeps_a_sword_from_sweeping`, `game::combat::tests::the_known_movement_is_that_of_the_latest_tick` |
 | PLR-0161 | Attack hits sending back redirectable projectiles | world/entity/player/Player.java deflectProjectile | #109 | todo | | |
 | PLR-0162 | After attack: weapon durability, breaking, post-attack effects | world/entity/player/Player.java itemAttackInteraction | #109 | todo | | |
-| PLR-0163 | Attack sounds and particles, damage indicator and damage_dealt stat | world/entity/player/Player.java damageStatsAndHearts | #109 | wip | | `game::combat::tests::a_sword_sweeps_those_next_to_the_target` |
-| PLR-0164 | Piercing attack (spear): multiple targets, knockback, dismounting | world/entity/player/Player.java stabAttack | #109 | wip | | `game::combat::tests::a_spear_jabs_through_everyone_in_line` |
+| PLR-0163 | Attack sounds and particles, damage indicator and damage_dealt stat | world/entity/player/Player.java damageStatsAndHearts | #109 | wip | | `game::combat::tests::a_sword_sweeps_those_next_to_the_target` (missing: no statistics) |
+| PLR-0164 | Piercing attack (spear): multiple targets, knockback, dismounting | world/entity/player/Player.java stabAttack | #109 | wip | | `game::combat::tests::a_spear_jabs_through_everyone_in_line` (missing: nothing rides, so no dismounting) |
 | PLR-0165 | Attack charge reset on item change; minimum_attack_charge required | world/entity/player/Player.java cannotAttackWithItem | #109 | done | | `game::combat::tests::a_swing_a_drop_and_another_item_start_the_charge_over`, `game::combat::tests::a_weapon_which_waits_for_its_charge_or_stabs_does_nothing` |
 | PLR-0166 | Entity interaction: spectator opens the menu, item cooldown, interaction on creature, creative | world/entity/player/Player.java interactOn | #109 | todo | | |
 | PLR-0167 | Sneaking: do not fall off edges (0.05 step) | world/entity/player/Player.java maybeBackOffFromEdge | #110 | todo | | |
@@ -189,32 +189,32 @@
 | PLR-0185 | Sprinting forbidden with 6 hunger or less (except flying) | world/food/FoodData.java hasEnoughFood | #110 | todo | | |
 | PLR-0186 | 20-tick invulnerability window: only greater damage goes through (differential) | world/entity/LivingEntity.java hurtServer | #107 | done | #477 | `game::damage::tests::a_stronger_hit_only_adds_its_excess_during_the_cooldown` |
 | PLR-0187 | Fire resistance, invulnerability, forced wake-up when damage arrives | world/entity/LivingEntity.java hurtServer | #108 | todo | | |
-| PLR-0188 | Freezing damage ×5 on some types; helmet reduces falling objects by 25% | world/entity/LivingEntity.java hurtServer | #108 | wip | | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
+| PLR-0188 | Freezing damage ×5 on some types; helmet reduces falling objects by 25% | world/entity/LivingEntity.java hurtServer | #108 | wip | | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` (missing: freezing is not multiplied for any creature) |
 | PLR-0189 | Damage event, knockback and sounds only for a full hit | world/entity/LivingEntity.java hurtServer | #108 | done | | `game::combat::tests::a_hit_within_the_cooldown_only_adds_what_is_stronger` |
 | PLR-0190 | Knockback 0.4 from the source, reduced by knockback_resistance, direction indication | world/entity/LivingEntity.java knockback | #108 | done | | `game::combat::tests::a_hit_hurts_knocks_back_and_is_heard`, `game::combat::tests::knockback_resistance_and_the_air_change_the_throw` |
-| PLR-0191 | Blocking: angle, delay, piercing arrows, bypassing types | world/entity/LivingEntity.java applyItemBlocking | #108 | wip | | `game::combat::tests::shield::a_shield_stops_nothing_from_behind_or_before_its_delay` |
+| PLR-0191 | Blocking: angle, delay, piercing arrows, bypassing types | world/entity/LivingEntity.java applyItemBlocking | #108 | wip | | `game::combat::tests::shield::a_shield_stops_nothing_from_behind_or_before_its_delay` (missing: no piercing arrows) |
 | PLR-0192 | Reduction by armor and toughness (bypassable) | world/entity/LivingEntity.java getDamageAfterArmorAbsorb | #108 | done | | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
-| PLR-0193 | Resistance effect then enchantment protection, with stats | world/entity/LivingEntity.java getDamageAfterMagicAbsorb | #120 | wip | | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
+| PLR-0193 | Resistance effect then enchantment protection, with stats | world/entity/LivingEntity.java getDamageAfterMagicAbsorb | #120 | wip | | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` (missing: no statistics) |
 | PLR-0194 | Totem (death_protection): cancels death, health 1, effects, stat and criterion | world/entity/LivingEntity.java checkTotemDeathProtection | #108 | todo | | |
 | PLR-0195 | Killer attribution: last player 100 ticks (tamed wolves included), kill credit | world/entity/LivingEntity.java resolvePlayerResponsibleForDamage | #108 | todo | | |
 | PLR-0196 | Animated death 20 ticks, table and equipment loot, XP | world/entity/LivingEntity.java die | #108 | todo | | |
-| PLR-0197 | Suffocation and out-of-world-border damage | world/entity/LivingEntity.java baseTick | #108 | todo | | |
+| PLR-0197 | Suffocation and out-of-world-border damage | world/entity/LivingEntity.java baseTick | #108 | done |  | `game::breathing::tests::a_block_over_the_eyes_suffocates_but_not_glass_or_a_spectator`, `game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows` |
 | PLR-0198 | Drowning: air supply, respiration, 2 damage below -20, recovery +4 | world/entity/LivingEntity.java baseTick | #108 | todo | | |
 | PLR-0199 | Fall: safe distance and multiplier by attributes, sounds | world/entity/LivingEntity.java calculateFallDamage | #108 | todo | | |
-| PLR-0200 | No fall damage under the impulse of a wind charge or mace (40-tick grace) | world/entity/LivingEntity.java causeFallDamage | #108 | wip | | `game::combat::tests::mace::a_fall_after_a_smash_counts_from_where_it_started` |
+| PLR-0200 | No fall damage under the impulse of a wind charge or mace (40-tick grace) | world/entity/LivingEntity.java causeFallDamage | #108 | wip | | `game::combat::tests::mace::a_fall_after_a_smash_counts_from_where_it_started` (missing: no wind charge) |
 | PLR-0201 | Freezing in powder snow: slowdown and damage every 40 ticks | world/entity/LivingEntity.java aiStep | #108 | todo | | |
 | PLR-0202 | Crowding: damage beyond maxEntityCramming | world/entity/LivingEntity.java pushEntities | #108 | todo | | |
 | PLR-0203 | Elytra: flight conditions, wear every 20 ticks | world/entity/LivingEntity.java updateFallFlying | #108 | todo | | |
 | PLR-0204 | Elytra: collision damage against a wall | world/entity/LivingEntity.java handleFallFlyingCollisions | #108 | todo | | |
-| PLR-0205 | Spin attack (riptide): collision with entities and stop against a wall | world/entity/LivingEntity.java checkAutoSpinAttack | #108 | wip | | `game::arrows::tests::a_spin_attack_strikes_the_first_it_meets` |
-| PLR-0206 | Effects: addition, merging, removal, attribute modifiers, resync every 600 ticks | world/entity/LivingEntity.java tickEffects | #108 | todo | | |
-| PLR-0207 | Effect immunities per entity type | world/entity/LivingEntity.java canBeAffected | #108 | todo | | |
+| PLR-0205 | Spin attack (riptide): collision with entities and stop against a wall | world/entity/LivingEntity.java checkAutoSpinAttack | #108 | wip | | `game::arrows::tests::a_spin_attack_strikes_the_first_it_meets` (missing: a wall does not end the spin) |
+| PLR-0206 | Effects: addition, merging, removal, attribute modifiers, resync every 600 ticks | world/entity/LivingEntity.java tickEffects | #108 | done |  | game::effects::tests::a_hidden_effect_is_told_when_it_comes_back_and_a_long_one_every_600_ticks, game::effects::tests |
+| PLR-0207 | Effect immunities per entity type | world/entity/LivingEntity.java canBeAffected | #108 | done | #891 | mob::effects::tests |
 | PLR-0208 | Effect particles, synced invisibility and glowing | world/entity/LivingEntity.java updateDirtyEffects | #108 | todo | | |
 | PLR-0209 | Player passengers receive the mount's effects | world/entity/LivingEntity.java sendEffectToPassengers | #108 | todo | | |
-| PLR-0210 | Health and absorption clamped when attributes change | world/entity/LivingEntity.java onAttributeUpdated | #108 | wip | | `game::damage::tests::the_health_follows_the_maximum_which_the_equipment_gives` |
-| PLR-0211 | Stuck arrows and stingers progressively removed | world/entity/LivingEntity.java tick | #108 | wip | | `game::arrows::tests::an_arrow_hurts_the_player_it_meets_and_stays_in_them_a_while` |
+| PLR-0210 | Health and absorption clamped when attributes change | world/entity/LivingEntity.java onAttributeUpdated | #108 | wip |  | `game::damage::tests::the_health_follows_the_maximum_which_the_equipment_gives`, `game::effects::tests::absorption_goes_with_its_effect` (missing: creatures have no absorption) |
+| PLR-0211 | Stuck arrows and stingers progressively removed | world/entity/LivingEntity.java tick | #108 | wip | | `game::arrows::tests::an_arrow_hurts_the_player_it_meets_and_stays_in_them_a_while` (missing: no stingers) |
 | PLR-0212 | Bed: occupancy, lying position, getting-up position | world/entity/LivingEntity.java startSleeping | #108 | done | #605 | `game::sleeping::tests::a_player_lies_down_at_night_and_the_others_see_it`, `game::sleeping::tests::a_sleeper_who_leaves_is_saved_up_and_one_saved_asleep_comes_back_up` |
-| PLR-0213 | Movement: ladders (clamped speed, sneak still), levitation, slow falling | world/entity/LivingEntity.java handleOnClimbable | #109 | wip | #624 | `game::effects::tests::slow_falling_and_levitation_take_the_fall_away` |
+| PLR-0213 | Movement: ladders (clamped speed, sneak still), levitation, slow falling | world/entity/LivingEntity.java handleOnClimbable | #109 | wip | #624 | `game::effects::tests::slow_falling_and_levitation_take_the_fall_away` (missing: no test of the clamped speed on a ladder) |
 | PLR-0214 | Weaker but longer effect remembered and restored (hidden_effect) | world/effect/MobEffectInstance.java update | #119 | todo | | |
 | PLR-0215 | Infinite duration, amplifier 0-255, ambient and icon | world/effect/MobEffectInstance.java tickServer | #119 | todo | | |
 | PLR-0216 | Attribute modifiers proportional to level | world/effect/MobEffect.java addAttributeModifiers | #119 | todo | | |
@@ -232,11 +232,11 @@
 | PLR-0228 | Infestation: silverfish when hurt | world/effect/InfestedMobEffect.java onMobHurt | #119 | todo | | |
 | PLR-0229 | Wind charged: wind explosion on death | world/effect/WindChargedMobEffect.java onMobRemoved | #120 | todo | | |
 | PLR-0230 | Area effects: nearby non-allied survival players (guardian, warden) | world/effect/MobEffectUtil.java addEffectToPlayersAround | #119 | todo | | |
-| PLR-0231 | Armor formula with toughness, effectiveness modified by enchantment | world/damagesource/CombatRules.java getDamageAfterAbsorb | #107 | wip | | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
-| PLR-0232 | Combat tracker: entry and exit (100/300 ticks) | world/damagesource/CombatTracker.java recheckStatus | #107 | wip | | `game::combat::tests::a_fall_after_a_hit_names_who_pushed` |
-| PLR-0233 | Death messages: assisted fall, named item, variants and "intentional design" | world/damagesource/CombatTracker.java getDeathMessage | #107 | wip | | `game::combat::tests::a_death_names_the_killer_and_the_named_weapon`, `game::combat::tests::a_fall_after_a_hit_names_who_pushed` |
+| PLR-0231 | Armor formula with toughness, effectiveness modified by enchantment | world/damagesource/CombatRules.java getDamageAfterAbsorb | #107 | wip | | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` (missing: no enchantment changes what the armor takes) |
+| PLR-0232 | Combat tracker: entry and exit (100/300 ticks) | world/damagesource/CombatTracker.java recheckStatus | #107 | wip | | `game::combat::tests::a_fall_after_a_hit_names_who_pushed` (missing: the client is not told when combat starts or ends) |
+| PLR-0233 | Death messages: assisted fall, named item, variants and "intentional design" | world/damagesource/CombatTracker.java getDeathMessage | #107 | wip | | `game::combat::tests::a_death_names_the_killer_and_the_named_weapon`, `game::combat::tests::a_fall_after_a_hit_names_who_pushed` (missing: no intentional game design message) |
 | PLR-0234 | Death message per type, with ".player" and ".item" | world/damagesource/DamageSource.java getLocalizedDeathMessage | #107 | todo | | |
-| PLR-0235 | Difficulty scaling according to damage type | world/damagesource/DamageSource.java scalesWithDifficulty | #107 | todo | | |
+| PLR-0235 | Difficulty scaling according to damage type | world/damagesource/DamageSource.java scalesWithDifficulty | #107 | done | #880 | game::damage::tests::the_difficulty_scales_the_types_that_always_do, game::commands::damage::tests::only_a_living_cause_which_is_no_player_makes_the_difficulty_count |
 | PLR-0236 | Item use: reduced speed (0.2 by default) and sprint forbidden unless a component says otherwise | world/item/component/UseEffects.java UseEffects | #110 | todo | | |
 | PLR-0237 | Random spawn within the respawn_radius radius, reduced near the border, 1024 attempts max without duplicate | server/level/PlayerSpawnFinder.java findSpawn | #104 | todo | | |
 | PLR-0238 | Spawn in spectator or adventure mode: suggested position without scattering | server/level/PlayerSpawnFinder.java findSpawn | #104 | done | #330 | `spawn::vanilla_vectors` |

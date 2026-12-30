@@ -103,6 +103,9 @@ fn a_fall_is_heard_with_the_block_landed_on() {
     let [_, floor, _] = game.players[&player].player.position;
     game.take_out(player);
     game.run_console(&format!("summon cow 4.5 {} 4.5", floor + 10.0), true);
+    // Its idle voice, far from due, is not counted with the fall.
+    let id = game.mobs().iter().next().unwrap().id;
+    game.entities.store.get_mut::<Mob>(id).unwrap().ambient_time = -10_000;
     // Those of the tick it lands in, which are more than it says or walks at once.
     let landing = (0..40).map(|_| {
         game.tick();

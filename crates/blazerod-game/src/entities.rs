@@ -844,8 +844,8 @@ impl Store {
         }
     }
 
-    /// Ticks until the end, or until a falling block has come to a rest or is given up: its
-    /// place, to be handed to [`Store::settled`].
+    /// Ticks until the end, or until a falling block has come to a rest or is given up, or a TNT
+    /// has burnt down: its place, to be handed to [`Store::settled`].
     pub(crate) fn resume(
         &mut self,
         pass: &mut Pass,
@@ -919,6 +919,9 @@ impl Store {
                 Entity::Tnt(_) => {
                     if let Some(tnt) = self.at_mut::<Tnt>(at) {
                         tnt.tick(world, collider);
+                        if tnt.removed {
+                            return Some(at);
+                        }
                     }
                 }
             }

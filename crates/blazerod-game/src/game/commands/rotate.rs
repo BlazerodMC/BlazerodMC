@@ -132,7 +132,7 @@ impl Game {
     /// corner of the spawn block, looking south.
     pub(super) fn stance(&self, source: &Source) -> Stance {
         let (position, rotation) = match source.at {
-            Some(at) => (at, [0.0; 2]),
+            Some(at) => (at, source.looking),
             None => source.player.and_then(|id| self.turned(id)).map_or_else(
                 || (self.rules.spawn.pos.map(f64::from), [0.0; 2]),
                 |sender| (sender.position, sender.rotation),
