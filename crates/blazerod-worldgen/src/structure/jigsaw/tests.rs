@@ -288,8 +288,8 @@ fn a_start_has_from_one_piece_to_those_of_a_layout() {
     assert!(read_pieces(&[Tag::Int(1)]).is_none());
 }
 
-/// Stone below the height 64 and air above, but for one source of water.
-fn ground(water: [i32; 3]) -> [ProtoChunk; 9] {
+/// Air, but for some sources of water in the middle chunk.
+fn ground(water: &[[i32; 3]]) -> [ProtoChunk; 9] {
     std::array::from_fn(|i| {
         let pos = ChunkPos {
             x: i as i32 % 3 - 1,
@@ -302,8 +302,9 @@ fn ground(water: [i32; 3]) -> [ProtoChunk; 9] {
         });
         let mut chunk = Chunk::new(pos, -64, sections.collect());
         if i == 4 {
-            let [x, y, z] = water;
-            chunk.set_generated_block(x, y, z, Block::WATER.default_state());
+            for &[x, y, z] in water {
+                chunk.set_generated_block(x, y, z, Block::WATER.default_state());
+            }
         }
         ProtoChunk::new(chunk)
     })
@@ -323,12 +324,19 @@ fn a_block_of_a_jigsaw_piece_keeps_water_and_data_and_marks_nothing() {
         state: block.default_state(),
         held,
     };
-    let blocks = vec![
+    let mut blocks = vec![
         block([1, 70, 1], Block::MAGMA_BLOCK, None),
         block([3, 70, 3], Block::OAK_FENCE, None),
         block([5, 70, 5], Block::CHEST, Some("")),
+        block([7, 70, 7], Block::CAMPFIRE, None),
+        block([9, 70, 9], Block::CANDLE, None),
+        block([11, 70, 11], Block::CAMPFIRE, None),
     ];
-    let mut protos = ground([3, 70, 3]);
+    // Lit as the template has them: two in water and one dry.
+    for block in &mut blocks[3..] {
+        block.state = block.state.with_property("lit", "true").unwrap();
+    }
+    let mut protos = ground(&[[3, 70, 3], [7, 70, 7], [9, 70, 9]]);
     let bounds = BoundingBox {
         min: [0, -64, 0],
         max: [15, 319, 15],
@@ -336,6 +344,11 @@ fn a_block_of_a_jigsaw_piece_keeps_water_and_data_and_marks_nothing() {
     let mut random = LegacyRandom::new(0);
     let region = &mut Region::new(&mut protos);
     PLACER.place_processed(region, template, blocks, bounds, &mut random);
+    for (at, lit) in [(7, "false"), (9, "false"), (11, "true")] {
+        let fire = region.block([at, 70, at]);
+        assert!(fire.properties().any(|p| p == ("lit", lit)), "{fire:?}");
+        assert_eq!(fire.fluid_amount() == 8, lit == "false", "{fire:?}");
+    }
     let fence = region.block([3, 70, 3]);
     assert_eq!(fence.fluid_amount(), 8, "{fence:?}");
     assert_eq!(protos[4].block_data.get(&[5, 70, 5]), Some(&data));

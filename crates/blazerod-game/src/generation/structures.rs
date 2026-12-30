@@ -131,8 +131,8 @@ impl NoiseGenerator {
                 let source = [pos.x.wrapping_add(dx), pos.z.wrapping_add(dz)];
                 let wanted = |set: usize| {
                     let mut entries = structures.sets[set].entries.iter();
+                    // Not `set_reaches`, how far it writes: it shapes 12 blocks further.
                     entries.any(|entry| shapes(&structures.structures[entry.structure]))
-                        && set_reaches(state, set, [dx, dz])
                 };
                 starts.extend(self.terrain.structure_starts_of(
                     state,
@@ -410,6 +410,34 @@ mod tests {
         };
         assert_eq!(built(&overworld()), 0);
         assert!(built(&shaped) > 0);
+    }
+
+    /// A data pack may have any structure shape the ground, which goes further than what
+    /// it writes: the pyramid writes in its chunk and the next one, and shapes all around.
+    #[test]
+    fn a_structure_shapes_further_than_it_writes() {
+        const NAME: &str = "minecraft:desert_pyramid";
+        let shaped = overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                if structure.name == "minecraft:desert_pyramid" {
+                    structure.terrain_adaptation = TerrainAdjustment::BeardThin;
+                }
+            }
+        });
+        let ([x, _, z], _) = shaped.closest_structure([0, 64, 0], &[NAME]).unwrap();
+        let ground = |[dx, dz]: [i32; 2]| {
+            let pos = ChunkPos {
+                x: (x >> 4) + dx,
+                z: (z >> 4) + dz,
+            };
+            shaped.ground(pos).is_some()
+        };
+        for near in [[0, 0], [-1, 0], [0, -1], [2, 0], [0, 2]] {
+            assert!(ground(near), "{near:?}");
+        }
+        for far in [[-2, 0], [0, -2], [3, 0], [0, 3]] {
+            assert!(!ground(far), "{far:?}");
+        }
     }
 
     #[test]
