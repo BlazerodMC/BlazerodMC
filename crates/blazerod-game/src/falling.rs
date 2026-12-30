@@ -113,6 +113,14 @@ impl FallingBlock {
         false
     }
 
+    /// Whether it makes no sound (`Silent`), which only its entry says.
+    pub(crate) fn silent(&self) -> bool {
+        let silent = self.saved.as_ref().and_then(|saved| saved.get("Silent"));
+        silent
+            .and_then(blazerod_nbt::Tag::as_int)
+            .is_some_and(|v| v != 0)
+    }
+
     /// The drag of the air, at the end of a tick.
     pub(crate) fn slow_down(&mut self) {
         self.velocity = self.velocity.map(|v| v * AIR_DRAG);

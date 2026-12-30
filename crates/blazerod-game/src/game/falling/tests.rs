@@ -261,6 +261,34 @@ fn a_file_is_read_with_care() {
 }
 
 #[test]
+fn an_anvil_is_heard_as_it_lands_and_as_it_breaks() {
+    let (mut game, id) = world(GameType::Spectator, &[]);
+    set(&mut game, [2, Y, 0], Block::TORCH);
+    let y = Y + 3;
+    let mut heard = |game: &mut Game, x: i32, data: &str| {
+        packets(game, id);
+        let line = format!("summon falling_block {x}.5 {y} 0.5 {{{data}}}");
+        game.run_console(&line, true);
+        run(game, 30);
+        let event = |packet| match packet {
+            Clientbound::LevelEvent(event) => Some(event.event),
+            _ => None,
+        };
+        let events: Vec<_> = packets(game, id).into_iter().filter_map(event).collect();
+        events
+    };
+    let anvil = "BlockState:\"minecraft:anvil\"";
+    assert_eq!(heard(&mut game, 0, anvil), [1031]);
+    assert_eq!(heard(&mut game, 2, anvil), [1029]);
+    let silent = "BlockState:\"minecraft:anvil\",Silent:1b";
+    assert_eq!(heard(&mut game, 4, silent), Vec::<i32>::new());
+    assert_eq!(heard(&mut game, 6, ""), Vec::<i32>::new());
+    // Given up in the air, it breaks on nothing.
+    let lost = "BlockState:\"minecraft:anvil\",Time:600";
+    assert_eq!(heard(&mut game, 8, lost), Vec::<i32>::new());
+}
+
+#[test]
 fn one_which_stays_too_long_in_the_air_is_given_up() {
     let mut game = flat();
     set(&mut game, [0, Y + 40, 0], Block::SAND);
