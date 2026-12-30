@@ -652,7 +652,16 @@ fn write_templates(code: &mut String, templates: &Map<String, Value>) -> Result 
             let entity = u8::try_from(entity)?;
             writeln!(code, "([{}, {}, {}], {}, {entity}),", x?, y?, z?, state?)?;
         }
-        writeln!(code, "],\nheld: &{held:?},\n}}),")?;
+        writeln!(code, "],\nheld: &{held:?},\ndata: &[")?;
+        for block in array(&template["blocks"])? {
+            let Some(data) = block.get(5) else {
+                continue;
+            };
+            let [x, y, z] = [0, 1, 2].map(|i| byte(&block[i]));
+            let data: Result<Vec<u8>> = array(data)?.iter().map(byte).collect();
+            writeln!(code, "([{}, {}, {}], &{:?}),", x?, y?, z?, data?)?;
+        }
+        writeln!(code, "],\n}}),")?;
     }
     writeln!(code, "];")?;
     Ok(())
@@ -712,6 +721,7 @@ fn write_datapack(code: &mut String, registries: &Map<String, Value>) -> Result 
         "worldgen/carver",
         "worldgen/feature",
         "worldgen/placed_feature",
+        "worldgen/processor_list",
         "worldgen/block_state_provider",
         "worldgen/structure",
         "worldgen/structure_set",

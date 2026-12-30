@@ -75,9 +75,24 @@ pub struct Archaeology {
     pub seed: i64,
 }
 
+/// What changes a block of a template before anything of it is written, or leaves it
+/// out (`StructureProcessor`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Processor {
+    /// `block_rot`: a block of these, or any without them, stays with this chance.
+    Rot {
+        integrity: f32,
+        rottable: Option<&'static [u16]>,
+    },
+    /// `rule`, of one `block_match` to the default state of another block.
+    Replace { from: Block, to: BlockState },
+    /// `protected_blocks`: nothing replaces a block of these.
+    Protected(&'static [u16]),
+}
+
 /// How a template is turned and where (`StructurePlaceSettings`).
 #[derive(Clone, Copy, Debug)]
-pub struct Settings {
+pub struct Settings<'a> {
     pub mirror: Mirror,
     pub rotation: Rotation,
     /// What it turns around, within it.
@@ -89,12 +104,14 @@ pub struct Settings {
     /// Whether the palette is drawn from the random given to the placement, as for the
     /// feature which gives vanilla its own, and not from the position.
     pub own_random: bool,
-    /// `BlockRotProcessor`: the part of the blocks which stays.
-    pub integrity: Option<f32>,
+    /// Asked in this order of each block, before the rule of the archaeology.
+    pub processors: &'a [Processor],
     pub archaeology: Option<Archaeology>,
+    /// Whether water already there fills what is placed in it (`LiquidSettings`).
+    pub waterlogging: bool,
 }
 
-impl Settings {
+impl Settings<'_> {
     /// Where a position within the template is in the world.
     #[must_use]
     pub fn world_pos(&self, [mut x, y, mut z]: [i32; 3]) -> [i32; 3] {
@@ -137,22 +154,77 @@ impl Settings {
         template.palettes[index as usize]
     }
 
+    /// What the processors make of the block `state` at `pos`: none to leave it out.
+    fn apply(
+        &self,
+        region: &Region<'_>,
+        pos: [i32; 3],
+        mut state: BlockState,
+        random: &mut impl RandomSource,
+    ) -> Option<BlockState> {
+        for &processor in self.processors {
+            match processor {
+                Processor::Rot {
+                    integrity,
+                    rottable,
+                } => {
+                    let rots = rottable.is_none_or(|tag| tag.contains(&state.block().id()));
+                    if !rots {
+                        continue;
+                    }
+                    // Its own random, or that of the position (`getRandom`).
+                    let [x, y, z] = pos;
+                    let drawn = if self.own_random {
+                        random.next_float()
+                    } else {
+                        LegacyRandom::new(position_seed(x, y, z)).next_float()
+                    };
+                    if drawn > integrity {
+                        return None;
+                    }
+                }
+                Processor::Replace { from, to } => {
+                    if state.block() == from {
+                        state = to;
+                    }
+                }
+                Processor::Protected(tag) => {
+                    if tag.contains(&region.block(pos).block().id()) {
+                        return None;
+                    }
+                }
+            }
+        }
+        Some(state)
+    }
     /// The blocks of the whole template as the processors leave them (`processBlockInfos`),
     /// in its order.
-    fn processed(&self, template: &Template, palette: &[[u16; 12]], turn: usize) -> Vec<Processed> {
+    ///
+    /// All are processed before one is written: the draws of the processors come first.
+    /// Without a rule over the whole template, only those within `bounds` are.
+    fn processed(
+        &self,
+        region: &Region<'_>,
+        template: &Template,
+        palette: &[[u16; 12]],
+        turn: usize,
+        bounds: Option<BoundingBox>,
+        random: &mut impl RandomSource,
+    ) -> Vec<Processed> {
+        let within = bounds.filter(|_| self.archaeology.is_none());
         let kept = template.blocks.iter().filter_map(|&(at, state, held)| {
             let state = BlockState::from_id(palette[usize::from(state)][turn])?;
             let pos = self.world_pos(at.map(i32::from));
-            let rotted = self.integrity.is_some_and(|integrity| {
-                let [x, y, z] = pos;
-                LegacyRandom::new(position_seed(x, y, z)).next_float() > integrity
-            });
-            let gone = rotted || self.ignored.contains(&state.block());
-            (!gone).then_some(Processed {
+            let outside = within.is_some_and(|bounds| !bounds.contains(pos));
+            if outside || self.ignored.contains(&state.block()) {
+                return None;
+            }
+            Some(Processed {
                 pos,
-                state,
+                state: self.apply(region, pos, state, random)?,
                 block_entity: held > 0,
                 loot: None,
+                data: template.data.iter().find(|d| d.0 == at).map(|d| d.1),
             })
         });
         let mut blocks: Vec<Processed> = kept.collect();
@@ -203,6 +275,8 @@ struct Processed {
     state: BlockState,
     block_entity: bool,
     loot: Option<Loot>,
+    /// What its block entity holds, as NBT.
+    data: Option<&'static [u8]>,
 }
 
 /// The template of a name, such as `minecraft:shipwreck/with_mast`.
@@ -241,7 +315,7 @@ impl Placer {
     ) {
         let palette = settings.palette(template, random);
         let turn = settings.mirror as usize * 4 + settings.rotation as usize;
-        let blocks = settings.processed(template, palette, turn);
+        let blocks = settings.processed(region, template, palette, turn, bounds, random);
         let mut placed = Vec::new();
         // Positions with their own source, and those which may take that of a neighbour.
         let (mut sources, mut dry) = (Vec::new(), Vec::new());
@@ -250,6 +324,7 @@ impl Placer {
             state: written,
             block_entity,
             loot,
+            data,
         } in blocks
         {
             if bounds.is_some_and(|bounds| !bounds.contains(pos)) {
@@ -268,6 +343,12 @@ impl Placer {
             }
             if let Some(loot) = loot {
                 region.set_loot(pos, loot);
+            }
+            if let Some(data) = data {
+                region.set_block_data(pos, data);
+            }
+            if !settings.waterlogging {
+                continue;
             }
             if is_source(written) {
                 sources.push(pos);
@@ -443,5 +524,52 @@ mod tests {
         flow(&mut region, &[], backwards);
         let got: Vec<bool> = row.iter().map(|&pos| wet(&region, pos)).collect();
         assert_eq!(got, [true, true, true, true, false]);
+    }
+
+    /// What lies outside the box draws nothing from the random of the rot, unless a rule
+    /// is over the whole template (`processBlockInfos`).
+    #[test]
+    fn only_the_blocks_within_the_box_draw_their_rot() {
+        let template = by_name("minecraft:fossil/skull_4").unwrap();
+        let mut chunks = std::array::from_fn(air_chunk);
+        let mut region = Region::new(&mut chunks);
+        let settings = Settings {
+            mirror: Mirror::None,
+            rotation: Rotation::None,
+            pivot: [0; 3],
+            position: [0, 10, 0],
+            ignored: &[],
+            own_random: true,
+            waterlogging: true,
+            archaeology: None,
+            processors: &[Processor::Rot {
+                integrity: 1.0,
+                rottable: None,
+            }],
+        };
+        let mut low = settings.bounds(template);
+        low.max[1] = 10;
+        let mut random = LegacyRandom::new(1);
+        Placer::load().unwrap().place(
+            &mut region,
+            template,
+            &settings,
+            Some(low),
+            &mut random,
+            &|_, _, state, _, _| state,
+        );
+        // One draw for the palette, one for each block of the lowest layer.
+        let layer = template
+            .blocks
+            .iter()
+            .filter(|block| block.0[1] == 0)
+            .count();
+        assert!(layer > 0 && layer < template.blocks.len());
+        let mut counted = LegacyRandom::new(1);
+        counted.next_int_bounded(1);
+        for _ in 0..layer {
+            counted.next_float();
+        }
+        assert_eq!(random.next_long(), counted.next_long());
     }
 }

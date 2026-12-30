@@ -56,6 +56,8 @@ mod cloud;
 mod column_tests;
 mod combat;
 mod commands;
+#[cfg(test)]
+mod cow_bench;
 mod crossbow;
 mod damage;
 mod death;
@@ -85,6 +87,8 @@ pub(crate) mod mobs;
 mod movement;
 mod night;
 mod orbs;
+#[cfg(test)]
+mod piston_tests;
 mod place;
 mod plates;
 mod posture;
@@ -109,6 +113,7 @@ pub(crate) use entities::Tracked;
 pub use entity_files::EntityJob;
 use expel::Watch;
 pub use expel::is_action;
+pub(crate) use movement::{CLIMBABLE, DOORS, FENCES, tagged as block_tagged};
 use movement::{Terrain, Travel, creative_price};
 use prediction::Predictions;
 use visibility::Body;
@@ -1412,6 +1417,9 @@ impl Game {
         self.tick_weather();
         self.tick_night();
         self.time += 1;
+        self.chunks.time = self.time;
+        self.chunks.border = Some(self.border.edges());
+        self.chunks.handling_tick = true;
         self.tick_blocks();
         self.tick_fluids();
         // `chunkSource.tick`: the distance manager first, then the random ticks.
@@ -1423,6 +1431,7 @@ impl Game {
         // Before the acknowledgments, which drop what the client predicted.
         self.send_block_changes();
         self.run_block_events();
+        self.chunks.handling_tick = false;
         self.answer_suggestions();
         for playing in self.players.values_mut() {
             playing

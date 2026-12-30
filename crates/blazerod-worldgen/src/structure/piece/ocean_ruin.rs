@@ -9,7 +9,7 @@ use crate::{
     feature::{self, Heightmap, Level},
     random::{RandomSource, WorldgenRandom},
     region::{Loot, Region},
-    structure::template::{Archaeology, Mirror, Rotation, Settings, by_name},
+    structure::template::{Archaeology, Mirror, Processor, Rotation, Settings, by_name},
 };
 
 const WARM: [&str; 8] = [
@@ -124,7 +124,15 @@ impl Ruin {
         .copied()
     }
 
-    fn settings(&self, seed: i64) -> Settings {
+    /// The one processor whose rot differs from ruin to ruin.
+    fn rot(&self) -> [Processor; 1] {
+        [Processor::Rot {
+            integrity: self.integrity,
+            rottable: None,
+        }]
+    }
+
+    fn settings<'a>(&self, seed: i64, processors: &'a [Processor]) -> Settings<'a> {
         let (from, to, table) = if self.warm {
             let table = "minecraft:archaeology/ocean_ruin_warm";
             (Block::SAND, Block::SUSPICIOUS_SAND, table)
@@ -138,8 +146,9 @@ impl Ruin {
             pivot: [0; 3],
             position: self.position,
             ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
-            integrity: Some(self.integrity),
+            processors,
             own_random: false,
+            waterlogging: true,
             archaeology: Some(Archaeology {
                 from,
                 to,
@@ -154,7 +163,7 @@ impl Ruin {
     pub(crate) fn piece(self) -> Option<Piece> {
         let template = by_name(self.template)?;
         Some(Piece {
-            bounds: self.settings(0).bounds(template),
+            bounds: self.settings(0, &[]).bounds(template),
             kind: PieceKind::OceanRuin(self),
             facing: Some(Facing::North),
             gen_depth: 0,
@@ -222,9 +231,10 @@ fn turned(corner: [i32; 3], size: [i32; 3], rotation: Rotation) -> BoundingBox {
         pivot: [0; 3],
         position: corner,
         ignored: &[],
-        integrity: None,
+        processors: &[],
         own_random: false,
         archaeology: None,
+        waterlogging: true,
     };
     let other = settings.world_pos(size);
     BoundingBox {
@@ -323,11 +333,12 @@ pub(super) fn place(piece: &mut Piece, ruin: &mut Ruin, placing: &mut Placing) {
     let region = &mut *placing.region;
     let [x, _, z] = ruin.position;
     ruin.position[1] = region.height(Heightmap::OceanFloorWg, x, z);
-    let settings = ruin.settings(placing.seed);
+    let rot = ruin.rot();
+    let settings = ruin.settings(placing.seed, &rot);
     let [along_x, _, along_z] = template.size.map(|size| i32::from(size) - 1);
     let corner = settings.world_pos([along_x, 0, along_z]);
     ruin.position[1] = height(region, ruin.position, corner);
-    let settings = ruin.settings(placing.seed);
+    let settings = ruin.settings(placing.seed, &rot);
     piece.bounds = settings.bounds(template);
     PLACER.place(
         region,

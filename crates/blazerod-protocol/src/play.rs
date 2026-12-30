@@ -6,6 +6,7 @@ mod chunk;
 pub mod clientbound;
 pub mod entity;
 pub mod item;
+pub mod particle;
 pub mod serverbound;
 mod types;
 

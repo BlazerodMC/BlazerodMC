@@ -290,8 +290,10 @@ impl Player {
             // `Entity.load`: an axis of more than 10 blocks per tick is zeroed.
             motion: tag("Motion")
                 .and_then(vector::<3>)
-                .unwrap_or_default()
-                .map(|v| if v.abs() > 10.0 { 0.0 } else { v }),
+                .map(|motion| motion.map(|v| if v.abs() > 10.0 { 0.0 } else { v }))
+                // `setDeltaMovement`: a velocity which is not finite is not taken.
+                .filter(|motion| motion.iter().all(|v| v.is_finite()))
+                .unwrap_or_default(),
             fall_distance: tag("fall_distance").and_then(number).unwrap_or(0.0),
             game_mode,
             previous_game_mode: mode("previousPlayerGameType"),

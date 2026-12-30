@@ -3,13 +3,16 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use blazerod_data::Block;
+use blazerod_data::{Block, SoundEvent};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::BlockEvent;
 use blazerod_protocol::{BlockPos, VarInt};
 use blazerod_world::ChunkPos;
+use blazerod_worldgen::random::RandomSource;
 
+use super::place::BLOCKS_SOURCE;
 use super::{Game, Out, encoded};
+use crate::block::piston;
 use crate::chunk_levels::BLOCK_TICKING_LEVEL;
 use crate::collision::BlockView;
 
@@ -64,9 +67,27 @@ impl Game {
         });
     }
 
+    fn queue_piston_events(&mut self) {
+        for (pos, block, action, parameter) in std::mem::take(&mut self.chunks.piston_events) {
+            self.block_event(pos, block, action, parameter);
+        }
+    }
+
+    fn piston_sound(&mut self, pos: [i32; 3], action: u8) {
+        let (sound, spread) = if action == piston::EXTEND {
+            (SoundEvent::BLOCK_PISTON_EXTEND, 0.25)
+        } else {
+            (SoundEvent::BLOCK_PISTON_CONTRACT, 0.15)
+        };
+        let at = pos.map(|c| f64::from(c) + 0.5);
+        let pitch = self.entities.random.next_float() * spread + 0.6;
+        self.play_sound(None, at, i32::from(sound.id()), BLOCKS_SOURCE, 0.5, pitch);
+    }
+
     /// Those of a chunk which does not tick blocks wait for it to.
     pub(super) fn run_block_events(&mut self) {
         let mut postponed = Vec::new();
+        self.queue_piston_events();
         while let Some(event) = self.block_events.queue.pop_front() {
             self.block_events.queued.remove(&event);
             let [x, y, z] = event.pos;
@@ -79,9 +100,23 @@ impl Game {
                 continue;
             }
             let there = self.chunks.block_state(x, y, z);
-            if there.is_none_or(|state| state.block() != event.block)
-                || !takes(event.block, event.action)
-            {
+            if there.is_none_or(|state| state.block() != event.block) {
+                continue;
+            }
+            let taken = if event.block.class() == "PistonBaseBlock" {
+                let taken = self
+                    .chunks
+                    .piston_event(event.pos, event.action, event.parameter);
+                // What it asked for runs after what already waits.
+                self.queue_piston_events();
+                if taken {
+                    self.piston_sound(event.pos, event.action);
+                }
+                taken
+            } else {
+                takes(event.block, event.action)
+            };
+            if !taken {
                 continue;
             }
             let packet = Clientbound::BlockEvent(BlockEvent {

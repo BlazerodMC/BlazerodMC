@@ -85,6 +85,8 @@ fn value(value: &Value) -> String {
         Value::Anchor(v) => format!("a{v}"),
         Value::Dimension(v) => format!("w{v}"),
         Value::Enchantment(v) => format!("x{v}"),
+        Value::DamageType(v) => format!("d{v}"),
+        Value::Particle(v) => format!("q{}", v.kind),
         Value::Component(v) => format!("t{}", v.plain()),
         Value::Biomes { asked, .. } => format!("b{asked}"),
         Value::Structures { asked, .. } => format!("s{asked}"),

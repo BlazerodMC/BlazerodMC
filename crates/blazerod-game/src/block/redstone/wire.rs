@@ -70,14 +70,14 @@ fn state_at(view: &impl BlockView, [x, y, z]: [i32; 3]) -> BlockState {
     there.unwrap_or_else(|| Block::AIR.default_state())
 }
 
-fn sturdy(state: BlockState, face: Direction) -> bool {
+fn sturdy(view: &impl BlockView, at: [i32; 3], state: BlockState, face: Direction) -> bool {
     // The full support of a face, which no offset moves.
-    state.sturdy_faces() & (1 << (face as u32 * 3)) != 0
+    view.sturdy_faces(at, state) & (1 << (face as u32 * 3)) != 0
 }
 
 /// `canSurviveOn`: what wire stands on.
-pub(crate) fn holds_wire(below: BlockState) -> bool {
-    sturdy(below, Direction::Up) || below.block() == Block::HOPPER
+pub(crate) fn holds_wire(view: &impl BlockView, at: [i32; 3], below: BlockState) -> bool {
+    sturdy(view, at, below, Direction::Up) || below.block() == Block::HOPPER
 }
 
 /// `shouldRedstoneWireConnectTo`: `from` is the way the wire looks at `state`, `None` for one
@@ -99,9 +99,9 @@ fn connecting_side(view: &impl BlockView, pos: [i32; 3], towards: Direction) -> 
     let beside = towards.from(pos);
     let state = state_at(view, beside);
     let open_above = !state_at(view, Direction::Up.from(pos)).redstone_conductor();
-    let steps = state.block().shape_update() == "TrapDoorBlock" || holds_wire(state);
+    let steps = state.block().shape_update() == "TrapDoorBlock" || holds_wire(view, beside, state);
     if open_above && steps && connects_to(state_at(view, Direction::Up.from(beside)), None) {
-        return match sturdy(state, towards.opposite()) {
+        return match sturdy(view, beside, state, towards.opposite()) {
             true => Side::Up,
             false => Side::Side,
         };
@@ -154,7 +154,7 @@ pub(crate) fn shape(
     next: BlockState,
 ) -> BlockState {
     match towards {
-        Direction::Down if holds_wire(next) => state,
+        Direction::Down if holds_wire(view, Direction::Down.from(pos), next) => state,
         Direction::Down => Block::AIR.default_state(),
         Direction::Up => connections(view, pos, state),
         _ => {
@@ -248,7 +248,8 @@ impl LoadedChunks {
 
     /// `neighborChanged`.
     pub(super) fn wire_changed(&mut self, pos: [i32; 3], state: BlockState) {
-        if holds_wire(state_at(self, Direction::Down.from(pos))) {
+        let below = Direction::Down.from(pos);
+        if holds_wire(self, below, state_at(self, below)) {
             self.update_wire(pos, state);
         } else {
             self.soaked.push((pos, state));

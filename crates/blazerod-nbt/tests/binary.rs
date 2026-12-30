@@ -531,3 +531,83 @@ fn named_documents_are_limited_to_512() {
     assert!(read_named(&named(512), u64::MAX).is_ok());
     assert_eq!(read_named(&named(513), u64::MAX), Err(Error::TooDeep));
 }
+
+/// What reading and holding a chunk costs in NBT: sections with their palettes, and chests.
+/// `cargo test --release -p blazerod-nbt --test binary chunk_nbt -- --ignored --nocapture`
+#[test]
+#[ignore = "a measurement"]
+fn chunk_nbt_cost() {
+    use std::hint::black_box;
+    use std::time::Instant;
+    let sections = (0..24).map(|y| {
+        let palette = (0..16).map(|i| {
+            Tag::Compound(compound([
+                ("Name", s(&format!("minecraft:block_{i}"))),
+                ("Properties", Tag::Compound(compound([("lit", s("false"))]))),
+            ]))
+        });
+        let states = compound([
+            ("palette", Tag::List(palette.collect())),
+            ("data", Tag::LongArray(vec![y; 256])),
+        ]);
+        Tag::Compound(compound([
+            ("Y", Tag::Byte(y as i8)),
+            ("block_states", Tag::Compound(states)),
+            ("BlockLight", Tag::ByteArray(vec![0; 2048])),
+        ]))
+    });
+    let chests = (0..40).map(|x| {
+        let items = (0..27).map(|slot| {
+            Tag::Compound(compound([
+                ("Slot", Tag::Byte(slot)),
+                ("id", s("minecraft:stone")),
+                ("count", Tag::Int(64)),
+            ]))
+        });
+        Tag::Compound(compound([
+            ("id", s("minecraft:chest")),
+            ("x", Tag::Int(x)),
+            ("Items", Tag::List(items.collect())),
+        ]))
+    });
+    let root = compound([
+        ("DataVersion", Tag::Int(1)),
+        ("sections", Tag::List(sections.collect())),
+        ("block_entities", Tag::List(chests.collect())),
+    ]);
+    let mut bytes = Vec::new();
+    write_named(&root, &mut bytes);
+    fn looked(tag: &Tag) -> usize {
+        match tag {
+            Tag::List(all) => all.iter().map(looked).sum(),
+            Tag::Compound(data) => data
+                .iter()
+                .map(|(key, value)| usize::from(data.get_java(key).is_some()) + looked(value))
+                .sum(),
+            _ => 0,
+        }
+    }
+    let (mut read, mut got, mut written) = (0.0, 0.0, 0.0);
+    for _ in 0..500 {
+        let start = Instant::now();
+        let (parsed, _) = read_named(&bytes, u64::MAX).unwrap();
+        read += start.elapsed().as_secs_f64();
+        let start = Instant::now();
+        black_box(looked(&Tag::Compound(parsed.clone())));
+        got += start.elapsed().as_secs_f64();
+        let start = Instant::now();
+        let mut out = Vec::new();
+        write_named(&parsed, &mut out);
+        black_box(out);
+        written += start.elapsed().as_secs_f64();
+    }
+    println!(
+        "{} bytes, size_of Compound {} Tag {}: read {:.1} us, copy and look up {:.1} us, write {:.1} us",
+        bytes.len(),
+        size_of::<Compound>(),
+        size_of::<Tag>(),
+        read * 2000.0,
+        got * 2000.0,
+        written * 2000.0,
+    );
+}

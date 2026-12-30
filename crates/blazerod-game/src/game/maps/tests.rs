@@ -5,11 +5,13 @@ use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{MapIcon, MapItemData, MapPatch};
 use blazerod_protocol::{Encode, List, VarInt};
+use blazerod_world::ChunkPos;
+use blazerod_world::flat::Layer;
 use blazerod_world::save::GameType;
 
 use super::*;
 use crate::game::Input;
-use crate::game::movement::tests::{arrive, game_seeing, packets, world};
+use crate::game::movement::tests::{advance_layers, arrive, game_seeing, packets, world};
 use crate::inventory::Slot;
 
 const VECTORS: &str = include_str!("vectors.txt");
@@ -98,7 +100,13 @@ fn an_empty_map_becomes_a_filled_one() {
         (Item::FILLED_MAP, Some(0))
     );
     let sound = i32::from(SoundEvent::UI_CARTOGRAPHY_TABLE_TAKE_RESULT.id());
-    let heard = packets(&mut game, id).iter().any(|p| {
+    let told = packets(&mut game, id);
+    // The client is told at once what is in its hand now.
+    assert!(
+        told.iter()
+            .any(|p| matches!(p, Clientbound::ContainerSetSlot(_)))
+    );
+    let heard = told.iter().any(|p| {
         matches!(p, Clientbound::Sound(s) if s.sound.registered() == Some(sound)
                 && (s.source.0, s.volume, s.pitch) == (PLAYERS_SOURCE, 1.0, 1.0)
                 && (s.x, s.z) == (1604, 2404))
@@ -107,6 +115,13 @@ fn an_empty_map_becomes_a_filled_one() {
     let map = &here(&game, 0).data;
     assert_eq!((map.center, map.scale, map.locked), ([256, 256], 0, false));
     assert!(map.tracking_position && !map.unlimited_tracking);
+    // The new map and its id are to be written before anything is drawn on it.
+    let saved: Vec<_> = game.take_maps().into_iter().map(|(id, _)| id).collect();
+    assert_eq!(saved, [None, Some(0)]);
+    // One use makes one map, whatever the player does next.
+    hold(&mut game, id, slot, Stack::plain(Item::MAP, 1));
+    game.input(id, Input::HeldSlot(slot as i16)).unwrap();
+    assert!(!game.maps.known.contains_key(&1));
 }
 
 /// Of a stack of two one is used up; the other hand works as the first; a creative player
@@ -238,10 +253,19 @@ fn those_who_hold_one_map_share_it() {
     let told: Vec<_> = (0..5).flat_map(|_| tick(&mut game, first)).collect();
     assert_eq!(told.last().unwrap().icons, to_second.icons);
 
-    // A carved pumpkin worn hides the marker from the others.
+    // A carved pumpkin worn hides the marker from the others, not from the one who wears it.
     hold(&mut game, second, 39, Stack::plain(Item::CARVED_PUMPKIN, 1));
+    packets(&mut game, second);
     let hidden: Vec<_> = (0..5).flat_map(|_| tick(&mut game, first)).collect();
     assert_eq!(icons(hidden.last().unwrap()).len(), 1);
+    assert_eq!(icons(sent(&mut game, second).last().unwrap()).len(), 2);
+    // Somebody to hide from: the icons are told again and again, though nobody moves.
+    let again: Vec<_> = (0..10).flat_map(|_| tick(&mut game, first)).collect();
+    assert_eq!(again.iter().filter(|data| data.icons.is_some()).count(), 2);
+    // The pumpkin taken off, the marker is back.
+    hold(&mut game, second, 39, Stack::plain(Item::STONE, 1));
+    let shown: Vec<_> = (0..5).flat_map(|_| tick(&mut game, first)).collect();
+    assert_eq!(icons(shown.last().unwrap()).len(), 2);
     // Who holds it no more has no marker on it, and is sent nothing.
     hold(&mut game, second, 39, Stack::plain(Item::STONE, 1));
     for _ in 0..10 {
@@ -271,6 +295,122 @@ fn the_marker_follows_its_player() {
         }
     }
     assert_eq!(times, [5, 10, 15]);
+    // Nobody to hide from: a player who stands still is told nothing.
+    for _ in 0..10 {
+        game.tick();
+    }
+    sent(&mut game, id);
+    for _ in 0..10 {
+        assert_eq!(tick(&mut game, id), []);
+    }
+    // Each stack of the map counts its own ticks, as in vanilla.
+    hold(&mut game, id, 20, map_of(0));
+    let mut times = Vec::new();
+    for at in 16..=30 {
+        game.players.get_mut(&id).unwrap().player.position[0] = f64::from(at);
+        let data = tick(&mut game, id);
+        if data.iter().any(|data| data.icons.is_some()) {
+            times.push(at);
+        }
+    }
+    assert!(times.len() > 3, "{times:?}");
+}
+
+/// A map which nobody carries any more keeps no holder, so no marker of who is gone.
+#[test]
+fn a_map_put_away_keeps_no_marker() {
+    let (mut game, first) = with_map();
+    game.tick();
+    let slot = selected(&game, first);
+    hold(&mut game, first, slot, Stack::plain(Item::STONE, 1));
+    game.tick();
+    let second = arrive(&mut game, GameType::Survival, 2);
+    hold(&mut game, second, 9, map_of(0));
+    packets(&mut game, second);
+    let [data] = &tick(&mut game, second)[..] else {
+        panic!("one packet");
+    };
+    assert_eq!(icons(data).len(), 1);
+}
+
+#[test]
+fn a_map_in_an_open_container_or_in_a_grid_is_not_carried() {
+    let (mut game, _) = with_map();
+    game.tick();
+    let second = arrive(&mut game, GameType::Survival, 2);
+    packets(&mut game, second);
+    let inventory = game
+        .players
+        .get_mut(&second)
+        .unwrap()
+        .player
+        .inventory_mut();
+    let mut held = vec![Slot::Empty; 27];
+    held[3] = Slot::Stack(map_of(0));
+    inventory.show_container(&mut held);
+    // The first slot of the 2 × 2 grid.
+    inventory.slots[SLOTS + 1] = Slot::Stack(map_of(0));
+    for _ in 0..10 {
+        game.tick();
+    }
+    assert_eq!(sent(&mut game, second), []);
+    assert_eq!(here(&game, 0).holders.len(), 1);
+}
+
+/// With `keepInventory` the dead keep their map for the twenty ticks of their body.
+#[test]
+fn a_dead_player_leaves_the_map_with_their_body() {
+    let (mut game, id) = with_map();
+    game.tick();
+    game.rules.keep_inventory = true;
+    game.players.get_mut(&id).unwrap().player.health = 0.0;
+    let steps = |game: &Game| here(game, 0).holders.get(&id).map(|holder| holder.step);
+    for _ in 0..40 {
+        game.tick();
+    }
+    assert_eq!(steps(&game), None);
+}
+
+/// What is drawn after the map was saved is saved again; another dimension and a map which
+/// tracks nothing draw no marker and, for the former, nothing at all.
+#[test]
+fn what_is_drawn_is_saved_and_the_data_of_the_map_is_heeded() {
+    let (mut game, id) = with_map();
+    game.tick();
+    game.take_maps();
+    assert!(game.take_maps().is_empty());
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.position[0] += 40.0;
+    let open = game.maps.known.get_mut(&0).unwrap();
+    let Known::Here(open) = open else {
+        panic!("not loaded");
+    };
+    open.data.colors.fill(0);
+    for _ in 0..16 {
+        game.tick();
+    }
+    assert!(game.take_maps().iter().any(|(map, _)| *map == Some(0)));
+
+    for (dimension, tracking) in [
+        ("minecraft:the_nether", true),
+        ("minecraft:overworld", false),
+    ] {
+        let (mut game, id) = with_map();
+        let Some(Known::Here(open)) = game.maps.known.get_mut(&0) else {
+            panic!("not loaded");
+        };
+        open.data.dimension = dimension.into();
+        open.data.tracking_position = tracking;
+        open.data.colors.fill(0);
+        packets(&mut game, id);
+        let told: Vec<_> = (0..6).flat_map(|_| tick(&mut game, id)).collect();
+        assert!(
+            told.iter()
+                .all(|data| data.icons.as_ref().is_none_or(|i| i.0.is_empty()))
+        );
+        let drawn = here(&game, 0).data.colors.iter().any(|&color| color != 0);
+        assert_eq!(drawn, !tracking, "{dimension}");
+    }
 }
 
 #[test]
@@ -295,6 +435,8 @@ fn a_map_comes_from_its_file_and_goes_back_there() {
     assert_eq!(other.take_map_requests(), Vec::<i32>::new());
     assert_eq!(sent(&mut other, id_there), []);
     other.map_read(0, Some(&saved[1].1));
+    // What was just read is not to be written back.
+    assert_eq!(other.take_maps(), []);
     let data = tick(&mut other, id_there);
     let patch = data[0].patch.as_ref().expect("no colors");
     assert_eq!(patch.colors[..], here(&game, 0).data.colors[..]);
@@ -423,21 +565,56 @@ fn flood(game: &mut Game) {
 #[test]
 #[ignore = "a measure"]
 fn what_maps_cost_a_tick() {
-    let measure = |what: &str, maps: i32, players: i32, sea: bool| {
-        let mut game = game_seeing(12);
+    let measure = |what: &str, maps: i32, players: i32, sea: bool, spread: bool| {
+        // Players far apart have their own chunks: fewer each, to hold them all.
+        let mut game = game_seeing(if spread { 9 } else { 12 });
         let ids: Vec<i32> = (0..players)
             .map(|n| arrive(&mut game, GameType::Survival, n as u128 + 1))
             .collect();
-        crate::game::movement::tests::advance(&mut game, &[]);
-        if sea {
-            flood(&mut game);
+        // Or side by side, or each half a kilometre from the next.
+        let place = move |n: i32| {
+            let [step, first] = if spread { [512, -2304] } else { [8, -40] };
+            [n % 10, n / 10].map(|at| f64::from(at * step + first))
+        };
+        if spread {
+            for (n, &id) in ids.iter().enumerate() {
+                let [x, z] = place(n as i32);
+                let position = &mut game.players.get_mut(&id).unwrap().player.position;
+                (position[0], position[2]) = (x, z);
+                // As the server does after a movement.
+                game.update_view(ids[n]);
+            }
+            // The same sea as `flood` pours, as layers.
+            let layer = |height, block| Layer { height, block };
+            for _ in 0..40 {
+                let water = sea.then(|| layer(123, Block::WATER));
+                let layers = std::iter::once(layer(4, Block::STONE)).chain(water);
+                advance_layers(&mut game, layers.collect());
+                for &id in &ids {
+                    game.take_out(id);
+                }
+            }
+            for n in 0..players {
+                let [x, z] = place(n).map(|at| (at as i32) >> 4);
+                for [dx, dz] in [[-8, 0], [6, 6], [0, 8]] {
+                    let pos = ChunkPos {
+                        x: x + dx,
+                        z: z + dz,
+                    };
+                    assert!(game.chunks.get(pos).is_some(), "{pos:?}");
+                }
+            }
+        } else {
+            crate::game::movement::tests::advance(&mut game, &[]);
+            if sea {
+                flood(&mut game);
+            }
         }
         for (n, &id) in ids.iter().enumerate() {
             let n = n as i32;
-            // Spread over a square of 80 blocks.
+            let [x, z] = place(n);
             let position = &mut game.players.get_mut(&id).unwrap().player.position;
-            position[0] = f64::from(n % 10 * 8 - 40);
-            position[2] = f64::from(n / 10 * 8 - 40);
+            (position[0], position[2]) = (x, z);
             let slot = selected(&game, id);
             if n < maps {
                 hold(&mut game, id, slot, Stack::plain(Item::MAP, 1));
@@ -482,7 +659,9 @@ fn what_maps_cost_a_tick() {
             times[200], times[396]
         );
     };
-    measure("land", 100, 100, false);
-    measure("sea", 100, 100, true);
-    measure("sea", 1, 50, true);
+    measure("land", 100, 100, false, false);
+    measure("sea", 100, 100, true, false);
+    measure("sea", 1, 50, true, false);
+    measure("land, far apart", 100, 100, false, true);
+    measure("sea, far apart", 100, 100, true, true);
 }

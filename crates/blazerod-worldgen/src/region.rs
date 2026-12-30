@@ -52,6 +52,8 @@ pub struct ProtoChunk {
     pub loot: BTreeMap<[i32; 3], Loot>,
     /// What the spawners among them spawn.
     pub spawners: BTreeMap<[i32; 3], &'static str>,
+    /// What templates gave the block entities among them to hold, as NBT.
+    pub block_data: BTreeMap<[i32; 3], &'static [u8]>,
     /// The minecarts with a chest which structures put in it, with their loot.
     pub minecarts: Vec<([i32; 3], Loot)>,
     /// Those of `block_entities` written since the chunk was made or read back: what its
@@ -88,6 +90,7 @@ impl ProtoChunk {
             bees: BTreeMap::new(),
             loot: BTreeMap::new(),
             spawners: BTreeMap::new(),
+            block_data: BTreeMap::new(),
             minecarts: Vec::new(),
             new_block_entities: BTreeSet::new(),
         }
@@ -279,6 +282,7 @@ impl<'a> Region<'a> {
             proto.bees.remove(&pos);
             proto.loot.remove(&pos);
             proto.spawners.remove(&pos);
+            proto.block_data.remove(&pos);
         }
         if state.block_entity() {
             proto.block_entities.insert(pos);
@@ -313,6 +317,13 @@ impl<'a> Region<'a> {
     pub(crate) fn set_loot(&mut self, pos: [i32; 3], loot: Loot) {
         if let Some(index) = self.index(pos[0], pos[2]) {
             self.chunks[index].loot.insert(pos, loot);
+        }
+    }
+
+    /// What the block entity just set holds.
+    pub fn set_block_data(&mut self, pos: [i32; 3], data: &'static [u8]) {
+        if let Some(index) = self.index(pos[0], pos[2]) {
+            self.chunks[index].block_data.insert(pos, data);
         }
     }
 
