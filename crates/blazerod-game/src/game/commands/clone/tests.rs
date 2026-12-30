@@ -301,3 +301,56 @@ fn a_player_needs_level_2() {
     game.tick();
     assert_eq!(name(&game, [5, Y, 2]), "minecraft:stone");
 }
+
+#[test]
+fn what_may_hang_is_written_last_and_emptied_first() {
+    let mut game = flat();
+    lines(
+        &mut game,
+        &["setblock 2 -59 2 stone", "setblock 2 -60 2 torch strict"],
+    );
+    filled_chest(&mut game, [3, Y, 2]);
+    lines(&mut game, &["setblock 3 -59 2 stone"]);
+    let from = Area::between([2, Y, 2], [3, Y + 1, 2]);
+    let how = Copying {
+        masked: false,
+        mode: Mode::Move,
+        strict: false,
+    };
+    let (copied, taken) = game.read_copy(from, how, None, |pos| pos);
+    let written: Vec<_> = copied.iter().map(|block| block.pos).collect();
+    // The full blocks, the chest, the torch.
+    assert_eq!(
+        written,
+        [[2, Y + 1, 2], [3, Y + 1, 2], [3, Y, 2], [2, Y, 2]]
+    );
+    assert_eq!(taken[0], [2, Y, 2]);
+    assert_eq!(taken.len(), 4);
+}
+
+#[test]
+fn the_other_operators_are_told() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    game.set_command_rules(CommandRules {
+        operators: [(1, 2)].into_iter().collect(),
+        ..CommandRules::default()
+    });
+    lines(&mut game, &["setblock 2 -60 2 stone"]);
+    game.tick();
+    game.take_out(id);
+    run(&mut game, "clone 2 -60 2 2 -60 2 5 -60 2");
+    game.tick();
+    let sent = game.take_out(id);
+    let told = sent.iter().any(|out| {
+        let crate::game::Out::Packet(bytes) = out else {
+            return false;
+        };
+        let packet = blazerod_protocol::play::Clientbound::decode(bytes);
+        let Ok(blazerod_protocol::play::Clientbound::SystemChat(chat)) = packet else {
+            return false;
+        };
+        let text = chat.content.0;
+        text.windows(15).any(|at| at == b"chat.type.admin")
+    });
+    assert!(told);
+}

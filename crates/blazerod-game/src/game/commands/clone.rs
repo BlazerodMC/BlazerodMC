@@ -244,15 +244,10 @@ impl Game {
         }
     }
 
-    /// `hasChunksAt`: the box reaches into the height of the world and all its chunks are
-    /// there. It stops at the first which is not: a huge box costs no more than what is loaded.
+    /// `hasChunksAt`, of a box with a corner in the world. It stops at the first chunk which
+    /// is not there: a huge box costs no more than what is loaded.
     fn all_loaded(&self, area: Area) -> bool {
-        area.chunks().all(|at| {
-            let inside = [at.x << 4, 0, at.z << 4];
-            self.chunks.heights(inside).is_some_and(|heights| {
-                area.high[1] >= *heights.start() && area.low[1] <= *heights.end()
-            })
-        })
+        area.chunks().all(|at| self.chunks.get(at).is_some())
     }
 
     /// What the filter lets through of `from`, in the order to write it: the full blocks, those
