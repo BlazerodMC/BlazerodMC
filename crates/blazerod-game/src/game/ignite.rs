@@ -6,8 +6,8 @@ use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_worldgen::random::RandomSource;
 
-use super::Game;
 use super::place::{BLOCKS_SOURCE, Click};
+use super::{Game, SHIFT};
 use crate::block::{self, Direction};
 use crate::collision::BlockView;
 use crate::world_change::UPDATE_ALL;
@@ -41,13 +41,22 @@ impl Game {
         let Some(clicked) = self.chunks.block_state(x, y, z) else {
             return false;
         };
+        // Sneaking leaves out what the block does, and the lighting of TNT is the block's.
+        let sneaking = self
+            .players
+            .get(&id)
+            .is_some_and(|playing| playing.body.data.flag(SHIFT));
+        let primes = clicked.block() == Block::TNT && !self.chunks.tnt_inert && !sneaking;
+        // Before the sound of the fire charge: both draw.
+        if primes {
+            self.prime_tnt([x, y, z]);
+        }
         // The fire charge sounds before it sets the block, the flint after: both draw.
         let charge = (item == Item::FIRE_CHARGE).then(|| {
             let random = &mut self.loot.level;
             (random.next_float() - random.next_float()) * 0.2 + 1.0
         });
-        let at = if clicked.block() == Block::TNT && !self.chunks.tnt_inert {
-            self.prime_tnt([x, y, z]);
+        let at = if primes {
             let air = Block::AIR.default_state();
             self.chunks.change_block([x, y, z], air, UPDATE_ALL);
             [x, y, z]

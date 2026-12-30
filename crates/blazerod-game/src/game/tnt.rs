@@ -1,6 +1,6 @@
 //! TNT which is lit: from its block to the entity (`TntBlock.prime`).
 
-use std::f64::consts::TAU;
+use std::f32::consts::TAU;
 
 use blazerod_data::Block;
 use blazerod_protocol::play::entity::EntityValue;
@@ -27,13 +27,13 @@ pub(super) fn data(tnt: &Tnt) -> Vec<(u8, EntityValue<'static>)> {
 impl Game {
     /// The entity of the TNT lit in the cell `pos`, thrown up a little to a side drawn.
     pub(super) fn prime_tnt(&mut self, pos: [i32; 3]) {
-        let turn = self.loot.level.next_double() * TAU;
+        // A `float` in vanilla, as the height below.
+        let turn = self.loot.level.next_double() * f64::from(TAU);
         let [x, y, z] = pos.map(f64::from);
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
         let at = [x + 0.5, y, z + 0.5];
         let mut tnt = Tnt::new(self.last_entity_id, uuid, at);
-        // The height is a `float` in vanilla.
         tnt.velocity = [-turn.sin() * 0.02, f64::from(0.2_f32), -turn.cos() * 0.02];
         self.add_entity(tnt);
         if let Some(sound) = super::eating::sound_id("minecraft:entity.tnt.primed") {

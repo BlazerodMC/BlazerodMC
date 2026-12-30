@@ -5,11 +5,12 @@ use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_world::save::GameType;
+use blazerod_worldgen::random::LegacyRandom;
 
 use crate::crafting;
-use crate::game::Game;
 use crate::game::movement::tests::{packets, world};
 use crate::game::place::Click;
+use crate::game::{Game, SHIFT};
 use crate::inventory::Slot;
 use crate::tnt::Tnt;
 use crate::world_change::UPDATE_ALL;
@@ -117,6 +118,9 @@ fn it_hops_as_it_is_lit_and_comes_down() {
     let [x, up, z] = one.velocity;
     assert_eq!(up, f64::from(0.2_f32));
     assert!((x.hypot(z) - 0.02).abs() < 1.0e-12, "{x} {z}");
+    game.prime_tnt([4, Y, 0]);
+    let sides: Vec<_> = lit(&game).iter().map(|one| one.velocity[0]).collect();
+    assert!(sides[0] != sides[1], "a side drawn for each: {sides:?}");
     run(&mut game, 1);
     let speed = (f64::from(0.2_f32) - 0.04) * 0.98;
     let [_, vertical, _] = lit(&game)[0].velocity;
@@ -153,6 +157,66 @@ fn with_the_rule_off_nothing_lights_it() {
     assert_eq!(block(&game, [2, Y + 1, 0]), Block::FIRE);
     run(&mut game, 2);
     assert!(lit(&game).is_empty());
+}
+
+#[test]
+fn fire_eats_it_without_lighting_it_with_the_rule_off() {
+    let mut game = flat();
+    game.run_console("gamerule tnt_explodes false", true);
+    game.set_fire_spread_radius(-1);
+    set(&mut game, [2, Y, 0], Block::TNT.default_state());
+    let heights = game.chunks.heights([2, Y + 1, 0]).expect("loaded");
+    let fire = Block::FIRE.default_state();
+    let random = &mut game.loot.level;
+    let at = [2, Y + 1, 0];
+    crate::block::place_fire(&mut game.chunks, heights, at, fire, UPDATE_ALL, random);
+    for _ in 0..3000 {
+        game.tick();
+        assert!(lit(&game).is_empty());
+        if block(&game, [2, Y, 0]) != Block::TNT {
+            break;
+        }
+    }
+    assert_ne!(block(&game, [2, Y, 0]), Block::TNT, "eaten");
+    run(&mut game, 1);
+    assert!(lit(&game).is_empty());
+}
+
+#[test]
+fn a_sneaking_player_puts_a_fire_on_it() {
+    for item in [Item::FLINT_AND_STEEL, Item::FIRE_CHARGE] {
+        let (mut game, id) = world(GameType::Survival, &[]);
+        set(&mut game, [2, Y, 0], Block::TNT.default_state());
+        let playing = game.players.get_mut(&id).expect("in");
+        playing.body.data.set_flag(SHIFT, true);
+        click(&mut game, id, item, [2, Y, 0]);
+        assert_eq!(block(&game, [2, Y, 0]), Block::TNT);
+        assert_eq!(block(&game, [2, Y + 1, 0]), Block::FIRE);
+        assert!(lit(&game).is_empty());
+    }
+}
+
+/// Vanilla draws the side before the pitch of the sound, with the charge as with the flint.
+#[test]
+fn a_fire_charge_throws_it_to_the_side_the_flint_would() {
+    let thrown = |item| {
+        let (mut game, id) = world(GameType::Survival, &[]);
+        game.loot.level = LegacyRandom::new(7);
+        set(&mut game, [2, Y, 0], Block::TNT.default_state());
+        click(&mut game, id, item, [2, Y, 0]);
+        lit(&game)[0].velocity
+    };
+    assert_eq!(thrown(Item::FIRE_CHARGE), thrown(Item::FLINT_AND_STEEL));
+}
+
+#[test]
+fn it_is_heard_as_it_is_lit() {
+    let (mut game, id) = world(GameType::Spectator, &[]);
+    packets(&mut game, id);
+    game.prime_tnt([0, Y, 0]);
+    let sent = packets(&mut game, id);
+    let heard = |packet: &&Clientbound<'static>| matches!(packet, Clientbound::Sound(_));
+    assert_eq!(sent.iter().filter(heard).count(), 1);
 }
 
 /// The entity data of each packet which gives some.
@@ -221,4 +285,7 @@ fn a_file_is_read_with_care() {
     assert!(read.position[0] < 1.0e8, "{:?}", read.position);
     assert!(load(&tag("minecraft:tnt", [f64::NAN, 2.0, 3.0])).is_none());
     assert!(load(&tag("minecraft:pig", [0.0; 3])).is_none());
+    let mut long = tag("minecraft:tnt", [0.0; 3]);
+    long.insert("fuse", Tag::Int(100_000));
+    assert_eq!(load(&long).expect("read").fuse, -31072);
 }

@@ -46,7 +46,9 @@ impl Tnt {
         tnt.velocity = motion(data.get("Motion"));
         let state = data.get("block_state").and_then(state_of);
         tnt.state = state.unwrap_or(Block::TNT.default_state());
-        tnt.fuse = data.get("fuse").and_then(Tag::as_int).unwrap_or(FUSE);
+        // Read as a short: what is larger wraps.
+        let fuse = data.get("fuse").and_then(Tag::as_int);
+        tnt.fuse = fuse.map_or(FUSE, |fuse| i32::from(fuse as i16));
         tnt.saved = Some(Box::new(data.clone()));
         Some(tnt)
     }
