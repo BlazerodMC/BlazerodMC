@@ -2,6 +2,7 @@
 //! index of sections, column of chunk by column. A kind is its behaviour: its tick, what players
 //! are told of it and its entry in the entity files.
 
+use census::Census;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::marker::PhantomData;
 
@@ -20,6 +21,7 @@ use crate::mob::Mob;
 use crate::thrown::Thrown;
 
 mod by_block;
+pub(crate) mod census;
 use by_block::{ByBlock, Place};
 
 /// One entity of any kind. An enum rather than a trait object: the kinds are known when
@@ -327,6 +329,8 @@ pub(crate) struct Entry {
     since: Option<u64>,
     /// Out of the index: only its place in the list is left, until [`Store::compact`].
     gone: bool,
+    /// Where the census counts it.
+    counted: census::Counted,
 }
 
 /// Those of one [`Key`] in a section.
@@ -366,6 +370,7 @@ pub(crate) struct Store {
     columns: HashMap<[i32; 2], Column>,
     blocks: ByBlock,
     counts: [usize; KINDS],
+    census: Census,
     /// Orders the arrivals in sections and in the ticking list.
     clock: u64,
     /// Indices being worked on, kept to spare the allocation.
@@ -524,7 +529,9 @@ impl Store {
             arrival: 0,
             since: None,
             gone: false,
+            counted: None,
         });
+        self.census.follow(&mut self.entries[at]);
         self.enter(at, &ticking);
         self.add_block(at);
         at
@@ -592,6 +599,22 @@ impl Store {
             self.entries[at].section = to;
             self.enter(at, ticking);
         }
+        self.census.follow(&mut self.entries[at]);
+    }
+
+    /// The counts of the creatures against the caps of natural spawning.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "natural spawning reads it, next in #902")
+    )]
+    pub(crate) fn census(&self) -> &Census {
+        &self.census
+    }
+
+    /// Whether the kept counts are those of a count made anew.
+    #[cfg(any(test, debug_assertions))]
+    pub(crate) fn census_is_exact(&self) -> bool {
+        self.census.same(&Census::anew(self.entries.iter()))
     }
 
     /// The chunks which now tick put their entities in the ticking list, section by section,
@@ -694,6 +717,7 @@ impl Store {
             let entry = &mut self.entries[at];
             entry.entity.remove();
             (entry.gone, entry.since) = (true, None);
+            self.census.follow(entry);
             self.gone += 1;
             self.counts[entry.entity.kind()] -= 1;
             self.uuids.remove(&entry.entity.uuid());

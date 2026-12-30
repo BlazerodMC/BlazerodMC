@@ -69,6 +69,8 @@ pub struct Mob {
     pub age_locked: bool,
     pub left_handed: bool,
     pub no_ai: bool,
+    /// `PersistenceRequired`: it never goes by distance, and counts against no cap.
+    pub persistent: bool,
     pub no_gravity: bool,
     /// Ranks in the registries of the species.
     pub variant: u16,
@@ -225,6 +227,7 @@ impl Mob {
             age_locked: false,
             left_handed: false,
             no_ai: false,
+            persistent: false,
             no_gravity: false,
             variant: looks.map_or(0, |looks| rank(looks.looks.0, looks.defaults[0])),
             sound: looks.map_or(0, |looks| rank(looks.voices.0, looks.defaults[1])),

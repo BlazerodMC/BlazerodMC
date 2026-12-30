@@ -1,6 +1,5 @@
 //! `Mob.checkDespawn`: a creature leaves the world far from the players, or in peaceful.
 
-use blazerod_nbt::Tag;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Mob;
@@ -16,8 +15,8 @@ const ONE_IN: i32 = 800;
 impl Mob {
     /// Whether something keeps it, however far the players are (`PersistenceRequired`).
     /// Nothing rides and nothing is leashed yet, which would keep it too.
-    pub(super) fn persistent(&self) -> bool {
-        matches!(self.data.get("PersistenceRequired"), Some(Tag::Byte(kept)) if *kept != 0)
+    pub(crate) fn persistent(&self) -> bool {
+        self.persistent
     }
 
     /// Before the tick of the creature: whether it is gone. `players` are those in the world

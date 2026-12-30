@@ -1,5 +1,3 @@
-use blazerod_nbt::Tag;
-
 use super::*;
 use crate::mob::{COW, Category, Species};
 
@@ -43,7 +41,7 @@ fn beyond_the_distance_of_its_kind_a_creature_is_gone_at_once() {
 #[test]
 fn what_is_persistent_stays() {
     let mut kept = at(&WILD);
-    kept.data.insert("PersistenceRequired", Tag::Byte(1));
+    kept.persistent = true;
     kept.idle = 100_000;
     for _ in 0..10_000 {
         assert!(!kept.check_despawn(&[player(500.0)]));
