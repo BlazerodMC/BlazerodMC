@@ -4,6 +4,7 @@ use blazerod_data::{Block, BlockState, properties};
 
 use super::*;
 use crate::collision::Collider;
+use crate::experience_orb::Follower;
 use crate::mob::COW;
 use crate::mob::goals::Goal;
 

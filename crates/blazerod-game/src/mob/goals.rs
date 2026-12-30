@@ -196,7 +196,7 @@ impl Mob {
             .find(|player| player.id == id && player.alive)
     }
 
-    fn goes_on<V: BlockView>(&self, goal: Goal, seen: &Seen<V>) -> bool {
+    pub(super) fn goes_on<V: BlockView>(&self, goal: Goal, seen: &Seen<V>) -> bool {
         match goal {
             Goal::Float => self.swims(seen.fluids),
             Goal::LookAtPlayer(distance) => self.looked_at(seen).is_some_and(|player| {
