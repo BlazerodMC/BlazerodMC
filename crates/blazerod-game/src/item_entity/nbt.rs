@@ -64,6 +64,12 @@ pub(crate) fn words(id: u128) -> Tag {
 }
 
 impl ItemEntity {
+    /// Puts the list of `Tags` in what will be saved.
+    pub(crate) fn set_tags(&mut self, tags: Tag) {
+        let saved = self.saved.get_or_insert_with(|| Box::new(fresh()));
+        saved.insert("Tags", tags);
+    }
+
     /// The entry of the entity list of its chunk.
     pub(crate) fn save(&self) -> Compound {
         let mut data = match &self.saved {

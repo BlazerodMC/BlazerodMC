@@ -1,8 +1,10 @@
+use blazerod_nbt::Tag;
 use blazerod_text::english_message;
 use blazerod_world::save::GameType;
 
-use crate::game::movement::tests::world;
-use crate::game::{Game, Input};
+use crate::game::commands::CommandRules;
+use crate::game::movement::tests::{arrive, world};
+use crate::game::{Game, Input, Out};
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
     game.run_console(line, true).lines
@@ -92,6 +94,68 @@ fn an_entity_holds_no_more_than_1024_tags() {
         super::strings(game.players[&id].player.tags()).count(),
         1024
     );
+}
+
+#[test]
+fn an_item_is_tagged_and_saved_with_what_a_new_one_holds() {
+    let (mut game, _) = with_cows();
+    run(&mut game, "summon item 1 -60 1 {Item:{id:'stone',count:1}}");
+    let added = "commands.tag.add.success.single";
+    check(
+        &mut game,
+        "tag @e[type=item] add loot",
+        added,
+        &["loot", "Stone"],
+    );
+    let found = "commands.tag.list.single.success";
+    let line = "tag @e[tag=loot] list";
+    check(&mut game, line, found, &["Stone", "1", "loot"]);
+    let item = game.items().iter().next().expect("the item");
+    let mut bare = item.clone();
+    let saved = item.save();
+    assert!(matches!(saved.get("Tags"), Some(Tag::List(list)) if list.len() == 1));
+    bare.set_tags(Tag::List(Vec::new()));
+    assert_eq!(bare.save().len(), saved.len());
+}
+
+#[test]
+fn a_player_keeps_their_tags_when_they_respawn() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    run(&mut game, "tag p1 add red");
+    run(&mut game, "kill p1");
+    game.tick();
+    game.input(id, Input::ClientCommand(0)).unwrap();
+    game.tick();
+    assert!(game.players[&id].player.health > 0.0);
+    let line = "tag p1 list";
+    let found = "commands.tag.list.single.success";
+    check(&mut game, line, found, &["p1", "1", "red"]);
+}
+
+/// Another operator is told of what is added, not of what is listed.
+#[test]
+fn the_other_operators_are_told_of_changes_only() {
+    let (mut game, id) = with_cows();
+    let other = arrive(&mut game, GameType::Survival, 2);
+    game.set_command_rules(CommandRules {
+        operators: [(1, 2), (2, 2)].into_iter().collect(),
+        ..Default::default()
+    });
+    game.tick();
+    let mut told = |line: &str| {
+        game.take_out(other);
+        game.input(id, Input::ChatCommand(line.to_owned())).unwrap();
+        game.tick();
+        let outs = game.take_out(other);
+        outs.iter()
+            .filter(
+                |out| matches!(out, Out::Packet(b) if b.windows(12).any(|w| w == b"commands.tag")),
+            )
+            .count()
+    };
+    assert_eq!(told("tag @e[type=cow] add herd"), 1);
+    assert_eq!(told("tag @e[type=cow] remove herd"), 1);
+    assert_eq!(told("tag @e[type=cow] list"), 0);
 }
 
 #[test]

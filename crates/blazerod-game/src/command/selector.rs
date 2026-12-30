@@ -95,7 +95,7 @@ impl Taken {
     }
 }
 
-const OPTIONS: [&str; 15] = [
+const OPTIONS: [&str; 16] = [
     "name",
     "distance",
     "level",
@@ -111,6 +111,7 @@ const OPTIONS: [&str; 15] = [
     "sort",
     "gamemode",
     "type",
+    "tag",
 ];
 const SELECTORS: [&str; 6] = ["@p", "@a", "@r", "@s", "@e", "@n"];
 const SORTS: [(&str, Order); 4] = [

@@ -84,7 +84,7 @@ Type `stop` to save and stop.
 | For | Commands |
 |---|---|
 | Players | `/help`, `/list`, `/me`, `/msg`, `/random` |
-| Operators | `/attribute`, `/clear`, `/clone`, `/damage`, `/effect`, `/enchant`, `/experience`, `/xp`, `/fill`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/locate biome`, `/particle`, `/playsound`, `/rotate`, `/say`, `/setblock`, `/setworldspawn`, `/spawnpoint`, `/stopsound`, `/summon`, `/teleport`, `/tellraw`, `/time`, `/title`, `/tp`, `/weather`, `/worldborder` |
+| Operators | `/attribute`, `/tag`, `/clear`, `/clone`, `/damage`, `/effect`, `/enchant`, `/experience`, `/xp`, `/fill`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/locate biome`, `/particle`, `/playsound`, `/rotate`, `/say`, `/setblock`, `/setworldspawn`, `/spawnpoint`, `/stopsound`, `/summon`, `/teleport`, `/tellraw`, `/time`, `/title`, `/tp`, `/weather`, `/worldborder` |
 | Administration | `/op`, `/deop`, `/whitelist`, `/kick`, `/ban`, `/ban-ip`, `/pardon`, `/pardon-ip`, `/banlist`, `/save-all`, `/save-off`, `/save-on`, `/difficulty`, `/defaultgamemode`, `/setidletimeout`, `/seed`, `/stop` |
 
 In the console, name the player: `gamemode creative <name>`.
