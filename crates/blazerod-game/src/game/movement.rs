@@ -30,6 +30,8 @@ use super::damage::Landing;
 use super::effects::jump_boost;
 use super::posture::{Size, Touched, size};
 use super::{Game, Input, InvalidMovement, Playing, wrap_degrees};
+use crate::block::Direction;
+use crate::collision::Parts;
 use crate::collision::{BlockView, Bounds, Collider, Mover, bounded};
 use crate::entity_data::{SHIFT, SPRINT, SWIMMING};
 use crate::inventory::BUILD_BUDGET;
@@ -293,6 +295,8 @@ pub(super) struct View<'a> {
     chunks: &'a LoadedChunks,
     last: Cell<Option<(ChunkPos, &'a LoadedChunk)>>,
     border: Option<[f64; 4]>,
+    /// The way of the piston which is moving an entity through this view (`NOCLIP`).
+    noclip: Option<Direction>,
 }
 
 impl<'a> View<'a> {
@@ -301,7 +305,14 @@ impl<'a> View<'a> {
             chunks,
             last: Cell::new(None),
             border: None,
+            noclip: None,
         }
+    }
+
+    /// The same, for what a piston which moves `towards` is moving.
+    pub(super) fn noclip(mut self, towards: Direction) -> Self {
+        self.noclip = Some(towards);
+        self
     }
 
     /// The same, for what flies and stops at the world border.
@@ -343,6 +354,15 @@ impl BlockView for View<'_> {
 
     fn border(&self) -> Option<[f64; 4]> {
         self.border
+    }
+
+    fn moves_blocks(&self) -> bool {
+        self.chunks.any_moving()
+    }
+
+    fn moving_shapes(&self, pos: [i32; 3]) -> Parts {
+        let moving = self.chunks.moving(pos);
+        moving.map_or([None; 2], |moving| moving.shapes(self.noclip))
     }
 }
 

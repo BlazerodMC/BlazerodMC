@@ -53,7 +53,9 @@ impl Game {
         let Some(stack) = playing.held(offhand) else {
             return;
         };
-        if playing.cooling_down(&stack) || !item_tagged(stack.kind.item, food) {
+        if playing.cooling_down(&stack)
+            || !food.is_some_and(|food| item_tagged(stack.kind.item, food))
+        {
             return;
         }
         let (by, keeps) = (playing.uuid, playing.player.abilities.instabuild);

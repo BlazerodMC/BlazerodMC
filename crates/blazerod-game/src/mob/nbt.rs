@@ -81,6 +81,7 @@ impl Mob {
         );
         put("fall_distance", Tag::Double(self.fall_distance));
         put("OnGround", Tag::Byte(self.on_ground.into()));
+        put("PersistenceRequired", Tag::Byte(self.persistent.into()));
         put("UUID", words(self.uuid));
         put("Health", Tag::Float(self.health));
         let held = |n: i32| i16::try_from(n).unwrap_or(if n < 0 { i16::MIN } else { i16::MAX });
@@ -99,6 +100,9 @@ impl Mob {
             }
         }
         put("LeftHanded", Tag::Byte(self.left_handed.into()));
+        if self.species.young_flag {
+            put("IsBaby", Tag::Byte(self.baby().into()));
+        }
         let looks = self.species.variants.iter().flat_map(|variants| {
             [
                 ("variant", variants.looks.0, self.variant),
@@ -150,6 +154,7 @@ impl Mob {
         }
         let number = |key| data.get(key).and_then(Tag::as_double);
         let flag = |key| data.get(key).and_then(Tag::as_int).unwrap_or(0) != 0;
+        mob.persistent = flag("PersistenceRequired");
         // As vanilla: the modifiers of the effects are those which the attributes hold.
         mob.effects = Effects::read(data.get("active_effects"));
         // `setHealth`: within the maximum which the entry's own attributes make, which is also
@@ -178,6 +183,9 @@ impl Mob {
             mob.love_cause = uuid(data.get("LoveCause"));
             mob.set_age(data.get("Age").and_then(Tag::as_int).unwrap_or(0));
         }
+        if species.young_flag && flag("IsBaby") {
+            mob.set_age(-1);
+        }
         mob.refit();
         // An entry unknown to the registry leaves the default, and is written back as it is.
         let rank = |key, registry| data.get(key).and_then(|tag| known(registry, tag));
@@ -200,6 +208,54 @@ impl Mob {
     /// Puts `value` in what the file of the creature keeps.
     pub(crate) fn set_tag(&mut self, key: &str, value: Tag) {
         self.data.insert(key, value);
+    }
+
+    /// The entry of the attribute `name` among those the file keeps, made with `base` if it is
+    /// not there, then changed by `change`.
+    fn attribute_entry(&mut self, name: &str, base: f64, change: impl FnOnce(&mut Compound)) {
+        let mut list = match self.data.get("attributes") {
+            Some(Tag::List(list)) => list.clone(),
+            _ => Vec::new(),
+        };
+        let wanted = Tag::String(name.into());
+        let has = |tag: &Tag| matches!(tag, Tag::Compound(e) if e.get("id") == Some(&wanted));
+        let at = list.iter().position(has).unwrap_or_else(|| {
+            list.push(Tag::Compound(attribute(name, base)));
+            list.len() - 1
+        });
+        if let Tag::Compound(entry) = &mut list[at] {
+            change(entry);
+        }
+        self.data.insert("attributes", Tag::List(list));
+    }
+
+    /// `setBaseValue`.
+    pub(crate) fn set_base(&mut self, name: &str, base: f64) {
+        self.attribute_entry(name, base, |entry| {
+            entry.insert("base", Tag::Double(base));
+        });
+    }
+
+    /// `addPermanentModifier`, one which the attribute does not have yet.
+    pub(crate) fn add_modifier(
+        &mut self,
+        (name, base): (&str, f64),
+        id: &str,
+        amount: f64,
+        operation: &str,
+    ) {
+        let mut modifier = Compound::new();
+        modifier.insert("id", Tag::String(id.into()));
+        modifier.insert("amount", Tag::Double(amount));
+        modifier.insert("operation", Tag::String(operation.into()));
+        self.attribute_entry(name, base, |entry| {
+            let mut modifiers = match entry.get("modifiers") {
+                Some(Tag::List(modifiers)) => modifiers.clone(),
+                _ => Vec::new(),
+            };
+            modifiers.push(Tag::Compound(modifier));
+            entry.insert("modifiers", Tag::List(modifiers));
+        });
     }
 
     /// The list of `Tags`.

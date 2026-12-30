@@ -6,7 +6,7 @@ use blazerod_worldgen::mth;
 use blazerod_worldgen::random::RandomSource;
 
 use super::goals::Seen;
-use super::{Mob, path};
+use super::{Category, Mob, path};
 use crate::block::{is_water_at, light_now};
 use crate::body::{cell, state_at};
 use crate::collision::{BlockView, Bounds, Collider, Mover};
@@ -109,13 +109,16 @@ impl Mob {
             if kind != path::Kind::Rail && kind.malus() != 0.0 {
                 continue;
             }
-            // `Animal.getWalkTargetValue`: grass, then light.
+            // `getWalkTargetValue`: an animal likes grass, then light; a monster the dark.
             let [x, y, z] = at;
-            let worth = if state_at(seen.world, [x, y - 1, z]).block() == Block::GRASS_BLOCK {
+            let light = f32::from(light_now(seen.world, at, self.darken)) / 15.0;
+            let light = light / (4.0 - 3.0 * light) - 0.5;
+            let worth = if self.species.category == Category::Monster {
+                -light
+            } else if state_at(seen.world, [x, y - 1, z]).block() == Block::GRASS_BLOCK {
                 10.0
             } else {
-                let light = f32::from(light_now(seen.world, at, self.darken)) / 15.0;
-                light / (4.0 - 3.0 * light) - 0.5
+                light
             };
             if worth > most {
                 most = worth;

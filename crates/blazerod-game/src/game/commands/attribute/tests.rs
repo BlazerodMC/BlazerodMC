@@ -517,3 +517,52 @@ fn what_is_read_so_large_or_grows_past_four_blocks_stays_where_it_is() {
         );
     }
 }
+
+#[test]
+fn a_baby_zombie_is_its_own_size_times_the_scale() {
+    let (mut game, _) = world(GameType::Creative, &[]);
+    let scaled = "attributes:[{id:\"minecraft:scale\",base:2.0d}]";
+    run(&mut game, "summon zombie 3 -60 3 {IsBaby:1b}");
+    run(
+        &mut game,
+        &format!("summon zombie 9 -60 9 {{IsBaby:1b,{scaled}}}"),
+    );
+    let mut sizes: Vec<([f64; 2], f64)> = game
+        .mobs()
+        .iter()
+        .map(|mob| {
+            let bounds = mob.bounds();
+            let size = [0, 1].map(|a| bounds.max[a] - bounds.min[a]);
+            (size, mob.eye_height())
+        })
+        .collect();
+    sizes.sort_by(|a, b| a.0[1].total_cmp(&b.0[1]));
+    let [(small, eyes), (large, high)] = sizes[..] else {
+        panic!("{sizes:?}");
+    };
+    assert!(
+        (large[0] - 2.0 * small[0]).abs() < 1e-6,
+        "{small:?} {large:?}"
+    );
+    assert!(
+        (large[1] - 2.0 * small[1]).abs() < 1e-6,
+        "{small:?} {large:?}"
+    );
+    assert!((high - 2.0 * eyes).abs() < 1e-6, "{eyes} {high}");
+    // Smaller than a grown one, which is 1.95 high.
+    assert!(small[1] < 1.5, "{small:?}");
+}
+
+#[test]
+fn a_creature_scaled_twice_before_its_tick_is_given_room_for_both() {
+    let (mut game, cow) = cow_by_a_wall(&format!("3.5 {FLOOR} 0.5 {{NoAI:1b}}"));
+    for scale in ["2", "2.5"] {
+        run(
+            &mut game,
+            &format!("attribute @e[type=cow,limit=1] scale base set {scale}"),
+        );
+    }
+    advance(&mut game, &[]);
+    let [x, ..] = game.mobs().get(cow).unwrap().body.position;
+    assert!((x - 2.875).abs() < 1e-5, "{x}");
+}

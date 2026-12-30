@@ -56,6 +56,12 @@ pub struct Context<'a> {
     pub this_entity: bool,
     /// The entity whose table it is burns.
     pub on_fire: bool,
+    /// A player had a part in the death (`last_damage_player`).
+    pub killed_by_player: bool,
+    /// The entity whose table it is is young.
+    pub baby: bool,
+    /// No structure was found for the map of the table: it gives none.
+    pub unfound_map: bool,
     /// The blocks above and below the `origin` parameter, read by `location_check`. `None` is a
     /// chunk that is not loaded.
     pub above: Option<BlockState>,
@@ -85,6 +91,21 @@ pub struct Drop {
     pub enchantments: Vec<(&'static str, i32)>,
     /// `set_stew_effect`: the effect of a suspicious stew, and its duration in ticks.
     pub stew: Option<(MobEffect, i32)>,
+    /// `exploration_map`: what the map is to lead to. The stack has no map yet: whoever
+    /// draws the table searches for the structure.
+    pub chart: Option<Chart>,
+}
+
+/// What an exploration map leads to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Chart {
+    /// The structures looked for, the nearest of which is taken.
+    pub structures: &'static [&'static str],
+    /// The id of the mark on the map, in `map_decoration_type`.
+    pub mark: i32,
+    pub scale: u8,
+    /// How far to look, in squares of the grid of the structure.
+    pub radius: i32,
 }
 
 /// The duration of an entry of a stew which says none (`SuspiciousStewEffects.Entry`).
@@ -151,6 +172,34 @@ pub struct Table {
     functions: Vec<Function>,
 }
 
+impl Table {
+    /// What the map of a draw of this table leads to, if it has one.
+    pub(crate) fn chart(&self) -> Option<Chart> {
+        fn of(functions: &[Function]) -> Option<Chart> {
+            functions
+                .iter()
+                .find_map(|function| match &function.action {
+                    Action::Explore(chart) => Some(*chart),
+                    Action::Sequence(functions) => of(functions),
+                    _ => None,
+                })
+        }
+        fn within(entry: &Entry) -> Option<Chart> {
+            of(&entry.functions).or_else(|| match &entry.kind {
+                EntryKind::Alternatives(entries) | EntryKind::Group(entries) => {
+                    entries.iter().find_map(within)
+                }
+                _ => None,
+            })
+        }
+        of(&self.functions).or_else(|| {
+            self.pools.iter().find_map(|pool| {
+                of(&pool.functions).or_else(|| pool.entries.iter().find_map(within))
+            })
+        })
+    }
+}
+
 #[derive(Debug, Clone)]
 struct Pool {
     condition: Option<Condition>,
@@ -205,6 +254,14 @@ enum Condition {
     ThisEntity,
     /// `entity_properties` of `this` with the flag `is_on_fire`.
     OnFire,
+    /// The same with the flag `is_baby`.
+    Baby,
+    KilledByPlayer,
+    /// A predicate which nothing here can satisfy: `this` rides something.
+    Never,
+    /// `random_chance_with_enchanted_bonus`: the enchantment, the chance without it, then that
+    /// of its first level and what each further one adds.
+    EnchantedChance(String, f32, [f32; 2]),
     /// `entity_properties` of `direct_attacker`: its weapon has one of these enchantments.
     AttackerEnchanted(Vec<String>),
     /// `location_check` one block above or below, on a block predicate.
@@ -275,6 +332,10 @@ enum Action {
     SetPotion(&'static str),
     /// `enchant_randomly`: the enchantments to choose from, in the order of the tag.
     EnchantRandomly(Vec<Enchantable>),
+    /// `exploration_map`.
+    Explore(Chart),
+    /// `filtered`, which discards what has no map.
+    Charted,
     /// `enchant_with_levels`: what an enchanting table would draw for this many levels, from
     /// the options in their order.
     EnchantWithLevels {
@@ -326,6 +387,7 @@ impl Table {
             enchantments: Vec::new(),
             enchanted_book: false,
             stew: None,
+            chart: None,
             item: Item::AIR,
             smelts: false,
         };
@@ -347,6 +409,7 @@ impl Table {
                 (roll.copied, roll.potion) = (0, None);
                 roll.enchanted_book = false;
                 (roll.stew, roll.smelts) = (None, false);
+                roll.chart = None;
                 roll.item = item;
                 let entry = chosen.functions.iter().rev().copied();
                 for functions in entry.chain([&*pool.functions, &self.functions]) {
@@ -359,6 +422,7 @@ impl Table {
                     potion: roll.potion,
                     enchantments: std::mem::take(&mut roll.enchantments),
                     stew: roll.stew,
+                    chart: roll.chart,
                 };
                 if roll.enchanted_book {
                     stack.item = Item::ENCHANTED_BOOK;
@@ -385,6 +449,7 @@ fn split(mut stack: Drop, drops: &mut Vec<Drop>) {
 }
 
 struct Roll<'a, 'c> {
+    chart: Option<Chart>,
     context: &'a Context<'c>,
     random: &'a mut dyn RandomSource,
     /// What the functions of the current entry copy.
@@ -529,6 +594,17 @@ impl Roll<'_, '_> {
             }
             Condition::ThisEntity => self.context.this_entity,
             Condition::OnFire => self.context.on_fire,
+            Condition::Baby => self.context.baby,
+            Condition::KilledByPlayer => self.context.killed_by_player,
+            Condition::Never => false,
+            Condition::EnchantedChance(enchantment, none, [base, more]) => {
+                let level = self.context.tool.map_or(0, |t| t.level(enchantment));
+                let chance = match level {
+                    ..1 => *none,
+                    _ => base + more * (level - 1) as f32,
+                };
+                self.random.next_float() < chance
+            }
             Condition::AttackerEnchanted(names) => {
                 // A projectile holds nothing (`EntityEquipmentPredicate`).
                 let tool = self
@@ -616,6 +692,11 @@ impl Roll<'_, '_> {
                 Action::Sequence(functions) => self.apply(functions, count),
                 Action::Copy(copied) => self.copied |= copied,
                 Action::SetPotion(potion) => self.potion = Some(potion),
+                Action::Explore(chart) => {
+                    self.chart = (!self.context.unfound_map).then_some(*chart);
+                }
+                Action::Charted if self.chart.is_none() => *count = 0,
+                Action::Charted => {}
                 // An emptied stack is none of its item: nothing fits it.
                 Action::EnchantRandomly(options) => {
                     let book = self.item == Item::BOOK;

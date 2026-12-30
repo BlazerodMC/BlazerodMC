@@ -132,4 +132,27 @@ mod tests {
         world.border = Some([-8.0, -8.0, 1.5, 8.0]);
         assert_eq!(free(&world, [0.75, 0.5, 0.5], 1.0), Some([0.75, 0.5, 0.5]));
     }
+
+    #[test]
+    fn of_two_places_at_different_distances_the_nearer_is_taken() {
+        // A block in the middle of the room: what is left is on both sides of it.
+        let world = World {
+            stone: vec![[1, 0, 0]],
+            border: None,
+        };
+        assert_eq!(free(&world, [1.25, 0.5, 0.5], 3.0), Some([0.5, 0.5, 0.5]));
+        assert_eq!(free(&world, [1.75, 0.5, 0.5], 3.0), Some([2.5, 0.5, 0.5]));
+    }
+
+    #[test]
+    fn a_gap_thinner_than_the_margin_is_no_place() {
+        let taken = |max: f64| Bounds {
+            min: [0.0; 3],
+            max: [max, 1.0, 1.0],
+        };
+        // What is left beside it is 5e-8 wide, then 5e-7.
+        let room = |width: f64| vec![taken(1.0 + width)];
+        assert_eq!(without(room(5.0e-8), taken(1.0)).len(), 0);
+        assert_eq!(without(room(5.0e-7), taken(1.0)).len(), 1);
+    }
 }

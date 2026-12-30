@@ -335,3 +335,17 @@ fn the_list_of_those_around_is_filled_again_and_not_made_anew() {
     assert_eq!(store.at::<Mob>(at).unwrap().kin.as_ptr(), second);
     assert_eq!(store.kin.as_ptr(), first);
 }
+
+/// A young zombie has no grown one to follow.
+#[test]
+fn a_young_one_of_a_kind_without_family_gathers_nobody() {
+    let young = |species| {
+        let mut mob = Mob::new(species, 1, 1, [0.5, 0.0, 0.5]);
+        mob.set_age(-1);
+        assert!(mob.baby());
+        let other = Mob::new(species, 2, 2, [3.5, 0.0, 0.5]);
+        gathered(mob, vec![other]).len()
+    };
+    assert_eq!(young(&crate::mob::ZOMBIE), 0);
+    assert_eq!(young(&COW), 1);
+}

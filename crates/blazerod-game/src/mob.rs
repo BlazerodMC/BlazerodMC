@@ -26,17 +26,19 @@ use std::ops::{Deref, DerefMut};
 use blazerod_data::synced::{SyncedRegistry, TAGS};
 use blazerod_data::{Block, BlockState, Fluid, MobEffect};
 use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::Identifier;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-pub use species::{COW, Category, Species, Variants};
+pub use species::{COW, Category, Species, Variants, ZOMBIE};
+pub(crate) use species::{SPECIES, SpawnRule};
 
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
 use crate::effect::Effects;
 use crate::experience_orb::Follower;
-use crate::game::{CLIMBABLE, block_tagged};
-use crate::player::{attribute as value_of, player_range};
+use crate::game::{CLIMBABLE, after_armor, block_tagged};
+use crate::player::{attribute as value_of, attribute_with, player_range};
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
 const GRAVITY: f64 = 0.08;
@@ -86,6 +88,8 @@ pub struct Mob {
     pub(crate) shows_growth: bool,
     pub left_handed: bool,
     pub no_ai: bool,
+    /// `PersistenceRequired`: it never goes by distance, and counts against no cap.
+    pub persistent: bool,
     pub no_gravity: bool,
     /// Ranks in the registries of the species.
     pub variant: u16,
@@ -116,6 +120,8 @@ pub struct Mob {
     fear: u8,
     /// `getSkyDarken`, as of this tick.
     pub(crate) darken: u8,
+    /// `ambientSoundTime`: the longer it is quiet, the likelier it speaks.
+    pub(crate) ambient_time: i32,
     /// Ticks lived.
     pub(crate) ticks: u32,
     /// What players are told of it has changed.
@@ -255,6 +261,7 @@ impl Mob {
             shows_growth: false,
             left_handed: false,
             no_ai: false,
+            persistent: false,
             no_gravity: false,
             variant: looks.map_or(0, |looks| rank(looks.looks.0, looks.defaults[0])),
             sound: looks.map_or(0, |looks| rank(looks.voices.0, looks.defaults[1])),
@@ -275,6 +282,7 @@ impl Mob {
             fear: 0,
             darken: 0,
             player_memory: 0,
+            ambient_time: 0,
             ticks: 0,
             dirty: false,
             removed: false,
@@ -360,6 +368,19 @@ impl Mob {
         value_of(self.attributes(), "minecraft:max_health", range) as f32
     }
 
+    /// `getAttributeValue` of one which `base` and what its file adds make.
+    fn value(&self, name: &str, base: f64, [least, most]: [f64; 2]) -> f64 {
+        value_of(self.attributes(), name, (base, least, most))
+    }
+
+    /// What a young monster gains, which is not saved (`Zombie.SPEED_MODIFIER_BABY`).
+    pub(crate) fn young_boost(&self) -> Option<(Identifier, usize, f64)> {
+        let young = self.species.young_flag && self.baby();
+        young
+            .then(|| Identifier::parse("baby").ok())?
+            .map(|id| (id, 1, 0.5))
+    }
+
     /// The default and bounds of an attribute a creature has: those of every living entity, and of
     /// a mob and an animal (`Cow.createAttributes`).
     pub(crate) fn attribute_range(&self, name: &str) -> Option<(f64, f64, f64)> {
@@ -377,6 +398,7 @@ impl Mob {
         ];
         match name {
             "minecraft:follow_range" => Some((self.species.follow_range, 0.0, 2048.0)),
+            "minecraft:armor" => Some((self.species.armor, 0.0, 30.0)),
             // Animals alone (`Animal.createAnimalAttributes`).
             "minecraft:tempt_range" if self.species.category.ages() => Some((10.0, 0.0, 2048.0)),
             "minecraft:tempt_range" => None,
@@ -391,7 +413,8 @@ impl Mob {
     /// What it walks at, as its attributes make it.
     pub(crate) fn movement_speed(&self) -> f64 {
         let range = (self.species.speed, 0.0, 1024.0);
-        value_of(self.attributes(), "minecraft:movement_speed", range)
+        let boost = self.young_boost();
+        attribute_with(self.attributes(), "minecraft:movement_speed", range, boost)
     }
 
     /// Changes the list of attributes, and holds the health within the maximum they make.
@@ -438,8 +461,8 @@ impl Mob {
 
     /// The hit of `LivingEntity.hurtServer` on the health: whether it was a full one, `None` for
     /// what does nothing. `forced` is a hit which the cooldown does not soften (the tag
-    /// `bypasses_cooldown`). Armor and absorption are not there.
-    pub(crate) fn hurt(&mut self, damage: f32, forced: bool) -> Option<bool> {
+    /// `bypasses_cooldown`), `pierces` one which no armor softens. Absorption is not there.
+    pub(crate) fn hurt(&mut self, damage: f32, forced: bool, pierces: bool) -> Option<bool> {
         if self.dead() {
             return None;
         }
@@ -460,20 +483,28 @@ impl Mob {
             damage - self.last_hurt
         };
         self.last_hurt = damage;
+        let armor = self.value("minecraft:armor", self.species.armor, [0.0, 30.0]) as f32;
+        let taken = if pierces || armor <= 0.0 {
+            taken
+        } else {
+            let toughness = self.value("minecraft:armor_toughness", 0.0, [0.0, 20.0]) as f32;
+            after_armor(taken, armor, toughness)
+        };
         self.love = 0;
         self.set_health(self.health - taken);
         self.dirty = true;
         Some(full)
     }
 
-    /// `LivingEntity.knockback`: thrown away from the direction `[x, z]`. The attribute of
-    /// resistance is not read.
+    /// `LivingEntity.knockback`: thrown away from the direction `[x, z]`.
     pub(crate) fn knockback(
         &mut self,
         power: f64,
         [mut x, mut z]: [f64; 2],
         random: &mut LegacyRandom,
     ) {
+        let resistance = self.value("minecraft:knockback_resistance", 0.0, [0.0, 1.0]);
+        let power = power * (1.0 - resistance);
         if power <= 0.0 {
             return;
         }
@@ -586,6 +617,27 @@ impl Mob {
             }
         }
         self.pass_love();
+    }
+
+    /// `isInWater`, or in powder snow: nothing catches fire from the sun there.
+    pub(crate) fn drenched(&self, world: &impl BlockView) -> bool {
+        let here = state_at(world, cell(self.position)).block();
+        fluid_heights(world, &self.body)[0] > 0.0 || here == Block::POWDER_SNOW
+    }
+
+    #[cfg(test)]
+    pub(crate) fn idle(&self) -> u32 {
+        self.idle
+    }
+
+    /// `Silent`: its own sounds are not heard.
+    pub(crate) fn silent(&self) -> bool {
+        matches!(self.tag("Silent"), Some(Tag::Byte(silent)) if *silent != 0)
+    }
+
+    /// `noActionTime`, from outside the tick.
+    pub(crate) fn tire(&mut self, ticks: u32) {
+        self.idle = self.idle.saturating_add(ticks);
     }
 
     /// `getFluidJumpThreshold`.
