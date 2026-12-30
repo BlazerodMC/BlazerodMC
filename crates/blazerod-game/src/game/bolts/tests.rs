@@ -7,6 +7,7 @@ use crate::collision::BlockView;
 use crate::entities::Of;
 use crate::game::Game;
 use crate::game::movement::tests::{FLOOR, advance, packets, world};
+use crate::mob::Mob;
 
 fn bolts(game: &Game) -> usize {
     let bolts: Of<'_, Bolt> = game.entities.store.of();
@@ -45,9 +46,11 @@ fn a_bolt_is_seen_harms_those_around_and_goes() {
     game.run_console(&format!("summon cow 1.5 {} 3.5", at[1]), true);
     let cow = game.mobs().iter().next().unwrap().id;
     let whole = game.mobs().get(cow).unwrap().health;
-    let mut seen = 0;
+    let (mut seen, mut least) = (0, 20.0_f32);
     for _ in 0..80 {
         advance(&mut game, &[]);
+        // It heals between the strikes, or does not.
+        least = least.min(game.players[&id].player.health);
         seen += packets(&mut game, id)
             .into_iter()
             .filter(|packet| {
@@ -58,7 +61,7 @@ fn a_bolt_is_seen_harms_those_around_and_goes() {
     }
     assert_eq!((seen, bolts(&game)), (1, 0));
     // Five, and what it burns after that.
-    assert!(game.players[&id].player.health <= 15.0);
+    assert!(least <= 15.0);
     assert!(
         game.mobs()
             .get(cow)
@@ -87,4 +90,17 @@ fn a_bolt_lights_fires_on_normal_unless_the_rule_forbids() {
         let at = [0, FLOOR as i32, 8];
         assert_eq!(fires(&game, at) > 0, lit, "{radius}");
     }
+}
+
+/// `thunderHit`: a tick more of fire, and eight seconds for whom that brings to none.
+#[test]
+fn a_creature_struck_may_catch_fire() {
+    let (mut game, id) = struck(Difficulty::Easy, 2.0);
+    let at = game.players[&id].player.position;
+    game.run_console(&format!("summon cow 1.5 {} 3.5", at[1]), true);
+    let cow = game.mobs().iter().next().unwrap().id;
+    game.entities.store.get_mut::<Mob>(cow).unwrap().fire = -1;
+    advance(&mut game, &[]);
+    let burns = game.mobs().get(cow).unwrap().fire;
+    assert!(burns > 100, "{burns}");
 }
