@@ -237,23 +237,25 @@ impl BiomeSource {
         }
     }
 
-    /// The biomes of the quarts of a chunk, `quarts` high from `min_quart_y`, `x` first,
-    /// then `z`, then `y`.
+    /// The biomes of a square of `width` x `width` columns of quarts from the quart
+    /// `first`, `quarts` high from `min_quart_y`, `x` first, then `z`, then `y`: the
+    /// biomes of a chunk for a width of 4.
     pub(crate) fn fill(
         &self,
         router: &Router,
-        [chunk_x, chunk_z]: [i32; 2],
+        first: [i32; 2],
+        width: u32,
         min_quart_y: i32,
         quarts: u32,
     ) -> Vec<u16> {
         let height = quarts as usize;
-        let size = 16 * height;
-        let first = [chunk_x.wrapping_mul(4), chunk_z.wrapping_mul(4)];
+        let across = width as usize;
+        let size = across * across * height;
         let quart = |i: usize| {
             let [y, z, x] = [
                 i % height.max(1),
-                i / height.max(1) % 4,
-                i / height.max(1) / 4,
+                i / height.max(1) % across.max(1),
+                i / height.max(1) / across.max(1),
             ];
             [
                 first[0].wrapping_add(x as i32),
@@ -275,7 +277,7 @@ impl BiomeSource {
             Kind::MultiNoise { list, biomes } => {
                 let volume = Volume {
                     min: [first[0], min_quart_y, first[1]].map(|q| q.wrapping_mul(4)),
-                    size: [4, quarts, 4],
+                    size: [width, quarts, width],
                 };
                 let climate = CLIMATE.map(|output| router.fill_apart(output, volume, 4));
                 let mut found = vec![0; size];
@@ -283,10 +285,10 @@ impl BiomeSource {
                 // ties. A chunk starts with nothing remembered, like a new thread.
                 let mut search = list.search();
                 for section in (0..height).step_by(4) {
-                    for x in 0..4 {
+                    for x in 0..across {
                         for y in section..height.min(section + 4) {
-                            for z in 0..4 {
-                                let i = y + (z + x * 4) * height;
+                            for z in 0..across {
+                                let i = y + (z + x * across) * height;
                                 let target = std::array::from_fn(|p| quantize(climate[p][i]));
                                 found[i] = biomes[usize::from(search.find(&target))];
                             }

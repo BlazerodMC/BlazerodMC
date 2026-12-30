@@ -283,4 +283,46 @@ mod tests {
         let without = generator.without_structures();
         assert_eq!(without.closest_structure(origin, &treasure), None);
     }
+
+    /// What vanilla 26.4.1 answers in the world of seed 1 to `locate structure` run at
+    /// `0 64 0`: the column of each, and no dark wood mineshaft near enough.
+    #[test]
+    fn structures_are_located_where_vanilla_locates_them() {
+        let generator = overworld();
+        for (name, x, z) in [
+            ("minecraft:buried_treasure", -439, -343),
+            ("minecraft:swamp_hut", 3184, 1888),
+            ("minecraft:desert_pyramid", 272, 9552),
+            ("minecraft:mineshaft", -64, 0),
+        ] {
+            let found = generator.closest_structure([0, 64, 0], &[name]);
+            assert_eq!(found, Some(([x, 0, z], name)));
+        }
+        let dark = ["minecraft:mineshaft_mesa"];
+        assert_eq!(generator.closest_structure([0, 64, 0], &dark), None);
+    }
+
+    /// Of several sets the closest of the first radius to hold one answers
+    /// (`findNearestMapStructure`), whichever set it is of.
+    #[test]
+    fn the_first_radius_then_the_distance_choose_between_sets() {
+        let generator = overworld();
+        let treasure = ("minecraft:buried_treasure", [-439, 0, -343]);
+        let shaft = "minecraft:mineshaft";
+        let both = [treasure.0, shaft];
+        // The treasure and a mineshaft are on the same square of both origins.
+        let found = generator.closest_structure([-393, 64, -435], &both);
+        assert_eq!(found, Some((treasure.1, treasure.0)));
+        let found = generator.closest_structure([-462, 64, -389], &both);
+        assert_eq!(found, Some(([-512, 0, -384], shaft)));
+        // The square of the treasure itself is the first one looked at.
+        let [x, _, z] = treasure.1;
+        let found = generator.closest_structure([x, 64, z], &[treasure.0]);
+        assert_eq!(found, Some((treasure.1, treasure.0)));
+        // A hut far away on a square of 32 chunks is found before a treasure close by
+        // on a square of one.
+        let tag = [treasure.0, "minecraft:swamp_hut"];
+        let found = generator.closest_structure([0, 64, 0], &tag);
+        assert_eq!(found, Some(([3184, 0, 1888], "minecraft:swamp_hut")));
+    }
 }

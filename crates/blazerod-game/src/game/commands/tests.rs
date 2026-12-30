@@ -2421,3 +2421,16 @@ fn a_new_difficulty_reaches_every_player_and_the_other_operators() {
         }
     }
 }
+
+/// A structure tag may name other tags: their structures are its own.
+#[test]
+fn a_structure_tag_of_tags_holds_their_structures() {
+    let tags = blazerod_data::STRUCTURE_TAGS;
+    let (_, held) = tags
+        .iter()
+        .find(|(name, _)| *name == "minecraft:dolphin_located")
+        .unwrap();
+    for name in ["minecraft:shipwreck", "minecraft:ocean_ruin_cold"] {
+        assert!(held.contains(&name), "{held:?}");
+    }
+}
