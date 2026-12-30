@@ -242,7 +242,7 @@ impl LoadedChunks {
         }
         around.sort_by_key(|&at| java_bucket(at));
         for at in around {
-            self.update_neighbors(at);
+            self.update_neighbors(at, Block::REDSTONE_WIRE);
         }
     }
 
@@ -260,7 +260,7 @@ impl LoadedChunks {
     pub(super) fn wire_placed(&mut self, pos: [i32; 3], state: BlockState) {
         self.update_wire(pos, state);
         for towards in [Direction::Up, Direction::Down] {
-            self.update_neighbors(towards.from(pos));
+            self.update_neighbors(towards.from(pos), Block::REDSTONE_WIRE);
         }
         self.update_wires_around(pos);
     }
@@ -268,7 +268,7 @@ impl LoadedChunks {
     /// `affectNeighborsAfterRemoval`.
     pub(super) fn wire_removed(&mut self, pos: [i32; 3], old: BlockState) {
         for towards in Direction::ALL {
-            self.update_neighbors(towards.from(pos));
+            self.update_neighbors(towards.from(pos), Block::REDSTONE_WIRE);
         }
         self.update_wire(pos, old);
         self.update_wires_around(pos);
@@ -292,9 +292,9 @@ impl LoadedChunks {
     /// `checkCornerChangeAt`.
     fn wire_corner(&mut self, pos: [i32; 3]) {
         if is_wire(state_at(self, pos)) {
-            self.update_neighbors(pos);
+            self.update_neighbors(pos, Block::REDSTONE_WIRE);
             for towards in Direction::ALL {
-                self.update_neighbors(towards.from(pos));
+                self.update_neighbors(towards.from(pos), Block::REDSTONE_WIRE);
             }
         }
     }
@@ -348,7 +348,7 @@ impl LoadedChunks {
             if joined(state, towards) != joined(new, towards)
                 && state_at(self, beside).redstone_conductor()
             {
-                self.update_neighbors_except(beside, towards.opposite());
+                self.update_neighbors_except(beside, Block::REDSTONE_WIRE, towards.opposite());
             }
         }
         true

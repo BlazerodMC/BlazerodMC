@@ -320,6 +320,8 @@ pub struct LoadedChunks {
     pub(crate) fluid_rules: FluidRules,
     /// The level events of blocks as they were written: where, which and their data.
     pub(crate) level_events: Vec<([i32; 3], i32, i32)>,
+    /// The sounds blocks make on their own, to be told: where, and the sound event.
+    pub(crate) sounds: Vec<([i32; 3], i32)>,
     /// What a fluid has done that players see or hear.
     pub(crate) fluid_effects: Vec<([i32; 3], FluidEffect)>,
     /// What the block entities of the blocks a fluid washed away held (heads).

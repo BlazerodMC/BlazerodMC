@@ -58,6 +58,8 @@ pub(crate) enum Update {
     Neighbors {
         pos: [i32; 3],
         next: usize,
+        /// The block which tells them (`sourceBlock`).
+        source: Block,
         /// The side left out (`updateNeighborsAtExceptFromFacing`).
         except: Option<Direction>,
     },
@@ -178,7 +180,7 @@ impl LoadedChunks {
             return true;
         }
         if flags & UPDATE_NEIGHBORS != 0 {
-            self.update_neighbors(pos);
+            self.update_neighbors(pos, old.map_or(Block::AIR, BlockState::block));
         }
         if flags & UPDATE_KNOWN_SHAPE == 0 && limit > 0 {
             let shapes = flags & !(UPDATE_NEIGHBORS | UPDATE_SUPPRESS_DROPS);
@@ -194,19 +196,26 @@ impl LoadedChunks {
     }
 
     /// `updateNeighborsAt`: `neighborChanged` of the six blocks around `pos`.
-    pub(crate) fn update_neighbors(&mut self, pos: [i32; 3]) {
+    pub(crate) fn update_neighbors(&mut self, pos: [i32; 3], source: Block) {
         self.add_update(Update::Neighbors {
             pos,
             next: 0,
+            source,
             except: None,
         });
     }
 
     /// `updateNeighborsAtExceptFromFacing`.
-    pub(crate) fn update_neighbors_except(&mut self, pos: [i32; 3], except: Direction) {
+    pub(crate) fn update_neighbors_except(
+        &mut self,
+        pos: [i32; 3],
+        source: Block,
+        except: Direction,
+    ) {
         self.add_update(Update::Neighbors {
             pos,
             next: 0,
+            source,
             except: Some(except),
         });
     }
@@ -255,7 +264,12 @@ impl LoadedChunks {
             stack.extend(self.chain.layer.drain(..).rev());
             match stack.pop() {
                 None => break,
-                Some(Update::Neighbors { pos, next, except }) => {
+                Some(Update::Neighbors {
+                    pos,
+                    next,
+                    source,
+                    except,
+                }) => {
                     let Some(&direction) = NEIGHBOR_ORDER.get(next) else {
                         continue;
                     };
@@ -263,11 +277,12 @@ impl LoadedChunks {
                         stack.push(Update::Neighbors {
                             pos,
                             next: next + 1,
+                            source,
                             except,
                         });
                     }
                     if except != Some(direction) {
-                        self.neighbor_changed(direction.from(pos));
+                        self.neighbor_changed(direction.from(pos), source);
                     }
                 }
                 Some(Update::Shape(update)) => self.update_one(update),
@@ -278,7 +293,7 @@ impl LoadedChunks {
     }
 
     /// `neighborChanged` of the block at `pos`.
-    fn neighbor_changed(&mut self, pos: [i32; 3]) {
+    fn neighbor_changed(&mut self, pos: [i32; 3], source: Block) {
         let [x, y, z] = pos;
         let Some(state) = self.block_state(x, y, z) else {
             return;
@@ -288,7 +303,7 @@ impl LoadedChunks {
         } else if let Some(turned) = self.liquid_changed(pos, state) {
             self.change_block(pos, turned, UPDATE_ALL);
         } else {
-            self.signal_changed(pos, state);
+            self.signal_changed(pos, state, source);
         }
     }
 
