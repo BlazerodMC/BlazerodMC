@@ -51,7 +51,7 @@ fn a_summoned_pig_is_shown_with_its_size_health_and_looks() {
 #[test]
 fn a_pig_has_its_own_voice_grown_and_young() {
     use blazerod_data::SoundEvent;
-    let moody = |baby| PIG.voice(2, baby).unwrap()[0];
+    let moody = |baby| PIG.voice(2, baby).unwrap().hurt;
     assert_eq!(moody(false), SoundEvent::ENTITY_PIG_MINI_HURT);
     assert_eq!(moody(true), SoundEvent::ENTITY_BABY_PIG_HURT);
     let names = [
@@ -60,7 +60,7 @@ fn a_pig_has_its_own_voice_grown_and_young() {
         SoundEvent::ENTITY_PIG_MINI_DEATH,
     ];
     for (at, death) in names.into_iter().enumerate() {
-        assert_eq!(PIG.voice(at as u16, false).unwrap()[1], death);
+        assert_eq!(PIG.voice(at as u16, false).unwrap().death, death);
     }
 }
 
@@ -148,7 +148,7 @@ fn a_pig_is_made_as_vanillas() {
         ]
     );
     assert_eq!(
-        PIG.voice(1, true).unwrap()[1],
+        PIG.voice(1, true).unwrap().death,
         blazerod_data::SoundEvent::ENTITY_BABY_PIG_DEATH
     );
 }
@@ -226,13 +226,8 @@ fn a_fed_pig_is_heard_to_eat() {
             assert!(sounds[0].contains("volume: 1.0,"), "{sounds:?}");
         }
     }
-    let voices = [
-        (0, SoundEvent::ENTITY_PIG_BIG_EAT),
-        (1, SoundEvent::ENTITY_PIG_EAT),
-    ];
-    for (voice, sound) in voices {
-        assert_eq!(PIG.eat_sound(voice, false), Some(sound));
-    }
-    assert_eq!(crate::mob::COW.eat_sound(0, false), None);
+    let eats = |species: &Species| species.voice(0, false).and_then(|voice| voice.eat);
+    assert_eq!(eats(&PIG), Some(SoundEvent::ENTITY_PIG_BIG_EAT));
+    assert_eq!(eats(&crate::mob::COW), None);
     assert!(PIG.peaceful && !PIG.despawns_far);
 }

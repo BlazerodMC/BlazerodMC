@@ -589,7 +589,8 @@ fn a_silent_zombie_is_not_heard() {
         let id = summon(&mut game, player, data);
         game.take_out(player);
         game.entities.store.get_mut::<Mob>(id).unwrap().ambient_time = 2000;
-        game.mob_habits();
+        game.entities.store.get_mut::<Mob>(id).unwrap().speak();
+        game.sound_mobs();
         run(&mut game, "effect give @e[type=zombie] minecraft:bad_omen");
         game.hurt_mob(id, kind, 1.0, None);
         game.kill_mob(id);

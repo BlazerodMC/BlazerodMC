@@ -477,6 +477,7 @@ impl Game {
             &around,
             |chunk| listed(chunks, tickets, chunk),
         );
+        self.sound_mobs();
         self.harm_mobs();
         self.show_growth();
         self.bear_young();

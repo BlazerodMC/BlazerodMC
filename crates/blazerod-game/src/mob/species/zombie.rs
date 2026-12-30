@@ -4,7 +4,7 @@ use blazerod_data::{EntityType, SoundEvent};
 use blazerod_nbt::Tag;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-use super::{Category, Species};
+use super::{Category, Species, Voice};
 use crate::mob::Mob;
 use crate::mob::goals::Goal;
 
@@ -30,15 +30,15 @@ pub static ZOMBIE: Species = Species {
     volume: 1.0,
     voices: &[(
         "",
-        [
-            SoundEvent::ENTITY_ZOMBIE_HURT,
-            SoundEvent::ENTITY_ZOMBIE_DEATH,
-        ],
+        Voice {
+            hurt: SoundEvent::ENTITY_ZOMBIE_HURT,
+            death: SoundEvent::ENTITY_ZOMBIE_DEATH,
+            ambient: SoundEvent::ENTITY_ZOMBIE_AMBIENT,
+            step: SoundEvent::ENTITY_ZOMBIE_STEP,
+            eat: None,
+        },
     )],
     young_voice: None,
-    eating: &[],
-    young_eating: None,
-    ambient: Some(SoundEvent::ENTITY_ZOMBIE_AMBIENT),
     loot: "minecraft:entities/zombie",
     young_flag: true,
     burns_in_day: true,

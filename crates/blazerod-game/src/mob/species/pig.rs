@@ -4,7 +4,7 @@ use blazerod_data::synced::{PIG_SOUND_VARIANT, PIG_VARIANT};
 use blazerod_data::{EntityType, Item, SoundEvent};
 use blazerod_protocol::play::entity::EntityValue;
 
-use super::{Category, SpawnRule, Species, Variants};
+use super::{Category, SpawnRule, Species, Variants, Voice};
 use crate::mob::goals::Goal;
 
 pub static PIG: Species = Species {
@@ -41,34 +41,42 @@ pub static PIG: Species = Species {
     voices: &[
         (
             "minecraft:big",
-            [
-                SoundEvent::ENTITY_PIG_BIG_HURT,
-                SoundEvent::ENTITY_PIG_BIG_DEATH,
-            ],
+            Voice {
+                hurt: SoundEvent::ENTITY_PIG_BIG_HURT,
+                death: SoundEvent::ENTITY_PIG_BIG_DEATH,
+                ambient: SoundEvent::ENTITY_PIG_BIG_AMBIENT,
+                step: SoundEvent::ENTITY_PIG_STEP,
+                eat: Some(SoundEvent::ENTITY_PIG_BIG_EAT),
+            },
         ),
         (
             "minecraft:classic",
-            [SoundEvent::ENTITY_PIG_HURT, SoundEvent::ENTITY_PIG_DEATH],
+            Voice {
+                hurt: SoundEvent::ENTITY_PIG_HURT,
+                death: SoundEvent::ENTITY_PIG_DEATH,
+                ambient: SoundEvent::ENTITY_PIG_AMBIENT,
+                step: SoundEvent::ENTITY_PIG_STEP,
+                eat: Some(SoundEvent::ENTITY_PIG_EAT),
+            },
         ),
         (
             "minecraft:mini",
-            [
-                SoundEvent::ENTITY_PIG_MINI_HURT,
-                SoundEvent::ENTITY_PIG_MINI_DEATH,
-            ],
+            Voice {
+                hurt: SoundEvent::ENTITY_PIG_MINI_HURT,
+                death: SoundEvent::ENTITY_PIG_MINI_DEATH,
+                ambient: SoundEvent::ENTITY_PIG_MINI_AMBIENT,
+                step: SoundEvent::ENTITY_PIG_STEP,
+                eat: Some(SoundEvent::ENTITY_PIG_MINI_EAT),
+            },
         ),
     ],
-    young_voice: Some([
-        SoundEvent::ENTITY_BABY_PIG_HURT,
-        SoundEvent::ENTITY_BABY_PIG_DEATH,
-    ]),
-    eating: &[
-        ("minecraft:big", SoundEvent::ENTITY_PIG_BIG_EAT),
-        ("minecraft:classic", SoundEvent::ENTITY_PIG_EAT),
-        ("minecraft:mini", SoundEvent::ENTITY_PIG_MINI_EAT),
-    ],
-    young_eating: Some(SoundEvent::ENTITY_BABY_PIG_EAT),
-    ambient: None,
+    young_voice: Some(Voice {
+        hurt: SoundEvent::ENTITY_BABY_PIG_HURT,
+        death: SoundEvent::ENTITY_BABY_PIG_DEATH,
+        ambient: SoundEvent::ENTITY_BABY_PIG_AMBIENT,
+        step: SoundEvent::ENTITY_BABY_PIG_STEP,
+        eat: Some(SoundEvent::ENTITY_BABY_PIG_EAT),
+    }),
     loot: "minecraft:entities/pig",
     young_flag: false,
     burns_in_day: false,
