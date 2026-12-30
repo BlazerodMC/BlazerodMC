@@ -101,6 +101,9 @@ fn new_player() {
     abilities.insert("flySpeed", Tag::Float(0.05));
     abilities.insert("walkSpeed", Tag::Float(0.1));
     let words = vec![19_088_743, -1_985_229_329, -19_088_744, 1_985_229_328];
+    let mut book = Compound::new();
+    book.insert("recipes", Tag::List(Vec::new()));
+    book.insert("toBeDisplayed", Tag::List(Vec::new()));
     let expected = compound([
         ("Pos", doubles([8.5, -60.0, 8.5])),
         ("Rotation", floats([30.0, 10.0])),
@@ -127,6 +130,8 @@ fn new_player() {
         ("SelectedItemSlot", Tag::Int(0)),
         ("Score", Tag::Int(0)),
         ("SleepTimer", Tag::Short(0)),
+        // Vanilla writes a setting of the book only when it is on.
+        ("recipeBook", Tag::Compound(book)),
     ]);
     assert_eq!(player.save(UUID), expected);
 }
