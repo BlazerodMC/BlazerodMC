@@ -183,6 +183,32 @@ impl SavedChunk {
         self.kept.insert("block_entities", Tag::List(entities));
     }
 
+    /// Makes the entries of the spawners which decorations set, once
+    /// [`Self::take_generated`] has placed them: `spawners` gives, by position, the entity.
+    pub fn keep_spawners(&mut self, spawners: &BTreeMap<[i32; 3], &str>) {
+        if spawners.is_empty() {
+            return;
+        }
+        let local = |[x, y, z]: [i32; 3]| [x & 15, y, z & 15];
+        let by_place: BTreeMap<_, _> = spawners.iter().map(|(&pos, e)| (local(pos), e)).collect();
+        let empty = Tag::List(Vec::new());
+        let mut entities = match self.kept.insert("block_entities", empty) {
+            Some(Tag::List(entities)) => entities,
+            _ => Vec::new(),
+        };
+        for entry in &mut entities {
+            let Tag::Compound(entry) = entry else {
+                continue;
+            };
+            let at = ["x", "y", "z"].map(|key| number(entry.get(key)).unwrap_or(0) as i32);
+            if let Some(entity) = by_place.get(&local(at)) {
+                *entry = spawner(at, entity);
+                self.modified = true;
+            }
+        }
+        self.kept.insert("block_entities", Tag::List(entities));
+    }
+
     /// Makes the entries of the nests which decorations filled, once
     /// [`Self::take_generated`] has placed them: `bees` gives, by position, how long
     /// each occupant has been inside. The entry is that of `BeehiveBlockEntity`.
@@ -265,6 +291,35 @@ fn entity_of_loot(block: Block) -> Option<&'static str> {
         Block::SUSPICIOUS_SAND | Block::SUSPICIOUS_GRAVEL => Some("minecraft:brushable_block"),
         _ => None,
     }
+}
+
+/// A spawner at `at` which holds `entity`, with the numbers a new one has
+/// (`BaseSpawner`).
+fn spawner([x, y, z]: [i32; 3], entity: &str) -> Compound {
+    let mut kind = Compound::new();
+    kind.insert("id", Tag::String(entity.into()));
+    let mut data = Compound::new();
+    data.insert("entity", Tag::Compound(kind));
+    let mut spawner = Compound::new();
+    for (key, value) in [("x", x), ("y", y), ("z", z)] {
+        spawner.insert(key, Tag::Int(value));
+    }
+    spawner.insert("id", Tag::String("minecraft:mob_spawner".into()));
+    for (key, value) in [
+        ("Delay", 20),
+        ("MinSpawnDelay", 200),
+        ("MaxSpawnDelay", 800),
+        ("SpawnCount", 4),
+        ("MaxNearbyEntities", 6),
+        ("RequiredPlayerRange", 16),
+        ("SpawnRange", 4),
+    ] {
+        spawner.insert(key, Tag::Short(value));
+    }
+    spawner.insert("SpawnData", Tag::Compound(data));
+    spawner.insert("SpawnPotentials", Tag::List(Vec::new()));
+    spawner.insert("components", Tag::Compound(Compound::new()));
+    spawner
 }
 
 /// A nest at `at`, as vanilla saves it in an unfinished chunk (`saveWithFullMetadata`),

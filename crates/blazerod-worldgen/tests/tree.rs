@@ -811,3 +811,10 @@ fn a_tree_is_deeper_than_the_patch_of_its_moss() {
     let added = [("worldgen/feature", "minecraft:pale_moss_patch", again)];
     refused(&added, tree, "too deeply");
 }
+
+/// The rooms with a spawner, their chests and the loot seeds of those, in stone with
+/// narrow caves.
+#[test]
+fn monster_rooms_match_vanilla() {
+    features::places_as_vanilla("dungeon");
+}

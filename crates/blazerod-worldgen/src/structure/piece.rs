@@ -422,7 +422,7 @@ impl Piece {
 
 /// `StructurePiece.reorient` of a chest of the default state: it turns its back to the
 /// one full block beside it, if there is one alone and no chest.
-fn reoriented(region: &Region, [x, y, z]: [i32; 3]) -> BlockState {
+pub(crate) fn reoriented(region: &Region, [x, y, z]: [i32; 3]) -> BlockState {
     let chest = Block::CHEST.default_state();
     let facing = |facing: usize| {
         let name = Facing::NAMES[facing % 4];

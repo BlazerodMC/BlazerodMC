@@ -470,3 +470,44 @@ fn of_two_saved_ticks_for_one_place_the_first_is_kept() {
     keep(&mut saved[4], chunk, true);
     assert_eq!(**written(&saved[4]).block_ticks(), [first]);
 }
+
+#[test]
+fn the_entity_of_a_spawner_is_saved_with_the_unfinished_chunk() {
+    let at = [-20, 40, 3];
+    let mut saved = region();
+    let mut chunks = saved.each_ref().map(proto);
+    let mut decoration = Region::new(&mut chunks);
+    assert!(decoration.set_block(at, state(Block::SPAWNER), 2));
+    decoration.set_spawner(at, "minecraft:spider");
+    for (saved, chunk) in saved.iter_mut().zip(chunks) {
+        keep(saved, chunk, false);
+    }
+    let held = |saved: &[SavedChunk; 9]| {
+        let entity = |chunk: &SavedChunk| chunk.block_entity(at[0], at[1], at[2]).cloned();
+        saved.iter().filter_map(entity).collect::<Vec<_>>()
+    };
+    let mut read = saved.each_ref().map(written);
+    let spawners = held(&read);
+    assert_eq!(spawners.len(), 1);
+    let spawner = &spawners[0];
+    let named = |name: &str| Some(&Tag::String(name.into())) == spawner.get("id");
+    assert!(named("minecraft:mob_spawner"));
+    let Some(Tag::Compound(data)) = spawner.get("SpawnData") else {
+        panic!("no spawn data");
+    };
+    let Some(Tag::Compound(entity)) = data.get("entity") else {
+        panic!("no entity");
+    };
+    assert_eq!(
+        entity.get("id"),
+        Some(&Tag::String("minecraft:spider".into()))
+    );
+    assert_eq!(spawner.get("Delay"), Some(&Tag::Short(20)));
+    // Another block in its place has no entity to spawn.
+    let mut chunks = read.each_ref().map(proto);
+    assert!(Region::new(&mut chunks).set_block(at, state(Block::STONE), 3));
+    for (saved, chunk) in read.iter_mut().zip(chunks) {
+        keep(saved, chunk, false);
+    }
+    assert_eq!(held(&read), []);
+}
