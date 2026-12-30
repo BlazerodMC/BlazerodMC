@@ -177,3 +177,17 @@ fn both_corners_are_checked() {
         assert_eq!(run(&mut game, line), said(key, &[]), "{line}");
     }
 }
+
+#[test]
+fn a_write_tells_the_neighbours_unless_it_is_strict() {
+    for (mode, lit) in [("", "true"), (" strict", "false")] {
+        let mut game = flat();
+        run(&mut game, "setblock 2 -60 2 redstone_lamp");
+        run(
+            &mut game,
+            &format!("fill 3 -60 2 3 -60 2 redstone_block{mode}"),
+        );
+        let lamp = state(&game, [2, Y, 2]);
+        assert!(lamp.properties().any(|p| p == ("lit", lit)), "{mode}");
+    }
+}
