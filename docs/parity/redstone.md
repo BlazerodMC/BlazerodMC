@@ -49,7 +49,7 @@
 | RED-0045 | Strong and weak power through conductive blocks | world/level/SignalGetter.java getSignal | #188 | done | #782 | block::redstone::tests::circuits_as_in_vanilla |
 | RED-0046 | Maximum signal of the six neighbors | world/level/SignalGetter.java getBestNeighborSignal | #188 | done | #786 | block::redstone::tests::circuits_as_in_vanilla |
 | RED-0047 | Diodes: tick priorities according to orientation and state | world/level/block/DiodeBlock.java checkTickOnNeighbor | #188 | done |  | block::redstone::tests::circuits_as_in_vanilla |
-| RED-0048 | Repeater: short pulse extended to its delay duration | world/level/block/DiodeBlock.java tick | #188 | done |  | block::redstone::tests::a_pulse_shorter_than_the_delay_comes_out_as_long_as_the_delay |
+| RED-0048 | Repeater: short pulse extended to its delay duration | world/level/block/DiodeBlock.java tick | #188 | done | #835 | block::redstone::tests::a_pulse_shorter_than_the_delay_comes_out_as_long_as_the_delay |
 | RED-0049 | Locking a repeater from the side | world/level/block/RepeaterBlock.java isLocked | #189 | done |  | block::redstone::tests::comparators::a_comparator_at_its_side_holds_a_repeater |
 | RED-0050 | Comparator: comparison and subtraction modes | world/level/block/ComparatorBlock.java calculateOutputSignal | #188 | done |  | block::redstone::tests::comparators::what_comes_from_the_side_is_compared_or_taken_away |
 | RED-0051 | Comparator: analog signal reading through a block and item frames | world/level/block/ComparatorBlock.java getInputSignal | #188 | wip |  | block::redstone::tests::comparators::a_block_behind_or_behind_a_conductor_shows_how_full_it_is |

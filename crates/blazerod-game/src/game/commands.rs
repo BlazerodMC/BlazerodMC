@@ -2,7 +2,7 @@
 //! of [`crate::command`], with `ban`, `ban-ip`, `banlist`, `clear`, `defaultgamemode`,
 //! `deop`, `difficulty`, `effect`, `experience`, `fill`, `gamemode`, `give`,
 //! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `random`, `rotate`,
-//! `say`, `setblock`, `stop`, `summon`, `teleport`, `tp`, `whitelist`, `seed`, `save-all`, `save-off`,
+//! `say`, `setblock`, `setworldspawn`, `spawnpoint`, `stop`, `summon`, `teleport`, `tp`, `whitelist`, `seed`, `save-all`, `save-off`,
 //! `save-on`, `setidletimeout`, `time` and `xp`.
 //! Vanilla's execution queue is not needed until a command forks.
 
@@ -42,6 +42,7 @@ mod rotate;
 mod selector;
 mod setblock;
 mod settings;
+mod spawn;
 mod summon;
 mod teleport;
 mod time;
@@ -137,6 +138,8 @@ enum Action {
     Rotate,
     Say,
     SetBlock(setblock::Mode),
+    SpawnPoint,
+    WorldSpawn,
     Stop,
     Summon,
     Teleport,
@@ -255,6 +258,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     tree.require(seed, 2);
     tree.executes(seed, Action::Seed);
     setblock::register(&mut tree, root);
+    spawn::register(&mut tree, root);
     summon::register(&mut tree, root);
     teleport::register(&mut tree, root);
     time::register(&mut tree, root);
@@ -635,6 +639,12 @@ impl Game {
                     _ => None,
                 };
                 self.kill_command(source, targets, output);
+            }
+            Some(Action::SpawnPoint) => {
+                self.spawn_point_command(source, &stage.arguments, output);
+            }
+            Some(Action::WorldSpawn) => {
+                self.world_spawn_command(source, &stage.arguments, output);
             }
             Some(Action::Summon) => self.summon_command(source, &stage.arguments, output),
             Some(Action::List) => self.list(source, false, output),

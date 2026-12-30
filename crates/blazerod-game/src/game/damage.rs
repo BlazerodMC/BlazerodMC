@@ -313,6 +313,8 @@ pub(super) struct Through {
     pub(super) position: [f64; 3],
     pub(super) velocity: [f64; 3],
     pub(super) name: Text,
+    /// Its weapon item knocks players back even with no damage.
+    pub(super) knocks: bool,
 }
 
 impl Game {
@@ -384,7 +386,7 @@ impl Game {
             Difficulty::Normal => damage,
             Difficulty::Hard => damage * 3.0 / 2.0,
         };
-        if damage == 0.0 {
+        if damage == 0.0 && !direct.as_ref().is_some_and(|through| through.knocks) {
             return false;
         }
         self.wake(id, true);

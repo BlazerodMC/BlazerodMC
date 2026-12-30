@@ -29,7 +29,7 @@ const SHAKE: i32 = 7;
 /// What it starts with (`ARROW_BASE_DAMAGE`).
 pub const BASE_DAMAGE: f64 = 2.0;
 /// No shot goes this fast; a ray stays short whatever its owner was doing.
-const FASTEST: f64 = 100.0;
+pub(crate) const FASTEST: f64 = 100.0;
 
 /// Who each arrow can meet in a tick: the players, and the creatures around its flight.
 #[derive(Debug, Default)]
@@ -145,9 +145,55 @@ pub(crate) fn power(ticks: i32) -> f32 {
 }
 
 /// `Mth.atan2` of a velocity, in degrees: its yaw and its pitch.
-fn facing([x, y, z]: [f64; 3]) -> [f32; 2] {
+pub(crate) fn facing([x, y, z]: [f64; 3]) -> [f32; 2] {
     let degrees = |y, x| (mth::atan2(y, x) * 180.0 / f64::from(std::f32::consts::PI)) as f32;
     [degrees(x, z), degrees(y, (x * x + z * z).sqrt())]
+}
+
+/// The way a shooter looking at `yaw` and `pitch` shoots.
+pub(crate) fn along_look([yaw, pitch]: [f32; 2]) -> [f64; 3] {
+    let radians = |degrees: f32| degrees * (std::f32::consts::PI / 180.0);
+    let (yaw, pitch) = (radians(yaw), radians(pitch));
+    [
+        -mth::sin(yaw) * mth::cos(pitch),
+        -mth::sin(pitch),
+        mth::cos(yaw) * mth::cos(pitch),
+    ]
+    .map(f64::from)
+}
+
+/// `Projectile.shoot`: the velocity of a shot along `aim` at `speed`, spread by `uncertainty`.
+pub(crate) fn spread(
+    aim: [f64; 3],
+    speed: f32,
+    uncertainty: f32,
+    random: &mut LegacyRandom,
+) -> [f64; 3] {
+    let length = aim.iter().map(|c| c * c).sum::<f64>().sqrt();
+    let spread = 0.017_227_5 * f64::from(uncertainty);
+    aim.map(|c| {
+        let towards = if length < 1.0e-5 { 0.0 } else { c / length };
+        let off = spread * (random.next_double() - random.next_double());
+        (towards + off) * f64::from(speed)
+    })
+}
+
+/// `checkLeftOwner`: nothing of its shooter is near the way a projectile goes.
+pub(crate) fn clear_of_owner(
+    owner: Option<u128>,
+    mut reach: Bounds,
+    velocity: [f64; 3],
+    targets: &[Target],
+) -> bool {
+    for a in 0..3 {
+        reach.min[a] += velocity[a].min(0.0) - 1.0;
+        reach.max[a] += velocity[a].max(0.0) + 1.0;
+    }
+    !targets.iter().any(|target| {
+        Some(target.uuid) == owner
+            && (0..3)
+                .all(|a| reach.min[a] < target.bounds.max[a] && reach.max[a] > target.bounds.min[a])
+    })
 }
 
 /// `Projectile.lerpRotation`: a fifth of the short way from `old` to `new`.
@@ -216,13 +262,7 @@ impl Arrow {
         uncertainty: f32,
         random: &mut LegacyRandom,
     ) {
-        let length = aim.iter().map(|c| c * c).sum::<f64>().sqrt();
-        let spread = 0.017_227_5 * f64::from(uncertainty);
-        let velocity = aim.map(|c| {
-            let towards = if length < 1.0e-5 { 0.0 } else { c / length };
-            let off = spread * (random.next_double() - random.next_double());
-            (towards + off) * f64::from(speed)
-        });
+        let velocity = spread(aim, speed, uncertainty, random);
         [self.yaw, self.pitch] = facing(velocity);
         self.velocity = velocity.map(|v| v.clamp(-FASTEST, FASTEST));
         self.needs_sync = true;
@@ -239,14 +279,7 @@ impl Arrow {
         (moved, on_ground): ([f64; 3], bool),
         random: &mut LegacyRandom,
     ) {
-        let radians = |degrees: f32| degrees * (std::f32::consts::PI / 180.0);
-        let (yaw, pitch) = (radians(yaw), radians(pitch));
-        let aim = [
-            -mth::sin(yaw) * mth::cos(pitch),
-            -mth::sin(pitch),
-            mth::cos(yaw) * mth::cos(pitch),
-        ]
-        .map(f64::from);
+        let aim = along_look([yaw, pitch]);
         self.shoot_along(aim, speed, uncertainty, random);
         let inherited = [moved[0], if on_ground { 0.0 } else { moved[1] }, moved[2]];
         let velocity = self.velocity;
@@ -325,7 +358,8 @@ impl Arrow {
         self.pitch = lerp_rotation(self.pitch, pitch);
         self.yaw = lerp_rotation(self.yaw, yaw);
         let to = std::array::from_fn(|a| from[a] + movement[a]);
-        self.check_left_owner(targets);
+        self.left_owner =
+            self.left_owner || clear_of_owner(self.owner, self.bounds(), self.velocity, targets);
         let block = clip_collider(world, from, to);
         let end = match block {
             Some((_, along)) => std::array::from_fn(|a| from[a] + along * (to[a] - from[a])),
@@ -355,27 +389,8 @@ impl Arrow {
             // Adding a vector turns a -0.0 into 0.0.
             self.velocity = [x + 0.0, y - GRAVITY, z + 0.0];
         }
-        self.in_water = self.wet(world);
+        self.in_water = wet(self.bounds(), world);
         self.removed |= self.position[1] < f64::from(min_y - 64);
-    }
-
-    /// `checkLeftOwner`: nothing of its shooter is near the way it goes.
-    fn check_left_owner(&mut self, targets: &[Target]) {
-        if self.left_owner {
-            return;
-        }
-        let mut reach = self.bounds();
-        for a in 0..3 {
-            reach.min[a] += self.velocity[a].min(0.0) - 1.0;
-            reach.max[a] += self.velocity[a].max(0.0) + 1.0;
-        }
-        let near = targets.iter().any(|target| {
-            Some(target.uuid) == self.owner
-                && (0..3).all(|a| {
-                    reach.min[a] < target.bounds.max[a] && reach.max[a] > target.bounds.min[a]
-                })
-        });
-        self.left_owner = !near;
     }
 
     /// `findHitEntities`: the nearest target on the way from `from` to `to`, and where. A box is
@@ -474,31 +489,30 @@ impl Arrow {
             .map(|v| v * f64::from(random.next_float() * 0.2));
         self.life = 0;
     }
+}
 
-    /// Whether its box, shrunk a little, reaches into water.
-    fn wet(&self, world: &impl BlockView) -> bool {
-        let bounds = self.bounds();
-        let min = bounds.min.map(|c| c + 0.001);
-        let max = bounds.max.map(|c| c - 0.001);
-        let [low, high] = [min, max].map(cell);
-        (low[0]..=high[0]).any(|x| {
-            (low[1]..=high[1]).any(|y| {
-                (low[2]..=high[2]).any(|z| {
-                    let water = |fluid| fluid == Fluid::WATER;
-                    let state = state_at(world, [x, y, z]);
-                    if !water(state.fluid()) {
-                        return false;
-                    }
-                    let above = state_at(world, [x, y + 1, z]).fluid();
-                    let height = match water(above) {
-                        true => 1.0,
-                        false => f32::from(state.fluid_amount()) / 9.0,
-                    };
-                    f64::from(y) + f64::from(height) >= min[1]
-                })
+/// Whether its box, shrunk a little, reaches into water.
+pub(crate) fn wet(bounds: Bounds, world: &impl BlockView) -> bool {
+    let min = bounds.min.map(|c| c + 0.001);
+    let max = bounds.max.map(|c| c - 0.001);
+    let [low, high] = [min, max].map(cell);
+    (low[0]..=high[0]).any(|x| {
+        (low[1]..=high[1]).any(|y| {
+            (low[2]..=high[2]).any(|z| {
+                let water = |fluid| fluid == Fluid::WATER;
+                let state = state_at(world, [x, y, z]);
+                if !water(state.fluid()) {
+                    return false;
+                }
+                let above = state_at(world, [x, y + 1, z]).fluid();
+                let height = match water(above) {
+                    true => 1.0,
+                    false => f32::from(state.fluid_amount()) / 9.0,
+                };
+                f64::from(y) + f64::from(height) >= min[1]
             })
         })
-    }
+    })
 }
 
 pub(crate) mod nbt;

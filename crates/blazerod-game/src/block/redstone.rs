@@ -3,7 +3,7 @@
 //! A `towards` is the side of the reader where the block read is, as vanilla passes it: a lever
 //! standing on a block is read from that block with `Up`. A chunk which is not loaded gives no
 //! signal, where vanilla loads it. The sources so far: levers, buttons, blocks of redstone,
-//! torches, wire and pressure plates.
+//! torches, wire, pressure plates and repeaters.
 
 use blazerod_data::{Block, BlockState, Plate, properties};
 use blazerod_world::ticks::NORMAL_PRIORITY;

@@ -253,6 +253,14 @@ impl Game {
         let angle = source.map_or(std::f64::consts::PI, |source| {
             angle_to(at, playing.player.yaw, source)
         });
+        // A hit of no damage which still knocks: blocked if one of 1 would be, and free.
+        if damage <= 0.0 {
+            return (shield.stops(kind, 1.0, angle) > 0.0).then_some(Blocked {
+                stopped: 0.0,
+                kept: true,
+                sound: shield.block_sound,
+            });
+        }
         let stopped = shield.stops(kind, damage, angle);
         let wear = shield.wear(stopped);
         let slot = playing.hand_slot(offhand);

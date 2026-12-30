@@ -9,6 +9,7 @@ pub(crate) mod piece;
 mod placement;
 mod start;
 mod state;
+pub mod template;
 
 use serde_json::Value;
 
