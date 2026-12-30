@@ -6,7 +6,8 @@ use blazerod_nbt::{Compound, Tag};
 
 use super::{
     BoundingBox, Facing, Piece, PieceKind, Shaft, Start, StructureType,
-    piece::{HUT_SIZE, PYRAMID_SIZE},
+    piece::{HUT_SIZE, PYRAMID_SIZE, shipwreck::Wreck},
+    template::Rotation,
 };
 
 /// `ChunkGenerator.createReferences` looks no further, and a reference further is dropped
@@ -70,6 +71,7 @@ impl PieceKind {
             Self::SwampHut { .. } => "minecraft:tesh",
             Self::DesertPyramid { .. } => "minecraft:tedp",
             Self::BuriedTreasure => "minecraft:btp",
+            Self::Shipwreck(_) => "minecraft:shipwreck",
             Self::Mineshaft { part, .. } => match part {
                 Shaft::Room { .. } => "minecraft:msroom",
                 Shaft::Corridor { .. } => "minecraft:mscorridor",
@@ -85,9 +87,63 @@ impl PieceKind {
             Self::SwampHut { .. } => Some(HUT_SIZE),
             Self::DesertPyramid { .. } => Some(PYRAMID_SIZE),
             Self::BuriedTreasure => Some([1, 1, 1]),
-            Self::Mineshaft { .. } => None,
+            Self::Mineshaft { .. } | Self::Shipwreck(_) => None,
         }
     }
+}
+
+/// `Rotation.LEGACY_CODEC`.
+const ROTATIONS: [(Rotation, &str); 4] = [
+    (Rotation::None, "NONE"),
+    (Rotation::Quarter, "CLOCKWISE_90"),
+    (Rotation::Half, "CLOCKWISE_180"),
+    (Rotation::ThreeQuarters, "COUNTERCLOCKWISE_90"),
+];
+
+/// What a wreck holds (`addAdditionalSaveData`).
+fn wreck_tags(tag: &mut Compound, wreck: &Wreck) {
+    for (key, value) in ["TPX", "TPY", "TPZ"].into_iter().zip(wreck.position) {
+        tag.insert(key, Tag::Int(value));
+    }
+    tag.insert("Template", Tag::String(wreck.template.into()));
+    let rotation = ROTATIONS.iter().find(|known| known.0 == wreck.rotation);
+    let rotation = rotation.map_or("NONE", |known| known.1);
+    tag.insert("Rot", Tag::String(rotation.into()));
+    tag.insert("isBeached", Tag::Byte(wreck.beached.into()));
+    tag.insert("height_adjusted", Tag::Byte(wreck.settled.into()));
+}
+
+/// The wreck of a start in `chunk`, `None` for one which vanilla cannot have made: an
+/// unknown template or turn, or elsewhere than at the corner of its chunk. Its box is
+/// made again from these, as vanilla does.
+fn wreck_piece(tag: &Compound, chunk: [i32; 2]) -> Option<Piece> {
+    let text = |key| match tag.get(key) {
+        Some(Tag::String(text)) => Some(text.to_string_lossy()),
+        _ => None,
+    };
+    let template = Wreck::name_of(&text("Template")?)?;
+    let rotation = text("Rot")?;
+    let rotation = ROTATIONS.iter().find(|known| known.1 == rotation)?.0;
+    let position = [
+        number(tag, "TPX")?,
+        number(tag, "TPY")?,
+        number(tag, "TPZ")?,
+    ];
+    let [x, y, z] = position;
+    let corner = chunk.map(|c| c.checked_mul(16));
+    let fits = corner == [Some(x), Some(z)]
+        && [x, z]
+            .iter()
+            .all(|c| c.unsigned_abs() <= MAX_HORIZONTAL as u32)
+        && y.unsigned_abs() <= MAX_VERTICAL as u32;
+    let wreck = Wreck {
+        template,
+        position,
+        rotation,
+        beached: flag(tag, "isBeached"),
+        settled: flag(tag, "height_adjusted"),
+    };
+    wreck.piece().filter(|_| fits)
 }
 
 /// What a part of a mineshaft holds (`addAdditionalSaveData`).
@@ -133,6 +189,10 @@ impl Piece {
             shaft_tags(&mut tag, *mesa, part);
             return tag;
         }
+        if let PieceKind::Shipwreck(wreck) = &self.kind {
+            wreck_tags(&mut tag, wreck);
+            return tag;
+        }
         // The treasure is no `ScatteredFeaturePiece`: it has nothing else.
         let size = self.kind.size();
         let Some([width, height, depth]) = size.filter(|_| self.kind != PieceKind::BuriedTreasure)
@@ -147,7 +207,7 @@ impl Piece {
             tag.insert(key, Tag::Byte(value.into()));
         };
         match self.kind {
-            PieceKind::BuriedTreasure | PieceKind::Mineshaft { .. } => {}
+            PieceKind::BuriedTreasure | PieceKind::Mineshaft { .. } | PieceKind::Shipwreck(_) => {}
             PieceKind::SwampHut { witch, cat } => {
                 flag("Witch", witch);
                 flag("Cat", cat);
@@ -178,6 +238,7 @@ impl Piece {
                 chests: std::array::from_fn(|i| flag(tag, &format!("hasPlacedChest{i}"))),
             },
             "minecraft:btp" | "btp" => PieceKind::BuriedTreasure,
+            "minecraft:shipwreck" | "shipwreck" => return wreck_piece(tag, chunk),
             _ => return None,
         };
         let Some(Tag::IntArray(ints)) = tag.get("BB") else {
@@ -403,6 +464,7 @@ pub fn read_start(
             PieceKind::SwampHut { .. } => StructureType::SwampHut,
             PieceKind::DesertPyramid { .. } => StructureType::DesertPyramid,
             PieceKind::BuriedTreasure => StructureType::BuriedTreasure,
+            PieceKind::Shipwreck(_) => StructureType::Shipwreck,
             PieceKind::Mineshaft { .. } => StructureType::Mineshaft,
         };
         (kind == expected).then(|| vec![piece])?

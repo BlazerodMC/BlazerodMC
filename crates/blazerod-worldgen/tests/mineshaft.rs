@@ -142,7 +142,12 @@ fn build(seed: i64, mesa: bool, chunk: [i32; 2]) -> (usize, usize, u64, Start) {
             let mut random = WorldgenRandom::new(Random::Xoroshiro(XoroshiroRandom::new(0)));
             let decoration = random.set_decoration_seed(seed, x * 16, z * 16);
             random.set_feature_seed(decoration, 0, 3);
-            start.place(&terrain, &mut Region::new(&mut protos), &mut random);
+            start.place(
+                &terrain,
+                &mut Region::new(&mut protos),
+                &mut random,
+                &|_, _, state, _, _| state,
+            );
             chunks += 1;
             blocks += written(&mut text, &protos[4]);
         }
