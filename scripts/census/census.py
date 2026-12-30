@@ -107,11 +107,15 @@ def around(x, z):
     return ((x + i, z + j) for i in (-1, 0, 1) for j in (-1, 0, 1))
 
 
+# The statuses from `features` on: ours is `light` once its light is whole.
+DECORATED = ("features", "initialize_light", "light", "spawn", "full")
+
+
 def decorated(world, wanted):
     """The wanted chunks which are decorated, as their eight neighbours are."""
     near = {pos for chunk in wanted for pos in around(*chunk)}
     done = {pos for pos, root in chunks(world, near)
-            if root.get("status", "").removeprefix("minecraft:") in ("features", "full")}
+            if root.get("status", "").removeprefix("minecraft:") in DECORATED}
     return {chunk for chunk in wanted if all(pos in done for pos in around(*chunk))}
 
 

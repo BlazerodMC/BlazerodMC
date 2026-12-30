@@ -227,6 +227,8 @@ struct Run<'a> {
     unreadable: BTreeSet<Pos>,
     /// Those the state treats as walls: answered as unreadable, not yet read back.
     walls: BTreeSet<Pos>,
+    /// Lights are not compared with the world lit all at once: only with another run.
+    unchecked: bool,
 }
 
 impl<'a> Run<'a> {
@@ -240,6 +242,7 @@ impl<'a> Run<'a> {
             told: BTreeMap::new(),
             unreadable: BTreeSet::new(),
             walls: BTreeSet::new(),
+            unchecked: false,
         }
     }
 
@@ -331,7 +334,7 @@ impl<'a> Run<'a> {
             assert!(self.wanted.contains(&pos), "{pos:?} is not wanted");
             let light = self.store.light(update.pos).expect("announced").clone();
             // Sent to the player: correct from now on, except against a wall.
-            if update.sendable && !self.by_a_wall(pos) {
+            if update.sendable && !self.by_a_wall(pos) && !self.unchecked {
                 assert!(
                     levels(&light) == levels(&self.world.truth[&pos]),
                     "{pos:?} sent without the light of the world lit in one go"
@@ -1084,6 +1087,101 @@ fn block_changes_give_the_light_of_the_new_world() {
                     );
                 }
             }
+        }
+    }
+}
+
+/// Up to three chunks by three, each section of stone or of air, with shafts of air and sources,
+/// the ring included: dark air under and between stone, below lit air.
+fn stacked(seed: &mut u64) -> World {
+    let side = 2 + random(seed, 2) as i32;
+    let sections = 4 + random(seed, 5);
+    let mut chunks = empty_chunks(side, sections);
+    for chunk in chunks.values_mut() {
+        let (x0, z0) = (chunk.pos().x * 16, chunk.pos().z * 16);
+        for i in 0..sections as i32 {
+            if random(seed, 2) == 0 {
+                continue;
+            }
+            for y in i * 16..i * 16 + 16 {
+                for x in x0..x0 + 16 {
+                    (z0..z0 + 16).for_each(|z| {
+                        chunk.set_block(x, y, z, Block::STONE.default_state());
+                    });
+                }
+            }
+        }
+        for _ in 0..random(seed, 4) {
+            let [x, z] = [x0, z0].map(|from| from + random(seed, 16) as i32);
+            let y = random(seed, sections * 16) as i32;
+            let block = [Block::AIR, Block::TORCH, Block::GLOWSTONE][random(seed, 3)];
+            for y in y..(y + 1 + random(seed, 24) as i32).min(sections as i32 * 16) {
+                chunk.set_block(x, y, z, block.default_state());
+            }
+        }
+    }
+    World::new(side, chunks)
+}
+
+/// A store which wants the inner chunks, then reads them in an order drawn from `seed`.
+fn read_back<'a>(world: &'a World, disk: BTreeMap<Pos, ChunkLight>, mut seed: u64) -> Run<'a> {
+    let mut run = Run::new(world);
+    // These worlds do not have the light of the world lit all at once on a plain first load.
+    run.unchecked = true;
+    run.disk = disk;
+    for pos in world.inner() {
+        run.want(pos, true);
+    }
+    run.finish(&mut seed);
+    run
+}
+
+/// The light as a file with every layer gives it back.
+fn with_every_layer(mut light: ChunkLight) -> ChunkLight {
+    for layer in light.block.iter_mut().chain(&mut light.sky) {
+        let (SectionLight::Data(data) | SectionLight::Waiting(data)) = layer else {
+            continue;
+        };
+        let level = data[0] & 15;
+        *layer = if data.iter().all(|&byte| byte == level * 0x11) {
+            SectionLight::Uniform(level)
+        } else {
+            SectionLight::Data(data.clone())
+        };
+    }
+    light
+}
+
+/// What is sent: a layer which is not there and one of zeros look the same.
+fn sent(light: &ChunkLight) -> Vec<Vec<u8>> {
+    let layers = levels(light).into_iter();
+    layers
+        .map(|layer| layer.filter(|l| l.iter().any(|&byte| byte != 0)))
+        .map(Option::unwrap_or_default)
+        .collect()
+}
+
+/// A layer the file leaves out must be created again with the levels it had: a sky one can be
+/// created before the layer above it, and would take those of a lit one higher up.
+#[test]
+fn light_saved_and_read_back_is_that_of_every_layer_read_back() {
+    // 114 is the first of these draws where a sky layer left out came back lit.
+    for start in 100..=150u64 {
+        let mut seed = start.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+        let world = stacked(&mut seed);
+        let first = read_back(&world, BTreeMap::new(), seed);
+        let (mut old, mut new) = (BTreeMap::new(), BTreeMap::new());
+        for pos in world.inner() {
+            if let Some((true, _)) = first.told.get(&pos) {
+                let light = first.store.light(at(pos)).expect("told").clone();
+                old.insert(pos, with_every_layer(light.clone()));
+                new.insert(pos, saved(&world.chunks[&pos], light));
+            }
+        }
+        let (every, ours) = (read_back(&world, old, seed), read_back(&world, new, seed));
+        for pos in world.inner() {
+            let light = |run: &Run| sent(run.store.light(at(pos)).expect("arrived"));
+            assert!(light(&ours) == light(&every), "start {start}, {pos:?}");
         }
     }
 }

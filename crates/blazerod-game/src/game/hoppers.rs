@@ -57,7 +57,8 @@ fn takes(block: Block, held: &[Slot], slot: usize, stack: &Stack) -> bool {
             furnace::FUEL => {
                 FurnaceKind::is_fuel(stack) || item == Item::BUCKET && !bucket(&held[slot])
             }
-            // No face takes into the result slot.
+            // A dropper which looks up reaches the result from below.
+            furnace::RESULT => false,
             _ => true,
         };
     }
@@ -299,7 +300,7 @@ impl Game {
         moved
     }
 
-    fn holds_nothing(&mut self, pos: [i32; 3]) -> bool {
+    pub(super) fn holds_nothing(&mut self, pos: [i32; 3]) -> bool {
         let held = self.chunks.container(pos);
         held.is_some_and(|slots| slots.iter().all(|slot| *slot == Slot::Empty))
     }

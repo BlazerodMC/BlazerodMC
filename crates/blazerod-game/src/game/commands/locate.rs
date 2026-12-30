@@ -8,6 +8,8 @@ use blazerod_text::{ClickEvent, Color, HoverEvent, Text};
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Tree, Value};
 use crate::game::Game;
+use crate::loot::Chart;
+use crate::map::PIXELS;
 
 /// How many searches may wait: a command costs seconds of a core.
 const WAITING: usize = 8;
@@ -21,6 +23,15 @@ pub struct LocateJob {
     pub wanted: Wanted,
 }
 
+/// The answer of a search.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Answer {
+    /// A block and what is there, for `/locate`.
+    Place(Option<([i32; 3], &'static str)>),
+    /// Where an exploration map leads, and what it shows.
+    Chart(Option<([i32; 3], Box<[u8; PIXELS]>)>),
+}
+
 /// What a [`LocateJob`] looks for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Wanted {
@@ -28,6 +39,9 @@ pub enum Wanted {
     Biomes(Vec<u16>),
     /// Names in the structure registry.
     Structures(Vec<&'static str>),
+    /// The structure an exploration map leads to, and what the map shows around it: the
+    /// answer goes to [`Game::charted`].
+    Chart(Chart),
 }
 
 #[derive(Debug)]
@@ -97,8 +111,7 @@ impl Game {
         // `BlockPos.containing`.
         #[allow(clippy::cast_possible_truncation)]
         let origin = at.map(|c| c.floor() as i32);
-        self.locating.requests += 1;
-        let request = self.locating.requests;
+        let request = self.next_locate_request();
         let waiting = Waiting {
             source: source.clone(),
             origin,
@@ -115,6 +128,15 @@ impl Game {
         if source.player.is_none() {
             output.later = Some(request);
         }
+    }
+
+    pub(in crate::game) fn next_locate_request(&mut self) -> u64 {
+        self.locating.requests += 1;
+        self.locating.requests
+    }
+
+    pub(in crate::game) fn push_locate_job(&mut self, job: LocateJob) {
+        self.locating.jobs.push(job);
     }
 
     /// The searches to make.

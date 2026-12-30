@@ -12,7 +12,7 @@
 //!   retried from each plane height within step reach, lowest to highest, and the first one that
 //!   goes further horizontally wins.
 //!
-//! Not handled: solid entities, the world border, moving pistons, an open shulker box, leather
+//! Not handled: solid entities, the world border, an open shulker box, leather
 //! boots on powder snow, spectator noclip, minor collision (`isHorizontalCollisionMinor`), a player
 //! width other than 0.6 (`scale` attribute), and backing off from a block edge while sneaking (it
 //! is built on [`Collider::touches`]).
@@ -22,8 +22,8 @@ mod shape;
 
 use lazy::Lazy;
 pub use shape::{BlockView, Mover};
+pub(crate) use shape::{Parts, offset, outline_offset, parts};
 use shape::{Region, Solid, gather};
-pub(crate) use shape::{offset, outline_offset};
 
 /// The threshold below which two coordinates are considered identical.
 pub(crate) const EPSILON: f64 = 1.0e-7;
