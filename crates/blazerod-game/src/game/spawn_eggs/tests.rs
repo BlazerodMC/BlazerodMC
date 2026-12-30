@@ -118,6 +118,9 @@ fn one_stands_where_it_was_put_turned_at_random() {
 fn a_new_creature_is_heard_with_the_others_at_the_end_of_the_tick() {
     for kind in ["cow", "zombie"] {
         let (mut game, id) = player_with(kind, &[]);
+        // By day a zombie may catch fire at once, and cry out; at night others may come.
+        game.set_day_time(18_000);
+        game.game_rules.values.spawn_mobs = false;
         click(&mut game, id, UNDER);
         let mob = one(&game);
         let [said] = mob.noises[..] else {
