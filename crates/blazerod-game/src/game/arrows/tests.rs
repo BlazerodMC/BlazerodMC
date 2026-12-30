@@ -514,6 +514,8 @@ fn an_arrow_hurts_a_creature_throws_it_and_kills_it() {
     // No ding for a creature.
     let ding = |p: &Clientbound| matches!(p, Clientbound::GameEvent(e) if e.event == GameEventKind::PlayArrowHitSound);
     assert!(!sent.iter().any(ding));
+    // It would run from the arrows: held still for the rest.
+    game.entities.store.get_mut::<Mob>(cow).unwrap().no_ai = true;
     for _ in 0..7 {
         let Some(mob) = game.mobs().iter().next() else {
             break;
