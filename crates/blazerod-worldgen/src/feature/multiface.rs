@@ -4,7 +4,7 @@
 use blazerod_data::{Block, BlockState, Fluid};
 use serde_json::Value;
 
-use super::{Level, invalid, offset_by, predicate, shuffle, survival};
+use super::{Level, invalid, predicate, shuffle, step, survival};
 use crate::{density::LoadError, random::RandomSource, region::Region};
 
 /// The faces in the order of `Direction`: down, up, north, south, west, east. A face
@@ -239,8 +239,4 @@ fn source(state: BlockState) -> bool {
 
 fn has(state: BlockState, face: usize) -> bool {
     survival::property(state, survival::STEPS[face].0) == "true"
-}
-
-fn step(pos: [i32; 3], face: usize) -> [i32; 3] {
-    offset_by(pos, survival::STEPS[face].1)
 }
