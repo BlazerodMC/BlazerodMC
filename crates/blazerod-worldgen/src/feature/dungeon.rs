@@ -85,7 +85,7 @@ impl Room {
                     }
                     let there = region.block(at);
                     let below = region.block(offset_by(at, [0, -1, 0]));
-                    if at[1] >= region.min_y() && !below.legacy_solid() {
+                    if !below.legacy_solid() {
                         // What would hang over a hole goes, whatever it is.
                         region.set_block(at, air, 2);
                     } else if there.legacy_solid() && there.block() != Block::CHEST {
