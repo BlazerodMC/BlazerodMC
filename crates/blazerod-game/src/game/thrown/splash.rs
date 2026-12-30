@@ -261,8 +261,9 @@ impl Game {
         if effect.data().instantaneous {
             self.potion_instant(cause, one, shooter, effect, instance.amplifier, scale);
         } else if one.player {
-            // Creatures have no effects yet.
             self.add_effect(one.id, effect, instance);
+        } else {
+            self.add_mob_effect(one.id, effect, instance);
         }
     }
 

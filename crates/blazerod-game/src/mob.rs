@@ -10,6 +10,7 @@
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
 mod control;
+mod effects;
 pub(crate) mod goals;
 pub(crate) mod harm;
 pub(crate) mod nbt;
@@ -21,7 +22,7 @@ use std::ops::{Deref, DerefMut};
 
 use blazerod_data::synced::{COW_SOUND_VARIANT, COW_VARIANT, SyncedRegistry, TAGS};
 use blazerod_data::{Block, BlockState, EntityType, Fluid, SoundEvent};
-use blazerod_nbt::Compound;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -30,10 +31,11 @@ use goals::Goal;
 
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
+use crate::effect::Effects;
 use crate::experience_orb::Follower;
 use crate::game::mobs::biome_tagged;
 use crate::game::{CLIMBABLE, block_tagged};
-use crate::player::attribute as value_of;
+use crate::player::{attribute as value_of, player_range};
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
 const GRAVITY: f64 = 0.08;
@@ -187,6 +189,7 @@ pub struct Mob {
     /// `Air` and `Fire`.
     pub(crate) air: i32,
     pub(crate) fire: i32,
+    pub(crate) effects: Effects,
     /// What the world did to it in the last tick, for the game to apply.
     pub(crate) harms: Vec<harm::Harm>,
     /// The ticks for which the last hit of a player still counts for them.
@@ -336,6 +339,7 @@ impl Mob {
             needs_sync: false,
             air: harm::MAX_AIR,
             fire: 0,
+            effects: Effects::default(),
             harms: Vec::new(),
             ai: goals::Ai::new(uuid as i64),
             control: control::Control::default(),
@@ -392,10 +396,48 @@ impl Mob {
         value_of(self.attributes(), "minecraft:max_health", range) as f32
     }
 
+    /// The default and bounds of an attribute a creature has: those of every living entity, and of
+    /// a mob and an animal (`Cow.createAttributes`).
+    pub(crate) fn attribute_range(&self, name: &str) -> Option<(f64, f64, f64)> {
+        const PLAYERS_ONLY: [&str; 10] = [
+            "minecraft:attack_damage",
+            "minecraft:attack_speed",
+            "minecraft:block_break_speed",
+            "minecraft:block_interaction_range",
+            "minecraft:luck",
+            "minecraft:mining_efficiency",
+            "minecraft:sneaking_speed",
+            "minecraft:submerged_mining_speed",
+            "minecraft:sweeping_damage_ratio",
+            "minecraft:waypoint_receive_range",
+        ];
+        match name {
+            "minecraft:follow_range" => Some((16.0, 0.0, 2048.0)),
+            "minecraft:tempt_range" => Some((10.0, 0.0, 2048.0)),
+            "minecraft:movement_speed" => Some((self.species.speed, 0.0, 1024.0)),
+            "minecraft:max_health" => Some((self.species.max_health, 1.0, 1024.0)),
+            "minecraft:waypoint_transmit_range" => Some((0.0, 0.0, 6.0e7)),
+            name if PLAYERS_ONLY.contains(&name) => None,
+            name => player_range(name),
+        }
+    }
+
     /// What it walks at, as its attributes make it.
     pub(crate) fn movement_speed(&self) -> f64 {
         let range = (self.species.speed, 0.0, 1024.0);
         value_of(self.attributes(), "minecraft:movement_speed", range)
+    }
+
+    /// Changes the list of attributes, and holds the health within the maximum they make.
+    pub(crate) fn edit_attributes(&mut self, edit: impl FnOnce(&mut Vec<Tag>)) {
+        let mut list = match self.attributes() {
+            Some(Tag::List(list)) => list.clone(),
+            _ => Vec::new(),
+        };
+        edit(&mut list);
+        self.set_tag("attributes", Tag::List(list));
+        self.set_health(self.health);
+        self.refit();
     }
 
     /// Set through this, whoever sets it: what players see of it follows.
@@ -505,6 +547,9 @@ impl Mob {
         let [water, lava] = fluid_heights(world, &self.body);
         if !self.dead() {
             self.breathe(world, collider, (water, lava));
+        }
+        if !self.effects.is_empty() {
+            self.tick_effects();
         }
         if self.no_ai {
             // It moves no further by itself: not even gravity.

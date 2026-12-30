@@ -38,6 +38,8 @@ pub enum ArgumentType {
     Float(Bounds<f32>),
     Double(Bounds<f64>),
     Word,
+    /// A `Word` which the server is asked to complete with the tags of the targets.
+    TagName,
     QuotedString,
     GreedyString,
     /// `MessageArgument`: the rest of the line, 256 units at most. Selectors in it are not
@@ -300,7 +302,7 @@ impl ArgumentType {
             Self::Long(b) => Value::Long(number!(b, i64, "long", "long")),
             Self::Float(b) => Value::Float(number!(b, f32, "float", "float")),
             Self::Double(b) => Value::Double(number!(b, f64, "double", "double")),
-            Self::Word => {
+            Self::Word | Self::TagName => {
                 reader.unquoted();
                 return Ok(Raw::Slice);
             }
@@ -409,7 +411,7 @@ impl ArgumentType {
             Self::Long(bounds) => Argument::Long(bounds),
             Self::Float(bounds) => Argument::Float(bounds),
             Self::Double(bounds) => Argument::Double(bounds),
-            Self::Word => Argument::Plain(CommandArgumentType::WORD),
+            Self::Word | Self::TagName => Argument::Plain(CommandArgumentType::WORD),
             Self::QuotedString => Argument::Plain(CommandArgumentType::QUOTED_STRING),
             Self::GreedyString => Argument::Plain(CommandArgumentType::GREEDY_STRING),
             Self::Message => Argument::Plain(CommandArgumentType::MESSAGE),
