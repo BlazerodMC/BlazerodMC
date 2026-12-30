@@ -4,7 +4,7 @@
 use blazerod_data::{Block, BlockState, properties};
 use blazerod_world::ticks::NORMAL_PRIORITY;
 
-use super::{Direction, MAX_SIGNAL, signal, state_at, wire};
+use super::{Direction, MAX_SIGNAL, signal, state_at};
 use crate::block::context::RIGID;
 use crate::collision::BlockView;
 use crate::loaded_chunks::LoadedChunks;
@@ -43,14 +43,11 @@ pub(super) fn own_signal(state: BlockState, towards: Direction) -> u8 {
     }
 }
 
-/// `shouldTurnOn`: something comes in from the block it looks at, or that block is powered wire.
+/// `shouldTurnOn`: something comes in from the block it looks at. Wire there which has power
+/// gives it too: a repeater on its line is always joined.
 fn has_input(view: &impl BlockView, pos: [i32; 3], state: BlockState) -> bool {
     let facing = facing(state);
-    let from = facing.from(pos);
-    signal(view, from, facing, true) > 0
-        || state_at(view, from).is_some_and(|state| {
-            wire::is_wire(state) && state.get(properties::POWER).is_some_and(|power| power > 0)
-        })
+    signal(view, facing.from(pos), facing, true) > 0
 }
 
 /// `isLocked`: a repeater or a comparator powers one of its sides.

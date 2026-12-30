@@ -780,8 +780,9 @@ fn a_repeater_whose_support_goes_is_dropped() {
 #[test]
 #[ignore = "benchmark"]
 fn cost_of_repeaters() {
+    // Four floors of 16 by 16, in the chunks which tick.
     let cells: Vec<[i32; 3]> = (0..1024)
-        .map(|at| [at % 16 * 2 - 16, 64, at / 16 - 32])
+        .map(|at| [at % 16 * 2 - 16, 64 + at / 256 * 2, at / 16 % 16 - 8])
         .collect();
     let repeater = repeater("west");
     let under = cells.iter().map(|&pos| stone_under(pos));
@@ -799,7 +800,8 @@ fn cost_of_repeaters() {
         let start = std::time::Instant::now();
         circuit.tick();
         let tick = start.elapsed();
-        assert!(on(&circuit, cells[1023]) == (input == Block::REDSTONE_BLOCK));
+        let wanted = input == Block::REDSTONE_BLOCK;
+        assert!(cells.iter().all(|&at| on(&circuit, at) == wanted));
         println!("{input:?}: the inputs {writes:?}, the tick which follows {tick:?}");
     }
 }
