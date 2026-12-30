@@ -650,6 +650,33 @@ fn a_new_world_has_its_igloos() {
     server.close();
 }
 
+/// The basement of this igloo begins two blocks north of the chunk it starts in: that
+/// chunk is told of the start too, and writes them.
+#[test]
+fn an_igloo_reaches_the_chunk_north_of_its_start() {
+    let dir = test_dir("generate-igloo-north");
+    let noise = noise_of(STRUCTURES_SEED);
+    let start = ChunkPos { x: -273, z: 168 };
+    let north = ChunkPos { x: -273, z: 167 };
+    let server = Server::with(noise.clone(), &dir, 3);
+    server.blocks(&[north, start]);
+    server.close();
+
+    let server = Server::with(noise, &dir, 1);
+    let saved = server.saved(north).unwrap();
+    let wall = (-4368..=-4362)
+        .flat_map(|x| (2686..2688).map(move |z| [x, z]))
+        // As high as the ground put it.
+        .flat_map(|[x, z]| (-60..90).map(move |y| [x, y, z]))
+        .filter(|&[x, y, z]| {
+            let name = saved.chunk().block(x, y, z).block().name();
+            name.ends_with("stone_bricks")
+        })
+        .count();
+    assert!(wall > 5, "{wall}");
+    server.close();
+}
+
 /// The compounds of a list of what a chunk's file keeps.
 fn compounds<'a>(compound: &'a Compound, key: &str) -> Vec<&'a Compound> {
     let Some(Tag::List(list)) = compound.get(key) else {
