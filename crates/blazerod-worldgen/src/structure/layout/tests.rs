@@ -314,7 +314,7 @@ fn joined_pieces_stay_within_the_padding() {
             ..plains.clone()
         };
         let random = &mut random(seed, [0, 0]);
-        assemble(&pools, &config, [0; 3], WORLD, random, ground)
+        assemble(&pools, &config, [0; 3], WORLD, random, ground, |_| true)
     };
     let low = |layout: &Layout| layout.pieces.iter().map(|p| p.bounds.min[1]).min();
     let high = |layout: &Layout| layout.pieces.iter().map(|p| p.bounds.max[1]).max();

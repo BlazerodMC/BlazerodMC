@@ -12,8 +12,9 @@ use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::{
     biome::BiomeSource,
     density::Registries,
+    random::{LegacyRandom, Random, WorldgenRandom},
     structure::{
-        PieceKind, Start, StructureState, StructureType, Structures,
+        PieceKind, Start, StructureState, StructureType, Structures, layout,
         nbt::{read_start, write_start},
     },
     terrain::{Biome, Terrain},
@@ -188,4 +189,60 @@ fn a_village_reaches_as_far_as_the_ground_it_shapes() {
     assert_eq!(reach.min, bounds.min.map(|at| at - 12));
     assert_eq!(reach.max, bounds.max.map(|at| at + 12));
     assert_eq!(starts[0].reach(TerrainAdjustment::None), Some(bounds));
+}
+
+/// The heights of a layout are those of the noise column (`getFirstFreeHeight` of the
+/// generator), before any carver: where one lowered the ground a village is joined on,
+/// the two give two villages, and the start is that of the noise.
+#[test]
+fn a_village_is_laid_out_over_the_noise_and_not_the_carved_ground() {
+    let registries = registries();
+    let seed = 1;
+    let world = world(&registries, seed);
+    let carvers = world.terrain.carvers(&registries, &biomes()).unwrap();
+    let structures = world.state.structures();
+    let chunk = [-301, -364];
+    let starts = world
+        .terrain
+        .structure_starts(&world.state, &world.source, chunk);
+    let [start] = starts.as_slice() else {
+        panic!("no village at {chunk:?}");
+    };
+    let structure = &structures.structures[start.structure];
+    let asked = structure.jigsaw.as_ref().unwrap();
+    let config = layout::Config {
+        start_pool: structures.pools.get(&asked.start_pool).unwrap().0,
+        start_jigsaw: asked.start_jigsaw.clone(),
+        depth: asked.depth,
+        expansion_hack: asked.expansion_hack,
+        on_ground: asked.on_ground,
+        horizontal: asked.horizontal,
+        vertical: asked.vertical,
+        padding: asked.padding,
+    };
+    let lay = |height: &dyn Fn(i32, i32) -> i32| {
+        let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
+        random.set_large_feature_seed(seed, chunk[0], chunk[1]);
+        let position = [chunk[0] * 16, asked.start_height, chunk[1] * 16];
+        let pools = &structures.pools;
+        let world = [-64, 319];
+        let all = |_| true;
+        let layout = layout::assemble(pools, &config, position, world, &mut random, height, all);
+        let pieces = layout.unwrap().pieces;
+        pieces.iter().map(|piece| piece.bounds).collect::<Vec<_>>()
+    };
+    let noise = |x, z| world.terrain.base_height(x, z);
+    let carved = |x: i32, z: i32| {
+        let mask = world
+            .terrain
+            .carving_mask(&carvers, &world.source, x >> 4, z >> 4);
+        let mut height = noise(x, z);
+        while mask.is_carved((x & 15) as usize, height - 1, (z & 15) as usize) {
+            height -= 1;
+        }
+        height
+    };
+    let ours: Vec<_> = start.pieces.iter().map(|piece| piece.bounds).collect();
+    assert_eq!(ours, lay(&noise));
+    assert_ne!(ours, lay(&carved));
 }
