@@ -201,12 +201,13 @@ A hundred players at view distance 10, each with their own area (62,500 wanted c
 
 Command: `cargo test --release -p blazerod-world --test light_perf -- store_timings departure_timings --ignored --nocapture --test-threads=1`.
 
-Light layers at 0 written (`ARCHITECTURE.md`), size of a saved chunk compressed with zlib:
+Light layers of zeros without an array (`ARCHITECTURE.md`): a flat chunk, compressed with zlib. It has four, three of blocks and one of the sky; the one of the sky is written.
 
-| Chunks | Layers at 0 omitted | Written |
-|---|---|---|
-| 1,739 chunks from 44 drawn worlds (average) | 479 bytes | 503 bytes (+5%) |
-| Flat (4 layers at 0) | 527 bytes | 573 bytes (+46) |
+| Written | Size of the saved chunk |
+|---|---|
+| All four | 576 bytes |
+| The one of the sky (what the server writes) | 545 bytes (-31) |
+| None (what vanilla writes) | 530 bytes (-46) |
 
 Light of a chunk read back, before and after a single-level array becomes `Uniform(n)` (packet: the light arrays before compression):
 

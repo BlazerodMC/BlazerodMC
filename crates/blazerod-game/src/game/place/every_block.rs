@@ -21,14 +21,6 @@ const AIMED: [i32; 3] = [2, -58, 0];
 /// which is written takes its names out, and a new refusal fails the test.
 const REFUSED: &[(&str, &str)] = &[
     (
-        "concrete powder does not harden",
-        "white_concrete_powder orange_concrete_powder magenta_concrete_powder \
-         light_blue_concrete_powder yellow_concrete_powder lime_concrete_powder \
-         pink_concrete_powder gray_concrete_powder light_gray_concrete_powder \
-         cyan_concrete_powder purple_concrete_powder blue_concrete_powder brown_concrete_powder \
-         green_concrete_powder red_concrete_powder black_concrete_powder",
-    ),
-    (
         "plants which grow, hang, climb or float are not written",
         "kelp lily_pad frogspawn twisting_vines weeping_vines glow_berries big_dripleaf \
          glow_lichen sculk_vein resin_clump pale_moss_carpet shelf_mushroom",
