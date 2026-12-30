@@ -37,34 +37,59 @@ fn pushing(moving: &Moving) -> BlockState {
     head.set(properties::SHORT, short).unwrap_or(head)
 }
 
-fn meet(a: Bounds, b: Bounds) -> bool {
-    (0..3).all(|i| a.min[i] < b.max[i] && a.max[i] > b.min[i])
+// What a moving block does to an entity is a matter of one axis, that of its motion: each box is
+// a span along it, from its back face to its front one, counted the way the block goes. A front
+// face which passes through an entity during the stroke leaves it ahead of where it ends, and the
+// foremost of those faces says how far.
+
+fn axis(towards: Direction) -> usize {
+    towards
+        .from([0, 0, 0])
+        .iter()
+        .position(|&s| s != 0)
+        .unwrap_or(0)
 }
 
-/// `PistonMath.getMovementArea`: what the face of `bounds` turned `towards` passes through.
-fn swept(mut bounds: Bounds, towards: Direction) -> Bounds {
-    let step = towards.from([0, 0, 0]);
-    for a in 0..3 {
-        if step[a] > 0 {
-            bounds.min[a] = bounds.max[a];
-            bounds.max[a] += STROKE;
-        } else if step[a] < 0 {
-            bounds.max[a] = bounds.min[a];
-            bounds.min[a] -= STROKE;
-        }
+/// The back and front faces of `bounds` for something which goes `towards`.
+fn span(bounds: Bounds, towards: Direction) -> (f64, f64) {
+    let a = axis(towards);
+    if towards.from([0, 0, 0])[a] > 0 {
+        (bounds.min[a], bounds.max[a])
+    } else {
+        (-bounds.max[a], -bounds.min[a])
+    }
+}
+
+fn overlap(a: Bounds, b: Bounds, i: usize) -> bool {
+    a.min[i] < b.max[i] && a.max[i] > b.min[i]
+}
+
+fn meet(a: Bounds, b: Bounds) -> bool {
+    (0..3).all(|i| overlap(a, b, i))
+}
+
+/// How far `entity` has to go `towards` to be ahead of the front faces of `boxes` which pass
+/// through it in this stroke; 0 if none does.
+fn way_out(boxes: &[Bounds], towards: Direction, entity: Bounds) -> f64 {
+    let along = axis(towards);
+    let (back, front) = span(entity, towards);
+    let abreast = |b: &&Bounds| (0..3).all(|i| i == along || overlap(**b, entity, i));
+    let faces = boxes.iter().filter(abreast).map(|&b| span(b, towards).1);
+    faces
+        .filter(|&face| back < face + STROKE && front > face)
+        .map(|face| face + STROKE - back)
+        .fold(0.0, f64::max)
+}
+
+/// `bounds` with all that it goes through in a stroke `towards`.
+fn stretched(mut bounds: Bounds, towards: Direction) -> Bounds {
+    let a = axis(towards);
+    if towards.from([0, 0, 0])[a] > 0 {
+        bounds.max[a] += STROKE;
+    } else {
+        bounds.min[a] -= STROKE;
     }
     bounds
-}
-
-/// How far `entity` must go `towards` to be clear of `area` (`getMovement`).
-fn clear_of(area: Bounds, towards: Direction, entity: Bounds) -> f64 {
-    let step = towards.from([0, 0, 0]);
-    let axis = step.iter().position(|&s| s != 0).unwrap_or(0);
-    if step[axis] > 0 {
-        area.max[axis] - entity.min[axis]
-    } else {
-        entity.max[axis] - area.min[axis]
-    }
 }
 
 impl Game {
@@ -115,11 +140,7 @@ impl Game {
             min: std::array::from_fn(|a| all.min[a].min(b.min[a])),
             max: std::array::from_fn(|a| all.max[a].max(b.max[a])),
         });
-        let front = swept(whole, towards);
-        let reach = Bounds {
-            min: std::array::from_fn(|a| whole.min[a].min(front.min[a])),
-            max: std::array::from_fn(|a| whole.max[a].max(front.max[a])),
-        };
+        let reach = stretched(whole, towards);
         // An entity is in the section of its feet, and none is more than 2 wide or tall.
         let low = section(reach.min.map(|c| c - 2.0));
         let high = section(reach.max.map(|c| c + 2.0));
@@ -147,13 +168,7 @@ impl Game {
                     }
                 }
             }
-            let bounds = body.bounds();
-            let far = boxes
-                .iter()
-                .map(|&b| swept(b, towards))
-                .filter(|&area| meet(area, bounds))
-                .map(|area| clear_of(area, towards, bounds))
-                .fold(0.0, f64::max);
+            let far = way_out(&boxes, towards, body.bounds());
             if far <= 0.0 {
                 continue;
             }
@@ -174,15 +189,12 @@ impl Game {
             shove(body, towards, far.min(STROKE) + PAST);
             // A head drawn in does not leave an entity inside the piston (`fixEntityWithinPistonBase`).
             if !moving.extending && moving.source && meet(body.bounds(), home) {
+                // Only one which does not stick out past the other side of the cell.
                 let back = towards.opposite();
-                let bounds = body.bounds();
-                let inside = Bounds {
-                    min: std::array::from_fn(|a| bounds.min[a].max(home.min[a])),
-                    max: std::array::from_fn(|a| bounds.max[a].min(home.max[a])),
-                };
-                let out = clear_of(home, back, bounds) + PAST;
-                if (out - (clear_of(home, back, inside) + PAST)).abs() < PAST {
-                    shove(body, back, out.min(STROKE) + PAST);
+                let (rear, _) = span(body.bounds(), back);
+                let (near, far_side) = span(home, back);
+                if near - rear < PAST {
+                    shove(body, back, (far_side - rear + PAST).min(STROKE) + PAST);
                 }
             }
             let tickets = &self.tickets;

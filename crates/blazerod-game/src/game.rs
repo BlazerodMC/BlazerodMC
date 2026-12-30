@@ -51,6 +51,7 @@ mod buckets;
 mod cauldrons;
 mod chat;
 mod clock;
+mod cloud;
 #[cfg(test)]
 mod column_tests;
 mod combat;
@@ -83,11 +84,13 @@ pub(crate) mod mobs;
 mod movement;
 mod night;
 mod orbs;
+#[cfg(test)]
+mod piston_tests;
 mod pistons;
 mod place;
 mod plates;
 mod posture;
-mod potions;
+pub(crate) mod potions;
 mod precipitation;
 mod prediction;
 mod random_ticks;

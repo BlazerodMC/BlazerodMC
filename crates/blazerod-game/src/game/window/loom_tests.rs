@@ -134,7 +134,7 @@ fn told(game: &mut Game, id: i32) -> (Vec<i16>, usize) {
     for packet in packets(game, id) {
         match packet {
             Clientbound::ContainerSetData(data) => values.push(data.value),
-            Clientbound::Sound(played) if played.sound == VarInt(sound + 1) => sounds += 1,
+            Clientbound::Sound(played) if played.sound.registered() == Some(sound) => sounds += 1,
             _ => {}
         }
     }

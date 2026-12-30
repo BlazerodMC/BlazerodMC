@@ -1,8 +1,9 @@
-//! A splash potion where it breaks (`AbstractThrownPotion.onHit`, `ThrownSplashPotion`): the fire
-//! it puts out, and the effects it gives to those around, weaker with the distance.
+//! A potion where it breaks (`AbstractThrownPotion.onHit`): the fire it puts out, then the
+//! effects a splash one gives to those around, weaker with the distance (`ThrownSplashPotion`), or
+//! the cloud a lingering one leaves (`ThrownLingeringPotion`).
 
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{Block, MobEffect, SoundEvent, properties};
+use blazerod_data::{Block, EntityType, MobEffect, SoundEvent, properties};
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_text::Text;
 use blazerod_world::save::GameType;
@@ -38,12 +39,20 @@ const CAMPFIRE_OUT: i32 = 1009;
 const TOO_SHORT: i32 = 20;
 
 /// Somebody around the splash: a player or a creature, by entity ID.
-struct Around {
-    id: i32,
-    player: bool,
-    feet: [f64; 3],
+pub(in crate::game) struct Around {
+    pub(in crate::game) id: i32,
+    pub(in crate::game) player: bool,
+    pub(in crate::game) feet: [f64; 3],
     bounds: Bounds,
     burning: bool,
+}
+
+/// What an effect of a potion comes from: the flask or the cloud.
+pub(in crate::game) struct Cause {
+    pub(in crate::game) id: i32,
+    pub(in crate::game) position: [f64; 3],
+    /// Its translation key, for the death message.
+    pub(in crate::game) name: &'static str,
 }
 
 /// `AABB.distanceToSqr` between two boxes: 0 where they overlap.
@@ -55,7 +64,7 @@ fn apart(a: Bounds, b: Bounds) -> f64 {
 }
 
 impl Game {
-    pub(super) fn splash(&mut self, hit: &Hit, struck: Struck) {
+    pub(in crate::game) fn splash(&mut self, hit: &Hit, struck: Struck) {
         let contents = potion_contents(&hit.stack);
         if let Struck::Block(pos, face) = struck
             && contents.is("minecraft:douses_fire")
@@ -79,7 +88,10 @@ impl Game {
             }
         }
         if !contents.effects.is_empty() {
-            self.give_splash(hit, &contents, flask, &around);
+            match hit.kind {
+                EntityType::LINGERING_POTION => self.leave_cloud(hit, struck),
+                _ => self.give_splash(hit, &contents, flask, &around),
+            }
         }
         let potion = contents.potion;
         let instant = potion.is_some_and(|potion| {
@@ -100,10 +112,14 @@ impl Game {
     /// The living within 4 blocks around `flask` and 2 above and below, found by section.
     fn around(&self, flask: Bounds) -> Vec<Around> {
         let wider = [RANGE, RANGE_UP, RANGE];
-        let area = Bounds {
+        self.living_in(Bounds {
             min: std::array::from_fn(|a| flask.min[a] - wider[a]),
             max: std::array::from_fn(|a| flask.max[a] + wider[a]),
-        };
+        })
+    }
+
+    /// The living whose box meets `area`: no spectator, nobody dead.
+    pub(in crate::game) fn living_in(&self, area: Bounds) -> Vec<Around> {
         let inside = |other: Bounds| {
             (0..3).all(|i| area.min[i] < other.max[i] && area.max[i] > other.min[i])
         };
@@ -181,6 +197,11 @@ impl Game {
             .map(|(&id, _)| id);
         let lasting = f64::from(duration_scale(&hit.stack));
         let margin = margin(hit.ticks);
+        let cause = Cause {
+            id: hit.id,
+            position: hit.position,
+            name: "entity.minecraft.splash_potion",
+        };
         for one in around {
             let wider = Bounds {
                 min: one.bounds.min.map(|c| c - margin),
@@ -193,7 +214,7 @@ impl Game {
             let scale = 1.0 - square.sqrt() / RANGE;
             for &(effect, ref instance) in &contents.effects {
                 if effect.data().instantaneous {
-                    self.potion_effect(hit, one, shooter, effect, instance.clone(), scale);
+                    self.potion_effect(&cause, one, shooter, effect, instance.clone(), scale);
                     continue;
                 }
                 let duration = match instance.duration {
@@ -207,16 +228,16 @@ impl Game {
                     duration,
                     ..instance.clone()
                 };
-                self.potion_effect(hit, one, shooter, effect, given, scale);
+                self.potion_effect(&cause, one, shooter, effect, given, scale);
             }
         }
     }
 
     /// One effect of a potion on one around it, an instant one `scale` of its strength. Nothing
     /// is given to the dead, whom an effect before this one may have killed.
-    fn potion_effect(
+    pub(in crate::game) fn potion_effect(
         &mut self,
-        hit: &Hit,
+        cause: &Cause,
         one: &Around,
         shooter: Option<i32>,
         effect: MobEffect,
@@ -238,17 +259,17 @@ impl Game {
             return;
         }
         if effect.data().instantaneous {
-            self.splash_instant(hit, one, shooter, effect, instance.amplifier, scale);
+            self.potion_instant(cause, one, shooter, effect, instance.amplifier, scale);
         } else if one.player {
             // Creatures have no effects yet.
             self.add_effect(one.id, effect, instance);
         }
     }
 
-    /// `applyInstantaneousEffect` of a splash, `scale` of its strength.
-    fn splash_instant(
+    /// `applyInstantaneousEffect` of a potion, `scale` of its strength.
+    fn potion_instant(
         &mut self,
-        hit: &Hit,
+        cause: &Cause,
         one: &Around,
         shooter: Option<i32>,
         effect: MobEffect,
@@ -270,25 +291,25 @@ impl Game {
                 playing.body.data.set(HEALTH, health);
             }
         } else if effect == MobEffect::INSTANT_DAMAGE {
-            let Some(cause) = DAMAGE_TYPE.registry.id("minecraft:indirect_magic") else {
+            let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:indirect_magic") else {
                 return;
             };
             let amount = scaled(6).max(0) as f32;
             // It throws those hurt away from where it broke.
-            let away = std::array::from_fn(|a| one.feet[a] - hit.position[a]);
+            let away = std::array::from_fn(|a| one.feet[a] - cause.position[a]);
             if one.player {
-                let name = Text::translatable("entity.minecraft.splash_potion");
+                let name = Text::translatable(cause.name);
                 let through = Through {
-                    id: hit.id,
-                    position: hit.position,
+                    id: cause.id,
+                    position: cause.position,
                     velocity: away,
                     name,
                     knocks: false,
                 };
-                self.damaged_by(one.id, cause, amount, shooter, Some(through));
+                self.damaged_by(one.id, kind, amount, shooter, Some(through));
             } else {
-                let direct = Some((hit.id, away));
-                self.hurt_mob_by(one.id, cause, amount, shooter, direct);
+                let direct = Some((cause.id, away));
+                self.hurt_mob_by(one.id, kind, amount, shooter, direct);
             }
         } else if one.player {
             self.apply_effect(one.id, effect, amplifier);

@@ -407,6 +407,34 @@ fn a_moved_observer_pulses_where_it_arrives() {
 }
 
 #[test]
+fn a_block_arrives_without_its_water() {
+    let wet = state(Block::OAK_STAIRS, &[("waterlogged", "true")]);
+    let mut circuit = line(Block::PISTON, &[]);
+    circuit.set([1, 64, 0], wet);
+    power(&mut circuit, true);
+    run(&mut circuit, 4);
+    let there = circuit.state([2, 64, 0]);
+    assert_eq!(there.block(), Block::OAK_STAIRS);
+    assert_eq!(there.get(properties::WATERLOGGED), Some(false));
+}
+
+#[test]
+fn nothing_is_pushed_out_of_the_world_below_or_above() {
+    // The test world is from -64 to 319.
+    for (y, step, facing) in [(-62, -1, "down"), (317, 1, "up")] {
+        let piston = state(Block::PISTON, &[("facing", facing)]);
+        let stone = Block::STONE.default_state();
+        let block = [0, y + step, 0];
+        let edge = [0, y + 2 * step, 0];
+        let mut circuit = Circuit::new(&[([0, y, 0], piston), (block, stone), (edge, stone)]);
+        circuit.set([1, y, 0], Block::REDSTONE_BLOCK.default_state());
+        run(&mut circuit, 4);
+        assert_eq!(circuit.state(block), stone, "{facing}");
+        assert_eq!(circuit.state(edge), stone, "{facing}");
+    }
+}
+
+#[test]
 fn a_move_survives_its_chunk_being_unloaded_or_saved_and_loaded_again() {
     let chunk = ChunkPos { x: 0, z: 0 };
     for unload in [false, true] {

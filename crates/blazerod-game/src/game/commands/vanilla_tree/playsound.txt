@@ -1,0 +1,69 @@
+help playsound <sound> [master|music|record|weather|block|hostile|neutral|player|ambient|voice|ui]
+2 playsound restricted
+2 playsound <sound> run Plain(CommandArgumentType(44)) AvailableSounds
+2 playsound <sound> master run
+2 playsound <sound> master <targets> run Entity(EntityFlags { single: false, players_only: true })
+2 playsound <sound> master <targets> <pos> run Vec3(true)
+2 playsound <sound> master <targets> <pos> <volume> run Float(Bounds { min: Some(0.0), max: None })
+2 playsound <sound> master <targets> <pos> <volume> <pitch> run Float(Bounds { min: Some(0.0), max: Some(2.0) })
+2 playsound <sound> master <targets> <pos> <volume> <pitch> <minVolume> run Float(Bounds { min: Some(0.0), max: Some(1.0) })
+2 playsound <sound> music run
+2 playsound <sound> music <targets> run Entity(EntityFlags { single: false, players_only: true })
+2 playsound <sound> music <targets> <pos> run Vec3(true)
+2 playsound <sound> music <targets> <pos> <volume> run Float(Bounds { min: Some(0.0), max: None })
+2 playsound <sound> music <targets> <pos> <volume> <pitch> run Float(Bounds { min: Some(0.0), max: Some(2.0) })
+2 playsound <sound> music <targets> <pos> <volume> <pitch> <minVolume> run Float(Bounds { min: Some(0.0), max: Some(1.0) })
+2 playsound <sound> record run
+2 playsound <sound> record <targets> run Entity(EntityFlags { single: false, players_only: true })
+2 playsound <sound> record <targets> <pos> run Vec3(true)
+2 playsound <sound> record <targets> <pos> <volume> run Float(Bounds { min: Some(0.0), max: None })
+2 playsound <sound> record <targets> <pos> <volume> <pitch> run Float(Bounds { min: Some(0.0), max: Some(2.0) })
+2 playsound <sound> record <targets> <pos> <volume> <pitch> <minVolume> run Float(Bounds { min: Some(0.0), max: Some(1.0) })
+2 playsound <sound> weather run
+2 playsound <sound> weather <targets> run Entity(EntityFlags { single: false, players_only: true })
+2 playsound <sound> weather <targets> <pos> run Vec3(true)
+2 playsound <sound> weather <targets> <pos> <volume> run Float(Bounds { min: Some(0.0), max: None })
+2 playsound <sound> weather <targets> <pos> <volume> <pitch> run Float(Bounds { min: Some(0.0), max: Some(2.0) })
+2 playsound <sound> weather <targets> <pos> <volume> <pitch> <minVolume> run Float(Bounds { min: Some(0.0), max: Some(1.0) })
+2 playsound <sound> block run
+2 playsound <sound> block <targets> run Entity(EntityFlags { single: false, players_only: true })
+2 playsound <sound> block <targets> <pos> run Vec3(true)
+2 playsound <sound> block <targets> <pos> <volume> run Float(Bounds { min: Some(0.0), max: None })
+2 playsound <sound> block <targets> <pos> <volume> <pitch> run Float(Bounds { min: Some(0.0), max: Some(2.0) })
+2 playsound <sound> block <targets> <pos> <volume> <pitch> <minVolume> run Float(Bounds { min: Some(0.0), max: Some(1.0) })
+2 playsound <sound> hostile run
+2 playsound <sound> hostile <targets> run Entity(EntityFlags { single: false, players_only: true })
+2 playsound <sound> hostile <targets> <pos> run Vec3(true)
+2 playsound <sound> hostile <targets> <pos> <volume> run Float(Bounds { min: Some(0.0), max: None })
+2 playsound <sound> hostile <targets> <pos> <volume> <pitch> run Float(Bounds { min: Some(0.0), max: Some(2.0) })
+2 playsound <sound> hostile <targets> <pos> <volume> <pitch> <minVolume> run Float(Bounds { min: Some(0.0), max: Some(1.0) })
+2 playsound <sound> neutral run
+2 playsound <sound> neutral <targets> run Entity(EntityFlags { single: false, players_only: true })
+2 playsound <sound> neutral <targets> <pos> run Vec3(true)
+2 playsound <sound> neutral <targets> <pos> <volume> run Float(Bounds { min: Some(0.0), max: None })
+2 playsound <sound> neutral <targets> <pos> <volume> <pitch> run Float(Bounds { min: Some(0.0), max: Some(2.0) })
+2 playsound <sound> neutral <targets> <pos> <volume> <pitch> <minVolume> run Float(Bounds { min: Some(0.0), max: Some(1.0) })
+2 playsound <sound> player run
+2 playsound <sound> player <targets> run Entity(EntityFlags { single: false, players_only: true })
+2 playsound <sound> player <targets> <pos> run Vec3(true)
+2 playsound <sound> player <targets> <pos> <volume> run Float(Bounds { min: Some(0.0), max: None })
+2 playsound <sound> player <targets> <pos> <volume> <pitch> run Float(Bounds { min: Some(0.0), max: Some(2.0) })
+2 playsound <sound> player <targets> <pos> <volume> <pitch> <minVolume> run Float(Bounds { min: Some(0.0), max: Some(1.0) })
+2 playsound <sound> ambient run
+2 playsound <sound> ambient <targets> run Entity(EntityFlags { single: false, players_only: true })
+2 playsound <sound> ambient <targets> <pos> run Vec3(true)
+2 playsound <sound> ambient <targets> <pos> <volume> run Float(Bounds { min: Some(0.0), max: None })
+2 playsound <sound> ambient <targets> <pos> <volume> <pitch> run Float(Bounds { min: Some(0.0), max: Some(2.0) })
+2 playsound <sound> ambient <targets> <pos> <volume> <pitch> <minVolume> run Float(Bounds { min: Some(0.0), max: Some(1.0) })
+2 playsound <sound> voice run
+2 playsound <sound> voice <targets> run Entity(EntityFlags { single: false, players_only: true })
+2 playsound <sound> voice <targets> <pos> run Vec3(true)
+2 playsound <sound> voice <targets> <pos> <volume> run Float(Bounds { min: Some(0.0), max: None })
+2 playsound <sound> voice <targets> <pos> <volume> <pitch> run Float(Bounds { min: Some(0.0), max: Some(2.0) })
+2 playsound <sound> voice <targets> <pos> <volume> <pitch> <minVolume> run Float(Bounds { min: Some(0.0), max: Some(1.0) })
+2 playsound <sound> ui run
+2 playsound <sound> ui <targets> run Entity(EntityFlags { single: false, players_only: true })
+2 playsound <sound> ui <targets> <pos> run Vec3(true)
+2 playsound <sound> ui <targets> <pos> <volume> run Float(Bounds { min: Some(0.0), max: None })
+2 playsound <sound> ui <targets> <pos> <volume> <pitch> run Float(Bounds { min: Some(0.0), max: Some(2.0) })
+2 playsound <sound> ui <targets> <pos> <volume> <pitch> <minVolume> run Float(Bounds { min: Some(0.0), max: Some(1.0) })

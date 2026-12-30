@@ -443,10 +443,8 @@ impl Game {
             "AbstractBedBlock" => towards(facing)
                 .filter(|_| value(state, "part") == Some("foot"))
                 .map(|to| (to, ("part", "head"))),
-            "PistonHeadBlock" => {
-                towards(facing).map(|[x, y, z]| ([-x, -y, -z], ("extended", "true")))
-            }
-            "MovingPistonBlock" => {
+            // A moving block has no shape update of its own to be known by.
+            _ if block == Block::MOVING_PISTON || block == Block::PISTON_HEAD => {
                 towards(facing).map(|[x, y, z]| ([-x, -y, -z], ("extended", "true")))
             }
             "DoorBlock" => upper.then_some(([0, -1, 0], ("half", "lower"))),
