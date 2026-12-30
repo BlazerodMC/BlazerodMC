@@ -1,5 +1,3 @@
-use std::time::Instant;
-
 use blazerod_data::{Block, BlockState, Item, properties};
 use blazerod_nbt::Compound;
 use blazerod_world::save::GameType;
@@ -284,54 +282,6 @@ fn each_entity_near_the_plates_is_weighed_once_and_those_far_off_never() {
     game.entities.weighed = 0;
     game.press_plates();
     assert_eq!(game.entities.weighed, 5);
-}
-
-/// `cargo test --release -p blazerod-game --lib cost_of_plates -- --ignored --nocapture`.
-///
-/// 1,024 plates on 32 by 32 blocks with swords lying on them, which never merge: stone plates
-/// feel none of them, oak plates are all down and look again together.
-#[test]
-#[ignore = "benchmark"]
-fn cost_of_plates_under_items() {
-    let plates = [
-        None,
-        Some(Block::STONE_PRESSURE_PLATE),
-        Some(Block::OAK_PRESSURE_PLATE),
-    ];
-    for (items, block) in [500, 2000, 5000]
-        .into_iter()
-        .flat_map(|items| plates.map(|block| (items, block)))
-    {
-        let (mut game, _) = world(GameType::Creative, &[]);
-        if let Some(block) = block {
-            for at in 0..1024 {
-                let pos = [at % 32, Y, at / 32];
-                let state = block.default_state();
-                assert!(game.chunks.change_block(pos, state, UPDATE_ALL));
-            }
-        }
-        for at in 0..items {
-            let [x, z] = [at % 32, at % 1024 / 32].map(|c| f64::from(c) + 0.5);
-            let sword = Item::from_name("minecraft:iron_sword").expect("item");
-            let mut item = game.new_item([x, FLOOR, z], Stack::new(sword, 1, Compound::new()));
-            item.velocity = [0.0; 3];
-            game.add_item(item);
-        }
-        ticks(&mut game, 30);
-        let mut times: Vec<f64> = (0..40)
-            .map(|_| {
-                let start = Instant::now();
-                game.tick();
-                start.elapsed().as_secs_f64() * 1000.0
-            })
-            .collect();
-        let mean = times.iter().sum::<f64>() / 40.0;
-        times.sort_by(f64::total_cmp);
-        println!(
-            "{items} items, {block:?}: mean {mean:.2} ms, worst {:.2} ms",
-            times[39]
-        );
-    }
 }
 
 #[test]
