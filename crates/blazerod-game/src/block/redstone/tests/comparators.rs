@@ -316,8 +316,11 @@ fn each_container_gives_what_its_stacks_fill_of_it() {
             .replace_container(BEHIND, entry(BEHIND, block, item, 0));
         assert_eq!(given(&mut circuit), 0, "{block:?} emptied");
     }
+    // Waxed or not, two classes of bulb.
     let bulb = state(Block::COPPER_BULB, &[("lit", "true")]);
-    for (block, signal) in [(bulb, 15), (Block::CANDLE_CAKE.default_state(), 14)] {
+    let waxed = state(Block::WAXED_COPPER_BULB, &[("lit", "true")]);
+    let cake = Block::CANDLE_CAKE.default_state();
+    for (block, signal) in [(bulb, 15), (waxed, 15), (cake, 14)] {
         let mut circuit = comparator();
         circuit.set(BEHIND, block);
         assert_eq!(given(&mut circuit), signal, "{block:?}");
