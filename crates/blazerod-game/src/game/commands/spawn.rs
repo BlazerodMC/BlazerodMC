@@ -60,7 +60,10 @@ impl Game {
             Value::Selector(found) => Some(&**found),
             _ => None,
         });
-        let players = match (targets, source.player) {
+        let players = match (
+            targets,
+            source.entity.filter(|id| self.players.contains_key(id)),
+        ) {
             (Some(targets), _) => self.find_players(source, targets),
             (None, Some(id)) => vec![id],
             (None, None) => {

@@ -32,7 +32,11 @@ impl Game {
         let (targets, missing) = match target {
             // `getPlayerOrException`.
             None => (
-                source.player.into_iter().collect(),
+                source
+                    .entity
+                    .filter(|id| self.players.contains_key(id))
+                    .into_iter()
+                    .collect(),
                 "permissions.requires.player",
             ),
             Some(target) => (
@@ -59,7 +63,7 @@ impl Game {
         output: &mut ConsoleOutput,
     ) {
         let name = Text::translatable(long_name(mode));
-        let message = if source.player == Some(id) {
+        let message = if source.entity == Some(id) {
             Text::translatable("commands.gamemode.success.self").arg(name)
         } else {
             let Some(target) = self.players.get(&id).map(decorated_name) else {

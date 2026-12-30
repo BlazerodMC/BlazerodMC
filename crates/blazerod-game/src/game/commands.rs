@@ -24,7 +24,7 @@ use blazerod_world::save::{Difficulty, hyphenated};
 
 use super::chat::{Bound, SignedChat, not_secure, readers};
 use super::{Clientbound, Error, Game, Out, Playing, decorated_name, encoded, system_chat};
-use crate::command::{ArgumentType, Offer, Selector, SyntaxError, Tree, Value};
+use crate::command::{ArgumentType, Offer, Selector, Stage, SyntaxError, Tree, Value};
 use admin::{Bans, Whitelist};
 
 mod admin;
@@ -34,6 +34,7 @@ mod clone;
 mod damage;
 mod effect;
 mod enchant;
+mod execute;
 mod experience;
 mod fill;
 mod game_mode;
@@ -113,14 +114,21 @@ impl CommandRules {
 #[derive(Debug, Clone)]
 struct Source {
     level: u8,
-    /// `None` for the console.
+    /// The player who sent the command, who is told what comes of it: `None` for the console.
     player: Option<i32>,
+    /// `getEntity`: who it runs as, which `execute as` changes.
+    entity: Option<i32>,
     /// `getDisplayName`.
     name: Text,
     /// `shouldInformAdmins`.
     informs_admins: bool,
-    /// Where it runs from when that is not where the player is: the middle of a sign.
+    /// Where it runs from when that is not where the sender is: the middle of a sign, or
+    /// what `execute` made of it.
     at: Option<[f64; 3]>,
+    /// The pitch and yaw it runs with, when `at` is given.
+    looking: [f32; 2],
+    /// A step of `execute` forked: errors are told to nobody.
+    forked: bool,
     /// Told nothing of what comes of it (`CommandSource.NULL`).
     muted: bool,
     /// Came in `chat_command_signed`.
@@ -133,6 +141,7 @@ struct Source {
 enum Action {
     Clear,
     Effect(effect::Effect),
+    Execute(execute::Step),
     Experience(experience::Asked),
     Fill(fill::Mode),
     Clone(clone::Copying),
@@ -192,6 +201,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     let mut tree = Tree::default();
     let root = Tree::<Action>::ROOT;
     attribute::register(&mut tree, root);
+    execute::register(&mut tree, root);
     clear::register(&mut tree, root);
     clone::register(&mut tree, root);
     damage::register(&mut tree, root);
@@ -465,6 +475,9 @@ impl Game {
             chat: None,
             at: None,
             muted: false,
+            entity: None,
+            looking: [0.0; 2],
+            forked: false,
         };
         let mut output = ConsoleOutput::default();
         self.run(&source, command, &mut output);
@@ -483,6 +496,9 @@ impl Game {
             chat: None,
             at: None,
             muted: false,
+            entity: None,
+            looking: [0.0; 2],
+            forked: false,
         };
         let mut output = ConsoleOutput {
             reply: Some(String::new()),
@@ -507,6 +523,9 @@ impl Game {
             chat: None,
             at: Some(middle),
             muted: true,
+            entity: Some(id),
+            looking: [0.0; 2],
+            forked: false,
         };
         let command = command.strip_prefix('/').unwrap_or(command);
         self.run(&source, command, &mut ConsoleOutput::default());
@@ -534,6 +553,9 @@ impl Game {
             chat: chat.cloned(),
             at: None,
             muted: false,
+            entity: Some(id),
+            looking: [0.0; 2],
+            forked: false,
         };
         let mut output = ConsoleOutput::default();
         self.run(&source, command, &mut output);
@@ -634,6 +656,9 @@ impl Game {
 
     /// `CommandSourceStack.sendFailure`.
     fn fail(&mut self, source: &Source, message: Text, output: &mut ConsoleOutput) {
+        if source.forked {
+            return;
+        }
         let red = Text::literal("").append(message).color(Color::RED);
         self.reply(source, &red, output);
     }
@@ -657,10 +682,17 @@ impl Game {
             Ok(stages) => stages,
             Err(error) => return self.syntax_error(source, &error, command, output),
         };
-        // No redirect of this tree changes the source: the last stage does it all.
-        let Some(stage) = stages.last() else {
-            return;
-        };
+        self.run_chain(source, &stages, command, output);
+    }
+
+    /// The command of the last stage of a line, for one source of it.
+    fn run_stage(
+        &mut self,
+        source: &Source,
+        stage: &Stage<'_, Action>,
+        command: &str,
+        output: &mut ConsoleOutput,
+    ) {
         let argument = || match stage.arguments.last() {
             Some((_, Value::String(text))) => text.as_str(),
             _ => "",
@@ -864,7 +896,8 @@ impl Game {
                 }
             }
             Some(Action::Whitelist(action)) => self.whitelist_command(source, *action, output),
-            None => {}
+            // A step of `execute` is never the end of a line.
+            Some(Action::Execute(_)) | None => {}
         }
     }
 

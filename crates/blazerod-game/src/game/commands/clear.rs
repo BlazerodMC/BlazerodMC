@@ -47,7 +47,7 @@ impl Game {
         }
         let players = match targets {
             Some(targets) => self.find_players(source, targets),
-            None => match source.player {
+            None => match source.entity.filter(|id| self.players.contains_key(id)) {
                 Some(id) => vec![id],
                 None => {
                     let error = Text::translatable("permissions.requires.player");

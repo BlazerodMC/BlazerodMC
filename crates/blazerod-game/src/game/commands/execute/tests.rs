@@ -1,0 +1,158 @@
+use blazerod_text::english_message;
+
+use crate::game::commands::CommandRules;
+use crate::game::movement::tests::{arrive, world};
+use crate::game::{Game, Input, Out};
+use blazerod_world::save::GameType;
+
+fn run(game: &mut Game, line: &str) -> Vec<String> {
+    game.run_console(line, false).lines
+}
+
+fn told(key: &str, args: &[&str]) -> String {
+    format!("System chat: {}", english_message(key, args))
+}
+
+/// Two players, the second east of the first, and two cows.
+fn crowd() -> (Game, i32, i32) {
+    let (mut game, one) = world(GameType::Creative, &[]);
+    let two = arrive(&mut game, GameType::Creative, 2);
+    game.players.get_mut(&two).unwrap().player.position[0] += 8.0;
+    run(&mut game, "summon cow 3 -60 3 {NoAI:1b}");
+    run(&mut game, "summon cow 4 -60 3 {NoAI:1b,Rotation:[90f,10f]}");
+    game.tick();
+    game.take_out(one);
+    game.take_out(two);
+    (game, one, two)
+}
+
+/// Where the cows are, west first.
+fn cows(game: &Game) -> Vec<[f64; 3]> {
+    let mut all: Vec<_> = game.mobs().iter().map(|cow| cow.position).collect();
+    all.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    all
+}
+
+#[test]
+fn as_changes_who_runs_and_not_from_where() {
+    let (mut game, _, _) = crowd();
+    let spawn = game.rules.spawn.pos.map(f64::from);
+    let said = run(&mut game, "execute as p2 run say hi");
+    assert_eq!(said, ["[Not Secure] [p2] hi"]);
+    // `@s` is the new one; the position is still that of the console.
+    run(&mut game, "execute as @e[type=cow] run tp @s ~ ~2 ~");
+    let high = [spawn[0], spawn[1] + 2.0, spawn[2]];
+    assert_eq!(cows(&game), [high, high]);
+}
+
+#[test]
+fn at_takes_the_position_and_the_rotation_and_not_who_runs() {
+    let (mut game, _, _) = crowd();
+    let said = run(&mut game, "execute at p2 run say hi");
+    assert_eq!(said, ["[Not Secure] [Server] hi"]);
+    run(
+        &mut game,
+        "execute at @e[type=cow,x=4.5,y=-60,z=3.5,distance=..0.6] run tp p1 ~ ~ ~",
+    );
+    let one = game.players.values().find(|p| p.name == "p1").unwrap();
+    assert_eq!(one.player.position, cows(&game)[1]);
+    // Forwards of a cow which looks west.
+    let (mut game, _, _) = crowd();
+    let east = cows(&game)[1];
+    run(
+        &mut game,
+        "execute at @e[type=cow,x=4.5,y=-60,z=3.5,distance=..0.6] run tp p1 ^ ^ ^2",
+    );
+    let one = game.players.values().find(|p| p.name == "p1").unwrap();
+    assert!(
+        one.player.position[0] < east[0] - 1.0,
+        "{:?}",
+        one.player.position
+    );
+}
+
+#[test]
+fn positioned_moves_the_source_and_each_target_makes_one() {
+    let (mut game, _, _) = crowd();
+    let at = cows(&game);
+    run(
+        &mut game,
+        "execute positioned 10 -60 10 run tp @e[type=cow] ~ ~ ~1",
+    );
+    assert_eq!(cows(&game), [[10.5, -60.0, 11.5]; 2]);
+    let (mut game, _, two) = crowd();
+    assert_eq!(cows(&game), at);
+    run(
+        &mut game,
+        "execute positioned as p2 run tp @e[type=cow] ~ ~ ~",
+    );
+    assert_eq!(cows(&game), [game.players[&two].player.position; 2]);
+    let said = run(&mut game, "execute as @a positioned as @s run say hi");
+    assert_eq!(said, ["[Not Secure] [p1] hi", "[Not Secure] [p2] hi"]);
+    // Each step multiplies the sources.
+    let said = run(&mut game, "execute as @a at @e[type=cow] run say hi");
+    let lines = ["p1", "p1", "p2", "p2"].map(|who| format!("[Not Secure] [{who}] hi"));
+    assert_eq!(said, lines);
+}
+
+#[test]
+fn nobody_stops_the_line_and_an_error_after_a_fork_is_told_to_nobody() {
+    let (mut game, _, _) = crowd();
+    assert_eq!(
+        run(&mut game, "execute as nobody run say hi"),
+        [] as [String; 0]
+    );
+    // Not forked: the error is told.
+    let error = told("argument.entity.notfound.player", &[]);
+    let line = "execute positioned 0 0 0 run msg nobody hi";
+    assert_eq!(run(&mut game, line), [error]);
+    let line = "execute as p1 run msg nobody hi";
+    assert_eq!(run(&mut game, line), [] as [String; 0]);
+}
+
+fn operator(game: &mut Game) {
+    game.set_command_rules(CommandRules {
+        operators: [(1, 2)].into_iter().collect(),
+        ..CommandRules::default()
+    });
+}
+
+/// The keys of the messages of commands among what `id` is told, in order.
+fn typed(game: &mut Game, id: i32, line: &str) -> Vec<&'static str> {
+    game.input(id, Input::ChatCommand(line.to_owned())).unwrap();
+    game.tick();
+    let keys = [
+        "commands.kill.success",
+        "argument.entity.notfound",
+        "command.unknown",
+    ];
+    let holds = |body: &[u8], key: &str| body.windows(key.len()).any(|w| w == key.as_bytes());
+    let outs = game.take_out(id);
+    let found = outs.iter().filter_map(|out| match out {
+        Out::Packet(body) => keys.into_iter().find(|key| holds(body, key)),
+        _ => None,
+    });
+    found.collect()
+}
+
+#[test]
+fn the_player_who_sent_it_is_answered_whoever_runs_it() {
+    let (mut game, one, _) = crowd();
+    operator(&mut game);
+    let line = "execute as @e[type=cow,limit=1] run kill @s";
+    assert_eq!(typed(&mut game, one, line), ["commands.kill.success"]);
+    assert_eq!(
+        game.mobs()
+            .iter()
+            .filter(|cow| !cow.dead() && cow.health > 0.0)
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn it_is_for_operators() {
+    let (mut game, one, _) = crowd();
+    let found = typed(&mut game, one, "execute as p2 run say hi");
+    assert_eq!(found, ["command.unknown"]);
+}

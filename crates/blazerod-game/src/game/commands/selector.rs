@@ -178,7 +178,7 @@ impl Game {
             || selector.distance.is_some();
         let candidates = self.listed().filter(|&(id, playing)| {
             let there = match selector.current_entity {
-                true => source.player == Some(id),
+                true => source.entity == Some(id),
                 false => !(limited && playing.death.buried),
             };
             there && matches(selector, playing, from)
@@ -192,7 +192,12 @@ impl Game {
 
     /// `findEntities`: the players, the items on the ground and the creatures `selector` names.
     pub(super) fn find_entities(&mut self, source: &Source, selector: &Selector) -> Vec<i32> {
-        if !selector.includes_entities || selector.current_entity {
+        // `@s` of who is no player is searched among all, and only itself kept.
+        let itself = selector.current_entity
+            && source
+                .entity
+                .is_some_and(|id| !self.players.contains_key(&id));
+        if !selector.includes_entities || (selector.current_entity && !itself) {
             return self.find_players(source, selector);
         }
         match &selector.target {
@@ -214,9 +219,9 @@ impl Game {
         }
         let from = self.search_origin(source, selector);
         // The entities of the level, which a removed body has left.
-        let players = self
-            .listed()
-            .filter(|(_, playing)| !playing.death.buried && matches(selector, playing, from));
+        let players = self.listed().filter(|(_, playing)| {
+            !selector.current_entity && !playing.death.buried && matches(selector, playing, from)
+        });
         let players = players.map(|(id, playing)| (id, playing.player.position));
         let items = self.items().iter().filter(|item| {
             // The name is only asked for by the options which read it.
@@ -224,7 +229,8 @@ impl Game {
                 true => String::new(),
                 false => item_name(item).plain(),
             };
-            !item.removed && matches_item(selector, item, &name, from)
+            let asked = !selector.current_entity || source.entity == Some(item.id);
+            asked && !item.removed && matches_item(selector, item, &name, from)
         });
         let items = items.map(|item| (item.id, item.position));
         let mobs = self.mobs().iter().filter(|mob| {
@@ -232,7 +238,8 @@ impl Game {
                 true => String::new(),
                 false => mob_name(mob).plain(),
             };
-            !mob.removed && matches_mob(selector, mob, &name, from)
+            let asked = !selector.current_entity || source.entity == Some(mob.id);
+            asked && !mob.removed && matches_mob(selector, mob, &name, from)
         });
         let mobs = mobs.map(|mob| (mob.id, mob.position));
         let found: Vec<(i32, f64)> = players
