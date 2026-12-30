@@ -17,7 +17,7 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::mth::{cos, sin};
 use blazerod_worldgen::random::RandomSource;
 
-use super::{Game, Playing, posture};
+use super::{Game, Playing};
 use crate::collision::Bounds;
 use crate::entity_data::SPRINT;
 use crate::inventory::{Slot, Stack};
@@ -247,8 +247,7 @@ impl Playing {
 
     /// The box others can hit.
     fn hit_box(&self) -> Bounds {
-        let height = posture::size(self.body.pose).0;
-        Bounds::player(self.player.position, height)
+        self.size().bounds(self.player.position)
     }
 
     /// `canCriticalAttack`: falling, free to move and not sprinting.
@@ -296,7 +295,7 @@ impl Playing {
 
     fn eyes(&self) -> [f64; 3] {
         let [x, y, z] = self.player.position;
-        [x, y + f64::from(posture::size(self.body.pose).1), z]
+        [x, y + f64::from(self.size().eye), z]
     }
 
     /// Whether `bounds` are within reach of `weapon`, with the leeway of the server

@@ -5,9 +5,9 @@ use std::collections::{HashMap, HashSet};
 use blazerod_data::Plate;
 use blazerod_world::save::GameType;
 
+use super::Game;
 use super::entities::ticks;
 use super::place::BLOCKS_SOURCE;
-use super::{Game, posture};
 use crate::block::redstone::{MAX_SIGNAL, plate_signal};
 use crate::collision::{BlockView, Bounds};
 use crate::entities::Entity;
@@ -62,10 +62,7 @@ impl Game {
         let players = self.players.values().filter(|playing| {
             playing.player.game_mode != GameType::Spectator && !playing.death.buried
         });
-        players.map(|playing| {
-            let height = posture::size(playing.body.pose).0;
-            Bounds::player(playing.player.position, height)
-        })
+        players.map(|playing| playing.size().bounds(playing.player.position))
     }
 
     /// What is known before any plate is asked about: the players, who are few.

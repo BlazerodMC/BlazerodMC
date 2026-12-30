@@ -129,6 +129,11 @@ pub struct Mob {
     pub(crate) removed: bool,
     /// Its entry in the entity files: what is not simulated is written back.
     data: Box<Compound>,
+    /// `Attributes.SCALE`, kept as [`Mob::refit`] read it: the box and the eyes are asked for
+    /// at every tick.
+    scale: f32,
+    /// The width and the height it had before it grew, until it has been given room.
+    grown: Option<[f32; 2]>,
 }
 
 impl Deref for Mob {
@@ -282,6 +287,8 @@ impl Mob {
             dirty: false,
             removed: false,
             data: Box::new(nbt::fresh(species)),
+            scale: 1.0,
+            grown: None,
         }
     }
 
@@ -295,15 +302,64 @@ impl Mob {
         let was = self.baby();
         self.age = age;
         if was != self.baby() {
-            let [width, height, _] = self.species.size[usize::from(self.baby())];
-            self.body.resize(width.into(), height.into());
+            self.refit();
             self.dirty = true;
+        }
+    }
+
+    /// `getDimensions`: the width, the height and that of the eyes, as its age and its
+    /// `scale` make them.
+    pub(crate) fn dimensions(&self) -> [f32; 3] {
+        let size = self.species.size[usize::from(self.baby())];
+        size.map(|by| by * self.scale)
+    }
+
+    /// `refreshDimensions`: after anything which changes them.
+    pub(crate) fn refit(&mut self) {
+        let old = [2.0 * self.body.half_width(), self.body.height()].map(|by| by as f32);
+        let range = (1.0, 0.0625, 16.0);
+        self.scale = value_of(self.attributes(), "minecraft:scale", range) as f32;
+        let [width, height, _] = self.dimensions();
+        self.body.resize(width.into(), height.into());
+        // `firstTick`: what has not lived a tick, as when it is read, stays where it is put.
+        if self.ticks > 0 && (width > old[0] || height > old[1]) {
+            self.grown.get_or_insert(old);
+        }
+    }
+
+    /// `fudgePositionAfterSizeChange`: a creature which grew, to at most 4 by 4, is moved to
+    /// where it is free.
+    fn make_room(&mut self, world: &impl BlockView, collider: &mut Collider) {
+        let Some([old_width, old_height]) = self.grown.take() else {
+            return;
+        };
+        let [width, height, _] = self.dimensions();
+        let larger = width > old_width || height > old_height;
+        if !larger || width > 4.0 || height > 4.0 {
+            return;
+        }
+        let [x, y, z] = self.body.position;
+        let center = [x, y + f64::from(old_height) / 2.0, z];
+        let more = |new: f32, old: f32| f64::from((new - old).max(0.0)) + 1.0e-6;
+        let (wider, higher) = (more(width, old_width), more(height, old_height));
+        let mover = self.body.mover();
+        let room = [wider, higher, wider];
+        let size = [width, height, width].map(f64::from);
+        if let Some([x, y, z]) = collider.free_position(world, mover, center, room, size) {
+            self.body.position = [x, y - f64::from(height) / 2.0, z];
+        } else if width > old_width && height > old_height {
+            // Failing that, as high as it was, and no higher or lower.
+            let room = [wider, 1.0e-6, wider];
+            let size = [width, old_height, width].map(f64::from);
+            if let Some([x, y, z]) = collider.free_position(world, mover, center, room, size) {
+                self.body.position = [x, y - f64::from(old_height) / 2.0 + 1.0e-6, z];
+            }
         }
     }
 
     #[must_use]
     pub fn eye_height(&self) -> f64 {
-        self.species.size[usize::from(self.baby())][2].into()
+        self.dimensions()[2].into()
     }
 
     /// `getMaxHealth`, as its attributes make it.
@@ -370,6 +426,7 @@ impl Mob {
         edit(&mut list);
         self.set_tag("attributes", Tag::List(list));
         self.set_health(self.health);
+        self.refit();
     }
 
     /// Set through this, whoever sets it: what players see of it follows.
@@ -484,6 +541,7 @@ impl Mob {
         self.cooldown = self.cooldown.saturating_sub(1);
         self.player_memory = self.player_memory.saturating_sub(1);
         self.fear = self.fear.saturating_sub(1);
+        self.make_room(world, collider);
         if self.dead() {
             self.death_time = self.death_time.saturating_add(1);
             self.removed |= self.death_time >= DEATH_TICKS;
