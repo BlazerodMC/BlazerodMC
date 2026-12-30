@@ -706,21 +706,3 @@ fn a_new_world_has_its_mineshafts() {
     assert_eq!(set.get("hps"), Some(&Tag::Byte(1)), "{set:?}");
     server.close();
 }
-
-#[test]
-fn zz_picture_tmp() {
-    use std::fmt::Write as _;
-    let mut text = String::new();
-    let dir = test_dir("zz-picture");
-    let server = Server::with(noise_of(STRUCTURES_SEED), &dir, 4);
-    let at: Vec<_> = (0..49)
-        .map(|i| ChunkPos { x: 8 - 3 + i % 7, z: -52 - 3 + i / 7 })
-        .collect();
-    for (pos, states) in at.iter().zip(server.blocks(&at)) {
-        for (i, state) in states.iter().enumerate() {
-            writeln!(text, "{} {} {i} {state}", pos.x, pos.z).unwrap();
-        }
-    }
-    server.close();
-    std::fs::write(std::env::var("PICTURE").unwrap(), text).unwrap();
-}
