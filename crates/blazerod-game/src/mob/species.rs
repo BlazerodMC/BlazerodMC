@@ -1,0 +1,140 @@
+//! What a kind of creature is. One [`Species`] holds all that is the cow's own, so that a pig
+//! or a zombie is a new description and not a new branch wherever a creature does something.
+
+use blazerod_data::synced::SyncedRegistry;
+use blazerod_data::{EntityType, SoundEvent};
+use blazerod_protocol::play::entity::EntityValue;
+use blazerod_worldgen::random::{LegacyRandom, RandomSource};
+
+use super::goals::Goal;
+use crate::game::mobs::biome_tagged;
+
+mod cow;
+
+pub use cow::COW;
+
+/// `SoundSource`, as the sound packet numbers them.
+const HOSTILE: i32 = 5;
+const NEUTRAL: i32 = 6;
+
+/// `MobCategory`, those which a species described here has, with what its creatures (`Animal`)
+/// or its monsters (`Monster`) all do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Category {
+    Creature,
+    Monster,
+}
+
+impl Category {
+    /// `getSoundSource`, of its voice and of what it makes heard.
+    pub(crate) fn sound_source(self) -> i32 {
+        match self {
+            Self::Creature => NEUTRAL,
+            Self::Monster => HOSTILE,
+        }
+    }
+
+    /// `getFallSounds`: of a small fall, then of a big one.
+    pub(crate) fn fall_sounds(self) -> [SoundEvent; 2] {
+        match self {
+            Self::Creature => [
+                SoundEvent::ENTITY_GENERIC_SMALL_FALL,
+                SoundEvent::ENTITY_GENERIC_BIG_FALL,
+            ],
+            Self::Monster => [
+                SoundEvent::ENTITY_HOSTILE_SMALL_FALL,
+                SoundEvent::ENTITY_HOSTILE_BIG_FALL,
+            ],
+        }
+    }
+
+    /// `AgeableMob`: whether it has an age, which grows up and is saved, and a love to make.
+    pub(crate) fn ages(self) -> bool {
+        self == Self::Creature
+    }
+
+    /// `getBaseExperienceReward` of an adult.
+    pub(crate) fn experience(self, random: &mut LegacyRandom) -> i32 {
+        match self {
+            Self::Creature => 1 + random.next_int_bounded(3),
+            Self::Monster => 5,
+        }
+    }
+}
+
+/// The looks and the voices of a species which has several, drawn when one is made.
+#[derive(Debug, Clone, Copy)]
+pub struct Variants {
+    /// The registry of its looks and that of its voices, and how each is told to players.
+    pub(crate) looks: (&'static SyncedRegistry, fn(i32) -> EntityValue<'static>),
+    pub(crate) voices: (&'static SyncedRegistry, fn(i32) -> EntityValue<'static>),
+    /// The names of the look and of the voice of one just defined.
+    pub(crate) defaults: [&'static str; 2],
+    /// The spawn conditions of the looks (`data/minecraft/<species>_variant`): those of a tag
+    /// of biomes come before the others.
+    pub(crate) climates: &'static [(&'static str, Option<&'static str>)],
+}
+
+/// What all the creatures of one entity type share.
+#[derive(Debug, Clone, Copy)]
+pub struct Species {
+    pub kind: EntityType,
+    /// `getDescriptionId`.
+    pub name: &'static str,
+    pub category: Category,
+    /// Width, height and height of the eyes, of an adult then of a baby.
+    pub(crate) size: [[f32; 3]; 2],
+    pub(crate) max_health: f64,
+    /// `Attributes.MOVEMENT_SPEED` and `FOLLOW_RANGE`.
+    pub(crate) speed: f64,
+    pub(crate) follow_range: f64,
+    pub(crate) variants: Option<Variants>,
+    /// `getSoundVolume`.
+    pub(crate) volume: f32,
+    /// The hurt and death sounds of each voice, by its name; without variants, of the one.
+    pub(crate) voices: &'static [(&'static str, [SoundEvent; 2])],
+    /// The table of what one drops.
+    pub(crate) loot: &'static str,
+    /// The tag of what it follows a player for (`isFood`).
+    pub food: &'static str,
+    /// Its goals with their priorities, in the order vanilla adds them; eight at most.
+    pub goals: &'static [(u8, Goal)],
+}
+
+impl Species {
+    /// The species of the entity type named `id`.
+    #[must_use]
+    pub fn of(id: &str) -> Option<&'static Self> {
+        [&COW].into_iter().find(|species| species.kind.name() == id)
+    }
+
+    /// The hurt and death sounds of the voice `sound` of a creature.
+    pub(crate) fn voice(&self, sound: u16) -> Option<[SoundEvent; 2]> {
+        let found = match &self.variants {
+            Some(variants) => {
+                let name = variants.voices.0.registry.entries.get(usize::from(sound))?;
+                self.voices.iter().find(|one| one.0 == *name)
+            }
+            None => self.voices.first(),
+        };
+        found.map(|one| one.1)
+    }
+
+    /// `selectVariantToSpawn`: the variants among which one is drawn in the biome `biome`, in
+    /// the order of their registry.
+    pub(crate) fn variants_for(&self, biome: Option<u16>) -> Vec<u16> {
+        let Some(variants) = &self.variants else {
+            return Vec::new();
+        };
+        let fits = |tag| biome.is_some_and(|biome| biome_tagged(biome, tag));
+        let climates = variants.climates.iter();
+        let matching = climates.filter(|(_, tag)| tag.is_none_or(fits));
+        let special = matching.clone().any(|(_, tag)| tag.is_some());
+        let mut found: Vec<u16> = matching
+            .filter(|(_, tag)| tag.is_some() == special)
+            .filter_map(|(name, _)| variants.looks.0.registry.id(name))
+            .collect();
+        found.sort_unstable();
+        found
+    }
+}
