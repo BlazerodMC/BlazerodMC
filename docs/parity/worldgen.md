@@ -48,7 +48,7 @@
 | GEN-0044 | `truncate` density function | reports/registries.json (worldgen/density_function_type) | #194 | todo | | |
 | GEN-0045 | `upscale` density function | reports/registries.json (worldgen/density_function_type) | #194 | todo | | |
 | GEN-0046 | `bamboo` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `bamboo_vines_and_springs_match_vanilla` |
-| GEN-0047 | `block_blob` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0047 | `block_blob` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `blobs_and_spikes_match_vanilla` |
 | GEN-0048 | `block_column` feature | reports/registries.json (worldgen/feature_type) | #196 | done | #629 | `plants_match_vanilla` |
 | GEN-0049 | `block_pile` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0050 | `blue_ice` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `icebergs_and_blue_ice_match_vanilla` |
@@ -95,7 +95,7 @@
 | GEN-0091 | `single_block_pillar` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0092 | `speleothem` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `speleothems_match_vanilla` |
 | GEN-0093 | `speleothem_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `speleothems_match_vanilla` |
-| GEN-0094 | `spike` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
+| GEN-0094 | `spike` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `blobs_and_spikes_match_vanilla` |
 | GEN-0095 | `spring_feature` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `bamboo_vines_and_springs_match_vanilla` |
 | GEN-0096 | `stepped_column_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0097 | `template` feature | reports/registries.json (worldgen/feature_type) | #198 | wip | | `templates_match_vanilla` (of the processors only the loot rule of the desert well; no data pack templates) |
@@ -117,21 +117,21 @@
 | GEN-0113 | `nether_fossil` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0114 | `ocean_monument` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0115 | `ocean_ruin` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip |  | `ocean_ruins_are_built_as_vanilla_builds_them`: in the server; no drowned |
-| GEN-0116 | `ruined_portal` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
+| GEN-0116 | `ruined_portal` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | | `ruined_portals_are_built_as_vanilla_builds_them`, `ruined_portals_start_where_vanilla_starts_them`: in the server; the nether one has no world |
 | GEN-0117 | `shipwreck` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | | `shipwrecks_start_where_vanilla_starts_them` |
 | GEN-0118 | `stronghold` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0119 | `swamp_hut` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #699 | `a_new_world_has_its_structures`: in the server; no witch or cat |
 | GEN-0120 | `woodland_mansion` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
-| GEN-0121 | `blackstone_replace` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
-| GEN-0122 | `block_age` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
+| GEN-0121 | `blackstone_replace` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | done | | `ruined_portals_are_built_as_vanilla_builds_them` |
+| GEN-0122 | `block_age` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | done | | `ruined_portals_are_built_as_vanilla_builds_them` |
 | GEN-0123 | `block_ignore` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
 | GEN-0124 | `block_rot` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
 | GEN-0125 | `capped` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
 | GEN-0126 | `gravity` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
 | GEN-0127 | `jigsaw_replacement` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
-| GEN-0128 | `lava_submerged_block` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | todo | | |
+| GEN-0128 | `lava_submerged_block` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | done | | `ruined_portals_are_built_as_vanilla_builds_them` |
 | GEN-0129 | `nop` structure processor | reports/registries.json (worldgen/structure_processor) | #205 | todo | | |
-| GEN-0130 | `protected_blocks` structure processor | reports/registries.json (worldgen/structure_processor) | #205 | todo | | |
+| GEN-0130 | `protected_blocks` structure processor | reports/registries.json (worldgen/structure_processor) | #205 | wip | | `ruined_portals_are_built_as_vanilla_builds_them`: as the portals use it, in code |
 | GEN-0131 | `rule` structure processor | reports/registries.json (worldgen/structure_processor) | #205 | todo | | |
 | GEN-0132 | `concentric_rings` structure placement | reports/registries.json (worldgen/structure_placement) | #205 | done | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla`, `rings_are_where_those_of_vanilla_are` |
 | GEN-0133 | `dimension_origin` structure placement | reports/registries.json (worldgen/structure_placement) | #205 | todo | | |

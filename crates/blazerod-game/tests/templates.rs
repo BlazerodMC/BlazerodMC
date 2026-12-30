@@ -1,8 +1,9 @@
 //! Placing templates, against vanilla 26.4.1: the numbers come from a Java program, outside
 //! the repository, which calls `StructureTemplate.placeInWorld` over a `WorldGenLevel` of
 //! its own, chunk by chunk, with the settings of a shipwreck; and of whole shipwrecks, with
-//! `ShipwreckPiece.postProcess`, of whole ocean ruins with `OceanRuinPiece.postProcess` and
-//! of whole igloos with `IglooPiece.postProcess`.
+//! `ShipwreckPiece.postProcess`, of whole ocean ruins with `OceanRuinPiece.postProcess`, of
+//! whole igloos with `IglooPiece.postProcess` and of whole ruined portals with
+//! `RuinedPortalPiece.postProcess`.
 
 use std::{collections::BTreeMap, fmt::Write as _, sync::Arc};
 
@@ -60,14 +61,19 @@ fn base(x: i32, y: i32, z: i32) -> BlockState {
     block.default_state()
 }
 
-fn proto([x, z]: [i32; 2]) -> ProtoChunk {
+fn proto(at: [i32; 2]) -> ProtoChunk {
+    proto_of(at, base)
+}
+
+/// A chunk of `ground` between heights 32 and 96.
+fn proto_of([x, z]: [i32; 2], ground: fn(i32, i32, i32) -> BlockState) -> ProtoChunk {
     let air = Block::AIR.default_state().id();
     let sections = (0..24).map(|_| Arc::new(Section::new(air, 1)));
     let mut chunk = Chunk::new(ChunkPos { x, z }, -64, sections.collect());
     for x in x * 16..x * 16 + 16 {
         for z in z * 16..z * 16 + 16 {
             for y in 32..96 {
-                chunk.set_generated_block(x, y, z, base(x, y, z));
+                chunk.set_generated_block(x, y, z, ground(x, y, z));
             }
         }
     }
@@ -800,4 +806,217 @@ fn an_igloo_no_vanilla_wrote_is_not_read() {
         piece.kind = PieceKind::Igloo(igloo);
         assert!(read(vec![piece]).is_none(), "{axis} {by}");
     }
+}
+
+/// A file which says of a portal what vanilla cannot have written gives no start, and what
+/// is written of one is read back.
+#[test]
+fn a_portal_no_vanilla_wrote_is_not_read() {
+    let kind = StructureType::RuinedPortal;
+    let (_, start) = portal_start("giant_portal_2,1,-7,9,58,1,1,5,1,0.5,1,1,1,1");
+    let mut held = Compound::new();
+    nbt::write_start(&mut held, "test:portal", &start);
+    let chunk = start.chunk;
+    let read = |held: &Compound| nbt::read_start(held, "test:portal", 0, kind, chunk);
+    assert_eq!(read(&held).as_ref(), Some(&start));
+
+    let text = |held: &Compound| snbt::to_string(&Tag::Compound(held.clone()));
+    let written = text(&held);
+    let changed = |from: &str, to: &str| {
+        assert!(written.contains(from), "{from} in {written}");
+        let changed: Vec<u16> = written.replace(from, to).encode_utf16().collect();
+        let (Tag::Compound(changed), _) = snbt::parse_argument(&changed, 0).unwrap() else {
+            panic!("not a compound");
+        };
+        read(&changed)
+    };
+    for (from, to) in [
+        ("TPX:-112", "TPX:-111"),
+        ("TPZ:144", "TPZ:160"),
+        ("TPY:58", "TPY:4097"),
+        ("TPY:58", "TPY:-4097"),
+        ("giant_portal_2", "giant_portal_4"),
+        ("ruined_portal/", "igloo/"),
+        ("CLOCKWISE_90", "SIDEWAYS"),
+        ("FRONT_BACK", "LEFT_RIGHT"),
+        ("in_nether", "in_the_air"),
+        ("mossiness:0.5f", "mossiness:1.001f"),
+        ("mossiness:0.5f", "mossiness:-0.001f"),
+        ("mossiness:0.5f", "mossiness:0.5d"),
+        ("Properties:", "Other:"),
+    ] {
+        assert_eq!(changed(from, to), None, "{to}");
+    }
+    for (from, to) in [
+        ("TPY:58", "TPY:4096"),
+        ("TPY:58", "TPY:-4096"),
+        ("mossiness:0.5f", "mossiness:0.0f"),
+        ("mossiness:0.5f", "mossiness:1.0f"),
+        ("FRONT_BACK", "NONE"),
+    ] {
+        assert!(changed(from, to).is_some(), "{to}");
+    }
+}
+
+/// The case of a ruined portal, as the Java program reads it: template, seed, chunk, height,
+/// rotation, mirrored, placement, cold, mossiness, air pocket, overgrown, vines and
+/// blackstone, then 1 over lava. Then the blocks vanilla changes, its chests with loot and its digest.
+type Portaled = (String, usize, usize, String);
+
+/// The start of the case, read as from a file.
+fn portal_start(case: &str) -> (i64, Start) {
+    let words: Vec<&str> = case.split(',').collect();
+    let number = |i: usize| words[i].parse::<i32>().unwrap();
+    let (cx, cz) = (number(2), number(3));
+    let turns = [
+        "NONE",
+        "CLOCKWISE_90",
+        "CLOCKWISE_180",
+        "COUNTERCLOCKWISE_90",
+    ];
+    let sites = [
+        "on_land_surface",
+        "partly_buried",
+        "on_ocean_floor",
+        "in_mountain",
+        "underground",
+        "in_nether",
+    ];
+    let mirror = ["NONE", "FRONT_BACK"][number(6) as usize];
+    let text = format!(
+        "{{starts:{{'test:portal':{{ChunkX:{cx},ChunkZ:{cz},Children:[{{id:'minecraft:rupo',\
+         TPX:{x},TPY:{y},TPZ:{z},Template:'minecraft:ruined_portal/{name}',Rotation:'{turn}',\
+         Mirror:'{mirror}',VerticalPlacement:'{site}',Properties:{{cold:{cold}b,\
+         mossiness:{mossiness}f,air_pocket:{air}b,overgrown:{over}b,vines:{vines}b,\
+         replace_with_blackstone:{black}b}}}}]}}}}}}",
+        x = cx * 16,
+        y = number(4),
+        z = cz * 16,
+        name = words[0],
+        turn = turns[number(5) as usize],
+        site = sites[number(7) as usize],
+        cold = words[8],
+        mossiness = words[9],
+        air = words[10],
+        over = words[11],
+        vines = words[12],
+        black = words[13],
+    );
+    let units: Vec<u16> = text.encode_utf16().collect();
+    let (Tag::Compound(held), _) = snbt::parse_argument(&units, 0).unwrap() else {
+        panic!("not a compound");
+    };
+    let kind = StructureType::RuinedPortal;
+    let start = nbt::read_start(&held, "test:portal", 0, kind, [cx, cz]);
+    let start = start.unwrap_or_else(|| panic!("not read: {text}"));
+    (words[1].parse().unwrap(), start)
+}
+
+/// The ground of [`base`], with bedrock here and there, which a portal leaves.
+fn rocky(x: i32, y: i32, z: i32) -> BlockState {
+    let open = [Block::AIR, Block::CAVE_AIR].contains(&base(x, y, z).block());
+    if !open && hash(y, z, x) % 53 == 0 {
+        Block::BEDROCK.default_state()
+    } else {
+        base(x, y, z)
+    }
+}
+
+/// A ground full of lava, where only the whole blocks of a portal stay.
+fn flooded(_: i32, y: i32, _: i32) -> BlockState {
+    if (32..96).contains(&y) {
+        Block::LAVA.default_state()
+    } else {
+        Block::AIR.default_state()
+    }
+}
+
+/// What the Java program writes of a whole portal: what it changed, its chests and the
+/// digest.
+fn portaled(
+    terrain: &Terrain,
+    seed: i64,
+    start: &mut Start,
+    ground: fn(i32, i32, i32) -> BlockState,
+) -> (usize, usize, String) {
+    let all = start.bounds().unwrap();
+    let mut chunks: BTreeMap<[i32; 2], ProtoChunk> = BTreeMap::new();
+    let mut text = String::new();
+    for x in all.min[0] >> 4..=all.max[0] >> 4 {
+        for z in all.min[2] >> 4..=all.max[2] >> 4 {
+            let keys: [[i32; 2]; 9] =
+                std::array::from_fn(|i| [x + i as i32 % 3 - 1, z + i as i32 / 3 - 1]);
+            let mut near =
+                keys.map(|at| chunks.remove(&at).unwrap_or_else(|| proto_of(at, ground)));
+            let source = Random::Xoroshiro(XoroshiroRandom::new(0));
+            let mut random = WorldgenRandom::new(source);
+            let decoration = random.set_decoration_seed(seed, x * 16, z * 16);
+            random.set_feature_seed(decoration, 0, 4);
+            start.place(terrain, &mut Region::new(&mut near), &mut random, &connect);
+            writeln!(text, "C {x} {z} {}", random.next_long()).unwrap();
+            chunks.extend(keys.into_iter().zip(near));
+        }
+    }
+    let mut ticks = Vec::new();
+    for (&[cx, cz], chunk) in &chunks {
+        for &([x, y, z], fluid) in &chunk.fluid_ticks {
+            let name = fluid.name().trim_start_matches("minecraft:");
+            ticks.push((cx, cz, false, format!("T {x} {y} {z} fluid:{name}")));
+        }
+        for &([x, y, z], block) in &chunk.block_ticks {
+            let name = block.name().trim_start_matches("minecraft:");
+            ticks.push((cx, cz, true, format!("T {x} {y} {z} {name}")));
+        }
+    }
+    ticks.sort_unstable();
+    ticks.dedup();
+    for (.., line) in ticks {
+        writeln!(text, "{line}").unwrap();
+    }
+    let mut changed = Vec::new();
+    for (&[cx, cz], chunk) in &chunks {
+        for x in cx * 16..cx * 16 + 16 {
+            for z in cz * 16..cz * 16 + 16 {
+                for y in 0..128 {
+                    let state = block_of(chunk, [x, y, z]);
+                    let before = if (32..96).contains(&y) {
+                        ground(x, y, z)
+                    } else {
+                        Block::AIR.default_state()
+                    };
+                    if state != before {
+                        changed.push((y, z, x, state.id()));
+                    }
+                }
+            }
+        }
+    }
+    changed.sort_unstable();
+    for (y, z, x, state) in &changed {
+        writeln!(text, "B {x} {y} {z} {state}").unwrap();
+    }
+    let mut loot: Vec<_> = chunks.values().flat_map(|chunk| &chunk.loot).collect();
+    loot.sort_by_key(|&(&[x, y, z], _)| (y, z, x));
+    for &(&[x, y, z], loot) in &loot {
+        writeln!(text, "L {x} {y} {z} {} {}", loot.table, loot.seed).unwrap();
+    }
+    (changed.len(), loot.len(), digest(&text))
+}
+
+#[test]
+fn ruined_portals_are_built_as_vanilla_builds_them() {
+    let cases: Vec<Portaled> = serde_json::from_str(include_str!("data/portals.json")).unwrap();
+    let terrain = overworld(1);
+    let mut wrong = Vec::new();
+    for case in &cases {
+        let (seed, mut start) = portal_start(&case.0);
+        // A fifteenth word sets the ground full of lava.
+        let lava = case.0.split(',').nth(14) == Some("1");
+        let ground = if lava { flooded } else { rocky };
+        let got = portaled(&terrain, seed, &mut start, ground);
+        if got != (case.1, case.2, case.3.clone()) {
+            wrong.push(format!("{case:?}: {got:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
