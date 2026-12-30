@@ -82,7 +82,7 @@ fn next_in(random: &mut impl RandomSource, min: i32, max: i32) -> i32 {
 }
 
 /// `Mth.normal`, clamped.
-fn normal(random: &mut impl RandomSource, [mean, deviation, min, max]: [f32; 4]) -> f32 {
+pub(crate) fn normal(random: &mut impl RandomSource, [mean, deviation, min, max]: [f32; 4]) -> f32 {
     let value = mean + random.next_gaussian() as f32 * deviation;
     // `Math.clamp`, for which -0.0 is below 0.0.
     let low = if value.total_cmp(&min).is_lt() {

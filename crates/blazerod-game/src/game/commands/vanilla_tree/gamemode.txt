@@ -1,0 +1,4 @@
+help gamemode <gamemode> [<target>]
+2 gamemode restricted
+2 gamemode <gamemode> run Plain(CommandArgumentType(19))
+2 gamemode <gamemode> <target> run Entity(EntityFlags { single: false, players_only: true })

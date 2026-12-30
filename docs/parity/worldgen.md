@@ -93,8 +93,8 @@
 | GEN-0089 | `simple_block` feature | reports/registries.json (worldgen/feature_type) | #197 | wip | #629 | |
 | GEN-0090 | `simple_random_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
 | GEN-0091 | `single_block_pillar` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
-| GEN-0092 | `speleothem` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
-| GEN-0093 | `speleothem_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
+| GEN-0092 | `speleothem` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `speleothems_match_vanilla` |
+| GEN-0093 | `speleothem_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `speleothems_match_vanilla` |
 | GEN-0094 | `spike` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0095 | `spring_feature` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `bamboo_vines_and_springs_match_vanilla` |
 | GEN-0096 | `stepped_column_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |

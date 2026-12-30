@@ -1,0 +1,3 @@
+help setidletimeout <minutes>
+3 setidletimeout restricted
+3 setidletimeout <minutes> run Integer(Bounds { min: Some(0), max: None })

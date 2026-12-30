@@ -1,0 +1,6 @@
+help locate (structure|biome)
+2 locate restricted
+2 locate structure
+2 locate structure <structure> run ResourceOrTag(Identifier("minecraft:worldgen/structure"))
+2 locate biome
+2 locate biome <biome> run ResourceOrTag(Identifier("minecraft:worldgen/biome"))
