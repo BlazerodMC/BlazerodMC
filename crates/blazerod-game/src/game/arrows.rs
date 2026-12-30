@@ -5,10 +5,10 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{Item, SoundEvent};
+use blazerod_data::{EntityType, Item, MobEffect, SoundEvent};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::clientbound::{GameEvent, GameEventKind};
+use blazerod_protocol::play::clientbound::{EntityEvent, GameEvent, GameEventKind};
 use blazerod_protocol::play::entity::{EntityValue, TakeItemEntity};
 use blazerod_text::Text;
 use blazerod_world::save::GameType;
@@ -19,12 +19,14 @@ use super::drop::PLAYER_HALF_WIDTH;
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
 use super::entities::MIN_Y;
 use super::movement::View;
+use super::potions::{self, NO_COLOR};
 use super::{Game, Playing, encoded, posture, wear};
 use crate::arrow::{Arrow, Pickup, Target, Targets, power};
 use crate::collision::Bounds;
 use crate::entities::{Entity, Of, section};
 use crate::entity_data::ARROW_COUNT;
 use crate::inventory::{Slot, Stack};
+use crate::mob::Mob;
 use crate::thrown::Thrown;
 use crate::tool;
 
@@ -33,6 +35,11 @@ const DATA_FLAGS: u8 = 8;
 const CRITICAL: i8 = 1;
 /// `AbstractArrow.IN_GROUND`, after the pierce level.
 const DATA_IN_GROUND: u8 = 10;
+/// `Arrow.ID_EFFECT_COLOR`.
+const DATA_COLOR: u8 = 11;
+/// The ticks after which a tipped arrow in the ground is a plain one, and the entity event then.
+const WASHED_OUT: i32 = 600;
+const POTION_PUFF: i8 = 0;
 /// `SoundSource.NEUTRAL`.
 const NEUTRAL_SOURCE: i32 = 6;
 /// The `Inventory` slots of the player.
@@ -46,7 +53,17 @@ pub(super) fn data(arrow: &Arrow) -> Vec<(u8, EntityValue<'static>)> {
     let stuck = arrow
         .in_ground
         .then_some((DATA_IN_GROUND, EntityValue::Boolean(true)));
-    flags.into_iter().chain(stuck).collect()
+    let color = Some(color(arrow)).filter(|&color| color != NO_COLOR);
+    let color = color.map(|color| (DATA_COLOR, EntityValue::Int(color)));
+    flags.into_iter().chain(stuck).chain(color).collect()
+}
+
+/// Only the plain arrow tells a colour.
+fn color(arrow: &Arrow) -> i32 {
+    match arrow.kind == EntityType::ARROW {
+        true => arrow.color,
+        false => NO_COLOR,
+    }
 }
 
 /// What has changed since `sent`: a value back to its default is said too.
@@ -61,6 +78,11 @@ pub(super) fn changes(
             DATA_IN_GROUND,
             EntityValue::Boolean(arrow.in_ground),
             EntityValue::Boolean(false),
+        ),
+        (
+            DATA_COLOR,
+            EntityValue::Int(color(arrow)),
+            EntityValue::Int(NO_COLOR),
         ),
     ];
     let changed = all.into_iter().filter(|(index, value, default)| {
@@ -292,6 +314,7 @@ impl Game {
         let (at, velocity) = (arrow.position, arrow.velocity);
         let (owner, pickup) = (arrow.owner, arrow.pickup);
         let hit = arrow.hit_sound();
+        let (kind_of_arrow, stack, glow) = (arrow.kind, arrow.stack.clone(), arrow.glow);
         let name = arrow.kind.name().replace("minecraft:", "entity.minecraft.");
         let damage = arrow.damage(&mut self.entities.random);
         let mut owners = self.players.iter();
@@ -321,6 +344,13 @@ impl Game {
         if let Some(playing) = struck {
             playing.damage.arrows = playing.damage.arrows.saturating_add(1);
         }
+        for (effect, instance) in potions::on_arrow(kind_of_arrow, &stack, glow) {
+            if player_struck {
+                self.add_effect(target, effect, instance);
+            } else if instance.lasts() {
+                self.instant_on_creature(target, effect, instance.amplifier);
+            }
+        }
         // The ding its shooter hears for a player struck.
         if let Some(playing) = shooter
             .filter(|&id| player_struck && id != target)
@@ -335,6 +365,41 @@ impl Game {
         let sound = i32::from(hit.id());
         self.play_sound(None, at, sound, NEUTRAL_SOURCE, 1.0, pitch);
         self.remove_entities(&[arrow_id]);
+    }
+
+    /// Creatures have no timed effects yet: the instant ones act at once, on the living.
+    fn instant_on_creature(&mut self, id: i32, effect: MobEffect, amplifier: u8) {
+        // Java's shift takes the amplifier modulo 32.
+        let doubled = |base: i32| base.wrapping_shl(amplifier.into()).max(0) as f32;
+        if effect == MobEffect::INSTANT_HEALTH {
+            if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+                mob.heal(doubled(4));
+            }
+        } else if effect == MobEffect::INSTANT_DAMAGE
+            && let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:magic")
+        {
+            self.hurt_mob_by(id, kind, doubled(6), None, None);
+        }
+    }
+
+    /// `Arrow.tick`: a tipped arrow which has stuck long enough is a plain one.
+    pub(super) fn wash_out_arrows(&mut self) {
+        let long = |arrow: &&Arrow| arrow.ground_time >= WASHED_OUT;
+        let tipped = |arrow: &&Arrow| color(arrow) != NO_COLOR;
+        let washed = self.arrows().iter().filter(long).filter(tipped);
+        let washed: Vec<i32> = washed.map(|arrow| arrow.id).collect();
+        for id in washed {
+            let event = Clientbound::EntityEvent(EntityEvent {
+                entity_id: id,
+                event: POTION_PUFF,
+            });
+            self.send_to_viewers(id, &event);
+            if let Some(arrow) = self.entities.store.get_mut::<Arrow>(id) {
+                arrow.stack = Stack::plain(Item::ARROW, 1);
+                arrow.color = NO_COLOR;
+                arrow.dirty = true;
+            }
+        }
     }
 
     /// An arrow which did not hurt goes back, and is an item again once it has no speed left.
