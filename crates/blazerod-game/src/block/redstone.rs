@@ -9,6 +9,7 @@ use blazerod_data::{Block, BlockState, Plate, properties};
 use blazerod_world::ticks::NORMAL_PRIORITY;
 
 use super::Direction;
+use super::piston;
 use super::used::Used;
 
 mod analog;
@@ -168,7 +169,7 @@ fn direct_signal_to(view: &impl BlockView, pos: [i32; 3], wires: bool) -> u8 {
 
 /// `getSignal`: what the block at `pos` gives, a conductor giving on the strong power it gets.
 /// Without `wires`, wire gives nothing (`shouldSignal`).
-fn signal(view: &impl BlockView, pos: [i32; 3], towards: Direction, wires: bool) -> u8 {
+pub(super) fn signal(view: &impl BlockView, pos: [i32; 3], towards: Direction, wires: bool) -> u8 {
     let Some(state) = state_at(view, pos) else {
         return 0;
     };
@@ -202,6 +203,8 @@ impl LoadedChunks {
     pub(crate) fn signal_changed(&mut self, pos: [i32; 3], state: BlockState, source: Block) {
         match state.block().class() {
             "RedstoneLampBlock" => self.lamp_changed(pos, state),
+            "PistonBaseBlock" => self.check_piston(pos, state),
+            "PistonHeadBlock" => self.head_changed(pos, state, source),
             "RepeaterBlock" => self.repeater_changed(pos, state),
             "ComparatorBlock" => self.comparator_changed(pos, state),
             "RedstoneWireBlock" => self.wire_changed(pos, state),
@@ -225,6 +228,11 @@ impl LoadedChunks {
             self.observer_placed(pos);
         } else if diode::is_diode(state) {
             self.diode_notifies(pos, state);
+        } else if piston::is_piston(state)
+            && old.block() != state.block()
+            && self.moving(pos).is_none()
+        {
+            self.check_piston(pos, state);
         }
     }
 
@@ -298,6 +306,9 @@ impl LoadedChunks {
     /// `affectNeighborsAfterRemoval` of the block `old` which gave way to another at `pos`.
     pub(crate) fn signal_removed(&mut self, pos: [i32; 3], old: BlockState) {
         // `Containers.updateNeighboursAfterDestroy`.
+        if old.block() == Block::PISTON_HEAD {
+            self.head_removed(pos, old);
+        }
         if old.block_entity() && has_analog(old) {
             self.output_changed(pos, old.block());
         }

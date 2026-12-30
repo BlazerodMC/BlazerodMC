@@ -1122,6 +1122,26 @@ They are now found by position, and those which changed are listed apart. The or
 | 10,000 lit furnaces, one tick | 0.54 ms (0.51 to 0.78) | 0.55 ms (0.52 to 0.80), within noise |
 | 10,000 lit furnaces, written to their entries | 22 ms (21 to 24) | 23 ms (20 to 28), within noise |
 
+### A wear of a heavy stack (#819)
+
+A stack is immutable: a hit which wears armour builds a new one. The whole entry of the file was copied and hashed for it. Stages of one wear before the change, 200,000 strings in `custom_data`: about 20 ms in the deep copy, 4 ms in the hash. A compound of 256 tags and bytes or more among the components is now held in common by the old stack and the new one, and hashed once.
+
+`release`, `main` at `0a1e61cf` against this change, one `slot.py quiet` run (processor 13 % busy before and after), before and after alternated, median and range of 5 runs. Commands: `cargo test --release -p blazerod-game --lib heavy_wear -- --ignored --nocapture` and `cargo test --release -p blazerod-nbt --test binary chunk_nbt -- --ignored --nocapture`.
+
+| Case | Before | After |
+|---|---|---|
+| Hit and tick, chestplate with 200,000 `damage_resistant` types | 12.1 ms (11.9 to 14.4) | 15 us (13 to 17) |
+| Same, 400,000 `enchantments` keys | 62 ms (60 to 66) | 15 us (14 to 16) |
+| Same, 200,000 strings in `custom_data` | 18.8 ms (18.2 to 22.7) | 6.2 ms (6.2 to 6.5) |
+| Hit and tick, no components | 18.8 us (16.7 to 19.2) | 18.9 us (18.3 to 20.4), within noise |
+| Hit and tick, three enchantments | 164 us (152 to 180) | 167 us (157 to 231), within noise |
+| Stack built, three enchantments | 3.2 us (3.1 to 3.5) | 3.1 us (3.0 to 3.2), within noise |
+| Chunk of 169 kB of NBT, read | 624 us (601 to 641) | 611 us (601 to 683), within noise |
+| Same, copied and looked up | 576 us (561 to 592) | 563 us (538 to 623), within noise |
+| Same, written | 113 us (105 to 116) | 114 us (102 to 124), within noise |
+
+What is left of the `custom_data` case is what is worked out of it at each send to the client (written to network NBT and read back against the quota), not the wear.
+
 ### The tick of many cows (#887)
 
 About 1.1 to 1.5 us a cow and tick, linear up to 3,000; moving and colliding is more than half of it. The figures are in the issue. The first thing fixed: whether a block can be climbed was looked up by name among all the block tags, at every tick of every creature (about 8 % of the tick by temporary timers). The blocks of the tag are now found once.
@@ -1136,4 +1156,3 @@ About 1.1 to 1.5 us a cow and tick, linear up to 3,000; moving and colliding is 
 | 3,000, 16 players | 5.40 ms (4.88 to 6.18) | 4.38 ms (4.09 to 5.54) | |
 
 The ranges overlap: the machine varies by a quarter from one run to the next. After is the faster of the two in every pair of the 1 player cases.
-

@@ -1,6 +1,7 @@
 //! Compound: entries in insertion order, indexed when there are many.
 
 use std::hash::{BuildHasher, RandomState};
+use std::sync::{Arc, OnceLock};
 
 use crate::{JavaString, Tag, mutf8};
 
@@ -18,7 +19,8 @@ pub struct Compound(Repr);
 #[derive(Clone)]
 enum Repr {
     Small(Vec<Entry>),
-    Large(Box<Indexed>),
+    /// Held in common by the copies, until one of them is changed.
+    Large(Arc<Indexed>),
 }
 
 /// Open-addressing table of positions: the keys are not copied, and random hashing resists keys
@@ -29,6 +31,8 @@ struct Indexed {
     hasher: RandomState,
     /// Position + 1, or 0 if free. At most half full.
     slots: Vec<u32>,
+    /// What [`Compound::memo`] worked out of the entries.
+    memo: OnceLock<[u64; 3]>,
 }
 
 impl Indexed {
@@ -37,6 +41,7 @@ impl Indexed {
             entries,
             hasher: RandomState::new(),
             slots: Vec::new(),
+            memo: OnceLock::new(),
         };
         indexed.rebuild();
         indexed
@@ -73,6 +78,62 @@ impl Compound {
         Self::default()
     }
 
+    /// From now on a copy takes the same time whatever it holds: it has the entries in common
+    /// with this one, until one of the two is changed, which then copies them. A compound with
+    /// many keys is so from the start.
+    pub fn share(&mut self) {
+        if let Repr::Small(entries) = &mut self.0 {
+            let entries = std::mem::take(entries);
+            self.0 = Repr::Large(Arc::new(Indexed::new(entries)));
+        }
+    }
+
+    /// Whether a copy of this one would have its entries in common with it.
+    pub fn is_shared(&self) -> bool {
+        matches!(self.0, Repr::Large(_))
+    }
+
+    /// Whether the two have the same entries in common, and so are equal.
+    pub fn shares_with(&self, other: &Self) -> bool {
+        matches!((&self.0, &other.0), (Repr::Large(a), Repr::Large(b)) if Arc::ptr_eq(a, b))
+    }
+
+    /// What `compute` makes of the entries, worked out once for all the copies which have them
+    /// in common, and at each call for a compound which is not shared. One user only: a second
+    /// one would be given what the first computed.
+    pub fn memo(&self, compute: impl FnOnce(&Self) -> [u64; 3]) -> [u64; 3] {
+        match &self.0 {
+            Repr::Large(indexed) => *indexed.memo.get_or_init(|| compute(self)),
+            Repr::Small(_) => compute(self),
+        }
+    }
+
+    /// The indexed entries, to change: a copy of their own from now on, of which nothing is
+    /// worked out yet.
+    fn own(indexed: &mut Arc<Indexed>) -> &mut Indexed {
+        let indexed = Arc::make_mut(indexed);
+        indexed.memo.take();
+        indexed
+    }
+
+    fn entries_mut(&mut self) -> &mut [Entry] {
+        match &mut self.0 {
+            Repr::Small(entries) => entries,
+            Repr::Large(indexed) => &mut Self::own(indexed).entries,
+        }
+    }
+
+    /// The value at `key`, to change where it is.
+    pub fn get_mut(&mut self, key: &str) -> Option<&mut Tag> {
+        let position = self.find(&mutf8::canonical(key))?;
+        self.entries_mut().get_mut(position).map(|(_, tag)| tag)
+    }
+
+    /// The values, to change where they are.
+    pub fn values_mut(&mut self) -> impl Iterator<Item = &mut Tag> {
+        self.entries_mut().iter_mut().map(|(_, tag)| tag)
+    }
+
     fn entries(&self) -> &[Entry] {
         match &self.0 {
             Repr::Small(entries) => entries,
@@ -96,21 +157,18 @@ impl Compound {
     pub fn insert(&mut self, key: impl Into<JavaString>, tag: Tag) -> Option<Tag> {
         let key = key.into();
         if let Some(position) = self.find(key.as_bytes()) {
-            let entries = match &mut self.0 {
-                Repr::Small(entries) => entries,
-                Repr::Large(indexed) => &mut indexed.entries,
-            };
-            return Some(std::mem::replace(&mut entries[position].1, tag));
+            return Some(std::mem::replace(&mut self.entries_mut()[position].1, tag));
         }
         match &mut self.0 {
             Repr::Small(entries) => {
                 entries.push((key, tag));
                 if entries.len() > LINEAR_LIMIT {
                     let entries = std::mem::take(entries);
-                    self.0 = Repr::Large(Box::new(Indexed::new(entries)));
+                    self.0 = Repr::Large(Arc::new(Indexed::new(entries)));
                 }
             }
             Repr::Large(indexed) => {
+                let indexed = Self::own(indexed);
                 indexed.entries.push((key, tag));
                 if indexed.entries.len() * 2 > indexed.slots.len() {
                     indexed.rebuild();
@@ -143,7 +201,12 @@ impl Compound {
     pub(crate) fn shrink_to_fit(&mut self) {
         match &mut self.0 {
             Repr::Small(entries) => entries.shrink_to_fit(),
-            Repr::Large(indexed) => indexed.entries.shrink_to_fit(),
+            // Held by this one alone when it has just been read.
+            Repr::Large(indexed) => {
+                if let Some(indexed) = Arc::get_mut(indexed) {
+                    indexed.entries.shrink_to_fit();
+                }
+            }
         }
     }
 
@@ -192,3 +255,6 @@ impl std::fmt::Debug for Compound {
         f.debug_map().entries(self.iter()).finish()
     }
 }
+
+#[cfg(test)]
+mod tests;
