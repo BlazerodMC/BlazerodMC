@@ -12,8 +12,9 @@ use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+use crate::block::Direction;
 use crate::body::{Body, cell, state_at};
-use crate::collision::{BlockView, Bounds, Collider, offset};
+use crate::collision::{BlockView, Bounds, Collider, parts};
 use crate::game::potions::arrow_color;
 use crate::inventory::Stack;
 use crate::raycast::{clip_collider, clip_including_border, enter_box};
@@ -93,6 +94,8 @@ pub struct Arrow {
     pub in_ground: bool,
     /// `lastState`: the block it struck.
     pub(crate) struck: Option<BlockState>,
+    /// The block it has just struck: its cell, where and by which face, for the game to tell.
+    pub(crate) hit: Option<([i32; 3], [f64; 3], Direction)>,
     pub pickup: Pickup,
     pub base_damage: f64,
     pub critical: bool,
@@ -239,6 +242,7 @@ impl Arrow {
             shake: 0,
             in_ground: false,
             struck: None,
+            hit: None,
             pickup: Pickup::Disallowed,
             base_damage: BASE_DAMAGE,
             critical: false,
@@ -318,12 +322,14 @@ impl Arrow {
     fn inside_block(&self, world: &impl BlockView) -> bool {
         let at @ [x, y, z] = cell(self.position);
         let state = state_at(world, at);
-        let by = offset(state, x, z);
         let origin = [x, y, z].map(f64::from);
-        state.collision_shape().iter().any(|shape| {
-            (0..3).all(|a| {
-                let from = origin[a] + by[a];
-                from + shape[a] <= self.position[a] && self.position[a] < from + shape[a + 3]
+        let mut shaped = parts(world, at, state).into_iter().flatten();
+        shaped.any(|(state, by)| {
+            state.collision_shape().iter().any(|shape| {
+                (0..3).all(|a| {
+                    let from = origin[a] + by[a];
+                    from + shape[a] <= self.position[a] && self.position[a] < from + shape[a + 3]
+                })
             })
         })
     }
@@ -388,6 +394,7 @@ impl Arrow {
         match block {
             Some(stop) if stop.border => self.bounce_off(random),
             Some(stop) => {
+                self.hit = Some((stop.cell, stop.at, stop.face));
                 self.strike(state_at(world, stop.cell), random);
                 self.needs_sync = true;
             }

@@ -478,6 +478,7 @@ impl Game {
         self.tell_the_dead(&gone);
         // Told as each went (`Entity.discard`), before any change is sent.
         self.remove_entities(&gone);
+        self.tell_arrow_hits();
         self.strike_with_arrows();
         self.lose_pearls();
         self.break_thrown();
