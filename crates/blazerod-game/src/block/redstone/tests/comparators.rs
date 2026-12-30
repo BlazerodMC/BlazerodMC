@@ -273,9 +273,148 @@ fn a_comparator_at_its_side_holds_a_repeater() {
     assert_eq!(locked, Some(true));
 }
 
+/// An entry of `block` at `pos` whose first slots hold `count` of `item`, as a command leaves it.
+fn entry([x, y, z]: [i32; 3], block: Block, item: &str, filled: usize) -> Compound {
+    let mut entity = Compound::new();
+    entity.insert("id", Tag::String(block.name().into()));
+    for (key, value) in [("x", x), ("y", y), ("z", z)] {
+        entity.insert(key, Tag::Int(value));
+    }
+    let item = Item::from_name(item).expect("item");
+    let mut stack = Stack::plain(item, 1);
+    stack.count = stack.kind.max;
+    let stack = Slot::Stack(stack);
+    let mut held = vec![Slot::Empty; crate::container::size(block)];
+    held[..filled].fill(stack);
+    crate::container::write(&mut entity, &held);
+    entity
+}
+
+#[test]
+fn each_container_gives_what_its_stacks_fill_of_it() {
+    let pearl = "minecraft:ender_pearl";
+    let shovel = "minecraft:iron_shovel";
+    let stone = "minecraft:cobblestone";
+    for (block, item, filled, signal) in [
+        // Full stacks of 16 and of 1 fill their slot as much as one of 64.
+        (Block::BARREL, pearl, 27, 15),
+        (Block::BARREL, shovel, 14, 8),
+        (Block::TRAPPED_CHEST, stone, 14, 8),
+        (Block::HOPPER, stone, 3, 9),
+        (Block::DROPPER, stone, 9, 15),
+        (Block::DISPENSER, shovel, 1, 2),
+        (Block::SHULKER_BOX, stone, 27, 15),
+    ] {
+        let mut circuit = comparator();
+        circuit.set(BEHIND, block.default_state());
+        let entity = entry(BEHIND, block, item, filled);
+        circuit.chunks.replace_container(BEHIND, entity);
+        assert_eq!(given(&mut circuit), signal, "{block:?} {item}");
+        // Read again after it changes: what was kept of it is not.
+        circuit
+            .chunks
+            .replace_container(BEHIND, entry(BEHIND, block, item, 0));
+        assert_eq!(given(&mut circuit), 0, "{block:?} emptied");
+    }
+    // Waxed or not, two classes of bulb.
+    let bulb = state(Block::COPPER_BULB, &[("lit", "true")]);
+    let waxed = state(Block::WAXED_COPPER_BULB, &[("lit", "true")]);
+    let cake = Block::CANDLE_CAKE.default_state();
+    for (block, signal) in [(bulb, 15), (waxed, 15), (cake, 14)] {
+        let mut circuit = comparator();
+        circuit.set(BEHIND, block);
+        assert_eq!(given(&mut circuit), signal, "{block:?}");
+    }
+}
+
+#[test]
+fn a_container_whose_loot_is_not_drawn_leaves_the_comparator_as_it_is() {
+    for block in [Block::BARREL, Block::HOPPER] {
+        let mut circuit = comparator();
+        circuit.set(BEHIND, Block::REDSTONE_BLOCK.default_state());
+        assert_eq!(given(&mut circuit), 15);
+        circuit.set(BEHIND, block.default_state());
+        let mut entity = entry(BEHIND, block, "minecraft:cobblestone", 0);
+        let table = Tag::String("minecraft:chests/simple_dungeon".into());
+        entity.insert("LootTable", table);
+        circuit.chunks.replace_container(BEHIND, entity);
+        assert_eq!(given(&mut circuit), 15, "{block:?}");
+    }
+}
+
+#[test]
+fn a_container_filled_as_it_is_placed_tells_the_comparator() {
+    let mut circuit = comparator();
+    circuit.set(BEHIND, Block::BARREL.default_state());
+    assert_eq!(given(&mut circuit), 0);
+    let entity = entry(BEHIND, Block::BARREL, "minecraft:cobblestone", 27);
+    let mut fields = Compound::new();
+    fields.insert("Items", entity.get("Items").expect("items").clone());
+    circuit.chunks.fill_container(BEHIND, fields);
+    assert_eq!(given(&mut circuit), 15);
+}
+
+#[test]
+fn a_container_broken_behind_a_conductor_tells_the_comparator() {
+    let mut circuit = comparator();
+    circuit.set(BEHIND, Block::STONE.default_state());
+    circuit.set(FARTHER, Block::BARREL.default_state());
+    circuit.chunks.set_container(FARTHER, &slots(27, 27, 64));
+    assert_eq!(given(&mut circuit), 15);
+    circuit.set(FARTHER, Block::AIR.default_state());
+    assert_eq!(given(&mut circuit), 0);
+}
+
+#[test]
+fn a_block_powered_to_the_full_is_not_read_through() {
+    let mut circuit = comparator();
+    circuit.set(BEHIND, Block::STONE.default_state());
+    circuit.set(FARTHER, Block::BARREL.default_state());
+    circuit.chunks.set_container(FARTHER, &slots(27, 1, 1));
+    assert_eq!(given(&mut circuit), 1);
+    let lever = [-1, 64, -1];
+    let on_the_side = [("face", "wall"), ("facing", "north")];
+    circuit.set(lever, state(Block::LEVER, &on_the_side));
+    circuit.click(lever);
+    assert_eq!(given(&mut circuit), 15);
+}
+
+#[test]
+fn a_brew_which_ends_tells_the_comparator() {
+    let mut circuit = comparator();
+    circuit.set(BEHIND, Block::BREWING_STAND.default_state());
+    let stack = |name: &str, count, components| {
+        let item = Item::from_name(name).expect("item");
+        Slot::Stack(Stack::new(item, count, components))
+    };
+    let mut contents = Compound::new();
+    contents.insert("potion", Tag::String("minecraft:water".into()));
+    let mut water = Compound::new();
+    water.insert("minecraft:potion_contents", Tag::Compound(contents));
+    let mut bottle = Compound::new();
+    bottle.insert("id", Tag::String("minecraft:potion".into()));
+    bottle.insert("components", Tag::Compound(water));
+    // One bottle and 6 others of 3 slots full by 64 give 4; the fuel burnt still does; an
+    // ingredient used, 3.
+    let slots = [
+        stack("minecraft:potion", 1, bottle),
+        Slot::Empty,
+        Slot::Empty,
+        stack("minecraft:nether_wart", 5, Compound::new()),
+        stack("minecraft:blaze_powder", 1, Compound::new()),
+    ];
+    circuit.chunks.set_container(BEHIND, &slots);
+    assert_eq!(given(&mut circuit), 4);
+    for _ in 0..410 {
+        circuit.chunks.tick_containers(|_| true);
+    }
+    assert_eq!(given(&mut circuit), 3);
+}
+
 /// `cargo test --release -p blazerod-game --lib cost_of_comparators -- --ignored --nocapture`.
 ///
-/// 1,024 comparators, each reading a barrel in the same chunks, all filled together.
+/// 1,024 comparators, each reading a container in the same chunks: all filled, then all told
+/// once more of a content which has not changed.
 #[test]
 #[ignore = "benchmark"]
 fn cost_of_comparators() {
@@ -283,24 +422,33 @@ fn cost_of_comparators() {
         .map(|at| [at % 16 * 2 - 16, 64 + at / 256 * 2, at / 16 % 16 - 8])
         .collect();
     let comparator = state(Block::COMPARATOR, &[("facing", "west")]);
-    let mut circuit = Circuit::new(&[]);
-    for &[x, y, z] in &cells {
-        circuit.set([x, y - 1, z], Block::STONE.default_state());
-        circuit.set([x, y, z], comparator);
-        circuit.set([x - 1, y, z], Block::BARREL.default_state());
+    for block in [Block::BARREL, Block::HOPPER, Block::SHULKER_BOX] {
+        let mut circuit = Circuit::new(&[]);
+        for &[x, y, z] in &cells {
+            circuit.set([x, y - 1, z], Block::STONE.default_state());
+            circuit.set([x, y, z], comparator);
+            circuit.set([x - 1, y, z], block.default_state());
+        }
+        run(&mut circuit, 4);
+        let size = crate::container::size(block);
+        let start = Instant::now();
+        for &[x, y, z] in &cells {
+            let behind = [x - 1, y, z];
+            if block == Block::BARREL {
+                circuit.chunks.set_container(behind, &slots(size, size, 64));
+            } else {
+                let entity = entry(behind, block, "minecraft:cobblestone", size);
+                circuit.chunks.replace_container(behind, entity);
+            }
+        }
+        let filled = start.elapsed();
+        run(&mut circuit, 4);
+        assert!(cells.iter().all(|&pos| circuit.chunks.output_of(pos) == 15));
+        let start = Instant::now();
+        for &[x, y, z] in &cells {
+            circuit.chunks.output_changed([x - 1, y, z], block);
+        }
+        let told = start.elapsed();
+        println!("{block:?}: filled {filled:?}, told again {told:?}");
     }
-    run(&mut circuit, 4);
-    let start = Instant::now();
-    for &[x, y, z] in &cells {
-        circuit
-            .chunks
-            .set_container([x - 1, y, z], &slots(27, 9, 64));
-    }
-    let filled = start.elapsed();
-    circuit.tick();
-    let start = Instant::now();
-    circuit.tick();
-    let tick = start.elapsed();
-    assert!(cells.iter().all(|&pos| circuit.chunks.output_of(pos) == 5));
-    println!("the barrels filled {filled:?}, the tick which follows {tick:?}");
 }

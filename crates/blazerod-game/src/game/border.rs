@@ -182,7 +182,7 @@ impl WorldBorder {
     }
 
     /// The west, north, east and south edges.
-    fn edges(&self) -> [f64; 4] {
+    pub(crate) fn edges(&self) -> [f64; 4] {
         let size = self.moving.map_or(self.size, |moving| moving.previous);
         let max = f64::from(self.absolute_max);
         let [x, z] = self.center;

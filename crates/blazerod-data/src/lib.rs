@@ -528,6 +528,8 @@ pub struct ItemDefaults {
     pub swappable: bool,
     /// The `equip_sound` of `equippable`.
     pub equip_sound: Option<&'static str>,
+    /// The `items` of `repairable`, what repairs it at an anvil: a `#` tag or an item.
+    pub repairable: Option<&'static str>,
     /// The damage types of `damage_resistant`: a `#` tag.
     pub damage_resistant: Option<&'static str>,
     /// Has `bundle_contents`.

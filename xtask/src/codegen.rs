@@ -29,7 +29,7 @@ const STATE_BLOCK: &str = "state_block.bin";
 const STATE_DATA: &str = "state_data.bin";
 const STATE_SHAPE: &str = "state_shape.bin";
 
-const FLAGS: [&str; 25] = [
+const FLAGS: [&str; 26] = [
     "propagates_skylight_down",
     "shape_light_occlusion",
     "air",
@@ -55,6 +55,7 @@ const FLAGS: [&str; 25] = [
     "blocks_motion_in_heightmap_no_leaves",
     "possible_to_respawn_in",
     "loot_container",
+    "pathfindable_land",
 ];
 
 pub fn generate(data: &Path) -> Result {
@@ -162,6 +163,8 @@ fn write_items(
             sound.map_or(Ok("minecraft:item.armor.equip_generic"), text)
         });
         let equip_sound = equip_sound.transpose()?;
+        let repairable = components.get("minecraft:repairable");
+        let repairable = repairable.map(|one| text(&one["items"])).transpose()?;
         let resistant = components.get("minecraft:damage_resistant");
         let resistant = resistant.map(|one| text(&one["types"])).transpose()?;
         let bundle = components.contains_key("minecraft:bundle_contents");
@@ -233,7 +236,7 @@ fn write_items(
             code,
             "ItemDefaults {{ name: {translated:?}, rarity: {rarity:?}, max_stack_size: {stack}, \
               max_damage: {damage}, equippable: {slot:?}, damage_on_hurt: {damage_on_hurt}, \
-              swappable: {swappable}, equip_sound: {equip_sound:?}, \
+              swappable: {swappable}, equip_sound: {equip_sound:?}, repairable: {repairable:?}, \
               damage_resistant: {resistant:?}, bundle: {bundle}, tool: {tool}, \
               consumable: {consumable}, food: {food}, use_remainder: {remainder:?}, \
               use_cooldown: {cooldown:?}, cooking_fuel: {fuel}, brewing_fuel: {brewed}, attribute_modifiers: &[{modifiers}], \

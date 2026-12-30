@@ -10,8 +10,6 @@ use std::time::{Duration, Instant};
 
 use blazerod_data::{Block, BlockState, ChunkStatus, Fluid};
 use blazerod_nbt::Compound;
-#[cfg(test)]
-use blazerod_nbt::Tag;
 use blazerod_world::ChunkPos;
 use blazerod_world::chunk::Chunk;
 use blazerod_world::light::{ChangedSections, ChunkLight};
@@ -28,6 +26,7 @@ use crate::world_change::Chain;
 mod comparators;
 mod containers;
 pub(crate) use containers::News;
+pub(crate) use containers::chunk_of;
 
 /// Between two handovers to writing of the same chunk, outside a full save
 /// (`ChunkMap.saveChunkIfNeeded`).
@@ -325,6 +324,9 @@ pub struct LoadedChunks {
     pub(crate) level_events: Vec<([i32; 3], i32, i32)>,
     /// The sounds blocks make on their own, to be told: where, and the sound event.
     pub(crate) sounds: Vec<([i32; 3], i32)>,
+    /// What the containers which are not held were last read to give, by chunk, forgotten
+    /// with their entry or their chunk.
+    pub(crate) read_signals: HashMap<ChunkPos, HashMap<[i32; 3], Option<u8>>>,
     /// The signals the comparators of each chunk were left giving.
     comparators: HashMap<ChunkPos, comparators::Comparators>,
     /// What a fluid has done that players see or hear.
@@ -341,7 +343,7 @@ impl LoadedChunks {
     pub fn want(&mut self, pos: ChunkPos, wanted: bool) {
         if !wanted {
             self.sync_containers(pos);
-            self.sync_comparators(pos);
+            self.read_signals.remove(&pos);
             self.comparators.remove(&pos);
             if self.containers.remove(&pos).is_some() {
                 self.tickers.retain(|&chunk| chunk != pos);
@@ -829,13 +831,7 @@ impl LoadedChunks {
         let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) else {
             panic!("not loaded");
         };
-        let kept = &mut Arc::make_mut(chunk).saved_mut().kept;
-        let empty = Tag::List(Vec::new());
-        let Some(Tag::List(mut entities)) = kept.insert("block_entities", empty) else {
-            panic!("a finished chunk has the list");
-        };
-        entities.push(Tag::Compound(entity));
-        kept.insert("block_entities", Tag::List(entities));
+        Arc::make_mut(chunk).saved_mut().set_block_entity(entity);
     }
 
     /// Why `pos`, requested, cannot be loaded.

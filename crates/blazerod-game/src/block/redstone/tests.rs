@@ -913,3 +913,20 @@ fn cost_of_observers() {
     assert!(cells.iter().all(|&at| on(&circuit, at)));
     println!("the watched blocks set {writes:?}, the tick in which all pulse {tick:?}");
 }
+
+#[test]
+fn an_observer_taken_away_tells_what_it_powered_through_a_block() {
+    // Out of reach of the updates of its own removal: only what it tells the block it powers.
+    let observer = state(Block::OBSERVER, &[("facing", "west")]);
+    let lamp = Block::REDSTONE_LAMP.default_state();
+    let stone = Block::STONE.default_state();
+    let beyond = [2, 64, 0];
+    let cells = [(OBSERVER_AT, observer), (LAMP_AT, stone), (beyond, lamp)];
+    let mut circuit = Circuit::new(&cells);
+    circuit.set(INPUT_AT, stone);
+    run(&mut circuit, 2);
+    assert!(circuit.lit(beyond));
+    circuit.set(OBSERVER_AT, Block::AIR.default_state());
+    run(&mut circuit, 4);
+    assert!(!circuit.lit(beyond));
+}
