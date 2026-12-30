@@ -133,7 +133,7 @@ fn heard(game: &mut Game, id: i32) -> usize {
 fn preview(game: &mut Game, id: i32) -> Option<ItemStack> {
     game.tick();
     let sent = packets(game, id).into_iter();
-    let contents = sent.filter_map(|packet| match packet {
+    let mut contents = sent.filter_map(|packet| match packet {
         Clientbound::ContainerSetContent(content) => Some(content.items.0[2].clone()),
         _ => None,
     });
