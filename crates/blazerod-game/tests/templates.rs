@@ -623,6 +623,56 @@ fn a_ruin_no_vanilla_wrote_is_not_read() {
     assert_eq!(with(Vec::new()), None);
 }
 
+/// A file which says of a portal what vanilla cannot have written gives no start, and what
+/// is written of one is read back.
+#[test]
+fn a_portal_no_vanilla_wrote_is_not_read() {
+    let kind = StructureType::RuinedPortal;
+    let (_, start) = portal_start("giant_portal_2,1,-7,9,58,1,1,5,1,0.5,1,1,1,1");
+    let mut held = Compound::new();
+    nbt::write_start(&mut held, "test:portal", &start);
+    let chunk = start.chunk;
+    let read = |held: &Compound| nbt::read_start(held, "test:portal", 0, kind, chunk);
+    assert_eq!(read(&held).as_ref(), Some(&start));
+
+    let text = |held: &Compound| snbt::to_string(&Tag::Compound(held.clone()));
+    let written = text(&held);
+    let changed = |from: &str, to: &str| {
+        assert!(written.contains(from), "{from} in {written}");
+        let changed: Vec<u16> = written.replace(from, to).encode_utf16().collect();
+        let (Tag::Compound(changed), _) = snbt::parse_argument(&changed, 0).unwrap() else {
+            panic!("not a compound");
+        };
+        read(&changed)
+    };
+    for (from, to) in [
+        ("TPX:-112", "TPX:-111"),
+        ("TPZ:144", "TPZ:160"),
+        ("TPY:58", "TPY:4097"),
+        ("TPY:58", "TPY:-4097"),
+        ("giant_portal_2", "giant_portal_4"),
+        ("ruined_portal/", "igloo/"),
+        ("CLOCKWISE_90", "SIDEWAYS"),
+        ("FRONT_BACK", "LEFT_RIGHT"),
+        ("in_nether", "in_the_air"),
+        ("mossiness:0.5f", "mossiness:1.001f"),
+        ("mossiness:0.5f", "mossiness:-0.001f"),
+        ("mossiness:0.5f", "mossiness:0.5d"),
+        ("Properties:", "Other:"),
+    ] {
+        assert_eq!(changed(from, to), None, "{to}");
+    }
+    for (from, to) in [
+        ("TPY:58", "TPY:4096"),
+        ("TPY:58", "TPY:-4096"),
+        ("mossiness:0.5f", "mossiness:0.0f"),
+        ("mossiness:0.5f", "mossiness:1.0f"),
+        ("FRONT_BACK", "NONE"),
+    ] {
+        assert!(changed(from, to).is_some(), "{to}");
+    }
+}
+
 /// The case of a ruined portal, as the Java program reads it: template, seed, chunk, height,
 /// rotation, mirrored, placement, cold, mossiness, air pocket, overgrown, vines and
 /// blackstone. Then the blocks vanilla changes, its chests with loot and its digest.
@@ -750,9 +800,6 @@ fn portaled(terrain: &Terrain, seed: i64, start: &mut Start) -> (usize, usize, S
     for &(&[x, y, z], loot) in &loot {
         writeln!(text, "L {x} {y} {z} {} {}", loot.table, loot.seed).unwrap();
     }
-    if let Ok(path) = std::env::var("PORTAL_DUMP") {
-        std::fs::write(path, &text).unwrap();
-    }
     (changed.len(), loot.len(), digest(&text))
 }
 
@@ -762,9 +809,6 @@ fn ruined_portals_are_built_as_vanilla_builds_them() {
     let terrain = overworld(1);
     let mut wrong = Vec::new();
     for case in &cases {
-        if std::env::var("PORTAL_CASE").is_ok_and(|only| only != case.0) {
-            continue;
-        }
         let (seed, mut start) = portal_start(&case.0);
         let got = portaled(&terrain, seed, &mut start);
         if got != (case.1, case.2, case.3.clone()) {

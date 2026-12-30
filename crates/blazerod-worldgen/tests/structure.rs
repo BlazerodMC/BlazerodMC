@@ -432,6 +432,47 @@ fn a_pack_which_says_something_unknown_is_refused() {
     }
 }
 
+#[test]
+fn a_portal_of_setups_out_of_range_is_refused() {
+    let setup = json!({"placement": "underground", "air_pocket_probability": 1.0,
+        "mossiness": 0.0, "overgrown": false, "vines": false, "can_be_cold": false,
+        "replace_with_blackstone": false, "weight": 0.001});
+    let load = |setups: Value| {
+        let structure = json!({"type": "ruined_portal", "biomes": "#minecraft:is_ocean",
+            "step": "surface_structures", "spawn_overrides": {}, "setups": setups});
+        let mut entries = read("datapack_entries.json");
+        entries["worldgen/structure"]["test:s"] = Value::String(structure.to_string());
+        let registries = Registries::from_entries(&entries).unwrap();
+        Structures::load(&registries, &biomes()).map(drop)
+    };
+    load(json!([setup])).unwrap();
+    let with = |key: &str, value: Value| {
+        let mut changed = setup.clone();
+        changed[key] = value;
+        load(json!([setup, changed]))
+    };
+    with("air_pocket_probability", json!(0.0)).unwrap();
+    with("mossiness", json!(1.0)).unwrap();
+    for (key, value) in [
+        ("placement", json!("floating")),
+        ("air_pocket_probability", json!(1.001)),
+        ("air_pocket_probability", json!(-0.001)),
+        ("mossiness", json!(1.001)),
+        ("mossiness", json!(-0.001)),
+        ("overgrown", json!(1)),
+        ("vines", Value::Null),
+        ("can_be_cold", Value::Null),
+        ("replace_with_blackstone", Value::Null),
+        ("weight", json!(0.0)),
+        ("weight", json!(-1.0)),
+        ("weight", json!(1e39)),
+    ] {
+        let error = with(key, value.clone()).expect_err(key).to_string();
+        assert!(error.contains("bad setups"), "{key} {value}: {error}");
+    }
+    assert!(load(json!([])).is_err());
+}
+
 /// `cargo test --release -p blazerod-worldgen --test structure -- --ignored --nocapture`
 #[test]
 #[ignore = "a measure"]
