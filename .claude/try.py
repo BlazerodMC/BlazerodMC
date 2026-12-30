@@ -1,9 +1,10 @@
 """Tries a branch and its faults on GitHub instead of this machine, and prints what came out.
 
-    python -I .claude/try.py <branch> "<arguments of cargo>" [<faults.json>] [--groups 4]
+    python -I .claude/try.py <branch> "<arguments of cargo>" [<faults.json>] [--groups 2]
 
 The branch is one already pushed. `faults.json` is a list of `{"name", "file", "old", "new"}`: each
-is put in alone, `old` being there exactly once. They are cut into groups which run side by side.
+is put in alone, `old` being there exactly once. They are cut into groups which run side by side: two, as the
+tests of the pull requests wait for the same machines of GitHub.
 Every fault must make a test fail. Ends with 0 if all is as it should be.
 """
 
@@ -26,7 +27,7 @@ def gh(*args, data=None):
 
 def main():
     args = sys.argv[1:]
-    groups = 4
+    groups = 2
     if "--groups" in args:
         at = args.index("--groups")
         groups = int(args[at + 1])

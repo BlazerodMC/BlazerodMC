@@ -1419,3 +1419,31 @@ fn bone_meal_drops_nothing_under_the_game_rule() {
     assert_eq!(held(&game, id, 0), 2);
     assert!(game.items().is_empty());
 }
+
+#[test]
+fn a_player_turns_lone_dust_into_a_cross_and_back() {
+    let dust = [(CELL, Block::REDSTONE_WIRE)];
+    let (mut game, id) = builder(GameType::Survival, "minecraft:stick", &dust);
+    let arms = |game: &Game| {
+        let state = game.chunks.block_state(CELL[0], CELL[1], CELL[2]);
+        state.and_then(|state| state.get(properties::EAST_SIDE))
+    };
+    for arm in [properties::Side::Side, properties::Side::None] {
+        click_face(&mut game, id, CELL, Direction::Up);
+        game.tick();
+        assert_eq!(arms(&game), Some(arm));
+    }
+}
+
+#[test]
+fn a_redstone_torch_placed_by_a_player_lights_a_lamp_through_the_block_above() {
+    // A block above the cell, a lamp beside that block.
+    let (block, lamp) = ([2, Y + 1, 0], [3, Y + 1, 0]);
+    let edits = [(block, Block::STONE), (lamp, Block::REDSTONE_LAMP)];
+    let (mut game, id) = builder(GameType::Survival, "minecraft:redstone_torch", &edits);
+    click(&mut game, id, UNDER, false);
+    game.tick();
+    assert_eq!(block_at(&game, CELL), Block::REDSTONE_TORCH);
+    let lit = game.chunks.block_state(lamp[0], lamp[1], lamp[2]);
+    assert_eq!(lit.and_then(|state| state.get(properties::LIT)), Some(true));
+}

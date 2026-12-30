@@ -184,7 +184,6 @@ fn floor() -> World {
 fn a_family_not_done_is_refused_and_never_placed_by_default() {
     for name in [
         "minecraft:copper_chest",
-        "minecraft:redstone",
         "minecraft:command_block",
         "minecraft:oak_sign",
         "minecraft:lily_pad",
@@ -220,6 +219,44 @@ fn a_piston_or_a_hopper_next_to_a_signal_source_is_refused() {
         .0
         .insert([2, 64, 0], block("minecraft:redstone_block"));
     assert_eq!(put(&world, "minecraft:piston"), Err(Refusal::Unsupported));
+}
+
+#[test]
+fn a_lamp_placed_beside_power_is_lit_at_once() {
+    let lit = |placed: Result<Placed, Refusal>| {
+        let state = placed.expect("placed").state;
+        state.get(blazerod_data::properties::LIT)
+    };
+    assert_eq!(lit(put(&floor(), "minecraft:redstone_lamp")), Some(false));
+    let mut world = floor();
+    world
+        .0
+        .insert([1, 64, 0], block("minecraft:redstone_block"));
+    assert_eq!(lit(put(&world, "minecraft:redstone_lamp")), Some(true));
+}
+
+#[test]
+fn dust_is_placed_on_a_full_top_face_or_a_hopper_only() {
+    let on = |under: &str| {
+        let world = World::with(&[([0, 63, 0], block(under))]);
+        put(&world, "minecraft:redstone").map(|placed| placed.pos)
+    };
+    assert_eq!(on("minecraft:stone"), Ok([0, 64, 0]));
+    assert_eq!(on("minecraft:hopper"), Ok([0, 64, 0]));
+    assert_eq!(on("minecraft:oak_slab"), Err(Refusal::Denied));
+    assert_eq!(on("minecraft:oak_fence"), Err(Refusal::Denied));
+}
+
+#[test]
+fn a_redstone_torch_is_placed_on_what_holds_a_torch_only() {
+    let on = |under: &str| {
+        let world = World::with(&[([0, 63, 0], block(under))]);
+        let placed = put(&world, "minecraft:redstone_torch");
+        placed.map(|placed| placed.state.block())
+    };
+    assert_eq!(on("minecraft:stone"), Ok(Block::REDSTONE_TORCH));
+    assert_eq!(on("minecraft:oak_fence"), Ok(Block::REDSTONE_TORCH));
+    assert_eq!(on("minecraft:torch"), Err(Refusal::Denied));
 }
 
 /// `Level.setBlock` writes nothing past the last chunk, on x as on z.

@@ -58,6 +58,8 @@ pub(crate) enum Update {
     Neighbors {
         pos: [i32; 3],
         next: usize,
+        /// The side left out (`updateNeighborsAtExceptFromFacing`).
+        except: Option<Direction>,
     },
     Shape(ShapeUpdate),
 }
@@ -156,9 +158,18 @@ impl LoadedChunks {
         flags: u16,
         limit: u16,
     ) -> bool {
+        let [x, y, z] = pos;
+        let old = self.block_state(x, y, z);
         let Some(standing) = self.write_block(pos, state, flags) else {
             return false;
         };
+        if let Some(old) = old {
+            // `onPlace`, which may have written another state: that change has had its updates.
+            self.signal_placed(pos, standing, old);
+            if self.block_state(x, y, z) != Some(standing) {
+                return true;
+            }
+        }
         // Turned into another block on arrival: the updates are those of that one.
         let flags = if standing == state { flags } else { UPDATE_ALL };
         // A sponge does all of it as it is placed.
@@ -170,16 +181,52 @@ impl LoadedChunks {
             self.update_neighbors(pos);
         }
         if flags & UPDATE_KNOWN_SHAPE == 0 && limit > 0 {
+            let shapes = flags & !(UPDATE_NEIGHBORS | UPDATE_SUPPRESS_DROPS);
+            if let Some(old) = old {
+                self.update_diagonal_wires(pos, old, shapes, limit - 1);
+            }
             for shape in around(pos, standing, flags, limit - 1) {
                 self.add_update(Update::Shape(shape));
             }
+            self.update_diagonal_wires(pos, standing, shapes, limit - 1);
         }
         true
     }
 
     /// `updateNeighborsAt`: `neighborChanged` of the six blocks around `pos`.
     pub(crate) fn update_neighbors(&mut self, pos: [i32; 3]) {
-        self.add_update(Update::Neighbors { pos, next: 0 });
+        self.add_update(Update::Neighbors {
+            pos,
+            next: 0,
+            except: None,
+        });
+    }
+
+    /// `updateNeighborsAtExceptFromFacing`.
+    pub(crate) fn update_neighbors_except(&mut self, pos: [i32; 3], except: Direction) {
+        self.add_update(Update::Neighbors {
+            pos,
+            next: 0,
+            except: Some(except),
+        });
+    }
+
+    /// `neighborShapeChanged` of the block at `pos`, whose neighbour `towards` is `next`.
+    pub(crate) fn update_shape_at(
+        &mut self,
+        pos: [i32; 3],
+        towards: Direction,
+        next: BlockState,
+        flags: u16,
+        limit: u16,
+    ) {
+        self.add_update(Update::Shape(ShapeUpdate {
+            pos,
+            towards,
+            next,
+            flags,
+            limit,
+        }));
     }
 
     /// `CollectingNeighborUpdater.addAndRun`: outside a chain, `update` is one by itself and has
@@ -208,7 +255,7 @@ impl LoadedChunks {
             stack.extend(self.chain.layer.drain(..).rev());
             match stack.pop() {
                 None => break,
-                Some(Update::Neighbors { pos, next }) => {
+                Some(Update::Neighbors { pos, next, except }) => {
                     let Some(&direction) = NEIGHBOR_ORDER.get(next) else {
                         continue;
                     };
@@ -216,9 +263,12 @@ impl LoadedChunks {
                         stack.push(Update::Neighbors {
                             pos,
                             next: next + 1,
+                            except,
                         });
                     }
-                    self.neighbor_changed(direction.from(pos));
+                    if except != Some(direction) {
+                        self.neighbor_changed(direction.from(pos));
+                    }
                 }
                 Some(Update::Shape(update)) => self.update_one(update),
             }
@@ -297,10 +347,18 @@ impl LoadedChunks {
     /// `ServerLevel.tickBlock`, for a due tick of the chunk `at`: nothing for a block which has
     /// changed since. The sound the block then makes, for all to hear.
     pub(crate) fn tick_block(&mut self, at: ChunkPos, scheduled: Tick) -> Option<i32> {
+        self.due_now.remove(&(scheduled.pos, scheduled.kind));
         let [x, y, z] = scheduled.pos;
         let state = self.block_state(x, y, z);
         let state = state.filter(|state| state.block() == scheduled.kind)?;
         let heights = self.heights(scheduled.pos)?;
+        if matches!(
+            state.block().class(),
+            "RedstoneTorchBlock" | "RedstoneWallTorchBlock"
+        ) {
+            self.torch_tick(scheduled.pos, state);
+            return None;
+        }
         match tick(&*self, heights, scheduled.pos, state) {
             // Kept for the file.
             Ticked::Unhandled => self.ticks.park(at, scheduled),

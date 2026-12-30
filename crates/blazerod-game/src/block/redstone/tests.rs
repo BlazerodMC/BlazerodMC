@@ -2,6 +2,7 @@
 //! come from vanilla 26.4.1: its blocks on a fake level with its `CollectingNeighborUpdater` and
 //! `LevelTicks`, given the cases this test writes (`block/cases.rs`).
 
+use blazerod_data::properties::Side;
 use blazerod_data::{Block, BlockState};
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -34,7 +35,8 @@ impl Circuit {
 
     /// A right click which needs nothing in hand.
     fn click(&mut self, pos: [i32; 3]) {
-        if let Some(used) = used(self.state(pos), 0.0) {
+        if self.chunks.toggle_wire(pos) {
+        } else if let Some(used) = used(self.state(pos), 0.0) {
             self.chunks.write_used(pos, &used);
         }
     }
@@ -153,8 +155,200 @@ fn the_edge_of_what_is_loaded_gives_no_power() {
     assert!(circuit.chunks.get(ChunkPos { x: 2, z: 2 }).is_none());
 }
 
-/// The blocks of the random circuits.
-const BLOCKS: [Block; 6] = [
+/// Wire on stone from `x = 0` to `end`, not included.
+fn line(end: i32) -> Vec<([i32; 3], BlockState)> {
+    let dust = Block::REDSTONE_WIRE.default_state();
+    let dust = dust.with_property("west", "side").expect("a side");
+    let dust = dust.with_property("east", "side").expect("a side");
+    let cell = |x| {
+        [
+            ([x, 63, 0], Block::STONE.default_state()),
+            ([x, 64, 0], dust),
+        ]
+    };
+    (0..end).flat_map(cell).collect()
+}
+
+fn power(circuit: &Circuit, pos: [i32; 3]) -> u8 {
+    let power = circuit.state(pos).get(blazerod_data::properties::POWER);
+    power.expect("wire")
+}
+
+#[test]
+fn wire_loses_one_of_its_power_at_each_block() {
+    let mut circuit = Circuit::new(&line(20));
+    circuit.set([-1, 64, 0], Block::REDSTONE_BLOCK.default_state());
+    for x in 0..20 {
+        let expected = 15_u8.saturating_sub(x as u8);
+        assert_eq!(power(&circuit, [x, 64, 0]), expected, "at {x}");
+    }
+    circuit.set([-1, 64, 0], Block::AIR.default_state());
+    assert!((0..20).all(|x| power(&circuit, [x, 64, 0]) == 0));
+}
+
+#[test]
+fn wire_whose_support_goes_drops() {
+    let mut circuit = Circuit::new(&line(1));
+    circuit.set([0, 63, 0], Block::AIR.default_state());
+    assert!(circuit.state([0, 64, 0]).air());
+}
+
+#[test]
+fn wire_alone_turns_between_a_cross_and_a_dot_under_the_hand() {
+    let stone = stone_under(LEVER_AT);
+    let mut circuit = Circuit::new(&[stone]);
+    circuit.set(LEVER_AT, super::wire::placed(&circuit.chunks, LEVER_AT));
+    let cross = circuit.state(LEVER_AT);
+    circuit.click(LEVER_AT);
+    let dot = circuit.state(LEVER_AT);
+    assert_eq!(dot, Block::REDSTONE_WIRE.default_state());
+    circuit.click(LEVER_AT);
+    assert_eq!(circuit.state(LEVER_AT), cross);
+}
+
+/// A torch on the side of a stone, a lever on top of the stone.
+fn inverter() -> Circuit {
+    let torch = state(Block::REDSTONE_WALL_TORCH, &[("facing", "east")]);
+    let stone = ([0, 64, 0], Block::STONE.default_state());
+    let lever = ([0, 65, 0], lever());
+    Circuit::new(&[stone, lever, ([1, 64, 0], torch)])
+}
+
+#[test]
+fn a_torch_goes_out_two_ticks_after_its_support_is_powered() {
+    let mut circuit = inverter();
+    for powered in [true, false] {
+        circuit.click([0, 65, 0]);
+        circuit.tick();
+        assert_eq!(circuit.lit([1, 64, 0]), powered);
+        circuit.tick();
+        assert_eq!(circuit.lit([1, 64, 0]), !powered);
+    }
+}
+
+#[test]
+fn a_torch_toggled_eight_times_in_sixty_ticks_burns_out_and_comes_back() {
+    let mut circuit = inverter();
+    let toggle = |circuit: &mut Circuit| {
+        circuit.click([0, 65, 0]);
+        circuit.tick();
+        circuit.tick();
+    };
+    // Out seven times and lit again: the eighth time out is the last.
+    for _ in 0..15 {
+        toggle(&mut circuit);
+    }
+    assert!(!circuit.lit([1, 64, 0]));
+    toggle(&mut circuit);
+    assert!(!circuit.lit([1, 64, 0]), "burnt out");
+    assert_eq!(circuit.chunks.level_events, [([1, 64, 0], 1502, 0)]);
+    for _ in 0..170 {
+        circuit.tick();
+    }
+    assert!(circuit.lit([1, 64, 0]), "came back");
+}
+
+const TORCH_AT: [i32; 3] = [1, 64, 0];
+const SWITCH_AT: [i32; 3] = [0, 65, 0];
+
+fn run(circuit: &mut Circuit, ticks: i64) {
+    for _ in 0..ticks {
+        circuit.tick();
+    }
+}
+
+#[test]
+fn a_torch_remembers_its_toggles_for_sixty_ticks() {
+    // The torch goes out every other toggle: the eighth time `wait` ticks after the first.
+    for (wait, burns) in [(60, true), (61, false)] {
+        let mut circuit = inverter();
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+        let first = circuit.time;
+        for _ in 0..6 {
+            circuit.click(SWITCH_AT);
+            run(&mut circuit, 2);
+            circuit.click(SWITCH_AT);
+            run(&mut circuit, 2);
+        }
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+        let now = circuit.time;
+        run(&mut circuit, first + wait - 2 - now);
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+        assert_eq!(!circuit.chunks.level_events.is_empty(), burns, "{wait}");
+    }
+}
+
+#[test]
+fn a_burnt_out_torch_waits_a_hundred_and_sixty_ticks() {
+    let mut circuit = inverter();
+    for _ in 0..7 {
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+    }
+    circuit.click(SWITCH_AT);
+    run(&mut circuit, 2);
+    // Unpowered at once: nothing but the long wait lights it.
+    circuit.click(SWITCH_AT);
+    run(&mut circuit, 159);
+    assert!(!circuit.lit(TORCH_AT));
+    run(&mut circuit, 1);
+    assert!(circuit.lit(TORCH_AT));
+}
+
+#[test]
+fn each_torch_counts_its_own_toggles() {
+    let mut circuit = inverter();
+    let other = [-1, 64, 0];
+    circuit.set(
+        other,
+        state(Block::REDSTONE_WALL_TORCH, &[("facing", "west")]),
+    );
+    for _ in 0..7 {
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+        circuit.click(SWITCH_AT);
+        run(&mut circuit, 2);
+    }
+    assert!(circuit.lit(TORCH_AT) && circuit.lit(other));
+}
+
+#[test]
+fn a_torch_which_powers_itself_goes_on_until_it_burns_out() {
+    let torch = state(Block::REDSTONE_WALL_TORCH, &[("facing", "east")]);
+    let stone = Block::STONE.default_state();
+    let cells = [([0, 64, 0], stone), (TORCH_AT, torch), ([1, 65, 0], stone)];
+    let mut circuit = Circuit::new(&cells);
+    let wire = super::wire::placed(&circuit.chunks, SWITCH_AT);
+    circuit.set(SWITCH_AT, wire);
+    run(&mut circuit, 40);
+    assert!(!circuit.lit(TORCH_AT));
+    assert_eq!(circuit.chunks.level_events, [(TORCH_AT, 1502, 0)]);
+}
+
+#[test]
+fn a_torch_about_to_tick_asks_for_no_other_tick() {
+    let mut circuit = inverter();
+    circuit.click(SWITCH_AT);
+    circuit.tick();
+    let due = circuit.chunks.due_ticks(2, |_| true, |_| true);
+    assert_eq!(due.len(), 1);
+    // Told again before its turn that its support is powered while it is lit.
+    circuit.chunks.update_neighbors([0, 64, 0]);
+    let block = Block::REDSTONE_WALL_TORCH;
+    assert!(!circuit.chunks.awaits_tick(TORCH_AT, block));
+}
+
+/// The blocks of the random circuits, wire twice as often as the others.
+const BLOCKS: [Block; 10] = [
+    Block::REDSTONE_TORCH,
+    Block::REDSTONE_WALL_TORCH,
+    Block::REDSTONE_WIRE,
+    Block::REDSTONE_WIRE,
     Block::STONE,
     Block::GLASS,
     Block::REDSTONE_BLOCK,
@@ -172,7 +366,11 @@ fn any_state(random: &mut LegacyRandom, block: Block) -> BlockState {
 fn case(seed: u64) -> String {
     let mut random = LegacyRandom::new(seed as i64);
     let mut draw = |bound: i32| random.next_int_bounded(bound);
-    let mut cells = Vec::new();
+    // A floor for wire to stand on.
+    let floor = Block::STONE.default_state();
+    let mut cells: Vec<([i32; 3], BlockState)> = (0..5)
+        .flat_map(|x| (0..4).map(move |z| ([x, 63, z], floor)))
+        .collect();
     let mut picks = Vec::new();
     for x in 0..5 {
         for y in 64..67 {
@@ -246,14 +444,54 @@ fn case(seed: u64) -> String {
 fn circuits_as_in_vanilla() {
     let lines: Vec<String> = (0..2000).map(case).collect();
     let digests = [
-        0xbae4_b0af_9e9f_aabd,
-        0x860e_cd44_3c4c_bf65,
-        0x2d0d_e0c3_8e64_f61b,
-        0xe83c_26e5_a143_195c,
-        0x5732_fd50_8baf_04a8,
-        0xcf3a_3f9d_68a3_60c4,
-        0xa5f9_2b45_82de_5db3,
-        0xf0a4_b82b_db6c_a268,
+        0x2099_913e_050c_a173,
+        0x7079_8b35_2b9a_2b49,
+        0x9129_3cd7_b457_ac6d,
+        0xfab7_4e88_eee9_1553,
+        0x8223_2e83_45f7_3a1f,
+        0x7790_6c42_389f_96cd,
+        0xd634_7b0e_061a_82c6,
+        0xe603_df7a_15a6_b07c,
     ];
     cases::check("redstone_circuits", &lines, 250, &digests);
+}
+
+/// How dust at [`LEVER_AT`], on stone and beside a block of redstone to the north, joins east,
+/// where `others` are.
+fn east_arm(others: &[([i32; 3], BlockState)]) -> Option<Side> {
+    let power = ([0, 64, -1], Block::REDSTONE_BLOCK.default_state());
+    let mut cells = vec![stone_under(LEVER_AT), power];
+    cells.extend_from_slice(others);
+    let circuit = Circuit::new(&cells);
+    let dust = super::wire::placed(&circuit.chunks, LEVER_AT);
+    dust.get(blazerod_data::properties::EAST_SIDE)
+}
+
+#[test]
+fn dust_joins_a_repeater_at_its_ends_and_an_observer_at_its_back() {
+    for (block, facing, joined) in [
+        (Block::REPEATER, "east", Side::Side),
+        (Block::REPEATER, "west", Side::Side),
+        (Block::REPEATER, "north", Side::None),
+        (Block::OBSERVER, "east", Side::Side),
+        (Block::OBSERVER, "west", Side::None),
+        (Block::OBSERVER, "north", Side::None),
+    ] {
+        let beside = ([1, 64, 0], state(block, &[("facing", facing)]));
+        assert_eq!(east_arm(&[beside]), Some(joined), "{block:?} {facing}");
+    }
+}
+
+#[test]
+fn dust_climbs_a_step_and_lies_flat_against_one_without_a_full_side() {
+    let dust = ([1, 65, 0], Block::REDSTONE_WIRE.default_state());
+    for (step, arm) in [
+        (Block::STONE.default_state(), Side::Up),
+        (state(Block::OAK_SLAB, &[("type", "top")]), Side::Side),
+        (Block::OAK_TRAPDOOR.default_state(), Side::Side),
+        // Nothing to stand on: no step.
+        (Block::OAK_SLAB.default_state(), Side::None),
+    ] {
+        assert_eq!(east_arm(&[([1, 64, 0], step), dust]), Some(arm), "{step:?}");
+    }
 }

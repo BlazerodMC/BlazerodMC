@@ -11,7 +11,7 @@ pub mod unfinished;
 
 pub use decorate::Held;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::f64::consts::TAU;
 use std::iter;
 use std::num::NonZeroUsize;
@@ -75,6 +75,9 @@ pub struct NoiseGenerator {
     spawn_target: Vec<SpawnTarget>,
     /// `None` in a world made without structures.
     structures: Option<StructureState>,
+    /// Where the corridors of mineshafts are whose spawner has been set: a chunk too far
+    /// from the start of one to write in its file says it here.
+    spawned: Mutex<HashSet<[[i32; 3]; 2]>>,
 }
 
 /// A climate where a world may start: the range wanted of each function, in the units of
@@ -147,6 +150,7 @@ impl NoiseGenerator {
             biomes: Mutex::default(),
             climates: SourceClimates::default(),
             structures: None,
+            spawned: Mutex::default(),
         };
         let origin = generator.spawn_origin();
         // No ring is computed for what is not written: nothing here takes long.
@@ -171,6 +175,22 @@ impl NoiseGenerator {
     #[must_use]
     pub fn sea_level(&self) -> i32 {
         self.terrain.sea_level()
+    }
+
+    /// `locate biome`: the closest block to `origin` of one of the `wanted` biomes, and
+    /// which it is. A biome the source cannot give is not searched for.
+    #[must_use]
+    pub fn closest_biome(&self, origin: [i32; 3], wanted: &[u16]) -> Option<([i32; 3], u16)> {
+        let possible = self.source.possible_biomes();
+        let wanted: Vec<u16> = possible
+            .into_iter()
+            .filter(|b| wanted.contains(b))
+            .collect();
+        if wanted.is_empty() {
+            return None;
+        }
+        let allowed = |biome| wanted.contains(&biome);
+        self.terrain.closest_biome(&self.source, origin, allowed)
     }
 
     /// The chunk around which the first spawn is looked for

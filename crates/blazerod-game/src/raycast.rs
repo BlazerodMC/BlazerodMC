@@ -25,21 +25,40 @@ pub(crate) fn clip<V: BlockView>(
 /// How far along the line from `from` to `to` the first collision shape is met, from 0 to 1
 /// (`ClipContext.Block.COLLIDER`).
 pub(crate) fn clip_colliders<V: BlockView>(view: &V, from: [f64; 3], to: [f64; 3]) -> Option<f64> {
+    clip_collider(view, from, to).map(|hit| hit.1)
+}
+
+/// [`clip_colliders`] with the block met.
+pub(crate) fn clip_collider<V: BlockView>(
+    view: &V,
+    from: [f64; 3],
+    to: [f64; 3],
+) -> Option<([i32; 3], f64)> {
     let meets = |cell @ [x, y, z]: [i32; 3]| {
         let state = view.block_state(x, y, z)?;
         let by = offset(state, x, z);
         let boxes = state.collision_shape().iter().map(|b| moved(*b, by));
         clip_shape(boxes, cell, from, to).map(|hit| hit.0)
     };
-    walk(from, to, meets).map(|hit| hit.1)
+    walk(from, to, meets)
 }
 
-/// How far along the line from `from` to `to` the box from `min` to `max` is met (`AABB.clip`).
+/// How far along the line from `from` to `to` the box from `min` to `max` is met.
 pub(crate) fn clip_box(min: [f64; 3], max: [f64; 3], from: [f64; 3], to: [f64; 3]) -> Option<f64> {
     let [a, b, c] = min;
     let [d, e, f] = max;
     let one = std::iter::once([a, b, c, d, e, f]);
     clip_shape(one, [0; 3], from, to).map(|hit| hit.0)
+}
+
+/// How far along the line the box is entered (`AABB.clip`): unlike [`clip_box`], nothing for a
+/// line which starts inside it.
+pub(crate) fn enter_box(min: [f64; 3], max: [f64; 3], from: [f64; 3], to: [f64; 3]) -> Option<f64> {
+    let [a, b, c] = min;
+    let [d, e, f] = max;
+    let diff = std::array::from_fn(|i| to[i] - from[i]);
+    let one = std::iter::once([a, b, c, d, e, f]);
+    entry(one, [0.0; 3], from, diff).map(|hit| hit.0)
 }
 
 /// The cells the line crosses, in order, until `meets` finds something in one.
@@ -160,24 +179,14 @@ fn fluid_box<V: BlockView>(view: &V, [x, y, z]: [i32; 3], state: BlockState) -> 
     Some([0.0, 0.0, 0.0, 1.0, height, 1.0])
 }
 
-/// `VoxelShape.clip`: how far along the line the shape in `cell` is met, and by which face.
-fn clip_shape(
-    boxes: impl Iterator<Item = Aabb> + Clone,
-    cell: [i32; 3],
+/// How far along the line a face of one of the `boxes` at `origin` is entered: nothing for a
+/// line which only leaves them.
+fn entry(
+    boxes: impl Iterator<Item = Aabb>,
+    origin: [f64; 3],
     from: [f64; 3],
-    to: [f64; 3],
+    diff: [f64; 3],
 ) -> Option<(f64, Direction)> {
-    let diff: [f64; 3] = std::array::from_fn(|i| to[i] - from[i]);
-    if diff.iter().map(|d| d * d).sum::<f64>() < 1e-7 {
-        return None;
-    }
-    let origin: [f64; 3] = std::array::from_fn(|i| f64::from(cell[i]));
-    // A line which starts inside the shape meets it at once, seen from where it goes.
-    let started: [f64; 3] = std::array::from_fn(|i| from[i] + diff[i] * 0.001 - origin[i]);
-    let inside = |b: Aabb| (0..3).all(|i| b[i] <= started[i] && started[i] < b[i + 3]);
-    if boxes.clone().any(inside) {
-        return Some((0.001, nearest(diff).opposite()));
-    }
     let mut hit = None;
     let mut scale = 1.0;
     for b in boxes {
@@ -204,6 +213,27 @@ fn clip_shape(
         }
     }
     hit
+}
+
+/// `VoxelShape.clip`: how far along the line the shape in `cell` is met, and by which face.
+fn clip_shape(
+    boxes: impl Iterator<Item = Aabb> + Clone,
+    cell: [i32; 3],
+    from: [f64; 3],
+    to: [f64; 3],
+) -> Option<(f64, Direction)> {
+    let diff: [f64; 3] = std::array::from_fn(|i| to[i] - from[i]);
+    if diff.iter().map(|d| d * d).sum::<f64>() < 1e-7 {
+        return None;
+    }
+    let origin: [f64; 3] = std::array::from_fn(|i| f64::from(cell[i]));
+    // A line which starts inside the shape meets it at once, seen from where it goes.
+    let started: [f64; 3] = std::array::from_fn(|i| from[i] + diff[i] * 0.001 - origin[i]);
+    let inside = |b: Aabb| (0..3).all(|i| b[i] <= started[i] && started[i] < b[i + 3]);
+    if boxes.clone().any(inside) {
+        return Some((0.001, nearest(diff).opposite()));
+    }
+    entry(boxes, origin, from, diff)
 }
 
 /// `Direction.getApproximateNearest`.

@@ -9,6 +9,7 @@ use blazerod_data::{EntityType, Item};
 use blazerod_nbt::Compound;
 use blazerod_worldgen::random::LegacyRandom;
 
+use crate::arrow::Arrow;
 use crate::body::{Body, cell};
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::{ExperienceOrb, GROUPS, Surroundings};
@@ -25,10 +26,11 @@ pub enum Entity {
     Orb(ExperienceOrb),
     /// Boxed: far larger than the others, which it would widen.
     Mob(Box<Mob>),
+    Arrow(Box<Arrow>),
 }
 
 /// The number of variants of [`Entity`].
-const KINDS: usize = 3;
+const KINDS: usize = 4;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -37,6 +39,7 @@ pub(crate) enum Key {
     /// The group of identities and the value.
     Orb(i32, i32),
     Mob(EntityType),
+    Arrow(EntityType),
 }
 
 /// A variant of [`Entity`], to ask the list for those of one kind.
@@ -101,12 +104,37 @@ impl Kind for Mob {
     }
 }
 
+impl From<Arrow> for Entity {
+    fn from(arrow: Arrow) -> Self {
+        Self::Arrow(Box::new(arrow))
+    }
+}
+
+impl Kind for Arrow {
+    const INDEX: usize = 3;
+
+    fn of(entity: &Entity) -> Option<&Self> {
+        match entity {
+            Entity::Arrow(arrow) => Some(arrow),
+            _ => None,
+        }
+    }
+
+    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
+        match entity {
+            Entity::Arrow(arrow) => Some(arrow),
+            _ => None,
+        }
+    }
+}
+
 impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
     pub(crate) fn load(id: i32, data: &Compound, new_uuid: u128) -> Option<Self> {
         let item = ItemEntity::load(id, data, new_uuid).map(Self::Item);
         item.or_else(|| ExperienceOrb::load(id, data, new_uuid).map(Self::Orb))
             .or_else(|| Mob::load(id, data, new_uuid).map(Self::from))
+            .or_else(|| Arrow::load(id, data, new_uuid).map(Self::from))
     }
 
     /// The entry of the entity list of its chunk.
@@ -115,6 +143,7 @@ impl Entity {
             Self::Item(item) => item.save(),
             Self::Orb(orb) => orb.save(),
             Self::Mob(mob) => mob.save(),
+            Self::Arrow(arrow) => arrow.save(),
         }
     }
 
@@ -123,6 +152,7 @@ impl Entity {
             Self::Item(item) => item.id,
             Self::Orb(orb) => orb.id,
             Self::Mob(mob) => mob.id,
+            Self::Arrow(arrow) => arrow.id,
         }
     }
 
@@ -131,6 +161,7 @@ impl Entity {
             Self::Item(item) => item.uuid,
             Self::Orb(orb) => orb.uuid,
             Self::Mob(mob) => mob.uuid,
+            Self::Arrow(arrow) => arrow.uuid,
         }
     }
 
@@ -139,6 +170,7 @@ impl Entity {
             Self::Item(item) => item,
             Self::Orb(orb) => orb,
             Self::Mob(mob) => mob,
+            Self::Arrow(arrow) => arrow,
         }
     }
 
@@ -147,6 +179,7 @@ impl Entity {
             Self::Item(item) => item,
             Self::Orb(orb) => orb,
             Self::Mob(mob) => mob,
+            Self::Arrow(arrow) => arrow,
         }
     }
 
@@ -155,6 +188,7 @@ impl Entity {
             Self::Item(item) => item.removed,
             Self::Orb(orb) => orb.removed,
             Self::Mob(mob) => mob.removed,
+            Self::Arrow(arrow) => arrow.removed,
         }
     }
 
@@ -163,6 +197,7 @@ impl Entity {
             Self::Item(item) => item.removed = true,
             Self::Orb(orb) => orb.removed = true,
             Self::Mob(mob) => mob.removed = true,
+            Self::Arrow(arrow) => arrow.removed = true,
         }
     }
 
@@ -171,6 +206,7 @@ impl Entity {
             Self::Item(item) => Key::Item(item.stack.kind.item),
             Self::Orb(orb) => Key::Orb(orb.id.rem_euclid(GROUPS), orb.value),
             Self::Mob(mob) => Key::Mob(mob.species.kind),
+            Self::Arrow(arrow) => Key::Arrow(arrow.kind),
         }
     }
 
@@ -180,6 +216,7 @@ impl Entity {
             Self::Item(item) => item.stack.count,
             Self::Orb(orb) => orb.count,
             Self::Mob(_) => 1,
+            Self::Arrow(_) => 1,
         }
     }
 
@@ -188,6 +225,7 @@ impl Entity {
             Self::Item(_) => ItemEntity::INDEX,
             Self::Orb(_) => ExperienceOrb::INDEX,
             Self::Mob(_) => Mob::INDEX,
+            Self::Arrow(_) => Arrow::INDEX,
         }
     }
 }
@@ -522,6 +560,11 @@ impl Store {
                 Entity::Mob(_) => {
                     if let Some(mob) = self.at_mut::<Mob>(at) {
                         mob.tick(world, collider);
+                    }
+                }
+                Entity::Arrow(_) => {
+                    if let Some(arrow) = self.at_mut::<Arrow>(at) {
+                        arrow.tick(world, collider, random, around.min_y, around.targets);
                     }
                 }
             }

@@ -3,7 +3,7 @@
 
 use blazerod_worldgen::random::LegacyRandom;
 use std::collections::hash_map::Entry;
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
@@ -293,7 +293,8 @@ pub struct LoadedChunks {
     /// The sea level while it rains, for what asks here where it does: set before the tick of
     /// a fire.
     pub(crate) raining_over: Option<i32>,
-    /// Those a sponge tore up: they drop, without the particles of a destroyed block.
+    /// Those which drop without the particles of a destroyed block: what a sponge tore up, and
+    /// wire left without its support.
     pub(crate) soaked: Vec<([i32; 3], BlockState)>,
     /// The block and shape updates which wait ([`crate::world_change`]).
     pub(crate) chain: Chain,
@@ -307,6 +308,12 @@ pub struct LoadedChunks {
     furnaces: Vec<ChunkPos>,
     /// The scheduled block ticks of the loaded chunks.
     pub(crate) ticks: LevelTicks,
+    /// The block ticks of this game tick which have not run yet.
+    pub(crate) due_now: HashSet<([i32; 3], Block)>,
+    /// The game time of the latest [`Self::due_ticks`].
+    pub(crate) tick_time: i64,
+    /// Where and when the redstone torches went out lately (`RECENT_TOGGLES`), oldest first.
+    pub(crate) torch_toggles: VecDeque<([i32; 3], i64)>,
     /// The same for the fluids.
     pub(crate) fluid_ticks: LevelTicks<Fluid>,
     /// The game rules and the dimension's attribute fluids follow.
@@ -574,7 +581,16 @@ impl LoadedChunks {
         for &(at, _) in &due {
             self.ticks_changed(at);
         }
+        self.due_now.clear();
+        self.due_now
+            .extend(due.iter().map(|(_, tick)| (tick.pos, tick.kind)));
         due
+    }
+
+    /// Whether `block` at `pos` has its tick still to run in this game tick
+    /// (`willTickThisTick`).
+    pub(crate) fn will_tick(&self, pos: [i32; 3], block: Block) -> bool {
+        self.due_now.contains(&(pos, block))
     }
 
     /// The fluid ticks due, after [`Self::due_ticks`] of the same game tick.
@@ -607,6 +623,7 @@ impl LoadedChunks {
 
     /// The game time the delays of the scheduled ticks count from.
     pub(crate) fn set_tick_time(&mut self, now: i64) {
+        self.tick_time = now;
         self.ticks.set_time(now);
         self.fluid_ticks.set_time(now);
     }

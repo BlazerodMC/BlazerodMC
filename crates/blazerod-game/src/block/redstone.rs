@@ -2,16 +2,21 @@
 //!
 //! A `towards` is the side of the reader where the block read is, as vanilla passes it: a lever
 //! standing on a block is read from that block with `Up`. A chunk which is not loaded gives no
-//! signal, where vanilla loads it. The sources so far: levers, buttons and blocks of redstone.
+//! signal, where vanilla loads it. The sources so far: levers, buttons, blocks of redstone,
+//! torches and wire.
 
 use blazerod_data::{BlockState, properties};
 use blazerod_world::ticks::NORMAL_PRIORITY;
 
 use super::Direction;
 use super::used::Used;
+
+mod torch;
+mod wire;
 use crate::collision::BlockView;
 use crate::loaded_chunks::LoadedChunks;
 use crate::world_change::UPDATE_CLIENTS;
+pub(crate) use wire::{holds_wire, placed as placed_wire, shape as wire_shape};
 
 /// The strongest signal.
 pub(crate) const MAX_SIGNAL: u8 = 15;
@@ -35,14 +40,20 @@ fn is_on_switch(state: BlockState) -> bool {
     switch_front(state).is_some() && state.get(properties::POWERED) == Some(true)
 }
 
-/// `getSignal` of the block itself: what it gives to all around.
-fn own_signal(state: BlockState) -> u8 {
+/// `getSignal` of a source other than wire.
+fn own_signal(state: BlockState, towards: Direction) -> u8 {
+    if torch::is_torch(state) {
+        return torch::own_signal(state, towards);
+    }
     let gives = state.block().class() == "PoweredBlock" || is_on_switch(state);
     if gives { MAX_SIGNAL } else { 0 }
 }
 
 /// `getDirectSignal`: what the block gives to the one it powers through (strong power).
 fn direct_signal(state: BlockState, towards: Direction) -> u8 {
+    if torch::is_torch(state) {
+        return torch::direct_signal(state, towards);
+    }
     let gives = is_on_switch(state) && switch_front(state) == Some(towards);
     if gives { MAX_SIGNAL } else { 0 }
 }
@@ -51,39 +62,66 @@ fn state_at(view: &impl BlockView, [x, y, z]: [i32; 3]) -> Option<BlockState> {
     view.block_state(x, y, z)
 }
 
-/// `getDirectSignalTo`: the strong power the block at `pos` gets.
-fn direct_signal_to(view: &impl BlockView, pos: [i32; 3]) -> u8 {
+/// `getDirectSignalTo`: the strong power the block at `pos` gets, from wire too if `wires`.
+fn direct_signal_to(view: &impl BlockView, pos: [i32; 3], wires: bool) -> u8 {
     let given = |towards: Direction| {
-        let state = state_at(view, towards.from(pos));
-        state.map_or(0, |state| direct_signal(state, towards))
+        let at = towards.from(pos);
+        state_at(view, at).map_or(0, |state| match wire::is_wire(state) {
+            true if wires => wire::signal(view, at, state, towards),
+            true => 0,
+            false => direct_signal(state, towards),
+        })
     };
     Direction::ALL.into_iter().map(given).max().unwrap_or(0)
 }
 
 /// `getSignal`: what the block at `pos` gives, a conductor giving on the strong power it gets.
-fn signal(view: &impl BlockView, pos: [i32; 3]) -> u8 {
+/// Without `wires`, wire gives nothing (`shouldSignal`).
+fn signal(view: &impl BlockView, pos: [i32; 3], towards: Direction, wires: bool) -> u8 {
     let Some(state) = state_at(view, pos) else {
         return 0;
     };
-    let own = own_signal(state);
+    let own = match wire::is_wire(state) {
+        true if wires => wire::signal(view, pos, state, towards),
+        true => 0,
+        false => own_signal(state, towards),
+    };
     match state.redstone_conductor() {
-        true => own.max(direct_signal_to(view, pos)),
+        true => own.max(direct_signal_to(view, pos, wires)),
         false => own,
     }
+}
+
+/// `getBestNeighborSignal`.
+fn best_neighbor_signal(view: &impl BlockView, pos: [i32; 3], wires: bool) -> u8 {
+    let given = |towards: Direction| signal(view, towards.from(pos), towards, wires);
+    Direction::ALL.into_iter().map(given).max().unwrap_or(0)
 }
 
 /// `hasNeighborSignal`.
 pub(crate) fn has_neighbor_signal(view: &impl BlockView, pos: [i32; 3]) -> bool {
     Direction::ALL
         .into_iter()
-        .any(|towards| signal(view, towards.from(pos)) > 0)
+        .any(|towards| signal(view, towards.from(pos), towards, true) > 0)
 }
 
 impl LoadedChunks {
     /// `neighborChanged` of the block `state` at `pos`, for what listens to redstone.
     pub(crate) fn signal_changed(&mut self, pos: [i32; 3], state: BlockState) {
-        if state.block().class() == "RedstoneLampBlock" {
-            self.lamp_changed(pos, state);
+        match state.block().class() {
+            "RedstoneLampBlock" => self.lamp_changed(pos, state),
+            "RedstoneWireBlock" => self.wire_changed(pos, state),
+            "RedstoneTorchBlock" | "RedstoneWallTorchBlock" => self.torch_changed(pos, state),
+            _ => {}
+        }
+    }
+
+    /// `onPlace` of the block `state` which took the place of `old` at `pos`.
+    pub(crate) fn signal_placed(&mut self, pos: [i32; 3], state: BlockState, old: BlockState) {
+        if state.block() != old.block() && wire::is_wire(state) {
+            self.wire_placed(pos, state);
+        } else if torch::is_torch(state) {
+            self.torch_notifies(pos);
         }
     }
 
@@ -125,6 +163,10 @@ impl LoadedChunks {
     pub(crate) fn signal_removed(&mut self, pos: [i32; 3], old: BlockState) {
         if is_on_switch(old) {
             self.switch_changed(pos, old);
+        } else if wire::is_wire(old) {
+            self.wire_removed(pos, old);
+        } else if torch::is_torch(old) {
+            self.torch_notifies(pos);
         }
     }
 }

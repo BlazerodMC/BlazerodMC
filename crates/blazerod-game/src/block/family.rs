@@ -38,6 +38,7 @@ pub(super) fn state<V: BlockView>(
             let lit = redstone::has_neighbor_signal(context.view, pos);
             with(base, properties::LIT, lit)
         }
+        "RedstoneWireBlock" => Ok(redstone::placed_wire(context.view, pos)),
         "SnowyBlock" => {
             let above = context.state(Direction::Up.from(pos))?;
             with(base, properties::SNOWY, is_snow(above))

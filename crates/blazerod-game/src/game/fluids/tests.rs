@@ -296,3 +296,38 @@ fn a_chain_cut_among_the_writes_of_a_sponge_is_logged() {
     assert_eq!(state_at(&game, [3, Y, 3]).block(), Block::WET_SPONGE);
     crate::logged::assert_logged(log::Level::Error, "too many chained neighbour updates");
 }
+
+#[test]
+fn dust_whose_block_goes_is_dropped() {
+    let at = [4, Y, 3];
+    let (mut game, _) = world(GameType::Survival, &[(at, Block::REDSTONE_WIRE)]);
+    game.loot.spawned.clear();
+    place(&mut game, [4, Y - 1, 3], Block::AIR);
+    ticks(&mut game, 1);
+    assert_eq!(state_at(&game, at).block(), Block::AIR);
+    let drops = std::mem::take(&mut game.loot.spawned);
+    let stacks = drops.iter().flat_map(|drops| &drops.stacks);
+    let names: Vec<_> = stacks.map(|stack| stack.item.name()).collect();
+    assert_eq!(names, ["minecraft:redstone"]);
+}
+
+#[test]
+fn a_redstone_torch_whose_block_goes_is_dropped() {
+    for (torch, support) in [
+        (Block::REDSTONE_TORCH, [4, Y - 1, 3]),
+        // It looks north, so it hangs on the block to the south.
+        (Block::REDSTONE_WALL_TORCH, [4, Y, 4]),
+    ] {
+        let at = [4, Y, 3];
+        let edits = [(support, Block::STONE), (at, torch)];
+        let (mut game, _) = world(GameType::Survival, &edits);
+        game.loot.spawned.clear();
+        place(&mut game, support, Block::AIR);
+        ticks(&mut game, 1);
+        assert_eq!(state_at(&game, at).block(), Block::AIR, "{torch:?}");
+        let drops = std::mem::take(&mut game.loot.spawned);
+        let stacks = drops.iter().flat_map(|drops| &drops.stacks);
+        let names: Vec<_> = stacks.map(|stack| stack.item.name()).collect();
+        assert_eq!(names, ["minecraft:redstone_torch"], "{torch:?}");
+    }
+}

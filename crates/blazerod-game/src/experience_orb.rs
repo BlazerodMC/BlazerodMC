@@ -48,6 +48,7 @@ impl Surroundings<'_> {
             followers: &[],
             min_y,
             game_time: 0,
+            targets: &[],
         }
     }
 }
@@ -57,6 +58,8 @@ pub struct Surroundings<'a> {
     pub followers: &'a [Follower],
     pub min_y: i32,
     pub game_time: i64,
+    /// Those the arrows may strike.
+    pub targets: &'a [crate::arrow::Target],
 }
 
 #[derive(Debug, Clone)]

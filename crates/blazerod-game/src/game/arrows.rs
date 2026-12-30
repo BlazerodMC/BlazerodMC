@@ -1,0 +1,397 @@
+//! The bow and the arrows of the world (`BowItem`, `ProjectileWeaponItem`): the shot, what players
+//! are told of an arrow, and its pickup. Its flight is in [`crate::arrow`].
+
+use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_data::{Item, SoundEvent};
+use blazerod_protocol::VarInt;
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::clientbound::{GameEvent, GameEventKind};
+use blazerod_protocol::play::entity::{EntityValue, TakeItemEntity};
+use blazerod_text::Text;
+use blazerod_world::save::GameType;
+use blazerod_worldgen::random::RandomSource;
+
+use super::damage::Through;
+use super::drop::PLAYER_HALF_WIDTH;
+use super::eating::{HELD_UP, PLAYERS_SOURCE};
+use super::entities::MIN_Y;
+use super::movement::View;
+use super::{Game, Playing, encoded, posture, wear};
+use crate::arrow::{Arrow, Pickup, Target, power};
+use crate::collision::Bounds;
+use crate::entities::{Entity, Of, section};
+use crate::entity_data::ARROW_COUNT;
+use crate::inventory::{Slot, Stack};
+use crate::tool;
+
+/// `AbstractArrow.ID_FLAGS`, the first field after the eight of `Entity`, and its bit.
+const DATA_FLAGS: u8 = 8;
+const CRITICAL: i8 = 1;
+/// `AbstractArrow.IN_GROUND`, after the pierce level.
+const DATA_IN_GROUND: u8 = 10;
+/// `SoundSource.NEUTRAL`.
+const NEUTRAL_SOURCE: i32 = 6;
+/// The `Inventory` slots of the player.
+const SLOTS: usize = 41;
+
+/// What players are told of `arrow`, of what differs from the default.
+pub(super) fn data(arrow: &Arrow) -> Vec<(u8, EntityValue<'static>)> {
+    let flags = arrow
+        .critical
+        .then_some((DATA_FLAGS, EntityValue::Byte(CRITICAL)));
+    let stuck = arrow
+        .in_ground
+        .then_some((DATA_IN_GROUND, EntityValue::Boolean(true)));
+    flags.into_iter().chain(stuck).collect()
+}
+
+/// What has changed since `sent`: a value back to its default is said too.
+pub(super) fn changes(
+    arrow: &Arrow,
+    sent: &[(u8, EntityValue<'static>)],
+) -> Vec<(u8, EntityValue<'static>)> {
+    let flags = i8::from(arrow.critical) * CRITICAL;
+    let all = [
+        (DATA_FLAGS, EntityValue::Byte(flags), EntityValue::Byte(0)),
+        (
+            DATA_IN_GROUND,
+            EntityValue::Boolean(arrow.in_ground),
+            EntityValue::Boolean(false),
+        ),
+    ];
+    let changed = all.into_iter().filter(|(index, value, default)| {
+        let before = sent.iter().find(|one| one.0 == *index);
+        value != before.map_or(default, |one| &one.1)
+    });
+    changed.map(|(index, value, _)| (index, value)).collect()
+}
+
+fn meets(a: Bounds, b: Bounds) -> bool {
+    (0..3).all(|i| a.min[i] < b.max[i] && a.max[i] > b.min[i])
+}
+
+fn is_arrow(stack: &Stack) -> bool {
+    wear::item_in("#minecraft:arrows", stack.kind.item)
+}
+
+impl Playing {
+    /// The stack to shoot (`Player.getProjectile`) and its slot: an arrow in the other hand, else
+    /// the first of the inventory, else one out of nowhere for who has no end of materials.
+    pub(super) fn ammunition(&mut self) -> Option<(Option<usize>, Stack)> {
+        let selected = usize::from(self.player.selected_slot);
+        let infinite = self.player.abilities.instabuild;
+        let slots = &self.player.inventory_mut().slots;
+        let held = [super::eating::OFF_HAND_SLOT, selected];
+        let found = held.into_iter().chain(0..SLOTS).find_map(|slot| {
+            let Some(Slot::Stack(stack)) = slots.get(slot) else {
+                return None;
+            };
+            is_arrow(stack).then(|| (Some(slot), stack.clone()))
+        });
+        found.or_else(|| infinite.then(|| (None, Stack::plain(Item::ARROW, 1))))
+    }
+
+    /// What those who see the player are told of the arrows in them.
+    pub(super) fn show_stuck_arrows(&mut self) {
+        let stuck = EntityValue::Int(self.damage.arrows);
+        self.body.data.set(ARROW_COUNT, stuck);
+    }
+
+    /// `releaseUsingItem`: a bow which is let go shoots, which the game carries out.
+    pub(super) fn release_using(&mut self) {
+        if let Some((offhand, Item::BOW, left)) = self.used() {
+            self.looses = Some((offhand, HELD_UP - left));
+        }
+        self.stop_using();
+    }
+}
+
+impl Game {
+    /// The arrows, in ID order.
+    #[must_use]
+    pub fn arrows(&self) -> Of<'_, Arrow> {
+        self.entities.store.of()
+    }
+
+    /// `BowItem.releaseUsing`, for the bow `id` has just let go.
+    pub(super) fn loose_arrow(&mut self, id: i32) {
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let Some((offhand, ticks)) = playing.looses.take() else {
+            return;
+        };
+        let bow_slot = playing.hand_slot(offhand);
+        let Some(Slot::Stack(bow)) = playing.player.inventory_mut().slots.get(bow_slot) else {
+            return;
+        };
+        let bow = bow.clone();
+        let pow = power(ticks);
+        if bow.kind.item != Item::BOW || f64::from(pow) < 0.1 {
+            return;
+        }
+        let Some((slot, ammunition)) = playing.ammunition() else {
+            return;
+        };
+        // `useAmmo`: none is spent in creative, nor a plain arrow with infinity.
+        let endless = tool::enchantment(Some(&bow), "minecraft:infinity") > 0
+            && ammunition.kind.item == Item::ARROW;
+        let spent = slot.filter(|_| !playing.player.abilities.instabuild && !endless);
+        if let Some(slot) = spent {
+            if !playing.player.inventory_mut().take_one(slot) {
+                playing.body.equipment.refresh();
+                return;
+            }
+            playing.send_slots(&[slot]);
+        }
+        let player = &playing.player;
+        let [x, y, z] = player.position;
+        let eyes = y + f64::from(posture::size(playing.body.pose).1);
+        let position = [x, eyes - f64::from(0.1_f32), z];
+        let looks = [player.yaw, player.pitch];
+        let moving = (playing.known_movement, player.on_ground);
+        let (owner, at) = (playing.uuid, player.position);
+        let uuid = self.random_uuid();
+        self.last_entity_id += 1;
+        let mut arrow = Arrow::new(
+            self.last_entity_id,
+            uuid,
+            position,
+            ammunition.with_count(1),
+        );
+        let random = &mut self.entities.random;
+        arrow.shoot(looks, pow * 3.0, 1.0, moving, random);
+        arrow.critical = pow == 1.0;
+        arrow.dirty = arrow.critical;
+        arrow.pickup = match spent {
+            Some(_) => Pickup::Allowed,
+            None => Pickup::CreativeOnly,
+        };
+        arrow.weapon = Some(bow);
+        (arrow.owner, arrow.owner_id) = (Some(owner), id);
+        self.add_entity(arrow);
+        self.damage_item(id, bow_slot, 1);
+        let random = &mut self.entities.random;
+        let pitch = 1.0 / (random.next_float() * 0.4 + 1.2) + pow * 0.5;
+        let sound = i32::from(SoundEvent::ENTITY_ARROW_SHOOT.id());
+        self.play_sound(None, at, sound, PLAYERS_SOURCE, 1.0, pitch);
+    }
+
+    /// Those the arrows may strike: the players alive who are not spectators.
+    pub(super) fn targets(&self) -> Vec<Target> {
+        if self.arrows().is_empty() {
+            return Vec::new();
+        }
+        let spared = !self.game_rules.values.pvp;
+        self.players
+            .iter()
+            .map(|(&id, playing)| {
+                let position = playing.player.position;
+                Target {
+                    id,
+                    uuid: playing.uuid,
+                    position,
+                    bounds: Bounds::player(position, posture::size(playing.body.pose).0),
+                    hittable: playing.player.game_mode != GameType::Spectator
+                        && playing.player.health > 0.0,
+                    player: true,
+                    spared,
+                }
+            })
+            .collect()
+    }
+
+    /// `AbstractArrow.onHitEntity`, for the arrows which met someone in this tick.
+    pub(super) fn strike_with_arrows(&mut self) {
+        if self.arrows().is_empty() {
+            return;
+        }
+        let met: Vec<(i32, i32)> = self
+            .entities
+            .store
+            .live_mut()
+            .filter_map(|entry| match &mut entry.entity {
+                Entity::Arrow(arrow) => Some((arrow.id, arrow.met.take()?)),
+                _ => None,
+            })
+            .collect();
+        for (arrow, target) in met {
+            self.strike(arrow, target);
+        }
+    }
+
+    fn strike(&mut self, arrow_id: i32, target: i32) {
+        let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
+            return;
+        };
+        let (at, velocity) = (arrow.position, arrow.velocity);
+        let (owner, pickup) = (arrow.owner, arrow.pickup);
+        let name = arrow.kind.name().replace("minecraft:", "entity.minecraft.");
+        let damage = arrow.damage(&mut self.entities.random);
+        let mut owners = self.players.iter();
+        let shooter = owners
+            .find(|(_, playing)| Some(playing.uuid) == owner)
+            .map(|(&id, _)| id);
+        let kind = DAMAGE_TYPE.registry.id("minecraft:arrow");
+        let hurt = kind.is_some_and(|kind| {
+            let direct = Some(Through {
+                id: arrow_id,
+                position: at,
+                velocity,
+                name: Text::translatable(name),
+            });
+            self.damaged_by(target, kind, damage as f32, shooter, direct)
+        });
+        if !hurt {
+            return self.bounce(arrow_id, at, pickup);
+        }
+        if let Some(playing) = self.players.get_mut(&target) {
+            playing.damage.arrows = playing.damage.arrows.saturating_add(1);
+        }
+        // The ding its shooter hears for a player struck.
+        if let Some(playing) = shooter
+            .filter(|&id| id != target)
+            .and_then(|id| self.players.get_mut(&id))
+        {
+            playing.send(&Clientbound::GameEvent(GameEvent {
+                event: GameEventKind::PlayArrowHitSound,
+                param: 0.0,
+            }));
+        }
+        let pitch = 1.2 / (self.entities.random.next_float() * 0.2 + 0.9);
+        let sound = i32::from(SoundEvent::ENTITY_ARROW_HIT.id());
+        self.play_sound(None, at, sound, NEUTRAL_SOURCE, 1.0, pitch);
+        self.remove_entities(&[arrow_id]);
+    }
+
+    /// An arrow which did not hurt goes back, and is an item again once it has no speed left.
+    fn bounce(&mut self, arrow_id: i32, [x, y, z]: [f64; 3], pickup: Pickup) {
+        let random = &mut self.entities.random;
+        let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) else {
+            return;
+        };
+        arrow.bounce_off(random);
+        let speed: f64 = arrow.velocity.iter().map(|v| v * v).sum();
+        if speed >= 1.0e-7 {
+            arrow.coast(&View::new(&self.chunks), MIN_Y);
+            return;
+        }
+        let left = (pickup == Pickup::Allowed).then(|| arrow.stack.clone());
+        self.remove_entities(&[arrow_id]);
+        if let Some(stack) = left {
+            let mut item = self.new_item([x, y + f64::from(0.1_f32), z], stack);
+            item.pickup_delay = 10;
+            self.add_item(item);
+        }
+    }
+
+    /// The sounds of the arrows which struck a block in this tick.
+    pub(super) fn sound_arrows(&mut self) {
+        if self.arrows().is_empty() {
+            return;
+        }
+        let struck: Vec<([f64; 3], f32)> = self
+            .entities
+            .store
+            .live_mut()
+            .filter_map(|entry| match &mut entry.entity {
+                Entity::Arrow(arrow) => Some((arrow.position, arrow.thud.take()?)),
+                _ => None,
+            })
+            .collect();
+        let sound = i32::from(SoundEvent::ENTITY_ARROW_HIT.id());
+        for (at, pitch) in struck {
+            self.play_sound(None, at, sound, NEUTRAL_SOURCE, 1.0, pitch);
+        }
+    }
+
+    /// The part of `Player.aiStep` about arrows (`AbstractArrow.playerTouch`).
+    pub(super) fn pick_up_arrows(&mut self) {
+        if self.arrows().is_empty() {
+            return;
+        }
+        let ids: Vec<i32> = self.players.keys().copied().collect();
+        let mut found = Vec::new();
+        for id in ids {
+            let Some(playing) = self.players.get(&id) else {
+                continue;
+            };
+            let player = &playing.player;
+            if player.health <= 0.0 || player.game_mode == GameType::Spectator {
+                continue;
+            }
+            let [x, y, z] = player.position;
+            let half = f64::from(PLAYER_HALF_WIDTH);
+            let height = f64::from(posture::size(playing.body.pose).0);
+            // The box, widened by 1 block on the sides and half a block up and down.
+            let area = Bounds {
+                min: [x - half - 1.0, y - 0.5, z - half - 1.0],
+                max: [x + half + 1.0, y + height + 0.5, z + half + 1.0],
+            };
+            let store = &self.entities.store;
+            found.clear();
+            store.find(
+                section(area.min.map(|c| c - 1.0)),
+                section(area.max.map(|c| c + 1.0)),
+                None,
+                |_, entity| {
+                    matches!(entity, Entity::Arrow(arrow)
+                        if arrow.in_ground && arrow.shake <= 0 && meets(arrow.bounds(), area))
+                },
+                &mut found,
+            );
+            let touched: Vec<i32> = found
+                .iter()
+                .map(|&at| store.entry(at).entity.id())
+                .collect();
+            for arrow in touched {
+                self.pick_up_arrow(id, arrow);
+            }
+        }
+    }
+
+    /// `tryPickup`.
+    fn pick_up_arrow(&mut self, id: i32, arrow_id: i32) {
+        let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
+            return;
+        };
+        let (pickup, mut stack) = (arrow.pickup, arrow.stack.clone());
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let infinite = playing.player.abilities.instabuild;
+        let selected = playing.player.selected_slot.into();
+        let changed = match pickup {
+            Pickup::Disallowed => return,
+            Pickup::CreativeOnly if !infinite => return,
+            Pickup::CreativeOnly => Vec::new(),
+            Pickup::Allowed => {
+                let inventory = playing.player.inventory_mut();
+                inventory.adopt(&mut stack);
+                match inventory.add(&mut stack, selected, infinite) {
+                    Some(changed) => changed,
+                    None => return,
+                }
+            }
+        };
+        playing.send_slots(&changed);
+        let take = encoded(&Clientbound::TakeItemEntity(TakeItemEntity {
+            item_id: VarInt(arrow_id),
+            player_id: VarInt(id),
+            amount: VarInt(1),
+        }));
+        let viewers = self.entities.store.index(arrow_id);
+        let viewers = viewers.map(|at| &self.entities.store.entry(at).tracked.viewers);
+        if let (Ok(take), Some(viewers)) = (take, viewers) {
+            for viewer in viewers {
+                if let Some(viewer) = self.players.get_mut(viewer) {
+                    viewer.out.push(take.clone());
+                }
+            }
+        }
+        self.remove_entities(&[arrow_id]);
+    }
+}
+
+#[cfg(test)]
+mod tests;

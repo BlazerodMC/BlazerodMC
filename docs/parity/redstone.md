@@ -31,7 +31,7 @@
 | RED-0027 | Depth-first queue: generated updates go before the rest, in their emission order | world/level/redstone/CollectingNeighborUpdater.java runUpdates | #190 | done | #782 | block::redstone::tests::circuits_as_in_vanilla |
 | RED-0028 | Limit of chained updates (max-chained-neighbor-updates), excess ignored with an error | world/level/redstone/CollectingNeighborUpdater.java addAndRun | #190 | done | #782 | world_change::tests::the_chain_stops_at_the_configured_number_of_updates |
 | RED-0029 | Comparators notified through a conductive block when an analog signal changes | world/level/Level.java updateNeighbourForOutputSignal | #188 | todo | | |
-| RED-0030 | "Run during this tick" test used by redstone | world/ticks/LevelTicks.java willTickThisTick | #190 | todo | | |
+| RED-0030 | "Run during this tick" test used by redstone | world/ticks/LevelTicks.java willTickThisTick | #190 | done | #803 | block::redstone::tests::a_torch_about_to_tick_asks_for_no_other_tick |
 | RED-0031 | Vibration frequencies 1 to 15 per game event | world/level/gameevent/vibrations/VibrationSystem.java getGameEventFrequency | #190 | todo | | |
 | RED-0032 | Vibration ignored if another one is in flight | world/level/gameevent/vibrations/VibrationSystem.java handleGameEvent | #190 | todo | | |
 | RED-0033 | Occlusion of vibrations by wool | world/level/gameevent/vibrations/VibrationSystem.java isOccluded | #190 | todo | | |
@@ -41,19 +41,19 @@
 | RED-0037 | Sculk sensor: power according to distance and remembered frequency | world/level/block/entity/SculkSensorBlockEntity.java onReceiveVibration | #189 | todo | | |
 | RED-0038 | Sculk sensor: active and cooldown phases, resonance through amethyst | world/level/block/SculkSensorBlock.java activate | #189 | todo | | |
 | RED-0039 | Calibrated sensor: frequency filter by back signal | world/level/block/entity/CalibratedSculkSensorBlockEntity.java canReceiveVibration | #189 | todo | | |
-| RED-0040 | Redstone wire: incoming power from neighboring blocks | world/level/block/RedstoneWireBlock.java getBlockSignal | #189 | todo | | |
-| RED-0041 | Redstone wire: going up, going down and decay of 1 | world/level/redstone/RedstoneWireEvaluator.java getIncomingWireSignal | #190 | todo | | |
-| RED-0042 | Default evaluator: neighbor updates in the iteration order of a HashSet of positions | world/level/redstone/DefaultRedstoneWireEvaluator.java updatePowerStrength | #190 | todo | | |
+| RED-0040 | Redstone wire: incoming power from neighboring blocks | world/level/block/RedstoneWireBlock.java getBlockSignal | #189 | done | #786 | block::redstone::tests::circuits_as_in_vanilla |
+| RED-0041 | Redstone wire: going up, going down and decay of 1 | world/level/redstone/RedstoneWireEvaluator.java getIncomingWireSignal | #190 | done | #786 | block::redstone::tests::wire_loses_one_of_its_power_at_each_block, block::redstone::tests::circuits_as_in_vanilla |
+| RED-0042 | Default evaluator: neighbor updates in the iteration order of a HashSet of positions | world/level/redstone/DefaultRedstoneWireEvaluator.java updatePowerStrength | #190 | done | #786 | block::redstone::tests::circuits_as_in_vanilla |
 | RED-0043 | Experimental evaluator (redstone_experiments flag): ordered turning off then turning on | world/level/redstone/ExperimentalRedstoneWireEvaluator.java updatePowerStrength | #190 | todo | | |
 | RED-0044 | Experimental orientation drawn at random when the source is unknown | world/level/redstone/Orientation.java random | #190 | todo | | |
 | RED-0045 | Strong and weak power through conductive blocks | world/level/SignalGetter.java getSignal | #188 | done | #782 | block::redstone::tests::circuits_as_in_vanilla |
-| RED-0046 | Maximum signal of the six neighbors | world/level/SignalGetter.java getBestNeighborSignal | #188 | todo | | |
+| RED-0046 | Maximum signal of the six neighbors | world/level/SignalGetter.java getBestNeighborSignal | #188 | done | #786 | block::redstone::tests::circuits_as_in_vanilla |
 | RED-0047 | Diodes: tick priorities according to orientation and state | world/level/block/DiodeBlock.java checkTickOnNeighbor | #188 | todo | | |
 | RED-0048 | Repeater: short pulse extended to its delay duration | world/level/block/DiodeBlock.java tick | #188 | todo | | |
 | RED-0049 | Locking a repeater from the side | world/level/block/RepeaterBlock.java isLocked | #189 | todo | | |
 | RED-0050 | Comparator: comparison and subtraction modes | world/level/block/ComparatorBlock.java calculateOutputSignal | #188 | todo | | |
 | RED-0051 | Comparator: analog signal reading through a block and item frames | world/level/block/ComparatorBlock.java getInputSignal | #188 | todo | | |
-| RED-0052 | Torch: 2-tick delay, burnout after 8 toggles in 60 ticks, recovery after 160 | world/level/block/RedstoneTorchBlock.java tick | #189 | todo | | |
+| RED-0052 | Torch: 2-tick delay, burnout after 8 toggles in 60 ticks, recovery after 160 | world/level/block/RedstoneTorchBlock.java tick | #189 | done | #803 | block::redstone::tests::a_torch_remembers_its_toggles_for_sixty_ticks, block::redstone::tests::circuits_as_in_vanilla |
 | RED-0053 | Observer: 2-tick pulse on shape change | world/level/block/ObserverBlock.java tick | #189 | todo | | |
 | RED-0054 | Lamp: delayed turning off | world/level/block/RedstoneLampBlock.java tick | #189 | done | #782 | block::redstone::tests::a_lever_lights_a_lamp_which_goes_out_four_ticks_later |
 | RED-0055 | Copper bulb: toggles on rising edge | world/level/block/CopperBulbBlock.java checkAndFlip | #188 | todo | | |
