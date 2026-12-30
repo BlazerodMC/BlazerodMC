@@ -58,7 +58,7 @@ impl Container {
     }
 }
 
-pub(super) fn chunk_of([x, _, z]: [i32; 3]) -> ChunkPos {
+pub(crate) fn chunk_of([x, _, z]: [i32; 3]) -> ChunkPos {
     ChunkPos {
         x: x >> 4,
         z: z >> 4,
@@ -377,6 +377,9 @@ impl LoadedChunks {
         self.sync_containers(chunk);
         if let Some(held) = self.containers.get_mut(&chunk) {
             held.retain(|held| held.pos != pos);
+        }
+        if let Some(kept) = self.read_signals.get_mut(&chunk) {
+            kept.remove(&pos);
         }
     }
 

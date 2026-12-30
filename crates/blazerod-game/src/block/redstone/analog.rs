@@ -8,7 +8,7 @@ use blazerod_data::{Block, BlockState};
 use super::{Direction, MAX_SIGNAL, diode, state_at};
 use crate::container;
 use crate::inventory::Slot;
-use crate::loaded_chunks::LoadedChunks;
+use crate::loaded_chunks::{LoadedChunks, chunk_of};
 
 /// `getAnalogOutputSignal`. The second `None`: a signal which is not computed yet.
 type Analog = Option<Option<u8>>;
@@ -57,11 +57,9 @@ pub(crate) fn has_analog(state: BlockState) -> bool {
     )
 }
 
-/// `getRedstoneSignalFromContainer`: how full the slots are, on average, 1 as soon as one is not
-/// empty. `None` with an item which is not known.
-fn fullness<'a>(slots: impl ExactSizeIterator<Item = &'a Slot>) -> Option<u8> {
-    let size = slots.len() as f32;
-    let mut full = 0.0f32;
+/// `full` with the share of its stack limit which each slot holds. `None` with an item which is
+/// not known.
+fn filled(mut full: f32, slots: &[Slot]) -> Option<f32> {
     for slot in slots {
         match slot {
             Slot::Empty => {}
@@ -69,9 +67,14 @@ fn fullness<'a>(slots: impl ExactSizeIterator<Item = &'a Slot>) -> Option<u8> {
             Slot::Unreadable(_) => return None,
         }
     }
-    full /= size;
-    // `Mth.lerpDiscrete` from 0 to 15.
-    Some((full * f32::from(MAX_SIGNAL - 1)).floor() as u8 + u8::from(full > 0.0))
+    Some(full)
+}
+
+/// `getRedstoneSignalFromContainer`: how full `size` slots are on average, 1 as soon as one is
+/// not empty (`Mth.lerpDiscrete` from 0 to 15).
+fn signal_of(full: f32, size: usize) -> u8 {
+    let full = full / size as f32;
+    (full * f32::from(MAX_SIGNAL - 1)).floor() as u8 + u8::from(full > 0.0)
 }
 
 impl LoadedChunks {
@@ -87,10 +90,7 @@ impl LoadedChunks {
             | "WeatheringCopperChestBlock" => self.chest_signal(pos, state),
             "BarrelBlock" | "FurnaceBlock" | "BlastFurnaceBlock" | "SmokerBlock"
             | "BrewingStandBlock" | "HopperBlock" | "DispenserBlock" | "DropperBlock"
-            | "ShulkerBoxBlock" => {
-                let slots = self.slots(pos, state.block());
-                slots.and_then(|slots| fullness(slots.iter()))
-            }
+            | "ShulkerBoxBlock" => self.container_signal(pos, state.block()),
             "LayeredCauldronBlock" | "ComposterBlock" => state.get(properties::LEVEL),
             "CauldronBlock" => Some(0),
             "LavaCauldronBlock" => Some(3),
@@ -110,15 +110,31 @@ impl LoadedChunks {
         })
     }
 
-    /// The slots of the container at `pos`, held or as its file has them.
-    fn slots(&mut self, pos: [i32; 3], block: Block) -> Option<Vec<Slot>> {
+    fn container_signal(&mut self, pos: [i32; 3], block: Block) -> Option<u8> {
         if container::kind(block).is_some() {
-            return self.container(pos).map(<[Slot]>::to_vec);
+            let slots = self.container(pos)?;
+            return filled(0.0, slots).map(|full| signal_of(full, slots.len()));
         }
-        match self.block_entity(pos) {
-            Some(entity) => container::read(block, entity).map(Vec::from),
-            None => Some(vec![Slot::Empty; container::size(block)]),
+        // The other containers are not held: what one gives is kept until its entry changes, so
+        // that its items are read once.
+        let chunk = chunk_of(pos);
+        let kept = self
+            .read_signals
+            .get(&chunk)
+            .and_then(|kept| kept.get(&pos));
+        if let Some(&signal) = kept {
+            return signal;
         }
+        let signal = match self.block_entity(pos) {
+            Some(entity) => container::read(block, entity)
+                .and_then(|slots| filled(0.0, &slots).map(|full| signal_of(full, slots.len()))),
+            None => Some(0),
+        };
+        self.read_signals
+            .entry(chunk)
+            .or_default()
+            .insert(pos, signal);
+        signal
     }
 
     /// A chest, or both halves of a double one, the right one first. Under a conductor, none of
@@ -148,11 +164,13 @@ impl LoadedChunks {
         if halves.iter().any(|&at| blocked(at)) {
             return Some(0);
         }
-        let mut slots = Vec::new();
+        let (mut full, mut size) = (0.0, 0);
         for at in halves {
-            slots.extend(self.slots(at, state.block())?);
+            let slots = self.container(at)?;
+            full = filled(full, slots)?;
+            size += slots.len();
         }
-        fullness(slots.iter())
+        Some(signal_of(full, size))
     }
 
     /// `updateNeighbourForOutputSignal`: what `block` at `pos` shows to comparators has changed.

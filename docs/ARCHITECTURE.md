@@ -260,7 +260,7 @@ A comparator gives a number, kept in its block entity: `loaded_chunks/comparator
 
 A torch (`block/redstone/torch.rs`) answers in two ticks, and burns out after eight times off within 60 ticks. Vanilla keeps those times beside the level, not in the world: a restart forgets them here too.
 
-Wire (`block/redstone/wire.rs`) is `DefaultRedstoneWireEvaluator`: each wire computes its power alone and tells the blocks around and around those, in the order a `HashSet` of Java gives the seven positions, which contraptions depend on. The experimental evaluator belongs to the `redstone_experiments` feature, which the server does not enable. A chunk which is not loaded gives no signal, where vanilla loads it.
+Wire (`block/redstone/wire.rs`) is `DefaultRedstoneWireEvaluator`: each wire computes its power alone and tells the blocks around and around those, in the order a `HashSet` of Java gives the seven positions, which contraptions depend on. The experimental evaluator belongs to the `redstone_experiments` feature, which the server does not enable. A chunk which is not loaded gives no signal, where vanilla loads it. A double chest whose other half is in such a chunk is read as a single one.
 
 **#592 did not have to come first.** A reaction to a signal reads and writes blocks and scheduled ticks, which the loaded chunks hold, so it runs inside the chain of updates there. What needs the game (entities, drops) is still carried out after the chain; dispensers will be where that shows.
 
