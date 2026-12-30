@@ -1,6 +1,9 @@
 import net.minecraft.world.level.block.Blocks;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.world.level.block.FireBlock;
+import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.world.item.alchemy.Potion;
 import java.util.Optional;
@@ -106,6 +109,32 @@ public class Extract {
     static final Map<List<Double>, Integer> SHAPES = new LinkedHashMap<>();
     static final Map<List<Double>, Integer> GRIDS = new LinkedHashMap<>();
 
+    /**
+     * The types of block entity whose class is a {@code RandomizableContainer}: read from how the
+     * fields are declared, a block entity not being made before components are bound.
+     */
+    static List<BlockEntityType<?>> LOOTED;
+
+    static List<BlockEntityType<?>> looted() {
+        List<BlockEntityType<?>> looted = new ArrayList<>();
+        try {
+            for (var field: BlockEntityTypes.class.getDeclaredFields()) {
+                if (field.getGenericType() instanceof java.lang.reflect.ParameterizedType declared
+                        && declared.getActualTypeArguments()[0] instanceof Class<?> entity
+                        && RandomizableContainer.class.isAssignableFrom(entity)) {
+                    field.setAccessible(true);
+                    looted.add((BlockEntityType<?>) field.get(null));
+                }
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+        if (looted.isEmpty()) {
+            throw new IllegalStateException("no container");
+        }
+        return looted;
+    }
+
     /** The effects of each potion, in registry order, as {@code MobEffectInstance} writes them. */
     static JsonArray potions() {
         JsonArray potions = new JsonArray();
@@ -126,6 +155,7 @@ public class Extract {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         bindTags();
+        LOOTED = looted();
         Gson gson = new GsonBuilder().serializeNulls().create();
         Path out = Path.of(args[0]);
         RegistryAccess world = datapack();
@@ -193,6 +223,9 @@ public class Extract {
 
     static JsonObject template(InputStream in) throws Exception {
         CompoundTag tag = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
+        if (!tag.getListOrEmpty("entities").isEmpty()) {
+            throw new IllegalStateException("entities, which nothing would place");
+        }
         StructureTemplate template = StructureTemplate.load(BuiltInRegistries.BLOCK, tag);
         var field = StructureTemplate.class.getDeclaredField("palettes");
         field.setAccessible(true);
@@ -785,6 +818,8 @@ public class Extract {
         json.addProperty("requires_tool", state.requiresCorrectToolForDrops());
         json.addProperty("random_ticks", state.isRandomlyTicking());
         json.addProperty("block_entity", state.hasBlockEntity());
+        // Whose loot a structure gives a seed to.
+        json.addProperty("loot_container", LOOTED.stream().anyMatch(type -> type.isValid(state)));
         json.addProperty("offset", state.hasOffsetFunction());
         json.addProperty("redstone_conductor", state.isRedstoneConductor(LEVEL, POS));
         json.addProperty("suffocating", state.isSuffocating(LEVEL, POS));
