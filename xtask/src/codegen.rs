@@ -29,7 +29,7 @@ const STATE_BLOCK: &str = "state_block.bin";
 const STATE_DATA: &str = "state_data.bin";
 const STATE_SHAPE: &str = "state_shape.bin";
 
-const FLAGS: [&str; 25] = [
+const FLAGS: [&str; 26] = [
     "propagates_skylight_down",
     "shape_light_occlusion",
     "air",
@@ -55,6 +55,7 @@ const FLAGS: [&str; 25] = [
     "blocks_motion_in_heightmap_no_leaves",
     "possible_to_respawn_in",
     "loot_container",
+    "pathfindable_land",
 ];
 
 pub fn generate(data: &Path) -> Result {
