@@ -214,11 +214,14 @@ fn a_cow_hit_by_a_player_is_hurt_thrown_and_dies_with_its_loot() {
         let at = only(&game).position;
         game.players.get_mut(&player).unwrap().player.position = [at[0], at[1], at[2] - 2.0];
         game.attack_packet(player, cow);
+        if only(&game).dead() {
+            // At once: the player is near enough to pick it up later.
+            assert!(!game.items().is_empty(), "beef");
+        }
     }
     assert!(game.mobs().is_empty());
     let packets = received(&mut game, player).join("\n");
     assert!(packets.contains("event: 60"), "{packets}");
-    assert!(!game.items().is_empty(), "beef");
     // The orbs lie there, or have already come to the player.
     let got = game.players[&player].player.xp_total;
     assert!(!game.orbs().is_empty() || got > 0, "experience");
