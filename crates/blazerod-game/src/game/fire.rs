@@ -55,6 +55,12 @@ impl FireWorld for LoadedChunks {
         sea.is_some_and(|sea| falls_at(self, sea, pos) == Some(Precipitation::Rain))
     }
 
+    fn prime(&mut self, pos: [i32; 3]) {
+        if !self.tnt_inert {
+            self.primed.push(pos);
+        }
+    }
+
     fn schedule(&mut self, pos: [i32; 3], delay: i32) {
         self.schedule_tick(pos, Block::FIRE, delay, NORMAL_PRIORITY);
     }

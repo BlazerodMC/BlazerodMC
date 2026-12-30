@@ -27,7 +27,7 @@ pub(super) fn item_name(item: &ItemEntity) -> Text {
 }
 
 /// `Entity.getName` of a creature: its custom name, or that of its type.
-pub(super) fn mob_name(mob: &Mob) -> Text {
+pub(crate) fn mob_name(mob: &Mob) -> Text {
     let custom = mob.tag("CustomName").and_then(|tag| Text::from_nbt(tag).0);
     custom.unwrap_or_else(|| Text::translatable(mob.species.name))
 }
