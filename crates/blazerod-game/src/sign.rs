@@ -89,14 +89,11 @@ impl SignText {
     }
 }
 
-/// The filtered lines, kept only if they are four and each is read in full.
+/// The filtered lines, kept only if each is read in full and they are four.
 fn filtered(side: &Compound) -> Option<[Tag; LINES]> {
     let Some(Tag::List(lines)) = side.get("filtered_messages") else {
         return None;
     };
-    if lines.len() != LINES {
-        return None;
-    }
     let whole = lines.iter().map(|tag| {
         let (line, whole) = line(tag)?;
         whole.then_some(line)
