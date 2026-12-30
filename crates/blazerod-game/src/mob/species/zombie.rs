@@ -19,7 +19,6 @@ pub static ZOMBIE: Species = Species {
     category: Category::Monster,
     peaceful: false,
     despawns_far: true,
-    // Monsters do not appear by themselves yet: the rule of the dark is not written.
     spawn_rule: Some(SpawnRule::Monster),
     size: [[0.6, 1.95, 1.74], [0.49, 0.98, 0.775]],
     max_health: 20.0,

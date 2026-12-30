@@ -26,11 +26,12 @@ const CLUSTER: u32 = 4;
 const DIM: u8 = 8;
 const FULL_CUBE: [f64; 6] = [0.0, 0.0, 0.0, 1.0, 1.0, 1.0];
 
-/// `isValidEmptySpawnBlock`, for a creature which no burning or prickly block spares.
+/// The square of the distance between two points.
 fn squared(from: [f64; 3], to: [f64; 3]) -> f64 {
     (0..3).map(|i| (from[i] - to[i]).powi(2)).sum()
 }
 
+/// `isValidEmptySpawnBlock`, for a creature which no burning or prickly block spares.
 fn empty(state: BlockState) -> bool {
     let block = state.block();
     let burning = has_tag(block, "minecraft:fire")
