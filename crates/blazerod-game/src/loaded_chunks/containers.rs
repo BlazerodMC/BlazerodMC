@@ -1,13 +1,10 @@
 //! The block entities of the containers: created with their block, their items held as stacks
 //! beside the chunks once asked for, and written back before the chunk is written.
 
-use std::{
-    collections::{HashMap, hash_map::Entry},
-    sync::Arc,
-};
+use std::{collections::HashMap, sync::Arc};
 
 use blazerod_data::Block;
-use blazerod_nbt::{Compound, Tag};
+use blazerod_nbt::Compound;
 use blazerod_world::ChunkPos;
 
 use super::{LoadedChunk, LoadedChunks, touch};
@@ -248,20 +245,13 @@ impl LoadedChunks {
         let Some(loaded) = self.get(chunk) else {
             return;
         };
-        let saved = loaded.saved();
-        let Some(Tag::List(entities)) = saved.and_then(|saved| saved.kept.get("block_entities"))
-        else {
+        let Some(saved) = loaded.saved() else {
             return;
         };
         let height = loaded.chunk.sections().len() as i32 * 16;
         let min = loaded.chunk.min_y();
-        // One entry for each position, the last one, as everywhere.
-        let mut at: HashMap<[i32; 3], usize> = HashMap::new();
-        let mut found: Vec<([i32; 3], Block, &Compound)> = Vec::new();
-        for entity in entities {
-            let Tag::Compound(entity) = entity else {
-                continue;
-            };
+        let mut held = Vec::new();
+        for entity in saved.block_entities() {
             let get = |key| number(entity.get(key)?).map(|c| c as i32);
             let (Some(x), Some(y), Some(z)) = (get("x"), get("y"), get("z")) else {
                 continue;
@@ -271,21 +261,10 @@ impl LoadedChunks {
             }
             let pos = [chunk.x * 16 + (x & 15), y, chunk.z * 16 + (z & 15)];
             let block = loaded.chunk.block(x, y, z).block();
-            if !container::ticks(block) {
-                continue;
-            }
-            match at.entry(pos) {
-                Entry::Occupied(index) => found[*index.get()].2 = entity,
-                Entry::Vacant(index) => {
-                    index.insert(found.len());
-                    found.push((pos, block, entity));
-                }
+            if container::ticks(block) {
+                held.extend(Container::read(pos, block, entity));
             }
         }
-        let held: Vec<Container> = found
-            .into_iter()
-            .filter_map(|(pos, block, entity)| Container::read(pos, block, entity))
-            .collect();
         if !held.is_empty() {
             self.containers.entry(chunk).or_default().extend(held);
             self.tickers.push(chunk);

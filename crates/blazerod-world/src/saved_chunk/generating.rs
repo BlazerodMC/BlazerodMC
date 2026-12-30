@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use blazerod_data::{Block, ChunkStatus};
 use blazerod_nbt::{Compound, Tag};
 
-use super::{SavedChunk, compound, list, number, write::WORLDGEN_HEIGHTMAPS};
+use super::{BlockEntities, SavedChunk, compound, list, local, number, write::WORLDGEN_HEIGHTMAPS};
 use crate::{chunk::Chunk, heightmap::Heightmap};
 
 impl SavedChunk {
@@ -140,7 +140,6 @@ impl SavedChunk {
     /// and its seed, once [`Self::take_generated`] has placed their entries: by position,
     /// the table and the seed. The loot is rolled when first opened or brushed.
     pub fn keep_loot<'a>(&mut self, loot: impl IntoIterator<Item = ([i32; 3], &'a str, i64)>) {
-        let local = |[x, y, z]: [i32; 3]| [x & 15, y, z & 15];
         let by_place: BTreeMap<_, _> = loot
             .into_iter()
             .map(|(pos, table, seed)| (local(pos), (table, seed)))
@@ -148,15 +147,7 @@ impl SavedChunk {
         if by_place.is_empty() {
             return;
         }
-        let empty = Tag::List(Vec::new());
-        let mut entities = match self.kept.insert("block_entities", empty) {
-            Some(Tag::List(entities)) => entities,
-            _ => Vec::new(),
-        };
-        for entity in &mut entities {
-            let Tag::Compound(entity) = entity else {
-                continue;
-            };
+        for entity in self.block_entities.iter_mut() {
             let [x, y, z] = ["x", "y", "z"].map(|key| number(entity.get(key)).unwrap_or(0) as i32);
             let at = local([x, y, z]);
             let Some(&(table, seed)) = by_place.get(&at) else {
@@ -180,7 +171,6 @@ impl SavedChunk {
             *entity = filled;
             self.modified = true;
         }
-        self.kept.insert("block_entities", Tag::List(entities));
     }
 
     /// Makes the entries of the spawners which decorations set, once
@@ -190,24 +180,14 @@ impl SavedChunk {
         if spawners.is_empty() {
             return;
         }
-        let local = |[x, y, z]: [i32; 3]| [x & 15, y, z & 15];
         let by_place: BTreeMap<_, _> = spawners.iter().map(|(&p, &e)| (local(p), e)).collect();
-        let empty = Tag::List(Vec::new());
-        let mut entities = match self.kept.insert("block_entities", empty) {
-            Some(Tag::List(entities)) => entities,
-            _ => Vec::new(),
-        };
-        for entity in &mut entities {
-            let Tag::Compound(entity) = entity else {
-                continue;
-            };
+        for entity in self.block_entities.iter_mut() {
             let at = ["x", "y", "z"].map(|key| number(entity.get(key)).unwrap_or(0) as i32);
             if let Some(spawned) = by_place.get(&local(at)) {
                 *entity = spawner(at, spawned);
                 self.modified = true;
             }
         }
-        self.kept.insert("block_entities", Tag::List(entities));
     }
 
     /// Adds the minecarts with a chest which decorations put in this chunk: each at the
@@ -240,50 +220,29 @@ impl SavedChunk {
         if bees.is_empty() {
             return;
         }
-        let local = |[x, y, z]: [i32; 3]| [x & 15, y, z & 15];
         let by_place: BTreeMap<_, _> = bees.iter().map(|(&pos, t)| (local(pos), t)).collect();
-        let empty = Tag::List(Vec::new());
-        let mut entities = match self.kept.insert("block_entities", empty) {
-            Some(Tag::List(entities)) => entities,
-            _ => Vec::new(),
-        };
-        for entity in &mut entities {
-            let Tag::Compound(entity) = entity else {
-                continue;
-            };
+        for entity in self.block_entities.iter_mut() {
             let at = ["x", "y", "z"].map(|key| number(entity.get(key)).unwrap_or(0) as i32);
             if let Some(ticks) = by_place.get(&local(at)) {
                 *entity = bee_nest(at, ticks);
                 self.modified = true;
             }
         }
-        self.kept.insert("block_entities", Tag::List(entities));
     }
 
     /// The entries of `block_entities` for the `wanted` positions only. One at a `new`
     /// position, or missing, becomes vanilla's `DUMMY` (`WorldGenRegion.setBlock`).
     fn keep_block_entities(&mut self, wanted: &BTreeSet<[i32; 3]>, new: &BTreeSet<[i32; 3]>) {
         let pos = self.chunk.pos();
-        let local = |&[x, y, z]: &[i32; 3]| [x & 15, y, z & 15];
-        let new: BTreeSet<_> = new.iter().map(local).collect();
-        let mut missing: BTreeSet<_> = wanted.iter().map(local).collect();
-        let held = list(&self.kept, "block_entities");
+        let new: BTreeSet<_> = new.iter().map(|&at| local(at)).collect();
+        let mut missing: BTreeSet<_> = wanted.iter().map(|&at| local(at)).collect();
         let mut entities = Vec::with_capacity(missing.len());
-        let mut found = Vec::new();
-        for entity in held {
-            let Tag::Compound(compound) = entity else {
-                continue;
-            };
-            let get = |key| number(compound.get(key)).unwrap_or(0) as i32;
-            let at = [get("x") & 15, get("y"), get("z") & 15];
-            if missing.contains(&at) && !new.contains(&at) {
+        for entity in self.block_entities.iter() {
+            let get = |key| number(entity.get(key)).unwrap_or(0) as i32;
+            let at = local([get("x"), get("y"), get("z")]);
+            if !new.contains(&at) && missing.remove(&at) {
                 entities.push(entity.clone());
-                found.push(at);
             }
-        }
-        // After the whole list: two entries may be at one place.
-        for at in found {
-            missing.remove(&at);
         }
         for [x, y, z] in missing {
             let mut entity = Compound::new();
@@ -291,11 +250,11 @@ impl SavedChunk {
             entity.insert("y", Tag::Int(y));
             entity.insert("z", Tag::Int(pos.z.wrapping_mul(16) + z));
             entity.insert("id", Tag::String("DUMMY".into()));
-            entities.push(Tag::Compound(entity));
+            entities.push(entity);
         }
-        if entities != held {
+        if !entities.iter().eq(self.block_entities.iter()) {
             self.modified = true;
-            self.kept.insert("block_entities", Tag::List(entities));
+            self.block_entities = BlockEntities::read(entities);
         }
     }
 
