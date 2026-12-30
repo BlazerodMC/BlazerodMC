@@ -56,6 +56,8 @@ mod cloud;
 mod column_tests;
 mod combat;
 mod commands;
+#[cfg(test)]
+mod cow_bench;
 mod crossbow;
 mod damage;
 mod death;
@@ -111,6 +113,7 @@ pub(crate) use entities::Tracked;
 pub use entity_files::EntityJob;
 use expel::Watch;
 pub use expel::is_action;
+pub(crate) use movement::{CLIMBABLE, DOORS, FENCES, tagged as block_tagged};
 use movement::{Terrain, Travel, creative_price};
 use prediction::Predictions;
 use visibility::Body;

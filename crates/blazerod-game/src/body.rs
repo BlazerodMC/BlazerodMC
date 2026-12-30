@@ -59,6 +59,13 @@ impl Body {
         }
     }
 
+    /// `setDeltaMovement` for a push: a velocity which is not finite is not taken.
+    pub(crate) fn push_to(&mut self, velocity: [f64; 3]) {
+        if velocity.iter().all(|v| v.is_finite()) {
+            self.velocity = velocity;
+        }
+    }
+
     pub(crate) fn living(&self) -> bool {
         self.living
     }

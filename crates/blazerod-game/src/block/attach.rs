@@ -39,7 +39,8 @@ pub(super) fn survives<V: BlockView>(
         Ok::<_, Refusal>(Direction::of(facing))
     };
     Ok(match state.block().survival() {
-        "BlockBehaviour" => true,
+        // A grindstone hangs as a lever does, but needs nothing to hold it.
+        "BlockBehaviour" | "GrindstoneBlock" => true,
         "RedstoneWireBlock" => {
             let at = Direction::Down.from(pos);
             redstone::holds_wire(world.view, at, world.state(at)?)

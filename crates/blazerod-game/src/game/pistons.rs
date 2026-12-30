@@ -12,7 +12,7 @@ use super::movement::View;
 use crate::block::{Direction, piston};
 use crate::chunk_levels::BLOCK_TICKING_LEVEL;
 use crate::collision::Bounds;
-use crate::entities::section;
+use crate::entities::{PistonReaction, section};
 use crate::loaded_chunks::Moving;
 
 /// How far a moving block goes in a tick.
@@ -149,10 +149,13 @@ impl Game {
             low,
             high,
             None,
-            |_, entity| !entity.removed() && meet(entity.body().bounds(), reach),
+            |_, entity| {
+                !entity.removed()
+                    && entity.piston_reaction() == PistonReaction::Push
+                    && meet(entity.body().bounds(), reach)
+            },
             &mut found,
         );
-        let edges = self.border.edges();
         let home = Bounds {
             min: pos.map(f64::from),
             max: pos.map(|c| f64::from(c) + 1.0),
@@ -172,7 +175,7 @@ impl Game {
             if far <= 0.0 {
                 continue;
             }
-            let view = View::new(&self.chunks).bordered(edges);
+            let view = View::new(&self.chunks);
             let collider = &mut self.collider;
             let mut shove = |body: &mut crate::body::Body, towards: Direction, far: f64| {
                 let step = towards.from([0, 0, 0]);

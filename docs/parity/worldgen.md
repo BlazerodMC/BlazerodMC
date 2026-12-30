@@ -110,7 +110,7 @@
 | GEN-0106 | `desert_pyramid` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #703 | `a_new_world_has_its_structures`: in the server; suspicious blocks cannot be brushed |
 | GEN-0107 | `end_city` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0108 | `fortress` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
-| GEN-0109 | `igloo` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
+| GEN-0109 | `igloo` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | | `igloos_are_built_as_vanilla_builds_them`, `a_new_world_has_its_igloos` |
 | GEN-0110 | `jigsaw` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0111 | `jungle_temple` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0112 | `mineshaft` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | | `mineshafts_are_laid_out_as_vanilla_lays_them_out`, `mineshafts_are_written_as_vanilla_writes_them`, `the_pieces_are_saved_as_vanilla_saves_them`, `mineshafts_start_where_vanilla_starts_them`, in the server `a_new_world_has_its_mineshafts`; spawners and minecarts are saved and do nothing |
@@ -264,7 +264,7 @@
 | GEN-0260 | `weighted_list` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
 | GEN-0261 | `btp` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | wip | #711 | `treasures_are_sunk_as_vanilla_sinks_them`: read and written in chunk files; in the server `a_new_world_has_its_buried_treasure` |
 | GEN-0262 | `ecp` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | todo | | |
-| GEN-0263 | `iglu` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | todo | | |
+| GEN-0263 | `iglu` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | wip |  | `igloos_are_built_as_vanilla_builds_them`: the villagers of the basement are not made |
 | GEN-0264 | `jigsaw` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | todo | | |
 | GEN-0265 | `mscorridor` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | todo | | |
 | GEN-0266 | `mscrossing` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | todo | | |

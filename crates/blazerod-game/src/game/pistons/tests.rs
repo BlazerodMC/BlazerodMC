@@ -1,4 +1,4 @@
-use blazerod_data::{Block, BlockState, Item};
+use blazerod_data::{Block, BlockState, Item, properties};
 use blazerod_nbt::Compound;
 use blazerod_world::save::GameType;
 
@@ -206,4 +206,100 @@ fn a_face_beside_an_entity_does_not_move_it() {
     assert_eq!(super::way_out(&[plate, arm], east, at(0.0)), 0.0);
     let level = super::way_out(&[plate, arm], east, at(0.4));
     assert!((level - 0.55).abs() < 1.0e-9, "{level}");
+}
+
+#[test]
+fn a_lingering_cloud_is_left_where_it_is() {
+    let mut game = flat();
+    piston(&mut game, [0, Y, 0], "east");
+    game.run_console(
+        "summon area_effect_cloud 1.5 -60 0.5 {Radius:3f,Duration:2000}",
+        true,
+    );
+    let cloud = |game: &Game| {
+        let clouds: crate::entities::Of<'_, crate::cloud::Cloud> = game.entities.store.of();
+        clouds.iter().next().expect("a cloud").body.position
+    };
+    let before = cloud(&game);
+    power(&mut game, [-1, Y, 0], true);
+    for _ in 0..4 {
+        game.tick();
+    }
+    assert_eq!(cloud(&game), before);
+}
+
+#[test]
+fn an_entity_pushed_into_the_next_section_is_found_there_at_once() {
+    let mut game = flat();
+    piston(&mut game, [14, Y, 0], "east");
+    let y = f64::from(Y);
+    let id = item(&mut game, [15.5, y, 0.5]);
+    power(&mut game, [13, Y, 0], true);
+    while position(&game, id)[0] < 16.0 {
+        game.tick();
+    }
+    let next = crate::entities::section([17.0, y, 0.5]);
+    let mut found = Vec::new();
+    game.entities
+        .store
+        .find(next, next, None, |_, _| true, &mut found);
+    assert_eq!(found.len(), 1);
+}
+
+#[test]
+fn an_entity_pushed_off_a_ledge_no_longer_stands() {
+    let mut game = flat();
+    set(&mut game, [2, Y, 0], Block::STONE.default_state());
+    piston(&mut game, [1, Y + 1, 0], "east");
+    let id = item(&mut game, [2.5, f64::from(Y + 1), 0.5]);
+    for _ in 0..3 {
+        game.tick();
+    }
+    let on_ground = |game: &Game| game.items().get(id).expect("there").body.on_ground;
+    assert!(on_ground(&game));
+    power(&mut game, [0, Y + 1, 0], true);
+    // The tick in which the second stroke takes it past the edge of the block.
+    while position(&game, id)[0] < 3.125 {
+        game.tick();
+    }
+    assert!(!on_ground(&game));
+}
+
+#[test]
+fn a_slime_block_keeps_the_sideways_speed_of_what_it_throws() {
+    let mut game = flat();
+    piston(&mut game, [0, Y, 0], "up");
+    set(&mut game, [0, Y + 1, 0], Block::SLIME_BLOCK.default_state());
+    let id = item(&mut game, [0.5, f64::from(Y + 2), 0.5]);
+    for _ in 0..10 {
+        game.tick();
+    }
+    power(&mut game, [-1, Y, 0], true);
+    let store = &mut game.entities.store;
+    let item = store
+        .get_mut::<crate::item_entity::ItemEntity>(id)
+        .expect("there");
+    item.body.velocity[2] = 0.05;
+    game.tick();
+    let velocity = game.items().get(id).expect("there").body.velocity;
+    assert_eq!(velocity[1], 1.0);
+    assert!(velocity[2] > 0.0, "{velocity:?}");
+}
+
+#[test]
+fn a_head_on_its_way_back_is_short_once_it_is_a_quarter_in() {
+    let mut game = flat();
+    piston(&mut game, [0, Y, 0], "east");
+    power(&mut game, [-1, Y, 0], true);
+    for _ in 0..10 {
+        game.tick();
+    }
+    power(&mut game, [-1, Y, 0], false);
+    game.tick();
+    let mut moving = *game.chunks.moving([0, Y, 0]).expect("drawing in");
+    for (progress, short) in [(0.0, false), (0.5, true)] {
+        moving.progress = progress;
+        let head = super::pushing(&moving);
+        assert_eq!(head.get(properties::SHORT), Some(short), "{progress}");
+    }
 }

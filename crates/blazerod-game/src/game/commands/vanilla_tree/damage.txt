@@ -1,0 +1,11 @@
+help damage <target> <amount> [<damageType>]
+2 damage restricted
+2 damage <target> Entity(EntityFlags { single: true, players_only: false })
+2 damage <target> <amount> run Float(Bounds { min: Some(0.0), max: None })
+2 damage <target> <amount> <damageType> run Resource(Identifier("minecraft:damage_type"))
+2 damage <target> <amount> <damageType> at
+2 damage <target> <amount> <damageType> at <location> run Vec3(true)
+2 damage <target> <amount> <damageType> by
+2 damage <target> <amount> <damageType> by <entity> run Entity(EntityFlags { single: true, players_only: false })
+2 damage <target> <amount> <damageType> by <entity> from
+2 damage <target> <amount> <damageType> by <entity> from <cause> run Entity(EntityFlags { single: true, players_only: false })
