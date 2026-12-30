@@ -176,6 +176,8 @@ pub fn everything(chunks: &mut [ProtoChunk; 9], ticks: bool) -> u64 {
         let marks = chunks[i].post_processing.clone();
         let entities = chunks[i].block_entities.clone();
         let bees = chunks[i].bees.clone();
+        let loot = chunks[i].loot.clone();
+        let spawners = chunks[i].spawners.clone();
         let asked = chunks[i].block_ticks.clone();
         let flowing = chunks[i].fluid_ticks.clone();
         let region = Region::new(chunks);
@@ -217,6 +219,20 @@ pub fn everything(chunks: &mut [ProtoChunk; 9], ticks: bool) -> u64 {
         for value in entities.into_iter().flatten() {
             digest.add(i64::from(value) as u64);
         }
+        // Nothing is added where there is none.
+        for ([x, y, z], loot) in loot {
+            for value in [x.into(), y.into(), z.into(), loot.seed] {
+                digest.add(value as u64);
+            }
+        }
+        for ([x, y, z], entity) in spawners {
+            for value in [x, y, z].map(i64::from) {
+                digest.add(value as u64);
+            }
+            for byte in entity.bytes() {
+                digest.add(byte.into());
+            }
+        }
         for nest in bees.into_values() {
             digest.add(nest.len() as u64);
             for ticks in nest {
@@ -237,12 +253,17 @@ struct Made {
     open: bool,
     /// Stone under flat grass with few other blocks, so that hollows hold a fluid.
     solid: bool,
+    /// Stone with low narrow caves every eight blocks, for rooms to open onto.
+    caves: bool,
 }
 
 impl Made {
     fn ground(&self, x: i32, z: i32) -> i32 {
         if self.open {
             return self.min_y + 2;
+        }
+        if self.caves {
+            return self.min_y + 72;
         }
         self.min_y + 70 + (hash(x >> 2, -1000, z >> 2) % 5) as i32
     }
@@ -264,6 +285,17 @@ impl Made {
                 _ if y < ground => dirt,
                 _ => air,
             };
+        }
+        if self.caves {
+            if h.is_multiple_of(self.rarity) {
+                return pick(&self.palette, h >> 8);
+            }
+            let cave = match y.rem_euclid(8) {
+                0 | 1 => hash(x >> 1, -6000, z >> 1) % 6 == 0,
+                6 => hash(x, -7000, z) % 3 == 0,
+                _ => false,
+            };
+            return if cave { air } else { stone };
         }
         if self.solid {
             if h.is_multiple_of(self.rarity) {
@@ -338,6 +370,7 @@ pub fn places_as_vanilla(name: &str) {
             rarity,
             open: world.get("open").is_some(),
             solid: world.get("solid").is_some(),
+            caves: world.get("caves").is_some(),
         };
         let height = number(&world["height"]);
         let names = biomes(&entries());
