@@ -1,0 +1,3 @@
+help kill [<targets>]
+2 kill run restricted
+2 kill <targets> run Entity(EntityFlags { single: false, players_only: false })

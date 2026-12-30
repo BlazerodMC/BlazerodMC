@@ -27,6 +27,7 @@ mod predicate;
 mod roots;
 mod select;
 mod shape;
+mod speleothem;
 mod spring;
 mod state;
 mod survival;
@@ -157,6 +158,8 @@ pub enum Kind {
     MonsterRoom(&'static [u16]),
     Geode(Box<geode::Geode>),
     Coral(coral::Coral),
+    Speleothem(Box<speleothem::Single>),
+    SpeleothemCluster(Box<speleothem::Cluster>),
     UnderwaterMagma(magma::Magma),
     Multiface(Box<multiface::Multiface>),
     Selector(select::Selector),
@@ -191,6 +194,8 @@ impl Kind {
             Self::MonsterRoom(kept) => dungeon::place(region, random, origin, kept),
             Self::Geode(geode) => geode.place(region, random, origin),
             Self::Coral(coral) => coral.place(region, random, origin),
+            Self::Speleothem(column) => column.place(region, random, origin),
+            Self::SpeleothemCluster(cluster) => cluster.place(region, random, origin),
             Self::UnderwaterMagma(magma) => magma.place(region, random, origin),
             Self::Multiface(growth) => growth.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
@@ -225,6 +230,9 @@ impl Kind {
             Self::MonsterRoom(_) => dungeon::COST,
             Self::Geode(geode) => geode.cost(),
             Self::Coral(coral) => coral.cost(),
+            // Its patch and its column of two.
+            Self::Speleothem(_) => 16,
+            Self::SpeleothemCluster(cluster) => cluster.cost(),
             Self::UnderwaterMagma(magma) => magma.cost(),
             Self::Multiface(_) => multiface::COST,
             Self::Selector(selector) => selector.cost(),
@@ -302,6 +310,12 @@ impl Kind {
             "minecraft:multiface_growth" => {
                 Self::Multiface(Box::new(multiface::Multiface::from_json(json)?))
             }
+            "minecraft:speleothem" => {
+                Self::Speleothem(Box::new(speleothem::Single::from_json(json)?))
+            }
+            "minecraft:speleothem_cluster" => {
+                Self::SpeleothemCluster(Box::new(speleothem::Cluster::from_json(json)?))
+            }
             "minecraft:lake" => Self::Lake(Box::new(lake::Lake::from_json(json, loader)?)),
             "minecraft:spring_feature" => {
                 Self::Spring(Box::new(spring::Spring::from_json(json, loader)?))
@@ -317,6 +331,15 @@ impl Kind {
             name => Self::Unwritten(name),
         })
     }
+}
+
+/// The horizontal directions of `survival::STEPS`, in the order of
+/// `Direction.Plane.HORIZONTAL`: north, east, south, west.
+const HORIZONTAL: [usize; 4] = [2, 5, 3, 4];
+
+/// The position next to `pos` towards the direction of this index in `survival::STEPS`.
+fn step(pos: [i32; 3], direction: usize) -> [i32; 3] {
+    offset_by(pos, survival::STEPS[direction].1)
 }
 
 /// `Util.shuffle`.

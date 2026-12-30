@@ -1,0 +1,230 @@
+//! What a creature decides to do: `GoalSelector` and the goals of a species. A goal holds its
+//! controls until it stops or one of a lower priority number takes them.
+
+use std::f64::consts::TAU;
+
+use blazerod_worldgen::random::{LegacyRandom, RandomSource};
+
+use super::Mob;
+use crate::collision::BlockView;
+use crate::experience_orb::Follower;
+use crate::raycast::clip_colliders;
+
+/// `Goal.Flag`.
+const MOVE: u8 = 1;
+const LOOK: u8 = 2;
+const JUMP: u8 = 4;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Goal {
+    /// `FloatGoal`.
+    Float,
+    /// `LookAtPlayerGoal`, with its distance.
+    LookAtPlayer(f64),
+    /// `RandomLookAroundGoal`.
+    LookAround,
+}
+
+impl Goal {
+    fn controls(self) -> u8 {
+        match self {
+            Self::Float => JUMP,
+            Self::LookAtPlayer(_) => LOOK,
+            Self::LookAround => MOVE | LOOK,
+        }
+    }
+
+    /// `requiresUpdateEveryTick`.
+    fn every_tick(self) -> bool {
+        !matches!(self, Self::LookAtPlayer(_))
+    }
+}
+
+/// The state of the goals of one creature.
+#[derive(Debug, Clone)]
+pub(crate) struct Ai {
+    pub(crate) random: LegacyRandom,
+    /// A bit for each goal of the species which runs.
+    running: u8,
+    /// The player looked at.
+    look_at: Option<i32>,
+    /// The ticks left of the goal which looks.
+    look_time: i32,
+    /// Where `LookAround` looks, from the creature.
+    toward: [f64; 2],
+}
+
+impl Ai {
+    pub(crate) fn new(seed: i64) -> Self {
+        Self {
+            random: LegacyRandom::new(seed),
+            running: 0,
+            look_at: None,
+            look_time: 0,
+            toward: [0.0; 2],
+        }
+    }
+}
+
+/// What the goals see of the world.
+pub(crate) struct Seen<'a, V: BlockView> {
+    pub(crate) world: &'a V,
+    pub(crate) players: &'a [Follower],
+    /// How high water and lava stand above the feet.
+    pub(crate) fluids: (f64, f64),
+}
+
+fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
+    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum()
+}
+
+impl Mob {
+    fn runs(&self, at: usize) -> bool {
+        self.ai.running & (1 << at) != 0
+    }
+
+    /// `serverAiStep`: every other tick all the goals are asked, else those running which need
+    /// every tick go on.
+    pub(super) fn tick_goals<V: BlockView>(&mut self, seen: &Seen<V>) {
+        let goals = self.species.goals;
+        let odd = !(i64::from(self.ticks) + i64::from(self.id))
+            .unsigned_abs()
+            .is_multiple_of(2);
+        let only_running = odd && self.ticks > 1;
+        if !only_running {
+            for (at, &(_, goal)) in goals.iter().enumerate() {
+                if self.runs(at) && !self.goes_on(goal, seen) {
+                    self.stop(at);
+                }
+            }
+            for (at, &(priority, goal)) in goals.iter().enumerate() {
+                let holds = |mob: &Self, other: usize| {
+                    mob.runs(other) && goals[other].1.controls() & goal.controls() != 0
+                };
+                // Every control wanted must be free, or held by one of a higher number.
+                let held =
+                    (0..goals.len()).any(|other| holds(self, other) && priority >= goals[other].0);
+                if self.runs(at) || held || !self.may_start(goal, seen) {
+                    continue;
+                }
+                for other in 0..goals.len() {
+                    if holds(self, other) {
+                        self.stop(other);
+                    }
+                }
+                self.ai.running |= 1 << at;
+                self.start(goal);
+            }
+        }
+        for (at, &(_, goal)) in goals.iter().enumerate() {
+            if self.runs(at) && (!only_running || goal.every_tick()) {
+                self.act(goal, seen);
+            }
+        }
+    }
+
+    /// `isFluidDeepEnoughToSwim` in water, or in lava.
+    fn swims(&self, (water, lava): (f64, f64)) -> bool {
+        water > self.shallow() || lava > 0.0
+    }
+
+    fn may_start<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>) -> bool {
+        match goal {
+            Goal::Float => self.swims(seen.fluids),
+            Goal::LookAtPlayer(distance) => {
+                if self.ai.random.next_float() >= 0.02 {
+                    return false;
+                }
+                self.ai.look_at = self.nearest(distance, seen);
+                self.ai.look_at.is_some()
+            }
+            Goal::LookAround => self.ai.random.next_float() < 0.02,
+        }
+    }
+
+    /// `getNearestPlayer`: within `distance` of the feet and seen from the eyes, the one closest
+    /// to the eyes.
+    fn nearest<V: BlockView>(&self, distance: f64, seen: &Seen<V>) -> Option<i32> {
+        let [x, y, z] = self.position;
+        let eyes = [x, y + self.eye_height(), z];
+        let visible = |player: &Follower| {
+            let [x, y, z] = player.position;
+            let theirs = [x, y + player.eye_height, z];
+            clip_colliders(seen.world, eyes, theirs).is_none()
+        };
+        seen.players
+            .iter()
+            .filter(|player| player.alive)
+            .filter(|player| squared(self.position, player.position) <= distance * distance)
+            .filter(|player| visible(player))
+            .map(|player| (squared(eyes, player.position), player))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, player)| player.id)
+    }
+
+    fn looked_at<V: BlockView>(&self, seen: &Seen<V>) -> Option<Follower> {
+        let id = self.ai.look_at?;
+        seen.players
+            .iter()
+            .copied()
+            .find(|player| player.id == id && player.alive)
+    }
+
+    fn goes_on<V: BlockView>(&self, goal: Goal, seen: &Seen<V>) -> bool {
+        match goal {
+            Goal::Float => self.swims(seen.fluids),
+            Goal::LookAtPlayer(distance) => self.looked_at(seen).is_some_and(|player| {
+                squared(self.position, player.position) <= distance * distance
+                    && self.ai.look_time > 0
+            }),
+            Goal::LookAround => self.ai.look_time >= 0,
+        }
+    }
+
+    fn start(&mut self, goal: Goal) {
+        let random = &mut self.ai.random;
+        match goal {
+            Goal::Float => {}
+            // Counted every other tick (`adjustedTickDelay`).
+            Goal::LookAtPlayer(_) => {
+                self.ai.look_time = (40 + random.next_int_bounded(40) + 1) / 2;
+            }
+            Goal::LookAround => {
+                let turn = TAU * random.next_double();
+                self.ai.toward = [turn.cos(), turn.sin()];
+                self.ai.look_time = 20 + random.next_int_bounded(20);
+            }
+        }
+    }
+
+    fn stop(&mut self, at: usize) {
+        self.ai.running &= !(1 << at);
+    }
+
+    fn act<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>) {
+        match goal {
+            Goal::Float => {
+                if self.ai.random.next_float() < 0.8 {
+                    self.control.jump = true;
+                }
+            }
+            Goal::LookAtPlayer(_) => {
+                if let Some(player) = self.looked_at(seen) {
+                    let [x, y, z] = player.position;
+                    self.control.look_at([x, y + player.eye_height, z]);
+                    self.ai.look_time -= 1;
+                }
+            }
+            Goal::LookAround => {
+                self.ai.look_time -= 1;
+                let [x, y, z] = self.position;
+                let [dx, dz] = self.ai.toward;
+                let at = [x + dx, y + self.eye_height(), z + dz];
+                self.control.look_at(at);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

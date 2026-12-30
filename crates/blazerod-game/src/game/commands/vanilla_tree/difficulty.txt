@@ -1,0 +1,6 @@
+help difficulty [peaceful|easy|normal|hard]
+2 difficulty run restricted
+2 difficulty peaceful run
+2 difficulty easy run
+2 difficulty normal run
+2 difficulty hard run

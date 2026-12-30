@@ -1,0 +1,8 @@
+help weather (clear|rain|thunder)
+2 weather restricted
+2 weather clear run
+2 weather clear <duration> run Time(Bounds { min: Some(1), max: None })
+2 weather rain run
+2 weather rain <duration> run Time(Bounds { min: Some(1), max: None })
+2 weather thunder run
+2 weather thunder <duration> run Time(Bounds { min: Some(1), max: None })
