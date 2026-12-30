@@ -364,7 +364,9 @@ pub struct LoadedChunks {
     /// The moving pistons ([`pistons`]).
     movers: pistons::Movers,
     /// The events the pistons ask for: where, the block, the event and its direction.
-    pub(crate) piston_events: Vec<([i32; 3], Block, u8, u8)>,
+    pub(crate) asked_events: Vec<([i32; 3], Block, u8, u8)>,
+    /// The bells which have been rung, to be heard.
+    pub(crate) rings: Vec<[i32; 3]>,
     /// The game time, set by the tick.
     pub(crate) time: i64,
     /// Whether the scheduled ticks, random ticks or block events of a tick are running

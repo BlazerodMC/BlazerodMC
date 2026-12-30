@@ -54,7 +54,7 @@ impl Circuit {
         }
         // `runBlockEvents`: in order, an equal event once, then the block entities.
         let mut queue = Vec::new();
-        for asked in std::mem::take(&mut self.chunks.piston_events) {
+        for asked in std::mem::take(&mut self.chunks.asked_events) {
             if !queue.contains(&asked) {
                 queue.push(asked);
             }
@@ -64,7 +64,7 @@ impl Circuit {
                 self.chunks.piston_event(pos, action, parameter);
             }
             queue.remove(0);
-            for asked in std::mem::take(&mut self.chunks.piston_events) {
+            for asked in std::mem::take(&mut self.chunks.asked_events) {
                 if !queue.contains(&asked) {
                     queue.push(asked);
                 }

@@ -193,6 +193,10 @@ fn a_frightened_cow_still_looks_at_players() {
         position: [3.5, 0.0, 0.5],
         eye_height: 1.62,
         alive: true,
+        height: 1.8,
+        width: 0.6_f32.into(),
+        attackable: true,
+        visibility: 1.0,
         hands: [blazerod_data::Item::AIR; 2],
         crouching: false,
     }];

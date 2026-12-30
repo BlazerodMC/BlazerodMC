@@ -23,10 +23,14 @@ const SUN_FIRE: i32 = 160;
 /// `DimensionType.MOON_BRIGHTNESS_PER_PHASE`.
 const MOON: [f32; 8] = [1.0, 0.75, 0.5, 0.25, 0.0, 0.25, 0.5, 0.75];
 
-/// `DifficultyInstance.getSpecialMultiplier`, from the difficulty (1 to 3, 0 when peaceful),
-/// the time of the day clock, how long the chunk has been lived in, and the moon. Easy halves the
-/// local part, which changes nothing here: its multiplier is 0 whatever it is.
-fn special(difficulty: u8, time: i64, lived: i64, moon: f32) -> f32 {
+/// `DifficultyInstance.getSpecialMultiplier`.
+fn multiplier(effective: f32) -> f32 {
+    ((effective - 2.0) / 2.0).clamp(0.0, 1.0)
+}
+
+/// `getEffectiveDifficulty`, from the difficulty (1 to 3, 0 when peaceful), the time of the day
+/// clock, how long the chunk has been lived in, and the moon.
+fn effective(difficulty: u8, time: i64, lived: i64, moon: f32) -> f32 {
     if difficulty == 0 {
         return 0.0;
     }
@@ -35,8 +39,10 @@ fn special(difficulty: u8, time: i64, lived: i64, moon: f32) -> f32 {
     let local = if difficulty == 3 { 1.0 } else { 0.75 };
     let mut local = part(lived as f32, 3_600_000.0) * local;
     local += (moon * 0.25).clamp(0.0, global);
-    let effective = f32::from(difficulty) * (0.75 + global + local);
-    ((effective - 2.0) / 2.0).clamp(0.0, 1.0)
+    if difficulty == 1 {
+        local *= 0.5;
+    }
+    f32::from(difficulty) * (0.75 + global + local)
 }
 
 /// `getLightLevelDependentMagicValue` of a brightness, in the Overworld.
@@ -49,12 +55,16 @@ impl Game {
     /// The multiplier of the difficulty at `position`. How long a chunk has been lived in is not
     /// counted yet: as one just made.
     pub(in crate::game) fn special_difficulty(&self, position: [f64; 3]) -> f32 {
+        multiplier(self.effective_difficulty(position))
+    }
+
+    pub(super) fn effective_difficulty(&self, position: [f64; 3]) -> f32 {
         let time = self.day_time();
         let phase = time.div_euclid(24_000).rem_euclid(8);
         let moon = usize::try_from(phase).map_or(0.0, |phase| MOON[phase]);
         let loaded = self.biome_at(position.map(|c| c.floor() as i32)).is_some();
         let moon = if loaded { moon } else { 0.0 };
-        special(self.rules.difficulty as u8, time, 0, moon)
+        effective(self.rules.difficulty as u8, time, 0, moon)
     }
 
     /// Before the creatures tick: who speaks, who burns in the sun, and whom the light tires.

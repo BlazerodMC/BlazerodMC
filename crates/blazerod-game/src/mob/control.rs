@@ -47,6 +47,11 @@ impl Control {
     }
 
     /// [`Self::look_at`], turning the head by `speed` degrees a tick at most.
+    #[cfg(test)]
+    pub(super) fn looks_at(&self) -> ([f64; 3], Option<f32>) {
+        (self.wanted, self.speed)
+    }
+
     pub(crate) fn look_at_by(&mut self, at: [f64; 3], speed: f32) {
         self.look_at(at);
         self.speed = Some(speed);

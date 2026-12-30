@@ -1,0 +1,118 @@
+"""Counts docs/parity/, and writes what follows from it.
+
+    python -I .claude/status.py
+
+- the numbers of docs/PARITY.md;
+- docs/images/status-light.svg and status-dark.svg, the bars of the README.
+
+A behaviour counts as done only with status `done`; `wip` is drawn pale and is in no percentage.
+Run from the root of a checkout, on `main`.
+"""
+import pathlib
+import re
+
+# Eight types at most: more colours are not told apart. The order of the colours is part of it.
+TYPES = [
+    ("Connection and settings", ["net", "config"], "#257de0", "#338ced"),
+    ("World, light and saving", ["world", "light", "fluid", "storage"], "#f47230", "#e76624"),
+    ("World generation", ["worldgen"], "#00b894", "#00a888"),
+    ("Blocks and redstone", ["block", "redstone"], "#f2a600", "#d28e05"),
+    ("Items and inventories", ["item", "inventory"], "#ee7fac", "#e24d8b"),
+    ("Player", ["player"], "#008a17", "#0aac23"),
+    ("Creatures", ["entity", "ai", "spawn"], "#6a4ce2", "#9887ef"),
+    ("Commands and data packs", ["admin", "data"], "#ec4647", "#eb6263"),
+]
+LOOKS = {
+    "light": {"ink": "#1f2328", "soft": "#59636e", "track": "#e6eaef"},
+    "dark": {"ink": "#f0f6fc", "soft": "#9198a1", "track": "#262c36"},
+}
+WIDTH, LEFT, BAR, ROW = 860, 218, 520, 30
+FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
+
+
+def count(domain):
+    """The lines of a domain: all, done, in progress."""
+    text = pathlib.Path(f"docs/parity/{domain}.md").read_text(encoding="utf-8")
+    lines = [line for line in text.splitlines() if re.match(r"\| [A-Z]+-\d+ \|", line)]
+    return len(lines), sum("| done |" in x for x in lines), sum("| wip |" in x for x in lines)
+
+
+def total(domains):
+    return [sum(part) for part in zip(*(count(domain) for domain in domains))]
+
+
+def percent(done, all_):
+    """Rounded down: 100% is only said of what is finished."""
+    return f"{done * 100 // all_}%"
+
+
+def bar(x, y, height, parts, track, name):
+    """A track with its parts, each a (width, colour, opacity), rounded as a whole."""
+    out = [
+        f'<clipPath id="{name}"><rect x="{x}" y="{y}" width="{BAR}" height="{height}" rx="{height / 2}"/></clipPath>',
+        f'<g clip-path="url(#{name})"><rect x="{x}" y="{y}" width="{BAR}" height="{height}" fill="{track}"/>',
+    ]
+    at = x
+    for width, colour, opacity in parts:
+        out.append(
+            f'<rect x="{at:.2f}" y="{y}" width="{width:.2f}" height="{height}" fill="{colour}" fill-opacity="{opacity}"/>'
+        )
+        at += width
+    return out + ["</g>"]
+
+
+def draw(mode):
+    look = LOOKS[mode]
+    rows = [(name, light if mode == "light" else dark, total(d)) for name, d, light, dark in TYPES]
+    all_, done, _ = (sum(row[2][i] for row in rows) for i in range(3))
+    height = 92 + ROW * len(rows) + 26
+    alt = f"{percent(done, all_)} of vanilla's behaviours are done. " + ", ".join(
+        f"{name} {percent(n[1], n[0])}" for name, _, n in rows
+    )
+    text = lambda x, y, s, size, ink, more="": (
+        f'<text x="{x}" y="{y}" font-size="{size}" fill="{look[ink]}" {more}>{s}</text>'
+    )
+    out = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height}" width="{WIDTH}" height="{height}" role="img" aria-label="{alt}" font-family="{FONT}">',
+        f"<title>{alt}</title>",
+        text(0, 36, percent(done, all_), 34, "ink", 'font-weight="600"'),
+        text(0, 58, "of vanilla, all types", 13, "soft"),
+        text(LEFT + BAR, 58, f"{done:,} of {all_:,} behaviours", 13, "soft", 'text-anchor="end"'),
+    ]
+    # Every type takes the share of the whole which it has done, with a thin gap between two.
+    whole = []
+    for _, colour, n in rows:
+        width = n[1] / all_ * BAR
+        whole += [(max(width - 1.5, 0.5), colour, 1), (1.5, look["track"], 1)]
+    out += bar(LEFT, 20, 22, whole, look["track"], "all")
+    for i, (name, colour, n) in enumerate(rows):
+        y = 92 + ROW * i
+        out.append(text(0, y + 11, name, 14, "ink"))
+        parts = [(n[1] / n[0] * BAR, colour, 1), (n[2] / n[0] * BAR, colour, 0.35)]
+        out += bar(LEFT, y, 14, parts, look["track"], f"t{i}")
+        out.append(text(LEFT + BAR + 14, y + 12, percent(n[1], n[0]), 14, "ink", 'font-weight="600"'))
+        out.append(text(WIDTH, y + 12, f"{n[1]:,} / {n[0]:,}", 12, "soft", 'text-anchor="end"'))
+    out.append(text(LEFT, height - 6, "Full colour: done and tested. Pale: in progress, not counted.", 12, "soft"))
+    pathlib.Path(f"docs/images/status-{mode}.svg").write_text("\n".join(out + ["</svg>", ""]), encoding="utf-8", newline="\n")
+    return done, all_
+
+
+def recount():
+    path = pathlib.Path("docs/PARITY.md")
+    text = path.read_bytes().decode()
+    names = re.findall(r"\| \[[^\]]+\]\(parity/([^)]+)\.md\) \|", text)
+    drawn = [domain for _, domains, _, _ in TYPES for domain in domains]
+    assert sorted(names) == sorted(drawn), "a domain is in the list or in the bars, not in both"
+    for domain in names:
+        n = count(domain)
+        text = re.sub(rf"(\(parity/{domain}\.md\) \|) \d+ \| \d+ \|", rf"\1 {n[0]} | {n[1]} |", text)
+    n = total(names)
+    text = re.sub(r"(\| \*\*Total\*\* \|) \*\*\d+\*\* \| \*\*\d+\*\* \|", rf"\1 **{n[0]}** | **{n[1]}** |", text)
+    path.write_bytes(text.encode())
+
+
+if __name__ == "__main__":
+    recount()
+    draw("light")
+    done, all_ = draw("dark")
+    print(f"{done} of {all_}: {percent(done, all_)}")

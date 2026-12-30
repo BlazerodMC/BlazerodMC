@@ -4,8 +4,8 @@
 use blazerod_data::{Block, BlockState, properties};
 use blazerod_worldgen::random::RandomSource;
 
-use super::context::{FULL, World, has_tag};
-use super::family::with;
+use super::context::{Context, FULL, World, has_tag};
+use super::family::{full_water, with};
 use super::random::Write;
 use super::{Direction, Refusal};
 use crate::collision::BlockView;
@@ -56,6 +56,33 @@ pub(super) fn strand(block: Block) -> Option<Strand> {
 /// The side from which a block of a strand is held, seen from it.
 pub(super) fn holder(block: Block) -> Option<Direction> {
     strand(block).map(|strand| strand.growth.opposite())
+}
+
+/// `getStateForPlacement`: a body before more of the strand, else a head, whose age is drawn by
+/// the caller ([`placed_age`]). Kelp only goes into full water.
+pub(super) fn placement<V: BlockView>(
+    context: &Context<V>,
+    block: Block,
+) -> Result<BlockState, Refusal> {
+    let strand = strand(block).ok_or(Refusal::Unsupported)?;
+    if strand.head == Block::KELP && !full_water(context.state(context.pos)?) {
+        return Err(Refusal::Denied);
+    }
+    let next = context.state(strand.growth.from(context.pos))?.block();
+    Ok(if next == strand.head || next == strand.body {
+        strand.body.default_state()
+    } else {
+        strand.head.default_state()
+    })
+}
+
+/// `getStateForPlacement(RandomSource)` for a head laid by hand.
+pub(crate) fn placed_age(state: BlockState, random: &mut dyn RandomSource) -> BlockState {
+    if strand(state.block()).is_none_or(|strand| state.block() != strand.head) {
+        return state;
+    }
+    let age = random.next_int_bounded(i32::from(MAX_AGE)) as u8;
+    state.set(properties::AGE, age).unwrap_or(state)
 }
 
 /// `GrowingPlantBlock.canSurvive`.
