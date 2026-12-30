@@ -1,7 +1,11 @@
 //! `MineshaftPieces`: where the room, the corridors, the crossings and the stairs of a
-//! mineshaft are. Their blocks are not written yet.
+//! mineshaft are, and, in `place`, their blocks.
 
-use super::{BoundingBox, Facing};
+mod place;
+
+pub(super) use place::{kept, place};
+
+use super::{BoundingBox, Facing, Piece, PieceKind};
 use crate::random::{LegacyRandom, Random, RandomSource, WorldgenRandom};
 
 /// How many pieces from the room a branch goes (`MineshaftPieces.MAX_DEPTH`).
@@ -19,6 +23,8 @@ pub enum Shaft {
     Corridor {
         rails: bool,
         spiders: bool,
+        /// The spawner of a spider corridor has been placed (`hps`).
+        spawner: bool,
         /// Lengths of five blocks.
         sections: i32,
     },
@@ -27,16 +33,6 @@ pub enum Shaft {
         two_floored: bool,
     },
     Stairs,
-}
-
-/// One piece of a mineshaft.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ShaftPiece {
-    pub shaft: Shaft,
-    pub bounds: BoundingBox,
-    /// The `O` of the file: corridors and stairs have one.
-    pub facing: Option<Facing>,
-    pub gen_depth: i32,
 }
 
 /// The pieces of the mineshaft which starts in `chunk`, the room first, at their height
@@ -49,7 +45,8 @@ pub fn mineshaft(
     sea_level: i32,
     min_y: i32,
     surface: Option<&dyn Fn(i32, i32) -> i32>,
-) -> Vec<ShaftPiece> {
+) -> Vec<Piece> {
+    let mesa = surface.is_some();
     let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
     random.set_large_feature_seed(seed, chunk[0], chunk[1]);
     // `findGenerationPoint` draws one number and does nothing with it.
@@ -64,16 +61,11 @@ pub fn mineshaft(
         min: [x, 50, z],
         max,
     };
+    let entrances = Vec::new();
     let mut builder = Builder {
         random,
-        pieces: vec![ShaftPiece {
-            shaft: Shaft::Room {
-                entrances: Vec::new(),
-            },
-            bounds: room,
-            facing: None,
-            gen_depth: 0,
-        }],
+        mesa,
+        pieces: vec![piece(mesa, Shaft::Room { entrances }, room, None, 0)],
     };
     builder.leave_room(room);
     let mut pieces = builder.pieces;
@@ -105,11 +97,31 @@ pub fn mineshaft(
     };
     for piece in &mut pieces {
         raise(&mut piece.bounds, rise);
-        if let Shaft::Room { entrances } = &mut piece.shaft {
+        if let PieceKind::Mineshaft {
+            part: Shaft::Room { entrances },
+            ..
+        } = &mut piece.kind
+        {
             entrances.iter_mut().for_each(|bounds| raise(bounds, rise));
         }
     }
     pieces
+}
+
+fn piece(
+    mesa: bool,
+    part: Shaft,
+    bounds: BoundingBox,
+    facing: Option<Facing>,
+    gen_depth: i32,
+) -> Piece {
+    Piece {
+        kind: PieceKind::Mineshaft { mesa, part },
+        bounds,
+        facing,
+        gen_depth,
+        height_position: -1,
+    }
 }
 
 fn raise(bounds: &mut BoundingBox, by: i32) {
@@ -128,7 +140,8 @@ fn around(at: [i32; 3], low: [i32; 3], high: [i32; 3]) -> BoundingBox {
 /// The pieces made so far, each branch made to its end before the next one.
 struct Builder {
     random: WorldgenRandom,
-    pieces: Vec<ShaftPiece>,
+    mesa: bool,
+    pieces: Vec<Piece>,
 }
 
 impl Builder {
@@ -146,10 +159,11 @@ impl Builder {
         {
             return None;
         }
-        let piece = self.choose(foot, towards, depth + 1)?;
-        let (shaft, bounds, gen_depth) = (piece.shaft.clone(), piece.bounds, piece.gen_depth);
-        self.pieces.push(piece);
-        match shaft {
+        let gen_depth = depth + 1;
+        let (part, bounds, facing) = self.choose(foot, towards)?;
+        let made = piece(self.mesa, part.clone(), bounds, facing, gen_depth);
+        self.pieces.push(made);
+        match part {
             Shaft::Corridor { .. } => self.leave_corridor(bounds, towards, gen_depth),
             Shaft::Crossing { from, two_floored } => {
                 self.leave_crossing(bounds, from, two_floored, gen_depth);
@@ -170,7 +184,11 @@ impl Builder {
     }
 
     /// `createRandomShaftPiece`.
-    fn choose(&mut self, foot: [i32; 3], towards: Facing, gen_depth: i32) -> Option<ShaftPiece> {
+    fn choose(
+        &mut self,
+        foot: [i32; 3],
+        towards: Facing,
+    ) -> Option<(Shaft, BoundingBox, Option<Facing>)> {
         let kind = self.random.next_int_bounded(100);
         let (shaft, bounds, facing) = if kind >= 80 {
             let top = if self.random.next_int_bounded(4) == 0 {
@@ -222,16 +240,12 @@ impl Builder {
             let corridor = Shaft::Corridor {
                 rails,
                 spiders,
+                spawner: false,
                 sections,
             };
             (corridor, bounds, Some(towards))
         };
-        Some(ShaftPiece {
-            shaft,
-            bounds,
-            facing,
-            gen_depth,
-        })
+        Some((shaft, bounds, facing))
     }
 
     /// A branch at the far end of a corridor, then some along its sides.
@@ -344,7 +358,11 @@ impl Builder {
                 at += 4;
             }
         }
-        self.pieces[0].shaft = Shaft::Room { entrances };
+        let part = Shaft::Room { entrances };
+        self.pieces[0].kind = PieceKind::Mineshaft {
+            mesa: self.mesa,
+            part,
+        };
     }
 }
 

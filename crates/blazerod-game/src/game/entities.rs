@@ -327,6 +327,15 @@ impl Game {
         }
     }
 
+    /// The body of the entity `id` was set elsewhere: it is then in the section there.
+    pub(super) fn entity_moved(&mut self, id: i32) {
+        let (chunks, tickets) = (&self.chunks, &self.tickets);
+        let store = &mut self.entities.store;
+        if let Some(at) = store.index(id) {
+            store.reindex(at, &|chunk| ticks(chunks, tickets, chunk));
+        }
+    }
+
     /// Takes `ids` out of the world, telling in that order those who saw them.
     pub(super) fn remove_entities(&mut self, ids: &[i32]) {
         let players = &mut self.players;

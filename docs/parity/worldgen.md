@@ -54,8 +54,8 @@
 | GEN-0050 | `blue_ice` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0051 | `bonus_chest` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0052 | `chorus_plant` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
-| GEN-0053 | `coral_claw` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
-| GEN-0054 | `coral_tree` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0053 | `coral_claw` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
+| GEN-0054 | `coral_tree` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
 | GEN-0055 | `crevasse` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0056 | `delta_feature` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0057 | `disk` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `disks_match_vanilla` |
@@ -113,7 +113,7 @@
 | GEN-0109 | `igloo` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0110 | `jigsaw` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0111 | `jungle_temple` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
-| GEN-0112 | `mineshaft` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | | `mineshafts_are_laid_out_as_vanilla_lays_them_out`: the pieces; their blocks are not written |
+| GEN-0112 | `mineshaft` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | | `mineshafts_are_laid_out_as_vanilla_lays_them_out`, `mineshafts_are_written_as_vanilla_writes_them`, `the_pieces_are_saved_as_vanilla_saves_them`: the pieces and their blocks; the server does not start them yet |
 | GEN-0113 | `nether_fossil` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0114 | `ocean_monument` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0115 | `ocean_ruin` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
