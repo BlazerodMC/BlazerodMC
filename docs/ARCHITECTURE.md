@@ -357,7 +357,7 @@ table gives no slots until its loot is drawn. The chunk packet lists the contain
 without data: vanilla sends no `block_entity_data` for them (`BlockEntity.getUpdatePacket`).
 Every other block entity is made with its block (`block_entity.rs`, `create_block_entity`), saved
 and listed too, as in vanilla, with what `getUpdateTag` sends of its kind; a test goes over the
-blocks of each kind of vanilla. Signs wait for their editor (#866) and a moving piston is held by
+blocks of each kind of vanilla. Signs get theirs there too, and a moving piston is held by
 the pistons; a trial spawner is sent without its data. Placing a stack which
 carries components weighs like a crafted result against `BUILD_BUDGET`.
 
