@@ -1461,3 +1461,34 @@ fn a_player_who_powers_a_door_hears_it_open() {
     let heard = told(&mut game, id);
     assert_eq!(heard.iter().filter(|&&what| what == "sound").count(), 1);
 }
+
+#[test]
+fn a_repeater_placed_against_its_input_follows_a_tick_later() {
+    let north = [2, Y, -1];
+    let (mut game, id) = builder(
+        GameType::Survival,
+        "minecraft:repeater",
+        &[(UNDER, Block::STONE), (north, Block::REDSTONE_BLOCK)],
+    );
+    let powered = |game: &Game| {
+        let [x, y, z] = CELL;
+        let state = game.chunks.block_state(x, y, z).unwrap();
+        state.get(properties::POWERED)
+    };
+    click(&mut game, id, UNDER, false);
+    assert_eq!(powered(&game), Some(false));
+    game.tick();
+    assert_eq!(powered(&game), Some(true));
+}
+
+#[test]
+fn only_one_who_may_build_turns_the_delay_of_a_repeater() {
+    for (mode, delay) in [(GameType::Survival, 2), (GameType::Adventure, 1)] {
+        let edits = [(UNDER, Block::STONE), (CELL, Block::REPEATER)];
+        let (mut game, id) = world(mode, &edits);
+        click_face(&mut game, id, CELL, Direction::Up);
+        let [x, y, z] = CELL;
+        let state = game.chunks.block_state(x, y, z).unwrap();
+        assert_eq!(state.get(properties::DELAY), Some(delay), "{mode:?}");
+    }
+}
