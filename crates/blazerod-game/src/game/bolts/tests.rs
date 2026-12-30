@@ -1,13 +1,17 @@
 use blazerod_data::{Block, EntityType, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::serverbound::PlayerActionKind;
 use blazerod_world::save::{Difficulty, GameType};
 use blazerod_worldgen::random::LegacyRandom;
 
+use crate::arrow::Arrow;
 use crate::bolt::Bolt;
 use crate::collision::BlockView;
 use crate::entities::Of;
 use crate::game::Game;
+use crate::game::Input;
 use crate::game::breaking::tests::hold;
 use crate::game::movement::tests::{FLOOR, advance, packets, world};
 use crate::inventory::{Slot, Stack};
@@ -99,6 +103,8 @@ fn a_bolt_lights_fires_on_normal_unless_the_rule_forbids() {
 /// A survival player on the ground of a thunderstorm, or of a clear day.
 fn storm(thundering: bool) -> (Game, i32) {
     let (mut game, id) = struck(Difficulty::Easy, 40.0);
+    // No monster of the dark of the storm in the way.
+    game.run_console("gamerule spawn_mobs false", true);
     game.set_weather(0, 100_000, thundering, thundering);
     for _ in 0..200 {
         advance(&mut game, &[]);
@@ -230,4 +236,108 @@ fn the_first_flash_strikes_twice_and_lights_around() {
         .map(|x| fires(&game, [x * 4 - 20, FLOOR as i32, 8]))
         .sum();
     assert!(lit > 10, "{lit}");
+}
+
+/// A trident of Channeling thrown from the hand, then set on an exact flight south `height`
+/// above the feet; whether it called a bolt, and the loudness of the thunder heard.
+fn throw(game: &mut Game, id: i32, height: f64) -> (bool, Option<f32>) {
+    trident(game, id, true);
+    packets(game, id);
+    let used = Input::UseItem {
+        sequence: 1,
+        offhand: false,
+        rotation: [0.0, 0.0],
+    };
+    game.input(id, used).unwrap();
+    for _ in 0..10 {
+        advance(game, &[]);
+    }
+    let release = Input::Action {
+        sequence: 2,
+        action: PlayerActionKind::ReleaseUseItem,
+        position: BlockPos { x: 0, y: 0, z: 0 },
+        face: 0,
+    };
+    game.input(id, release).unwrap();
+    advance(game, &[]);
+    let y = game.players[&id].player.position[1];
+    let number = game.arrows().iter().next().expect("thrown").id;
+    let flying = game.entities.store.get_mut::<Arrow>(number).unwrap();
+    flying.position = [0.5, y + height, 2.5];
+    flying.velocity = [0.0, 0.0, 2.5];
+    let (mut called, mut heard) = (false, None);
+    let thunder = i32::from(SoundEvent::ITEM_TRIDENT_THUNDER.id());
+    for _ in 0..5 {
+        advance(game, &[]);
+        called |= bolts(game) > 0;
+        for packet in packets(game, id) {
+            if let Clientbound::Sound(sound) = packet
+                && sound.sound.registered() == Some(thunder)
+            {
+                heard = Some(sound.volume);
+            }
+        }
+    }
+    (called, heard)
+}
+
+#[test]
+fn a_thrown_trident_of_channeling_calls_a_bolt_on_a_creature_in_a_thunderstorm() {
+    let cases = [
+        (true, false, "", true, Some(5.0)),
+        (true, false, "Silent:1b,", true, None),
+        // Rain alone, then under a roof of earth.
+        (false, false, "", false, None),
+        (true, true, "", false, None),
+    ];
+    for (thundering, roofed, data, bolt, loud) in cases {
+        let (mut game, id) = storm(true);
+        if !thundering {
+            game.set_weather(0, 100_000, true, false);
+            for _ in 0..200 {
+                advance(&mut game, &[]);
+            }
+        }
+        let mut y = game.players[&id].player.position[1];
+        if roofed {
+            y = FLOOR - 3.0;
+            let (low, high) = (y, y + 1.0);
+            game.run_console(&format!("fill 0 {low} 0 0 {high} 6 air"), true);
+            game.players.get_mut(&id).unwrap().player.position[1] = y;
+        }
+        game.run_console(&format!("summon cow 0.5 {y} 4.5 {{{data}NoAI:1b}}"), true);
+        let cow = game.mobs().iter().next().unwrap().id;
+        assert_eq!(
+            throw(&mut game, id, 0.7),
+            (bolt, loud),
+            "{thundering} {roofed} {data}"
+        );
+        let left = game.mobs().get(cow).map(|cow| (cow.health, cow.position));
+        assert!(
+            left.is_none_or(|left| left.0 < 10.0),
+            "{thundering} {roofed} {data} {left:?}"
+        );
+    }
+}
+
+#[test]
+fn a_thrown_trident_of_channeling_calls_a_bolt_on_a_lightning_rod() {
+    for (thundering, block) in [
+        (true, "lightning_rod"),
+        (false, "lightning_rod"),
+        (true, "stone"),
+    ] {
+        let (mut game, id) = storm(true);
+        if !thundering {
+            game.set_weather(0, 100_000, true, false);
+            for _ in 0..200 {
+                advance(&mut game, &[]);
+            }
+        }
+        let y = game.players[&id].player.position[1];
+        game.run_console(&format!("setblock 0 {y} 4 {block}"), true);
+        advance(&mut game, &[]);
+        let (called, _) = throw(&mut game, id, 0.5);
+        assert_eq!(called, thundering && block == "lightning_rod", "{block}");
+    }
 }

@@ -367,7 +367,7 @@
 | ITM-0363 | `binding_curse` enchantment | data/minecraft/enchantment/binding_curse.json | #142 | done | #894 | inventory::menu::tests::a_binding_curse_holds_the_armor_outside_creative |
 | ITM-0364 | `blast_protection` enchantment | data/minecraft/enchantment/blast_protection.json | #142 | todo | | |
 | ITM-0365 | `breach` enchantment | data/minecraft/enchantment/breach.json | #142 | todo | | |
-| ITM-0366 | `channeling` enchantment | data/minecraft/enchantment/channeling.json | #142 | wip | | `game::bolts::tests::channeling_calls_a_bolt_on_who_is_hurt_under_the_sky_in_a_thunderstorm` |
+| ITM-0366 | `channeling` enchantment (a rod it strikes is not powered yet) | data/minecraft/enchantment/channeling.json | #142 | wip | | `game::bolts::tests::channeling_calls_a_bolt_on_who_is_hurt_under_the_sky_in_a_thunderstorm` |
 | ITM-0367 | `density` enchantment | data/minecraft/enchantment/density.json | #142 | todo | | |
 | ITM-0368 | `depth_strider` enchantment | data/minecraft/enchantment/depth_strider.json | #142 | todo | | |
 | ITM-0369 | `efficiency` enchantment | data/minecraft/enchantment/efficiency.json | #142 | done | #894 | game::breaking::tests::the_speed_follows_the_enchantments_the_water_and_the_ground |
@@ -377,7 +377,7 @@
 | ITM-0373 | `flame` enchantment | data/minecraft/enchantment/flame.json | #142 | todo | | |
 | ITM-0374 | `fortune` enchantment | data/minecraft/enchantment/fortune.json | #142 | todo | | |
 | ITM-0375 | `frost_walker` enchantment | data/minecraft/enchantment/frost_walker.json | #142 | todo | | |
-| ITM-0376 | `impaling` enchantment | data/minecraft/enchantment/impaling.json | #142 | todo | | |
+| ITM-0376 | `impaling` enchantment (nothing to harm until a creature of `#sensitive_to_impaling` exists) | data/minecraft/enchantment/impaling.json | #142 | todo | | |
 | ITM-0377 | `infinity` enchantment | data/minecraft/enchantment/infinity.json | #142 | done | | `game::arrows::tests::infinity_keeps_the_arrow` |
 | ITM-0378 | `knockback` enchantment | data/minecraft/enchantment/knockback.json | #142 | todo | | |
 | ITM-0379 | `looting` enchantment | data/minecraft/enchantment/looting.json | #142 | todo | | |

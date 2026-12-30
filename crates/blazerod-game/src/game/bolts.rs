@@ -44,22 +44,26 @@ impl Game {
             let low = f64::from(cell[a]);
             at[a].clamp(low + edge, low + 1.0 - edge)
         });
-        self.channel(trident, cell, at, NEUTRAL_SOURCE);
+        self.channel(trident, cell, at, Some(NEUTRAL_SOURCE));
     }
 
     /// Channeling of a thrown trident which has hurt `target`.
     pub(super) fn channel_into_body(&mut self, trident: &Stack, target: i32) {
         let (at, source) = match self.players.get(&target) {
-            Some(playing) => (playing.player.position, PLAYERS_SOURCE),
+            Some(playing) => (playing.player.position, Some(PLAYERS_SOURCE)),
             None => match self.mobs().get(target) {
-                Some(mob) => (mob.position, mob.species.category.sound_source()),
+                // `PlaySoundEffect` sounds nothing for who is silent.
+                Some(mob) => {
+                    let source = mob.species.category.sound_source();
+                    (mob.position, (!mob.silent()).then_some(source))
+                }
                 None => return,
             },
         };
         self.channel(trident, at.map(|c| c.floor() as i32), at, source);
     }
 
-    fn channel(&mut self, trident: &Stack, cell: [i32; 3], at: [f64; 3], source: i32) {
+    fn channel(&mut self, trident: &Stack, cell: [i32; 3], at: [f64; 3], source: Option<i32>) {
         if !self.is_thundering() || tool::enchantment(Some(trident), "minecraft:channeling") <= 0 {
             return;
         }
@@ -75,8 +79,10 @@ impl Game {
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
         self.add_entity(Bolt::new(self.last_entity_id, uuid, at));
-        let sound = i32::from(SoundEvent::ITEM_TRIDENT_THUNDER.id());
-        self.play_sound(None, at, sound, source, CALLED, 1.0);
+        if let Some(source) = source {
+            let sound = i32::from(SoundEvent::ITEM_TRIDENT_THUNDER.id());
+            self.play_sound(None, at, sound, source, CALLED, 1.0);
+        }
     }
 
     pub(super) fn strike_lightning(&mut self) {
