@@ -21,6 +21,7 @@ use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
 
 pub use choice::{Attempt, Chosen};
 pub use piece::mineshaft::{Shaft, mineshaft};
+pub use piece::shipwreck::Wreck;
 pub use piece::{BoundingBox, Facing, Piece, PieceKind};
 pub use placement::{Exclusion, Placement, RandomSpread, Reduction, Rings, Spread, Spreading};
 pub use start::Start;
@@ -100,7 +101,11 @@ impl StructureType {
     pub fn is_written(self) -> bool {
         matches!(
             self,
-            Self::SwampHut | Self::DesertPyramid | Self::BuriedTreasure | Self::Mineshaft
+            Self::SwampHut
+                | Self::DesertPyramid
+                | Self::BuriedTreasure
+                | Self::Mineshaft
+                | Self::Shipwreck
         )
     }
 
@@ -136,6 +141,8 @@ pub struct Structure {
     pub terrain_adaptation: TerrainAdjustment,
     /// The `mineshaft_type` of a mineshaft: the dark wood one of badlands.
     pub mesa: bool,
+    /// The `is_beached` of a shipwreck.
+    pub beached: bool,
 }
 
 /// A structure of a set, as an index in [`Structures::structures`].
@@ -234,6 +241,7 @@ impl Structure {
         };
         Ok(Self {
             mesa,
+            beached: json["is_beached"].as_bool() == Some(true),
             name: name.to_owned(),
             kind,
             biomes: biome_set(&json["biomes"], biomes)?,

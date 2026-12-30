@@ -20,8 +20,9 @@ use blazerod_worldgen::{
     random::{LegacyRandom, Random, WorldgenRandom, XoroshiroRandom},
     region::{ProtoChunk, Region},
     structure::{
-        BoundingBox, Facing, Piece, PieceKind, Start, StructureType, Structures,
+        BoundingBox, Facing, Piece, PieceKind, Start, StructureType, Structures, Wreck,
         nbt::{add_reference, has_start, read_start, references, write_start},
+        template::Rotation,
     },
     terrain::{Biome, Terrain},
 };
@@ -239,7 +240,12 @@ fn pieces_are_written_as_vanilla_writes_them() {
         assert_eq!(start.pieces[0].kind, unspawned);
         let mut protos = around(chunk);
         let terrain = Terrain::new(&registries, "overworld", seed, -64, 384).unwrap();
-        start.place(&terrain, &mut Region::new(&mut protos), &mut random);
+        start.place(
+            &terrain,
+            &mut Region::new(&mut protos),
+            &mut random,
+            &|_, _, state, _, _| state,
+        );
         assert_piece(&start.pieces[0], &case["box"], &case["facing"]);
 
         let expected: Vec<[i32; 4]> = case["blocks"]
@@ -319,7 +325,12 @@ fn pyramids_are_written_as_vanilla_writes_them() {
             let [x, z] = decorated.map(|c| c * 16);
             let decoration = random.set_decoration_seed(seed, x, z);
             random.set_feature_seed(decoration, 3, 4);
-            start.place(&terrain, &mut Region::new(&mut protos), &mut random);
+            start.place(
+                &terrain,
+                &mut Region::new(&mut protos),
+                &mut random,
+                &|_, _, state, _, _| state,
+            );
             for (i, proto) in protos.into_iter().enumerate() {
                 world.insert(near(decorated, i), proto);
             }
@@ -593,7 +604,12 @@ fn treasures_are_sunk_as_vanilla_sinks_them() {
         let [x, z] = chunk.map(|c| c * 16);
         let decoration = random.set_decoration_seed(seed, x, z);
         random.set_feature_seed(decoration, 0, 3);
-        start.place(&terrain, &mut Region::new(&mut protos), &mut random);
+        start.place(
+            &terrain,
+            &mut Region::new(&mut protos),
+            &mut random,
+            &|_, _, state, _, _| state,
+        );
         assert_piece(&start.pieces[0], &case["box"], &json!(-1));
 
         let mut blocks = Vec::new();
@@ -881,4 +897,95 @@ fn a_column_of_biomes_is_that_of_its_chunk() {
         }
     }
     assert!(found.len() > 10, "{found:?}");
+}
+
+/// Where the wrecks of the overworld start, on the beach or under the sea, as which
+/// template turned how. The last case has a cave biome on the floor of its sea and an
+/// ocean at its surface: it starts none.
+#[test]
+fn shipwrecks_start_where_vanilla_starts_them() {
+    let registries = Registries::from_entries(&read("datapack_entries.json")).unwrap();
+    let biomes = biomes();
+    let source = overworld(&registries, &biomes);
+    let cases = include_str!("data/shipwreck_starts.json");
+    let cases: Vec<Vec<Value>> = serde_json::from_str(cases).unwrap();
+    let mut seeds: BTreeMap<i64, Vec<&Vec<Value>>> = BTreeMap::new();
+    for case in &cases {
+        seeds
+            .entry(case[0].as_i64().unwrap())
+            .or_default()
+            .push(case);
+    }
+    let turns = [
+        ("NONE", Rotation::None),
+        ("CLOCKWISE_90", Rotation::Quarter),
+        ("CLOCKWISE_180", Rotation::Half),
+        ("COUNTERCLOCKWISE_90", Rotation::ThreeQuarters),
+    ];
+    for (seed, cases) in seeds {
+        let terrain = Terrain::new(&registries, "overworld", seed, -64, 384).unwrap();
+        let structures = Structures::load(&registries, &biomes).unwrap();
+        let threads = NonZeroUsize::new(4).unwrap();
+        let state = terrain.structures(structures, &source, [0, 0], threads);
+        for case in cases {
+            let chunk = [int(&case[1]), int(&case[2])];
+            let starts = terrain.structure_starts(&state, &source, chunk);
+            let wreck = starts.iter().find_map(|start| {
+                let kind = &state.structures().structures[start.structure];
+                (kind.kind == StructureType::Shipwreck).then_some((start, kind))
+            });
+            let Some(beached) = case.get(3).and_then(Value::as_i64) else {
+                assert!(wreck.is_none(), "{chunk:?}, seed {seed}");
+                continue;
+            };
+            let (start, structure) = wreck.unwrap_or_else(|| panic!("{chunk:?}, seed {seed}"));
+            assert_eq!(structure.beached, beached == 1, "{chunk:?}");
+            let PieceKind::Shipwreck(wreck) = start.pieces[0].kind else {
+                panic!("not a wreck");
+            };
+            assert_eq!(wreck.template, case[4].as_str().unwrap());
+            let turn = turns
+                .iter()
+                .find(|turn| turn.0 == case[5].as_str().unwrap());
+            assert_eq!(wreck.rotation, turn.unwrap().1);
+            let BoundingBox { min, max } = start.pieces[0].bounds;
+            let got = [min[0], min[2], max[0], max[2]];
+            assert_eq!(got, [6, 7, 8, 9].map(|i| int(&case[i])));
+        }
+    }
+}
+
+/// A wreck a file holds is read only if vanilla could have made it.
+#[test]
+fn a_wreck_vanilla_cannot_have_made_is_not_read() {
+    let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(1)));
+    let piece = Wreck::start([2, -3], false, &mut random).unwrap();
+    let start = Start {
+        structure: 0,
+        chunk: [2, -3],
+        references: 0,
+        pieces: vec![piece],
+    };
+    let mut held = Compound::new();
+    write_start(&mut held, "test:wreck", &start);
+    let read =
+        |held: &Compound| read_start(held, "test:wreck", 0, StructureType::Shipwreck, [2, -3]);
+    assert_eq!(read(&held), Some(start));
+    let text = |held: &Compound| snbt::to_string(&Tag::Compound(held.clone()));
+    let written = text(&held);
+    for (from, to) in [
+        ("TPX:32", "TPX:33"),
+        ("TPZ:-48", "TPZ:-32"),
+        ("TPY:90", "TPY:5000"),
+        ("TPY:90", "TPY:-5000"),
+        ("shipwreck/", "igloo/"),
+        ("Rot:\"", "Rot:\"X"),
+    ] {
+        assert!(written.contains(from), "{from} in {written}");
+        let changed: Vec<u16> = written.replace(from, to).encode_utf16().collect();
+        let (Tag::Compound(changed), _) = snbt::parse_argument(&changed, 0).unwrap() else {
+            panic!("not a compound");
+        };
+        assert_eq!(read(&changed), None, "{to}");
+    }
 }
