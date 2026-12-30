@@ -4,7 +4,7 @@ use blazerod_data::synced::{
     DAMAGE_TYPE, ENCHANTMENT, TAGS, TIMELINE, WORLD_CLOCK, WORLDGEN_BIOME,
 };
 use blazerod_data::{
-    CommandArgumentType, EntityType, MobEffect, Registry, STRUCTURE_TAGS, WORLDGEN,
+    Attribute, CommandArgumentType, EntityType, MobEffect, Registry, STRUCTURE_TAGS, WORLDGEN,
 };
 use blazerod_nbt::write_network;
 use blazerod_nbt::{Compound, Tag, snbt};
@@ -79,6 +79,12 @@ pub enum ArgumentType {
     Component,
     /// `ResourceArgument` of the enchantments.
     Enchantment,
+    /// An attribute of the registry.
+    Attribute,
+    /// `IdentifierArgument`, as written.
+    Identifier,
+    /// The same for a modifier, which the server is asked to complete.
+    Modifier,
     /// A damage type of the registry.
     DamageType,
     /// `ResourceArgument` of the world clocks and of the timelines.
@@ -161,6 +167,7 @@ pub enum Value {
     /// The rank of an enchantment in its registry.
     Enchantment(usize),
     DamageType(usize),
+    Attribute(usize),
     /// The bounds of a range, a missing one being open. At least one is there.
     IntRange(Option<i32>, Option<i32>),
     /// The ranks of a world clock and of a timeline in their registries.
@@ -353,6 +360,10 @@ impl ArgumentType {
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
             Self::Component => Value::Component(Box::new(component(reader)?)),
             Self::Enchantment => Value::Enchantment(resource(reader, &ENCHANTMENT.registry)?),
+            Self::Attribute => Value::Attribute(resource(reader, &Attribute::REGISTRY)?),
+            Self::Identifier | Self::Modifier => {
+                Value::String(item::identifier(reader)?.as_str().to_owned())
+            }
             Self::DamageType => Value::DamageType(resource(reader, &DAMAGE_TYPE.registry)?),
             Self::Timeline => Value::Timeline(resource(reader, &TIMELINE.registry)?),
             Self::Sound | Self::TimeMarker | Self::Sequence => {
@@ -430,7 +441,8 @@ impl ArgumentType {
             Self::Enchantment => Argument::Resource(registry_name(&ENCHANTMENT.registry)),
             Self::DamageType => Argument::Resource(registry_name(&DAMAGE_TYPE.registry)),
             Self::Timeline => Argument::Resource(registry_name(&TIMELINE.registry)),
-            Self::Sound | Self::TimeMarker | Self::Sequence => {
+            Self::Attribute => Argument::Resource(registry_name(&Attribute::REGISTRY)),
+            Self::Sound | Self::TimeMarker | Self::Sequence | Self::Identifier | Self::Modifier => {
                 Argument::Plain(CommandArgumentType::RESOURCE_LOCATION)
             }
             Self::IntRange => Argument::Plain(CommandArgumentType::INT_RANGE),
