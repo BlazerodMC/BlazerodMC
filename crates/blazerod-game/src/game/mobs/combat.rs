@@ -32,6 +32,19 @@ impl Game {
         damage: f32,
         attacker: Option<i32>,
     ) -> bool {
+        self.hurt_mob_by(id, kind, damage, attacker, None)
+    }
+
+    /// [`Self::hurt_mob`] for a hit which came through another entity, as an arrow: `direct` is
+    /// its id and its velocity, along which the creature is thrown.
+    pub(in crate::game) fn hurt_mob_by(
+        &mut self,
+        id: i32,
+        kind: u16,
+        damage: f32,
+        attacker: Option<i32>,
+        direct: Option<(i32, [f64; 3])>,
+    ) -> bool {
         let by = attacker.and_then(|by| {
             let them = self.players.get(&by)?;
             let creative = them.player.abilities.instabuild;
@@ -59,17 +72,23 @@ impl Game {
         let voice = voice.get(usize::from(mob.sound));
         if full {
             // An entity is written as its id plus one, none as 0.
-            let source = by.map_or(0, |by| by.0 + 1);
+            let through = direct.map(|(id, _)| id + 1);
+            // With no attacker left, what came through is the cause too.
+            let cause = by.map(|by| by.0 + 1).or(through).unwrap_or(0);
             let event = DamageEvent {
                 entity_id: VarInt(id),
                 source_type: VarInt(kind.into()),
-                source_cause: VarInt(source),
-                source_direct: VarInt(source),
+                source_cause: VarInt(cause),
+                source_direct: VarInt(through.unwrap_or(cause)),
                 source_position: None,
             };
             self.send_to_viewers(id, &Clientbound::DamageEvent(event));
             if !tagged(kind, "minecraft:no_knockback") {
-                let toward = by.map_or([0.0; 2], |(_, from, _)| [from[0] - at[0], from[2] - at[2]]);
+                let toward = match direct {
+                    // `calculateHorizontalHurtKnockbackDirection` of a projectile.
+                    Some((_, [x, _, z])) => [-x, -z],
+                    None => by.map_or([0.0; 2], |(_, from, _)| [from[0] - at[0], from[2] - at[2]]),
+                };
                 self.throw_mob(id, HURT_KNOCKBACK, toward);
             }
             let found = voice.and_then(|voice| sounds.iter().find(|one| one.0 == *voice));
@@ -83,7 +102,7 @@ impl Game {
             }
         }
         if dead {
-            self.die_mob(id, by.map(|by| by.0));
+            self.die_mob(id, by.map(|by| by.0), direct.is_some());
         }
         true
     }
@@ -97,7 +116,7 @@ impl Game {
     }
 
     /// `LivingEntity.die`: what it drops, the experience for a player, then the fall on its side.
-    fn die_mob(&mut self, id: i32, killer: Option<i32>) {
+    fn die_mob(&mut self, id: i32, killer: Option<i32>, through_projectile: bool) {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return;
         };
@@ -115,6 +134,7 @@ impl Game {
                     item,
                     enchantments: &enchantments,
                 }),
+                through_projectile,
                 this_entity: true,
                 on_fire,
                 ..Context::default()

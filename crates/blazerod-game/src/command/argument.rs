@@ -11,7 +11,7 @@ use blazerod_text::Arg;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::mth;
 
-use super::block::{self, BlockInput};
+use super::block::{self, BlockInput, BlockPredicate};
 use super::item::{self, ItemInput};
 use super::reader::{Reader, SyntaxError};
 use super::selector::{self, Selector};
@@ -47,6 +47,8 @@ pub enum ArgumentType {
     BlockPos,
     /// `BlockStateArgument`.
     BlockState,
+    /// `BlockPredicateArgument`.
+    BlockPredicate,
     /// `ResourceOrTagArgument` of the effects, of which there is no tag.
     Effect,
     /// `TimeArgument`: ticks, from the unit `d`, `s` or `t`, at least the given ones.
@@ -120,6 +122,7 @@ pub enum Value {
     /// The position itself for who runs the command, then the block which holds it.
     BlockPos(Vec3),
     Block(Box<BlockInput>),
+    Filter(Box<BlockPredicate>),
     Effect(MobEffect),
     Vec2(Vec2),
     /// The yaw and the pitch, each with whether it is relative.
@@ -304,7 +307,8 @@ impl ArgumentType {
             }
             Self::Item => Value::Item(Box::new(item::parse(reader)?)),
             Self::BlockPos => Value::BlockPos(block_pos(reader)?),
-            Self::BlockState => Value::Block(Box::new(block::parse(reader)?)),
+            Self::BlockState => Value::Block(Box::new(block::parse_state(reader)?)),
+            Self::BlockPredicate => Value::Filter(Box::new(block::parse_predicate(reader)?)),
             Self::Effect => Value::Effect(effect(reader)?),
             Self::Vec2 => Value::Vec2(vec2(reader)?),
             Self::Rotation => rotation(reader)?,
@@ -367,6 +371,7 @@ impl ArgumentType {
             Self::Item => Argument::Plain(CommandArgumentType::ITEM_STACK),
             Self::BlockPos => Argument::Plain(CommandArgumentType::BLOCK_POS),
             Self::BlockState => Argument::Plain(CommandArgumentType::BLOCK_STATE),
+            Self::BlockPredicate => Argument::Plain(CommandArgumentType::BLOCK_PREDICATE),
             Self::Effect => Argument::ResourceOrTag(
                 Identifier::parse(MOB_EFFECTS).expect("a constant identifier"),
             ),

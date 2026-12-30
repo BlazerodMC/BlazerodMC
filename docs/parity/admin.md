@@ -25,7 +25,7 @@
 | ADM-0021 | Game rule `limited_crafting` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0022 | Game rule `locator_bar` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0023 | Game rule `log_admin_commands` | reports/registries.json (game_rule) | #218 | todo | | |
-| ADM-0024 | Game rule `max_block_modifications` | reports/registries.json (game_rule) | #218 | todo | | |
+| ADM-0024 | Game rule `max_block_modifications` | reports/registries.json (game_rule) | #218 | done | | `game::commands::fill::tests::the_volume_is_bounded_by_the_game_rule` |
 | ADM-0025 | Game rule `max_command_forks` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0026 | Game rule `max_command_sequence_length` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0027 | Game rule `max_entity_cramming` | reports/registries.json (game_rule) | #218 | todo | | |
@@ -245,7 +245,7 @@
 | ADM-0241 | `/execute` command | reports/commands.json | #253 | todo | | |
 | ADM-0242 | `/experience` command | reports/commands.json | #253 | todo | | |
 | ADM-0243 | `/fetchprofile` command | reports/commands.json | #253 | todo | | |
-| ADM-0244 | `/fill` command | reports/commands.json | #253 | todo | | |
+| ADM-0244 | `/fill` command | reports/commands.json | #253 | wip | | `game::commands::fill::tests::a_box_is_filled_whatever_the_order_of_its_corners`, `command::block::tests::filters_are_read_and_completed_as_vanilla_does` (lacks: the data of a block entity, in braces, is refused; a chunk which is not loaded between the two corners is left as it is) |
 | ADM-0245 | `/fillbiome` command | reports/commands.json | #254 | todo | | |
 | ADM-0246 | `/forceload` command | reports/commands.json | #254 | todo | | |
 | ADM-0247 | `/function` command | reports/commands.json | #254 | todo | | |
@@ -434,7 +434,7 @@
 | ADM-0430 | Experience set points: refused beyond the points of the current level | server/commands/ExperienceCommand.java setExperience | #249 | todo | | |
 | ADM-0431 | Fetchprofile: asynchronous resolution off the server thread, response with clickable actions | server/commands/FetchProfileCommand.java resolveName | #249 | todo | | |
 | ADM-0432 | Fillbiome: limited volume, loaded chunks required, biomes resent to clients | server/commands/FillBiomeCommand.java fill | #249 | todo | | |
-| ADM-0433 | Fill: volume limited by max_block_modifications, replace, keep, outline, hollow, destroy, strict modes | server/commands/FillCommand.java fillBlocks | #249 | todo | | |
+| ADM-0433 | Fill: volume limited by max_block_modifications, replace, keep, outline, hollow, destroy, strict modes | server/commands/FillCommand.java fillBlocks | #249 | done | | `game::commands::fill::tests::outline_and_hollow_leave_and_empty_the_inside`, `game::commands::fill::tests::keep_and_replace_choose_the_blocks`, `game::commands::fill::tests::destroy_drops_what_was_there_and_counts_what_it_broke`, `game::commands::fill::tests::the_neighbours_are_updated_once_all_is_written_unless_strict`, `game::commands::fill::tests::the_volume_is_bounded_by_the_game_rule` |
 | ADM-0434 | Forceload: 256 chunks max per command, limits ±30 million | server/commands/ForceLoadCommand.java changeForceLoad | #249 | todo | | |
 | ADM-0435 | Function: executed at gamemaster level at most, output suppressed | server/commands/FunctionCommand.java modifySenderForExecution | #249 | todo | | |
 | ADM-0436 | Function on a tag: sum of the returns; with return, the first return ends the caller | server/commands/FunctionCommand.java queueFunctions | #249 | todo | | |
