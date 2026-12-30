@@ -1,3 +1,4 @@
+use blazerod_data::synced::WORLDGEN_BIOME;
 use blazerod_nbt::Tag;
 use blazerod_text::english_message;
 
@@ -53,12 +54,21 @@ fn flat() -> Game {
 fn each_condition_passes_or_fails_and_keeps_or_drops_the_source() {
     let mut game = flat();
     run(&mut game, "setblock 3 -60 3 stone");
+    let here = game.biome_at([3, -60, 3]).unwrap();
+    let here = WORLDGEN_BIOME.registry.entries[usize::from(here)];
+    let other = if here == "minecraft:desert" {
+        "plains"
+    } else {
+        "desert"
+    };
+    let there = format!("biome 3 -60 3 {other}");
+    let here = format!("biome 3 -60 3 {here}");
     let cases = [
         ("block 3 -60 3 stone", true),
         ("block 3 -60 3 dirt", false),
         ("block 3 -60 3 #base_stone_overworld", true),
-        ("biome 3 -60 3 plains", true),
-        ("biome 3 -60 3 desert", false),
+        (here.as_str(), true),
+        (there.as_str(), false),
         ("loaded 3 -60 3", true),
         ("loaded 100000 0 0", false),
         ("dimension overworld", true),

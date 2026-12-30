@@ -202,7 +202,7 @@ impl Game {
         if !self.all_loaded(from) || !self.all_loaded(destination) {
             return Err(Text::translatable("argument.pos.unloaded"));
         }
-        for at in from.chunks().into_iter().chain(destination.chunks()) {
+        for at in from.chunks().chain(destination.chunks()) {
             self.chunks.sync_containers(at);
             self.chunks.sync_movers(at);
         }

@@ -1,6 +1,44 @@
-help execute (run|as|at|positioned)
+help execute (run|if|unless|as|at|positioned)
 2 execute restricted
 2 execute run -> 
+2 execute if
+2 execute if block
+2 execute if block <pos> Plain(CommandArgumentType(1))
+2 execute if block <pos> <block> run -> execute Plain(CommandArgumentType(2))
+2 execute if biome
+2 execute if biome <pos> Plain(CommandArgumentType(1))
+2 execute if biome <pos> <biome> run -> execute ResourceOrTag(Identifier("minecraft:worldgen/biome"))
+2 execute if loaded
+2 execute if loaded <pos> run -> execute Plain(CommandArgumentType(1))
+2 execute if dimension
+2 execute if dimension <dimension> run -> execute Plain(CommandArgumentType(10))
+2 execute if blocks
+2 execute if blocks <start> Plain(CommandArgumentType(1))
+2 execute if blocks <start> <end> Plain(CommandArgumentType(1))
+2 execute if blocks <start> <end> <destination> Plain(CommandArgumentType(1))
+2 execute if blocks <start> <end> <destination> all run -> execute
+2 execute if blocks <start> <end> <destination> masked run -> execute
+2 execute if entity
+2 execute if entity <entities> run -> execute Entity(EntityFlags { single: false, players_only: false })
+2 execute unless
+2 execute unless block
+2 execute unless block <pos> Plain(CommandArgumentType(1))
+2 execute unless block <pos> <block> run -> execute Plain(CommandArgumentType(2))
+2 execute unless biome
+2 execute unless biome <pos> Plain(CommandArgumentType(1))
+2 execute unless biome <pos> <biome> run -> execute ResourceOrTag(Identifier("minecraft:worldgen/biome"))
+2 execute unless loaded
+2 execute unless loaded <pos> run -> execute Plain(CommandArgumentType(1))
+2 execute unless dimension
+2 execute unless dimension <dimension> run -> execute Plain(CommandArgumentType(10))
+2 execute unless blocks
+2 execute unless blocks <start> Plain(CommandArgumentType(1))
+2 execute unless blocks <start> <end> Plain(CommandArgumentType(1))
+2 execute unless blocks <start> <end> <destination> Plain(CommandArgumentType(1))
+2 execute unless blocks <start> <end> <destination> all run -> execute
+2 execute unless blocks <start> <end> <destination> masked run -> execute
+2 execute unless entity
+2 execute unless entity <entities> run -> execute Entity(EntityFlags { single: false, players_only: false })
 2 execute as
 2 execute as <targets> -> execute Entity(EntityFlags { single: false, players_only: false })
 2 execute at

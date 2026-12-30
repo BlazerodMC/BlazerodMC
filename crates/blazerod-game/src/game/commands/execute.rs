@@ -1,8 +1,6 @@
 //! `execute` (`ExecuteCommand`): the steps which change who runs a command and from where, and
 //! the running of the chain they make. The conditions of `if` and `unless` are in [`condition`].
 
-use blazerod_text::Text;
-
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, NodeId, Stage, Tree, Value};
 use crate::game::Game;
@@ -72,6 +70,7 @@ impl Game {
         let mut sources = vec![source.clone()];
         let mut forked = false;
         for stage in redirects {
+            // What the sources of a later stage are made of keeps it.
             forked |= stage.forks;
             let Some(Action::Execute(step)) = stage.modifier else {
                 continue;
@@ -80,17 +79,16 @@ impl Game {
             for mut from in sources {
                 from.forked = forked;
                 let made = self.step(&from, *step, &stage.arguments, output);
+                // Only a fork makes this many, so `command.forkLimit`, an error like those
+                // of a forked line, is told to nobody.
                 if next.len() + made.len() >= MOST_SOURCES {
-                    let limit = i32::try_from(MOST_SOURCES).unwrap_or(i32::MAX);
-                    let message = Text::translatable("command.forkLimit").arg(limit);
-                    return self.fail(source, message, output);
+                    return;
                 }
                 next.extend(made);
             }
             sources = next;
         }
-        for mut from in sources.into_iter().take(MOST_RUNS) {
-            from.forked = forked;
+        for from in sources.into_iter().take(MOST_RUNS) {
             self.run_stage(&from, last, command, output);
         }
     }
