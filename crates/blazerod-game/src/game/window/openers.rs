@@ -48,9 +48,11 @@ impl Open {
         let at = match self {
             // A furnace and a brewing stand have no lid and count nobody.
             Self::Container { block, .. } if container::ticks(block) => [None, None],
-            Self::Table(_) | Self::Stonecutter(_) | Self::Smithing(_) | Self::Loom(_) => {
-                [None, None]
-            }
+            Self::Table(_)
+            | Self::Stonecutter(_)
+            | Self::Smithing(_)
+            | Self::Loom(_)
+            | Self::Grindstone(_) => [None, None],
             Self::Container { first, second, .. } => [Some(first), second],
         };
         at.into_iter().flatten().map(|pos| [pos.x, pos.y, pos.z])

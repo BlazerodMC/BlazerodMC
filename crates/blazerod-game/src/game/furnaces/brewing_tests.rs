@@ -14,6 +14,7 @@ use crate::collision::BlockView;
 use crate::game::Game;
 use crate::game::breaking::tests::dig;
 use crate::game::movement::tests::{packets, world};
+use crate::inventory::{Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
 const HOME: ChunkPos = ChunkPos { x: 0, z: 0 };
@@ -181,4 +182,68 @@ fn a_stand_is_kept_with_all_its_fields() {
     );
     game.chunks.fill_container(AT, fields);
     assert_eq!(game.chunks.container(AT).map(<[_]>::len), Some(5));
+}
+
+/// A stand with nothing to do sleeps until its slots change.
+#[test]
+fn a_stand_which_waited_brews_once_given_its_ingredient() {
+    let (mut game, _) = stand();
+    let mut slots = game.chunks.container(AT).unwrap().to_vec();
+    let wart = std::mem::replace(&mut slots[3], Slot::Empty);
+    game.chunks.set_container(AT, &slots);
+    ticks(&mut game, 3);
+    assert_eq!(counters(&mut game).brew_time, 0);
+    slots = game.chunks.container(AT).unwrap().to_vec();
+    slots[3] = wart;
+    game.chunks.set_container(AT, &slots);
+    ticks(&mut game, 1);
+    assert_eq!(counters(&mut game).brew_time, 400);
+}
+
+/// What an ingredient leaves and has no slot to go to falls from the stand.
+#[test]
+fn the_bottle_of_one_dragon_breath_of_two_drops() {
+    let (mut game, _) = stand();
+    let mut slots = game.chunks.container(AT).unwrap().to_vec();
+    let Slot::Stack(water) = &slots[0] else {
+        panic!("a water bottle");
+    };
+    let mut splash = water.entry();
+    splash.insert("id", Tag::String("minecraft:splash_potion".into()));
+    slots[0] = Slot::Stack(Stack::new(Item::SPLASH_POTION, 1, splash));
+    slots[3] = Slot::Stack(Stack::plain(Item::DRAGON_BREATH, 2));
+    game.chunks.set_container(AT, &slots);
+    ticks(&mut game, 401);
+    let dropped: Vec<_> = game
+        .items()
+        .iter()
+        .map(|item| item.stack.kind.item)
+        .collect();
+    assert_eq!(dropped, [Item::GLASS_BOTTLE]);
+}
+
+/// The last use of a fuel starts a brew, and the next fuel is taken while it counts.
+#[test]
+fn a_fuel_taken_during_a_brew_is_saved() {
+    let (mut game, _) = stand();
+    let mut slots = game.chunks.container(AT).unwrap().to_vec();
+    let blaze = std::mem::replace(&mut slots[4], Slot::Empty);
+    let mut fields = Compound::new();
+    fields.insert("Fuel", Tag::Int(1));
+    game.chunks.fill_container(AT, fields);
+    game.chunks.set_container(AT, &slots);
+    ticks(&mut game, 1);
+    assert_eq!(counters(&mut game).fuel, 0);
+    slots = game.chunks.container(AT).unwrap().to_vec();
+    slots[4] = blaze;
+    game.chunks.set_container(AT, &slots);
+    game.chunks.get(HOME).unwrap().mark_saved();
+    ticks(&mut game, 1);
+    assert!(game.chunks.get(HOME).unwrap().is_unsaved());
+    game.chunks.want(HOME, false);
+    let chunk = game.chunks.take_unloaded().pop().unwrap();
+    game.chunks.want(HOME, true);
+    game.chunks.insert(HOME, Ok(chunk));
+    assert_eq!(counters(&mut game).fuel, 20);
+    assert_eq!(holds(&mut game, AT)[4], ("", 0));
 }

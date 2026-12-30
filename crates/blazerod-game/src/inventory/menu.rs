@@ -16,6 +16,7 @@ use super::{Inventory, MAIN_SLOTS, OFFHAND, SLOTS, Slot, Stack};
 
 mod container;
 mod crafting;
+mod grindstone;
 mod loom;
 mod smithing;
 mod stonecutter;
@@ -321,6 +322,8 @@ impl Inventory {
             smithing::index(menu)
         } else if let Some(Bench::Loom(_)) = self.bench {
             loom::index(menu)
+        } else if let Some(Bench::Grindstone { .. }) = self.bench {
+            grindstone::index(menu)
         } else if self.bench.is_some() {
             table_index(menu)
         } else {
@@ -428,7 +431,8 @@ impl Inventory {
             Some(brewing::FUEL) => brewing::is_fuel(stack),
             _ => true,
         };
-        let special = furnace && smithed && woven && brewed;
+        let ground = !GRIDS[crafting::GRIND].cells.contains(&slot) || grindstone::takes(stack);
+        let special = furnace && smithed && woven && ground && brewed;
         !self.fixed(slot) && grid_of(slot).is_none() && fits && special
     }
 
@@ -666,6 +670,13 @@ impl Inventory {
                 loom::STORAGE..loom::HOTBAR => loom::HOTBAR..loom::SLOTS,
                 _ => loom::STORAGE..loom::HOTBAR,
             },
+            // `GrindstoneMenu.quickMoveStack`: into the inputs while one is empty.
+            _ if let Some(Bench::Grindstone { .. }) = self.bench => match menu {
+                0..grindstone::STORAGE => grindstone::STORAGE..grindstone::SLOTS,
+                _ if !self.grinding() => 0..grindstone::INPUTS,
+                grindstone::STORAGE..grindstone::HOTBAR => grindstone::HOTBAR..grindstone::SLOTS,
+                _ => grindstone::STORAGE..grindstone::HOTBAR,
+            },
             _ if table && menu >= TABLE_STORAGE => 1..TABLE_STORAGE,
             _ if table => TABLE_STORAGE..MENU_SLOTS,
             _ if menu < 9 => 9..45,
@@ -864,7 +875,8 @@ impl Inventory {
                 let Some(there) = self.movable(slot) else {
                     continue;
                 };
-                if grid_of(slot).is_some()
+                // Of the results, only that of a grindstone is gathered, as a taking.
+                if grid_of(slot).is_some() && slot != GRIDS[crafting::GRIND].result
                     || carried.count >= max
                     || !there.same(&carried)
                     || there.count > max
@@ -875,6 +887,12 @@ impl Inventory {
                 let count = there.count;
                 if let Some(taken) = self.remove(slot, count, max - carried.count, who) {
                     carried.count += taken.count;
+                    self.after_take(slot, who);
+                    // `Container.setChanged`: the next slot of the walk may be the result,
+                    // which must not be that of inputs which have gone.
+                    if let Some(grid) = GRIDS.iter().find(|grid| grid.cells.contains(&slot)) {
+                        self.refresh_result(grid);
+                    }
                 }
             }
         }

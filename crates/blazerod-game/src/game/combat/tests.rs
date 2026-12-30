@@ -14,6 +14,7 @@ use crate::game::Input;
 use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, packets, world};
 use crate::inventory::Inventory;
 
+mod charge;
 mod mace;
 mod shield;
 
@@ -59,6 +60,20 @@ fn heal(game: &mut Game, id: i32) {
     let playing = game.players.get_mut(&id).unwrap();
     playing.player.health = 20.0;
     playing.damage = Default::default();
+}
+
+/// A cow of the duel, standing at `at`.
+fn cow(game: &mut Game, at: [f64; 3]) -> i32 {
+    let before: Vec<i32> = game.mobs().iter().map(|mob| mob.id).collect();
+    let [x, y, z] = at;
+    // With a point, or the command would take the middle of the block.
+    game.run_console(&format!("summon cow {x:?} {y:?} {z:?}"), true);
+    let new = game.mobs().iter().find(|mob| !before.contains(&mob.id));
+    new.unwrap().id
+}
+
+fn velocity(game: &Game, cow: i32) -> [f64; 3] {
+    game.mobs().get(cow).unwrap().body.velocity
 }
 
 /// Puts the stack which the file writes as `text` in the slot `slot`, then applies it.

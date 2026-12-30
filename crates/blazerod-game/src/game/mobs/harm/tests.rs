@@ -1,0 +1,115 @@
+//! What each harm of the world leaves of a cow's health, as players see it.
+
+use blazerod_data::Block;
+
+use blazerod_protocol::play::Clientbound as Packet;
+
+use crate::game::entity_files::EntityJob;
+use crate::game::tests::{advance, game, join};
+use crate::game::{Game, Out};
+use crate::mob::Mob;
+use crate::world_change::UPDATE_ALL;
+
+/// A game with a player far enough not to pick anything up.
+fn ready() -> (Game, i32) {
+    let mut game = game();
+    let player = join(&mut game, 1);
+    advance(&mut game);
+    advance(&mut game);
+    for job in game.take_entity_jobs() {
+        let EntityJob::Read { pos, request } = job else {
+            panic!("{job:?}");
+        };
+        game.entities_read(pos, request, Vec::new());
+    }
+    (game, player)
+}
+
+/// A cow standing still in the cell 4 4, after `blocks` have been put at these heights in it.
+/// What it has after `ticks` ticks, with what the player was sent.
+fn left(blocks: &[(i32, Block)], data: &str, ticks: u32) -> (Mob, Vec<String>) {
+    let (mut game, player) = ready();
+    let [_, floor, _] = game.players[&player].player.position;
+    let floor = floor.floor() as i32;
+    for &(up, block) in blocks {
+        let at = [4, floor + up, 4];
+        assert!(
+            game.chunks
+                .change_block(at, block.default_state(), UPDATE_ALL)
+        );
+    }
+    let command = format!("summon cow 4.5 {floor} 4.5 {{NoAI:1b{data}}}");
+    game.take_out(player);
+    game.run_console(&command, true);
+    for _ in 0..ticks {
+        game.tick();
+    }
+    let out = game.take_out(player);
+    let packets = out.iter().filter_map(|out| match out {
+        Out::Packet(body) => Some(format!("{:?}", Packet::decode(body).unwrap())),
+        _ => None,
+    });
+    let packets = packets.collect();
+    let mob = game.mobs().iter().next().unwrap().clone();
+    (mob, packets)
+}
+
+fn health(blocks: &[(i32, Block)], data: &str, ticks: u32) -> f32 {
+    left(blocks, data, ticks).0.health
+}
+
+#[test]
+fn lava_takes_four_points() {
+    assert_eq!(health(&[(0, Block::LAVA)], "", 1), 6.0);
+}
+
+#[test]
+fn drowning_takes_two_points_and_shows_bubbles() {
+    let pool = [(0, Block::WATER), (1, Block::WATER), (2, Block::WATER)];
+    let (mob, packets) = left(&pool, ",Air:-19", 1);
+    assert_eq!(mob.health, 8.0);
+    assert!(
+        packets.iter().any(|p| p.contains("event: 67")),
+        "{packets:?}"
+    );
+}
+
+#[test]
+fn a_fire_block_takes_one_point_and_soul_fire_two() {
+    assert_eq!(health(&[(0, Block::FIRE)], "", 1), 9.0);
+    assert_eq!(health(&[(0, Block::SOUL_FIRE)], "", 1), 8.0);
+}
+
+#[test]
+fn burning_and_a_wall_take_one_point() {
+    assert_eq!(health(&[], ",Fire:20s", 1), 9.0);
+    assert_eq!(health(&[(1, Block::STONE)], "", 1), 9.0);
+}
+
+/// The flag of the flames is bit 0 of the first field.
+#[test]
+fn a_burning_cow_shows_flames() {
+    let flames = "(0, Byte(1))";
+    let (_, packets) = left(&[], ",Fire:100s", 5);
+    assert!(packets.iter().any(|p| p.contains(flames)), "{packets:?}");
+    let (_, packets) = left(&[], "", 5);
+    assert!(!packets.iter().any(|p| p.contains(flames)), "{packets:?}");
+}
+
+/// The sound of the fall, that of the block landed on, then the voice.
+#[test]
+fn a_fall_is_heard_with_the_block_landed_on() {
+    let (mut game, player) = ready();
+    let [_, floor, _] = game.players[&player].player.position;
+    game.take_out(player);
+    game.run_console(&format!("summon cow 4.5 {} 4.5", floor + 10.0), true);
+    for _ in 0..40 {
+        game.tick();
+    }
+    let out = game.take_out(player);
+    let sounds = out.iter().filter(|out| match out {
+        Out::Packet(body) => matches!(Packet::decode(body), Ok(Packet::Sound(_))),
+        _ => false,
+    });
+    assert_eq!(sounds.count(), 3);
+}

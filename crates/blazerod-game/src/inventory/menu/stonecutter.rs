@@ -41,6 +41,11 @@ pub(crate) enum Bench {
         taken: u8,
     },
     Loom(Loom),
+    /// What the enchantments of the result taken since the last [`Inventory::take_ground`]
+    /// were worth.
+    Grindstone {
+        taken: Option<i32>,
+    },
 }
 
 impl Bench {
@@ -59,6 +64,7 @@ impl Bench {
             Self::Stonecutter(_) => CUTTER,
             Self::Smithing { .. } => super::crafting::SMITHY,
             Self::Loom(_) => super::crafting::LOOM,
+            Self::Grindstone { .. } => super::crafting::GRIND,
         }
     }
 }
@@ -166,7 +172,7 @@ impl Inventory {
             Bench::Stonecutter(cutter) => Some(cutter.selected.map_or(-1, |place| place as i16)),
             Bench::Smithing { .. } => Some(self.smithing_error().into()),
             Bench::Loom(loom) => Some(Self::chosen_pattern(loom)),
-            Bench::Table => None,
+            Bench::Table | Bench::Grindstone { .. } => None,
         }
     }
 
