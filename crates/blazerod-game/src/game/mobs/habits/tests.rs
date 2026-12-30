@@ -446,6 +446,9 @@ fn a_zombie_in_water_does_not_burn() {
 fn a_zombie_groans_now_and_then() {
     let ambient = named(SoundEvent::ENTITY_ZOMBIE_AMBIENT);
     let (mut game, player) = ready();
+    // Not in the sun, which would hurt it before the hit of this test.
+    game.entities.random = LegacyRandom::new(7);
+    run(&mut game, "time set midnight");
     let id = summon(&mut game, player, "{NoAI:1b}");
     let baby = summon(&mut game, player, "{NoAI:1b,IsBaby:1b}");
     game.take_out(player);
@@ -581,12 +584,13 @@ fn a_silent_zombie_is_not_heard() {
         .registry
         .id("minecraft:generic")
         .unwrap();
-    for (data, count) in [("{NoAI:1b}", 3), ("{NoAI:1b,Silent:1b}", 0)] {
+    for (data, count) in [("{NoAI:1b}", 4), ("{NoAI:1b,Silent:1b}", 0)] {
         let (mut game, player) = ready();
         let id = summon(&mut game, player, data);
         game.take_out(player);
         game.entities.store.get_mut::<Mob>(id).unwrap().ambient_time = 2000;
         game.mob_habits();
+        run(&mut game, "effect give @e[type=zombie] minecraft:bad_omen");
         game.hurt_mob(id, kind, 1.0, None);
         game.kill_mob(id);
         let heard = heard(&mut game, player);

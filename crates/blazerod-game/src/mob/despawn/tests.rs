@@ -5,7 +5,7 @@ use blazerod_data::Item;
 use blazerod_worldgen::random::RandomSource;
 
 use super::*;
-use crate::mob::{COW, Category, Species};
+use crate::mob::{COW, Category, Species, ZOMBIE};
 
 /// A cow which goes as a monster does.
 static WILD: Species = Species {
@@ -102,4 +102,20 @@ fn a_kind_which_never_goes_draws_all_the_same() {
     let mut after = at(&COW);
     after.ai.random.next_int_bounded(800);
     assert_ne!(fresh.ai.random.next_int(), after.ai.random.next_int());
+}
+
+/// `removeWhenFarAway` of a monster: a zombie goes, named or not, unless it must be kept.
+#[test]
+fn a_zombie_leaves_far_from_the_players_and_in_peaceful() {
+    let far = Category::Monster.despawn_distance();
+    assert!(!gone(&ZOMBIE, far - 1.0));
+    assert!(gone(&ZOMBIE, far + 1.0));
+    let mut named = at(&ZOMBIE);
+    named.data.insert("CustomName", Tag::String("Bob".into()));
+    assert!(named.check_despawn(&[player(far + 1.0)]));
+    let mut kept = at(&ZOMBIE);
+    kept.data.insert("PersistenceRequired", Tag::Byte(1));
+    assert!(!kept.check_despawn(&[player(far + 1.0)]));
+    kept.peaceful = true;
+    assert!(kept.check_despawn(&[player(1.0)]));
 }

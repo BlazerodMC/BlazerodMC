@@ -729,6 +729,7 @@ impl BlockView for Shaded {
 fn a_monster_strolls_to_the_dark_and_an_animal_to_the_light() {
     let shaded = Shaded(world(Block::STONE));
     let seen = Seen {
+        kin: &[],
         world: &shaded,
         players: &[],
         fluids: (0.0, 0.0),

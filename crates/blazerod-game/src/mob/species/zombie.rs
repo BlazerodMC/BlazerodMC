@@ -17,6 +17,8 @@ pub static ZOMBIE: Species = Species {
     kind: EntityType::ZOMBIE,
     name: "entity.minecraft.zombie",
     category: Category::Monster,
+    peaceful: false,
+    despawns_far: true,
     size: [[0.6, 1.95, 1.74], [0.49, 0.98, 0.775]],
     max_health: 20.0,
     speed: 0.23_f32 as f64,
@@ -37,7 +39,6 @@ pub static ZOMBIE: Species = Species {
     burns_in_day: true,
     spawn: Some(spawn),
     food: None,
-    peaceful: false,
     goals: &[
         (7, Goal::Stroll(1.0)),
         (8, Goal::LookAtPlayer(8.0)),
