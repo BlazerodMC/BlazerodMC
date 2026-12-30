@@ -390,7 +390,8 @@ fn after_an_item(at: [f64; 3], cover: Block, held: &[Slot]) -> (Game, Vec<(usize
 #[test]
 fn only_what_lies_over_a_hopper_is_taken_and_some_blocks_do_not_cover_it() {
     let over = [2.5, f64::from(Y + 2), 0.5];
-    let beside = [3.2, f64::from(Y + 2), 0.5];
+    // Far enough that no first move brings it over.
+    let beside = [3.4, f64::from(Y + 2), 0.5];
     let taken = [(0, Item::STONE, 5)];
     assert_eq!(after_an_item(over, Block::AIR, &[]).1, taken);
     assert_eq!(after_an_item(beside, Block::AIR, &[]).1, []);
@@ -455,5 +456,22 @@ fn a_clogged_hopper_keeps_its_items_and_does_not_wait() {
     fill(&mut game, HOPPER, 0, stack(Item::STONE, 3));
     ticks(&mut game, 3);
     assert_eq!(holds(&mut game, HOPPER), [(0, Item::STONE, 3)]);
+    assert_eq!(game.chunks.hopper(HOPPER).expect("held").cooldown, 0);
+}
+
+#[test]
+fn a_hopper_which_holds_something_is_not_made_to_wait() {
+    let mut game = flat();
+    let from = [3, Y + 1, 0];
+    put(&mut game, UNDER, Block::STONE);
+    put(&mut game, HOPPER, Block::HOPPER);
+    fill(&mut game, HOPPER, 0, stack(Item::DIRT, 1));
+    let west = Block::HOPPER.default_state();
+    let west = west.with_property("facing", "west").expect("facing");
+    set(&mut game, from, west);
+    fill(&mut game, from, 0, stack(Item::STONE, 1));
+    ticks(&mut game, 1);
+    let held = holds(&mut game, HOPPER);
+    assert_eq!(held, [(0, Item::DIRT, 1), (1, Item::STONE, 1)]);
     assert_eq!(game.chunks.hopper(HOPPER).expect("held").cooldown, 0);
 }

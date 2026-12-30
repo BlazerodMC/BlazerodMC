@@ -471,6 +471,7 @@ fn a_hopper_opens_as_a_menu_of_five_slots() {
 fn who_looks_into_a_barrel_sees_what_a_hopper_puts_in() {
     let (mut game, id) = survival(Block::BARREL, &[]);
     open(&mut game, id, AT);
+    game.tick();
     packets(&mut game, id);
     let above = [AT[0], AT[1] + 1, AT[2]];
     set(&mut game, above, Block::HOPPER.default_state());

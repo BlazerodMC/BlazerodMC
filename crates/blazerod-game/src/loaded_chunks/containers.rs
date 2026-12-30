@@ -220,8 +220,8 @@ impl LoadedChunks {
         self.hold(pos).map(|held| &*held.slots)
     }
 
-    /// Puts `stack` in the slot `slot` of the container at `pos`, the others left where they
-    /// are: whether that changed it.
+    /// Puts `stack`, which is not what is there, in the slot `slot` of the container at `pos`,
+    /// the others left where they are: whether there is such a slot.
     pub(crate) fn set_slot(&mut self, pos: [i32; 3], slot: usize, stack: Slot) -> bool {
         if self.hold(pos).is_none() {
             return false;
@@ -232,7 +232,7 @@ impl LoadedChunks {
         let Some(held) = all.get_mut(pos) else {
             return false;
         };
-        if held.slots.get(slot).is_none_or(|was| *was == stack) {
+        if slot >= held.slots.len() {
             return false;
         }
         if let Some(furnace) = &mut held.furnace
