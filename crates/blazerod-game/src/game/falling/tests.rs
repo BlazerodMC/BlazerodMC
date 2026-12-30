@@ -52,7 +52,14 @@ fn item(block: Block) -> Item {
 
 #[test]
 fn sand_hung_in_the_air_falls_and_is_set_down_below() {
-    for block in [Block::SAND, Block::GRAVEL, Block::RED_SAND, Block::ANVIL] {
+    let powder = Block::WHITE_CONCRETE_POWDER;
+    for block in [
+        Block::SAND,
+        Block::GRAVEL,
+        Block::RED_SAND,
+        Block::ANVIL,
+        powder,
+    ] {
         let mut game = flat();
         set(&mut game, [0, Y + 5, 0], block);
         // It waits two ticks where it is.
@@ -300,7 +307,9 @@ fn it_is_saved_in_its_fall_and_read_back() {
 fn one_is_summoned_as_sand_or_as_the_block_of_its_data() {
     let mut game = flat();
     let y = Y + 3;
-    game.run_console(&format!("summon falling_block 0.5 {y} 0.5"), true);
+    let told = game.run_console(&format!("summon falling_block 0.5 {y} 0.5"), true);
+    // Named after its block.
+    assert_eq!(told.lines, ["System chat: Summoned new Falling Sand"]);
     let line =
         format!("summon falling_block 4.5 {y} 0.5 {{BlockState:{{id:\"anvil\"}},DropItem:0b}}");
     game.run_console(&line, true);
