@@ -1,0 +1,8 @@
+help tag <targets> (add|remove|list)
+2 tag restricted
+2 tag <targets> Entity(EntityFlags { single: false, players_only: false })
+2 tag <targets> add
+2 tag <targets> add <name> run Plain(CommandArgumentType(62))
+2 tag <targets> remove
+2 tag <targets> remove <name> run Plain(CommandArgumentType(62)) AskServer
+2 tag <targets> list run

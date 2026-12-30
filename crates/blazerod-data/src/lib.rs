@@ -797,10 +797,38 @@ pub struct Template {
     /// Place in the template, index of the state in the palette, and 0 without a block
     /// entity, else one more than the index in `held`. In the order vanilla places them.
     pub blocks: &'static [([u8; 3], u8, u8)],
-    /// What block entities hold: the metadata of a data marker, empty for any other.
+    /// What block entities hold: the metadata of a data marker, the final state of a
+    /// jigsaw, the loot table of a container, empty for any other.
     pub held: &'static [&'static str],
     /// Where a block entity holds more than a marker, and what, as NBT with a root name.
     pub data: &'static [([u8; 3], &'static [u8])],
+    /// Its jigsaw blocks, in the order vanilla places them.
+    pub jigsaws: &'static [Jigsaw],
+}
+
+/// A jigsaw block of a template: what another piece can be joined to
+/// (`StructureTemplate.JigsawBlockInfo`).
+#[derive(Debug)]
+pub struct Jigsaw {
+    /// Its place in the template.
+    pub at: [u8; 3],
+    /// The index of its state in the palette, as in [`Template::blocks`].
+    pub state: u8,
+    /// What a `target` of another jigsaw calls it by.
+    pub name: &'static str,
+    /// The template pool it draws the piece joined to it from.
+    pub pool: &'static str,
+    /// The `name` the jigsaw of that piece must have.
+    pub target: &'static str,
+    /// Whether that piece may be turned around the axis of the joint.
+    pub rollable: bool,
+    /// How early the piece joined is given its own pieces.
+    pub placement_priority: i32,
+    /// How early it is taken among the jigsaws of its piece.
+    pub selection_priority: i32,
+    /// The state it becomes in the world, under each mirror then rotation as in
+    /// [`Template::palettes`]; none where it leaves the world as it is.
+    pub becomes: Option<[u16; 12]>,
 }
 
 /// Name and value of each generated constant, for tests.
@@ -932,5 +960,115 @@ mod tests {
             }
         }
         assert!(seen);
+    }
+
+    fn villages() -> impl Iterator<Item = &'static (&'static str, Template)> {
+        TEMPLATES
+            .iter()
+            .filter(|(name, _)| name.starts_with("minecraft:village/"))
+    }
+
+    fn template(name: &str) -> &'static Template {
+        let found = TEMPLATES.iter().find(|entry| entry.0 == name);
+        &found.unwrap_or_else(|| panic!("{name}")).1
+    }
+
+    /// The figures are those of the 483 files of vanilla's villages, read without its code.
+    #[test]
+    fn the_village_templates_have_the_blocks_and_jigsaws_of_their_files() {
+        assert_eq!(villages().count(), 483);
+        let blocks: usize = villages().map(|(_, one)| one.blocks.len()).sum();
+        assert_eq!(blocks, 161_429);
+        let jigsaws = || villages().flat_map(|(_, one)| one.jigsaws);
+        assert_eq!(jigsaws().count(), 1917);
+        assert_eq!(jigsaws().filter(|one| one.rollable).count(), 761);
+        assert_eq!(jigsaws().filter(|one| one.becomes.is_none()).count(), 1124);
+        let most = villages().map(|(_, one)| one.jigsaws.len()).max();
+        assert_eq!(most, Some(20));
+    }
+
+    #[test]
+    fn every_jigsaw_is_a_jigsaw_block_of_its_template_in_their_order() {
+        for (name, template) in TEMPLATES {
+            let is_jigsaw = |state: u8| {
+                let id = template.palettes[0][usize::from(state)][0];
+                BlockState::from_id(id).is_some_and(|state| state.block() == Block::JIGSAW)
+            };
+            let blocks = template.blocks.iter().filter(|block| is_jigsaw(block.1));
+            let blocks: Vec<_> = blocks.map(|block| (block.0, block.1)).collect();
+            let jigsaws: Vec<_> = template
+                .jigsaws
+                .iter()
+                .map(|jigsaw| (jigsaw.at, jigsaw.state))
+                .collect();
+            assert_eq!(jigsaws, blocks, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_village_centre_has_the_jigsaws_of_its_file() {
+        let found: Vec<_> = template("minecraft:village/plains/town_centers/plains_fountain_01")
+            .jigsaws
+            .iter()
+            .map(|one| {
+                assert_eq!(one.name, one.target);
+                let becomes = one
+                    .becomes
+                    .and_then(|turned| BlockState::from_id(turned[0]));
+                (
+                    one.at,
+                    one.pool.trim_start_matches("minecraft:village/"),
+                    one.name.trim_start_matches("minecraft:"),
+                    one.rollable,
+                    becomes.map(BlockState::block),
+                )
+            })
+            .collect();
+        let path = Some(Block::DIRT_PATH);
+        let bottom = |at, pool| (at, pool, "bottom", true, path);
+        let street = |at| (at, "plains/streets", "street", false, None);
+        assert_eq!(
+            found,
+            [
+                bottom([0, 0, 6], "common/iron_golem"),
+                bottom([1, 0, 2], "common/cats"),
+                bottom([2, 0, 1], "plains/villagers"),
+                bottom([2, 0, 7], "common/cats"),
+                bottom([7, 0, 2], "plains/villagers"),
+                bottom([7, 0, 7], "plains/villagers"),
+                street([0, 1, 4]),
+                street([4, 1, 0]),
+                street([4, 1, 8]),
+                street([8, 1, 4]),
+            ]
+        );
+    }
+
+    /// Under each mirror and rotation, the jigsaw and what it becomes are turned.
+    #[test]
+    fn a_jigsaw_and_what_it_becomes_turn_with_the_template() {
+        let template = template("minecraft:village/desert/houses/desert_farm_2");
+        let jigsaw = &template.jigsaws[0];
+        assert_eq!(
+            (jigsaw.at, jigsaw.name),
+            ([0, 1, 3], "minecraft:building_entrance")
+        );
+        let turned = |turn: usize, id: u16, name: &str| {
+            let state = BlockState::from_id(id).unwrap();
+            let property = state.properties().find(|property| property.0 == name);
+            (turn, property.unwrap().1)
+        };
+        // As it is, a quarter turn, mirrored left to right, then front to back.
+        for (turn, orientation, facing) in [
+            (0, "west_up", "east"),
+            (1, "north_up", "south"),
+            (4, "west_up", "east"),
+            (8, "east_up", "west"),
+        ] {
+            let block = template.palettes[0][usize::from(jigsaw.state)][turn];
+            assert_eq!(turned(turn, block, "orientation"), (turn, orientation));
+            let becomes = jigsaw.becomes.unwrap()[turn];
+            assert_eq!(turned(turn, becomes, "facing"), (turn, facing));
+        }
     }
 }

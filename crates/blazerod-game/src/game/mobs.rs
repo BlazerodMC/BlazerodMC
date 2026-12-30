@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use blazerod_data::Attribute;
 use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
+use blazerod_data::{Attribute, MobEffect};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{
@@ -16,16 +16,21 @@ use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Game;
+use super::effects::shown;
 use super::equipment::for_others;
 use crate::entities::Of;
-use crate::entity_data::{AIR, FLAGS, HEALTH};
+use crate::entity_data::{
+    AIR, EFFECT_AMBIENT, EFFECT_PARTICLES, FLAGS, GLOWING, HEALTH, INVISIBLE,
+};
 use crate::inventory::{Slot, read_slot, wire_stack};
 use crate::mob::harm::MAX_AIR;
 use crate::mob::{BABY_AGE, Mob, Species};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
 mod combat;
+mod effects;
 mod harm;
+mod interact;
 
 /// `Entity.DATA_POSE`.
 const POSE: u8 = 6;
@@ -59,13 +64,19 @@ type Field = (u8, EntityValue<'static>, EntityValue<'static>);
 
 /// Every field a creature may show. Kept off the heap: each one which changes is asked twice.
 fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
-    use EntityValue::{Boolean, Byte, Float, Int};
+    use EntityValue::{Boolean, Byte, Float, Int, Particles};
     let flags = i8::from(mob.no_ai) * NO_AI as i8 + i8::from(mob.left_handed) * LEFT_HANDED as i8;
     let pose = if mob.dead() {
         Pose::Dying
     } else {
         Pose::Standing
     };
+    let has = |effect| mob.effects.get(effect).is_some();
+    let shared = i8::from(mob.fire > 0)
+        | (i8::from(has(MobEffect::INVISIBILITY)) * INVISIBLE as i8)
+        | (i8::from(has(MobEffect::GLOWING)) * GLOWING as i8);
+    let (particles, ambient) = shown(&mob.effects);
+    let ambient = ambient && !mob.effects.is_empty();
     let ages = mob.species.category.ages();
     let variant = mob.species.variants.as_ref().map(|variants| {
         let rank = |registry: &blazerod_data::synced::SyncedRegistry, name| {
@@ -79,7 +90,7 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         ]
     });
     let fields = [
-        Some((FLAGS, Byte(i8::from(mob.fire > 0)), Byte(0))),
+        Some((FLAGS, Byte(shared), Byte(0))),
         Some((AIR, Int(mob.air), Int(MAX_AIR))),
         Some((
             POSE,
@@ -87,6 +98,12 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             EntityValue::Pose(Pose::Standing),
         )),
         Some((HEALTH, Float(mob.health), Float(1.0))),
+        Some((
+            EFFECT_PARTICLES,
+            Particles(particles),
+            Particles(Vec::new()),
+        )),
+        Some((EFFECT_AMBIENT, Boolean(ambient), Boolean(false))),
         Some((MOB_FLAGS, Byte(flags), Byte(0))),
         ages.then_some((BABY, Boolean(mob.baby()), Boolean(false))),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),

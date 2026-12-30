@@ -683,7 +683,19 @@ impl Store {
             if entity.removed() {
                 continue;
             }
-            match entity {
+            // In the ticking list but too far to tick: `ServerLevel.tick` only asks a creature
+            // whether it leaves (`checkDespawn`).
+            let [x, _, z] = self.entries[at].section;
+            if !(around.simulated)([x, z]) {
+                if let Some(mob) = self.at_mut::<Mob>(at) {
+                    mob.peaceful = around.peaceful;
+                    if mob.check_despawn(around.followers) {
+                        gone.push(mob.id);
+                    }
+                }
+                continue;
+            }
+            match &self.entries[at].entity {
                 Entity::Item(_) => {
                     self.tick_item(at, world, collider, random, around.min_y, &mut gone);
                 }

@@ -33,7 +33,7 @@ pub(crate) struct Walker {
     waited: f64,
     limit: f64,
     /// `MoveControl`: where to go this tick, and whether a jump is going on.
-    wanted: Option<[f64; 3]>,
+    pub(super) wanted: Option<[f64; 3]>,
     jumping: bool,
     /// `zza` and `getSpeed`.
     pub(super) forward: f32,

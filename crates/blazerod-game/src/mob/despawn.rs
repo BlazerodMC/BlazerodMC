@@ -21,7 +21,7 @@ impl Mob {
 
     /// Before the tick of the creature: whether it is gone. `players` are those in the world
     /// who are not spectators; without one, it stays. The draw is the creature's own.
-    pub(super) fn check_despawn(&mut self, players: &[Follower]) -> bool {
+    pub(crate) fn check_despawn(&mut self, players: &[Follower]) -> bool {
         if self.peaceful && !self.species.peaceful {
             self.removed = true;
             return true;

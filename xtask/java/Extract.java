@@ -1,3 +1,5 @@
+import com.google.gson.JsonNull;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.component.DataComponentInitializers;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.Blocks;
@@ -53,6 +55,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.entity.JigsawBlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.block.sounds.BlockSoundSet;
@@ -201,7 +204,9 @@ public class Extract {
 
     /** The folders of {@code data/minecraft/structure} whose templates the server places. */
     static final List<String> TEMPLATES =
-            List.of("desert_well", "fossil", "igloo", "shipwreck", "spring", "underwater_ruin");
+            List.of(
+                    "desert_well", "fossil", "igloo", "ruined_portal", "shipwreck", "spring", "underwater_ruin",
+                    "village");
 
     /**
      * Each template as {@code StructureTemplate} loads it: its size, the states its blocks use, per
@@ -234,12 +239,18 @@ public class Extract {
         return all;
     }
 
+    static final Set<String> ENTITIES_LEFT_OUT = Set.of(
+            "minecraft:villager", "minecraft:zombie_villager", "minecraft:iron_golem", "minecraft:cat",
+            "minecraft:armor_stand", "minecraft:camel", "minecraft:cow", "minecraft:horse",
+            "minecraft:pig", "minecraft:sheep");
+
     static JsonObject template(InputStream in, RegistryAccess registries) throws Exception {
         CompoundTag tag = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
-        // The two villagers of an igloo are left out: the server has none yet.
+        // Entities are left out: the two villagers of an igloo and whoever lives in a village.
+        // The server places none of them yet.
         for (Tag entity: tag.getListOrEmpty("entities")) {
             String id = ((CompoundTag) entity).getCompoundOrEmpty("nbt").getStringOr("id", "");
-            if (!Set.of("minecraft:villager", "minecraft:zombie_villager").contains(id)) {
+            if (!ENTITIES_LEFT_OUT.contains(id)) {
                 throw new IllegalStateException("entities, which nothing would place");
             }
         }
@@ -307,28 +318,80 @@ public class Extract {
         json.add("size", size);
         json.add("palettes", turned);
         json.add("blocks", placed);
+        json.add("jigsaws", jigsaws(blocks.get(0), states));
         return json;
     }
 
-    /** The metadata of a data marker, or nothing for any other block entity. */
+    /**
+     * The jigsaw blocks in the order of the template: place, state in the palette, name, pool,
+     * target, whether it may roll, both priorities, and the states of what it becomes under
+     * each mirror and rotation, or null for nothing.
+     */
+    static JsonArray jigsaws(
+            List<StructureTemplate.StructureBlockInfo> blocks, Map<List<BlockState>, Integer> states)
+            throws Exception {
+        JsonArray all = new JsonArray();
+        for (var info: blocks) {
+            if (!info.state().is(Blocks.JIGSAW)) {
+                continue;
+            }
+            var jigsaw = StructureTemplate.JigsawBlockInfo.parse(info);
+            JsonArray json = new JsonArray();
+            json.add(info.pos().getX());
+            json.add(info.pos().getY());
+            json.add(info.pos().getZ());
+            json.add(states.get(List.of(info.state())));
+            json.add(jigsaw.name().toString());
+            json.add(jigsaw.pool().identifier().toString());
+            json.add(jigsaw.target().toString());
+            json.add(jigsaw.jointType() == JigsawBlockEntity.JointType.ROLLABLE);
+            json.add(jigsaw.placementPriority());
+            json.add(jigsaw.selectionPriority());
+            BlockState becomes = BlockStateParser.parseForBlock(
+                            BuiltInRegistries.BLOCK,
+                            info.nbt().getStringOr("final_state", "minecraft:air"),
+                            false)
+                    .blockState();
+            if (becomes.is(Blocks.STRUCTURE_VOID)) {
+                json.add(JsonNull.INSTANCE);
+            } else {
+                JsonArray turned = new JsonArray();
+                for (Mirror mirror: Mirror.values()) {
+                    for (Rotation rotation: Rotation.values()) {
+                        turned.add(Block.getId(becomes.mirror(mirror).rotate(rotation)));
+                    }
+                }
+                json.add(turned);
+            }
+            all.add(json);
+        }
+        return all;
+    }
+
+    /**
+     * The metadata of a data marker, the loot table of a container, or nothing for any other
+     * block entity.
+     */
     static String marker(StructureTemplate.StructureBlockInfo info) {
         CompoundTag nbt = info.nbt();
         if (info.state().is(Blocks.STRUCTURE_BLOCK) && nbt.getStringOr("mode", "").equals("DATA")) {
             return nbt.getStringOr("metadata", "");
         }
-        return "";
+        return nbt.getStringOr("LootTable", "");
     }
 
     /**
-     * What a block entity holds besides its kind, as vanilla saves it once it has loaded it, or
-     * null. A block whose data nothing would place stops the extraction.
+     * What a block entity holds besides what {@link #marker} gives and its kind, as vanilla
+     * saves it once it has loaded it, or null. A block whose data nothing would place stops
+     * the extraction.
      */
     static CompoundTag data(
             StructureTemplate.StructureBlockInfo info, BlockState state, RegistryAccess registries) {
-        if (info.state().is(Blocks.STRUCTURE_BLOCK)) {
+        if (info.state().is(Blocks.STRUCTURE_BLOCK) || info.state().is(Blocks.JIGSAW)) {
             return null;
         }
         CompoundTag held = info.nbt().copy();
+        held.remove("LootTable");
         if (held.getListOrEmpty("Items").isEmpty()) {
             held.remove("Items");
         }
@@ -338,7 +401,10 @@ public class Extract {
         if (held.keySet().equals(Set.of("id"))) {
             return null;
         }
-        if (!Set.of("minecraft:furnace", "minecraft:brewing_stand", "minecraft:sign")
+        if (!Set.of(
+                        "minecraft:furnace", "minecraft:smoker", "minecraft:blast_furnace",
+                        "minecraft:brewing_stand", "minecraft:campfire", "minecraft:banner",
+                        "minecraft:sign")
                 .contains(held.getStringOr("id", ""))) {
             throw new IllegalStateException("block entity with data");
         }
