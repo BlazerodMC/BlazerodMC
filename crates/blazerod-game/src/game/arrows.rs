@@ -73,7 +73,7 @@ fn meets(a: Bounds, b: Bounds) -> bool {
     (0..3).all(|i| a.min[i] < b.max[i] && a.max[i] > b.min[i])
 }
 
-fn is_arrow(stack: &Stack) -> bool {
+pub(super) fn is_arrow(stack: &Stack) -> bool {
     wear::item_in("#minecraft:arrows", stack.kind.item)
 }
 
@@ -100,9 +100,10 @@ impl Playing {
         self.body.data.set(ARROW_COUNT, stuck);
     }
 
-    /// `releaseUsingItem`: a bow which is let go shoots, which the game carries out.
+    /// `releaseUsingItem`: a bow which is let go shoots, and a crossbow has one more tick of its
+    /// draw (`useOnRelease`): the game carries out both.
     pub(super) fn release_using(&mut self) {
-        if let Some((offhand, Item::BOW, left)) = self.used() {
+        if let Some((offhand, Item::BOW | Item::CROSSBOW, left)) = self.used() {
             self.looses = Some((offhand, HELD_UP - left));
         }
         self.stop_using();
@@ -129,6 +130,10 @@ impl Game {
             return;
         };
         let bow = bow.clone();
+        if bow.kind.item == Item::CROSSBOW {
+            self.crossbow_tick(id, offhand, &bow, ticks);
+            return;
+        }
         let pow = power(ticks);
         if bow.kind.item != Item::BOW || f64::from(pow) < 0.1 {
             return;
@@ -280,6 +285,7 @@ impl Game {
         };
         let (at, velocity) = (arrow.position, arrow.velocity);
         let (owner, pickup) = (arrow.owner, arrow.pickup);
+        let hit = arrow.hit_sound();
         let name = arrow.kind.name().replace("minecraft:", "entity.minecraft.");
         let damage = arrow.damage(&mut self.entities.random);
         let mut owners = self.players.iter();
@@ -319,7 +325,7 @@ impl Game {
             }));
         }
         let pitch = 1.2 / (self.entities.random.next_float() * 0.2 + 0.9);
-        let sound = i32::from(SoundEvent::ENTITY_ARROW_HIT.id());
+        let sound = i32::from(hit.id());
         self.play_sound(None, at, sound, NEUTRAL_SOURCE, 1.0, pitch);
         self.remove_entities(&[arrow_id]);
     }
@@ -350,17 +356,20 @@ impl Game {
         if self.arrows().is_empty() {
             return;
         }
-        let struck: Vec<([f64; 3], f32)> = self
+        let struck: Vec<([f64; 3], f32, SoundEvent)> = self
             .entities
             .store
             .live_mut()
             .filter_map(|entry| match &mut entry.entity {
-                Entity::Arrow(arrow) => Some((arrow.position, arrow.thud.take()?)),
+                Entity::Arrow(arrow) => {
+                    let (pitch, sound) = arrow.thud.take()?;
+                    Some((arrow.position, pitch, sound))
+                }
                 _ => None,
             })
             .collect();
-        let sound = i32::from(SoundEvent::ENTITY_ARROW_HIT.id());
-        for (at, pitch) in struck {
+        for (at, pitch, sound) in struck {
+            let sound = i32::from(sound.id());
             self.play_sound(None, at, sound, NEUTRAL_SOURCE, 1.0, pitch);
         }
     }

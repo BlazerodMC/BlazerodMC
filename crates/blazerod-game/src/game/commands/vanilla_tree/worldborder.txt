@@ -1,0 +1,21 @@
+help worldborder (add|set|center|damage|get|warning)
+2 worldborder restricted
+2 worldborder add
+2 worldborder add <distance> run Double(Bounds { min: Some(-59999968.0), max: Some(59999968.0) })
+2 worldborder add <distance> <time> run Time(Bounds { min: Some(0), max: None })
+2 worldborder set
+2 worldborder set <distance> run Double(Bounds { min: Some(-59999968.0), max: Some(59999968.0) })
+2 worldborder set <distance> <time> run Time(Bounds { min: Some(0), max: None })
+2 worldborder center
+2 worldborder center <pos> run Vec2(true)
+2 worldborder damage
+2 worldborder damage amount
+2 worldborder damage amount <damagePerBlock> run Float(Bounds { min: Some(0.0), max: None })
+2 worldborder damage buffer
+2 worldborder damage buffer <distance> run Float(Bounds { min: Some(0.0), max: None })
+2 worldborder get run
+2 worldborder warning
+2 worldborder warning distance
+2 worldborder warning distance <distance> run Integer(Bounds { min: Some(0), max: None })
+2 worldborder warning time
+2 worldborder warning time <time> run Time(Bounds { min: Some(0), max: None })

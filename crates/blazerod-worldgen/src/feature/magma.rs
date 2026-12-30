@@ -1,13 +1,11 @@
 //! `underwater_magma`: magma blocks set into the floor under water, only where no side of
 //! them nor the bottom can be seen.
 
-use blazerod_data::{Block, BlockState};
+use blazerod_data::Block;
 use serde_json::Value;
 
-use super::{Level, invalid, survival};
+use super::{HORIZONTAL, Level, invalid, survival};
 use crate::{density::LoadError, random::RandomSource, region::Region};
-
-const HORIZONTAL: [usize; 4] = [2, 5, 3, 4];
 
 #[derive(Debug)]
 pub struct Magma {
@@ -102,12 +100,8 @@ fn hidden(region: &Region<'_>, [x, y, z]: [i32; 3]) -> bool {
     let covers = |face: usize| {
         let step = survival::STEPS[face].1;
         let next = [x + step[0], y + step[1], z + step[2]];
-        occludes(region.block(next), face ^ 1)
+        // Empty for a block which does not occlude.
+        survival::face_is_full(region.block(next).occlusion_shape(), face ^ 1)
     };
     covers(0) && HORIZONTAL.into_iter().all(covers)
-}
-
-/// Whether the face of the occlusion shape towards `face` is the whole square.
-fn occludes(state: BlockState, face: usize) -> bool {
-    state.can_occlude() && survival::face_is_full(state.occlusion_shape(), face)
 }

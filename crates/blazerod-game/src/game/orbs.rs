@@ -47,7 +47,7 @@ impl Game {
 
     /// Those the orbs may follow.
     pub(super) fn followers(&self) -> Vec<Follower> {
-        if self.orbs().is_empty() {
+        if self.orbs().is_empty() && self.mobs().is_empty() {
             return Vec::new();
         }
         self.players

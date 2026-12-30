@@ -2,10 +2,12 @@ use std::sync::Arc;
 
 use blazerod_data::{Block, BlockState};
 use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::play::Clientbound as Packet;
 use blazerod_text::english_message;
 use blazerod_world::save::GameType;
 
 use super::*;
+use crate::game::Out;
 use crate::game::movement::tests::world;
 use crate::inventory::Slot;
 use crate::world_change::UPDATE_ALL;
@@ -190,4 +192,65 @@ fn a_write_tells_the_neighbours_unless_it_is_strict() {
         let lamp = state(&game, [2, Y, 2]);
         assert!(lamp.properties().any(|p| p == ("lit", lit)), "{mode}");
     }
+}
+
+/// What goes is told from what was there: a lever which goes tells what its power reached.
+#[test]
+fn what_a_write_removes_is_told_from_what_was_there() {
+    let mut game = flat();
+    run(&mut game, "setblock 2 -62 2 redstone_lamp");
+    run(&mut game, "setblock 2 -60 2 lever[face=floor,powered=true]");
+    // The lamp, two blocks below the lever, takes notice once a neighbour changes.
+    run(&mut game, "setblock 3 -62 2 dirt");
+    let lit = |game: &Game| {
+        let lamp = state(game, [2, Y - 2, 2]);
+        lamp.properties().any(|p| p == ("lit", "true"))
+    };
+    assert!(lit(&game));
+    run(&mut game, "fill 2 -60 2 2 -60 2 air");
+    for _ in 0..8 {
+        game.tick();
+    }
+    assert!(!lit(&game));
+}
+
+#[test]
+fn keep_takes_every_air() {
+    let mut game = flat();
+    run(&mut game, "setblock 2 -60 2 cave_air");
+    assert_eq!(run(&mut game, "fill 2 -60 2 2 -60 2 stone keep"), filled(1));
+}
+
+/// `BlockPos.betweenClosed`: along x first, then y, then z, which the particles of what is
+/// destroyed show.
+#[test]
+fn the_positions_come_along_x_then_y_then_z() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    run(&mut game, "fill 2 -60 2 3 -59 3 stone");
+    game.tick();
+    game.take_out(id);
+    run(&mut game, "fill 2 -60 2 3 -59 3 air destroy");
+    let out = game.take_out(id);
+    let broken: Vec<[i32; 3]> = out
+        .iter()
+        .filter_map(|out| {
+            let Out::Packet(bytes) = out else {
+                return None;
+            };
+            match Packet::decode(bytes) {
+                Ok(Packet::LevelEvent(event)) => {
+                    let at = event.position;
+                    Some([at.x, at.y, at.z])
+                }
+                _ => None,
+            }
+        })
+        .collect();
+    let mut expected = Vec::new();
+    for z in [2, 3] {
+        for y in [Y, Y + 1] {
+            expected.extend([[2, y, z], [3, y, z]]);
+        }
+    }
+    assert_eq!(broken, expected);
 }

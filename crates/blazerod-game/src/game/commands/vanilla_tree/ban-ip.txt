@@ -1,0 +1,4 @@
+help ban-ip <target> [<reason>]
+3 ban-ip restricted
+3 ban-ip <target> run Plain(CommandArgumentType(18))
+3 ban-ip <target> <reason> run Plain(CommandArgumentType(33))
