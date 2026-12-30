@@ -2,7 +2,7 @@
 //! (`LevelChunk.postProcessGeneration`): water and lava flow, bubble columns rise, and the
 //! blocks generation marked take the shape their neighbours give them.
 
-use blazerod_data::{Block, Fluid};
+use blazerod_data::Block;
 use blazerod_worldgen::random::RandomSource;
 
 use crate::block::bubble;
@@ -20,9 +20,8 @@ impl LoadedChunks {
             let Some(state) = self.block_state(x, y, z) else {
                 continue;
             };
-            if state.fluid() != Fluid::EMPTY {
-                self.tick_fluid(pos, state.fluid(), random);
-            }
+            // Nothing where there is no fluid.
+            self.tick_fluid(pos, state.fluid(), random);
             if matches!(state.block(), Block::WATER | Block::LAVA) {
                 if bubble::is_source(state) {
                     self.update_bubble_column(pos);
@@ -30,12 +29,10 @@ impl LoadedChunks {
                 continue;
             }
             let shaped = self.shaped_by_neighbors(pos, state);
-            if shaped != state {
-                // Vanilla does not send it: it has not sent the chunk yet.
-                let flags =
-                    UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE | UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
-                self.change_block(pos, shaped, flags);
-            }
+            // Nothing for the same state. Vanilla does not send it: it has not sent the
+            // chunk yet.
+            let flags = UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE | UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
+            self.change_block(pos, shaped, flags);
         }
     }
 }
@@ -43,20 +40,21 @@ impl LoadedChunks {
 #[cfg(test)]
 pub(crate) mod tests {
     use std::sync::Arc;
+    use std::time::Instant;
 
     use blazerod_data::{BlockState, properties};
     use blazerod_nbt::Compound;
     use blazerod_world::ChunkPos;
     use blazerod_world::chunk::Chunk;
     use blazerod_world::light::{ChunkLight, SectionLight};
-    use blazerod_world::saved_chunk::Unfinished;
+    use blazerod_world::saved_chunk::{SavedChunk, Unfinished};
     use blazerod_world::section::Section;
     use blazerod_worldgen::random::LegacyRandom;
 
     use super::*;
     use crate::fluid::tests::{chunks_to, put};
     use crate::loaded_chunks::LoadedChunk;
-    use crate::world_change::UPDATE_ALL;
+    use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS};
 
     fn stone() -> BlockState {
         Block::STONE.default_state()
@@ -150,6 +148,141 @@ pub(crate) mod tests {
         for y in 1..=3 {
             assert_eq!(state(&chunks, [8, y, 8]), water(), "{y}");
         }
+    }
+
+    fn fluid_ticks_due(chunks: &mut LoadedChunks) -> usize {
+        chunks.due_ticks(10_000, |_| true, |_| true);
+        chunks.due_fluid_ticks(|_| true).len()
+    }
+
+    #[test]
+    fn a_marked_liquid_shut_in_asks_for_nothing() {
+        for liquid in [Block::WATER, Block::LAVA] {
+            let mut chunks = chunks_to(2);
+            let mark = shaft(&mut chunks, Block::STONE, 1);
+            put(&mut chunks, mark, liquid.default_state());
+            put(&mut chunks, [8, 2, 8], stone());
+            chunks.post_process(&[mark], &mut LegacyRandom::new(0));
+            assert_eq!(state(&chunks, mark), liquid.default_state());
+            assert_eq!(fluid_ticks_due(&mut chunks), 0, "{liquid:?}");
+        }
+    }
+
+    #[test]
+    fn a_marked_water_flows() {
+        let mut chunks = chunks_to(2);
+        put(&mut chunks, [8, 0, 8], stone());
+        put(&mut chunks, [8, 1, 8], water());
+        chunks.post_process(&[[8, 1, 8]], &mut LegacyRandom::new(0));
+        assert_eq!(state(&chunks, [9, 1, 8]).block(), Block::WATER);
+    }
+
+    #[test]
+    fn a_column_stops_at_the_part_which_is_there() {
+        let mut chunks = chunks_to(2);
+        let mark = shaft(&mut chunks, Block::SOUL_SAND, 3);
+        let column = Block::BUBBLE_COLUMN.default_state();
+        let up = column.set(properties::DRAG, false).expect("a column");
+        put(&mut chunks, [8, 1, 8], up);
+        put(&mut chunks, [8, 2, 8], up);
+        chunks.post_process(&[mark], &mut LegacyRandom::new(0));
+        chunks.update_bubble_column(mark);
+        assert_eq!(state(&chunks, [8, 3, 8]), water());
+    }
+
+    #[test]
+    fn a_marked_block_alone_is_shaped_and_told_to_those_who_watch() {
+        let mut chunks = chunks_to(2);
+        let fence = Block::OAK_FENCE.default_state();
+        put(&mut chunks, [8, 1, 8], fence);
+        put(&mut chunks, [9, 1, 8], fence);
+        put(&mut chunks, [7, 1, 8], water());
+        chunks.post_process(&[[8, 1, 8]], &mut LegacyRandom::new(0));
+        assert_eq!(chunks.block_changes, [[8, 1, 8]]);
+        // Neither the shape of the neighbour nor the water beside is told.
+        assert_eq!(state(&chunks, [9, 1, 8]), fence);
+        assert_eq!(fluid_ticks_due(&mut chunks), 0);
+    }
+
+    #[test]
+    fn a_floor_which_comes_without_an_update_of_neighbours_still_raises_a_column() {
+        let mut chunks = chunks_to(2);
+        let mut time = 0;
+        shaft(&mut chunks, Block::STONE, 1);
+        let floor = Block::SOUL_SAND.default_state();
+        chunks.change_block([8, 0, 8], floor, UPDATE_CLIENTS);
+        run(&mut chunks, &mut time, 20);
+        assert_eq!(drags_down(state(&chunks, [8, 1, 8])), Some(false));
+        // Gone the same way: the column is checked five ticks later.
+        chunks.change_block([8, 0, 8], stone(), UPDATE_CLIENTS);
+        run(&mut chunks, &mut time, 4);
+        assert_eq!(drags_down(state(&chunks, [8, 1, 8])), Some(false));
+        run(&mut chunks, &mut time, 1);
+        assert_eq!(state(&chunks, [8, 1, 8]), water());
+    }
+
+    #[test]
+    fn water_which_flows_by_the_tick_is_left() {
+        let mut chunks = chunks_to(2);
+        let mut time = 0;
+        shaft(&mut chunks, Block::MAGMA_BLOCK, 1);
+        chunks.change_block([8, 1, 8], stone(), UPDATE_ALL);
+        chunks.change_block([8, 1, 8], water(), UPDATE_ALL);
+        let flowing = water().set(properties::LEVEL, 1).expect("a level");
+        put(&mut chunks, [8, 1, 8], flowing);
+        run(&mut chunks, &mut time, 20);
+        assert_eq!(state(&chunks, [8, 1, 8]), flowing);
+    }
+
+    #[test]
+    fn only_a_source_over_a_floor_of_columns_asks_to_rise() {
+        let flowing = water().set(properties::LEVEL, 1).expect("a level");
+        for (floor, liquid, asks) in [
+            (Block::MAGMA_BLOCK, water(), true),
+            (Block::STONE, water(), false),
+            (Block::MAGMA_BLOCK, flowing, false),
+        ] {
+            let mut chunks = chunks_to(2);
+            shaft(&mut chunks, floor, 1);
+            chunks.change_block([8, 1, 8], stone(), UPDATE_ALL);
+            chunks.change_block([8, 1, 8], liquid, UPDATE_ALL);
+            assert_eq!(
+                chunks.awaits_tick([8, 1, 8], Block::WATER),
+                asks,
+                "{floor:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_marked_chunk_from_a_file_is_written_again_and_one_without_is_not() {
+        let pos = ChunkPos { x: 0, z: 0 };
+        let mut chunks = chunks_to(2);
+        let marked = generated(pos);
+        let saved = SavedChunk::unfinished(
+            marked.chunk.clone(),
+            (*marked.light).clone(),
+            marked.unfinished().expect("generated"),
+        );
+        let replace = |chunks: &mut LoadedChunks, chunk| {
+            chunks.want(pos, false);
+            chunks.want(pos, true);
+            chunks.insert(pos, Ok(chunk));
+        };
+        let stored = Arc::new(LoadedChunk::stored(saved, marked.light.clone()));
+        replace(&mut chunks, stored.clone());
+        chunks.take_changed(Instant::now());
+        assert_eq!(chunks.take_post_processing(|_| true), [[0, -59, 0]]);
+        assert_eq!(chunks.take_changed(Instant::now()).len(), 1);
+
+        // Given up before its turn, then back without marks: nothing to do to it.
+        replace(&mut chunks, stored);
+        let mut bare = (*marked).clone();
+        bare.saved_mut().take_post_processing();
+        replace(&mut chunks, Arc::new(bare));
+        chunks.take_changed(Instant::now());
+        assert!(chunks.take_post_processing(|_| true).is_empty());
+        assert!(chunks.take_changed(Instant::now()).is_empty());
     }
 
     /// A chunk fresh from generation, with water over magma and the mark of it.

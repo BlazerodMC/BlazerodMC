@@ -345,3 +345,27 @@ fn a_game_tick_processes_the_chunks_which_tick() {
     let above = game.chunks.block_state(0, -59, 0).expect("loaded");
     assert_eq!(above.block(), Block::BUBBLE_COLUMN);
 }
+
+/// A chunk which is full and no more does not tick blocks, whatever is around it.
+#[test]
+fn a_chunk_which_does_not_tick_blocks_keeps_its_marks() {
+    let (mut game, _) = crate::game::movement::tests::world(GameType::Creative, &[]);
+    let level = |game: &Game, x| game.tickets.levels(ChunkPos { x, z: 0 }).loading;
+    let x = (0..64)
+        .find(|&x| level(&game, x) == crate::chunk_levels::FULL_LEVEL)
+        .expect("a chunk at the edge");
+    let pos = ChunkPos { x, z: 0 };
+    // Past it, nothing is asked for: these are given by hand.
+    for z in -1..=1 {
+        let beyond = ChunkPos { x: x + 1, z };
+        game.chunks.want(beyond, true);
+        game.chunk_loaded(beyond, Ok(crate::post_processing::tests::generated(beyond)));
+    }
+    game.chunks.want(pos, false);
+    game.chunks.want(pos, true);
+    game.chunk_loaded(pos, Ok(crate::post_processing::tests::generated(pos)));
+    assert!(game.chunks.is_surrounded(pos));
+    crate::game::movement::tests::advance(&mut game, &[]);
+    let above = game.chunks.block_state(x * 16, -59, 0).expect("loaded");
+    assert_eq!(above.block(), Block::WATER);
+}

@@ -72,3 +72,46 @@ impl LoadedChunks {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::Direction;
+    use super::super::ticking::asks_tick;
+    use super::*;
+    use crate::fluid::tests::{chunks_to, put};
+
+    /// What `updateShape` of water and of a column asks for, by the neighbour which changed.
+    #[test]
+    fn the_shape_updates_which_ask_for_a_tick() {
+        use Direction::{Down, North, Up};
+        let [water, stone, sand, magma, column] = [
+            Block::WATER,
+            Block::STONE,
+            Block::SOUL_SAND,
+            Block::MAGMA_BLOCK,
+            Block::BUBBLE_COLUMN,
+        ]
+        .map(Block::default_state);
+        let flowing = water.set(properties::LEVEL, 1).expect("a level");
+        for (under, state, towards, next, asks) in [
+            (stone, water, Down, sand, true),
+            (stone, water, Down, magma, true),
+            (stone, water, Down, stone, false),
+            (stone, water, Down, column, false),
+            (stone, water, Up, sand, false),
+            (stone, flowing, Down, sand, false),
+            (sand, column, Down, sand, true),
+            (sand, column, Up, water, true),
+            (sand, column, Up, column, false),
+            (sand, column, Up, stone, false),
+            (sand, column, North, water, false),
+            (column, column, North, stone, false),
+            (stone, column, North, stone, true),
+        ] {
+            let mut chunks = chunks_to(2);
+            put(&mut chunks, [8, 0, 8], under);
+            let ours = asks_tick(&chunks, -64..=319, [8, 1, 8], state, towards, next);
+            assert_eq!(ours, asks, "{under:?} {state:?} {towards:?} {next:?}");
+        }
+    }
+}

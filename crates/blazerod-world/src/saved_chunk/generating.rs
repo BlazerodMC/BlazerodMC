@@ -68,7 +68,6 @@ impl SavedChunk {
         if !marks.is_empty() {
             let lists = vec![Tag::List(Vec::new()); self.chunk.sections().len()];
             self.kept.insert("PostProcessing", Tag::List(lists));
-            self.modified = true;
         }
         marks
     }

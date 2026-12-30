@@ -109,7 +109,7 @@ impl LoadedChunk {
         self
     }
 
-    fn saved_mut(&mut self) -> &mut SavedChunk {
+    pub(crate) fn saved_mut(&mut self) -> &mut SavedChunk {
         self.saved.get_or_insert_with(|| {
             let (chunk, light) = (self.chunk.clone(), (*self.light).clone());
             let mut saved = match &self.unfinished {

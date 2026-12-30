@@ -2,7 +2,8 @@
 //! to (`LiquidBlock`, the waterlogged blocks).
 //!
 //! The order is what players see: vanilla's order of the directions is kept everywhere, as it
-//! decides which tick is scheduled first. Bubble columns are in [`crate::block::bubble`]. Not done: currents, lava setting fire.
+//! decides which tick is scheduled first. Bubble columns are in [`crate::block::bubble`].
+//! Not done: currents, lava setting fire.
 
 pub(crate) mod bucket;
 mod shape;

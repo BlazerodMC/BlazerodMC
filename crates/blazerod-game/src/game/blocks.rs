@@ -36,8 +36,8 @@ impl Game {
         let tickets = &self.tickets;
         let full = |at| tickets.levels(at).loading <= BLOCK_TICKING_LEVEL;
         let marks = self.chunks.take_post_processing(full);
+        // What it makes heard is told with the fluid ticks.
         self.chunks.post_process(&marks, &mut self.loot.level);
-        self.tell_fluids();
     }
 
     /// `blockTicks.tick` in `ServerLevel.tick`: the due ticks of the chunks which tick blocks.
