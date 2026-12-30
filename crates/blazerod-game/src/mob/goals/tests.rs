@@ -196,3 +196,79 @@ fn a_head_turned_by_a_command_is_left_for_one_tick() {
     mob.tick(&open, &mut collider, &[]);
     assert_eq!(mob.head_yaw, 50.0);
 }
+
+/// Ticks of a cow with `players` around, until it looks at one; the yaw of its head then.
+fn first_look(mob: &mut Mob, world: &World, players: &[Follower]) -> Option<f32> {
+    let mut collider = Collider::default();
+    for _ in 0..1200 {
+        mob.tick(world, &mut collider, players);
+        if mob.ai.running & AT_PLAYER != 0 {
+            for _ in 0..20 {
+                mob.tick(world, &mut collider, players);
+            }
+            return Some(mob.head_yaw);
+        }
+    }
+    None
+}
+
+/// The 6 blocks are counted from the feet, not from the eyes.
+#[test]
+fn the_edge_of_the_sight_is_measured_from_the_feet() {
+    let open = world(Block::AIR, 0);
+    let at = |position: [f64; 3]| {
+        let player = Follower {
+            position,
+            ..player(0.0)
+        };
+        first_look(&mut cow(0.0), &open, &[player])
+    };
+    assert!(at([6.45, 0.0, 0.5]).is_some(), "5.95 away, level");
+    assert!(at([6.55, 0.0, 0.5]).is_none(), "6.05 away");
+    assert!(
+        at([0.5, 6.5, 0.5]).is_none(),
+        "6.5 above, 5.2 from the eyes"
+    );
+    assert!(at([0.5, 5.9, 0.5]).is_some(), "5.9 above");
+}
+
+#[test]
+fn the_nearest_player_is_looked_at() {
+    let far = Follower {
+        id: 8,
+        ..player(-5.0)
+    };
+    for players in [[far, player(3.0)], [player(3.0), far]] {
+        let yaw = first_look(&mut cow(0.0), &world(Block::AIR, 0), &players).unwrap();
+        assert!(off(yaw, -90.0).abs() < 0.1, "{yaw}");
+    }
+}
+
+#[test]
+fn a_dying_cow_decides_nothing() {
+    let mut mob = cow(0.0);
+    mob.health = 0.0;
+    assert_eq!(
+        first_look(&mut mob, &world(Block::AIR, 0), &[player(3.0)]),
+        None
+    );
+}
+
+#[test]
+fn a_cow_swims_up_in_lava_too() {
+    let pool = world(Block::LAVA, 6);
+    let mut collider = Collider::default();
+    let mut mob = cow(1.0);
+    for _ in 0..300 {
+        mob.tick(&pool, &mut collider, &[]);
+    }
+    assert!(mob.position[1] > 4.0, "{:?}", mob.position);
+}
+
+#[test]
+fn a_cow_read_from_a_file_has_its_body_turned_as_it_is() {
+    let mut saved = cow(0.0);
+    saved.yaw = 90.0;
+    let back = Mob::load(1, &saved.save(), 2).unwrap();
+    assert_eq!(back.control.body_yaw, 90.0);
+}

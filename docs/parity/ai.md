@@ -47,7 +47,7 @@
 | IA-0043 | Point of interest `test_instance` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
 | IA-0044 | Point of interest `toolsmith` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
 | IA-0045 | Point of interest `weaponsmith` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0046 | Goals fully evaluated every other tick (depending on id+tickCount), otherwise only active goals requiring every tick are ticked | world/entity/Mob.java serverAiStep | #151 | done | | `mob::goals::tests::a_cow_alone_looks_around` |
+| IA-0046 | Goals fully evaluated every other tick (depending on id+tickCount), otherwise only active goals requiring every tick are ticked | world/entity/Mob.java serverAiStep | #151 | done | | `mob::goals::tests::a_head_turned_by_a_command_is_left_for_one_tick`, `mob::goals::tests::a_cow_looks_at_a_player_it_sees_ten_degrees_a_tick` |
 | IA-0047 | Disabling of the MOVE/JUMP/LOOK flags when the mob is controlled by a mob passenger or is in a boat (every 5 ticks) | world/entity/Mob.java updateControlFlags | #151 | todo | | |
 | IA-0048 | Home area: radius limiting the movements of goals and brains | world/entity/Mob.java isWithinHome | #154 | todo | | |
 | IA-0049 | Melee attack of a mob: attribute damage + enchantments + weapon bonus, knockback, post-attack effects | world/entity/Mob.java doHurtTarget | #154 | todo | | |

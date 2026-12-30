@@ -14,9 +14,6 @@ const JUMP_POWER: f64 = 0.42_f32 as f64;
 const SWIM_UP: f64 = 0.04_f32 as f64;
 /// `noJumpDelay`.
 const JUMP_DELAY: u8 = 10;
-/// `180 / π` as vanilla writes it.
-const DEGREES: f32 = 180.0 / std::f32::consts::PI;
-
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Control {
     /// Where to look, and for how many ticks still.
@@ -42,6 +39,11 @@ impl Control {
     pub(crate) fn hold(&mut self) {
         self.held = true;
     }
+}
+
+/// Radians to degrees as vanilla writes it: in `double`, rounded after.
+fn degrees(radians: f64) -> f32 {
+    (radians * 180.0 / f64::from(std::f32::consts::PI)) as f32
 }
 
 /// `Mth.wrapDegrees`.
@@ -85,12 +87,12 @@ impl Mob {
             ];
             let far = |v: f64| v.abs() > f64::from(1.0e-5_f32);
             if far(dx) || far(dz) {
-                let yaw = (mth::atan2(dz, dx) as f32) * DEGREES - 90.0;
+                let yaw = degrees(mth::atan2(dz, dx)) - 90.0;
                 self.head_yaw = towards(self.head_yaw, yaw, HEAD_SPEED);
             }
             let level = (dx * dx + dz * dz).sqrt();
             if far(dy) || far(level) {
-                let pitch = -((mth::atan2(dy, level) as f32) * DEGREES);
+                let pitch = -degrees(mth::atan2(dy, level));
                 self.pitch = towards(self.pitch, pitch, HEAD_UP);
             }
         }

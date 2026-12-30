@@ -142,7 +142,8 @@ impl Mob {
         }
     }
 
-    /// `getNearestPlayer`: the closest to the eyes among those it can see.
+    /// `getNearestPlayer`: within `distance` of the feet and seen from the eyes, the one closest
+    /// to the eyes.
     fn nearest<V: BlockView>(&self, distance: f64, seen: &Seen<V>) -> Option<i32> {
         let [x, y, z] = self.position;
         let eyes = [x, y + self.eye_height(), z];
@@ -154,8 +155,9 @@ impl Mob {
         seen.players
             .iter()
             .filter(|player| player.alive)
+            .filter(|player| squared(self.position, player.position) <= distance * distance)
+            .filter(|player| visible(player))
             .map(|player| (squared(eyes, player.position), player))
-            .filter(|&(far, player)| far <= distance * distance && visible(player))
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, player)| player.id)
     }
