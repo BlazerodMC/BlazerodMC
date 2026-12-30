@@ -103,7 +103,7 @@ fn heavy_wear_bench() {
     let mut three = Compound::new();
     for name in [
         "minecraft:protection",
-        "minecraft:unbreaking",
+        "minecraft:aqua_affinity",
         "minecraft:mending",
     ] {
         three.insert(name, Tag::Int(1));
