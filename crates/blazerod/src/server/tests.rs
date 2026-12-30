@@ -3,7 +3,7 @@
 
 use std::io::Write;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -69,20 +69,25 @@ struct Outcome {
     elapsed: Duration,
 }
 
-/// Runs the child, types `input` after `wait`, and fails instead of hanging.
-fn serve(mode: &str, settings: &str, wait: Duration, input: &str) -> Outcome {
-    let dir: PathBuf = crate::test_dir(&format!("server-{mode}-{}", settings.len()));
-    let started = Instant::now();
-    let mut child = Command::new(std::env::current_exe().unwrap())
+/// The child, a server of `mode` in `dir`.
+fn spawn(dir: &Path, mode: &str, settings: &str) -> Child {
+    Command::new(std::env::current_exe().unwrap())
         .args(["server::tests::child", "--exact", "--nocapture"])
         .env(MODE, mode)
         .env(SETTINGS, settings)
-        .current_dir(&dir)
+        .current_dir(dir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .unwrap();
+        .unwrap()
+}
+
+/// Runs the child, types `input` after `wait`, and fails instead of hanging.
+fn serve(mode: &str, settings: &str, wait: Duration, input: &str) -> Outcome {
+    let dir: PathBuf = crate::test_dir(&format!("server-{mode}-{}", settings.len()));
+    let started = Instant::now();
+    let mut child = spawn(&dir, mode, settings);
     let mut stdin = child.stdin.take().unwrap();
     sleep(wait);
     if !input.is_empty() {
@@ -117,6 +122,25 @@ fn a_healthy_server_outlives_max_tick_time() {
     let wait = Duration::from_millis(1500);
     let run = serve("idle", "max-tick-time=500", wait, "stop\n");
     assert_eq!((run.status, run.report), (Some(0), None), "{}", run.output);
+}
+
+/// The answer of `/locate`, which comes after the command, reaches the log of the console.
+#[test]
+fn the_answer_of_a_search_reaches_the_console() {
+    let wait = Duration::from_millis(1500);
+    let typed = "locate biome plains\n";
+    let dir: PathBuf = crate::test_dir("server-locate");
+    let mut child = spawn(&dir, "idle", "level-type=flat");
+    let mut stdin = child.stdin.take().unwrap();
+    sleep(wait);
+    stdin.write_all(typed.as_bytes()).unwrap();
+    sleep(wait);
+    stdin.write_all(b"stop\n").unwrap();
+    let output = child.wait_with_output().unwrap();
+    let log = std::fs::read_to_string(dir.join("logs/latest.log")).unwrap();
+    assert!(output.status.success());
+    assert!(log.contains("minecraft:plains"), "{log}");
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]

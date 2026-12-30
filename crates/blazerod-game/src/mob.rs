@@ -1,0 +1,341 @@
+//! A creature (`Mob`): what one tick does to its body, and what its species decides. The pig and
+//! the sheep to come are a [`Species`] each, not a kind of entity of their own.
+//!
+//! What vanilla's tick does here, in its order: the fluids around (`baseTick`), small speeds
+//! dropped, `travel` (air, water or lava), then growing up (`AgeableMob.aiStep`).
+//!
+//! Not handled: any goal, damage, currents of fluids, pushes between entities, and the blocks
+//! which act on what is inside them.
+
+pub(crate) mod nbt;
+
+use std::ops::{Deref, DerefMut};
+
+use blazerod_data::synced::{COW_SOUND_VARIANT, COW_VARIANT, SyncedRegistry, TAGS};
+use blazerod_data::{Block, EntityType, Fluid};
+use blazerod_nbt::Compound;
+use blazerod_protocol::play::entity::EntityValue;
+
+use crate::body::{Body, cell, state_at};
+use crate::collision::{BlockView, Collider};
+use crate::game::mobs::biome_tagged;
+
+/// `getGravity` of a creature (`Attributes.GRAVITY`).
+const GRAVITY: f64 = 0.08;
+/// `getAirDrag` of the horizontal and of the vertical speed.
+const DRAG: [f32; 2] = [0.91, 0.98];
+/// `Fluid.getDrag`.
+const WATER_DRAG: f32 = 0.8;
+const LAVA_DRAG: f32 = 0.5;
+/// What `aiStep` drops of each component of the speed.
+const STILL: f64 = 0.003;
+/// `getBabyStartAge`.
+pub const BABY_AGE: i32 = -24000;
+
+/// What all the creatures of one entity type share.
+#[derive(Debug)]
+pub struct Species {
+    pub kind: EntityType,
+    /// `getDescriptionId`.
+    pub name: &'static str,
+    /// Width, height and height of the eyes, of an adult then of a baby.
+    size: [[f32; 3]; 2],
+    pub(crate) max_health: f64,
+    /// `Attributes.MOVEMENT_SPEED`.
+    pub(crate) speed: f64,
+    /// The registry of its looks and that of its voices, and how each is told to players.
+    pub(crate) variants: (&'static SyncedRegistry, fn(i32) -> EntityValue<'static>),
+    pub(crate) sounds: (&'static SyncedRegistry, fn(i32) -> EntityValue<'static>),
+    /// The names of the variant and of the voice of one just defined.
+    defaults: [&'static str; 2],
+    /// The spawn conditions of its variants (`data/minecraft/<species>_variant`): those of a tag
+    /// of biomes come before the others.
+    climates: &'static [(&'static str, Option<&'static str>)],
+}
+
+pub static COW: Species = Species {
+    kind: EntityType::COW,
+    name: "entity.minecraft.cow",
+    size: [[0.9, 1.4, 1.3], [0.45, 0.7, 0.69]],
+    max_health: 10.0,
+    speed: 0.2_f32 as f64,
+    variants: (&COW_VARIANT, EntityValue::CowVariant),
+    sounds: (&COW_SOUND_VARIANT, EntityValue::CowSoundVariant),
+    defaults: ["minecraft:temperate", "minecraft:classic"],
+    climates: &[
+        (
+            "minecraft:cold",
+            Some("minecraft:spawns_cold_variant_farm_animals"),
+        ),
+        ("minecraft:temperate", None),
+        (
+            "minecraft:warm",
+            Some("minecraft:spawns_warm_variant_farm_animals"),
+        ),
+    ],
+};
+
+impl Species {
+    /// The species of the entity type named `id`.
+    #[must_use]
+    pub fn of(id: &str) -> Option<&'static Self> {
+        [&COW].into_iter().find(|species| species.kind.name() == id)
+    }
+
+    pub(crate) fn default_names(&self) -> [&'static str; 2] {
+        self.defaults
+    }
+
+    /// `selectVariantToSpawn`: the variants among which one is drawn in the biome `biome`, in
+    /// the order of their registry.
+    pub(crate) fn variants_for(&self, biome: Option<u16>) -> Vec<u16> {
+        let fits = |tag| biome.is_some_and(|biome| biome_tagged(biome, tag));
+        let matching = self.climates.iter().filter(|(_, tag)| tag.is_none_or(fits));
+        let special = matching.clone().any(|(_, tag)| tag.is_some());
+        let mut found: Vec<u16> = matching
+            .filter(|(_, tag)| tag.is_some() == special)
+            .filter_map(|(name, _)| self.variants.0.registry.id(name))
+            .collect();
+        found.sort_unstable();
+        found
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Mob {
+    pub id: i32,
+    pub uuid: u128,
+    pub species: &'static Species,
+    pub body: Body,
+    pub yaw: f32,
+    pub pitch: f32,
+    pub head_yaw: f32,
+    pub health: f32,
+    /// Below zero for a baby (`Age`).
+    pub age: i32,
+    pub age_locked: bool,
+    pub left_handed: bool,
+    pub no_ai: bool,
+    pub no_gravity: bool,
+    /// Ranks in the registries of the species.
+    pub variant: u16,
+    pub sound: u16,
+    /// Ticks lived.
+    pub(crate) ticks: u32,
+    /// What players are told of it has changed.
+    pub(crate) dirty: bool,
+    pub(crate) removed: bool,
+    /// Its entry in the entity files: what is not simulated is written back.
+    data: Box<Compound>,
+}
+
+impl Deref for Mob {
+    type Target = Body;
+
+    fn deref(&self) -> &Body {
+        &self.body
+    }
+}
+
+impl DerefMut for Mob {
+    fn deref_mut(&mut self) -> &mut Body {
+        &mut self.body
+    }
+}
+
+/// How high water and lava stand above the feet, 0 without any.
+fn fluid_heights(world: &impl BlockView, body: &Body) -> [f64; 2] {
+    let bounds = body.bounds();
+    let min = bounds.min.map(|c| c + 0.001);
+    let max = bounds.max.map(|c| c - 0.001);
+    let first = cell(min);
+    let last = max.map(|c| c.ceil() as i32 - 1);
+    let mut heights = [0.0_f64; 2];
+    for x in first[0]..=last[0] {
+        for y in first[1]..=last[1] {
+            for z in first[2]..=last[2] {
+                let state = state_at(world, [x, y, z]);
+                if state.fluid() == Fluid::EMPTY {
+                    continue;
+                }
+                // `FluidState.getHeight`: a full cell under the same fluid.
+                let above = state_at(world, [x, y + 1, z]);
+                let depth = if above.fluid() == state.fluid() {
+                    1.0
+                } else {
+                    f32::from(state.fluid_amount()) / 9.0
+                };
+                let top = f64::from(y) + f64::from(depth);
+                if top >= min[1] {
+                    let lava = usize::from(state.fluid().name().ends_with("lava"));
+                    heights[lava] = heights[lava].max(top - body.position[1]);
+                }
+            }
+        }
+    }
+    heights
+}
+
+/// The tag `climbable`.
+fn climbable(block: Block) -> bool {
+    TAGS.iter()
+        .filter(|registry| registry.registry == Block::REGISTRY.name)
+        .flat_map(|registry| registry.tags)
+        .any(|(name, ids)| *name == "minecraft:climbable" && ids.contains(&block.id()))
+}
+
+/// `getFluidFallingAdjustedMovement`: the gravity in a fluid.
+fn sink(velocity: &mut [f64; 3], gravity: f64, falling: bool) {
+    if gravity != 0.0 {
+        let slowed = velocity[1] - gravity / 16.0;
+        let hovering = falling
+            && (velocity[1] - 0.005).abs() >= STILL
+            && (velocity[1] - gravity / 16.0).abs() < STILL;
+        velocity[1] = if hovering { -STILL } else { slowed };
+    }
+}
+
+impl Mob {
+    /// One just made: standing still, at full health.
+    #[must_use]
+    pub fn new(species: &'static Species, id: i32, uuid: u128, position: [f64; 3]) -> Self {
+        let [width, height, _] = species.size[0];
+        let body = Body::alive(width.into(), height.into(), position, [0.0; 3]);
+        let rank = |registry: &SyncedRegistry, name| registry.registry.id(name).unwrap_or(0);
+        Self {
+            id,
+            uuid,
+            species,
+            body,
+            yaw: 0.0,
+            pitch: 0.0,
+            head_yaw: 0.0,
+            health: species.max_health as f32,
+            age: 0,
+            age_locked: false,
+            left_handed: false,
+            no_ai: false,
+            no_gravity: false,
+            variant: rank(species.variants.0, species.defaults[0]),
+            sound: rank(species.sounds.0, species.defaults[1]),
+            ticks: 0,
+            dirty: false,
+            removed: false,
+            data: Box::new(nbt::fresh(species)),
+        }
+    }
+
+    #[must_use]
+    pub fn baby(&self) -> bool {
+        self.age < 0
+    }
+
+    /// `setAge`: crossing zero changes its size.
+    pub fn set_age(&mut self, age: i32) {
+        let was = self.baby();
+        self.age = age;
+        if was != self.baby() {
+            let [width, height, _] = self.species.size[usize::from(self.baby())];
+            self.body.resize(width.into(), height.into());
+            self.dirty = true;
+        }
+    }
+
+    #[must_use]
+    pub fn eye_height(&self) -> f64 {
+        self.species.size[usize::from(self.baby())][2].into()
+    }
+
+    pub(crate) fn tick(&mut self, world: &impl BlockView, collider: &mut Collider) {
+        self.ticks = self.ticks.wrapping_add(1);
+        let [water, lava] = fluid_heights(world, &self.body);
+        if self.no_ai {
+            // It moves no further by itself: not even gravity.
+            self.velocity = self.velocity.map(|v| v * f64::from(DRAG[1]));
+        }
+        for speed in &mut self.body.velocity {
+            if speed.abs() < STILL {
+                *speed = 0.0;
+            }
+        }
+        if !self.no_ai {
+            let gravity = if self.no_gravity { 0.0 } else { GRAVITY };
+            if water > 0.0 || lava > 0.0 {
+                self.swim(world, collider, gravity, (water, lava));
+            } else {
+                self.walk(world, collider, gravity);
+            }
+            self.body.step_on(world, false);
+        }
+        if self.age < 0 && !self.age_locked {
+            self.set_age(self.age + 1);
+        } else if self.age > 0 {
+            self.set_age(self.age - 1);
+        }
+    }
+
+    /// `travelInAir`.
+    fn walk(&mut self, world: &impl BlockView, collider: &mut Collider, gravity: f64) {
+        let friction = if self.on_ground {
+            state_at(world, self.below(0.500_001)).block().friction()
+        } else {
+            1.0
+        };
+        let here = state_at(world, cell(self.position)).block();
+        if climbable(here) {
+            let limit = f64::from(0.15_f32);
+            let [x, y, z] = self.velocity;
+            self.velocity = [
+                x.clamp(-limit, limit),
+                y.max(-limit),
+                z.clamp(-limit, limit),
+            ];
+            self.body.fall_distance = 0.0;
+        }
+        let covered = self.body.travel(world, collider, false, gravity);
+        self.body.fall(covered);
+        let [x, mut y, z] = self.velocity;
+        if self.horizontal_collision && climbable(state_at(world, cell(self.position)).block()) {
+            y = 0.2;
+        }
+        y -= gravity;
+        let drag = |base: f32, friction: f32| f64::from(friction * (1.0 - (1.0 - base)));
+        let level = drag(DRAG[0], friction);
+        self.velocity = [x * level, y * drag(DRAG[1], 1.0), z * level];
+    }
+
+    /// `travelInFluid`.
+    fn swim(
+        &mut self,
+        world: &impl BlockView,
+        collider: &mut Collider,
+        gravity: f64,
+        (water, lava): (f64, f64),
+    ) {
+        let falling = self.velocity[1] <= 0.0;
+        self.body.travel(world, collider, false, gravity);
+        let [x, y, z] = self.velocity;
+        if water > 0.0 {
+            // Water cancels falls.
+            self.body.fall_distance = 0.0;
+            let drag = f64::from(WATER_DRAG);
+            self.velocity = [x * drag, y * drag, z * drag];
+            sink(&mut self.body.velocity, gravity, falling);
+            return;
+        }
+        self.body.fall_distance *= 0.5;
+        let drag = f64::from(LAVA_DRAG);
+        // `getFluidJumpThreshold`.
+        let shallow = if self.eye_height() < 0.4 { 0.0 } else { 0.4 };
+        if lava > shallow {
+            self.velocity = [x * drag, y * drag, z * drag];
+        } else {
+            self.velocity = [x * drag, y * f64::from(0.8_f32), z * drag];
+            sink(&mut self.body.velocity, gravity, falling);
+        }
+        self.body.velocity[1] -= gravity / 4.0;
+    }
+}
+
+#[cfg(test)]
+mod tests;

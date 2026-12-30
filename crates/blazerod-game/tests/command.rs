@@ -85,6 +85,8 @@ fn value(value: &Value) -> String {
         Value::Biomes { asked, .. } => format!("b{asked}"),
         Value::Clock(v) => format!("c{v}"),
         Value::Timeline(v) => format!("y{v}"),
+        Value::EntityType(v) => format!("n{}", v.name()),
+        Value::Compound(v) => format!("o{v:?}"),
     }
 }
 
