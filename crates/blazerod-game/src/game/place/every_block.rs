@@ -21,15 +21,6 @@ const AIMED: [i32; 3] = [2, -58, 0];
 /// which is written takes its names out, and a new refusal fails the test.
 const REFUSED: &[(&str, &str)] = &[
     (
-        "signs have no editor (#866)",
-        "oak_sign oak_hanging_sign spruce_sign spruce_hanging_sign birch_sign \
-         birch_hanging_sign jungle_sign jungle_hanging_sign acacia_sign acacia_hanging_sign \
-         cherry_sign cherry_hanging_sign dark_oak_sign dark_oak_hanging_sign pale_oak_sign \
-         pale_oak_hanging_sign mangrove_sign mangrove_hanging_sign bamboo_sign \
-         bamboo_hanging_sign crimson_sign crimson_hanging_sign warped_sign warped_hanging_sign \
-         poplar_sign poplar_hanging_sign",
-    ),
-    (
         "concrete powder does not harden",
         "white_concrete_powder orange_concrete_powder magenta_concrete_powder \
          light_blue_concrete_powder yellow_concrete_powder lime_concrete_powder \

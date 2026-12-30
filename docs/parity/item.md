@@ -35,7 +35,7 @@
 | ITM-0031 | Item `GameMasterBlockItem`: command_block, repeating_command_block, chain_command_block, structure_block, jigsaw, test_block (+1) | world/item/GameMasterBlockItem.java | #68 | todo | | |
 | ITM-0032 | Item `GlowInkSacItem`: glow_ink_sac | world/item/GlowInkSacItem.java | #68 | todo | | |
 | ITM-0033 | Item `HangingEntityItem`: painting | world/item/HangingEntityItem.java | #68 | todo | | |
-| ITM-0034 | Item `HangingSignItem`: oak_hanging_sign, spruce_hanging_sign, birch_hanging_sign, jungle_hanging_sign, acacia_hanging_sign, cherry_hanging_sign (+7) | world/item/HangingSignItem.java | #68 | todo | | |
+| ITM-0034 | Item `HangingSignItem`: oak_hanging_sign, spruce_hanging_sign, birch_hanging_sign, jungle_hanging_sign, acacia_hanging_sign, cherry_hanging_sign (+7) | world/item/HangingSignItem.java | #68 | done | #866 | game::signs::tests::a_hanging_sign_goes_under_another_and_beside_its_plank |
 | ITM-0035 | Item `HoneycombItem`: honeycomb | world/item/HoneycombItem.java | #68 | todo | | |
 | ITM-0036 | Item `IceBallItem`: ice_ball | world/item/IceBallItem.java | #68 | todo | | |
 | ITM-0037 | Item `InkSacItem`: ink_sac | world/item/InkSacItem.java | #68 | todo | | |
@@ -406,7 +406,7 @@
 | ITM-0402 | `vanishing_curse` enchantment | data/minecraft/enchantment/vanishing_curse.json | #143 | todo | | |
 | ITM-0403 | `wind_burst` enchantment | data/minecraft/enchantment/wind_burst.json | #143 | todo | | |
 | ITM-0404 | Writable book: writing and signing with filtered text, hotbar or off hand slots only | server/network/ServerGamePacketListenerImpl.java handleEditBook | #92 | todo | | |
-| ITM-0405 | Sign editing: formatting codes removed then filtering | server/network/ServerGamePacketListenerImpl.java handleSignUpdate | #92 | todo | | |
+| ITM-0405 | Sign editing: formatting codes removed then filtering | server/network/ServerGamePacketListenerImpl.java handleSignUpdate | #92 | wip | #866 | game::signs::tests::what_is_typed_is_kept_and_shown_to_all (no filtering) |
 | ITM-0406 | Destruction: item permission, game master blocks protected, tool wear, loot only with the right tool | server/level/ServerPlayerGameMode.java destroyBlock | #92 | done | #457 | `a_bare_hand_gets_nothing_from_stone_and_creative_gets_nothing_at_all`, `a_pickaxe_gets_cobblestone_and_wears`, `shears_wear_on_every_block_but_fire` |
 | ITM-0407 | Periodic update of maps carried in the inventory | server/level/ServerPlayer.java synchronizeSpecialItemUpdates | #92 | todo | | |
 | ITM-0408 | Opening a written book with resolution of text components | server/level/ServerPlayer.java openItemGui | #92 | todo | | |
@@ -475,8 +475,8 @@
 | ITM-0471 | Compass magnetized on a lodestone, tracking refreshed every tick | world/item/CompassItem.java useOn | #93 | todo | | |
 | ITM-0472 | Cushion placement: top face, special collision shape, no duplicate | world/item/CushionItem.java useOn | #93 | todo | | |
 | ITM-0473 | Debug stick: change or choose the property, reserved for creative operators | world/item/DebugStickItem.java handleInteraction | #93 | todo | | |
-| ITM-0474 | Dye and ink sacs change a sign's text (color, glow) | world/item/DyeItem.java tryApplyToSign | #93 | todo | | |
-| ITM-0475 | Wax: copper blocks and signs frozen, double chests synchronized | world/item/HoneycombItem.java useOn | #94 | todo | | |
+| ITM-0474 | Dye and ink sacs change a sign's text (color, glow) | world/item/DyeItem.java tryApplyToSign | #93 | done | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
+| ITM-0475 | Wax: copper blocks and signs frozen, double chests synchronized | world/item/HoneycombItem.java useOn | #94 | wip | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up (signs only) |
 | ITM-0476 | Empty map: creation of a filled map centered on the player | world/item/EmptyMapItem.java use | #93 | todo | | |
 | ITM-0477 | Update of the held map: column sweep, terrain, water depth, ceiling | world/item/MapItem.java update | #95 | todo | | |
 | ITM-0478 | Map enlargement and locking applied after crafting | world/item/MapItem.java onCraftedPostProcess | #95 | todo | | |

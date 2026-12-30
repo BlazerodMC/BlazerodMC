@@ -247,11 +247,7 @@ impl Game {
     /// Where a search measures from. The console stands at the lower corner of the spawn
     /// block.
     fn search_origin(&self, source: &Source, selector: &Selector) -> [f64; 3] {
-        let sender = source.player.and_then(|id| self.players.get(&id));
-        let at = sender.map_or_else(
-            || self.rules.spawn.pos.map(f64::from),
-            |playing| playing.player.position,
-        );
+        let at = self.stance(source).position;
         [0, 1, 2].map(|axis| selector.position[axis].unwrap_or(at[axis]))
     }
 

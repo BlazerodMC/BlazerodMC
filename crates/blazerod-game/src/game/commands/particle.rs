@@ -1,5 +1,6 @@
 //! `ParticleCommand`: particles shown to the viewers close enough to see them.
 
+use super::rotate::Stance;
 use blazerod_data::ParticleType;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::commands::{Bounds, EntityFlags};
@@ -84,14 +85,11 @@ impl Game {
             }
             None => self.players.keys().copied().collect(),
         };
-        let sender = source.player.and_then(|id| self.players.get(&id));
-        let at = sender.map_or_else(
-            || self.rules.spawn.pos.map(f64::from),
-            |playing| playing.player.position,
-        );
-        let turned = sender.map_or([0.0; 2], |playing| {
-            [playing.player.pitch, playing.player.yaw]
-        });
+        let Stance {
+            position: at,
+            rotation: turned,
+            ..
+        } = self.stance(source);
         let pos = pos.map_or(at, |pos| pos.place(at, turned));
         // Coordinates as those of a position: `~` adds where the source stands.
         let delta = delta.map_or([0.0; 3], |delta| delta.place(at, turned));
