@@ -183,6 +183,7 @@ fn write_items(
         let range = write_range(components)?;
         let piercing = write_piercing(components)?;
         let blocking = write_blocking(components)?;
+        let kinetic = write_kinetic(components)?;
         let disables = components.get("minecraft:weapon");
         let disables = disables.and_then(|one| one.get("disable_blocking_for_seconds"));
         let disables = disables.map_or(Ok(0.0), float)? as f32;
@@ -223,7 +224,7 @@ fn write_items(
               use_cooldown: {cooldown:?}, cooking_fuel: {fuel}, attribute_modifiers: &[{modifiers}], \
               weapon_damage: {weapon:?}, attack_range: {range}, \
               piercing_weapon: {piercing}, attack_animation: {animation:?}, \
-              blocks_attacks: {blocking}, disable_blocking_seconds: {disables:?}, \
+              blocks_attacks: {blocking}, kinetic_weapon: {kinetic}, disable_blocking_seconds: {disables:?}, \
               components: &[{}], plain: &[{}] }},",
             held.join(", "),
             plain.join(", ")
@@ -245,6 +246,39 @@ fn write_piercing(components: &Map<String, Value>) -> Result<String> {
         knockback.unwrap_or(true),
         sound("sound")?,
         sound("hit_sound")?
+    ))
+}
+
+/// The `kinetic_weapon` of an item, with the defaults of its codec for what the report leaves out.
+fn write_kinetic(components: &Map<String, Value>) -> Result<String> {
+    let Some(weapon) = components.get("minecraft:kinetic_weapon") else {
+        return Ok("None".to_owned());
+    };
+    let of = |value: &Value, name, default| -> Result<f32> {
+        Ok(value.get(name).map_or(Ok(default), float)? as f32)
+    };
+    let condition = |name| -> Result<String> {
+        let Some(one) = weapon.get(name) else {
+            return Ok("None".to_owned());
+        };
+        Ok(format!(
+            "Some(SpeedCondition {{ max_duration_ticks: {}, min_speed: {:?}, \
+             min_relative_speed: {:?} }})",
+            of(one, "max_duration_ticks", 0.0)? as i32,
+            of(one, "min_speed", 0.0)?,
+            of(one, "min_relative_speed", 0.0)?
+        ))
+    };
+    let sound = |name| weapon.get(name).map(text).transpose();
+    Ok(format!(
+        "Some(KineticWeapon {{ contact_cooldown_ticks: {}, delay_ticks: {}, knockback: {}, \
+         damage: {}, damage_multiplier: {:?}, sound: {:?} }})",
+        of(weapon, "contact_cooldown_ticks", 10.0)? as i32,
+        of(weapon, "delay_ticks", 0.0)? as i32,
+        condition("knockback_conditions")?,
+        condition("damage_conditions")?,
+        of(weapon, "damage_multiplier", 1.0)?,
+        sound("sound")?
     ))
 }
 
