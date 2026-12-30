@@ -14,6 +14,7 @@ pub(super) struct GameRules {
     pub(super) advance_weather: bool,
     pub(super) block_drops: bool,
     pub(super) drowning_damage: bool,
+    pub(super) ender_pearls_vanish_on_death: bool,
     pub(super) fall_damage: bool,
     pub(super) fire_damage: bool,
     pub(super) fire_spread_radius_around_player: i32,
@@ -37,6 +38,7 @@ impl Default for GameRules {
             advance_weather: true,
             block_drops: true,
             drowning_damage: true,
+            ender_pearls_vanish_on_death: true,
             fall_damage: true,
             fire_damage: true,
             fire_spread_radius_around_player: 128,
@@ -75,6 +77,10 @@ impl GameRules {
         visit(
             "minecraft:drowning_damage",
             Boolean(&mut self.drowning_damage),
+        );
+        visit(
+            "minecraft:ender_pearls_vanish_on_death",
+            Boolean(&mut self.ender_pearls_vanish_on_death),
         );
         visit("minecraft:fall_damage", Boolean(&mut self.fall_damage));
         visit("minecraft:fire_damage", Boolean(&mut self.fire_damage));

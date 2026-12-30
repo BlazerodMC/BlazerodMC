@@ -1,4 +1,4 @@
-help gamerule (advance_time|advance_weather|block_drops|drowning_damage|fall_damage|fire_damage|fire_spread_radius_around_player|freeze_damage|lava_source_conversion|max_block_modifications|max_snow_accumulation_height|minecraft:advance_time|minecraft:advance_weather|minecraft:block_drops|minecraft:drowning_damage|minecraft:fall_damage|minecraft:fire_damage|minecraft:fire_spread_radius_around_player|minecraft:freeze_damage|minecraft:lava_source_conversion|minecraft:max_block_modifications|minecraft:max_snow_accumulation_height|minecraft:natural_health_regeneration|minecraft:player_movement_check|minecraft:players_sleeping_percentage|minecraft:pvp|minecraft:random_tick_speed|minecraft:spread_vines|minecraft:water_source_conversion|natural_health_regeneration|player_movement_check|players_sleeping_percentage|pvp|random_tick_speed|spread_vines|water_source_conversion)
+help gamerule (advance_time|advance_weather|block_drops|drowning_damage|ender_pearls_vanish_on_death|fall_damage|fire_damage|fire_spread_radius_around_player|freeze_damage|lava_source_conversion|max_block_modifications|max_snow_accumulation_height|minecraft:advance_time|minecraft:advance_weather|minecraft:block_drops|minecraft:drowning_damage|minecraft:ender_pearls_vanish_on_death|minecraft:fall_damage|minecraft:fire_damage|minecraft:fire_spread_radius_around_player|minecraft:freeze_damage|minecraft:lava_source_conversion|minecraft:max_block_modifications|minecraft:max_snow_accumulation_height|minecraft:natural_health_regeneration|minecraft:player_movement_check|minecraft:players_sleeping_percentage|minecraft:pvp|minecraft:random_tick_speed|minecraft:spread_vines|minecraft:water_source_conversion|natural_health_regeneration|player_movement_check|players_sleeping_percentage|pvp|random_tick_speed|spread_vines|water_source_conversion)
 2 gamerule restricted
 2 gamerule advance_time <value> run Plain(CommandArgumentType(4))
 2 gamerule advance_time run
@@ -8,6 +8,8 @@ help gamerule (advance_time|advance_weather|block_drops|drowning_damage|fall_dam
 2 gamerule block_drops run
 2 gamerule drowning_damage <value> run Plain(CommandArgumentType(4))
 2 gamerule drowning_damage run
+2 gamerule ender_pearls_vanish_on_death <value> run Plain(CommandArgumentType(4))
+2 gamerule ender_pearls_vanish_on_death run
 2 gamerule fall_damage <value> run Plain(CommandArgumentType(4))
 2 gamerule fall_damage run
 2 gamerule fire_damage <value> run Plain(CommandArgumentType(4))
@@ -30,6 +32,8 @@ help gamerule (advance_time|advance_weather|block_drops|drowning_damage|fall_dam
 2 gamerule minecraft:block_drops run
 2 gamerule minecraft:drowning_damage <value> run Plain(CommandArgumentType(4))
 2 gamerule minecraft:drowning_damage run
+2 gamerule minecraft:ender_pearls_vanish_on_death <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:ender_pearls_vanish_on_death run
 2 gamerule minecraft:fall_damage <value> run Plain(CommandArgumentType(4))
 2 gamerule minecraft:fall_damage run
 2 gamerule minecraft:fire_damage <value> run Plain(CommandArgumentType(4))

@@ -6,6 +6,7 @@ use crate::game::breaking::tests::hold;
 use crate::game::movement::tests::{FLOOR, advance, arrive, packets, world};
 use crate::game::{GameType, Input};
 use crate::inventory::Slot;
+use crate::thrown::Thrown;
 
 /// A player with a stack of `count` of `item` in hand, looking south and down at `pitch`.
 fn thrower(mode: GameType, item: &str, count: i32, pitch: f32) -> (Game, i32) {
@@ -373,6 +374,11 @@ fn each_throw_is_heard_and_the_stack_is_sent_back() {
             SoundEvent::ENTITY_EGG_THROW,
             PLAYERS_SOURCE,
         ),
+        (
+            "minecraft:ender_pearl",
+            SoundEvent::ENTITY_ENDER_PEARL_THROW,
+            NEUTRAL_SOURCE,
+        ),
     ] {
         let (mut game, id) = thrower(GameType::Survival, item, 2, 0.0);
         throw(&mut game, id, false);
@@ -415,4 +421,247 @@ fn a_snowball_thrown_up_falls_on_its_shooter() {
     run(&mut game, 80);
     assert_eq!(game.thrown().len(), 0);
     assert!(felt(&packets(&mut game, id), id).0);
+}
+
+fn health(game: &Game, id: i32) -> f32 {
+    game.players[&id].player.health
+}
+
+/// A survival player who has just thrown a pearl south.
+fn pearl(mode: GameType) -> (Game, i32) {
+    let (mut game, id) = thrower(mode, "minecraft:ender_pearl", 3, 0.0);
+    // What is lost stays lost while the pearl flies.
+    game.run_console("gamerule natural_health_regeneration false", true);
+    throw(&mut game, id, false);
+    (game, id)
+}
+
+#[test]
+fn a_pearl_brings_its_thrower_where_it_fell_and_hurts_them() {
+    let (mut game, id) = pearl(GameType::Survival);
+    let sent = packets(&mut game, id);
+    let thrown = i32::from(SoundEvent::ENTITY_ENDER_PEARL_THROW.id());
+    assert!(sent.iter().any(|packet| matches!(
+        packet,
+        Clientbound::Sound(heard) if heard.sound.0 - 1 == thrown
+    )));
+    // Where it was before the move which ended its flight.
+    let mut before = [0.0; 3];
+    for _ in 0..40 {
+        if let Some(one) = game.thrown().iter().next() {
+            before = one.position;
+        }
+        run(&mut game, 1);
+    }
+    assert_eq!(game.thrown().len(), 0);
+    let player = &game.players[&id].player;
+    assert_eq!(player.position, before);
+    assert!(player.position[2] > 10.0, "{:?}", player.position);
+    assert!(player.position[1] >= FLOOR, "{:?}", player.position);
+    assert_eq!(health(&game, id), 15.0);
+    let sent = packets(&mut game, id);
+    let arrived = i32::from(SoundEvent::ENTITY_PLAYER_TELEPORT.id());
+    assert!(sent.iter().any(|packet| matches!(
+        packet,
+        Clientbound::PlayerPosition(told) if told.relatives.0 == 1 << 3 | 1 << 4
+    )));
+    assert!(sent.iter().any(|packet| matches!(
+        packet,
+        Clientbound::Sound(heard) if heard.sound.0 - 1 == arrived
+            && heard.source.0 == PLAYERS_SOURCE
+            && (heard.volume, heard.pitch) == (1.0, 1.0)
+    )));
+}
+
+#[test]
+fn one_pearl_a_second() {
+    let (mut game, id) = pearl(GameType::Survival);
+    run(&mut game, 18);
+    throw(&mut game, id, false);
+    assert_eq!(held(&mut game, id), 2);
+    run(&mut game, 2);
+    throw(&mut game, id, false);
+    assert_eq!(held(&mut game, id), 1);
+}
+
+#[test]
+fn creative_is_brought_unhurt() {
+    let (mut game, id) = pearl(GameType::Creative);
+    run(&mut game, 40);
+    assert!(game.players[&id].player.position[2] > 10.0);
+    assert_eq!(health(&game, id), 20.0);
+}
+
+#[test]
+fn a_pearl_of_nobody_here_only_breaks() {
+    let (mut game, id) = pearl(GameType::Survival);
+    let entity = game.thrown().iter().next().unwrap().id;
+    game.entities.store.get_mut::<Thrown>(entity).unwrap().owner = Some(12345);
+    let start = game.players[&id].player.position;
+    run(&mut game, 40);
+    assert_eq!(game.thrown().len(), 0);
+    assert_eq!(game.players[&id].player.position, start);
+    assert_eq!(health(&game, id), 20.0);
+}
+
+#[test]
+fn the_pearls_of_the_dead_vanish_unless_the_rule_says_no() {
+    for (rule, left) in [("true", 0), ("false", 1)] {
+        let (mut game, id) = pearl(GameType::Survival);
+        let line = format!("gamerule ender_pearls_vanish_on_death {rule}");
+        game.run_console(&line, true);
+        game.players.get_mut(&id).unwrap().player.health = 0.0;
+        run(&mut game, 1);
+        assert_eq!(game.thrown().len(), left, "{rule}");
+    }
+}
+
+/// One asleep stays in their bed, and one dead where they fell.
+#[test]
+fn a_sleeper_and_the_dead_are_not_brought() {
+    for (asleep, health) in [(true, 20.0), (false, 0.0)] {
+        let (mut game, id) = thrower(GameType::Survival, "minecraft:ender_pearl", 1, 0.0);
+        let playing = game.players.get_mut(&id).unwrap();
+        let bed = blazerod_protocol::BlockPos { x: 0, y: 64, z: 0 };
+        playing.player.sleeping = asleep.then_some(bed);
+        playing.player.health = health;
+        let (owner, start) = (playing.uuid, playing.player.position);
+        game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5]);
+        assert_eq!(game.players[&id].player.position, start, "{asleep}");
+    }
+}
+
+/// The damage of a pearl is that of a fall.
+#[test]
+fn a_pearl_hurts_as_a_fall_does() {
+    let (mut game, id) = pearl(GameType::Survival);
+    game.run_console("gamerule fall_damage false", true);
+    run(&mut game, 40);
+    assert!(game.players[&id].player.position[2] > 10.0);
+    assert_eq!(health(&game, id), 20.0);
+}
+
+/// What one had fallen before is forgotten on arrival.
+#[test]
+fn a_pearl_ends_the_fall_of_its_thrower() {
+    let (mut game, id) = thrower(GameType::Survival, "minecraft:ender_pearl", 1, 0.0);
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.fall_distance = 30.0;
+    let owner = playing.uuid;
+    game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5]);
+    assert_eq!(game.players[&id].player.fall_distance, 0.0);
+}
+
+/// Who sees whom is looked at again where the thrower arrives, as after `/tp`.
+#[test]
+fn the_arrival_is_followed_up() {
+    let (mut game, id) = thrower(GameType::Survival, "minecraft:ender_pearl", 1, 0.0);
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.body.moved = false;
+    let owner = playing.uuid;
+    game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5]);
+    assert!(game.players[&id].body.moved);
+}
+
+/// Only the pearls go with the dead.
+#[test]
+fn the_dead_keep_their_snowballs_in_flight() {
+    let (mut game, id) = thrower(GameType::Survival, "minecraft:snowball", 1, -90.0);
+    throw(&mut game, id, false);
+    game.players.get_mut(&id).unwrap().player.health = 0.0;
+    run(&mut game, 1);
+    assert_eq!(game.thrown().len(), 1);
+}
+
+/// The border of 12 blocks around the origin, and the four ways out of it.
+const WAYS: [[f64; 2]; 4] = [[0.0, 1.0], [0.0, -1.0], [1.0, 0.0], [-1.0, 0.0]];
+
+fn inside([x, _, z]: [f64; 3]) -> bool {
+    x.abs() <= 6.0 && z.abs() <= 6.0
+}
+
+#[test]
+fn what_is_thrown_breaks_on_the_world_border() {
+    for [dx, dz] in WAYS {
+        let (mut game, id) = thrower(GameType::Survival, "minecraft:snowball", 1, 0.0);
+        game.run_console("worldborder set 12", true);
+        let line = format!(
+            "summon snowball 0.5 {} 0.5 {{Motion:[{}d,0.0d,{}d]}}",
+            FLOOR + 3.0,
+            dx,
+            dz
+        );
+        game.run_console(&line, true);
+        let mut last = [0.0; 3];
+        for _ in 0..10 {
+            if let Some(one) = game.thrown().iter().next() {
+                last = one.position;
+            }
+            run(&mut game, 1);
+        }
+        assert_eq!(game.thrown().len(), 0, "{dx} {dz}");
+        assert!(inside(last) && last != [0.0; 3], "{last:?}");
+        let _ = id;
+    }
+}
+
+/// A pearl thrown at the border leaves its thrower within.
+#[test]
+fn a_pearl_does_not_bring_past_the_world_border() {
+    for yaw in [0.0, 180.0, -90.0, 90.0] {
+        let (mut game, id) = thrower(GameType::Survival, "minecraft:ender_pearl", 1, 0.0);
+        game.run_console("worldborder set 12", true);
+        game.players.get_mut(&id).unwrap().player.yaw = yaw;
+        let start = game.players[&id].player.position;
+        throw(&mut game, id, false);
+        run(&mut game, 40);
+        let at = game.players[&id].player.position;
+        assert!(at != start && inside(at), "{yaw}: {at:?}");
+    }
+}
+
+/// An arrow is turned back, a tenth as fast, and falls within.
+#[test]
+fn an_arrow_bounces_off_the_world_border() {
+    for [dx, dz] in WAYS {
+        let (mut game, _) = thrower(GameType::Survival, "minecraft:snowball", 1, 0.0);
+        game.run_console("worldborder set 12", true);
+        let line = format!(
+            "summon arrow 0.5 {} 0.5 {{Motion:[{}d,0.0d,{}d]}}",
+            FLOOR + 3.0,
+            dx * 3.0,
+            dz * 3.0
+        );
+        game.run_console(&line, true);
+        let along = |v: [f64; 3]| v[0] * dx + v[2] * dz;
+        for _ in 0..5 {
+            let arrow = game.arrows().iter().next().unwrap();
+            if along(arrow.velocity) < 0.0 {
+                break;
+            }
+            run(&mut game, 1);
+        }
+        let arrow = game.arrows().iter().next().unwrap();
+        let speed = -along(arrow.velocity);
+        assert!((0.2..0.35).contains(&speed), "{dx} {dz}: {speed}");
+        assert!(!arrow.in_ground);
+        run(&mut game, 40);
+        let arrow = game.arrows().iter().next().unwrap();
+        assert!(arrow.in_ground && arrow.position[1] < FLOOR + 0.5);
+        assert!(inside(arrow.position), "{:?}", arrow.position);
+    }
+}
+
+/// What is already outside is not held there.
+#[test]
+fn outside_the_border_things_fly_on() {
+    let (mut game, _) = thrower(GameType::Survival, "minecraft:snowball", 1, 0.0);
+    game.run_console("worldborder set 12", true);
+    let line = format!(
+        "summon snowball 8.5 {} 0.5 {{Motion:[1.0d,0.0d,0.0d]}}",
+        FLOOR + 3.0
+    );
+    game.run_console(&line, true);
+    run(&mut game, 2);
+    assert!(game.thrown().iter().next().unwrap().position[0] > 9.5);
 }

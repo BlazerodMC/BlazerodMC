@@ -43,6 +43,48 @@ pub(crate) fn clip_collider<V: BlockView>(
     walk(from, to, meets)
 }
 
+/// What [`clip_including_border`] meets: a block, or the world border.
+pub(crate) struct Stop {
+    pub(crate) cell: [i32; 3],
+    /// Where the line is stopped.
+    pub(crate) at: [f64; 3],
+    pub(crate) border: bool,
+}
+
+/// [`clip_collider`] for what the world border stops too (`clipIncludingBorder`). A line which
+/// starts outside leaves freely.
+pub(crate) fn clip_including_border<V: BlockView>(
+    view: &V,
+    from: [f64; 3],
+    to: [f64; 3],
+) -> Option<Stop> {
+    let block = clip_collider(view, from, to).map(|(cell, along)| Stop {
+        cell,
+        at: std::array::from_fn(|a| from[a] + along * (to[a] - from[a])),
+        border: false,
+    });
+    let Some([west, north, east, south]) = view.border() else {
+        return block;
+    };
+    let within = |[x, _, z]: [f64; 3]| x >= west && x < east && z >= north && z < south;
+    let end = block.as_ref().map_or(to, |stop| stop.at);
+    if !within(from) || within(end) {
+        return block;
+    }
+    let short = f64::from(1.0e-5_f32);
+    let [x, y, z] = end;
+    let at = [
+        x.max(west).min(east - short),
+        y,
+        z.max(north).min(south - short),
+    ];
+    Some(Stop {
+        cell: at.map(|c| c.floor() as i32),
+        at,
+        border: true,
+    })
+}
+
 /// How far along the line from `from` to `to` the box from `min` to `max` is met.
 pub(crate) fn clip_box(min: [f64; 3], max: [f64; 3], from: [f64; 3], to: [f64; 3]) -> Option<f64> {
     let [a, b, c] = min;

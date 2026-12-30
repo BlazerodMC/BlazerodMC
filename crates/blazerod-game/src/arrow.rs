@@ -2,7 +2,7 @@
 //! block and what makes it fall again.
 //!
 //! Not handled: what it hits other than blocks, the push of flowing water, what blocks do when an
-//! arrow strikes them, the world border.
+//! arrow strikes them.
 
 use std::collections::BTreeMap;
 use std::ops::{Deref, DerefMut};
@@ -15,7 +15,7 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Bounds, Collider, offset};
 use crate::inventory::Stack;
-use crate::raycast::{clip_collider, enter_box};
+use crate::raycast::{clip_collider, clip_including_border, enter_box};
 
 /// `sized(0.5F, 0.5F)`.
 const SIZE: f64 = 0.5;
@@ -360,11 +360,8 @@ impl Arrow {
         let to = std::array::from_fn(|a| from[a] + movement[a]);
         self.left_owner =
             self.left_owner || clear_of_owner(self.owner, self.bounds(), self.velocity, targets);
-        let block = clip_collider(world, from, to);
-        let end = match block {
-            Some((_, along)) => std::array::from_fn(|a| from[a] + along * (to[a] - from[a])),
-            None => to,
-        };
+        let block = clip_including_border(world, from, to);
+        let end = block.as_ref().map_or(to, |stop| stop.at);
         if let Some((id, at)) = self.meets(world, targets, from, end) {
             self.position = at;
             self.met = Some(id);
@@ -372,9 +369,14 @@ impl Arrow {
             return;
         }
         self.position = end;
-        if let Some((struck, _)) = block {
-            self.strike(state_at(world, struck), random);
-            self.needs_sync = true;
+        // `shouldBounceOnWorldBorder`: the border turns it back, a block holds it.
+        match block {
+            Some(stop) if stop.border => self.bounce_off(random),
+            Some(stop) => {
+                self.strike(state_at(world, stop.cell), random);
+                self.needs_sync = true;
+            }
+            None => {}
         }
         self.coast(world, min_y);
     }
