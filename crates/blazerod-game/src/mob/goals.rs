@@ -64,7 +64,7 @@ pub(crate) struct Ai {
     /// A bit for each goal of the species which runs.
     pub(super) running: u8,
     /// The player looked at.
-    look_at: Option<i32>,
+    pub(super) look_at: Option<i32>,
     /// The ticks left of the goal which looks.
     pub(super) look_time: i32,
     /// Where `LookAround` looks, from the creature.

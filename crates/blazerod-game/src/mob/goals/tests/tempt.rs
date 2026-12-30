@@ -243,3 +243,19 @@ fn a_cow_follows_the_one_with_food_until_it_is_put_away() {
     }
     assert_eq!(mob.ai.tempter, None);
 }
+
+/// Following takes the eyes as well as the legs: who looks at a player stops.
+#[test]
+fn food_takes_the_eyes_from_a_look_at_a_player() {
+    let (world, mut mob) = meadow();
+    let players = [holding(5.0, WHEAT)];
+    let at = |goal| COW.goals.iter().position(|one| one.1 == goal).unwrap();
+    let looking = at(Goal::LookAtPlayer(6.0));
+    let mut collider = Collider::default();
+    mob.ai.running = 1 << looking;
+    mob.ai.look_at = Some(9);
+    mob.ai.look_time = 100;
+    mob.ticks = 0;
+    mob.tick_goals(&seen(&world, &players), &mut collider);
+    assert!(mob.runs(at(Goal::Tempt(1.25))) && !mob.runs(looking));
+}
