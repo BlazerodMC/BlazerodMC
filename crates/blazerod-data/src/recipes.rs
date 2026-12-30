@@ -89,6 +89,38 @@ pub enum SmithingOutput {
     Trim { pattern: &'static str },
 }
 
+/// A recipe which the recipe book can hold: every one which is not special
+/// (`Recipe.isSpecial`). [`BOOK`] is sorted by name.
+#[derive(Debug)]
+pub struct BookRecipe {
+    pub name: &'static str,
+    /// `showNotification`: a toast when it is unlocked.
+    pub notification: bool,
+    /// The ID (`RecipeDisplayId`) of the first of [`Self::displays`].
+    pub first_display: u16,
+    /// What the client is told of each way the book shows it: a `RecipeDisplayEntry` without
+    /// its ID.
+    pub displays: &'static [&'static [u8]],
+}
+
+/// The index in [`BOOK`] of the recipe of this name.
+#[must_use]
+pub fn book_index(name: &str) -> Option<u16> {
+    let found = BOOK.binary_search_by_key(&name, |recipe| recipe.name);
+    found.ok().and_then(|index| u16::try_from(index).ok())
+}
+
+/// The index in [`BOOK`] of the recipe which the display `id` shows.
+#[must_use]
+pub fn displayed(id: i32) -> Option<u16> {
+    let after = BOOK.partition_point(|recipe| i32::from(recipe.first_display) <= id);
+    let index = after.checked_sub(1)?;
+    let recipe = &BOOK[index];
+    let past = id - i32::from(recipe.first_display);
+    let known = usize::try_from(past).is_ok_and(|past| past < recipe.displays.len());
+    known.then(|| u16::try_from(index).ok()).flatten()
+}
+
 /// The ticks of the `burn_time` provider `name` in a furnace, or with `fast_cooking` in a blast
 /// furnace or a smoker. `None`: not one of the fuel providers.
 #[must_use]

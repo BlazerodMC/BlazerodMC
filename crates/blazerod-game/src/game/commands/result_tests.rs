@@ -124,6 +124,9 @@ const SAID: &[(&str, Option<i32>)] = &[
 ];
 
 const PLAYERS: &[(&str, Option<i32>)] = &[
+    ("recipe give @a stick", Some(2)),
+    ("recipe give @a stick", None),
+    ("recipe take @a stick", Some(2)),
     ("give @a stone 3", Some(2)),
     ("clear @a stone 0", Some(6)),
     ("clear @a stone", Some(6)),
@@ -389,6 +392,10 @@ const VANILLA: &[(&str, &str)] = &[
     (
         "random",
         "RandomCommand: the value drawn, 1 or the count of sequences reset",
+    ),
+    (
+        "recipe",
+        "RecipeCommand: how many displays were given or taken",
     ),
     ("rotate", "RotateCommand: 1"),
     ("save-all", "SaveAllCommand: 1"),

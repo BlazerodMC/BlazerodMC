@@ -193,6 +193,29 @@ packet! {
     }
 }
 
+wire_enum! {
+    /// `RecipeBookType`: each kind of station has its own book settings.
+    RecipeBookType: strict {
+        Crafting, Furnace, BlastFurnace, Smoker
+    }
+}
+
+packet! {
+    /// `ServerboundRecipeBookChangeSettingsPacket`: the book opened or closed, and its filter.
+    pub struct RecipeBookChangeSettings {
+        pub book: RecipeBookType,
+        pub open: bool,
+        pub filtering: bool,
+    }
+}
+
+packet! {
+    /// `ServerboundRecipeBookSeenRecipePacket`: a new recipe has been looked at.
+    pub struct RecipeBookSeenRecipe {
+        pub display: VarInt,
+    }
+}
+
 packet! {
     /// `ServerboundRenameItemPacket`: the name typed at an anvil.
     pub struct RenameItem<'a> {
@@ -355,8 +378,6 @@ pub const UNHANDLED: &[i32] = &[
     id::PICK_ITEM_FROM_BLOCK,
     id::PICK_ITEM_FROM_ENTITY,
     id::PLACE_RECIPE,
-    id::RECIPE_BOOK_CHANGE_SETTINGS,
-    id::RECIPE_BOOK_SEEN_RECIPE,
     id::SEEN_ADVANCEMENTS,
     id::SELECT_TRADE,
     id::SET_BEACON,
