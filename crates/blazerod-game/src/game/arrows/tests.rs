@@ -12,7 +12,7 @@ use crate::entity_data::ARROW_COUNT;
 use crate::game::Input;
 use crate::game::breaking::tests::hold;
 use crate::game::movement::tests::{
-    FLOOR, advance, advance_biome, arrive, entered, packets, world,
+    FLOOR, advance, advance_biome, arrive, entered, go, packets, world,
 };
 use crate::inventory::Inventory;
 use crate::mob::Mob;
@@ -1797,7 +1797,6 @@ fn riptide_throws_the_wet_player_and_keeps_the_trident() {
         run(&mut game, 1);
         let playing = &game.players[&id];
         assert_eq!(playing.body.pose, Pose::SpinAttack);
-        // Using something else does not end the spin.
         run(&mut game, 17);
         assert_eq!(flags(&game, id) & 4, 4);
         run(&mut game, 3);
@@ -1821,23 +1820,7 @@ fn riptide_asks_for_water_or_rain() {
     assert!(game.players[&id].spin.is_none());
     assert_eq!(in_hand(&mut game, id).unwrap().durability(), Some((0, 250)));
 
-    // In the rain of a plain.
-    let plains = blazerod_data::synced::WORLDGEN_BIOME
-        .registry
-        .entries
-        .iter();
-    let plains = plains.into_iter().position(|&n| n == "minecraft:plains");
-    let plains = u16::try_from(plains.unwrap()).unwrap();
-    let (mut game, id) = entered(GameType::Survival);
-    advance_biome(&mut game, plains, &[]);
-    game.take_out(id);
-    let mut levels = Compound::new();
-    levels.insert("minecraft:riptide", Tag::Int(1));
-    let mut components = Compound::new();
-    components.insert("minecraft:enchantments", Tag::Compound(levels));
-    hold(&mut game, id, 0, "minecraft:trident", Some(components));
-    game.set_weather(0, 100_000, true, false);
-    run(&mut game, 100);
+    let (mut game, id) = in_the_rain(1);
     draw(&mut game, id);
     run(&mut game, 10);
     let_go(&mut game, id);
@@ -1905,4 +1888,107 @@ fn a_returning_trident_left_behind_keeps_its_pickup_rule_for_others() {
         assert_eq!(game.arrows().len(), 1, "{pickup:?}");
         assert!(in_hand(&mut game, id).is_none(), "{pickup:?}");
     }
+}
+
+/// A player with a trident with `level` of Riptide in the rain of a plain.
+fn in_the_rain(level: i32) -> (Game, i32) {
+    let plains = blazerod_data::synced::WORLDGEN_BIOME
+        .registry
+        .entries
+        .iter();
+    let plains = plains.into_iter().position(|&n| n == "minecraft:plains");
+    let plains = u16::try_from(plains.unwrap()).unwrap();
+    let (mut game, id) = entered(GameType::Survival);
+    advance_biome(&mut game, plains, &[]);
+    game.take_out(id);
+    let mut levels = Compound::new();
+    levels.insert("minecraft:riptide", Tag::Int(level));
+    let mut components = Compound::new();
+    components.insert("minecraft:enchantments", Tag::Compound(levels));
+    hold(&mut game, id, 0, "minecraft:trident", Some(components));
+    game.set_weather(0, 100_000, true, false);
+    run(&mut game, 100);
+    (game, id)
+}
+
+/// Who climbs from one spin to the next is not floating (`isAutoSpinAttack`).
+#[test]
+fn riptide_launches_in_a_row_upward_are_not_flying() {
+    let (mut game, id) = in_the_rain(3);
+    let mut at = [0.5, FLOOR + 20.0, 0.5];
+    game.players.get_mut(&id).unwrap().place(at);
+    let step = |game: &mut Game, at: &mut [f64; 3]| {
+        at[1] += 0.3;
+        go(game, id, *at, false);
+        run(game, 1);
+        assert!(game.take_expelled().is_empty(), "{at:?}");
+    };
+    for launch in 0..6 {
+        draw(&mut game, id);
+        for _ in 0..12 {
+            step(&mut game, &mut at);
+        }
+        let_go(&mut game, id);
+        assert!(game.players[&id].spin.is_some(), "{launch}");
+        for _ in 0..8 {
+            step(&mut game, &mut at);
+        }
+    }
+}
+
+#[test]
+fn the_hit_of_a_spin_wears_the_trident_and_not_what_is_then_in_hand() {
+    let (mut game, id, other) = rider(1, true);
+    draw(&mut game, id);
+    run(&mut game, 30);
+    let_go(&mut game, id);
+    // A sword beside the trident, chosen during the spin.
+    let slot = |game: &mut Game, at: usize| {
+        let player = &mut game.players.get_mut(&id).unwrap().player;
+        player.inventory_mut().slots[at].clone()
+    };
+    let trident = slot(&mut game, 0);
+    hold(&mut game, id, 1, "minecraft:iron_sword", None);
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    player.inventory_mut().slots[0] = trident;
+    player.selected_slot = 1;
+    let at = game.players[&id].player.position;
+    game.players.get_mut(&other).unwrap().player.position = at;
+    game.tick_riptide(id);
+    assert!(health(&game, other) < 20.0);
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    let wear = |slot: usize, player: &mut crate::player::Player| match &player.inventory_mut().slots
+        [slot]
+    {
+        Slot::Stack(stack) => stack.durability().unwrap().0,
+        _ => panic!("nothing in {slot}"),
+    };
+    assert_eq!((wear(0, player), wear(1, player)), (2, 0));
+}
+
+/// In mid air nothing lifts; the spin meets with its low box; another use leaves it be.
+#[test]
+fn a_spin_is_low_hops_from_the_ground_alone_and_outlasts_another_use() {
+    let (mut game, id, other) = rider(1, true);
+    draw(&mut game, id);
+    run(&mut game, 10);
+    game.players.get_mut(&id).unwrap().player.on_ground = false;
+    let from = game.players[&id].player.position;
+    let_go(&mut game, id);
+    assert_eq!(game.players[&id].player.position[1], from[1]);
+    run(&mut game, 1);
+
+    // Above the box of a spin, within that of one who stands.
+    let at = game.players[&id].player.position;
+    game.players.get_mut(&other).unwrap().player.position = [at[0], at[1] + 1.0, at[2]];
+    game.tick_riptide(id);
+    assert!(game.players[&id].spin.is_some());
+    assert_eq!(health(&game, other), 20.0);
+
+    draw(&mut game, id);
+    assert!(game.players[&id].using.is_some());
+    run(&mut game, 2);
+    let_go(&mut game, id);
+    assert!(game.players[&id].using.is_none());
+    assert_eq!(flags(&game, id) & 4, 4);
 }

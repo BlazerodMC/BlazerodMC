@@ -19,7 +19,7 @@ const SPINNING: u8 = 4;
 pub(in crate::game) struct Spin {
     ticks: i32,
     /// The slot of the trident.
-    slot: usize,
+    pub(in crate::game) slot: usize,
 }
 
 impl Playing {
