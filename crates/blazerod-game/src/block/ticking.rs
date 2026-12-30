@@ -7,6 +7,7 @@ use blazerod_data::{Block, BlockState, properties};
 
 use super::context::{FULL, World, has_tag};
 use super::growing;
+use super::redstone;
 use super::speleothem;
 use super::{Direction, Refusal, attach};
 use crate::collision::BlockView;
@@ -23,6 +24,8 @@ pub(crate) enum Ticked {
     Becomes(BlockState),
     /// A button coming up, and its click.
     Released(BlockState, i32),
+    /// Written for the watchers alone, without neighbour updates.
+    Seen(BlockState),
 }
 
 /// Whether `state`, told that its neighbour `towards` is now `next`, asks for a tick on the
@@ -81,6 +84,9 @@ pub(crate) fn tick(
     let world = World { view, heights };
     if state.block().interaction() == "ButtonBlock" {
         return released(state).unwrap_or(Ticked::Nothing);
+    }
+    if state.block().class() == "RedstoneLampBlock" {
+        return redstone::lamp_tick(view, pos, state).map_or(Ticked::Nothing, Ticked::Seen);
     }
     // Air does nothing with its tick: a lake asks for one where it has dug.
     if state.air() {

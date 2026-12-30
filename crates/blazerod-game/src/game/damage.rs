@@ -6,6 +6,7 @@ use blazerod_nbt::{Compound, Tag, read_network};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{DamageEvent, EntityEvent};
+use blazerod_text::Text;
 use blazerod_world::save::Difficulty;
 
 use super::death::{Entry, fell_from};
@@ -278,6 +279,14 @@ fn fall_amount(distance: f64, modifier: f32, safe: f64, multiplier: f64) -> i32 
     (power * f64::from(modifier) * multiplier).floor() as i32
 }
 
+/// What a hit came through, as an arrow: the direct entity of the damage source.
+pub(super) struct Through {
+    pub(super) id: i32,
+    pub(super) position: [f64; 3],
+    pub(super) velocity: [f64; 3],
+    pub(super) name: Text,
+}
+
 impl Game {
     /// `Player.hurtServer` for a source without an entity; whether it hurt. Armor, resistance and
     /// the protection of the enchantments apply.
@@ -304,15 +313,14 @@ impl Game {
         self.damaged_by(id, kind, damage, attacker, None)
     }
 
-    /// The same through a projectile, of which the entity ID and the velocity are `direct`: it
-    /// throws the player the way it flies.
+    /// The same for a hit which came through a projectile.
     pub(super) fn damaged_by(
         &mut self,
         id: i32,
         kind: u16,
         damage: f32,
         attacker: Option<i32>,
-        direct: Option<(i32, [f64; 3])>,
+        direct: Option<Through>,
     ) -> bool {
         // `canHarmPlayer`: the `pvp` rule. There are no teams.
         if attacker.is_some() && !self.game_rules.values.pvp {
@@ -352,6 +360,14 @@ impl Game {
             return false;
         }
         self.wake(id, true);
+        // `applyItemBlocking`: before the helmet and the cooldown.
+        let at = direct.as_ref().map(|through| through.position);
+        let at = at.or(from.as_ref().map(|from| from.2));
+        // `blockUsingItem` is not for a projectile: it pushes and disables nothing.
+        let striker = attacker.filter(|_| direct.is_none());
+        let block = self.block(id, kind, damage.max(0.0), striker, at);
+        let blocked = block.is_some();
+        let damage = damage - block.as_ref().map_or(0.0, |block| block.stopped);
         let Some(playing) = self.players.get_mut(&id) else {
             return false;
         };
@@ -411,7 +427,14 @@ impl Game {
             fall_distance,
             // Else where the fall under way left from (`getCurrentFallLocation`).
             fell_from: fallen_from.or_else(|| state.climbed.map(fell_from)),
-            attacker: from.as_ref().map(|(by, name, _)| (*by, name.clone())),
+            // `getLocalizedDeathMessage`: with nobody behind it, the projectile is named.
+            attacker: from
+                .as_ref()
+                .map(|(by, name, _)| (*by, name.clone()))
+                .or_else(|| {
+                    let through = direct.as_ref()?;
+                    Some((through.id, through.name.clone()))
+                }),
         };
         // `Player.actuallyHurt` records nothing for a hit of 0.
         if taken != 0.0 {
@@ -422,32 +445,43 @@ impl Game {
         let health = EntityValue::Float(player.health);
         playing.body.data.set(HEALTH, health);
         if full {
-            playing.body.hurt_marked |= !tagged(kind, "minecraft:no_impact");
+            // A hit wholly blocked pushes nothing.
+            let felt = !blocked || damage > 0.0;
+            playing.body.hurt_marked |= felt && !tagged(kind, "minecraft:no_impact");
             // An entity is written as its id plus one, none as 0.
             let mut source = from.as_ref().map_or(0, |from| from.0 + 1);
             // A projectile whose shooter is gone is its own cause.
-            let struck = direct.map_or(source, |(entity, _)| entity + 1);
+            let struck = direct.as_ref().map_or(source, |through| through.id + 1);
             if source == 0 {
                 source = struck;
             }
-            self.show_to_viewers_and_self(
-                id,
-                Clientbound::DamageEvent(DamageEvent {
-                    entity_id: VarInt(id),
-                    source_type: VarInt(kind.into()),
-                    source_cause: VarInt(source),
-                    source_direct: VarInt(struck),
-                    source_position: None,
-                }),
-            );
-            if !tagged(kind, "minecraft:no_knockback") {
+            // The sound of the block stands for the damage event.
+            match block.filter(|block| block.kept) {
+                Some(block) => self.block_sound_of(id, block.sound),
+                None => self.show_to_viewers_and_self(
+                    id,
+                    Clientbound::DamageEvent(DamageEvent {
+                        entity_id: VarInt(id),
+                        source_type: VarInt(kind.into()),
+                        source_cause: VarInt(source),
+                        source_direct: VarInt(struck),
+                        source_position: None,
+                    }),
+                ),
+            }
+            if !tagged(kind, "minecraft:no_knockback") && felt {
+                // `calculateHorizontalHurtKnockbackDirection`: a projectile throws the way it
+                // flies.
                 let along = direct
+                    .as_ref()
                     .zip(self.players.get(&id))
-                    .map(|((_, [x, _, z]), them)| {
+                    .map(|(through, them)| {
+                        let [x, _, z] = through.velocity;
                         let [a, b, c] = them.player.position;
                         [a - x, b, c - z]
                     });
-                self.default_knockback(id, along.or(from.map(|from| from.2)));
+                let from = along.or(from.map(|from| from.2));
+                self.default_knockback(id, from, blocked);
             }
             let sound = if dead {
                 SoundEvent::ENTITY_PLAYER_DEATH
@@ -460,7 +494,8 @@ impl Game {
         if dead {
             self.die(id);
         }
-        true
+        // A hit wholly blocked did not land: no sweep, no extra knockback.
+        !blocked || damage > 0.0
     }
 
     /// `Player.playSound`: the others hear it, the client of the player plays its own.

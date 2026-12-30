@@ -7,9 +7,11 @@ use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{GameEvent, GameEventKind};
 use blazerod_protocol::play::entity::{EntityValue, TakeItemEntity};
+use blazerod_text::Text;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use super::damage::Through;
 use super::drop::PLAYER_HALF_WIDTH;
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
 use super::entities::MIN_Y;
@@ -180,10 +182,9 @@ impl Game {
         if self.arrows().is_empty() {
             return Vec::new();
         }
-        let players = self.players.iter().filter(|(_, playing)| {
-            playing.player.game_mode != GameType::Spectator && playing.player.health > 0.0
-        });
-        players
+        let spared = !self.game_rules.values.pvp;
+        self.players
+            .iter()
             .map(|(&id, playing)| {
                 let position = playing.player.position;
                 Target {
@@ -191,6 +192,10 @@ impl Game {
                     uuid: playing.uuid,
                     position,
                     bounds: Bounds::player(position, posture::size(playing.body.pose).0),
+                    hittable: playing.player.game_mode != GameType::Spectator
+                        && playing.player.health > 0.0,
+                    player: true,
+                    spared,
                 }
             })
             .collect()
@@ -221,6 +226,7 @@ impl Game {
         };
         let (at, velocity) = (arrow.position, arrow.velocity);
         let (owner, pickup) = (arrow.owner, arrow.pickup);
+        let name = arrow.kind.name().replace("minecraft:", "entity.minecraft.");
         let damage = arrow.damage(&mut self.entities.random);
         let mut owners = self.players.iter();
         let shooter = owners
@@ -228,7 +234,12 @@ impl Game {
             .map(|(&id, _)| id);
         let kind = DAMAGE_TYPE.registry.id("minecraft:arrow");
         let hurt = kind.is_some_and(|kind| {
-            let direct = Some((arrow_id, velocity));
+            let direct = Some(Through {
+                id: arrow_id,
+                position: at,
+                velocity,
+                name: Text::translatable(name),
+            });
             self.damaged_by(target, kind, damage as f32, shooter, direct)
         });
         if !hurt {

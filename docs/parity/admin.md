@@ -276,7 +276,7 @@
 | ADM-0272 | `/reload` command | reports/commands.json | #255 | todo | | |
 | ADM-0273 | `/return` command | reports/commands.json | #255 | todo | | |
 | ADM-0274 | `/ride` command | reports/commands.json | #255 | todo | | |
-| ADM-0275 | `/rotate` command | reports/commands.json | #255 | done | #767 | `game::commands::tests::rotate_turns_a_player_to_the_angles_given`, `game::commands::tests::rotate_faces_a_point_or_an_entity`, `game::commands::tests::rotate_turns_an_item`, `game::commands::tests::rotate_refuses_what_it_cannot_read_or_find` |
+| ADM-0275 | `/rotate` command | reports/commands.json | #255 | done | #767 | `game::commands::tests::rotate_turns_a_player_to_the_angles_given`, `game::commands::tests::rotate_faces_a_point_or_an_entity`, `game::commands::tests::rotate_turns_an_item`, `game::commands::tests::rotate_refuses_what_it_cannot_read_or_find`, `game::commands::tests::teleport_and_rotate_move_creatures` |
 | ADM-0276 | `/save-all` command | reports/commands.json | #255 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0277 | `/save-off` command | reports/commands.json | #255 | done | #750 | `game::commands::tests::save_off_and_save_on_are_refused_when_already_so`, `players::tests::save::save_off::chunks_changed_while_saving_is_off_stay_in_memory`, `players::tests::save::save_off::save_all_writes_while_saving_is_off`, `players::tests::save::save_off::the_autosave_still_writes_the_players_and_the_server_data`, `players::tests::save::save_off::a_stop_with_saving_off_writes_everything` |
 | ADM-0278 | `/save-on` command | reports/commands.json | #255 | done | #750 | `game::commands::tests::save_off_and_save_on_are_refused_when_already_so`, `players::tests::save::save_off::chunks_changed_while_saving_is_off_stay_in_memory`, `players::tests::save::save_off::save_all_writes_while_saving_is_off`, `players::tests::save::save_off::the_autosave_still_writes_the_players_and_the_server_data`, `players::tests::save::save_off::a_stop_with_saving_off_writes_everything` |
@@ -298,7 +298,7 @@
 | ADM-0294 | `/tag` command | reports/commands.json | #256 | todo | | |
 | ADM-0295 | `/team` command | reports/commands.json | #256 | todo | | |
 | ADM-0296 | `/teammsg` command | reports/commands.json | #256 | todo | | |
-| ADM-0297 | `/teleport` command | reports/commands.json | #256 | todo | | |
+| ADM-0297 | `/teleport` command | reports/commands.json | #256 | done | #772 | `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another`, `game::commands::tests::teleport_refuses_where_nothing_can_be_and_who_is_not_there`, `game::commands::tests::teleport_and_rotate_move_creatures` |
 | ADM-0298 | `/tell` command | reports/commands.json | #256 | todo | | |
 | ADM-0299 | `/tellraw` command | reports/commands.json | #256 | todo | | |
 | ADM-0300 | `/test` command | reports/commands.json | #256 | todo | | |
@@ -306,7 +306,7 @@
 | ADM-0302 | `/time` command | reports/commands.json | #256 | done | #662 | `game::commands::time::tests::each_form_changes_the_clock_and_answers_as_vanilla`, `game::commands::time::tests::queries_read_the_clock_and_its_timelines` |
 | ADM-0303 | `/title` command | reports/commands.json | #256 | todo | | |
 | ADM-0304 | `/tm` command | reports/commands.json | #256 | todo | | |
-| ADM-0305 | `/tp` command | reports/commands.json | #256 | todo | | |
+| ADM-0305 | `/tp` command | reports/commands.json | #256 | done | #772 | `game::commands::tests::the_packets_are_those_of_vanilla`, `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another` |
 | ADM-0306 | `/transfer` command | reports/commands.json | #256 | todo | | |
 | ADM-0307 | `/trigger` command | reports/commands.json | #256 | todo | | |
 | ADM-0308 | `/unpublish` command | reports/commands.json | #256 | todo | | |
@@ -463,7 +463,7 @@
 | ADM-0459 | Spreadplayers: iterative spreading (10000 max), max height, safe ground, teams grouped | server/commands/SpreadPlayersCommand.java spreadPositions | #250 | todo | | |
 | ADM-0460 | Summon: invalid position, hostile in peaceful and duplicate UUID refused | server/commands/SummonCommand.java createEntity | #251 | todo | | |
 | ADM-0461 | Team: a modification that changes nothing returns an error | server/commands/TeamCommand.java setFriendlyFire | #251 | todo | | |
-| ADM-0462 | Teleport: relative coordinates kept, vertical velocity cancelled, mob navigation stopped | server/commands/TeleportCommand.java performTeleport | #251 | todo | | |
+| ADM-0462 | Teleport: relative coordinates kept, vertical velocity cancelled, mob navigation stopped | server/commands/TeleportCommand.java performTeleport | #251 | wip | #772 | `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another` |
 | ADM-0463 | Tick query: mean and P50, P95, P99 percentiles of tick durations | server/commands/TickCommand.java tickQuery | #251 | todo | | |
 | ADM-0464 | Tick: freeze interrupts sprint and step; step only if frozen | server/commands/TickCommand.java setFreeze | #251 | todo | | |
 | ADM-0465 | Time: named world clocks, markers, pause, speed up to 1000, dimension without a clock refused | server/commands/TimeCommand.java setTimeToTimeMarker | #251 | wip | #662 | `game::commands::time::tests::everyone_is_told_of_a_change_and_the_clocks_run_at_their_rate`, `game::commands::time::tests::what_changes_nothing_or_names_nothing_is_an_error` |

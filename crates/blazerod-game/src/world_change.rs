@@ -12,7 +12,7 @@ use crate::collision::BlockView;
 use crate::fluid::{asked_by_shape, left_by};
 use crate::loaded_chunks::LoadedChunks;
 
-/// `Block.UPDATE_*`. `NEIGHBORS` (`neighborChanged`) only has fluids listening, not redstone yet.
+/// `Block.UPDATE_*`.
 pub const UPDATE_NEIGHBORS: u16 = 1;
 /// Those who watch the chunk are told.
 pub const UPDATE_CLIENTS: u16 = 2;
@@ -60,6 +60,18 @@ pub(crate) enum Update {
         next: usize,
     },
     Shape(ShapeUpdate),
+}
+
+/// `CollectingNeighborUpdater`: the updates which wait, depth first. One chain runs at a time:
+/// what an update asks for while it runs goes before what was waiting, in the order asked.
+#[derive(Debug, Default)]
+pub(crate) struct Chain {
+    /// The waiting updates, the next one last.
+    stack: Vec<Update>,
+    /// Those asked for by the update which runs.
+    layer: Vec<Update>,
+    /// The updates asked for since the chain began, those left out included: 0 between chains.
+    count: usize,
 }
 
 /// `NeighborUpdater.UPDATE_ORDER`.
@@ -133,6 +145,17 @@ impl LoadedChunks {
     /// as far as the changes go. Stores, keeps the heightmaps and marks the chunks to be saved;
     /// records what the watchers must be told. False if nothing was written.
     pub fn change_block(&mut self, pos: [i32; 3], state: BlockState, flags: u16) -> bool {
+        self.change_block_within(pos, state, flags, UPDATE_LIMIT)
+    }
+
+    /// [`Self::change_block`] with `limit` steps of shape updates left.
+    fn change_block_within(
+        &mut self,
+        pos: [i32; 3],
+        state: BlockState,
+        flags: u16,
+        limit: u16,
+    ) -> bool {
         let Some(standing) = self.write_block(pos, state, flags) else {
             return false;
         };
@@ -143,113 +166,91 @@ impl LoadedChunks {
         if sponge && standing != state {
             return true;
         }
-        if let Some(queued) = &mut self.deferred {
-            if flags & UPDATE_NEIGHBORS != 0 {
-                queued.push(Update::Neighbors { pos, next: 0 });
-            }
-            if flags & UPDATE_KNOWN_SHAPE == 0 {
-                let shapes = around(pos, standing, flags, UPDATE_LIMIT - 1);
-                queued.extend(shapes.map(Update::Shape));
-            }
-            return true;
-        }
-        // The neighbours, then each of the six shapes, runs to its end with its own count.
-        let mut stack = Vec::new();
         if flags & UPDATE_NEIGHBORS != 0 {
-            self.run_updates(&mut stack, Update::Neighbors { pos, next: 0 });
+            self.update_neighbors(pos);
         }
-        if flags & UPDATE_KNOWN_SHAPE == 0 {
-            for first in around(pos, standing, flags, UPDATE_LIMIT - 1) {
-                self.run_updates(&mut stack, Update::Shape(first));
+        if flags & UPDATE_KNOWN_SHAPE == 0 && limit > 0 {
+            for shape in around(pos, standing, flags, limit - 1) {
+                self.add_update(Update::Shape(shape));
             }
         }
         true
     }
 
-    /// Depth first: what an update brings about runs before the updates that were waiting.
-    /// `stack` is empty before and after: one allocation serves all the chains of a change.
-    fn run_updates(&mut self, stack: &mut Vec<Update>, first: Update) {
+    /// `updateNeighborsAt`: `neighborChanged` of the six blocks around `pos`.
+    pub(crate) fn update_neighbors(&mut self, pos: [i32; 3]) {
+        self.add_update(Update::Neighbors { pos, next: 0 });
+    }
+
+    /// `CollectingNeighborUpdater.addAndRun`: outside a chain, `update` is one by itself and has
+    /// run to its end on return. Inside one, it waits.
+    fn add_update(&mut self, update: Update) {
         // A negative setting means no limit; at 0, not even the first one runs.
         let max = self.max_chained.unwrap_or(MAX_CHAINED);
         let max = u32::try_from(max).map_or(usize::MAX, |max| max as usize);
-        stack.extend((max > 0).then_some(first));
-        // Every update asked for counts, those skipped included.
-        let mut chained = 1_usize;
-        let mut full = false;
-        // Said once, where the first update is left out.
-        let mut cut = |chained: usize, pos: [i32; 3]| {
-            if chained > max && !full {
-                full = true;
-                log::error!("too many chained neighbour updates, skipping the rest from {pos:?}");
-            }
-        };
-        while let Some(update) = stack.pop() {
-            let (pos, written, flags, limit) = match update {
-                Update::Neighbors { pos, next } => {
-                    let Some(&direction) = NEIGHBOR_ORDER.get(next) else {
-                        continue;
-                    };
-                    stack.push(Update::Neighbors {
-                        pos,
-                        next: next + 1,
-                    });
-                    let beside = direction.from(pos);
-                    let [x, y, z] = beside;
-                    let Some(state) = self.block_state(x, y, z) else {
-                        continue;
-                    };
-                    if state.block() == Block::SPONGE {
-                        let mut queued = self.sponge_updated(beside);
-                        // Each counts, and past the limit is left out.
-                        queued.retain(|_| {
-                            let kept = chained < max;
-                            chained = chained.saturating_add(1);
-                            kept
-                        });
-                        stack.extend(queued.into_iter().rev());
-                        cut(chained, beside);
-                        continue;
-                    }
-                    let Some(turned) = self.liquid_changed(beside, state) else {
-                        continue;
-                    };
-                    let Some(written) = self.write_block(beside, turned, UPDATE_ALL) else {
-                        continue;
-                    };
-                    (beside, written, UPDATE_ALL, UPDATE_LIMIT - 1)
-                }
-                Update::Shape(update) => {
-                    let (pos, limit) = (update.pos, update.limit);
-                    let Some((written, flags)) = self.update_one(update) else {
-                        continue;
-                    };
-                    // A block turned into another is written anew, with all its updates.
-                    (pos, written, flags, limit)
-                }
-            };
-            // `updateNeighborsAt`, counted and run before the shapes, so pushed over them.
-            let neighbors = flags & UPDATE_NEIGHBORS != 0;
-            let room_for_neighbors = neighbors && chained < max;
-            chained = chained.saturating_add(usize::from(neighbors));
-            if flags & UPDATE_KNOWN_SHAPE == 0 && limit > 0 {
-                let children = around(pos, written, flags, limit - 1);
-                let kept = children.len().min(max.saturating_sub(chained));
-                chained = chained.saturating_add(children.len());
-                let shapes = children.into_iter().take(kept).rev();
-                stack.extend(shapes.map(Update::Shape));
-            }
-            if room_for_neighbors {
-                stack.push(Update::Neighbors { pos, next: 0 });
-            }
-            cut(chained, pos);
+        let count = self.chain.count;
+        self.chain.count = count.saturating_add(1);
+        if count < max {
+            self.chain.layer.push(update);
+        } else if count == max {
+            let (Update::Neighbors { pos, .. } | Update::Shape(ShapeUpdate { pos, .. })) = update;
+            log::error!("too many chained neighbour updates, skipping the rest from {pos:?}");
+        }
+        if count == 0 {
+            self.run_updates();
         }
     }
 
-    /// One `neighborShapeChanged`: what it has written, with the flags to go on with.
-    fn update_one(&mut self, update: ShapeUpdate) -> Option<(BlockState, u16)> {
+    fn run_updates(&mut self) {
+        // Kept from one chain to the next for its allocation.
+        let mut stack = std::mem::take(&mut self.chain.stack);
+        loop {
+            stack.extend(self.chain.layer.drain(..).rev());
+            match stack.pop() {
+                None => break,
+                Some(Update::Neighbors { pos, next }) => {
+                    let Some(&direction) = NEIGHBOR_ORDER.get(next) else {
+                        continue;
+                    };
+                    if next + 1 < NEIGHBOR_ORDER.len() {
+                        stack.push(Update::Neighbors {
+                            pos,
+                            next: next + 1,
+                        });
+                    }
+                    self.neighbor_changed(direction.from(pos));
+                }
+                Some(Update::Shape(update)) => self.update_one(update),
+            }
+        }
+        self.chain.stack = stack;
+        self.chain.count = 0;
+    }
+
+    /// `neighborChanged` of the block at `pos`.
+    fn neighbor_changed(&mut self, pos: [i32; 3]) {
+        let [x, y, z] = pos;
+        let Some(state) = self.block_state(x, y, z) else {
+            return;
+        };
+        if state.block() == Block::SPONGE {
+            self.sponge_updated(pos);
+        } else if let Some(turned) = self.liquid_changed(pos, state) {
+            self.change_block(pos, turned, UPDATE_ALL);
+        } else {
+            self.signal_changed(pos, state);
+        }
+    }
+
+    /// One `neighborShapeChanged`.
+    fn update_one(&mut self, update: ShapeUpdate) {
         let [x, y, z] = update.pos;
-        let heights = self.heights(update.pos)?;
-        let current = self.block_state(x, y, z)?;
+        let Some(heights) = self.heights(update.pos) else {
+            return;
+        };
+        let Some(current) = self.block_state(x, y, z) else {
+            return;
+        };
         let (towards, next) = (update.towards, update.next);
         if asks_tick(&*self, heights.clone(), update.pos, current, towards, next) {
             let delay = tick_delay(current);
@@ -261,7 +262,7 @@ impl LoadedChunks {
         }
         // A stalactite about to fall stays as it is.
         if is_stalactite(current) && self.awaits_tick(update.pos, current.block()) {
-            return None;
+            return;
         }
         let new = update_shape(
             &*self,
@@ -272,7 +273,7 @@ impl LoadedChunks {
             update.next,
         );
         if new == current {
-            return None;
+            return;
         }
         let random = self
             .shape_random
@@ -287,12 +288,10 @@ impl LoadedChunks {
         };
         // `FireBlock.onPlace`: any change of a fire asks for its tick.
         let delay = (new.block() == Block::FIRE).then(|| 30 + random.next_int_bounded(10));
-        let written = self.write_block(update.pos, new, flags)?;
-        if let Some(delay) = delay {
+        let written = self.change_block_within(update.pos, new, flags, update.limit);
+        if let Some(delay) = delay.filter(|_| written) {
             self.schedule_tick(update.pos, Block::FIRE, delay, NORMAL_PRIORITY);
         }
-        let flags = if written == new { flags } else { UPDATE_ALL };
-        Some((written, flags))
     }
 
     /// `ServerLevel.tickBlock`, for a due tick of the chunk `at`: nothing for a block which has
@@ -315,7 +314,11 @@ impl LoadedChunks {
             }
             Ticked::Released(new, sound) => {
                 self.change_block(scheduled.pos, new, UPDATE_ALL);
+                self.switch_changed(scheduled.pos, new);
                 return Some(sound);
+            }
+            Ticked::Seen(new) => {
+                self.change_block(scheduled.pos, new, UPDATE_CLIENTS);
             }
         }
         None
@@ -349,9 +352,13 @@ impl LoadedChunks {
             z: z >> 4,
         };
         // Nothing for a state which is there already: nothing was placed.
-        self.set_block(pos, (x & 15, y, z & 15), state)?;
+        let old = self.set_block(pos, (x & 15, y, z & 15), state)?;
         if flags & UPDATE_CLIENTS != 0 {
             self.block_changes.push([x, y, z]);
+        }
+        // `affectNeighborsAfterRemoval`.
+        if old.block() != state.block() && flags & UPDATE_NEIGHBORS != 0 {
+            self.signal_removed([x, y, z], old);
         }
         if let Some((event, data)) = crate::block::placed_event(&*self, [x, y, z], state) {
             self.level_events.push(([x, y, z], event, data));

@@ -9,9 +9,11 @@
 //! places others holds them as [`Nested`] ones.
 
 mod bamboo;
+mod coral;
 mod decorate;
 mod disk;
 mod freeze;
+mod geode;
 mod lake;
 mod order;
 mod ore;
@@ -54,6 +56,7 @@ const MAX_FEATURE_WORK: u64 = 1 << 30;
 // worker for ever or fill its memory.
 pub use decorate::TooMuchWork;
 pub use survival::can_attach_to;
+pub(crate) use survival::sturdy;
 
 /// Positions one placed feature may be built at in one chunk, counted as if every draw
 /// were the largest: vanilla's own reach 74,112 (`crimson_forest_vegetation`).
@@ -147,6 +150,8 @@ pub enum Kind {
     /// One of the features which place other ones.
     RootSystem(Box<roots::RootSystem>),
     VegetationPatch(Box<patch::VegetationPatch>),
+    Geode(Box<geode::Geode>),
+    Coral(coral::Coral),
     Selector(select::Selector),
     /// A kind of vanilla which is not written: nothing.
     Unwritten(&'static str),
@@ -176,6 +181,8 @@ impl Kind {
             Self::FallenTree(tree) => tree.place(region, random, origin),
             Self::RootSystem(roots) => roots.place(region, random, origin),
             Self::VegetationPatch(patch) => patch.place(region, random, origin),
+            Self::Geode(geode) => geode.place(region, random, origin),
+            Self::Coral(coral) => coral.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
             Self::Unwritten(_) => false,
         }
@@ -205,6 +212,8 @@ impl Kind {
             Self::FallenTree(tree) => tree.cost(),
             Self::RootSystem(roots) => roots.cost(),
             Self::VegetationPatch(patch) => patch.cost(),
+            Self::Geode(geode) => geode.cost(),
+            Self::Coral(coral) => coral.cost(),
             Self::Selector(selector) => selector.cost(),
             Self::NoOp | Self::Unwritten(_) => 0,
         }
@@ -216,6 +225,7 @@ impl Kind {
             Self::FallenTree(tree) => tree.depth(),
             Self::RootSystem(roots) => roots.depth(),
             Self::VegetationPatch(patch) => patch.depth(),
+            Self::Coral(coral) => coral.depth(),
             Self::Selector(selector) => selector.depth(),
             _ => 0,
         }
@@ -262,6 +272,15 @@ impl Kind {
                     json, loader, pool,
                 )?))
             }
+            // Its noise is shaped by the seed of the world.
+            "minecraft:geode" => match loader.seed {
+                Some(seed) => Self::Geode(Box::new(geode::Geode::from_json(json, loader, seed)?)),
+                None => Self::Unwritten("minecraft:geode"),
+            },
+            name @ ("minecraft:coral_claw" | "minecraft:coral_tree") => {
+                let claw = name == "minecraft:coral_claw";
+                Self::Coral(coral::Coral::from_json(json, loader, claw)?)
+            }
             "minecraft:lake" => Self::Lake(Box::new(lake::Lake::from_json(json, loader)?)),
             "minecraft:spring_feature" => {
                 Self::Spring(Box::new(spring::Spring::from_json(json, loader)?))
@@ -276,6 +295,14 @@ impl Kind {
             }
             name => Self::Unwritten(name),
         })
+    }
+}
+
+/// `Util.shuffle`.
+fn shuffle<T>(list: &mut [T], random: &mut impl RandomSource) {
+    for i in (2..=list.len()).rev() {
+        let other = random.next_int_bounded(i32::try_from(i).unwrap_or(i32::MAX)) as usize;
+        list.swap(i - 1, other);
     }
 }
 
@@ -427,6 +454,8 @@ struct Loader<'a> {
     /// The height of the dimension.
     height: u32,
     region_random: PositionalFactory,
+    /// The seed of the world, unknown for what grows by itself.
+    seed: Option<i64>,
     sea_level: i32,
     noise: Arc<SimplexNoise>,
     /// How many features are being read one in another.
@@ -586,10 +615,13 @@ impl Loader<'_> {
                 return invalid("placement may take too long");
             }
         }
-        if positions.saturating_mul(cost) > MAX_FEATURE_WORK {
+        // A call takes time even where the feature looks at nothing: features which
+        // place each other would otherwise multiply their calls for free.
+        let placed = positions.saturating_mul(cost.saturating_add(1));
+        if placed > MAX_FEATURE_WORK {
             return invalid("the feature may take too long");
         }
-        Ok(work.saturating_add(positions.saturating_mul(cost)))
+        Ok(work.saturating_add(placed))
     }
 
     /// The features of each step of a biome, as written.
@@ -636,6 +668,7 @@ impl Terrain {
             height: self.dimension_height(),
             sea_level: self.sea_level(),
             region_random: self.region_random(),
+            seed: Some(self.seed()),
             noise: Arc::new(placement::biome_info_noise()),
             depth: 0,
             kinds: Vec::new(),
@@ -734,6 +767,7 @@ pub fn configured(
         sea_level: anchors.sea_level,
         // Only `simple_block` draws from the generator of a region, which no tree places.
         region_random: PositionalFactory::Legacy { seed: 0 },
+        seed: None,
         noise: Arc::new(placement::biome_info_noise()),
         depth: 0,
         kinds: Vec::new(),

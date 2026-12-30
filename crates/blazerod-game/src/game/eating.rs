@@ -14,6 +14,8 @@ use blazerod_protocol::{Identifier, VarInt};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use super::combat::shield::Shield;
+use super::equipping::equippable;
 use super::potions::spend;
 use super::{Game, Playing};
 use crate::effect::{self, Instance};
@@ -38,6 +40,8 @@ pub(super) const HELD_UP: i32 = 72_000;
 pub(super) struct Using {
     offhand: bool,
     item: Item,
+    /// `getUseDuration` of the stack when the use began.
+    ticks: i32,
     /// `useItemRemaining`.
     remaining: i32,
 }
@@ -267,7 +271,13 @@ impl Playing {
             return loaded;
         }
         let Some(consumable) = consumable(&stack) else {
-            return false;
+            // `Item.use`: what blocks is held up, unless a use of it swaps it on.
+            let worn = equippable(&stack).is_some_and(|one| one.swappable);
+            if worn || Shield::of(&stack).is_none() {
+                return false;
+            }
+            self.begin_use(offhand, &stack, HELD_UP);
+            return true;
         };
         let full = food(&stack).is_some_and(|food| {
             // `Player.canEat`.
@@ -290,6 +300,7 @@ impl Playing {
             self.using = Some(Using {
                 offhand,
                 item: stack.kind.item,
+                ticks,
                 remaining: ticks,
             });
             let flags = if offhand { USING | OFF_HAND } else { USING };
@@ -301,6 +312,34 @@ impl Playing {
     pub(super) fn used(&self) -> Option<(bool, Item, i32)> {
         let using = self.using?;
         Some((using.offhand, using.item, using.remaining))
+    }
+
+    /// Whether an item is in use.
+    #[cfg(test)]
+    pub(super) fn is_using(&self) -> bool {
+        self.using.is_some()
+    }
+
+    /// Whether what is in use is in the off hand.
+    pub(super) fn uses_off_hand(&self) -> bool {
+        self.using.is_some_and(|using| using.offhand)
+    }
+
+    /// The stack which blocks and its hand, once it has been up for its delay
+    /// (`getItemBlockingWith`).
+    pub(super) fn blocking_with(&mut self) -> Option<(Stack, bool, Shield)> {
+        let using = self.using?;
+        let stack = self.held(using.offhand)?;
+        let shield = Shield::of(&stack).filter(|_| stack.kind.item == using.item)?;
+        let up = using.ticks - using.remaining;
+        (up >= shield.delay_ticks()).then_some((stack, using.offhand, shield))
+    }
+
+    /// Puts the group of `stack` in cooldown for `ticks` (`ItemCooldowns.addCooldown`).
+    pub(super) fn add_cooldown(&mut self, stack: &Stack, ticks: u32) {
+        let (group, _) = cooldown(stack);
+        self.send_cooldown(&group, i32::try_from(ticks).unwrap_or(i32::MAX));
+        self.cooldowns.insert(group, ticks);
     }
 
     /// `stopUsingItem`; the hand stays in the flags, as vanilla leaves it.

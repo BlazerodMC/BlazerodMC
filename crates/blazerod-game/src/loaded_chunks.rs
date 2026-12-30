@@ -23,7 +23,7 @@ use blazerod_world::ticks::{LevelTicks, NORMAL_PRIORITY, SavedTick, Tick};
 use crate::chunk_levels::{FULL_LEVEL, PosMap};
 use crate::chunk_tickets::{ChunkLevels, LevelChange};
 use crate::fluid::{FluidEffect, FluidRules};
-use crate::world_change::Update;
+use crate::world_change::Chain;
 
 mod containers;
 
@@ -295,8 +295,8 @@ pub struct LoadedChunks {
     pub(crate) raining_over: Option<i32>,
     /// Those a sponge tore up: they drop, without the particles of a destroyed block.
     pub(crate) soaked: Vec<([i32; 3], BlockState)>,
-    /// While some block reacts from inside a chain of updates: those its writes ask for.
-    pub(crate) deferred: Option<Vec<Update>>,
+    /// The block and shape updates which wait ([`crate::world_change`]).
+    pub(crate) chain: Chain,
     /// `max-chained-neighbor-updates`, `None` for its default.
     pub(crate) max_chained: Option<i32>,
     /// What an `updateShape` draws from (the level's generator in vanilla), 0 until seeded.

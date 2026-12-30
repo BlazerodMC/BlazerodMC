@@ -14,7 +14,7 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Bounds, Collider, offset};
 use crate::inventory::Stack;
-use crate::raycast::{clip_box, clip_collider};
+use crate::raycast::{clip_collider, enter_box};
 
 /// `sized(0.5F, 0.5F)`.
 const SIZE: f64 = 0.5;
@@ -37,6 +37,11 @@ pub struct Target {
     pub uuid: u128,
     pub position: [f64; 3],
     pub bounds: Bounds,
+    /// What an arrow can hit: not a spectator nor the dead.
+    pub hittable: bool,
+    pub player: bool,
+    /// A player no other player can harm: the `pvp` rule (`canHarmPlayer`).
+    pub spared: bool,
 }
 
 /// Who may take it from the ground (`AbstractArrow.Pickup`).
@@ -345,26 +350,32 @@ impl Arrow {
         let along =
             |a: [f64; 3], b: [f64; 3], t: f64| std::array::from_fn(|i| a[i] + t * (b[i] - a[i]));
         let square = |p: [f64; 3]| (0..3).map(|i| (p[i] - from[i]).powi(2)).sum::<f64>();
+        let shot_by_player = targets
+            .iter()
+            .any(|target| target.player && Some(target.uuid) == self.owner);
         let met = targets.iter().filter_map(|target| {
-            if !self.left_owner && Some(target.uuid) == self.owner {
+            let own = !self.left_owner && Some(target.uuid) == self.owner;
+            // `canHitEntity`: the arrow flies through those it cannot harm.
+            if own || !target.hittable || target.spared && shot_by_player {
                 return None;
             }
             let Bounds { min, max } = target.bounds;
-            if let Some(t) = clip_box(min, max, from, to) {
+            if let Some(t) = enter_box(min, max, from, to) {
                 return Some((target, along(from, to, t)));
             }
             if margin <= 0.0 {
                 return None;
             }
-            let wide = clip_box(min.map(|c| c - margin), max.map(|c| c + margin), from, to)?;
+            let wide = enter_box(min.map(|c| c - margin), max.map(|c| c + margin), from, to)?;
             let outside = along(from, to, wide);
             let middle = std::array::from_fn(|i| (min[i] + max[i]) / 2.0);
             let towards = match clip_collider(world, outside, middle) {
                 Some((_, t)) => along(outside, middle, t),
                 None => middle,
             };
-            let surface = clip_box(min, max, outside, towards)?;
-            Some((target, along(outside, towards, surface)))
+            // The box itself says whether there is a hit; the arrow stays where it came near.
+            enter_box(min, max, outside, towards)?;
+            Some((target, outside))
         });
         met.min_by(|a, b| square(a.0.position).total_cmp(&square(b.0.position)))
             .map(|(target, at)| (target.id, at))

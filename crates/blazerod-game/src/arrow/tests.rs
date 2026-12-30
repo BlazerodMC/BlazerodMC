@@ -163,6 +163,9 @@ fn standing(id: i32, uuid: u128, x: f64, z: f64) -> Target {
         uuid,
         position,
         bounds: Bounds::player(position, 1.8),
+        hittable: true,
+        player: true,
+        spared: false,
     }
 }
 
@@ -186,8 +189,8 @@ fn the_nearest_on_the_way_is_met_and_the_shooter_only_once_left() {
     // Where it met the box, with its speed still whole.
     assert_eq!(arrow.position[0], 2.5 - f64::from(0.6_f32 / 2.0));
     assert_eq!(arrow.velocity, [6.0, 0.0, 0.0]);
-    // Its shooter, around it as it starts, is passed through.
-    let shooter = [standing(3, 7, 0.5, 0.5)];
+    // Its shooter, not yet left, is passed through.
+    let shooter = [standing(3, 7, 1.2, 0.5)];
     let mut arrow = flying([1.0, 0.0, 0.0]);
     arrow.owner = Some(7);
     assert_eq!(fly_at(&mut range, &mut arrow, &shooter), None);
@@ -195,6 +198,11 @@ fn the_nearest_on_the_way_is_met_and_the_shooter_only_once_left() {
     let mut arrow = flying([1.0, 0.0, 0.0]);
     arrow.owner = Some(8);
     assert_eq!(fly_at(&mut range, &mut arrow, &shooter), Some(3));
+    // A line which starts inside a box does not enter it.
+    let around = [standing(3, 7, 0.5, 0.5)];
+    let mut arrow = flying([1.0, 0.0, 0.0]);
+    arrow.owner = Some(8);
+    assert_eq!(fly_at(&mut range, &mut arrow, &around), None);
     // Behind a wall there is nobody.
     range.set([1, 10, 0], Block::STONE);
     let mut arrow = flying([6.0, 0.0, 0.0]);
@@ -212,6 +220,9 @@ fn a_near_miss_counts_once_the_arrow_has_flown_a_while() {
     let mut arrow = flying([4.0, 0.0, 0.0]);
     arrow.ticks = 20;
     assert_eq!(fly_at(&mut range, &mut arrow, &targets), Some(1));
+    // It stays where it came within the margin, not on the box itself.
+    let wide = 2.5 - f64::from(0.6_f32 / 2.0) - f64::from(0.3_f32);
+    assert_eq!(arrow.position[0], wide);
 }
 
 #[test]
@@ -232,4 +243,67 @@ fn damage_comes_from_the_speed_and_a_critical_draw_adds_to_it() {
     arrow.base_damage = 1.0e300;
     arrow.critical = true;
     assert_eq!(arrow.damage(&mut random), i32::MAX);
+}
+
+/// A shot of `Projectile.shootFromRotation`, with vanilla's vector, sines and random source: the
+/// spread, the turn and the movement of the shooter, on the ground or not.
+#[test]
+fn a_shot_is_spread_turned_and_carried_as_vanillas() {
+    let turns: [[f32; 2]; 5] = [
+        [0.0, 0.0],
+        [90.0, -30.0],
+        [-135.5, 45.0],
+        [200.0, 89.5],
+        [10.0, -90.0],
+    ];
+    let movements = [[0.0; 3], [0.2, -0.5, 0.1]];
+    let mut lines = Vec::new();
+    for seed in 1..=3 {
+        for [yaw, pitch] in turns {
+            for moved in movements {
+                for ground in [false, true] {
+                    let mut arrow = flying([0.0; 3]);
+                    let random = &mut LegacyRandom::new(seed);
+                    arrow.shoot([yaw, pitch], 3.0, 1.0, (moved, ground), random);
+                    let [x, y, z] = arrow.velocity.map(f64::to_bits);
+                    lines.push(format!(
+                        "shot {seed} {:x} {:x} {:x} {} {x:x} {y:x} {z:x} {:x} {:x}",
+                        yaw.to_bits(),
+                        pitch.to_bits(),
+                        moved[1].to_bits(),
+                        u8::from(ground),
+                        arrow.yaw.to_bits(),
+                        arrow.pitch.to_bits(),
+                    ));
+                }
+            }
+        }
+    }
+    cases::check("arrow-shot", &lines, lines.len(), &[0x9e23_32ff_be20_337f]);
+}
+
+#[test]
+fn a_saved_arrow_is_one_of_the_entities_of_its_chunk() {
+    use crate::entities::Entity;
+    let saved = flying([1.0, 0.0, 0.0]).save();
+    let read = Entity::load(9, &saved, 3);
+    assert!(matches!(read, Some(Entity::Arrow(_))), "{read:?}");
+}
+
+#[test]
+fn the_spared_and_the_untouchable_are_flown_through() {
+    let mut range = Range::new();
+    let owner = standing(3, 7, -5.0, 0.5);
+    let mut spared = standing(1, 10, 2.5, 0.5);
+    spared.spared = true;
+    let mut arrow = flying([6.0, 0.0, 0.0]);
+    arrow.owner = Some(7);
+    assert_eq!(fly_at(&mut range, &mut arrow, &[owner, spared]), None);
+    // An arrow no player shot spares nobody.
+    let mut arrow = flying([6.0, 0.0, 0.0]);
+    assert_eq!(fly_at(&mut range, &mut arrow, &[spared]), Some(1));
+    let mut gone = standing(1, 10, 2.5, 0.5);
+    gone.hittable = false;
+    let mut arrow = flying([6.0, 0.0, 0.0]);
+    assert_eq!(fly_at(&mut range, &mut arrow, &[gone]), None);
 }
