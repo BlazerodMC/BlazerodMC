@@ -21,7 +21,7 @@
 | ITM-0017 | Item `DiscFragmentItem`: disc_fragment_5 | world/item/DiscFragmentItem.java | #67 | todo | | |
 | ITM-0018 | Item `DoubleHighBlockItem`: small_dripleaf, sunflower, lilac, rose_bush, peony, tall_grass (+23) | world/item/DoubleHighBlockItem.java | #67 | todo | | |
 | ITM-0019 | Item `DyeItem`: white_dye, orange_dye, magenta_dye, light_blue_dye, yellow_dye, lime_dye (+10) | world/item/DyeItem.java | #67 | todo | | |
-| ITM-0020 | Item `EggItem`: egg, blue_egg, brown_egg | world/item/EggItem.java | #67 | todo | | |
+| ITM-0020 | Item `EggItem`: egg, blue_egg, brown_egg | world/item/EggItem.java | #67 | wip | | `game::thrown::tests::creative_spends_none_and_an_egg_is_an_egg` |
 | ITM-0021 | Item `EmptyMapItem`: map | world/item/EmptyMapItem.java | #67 | todo | | |
 | ITM-0022 | Item `EndCrystalItem`: end_crystal | world/item/EndCrystalItem.java | #67 | todo | | |
 | ITM-0023 | Item `EnderEyeItem`: ender_eye | world/item/EnderEyeItem.java | #68 | todo | | |
@@ -57,7 +57,7 @@
 | ITM-0053 | Item `ShearsItem`: shears | world/item/ShearsItem.java | #69 | todo | | |
 | ITM-0054 | Item `ShieldItem`: shield | world/item/ShieldItem.java | #69 | todo | | |
 | ITM-0055 | Item `SmithingTemplateItem`: netherite_upgrade_smithing_template, sentry_armor_trim_smithing_template, dune_armor_trim_smithing_template, coast_armor_trim_smithing_template, wild_armor_trim_smithing_template, ward_armor_trim_smithing_template (+13) | world/item/SmithingTemplateItem.java | #69 | todo | | |
-| ITM-0056 | Item `SnowballItem`: snowball | world/item/SnowballItem.java | #69 | todo | | |
+| ITM-0056 | Item `SnowballItem`: snowball | world/item/SnowballItem.java | #69 | done | | `game::thrown::tests::a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent` |
 | ITM-0057 | Item `SolidBucketItem`: powder_snow_bucket | world/item/SolidBucketItem.java | #69 | todo | | |
 | ITM-0058 | Item `SpawnEggItem`: chicken_spawn_egg, cow_spawn_egg, pig_spawn_egg, sheep_spawn_egg, camel_spawn_egg, donkey_spawn_egg (+83) | world/item/SpawnEggItem.java | #69 | todo | | |
 | ITM-0059 | Item `SpectralArrowItem`: spectral_arrow | world/item/SpectralArrowItem.java | #69 | todo | | |
@@ -486,8 +486,8 @@
 | ITM-0482 | Eye of ender: filling the frame and opening the portal when the ring is complete | world/item/EnderEyeItem.java useOn | #93 | todo | | |
 | ITM-0483 | Eye of ender thrown toward the nearest stronghold (radius 100) | world/item/EnderEyeItem.java use | #94 | todo | | |
 | ITM-0484 | Ender pearl throw (speed 1.5) | world/item/EnderpearlItem.java use | #94 | todo | | |
-| ITM-0485 | Snowball throw | world/item/SnowballItem.java use | #96 | todo | | |
-| ITM-0486 | Egg throw | world/item/EggItem.java use | #93 | todo | | |
+| ITM-0485 | Snowball throw | world/item/SnowballItem.java use | #96 | done | | `game::thrown::tests::a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent` |
+| ITM-0486 | Egg throw | world/item/EggItem.java use | #93 | wip | | `game::thrown::tests::creative_spends_none_and_an_egg_is_an_egg` |
 | ITM-0487 | Ice ball throw | world/item/IceBallItem.java use | #94 | todo | | |
 | ITM-0488 | Wind charge throw by player and dispenser | world/item/WindChargeItem.java use | #96 | todo | | |
 | ITM-0489 | Bottle o' enchanting throw (angle -20°, speed 0.7) | world/item/ExperienceBottleItem.java use | #94 | todo | | |
