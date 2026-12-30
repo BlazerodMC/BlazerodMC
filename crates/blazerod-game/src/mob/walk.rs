@@ -38,6 +38,9 @@ pub(crate) struct Walker {
     /// `zza` and `getSpeed`.
     pub(super) forward: f32,
     pub(super) speed: f32,
+    /// `xxa`, and a strafe asked of this tick: forward and to the right.
+    pub(super) side: f32,
+    pub(super) strafe: Option<[f32; 2]>,
 }
 
 impl Walker {
@@ -294,6 +297,11 @@ impl Mob {
     pub(super) fn steer(&mut self, world: &impl BlockView, afloat: bool) {
         let speed = (self.walk.modifier * self.movement_speed()) as f32;
         let wanted = self.walk.wanted.take();
+        // What is left of a strafe fades as `zza` does.
+        self.walk.side *= 0.98;
+        if let Some(asked) = self.walk.strafe.take() {
+            return self.strafe(world, asked);
+        }
         // A jump once started goes on until it lands, wherever the way says to go.
         if self.walk.jumping {
             (self.walk.speed, self.walk.forward) = (speed, speed);
@@ -328,6 +336,27 @@ impl Mob {
             self.control.jump = true;
             self.walk.jumping = true;
         }
+    }
+
+    /// The `STRAFE` of `MoveControl`, at a quarter of the speed. It goes straight ahead instead
+    /// of stepping where there is no walking.
+    fn strafe(&mut self, world: &impl BlockView, [forward, right]: [f32; 2]) {
+        let speed = (0.25 * self.movement_speed()) as f32;
+        let by = speed / mth::sqrt(forward * forward + right * right).max(1.0);
+        let turn = self.yaw * (std::f32::consts::PI / 180.0);
+        let [sin, cos] = [mth::sin(turn), mth::cos(turn)];
+        let [ahead, aside] = [forward * by, right * by];
+        let [x, y, z] = self.position;
+        let to = [
+            x + f64::from(aside * cos - ahead * sin),
+            y,
+            z + f64::from(ahead * cos + aside * sin),
+        ];
+        let [forward, right] = match path::kind_at(world, cell(to)) {
+            path::Kind::Walkable => [forward, right],
+            _ => [1.0, 0.0],
+        };
+        (self.walk.speed, self.walk.forward, self.walk.side) = (speed, forward, right);
     }
 
     /// `jumpOutOfFluid`: over the bank which was walked into.
