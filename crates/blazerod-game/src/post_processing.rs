@@ -155,7 +155,8 @@ pub(crate) mod tests {
     /// A chunk fresh from generation, with water over magma and the mark of it.
     pub(crate) fn generated(pos: ChunkPos) -> Arc<LoadedChunk> {
         let air = Block::AIR.default_state().id();
-        let sections = vec![Arc::new(Section::new(air, 1)); 24];
+        let empty = Arc::new(Section::new(air, 1));
+        let sections = std::iter::repeat_n(empty, 24).collect();
         let mut chunk = Chunk::new(pos, -64, sections);
         chunk.set_block(0, -60, 0, Block::MAGMA_BLOCK.default_state());
         chunk.set_block(0, -59, 0, water());
