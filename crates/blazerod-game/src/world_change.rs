@@ -507,6 +507,10 @@ impl LoadedChunks {
         let state = self.block_state(x, y, z);
         let state = state.filter(|state| state.block() == scheduled.kind)?;
         let heights = self.heights(scheduled.pos)?;
+        if crate::falling::falls(state.block()) {
+            self.let_fall(scheduled.pos, state, heights);
+            return None;
+        }
         if matches!(
             state.block().class(),
             "RedstoneTorchBlock" | "RedstoneWallTorchBlock"
@@ -551,6 +555,22 @@ impl LoadedChunks {
             }
         }
         None
+    }
+
+    /// `FallingBlock.tick`: what nothing holds leaves its cell.
+    fn let_fall(
+        &mut self,
+        pos: [i32; 3],
+        state: BlockState,
+        heights: std::ops::RangeInclusive<i32>,
+    ) {
+        let [x, y, z] = pos;
+        // Under the world there is nothing to stand on.
+        let below = self.block_state(x, y - 1, z);
+        if below.is_none_or(crate::falling::is_free) && y >= *heights.start() {
+            self.fallen = Some((pos, state));
+            self.change_block(pos, left_by(state), UPDATE_ALL);
+        }
     }
 
     /// The build heights of the world at `pos`, if its chunk is there.

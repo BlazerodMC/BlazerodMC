@@ -2,7 +2,7 @@
 //!
 //! Dispatched on the class that defines the rule, like placement. A block whose rule is missing
 //! is left as it is. The ticks some rules ask for, the distance of leaves among them, are in
-//! [`super::ticking`], those of fluids in [`crate::fluid`]; falling blocks have none yet.
+//! [`super::ticking`], those of fluids in [`crate::fluid`], the fall of sand in [`crate::falling`].
 
 use std::ops::RangeInclusive;
 

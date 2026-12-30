@@ -14,6 +14,7 @@ use blazerod_protocol::play::entity::{BundleDelimiter, EntityValue, SetEntityDat
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::LegacyRandom;
 
+use super::falling;
 use super::movement::View;
 use super::visibility::{removal, within_reach};
 use super::{
@@ -28,6 +29,8 @@ use crate::mirror::{Mirror, State, Update};
 
 /// The lowest height of the Overworld.
 pub(super) const MIN_Y: i32 = -64;
+/// Its highest.
+const MAX_Y: i32 = 319;
 
 /// The entities that are not players. Vanilla seeds `Level.random` from no fixed value.
 #[derive(Debug)]
@@ -96,6 +99,7 @@ fn state(entity: &Entity) -> State {
         Entity::Arrow(arrow) => (arrow.yaw, arrow.pitch, 0.0, arrow.needs_sync),
         Entity::Thrown(thrown) => (thrown.yaw, thrown.pitch, 0.0, thrown.needs_sync),
         Entity::Cloud(cloud) => (0.0, 0.0, 0.0, cloud.needs_sync),
+        Entity::Falling(block) => (0.0, 0.0, 0.0, block.needs_sync),
     };
     State {
         position: body.position,
@@ -121,6 +125,7 @@ impl Tracked {
             Entity::Arrow(arrow) => arrow.kind,
             Entity::Thrown(thrown) => thrown.kind,
             Entity::Cloud(_) => EntityType::AREA_EFFECT_CLOUD,
+            Entity::Falling(_) => EntityType::FALLING_BLOCK,
         };
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
@@ -136,6 +141,10 @@ impl Tracked {
                 thrown::data(thrown),
             ),
             Entity::Cloud(cloud) => (Mirror::new(id, interval, &now), cloud::data(cloud)),
+            Entity::Falling(block) => (
+                Mirror::falling(id, interval, &now, i32::from(block.state.id())),
+                falling::data(block),
+            ),
         };
         Self {
             id,
@@ -199,7 +208,7 @@ impl Tracked {
             Entity::Mob(mob) => mob.dirty.then(|| mobs::changes(mob, &self.data)),
             Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
             // What it looks like never changes.
-            Entity::Thrown(_) => None,
+            Entity::Thrown(_) | Entity::Falling(_) => None,
             Entity::Cloud(cloud) => cloud.dirty.then(|| cloud::changes(cloud, &self.data)),
         };
         let now = state(entity);
@@ -249,6 +258,7 @@ impl Tracked {
             Entity::Arrow(arrow) => (arrow.needs_sync, arrow.dirty) = (false, false),
             Entity::Thrown(thrown) => thrown.needs_sync = false,
             Entity::Cloud(cloud) => (cloud.needs_sync, cloud.dirty) = (false, false),
+            Entity::Falling(block) => block.needs_sync = false,
         }
     }
 
@@ -448,20 +458,34 @@ impl Game {
         let around = Surroundings {
             followers: &followers,
             min_y: MIN_Y,
+            max_y: MAX_Y,
             game_time: self.time,
             targets: &targets,
             darken: self.sky_darken(),
         };
         let edges = self.border.edges();
-        let (chunks, tickets) = (&self.chunks, &self.tickets);
-        let entities = &mut self.entities;
-        let gone = entities.store.tick(
-            &View::new(chunks).bordered(edges),
-            &mut self.collider,
-            &mut entities.random,
-            &around,
-            |chunk| ticks(chunks, tickets, chunk),
-        );
+        let mut pass = self.entities.store.begin_tick();
+        loop {
+            let (chunks, tickets) = (&self.chunks, &self.tickets);
+            let entities = &mut self.entities;
+            let at = entities.store.resume(
+                &mut pass,
+                &View::new(chunks).bordered(edges),
+                &mut self.collider,
+                &mut entities.random,
+                &around,
+                |chunk| ticks(chunks, tickets, chunk),
+            );
+            let Some(at) = at else {
+                break;
+            };
+            self.settle_falling(at);
+            let (chunks, tickets) = (&self.chunks, &self.tickets);
+            self.entities
+                .store
+                .settled(&mut pass, at, |chunk| ticks(chunks, tickets, chunk));
+        }
+        let gone = pass.gone;
         self.harm_mobs();
         self.show_growth();
         self.tell_the_dead(&gone);

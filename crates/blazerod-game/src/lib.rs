@@ -22,6 +22,7 @@ mod enchantment;
 pub mod entities;
 pub mod entity_data;
 pub mod experience_orb;
+mod falling;
 mod fluid;
 pub mod furnace;
 pub mod game;

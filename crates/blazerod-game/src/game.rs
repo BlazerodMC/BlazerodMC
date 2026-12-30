@@ -73,6 +73,7 @@ mod equipment;
 mod equipping;
 mod expel;
 mod experience;
+mod falling;
 mod fire;
 mod fluids;
 mod freezing;

@@ -67,6 +67,9 @@ impl Game {
                 let at = tick.pos.map(|c| f64::from(c) + 0.5);
                 self.play_sound(None, at, sound, BLOCKS_SOURCE, 1.0, 1.0);
             }
+            if let Some((pos, state)) = self.chunks.fallen.take() {
+                self.spawn_falling(pos, state);
+            }
         }
     }
 

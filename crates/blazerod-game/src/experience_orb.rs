@@ -52,6 +52,7 @@ impl Surroundings<'_> {
         Self {
             followers: &[],
             min_y,
+            max_y: 319,
             game_time: 0,
             darken: 0,
             targets: {
@@ -70,6 +71,8 @@ impl Surroundings<'_> {
 pub struct Surroundings<'a> {
     pub followers: &'a [Follower],
     pub min_y: i32,
+    /// Its highest block.
+    pub max_y: i32,
     pub game_time: i64,
     /// Those the arrows may strike.
     pub targets: &'a crate::arrow::Targets,

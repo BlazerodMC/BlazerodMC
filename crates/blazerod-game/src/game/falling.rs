@@ -1,0 +1,95 @@
+//! The blocks which fall: from the cell they leave to the one they are set down in
+//! (`FallingBlockEntity`).
+
+use blazerod_data::{Block, BlockState, Item, properties};
+use blazerod_protocol::BlockPos;
+use blazerod_protocol::play::entity::EntityValue;
+
+use super::Game;
+use super::entities::MIN_Y;
+use crate::body::cell;
+use crate::collision::BlockView;
+use crate::falling::{FallingBlock, is_free};
+use crate::world_change::UPDATE_ALL;
+
+/// `DATA_START_POS`, the first of the entity's own.
+const DATA_START_POS: u8 = 8;
+/// What a block which has nowhere to stay keeps of its speed as it lands.
+const LANDING: [f64; 3] = [0.7, -0.5, 0.7];
+
+/// What the clients are told of it besides its spawn packet.
+pub(super) fn data(block: &FallingBlock) -> Vec<(u8, EntityValue<'static>)> {
+    let [x, y, z] = block.start;
+    vec![(DATA_START_POS, EntityValue::BlockPos(BlockPos { x, y, z }))]
+}
+
+/// Whether a block falling into `current` takes its place (`canBeReplaced` with empty hands,
+/// from above).
+fn gives_way(current: BlockState) -> bool {
+    match current.block().replacement() {
+        "SlabBlock" | "ScaffoldingBlock" | "PitcherCropBlock" => false,
+        "SnowLayerBlock" => current.get(properties::LAYERS) == Some(1),
+        "MultifaceBlock" => true,
+        _ => current.replaceable(),
+    }
+}
+
+impl Game {
+    /// The entity of `state`, which leaves the cell `pos` (`FallingBlockEntity.fall`).
+    pub(super) fn spawn_falling(&mut self, pos: [i32; 3], state: BlockState) {
+        let dry = state.set(properties::WATERLOGGED, false).unwrap_or(state);
+        let [x, y, z] = pos.map(f64::from);
+        let uuid = self.random_uuid();
+        self.last_entity_id += 1;
+        let at = [x + 0.5, y, z + 0.5];
+        self.add_entity(FallingBlock::new(self.last_entity_id, uuid, at, dry));
+    }
+
+    /// What becomes of the falling block at `at`, which stands on something or has been too
+    /// long in the air.
+    pub(super) fn settle_falling(&mut self, at: usize) {
+        let Some(block) = self.entities.store.at_mut::<FallingBlock>(at) else {
+            return;
+        };
+        let (state, position, on_ground) = (block.state, block.position, block.on_ground);
+        let drops = block.drop_item;
+        if on_ground {
+            block.velocity = [0, 1, 2].map(|a| block.velocity[a] * LANDING[a]);
+        }
+        let pos = cell(position);
+        let [x, y, z] = pos;
+        let current = self.chunks.block_state(x, y, z);
+        if on_ground && current.is_some_and(|current| current.block() == Block::MOVING_PISTON) {
+            // It waits for the block which moves to arrive.
+            if let Some(block) = self.entities.store.at_mut::<FallingBlock>(at) {
+                block.slow_down();
+            }
+            return;
+        }
+        let below = self.chunks.block_state(x, y - 1, z);
+        let held = y < MIN_Y || !below.is_none_or(is_free);
+        let stays = on_ground && held && current.is_some_and(gives_way);
+        if let Some(block) = self.entities.store.at_mut::<FallingBlock>(at) {
+            block.removed = true;
+        }
+        if stays && self.chunks.change_block(pos, state, UPDATE_ALL) {
+            return;
+        }
+        if drops && self.game_rules.values.entity_drops {
+            self.drop_block_item(position, state.block());
+        }
+    }
+
+    /// `spawnAtLocation` of the item of `block`.
+    fn drop_block_item(&mut self, position: [f64; 3], block: Block) {
+        let Some(item) = Item::from_name(block.name()) else {
+            return;
+        };
+        let mut item = self.new_item(position, crate::crafting::stack(item, 1, None));
+        item.pickup_delay = 10;
+        self.add_item(item);
+    }
+}
+
+#[cfg(test)]
+mod tests;

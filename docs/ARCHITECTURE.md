@@ -254,7 +254,9 @@ Waiting for other work: `onPlace`, the ticks of leaf distance and the `updateSha
 - left floating or standing without their support: vines, glow lichen, hanging roots and moss, spore blossoms, big dripleaves, coral, banners, moss carpet, candles, cakes and candle cakes, flower pots, rails, redstone wire and tripwire, bells;
 - left alone after their other half or frame: nether portals;
 - not changing shape: copper chests stay as they are (a half stays `left` or `right` when its other half goes), mushroom block faces do not change, leaves keep their distance;
-- not falling: sand, gravel, concrete powder, anvils, unsupported scaffolding.
+- not falling: suspicious sand and gravel, pointed dripstone, unsupported scaffolding.
+
+**Falling blocks** (`falling.rs`, `game/falling.rs`). Sand, red sand, gravel, concrete powder, anvils and the dragon egg wait 2 ticks (the egg 5) after a change around them, then leave their cell as a `falling_block` entity, which is set down where it comes to rest, or leaves its item. The entity cannot write the world as it moves: `Store::resume` stops the tick of the entities there, the game writes, then the tick goes on, so that the next falling block meets it. Differences from vanilla: an anvil harms nobody and does not wear; concrete powder does not harden on its way or as it lands; no portals; the data of a block entity it carries (`TileEntityData`), `HurtEntities`, `FallHurtAmount`, `FallHurtMax` and `CancelDrop` are kept in the file and not used; the dragon egg is not moved away when it is hit.
 
 ## Redstone
 
