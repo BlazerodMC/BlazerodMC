@@ -1,7 +1,8 @@
 use std::time::Instant;
 
 use blazerod_data::packets::play::clientbound as ids;
-use blazerod_data::{Block, BlockState, Item, SoundEvent, properties};
+use blazerod_data::properties::{self, Facing};
+use blazerod_data::{Block, BlockEntityType, BlockState, Item, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_protocol::{BlockPos, Encode};
@@ -12,10 +13,10 @@ use blazerod_world::saved_chunk::{self, Dimension};
 use super::faces_front;
 use crate::collision::BlockView;
 use crate::entity_data::SHIFT;
-use crate::game::movement::tests::{FLOOR, arrive, world};
+use crate::game::movement::tests::{FLOOR, arrive, world, world_of};
 use crate::game::{Game, Input, Out};
 use crate::inventory::{OFFHAND, Slot, Stack};
-use crate::sign::{LINES, Sign};
+use crate::sign::{self, LINES, Sign};
 use crate::world_change::UPDATE_ALL;
 
 const Y: i32 = FLOOR as i32;
@@ -162,6 +163,19 @@ fn encoded(position: BlockPos, rest: &[u8]) -> Vec<u8> {
 }
 
 #[test]
+fn a_hanging_sign_has_its_own_block_entity() {
+    for (block, kind) in [
+        (Block::OAK_SIGN, "minecraft:sign"),
+        (Block::OAK_WALL_SIGN, "minecraft:sign"),
+        (Block::OAK_HANGING_SIGN, "minecraft:hanging_sign"),
+        (Block::OAK_WALL_HANGING_SIGN, "minecraft:hanging_sign"),
+    ] {
+        assert_eq!(sign::kind(block), BlockEntityType::from_name(kind));
+    }
+    assert_eq!(sign::kind(Block::STONE), None);
+}
+
+#[test]
 fn placing_a_sign_opens_the_editor_of_its_front() {
     let (mut game, id) = world(GameType::Survival, &[]);
     hold(&mut game, id, 0, Some((Item::OAK_SIGN, 2)));
@@ -208,9 +222,15 @@ fn what_is_typed_is_kept_and_shown_to_all() {
         &mut game,
         id,
         true,
-        ["\u{a7}cred", "two \u{a7}L\u{a7}r", "\u{a7}z", "\u{a7}"],
+        [
+            "\u{a7}cred",
+            "two \u{a7}L\u{a7}r",
+            "\u{a7}g\u{a7}o\u{a7}j\u{a7}k\u{a7}p",
+            "\u{a7}",
+        ],
     );
-    assert_eq!(lines(&game, true), ["red", "two ", "\u{a7}z", "\u{a7}"]);
+    let kept = ["red", "two ", "\u{a7}g\u{a7}j\u{a7}p", "\u{a7}"];
+    assert_eq!(lines(&game, true), kept);
     assert_eq!(lines(&game, false), ["", "", "", ""]);
     assert!(
         game.chunks
@@ -346,6 +366,8 @@ fn dyes_ink_and_wax_change_a_sign_and_are_used_up() {
     apply(&mut game, Item::RED_DYE, SoundEvent::ITEM_DYE_USE);
     assert_eq!(entry(&game).front.color, "red");
     assert_eq!(entry(&game).back.color, "black");
+    // Whoever has the editor of the sign may still use things on it.
+    game.chunks.sign_editors.insert(AT, id);
     apply(
         &mut game,
         Item::GLOW_INK_SAC,
@@ -415,6 +437,21 @@ fn who_may_use_what_on_a_sign() {
     assert!(game.chunks.sign_editors.is_empty());
     assert_eq!(beside(&game), Block::STONE);
 
+    // A sign which answers keeps the block in the hand.
+    let (mut game, id) = signed(GameType::Survival);
+    hold(&mut game, id, 0, Some((Item::STONE, 2)));
+    click(&mut game, id, false);
+    assert_eq!(game.chunks.sign_editors.get(&AT), Some(&id));
+    assert_eq!(beside(&game), Block::AIR);
+
+    // A spectator is not even told that a sign is waxed.
+    let (mut game, id) = signed(GameType::Spectator);
+    let mut held = entry(&game);
+    held.waxed = true;
+    game.chunks.write_sign(AT, &held);
+    click(&mut game, id, false);
+    assert_eq!(sounds(&game.take_out(id)), [0_u32; 0]);
+
     // Sneaking with something in either hand uses the item, not the sign.
     for slot in [0, OFFHAND] {
         let (mut game, id) = signed(GameType::Survival);
@@ -424,6 +461,9 @@ fn who_may_use_what_on_a_sign() {
         click(&mut game, id, slot == OFFHAND);
         assert_eq!(beside(&game), Block::STONE, "{slot}");
         assert!(game.chunks.sign_editors.is_empty(), "{slot}");
+        // A click with the empty main hand does not open it either.
+        click(&mut game, id, false);
+        assert_eq!(game.chunks.sign_editors.get(&AT), None, "{slot}: main hand");
         // With nothing in them, the sign.
         hold(&mut game, id, slot, None);
         click(&mut game, id, false);
@@ -451,6 +491,7 @@ fn a_hanging_sign_goes_under_another_and_beside_its_plank() {
     };
     let ceiling = Block::OAK_HANGING_SIGN.default_state();
     let wall = Block::OAK_WALL_HANGING_SIGN.default_state();
+    let east = wall.set(properties::FACING, Facing::East).unwrap();
     for (state, face, passes) in [
         (ceiling, Face::Down, true),
         (ceiling, Face::West, false),
@@ -458,6 +499,8 @@ fn a_hanging_sign_goes_under_another_and_beside_its_plank() {
         (wall, Face::West, true),
         (wall, Face::Down, true),
         (wall, Face::North, false),
+        (east, Face::North, true),
+        (east, Face::West, false),
         (Block::OAK_SIGN.default_state(), Face::Down, false),
     ] {
         let (mut game, id) = world(GameType::Survival, &[]);
@@ -536,9 +579,17 @@ fn a_click_runs_the_commands_only_of_a_sign_which_may() {
 
     // Above the level of a game master.
     clickable(&mut game, "run_command", "kick @s", true, true);
-    game.take_out(id);
     click(&mut game, id, false);
-    assert!(of(&game.take_out(id), ids::DISCONNECT).is_empty());
+    assert!(game.dismissed.is_empty());
+
+    // A dye which takes runs them too.
+    game.chunks
+        .change_block(target, Block::AIR.default_state(), 0);
+    clickable(&mut game, "run_command", &command, true, false);
+    hold(&mut game, id, 0, Some((Item::RED_DYE, 1)));
+    click(&mut game, id, false);
+    assert_eq!(entry(&game).front.color, "red");
+    assert_eq!(placed(&game).block(), Block::STONE);
 }
 
 /// The front of the sign, one line of which has a style and a click.
@@ -594,6 +645,12 @@ fn a_click_of_any_kind_is_one_and_hides_the_editor() {
         // A `run_command` without its command is none, nor is what a sign does not do.
         let is_one = matches!(action, "show_dialog" | "custom");
         assert_eq!(game.chunks.sign_editors.is_empty(), is_one, "{action}");
+        let key = b"sign.click_actions_disabled";
+        let chat = of(&game.take_out(id), ids::SYSTEM_CHAT);
+        let told = chat
+            .iter()
+            .any(|body| body.windows(key.len()).any(|w| w == key));
+        assert_eq!(told, is_one, "{action}");
     }
 }
 
@@ -738,10 +795,49 @@ fn a_command_of_a_sign_runs_from_the_sign() {
     assert_eq!(game.players[&id].player.health, health);
 }
 
+/// Everything a command does at a place, it does at the sign, not where the player is.
+#[test]
+fn every_command_of_a_sign_is_at_the_sign() {
+    let (mut game, id) = signed(GameType::Survival);
+    let [x, y, z] = AT;
+    let middle = [x, y, z].map(|c| f64::from(c) + 0.5);
+    let bytes: Vec<u8> = middle.iter().flat_map(|c| c.to_be_bytes()).collect();
+    let run = |game: &mut Game, command: &str| {
+        clickable(game, "run_command", command, true, true);
+        game.take_out(id);
+        click(game, id, false);
+        game.take_out(id)
+    };
+    let holds = |packets: Vec<Vec<u8>>, part: &[u8]| {
+        let found = |body: &Vec<u8>| body.windows(part.len()).any(|w| w == part);
+        packets.iter().any(found)
+    };
+
+    let out = run(&mut game, "particle minecraft:flame");
+    assert!(holds(of(&out, ids::LEVEL_PARTICLES), &bytes), "particle");
+    let out = run(
+        &mut game,
+        "playsound minecraft:block.note_block.harp master @s",
+    );
+    let eighths = middle.map(|c| (c * 8.0) as i32);
+    let eighths: Vec<u8> = eighths.iter().flat_map(|c| c.to_be_bytes()).collect();
+    assert!(holds(of(&out, ids::SOUND), &eighths), "playsound");
+    let out = run(&mut game, "damage @s 1 minecraft:generic at ~ ~ ~");
+    assert!(holds(of(&out, ids::DAMAGE_EVENT), &bytes), "damage");
+    run(&mut game, "worldborder center ~ ~");
+    assert_eq!(game.border.center, [middle[0], middle[2]]);
+    run(&mut game, "summon minecraft:cow");
+    let cows: Vec<_> = game.mobs().iter().map(|mob| mob.position).collect();
+    assert_eq!(cows, [middle]);
+}
+
 /// What a restart finds: the chunk as written to its file and read back.
 #[test]
 fn a_changed_sign_is_saved_and_read_back() {
-    let (mut game, id) = signed(GameType::Survival);
+    // Loaded with its sign: nothing else makes the column one to write.
+    let sign = Block::OAK_SIGN.default_state();
+    let sign = sign.set(properties::ROTATION, 4).unwrap();
+    let (mut game, id) = world_of(GameType::Survival, &[(AT, sign)]);
     let column = ChunkPos { x: 0, z: 0 };
     game.take_changed_chunks(Instant::now());
     game.chunks.get(column).unwrap().mark_saved();

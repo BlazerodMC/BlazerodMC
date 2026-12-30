@@ -184,6 +184,13 @@ fn a_hanging_sign_beside_a_block_goes_across_the_clicked_face() {
         Err(Refusal::Denied)
     );
 
+    // Only across the clicked face: a wall at the other end of it holds nothing.
+    let east = World::with(&[([1, 64, 0], block("minecraft:stone"))]);
+    assert_eq!(
+        put(&east, name, Direction::North, 0.0, false),
+        Err(Refusal::Denied)
+    );
+
     // From another plank in line, not from one across.
     for (facing, held) in [(Direction::North, true), (Direction::East, false)] {
         let next = set(wall, None, Some(facing));

@@ -33,18 +33,6 @@ fn along(facing: properties::Facing, face: Face) -> bool {
     )
 }
 
-/// The angle of `degrees` between -180 and 180 (`Mth.wrapDegrees`).
-fn wrapped(degrees: f32) -> f32 {
-    let turned = degrees % 360.0;
-    if turned >= 180.0 {
-        turned - 360.0
-    } else if turned < -180.0 {
-        turned + 360.0
-    } else {
-        turned
-    }
-}
-
 /// Whether somebody at `position` reads the front of the sign `state` at `pos`
 /// (`getSlotPlayerIsFacing`): within a quarter turn of where it faces, seen from the
 /// middle of its board.
@@ -72,7 +60,9 @@ fn faces_front(state: BlockState, pos: BlockPos, position: [f64; 3]) -> bool {
     let dz = position[2] - (f64::from(pos.z) + z);
     #[allow(clippy::cast_possible_truncation)]
     let towards = (dz.atan2(dx) * f64::from(180.0_f32) / std::f64::consts::PI) as f32 - 90.0;
-    wrapped(towards - yaw).abs() <= 90.0
+    // A quarter turn or less, one way or the other.
+    let turned = (towards - yaw).rem_euclid(360.0);
+    turned <= 90.0 || turned >= 270.0
 }
 
 /// `tryApplyToSign`: what the item does to a side, with the sound of it. `None` if it does
@@ -299,9 +289,11 @@ impl Game {
         };
         playing.acted();
         let at = [position.x, position.y, position.z];
-        let entry = self.chunks.block_entity(at);
+        // The editor first: the sign is not read for whoever was not given it.
+        let theirs = self.chunks.sign_editors.get(&at) == Some(&id);
+        let entry = theirs.then(|| self.chunks.block_entity(at)).flatten();
         let mut held = entry.map(Sign::read).unwrap_or_default();
-        if held.waxed || self.chunks.sign_editors.get(&at) != Some(&id) {
+        if !theirs || held.waxed {
             // Not a warning: a client could fill the log with it.
             log::debug!("A player tried to change a sign which was not theirs to write on");
             return;
