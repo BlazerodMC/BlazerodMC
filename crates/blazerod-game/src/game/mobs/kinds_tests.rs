@@ -9,7 +9,7 @@ use super::data;
 use crate::entities::Entity;
 use crate::game::tests::{advance, game, join};
 use crate::game::{Game, Out};
-use crate::mob::{Category, Mob, Species};
+use crate::mob::{Category, Mob, Species, Voice};
 
 static MONSTER: Species = Species {
     kind: EntityType::ZOMBIE,
@@ -28,15 +28,15 @@ static MONSTER: Species = Species {
     volume: 1.0,
     voices: &[(
         "",
-        [
-            SoundEvent::ENTITY_ZOMBIE_HURT,
-            SoundEvent::ENTITY_ZOMBIE_DEATH,
-        ],
+        Voice {
+            hurt: SoundEvent::ENTITY_ZOMBIE_HURT,
+            death: SoundEvent::ENTITY_ZOMBIE_DEATH,
+            ambient: SoundEvent::ENTITY_ZOMBIE_AMBIENT,
+            step: SoundEvent::ENTITY_ZOMBIE_STEP,
+            eat: None,
+        },
     )],
     young_voice: None,
-    eating: &[],
-    young_eating: None,
-    ambient: None,
     loot: "minecraft:entities/cow",
     young_flag: false,
     burns_in_day: false,
@@ -45,6 +45,9 @@ static MONSTER: Species = Species {
     lure: None,
     goals: &[],
 };
+
+/// An idle voice this far from due is not heard in the length of a test.
+const QUIET: i32 = -10_000;
 
 /// A game with a loaded player, and `species` standing `up` blocks above the ground, `ahead`
 /// blocks south of them.
@@ -60,6 +63,8 @@ fn facing(species: &'static Species, up: f64, ahead: f64) -> (Game, i32, i32) {
     let [x, y, z] = game.players[&player].player.position;
     let mut mob = game.new_mob(species, [x, y + up, z + ahead]);
     mob.no_ai = up == 0.0;
+    // It says nothing of its own meanwhile: what is heard is what was done to it.
+    mob.ambient_time = QUIET;
     let id = mob.id;
     game.add_entity(Entity::from(mob));
     game.take_out(player);
@@ -180,14 +185,20 @@ fn a_creature_is_saved_with_the_follow_range_of_its_kind() {
     assert!(attributes.contains(&follow), "{attributes}");
 }
 
+/// What is heard in the tick it lands: more at once than it says or walks.
+fn landing(game: &mut Game, player: i32) -> Vec<(i32, String)> {
+    let mut ticks = (0..40).map(|_| {
+        game.tick();
+        heard(game, player)
+    });
+    ticks.find(|heard| heard.len() > 1).unwrap_or_default()
+}
+
 /// From 10 blocks up: a big fall, then the block landed on, then the voice.
 #[test]
 fn a_monster_falls_with_its_own_sound() {
     let (mut game, player, _) = facing(&MONSTER, 10.0, 6.0);
-    for _ in 0..40 {
-        game.tick();
-    }
-    let heard = heard(&mut game, player);
+    let heard = landing(&mut game, player);
     assert_eq!(heard.len(), 3, "{heard:?}");
     assert!(heard.iter().all(|one| one.0 == 5), "{heard:?}");
     assert_eq!(heard[0].1, sound_of(SoundEvent::ENTITY_HOSTILE_BIG_FALL));
@@ -223,10 +234,7 @@ fn a_monster_in_lava_is_heard_as_a_hostile_one() {
 #[test]
 fn an_animal_falls_with_the_sound_of_any_creature() {
     let (mut game, player, _) = facing(&crate::mob::COW, 10.0, 6.0);
-    for _ in 0..40 {
-        game.tick();
-    }
-    let heard = heard(&mut game, player);
+    let heard = landing(&mut game, player);
     assert_eq!(heard[0].1, sound_of(SoundEvent::ENTITY_GENERIC_BIG_FALL));
     assert!(heard.iter().all(|one| one.0 == 6), "{heard:?}");
 }

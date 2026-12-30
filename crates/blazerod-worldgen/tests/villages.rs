@@ -5,14 +5,20 @@
 //! `Structure.generate`: for each chunk, the seed, the structure, how many pieces and a
 //! hash of the start as `StructureStart.createTag` writes it.
 
-use std::{num::NonZeroUsize, path::Path};
+use std::{collections::BTreeMap, fmt::Write as _, num::NonZeroUsize, path::Path, sync::Arc};
 
-use blazerod_data::synced::WORLDGEN_BIOME;
+use blazerod_data::{Block, BlockState, synced::WORLDGEN_BIOME};
 use blazerod_nbt::{Compound, Tag};
+use blazerod_world::{
+    ChunkPos,
+    chunk::Chunk,
+    section::{Biomes, Blocks, Section},
+};
 use blazerod_worldgen::{
     biome::BiomeSource,
     density::Registries,
-    random::{LegacyRandom, Random, WorldgenRandom},
+    random::{LegacyRandom, Random, RandomSource, WorldgenRandom, XoroshiroRandom},
+    region::{ProtoChunk, Region},
     structure::{
         PieceKind, Start, StructureState, StructureType, Structures, layout,
         nbt::{read_start, write_start},
@@ -271,4 +277,111 @@ fn a_village_is_laid_out_over_the_noise_and_not_the_carved_ground() {
     let ours: Vec<_> = start.pieces.iter().map(|piece| piece.bounds).collect();
     assert_eq!(ours, lay(&noise));
     assert_ne!(ours, lay(&carved));
+}
+
+/// A chunk of a flat world: stone under a layer of grass at 63.
+fn flat([x, z]: [i32; 2]) -> ProtoChunk {
+    let pos = ChunkPos { x, z };
+    let state = |block: Block| block.default_state();
+    let sections = (0..24).map(|i| {
+        let block = if i < 8 { Block::STONE } else { Block::AIR };
+        let blocks = Blocks::new(state(block).id(), BlockState::COUNT);
+        Arc::new(Section::from_parts(blocks, Biomes::new(0, 1)))
+    });
+    let mut chunk = Chunk::new(pos, -64, sections.collect());
+    for dx in 0..16 {
+        for dz in 0..16 {
+            let [x, z] = [x * 16 + dx, z * 16 + dz];
+            chunk.set_generated_block(x, 63, z, state(Block::GRASS_BLOCK));
+        }
+    }
+    ProtoChunk::new(chunk)
+}
+
+/// `village_blocks.txt`: villages of vanilla's generator placed chunk by chunk on flat
+/// ground, each chunk anew, by vanilla: how many blocks changed and chests have loot,
+/// the next draw of the generator after, and a hash of the blocks, loot tables and
+/// their seeds. The features of the pools are left out on both sides (#899).
+#[test]
+fn the_templates_of_a_village_are_written_as_vanilla_writes_them() {
+    let registries = registries();
+    let mut lines = BTreeMap::<(i64, [i32; 2]), BTreeMap<[i32; 2], Vec<i64>>>::new();
+    for line in include_str!("data/village_blocks.txt").lines() {
+        let n: Vec<i64> = line
+            .split(' ')
+            .skip(1)
+            .map(|w| w.parse().unwrap())
+            .collect();
+        let at = |i: usize| n[i] as i32;
+        let chunks = lines.entry((n[0], [at(1), at(2)])).or_default();
+        chunks.insert([at(3), at(4)], n[5..].to_vec());
+    }
+    let connect = |_: &Region<'_>, _: [i32; 3], state, _: usize, _| state;
+    let mut villages = 0;
+    for (&(seed, start_chunk), chunks) in &lines {
+        let world = world(&registries, seed);
+        let starts = world
+            .terrain
+            .structure_starts(&world.state, &world.source, start_chunk);
+        let mut start = starts.into_iter().next().unwrap();
+        let structures = world.state.structures();
+        let step = structures.structures[start.structure].step;
+        let before = &structures.structures[..start.structure];
+        let index = before.iter().filter(|other| other.step == step).count();
+        let bounds = start.bounds().unwrap();
+        let [low, high] = [bounds.min, bounds.max].map(|at| [at[0] >> 4, at[2] >> 4]);
+        for x in low[0]..=high[0] {
+            for z in low[1]..=high[1] {
+                let mut protos: [ProtoChunk; 9] = std::array::from_fn(|i| {
+                    let [dx, dz] = [i as i32 % 3 - 1, i as i32 / 3 - 1];
+                    flat([x + dx, z + dz])
+                });
+                let mut random = WorldgenRandom::new(Random::Xoroshiro(XoroshiroRandom::new(0)));
+                let decoration = random.set_decoration_seed(seed, x * 16, z * 16);
+                random.set_feature_seed(decoration, index as i32, step as i32);
+                start.place_from(
+                    Some(&structures.pools),
+                    &world.terrain,
+                    &mut Region::new(&mut protos),
+                    &mut random,
+                    &connect,
+                );
+                let (blocks, text) = changes(&protos[4]);
+                let Some(wanted) = chunks.get(&[x, z]) else {
+                    assert_eq!(blocks, 0, "seed {seed}, chunk {x} {z}");
+                    continue;
+                };
+                let looted = protos[4].loot.len() as i64;
+                let found = vec![blocks, looted, random.next_long(), hash(&text)];
+                assert_eq!(&found, wanted, "seed {seed}, chunk {x} {z}");
+            }
+        }
+        villages += 1;
+    }
+    assert_eq!(villages, 12);
+}
+
+/// How many blocks of a flat chunk changed, and a line for each, then for each loot.
+fn changes(proto: &ProtoChunk) -> (i64, String) {
+    let pos = proto.chunk().pos();
+    let ground = flat([pos.x, pos.z]);
+    let mut text = String::new();
+    let mut count = 0;
+    for y in -64..320 {
+        for z in pos.z * 16..pos.z * 16 + 16 {
+            for x in pos.x * 16..pos.x * 16 + 16 {
+                let state = proto.chunk().block(x, y, z);
+                if state != ground.chunk().block(x, y, z) {
+                    writeln!(text, "B {x} {y} {z} {}", state.id()).unwrap();
+                    count += 1;
+                }
+            }
+        }
+    }
+    let mut loot: Vec<_> = proto.loot.iter().collect();
+    loot.sort_by_key(|&(&[x, y, z], _)| (y, z, x));
+    for (&[x, y, z], loot) in loot {
+        writeln!(text, "L {x} {y} {z} {} {}", loot.table, loot.seed).unwrap();
+    }
+    (count, text)
 }

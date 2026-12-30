@@ -8,6 +8,7 @@ use super::{
         Placing, desert_pyramid, igloo::Igloo, ocean_ruin::Ruin, ruined_portal::Portal,
         shipwreck::Wreck,
     },
+    pool::Pools,
     template::Connect,
 };
 use crate::{
@@ -62,6 +63,19 @@ impl Start {
         random: &mut WorldgenRandom,
         connect: &Connect,
     ) {
+        self.place_from(None, terrain, region, random, connect);
+    }
+
+    /// [`Self::place`] with the pools of the elements of jigsaw pieces, which are not
+    /// written without them.
+    pub fn place_from(
+        &mut self,
+        pools: Option<&Pools>,
+        terrain: &Terrain,
+        region: &mut Region,
+        random: &mut WorldgenRandom,
+        connect: &Connect,
+    ) {
         let mut placing = Placing {
             chunk_box: region.writable_box(),
             region,
@@ -69,6 +83,7 @@ impl Start {
             terrain,
             seed: terrain.seed(),
             connect,
+            pools,
         };
         let mut sands = None;
         for piece in &mut self.pieces {
@@ -106,7 +121,8 @@ impl Terrain {
         wanted: impl Fn(usize) -> bool,
     ) -> Vec<Start> {
         let mut starts = Vec::new();
-        for set in state.starting_sets(chunk).filter(|&set| wanted(set)) {
+        // Asked first: whether a chunk is one of a set's takes drawing its random.
+        for set in state.starting_sets_of(chunk, &wanted) {
             let set = &state.structures().sets[set];
             let chosen = set.choose(state.seed(), chunk, |index| {
                 let structure = &state.structures().structures[index];

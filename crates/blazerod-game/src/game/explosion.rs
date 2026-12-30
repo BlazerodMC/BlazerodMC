@@ -7,7 +7,6 @@ use blazerod_data::{Block, BlockState, ParticleType};
 use blazerod_nbt::Compound;
 use blazerod_protocol::{BlockPos, List, VarInt};
 use blazerod_text::Text;
-use blazerod_world::ChunkPos;
 
 use blazerod_protocol::play::clientbound::{BlockParticle, Explode, SoundHolder};
 use blazerod_protocol::play::particle::Particle;
@@ -100,24 +99,32 @@ impl Game {
             if state.air() {
                 continue;
             }
-            let broken = Broken {
-                state,
-                cause: Cause::Explosion {
+            // `MovingPistonBlock.getDrops`: those of the block it carries.
+            let carried = (state.block() == Block::MOVING_PISTON)
+                .then(|| self.chunks.moving(cell).map(|moving| moving.carried))
+                .flatten();
+            // A TNT on its way keeps to none of what a TNT which stands does: its item falls,
+            // which the loot gives for no explosion.
+            let cause = match carried {
+                Some(carried) if carried.block() == Block::TNT => Cause::World,
+                _ => Cause::Explosion {
                     radius,
                     entity: true,
                     by_player: owner.is_some(),
                     creative: false,
                 },
+            };
+            let broken = Broken {
+                state: carried.unwrap_or(state),
+                cause,
                 correct_tool: false,
                 above: self.chunks.block_state(x, y + 1, z),
                 below: self.chunks.block_state(x, y - 1, z),
             };
-            // What a container holds is written in its entry first: the entry lags behind it.
-            self.chunks.sync_containers(ChunkPos {
-                x: x >> 4,
-                z: z >> 4,
-            });
-            let held: Option<Compound> = self.chunks.block_entity(cell).cloned();
+            let held: Option<Compound> = match carried {
+                Some(_) => None,
+                None => self.chunks.synced_block_entity(cell).cloned(),
+            };
             let pos = BlockPos { x, y, z };
             for stack in self.rolled_stacks(pos, &broken, held.as_ref()) {
                 join(&mut drops, pos, stack);
@@ -268,5 +275,7 @@ fn join(drops: &mut Vec<(BlockPos, Stack)>, pos: BlockPos, mut stack: Stack) {
 }
 
 mod entities;
+#[cfg(test)]
+mod entity_tests;
 #[cfg(test)]
 mod tests;

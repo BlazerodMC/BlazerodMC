@@ -74,8 +74,9 @@ impl Tnt {
     /// `explosion_power`, which only its entry says: 4 else, and no more than 128.
     pub(crate) fn power(&self) -> f32 {
         let saved = self.saved.as_ref();
-        match saved.and_then(|saved| saved.get("explosion_power")) {
-            Some(blazerod_nbt::Tag::Float(power)) if !power.is_nan() => power.clamp(0.0, 128.0),
+        let power = saved.and_then(|saved| saved.get("explosion_power"));
+        match power.and_then(blazerod_nbt::Tag::as_float) {
+            Some(power) if !power.is_nan() => power.clamp(0.0, 128.0),
             _ => 4.0,
         }
     }

@@ -105,7 +105,7 @@ impl Game {
     }
 
     /// `getDisplayName`.
-    pub(super) fn entity_name(&self, id: i32) -> Option<Text> {
+    pub(in crate::game) fn entity_name(&self, id: i32) -> Option<Text> {
         if let Some(playing) = self.players.get(&id) {
             return Some(decorated_name(playing));
         }

@@ -85,7 +85,7 @@ pub(super) fn resists(stack: &Stack, kind: u16) -> bool {
             id == Some(kind)
         }
     };
-    let resistant = match stack.patch("damage_resistant") {
+    match stack.patch("damage_resistant") {
         None => defaults.damage_resistant.is_some_and(resisted),
         Some(None) => false,
         Some(Some(blazerod_nbt::Tag::Compound(data))) => match data.get("types") {
@@ -97,8 +97,7 @@ pub(super) fn resists(stack: &Stack, kind: u16) -> bool {
             _ => false,
         },
         Some(Some(_)) => false,
-    };
-    wears && !resistant
+    }
 }
 
 /// Whether the item tag or item `set` holds `item`.

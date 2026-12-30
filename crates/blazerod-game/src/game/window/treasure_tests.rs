@@ -12,7 +12,7 @@ use super::tests::window;
 use crate::collision::BlockView;
 use crate::container;
 use crate::game::breaking::tests::{AT as DUG, dig, mine};
-use crate::game::{Game, LocateJob, Wanted};
+use crate::game::{Game, Interaction, LocateJob, Wanted};
 use crate::inventory::{Slot, Stack};
 use crate::loot::Chart;
 use crate::map::PIXELS;
@@ -591,4 +591,30 @@ fn a_comparator_draws_the_loot_it_reads_once_the_map_is_found() {
     let [x, y, z] = by(-1, 0);
     let state = game.chunks.block_state(x, y, z).unwrap();
     assert_eq!(state.get(blazerod_data::properties::POWERED), Some(true));
+}
+
+/// Blown before its map is found, it drops the rest once, and the answer brings nothing.
+#[test]
+fn a_chest_blown_before_the_answer_drops_its_things_once() {
+    let (mut game, id) = chest();
+    open(&mut game, id, AT);
+    let request = asked(&mut game)[0].request;
+    game.players.get_mut(&id).unwrap().player.position[0] -= 12.0;
+    let [x, y, z] = AT.map(f64::from);
+    game.explode([x + 1.5, y + 0.5, z + 0.5], 4.0, Interaction::Tnt);
+    let dropped = |game: &Game| {
+        let items = game.items();
+        items
+            .iter()
+            .map(|one| (one.stack.kind.item, one.stack.count))
+            .collect::<Vec<_>>()
+    };
+    let before = dropped(&game);
+    assert!(before.len() > 1, "{before:?}");
+    found(&mut game, request);
+    game.tick();
+    let total = |of: &[(Item, i32)]| of.iter().map(|one| one.1).sum::<i32>();
+    assert_eq!(total(&dropped(&game)), total(&before));
+    assert!(before.iter().all(|one| one.0 != Item::BURIED_TREASURE_MAP));
+    assert!(game.maps.data(0).is_none());
 }

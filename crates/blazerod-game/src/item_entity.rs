@@ -80,7 +80,8 @@ impl ItemEntity {
     pub(crate) fn hurt(&mut self, damage: f32) -> bool {
         let health = self.tag("Health").and_then(Tag::as_int).unwrap_or(5);
         let health = (health as f32 - damage) as i32;
-        self.keep("Health", Tag::Short(health as i16));
+        let saved = self.saved.get_or_insert_with(|| Box::new(nbt::fresh()));
+        saved.insert("Health", Tag::Short(health as i16));
         health <= 0
     }
 

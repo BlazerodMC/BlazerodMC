@@ -2,14 +2,15 @@
 
 use std::f32::consts::TAU;
 
-use blazerod_data::Block;
+use blazerod_data::{Block, BlockState};
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Game;
-use super::explosion::Interaction;
+use super::explosion::{Interaction, Source};
 use super::place::BLOCKS_SOURCE;
 use crate::tnt::{FUSE, Tnt};
+use crate::world_change::UPDATE_ALL;
 
 /// `DATA_FUSE_ID` and `DATA_BLOCK_STATE_ID`, the first of the entity's own.
 const DATA_FUSE: u8 = 8;
@@ -39,6 +40,18 @@ impl Game {
         self.add_entity(tnt);
         if let Some(sound) = super::eating::sound_id("minecraft:entity.tnt.primed") {
             self.play_sound(None, at, sound, BLOCKS_SOURCE, 1.0, 1.0);
+        }
+    }
+
+    /// Lights the TNT which a burning projectile of `owner` has struck, unless `tnt_explodes`
+    /// is off.
+    pub(super) fn light_tnt_at(&mut self, pos @ [x, y, z]: [i32; 3], owner: Option<u128>) {
+        let tnt = |state: BlockState| state.block() == Block::TNT;
+        let there = self.chunks.block_state(x, y, z).is_some_and(tnt);
+        if there && self.game_rules.values.tnt_explodes {
+            let air = Block::AIR.default_state();
+            self.chunks.change_block(pos, air, UPDATE_ALL);
+            self.prime_tnt_by(pos, owner);
         }
     }
 

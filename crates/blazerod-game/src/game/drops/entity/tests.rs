@@ -188,17 +188,9 @@ fn a_block_which_would_lose_something_stays() {
 
 #[test]
 fn a_shulker_box_keeps_what_it_holds() {
-    let entity = [
-        ("Items", items(&[(5, "minecraft:stick", 3)])),
-        ("LootTable", text("minecraft:chests/simple_dungeon")),
-        ("LootTableSeed", Tag::Long(7)),
-    ];
+    let entity = [("Items", items(&[(5, "minecraft:stick", 3)]))];
     let slot = [("slot", Tag::Int(5)), ("item", item("minecraft:stick", 3))];
-    let loot = [("loot_table", entity[1].1.clone()), ("seed", Tag::Long(7))];
-    let expected = compound(&[
-        ("minecraft:container", Tag::List(vec![tag(&slot)])),
-        ("minecraft:container_loot", tag(&loot)),
-    ]);
+    let expected = compound(&[("minecraft:container", Tag::List(vec![tag(&slot)]))]);
     for mode in [GameType::Survival, GameType::Creative] {
         let (mut game, miner) = holding(mode, "minecraft:shulker_box", &entity);
         go(&mut game, miner);
@@ -451,12 +443,16 @@ fn a_hive_with_bees_is_only_broken_with_silk_touch_in_survival() {
 #[test]
 fn a_shulker_box_with_a_table_alone_is_not_lost_in_creative_mode() {
     let table = text("minecraft:chests/simple_dungeon");
-    let entity = [("LootTable", table.clone())];
+    let entity = [("LootTable", table)];
     let (mut game, miner) = holding(GameType::Creative, "minecraft:shulker_box", &entity);
     go(&mut game, miner);
-    let loot = tag(&[("loot_table", table)]);
-    let expected = compound(&[("minecraft:container_loot", loot)]);
-    assert_eq!(lying(&game), [("minecraft:shulker_box", 1, expected, 10)]);
+    // Whoever breaks it rolls the table (`playerWillDestroy`): the item holds what came out.
+    let lying = lying(&game);
+    let [("minecraft:shulker_box", 1, components, 10)] = lying.as_slice() else {
+        panic!("{lying:?}");
+    };
+    assert!(components.get("minecraft:container").is_some());
+    assert!(components.get("minecraft:container_loot").is_none());
     // What cannot be read stays in the item, so the box can go.
     let unknown = [("Items", items(&[(0, "other:thing", 1)]))];
     let state = block("minecraft:shulker_box").default_state();

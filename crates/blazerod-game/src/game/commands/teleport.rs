@@ -82,7 +82,7 @@ impl Game {
         let missing = || Text::translatable("argument.entity.notfound.entity");
         let targets = match argument("targets") {
             Some(Value::Selector(selector)) => self.find_entities(source, selector),
-            _ => match source.player {
+            _ => match source.entity {
                 Some(id) => vec![id],
                 None => {
                     let message = Text::translatable("permissions.requires.entity");

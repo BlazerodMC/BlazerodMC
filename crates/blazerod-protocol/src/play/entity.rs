@@ -783,6 +783,14 @@ packet! {
 }
 
 packet! {
+    /// `ClientboundAddEntityMotionPacket`: a push added to what the client moves with.
+    pub struct AddEntityMotion {
+        pub entity_id: VarInt,
+        pub impulse: LpVec3,
+    }
+}
+
+packet! {
     /// `ClientboundSetEntityMotionPacket`.
     pub struct SetEntityMotion {
         pub entity_id: VarInt,

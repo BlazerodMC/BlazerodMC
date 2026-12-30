@@ -21,7 +21,7 @@ fn compound(entries: Vec<(&str, Tag)>) -> Compound {
 }
 
 /// Puts `count` of `item` in the inventory slot `slot` of the player, with these components.
-pub(super) fn give(
+pub(in crate::game) fn give(
     game: &mut Game,
     id: i32,
     slot: i8,
@@ -355,9 +355,7 @@ fn a_stack_with_components_is_kept_from_a_block_entity() {
     let name = vec![("minecraft:custom_name", Tag::String("Mine".into()))];
     let data = vec![("block_entity_data", Tag::Compound(Compound::new()))];
     for (mode, item, components) in [
-        (GameType::Survival, "minecraft:shulker_box", &container),
-        (GameType::Creative, "minecraft:shulker_box", &container),
-        (GameType::Survival, "minecraft:shulker_box", &name),
+        (GameType::Survival, "minecraft:shulker_box", &data),
         (GameType::Survival, "minecraft:barrel", &data),
     ] {
         let (mut game, id) = world(mode, &[]);
@@ -365,6 +363,28 @@ fn a_stack_with_components_is_kept_from_a_block_entity() {
         let before = game.players[&id].player.inventory().slots[0].clone();
         refused(&mut game, id, UNDER, CELL);
         assert_eq!(game.players[&id].player.inventory().slots[0], before);
+    }
+    // A shulker box takes what its item holds, and its name.
+    for (mode, components, key) in [
+        (GameType::Survival, &container, "Items"),
+        (GameType::Creative, &container, "Items"),
+        (GameType::Survival, &name, "CustomName"),
+    ] {
+        let (mut game, id) = world(mode, &[]);
+        give(
+            &mut game,
+            id,
+            0,
+            "minecraft:shulker_box",
+            1,
+            components.clone(),
+        );
+        click(&mut game, id, UNDER, false);
+        let entity = game.chunks.block_entity(CELL);
+        assert!(
+            entity.is_some_and(|entity| entity.get(key).is_some()),
+            "{key}"
+        );
     }
     // Without components the box is placed; on a plain block they are lost in vanilla too.
     let (mut game, id) = builder(GameType::Survival, "minecraft:shulker_box", &[]);

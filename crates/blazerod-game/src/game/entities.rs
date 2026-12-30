@@ -102,6 +102,7 @@ fn state(entity: &Entity) -> State {
         Entity::Cloud(cloud) => (0.0, 0.0, 0.0, cloud.needs_sync),
         Entity::Falling(block) => (0.0, 0.0, 0.0, block.needs_sync),
         Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
+        Entity::Bolt(_) => (0.0, 0.0, 0.0, false),
     };
     State {
         position: body.position,
@@ -129,6 +130,7 @@ impl Tracked {
             Entity::Cloud(_) => EntityType::AREA_EFFECT_CLOUD,
             Entity::Falling(_) => EntityType::FALLING_BLOCK,
             Entity::Tnt(_) => EntityType::TNT,
+            Entity::Bolt(_) => EntityType::LIGHTNING_BOLT,
         };
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
@@ -148,6 +150,7 @@ impl Tracked {
                 Mirror::falling(id, interval, &now, i32::from(block.state.id())),
                 falling::data(block),
             ),
+            Entity::Bolt(_) => (Mirror::new(id, interval, &now), Vec::new()),
             Entity::Tnt(entity) => (Mirror::orb(id, interval, &now), tnt::data(entity)),
         };
         Self {
@@ -213,7 +216,7 @@ impl Tracked {
         let changed = match entity {
             Entity::Item(item) => item.dirty.then(|| items::data(item)),
             // What an orb, a thrown item or a falling block looks like never changes.
-            Entity::Orb(_) | Entity::Thrown(_) | Entity::Falling(_) => {
+            Entity::Orb(_) | Entity::Thrown(_) | Entity::Falling(_) | Entity::Bolt(_) => {
                 self.unsent.then(|| self.data.clone())
             }
             Entity::Mob(mob) => mob.dirty.then(|| mobs::changes(mob, &self.data)),
@@ -272,6 +275,7 @@ impl Tracked {
             Entity::Cloud(cloud) => (cloud.needs_sync, cloud.dirty) = (false, false),
             Entity::Falling(block) => block.needs_sync = false,
             Entity::Tnt(tnt) => (tnt.needs_sync, tnt.dirty) = (false, false),
+            Entity::Bolt(_) => {}
         }
     }
 
@@ -515,6 +519,7 @@ impl Game {
                 .settled(&mut pass, at, |chunk| listed(chunks, tickets, chunk));
         }
         let gone = pass.gone;
+        self.sound_mobs();
         self.harm_mobs();
         self.mob_attacks();
         self.show_growth();
@@ -527,6 +532,7 @@ impl Game {
         self.lose_pearls();
         self.break_thrown();
         self.look_from_clouds();
+        self.strike_lightning();
         self.sound_arrows();
         self.wash_out_arrows();
 

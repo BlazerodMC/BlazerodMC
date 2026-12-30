@@ -320,11 +320,18 @@ impl Game {
             .store
             .live_mut()
             .filter_map(|entry| match &mut entry.entity {
-                Entity::Arrow(arrow) => arrow.hit.take(),
+                Entity::Arrow(arrow) => {
+                    let hit = arrow.hit.take()?;
+                    Some((hit, arrow.burning().then_some(arrow.owner)))
+                }
                 _ => None,
             })
             .collect();
-        for (cell, at, face) in hits {
+        for ((cell, at, face), fire) in hits {
+            // `TntBlock.onProjectileHit`.
+            if let Some(owner) = fire {
+                self.light_tnt_at(cell, owner);
+            }
             self.chunks.hit_target(cell, at, face, ARROW_ON_TARGET);
             self.chunks.projectile_hit_bell(cell, at, face);
         }

@@ -88,6 +88,17 @@ impl Router {
     pub fn fill(&self, output: Output, volume: Volume) -> Vec<f32> {
         self.graph.fill(self.outputs[output as usize], volume)
     }
+
+    /// [`Self::fill`] where `beardifier` is what `ground` adds at each block.
+    pub(crate) fn fill_shaped(
+        &self,
+        output: Output,
+        volume: Volume,
+        ground: &dyn Fn([i32; 3]) -> f32,
+    ) -> Vec<f32> {
+        let node = self.outputs[output as usize];
+        self.graph.fill_shaped(node, volume, 1, Some(ground))
+    }
 }
 
 /// A single function, outside a router: for datapacks and tests.

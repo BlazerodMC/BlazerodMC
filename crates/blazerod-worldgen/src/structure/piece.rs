@@ -14,7 +14,7 @@ use blazerod_data::{Block, BlockState, Fluid};
 
 use self::mineshaft::Shaft;
 
-use super::jigsaw;
+use super::{jigsaw, pool::Pools};
 use crate::{
     feature::{Heightmap, Level},
     random::{Random, RandomSource, WorldgenRandom},
@@ -79,6 +79,8 @@ pub(super) struct Placing<'a, 'r> {
     pub seed: i64,
     /// How the blocks of a template join.
     pub connect: &'a Connect,
+    /// The pools whose elements jigsaw pieces are made of.
+    pub pools: Option<&'a Pools>,
 }
 
 impl Placing<'_, '_> {
@@ -280,8 +282,10 @@ impl Piece {
                 self.kind = PieceKind::DesertPyramid { chests };
                 sands
             }
-            // Its blocks are not written yet (#899): no jigsaw structure is switched on.
-            PieceKind::Jigsaw(_) => None,
+            PieceKind::Jigsaw(part) => {
+                jigsaw::place(part, placing);
+                None
+            }
         }
     }
 
