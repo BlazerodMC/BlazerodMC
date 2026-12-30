@@ -116,7 +116,7 @@
 | GEN-0112 | `mineshaft` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | | `mineshafts_are_laid_out_as_vanilla_lays_them_out`, `mineshafts_are_written_as_vanilla_writes_them`, `the_pieces_are_saved_as_vanilla_saves_them`, `mineshafts_start_where_vanilla_starts_them`, in the server `a_new_world_has_its_mineshafts`; spawners and minecarts are saved and do nothing |
 | GEN-0113 | `nether_fossil` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0114 | `ocean_monument` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
-| GEN-0115 | `ocean_ruin` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
+| GEN-0115 | `ocean_ruin` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip |  | `ocean_ruins_are_built_as_vanilla_builds_them`: in the server; no drowned |
 | GEN-0116 | `ruined_portal` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0117 | `shipwreck` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | | `shipwrecks_start_where_vanilla_starts_them` |
 | GEN-0118 | `stronghold` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
@@ -298,12 +298,12 @@
 | GEN-0294 | `omsimple` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0295 | `omsimplet` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0296 | `omwr` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
-| GEN-0297 | `orp` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
+| GEN-0297 | `orp` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip |  | `ocean_ruins_are_built_as_vanilla_builds_them`: no drowned, the blocks to brush cannot be brushed, the chests stay shut |
 | GEN-0298 | `rupo` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0299 | `sh5c` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0300 | `shcc` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0301 | `shfc` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
-| GEN-0302 | `shipwreck` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | done | | `shipwrecks_are_built_as_vanilla_builds_them`, `a_new_world_has_its_shipwrecks` |
+| GEN-0302 | `shipwreck` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip | #830 | `shipwrecks_are_built_as_vanilla_builds_them`, `a_new_world_has_its_shipwrecks`: the chests of supplies and of the map stay shut |
 | GEN-0303 | `shli` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0304 | `shlt` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0305 | `shph` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |

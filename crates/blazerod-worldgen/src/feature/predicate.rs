@@ -61,7 +61,7 @@ impl FluidProperty {
 }
 
 /// The IDs of a tag of the vanilla datapack.
-pub(super) fn tag(registry: &str, name: &str) -> Result<&'static [u16], LoadError> {
+pub(crate) fn tag(registry: &str, name: &str) -> Result<&'static [u16], LoadError> {
     let name = super::qualified(name);
     let registry = TAGS.iter().find(|tags| tags.registry == registry);
     let tag = registry.and_then(|tags| tags.tags.iter().find(|tag| tag.0 == name));
