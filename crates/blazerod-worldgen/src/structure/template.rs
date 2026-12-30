@@ -263,6 +263,20 @@ impl Settings<'_> {
         blocks
     }
 
+    /// What the jigsaws of the template within `bounds` become, turned with it.
+    pub fn jigsaws(
+        &self,
+        template: &Template,
+        bounds: BoundingBox,
+    ) -> impl Iterator<Item = ([i32; 3], BlockState)> {
+        let turn = self.mirror as usize * 4 + self.rotation as usize;
+        let becomes = template.jigsaws.iter().filter_map(move |jigsaw| {
+            let state = BlockState::from_id(jigsaw.becomes?[turn])?;
+            Some((self.world_pos(jigsaw.at.map(i32::from)), state))
+        });
+        becomes.filter(move |&(pos, _)| bounds.contains(pos))
+    }
+
     /// The data markers within `bounds`, with their metadata, in the order of the template.
     pub fn markers(
         &self,
@@ -585,5 +599,34 @@ mod tests {
             counted.next_float();
         }
         assert_eq!(random.next_long(), counted.next_long());
+    }
+
+    #[test]
+    fn a_jigsaw_is_placed_turned_and_only_within_the_bounds() {
+        let template = by_name("minecraft:village/desert/houses/desert_farm_2").unwrap();
+        let settings = Settings {
+            mirror: Mirror::FrontBack,
+            rotation: Rotation::Half,
+            pivot: [0; 3],
+            position: [100, 60, 200],
+            ignored: &[],
+            own_random: false,
+            processors: &[],
+            archaeology: None,
+            waterlogging: true,
+        };
+        let within = |min, max| {
+            let found = settings.jigsaws(template, BoundingBox { min, max });
+            found.collect::<Vec<_>>()
+        };
+        // At 0, 1, 3 in the template, facing east: west once mirrored, east once turned half round.
+        let found = within([100, 61, 197], [100, 61, 197]);
+        let [(pos, becomes)] = found[..] else {
+            panic!("{found:?}");
+        };
+        assert_eq!(pos, [100, 61, 197]);
+        assert_eq!(becomes.block(), Block::SMOOTH_SANDSTONE_STAIRS);
+        assert!(becomes.properties().any(|one| one == ("facing", "east")));
+        assert_eq!(within([101, 61, 197], [120, 70, 220]), []);
     }
 }
