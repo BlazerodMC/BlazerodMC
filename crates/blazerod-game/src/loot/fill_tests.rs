@@ -74,6 +74,7 @@ fn a_drawn_component_is_given_to_the_stack() {
         potion: None,
         enchantment: None,
         stew: None,
+        chart: None,
     };
     assert_eq!(drop.components(), None);
     drop.enchantment = Some(("minecraft:mending", 1));
@@ -156,6 +157,7 @@ fn a_stew_and_an_enchanted_armour_are_given_their_components() {
         potion: None,
         enchantment: None,
         stew: Some((MobEffect::POISON, 200)),
+        chart: None,
     };
     let entries = |drop: &Drop| {
         let components = drop.components().unwrap();
@@ -239,12 +241,26 @@ fn a_book_enchanted_is_one_book() {
     }
 }
 
-/// What a shipwreck's chests can be filled with today: the table of its map asks for a
-/// map, which is not written, so that chest keeps it unrolled.
+/// The chart of a map is told by its table before it is drawn.
 #[test]
-fn of_the_tables_of_a_shipwreck_the_map_one_does_not_roll() {
+fn the_tables_of_maps_tell_what_their_map_leads_to() {
     let tables = LootTables::vanilla();
-    assert!(tables.get("minecraft:chests/shipwreck_treasure").is_ok());
-    assert!(tables.get("minecraft:chests/shipwreck_supply").is_ok());
-    assert!(tables.get("minecraft:chests/shipwreck_map").is_err());
+    let chart = Chart {
+        structures: &["minecraft:buried_treasure"],
+        mark: 26,
+        scale: 1,
+        radius: 50,
+    };
+    for name in [
+        "shipwreck_map",
+        "underwater_ruin_big",
+        "underwater_ruin_small",
+    ] {
+        let table = tables.get(&format!("minecraft:chests/{name}")).unwrap();
+        assert_eq!(table.chart(), Some(chart), "{name}");
+    }
+    for name in ["shipwreck_treasure", "shipwreck_supply"] {
+        let table = tables.get(&format!("minecraft:chests/{name}")).unwrap();
+        assert_eq!(table.chart(), None, "{name}");
+    }
 }

@@ -336,6 +336,19 @@ impl Terrain {
         source.find_closest(&self.router, [x, z], 6400 / 32, 32, &ys, allowed)
     }
 
+    /// The biome of a block which no chunk holds (`BiomeManager.getBiome`). `zoom_seed` is
+    /// [`hash_seed`] of the seed of the world.
+    #[must_use]
+    pub fn block_biome(
+        &self,
+        source: &BiomeSource,
+        zoom_seed: i64,
+        [x, y, z]: [i32; 3],
+    ) -> Option<u16> {
+        let [x, y, z] = crate::biome::zoom(zoom_seed, x, y, z);
+        source.fill(&self.router, [x, z], 1, y, 1).first().copied()
+    }
+
     /// The biomes of the quarts of a chunk over the height of the dimension.
     pub fn noise_biomes(&self, source: &BiomeSource, chunk_x: i32, chunk_z: i32) -> NoiseBiomes {
         let chunk = [chunk_x, chunk_z];

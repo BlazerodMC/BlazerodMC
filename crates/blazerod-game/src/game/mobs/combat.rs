@@ -158,6 +158,7 @@ impl Game {
                 through_projectile,
                 this_entity: true,
                 on_fire,
+                unfound_map: false,
                 ..Context::default()
             };
             self.drop_entity_loot(table, &context, at);

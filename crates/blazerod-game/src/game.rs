@@ -83,6 +83,8 @@ mod hunger;
 mod ignite;
 mod items;
 mod maps;
+mod treasure;
+pub(crate) use treasure::is_map;
 pub(crate) mod mobs;
 mod movement;
 mod night;
@@ -108,7 +110,9 @@ mod weather;
 mod window;
 
 pub use chat::{ChatKey, SignedChat};
-pub use commands::{CommandRules, ConsoleOutput, LocateJob, SaveAsked, Wanted, signable_argument};
+pub use commands::{
+    Answer, CommandRules, ConsoleOutput, LocateJob, SaveAsked, Wanted, signable_argument,
+};
 pub(crate) use entities::Tracked;
 pub use entity_files::EntityJob;
 use expel::Watch;
@@ -366,6 +370,7 @@ struct Playing {
 pub struct Game {
     loot: drops::Loot,
     maps: maps::Maps,
+    hunts: treasure::Hunts,
     random_ticks: random_ticks::RandomTicks,
     trees: saplings::Trees,
     fire_spread_radius: i32,
@@ -736,6 +741,7 @@ impl Game {
         Self {
             loot: drops::Loot::default(),
             maps: maps::Maps::default(),
+            hunts: treasure::Hunts::default(),
             random_ticks: random_ticks::RandomTicks::new(0),
             trees: saplings::Trees::default(),
             fire_spread_radius: fire::SPREAD_RADIUS,
@@ -782,6 +788,7 @@ impl Game {
         self.chunks.follow(&self.tickets.update());
         let requests = self.chunks.take_requests();
         self.follow_entities(&requests);
+        self.forget_hunts(&requests);
         requests
     }
 
@@ -837,6 +844,25 @@ impl Game {
         self.chunks.set_block(pos, at, state)
     }
 
+    /// Puts a chest of the loot table `table` in a loaded chunk, for tests: no command
+    /// writes the data of a block yet.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn set_loot_chest(&mut self, at: [i32; 3], table: &str) {
+        let [x, y, z] = at;
+        let chunk = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        let state = blazerod_data::Block::CHEST.default_state();
+        self.set_block(chunk, (x & 15, y, z & 15), state);
+        let kind = crate::container::kind(blazerod_data::Block::CHEST);
+        if let Some(kind) = kind {
+            let mut entity = crate::container::entity(kind, at);
+            entity.insert("LootTable", blazerod_nbt::Tag::String(table.into()));
+            self.chunks.keep_block_entity(at, entity);
+        }
+    }
+
     /// On shutdown: releases all chunks, for [`Self::take_unsaved_chunks`].
     pub fn unload_chunks(&mut self) {
         self.chunks.unload_all();
@@ -854,11 +880,13 @@ impl Game {
     /// The result of a load request.
     pub fn chunk_loaded(&mut self, pos: ChunkPos, loading: Loading) {
         self.chunks.insert(pos, loading);
+        self.hunt_in(pos);
     }
 
     /// What the light thread says of a requested chunk ([`LoadedChunks::lit`]).
     pub fn chunk_lit(&mut self, pos: ChunkPos, loading: Loading, sendable: bool, whole: bool) {
         self.chunks.lit(pos, loading, sendable, whole);
+        self.hunt_in(pos);
     }
 
     /// The light of a chunk changed after block changes ([`LoadedChunks::relit`]).

@@ -665,3 +665,110 @@ fn what_maps_cost_a_tick() {
     measure("land, far apart", 100, 100, false, true);
     measure("sea, far apart", 100, 100, true, true);
 }
+
+/// The `map_decorations` of a stack of an exploration map, with one mark at `x`, `z`.
+fn marks(name: &str, kind: &str, x: f64, z: f64) -> Tag {
+    let mut mark = Compound::new();
+    mark.insert("type", Tag::String(kind.into()));
+    mark.insert("x", Tag::Double(x));
+    mark.insert("z", Tag::Double(z));
+    mark.insert("rotation", Tag::Float(180.0));
+    let mut marks = Compound::new();
+    marks.insert(name, Tag::Compound(mark));
+    Tag::Compound(marks)
+}
+
+fn treasure_map(item: Item, map: i32, decorations: Tag) -> Stack {
+    Stack::plain(item, 1)
+        .with_component("map_id", Some(Tag::Int(map)))
+        .with_component("map_decorations", Some(decorations))
+}
+
+/// A mark is put on the map by the stack which carries it, clamped to the edge when the
+/// structure is beyond it, and once per name.
+#[test]
+fn the_marks_of_a_stack_are_shown_on_its_map() {
+    let (mut game, id) = with_map();
+    let slot = selected(&game, id);
+    let unlimited = game
+        .maps
+        .chart([0, 0], 0, Box::new([0; crate::map::PIXELS]));
+    let stack = treasure_map(
+        Item::BURIED_TREASURE_MAP,
+        unlimited,
+        marks("+", "minecraft:red_x", 1000.0, 10.0),
+    );
+    hold(&mut game, id, slot, stack);
+    let data = tick(&mut game, id).pop().expect("nothing sent");
+    let shown = icons(&data);
+    // Beyond the east edge: clamped to 127, and a mark of its own type, not a player's.
+    assert!(shown.contains(&(26, 127, 20)), "{shown:?}");
+    // The same name again changes nothing.
+    let stack = treasure_map(
+        Item::BURIED_TREASURE_MAP,
+        unlimited,
+        marks("+", "minecraft:red_x", 10.0, 10.0),
+    );
+    hold(&mut game, id, slot, stack);
+    for _ in 0..20 {
+        for data in tick(&mut game, id) {
+            if data.icons.is_some() {
+                assert!(icons(&data).contains(&(26, 127, 20)));
+                assert!(!icons(&data).contains(&(26, 20, 20)));
+            }
+        }
+    }
+}
+
+/// An item which is no map does not put anything on the map whose id it has, and is not sent
+/// it either.
+#[test]
+fn what_is_no_map_shows_nothing() {
+    let (mut game, id) = with_map();
+    let slot = selected(&game, id);
+    let chart = game
+        .maps
+        .chart([0, 0], 0, Box::new([0; crate::map::PIXELS]));
+    for item in [Item::PAPER, Item::MAP] {
+        let stack = treasure_map(item, chart, marks("+", "minecraft:red_x", 10.0, 10.0));
+        hold(&mut game, id, slot, stack);
+        for _ in 0..20 {
+            assert!(tick(&mut game, id).iter().all(|data| data.map.0 != chart));
+        }
+    }
+    assert!(here(&game, chart).marks.is_empty());
+}
+
+/// Within the edges of any map, beyond them only of one which shows all, and nothing of
+/// what is not a mark or is not of the types handled.
+#[test]
+fn what_a_stack_marks_is_checked() {
+    let (mut game, id) = with_map();
+    let slot = selected(&game, id);
+    let plain = here(&game, 0).data.center;
+    let mut hold_marks = |game: &mut Game, decorations: Tag| {
+        let stack = treasure_map(Item::FILLED_MAP, 0, decorations);
+        hold(game, id, slot, stack);
+        game.tick();
+    };
+    let [x, z] = plain.map(f64::from);
+    let refused = [
+        marks("a", "minecraft:red_x", x + 1000.0, z),
+        marks("b", "minecraft:stone", x, z),
+        marks("c", "minecraft:red_x", f64::NAN, z),
+        Tag::Int(1),
+    ];
+    for decorations in refused {
+        hold_marks(&mut game, decorations.clone());
+        assert!(here(&game, 0).marks.is_empty(), "{decorations:?}");
+    }
+    hold_marks(&mut game, marks("d", "minecraft:red_x", x + 10.0, z));
+    let kept = &here(&game, 0).marks;
+    assert_eq!(kept.len(), 1);
+    assert_eq!((kept["d"].kind, kept["d"].at), (26, [20, 0]));
+    // No more than the limit, whatever the names.
+    for n in 0..100 {
+        hold_marks(&mut game, marks(&n.to_string(), "minecraft:red_x", x, z));
+    }
+    assert_eq!(here(&game, 0).marks.len(), MARKS);
+}

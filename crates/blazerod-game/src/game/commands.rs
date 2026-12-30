@@ -56,7 +56,7 @@ mod weather;
 mod world_border;
 
 pub(super) use locate::Locating;
-pub use locate::{LocateJob, Wanted};
+pub use locate::{Answer, LocateJob, Wanted};
 pub use settings::SaveAsked;
 
 /// The chat types of the messages of commands.
