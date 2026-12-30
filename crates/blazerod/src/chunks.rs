@@ -8,6 +8,8 @@ use std::fs;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
+#[cfg(test)]
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::atomic::{AtomicI64, AtomicUsize};
 use std::sync::mpsc::{self, TryRecvError};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock, RwLockReadGuard};
@@ -65,6 +67,11 @@ pub struct Source {
     /// The chunks whose making panics.
     #[cfg(test)]
     pub panics: Mutex<std::collections::HashSet<ChunkPos>>,
+    /// The jobs the generation workers have taken.
+    #[cfg(test)]
+    pub jobs: AtomicUsize,
+    #[cfg(test)]
+    halted: AtomicBool,
     /// How many of `unsaved` the disk has refused, to be tried again.
     refused: AtomicUsize,
     /// Held shared while the region files are read, and alone while they are written: how
@@ -100,6 +107,10 @@ impl Source {
             refused: AtomicUsize::new(0),
             #[cfg(test)]
             panics: Mutex::default(),
+            #[cfg(test)]
+            jobs: AtomicUsize::new(0),
+            #[cfg(test)]
+            halted: AtomicBool::new(false),
             written: RwLock::new(0),
             disk: Arc::new(Disk::new(dir.root().to_owned())),
             generation: OnceLock::new(),
@@ -119,6 +130,21 @@ impl Source {
         // Only the first is kept.
         let _ = self.generation.set(generation);
         Ok(())
+    }
+
+    /// The server stops: no chunk is made or decorated from now on, and whoever waits
+    /// for one is answered [`HALTED`]. What is under way is finished and saved.
+    pub fn halt_generation(&self) {
+        #[cfg(test)]
+        self.halted.store(true, Ordering::SeqCst);
+        if let Some(generation) = self.generation.get() {
+            generation.halt();
+        }
+    }
+
+    #[cfg(test)]
+    pub fn is_halted(&self) -> bool {
+        self.halted.load(Ordering::SeqCst)
     }
 
     pub fn stop_generation(&self) {
@@ -400,6 +426,9 @@ impl Queue {
         }
     }
 }
+
+/// Why a chunk which was still to be made is not given by a server which stops.
+pub const HALTED: &str = "the server is stopping";
 
 /// Half the processors, which leaves the rest to the tick, the light thread, the
 /// connections and the machine; 12 at most: on the 20 threads this was measured on, 16
