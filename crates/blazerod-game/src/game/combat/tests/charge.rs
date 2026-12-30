@@ -293,21 +293,34 @@ fn in_front(game: &mut Game, attacker: i32, victim: i32) -> i32 {
     cow(game, [3.5, FLOOR, 0.5])
 }
 
+/// The hearts flying off someone, as `id` is told: how many each time.
+fn hearts(game: &mut Game, id: i32) -> Vec<i32> {
+    let shown = particles(&packets(game, id));
+    let hearts = shown
+        .iter()
+        .filter(|one| one.0 == ParticleType::DAMAGE_INDICATOR.id());
+    hearts.map(|one| one.1).collect()
+}
+
 #[test]
 fn a_jab_and_a_charge_hurt_a_creature() {
     let (mut game, attacker, victim, _) = lance();
     ticks(&mut game, 30);
     let target = in_front(&mut game, attacker, victim);
+    packets(&mut game, attacker);
     jab(&mut game, attacker);
     assert_eq!(cow_health(&game, target), 7.0);
+    assert_eq!(hearts(&mut game, attacker), [1]);
 
     let (mut game, attacker, victim, spear) = lance();
     let target = in_front(&mut game, attacker, victim);
     game.players.get_mut(&attacker).unwrap().known_movement = [0.25, 0.0, 0.0];
     let kinetic = Kinetic::of(&spear).unwrap();
+    packets(&mut game, attacker);
     game.charge_tick(attacker, false, &kinetic, DELAY);
     // `1 + floor(5 * 0.95)` of its 10.
     assert_eq!(cow_health(&game, target), 5.0);
+    assert_eq!(hearts(&mut game, attacker), [2]);
 
     // One which flees takes its speed off: under 4.6 blocks a second between the two.
     let (mut game, attacker, victim, spear) = lance();

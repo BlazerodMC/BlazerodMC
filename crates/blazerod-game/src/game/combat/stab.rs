@@ -259,8 +259,10 @@ impl Game {
         let mob = self.mobs().get(target).is_some();
         let (before, health) = match self.players.get(&target) {
             Some(them) => (them.body.velocity, them.player.health),
-            None if mob => ([0.0; 3], 0.0),
-            None => return false,
+            None => match self.mobs().get(target) {
+                Some(mob) => ([0.0; 3], mob.health),
+                None => return false,
+            },
         };
         let player = &playing.player;
         // The hand in use is not weighed by the charge of the attack.
