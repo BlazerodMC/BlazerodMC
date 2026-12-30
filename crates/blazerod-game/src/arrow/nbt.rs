@@ -85,6 +85,9 @@ impl Arrow {
         put("damage", Tag::Double(self.base_damage));
         put("crit", Tag::Byte(self.critical.into()));
         put("item", Tag::Compound(self.stack.entry()));
+        if self.crossbow {
+            put("SoundEvent", Tag::String(CROSSBOW_HIT.into()));
+        }
         if let Some(weapon) = &self.weapon {
             put("weapon", Tag::Compound(weapon.entry()));
         }
@@ -135,11 +138,17 @@ impl Arrow {
         arrow.base_damage = damage.unwrap_or(BASE_DAMAGE);
         arrow.critical = number("crit").unwrap_or(0) != 0;
         arrow.weapon = stack_of(data.get("weapon"));
+        arrow.crossbow = data
+            .get("SoundEvent")
+            .and_then(crate::player::identifier)
+            .is_some_and(|sound| sound.as_str() == CROSSBOW_HIT);
         arrow.needs_sync = true;
         arrow.saved = Some(Box::new(data.clone()));
         Some(arrow)
     }
 }
+
+const CROSSBOW_HIT: &str = "minecraft:item.crossbow.hit";
 
 /// What vanilla writes for an arrow that nothing has touched, besides what `save` puts.
 fn fresh() -> Compound {

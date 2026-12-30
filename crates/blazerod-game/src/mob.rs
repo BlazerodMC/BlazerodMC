@@ -2,11 +2,15 @@
 //! the sheep to come are a [`Species`] each, not a kind of entity of their own.
 //!
 //! What vanilla's tick does here, in its order: the fluids around (`baseTick`), small speeds
-//! dropped, `travel` (air, water or lava), then growing up (`AgeableMob.aiStep`).
+//! dropped, its goals then its head and jumps (`serverAiStep`), `travel` (air, water or lava),
+//! the body turning after, then growing up (`AgeableMob.aiStep`).
 //!
-//! Not handled: any goal, currents of fluids, pushes between entities, rain on a fire, and the
-//! blocks other than fire and lava which act on what is inside them or on them.
+//! Not handled: walking (no path finder yet), currents of fluids, pushes between entities, rain
+//! on a fire, and the blocks other than fire and lava which act on what is inside them or on them.
+//! A player is looked at as far off when sneaking or invisible as otherwise.
 
+mod control;
+pub(crate) mod goals;
 pub(crate) mod harm;
 pub(crate) mod nbt;
 
@@ -18,8 +22,11 @@ use blazerod_nbt::Compound;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+use goals::Goal;
+
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
+use crate::experience_orb::Follower;
 use crate::game::mobs::biome_tagged;
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
@@ -67,6 +74,8 @@ pub struct Species {
     /// The spawn conditions of its variants (`data/minecraft/<species>_variant`): those of a tag
     /// of biomes come before the others.
     climates: &'static [(&'static str, Option<&'static str>)],
+    /// Its goals with their priorities, in the order vanilla adds them; eight at most.
+    pub goals: &'static [(u8, Goal)],
 }
 
 pub static COW: Species = Species {
@@ -103,6 +112,11 @@ pub static COW: Species = Species {
             "minecraft:warm",
             Some("minecraft:spawns_warm_variant_farm_animals"),
         ),
+    ],
+    goals: &[
+        (0, Goal::Float),
+        (6, Goal::LookAtPlayer(6.0)),
+        (7, Goal::LookAround),
     ],
 };
 
@@ -165,6 +179,8 @@ pub struct Mob {
     pub(crate) harms: Vec<harm::Harm>,
     /// The ticks for which the last hit of a player still counts for them.
     player_memory: u32,
+    pub(crate) ai: goals::Ai,
+    pub(crate) control: control::Control,
     /// Ticks lived.
     pub(crate) ticks: u32,
     /// What players are told of it has changed.
@@ -295,6 +311,8 @@ impl Mob {
             air: harm::MAX_AIR,
             fire: 0,
             harms: Vec::new(),
+            ai: goals::Ai::new(uuid as i64),
+            control: control::Control::default(),
             player_memory: 0,
             ticks: 0,
             dirty: false,
@@ -396,7 +414,13 @@ impl Mob {
         self.needs_sync = true;
     }
 
-    pub(crate) fn tick(&mut self, world: &impl BlockView, collider: &mut Collider) {
+    pub(crate) fn tick(
+        &mut self,
+        world: &impl BlockView,
+        collider: &mut Collider,
+        players: &[Follower],
+    ) {
+        let from = self.position;
         self.ticks = self.ticks.wrapping_add(1);
         self.hurt_time = self.hurt_time.saturating_sub(1);
         self.cooldown = self.cooldown.saturating_sub(1);
@@ -418,9 +442,18 @@ impl Mob {
                 *speed = 0.0;
             }
         }
+        if !self.no_ai && !self.dead() {
+            let fluids = (water, lava);
+            self.tick_goals(&goals::Seen {
+                world,
+                players,
+                fluids,
+            });
+            self.turn_head();
+            self.jump(fluids);
+        }
         if !self.no_ai {
             let gravity = if self.no_gravity { 0.0 } else { GRAVITY };
-            let from = self.position;
             let covered = if water > 0.0 || lava > 0.0 {
                 self.swim(world, collider, gravity, (water, lava))
             } else {
@@ -432,11 +465,18 @@ impl Mob {
         if !self.dead() {
             self.touch(world);
         }
+        let moved = [0, 2].map(|a| (self.position[a] - from[a]).powi(2));
+        self.turn_body(moved[0] + moved[1] > f64::from(2.500_000_3e-7_f32));
         if self.age < 0 && !self.age_locked {
             self.set_age(self.age + 1);
         } else if self.age > 0 {
             self.set_age(self.age - 1);
         }
+    }
+
+    /// `getFluidJumpThreshold`.
+    fn shallow(&self) -> f64 {
+        if self.eye_height() < 0.4 { 0.0 } else { 0.4 }
     }
 
     /// `updateFallDistanceAndCheckFallDamage`, after a movement from `from` which went
@@ -509,9 +549,7 @@ impl Mob {
             return covered;
         }
         let drag = f64::from(LAVA_DRAG);
-        // `getFluidJumpThreshold`.
-        let shallow = if self.eye_height() < 0.4 { 0.0 } else { 0.4 };
-        if lava > shallow {
+        if lava > self.shallow() {
             self.velocity = [x * drag, y * drag, z * drag];
         } else {
             self.velocity = [x * drag, y * f64::from(0.8_f32), z * drag];
