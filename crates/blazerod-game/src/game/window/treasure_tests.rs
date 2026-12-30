@@ -299,6 +299,9 @@ fn the_chests_which_wait_are_lined_up_once_and_the_gone_ones_skipped() {
     let chunk = game.chunks.get(pos).unwrap().clone();
     game.chunk_loaded(pos, Ok(chunk.clone()));
     let first = asked(&mut game).remove(0);
+    // Another arrival of the chunk lines nothing up again.
+    game.chunk_loaded(pos, Ok(chunk.clone()));
+    assert_eq!(game.hunts.queue.len(), 2);
     // Gone and back while the others wait: they wait once.
     game.chunks.want(pos, false);
     game.take_chunk_requests();
@@ -381,6 +384,8 @@ fn a_clicked_chest_is_searched_before_those_which_wait() {
     assert_eq!(game.hunts.queue.len(), 64);
     let ahead = [game.hunts.queue[0], game.hunts.queue[1]];
     assert_eq!(ahead, [lined[40], outside[1]]);
+    let places = game.hunts.queue.iter().filter(|at| **at == lined[40]);
+    assert_eq!(places.count(), 1);
     found(&mut game, first.request);
     assert_eq!(asked(&mut game)[0].origin, lined[40]);
     // The one being made is awaited and not asked again.

@@ -369,10 +369,13 @@ mod tests {
         let mut by_tiles = generator.terrain.block_biomes(&generator.source, seed);
         let mut chunks = HashMap::new();
         let mut kinds = HashSet::new();
+        // Columns whose biome at depth is another than above: caves.
+        let mut columns = 0;
         for x in (-70..70).step_by(3) {
             for z in (-70..70).step_by(3) {
                 // Both sides of an edge of a tile in height too.
-                for y in [-3, 2, 63] {
+                let mut down = HashSet::new();
+                for y in [-51, -3, 2, 63] {
                     let [qx, qy, qz] = zoom(seed, x, y, z);
                     let chunk = chunks.entry([qx >> 2, qz >> 2]).or_insert_with(|| {
                         let terrain = &generator.terrain;
@@ -381,10 +384,12 @@ mod tests {
                     let expected = chunk.get(qx, qy, qz);
                     assert_eq!(by_tiles.get([x, y, z]), Some(expected), "{x} {y} {z}");
                     kinds.insert(expected);
+                    down.insert(expected);
                 }
+                columns += usize::from(down.len() > 1);
             }
         }
-        assert!(kinds.len() > 1);
+        assert!(kinds.len() > 1 && columns > 0, "{columns}");
     }
 
     /// What the overworld has no biome for is not searched at all, alone or in a tag.
