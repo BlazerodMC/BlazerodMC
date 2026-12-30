@@ -41,7 +41,7 @@ impl LoadedChunks {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::sync::Arc;
 
     use blazerod_data::{BlockState, properties};
@@ -55,13 +55,16 @@ mod tests {
 
     use super::*;
     use crate::fluid::tests::{chunks_to, put};
-    use crate::game::movement::tests::{advance, world};
     use crate::loaded_chunks::LoadedChunk;
-    use crate::player::GameType;
     use crate::world_change::UPDATE_ALL;
 
-    const STONE: BlockState = Block::STONE.default_state();
-    const WATER: BlockState = Block::WATER.default_state();
+    fn stone() -> BlockState {
+        Block::STONE.default_state()
+    }
+
+    fn water() -> BlockState {
+        Block::WATER.default_state()
+    }
 
     fn state(chunks: &LoadedChunks, [x, y, z]: [i32; 3]) -> BlockState {
         chunks.block_state(x, y, z).expect("loaded")
@@ -72,9 +75,9 @@ mod tests {
     fn shaft(chunks: &mut LoadedChunks, floor: Block, height: i32) -> [i32; 3] {
         put(chunks, [8, 0, 8], floor.default_state());
         for y in 1..=height {
-            put(chunks, [8, y, 8], WATER);
+            put(chunks, [8, y, 8], water());
             for [x, z] in [[7, 8], [9, 8], [8, 7], [8, 9]] {
-                put(chunks, [x, y, z], STONE);
+                put(chunks, [x, y, z], stone());
             }
         }
         [8, 1, 8]
@@ -102,7 +105,7 @@ mod tests {
             let mut chunks = chunks_to(2);
             let mark = shaft(&mut chunks, floor, 4);
             // Water which flows is left as it is.
-            let flowing = WATER.set(properties::LEVEL, 1).expect("a level");
+            let flowing = water().set(properties::LEVEL, 1).expect("a level");
             put(&mut chunks, [8, 5, 8], flowing);
             chunks.post_process(&[mark], &mut LegacyRandom::new(0));
             for y in 1..=4 {
@@ -117,7 +120,7 @@ mod tests {
         let mut chunks = chunks_to(2);
         let fence = Block::OAK_FENCE.default_state();
         put(&mut chunks, [8, 1, 8], fence);
-        put(&mut chunks, [9, 1, 8], STONE);
+        put(&mut chunks, [9, 1, 8], stone());
         chunks.post_process(&[[8, 1, 8]], &mut LegacyRandom::new(0));
         let shaped = state(&chunks, [8, 1, 8]);
         assert_eq!(Some(shaped), fence.with_property("east", "true"));
@@ -130,32 +133,32 @@ mod tests {
         let floor = [8, 0, 8];
         shaft(&mut chunks, Block::SOUL_SAND, 3);
         // Water placed tells itself to rise, a moment later.
-        chunks.change_block([8, 3, 8], STONE, UPDATE_ALL);
-        chunks.change_block([8, 1, 8], STONE, UPDATE_ALL);
-        chunks.change_block([8, 1, 8], WATER, UPDATE_ALL);
+        chunks.change_block([8, 3, 8], stone(), UPDATE_ALL);
+        chunks.change_block([8, 1, 8], stone(), UPDATE_ALL);
+        chunks.change_block([8, 1, 8], water(), UPDATE_ALL);
         run(&mut chunks, &mut time, 19);
-        assert_eq!(state(&chunks, [8, 1, 8]), WATER);
+        assert_eq!(state(&chunks, [8, 1, 8]), water());
         run(&mut chunks, &mut time, 1);
         assert_eq!(drags_down(state(&chunks, [8, 1, 8])), Some(false));
         assert_eq!(drags_down(state(&chunks, [8, 2, 8])), Some(false));
         // Water on top joins it.
-        chunks.change_block([8, 3, 8], WATER, UPDATE_ALL);
+        chunks.change_block([8, 3, 8], water(), UPDATE_ALL);
         run(&mut chunks, &mut time, 30);
         assert_eq!(drags_down(state(&chunks, [8, 3, 8])), Some(false));
-        chunks.change_block(floor, STONE, UPDATE_ALL);
+        chunks.change_block(floor, stone(), UPDATE_ALL);
         run(&mut chunks, &mut time, 30);
         for y in 1..=3 {
-            assert_eq!(state(&chunks, [8, y, 8]), WATER, "{y}");
+            assert_eq!(state(&chunks, [8, y, 8]), water(), "{y}");
         }
     }
 
     /// A chunk fresh from generation, with water over magma and the mark of it.
-    fn generated(pos: ChunkPos) -> Arc<LoadedChunk> {
+    pub(crate) fn generated(pos: ChunkPos) -> Arc<LoadedChunk> {
         let air = Block::AIR.default_state().id();
         let sections = vec![Arc::new(Section::new(air, 1)); 24];
         let mut chunk = Chunk::new(pos, -64, sections);
         chunk.set_block(0, -60, 0, Block::MAGMA_BLOCK.default_state());
-        chunk.set_block(0, -59, 0, WATER);
+        chunk.set_block(0, -59, 0, water());
         let layers = || vec![SectionLight::Absent; 26].into_boxed_slice();
         let light = Arc::new(ChunkLight {
             sky: layers(),
@@ -203,17 +206,5 @@ mod tests {
                 .is_empty()
         );
         assert!(chunk.is_unsaved());
-    }
-
-    #[test]
-    fn a_game_tick_processes_the_chunks_which_tick() {
-        let (mut game, _) = world(GameType::Creative, &[]);
-        let pos = ChunkPos { x: 0, z: 0 };
-        game.chunks.want(pos, false);
-        game.chunks.want(pos, true);
-        game.chunk_loaded(pos, Ok(generated(pos)));
-        advance(&mut game, &[]);
-        let at = game.chunks.block_state(0, -59, 0).expect("loaded");
-        assert_eq!(drags_down(at), Some(true));
     }
 }

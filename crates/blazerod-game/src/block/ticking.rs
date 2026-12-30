@@ -42,7 +42,7 @@ pub(crate) fn asks_tick(
     if state.block() == Block::WATER {
         return towards == Direction::Down
             && bubble::is_source(state)
-            && bubble::holds_column(next.block());
+            && bubble::starts_column(next.block());
     }
     if state.block() == Block::BUBBLE_COLUMN {
         let [x, y, z] = pos;

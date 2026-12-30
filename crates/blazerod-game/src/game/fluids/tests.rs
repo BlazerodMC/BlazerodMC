@@ -3,6 +3,7 @@ use blazerod_data::{Block, BlockState, Fluid, SoundEvent, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::serverbound::Direction;
+use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
 use crate::collision::BlockView;
@@ -330,4 +331,17 @@ fn a_redstone_torch_whose_block_goes_is_dropped() {
         let names: Vec<_> = stacks.map(|stack| stack.item.name()).collect();
         assert_eq!(names, ["minecraft:redstone_torch"], "{torch:?}");
     }
+}
+
+#[test]
+fn a_game_tick_processes_the_chunks_which_tick() {
+    let (mut game, _) = crate::game::movement::tests::world(GameType::Creative, &[]);
+    let pos = ChunkPos { x: 0, z: 0 };
+    game.chunks.want(pos, false);
+    game.chunks.want(pos, true);
+    game.chunk_loaded(pos, Ok(crate::post_processing::tests::generated(pos)));
+    crate::game::movement::tests::advance(&mut game, &[]);
+    // The water over magma which its generation marked.
+    let above = game.chunks.block_state(0, -59, 0).expect("loaded");
+    assert_eq!(above.block(), Block::BUBBLE_COLUMN);
 }

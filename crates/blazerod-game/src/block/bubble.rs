@@ -13,11 +13,15 @@ pub(crate) const RISE_DELAY: i32 = 20;
 /// That of a column which may have to change.
 pub(crate) const CHECK_DELAY: i32 = 5;
 
-/// Whether a column stands on `below`, or goes on from it.
-pub(crate) fn holds_column(below: Block) -> bool {
-    below == Block::BUBBLE_COLUMN
-        || has_tag(below, "minecraft:enables_bubble_column_push_up")
+/// Whether water over `below` turns into a column.
+pub(crate) fn starts_column(below: Block) -> bool {
+    has_tag(below, "minecraft:enables_bubble_column_push_up")
         || has_tag(below, "minecraft:enables_bubble_column_drag_down")
+}
+
+/// Whether a column stands on `below` (`BubbleColumnBlock.canSurvive`).
+pub(crate) fn holds_column(below: Block) -> bool {
+    below == Block::BUBBLE_COLUMN || starts_column(below)
 }
 
 /// A block of water which is a source, not one holding water.

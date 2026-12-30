@@ -673,7 +673,7 @@ impl LoadedChunks {
     /// which makes a column.
     fn ask_bubble_column(&mut self, pos: [i32; 3], state: BlockState) {
         let below = at(self, Direction::Down.from(pos)).block();
-        if bubble::is_source(state) && bubble::holds_column(below) {
+        if bubble::is_source(state) && bubble::starts_column(below) {
             self.schedule_tick(pos, Block::WATER, bubble::RISE_DELAY, NORMAL_PRIORITY);
         }
     }
