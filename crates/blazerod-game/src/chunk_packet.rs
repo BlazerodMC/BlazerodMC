@@ -60,7 +60,7 @@ fn light_data<'a>(
     )
 }
 
-/// The containers and spawners of the chunk, the only block entities there are yet.
+/// The containers, spawners and signs of the chunk, the only block entities there are yet.
 /// The client only learns that a container is there, which it draws. Of a spawner it
 /// also gets the data, to turn the creature in the cage (`getUpdateTag`). `update`
 /// makes it, once for a position however often a file lists it.
@@ -80,6 +80,15 @@ pub(crate) fn block_entities(
         let (kind, tag) = if block == Block::SPAWNER {
             let kind = BlockEntityType::from_name("minecraft:mob_spawner")?;
             (kind, saved.block_entity(x, y, z).map(&mut update))
+        } else if block.name().ends_with("_sign") {
+            let kind = if block.name().ends_with("hanging_sign") {
+                "minecraft:hanging_sign"
+            } else {
+                "minecraft:sign"
+            };
+            let kind = BlockEntityType::from_name(kind)?;
+            let held = saved.block_entity(x, y, z)?;
+            (kind, Some(sign_update(held)))
         } else {
             (container::kind(block)?, None)
         };
@@ -91,6 +100,17 @@ pub(crate) fn block_entities(
         })
     });
     sent.collect()
+}
+
+/// The text of a sign (`getUpdateTag`), and nothing else of its entry.
+fn sign_update(entity: &Compound) -> Tag {
+    let mut sent = Compound::new();
+    for key in ["front_text", "back_text", "is_waxed"] {
+        if let Some(tag) = entity.get(key) {
+            sent.insert(key, tag.clone());
+        }
+    }
+    Tag::Compound(sent)
 }
 
 /// What `SpawnerBlockEntity` saves of its own, without the list it picks from.

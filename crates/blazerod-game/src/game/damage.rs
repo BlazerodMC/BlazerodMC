@@ -5,6 +5,7 @@ use blazerod_data::{Block, BlockState, MobEffect, SoundEvent};
 use blazerod_nbt::{Compound, Tag, read_network};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::Vec3;
 use blazerod_protocol::play::clientbound::{DamageEvent, EntityEvent};
 use blazerod_text::Text;
 use blazerod_world::save::Difficulty;
@@ -307,6 +308,19 @@ pub(super) fn fall_amount(distance: f64, modifier: f32, safe: f64, multiplier: f
     (power * f64::from(modifier) * multiplier).floor() as i32
 }
 
+/// What `/damage` says of a source which the hits of the world do not.
+#[derive(Default)]
+pub(super) struct Placed {
+    /// `damageSourcePosition`, the one the client is told.
+    pub(super) at: Option<[f64; 3]>,
+    /// A causing entity which is not a player, and its name.
+    pub(super) cause: Option<(i32, Text)>,
+    /// It is a living one.
+    pub(super) creature: bool,
+    /// The direct entity is no projectile, for what its loot asks.
+    pub(super) no_projectile: bool,
+}
+
 /// What a hit came through, as an arrow: the direct entity of the damage source.
 pub(super) struct Through {
     pub(super) id: i32,
@@ -352,6 +366,19 @@ impl Game {
         attacker: Option<i32>,
         direct: Option<Through>,
     ) -> bool {
+        self.damaged_from(id, kind, damage, attacker, direct, Placed::default())
+    }
+
+    /// The same for a source with a place, or with a cause which is not a player.
+    pub(super) fn damaged_from(
+        &mut self,
+        id: i32,
+        kind: u16,
+        damage: f32,
+        attacker: Option<i32>,
+        direct: Option<Through>,
+        placed: Placed,
+    ) -> bool {
         // `canHarmPlayer`: the `pvp` rule. There are no teams.
         if attacker.is_some() && !self.game_rules.values.pvp {
             return false;
@@ -379,8 +406,13 @@ impl Game {
         if self.damage_rules.spares(kind) {
             return false;
         }
+        // `scalesWithDifficulty`.
+        let scales = always_scales(kind)
+            || placed.creature
+                && type_field(kind, "scaling").as_deref()
+                    == Some("when_caused_by_living_non_player");
         let damage = match difficulty {
-            _ if !always_scales(kind) => damage,
+            _ if !scales => damage,
             Difficulty::Peaceful => 0.0,
             Difficulty::Easy => (damage / 2.0 + 1.0).min(damage),
             Difficulty::Normal => damage,
@@ -392,7 +424,7 @@ impl Game {
         self.wake(id, true);
         // `applyItemBlocking`: before the helmet and the cooldown.
         let at = direct.as_ref().map(|through| through.position);
-        let at = at.or(from.as_ref().map(|from| from.2));
+        let at = placed.at.or(at).or(from.as_ref().map(|from| from.2));
         // `blockUsingItem` is not for a projectile: it pushes and disables nothing.
         let striker = attacker.filter(|_| direct.is_none());
         let block = self.block(id, kind, damage.max(0.0), striker, at);
@@ -461,6 +493,7 @@ impl Game {
             attacker: from
                 .as_ref()
                 .map(|(by, name, _)| (*by, name.clone()))
+                .or_else(|| placed.cause.clone())
                 .or_else(|| {
                     let through = direct.as_ref()?;
                     Some((through.id, through.name.clone()))
@@ -479,7 +512,9 @@ impl Game {
             let felt = !blocked || damage > 0.0;
             playing.body.hurt_marked |= felt && !tagged(kind, "minecraft:no_impact");
             // An entity is written as its id plus one, none as 0.
-            let mut source = from.as_ref().map_or(0, |from| from.0 + 1);
+            let cause = from.as_ref().map(|from| from.0);
+            let cause = cause.or(placed.cause.as_ref().map(|cause| cause.0));
+            let mut source = cause.map_or(0, |cause| cause + 1);
             // A projectile whose shooter is gone is its own cause.
             let struck = direct.as_ref().map_or(source, |through| through.id + 1);
             if source == 0 {
@@ -495,7 +530,7 @@ impl Game {
                         source_type: VarInt(kind.into()),
                         source_cause: VarInt(source),
                         source_direct: VarInt(struck),
-                        source_position: None,
+                        source_position: placed.at.map(|[x, y, z]| Vec3 { x, y, z }),
                     }),
                 ),
             }
@@ -510,7 +545,7 @@ impl Game {
                         let [a, b, c] = them.player.position;
                         [a - x, b, c - z]
                     });
-                let from = along.or(from.map(|from| from.2));
+                let from = along.or(from.map(|from| from.2)).or(placed.at);
                 self.default_knockback(id, from, blocked);
             }
             let sound = if dead {

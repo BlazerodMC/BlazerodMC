@@ -458,7 +458,7 @@ impl Mob {
         } else {
             vy
         };
-        self.body.velocity = [vx / 2.0 - x, up, vz / 2.0 - z];
+        self.body.push_to([vx / 2.0 - x, up, vz / 2.0 - z]);
         self.needs_sync = true;
     }
 

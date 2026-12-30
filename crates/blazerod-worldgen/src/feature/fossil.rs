@@ -225,6 +225,7 @@ impl Fossil {
             own_random: true,
             archaeology: None,
             processors: &[],
+            waterlogging: true,
         };
         let covered = settings.bounds(pair[0]);
         let corners = (0..8).map(|corner| {

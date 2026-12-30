@@ -166,8 +166,11 @@ impl Game {
             self.level_event(DESTROY_PARTICLES, pos, state.id().into());
         }
         let beside = |y: i32| self.chunks.block_state(x, y, z);
+        // A moving block drops what it carries (`MovingPistonBlock.getDrops`).
+        let carried = self.chunks.moving(pos).map(|moving| moving.carried);
+        let entity = entity.filter(|_| carried.is_none());
         let broken = Broken {
-            state,
+            state: carried.unwrap_or(state),
             cause: Cause::World,
             correct_tool: false,
             above: beside(y + 1),
