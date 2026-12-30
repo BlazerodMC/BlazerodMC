@@ -302,3 +302,36 @@ fn a_calf_follows_at_its_pace_while_it_heeds_food_and_looks_again_every_tenth_ti
     live(&mut mob, &kin, &[holding_wheat()], 4);
     assert!(mob.runs(FOLLOW) && mob.runs(TEMPT));
 }
+
+/// The list goes from the store to the creature and back, and grows no more once it has held
+/// them all.
+#[test]
+fn the_list_of_those_around_is_filled_again_and_not_made_anew() {
+    let world = meadow();
+    let mut store = Store::default();
+    let mut lover = numbered(1, 0.0);
+    lover.love = 600;
+    let at = store.insert(lover);
+    for id in 2..=30 {
+        store.insert(numbered(id, f64::from(id % 4)));
+    }
+    let tick = |store: &mut Store| {
+        store.gather_kin(at);
+        let mob = store.at_mut::<Mob>(at).unwrap();
+        mob.tick(&world, &mut Collider::default(), &[], -64);
+    };
+    let room = |store: &Store| {
+        let held = store.at::<Mob>(at).unwrap().kin.capacity();
+        (held, store.kin.capacity())
+    };
+    tick(&mut store);
+    tick(&mut store);
+    let (held, spare) = room(&store);
+    assert!(held >= 29 && spare >= 29, "{held} {spare}");
+    let first = store.at::<Mob>(at).unwrap().kin.as_ptr();
+    let second = store.kin.as_ptr();
+    // Two lists change places, and no third one is made.
+    tick(&mut store);
+    assert_eq!(store.at::<Mob>(at).unwrap().kin.as_ptr(), second);
+    assert_eq!(store.kin.as_ptr(), first);
+}

@@ -489,6 +489,8 @@ impl Mob {
             self.steer(world, water > 0.0 || lava > 0.0);
             self.turn_head();
             self.jump(fluids);
+            // Kept, so that the next gathering finds its room.
+            self.kin = kin;
         }
         if self.dead() {
             self.walk.forward = 0.0;
