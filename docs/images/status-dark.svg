@@ -58,7 +58,7 @@
 <clipPath id="t4"><rect x="218" y="212" width="520" height="14" rx="7.0"/></clipPath>
 <g clip-path="url(#t4)"><rect x="218" y="212" width="520" height="14" fill="#262c36"/>
 <rect x="218.00" y="212" width="95.52" height="14" fill="#e24d8b" fill-opacity="1"/>
-<rect x="313.52" y="212" width="33.64" height="14" fill="#e24d8b" fill-opacity="0.35"/>
+<rect x="313.52" y="212" width="34.31" height="14" fill="#e24d8b" fill-opacity="0.35"/>
 </g>
 <text x="752" y="224" font-size="14" fill="#f0f6fc" font-weight="600">18%</text>
 <text x="860" y="224" font-size="12" fill="#9198a1" text-anchor="end">142 / 773</text>
@@ -66,7 +66,7 @@
 <clipPath id="t5"><rect x="218" y="242" width="520" height="14" rx="7.0"/></clipPath>
 <g clip-path="url(#t5)"><rect x="218" y="242" width="520" height="14" fill="#262c36"/>
 <rect x="218.00" y="242" width="137.83" height="14" fill="#0aac23" fill-opacity="1"/>
-<rect x="355.83" y="242" width="56.39" height="14" fill="#0aac23" fill-opacity="0.35"/>
+<rect x="355.83" y="242" width="58.47" height="14" fill="#0aac23" fill-opacity="0.35"/>
 </g>
 <text x="752" y="254" font-size="14" fill="#f0f6fc" font-weight="600">26%</text>
 <text x="860" y="254" font-size="12" fill="#9198a1" text-anchor="end">66 / 249</text>

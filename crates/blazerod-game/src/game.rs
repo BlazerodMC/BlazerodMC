@@ -345,6 +345,10 @@ struct Playing {
     stabbed: std::collections::HashMap<i32, i32>,
     /// The hand and the ticks drawn of a bow just let go, for [`Game::loose_arrow`].
     looses: Option<(bool, i32)>,
+    /// In water or in the rain at the last tick, which Riptide asks for.
+    drenched: bool,
+    /// The spin attack of Riptide under way.
+    spin: Option<arrows::Spin>,
     /// The hand of a loaded crossbow just used, for [`Game::shoot_crossbow`].
     shoots: Option<bool>,
     /// The hand of a snowball or an egg just thrown, for [`Game::throw_item`].
@@ -1043,6 +1047,8 @@ impl Game {
             raised: None,
             stabbed: Default::default(),
             looses: None,
+            drenched: false,
+            spin: None,
             shoots: None,
             throws: None,
             unfolds: None,

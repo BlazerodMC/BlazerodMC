@@ -24,15 +24,18 @@ mod connect;
 mod context;
 mod dripleaf;
 pub(crate) use context::{covers, has_tag};
+pub(crate) use growing::placed_age;
 mod family;
 mod fire;
 mod growing;
 mod moss;
+mod multiface;
 pub(crate) mod note;
 pub(crate) mod piston;
 mod rail;
 mod random;
 pub(crate) mod redstone;
+mod shelf;
 mod signs;
 mod speleothem;
 #[cfg(test)]

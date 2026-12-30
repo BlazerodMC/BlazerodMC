@@ -45,7 +45,7 @@
 | BLK-0041 | Block `CartographyTableBlock`: cartography_table | world/level/block/CartographyTableBlock.java | #56 | done | #905 | `game::place::tests::a_cartography_table_is_placed_and_opens`, `game::window::cartography_tests::a_right_click_opens_the_table` |
 | BLK-0042 | Block `CarvedPumpkinBlock`: carved_pumpkin, jack_o_lantern | world/level/block/CarvedPumpkinBlock.java | #57 | todo | | |
 | BLK-0043 | Block `CauldronBlock`: cauldron | world/level/block/CauldronBlock.java | #57 | wip | #573 | `game::cauldrons::tests::cauldrons_take_and_give_as_vanillas_do` |
-| BLK-0044 | Block `CaveVinesBlock`: cave_vines | world/level/block/CaveVinesBlock.java | #57 | todo | | |
+| BLK-0044 | Block `CaveVinesBlock`: cave_vines | world/level/block/CaveVinesBlock.java | #57 | wip #974 | | `game::place::plant_tests` |
 | BLK-0045 | Block `CaveVinesPlantBlock`: cave_vines_plant | world/level/block/CaveVinesPlantBlock.java | #57 | todo | | |
 | BLK-0046 | Block `CeilingHangingSignBlock`: oak_hanging_sign, spruce_hanging_sign, birch_hanging_sign, acacia_hanging_sign, cherry_hanging_sign, jungle_hanging_sign (+7) | world/level/block/CeilingHangingSignBlock.java | #57 | done | #866 | block::signs::tests::a_hanging_sign_hangs_from_chains_or_from_the_middle, a_sign_falls_with_what_holds_it |
 | BLK-0047 | Block `ChainBlock`: iron_chain, waxed_copper_chain, waxed_exposed_copper_chain, waxed_weathered_copper_chain, waxed_oxidized_copper_chain | world/level/block/ChainBlock.java | #57 | todo | | |
@@ -102,7 +102,7 @@
 | BLK-0098 | Block `FrostedIceBlock`: frosted_ice | world/level/block/FrostedIceBlock.java | #59 | todo | | |
 | BLK-0099 | Block `FurnaceBlock`: furnace | world/level/block/FurnaceBlock.java | #59 | wip | #551 | a_furnace_smelts_where_it_stands |
 | BLK-0100 | Block `GlazedTerracottaBlock`: white_glazed_terracotta, orange_glazed_terracotta, magenta_glazed_terracotta, light_blue_glazed_terracotta, yellow_glazed_terracotta, lime_glazed_terracotta (+10) | world/level/block/GlazedTerracottaBlock.java | #59 | todo | | |
-| BLK-0101 | Block `GlowLichenBlock`: glow_lichen | world/level/block/GlowLichenBlock.java | #59 | todo | | |
+| BLK-0101 | Block `GlowLichenBlock`: glow_lichen | world/level/block/GlowLichenBlock.java | #59 | wip #974 | | `game::place::plant_tests` |
 | BLK-0102 | Block `GrassBlock`: grass_block | world/level/block/GrassBlock.java | #59 | wip | #556 | growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0103 | Block `GrindstoneBlock`: grindstone | world/level/block/GrindstoneBlock.java | #59 | done | #890 | a_grindstone_is_placed_on_every_face_and_needs_no_support, a_right_click_opens_the_grindstone |
 | BLK-0104 | Block `HalfTransparentBlock`: blue_ice | world/level/block/HalfTransparentBlock.java | #59 | todo | | |
@@ -121,7 +121,7 @@
 | BLK-0117 | Block `IronBarsBlock`: iron_bars, waxed_copper_bars, waxed_exposed_copper_bars, waxed_weathered_copper_bars, waxed_oxidized_copper_bars, glass_pane | world/level/block/IronBarsBlock.java | #60 | todo | | |
 | BLK-0118 | Block `JigsawBlock`: jigsaw | world/level/block/JigsawBlock.java | #60 | todo | | |
 | BLK-0119 | Block `JukeboxBlock`: jukebox | world/level/block/JukeboxBlock.java | #60 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0120 | Block `KelpBlock`: kelp | world/level/block/KelpBlock.java | #60 | todo | | |
+| BLK-0120 | Block `KelpBlock`: kelp | world/level/block/KelpBlock.java | #60 | wip #974 | | `game::place::plant_tests` |
 | BLK-0121 | Block `KelpPlantBlock`: kelp_plant | world/level/block/KelpPlantBlock.java | #60 | todo | | |
 | BLK-0122 | Block `LadderBlock`: ladder | world/level/block/LadderBlock.java | #60 | todo | | |
 | BLK-0123 | Block `LanternBlock`: lantern, soul_lantern, waxed_copper_lantern, waxed_exposed_copper_lantern, waxed_weathered_copper_lantern, waxed_oxidized_copper_lantern | world/level/block/LanternBlock.java | #60 | todo | | |
@@ -142,7 +142,7 @@
 | BLK-0138 | Block `MangroveRootsBlock`: mangrove_roots | world/level/block/MangroveRootsBlock.java | #61 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0139 | Block `MossyCarpetBlock`: pale_moss_carpet | world/level/block/MossyCarpetBlock.java | #61 | todo | | |
 | BLK-0140 | Block `MudBlock`: mud | world/level/block/MudBlock.java | #61 | todo | | |
-| BLK-0141 | Block `MultifaceBlock`: resin_clump | world/level/block/MultifaceBlock.java | #61 | todo | | |
+| BLK-0141 | Block `MultifaceBlock`: resin_clump | world/level/block/MultifaceBlock.java | #61 | wip #974 | | `game::place::plant_tests` |
 | BLK-0142 | Block `MushroomBlock`: brown_mushroom, red_mushroom | world/level/block/MushroomBlock.java | #61 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0143 | Block `MyceliumBlock`: mycelium | world/level/block/MyceliumBlock.java | #61 | wip | #556 | growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0144 | Block `NetherFungusBlock`: warped_fungus, crimson_fungus | world/level/block/NetherFungusBlock.java | #61 | wip | #527 | plants_hold_and_break_as_vanilla_says |
@@ -184,11 +184,11 @@
 | BLK-0180 | Block `SculkCatalystBlock`: sculk_catalyst | world/level/block/SculkCatalystBlock.java | #62 | todo | | |
 | BLK-0181 | Block `SculkSensorBlock`: sculk_sensor | world/level/block/SculkSensorBlock.java | #63 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0182 | Block `SculkShriekerBlock`: sculk_shrieker | world/level/block/SculkShriekerBlock.java | #63 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0183 | Block `SculkVeinBlock`: sculk_vein | world/level/block/SculkVeinBlock.java | #63 | todo | | |
+| BLK-0183 | Block `SculkVeinBlock`: sculk_vein | world/level/block/SculkVeinBlock.java | #63 | wip #974 | | `game::place::plant_tests` |
 | BLK-0184 | Block `SeaPickleBlock`: sea_pickle | world/level/block/SeaPickleBlock.java | #63 | wip | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0185 | Block `SeagrassBlock`: seagrass | world/level/block/SeagrassBlock.java | #63 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0186 | Block `ShelfBlock`: acacia_shelf, bamboo_shelf, birch_shelf, cherry_shelf, crimson_shelf, dark_oak_shelf (+7) | world/level/block/ShelfBlock.java | #63 | todo | | |
-| BLK-0187 | Block `ShelfMushroomBlock`: shelf_mushroom | world/level/block/ShelfMushroomBlock.java | #63 | todo | | |
+| BLK-0187 | Block `ShelfMushroomBlock`: shelf_mushroom | world/level/block/ShelfMushroomBlock.java | #63 | wip #974 | | `game::place::plant_tests` |
 | BLK-0188 | Block `ShortDryGrassBlock`: short_dry_grass | world/level/block/ShortDryGrassBlock.java | #63 | wip | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0189 | Block `ShulkerBoxBlock`: shulker_box, white_shulker_box, orange_shulker_box, magenta_shulker_box, light_blue_shulker_box, yellow_shulker_box (+11) | world/level/block/ShulkerBoxBlock.java | #63 | todo | | |
 | BLK-0190 | Block `SkullBlock`: skeleton_skull, zombie_head, creeper_head, dragon_head, piglin_head | world/level/block/SkullBlock.java | #63 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
@@ -236,7 +236,7 @@
 | BLK-0232 | Block `TripWireBlock`: tripwire | world/level/block/TripWireBlock.java | #65 | todo | | |
 | BLK-0233 | Block `TripWireHookBlock`: tripwire_hook | world/level/block/TripWireHookBlock.java | #65 | todo | | |
 | BLK-0234 | Block `TurtleEggBlock`: turtle_egg | world/level/block/TurtleEggBlock.java | #65 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0235 | Block `TwistingVinesBlock`: twisting_vines | world/level/block/TwistingVinesBlock.java | #65 | todo | | |
+| BLK-0235 | Block `TwistingVinesBlock`: twisting_vines | world/level/block/TwistingVinesBlock.java | #65 | wip #974 | | `game::place::plant_tests` |
 | BLK-0236 | Block `TwistingVinesPlantBlock`: twisting_vines_plant | world/level/block/TwistingVinesPlantBlock.java | #65 | todo | | |
 | BLK-0237 | Block `UntintedParticleLeavesBlock`: cherry_leaves, pale_oak_leaves, red_poplar_leaves, orange_poplar_leaves, yellow_poplar_leaves, azalea_leaves (+1) | world/level/block/UntintedParticleLeavesBlock.java | #65 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
 | BLK-0238 | Block `VaultBlock`: vault | world/level/block/VaultBlock.java | #65 | todo | | |
@@ -262,7 +262,7 @@
 | BLK-0258 | Block `WeatheringLanternBlock`: copper_lantern, exposed_copper_lantern, weathered_copper_lantern, oxidized_copper_lantern | world/level/block/WeatheringLanternBlock.java | #66 | todo | | |
 | BLK-0259 | Block `WeatheringLightningRodBlock`: lightning_rod, exposed_lightning_rod, weathered_lightning_rod, oxidized_lightning_rod | world/level/block/WeatheringLightningRodBlock.java | #66 | todo | | |
 | BLK-0260 | Block `WebBlock`: cobweb | world/level/block/WebBlock.java | #66 | todo | | |
-| BLK-0261 | Block `WeepingVinesBlock`: weeping_vines | world/level/block/WeepingVinesBlock.java | #66 | todo | | |
+| BLK-0261 | Block `WeepingVinesBlock`: weeping_vines | world/level/block/WeepingVinesBlock.java | #66 | wip #974 | | `game::place::plant_tests` |
 | BLK-0262 | Block `WeepingVinesPlantBlock`: weeping_vines_plant | world/level/block/WeepingVinesPlantBlock.java | #66 | todo | | |
 | BLK-0263 | Block `WeightedPressurePlateBlock`: light_weighted_pressure_plate, heavy_weighted_pressure_plate | world/level/block/WeightedPressurePlateBlock.java | #66 | todo | | |
 | BLK-0264 | Block `WetSpongeBlock`: wet_sponge | world/level/block/WetSpongeBlock.java | #66 | done | #568 | `game::fluids::tests::a_sponge_tears_up_water_plants_and_dries_where_water_evaporates` |

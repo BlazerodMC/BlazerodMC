@@ -4,10 +4,10 @@ name: CI
 # that a new crate or test file is always in one of them.
 on:
   pull_request:
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'docs/images/**']
   push:
     branches: [main]
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'docs/images/**']
   workflow_dispatch:
 permissions:
   contents: read

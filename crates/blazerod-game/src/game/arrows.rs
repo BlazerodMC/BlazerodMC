@@ -600,7 +600,10 @@ impl Game {
 }
 
 mod loyalty;
+mod riptide;
 mod trident;
+
+pub(super) use riptide::{SPIN_DAMAGE, Spin};
 
 #[cfg(test)]
 mod tests;

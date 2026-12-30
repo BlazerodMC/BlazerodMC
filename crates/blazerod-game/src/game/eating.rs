@@ -281,9 +281,9 @@ impl Playing {
             return loaded;
         }
         if stack.kind.item == Item::TRIDENT {
-            // `TridentItem.use`: not about to break, and no riptide, which nothing carries out yet.
+            // `TridentItem.use`: not about to break, and with Riptide only when wet.
             let riptide = crate::tool::enchantment(Some(&stack), "minecraft:riptide") > 0;
-            let held = !riptide && !about_to_break(&stack);
+            let held = (!riptide || self.drenched) && !about_to_break(&stack);
             if held {
                 self.begin_use(offhand, &stack, HELD_UP);
             }
@@ -341,7 +341,9 @@ impl Playing {
                 remaining: ticks,
             });
             let flags = if offhand { USING | OFF_HAND } else { USING };
-            self.body.data.set_byte(LIVING_FLAGS, flags);
+            self.body
+                .data
+                .set_byte(LIVING_FLAGS, flags | self.spinning());
         }
     }
 
@@ -395,7 +397,9 @@ impl Playing {
     pub(super) fn stop_using(&mut self) {
         if let Some(using) = self.using.take() {
             let flags = if using.offhand { OFF_HAND } else { 0 };
-            self.body.data.set_byte(LIVING_FLAGS, flags);
+            self.body
+                .data
+                .set_byte(LIVING_FLAGS, flags | self.spinning());
         }
     }
 
@@ -443,6 +447,7 @@ impl Game {
                 continue;
             }
             self.tick_use(id);
+            self.tick_riptide(id);
             if let Some(playing) = self.players.get_mut(&id) {
                 playing.tick_cooldowns();
             }

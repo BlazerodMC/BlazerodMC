@@ -17,9 +17,11 @@ use super::family::{stair_shape, with};
 use super::fire;
 use super::growing;
 use super::moss;
+use super::multiface;
 use super::note;
 use super::piston;
 use super::redstone;
+use super::shelf;
 use super::speleothem;
 use super::vine;
 use super::{Direction, Refusal, attach, connect};
@@ -189,6 +191,8 @@ fn shape<V: BlockView>(
         "CakeBlock" => unless_held(Direction::Down),
         "BigDripleafBlock" => dripleaf::shape(world, pos, state, towards, next),
         "MossyCarpetBlock" => moss::shape(world, pos, state),
+        "MultifaceBlock" => multiface::shape(state, towards, next),
+        "ShelfMushroomBlock" => shelf::shape(world, pos, state, towards),
         "SporeBlossomBlock" | "HangingRootsBlock" => unless_held(Direction::Up),
         "NoteBlock" if vertical => {
             let above = match towards {
