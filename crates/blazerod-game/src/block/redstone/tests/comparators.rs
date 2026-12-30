@@ -1,5 +1,7 @@
 //! Comparators beyond the random circuits: what they read in containers, what they keep.
 
+use std::time::Instant;
+
 use blazerod_data::{Block, BlockState, Item, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
@@ -190,6 +192,69 @@ fn what_it_gives_is_kept_with_its_chunk() {
 }
 
 #[test]
+fn an_emptied_cauldron_tells_through_a_block_that_it_gives_nothing() {
+    let mut circuit = comparator();
+    circuit.set(BEHIND, Block::STONE.default_state());
+    circuit.set(FARTHER, state(Block::WATER_CAULDRON, &[("level", "3")]));
+    circuit.set([-1, 64, -1], Block::REDSTONE_BLOCK.default_state());
+    circuit.set([-1, 64, -1], Block::AIR.default_state());
+    assert_eq!(given(&mut circuit), 3);
+    circuit.set(FARTHER, Block::CAULDRON.default_state());
+    assert_eq!(given(&mut circuit), 0);
+}
+
+#[test]
+fn what_it_gives_is_written_with_its_chunk_and_read_back() {
+    let chunk = ChunkPos { x: 0, z: 0 };
+    let mut circuit = comparator();
+    circuit.set(BEHIND, state(Block::COMPOSTER, &[("level", "5")]));
+    let start = Instant::now();
+    // What the circuit itself wrote is taken first: only the comparator may mark it again.
+    circuit.chunks.take_changed(start);
+    circuit.tick();
+    circuit.tick();
+    let written = circuit.chunks.take_changed(start);
+    let written = written.into_iter().find(|c| c.chunk.pos() == chunk);
+    let written = written.expect("to be written");
+    circuit.chunks.want(chunk, false);
+    assert_eq!(circuit.chunks.output_of(AT), 0);
+    circuit.chunks.want(chunk, true);
+    circuit.chunks.insert(chunk, Ok(written));
+    assert_eq!(circuit.chunks.output_of(AT), 5);
+}
+
+#[test]
+fn an_output_which_changes_alone_has_its_chunk_written() {
+    let chunk = ChunkPos { x: 0, z: 0 };
+    let mut circuit = comparator();
+    let start = Instant::now();
+    circuit.chunks.take_changed(start);
+    circuit.chunks.set_output(AT, 7);
+    let written = circuit.chunks.take_changed(start);
+    assert!(written.iter().any(|c| c.chunk.pos() == chunk));
+}
+
+#[test]
+fn a_furnace_which_takes_fuel_tells_the_comparator() {
+    let mut circuit = comparator();
+    circuit.set(BEHIND, Block::FURNACE.default_state());
+    let stack = |name, count| {
+        let item = Item::from_name(name).expect("item");
+        Slot::Stack(Stack::new(item, count, Compound::new()))
+    };
+    // 14 items of 3 times 64 give 2, 13 give 1: the fuel burnt makes the difference.
+    let slots = [
+        stack("minecraft:raw_iron", 13),
+        stack("minecraft:coal", 1),
+        Slot::Empty,
+    ];
+    circuit.chunks.set_container(BEHIND, &slots);
+    assert_eq!(given(&mut circuit), 2);
+    circuit.chunks.tick_containers(|_| true);
+    assert_eq!(given(&mut circuit), 1);
+}
+
+#[test]
 fn a_comparator_at_its_side_holds_a_repeater() {
     let repeater = state(Block::REPEATER, &[("facing", "west")]);
     let side = state(Block::COMPARATOR, &[("facing", "south")]);
@@ -223,7 +288,7 @@ fn cost_of_comparators() {
         circuit.set([x - 1, y, z], Block::BARREL.default_state());
     }
     run(&mut circuit, 4);
-    let start = std::time::Instant::now();
+    let start = Instant::now();
     for &[x, y, z] in &cells {
         circuit
             .chunks
@@ -231,7 +296,7 @@ fn cost_of_comparators() {
     }
     let filled = start.elapsed();
     circuit.tick();
-    let start = std::time::Instant::now();
+    let start = Instant::now();
     circuit.tick();
     let tick = start.elapsed();
     assert!(cells.iter().all(|&pos| circuit.chunks.output_of(pos) == 5));

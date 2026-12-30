@@ -30,6 +30,7 @@ pub(crate) fn has_analog(state: BlockState) -> bool {
             | "DispenserBlock"
             | "DropperBlock"
             | "ShulkerBoxBlock"
+            | "CauldronBlock"
             | "LayeredCauldronBlock"
             | "LavaCauldronBlock"
             | "CakeBlock"
@@ -91,6 +92,7 @@ impl LoadedChunks {
                 slots.and_then(|slots| fullness(slots.iter()))
             }
             "LayeredCauldronBlock" | "ComposterBlock" => state.get(properties::LEVEL),
+            "CauldronBlock" => Some(0),
             "LavaCauldronBlock" => Some(3),
             "CakeBlock" => state.get(properties::BITES).map(|bites| (7 - bites) * 2),
             "CandleCakeBlock" => Some(14),
