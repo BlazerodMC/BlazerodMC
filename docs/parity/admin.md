@@ -272,7 +272,7 @@
 | ADM-0268 | `/posteffect` command | reports/commands.json | #254 | todo | | |
 | ADM-0269 | `/publish` command | reports/commands.json | #255 | todo | | |
 | ADM-0270 | `/random` command | reports/commands.json | #255 | done | #755 | `game::commands::tests::a_random_sequence_gives_its_draws_and_starts_again_when_reset`, `game::commands::tests::a_draw_has_the_random_sequences_saved`, `game::commands::tests::a_random_range_is_checked`, `game::commands::tests::a_roll_is_told_to_everyone_and_sequences_are_for_operators` |
-| ADM-0271 | `/recipe` command | reports/commands.json | #255 | done | #103PR | `game::commands::recipe::tests::every_recipe_goes_to_every_player` |
+| ADM-0271 | `/recipe` command | reports/commands.json | #255 | done | #1000 | `game::commands::recipe::tests::every_recipe_goes_to_every_player` |
 | ADM-0272 | `/reload` command | reports/commands.json | #255 | todo | | |
 | ADM-0273 | `/return` command | reports/commands.json | #255 | todo | | |
 | ADM-0274 | `/ride` command | reports/commands.json | #255 | todo | | |
@@ -538,7 +538,7 @@
 | ADM-0534 | Axes argument (xyz without duplicates) for alignment | commands/arguments/coordinates/SwizzleArgument.java parse | #227 | todo | | |
 | ADM-0535 | Function argument: identifier or #tag with unknown function or tag errors | commands/arguments/item/FunctionArgument.java parse | #228 | todo | | |
 | ADM-0536 | Resource argument: refusal of non-summonable entities | commands/arguments/ResourceArgument.java getSummonableEntityType | #227 | done | | `summon_takes_data_and_refuses_what_it_cannot_make` |
-| ADM-0537 | Recipe argument: refusal of special recipes that cannot be learned | commands/arguments/ResourceArgument.java getLearnableRecipe | #227 | done | #103PR | `game::commands::recipe::tests::a_recipe_which_does_not_exist_is_refused` |
+| ADM-0537 | Recipe argument: refusal of special recipes that cannot be learned | commands/arguments/ResourceArgument.java getLearnableRecipe | #227 | done | #1000 | `game::commands::recipe::tests::a_recipe_which_does_not_exist_is_refused` |
 | ADM-0538 | Resource selector with * and ? wildcards, minecraft namespace by default, error if no result | commands/arguments/ResourceSelectorArgument.java selectFromRegistry | #227 | todo | | |
 | ADM-0539 | Durations with units d, s, t, min/max bounds and rounding to ticks | commands/arguments/TimeArgument.java parse | #227 | done | #662 | `game::commands::time::tests::a_time_is_read_as_ticks` |
 | ADM-0540 | Integer and decimal range arguments (a..b) | commands/arguments/RangeArgument.java fromReader | #227 | todo | | |

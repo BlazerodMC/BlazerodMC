@@ -421,7 +421,7 @@
 | DAT-0417 | Collision rule per team | world/scores/PlayerTeam.java setCollisionRule | #260 | todo | | |
 | DAT-0418 | Statistics persisted as JSON per player with DataFixer | stats/ServerStatsCounter.java parse | #236 | todo | | |
 | DAT-0419 | Recipe book: unlocking with notification and highlight, special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | todo | | |
-| DAT-0420 | Unknown recipes ignored on load | stats/ServerRecipeBook.java loadUntrusted | #236 | done | #103PR | `recipe_book::tests::the_file_of_vanilla_is_read_and_written` |
+| DAT-0420 | Unknown recipes ignored on load | stats/ServerRecipeBook.java loadUntrusted | #236 | done | #1000 | `recipe_book::tests::the_file_of_vanilla_is_read_and_written` |
 | DAT-0421 | Advancement progress saved per player as JSON with timestamps | server/PlayerAdvancements.java save | #242 | todo | | |
 | DAT-0422 | Advancements without criteria granted automatically | server/PlayerAdvancements.java checkForAutomaticTriggers | #226 | todo | | |
 | DAT-0423 | Granting a criterion: rewards and chat announcement on completion | server/PlayerAdvancements.java award | #242 | todo | | |
@@ -553,7 +553,7 @@
 | DAT-0549 | Crafting remainders returned to the grid or the inventory | world/inventory/ResultSlot.java onTake | #75 | done | #476 | `inventory::menu::tests::crafting_clicks_match_vanilla`, `inventory::menu::tests::crafting_table_clicks_match_vanilla` |
 | DAT-0550 | Crafting table: empty result if the recipe or item is disabled by a feature flag | world/inventory/CraftingMenu.java slotChangedCraftingGrid | #83 | todo | | |
 | DAT-0551 | limited_crafting gamerule: only unlocked recipes work | world/inventory/RecipeCraftingHolder.java setRecipeUsed | #84 | todo | | |
-| DAT-0552 | Recipe book: unlocking persisted per player; special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | done | #103PR | `recipe_book::tests::the_file_of_vanilla_is_read_and_written` |
+| DAT-0552 | Recipe book: unlocking persisted per player; special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | done | #1000 | `recipe_book::tests::the_file_of_vanilla_is_read_and_written` |
 | DAT-0553 | Smithing table: transformation (components kept) | world/item/crafting/SmithingTransformRecipe.java assemble | #84 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles` |
 | DAT-0554 | Smithing: armor trim from the material; same trim = no result | world/item/crafting/SmithingTrimRecipe.java applyTrim | #84 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles`, `inventory::menu::smithing::tests::the_addition_says_its_own_material` |
 | DAT-0555 | Smithing menu: result computation and consumption of the three inputs | world/inventory/SmithingMenu.java createResult | #75 | done | #760 | `game::window::smithing_tests::shift_click_fills_the_inputs_and_takes_the_upgrade`, `game::window::smithing_tests::the_other_gestures_on_the_result_pay_for_it` |
