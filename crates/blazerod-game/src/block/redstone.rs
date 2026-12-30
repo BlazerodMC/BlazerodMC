@@ -5,7 +5,7 @@
 //! signal, where vanilla loads it. The sources so far: levers, buttons, blocks of redstone,
 //! torches and wire.
 
-use blazerod_data::{Block, BlockState, properties};
+use blazerod_data::{Block, BlockState, Plate, properties};
 use blazerod_world::ticks::NORMAL_PRIORITY;
 
 use super::Direction;
@@ -47,7 +47,8 @@ fn unknown_source(state: BlockState) -> bool {
     let known = wire::is_wire(state)
         || torch::is_torch(state)
         || state.block().class() == "PoweredBlock"
-        || switch_front(state).is_some();
+        || switch_front(state).is_some()
+        || plate_signal(state).is_some();
     let quiet =
         state.get(properties::POWERED) == Some(false) || state.get(properties::POWER) == Some(0);
     state.signal_source() && !known && !quiet
@@ -67,10 +68,24 @@ pub(super) fn unknown_reaches(view: &impl BlockView, pos: [i32; 3]) -> bool {
     })
 }
 
+/// What the pressure plate `state` gives, `None` if it is not one.
+pub(crate) fn plate_signal(state: BlockState) -> Option<u8> {
+    let plate = state.block().opening()?.plate?;
+    match plate {
+        Plate::Weighted(_) => state.get(properties::POWER),
+        Plate::Everything | Plate::Mobs => {
+            Some(u8::from(state.get(properties::POWERED)?) * MAX_SIGNAL)
+        }
+    }
+}
+
 /// `getSignal` of a source other than wire.
 fn own_signal(state: BlockState, towards: Direction) -> u8 {
     if torch::is_torch(state) {
         return torch::own_signal(state, towards);
+    }
+    if let Some(signal) = plate_signal(state) {
+        return signal;
     }
     let gives = state.block().class() == "PoweredBlock" || is_on_switch(state);
     if gives { MAX_SIGNAL } else { 0 }
@@ -80,6 +95,10 @@ fn own_signal(state: BlockState, towards: Direction) -> u8 {
 fn direct_signal(state: BlockState, towards: Direction) -> u8 {
     if torch::is_torch(state) {
         return torch::direct_signal(state, towards);
+    }
+    // A plate powers the block it lies on.
+    if let Some(signal) = plate_signal(state) {
+        return if towards == Direction::Up { signal } else { 0 };
     }
     let gives = is_on_switch(state) && switch_front(state) == Some(towards);
     if gives { MAX_SIGNAL } else { 0 }
@@ -181,6 +200,24 @@ impl LoadedChunks {
         }
     }
 
+    /// The plate `state` at `pos` now gives `signal`.
+    pub(crate) fn write_plate(&mut self, pos: [i32; 3], state: BlockState, signal: u8) {
+        let next = match state.get(properties::POWER) {
+            Some(_) => state.set(properties::POWER, signal),
+            None => state.set(properties::POWERED, signal > 0),
+        };
+        if let Some(next) = next {
+            self.change_block(pos, next, UPDATE_CLIENTS);
+            self.plate_notifies(pos, state.block());
+        }
+    }
+
+    /// Around a plate, then around the block it lies on (`updateNeighbours`).
+    fn plate_notifies(&mut self, pos: [i32; 3], block: Block) {
+        self.update_neighbors(pos, block);
+        self.update_neighbors(Direction::Down.from(pos), block);
+    }
+
     /// What a hand which did `used` at `pos` has written, and what follows.
     pub(crate) fn write_used(&mut self, pos: [i32; 3], used: &Used) {
         self.change_block(pos, used.state, used.flags);
@@ -197,6 +234,8 @@ impl LoadedChunks {
             self.switch_changed(pos, old);
         } else if wire::is_wire(old) {
             self.wire_removed(pos, old);
+        } else if plate_signal(old).is_some_and(|signal| signal > 0) {
+            self.plate_notifies(pos, old.block());
         } else if torch::is_torch(old) {
             self.torch_notifies(pos, old.block());
         }

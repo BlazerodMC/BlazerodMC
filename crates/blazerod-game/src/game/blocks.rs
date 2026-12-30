@@ -51,6 +51,15 @@ impl Game {
                 self.tick_fire(tick.pos);
                 continue;
             }
+            if tick.kind.opening().is_some_and(|kind| kind.plate.is_some()) {
+                self.chunks.has_run(&tick);
+                let [x, y, z] = tick.pos;
+                let there = self.chunks.block_state(x, y, z);
+                if there.is_some_and(|state| state.block() == tick.kind) {
+                    self.tick_plate(tick.pos);
+                }
+                continue;
+            }
             if let Some(sound) = self.chunks.tick_block(at, tick) {
                 let at = tick.pos.map(|c| f64::from(c) + 0.5);
                 self.play_sound(None, at, sound, BLOCKS_SOURCE, 1.0, 1.0);

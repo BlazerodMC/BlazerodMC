@@ -414,10 +414,15 @@ impl LoadedChunks {
         }
     }
 
+    /// The due tick `scheduled` is no longer about to run.
+    pub(crate) fn has_run(&mut self, scheduled: &Tick) {
+        self.due_now.remove(&(scheduled.pos, scheduled.kind));
+    }
+
     /// `ServerLevel.tickBlock`, for a due tick of the chunk `at`: nothing for a block which has
     /// changed since. The sound the block then makes, for all to hear.
     pub(crate) fn tick_block(&mut self, at: ChunkPos, scheduled: Tick) -> Option<i32> {
-        self.due_now.remove(&(scheduled.pos, scheduled.kind));
+        self.has_run(&scheduled);
         let [x, y, z] = scheduled.pos;
         let state = self.block_state(x, y, z);
         let state = state.filter(|state| state.block() == scheduled.kind)?;

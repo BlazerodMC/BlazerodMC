@@ -298,7 +298,7 @@ fn show_to_all(
 }
 
 /// Whether the entities of the chunk `x`, `z` tick.
-fn ticks(chunks: &LoadedChunks, tickets: &ChunkTickets, [x, z]: [i32; 2]) -> bool {
+pub(super) fn ticks(chunks: &LoadedChunks, tickets: &ChunkTickets, [x, z]: [i32; 2]) -> bool {
     let at = ChunkPos { x, z };
     tickets.levels(at).simulation <= ENTITY_TICKING_LEVEL && chunks.get(at).is_some()
 }
