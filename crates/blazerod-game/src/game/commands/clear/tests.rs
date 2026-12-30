@@ -95,9 +95,11 @@ fn the_stack_on_the_mouse_and_the_crafting_result_go_too() {
     let oak = Item::from_name("minecraft:oak_log").unwrap();
     inventory.cursor = Some(crate::crafting::stack(oak, 4, None));
     inventory.slots[42] = stack("minecraft:oak_log", 1);
+    // The last cell of the grid.
+    inventory.slots[45] = stack("minecraft:stick", 2);
     // Planks in the result, which the grid gives: not counted, and gone with the log.
     inventory.slots[41] = stack("minecraft:oak_planks", 4);
-    let done = said("commands.clear.success.single", &["5", "p1"]);
+    let done = said("commands.clear.success.single", &["7", "p1"]);
     assert_eq!(run(&mut game, "clear p1"), done);
     assert_eq!(held(&game, id), []);
     assert!(game.players[&id].player.inventory().cursor.is_none());
@@ -145,6 +147,26 @@ fn a_cleared_player_is_sent_their_inventory_again() {
             return false;
         };
         matches!(Packet::decode(bytes), Ok(Packet::ContainerSetContent(_)))
+    });
+    assert!(told);
+}
+
+#[test]
+fn who_sees_a_cleared_player_is_told_of_the_armor() {
+    let (mut game, _) = equipped();
+    let other = arrive(&mut game, GameType::Survival, 2);
+    for _ in 0..30 {
+        game.tick();
+    }
+    game.take_out(other);
+    run(&mut game, "clear p1");
+    game.tick();
+    let sent = game.take_out(other);
+    let told = sent.iter().any(|out| {
+        let Out::Packet(bytes) = out else {
+            return false;
+        };
+        matches!(Packet::decode(bytes), Ok(Packet::SetEquipment(_)))
     });
     assert!(told);
 }
