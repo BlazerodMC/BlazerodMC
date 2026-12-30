@@ -42,13 +42,16 @@ impl BlockEvents {
 }
 
 /// `BlockState.triggerEvent`: whether the block takes the event, which the clients are then told.
-/// Only the lid of a chest so far (`ChestBlockEntity.triggerEvent`).
+/// Only the lids of the chests so far (`ChestBlockEntity.triggerEvent`).
 fn takes(block: Block, action: u8) -> bool {
     action == 1
-        && block.class() != "BarrelBlock"
         && matches!(
             block.class(),
-            "ChestBlock" | "TrappedChestBlock" | "CopperChestBlock" | "WeatheringCopperChestBlock"
+            "ChestBlock"
+                | "TrappedChestBlock"
+                | "CopperChestBlock"
+                | "WeatheringCopperChestBlock"
+                | "EnderChestBlock"
         )
 }
 
