@@ -378,6 +378,12 @@ impl Mob {
         value_of(self.attributes(), "minecraft:max_health", range) as f32
     }
 
+    /// What it walks at, as its attributes make it.
+    pub(crate) fn movement_speed(&self) -> f64 {
+        let range = (self.species.speed, 0.0, 1024.0);
+        value_of(self.attributes(), "minecraft:movement_speed", range)
+    }
+
     /// Set through this, whoever sets it: what players see of it follows.
     pub(crate) fn set_health(&mut self, health: f32) {
         let health = health.clamp(0.0, self.max_health());
