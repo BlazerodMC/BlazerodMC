@@ -353,6 +353,19 @@ fn those_who_see_an_arrow_are_told_how_it_turns() {
     });
     // It was told 30 degrees up, 21 as a byte: it now levels off.
     assert!(pitch.is_some_and(|pitch| pitch < 20), "{pitch:?}");
+    // It says its angles even when it moves without turning.
+    let flying = game.entities.store.get_mut::<Arrow>(arrow).unwrap();
+    (flying.yaw, flying.pitch) = (0.0, 0.0);
+    for _ in 0..2 {
+        let flying = game.entities.store.get_mut::<Arrow>(arrow).unwrap();
+        (flying.velocity, flying.needs_sync) = ([0.0, 0.0, 0.3], true);
+        packets(&mut game, id);
+        run(&mut game, 1);
+    }
+    let straight = packets(&mut game, id).iter().any(|p| {
+        matches!(p, Clientbound::MoveEntityPosRot(told) if told.entity_id == arrow && told.x_rot.0 == 0)
+    });
+    assert!(straight);
 }
 
 /// Puts the arrow just shot somewhere else, flying at `velocity`.
