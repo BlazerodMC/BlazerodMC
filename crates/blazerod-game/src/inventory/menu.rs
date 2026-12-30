@@ -21,6 +21,7 @@ mod grindstone;
 mod loom;
 mod smithing;
 mod stonecutter;
+pub(crate) use anvil::Kept;
 pub(crate) use crafting::BUILD_BUDGET;
 use crafting::grid_of;
 pub(super) use crafting::{GRIDS, Transmuted};
@@ -885,8 +886,12 @@ impl Inventory {
                 let Some(there) = self.movable(slot) else {
                     continue;
                 };
-                // Of the results, only that of a grindstone is gathered, as a taking.
-                if grid_of(slot).is_some() && slot != GRIDS[crafting::GRIND].result
+                // The results of a crafting grid, a stonecutter and a smithing table are not
+                // gathered (`canTakeItemForPickAll`); the others are, as a taking.
+                let gathers = [crafting::GRIND, crafting::ANVIL, crafting::LOOM]
+                    .iter()
+                    .any(|&grid| slot == GRIDS[grid].result);
+                if grid_of(slot).is_some() && !gathers
                     || carried.count >= max
                     || !there.same(&carried)
                     || there.count > max

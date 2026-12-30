@@ -60,6 +60,9 @@ fn too_long(name: &str, value: &Tag) -> bool {
     match name.strip_prefix("minecraft:").unwrap_or(name) {
         "tool" => field("rules").is_some_and(|rules| entries(rules) > MOST_ENTRIES),
         "can_break" => entries(value) > MOST_ENTRIES,
+        // Read at each click on an anvil.
+        "repairable" => matches!(field("items"), Some(Tag::List(items))
+            if items.len() > MOST_ENTRIES),
         // As many types, or enchantments, as there are: a longer one repeats or invents some.
         "damage_resistant" => matches!(field("types"), Some(Tag::List(types))
             if types.len() > DAMAGE_TYPE.registry.entries.len()),

@@ -48,6 +48,7 @@ impl Inventory {
         self.bench = None;
         self.furnace = None;
         self.typed_name = None;
+        self.kept = None;
         self.brewing = false;
         self.slots.truncate(ALL);
     }

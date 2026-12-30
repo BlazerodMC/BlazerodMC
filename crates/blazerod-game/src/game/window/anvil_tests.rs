@@ -396,9 +396,67 @@ fn what_a_shift_click_has_no_room_for_is_thrown() {
 }
 
 #[test]
-fn building_a_result_counts_what_the_inputs_weigh() {
-    let (mut game, id) = loaded(30, &["stone 1"]);
-    let before = game.players[&id].player.inventory().built;
+fn a_rename_counts_the_weight_of_the_one_stack_it_writes_and_waits_like_a_click() {
+    let (mut game, id) = loaded(30, &["iron_pickaxe 1 200", "iron_ingot 5"]);
+    let inventory = game.players[&id].player.inventory();
+    let Slot::Stack(input) = &inventory.slots[inventory.slot_at(0).unwrap()] else {
+        panic!("no input")
+    };
+    let (weight, before) = (input.kind.weight, inventory.built);
+    // The repair is not worked out again.
     rename(&mut game, id, "Rock");
-    assert!(game.players[&id].player.inventory().built > before);
+    assert_eq!(game.players[&id].player.inventory().built, before + weight);
+    let renaming = Input::RenameItem("a".to_owned());
+    assert!(!game.must_wait(id, &renaming));
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    player.inventory_mut().built = crate::inventory::BUILD_BUDGET;
+    assert!(game.must_wait(id, &renaming));
+}
+
+#[test]
+fn a_double_click_gathers_the_result_and_takes_it() {
+    let stacks = ["stone 1", "stone 1 name:Rock"];
+    let (mut game, id) = open(GameType::Survival, 30, &stacks);
+    click(&mut game, id, STORAGE, 0, QuickMove);
+    rename(&mut game, id, "Rock");
+    click(&mut game, id, STORAGE + 1, 0, Pickup);
+    click(&mut game, id, STORAGE, 0, PickupAll);
+    let inventory = game.players[&id].player.inventory();
+    let held = inventory.cursor.as_ref().map(written);
+    assert_eq!(held, Some("stone 2 name:Rock".to_owned()));
+    assert_eq!((at(&game, id, 0), at(&game, id, RESULT)), (None, None));
+    assert_eq!(level(&game, id), 29);
+}
+
+#[test]
+fn a_rename_is_not_heard_without_the_anvil() {
+    let (mut game, id) = loaded(30, &["stone 1"]);
+    let air = Block::AIR.default_state();
+    game.chunks
+        .change_block(AT, air, crate::world_change::UPDATE_CLIENTS);
+    rename(&mut game, id, "Rock");
+    assert_eq!(at(&game, id, RESULT), None);
+}
+
+#[test]
+fn a_closed_window_forgets_the_name() {
+    let (mut game, id) = loaded(30, &["stone 1"]);
+    rename(&mut game, id, "Rock");
+    game.input(id, Input::CloseContainer).unwrap();
+    use_block(&mut game, id, AT, false);
+    // What was given back is the first of the hotbar.
+    click(&mut game, id, 30, 0, QuickMove);
+    assert_eq!(
+        (at(&game, id, 0).is_some(), at(&game, id, RESULT)),
+        (true, None)
+    );
+}
+
+#[test]
+fn a_shift_click_from_the_hotbar_reaches_the_inputs() {
+    let (mut game, id) = open(GameType::Survival, 30, &["stone 1"]);
+    click(&mut game, id, STORAGE, 0, Swap);
+    assert_eq!(at(&game, id, 30), Some("stone 1".to_owned()));
+    click(&mut game, id, 30, 0, QuickMove);
+    assert_eq!(at(&game, id, 0), Some("stone 1".to_owned()));
 }

@@ -4,15 +4,15 @@
 
 use std::sync::Arc;
 
-use blazerod_data::synced::{ENCHANTMENT, TAGS};
-use blazerod_nbt::{Compound, Tag};
+use blazerod_nbt::Tag;
 use blazerod_text::Text;
 
 use super::crafting::{ANVIL, GRIDS};
 use super::grindstone::{crafting_component, levels, wear, with_levels};
 use super::{Bench, Inventory, MENU_SLOTS, Slot, Stack};
-use crate::enchantment::definition;
+use crate::enchantment::facts;
 use crate::game::wear::item_in;
+use crate::inventory::stack::Kind;
 use crate::player::codec_int;
 
 /// Its slots: the two inputs, the result, then the storage and the hotbar.
@@ -128,8 +128,14 @@ fn hover_name(stack: &Stack) -> String {
             ))),
             _ => None,
         },
+        "minecraft:compass" => stack
+            .component("lodestone_tracker")
+            .map(|_| Text::translatable("item.minecraft.lodestone_compass")),
         "minecraft:player_head" => {
-            let owner = text(stack.component("profile"), "name");
+            let owner = match stack.component("profile") {
+                Some(Tag::String(name)) => Some(name.to_string_lossy()),
+                profile => text(profile, "name"),
+            };
             owner.map(|owner| Text::translatable(format!("{key}.named")).arg(Text::literal(owner)))
         }
         _ => None,
@@ -170,36 +176,6 @@ fn repairs(stack: &Stack, material: &Stack) -> bool {
     }
 }
 
-/// Whether `set`, a tag, a name or a list of names of enchantments, holds `name`.
-fn lists(set: &Tag, name: &str) -> bool {
-    match set {
-        Tag::List(all) => all.iter().any(|one| lists(one, name)),
-        Tag::String(set) => {
-            let set = set.to_string_lossy();
-            let Some(tag) = set.strip_prefix('#') else {
-                return set == name;
-            };
-            let of = TAGS
-                .iter()
-                .find(|t| t.registry == ENCHANTMENT.registry.name);
-            let ids = of.and_then(|t| t.tags.iter().find(|t| t.0 == tag));
-            let id = ENCHANTMENT.registry.id(name);
-            ids.is_some_and(|t| id.is_some_and(|id| t.1.contains(&id)))
-        }
-        _ => false,
-    }
-}
-
-/// `Enchantment.areCompatible`, for two different enchantments.
-fn compatible(name: &str, definition: &Compound, other: &str) -> bool {
-    let excludes = |of: &Compound, name: &str| {
-        let set = of.get("exclusive_set");
-        set.is_some_and(|set| lists(set, name))
-    };
-    !excludes(definition, other)
-        && !self::definition(other).is_some_and(|other| excludes(&other, name))
-}
-
 /// Whether the stack has the component `name`, an enchanted book having
 /// `stored_enchantments` and every item `enchantments` unless it was removed.
 fn holds(stack: &Stack, name: &str) -> bool {
@@ -208,6 +184,175 @@ fn holds(stack: &Stack, name: &str) -> bool {
         Some(own) => own.is_some(),
         None => name == "enchantments" || book,
     }
+}
+
+/// What the two inputs give whatever the name typed: kept until they change, so that a rename
+/// costs no more than the name.
+#[derive(Debug)]
+struct Labour {
+    /// The first input, repaired and enchanted.
+    stack: Stack,
+    /// The levels the repair and the enchantments are worth.
+    points: i64,
+    /// How many items of the second input a repair with its material uses.
+    material: i32,
+    /// The earlier uses of both inputs, in levels, and the larger number of the two.
+    paid: i64,
+    worked: i32,
+    /// What the client writes in the field, and whether the input was given it.
+    shown: String,
+    named: bool,
+}
+
+/// The inputs and the mode a [`Labour`] was made from.
+#[derive(Debug, Clone)]
+pub(crate) struct Kept {
+    inputs: [Option<(Arc<Kind>, i32)>; 2],
+    infinite: bool,
+    labour: Option<Arc<Labour>>,
+}
+
+/// A cache of what the slots give: two inventories do not differ by it.
+impl PartialEq for Kept {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Kept {
+    fn is_of(&self, inputs: [Option<&Stack>; 2], infinite: bool) -> bool {
+        let same = |kept: &Option<(Arc<Kind>, i32)>, now: Option<&Stack>| match (kept, now) {
+            (Some((kind, count)), Some(now)) => Arc::ptr_eq(kind, &now.kind) && *count == now.count,
+            (None, None) => true,
+            _ => false,
+        };
+        self.infinite == infinite && self.inputs.iter().zip(inputs).all(|(k, n)| same(k, n))
+    }
+}
+
+/// The stack with `damage` wear. An item which wears out only by its own components keeps the
+/// component at 0, without which it would no longer wear out.
+pub(super) fn worn_to(stack: &Stack, damage: i32) -> Stack {
+    let whole = damage == 0 && stack.kind.item.defaults().max_damage > 0;
+    stack.with_component("damage", (!whole).then_some(Tag::Int(damage)))
+}
+
+/// A quarter of the durability for each item of material, one level each, until whole or out of
+/// items. Nothing for an item which is whole.
+fn mended(input: &Stack, items: i32) -> Option<(Stack, i64, i32)> {
+    let (mut damage, max) = wear(input);
+    let quarter = max / 4;
+    let mut used = 0;
+    while used < items && damage.min(quarter) > 0 {
+        damage -= damage.min(quarter);
+        used += 1;
+    }
+    (used > 0).then(|| (worn_to(input, damage), used.into(), used))
+}
+
+/// The uses left of both and 12% of the durability, for two levels if that repairs anything.
+fn joined(input: &Stack, other: &Stack) -> (Stack, i64) {
+    let (damage, max) = wear(input);
+    let (other_damage, other_max) = wear(other);
+    let bonus = max.saturating_mul(12) / 100;
+    let left = (max - damage)
+        .saturating_add(other_max - other_damage)
+        .saturating_add(bonus);
+    let joined = max.saturating_sub(left).max(0);
+    if joined < damage {
+        (worn_to(input, joined), 2)
+    } else {
+        (input.clone(), 0)
+    }
+}
+
+/// The enchantments of `source`, a book or an item, onto `stack`, which becomes what it returns
+/// with the levels they are worth. `None` if it has some and none may go on.
+fn gathered(stack: Stack, source: &Stack, book: bool, infinite: bool) -> Option<(Stack, i64)> {
+    let anything = infinite || stack.kind.item.name() == "minecraft:enchanted_book";
+    let mut held = levels(&stack, crafting_component(&stack));
+    held.retain(|(name, _)| facts(name).is_some());
+    let (mut points, mut taken, mut refused) = (0i64, false, false);
+    for (name, level) in levels(source, crafting_component(source)) {
+        let Some((id, facts_of)) = facts(&name) else {
+            continue;
+        };
+        let at = held.iter().position(|(other, _)| *other == name);
+        // A level for each one held which excludes it, whether or not it goes on.
+        let excluding = held.iter().filter(|(other, _)| {
+            *other != name && facts(other).is_some_and(|(_, other)| other.excludes(id))
+        });
+        let excluding = excluding.count();
+        points += excluding as i64;
+        if excluding > 0 || !(anything || facts_of.supports(stack.kind.item)) {
+            refused = true;
+            continue;
+        }
+        taken = true;
+        let there = at.map_or(0, |at| held[at].1);
+        // Two equal levels make one more.
+        let both = if there == level {
+            level + 1
+        } else {
+            level.max(there)
+        };
+        let level = both.min(facts_of.max_level);
+        match at {
+            Some(at) => held[at].1 = level,
+            None => held.push((name, level)),
+        }
+        let price = facts_of.anvil_cost;
+        let price = if book { (price / 2).max(1) } else { price };
+        points += i64::from(price) * i64::from(level);
+        // A stack cannot be enchanted: its price is out of reach.
+        if stack.count > 1 {
+            points = TOO_EXPENSIVE;
+        }
+    }
+    if refused && !taken {
+        return None;
+    }
+    let stack = if taken {
+        with_levels(&stack, &held)
+    } else {
+        stack
+    };
+    Some((stack, points))
+}
+
+/// What the inputs give before any name: `None` if they make nothing, whatever is typed.
+fn labour(input: &Stack, other: Option<&Stack>, infinite: bool) -> Option<Labour> {
+    if !holds(input, crafting_component(input)) {
+        return None;
+    }
+    let mut work = (input.clone(), 0, 0);
+    if let Some(other) = other {
+        let wears = input.durability().is_some();
+        if wears && repairs(input, other) {
+            work = mended(input, other.count)?;
+        } else {
+            let book = holds(other, "stored_enchantments");
+            if !book && !(wears && input.kind.item == other.kind.item) {
+                return None;
+            }
+            let (stack, repair) = match wears && !book {
+                true => joined(input, other),
+                false => (input.clone(), 0),
+            };
+            let (stack, enchanting) = gathered(stack, other, book, infinite)?;
+            work = (stack, repair + enchanting, 0);
+        }
+    }
+    let both = [Some(input), other].into_iter().flatten();
+    Some(Labour {
+        stack: work.0,
+        points: work.1,
+        material: work.2,
+        paid: both.clone().map(|stack| i64::from(prior_work(stack))).sum(),
+        worked: both.map(prior_work).max().unwrap_or(0),
+        shown: hover_name(input),
+        named: input.component("custom_name").is_some(),
+    })
 }
 
 /// What the menu shows for its inputs.
@@ -219,146 +364,40 @@ struct Forged {
     renaming: bool,
 }
 
-/// `createResult`.
-fn forged(input: &Stack, addition: Option<&Stack>, name: Option<&str>, infinite: bool) -> Forged {
-    let none = Forged::default();
-    if !holds(input, crafting_component(input)) {
-        return none;
+/// The labour with the typed name: a level more if the name changes, the earlier uses, and what
+/// is left of the result at that price.
+fn priced(labour: &Labour, typed: Option<&str>, infinite: bool) -> Forged {
+    // The new `custom_name` of the result, if it changes: none takes the old one away.
+    let name = match typed.filter(|name| !blank(name)) {
+        Some(name) => (name != labour.shown).then_some(Some(name)),
+        None => labour.named.then_some(None),
+    };
+    let points = labour.points + i64::from(name.is_some());
+    if points <= 0 {
+        return Forged::default();
     }
-    let mut result = input.clone();
-    let before = levels(input, crafting_component(input));
-    let mut enchantments = before.clone();
-    enchantments.retain(|(name, _)| ENCHANTMENT.registry.id(name).is_some());
-    let known = enchantments.len();
-    let mut changed = false;
-    let mut price = 0i64;
-    let mut material = 0;
-    let (damage, max) = wear(input);
-    let damageable = input.durability().is_some();
-    if let Some(addition) = addition {
-        let book = holds(addition, "stored_enchantments");
-        if damageable && repairs(input, addition) {
-            let mut left = damage;
-            while left.min(max / 4) > 0 && material < addition.count {
-                left -= left.min(max / 4);
-                price += 1;
-                material += 1;
-            }
-            if material == 0 {
-                return none;
-            }
-            result = result.with_component("damage", (left != 0).then_some(Tag::Int(left)));
-        } else {
-            let same = input.kind.item == addition.kind.item;
-            if !book && (!same || !damageable) {
-                return none;
-            }
-            if damageable && !book {
-                let (other_damage, other_max) = wear(addition);
-                let left = (max - damage)
-                    .saturating_add(other_max - other_damage)
-                    .saturating_add(max.saturating_mul(12) / 100);
-                let repaired = max.saturating_sub(left).max(0);
-                if repaired < damage {
-                    let repaired_to = (repaired != 0).then_some(Tag::Int(repaired));
-                    result = result.with_component("damage", repaired_to);
-                    price += 2;
-                }
-            }
-            let (mut fits, mut unfit) = (false, false);
-            for (name, level) in levels(addition, crafting_component(addition)) {
-                let Some(definition) = definition(&name) else {
-                    continue;
-                };
-                let number = |key| definition.get(key).and_then(codec_int).unwrap_or(0);
-                let at = enchantments.iter().position(|(other, _)| *other == name);
-                let current = at.map_or(0, |at| enchantments[at].1);
-                let level = if current == level {
-                    level + 1
-                } else {
-                    level.max(current)
-                };
-                let supported = definition.get("supported_items").is_some_and(|set| {
-                    let among = |set: &Tag| match set {
-                        Tag::String(set) => item_in(&set.to_string_lossy(), input.kind.item),
-                        _ => false,
-                    };
-                    match set {
-                        Tag::List(all) => all.iter().any(among),
-                        set => among(set),
-                    }
-                });
-                let mut applies =
-                    supported || infinite || input.kind.item.name() == "minecraft:enchanted_book";
-                for (other, _) in &enchantments {
-                    if *other != name && !compatible(&name, &definition, other) {
-                        applies = false;
-                        price += 1;
-                    }
-                }
-                if !applies {
-                    unfit = true;
-                    continue;
-                }
-                fits = true;
-                let level = level.min(number("max_level"));
-                changed = true;
-                match at {
-                    Some(at) => enchantments[at].1 = level,
-                    None => enchantments.push((name, level)),
-                }
-                let mut fee = number("anvil_cost");
-                if book {
-                    fee = (fee / 2).max(1);
-                }
-                price += i64::from(fee) * i64::from(level);
-                if input.count > 1 {
-                    price = TOO_EXPENSIVE;
-                }
-            }
-            if unfit && !fits {
-                return none;
-            }
-        }
-    }
-    let mut naming = 0;
-    match name.filter(|name| !blank(name)) {
-        Some(name) if name != hover_name(input) => {
-            naming = 1;
-            result = result.with_component("custom_name", Some(Tag::String(name.into())));
-        }
-        None if input.component("custom_name").is_some() => {
-            naming = 1;
-            result = result.with_component("custom_name", None);
-        }
-        _ => {}
-    }
-    price += naming;
-    if price <= 0 {
-        return none;
-    }
-    let tax = [Some(input), addition].into_iter().flatten();
-    let tax: i64 = tax.map(|stack| i64::from(prior_work(stack))).sum();
-    let mut cost = (tax + price).min(i64::from(i32::MAX));
-    let renaming = naming == price;
+    // Only the name changes: never out of reach, and no use of the anvil.
+    let renaming = name.is_some() && labour.points == 0;
+    let mut cost = (labour.paid + points).min(i32::MAX.into());
     if renaming {
         cost = cost.min(TOO_EXPENSIVE - 1);
     }
     let result = (cost < TOO_EXPENSIVE || infinite).then(|| {
-        let mut work = prior_work(&result).max(addition.map_or(0, prior_work));
-        // A new name alone is no use of the anvil which counts.
+        let mut stack = labour.stack.clone();
+        if let Some(name) = name {
+            let name = name.map(|name| Tag::String(name.into()));
+            stack = stack.with_component("custom_name", name);
+        }
+        let mut worked = labour.worked;
         if !renaming {
-            work = work.saturating_mul(2).saturating_add(1);
+            worked = worked.saturating_mul(2).saturating_add(1);
         }
-        if changed || enchantments.len() != known {
-            result = with_levels(&result, &enchantments);
-        }
-        result.with_component("repair_cost", (work != 0).then_some(Tag::Int(work)))
+        stack.with_component("repair_cost", (worked != 0).then_some(Tag::Int(worked)))
     });
     Forged {
-        result: result.map(|result| result.with_count(input.count)),
+        result,
         cost: cost as i32,
-        material,
+        material: labour.material,
         renaming,
     }
 }
@@ -397,27 +436,40 @@ impl Inventory {
 
     /// `createResult`.
     pub(super) fn refresh_anvil(&mut self) {
-        let name = self.typed_name.clone();
         let Some(&mut Anvil { infinite, .. }) = self.anvil() else {
             return self.set(GRIDS[ANVIL].result, None);
         };
-        let [input, addition] =
-            [0, 1].map(
-                |place| match &self.slots[GRIDS[ANVIL].cells.start + place] {
-                    Slot::Stack(stack) => Some(stack),
-                    _ => None,
-                },
-            );
-        let mut made = input.map_or_else(Forged::default, |input| {
-            forged(input, addition, name.as_deref(), infinite)
-        });
-        if let Some(input) = input {
-            let inputs = [Some(input), addition].into_iter().flatten();
-            self.built += inputs.map(|stack| stack.kind.weight).sum::<usize>();
-            if let Some(result) = &mut made.result {
-                result.kind.charge_as(&Arc::clone(&input.kind));
+        let inputs = [0, 1].map(
+            |place| match &self.slots[GRIDS[ANVIL].cells.start + place] {
+                Slot::Stack(stack) => Some(stack),
+                _ => None,
+            },
+        );
+        let kept = self.kept.take();
+        let kept = kept.filter(|kept| kept.is_of(inputs, infinite));
+        let kept = kept.unwrap_or_else(|| {
+            let [input, other] = inputs;
+            let weights = inputs.into_iter().flatten().map(|stack| stack.kind.weight);
+            self.built += weights.sum::<usize>();
+            Kept {
+                inputs: inputs.map(|one| one.map(|one| (Arc::clone(&one.kind), one.count))),
+                infinite,
+                labour: input
+                    .and_then(|input| labour(input, other, infinite))
+                    .map(Arc::new),
             }
+        });
+        let name = self.typed_name.as_deref();
+        let mut made = kept
+            .labour
+            .as_ref()
+            .map_or_else(Forged::default, |labour| priced(labour, name, infinite));
+        if let (Some(result), [Some((source, _)), _]) = (&mut made.result, &kept.inputs) {
+            // The name is written into a copy of the whole stack.
+            self.built += source.weight;
+            result.kind.charge_as(source);
         }
+        self.kept = Some(kept);
         if let Some(result) = &mut made.result
             && result.kind.max > 1
         {
@@ -593,7 +645,9 @@ mod tests {
             let input = parsed(fields[0]);
             let addition = (fields[1] != "-").then(|| parsed(fields[1]));
             let name = (fields[2] != "*").then_some(fields[2]);
-            let made = forged(&input, addition.as_ref(), name, fields[3] == "true");
+            let infinite = fields[3] == "true";
+            let made = labour(&input, addition.as_ref(), infinite)
+                .map_or_else(Forged::default, |labour| priced(&labour, name, infinite));
             let mut got = made.result.as_ref().map_or_else(|| "-".to_owned(), written);
             got += &format!("|{}", made.cost);
             if made.result.is_some() {
@@ -664,6 +718,16 @@ mod tests {
                 "Red Shield",
             ),
             (
+                "compass",
+                vec![("minecraft:lodestone_tracker", compound("target", ""))],
+                "Lodestone Compass",
+            ),
+            (
+                "player_head",
+                vec![("minecraft:profile", string("BuseThai"))],
+                "BuseThai's Head",
+            ),
+            (
                 "player_head",
                 vec![("minecraft:profile", compound("name", "BuseThai"))],
                 "BuseThai's Head",
@@ -702,8 +766,50 @@ mod tests {
         assert!(holds(&pickaxe, "enchantments") && !holds(&pickaxe, "stored_enchantments"));
         let removed = with(item("iron_pickaxe"), &[("!minecraft:enchantments", none)]);
         assert!(!holds(&removed, "enchantments"));
-        assert_eq!(forged(&removed, None, Some("a"), false).cost, 0);
-        assert_eq!(forged(&pickaxe, None, Some("a"), false).cost, 1);
+        assert!(labour(&removed, None, false).is_none());
+        let plain = labour(&pickaxe, None, false).unwrap();
+        assert_eq!(priced(&plain, Some("a"), false).cost, 1);
+    }
+
+    #[test]
+    fn a_repair_leaves_an_item_wearing_out_by_its_own_components() {
+        let stick = |damage| {
+            with(
+                blazerod_data::Item::STICK,
+                &[
+                    ("minecraft:max_damage", Tag::Int(100)),
+                    ("minecraft:damage", Tag::Int(damage)),
+                ],
+            )
+        };
+        let made = labour(&stick(20), Some(&stick(0)), false).unwrap();
+        assert_eq!(made.stack.durability(), Some((0, 100)));
+        // An item which wears out by itself needs no component at 0.
+        let pickaxe = parsed("iron_pickaxe 1 20");
+        let made = labour(&pickaxe, Some(&parsed("iron_pickaxe 1")), false).unwrap();
+        assert_eq!(made.stack.patch("damage"), None);
+    }
+
+    /// A name costs what the name does: the labour is that of the inputs.
+    #[test]
+    fn a_rename_keeps_what_the_inputs_give() {
+        let mut inventory = Inventory::read(&Compound::new());
+        inventory.open_bench(0, Bench::Anvil(Anvil::default()));
+        let cells = GRIDS[ANVIL].cells.clone();
+        inventory.set(cells.start, Some(parsed("diamond_sword 1 sharpness=1")));
+        inventory.set(
+            cells.start + 1,
+            Some(parsed("enchanted_book 1 smite=1,looting=1")),
+        );
+        inventory.refresh_anvil();
+        let labour = |inventory: &Inventory| inventory.kept.as_ref().unwrap().labour.clone();
+        let first = labour(&inventory).unwrap();
+        assert!(inventory.rename("a") && inventory.rename("b"));
+        assert!(Arc::ptr_eq(&first, &labour(&inventory).unwrap()));
+        // Another input, another labour.
+        inventory.set(cells.start + 1, Some(parsed("enchanted_book 1 looting=2")));
+        inventory.refresh_anvil();
+        assert!(!Arc::ptr_eq(&first, &labour(&inventory).unwrap()));
     }
 
     /// Random clicks, names and levels: nothing changes unless a result is taken and paid for,

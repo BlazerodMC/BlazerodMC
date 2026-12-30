@@ -80,6 +80,8 @@ pub struct Inventory {
     pub(crate) furnace: Option<FurnaceKind>,
     /// The name last typed at the open anvil.
     typed_name: Option<Arc<str>>,
+    /// What the inputs of the open anvil give, whatever the name.
+    kept: Option<menu::Kept>,
     /// The open container is a brewing stand: its five slots have their own rules.
     pub(crate) brewing: bool,
     /// The results of transmutations already built.
@@ -137,6 +139,7 @@ impl Inventory {
             bench: None,
             furnace: None,
             typed_name: None,
+            kept: None,
             brewing: false,
             made: menu::Transmuted::default(),
             smithed: menu::Smithed::default(),

@@ -9,6 +9,7 @@ use blazerod_data::synced::{ENCHANTMENT, TAGS};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::Identifier;
 
+use super::anvil::worn_to;
 use super::crafting::{GRIDS, GRIND};
 use super::{Bench, Inventory, MENU_SLOTS, Slot, Stack};
 use crate::enchantment::definition;
@@ -148,10 +149,7 @@ fn merged(input: &Stack, additional: &Stack) -> Option<Stack> {
         let default = i32::from(input.kind.item.defaults().max_damage);
         let max = (durability != default).then_some(Tag::Int(durability));
         let damage = durability.saturating_sub(remaining).max(0);
-        new = new
-            .with_component("max_damage", max)
-            .with_component("damage", (damage != 0).then_some(Tag::Int(damage)))
-            .with_count(1);
+        new = worn_to(&new.with_component("max_damage", max), damage).with_count(1);
     } else {
         // `ItemStack.matches`: two of one stack.
         if input.kind.max < 2 {

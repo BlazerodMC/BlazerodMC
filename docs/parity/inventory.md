@@ -37,7 +37,7 @@
 | INV-0033 | Selection of an item in a bundle | server/network/ServerGamePacketListenerImpl.java handleBundleItemSelectedPacket | #71 | todo | | |
 | INV-0034 | Disabling of crafter slots | server/network/ServerGamePacketListenerImpl.java handleContainerSlotStateChanged | #71 | todo | | |
 | INV-0035 | Beacon effects validated (kick if invalid) | server/network/ServerGamePacketListenerImpl.java handleSetBeaconPacket | #72 | todo | | |
-| INV-0036 | Renaming at the anvil by packet, menu still valid | server/network/ServerGamePacketListenerImpl.java handleRenameItem | #72 | done | #829 | `game::window::anvil_tests::a_name_is_bounded_filtered_and_costs_a_level` |
+| INV-0036 | Renaming at the anvil by packet, menu still valid | server/network/ServerGamePacketListenerImpl.java handleRenameItem | #72 | done | #829 | `game::window::anvil_tests::a_name_is_bounded_filtered_and_costs_a_level`, `game::window::anvil_tests::a_rename_is_not_heard_without_the_anvil` |
 | INV-0037 | Stack comparison by hash of the components sent by the client | network/HashedStack.java ActualItem.matches | #70 | todo | | |
 | INV-0038 | Cyclic window ID 1-100, closing the previous menu before opening | server/level/ServerPlayer.java openMenu | #71 | done | #502 | `game::window::tests::window_ids_go_from_1_to_100`, `game::window::tests::a_second_table_is_opened_over_the_first` |
 | INV-0039 | Mount inventory (horse, nautilus) with a dedicated packet | server/level/ServerPlayer.java openHorseInventory | #71 | todo | | |

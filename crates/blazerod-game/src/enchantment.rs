@@ -2,12 +2,14 @@
 //! (`synced::ENCHANTMENT`): the slots they work in and their values which grow with the level.
 
 use blazerod_data::Item;
-use blazerod_data::synced::ENCHANTMENT;
+use std::sync::LazyLock;
+
+use blazerod_data::synced::{ENCHANTMENT, TAGS};
 use blazerod_nbt::{Compound, Tag, read_network};
 use blazerod_worldgen::random::RandomSource;
 
 use crate::game::wear::item_in;
-use crate::player::number;
+use crate::player::{codec_int, number};
 
 /// The definition of the enchantment `name`.
 pub(crate) fn definition(name: &str) -> Option<Compound> {
@@ -17,6 +19,94 @@ pub(crate) fn definition(name: &str) -> Option<Compound> {
         Ok((Some(Tag::Compound(definition)), _)) => Some(definition),
         _ => None,
     }
+}
+
+/// What a menu reads of an enchantment, so that no click decodes a definition.
+pub(crate) struct Facts {
+    pub max_level: i32,
+    /// The price of each of its levels at an anvil.
+    pub anvil_cost: i32,
+    /// `supported_items`: a tag, a name or a list of names.
+    supported: Tag,
+    /// One bit for each enchantment, by ID, which may not be on an item with this one; its own
+    /// among them.
+    excludes: u64,
+}
+
+impl Facts {
+    /// `Enchantment.canEnchant`.
+    pub(crate) fn supports(&self, item: Item) -> bool {
+        among(&self.supported, item)
+    }
+
+    /// Whether the enchantment of ID `other` may not go with this one (`areCompatible`).
+    pub(crate) fn excludes(&self, other: usize) -> bool {
+        self.excludes >> other & 1 != 0
+    }
+}
+
+/// Whether the items of `set`, a tag, a name or a list of names, hold `item`.
+pub(crate) fn among(set: &Tag, item: Item) -> bool {
+    match set {
+        Tag::List(all) => all.iter().any(|one| among(one, item)),
+        Tag::String(set) => item_in(&set.to_string_lossy(), item),
+        _ => false,
+    }
+}
+
+/// Whether `set`, a tag, a name or a list of names of enchantments, holds `name`.
+fn lists(set: &Tag, name: &str) -> bool {
+    match set {
+        Tag::List(all) => all.iter().any(|one| lists(one, name)),
+        Tag::String(set) => {
+            let set = set.to_string_lossy();
+            let Some(tag) = set.strip_prefix('#') else {
+                return set == name;
+            };
+            let of = TAGS
+                .iter()
+                .find(|t| t.registry == ENCHANTMENT.registry.name);
+            let ids = of.and_then(|t| t.tags.iter().find(|t| t.0 == tag));
+            let id = ENCHANTMENT.registry.id(name);
+            ids.is_some_and(|t| id.is_some_and(|id| t.1.contains(&id)))
+        }
+        _ => false,
+    }
+}
+
+/// The facts of every enchantment, by ID, read once.
+static FACTS: LazyLock<Vec<Facts>> = LazyLock::new(|| {
+    let names = ENCHANTMENT.registry.entries;
+    assert!(names.len() <= 64, "one bit for each");
+    let all: Vec<Compound> = names
+        .iter()
+        .map(|name| definition(name).unwrap_or_default())
+        .collect();
+    let shuns = |at: usize, other: usize| {
+        let set = all[at].get("exclusive_set");
+        set.is_some_and(|set| lists(set, names[other]))
+    };
+    let facts = names.iter().enumerate().map(|(at, _)| {
+        let number = |key| all[at].get(key).and_then(codec_int).unwrap_or(0);
+        let excluded =
+            (0..names.len()).filter(|&other| other == at || shuns(at, other) || shuns(other, at));
+        Facts {
+            max_level: number("max_level"),
+            anvil_cost: number("anvil_cost"),
+            supported: all[at]
+                .get("supported_items")
+                .cloned()
+                .unwrap_or(Tag::Int(0)),
+            excludes: excluded.fold(0, |bits, other| bits | 1 << other),
+        }
+    });
+    facts.collect()
+});
+
+/// The ID of the enchantment `name` and its facts.
+pub(crate) fn facts(name: &str) -> Option<(usize, &'static Facts)> {
+    let id = usize::from(ENCHANTMENT.registry.id(name)?);
+    Some((id, FACTS.get(id)?))
 }
 
 /// `EquipmentSlotGroup.test` for a slot of a player, named as `EquipmentSlot` names it.
