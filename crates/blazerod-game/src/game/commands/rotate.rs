@@ -134,6 +134,9 @@ impl Game {
     /// Where the sender stands, and their pitch and yaw. The console stands at the lower
     /// corner of the spawn block, and looks south.
     pub(super) fn stance(&self, source: &Source) -> ([f64; 3], [f32; 2]) {
+        if let Some(at) = source.at {
+            return (at, [0.0; 2]);
+        }
         source.player.and_then(|id| self.turned(id)).map_or_else(
             || (self.rules.spawn.pos.map(f64::from), [0.0; 2]),
             |sender| (sender.position, sender.rotation),

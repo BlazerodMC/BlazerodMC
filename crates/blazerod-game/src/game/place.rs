@@ -15,6 +15,7 @@ use blazerod_text::{Arg, Color, Text};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use super::signs::Clicked;
 use super::{Game, Playing, SHIFT, encoded, posture, system_overlay};
 use crate::block::{self, Direction, Use};
 use crate::collision::{BlockView, Bounds};
@@ -49,7 +50,7 @@ fn lets_through(clicked: BlockState) -> bool {
     matches!(
         clicked.block().interaction(),
         // Opening it is answered before.
-        "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "GrindstoneBlock" | "AnvilBlock" | "EnchantingTableBlock" | "FenceBlock" | "PumpkinBlock"
+        "SignBlock" | "CeilingHangingSignBlock" | "WallHangingSignBlock" | "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "GrindstoneBlock" | "AnvilBlock" | "EnchantingTableBlock" | "FenceBlock" | "PumpkinBlock"
         // Theirs too, or they keep shut: iron lets through, and so does the off hand.
             | "DoorBlock" | "TrapDoorBlock" | "FenceGateBlock" | "LeverBlock" | "ButtonBlock"
         // What a cauldron does not take goes on.
@@ -96,6 +97,12 @@ impl Game {
         }
 
         let spectator = playing.player.game_mode == GameType::Spectator;
+        if self.click_sign(id, click) == Clicked::Taken {
+            return;
+        }
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
         if let Some(state) = self.answering(playing, click) {
             let menu = [
                 blazerod_data::Block::CRAFTING_TABLE,
@@ -415,6 +422,7 @@ impl Game {
         }
         self.place_sound(id, placed.pos, placed.state);
         self.swing_arm(id, click.offhand);
+        self.sign_placed(id, placed.pos);
         true
     }
 

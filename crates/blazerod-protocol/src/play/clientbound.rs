@@ -440,6 +440,19 @@ packet! {
     }
 }
 
+wire_enum! {
+    /// `SignTextSlot`: the side of a sign.
+    SignSide: zero { Back, Front }
+}
+
+packet! {
+    /// `ClientboundOpenSignEditorPacket`.
+    pub struct OpenSignEditor {
+        pub position: BlockPos,
+        pub side: SignSide,
+    }
+}
+
 packet! {
     /// `ClientboundLevelEventPacket`: a sound or particle effect named by a number.
     pub struct LevelEvent {

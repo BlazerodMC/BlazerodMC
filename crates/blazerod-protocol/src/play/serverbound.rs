@@ -4,6 +4,7 @@
 //! As in vanilla, reading accepts non-finite numbers: rejecting them belongs to the movement check.
 
 use super::Serverbound;
+use super::clientbound::SignSide;
 use super::entity::ChatSession;
 use super::item::{HashedStack, UntrustedStack};
 use super::types::{Vec3, bit_flags};
@@ -196,6 +197,18 @@ packet! {
     /// `ServerboundRenameItemPacket`: the name typed at an anvil.
     pub struct RenameItem<'a> {
         pub name: McString<'a>,
+    }
+}
+
+packet! {
+    /// `ServerboundSignUpdatePacket`: the four lines of a side, as typed.
+    pub struct SignUpdate<'a> {
+        pub position: BlockPos,
+        pub first: McString<'a, 384>,
+        pub second: McString<'a, 384>,
+        pub third: McString<'a, 384>,
+        pub fourth: McString<'a, 384>,
+        pub side: SignSide,
     }
 }
 

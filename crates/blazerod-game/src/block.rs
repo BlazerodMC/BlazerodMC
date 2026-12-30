@@ -25,6 +25,7 @@ mod fire;
 mod growing;
 mod random;
 pub(crate) mod redstone;
+mod signs;
 mod speleothem;
 #[cfg(test)]
 mod tests;
@@ -151,7 +152,7 @@ pub fn place(view: &impl BlockView, used: &Use) -> Result<Placed, Refusal> {
             }
             state
         }
-        ("StandingAndWallBlockItem", Some((wall, attachment))) => {
+        ("StandingAndWallBlockItem" | "HangingSignItem", Some((wall, attachment))) => {
             standing_or_wall(&context, item.block, wall, attachment)?
         }
         _ => return Err(Refusal::Unsupported),

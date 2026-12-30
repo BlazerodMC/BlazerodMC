@@ -7,7 +7,7 @@ use super::redstone;
 use super::speleothem;
 use super::ticking::leaf_distance;
 use super::vine;
-use super::{Direction, Refusal, attach, chorus, connect};
+use super::{Direction, Refusal, attach, chorus, connect, signs};
 use crate::collision::BlockView;
 
 #[cfg(test)]
@@ -117,6 +117,11 @@ pub(super) fn state<V: BlockView>(
         "WallBlock" => connect::wall(context, block),
         "FenceGateBlock" => connect::fence_gate(context, block),
         "DoorBlock" => attach::door(context, block),
+        "StandingSignBlock" => signs::standing(context, block),
+        "WallSignBlock" => signs::on_wall(context, block),
+        "CeilingHangingSignBlock" => signs::ceiling(context, block),
+        // It holds where this finds it (`canPlace`).
+        "WallHangingSignBlock" => signs::wall_hanging(context, block),
         "TrapDoorBlock" => attach::trapdoor(context, block),
         "WallTorchBlock" => attach::on_wall(context, block),
         // That of the plain wall torch, of which only the orientation is kept.

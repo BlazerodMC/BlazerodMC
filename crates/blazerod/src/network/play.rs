@@ -602,6 +602,11 @@ fn input(packet: Serverbound) -> Option<Input> {
             button: p.button_id.0,
         },
         Serverbound::RenameItem(p) => Input::RenameItem(p.name.0.into_owned()),
+        Serverbound::SignUpdate(p) => Input::SignUpdate {
+            position: p.position,
+            lines: Box::new([p.first, p.second, p.third, p.fourth].map(|line| line.0.into_owned())),
+            front: p.side == SignSide::Front,
+        },
         // As in vanilla, the named window is not read.
         Serverbound::ContainerClose(_) => Input::CloseContainer,
         Serverbound::UseItemOn(p) => Input::UseItemOn {
