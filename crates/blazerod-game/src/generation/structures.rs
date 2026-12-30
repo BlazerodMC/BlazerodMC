@@ -2,17 +2,34 @@
 //! made (`ChunkGenerator.createStructures`, `createReferences`), and their blocks when a
 //! chunk is decorated (`applyBiomeDecoration`).
 
+use std::sync::PoisonError;
+
 use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::WorldgenRandom;
 use blazerod_worldgen::region::Region;
-use blazerod_worldgen::structure::{Start, StructureState, Structures, nbt};
+use blazerod_worldgen::structure::{
+    PieceKind, Shaft, Start, StructureState, StructureType, Structures, nbt,
+};
 
 use super::{Held, NoiseGenerator};
 
-/// How many chunks past the one it starts in a structure written here reaches, to the
+/// How many chunks past the one it starts in a structure of one piece reaches, to the
 /// east and to the south: none is wider than 32 blocks, from the corner of its chunk.
 const REACH: i32 = 1;
+
+/// How far around a chunk the starts are which may reach it (`createReferences`), which
+/// only a mineshaft needs: it grows 80 blocks every way.
+const FAR: i32 = 8;
+
+/// Whether the set, by its index, may start a mineshaft.
+fn wide(state: &StructureState, set: usize) -> bool {
+    let structures = state.structures();
+    let mineshaft = |entry: &blazerod_worldgen::structure::Entry| {
+        structures.structures[entry.structure].kind == StructureType::Mineshaft
+    };
+    structures.sets[set].entries.iter().any(mineshaft)
+}
 
 /// The structures of a dimension whose sets may start something written here.
 pub(super) fn state(mut structures: Structures) -> Structures {
@@ -31,8 +48,9 @@ pub(super) fn state(mut structures: Structures) -> Structures {
 
 /// A start which reaches the chunk decorated.
 pub(super) struct Referenced {
-    /// The chunk it starts in, among the nine.
-    at: usize,
+    /// The chunk it starts in, among the nine; `None` for one further away, which is
+    /// laid out again from the seed.
+    at: Option<usize>,
     start: Start,
     /// As the file of that chunk had it.
     before: Start,
@@ -46,10 +64,15 @@ impl NoiseGenerator {
         let Some(state) = &self.structures else {
             return found;
         };
-        for dx in -REACH..=0 {
-            for dz in -REACH..=0 {
+        for dx in -FAR..=FAR {
+            for dz in -FAR..=FAR {
                 let source = [pos.x.wrapping_add(dx), pos.z.wrapping_add(dz)];
-                for start in self.terrain.structure_starts(state, &self.source, source) {
+                let near = (-REACH..=0).contains(&dx) && (-REACH..=0).contains(&dz);
+                let wanted = |set| near || wide(state, set);
+                let starts = self
+                    .terrain
+                    .structure_starts_of(state, &self.source, source, wanted);
+                for mut start in starts {
                     let reaches = start.bounds();
                     if !reaches.is_some_and(|bounds| bounds.touches_chunk([pos.x, pos.z])) {
                         continue;
@@ -61,6 +84,7 @@ impl NoiseGenerator {
                     }
                     let name = &state.structures().structures[start.structure].name;
                     if (dx, dz) == (0, 0) {
+                        self.spawned_already(&mut start);
                         nbt::write_start(&mut found, name, &start);
                     }
                     nbt::add_reference(&mut found, name, source);
@@ -86,18 +110,31 @@ impl NoiseGenerator {
                 continue;
             }
             let name = &structure.name;
+            let mineshaft = structure.kind == StructureType::Mineshaft;
+            // Further than what is written here reaches, the file is not believed.
+            let reach = if mineshaft { FAR } else { REACH };
             for source in nbt::references(held, name, [center.x, center.z]) {
                 let [dx, dz] = [source[0] - center.x, source[1] - center.z];
-                // Further than what is written here reaches, the file is not believed.
-                if dx.abs() > REACH || dz.abs() > REACH {
+                if dx.abs() > reach || dz.abs() > reach {
                     continue;
                 }
-                let at = (4 + dz * 3 + dx) as usize;
-                let structures = chunks[at].saved.structures();
-                let start = structures
-                    .and_then(|s| nbt::read_start(s, name, index, structure.kind, source));
-                if let Some(start) = start {
+                let at = (dx.abs() <= 1 && dz.abs() <= 1).then(|| (4 + dz * 3 + dx) as usize);
+                let start = match at {
+                    Some(at) => chunks[at]
+                        .saved
+                        .structures()
+                        .and_then(|s| nbt::read_start(s, name, index, structure.kind, source)),
+                    None => {
+                        let wanted = |set| wide(state, set);
+                        let starts =
+                            self.terrain
+                                .structure_starts_of(state, &self.source, source, wanted);
+                        starts.into_iter().find(|start| start.structure == index)
+                    }
+                };
+                if let Some(mut start) = start {
                     let before = start.clone();
+                    self.spawned_already(&mut start);
                     found.push(Referenced { at, start, before });
                 }
             }
@@ -139,6 +176,10 @@ impl NoiseGenerator {
             return;
         };
         for Referenced { at, start, before } in starts {
+            self.remember_spawners(&start);
+            let Some(at) = at else {
+                continue;
+            };
             let held = &mut chunks[at];
             if held.sealed || start == before {
                 continue;
@@ -148,5 +189,34 @@ impl NoiseGenerator {
             nbt::write_start(&mut structures, name, &start);
             held.saved.set_structures(structures);
         }
+    }
+
+    /// Marks the corridors of `start` whose spawner has been set.
+    fn spawned_already(&self, start: &mut Start) {
+        let spawned = self.spawned.lock().unwrap_or_else(PoisonError::into_inner);
+        for piece in &mut start.pieces {
+            let at = [piece.bounds.min, piece.bounds.max];
+            if let PieceKind::Mineshaft {
+                part: Shaft::Corridor { spawner, .. },
+                ..
+            } = &mut piece.kind
+            {
+                *spawner |= spawned.contains(&at);
+            }
+        }
+    }
+
+    fn remember_spawners(&self, start: &Start) {
+        let mut spawned = self.spawned.lock().unwrap_or_else(PoisonError::into_inner);
+        let set = start.pieces.iter().filter(|piece| {
+            matches!(
+                piece.kind,
+                PieceKind::Mineshaft {
+                    part: Shaft::Corridor { spawner: true, .. },
+                    ..
+                }
+            )
+        });
+        spawned.extend(set.map(|piece| [piece.bounds.min, piece.bounds.max]));
     }
 }
