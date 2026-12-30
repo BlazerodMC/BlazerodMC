@@ -30,6 +30,7 @@ use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 mod combat;
 mod effects;
 mod harm;
+mod interact;
 
 /// `Entity.DATA_POSE`.
 const POSE: u8 = 6;
