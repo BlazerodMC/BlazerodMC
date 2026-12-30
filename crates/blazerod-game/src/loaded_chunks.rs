@@ -574,8 +574,7 @@ impl LoadedChunks {
         }
         if replaced {
             self.sign_editors.remove(&at);
-            self.create_sign(at, state.block());
-            self.create_container(at, state.block());
+            self.create_block_entity(at, state.block());
             if state.block() == Block::COMPARATOR {
                 self.create_comparator(at);
             }
@@ -873,24 +872,6 @@ impl LoadedChunks {
             |pos| bee_nest(pos, &[]),
             |entity, bees| *entity = bee_nest(pos, bees),
         );
-    }
-
-    /// The entry of a sign which has just been written at `pos`.
-    fn create_sign(&mut self, pos @ [x, y, z]: [i32; 3], block: Block) {
-        let Some(kind) = sign::kind(block) else {
-            return;
-        };
-        let at = ChunkPos {
-            x: x >> 4,
-            z: z >> 4,
-        };
-        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&at) else {
-            return;
-        };
-        let saved = Arc::make_mut(chunk).saved_mut();
-        if saved.block_entity(x, y, z).is_none() {
-            saved.set_block_entity(sign::entity(kind, pos));
-        }
     }
 
     /// Writes `held` on the sign at `pos`: the chunk is to be saved, and those who see it
