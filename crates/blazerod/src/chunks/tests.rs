@@ -543,7 +543,8 @@ fn a_located_biome_is_the_one_the_chunk_is_generated_with() {
         };
         generator.generate(pos).0.biome(x & 15, y, z & 15)
     };
-    let origin = [0, 64, 0];
+    // Far from the origin of the world, where a wrong scale would sample elsewhere.
+    let origin = [5000, 64, -3000];
     let here = biome_at(origin);
     let elsewhere: Vec<u16> = (0..200).filter(|&biome| biome != here).collect();
     let (found, biome) = generator.closest_biome(origin, &elsewhere).unwrap();
