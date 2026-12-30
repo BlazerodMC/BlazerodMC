@@ -256,6 +256,18 @@ fn hanging_moss_holds_under_more_of_itself_and_under_leaves() {
     }
 }
 
+/// A layer of snow has a whole face below, and nothing to collide with.
+#[test]
+fn hanging_moss_holds_under_a_face_which_only_its_outline_has() {
+    let wall = [2, Y + 1, 1];
+    let (mut game, id) = holding("minecraft:pale_hanging_moss", &[(wall, Block::STONE)]);
+    let snow = Block::SNOW.default_state();
+    game.chunks
+        .change_block([2, Y + 2, 0], snow, UPDATE_KNOWN_SHAPE);
+    click_face(&mut game, id, wall, Direction::North);
+    assert_eq!(block_at(&game, ABOVE), Block::PALE_HANGING_MOSS);
+}
+
 #[test]
 fn a_spore_blossom_does_not_hang_in_water() {
     let hung = [2, Y + 1, 0];
@@ -324,5 +336,64 @@ fn a_jukebox_and_a_campfire_keep_the_clicks_they_take() {
         click(&mut game, id, CELL, false);
         let used = 20 - held(&game, id, 0);
         assert_eq!(used, i32::from(placed), "{item} on {:?}", clicked.block());
+    }
+}
+
+#[test]
+fn an_end_rod_turns_only_away_from_a_rod_which_points_at_it() {
+    let facing = |block: Block, towards: &str| {
+        let state = block.default_state();
+        state.with_property("facing", towards).unwrap()
+    };
+    for (behind, turned) in [
+        (facing(Block::END_ROD, "up"), "down"),
+        (facing(Block::END_ROD, "east"), "up"),
+        (facing(Block::DISPENSER, "up"), "up"),
+    ] {
+        let (mut game, id) = holding("minecraft:end_rod", &[]);
+        game.chunks.change_block(UNDER, behind, UPDATE_KNOWN_SHAPE);
+        // Built on by sneaking, where the block behind answers a click.
+        game.players
+            .get_mut(&id)
+            .unwrap()
+            .body
+            .data
+            .set_flag(SHIFT, true);
+        click(&mut game, id, UNDER, false);
+        let placed = state(&game, CELL);
+        assert_eq!(placed, facing(Block::END_ROD, turned), "{behind:?}");
+    }
+}
+
+#[test]
+fn a_skull_on_the_floor_knows_it_is_powered() {
+    let power = ([1, Y, 0], Block::REDSTONE_BLOCK);
+    for (powered, edits) in [(false, vec![]), (true, vec![power])] {
+        let (mut game, id) = holding("minecraft:skeleton_skull", &edits);
+        click(&mut game, id, UNDER, false);
+        let placed = state(&game, CELL).get(properties::POWERED);
+        assert_eq!(placed, Some(powered));
+    }
+}
+
+/// What a campfire cooks stays with it: nothing is tried against it, so nothing is said even
+/// where nothing can be built.
+#[test]
+fn a_campfire_keeps_what_it_cooks_under_the_limit_of_the_world() {
+    let top = [1, 319, 0];
+    for (item, told) in [
+        ("minecraft:stone", true),
+        ("minecraft:potato", false),
+        ("minecraft:kelp", false),
+    ] {
+        let (mut game, id) = holding(item, &[(top, Block::CAMPFIRE)]);
+        game.players.get_mut(&id).unwrap().place([0.5, 318.0, 0.5]);
+        game.take_out(id);
+        click(&mut game, id, top, false);
+        let messages = packets(&mut game, id)
+            .iter()
+            .filter(|p| matches!(p, Clientbound::SystemChat(_)))
+            .count();
+        assert_eq!(messages > 0, told, "{item}");
     }
 }
