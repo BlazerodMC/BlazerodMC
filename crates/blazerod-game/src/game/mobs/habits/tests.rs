@@ -643,3 +643,30 @@ fn a_zombie_has_its_own_defaults_for_the_command() {
         assert!(told.iter().any(|one| one.ends_with(value)), "{told:?}");
     }
 }
+
+/// Beyond the simulation distance nothing would burn a fire down: none is lit there.
+#[test]
+fn a_zombie_which_does_not_tick_does_not_catch_fire() {
+    let mut game = crate::game::tests::game_with(|rules| {
+        (rules.view_distance, rules.simulation_distance) = (10, 3);
+    });
+    let player = join(&mut game, 1);
+    for _ in 0..40 {
+        advance(&mut game);
+    }
+    run(&mut game, "time set noon");
+    let [x, y, z] = game.players[&player].player.position;
+    let [near, far] = [10.0, 100.0].map(|east| {
+        let line = format!(
+            "summon zombie {} {y} {z} {{PersistenceRequired:1b}}",
+            x + east
+        );
+        run(&mut game, &line);
+        game.mobs().iter().last().unwrap().id
+    });
+    for _ in 0..600 {
+        game.mob_habits();
+    }
+    assert!(mob(&game, near).fire > 0);
+    assert_eq!(mob(&game, far).fire, 0);
+}

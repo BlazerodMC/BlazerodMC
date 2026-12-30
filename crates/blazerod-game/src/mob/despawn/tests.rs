@@ -1,4 +1,5 @@
 use blazerod_data::Item;
+use blazerod_nbt::Tag;
 
 use blazerod_worldgen::random::RandomSource;
 
@@ -112,7 +113,7 @@ fn a_zombie_leaves_far_from_the_players_and_in_peaceful() {
     named.data.insert("CustomName", Tag::String("Bob".into()));
     assert!(named.check_despawn(&[player(far + 1.0)]));
     let mut kept = at(&ZOMBIE);
-    kept.data.insert("PersistenceRequired", Tag::Byte(1));
+    kept.persistent = true;
     assert!(!kept.check_despawn(&[player(far + 1.0)]));
     kept.peaceful = true;
     assert!(kept.check_despawn(&[player(1.0)]));

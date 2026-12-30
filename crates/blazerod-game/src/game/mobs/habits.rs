@@ -7,6 +7,7 @@ use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
+use super::super::entities;
 use super::super::movement::View;
 use super::super::weather::sees_sky;
 use crate::mob::{Category, Mob};
@@ -62,6 +63,11 @@ impl Game {
             .mobs()
             .iter()
             .filter(|mob| mob.species.category == Category::Monster && !mob.dead())
+            // One which does not tick would stay on fire for ever.
+            .filter(|mob| {
+                let chunk = [0, 2].map(|a| (mob.position[a].floor() as i32) >> 4);
+                entities::ticks(&self.chunks, &self.tickets, chunk)
+            })
             .map(|mob| mob.id)
             .collect();
         let time = self.day_time().rem_euclid(24_000);
