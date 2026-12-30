@@ -389,7 +389,9 @@ fn blocks(chunk: &Chunk) -> Vec<Block> {
 fn decorated_on_disk(dir: &Path) -> HashMap<ChunkPos, Chunk> {
     let mut regions = RegionStorage::read_only(region_folder(dir));
     let dimension = overworld();
-    let features = Tag::String("minecraft:features".into());
+    // Those near a player then take their light, and the status which says it.
+    let decorated =
+        ["minecraft:features", "minecraft:light"].map(|status| Tag::String(status.into()));
     let mut chunks = HashMap::new();
     for (x, z) in (-16..16).flat_map(|x| (-16..16).map(move |z| (x, z))) {
         let pos = ChunkPos { x, z };
@@ -400,7 +402,10 @@ fn decorated_on_disk(dir: &Path) -> HashMap<ChunkPos, Chunk> {
         let Ok((root, _)) = read_named(&nbt, u64::MAX) else {
             continue;
         };
-        if root.get("status") == Some(&features) {
+        if root
+            .get("status")
+            .is_some_and(|status| decorated.contains(status))
+        {
             let saved = saved_chunk::read(&root, pos, &dimension).unwrap();
             chunks.insert(pos, saved.chunk().clone());
         }
