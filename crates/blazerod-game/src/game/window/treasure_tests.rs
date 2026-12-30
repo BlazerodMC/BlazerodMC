@@ -8,12 +8,14 @@ use blazerod_world::save::GameType;
 
 use super::container_tests::{AT, EAST, double, open, player, set, survival};
 use super::tests::window;
+use crate::collision::BlockView;
 use crate::container;
 use crate::game::breaking::tests::{AT as DUG, dig, mine};
 use crate::game::{Game, LocateJob, Wanted};
-use crate::inventory::Slot;
+use crate::inventory::{Slot, Stack};
 use crate::loot::Chart;
 use crate::map::PIXELS;
+use crate::world_change::UPDATE_ALL;
 
 const TABLE: &str = "minecraft:chests/shipwreck_map";
 /// Where the search of the tests ends.
@@ -391,4 +393,140 @@ fn a_clicked_chest_is_searched_before_those_which_wait() {
     // The one being made is awaited and not asked again.
     assert!(game.hunt(lined[40]));
     assert_eq!(asked(&mut game).len(), 0);
+}
+
+/// A block `dy` above and `dx` east of the chest.
+fn by(dx: i32, dy: i32) -> [i32; 3] {
+    [AT[0] + dx, AT[1] + dy, AT[2]]
+}
+
+fn set(game: &mut Game, at: [i32; 3], block: Block, properties: &[(&str, &str)]) {
+    let mut state = block.default_state();
+    for (name, value) in properties {
+        state = state.with_property(name, value).expect("property");
+    }
+    game.chunks.change_block(at, state, UPDATE_ALL);
+}
+
+fn put_stone(game: &mut Game, at: [i32; 3]) {
+    let mut slots = game.chunks.container(at).unwrap().to_vec();
+    slots[0] = Slot::Stack(Stack::plain(Item::STONE, 2));
+    game.chunks.set_container(at, &slots);
+}
+
+#[test]
+fn a_hopper_waits_for_the_map_of_the_chest_above() {
+    let (mut game, _) = chest();
+    set(&mut game, by(0, -1), Block::HOPPER, &[]);
+    // In its bowl, under the chest: taken only if there were no container.
+    let [x, y, z] = by(0, -1).map(f64::from);
+    let item = game.new_item([x + 0.5, y + 0.75, z + 0.5], Stack::plain(Item::DIRT, 1));
+    game.add_item(item);
+    for _ in 0..12 {
+        game.tick();
+    }
+    assert!(entry_keeps_table(&game, AT));
+    assert_eq!(items(&mut game, by(0, -1)), []);
+    let jobs = asked(&mut game);
+    assert_eq!(jobs.len(), 1);
+    found(&mut game, jobs[0].request);
+    game.tick();
+    assert!(!entry_keeps_table(&game, AT));
+    assert!(!items(&mut game, by(0, -1)).is_empty());
+    let kept = map_in(&mut game, AT).is_some() || map_in(&mut game, by(0, -1)).is_some();
+    assert!(kept, "the map is lost");
+}
+
+#[test]
+fn a_hopper_keeps_what_it_would_push_into_a_chest_which_waits() {
+    let (mut game, _) = chest();
+    set(&mut game, by(-1, 0), Block::HOPPER, &[("facing", "east")]);
+    put_stone(&mut game, by(-1, 0));
+    for _ in 0..12 {
+        game.tick();
+    }
+    assert!(entry_keeps_table(&game, AT));
+    assert_eq!(items(&mut game, by(-1, 0)), [(Item::STONE, 2)]);
+}
+
+#[test]
+fn a_dropper_keeps_its_item_while_the_chest_it_faces_waits() {
+    let (mut game, _) = chest();
+    set(&mut game, by(-1, 0), Block::DROPPER, &[("facing", "east")]);
+    put_stone(&mut game, by(-1, 0));
+    game.tick_dropper(by(-1, 0));
+    assert!(entry_keeps_table(&game, AT));
+    assert_eq!(items(&mut game, by(-1, 0)), [(Item::STONE, 2)]);
+    assert_eq!(game.items().iter().count(), 0);
+    let jobs = asked(&mut game);
+    found(&mut game, jobs[0].request);
+    game.tick_dropper(by(-1, 0));
+    assert_eq!(items(&mut game, by(-1, 0)), [(Item::STONE, 1)]);
+    assert!(map_in(&mut game, AT).is_some());
+}
+
+#[test]
+fn a_dropper_waits_for_the_other_half_of_a_double_chest() {
+    let (mut game, _) = survival(Block::STONE, &[]);
+    let other = [AT[0], AT[1], AT[2] + 1];
+    set(
+        &mut game,
+        AT,
+        Block::CHEST,
+        &[("facing", "west"), ("type", "right")],
+    );
+    set(
+        &mut game,
+        other,
+        Block::CHEST,
+        &[("facing", "west"), ("type", "left")],
+    );
+    give_table(&mut game, other);
+    set(&mut game, by(-1, 0), Block::DROPPER, &[("facing", "east")]);
+    put_stone(&mut game, by(-1, 0));
+    game.tick_dropper(by(-1, 0));
+    assert_eq!(items(&mut game, by(-1, 0)), [(Item::STONE, 2)]);
+    assert_eq!(items(&mut game, AT), []);
+    assert_eq!(game.items().iter().count(), 0);
+}
+
+#[test]
+fn a_dropper_whose_own_map_is_awaited_does_nothing() {
+    let (mut game, _) = survival(Block::STONE, &[]);
+    set(&mut game, AT, Block::DROPPER, &[("facing", "east")]);
+    let mut entity = container::entity(container::kind(Block::DROPPER).unwrap(), AT);
+    entity.insert("LootTable", Tag::String(TABLE.into()));
+    game.chunks.keep_block_entity(AT, entity);
+    game.tick_dropper(AT);
+    assert!(entry_keeps_table(&game, AT));
+    assert_eq!(asked(&mut game).len(), 1);
+}
+
+#[test]
+fn a_comparator_draws_the_loot_it_reads_once_the_map_is_found() {
+    let (mut game, _) = chest();
+    set(&mut game, by(-1, -1), Block::STONE, &[]);
+    set(
+        &mut game,
+        by(-1, 0),
+        Block::COMPARATOR,
+        &[("facing", "east")],
+    );
+    // As a change of the chest does.
+    game.chunks.output_changed(AT, Block::CHEST);
+    for _ in 0..6 {
+        game.tick();
+    }
+    assert!(entry_keeps_table(&game, AT));
+    let jobs = asked(&mut game);
+    assert_eq!(jobs.len(), 1);
+    found(&mut game, jobs[0].request);
+    for _ in 0..6 {
+        game.tick();
+    }
+    assert!(!entry_keeps_table(&game, AT));
+    assert!(map_in(&mut game, AT).is_some());
+    let [x, y, z] = by(-1, 0);
+    let state = game.chunks.block_state(x, y, z).unwrap();
+    assert_eq!(state.get(blazerod_data::properties::POWERED), Some(true));
 }
