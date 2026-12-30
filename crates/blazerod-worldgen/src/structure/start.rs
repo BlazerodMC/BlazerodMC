@@ -152,10 +152,8 @@ impl Terrain {
                 let top = min_y.saturating_add_unsigned(height) - 1;
                 let valid = |[x, y, z]: [i32; 3]| {
                     let column = self.biome_column(source, [x >> 2, z >> 2]);
-                    let last = column.len().saturating_sub(1) as i32;
-                    let at = (y >> 2).saturating_sub(min_y >> 2).clamp(0, last);
-                    let biome = column.get(at as usize);
-                    biome.is_some_and(|biome| structure.biomes.binary_search(biome).is_ok())
+                    let biome = biome_at(&column, y, min_y);
+                    biome.is_some_and(|biome| structure.biomes.binary_search(&biome).is_ok())
                 };
                 layout::assemble(
                     pools,
@@ -276,5 +274,31 @@ impl Terrain {
         } else {
             Piece::swamp_hut(chunk, &mut random)
         }])
+    }
+}
+
+/// The biome of a column, from the bottom of a world at `min_y`, at the height `y`; the
+/// nearest one for a height out of it.
+fn biome_at(column: &[u16], y: i32, min_y: i32) -> Option<u16> {
+    let top = column.len().saturating_sub(1) as i32;
+    let at = (y >> 2).saturating_sub(min_y >> 2).clamp(0, top);
+    column.get(at as usize).copied()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::biome_at;
+
+    #[test]
+    fn the_biome_is_that_of_the_quart_of_the_height() {
+        let column: Vec<u16> = (100..196).collect();
+        let at = |y| biome_at(&column, y, -64);
+        assert_eq!(
+            [at(-64), at(-61), at(-60)],
+            [Some(100), Some(100), Some(101)]
+        );
+        assert_eq!([at(70), at(319)], [Some(133), Some(195)]);
+        assert_eq!([at(-100), at(1000)], [Some(100), Some(195)]);
+        assert_eq!(biome_at(&[], 0, -64), None);
     }
 }
