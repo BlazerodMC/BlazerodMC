@@ -185,7 +185,11 @@ fn a_hanging_sign_beside_a_block_goes_across_the_clicked_face() {
     );
 
     // Only across the clicked face: a wall at the other end of it holds nothing.
-    let east = World::with(&[([1, 64, 0], block("minecraft:stone"))]);
+    // The torch is clicked: it holds nothing and is not replaced.
+    let east = World::with(&[
+        ([0, 64, 1], block("minecraft:torch")),
+        ([1, 64, 0], block("minecraft:stone")),
+    ]);
     assert_eq!(
         put(&east, name, Direction::North, 0.0, false),
         Err(Refusal::Denied)

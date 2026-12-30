@@ -16,7 +16,7 @@ use crate::entity_data::SHIFT;
 use crate::game::movement::tests::{FLOOR, arrive, world, world_of};
 use crate::game::{Game, Input, Out};
 use crate::inventory::{OFFHAND, Slot, Stack};
-use crate::sign::{self, LINES, Sign};
+use crate::sign::{self, LINES, Sign, SignText};
 use crate::world_change::UPDATE_ALL;
 
 const Y: i32 = FLOOR as i32;
@@ -655,6 +655,18 @@ fn a_click_of_any_kind_is_one_and_hides_the_editor() {
 }
 
 #[test]
+fn a_run_command_without_its_command_is_no_click() {
+    let mut click = Compound::new();
+    click.insert("action", Tag::String("run_command".into()));
+    let mut line = Compound::new();
+    line.insert("text", Tag::String("go".into()));
+    line.insert("click_event", Tag::Compound(click));
+    let mut side = SignText::default();
+    side.messages[0] = Tag::Compound(line);
+    assert_eq!(side.clicks(), (false, Vec::new()));
+}
+
+#[test]
 fn a_text_which_is_not_plain_is_not_edited() {
     let (mut game, id) = signed(GameType::Survival);
     let mut line = Compound::new();
@@ -803,7 +815,8 @@ fn every_command_of_a_sign_is_at_the_sign() {
     let middle = [x, y, z].map(|c| f64::from(c) + 0.5);
     let bytes: Vec<u8> = middle.iter().flat_map(|c| c.to_be_bytes()).collect();
     let run = |game: &mut Game, command: &str| {
-        clickable(game, "run_command", command, true, true);
+        // Not waxed: a waxed one makes a sound of its own at the sign.
+        clickable(game, "run_command", command, true, false);
         game.take_out(id);
         click(game, id, false);
         game.take_out(id)
