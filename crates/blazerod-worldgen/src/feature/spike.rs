@@ -149,6 +149,7 @@ mod tests {
     use blazerod_world::{ChunkPos, chunk::Chunk, section::Section};
 
     use super::*;
+    use crate::feature::STEPS;
     use crate::{random::LegacyRandom, region::ProtoChunk};
 
     /// The way down ends two blocks above the bottom of the world: ground below that is
@@ -186,7 +187,10 @@ mod tests {
         });
         assert_eq!((y, steps), (2, 64 - 2));
         region.set_block([8, 2, 8], stone, 2);
+        STEPS.set(0);
         assert!(spike.place(&mut region, &mut random, [8, i32::MAX, 8]));
+        // From the block over the highest, 64, to the ground.
+        assert_eq!(STEPS.get(), 64 - 2);
     }
 
     /// The predicates are asked at every block of the layers and of the nine columns.

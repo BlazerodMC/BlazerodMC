@@ -527,6 +527,10 @@ fn offset_by(pos: [i32; 3], offset: [i32; 3]) -> [i32; 3] {
     [0, 1, 2].map(|a| pos[a].wrapping_add(offset[a]))
 }
 
+// How far [`walk_down`] has gone on this thread.
+#[cfg(test)]
+thread_local!(static STEPS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) });
+
 /// Goes down from `y` while `goes_on`, no further than `lowest`, and returns where it
 /// stops. Data may put `y` anywhere, and nothing is there far above the world: the way
 /// starts `above` blocks over it at most.
@@ -539,6 +543,8 @@ fn walk_down(
 ) -> i32 {
     let mut y = y.min(level.max_y().saturating_add(above));
     while y > lowest && goes_on(y) {
+        #[cfg(test)]
+        STEPS.set(STEPS.get() + 1);
         y -= 1;
     }
     y

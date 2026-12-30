@@ -92,6 +92,35 @@ mod tests {
     use super::*;
     use crate::{random::LegacyRandom, region::ProtoChunk};
 
+    /// Ground both in the world and far over it, asked from higher still: the way down
+    /// starts near the world, and so finds the one in the world.
+    #[test]
+    fn the_way_down_starts_near_the_world() {
+        let air = Block::AIR.default_state().id();
+        let mut chunks = std::array::from_fn(|i| {
+            let pos = ChunkPos {
+                x: i as i32 % 3 - 1,
+                z: i as i32 / 3 - 1,
+            };
+            let sections = (0..4).map(|_| Arc::new(Section::new(air, 1)));
+            ProtoChunk::new(Chunk::new(pos, 0, sections.collect()))
+        });
+        let mut region = Region::new(&mut chunks);
+        // A state which asks for an update of what is over it, as the writes allow.
+        let magma = Block::MAGMA_BLOCK.default_state();
+        let heights = [[0, 40], [1000, 2000]].map(Predicate::HeightRange);
+        let blob = Blob {
+            state: magma,
+            on: Predicate::AnyOf(heights.into()),
+        };
+        let mut random = LegacyRandom::new(1);
+        assert!(blob.place(&mut region, &mut random, [0, 5000, 0]));
+        // From 64 over the highest block, down to the first height over ground.
+        assert_eq!(region.block([0, 41, 0]), magma);
+        drop(region);
+        assert!(!chunks[4].post_processing.is_empty());
+    }
+
     /// A boulder whose ground is found out of the world is nowhere, and still one built:
     /// the way down, which starts far lower, does not lose it.
     #[test]
@@ -113,6 +142,9 @@ mod tests {
         let mut random = LegacyRandom::new(1);
         assert!(blob.place(&mut region, &mut random, [0, 1500, 0]));
         assert!(!blob.place(&mut region, &mut random, [0, 900, 0]));
+        // The one difference: vanilla walks down to 2001, and says it has built there,
+        // out of the world.
+        assert!(!blob.place(&mut region, &mut random, [0, 2500, 0]));
     }
 
     /// The predicate is asked at every block of the way down.
