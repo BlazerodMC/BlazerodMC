@@ -1193,3 +1193,37 @@ fn maps_and_their_ids_survive_a_stop_of_the_server() {
     assert!(saved(1).is_some() && saved(2).is_none());
     std::fs::remove_dir_all(path).unwrap();
 }
+
+/// The chest of a map whose chunk arrives is searched for by the same thread, and its
+/// answer told to the game: a flat world has no structure, so the answer is of nothing.
+#[test]
+fn a_chest_of_a_map_has_its_search_made_when_its_chunk_arrives() {
+    let (path, world, mut players, _requests) = flat("locate-chart", "");
+    let chunk = blazerod_world::ChunkPos { x: 0, z: 0 };
+    hold(&mut players, chunk);
+    let at = [5, 100, 5];
+    players
+        .game
+        .set_loot_chest(at, "minecraft:chests/shipwreck_map");
+    // Nothing is asked until the chunk arrives or the chest is clicked.
+    assert!(!players.game.is_hunt(1));
+    players.close();
+    drop(world);
+
+    let (_world, mut players, _requests) = reopen(&path, "");
+    hold(&mut players, chunk);
+    assert!(players.game.is_hunt(1));
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    while players.game.is_hunt(1) {
+        assert!(std::time::Instant::now() < deadline, "no answer");
+        assert!(
+            players
+                .located()
+                .iter()
+                .all(|output| output.lines.is_empty())
+        );
+        sleep(Duration::from_millis(1));
+    }
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}

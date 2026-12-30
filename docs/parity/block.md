@@ -58,7 +58,7 @@
 | BLK-0054 | Block `CommandBlock`: command_block, repeating_command_block, chain_command_block | world/level/block/CommandBlock.java | #57 | todo | | |
 | BLK-0055 | Block `ComparatorBlock`: comparator | world/level/block/ComparatorBlock.java | #57 | done | #841 | block::redstone::tests::circuits_as_in_vanilla |
 | BLK-0056 | Block `ComposterBlock`: composter | world/level/block/ComposterBlock.java | #57 | todo | | |
-| BLK-0057 | Block `ConcretePowderBlock`: white_concrete_powder, orange_concrete_powder, magenta_concrete_powder, light_blue_concrete_powder, yellow_concrete_powder, lime_concrete_powder (+10) | world/level/block/ConcretePowderBlock.java | #57 | todo | | |
+| BLK-0057 | Block `ConcretePowderBlock`: white_concrete_powder, orange_concrete_powder, magenta_concrete_powder, light_blue_concrete_powder, yellow_concrete_powder, lime_concrete_powder (+10) | world/level/block/ConcretePowderBlock.java | #57 | wip | #931 | |
 | BLK-0058 | Block `ConduitBlock`: conduit | world/level/block/ConduitBlock.java | #57 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0059 | Block `CopperBulbBlock`: waxed_copper_bulb, waxed_exposed_copper_bulb, waxed_weathered_copper_bulb, waxed_oxidized_copper_bulb | world/level/block/CopperBulbBlock.java | #57 | todo | | |
 | BLK-0060 | Block `CopperChestBlock`: waxed_copper_chest, waxed_exposed_copper_chest, waxed_weathered_copper_chest, waxed_oxidized_copper_chest | world/level/block/CopperChestBlock.java | #57 | todo | | |
@@ -420,7 +420,7 @@
 | BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | todo | | |
 | BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | done | #829 | `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
 | BLK-0418 | Gravity blocks: falling entity after 2 ticks | world/level/block/FallingBlock.java tick | #114 | todo | | |
-| BLK-0419 | Concrete powder hardened on contact with water | world/level/block/ConcretePowderBlock.java updateShape | #113 | todo | | |
+| BLK-0419 | Concrete powder hardened on contact with water | world/level/block/ConcretePowderBlock.java updateShape | #113 | wip | #931 | |
 | BLK-0420 | Scaffolding: support distance 7 and falling | world/level/block/ScaffoldingBlock.java tick | #115 | todo | | |
 | BLK-0421 | Leaves: distance to logs and decay | world/level/block/LeavesBlock.java randomTick | #114 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
 | BLK-0422 | Crops: growth depending on light | world/level/block/CropBlock.java randomTick | #113 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |

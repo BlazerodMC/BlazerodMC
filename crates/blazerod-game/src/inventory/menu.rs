@@ -301,6 +301,7 @@ impl Inventory {
             }
             (Input::Pickup, Some(menu)) => {
                 if let Some(slot) = self.slot_at(menu) {
+                    self.touched(slot);
                     self.pickup(slot, button == 0, who);
                 }
             }

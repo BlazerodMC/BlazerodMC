@@ -3,7 +3,7 @@ use blazerod_data::synced::ENCHANTMENT;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::clientbound::GameEventKind;
-use blazerod_protocol::play::entity::EntityValue;
+use blazerod_protocol::play::entity::{EntityValue, SetEntityData};
 use blazerod_protocol::play::serverbound::PlayerActionKind as Kind;
 
 use super::*;
@@ -1479,9 +1479,15 @@ fn whoever_sees_a_new_enchanted_trident_is_told_twice_that_it_glints() {
         .into_iter()
         .filter(|packet| {
             matches!(packet, Clientbound::SetEntityData(data)
-            if data.values.contains(&(12, EntityValue::Boolean(true)))
-                && data.values.contains(&(11, EntityValue::Byte(3))))
+            if data.values.contains(&(12, EntityValue::Boolean(true))))
         })
         .collect();
     assert_eq!(told.len(), 2);
+    // The level of Loyalty is not: the client would act on it.
+    let loyalty = |data: &SetEntityData| data.values.iter().any(|one| one.0 == 11);
+    assert!(
+        !told
+            .iter()
+            .any(|packet| matches!(packet, Clientbound::SetEntityData(data) if loyalty(data)))
+    );
 }

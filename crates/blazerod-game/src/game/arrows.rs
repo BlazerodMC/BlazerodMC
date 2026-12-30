@@ -41,8 +41,8 @@ const DATA_COLOR: u8 = 11;
 /// The ticks after which a tipped arrow in the ground is a plain one, and the entity event then.
 const WASHED_OUT: i32 = 600;
 const POTION_PUFF: i8 = 0;
-/// `ThrownTrident.ID_LOYALTY` and `ID_FOIL`: its level of Loyalty, and whether it glints.
-const DATA_LOYALTY: u8 = 11;
+/// `ThrownTrident.ID_FOIL`: it glints. `ID_LOYALTY` stays untold while nothing returns here: the
+/// client would fly the trident back by itself.
 const DATA_FOIL: u8 = 12;
 /// `SoundSource.NEUTRAL`.
 const NEUTRAL_SOURCE: i32 = 6;
@@ -60,14 +60,11 @@ pub(super) fn data(arrow: &Arrow) -> Vec<(u8, EntityValue<'static>)> {
     let color = Some(color(arrow)).filter(|&color| color != NO_COLOR);
     let color = color.map(|color| (DATA_COLOR, EntityValue::Int(color)));
     let foil = trident::glints(arrow).then_some((DATA_FOIL, EntityValue::Boolean(true)));
-    let loyalty = Some(arrow.loyalty()).filter(|&level| level > 0);
-    let loyalty = loyalty.map(|level| (DATA_LOYALTY, EntityValue::Byte(level)));
     flags
         .into_iter()
         .chain(stuck)
         .chain(color)
         .chain(foil)
-        .chain(loyalty)
         .collect()
 }
 
