@@ -85,8 +85,9 @@ impl Game {
             mob.ambient_time = -habits::AMBIENT_INTERVAL;
         }
         mob.remember_hit(tagged(kind, "minecraft:panic_causes"));
-        if by.is_some() {
+        if let Some((by, ..)) = by {
             mob.hurt_by_player();
+            mob.hurt_by(by);
         }
         let (at, dead, baby) = (mob.position, mob.dead(), mob.baby());
         let (volume, voice) = (mob.species.volume, mob.species.voice(mob.sound, baby));

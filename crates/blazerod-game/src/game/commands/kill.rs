@@ -4,6 +4,7 @@
 use blazerod_text::{Entity, HoverEvent, Text};
 use blazerod_world::save::hyphenated;
 
+use super::admin::count;
 use super::{ConsoleOutput, Source};
 use crate::command::Selector;
 use crate::entities::Entity as Stored;
@@ -27,7 +28,7 @@ pub(super) fn item_name(item: &ItemEntity) -> Text {
 }
 
 /// `Entity.getName` of a creature: its custom name, or that of its type.
-pub(super) fn mob_name(mob: &Mob) -> Text {
+pub(crate) fn mob_name(mob: &Mob) -> Text {
     let custom = mob.tag("CustomName").and_then(|tag| Text::from_nbt(tag).0);
     custom.unwrap_or_else(|| Text::translatable(mob.species.name))
 }
@@ -115,9 +116,6 @@ impl Game {
                 Text::translatable("commands.kill.success.multiple").arg(count)
             }
         };
-        self.reply(source, &message, output);
-        if source.informs_admins {
-            self.inform_ops(source, message, output);
-        }
+        self.succeed(source, message, true, count(victims.len()), output);
     }
 }

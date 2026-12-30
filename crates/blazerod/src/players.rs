@@ -381,6 +381,7 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
 /// What the settings say of commands and chat.
 fn command_rules(config: &Config, operators: HashMap<u128, u8>) -> CommandRules {
     CommandRules {
+        forced_game_mode: config.force_gamemode,
         operators,
         spam_threshold_seconds: config.command_spam_threshold_seconds,
         chat_spam_threshold_seconds: config.chat_spam_threshold_seconds,
@@ -1088,10 +1089,6 @@ impl Players {
                 .arrival_mode
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner) = mode;
-            // `enforceGameTypeForPlayers`.
-            if self.force_gamemode {
-                self.game.force_game_mode(mode);
-            }
         }
         // Who arrives from now on begins where `setworldspawn` said.
         if let Some(spawn) = self.game.take_world_spawn() {

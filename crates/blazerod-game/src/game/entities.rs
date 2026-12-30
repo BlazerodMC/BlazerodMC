@@ -516,6 +516,7 @@ impl Game {
         }
         let gone = pass.gone;
         self.harm_mobs();
+        self.mob_attacks();
         self.show_growth();
         self.bear_young();
         self.tell_the_dead(&gone);

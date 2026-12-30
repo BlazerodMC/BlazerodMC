@@ -287,10 +287,13 @@ impl Game {
                 .arg(given.display_name())
                 .arg(i32::try_from(players).unwrap_or(i32::MAX)),
         };
-        self.reply(source, &message, output);
-        if source.informs_admins {
-            self.inform_ops(source, message, output);
-        }
+        self.succeed(
+            source,
+            message,
+            true,
+            super::admin::count(players.len()),
+            output,
+        );
     }
 
     fn give_stack(&mut self, id: i32, given: &Given, size: i32) {
