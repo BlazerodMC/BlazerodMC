@@ -5,7 +5,8 @@ use blazerod_data::MobEffect;
 use blazerod_protocol::commands::{Bounds, EntityFlags};
 use blazerod_text::Text;
 
-use super::kill::item_display_name;
+use super::kill::display_name;
+use super::kill::{item_display_name, mob_name};
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, NodeId, Selector, Tree, Value};
 use crate::effect::{INFINITE, Instance};
@@ -155,17 +156,23 @@ impl Game {
         }
         let mut done = Done::default();
         for id in victims {
-            let (name, player) = match self.players.get(&id) {
-                Some(playing) => (decorated_name(playing), true),
-                None => match self.items().get(id) {
-                    Some(item) => (item_display_name(item), false),
-                    None => continue,
-                },
+            // Whether it is a player or a creature: the others have no effects.
+            let (name, player, creature) = if let Some(playing) = self.players.get(&id) {
+                (decorated_name(playing), true, false)
+            } else if let Some(item) = self.items().get(id) {
+                (item_display_name(item), false, false)
+            } else if let Some(mob) = self.mobs().get(id) {
+                let kind = mob.species.kind.name();
+                let name = display_name(kind, mob.uuid, mob_name(mob));
+                (name, false, true)
+            } else {
+                continue;
             };
-            let changed = player
+            let changed = (player || creature)
                 && match (kind, effect) {
-                    (Effect::Clear, None) => self.clear_effects(id),
-                    (Effect::Clear, Some(effect)) => self.remove_effect(id, effect),
+                    (Effect::Clear, None) if player => self.clear_effects(id),
+                    (Effect::Clear, Some(effect)) if player => self.remove_effect(id, effect),
+                    (Effect::Clear, effect) => self.remove_mob_effect(id, effect),
                     (Effect::Give | Effect::GiveInfinite, Some(effect)) => {
                         let seconds = match kind {
                             Effect::GiveInfinite => Some(INFINITE),
@@ -177,7 +184,10 @@ impl Game {
                             show_icon: !hidden,
                             ..Instance::new(duration(effect, seconds), amplifier)
                         };
-                        self.add_effect(id, effect, instance)
+                        match player {
+                            true => self.add_effect(id, effect, instance),
+                            false => self.add_mob_effect(id, effect, instance),
+                        }
                     }
                     (_, None) => false,
                 };

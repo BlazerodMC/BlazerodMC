@@ -1,0 +1,131 @@
+use blazerod_nbt::{Compound, Tag};
+
+use super::*;
+use crate::collision::{BlockView, Collider};
+use crate::mob::COW;
+
+struct Air;
+
+impl BlockView for Air {
+    fn block_state(&self, _: i32, _: i32, _: i32) -> Option<blazerod_data::BlockState> {
+        None
+    }
+}
+
+fn cow() -> Mob {
+    let mut mob = Mob::new(&COW, 1, 2, [0.5, 0.0, 0.5]);
+    (mob.no_ai, mob.no_gravity) = (true, true);
+    mob
+}
+
+/// The ticks, counted from 1, at which each harm of `ticks` ticks was noted.
+fn harmed(mob: &mut Mob, ticks: u32) -> Vec<(u32, Harm)> {
+    let mut collider = Collider::default();
+    let mut noted = Vec::new();
+    for tick in 1..=ticks {
+        mob.tick(&Air, &mut collider, &[], -64);
+        noted.extend(mob.harms.drain(..).map(|harm| (tick, harm)));
+    }
+    noted
+}
+
+#[test]
+fn poison_and_wither_note_their_hits_by_time_and_strength() {
+    let mut mob = cow();
+    assert!(mob.add_effect(MobEffect::POISON, Instance::new(60, 0)));
+    assert_eq!(
+        harmed(&mut mob, 80),
+        [(11, Harm::Magic(1.0)), (36, Harm::Magic(1.0))]
+    );
+    assert!(mob.effects.is_empty());
+
+    mob.add_effect(MobEffect::WITHER, Instance::new(80, 1));
+    let hits: Vec<_> = [1, 21, 41, 61].map(|tick| (tick, Harm::Wither)).to_vec();
+    assert_eq!(harmed(&mut mob, 80), hits);
+
+    // Poison does not kill.
+    mob.health = 1.0;
+    mob.add_effect(MobEffect::POISON, Instance::new(60, 0));
+    assert!(harmed(&mut mob, 60).is_empty());
+}
+
+#[test]
+fn regeneration_heals_and_an_endless_one_goes_by_the_age() {
+    let mut mob = cow();
+    mob.health = 4.0;
+    mob.add_effect(MobEffect::REGENERATION, Instance::new(120, 0));
+    harmed(&mut mob, 120);
+    assert_eq!(mob.health, 6.0);
+    mob.add_effect(MobEffect::REGENERATION, Instance::new(INFINITE, 0));
+    harmed(&mut mob, 100);
+    assert_eq!(mob.health, 8.0);
+}
+
+#[test]
+fn speed_and_slowness_change_how_fast_it_walks_until_they_end() {
+    let mut mob = cow();
+    let base = COW.speed;
+    mob.add_effect(MobEffect::SPEED, Instance::new(5, 1));
+    let fast = base * (1.0 + f64::from(0.2_f32) * 2.0);
+    assert_eq!(mob.speed, fast);
+    assert_eq!(mob.harms, [Harm::Attributes]);
+    mob.add_effect(MobEffect::SLOWNESS, Instance::new(50, 0));
+    let both = fast * (1.0 - f64::from(0.15_f32));
+    assert!((mob.speed - both).abs() < 1.0e-12, "{}", mob.speed);
+    assert_eq!(harmed(&mut mob, 5).last(), Some(&(5, Harm::Attributes)));
+    assert!((mob.speed - base * (1.0 - f64::from(0.15_f32))).abs() < 1.0e-12);
+    assert!(mob.remove_effect(MobEffect::SLOWNESS));
+    assert!(!mob.remove_effect(MobEffect::SLOWNESS));
+    assert_eq!(mob.speed, base);
+}
+
+#[test]
+fn health_boost_raises_the_ten_of_a_cow_and_takes_it_back() {
+    let mut mob = cow();
+    mob.add_effect(MobEffect::HEALTH_BOOST, Instance::new(100, 0));
+    assert_eq!(mob.max_health(), 14.0);
+    mob.health = 14.0;
+    mob.remove_effect(MobEffect::HEALTH_BOOST);
+    assert_eq!((mob.max_health(), mob.health), (10.0, 10.0));
+}
+
+#[test]
+fn what_is_spared_goes_by_the_tags() {
+    assert!(immune(EntityType::ZOMBIE, MobEffect::POISON));
+    assert!(immune(EntityType::ZOMBIE, MobEffect::REGENERATION));
+    assert!(!immune(EntityType::ZOMBIE, MobEffect::SPEED));
+    assert!(!immune(EntityType::COW, MobEffect::POISON));
+}
+
+#[test]
+fn effects_are_saved_read_back_and_forgotten_once_gone() {
+    let mut mob = cow();
+    assert!(mob.save().get("active_effects").is_none());
+    mob.add_effect(MobEffect::SPEED, Instance::new(100, 0));
+    let data = mob.save();
+    let mut back = Mob::load(3, &data, 0).unwrap();
+    assert_eq!(back.effects, mob.effects);
+    assert_eq!(back.speed, mob.speed);
+    assert!(back.speed > COW.speed);
+    back.remove_effect(MobEffect::SPEED);
+    assert!(back.save().get("active_effects").is_none());
+
+    // An unknown one and what is no effect are left out.
+    let mut data = cow().save();
+    let entry = |id: &str| {
+        let mut tag = Compound::new();
+        tag.insert("id", Tag::String(id.into()));
+        tag.insert("duration", Tag::Int(i32::MAX));
+        tag.insert("amplifier", Tag::Byte(-1));
+        Tag::Compound(tag)
+    };
+    let list = vec![
+        entry("minecraft:nothing"),
+        entry("minecraft:speed"),
+        Tag::Int(3),
+    ];
+    data.insert("active_effects", Tag::List(list));
+    let mut hostile = Mob::load(3, &data, 0).unwrap();
+    assert_eq!(hostile.effects.iter().count(), 1);
+    harmed(&mut hostile, 2);
+}

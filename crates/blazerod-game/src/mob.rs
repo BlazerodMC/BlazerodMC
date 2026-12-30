@@ -10,6 +10,7 @@
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
 mod control;
+mod effects;
 pub(crate) mod goals;
 pub(crate) mod harm;
 pub(crate) mod nbt;
@@ -30,6 +31,7 @@ use goals::Goal;
 
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
+use crate::effect::Effects;
 use crate::experience_orb::Follower;
 use crate::game::mobs::biome_tagged;
 use crate::player::attribute as value_of;
@@ -182,6 +184,9 @@ pub struct Mob {
     /// `Air` and `Fire`.
     pub(crate) air: i32,
     pub(crate) fire: i32,
+    pub(crate) effects: Effects,
+    /// The movement speed which its attributes make.
+    speed: f64,
     /// What the world did to it in the last tick, for the game to apply.
     pub(crate) harms: Vec<harm::Harm>,
     /// The ticks for which the last hit of a player still counts for them.
@@ -329,6 +334,8 @@ impl Mob {
             needs_sync: false,
             air: harm::MAX_AIR,
             fire: 0,
+            effects: Effects::default(),
+            speed: species.speed,
             harms: Vec::new(),
             ai: goals::Ai::new(uuid as i64),
             control: control::Control::default(),
@@ -478,6 +485,9 @@ impl Mob {
         let [water, lava] = fluid_heights(world, &self.body);
         if !self.dead() {
             self.breathe(world, collider, (water, lava));
+        }
+        if !self.effects.is_empty() {
+            self.tick_effects();
         }
         if self.no_ai {
             // It moves no further by itself: not even gravity.

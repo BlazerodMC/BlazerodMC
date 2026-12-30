@@ -36,6 +36,7 @@ pub(crate) use attributes::{
     ATTRIBUTES, COUNT as ATTRIBUTE_COUNT, MOST_SENT, Synced, attribute, every_entry, index_of,
 };
 use attributes::{MAX_ABSORPTION, MAX_HEALTH, SAFE_FALL_DISTANCE};
+pub(crate) use attributes::{default_of, effect_modifiers};
 pub(crate) use equipped::{EQUIPMENT, FEET_SLOT, HEAD_SLOT};
 
 /// `getMaxAirSupply`.

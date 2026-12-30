@@ -262,37 +262,53 @@ fn set_modifier(list: &mut Vec<Tag>, name: &str, default: f64, id: &str, wanted:
     *entry = kept;
 }
 
-impl Player {
-    /// `addAttributeModifiers` and `removeAttributeModifiers` of `effect`, as it now stands, then
-    /// `onAttributeUpdated`. The modifiers are permanent: the file keeps them.
-    pub(crate) fn refresh_modifiers(&mut self, effect: MobEffect) {
-        let wanted = effect.data().modifiers;
-        if !wanted.is_empty() {
-            let amplifier = self.effects.get(effect).map(|i| i.amplifier);
-            let mut list = match self.file.get("attributes") {
-                Some(Tag::List(list)) => list.clone(),
-                _ => Vec::new(),
+/// `addAttributeModifiers` and `removeAttributeModifiers` of `effect` on the list `attributes` of
+/// a living entity: at `amplifier`, or none. `default` is the base of one which the list has not.
+pub(crate) fn effect_modifiers(
+    attributes: Option<&Tag>,
+    effect: MobEffect,
+    amplifier: Option<u8>,
+    default: impl Fn(&str) -> f64,
+) -> Tag {
+    let mut list = match attributes {
+        Some(Tag::List(list)) => list.clone(),
+        _ => Vec::new(),
+    };
+    for modifier in effect.data().modifiers {
+        let name = modifier.attribute.name();
+        let added = amplifier.map(|amplifier| {
+            let operation = match modifier.operation {
+                ModifierOperation::AddValue => 0,
+                ModifierOperation::AddMultipliedBase => 1,
+                ModifierOperation::AddMultipliedTotal => 2,
             };
-            for modifier in wanted {
-                let name = modifier.attribute.name();
-                let known = ATTRIBUTES.iter().find(|a| a.name == name);
-                let added = amplifier.map(|amplifier| {
-                    let operation = match modifier.operation {
-                        ModifierOperation::AddValue => 0,
-                        ModifierOperation::AddMultipliedBase => 1,
-                        ModifierOperation::AddMultipliedTotal => 2,
-                    };
-                    let mut tag = Compound::new();
-                    tag.insert("id", Tag::String(modifier.id.into()));
-                    let amount = modifier.amount * (f64::from(amplifier) + 1.0);
-                    tag.insert("amount", Tag::Double(amount));
-                    tag.insert("operation", Tag::String(OPERATIONS[operation].into()));
-                    Tag::Compound(tag)
-                });
-                let default = known.map_or(0.0, |a| a.range.0);
-                set_modifier(&mut list, name, default, modifier.id, added);
-            }
-            Arc::make_mut(&mut self.file).insert("attributes", Tag::List(list));
+            let mut tag = Compound::new();
+            tag.insert("id", Tag::String(modifier.id.into()));
+            let amount = modifier.amount * (f64::from(amplifier) + 1.0);
+            tag.insert("amount", Tag::Double(amount));
+            tag.insert("operation", Tag::String(OPERATIONS[operation].into()));
+            Tag::Compound(tag)
+        });
+        set_modifier(&mut list, name, default(name), modifier.id, added);
+    }
+    Tag::List(list)
+}
+
+/// The default value of the attribute `name` of a player.
+pub(crate) fn default_of(name: &str) -> f64 {
+    let known = ATTRIBUTES.iter().find(|a| a.name == name);
+    known.map_or(0.0, |a| a.range.0)
+}
+
+impl Player {
+    /// The modifiers of `effect` as it now stands, then `onAttributeUpdated`. The modifiers are
+    /// permanent: the file keeps them.
+    pub(crate) fn refresh_modifiers(&mut self, effect: MobEffect) {
+        if !effect.data().modifiers.is_empty() {
+            let amplifier = self.effects.get(effect).map(|i| i.amplifier);
+            let attributes = self.file.get("attributes");
+            let list = effect_modifiers(attributes, effect, amplifier, default_of);
+            Arc::make_mut(&mut self.file).insert("attributes", list);
             self.recompute_attributes();
         }
     }

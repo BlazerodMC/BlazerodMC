@@ -276,7 +276,7 @@ impl Mob {
 
     /// `MoveControl.tick`.
     pub(super) fn steer(&mut self, world: &impl BlockView, afloat: bool) {
-        let speed = (self.walk.modifier * self.species.speed) as f32;
+        let speed = (self.walk.modifier * self.speed) as f32;
         let wanted = self.walk.wanted.take();
         // A jump once started goes on until it lands, wherever the way says to go.
         if self.walk.jumping {
