@@ -34,10 +34,10 @@
 | PLR-0030 | `infested` effect | reports/registries.json (mob_effect) | #117 | todo | | |
 | PLR-0031 | `instant_damage` effect | reports/registries.json (mob_effect) | #117 | wip | #609 | `game::effects::tests::instant_damage_hurts_and_kills` (missing: not inverted on the undead) |
 | PLR-0032 | `instant_health` effect | reports/registries.json (mob_effect) | #117 | wip | #609 | `game::effects::tests::regeneration_and_instant_health_give_health_back` (missing: not inverted on the undead) |
-| PLR-0033 | `invisibility` effect | reports/registries.json (mob_effect) | #117 | wip | #607 | `game::effects::tests::others_see_particles_invisibility_and_glowing_but_no_effect` (missing: monsters see an invisible player as any other) |
+| PLR-0033 | `invisibility` effect | reports/registries.json (mob_effect) | #117 | done | #607, #963 | game::effects::tests::others_see_particles_invisibility_and_glowing_but_no_effect, mob::target::tests::visibility_shortens_the_range_down_to_two_blocks, game::mobs::attack::tests::sneaking_invisibility_armor_and_peaceful_are_told_to_the_creatures |
 | PLR-0034 | `jump_boost` effect | reports/registries.json (mob_effect) | #117 | done | #624 | `game::effects::tests::jump_boost_adds_a_tenth_a_level_to_a_jump`, `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
 | PLR-0035 | `levitation` effect | reports/registries.json (mob_effect) | #117 | done | #624 | `game::effects::tests::the_speed_check_follows_a_rise_by_levitation` |
-| PLR-0036 | `luck` effect | reports/registries.json (mob_effect) | #117 | wip | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` (missing: the loot rolls ignore the player's luck) |
+| PLR-0036 | `luck` effect | reports/registries.json (mob_effect) | #117 | wip | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` (missing: no test of a loot table rolled with the luck of a player) |
 | PLR-0037 | `mining_fatigue` effect | reports/registries.json (mob_effect) | #117 | done | #624 | `game::breaking::tests::haste_conduit_power_and_mining_fatigue_change_the_speed`, `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
 | PLR-0038 | `nausea` effect | reports/registries.json (mob_effect) | #117 | todo | | |
 | PLR-0039 | `night_vision` effect | reports/registries.json (mob_effect) | #118 | todo | | |
@@ -52,7 +52,7 @@
 | PLR-0048 | `speed` effect | reports/registries.json (mob_effect) | #118 | done | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
 | PLR-0049 | `strength` effect | reports/registries.json (mob_effect) | #118 | done | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
 | PLR-0050 | `trial_omen` effect | reports/registries.json (mob_effect) | #118 | todo | | |
-| PLR-0051 | `unluck` effect | reports/registries.json (mob_effect) | #118 | wip | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` (missing: the loot rolls ignore the player's luck) |
+| PLR-0051 | `unluck` effect | reports/registries.json (mob_effect) | #118 | wip | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` (missing: no test of a loot table rolled with the luck of a player) |
 | PLR-0052 | `water_breathing` effect | reports/registries.json (mob_effect) | #118 | todo | | |
 | PLR-0053 | `weakness` effect | reports/registries.json (mob_effect) | #118 | done | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
 | PLR-0054 | `weaving` effect | reports/registries.json (mob_effect) | #118 | todo | | |

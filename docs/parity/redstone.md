@@ -6,7 +6,7 @@
 | RED-0002 | `charge_respawn_anchor` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0003 | `convert_to_mud` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #908 | game::dispensers::tool_tests::a_bottle_of_water_makes_dirt_mud |
 | RED-0004 | `drop_item` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #908 | game::dispensers::tests::what_has_no_use_of_its_own_is_dropped_and_never_put_into_a_container |
-| RED-0005 | `empty_bucket` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tool_tests::a_full_bucket_is_poured (missing: no fish or sulfur cube bucket is poured) |
+| RED-0005 | `empty_bucket` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tool_tests::a_full_bucket_is_poured (missing: fish and powder snow buckets are not poured) |
 | RED-0006 | `equip` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tests::who_may_not_be_dressed_is_passed_by (missing: creatures are not dressed) |
 | RED-0007 | `equip_chest` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0008 | `equip_sulfur_cube` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
