@@ -456,6 +456,7 @@ impl Game {
         // Told as each went (`Entity.discard`), before any change is sent.
         self.remove_entities(&gone);
         self.strike_with_arrows();
+        self.lose_pearls();
         self.break_thrown();
         self.sound_arrows();
 
