@@ -22,6 +22,7 @@ pub(crate) fn definition(name: &str) -> Option<Compound> {
 }
 
 /// What a menu reads of an enchantment, so that no click decodes a definition.
+#[derive(Debug)]
 pub(crate) struct Facts {
     pub max_level: i32,
     /// The price of each of its levels at an anvil.

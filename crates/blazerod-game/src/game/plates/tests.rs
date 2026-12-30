@@ -301,3 +301,27 @@ fn an_item_filed_in_the_next_chunk_still_weighs() {
         Some(15)
     );
 }
+
+/// A cloud presses no plate by itself, and counts on one which something else asks, however far
+/// across a border of chunks and of regions it is filed.
+#[test]
+fn a_wide_cloud_counts_on_a_plate_of_the_next_chunk() {
+    for (x, cloud) in [(13, 16.5), (-3, 0.5), (8, 11.0)] {
+        let at = [x, Y, 8];
+        let (mut game, id) = world(
+            GameType::Creative,
+            &[(at, Block::LIGHT_WEIGHTED_PRESSURE_PLATE)],
+        );
+        stand(&mut game, id, [f64::from(x) - 4.5, FLOOR, 4.5]);
+        let signal = |game: &Game| crate::block::redstone::plate_signal(state(game, at));
+        let summon =
+            format!("summon area_effect_cloud {cloud} {FLOOR} 8.5 {{Radius:4f,WaitTime:100}}");
+        game.run_console(&summon, true);
+        ticks(&mut game, 5);
+        assert_eq!(signal(&game), Some(0), "{x}");
+        stand(&mut game, id, [f64::from(x) + 0.5, FLOOR, 8.5]);
+        game.players.get_mut(&id).unwrap().player.game_mode = GameType::Survival;
+        ticks(&mut game, 25);
+        assert_eq!(signal(&game), Some(2), "{x}");
+    }
+}
