@@ -1,13 +1,15 @@
 use blazerod_data::synced::ENCHANTMENT;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::BlockPos;
+use blazerod_protocol::play::clientbound::GameEventKind;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_protocol::play::serverbound::PlayerActionKind as Kind;
 
 use super::*;
+use crate::entity_data::ARROW_COUNT;
 use crate::game::Input;
 use crate::game::breaking::tests::hold;
-use crate::game::movement::tests::{FLOOR, advance, packets, world};
+use crate::game::movement::tests::{FLOOR, advance, arrive, packets, world};
 use crate::inventory::Inventory;
 
 /// An archer with a bow and `arrows` arrows, looking down at `pitch`.
@@ -217,6 +219,75 @@ fn the_other_hand_is_taken_from_first_and_its_spectral_arrow_flies_as_one() {
     assert_eq!(arrow.kind.name(), "minecraft:spectral_arrow");
 }
 
+/// An archer and another player five blocks ahead, both well.
+fn duel(mode: GameType) -> (Game, i32, i32) {
+    let (mut game, archer) = archer(GameType::Survival, 3, 0.0);
+    let other = arrive(&mut game, mode, 2);
+    advance(&mut game, &[]);
+    advance(&mut game, &[]);
+    let playing = game.players.get_mut(&other).unwrap();
+    playing.loading = 0;
+    playing.player.position = [0.5, FLOOR, 5.5];
+    packets(&mut game, archer);
+    packets(&mut game, other);
+    (game, archer, other)
+}
+
+fn health(game: &Game, id: i32) -> f32 {
+    game.players[&id].player.health
+}
+
+#[test]
+fn an_arrow_hurts_the_player_it_meets_and_stays_in_them_a_while() {
+    let (mut game, id, other) = duel(GameType::Survival);
+    shoot(&mut game, id, 25);
+    // The shooter is behind them by the time it lands.
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 10.5];
+    run(&mut game, 2);
+    // Six from its speed, up to four more for a full draw.
+    let left = health(&game, other);
+    assert!((10.0..=14.0).contains(&left), "{left}");
+    assert_eq!(game.arrows().len(), 0);
+    assert_eq!(game.players[&other].damage.arrows, 1);
+    // Thrown the way the arrow flew.
+    assert!(game.players[&other].body.velocity[2] > 0.0);
+    run(&mut game, 1);
+    let ding = |p: &Clientbound| matches!(p, Clientbound::GameEvent(e) if e.event == GameEventKind::PlayArrowHitSound);
+    assert!(packets(&mut game, id).iter().any(ding));
+    let sent = packets(&mut game, other);
+    assert!(!sent.iter().any(ding));
+    let hit = sent.iter().find_map(|p| match p {
+        Clientbound::DamageEvent(event) => Some((event.source_cause.0, event.source_direct.0)),
+        _ => None,
+    });
+    let (cause, direct) = hit.unwrap();
+    assert_eq!(cause, id + 1);
+    assert!(direct > other + 1);
+    let stuck = (ARROW_COUNT, EntityValue::Int(1));
+    assert!(sent.iter().any(|p| matches!(p,
+        Clientbound::SetEntityData(data) if data.entity_id == other && data.values.contains(&stuck))));
+    // The last one drops out after 29 times 20 ticks.
+    run(&mut game, 560);
+    assert_eq!(game.players[&other].damage.arrows, 1);
+    run(&mut game, 20);
+    assert_eq!(game.players[&other].damage.arrows, 0);
+}
+
+#[test]
+fn an_arrow_bounces_off_who_cannot_be_hurt() {
+    let (mut game, id, other) = duel(GameType::Creative);
+    shoot(&mut game, id, 25);
+    run(&mut game, 2);
+    assert_eq!(health(&game, other), 20.0);
+    let arrow = game.arrows().iter().next().unwrap();
+    assert!(
+        arrow.velocity[2] < 0.0 && !arrow.in_ground,
+        "{:?}",
+        arrow.velocity
+    );
+    assert_eq!(game.players[&other].damage.arrows, 0);
+}
+
 /// Puts the player in `mode`, with the abilities which go with it.
 fn switch(game: &mut Game, id: i32, mode: GameType) {
     let player = &mut game.players.get_mut(&id).unwrap().player;
@@ -281,4 +352,133 @@ fn those_who_see_an_arrow_are_told_how_it_turns() {
     });
     // It was told 30 degrees up, 21 as a byte: it now levels off.
     assert!(pitch.is_some_and(|pitch| pitch < 20), "{pitch:?}");
+    // It says its angles even when it moves without turning.
+    let flying = game.entities.store.get_mut::<Arrow>(arrow).unwrap();
+    (flying.yaw, flying.pitch) = (0.0, 0.0);
+    for _ in 0..2 {
+        let flying = game.entities.store.get_mut::<Arrow>(arrow).unwrap();
+        (flying.velocity, flying.needs_sync) = ([0.0, 0.0, 0.3], true);
+        packets(&mut game, id);
+        run(&mut game, 1);
+    }
+    let straight = packets(&mut game, id).iter().any(|p| {
+        matches!(p, Clientbound::MoveEntityPosRot(told) if told.entity_id == arrow && told.x_rot.0 == 0)
+    });
+    assert!(straight);
+}
+
+/// Puts the arrow just shot somewhere else, flying at `velocity`.
+fn place(game: &mut Game, position: [f64; 3], velocity: [f64; 3]) {
+    let id = game.arrows().iter().next().unwrap().id;
+    let arrow = game.entities.store.get_mut::<Arrow>(id).unwrap();
+    (arrow.position, arrow.velocity) = (position, velocity);
+}
+
+#[test]
+fn a_bounced_arrow_flies_away_and_is_not_met_again() {
+    let (mut game, id, _) = duel(GameType::Creative);
+    shoot(&mut game, id, 25);
+    run(&mut game, 2);
+    let z = |game: &Game| game.arrows().iter().next().unwrap().position[2];
+    let mut last = z(&game);
+    for _ in 0..5 {
+        run(&mut game, 1);
+        assert!(z(&game) < last, "{} {last}", z(&game));
+        last = z(&game);
+    }
+}
+
+#[test]
+fn a_spent_arrow_is_an_item_only_if_it_can_be_had() {
+    for (mode, left) in [(GameType::Survival, 1), (GameType::Creative, 0)] {
+        let (mut game, id, other) = duel(GameType::Creative);
+        switch(&mut game, id, mode);
+        shoot(&mut game, id, 25);
+        // Against the face of the box, with hardly any speed.
+        let face = game.players[&other].player.position[2] - f64::from(0.6_f32 / 2.0);
+        place(
+            &mut game,
+            [0.5, FLOOR + 1.0, face - 0.001],
+            [0.0, 0.0, 0.002],
+        );
+        run(&mut game, 1);
+        assert_eq!(game.arrows().len(), 0);
+        assert_eq!(game.items().iter().count(), left);
+    }
+}
+
+#[test]
+fn arrows_fly_through_spectators_and_with_pvp_off_through_players() {
+    for (mode, pvp) in [(GameType::Spectator, true), (GameType::Survival, false)] {
+        let (mut game, id, other) = duel(mode);
+        game.game_rules.values.pvp = pvp;
+        shoot(&mut game, id, 25);
+        run(&mut game, 3);
+        let arrow = game.arrows().iter().next().unwrap();
+        assert!(arrow.position[2] > 6.0 && arrow.velocity[2] > 0.0);
+        assert_eq!(health(&game, other), 20.0);
+    }
+}
+
+#[test]
+fn ones_own_arrow_hurts_without_a_ding() {
+    let (mut game, id) = archer(GameType::Survival, 1, 0.0);
+    shoot(&mut game, id, 25);
+    let [x, y, z] = game.players[&id].player.position;
+    place(&mut game, [x, y + 6.0, z], [0.0, -2.0, 0.0]);
+    packets(&mut game, id);
+    run(&mut game, 4);
+    assert!(health(&game, id) < 20.0);
+    let ding = |p: &Clientbound| matches!(p, Clientbound::GameEvent(e) if e.event == GameEventKind::PlayArrowHitSound);
+    assert!(!packets(&mut game, id).iter().any(ding));
+}
+
+#[test]
+fn a_death_by_the_arrow_of_nobody_names_the_arrow() {
+    let (mut game, id, other) = duel(GameType::Survival);
+    shoot(&mut game, id, 25);
+    let arrow = game.arrows().iter().next().unwrap().id;
+    let flying = game.entities.store.get_mut::<Arrow>(arrow).unwrap();
+    flying.owner = Some(999);
+    game.players.get_mut(&other).unwrap().player.health = 1.0;
+    run(&mut game, 2);
+    let said = packets(&mut game, other).iter().find_map(|p| match p {
+        Clientbound::PlayerCombatKill(kill) => {
+            let mut bytes = Vec::new();
+            blazerod_protocol::Encode::encode(&kill.message, &mut bytes).unwrap();
+            Some(String::from_utf8_lossy(&bytes).into_owned())
+        }
+        _ => None,
+    });
+    let said = said.expect("a death");
+    assert!(said.contains("death.attack.arrow"), "{said}");
+    assert!(said.contains("entity.minecraft.arrow"), "{said}");
+}
+
+/// The other raises a shield, looking at `yaw`; the archer goes behind them once the arrow flies.
+fn shielded(yaw: f32) -> (f32, [f64; 3]) {
+    let (mut game, id, other) = duel(GameType::Survival);
+    hold(&mut game, other, 0, "minecraft:shield", None);
+    let input = Input::UseItem {
+        sequence: 1,
+        offhand: false,
+        rotation: [yaw, 0.0],
+    };
+    game.input(other, input).unwrap();
+    run(&mut game, 10);
+    shoot(&mut game, id, 25);
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 10.5];
+    run(&mut game, 2);
+    let velocity = game.arrows().iter().next().map_or([0.0; 3], |a| a.velocity);
+    (health(&game, other), velocity)
+}
+
+#[test]
+fn a_shield_stops_an_arrow_which_comes_from_the_front() {
+    // The arrow comes from the north, whoever shot it being to the south by now.
+    let (health, velocity) = shielded(180.0);
+    assert_eq!(health, 20.0);
+    assert!(velocity[2] < 0.0, "{velocity:?}");
+    let (health, _) = shielded(0.0);
+    assert!(health < 20.0);
 }

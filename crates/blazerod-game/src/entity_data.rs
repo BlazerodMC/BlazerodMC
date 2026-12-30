@@ -8,7 +8,7 @@ use blazerod_protocol::play::entity::{
 };
 use blazerod_protocol::{Identifier, List};
 
-use crate::player::{ATTRIBUTE_COUNT, ATTRIBUTES, Player, Synced, index_of};
+use crate::player::{ATTRIBUTE_COUNT, ATTRIBUTES, MOST_SENT, Player, Synced, index_of};
 
 /// `defineId` numbers: `Entity`, `LivingEntity`, `Avatar`, `Player`, in that order.
 pub const FLAGS: u8 = 0;
@@ -23,6 +23,8 @@ pub const HEALTH: u8 = 9;
 /// The particles of the effects, and whether all of them are ambient.
 pub const EFFECT_PARTICLES: u8 = 10;
 pub const EFFECT_AMBIENT: u8 = 11;
+/// `DATA_ARROW_COUNT_ID`: the arrows drawn stuck in the body.
+pub const ARROW_COUNT: u8 = 12;
 pub const SLEEPING_POS: u8 = 14;
 pub const MAIN_HAND: u8 = 15;
 pub const CUSTOMISATION: u8 = 16;
@@ -36,7 +38,7 @@ pub const SWIMMING: u8 = 1 << 4;
 pub const INVISIBLE: u8 = 1 << 5;
 pub const GLOWING: u8 = 1 << 6;
 
-const FIELD_COUNT: usize = 13;
+const FIELD_COUNT: usize = 14;
 const FIELDS: [(u8, EntityValue<'static>); FIELD_COUNT] = [
     (FLAGS, EntityValue::Byte(0)),
     (AIR, EntityValue::Int(300)),
@@ -46,6 +48,7 @@ const FIELDS: [(u8, EntityValue<'static>); FIELD_COUNT] = [
     (HEALTH, EntityValue::Float(1.0)),
     (EFFECT_PARTICLES, EntityValue::Particles(Vec::new())),
     (EFFECT_AMBIENT, EntityValue::Boolean(false)),
+    (ARROW_COUNT, EntityValue::Int(0)),
     (SLEEPING_POS, EntityValue::OptionalBlockPos(None)),
     (MAIN_HAND, EntityValue::HumanoidArm(MainHand::Right)),
     (CUSTOMISATION, EntityValue::Byte(0)),
@@ -206,8 +209,7 @@ impl Attributes {
 
     /// Takes what the player's file, effects and equipment give, and marks what changed.
     pub(crate) fn refresh(&mut self, player: &Player) {
-        for which in (0..COUNT).filter(|&which| ATTRIBUTES[which].synced) {
-            let now = player.synced_attribute(which);
+        for (which, now) in player.synced_attributes() {
             if self.held[which] != now {
                 self.held[which] = now;
                 self.created[which] = true;
@@ -259,7 +261,8 @@ impl Attributes {
                 Operation::AddMultipliedBase,
                 Operation::AddMultipliedTotal,
             ];
-            let held = held.iter().map(|(id, operation, amount)| Modifier {
+            let told = held.iter().skip(held.len().saturating_sub(MOST_SENT));
+            let held = told.map(|(id, operation, amount)| Modifier {
                 id: id.clone(),
                 amount: *amount,
                 operation: operations[*operation],

@@ -1,7 +1,7 @@
 //! The attributes of a player, from the file, and the modifiers which effects give them.
 
 use std::collections::HashSet;
-
+use std::hash::Hash;
 use std::sync::Arc;
 
 use blazerod_data::{MobEffect, ModifierOperation};
@@ -97,43 +97,92 @@ pub(super) const OPERATIONS: [&str; 3] =
 /// The base of an attribute and its modifiers: identifier, operation and amount.
 pub(crate) type Synced = (f64, Vec<(Identifier, usize, f64)>);
 
+/// The most modifiers of one attribute which a client is told, the last ones: a file can hold far
+/// more than the game ever gives. All of them are applied here, and written back.
+pub(crate) const MOST_SENT: usize = 1024;
+
 /// The entry of `name` among `attributes`: the base, then the modifiers. A repeat replaces.
-pub(crate) fn entry(attributes: Option<&Tag>, name: &str, mut base: f64) -> Synced {
-    let mut modifiers: Vec<(Identifier, usize, f64)> = Vec::new();
-    let Some(Tag::List(list)) = attributes else {
-        return (base, modifiers);
-    };
-    for entry in list {
-        let Tag::Compound(entry) = entry else {
-            continue;
-        };
-        let id = entry.get("id").and_then(identifier);
-        if id.is_none_or(|id| id.as_str() != name) {
-            continue;
-        }
-        base = entry.get("base").and_then(number).unwrap_or(0.0);
-        let Some(Tag::List(list)) = entry.get("modifiers") else {
-            continue;
-        };
-        for modifier in list {
-            let Tag::Compound(modifier) = modifier else {
-                continue;
-            };
-            let operation = match modifier.get("operation") {
-                Some(Tag::String(name)) => OPERATIONS
-                    .iter()
-                    .position(|op| name.to_string_lossy() == *op),
-                _ => None,
-            };
-            let id = modifier.get("id").and_then(identifier);
-            let amount = modifier.get("amount").and_then(number);
-            if let (Some(id), Some(operation), Some(amount)) = (id, operation, amount) {
-                modifiers.retain(|m| m.0 != id);
-                modifiers.push((id, operation, amount));
-            }
+pub(crate) fn entry(attributes: Option<&Tag>, name: &str, base: f64) -> Synced {
+    let mut read = (base, Vec::new());
+    for (id, entry) in entries(attributes) {
+        if id.as_str() == name {
+            gather(entry, &mut read);
         }
     }
-    (base, modifiers)
+    keep_last(&mut read.1);
+    read
+}
+
+/// What [`entry`] reads for each of the [`ATTRIBUTES`] which `attributes` names, with its place
+/// there, in the order of their first mention. The list is walked once.
+pub(crate) fn every_entry(attributes: Option<&Tag>) -> Vec<(usize, Synced)> {
+    let mut places = [None; COUNT];
+    let mut read: Vec<(usize, Synced)> = Vec::new();
+    for (id, entry) in entries(attributes) {
+        let name = id.as_str();
+        let Some(which) = ATTRIBUTES.iter().position(|a| a.name == name) else {
+            continue;
+        };
+        let place = *places[which].get_or_insert_with(|| {
+            read.push((which, (ATTRIBUTES[which].range.0, Vec::new())));
+            read.len() - 1
+        });
+        gather(entry, &mut read[place].1);
+    }
+    for (_, (_, modifiers)) in &mut read {
+        keep_last(modifiers);
+    }
+    read
+}
+
+/// The compounds of the list which name an attribute.
+fn entries(attributes: Option<&Tag>) -> impl Iterator<Item = (Identifier, &Compound)> {
+    let list = match attributes {
+        Some(Tag::List(list)) => list.as_slice(),
+        _ => &[],
+    };
+    list.iter().filter_map(|entry| {
+        #[cfg(test)]
+        tests::WALKED.with(|walked| walked.set(walked.get() + 1));
+        match entry {
+            Tag::Compound(entry) => Some((entry.get("id").and_then(identifier)?, entry)),
+            _ => None,
+        }
+    })
+}
+
+/// One entry of an attribute: its base replaces the one before, its modifiers are added.
+fn gather(entry: &Compound, (base, modifiers): &mut Synced) {
+    *base = entry.get("base").and_then(number).unwrap_or(0.0);
+    let Some(Tag::List(list)) = entry.get("modifiers") else {
+        return;
+    };
+    for modifier in list {
+        let Tag::Compound(modifier) = modifier else {
+            continue;
+        };
+        let operation = match modifier.get("operation") {
+            Some(Tag::String(name)) => OPERATIONS
+                .iter()
+                .position(|op| name.to_string_lossy() == *op),
+            _ => None,
+        };
+        let id = modifier.get("id").and_then(identifier);
+        let amount = modifier.get("amount").and_then(number);
+        if let (Some(id), Some(operation), Some(amount)) = (id, operation, amount) {
+            modifiers.push((id, operation, amount));
+        }
+    }
+}
+
+/// Of the modifiers which share an identifier, only the last stays, where it is. One walk of the
+/// list each way, however long it is.
+fn keep_last<K: Hash + Eq, A, B>(modifiers: &mut Vec<(K, A, B)>) {
+    let mut seen = HashSet::with_capacity(modifiers.len());
+    let kept: Vec<bool> = modifiers.iter().rev().map(|m| seen.insert(&m.0)).collect();
+    drop(seen);
+    let mut kept = kept.into_iter().rev();
+    modifiers.retain(|_| kept.next() == Some(true));
 }
 
 /// The value of an attribute as `Entity.load` knows it: that of the file's attributes, effects
@@ -246,7 +295,27 @@ impl Player {
     /// equipment gives, which replaces a modifier of the same identifier.
     pub(crate) fn synced_attribute(&self, which: usize) -> Synced {
         let spec = ATTRIBUTES[which];
-        let (base, mut modifiers) = entry(self.file.get("attributes"), spec.name, spec.range.0);
+        let read = entry(self.file.get("attributes"), spec.name, spec.range.0);
+        self.applied(spec, read)
+    }
+
+    /// The attributes a client is told of, each as [`Player::synced_attribute`] gives it, the file
+    /// read once for all of them.
+    pub(crate) fn synced_attributes(&self) -> impl Iterator<Item = (usize, Synced)> + '_ {
+        let mut read: [Option<Synced>; COUNT] = std::array::from_fn(|_| None);
+        for (which, entry) in every_entry(self.file.get("attributes")) {
+            read[which] = Some(entry);
+        }
+        let all = read.into_iter().zip(ATTRIBUTES).enumerate();
+        let synced = all.filter(|(_, (_, spec))| spec.synced);
+        synced.map(|(which, (read, spec))| {
+            let read = read.unwrap_or_else(|| (spec.range.0, Vec::new()));
+            (which, self.applied(spec, read))
+        })
+    }
+
+    /// What the file says of an attribute, with what is not in the file.
+    fn applied(&self, spec: Spec, (base, mut modifiers): Synced) -> Synced {
         let worn = self.equipped.modifiers.iter();
         let worn: Vec<_> = worn.filter(|m| m.attribute.name() == spec.name).collect();
         if !worn.is_empty() {
