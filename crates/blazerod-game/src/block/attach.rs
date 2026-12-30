@@ -4,6 +4,7 @@
 
 use blazerod_data::{Block, BlockState, Fluid, properties};
 
+use super::bell;
 use super::chorus;
 use super::context::{
     CENTER, Context, FULL, RIGID, World, covers, face_of, has_fluid_tag, has_tag,
@@ -59,6 +60,7 @@ pub(super) fn survives<V: BlockView>(
         "WallSignBlock" | "WallBannerBlock" => signs::wall_holds(world, pos, state)?,
         "CeilingHangingSignBlock" => held(Direction::Up, CENTER)?,
         "BaseRailBlock" => held(Direction::Down, RIGID)?,
+        "BellBlock" => bell::survives(world, pos, state)?,
         "LanternBlock" => {
             let hanging = state.get(properties::HANGING) == Some(true);
             let towards = if hanging {

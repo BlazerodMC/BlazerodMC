@@ -292,6 +292,28 @@ fn a_chain_of_too_many_pools_is_refused() {
     assert!(!chain(MAX_POOLS + 1));
 }
 
+/// The file of a chunk names the processor list of an element: rules which a pool writes
+/// out in itself could not be said there.
+#[test]
+fn a_list_with_rules_written_out_in_its_pool_cannot_be_saved() {
+    let rule = json!({"input_predicate": {"predicate_type": "always_true"},
+        "location_predicate": {"predicate_type": "always_true"},
+        "output_state": "minecraft:stone"});
+    let list =
+        |rules: Vec<Value>| json!({"processors": [{"processor_type": "rule", "rules": rules}]});
+    let saved = |processors: Value| {
+        let element = (single(WELL, processors), 1);
+        let registries = pack(
+            json!({"a:p": pool("a:p", &[element])}),
+            json!({"a:l": list(vec![rule.clone()])}),
+        );
+        Pools::load(&registries, &["a:p"]).unwrap().can_be_saved()
+    };
+    assert!(saved(json!("a:l")));
+    assert!(saved(list(Vec::new())));
+    assert!(!saved(list(vec![rule.clone()])));
+}
+
 #[test]
 fn what_is_not_written_is_refused() {
     let well = |processors| single(WELL, processors);

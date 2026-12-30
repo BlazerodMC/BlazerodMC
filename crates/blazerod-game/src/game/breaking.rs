@@ -303,6 +303,13 @@ impl Game {
                     return;
                 }
                 playing.mining.start = playing.mining.ticks;
+                // `NoteBlock.attack`.
+                if state.block() == blazerod_data::Block::NOTE_BLOCK {
+                    self.chunks.play_note([pos.x, pos.y, pos.z]);
+                }
+                let Some(playing) = self.players.get_mut(&id) else {
+                    return;
+                };
                 let each = if state.air() {
                     1.0
                 } else {

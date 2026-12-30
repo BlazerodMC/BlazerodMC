@@ -88,6 +88,7 @@ mod hunger;
 mod ignite;
 mod items;
 mod maps;
+mod tnt;
 mod treasure;
 pub(crate) use treasure::is_map;
 #[cfg(test)]
@@ -110,6 +111,7 @@ mod rules;
 mod saplings;
 mod signs;
 mod sleeping;
+mod sound_blocks;
 mod spawning;
 mod thrown;
 mod traversal;

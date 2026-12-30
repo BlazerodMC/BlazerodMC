@@ -2,7 +2,7 @@
 //! or a zombie is a new description and not a new branch wherever a creature does something.
 
 use blazerod_data::synced::SyncedRegistry;
-use blazerod_data::{EntityType, SoundEvent};
+use blazerod_data::{EntityType, Item, SoundEvent};
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
@@ -11,9 +11,11 @@ use super::goals::Goal;
 use crate::game::mobs::biome_tagged;
 
 mod cow;
+mod pig;
 mod zombie;
 
 pub use cow::COW;
+pub use pig::PIG;
 pub use zombie::ZOMBIE;
 
 /// `SoundSource`, as the sound packet numbers them.
@@ -102,6 +104,8 @@ impl Category {
 /// The looks and the voices of a species which has several, drawn when one is made.
 #[derive(Debug, Clone, Copy)]
 pub struct Variants {
+    /// The index of the field which holds the look; that of the voice follows.
+    pub(crate) at: u8,
     /// The registry of its looks and that of its voices, and how each is told to players.
     pub(crate) looks: (&'static SyncedRegistry, fn(i32) -> EntityValue<'static>),
     pub(crate) voices: (&'static SyncedRegistry, fn(i32) -> EntityValue<'static>),
@@ -117,7 +121,13 @@ pub struct Variants {
 pub(crate) enum SpawnRule {
     /// `Animal.checkAnimalSpawnRules`, on the ground.
     Animal,
+    /// `Monster.checkMonsterSpawnRules`, on the ground.
+    Monster,
 }
+
+/// What a species draws for a new creature: with the special multiplier of the difficulty
+/// where it is, and whether those of its pack are young, once the first has drawn it.
+pub(crate) type Draws = fn(&mut Mob, &mut LegacyRandom, f32, &mut Option<bool>);
 
 /// What all the creatures of one entity type share.
 #[derive(Debug, Clone, Copy)]
@@ -138,6 +148,8 @@ pub struct Species {
     /// `Attributes.MOVEMENT_SPEED` and `FOLLOW_RANGE`.
     pub(crate) speed: f64,
     pub(crate) follow_range: f64,
+    /// `Attributes.ATTACK_DAMAGE`.
+    pub(crate) attack_damage: f64,
     /// `Attributes.ARMOR`.
     pub(crate) armor: f64,
     pub(crate) variants: Option<Variants>,
@@ -145,6 +157,12 @@ pub struct Species {
     pub(crate) volume: f32,
     /// The hurt and death sounds of each voice, by its name; without variants, of the one.
     pub(crate) voices: &'static [(&'static str, [SoundEvent; 2])],
+    /// Those of every young one, where it has its own whatever its voice.
+    pub(crate) young_voice: Option<[SoundEvent; 2]>,
+    /// `playEatingSound` of each voice, by its name, and that of every young one; none where
+    /// the species eats in silence.
+    pub(crate) eating: &'static [(&'static str, SoundEvent)],
+    pub(crate) young_eating: Option<SoundEvent>,
     /// The sound it makes now and then, if it is heard at all.
     pub(crate) ambient: Option<SoundEvent>,
     /// The table of what one drops.
@@ -156,15 +174,17 @@ pub struct Species {
     pub(crate) burns_in_day: bool,
     /// What `finalizeSpawn` draws for one more than for every creature, with the multiplier of
     /// the difficulty where it is.
-    pub(crate) spawn: Option<fn(&mut Mob, &mut LegacyRandom, f32)>,
+    pub(crate) spawn: Option<Draws>,
     /// The tag of what it follows a player for (`isFood`), for one which does.
     pub food: Option<&'static str>,
+    /// What it follows a player for besides its food, and cannot be fed.
+    pub(crate) lure: Option<Item>,
     /// Its goals with their priorities, in the order vanilla adds them; eight at most.
     pub goals: &'static [(u8, Goal)],
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 2] = [&COW, &ZOMBIE];
+pub(crate) const SPECIES: [&Species; 3] = [&COW, &PIG, &ZOMBIE];
 
 impl Species {
     /// The species of the entity type named `id`.
@@ -176,7 +196,10 @@ impl Species {
     }
 
     /// The hurt and death sounds of the voice `sound` of a creature.
-    pub(crate) fn voice(&self, sound: u16) -> Option<[SoundEvent; 2]> {
+    pub(crate) fn voice(&self, sound: u16, baby: bool) -> Option<[SoundEvent; 2]> {
+        if baby && self.young_voice.is_some() {
+            return self.young_voice;
+        }
         let found = match &self.variants {
             Some(variants) => {
                 let name = variants.voices.0.registry.entries.get(usize::from(sound))?;
@@ -184,6 +207,17 @@ impl Species {
             }
             None => self.voices.first(),
         };
+        found.map(|one| one.1)
+    }
+
+    /// What one of the voice `sound` is heard to do when it is fed.
+    pub(crate) fn eat_sound(&self, sound: u16, baby: bool) -> Option<SoundEvent> {
+        if baby && self.young_eating.is_some() {
+            return self.young_eating;
+        }
+        let voices = self.variants.as_ref()?.voices.0;
+        let name = voices.registry.entries.get(usize::from(sound))?;
+        let found = self.eating.iter().find(|one| one.0 == *name);
         found.map(|one| one.1)
     }
 

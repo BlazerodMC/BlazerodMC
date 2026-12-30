@@ -1,12 +1,15 @@
 //! The experience orbs of the world: their creation, what players are told of them and their part
 //! of the tick. What all entities share is in `game::entities`.
 
+use blazerod_data::MobEffect;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
 
-use super::Game;
+use super::{Game, SHIFT};
 use crate::entities::Of;
 use crate::experience_orb::{ExperienceOrb, Follower, shares};
+use crate::inventory::Slot;
+use blazerod_world::save::Difficulty;
 
 /// `ExperienceOrb.DATA_VALUE`, the first field after the eight of `Entity`.
 const DATA_VALUE: u8 = 8;
@@ -49,19 +52,42 @@ impl Game {
         if self.orbs().is_empty() && self.mobs().is_empty() {
             return Vec::new();
         }
+        let peaceful = self.rules.difficulty == Difficulty::Peaceful;
         self.players
             .iter()
             // `level.players()`, which the dead leave with their body.
             .filter(|(_, playing)| {
                 playing.player.game_mode != GameType::Spectator && !playing.death.buried
             })
-            .map(|(&id, playing)| Follower {
-                id,
-                position: playing.player.position,
-                eye_height: f64::from(playing.size().eye),
-                alive: playing.player.health > 0.0,
-                hands: playing.player.hands(),
-                crouching: playing.body.data.flag(crate::entity_data::SHIFT),
+            .map(|(&id, playing)| {
+                let player = &playing.player;
+                let size = playing.size();
+                let alive = player.health > 0.0;
+                let spared = player.invulnerable || player.abilities.invulnerable;
+                let sneaks = playing.body.data.flag(SHIFT);
+                let mut visibility = if sneaks { 0.8 } else { 1.0 };
+                if player.effects.get(MobEffect::INVISIBILITY).is_some() {
+                    // The share of the four pieces of armor which are worn.
+                    let slots = &player.inventory().slots;
+                    let worn = (2..6).filter(|&index| {
+                        let slot = slots.get(player.equipment_slot(index));
+                        !matches!(slot, None | Some(Slot::Empty))
+                    });
+                    let cover = (worn.count() as f64 / 4.0).max(0.1);
+                    visibility *= 0.7 * cover;
+                }
+                Follower {
+                    id,
+                    position: player.position,
+                    eye_height: f64::from(size.eye),
+                    height: f64::from(size.height),
+                    width: f64::from(size.width),
+                    alive,
+                    attackable: alive && !spared && !peaceful,
+                    visibility,
+                    hands: player.hands(),
+                    crouching: sneaks,
+                }
             })
             .collect()
     }

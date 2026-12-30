@@ -8,8 +8,10 @@ use super::*;
 use crate::game::tests::{game_with, join};
 use crate::game::{Input, Rules};
 use crate::loaded_chunks::LoadedChunk;
-use crate::mob::COW;
+use crate::mob::{COW, PIG, ZOMBIE};
 use crate::world_change::UPDATE_ALL;
+use blazerod_data::EntityType;
+use blazerod_world::save::Difficulty;
 
 fn plains() -> u16 {
     let names = blazerod_data::synced::WORLDGEN_BIOME.registry.entries;
@@ -37,6 +39,8 @@ fn seeing(top: Block, change: impl FnOnce(&mut Rules), rounds: usize) -> (Game, 
     );
     let light = Arc::new(generator.light(true));
     let mut game = game_with(change);
+    // The tests of the cows count the work of the creatures alone.
+    game.game_rules.values.spawn_monsters = false;
     let player = join(&mut game, 1);
     for _ in 0..rounds {
         for (pos, wanted) in game.take_chunk_requests() {
@@ -70,8 +74,10 @@ fn far(a: [f64; 3], b: [f64; 3]) -> bool {
 }
 
 #[test]
-fn cows_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap() {
+fn cows_and_pigs_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap() {
     let (mut game, player) = on(Block::GRASS_BLOCK);
+    // The draws of this test: with others, the ten may all be of one kind.
+    game.entities.random = LegacyRandom::new(2);
     let tried = game.spawn_round().chunks.len();
     let mut most_columns = 0;
     for _ in 0..600 {
@@ -89,8 +95,12 @@ fn cows_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap() {
     assert!((10..=13).contains(&cows.len()), "{}", cows.len());
     let spawn = game.rules.spawn.pos.map(|c| f64::from(c) + 0.5);
     let at = game.players[&player].player.position;
+    // The two of the plains which the server has.
+    for kind in [COW.kind, PIG.kind] {
+        assert!(cows.iter().any(|one| one.species.kind == kind), "{kind:?}");
+    }
     for cow in cows {
-        assert_eq!(cow.species.kind, COW.kind);
+        assert!([COW.kind, PIG.kind].contains(&cow.species.kind));
         let position = cow.body.position;
         assert_eq!(position[1], -60.0);
         assert_eq!(position.map(|c| c.rem_euclid(1.0))[0], 0.5);
@@ -199,7 +209,7 @@ fn the_first_of_a_pack_is_an_adult_and_one_in_twenty_of_the_others_a_baby() {
     let mut babies = [0, 0];
     for others in [0, 1] {
         for _ in 0..2000 {
-            let mob = game.new_mob_of_pack(&COW, [30.5, -60.0, 0.5], others);
+            let mob = game.new_mob_of_pack(&COW, [30.5, -60.0, 0.5], others, &mut None);
             babies[others as usize] += usize::from(mob.baby());
         }
     }
@@ -216,7 +226,7 @@ fn the_list_of_a_biome_and_the_draws_from_it() {
         (8, [4, 4])
     );
     assert_eq!(of("minecraft:horse").count, [2, 6]);
-    let mut random = LegacyRandom::new(1);
+    let mut random = LegacyRandom::new(2);
     let mut cows = 0;
     for _ in 0..5000 {
         cows += usize::from(lists::pick(creatures, &mut random).unwrap().kind == "minecraft:cow");
@@ -285,4 +295,120 @@ fn a_column_which_starts_in_a_redstone_conductor_is_dropped() {
         walked += usize::from(game.spawning.places > places);
     }
     assert!((50..200).contains(&walked), "{walked}");
+}
+
+const MIDNIGHT: i64 = 18_000;
+
+/// The creatures of `kind` after a second of natural spawning.
+fn after_a_second(game: &mut Game, kind: EntityType) -> usize {
+    for _ in 0..20 {
+        game.tick();
+    }
+    let found = creatures(game);
+    found.iter().filter(|mob| mob.species.kind == kind).count()
+}
+
+#[test]
+fn zombies_appear_in_the_night_and_not_by_day_nor_in_peaceful() {
+    let (mut game, _) = on(Block::STONE);
+    game.game_rules.values.spawn_monsters = true;
+    assert_eq!(after_a_second(&mut game, EntityType::ZOMBIE), 0);
+    game.set_day_time(MIDNIGHT);
+    game.rules.difficulty = Difficulty::Peaceful;
+    assert_eq!(after_a_second(&mut game, EntityType::ZOMBIE), 0);
+    game.rules.difficulty = Difficulty::Easy;
+    game.game_rules.values.spawn_monsters = false;
+    assert_eq!(after_a_second(&mut game, EntityType::ZOMBIE), 0);
+    game.game_rules.values.spawn_monsters = true;
+    assert!(after_a_second(&mut game, EntityType::ZOMBIE) > 0);
+}
+
+/// How often [`Game::dark_enough`] agrees, in 1000 draws.
+fn dark(game: &mut Game) -> usize {
+    (0..1000).filter(|_| game.dark_enough([30, -60, 0])).count()
+}
+
+#[test]
+fn a_monster_wants_the_dark_of_vanillas_draws() {
+    let (mut game, _) = on(Block::STONE);
+    under(&mut game, 0);
+    assert_eq!(dark(&mut game), 1000);
+    under(&mut game, 15);
+    assert_eq!(dark(&mut game), 0);
+    // At midnight the open sky leaves a light of 4: 17 in 32 pass the sky, then 4 in 8.
+    game.set_day_time(MIDNIGHT);
+    let night = dark(&mut game);
+    assert!((220..=310).contains(&night), "{night}");
+    // A torch is enough: the overworld lets no light of blocks in.
+    game.chunks
+        .change_block([30, -60, 0], Block::TORCH.default_state(), UPDATE_ALL);
+    under(&mut game, 0);
+    let pos = ChunkPos { x: 1, z: 0 };
+    let chunk = game.chunks.get(pos).unwrap().chunk.clone();
+    let mut light = ChunkLight::absent(chunk.sections().len());
+    light.block.fill(SectionLight::Uniform(1));
+    light.sky.fill(SectionLight::Uniform(0));
+    let lit = LoadedChunk::new(chunk, Arc::new(light));
+    game.chunks.lit(pos, Ok(Arc::new(lit)), true, true);
+    assert_eq!(dark(&mut game), 0);
+}
+
+#[test]
+fn a_thunderstorm_darkens_the_day_for_the_monsters() {
+    let (mut game, _) = on(Block::STONE);
+    assert_eq!(dark(&mut game), 0);
+    game.set_weather(0, 100_000, true, true);
+    for _ in 0..150 {
+        game.tick();
+    }
+    // A light of 5 under the open sky: 17 in 32, then 3 in 8.
+    let storm = dark(&mut game);
+    assert!((150..=250).contains(&storm), "{storm}");
+}
+
+#[test]
+fn a_monster_takes_no_glass_and_does_not_appear_far() {
+    let (mut game, player) = on(Block::STONE);
+    under(&mut game, 0);
+    let at = [30, -60, 0];
+    let listed = |kind: &str, category| {
+        let list = lists::list(plains(), category);
+        list.iter().find(|one| one.kind == kind).unwrap()
+    };
+    let zombie = listed("minecraft:zombie", Category::Monster);
+    assert!(game.spawns_at(&ZOMBIE, zombie, at));
+    for (ground, allowed) in [(Block::GLASS, false), (Block::OAK_LEAVES, false)] {
+        game.chunks
+            .change_block([30, -61, 0], ground.default_state(), UPDATE_ALL);
+        under(&mut game, 0);
+        assert_eq!(game.spawns_at(&ZOMBIE, zombie, at), allowed, "{ground:?}");
+    }
+    game.chunks
+        .change_block([30, -61, 0], Block::GRASS_BLOCK.default_state(), UPDATE_ALL);
+    // 180 blocks from the only player.
+    game.players.get_mut(&player).unwrap().player.position = [-150.0, -60.0, 0.5];
+    under(&mut game, 0);
+    assert!(!game.spawns_at(&ZOMBIE, zombie, at));
+    under(&mut game, 15);
+    let cow = listed("minecraft:cow", Category::Creature);
+    assert!(game.spawns_at(&COW, cow, at));
+}
+
+/// `ZombieGroupData`.
+#[test]
+fn the_zombies_of_a_pack_are_young_or_grown_together() {
+    let (mut game, _) = on(Block::STONE);
+    let mut young_packs = 0;
+    for _ in 0..1000 {
+        let mut young = None;
+        let pack: Vec<bool> = (0..3)
+            .map(|others| {
+                let at = [30.5, -60.0, 0.5];
+                game.new_mob_of_pack(&ZOMBIE, at, others, &mut young).baby()
+            })
+            .collect();
+        assert!(pack.iter().all(|&baby| baby == pack[0]), "{pack:?}");
+        young_packs += usize::from(pack[0]);
+    }
+    assert!((25..=80).contains(&young_packs), "{young_packs}");
 }

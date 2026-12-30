@@ -51,6 +51,7 @@ mod sign;
 pub mod spawn;
 pub mod thrown;
 mod timeline;
+mod tnt;
 pub mod tool;
 pub mod tracker;
 pub mod world_change;

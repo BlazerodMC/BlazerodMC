@@ -258,6 +258,10 @@ fn holding_wheat() -> Follower {
         position: [0.5, 0.0, 4.5],
         eye_height: 1.62,
         alive: true,
+        height: 1.8,
+        width: 0.6_f32.into(),
+        attackable: true,
+        visibility: 1.0,
         hands: [Item::WHEAT, Item::AIR],
         crouching: false,
     }
