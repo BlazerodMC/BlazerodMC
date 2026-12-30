@@ -327,7 +327,7 @@
 | ENT-0323 | Entity pushing and max_entity_cramming rule (6 damage) | world/entity/LivingEntity.java pushEntities | #134 | todo | | |
 | ENT-0324 | Riptide spin attack: collision with entities and stop | world/entity/LivingEntity.java checkAutoSpinAttack | #134 | todo | | |
 | ENT-0325 | Fall damage: safe distance, multiplier, sounds, propagation to passengers, particles | world/entity/LivingEntity.java causeFallDamage | #134 | todo | | |
-| ENT-0326 | Immunity to fall damage after an impulse (wind charge, mace) with grace period | world/entity/LivingEntity.java setIgnoreFallDamageFromCurrentImpulse | #134 | todo | | |
+| ENT-0326 | Immunity to fall damage after an impulse (wind charge, mace) with grace period | world/entity/LivingEntity.java setIgnoreFallDamageFromCurrentImpulse | #134 | wip | | `game::combat::tests::mace::a_fall_after_a_smash_counts_from_where_it_started` |
 | ENT-0327 | Entity-side sleep: pose, occupied bed, wake-up position, wake-up if bed destroyed | world/entity/LivingEntity.java startSleeping | #135 | done | #605 | `game::sleeping::tests::a_player_lies_down_at_night_and_the_others_see_it`, `game::sleeping::tests::a_sleeper_gets_up_when_asked_when_day_comes_when_hurt_or_without_a_bed` |
 | ENT-0328 | Random teleport to a valid ground (chorus, enderman) | world/entity/LivingEntity.java randomTeleport | #135 | todo | | |
 | ENT-0329 | Vehicle dismount: search for a free spot | world/entity/LivingEntity.java dismountVehicle | #135 | todo | | |
@@ -521,7 +521,7 @@
 | ENT-0517 | Crossbow: loading, sounds, arrow or rocket shot | world/item/CrossbowItem.java performShooting | #140 | todo | | |
 | ENT-0518 | Projectile weapons: multishot, spread, ammunition consumption, durability | world/item/ProjectileWeaponItem.java shoot | #141 | todo | | |
 | ENT-0519 | Trident: throw or riptide in water or rain | world/item/TridentItem.java releaseUsing | #141 | todo | | |
-| ENT-0520 | Mace: damage according to the fall, knockback wave, cancellation of fall damage | world/item/MaceItem.java hurtEnemy | #141 | todo | | |
+| ENT-0520 | Mace: damage according to the fall, knockback wave, cancellation of fall damage | world/item/MaceItem.java hurtEnemy | #141 | done | | `game::combat::tests::mace::a_smash_holds_the_attacker_up_and_starts_the_fall_over` |
 | ENT-0521 | Fishing rod: cast, reel in, wear | world/item/FishingRodItem.java use | #140 | todo | | |
 | ENT-0522 | Carrot or warped fungus on a stick: mount boost | world/item/FoodOnAStickItem.java use | #140 | todo | | |
 | ENT-0523 | Bundle: progressive emptying by use and contents dropped on destruction | world/item/BundleItem.java onUseTick | #140 | todo | | |

@@ -201,7 +201,7 @@
 | PLR-0197 | Suffocation and out-of-world-border damage | world/entity/LivingEntity.java baseTick | #108 | todo | | |
 | PLR-0198 | Drowning: air supply, respiration, 2 damage below -20, recovery +4 | world/entity/LivingEntity.java baseTick | #108 | todo | | |
 | PLR-0199 | Fall: safe distance and multiplier by attributes, sounds | world/entity/LivingEntity.java calculateFallDamage | #108 | todo | | |
-| PLR-0200 | No fall damage under the impulse of a wind charge or mace (40-tick grace) | world/entity/LivingEntity.java causeFallDamage | #108 | todo | | |
+| PLR-0200 | No fall damage under the impulse of a wind charge or mace (40-tick grace) | world/entity/LivingEntity.java causeFallDamage | #108 | wip | | `game::combat::tests::mace::a_fall_after_a_smash_counts_from_where_it_started` |
 | PLR-0201 | Freezing in powder snow: slowdown and damage every 40 ticks | world/entity/LivingEntity.java aiStep | #108 | todo | | |
 | PLR-0202 | Crowding: damage beyond maxEntityCramming | world/entity/LivingEntity.java pushEntities | #108 | todo | | |
 | PLR-0203 | Elytra: flight conditions, wear every 20 ticks | world/entity/LivingEntity.java updateFallFlying | #108 | todo | | |
