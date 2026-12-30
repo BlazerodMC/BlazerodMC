@@ -82,8 +82,8 @@
 | IA-0078 | Random swimming for fish/aquatic creatures | world/entity/ai/goal/RandomSwimmingGoal.java getPosition | #159 | todo | | |
 | IA-0079 | Looking at the nearby player (40-79 ticks) and random look (2%) | world/entity/ai/goal/LookAtPlayerGoal.java canUse | #159 | wip | | |
 | IA-0080 | Following food held by a player, with a 100-tick calm-down delay and getting spooked if the player moves | world/entity/ai/goal/TemptGoal.java canContinueToUse | #160 | wip | | `mob::goals::tests::tempt::a_cow_walks_to_the_food_and_stops_short_of_it`, `mob::goals::tests::tempt::after_the_food_is_gone_the_cow_waits_before_it_follows_again` |
-| IA-0081 | Breeding by goal: looks for a partner in love within 8 blocks, 60 ticks within 3 blocks, abandoned on panic | world/entity/ai/goal/BreedGoal.java tick | #158 | todo | | |
-| IA-0082 | Baby follows a parent between 3 and 16 blocks | world/entity/ai/goal/FollowParentGoal.java canContinueToUse | #158 | todo | | |
+| IA-0081 | Breeding by goal: looks for a partner in love within 8 blocks, 60 ticks within 3 blocks, abandoned on panic | world/entity/ai/goal/BreedGoal.java tick | #158 | done | | `mob::family::tests::the_partner_is_the_nearest_in_love_within_eight_blocks_which_does_not_flee`, `mob::family::tests::a_birth_is_asked_after_thirty_askings_within_three_blocks` |
+| IA-0082 | Baby follows a parent between 3 and 16 blocks | world/entity/ai/goal/FollowParentGoal.java canContinueToUse | #158 | done | | `mob::family::tests::a_calf_goes_on_following_between_three_and_sixteen_blocks` |
 | IA-0083 | Following the owner (start/stop distances, teleport when far) | world/entity/ai/goal/FollowOwnerGoal.java tick | #158 | todo | | |
 | IA-0084 | Order to sit (interrupted if the owner is attacked within 12 blocks) | world/entity/ai/goal/SitWhenOrderedToGoal.java canUse | #160 | todo | | |
 | IA-0085 | Parrot perches on the owner's shoulder | world/entity/ai/goal/LandOnOwnersShoulderGoal.java canUse | #159 | todo | | |

@@ -9,7 +9,9 @@
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
 mod control;
+mod despawn;
 mod effects;
+pub(crate) mod family;
 pub(crate) mod goals;
 pub(crate) mod harm;
 pub(crate) mod love;
@@ -22,7 +24,7 @@ mod walk;
 use std::ops::{Deref, DerefMut};
 
 use blazerod_data::synced::{SyncedRegistry, TAGS};
-use blazerod_data::{Block, BlockState, Fluid};
+use blazerod_data::{Block, BlockState, Fluid, MobEffect};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -38,6 +40,8 @@ use crate::player::{attribute as value_of, player_range};
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
 const GRAVITY: f64 = 0.08;
+/// The most gravity of one which falls slowly.
+const SLOW_FALL: f64 = 0.01;
 /// `getAirDrag` of the horizontal and of the vertical speed.
 const DRAG: [f32; 2] = [0.91, 0.98];
 /// `Fluid.getDrag`.
@@ -71,6 +75,10 @@ pub struct Mob {
     pub age_locked: bool,
     /// `InLove`: the ticks left of its love, and the player who fed it (`LoveCause`).
     pub(crate) love: i32,
+    /// The partner beside which it is to have a young one, until the game has made it.
+    pub(crate) bred_with: Option<i32>,
+    /// Those of its species around it, gathered before its tick.
+    pub(crate) kin: Vec<family::Kin>,
     pub(crate) love_cause: Option<u128>,
     /// `ForcedAge`, the age food has taken off a young one, and `forcedAgeTimer`.
     pub(crate) forced_age: i32,
@@ -102,6 +110,8 @@ pub struct Mob {
     pub(crate) walk: walk::Walker,
     /// `noActionTime`: ticks with no player near, after which it strolls no more.
     idle: u32,
+    /// Whether the difficulty is peaceful, as of this tick.
+    pub(crate) peaceful: bool,
     /// The ticks during which the last hit is still remembered as one to run from.
     fear: u8,
     /// `getSkyDarken`, as of this tick.
@@ -232,6 +242,8 @@ impl Mob {
             age: 0,
             age_locked: false,
             love: 0,
+            bred_with: None,
+            kin: Vec::new(),
             love_cause: None,
             forced_age: 0,
             growth_shown: 0,
@@ -254,6 +266,7 @@ impl Mob {
             control: control::Control::default(),
             walk: walk::Walker::default(),
             idle: 0,
+            peaceful: false,
             fear: 0,
             darken: 0,
             player_memory: 0,
@@ -431,6 +444,9 @@ impl Mob {
         players: &[Follower],
         min_y: i32,
     ) {
+        if self.check_despawn(players) {
+            return;
+        }
         let from = self.position;
         self.ticks = self.ticks.wrapping_add(1);
         self.hurt_time = self.hurt_time.saturating_sub(1);
@@ -459,37 +475,42 @@ impl Mob {
         }
         if !self.no_ai && !self.dead() {
             let fluids = (water, lava);
+            let kin = std::mem::take(&mut self.kin);
             let seen = goals::Seen {
                 world,
                 players,
+                kin: &kin,
                 fluids,
                 min_y,
             };
-            // `checkDespawn`, as far as it resets `noActionTime`.
-            let near = |player: &Follower| {
-                let far = [0, 1, 2].map(|a| player.position[a] - self.position[a]);
-                far.iter().map(|d| d * d).sum::<f64>() < 32.0 * 32.0
-            };
-            self.idle = if players.iter().any(near) {
-                0
-            } else {
-                self.idle.saturating_add(1)
-            };
+            self.idle = self.idle.saturating_add(1);
             self.tick_goals(&seen, collider);
             self.navigate(&seen);
             self.steer(world, water > 0.0 || lava > 0.0);
             self.turn_head();
             self.jump(fluids);
+            // Kept, so that the next gathering finds its room.
+            self.kin = kin;
         }
         if self.dead() {
             self.walk.forward = 0.0;
         }
         if !self.no_ai {
-            let gravity = if self.no_gravity { 0.0 } else { GRAVITY };
+            let held = |effect| self.effects.get(effect).is_some();
+            // `aiStep`: neither lets a fall add up.
+            if held(MobEffect::SLOW_FALLING) || held(MobEffect::LEVITATION) {
+                self.body.fall_distance = 0.0;
+            }
+            let whole = if self.no_gravity { 0.0 } else { GRAVITY };
             let covered = if water > 0.0 || lava > 0.0 {
-                self.swim(world, collider, gravity, (water, lava))
+                self.swim(
+                    world,
+                    collider,
+                    self.effective_gravity(whole),
+                    (water, lava),
+                )
             } else {
-                self.walk(world, collider, gravity)
+                self.walk(world, collider, whole)
             };
             self.settle(world, from, covered, lava > 0.0);
             self.body.step_on(world, false);
@@ -550,8 +571,17 @@ impl Mob {
         self.body.velocity[2] += push * f64::from(cos);
     }
 
+    /// `getEffectiveGravity`: what pulls it at the velocity it has.
+    fn effective_gravity(&self, whole: f64) -> f64 {
+        let slowed = self.effects.get(MobEffect::SLOW_FALLING).is_some();
+        match slowed && self.velocity[1] <= 0.0 {
+            true => whole.min(SLOW_FALL),
+            false => whole,
+        }
+    }
+
     /// `travelInAir`; the height covered.
-    fn walk(&mut self, world: &impl BlockView, collider: &mut Collider, gravity: f64) -> f64 {
+    fn walk(&mut self, world: &impl BlockView, collider: &mut Collider, whole: f64) -> f64 {
         let friction = if self.on_ground {
             state_at(world, self.below(0.500_001)).block().friction()
         } else {
@@ -577,12 +607,19 @@ impl Mob {
             ];
             self.body.fall_distance = 0.0;
         }
+        let gravity = self.effective_gravity(whole);
         let covered = self.body.travel(world, collider, false, gravity);
+        // Picked again: the move may have ended the fall, or turned it round.
+        let gravity = self.effective_gravity(whole);
         let [x, mut y, z] = self.velocity;
         if self.horizontal_collision && climbable(state_at(world, cell(self.position)).block()) {
             y = 0.2;
         }
-        y -= gravity;
+        match self.effects.get(MobEffect::LEVITATION) {
+            // It tends to a speed upwards instead of falling.
+            Some(held) => y += (0.05 * (f64::from(held.amplifier) + 1.0) - y) * 0.2,
+            None => y -= gravity,
+        }
         let drag = |base: f32, friction: f32| f64::from(friction * (1.0 - (1.0 - base)));
         let level = drag(DRAG[0], friction);
         self.velocity = [x * level, y * drag(DRAG[1], 1.0), z * level];

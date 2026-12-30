@@ -138,7 +138,7 @@
 | PLR-0134 | Bed: 3×2×3 range, obstruction, spawn set, monsters within 8×5 blocks except creative, time/weather | server/level/ServerPlayer.java startSleepInBed | #105 | todo | | |
 | PLR-0135 | Sleeping/waking: resynchronization teleport and wake animation | server/level/ServerPlayer.java stopSleepInBed | #105 | done | #605 | `game::sleeping::tests::a_sleeper_gets_up_when_asked_when_day_comes_when_hurt_or_without_a_bed` |
 | PLR-0136 | Exhaustion: jump 0.05 (0.2 when sprinting), sprinting and swimming by distance | server/level/ServerPlayer.java checkMovementStatistics | #105 | todo | | |
-| PLR-0137 | Sign editing: block update then opening of the editor | server/level/ServerPlayer.java openTextEdit | #105 | todo | | |
+| PLR-0137 | Sign editing: block update then opening of the editor | server/level/ServerPlayer.java openTextEdit | #105 | done | #866 | game::signs::tests::placing_a_sign_opens_the_editor_of_its_front |
 | PLR-0138 | Fall particle smoke (command/mace) | server/level/ServerPlayer.java checkFallDamage | #105 | todo | | |
 | PLR-0139 | Tracking criteria: fall, lava on mount, levitation, explosion, Nether travel | server/level/ServerPlayer.java trackStartFallingPosition | #105 | todo | | |
 | PLR-0140 | Vehicle: teleport with mount effects sent and removed | server/level/ServerPlayer.java startRiding | #105 | todo | | |

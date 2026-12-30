@@ -112,7 +112,7 @@
 | NET-0108 | Clientbound play packet `move_vehicle` | reports/packets.json | #48 | todo | | |
 | NET-0109 | Clientbound play packet `open_book` | reports/packets.json | #48 | todo | | |
 | NET-0110 | Clientbound play packet `open_screen` | reports/packets.json | #48 | done | #487 | `crafting::a_pickaxe_is_made_from_logs` |
-| NET-0111 | Clientbound play packet `open_sign_editor` | reports/packets.json | #48 | todo | | |
+| NET-0111 | Clientbound play packet `open_sign_editor` | reports/packets.json | #48 | done | #866 | game::signs::tests::placing_a_sign_opens_the_editor_of_its_front, the_editor_and_the_data_are_written_as_vanilla_writes_them |
 | NET-0112 | Clientbound play packet `ping` | reports/packets.json | #48 | done | #320 | `play::common_packets_use_play_ids` |
 | NET-0113 | Clientbound play packet `place_ghost_recipe` | reports/packets.json | #48 | todo | | |
 | NET-0114 | Clientbound play packet `player_abilities` | reports/packets.json | #48 | done | #320 | `play::entry_packets_match_vanilla` |
@@ -256,7 +256,7 @@
 | NET-0252 | Serverbound play packet `set_jigsaw_block` | reports/packets.json | #54 | todo | | |
 | NET-0253 | Serverbound play packet `set_structure_block` | reports/packets.json | #54 | todo | | |
 | NET-0254 | Serverbound play packet `set_test_block` | reports/packets.json | #54 | todo | | |
-| NET-0255 | Serverbound play packet `sign_update` | reports/packets.json | #54 | todo | | |
+| NET-0255 | Serverbound play packet `sign_update` | reports/packets.json | #54 | done | #866 | game::signs::tests::what_is_typed_is_kept_and_shown_to_all, the_text_typed_is_read_as_vanilla_writes_it |
 | NET-0256 | Serverbound play packet `spectator_action` | reports/packets.json | #54 | todo | | |
 | NET-0257 | Serverbound play packet `teleport_to_entity` | reports/packets.json | #54 | todo | | |
 | NET-0258 | Serverbound play packet `test_instance_block_action` | reports/packets.json | #54 | todo | | |

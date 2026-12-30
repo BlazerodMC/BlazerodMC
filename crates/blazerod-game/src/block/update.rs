@@ -119,8 +119,12 @@ fn shape<V: BlockView>(
             let lost = alone || !attach::survives(world, pos, state)?;
             Ok(if lost { air() } else { state })
         }
-        "BaseTorchBlock" | "BasePressurePlateBlock" => unless_held(Direction::Down),
+        "BaseTorchBlock" | "BasePressurePlateBlock" | "StandingSignBlock" => {
+            unless_held(Direction::Down)
+        }
+        "CeilingHangingSignBlock" => unless_held(Direction::Up),
         "WallTorchBlock"
+        | "WallSignBlock"
         | "RedstoneWallTorchBlock"
         | "LadderBlock"
         | "AbstractCrystalClusterBlock" => unless_held(facing()?.opposite()),

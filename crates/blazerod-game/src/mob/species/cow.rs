@@ -11,6 +11,8 @@ pub static COW: Species = Species {
     kind: EntityType::COW,
     name: "entity.minecraft.cow",
     category: Category::Creature,
+    peaceful: true,
+    despawns_far: false,
     size: [[0.9, 1.4, 1.3], [0.45, 0.7, 0.69]],
     max_health: 10.0,
     speed: 0.2_f32 as f64,
@@ -50,7 +52,9 @@ pub static COW: Species = Species {
     goals: &[
         (0, Goal::Float),
         (1, Goal::Panic(2.0)),
+        (2, Goal::Breed(1.0)),
         (3, Goal::Tempt(1.25)),
+        (4, Goal::FollowParent(1.25)),
         (5, Goal::Stroll(1.0)),
         (6, Goal::LookAtPlayer(6.0)),
         (7, Goal::LookAround),

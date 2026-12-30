@@ -21,19 +21,6 @@ const AIMED: [i32; 3] = [2, -58, 0];
 /// which is written takes its names out, and a new refusal fails the test.
 const REFUSED: &[(&str, &str)] = &[
     (
-        "signs have no editor (#866)",
-        "oak_sign oak_hanging_sign spruce_sign spruce_hanging_sign birch_sign \
-         birch_hanging_sign jungle_sign jungle_hanging_sign acacia_sign acacia_hanging_sign \
-         cherry_sign cherry_hanging_sign dark_oak_sign dark_oak_hanging_sign pale_oak_sign \
-         pale_oak_hanging_sign mangrove_sign mangrove_hanging_sign bamboo_sign \
-         bamboo_hanging_sign crimson_sign crimson_hanging_sign warped_sign warped_hanging_sign \
-         poplar_sign poplar_hanging_sign",
-    ),
-    (
-        "rails have no shapes",
-        "rail powered_rail detector_rail activator_rail",
-    ),
-    (
         "banners keep no pattern once placed",
         "white_banner orange_banner magenta_banner light_blue_banner yellow_banner lime_banner \
          pink_banner gray_banner light_gray_banner cyan_banner purple_banner blue_banner \

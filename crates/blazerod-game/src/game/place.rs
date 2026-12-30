@@ -6,7 +6,7 @@
 use std::ops::RangeInclusive;
 
 use blazerod_data::{Block, BlockState, Fluid, Item, SoundEvent, properties};
-use blazerod_nbt::Tag;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{Sound, SoundHolder};
 use blazerod_protocol::play::serverbound::Direction as Face;
@@ -15,6 +15,7 @@ use blazerod_text::{Arg, Color, Text};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use super::signs::Clicked;
 use super::{Game, Playing, SHIFT, encoded, posture, system_overlay};
 use crate::block::{self, Direction, Use};
 use crate::collision::{BlockView, Bounds};
@@ -61,7 +62,7 @@ fn lets_through(clicked: BlockState) -> bool {
     matches!(
         clicked.block().interaction(),
         // Opening it is answered before.
-        "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "CartographyTableBlock" | "GrindstoneBlock" | "AnvilBlock" | "EnchantingTableBlock" | "FenceBlock" | "PumpkinBlock"
+        "SignBlock" | "CeilingHangingSignBlock" | "WallHangingSignBlock" | "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "CartographyTableBlock" | "GrindstoneBlock" | "AnvilBlock" | "EnchantingTableBlock" | "FenceBlock" | "PumpkinBlock"
         // Theirs too, or they keep shut: iron lets through, and so does the off hand.
             | "DoorBlock" | "TrapDoorBlock" | "FenceGateBlock" | "LeverBlock" | "ButtonBlock"
         // What a cauldron does not take goes on.
@@ -110,6 +111,12 @@ impl Game {
         }
 
         let spectator = playing.player.game_mode == GameType::Spectator;
+        if self.click_sign(id, click) == Clicked::Taken {
+            return;
+        }
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
         if let Some(state) = self.answering(playing, click) {
             let menu = [
                 blazerod_data::Block::CRAFTING_TABLE,
@@ -424,6 +431,18 @@ impl Game {
         if let Some(above) = placed.above {
             self.chunks.change_block(top, above, UPDATE_ALL);
         }
+        if placed.state.block() == blazerod_data::Block::DECORATED_POT {
+            // The item's own `pot_decorations`: four bricks, which vanilla writes too.
+            let mut sherds = Compound::new();
+            for side in ["back", "left", "right", "front"] {
+                let mut brick = Compound::new();
+                brick.insert("id", Tag::String("minecraft:brick".into()));
+                sherds.insert(side, Tag::Compound(brick));
+            }
+            let mut pot = Compound::new();
+            pot.insert("sherds", Tag::Compound(sherds));
+            self.chunks.fill_container(placed.pos, pot);
+        }
         // `setPlacedBy` of a repeater or a comparator.
         self.chunks.diode_placed(placed.pos);
         if let Some((at, state)) = head {
@@ -453,6 +472,7 @@ impl Game {
             self.play_sound(None, at, i32::from(sound.id()), BLOCKS_SOURCE, 1.0, 1.0);
         }
         self.swing_arm(id, click.offhand);
+        self.sign_placed(id, placed.pos);
         true
     }
 
@@ -534,6 +554,8 @@ impl Game {
     }
 }
 
+#[cfg(test)]
+mod block_entity_tests;
 #[cfg(test)]
 mod every_block;
 #[cfg(test)]

@@ -389,6 +389,8 @@ pub(crate) struct Store {
     clock: u64,
     /// Indices being worked on, kept to spare the allocation.
     pub(crate) scratch: Vec<usize>,
+    /// The list of those around a creature, between two of them.
+    pub(crate) kin: Vec<crate::mob::family::Kin>,
     /// How many times the list was walked to close its gaps.
     #[cfg(test)]
     pub(crate) compactions: usize,
@@ -664,14 +666,28 @@ impl Store {
             if entity.removed() {
                 continue;
             }
-            match entity {
+            // In the ticking list but too far to tick: `ServerLevel.tick` only asks a creature
+            // whether it leaves (`checkDespawn`).
+            let [x, _, z] = self.entries[at].section;
+            if !(around.simulated)([x, z]) {
+                if let Some(mob) = self.at_mut::<Mob>(at) {
+                    mob.peaceful = around.peaceful;
+                    if mob.check_despawn(around.followers) {
+                        gone.push(mob.id);
+                    }
+                }
+                continue;
+            }
+            match &self.entries[at].entity {
                 Entity::Item(_) => {
                     self.tick_item(at, world, collider, random, around.min_y, &mut gone);
                 }
                 Entity::Orb(_) => self.tick_orb(at, world, collider, random, around, &mut gone),
                 Entity::Mob(_) => {
+                    self.gather_kin(at);
                     if let Some(mob) = self.at_mut::<Mob>(at) {
                         mob.darken = around.darken;
+                        mob.peaceful = around.peaceful;
                         mob.tick(world, collider, around.followers, around.min_y);
                     }
                 }
