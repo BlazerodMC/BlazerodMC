@@ -19,6 +19,8 @@ const JUMP: u8 = 4;
 pub enum Goal {
     /// `FloatGoal`.
     Float,
+    /// `PanicGoal`, with its speed.
+    Panic(f64),
     /// `WaterAvoidingRandomStrollGoal`, with its speed.
     Stroll(f64),
     /// `LookAtPlayerGoal`, with its distance.
@@ -31,7 +33,7 @@ impl Goal {
     fn controls(self) -> u8 {
         match self {
             Self::Float => JUMP,
-            Self::Stroll(_) => MOVE,
+            Self::Panic(_) | Self::Stroll(_) => MOVE,
             Self::LookAtPlayer(_) => LOOK,
             Self::LookAround => MOVE | LOOK,
         }
@@ -39,7 +41,10 @@ impl Goal {
 
     /// `requiresUpdateEveryTick`.
     fn every_tick(self) -> bool {
-        !matches!(self, Self::LookAtPlayer(_) | Self::Stroll(_))
+        !matches!(
+            self,
+            Self::LookAtPlayer(_) | Self::Panic(_) | Self::Stroll(_)
+        )
     }
 }
 
@@ -48,14 +53,14 @@ impl Goal {
 pub(crate) struct Ai {
     pub(crate) random: LegacyRandom,
     /// A bit for each goal of the species which runs.
-    running: u8,
+    pub(super) running: u8,
     /// The player looked at.
     look_at: Option<i32>,
     /// The ticks left of the goal which looks.
     pub(super) look_time: i32,
     /// Where `LookAround` looks, from the creature.
     toward: [f64; 2],
-    /// Where `Stroll` goes.
+    /// Where `Panic` or `Stroll` goes.
     spot: [f64; 3],
 }
 
@@ -86,7 +91,7 @@ fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
 }
 
 impl Mob {
-    fn runs(&self, at: usize) -> bool {
+    pub(super) fn runs(&self, at: usize) -> bool {
         self.ai.running & (1 << at) != 0
     }
 
@@ -138,6 +143,11 @@ impl Mob {
     fn may_start<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>) -> bool {
         match goal {
             Goal::Float => self.swims(seen.fluids),
+            Goal::Panic(_) => {
+                let spot = self.escape(seen);
+                self.ai.spot = spot.unwrap_or(self.ai.spot);
+                spot.is_some()
+            }
             // A chance in 60 each time it is asked (`reducedTickDelay(120)`).
             Goal::Stroll(_) => {
                 if self.idle >= 100 || self.ai.random.next_int_bounded(60) != 0 {
@@ -186,26 +196,26 @@ impl Mob {
             .find(|player| player.id == id && player.alive)
     }
 
-    fn goes_on<V: BlockView>(&self, goal: Goal, seen: &Seen<V>) -> bool {
+    pub(super) fn goes_on<V: BlockView>(&self, goal: Goal, seen: &Seen<V>) -> bool {
         match goal {
             Goal::Float => self.swims(seen.fluids),
             Goal::LookAtPlayer(distance) => self.looked_at(seen).is_some_and(|player| {
                 squared(self.position, player.position) <= distance * distance
                     && self.ai.look_time > 0
             }),
-            Goal::Stroll(_) => !self.walk.done(),
+            Goal::Panic(_) | Goal::Stroll(_) => !self.walk.done(),
             Goal::LookAround => self.ai.look_time >= 0,
         }
     }
 
     fn start<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>, collider: &mut Collider) {
-        if let Goal::Stroll(modifier) = goal {
+        if let Goal::Panic(modifier) | Goal::Stroll(modifier) = goal {
             self.walk_to(seen, collider, self.ai.spot, modifier);
             return;
         }
         let random = &mut self.ai.random;
         match goal {
-            Goal::Float | Goal::Stroll(_) => {}
+            Goal::Float | Goal::Panic(_) | Goal::Stroll(_) => {}
             // Counted every other tick (`adjustedTickDelay`).
             Goal::LookAtPlayer(_) => {
                 self.ai.look_time = (40 + random.next_int_bounded(40) + 1) / 2;
@@ -219,7 +229,7 @@ impl Mob {
     }
 
     fn stop(&mut self, at: usize) {
-        if matches!(self.species.goals[at].1, Goal::Stroll(_)) {
+        if matches!(self.species.goals[at].1, Goal::Panic(_) | Goal::Stroll(_)) {
             self.walk.stop();
         }
         self.ai.running &= !(1 << at);
@@ -227,7 +237,7 @@ impl Mob {
 
     fn act<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>) {
         match goal {
-            Goal::Stroll(_) => {}
+            Goal::Panic(_) | Goal::Stroll(_) => {}
             Goal::Float => {
                 if self.ai.random.next_float() < 0.8 {
                     self.control.jump = true;

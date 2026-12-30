@@ -633,3 +633,17 @@ fn five_seconds_of_less_than_a_block_give_the_way_up() {
         assert_eq!(mob.walk.done(), done, "{moved}");
     }
 }
+
+/// `resetStuckCheck` starts from the height a way is followed from, not from that of the feet.
+#[test]
+fn the_watch_on_progress_starts_from_the_height_followed_from() {
+    let floor = world(Block::STONE);
+    for (y, from) in [(0.3, 0.0), (0.6, 1.0)] {
+        let mut mob = cow();
+        mob.body.position[1] = y;
+        mob.on_ground = true;
+        mob.walk_to(&dry(&floor), &mut Collider::default(), [6.5, 0.0, 0.5], 1.0);
+        assert!(!mob.walk.done());
+        assert_eq!(mob.walk.checked_at[1], from, "{y}");
+    }
+}
