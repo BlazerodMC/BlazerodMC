@@ -38,6 +38,14 @@ pub enum Entity {
     Cloud(Box<Cloud>),
 }
 
+/// What a piston does to an entity in the way of what it moves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PistonReaction {
+    Push,
+    /// It is left where it is, its velocity too.
+    Ignore,
+}
+
 /// The number of variants of [`Entity`].
 const KINDS: usize = 6;
 
@@ -262,6 +270,17 @@ impl Entity {
             Self::Arrow(arrow) => arrow.removed,
             Self::Thrown(thrown) => thrown.removed,
             Self::Cloud(cloud) => cloud.removed,
+        }
+    }
+
+    /// `getPistonPushReaction`. Of the kinds which are to come, vanilla ignores markers,
+    /// displays, interactions, ominous item spawners and armor stands which are markers.
+    pub(crate) fn piston_reaction(&self) -> PistonReaction {
+        match self {
+            Self::Cloud(_) => PistonReaction::Ignore,
+            Self::Item(_) | Self::Orb(_) | Self::Mob(_) | Self::Arrow(_) | Self::Thrown(_) => {
+                PistonReaction::Push
+            }
         }
     }
 

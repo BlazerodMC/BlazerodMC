@@ -31,6 +31,7 @@ static MONSTER: Species = Species {
         ],
     )],
     loot: "minecraft:entities/cow",
+    food: "minecraft:cow_food",
     goals: &[],
 };
 
@@ -124,7 +125,8 @@ fn a_young_monster_drops_and_gives_five_points_where_a_calf_gives_nothing() {
         mob.set_age(-24000);
         mob.hurt_by_player();
         game.kill_mob(id);
-        let orbs = game.orbs().iter().map(|orb| orb.value);
+        // Two orbs of one may have joined: one which stands for both.
+        let orbs = game.orbs().iter().map(|orb| orb.value * orb.count);
         (orbs.sum::<i32>(), game.items().is_empty())
     };
     assert_eq!(points(&MONSTER), (5, false));
@@ -140,6 +142,31 @@ fn a_monster_does_not_grow_up() {
         game.tick();
     }
     assert_eq!(only(&game).age, -10);
+}
+
+/// An animal is told how old it is; a monster's age, whatever it says, is not.
+#[test]
+fn only_an_animal_is_told_its_age() {
+    let told = |species: &'static Species| {
+        let (mut game, _, id) = facing(species, 0.0, 2.0);
+        let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+        mob.set_age(-24000);
+        mob.age_locked = true;
+        let fields = data(mob).into_iter();
+        let ages = fields.filter(|field| field.0 == 16 || field.0 == 17);
+        ages.map(|field| field.0).collect::<Vec<_>>()
+    };
+    assert_eq!(told(&crate::mob::COW), [16, 17]);
+    assert_eq!(told(&MONSTER), [0u8; 0]);
+}
+
+/// Before any bonus was drawn for it, too.
+#[test]
+fn a_creature_is_saved_with_the_follow_range_of_its_kind() {
+    let saved = Mob::new(&MONSTER, 1, 2, [0.0; 3]).save();
+    let attributes = format!("{:?}", saved.get("attributes"));
+    let follow = format!("{:?}", blazerod_nbt::Tag::Double(35.0));
+    assert!(attributes.contains(&follow), "{attributes}");
 }
 
 /// From 10 blocks up: a big fall, then the block landed on, then the voice.
@@ -167,4 +194,73 @@ fn a_moody_cow_complains_with_its_own_voice() {
     game.kill_mob(id);
     let death = sound_of(SoundEvent::ENTITY_COW_MOODY_DEATH);
     assert_eq!(heard(&mut game, player)[0].1, death);
+}
+
+/// What lava does to it is heard as its voice is.
+#[test]
+fn a_monster_in_lava_is_heard_as_a_hostile_one() {
+    let (mut game, player, id) = facing(&MONSTER, 0.0, 2.0);
+    let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+    mob.harms.push(crate::mob::harm::Harm::Lava);
+    game.harm_mobs();
+    let heard = heard(&mut game, player);
+    let burn = sound_of(SoundEvent::ENTITY_GENERIC_BURN);
+    assert!(heard.iter().any(|one| one.1 == burn), "{heard:?}");
+    assert!(heard.iter().all(|one| one.0 == 5), "{heard:?}");
+}
+
+#[test]
+fn an_animal_falls_with_the_sound_of_any_creature() {
+    let (mut game, player, _) = facing(&crate::mob::COW, 10.0, 6.0);
+    for _ in 0..40 {
+        game.tick();
+    }
+    let heard = heard(&mut game, player);
+    assert_eq!(heard[0].1, sound_of(SoundEvent::ENTITY_GENERIC_BIG_FALL));
+    assert!(heard.iter().all(|one| one.0 == 6), "{heard:?}");
+}
+
+/// What an animal keeps of its love and of its growth is there before either has happened.
+#[test]
+fn an_animal_is_saved_with_its_love_and_its_forced_age() {
+    let saved = Mob::new(&crate::mob::COW, 1, 2, [0.0; 3]).save();
+    for key in ["InLove", "ForcedAge"] {
+        assert_eq!(
+            format!("{:?}", saved.get(key)),
+            format!("{:?}", Some(&blazerod_nbt::Tag::Int(0))),
+            "{key}"
+        );
+    }
+}
+
+/// Both the look and the voice of one which has another than the default are told.
+#[test]
+fn a_newcomer_is_told_the_look_and_the_voice() {
+    let rank = |registry: &blazerod_data::synced::SyncedRegistry, name| {
+        registry.registry.id(name).unwrap()
+    };
+    let mut mob = Mob::new(&crate::mob::COW, 1, 2, [0.0; 3]);
+    mob.variant = rank(&blazerod_data::synced::COW_VARIANT, "minecraft:cold");
+    mob.sound = rank(&blazerod_data::synced::COW_SOUND_VARIANT, "minecraft:moody");
+    let told: Vec<u8> = data(&mob).iter().map(|field| field.0).collect();
+    assert!(told.contains(&18) && told.contains(&19), "{told:?}");
+}
+
+/// The sound of an effect is heard as the rest of the creature, and a monster has no range
+/// from which food tempts it.
+#[test]
+fn an_effect_and_the_attributes_of_a_monster_are_those_of_its_kind() {
+    let (mut game, player, id) = facing(&MONSTER, 0.0, 2.0);
+    let effect = blazerod_data::MobEffect::BAD_OMEN;
+    let lasting = crate::effect::Instance::new(100, 0);
+    assert!(game.add_mob_effect(id, effect, lasting));
+    let heard = heard(&mut game, player);
+    assert_eq!(heard.iter().map(|one| one.0).collect::<Vec<_>>(), [5]);
+    let mob = only(&game);
+    let follow = mob.attribute_range("minecraft:follow_range").unwrap();
+    assert_eq!(follow.0, 35.0);
+    assert_eq!(mob.attribute_range("minecraft:tempt_range"), None);
+    let cow = Mob::new(&crate::mob::COW, 1, 2, [0.0; 3]);
+    let tempt = cow.attribute_range("minecraft:tempt_range").unwrap();
+    assert_eq!(tempt.0, 10.0);
 }

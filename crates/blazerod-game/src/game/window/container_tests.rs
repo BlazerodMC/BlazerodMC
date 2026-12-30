@@ -447,3 +447,43 @@ fn a_container_replaced_by_an_unrolled_one_closes_the_window() {
         assert_eq!(window(&game, id), 0, "{block:?} {replaced:?}");
     }
 }
+
+#[test]
+fn a_hopper_opens_as_a_menu_of_five_slots() {
+    let (mut game, id) = survival(Block::HOPPER, &[]);
+    open(&mut game, id, AT);
+    game.tick();
+    let found = packets(&mut game, id);
+    let screen = found.iter().find_map(|packet| match packet {
+        Clientbound::OpenScreen(open) => Some((open.menu, open.title.0.to_vec())),
+        _ => None,
+    });
+    let title = encoded(&Text::translatable("container.hopper"));
+    assert_eq!(screen, Some((blazerod_protocol::VarInt(17), title)));
+    let slots = found.iter().find_map(|packet| match packet {
+        Clientbound::ContainerSetContent(content) => Some(content.items.0.len()),
+        _ => None,
+    });
+    assert_eq!(slots, Some(5 + 36));
+}
+
+#[test]
+fn who_looks_into_a_barrel_sees_what_a_hopper_puts_in() {
+    let (mut game, id) = survival(Block::BARREL, &[]);
+    open(&mut game, id, AT);
+    game.tick();
+    packets(&mut game, id);
+    let above = [AT[0], AT[1] + 1, AT[2]];
+    set(&mut game, above, Block::HOPPER.default_state());
+    let mut slots = game.chunks.container(above).unwrap().to_vec();
+    slots[0] = Slot::Stack(crate::inventory::Stack::plain(
+        blazerod_data::Item::STONE,
+        1,
+    ));
+    game.chunks.set_container(above, &slots);
+    game.tick();
+    assert!(packets(&mut game, id).iter().any(|packet| matches!(
+        packet,
+        Clientbound::ContainerSetSlot(_) | Clientbound::ContainerSetContent(_)
+    )));
+}

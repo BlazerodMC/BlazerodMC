@@ -1,6 +1,6 @@
 //! `EntitySelectorParser` and `EntitySelectorOptions`: what an entity argument names. The
-//! options which read what does not exist yet (`tag`, `team`, `scores`, `advancements`,
-//! `nbt`, `predicate`, type tags) are refused.
+//! options which read what does not exist yet (`team`, `scores`, `advancements`, `nbt`,
+//! `predicate`, type tags) are refused.
 
 use blazerod_data::EntityType;
 use blazerod_protocol::Identifier;
@@ -52,6 +52,8 @@ pub struct Selector {
     pub rotation: [Option<Range<f32>>; 2],
     /// Each with whether it is excluded.
     pub names: Vec<(String, bool)>,
+    /// `tag=`, each excluded or not; an empty name is for no tag at all.
+    pub tags: Vec<(String, bool)>,
     pub modes: Vec<(GameType, bool)>,
     pub types: Vec<(Identifier, bool)>,
 }
@@ -93,7 +95,7 @@ impl Taken {
     }
 }
 
-const OPTIONS: [&str; 15] = [
+const OPTIONS: [&str; 16] = [
     "name",
     "distance",
     "level",
@@ -109,6 +111,7 @@ const OPTIONS: [&str; 15] = [
     "sort",
     "gamemode",
     "type",
+    "tag",
 ];
 const SELECTORS: [&str; 6] = ["@p", "@a", "@r", "@s", "@e", "@n"];
 const SORTS: [(&str, Order); 4] = [
@@ -155,6 +158,7 @@ impl<'r, 'a> Parser<'r, 'a> {
             level: None,
             rotation: [None; 2],
             names: Vec::new(),
+            tags: Vec::new(),
             modes: Vec::new(),
             types: Vec::new(),
         };
@@ -289,6 +293,7 @@ impl<'r, 'a> Parser<'r, 'a> {
         let selector = &self.selector;
         match key {
             "name" => self.name != Taken::One,
+            "tag" => true,
             "gamemode" => self.mode != Taken::One,
             "type" => self.kind != Taken::One,
             "distance" => selector.distance.is_none(),
@@ -309,7 +314,7 @@ impl<'r, 'a> Parser<'r, 'a> {
 
     /// The value of the option `key`, one of `OPTIONS`.
     fn option(&mut self, key: &str) -> Result<(), SyntaxError> {
-        if matches!(key, "name" | "gamemode" | "type") {
+        if matches!(key, "name" | "gamemode" | "type" | "tag") {
             return self.invertible(key);
         }
         if key == "sort" {
@@ -383,6 +388,11 @@ impl<'r, 'a> Parser<'r, 'a> {
         let inverted = self.eat_if(b'!');
         self.skip_whitespace();
         let fail = |error: &'static str| SyntaxError::new(error, start);
+        if key == "tag" {
+            let tag = String::from_utf16_lossy(self.reader.unquoted());
+            self.selector.tags.push((tag, inverted));
+            return Ok(());
+        }
         // A tag of entity types: none is read yet.
         if key == "type" && self.reader.peek() == Some(u16::from(b'#')) {
             let rest = String::from_utf16_lossy(&self.reader.input[self.reader.cursor..]);

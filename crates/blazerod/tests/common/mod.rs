@@ -12,14 +12,17 @@ pub mod service;
 #[allow(dead_code)]
 pub mod watch;
 
+#[path = "../../src/scratch.rs"]
+mod scratch;
+pub use scratch::Scratch;
+
 use std::cell::Cell;
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::marker::PhantomData;
 use std::net::TcpStream;
-use std::path::PathBuf;
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread::sleep;
@@ -51,14 +54,9 @@ pub fn blazerod() -> Command {
     command(BINARY)
 }
 
-/// A new, empty directory, for this test alone: two tests of the program may use one name.
-pub fn temp_dir(name: &str) -> PathBuf {
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-    let (process, next) = (std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed));
-    let dir = std::env::temp_dir().join(format!("blazerod-{process}-{next}-{name}"));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
+/// A new, empty directory, for this test alone.
+pub fn temp_dir(name: &str) -> Scratch {
+    Scratch::new(name)
 }
 
 /// A place among the tests which may have servers running: with all of them at once, a stop
@@ -141,7 +139,7 @@ pub fn alone() -> Slot {
 
 pub struct Server {
     pub child: Child,
-    pub dir: PathBuf,
+    pub dir: Scratch,
     pub lines: Receiver<String>,
     pub tail: Tail,
     /// Zero when the server never got to listen.
@@ -162,7 +160,7 @@ impl Server {
         name: &str,
         settings: &str,
         args: &[&str],
-        prepare: impl FnOnce(&PathBuf),
+        prepare: impl FnOnce(&Path),
     ) -> Self {
         let dir = Self::directory(name, settings);
         prepare(&dir);
@@ -172,7 +170,7 @@ impl Server {
     }
 
     /// A new server directory, for a free port of the loopback.
-    pub fn directory(name: &str, settings: &str) -> PathBuf {
+    pub fn directory(name: &str, settings: &str) -> Scratch {
         let dir = temp_dir(name);
         std::fs::write(dir.join("eula.txt"), "eula=true").unwrap();
         // The last value of a key wins.
@@ -185,7 +183,7 @@ impl Server {
         dir
     }
 
-    pub fn spawn(mut command: Command, dir: PathBuf) -> Self {
+    pub fn spawn(mut command: Command, dir: Scratch) -> Self {
         let slot = Slot::take(false);
         let mut child = command
             .current_dir(&dir)
@@ -289,7 +287,6 @@ impl Drop for Server {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
-        let _ = std::fs::remove_dir_all(&self.dir);
     }
 }
 

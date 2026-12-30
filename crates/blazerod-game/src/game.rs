@@ -64,7 +64,7 @@ mod death;
 mod drop;
 mod drops;
 mod eating;
-mod effects;
+pub(crate) mod effects;
 mod entities;
 #[cfg(test)]
 mod entity_bench;
@@ -79,6 +79,7 @@ mod freezing;
 mod furnaces;
 mod hazards;
 mod hoe;
+mod hoppers;
 mod hunger;
 mod ignite;
 mod items;
@@ -89,6 +90,7 @@ mod night;
 mod orbs;
 #[cfg(test)]
 mod piston_tests;
+mod pistons;
 mod place;
 mod plates;
 mod posture;

@@ -28,6 +28,7 @@ use crate::command::{ArgumentType, Offer, Selector, SyntaxError, Tree, Value};
 use admin::{Bans, Whitelist};
 
 mod admin;
+mod attribute;
 mod clear;
 mod clone;
 mod damage;
@@ -49,6 +50,7 @@ mod settings;
 mod sound;
 mod spawn;
 mod summon;
+mod tag;
 mod teleport;
 mod time;
 mod title;
@@ -132,6 +134,8 @@ enum Action {
     Clone(clone::Copying),
     Enchant,
     Damage,
+    Tag(tag::Asked),
+    Attribute(attribute::Asked),
     Tellraw,
     Particle {
         force: bool,
@@ -183,6 +187,7 @@ enum Action {
 static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     let mut tree = Tree::default();
     let root = Tree::<Action>::ROOT;
+    attribute::register(&mut tree, root);
     clear::register(&mut tree, root);
     clone::register(&mut tree, root);
     damage::register(&mut tree, root);
@@ -282,6 +287,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     spawn::register(&mut tree, root);
     sound::register_stop(&mut tree, root);
     summon::register(&mut tree, root);
+    tag::register(&mut tree, root);
     teleport::register(&mut tree, root);
     title::register_tellraw(&mut tree, root);
     time::register(&mut tree, root);
@@ -651,6 +657,12 @@ impl Game {
             }
             Some(Action::Enchant) => self.enchant_command(source, &stage.arguments, output),
             Some(Action::Damage) => self.damage_command(source, &stage.arguments, output),
+            Some(Action::Tag(asked)) => {
+                self.tag_command(source, *asked, &stage.arguments, output);
+            }
+            Some(Action::Attribute(asked)) => {
+                self.attribute_command(source, *asked, &stage.arguments, output);
+            }
             Some(Action::Clear) => self.clear_command(source, &stage.arguments, output),
             Some(Action::Experience(asked)) => {
                 self.experience_command(source, *asked, &stage.arguments, output);
