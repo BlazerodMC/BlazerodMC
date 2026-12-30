@@ -151,6 +151,42 @@ fn reopen(dir: &std::path::Path, settings: &str) -> (World, Players, mpsc::Sende
     (world, players, requests)
 }
 
+/// The search is another thread's: the command returns, and the answer comes later.
+#[test]
+fn a_search_of_locate_is_answered_by_its_thread() {
+    let (path, _world, mut players, _requests) = flat("locate-flat", "");
+    let output = players.run_console("locate biome plains", true);
+    assert!(output.lines.is_empty() && output.later.is_some());
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    let answer = loop {
+        if let Some(answer) = players.located().pop() {
+            break answer;
+        }
+        assert!(std::time::Instant::now() < deadline, "no answer");
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    assert_eq!(answer.later, output.later);
+    assert!(
+        answer.lines[0].contains("minecraft:plains"),
+        "{:?}",
+        answer.lines
+    );
+    // A flat world has its one biome, and no other.
+    players.run_console("locate biome desert", true);
+    let answer = loop {
+        if let Some(answer) = players.located().pop() {
+            break answer;
+        }
+        assert!(std::time::Instant::now() < deadline, "no answer");
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    let asked = "minecraft:desert";
+    let none = blazerod_text::english_message("commands.locate.biome.not_found", &[asked]);
+    assert!(answer.lines[0].contains(&none), "{:?}", answer.lines);
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
 fn saved(dir: &WorldDir, uuid: u128) -> bool {
     dir.load_player(uuid).unwrap().value.is_some()
 }

@@ -1,10 +1,11 @@
 //! The running server: console, signals, watchdog and the loop until it stops.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::io::{self, BufRead};
 use std::path::Path;
 use std::sync::Arc;
-use std::sync::mpsc::{self, Receiver};
+use std::sync::mpsc::{self, Receiver, SyncSender};
 
 use crate::config::Config;
 use crate::lists::Lists;
@@ -74,6 +75,7 @@ pub fn run(
     let rcon = rcon.flatten();
     host.info("Server started. Type \"stop\" to stop.");
     let players = RefCell::new(players);
+    let mut locating = Locating::new();
     let outcome = journal::catch(|| {
         while !shutdown.requested() {
             let before = |paused| {
@@ -94,6 +96,9 @@ pub fn run(
                 }
                 let inform = config.broadcast_console_to_ops;
                 run_console(&host, players.as_deref_mut(), inform, &console, &shutdown);
+                if let Some(players) = players.as_deref_mut() {
+                    answer_locates(&host, players, &mut locating);
+                }
                 // `/stop` typed by a player.
                 if players
                     .as_deref_mut()
@@ -103,7 +108,7 @@ pub fn run(
                 }
                 if let Some(rcon) = &rcon {
                     let inform = config.broadcast_rcon_to_ops;
-                    run_rcon(&host, players, inform, rcon, &shutdown);
+                    run_rcon(&host, players, inform, rcon, &shutdown, &mut locating);
                 }
             });
         }
@@ -127,6 +132,9 @@ pub fn run(
         players.close();
     }
     drop(network);
+    // Before RCON is joined: a client which waits for a search only stops once its way to
+    // be answered is gone.
+    drop(locating);
     drop(rcon);
     drop(query);
     Ok(shutdown.status())
@@ -218,6 +226,20 @@ fn run_console(
     }
 }
 
+/// The RCON commands which wait for a search, by its number.
+type Locating = HashMap<u64, SyncSender<String>>;
+
+/// What the searches of `/locate` found: to the log, and to the RCON client which asked.
+fn answer_locates(host: &impl Host, players: &mut Players, locating: &mut Locating) {
+    for output in players.located() {
+        output.lines.iter().for_each(|line| host.info(line));
+        let waiting = output.later.and_then(|request| locating.remove(&request));
+        if let (Some(sender), Some(reply)) = (waiting, output.reply) {
+            let _ = sender.send(reply);
+        }
+    }
+}
+
 const NO_WORLD: &str = "Only \"stop\" is available without a world to enter.";
 
 /// The commands RCON received since the last tick, run as the console's are.
@@ -227,12 +249,15 @@ fn run_rcon(
     inform_ops: bool,
     rcon: &Rcon,
     shutdown: &Shutdown,
+    locating: &mut Locating,
 ) {
     for command in rcon.commands() {
+        let mut later = None;
         let (reply, stop) = match players.as_deref_mut() {
             Some(players) => {
                 let output = players.run_rcon(&command.line, inform_ops);
                 output.lines.iter().for_each(|line| host.info(line));
+                later = output.later;
                 (output.reply.unwrap_or_default(), output.stop)
             }
             None if command.line.strip_prefix('/').unwrap_or(&command.line) == "stop" => {
@@ -243,8 +268,15 @@ fn run_rcon(
         if stop {
             shutdown.request();
         }
-        // A client which left no longer waits for it.
-        let _ = command.reply.send(reply);
+        match later {
+            Some(request) => {
+                locating.insert(request, command.reply);
+            }
+            // A client which left no longer waits for it.
+            None => {
+                let _ = command.reply.send(reply);
+            }
+        }
     }
 }
 

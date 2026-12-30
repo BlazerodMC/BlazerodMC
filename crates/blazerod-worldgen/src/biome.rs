@@ -17,6 +17,7 @@ pub use climate::{Target, quantize, squared_distance};
 use kept::Climate;
 pub use kept::SourceClimates;
 pub use source::BiomeSource;
+pub(crate) use source::out_from;
 
 /// The names of the six parameters in JSON, in the order of a [`Target`].
 const PARAMETERS: [&str; 6] = [

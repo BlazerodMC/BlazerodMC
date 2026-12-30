@@ -98,7 +98,7 @@ mod weather;
 mod window;
 
 pub use chat::{ChatKey, SignedChat};
-pub use commands::{CommandRules, ConsoleOutput, SaveAsked, signable_argument};
+pub use commands::{CommandRules, ConsoleOutput, LocateJob, SaveAsked, signable_argument};
 pub(crate) use entities::Tracked;
 pub use entity_files::EntityJob;
 use expel::Watch;
@@ -351,6 +351,7 @@ pub struct Game {
     /// The sea level of an overworld of noise terrain; `None` in a flat world.
     noise_sea_level: Option<i32>,
     commands: CommandRules,
+    locating: commands::Locating,
     /// A player ran `/stop`.
     stop_requested: bool,
     pub rules: Rules,
@@ -714,6 +715,7 @@ impl Game {
             players: BTreeMap::new(),
             listed: Vec::new(),
             commands: CommandRules::default(),
+            locating: commands::Locating::default(),
             stop_requested: false,
             tracker: Tracker::default(),
             collider: Collider::default(),
