@@ -1,0 +1,191 @@
+//! Where the villages of the overworld start and what the file of their chunk holds,
+//! against vanilla 26.4.1. `data/village_starts.txt` comes from a Java program, outside
+//! the repository, which chooses among the villages of the set as
+//! `ChunkGenerator.createStructures` does, over vanilla's own noise, biomes and
+//! `Structure.generate`: for each chunk, the seed, the structure, how many pieces and a
+//! hash of the start as `StructureStart.createTag` writes it.
+
+use std::{num::NonZeroUsize, path::Path};
+
+use blazerod_data::synced::WORLDGEN_BIOME;
+use blazerod_nbt::{Compound, Tag};
+use blazerod_worldgen::{
+    biome::BiomeSource,
+    density::Registries,
+    structure::{
+        PieceKind, Start, StructureState, StructureType, Structures,
+        nbt::{read_start, write_start},
+    },
+    terrain::{Biome, Terrain},
+};
+use serde_json::{Value, json};
+
+fn registries() -> Registries {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/generated");
+    let text = std::fs::read(path.join("datapack_entries.json"));
+    let entries: Value = serde_json::from_slice(&text.expect("run `cargo xtask vanilla`")).unwrap();
+    Registries::from_entries(&entries).unwrap()
+}
+
+fn biomes() -> Vec<Biome> {
+    let biome = |name: &&str| Biome {
+        name: (*name).to_owned(),
+        temperature: 0.0,
+        frozen: false,
+    };
+    WORLDGEN_BIOME.registry.entries.iter().map(biome).collect()
+}
+
+/// The overworld of a seed with the villages switched on, and no other set.
+struct World {
+    terrain: Terrain,
+    source: BiomeSource,
+    state: StructureState,
+}
+
+fn world(registries: &Registries, seed: i64) -> World {
+    let biomes = biomes();
+    let source = json!({"type": "minecraft:multi_noise", "preset": "minecraft:overworld"});
+    let source = BiomeSource::from_json(registries, &source, &biomes).unwrap();
+    let terrain = Terrain::new(registries, "overworld", seed, -64, 384).unwrap();
+    let mut structures = Structures::load(registries, &biomes).unwrap();
+    for structure in &mut structures.structures {
+        structure.written = structure.jigsaw.is_some();
+    }
+    for set in &mut structures.sets {
+        if set.name != "minecraft:villages" {
+            set.entries.clear();
+        }
+    }
+    let state = terrain.structures(structures, &source, [0, 0], NonZeroUsize::MIN);
+    World {
+        terrain,
+        source,
+        state,
+    }
+}
+
+/// Keys sorted, every value with its type, as the Java program writes it.
+fn canonical(tag: &Tag, text: &mut String) {
+    match tag {
+        Tag::Compound(compound) => {
+            let mut entries: Vec<_> = compound
+                .iter()
+                .map(|(key, value)| (key.to_string_lossy().to_owned(), value))
+                .collect();
+            entries.sort_by(|a, b| a.0.cmp(&b.0));
+            text.push('{');
+            for (key, value) in entries {
+                *text += &key;
+                text.push('=');
+                canonical(value, text);
+                text.push(';');
+            }
+            text.push('}');
+        }
+        Tag::List(list) => {
+            text.push('[');
+            for one in list {
+                canonical(one, text);
+                text.push(',');
+            }
+            text.push(']');
+        }
+        Tag::Int(number) => *text += &format!("i{number}"),
+        Tag::String(string) => *text += &format!("s{}", string.to_string_lossy()),
+        Tag::IntArray(ints) => {
+            text.push('I');
+            for one in ints {
+                *text += &format!("{one},");
+            }
+        }
+        other => panic!("unexpected {other:?}"),
+    }
+}
+
+/// What `write_start` puts in the file for `start`.
+fn written(name: &str, start: &Start) -> (Compound, String) {
+    let mut structures = Compound::new();
+    write_start(&mut structures, name, start);
+    let Some(Tag::Compound(starts)) = structures.get("starts") else {
+        panic!("no starts");
+    };
+    let mut text = String::new();
+    canonical(starts.get(name).unwrap(), &mut text);
+    (structures, text)
+}
+
+fn hash(text: &str) -> i64 {
+    text.encode_utf16().fold(0, |hash: i64, unit| {
+        hash.wrapping_mul(31).wrapping_add(i64::from(unit))
+    })
+}
+
+#[test]
+fn villages_start_and_are_saved_as_vanillas_are() {
+    let registries = registries();
+    let mut current: Option<(i64, World)> = None;
+    let (mut checked, mut found) = (0, 0);
+    for line in include_str!("data/village_starts.txt").lines() {
+        let words: Vec<&str> = line.split(' ').collect();
+        let number = |i: usize| words[i].parse::<i64>().unwrap();
+        let seed = number(1);
+        if current.as_ref().is_none_or(|current| current.0 != seed) {
+            current = Some((seed, world(&registries, seed)));
+        }
+        let Some((_, world)) = &current else {
+            unreachable!()
+        };
+        let chunk = [number(2) as i32, number(3) as i32];
+        let starts = world
+            .terrain
+            .structure_starts(&world.state, &world.source, chunk);
+        checked += 1;
+        if words[4] == "-" {
+            assert!(starts.is_empty(), "{line}");
+            continue;
+        }
+        let [start] = starts.as_slice() else {
+            panic!("{line}: {} starts", starts.len());
+        };
+        let name = &world.state.structures().structures[start.structure].name;
+        let (structures, text) = written(name, start);
+        let ours = (name.as_str(), start.pieces.len() as i64, hash(&text));
+        assert_eq!(ours, (words[4], number(5), number(6)), "{line}\n{text}");
+
+        // Read back, every piece is the same; a box made larger for what joins within
+        // is that of its element again, as vanilla reads it.
+        let read = read_start(
+            &structures,
+            name,
+            start.structure,
+            StructureType::Jigsaw,
+            chunk,
+        );
+        let read = read.unwrap_or_else(|| panic!("{line}: not read back"));
+        assert_eq!(read.pieces.len(), start.pieces.len());
+        for (read, made) in read.pieces.iter().zip(&start.pieces) {
+            assert!(matches!(read.kind, PieceKind::Jigsaw(_)));
+            assert_eq!(read.kind, made.kind);
+            assert_eq!(read.bounds.min, made.bounds.min);
+            assert!(read.bounds.max[1] <= made.bounds.max[1]);
+        }
+        found += 1;
+    }
+    assert_eq!((checked, found), (30, 18));
+}
+
+/// The chunks which refer to a village reach 12 blocks further than its pieces.
+#[test]
+fn a_village_reaches_as_far_as_the_ground_it_shapes() {
+    use blazerod_worldgen::structure::TerrainAdjustment;
+    let world = world(&registries(), 1);
+    let starts = world
+        .terrain
+        .structure_starts(&world.state, &world.source, [-203, -670]);
+    let bounds = starts[0].bounds().unwrap();
+    let reach = starts[0].reach(TerrainAdjustment::BeardThin).unwrap();
+    assert_eq!(reach.min, bounds.min.map(|at| at - 12));
+    assert_eq!(reach.max, bounds.max.map(|at| at + 12));
+    assert_eq!(starts[0].reach(TerrainAdjustment::None), Some(bounds));
+}

@@ -2,7 +2,8 @@
 //! (`ChunkGenerator.createStructures`, `Structure.generate`).
 
 use super::{
-    Attempt, Chosen, Piece, StructureState, StructureType, mineshaft,
+    Attempt, Chosen, Piece, StructureState, StructureType, TerrainAdjustment, jigsaw, layout,
+    mineshaft,
     piece::{
         Placing, desert_pyramid, igloo::Igloo, ocean_ruin::Ruin, ruined_portal::Portal,
         shipwreck::Wreck,
@@ -29,12 +30,26 @@ pub struct Start {
 }
 
 impl Start {
-    /// The box around its pieces. Vanilla inflates it for a structure which adapts the
-    /// terrain: none of those written does.
+    /// The box around its pieces.
     #[must_use]
     pub fn bounds(&self) -> Option<super::BoundingBox> {
         let bounds = self.pieces.iter().map(|piece| piece.bounds);
         bounds.reduce(|a, b| a.union(&b))
+    }
+
+    /// `Structure.adjustBoundingBox`: the box of the chunks which refer to the start, 12
+    /// blocks larger for a structure which adapts the terrain.
+    #[must_use]
+    pub fn reach(&self, adaptation: TerrainAdjustment) -> Option<super::BoundingBox> {
+        let room = if adaptation == TerrainAdjustment::None {
+            0
+        } else {
+            12
+        };
+        self.bounds().map(|bounds| super::BoundingBox {
+            min: bounds.min.map(|at| at.saturating_sub(room)),
+            max: bounds.max.map(|at| at.saturating_add(room)),
+        })
     }
 
     /// `placeInChunk`: writes what of its pieces is in the chunk decorated, the middle of
@@ -95,8 +110,11 @@ impl Terrain {
             let set = &state.structures().sets[set];
             let chosen = set.choose(state.seed(), chunk, |index| {
                 let structure = &state.structures().structures[index];
-                if !structure.kind.is_written() {
+                if !structure.written {
                     return Attempt::Unwritten;
+                }
+                if structure.jigsaw.is_some() {
+                    return self.jigsaw_attempt(state, index, chunk, source);
                 }
                 self.attempt(state.seed(), chunk, source, structure)
             });
@@ -110,6 +128,51 @@ impl Terrain {
             }
         }
         starts
+    }
+
+    /// The same for the structure `index`, of the type `jigsaw`: laid out once, the
+    /// biome asked for at the middle of its first piece before the others are joined.
+    fn jigsaw_attempt(
+        &self,
+        state: &StructureState,
+        index: usize,
+        chunk: [i32; 2],
+        source: &BiomeSource,
+    ) -> Attempt<Vec<Piece>> {
+        let structure = &state.structures().structures[index];
+        let pools = &state.structures().pools;
+        let layout = state
+            .layouts()
+            .get_or_make((index, chunk[0], chunk[1]), || {
+                let config = structure.jigsaw.as_ref()?;
+                let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
+                random.set_large_feature_seed(state.seed(), chunk[0], chunk[1]);
+                let [x, z] = chunk.map(|c| c.wrapping_mul(16));
+                let (min_y, height) = self.height_range();
+                let top = min_y.saturating_add_unsigned(height) - 1;
+                let valid = |[x, y, z]: [i32; 3]| {
+                    let column = self.biome_column(source, [x >> 2, z >> 2]);
+                    let last = column.len().saturating_sub(1) as i32;
+                    let at = (y >> 2).saturating_sub(min_y >> 2).clamp(0, last);
+                    let biome = column.get(at as usize);
+                    biome.is_some_and(|biome| structure.biomes.binary_search(biome).is_ok())
+                };
+                layout::assemble(
+                    pools,
+                    &config.layout(pools)?,
+                    [x, config.start_height, z],
+                    [min_y, top],
+                    &mut random,
+                    |x, z| self.base_height(x, z),
+                    valid,
+                )
+            });
+        let pieces = layout.map(|layout| jigsaw::pieces(pools, &layout));
+        // A start without a piece is none (`StructureStart.isValid`).
+        match pieces.filter(|pieces| !pieces.is_empty()) {
+            Some(pieces) => Attempt::Start(pieces),
+            None => Attempt::Cannot,
+        }
     }
 
     /// `Structure.findValidGenerationPoint` of a structure in the middle of `chunk`.
