@@ -1,0 +1,49 @@
+predicate	stone	ok	5	block	1	
+predicate	oak_stairs[half=top]	ok	20	block	5464	half
+predicate	wheat[age=007]	ok	14	block	6874	age
+predicate	#slabs	ok	6	tag	106	
+predicate	#minecraft:slabs	ok	16	tag	106	
+predicate	#slabs[type=top]	ok	16	tag	106	type=top
+predicate	#slabs[ type = top , waterlogged = true ]	ok	41	tag	106	type=top waterlogged=true
+predicate	#slabs[zzz=1]	ok	13	tag	106	zzz=1
+predicate	#slabs[type=nothing]	ok	20	tag	106	type=nothing
+predicate	#slabs[]	ok	8	tag	106	
+predicate	#slabs[type=top,]	ok	17	tag	106	type=top
+predicate	#slabs[type=top,type=top]	err	16	argument.block.property.duplicate	type	minecraft:
+predicate	#slabs[type]	err	7	argument.block.property.novalue	type	minecraft:
+predicate	#slabs[type top]	err	7	argument.block.property.novalue	type	minecraft:
+predicate	#slabs[type=top	err	12	argument.block.property.unclosed
+predicate	#slabs[type=top,	err	16	argument.block.property.unclosed
+predicate	#slabs[type=	err	12	argument.block.property.unclosed
+predicate	#slabs[	err	7	argument.block.property.unclosed
+predicate	#nothing	err	0	arguments.block.tag.unknown	minecraft:nothing
+predicate	#	err	0	arguments.block.tag.unknown	minecraft:
+predicate	##slabs	err	0	arguments.block.tag.unknown	minecraft:
+predicate	#slabs x	ok	6	tag	106	
+predicate	#slabs[type=top]x	ok	16	tag	106	type=top
+predicate	#air	ok	4	tag	3	
+predicate	stone_slab[type=top]	ok	20	block	16075	type
+predicate	#logs[axis=y]	ok	13	tag	48	axis=y
+predicate	#slabs[type="top"]	ok	18	tag	106	type=top
+predicate	oak_stairs[facing=east	err	22	argument.block.property.unclosed
+predicate	#SLABS	err	0	arguments.block.tag.unknown	minecraft:
+predicate-suggest		0	#1629 #minecraft:acacia_logs minecraft:zombie_wall_head
+predicate-suggest	#	0	#318 #minecraft:acacia_logs #minecraft:wool_stairs
+predicate-suggest	#sl	0	#minecraft:concrete_slabs #minecraft:slabs #minecraft:villagers_can_sleep_on_bed #minecraft:wooden_slabs #minecraft:wool_slabs
+predicate-suggest	sl	0	#107 minecraft:acacia_slab minecraft:yellow_wool_slab
+predicate-suggest	#minecraft:wool	0	
+predicate-suggest	#slabs	6	[
+predicate-suggest	#slabs[	7	] type= waterlogged=
+predicate-suggest	#slabs[t	7	type=
+predicate-suggest	#slabs[type	7	type=
+predicate-suggest	#slabs[type=	12	, ] bottom double top
+predicate-suggest	#slabs[type=top	12	, ] bottom double
+predicate-suggest	#slabs[type=top,	16	waterlogged=
+predicate-suggest	#slabs[type=top]	0	
+predicate-suggest	#slabs[zzz=	11	, ]
+predicate-suggest	#beds	5	[
+predicate-suggest	#wool	0	
+predicate-suggest	#stairs[facing=east,half=top,shape=straight,waterlogged=true	56	] false
+predicate-suggest	#fence_gates[	13	] facing= in_wall= open= powered=
+predicate-suggest	stone	0	
+predicate-suggest	#nothing[	0	
