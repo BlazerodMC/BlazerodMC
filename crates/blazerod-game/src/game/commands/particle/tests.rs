@@ -332,6 +332,8 @@ fn each_particle_is_written_as_vanilla_writes_it() {
 #[test]
 fn a_relative_distance_is_counted_from_where_the_source_stands() {
     let (mut game, id, _) = two();
+    // Away from the origin, where to add the place or not would be alike.
+    game.rules.spawn.pos = [3, 70, -5];
     let spawn = game.rules.spawn.pos.map(f64::from);
     run(&mut game, "particle flame 0 64 0 ~1 ~ ~-1 0 1");
     let spread = [spawn[0] + 1.0, spawn[1], spawn[2] - 1.0].map(|d| d as f32);
