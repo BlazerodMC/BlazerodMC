@@ -2,16 +2,26 @@
 
 use blazerod_worldgen::random::LegacyRandom;
 
+use crate::body::cell;
 use crate::collision::{BlockView, Bounds, Collider};
 use crate::entities::{Entity, Key, Store, section};
 use crate::item_entity::{HALF_WIDTH, HEIGHT, ItemEntity};
 
-fn meet(a: Bounds, b: Bounds) -> bool {
+pub(crate) fn meet(a: Bounds, b: Bounds) -> bool {
     (0..3).all(|i| a.min[i] < b.max[i] && a.max[i] > b.min[i])
 }
 
+/// The blocks which hold the position of every item whose box may meet `area`.
+pub(crate) fn reached_blocks(area: Bounds) -> ([i32; 3], [i32; 3]) {
+    // An item meets the area from at most this far from it, give or take a rounding.
+    let below = [HALF_WIDTH, HEIGHT, HALF_WIDTH].map(|by| by + 1.0e-6);
+    let above = [HALF_WIDTH, 0.0, HALF_WIDTH].map(|by| by + 1.0e-6);
+    let low = cell([0, 1, 2].map(|a| area.min[a] - below[a]));
+    (low, cell([0, 1, 2].map(|a| area.max[a] + above[a])))
+}
+
 /// The sections which hold the position of every item whose box may meet `area`.
-fn reached(area: Bounds) -> ([i32; 3], [i32; 3]) {
+pub(crate) fn reached(area: Bounds) -> ([i32; 3], [i32; 3]) {
     // An item meets the area from at most this far from it.
     let below = [HALF_WIDTH, HEIGHT, HALF_WIDTH];
     let above = [HALF_WIDTH, 0.0, HALF_WIDTH];
@@ -70,11 +80,11 @@ impl Store {
         let mut near = std::mem::take(&mut self.scratch);
         near.clear();
         // Listed before the first merge, as vanilla does.
-        let (low, high) = reached(reach);
-        self.find(
+        let (low, high) = reached_blocks(reach);
+        self.find_in_blocks(
             low,
             high,
-            Some((Key::Item(kind), room)),
+            (Key::Item(kind), room),
             |other, found| {
                 other != at
                     && matches!(found, Entity::Item(found)
