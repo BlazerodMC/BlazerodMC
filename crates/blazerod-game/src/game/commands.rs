@@ -695,6 +695,8 @@ impl Game {
         command: &str,
         output: &mut ConsoleOutput,
     ) {
+        // Each source of a line has its own result, and none until it succeeds.
+        output.result = None;
         let argument = || match stage.arguments.last() {
             Some((_, Value::String(text))) => text.as_str(),
             _ => "",

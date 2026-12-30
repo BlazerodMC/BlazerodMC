@@ -156,3 +156,28 @@ fn it_is_for_operators() {
     let found = typed(&mut game, one, "execute as p2 run say hi");
     assert_eq!(found, ["command.unknown"]);
 }
+
+#[test]
+fn any_entity_can_run_it_and_name_itself() {
+    let (mut game, _, _) = crowd();
+    run(&mut game, "summon arrow 6 -60 6");
+    run(&mut game, "execute as @e[type=arrow] run tag @s add mine");
+    let said = run(&mut game, "tag @e[tag=mine] list");
+    assert!(said[0].contains("Arrow"), "{said:?}");
+}
+
+/// The number of the last source which ran, and none when that one failed.
+#[test]
+fn each_source_gives_its_own_result() {
+    let (mut game, _, _) = crowd();
+    let result = |game: &mut Game, line: &str| game.run_console(line, false).result;
+    let line = "execute as @e[type=cow] run tag @s add a";
+    assert_eq!(result(&mut game, line), Some(1));
+    // The second cow has the tag already, the first does not.
+    run(&mut game, "tag @e[type=cow] remove a");
+    run(
+        &mut game,
+        "tag @e[type=cow,x=4.5,y=-60,z=3.5,distance=..0.6] add a",
+    );
+    assert_eq!(result(&mut game, line), None);
+}
