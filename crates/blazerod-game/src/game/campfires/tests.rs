@@ -279,10 +279,11 @@ fn a_shovel_puts_it_out_and_wears() {
         // Out already: the click goes on.
         assert!(!game.use_campfire(id, click(Face::North, offhand)));
     }
+    // Sneaking, the block is left alone, and a shovel does nothing of its own to it.
     for (mode, sneaks, face, puts_out) in [
         (GameType::Survival, false, Face::Down, true),
-        (GameType::Survival, true, Face::Up, true),
-        (GameType::Survival, true, Face::Down, false),
+        (GameType::Survival, true, Face::Up, false),
+        (GameType::Survival, true, Face::North, false),
         (GameType::Adventure, false, Face::Up, true),
         (GameType::Adventure, true, Face::Up, false),
         (GameType::Spectator, false, Face::Up, false),

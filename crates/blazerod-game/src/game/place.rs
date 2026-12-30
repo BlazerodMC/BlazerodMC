@@ -19,10 +19,9 @@ use super::signs::Clicked;
 use super::{Game, Playing, SHIFT, encoded, posture, system_overlay};
 use crate::block::{self, Direction, Use};
 use crate::block_entity;
-use crate::campfire;
 use crate::collision::{BlockView, Bounds};
 use crate::container;
-use crate::inventory::{Inventory, OFFHAND, Slot};
+use crate::inventory::{OFFHAND, Slot};
 use crate::world_change::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
 
 /// `SoundSource.BLOCKS`.
@@ -47,14 +46,10 @@ fn clicks_the_block(playing: &Playing, click: Click) -> bool {
 }
 
 /// Whether this block takes nothing from what the hand holds, and lets the click go on: a
-/// jukebox without a disc, a campfire for what it does not cook.
-fn takes_nothing(clicked: BlockState, inventory: &Inventory, slot: usize) -> bool {
-    let cooked = campfire::recipe(&inventory.slots[slot]).is_some();
-    match clicked.block().interaction() {
-        "JukeboxBlock" => clicked.get(properties::HAS_RECORD) == Some(false),
-        "CampfireBlock" => !cooked,
-        _ => false,
-    }
+/// jukebox without a disc.
+fn takes_nothing(clicked: BlockState) -> bool {
+    clicked.block().interaction() == "JukeboxBlock"
+        && clicked.get(properties::HAS_RECORD) == Some(false)
 }
 
 /// Whether a right click on this block, with a block in hand and nothing leashed, goes on to
@@ -68,6 +63,8 @@ fn lets_through(clicked: BlockState) -> bool {
             | "DoorBlock" | "TrapDoorBlock" | "FenceGateBlock" | "LeverBlock" | "ButtonBlock"
         // What a cauldron does not take goes on.
             | "AbstractCauldronBlock" | "AbstractBedBlock"
+        // What a campfire cooks it has taken before.
+            | "CampfireBlock"
         // With something in hand, a candle is not put out.
             | "CandleBlock"
     )
@@ -311,7 +308,7 @@ impl Game {
             if super::ignite::lights(stack.kind.item));
         if !sneaking
             && !lets_through(clicked)
-            && !takes_nothing(clicked, &inventory, slot)
+            && !takes_nothing(clicked)
             && !(bone_meal && passes_bone_meal(clicked))
             && !(lighter && super::ignite::passes(clicked))
         {

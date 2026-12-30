@@ -1,9 +1,7 @@
-//! A click on a campfire (`CampfireBlock.useItemOn`, and `ShovelItem.useOn` of a sneaking
-//! player), and what is sent of what lies on it.
+//! A click on a campfire (`CampfireBlock.useItemOn`), and what is sent of what lies on it.
 
 use blazerod_data::{BlockState, properties};
 use blazerod_protocol::BlockPos;
-use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_protocol::play::{BlockEntityData, Clientbound};
 use blazerod_world::save::GameType;
 
@@ -39,8 +37,10 @@ impl Game {
             return false;
         };
         // Sneaking with something in a hand, as this one is, leaves the block alone.
-        let sneaking = playing.body.data.flag(SHIFT);
-        if !sneaking && campfire::recipe(held).is_some() {
+        if playing.body.data.flag(SHIFT) {
+            return false;
+        }
+        if campfire::recipe(held).is_some() {
             let stack = stack.clone();
             let kept = playing.player.abilities.instabuild;
             // With no room it takes the click all the same (`CONSUME`).
@@ -52,9 +52,7 @@ impl Game {
             }
             return true;
         }
-        // The shovel itself puts it out too, though not from below.
-        let by_item = sneaking && (mode == GameType::Adventure || click.face == Face::Down);
-        if by_item || !item_tagged(stack.kind.item, "minecraft:douses_campfires") {
+        if !item_tagged(stack.kind.item, "minecraft:douses_campfires") {
             return false;
         }
         let Some(out) = doused(state) else {
