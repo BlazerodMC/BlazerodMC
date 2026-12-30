@@ -1,6 +1,6 @@
 //! What a sign holds, as `SignBlockEntity` reads it from a file and writes it: what
-//! cannot be read is left out or replaced by vanilla's default, so that a client is
-//! never sent a text it could not read.
+//! cannot be read is left out or replaced by vanilla's default. Only a line of a form this
+//! server does not read yet is sent as the file has it.
 
 use blazerod_nbt::{Compound, DEFAULT_QUOTA, Tag, read_network, write_network};
 use blazerod_text::{ReadError, Text};
@@ -124,17 +124,25 @@ fn flag(entity: &Compound, key: &str) -> bool {
 /// The data a client is sent for the sign of this entry (`getUpdateTag`).
 pub(crate) fn update_tag(entity: &Compound) -> Tag {
     let waxed = Tag::Byte(flag(entity, "is_waxed").into());
+    let op = flag(entity, "allow_op_features");
     let sent = |front: &SignText, back: &SignText| {
         let mut sent = Compound::new();
         sent.insert("front_text", front.write());
         sent.insert("back_text", back.write());
         sent.insert("is_waxed", waxed.clone());
-        if flag(entity, "allow_op_features") {
+        if op {
             sent.insert("allow_op_features", Tag::Byte(1));
         }
         Tag::Compound(sent)
     };
-    let side = |key| SignText::read(entity.get(key));
+    let side = |key| {
+        let mut side = SignText::read(entity.get(key));
+        // `resolveLines` builds such a side again from its lines alone.
+        if op {
+            side.filtered = None;
+        }
+        side
+    };
     let whole = sent(&side("front_text"), &side("back_text"));
     // Vanilla sends a text of any size, which throws the player out.
     if fits_client(&whole) {
