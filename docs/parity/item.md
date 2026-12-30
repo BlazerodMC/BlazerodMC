@@ -5,8 +5,8 @@
 | ITM-0001 | Item `AirItem`: air | world/item/AirItem.java | #67 | todo | | |
 | ITM-0002 | Item `ArmorStandItem`: armor_stand | world/item/ArmorStandItem.java | #67 | todo | | |
 | ITM-0003 | Item `ArrowItem`: arrow | world/item/ArrowItem.java | #67 | todo | | |
-| ITM-0004 | Item `BannerItem`: white_banner, orange_banner, magenta_banner, light_blue_banner, yellow_banner, lime_banner (+10) | world/item/BannerItem.java | #67 | done | #946 | game::place::banner_tests |
-| ITM-0005 | Item `BlockItem`: stone, granite, polished_granite, diorite, polished_diorite, andesite (+1057) | world/item/BlockItem.java | #67 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
+| ITM-0004 | Item `BannerItem`: white_banner, orange_banner, magenta_banner, light_blue_banner, yellow_banner, lime_banner (+10) | world/item/BannerItem.java | #67 | wip | #946 | game::place::banner_tests (missing: a stack with block_state is not placed, can_place_on is not read) |
+| ITM-0005 | Item `BlockItem`: stone, granite, polished_granite, diorite, polished_diorite, andesite (+1057) | world/item/BlockItem.java | #67 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: a stack with block_state is not placed, can_place_on is not read) |
 | ITM-0006 | Item `BoatItem`: oak_boat, oak_chest_boat, spruce_boat, spruce_chest_boat, birch_boat, birch_chest_boat (+16) | world/item/BoatItem.java | #67 | todo | | |
 | ITM-0007 | Item `BoneMealItem`: bone_meal | world/item/BoneMealItem.java | #67 | wip | #894 | (missing: no fungi, mushrooms, moss, nylium or grass flowers) |
 | ITM-0008 | Item `BottleItem`: glass_bottle | world/item/BottleItem.java | #67 | wip | #894 | (missing: no dragon's breath) |
@@ -19,7 +19,7 @@
 | ITM-0015 | Item `CushionItem`: white_cushion, orange_cushion, magenta_cushion, light_blue_cushion, yellow_cushion, lime_cushion (+10) | world/item/CushionItem.java | #67 | todo | | |
 | ITM-0016 | Item `DebugStickItem`: debug_stick | world/item/DebugStickItem.java | #67 | todo | | |
 | ITM-0017 | Item `DiscFragmentItem`: disc_fragment_5 | world/item/DiscFragmentItem.java | #67 | todo | | |
-| ITM-0018 | Item `DoubleHighBlockItem`: small_dripleaf, sunflower, lilac, rose_bush, peony, tall_grass (+23) | world/item/DoubleHighBlockItem.java | #67 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
+| ITM-0018 | Item `DoubleHighBlockItem`: small_dripleaf, sunflower, lilac, rose_bush, peony, tall_grass (+23) | world/item/DoubleHighBlockItem.java | #67 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: a stack with block_state is not placed, can_place_on is not read) |
 | ITM-0019 | Item `DyeItem`: white_dye, orange_dye, magenta_dye, light_blue_dye, yellow_dye, lime_dye (+10) | world/item/DyeItem.java | #67 | todo | | |
 | ITM-0020 | Item `EggItem`: egg, blue_egg, brown_egg | world/item/EggItem.java | #67 | done | #849 | game::thrown::tests::every_egg_is_thrown_and_looks_as_itself |
 | ITM-0021 | Item `EmptyMapItem`: map | world/item/EmptyMapItem.java | #67 | done | #873 | `game::maps::tests::an_empty_map_becomes_a_filled_one` |
@@ -63,7 +63,7 @@
 | ITM-0059 | Item `SpectralArrowItem`: spectral_arrow | world/item/SpectralArrowItem.java | #69 | done | | `game::arrows::tests::a_spectral_arrow_makes_its_target_glow` |
 | ITM-0060 | Item `SplashPotionItem`: splash_potion | world/item/SplashPotionItem.java | #69 | done | | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ITM-0061 | Item `SpyglassItem`: spyglass | world/item/SpyglassItem.java | #69 | todo | | |
-| ITM-0062 | Item `StandingAndWallBlockItem`: torch, soul_torch, copper_torch, tube_coral_fan, brain_coral_fan, bubble_coral_fan (+27) | world/item/StandingAndWallBlockItem.java | #69 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
+| ITM-0062 | Item `StandingAndWallBlockItem`: torch, soul_torch, copper_torch, tube_coral_fan, brain_coral_fan, bubble_coral_fan (+27) | world/item/StandingAndWallBlockItem.java | #69 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: a stack with block_state is not placed, can_place_on is not read) |
 | ITM-0063 | Item `TippedArrowItem`: tipped_arrow | world/item/TippedArrowItem.java | #69 | done | | `game::arrows::tests::a_tipped_arrow_gives_an_eighth_of_its_effects` |
 | ITM-0064 | Item `TridentItem`: trident | world/item/TridentItem.java | #69 | done | #941 | game::arrows::tests::a_trident_let_go_after_ten_ticks_is_thrown_worn_by_one, game::arrows::tests::a_trident_about_to_break_or_with_riptide_is_not_drawn |
 | ITM-0065 | Item `WindChargeItem`: wind_charge | world/item/WindChargeItem.java | #69 | todo | | |
@@ -373,7 +373,7 @@
 | ITM-0369 | `efficiency` enchantment | data/minecraft/enchantment/efficiency.json | #142 | done | #894 | game::breaking::tests::the_speed_follows_the_enchantments_the_water_and_the_ground |
 | ITM-0370 | `feather_falling` enchantment | data/minecraft/enchantment/feather_falling.json | #142 | done | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says |
 | ITM-0371 | `fire_aspect` enchantment | data/minecraft/enchantment/fire_aspect.json | #142 | todo | | |
-| ITM-0372 | `fire_protection` enchantment | data/minecraft/enchantment/fire_protection.json | #142 | done | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says |
+| ITM-0372 | `fire_protection` enchantment | data/minecraft/enchantment/fire_protection.json | #142 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: no test of the shorter burning) |
 | ITM-0373 | `flame` enchantment | data/minecraft/enchantment/flame.json | #142 | todo | | |
 | ITM-0374 | `fortune` enchantment | data/minecraft/enchantment/fortune.json | #142 | todo | | |
 | ITM-0375 | `frost_walker` enchantment | data/minecraft/enchantment/frost_walker.json | #142 | todo | | |
@@ -389,7 +389,7 @@
 | ITM-0385 | `multishot` enchantment | data/minecraft/enchantment/multishot.json | #143 | todo | | |
 | ITM-0386 | `piercing` enchantment | data/minecraft/enchantment/piercing.json | #143 | todo | | |
 | ITM-0387 | `power` enchantment | data/minecraft/enchantment/power.json | #143 | todo | | |
-| ITM-0388 | `projectile_protection` enchantment | data/minecraft/enchantment/projectile_protection.json | #143 | done | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says |
+| ITM-0388 | `projectile_protection` enchantment | data/minecraft/enchantment/projectile_protection.json | #143 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: no test of it) |
 | ITM-0389 | `protection` enchantment | data/minecraft/enchantment/protection.json | #143 | done | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says |
 | ITM-0390 | `punch` enchantment | data/minecraft/enchantment/punch.json | #143 | todo | | |
 | ITM-0391 | `quick_charge` enchantment | data/minecraft/enchantment/quick_charge.json | #143 | done | #894 | game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound |
