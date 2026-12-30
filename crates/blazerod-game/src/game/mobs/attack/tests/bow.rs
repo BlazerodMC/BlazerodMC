@@ -195,6 +195,8 @@ fn an_arrow_hurts_a_creature_in_its_way() {
 fn a_change_is_told_to_those_who_see_it() {
     let (mut game, player) = ready();
     let id = archer(&mut game, player, [0.0, 5.0]);
+    // One in twenty is made left-handed, which shares the byte of the arms.
+    change(&mut game, id, |mob| mob.left_handed = false);
     advance(&mut game);
     game.take_out(player);
     let told = |game: &mut Game, field: &str| {
