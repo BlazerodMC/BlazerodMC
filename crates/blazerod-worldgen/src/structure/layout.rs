@@ -16,8 +16,9 @@ use super::{
 use crate::random::RandomSource;
 
 /// The most pieces of a layout, and the most turns of an element it tries: a pack could
-/// otherwise make it fill its box block by block. A village of vanilla's stays far below; of size 20 and 128 blocks, the most a structure may
-/// ask, one has under 3,000 pieces.
+/// otherwise make it fill its box block by block. A village of vanilla's
+/// stays far below; of size 20 and 128 blocks, the most a structure may ask, one has
+/// under 3,000 pieces.
 pub const MAX_PIECES: usize = 8192;
 pub const MAX_TRIES: u32 = 4_000_000;
 
@@ -288,7 +289,8 @@ struct Assembly<'a, R, H> {
 }
 
 /// The layout of a structure whose start is at `position`, in a world whose lowest and
-/// highest blocks are `world`, drawing from `random`; none where nothing starts.
+/// highest blocks are `world`, drawing from `random`; none where nothing starts, or
+/// where `accept` refuses the middle of the first piece: the others are then not joined.
 pub fn assemble<R: RandomSource>(
     pools: &Pools,
     config: &Config,
@@ -296,10 +298,14 @@ pub fn assemble<R: RandomSource>(
     world: [i32; 2],
     random: &mut R,
     height: impl FnMut(i32, i32) -> i32,
+    accept: impl FnOnce([i32; 3]) -> bool,
 ) -> Option<Layout> {
-    assemble_within(LIMITS, pools, config, position, world, random, height)
+    assemble_within(
+        LIMITS, pools, config, position, world, random, height, accept,
+    )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn assemble_within<R: RandomSource>(
     limits: Limits,
     pools: &Pools,
@@ -308,6 +314,7 @@ fn assemble_within<R: RandomSource>(
     world: [i32; 2],
     random: &mut R,
     height: impl FnMut(i32, i32) -> i32,
+    accept: impl FnOnce([i32; 3]) -> bool,
 ) -> Option<Layout> {
     let mut assembly = Assembly {
         pools,
@@ -320,7 +327,7 @@ fn assemble_within<R: RandomSource>(
         cost: Cost::default(),
         limits,
     };
-    let center = assembly.start(position, world)?;
+    let center = assembly.start(position, world, accept)?;
     Some(Layout {
         pieces: assembly.pieces,
         center,
@@ -335,7 +342,12 @@ impl<R: RandomSource, H: FnMut(i32, i32) -> i32> Assembly<'_, R, H> {
     }
 
     /// The first piece, then all which are joined to it.
-    fn start(&mut self, position: [i32; 3], world: [i32; 2]) -> Option<[i32; 3]> {
+    fn start(
+        &mut self,
+        position: [i32; 3],
+        world: [i32; 2],
+        accept: impl FnOnce([i32; 3]) -> bool,
+    ) -> Option<[i32; 3]> {
         let pools = self.pools;
         let config = self.config;
         let rotation = ROTATIONS[self.random.next_int_bounded(4) as usize];
@@ -377,6 +389,9 @@ impl<R: RandomSource, H: FnMut(i32, i32) -> i32> Assembly<'_, R, H> {
             return None;
         }
         let y = bottom + local[1];
+        if !accept([x, y, z]) {
+            return None;
+        }
         self.pieces.push(Placed {
             pool: config.start_pool,
             element: index,

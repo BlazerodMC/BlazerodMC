@@ -411,3 +411,25 @@ fn a_game_tick_does_so_many_marks_and_leaves_the_rest_to_the_next() {
         });
     assert!(told);
 }
+
+/// Sand which generation left hanging and marked falls by itself.
+#[test]
+fn marked_sand_which_hangs_falls_when_its_chunk_is_finished() {
+    let (mut game, _) = crate::game::movement::tests::world(GameType::Creative, &[]);
+    let pos = ChunkPos { x: 0, z: 0 };
+    let sand = Block::SAND.default_state();
+    let blocks = [
+        ([3, -61, 3], Block::STONE.default_state()),
+        ([3, -55, 3], sand),
+    ];
+    let chunk = crate::post_processing::tests::with_marks(pos, &blocks, &[[3, -55, 3]]);
+    game.chunks.want(pos, false);
+    game.chunks.want(pos, true);
+    game.chunk_loaded(pos, Ok(chunk));
+    for _ in 0..60 {
+        crate::game::movement::tests::advance(&mut game, &[]);
+    }
+    let at = |y| game.chunks.block_state(3, y, 3).expect("loaded");
+    assert_eq!(at(-55), Block::AIR.default_state());
+    assert_eq!(at(-60), sand);
+}
