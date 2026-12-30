@@ -1,19 +1,26 @@
 //! The bow and the arrows of the world (`BowItem`, `ProjectileWeaponItem`): the shot, what players
 //! are told of an arrow, and its pickup. Its flight is in [`crate::arrow`].
 
+use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{Item, SoundEvent};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::clientbound::{GameEvent, GameEventKind};
 use blazerod_protocol::play::entity::{EntityValue, TakeItemEntity};
+use blazerod_text::Text;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use super::damage::Through;
 use super::drop::PLAYER_HALF_WIDTH;
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
+use super::entities::MIN_Y;
+use super::movement::View;
 use super::{Game, Playing, encoded, posture, wear};
-use crate::arrow::{Arrow, Pickup, power};
+use crate::arrow::{Arrow, Pickup, Target, power};
 use crate::collision::Bounds;
 use crate::entities::{Entity, Of, section};
+use crate::entity_data::ARROW_COUNT;
 use crate::inventory::{Slot, Stack};
 use crate::tool;
 
@@ -82,6 +89,12 @@ impl Playing {
             is_arrow(stack).then(|| (Some(slot), stack.clone()))
         });
         found.or_else(|| infinite.then(|| (None, Stack::plain(Item::ARROW, 1))))
+    }
+
+    /// What those who see the player are told of the arrows in them.
+    pub(super) fn show_stuck_arrows(&mut self) {
+        let stuck = EntityValue::Int(self.damage.arrows);
+        self.body.data.set(ARROW_COUNT, stuck);
     }
 
     /// `releaseUsingItem`: a bow which is let go shoots, which the game carries out.
@@ -162,6 +175,114 @@ impl Game {
         let pitch = 1.0 / (random.next_float() * 0.4 + 1.2) + pow * 0.5;
         let sound = i32::from(SoundEvent::ENTITY_ARROW_SHOOT.id());
         self.play_sound(None, at, sound, PLAYERS_SOURCE, 1.0, pitch);
+    }
+
+    /// Those the arrows may strike: the players alive who are not spectators.
+    pub(super) fn targets(&self) -> Vec<Target> {
+        if self.arrows().is_empty() {
+            return Vec::new();
+        }
+        let spared = !self.game_rules.values.pvp;
+        self.players
+            .iter()
+            .map(|(&id, playing)| {
+                let position = playing.player.position;
+                Target {
+                    id,
+                    uuid: playing.uuid,
+                    position,
+                    bounds: Bounds::player(position, posture::size(playing.body.pose).0),
+                    hittable: playing.player.game_mode != GameType::Spectator
+                        && playing.player.health > 0.0,
+                    player: true,
+                    spared,
+                }
+            })
+            .collect()
+    }
+
+    /// `AbstractArrow.onHitEntity`, for the arrows which met someone in this tick.
+    pub(super) fn strike_with_arrows(&mut self) {
+        if self.arrows().is_empty() {
+            return;
+        }
+        let met: Vec<(i32, i32)> = self
+            .entities
+            .store
+            .live_mut()
+            .filter_map(|entry| match &mut entry.entity {
+                Entity::Arrow(arrow) => Some((arrow.id, arrow.met.take()?)),
+                _ => None,
+            })
+            .collect();
+        for (arrow, target) in met {
+            self.strike(arrow, target);
+        }
+    }
+
+    fn strike(&mut self, arrow_id: i32, target: i32) {
+        let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
+            return;
+        };
+        let (at, velocity) = (arrow.position, arrow.velocity);
+        let (owner, pickup) = (arrow.owner, arrow.pickup);
+        let name = arrow.kind.name().replace("minecraft:", "entity.minecraft.");
+        let damage = arrow.damage(&mut self.entities.random);
+        let mut owners = self.players.iter();
+        let shooter = owners
+            .find(|(_, playing)| Some(playing.uuid) == owner)
+            .map(|(&id, _)| id);
+        let kind = DAMAGE_TYPE.registry.id("minecraft:arrow");
+        let hurt = kind.is_some_and(|kind| {
+            let direct = Some(Through {
+                id: arrow_id,
+                position: at,
+                velocity,
+                name: Text::translatable(name),
+            });
+            self.damaged_by(target, kind, damage as f32, shooter, direct)
+        });
+        if !hurt {
+            return self.bounce(arrow_id, at, pickup);
+        }
+        if let Some(playing) = self.players.get_mut(&target) {
+            playing.damage.arrows = playing.damage.arrows.saturating_add(1);
+        }
+        // The ding its shooter hears for a player struck.
+        if let Some(playing) = shooter
+            .filter(|&id| id != target)
+            .and_then(|id| self.players.get_mut(&id))
+        {
+            playing.send(&Clientbound::GameEvent(GameEvent {
+                event: GameEventKind::PlayArrowHitSound,
+                param: 0.0,
+            }));
+        }
+        let pitch = 1.2 / (self.entities.random.next_float() * 0.2 + 0.9);
+        let sound = i32::from(SoundEvent::ENTITY_ARROW_HIT.id());
+        self.play_sound(None, at, sound, NEUTRAL_SOURCE, 1.0, pitch);
+        self.remove_entities(&[arrow_id]);
+    }
+
+    /// An arrow which did not hurt goes back, and is an item again once it has no speed left.
+    fn bounce(&mut self, arrow_id: i32, [x, y, z]: [f64; 3], pickup: Pickup) {
+        let random = &mut self.entities.random;
+        let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) else {
+            return;
+        };
+        arrow.bounce_off(random);
+        let speed: f64 = arrow.velocity.iter().map(|v| v * v).sum();
+        if speed >= 1.0e-7 {
+            arrow.coast(&View::new(&self.chunks), MIN_Y);
+            return;
+        }
+        let left = (pickup == Pickup::Allowed).then(|| arrow.stack.clone());
+        self.remove_entities(&[arrow_id]);
+        if let Some(stack) = left {
+            let mut item = self.new_item([x, y + f64::from(0.1_f32), z], stack);
+            item.pickup_delay = 10;
+            self.add_item(item);
+        }
     }
 
     /// The sounds of the arrows which struck a block in this tick.

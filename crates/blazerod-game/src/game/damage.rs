@@ -6,6 +6,7 @@ use blazerod_nbt::{Compound, Tag, read_network};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{DamageEvent, EntityEvent};
+use blazerod_text::Text;
 use blazerod_world::save::Difficulty;
 
 use super::death::{Entry, fell_from};
@@ -35,6 +36,9 @@ pub(super) struct Damage {
     pub(super) cooldown: u32,
     /// `lastHurt`.
     last: f32,
+    /// The arrows stuck in the body, and the ticks before one drops out.
+    pub(super) arrows: i32,
+    arrow_timer: i32,
     /// A fall the latest movement ended, judged once the packet is handled.
     pub(super) landing: Option<Landing>,
     /// The block climbed during the current fall (`lastClimbablePos`).
@@ -48,6 +52,11 @@ pub(super) struct Damage {
     /// The player who last hurt this one and the ticks they are still credited for
     /// (`lastHurtByPlayer`).
     pub(super) credit: Option<(i32, u32)>,
+    /// Where a smash sent the player up from (`currentImpulseImpactPos`): a fall which ends there
+    /// or above costs nothing, and one below counts from there.
+    pub(super) impulse: Option<[f64; 3]>,
+    /// Ticks during which landing does not forget it.
+    pub(super) grace: u32,
 }
 
 /// How long the player who hurt stays credited.
@@ -57,10 +66,43 @@ impl Damage {
     /// One tick of the counters.
     pub(super) fn tick(&mut self) {
         self.cooldown = self.cooldown.saturating_sub(1);
+        self.grace = self.grace.saturating_sub(1);
         self.credit = match self.credit {
             Some((id, ticks)) if ticks > 0 => Some((id, ticks - 1)),
             _ => None,
         };
+        // `LivingEntity.tick`: the more there are, the sooner one goes.
+        if self.arrows > 0 {
+            if self.arrow_timer <= 0 {
+                self.arrow_timer = 20_i32.saturating_mul(30_i32.saturating_sub(self.arrows));
+            }
+            self.arrow_timer = self.arrow_timer.saturating_sub(1);
+            if self.arrow_timer <= 0 {
+                self.arrows -= 1;
+            }
+        }
+    }
+
+    /// Forgets where a smash started, once its grace is over (`tryResetCurrentImpulseContext`).
+    pub(super) fn settle(&mut self) {
+        if self.grace == 0 {
+            self.impulse = None;
+        }
+    }
+
+    /// The height which counts of a fall of `distance` ending at `y`
+    /// (`LivingEntity.causeFallDamage`).
+    pub(super) fn fallen(&mut self, distance: f64, y: f64) -> f64 {
+        let Some(from) = self.impulse else {
+            return distance;
+        };
+        let counted = distance.min(from[1] - y);
+        if counted <= 0.0 {
+            (self.impulse, self.grace) = (None, 0);
+        } else {
+            self.settle();
+        }
+        counted
     }
 }
 
@@ -265,6 +307,14 @@ fn fall_amount(distance: f64, modifier: f32, safe: f64, multiplier: f64) -> i32 
     (power * f64::from(modifier) * multiplier).floor() as i32
 }
 
+/// What a hit came through, as an arrow: the direct entity of the damage source.
+pub(super) struct Through {
+    pub(super) id: i32,
+    pub(super) position: [f64; 3],
+    pub(super) velocity: [f64; 3],
+    pub(super) name: Text,
+}
+
 impl Game {
     /// `Player.hurtServer` for a source without an entity; whether it hurt. Armor, resistance and
     /// the protection of the enchantments apply.
@@ -287,6 +337,18 @@ impl Game {
         kind: u16,
         damage: f32,
         attacker: Option<i32>,
+    ) -> bool {
+        self.damaged_by(id, kind, damage, attacker, None)
+    }
+
+    /// The same for a hit which came through a projectile.
+    pub(super) fn damaged_by(
+        &mut self,
+        id: i32,
+        kind: u16,
+        damage: f32,
+        attacker: Option<i32>,
+        direct: Option<Through>,
     ) -> bool {
         // `canHarmPlayer`: the `pvp` rule. There are no teams.
         if attacker.is_some() && !self.game_rules.values.pvp {
@@ -327,8 +389,11 @@ impl Game {
         }
         self.wake(id, true);
         // `applyItemBlocking`: before the helmet and the cooldown.
-        let at = from.as_ref().map(|from| from.2);
-        let block = self.block(id, kind, damage.max(0.0), attacker, at);
+        let at = direct.as_ref().map(|through| through.position);
+        let at = at.or(from.as_ref().map(|from| from.2));
+        // `blockUsingItem` is not for a projectile: it pushes and disables nothing.
+        let striker = attacker.filter(|_| direct.is_none());
+        let block = self.block(id, kind, damage.max(0.0), striker, at);
         let blocked = block.is_some();
         let damage = damage - block.as_ref().map_or(0.0, |block| block.stopped);
         let Some(playing) = self.players.get_mut(&id) else {
@@ -390,7 +455,14 @@ impl Game {
             fall_distance,
             // Else where the fall under way left from (`getCurrentFallLocation`).
             fell_from: fallen_from.or_else(|| state.climbed.map(fell_from)),
-            attacker: from.as_ref().map(|(by, name, _)| (*by, name.clone())),
+            // `getLocalizedDeathMessage`: with nobody behind it, the projectile is named.
+            attacker: from
+                .as_ref()
+                .map(|(by, name, _)| (*by, name.clone()))
+                .or_else(|| {
+                    let through = direct.as_ref()?;
+                    Some((through.id, through.name.clone()))
+                }),
         };
         // `Player.actuallyHurt` records nothing for a hit of 0.
         if taken != 0.0 {
@@ -405,7 +477,12 @@ impl Game {
             let felt = !blocked || damage > 0.0;
             playing.body.hurt_marked |= felt && !tagged(kind, "minecraft:no_impact");
             // An entity is written as its id plus one, none as 0.
-            let source = from.as_ref().map_or(0, |from| from.0 + 1);
+            let mut source = from.as_ref().map_or(0, |from| from.0 + 1);
+            // A projectile whose shooter is gone is its own cause.
+            let struck = direct.as_ref().map_or(source, |through| through.id + 1);
+            if source == 0 {
+                source = struck;
+            }
             // The sound of the block stands for the damage event.
             match block.filter(|block| block.kept) {
                 Some(block) => self.block_sound_of(id, block.sound),
@@ -415,13 +492,24 @@ impl Game {
                         entity_id: VarInt(id),
                         source_type: VarInt(kind.into()),
                         source_cause: VarInt(source),
-                        source_direct: VarInt(source),
+                        source_direct: VarInt(struck),
                         source_position: None,
                     }),
                 ),
             }
             if !tagged(kind, "minecraft:no_knockback") && felt {
-                self.default_knockback(id, from.map(|from| from.2), blocked);
+                // `calculateHorizontalHurtKnockbackDirection`: a projectile throws the way it
+                // flies.
+                let along = direct
+                    .as_ref()
+                    .zip(self.players.get(&id))
+                    .map(|(through, them)| {
+                        let [x, _, z] = through.velocity;
+                        let [a, b, c] = them.player.position;
+                        [a - x, b, c - z]
+                    });
+                let from = along.or(from.map(|from| from.2));
+                self.default_knockback(id, from, blocked);
             }
             let sound = if dead {
                 SoundEvent::ENTITY_PLAYER_DEATH
@@ -506,13 +594,14 @@ impl Game {
 
     /// `causeFallDamage` of a player; whether the height was enough to hurt.
     fn fall_damage(&mut self, id: i32, kind: &str, distance: f64, modifier: f32) -> bool {
-        let Some(playing) = self.players.get(&id) else {
+        let Some(playing) = self.players.get_mut(&id) else {
             return false;
         };
         let player = &playing.player;
         if player.abilities.may_fly {
             return false;
         }
+        let distance = playing.damage.fallen(distance, player.position[1]);
         let damage = fall_amount(
             distance,
             modifier,
@@ -523,6 +612,7 @@ impl Game {
             return false;
         }
         let [x, y, z] = player.position;
+        (playing.damage.impulse, playing.damage.grace) = (None, 0);
         let under = View::new(&self.chunks).state(cell([x, y - f64::from(0.2_f32), z]));
         let sound = if damage > 4 {
             SoundEvent::ENTITY_PLAYER_BIG_FALL

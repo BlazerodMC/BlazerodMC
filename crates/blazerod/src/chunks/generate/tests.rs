@@ -477,3 +477,116 @@ fn a_new_world_has_its_buried_treasure() {
     assert_eq!(chest.seed, -3_548_323_274_186_382_503);
     server.close();
 }
+
+/// The compounds of a list of what a chunk's file keeps.
+fn compounds<'a>(compound: &'a Compound, key: &str) -> Vec<&'a Compound> {
+    let Some(Tag::List(list)) = compound.get(key) else {
+        return Vec::new();
+    };
+    let compound = |tag: &'a Tag| match tag {
+        Tag::Compound(found) => found,
+        other => panic!("{key}: {other:?}"),
+    };
+    list.iter().map(compound).collect()
+}
+
+fn named(compound: &Compound, key: &str) -> String {
+    match compound.get(key) {
+        Some(Tag::String(text)) => text.to_string_lossy(),
+        other => panic!("{key}: {other:?}"),
+    }
+}
+
+/// A mineshaft of a new world, which starts in the chunk [2, 7] and reaches far around
+/// it: its blocks, references, spawners and minecarts in chunks too far from the start to
+/// read its file, and what was found written back there.
+#[test]
+fn a_new_world_has_its_mineshafts() {
+    let at = |x, z| ChunkPos { x, z };
+    let start = at(2, 7);
+    let cart = at(4, 4);
+    let far = at(4, 6);
+    let dir = test_dir("generate-mineshaft");
+    let server = Server::with(noise_of(STRUCTURES_SEED), &dir, 3);
+    server.blocks(&[cart]);
+    server.blocks(&[far]);
+    server.blocks(&[start]);
+    server.close();
+    let server = Server::with(noise_of(STRUCTURES_SEED), &dir, 1);
+
+    let packed = i64::from(start.x as u32) | i64::from(start.z) << 32;
+    for pos in [cart, far] {
+        let saved = server.saved(pos).unwrap();
+        let structures = saved.structures().unwrap();
+        assert!(
+            child(structures, "starts")
+                .get("minecraft:mineshaft")
+                .is_none()
+        );
+        let references = child(structures, "References");
+        assert_eq!(
+            references.get("minecraft:mineshaft"),
+            Some(&Tag::LongArray(vec![packed]))
+        );
+        assert!(count(&saved, Block::OAK_PLANKS) > 0, "{pos:?}");
+    }
+
+    let saved = server.saved(cart).unwrap();
+    let carts = compounds(&saved.kept, "entities");
+    let [minecart] = &carts[..] else {
+        panic!("{carts:?}");
+    };
+    assert_eq!(named(minecart, "id"), "minecraft:chest_minecart");
+    let table = "minecraft:chests/abandoned_mineshaft";
+    assert_eq!(named(minecart, "LootTable"), table);
+    assert!(matches!(minecart.get("LootTableSeed"), Some(Tag::Long(_))));
+    let Some(Tag::List(position)) = minecart.get("Pos") else {
+        panic!("{minecart:?}");
+    };
+    let [Tag::Double(x), _, Tag::Double(z)] = position[..] else {
+        panic!("{position:?}");
+    };
+    assert_eq!(
+        [(x as i32) >> 4, (z as i32) >> 4],
+        [cart.x, cart.z],
+        "{position:?}"
+    );
+
+    let far_saved = server.saved(far).unwrap();
+    assert_eq!(count(&far_saved, Block::SPAWNER), 1);
+    let entities = compounds(&far_saved.kept, "block_entities");
+    let spawners: Vec<_> = entities
+        .into_iter()
+        .filter(|entity| named(entity, "id") == "minecraft:mob_spawner")
+        .collect();
+    let [spawner] = &spawners[..] else {
+        panic!("{spawners:?}");
+    };
+    let spawned = child(child(spawner, "SpawnData"), "entity");
+    assert_eq!(named(spawned, "id"), "minecraft:cave_spider");
+    assert_eq!(spawner.get("Delay"), Some(&Tag::Short(20)));
+
+    let saved = server.saved(start).unwrap();
+    let held = child(
+        child(saved.structures().unwrap(), "starts"),
+        "minecraft:mineshaft",
+    );
+    let pieces = compounds(held, "Children");
+    assert_eq!(pieces.len(), 177);
+    // The spawner of the far chunk, which could not write in this file, is in it since
+    // the decoration of the start.
+    let at = ["x", "y", "z"].map(|axis| match spawner.get(axis) {
+        Some(&Tag::Int(at)) => at,
+        other => panic!("{axis}: {other:?}"),
+    });
+    let holds = |piece: &&&Compound| {
+        let Some(Tag::IntArray(bounds)) = piece.get("BB") else {
+            panic!("{piece:?}");
+        };
+        (0..3).all(|a| (bounds[a]..=bounds[a + 3]).contains(&at[a]))
+    };
+    let corridor = |piece: &&&Compound| piece.get("sc") == Some(&Tag::Byte(1));
+    let set = pieces.iter().filter(corridor).find(holds).unwrap();
+    assert_eq!(set.get("hps"), Some(&Tag::Byte(1)), "{set:?}");
+    server.close();
+}

@@ -50,6 +50,7 @@ fn tick(scenario: &mut Scenario, random: &mut LegacyRandom) {
         followers: &scenario.followers,
         min_y: -64,
         game_time: 0,
+        targets: &[],
     };
     let Scenario {
         world,
@@ -413,6 +414,7 @@ fn what_an_area_touches_is_what_a_walk_of_all_orbs_finds() {
             followers: &[],
             min_y: -64,
             game_time: step,
+            targets: &[],
         };
         let Scenario {
             world,

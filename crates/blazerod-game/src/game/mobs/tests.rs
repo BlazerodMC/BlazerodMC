@@ -306,6 +306,35 @@ fn a_sprinting_hit_throws_a_cow_further() {
     assert!(thrown(true) > thrown(false) + 0.2);
 }
 
+/// A creature of a file which names an attribute over and over is told it once, with at most
+/// `MOST_SENT` modifiers, and keeps them all.
+#[test]
+fn a_repeated_attribute_is_told_once_and_written_back_whole() {
+    let entries = (0..MOST_SENT + 10).map(|i| {
+        let mut modifier = blazerod_nbt::Compound::new();
+        modifier.insert("id", Tag::String(format!("m{i}").as_str().into()));
+        modifier.insert("amount", Tag::Double(1.0));
+        modifier.insert("operation", Tag::String("add_value".into()));
+        let mut entry = blazerod_nbt::Compound::new();
+        entry.insert("id", Tag::String("max_health".into()));
+        entry.insert("base", Tag::Double(10.0));
+        entry.insert("modifiers", Tag::List(vec![Tag::Compound(modifier)]));
+        Tag::Compound(entry)
+    });
+    let list = Tag::List(entries.collect());
+    let mut data = blazerod_nbt::Compound::new();
+    data.insert("id", Tag::String("minecraft:cow".into()));
+    data.insert("attributes", list.clone());
+    let mob = Mob::load(1, &data, 7).unwrap();
+    let told = attributes(&mob, false);
+    assert_eq!(told.len(), 1);
+    let modifiers = &told[0].modifiers.0;
+    assert_eq!(modifiers.len(), MOST_SENT);
+    // The last ones.
+    assert_eq!(modifiers[0].id.as_str(), "minecraft:m10");
+    assert_eq!(mob.attributes(), Some(&list));
+}
+
 /// `ServerEntity.sendChanges`: a head which turns alone is announced, and newcomers get it.
 #[test]
 fn a_cow_turned_by_rotate_turns_its_head_for_who_sees_it_and_for_newcomers() {
