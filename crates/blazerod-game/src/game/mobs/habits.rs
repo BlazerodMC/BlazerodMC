@@ -1,7 +1,5 @@
-//! What a kind of creature does besides its goals: `ambientSoundTime`, the sun on those which
-//! burn in it, and how strong the difficulty makes a new one.
+//! What a kind of creature does besides its goals: the sun on those which burn in it, and how strong the difficulty makes a new one.
 
-use blazerod_data::SoundEvent;
 use blazerod_nbt::Tag;
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::RandomSource;
@@ -12,8 +10,6 @@ use super::super::movement::View;
 use super::super::weather::sees_sky;
 use crate::mob::{Category, Mob};
 
-/// `getAmbientSoundInterval`.
-pub(super) const AMBIENT_INTERVAL: i32 = 80;
 /// The times of the day between which monsters burn (`gameplay/monsters_burn`, the timeline of
 /// the day): from dawn to dusk.
 const DAWN: i64 = 23_460;
@@ -67,7 +63,7 @@ impl Game {
         effective(self.rules.difficulty as u8, time, 0, moon)
     }
 
-    /// Before the creatures tick: who speaks, who burns in the sun, and whom the light tires.
+    /// Before the creatures tick: who burns in the sun, and whom the light tires.
     pub(in crate::game) fn mob_habits(&mut self) {
         let found: Vec<i32> = self
             .mobs()
@@ -103,7 +99,6 @@ impl Game {
                 && !self.is_raining_at([ex, top, ez]);
             let burns = mob.species.burns_in_day && sun && open && glow > 0.5;
             let burns = burns && self.entities.random.next_float() * 30.0 < (glow - 0.4) * 2.0;
-            self.speak(id);
             let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
                 continue;
             };
@@ -122,28 +117,29 @@ impl Game {
         }
     }
 
-    /// `Mob.baseTick`: the longer it is quiet, the likelier it speaks.
-    fn speak(&mut self, id: i32) {
-        let random = &mut self.entities.random;
-        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
-            return;
-        };
-        let Some(ambient) = mob.species.ambient else {
-            return;
-        };
-        let draw = random.next_int_bounded(1000);
-        let due = draw < mob.ambient_time;
-        mob.ambient_time = mob.ambient_time.saturating_add(1);
-        if !due {
-            return;
+    /// Sends what the creatures were heard to do in their tick.
+    pub(in crate::game) fn sound_mobs(&mut self) {
+        let loud: Vec<i32> = self
+            .mobs()
+            .iter()
+            .filter(|mob| !mob.noises.is_empty())
+            .map(|mob| mob.id)
+            .collect();
+        for id in loud {
+            let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+                continue;
+            };
+            let source = mob.species.category.sound_source();
+            let mut noises = std::mem::take(&mut mob.noises);
+            for one in noises.drain(..) {
+                let sound = i32::from(one.sound.id());
+                self.play_sound(None, one.at, sound, source, one.volume, one.pitch);
+            }
+            // Kept, so that the next sound finds its room.
+            if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+                mob.noises = noises;
+            }
         }
-        mob.ambient_time = -AMBIENT_INTERVAL;
-        let (at, volume) = (mob.position, mob.species.volume);
-        let source = mob.species.category.sound_source();
-        let base = if mob.baby() { 1.5 } else { 1.0 };
-        let pitch = (random.next_float() - random.next_float()) * 0.2 + base;
-        let sound = i32::from(SoundEvent::id(ambient));
-        self.creature_sound(id, at, sound, source, (volume, pitch));
     }
 }
 
