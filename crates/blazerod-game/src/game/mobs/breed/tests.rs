@@ -96,3 +96,18 @@ fn a_calf_walks_after_a_grown_cow() {
     let apart = (all[1].position[0] - all[0].position[0]).hypot(all[1].position[2] - 3.5);
     assert!(apart < 4.0, "{apart}");
 }
+
+/// Each of the two may ask in the same tick.
+#[test]
+fn two_who_ask_at_once_have_one_calf_and_ask_no_more() {
+    let (mut game, _) = ready();
+    run(&mut game, "summon cow 0.5 -60 3.5 {InLove:600,NoAI:1b}");
+    run(&mut game, "summon cow 2.5 -60 3.5 {InLove:600,NoAI:1b}");
+    let ids: Vec<i32> = mobs(&game).iter().map(|mob| mob.id).collect();
+    for (id, partner) in [(ids[0], ids[1]), (ids[1], ids[0])] {
+        game.entities.store.get_mut::<Mob>(id).unwrap().bred_with = Some(partner);
+    }
+    game.bear_young();
+    assert_eq!(mobs(&game).len(), 3);
+    assert!(mobs(&game).iter().all(|mob| mob.bred_with.is_none()));
+}

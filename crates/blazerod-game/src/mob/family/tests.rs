@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, Item};
 
 use super::*;
-use crate::mob::COW;
+use crate::experience_orb::Follower;
+use crate::mob::{COW, Species};
 
 struct World(HashMap<[i32; 3], BlockState>);
 
@@ -167,4 +168,136 @@ fn the_way_to_the_parent_is_looked_for_every_fifth_asking() {
         }
     }
     assert_eq!(ways, [0, 5, 10]);
+}
+
+/// What one tick of gathering gives the creature of ID 1, among `others`.
+fn gathered(mob: Mob, others: Vec<Mob>) -> Vec<Kin> {
+    let mut store = Store::default();
+    let at = store.insert(mob);
+    for other in others {
+        store.insert(other);
+    }
+    store.gather_kin(at);
+    store.at::<Mob>(at).unwrap().kin.clone()
+}
+
+fn numbered(id: i32, east: f64) -> Mob {
+    Mob::new(&COW, id, id.unsigned_abs().into(), [0.5 + east, 0.0, 0.5])
+}
+
+#[test]
+fn those_of_its_species_alive_around_it_are_gathered_and_the_one_it_is_with_however_far() {
+    static OTHER: Species = Species { ..COW };
+    let ids = |kin: Vec<Kin>| kin.iter().map(|one| one.id).collect::<Vec<_>>();
+    let dead = |mut mob: Mob| {
+        mob.health = 0.0;
+        mob
+    };
+    let around = || {
+        let stranger = Mob::new(&OTHER, 4, 4, [3.5, 0.0, 0.5]);
+        vec![
+            numbered(2, 3.0),
+            dead(numbered(3, 3.0)),
+            stranger,
+            numbered(5, 100.0),
+        ]
+    };
+    let mut lover = numbered(1, 0.0);
+    lover.love = 600;
+    assert_eq!(ids(gathered(lover.clone(), around())), [2]);
+    lover.ai.mate = Some(5);
+    assert_eq!(ids(gathered(lover.clone(), around())), [2, 5]);
+    lover.ai.mate = Some(3);
+    assert_eq!(ids(gathered(lover.clone(), around())), [2]);
+    lover.no_ai = true;
+    assert!(gathered(lover, around()).is_empty());
+    // One which was with another goes on looking, though no longer in love.
+    let mut after = numbered(1, 0.0);
+    after.ai.mate = Some(5);
+    assert_eq!(ids(gathered(after, around())), [2, 5]);
+    assert!(gathered(numbered(1, 0.0), around()).is_empty());
+}
+
+#[test]
+fn what_is_known_of_another_is_its_age_its_love_and_its_flight() {
+    let mut lover = numbered(1, 0.0);
+    lover.love = 600;
+    let mut calf = numbered(3, 2.0);
+    calf.set_age(-100);
+    let mut fleeing = numbered(4, 2.0);
+    fleeing.love = 1;
+    fleeing.ai.running = 1 << 1;
+    let kin = gathered(lover, vec![numbered(2, 2.0), calf, fleeing]);
+    let known: Vec<_> = kin
+        .iter()
+        .map(|one| (one.grown, one.in_love, one.panicking))
+        .collect();
+    assert_eq!(
+        known,
+        [
+            (true, false, false),
+            (false, false, false),
+            (true, true, true)
+        ]
+    );
+}
+
+/// Ticks `mob` with `kin` around it and `players` in sight, `ticks` times.
+fn live(mob: &mut Mob, kin: &[Kin], players: &[Follower], ticks: u32) {
+    let world = meadow();
+    let mut collider = Collider::default();
+    for _ in 0..ticks {
+        mob.kin = kin.to_vec();
+        mob.tick(&world, &mut collider, players, -64);
+    }
+}
+
+fn holding_wheat() -> Follower {
+    Follower {
+        id: 9,
+        position: [0.5, 0.0, 4.5],
+        eye_height: 1.62,
+        alive: true,
+        hands: [Item::WHEAT, Item::AIR],
+        crouching: false,
+    }
+}
+
+/// The places of `Breed`, `Tempt` and `FollowParent` among the goals of a cow.
+const BREED: usize = 2;
+const TEMPT: usize = 3;
+const FOLLOW: usize = 4;
+
+#[test]
+fn courting_holds_off_food_walks_at_its_own_pace_and_looks_at_the_partner() {
+    let mut mob = cow(0, 600);
+    let kin = [other(5, 5.0, |_| {})];
+    live(&mut mob, &kin, &[holding_wheat()], 4);
+    assert!(mob.runs(BREED) && !mob.runs(TEMPT));
+    assert_eq!(mob.walk.modifier, 1.0);
+    let eyes = [5.5, f64::from(1.3_f32), 0.5];
+    assert_eq!(mob.control.aim(), (eyes, Some(10.0)));
+    // Its partner out of love, it forgets it.
+    let gone = [other(5, 5.0, |k| k.in_love = false)];
+    live(&mut mob, &gone, &[], 4);
+    assert!(!mob.runs(BREED));
+    assert_eq!((mob.ai.mate, mob.ai.courting), (None, 0));
+}
+
+#[test]
+fn a_calf_follows_at_its_pace_while_it_heeds_food_and_looks_again_every_tenth_tick() {
+    let mut mob = cow(-24_000, 0);
+    let kin = [other(5, 6.0, |_| {})];
+    mob.ai.way_in = 4;
+    live(&mut mob, &kin, &[], 1);
+    assert!(mob.runs(FOLLOW));
+    // It looks for its way as it starts.
+    assert_eq!(mob.ai.way_in, 5);
+    assert_eq!(mob.walk.modifier, 1.25);
+    live(&mut mob, &kin, &[], 2);
+    assert_eq!(mob.ai.way_in, 4);
+
+    let mut mob = cow(-24_000, 0);
+    live(&mut mob, &kin, &[holding_wheat()], 4);
+    assert!(mob.runs(FOLLOW) && mob.runs(TEMPT));
 }

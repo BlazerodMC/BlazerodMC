@@ -42,7 +42,7 @@ fn line(x: i32, high: i32, block: Block, width: i32) -> Vec<([i32; 3], Block)> {
 
 fn way(world: &World, to: [i32; 3]) -> Vec<[i32; 3]> {
     let mut collider = Collider::default();
-    find(world, &mut collider, -64, [0.45, 1.4], [0, 0, 0], to).0
+    find(world, &mut collider, -64, [0.45, 1.4], [0, 0, 0], to, 16.0).0
 }
 
 fn reaches(way: &[[i32; 3]], to: [i32; 3]) -> bool {
@@ -100,6 +100,7 @@ fn three_blocks_are_dropped_and_not_four() {
             [0.45, 1.4],
             [0, high, 0],
             [6, 0, 0],
+            16.0,
         );
         let down = found.iter().any(|at| at[1] == 0);
         assert_eq!(down, gets_down, "{high}: {found:?}");
@@ -175,6 +176,7 @@ fn a_step_is_walked_down_and_a_hole_gone_around() {
         [0.45, 1.4],
         [0, 1, 0],
         [6, 0, 0],
+        16.0,
     );
     assert!(reaches(&found, [6, 0, 0]), "{found:?}");
     // A hole in the floor, too deep to drop into.
@@ -244,7 +246,7 @@ fn each_block_is_of_its_kind() {
 }
 
 /// A thousand cows each looking for a way in the same tick: to a near place on open ground, and
-/// to one they cannot reach among posts, where each search stops at the bound of `MOST_NODES`.
+/// to one they cannot reach among posts, where each search stops at the bound of its nodes.
 /// Run with `--ignored --nocapture` on a quiet machine.
 #[test]
 #[ignore = "a measurement, not a check"]
@@ -266,7 +268,16 @@ fn a_thousand_searches_in_one_tick() {
         let started = std::time::Instant::now();
         let mut looked = 0;
         for _ in 0..1000 {
-            looked += find(&ground, &mut collider, -64, [0.45, 1.4], [0, from, 0], to).1;
+            looked += find(
+                &ground,
+                &mut collider,
+                -64,
+                [0.45, 1.4],
+                [0, from, 0],
+                to,
+                16.0,
+            )
+            .1;
         }
         let took = started.elapsed();
         println!(
@@ -303,12 +314,39 @@ fn posts() -> World {
     ground
 }
 
+/// Sixteen nodes for each block of follow range.
 #[test]
-fn one_search_looks_at_256_nodes_at_most() {
+fn one_search_looks_at_sixteen_nodes_a_block_of_follow_range_at_most() {
     let mut collider = Collider::default();
     let size = [0.45, 1.4];
-    let (_, looked) = find(&posts(), &mut collider, -64, size, [0, 0, 0], [8, 12, 8]);
-    assert_eq!(looked, MOST_NODES);
+    for (range, most) in [(16.0, 256), (35.0, 560), (10.0, 160)] {
+        let to = [8, 12, 8];
+        let (_, looked) = find(&posts(), &mut collider, -64, size, [0, 0, 0], to, range);
+        assert_eq!(looked, most, "{range}");
+    }
+}
+
+/// The way is as long as the follow range lets it be, and 16 blocks at least.
+#[test]
+fn a_way_is_as_long_as_the_follow_range() {
+    let mut collider = Collider::default();
+    let size = [0.45, 1.4];
+    let open = world(&[]);
+    let mut end = |range| {
+        let (way, _) = find(
+            &open,
+            &mut collider,
+            -64,
+            size,
+            [0, 0, 0],
+            [30, 0, 0],
+            range,
+        );
+        way.last().map_or(0, |at| at[0])
+    };
+    assert_eq!(end(16.0), 15);
+    assert_eq!(end(12.0), 15);
+    assert!(end(35.0) >= 18);
 }
 
 /// The open cell over a block which is not for standing on as others are.

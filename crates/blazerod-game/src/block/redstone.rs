@@ -203,6 +203,7 @@ impl LoadedChunks {
     pub(crate) fn signal_changed(&mut self, pos: [i32; 3], state: BlockState, source: Block) {
         match state.block().class() {
             "RedstoneLampBlock" => self.lamp_changed(pos, state),
+            "HopperBlock" => self.check_hopper(pos, state),
             "PistonBaseBlock" => self.check_piston(pos, state),
             "PistonHeadBlock" => self.head_changed(pos, state, source),
             "RepeaterBlock" => self.repeater_changed(pos, state),
@@ -220,7 +221,9 @@ impl LoadedChunks {
 
     /// `onPlace` of the block `state` which took the place of `old` at `pos`.
     pub(crate) fn signal_placed(&mut self, pos: [i32; 3], state: BlockState, old: BlockState) {
-        if state.block() != old.block() && wire::is_wire(state) {
+        if state.block() == Block::HOPPER && old.block() != Block::HOPPER {
+            self.check_hopper(pos, state);
+        } else if state.block() != old.block() && wire::is_wire(state) {
             self.wire_placed(pos, state);
         } else if torch::is_torch(state) {
             self.torch_notifies(pos, state.block());
@@ -233,6 +236,16 @@ impl LoadedChunks {
             && self.moving(pos).is_none()
         {
             self.check_piston(pos, state);
+        }
+    }
+
+    /// A signal stops a hopper (`HopperBlock.checkPoweredState`).
+    fn check_hopper(&mut self, pos: [i32; 3], state: BlockState) {
+        let enabled = !has_neighbor_signal(self, pos);
+        if state.get(properties::ENABLED) == Some(!enabled)
+            && let Some(new) = state.set(properties::ENABLED, enabled)
+        {
+            self.change_block(pos, new, UPDATE_CLIENTS);
         }
     }
 

@@ -6,7 +6,7 @@ use super::*;
 
 mod spots;
 use crate::experience_orb::Follower;
-use crate::mob::COW;
+use crate::mob::{COW, Species};
 
 #[derive(Default)]
 struct World(HashMap<[i32; 3], BlockState>);
@@ -95,6 +95,25 @@ fn a_cow_walks_to_where_it_is_told_and_stops() {
     let early = walked(&world(Block::STONE), to, 20);
     assert!(!near(&early, to), "{:?}", early.position);
     assert!(early.position[0] > 1.0, "{:?}", early.position);
+}
+
+/// A way is as long as the follow range of its kind lets it be.
+#[test]
+fn a_kind_with_a_longer_follow_range_finds_a_longer_way() {
+    static FAR: Species = Species {
+        follow_range: 35.0,
+        ..COW
+    };
+    let ground = world(Block::STONE);
+    let end = |species| {
+        let mut mob = Mob::new(species, 1, 2, [0.5, 0.0, 0.5]);
+        mob.on_ground = true;
+        let mut collider = Collider::default();
+        mob.walk_to(&dry(&ground), &mut collider, [22.5, 0.0, 0.5], 1.0);
+        mob.walk.way.last().map_or(0, |at| at[0])
+    };
+    assert!(end(&COW) <= 16, "{}", end(&COW));
+    assert!(end(&FAR) >= 21, "{}", end(&FAR));
 }
 
 #[test]
