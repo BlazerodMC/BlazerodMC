@@ -25,5 +25,12 @@
  [7531,331,-387,"ruined_portal_ocean",46,"minecraft:ruined_portal/portal_8","COUNTERCLOCKWISE_90","NONE",false,true],
  [7531,321,-418,"ruined_portal_ocean",49,"minecraft:ruined_portal/portal_1","COUNTERCLOCKWISE_90","FRONT_BACK",false,true],
  [7531,416,452,"ruined_portal_mountain",202,"minecraft:ruined_portal/portal_4","COUNTERCLOCKWISE_90","FRONT_BACK",false,true],
- [7531,-512,444,"ruined_portal_ocean",47,"minecraft:ruined_portal/portal_9","NONE","NONE",false,true]
+ [7531,-512,444,"ruined_portal_ocean",47,"minecraft:ruined_portal/portal_9","NONE","NONE",false,true],
+ [7531,173,-79,"ruined_portal",156,"minecraft:ruined_portal/giant_portal_3","COUNTERCLOCKWISE_90","FRONT_BACK",false,false],
+ [7531,164,211,"ruined_portal_ocean",50,"minecraft:ruined_portal/giant_portal_2","COUNTERCLOCKWISE_90","FRONT_BACK",false,false],
+ [7531,-357,-119,"ruined_portal",-36,"minecraft:ruined_portal/giant_portal_1","CLOCKWISE_90","NONE",true,true],
+ [7531,-510,496,"ruined_portal_ocean",47,"minecraft:ruined_portal/portal_7","COUNTERCLOCKWISE_90","FRONT_BACK",false,true],
+ [7531,614,-698,"ruined_portal_swamp",48,"minecraft:ruined_portal/portal_5","CLOCKWISE_90","NONE",false,false],
+ [7531,-262,-231,"ruined_portal_mountain",98,"minecraft:ruined_portal/portal_8","COUNTERCLOCKWISE_90","NONE",true,false],
+ [7531,-264,290,"ruined_portal_mountain",73,"minecraft:ruined_portal/portal_2","NONE","NONE",true,false]
 ]

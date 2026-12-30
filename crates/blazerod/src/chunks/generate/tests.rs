@@ -709,6 +709,14 @@ fn a_new_world_has_its_ruined_portals() {
             .map(|&pos| server.saved(pos).unwrap())
             .collect();
         piece(&saved[4], &format!("minecraft:{name}"));
+        // A chunk refers to the portal which reaches it: that of the sea does not reach
+        // the one it starts in.
+        let held = saved[4].structures().unwrap();
+        let references = held.get("References").is_some_and(|held| match held {
+            Tag::Compound(held) => held.get(&format!("minecraft:{name}")).is_some(),
+            other => panic!("{other:?}"),
+        });
+        assert_eq!(references, name != "ruined_portal_ocean", "{name}");
         let total = |block| saved.iter().map(|saved| count(saved, block)).sum::<usize>();
         assert!(total(Block::OBSIDIAN) > 5, "{name}");
         assert!(total(Block::NETHERRACK) > 30, "{name}");
