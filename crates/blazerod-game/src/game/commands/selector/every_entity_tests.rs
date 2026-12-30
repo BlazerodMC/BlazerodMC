@@ -4,7 +4,7 @@ use blazerod_text::english_message;
 use blazerod_world::save::GameType;
 
 use crate::game::Game;
-use crate::game::movement::tests::world;
+use crate::game::movement::tests::{arrive, world};
 
 /// What `/summon` can make of each variant of `Entity`, and the name each is shown by.
 const KINDS: [(&str, &str); 13] = [
@@ -159,5 +159,80 @@ fn what_is_no_creature_is_refused_as_by_vanilla() {
         ),
     ] {
         assert_eq!(run(&mut game, line), told(key, args), "{line}");
+    }
+}
+
+/// The entity of `kind`, as the store holds it.
+fn of<'a>(game: &'a mut Game, kind: &str) -> &'a mut crate::entities::Entity {
+    let store = &mut game.entities.store;
+    let id = store
+        .entities()
+        .find(|e| e.kind_name() == format!("minecraft:{kind}"))
+        .map(crate::entities::Entity::id)
+        .expect(kind);
+    &mut store.entry_mut(store.index(id).unwrap()).entity
+}
+
+#[test]
+fn players_stand_among_the_entities_in_the_order_they_came() {
+    let (mut game, _) = world(GameType::Creative, &[]);
+    arrive(&mut game, GameType::Creative, 2);
+    run(&mut game, "summon arrow 2.5 -50 0.5");
+    arrive(&mut game, GameType::Creative, 3);
+    // The first player, the arrow, then the second player.
+    for (limit, players, arrows) in [(1, 1, 0), (2, 1, 1), (3, 2, 1)] {
+        run(&mut game, &format!("tag @e[limit={limit}] add first"));
+        assert_eq!(count(&mut game, "@a[tag=first]"), players, "{limit}");
+        assert_eq!(
+            count(&mut game, "@e[type=arrow,tag=first]"),
+            arrows,
+            "{limit}"
+        );
+        run(&mut game, "tag @e remove first");
+    }
+}
+
+#[test]
+fn a_uuid_names_an_entity_until_it_is_gone() {
+    let mut game = all();
+    let hex = format!("{:032x}", of(&mut game, "arrow").uuid());
+    let (a, rest) = hex.split_at(8);
+    let (b, rest) = rest.split_at(4);
+    let (c, rest) = rest.split_at(4);
+    let (d, e) = rest.split_at(4);
+    let uuid = format!("{a}-{b}-{c}-{d}-{e}");
+    let killed = run(&mut game, &format!("tag {uuid} add mine"));
+    let wanted = told("commands.tag.add.success.single", &["mine", "Arrow"]);
+    assert_eq!(killed, wanted);
+    of(&mut game, "arrow").remove();
+    // Not yet swept away, and no longer of the level.
+    assert_eq!(count(&mut game, &uuid), 0);
+    assert_eq!(count(&mut game, "@e[type=arrow]"), 0);
+}
+
+#[test]
+fn the_name_of_its_own_is_that_of_any_kind() {
+    let (mut game, _) = world(GameType::Creative, &[]);
+    run(&mut game, "summon arrow 2.5 -50 0.5 {CustomName:\"Bob\"}");
+    assert_eq!(count(&mut game, "@e[name=Bob]"), 1);
+    assert_eq!(count(&mut game, "@e[name=Arrow]"), 0);
+    let killed = run(&mut game, "kill @e[type=arrow]");
+    assert_eq!(killed, told("commands.kill.success.single", &["Bob"]));
+}
+
+#[test]
+fn the_eyes_are_those_of_the_type() {
+    let mut game = all();
+    // Snowballs are a quarter of a block high, orbs and clouds half.
+    for (kind, eyes) in [
+        ("item", 0.2125),
+        ("arrow", 0.13),
+        ("trident", 0.13),
+        ("snowball", 0.2125),
+        ("experience_orb", 0.425),
+        ("area_effect_cloud", 0.425),
+    ] {
+        let found = of(&mut game, kind).eyes();
+        assert!((found - eyes).abs() < 1e-6, "{kind} {found}");
     }
 }
