@@ -394,6 +394,8 @@ pub(crate) struct Store {
     clock: u64,
     /// Indices being worked on, kept to spare the allocation.
     pub(crate) scratch: Vec<usize>,
+    /// The list of those around a creature, between two of them.
+    pub(crate) kin: Vec<crate::mob::family::Kin>,
     /// How many times the list was walked to close its gaps.
     #[cfg(test)]
     pub(crate) compactions: usize,
@@ -705,6 +707,7 @@ impl Store {
                 }
                 Entity::Orb(_) => self.tick_orb(at, world, collider, random, around, &mut gone),
                 Entity::Mob(_) => {
+                    self.gather_kin(at);
                     if let Some(mob) = self.at_mut::<Mob>(at) {
                         mob.darken = around.darken;
                         mob.peaceful = around.peaceful;

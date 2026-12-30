@@ -100,6 +100,7 @@ mod prediction;
 mod random_ticks;
 mod rules;
 mod saplings;
+mod signs;
 mod sleeping;
 mod spawning;
 mod thrown;
@@ -231,6 +232,12 @@ pub enum Input {
     },
     /// `rename_item`: the name typed at an anvil.
     RenameItem(String),
+    /// `sign_update`: the four lines typed in the editor of a sign, for one side.
+    SignUpdate {
+        position: BlockPos,
+        lines: Box<[String; 4]>,
+        front: bool,
+    },
     /// `container_close`.
     CloseContainer,
     /// `set_creative_mode_slot`: the slot, negative to drop, and the stack as read.
@@ -640,7 +647,7 @@ impl Playing {
             // Run by `Game::input`.
             Input::ChatCommand(_) | Input::SignedCommand(_) | Input::Chat(_) => {}
             // Handled by the game.
-            Input::Attack(_) | Input::Interact { .. } => {}
+            Input::Attack(_) | Input::SignUpdate { .. } | Input::Interact { .. } => {}
             Input::VerifiedCommand(..) | Input::VerifiedChat(..) => {}
             Input::RefusedChat(_) | Input::RefusedCommand(_) | Input::ChatSession(_) => {}
             Input::Suggest { id, command } => self.suggestion = Some((id, command)),
@@ -1297,6 +1304,11 @@ impl Game {
             Input::VerifiedCommand(command, chat) => {
                 self.player_command(id, command, true, Some(chat));
             }
+            Input::SignUpdate {
+                position,
+                lines,
+                front,
+            } => self.sign_update(id, *position, lines, *front),
             Input::Chat(message) => self.player_chat(id, message, None),
             Input::VerifiedChat(message, chat) => self.player_chat(id, message, Some(chat)),
             Input::RefusedChat(reason) => self.refused_chat(id, reason),
@@ -1324,6 +1336,7 @@ impl Game {
         let click = matches!(input, Input::Click { .. } | Input::ContainerButton { .. });
         if click {
             self.show_containers(id);
+            self.seat_at_cartography(id);
         }
         let Some(playing) = self.players.get_mut(&id) else {
             return Ok(());
@@ -1452,6 +1465,7 @@ impl Game {
         self.tick_entities();
         self.press_plates();
         self.tick_block_entities();
+        self.tick_sign_editors();
         for playing in self.players.values_mut() {
             let held = playing.player.changed_inventory();
             if held.is_some_and(|inventory| inventory.built > 0) {

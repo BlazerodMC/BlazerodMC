@@ -84,8 +84,7 @@ fn chunk_of([x, _, z]: [f64; 3]) -> (i32, i32) {
 /// The chunks a player at `position` is close to.
 fn around(position: [f64; 3]) -> impl Iterator<Item = ChunkPos> {
     let (x, z) = chunk_of(position);
-    // One further than the reach: the middle of such a chunk can still be close enough.
-    let each = -REACH - 1..=REACH + 1;
+    let each = -REACH..=REACH;
     each.clone()
         .flat_map(move |dx| each.clone().map(move |dz| (dx, dz)))
         .map(move |(dx, dz)| ChunkPos {
@@ -132,8 +131,10 @@ impl Game {
         }
         let monsters = self.game_rules.values.spawn_monsters;
         let persistent = self.time % PERSISTENT_EVERY == 0;
+        // Monsters first, as `MobCategory` declares them: the draws of a chunk follow.
         let tried: Vec<Category> = Category::ALL
             .into_iter()
+            .rev()
             .filter(|c| (monsters || c.friendly()) && (persistent || !c.persistent()))
             .collect();
         if tried.is_empty() {
@@ -188,7 +189,7 @@ impl Game {
             .near
             .keys()
             .copied()
-            .filter(|&at| super::entities::ticks(chunks, tickets, [at.x, at.z]) && inside(&at))
+            .filter(|&at| super::entities::listed(chunks, tickets, [at.x, at.z]) && inside(&at))
             .collect();
         // The map gives no order of its own.
         round.chunks.sort_unstable_by_key(|at| (at.x, at.z));

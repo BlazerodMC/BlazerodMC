@@ -34,6 +34,12 @@ pub(crate) struct Control {
 }
 
 impl Control {
+    /// Where it looks and how fast it turns there.
+    #[cfg(test)]
+    pub(crate) fn aim(&self) -> ([f64; 3], Option<f32>) {
+        (self.wanted, self.speed)
+    }
+
     pub(crate) fn look_at(&mut self, at: [f64; 3]) {
         self.wanted = at;
         self.speed = None;

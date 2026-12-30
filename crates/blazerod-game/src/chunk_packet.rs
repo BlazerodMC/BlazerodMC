@@ -80,13 +80,7 @@ pub(crate) fn block_entities(
         let (kind, tag) = if block == Block::SPAWNER {
             let kind = BlockEntityType::from_name("minecraft:mob_spawner")?;
             (kind, saved.block_entity(x, y, z).map(&mut update))
-        } else if block.name().ends_with("_sign") {
-            let kind = if block.name().ends_with("hanging_sign") {
-                "minecraft:hanging_sign"
-            } else {
-                "minecraft:sign"
-            };
-            let kind = BlockEntityType::from_name(kind)?;
+        } else if let Some(kind) = sign::kind(block) {
             let held = saved.block_entity(x, y, z)?;
             (kind, Some(sign::update_tag(held)))
         } else {
