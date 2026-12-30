@@ -63,6 +63,9 @@ impl Game {
         let Some(full) = mob.hurt(damage, forced) else {
             return false;
         };
+        if by.is_some() {
+            mob.hurt_by_player();
+        }
         let (at, dead, baby) = (mob.position, mob.dead(), mob.baby());
         let (volume, sounds) = (mob.species.volume, mob.species.voices);
         let voice = mob.species.sounds.0.registry.entries;
@@ -118,6 +121,7 @@ impl Game {
             return;
         };
         let (at, baby, table) = (mob.position, mob.baby(), mob.species.loot);
+        let players_doing = mob.player_kill();
         let on_fire = mob.tag("Fire").and_then(blazerod_nbt::Tag::as_int) > Some(0);
         // A baby drops nothing and gives no experience.
         if !baby {
@@ -136,7 +140,7 @@ impl Game {
                 ..Context::default()
             };
             self.drop_entity_loot(table, &context, at);
-            if killer.is_some() {
+            if players_doing {
                 // `Animal.getBaseExperienceReward`.
                 let points = 1 + self.entities.random.next_int_bounded(3);
                 self.award_experience(at, [0.0; 3], points);
