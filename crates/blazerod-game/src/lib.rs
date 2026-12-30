@@ -4,6 +4,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod arrow;
 pub mod block;
 pub mod body;
 pub mod chunk_levels;
