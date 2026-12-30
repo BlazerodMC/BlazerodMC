@@ -67,7 +67,8 @@ fn cow(game: &mut Game, at: [f64; 3]) -> i32 {
     let before: Vec<i32> = game.mobs().iter().map(|mob| mob.id).collect();
     let [x, y, z] = at;
     // With a point, or the command would take the middle of the block.
-    game.run_console(&format!("summon cow {x:?} {y:?} {z:?}"), true);
+    // Still: a cow which strolls could leave the reach of the hit.
+    game.run_console(&format!("summon cow {x:?} {y:?} {z:?} {{NoAI:1b}}"), true);
     let new = game.mobs().iter().find(|mob| !before.contains(&mob.id));
     new.unwrap().id
 }
@@ -104,7 +105,7 @@ fn charged_hit(game: &mut Game, attacker: i32, victim: i32) {
 
 fn sounds(packets: &[Clientbound]) -> Vec<i32> {
     let event = |p: &Clientbound| match p {
-        Clientbound::Sound(sound) => Some(sound.sound.0 - 1),
+        Clientbound::Sound(sound) => Some(sound.sound.registered().unwrap()),
         _ => None,
     };
     packets.iter().filter_map(event).collect()
@@ -597,7 +598,7 @@ fn flashes(packets: &[Clientbound]) -> Vec<(i32, u8)> {
 fn particles(packets: &[Clientbound]) -> Vec<(u16, i32, [f64; 3])> {
     let shown = |p: &Clientbound| match p {
         Clientbound::LevelParticles(shown) => Some((
-            shown.particle.0 as u16,
+            shown.particle.kind as u16,
             shown.count.0,
             [shown.x, shown.y, shown.z],
         )),

@@ -1,5 +1,5 @@
-//! The crafting table recipes of the vanilla datapack (`crafting_shaped`, `crafting_shapeless` and
-//! `crafting_transmute`), tags resolved, in the order vanilla tries them. Also the four kinds of
+//! The crafting table recipes of the vanilla datapack (`crafting_shaped`, `crafting_shapeless`,
+//! `crafting_transmute` and `crafting_imbue`), tags resolved, in the order vanilla tries them. Also the four kinds of
 //! cooking recipes, where no item is the ingredient of two, and the values of the fuels.
 
 use crate::{Item, Potion};
@@ -16,6 +16,12 @@ pub enum Pattern {
         cells: &'static [Option<Ingredient>],
     },
     Shapeless(&'static [Ingredient]),
+    /// A `source` with a `material` on each of the eight cells around it: the potion of the
+    /// source passes to the result.
+    Imbue {
+        source: Ingredient,
+        material: Ingredient,
+    },
     /// An `input` stack, which passes its components to the result, and `min` to `max` times
     /// `material`.
     Transmute {

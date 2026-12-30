@@ -101,7 +101,7 @@
 | ADM-0097 | `objective` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0098 | `objective_criteria` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0099 | `operation` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
-| ADM-0100 | `particle` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
+| ADM-0100 | `particle` command argument | reports/registries.json (command_argument_type) | #231 | done | #872 | `game::commands::particle::tests::the_data_of_each_kind_is_written_and_read_back`, `game::commands::particle::tests::what_the_codec_refuses_is_refused` |
 | ADM-0101 | `pattern` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0102 | `quoted_string` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0103 | `resource` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
@@ -265,10 +265,10 @@
 | ADM-0261 | `/op` command | reports/commands.json | #254 | done | #626 | `players::tests::admin::op_and_whitelist_change_who_may_do_what_at_once`, `rcon::a_password_opens_the_console_and_never_reaches_the_log`, `game::commands::tests::the_list_commands_complete_their_names` |
 | ADM-0262 | `/pardon` command | reports/commands.json | #254 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0263 | `/pardon-ip` command | reports/commands.json | #254 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
-| ADM-0264 | `/particle` command | reports/commands.json | #254 | todo | | |
+| ADM-0264 | `/particle` command | reports/commands.json | #254 | done | #872 | `game::commands::particle::tests::every_number_of_the_line_is_in_the_packet`, `game::commands::particle::tests::only_those_near_enough_are_shown_and_counted`, `game::commands::particle::tests::the_data_of_each_kind_is_written_and_read_back` |
 | ADM-0265 | `/perf` command | reports/commands.json | #254 | todo | | |
 | ADM-0266 | `/place` command | reports/commands.json | #254 | todo | | |
-| ADM-0267 | `/playsound` command | reports/commands.json | #254 | todo | | |
+| ADM-0267 | `/playsound` command | reports/commands.json | #254 | done | #864 | `game::commands::sound::tests::a_sound_by_its_name_reaches_who_is_named_with_each_number`, `game::commands::sound::tests::who_is_too_far_hears_nothing_or_the_least_volume_from_their_side` |
 | ADM-0268 | `/posteffect` command | reports/commands.json | #254 | todo | | |
 | ADM-0269 | `/publish` command | reports/commands.json | #255 | todo | | |
 | ADM-0270 | `/random` command | reports/commands.json | #255 | done | #755 | `game::commands::tests::a_random_sequence_gives_its_draws_and_starts_again_when_reset`, `game::commands::tests::a_draw_has_the_random_sequences_saved`, `game::commands::tests::a_random_range_is_checked`, `game::commands::tests::a_roll_is_told_to_everyone_and_sequences_are_for_operators` |
@@ -291,7 +291,7 @@
 | ADM-0287 | `/spectate` command | reports/commands.json | #255 | todo | | |
 | ADM-0288 | `/spreadplayers` command | reports/commands.json | #255 | todo | | |
 | ADM-0289 | `/stop` command | reports/commands.json | #255 | done | #638 | `game::commands::tests::say_and_stop_reach_who_vanilla_sends_them_to`, `game::commands::tests::the_packets_are_those_of_vanilla` |
-| ADM-0290 | `/stopsound` command | reports/commands.json | #255 | todo | | |
+| ADM-0290 | `/stopsound` command | reports/commands.json | #255 | done | #864 | `game::commands::sound::tests::stopsound_says_what_to_stop` |
 | ADM-0291 | `/stopwatch` command | reports/commands.json | #255 | todo | | |
 | ADM-0292 | `/summon` command | reports/commands.json | #256 | todo | | |
 | ADM-0293 | `/swing` command | reports/commands.json | #256 | todo | | |

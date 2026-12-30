@@ -74,7 +74,7 @@ fn click(game: &mut Game, id: i32, slot: i16, input: ContainerInput) {
 /// The sounds, with their source.
 fn heard(game: &mut Game, id: i32) -> Vec<(i32, i32)> {
     let sound = |p: &Clientbound| match p {
-        Clientbound::Sound(sound) => Some((sound.sound.0 - 1, sound.source.0)),
+        Clientbound::Sound(sound) => Some((sound.sound.registered().unwrap(), sound.source.0)),
         _ => None,
     };
     packets(game, id).iter().filter_map(sound).collect()

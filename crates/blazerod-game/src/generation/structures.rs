@@ -84,8 +84,7 @@ impl NoiseGenerator {
                     // A chunk keeps what starts in it, even a mirrored portal which lies
                     // wholly beside it, and refers to what reaches it.
                     let bounds = start.bounds();
-                    let reaches =
-                        bounds.is_some_and(|bounds| bounds.touches_chunk([pos.x, pos.z]));
+                    let reaches = bounds.is_some_and(|bounds| bounds.touches_chunk([pos.x, pos.z]));
                     let own = (dx, dz) == (0, 0);
                     if !reaches && !own {
                         continue;

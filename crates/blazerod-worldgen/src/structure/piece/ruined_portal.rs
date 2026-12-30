@@ -15,7 +15,7 @@ use crate::{
     region::Region,
     structure::{
         decay::{Decay, tagged},
-        template::{Mirror, Rotation, Settings, by_name},
+        template::{Mirror, Processor, Rotation, Settings, by_name},
     },
     terrain::{Biome, Substance, Terrain},
 };
@@ -184,7 +184,17 @@ impl Portal {
         known.find(|&&known| known == name).copied()
     }
 
-    fn settings(&self, template: &Template) -> Settings {
+    /// The processors after the ignored blocks.
+    fn processors(&self) -> [Processor; 1] {
+        [Processor::Portal(Decay {
+            mossiness: self.mossiness,
+            cold: self.cold,
+            sunk: self.site == Site::OnOceanFloor,
+            blackstone: self.blackstone,
+        })]
+    }
+
+    fn settings<'a>(&self, template: &Template, processors: &'a [Processor]) -> Settings<'a> {
         let [x, _, z] = template.size.map(|size| i32::from(size) / 2);
         Settings {
             mirror: if self.mirrored {
@@ -201,14 +211,8 @@ impl Portal {
                 &[Block::STRUCTURE_BLOCK, Block::AIR]
             },
             own_random: false,
-            integrity: None,
+            processors,
             archaeology: None,
-            decay: Some(Decay {
-                mossiness: self.mossiness,
-                cold: self.cold,
-                sunk: self.site == Site::OnOceanFloor,
-                blackstone: self.blackstone,
-            }),
         }
     }
 
@@ -216,7 +220,7 @@ impl Portal {
     pub(crate) fn piece(self) -> Option<Piece> {
         let template = by_name(self.template)?;
         Some(Piece {
-            bounds: self.settings(template).bounds(template),
+            bounds: self.settings(template, &[]).bounds(template),
             kind: PieceKind::RuinedPortal(self),
             facing: Some(Facing::North),
             gen_depth: 0,
@@ -341,7 +345,8 @@ pub(super) fn place(piece: &mut Piece, portal: &Portal, placing: &mut Placing) {
         return;
     }
     let region = &mut *placing.region;
-    let settings = portal.settings(template);
+    let processors = portal.processors();
+    let settings = portal.settings(template, &processors);
     let all = placing.chunk_box.union(&bounds);
     let random = &mut *placing.random;
     PLACER.place(

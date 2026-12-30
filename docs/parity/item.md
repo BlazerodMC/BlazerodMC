@@ -60,11 +60,11 @@
 | ITM-0056 | Item `SnowballItem`: snowball | world/item/SnowballItem.java | #69 | done | | `game::thrown::tests::a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent` |
 | ITM-0057 | Item `SolidBucketItem`: powder_snow_bucket | world/item/SolidBucketItem.java | #69 | todo | | |
 | ITM-0058 | Item `SpawnEggItem`: chicken_spawn_egg, cow_spawn_egg, pig_spawn_egg, sheep_spawn_egg, camel_spawn_egg, donkey_spawn_egg (+83) | world/item/SpawnEggItem.java | #69 | todo | | |
-| ITM-0059 | Item `SpectralArrowItem`: spectral_arrow | world/item/SpectralArrowItem.java | #69 | todo | | |
+| ITM-0059 | Item `SpectralArrowItem`: spectral_arrow | world/item/SpectralArrowItem.java | #69 | done | | `game::arrows::tests::a_spectral_arrow_makes_its_target_glow` |
 | ITM-0060 | Item `SplashPotionItem`: splash_potion | world/item/SplashPotionItem.java | #69 | done | | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ITM-0061 | Item `SpyglassItem`: spyglass | world/item/SpyglassItem.java | #69 | todo | | |
 | ITM-0062 | Item `StandingAndWallBlockItem`: torch, soul_torch, copper_torch, tube_coral_fan, brain_coral_fan, bubble_coral_fan (+27) | world/item/StandingAndWallBlockItem.java | #69 | todo | | |
-| ITM-0063 | Item `TippedArrowItem`: tipped_arrow | world/item/TippedArrowItem.java | #69 | todo | | |
+| ITM-0063 | Item `TippedArrowItem`: tipped_arrow | world/item/TippedArrowItem.java | #69 | done | | `game::arrows::tests::a_tipped_arrow_gives_an_eighth_of_its_effects` |
 | ITM-0064 | Item `TridentItem`: trident | world/item/TridentItem.java | #69 | todo | | |
 | ITM-0065 | Item `WindChargeItem`: wind_charge | world/item/WindChargeItem.java | #69 | todo | | |
 | ITM-0066 | Item `WritableBookItem`: writable_book | world/item/WritableBookItem.java | #69 | todo | | |
@@ -578,7 +578,7 @@
 | ITM-0574 | Decorated pot from 4 sherds in a cross | world/item/crafting/DecoratedPotRecipe.java assemble | #99 | todo | | |
 | ITM-0575 | Shield decorated with a banner (shield without pattern) | world/item/crafting/ShieldDecorationRecipe.java assemble | #99 | todo | | |
 | ITM-0576 | Banner duplication (max 6 patterns, same color) | world/item/crafting/BannerDuplicateRecipe.java matches | #99 | todo | | |
-| ITM-0577 | Tipped arrows from a potion surrounded by 8 items | world/item/crafting/ImbueRecipe.java assemble | #99 | todo | | |
+| ITM-0577 | Tipped arrows from a potion surrounded by 8 items | world/item/crafting/ImbueRecipe.java assemble | #99 | done | | `crafting::tests::arrows_around_a_lingering_potion_take_its_potion` |
 | ITM-0578 | Transmutation keeping components, variable material count | world/item/crafting/TransmuteRecipe.java matches | #99 | todo | | |
 | ITM-0579 | Armor trim at the smithing table, refused if identical | world/item/crafting/SmithingTrimRecipe.java applyTrim | #99 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles`, `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error` |
 | ITM-0580 | Netherite upgrade keeping components | world/item/crafting/SmithingTransformRecipe.java assemble | #99 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles` |

@@ -176,9 +176,8 @@ fn templates_are_placed_as_vanilla_places_them() {
             position: [x, y, z],
             ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
             own_random: false,
-            integrity: None,
+            processors: &[],
             archaeology: None,
-            decay: None,
         };
         let got = placed(&placer, &name, &settings);
         if got != (changed, digest) {
@@ -200,9 +199,8 @@ fn a_template_is_placed_whole_without_bounds() {
         position: [2, 100, 2],
         ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
         own_random: false,
-        integrity: None,
+        processors: &[],
         archaeology: None,
-        decay: None,
     };
     let mut near = std::array::from_fn(|i| proto([i as i32 % 3 - 1, i as i32 / 3 - 1]));
     let mut region = Region::new(&mut near);

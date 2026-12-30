@@ -29,8 +29,8 @@ BlazerodMC is a blazing fast Minecraft: Java Edition 26.4.1 server, written from
 | **World** | Flat worlds, noise terrain with biomes, caves, ores, geodes, plants, trees, coral reefs, snow and ice, lakes, mineshafts, shipwrecks, ocean ruins, ruined portals, dungeons, light, saving, reading of vanilla 26.4.1 worlds and their world border, rain and thunder | Most structures (swamp huts, desert pyramids and buried treasures are built, their chests open with their loot; of a shipwreck the treasure and supply chests do, not the one of the map; the chests of ocean ruins stay shut; ruined portals have their loot); Nether and End |
 | **Blocks** | Placing and breaking with drops, crops, saplings which grow into trees, bamboo, kelp and vines, chorus, amethyst, leaves, ice and snow which form and melt, fire, water and lava, sponges, cauldrons, beds, levers, buttons, redstone wire, torches, repeaters, comparators, observers and lamps, doors, trapdoors and fence gates which open by hand or by power, pressure plates | Pistons, hoppers, dispensers |
 | **Inventory** | Crafting, stonecutter, smithing, loom, grindstone, anvil, enchanting table, chests, barrels, furnaces, brewing stands, creative menu | Other workstations |
-| **Player** | Hunger, falls, drowning, fire, lava, cactus and powder snow, armor, death and respawn, experience, sleeping, effects of food, drinks and potions, hits between players with critical hits, sweeping, spears, maces and shields, bows and crossbows whose arrows hurt, snowballs, eggs, ender pearls, splash and lingering potions | Tridents |
-| **Creatures** | Cows, made with `/summon`: they fall, sink, are hurt by falls, fire, lava, water, walls and the void, are hit and die with their drops and experience, float in water, stroll, look at players and around them, and are saved. Items and experience orbs on the ground | Panic, breeding and following food, other animals, monsters, villagers |
+| **Player** | Hunger, falls, drowning, fire, lava, cactus and powder snow, armor, death and respawn, experience, sleeping, effects of food, drinks and potions, hits between players with critical hits, sweeping, spears, maces and shields, bows and crossbows whose arrows hurt, tipped and spectral ones too, snowballs, eggs, ender pearls, splash and lingering potions | Tridents |
+| **Creatures** | Cows, made with `/summon`: they fall, sink, are hurt by falls, fire, lava, water, walls and the void, are hit and die with their drops and experience, float in water, stroll, run when hit or burnt (to water if on fire), look at players and around them, and are saved. Items and experience orbs on the ground | Breeding and following food, other animals, monsters, villagers |
 
 The exact state, behaviour by behaviour, is in [`docs/PARITY.md`](docs/PARITY.md).
 
@@ -84,7 +84,7 @@ Type `stop` to save and stop.
 | For | Commands |
 |---|---|
 | Players | `/help`, `/list`, `/me`, `/msg`, `/random` |
-| Operators | `/clear`, `/clone`, `/effect`, `/enchant`, `/experience`, `/xp`, `/fill`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/locate biome`, `/rotate`, `/say`, `/setblock`, `/setworldspawn`, `/spawnpoint`, `/summon`, `/teleport`, `/tellraw`, `/time`, `/title`, `/tp`, `/weather`, `/worldborder` |
+| Operators | `/clear`, `/clone`, `/effect`, `/enchant`, `/experience`, `/xp`, `/fill`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/locate biome`, `/particle`, `/playsound`, `/rotate`, `/say`, `/setblock`, `/setworldspawn`, `/spawnpoint`, `/stopsound`, `/summon`, `/teleport`, `/tellraw`, `/time`, `/title`, `/tp`, `/weather`, `/worldborder` |
 | Administration | `/op`, `/deop`, `/whitelist`, `/kick`, `/ban`, `/ban-ip`, `/pardon`, `/pardon-ip`, `/banlist`, `/save-all`, `/save-off`, `/save-on`, `/difficulty`, `/defaultgamemode`, `/setidletimeout`, `/seed`, `/stop` |
 
 In the console, name the player: `gamemode creative <name>`.
