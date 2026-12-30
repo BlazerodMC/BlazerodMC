@@ -54,6 +54,9 @@ fn filled(slot: &Slot) -> bool {
 /// being what it holds.
 fn takes(block: Block, held: &[Slot], slot: usize, stack: &Stack) -> bool {
     let item = stack.kind.item;
+    if block.class() == "ShulkerBoxBlock" {
+        return !container::is_shulker_box(item);
+    }
     if FurnaceKind::of(block).is_some() {
         let bucket = |slot: &Slot| matches!(slot, Slot::Stack(s) if s.kind.item == Item::BUCKET);
         return match slot {

@@ -11,10 +11,11 @@ use blazerod_text::{Color, Text};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use super::movement::View;
 use super::place::BLOCKS_SOURCE;
 use super::{Game, Playing, system_overlay};
-use crate::block::connected;
-use crate::collision::BlockView;
+use crate::block::{Direction, connected};
+use crate::collision::{BlockView, Bounds};
 use crate::container;
 use crate::furnace::{FurnaceKind, RESULT};
 use crate::inventory::{Bench, Inventory, Offers, Slot};
@@ -25,6 +26,8 @@ const CRAFTING_MENU: i32 = 13;
 /// `minecraft:generic_9x3` and `minecraft:generic_9x6`, there too.
 const CHEST_MENU: i32 = 2;
 const DOUBLE_CHEST_MENU: i32 = 5;
+/// `minecraft:shulker_box`, there too.
+const SHULKER_BOX_MENU: i32 = 21;
 /// `minecraft:furnace`, `minecraft:blast_furnace` and `minecraft:smoker`, there too.
 const FURNACE_MENU: i32 = 15;
 const BLAST_FURNACE_MENU: i32 = 11;
@@ -220,7 +223,7 @@ fn halves(
     // Chests alone stay shut under a block.
     if matches!(
         state.block().class(),
-        "BarrelBlock" | "DropperBlock" | "DispenserBlock"
+        "BarrelBlock" | "DropperBlock" | "DispenserBlock" | "ShulkerBoxBlock"
     ) || container::has_tick(state.block())
     {
         return Some((pos, None));
@@ -378,6 +381,9 @@ impl Game {
         let Some((first, second)) = halves(&self.chunks, pos, state) else {
             return;
         };
+        if state.block().class() == "ShulkerBoxBlock" && !self.lid_room(id, pos, state) {
+            return;
+        }
         let at = |pos: BlockPos| [pos.x, pos.y, pos.z];
         let entity = |pos| self.chunks.block_entity(at(pos));
         let mut entities = vec![entity(first)];
@@ -395,6 +401,7 @@ impl Game {
                 (None, "HopperBlock") => "container.hopper",
                 (None, "DropperBlock") => "container.dropper",
                 (None, "DispenserBlock") => "container.dispenser",
+                (None, "ShulkerBoxBlock") => "container.shulkerBox",
                 (None, _) => "container.chest",
             })
         });
@@ -462,6 +469,7 @@ impl Game {
             (None, None) if matches!(state.block(), Block::DROPPER | Block::DISPENSER) => {
                 SQUARE_MENU
             }
+            (None, None) if state.block().class() == "ShulkerBoxBlock" => SHULKER_BOX_MENU,
             (None, None) => CHEST_MENU,
         };
         let open = Open::Container {
@@ -471,6 +479,37 @@ impl Game {
         };
         self.open_menu(id, menu, &title, open, &mut held);
         self.share_containers(open, &held);
+    }
+
+    /// `ShulkerBoxBlock.canOpen`: an open lid, or no block where the half of it goes which
+    /// comes out.
+    fn lid_room(&mut self, id: i32, pos: BlockPos, state: BlockState) -> bool {
+        let at = [pos.x, pos.y, pos.z];
+        if self.chunks.openers(at).is_some_and(|count| *count > 0) {
+            return true;
+        }
+        let Some(facing) = state.get(properties::FACING).map(Direction::of) else {
+            return true;
+        };
+        let mut lid = Bounds {
+            min: at.map(f64::from),
+            max: at.map(|c| f64::from(c) + 1.0),
+        };
+        let step = facing.from([0; 3]);
+        for (axis, step) in step.into_iter().enumerate() {
+            if step > 0 {
+                (lid.min[axis], lid.max[axis]) = (lid.max[axis], lid.max[axis] + 0.5);
+            } else if step < 0 {
+                (lid.min[axis], lid.max[axis]) = (lid.min[axis] - 0.5, lid.min[axis]);
+            }
+        }
+        lid.min = lid.min.map(|c| c + 1e-6);
+        lid.max = lid.max.map(|c| c - 1e-6);
+        let Some(playing) = self.players.get(&id) else {
+            return false;
+        };
+        let (mover, view) = (playing.mover(), View::new(&self.chunks));
+        !self.collider.touches(&view, mover, lid)
     }
 
     /// `useWithoutItem` of an ender chest: nothing under a block which conducts redstone, and
@@ -533,6 +572,7 @@ impl Game {
                 let left = inventory.open_container(selected, held);
                 inventory.furnace = FurnaceKind::of(block);
                 inventory.brewing = block == Block::BREWING_STAND;
+                inventory.boxed = block.class() == "ShulkerBoxBlock";
                 left
             }
         };
@@ -723,6 +763,8 @@ mod loot_tests;
 #[cfg(test)]
 mod opener_tests;
 mod openers;
+#[cfg(test)]
+mod shulker_tests;
 #[cfg(test)]
 mod smithing_tests;
 #[cfg(test)]

@@ -190,7 +190,7 @@
 | BLK-0186 | Block `ShelfBlock`: acacia_shelf, bamboo_shelf, birch_shelf, cherry_shelf, crimson_shelf, dark_oak_shelf (+7) | world/level/block/ShelfBlock.java | #63 | todo | | |
 | BLK-0187 | Block `ShelfMushroomBlock`: shelf_mushroom | world/level/block/ShelfMushroomBlock.java | #63 | todo | | |
 | BLK-0188 | Block `ShortDryGrassBlock`: short_dry_grass | world/level/block/ShortDryGrassBlock.java | #63 | wip | #527 | plants_hold_and_break_as_vanilla_says |
-| BLK-0189 | Block `ShulkerBoxBlock`: shulker_box, white_shulker_box, orange_shulker_box, magenta_shulker_box, light_blue_shulker_box, yellow_shulker_box (+11) | world/level/block/ShulkerBoxBlock.java | #63 | todo | | |
+| BLK-0189 | Block `ShulkerBoxBlock`: shulker_box, white_shulker_box, orange_shulker_box, magenta_shulker_box, light_blue_shulker_box, yellow_shulker_box (+11) | world/level/block/ShulkerBoxBlock.java | #63 | wip | | `game::window::shulker_tests` |
 | BLK-0190 | Block `SkullBlock`: skeleton_skull, zombie_head, creeper_head, dragon_head, piglin_head | world/level/block/SkullBlock.java | #63 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0191 | Block `SlabBlock`: white_wool_slab, orange_wool_slab, magenta_wool_slab, light_blue_wool_slab, yellow_wool_slab, lime_wool_slab (+96) | world/level/block/SlabBlock.java | #63 | todo | | |
 | BLK-0192 | Block `SlimeBlock`: slime_block | world/level/block/SlimeBlock.java | #63 | todo | | |
@@ -312,7 +312,7 @@
 | BLK-0308 | Block entity `sculk_sensor` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0309 | Block entity `sculk_shrieker` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0310 | Block entity `shelf` | reports/registries.json (block_entity_type) | #183 | todo | | |
-| BLK-0311 | Block entity `shulker_box` | reports/registries.json (block_entity_type) | #183 | todo | | |
+| BLK-0311 | Block entity `shulker_box` | reports/registries.json (block_entity_type) | #183 | wip | | |
 | BLK-0312 | Block entity `sign` | reports/registries.json (block_entity_type) | #183 | done | #866 | game::signs::tests::what_is_typed_is_kept_and_shown_to_all, chunk_packet::tests |
 | BLK-0313 | Block entity `skull` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0314 | Block entity `smoker` | reports/registries.json (block_entity_type) | #184 | wip | #551 | a_furnace_is_kept_with_all_its_fields |
