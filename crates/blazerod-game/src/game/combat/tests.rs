@@ -1231,3 +1231,20 @@ fn a_creature_strikes_with_the_enchantments_of_its_weapon() {
     assert_eq!((plain, sharp), (2.5, 3.5));
     assert_eq!((unlit.max(0), lit), (0, 80));
 }
+
+/// `stabAttack`: the bonus is added to the stab, and Fire Aspect takes.
+#[test]
+fn a_stab_is_enchanted_too() {
+    let stabbed = |levels: &str| {
+        let (mut game, attacker, near, _) = spear_line();
+        give(&mut game, attacker, 0, &blade("iron_spear", levels));
+        ticks(&mut game, 30);
+        jab(&mut game, attacker);
+        let them = &game.players[&near].player;
+        (20.0 - them.health, them.fire_ticks)
+    };
+    let (plain, unlit) = stabbed("");
+    let (sharp, lit) = stabbed("\"minecraft:sharpness\":3,\"minecraft:fire_aspect\":1");
+    assert!(sharp > plain + 0.9, "{plain} {sharp}");
+    assert!(unlit <= 0 && lit > 0, "{unlit} {lit}");
+}
