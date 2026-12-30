@@ -17,6 +17,7 @@ mod sequences;
 #[cfg(test)]
 mod tests;
 
+use blazerod_data::recipes::SMELTING;
 use blazerod_data::{Block, BlockState, Item};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::random::RandomSource;
@@ -50,6 +51,8 @@ pub struct Context<'a> {
     pub luck: f32,
     /// The `this_entity` parameter is there: nothing handled reads the entity itself.
     pub this_entity: bool,
+    /// The entity whose table it is burns.
+    pub on_fire: bool,
     /// The blocks above and below the `origin` parameter, read by `location_check`. `None` is a
     /// chunk that is not loaded.
     pub above: Option<BlockState>,
@@ -174,6 +177,10 @@ enum Condition {
     AnyOf(Vec<Condition>),
     /// `entity_properties` of `this` with an empty predicate.
     ThisEntity,
+    /// `entity_properties` of `this` with the flag `is_on_fire`.
+    OnFire,
+    /// `entity_properties` of `direct_attacker`: its weapon has one of these enchantments.
+    AttackerEnchanted(Vec<String>),
     /// `location_check` one block above or below, on a block predicate.
     LocationCheck {
         above: bool,
@@ -226,6 +233,14 @@ enum Action {
         max: Option<Int>,
     },
     ExplosionDecay,
+    /// `enchanted_count_increase`: more for each level of an enchantment of the attacker.
+    Looting {
+        enchantment: String,
+        min: f32,
+        max: f32,
+    },
+    /// `furnace_smelt`.
+    Smelt,
     ApplyBonus {
         enchantment: String,
         formula: Formula,
@@ -270,6 +285,7 @@ impl Table {
             copied: 0,
             potion: None,
             enchantment: None,
+            smelts: false,
         };
         let mut drops = Vec::new();
         for pool in &self.pools {
@@ -287,12 +303,13 @@ impl Table {
                 };
                 let mut count = 1;
                 (roll.copied, roll.potion, roll.enchantment) = (0, None, None);
+                roll.smelts = false;
                 let entry = chosen.functions.iter().rev().copied();
                 for functions in entry.chain([&*pool.functions, &self.functions]) {
                     roll.apply(functions, &mut count);
                 }
                 let mut stack = Drop {
-                    item,
+                    item: roll.smelted(item),
                     count,
                     copied: roll.copied,
                     potion: roll.potion,
@@ -326,9 +343,17 @@ struct Roll<'a, 'c> {
     copied: u32,
     potion: Option<&'static str>,
     enchantment: Option<(&'static str, i32)>,
+    smelts: bool,
 }
 
 impl Roll<'_, '_> {
+    /// What `furnace_smelt` makes of `item`, the item itself without a recipe.
+    fn smelted(&self, item: Item) -> Item {
+        let mut recipes = SMELTING.iter();
+        let found = recipes.find(|r| r.ingredient.binary_search(&item).is_ok());
+        found.filter(|_| self.smelts).map_or(item, |r| r.result)
+    }
+
     /// `LootPool.addRandomItem`: nothing is drawn for a single candidate.
     fn choose<'t>(&mut self, entries: &'t [Entry]) -> Option<Candidate<'t>> {
         let mut candidates = Vec::new();
@@ -450,6 +475,11 @@ impl Roll<'_, '_> {
                 is_block(self.context.block_state, blocks.as_deref(), state)
             }
             Condition::ThisEntity => self.context.this_entity,
+            Condition::OnFire => self.context.on_fire,
+            Condition::AttackerEnchanted(names) => {
+                let tool = self.context.tool;
+                tool.is_some_and(|tool| names.iter().any(|name| tool.level(name) > 0))
+            }
             Condition::LocationCheck {
                 above,
                 blocks,
@@ -491,6 +521,24 @@ impl Roll<'_, '_> {
                         (None, None) => current,
                     };
                 }
+                Action::Looting {
+                    enchantment,
+                    min,
+                    max,
+                } => {
+                    let level = self.context.tool.map_or(0, |tool| tool.level(enchantment));
+                    if level > 0 {
+                        // `Mth.nextFloat`.
+                        let drawn = if min >= max {
+                            *min
+                        } else {
+                            self.random.next_float() * (max - min) + min
+                        };
+                        let more = (level as f32 * drawn + 0.5).floor() as i32;
+                        *count = count.saturating_add(more);
+                    }
+                }
+                Action::Smelt => self.smelts = true,
                 Action::ExplosionDecay => {
                     if let Some(radius) = self.context.explosion_radius {
                         let probability = 1.0 / radius;
