@@ -62,6 +62,9 @@ fn a_cow_left_to_itself_is_heard_now_and_then() {
     assert_eq!(said.len(), 1, "{said:?}");
     assert_eq!(format!("{:?}", said[0].sound), ambient);
     assert_eq!(said[0].volume, 0.4);
+    // Said from where the cow is, in eighths of a block.
+    let [x, y, z] = cow(&mut game, id).position.map(|c| (c * 8.0) as i32);
+    assert_eq!([said[0].x, said[0].y, said[0].z], [x, y, z]);
     assert!(cow(&mut game, id).noises.is_empty());
     // What it was said with keeps its room for the next.
     assert!(cow(&mut game, id).noises.capacity() > 0);

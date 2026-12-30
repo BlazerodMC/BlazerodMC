@@ -86,7 +86,7 @@ impl Mob {
     /// block or so walked, or a stroke where nothing is under the feet but water.
     pub(super) fn footfall(&mut self, world: &impl BlockView, from: [f64; 3]) {
         let [x, y, z] = [0, 1, 2].map(|a| self.position[a] - from[a]);
-        let under = self.below(1.0e-5);
+        let under = self.body.on_pos(world, 1.0e-5);
         let below = state_at(world, under);
         let climbs = |block| climbable(block) || block == Block::POWDER_SNOW;
         let climbed = if climbs(below.block()) { y * y } else { 0.0 };
@@ -97,7 +97,7 @@ impl Mob {
         }
         // The block the feet are in decides what is heard; the one under them only whether a
         // step was taken.
-        let effect = self.below(0.2);
+        let effect = self.body.on_pos(world, 0.2);
         let on_ground = self.on_ground;
         let stands = |at| {
             let block = state_at(world, at).block();

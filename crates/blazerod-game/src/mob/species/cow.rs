@@ -18,6 +18,7 @@ pub static COW: Species = Species {
     max_health: 10.0,
     speed: 0.2_f32 as f64,
     follow_range: 16.0,
+    attack_damage: 0.0,
     armor: 0.0,
     variants: Some(Variants {
         at: 18,

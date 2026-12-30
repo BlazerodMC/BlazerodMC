@@ -31,7 +31,7 @@ const STATE_DATA: &str = "state_data.bin";
 const STATE_SHAPE: &str = "state_shape.bin";
 const STATE_TURNED: &str = "state_turned.bin";
 
-const FLAGS: [&str; 26] = [
+const FLAGS: [&str; 27] = [
     "propagates_skylight_down",
     "shape_light_occlusion",
     "air",
@@ -46,6 +46,7 @@ const FLAGS: [&str; 26] = [
     "block_entity",
     "offset",
     "redstone_conductor",
+    "valid_spawn",
     "suffocating",
     "signal_source",
     "analog_output",

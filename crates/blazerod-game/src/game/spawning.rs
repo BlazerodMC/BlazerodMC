@@ -9,7 +9,7 @@
 use std::collections::{HashMap, HashSet};
 
 use blazerod_world::ChunkPos;
-use blazerod_world::save::GameType;
+use blazerod_world::save::{Difficulty, GameType};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 mod first;
@@ -125,19 +125,25 @@ impl Game {
         self.spawning.count
     }
 
-    /// The categories of this tick under their global cap.
-    fn open_categories(&mut self) -> Vec<Category> {
+    /// The categories which the rules and the hour allow in this tick.
+    fn tried_categories(&self) -> Vec<Category> {
         if !self.game_rules.values.spawn_mobs {
             return Vec::new();
         }
-        let monsters = self.game_rules.values.spawn_monsters;
+        let monsters =
+            self.game_rules.values.spawn_monsters && self.rules.difficulty != Difficulty::Peaceful;
         let persistent = self.time % PERSISTENT_EVERY == 0;
         // Monsters first, as `MobCategory` declares them: the draws of a chunk follow.
-        let tried: Vec<Category> = Category::ALL
+        Category::ALL
             .into_iter()
             .rev()
             .filter(|c| (monsters || c.friendly()) && (persistent || !c.persistent()))
-            .collect();
+            .collect()
+    }
+
+    /// The categories of this tick under their global cap.
+    fn open_categories(&mut self) -> Vec<Category> {
+        let tried = self.tried_categories();
         if tried.is_empty() {
             return tried;
         }

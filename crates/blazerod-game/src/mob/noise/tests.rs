@@ -4,7 +4,7 @@ use blazerod_data::{Block, BlockState, SoundEvent};
 use blazerod_nbt::Tag;
 use blazerod_worldgen::random::RandomSource;
 
-use crate::collision::BlockView;
+use crate::collision::{BlockView, Collider};
 use crate::mob::{COW, Mob, PIG, ZOMBIE};
 
 #[derive(Default)]
@@ -222,4 +222,39 @@ fn a_young_or_silent_one_speaks_its_way() {
     assert_eq!(mob.ambient_time, -120);
     let next = random.next_int_bounded(1000);
     assert_eq!(mob.ai.random.next_int_bounded(1000), next);
+}
+
+/// A fence, a wall or a gate is higher than its cell: who stands on one has air in the cell
+/// under its feet and still steps on it, whether the block is carried by stone or by nothing.
+#[test]
+fn a_step_is_heard_on_what_is_higher_than_its_cell() {
+    for block in [
+        Block::OAK_FENCE,
+        Block::COBBLESTONE_WALL,
+        Block::OAK_FENCE_GATE,
+    ] {
+        let world = world(&[(-1, block)]);
+        let mut mob = Mob::new(&COW, 1, 2, [0.5, 0.7, 0.5]);
+        let mut collider = Collider::default();
+        for _ in 0..10 {
+            mob.walk(&world, &mut collider, 0.08);
+        }
+        assert!(mob.on_ground, "{block:?}");
+        assert_eq!(mob.position[1], 0.5, "{block:?}");
+        mob.noises.clear();
+        assert_eq!(
+            walked(&mut mob, &world, [2.0, 0.0, 0.0]),
+            [STEP],
+            "{block:?}"
+        );
+    }
+}
+
+/// What is heard is where the creature is.
+#[test]
+fn a_noise_is_at_the_creature() {
+    let mut mob = standing(0.0);
+    mob.position = [3.25, 0.0, -1.5];
+    mob.footfall(&floor(), [1.25, 0.0, -1.5]);
+    assert_eq!(mob.noises[0].at, [3.25, 0.0, -1.5]);
 }
