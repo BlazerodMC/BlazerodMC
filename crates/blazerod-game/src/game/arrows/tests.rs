@@ -494,7 +494,7 @@ fn an_arrow_hurts_a_creature_throws_it_and_kills_it() {
     advance(&mut game, &[]);
     let cow = game.mobs().iter().next().unwrap().id;
     packets(&mut game, id);
-    // A cow strolls and runs by chance: still but for the ticks in which it is thrown.
+    // A cow strolls by chance: still but for the ticks in which it is thrown.
     let still = |game: &mut Game, no_ai: bool| {
         game.entities.store.get_mut::<Mob>(cow).unwrap().no_ai = no_ai;
     };
@@ -521,7 +521,7 @@ fn an_arrow_hurts_a_creature_throws_it_and_kills_it() {
     // No ding for a creature.
     let ding = |p: &Clientbound| matches!(p, Clientbound::GameEvent(e) if e.event == GameEventKind::PlayArrowHitSound);
     assert!(!sent.iter().any(ding));
-    // It would run from the next arrows.
+    // Still again: each of the next arrows is to hit.
     still(&mut game, true);
     for _ in 0..7 {
         let Some(mob) = game.mobs().iter().next() else {
@@ -543,7 +543,7 @@ fn an_arrow_hurts_a_creature_throws_it_and_kills_it() {
 #[test]
 fn an_arrow_flies_through_a_dead_creature() {
     let (mut game, id) = archer(GameType::Survival, 1, 0.0);
-    game.run_console(&format!("summon cow 0.5 {FLOOR} 5.5"), true);
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 5.5 {{NoAI:1b}}"), true);
     advance(&mut game, &[]);
     let cow = game.mobs().iter().next().unwrap().id;
     game.entities.store.get_mut::<Mob>(cow).unwrap().health = 0.0;
