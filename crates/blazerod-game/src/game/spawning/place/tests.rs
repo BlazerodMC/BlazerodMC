@@ -121,6 +121,25 @@ fn nothing_appears_on_stone_and_nothing_with_the_rule_off() {
 }
 
 #[test]
+fn nothing_within_24_blocks_of_a_player_or_of_the_world_spawn() {
+    let (mut game, player) = on(Block::GRASS_BLOCK);
+    // The world spawn on the ground, the player beside it.
+    let spawn = [0, -60, 0];
+    game.rules.spawn.pos = spawn;
+    let far = |game: &Game, x: i32| {
+        let at = [x, spawn[1], spawn[2]];
+        let (cx, cz) = chunk_of(at.map(f64::from));
+        game.far_enough(at, ChunkPos { x: cx, z: cz })
+    };
+    // The player away: the world spawn alone keeps its surroundings.
+    game.players.get_mut(&player).unwrap().player.position = [200.5, -60.0, 0.5];
+    assert!(!far(&game, 10) && far(&game, 30));
+    // The world spawn away: the player alone does.
+    game.rules.spawn.pos = [900, -60, 0];
+    assert!(!far(&game, 190) && far(&game, 170));
+}
+
+#[test]
 fn a_place_needs_grass_two_free_blocks_light_and_nobody_in_it() {
     let (mut game, _) = on(Block::GRASS_BLOCK);
     let listed = lists::list(plains(), Category::Creature)
@@ -143,6 +162,7 @@ fn a_place_needs_grass_two_free_blocks_light_and_nobody_in_it() {
         (1, Block::STONE, false),
         (1, Block::REDSTONE_TORCH, false),
         (1, Block::CACTUS, false),
+        (0, Block::WITHER_ROSE, false),
     ] {
         set(&mut game, dy, block);
         assert_eq!(game.spawns_at(&COW, listed, at), allowed, "{block:?}");
