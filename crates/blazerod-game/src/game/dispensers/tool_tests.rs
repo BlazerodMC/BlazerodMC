@@ -375,3 +375,13 @@ fn neither_lights_tnt_where_the_rules_forbid_it() {
         assert_eq!(slots(&mut game), [(4, item, 1)]);
     }
 }
+
+#[test]
+fn tnt_comes_out_lit_into_a_cell_which_is_full() {
+    let (mut game, id) = after(Item::TNT, 1, Block::STONE);
+    assert_eq!(state(&game, EAST).block(), Block::STONE);
+    let [x, y, z] = EAST.map(f64::from);
+    assert_eq!(primed(&game), [[x + 0.5, y, z + 0.5]]);
+    assert_eq!(slots(&mut game), []);
+    assert_eq!(events(&game.take_out(id)), acted("east"));
+}
