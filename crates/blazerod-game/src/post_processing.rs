@@ -211,7 +211,9 @@ pub(crate) mod tests {
         shaft(&mut chunks, Block::STONE, 1);
         let floor = Block::SOUL_SAND.default_state();
         chunks.change_block([8, 0, 8], floor, UPDATE_CLIENTS);
-        run(&mut chunks, &mut time, 20);
+        run(&mut chunks, &mut time, 19);
+        assert_eq!(state(&chunks, [8, 1, 8]), water());
+        run(&mut chunks, &mut time, 1);
         assert_eq!(drags_down(state(&chunks, [8, 1, 8])), Some(false));
         // Gone the same way: the column is checked five ticks later.
         chunks.change_block([8, 0, 8], stone(), UPDATE_CLIENTS);
@@ -274,12 +276,31 @@ pub(crate) mod tests {
         chunks.take_changed(Instant::now());
         assert_eq!(chunks.take_post_processing(|_| true), [[0, -59, 0]]);
         assert_eq!(chunks.take_changed(Instant::now()).len(), 1);
+        // Once is all: the next tick finds nothing and writes nothing.
+        assert!(chunks.take_post_processing(|_| true).is_empty());
+        assert!(chunks.take_changed(Instant::now()).is_empty());
 
         // Given up before its turn, then back without marks: nothing to do to it.
         replace(&mut chunks, stored);
         let mut bare = (*marked).clone();
         bare.saved_mut().take_post_processing();
         replace(&mut chunks, Arc::new(bare));
+        chunks.take_changed(Instant::now());
+        assert!(chunks.take_post_processing(|_| true).is_empty());
+        assert!(chunks.take_changed(Instant::now()).is_empty());
+
+        // The same for a chunk which generation left nothing to do in.
+        let left = Unfinished {
+            noise_biomes: Vec::new(),
+            post_processing: vec![Vec::new(); 24],
+            structures: Compound::new(),
+        };
+        let none = LoadedChunk::generated(
+            marked.chunk.clone(),
+            marked.light.clone(),
+            Some(Arc::new(left)),
+        );
+        replace(&mut chunks, Arc::new(none));
         chunks.take_changed(Instant::now());
         assert!(chunks.take_post_processing(|_| true).is_empty());
         assert!(chunks.take_changed(Instant::now()).is_empty());
