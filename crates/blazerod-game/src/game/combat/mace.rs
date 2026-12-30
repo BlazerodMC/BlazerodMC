@@ -53,7 +53,6 @@ impl Game {
             return;
         };
         let (center, grounded) = (them.player.position, them.player.on_ground);
-        let bounds = them.hit_box();
         let under = them.on_block(1.0e-5, center);
         let Some(playing) = self.players.get_mut(&id) else {
             return;
@@ -93,16 +92,12 @@ impl Game {
             }
             let [x, y, z] = [0, 1, 2].map(|a| near.player.position[a] - center[a]);
             let length = (x * x + y * y + z * z).sqrt();
-            let box_of = near.hit_box();
-            let around = (0..3).all(|a| {
-                box_of.min[a] < bounds.max[a] + PUSH_RADIUS
-                    && box_of.max[a] > bounds.min[a] - PUSH_RADIUS
-            });
             let resistance = near
                 .player
                 .value(const { index_of("minecraft:knockback_resistance") });
             let power = (PUSH_RADIUS - length) * PUSH * heavy * (1.0 - resistance);
-            if !around || length > PUSH_RADIUS || power <= 0.0 {
+            // Past the radius the power is negative.
+            if power <= 0.0 {
                 continue;
             }
             // As `Vec3.normalize`, which gives nothing for what is too short.

@@ -148,9 +148,10 @@ fn weapon_damage(stack: &Stack) -> Option<i32> {
     }
 }
 
-/// The damage type of a smash: the `damage_type` of the stack, else that of the mace.
+/// The damage type of a smash: the `damage_type` of the stack, else that of the mace, as when
+/// the stack has had it removed.
 fn source_of_smash(stack: Option<&Stack>) -> Option<u16> {
-    match stack.filter(|stack| stack.patch("damage_type").is_some()) {
+    match stack.filter(|stack| matches!(stack.patch("damage_type"), Some(Some(_)))) {
         Some(stack) => source_of(Some(stack)),
         None => DAMAGE_TYPE.registry.id("minecraft:mace_smash"),
     }
