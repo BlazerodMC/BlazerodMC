@@ -15,12 +15,12 @@ use blazerod_world::ChunkPos;
 use blazerod_world::save::Difficulty;
 use blazerod_worldgen::random::LegacyRandom;
 
-use super::falling;
 use super::movement::View;
 use super::visibility::{removal, within_reach};
 use super::{
     Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, items, mobs, orbs, thrown,
 };
+use super::{falling, tnt};
 use crate::chunk_levels::ENTITY_TICKING_LEVEL;
 use crate::chunk_tickets::ChunkTickets;
 use crate::entities::{Entity, Store, section};
@@ -101,6 +101,7 @@ fn state(entity: &Entity) -> State {
         Entity::Thrown(thrown) => (thrown.yaw, thrown.pitch, 0.0, thrown.needs_sync),
         Entity::Cloud(cloud) => (0.0, 0.0, 0.0, cloud.needs_sync),
         Entity::Falling(block) => (0.0, 0.0, 0.0, block.needs_sync),
+        Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
     };
     State {
         position: body.position,
@@ -127,6 +128,7 @@ impl Tracked {
             Entity::Thrown(thrown) => thrown.kind,
             Entity::Cloud(_) => EntityType::AREA_EFFECT_CLOUD,
             Entity::Falling(_) => EntityType::FALLING_BLOCK,
+            Entity::Tnt(_) => EntityType::TNT,
         };
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
@@ -146,6 +148,7 @@ impl Tracked {
                 Mirror::falling(id, interval, &now, i32::from(block.state.id())),
                 falling::data(block),
             ),
+            Entity::Tnt(entity) => (Mirror::orb(id, interval, &now), tnt::data(entity)),
         };
         Self {
             id,
@@ -218,6 +221,7 @@ impl Tracked {
             Entity::Arrow(arrow) if self.unsent => Some(arrows::data(arrow)),
             Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
             Entity::Cloud(cloud) => cloud.dirty.then(|| cloud::changes(cloud, &self.data)),
+            Entity::Tnt(entity) => entity.dirty.then(|| tnt::data(entity)),
         };
         let now = state(entity);
         let announced = self.mirror.movement(&now, changed.is_some(), out);
@@ -267,6 +271,7 @@ impl Tracked {
             Entity::Thrown(thrown) => thrown.needs_sync = false,
             Entity::Cloud(cloud) => (cloud.needs_sync, cloud.dirty) = (false, false),
             Entity::Falling(block) => block.needs_sync = false,
+            Entity::Tnt(tnt) => (tnt.needs_sync, tnt.dirty) = (false, false),
         }
     }
 
@@ -456,6 +461,7 @@ impl Game {
     /// The entity part of the level tick: visibility of those that changed section
     /// (`ChunkMap.tick`), the entities of the ticking list, then what is sent of them.
     pub(super) fn tick_entities(&mut self) {
+        self.prime_lit_tnt();
         let reach = self.entity_reach();
         for entry in self.entities.store.live_mut() {
             let position = entry.entity.body().position;
@@ -508,6 +514,7 @@ impl Game {
         }
         let gone = pass.gone;
         self.harm_mobs();
+        self.mob_attacks();
         self.show_growth();
         self.bear_young();
         self.tell_the_dead(&gone);

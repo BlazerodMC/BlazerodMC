@@ -16,6 +16,10 @@ use crate::game::weather::tests::land;
 use crate::mob::ZOMBIE;
 use crate::world_change::UPDATE_ALL;
 
+fn special(difficulty: u8, time: i64, lived: i64, moon: f32) -> f32 {
+    multiplier(effective(difficulty, time, lived, moon))
+}
+
 fn run(game: &mut Game, line: &str) -> Vec<String> {
     game.run_console(line, true).lines
 }

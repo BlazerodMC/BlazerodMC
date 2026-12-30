@@ -2,9 +2,11 @@
 
 use blazerod_data::{Block, BlockState, Fluid, Property, PropertyValue, properties};
 
+use super::bell;
 use super::concrete::{self, hardened};
-use super::context::{self, Context, World, has_tag, is_snow, is_water_at};
+use super::context::{self, Context, FULL, World, has_tag, is_snow, is_water_at};
 use super::growing;
+use super::note;
 use super::rail;
 use super::redstone;
 use super::speleothem;
@@ -63,6 +65,12 @@ pub(super) fn state<V: BlockView>(
             watered(facing(context.horizontal())?)
         }
         "DriedGhastBlock" | "CopperGolemStatueBlock" => watered(away()?),
+        "NoteBlock" => {
+            let above = context.state(Direction::Up.from(pos))?;
+            let below = context.state(Direction::Down.from(pos))?;
+            note::instrumented(base, above, below)
+        }
+        "BellBlock" => bell_placement(context, pos, base),
         "CampfireBlock" => {
             let below = context.state(Direction::Down.from(pos))?;
             let smoke = below.block() == Block::HAY_BLOCK;
@@ -268,6 +276,48 @@ fn one_more<V: BlockView>(
     }
     let more = replaced.get(count).ok_or(Refusal::Unsupported)? + 1;
     with(replaced, count, more).map(Some)
+}
+
+/// `BellBlock.getStateForPlacement`: on the floor or the ceiling which is clicked, else against
+/// the wall, between two if both hold, else on the floor, else under the ceiling.
+fn bell_placement<V: BlockView>(
+    context: &Context<V>,
+    pos: [i32; 3],
+    base: BlockState,
+) -> Result<BlockState, Refusal> {
+    use properties::Attachment::{Ceiling, DoubleWall, Floor, SingleWall};
+    let face = context.used.face;
+    let held = |state| {
+        let holds = bell::survives(&context.world, pos, state)?;
+        Ok::<_, Refusal>(holds.then_some(state))
+    };
+    if matches!(face, Direction::Down | Direction::Up) {
+        let attachment = if face == Direction::Down {
+            Ceiling
+        } else {
+            Floor
+        };
+        let state = with(base, properties::ATTACHMENT, attachment)?;
+        let state = with(state, properties::FACING, context.horizontal().facing())?;
+        return held(state)?.ok_or(Refusal::Denied);
+    }
+    let sturdy = |towards: Direction| {
+        let at = towards.from(pos);
+        let next = context.state(at)?;
+        Ok::<_, Refusal>(context.world.sturdy(next, at, towards.opposite(), FULL))
+    };
+    let double = sturdy(face)? && sturdy(face.opposite())?;
+    let state = with(base, properties::FACING, face.opposite().facing())?;
+    let attachment = if double { DoubleWall } else { SingleWall };
+    if let Some(wall) = held(with(state, properties::ATTACHMENT, attachment)?)? {
+        return Ok(wall);
+    }
+    let attachment = if sturdy(Direction::Down)? {
+        Floor
+    } else {
+        Ceiling
+    };
+    held(with(state, properties::ATTACHMENT, attachment)?)?.ok_or(Refusal::Denied)
 }
 
 /// `JukeboxBlockEntity.isInPlaylistMode`: a single container of the tag above.

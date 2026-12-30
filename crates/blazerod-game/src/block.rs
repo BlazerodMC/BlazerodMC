@@ -13,6 +13,7 @@
 //! the ticks it schedules (falling, water) are left to the caller.
 
 mod attach;
+pub(crate) mod bell;
 mod bonemeal;
 pub(crate) mod bubble;
 #[cfg(test)]
@@ -27,6 +28,7 @@ mod family;
 mod fire;
 mod growing;
 mod multiface;
+pub(crate) mod note;
 pub(crate) mod piston;
 mod rail;
 mod random;

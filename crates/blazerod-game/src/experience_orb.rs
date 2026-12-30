@@ -38,7 +38,13 @@ pub struct Follower {
     pub id: i32,
     pub position: [f64; 3],
     pub eye_height: f64,
+    pub height: f64,
+    pub width: f64,
     pub alive: bool,
+    /// A monster may go after it: alive, in a mode which can be hurt, outside peaceful.
+    pub attackable: bool,
+    /// Of the range at which a monster notices it (`getVisibilityPercent`).
+    pub visibility: f64,
     /// What is in the main hand and in the other one.
     pub hands: [Item; 2],
     /// The sneak key is held (`isDiscrete`), whatever the pose.

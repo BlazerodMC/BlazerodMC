@@ -168,6 +168,11 @@ impl Game {
         f64::from(self.weather.rain_level) > 0.2
     }
 
+    /// `Level.isThundering`.
+    pub(super) fn is_thundering(&self) -> bool {
+        f64::from(self.weather.thunder_level * self.weather.rain_level) > 0.9
+    }
+
     /// `WeatherAttributes` on `sky_light_level`: rain, then thunder, each pull it towards 4.
     pub(super) fn under_weather(&self, mut level: f32) -> f32 {
         let thunder = self.weather.thunder_level * self.weather.rain_level;

@@ -15,14 +15,15 @@ use blazerod_worldgen::structure::{
 use super::{Held, NoiseGenerator, templates::connect};
 
 /// How far around a chunk the starts are which may reach it (`createReferences`), which
-/// only a mineshaft needs: it grows 80 blocks every way.
+/// only the mineshaft and the jigsaw structures need.
 const FAR: i32 = 8;
 
 /// Whether a start of this kind `[dx, dz]` chunks away may write in a chunk.
 fn reaches(kind: StructureType, [dx, dz]: [i32; 2]) -> bool {
     let away = dx.abs().max(dz.abs());
     match kind {
-        StructureType::Mineshaft => away <= FAR,
+        // A village grows 80 blocks every way and shapes the ground 12 further.
+        StructureType::Mineshaft | StructureType::Jigsaw => away <= FAR,
         // The basement of an igloo can reach north.
         StructureType::Igloo => away <= 1,
         // The small ruins of a cluster lie up to two chunks around the large one.
@@ -46,7 +47,7 @@ fn set_reaches(state: &StructureState, set: usize, offset: [i32; 2]) -> bool {
 pub(super) fn state(mut structures: Structures) -> Structures {
     for set in &mut structures.sets {
         let written = |entry: &blazerod_worldgen::structure::Entry| {
-            structures.structures[entry.structure].kind.is_written()
+            structures.structures[entry.structure].written
         };
         // A set of which nothing is written never starts: no rings to compute for it,
         // and the indices of the others stay.
@@ -85,7 +86,8 @@ impl NoiseGenerator {
                 for mut start in starts {
                     // A chunk keeps what starts in it, even a mirrored portal which lies
                     // wholly beside it, and refers to what reaches it.
-                    let bounds = start.bounds();
+                    let structure = &state.structures().structures[start.structure];
+                    let bounds = start.reach(structure.terrain_adaptation);
                     let reaches = bounds.is_some_and(|bounds| bounds.touches_chunk([pos.x, pos.z]));
                     let own = (dx, dz) == (0, 0);
                     if !reaches && !own {
@@ -96,7 +98,7 @@ impl NoiseGenerator {
                             found.insert(key, Tag::Compound(Compound::new()));
                         }
                     }
-                    let name = &state.structures().structures[start.structure].name;
+                    let name = &structure.name;
                     if own {
                         self.spawned_already(&mut start);
                         nbt::write_start(&mut found, name, &start);
@@ -122,7 +124,7 @@ impl NoiseGenerator {
         };
         let mut found = Vec::new();
         for (index, structure) in state.structures().structures.iter().enumerate() {
-            if !structure.kind.is_written() {
+            if !structure.written {
                 continue;
             }
             let name = &structure.name;
@@ -246,6 +248,11 @@ mod tests {
     use super::*;
 
     fn overworld() -> NoiseGenerator {
+        overworld_with(|_| {})
+    }
+
+    /// The overworld of seed 1, its structures changed by `adjust`.
+    fn overworld_with(adjust: fn(&mut Structures)) -> NoiseGenerator {
         let compound = |entries: &[(&str, Tag)]| {
             let mut compound = Compound::new();
             for (key, value) in entries {
@@ -269,7 +276,39 @@ mod tests {
         ]) else {
             unreachable!()
         };
-        NoiseGenerator::new(&stem, 1, -64, 384).unwrap()
+        NoiseGenerator::adjusted(&stem, 1, -64, 384, adjust).unwrap()
+    }
+
+    /// Villages are not switched on yet: switched on here, `/locate` finds one, its
+    /// chunk keeps its pieces, and a chunk its far end is in refers to it.
+    #[test]
+    fn a_village_switched_on_is_located_saved_and_referred_to() {
+        const NAME: &str = "minecraft:village_plains";
+        let origin = [0, 64, 0];
+        assert_eq!(overworld().closest_structure(origin, &[NAME]), None);
+        let generator = overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                structure.written |= structure.jigsaw.is_some();
+            }
+        });
+        let ([x, y, z], name) = generator.closest_structure(origin, &[NAME]).unwrap();
+        assert_eq!((name, x % 16, y, z % 16), (NAME, 0, 0, 0));
+        let source = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        let held = generator.new_structures(source);
+        let start =
+            nbt::read_start(&held, NAME, 0, StructureType::Jigsaw, [source.x, source.z]).unwrap();
+        assert!(start.pieces.len() > 20, "{}", start.pieces.len());
+        let bounds = start.bounds().unwrap();
+        let far = ChunkPos {
+            x: (bounds.max[0] + 12) >> 4,
+            z: source.z,
+        };
+        assert!(far.x - source.x >= 2, "{bounds:?}");
+        let held = generator.new_structures(far);
+        assert!(nbt::references(&held, NAME, [far.x, far.z]).contains(&[source.x, source.z]));
     }
 
     /// The column answered is in a chunk which the terrain starts the structure in.

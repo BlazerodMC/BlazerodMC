@@ -311,6 +311,10 @@ pub struct LoadedChunks {
     pub(crate) destroyed: Vec<([i32; 3], BlockState)>,
     /// The block which has just left its cell to fall, for the game to make its entity.
     pub(crate) fallen: Option<([i32; 3], BlockState)>,
+    /// Where TNT was lit, for the game to make the entities before those tick.
+    pub(crate) primed: Vec<[i32; 3]>,
+    /// The game rule `tnt_explodes` is off: nothing lights TNT.
+    pub(crate) tnt_inert: bool,
     /// The block entities of the blocks which gave way to others, with the states those had:
     /// what they hold is still to be let out ([`crate::game::Game::spill_removed`]).
     pub(crate) removed_entities: Vec<([i32; 3], BlockState, Compound)>,
@@ -360,7 +364,9 @@ pub struct LoadedChunks {
     /// The moving pistons ([`pistons`]).
     movers: pistons::Movers,
     /// The events the pistons ask for: where, the block, the event and its direction.
-    pub(crate) piston_events: Vec<([i32; 3], Block, u8, u8)>,
+    pub(crate) asked_events: Vec<([i32; 3], Block, u8, u8)>,
+    /// The bells which have been rung, to be heard.
+    pub(crate) rings: Vec<[i32; 3]>,
     /// The game time, set by the tick.
     pub(crate) time: i64,
     /// Whether the scheduled ticks, random ticks or block events of a tick are running
@@ -831,6 +837,13 @@ impl LoadedChunks {
     /// The light of the first `batches` given by [`Self::take_written`] is back.
     pub fn applied(&mut self, batches: u64) {
         self.behind.retain(|_, &mut batch| batch > batches);
+    }
+
+    /// Whether the chunk at `at` still has marks of generation to do: vanilla starts to tick a
+    /// chunk, and to spawn in it, only after the last (`ChunkHolder.getTickingChunk`).
+    pub(crate) fn is_unfinished(&self, at: ChunkPos) -> bool {
+        self.get(at)
+            .is_some_and(|chunk| chunk.awaits_post_processing())
     }
 
     /// Whether the chunk at `at` has its 8 neighbours, so that it may tick.

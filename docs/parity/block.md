@@ -20,7 +20,7 @@
 | BLK-0016 | Block `BedBlock`: white_bed, orange_bed, magenta_bed, light_blue_bed, yellow_bed, lime_bed (+10) | world/level/block/BedBlock.java | #55 | todo | | |
 | BLK-0017 | Block `BeehiveBlock`: bee_nest, beehive | world/level/block/BeehiveBlock.java | #55 | todo | | |
 | BLK-0018 | Block `BeetrootBlock`: beetroots | world/level/block/BeetrootBlock.java | #55 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does |
-| BLK-0019 | Block `BellBlock`: bell | world/level/block/BellBlock.java | #55 | todo | | |
+| BLK-0019 | Block `BellBlock`: bell | world/level/block/BellBlock.java | #55 | wip #971 | | `game::sound_blocks::tests` |
 | BLK-0020 | Block `BigDripleafBlock`: big_dripleaf | world/level/block/BigDripleafBlock.java | #56 | todo | | |
 | BLK-0021 | Block `BigDripleafStemBlock`: big_dripleaf_stem | world/level/block/BigDripleafStemBlock.java | #56 | todo | | |
 | BLK-0022 | Block `BlastFurnaceBlock`: blast_furnace | world/level/block/BlastFurnaceBlock.java | #56 | wip | #551 | a_furnace_smelts_where_it_stands |
@@ -151,7 +151,7 @@
 | BLK-0147 | Block `NetherSproutsBlock`: nether_sprouts | world/level/block/NetherSproutsBlock.java | #61 | wip | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0148 | Block `NetherWartBlock`: nether_wart | world/level/block/NetherWartBlock.java | #61 | wip | #527, #548 | plants_hold_and_break_as_vanilla_says, warts_grow_at_the_speed_of_the_game_rule |
 | BLK-0149 | Block `NetherrackBlock`: netherrack | world/level/block/NetherrackBlock.java | #61 | todo | | |
-| BLK-0150 | Block `NoteBlock`: note_block | world/level/block/NoteBlock.java | #61 | todo | | |
+| BLK-0150 | Block `NoteBlock`: note_block | world/level/block/NoteBlock.java | #61 | wip #971 | | `game::sound_blocks::tests` |
 | BLK-0151 | Block `NyliumBlock`: warped_nylium, crimson_nylium | world/level/block/NyliumBlock.java | #61 | todo | | |
 | BLK-0152 | Block `ObserverBlock`: observer | world/level/block/ObserverBlock.java | #61 | done | #845 | block::redstone::tests::circuits_as_in_vanilla |
 | BLK-0153 | Block `PathBlock`: dirt_path | world/level/block/PathBlock.java | #61 | wip | #556 | a_covered_dirt_path_turns_to_dirt, whole_flows_are_vanillas_step_by_step |
@@ -347,7 +347,7 @@
 | BLK-0343 | Entities in fire: ignition and damage | world/level/block/BaseFireBlock.java entityInside | #113 | wip | | `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` |
 | BLK-0344 | Campfire: lighting by a flaming projectile | world/level/block/CampfireBlock.java onProjectileHit | #113 | todo | | |
 | BLK-0345 | Campfire: extinguishing by water and ejection | world/level/block/CampfireBlock.java douse | #113 | todo | | |
-| BLK-0346 | TNT: priming by redstone, fire or projectile, gamerule tnt_explodes | world/level/block/TntBlock.java prime | #116 | todo | | |
+| BLK-0346 | TNT: priming by redstone, fire or projectile, gamerule tnt_explodes | world/level/block/TntBlock.java prime | #116 | wip | | a_signal_lights_it_and_it_goes_after_its_fuse, fire_which_eats_it_lights_it |
 | BLK-0347 | TNT primed by an explosion with a shortened delay | world/level/block/TntBlock.java wasExploded | #116 | todo | | |
 | BLK-0348 | Bed: sleep, spawn, explosion where the rule requires it | world/level/block/AbstractBedBlock.java useWithoutItem | #112 | todo | | |
 | BLK-0349 | Respawn anchor: charging | world/level/block/RespawnAnchorBlock.java useItemOn | #115 | todo | | |
@@ -484,7 +484,7 @@
 | BLK-0480 | Entities moved up when a block grows under them | world/level/block/Block.java pushEntitiesUp | #113 | todo | | |
 | BLK-0481 | Cake and candle on cake | world/level/block/CakeBlock.java eat | #113 | todo | | |
 | BLK-0482 | Candles: lighting and extinguishing | world/level/block/AbstractCandleBlock.java onProjectileHit | #112 | todo | | |
-| BLK-0483 | Bell ringing by click, projectile, redstone and explosion | world/level/block/BellBlock.java onHit | #113 | todo | | |
+| BLK-0483 | Bell ringing by click, projectile, redstone and explosion | world/level/block/BellBlock.java onHit | #113 | wip #971 | | `game::sound_blocks::tests` |
 | BLK-0484 | Dragon egg teleported on click | world/level/block/DragonEggBlock.java teleport | #114 | todo | | |
 | BLK-0485 | Enchanting table: detection of bookshelves | world/level/block/EnchantingTableBlock.java isValidBookShelf | #114 | done | #833 | `game::window::enchanting_tests::bookshelves_two_blocks_away_count_unless_something_is_between` |
 | BLK-0486 | Order of use: item on block, then block without item, then item | world/level/block/state/BlockBehaviour.java useItemOn | #116 | todo | | |
@@ -502,7 +502,7 @@
 | BLK-0498 | Concrete powder: stops on contact with water while falling | world/entity/item/FallingBlockEntity.java tick | #111 | todo | | |
 | BLK-0499 | Falling block: damage to entities, wear of anvils | world/entity/item/FallingBlockEntity.java causeFallDamage | #55 | todo | | |
 | BLK-0500 | Falling block: restoring the block entity, max lifetime, portal passage to the End | world/entity/item/FallingBlockEntity.java tick | #55 | wip | #947 | one_which_stays_too_long_in_the_air_is_given_up |
-| BLK-0501 | Primed TNT: fuse, physics, explosion 4, gamerule tnt_explodes | world/entity/item/PrimedTnt.java tick | #111 | todo | | |
+| BLK-0501 | Primed TNT: fuse, physics, explosion 4, gamerule tnt_explodes | world/entity/item/PrimedTnt.java tick | #111 | wip | | it_hops_as_it_is_lit_and_comes_down |
 | BLK-0502 | TNT that went through a portal: does not damage portals | world/entity/item/PrimedTnt.java USED_PORTAL_DAMAGE_CALCULATOR | #111 | todo | | |
 | BLK-0503 | Block collisions: sweeping a box, neighbors with overflowing shapes and moving piston | world/level/BlockCollisions.java computeNext | #112 | wip | #917 | a_piston_which_faces_up_lifts_what_is_on_it, nothing_is_asked_of_pistons_where_none_is_moving |
 | BLK-0504 | Main supporting block under an entity | world/level/CollisionGetter.java findSupportingBlock | #55 | todo | | |
