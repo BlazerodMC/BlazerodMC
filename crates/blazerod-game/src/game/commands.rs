@@ -1,9 +1,9 @@
 //! The commands of the console and of the players: `Commands.performCommand` over the engine
-//! of [`crate::command`], with `ban`, `ban-ip`, `banlist`, `defaultgamemode`,
-//! `deop`, `difficulty`, `effect`, `fill`, `gamemode`, `give`,
+//! of [`crate::command`], with `ban`, `ban-ip`, `banlist`, `clear`, `defaultgamemode`,
+//! `deop`, `difficulty`, `effect`, `experience`, `fill`, `gamemode`, `give`,
 //! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `random`, `rotate`,
 //! `say`, `setblock`, `stop`, `summon`, `teleport`, `tp`, `whitelist`, `seed`, `save-all`, `save-off`,
-//! `save-on`, `setidletimeout` and `time`.
+//! `save-on`, `setidletimeout`, `time` and `xp`.
 //! Vanilla's execution queue is not needed until a command forks.
 
 use std::collections::HashMap;
@@ -28,7 +28,9 @@ use crate::command::{ArgumentType, Offer, Selector, SyntaxError, Tree, Value};
 use admin::{Bans, Whitelist};
 
 mod admin;
+mod clear;
 mod effect;
+mod experience;
 mod fill;
 mod game_mode;
 mod gamerule;
@@ -116,7 +118,9 @@ struct Source {
 
 #[derive(Debug, Clone, Copy)]
 enum Action {
+    Clear,
     Effect(effect::Effect),
+    Experience(experience::Asked),
     Fill(fill::Mode),
     GameMode,
     GameRule(&'static str),
@@ -160,6 +164,7 @@ enum Action {
 static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     let mut tree = Tree::default();
     let root = Tree::<Action>::ROOT;
+    clear::register(&mut tree, root);
     let default_mode = tree.literal(root, "defaultgamemode");
     tree.require(default_mode, 2);
     let mode = tree.argument(default_mode, "gamemode", ArgumentType::GameMode);
@@ -180,6 +185,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     let me = tree.literal(root, "me");
     let action = tree.argument(me, "action", ArgumentType::Message);
     tree.executes(action, Action::Me);
+    experience::register(&mut tree, root);
     fill::register(&mut tree, root);
     let gamemode = tree.literal(root, "gamemode");
     tree.require(gamemode, 2);
@@ -589,6 +595,10 @@ impl Game {
             }
             Some(Action::Fill(mode)) => {
                 self.fill_command(source, *mode, &stage.arguments, output);
+            }
+            Some(Action::Clear) => self.clear_command(source, &stage.arguments, output),
+            Some(Action::Experience(asked)) => {
+                self.experience_command(source, *asked, &stage.arguments, output);
             }
             Some(Action::GameMode) => {
                 if let Some((_, Value::GameMode(mode))) = stage.arguments.first() {
