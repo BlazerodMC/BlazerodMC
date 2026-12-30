@@ -677,7 +677,6 @@ impl Store {
     }
 
     /// Whether the kept counts are those of a count made anew.
-    #[cfg(any(test, debug_assertions))]
     pub(crate) fn census_is_exact(&self) -> bool {
         self.census.same(&Census::anew(self.entries.iter()))
     }
