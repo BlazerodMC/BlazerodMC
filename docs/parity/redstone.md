@@ -30,7 +30,7 @@
 | RED-0026 | Shape updates in an order distinct from that of neighbor updates | world/level/block/state/BlockBehaviour.java updateNeighbourShapes | #190 | done | #782 | world_change::tests::neighbour_updates_match_vanilla |
 | RED-0027 | Depth-first queue: generated updates go before the rest, in their emission order | world/level/redstone/CollectingNeighborUpdater.java runUpdates | #190 | done | #782 | block::redstone::tests::circuits_as_in_vanilla |
 | RED-0028 | Limit of chained updates (max-chained-neighbor-updates), excess ignored with an error | world/level/redstone/CollectingNeighborUpdater.java addAndRun | #190 | done | #782 | world_change::tests::the_chain_stops_at_the_configured_number_of_updates |
-| RED-0029 | Comparators notified through a conductive block when an analog signal changes | world/level/Level.java updateNeighbourForOutputSignal | #188 | done |  | block::redstone::tests::comparators::a_container_which_changes_tells_the_comparator_by_itself |
+| RED-0029 | Comparators notified through a conductive block when an analog signal changes | world/level/Level.java updateNeighbourForOutputSignal | #188 | done | #841 | block::redstone::tests::comparators::a_container_which_changes_tells_the_comparator_by_itself |
 | RED-0030 | "Run during this tick" test used by redstone | world/ticks/LevelTicks.java willTickThisTick | #190 | done | #803 | block::redstone::tests::a_torch_about_to_tick_asks_for_no_other_tick |
 | RED-0031 | Vibration frequencies 1 to 15 per game event | world/level/gameevent/vibrations/VibrationSystem.java getGameEventFrequency | #190 | todo | | |
 | RED-0032 | Vibration ignored if another one is in flight | world/level/gameevent/vibrations/VibrationSystem.java handleGameEvent | #190 | todo | | |
@@ -48,11 +48,11 @@
 | RED-0044 | Experimental orientation drawn at random when the source is unknown | world/level/redstone/Orientation.java random | #190 | todo | | |
 | RED-0045 | Strong and weak power through conductive blocks | world/level/SignalGetter.java getSignal | #188 | done | #782 | block::redstone::tests::circuits_as_in_vanilla |
 | RED-0046 | Maximum signal of the six neighbors | world/level/SignalGetter.java getBestNeighborSignal | #188 | done | #786 | block::redstone::tests::circuits_as_in_vanilla |
-| RED-0047 | Diodes: tick priorities according to orientation and state | world/level/block/DiodeBlock.java checkTickOnNeighbor | #188 | done |  | block::redstone::tests::circuits_as_in_vanilla |
+| RED-0047 | Diodes: tick priorities according to orientation and state | world/level/block/DiodeBlock.java checkTickOnNeighbor | #188 | done | #841 | block::redstone::tests::circuits_as_in_vanilla |
 | RED-0048 | Repeater: short pulse extended to its delay duration | world/level/block/DiodeBlock.java tick | #188 | done | #835 | block::redstone::tests::a_pulse_shorter_than_the_delay_comes_out_as_long_as_the_delay |
-| RED-0049 | Locking a repeater from the side | world/level/block/RepeaterBlock.java isLocked | #189 | done |  | block::redstone::tests::comparators::a_comparator_at_its_side_holds_a_repeater |
-| RED-0050 | Comparator: comparison and subtraction modes | world/level/block/ComparatorBlock.java calculateOutputSignal | #188 | done |  | block::redstone::tests::comparators::what_comes_from_the_side_is_compared_or_taken_away |
-| RED-0051 | Comparator: analog signal reading through a block and item frames | world/level/block/ComparatorBlock.java getInputSignal | #188 | wip |  | block::redstone::tests::comparators::a_block_behind_or_behind_a_conductor_shows_how_full_it_is |
+| RED-0049 | Locking a repeater from the side | world/level/block/RepeaterBlock.java isLocked | #189 | done | #841 | block::redstone::tests::comparators::a_comparator_at_its_side_holds_a_repeater |
+| RED-0050 | Comparator: comparison and subtraction modes | world/level/block/ComparatorBlock.java calculateOutputSignal | #188 | done | #841 | block::redstone::tests::comparators::what_comes_from_the_side_is_compared_or_taken_away |
+| RED-0051 | Comparator: analog signal reading through a block and item frames | world/level/block/ComparatorBlock.java getInputSignal | #188 | wip | #841 | block::redstone::tests::comparators::a_block_behind_or_behind_a_conductor_shows_how_full_it_is |
 | RED-0052 | Torch: 2-tick delay, burnout after 8 toggles in 60 ticks, recovery after 160 | world/level/block/RedstoneTorchBlock.java tick | #189 | done | #803 | block::redstone::tests::a_torch_remembers_its_toggles_for_sixty_ticks, block::redstone::tests::circuits_as_in_vanilla |
 | RED-0053 | Observer: 2-tick pulse on shape change | world/level/block/ObserverBlock.java tick | #189 | todo | | |
 | RED-0054 | Lamp: delayed turning off | world/level/block/RedstoneLampBlock.java tick | #189 | done | #782 | block::redstone::tests::a_lever_lights_a_lamp_which_goes_out_four_ticks_later |
