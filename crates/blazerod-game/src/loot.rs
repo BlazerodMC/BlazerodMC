@@ -47,6 +47,8 @@ impl Tool<'_> {
 pub struct Context<'a> {
     pub block_state: Option<BlockState>,
     pub tool: Option<Tool<'a>>,
+    /// A projectile made the hit: who is behind it holds the tool, but did not hit directly.
+    pub through_projectile: bool,
     pub explosion_radius: Option<f32>,
     pub luck: f32,
     /// The `this_entity` parameter is there: nothing handled reads the entity itself.
@@ -477,7 +479,11 @@ impl Roll<'_, '_> {
             Condition::ThisEntity => self.context.this_entity,
             Condition::OnFire => self.context.on_fire,
             Condition::AttackerEnchanted(names) => {
-                let tool = self.context.tool;
+                // A projectile holds nothing (`EntityEquipmentPredicate`).
+                let tool = self
+                    .context
+                    .tool
+                    .filter(|_| !self.context.through_projectile);
                 tool.is_some_and(|tool| names.iter().any(|name| tool.level(name) > 0))
             }
             Condition::LocationCheck {

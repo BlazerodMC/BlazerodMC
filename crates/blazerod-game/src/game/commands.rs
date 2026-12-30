@@ -1,6 +1,6 @@
 //! The commands of the console and of the players: `Commands.performCommand` over the engine
 //! of [`crate::command`], with `ban`, `ban-ip`, `banlist`, `defaultgamemode`,
-//! `deop`, `difficulty`, `effect`, `gamemode`, `give`,
+//! `deop`, `difficulty`, `effect`, `fill`, `gamemode`, `give`,
 //! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `random`, `rotate`,
 //! `say`, `setblock`, `stop`, `summon`, `teleport`, `tp`, `whitelist`, `seed`, `save-all`, `save-off`,
 //! `save-on`, `setidletimeout` and `time`.
@@ -29,6 +29,7 @@ use admin::{Bans, Whitelist};
 
 mod admin;
 mod effect;
+mod fill;
 mod game_mode;
 mod gamerule;
 mod give;
@@ -116,6 +117,7 @@ struct Source {
 #[derive(Debug, Clone, Copy)]
 enum Action {
     Effect(effect::Effect),
+    Fill(fill::Mode),
     GameMode,
     GameRule(&'static str),
     Give,
@@ -178,6 +180,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     let me = tree.literal(root, "me");
     let action = tree.argument(me, "action", ArgumentType::Message);
     tree.executes(action, Action::Me);
+    fill::register(&mut tree, root);
     let gamemode = tree.literal(root, "gamemode");
     tree.require(gamemode, 2);
     let mode = tree.argument(gamemode, "gamemode", ArgumentType::GameMode);
@@ -583,6 +586,9 @@ impl Game {
         match stage.command {
             Some(Action::Effect(kind)) => {
                 self.effect_command(source, *kind, &stage.arguments, output);
+            }
+            Some(Action::Fill(mode)) => {
+                self.fill_command(source, *mode, &stage.arguments, output);
             }
             Some(Action::GameMode) => {
                 if let Some((_, Value::GameMode(mode))) = stage.arguments.first() {

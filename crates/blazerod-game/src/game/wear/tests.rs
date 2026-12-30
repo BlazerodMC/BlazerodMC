@@ -53,3 +53,25 @@ fn armor_wears_as_in_vanilla() {
     }
     assert!(lines >= 80);
 }
+
+/// A list of `damage_resistant` types longer than the types there are is read as that of the
+/// item: netherite resists fire and not a fall, whatever such a list names.
+#[test]
+fn a_damage_resistant_with_too_many_types_is_that_of_the_item() {
+    let hurt = |types: usize, kind: &str| {
+        let types = vec!["\"minecraft:fall\""; types].join(",");
+        let text = format!(
+            "{{id:\"minecraft:netherite_leggings\",count:1,\
+             components:{{\"minecraft:damage_resistant\":{{types:[{types}]}}}}}}"
+        );
+        hurt_by(
+            &stack(&text).unwrap(),
+            DAMAGE_TYPE.registry.id(kind).unwrap(),
+        )
+    };
+    let most = DAMAGE_TYPE.registry.entries.len();
+    assert!(!hurt(most, "minecraft:fall"));
+    assert!(hurt(most, "minecraft:in_fire"));
+    assert!(hurt(most + 1, "minecraft:fall"));
+    assert!(!hurt(most + 1, "minecraft:in_fire"));
+}

@@ -16,7 +16,7 @@ use super::prediction::chunk_of;
 use crate::collision::Bounds;
 use crate::effect::Instance;
 use crate::entity_data::AIR;
-use crate::player::{HEAD_SLOT, MAX_AIR, index_of};
+use crate::player::{HEAD_SLOT, MAX_AIR};
 
 /// What one breath out of water gives back.
 const REFILL: i32 = 4;
@@ -137,7 +137,7 @@ impl Game {
         let drowns = under_water && !water_breathing && !nautilus && !player.abilities.invulnerable;
         // The breath of the nautilus alone keeps the air as it is under water.
         let refills = !drowns && (!under_water || !nautilus || water_breathing);
-        let bonus = player.value(const { index_of("minecraft:oxygen_bonus") });
+        let bonus = player.oxygen_bonus;
         let before = player.air;
         let mut air = before;
         if drowns {

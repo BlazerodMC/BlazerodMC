@@ -1447,3 +1447,17 @@ fn a_redstone_torch_placed_by_a_player_lights_a_lamp_through_the_block_above() {
     let lit = game.chunks.block_state(lamp[0], lamp[1], lamp[2]);
     assert_eq!(lit.and_then(|state| state.get(properties::LIT)), Some(true));
 }
+
+#[test]
+fn a_player_who_powers_a_door_hears_it_open() {
+    let edits = [([3, Y, 0], Block::IRON_DOOR)];
+    let (mut game, id) = builder(GameType::Creative, "minecraft:redstone_block", &edits);
+    told(&mut game, id);
+    click(&mut game, id, UNDER, false);
+    game.tick();
+    let door = game.chunks.block_state(3, Y, 0).expect("a chunk");
+    assert_eq!(door.get(properties::OPEN), Some(true));
+    // The sound of the placed block is for the others only: this one is the door's.
+    let heard = told(&mut game, id);
+    assert_eq!(heard.iter().filter(|&&what| what == "sound").count(), 1);
+}

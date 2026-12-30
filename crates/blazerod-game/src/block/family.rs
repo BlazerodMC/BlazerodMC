@@ -82,11 +82,15 @@ pub(super) fn state<V: BlockView>(
             }
         }
         "PistonBaseBlock" => {
-            context.powered(pos)?;
+            if context.powered(pos)? {
+                return Err(Refusal::Unsupported);
+            }
             facing(context.looking()[0].opposite())
         }
         "HopperBlock" => {
-            context.powered(pos)?;
+            if context.powered(pos)? {
+                return Err(Refusal::Unsupported);
+            }
             // Downwards under a block as well as on top of one: a hopper does not pour upwards.
             facing(match face {
                 Direction::Down => Direction::Down,

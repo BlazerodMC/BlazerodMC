@@ -19,6 +19,7 @@ pub(super) struct GameRules {
     pub(super) fire_spread_radius_around_player: i32,
     pub(super) freeze_damage: bool,
     pub(super) lava_source_conversion: bool,
+    pub(super) max_block_modifications: i32,
     pub(super) max_snow_accumulation_height: i32,
     pub(super) natural_health_regeneration: bool,
     pub(super) player_movement_check: bool,
@@ -41,6 +42,7 @@ impl Default for GameRules {
             fire_spread_radius_around_player: 128,
             freeze_damage: true,
             lava_source_conversion: false,
+            max_block_modifications: 32_768,
             max_snow_accumulation_height: 1,
             natural_health_regeneration: true,
             player_movement_check: true,
@@ -84,6 +86,10 @@ impl GameRules {
         visit(
             "minecraft:lava_source_conversion",
             Boolean(&mut self.lava_source_conversion),
+        );
+        visit(
+            "minecraft:max_block_modifications",
+            Integer(&mut self.max_block_modifications, 1..=ANY),
         );
         visit(
             "minecraft:max_snow_accumulation_height",
