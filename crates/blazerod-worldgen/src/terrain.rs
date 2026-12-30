@@ -503,7 +503,7 @@ fn world_random(seed: i64, legacy: bool) -> PositionalFactory {
     }
 }
 
-/// The biomes of blocks as [`Terrain::block_biome`] gives them, for many blocks close to
+/// The biomes of blocks which no chunk holds (`BiomeManager.getBiome`), for many blocks close to
 /// each other: a quart is computed once, and only if a block asks for it.
 pub struct BlockBiomes<'a> {
     terrain: &'a Terrain,

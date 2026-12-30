@@ -414,7 +414,9 @@ fn what_looks_into_a_chest_does_not_get_ahead_of_who_clicked() {
     for _ in 0..12 {
         game.tick();
     }
-    assert_eq!(game.hunts.queue[0], clicked);
+    // The clicked one first, and the others where they were.
+    let line = [3, 1, 2, 4, 5, 6, 7].map(|n: usize| places[n]);
+    assert_eq!(game.hunts.queue, line);
     found(&mut game, first.request);
     assert_eq!(asked(&mut game)[0].origin, clicked);
 }
