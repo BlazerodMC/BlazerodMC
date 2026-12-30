@@ -6,7 +6,6 @@ use blazerod_nbt::{Compound, Tag};
 
 use super::{Mob, Species};
 use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
-use crate::player::attribute as value_of;
 
 /// The modifier `finalizeSpawn` draws on the follow range.
 const SPAWN_BONUS: &str = "minecraft:random_spawn_bonus";
@@ -144,8 +143,7 @@ impl Mob {
         let flag = |key| data.get(key).and_then(Tag::as_int).unwrap_or(0) != 0;
         // `setHealth`: within the maximum which the entry's own attributes make, which is also
         // the health of an entry without one.
-        let (name, default) = ("minecraft:max_health", species.max_health);
-        let most = value_of(mob.data.get("attributes"), name, (default, 1.0, 1024.0)) as f32;
+        let most = mob.max_health();
         let health = number("Health").map(|health| health as f32);
         let health = health.filter(|health| health.is_finite());
         mob.health = health.unwrap_or(most).clamp(0.0, most);
