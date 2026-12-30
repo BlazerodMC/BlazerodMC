@@ -8,6 +8,8 @@ use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
 
 const ID: &str = "minecraft:experience_orb";
 
+crate::entities::described::kept!(ExperienceOrb, fresh);
+
 impl ExperienceOrb {
     /// The entry of the entity list of its chunk.
     pub fn save(&self) -> Compound {

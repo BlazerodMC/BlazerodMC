@@ -88,7 +88,7 @@
 | BLK-0084 | Block `EndPortalBlock`: end_portal | world/level/block/EndPortalBlock.java | #58 | todo | | |
 | BLK-0085 | Block `EndPortalFrameBlock`: end_portal_frame | world/level/block/EndPortalFrameBlock.java | #58 | todo | | |
 | BLK-0086 | Block `EndRodBlock`: end_rod | world/level/block/EndRodBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0087 | Block `EnderChestBlock`: ender_chest | world/level/block/EnderChestBlock.java | #58 | todo | | |
+| BLK-0087 | Block `EnderChestBlock`: ender_chest | world/level/block/EnderChestBlock.java | #58 | wip | | |
 | BLK-0088 | Block `EyeblossomBlock`: open_eyeblossom, closed_eyeblossom | world/level/block/EyeblossomBlock.java | #58 | wip | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0089 | Block `FarmlandBlock`: farmland | world/level/block/FarmlandBlock.java | #59 | wip | #556 | growing_blocks_tick_at_random_as_vanilla_does, a_field_is_tilled_sown_and_harvested |
 | BLK-0090 | Block `FenceBlock`: oak_fence, nether_brick_fence, spruce_fence, birch_fence, jungle_fence, acacia_fence (+8) | world/level/block/FenceBlock.java | #59 | todo | | |

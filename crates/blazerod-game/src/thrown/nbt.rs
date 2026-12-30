@@ -17,6 +17,8 @@ fn fresh() -> Compound {
     data
 }
 
+crate::entities::described::kept!(Thrown, fresh);
+
 impl Thrown {
     /// The entry of the entity list of its chunk.
     pub(crate) fn save(&self) -> Compound {

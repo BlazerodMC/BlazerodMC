@@ -7,9 +7,8 @@ use blazerod_text::Text;
 
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Tree, Value, Vec3};
+use crate::entities::Entity;
 use crate::game::{Game, wrap_degrees};
-use crate::item_entity::ItemEntity;
-use crate::mob::Mob;
 
 /// Where an entity goes (`performTeleport`): the pitch and the yaw as the command gives
 /// them, and which of them are relative.
@@ -273,21 +272,17 @@ impl Game {
             playing.body.velocity = velocity;
             playing.body.moved = true;
             playing.reset_position();
-        } else if let Some(item) = self.entities.store.get_mut::<ItemEntity>(id) {
-            item.body.position = place(item.body.position);
-            item.yaw = angle(1, item.yaw);
-            item.pitch = angle(0, item.pitch).clamp(-90.0, 90.0);
-            item.body.velocity = keep(item.body.velocity);
-            item.body.on_ground = true;
-            self.entity_moved(id);
-        } else if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
-            mob.body.position = place(mob.body.position);
-            mob.yaw = angle(1, mob.yaw);
-            mob.head_yaw = mob.yaw;
-            mob.control.hold();
-            mob.pitch = angle(0, mob.pitch).clamp(-90.0, 90.0);
-            mob.body.velocity = keep(mob.body.velocity);
-            mob.body.on_ground = true;
+        } else if let Some(at) = self.entities.store.index(id) {
+            let entity = &mut self.entities.store.entry_mut(at).entity;
+            entity.turn(|[pitch, yaw]| [angle(0, pitch).clamp(-90.0, 90.0), angle(1, yaw)]);
+            let body = entity.body_mut();
+            body.position = place(body.position);
+            body.velocity = keep(body.velocity);
+            body.on_ground = true;
+            if let Entity::Mob(mob) = entity {
+                mob.head_yaw = mob.yaw;
+                mob.control.hold();
+            }
             self.entity_moved(id);
         }
         true
