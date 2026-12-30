@@ -1,13 +1,13 @@
 //! Placing templates, against vanilla 26.4.1: the numbers come from a Java program, outside
 //! the repository, which calls `StructureTemplate.placeInWorld` over a `WorldGenLevel` of
 //! its own, chunk by chunk, with the settings of a shipwreck; and of whole shipwrecks, with
-//! `ShipwreckPiece.postProcess`.
+//! `ShipwreckPiece.postProcess`, and of whole ocean ruins with `OceanRuinPiece.postProcess`.
 
 use std::{collections::BTreeMap, fmt::Write as _, sync::Arc};
 
 use blazerod_data::{Block, BlockState};
 use blazerod_game::generation::templates::connect;
-use blazerod_nbt::Compound;
+use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_world::{ChunkPos, chunk::Chunk, section::Section};
 use blazerod_worldgen::{
     density::Registries,
@@ -15,7 +15,7 @@ use blazerod_worldgen::{
     random::{LegacyRandom, Random, RandomSource, WorldgenRandom, XoroshiroRandom},
     region::{ProtoChunk, Region},
     structure::{
-        BoundingBox, PieceKind, Start, StructureType, Wreck, nbt,
+        BoundingBox, PieceKind, Ruin, RuinConfig, Start, StructureType, Wreck, nbt,
         template::{Mirror, Placer, Rotation, Settings, by_name},
     },
     terrain::Terrain,
@@ -169,6 +169,8 @@ fn templates_are_placed_as_vanilla_places_them() {
             pivot: [4, 0, 15],
             position: [x, y, z],
             ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
+            integrity: None,
+            archaeology: None,
         };
         let got = placed(&placer, &name, &settings);
         if got != (changed, digest) {
@@ -189,6 +191,8 @@ fn a_template_is_placed_whole_without_bounds() {
         pivot: [0; 3],
         position: [2, 100, 2],
         ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
+        integrity: None,
+        archaeology: None,
     };
     let mut near = std::array::from_fn(|i| proto([i as i32 % 3 - 1, i as i32 / 3 - 1]));
     let mut region = Region::new(&mut near);
@@ -247,9 +251,12 @@ type Wrecked = (
     String,
 );
 
+/// What a wreck made: template, turn, height, blocks changed, chests with loot, digest.
+type Wrought = (String, String, i32, usize, usize, String);
+
 /// What the Java program writes of a whole wreck, its start saved and read back between
-/// two chunks, as over a restart.
-fn wrecked(terrain: &Terrain, case: &Wrecked) -> (String, String, i32, usize, usize, String) {
+/// two chunks, as over a restart. Then the start itself.
+fn wrecked(terrain: &Terrain, case: &Wrecked) -> (Wrought, Start) {
     let &(ref kind, seed, cx, cz, ..) = case;
     let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
     random.set_large_feature_seed(seed, cx, cz);
@@ -328,33 +335,282 @@ fn wrecked(terrain: &Terrain, case: &Wrecked) -> (String, String, i32, usize, us
         Rotation::Half => "CLOCKWISE_180",
         Rotation::ThreeQuarters => "COUNTERCLOCKWISE_90",
     };
-    (
+    let made = (
         name.to_owned(),
         turn.to_owned(),
         wreck.position[1],
         changed,
         loot.len(),
         digest(&text),
-    )
+    );
+    (made, start)
 }
 
 #[test]
 fn shipwrecks_are_built_as_vanilla_builds_them() {
     let cases: Vec<Wrecked> = serde_json::from_str(include_str!("data/shipwrecks.json")).unwrap();
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../data/generated/datapack_entries.json"
-    );
-    let entries = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let registries = Registries::from_entries(&entries).unwrap();
-    let terrain = Terrain::new(&registries, "overworld", 1, -64, 384).unwrap();
+
     let mut wrong = Vec::new();
     for case in &cases {
-        let got = wrecked(&terrain, case);
+        let (got, _) = wrecked(&overworld(case.1), case);
         let (.., template, turn, y, changed, looted, digest) = case.clone();
         if got != (template, turn, y, changed, looted, digest) {
             wrong.push(format!("{case:?}: {got:?}"));
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// The terrain of the overworld of a seed, which gives the pieces the seed of the world and
+/// its sea level.
+fn overworld(seed: i64) -> Terrain {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../data/generated/datapack_entries.json"
+    );
+    let entries = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let registries = Registries::from_entries(&entries).unwrap();
+    Terrain::new(&registries, "overworld", seed, -64, 384).unwrap()
+}
+
+/// The kind, seed and chunk of an ocean ruin, then what vanilla makes of it: pieces and the
+/// height of each, blocks changed, chests with loot, blocks to brush and digest.
+type Ruined = (
+    String,
+    i64,
+    i32,
+    i32,
+    usize,
+    String,
+    usize,
+    usize,
+    usize,
+    String,
+);
+
+/// What a ruin made: pieces, their heights, blocks changed, chests with loot, blocks to
+/// brush and digest.
+type Built = (usize, String, usize, usize, usize, String);
+
+/// What the Java program writes of a whole ruin, its start saved and read back after each
+/// chunk, as over a restart. Then the start itself.
+fn ruined(terrain: &Terrain, case: &Ruined) -> (Built, Start) {
+    let &(ref kind, seed, cx, cz, ..) = case;
+    let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
+    random.set_large_feature_seed(seed, cx, cz);
+    let config = RuinConfig {
+        warm: kind == "warm",
+        large_probability: 0.3,
+        cluster_probability: 0.9,
+    };
+    let mut start = Start {
+        structure: 0,
+        chunk: [cx, cz],
+        references: 0,
+        pieces: Ruin::start([cx, cz], config, &mut random),
+    };
+    let all = start.bounds().unwrap();
+    let mut chunks: BTreeMap<[i32; 2], ProtoChunk> = BTreeMap::new();
+    let mut text = String::new();
+    for x in all.min[0] >> 4..=all.max[0] >> 4 {
+        for z in all.min[2] >> 4..=all.max[2] >> 4 {
+            let keys: [[i32; 2]; 9] =
+                std::array::from_fn(|i| [x + i as i32 % 3 - 1, z + i as i32 / 3 - 1]);
+            let mut near = keys.map(|at| chunks.remove(&at).unwrap_or_else(|| proto(at)));
+            let source = Random::Xoroshiro(XoroshiroRandom::new(0));
+            let mut random = WorldgenRandom::new(source);
+            let decoration = random.set_decoration_seed(seed, x * 16, z * 16);
+            random.set_feature_seed(decoration, 0, 4);
+            start.place(terrain, &mut Region::new(&mut near), &mut random, &connect);
+            writeln!(text, "C {x} {z} {}", random.next_long()).unwrap();
+            chunks.extend(keys.into_iter().zip(near));
+            let mut held = Compound::new();
+            nbt::write_start(&mut held, "test:ruin", &start);
+            let read = nbt::read_start(&held, "test:ruin", 0, StructureType::OceanRuin, [cx, cz]);
+            assert_eq!(read.as_ref(), Some(&start));
+            start = read.unwrap();
+        }
+    }
+    for chunk in chunks.values() {
+        for ([x, y, z], _) in &chunk.fluid_ticks {
+            writeln!(text, "T {x} {y} {z} fluid").unwrap();
+        }
+        for ([x, y, z], block) in &chunk.block_ticks {
+            let block = block.name().trim_start_matches("minecraft:");
+            writeln!(text, "T {x} {y} {z} {block}").unwrap();
+        }
+    }
+    let mut changed = Vec::new();
+    for (&[cx, cz], chunk) in &chunks {
+        for x in cx * 16..cx * 16 + 16 {
+            for z in cz * 16..cz * 16 + 16 {
+                for y in 32..128 {
+                    let state = block_of(chunk, [x, y, z]);
+                    if state != base(x, y, z) {
+                        changed.push((y, z, x, state.id()));
+                    }
+                }
+            }
+        }
+    }
+    changed.sort_unstable();
+    for (y, z, x, state) in &changed {
+        writeln!(text, "B {x} {y} {z} {state}").unwrap();
+    }
+    let mut loot: Vec<_> = chunks.values().flat_map(|chunk| &chunk.loot).collect();
+    loot.sort_by_key(|&(&[x, y, z], _)| (y, z, x));
+    let chests = loot
+        .iter()
+        .filter(|(_, held)| held.table.contains("chests/"));
+    let chests = chests.count();
+    for &(&[x, y, z], loot) in &loot {
+        writeln!(text, "L {x} {y} {z} {} {}", loot.table, loot.seed).unwrap();
+    }
+    let mut heights = String::new();
+    for piece in &start.pieces {
+        let PieceKind::OceanRuin(ruin) = piece.kind else {
+            panic!("not a ruin");
+        };
+        write!(heights, "{};", ruin.position[1]).unwrap();
+    }
+    let made = (
+        start.pieces.len(),
+        heights,
+        changed.len(),
+        chests,
+        loot.len() - chests,
+        digest(&text),
+    );
+    (made, start)
+}
+
+#[test]
+fn ocean_ruins_are_built_as_vanilla_builds_them() {
+    let cases: Vec<Ruined> = serde_json::from_str(include_str!("data/ocean_ruins.json")).unwrap();
+    let mut wrong = Vec::new();
+    for case in &cases {
+        let (got, _) = ruined(&overworld(case.1), case);
+        let (.., pieces, heights, changed, chests, sands, digest) = case.clone();
+        if got != (pieces, heights, changed, chests, sands, digest) {
+            wrong.push(format!("{case:?}: {got:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// The first piece of a start as the file of its chunk holds it.
+fn saved_piece(start: &Start) -> Compound {
+    let mut held = Compound::new();
+    nbt::write_start(&mut held, "test:start", start);
+    let compound = |tag: Option<&Tag>| match tag {
+        Some(Tag::Compound(found)) => found.clone(),
+        other => panic!("not a compound: {other:?}"),
+    };
+    let written = compound(compound(held.get("starts")).get("test:start"));
+    match written.get("Children") {
+        Some(Tag::List(pieces)) => compound(pieces.first()),
+        other => panic!("not a list: {other:?}"),
+    }
+}
+
+/// What vanilla's `createTag` writes of the first piece of wrecks and of a ruin, placed:
+/// each name a rotation can have is among them.
+#[test]
+fn wrecks_and_a_ruin_are_saved_as_vanilla_saves_them() {
+    let new = String::new;
+    let wreck = |kind: &str, seed, cx, cz| {
+        let case = (kind.to_owned(), seed, cx, cz, new(), new(), 0, 0, 0, new());
+        wrecked(&overworld(seed), &case).1
+    };
+    let ruin = ("cold".to_owned(), 1, -56, -36, 0, new(), 0, 0, 0, new());
+    for (start, expected) in [
+        (
+            wreck("beached", 42, -8, -25),
+            r#"{BB:[I;-128,57,-397,-120,65,-370],GD:0,O:2,Rot:"CLOCKWISE_180",TPX:-128,TPY:57,TPZ:-400,Template:"minecraft:shipwreck/rightsideup_full_degraded",height_adjusted:1b,id:"minecraft:shipwreck",isBeached:1b}"#,
+        ),
+        (
+            wreck("ocean", 1, 55, -40),
+            r#"{BB:[I;872,66,-629,899,74,-621],GD:0,O:2,Rot:"CLOCKWISE_90",TPX:880,TPY:66,TPZ:-640,Template:"minecraft:shipwreck/sideways_full",height_adjusted:1b,id:"minecraft:shipwreck",isBeached:0b}"#,
+        ),
+        (
+            wreck("ocean", -7, -35, 9),
+            r#"{BB:[I;-571,69,155,-544,89,163],GD:0,O:2,Rot:"COUNTERCLOCKWISE_90",TPX:-560,TPY:69,TPZ:144,Template:"minecraft:shipwreck/with_mast_degraded",height_adjusted:1b,id:"minecraft:shipwreck",isBeached:0b}"#,
+        ),
+        (
+            ruined(&overworld(1), &ruin).1,
+            r#"{BB:[I;-896,65,-576,-891,71,-570],BiomeType:"COLD",GD:0,Integrity:0.8f,IsLarge:0b,O:2,Rot:"NONE",TPX:-896,TPY:65,TPZ:-576,Template:"minecraft:underwater_ruin/brick_5",id:"minecraft:orp"}"#,
+        ),
+    ] {
+        let expected: Vec<u16> = expected.encode_utf16().collect();
+        let (expected, _) = snbt::parse_argument(&expected, 0).unwrap();
+        assert_eq!(Tag::Compound(saved_piece(&start)), expected);
+    }
+}
+
+/// A file which says of a ruin what vanilla cannot have written gives no start.
+#[test]
+fn a_ruin_no_vanilla_wrote_is_not_read() {
+    let new = String::new;
+    let case = ("cold".to_owned(), 1, -56, -36, 0, new(), 0, 0, 0, new());
+    let start = ruined(&overworld(1), &case).1;
+    let mut held = Compound::new();
+    nbt::write_start(&mut held, "test:ruin", &start);
+    let chunk = start.chunk;
+    let read =
+        |held: &Compound| nbt::read_start(held, "test:ruin", 0, StructureType::OceanRuin, chunk);
+    assert_eq!(read(&held).as_ref(), Some(&start));
+
+    let compound = |tag: Option<&Tag>| match tag {
+        Some(Tag::Compound(found)) => found.clone(),
+        other => panic!("not a compound: {other:?}"),
+    };
+    let written = compound(compound(held.get("starts")).get("test:ruin"));
+    let Some(Tag::List(children)) = written.get("Children") else {
+        panic!("no children");
+    };
+    let first = compound(children.first());
+    let with = |children: Vec<Tag>| {
+        let mut start = written.clone();
+        start.insert("Children", Tag::List(children));
+        let mut starts = Compound::new();
+        starts.insert("test:ruin", Tag::Compound(start));
+        let mut held = Compound::new();
+        held.insert("starts", Tag::Compound(starts));
+        read(&held)
+    };
+    let changed = |key: &str, value: Tag| {
+        let mut piece = first.clone();
+        piece.insert(key, value);
+        with(vec![Tag::Compound(piece)])
+    };
+    let text = |text: &str| Tag::String(text.into());
+    assert!(changed("IsLarge", Tag::Byte(1)).is_some());
+    for (key, value) in [
+        ("Template", text("minecraft:underwater_ruin/none")),
+        ("Template", text("minecraft:shipwreck/with_mast")),
+        ("Rot", text("SIDEWAYS")),
+        ("BiomeType", text("LUKEWARM")),
+        ("Integrity", Tag::Float(1.001)),
+        ("Integrity", Tag::Float(-0.001)),
+        ("Integrity", Tag::Float(f32::NAN)),
+        ("TPX", Tag::Int(-896 + 49)),
+        ("TPZ", Tag::Int(-576 - 49)),
+        ("TPY", Tag::Int(i32::MAX)),
+        ("id", text("minecraft:shipwreck")),
+    ] {
+        assert_eq!(changed(key, value.clone()), None, "{key} {value:?}");
+    }
+    // Both ends of the integrity, and the furthest a ruin of a cluster may be.
+    for (key, value) in [
+        ("Integrity", Tag::Float(0.0)),
+        ("Integrity", Tag::Float(1.0)),
+        ("TPX", Tag::Int(-896 + 48)),
+        ("TPZ", Tag::Int(-576 - 48)),
+    ] {
+        assert!(changed(key, value.clone()).is_some(), "{key} {value:?}");
+    }
+    let many = |count| vec![Tag::Compound(first.clone()); count];
+    assert!(with(many(27)).is_some());
+    assert_eq!(with(many(28)), None);
+    assert_eq!(with(Vec::new()), None);
 }

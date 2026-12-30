@@ -1,7 +1,7 @@
 use std::fs;
 use std::time::Duration;
 
-use blazerod_data::{Block, ChunkStatus};
+use blazerod_data::{Block, BlockState, ChunkStatus};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_world::region::Compression;
 use blazerod_world::save::WorldDir;
@@ -534,6 +534,63 @@ fn a_new_world_has_its_shipwrecks() {
         });
         assert!(wood.count() > 10, "{pos:?}");
     }
+    // A stair of the western half is as its neighbours make it, not as its file has it
+    // (`outer_right`). Whether it holds water depends on the order of the chunks.
+    let dry = |state: BlockState| state.with_property("waterlogged", "false").unwrap();
+    let stair = [("facing", "south"), ("half", "top"), ("shape", "straight")];
+    let stair = stair.iter().fold(
+        Block::OAK_STAIRS.default_state(),
+        |state, &(name, value)| state.with_property(name, value).unwrap(),
+    );
+    assert_eq!(dry(saved[0].chunk().block(-274, 45, -193)), dry(stair));
+    server.close();
+}
+
+#[test]
+fn a_new_world_has_its_ocean_ruins() {
+    let dir = test_dir("generate-ocean-ruins");
+    let noise = noise_of(STRUCTURES_SEED);
+    // A large cold ruin with its cluster, and a small warm one.
+    let [cold, warm] = [ChunkPos { x: 8, z: -52 }, ChunkPos { x: -16, z: 7 }];
+    let around: Vec<ChunkPos> = (0..25)
+        .map(|i| ChunkPos {
+            x: cold.x - 2 + i % 5,
+            z: cold.z - 2 + i / 5,
+        })
+        .collect();
+    let server = Server::with(noise.clone(), &dir, 3);
+    server.blocks(&around);
+    server.blocks(&[warm]);
+    server.close();
+
+    let server = Server::with(noise, &dir, 1);
+    let pieces = |pos: ChunkPos, name: &str| {
+        let saved = server.saved(pos).unwrap();
+        let start = child(child(saved.structures().unwrap(), "starts"), name);
+        match start.get("Children") {
+            Some(Tag::List(pieces)) => pieces.len(),
+            other => panic!("{other:?}"),
+        }
+    };
+    let cluster = pieces(cold, "minecraft:ocean_ruin_cold");
+    assert!(cluster > 3, "{cluster}");
+    assert_eq!(pieces(warm, "minecraft:ocean_ruin_warm"), 1);
+    let held = |chunks: &[ChunkPos], table: &str| -> Vec<String> {
+        let saved = chunks.iter().map(|&pos| server.saved(pos).unwrap());
+        let held = saved.flat_map(|saved| loot(&saved));
+        let held = held.filter(|held| held.table == table);
+        held.map(|held| held.id).collect()
+    };
+    let chests = held(&around, "minecraft:chests/underwater_ruin_small");
+    assert!(chests.len() > 3, "{chests:?}");
+    assert!(chests.iter().all(|id| id == "minecraft:chest"));
+    let big = held(&around, "minecraft:chests/underwater_ruin_big");
+    assert!(!big.is_empty());
+    let brushed = held(&around, "minecraft:archaeology/ocean_ruin_cold");
+    assert!(brushed.len() > 5, "{brushed:?}");
+    assert!(brushed.iter().all(|id| id == "minecraft:brushable_block"));
+    let sand = held(&[warm], "minecraft:archaeology/ocean_ruin_warm");
+    assert_eq!(sand.len(), 5);
     server.close();
 }
 
@@ -648,4 +705,22 @@ fn a_new_world_has_its_mineshafts() {
     let set = pieces.iter().filter(corridor).find(holds).unwrap();
     assert_eq!(set.get("hps"), Some(&Tag::Byte(1)), "{set:?}");
     server.close();
+}
+
+#[test]
+fn zz_picture_tmp() {
+    use std::fmt::Write as _;
+    let mut text = String::new();
+    let dir = test_dir("zz-picture");
+    let server = Server::with(noise_of(STRUCTURES_SEED), &dir, 4);
+    let at: Vec<_> = (0..49)
+        .map(|i| ChunkPos { x: 8 - 3 + i % 7, z: -52 - 3 + i / 7 })
+        .collect();
+    for (pos, states) in at.iter().zip(server.blocks(&at)) {
+        for (i, state) in states.iter().enumerate() {
+            writeln!(text, "{} {} {i} {state}", pos.x, pos.z).unwrap();
+        }
+    }
+    server.close();
+    std::fs::write(std::env::var("PICTURE").unwrap(), text).unwrap();
 }

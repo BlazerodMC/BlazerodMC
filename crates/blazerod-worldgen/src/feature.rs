@@ -28,6 +28,7 @@ mod predicate;
 mod roots;
 mod select;
 mod shape;
+pub(crate) use predicate::tag;
 pub(crate) use shape::{Shapes, Voxels};
 mod speleothem;
 mod spring;
