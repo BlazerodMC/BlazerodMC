@@ -1,0 +1,131 @@
+use blazerod_data::Item;
+
+use super::*;
+
+/// Grass below height 0, and a cow standing at its middle.
+fn meadow() -> (World, Mob) {
+    let mut world = World::default();
+    for x in -16..=16 {
+        for z in -16..=16 {
+            world
+                .0
+                .insert([x, -1, z], Block::GRASS_BLOCK.default_state());
+        }
+    }
+    let mut mob = Mob::new(&COW, 1, 2, [0.5, 0.0, 0.5]);
+    mob.on_ground = true;
+    (world, mob)
+}
+
+/// A player `east` blocks away with `hands`.
+fn holding(east: f64, hands: [Item; 2]) -> Follower {
+    Follower {
+        hands,
+        ..player(east)
+    }
+}
+
+const WHEAT: [Item; 2] = [Item::WHEAT, Item::AIR];
+
+fn seen<'a>(world: &'a World, players: &'a [Follower]) -> Seen<'a, World> {
+    Seen {
+        world,
+        players,
+        fluids: (0.0, 0.0),
+        min_y: -64,
+    }
+}
+
+fn follows(player: Follower) -> bool {
+    let (world, mut mob) = meadow();
+    mob.may_start(Goal::Tempt(1.25), &seen(&world, &[player]))
+}
+
+#[test]
+fn wheat_in_either_hand_is_followed_and_nothing_else() {
+    assert!(follows(holding(5.0, WHEAT)));
+    assert!(follows(holding(5.0, [Item::AIR, Item::WHEAT])));
+    assert!(!follows(holding(5.0, [Item::STICK, Item::AIR])));
+    let dead = Follower {
+        alive: false,
+        ..holding(5.0, WHEAT)
+    };
+    assert!(!follows(dead));
+}
+
+#[test]
+fn food_is_seen_from_ten_blocks_and_from_eight_on_a_player_who_crouches() {
+    assert!(follows(holding(10.0, WHEAT)));
+    assert!(!follows(holding(10.1, WHEAT)));
+    let crouched = |east| Follower {
+        crouching: true,
+        ..holding(east, WHEAT)
+    };
+    assert!(follows(crouched(8.0)));
+    assert!(!follows(crouched(8.1)));
+}
+
+#[test]
+fn the_nearest_player_with_food_is_the_one_followed() {
+    let (world, mut mob) = meadow();
+    let other = |id, east| Follower {
+        id,
+        ..holding(east, WHEAT)
+    };
+    let players = [other(1, 6.0), other(2, -4.0), other(3, 8.0)];
+    assert!(mob.may_start(Goal::Tempt(1.25), &seen(&world, &players)));
+    assert_eq!(mob.ai.tempter, Some(2));
+}
+
+#[test]
+fn a_cow_walks_to_the_food_and_stops_short_of_it() {
+    let (world, mut mob) = meadow();
+    let players = [holding(8.0, WHEAT)];
+    let mut collider = Collider::default();
+    for _ in 0..200 {
+        mob.tick(&world, &mut collider, &players, -64);
+    }
+    let away = (mob.position[0] - 8.5).hypot(mob.position[2] - 0.5);
+    assert!((1.0..2.6).contains(&away), "{away}");
+    assert!(mob.walk.done());
+    // It looks at whom it follows.
+    assert!((mob.head_yaw + 90.0).abs() < 10.0, "{}", mob.head_yaw);
+}
+
+/// The way is not looked for again while the player stays in the same block.
+#[test]
+fn a_way_to_the_same_block_is_kept() {
+    let (world, mut mob) = meadow();
+    let mut collider = Collider::default();
+    let sight = seen(&world, &[]);
+    mob.walk_to(&sight, &mut collider, [8.2, 0.0, 0.5], 1.25);
+    mob.walk.next = 2;
+    let way = mob.walk.way.clone();
+    mob.on_ground = true;
+    mob.body.position[2] = 3.5;
+    mob.walk_to(&sight, &mut collider, [8.8, 0.0, 0.5], 1.25);
+    assert_eq!((&mob.walk.way, mob.walk.next), (&way, 2));
+    mob.walk_to(&sight, &mut collider, [9.2, 0.0, 0.5], 1.25);
+    assert_ne!(mob.walk.way, way);
+}
+
+/// `calmDown`: asked fifty times before it looks again.
+#[test]
+fn after_the_food_is_gone_the_cow_waits_before_it_follows_again() {
+    let (world, mut mob) = meadow();
+    let players = [holding(5.0, WHEAT)];
+    let sight = seen(&world, &players);
+    let at = COW
+        .goals
+        .iter()
+        .position(|goal| goal.1 == Goal::Tempt(1.25))
+        .unwrap();
+    assert!(mob.may_start(Goal::Tempt(1.25), &sight));
+    mob.walk.way = vec![[1, 0, 0]];
+    mob.stop(at);
+    assert!(mob.walk.done() && mob.ai.tempter.is_none());
+    let asked = (1..100)
+        .find(|_| mob.may_start(Goal::Tempt(1.25), &sight))
+        .unwrap();
+    assert_eq!(asked, 51);
+}

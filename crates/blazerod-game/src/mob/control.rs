@@ -18,6 +18,8 @@ const JUMP_DELAY: u8 = 10;
 pub(crate) struct Control {
     /// Where to look, and for how many ticks still.
     wanted: [f64; 3],
+    /// How fast the head turns sideways to get there, when it is not at its own pace.
+    speed: Option<f32>,
     cooldown: u8,
     /// A command has just turned the head: it is left as it is for this tick.
     held: bool,
@@ -34,7 +36,14 @@ pub(crate) struct Control {
 impl Control {
     pub(crate) fn look_at(&mut self, at: [f64; 3]) {
         self.wanted = at;
+        self.speed = None;
         self.cooldown = 2;
+    }
+
+    /// [`Self::look_at`], turning the head by `speed` degrees a tick at most.
+    pub(crate) fn look_at_by(&mut self, at: [f64; 3], speed: f32) {
+        self.look_at(at);
+        self.speed = Some(speed);
     }
 
     /// `disableLookControlThisTick`.
@@ -90,7 +99,8 @@ impl Mob {
             let far = |v: f64| v.abs() > f64::from(1.0e-5_f32);
             if far(dx) || far(dz) {
                 let yaw = degrees(mth::atan2(dz, dx)) - 90.0;
-                self.head_yaw = towards(self.head_yaw, yaw, HEAD_SPEED);
+                self.head_yaw =
+                    towards(self.head_yaw, yaw, self.control.speed.unwrap_or(HEAD_SPEED));
             }
             let level = (dx * dx + dz * dz).sqrt();
             if far(dy) || far(level) {

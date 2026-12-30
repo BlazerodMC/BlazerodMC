@@ -4,6 +4,7 @@
 //! Not handled, as for items: the push of flowing water, damage, and the blocks that act on what
 //! is inside them. A new orb inside a block is not moved to a free place (`unstuckIfPossible`).
 
+use blazerod_data::Item;
 use std::ops::{Deref, DerefMut};
 
 use blazerod_data::Fluid;
@@ -38,6 +39,9 @@ pub struct Follower {
     pub position: [f64; 3],
     pub eye_height: f64,
     pub alive: bool,
+    /// What is in the main hand and in the other one.
+    pub hands: [Item; 2],
+    pub crouching: bool,
 }
 
 #[cfg(test)]
