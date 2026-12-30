@@ -23,16 +23,12 @@ BlazerodMC is a blazing fast Minecraft: Java Edition 26.4.1 server, written from
 
 ## Status
 
-| Area | Works today | Not yet |
-|---|---|---|
-| **Connection** | Online and offline login, encryption, signed chat, resource pack, RCON, query | |
-| **World** | Flat worlds, noise terrain with biomes, caves, ores, geodes, plants, trees, coral reefs, snow and ice, lakes, mineshafts, shipwrecks, ocean ruins, igloos, ruined portals, dungeons, light, saving, reading of vanilla 26.4.1 worlds and their world border, rain and thunder, maps which fill as one walks, maps to buried treasure | Most structures (swamp huts, desert pyramids and buried treasures are built, their chests open with their loot; the chests of wrecks and ocean ruins too, with their maps to buried treasure; ruined portals have their loot); Nether and End |
-| **Blocks** | Placing and breaking with drops, crops, saplings which grow into trees, bamboo, kelp and vines, chorus, amethyst, leaves, ice and snow which form and melt, fire, water and lava, sand, gravel, anvils and concrete powder which fall, sponges, cauldrons, beds, levers, buttons, redstone wire, torches, repeaters, comparators, observers, lamps and pistons which push items and creatures, doors, trapdoors and fence gates which open by hand or by power, pressure plates, signs which are written on, dyed, lit and waxed, campfires which cook, hoppers, droppers, dispensers which shoot, dress, drop and use buckets, bottles, bone meal and flint and steel, target blocks, TNT which is lit (no explosion yet) | Dispensers which shear, place or summon |
-| **Inventory** | Crafting, stonecutter, smithing, loom, cartography table, grindstone, anvil, enchanting table, chests, ender chests, barrels, furnaces, brewing stands, creative menu | Other workstations; on maps: banners, the maps of villagers and of other structures |
-| **Player** | Hunger, falls, drowning, fire, lava, cactus and powder snow, armor, death and respawn, experience, sleeping, effects of food, drinks and potions, hits between players with critical hits, sweeping, spears, maces and shields, bows and crossbows whose arrows hurt, tipped and spectral ones too, snowballs, eggs, ender pearls, splash and lingering potions, bottles o' enchanting, tridents thrown and drawn back by Loyalty | Riptide and Channeling of tridents |
-| **Creatures** | Cows and pigs, which appear on lit grass far from the players or are made with `/summon`, and zombies, which appear in the dark or are made with `/summon`: they fall, sink, are hurt by falls, fire, lava, water, walls and the void, are hit and die with their drops and experience, stroll, look at players and around them, are saved, and have timed effects (tipped and spectral arrows, splash and lingering potions, `/effect`). Cows and pigs float in water, run when hit or burnt (to water if on fire), follow a player who holds their food (pigs a carrot on a stick too), fall in love or grow faster when fed it, have young which follow the grown ones. Zombies burn in the sun, groan, and some are babies or leaders; they go for the nearest player they see or whoever hit them, call the others and strike. Items and experience orbs on the ground | Other animals and monsters, villagers |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/status-dark.svg">
+  <img src="docs/images/status-light.svg" alt="Bars which show how much of the behaviour of the vanilla server is done, for each type and in all" width="100%">
+</picture>
 
-The exact state, behaviour by behaviour, is in [`docs/PARITY.md`](docs/PARITY.md).
+Each of vanilla's behaviours counts once, whatever its size, and only when it is done and tested. What works today and what does not yet is in [`docs/STATUS.md`](docs/STATUS.md), and every behaviour, one by one, in [`docs/PARITY.md`](docs/PARITY.md).
 
 ## Getting started
 
@@ -115,6 +111,7 @@ cargo test --workspace
 |---|---|
 | [`GOALS.md`](docs/GOALS.md) | What the project must become, and in which order |
 | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How it is built, the decisions, the known differences from vanilla |
+| [`STATUS.md`](docs/STATUS.md) | What works today and what does not yet, by area |
 | [`PARITY.md`](docs/PARITY.md) | Every vanilla behaviour, and which ones are done |
 | [`PERF.md`](docs/PERF.md) | Measurements, before and after |
 | [`VERSION.md`](docs/VERSION.md) | The exact version of the game which is followed |
