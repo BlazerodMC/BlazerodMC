@@ -230,3 +230,49 @@ fn the_bytes_of_a_name_and_of_what_to_stop() {
         assert_eq!(bytes, wanted);
     }
 }
+
+#[test]
+fn several_hearers_are_counted_hear_one_variant_and_operators_are_told() {
+    let (mut game, id, other) = two();
+    game.set_command_rules(crate::game::commands::CommandRules {
+        operators: [(1, 2), (2, 2)].into_iter().collect(),
+        ..Default::default()
+    });
+    game.take_out(id);
+    game.take_out(other);
+    place(&mut game, id, [0.0, 64.0, 0.0]);
+    place(&mut game, other, [40.0, 64.0, 0.0]);
+    let told = run(&mut game, "playsound a master @a 0.0 64 0.0 1 1 0.5");
+    let args = ["minecraft:a", "2"];
+    assert_eq!(told, said("commands.playsound.success.multiple", &args));
+    let near = heard(&mut game, id);
+    let far = heard(&mut game, other);
+    assert_eq!((near[0].volume, far[0].volume), (1.0, 0.5));
+    assert_eq!(near[0].seed, far[0].seed);
+    // An operator who runs it, and the other one, who is told.
+    let line = Input::ChatCommand("stopsound p1".to_owned());
+    game.input(id, line).unwrap();
+    game.tick();
+    let chats = |game: &mut Game, id: i32| {
+        let outs = game.take_out(id);
+        let packets = outs.iter().filter_map(|out| match out {
+            Out::Packet(bytes) => Packet::decode(bytes).ok(),
+            _ => None,
+        });
+        packets
+            .filter(|packet| matches!(packet, Packet::SystemChat(_)))
+            .count()
+    };
+    assert_eq!(chats(&mut game, other), 1);
+}
+
+#[test]
+fn without_a_position_the_console_plays_at_the_spawn() {
+    let (mut game, id, _) = two();
+    let spawn = game.rules.spawn.pos.map(f64::from);
+    place(&mut game, id, spawn);
+    run(&mut game, "playsound a master p1");
+    let sound = &heard(&mut game, id)[0];
+    let eighths = spawn.map(|c| (c * 8.0) as i32);
+    assert_eq!([sound.x, sound.y, sound.z], eighths);
+}
