@@ -171,6 +171,26 @@ fn a_block_takes_its_shape_from_those_around_and_keeps_what_was_given() {
 }
 
 #[test]
+fn a_write_tells_the_neighbours_unless_it_is_strict() {
+    for (mode, lit) in [("", "lit=true"), (" strict", "lit=false")] {
+        let mut game = flat();
+        run(&mut game, "setblock 2 -60 3 redstone_lamp");
+        run(&mut game, &format!("setblock 3 -60 3 redstone_block{mode}"));
+        let lamp = shown(state(&game, [2, Y, 3]));
+        assert!(lamp.contains(lit), "{mode}: {lamp}");
+    }
+}
+
+#[test]
+fn a_block_placed_beside_one_which_stays_as_it_is_reaches_for_it() {
+    let mut game = flat();
+    run(&mut game, "setblock 2 -60 3 stone");
+    run(&mut game, "setblock 3 -60 3 oak_fence");
+    let fence = shown(state(&game, [3, Y, 3]));
+    assert!(fence.contains("west=true"), "{fence}");
+}
+
+#[test]
 fn a_block_without_support_goes_with_its_drops_unless_the_write_is_strict() {
     for (mode, stays) in [("", false), (" strict", true)] {
         let mut game = flat();
@@ -216,7 +236,7 @@ fn replace_loses_what_a_container_held_and_destroy_lets_it_out() {
         state(&game, [2, Y, 3])
     );
     assert_eq!(lines, placed([2, Y, 3]));
-    game.tick();
+    // At once, not with what goes at the end of the tick.
     assert_eq!(
         lying(&game),
         [("minecraft:chest", 1), ("minecraft:diamond", 2)]
