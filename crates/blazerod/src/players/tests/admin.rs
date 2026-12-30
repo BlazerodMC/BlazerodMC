@@ -719,3 +719,37 @@ fn the_weather_of_a_world_is_kept_and_its_rule_read() {
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_new_world_spawn_is_where_the_next_player_begins_and_is_saved() {
+    let dir = test_dir("players-world-spawn");
+    let (world, mut players, requests) = reopen(&dir, SETTINGS);
+    said(
+        &mut players,
+        "setworldspawn 500 -60 -500 90 0",
+        &english_message(
+            "commands.setworldspawn.success",
+            &["500", "-60", "-500", "90.0", "0.0", "minecraft:overworld"],
+        ),
+    );
+    let (_first, _queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    // Around the new spawn, within the radius of the search.
+    let mut saved = players.game.save_players();
+    let (.., player) = saved.next().unwrap();
+    let [x, _, z] = player.position;
+    assert!(
+        (x - 500.0).abs() <= 11.0 && (z + 500.0).abs() <= 11.0,
+        "{x} {z}"
+    );
+    drop(saved);
+
+    players.close();
+    drop(world);
+    let (world, players, _requests) = reopen(&dir, SETTINGS);
+    assert_eq!(world.level.spawn.pos, [500, -60, -500]);
+    assert_eq!(world.level.spawn.yaw, 90.0);
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}

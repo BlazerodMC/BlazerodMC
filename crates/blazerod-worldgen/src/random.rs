@@ -440,7 +440,7 @@ impl BitSource for WorldgenRandom {
 }
 
 /// The seed of a position (`Mth.getSeed`).
-fn position_seed(x: i32, y: i32, z: i32) -> i64 {
+pub(crate) fn position_seed(x: i32, y: i32, z: i32) -> i64 {
     let seed = i64::from(x.wrapping_mul(3_129_871))
         ^ i64::from(z).wrapping_mul(116_129_781)
         ^ i64::from(y);

@@ -15,7 +15,7 @@ const SERVER_URL: &str =
 const SERVER_SHA1: &str = "20079a472e74225dc17f924ae69eb7710b372f58";
 pub const REPORTS: [&str; 3] = ["blocks.json", "packets.json", "registries.json"];
 const DATAPACK: &str = "datapack_entries.json";
-pub const EXTRACTED: [&str; 10] = [
+pub const EXTRACTED: [&str; 11] = [
     "block_properties.json",
     DATAPACK,
     "effects.json",
@@ -24,6 +24,7 @@ pub const EXTRACTED: [&str; 10] = [
     "items.json",
     "potions.json",
     "remainders.json",
+    "structure_templates.json",
     "synced.json",
     "zones.json",
 ];

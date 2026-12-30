@@ -10,14 +10,14 @@ use super::{
     predicate::{in_block_tag, tag},
     survival::{FULL, STEPS, Survival, can_attach_to, property, sturdy},
 };
-use crate::{density::LoadError, feature::Level, region::Region};
+use crate::{density::LoadError, feature::Level, region::Region, structure::template::Connect};
 
 const DOWN: usize = 0;
 const UP: usize = 1;
 
 /// Some positions of a box, which is what was built (`DiscreteVoxelShape`).
 #[derive(Debug)]
-pub(super) struct Voxels {
+pub(crate) struct Voxels {
     min: [i32; 3],
     size: [usize; 3],
     full: Vec<bool>,
@@ -25,7 +25,7 @@ pub(super) struct Voxels {
 
 impl Voxels {
     /// The smallest box around `positions`, none of them full; none if there is none.
-    pub(super) fn around(positions: impl Iterator<Item = [i32; 3]> + Clone) -> Option<Self> {
+    pub(crate) fn around(positions: impl Iterator<Item = [i32; 3]> + Clone) -> Option<Self> {
         let mut min = positions.clone().next()?;
         let mut max = min;
         for pos in positions {
@@ -54,7 +54,7 @@ impl Voxels {
         self.index(pos).is_some_and(|i| !self.full[i])
     }
 
-    pub(super) fn fill(&mut self, pos: [i32; 3]) {
+    pub(crate) fn fill(&mut self, pos: [i32; 3]) {
         if let Some(i) = self.index(pos) {
             self.full[i] = true;
         }
@@ -92,7 +92,7 @@ impl Voxels {
 }
 
 #[derive(Debug)]
-pub(super) struct Shapes {
+pub(crate) struct Shapes {
     snow: &'static [u16],
     /// `maintains_farmland`.
     farmland_keepers: &'static [u16],
@@ -106,7 +106,7 @@ pub(super) struct Shapes {
 }
 
 impl Shapes {
-    pub(super) fn load() -> Result<Self, LoadError> {
+    pub(crate) fn load() -> Result<Self, LoadError> {
         let block = |name| tag("minecraft:block", name);
         Ok(Self {
             snow: block("minecraft:snow")?,
@@ -132,20 +132,34 @@ impl Shapes {
     }
 
     /// Updates both sides of every face of what is full (`updateShapeAtEdge`).
-    pub(super) fn at_edge(&self, region: &mut Region<'_>, voxels: &Voxels) {
+    pub(crate) fn at_edge(&self, region: &mut Region<'_>, voxels: &Voxels, connect: &Connect) {
         voxels.faces(|pos, towards| {
             let next = offset_by(pos, STEPS[towards].1);
             let (state, neighbour) = (region.block(pos), region.block(next));
-            let new = self.update(region, pos, state, towards, neighbour);
+            let new = self.updated(region, pos, state, towards, neighbour, connect);
             if new != state {
                 region.set_block(pos, new, 2);
             }
             // The opposite of a direction is the other of its pair.
-            let new_neighbour = self.update(region, next, neighbour, towards ^ 1, new);
+            let new_neighbour = self.updated(region, next, neighbour, towards ^ 1, new, connect);
             if new_neighbour != neighbour {
                 region.set_block(next, new_neighbour, 2);
             }
         });
+    }
+
+    /// What `update` says, then the connections `connect` knows.
+    pub(crate) fn updated(
+        &self,
+        region: &mut Region<'_>,
+        pos: [i32; 3],
+        state: BlockState,
+        towards: usize,
+        neighbour: BlockState,
+        connect: &Connect,
+    ) -> BlockState {
+        let state = self.update(region, pos, state, towards, neighbour);
+        connect(region, pos, state, towards, neighbour)
     }
 
     /// The state `state` at `pos` takes, its neighbour towards `towards` being
@@ -232,6 +246,21 @@ impl Shapes {
                 state.with_property("snowy", snowy).unwrap_or(state)
             }
             "VineBlock" if towards != DOWN => vine(region, state, pos),
+            // A lichen or a vein loses the face whose support is gone, and goes with
+            // its last one.
+            "MultifaceBlock" => {
+                if property(state, "waterlogged") == "true" {
+                    tick_water(region);
+                }
+                let has =
+                    |s: BlockState| STEPS.iter().any(|&(side, _)| property(s, side) == "true");
+                let side = STEPS[towards].0;
+                let mut state = state;
+                if property(state, side) == "true" && !can_attach_to(neighbour, towards ^ 1) {
+                    state = state.with_property(side, "false").unwrap_or(state);
+                }
+                if has(state) { state } else { air }
+            }
             "MossyCarpetBlock" => {
                 if !survives(region) {
                     return air;
