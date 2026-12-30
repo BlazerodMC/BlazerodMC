@@ -319,6 +319,10 @@ mod tests {
         let [x, _, z] = treasure.1;
         let found = generator.closest_structure([x, 64, z], &[treasure.0]);
         assert_eq!(found, Some((treasure.1, treasure.0)));
+        // Of the mineshafts of one square the first in vanilla's order, `x` then `z`:
+        // there is another closer than this one.
+        let found = generator.closest_structure([0, 64, -1600], &[shaft]);
+        assert_eq!(found, Some(([-144, 0, -1616], shaft)));
         // A hut far away on a square of 32 chunks is found before a treasure close by
         // on a square of one.
         let tag = [treasure.0, "minecraft:swamp_hut"];
