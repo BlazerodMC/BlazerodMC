@@ -9,12 +9,12 @@ use crate::game::tests::{advance, game, join};
 use crate::inventory::{Slot, Stack};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-fn run(game: &mut Game, line: &str) -> Vec<String> {
+pub(super) fn run(game: &mut Game, line: &str) -> Vec<String> {
     game.run_console(line, true).lines
 }
 
 /// A game with a player whose chunks are loaded and read.
-fn ready() -> (Game, i32) {
+pub(super) fn ready() -> (Game, i32) {
     let mut game = game();
     let player = join(&mut game, 1);
     advance(&mut game);
@@ -29,7 +29,7 @@ fn ready() -> (Game, i32) {
     (game, player)
 }
 
-fn received(game: &mut Game, player: i32) -> Vec<String> {
+pub(super) fn received(game: &mut Game, player: i32) -> Vec<String> {
     let out = game.take_out(player);
     let bodies = out.iter().filter_map(|out| match out {
         Out::Packet(body) => Some(format!("{:?}", Packet::decode(body).unwrap())),
@@ -38,7 +38,7 @@ fn received(game: &mut Game, player: i32) -> Vec<String> {
     bodies.collect()
 }
 
-fn only(game: &Game) -> &Mob {
+pub(super) fn only(game: &Game) -> &Mob {
     let mut mobs = game.mobs().iter();
     let mob = mobs.next().unwrap();
     assert!(mobs.next().is_none());
@@ -232,7 +232,7 @@ fn a_cow_hit_by_a_player_is_hurt_thrown_and_dies_with_its_loot() {
 }
 
 /// A game whose player, loaded and facing south, has a cow of the data `data` in front of them.
-fn facing(data: &str) -> (Game, i32, i32) {
+pub(super) fn facing(data: &str) -> (Game, i32, i32) {
     let (mut game, player) = ready();
     game.input(player, crate::game::Input::Loaded).unwrap();
     for _ in 0..20 {

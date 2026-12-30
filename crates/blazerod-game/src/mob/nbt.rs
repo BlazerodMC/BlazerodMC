@@ -23,7 +23,7 @@ pub(super) fn fresh(species: &Species) -> Compound {
     let mut data = Compound::new();
     data.insert("id", Tag::String(species.kind.name().into()));
     let attributes = [
-        attribute("minecraft:follow_range", 16.0),
+        attribute("minecraft:follow_range", species.follow_range),
         attribute("minecraft:movement_speed", species.speed),
     ];
     data.insert(
@@ -41,12 +41,7 @@ pub(super) fn fresh(species: &Species) -> Compound {
         data.insert(key, Tag::Short(0));
     }
     data.insert("AbsorptionAmount", Tag::Float(0.0));
-    for key in [
-        "PortalCooldown",
-        "current_impulse_context_reset_grace_time",
-        "InLove",
-        "ForcedAge",
-    ] {
+    for key in ["PortalCooldown", "current_impulse_context_reset_grace_time"] {
         data.insert(key, Tag::Int(0));
     }
     data.insert("Fire", Tag::Short(0));
@@ -94,13 +89,22 @@ impl Mob {
         let short = |ticks: u32| Tag::Short(i16::try_from(ticks).unwrap_or(i16::MAX));
         put("HurtTime", short(self.hurt_time));
         put("DeathTime", short(self.death_time));
-        put("Age", Tag::Int(self.age));
-        put("AgeLocked", Tag::Byte(self.age_locked.into()));
+        if self.species.category.ages() {
+            put("Age", Tag::Int(self.age));
+            put("AgeLocked", Tag::Byte(self.age_locked.into()));
+            put("ForcedAge", Tag::Int(self.forced_age));
+            put("InLove", Tag::Int(self.love));
+            if let Some(cause) = self.love_cause {
+                put("LoveCause", words(cause));
+            }
+        }
         put("LeftHanded", Tag::Byte(self.left_handed.into()));
-        let looks = [
-            ("variant", self.species.variants.0, self.variant),
-            ("sound_variant", self.species.sounds.0, self.sound),
-        ];
+        let looks = self.species.variants.iter().flat_map(|variants| {
+            [
+                ("variant", variants.looks.0, self.variant),
+                ("sound_variant", variants.voices.0, self.sound),
+            ]
+        });
         for (key, registry, rank) in looks {
             let unknown = data
                 .get(key)
@@ -165,16 +169,22 @@ impl Mob {
             .filter(|n| n.is_finite())
             .unwrap_or(0.0);
         mob.on_ground = flag("OnGround");
-        mob.age_locked = flag("AgeLocked");
         mob.left_handed = flag("LeftHanded");
         mob.no_ai = flag("NoAI");
         mob.no_gravity = flag("NoGravity");
-        mob.set_age(data.get("Age").and_then(Tag::as_int).unwrap_or(0));
+        if species.category.ages() {
+            mob.age_locked = flag("AgeLocked");
+            (mob.forced_age, mob.love) = (short("ForcedAge", 0), short("InLove", 0));
+            mob.love_cause = uuid(data.get("LoveCause"));
+            mob.set_age(data.get("Age").and_then(Tag::as_int).unwrap_or(0));
+        }
         mob.refit();
         // An entry unknown to the registry leaves the default, and is written back as it is.
         let rank = |key, registry| data.get(key).and_then(|tag| known(registry, tag));
-        mob.variant = rank("variant", species.variants.0).unwrap_or(mob.variant);
-        mob.sound = rank("sound_variant", species.sounds.0).unwrap_or(mob.sound);
+        if let Some(variants) = &species.variants {
+            mob.variant = rank("variant", variants.looks.0).unwrap_or(mob.variant);
+            mob.sound = rank("sound_variant", variants.voices.0).unwrap_or(mob.sound);
+        }
         Some(mob)
     }
 
@@ -203,7 +213,7 @@ impl Mob {
         bonus.insert("id", Tag::String(SPAWN_BONUS.into()));
         bonus.insert("amount", Tag::Double(amount));
         bonus.insert("operation", Tag::String("add_multiplied_base".into()));
-        let mut follow = attribute("minecraft:follow_range", 16.0);
+        let mut follow = attribute("minecraft:follow_range", self.species.follow_range);
         follow.insert("modifiers", Tag::List(vec![Tag::Compound(bonus)]));
         let speed = attribute("minecraft:movement_speed", self.species.speed);
         let list = vec![Tag::Compound(follow), Tag::Compound(speed)];

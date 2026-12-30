@@ -306,6 +306,13 @@ impl Playing {
         distance >= min - margin - REACH_LEEWAY && distance <= max + margin + REACH_LEEWAY
     }
 
+    /// `isWithinEntityInteractionRange`, `beyond` blocks farther than the reach.
+    pub(super) fn reaches_to_use(&self, bounds: &Bounds, beyond: f64) -> bool {
+        let [_, range, _] = self.range_of(None);
+        let most = f64::from(range) + beyond;
+        distance_squared(self.eyes(), bounds) < most * most
+    }
+
     /// Whether the charge allows an attack with `weapon` (`cannotAttackWithItem`).
     fn charged_for(&self, weapon: Option<&Stack>) -> bool {
         let needed = weapon.map_or(0.0, minimum_charge);
