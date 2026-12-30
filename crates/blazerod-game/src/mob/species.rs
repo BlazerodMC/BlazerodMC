@@ -76,7 +76,7 @@ pub struct Variants {
 }
 
 /// What all the creatures of one entity type share.
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub struct Species {
     pub kind: EntityType,
     /// `getDescriptionId`.

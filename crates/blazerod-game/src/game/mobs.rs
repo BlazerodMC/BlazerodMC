@@ -52,8 +52,11 @@ const SLOTS: [(&str, EquipmentSlot); 8] = [
     ("saddle", EquipmentSlot::Saddle),
 ];
 
-/// Every field a creature may show, with the value one just defined has.
-fn fields(mob: &Mob) -> Vec<(u8, EntityValue<'static>, EntityValue<'static>)> {
+/// One field of a creature: its index, its value, and the one it has when just defined.
+type Field = (u8, EntityValue<'static>, EntityValue<'static>);
+
+/// Every field a creature may show. Kept off the heap: each one which changes is asked twice.
+fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     use EntityValue::{Boolean, Byte, Float, Int};
     let flags = i8::from(mob.no_ai) * NO_AI as i8 + i8::from(mob.left_handed) * LEFT_HANDED as i8;
     let pose = if mob.dead() {
@@ -61,36 +64,38 @@ fn fields(mob: &Mob) -> Vec<(u8, EntityValue<'static>, EntityValue<'static>)> {
     } else {
         Pose::Standing
     };
-    let mut fields = vec![
-        (FLAGS, Byte(i8::from(mob.fire > 0)), Byte(0)),
-        (AIR, Int(mob.air), Int(MAX_AIR)),
-        (
-            POSE,
-            EntityValue::Pose(pose),
-            EntityValue::Pose(Pose::Standing),
-        ),
-        (HEALTH, Float(mob.health), Float(1.0)),
-        (MOB_FLAGS, Byte(flags), Byte(0)),
-    ];
-    if mob.species.category.ages() {
-        fields.push((BABY, Boolean(mob.baby()), Boolean(false)));
-        fields.push((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false)));
-    }
-    if let Some(variants) = &mob.species.variants {
+    let ages = mob.species.category.ages();
+    let variant = mob.species.variants.as_ref().map(|variants| {
         let rank = |registry: &blazerod_data::synced::SyncedRegistry, name| {
             i32::from(registry.registry.id(name).unwrap_or(0))
         };
         let [first, voice] = variants.defaults;
         let ((looks, look), (voices, sound)) = (variants.looks, variants.voices);
-        fields.push((VARIANT, look(mob.variant.into()), look(rank(looks, first))));
-        fields.push((SOUND, sound(mob.sound.into()), sound(rank(voices, voice))));
-    }
-    fields
+        [
+            (VARIANT, look(mob.variant.into()), look(rank(looks, first))),
+            (SOUND, sound(mob.sound.into()), sound(rank(voices, voice))),
+        ]
+    });
+    let fields = [
+        Some((FLAGS, Byte(i8::from(mob.fire > 0)), Byte(0))),
+        Some((AIR, Int(mob.air), Int(MAX_AIR))),
+        Some((
+            POSE,
+            EntityValue::Pose(pose),
+            EntityValue::Pose(Pose::Standing),
+        )),
+        Some((HEALTH, Float(mob.health), Float(1.0))),
+        Some((MOB_FLAGS, Byte(flags), Byte(0))),
+        ages.then_some((BABY, Boolean(mob.baby()), Boolean(false))),
+        ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
+    ];
+    let variant = variant.into_iter().flatten();
+    fields.into_iter().flatten().chain(variant)
 }
 
 /// What a newcomer is told of `mob`: what differs from what is defined.
 pub(super) fn data(mob: &Mob) -> Vec<(u8, EntityValue<'static>)> {
-    let fields = fields(mob).into_iter();
+    let fields = fields(mob);
     let changed = fields.filter(|(_, value, defined)| value != defined);
     changed.map(|(index, value, _)| (index, value)).collect()
 }
@@ -101,7 +106,7 @@ pub(super) fn changes(
     mob: &Mob,
     before: &[(u8, EntityValue<'static>)],
 ) -> Vec<(u8, EntityValue<'static>)> {
-    let now = fields(mob).into_iter();
+    let now = fields(mob);
     let now = now.filter(|(index, value, defined)| {
         let known = before.iter().find(|(known, _)| known == index);
         known.map_or(defined, |(_, known)| known) != value

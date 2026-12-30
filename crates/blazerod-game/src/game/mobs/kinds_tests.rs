@@ -140,6 +140,31 @@ fn a_monster_does_not_grow_up() {
     assert_eq!(only(&game).age, -10);
 }
 
+/// An animal is told how old it is; a monster's age, whatever it says, is not.
+#[test]
+fn only_an_animal_is_told_its_age() {
+    let told = |species: &'static Species| {
+        let (mut game, _, id) = facing(species, 0.0, 2.0);
+        let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+        mob.set_age(-24000);
+        mob.age_locked = true;
+        let fields = data(mob).into_iter();
+        let ages = fields.filter(|field| field.0 == 16 || field.0 == 17);
+        ages.map(|field| field.0).collect::<Vec<_>>()
+    };
+    assert_eq!(told(&crate::mob::COW), [16, 17]);
+    assert_eq!(told(&MONSTER), [0u8; 0]);
+}
+
+/// Before any bonus was drawn for it, too.
+#[test]
+fn a_creature_is_saved_with_the_follow_range_of_its_kind() {
+    let saved = Mob::new(&MONSTER, 1, 2, [0.0; 3]).save();
+    let attributes = format!("{:?}", saved.get("attributes"));
+    let follow = format!("{:?}", blazerod_nbt::Tag::Double(35.0));
+    assert!(attributes.contains(&follow), "{attributes}");
+}
+
 /// From 10 blocks up: a big fall, then the block landed on, then the voice.
 #[test]
 fn a_monster_falls_with_its_own_sound() {

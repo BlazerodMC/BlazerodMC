@@ -189,7 +189,7 @@ fn way(i: u64) -> String {
         .is_some_and(|state| state.fluid().name().ends_with("water"));
     let first = start(&world, -64, size, at, on_ground, afloat);
     let mut collider = Collider::default();
-    let (way, _) = find(&world, &mut collider, -64, size, first, target);
+    let (way, _) = find(&world, &mut collider, -64, size, first, target, 16.0);
     let cells: Vec<String> = way.iter().map(|[x, y, z]| format!("{x},{y},{z}")).collect();
     cells.join(" ")
 }

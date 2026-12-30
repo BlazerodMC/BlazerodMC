@@ -149,7 +149,8 @@ impl Mob {
         let size = [(width / 2.0).into(), height.into()];
         let afloat = seen.fluids.0 > 0.0;
         let start = path::start(world, min_y, size, self.position, self.on_ground, afloat);
-        let (way, _) = path::find(world, collider, min_y, size, start, target);
+        let range = self.species.follow_range;
+        let (way, _) = path::find(world, collider, min_y, size, start, target, range);
         let from = self.surface(world, seen.fluids.0);
         let walk = &mut self.walk;
         if walk.way != way {
