@@ -81,6 +81,11 @@ fn resolve(text: &mut Text) {
                 }
             }
         }
+        Content::Atlas(atlas) => {
+            if let Some(fallback) = &mut atlas.fallback {
+                resolve(fallback);
+            }
+        }
         _ => {}
     }
     if let Some(HoverEvent::ShowText(hover)) = &mut text.style_mut().hover {
@@ -118,10 +123,8 @@ impl Game {
             let error = Text::translatable("argument.entity.notfound.player");
             return self.fail(source, error, output);
         }
-        let text = resolved(text);
-        for id in players {
-            self.tell(id, &text);
-        }
+        // Nothing in it depends on who reads: it is written once.
+        self.tell_all(&players, &resolved(text));
     }
 
     /// `title <targets> <part>`.

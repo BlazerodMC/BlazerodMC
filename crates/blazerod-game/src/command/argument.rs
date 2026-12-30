@@ -4,6 +4,7 @@ use blazerod_data::synced::{ENCHANTMENT, TAGS, TIMELINE, WORLD_CLOCK, WORLDGEN_B
 use blazerod_data::{
     CommandArgumentType, EntityType, MobEffect, Registry, STRUCTURE_TAGS, WORLDGEN,
 };
+use blazerod_nbt::write_network;
 use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_protocol::Identifier;
 use blazerod_protocol::commands::{Argument, Bounds, EntityFlags};
@@ -651,17 +652,20 @@ fn component(reader: &mut Reader) -> Result<Text, SyntaxError> {
             None => found,
         }
     })?;
-    match Text::from_nbt(&tag) {
-        (Some(text), None) => {
-            reader.cursor = end;
-            Ok(text)
-        }
-        // What is read but is no component is shown from where it starts.
-        (_, error) => {
-            let error = error.map_or_else(String::new, |error| format!("{error:?}"));
-            Err(SyntaxError::new("argument.component.invalid", start).arg(error))
-        }
+    // What is read but is no component is shown from where it starts.
+    let refused = |why: String| SyntaxError::new("argument.component.invalid", start).arg(why);
+    let text = match Text::from_nbt(&tag) {
+        (Some(text), None) => text,
+        (_, error) => return Err(refused(error.map_or_else(String::new, |e| e.to_string()))),
+    };
+    // A string of NBT holds 65535 bytes: a longer text could be sent to nobody.
+    if write_network(Some(&text.to_nbt()), &mut Vec::new()).is_err() {
+        return Err(refused(
+            "a string of it is longer than 65535 bytes".to_owned(),
+        ));
     }
+    reader.cursor = end;
+    Ok(text)
 }
 
 /// `Vec3Argument.parse`: the middle of the block for a whole `x` or `z`, not for `y`.

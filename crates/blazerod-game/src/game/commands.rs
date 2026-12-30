@@ -562,12 +562,21 @@ impl Game {
 
     /// `ServerPlayer.sendSystemMessage`.
     fn tell(&mut self, id: i32, message: &Text) {
-        // `ServerPlayer.acceptsSystemMessages`.
-        if let Some(playing) = self.players.get_mut(&id)
-            && playing.client.chat_visibility != ChatVisibility::Hidden
-            && let Ok(packet) = system_chat(message).or_else(|_| not_delivered(message))
-        {
-            playing.out.push(packet);
+        self.tell_all(&[id], message);
+    }
+
+    /// The same message to several players, written once.
+    fn tell_all(&mut self, ids: &[i32], message: &Text) {
+        let Ok(packet) = system_chat(message).or_else(|_| not_delivered(message)) else {
+            return;
+        };
+        for id in ids {
+            // `ServerPlayer.acceptsSystemMessages`.
+            if let Some(playing) = self.players.get_mut(id)
+                && playing.client.chat_visibility != ChatVisibility::Hidden
+            {
+                playing.out.push(packet.clone());
+            }
         }
     }
 

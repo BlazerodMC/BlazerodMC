@@ -1,3 +1,4 @@
+use blazerod_protocol::common::serverbound::ChatVisibility;
 use blazerod_protocol::play::Clientbound as Packet;
 use blazerod_text::english_message;
 use blazerod_world::save::GameType;
@@ -121,11 +122,26 @@ fn a_score_is_empty_wherever_it_stands() {
 }
 
 #[test]
+fn a_refusal_is_said_in_words_and_nothing_is_silent() {
+    let (mut game, id, _) = two();
+    let told = run(&mut game, "title p1 title {selector:'@a'}").join(" ");
+    assert!(told.contains("'selector' is not supported yet"), "{told}");
+    let long = format!("title p1 title '{}'", "a".repeat(65_536));
+    let told = run(&mut game, &long).join(" ");
+    assert!(told.contains("longer than 65535 bytes"), "{told}");
+    assert_eq!(sent(&mut game, id), [""; 0]);
+    let fits = format!("title p1 title '{}'", "a".repeat(65_535));
+    run(&mut game, &fits);
+    assert_eq!(sent(&mut game, id).len(), 1);
+}
+
+#[test]
 fn no_score_is_left_for_the_client() {
     let score = "{score:{name:'p1',objective:'none'}}";
     for text in [
         format!("{{translate:'%s',with:[{score}]}}"),
         format!("['a',{score}]"),
+        format!("{{sprite:'minecraft:a',fallback:{score}}}"),
     ] {
         let units: Vec<u16> = text.encode_utf16().collect();
         let tag = blazerod_nbt::snbt::parse_argument(&units, 0).unwrap().0;
@@ -192,4 +208,14 @@ fn a_component_nested_to_the_limit_is_read_and_one_deeper_refused() {
     let told = run(&mut game, &nested(40));
     assert!(!told.is_empty());
     assert_eq!(game.take_out(id).len(), 0);
+}
+
+#[test]
+fn a_message_to_all_leaves_out_who_hides_the_chat() {
+    let (mut game, id, other) = two();
+    let hides = game.players.get_mut(&other).unwrap();
+    hides.client.chat_visibility = ChatVisibility::Hidden;
+    run(&mut game, "tellraw @a 'all'");
+    assert_eq!(sent(&mut game, id), ["chat all"]);
+    assert_eq!(sent(&mut game, other), [""; 0]);
 }
