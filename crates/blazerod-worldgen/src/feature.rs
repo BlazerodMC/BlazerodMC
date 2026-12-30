@@ -12,6 +12,7 @@ mod bamboo;
 mod coral;
 mod decorate;
 mod disk;
+mod dungeon;
 mod freeze;
 mod geode;
 mod lake;
@@ -151,6 +152,8 @@ pub enum Kind {
     /// One of the features which place other ones.
     RootSystem(Box<roots::RootSystem>),
     VegetationPatch(Box<patch::VegetationPatch>),
+    /// With the blocks no feature replaces.
+    MonsterRoom(&'static [u16]),
     Geode(Box<geode::Geode>),
     Coral(coral::Coral),
     Multiface(Box<multiface::Multiface>),
@@ -183,6 +186,7 @@ impl Kind {
             Self::FallenTree(tree) => tree.place(region, random, origin),
             Self::RootSystem(roots) => roots.place(region, random, origin),
             Self::VegetationPatch(patch) => patch.place(region, random, origin),
+            Self::MonsterRoom(kept) => dungeon::place(region, random, origin, kept),
             Self::Geode(geode) => geode.place(region, random, origin),
             Self::Coral(coral) => coral.place(region, random, origin),
             Self::Multiface(growth) => growth.place(region, random, origin),
@@ -215,6 +219,7 @@ impl Kind {
             Self::FallenTree(tree) => tree.cost(),
             Self::RootSystem(roots) => roots.cost(),
             Self::VegetationPatch(patch) => patch.cost(),
+            Self::MonsterRoom(_) => dungeon::COST,
             Self::Geode(geode) => geode.cost(),
             Self::Coral(coral) => coral.cost(),
             Self::Multiface(_) => multiface::COST,
@@ -276,6 +281,10 @@ impl Kind {
                     json, loader, pool,
                 )?))
             }
+            "minecraft:monster_room" => Self::MonsterRoom(predicate::tag(
+                "minecraft:block",
+                "minecraft:features_cannot_replace",
+            )?),
             // Its noise is shaped by the seed of the world.
             "minecraft:geode" => match loader.seed {
                 Some(seed) => Self::Geode(Box::new(geode::Geode::from_json(json, loader, seed)?)),

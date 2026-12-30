@@ -301,7 +301,7 @@ impl<'a> Region<'a> {
     }
 
     /// The entity of the spawner just set.
-    pub(crate) fn set_spawner(&mut self, pos: [i32; 3], entity: &'static str) {
+    pub fn set_spawner(&mut self, pos: [i32; 3], entity: &'static str) {
         if let Some(index) = self.index(pos[0], pos[2]) {
             self.chunks[index].spawners.insert(pos, entity);
         }
