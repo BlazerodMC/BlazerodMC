@@ -209,14 +209,9 @@ fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
             "unsupported condition `minecraft:damage_source_properties`",
             3,
         ),
-        ("unsupported condition `minecraft:killed_by_player`", 19),
-        (
-            "unsupported condition `minecraft:random_chance_with_enchanted_bonus`",
-            1,
-        ),
         ("unsupported decoration `minecraft:ancient_city`", 1),
-        ("unsupported entity predicate", 6),
-        ("unsupported entry `minecraft:loot_table`", 10),
+        ("unsupported entity predicate", 4),
+        ("unsupported entry `minecraft:loot_table`", 12),
         ("unsupported function `minecraft:set_damage`", 12),
         ("unsupported function `minecraft:set_enchantments`", 1),
         ("unsupported function `minecraft:set_instrument`", 1),
@@ -225,6 +220,7 @@ fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
             "unsupported function `minecraft:set_ominous_bottle_amplifier`",
             2,
         ),
+        ("unsupported key `limit`", 3),
         ("unsupported location offset", 1),
     ];
     assert_eq!(reasons.into_iter().collect::<Vec<_>>(), expected);
@@ -400,6 +396,50 @@ fn the_table_of_cows_cooks_what_burns_and_gives_more_to_looting() {
     let beef = |on_fire| rolled(on_fire, 0, 7).last().unwrap().item;
     assert_eq!(beef(false), Item::BEEF);
     assert_eq!(beef(true), Item::COOKED_BEEF);
+}
+
+/// How many items a table of one stick behind `condition` gives in `context`.
+fn gated(condition: &str, context: &Context) -> usize {
+    let entry = format!(r#"{{"type":"item","name":"stick","condition":{condition}}}"#);
+    let json = format!(r#"{{"pools":[{{"rolls":1,"entries":[{entry}]}}]}}"#);
+    let tables = LootTables::load(&[("a:t", &json)], &[]);
+    let table = tables.get("a:t").unwrap();
+    table.roll(context, &mut LegacyRandom::new(1)).len()
+}
+
+#[test]
+fn what_only_a_player_or_the_young_drop_asks_for_them() {
+    let no_one = Context::default();
+    let by_player = Context {
+        killed_by_player: true,
+        ..no_one
+    };
+    let player = r#"{"type":"killed_by_player"}"#;
+    assert_eq!((gated(player, &no_one), gated(player, &by_player)), (0, 1));
+    let baby = r#"{"type":"entity_properties","entity":"this","predicate":{"minecraft:flags":{"is_baby":true}}}"#;
+    let young = Context {
+        baby: true,
+        ..no_one
+    };
+    assert_eq!((gated(baby, &no_one), gated(baby, &young)), (0, 1));
+}
+
+/// Without the enchantment the first chance, with it the linear one from its level.
+#[test]
+fn an_enchanted_bonus_follows_the_level() {
+    let condition = r#"{"type":"random_chance_with_enchanted_bonus","enchantment":"looting","unenchanted_chance":1.0,"enchanted_chance":{"type":"linear","base":0.0,"per_level_above_first":1.0}}"#;
+    let stacks = |level: i32| {
+        let enchantments = [("minecraft:looting", level)];
+        let context = Context {
+            tool: (level > 0).then_some(Tool {
+                item: Item::STICK,
+                enchantments: &enchantments,
+            }),
+            ..Context::default()
+        };
+        gated(condition, &context)
+    };
+    assert_eq!([stacks(0), stacks(1), stacks(2)], [1, 0, 1]);
 }
 
 /// Each thing of `exploration_map` and of `filtered` which is read, and what is refused.
