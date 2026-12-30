@@ -5,9 +5,10 @@ use blazerod_data::{MobEffect, ParticleType, SoundEvent};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{
-    EFFECT_AMBIENT as AMBIENT_BIT, EFFECT_BLEND, EFFECT_ICON, EFFECT_VISIBLE, EffectParticle,
-    EntityValue, RemoveMobEffect, UpdateMobEffect,
+    EFFECT_AMBIENT as AMBIENT_BIT, EFFECT_BLEND, EFFECT_ICON, EFFECT_VISIBLE, EntityValue,
+    RemoveMobEffect, UpdateMobEffect,
 };
+use blazerod_protocol::play::particle::Particle;
 use blazerod_world::save::GameType;
 
 use super::{Game, Playing};
@@ -21,15 +22,15 @@ const PLAYERS_SOURCE: i32 = 7;
 /// The alpha of the particle of an ambient effect (`MobEffect.AMBIENT_ALPHA`).
 const AMBIENT_ALPHA: u32 = 38;
 
-fn particle(effect: MobEffect, instance: &Instance) -> EffectParticle {
+fn particle(effect: MobEffect, instance: &Instance) -> Particle {
     let data = effect.data();
     let alpha = if instance.ambient { AMBIENT_ALPHA } else { 255 };
     match data.particle {
-        Some(kind) => EffectParticle { kind, color: None },
-        None => EffectParticle {
-            kind: ParticleType::ENTITY_EFFECT,
-            color: Some((alpha << 24 | data.color) as i32),
-        },
+        Some(kind) => Particle::of(kind, None),
+        None => Particle::of(
+            ParticleType::ENTITY_EFFECT,
+            Some((alpha << 24 | data.color) as i32),
+        ),
     }
 }
 

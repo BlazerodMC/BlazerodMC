@@ -66,7 +66,7 @@
 | GEN-0062 | `end_spike` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0063 | `fallen_tree` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `trees_match_vanilla` |
 | GEN-0064 | `fill_layer` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
-| GEN-0065 | `fossil` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0065 | `fossil` feature | reports/registries.json (worldgen/feature_type) | #196 | wip | | `fossils_match_vanilla` (of the processors only those vanilla's fossils use; no data pack templates) |
 | GEN-0066 | `freeze_top_layer` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `freezing_matches_vanilla` |
 | GEN-0067 | `geode` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `geodes_match_vanilla` |
 | GEN-0068 | `huge_brown_mushroom` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |

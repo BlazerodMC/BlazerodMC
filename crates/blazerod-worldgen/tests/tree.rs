@@ -1326,6 +1326,11 @@ fn icebergs_and_blue_ice_are_counted() {
 }
 
 #[test]
+fn fossils_match_vanilla() {
+    features::places_as_vanilla("fossil");
+}
+
+#[test]
 fn blobs_and_spikes_match_vanilla() {
     features::places_as_vanilla("blob");
 }

@@ -9,6 +9,7 @@ use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::LevelParticles;
 use blazerod_protocol::play::entity::Animate;
+use blazerod_protocol::play::particle::Particle;
 use blazerod_world::save::GameType;
 
 use crate::collision::Bounds;
@@ -144,7 +145,7 @@ impl Game {
         count: i32,
     ) {
         let packet = Clientbound::LevelParticles(LevelParticles {
-            particle: VarInt(kind.id().into()),
+            particle: Particle::simple(kind.id().into()),
             override_limiter: false,
             always_show: false,
             x: at[0],
