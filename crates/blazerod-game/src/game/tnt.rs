@@ -28,7 +28,13 @@ pub(super) fn data(tnt: &Tnt) -> Vec<(u8, EntityValue<'static>)> {
 impl Game {
     /// The entity of the TNT lit in the cell `pos`, with its sound.
     pub(super) fn prime_tnt(&mut self, pos: [i32; 3]) {
-        let tnt = self.new_tnt(pos);
+        self.prime_tnt_by(pos, None);
+    }
+
+    /// [`Self::prime_tnt`] by the player of the UUID `owner`.
+    pub(super) fn prime_tnt_by(&mut self, pos: [i32; 3], owner: Option<u128>) {
+        let mut tnt = self.new_tnt(pos);
+        tnt.owner = owner;
         let at = tnt.position;
         self.add_entity(tnt);
         if let Some(sound) = super::eating::sound_id("minecraft:entity.tnt.primed") {
@@ -37,8 +43,9 @@ impl Game {
     }
 
     /// `wasExploded`: the TNT which an explosion reaches goes off soon after, in silence.
-    pub(super) fn set_off_tnt(&mut self, pos: [i32; 3]) {
+    pub(super) fn set_off_tnt(&mut self, pos: [i32; 3], owner: Option<u128>) {
         let mut tnt = self.new_tnt(pos);
+        tnt.owner = owner;
         // `getRandomShortFuse`, drawn after the side.
         tnt.fuse = self.loot.level.next_int_bounded(FUSE / 4) + FUSE / 8;
         self.add_entity(tnt);
@@ -62,10 +69,19 @@ impl Game {
             return false;
         };
         let (mut center, power) = (tnt.position, tnt.power());
+        let (id, owner) = (tnt.id, tnt.owner);
         // `getY(0.0625)`.
         center[1] += crate::tnt::SIZE * 0.0625;
         if self.game_rules.values.tnt_explodes {
-            self.explode(center, power, Interaction::Tnt);
+            let mut players = self.players.iter();
+            let source = Source {
+                direct: self.entity_name(id).map(|name| (id, name)),
+                owner: players
+                    .find(|(_, one)| Some(one.uuid) == owner)
+                    .map(|(&id, _)| id),
+                creature: false,
+            };
+            self.explode_from(center, power, Interaction::Tnt, &source);
         }
         true
     }

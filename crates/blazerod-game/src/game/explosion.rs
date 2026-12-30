@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use blazerod_data::{Block, BlockState, ParticleType};
 use blazerod_nbt::Compound;
 use blazerod_protocol::{BlockPos, List, VarInt};
+use blazerod_text::Text;
 use blazerod_world::ChunkPos;
 
 use blazerod_protocol::play::clientbound::{BlockParticle, Explode, SoundHolder};
@@ -33,6 +34,17 @@ pub enum Interaction {
     Tnt,
 }
 
+/// Who an explosion comes from.
+#[derive(Default)]
+pub(super) struct Source {
+    /// The entity which blows up and its name: a TNT or a creature.
+    pub(super) direct: Option<(i32, Text)>,
+    /// The player who lit it.
+    pub(super) owner: Option<i32>,
+    /// `direct` is a creature.
+    pub(super) creature: bool,
+}
+
 /// The rays go from the middle to the points on the sides of a cube of this many a side.
 const RAYS: i32 = 16;
 /// How far a player is told of it, squared.
@@ -43,6 +55,17 @@ const JOINED: i32 = 16;
 impl Game {
     /// An explosion of `power` around `center`.
     pub fn explode(&mut self, center: [f64; 3], power: f32, interaction: Interaction) {
+        self.explode_from(center, power, interaction, &Source::default());
+    }
+
+    /// [`Self::explode`] of an entity, or one which a player is behind.
+    pub(super) fn explode_from(
+        &mut self,
+        center: [f64; 3],
+        power: f32,
+        interaction: Interaction,
+        source: &Source,
+    ) {
         let rules = &self.game_rules.values;
         // Whether the drops decay, `None` if the blocks are left alone.
         let decay = match interaction {
@@ -53,14 +76,16 @@ impl Game {
         };
         // The rays are cast, and draw, even when no block is to go.
         let mut cells = blown(&self.chunks, center, power, &mut self.loot.level);
+        // Before the blocks go: what stands behind them is still sheltered.
+        self.hurt_entities(center, power, decay.is_some(), source);
         if let Some(decay) = decay {
-            self.blow_up(&mut cells, decay.then_some(power));
+            self.blow_up(&mut cells, decay.then_some(power), source.owner);
         }
         self.tell_explosion(center, power, cells.len(), decay.is_none());
     }
 
     /// The blocks of `cells` go, in an order drawn; their drops are let fall once all are gone.
-    fn blow_up(&mut self, cells: &mut [[i32; 3]], radius: Option<f32>) {
+    fn blow_up(&mut self, cells: &mut [[i32; 3]], radius: Option<f32>, owner: Option<i32>) {
         // `Util.shuffle`, with the random of the level.
         for left in (2..=cells.len()).rev() {
             let to = self.loot.level.next_int_bounded(left as i32);
@@ -80,7 +105,7 @@ impl Game {
                 cause: Cause::Explosion {
                     radius,
                     entity: true,
-                    by_player: false,
+                    by_player: owner.is_some(),
                     creative: false,
                 },
                 correct_tool: false,
@@ -101,7 +126,8 @@ impl Game {
             self.chunks.change_block(cell, air, UPDATE_ALL);
             self.spill_removed();
             if state.block() == Block::TNT && !self.chunks.tnt_inert {
-                self.set_off_tnt(cell);
+                let owner = owner.and_then(|id| self.players.get(&id).map(|one| one.uuid));
+                self.set_off_tnt(cell, owner);
             }
         }
         if self.loot.block_drops {
@@ -241,5 +267,6 @@ fn join(drops: &mut Vec<(BlockPos, Stack)>, pos: BlockPos, mut stack: Stack) {
     drops.push((pos, stack));
 }
 
+mod entities;
 #[cfg(test)]
 mod tests;

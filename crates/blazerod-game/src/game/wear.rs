@@ -72,6 +72,12 @@ fn hurt_by(stack: &Stack, kind: u16) -> bool {
             _ => false,
         },
     };
+    wears && !resists(stack, kind)
+}
+
+/// `!ItemStack.canBeHurtBy`: its `damage_resistant` has the type `kind`.
+pub(super) fn resists(stack: &Stack, kind: u16) -> bool {
+    let defaults = stack.kind.item.defaults();
     let resisted = |set: &str| match set.strip_prefix('#') {
         Some(tag) => super::damage::tagged(kind, tag),
         None => {
