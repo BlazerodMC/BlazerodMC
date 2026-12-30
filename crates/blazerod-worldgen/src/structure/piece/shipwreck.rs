@@ -17,7 +17,7 @@ use crate::{
 const PIVOT: [i32; 3] = [4, 0, 15];
 
 /// The shapes a template can have are those of blocks of vanilla: its tags cannot lack.
-pub(super) static PLACER: LazyLock<Placer> =
+pub(in crate::structure) static PLACER: LazyLock<Placer> =
     LazyLock::new(|| Placer::load().expect("vanilla block tags"));
 
 /// The templates of a wreck on a beach and of one under the sea, in the order they are

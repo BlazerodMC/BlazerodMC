@@ -5,7 +5,7 @@
 
 use blazerod_data::{Block, BlockState, Fluid, TEMPLATES, Template};
 
-use super::{decay::Decay, piece::BoundingBox};
+use super::{decay::Decay, piece::BoundingBox, pool};
 use crate::{
     density::LoadError,
     feature::{Level, Shapes, Voxels},
@@ -340,55 +340,34 @@ impl Placer {
         let palette = settings.palette(template, random);
         let turn = settings.mirror as usize * 4 + settings.rotation as usize;
         let blocks = settings.processed(region, template, palette, turn, bounds, random);
-        let mut placed = Vec::new();
-        // Positions with their own source, and those which may take that of a neighbour.
-        let (mut sources, mut dry) = (Vec::new(), Vec::new());
-        for Processed {
-            pos,
-            state: written,
-            held,
-            loot,
-            data,
-        } in blocks
-        {
-            if bounds.is_some_and(|bounds| !bounds.contains(pos)) {
-                continue;
-            }
-            let before = region.block(pos);
-            if held.is_some() || loot.is_some() {
-                region.set_block(pos, Block::BARRIER.default_state(), CLEARING);
-            }
-            if !region.set_block(pos, written, CLIENTS) {
-                continue;
-            }
-            placed.push(pos);
-            if let Some(held) = held.filter(|_| written.loot_container()) {
-                let seed = random.next_long();
-                // The loot table of a container of a template, if it has one.
-                if held.starts_with("minecraft:chests/") {
-                    region.set_loot(pos, Loot { table: held, seed });
-                }
-            }
-            if let Some(loot) = loot {
-                region.set_loot(pos, loot);
-            }
-            if let Some(data) = data {
-                region.set_block_data(pos, data);
-            }
-            if !settings.waterlogging {
-                continue;
-            }
-            if is_source(written) {
-                sources.push(pos);
-            } else if holds_water(written) {
-                fill(region, pos, before);
-                if !is_source(before) {
-                    dry.push(pos);
-                }
-            }
-        }
-        flow(region, &sources, dry);
+        let waterlogging = settings.waterlogging;
+        let placed = write(region, blocks, bounds, waterlogging, random, CLIENTS);
         self.update_shapes(region, &placed, connect);
+    }
+
+    /// Writes what of a template piece of a jigsaw structure is within `bounds`, its
+    /// blocks already processed. Its shapes are known: no neighbour changes them.
+    pub(super) fn place_processed(
+        &self,
+        region: &mut Region<'_>,
+        template: &'static Template,
+        blocks: Vec<pool::Placed>,
+        bounds: BoundingBox,
+        random: &mut impl RandomSource,
+    ) {
+        let blocks = blocks.into_iter().map(|block| Processed {
+            pos: block.pos,
+            state: block.state,
+            held: block.held,
+            loot: None,
+            data: block.held.and_then(|_| {
+                let data = template.data.iter().find(|data| data.0 == block.at);
+                data.map(|data| data.1)
+            }),
+        });
+        let blocks = blocks.collect();
+        let flags = CLIENTS | KNOWN_SHAPE;
+        write(region, blocks, Some(bounds), true, random, flags);
     }
 
     /// The faces of what was placed, then each of its blocks against its neighbours.
@@ -412,6 +391,67 @@ impl Placer {
             }
         }
     }
+}
+
+/// The loop of `placeInWorld` over processed blocks, then the water; answers where one
+/// was written.
+fn write(
+    region: &mut Region<'_>,
+    blocks: Vec<Processed>,
+    bounds: Option<BoundingBox>,
+    waterlogging: bool,
+    random: &mut impl RandomSource,
+    flags: u32,
+) -> Vec<[i32; 3]> {
+    let mut placed = Vec::new();
+    // Positions with their own source, and those which may take that of a neighbour.
+    let (mut sources, mut dry) = (Vec::new(), Vec::new());
+    for Processed {
+        pos,
+        state: written,
+        held,
+        loot,
+        data,
+    } in blocks
+    {
+        if bounds.is_some_and(|bounds| !bounds.contains(pos)) {
+            continue;
+        }
+        let before = region.block(pos);
+        if held.is_some() || loot.is_some() {
+            region.set_block(pos, Block::BARRIER.default_state(), CLEARING);
+        }
+        if !region.set_block(pos, written, flags) {
+            continue;
+        }
+        placed.push(pos);
+        if let Some(held) = held.filter(|_| written.loot_container()) {
+            let seed = random.next_long();
+            // The loot table of a container of a template, if it has one.
+            if held.starts_with("minecraft:chests/") {
+                region.set_loot(pos, Loot { table: held, seed });
+            }
+        }
+        if let Some(loot) = loot {
+            region.set_loot(pos, loot);
+        }
+        if let Some(data) = data {
+            region.set_block_data(pos, data);
+        }
+        if !waterlogging {
+            continue;
+        }
+        if is_source(written) {
+            sources.push(pos);
+        } else if holds_water(written) {
+            fill(region, pos, before);
+            if !is_source(before) {
+                dry.push(pos);
+            }
+        }
+    }
+    flow(region, &sources, dry);
+    placed
 }
 
 fn step(pos: [i32; 3], towards: usize) -> [i32; 3] {
