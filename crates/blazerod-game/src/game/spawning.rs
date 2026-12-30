@@ -197,6 +197,7 @@ impl Game {
             .keys()
             .copied()
             .filter(|&at| super::entities::listed(chunks, tickets, [at.x, at.z]) && inside(&at))
+            .filter(|&at| !chunks.is_unfinished(at))
             .collect();
         // The map gives no order of its own.
         round.chunks.sort_unstable_by_key(|at| (at.x, at.z));
