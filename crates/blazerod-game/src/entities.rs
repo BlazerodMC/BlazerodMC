@@ -11,6 +11,7 @@ use blazerod_worldgen::random::LegacyRandom;
 
 use crate::arrow::Arrow;
 use crate::body::{Body, cell};
+use crate::cloud::Cloud;
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::{ExperienceOrb, GROUPS, Surroundings};
 use crate::game::Tracked;
@@ -32,10 +33,11 @@ pub enum Entity {
     Mob(Box<Mob>),
     Arrow(Box<Arrow>),
     Thrown(Box<Thrown>),
+    Cloud(Box<Cloud>),
 }
 
 /// The number of variants of [`Entity`].
-const KINDS: usize = 5;
+const KINDS: usize = 6;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -46,6 +48,7 @@ pub(crate) enum Key {
     Mob(EntityType),
     Arrow(EntityType),
     Thrown(EntityType),
+    Cloud,
 }
 
 /// A variant of [`Entity`], to ask the list for those of one kind.
@@ -158,6 +161,30 @@ impl Kind for Thrown {
     }
 }
 
+impl From<Cloud> for Entity {
+    fn from(cloud: Cloud) -> Self {
+        Self::Cloud(Box::new(cloud))
+    }
+}
+
+impl Kind for Cloud {
+    const INDEX: usize = 5;
+
+    fn of(entity: &Entity) -> Option<&Self> {
+        match entity {
+            Entity::Cloud(cloud) => Some(cloud),
+            _ => None,
+        }
+    }
+
+    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
+        match entity {
+            Entity::Cloud(cloud) => Some(cloud),
+            _ => None,
+        }
+    }
+}
+
 impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
     pub(crate) fn load(id: i32, data: &Compound, new_uuid: u128) -> Option<Self> {
@@ -166,6 +193,7 @@ impl Entity {
             .or_else(|| Mob::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Arrow::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Thrown::load(id, data, new_uuid).map(Self::from))
+            .or_else(|| Cloud::load(id, data, new_uuid).map(Self::from))
     }
 
     /// The entry of the entity list of its chunk.
@@ -176,6 +204,7 @@ impl Entity {
             Self::Mob(mob) => mob.save(),
             Self::Arrow(arrow) => arrow.save(),
             Self::Thrown(thrown) => thrown.save(),
+            Self::Cloud(cloud) => cloud.save(),
         }
     }
 
@@ -186,6 +215,7 @@ impl Entity {
             Self::Mob(mob) => mob.id,
             Self::Arrow(arrow) => arrow.id,
             Self::Thrown(thrown) => thrown.id,
+            Self::Cloud(cloud) => cloud.id,
         }
     }
 
@@ -196,6 +226,7 @@ impl Entity {
             Self::Mob(mob) => mob.uuid,
             Self::Arrow(arrow) => arrow.uuid,
             Self::Thrown(thrown) => thrown.uuid,
+            Self::Cloud(cloud) => cloud.uuid,
         }
     }
 
@@ -206,6 +237,7 @@ impl Entity {
             Self::Mob(mob) => mob,
             Self::Arrow(arrow) => arrow,
             Self::Thrown(thrown) => thrown,
+            Self::Cloud(cloud) => cloud,
         }
     }
 
@@ -216,6 +248,7 @@ impl Entity {
             Self::Mob(mob) => mob,
             Self::Arrow(arrow) => arrow,
             Self::Thrown(thrown) => thrown,
+            Self::Cloud(cloud) => cloud,
         }
     }
 
@@ -226,6 +259,7 @@ impl Entity {
             Self::Mob(mob) => mob.removed,
             Self::Arrow(arrow) => arrow.removed,
             Self::Thrown(thrown) => thrown.removed,
+            Self::Cloud(cloud) => cloud.removed,
         }
     }
 
@@ -236,6 +270,7 @@ impl Entity {
             Self::Mob(mob) => mob.removed = true,
             Self::Arrow(arrow) => arrow.removed = true,
             Self::Thrown(thrown) => thrown.removed = true,
+            Self::Cloud(cloud) => cloud.removed = true,
         }
     }
 
@@ -246,6 +281,7 @@ impl Entity {
             Self::Mob(mob) => Key::Mob(mob.species.kind),
             Self::Arrow(arrow) => Key::Arrow(arrow.kind),
             Self::Thrown(thrown) => Key::Thrown(thrown.kind),
+            Self::Cloud(_) => Key::Cloud,
         }
     }
 
@@ -255,7 +291,7 @@ impl Entity {
             Self::Item(item) => item.stack.count,
             Self::Orb(orb) => orb.count,
             Self::Mob(_) => 1,
-            Self::Arrow(_) | Self::Thrown(_) => 1,
+            Self::Arrow(_) | Self::Thrown(_) | Self::Cloud(_) => 1,
         }
     }
 
@@ -266,6 +302,7 @@ impl Entity {
             Self::Mob(_) => Mob::INDEX,
             Self::Arrow(_) => Arrow::INDEX,
             Self::Thrown(_) => Thrown::INDEX,
+            Self::Cloud(_) => Cloud::INDEX,
         }
     }
 }
@@ -371,6 +408,16 @@ impl Store {
         Of {
             store: self,
             kind: PhantomData,
+        }
+    }
+
+    /// How many blocks sideways from where it is filed a body may reach: what looks for those
+    /// around a place by filing looks that much further. Only a cloud is wide, up to a radius
+    /// of 32.
+    pub(crate) fn reach(&self) -> i32 {
+        match self.counts[Cloud::INDEX] {
+            0 => 2,
+            _ => 32,
         }
     }
 
@@ -605,7 +652,8 @@ impl Store {
                 Entity::Orb(_) => self.tick_orb(at, world, collider, random, around, &mut gone),
                 Entity::Mob(_) => {
                     if let Some(mob) = self.at_mut::<Mob>(at) {
-                        mob.tick(world, collider, around.followers);
+                        mob.darken = around.darken;
+                        mob.tick(world, collider, around.followers, around.min_y);
                     }
                 }
                 Entity::Arrow(_) => {
@@ -618,6 +666,11 @@ impl Store {
                     if let Some(thrown) = self.at_mut::<Thrown>(at) {
                         let targets = around.targets.of(thrown.id);
                         thrown.tick(world, around.min_y, targets);
+                    }
+                }
+                Entity::Cloud(_) => {
+                    if let Some(cloud) = self.at_mut::<Cloud>(at) {
+                        cloud.tick();
                     }
                 }
             }

@@ -48,6 +48,7 @@ mod spawn;
 mod summon;
 mod teleport;
 mod time;
+mod title;
 mod weather;
 mod world_border;
 
@@ -127,6 +128,8 @@ enum Action {
     Fill(fill::Mode),
     Clone(clone::Copying),
     Enchant,
+    Tellraw,
+    Title(title::Part),
     GameMode,
     GameRule(&'static str),
     Give,
@@ -267,7 +270,9 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     spawn::register(&mut tree, root);
     summon::register(&mut tree, root);
     teleport::register(&mut tree, root);
+    title::register_tellraw(&mut tree, root);
     time::register(&mut tree, root);
+    title::register(&mut tree, root);
     weather::register(&mut tree, root);
     world_border::register(&mut tree, root);
     let ban_ip = tree.literal(root, "ban-ip");
@@ -557,12 +562,21 @@ impl Game {
 
     /// `ServerPlayer.sendSystemMessage`.
     fn tell(&mut self, id: i32, message: &Text) {
-        // `ServerPlayer.acceptsSystemMessages`.
-        if let Some(playing) = self.players.get_mut(&id)
-            && playing.client.chat_visibility != ChatVisibility::Hidden
-            && let Ok(packet) = system_chat(message).or_else(|_| not_delivered(message))
-        {
-            playing.out.push(packet);
+        self.tell_all(&[id], message);
+    }
+
+    /// The same message to several players, written once.
+    fn tell_all(&mut self, ids: &[i32], message: &Text) {
+        let Ok(packet) = system_chat(message).or_else(|_| not_delivered(message)) else {
+            return;
+        };
+        for id in ids {
+            // `ServerPlayer.acceptsSystemMessages`.
+            if let Some(playing) = self.players.get_mut(id)
+                && playing.client.chat_visibility != ChatVisibility::Hidden
+            {
+                playing.out.push(packet.clone());
+            }
         }
     }
 
@@ -608,6 +622,10 @@ impl Game {
             }
             Some(Action::Clone(how)) => {
                 self.clone_command(source, *how, &stage.arguments, output);
+            }
+            Some(Action::Tellraw) => self.tellraw_command(source, &stage.arguments, output),
+            Some(Action::Title(part)) => {
+                self.title_command(source, *part, &stage.arguments, output);
             }
             Some(Action::Enchant) => self.enchant_command(source, &stage.arguments, output),
             Some(Action::Clear) => self.clear_command(source, &stage.arguments, output),

@@ -1,6 +1,7 @@
 //! What the components of a stack give once it is consumed (`ConsumableListener`): potions,
 //! suspicious stew and the ominous bottle.
 
+use blazerod_data::synced::TAGS;
 use blazerod_data::{MobEffect, Potion};
 use blazerod_nbt::Tag;
 
@@ -27,28 +28,93 @@ fn amount(stack: &Stack, name: &str) -> Option<f64> {
     named.next().and_then(|(_, value)| value.parse().ok())
 }
 
-/// `PotionContents.forEachEffect`: those of the potion then the custom ones, their durations
-/// scaled by `potion_duration_scale`.
-fn contents(stack: &Stack) -> Given {
-    let Some(Some(tag)) = stack.patch("potion_contents") else {
-        return Vec::new();
+/// The `potion_contents` of a stack.
+#[derive(Default)]
+pub(crate) struct PotionContents {
+    pub(super) potion: Option<Potion>,
+    custom_color: Option<i32>,
+    /// Those of the potion then the custom ones, their durations as written.
+    pub(crate) effects: Given,
+}
+
+pub(super) fn potion_contents(stack: &Stack) -> PotionContents {
+    contents_of(stack.patch("potion_contents").flatten())
+}
+
+/// What a `potion_contents` holds.
+pub(crate) fn contents_of(tag: Option<&Tag>) -> PotionContents {
+    let Some(tag) = tag else {
+        return PotionContents::default();
     };
     let of = |name: &Tag| Potion::from_name(identifier(name)?.as_str());
-    let (potion, custom) = match tag {
+    let (potion, color, custom) = match tag {
         Tag::Compound(contents) => (
             contents.get("potion").and_then(of),
+            contents.get("custom_color").and_then(codec_int),
             contents.get("custom_effects"),
         ),
         // A potion alone.
-        name => (of(name), None),
+        name => (of(name), None, None),
     };
-    let mut given: Given = potion.map_or_else(Vec::new, |potion| {
+    let mut effects: Given = potion.map_or_else(Vec::new, |potion| {
         potion.effects().iter().map(applied).collect()
     });
     if let Some(Tag::List(custom)) = custom {
-        given.extend(custom.iter().take(MOST).filter_map(effect::entry));
+        effects.extend(custom.iter().take(MOST).filter_map(effect::entry));
     }
-    let scale = amount(stack, "potion_duration_scale").map_or(1.0, |scale| scale as f32);
+    PotionContents {
+        potion,
+        custom_color: color,
+        effects,
+    }
+}
+
+impl PotionContents {
+    /// Whether the potion, not its custom effects, is in the potion tag `tag`.
+    pub(super) fn is(&self, tag: &str) -> bool {
+        let potions = TAGS.iter().find(|t| t.registry == "minecraft:potion");
+        let ids = potions.and_then(|t| t.tags.iter().find(|t| t.0 == tag));
+        let id = self.potion.map(Potion::id);
+        ids.zip(id).is_some_and(|(ids, id)| ids.1.contains(&id))
+    }
+
+    /// `getColor`: the custom one, else those of the effects which show, each weighed by its
+    /// level.
+    pub(crate) fn color(&self) -> i32 {
+        /// `PotionContents.BASE_POTION_COLOR`.
+        const PLAIN: i32 = -13_083_194;
+        if let Some(color) = self.custom_color {
+            return color;
+        }
+        let mut sum = [0_u32; 3];
+        let mut weights = 0;
+        for (effect, instance) in self.effects.iter().filter(|(_, one)| one.visible) {
+            let weight = u32::from(instance.amplifier) + 1;
+            let color = effect.data().color;
+            for (total, shift) in sum.iter_mut().zip([16, 8, 0]) {
+                *total += weight * (color >> shift & 0xFF);
+            }
+            weights += weight;
+        }
+        if weights == 0 {
+            return PLAIN;
+        }
+        let [red, green, blue] = sum.map(|total| total / weights);
+        (0xFF00_0000 | red << 16 | green << 8 | blue) as i32
+    }
+}
+
+/// `potion_duration_scale`.
+pub(super) fn duration_scale(stack: &Stack) -> f32 {
+    amount(stack, "potion_duration_scale").map_or(1.0, |scale| scale as f32)
+}
+
+/// `PotionContents.forEachEffect`: the effects with their durations scaled.
+fn contents(stack: &Stack) -> Given {
+    scaled(potion_contents(stack).effects, duration_scale(stack))
+}
+
+pub(super) fn scaled(mut given: Given, scale: f32) -> Given {
     for (_, instance) in &mut given {
         if instance.duration != INFINITE && instance.duration != 0 {
             // `withScaledDuration`.

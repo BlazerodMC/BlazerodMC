@@ -441,8 +441,10 @@ fn what_maps_cost_a_tick() {
                 hold(&mut game, id, slot, map_of(n % maps));
             }
         }
-        // Every holder draws, or the figures mean nothing.
+        let start = Instant::now();
         game.tick_maps();
+        let first = start.elapsed();
+        // Every holder draws, or the figures mean nothing.
         for &id in &ids {
             let slot = selected(&game, id);
             let inventory = game.players.get_mut(&id).unwrap().player.inventory_mut();
@@ -470,8 +472,8 @@ fn what_maps_cost_a_tick() {
         }
         times.sort();
         println!(
-            "{what}: {players} players, {maps} maps: median {:?}, 99th {:?}, worst of the \
-             first 40 ticks {worst_start:?}",
+            "{what}: {players} players, {maps} maps: first tick {first:?}, then median {:?}, 99th \
+             {:?}, worst of the ticks 2 to 41 {worst_start:?}",
             times[200], times[396]
         );
     };

@@ -1,11 +1,11 @@
-//! Snowballs, eggs and ender pearls: thrown by a use (`SnowballItem.use` and its kin), broken by
-//! what they meet. A pearl brings its thrower there. No chicken comes out of an egg yet, no
-//! endermite of a pearl.
+//! Snowballs, eggs, ender pearls and splash potions: thrown by a use (`SnowballItem.use` and its
+//! kin), broken by what they meet. A pearl brings its thrower there, a potion splashes. No chicken
+//! comes out of an egg yet, and no endermite of a pearl.
 
 use std::sync::Arc;
 
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{EntityType, Item, SoundEvent};
+use blazerod_data::{EntityType, SoundEvent};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::EntityEvent;
 use blazerod_protocol::play::clientbound::Relatives;
@@ -19,7 +19,7 @@ use super::equipment::for_others;
 use super::{Game, posture};
 use crate::arrow::{along_look, spread};
 use crate::entities::{Entity, Of};
-use crate::inventory::{item_tagged, wire_stack};
+use crate::inventory::{Stack, item_tagged, wire_stack};
 use crate::thrown::{Struck, Thrown, default_item, kind_of};
 
 /// `SoundSource.NEUTRAL`.
@@ -34,6 +34,16 @@ const PEARL_DAMAGE: f32 = 5.0;
 const KEEPS_ITS_LOOK: u16 = 1 << 3 | 1 << 4;
 /// The speed of a throw.
 const POWER: f32 = 1.5;
+/// The speed of a potion, and how much above the look it is thrown (`ThrowablePotionItem.use`).
+const POTION_POWER: f32 = 0.5;
+const POTION_RISE: f32 = -20.0;
+
+fn is_potion(kind: EntityType) -> bool {
+    matches!(
+        kind,
+        EntityType::SPLASH_POTION | EntityType::LINGERING_POTION
+    )
+}
 
 /// What the client cannot know by itself: a stack which is not the plain default item.
 pub(super) fn data(thrown: &Thrown) -> Vec<(u8, EntityValue<'static>)> {
@@ -81,13 +91,24 @@ impl Game {
         let player = &playing.player;
         let at @ [x, y, z] = player.position;
         let eyes = y + f64::from(posture::size(playing.body.pose).1);
-        let aim = along_look([player.yaw, player.pitch]);
+        let mut aim = along_look([player.yaw, player.pitch]);
+        let power = if is_potion(kind) {
+            // Only the height is raised, not the way along the ground.
+            aim[1] = along_look([player.yaw, player.pitch + POTION_RISE])[1];
+            POTION_POWER
+        } else {
+            POWER
+        };
         let moved = playing.known_movement;
         let lift = if player.on_ground { 0.0 } else { moved[1] };
         let owner = playing.uuid;
         let (sound, source) = match kind {
             EntityType::EGG => (SoundEvent::ENTITY_EGG_THROW, PLAYERS_SOURCE),
             EntityType::ENDER_PEARL => (SoundEvent::ENTITY_ENDER_PEARL_THROW, NEUTRAL_SOURCE),
+            EntityType::SPLASH_POTION => (SoundEvent::ENTITY_SPLASH_POTION_THROW, PLAYERS_SOURCE),
+            EntityType::LINGERING_POTION => {
+                (SoundEvent::ENTITY_LINGERING_POTION_THROW, NEUTRAL_SOURCE)
+            }
             _ => (SoundEvent::ENTITY_SNOWBALL_THROW, NEUTRAL_SOURCE),
         };
         let pitch = 0.4 / (self.entities.random.next_float() * 0.4 + 0.8);
@@ -96,7 +117,7 @@ impl Game {
         self.last_entity_id += 1;
         let from = [x, eyes - f64::from(0.1_f32), z];
         let mut thrown = Thrown::new(self.last_entity_id, uuid, kind, from, stack.with_count(1));
-        thrown.launch(spread(aim, POWER, 1.0, &mut self.entities.random));
+        thrown.launch(spread(aim, power, 1.0, &mut self.entities.random));
         for (velocity, moved) in thrown.velocity.iter_mut().zip([moved[0], lift, moved[2]]) {
             *velocity += moved;
         }
@@ -119,7 +140,8 @@ impl Game {
                     let hit = Hit {
                         id: one.id,
                         kind: one.kind,
-                        item: one.stack.kind.item,
+                        stack: one.stack.clone(),
+                        ticks: one.ticks,
                         owner: one.owner,
                         position: one.position,
                         velocity: one.velocity,
@@ -132,10 +154,14 @@ impl Game {
             .collect();
         let mut broken = Vec::with_capacity(struck.len());
         for (hit, struck) in struck {
-            if let Struck::Entity(target) = struck {
+            if is_potion(hit.kind) {
+                self.splash(&hit, struck);
+            } else if let Struck::Entity(target) = struck {
                 self.hit_by_thrown(&hit, target);
             }
-            if hit.kind == EntityType::ENDER_PEARL {
+            if is_potion(hit.kind) {
+                // It tells of itself by its level events.
+            } else if hit.kind == EntityType::ENDER_PEARL {
                 // The client draws the pieces of a pearl by itself.
                 self.bring_thrower(hit.owner, hit.last);
             } else {
@@ -212,7 +238,7 @@ impl Game {
                 position: hit.position,
                 velocity: hit.velocity,
                 name: Text::translatable(name),
-                knocks: hit.kind == EntityType::SNOWBALL && item_tagged(hit.item, tag),
+                knocks: hit.kind == EntityType::SNOWBALL && item_tagged(hit.stack.kind.item, tag),
             };
             self.damaged_by(target, cause, 0.0, shooter, Some(through));
         } else {
@@ -223,16 +249,20 @@ impl Game {
 }
 
 /// What a projectile which met something was.
-struct Hit {
-    id: i32,
-    kind: EntityType,
-    item: Item,
-    owner: Option<u128>,
-    position: [f64; 3],
-    velocity: [f64; 3],
+pub(super) struct Hit {
+    pub(super) id: i32,
+    pub(super) kind: EntityType,
+    pub(super) stack: Stack,
+    /// Ticks it has lived.
+    pub(super) ticks: u32,
+    pub(super) owner: Option<u128>,
+    pub(super) position: [f64; 3],
+    pub(super) velocity: [f64; 3],
     /// Where it was before its latest move.
-    last: [f64; 3],
+    pub(super) last: [f64; 3],
 }
+
+pub(super) mod splash;
 
 #[cfg(test)]
 mod tests;

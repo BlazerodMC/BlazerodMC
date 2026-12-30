@@ -44,7 +44,7 @@
 | ITM-0040 | Item `ItemFrameItem`: item_frame, glow_item_frame | world/item/ItemFrameItem.java | #68 | todo | | |
 | ITM-0041 | Item `KnowledgeBookItem`: knowledge_book | world/item/KnowledgeBookItem.java | #68 | todo | | |
 | ITM-0042 | Item `LeadItem`: lead | world/item/LeadItem.java | #68 | todo | | |
-| ITM-0043 | Item `LingeringPotionItem`: lingering_potion | world/item/LingeringPotionItem.java | #68 | todo | | |
+| ITM-0043 | Item `LingeringPotionItem`: lingering_potion | world/item/LingeringPotionItem.java | #68 | done | | `game::cloud::tests::a_thrown_lingering_potion_leaves_a_cloud_and_is_heard` |
 | ITM-0044 | Item `MaceItem`: mace | world/item/MaceItem.java | #68 | done | | `game::combat::tests::mace::a_smash_holds_the_attacker_up_and_starts_the_fall_over` |
 | ITM-0045 | Item `MapItem`: filled_map, ocean_monument_map, woodland_mansion_map, buried_trial_chambers_map, jungle_pyramid_map, swamp_hut_map (+11) | world/item/MapItem.java | #69 | todo | | |
 | ITM-0046 | Item `MinecartItem`: minecart, chest_minecart, furnace_minecart, tnt_minecart, hopper_minecart, command_block_minecart | world/item/MinecartItem.java | #69 | todo | | |
@@ -61,7 +61,7 @@
 | ITM-0057 | Item `SolidBucketItem`: powder_snow_bucket | world/item/SolidBucketItem.java | #69 | todo | | |
 | ITM-0058 | Item `SpawnEggItem`: chicken_spawn_egg, cow_spawn_egg, pig_spawn_egg, sheep_spawn_egg, camel_spawn_egg, donkey_spawn_egg (+83) | world/item/SpawnEggItem.java | #69 | todo | | |
 | ITM-0059 | Item `SpectralArrowItem`: spectral_arrow | world/item/SpectralArrowItem.java | #69 | todo | | |
-| ITM-0060 | Item `SplashPotionItem`: splash_potion | world/item/SplashPotionItem.java | #69 | todo | | |
+| ITM-0060 | Item `SplashPotionItem`: splash_potion | world/item/SplashPotionItem.java | #69 | done | | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ITM-0061 | Item `SpyglassItem`: spyglass | world/item/SpyglassItem.java | #69 | todo | | |
 | ITM-0062 | Item `StandingAndWallBlockItem`: torch, soul_torch, copper_torch, tube_coral_fan, brain_coral_fan, bubble_coral_fan (+27) | world/item/StandingAndWallBlockItem.java | #69 | todo | | |
 | ITM-0063 | Item `TippedArrowItem`: tipped_arrow | world/item/TippedArrowItem.java | #69 | todo | | |
@@ -491,8 +491,8 @@
 | ITM-0487 | Ice ball throw | world/item/IceBallItem.java use | #94 | todo | | |
 | ITM-0488 | Wind charge throw by player and dispenser | world/item/WindChargeItem.java use | #96 | todo | | |
 | ITM-0489 | Bottle o' enchanting throw (angle -20°, speed 0.7) | world/item/ExperienceBottleItem.java use | #94 | todo | | |
-| ITM-0490 | Splash potion throw | world/item/SplashPotionItem.java use | #96 | todo | | |
-| ITM-0491 | Lingering potion throw (cloud) | world/item/LingeringPotionItem.java createPotion | #95 | todo | | |
+| ITM-0490 | Splash potion throw | world/item/SplashPotionItem.java use | #96 | done | | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
+| ITM-0491 | Lingering potion throw (cloud) | world/item/LingeringPotionItem.java createPotion | #95 | done | | `game::cloud::tests::a_cloud_is_left_with_the_numbers_of_a_lingering_potion` |
 | ITM-0492 | Fire charge: lights campfires and candles or places fire | world/item/FireChargeItem.java useOn | #94 | done | #682 | game::ignite::tests::candles_and_campfires_light_out_of_water |
 | ITM-0493 | Flint and steel: lights fire/campfire/candle with wear | world/item/FlintAndSteelItem.java useOn | #94 | done | #682 | game::ignite::tests::a_fire_is_lit_on_a_block_and_goes_on |
 | ITM-0494 | Rocket while gliding: propulsion and breaking of leashes | world/item/FireworkRocketItem.java use | #94 | todo | | |

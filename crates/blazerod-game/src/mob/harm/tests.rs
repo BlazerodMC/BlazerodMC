@@ -38,7 +38,7 @@ fn falls(world: &World, height: f64) -> Vec<f64> {
     let mut collider = Collider::default();
     let mut found = Vec::new();
     for _ in 0..200 {
-        mob.tick(world, &mut collider, &[]);
+        mob.tick(world, &mut collider, &[], -64);
         let fell = |harm| match harm {
             Harm::Fall(distance, _) => Some(distance),
             _ => None,
@@ -74,7 +74,12 @@ fn lava_stood_in_halves_a_fall() {
     assert!(through.iter().all(|&d| d < dry[0] / 2.0), "{through:?}");
     let mut mob = cow(0.0);
     mob.body.fall_distance = 8.0;
-    mob.tick(&world(&[(0, Block::LAVA)]), &mut Collider::default(), &[]);
+    mob.tick(
+        &world(&[(0, Block::LAVA)]),
+        &mut Collider::default(),
+        &[],
+        -64,
+    );
     assert!(mob.body.fall_distance <= 4.1, "{}", mob.body.fall_distance);
 }
 
@@ -84,7 +89,12 @@ fn water_crossed_in_one_tick_ends_a_fall() {
     let mut mob = cow(3.5);
     mob.body.fall_distance = 10.0;
     mob.body.velocity[1] = -5.0;
-    mob.tick(&world(&[(2, Block::WATER)]), &mut Collider::default(), &[]);
+    mob.tick(
+        &world(&[(2, Block::WATER)]),
+        &mut Collider::default(),
+        &[],
+        -64,
+    );
     assert!(
         mob.on_ground && mob.position[1] == 0.0,
         "{:?}",
