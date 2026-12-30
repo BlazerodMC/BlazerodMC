@@ -8,6 +8,7 @@ use blazerod_protocol::play::clientbound::{
 };
 use blazerod_text::{Arg, Content, HoverEvent, Text};
 
+use super::admin::count;
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Selector, Tree, Value};
 use crate::game::{Game, decorated_name, encoded};
@@ -125,6 +126,7 @@ impl Game {
         }
         // Nothing in it depends on who reads: it is written once.
         self.tell_all(&players, &resolved(text));
+        output.result = Some(count(players.len()));
     }
 
     /// `title <targets> <part>`.
@@ -195,13 +197,14 @@ impl Game {
                 told.push(decorated_name(playing));
             }
         }
+        let reached = count(told.len());
         let message = match told.len() {
             0 => return,
             1 => Text::translatable(format!("commands.title.{key}.single")).arg(told.remove(0)),
             count => Text::translatable(format!("commands.title.{key}.multiple"))
                 .arg(i32::try_from(count).unwrap_or(i32::MAX)),
         };
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, reached, output);
     }
 }
 

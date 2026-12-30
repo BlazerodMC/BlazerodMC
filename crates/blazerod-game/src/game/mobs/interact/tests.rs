@@ -3,7 +3,7 @@ use blazerod_data::Item;
 use super::*;
 use crate::game::Input;
 use crate::game::mobs::tests::{facing, only, received, run};
-use crate::inventory::Stack;
+use crate::inventory::{Slot, Stack};
 
 /// Gives the player `count` of `item` in one hand.
 fn give(game: &mut Game, player: i32, offhand: bool, item: Item, count: i32) {

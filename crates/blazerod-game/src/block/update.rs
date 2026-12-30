@@ -8,14 +8,19 @@ use std::ops::RangeInclusive;
 
 use blazerod_data::{Block, BlockState, Property, properties};
 
+use super::bell;
 use super::chorus;
 use super::concrete::hardened;
 use super::context::{World, has_tag, is_snow};
+use super::copper;
 use super::family::{stair_shape, with};
 use super::fire;
 use super::growing;
+use super::multiface;
+use super::note;
 use super::piston;
 use super::redstone;
+use super::shelf;
 use super::speleothem;
 use super::vine;
 use super::{Direction, Refusal, attach, connect};
@@ -104,6 +109,17 @@ fn shape<V: BlockView>(
         }
         "DoorBlock" => door(world, pos, state, towards, next),
         "ChestBlock" => chest(state, towards, next),
+        "CopperChestBlock" | "WeatheringCopperChestBlock" => {
+            let state = chest(state, towards, next)?;
+            // The other half says what copper both are.
+            let other = connected(state)
+                .is_some_and(|(kind, half)| kind != properties::Type::Single && half == towards);
+            Ok(if other && copper::is_chest(next.block()) {
+                copper::as_block(state, next.block())
+            } else {
+                state
+            })
+        }
         "AbstractBedBlock" => bed(state, towards, next),
         // A young pitcher crop is a single block: it only asks to be held.
         "PitcherCropBlock" if !has_two_halves(state) => {
@@ -183,7 +199,21 @@ fn shape<V: BlockView>(
         }
         "FireBlock" | "SoulFireBlock" => fire::shape(world, pos, state),
         "CakeBlock" => unless_held(Direction::Down),
+        "MultifaceBlock" => multiface::shape(state, towards, next),
+        "ShelfMushroomBlock" => shelf::shape(world, pos, state, towards),
         "SporeBlossomBlock" | "HangingRootsBlock" => unless_held(Direction::Up),
+        "NoteBlock" if vertical => {
+            let above = match towards {
+                Direction::Up => next,
+                _ => world.state(Direction::Up.from(pos))?,
+            };
+            let below = match towards {
+                Direction::Down => next,
+                _ => world.state(Direction::Down.from(pos))?,
+            };
+            note::instrumented(state, above, below)
+        }
+        "BellBlock" => bell::shape(world, pos, state, towards, next),
         "CampfireBlock" if towards == Direction::Down => {
             let smoke = next.block() == Block::HAY_BLOCK;
             with(state, properties::SIGNAL_FIRE, smoke)
@@ -257,7 +287,9 @@ fn chest(state: BlockState, towards: Direction, next: BlockState) -> Result<Bloc
     let facing = |chest: BlockState| chest.get(properties::FACING);
     let (kind, other_half) = connected(state).ok_or(Refusal::Unsupported)?;
     let vertical = matches!(towards, Direction::Down | Direction::Up);
-    if next.block() == state.block() && !vertical {
+    let joins_with = next.block() == state.block()
+        || copper::is_chest(state.block()) && copper::is_chest(next.block());
+    if joins_with && !vertical {
         let theirs = connected(next).ok_or(Refusal::Unsupported)?;
         let joins = kind == Type::Single
             && theirs.0 != Type::Single

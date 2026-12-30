@@ -16,6 +16,7 @@ pub(crate) mod goals;
 pub(crate) mod harm;
 pub(crate) mod love;
 pub(crate) mod nbt;
+mod noise;
 mod panic;
 mod path;
 mod species;
@@ -31,6 +32,7 @@ use blazerod_protocol::Identifier;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+pub(crate) use species::Voice;
 pub use species::{COW, Category, PIG, Species, Variants, ZOMBIE};
 pub(crate) use species::{SPECIES, SpawnRule};
 
@@ -108,6 +110,9 @@ pub struct Mob {
     pub(crate) effects: Effects,
     /// What the world did to it in the last tick, for the game to apply.
     pub(crate) harms: Vec<harm::Harm>,
+    /// What it was heard to do in the last tick, for the game to send.
+    pub(crate) noises: Vec<noise::Noise>,
+    stride: noise::Stride,
     /// The ticks for which the last hit of a player still counts for them.
     player_memory: u32,
     pub(crate) ai: goals::Ai,
@@ -276,6 +281,8 @@ impl Mob {
             fire: 0,
             effects: Effects::default(),
             harms: Vec::new(),
+            noises: Vec::new(),
+            stride: noise::Stride::default(),
             ai: goals::Ai::new(uuid as i64),
             hunt: target::Hunt::default(),
             control: control::Control::default(),
@@ -562,6 +569,9 @@ impl Mob {
         if !self.effects.is_empty() {
             self.tick_effects();
         }
+        if !self.dead() {
+            self.speak();
+        }
         if self.no_ai {
             // It moves no further by itself: not even gravity.
             self.velocity = self.velocity.map(|v| v * f64::from(DRAG[1]));
@@ -611,6 +621,7 @@ impl Mob {
                 self.walk(world, collider, whole)
             };
             self.settle(world, from, covered, lava > 0.0);
+            self.footfall(world, from);
             self.body.step_on(world, false);
         }
         if !self.dead() {

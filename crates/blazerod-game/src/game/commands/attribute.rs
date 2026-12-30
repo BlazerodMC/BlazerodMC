@@ -91,6 +91,7 @@ impl Game {
         output: &mut ConsoleOutput,
     ) {
         let (mut target, mut kind, mut id, mut value) = (None, None, None, 0.0);
+        let mut scale = 1.0;
         for (name, found) in arguments {
             match (*name, found) {
                 ("target", Value::Selector(found)) => target = Some(&**found),
@@ -99,6 +100,7 @@ impl Game {
                 }
                 ("id", Value::String(found)) => id = Identifier::parse(found).ok(),
                 ("value", &Value::Double(found)) => value = found,
+                ("scale", &Value::Double(found)) => scale = found,
                 _ => {}
             }
         }
@@ -128,6 +130,15 @@ impl Game {
         let no_modifier = |id: &Identifier, name: Text, described: Text| {
             let error = Text::translatable("commands.attribute.failed.no_modifier");
             error.arg(described).arg(name).arg(named(id))
+        };
+        // A value read counts by the scale asked for, which the message does not; a change
+        // counts 1.
+        let read = |value: f64| (value * scale) as i32;
+        let number = match (asked, &id) {
+            (Asked::Get, _) => read(found.value),
+            (Asked::BaseGet, _) => read(found.base),
+            (Asked::ModifierGet, Some(id)) => held(id).map_or(0, |&(_, _, amount)| read(amount)),
+            _ => 1,
         };
         let message = match (asked, id) {
             (Asked::Get, _) => said("value.get").arg(described).arg(name).arg(found.value),
@@ -196,7 +207,7 @@ impl Game {
             }
             (_, None) => return,
         };
-        self.succeed(source, message, false, output);
+        self.succeed(source, message, false, number, output);
     }
 
     /// The attribute `kind` of the player or creature `id`, if it has it.

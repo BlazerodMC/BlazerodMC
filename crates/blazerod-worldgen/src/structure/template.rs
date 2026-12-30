@@ -468,13 +468,15 @@ fn holds_water(state: BlockState) -> bool {
         && !state.properties().any(|p| p == ("type", "double"))
 }
 
-/// `placeLiquid`: a source of water waterlogs what holds it.
+/// `placeLiquid`: a source of water waterlogs what holds it, and puts out what of it
+/// burns: a campfire or a candle.
 fn fill(region: &mut Region<'_>, pos: [i32; 3], from: BlockState) {
     let water = is_source(from) && from.fluid() == Fluid::WATER;
     let state = region.block(pos);
     if let Some(filled) = state.with_property("waterlogged", "true").filter(|_| water)
         && filled != state
     {
+        let filled = filled.with_property("lit", "false").unwrap_or(filled);
         region.set_block(pos, filled, 3);
         region.schedule_fluid_tick(pos, Fluid::WATER);
     }

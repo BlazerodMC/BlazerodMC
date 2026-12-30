@@ -338,3 +338,30 @@ fn the_death_message_names_the_zombie() {
     });
     assert!(named, "{sent:?}");
 }
+
+/// One which chases is heard walking, and groans as any other: no sound of its own for the
+/// target it has or for the blow it lands.
+#[test]
+fn a_chase_is_heard_as_a_walk() {
+    let (mut game, player) = ready();
+    summon(&mut game, player, [6.0, 0.0, 0.0], "{}");
+    let mut heard = std::collections::BTreeSet::new();
+    for _ in 0..600 {
+        game.tick();
+        // Long enough to hear it at its target many times over.
+        game.players.get_mut(&player).unwrap().player.health = 20.0;
+        for one in packets(&mut game, player) {
+            if one.starts_with("Sound(") {
+                let names = blazerod_data::SoundEvent::ENTITY_ZOMBIE_AMBIENT;
+                let step = blazerod_data::SoundEvent::ENTITY_ZOMBIE_STEP;
+                for (name, event) in [("groan", names), ("step", step)] {
+                    let holder = format!("sound: Registered({})", event.id());
+                    if one.contains(&holder) {
+                        heard.insert(name);
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(heard.into_iter().collect::<Vec<_>>(), ["groan", "step"]);
+}
