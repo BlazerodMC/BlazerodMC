@@ -518,7 +518,7 @@
 | ENT-0514 | Throwing pearl, egg, snowball, bottle o' enchanting, potions (power and angle per item) | world/item/ExperienceBottleItem.java use | #140 | todo | | |
 | ENT-0515 | Wind charge: launch by the player or the dispenser | world/item/WindChargeItem.java use | #141 | todo | | |
 | ENT-0516 | Bow: power according to duration, critical at full charge | world/item/BowItem.java releaseUsing | #140 | todo | | |
-| ENT-0517 | Crossbow: loading, sounds, arrow or rocket shot | world/item/CrossbowItem.java performShooting | #140 | todo | | |
+| ENT-0517 | Crossbow: loading, sounds, arrow or rocket shot | world/item/CrossbowItem.java performShooting | #140 | wip | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use` |
 | ENT-0518 | Projectile weapons: multishot, spread, ammunition consumption, durability | world/item/ProjectileWeaponItem.java shoot | #141 | todo | | |
 | ENT-0519 | Trident: throw or riptide in water or rain | world/item/TridentItem.java releaseUsing | #141 | todo | | |
 | ENT-0520 | Mace: damage according to the fall, knockback wave, cancellation of fall damage | world/item/MaceItem.java hurtEnemy | #141 | done | | `game::combat::tests::mace::a_smash_holds_the_attacker_up_and_starts_the_fall_over` |

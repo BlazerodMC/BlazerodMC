@@ -29,7 +29,7 @@ pub(super) fn content(item: Item) -> Option<Fluid> {
 }
 
 /// `Player.calculateViewVector`.
-fn view(yaw: f32, pitch: f32) -> [f64; 3] {
+pub(super) fn view(yaw: f32, pitch: f32) -> [f64; 3] {
     let x = pitch.to_radians();
     let y = -yaw.to_radians();
     let [across, up] = [cos(x), sin(x)];
