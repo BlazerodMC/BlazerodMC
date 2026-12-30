@@ -79,6 +79,7 @@ mod hoe;
 mod hunger;
 mod ignite;
 mod items;
+mod maps;
 pub(crate) mod mobs;
 mod movement;
 mod night;
@@ -315,6 +316,8 @@ struct Playing {
     shoots: Option<bool>,
     /// The hand of a snowball or an egg just thrown, for [`Game::throw_item`].
     throws: Option<bool>,
+    /// The hand of an empty map just used, for [`Game::use_empty_map`].
+    unfolds: Option<bool>,
     cooldowns: eating::Cooldowns,
     /// What the last input dropped, to be put in the world.
     tosses: Vec<drop::Toss>,
@@ -356,6 +359,7 @@ struct Playing {
 #[derive(Debug)]
 pub struct Game {
     loot: drops::Loot,
+    maps: maps::Maps,
     random_ticks: random_ticks::RandomTicks,
     trees: saplings::Trees,
     fire_spread_radius: i32,
@@ -725,6 +729,7 @@ impl Game {
         let max_world_size = rules.max_world_size;
         Self {
             loot: drops::Loot::default(),
+            maps: maps::Maps::default(),
             random_ticks: random_ticks::RandomTicks::new(0),
             trees: saplings::Trees::default(),
             fire_spread_radius: fire::SPREAD_RADIUS,
@@ -981,6 +986,7 @@ impl Game {
             looses: None,
             shoots: None,
             throws: None,
+            unfolds: None,
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
             known_movement: [0.0; 3],
@@ -1336,6 +1342,7 @@ impl Game {
         self.loose_arrow(id);
         self.shoot_crossbow(id);
         self.throw_item(id);
+        self.use_empty_map(id);
         if let Some(offhand) = bucket {
             let built = self.players.get(&id).map_or(0, Playing::built);
             self.use_bucket(id, offhand);
@@ -1464,6 +1471,7 @@ impl Game {
         self.tick_eating();
         self.tick_hunger();
         self.send_vitals();
+        self.tick_maps();
         self.next_turn();
         self.tick_deaths();
         self.load = 0;
