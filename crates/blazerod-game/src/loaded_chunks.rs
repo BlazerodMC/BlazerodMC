@@ -317,6 +317,8 @@ pub struct LoadedChunks {
     pub(crate) shape_random: Option<LegacyRandom>,
     /// The containers whose items are held, by chunk ([`containers`]).
     containers: PosMap<containers::Held>,
+    /// How many look into each ender chest looked into.
+    ender_openers: HashMap<[i32; 3], i32>,
     /// The chunks which hold a furnace or a brewing stand, in the order they came to: those
     /// which are ticked.
     tickers: Vec<ChunkPos>,

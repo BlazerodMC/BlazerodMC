@@ -3,7 +3,7 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use blazerod_data::Block;
+use blazerod_data::{Block, BlockState};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
 
@@ -335,7 +335,14 @@ impl LoadedChunks {
         points
     }
 
+    /// An ender chest holds nothing: its count is kept beside.
     pub(crate) fn openers(&mut self, pos: [i32; 3]) -> Option<&mut i32> {
+        let [x, y, z] = pos;
+        let block = self.block_state(x, y, z).map(BlockState::block);
+        if block == Some(Block::ENDER_CHEST) {
+            return Some(self.ender_openers.entry(pos).or_default());
+        }
+        self.ender_openers.remove(&pos);
         self.hold(pos).map(|held| &mut held.openers)
     }
 

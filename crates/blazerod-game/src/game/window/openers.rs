@@ -28,6 +28,7 @@ pub(super) fn sound(name: &str) -> Option<i32> {
 pub(super) fn lid_sound(block: Block, open: bool) -> Option<i32> {
     let material = match block.class() {
         "BarrelBlock" => "barrel",
+        "EnderChestBlock" => "ender_chest",
         "CopperChestBlock" | "WeatheringCopperChestBlock" => {
             if block.name().contains("oxidized") {
                 "copper_chest_oxidized"
@@ -46,6 +47,7 @@ pub(super) fn lid_sound(block: Block, open: bool) -> Option<i32> {
 impl Open {
     fn containers(self) -> impl Iterator<Item = [i32; 3]> {
         let at = match self {
+            Self::Ender(pos) => [Some(pos), None],
             // A furnace and a brewing stand have no lid and count nobody.
             Self::Container { block, .. } if container::ticks(block) => [None, None],
             Self::Table(_)

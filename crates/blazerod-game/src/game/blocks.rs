@@ -42,7 +42,7 @@ impl Game {
         let mut weighing = Weighing::default();
         for (at, tick) in self.chunks.due_ticks(self.time, starting, ticking) {
             // Barrels and chests count who looks into them.
-            if container::kind(tick.kind).is_some() {
+            if tick.kind == Block::ENDER_CHEST || container::kind(tick.kind).is_some() {
                 let [x, y, z] = tick.pos;
                 let there = self.chunks.block_state(x, y, z);
                 if there.is_some_and(|state| state.block() == tick.kind) {
