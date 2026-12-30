@@ -2,7 +2,7 @@
 
 use blazerod_data::{Block, BlockState, properties};
 
-use super::context::{Context, FULL, World, covers, face_of, has_tag, horizontal};
+use super::context::{Context, FULL, World, covers, face_of, has_tag};
 use super::family::with;
 use super::{Direction, Refusal};
 use crate::collision::BlockView;

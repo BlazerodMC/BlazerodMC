@@ -3,17 +3,16 @@
 
 use blazerod_data::{BlockState, Item, SoundEvent, properties};
 use blazerod_nbt::Tag;
-use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::clientbound::{
-    BlockEntityData, BlockUpdate, OpenSignEditor, SignSide,
-};
+use blazerod_protocol::play::clientbound::{BlockUpdate, OpenSignEditor, SignSide};
 use blazerod_protocol::play::serverbound::Direction as Face;
+use blazerod_protocol::play::{BlockEntityData, Clientbound};
 use blazerod_protocol::{BlockPos, VarInt};
 use blazerod_text::{Color, Text};
 use blazerod_world::save::GameType;
 
 use super::place::{BLOCKS_SOURCE, Click};
 use super::{Game, Out, SHIFT, encoded, system_overlay};
+use crate::collision::BlockView;
 use crate::inventory::{OFFHAND, Slot};
 use crate::sign::{self, LINES, Sign, SignText};
 
@@ -60,8 +59,7 @@ fn faces_front(state: BlockState, pos: BlockPos, position: [f64; 3]) -> bool {
         (None, turn) => f32::from(turn.unwrap_or(0)) * 22.5,
     };
     // The board of a wall sign is against the wall, the others in the middle.
-    let wall =
-        sign::kind(state.block()).is_some_and(|_| state.block().placement() == "WallSignBlock");
+    let wall = state.block().placement() == "WallSignBlock";
     let near = 1.0 / 16.0;
     let [x, z] = match facing.filter(|_| wall) {
         Some(Facing::North) => [0.5, 1.0 - near],
@@ -152,7 +150,7 @@ impl Game {
         let dye = stack
             .filter(|s| s.kind.item.name().ends_with(DYE))
             .and_then(|stack| match stack.patch("dye") {
-                Some(Some(Tag::String(color))) => Some(color.to_string_lossy().into_owned()),
+                Some(Some(Tag::String(color))) => Some(color.to_string_lossy().to_owned()),
                 Some(_) => None,
                 None => {
                     let name = stack.kind.item.name().strip_suffix(DYE)?;
@@ -278,17 +276,11 @@ impl Game {
         }));
     }
 
-    /// `setPlacedBy` of a sign: a new one opens its front.
-    pub(super) fn sign_placed(&mut self, id: i32, at: [i32; 3]) {
-        let Some(held) = self.chunks.block_entity(at).map(Sign::read) else {
-            return;
-        };
-        let [x, y, z] = at;
-        let sign = self
-            .chunks
-            .block_state(x, y, z)
-            .is_some_and(|state| sign::kind(state.block()).is_some());
-        if sign && !held.waxed && held.front.editable() {
+    /// `setPlacedBy` of a sign: a new one opens its front. It is neither waxed nor written:
+    /// an item with the data of a block entity is not placed yet.
+    pub(super) fn sign_placed(&mut self, id: i32, at @ [x, y, z]: [i32; 3]) {
+        let state = self.chunks.block_state(x, y, z);
+        if state.is_some_and(|state| sign::kind(state.block()).is_some()) {
             self.open_sign(id, at, true);
         }
     }
@@ -307,14 +299,6 @@ impl Game {
         };
         playing.acted();
         let at = [position.x, position.y, position.z];
-        let [x, y, z] = at;
-        let sign = self
-            .chunks
-            .block_state(x, y, z)
-            .is_some_and(|state| sign::kind(state.block()).is_some());
-        if !sign {
-            return;
-        }
         let entry = self.chunks.block_entity(at);
         let mut held = entry.map(Sign::read).unwrap_or_default();
         if held.waxed || self.chunks.sign_editors.get(&at) != Some(&id) {

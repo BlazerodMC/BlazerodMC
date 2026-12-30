@@ -10,6 +10,20 @@ use blazerod_text::{Content, ReadError, Text};
 pub(crate) const LINES: usize = 4;
 
 /// The names of `DyeColor`, which a text takes.
+/// The keys of a line which are its style (`Style.Serializer`), not what it says.
+const STYLE: [&str; 11] = [
+    "color",
+    "shadow_color",
+    "bold",
+    "italic",
+    "underlined",
+    "strikethrough",
+    "obfuscated",
+    "click_event",
+    "hover_event",
+    "insertion",
+    "font",
+];
 const COLORS: [&str; 16] = [
     "white",
     "orange",
@@ -147,14 +161,20 @@ impl SignText {
     /// The lines typed, each in the style of the one it replaces (`updateMessages`).
     pub(crate) fn typed(&self, lines: &[String; LINES]) -> Self {
         let messages = std::array::from_fn(|at| {
-            let mut text = Text::literal(strip_formatting(&lines[at]));
-            if let Some(style) = Text::from_nbt(&self.messages[at]).0.and_then(|old| {
-                let style = old.style().cloned();
-                style
-            }) {
-                *text.style_mut() = style;
+            let line = Tag::String(strip_formatting(&lines[at]).as_str().into());
+            let mut styled = Compound::new();
+            if let Tag::Compound(old) = &self.messages[at] {
+                for key in STYLE {
+                    if let Some(value) = old.get(key) {
+                        styled.insert(key, value.clone());
+                    }
+                }
             }
-            text.to_nbt()
+            if styled.is_empty() {
+                return line;
+            }
+            styled.insert("text", line);
+            Tag::Compound(styled)
         });
         Self {
             messages,
@@ -183,7 +203,7 @@ impl SignText {
             match action.as_bytes() {
                 b"run_command" => {
                     if let Some(Tag::String(command)) = click.get("command") {
-                        commands.push(command.to_string_lossy().into_owned());
+                        commands.push(command.to_string_lossy().to_owned());
                         any = true;
                     }
                 }

@@ -631,7 +631,7 @@ impl Playing {
             // Run by `Game::input`.
             Input::ChatCommand(_) | Input::SignedCommand(_) | Input::Chat(_) => {}
             // Handled by the game.
-            Input::Attack(_) => {}
+            Input::Attack(_) | Input::SignUpdate { .. } => {}
             Input::VerifiedCommand(..) | Input::VerifiedChat(..) => {}
             Input::RefusedChat(_) | Input::RefusedCommand(_) | Input::ChatSession(_) => {}
             Input::Suggest { id, command } => self.suggestion = Some((id, command)),

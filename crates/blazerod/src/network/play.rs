@@ -16,6 +16,7 @@ use blazerod_protocol::common::clientbound::Disconnect;
 use blazerod_protocol::common::serverbound::ChatVisibility;
 use blazerod_protocol::common::serverbound::{ClientInformation, ResourcePackAction};
 use blazerod_protocol::ping::PongResponse;
+use blazerod_protocol::play::clientbound::SignSide;
 use blazerod_protocol::play::serverbound;
 use blazerod_protocol::play::serverbound::InteractionHand;
 use blazerod_protocol::play::serverbound::MovementFlags;

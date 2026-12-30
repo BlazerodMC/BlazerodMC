@@ -16,10 +16,10 @@ type Written = ([i32; 3], BlockState);
 
 /// The given blocks; air everywhere else.
 #[derive(Default)]
-struct World(HashMap<[i32; 3], BlockState>);
+pub(super) struct World(HashMap<[i32; 3], BlockState>);
 
 impl World {
-    fn with(blocks: &[([i32; 3], BlockState)]) -> Self {
+    pub(super) fn with(blocks: &[([i32; 3], BlockState)]) -> Self {
         Self(blocks.iter().copied().collect())
     }
 }
@@ -152,11 +152,11 @@ fn placements_match_vanilla() {
     assert!(cases > 1000 && expected, "{unsupported}/{cases}");
 }
 
-fn item(name: &str) -> Item {
+pub(super) fn item(name: &str) -> Item {
     Item::from_name(name).expect("item")
 }
 
-fn block(name: &str) -> BlockState {
+pub(super) fn block(name: &str) -> BlockState {
     Block::from_name(name).expect("block").default_state()
 }
 
@@ -185,7 +185,6 @@ fn a_family_not_done_is_refused_and_never_placed_by_default() {
     for name in [
         "minecraft:copper_chest",
         "minecraft:command_block",
-        "minecraft:oak_sign",
         "minecraft:lily_pad",
     ] {
         assert_eq!(put(&floor(), name), Err(Refusal::Unsupported), "{name}");

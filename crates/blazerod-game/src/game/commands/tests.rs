@@ -1997,6 +1997,8 @@ fn find(game: &mut Game, from: Option<i32>, line: &str) -> Vec<i32> {
         panic!("{line}");
     };
     let source = Source {
+        at: None,
+        muted: false,
         level: 2,
         player: from,
         name: Text::literal("test"),

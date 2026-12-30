@@ -227,7 +227,7 @@ Implemented: default state, pillars and chains, slabs, stairs, leaves, copper gr
 
 Plants: the `VegetationBlock` family (flowers, tall flowers and grasses, saplings, crops, stems, nether wart, mushrooms, petals, leaf litter, seagrass, dripleaf, propagules), sugar cane, cactus, bamboo, cocoa and sea pickles. What a plant stands on is the class of its `mayPlaceOn`, extracted like the families, with its tag when each block of the class has its own; crops also ask for light 8. Lily pads and frogspawn hold as vanilla says but cannot be placed: their item aims at water through `use_item`.
 
-Refused (`Refusal::Unsupported`): beds, copper chests, signs, banners, heads, rails, corals, candles and the other things that stack onto themselves (snow, lichens, vines, turtle eggs), scaffolding, End rods, huge mushrooms, campfires, note blocks, tilled soils and paths, concrete powders, command blocks (`GameMasterBlockItem`), lily pads, and any other block with a rule coming from a class not mentioned above. A placement whose result depends on a signal (door, trapdoor, fence gate) reads it, and is refused when a source whose signal is not known yet could reach the cell; a piston or a hopper is refused under any power. `onPlace` is left to the caller even where it changes the placed block (sponge next to water, copper bulb or TNT next to a signal).
+Refused (`Refusal::Unsupported`): beds, copper chests, banners, heads, rails, corals, candles and the other things that stack onto themselves (snow, lichens, vines, turtle eggs), scaffolding, End rods, huge mushrooms, campfires, note blocks, tilled soils and paths, concrete powders, command blocks (`GameMasterBlockItem`), lily pads, and any other block with a rule coming from a class not mentioned above. A placement whose result depends on a signal (door, trapdoor, fence gate) reads it, and is refused when a source whose signal is not known yet could reach the cell; a piston or a hopper is refused under any power. `onPlace` is left to the caller even where it changes the placed block (sponge next to water, copper bulb or TNT next to a signal).
 
 ## Changing a block
 
@@ -247,7 +247,7 @@ A neighbour in a chunk that is not loaded is skipped, where vanilla loads it: it
 
 Waiting for other work: `onPlace`, the ticks of leaf distance and the `updateShape` of the families without a rule, whose blocks are left as they are. In game, where vanilla would do otherwise:
 
-- left floating or standing without their support: vines, glow lichen, hanging roots and moss, spore blossoms, big dripleaves, coral, signs and hanging signs, banners, moss carpet, candles, cakes and candle cakes, flower pots, rails, redstone wire and tripwire, bells;
+- left floating or standing without their support: vines, glow lichen, hanging roots and moss, spore blossoms, big dripleaves, coral, banners, moss carpet, candles, cakes and candle cakes, flower pots, rails, redstone wire and tripwire, bells;
 - left alone after their other half or frame: nether portals;
 - not changing shape: copper chests stay as they are (a half stays `left` or `right` when its other half goes), mushroom block faces do not change, leaves keep their distance;
 - not falling: sand, gravel, concrete powder, anvils, unsupported scaffolding.
@@ -362,6 +362,15 @@ send for the same entries. The file is not rewritten. **Deviations**: a text or 
 passes what a client reads (2 MiB as it counts them, 512 levels) is left out, where vanilla sends
 it and the client disconnects; a line this server cannot read (selector, dialog) is sent as the
 file has it; the lines of a sign with `allow_op_features` are not resolved.
+
+**Writing on signs** (`game/signs.rs`, `block/signs.rs`). A sign has one editor at a time
+(`LoadedChunks::sign_editors`), given to who places it or clicks it, taken back when the text comes,
+when its player leaves or goes 4 blocks beyond their reach, or when the block is another. A text is
+kept only from that player and for a sign which is not waxed; formatting codes are taken out of it.
+A click applies a dye, an ink sac or a comb, with either hand, else runs the commands of the text,
+which only a sign with `allow_op_features` may, at the level of a game master and silently.
+**Deviations**: chat filtering is not done; the `show_dialog` and `custom` clicks of a sign are not
+run; a change to a sign is sent after the blocks of its section.
 
 **Cauldrons** (`game/cauldrons.rs`, `CauldronInteraction`) take a click of either hand, adventure
 mode included: the three buckets, bottles and water potions, and the washing of dyed leather,
