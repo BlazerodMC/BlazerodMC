@@ -10,7 +10,7 @@ use blazerod_world::save::GameType;
 use crate::collision::BlockView;
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::game::place::Click;
-use crate::game::{Game, SHIFT};
+use crate::game::{Game, Input, SHIFT};
 use crate::inventory::{OFFHAND, Slot, Stack};
 use crate::loaded_chunks::{LoadedChunk, chunk_of};
 use crate::world_change::UPDATE_ALL;
@@ -112,6 +112,10 @@ fn food_goes_on_the_fire_and_all_are_shown() {
         game.send_block_changes();
         game.take_out(id);
         assert!(use_it(&mut game, id));
+        let swung = packets(&mut game, id)
+            .iter()
+            .any(|packet| matches!(packet, Clientbound::SwingAnimation(_)));
+        assert!(swung);
         assert_eq!(held(&game, id, 0), 5);
         assert_eq!(entry(&game), ["beef"]);
         assert_eq!(told(&mut game, id), [["beef"]]);
@@ -322,4 +326,56 @@ fn a_campfire_of_a_chunk_read_back_cooks_on() {
     assert!(lying(&game).is_empty());
     ticks(&mut game, 1);
     assert_eq!(lying(&game), [(Item::COOKED_BEEF, 1)]);
+}
+
+/// Placed from a stack with the `container` component, it starts with that on it, and keeps the
+/// name among its components.
+#[test]
+fn a_campfire_item_brings_what_it_holds() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    let text = |value: &str| Tag::String(value.into());
+    let mut item = Compound::new();
+    item.insert("id", text("minecraft:beef"));
+    item.insert("count", Tag::Int(1));
+    let mut slot = Compound::new();
+    slot.insert("slot", Tag::Int(2));
+    slot.insert("item", Tag::Compound(item));
+    let stack = Stack::plain(Item::CAMPFIRE, 1)
+        .with_component("container", Some(Tag::List(vec![Tag::Compound(slot)])))
+        .with_component("custom_name", Some(text("Hearth")));
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.inventory_mut().slots[0] = Slot::Stack(stack);
+    let [x, y, z] = AT;
+    let input = Input::UseItemOn {
+        position: BlockPos { x, y: y - 1, z },
+        face: Face::Up,
+        cursor: [0.5, 1.0, 0.5],
+        sequence: 1,
+        offhand: false,
+    };
+    game.input(id, input).unwrap();
+    let kept = game.chunks.block_entity(AT).unwrap();
+    assert_eq!(on_it(kept), ["beef"]);
+    assert_eq!(kept.get("CustomName"), None);
+    let Some(Tag::Compound(components)) = kept.get("components") else {
+        panic!("no components");
+    };
+    assert_eq!(
+        components.get("minecraft:custom_name"),
+        Some(&text("Hearth"))
+    );
+}
+
+/// A campfire has no loot: a `LootTable` in its entry does not stop it.
+#[test]
+fn a_loot_table_means_nothing_to_a_campfire() {
+    let (mut game, id) = cooking(GameType::Survival, Block::CAMPFIRE, Item::BEEF, 1);
+    let mut fields = Compound::new();
+    fields.insert(
+        "LootTable",
+        Tag::String("minecraft:chests/igloo_chest".into()),
+    );
+    game.chunks.fill_container(AT, fields);
+    assert!(use_it(&mut game, id));
+    assert_eq!(entry(&game), ["beef"]);
 }

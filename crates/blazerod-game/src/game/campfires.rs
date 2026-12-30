@@ -48,7 +48,7 @@ impl Game {
                 if !kept && let Some(playing) = self.players.get_mut(&id) {
                     playing.player.inventory_mut().take_one(slot);
                 }
-                self.swing_arm(id, click.offhand);
+                self.swing_arm_of_all(id, click.offhand);
             }
             return true;
         }

@@ -18,6 +18,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::signs::Clicked;
 use super::{Game, Playing, SHIFT, encoded, posture, system_overlay};
 use crate::block::{self, Direction, Use};
+use crate::block_entity;
 use crate::campfire;
 use crate::collision::{BlockView, Bounds};
 use crate::container;
@@ -388,7 +389,7 @@ impl Game {
             return false;
         };
         // A block entity keeps the components of its stack (`applyComponentsFromItemStack`): only
-        // the containers take them, placing any other would lose them.
+        // the containers and the banners take them, placing any other would lose them.
         let mut fields = None;
         if patched && placed.state.block_entity() {
             let components = match held.kind.raw.get("components") {
@@ -396,8 +397,10 @@ impl Game {
                 _ => None,
             };
             let block = placed.state.block();
-            let container = container::held_kind(block).and(components);
-            let taken = container.and_then(|found| container::from_components(block, found));
+            let taken = components.and_then(|found| match container::held_kind(block) {
+                Some(_) => container::from_components(block, found),
+                None => block_entity::from_components(block_entity::kind(block)?, found),
+            });
             let Some(taken) = taken else {
                 return false;
             };
@@ -558,6 +561,8 @@ impl Game {
     }
 }
 
+#[cfg(test)]
+mod banner_tests;
 #[cfg(test)]
 mod block_entity_tests;
 #[cfg(test)]
