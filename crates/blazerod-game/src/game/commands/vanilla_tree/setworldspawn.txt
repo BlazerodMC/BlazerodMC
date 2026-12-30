@@ -1,0 +1,4 @@
+help setworldspawn [<pos>]
+2 setworldspawn run restricted
+2 setworldspawn <pos> run Plain(CommandArgumentType(1))
+2 setworldspawn <pos> <rotation> run Plain(CommandArgumentType(47))

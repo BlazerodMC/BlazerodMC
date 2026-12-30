@@ -28,7 +28,7 @@ fn start(name: &str, retry: Duration) -> (PathBuf, World, Storage) {
         dir: world.dir.clone(),
         game_mode: Arc::new(Mutex::new(world.level.game_type)),
         forced: false,
-        spawn: world.level.spawn.clone(),
+        spawn: Arc::new(Mutex::new(world.level.spawn.clone())),
         source: Arc::new(source),
     };
     let storage = Storage::timed(arrivals, retry, Duration::ZERO).unwrap();

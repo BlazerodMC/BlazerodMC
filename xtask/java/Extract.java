@@ -36,7 +36,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
+import net.minecraft.world.level.block.BasePressurePlateBlock;
 import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.WeightedPressurePlateBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.StemBlock;
@@ -665,11 +667,43 @@ public class Extract {
                     json.add(ticks.getInt(button));
                     yield json;
                 }
+                case BasePressurePlateBlock plate -> plate(plate);
                 default -> JsonNull.INSTANCE;
             };
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** A pressure plate: its sounds, how long it stays down, and what presses it. */
+    static JsonElement plate(BasePressurePlateBlock plate) throws ReflectiveOperationException {
+        var type = BasePressurePlateBlock.class.getDeclaredField("type");
+        type.setAccessible(true);
+        var set = (BlockSetType) type.get(plate);
+        var time = declared(plate.getClass(), "getPressedTime");
+        time.setAccessible(true);
+        var json = opening(false, set.pressurePlateClickOn(), set.pressurePlateClickOff()).getAsJsonArray();
+        json.add((int) time.invoke(plate));
+        if (plate instanceof WeightedPressurePlateBlock) {
+            var weight = WeightedPressurePlateBlock.class.getDeclaredField("maxWeight");
+            weight.setAccessible(true);
+            json.add(weight.getInt(plate));
+        } else {
+            json.add(set.pressurePlateSensitivity() == BlockSetType.PressurePlateSensitivity.MOBS ? "mobs" : "everything");
+        }
+        return json;
+    }
+
+    /** The method of this name without parameters, from the class or one it extends. */
+    static java.lang.reflect.Method declared(Class<?> from, String name) throws NoSuchMethodException {
+        for (Class<?> at = from; at != null; at = at.getSuperclass()) {
+            for (var method : at.getDeclaredMethods()) {
+                if (method.getName().equals(name) && method.getParameterCount() == 0) {
+                    return method;
+                }
+            }
+        }
+        throw new NoSuchMethodException(name);
     }
 
     static JsonElement opening(boolean byHand, SoundEvent open, SoundEvent close) {
