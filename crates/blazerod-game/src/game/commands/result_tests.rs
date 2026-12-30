@@ -230,6 +230,8 @@ fn what_is_set_gives_back_the_value() {
             ("time rate 2", Some(1)),
             ("time resume", Some(1)),
             ("time set day", Some(49000)),
+            ("time query day", Some(1000)),
+            ("time query day repetition", Some(2)),
             ("weather rain", Some(-1)),
             ("weather clear 40", Some(40)),
             ("weather thunder 50", Some(50)),
@@ -294,4 +296,23 @@ fn what_changes_the_lists_counts_those_it_applies_to() {
             ("stop", Some(1)),
         ],
     );
+}
+
+/// Those which answer once something else is done.
+#[test]
+fn what_is_answered_later_gives_its_result_then() {
+    let mut game = two();
+    let said = game.run_console("save-all", false);
+    assert_eq!(said.result, Some(1));
+    let asked = game.take_saves_asked().remove(0);
+    let mut done = crate::game::commands::ConsoleOutput::default();
+    game.save_done(asked, true, &mut done);
+    assert_eq!(done.result, Some(1), "{:?}", done.lines);
+    let said = game.run_console("locate biome minecraft:plains", false);
+    assert_eq!(said.result, None, "{:?}", said.lines);
+    let job = game.take_locate_jobs().remove(0);
+    let [x, y, z] = job.origin;
+    // Three and four away on the ground: five.
+    let found = game.located(job.request, Some(([x + 3, y, z + 4], "minecraft:plains")));
+    assert_eq!(found.result, Some(5), "{:?}", found.lines);
 }

@@ -5,6 +5,7 @@
 
 mod choice;
 pub mod decay;
+pub mod jigsaw;
 pub mod layout;
 pub mod nbt;
 pub(crate) mod piece;
@@ -156,6 +157,10 @@ pub struct Structure {
     pub ruin: Option<RuinConfig>,
     /// What a ruined portal asks for.
     pub portal: Option<PortalConfig>,
+    /// What a jigsaw structure asks for, none if part of it is not written.
+    pub jigsaw: Option<jigsaw::Config>,
+    /// Whether it starts in a new world and its pieces are read and written.
+    pub written: bool,
 }
 
 /// A structure of a set, as an index in [`Structures::structures`].
@@ -178,6 +183,8 @@ pub struct StructureSet {
 pub struct Structures {
     pub structures: Vec<Structure>,
     pub sets: Vec<StructureSet>,
+    /// The template pools of the jigsaw structures.
+    pub pools: pool::Pools,
 }
 
 impl Structures {
@@ -208,7 +215,24 @@ impl Structures {
                 ));
             }
         }
-        Ok(Self { structures, sets })
+        // A structure whose pools hold what is not written is left without them.
+        for structure in &mut structures {
+            let readable = |config: &jigsaw::Config| {
+                let pools = pool::Pools::load(registries, &[&config.start_pool]);
+                pools.is_ok_and(|pools| pools.can_be_saved())
+            };
+            structure.jigsaw = structure.jigsaw.take().filter(readable);
+        }
+        let starts: Vec<&str> = structures
+            .iter()
+            .filter_map(|structure| Some(structure.jigsaw.as_ref()?.start_pool.as_str()))
+            .collect();
+        let pools = pool::Pools::load(registries, &starts)?;
+        Ok(Self {
+            structures,
+            sets,
+            pools,
+        })
     }
 }
 
@@ -259,7 +283,13 @@ impl Structure {
         let portal = (kind == StructureType::RuinedPortal)
             .then(|| PortalConfig::from_json(&json["setups"], biomes))
             .transpose()?;
+        let jigsaw = match kind {
+            StructureType::Jigsaw => jigsaw::Config::from_json(json, terrain_adaptation)?,
+            _ => None,
+        };
         Ok(Self {
+            jigsaw,
+            written: kind.is_written(),
             portal,
             mesa,
             beached: json["is_beached"].as_bool() == Some(true),
