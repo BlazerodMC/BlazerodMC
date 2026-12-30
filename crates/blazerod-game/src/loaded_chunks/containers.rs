@@ -11,6 +11,7 @@ use super::{LoadedChunk, LoadedChunks, touch};
 use crate::brewing::{self, Brewing};
 use crate::collision::BlockView;
 use crate::container;
+use crate::drawn;
 use crate::furnace::{Furnace, FurnaceKind, INPUT, Ticked};
 use crate::inventory::Slot;
 use crate::player::number;

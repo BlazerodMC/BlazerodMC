@@ -17,6 +17,7 @@ pub mod collision;
 pub mod command;
 pub mod container;
 pub mod crafting;
+mod drawn;
 pub mod effect;
 mod enchantment;
 pub mod entities;

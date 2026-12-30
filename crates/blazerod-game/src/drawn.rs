@@ -4,14 +4,16 @@
 use blazerod_data::{Block, BlockEntityType};
 use blazerod_nbt::{Compound, Tag};
 
-#[cfg(test)]
-mod tests;
-
 /// The block entity of such a block, `None` for any other.
 pub(crate) fn kind(block: Block) -> Option<BlockEntityType> {
     let name = match block.class() {
-        "SkullBlock" | "WallSkullBlock" | "PlayerHeadBlock" | "PlayerWallHeadBlock"
-        | "WitherSkullBlock" | "WitherWallSkullBlock" | "PiglinWallSkullBlock" => "minecraft:skull",
+        "SkullBlock"
+        | "WallSkullBlock"
+        | "PlayerHeadBlock"
+        | "PlayerWallHeadBlock"
+        | "WitherSkullBlock"
+        | "WitherWallSkullBlock"
+        | "PiglinWallSkullBlock" => "minecraft:skull",
         "CampfireBlock" => "minecraft:campfire",
         "DecoratedPotBlock" => "minecraft:decorated_pot",
         "ConduitBlock" => "minecraft:conduit",

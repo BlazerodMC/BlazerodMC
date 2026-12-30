@@ -532,6 +532,8 @@ impl Game {
 }
 
 #[cfg(test)]
+mod drawn_tests;
+#[cfg(test)]
 mod every_block;
 #[cfg(test)]
 mod small_tests;
