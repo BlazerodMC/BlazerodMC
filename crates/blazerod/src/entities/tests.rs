@@ -72,9 +72,10 @@ fn a_corrupt_file_is_copied_before_it_is_written_over() {
     let file = dir.join("r.0.-1.mca");
     let damaged = vec![0xAB; 8192 + 100];
     fs::write(&file, &damaged).unwrap();
-    let disk = Arc::new(Disk::new(dir.clone()));
+    let disk = Arc::new(Disk::new(dir.to_path_buf()));
     disk.left.store(0, Ordering::Relaxed);
-    let files = EntityFiles::start(dir.clone(), Compression::Deflate, false, disk.clone()).unwrap();
+    let files =
+        EntityFiles::start(dir.to_path_buf(), Compression::Deflate, false, disk.clone()).unwrap();
     write(&files, vec![entity(1, "new")], false);
     assert_eq!(stored(files), Some(vec![entity(1, "new")]));
     // `reportChunkLoadFailure`.
@@ -116,9 +117,10 @@ fn a_misplaced_entity_chunk_is_reported() {
         let mut regions = RegionStorage::new(&dir, Compression::Deflate, false);
         regions.write(POS, &nbt).unwrap();
         regions.close().unwrap();
-        let disk = Arc::new(Disk::new(dir.clone()));
+        let disk = Arc::new(Disk::new(dir.to_path_buf()));
         disk.report_in(&dir);
-        let files = EntityFiles::start(dir.clone(), Compression::Deflate, false, disk).unwrap();
+        let files =
+            EntityFiles::start(dir.to_path_buf(), Compression::Deflate, false, disk).unwrap();
         assert_eq!(stored(files), Some(vec![entity(1, "one")]));
         let reports = crate::disk::reports(&dir);
         match description {
@@ -145,9 +147,9 @@ fn another_data_version_is_neither_read_nor_written() {
     regions.close().unwrap();
     let file = dir.join("r.0.-1.mca");
     let before = fs::read(&file).unwrap();
-    let disk = Arc::new(Disk::new(dir.clone()));
+    let disk = Arc::new(Disk::new(dir.to_path_buf()));
     disk.report_in(&dir);
-    let files = EntityFiles::start(dir.clone(), Compression::Deflate, false, disk).unwrap();
+    let files = EntityFiles::start(dir.to_path_buf(), Compression::Deflate, false, disk).unwrap();
     write(&files, vec![entity(1, "new")], false);
     assert_eq!(stored(files), None);
     assert_eq!(fs::read(&file).unwrap(), before);
@@ -180,10 +182,10 @@ fn a_chunk_which_cannot_be_written_asks_about_the_disk_once() {
     let dir = test_dir("entities-low-disk");
     let file = dir.join("r.0.-1.mca");
     fs::create_dir(&file).unwrap();
-    let disk = Arc::new(Disk::new(dir.clone()));
+    let disk = Arc::new(Disk::new(dir.to_path_buf()));
     disk.left.store(0, Ordering::Relaxed);
     disk.report_in(&dir);
-    let mut files = Files::new(dir.clone(), Compression::Deflate, false, disk.clone());
+    let mut files = Files::new(dir.to_path_buf(), Compression::Deflate, false, disk.clone());
     files.write(POS, vec![entity(1, "new")], true);
     assert_eq!(disk.take_warnings(), 1);
     let [report] = <[_; 1]>::try_from(crate::disk::reports(&dir)).unwrap();

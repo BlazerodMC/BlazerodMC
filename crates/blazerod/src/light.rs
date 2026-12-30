@@ -14,6 +14,7 @@ use blazerod_data::BlockState;
 use blazerod_game::loaded_chunks::{LoadedChunk, Loading};
 use blazerod_world::ChunkPos;
 use blazerod_world::light::{Arrival, ChangedSections, LightStore};
+use blazerod_world::saved_chunk::SavedChunk;
 
 use crate::chunks::{Loader, Source};
 
@@ -429,9 +430,8 @@ impl Worker {
         match loading {
             Ok(chunk) => {
                 let blocks = chunk.chunk.clone();
-                let saved = chunk.saved().filter(|saved| saved.light_is_correct());
-                let arrival = match saved {
-                    Some(saved) => Arrival::Saved(blocks, saved.light.clone()),
+                let arrival = match chunk.saved().and_then(SavedChunk::saved_light) {
+                    Some(light) => Arrival::Saved(blocks, light.clone()),
                     None => Arrival::New(blocks),
                 };
                 self.failed.remove(&pos);

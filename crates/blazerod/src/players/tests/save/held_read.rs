@@ -66,7 +66,7 @@ fn release_chunk(players: &mut Players) {
 
 /// A world whose file of [`AT`] holds an item, opened again with the entity thread held before
 /// it reads, until the sender is dropped. The chunk is there, with a second item in it.
-fn held(name: &str) -> (PathBuf, World, Players, std::sync::mpsc::Sender<()>) {
+fn held(name: &str) -> (Scratch, World, Players, std::sync::mpsc::Sender<()>) {
     let (path, world, mut players, _requests) = flat(name, "");
     hold(&mut players, AT);
     players.game.spawn_item(STORED, stone());

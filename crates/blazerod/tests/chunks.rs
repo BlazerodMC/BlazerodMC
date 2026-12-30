@@ -389,7 +389,9 @@ fn blocks(chunk: &Chunk) -> Vec<Block> {
 fn decorated_on_disk(dir: &Path) -> HashMap<ChunkPos, Chunk> {
     let mut regions = RegionStorage::read_only(region_folder(dir));
     let dimension = overworld();
-    let features = Tag::String("minecraft:features".into());
+    // Those near a player then take their light, and the status which says it.
+    let decorated =
+        ["minecraft:features", "minecraft:light"].map(|status| Tag::String(status.into()));
     let mut chunks = HashMap::new();
     for (x, z) in (-16..16).flat_map(|x| (-16..16).map(move |z| (x, z))) {
         let pos = ChunkPos { x, z };
@@ -400,7 +402,10 @@ fn decorated_on_disk(dir: &Path) -> HashMap<ChunkPos, Chunk> {
         let Ok((root, _)) = read_named(&nbt, u64::MAX) else {
             continue;
         };
-        if root.get("status") == Some(&features) {
+        if root
+            .get("status")
+            .is_some_and(|status| decorated.contains(status))
+        {
             let saved = saved_chunk::read(&root, pos, &dimension).unwrap();
             chunks.insert(pos, saved.chunk().clone());
         }
@@ -420,7 +425,7 @@ fn a_kill_during_the_decorations_leaves_the_world_of_an_uninterrupted_run() {
     );
     // No random tick: one turns grass under water into dirt, in a chunk which has been
     // given to the player, whenever it happens to draw it.
-    let still = |dir: &PathBuf| {
+    let still = |dir: &Path| {
         std::fs::create_dir_all(dir.join("world")).unwrap();
         let mut rules = Compound::new();
         rules.insert("minecraft:random_tick_speed", Tag::Int(0));

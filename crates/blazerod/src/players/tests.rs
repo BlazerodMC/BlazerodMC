@@ -29,6 +29,7 @@ use crate::journal;
 use crate::light::Answer;
 use crate::lists::Lists;
 use crate::properties::Properties;
+use crate::scratch::Scratch;
 use crate::test_dir;
 use crate::tick::TickLoop;
 
@@ -121,7 +122,7 @@ fn settle(players: &mut Players) {
 }
 
 /// The players of a new flat world, with [`ENTERED`] in it, and their inboxes.
-fn entered(name: &str) -> (PathBuf, World, Players, Vec<mpsc::Sender<Inbound>>) {
+fn entered(name: &str) -> (Scratch, World, Players, Vec<mpsc::Sender<Inbound>>) {
     let (dir, world, mut players, requests) = flat(name, "max-players=100");
     // The connections are gone as soon as their queues are.
     let inboxes = (0..ENTERED)
@@ -133,7 +134,7 @@ fn entered(name: &str) -> (PathBuf, World, Players, Vec<mpsc::Sender<Inbound>>) 
 }
 
 /// A new flat world with these settings, and the way into it.
-fn flat(name: &str, settings: &str) -> (PathBuf, World, Players, mpsc::Sender<Request>) {
+fn flat(name: &str, settings: &str) -> (Scratch, World, Players, mpsc::Sender<Request>) {
     let dir = test_dir(name);
     let (world, players, requests) = reopen(&dir, settings);
     (dir, world, players, requests)
@@ -784,7 +785,7 @@ fn every_released_chunk_reaches_the_light_thread() {
 #[test]
 fn the_settings_of_the_administrator_reach_the_game() {
     let settings = "allow-flight=true\nplayer-idle-timeout=5\nmax-world-size=1000";
-    let (_, _, players, _) = flat("settings-rules", settings);
+    let (_dir, _, players, _) = flat("settings-rules", settings);
     let rules = &players.game.rules;
     assert!(rules.allow_flight);
     assert_eq!(rules.player_idle_timeout, 5);
@@ -874,7 +875,7 @@ fn chunk_writes_wait_for_the_disk_unless_the_setting_says_otherwise() {
 #[test]
 fn changed_chunks_are_written_when_unloaded_and_at_the_stop() {
     let settings = "region-file-compression=none\nsync-chunk-writes=false\n";
-    let (_, world, mut players, _requests) = flat("players-chunks", settings);
+    let (_dir, world, mut players, _requests) = flat("players-chunks", settings);
     assert!(!players.saver.syncs);
     // Far from the spawn, so that nothing else holds it.
     let at = ChunkPos { x: 20, z: 20 };
