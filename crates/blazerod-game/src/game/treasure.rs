@@ -3,7 +3,7 @@
 //! so it is asked for as soon as the chunk of such a container arrives, and the container
 //! keeps its table until the answer is there.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use blazerod_data::Item;
 use blazerod_nbt::{Compound, Tag};
@@ -23,16 +23,34 @@ struct Target {
     colors: Box<[u8; PIXELS]>,
 }
 
+/// How many chests may wait for their search.
+const WAITING: usize = 64;
+
 #[derive(Debug)]
 enum Hunt {
+    Queued,
     Asked(u64),
     /// `None`: nothing was found, the container has no map.
     Over(Option<Target>),
 }
 
-/// The searches for the maps of the containers, by their position.
+/// The searches for the maps of the containers. One is made at a time, so that `/locate`,
+/// which shares their thread, never waits for more than that one.
 #[derive(Debug, Default)]
-pub(crate) struct Hunts(HashMap<[i32; 3], Hunt>);
+pub(crate) struct Hunts {
+    chests: HashMap<[i32; 3], Hunt>,
+    /// The chests whose search is to be made, the next first: [`WAITING`] at most.
+    pub(super) queue: VecDeque<[i32; 3]>,
+    /// The search being made, whose chest may be gone.
+    flying: Option<u64>,
+}
+
+impl Hunts {
+    #[cfg(test)]
+    pub(super) fn known(&self, at: [i32; 3]) -> bool {
+        self.chests.contains_key(&at)
+    }
+}
 
 /// The chart of the loot table named by the entry of a container, if its draw makes a map.
 fn chart_of(entity: &Compound) -> Option<Chart> {
@@ -41,40 +59,71 @@ fn chart_of(entity: &Compound) -> Option<Chart> {
 }
 
 impl Game {
-    /// Asks for the search of the map of the container at `at`, if it has one to make.
-    /// True while the answer is awaited.
+    /// Has the search of the map of the container at `at` made before those which wait, if
+    /// it has one to make. True while the answer is awaited.
     pub(super) fn hunt(&mut self, at: [i32; 3]) -> bool {
-        let Some(chart) = self.chunks.block_entity(at).and_then(chart_of) else {
+        if self.chunks.block_entity(at).and_then(chart_of).is_none() {
             return false;
-        };
-        if let Some(hunt) = self.hunts.0.get(&at) {
-            return matches!(hunt, Hunt::Asked(_));
         }
-        let request = self.next_locate_request();
-        self.hunts.0.insert(at, Hunt::Asked(request));
-        self.push_locate_job(LocateJob {
-            request,
-            origin: at,
-            wanted: Wanted::Chart(chart),
-        });
+        match self.hunts.chests.get(&at) {
+            Some(Hunt::Over(_)) => return false,
+            Some(Hunt::Asked(_)) => return true,
+            Some(Hunt::Queued) => self.hunts.queue.retain(|&other| other != at),
+            None => {}
+        }
+        self.hunts.chests.insert(at, Hunt::Queued);
+        self.hunts.queue.push_front(at);
+        // The last in line gives way: it is asked again when clicked.
+        if self.hunts.queue.len() > WAITING
+            && let Some(last) = self.hunts.queue.pop_back()
+        {
+            self.hunts.chests.remove(&last);
+        }
+        self.dispatch_hunt();
         true
     }
 
-    /// The searches of the containers of the chunk which has arrived.
+    /// Lines up the searches of the containers of the chunk which has arrived.
     pub(super) fn hunt_in(&mut self, pos: ChunkPos) {
         let Some(saved) = self.chunks.get(pos).and_then(|chunk| chunk.saved()) else {
             return;
         };
-        let charted: Vec<[i32; 3]> = saved
-            .block_entities()
-            .filter(|entity| chart_of(entity).is_some())
-            .filter_map(|entity| {
-                let [x, y, z] = ["x", "y", "z"].map(|key| entity.get(key).and_then(Tag::as_int));
-                Some([x?, y?, z?])
-            })
-            .collect();
-        for at in charted {
-            self.hunt(at);
+        for entity in saved.block_entities() {
+            let [x, y, z] = ["x", "y", "z"].map(|key| entity.get(key).and_then(Tag::as_int));
+            let (Some(x), Some(y), Some(z)) = (x, y, z) else {
+                continue;
+            };
+            if self.hunts.queue.len() < WAITING
+                && !self.hunts.chests.contains_key(&[x, y, z])
+                && chart_of(entity).is_some()
+            {
+                self.hunts.chests.insert([x, y, z], Hunt::Queued);
+                self.hunts.queue.push_back([x, y, z]);
+            }
+        }
+        self.dispatch_hunt();
+    }
+
+    /// Asks for the next search, once none is being made.
+    fn dispatch_hunt(&mut self) {
+        if self.hunts.flying.is_some() {
+            return;
+        }
+        while let Some(at) = self.hunts.queue.pop_front() {
+            // The container may have been drawn or replaced meanwhile.
+            let Some(chart) = self.chunks.block_entity(at).and_then(chart_of) else {
+                self.hunts.chests.remove(&at);
+                continue;
+            };
+            let request = self.next_locate_request();
+            self.hunts.chests.insert(at, Hunt::Asked(request));
+            self.hunts.flying = Some(request);
+            self.push_locate_job(LocateJob {
+                request,
+                origin: at,
+                wanted: Wanted::Chart(chart),
+            });
+            return;
         }
     }
 
@@ -86,31 +135,35 @@ impl Game {
             .map(|&(pos, _)| pos)
             .collect();
         if !released.is_empty() {
-            self.hunts.0.retain(|&[x, _, z], _| {
+            let hunts = &mut self.hunts;
+            hunts.chests.retain(|&[x, _, z], _| {
                 !released.contains(&ChunkPos {
                     x: x >> 4,
                     z: z >> 4,
                 })
             });
+            hunts.queue.retain(|at| hunts.chests.contains_key(at));
         }
     }
 
     /// Whether `request` is that of the map of a container.
     #[must_use]
     pub fn is_hunt(&self, request: u64) -> bool {
-        let asked = |hunt: &Hunt| matches!(hunt, Hunt::Asked(n) if *n == request);
-        self.hunts.0.values().any(asked)
+        self.hunts.flying == Some(request)
     }
 
     /// The end of the search `request`: the block found and the colours of the map around it.
     pub fn charted(&mut self, request: u64, found: Option<([i32; 3], Box<[u8; PIXELS]>)>) {
-        for hunt in self.hunts.0.values_mut() {
-            if matches!(hunt, Hunt::Asked(n) if *n == request) {
-                let target = found.map(|([x, _, z], colors)| Target { at: [x, z], colors });
-                *hunt = Hunt::Over(target);
-                return;
-            }
+        if !self.is_hunt(request) {
+            return;
         }
+        self.hunts.flying = None;
+        let mut chests = self.hunts.chests.values_mut();
+        if let Some(hunt) = chests.find(|hunt| matches!(hunt, Hunt::Asked(n) if *n == request)) {
+            let target = found.map(|([x, _, z], colors)| Target { at: [x, z], colors });
+            *hunt = Hunt::Over(target);
+        }
+        self.dispatch_hunt();
     }
 
     /// Whether the search for the container at `pos` is over and found its structure.
@@ -119,7 +172,7 @@ impl Game {
     }
 
     fn target(&self, pos: BlockPos) -> Option<&Target> {
-        match self.hunts.0.get(&[pos.x, pos.y, pos.z]) {
+        match self.hunts.chests.get(&[pos.x, pos.y, pos.z]) {
             Some(Hunt::Over(target)) => target.as_ref(),
             _ => None,
         }
@@ -145,7 +198,7 @@ impl Game {
 
     /// Forgets the search of a container which has been drawn.
     pub(super) fn hunted(&mut self, pos: BlockPos) {
-        self.hunts.0.remove(&[pos.x, pos.y, pos.z]);
+        self.hunts.chests.remove(&[pos.x, pos.y, pos.z]);
     }
 }
 

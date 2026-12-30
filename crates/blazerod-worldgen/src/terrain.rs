@@ -9,6 +9,7 @@ mod material;
 mod surface;
 
 use serde_json::Value;
+use std::collections::HashMap;
 
 use crate::{
     biome::{BiomeSource, ChunkBiomes, NoiseBiomes, hash_seed},
@@ -336,17 +337,16 @@ impl Terrain {
         source.find_closest(&self.router, [x, z], 6400 / 32, 32, &ys, allowed)
     }
 
-    /// The biome of a block which no chunk holds (`BiomeManager.getBiome`). `zoom_seed` is
+    /// The biomes of blocks which no chunk holds (`BiomeManager.getBiome`). `zoom_seed` is
     /// [`hash_seed`] of the seed of the world.
     #[must_use]
-    pub fn block_biome(
-        &self,
-        source: &BiomeSource,
-        zoom_seed: i64,
-        [x, y, z]: [i32; 3],
-    ) -> Option<u16> {
-        let [x, y, z] = crate::biome::zoom(zoom_seed, x, y, z);
-        source.fill(&self.router, [x, z], 1, y, 1).first().copied()
+    pub fn block_biomes<'a>(&'a self, source: &'a BiomeSource, zoom_seed: i64) -> BlockBiomes<'a> {
+        BlockBiomes {
+            terrain: self,
+            source,
+            zoom_seed,
+            tiles: HashMap::new(),
+        }
     }
 
     /// The biomes of the quarts of a chunk over the height of the dimension.
@@ -500,5 +500,47 @@ fn world_random(seed: i64, legacy: bool) -> PositionalFactory {
         LegacyRandom::new(seed).fork_positional()
     } else {
         XoroshiroRandom::new(seed).fork_positional()
+    }
+}
+
+/// The quarts of a side of a tile of [`BlockBiomes`], and of its height.
+const TILE: i32 = 8;
+const TILE_HEIGHT: i32 = 2;
+
+/// Asked for blocks near one another: each column of quarts is computed once, by tiles.
+pub struct BlockBiomes<'a> {
+    terrain: &'a Terrain,
+    source: &'a BiomeSource,
+    zoom_seed: i64,
+    tiles: HashMap<[i32; 3], Vec<u16>>,
+}
+
+impl BlockBiomes<'_> {
+    pub fn get(&mut self, [x, y, z]: [i32; 3]) -> Option<u16> {
+        let [x, y, z] = crate::biome::zoom(self.zoom_seed, x, y, z);
+        let [across, height] = [TILE, TILE_HEIGHT];
+        let tile = [
+            x.div_euclid(across),
+            y.div_euclid(height),
+            z.div_euclid(across),
+        ];
+        let (terrain, source) = (self.terrain, self.source);
+        let found = self.tiles.entry(tile).or_insert_with(|| {
+            let first = [tile[0] * across, tile[2] * across];
+            let width = across as u32;
+            source.fill(
+                &terrain.router,
+                first,
+                width,
+                tile[1] * height,
+                height as u32,
+            )
+        });
+        let [x, y, z] = [
+            x.rem_euclid(across),
+            y.rem_euclid(height),
+            z.rem_euclid(across),
+        ];
+        found.get((y + (z + x * across) * height) as usize).copied()
     }
 }

@@ -6,7 +6,7 @@ use blazerod_protocol::play::serverbound::PlayerActionKind as Kind;
 use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
-use super::container_tests::{AT, EAST, double, open, player, survival};
+use super::container_tests::{AT, EAST, double, open, player, set, survival};
 use super::tests::window;
 use crate::container;
 use crate::game::breaking::tests::{AT as DUG, dig, mine};
@@ -147,14 +147,17 @@ fn each_half_of_a_double_chest_has_its_own_search() {
     give_table(&mut game, AT);
     give_table(&mut game, EAST);
     open(&mut game, id, AT);
-    let jobs = asked(&mut game);
+    // One after the other, and the chest stays shut until both are over.
+    let mut jobs = asked(&mut game);
+    assert_eq!(jobs.len(), 1);
+    found(&mut game, jobs[0].request);
+    jobs.extend(asked(&mut game));
     assert_eq!(jobs.len(), 2);
     let mut origins = [jobs[0].origin, jobs[1].origin];
     origins.sort_unstable();
     let mut halves = [AT, EAST];
     halves.sort_unstable();
     assert_eq!(origins, halves);
-    found(&mut game, jobs[0].request);
     open(&mut game, id, AT);
     assert_eq!(window(&game, id), 0);
     assert!(entry_keeps_table(&game, AT));
@@ -255,8 +258,132 @@ fn a_chunk_which_arrives_has_its_searches_made_and_forgets_them_when_released() 
     assert!(game.is_hunt(request));
     game.chunks.want(pos, false);
     game.take_chunk_requests();
-    assert!(!game.is_hunt(request));
     game.chunks.want(pos, true);
     game.chunk_loaded(pos, Ok(chunk));
-    assert_eq!(asked(&mut game).len(), 1);
+    // The search of the chest which left is still being made: the next waits for it.
+    assert_eq!(asked(&mut game).len(), 0);
+    found(&mut game, request);
+    let again = asked(&mut game);
+    assert_eq!(again.len(), 1);
+    assert_ne!(again[0].request, request);
+}
+
+#[test]
+fn a_chunk_which_comes_and_goes_piles_up_no_search() {
+    let (mut game, _) = chest();
+    let pos = ChunkPos {
+        x: AT[0] >> 4,
+        z: AT[2] >> 4,
+    };
+    let chunk = game.chunks.get(pos).unwrap().clone();
+    let mut jobs = Vec::new();
+    for _ in 0..100 {
+        game.chunk_loaded(pos, Ok(chunk.clone()));
+        jobs.extend(asked(&mut game));
+        game.chunks.want(pos, false);
+        game.take_chunk_requests();
+        game.chunks.want(pos, true);
+    }
+    assert_eq!(jobs.len(), 1);
+    // Its chest is gone when the answer comes: nothing is left to search.
+    game.chunks.want(pos, false);
+    game.take_chunk_requests();
+    found(&mut game, jobs[0].request);
+    assert_eq!(asked(&mut game).len(), 0);
+}
+
+#[test]
+fn the_chests_which_wait_are_lined_up_once_and_the_gone_ones_skipped() {
+    let (mut game, places) = chests(3);
+    let pos = ChunkPos { x: 0, z: 0 };
+    let chunk = game.chunks.get(pos).unwrap().clone();
+    game.chunk_loaded(pos, Ok(chunk.clone()));
+    let first = asked(&mut game).remove(0);
+    // Gone and back while the others wait: they wait once.
+    game.chunks.want(pos, false);
+    game.take_chunk_requests();
+    game.chunks.want(pos, true);
+    game.chunk_loaded(pos, Ok(chunk));
+    assert_eq!(game.hunts.queue.len(), 3);
+    // An answer to nothing asked changes nothing.
+    found(&mut game, first.request + 100);
+    assert_eq!(asked(&mut game).len(), 0);
+    // The next in line is broken before its turn: the one after is searched.
+    let next = game.hunts.queue[0];
+    set(&mut game, next, Block::AIR.default_state());
+    found(&mut game, first.request);
+    let second = asked(&mut game);
+    assert_eq!(second.len(), 1);
+    assert!(places.contains(&second[0].origin) && second[0].origin != next);
+    assert!(!game.hunts.known(next));
+}
+
+/// A chunk with a chest of a map in each of the first `count` places of its floor.
+fn chests(count: i32) -> (Game, Vec<[i32; 3]>) {
+    let (mut game, _) = survival(Block::CHEST, &[]);
+    let places: Vec<_> = (0..count)
+        .map(|n| [n % 16, AT[1] + 1 + n / 16, 0])
+        .collect();
+    for &at in &places {
+        set(&mut game, at, Block::CHEST.default_state());
+        give_table(&mut game, at);
+    }
+    (game, places)
+}
+
+#[test]
+fn one_search_is_made_at_a_time_and_those_which_wait_are_bounded() {
+    let (mut game, places) = chests(80);
+    let pos = ChunkPos { x: 0, z: 0 };
+    let chunk = game.chunks.get(pos).unwrap().clone();
+    game.chunk_loaded(pos, Ok(chunk));
+    let mut origins = Vec::new();
+    loop {
+        let jobs = asked(&mut game);
+        let [job] = jobs.as_slice() else {
+            assert!(jobs.is_empty(), "{}", jobs.len());
+            break;
+        };
+        origins.push(job.origin);
+        found(&mut game, job.request);
+    }
+    // Those which found room in line and no more, each once.
+    assert_eq!(origins.len(), 64);
+    origins.sort_unstable();
+    origins.dedup();
+    assert_eq!(origins.len(), 64);
+    assert!(origins.iter().all(|at| places.contains(at)));
+}
+
+#[test]
+fn a_clicked_chest_is_searched_before_those_which_wait() {
+    let (mut game, places) = chests(70);
+    let pos = ChunkPos { x: 0, z: 0 };
+    let chunk = game.chunks.get(pos).unwrap().clone();
+    game.chunk_loaded(pos, Ok(chunk));
+    let first = asked(&mut game).remove(0);
+    let lined: Vec<[i32; 3]> = game.hunts.queue.iter().copied().collect();
+    assert_eq!(lined.len(), 63);
+    // Two which found no room: the second takes the place of the last in line.
+    let outside: Vec<[i32; 3]> = places
+        .iter()
+        .copied()
+        .filter(|at| *at != first.origin && !lined.contains(at))
+        .collect();
+    assert!(game.hunt(outside[0]));
+    assert_eq!(game.hunts.queue.len(), 64);
+    assert!(game.hunts.known(lined[62]));
+    assert!(game.hunt(outside[1]));
+    assert_eq!(game.hunts.queue.len(), 64);
+    assert!(!game.hunts.known(lined[62]));
+    // One which waits goes first, and is there once.
+    assert!(game.hunt(lined[40]));
+    assert_eq!(game.hunts.queue.len(), 64);
+    let ahead = [game.hunts.queue[0], game.hunts.queue[1]];
+    assert_eq!(ahead, [lined[40], outside[1]]);
+    found(&mut game, first.request);
+    assert_eq!(asked(&mut game)[0].origin, lined[40]);
+    // The one being made is awaited and not asked again.
+    assert!(game.hunt(lined[40]));
+    assert_eq!(asked(&mut game).len(), 0);
 }

@@ -239,6 +239,10 @@ impl NoiseGenerator {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::{HashMap, HashSet};
+
+    use blazerod_worldgen::biome::{hash_seed, zoom};
+
     use super::*;
 
     fn overworld() -> NoiseGenerator {
@@ -354,6 +358,33 @@ mod tests {
         assert!(has(15) && has(26) && has(0));
         let coloured = colors.iter().filter(|&&color| color != 0).count();
         assert!((500..12_000).contains(&coloured), "{coloured}");
+    }
+
+    /// The biomes of the preview, computed by tiles, are those of the chunks at the zoomed
+    /// quarts, on both sides of zero and across the edges of the tiles.
+    #[test]
+    fn the_biomes_of_blocks_are_those_of_their_zoomed_quarts() {
+        let generator = overworld();
+        let seed = hash_seed(generator.seed);
+        let mut by_tiles = generator.terrain.block_biomes(&generator.source, seed);
+        let mut chunks = HashMap::new();
+        let mut kinds = HashSet::new();
+        for x in (-70..70).step_by(3) {
+            for z in (-70..70).step_by(3) {
+                // Both sides of an edge of a tile in height too.
+                for y in [-3, 2, 63] {
+                    let [qx, qy, qz] = zoom(seed, x, y, z);
+                    let chunk = chunks.entry([qx >> 2, qz >> 2]).or_insert_with(|| {
+                        let terrain = &generator.terrain;
+                        terrain.noise_biomes(&generator.source, qx >> 2, qz >> 2)
+                    });
+                    let expected = chunk.get(qx, qy, qz);
+                    assert_eq!(by_tiles.get([x, y, z]), Some(expected), "{x} {y} {z}");
+                    kinds.insert(expected);
+                }
+            }
+        }
+        assert!(kinds.len() > 1);
     }
 
     /// What the overworld has no biome for is not searched at all, alone or in a tag.
