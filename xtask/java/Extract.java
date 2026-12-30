@@ -201,7 +201,8 @@ public class Extract {
 
     /** The folders of {@code data/minecraft/structure} whose templates the server places. */
     static final List<String> TEMPLATES =
-            List.of("desert_well", "fossil", "igloo", "shipwreck", "spring", "underwater_ruin");
+            List.of(
+                    "desert_well", "fossil", "igloo", "ruined_portal", "shipwreck", "spring", "underwater_ruin");
 
     /**
      * Each template as {@code StructureTemplate} loads it: its size, the states its blocks use, per
@@ -310,25 +311,37 @@ public class Extract {
         return json;
     }
 
-    /** The metadata of a data marker, or nothing for any other block entity. */
+    /**
+     * The metadata of a data marker, the final state of a jigsaw, the loot table of a
+     * container, or nothing for any other block entity.
+     */
     static String marker(StructureTemplate.StructureBlockInfo info) {
         CompoundTag nbt = info.nbt();
         if (info.state().is(Blocks.STRUCTURE_BLOCK) && nbt.getStringOr("mode", "").equals("DATA")) {
             return nbt.getStringOr("metadata", "");
         }
-        return "";
+        if (info.state().is(Blocks.JIGSAW)) {
+            String state = nbt.getStringOr("final_state", "minecraft:air");
+            if (BuiltInRegistries.BLOCK.containsKey(Identifier.parse(state))) {
+                return state;
+            }
+            throw new IllegalStateException("a jigsaw which becomes " + state);
+        }
+        return nbt.getStringOr("LootTable", "");
     }
 
     /**
-     * What a block entity holds besides its kind, as vanilla saves it once it has loaded it, or
-     * null. A block whose data nothing would place stops the extraction.
+     * What a block entity holds besides what {@link #marker} gives and its kind, as vanilla
+     * saves it once it has loaded it, or null. A block whose data nothing would place stops
+     * the extraction.
      */
     static CompoundTag data(
             StructureTemplate.StructureBlockInfo info, BlockState state, RegistryAccess registries) {
-        if (info.state().is(Blocks.STRUCTURE_BLOCK)) {
+        if (info.state().is(Blocks.STRUCTURE_BLOCK) || info.state().is(Blocks.JIGSAW)) {
             return null;
         }
         CompoundTag held = info.nbt().copy();
+        held.remove("LootTable");
         if (held.getListOrEmpty("Items").isEmpty()) {
             held.remove("Items");
         }

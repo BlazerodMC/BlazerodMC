@@ -678,6 +678,59 @@ fn an_igloo_reaches_the_chunk_north_of_its_start() {
     server.close();
 }
 
+/// Three ruined portals of a new world, on the grass, in the desert and on the floor of the
+/// sea, where vanilla 26.4.1 starts them: their obsidian, their netherrack and their chest.
+/// The one of the sea, mirrored, lies wholly beside the chunk it starts in.
+#[test]
+fn a_new_world_has_its_ruined_portals() {
+    let dir = test_dir("generate-ruined-portals");
+    let server = Server::with(noise_of(STRUCTURES_SEED), &dir, 3);
+    let portals = [
+        ([8, 5], "ruined_portal"),
+        ([-34, 10], "ruined_portal_desert"),
+        ([-27, -38], "ruined_portal_ocean"),
+    ];
+    let around = |[cx, cz]: [i32; 2]| -> Vec<ChunkPos> {
+        let near = (0..9).map(|i| (i % 3 - 1, i / 3 - 1));
+        near.map(|(x, z)| ChunkPos {
+            x: cx + x,
+            z: cz + z,
+        })
+        .collect()
+    };
+    for (at, _) in portals {
+        server.blocks(&around(at));
+    }
+    server.close();
+
+    let server = Server::with(noise_of(STRUCTURES_SEED), &dir, 1);
+    for ([x, z], name) in portals {
+        let saved: Vec<_> = around([x, z])
+            .iter()
+            .map(|&pos| server.saved(pos).unwrap())
+            .collect();
+        piece(&saved[4], &format!("minecraft:{name}"));
+        // A chunk refers to the portal which reaches it: that of the sea does not reach
+        // the one it starts in.
+        let held = saved[4].structures().unwrap();
+        let references = held.get("References").is_some_and(|held| match held {
+            Tag::Compound(held) => held.get(&format!("minecraft:{name}")).is_some(),
+            other => panic!("{other:?}"),
+        });
+        assert_eq!(references, name != "ruined_portal_ocean", "{name}");
+        let total = |block| saved.iter().map(|saved| count(saved, block)).sum::<usize>();
+        assert!(total(Block::OBSIDIAN) > 5, "{name}");
+        assert!(total(Block::NETHERRACK) > 30, "{name}");
+        let held = saved.iter().flat_map(loot);
+        let chests: Vec<_> = held
+            .filter(|held| held.table == "minecraft:chests/ruined_portal")
+            .collect();
+        assert_eq!(chests.len(), 1, "{name}");
+        assert_eq!(chests[0].id, "minecraft:chest");
+    }
+    server.close();
+}
+
 /// The compounds of a list of what a chunk's file keeps.
 fn compounds<'a>(compound: &'a Compound, key: &str) -> Vec<&'a Compound> {
     let Some(Tag::List(list)) = compound.get(key) else {
