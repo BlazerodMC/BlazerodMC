@@ -18,10 +18,14 @@ use crate::loaded_chunks::LoadedChunks;
 pub const UPDATE_NEIGHBORS: u16 = 1;
 /// Those who watch the chunk are told.
 pub const UPDATE_CLIENTS: u16 = 2;
+/// The client does not draw it again.
+pub const UPDATE_INVISIBLE: u16 = 4;
 /// The shapes around are already right: they are not updated.
 pub const UPDATE_KNOWN_SHAPE: u16 = 16;
 /// What the change destroys drops nothing (nothing drops yet).
 pub const UPDATE_SUPPRESS_DROPS: u16 = 32;
+/// Written by a piston: what goes is told even without neighbour updates.
+pub const UPDATE_MOVED_BY_PISTON: u16 = 64;
 /// The block entity which goes takes what it holds with it, without letting it out.
 pub const UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS: u16 = 256;
 /// The block written does nothing about being there (`onPlace`).
@@ -112,6 +116,14 @@ fn around(pos: [i32; 3], state: BlockState, flags: u16, limit: u16) -> [ShapeUpd
 }
 
 impl BlockView for LoadedChunks {
+    fn sturdy_faces(&self, pos: [i32; 3], state: BlockState) -> u32 {
+        if state.block() == Block::MOVING_PISTON {
+            self.moving(pos).map_or(0, |moving| moving.sturdy_faces())
+        } else {
+            state.sturdy_faces()
+        }
+    }
+
     fn comparator_output(&self, pos: [i32; 3]) -> u8 {
         self.output_of(pos).clamp(0, 15) as u8
     }
@@ -228,7 +240,11 @@ impl LoadedChunks {
 
     /// `updateFromNeighbourShapes`: `state` once each neighbour of `pos` has had its say, with
     /// the ticks it asks for on the way.
-    fn shaped_by_neighbors(&mut self, pos: [i32; 3], mut state: BlockState) -> BlockState {
+    pub(crate) fn shaped_by_neighbors(
+        &mut self,
+        pos: [i32; 3],
+        mut state: BlockState,
+    ) -> BlockState {
         let Some(heights) = self.heights(pos) else {
             return state;
         };
@@ -290,6 +306,18 @@ impl LoadedChunks {
             source,
             except: Some(except),
         });
+    }
+
+    /// `updateNeighbourShapes`: the blocks around `pos` see `state` there.
+    pub(crate) fn tell_shapes(&mut self, pos: [i32; 3], state: BlockState, flags: u16) {
+        for shape in around(pos, state, flags, UPDATE_LIMIT) {
+            self.add_update(Update::Shape(shape));
+        }
+    }
+
+    /// `updateIndirectNeighbourShapes`: the wires up and down from `state`.
+    pub(crate) fn tell_diagonals(&mut self, pos: [i32; 3], state: BlockState, flags: u16) {
+        self.update_diagonal_wires(pos, state, flags, UPDATE_LIMIT);
     }
 
     /// `neighborChanged` of the block at `pos` alone.
@@ -531,7 +559,8 @@ impl LoadedChunks {
             self.block_changes.push([x, y, z]);
         }
         // `affectNeighborsAfterRemoval`.
-        if old.block() != state.block() && flags & UPDATE_NEIGHBORS != 0 {
+        if old.block() != state.block() && flags & (UPDATE_NEIGHBORS | UPDATE_MOVED_BY_PISTON) != 0
+        {
             self.signal_removed([x, y, z], old);
         }
         if flags & UPDATE_SKIP_ON_PLACE != 0 {

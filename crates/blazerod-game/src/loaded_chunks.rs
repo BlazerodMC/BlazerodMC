@@ -25,6 +25,7 @@ use crate::world_change::Chain;
 
 mod comparators;
 mod containers;
+mod pistons;
 pub(crate) use containers::News;
 pub(crate) use containers::chunk_of;
 
@@ -327,6 +328,17 @@ pub struct LoadedChunks {
     /// What the containers which are not held were last read to give, by chunk, forgotten
     /// with their entry or their chunk.
     pub(crate) read_signals: HashMap<ChunkPos, HashMap<[i32; 3], Option<u8>>>,
+    /// The moving pistons ([`pistons`]).
+    movers: pistons::Movers,
+    /// The events the pistons ask for: where, the block, the event and its direction.
+    pub(crate) piston_events: Vec<([i32; 3], Block, u8, u8)>,
+    /// The game time, set by the tick.
+    pub(crate) time: i64,
+    /// Whether the scheduled ticks, random ticks or block events of a tick are running
+    /// (`ServerLevel.isHandlingTick`).
+    pub(crate) handling_tick: bool,
+    /// The edges of the world border, `None` for no limit: west, north, east, south.
+    pub(crate) border: Option<[f64; 4]>,
     /// The signals the comparators of each chunk were left giving.
     comparators: HashMap<ChunkPos, comparators::Comparators>,
     /// What a fluid has done that players see or hear.
@@ -344,6 +356,8 @@ impl LoadedChunks {
         if !wanted {
             self.sync_containers(pos);
             self.read_signals.remove(&pos);
+            self.sync_movers(pos);
+            self.movers.forget(pos);
             self.comparators.remove(&pos);
             if self.containers.remove(&pos).is_some() {
                 self.tickers.retain(|&chunk| chunk != pos);
@@ -434,6 +448,7 @@ impl LoadedChunks {
                 if let Some(held) = self.comparators.get_mut(&pos) {
                     comparators::store(held, chunk);
                 }
+                pistons::store(&self.movers, pos, chunk);
                 self.delayed.insert(pos, now + SAVE_DELAY);
                 if behind {
                     // Its next wait is part of the delay: still ten seconds between two writes.
@@ -495,6 +510,14 @@ impl LoadedChunks {
         }
     }
 
+    /// Whether the column at `x`, `z` is within the world border.
+    pub(crate) fn within_border(&self, x: i32, z: i32) -> bool {
+        self.border.is_none_or(|[west, north, east, south]| {
+            let (x, z) = (f64::from(x), f64::from(z));
+            x >= west && x < east && z >= north && z < south
+        })
+    }
+
     /// [`LoadedChunk::set_block`] on the chunk loaded at `pos`, `x` and `z` taken within the chunk.
     pub fn set_block(
         &mut self,
@@ -521,6 +544,9 @@ impl LoadedChunks {
         if replaced {
             self.forget_container(at);
             self.forget_comparator(at);
+            if before.block() == Block::MOVING_PISTON {
+                self.movers.take(at);
+            }
             // `BlockEntity.preRemoveSideEffects`: every removal passes here.
             if before.block_entity() {
                 removed = self.block_entity(at).cloned();
@@ -764,6 +790,7 @@ impl LoadedChunks {
             *slot = Some((loading, self.arrivals));
             self.hold_tickers(pos);
             self.hold_comparators(pos);
+            self.hold_movers(pos);
             if unsaved {
                 self.mark_changed(pos);
             }

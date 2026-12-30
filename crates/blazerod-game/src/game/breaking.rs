@@ -446,6 +446,9 @@ impl Game {
             "PistonHeadBlock" => {
                 towards(facing).map(|[x, y, z]| ([-x, -y, -z], ("extended", "true")))
             }
+            "MovingPistonBlock" => {
+                towards(facing).map(|[x, y, z]| ([-x, -y, -z], ("extended", "true")))
+            }
             "DoorBlock" => upper.then_some(([0, -1, 0], ("half", "lower"))),
             _ if double_plant(block) => upper.then_some(([0, -1, 0], ("half", "lower"))),
             _ => None,
@@ -466,6 +469,9 @@ impl Game {
                 (sticky || there.block() == Block::PISTON)
                     && sticky == (value(state, "type") == Some("sticky"))
                     && value(there, "facing") == facing
+            }
+            "MovingPistonBlock" => {
+                matches!(there.block(), Block::PISTON | Block::STICKY_PISTON)
             }
             _ => there.block() == block,
         };
