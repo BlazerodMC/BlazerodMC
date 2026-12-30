@@ -6,7 +6,7 @@
 | INV-0002 | `beacon` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0003 | `blast_furnace` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0004 | `brewing_stand` menu | reports/registries.json (menu) | #70 | done | #822 | `game::furnaces::brewing_menu_tests::the_window_opens_and_shows_the_brew_and_the_fuel`, `game::furnaces::brewing_menu_tests::a_brew_is_followed_in_the_window` |
-| INV-0005 | `cartography_table` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0005 | `cartography_table` menu | reports/registries.json (menu) | #70 | done | #PR | `game::window::cartography_tests::a_right_click_opens_the_table` |
 | INV-0006 | `crafter_3x3` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0007 | `crafting` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0008 | `enchantment` menu | reports/registries.json (menu) | #70 | done | #833 | `game::window::enchanting_tests::a_right_click_opens_the_table_and_tells_its_ten_values` |
@@ -83,7 +83,7 @@
 | INV-0079 | Smithing table: template, base, addition; recipe error signal | world/inventory/SmithingMenu.java createResult | #75 | done | #760 | `game::window::smithing_tests::each_input_takes_only_what_a_recipe_has_there`, `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error` |
 | INV-0080 | Stonecutter: list of recipes according to the input and selection by button | world/inventory/StonecutterMenu.java clickMenuButton | #75 | done | #748 | `game::window::stonecutter_tests::a_button_gives_the_result_and_taking_it_uses_one_input`, `game::window::stonecutter_tests::a_button_without_a_recipe_or_a_window_changes_nothing` |
 | INV-0081 | Loom: patterns, limit of 6 layers, pattern items | world/inventory/LoomMenu.java slotsChanged | #75 | done | #771 | `game::window::loom_tests::a_pattern_item_gives_its_pattern_and_stays`, `game::window::loom_tests::a_button_without_a_pattern_or_past_six_layers_is_ignored` |
-| INV-0082 | Cartography table: enlarge, lock, duplicate a map | world/inventory/CartographyTableMenu.java setupResultSlot | #73 | todo | | |
+| INV-0082 | Cartography table: enlarge, lock, duplicate a map | world/inventory/CartographyTableMenu.java setupResultSlot | #73 | done | #PR | `inventory::menu::tests::cartography_clicks_match_vanilla`, `game::window::cartography_tests::every_way_of_taking_draws_up_the_map` |
 | INV-0083 | Furnace / blast furnace / smoker: slots, fuel, synced progress | world/inventory/AbstractFurnaceMenu.java quickMoveStack | #73 | done | #557 | those_who_look_see_the_furnace_work, each_furnace_opens_its_menu_with_its_values |
 | INV-0084 | Automatic placement from the recipe book into the furnace | world/inventory/AbstractFurnaceMenu.java handlePlacement | #73 | todo | | |
 | INV-0085 | Furnace result: XP and stats on taking | world/inventory/FurnaceResultSlot.java checkTakeAchievements | #74 | wip | #557 | taking_the_result_gives_its_experience_once |
@@ -117,8 +117,8 @@
 | INV-0113 | Beacon: a single payment item, dropped when the menu closes | world/inventory/BeaconMenu.java removed | #73 | todo | | |
 | INV-0114 | Smithing: recipe consuming one of each input, sound and unlocked recipe | world/inventory/SmithingMenu.java onTake | #75 | todo | | |
 | INV-0115 | Combination menus: validity tied to the block and to the range of 4 | world/inventory/ItemCombinerMenu.java stillValid | #74 | todo | | |
-| INV-0116 | Cartography: enlargement refused if locked, at scale 4 or not extendable | world/inventory/CartographyTableMenu.java setupResultSlot | #73 | todo | | |
-| INV-0117 | Cartography: consumption of both inputs and only one sound per tick | world/inventory/CartographyTableMenu.java onTake | #73 | todo | | |
+| INV-0116 | Cartography: enlargement refused if locked, at scale 4 or not extendable | world/inventory/CartographyTableMenu.java setupResultSlot | #73 | done | #PR | `game::window::cartography_tests::an_empty_map_copies_and_the_widest_is_not_widened`, `game::window::cartography_tests::a_pane_gives_a_locked_copy_which_nothing_more_is_done_to` |
+| INV-0117 | Cartography: consumption of both inputs and only one sound per tick | world/inventory/CartographyTableMenu.java onTake | #73 | done | #PR | `game::window::cartography_tests::every_way_of_taking_draws_up_the_map` |
 | INV-0118 | Grindstone: XP equal to half, rounded, of the minimum costs of the enchantments plus a random part | world/inventory/GrindstoneMenu.java getExperienceAmount | #74 | done | #794 | `game::window::grindstone_tests::taking_uses_both_inputs_and_gives_their_experience`, `game::window::grindstone_tests::a_repair_without_enchantments_gives_no_experience` |
 | INV-0119 | Grindstone: identical non-damageable stackables merged in pairs, curses kept | world/inventory/GrindstoneMenu.java mergeItems | #74 | done | #794 | `game::window::grindstone_tests::every_result_is_what_vanilla_computes` |
 | INV-0120 | Grindstone: emptied enchanted book converted back into a book and repair cost recomputed | world/inventory/GrindstoneMenu.java removeNonCursesFrom | #74 | done | #794 | `game::window::grindstone_tests::every_result_is_what_vanilla_computes` |

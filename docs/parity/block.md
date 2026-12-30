@@ -42,7 +42,7 @@
 | BLK-0038 | Block `CandleCakeBlock`: candle_cake, white_candle_cake, orange_candle_cake, magenta_candle_cake, light_blue_candle_cake, yellow_candle_cake (+11) | world/level/block/CandleCakeBlock.java | #56 | todo | | |
 | BLK-0039 | Block `CarpetBlock`: moss_carpet | world/level/block/CarpetBlock.java | #56 | todo | | |
 | BLK-0040 | Block `CarrotBlock`: carrots | world/level/block/CarrotBlock.java | #56 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does |
-| BLK-0041 | Block `CartographyTableBlock`: cartography_table | world/level/block/CartographyTableBlock.java | #56 | todo | | |
+| BLK-0041 | Block `CartographyTableBlock`: cartography_table | world/level/block/CartographyTableBlock.java | #56 | done | #PR | `game::place::tests::a_cartography_table_is_placed_and_opens`, `game::window::cartography_tests::a_right_click_opens_the_table` |
 | BLK-0042 | Block `CarvedPumpkinBlock`: carved_pumpkin, jack_o_lantern | world/level/block/CarvedPumpkinBlock.java | #57 | todo | | |
 | BLK-0043 | Block `CauldronBlock`: cauldron | world/level/block/CauldronBlock.java | #57 | wip | #573 | `game::cauldrons::tests::cauldrons_take_and_give_as_vanillas_do` |
 | BLK-0044 | Block `CaveVinesBlock`: cave_vines | world/level/block/CaveVinesBlock.java | #57 | todo | | |

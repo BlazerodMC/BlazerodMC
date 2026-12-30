@@ -1626,6 +1626,21 @@ fn an_observer_watches_what_the_player_who_places_it_looks_at() {
 /// A grindstone goes on the floor, a wall or a ceiling, turned as a lever is, opens its window,
 /// and stays when what it was placed against goes.
 #[test]
+fn a_cartography_table_is_placed_and_opens() {
+    let (mut game, id) = builder(GameType::Survival, "minecraft:cartography_table", &[]);
+    click(&mut game, id, UNDER, false);
+    assert_eq!(block_at(&game, CELL), Block::CARTOGRAPHY_TABLE);
+    assert_eq!(held(&game, id, 0), 2);
+    game.tick();
+    packets(&mut game, id);
+    click(&mut game, id, CELL, false);
+    let opened = packets(&mut game, id)
+        .iter()
+        .any(|packet| matches!(packet, Clientbound::OpenScreen(open) if open.menu.0 == 24));
+    assert!(opened);
+}
+
+#[test]
 fn a_grindstone_is_placed_on_every_face_and_needs_no_support() {
     use properties::{Face, Facing};
     let support = [2, Y + 2, 0];

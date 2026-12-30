@@ -137,7 +137,7 @@ fn preview(game: &mut Game, id: i32) -> Option<ItemStack> {
         Clientbound::ContainerSetContent(content) => Some(content.items.0[2].clone()),
         _ => None,
     });
-    contents.last()
+    contents.next_back()
 }
 
 #[test]
