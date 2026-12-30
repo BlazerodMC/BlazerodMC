@@ -14,7 +14,7 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Bounds, Collider, offset};
 use crate::inventory::Stack;
-use crate::raycast::clip_collider;
+use crate::raycast::{clip_collider, enter_box};
 
 /// `sized(0.5F, 0.5F)`.
 const SIZE: f64 = 0.5;
@@ -29,6 +29,20 @@ const SHAKE: i32 = 7;
 pub const BASE_DAMAGE: f64 = 2.0;
 /// No shot goes this fast; a ray stays short whatever its owner was doing.
 const FASTEST: f64 = 100.0;
+
+/// What an arrow may strike besides blocks: a living thing and its box.
+#[derive(Debug, Clone, Copy)]
+pub struct Target {
+    pub id: i32,
+    pub uuid: u128,
+    pub position: [f64; 3],
+    pub bounds: Bounds,
+    /// What an arrow can hit: not a spectator nor the dead.
+    pub hittable: bool,
+    pub player: bool,
+    /// A player no other player can harm: the `pvp` rule (`canHarmPlayer`).
+    pub spared: bool,
+}
 
 /// Who may take it from the ground (`AbstractArrow.Pickup`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -64,6 +78,10 @@ pub struct Arrow {
     pub owner: Option<u128>,
     /// The entity ID of the owner, for the spawn packet; 0 if unknown.
     pub(crate) owner_id: i32,
+    /// `LeftOwner`: it has been clear of its shooter, whom it may now strike.
+    pub(crate) left_owner: bool,
+    /// The target met in this tick, for the game to hurt before [`Arrow::coast`].
+    pub(crate) met: Option<i32>,
     /// Ticks lived (`tickCount`).
     pub(crate) ticks: u32,
     in_water: bool,
@@ -149,6 +167,8 @@ impl Arrow {
             weapon: None,
             owner: None,
             owner_id: 0,
+            left_owner: false,
+            met: None,
             ticks: 0,
             in_water: false,
             thud: None,
@@ -227,6 +247,7 @@ impl Arrow {
         collider: &mut Collider,
         random: &mut LegacyRandom,
         min_y: i32,
+        targets: &[Target],
     ) {
         let first = self.ticks == 0;
         self.ticks = self.ticks.wrapping_add(1);
@@ -262,14 +283,28 @@ impl Arrow {
         self.pitch = lerp_rotation(self.pitch, pitch);
         self.yaw = lerp_rotation(self.yaw, yaw);
         let to = std::array::from_fn(|a| from[a] + movement[a]);
-        match clip_collider(world, from, to) {
-            Some((struck, along)) => {
-                self.position = std::array::from_fn(|a| from[a] + along * (to[a] - from[a]));
-                self.strike(state_at(world, struck), random);
-                self.needs_sync = true;
-            }
-            None => self.position = to,
+        self.check_left_owner(targets);
+        let block = clip_collider(world, from, to);
+        let end = match block {
+            Some((_, along)) => std::array::from_fn(|a| from[a] + along * (to[a] - from[a])),
+            None => to,
+        };
+        if let Some((id, at)) = self.meets(world, targets, from, end) {
+            self.position = at;
+            self.met = Some(id);
+            self.needs_sync = true;
+            return;
         }
+        self.position = end;
+        if let Some((struck, _)) = block {
+            self.strike(state_at(world, struck), random);
+            self.needs_sync = true;
+        }
+        self.coast(world, min_y);
+    }
+
+    /// The rest of a tick of flight: drag, gravity and the water it is now in.
+    pub(crate) fn coast(&mut self, world: &impl BlockView, min_y: i32) {
         if !self.in_water {
             self.velocity = self.velocity.map(|v| v * f64::from(AIR_INERTIA));
         }
@@ -280,6 +315,91 @@ impl Arrow {
         }
         self.in_water = self.wet(world);
         self.removed |= self.position[1] < f64::from(min_y - 64);
+    }
+
+    /// `checkLeftOwner`: nothing of its shooter is near the way it goes.
+    fn check_left_owner(&mut self, targets: &[Target]) {
+        if self.left_owner {
+            return;
+        }
+        let mut reach = self.bounds();
+        for a in 0..3 {
+            reach.min[a] += self.velocity[a].min(0.0) - 1.0;
+            reach.max[a] += self.velocity[a].max(0.0) + 1.0;
+        }
+        let near = targets.iter().any(|target| {
+            Some(target.uuid) == self.owner
+                && (0..3).all(|a| {
+                    reach.min[a] < target.bounds.max[a] && reach.max[a] > target.bounds.min[a]
+                })
+        });
+        self.left_owner = !near;
+    }
+
+    /// `findHitEntities`: the nearest target on the way from `from` to `to`, and where. A box is
+    /// widened by up to 0.3 as the arrow ages, but a near miss must still see the box.
+    fn meets(
+        &self,
+        world: &impl BlockView,
+        targets: &[Target],
+        from: [f64; 3],
+        to: [f64; 3],
+    ) -> Option<(i32, [f64; 3])> {
+        let age = i32::try_from(self.ticks).unwrap_or(i32::MAX);
+        let margin = f64::from(((age.saturating_sub(2)) as f32 / 20.0).clamp(0.0, 0.3));
+        let along =
+            |a: [f64; 3], b: [f64; 3], t: f64| std::array::from_fn(|i| a[i] + t * (b[i] - a[i]));
+        let square = |p: [f64; 3]| (0..3).map(|i| (p[i] - from[i]).powi(2)).sum::<f64>();
+        let shot_by_player = targets
+            .iter()
+            .any(|target| target.player && Some(target.uuid) == self.owner);
+        let met = targets.iter().filter_map(|target| {
+            let own = !self.left_owner && Some(target.uuid) == self.owner;
+            // `canHitEntity`: the arrow flies through those it cannot harm.
+            if own || !target.hittable || target.spared && shot_by_player {
+                return None;
+            }
+            let Bounds { min, max } = target.bounds;
+            if let Some(t) = enter_box(min, max, from, to) {
+                return Some((target, along(from, to, t)));
+            }
+            if margin <= 0.0 {
+                return None;
+            }
+            let wide = enter_box(min.map(|c| c - margin), max.map(|c| c + margin), from, to)?;
+            let outside = along(from, to, wide);
+            let middle = std::array::from_fn(|i| (min[i] + max[i]) / 2.0);
+            let towards = match clip_collider(world, outside, middle) {
+                Some((_, t)) => along(outside, middle, t),
+                None => middle,
+            };
+            // The box itself says whether there is a hit; the arrow stays where it came near.
+            enter_box(min, max, outside, towards)?;
+            Some((target, outside))
+        });
+        met.min_by(|a, b| square(a.0.position).total_cmp(&square(b.0.position)))
+            .map(|(target, at)| (target.id, at))
+    }
+
+    /// `ProjectileDeflection.REVERSE` with the power of a hit which did not hurt.
+    pub(crate) fn bounce_off(&mut self, random: &mut LegacyRandom) {
+        let turned = 170.0 + random.next_float() * 20.0;
+        self.velocity = self.velocity.map(|v| v * -0.5 * 0.2);
+        self.yaw += turned;
+        self.needs_sync = true;
+    }
+
+    /// `onHitEntity`: what a hit at its speed does, drawn again for a critical arrow.
+    pub(crate) fn damage(&self, random: &mut LegacyRandom) -> i32 {
+        let speed = self.velocity.iter().map(|v| v * v).sum::<f64>().sqrt() as f32;
+        // `Mth.ceil` of the product, which no number escapes.
+        let damage = (f64::from(speed) * self.base_damage)
+            .clamp(0.0, f64::from(i32::MAX))
+            .ceil() as i32;
+        match self.critical {
+            true => damage.saturating_add(random.next_int_bounded(damage / 2 + 2)),
+            false => damage,
+        }
     }
 
     /// `onHitBlock`: it backs off a little along the way it came and stays there.
