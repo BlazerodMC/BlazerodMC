@@ -33,12 +33,12 @@ mod invalid;
 
 #[cfg(test)]
 pub(crate) use attributes::WALKED;
-pub(crate) use attributes::effect_modifiers;
 pub(crate) use attributes::{
     ATTRIBUTES, COUNT as ATTRIBUTE_COUNT, MOST_SENT, OPERATIONS, Range, Synced, attribute,
     entry as attribute_entry, every_entry, index_of, set_base, set_modifier,
 };
 use attributes::{MAX_ABSORPTION, MAX_HEALTH, SAFE_FALL_DISTANCE};
+pub(crate) use attributes::{effect_modifiers, player_range};
 pub(crate) use equipped::{EQUIPMENT, FEET_SLOT, HEAD_SLOT};
 
 /// `getMaxAirSupply`.
