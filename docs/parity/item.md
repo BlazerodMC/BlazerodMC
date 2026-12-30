@@ -82,7 +82,7 @@
 | ITM-0078 | `block_transformer` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0079 | `blocks_attacks` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
 | ITM-0080 | `break_sound` component | reports/registries.json (data_component_type) | #76 | todo | | |
-| ITM-0081 | `brewing_fuel` component | reports/registries.json (data_component_type) | #76 | todo | | |
+| ITM-0081 | `brewing_fuel` component | reports/registries.json (data_component_type) | #76 | wip | #813 | `brewing::tests::a_stack_can_say_what_it_gives_as_a_fuel` |
 | ITM-0082 | `bucket_entity_data` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0083 | `bundle_contents` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0084 | `can_break` component | reports/registries.json (data_component_type) | #76 | todo | | |

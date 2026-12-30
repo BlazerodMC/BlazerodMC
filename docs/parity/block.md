@@ -26,7 +26,7 @@
 | BLK-0022 | Block `BlastFurnaceBlock`: blast_furnace | world/level/block/BlastFurnaceBlock.java | #56 | wip | #551 | a_furnace_smelts_where_it_stands |
 | BLK-0023 | Block `Block`: stone, granite, polished_granite, diorite, polished_diorite, andesite (+182) | world/level/block/Block.java | #56 | todo | | |
 | BLK-0024 | Block `BonemealableFeaturePlacerBlock`: moss_block, pale_moss_block | world/level/block/BonemealableFeaturePlacerBlock.java | #56 | todo | | |
-| BLK-0025 | Block `BrewingStandBlock`: brewing_stand | world/level/block/BrewingStandBlock.java | #56 | todo | | |
+| BLK-0025 | Block `BrewingStandBlock`: brewing_stand | world/level/block/BrewingStandBlock.java | #56 | wip | #813 | `game::furnaces::brewing_tests::a_stand_brews_where_it_stands_and_shows_its_bottles` |
 | BLK-0026 | Block `BrittleIceBlock`: brittle_ice | world/level/block/BrittleIceBlock.java | #56 | todo | | |
 | BLK-0027 | Block `BrushableBlock`: suspicious_sand, suspicious_gravel | world/level/block/BrushableBlock.java | #56 | todo | | |
 | BLK-0028 | Block `BubbleColumnBlock`: bubble_column | world/level/block/BubbleColumnBlock.java | #56 | todo | | |
@@ -279,7 +279,7 @@
 | BLK-0275 | Block entity `beehive` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0276 | Block entity `bell` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0277 | Block entity `blast_furnace` | reports/registries.json (block_entity_type) | #182 | wip | #551 | a_furnace_is_kept_with_all_its_fields |
-| BLK-0278 | Block entity `brewing_stand` | reports/registries.json (block_entity_type) | #182 | todo | | |
+| BLK-0278 | Block entity `brewing_stand` | reports/registries.json (block_entity_type) | #182 | done | #813 | `game::furnaces::brewing_tests::a_stand_is_kept_with_all_its_fields`, `game::furnaces::brewing_tests::a_stand_goes_on_after_its_chunk_comes_back`, `game::furnaces::brewing_tests::a_broken_stand_lets_out_what_it_holds` |
 | BLK-0279 | Block entity `brushable_block` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0280 | Block entity `calibrated_sculk_sensor` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0281 | Block entity `campfire` | reports/registries.json (block_entity_type) | #182 | todo | | |
