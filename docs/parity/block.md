@@ -20,7 +20,7 @@
 | BLK-0016 | Block `BedBlock`: white_bed, orange_bed, magenta_bed, light_blue_bed, yellow_bed, lime_bed (+10) | world/level/block/BedBlock.java | #55 | todo | | |
 | BLK-0017 | Block `BeehiveBlock`: bee_nest, beehive | world/level/block/BeehiveBlock.java | #55 | todo | | |
 | BLK-0018 | Block `BeetrootBlock`: beetroots | world/level/block/BeetrootBlock.java | #55 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
-| BLK-0019 | Block `BellBlock`: bell | world/level/block/BellBlock.java | #55 | wip | #971 | `game::sound_blocks::tests` (missing: no explosion rings it) |
+| BLK-0019 | Block `BellBlock`: bell | world/level/block/BellBlock.java | #55 | wip | #971 | `game::sound_blocks::tests` (missing: no wind charge rings it) |
 | BLK-0020 | Block `BigDripleafBlock`: big_dripleaf | world/level/block/BigDripleafBlock.java | #56 | wip #988 | | `game::place::water_plant_tests` |
 | BLK-0021 | Block `BigDripleafStemBlock`: big_dripleaf_stem | world/level/block/BigDripleafStemBlock.java | #56 | todo | | |
 | BLK-0022 | Block `BlastFurnaceBlock`: blast_furnace | world/level/block/BlastFurnaceBlock.java | #56 | done | #551, #894 | a_furnace_smelts_where_it_stands, a_furnace_takes_and_gives_by_its_faces, a_broken_furnace_leaves_the_experience_it_owes |
@@ -484,7 +484,7 @@
 | BLK-0480 | Entities moved up when a block grows under them | world/level/block/Block.java pushEntitiesUp | #113 | todo | | |
 | BLK-0481 | Cake and candle on cake | world/level/block/CakeBlock.java eat | #113 | todo | | |
 | BLK-0482 | Candles: lighting and extinguishing | world/level/block/AbstractCandleBlock.java onProjectileHit | #112 | todo | | |
-| BLK-0483 | Bell ringing by click, projectile, redstone and explosion | world/level/block/BellBlock.java onHit | #113 | wip | #971 | `game::sound_blocks::tests` (missing: no explosion rings it) |
+| BLK-0483 | Bell ringing by click, projectile, redstone and explosion | world/level/block/BellBlock.java onHit | #113 | wip | #971 | `game::sound_blocks::tests` (missing: no wind charge rings it) |
 | BLK-0484 | Dragon egg teleported on click | world/level/block/DragonEggBlock.java teleport | #114 | todo | | |
 | BLK-0485 | Enchanting table: detection of bookshelves | world/level/block/EnchantingTableBlock.java isValidBookShelf | #114 | done | #833 | `game::window::enchanting_tests::bookshelves_two_blocks_away_count_unless_something_is_between` |
 | BLK-0486 | Order of use: item on block, then block without item, then item | world/level/block/state/BlockBehaviour.java useItemOn | #116 | todo | | |
@@ -523,7 +523,7 @@
 | BLK-0519 | Wax on copper (double chests included) | world/item/HoneycombItem.java useOn | #111 | todo | | |
 | BLK-0520 | Brush: progressive brushing of suspicious blocks | world/item/BrushItem.java onUseTick | #111 | todo | | |
 | BLK-0521 | Debug stick: cycles a block's properties | world/item/DebugStickItem.java useOn | #111 | todo | | |
-| BLK-0522 | Placing on a fluid (lily pad, frogspawn) | world/item/PlaceOnFluidBlockItem.java use | #111 | wip #988 | | `game::place::water_plant_tests` |
-| BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | wip | #556 | a_field_is_tilled_sown_and_harvested, a_hoe_leaves_what_it_cannot_till (missing: no shovel paths, no log stripping) |
+| BLK-0522 | Placing on a fluid (lily pad, frogspawn) | world/item/PlaceOnFluidBlockItem.java use | #111 | todo | | |
+| BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | wip | #556 | a_field_is_tilled_sown_and_harvested, a_hoe_leaves_what_it_cannot_till |
 | BLK-0524 | Axe on copper: deoxidation and wax removal, doors and double chests | world/item/component/BlockTransformers.java copper | #112 | todo | | |
 | BLK-0525 | Compass on a lodestone: binding and target tracking | world/item/CompassItem.java useOn | #111 | todo | | |
