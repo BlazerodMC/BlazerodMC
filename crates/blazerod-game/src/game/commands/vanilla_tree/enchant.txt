@@ -1,0 +1,5 @@
+help enchant <targets> <enchantment> [<level>]
+2 enchant restricted
+2 enchant <targets> Entity(EntityFlags { single: false, players_only: false })
+2 enchant <targets> <enchantment> run Resource(Identifier("minecraft:enchantment"))
+2 enchant <targets> <enchantment> <level> run Integer(Bounds { min: Some(0), max: None })
