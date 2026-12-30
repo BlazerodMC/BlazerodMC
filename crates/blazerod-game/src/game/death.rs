@@ -435,7 +435,7 @@ impl Game {
             data_to_keep: 0,
         }));
         playing.teleport();
-        self.send_spawn_position(&mut playing);
+        Self::send_spawn_position(&self.rules.spawn, &mut playing);
         self.send_difficulty(&mut playing);
         playing.send(&Clientbound::SetExperience(packets::SetExperience {
             progress: playing.player.xp_progress,
