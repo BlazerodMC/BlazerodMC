@@ -1,5 +1,6 @@
 //! Brigadier's argument types.
 
+use blazerod_data::recipes::book_index;
 use blazerod_data::synced::{
     DAMAGE_TYPE, ENCHANTMENT, TAGS, TIMELINE, WORLD_CLOCK, WORLDGEN_BIOME,
 };
@@ -23,6 +24,7 @@ use super::reader::{Reader, SyntaxError};
 use super::selector::{self, Selector};
 
 const MAX_MESSAGE: usize = 256;
+const RECIPES: &str = "minecraft:recipe";
 const MOB_EFFECTS: &str = "minecraft:mob_effect";
 
 /// `TimeArgument.UNITS`: no unit means ticks.
@@ -83,6 +85,8 @@ pub enum ArgumentType {
     Component,
     /// `ResourceArgument` of the enchantments.
     Enchantment,
+    /// `ResourceArgument` of the recipes which can be learned.
+    Recipe,
     /// An attribute of the registry.
     Attribute,
     /// `IdentifierArgument`, as written.
@@ -172,6 +176,8 @@ pub enum Value {
     Particle(Box<Particle>),
     /// The rank of an enchantment in its registry.
     Enchantment(usize),
+    /// The index of a recipe in `recipes::BOOK`.
+    Recipe(u16),
     DamageType(usize),
     Attribute(usize),
     /// The bounds of a range, a missing one being open. At least one is there.
@@ -367,6 +373,7 @@ impl ArgumentType {
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
             Self::Component => Value::Component(Box::new(component(reader)?)),
             Self::Enchantment => Value::Enchantment(resource(reader, &ENCHANTMENT.registry)?),
+            Self::Recipe => Value::Recipe(recipe(reader)?),
             Self::Attribute => Value::Attribute(resource(reader, &Attribute::REGISTRY)?),
             Self::Identifier | Self::Modifier => {
                 Value::String(item::identifier(reader)?.as_str().to_owned())
@@ -447,6 +454,9 @@ impl ArgumentType {
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Component => Argument::Plain(CommandArgumentType::COMPONENT),
             Self::Enchantment => Argument::Resource(registry_name(&ENCHANTMENT.registry)),
+            Self::Recipe => {
+                Argument::Resource(Identifier::parse(RECIPES).expect("a constant identifier"))
+            }
             Self::DamageType => Argument::Resource(registry_name(&DAMAGE_TYPE.registry)),
             Self::Timeline => Argument::Resource(registry_name(&TIMELINE.registry)),
             Self::Attribute => Argument::Resource(registry_name(&Attribute::REGISTRY)),
@@ -475,6 +485,16 @@ fn resource(reader: &mut Reader, registry: &'static Registry) -> Result<usize, S
         error
             .arg(id.as_str().to_owned())
             .arg(registry.name.to_owned())
+    })
+}
+
+/// `ResourceArgument.getLearnableRecipe`: a special recipe is as unknown as one which does not
+/// exist.
+fn recipe(reader: &mut Reader) -> Result<u16, SyntaxError> {
+    let id = item::identifier(reader)?;
+    book_index(id.as_str()).ok_or_else(|| {
+        let error = SyntaxError::new("argument.resource.not_found", reader.cursor);
+        error.arg(id.as_str().to_owned()).arg(RECIPES.to_owned())
     })
 }
 

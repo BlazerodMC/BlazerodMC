@@ -2241,9 +2241,9 @@ fn the_list_commands_complete_their_names() {
     };
     // `op`, `deop`, `pardon`, `pardon-ip`, `whitelist add` and `whitelist remove`, and the
     // time markers and timelines of `time`, with and without `of`, and the sequences of
-    // `random value`, `roll` and `reset`, the modifiers of `attribute`
-    // and the tags of `tag remove`.
-    assert_eq!(tree_packet(3).nodes.iter().filter(|n| asked(n)).count(), 16);
+    // `random value`, `roll` and `reset`, the modifiers of `attribute`,
+    // the recipes of `recipe give` and `take`, and the tags of `tag remove`.
+    assert_eq!(tree_packet(3).nodes.iter().filter(|n| asked(n)).count(), 18);
 }
 
 /// Every message argument is signed (`SignableCommand.of`).
