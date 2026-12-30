@@ -861,7 +861,13 @@ fn a_halted_generation_answers_everything_and_starts_nothing() {
     let taken = jobs();
     let mut got = HashMap::new();
     let mut wait = |loader: &mut super::super::Loader, count| {
+        let patience = Instant::now() + Duration::from_secs(120);
         while got.len() < count {
+            assert!(
+                Instant::now() < patience,
+                "{} of {count} answered",
+                got.len()
+            );
             got.extend(loader.arrived());
             thread::park_timeout(Duration::from_millis(10));
         }
