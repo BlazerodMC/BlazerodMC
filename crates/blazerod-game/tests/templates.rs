@@ -1,7 +1,8 @@
 //! Placing templates, against vanilla 26.4.1: the numbers come from a Java program, outside
 //! the repository, which calls `StructureTemplate.placeInWorld` over a `WorldGenLevel` of
 //! its own, chunk by chunk, with the settings of a shipwreck; and of whole shipwrecks, with
-//! `ShipwreckPiece.postProcess`, and of whole ocean ruins with `OceanRuinPiece.postProcess`.
+//! `ShipwreckPiece.postProcess`, of whole ocean ruins with `OceanRuinPiece.postProcess` and
+//! of whole igloos with `IglooPiece.postProcess`.
 
 use std::{collections::BTreeMap, fmt::Write as _, sync::Arc};
 
@@ -15,7 +16,7 @@ use blazerod_worldgen::{
     random::{LegacyRandom, Random, RandomSource, WorldgenRandom, XoroshiroRandom},
     region::{ProtoChunk, Region},
     structure::{
-        BoundingBox, PieceKind, Ruin, RuinConfig, Start, StructureType, Wreck, nbt,
+        BoundingBox, Igloo, Piece, PieceKind, Ruin, RuinConfig, Start, StructureType, Wreck, nbt,
         template::{Mirror, Placer, Rotation, Settings, by_name},
     },
     terrain::Terrain,
@@ -172,6 +173,7 @@ fn templates_are_placed_as_vanilla_places_them() {
             own_random: false,
             processors: &[],
             archaeology: None,
+            waterlogging: true,
         };
         let got = placed(&placer, &name, &settings);
         if got != (changed, digest) {
@@ -195,6 +197,7 @@ fn a_template_is_placed_whole_without_bounds() {
         own_random: false,
         processors: &[],
         archaeology: None,
+        waterlogging: true,
     };
     let mut near = std::array::from_fn(|i| proto([i as i32 % 3 - 1, i as i32 / 3 - 1]));
     let mut region = Region::new(&mut near);
@@ -500,6 +503,139 @@ fn ocean_ruins_are_built_as_vanilla_builds_them() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// The seed and chunk of an igloo, then what vanilla makes of it: pieces and the floor of
+/// each once placed, blocks changed, chests with loot and digest.
+type Snowed = (i64, i32, i32, usize, String, usize, usize, String);
+
+/// What an igloo made: pieces, their floors, blocks changed, chests with loot and digest.
+type Raised = (usize, String, usize, usize, String);
+
+/// The chunk of [`proto`], filled down to where a basement can reach.
+fn deep([x, z]: [i32; 2]) -> ProtoChunk {
+    let air = Block::AIR.default_state().id();
+    let sections = (0..24).map(|_| Arc::new(Section::new(air, 1)));
+    let mut chunk = Chunk::new(ChunkPos { x, z }, -64, sections.collect());
+    for x in x * 16..x * 16 + 16 {
+        for z in z * 16..z * 16 + 16 {
+            for y in 0..96 {
+                chunk.set_generated_block(x, y, z, base(x, y, z));
+            }
+        }
+    }
+    ProtoChunk::new(chunk)
+}
+
+/// What the Java program writes of a whole igloo, its start saved and read back after each
+/// chunk, as over a restart. Then the start, its chunks, and the turn of its pieces.
+fn raised(
+    terrain: &Terrain,
+    case: &Snowed,
+) -> (Raised, Start, BTreeMap<[i32; 2], ProtoChunk>, Rotation) {
+    let &(seed, cx, cz, ..) = case;
+    let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
+    random.set_large_feature_seed(seed, cx, cz);
+    let mut start = Start {
+        structure: 0,
+        chunk: [cx, cz],
+        references: 0,
+        pieces: Igloo::start([cx, cz], &mut random),
+    };
+    let all = start.bounds().unwrap();
+    let mut floors: Vec<i32> = start.pieces.iter().map(|p| p.bounds.min[1]).collect();
+    let mut chunks: BTreeMap<[i32; 2], ProtoChunk> = BTreeMap::new();
+    let mut text = String::new();
+    for x in all.min[0] >> 4..=all.max[0] >> 4 {
+        for z in all.min[2] >> 4..=all.max[2] >> 4 {
+            let keys: [[i32; 2]; 9] =
+                std::array::from_fn(|i| [x + i as i32 % 3 - 1, z + i as i32 / 3 - 1]);
+            let mut near = keys.map(|at| chunks.remove(&at).unwrap_or_else(|| deep(at)));
+            let source = Random::Xoroshiro(XoroshiroRandom::new(0));
+            let mut random = WorldgenRandom::new(source);
+            let decoration = random.set_decoration_seed(seed, x * 16, z * 16);
+            random.set_feature_seed(decoration, 0, 4);
+            start.place(terrain, &mut Region::new(&mut near), &mut random, &connect);
+            writeln!(text, "C {x} {z} {}", random.next_long()).unwrap();
+            chunks.extend(keys.into_iter().zip(near));
+            for (floor, piece) in floors.iter_mut().zip(&start.pieces) {
+                if piece.bounds.touches_chunk([x, z]) {
+                    *floor = piece.bounds.min[1];
+                }
+            }
+            let mut held = Compound::new();
+            nbt::write_start(&mut held, "test:igloo", &start);
+            let read = nbt::read_start(&held, "test:igloo", 0, StructureType::Igloo, [cx, cz]);
+            // The box of a piece read back is that of its template where it was laid out.
+            start = read.unwrap();
+        }
+    }
+    for chunk in chunks.values() {
+        for ([x, y, z], fluid) in &chunk.fluid_ticks {
+            let fluid = fluid.name().trim_start_matches("minecraft:");
+            writeln!(text, "T {x} {y} {z} fluid:{fluid}").unwrap();
+        }
+        for ([x, y, z], block) in &chunk.block_ticks {
+            let block = block.name().trim_start_matches("minecraft:");
+            writeln!(text, "T {x} {y} {z} {block}").unwrap();
+        }
+    }
+    let mut changed = Vec::new();
+    for (&[cx, cz], chunk) in &chunks {
+        for x in cx * 16..cx * 16 + 16 {
+            for z in cz * 16..cz * 16 + 16 {
+                for y in 0..128 {
+                    let state = block_of(chunk, [x, y, z]);
+                    if state != base(x, y, z) {
+                        changed.push((y, z, x, state.id()));
+                    }
+                }
+            }
+        }
+    }
+    changed.sort_unstable();
+    for (y, z, x, state) in &changed {
+        writeln!(text, "B {x} {y} {z} {state}").unwrap();
+    }
+    let mut loot: Vec<_> = chunks.values().flat_map(|chunk| &chunk.loot).collect();
+    loot.sort_by_key(|&(&[x, y, z], _)| (y, z, x));
+    for &(&[x, y, z], loot) in &loot {
+        writeln!(text, "L {x} {y} {z} {} {}", loot.table, loot.seed).unwrap();
+    }
+    let floors = floors.iter().map(|floor| format!("{floor};")).collect();
+    let PieceKind::Igloo(first) = start.pieces[0].kind else {
+        panic!("not an igloo");
+    };
+    let made = (
+        start.pieces.len(),
+        floors,
+        changed.len(),
+        loot.len(),
+        digest(&text),
+    );
+    (made, start, chunks, first.rotation)
+}
+
+#[test]
+fn igloos_are_built_as_vanilla_builds_them() {
+    let cases: Vec<Snowed> = serde_json::from_str(include_str!("data/igloos.json")).unwrap();
+    let mut wrong = Vec::new();
+    let mut turns = Vec::new();
+    for case in &cases {
+        let (got, _, chunks, turn) = raised(&overworld(case.0), case);
+        let (.., pieces, floors, changed, chests, digest) = case.clone();
+        if got != (pieces, floors, changed, chests, digest) {
+            wrong.push(format!("{case:?}: {got:?}"));
+        }
+        turns.push((turn as usize, pieces > 1));
+        // A basement has a furnace, a sign and a brewing stand which hold something.
+        let held: usize = chunks.values().map(|chunk| chunk.block_data.len()).sum();
+        assert_eq!(held, if pieces > 1 { 3 } else { 1 }, "{case:?}");
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    turns.sort_unstable();
+    turns.dedup();
+    assert_eq!(turns.len(), 8, "every turn, with and without a basement");
+}
+
 /// The first piece of a start as the file of its chunk holds it.
 fn saved_piece(start: &Start) -> Compound {
     let mut held = Compound::new();
@@ -615,4 +751,53 @@ fn a_ruin_no_vanilla_wrote_is_not_read() {
     assert!(with(many(27)).is_some());
     assert_eq!(with(many(28)), None);
     assert_eq!(with(Vec::new()), None);
+}
+
+/// An igloo is read from a file only no deeper than its longest shaft goes, and with no
+/// more pieces than that shaft makes.
+#[test]
+fn an_igloo_no_vanilla_wrote_is_not_read() {
+    let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(1)));
+    let mut start = Start {
+        structure: 0,
+        chunk: [2, -3],
+        references: 0,
+        pieces: Igloo::start([2, -3], &mut random),
+    };
+    // The dome alone, then copies of it.
+    let dome = start.pieces.pop().unwrap();
+    let read = |pieces: Vec<Piece>| {
+        let written = Start {
+            pieces,
+            ..start.clone()
+        };
+        let mut held = Compound::new();
+        nbt::write_start(&mut held, "test:igloo", &written);
+        nbt::read_start(&held, "test:igloo", 0, StructureType::Igloo, [2, -3])
+    };
+    assert!(read(vec![dome.clone(); 12]).is_some());
+    assert!(read(vec![dome.clone(); 13]).is_none());
+    // Laid out at 90, and at most ten lengths of three blocks and the basement below.
+    let at = |height: i32| {
+        let mut piece = dome.clone();
+        let PieceKind::Igloo(mut igloo) = piece.kind else {
+            panic!("not an igloo");
+        };
+        igloo.position[1] = height;
+        piece.kind = PieceKind::Igloo(igloo);
+        read(vec![piece])
+    };
+    for (height, read) in [(91, false), (90, true), (57, true), (56, false)] {
+        assert_eq!(at(height).is_some(), read, "{height}");
+    }
+    // And nowhere but over the corner its chunk gives it, on either side of it.
+    for (axis, by) in [(0, -1), (0, 1), (2, -1), (2, 1)] {
+        let mut piece = dome.clone();
+        let PieceKind::Igloo(mut igloo) = piece.kind else {
+            panic!("not an igloo");
+        };
+        igloo.position[axis] += by;
+        piece.kind = PieceKind::Igloo(igloo);
+        assert!(read(vec![piece]).is_none(), "{axis} {by}");
+    }
 }
