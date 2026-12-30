@@ -11,6 +11,7 @@ use super::context::{
 use super::family::with;
 use super::fire;
 use super::growing;
+use super::redstone;
 use super::speleothem;
 use super::vine;
 use super::{Direction, Refusal};
@@ -39,6 +40,7 @@ pub(super) fn survives<V: BlockView>(
     };
     Ok(match state.block().survival() {
         "BlockBehaviour" => true,
+        "RedstoneWireBlock" => redstone::holds_wire(world.state(Direction::Down.from(pos))?),
         "BaseTorchBlock" => held(Direction::Down, CENTER)?,
         "WallTorchBlock" | "RedstoneWallTorchBlock" | "LadderBlock" => {
             held(facing()?.opposite(), FULL)?
