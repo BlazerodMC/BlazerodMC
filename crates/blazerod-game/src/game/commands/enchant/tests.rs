@@ -9,6 +9,7 @@ use crate::game::Out;
 use crate::game::commands::CommandRules;
 use crate::game::movement::tests::{arrive, world};
 use crate::inventory::Slot;
+use crate::player::number;
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
     game.run_console(line, true).lines
@@ -304,12 +305,31 @@ fn a_curse_is_named_in_red_and_the_others_in_grey() {
         ("minecraft:vanishing_curse", Color::RED),
         ("minecraft:sharpness", Color::GRAY),
     ] {
-        let definition = definition(name).unwrap();
-        let shown = Enchantment { name, definition }.full_name(1);
+        let shown = Enchantment::of(name).unwrap().full_name(1);
         assert_eq!(
             shown.style().and_then(|style| style.color),
             Some(colour),
             "{name}"
         );
     }
+}
+
+#[test]
+fn a_refused_potion_is_named_after_its_potion() {
+    let (mut game, id) = armed("minecraft:potion");
+    let mut components = Compound::new();
+    let swiftness = Tag::String("minecraft:swiftness".into());
+    components.insert("minecraft:potion_contents", swiftness);
+    let item = Item::from_name("minecraft:potion").unwrap();
+    let potion = crate::crafting::stack(item, 1, Some(&Tag::Compound(components)));
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    let slot = usize::from(player.selected_slot);
+    player.inventory_mut().slots[slot] = Slot::Stack(potion);
+    assert_eq!(
+        run(&mut game, "enchant p1 sharpness"),
+        said(
+            "commands.enchant.failed.incompatible",
+            &["Potion of Swiftness"]
+        )
+    );
 }

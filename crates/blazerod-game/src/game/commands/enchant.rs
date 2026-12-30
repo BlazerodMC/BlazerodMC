@@ -12,11 +12,10 @@ use blazerod_text::{Color, Text};
 use super::kill::{display_name, item_name, mob_name};
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Selector, Tree, Value};
-use crate::enchantment::definition;
+use crate::enchantment::{Facts, definition, facts};
 use crate::game::{Game, decorated_name};
-use crate::inventory::{Slot, Stack, read_slot, wire_stack};
+use crate::inventory::{Slot, Stack, hover_name, read_slot, wire_stack};
 use crate::mob::Mob;
-use crate::player::number;
 
 pub(super) fn register(tree: &mut Tree<Action>, root: usize) {
     let enchant = tree.literal(root, "enchant");
@@ -42,39 +41,32 @@ enum Holder {
     Mob,
 }
 
-/// An enchantment as its registry names it, with its definition.
+/// An enchantment as its registry names it.
 struct Enchantment {
     name: &'static str,
-    definition: Compound,
+    facts: &'static Facts,
 }
 
 impl Enchantment {
-    fn max_level(&self) -> i32 {
-        let max = self.definition.get("max_level").and_then(number);
-        max.map_or(1, |max| max as i32)
+    fn of(name: &'static str) -> Option<Self> {
+        let (_, facts) = facts(name)?;
+        Some(Self { name, facts })
     }
 
     /// `canEnchant` and `isEnchantmentCompatible`: the item is one it supports, and none of
     /// those on it is this one or excludes it.
     fn fits(&self, stack: &Stack) -> bool {
-        let supported = self.definition.get("supported_items");
-        let supported = supported.is_some_and(|set| {
-            named(set, |name| {
-                crate::game::wear::item_in(name, stack.kind.item)
-            })
-        });
-        supported
-            && on(stack).iter().all(|(other, _)| {
-                other != self.name
-                    && !excludes(&self.definition, other)
-                    && !definition(other).is_some_and(|there| excludes(&there, self.name))
-            })
+        self.facts.supports(stack.kind.item)
+            && on(stack)
+                .iter()
+                .all(|(other, _)| facts(other).is_none_or(|(id, _)| !self.facts.excludes(id)))
     }
 
     /// `getFullname`: in grey, or red for a curse, with its level unless it has only one.
     fn full_name(&self, level: i32) -> Text {
-        let description = self.definition.get("description");
-        let mut shown = description
+        let definition = definition(self.name).unwrap_or_default();
+        let mut shown = definition
+            .get("description")
             .and_then(|tag| Text::from_nbt(tag).0)
             .unwrap_or_else(|| Text::literal(self.name));
         let curse = in_tag("minecraft:curse", self.name);
@@ -82,23 +74,11 @@ impl Enchantment {
         style
             .color
             .get_or_insert(if curse { Color::RED } else { Color::GRAY });
-        if level != 1 || self.max_level() != 1 {
+        if level != 1 || self.facts.max_level != 1 {
             let number = Text::translatable(format!("enchantment.level.{level}"));
             shown = shown.append(Text::literal(" ")).append(number);
         }
         shown
-    }
-}
-
-/// Whether an entry of a set of a definition, a name or a list of names, is accepted.
-fn named(set: &Tag, accepted: impl Fn(&str) -> bool) -> bool {
-    match set {
-        Tag::String(name) => accepted(&name.to_string_lossy()),
-        Tag::List(names) => names.iter().any(|name| match name {
-            Tag::String(name) => accepted(&name.to_string_lossy()),
-            _ => false,
-        }),
-        _ => false,
     }
 }
 
@@ -110,17 +90,6 @@ fn in_tag(tag: &str, name: &str) -> bool {
     let ids = tags.find_map(|tags| tags.tags.iter().find(|(found, _)| *found == tag));
     let id = ENCHANTMENT.registry.id(name);
     ids.zip(id).is_some_and(|((_, ids), id)| ids.contains(&id))
-}
-
-/// Whether the `exclusive_set` of `definition` holds `name`.
-fn excludes(definition: &Compound, name: &str) -> bool {
-    let set = definition.get("exclusive_set");
-    set.is_some_and(|set| {
-        named(set, |entry| match entry.strip_prefix('#') {
-            Some(tag) => in_tag(tag, name),
-            None => entry == name,
-        })
-    })
 }
 
 /// The enchantments of `stack`, by full name, with their levels.
@@ -152,14 +121,6 @@ fn enchanted(stack: &Stack, name: &str, level: i32) -> Option<Stack> {
     Some(stack.with_component("enchantments", Some(Tag::Compound(levels))))
 }
 
-/// `ItemStack.getHoverName`, as the server writes it in an error.
-fn hover_name(stack: &Stack) -> String {
-    let read = |name| stack.component(name).and_then(|tag| Text::from_nbt(tag).0);
-    let name = read("custom_name").or_else(|| read("item_name"));
-    name.unwrap_or_else(|| Text::translatable(stack.kind.item.defaults().name))
-        .plain()
-}
-
 impl Game {
     /// `enchant <targets> <enchantment> [<level>]`.
     pub(super) fn enchant_command(
@@ -182,7 +143,7 @@ impl Game {
         let (Some(targets), Some(&name)) = (targets, name) else {
             return;
         };
-        let Some(definition) = definition(name) else {
+        let Some(enchantment) = Enchantment::of(name) else {
             return;
         };
         let victims = self.find_entities(source, targets);
@@ -190,8 +151,7 @@ impl Game {
             let error = Text::translatable("argument.entity.notfound.entity");
             return self.fail(source, error, output);
         }
-        let enchantment = Enchantment { name, definition };
-        let max = enchantment.max_level();
+        let max = enchantment.facts.max_level;
         if level > max {
             let error = Text::translatable("commands.enchant.failed.level");
             return self.fail(source, error.arg(level).arg(max), output);
