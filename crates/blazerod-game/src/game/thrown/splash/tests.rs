@@ -318,7 +318,7 @@ fn water_reaches_the_burning_within_four_blocks() {
     let neutral = i32::from(SoundEvent::ENTITY_GENERIC_EXTINGUISH_FIRE.id());
     assert!(packets(&mut game, id).iter().any(|packet| matches!(
         packet,
-        Clientbound::Sound(heard) if heard.sound.0 - 1 == neutral
+        Clientbound::Sound(heard) if heard.sound.registered().unwrap() == neutral
             && heard.source.0 == NEUTRAL_SOURCE && heard.volume == 0.7
     )));
     game.players.get_mut(&other).unwrap().player.position = [AT[0] + 2.0, AT[1], AT[2]];
@@ -326,7 +326,7 @@ fn water_reaches_the_burning_within_four_blocks() {
     assert_eq!(game.players[&other].player.fire_ticks, 0);
     assert!(packets(&mut game, id).iter().any(|packet| matches!(
         packet,
-        Clientbound::Sound(heard) if heard.sound.0 - 1 == neutral
+        Clientbound::Sound(heard) if heard.sound.registered().unwrap() == neutral
             && heard.source.0 == PLAYERS_SOURCE
     )));
 }
@@ -351,7 +351,7 @@ fn a_candle_is_heard_to_go_out() {
         let out = i32::from(SoundEvent::BLOCK_CANDLE_EXTINGUISH.id());
         assert!(packets(&mut game, id).iter().any(|packet| matches!(
             packet,
-            Clientbound::Sound(heard) if heard.sound.0 - 1 == out && heard.source.0 == BLOCKS_SOURCE
+            Clientbound::Sound(heard) if heard.sound.registered().unwrap() == out && heard.source.0 == BLOCKS_SOURCE
         )));
         let state = game.chunks.block_state(0, y, 0).unwrap();
         assert_eq!(state.get(properties::LIT), Some(false));

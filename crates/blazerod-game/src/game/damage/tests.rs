@@ -40,7 +40,7 @@ fn land_on(game: &mut Game, id: i32, on: BlockState, distance: f64) {
 
 fn sounds(packets: &[Clientbound]) -> Vec<i32> {
     let event = |p: &Clientbound| match p {
-        Clientbound::Sound(sound) => Some(sound.sound.0 - 1),
+        Clientbound::Sound(sound) => Some(sound.sound.registered().unwrap()),
         _ => None,
     };
     packets.iter().filter_map(event).collect()
