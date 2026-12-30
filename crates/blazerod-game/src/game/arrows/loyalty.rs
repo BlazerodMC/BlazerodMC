@@ -8,7 +8,6 @@ use super::NEUTRAL_SOURCE;
 use crate::arrow::{Arrow, Pickup};
 use crate::game::Game;
 use crate::game::entities::ticks;
-use crate::game::posture;
 
 /// How much of the way up it is lifted, and what pulls it, for each level.
 const LIFT: f64 = 0.015;
@@ -47,7 +46,7 @@ impl Game {
         let player = &playing.player;
         let can_take = player.health > 0.0 && player.game_mode != GameType::Spectator;
         let [x, y, z] = player.position;
-        let eyes = [x, y + f64::from(posture::size(playing.body.pose).1), z];
+        let eyes = [x, y + f64::from(playing.size().eye), z];
         let Some(trident) = self.entities.store.get_mut::<Arrow>(id) else {
             return;
         };
