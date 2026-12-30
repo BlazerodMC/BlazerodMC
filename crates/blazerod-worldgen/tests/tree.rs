@@ -997,6 +997,37 @@ fn odd_underwater_magma_is_refused() {
     refused(&[], often(magma(5, 64, 0.5)), "too long");
 }
 
+#[test]
+fn multiface_growths_match_vanilla() {
+    features::places_as_vanilla("multiface");
+}
+
+/// Only lichen and veins spread, and the numbers have vanilla's bounds.
+#[test]
+fn odd_multiface_growths_are_refused() {
+    let growth = |name: &str, value: Value| {
+        let mut json = json!({"type": "multiface_growth", "block": "minecraft:glow_lichen",
+            "can_be_placed_on": ["minecraft:stone"]});
+        json[name] = value;
+        json
+    };
+    for (name, value) in [
+        ("search_range", json!(64)),
+        ("chance_of_spreading", json!(1.0)),
+    ] {
+        assert!(with(&[], growth(name, value)).is_ok());
+    }
+    for (name, value) in [
+        ("block", json!("minecraft:vine")),
+        ("search_range", json!(0)),
+        ("search_range", json!(65)),
+        ("chance_of_spreading", json!(1.5)),
+        ("can_place_on_floor", json!(1)),
+    ] {
+        refused(&[], growth(name, value), name);
+    }
+}
+
 /// A room is counted as the blocks it looks at.
 #[test]
 fn a_dungeon_too_often_is_refused() {
@@ -1007,4 +1038,18 @@ fn a_dungeon_too_often_is_refused() {
     let rooms = often(often(json!({"type": "monster_room"})));
     assert!(with(&[], rooms.clone()).is_ok());
     refused(&[], often(rooms), "too long");
+}
+
+/// A patch is counted as the blocks it looks at.
+#[test]
+fn a_multiface_growth_too_often_is_refused() {
+    let often = |of: Value| {
+        let placed = json!({"feature": of, "placement": [{"type": "count", "count": 256}]});
+        json!({"type": "sequence", "features": [placed]})
+    };
+    let growth = json!({"type": "multiface_growth", "block": "minecraft:glow_lichen",
+        "can_be_placed_on": ["minecraft:stone"]});
+    let patches = often(often(growth));
+    assert!(with(&[], patches.clone()).is_ok());
+    refused(&[], often(patches), "too long");
 }

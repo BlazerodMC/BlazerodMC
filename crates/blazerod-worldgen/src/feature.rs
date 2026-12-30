@@ -17,6 +17,7 @@ mod freeze;
 mod geode;
 mod lake;
 mod magma;
+mod multiface;
 mod order;
 mod ore;
 mod patch;
@@ -157,6 +158,7 @@ pub enum Kind {
     Geode(Box<geode::Geode>),
     Coral(coral::Coral),
     UnderwaterMagma(magma::Magma),
+    Multiface(Box<multiface::Multiface>),
     Selector(select::Selector),
     /// A kind of vanilla which is not written: nothing.
     Unwritten(&'static str),
@@ -190,6 +192,7 @@ impl Kind {
             Self::Geode(geode) => geode.place(region, random, origin),
             Self::Coral(coral) => coral.place(region, random, origin),
             Self::UnderwaterMagma(magma) => magma.place(region, random, origin),
+            Self::Multiface(growth) => growth.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
             Self::Unwritten(_) => false,
         }
@@ -223,6 +226,7 @@ impl Kind {
             Self::Geode(geode) => geode.cost(),
             Self::Coral(coral) => coral.cost(),
             Self::UnderwaterMagma(magma) => magma.cost(),
+            Self::Multiface(_) => multiface::COST,
             Self::Selector(selector) => selector.cost(),
             Self::NoOp | Self::Unwritten(_) => 0,
         }
@@ -295,6 +299,9 @@ impl Kind {
                 Self::Coral(coral::Coral::from_json(json, loader, claw)?)
             }
             "minecraft:underwater_magma" => Self::UnderwaterMagma(magma::Magma::from_json(json)?),
+            "minecraft:multiface_growth" => {
+                Self::Multiface(Box::new(multiface::Multiface::from_json(json)?))
+            }
             "minecraft:lake" => Self::Lake(Box::new(lake::Lake::from_json(json, loader)?)),
             "minecraft:spring_feature" => {
                 Self::Spring(Box::new(spring::Spring::from_json(json, loader)?))
