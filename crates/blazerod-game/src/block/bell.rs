@@ -65,12 +65,14 @@ pub(super) fn shape<V: BlockView>(
     if towards.axis() != facing.axis() {
         return Ok(state);
     }
-    let sturdy = world.sturdy(next, towards.from(pos), towards.opposite(), FULL);
-    if attachment == Some(DoubleWall) && !sturdy {
+    let sturdy = |face| world.sturdy(next, towards.from(pos), face, FULL);
+    // Two walls are asked for their far face, the second for the one towards the bell.
+    if attachment == Some(DoubleWall) && !sturdy(towards) {
         let state = with(state, properties::ATTACHMENT, SingleWall)?;
         return with(state, properties::FACING, towards.opposite().facing());
     }
-    if attachment == Some(SingleWall) && towards == facing.opposite() && sturdy {
+    if attachment == Some(SingleWall) && towards == facing.opposite() && sturdy(towards.opposite())
+    {
         return with(state, properties::ATTACHMENT, DoubleWall);
     }
     Ok(state)
@@ -113,9 +115,7 @@ impl LoadedChunks {
         let [x, y, z] = pos;
         let height = at[1] - f64::from(y);
         let state = self.block_state(x, y, z);
-        if state
-            .is_some_and(|state| state.block() == Block::BELL && proper_hit(state, face, height))
-        {
+        if state.is_some_and(|state| proper_hit(state, face, height)) {
             self.ring_bell(pos, Some(face));
         }
     }

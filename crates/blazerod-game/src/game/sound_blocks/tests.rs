@@ -12,7 +12,7 @@ use blazerod_world::save::GameType;
 use super::{pitch_of, sound_of};
 use crate::block::{Direction, note};
 use crate::collision::BlockView;
-use crate::game::movement::tests::{FLOOR, packets, world};
+use crate::game::movement::tests::{FLOOR, arrive, go, packets, world};
 use crate::game::place::Click;
 use crate::game::{Game, Input, SHIFT};
 use crate::inventory::{OFFHAND, Slot, Stack};
@@ -359,4 +359,180 @@ fn a_tuned_state_keeps_the_rest() {
     let powered = state.set(properties::POWERED, true).unwrap();
     let next = note::tuned(powered).unwrap();
     assert_eq!(next.get(properties::POWERED), Some(true));
+}
+
+#[test]
+fn how_a_bell_hangs_says_which_hits_ring_it() {
+    use properties::Attachment::{Ceiling, DoubleWall, Floor, SingleWall};
+    let sides = [
+        Direction::North,
+        Direction::South,
+        Direction::West,
+        Direction::East,
+    ];
+    let [north, south, west, east] = sides;
+    for (attachment, rung) in [
+        (Floor, [north, south].as_slice()),
+        (Ceiling, &sides),
+        (SingleWall, &[west, east]),
+        (DoubleWall, &[west, east]),
+    ] {
+        let state = bell(Facing::North, attachment);
+        for face in Direction::ALL {
+            let rings = crate::block::bell::proper_hit(state, face, 0.5);
+            assert_eq!(rings, rung.contains(&face), "{attachment:?} {face:?}");
+        }
+        // Up to the yoke, which starts above 0.8124.
+        let at = |height: f32| f64::from(height);
+        assert!(crate::block::bell::proper_hit(state, rung[0], at(0.8124)));
+        assert!(!crate::block::bell::proper_hit(state, rung[0], at(0.8125)));
+    }
+}
+
+#[test]
+fn a_head_below_is_as_nothing_and_one_above_is_heard() {
+    let (mut game, _) = with(GameType::Survival, Block::NOTE_BLOCK);
+    let instrument = |game: &Game| state(game, AT).get(properties::INSTRUMENT).unwrap();
+    for (head, heard) in [
+        (Block::ZOMBIE_HEAD, Instrument::Zombie),
+        (Block::SKELETON_SKULL, Instrument::Skeleton),
+        (Block::CREEPER_HEAD, Instrument::Creeper),
+        (Block::DRAGON_HEAD, Instrument::Dragon),
+        (Block::WITHER_SKELETON_SKULL, Instrument::WitherSkeleton),
+        (Block::PIGLIN_HEAD, Instrument::Piglin),
+        (Block::PLAYER_HEAD, Instrument::CustomHead),
+    ] {
+        set(&mut game, UNDER, head.default_state());
+        assert_eq!(instrument(&game), Instrument::Harp, "{heard:?}");
+        set(&mut game, ABOVE, head.default_state());
+        assert_eq!(instrument(&game), heard);
+        set(&mut game, ABOVE, Block::AIR.default_state());
+    }
+}
+
+#[test]
+fn a_click_which_plays_swings_the_arm_for_the_others() {
+    for block in [Block::NOTE_BLOCK, Block::BELL] {
+        let (mut game, id) = with(GameType::Survival, block);
+        let other = arrive(&mut game, GameType::Survival, 2);
+        // A step each, so that who sees whom is examined.
+        for _ in 0..4 {
+            for player in [id, other] {
+                game.input(player, Input::ChunkBatch(64.0)).unwrap();
+                go(
+                    &mut game,
+                    player,
+                    [0.5 + f64::from(player) / 100.0, FLOOR, 0.5],
+                    true,
+                );
+                game.update_view(player);
+            }
+            game.tick();
+        }
+        packets(&mut game, other);
+        assert!(game.use_sound_block(id, click(Face::North, false)));
+        let swung = |packet: &Clientbound| matches!(packet, Clientbound::SwingAnimation(_));
+        assert!(packets(&mut game, other).iter().any(swung));
+    }
+}
+
+#[test]
+fn an_arrow_and_a_snowball_shot_at_its_side_ring_a_bell() {
+    let sound = i32::from(blazerod_data::SoundEvent::BLOCK_BELL_USE.id());
+    for what in ["arrow", "snowball"] {
+        let (mut game, id) = with(GameType::Creative, Block::BELL);
+        let [x, y, z] = AT.map(f64::from);
+        let line = format!(
+            "summon {what} {} {} {} {{Motion:[0.0d,0.0d,-1.0d]}}",
+            x + 0.5,
+            y + 0.5,
+            z + 3.0
+        );
+        game.run_console(&line, true);
+        for _ in 0..10 {
+            game.tick();
+        }
+        let rings = heard(&mut game, id).0;
+        let rings = rings
+            .iter()
+            .filter(|(told, ..)| *told == SoundHolder::Registered(sound));
+        assert_eq!(rings.count(), 1, "{what}");
+    }
+}
+
+#[test]
+fn a_bell_placed_between_two_walls_hangs_from_both() {
+    let (mut game, id) = with(GameType::Survival, Block::AIR);
+    hand(&mut game, id, 0, Item::BELL);
+    for at in [[1, Y, 0], BESIDE] {
+        set(&mut game, at, Block::STONE.default_state());
+    }
+    let input = Input::UseItemOn {
+        position: BlockPos { x: 1, y: Y, z: 0 },
+        face: Face::East,
+        cursor: [1.0, 0.5, 0.5],
+        sequence: 1,
+        offhand: false,
+    };
+    game.input(id, input).unwrap();
+    let placed = state(&game, AT);
+    assert_eq!(placed.block(), Block::BELL);
+    let attachment = placed.get(properties::ATTACHMENT);
+    assert_eq!(attachment, Some(properties::Attachment::DoubleWall));
+}
+
+#[test]
+fn a_ceiling_bell_asks_for_the_middle_only_and_a_wall_bell_for_its_own_wall() {
+    use properties::Attachment::{Ceiling, SingleWall};
+    let stone = Block::STONE.default_state();
+    let (mut game, _) = with(GameType::Survival, Block::AIR);
+    set(&mut game, ABOVE, stone);
+    set(&mut game, AT, bell(Facing::North, Ceiling));
+    // The end of a post is enough.
+    set(&mut game, ABOVE, Block::OAK_FENCE.default_state());
+    assert_eq!(state(&game, AT).block(), Block::BELL);
+
+    // Its own wall changing does not make two.
+    let (mut game, _) = with(GameType::Survival, Block::AIR);
+    set(&mut game, BESIDE, stone);
+    set(&mut game, AT, bell(Facing::East, SingleWall));
+    set(&mut game, BESIDE, Block::GLASS.default_state());
+    let attachment = state(&game, AT).get(properties::ATTACHMENT);
+    assert_eq!(attachment, Some(SingleWall));
+}
+
+#[test]
+fn a_bell_between_two_walls_asks_each_for_its_far_face() {
+    use properties::Attachment::{DoubleWall, SingleWall};
+    let stone = Block::STONE.default_state();
+    // The full side of the stairs east of the bell: towards it, then away from it.
+    for (faced, kept) in [(Facing::West, SingleWall), (Facing::East, DoubleWall)] {
+        let (mut game, _) = with(GameType::Survival, Block::AIR);
+        set(&mut game, [1, Y, 0], stone);
+        set(&mut game, BESIDE, stone);
+        set(&mut game, AT, bell(Facing::East, DoubleWall));
+        let stairs = Block::OAK_STAIRS.default_state();
+        set(
+            &mut game,
+            BESIDE,
+            stairs.set(properties::FACING, faced).unwrap(),
+        );
+        let placed = state(&game, AT);
+        assert_eq!(placed.get(properties::ATTACHMENT), Some(kept), "{faced:?}");
+    }
+}
+
+#[test]
+fn a_right_click_with_an_empty_hand_tunes_it() {
+    let (mut game, id) = with(GameType::Survival, Block::NOTE_BLOCK);
+    let [x, y, z] = AT;
+    let input = Input::UseItemOn {
+        position: BlockPos { x, y, z },
+        face: Face::North,
+        cursor: [0.5, 0.5, 0.0],
+        sequence: 1,
+        offhand: false,
+    };
+    game.input(id, input).unwrap();
+    assert_eq!(state(&game, AT).get(properties::NOTE), Some(1));
 }
