@@ -19,6 +19,7 @@ static MONSTER: Species = Species {
     max_health: 20.0,
     speed: 0.25,
     follow_range: 35.0,
+    armor: 0.0,
     variants: None,
     volume: 1.0,
     voices: &[(
@@ -28,7 +29,11 @@ static MONSTER: Species = Species {
             SoundEvent::ENTITY_ZOMBIE_DEATH,
         ],
     )],
+    ambient: None,
     loot: "minecraft:entities/cow",
+    young_flag: false,
+    burns_in_day: false,
+    spawn: None,
     goals: &[],
 };
 

@@ -224,7 +224,7 @@ fn a_cow_which_gets_nowhere_gives_its_way_up() {
 fn a_hit_counts_as_action_again() {
     let mut mob = cow();
     mob.idle = 500;
-    mob.hurt(1.0, false);
+    mob.hurt(1.0, false, false);
     assert_eq!(mob.idle, 0);
 }
 

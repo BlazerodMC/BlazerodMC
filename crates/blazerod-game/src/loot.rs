@@ -56,6 +56,10 @@ pub struct Context<'a> {
     pub this_entity: bool,
     /// The entity whose table it is burns.
     pub on_fire: bool,
+    /// A player had a part in the death (`last_damage_player`).
+    pub killed_by_player: bool,
+    /// The entity whose table it is is young.
+    pub baby: bool,
     /// The blocks above and below the `origin` parameter, read by `location_check`. `None` is a
     /// chunk that is not loaded.
     pub above: Option<BlockState>,
@@ -203,6 +207,14 @@ enum Condition {
     ThisEntity,
     /// `entity_properties` of `this` with the flag `is_on_fire`.
     OnFire,
+    /// The same with the flag `is_baby`.
+    Baby,
+    KilledByPlayer,
+    /// A predicate which nothing here can satisfy: `this` rides something.
+    Never,
+    /// `random_chance_with_enchanted_bonus`: the enchantment, the chance without it, then that
+    /// of its first level and what each further one adds.
+    EnchantedChance(String, f32, [f32; 2]),
     /// `entity_properties` of `direct_attacker`: its weapon has one of these enchantments.
     AttackerEnchanted(Vec<String>),
     /// `location_check` one block above or below, on a block predicate.
@@ -514,6 +526,17 @@ impl Roll<'_, '_> {
             }
             Condition::ThisEntity => self.context.this_entity,
             Condition::OnFire => self.context.on_fire,
+            Condition::Baby => self.context.baby,
+            Condition::KilledByPlayer => self.context.killed_by_player,
+            Condition::Never => false,
+            Condition::EnchantedChance(enchantment, none, [base, more]) => {
+                let level = self.context.tool.map_or(0, |t| t.level(enchantment));
+                let chance = match level {
+                    ..1 => *none,
+                    _ => base + more * (level - 1) as f32,
+                };
+                self.random.next_float() < chance
+            }
             Condition::AttackerEnchanted(names) => {
                 // A projectile holds nothing (`EntityEquipmentPredicate`).
                 let tool = self

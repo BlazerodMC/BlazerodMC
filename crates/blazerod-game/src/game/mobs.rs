@@ -11,7 +11,7 @@ use blazerod_protocol::play::entity::{
     AttributeKind, AttributeSnapshot, EntityValue, EquipmentSlot, Modifier, Operation, Pose,
     SetEquipment,
 };
-use blazerod_protocol::{List, VarInt};
+use blazerod_protocol::{Identifier, List, VarInt};
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::RandomSource;
 
@@ -25,6 +25,7 @@ use crate::mob::{Mob, Species};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
 mod combat;
+mod habits;
 mod harm;
 
 /// `Entity.DATA_POSE`.
@@ -72,8 +73,10 @@ fn fields(mob: &Mob) -> Vec<(u8, EntityValue<'static>, EntityValue<'static>)> {
         (HEALTH, Float(mob.health), Float(1.0)),
         (MOB_FLAGS, Byte(flags), Byte(0)),
     ];
-    if mob.species.category.ages() {
+    if mob.species.category.ages() || mob.species.young_flag {
         fields.push((BABY, Boolean(mob.baby()), Boolean(false)));
+    }
+    if mob.species.category.ages() {
         fields.push((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false)));
     }
     if let Some(variants) = &mob.species.variants {
@@ -123,6 +126,13 @@ fn attributes(mob: &Mob, lived: bool) -> Vec<AttributeSnapshot> {
         let early = !lived && spec.name == "minecraft:movement_speed";
         if !spec.synced || early {
             return None;
+        }
+        // The modifier of a young one, which is not saved.
+        let young = mob.species.young_flag && mob.baby();
+        let young = young && spec.name == "minecraft:movement_speed";
+        let mut modifiers = modifiers;
+        if young {
+            modifiers.push((Identifier::parse("baby").ok()?, 1, 0.5));
         }
         let older = modifiers.len().saturating_sub(MOST_SENT);
         let modifiers = modifiers.into_iter().skip(older);
@@ -202,6 +212,10 @@ impl Game {
         let bonus = FOLLOW_SPREAD * (random.next_double() - random.next_double());
         mob.set_spawn_bonus(bonus);
         mob.left_handed = random.next_float() < 0.05;
+        if let Some(spawn) = species.spawn {
+            let special = self.special_difficulty(position);
+            spawn(&mut mob, &mut self.entities.random, special);
+        }
         mob
     }
 

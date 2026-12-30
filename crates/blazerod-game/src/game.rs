@@ -109,6 +109,7 @@ mod window;
 
 pub use chat::{ChatKey, SignedChat};
 pub use commands::{CommandRules, ConsoleOutput, LocateJob, SaveAsked, Wanted, signable_argument};
+pub(crate) use damage::after_armor;
 pub(crate) use entities::Tracked;
 pub use entity_files::EntityJob;
 use expel::Watch;

@@ -25,12 +25,12 @@ use blazerod_nbt::Compound;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-pub use species::{COW, Category, Species, Variants};
+pub use species::{COW, Category, Species, Variants, ZOMBIE};
 
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::Follower;
-use crate::game::{CLIMBABLE, block_tagged};
+use crate::game::{CLIMBABLE, after_armor, block_tagged};
 use crate::player::attribute as value_of;
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
@@ -95,6 +95,8 @@ pub struct Mob {
     fear: u8,
     /// `getSkyDarken`, as of this tick.
     pub(crate) darken: u8,
+    /// `ambientSoundTime`: the longer it is quiet, the likelier it speaks.
+    pub(crate) ambient_time: i32,
     /// Ticks lived.
     pub(crate) ticks: u32,
     /// What players are told of it has changed.
@@ -240,6 +242,7 @@ impl Mob {
             fear: 0,
             darken: 0,
             player_memory: 0,
+            ambient_time: 0,
             ticks: 0,
             dirty: false,
             removed: false,
@@ -274,6 +277,17 @@ impl Mob {
         value_of(self.attributes(), "minecraft:max_health", range) as f32
     }
 
+    /// `getAttributeValue` of one which `base` and what its file adds make.
+    fn value(&self, name: &str, base: f64, [least, most]: [f64; 2]) -> f64 {
+        value_of(self.attributes(), name, (base, least, most))
+    }
+
+    /// The speed its legs have.
+    pub(crate) fn speed(&self) -> f64 {
+        let young = self.species.young_flag && self.baby();
+        self.species.speed * if young { 1.5 } else { 1.0 }
+    }
+
     /// Set through this, whoever sets it: what players see of it follows.
     pub(crate) fn set_health(&mut self, health: f32) {
         let health = health.clamp(0.0, self.max_health());
@@ -306,8 +320,8 @@ impl Mob {
 
     /// The hit of `LivingEntity.hurtServer` on the health: whether it was a full one, `None` for
     /// what does nothing. `forced` is a hit which the cooldown does not soften (the tag
-    /// `bypasses_cooldown`). Armor and absorption are not there.
-    pub(crate) fn hurt(&mut self, damage: f32, forced: bool) -> Option<bool> {
+    /// `bypasses_cooldown`), `pierces` one which no armor softens. Absorption is not there.
+    pub(crate) fn hurt(&mut self, damage: f32, forced: bool, pierces: bool) -> Option<bool> {
         if self.dead() {
             return None;
         }
@@ -328,19 +342,27 @@ impl Mob {
             damage - self.last_hurt
         };
         self.last_hurt = damage;
+        let armor = self.value("minecraft:armor", self.species.armor, [0.0, 30.0]) as f32;
+        let taken = if pierces || armor <= 0.0 {
+            taken
+        } else {
+            let toughness = self.value("minecraft:armor_toughness", 0.0, [0.0, 20.0]) as f32;
+            after_armor(taken, armor, toughness)
+        };
         self.set_health(self.health - taken);
         self.dirty = true;
         Some(full)
     }
 
-    /// `LivingEntity.knockback`: thrown away from the direction `[x, z]`. The attribute of
-    /// resistance is not read.
+    /// `LivingEntity.knockback`: thrown away from the direction `[x, z]`.
     pub(crate) fn knockback(
         &mut self,
         power: f64,
         [mut x, mut z]: [f64; 2],
         random: &mut LegacyRandom,
     ) {
+        let resistance = self.value("minecraft:knockback_resistance", 0.0, [0.0, 1.0]);
+        let power = power * (1.0 - resistance);
         if power <= 0.0 {
             return;
         }
@@ -440,6 +462,22 @@ impl Mob {
                 self.set_age(self.age - 1);
             }
         }
+    }
+
+    /// `isInWater`, or in powder snow: nothing catches fire from the sun there.
+    pub(crate) fn drenched(&self, world: &impl BlockView) -> bool {
+        let here = state_at(world, cell(self.position)).block();
+        fluid_heights(world, &self.body)[0] > 0.0 || here == Block::POWDER_SNOW
+    }
+
+    #[cfg(test)]
+    pub(crate) fn idle(&self) -> u32 {
+        self.idle
+    }
+
+    /// `noActionTime`, from outside the tick.
+    pub(crate) fn tire(&mut self, ticks: u32) {
+        self.idle = self.idle.saturating_add(ticks);
     }
 
     /// `getFluidJumpThreshold`.

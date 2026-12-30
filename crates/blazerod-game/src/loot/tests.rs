@@ -209,13 +209,8 @@ fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
             "unsupported condition `minecraft:damage_source_properties`",
             3,
         ),
-        ("unsupported condition `minecraft:killed_by_player`", 19),
-        (
-            "unsupported condition `minecraft:random_chance_with_enchanted_bonus`",
-            1,
-        ),
-        ("unsupported entity predicate", 6),
-        ("unsupported entry `minecraft:loot_table`", 10),
+        ("unsupported entity predicate", 4),
+        ("unsupported entry `minecraft:loot_table`", 12),
         ("unsupported function `minecraft:enchant_with_levels`", 6),
         ("unsupported function `minecraft:exploration_map`", 4),
         ("unsupported function `minecraft:set_damage`", 12),
@@ -225,6 +220,7 @@ fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
             "unsupported function `minecraft:set_ominous_bottle_amplifier`",
             2,
         ),
+        ("unsupported key `limit`", 3),
         ("unsupported location offset", 1),
     ];
     assert_eq!(reasons.into_iter().collect::<Vec<_>>(), expected);

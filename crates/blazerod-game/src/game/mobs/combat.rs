@@ -11,6 +11,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
 use super::super::damage::{Placed, tagged};
+use super::habits;
 use crate::loot::{Context, Tool};
 use crate::mob::{DEATH_TICKS, Mob};
 use crate::tool;
@@ -73,9 +74,14 @@ impl Game {
             return false;
         }
         let forced = tagged(kind, "minecraft:bypasses_cooldown");
-        let Some(full) = mob.hurt(damage, forced) else {
+        let pierces = tagged(kind, "minecraft:bypasses_armor");
+        let Some(full) = mob.hurt(damage, forced, pierces) else {
             return false;
         };
+        // The hurt sound stands in for the next of its own.
+        if full {
+            mob.ambient_time = -habits::AMBIENT_INTERVAL;
+        }
         mob.remember_hit(tagged(kind, "minecraft:panic_causes"));
         if by.is_some() {
             mob.hurt_by_player();
@@ -139,6 +145,7 @@ impl Game {
         };
         let (at, baby, table) = (mob.position, mob.baby(), mob.species.loot);
         let category = mob.species.category;
+        let young = mob.species.young_flag && baby;
         let on_fire = mob.fire > 0;
         let players_doing = mob.player_kill();
         // A baby animal drops nothing and gives no experience.
@@ -155,11 +162,17 @@ impl Game {
                 through_projectile,
                 this_entity: true,
                 on_fire,
+                killed_by_player: players_doing,
+                baby,
                 ..Context::default()
             };
             self.drop_entity_loot(table, &context, at);
             if players_doing {
-                let points = category.experience(&mut self.entities.random);
+                let mut points = category.experience(&mut self.entities.random);
+                if young {
+                    // Two and a half times, the half cut off.
+                    points = points * 5 / 2;
+                }
                 self.award_experience(at, [0.0; 3], points);
             }
         }
