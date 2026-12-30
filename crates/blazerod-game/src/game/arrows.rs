@@ -40,6 +40,9 @@ const DATA_COLOR: u8 = 11;
 /// The ticks after which a tipped arrow in the ground is a plain one, and the entity event then.
 const WASHED_OUT: i32 = 600;
 const POTION_PUFF: i8 = 0;
+/// `ThrownTrident.ID_FOIL`: it glints. `ID_LOYALTY` stays untold while nothing returns here: the
+/// client would fly the trident back by itself.
+const DATA_FOIL: u8 = 12;
 /// `SoundSource.NEUTRAL`.
 const NEUTRAL_SOURCE: i32 = 6;
 /// The `Inventory` slots of the player.
@@ -55,7 +58,13 @@ pub(super) fn data(arrow: &Arrow) -> Vec<(u8, EntityValue<'static>)> {
         .then_some((DATA_IN_GROUND, EntityValue::Boolean(true)));
     let color = Some(color(arrow)).filter(|&color| color != NO_COLOR);
     let color = color.map(|color| (DATA_COLOR, EntityValue::Int(color)));
-    flags.into_iter().chain(stuck).chain(color).collect()
+    let foil = trident::glints(arrow).then_some((DATA_FOIL, EntityValue::Boolean(true)));
+    flags
+        .into_iter()
+        .chain(stuck)
+        .chain(color)
+        .chain(foil)
+        .collect()
 }
 
 /// Only the plain arrow tells a colour.
@@ -126,7 +135,7 @@ impl Playing {
     /// `releaseUsingItem`: a bow which is let go shoots, and a crossbow has one more tick of its
     /// draw (`useOnRelease`): the game carries out both.
     pub(super) fn release_using(&mut self) {
-        if let Some((offhand, Item::BOW | Item::CROSSBOW, left)) = self.used() {
+        if let Some((offhand, Item::BOW | Item::CROSSBOW | Item::TRIDENT, left)) = self.used() {
             self.looses = Some((offhand, HELD_UP - left));
         }
         self.stop_using();
@@ -153,6 +162,10 @@ impl Game {
             return;
         };
         let bow = bow.clone();
+        if bow.kind.item == Item::TRIDENT {
+            self.throw_trident(id, offhand, ticks);
+            return;
+        }
         if bow.kind.item == Item::CROSSBOW {
             self.crossbow_tick(id, offhand, &bow, ticks);
             return;
@@ -330,6 +343,9 @@ impl Game {
         let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
             return;
         };
+        if arrow.kind == EntityType::TRIDENT {
+            return self.strike_with_trident(arrow_id, target);
+        }
         let (at, velocity) = (arrow.position, arrow.velocity);
         let (owner, pickup) = (arrow.owner, arrow.pickup);
         let hit = arrow.hit_sound();
@@ -518,6 +534,19 @@ impl Game {
             return;
         };
         let (pickup, mut stack) = (arrow.pickup, arrow.stack.clone());
+        // A trident is its thrower's for as long as they are there.
+        let owner = arrow.owner.filter(|_| arrow.kind == EntityType::TRIDENT);
+        let others = owner.is_some_and(|owner| {
+            let there = self.players.values().any(|playing| playing.uuid == owner);
+            there
+                && self
+                    .players
+                    .get(&id)
+                    .is_none_or(|playing| playing.uuid != owner)
+        });
+        if others {
+            return;
+        }
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
@@ -554,6 +583,8 @@ impl Game {
         self.remove_entities(&[arrow_id]);
     }
 }
+
+mod trident;
 
 #[cfg(test)]
 mod tests;

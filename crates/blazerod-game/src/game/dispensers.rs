@@ -5,9 +5,9 @@
 use blazerod_data::SoundEvent;
 use blazerod_world::save::GameType;
 
+use super::Game;
 use super::equipping::dispensed_slot;
 use super::place::BLOCKS_SOURCE;
-use super::Game;
 use crate::arrow::{Arrow, Pickup, spread};
 use crate::block::Direction;
 use crate::collision::Bounds;
