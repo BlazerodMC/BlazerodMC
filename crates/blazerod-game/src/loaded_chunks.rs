@@ -1110,6 +1110,15 @@ impl LoadedChunks {
         Arc::make_mut(chunk).saved_mut().set_block_entity(entity);
     }
 
+    /// Has the file of the chunk at `pos` say that `ticks` were lived in it.
+    #[cfg(test)]
+    pub(crate) fn set_inhabited(&mut self, pos: ChunkPos, ticks: i64) {
+        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) else {
+            panic!("not loaded");
+        };
+        Arc::make_mut(chunk).saved_mut().inhabited_time = ticks;
+    }
+
     /// Why `pos`, requested, cannot be loaded.
     #[must_use]
     pub fn failure(&self, pos: ChunkPos) -> Option<&Arc<str>> {

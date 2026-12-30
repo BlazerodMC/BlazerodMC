@@ -133,7 +133,7 @@ fn the_multiplier_of_a_place_follows_the_world() {
     );
 }
 
-/// A tick a game tick, however many are near: from the file, into the difficulty, and back.
+/// A tick a game tick, however many are near, and written with the chunk when it goes.
 #[test]
 fn the_time_lived_near_a_chunk_is_counted_and_kept() {
     let (mut game, player) = ready();
@@ -181,6 +181,50 @@ fn a_chunk_long_lived_in_is_harder() {
     }
     // Half of the 3,600,000 ticks, of a share of 1 in hard, three times over.
     assert!((game.effective_difficulty(at) - fresh - 1.5).abs() < 1.0e-3);
+}
+
+/// What the file of a vanilla world says counts for the difficulty.
+#[test]
+fn the_time_a_file_tells_of_makes_a_chunk_harder() {
+    let (mut game, player) = ready();
+    let at = game.players[&player].player.position;
+    run(&mut game, "difficulty hard");
+    game.set_day_time(24_000 * 68);
+    let fresh = game.effective_difficulty(at);
+    game.chunks
+        .set_inhabited(ChunkPos { x: 0, z: 0 }, 1_800_000);
+    assert!((game.effective_difficulty(at) - fresh - 1.5).abs() < 1.0e-3);
+}
+
+/// A chunk which stays loaded has its count written, as by an autosave, and counted once.
+#[test]
+fn the_time_of_a_chunk_which_stays_is_written_too() {
+    let (mut game, _) = ready();
+    let here = ChunkPos { x: 0, z: 0 };
+    game.chunks
+        .change_block([1, -60, 1], Block::STONE.default_state(), UPDATE_ALL);
+    let lived = game.chunks.get(here).unwrap().inhabited_time();
+    assert!(lived > 0);
+    game.chunks.take_changed(std::time::Instant::now());
+    let chunk = game.chunks.get(here).unwrap();
+    assert_eq!(chunk.saved().unwrap().inhabited_time, lived);
+    assert_eq!(chunk.inhabited_time(), lived);
+}
+
+/// Chunks which are there without ticking their blocks, near as they are, are not lived in.
+#[test]
+fn a_chunk_which_does_not_tick_is_not_counted() {
+    let (game, _) = ready();
+    let mut still = 0;
+    for (at, _) in game.chunks.loaded_chunks() {
+        // Within 128 blocks of the player, both ways.
+        let near = at.x.abs() <= 5 && at.z.abs() <= 5;
+        if near && game.tickets.levels(at).loading > crate::chunk_levels::BLOCK_TICKING_LEVEL {
+            assert_eq!(game.chunks.get(at).unwrap().inhabited_time(), 0, "{at:?}");
+            still += 1;
+        }
+    }
+    assert!(still > 0);
 }
 
 #[test]
