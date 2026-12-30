@@ -1,8 +1,7 @@
 //! A hit by a player: `ServerGamePacketListenerImpl.handleAttack`, `Player.attack` and the
 //! knockback of `LivingEntity`. The sweep and the particles are in `combat/sweep.rs`, the jab of a piercing weapon in
 //! `combat/stab.rs`, blocking in `combat/shield.rs`, the smash of a mace in `combat/mace.rs`.
-//! Players and creatures can be hit ([`Game::attack_packet`]); the sweep and the spear only reach
-//! players.
+//! Players and creatures can be hit ([`Game::attack_packet`]); the spear only reaches players.
 
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{AttackRange, DataComponentType, Item, MobEffect, SoundEvent};
@@ -406,8 +405,7 @@ impl Game {
         let Some(playing) = self.players.get(&id) else {
             return;
         };
-        // The sweep only reaches players, and is not made from a creature yet.
-        let sweeps = !mob && full && !critical && !sprint_hit && playing.can_sweep(weapon);
+        let sweeps = full && !critical && !sprint_hit && playing.can_sweep(weapon);
         let yaw = playing.player.yaw * (std::f32::consts::PI / 180.0);
         let playing_fall = playing.player.fall_distance;
         if sprint_hit {
@@ -421,7 +419,10 @@ impl Game {
         }
         let (before, health) = match self.players.get(&target) {
             Some(them) => (them.body.velocity, them.player.health),
-            None if mob => ([0.0; 3], 0.0),
+            None if mob => {
+                let health = self.mobs().get(target).map_or(0.0, |mob| mob.health);
+                ([0.0; 3], health)
+            }
             None => return,
         };
         let hurt = if mob {

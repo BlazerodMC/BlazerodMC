@@ -354,7 +354,7 @@
 | ENT-0350 | Death: kill score, loot, event, pose, log of named entities | world/entity/LivingEntity.java die | #135 | todo | | |
 | ENT-0351 | Wither rose on the Wither's victims (mob_griefing) | world/entity/LivingEntity.java createWitherRose | #135 | todo | | |
 | ENT-0352 | Death loot: table, parameters (killer, luck), seed, mob_drops gamerule, not for babies | world/entity/LivingEntity.java dropFromLootTable | #136 | todo | | |
-| ENT-0353 | XP on death: recent player condition, enchantment modifier | world/entity/LivingEntity.java dropExperience | #136 | todo | | |
+| ENT-0353 | XP on death: recent player condition, enchantment modifier | world/entity/LivingEntity.java dropExperience | #136 | wip | | `a_cow_finished_by_kill_after_a_hit_still_gives_experience` |
 | ENT-0354 | Interaction, shearing and gift loot tables | world/entity/LivingEntity.java dropFromEntityInteractLootTable | #136 | todo | | |
 | ENT-0355 | Hurt, death and fall sounds, volume and pitch (baby) | world/entity/LivingEntity.java playHurtSound | #136 | todo | | |
 | ENT-0356 | Effects: addition, upgrade, merging with hidden effect, immunities by entity tags | world/entity/LivingEntity.java addEffect | #136 | wip | #597, #607 | `effect::tests::additions_and_ticks_do_as_vanilla`, `game::effects::tests::an_effect_is_told_when_given_and_when_it_ends` |
