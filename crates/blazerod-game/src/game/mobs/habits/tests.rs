@@ -375,6 +375,23 @@ fn a_zombie_in_the_rain_does_not_burn() {
     };
     assert!(burns(false));
     assert!(!burns(true));
+
+    // Standing in a slab, under the rain's floor: its head is in the rain all the same.
+    let (mut game, player) = land("minecraft:plains", false);
+    game.input(player, crate::game::Input::Loaded).unwrap();
+    run(&mut game, "time set noon");
+    run(&mut game, "weather rain");
+    for _ in 0..40 {
+        game.tick();
+    }
+    let id = summon(&mut game, player, "{NoAI:1b}");
+    let feet = mob(&game, id).position.map(|c| c.floor() as i32);
+    put(&mut game, feet, Block::OAK_SLAB);
+    assert!(!game.is_raining_at(feet));
+    for _ in 0..400 {
+        game.mob_habits();
+        assert!(mob(&game, id).fire <= 0);
+    }
 }
 
 /// `canSeeSky`: as bright as day by lamps, under no sky.
