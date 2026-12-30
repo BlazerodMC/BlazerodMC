@@ -5,6 +5,8 @@
 //! blending, unknown root keys) is kept and rewritten, like what a section contains and is not
 //! understood ([`preserved`]).
 
+mod block_entities;
+use block_entities::{BlockEntities, local};
 mod generating;
 pub use generating::bee_nest;
 mod preserved;
@@ -89,7 +91,8 @@ pub struct SavedChunk {
     /// outside the chunk (`filterTickListForChunk`). Shared, so that handing it over costs nothing.
     block_ticks: Arc<[SavedTick]>,
     fluid_ticks: Arc<[SavedTick<Fluid>]>,
-    /// The root keys taken back as is or almost: block entities, structures,
+    block_entities: BlockEntities,
+    /// The root keys taken back as is or almost: structures,
     /// post-processing, `UpgradeData`, blending, heightmaps, unknown keys.
     pub kept: Compound,
     /// Empty when everything is understood.
@@ -103,7 +106,8 @@ pub struct SavedChunk {
 }
 
 /// The keys that [`SavedChunk::write`] rebuilds.
-const MANAGED: [&str; 11] = [
+const MANAGED: [&str; 12] = [
+    "block_entities",
     "block_ticks",
     "fluid_ticks",
     "DataVersion",
@@ -415,7 +419,6 @@ fn kept(root: &Compound, sections: usize, full: bool) -> Result<Compound, Error>
     }
     let only_compounds =
         |key| Tag::List(compounds(root, key).cloned().map(Tag::Compound).collect());
-    kept.insert("block_entities", only_compounds("block_entities"));
     // Vanilla moves the entities of a `full` chunk to `entities/`, which does not exist here: they
     // stay in the chunk.
     if !full {
@@ -654,6 +657,7 @@ pub fn read(root: &Compound, pos: ChunkPos, dimension: &Dimension) -> Result<Sav
     Ok(SavedChunk {
         block_ticks,
         fluid_ticks,
+        block_entities: BlockEntities::read(compounds(root, "block_entities").cloned()),
         modified: false,
         relight: false,
         finished: false,
