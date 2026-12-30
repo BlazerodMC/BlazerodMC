@@ -100,7 +100,13 @@ fn an_empty_map_becomes_a_filled_one() {
         (Item::FILLED_MAP, Some(0))
     );
     let sound = i32::from(SoundEvent::UI_CARTOGRAPHY_TABLE_TAKE_RESULT.id());
-    let heard = packets(&mut game, id).iter().any(|p| {
+    let told = packets(&mut game, id);
+    // The client is told at once what is in its hand now.
+    assert!(
+        told.iter()
+            .any(|p| matches!(p, Clientbound::ContainerSetSlot(_)))
+    );
+    let heard = told.iter().any(|p| {
         matches!(p, Clientbound::Sound(s) if s.sound.registered() == Some(sound)
                 && (s.source.0, s.volume, s.pitch) == (PLAYERS_SOURCE, 1.0, 1.0)
                 && (s.x, s.z) == (1604, 2404))
@@ -109,6 +115,13 @@ fn an_empty_map_becomes_a_filled_one() {
     let map = &here(&game, 0).data;
     assert_eq!((map.center, map.scale, map.locked), ([256, 256], 0, false));
     assert!(map.tracking_position && !map.unlimited_tracking);
+    // The new map and its id are to be written before anything is drawn on it.
+    let saved: Vec<_> = game.take_maps().into_iter().map(|(id, _)| id).collect();
+    assert_eq!(saved, [None, Some(0)]);
+    // One use makes one map, whatever the player does next.
+    hold(&mut game, id, slot, Stack::plain(Item::MAP, 1));
+    game.input(id, Input::HeldSlot(slot as i16)).unwrap();
+    assert!(!game.maps.known.contains_key(&1));
 }
 
 /// Of a stack of two one is used up; the other hand works as the first; a creative player
@@ -246,6 +259,13 @@ fn those_who_hold_one_map_share_it() {
     let hidden: Vec<_> = (0..5).flat_map(|_| tick(&mut game, first)).collect();
     assert_eq!(icons(hidden.last().unwrap()).len(), 1);
     assert_eq!(icons(sent(&mut game, second).last().unwrap()).len(), 2);
+    // Somebody to hide from: the icons are told again and again, though nobody moves.
+    let again: Vec<_> = (0..10).flat_map(|_| tick(&mut game, first)).collect();
+    assert_eq!(again.iter().filter(|data| data.icons.is_some()).count(), 2);
+    // The pumpkin taken off, the marker is back.
+    hold(&mut game, second, 39, Stack::plain(Item::STONE, 1));
+    let shown: Vec<_> = (0..5).flat_map(|_| tick(&mut game, first)).collect();
+    assert_eq!(icons(shown.last().unwrap()).len(), 2);
     // Who holds it no more has no marker on it, and is sent nothing.
     hold(&mut game, second, 39, Stack::plain(Item::STONE, 1));
     for _ in 0..10 {
@@ -275,6 +295,42 @@ fn the_marker_follows_its_player() {
         }
     }
     assert_eq!(times, [5, 10, 15]);
+    // Nobody to hide from: a player who stands still is told nothing.
+    for _ in 0..10 {
+        game.tick();
+    }
+    sent(&mut game, id);
+    for _ in 0..10 {
+        assert_eq!(tick(&mut game, id), []);
+    }
+    // Each stack of the map counts its own ticks, as in vanilla.
+    hold(&mut game, id, 20, map_of(0));
+    let mut times = Vec::new();
+    for at in 16..=30 {
+        game.players.get_mut(&id).unwrap().player.position[0] = f64::from(at);
+        let data = tick(&mut game, id);
+        if data.iter().any(|data| data.icons.is_some()) {
+            times.push(at);
+        }
+    }
+    assert!(times.len() > 3, "{times:?}");
+}
+
+/// A map which nobody carries any more keeps no holder, so no marker of who is gone.
+#[test]
+fn a_map_put_away_keeps_no_marker() {
+    let (mut game, first) = with_map();
+    game.tick();
+    let slot = selected(&game, first);
+    hold(&mut game, first, slot, Stack::plain(Item::STONE, 1));
+    game.tick();
+    let second = arrive(&mut game, GameType::Survival, 2);
+    hold(&mut game, second, 9, map_of(0));
+    packets(&mut game, second);
+    let [data] = &tick(&mut game, second)[..] else {
+        panic!("one packet");
+    };
+    assert_eq!(icons(data).len(), 1);
 }
 
 #[test]
@@ -379,6 +435,8 @@ fn a_map_comes_from_its_file_and_goes_back_there() {
     assert_eq!(other.take_map_requests(), Vec::<i32>::new());
     assert_eq!(sent(&mut other, id_there), []);
     other.map_read(0, Some(&saved[1].1));
+    // What was just read is not to be written back.
+    assert_eq!(other.take_maps(), []);
     let data = tick(&mut other, id_there);
     let patch = data[0].patch.as_ref().expect("no colors");
     assert_eq!(patch.colors[..], here(&game, 0).data.colors[..]);

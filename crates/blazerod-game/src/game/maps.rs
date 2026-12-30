@@ -318,7 +318,7 @@ impl Game {
         };
         let slot = playing.hand_slot(offhand);
         let at = playing.player.position;
-        let map = self.maps.create([at[0].floor(), at[2].floor()]);
+        let map = self.maps.create([at[0], at[2]]);
         let filled =
             Stack::plain(Item::FILLED_MAP, 1).with_component("map_id", Some(Tag::Int(map)));
         if let Some(changed) = self.filled(id, slot, filled, false)
