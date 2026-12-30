@@ -10,11 +10,10 @@ use super::place::BLOCKS_SOURCE;
 use super::{Game, posture};
 use crate::block::redstone::{MAX_SIGNAL, plate_signal};
 use crate::collision::{BlockView, Bounds};
+use crate::entities::Entity;
 
 /// How far inside its box an entity is looked for in the blocks around it.
 const DEFLATE: f64 = 1.0e-5;
-/// How far, in blocks, from a plate the entities which may lie on it are filed.
-const AROUND: i32 = 2;
 
 /// What lies on the plates of each cell, gathered one column of entities at a time as plates
 /// ask: each entity near a plate is looked at once, however many plates there are.
@@ -81,8 +80,9 @@ impl Game {
     /// How many lie on the plate at `pos`, and how many of them are living. An entity counts
     /// whether its chunk ticks entities or not (`getEntitiesOfClass`).
     fn weigh(&mut self, felt: &mut Felt, pos @ [x, _, z]: [i32; 3]) -> [u32; 2] {
-        for column_x in (x - AROUND) >> 4..=(x + AROUND) >> 4 {
-            for column_z in (z - AROUND) >> 4..=(z + AROUND) >> 4 {
+        let around = self.entities.store.reach();
+        for column_x in (x - around) >> 4..=(x + around) >> 4 {
+            for column_z in (z - around) >> 4..=(z + around) >> 4 {
                 let column = [column_x, column_z];
                 if !felt.columns.insert(column) {
                     continue;
@@ -104,6 +104,11 @@ impl Game {
     /// an entity which ticks.
     pub(super) fn press_plates(&mut self) {
         let entities = self.entities.store.live().filter_map(|entry| {
+            // A cloud presses nothing by itself: it never applies the blocks it is in
+            // (`applyEffectsFromBlocks`), and only counts on a plate which another asks.
+            if matches!(entry.entity, Entity::Cloud(_)) {
+                return None;
+            }
             let body = entry.entity.body();
             let chunk = [0, 2].map(|i| (body.position[i].floor() as i32) >> 4);
             ticks(&self.chunks, &self.tickets, chunk).then(|| body.bounds())

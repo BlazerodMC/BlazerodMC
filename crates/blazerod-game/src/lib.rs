@@ -12,6 +12,7 @@ pub mod chunk_levels;
 pub mod chunk_packet;
 pub mod chunk_tickets;
 pub mod chunk_view;
+pub mod cloud;
 pub mod collision;
 pub mod command;
 pub mod container;
@@ -35,6 +36,7 @@ pub mod loaded_chunks;
 #[expect(dead_code, reason = "not all of it is used here")]
 mod logged;
 pub mod loot;
+pub mod map;
 pub mod mirror;
 pub mod mob;
 pub mod player;
