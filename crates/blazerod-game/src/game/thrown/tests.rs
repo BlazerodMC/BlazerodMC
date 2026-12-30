@@ -176,3 +176,27 @@ fn no_more_are_thrown_than_are_held() {
     }
     assert_eq!((game.thrown().len(), held(&mut game, id)), (3, 0));
 }
+
+/// The movement of the shooter goes with the throw, the height of it only in the air.
+#[test]
+fn the_shooters_movement_is_carried() {
+    for (on_ground, lift) in [(true, 0.0), (false, 0.5)] {
+        let (mut game, id) = thrower(GameType::Survival, "minecraft:snowball", 1, 0.0);
+        let playing = game.players.get_mut(&id).unwrap();
+        playing.known_movement = [0.5, 0.5, 0.0];
+        playing.player.on_ground = on_ground;
+        throw(&mut game, id, false);
+        let velocity = game.thrown().iter().next().unwrap().velocity;
+        assert!((velocity[0] - 0.5).abs() < 0.05, "{velocity:?}");
+        assert!((velocity[1] - lift).abs() < 0.05, "{velocity:?}");
+    }
+}
+
+#[test]
+fn a_summoned_snowball_flies() {
+    let (mut game, _) = thrower(GameType::Survival, "minecraft:snowball", 1, 0.0);
+    game.run_console(&format!("summon snowball 0.5 {} 5.5", FLOOR + 3.0), true);
+    let start = game.thrown().iter().next().unwrap().position;
+    run(&mut game, 2);
+    assert!(game.thrown().iter().next().unwrap().position[1] < start[1]);
+}
