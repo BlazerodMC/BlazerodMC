@@ -103,14 +103,14 @@ fn serve_rcon(mode: &str, name: &str) -> (Scratch, Child, TcpStream) {
     drop(listener);
     let dir = crate::test_dir(name);
     let settings = format!(
-        "level-type=flat\nmax-tick-time=0\nenable-rcon=true\nrcon.password=x\nrcon.port={port}"
+        "level-type=flat\nmax-tick-time=0\nenable-rcon=true\nrcon.password={name}\nrcon.port={port}"
     );
     let child = spawn(&dir, mode, &settings);
     let started = Instant::now();
     // Another test may hold the port for a moment, before this server has it: what answers there
-    // hangs up, or knows no RCON. Only an answer to the login is that of the child.
+    // hangs up, knows no RCON or has another password. Only the child lets this one in.
     let stream = loop {
-        if let Ok(stream) = log_in(port) {
+        if let Ok(stream) = log_in(port, name) {
             break stream;
         }
         assert!(started.elapsed() < Duration::from_secs(30), "no RCON");
@@ -122,13 +122,20 @@ fn serve_rcon(mode: &str, name: &str) -> (Scratch, Child, TcpStream) {
     (dir, child, stream)
 }
 
-fn log_in(port: u16) -> io::Result<TcpStream> {
+fn log_in(port: u16, password: &str) -> io::Result<TcpStream> {
     let mut stream = TcpStream::connect(("127.0.0.1", port))?;
     stream.set_read_timeout(Some(Duration::from_secs(5)))?;
-    write_rcon(&mut stream, 3, "x")?;
-    answer(&mut stream)?;
+    write_rcon(&mut stream, 3, password)?;
+    let (id, _) = answer(&mut stream)?;
+    // A password refused is answered with -1.
+    if id != REQUEST {
+        return Err(io::ErrorKind::PermissionDenied.into());
+    }
     Ok(stream)
 }
+
+/// The id of each request, which its answer repeats.
+const REQUEST: i32 = 1;
 
 fn send_rcon(stream: &mut TcpStream, kind: i32, body: &str) {
     write_rcon(stream, kind, body).unwrap();
@@ -136,7 +143,7 @@ fn send_rcon(stream: &mut TcpStream, kind: i32, body: &str) {
 
 fn write_rcon(stream: &mut TcpStream, kind: i32, body: &str) -> io::Result<()> {
     let mut packet = Vec::new();
-    for number in [body.len() as i32 + 10, 1, kind] {
+    for number in [body.len() as i32 + 10, REQUEST, kind] {
         packet.extend(number.to_le_bytes());
     }
     packet.extend(body.as_bytes());
@@ -145,10 +152,13 @@ fn write_rcon(stream: &mut TcpStream, kind: i32, body: &str) -> io::Result<()> {
 }
 
 fn read_rcon(stream: &mut TcpStream) -> String {
-    answer(stream).unwrap()
+    let (id, text) = answer(stream).unwrap();
+    assert_eq!(id, REQUEST);
+    text
 }
 
-fn answer(stream: &mut TcpStream) -> io::Result<String> {
+/// The id and the text of an answer.
+fn answer(stream: &mut TcpStream) -> io::Result<(i32, String)> {
     let mut length = [0; 4];
     stream.read_exact(&mut length)?;
     let length = i32::from_le_bytes(length);
@@ -157,7 +167,9 @@ fn answer(stream: &mut TcpStream) -> io::Result<String> {
     }
     let mut rest = vec![0; length as usize];
     stream.read_exact(&mut rest)?;
-    Ok(String::from_utf8_lossy(&rest[8..rest.len() - 2]).into_owned())
+    let id = i32::from_le_bytes([rest[0], rest[1], rest[2], rest[3]]);
+    let text = String::from_utf8_lossy(&rest[8..rest.len() - 2]).into_owned();
+    Ok((id, text))
 }
 
 /// The answer of `/locate` comes after the command: the client which asked waits for it.
