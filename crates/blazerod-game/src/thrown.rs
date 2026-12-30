@@ -19,11 +19,12 @@ const POTION_GRAVITY: f64 = 0.05;
 const AIR_INERTIA: f32 = 0.99;
 const WATER_INERTIA: f32 = 0.8;
 /// Entity type and the item it looks like when nothing says otherwise.
-const KINDS: [(EntityType, Item); 4] = [
+const KINDS: [(EntityType, Item); 5] = [
     (EntityType::SNOWBALL, Item::SNOWBALL),
     (EntityType::EGG, Item::EGG),
     (EntityType::ENDER_PEARL, Item::ENDER_PEARL),
     (EntityType::SPLASH_POTION, Item::SPLASH_POTION),
+    (EntityType::LINGERING_POTION, Item::LINGERING_POTION),
 ];
 
 /// What a projectile broke against.
@@ -137,7 +138,7 @@ impl Thrown {
             false => AIR_INERTIA,
         };
         let gravity = match self.kind {
-            EntityType::SPLASH_POTION => POTION_GRAVITY,
+            EntityType::SPLASH_POTION | EntityType::LINGERING_POTION => POTION_GRAVITY,
             _ => GRAVITY,
         };
         let [x, y, z] = self.velocity;
