@@ -345,7 +345,6 @@ impl Table {
                 };
                 let mut count = 1;
                 (roll.copied, roll.potion) = (0, None);
-                roll.enchantments.clear();
                 roll.enchanted_book = false;
                 (roll.stew, roll.smelts) = (None, false);
                 roll.item = item;

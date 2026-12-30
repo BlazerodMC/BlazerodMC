@@ -181,10 +181,11 @@ pub(crate) fn select(
     from: &[&'static Selectable],
 ) -> Vec<(&'static Selectable, i32)> {
     let spread = enchantability / 4 + 1;
+    // Java's `int` wraps round: a pack may ask for any number of levels.
     let power = cost
-        .saturating_add(1)
-        .saturating_add(random.next_int_bounded(spread))
-        .saturating_add(random.next_int_bounded(spread));
+        .wrapping_add(1)
+        .wrapping_add(random.next_int_bounded(spread))
+        .wrapping_add(random.next_int_bounded(spread));
     // Then up to 15% more or less, rounded half up as Java does.
     let span = (random.next_float() + random.next_float() - 1.0) * 0.15;
     let whole = power as f32;

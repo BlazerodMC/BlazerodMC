@@ -71,22 +71,24 @@ fn filled_as_written(tables: &LootTables, lines: &str) -> usize {
 #[test]
 fn chests_are_filled_as_vanilla_fills_them() {
     let lines = include_str!("chest_vectors.txt");
-    assert_eq!(filled_as_written(&LootTables::vanilla(), lines), 170);
+    assert_eq!(filled_as_written(&LootTables::vanilla(), lines), 182);
 }
 
 /// `enchanted_vectors.txt`: what vanilla puts in a chest of swords, bows, armor, tools, books
-/// and sticks, each enchanted with 0 to 50 levels, from the tag of the loot and from all.
+/// and sticks, each enchanted with 0 to 50 levels, from the tag of the loot and from all;
+/// `t/most` asks for as many levels as an `int` holds, which wraps round.
 #[test]
 fn whatever_is_enchanted_with_levels_gets_what_vanilla_gives_it() {
     let tables = LootTables::load(
         &[
             ("minecraft:t/loot", include_str!("enchanted.json")),
             ("minecraft:t/any", include_str!("enchanted_any.json")),
+            ("minecraft:t/most", include_str!("enchanted_most.json")),
         ],
         &[],
     );
     let lines = include_str!("enchanted_vectors.txt");
-    assert_eq!(filled_as_written(&tables, lines), 16);
+    assert_eq!(filled_as_written(&tables, lines), 18);
 }
 
 /// The items of a table of one entry which `modifier` changes.
