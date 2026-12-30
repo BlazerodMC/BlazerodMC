@@ -127,9 +127,12 @@ mod tests {
                 all.insert(entity(pos, id));
             }
         }
+        // The entries written again leave no more holes than there are entries.
+        assert!(all.entries.len() <= 2 * 4096, "{}", all.entries.len());
         for pos in positions() {
             all.remove(pos);
         }
+        assert!(all.entries.is_empty());
         // Each entry put, and those moved when holes are closed.
         let looked = LOOKED.with(Cell::get);
         assert!(looked <= 6 * 4096, "{looked}");
