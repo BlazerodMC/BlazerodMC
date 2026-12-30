@@ -76,3 +76,46 @@ impl BlockPile {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use blazerod_world::{
+        ChunkPos,
+        chunk::Chunk,
+        section::{Biomes, Blocks, Section},
+    };
+
+    use super::*;
+    use crate::random::LegacyRandom;
+    use crate::region::ProtoChunk;
+
+    fn air() -> [ProtoChunk; 9] {
+        std::array::from_fn(|i| {
+            let pos = ChunkPos {
+                x: i as i32 % 3 - 1,
+                z: i as i32 / 3 - 1,
+            };
+            let sections = (0..24).map(|_| {
+                let air = Block::AIR.default_state().id();
+                let blocks = Blocks::new(air, BlockState::COUNT);
+                Arc::new(Section::from_parts(blocks, Biomes::new(0, 1)))
+            });
+            ProtoChunk::new(Chunk::new(pos, -64, sections.collect()))
+        })
+    }
+
+    #[test]
+    fn a_pile_needs_five_blocks_of_room_below_and_costs_its_places() {
+        let hay = StateProvider::Simple(Block::HAY_BLOCK.default_state());
+        let pile = BlockPile(hay);
+        // Seven by two by seven places, each with its draw and two blocks looked at.
+        assert_eq!(pile.cost(), 98 * 3);
+        let mut protos = air();
+        let region = &mut Region::new(&mut protos);
+        let mut random = LegacyRandom::new(0);
+        assert!(!pile.place(region, &mut random, [8, -60, 8]));
+        assert!(pile.place(region, &mut random, [8, -59, 8]));
+    }
+}
