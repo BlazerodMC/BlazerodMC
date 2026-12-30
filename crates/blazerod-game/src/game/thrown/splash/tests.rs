@@ -123,6 +123,8 @@ fn a_creature_which_a_thrown_potion_kills_is_its_throwers_kill() {
     let mob = game.entities.store.get_mut::<Mob>(cow).unwrap();
     mob.set_health(1.0);
     splash(&mut game, of("minecraft:harming"), id, FLOOR_HIT);
+    // Far enough not to take the orbs.
+    game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 40.5];
     for _ in 0..25 {
         advance(&mut game, &[]);
     }
