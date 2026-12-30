@@ -58,7 +58,9 @@ fn help_lists_the_commands_and_their_usage() {
         .iter()
         .map(|line| format!("System chat: {line}"))
         .collect();
-    assert_eq!(run(&mut game, "help").lines, lines);
+    let told = run(&mut game, "help").lines;
+    let told: Vec<String> = told.iter().map(|line| trees::by_name(line)).collect();
+    assert_eq!(told, lines);
     assert_eq!(
         run(&mut game, "/help list").lines,
         ["System chat: /list [uuids]"]
@@ -1803,7 +1805,8 @@ fn rcon_gets_the_output_and_operators_hear_of_it_when_asked() {
     }
     // The messages follow each other without a line break.
     let help = game.run_rcon("/help", true);
-    assert_eq!(help.reply.unwrap(), trees::help_lines().concat());
+    let reply = trees::by_name(&help.reply.unwrap());
+    assert_eq!(reply, trees::help_lines().concat());
     assert!(help.lines.is_empty());
     assert_eq!(
         game.run_rcon("stop now", true).reply.unwrap(),

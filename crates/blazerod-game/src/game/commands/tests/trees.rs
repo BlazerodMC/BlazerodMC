@@ -7,6 +7,10 @@
 //! line a node: the lowest level which is sent it, its path, what it does and its parser.
 //! `roots.txt` names every command of vanilla in the order it has them.
 //!
+//! The rules of `/gamerule` alone have no order in vanilla, which reads them from a map by
+//! identity, so that it changes at each start: they are written by name, and compared as a set
+//! (`by_name`).
+//!
 //! One difference is written into them: the targets of `ban-ip` and `pardon-ip` can hold an
 //! IPv6 address here (`docs/ARCHITECTURE.md`).
 
@@ -131,9 +135,30 @@ fn each_level_is_sent_the_tree_of_vanilla() {
         for (&at, (name, wanted)) in roots.iter().zip(&expected) {
             let mut ours = Vec::new();
             lines(&tree.nodes, at, "", &mut ours);
+            sort_rules(name, &mut ours);
             assert_eq!(ours, *wanted, "/{name} at level {level}");
         }
     }
+}
+
+/// Puts the rules of `/gamerule` by name, after the command itself.
+fn sort_rules<T: Ord>(command: &str, nodes: &mut [T]) {
+    if command == "gamerule" && !nodes.is_empty() {
+        nodes[1..].sort();
+    }
+}
+
+/// A `/help` line, the rules of `/gamerule` by name.
+pub(super) fn by_name(line: &str) -> String {
+    let Some((start, rules)) = line.split_once("gamerule (") else {
+        return line.to_owned();
+    };
+    let Some((rules, end)) = rules.split_once(')') else {
+        return line.to_owned();
+    };
+    let mut rules: Vec<&str> = rules.split('|').collect();
+    rules.sort_unstable();
+    format!("{start}gamerule ({}){end}", rules.join("|"))
 }
 
 /// The `/help` line of each command, as the console is told them.
@@ -184,8 +209,10 @@ fn write_the_files() {
             .lines()
             .find_map(|line| line.strip_prefix(&format!("{name}\t")))
             .unwrap();
-        let mut file = format!("help {help}\n");
-        for (level, node) in nodes {
+        let mut file = format!("help {}\n", by_name(help));
+        let mut nodes: Vec<(String, u8)> = nodes.into_iter().map(|(at, node)| (node, at)).collect();
+        sort_rules(&name, &mut nodes);
+        for (node, level) in nodes {
             writeln!(file, "{level} {node}").unwrap();
         }
         std::fs::write(folder().join(format!("{name}.txt")), file).unwrap();
