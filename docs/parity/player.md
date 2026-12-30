@@ -198,7 +198,7 @@
 | PLR-0194 | Totem (death_protection): cancels death, health 1, effects, stat and criterion | world/entity/LivingEntity.java checkTotemDeathProtection | #108 | todo | | |
 | PLR-0195 | Killer attribution: last player 100 ticks (tamed wolves included), kill credit | world/entity/LivingEntity.java resolvePlayerResponsibleForDamage | #108 | todo | | |
 | PLR-0196 | Animated death 20 ticks, table and equipment loot, XP | world/entity/LivingEntity.java die | #108 | todo | | |
-| PLR-0197 | Suffocation and out-of-world-border damage | world/entity/LivingEntity.java baseTick | #108 | wip |  | game::breathing::tests::a_block_over_the_eyes_suffocates_but_not_glass_or_a_spectator, game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows (missing: creatures outside the border take no damage) |
+| PLR-0197 | Suffocation and out-of-world-border damage | world/entity/LivingEntity.java baseTick | #108 | done |  | `game::breathing::tests::a_block_over_the_eyes_suffocates_but_not_glass_or_a_spectator`, `game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows` |
 | PLR-0198 | Drowning: air supply, respiration, 2 damage below -20, recovery +4 | world/entity/LivingEntity.java baseTick | #108 | todo | | |
 | PLR-0199 | Fall: safe distance and multiplier by attributes, sounds | world/entity/LivingEntity.java calculateFallDamage | #108 | todo | | |
 | PLR-0200 | No fall damage under the impulse of a wind charge or mace (40-tick grace) | world/entity/LivingEntity.java causeFallDamage | #108 | wip | | `game::combat::tests::mace::a_fall_after_a_smash_counts_from_where_it_started` (missing: no wind charge) |
