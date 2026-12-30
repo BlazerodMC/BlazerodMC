@@ -191,8 +191,25 @@ fn entry_packets_match_vanilla() {
     check(
         "4c0001",
         C::RecipeBookAdd(RecipeBookAdd {
-            entries: Nothing,
+            entries: RecipeEntries::default(),
             replace: true,
+        }),
+    );
+    // Each entry: its display ID, what is written of it, then its flags.
+    let mut entries = RecipeEntries::default();
+    entries.push(5, &[9, 8], RecipeEntries::HIGHLIGHT);
+    entries.push(300, &[7], RecipeEntries::NOTIFICATION);
+    check(
+        "4c0205090802ac02070100",
+        C::RecipeBookAdd(RecipeBookAdd {
+            entries,
+            replace: false,
+        }),
+    );
+    check(
+        "4d0205ac02",
+        C::RecipeBookRemove(RecipeBookRemove {
+            recipes: List(vec![VarInt(5), VarInt(300)]),
         }),
     );
     check(
