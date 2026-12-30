@@ -18,8 +18,13 @@ const LANDING: [f64; 3] = [0.7, -0.5, 0.7];
 
 /// What the clients are told of it besides its spawn packet.
 pub(super) fn data(block: &FallingBlock) -> Vec<(u8, EntityValue<'static>)> {
+    // The origin, where one which did not fall here has it, is what clients suppose.
     let [x, y, z] = block.start;
-    vec![(DATA_START_POS, EntityValue::BlockPos(BlockPos { x, y, z }))]
+    let told = (block.start != [0; 3]).then(|| {
+        let start = EntityValue::BlockPos(BlockPos { x, y, z });
+        (DATA_START_POS, start)
+    });
+    told.into_iter().collect()
 }
 
 /// Whether a block falling into `current` takes its place (`canBeReplaced` with empty hands,

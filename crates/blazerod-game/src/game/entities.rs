@@ -155,8 +155,11 @@ impl Tracked {
             mirror,
             section: section(now.position),
             changed_section: false,
-            // The value set on a new orb marks it: the first announcement sends it again.
-            unsent: matches!(entity, Entity::Orb(orb) if orb.value != 0),
+            // The value set on a new orb, thrown item or fallen block marks it: the first
+            // announcement sends it again.
+            unsent: matches!(entity, Entity::Orb(orb) if orb.value != 0)
+                || matches!(entity, Entity::Thrown(_))
+                || matches!(entity, Entity::Falling(block) if block.start != [0; 3]),
             data,
             viewers: Vec::new(),
             appearance: None,
@@ -205,11 +208,12 @@ impl Tracked {
     pub(super) fn announce(&mut self, entity: &mut Entity, out: &mut Vec<Update>) {
         let changed = match entity {
             Entity::Item(item) => item.dirty.then(|| items::data(item)),
-            Entity::Orb(_) => self.unsent.then(|| self.data.clone()),
+            // What an orb, a thrown item or a falling block looks like never changes.
+            Entity::Orb(_) | Entity::Thrown(_) | Entity::Falling(_) => {
+                self.unsent.then(|| self.data.clone())
+            }
             Entity::Mob(mob) => mob.dirty.then(|| mobs::changes(mob, &self.data)),
             Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
-            // What it looks like never changes.
-            Entity::Thrown(_) | Entity::Falling(_) => None,
             Entity::Cloud(cloud) => cloud.dirty.then(|| cloud::changes(cloud, &self.data)),
         };
         let now = state(entity);

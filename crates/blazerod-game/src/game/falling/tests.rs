@@ -195,11 +195,21 @@ fn it_gains_speed_as_vanilla_says_and_players_are_told_what_it_is() {
     });
     assert_eq!(added, Some((EntityType::FALLING_BLOCK, state)));
     let from = EntityValue::BlockPos(BlockPos { x: 0, y, z: 0 });
-    let told = sent.iter().any(|packet| match packet {
+    let told = |packet: &&Clientbound| match packet {
         Clientbound::SetEntityData(data) => data.values.iter().any(|v| *v == (8, from.clone())),
         _ => false,
-    });
-    assert!(told);
+    };
+    // As it appears, and again at its first announcement, as vanilla does.
+    assert_eq!(sent.iter().filter(told).count(), 2);
+    // A summoned one did not fall from anywhere: clients are told nothing of it.
+    game.run_console("summon falling_block 4.5 -40 0.5", true);
+    run(&mut game, 2);
+    let sent = packets(&mut game, id);
+    assert!(
+        !sent
+            .iter()
+            .any(|p| matches!(p, Clientbound::SetEntityData(_)))
+    );
 }
 
 #[test]
