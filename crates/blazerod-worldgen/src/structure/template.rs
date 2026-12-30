@@ -263,6 +263,20 @@ impl Settings<'_> {
         blocks
     }
 
+    /// What the jigsaws of the template within `bounds` become, turned with it.
+    pub fn jigsaws(
+        &self,
+        template: &Template,
+        bounds: BoundingBox,
+    ) -> impl Iterator<Item = ([i32; 3], BlockState)> {
+        let turn = self.mirror as usize * 4 + self.rotation as usize;
+        let becomes = template.jigsaws.iter().filter_map(move |jigsaw| {
+            let state = BlockState::from_id(jigsaw.becomes?[turn])?;
+            Some((self.world_pos(jigsaw.at.map(i32::from)), state))
+        });
+        becomes.filter(move |&(pos, _)| bounds.contains(pos))
+    }
+
     /// The data markers within `bounds`, with their metadata, in the order of the template.
     pub fn markers(
         &self,

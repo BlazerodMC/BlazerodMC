@@ -661,9 +661,56 @@ fn write_templates(code: &mut String, templates: &Map<String, Value>) -> Result 
             let data: Result<Vec<u8>> = array(data)?.iter().map(byte).collect();
             writeln!(code, "([{}, {}, {}], &{:?}),", x?, y?, z?, data?)?;
         }
+        writeln!(code, "],\njigsaws: &[")?;
+        for jigsaw in array(&template["jigsaws"])? {
+            write_jigsaw(code, array(jigsaw)?)?;
+        }
         writeln!(code, "],\n}}),")?;
     }
     writeln!(code, "];")?;
+    Ok(())
+}
+
+fn write_jigsaw(code: &mut String, jigsaw: &[Value]) -> Result {
+    let [
+        x,
+        y,
+        z,
+        state,
+        name,
+        pool,
+        target,
+        rollable,
+        placement,
+        selection,
+        becomes,
+    ] = jigsaw
+    else {
+        return Err("a jigsaw has eleven parts".into());
+    };
+    let becomes = match becomes {
+        Value::Null => "None".to_owned(),
+        turned => {
+            let ids = array(turned)?.iter().map(number);
+            format!("Some({:?})", ids.collect::<Result<Vec<_>>>()?)
+        }
+    };
+    let priority = |value: &Value| value.as_i64().ok_or("JSON integer expected");
+    writeln!(
+        code,
+        "Jigsaw {{ at: [{}, {}, {}], state: {}, name: {:?}, pool: {:?}, target: {:?}, \
+         rollable: {}, placement_priority: {}, selection_priority: {}, becomes: {becomes} }},",
+        number(x)?,
+        number(y)?,
+        number(z)?,
+        number(state)?,
+        text(name)?,
+        text(pool)?,
+        text(target)?,
+        matches!(rollable, Value::Bool(true)),
+        priority(placement)?,
+        priority(selection)?,
+    )?;
     Ok(())
 }
 
