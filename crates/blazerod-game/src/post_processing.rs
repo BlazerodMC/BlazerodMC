@@ -449,18 +449,26 @@ pub(crate) mod tests {
         // from there at its first tick.
         let marks = chunks.take_post_processing(|_| true, |_| 0, 3);
         chunks.post_process(&marks, &mut random);
-        chunks.schedule_tick([2, -59, 2], Block::WATER, 1, NORMAL_PRIORITY);
+        // A water over magma which nothing marked, asking by a tick of its own to rise.
+        let asking = [14, -59, 14];
+        put(
+            &mut chunks,
+            [14, -60, 14],
+            Block::MAGMA_BLOCK.default_state(),
+        );
+        put(&mut chunks, asking, water());
+        chunks.schedule_tick(asking, Block::WATER, 1, NORMAL_PRIORITY);
         run_all(&mut chunks, &mut time, 100);
         assert_eq!(state(&chunks, [9, -59, 8]).block(), Block::WATER);
         assert_eq!(state(&chunks, [9, -60, 8]), Block::AIR.default_state());
-        put(&mut chunks, [2, -55, 2], water());
-        assert_eq!(state(&chunks, [2, -55, 2]), water());
+        assert_eq!(state(&chunks, asking), water());
 
         let marks = chunks.take_post_processing(|_| true, |_| 0, usize::MAX);
         assert_eq!(marks.len(), 3);
         chunks.post_process(&marks, &mut random);
         run_all(&mut chunks, &mut time, 20);
         assert_eq!(state(&chunks, [9, -60, 8]).block(), Block::WATER);
+        assert_eq!(state(&chunks, asking).block(), Block::BUBBLE_COLUMN);
     }
 
     #[test]
@@ -487,6 +495,19 @@ pub(crate) mod tests {
         assert_eq!(next(0), [0; 0]);
         assert_eq!(next(2), [0, 1]);
         assert_eq!(next(2), [-1]);
+    }
+
+    #[test]
+    fn what_one_chunk_leaves_of_the_bound_is_all_the_next_one_gets() {
+        let mut chunks = chunks_to(2);
+        for x in [0, -1] {
+            let pos = ChunkPos { x, z: 0 };
+            let marks = [[1, -59, 1], [2, -59, 2], [3, -59, 3]];
+            replace(&mut chunks, pos, with_marks(pos, &[], &marks));
+        }
+        let mut next = |most| chunks.take_post_processing(|_| true, |_| 0, most).len();
+        assert_eq!(next(4), 4);
+        assert_eq!(next(4), 2);
     }
 
     #[test]
