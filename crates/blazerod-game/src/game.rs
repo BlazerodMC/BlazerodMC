@@ -62,6 +62,7 @@ mod crossbow;
 mod damage;
 mod death;
 mod drop;
+mod droppers;
 mod drops;
 mod eating;
 pub(crate) mod effects;
