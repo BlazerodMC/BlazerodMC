@@ -18,7 +18,7 @@
 | INV-0014 | `generic_9x4` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0015 | `generic_9x5` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0016 | `generic_9x6` menu | reports/registries.json (menu) | #70 | todo | | |
-| INV-0017 | `grindstone` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0017 | `grindstone` menu | reports/registries.json (menu) | #70 | done | #PR | `game::window::grindstone_tests::a_right_click_opens_the_grindstone` |
 | INV-0018 | `hopper` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0019 | `jukebox` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0020 | `lectern` menu | reports/registries.json (menu) | #71 | todo | | |
@@ -77,7 +77,7 @@
 | INV-0073 | Anvil: cumulative cost (repair_cost) doubled, "too expensive" at 40 | world/inventory/AnvilMenu.java createResult | #73 | todo | | |
 | INV-0074 | Anvil: XP taken, anvil wear at 12%, sounds | world/inventory/AnvilMenu.java onTake | #73 | todo | | |
 | INV-0075 | Combination menus: recomputed result, shift-click, emptying on close | world/inventory/ItemCombinerMenu.java quickMoveStack | #74 | todo | | |
-| INV-0076 | Grindstone: removal of non-curse enchantments, +5% repair, XP given back | world/inventory/GrindstoneMenu.java computeResult | #74 | todo | | |
+| INV-0076 | Grindstone: removal of non-curse enchantments, +5% repair, XP given back | world/inventory/GrindstoneMenu.java computeResult | #74 | done | #PR | `game::window::grindstone_tests::every_result_is_what_vanilla_computes`, `game::window::grindstone_tests::taking_uses_both_inputs_and_gives_their_experience` |
 | INV-0077 | Enchanting table: bookshelves, per-player seed, 3 offers and clue | world/inventory/EnchantmentMenu.java slotsChanged | #74 | todo | | |
 | INV-0078 | Enchanting table: payment in lapis and levels, enchanted book, new seed | world/inventory/EnchantmentMenu.java clickMenuButton | #74 | todo | | |
 | INV-0079 | Smithing table: template, base, addition; recipe error signal | world/inventory/SmithingMenu.java createResult | #75 | done | #760 | `game::window::smithing_tests::each_input_takes_only_what_a_recipe_has_there`, `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error` |
@@ -119,9 +119,9 @@
 | INV-0115 | Combination menus: validity tied to the block and to the range of 4 | world/inventory/ItemCombinerMenu.java stillValid | #74 | todo | | |
 | INV-0116 | Cartography: enlargement refused if locked, at scale 4 or not extendable | world/inventory/CartographyTableMenu.java setupResultSlot | #73 | todo | | |
 | INV-0117 | Cartography: consumption of both inputs and only one sound per tick | world/inventory/CartographyTableMenu.java onTake | #73 | todo | | |
-| INV-0118 | Grindstone: XP equal to half, rounded, of the minimum costs of the enchantments plus a random part | world/inventory/GrindstoneMenu.java getExperienceAmount | #74 | todo | | |
-| INV-0119 | Grindstone: identical non-damageable stackables merged in pairs, curses kept | world/inventory/GrindstoneMenu.java mergeItems | #74 | todo | | |
-| INV-0120 | Grindstone: emptied enchanted book converted back into a book and repair cost recomputed | world/inventory/GrindstoneMenu.java removeNonCursesFrom | #74 | todo | | |
+| INV-0118 | Grindstone: XP equal to half, rounded, of the minimum costs of the enchantments plus a random part | world/inventory/GrindstoneMenu.java getExperienceAmount | #74 | done | #PR | `game::window::grindstone_tests::taking_uses_both_inputs_and_gives_their_experience`, `game::window::grindstone_tests::a_repair_without_enchantments_gives_no_experience` |
+| INV-0119 | Grindstone: identical non-damageable stackables merged in pairs, curses kept | world/inventory/GrindstoneMenu.java mergeItems | #74 | done | #PR | `game::window::grindstone_tests::every_result_is_what_vanilla_computes` |
+| INV-0120 | Grindstone: emptied enchanted book converted back into a book and repair cost recomputed | world/inventory/GrindstoneMenu.java removeNonCursesFrom | #74 | done | #PR | `game::window::grindstone_tests::every_result_is_what_vanilla_computes` |
 | INV-0121 | Loom: single pattern auto-selected, selection kept between lists, buttons validated | world/inventory/LoomMenu.java slotsChanged | #75 | done | #771 | `game::window::loom_tests::the_choice_follows_the_pattern_it_names`, `game::window::loom_tests::a_button_adds_a_layer_and_taking_uses_the_banner_and_the_dye` |
 | INV-0122 | Stonecutter: selection reset only if the item type changes, sound limited to one per tick | world/inventory/StonecutterMenu.java setupRecipeList | #75 | done | #748 | `game::window::stonecutter_tests::only_another_item_loses_the_choice`, `game::window::stonecutter_tests::a_button_gives_the_result_and_taking_it_uses_one_input` |
 | INV-0123 | Trading: payment items thrown if the player is dead or disconnected | world/inventory/MerchantMenu.java removed | #75 | todo | | |

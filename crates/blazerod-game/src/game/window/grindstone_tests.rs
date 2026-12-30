@@ -266,3 +266,21 @@ fn the_inputs_take_what_wears_out_or_is_enchanted_and_come_back() {
     let bows = held.filter(|slot| matches!(slot, Slot::Stack(s) if written(s) == "bow 1"));
     assert_eq!(bows.count(), 3);
 }
+
+/// Building a result copies its input: the inputs' weight counts in `BUILD_BUDGET`.
+#[test]
+fn building_a_result_counts_what_the_inputs_weigh() {
+    let (mut game, id) = open(&["iron_pickaxe 1 200"]);
+    let inventory = game.players[&id].player.inventory();
+    let slot = inventory.slot_at(STORAGE as usize).unwrap();
+    let Slot::Stack(input) = &inventory.slots[slot] else {
+        panic!("no input")
+    };
+    let (weight, before) = (input.kind.weight, inventory.built);
+    assert!(weight > 0);
+    shift(&mut game, id, STORAGE);
+    let (mut two, id2) = loaded(&["iron_pickaxe 1 200", "iron_pickaxe 1 200"]);
+    let both = two.players.get_mut(&id2).unwrap().player.inventory().built;
+    assert!(both >= before + 2 * weight);
+    assert_eq!(game.players[&id].player.inventory().built, before);
+}
