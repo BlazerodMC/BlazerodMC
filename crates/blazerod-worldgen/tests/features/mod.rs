@@ -255,6 +255,8 @@ struct Made {
     solid: bool,
     /// Stone with low narrow caves every eight blocks, for rooms to open onto.
     caves: bool,
+    /// A sea up to the sea level of the overworld, with lumps of ice in it.
+    ocean: bool,
 }
 
 impl Made {
@@ -264,6 +266,9 @@ impl Made {
         }
         if self.caves {
             return self.min_y + 72;
+        }
+        if self.ocean {
+            return self.min_y + 126;
         }
         self.min_y + 70 + (hash(x >> 2, -1000, z >> 2) % 5) as i32
     }
@@ -285,6 +290,18 @@ impl Made {
                 _ if y < ground => dirt,
                 _ => air,
             };
+        }
+        if self.ocean {
+            if y < self.min_y + 100 {
+                return stone;
+            }
+            if h.is_multiple_of(self.rarity) {
+                return pick(&self.palette, h >> 8);
+            }
+            if hash(x >> 2, y >> 2, z >> 2) % 7 == 0 {
+                return pick(&self.surfaces[..3], h >> 8);
+            }
+            return if y <= ground { self.surfaces[10] } else { air };
         }
         if self.caves {
             if h.is_multiple_of(self.rarity) {
@@ -371,6 +388,7 @@ pub fn places_as_vanilla(name: &str) {
             open: world.get("open").is_some(),
             solid: world.get("solid").is_some(),
             caves: world.get("caves").is_some(),
+            ocean: world.get("ocean").is_some(),
         };
         let height = number(&world["height"]);
         let names = biomes(&entries());

@@ -1192,3 +1192,26 @@ fn a_deep_magma_search_is_counted() {
     assert!(with(&[], many.clone()).is_ok());
     refused(&[], often(many, 64), "too long");
 }
+
+#[test]
+fn icebergs_and_blue_ice_match_vanilla() {
+    features::places_as_vanilla("iceberg");
+}
+
+/// An iceberg is counted as its two halves and holes, blue ice as its 200 tries.
+#[test]
+fn icebergs_and_blue_ice_are_counted() {
+    let often = |of: &Value, [first, second]: [u32; 2]| {
+        let placed = json!({"feature": of, "placement": [{"type": "count", "count": first}]});
+        let inner = json!({"type": "sequence", "features": [placed]});
+        let placed = json!({"feature": inner, "placement": [{"type": "count", "count": second}]});
+        json!({"type": "sequence", "features": [placed]})
+    };
+    let iceberg = json!({"type": "iceberg", "state": "minecraft:packed_ice"});
+    assert!(with(&[], often(&iceberg, [103, 104])).is_ok());
+    refused(&[], often(&iceberg, [104, 104]), "too long");
+    let blue = json!({"type": "blue_ice"});
+    assert!(with(&[], often(&blue, [256, 256])).is_ok());
+    let blue = often(&blue, [256, 256]);
+    refused(&[], often(&blue, [6, 2]), "too long");
+}

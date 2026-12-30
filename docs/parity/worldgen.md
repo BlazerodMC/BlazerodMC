@@ -51,7 +51,7 @@
 | GEN-0047 | `block_blob` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0048 | `block_column` feature | reports/registries.json (worldgen/feature_type) | #196 | done | #629 | `plants_match_vanilla` |
 | GEN-0049 | `block_pile` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
-| GEN-0050 | `blue_ice` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0050 | `blue_ice` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `icebergs_and_blue_ice_match_vanilla` |
 | GEN-0051 | `bonus_chest` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0052 | `chorus_plant` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0053 | `coral_claw` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
@@ -72,7 +72,7 @@
 | GEN-0068 | `huge_brown_mushroom` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0069 | `huge_fungus` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0070 | `huge_red_mushroom` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
-| GEN-0071 | `iceberg` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0071 | `iceberg` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `icebergs_and_blue_ice_match_vanilla` |
 | GEN-0072 | `lake` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `lakes_match_vanilla` |
 | GEN-0073 | `large_speleothem` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0074 | `monster_room` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `monster_rooms_match_vanilla` |
