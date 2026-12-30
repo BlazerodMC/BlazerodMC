@@ -561,13 +561,13 @@ fn a_row_longer_than_the_hotbar_swaps_what_has_a_slot() {
         let before: i32 = hotbar(&game, id).iter().flatten().map(|s| s.1).sum();
         // The third shelf from the left walks two to each side.
         click(&mut game, id, shelves[2], 0);
-        assert_eq!(hotbar(&game, id), [Some((Item::STICK, 1)); 9], "{length}");
+        assert_eq!(hotbar(&game, id), [Some((Item::STICK, 5)); 9], "{length}");
         let held = shelves
             .iter()
             .flat_map(|&at| on_shelf(&mut game, at))
             .flatten();
         let held: i32 = held.map(|s| s.1).sum();
-        assert_eq!(held, before + 3 * length - 9, "{length}");
+        assert_eq!(held, before + 5 * (3 * length - 9), "{length}");
     }
 }
 

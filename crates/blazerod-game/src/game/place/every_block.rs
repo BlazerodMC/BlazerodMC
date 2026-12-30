@@ -22,8 +22,8 @@ const AIMED: [i32; 3] = [2, -58, 0];
 /// which is written takes its names out, and a new refusal fails the test.
 const REFUSED: &[(&str, &str)] = &[
     (
-        "leaves on water and mossy carpets are not written",
-        "lily_pad frogspawn big_dripleaf pale_moss_carpet",
+        "their item is laid on water by its use, which this test does not make",
+        "lily_pad frogspawn",
     ),
     (
         "corals do not die",

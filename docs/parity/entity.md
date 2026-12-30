@@ -83,8 +83,8 @@
 | ENT-0079 | `jungle_boat` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0080 | `jungle_chest_boat` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0081 | `leash_knot` entity | reports/registries.json (entity_type) | #124 | todo | | |
-| ENT-0082 | `lightning_bolt` entity | reports/registries.json (entity_type) | #124 | todo | | |
-| ENT-0083 | `lingering_potion` entity | reports/registries.json (entity_type) | #124 | wip | | `game::cloud::tests::a_thrown_lingering_potion_leaves_a_cloud_and_is_heard` |
+| ENT-0082 | `lightning_bolt` entity | reports/registries.json (entity_type) | #124 | wip | | `game::bolts::tests::a_bolt_is_seen_harms_those_around_and_goes` |
+| ENT-0083 | `lingering_potion` entity | reports/registries.json (entity_type) | #124 | done | #861 | `game::cloud::tests::a_thrown_lingering_potion_leaves_a_cloud_and_is_heard` |
 | ENT-0084 | `llama` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0085 | `llama_spit` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0086 | `magma_cube` entity | reports/registries.json (entity_type) | #124 | todo | | |
@@ -181,7 +181,7 @@
 | ENT-0177 | `explosion_knockback_resistance` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0178 | `fall_damage_multiplier` attribute | reports/registries.json (attribute) | #128 | wip | #894 | (missing: read for players only) |
 | ENT-0179 | `flying_speed` attribute | reports/registries.json (attribute) | #128 | todo | | |
-| ENT-0180 | `follow_range` attribute | reports/registries.json (attribute) | #128 | done | #963 | mob::path::tests::a_way_is_as_long_as_the_follow_range |
+| ENT-0180 | `follow_range` attribute | reports/registries.json (attribute) | #128 | wip | #963 | mob::path::tests::a_way_is_as_long_as_the_follow_range (missing: the path search takes the range of the kind, whatever the attribute says) |
 | ENT-0181 | `friction_modifier` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0182 | `gravity` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0183 | `jump_strength` attribute | reports/registries.json (attribute) | #128 | todo | | |
@@ -252,9 +252,9 @@
 | ENT-0248 | igniteForTicks never reduces the duration and cancels freezing | world/entity/Entity.java igniteForTicks | #131 | done | #894 | game::freezing::tests::fire_and_death_thaw, game::hazards::tests |
 | ENT-0249 | Fire immunity delay (negative ticks) rearmed when the entity is no longer on fire | world/entity/Entity.java applyEffectsFromBlocks | #131 | wip | | `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` (missing: creatures do not rearm the delay) |
 | ENT-0250 | Extinguishing by rain or a block with the extinguish sound (at most 1 per 20 ticks) | world/entity/Entity.java playEntityOnFireExtinguishedSound | #131 | done | #652 | `game::weather::tests::the_rain_puts_out_a_burning_player_who_is_under_it`, `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` |
-| ENT-0251 | Lava: set on fire 15 s, 4 damage and burning sound | world/entity/Entity.java lavaHurt | #131 | wip | | `game::hazards::tests::lava_sets_on_fire_and_the_game_rule_of_fire_spares` |
-| ENT-0252 | Lightning: +1 fire tick, 8 s if zero, 5 damage | world/entity/Entity.java thunderHit | #131 | todo | | |
-| ENT-0253 | Below the world (minY-64): entity removed (4 damage per tick for living ones) | world/entity/Entity.java checkBelowWorld | #131 | wip | | `game::breathing::tests::the_void_hurts_everyone` |
+| ENT-0251 | Lava: set on fire 15 s, 4 damage and burning sound | world/entity/Entity.java lavaHurt | #131 | wip | | `game::hazards::tests::lava_sets_on_fire_and_the_game_rule_of_fire_spares` (missing: dropped items are not burnt) |
+| ENT-0252 | Lightning: +1 fire tick, 8 s if zero, 5 damage | world/entity/Entity.java thunderHit | #131 | wip | | `game::bolts::tests::a_bolt_is_seen_harms_those_around_and_goes` |
+| ENT-0253 | Below the world (minY-64): entity removed (4 damage per tick for living ones) | world/entity/Entity.java checkBelowWorld | #131 | wip | | `game::breathing::tests::the_void_hurts_everyone` (missing: TNT in the void is not removed) |
 | ENT-0254 | move: no-physics mode (direct movement without collision) | world/entity/Entity.java move | #131 | todo | | |
 | ENT-0255 | Swept collision per axis against blocks, entities and the world border, axis order according to the movement | world/entity/Entity.java collide | #131 | todo | | |
 | ENT-0256 | Step up (maxUpStep) by trying candidate heights | world/entity/Entity.java collectCandidateStepUpHeights | #131 | done | #358 | `collision::tests::the_vectors_of_vanilla_match_to_the_bit` |
@@ -325,7 +325,7 @@
 | ENT-0321 | Player-controlled mount: input, speed, 1-block step up | world/entity/LivingEntity.java travelRidden | #134 | todo | | |
 | ENT-0322 | Thresholds for cancelling residual velocity | world/entity/LivingEntity.java aiStep | #134 | todo | | |
 | ENT-0323 | Entity pushing and max_entity_cramming rule (6 damage) | world/entity/LivingEntity.java pushEntities | #134 | todo | | |
-| ENT-0324 | Riptide spin attack: collision with entities and stop | world/entity/LivingEntity.java checkAutoSpinAttack | #134 | done | #976 | game::arrows::tests::a_spin_attack_strikes_the_first_it_meets, game::arrows::tests::a_spin_is_low_hops_from_the_ground_alone_and_outlasts_another_use |
+| ENT-0324 | Riptide spin attack: collision with entities and stop | world/entity/LivingEntity.java checkAutoSpinAttack | #134 | wip | #976 | game::arrows::tests::a_spin_attack_strikes_the_first_it_meets, game::arrows::tests::a_spin_is_low_hops_from_the_ground_alone_and_outlasts_another_use (missing: a wall does not end the spin) |
 | ENT-0325 | Fall damage: safe distance, multiplier, sounds, propagation to passengers, particles | world/entity/LivingEntity.java causeFallDamage | #134 | wip | | `a_cow_is_hurt_by_its_fall_and_killed_by_the_void` (missing: no passengers) |
 | ENT-0326 | Immunity to fall damage after an impulse (wind charge, mace) with grace period | world/entity/LivingEntity.java setIgnoreFallDamageFromCurrentImpulse | #134 | wip | | `game::combat::tests::mace::a_fall_after_a_smash_counts_from_where_it_started` (missing: no wind charge) |
 | ENT-0327 | Entity-side sleep: pose, occupied bed, wake-up position, wake-up if bed destroyed | world/entity/LivingEntity.java startSleeping | #135 | done | #605 | `game::sleeping::tests::a_player_lies_down_at_night_and_the_others_see_it`, `game::sleeping::tests::a_sleeper_gets_up_when_asked_when_day_comes_when_hurt_or_without_a_bed` |
@@ -343,7 +343,7 @@
 | ENT-0339 | Blocking: attacker knockback, shield disabling, wear | world/entity/LivingEntity.java blockUsingItem | #135 | done | | `game::combat::tests::shield::an_axe_brings_the_shield_down_for_five_seconds` |
 | ENT-0340 | Damage: x5 freezing on sensitive types, helmet reduces falling objects by 25% | world/entity/LivingEntity.java hurtServer | #135 | todo | | |
 | ENT-0341 | 20-tick damage cooldown: only the difference beyond 10 remaining ticks | world/entity/LivingEntity.java hurtServer | #135 | done | | `game::combat::tests::a_hit_within_the_cooldown_only_adds_what_is_stronger` |
-| ENT-0342 | Armor: wear and reduction with toughness | world/entity/LivingEntity.java getDamageAfterArmorAbsorb | #135 | done | #894 | game::combat::tests::armor_reduces_the_hit_and_wears, game::damage::tests::what_falls_wears_the_helmet_first_and_what_passes_armor_wears_none |
+| ENT-0342 | Armor: wear and reduction with toughness | world/entity/LivingEntity.java getDamageAfterArmorAbsorb | #135 | wip | #894 | game::combat::tests::armor_reduces_the_hit_and_wears, game::damage::tests::what_falls_wears_the_helmet_first_and_what_passes_armor_wears_none (missing: creatures wear nothing, so no worn armor reduces their damage) |
 | ENT-0343 | Resistance effect and protection enchantments | world/entity/LivingEntity.java getDamageAfterMagicAbsorb | #135 | done | #609 | `game::effects::tests::resistance_takes_a_fifth_a_level_and_fire_resistance_all_of_fire`, `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
 | ENT-0344 | Absorption consumed before health, damage stats | world/entity/LivingEntity.java actuallyHurt | #135 | wip | #621 | `game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them` (missing: no damage statistics) |
 | ENT-0345 | Equipment wear according to damage | world/entity/LivingEntity.java doHurtEquipment | #135 | todo | | |

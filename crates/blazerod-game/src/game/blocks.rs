@@ -135,6 +135,7 @@ impl Game {
             self.level_event(event, pos, state.id().into());
         }
         self.send_rings();
+        self.send_tilts();
         for (pos, event, data) in std::mem::take(&mut self.chunks.level_events) {
             self.level_event(event, pos, data);
         }

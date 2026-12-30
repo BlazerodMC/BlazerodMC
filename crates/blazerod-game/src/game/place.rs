@@ -21,6 +21,7 @@ use crate::block::{self, Direction, Use};
 use crate::block_entity;
 use crate::collision::{BlockView, Bounds};
 use crate::container;
+use crate::entities::Entity;
 use crate::inventory::{OFFHAND, Slot};
 use crate::world_change::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
 
@@ -95,6 +96,10 @@ fn passes_bone_meal(clicked: BlockState) -> bool {
         _ => false,
     }
 }
+
+/// How far from the clicked block an entity which reaches the cell built in may be filed: the
+/// cell itself, and a body two blocks large.
+const AROUND: i32 = 4;
 
 impl Game {
     /// Answers a click: the block of the hand is placed if vanilla would and the rules are known,
@@ -200,7 +205,9 @@ impl Game {
             Slot::Stack(stack) => stack.kind.item.block_item().is_some(),
             _ => false,
         };
-        if self.try_place(id, click, slot, min..=max) || !block_item {
+        // Theirs is the use which aims at water: the click passes them by (`useOn`).
+        let floats = playing.floating_slot(click.offhand).is_some();
+        if floats || self.try_place(id, click, slot, min..=max) || !block_item {
             return;
         }
         // A block that was not placed, against the limit of the world.
@@ -213,6 +220,34 @@ impl Game {
             Face::Down if y <= min => self.build_limit(id, "build.tooLow", min),
             _ => {}
         }
+    }
+
+    /// The boxes which may stop a block being placed at or beside `clicked` (`isUnobstructed`,
+    /// `blocksBuilding`): the players but the spectators, the creatures, falling blocks and
+    /// lit TNT.
+    fn in_the_way(&self, clicked: [i32; 3]) -> Vec<Bounds> {
+        let mut boxes: Vec<Bounds> = self
+            .players
+            .values()
+            // A removed body is in nobody's way.
+            .filter(|other| other.player.game_mode != GameType::Spectator && !other.death.buried)
+            .map(|other| other.size().bounds(other.player.position))
+            .collect();
+        // Only the sections around are looked into, however many entities the world holds.
+        let section = |by: i32| clicked.map(|c| c.saturating_add(by) >> 4);
+        let stops = |_, entity: &Entity| {
+            let building = matches!(entity, Entity::Mob(_) | Entity::Falling(_) | Entity::Tnt(_));
+            building && !entity.removed()
+        };
+        let mut found = Vec::new();
+        let store = &self.entities.store;
+        store.find(section(-AROUND), section(AROUND), None, stops, &mut found);
+        boxes.extend(
+            found
+                .iter()
+                .map(|&at| store.entry(at).entity.body().bounds()),
+        );
+        boxes
     }
 
     /// The clicked block, if it gets to answer (`useItemOn`): any click of a spectator, else the
@@ -305,7 +340,7 @@ impl Game {
 
     /// `ServerPlayerGameMode.useItemOn`, as far as placing goes. False if nothing came of it;
     /// true also when the clicked block would have answered in vanilla, which is not implemented.
-    fn try_place(
+    pub(super) fn try_place(
         &mut self,
         id: i32,
         click: Click,
@@ -382,14 +417,7 @@ impl Game {
             return false;
         }
 
-        // `isUnobstructed`: every player but the spectators.
-        let entities: Vec<Bounds> = self
-            .players
-            .values()
-            // A removed body is in nobody's way.
-            .filter(|other| other.player.game_mode != GameType::Spectator && !other.death.buried)
-            .map(|other| other.size().bounds(other.player.position))
-            .collect();
+        let entities = self.in_the_way([x, y, z]);
         let face = towards(click.face);
         let used = Use {
             item,
@@ -399,7 +427,7 @@ impl Game {
             sneaking,
             yaw: playing.player.yaw,
             pitch: playing.player.pitch,
-            heights,
+            heights: heights.clone(),
             entities: &entities,
         };
         // Refused or unknown, the client already receives the blocks it clicked.
@@ -472,6 +500,14 @@ impl Game {
         }
         // `setPlacedBy` of a repeater or a comparator.
         self.chunks.diode_placed(placed.pos);
+        if placed.state.block() == Block::PALE_MOSS_CARPET {
+            let random = &mut self.loot.level;
+            if let Some(grown) = block::topper(&self.chunks, heights, placed.pos, &mut || {
+                random.next_bool()
+            }) {
+                self.chunks.change_block(top, grown, UPDATE_ALL);
+            }
+        }
         if let Some((at, state)) = head {
             self.chunks.change_block(at, state, UPDATE_ALL);
         }
@@ -503,7 +539,7 @@ impl Game {
         true
     }
 
-    fn build_limit(&mut self, id: i32, key: &'static str, limit: i32) {
+    pub(super) fn build_limit(&mut self, id: i32, key: &'static str, limit: i32) {
         self.overlay(id, key, limit.into());
     }
 
@@ -609,3 +645,5 @@ mod plant_tests;
 mod small_tests;
 #[cfg(test)]
 pub(super) mod tests;
+#[cfg(test)]
+mod water_plant_tests;

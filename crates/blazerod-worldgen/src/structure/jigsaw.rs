@@ -7,6 +7,7 @@ use serde_json::Value;
 use super::{
     BoundingBox, Piece, TerrainAdjustment, integer, invalid, layout,
     layout::{Junction, Layout},
+    piece::{Placing, shipwreck::PLACER},
     pool::{Element, Pools, Projection, turned_place},
     qualified,
     template::{self, Rotation},
@@ -179,6 +180,31 @@ pub(super) fn pieces(pools: &Pools, layout: &Layout) -> Vec<Piece> {
         ))
     };
     layout.pieces.iter().filter_map(piece).collect()
+}
+
+/// `PoolElementStructurePiece.postProcess`: what of the piece is in the chunk.
+pub(super) fn place(part: &Part, placing: &mut Placing) {
+    // A feature of a pool is not written yet (#899).
+    let Named::Template {
+        location,
+        processors,
+        legacy,
+    } = &part.element
+    else {
+        return;
+    };
+    let Some(pools) = placing.pools else {
+        return;
+    };
+    let processors = processors.as_deref();
+    let Some(piece) = pools.element(location, processors, part.projection, *legacy) else {
+        return;
+    };
+    let bounds = placing.chunk_box;
+    let region = &*placing.region;
+    let blocks = piece.blocks_within(part.position, part.rotation, region, Some(bounds));
+    let region = &mut *placing.region;
+    PLACER.place_processed(region, piece.template, blocks, bounds, placing.random);
 }
 
 const PROJECTIONS: [(Projection, &str); 2] = [
