@@ -38,6 +38,13 @@ const POWER: f32 = 1.5;
 const POTION_POWER: f32 = 0.5;
 const POTION_RISE: f32 = -20.0;
 
+fn is_potion(kind: EntityType) -> bool {
+    matches!(
+        kind,
+        EntityType::SPLASH_POTION | EntityType::LINGERING_POTION
+    )
+}
+
 /// What the client cannot know by itself: a stack which is not the plain default item.
 pub(super) fn data(thrown: &Thrown) -> Vec<(u8, EntityValue<'static>)> {
     let plain = default_item(thrown.kind) == Some(thrown.stack.kind.item);
@@ -85,7 +92,7 @@ impl Game {
         let at @ [x, y, z] = player.position;
         let eyes = y + f64::from(posture::size(playing.body.pose).1);
         let mut aim = along_look([player.yaw, player.pitch]);
-        let power = if kind == EntityType::SPLASH_POTION {
+        let power = if is_potion(kind) {
             // Only the height is raised, not the way along the ground.
             aim[1] = along_look([player.yaw, player.pitch + POTION_RISE])[1];
             POTION_POWER
@@ -99,6 +106,9 @@ impl Game {
             EntityType::EGG => (SoundEvent::ENTITY_EGG_THROW, PLAYERS_SOURCE),
             EntityType::ENDER_PEARL => (SoundEvent::ENTITY_ENDER_PEARL_THROW, NEUTRAL_SOURCE),
             EntityType::SPLASH_POTION => (SoundEvent::ENTITY_SPLASH_POTION_THROW, PLAYERS_SOURCE),
+            EntityType::LINGERING_POTION => {
+                (SoundEvent::ENTITY_LINGERING_POTION_THROW, NEUTRAL_SOURCE)
+            }
             _ => (SoundEvent::ENTITY_SNOWBALL_THROW, NEUTRAL_SOURCE),
         };
         let pitch = 0.4 / (self.entities.random.next_float() * 0.4 + 0.8);
@@ -144,12 +154,12 @@ impl Game {
             .collect();
         let mut broken = Vec::with_capacity(struck.len());
         for (hit, struck) in struck {
-            if hit.kind == EntityType::SPLASH_POTION {
+            if is_potion(hit.kind) {
                 self.splash(&hit, struck);
             } else if let Struck::Entity(target) = struck {
                 self.hit_by_thrown(&hit, target);
             }
-            if hit.kind == EntityType::SPLASH_POTION {
+            if is_potion(hit.kind) {
                 // It tells of itself by its level events.
             } else if hit.kind == EntityType::ENDER_PEARL {
                 // The client draws the pieces of a pearl by itself.
@@ -239,20 +249,20 @@ impl Game {
 }
 
 /// What a projectile which met something was.
-struct Hit {
-    id: i32,
-    kind: EntityType,
-    stack: Stack,
+pub(super) struct Hit {
+    pub(super) id: i32,
+    pub(super) kind: EntityType,
+    pub(super) stack: Stack,
     /// Ticks it has lived.
-    ticks: u32,
-    owner: Option<u128>,
-    position: [f64; 3],
-    velocity: [f64; 3],
+    pub(super) ticks: u32,
+    pub(super) owner: Option<u128>,
+    pub(super) position: [f64; 3],
+    pub(super) velocity: [f64; 3],
     /// Where it was before its latest move.
-    last: [f64; 3],
+    pub(super) last: [f64; 3],
 }
 
-mod splash;
+pub(super) mod splash;
 
 #[cfg(test)]
 mod tests;

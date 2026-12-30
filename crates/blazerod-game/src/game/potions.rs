@@ -38,7 +38,12 @@ pub(super) struct PotionContents {
 }
 
 pub(super) fn potion_contents(stack: &Stack) -> PotionContents {
-    let Some(Some(tag)) = stack.patch("potion_contents") else {
+    contents_of(stack.patch("potion_contents").flatten())
+}
+
+/// What a `potion_contents` holds.
+pub(super) fn contents_of(tag: Option<&Tag>) -> PotionContents {
+    let Some(tag) = tag else {
         return PotionContents::default();
     };
     let of = |name: &Tag| Potion::from_name(identifier(name)?.as_str());
@@ -106,8 +111,10 @@ pub(super) fn duration_scale(stack: &Stack) -> f32 {
 
 /// `PotionContents.forEachEffect`: the effects with their durations scaled.
 fn contents(stack: &Stack) -> Given {
-    let mut given = potion_contents(stack).effects;
-    let scale = duration_scale(stack);
+    scaled(potion_contents(stack).effects, duration_scale(stack))
+}
+
+pub(super) fn scaled(mut given: Given, scale: f32) -> Given {
     for (_, instance) in &mut given {
         if instance.duration != INFINITE && instance.duration != 0 {
             // `withScaledDuration`.

@@ -51,6 +51,7 @@ mod buckets;
 mod cauldrons;
 mod chat;
 mod clock;
+mod cloud;
 #[cfg(test)]
 mod column_tests;
 mod combat;

@@ -274,6 +274,8 @@ pub enum EntityValue<'a> {
     HumanoidArm(MainHand),
     /// The particles of the effects (`PARTICLES`).
     Particles(Vec<EffectParticle>),
+    /// The particle of an area effect cloud.
+    Particle(EffectParticle),
     /// The ID of an entry of the `cow_variant` registry.
     CowVariant(i32),
     /// The ID of an entry of the `cow_sound_variant` registry.
@@ -317,6 +319,7 @@ impl Encode for EntityValue<'_> {
             Self::OptionalComponent(_) => 6,
             Self::ItemStack(_) => 7,
             Self::Boolean(_) => 8,
+            Self::Particle(_) => 16,
             Self::Particles(_) => 17,
             Self::OptionalBlockPos(_) => 11,
             Self::OptionalUnsignedInt(_) => 19,
@@ -340,6 +343,7 @@ impl Encode for EntityValue<'_> {
             Self::Pose(value) => value.encode(out),
             Self::HumanoidArm(value) => value.encode(out),
             Self::CowVariant(id) | Self::CowSoundVariant(id) => VarInt(*id).encode(out),
+            Self::Particle(particle) => particle.encode(out),
             Self::Particles(particles) => {
                 write_length(out, particles.len(), 128)?;
                 particles.iter().try_for_each(|p| p.encode(out))
@@ -357,6 +361,7 @@ impl<'a> Decode<'a> for EntityValue<'a> {
             6 => Self::OptionalComponent(Decode::decode(reader)?),
             7 => Self::ItemStack(Decode::decode(reader)?),
             8 => Self::Boolean(Decode::decode(reader)?),
+            16 => Self::Particle(Decode::decode(reader)?),
             17 => Self::Particles(List::<EffectParticle, 128>::decode(reader)?.0),
             11 => Self::OptionalBlockPos(Decode::decode(reader)?),
             19 => {
