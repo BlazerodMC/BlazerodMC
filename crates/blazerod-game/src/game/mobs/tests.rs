@@ -223,3 +223,85 @@ fn a_cow_hit_by_a_player_is_hurt_thrown_and_dies_with_its_loot() {
     let got = game.players[&player].player.xp_total;
     assert!(!game.orbs().is_empty() || got > 0, "experience");
 }
+
+/// A game whose player, loaded and facing south, has a cow of the data `data` in front of them.
+fn facing(data: &str) -> (Game, i32, i32) {
+    let (mut game, player) = ready();
+    game.input(player, crate::game::Input::Loaded).unwrap();
+    for _ in 0..20 {
+        game.tick();
+    }
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.yaw = 0.0;
+    let [x, y, z] = playing.player.position;
+    let command = format!("summon cow {x} {y} {} {data}", z + 2.0);
+    run(&mut game, command.trim_end());
+    let cow = only(&game).id;
+    game.take_out(player);
+    (game, player, cow)
+}
+
+/// What the cow left on the ground.
+fn dropped(game: &Game) -> Vec<blazerod_data::Item> {
+    game.items()
+        .iter()
+        .map(|item| item.stack.kind.item)
+        .collect()
+}
+
+#[test]
+fn kill_is_heard_right_after_a_hit_and_gives_no_experience_by_itself() {
+    let (mut game, player, cow) = facing("");
+    game.attack_packet(player, cow);
+    received(&mut game, player);
+    run(&mut game, "kill @e[type=cow]");
+    let packets = received(&mut game, player).join("\n");
+    assert!(packets.contains("DamageEvent"), "{packets}");
+    assert!(packets.contains("event: 3"), "{packets}");
+    // The body which lies there is not picked any more.
+    let again = run(&mut game, "kill @e[type=cow]");
+    assert_eq!(again, ["System chat: No entity was found"]);
+
+    let (mut game, _, _) = facing("");
+    run(&mut game, "kill @e[type=cow]");
+    assert!(game.orbs().is_empty());
+}
+
+#[test]
+fn a_baby_leaves_nothing_and_a_burning_cow_leaves_cooked_beef() {
+    let (mut game, _, _) = facing("{Age:-24000}");
+    run(&mut game, "kill @e[type=cow]");
+    assert!(game.items().is_empty() && game.orbs().is_empty());
+
+    let (mut game, _, _) = facing("{Fire:100s}");
+    run(&mut game, "kill @e[type=cow]");
+    assert!(dropped(&game).contains(&blazerod_data::Item::COOKED_BEEF));
+    assert!(!dropped(&game).contains(&blazerod_data::Item::BEEF));
+}
+
+#[test]
+fn an_invulnerable_cow_is_only_killed_by_the_command() {
+    let (mut game, player, cow) = facing("{Invulnerable:1b}");
+    // Only a player in creative mode gets through.
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.abilities.instabuild = false;
+    game.attack_packet(player, cow);
+    assert_eq!(only(&game).health, 10.0);
+    run(&mut game, "kill @e[type=cow]");
+    assert!(only(&game).dead());
+}
+
+#[test]
+fn a_sprinting_hit_throws_a_cow_further() {
+    let thrown = |sprinting: bool| {
+        let (mut game, player, cow) = facing("");
+        if sprinting {
+            let start = blazerod_protocol::play::serverbound::PlayerCommandAction::StartSprinting;
+            game.input(player, crate::game::Input::Command(start))
+                .unwrap();
+        }
+        game.attack_packet(player, cow);
+        only(&game).velocity[2]
+    };
+    assert!(thrown(true) > thrown(false) + 0.2);
+}

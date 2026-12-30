@@ -46,7 +46,8 @@ impl Game {
         if spared {
             return false;
         }
-        let Some(full) = mob.hurt(damage) else {
+        let forced = tagged(kind, "minecraft:bypasses_cooldown");
+        let Some(full) = mob.hurt(damage, forced) else {
             return false;
         };
         let (at, dead, baby) = (mob.position, mob.dead(), mob.baby());

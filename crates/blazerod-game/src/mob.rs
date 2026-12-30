@@ -293,8 +293,9 @@ impl Mob {
     }
 
     /// The hit of `LivingEntity.hurtServer` on the health: whether it was a full one, `None` for
-    /// what does nothing. Armor and absorption are not there.
-    pub(crate) fn hurt(&mut self, damage: f32) -> Option<bool> {
+    /// what does nothing. `forced` is a hit which the cooldown does not soften (the tag
+    /// `bypasses_cooldown`). Armor and absorption are not there.
+    pub(crate) fn hurt(&mut self, damage: f32, forced: bool) -> Option<bool> {
         if self.dead() {
             return None;
         }
@@ -303,7 +304,7 @@ impl Mob {
         } else {
             f32::MAX
         };
-        let full = self.cooldown <= COOLDOWN / 2;
+        let full = forced || self.cooldown <= COOLDOWN / 2;
         let taken = if full {
             self.cooldown = COOLDOWN;
             self.hurt_time = HURT_TIME;
