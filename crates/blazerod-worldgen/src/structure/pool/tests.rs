@@ -1,0 +1,445 @@
+use std::{fs, path::Path};
+
+use serde_json::json;
+
+use super::*;
+use crate::feature::Level;
+
+/// The ground of the vectors: a height and three blocks in turn.
+struct Ground;
+
+impl Level for Ground {
+    fn block(&self, [x, y, z]: [i32; 3]) -> BlockState {
+        match (x + 2 * z + y).rem_euclid(3) {
+            0 => Block::WATER.default_state(),
+            1 => Block::GRASS_BLOCK.default_state(),
+            _ => Block::AIR.default_state(),
+        }
+    }
+
+    fn height(&self, _: Heightmap, x: i32, z: i32) -> i32 {
+        60 + (x * 3 + z * 7).rem_euclid(5)
+    }
+
+    fn biome(&self, _: [i32; 3]) -> u16 {
+        0
+    }
+
+    fn min_y(&self) -> i32 {
+        -64
+    }
+
+    fn max_y(&self) -> i32 {
+        319
+    }
+}
+
+const ROTATIONS: [Rotation; 4] = [
+    Rotation::None,
+    Rotation::Quarter,
+    Rotation::Half,
+    Rotation::ThreeQuarters,
+];
+
+fn entries() -> Value {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/generated");
+    let path = path.join("datapack_entries.json");
+    let text = fs::read(path).expect("run `cargo xtask vanilla`");
+    serde_json::from_slice(&text).unwrap()
+}
+
+fn villages() -> Pools {
+    let registries = Registries::from_entries(&entries()).unwrap();
+    let starts = ["desert", "plains", "savanna", "snowy", "taiga"]
+        .map(|kind| format!("village/{kind}/town_centers"));
+    Pools::load(&registries, &starts.each_ref().map(String::as_str)).unwrap()
+}
+
+/// `vectors.txt`: every element of the village pools through vanilla's own
+/// `processBlockInfos`, over [`Ground`]: how many blocks are left, and a hash of their
+/// places and states.
+#[test]
+fn every_piece_of_a_village_is_processed_as_vanilla_processes_it() {
+    let pools = villages();
+    let mut checked = 0;
+    for line in include_str!("vectors.txt").lines() {
+        let words: Vec<&str> = line.split(' ').collect();
+        let number = |i: usize| words[i].parse::<i64>().unwrap();
+        let (_, pool) = pools.get(words[1]).unwrap_or_else(|| panic!("{line}"));
+        let Element::Template(piece) = &pool.elements[number(2) as usize] else {
+            panic!("{line}");
+        };
+        let position = [4, 5, 6].map(|i| number(i) as i32);
+        let blocks = piece.blocks(position, ROTATIONS[number(3) as usize], &Ground);
+        let mut hash = 0_i64;
+        for block in &blocks {
+            let [x, y, z] = block.pos;
+            for value in [x, y, z, i32::from(block.state.id())] {
+                hash = hash.wrapping_mul(31).wrapping_add(i64::from(value));
+            }
+        }
+        assert_eq!(
+            (blocks.len() as i64, hash),
+            (number(7), number(8)),
+            "{line}"
+        );
+        checked += 1;
+    }
+    assert_eq!(checked, 769);
+}
+
+#[test]
+fn a_pool_keeps_its_elements_as_often_as_they_weigh() {
+    let pools = villages();
+    let (_, pool) = pools.get("minecraft:village/plains/town_centers").unwrap();
+    assert_eq!(pool.weighted.len(), 204);
+    assert_eq!(pool.weighted[49], 0);
+    assert_eq!(pool.weighted[50], 1);
+    assert_eq!(pools.pool(pool.fallback).name, "minecraft:empty");
+    assert!(pools.pool(pool.fallback).elements.is_empty());
+    let (_, streets) = pools.get("minecraft:village/plains/streets").unwrap();
+    let ends = "minecraft:village/plains/terminators";
+    assert_eq!(pools.pool(streets.fallback).name, ends);
+    let (_, decor) = pools.get("minecraft:village/plains/decor").unwrap();
+    let feature = |element: &Element| matches!(element, Element::Feature { .. });
+    assert!(decor.elements.iter().any(feature));
+}
+
+/// The rules' outputs turn as the templates' own states, which were turned by vanilla's
+/// classes, one block at a time, when they were extracted.
+#[test]
+fn an_output_state_turns_as_vanillas_states_do() {
+    let mut turned = 0;
+    for (name, template) in blazerod_data::TEMPLATES {
+        for palette in template.palettes {
+            for ids in *palette {
+                let state = BlockState::from_id(ids[0]).unwrap();
+                assert_eq!(turns(state)[..], ids[..4], "{name} {state:?}");
+                turned += u32::from(turns(state)[1] != ids[0]);
+            }
+        }
+    }
+    assert!(turned > 1000, "{turned}");
+}
+
+/// Over all states: a turn keeps the block and four of them change nothing. Fire and the
+/// chorus plant have sides and vanilla does not turn them; rails and signs it does.
+#[test]
+fn every_state_turns_as_its_block_does() {
+    let mut kept = std::collections::BTreeSet::new();
+    for id in 0..BlockState::COUNT {
+        let state = BlockState::from_id(id).unwrap();
+        let quarter = state.turned();
+        assert_eq!(quarter.block(), state.block(), "{state:?}");
+        assert_eq!(turns(quarter)[3], id, "{state:?}");
+        let sided = ["north", "east", "south", "west"].iter().any(|side| {
+            state
+                .properties()
+                .any(|p| p.0 == *side && !matches!(p.1, "false" | "none"))
+        });
+        if sided && quarter == state {
+            kept.insert(state.block());
+        }
+    }
+    for block in [Block::FIRE, Block::CHORUS_PLANT] {
+        assert!(kept.contains(&block));
+        for id in 0..BlockState::COUNT {
+            let state = BlockState::from_id(id).unwrap();
+            if state.block() == block {
+                assert_eq!(turns(state), [id; 4], "{state:?}");
+            }
+        }
+    }
+    let with = |block: Block, property: &str, value: &str| {
+        let state = block.default_state().with_property(property, value);
+        state.unwrap()
+    };
+    for (block, property, value, turned) in [
+        (Block::OAK_FENCE, "north", "true", ("east", "true")),
+        (
+            Block::RAIL,
+            "shape",
+            "ascending_south",
+            ("shape", "ascending_west"),
+        ),
+        (Block::RAIL, "shape", "north_east", ("shape", "south_east")),
+        (Block::OAK_SIGN, "rotation", "15", ("rotation", "3")),
+        (
+            Block::JIGSAW,
+            "orientation",
+            "up_north",
+            ("orientation", "up_east"),
+        ),
+        (Block::OAK_LOG, "axis", "x", ("axis", "z")),
+    ] {
+        let state = with(block, property, value).turned();
+        assert!(state.properties().any(|p| p == turned), "{state:?}");
+    }
+}
+
+/// The registries of a pack with these pools, processor lists and features.
+fn pack(pools: Value, lists: Value) -> Registries {
+    let text = |map: Value| {
+        let map = map.as_object().unwrap().clone();
+        map.into_iter()
+            .map(|(name, json)| (name, Value::String(json.to_string())))
+            .collect::<serde_json::Map<_, _>>()
+    };
+    let entries = json!({
+        "worldgen/density_function": {},
+        "worldgen/noise_settings": {},
+        "worldgen/noise": {},
+        "worldgen/template_pool": text(pools),
+        "worldgen/processor_list": text(lists),
+        "worldgen/placed_feature": text(json!({"a:flower": {}})),
+    });
+    Registries::from_entries(&entries).unwrap()
+}
+
+fn single(location: &str, processors: Value) -> Value {
+    json!({"element_type": "minecraft:single_pool_element", "location": location,
+        "projection": "rigid", "processors": processors})
+}
+
+const WELL: &str = "minecraft:desert_well/well";
+
+fn pool(fallback: &str, elements: &[(Value, i64)]) -> Value {
+    let elements: Vec<Value> = elements
+        .iter()
+        .map(|(element, weight)| json!({"element": element, "weight": weight}))
+        .collect();
+    json!({"fallback": fallback, "elements": elements})
+}
+
+/// Why a pool of this one element, or with this processor list, is refused.
+fn refused(element: Value, list: Value) -> String {
+    let registries = pack(
+        json!({"a:p": pool("a:p", &[(element, 1)])}),
+        json!({"a:l": list}),
+    );
+    Pools::load(&registries, &["a:p"]).unwrap_err().to_string()
+}
+
+#[test]
+fn pools_which_name_themselves_and_each_other_are_read_once() {
+    // The plains fountain names village pools which this pack does not have.
+    let fountain = single(
+        "minecraft:village/plains/town_centers/plains_fountain_01",
+        json!([]),
+    );
+    let registries = pack(
+        json!({
+            "a:p": pool("a:q", &[(fountain.clone(), 2)]),
+            "a:q": pool("a:p", &[]),
+            "minecraft:village/common/cats": pool("minecraft:village/common/cats", &[(fountain, 1)]),
+        }),
+        json!({}),
+    );
+    let pools = Pools::load(&registries, &["a:p", "a:p"]).unwrap();
+    let (first, p) = pools.get("a:p").unwrap();
+    let (second, q) = pools.get("a:q").unwrap();
+    assert_eq!((p.fallback, q.fallback), (second, first));
+    assert!(pools.get("minecraft:village/common/cats").is_some());
+    assert!(pools.get("minecraft:village/common/iron_golem").is_none());
+    assert_eq!(pools.pools.len(), 3);
+}
+
+#[test]
+fn a_pack_out_of_bounds_is_refused() {
+    let empty = json!({"element_type": "minecraft:empty_pool_element"});
+    let load = |elements: &[(Value, i64)]| {
+        let registries = pack(json!({"a:p": pool("a:p", elements)}), json!({}));
+        Pools::load(&registries, &["a:p"]).map(|pools| pools.pool(0).weighted.len())
+    };
+    assert_eq!(load(&[(empty.clone(), 1)]).unwrap(), 1);
+    assert_eq!(load(&[(empty.clone(), 150)]).unwrap(), 150);
+    for weight in [0, -1, 151, i64::MAX] {
+        assert!(load(&[(empty.clone(), weight)]).is_err(), "{weight}");
+    }
+    let mut heavy: Vec<(Value, i64)> = vec![(empty.clone(), 150); 27];
+    heavy.push((empty.clone(), 46));
+    assert_eq!(load(&heavy).unwrap(), MAX_WEIGHT);
+    heavy.push((empty.clone(), 1));
+    assert!(load(&heavy).is_err());
+
+    for json in [
+        json!({"elements": []}),
+        json!({"fallback": "a:none", "elements": []}),
+        json!({"fallback": "a:p"}),
+        json!({"fallback": "a:p", "elements": [{"element": empty}]}),
+    ] {
+        let registries = pack(json!({"a:p": json}), json!({}));
+        assert!(Pools::load(&registries, &["a:p"]).is_err(), "{json}");
+    }
+    let registries = pack(json!({}), json!({}));
+    assert!(Pools::load(&registries, &["a:p"]).is_err());
+}
+
+#[test]
+fn a_chain_of_too_many_pools_is_refused() {
+    let chain = |length: usize| {
+        let pools: serde_json::Map<String, Value> = (0..length)
+            .map(|i| {
+                (
+                    format!("a:{i}"),
+                    pool(&format!("a:{}", (i + 1) % length), &[]),
+                )
+            })
+            .collect();
+        Pools::load(&pack(Value::Object(pools), json!({})), &["a:0"]).is_ok()
+    };
+    assert!(chain(MAX_POOLS));
+    assert!(!chain(MAX_POOLS + 1));
+}
+
+#[test]
+fn what_is_not_written_is_refused() {
+    let well = |processors| single(WELL, processors);
+    let with = |key: &str, value: Value| {
+        let mut element = well(json!([]));
+        element[key] = value;
+        element
+    };
+    let rule = json!({"input_predicate": {"predicate_type": "always_true"},
+        "location_predicate": {"predicate_type": "always_true"},
+        "output_state": "minecraft:stone"});
+    let list =
+        |rules: Vec<Value>| json!({"processors": [{"processor_type": "rule", "rules": rules}]});
+    let changed = |key: &str, value: Value| {
+        let mut rule = rule.clone();
+        rule[key] = value;
+        list(vec![rule])
+    };
+    for (element, processors, why) in [
+        (
+            json!({"element_type": "list_pool_element"}),
+            json!({}),
+            "unknown element",
+        ),
+        (
+            with("corner_constraint", json!({})),
+            json!({}),
+            "corner_constraint",
+        ),
+        (
+            with("override_liquid_settings", json!("apply_waterlogging")),
+            json!({}),
+            "override",
+        ),
+        (with("projection", json!("flat")), json!({}), "projection"),
+        (
+            with("location", json!("a:none")),
+            json!({}),
+            "unknown template",
+        ),
+        (
+            json!({"element_type": "feature_pool_element", "projection": "rigid", "feature": "a:none"}),
+            json!({}),
+            "unknown placed feature",
+        ),
+        (well(json!("a:none")), json!({}), "unknown processor list"),
+        (well(json!("a:l")), json!({}), "no processors"),
+        (
+            well(json!("a:l")),
+            list(vec![rule.clone(); MAX_RULES + 1]),
+            "rules",
+        ),
+        (
+            well(json!("a:l")),
+            json!({"processors": [{"processor_type": "block_rot", "integrity": 0.5}]}),
+            "not supported",
+        ),
+        (
+            well(json!("a:l")),
+            json!({"processors": [{"processor_type": "rule", "rules": []},
+                {"processor_type": "rule", "rules": []}]}),
+            "more than one processor",
+        ),
+        (
+            well(json!("a:l")),
+            changed(
+                "position_predicate",
+                json!({"predicate_type": "linear_pos"}),
+            ),
+            "position",
+        ),
+        (
+            well(json!("a:l")),
+            changed("block_entity_modifier", json!({"type": "clear"})),
+            "block entity",
+        ),
+        (
+            well(json!("a:l")),
+            changed("output_state", json!("a:none")),
+            "unknown block state",
+        ),
+        (
+            well(json!("a:l")),
+            changed("input_predicate", json!({"predicate_type": "height_match"})),
+            "unknown predicate",
+        ),
+        (
+            well(json!("a:l")),
+            changed(
+                "input_predicate",
+                json!({"predicate_type": "block_match", "block": "a:none"}),
+            ),
+            "unknown block",
+        ),
+        (
+            well(json!("a:l")),
+            changed(
+                "location_predicate",
+                json!({"predicate_type": "tag_match", "tag": "a:none"}),
+            ),
+            "unknown tag",
+        ),
+        (
+            well(json!("a:l")),
+            changed(
+                "input_predicate",
+                json!({"predicate_type": "random_block_match", "block": "stone"}),
+            ),
+            "no probability",
+        ),
+    ] {
+        let error = refused(element, processors);
+        assert!(error.contains(why), "{why}: {error}");
+    }
+    let taken = pack(
+        json!({"a:p": pool("a:p", &[(well(json!("a:l")), 1)])}),
+        json!({"a:l": list(vec![rule; MAX_RULES])}),
+    );
+    assert!(Pools::load(&taken, &["a:p"]).is_ok());
+}
+
+/// The villages have only legacy elements: the two kinds on a template with a data marker.
+#[test]
+fn a_single_element_keeps_the_air_and_neither_keeps_a_structure_block() {
+    let template = template::by_name("minecraft:igloo/bottom").unwrap();
+    let count = |block: Block| {
+        let of = |index: u8| BlockState::from_id(template.palettes[0][usize::from(index)][0]);
+        let found = template.blocks.iter();
+        found
+            .filter(|one| of(one.1).unwrap().block() == block)
+            .count()
+    };
+    let (air, markers) = (count(Block::AIR), count(Block::STRUCTURE_BLOCK));
+    assert!(air > 0 && markers > 0);
+    let left = |kind: &str| {
+        let element = json!({"element_type": kind, "location": "minecraft:igloo/bottom",
+            "projection": "rigid", "processors": []});
+        let registries = pack(json!({"a:p": pool("a:p", &[(element, 1)])}), json!({}));
+        let pools = Pools::load(&registries, &["a:p"]).unwrap();
+        let Element::Template(piece) = &pools.pool(0).elements[0] else {
+            panic!("{kind}");
+        };
+        let blocks = piece.blocks([0, 0, 0], Rotation::None, &Ground);
+        let marked = |one: &Placed| one.state.block() == Block::STRUCTURE_BLOCK;
+        assert!(!blocks.iter().any(marked), "{kind}");
+        blocks.len()
+    };
+    let whole = template.blocks.len() - markers;
+    assert_eq!(left("minecraft:single_pool_element"), whole);
+    assert_eq!(left("minecraft:legacy_single_pool_element"), whole - air);
+}

@@ -17,11 +17,13 @@ mod analog;
 mod diode;
 mod observer;
 mod openable;
+mod sensors;
+pub(crate) use sensors::{ARROW_ON_TARGET, OTHER_ON_TARGET};
 mod torch;
 mod wire;
 use crate::collision::BlockView;
 use crate::loaded_chunks::LoadedChunks;
-use crate::world_change::UPDATE_CLIENTS;
+use crate::world_change::{UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE};
 pub(crate) use analog::has_analog;
 pub(crate) use diode::{holds_diode, locked};
 pub(crate) use observer::{PULSE, is_observer};
@@ -59,7 +61,8 @@ fn unknown_source(state: BlockState) -> bool {
         || plate_signal(state).is_some()
         || rail::signal(state).is_some()
         || diode::is_diode(state)
-        || observer::is_observer(state);
+        || observer::is_observer(state)
+        || keeps_its_power(state);
     let quiet = state.get(properties::POWERED) == Some(false)
         || state.get(properties::POWER) == Some(0)
         // A jukebox gives only while a song plays.
@@ -92,6 +95,11 @@ pub(crate) fn plate_signal(state: BlockState) -> Option<u8> {
     }
 }
 
+/// A target gives the `power` of its state to every side.
+fn keeps_its_power(state: BlockState) -> bool {
+    state.block() == Block::TARGET
+}
+
 /// `getSignal` of a source other than wire.
 fn own_signal(state: BlockState, towards: Direction) -> u8 {
     if torch::is_torch(state) {
@@ -105,6 +113,9 @@ fn own_signal(state: BlockState, towards: Direction) -> u8 {
     }
     if let Some(signal) = plate_signal(state).or_else(|| rail::signal(state)) {
         return signal;
+    }
+    if keeps_its_power(state) {
+        return state.get(properties::POWER).unwrap_or(0);
     }
     let gives = state.block().class() == "PoweredBlock" || is_on_switch(state);
     if gives { MAX_SIGNAL } else { 0 }
@@ -230,6 +241,19 @@ impl LoadedChunks {
 
     /// `onPlace` of the block `state` which took the place of `old` at `pos`.
     pub(crate) fn signal_placed(&mut self, pos: [i32; 3], state: BlockState, old: BlockState) {
+        // `TargetBlock.onPlace`: a signal which nothing will end is dropped.
+        if state.block() == Block::TARGET && old.block() != Block::TARGET {
+            let chunk = blazerod_world::ChunkPos {
+                x: pos[0] >> 4,
+                z: pos[2] >> 4,
+            };
+            if !self.ticks.waits(chunk, pos, Block::TARGET)
+                && state.get(properties::POWER) != Some(0)
+                && let Some(quiet) = state.set(properties::POWER, 0)
+            {
+                self.change_block(pos, quiet, UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
+            }
+        }
         if state.block() == Block::HOPPER && old.block() != Block::HOPPER {
             self.check_hopper(pos, state);
         } else if state.block() != old.block() && wire::is_wire(state) {
