@@ -184,6 +184,11 @@ impl Mob {
         self.data.insert(key, value);
     }
 
+    /// The list of `Tags`.
+    pub(crate) fn set_tags(&mut self, tags: Tag) {
+        crate::player::put_tags(&mut self.data, tags);
+    }
+
     /// The bonus on the follow range which `Mob.finalizeSpawn` draws.
     pub(crate) fn set_spawn_bonus(&mut self, amount: f64) {
         let mut bonus = Compound::new();
