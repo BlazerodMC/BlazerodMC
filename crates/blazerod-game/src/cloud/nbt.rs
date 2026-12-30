@@ -67,7 +67,7 @@ impl Cloud {
         cloud.radius_per_tick = finite(float("RadiusPerTick", 0.0));
         cloud.set_radius(float("Radius", RADIUS));
         cloud.owner = uuid(data.get("Owner"));
-        cloud.contents = data.get("potion_contents").cloned();
+        cloud.hold(data.get("potion_contents").cloned());
         cloud.scale = float("potion_duration_scale", 1.0);
         cloud.waiting = false;
         cloud.dirty = false;

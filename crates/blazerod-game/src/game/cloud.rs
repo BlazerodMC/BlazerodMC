@@ -5,7 +5,7 @@ use blazerod_data::ParticleType;
 use blazerod_protocol::play::entity::{EffectParticle, EntityValue};
 
 use super::Game;
-use super::potions::{contents_of, duration_scale, scaled};
+use super::potions::{duration_scale, scaled};
 use super::thrown::Hit;
 use super::thrown::splash::{Around, Cause};
 use crate::cloud::{Cloud, RADIUS};
@@ -33,7 +33,6 @@ fn particle(color: i32) -> EntityValue<'static> {
 
 /// The data of `cloud`, each with what the client already takes it to be.
 fn values(cloud: &Cloud) -> [(u8, EntityValue<'static>, EntityValue<'static>); 3] {
-    let color = contents_of(cloud.contents.as_ref()).color() | !0x00FF_FFFF;
     [
         (
             DATA_RADIUS,
@@ -45,7 +44,7 @@ fn values(cloud: &Cloud) -> [(u8, EntityValue<'static>, EntityValue<'static>); 3
             EntityValue::Boolean(cloud.waiting),
             EntityValue::Boolean(false),
         ),
-        (DATA_PARTICLE, particle(color), particle(-1)),
+        (DATA_PARTICLE, particle(cloud.color), particle(-1)),
     ]
 }
 
@@ -91,13 +90,16 @@ impl Game {
         cloud.duration = LASTS;
         cloud.wait = WAITS;
         cloud.radius_per_tick = -RADIUS / LASTS as f32;
-        cloud.contents = hit.stack.patch("potion_contents").flatten().cloned();
+        cloud.hold(hit.stack.patch("potion_contents").flatten().cloned());
         cloud.scale = duration_scale(&hit.stack);
         self.add_entity(cloud);
     }
 
     /// The clouds whose turn it is give their effects.
     pub(super) fn look_from_clouds(&mut self) {
+        if self.entities.store.of::<Cloud>().is_empty() {
+            return;
+        }
         let clouds = self.entities.store.live_mut();
         let looking: Vec<i32> = clouds
             .filter_map(|entry| match &mut entry.entity {
@@ -116,12 +118,11 @@ impl Game {
         };
         let age = cloud.age;
         cloud.victims.retain(|_, &mut until| age < until);
-        let contents = contents_of(cloud.contents.as_ref());
-        if contents.effects.is_empty() {
+        if cloud.effects.is_empty() {
             cloud.victims.clear();
             return false;
         }
-        let effects = scaled(contents.effects, cloud.scale);
+        let effects = scaled(cloud.effects.clone(), cloud.scale);
         let [x, y, z] = cloud.position;
         let reach = f64::from(cloud.radius);
         let owner = cloud.owner;

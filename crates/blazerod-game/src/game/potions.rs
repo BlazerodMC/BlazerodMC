@@ -30,11 +30,11 @@ fn amount(stack: &Stack, name: &str) -> Option<f64> {
 
 /// The `potion_contents` of a stack.
 #[derive(Default)]
-pub(super) struct PotionContents {
+pub(crate) struct PotionContents {
     pub(super) potion: Option<Potion>,
     custom_color: Option<i32>,
     /// Those of the potion then the custom ones, their durations as written.
-    pub(super) effects: Given,
+    pub(crate) effects: Given,
 }
 
 pub(super) fn potion_contents(stack: &Stack) -> PotionContents {
@@ -42,7 +42,7 @@ pub(super) fn potion_contents(stack: &Stack) -> PotionContents {
 }
 
 /// What a `potion_contents` holds.
-pub(super) fn contents_of(tag: Option<&Tag>) -> PotionContents {
+pub(crate) fn contents_of(tag: Option<&Tag>) -> PotionContents {
     let Some(tag) = tag else {
         return PotionContents::default();
     };
@@ -80,7 +80,7 @@ impl PotionContents {
 
     /// `getColor`: the custom one, else those of the effects which show, each weighed by its
     /// level.
-    pub(super) fn color(&self) -> i32 {
+    pub(crate) fn color(&self) -> i32 {
         /// `PotionContents.BASE_POTION_COLOR`.
         const PLAIN: i32 = -13_083_194;
         if let Some(color) = self.custom_color {

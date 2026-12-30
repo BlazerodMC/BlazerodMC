@@ -87,7 +87,7 @@ mod orbs;
 mod place;
 mod plates;
 mod posture;
-mod potions;
+pub(crate) mod potions;
 mod precipitation;
 mod prediction;
 mod random_ticks;

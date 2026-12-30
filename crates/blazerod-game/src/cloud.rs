@@ -4,9 +4,12 @@
 use std::collections::BTreeMap;
 use std::ops::{Deref, DerefMut};
 
+use blazerod_data::MobEffect;
 use blazerod_nbt::{Compound, Tag};
 
 use crate::body::Body;
+use crate::effect::Instance;
+use crate::game::potions::contents_of;
 
 /// `AreaEffectCloud.HEIGHT`.
 const HEIGHT: f64 = 0.5;
@@ -39,8 +42,12 @@ pub struct Cloud {
     /// Ticks lived (`Age`).
     pub(crate) age: i32,
     pub owner: Option<u128>,
-    /// The `potion_contents` it gives, and the scale of their durations.
+    /// The `potion_contents` it gives, and the scale of their durations. Set by
+    /// [`Cloud::hold`], which keeps what follows from them.
     pub(crate) contents: Option<Tag>,
+    pub(crate) effects: Vec<(MobEffect, Instance)>,
+    /// Of its particles, opaque.
+    pub(crate) color: i32,
     pub(crate) scale: f32,
     pub(crate) waiting: bool,
     /// Those given the effects, and the age from which they may be again. Not saved.
@@ -96,6 +103,8 @@ impl Cloud {
             age: 0,
             owner: None,
             contents: None,
+            effects: Vec::new(),
+            color: contents_of(None).color() | !0x00FF_FFFF,
             scale: 1.0,
             waiting: false,
             victims: BTreeMap::new(),
@@ -105,6 +114,14 @@ impl Cloud {
             removed: false,
             saved: None,
         }
+    }
+
+    /// What it gives from now on (`setPotionContents`): read once, for its effects and colour.
+    pub(crate) fn hold(&mut self, contents: Option<Tag>) {
+        let held = contents_of(contents.as_ref());
+        self.color = held.color() | !0x00FF_FFFF;
+        self.effects = held.effects;
+        self.contents = contents;
     }
 
     pub(crate) fn set_radius(&mut self, radius: f32) {

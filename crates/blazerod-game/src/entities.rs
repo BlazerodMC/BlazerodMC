@@ -411,6 +411,16 @@ impl Store {
         }
     }
 
+    /// How many blocks sideways from where it is filed a body may reach: what looks for those
+    /// around a place by filing looks that much further. Only a cloud is wide, up to a radius
+    /// of 32.
+    pub(crate) fn reach(&self) -> i32 {
+        match self.counts[Cloud::INDEX] {
+            0 => 2,
+            _ => 32,
+        }
+    }
+
     /// Those present, in ID order.
     pub(crate) fn live(&self) -> impl Iterator<Item = &Entry> {
         self.entries.iter().filter(|e| !e.gone)

@@ -202,7 +202,8 @@ fn the_client_is_told_its_colour_its_wait_and_its_radius() {
     let (mut game, id, _) = pair(9.0);
     game.players.get_mut(&id).unwrap().player.position = [8.5, FLOOR, 0.5];
     breaks(&mut game, "minecraft:swiftness", id, FLOOR_HIT);
-    let color = contents_of(Some(&Tag::String("minecraft:swiftness".into()))).color();
+    let color =
+        crate::game::potions::contents_of(Some(&Tag::String("minecraft:swiftness".into()))).color();
     let of = cloud(&game).unwrap().id;
     let told = |game: &mut Game| {
         let mut values = Vec::new();
@@ -266,4 +267,41 @@ fn a_thrown_lingering_potion_leaves_a_cloud_and_is_heard() {
     game.run_console(&line, true);
     run(&mut game, 5);
     assert!(cloud(&game).is_some());
+}
+
+/// Its owner is credited, and with `pvp` off their cloud hurts nobody else.
+#[test]
+fn a_cloud_hurts_in_the_name_of_its_owner() {
+    for pvp in [true, false] {
+        let (mut game, id, other) = pair(1.0);
+        game.run_console(&format!("gamerule pvp {pvp}"), true);
+        breaks(&mut game, "minecraft:harming", id, FLOOR_HIT);
+        run(&mut game, 10);
+        let them = &game.players[&other];
+        assert_eq!(them.player.health < 10.0, pvp);
+        let credited = them.damage.credit.map(|(by, _)| by);
+        assert_eq!(credited, pvp.then_some(id));
+    }
+}
+
+#[test]
+fn an_endless_cloud_is_given_no_end_by_its_use() {
+    let (mut game, _, _) = pair(9.0);
+    let line = format!(
+        "summon area_effect_cloud 0.5 {FLOOR} 0.5 {{WaitTime:0,DurationOnUse:-100,potion_contents:\"minecraft:swiftness\"}}"
+    );
+    game.run_console(&line, true);
+    run(&mut game, 5);
+    assert_eq!(cloud(&game).map(|one| one.duration), Some(-1));
+}
+
+#[test]
+fn a_colour_of_its_own_is_told_opaque() {
+    let (mut game, _, _) = pair(9.0);
+    let line = format!(
+        "summon area_effect_cloud 0.5 {FLOOR} 0.5 {{potion_contents:{{custom_color:1193046}}}}"
+    );
+    game.run_console(&line, true);
+    let shown = (10, particle(0xFF12_3456_u32 as i32));
+    assert!(data(cloud(&game).unwrap()).contains(&shown));
 }
