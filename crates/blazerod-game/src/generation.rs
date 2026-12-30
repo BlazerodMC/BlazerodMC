@@ -173,6 +173,22 @@ impl NoiseGenerator {
         self.terrain.sea_level()
     }
 
+    /// `locate biome`: the closest block to `origin` of one of the `wanted` biomes, and
+    /// which it is. A biome the source cannot give is not searched for.
+    #[must_use]
+    pub fn closest_biome(&self, origin: [i32; 3], wanted: &[u16]) -> Option<([i32; 3], u16)> {
+        let possible = self.source.possible_biomes();
+        let wanted: Vec<u16> = possible
+            .into_iter()
+            .filter(|b| wanted.contains(b))
+            .collect();
+        if wanted.is_empty() {
+            return None;
+        }
+        let allowed = |biome| wanted.contains(&biome);
+        self.terrain.closest_biome(&self.source, origin, allowed)
+    }
+
     /// The chunk around which the first spawn is looked for
     /// (`NoiseBasedChunkGenerator.getOrigin`).
     #[must_use]

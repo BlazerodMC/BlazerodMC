@@ -183,7 +183,8 @@ impl Tracked {
             Entity::Mob(mob) => mob.dirty.then(|| mobs::changes(mob, &self.data)),
             Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
         };
-        let announced = self.mirror.movement(&state(entity), changed.is_some(), out);
+        let now = state(entity);
+        let announced = self.mirror.movement(&now, changed.is_some(), out);
         entity.body_mut().sync_position = false;
         if !announced {
             return;
@@ -215,6 +216,7 @@ impl Tracked {
                 packet,
             }));
         }
+        self.mirror.head(&now, out);
         self.appearance = None;
         self.unsent = false;
         match entity {
