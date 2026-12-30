@@ -52,6 +52,7 @@ impl Surroundings<'_> {
                 static NOBODY: crate::arrow::Targets = crate::arrow::Targets {
                     players: Vec::new(),
                     near: std::collections::BTreeMap::new(),
+                    looked: 0,
                 };
                 &NOBODY
             },

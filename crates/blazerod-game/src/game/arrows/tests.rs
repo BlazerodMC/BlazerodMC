@@ -638,4 +638,6 @@ fn only_the_creatures_around_a_flight_are_looked_at() {
     let targets = game.targets();
     let looked: Vec<i32> = targets.of(arrow).iter().map(|target| target.id).collect();
     assert_eq!(looked, [id, near]);
+    // Nor were the far ones even asked for.
+    assert_eq!(targets.looked, 1);
 }

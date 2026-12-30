@@ -37,6 +37,8 @@ pub struct Targets {
     pub players: Vec<Target>,
     /// The players and those creatures, for the arrows which have any around.
     pub near: BTreeMap<i32, Vec<Target>>,
+    /// The creatures the index was asked about: the cost of the search.
+    pub looked: usize,
 }
 
 impl Targets {

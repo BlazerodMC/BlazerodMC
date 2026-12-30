@@ -1,6 +1,7 @@
 //! The bow and the arrows of the world (`BowItem`, `ProjectileWeaponItem`): the shot, what players
 //! are told of an arrow, and its pickup. Its flight is in [`crate::arrow`].
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
 
 use blazerod_data::synced::DAMAGE_TYPE;
@@ -202,6 +203,7 @@ impl Game {
         let store = &self.entities.store;
         let mut near = BTreeMap::new();
         let mut found = Vec::new();
+        let looked = Cell::new(0);
         for arrow in self.arrows().iter().filter(|arrow| !arrow.in_ground) {
             // `findHitEntities`: the box of the arrow, stretched along its movement and 1 wider.
             let (bounds, velocity) = (arrow.bounds(), arrow.velocity);
@@ -218,6 +220,7 @@ impl Game {
                 section([a + 2.0, b + 2.0, c + 2.0]),
                 None,
                 |_, entity| {
+                    looked.set(looked.get() + 1);
                     matches!(entity, Entity::Mob(mob) if !mob.dead() && meets(mob.bounds(), area))
                 },
                 &mut found,
@@ -242,7 +245,11 @@ impl Game {
             let around = players.iter().copied().chain(creatures).collect();
             near.insert(arrow.id, around);
         }
-        Targets { players, near }
+        Targets {
+            players,
+            near,
+            looked: looked.get(),
+        }
     }
 
     /// `AbstractArrow.onHitEntity`, for the arrows which met someone in this tick.
