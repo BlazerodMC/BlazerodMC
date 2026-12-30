@@ -311,3 +311,15 @@ fn the_attempts_of_a_time_are_bounded() {
     assert_eq!(drawn(256), drawn(100_000));
     assert_ne!(drawn(255), drawn(256));
 }
+
+/// However many may be nearby, 256 is the most.
+#[test]
+fn the_creatures_nearby_are_bounded() {
+    let (mut game, _) = dungeon(&format!(
+        "{LIT},Delay:0s,MinSpawnDelay:1s,MaxSpawnDelay:1s,MaxNearbyEntities:30000s,SpawnCount:30000s,SpawnRange:16s"
+    ));
+    for _ in 0..20 {
+        game.tick_spawners();
+    }
+    assert_eq!(zombies(&game).len(), 256);
+}

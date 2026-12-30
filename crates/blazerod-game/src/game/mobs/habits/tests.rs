@@ -117,9 +117,13 @@ fn the_multiplier_of_a_place_follows_the_world() {
     run(&mut game, "difficulty hard");
     // A day of a full moon, far enough.
     game.set_day_time(24_000 * 64);
-    assert_eq!(game.special_difficulty(at), special(3, 24_000 * 64, 0, 1.0));
+    let lived = game.chunks.get(ChunkPos { x: 0, z: 0 }).unwrap();
+    let lived = lived.inhabited_time();
+    let full = special(3, 24_000 * 64, lived, 1.0);
+    assert_eq!(game.special_difficulty(at), full);
     game.set_day_time(24_000 * 68);
-    assert_eq!(game.special_difficulty(at), special(3, 24_000 * 68, 0, 0.0));
+    let new = special(3, 24_000 * 68, lived, 0.0);
+    assert_eq!(game.special_difficulty(at), new);
     // No moon where no chunk is.
     game.set_day_time(24_000 * 64);
     let far = [1.0e6, 0.0, 1.0e6];
@@ -154,7 +158,9 @@ fn the_time_lived_near_a_chunk_is_counted_and_kept() {
     }
     game.tick();
     assert_eq!(lived(&game), before + 10);
-    // Written, then read by vanilla's rule.
+    // Written with the chunk, once something of it is.
+    game.chunks
+        .change_block([1, -60, 1], Block::STONE.default_state(), UPDATE_ALL);
     game.chunks.want(here, false);
     let written = game.chunks.take_unloaded();
     let saved = written.iter().find_map(|chunk| chunk.saved()).unwrap();
@@ -209,9 +215,9 @@ fn a_new_zombie_takes_its_draws_in_vanillas_order() {
     run(&mut game, "difficulty hard");
     game.set_day_time(24_000 * 200);
     let at = [0.5, -60.0, 0.5];
-    // Far into a hard world, under a full moon, a chunk just made.
-    let special = 0.875;
-    assert_eq!(game.special_difficulty(at), special);
+    // Far into a hard world, under a full moon, a chunk hardly lived in.
+    let special = game.special_difficulty(at);
+    assert!((special - 0.875).abs() < 1.0e-4, "{special}");
     let (mut babies, mut leaders, mut far, mut held_back) = (0, 0, 0, 0);
     for seed in 0..600_i64 {
         // Spread over the seeds: close ones draw close values.
