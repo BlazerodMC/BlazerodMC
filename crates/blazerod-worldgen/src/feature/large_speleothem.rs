@@ -245,7 +245,10 @@ impl LargeSpeleothem {
         for dx in -cone.radius..=cone.radius {
             for dz in -cone.radius..=cone.radius {
                 let distance = f64::from(dx * dx + dz * dz).sqrt() as f32;
-                // Nothing from the rim on.
+                // A bluntness over the radius leaves a height beyond the rim.
+                if distance > cone.radius as f32 {
+                    continue;
+                }
                 let mut length = cone.height(distance);
                 if length <= 0 {
                     continue;
