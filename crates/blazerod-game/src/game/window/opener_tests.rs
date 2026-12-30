@@ -36,6 +36,8 @@ pub(super) fn seen(game: &mut Game, id: i32) -> Vec<String> {
                 "copper_chest.open",
                 "ender_chest.open",
                 "ender_chest.close",
+                "shulker_box.open",
+                "shulker_box.close",
             ]
             .into_iter()
             .find(|name| {

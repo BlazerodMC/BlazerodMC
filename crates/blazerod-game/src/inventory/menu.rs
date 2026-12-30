@@ -463,7 +463,11 @@ impl Inventory {
             _ => true,
         };
         let special = charted && furnace && smithed && woven && ground && brewed && lapis;
-        !self.fixed(slot) && grid_of(slot).is_none() && fits && special
+        // `ShulkerBoxSlot`.
+        let nested = self.boxed
+            && (ALL..ALL + crate::container::SLOTS).contains(&slot)
+            && crate::container::is_shulker_box(stack.kind.item);
+        !self.fixed(slot) && grid_of(slot).is_none() && fits && special && !nested
     }
 
     fn may_pickup(&self, slot: usize, who: Clicker) -> bool {

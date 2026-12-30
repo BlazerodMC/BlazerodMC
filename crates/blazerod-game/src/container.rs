@@ -2,7 +2,7 @@
 //! (`BaseContainerBlockEntity`, `RandomizableContainerBlockEntity`): what their entry of the
 //! chunk file says.
 
-use blazerod_data::{Block, BlockEntityType};
+use blazerod_data::{Block, BlockEntityType, Item};
 use blazerod_nbt::{Compound, Tag};
 
 use crate::block_entity;
@@ -31,6 +31,7 @@ pub fn kind(block: Block) -> Option<BlockEntityType> {
         "HopperBlock" => "minecraft:hopper",
         "DropperBlock" => "minecraft:dropper",
         "DispenserBlock" => "minecraft:dispenser",
+        "ShulkerBoxBlock" => "minecraft:shulker_box",
         _ => return None,
     };
     BlockEntityType::from_name(name)
@@ -63,6 +64,11 @@ pub(crate) fn entity(kind: BlockEntityType, [x, y, z]: [i32; 3]) -> Compound {
         Brewing::new().write(&mut entity);
     }
     entity
+}
+
+/// Whether the item is a shulker box, which goes into no other (`canFitInsideContainerItems`).
+pub(crate) fn is_shulker_box(item: Item) -> bool {
+    item.name().ends_with("shulker_box")
 }
 
 /// `getContainerSize`, of the blocks which keep `Items`.
