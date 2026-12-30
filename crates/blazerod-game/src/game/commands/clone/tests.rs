@@ -307,7 +307,7 @@ fn what_may_hang_is_written_last_and_emptied_first() {
     let mut game = flat();
     lines(
         &mut game,
-        &["setblock 2 -59 2 stone", "setblock 2 -60 2 torch strict"],
+        &["setblock 2 -60 2 stone", "setblock 2 -59 2 torch"],
     );
     filled_chest(&mut game, [3, Y, 2]);
     lines(&mut game, &["setblock 3 -59 2 stone"]);
@@ -322,9 +322,9 @@ fn what_may_hang_is_written_last_and_emptied_first() {
     // The full blocks, the chest, the torch.
     assert_eq!(
         written,
-        [[2, Y + 1, 2], [3, Y + 1, 2], [3, Y, 2], [2, Y, 2]]
+        [[2, Y, 2], [3, Y + 1, 2], [3, Y, 2], [2, Y + 1, 2]]
     );
-    assert_eq!(taken[0], [2, Y, 2]);
+    assert_eq!(taken[0], [2, Y + 1, 2]);
     assert_eq!(taken.len(), 4);
 }
 
@@ -353,4 +353,16 @@ fn the_other_operators_are_told() {
         text.windows(15).any(|at| at == b"chat.type.admin")
     });
     assert!(told);
+}
+
+#[test]
+fn a_box_which_runs_into_an_unloaded_chunk_is_refused() {
+    let mut game = flat();
+    // The last block of the last loaded chunk to the east.
+    let loaded = |x: &i32| game.chunks.block_state(*x, Y, 0).is_some();
+    let edge = (0..).map(|chunk| chunk * 16).take_while(loaded).last();
+    let edge = edge.expect("a loaded chunk") + 15;
+    let line = format!("clone 0 -60 0 1 -60 0 {edge} -60 0");
+    assert_eq!(run(&mut game, &line), said("argument.pos.unloaded", &[]));
+    assert!(state(&game, [edge, Y, 0]).air());
 }
