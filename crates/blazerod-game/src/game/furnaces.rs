@@ -17,12 +17,13 @@ impl Game {
     /// `Level.tickBlockEntities`: the furnaces and brewing stands of the chunks which tick
     /// blocks.
     pub(super) fn tick_block_entities(&mut self) {
+        // Vanilla ticks moving pistons and furnaces from one list; here the pistons go first.
+        self.tick_pistons();
         let tickets = &self.tickets;
         let ticking = |at| {
             let levels = tickets.levels(at);
             levels.loading <= BLOCK_TICKING_LEVEL && levels.simulation <= BLOCK_TICKING_LEVEL
         };
-        self.chunks.tick_pistons(ticking);
         for (pos, news) in self.chunks.tick_containers(ticking) {
             let [x, y, z] = pos;
             match news {

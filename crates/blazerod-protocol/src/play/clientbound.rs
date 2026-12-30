@@ -141,6 +141,111 @@ packet! {
     }
 }
 
+/// An icon of a map (`MapDecoration`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MapIcon<'a> {
+    /// In the `map_decoration_type` registry.
+    pub kind: VarInt,
+    pub x: u8,
+    pub y: u8,
+    /// Sixteenths of a turn.
+    pub turn: u8,
+    pub name: Option<TextComponentNbt<'a>>,
+}
+
+impl Encode for MapIcon<'_> {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        self.kind.encode(out)?;
+        out.extend([self.x, self.y, self.turn]);
+        self.name.encode(out)
+    }
+}
+
+impl<'a> Decode<'a> for MapIcon<'a> {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        Ok(Self {
+            kind: Decode::decode(reader)?,
+            x: Decode::decode(reader)?,
+            y: Decode::decode(reader)?,
+            turn: Decode::decode(reader)?,
+            name: Decode::decode(reader)?,
+        })
+    }
+}
+
+/// A rectangle of the colours of a map (`MapItemSavedData.MapPatch`), row after row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MapPatch {
+    pub width: u8,
+    pub height: u8,
+    pub x: u8,
+    pub y: u8,
+    pub colors: Vec<u8>,
+}
+
+/// `ClientboundMapItemDataPacket`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MapItemData<'a> {
+    pub map: VarInt,
+    pub scale: u8,
+    pub locked: bool,
+    /// All the icons, when they changed.
+    pub icons: Option<List<MapIcon<'a>>>,
+    /// The colours which changed. A width of 0 stands for none, so `None` has no other form.
+    pub patch: Option<MapPatch>,
+}
+
+impl Encode for MapItemData<'_> {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        self.map.encode(out)?;
+        self.scale.encode(out)?;
+        self.locked.encode(out)?;
+        self.icons.encode(out)?;
+        let Some(patch) = &self.patch else {
+            out.push(0);
+            return Ok(());
+        };
+        out.extend([patch.width, patch.height, patch.x, patch.y]);
+        VarInt(patch.colors.len() as i32).encode(out)?;
+        out.extend_from_slice(&patch.colors);
+        Ok(())
+    }
+}
+
+impl<'a> Decode<'a> for MapItemData<'a> {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let map = Decode::decode(reader)?;
+        let scale = Decode::decode(reader)?;
+        let locked = Decode::decode(reader)?;
+        let icons = Decode::decode(reader)?;
+        let width = u8::decode(reader)?;
+        let patch = if width == 0 {
+            None
+        } else {
+            let [height, x, y] = [
+                u8::decode(reader)?,
+                u8::decode(reader)?,
+                u8::decode(reader)?,
+            ];
+            let colors = List::<u8, 16384>::decode(reader)?.0;
+            Some(MapPatch {
+                width,
+                height,
+                x,
+                y,
+                colors,
+            })
+        };
+        Ok(Self {
+            map,
+            scale,
+            locked,
+            icons,
+            patch,
+        })
+    }
+}
+
 packet! {
     /// `ClientboundSetHeldSlotPacket`.
     pub struct SetHeldSlot {

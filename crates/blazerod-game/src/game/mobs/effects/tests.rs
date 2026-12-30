@@ -291,3 +291,23 @@ fn the_attributes_are_told_once_with_the_modifier_and_an_omen_is_heard_once() {
     run(&mut game, "effect give @e[type=cow] bad_omen 100 1");
     assert_eq!(heard(sent(&mut game, player)), 0);
 }
+
+#[test]
+fn an_effect_and_a_modifier_set_by_hand_each_outlive_the_other() {
+    let (mut game, _, cow) = ready();
+    let speed = |game: &Game| game.mobs().get(cow).unwrap().movement_speed();
+    let base = speed(&game);
+    let line = |end: &str| format!("attribute @e[type=cow,limit=1] movement_speed {end}");
+    run(&mut game, &line("modifier add test:hand 1 add_value"));
+    run(&mut game, "effect give @e[type=cow] speed 100 1");
+    let fast = 1.0 + 2.0 * f64::from(0.2_f32);
+    assert!((speed(&game) - (base + 1.0) * fast).abs() < 1.0e-12);
+    run(&mut game, "effect clear @e[type=cow]");
+    assert_eq!(speed(&game), base + 1.0);
+    run(&mut game, "effect give @e[type=cow] speed 100 1");
+    run(&mut game, &line("modifier remove test:hand"));
+    assert!((speed(&game) - base * fast).abs() < 1.0e-12);
+    run(&mut game, &line("base set 0.5"));
+    run(&mut game, "effect clear @e[type=cow]");
+    assert_eq!(speed(&game), 0.5);
+}

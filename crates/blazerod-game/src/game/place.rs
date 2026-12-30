@@ -184,6 +184,16 @@ impl Game {
         let Some(clicked) = self.chunks.block_state(x, y, z) else {
             return false;
         };
+        // `MovingPistonBlock.useWithoutItem`: one which carries nothing goes.
+        if clicked.block() == blazerod_data::Block::MOVING_PISTON
+            && !spectator
+            && clicks_the_block(playing, click)
+            && self.chunks.moving([x, y, z]).is_none()
+        {
+            let air = blazerod_data::Block::AIR.default_state();
+            self.chunks.change_block([x, y, z], air, UPDATE_ALL);
+            return true;
+        }
         let abilities = &playing.player.abilities;
         if !spectator
             && abilities.may_build
@@ -496,5 +506,7 @@ impl Game {
     }
 }
 
+#[cfg(test)]
+mod every_block;
 #[cfg(test)]
 mod tests;
