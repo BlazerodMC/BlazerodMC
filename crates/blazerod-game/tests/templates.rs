@@ -1,20 +1,24 @@
 //! Placing templates, against vanilla 26.4.1: the numbers come from a Java program, outside
 //! the repository, which calls `StructureTemplate.placeInWorld` over a `WorldGenLevel` of
-//! its own, chunk by chunk, with the settings of a shipwreck.
+//! its own, chunk by chunk, with the settings of a shipwreck; and of whole shipwrecks, with
+//! `ShipwreckPiece.postProcess`.
 
 use std::{collections::BTreeMap, fmt::Write as _, sync::Arc};
 
 use blazerod_data::{Block, BlockState};
 use blazerod_game::generation::templates::connect;
+use blazerod_nbt::Compound;
 use blazerod_world::{ChunkPos, chunk::Chunk, section::Section};
 use blazerod_worldgen::{
+    density::Registries,
     feature::Level,
-    random::{Random, RandomSource, WorldgenRandom, XoroshiroRandom},
+    random::{LegacyRandom, Random, RandomSource, WorldgenRandom, XoroshiroRandom},
     region::{ProtoChunk, Region},
     structure::{
-        BoundingBox,
+        BoundingBox, PieceKind, Start, StructureType, Wreck, nbt,
         template::{Mirror, Placer, Rotation, Settings, by_name},
     },
+    terrain::Terrain,
 };
 
 fn hash(x: i32, y: i32, z: i32) -> u32 {
@@ -69,7 +73,7 @@ fn proto([x, z]: [i32; 2]) -> ProtoChunk {
     ProtoChunk::new(chunk)
 }
 
-/// What the Java program writes of a case, hashed (FNV-1a), and the blocks it changed.
+/// What the Java program writes of a case, hashed, and the blocks it changed.
 fn placed(placer: &Placer, name: &str, settings: &Settings) -> (usize, String) {
     let template = by_name(&format!("minecraft:shipwreck/{name}")).unwrap();
     let all = settings.bounds(template);
@@ -128,10 +132,15 @@ fn placed(placer: &Placer, name: &str, settings: &Settings) -> (usize, String) {
             }
         }
     }
+    (changed, digest(&text))
+}
+
+/// FNV-1a.
+fn digest(text: &str) -> String {
     let digest = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
         (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3)
     });
-    (changed, format!("{digest:016x}"))
+    format!("{digest:016x}")
 }
 
 fn block_of(chunk: &ProtoChunk, [x, y, z]: [i32; 3]) -> BlockState {
@@ -221,4 +230,131 @@ fn a_template_is_placed_whole_without_bounds() {
         .filter(|block| !ignored(template.palettes[0][usize::from(block.1)][0]));
     assert_eq!(placed, kept.count());
     assert_eq!(wet, 0);
+}
+
+/// The kind, seed and chunk of a wreck, then what vanilla makes of it: template, turn,
+/// height, blocks changed, chests with loot and digest.
+type Wrecked = (
+    String,
+    i64,
+    i32,
+    i32,
+    String,
+    String,
+    i32,
+    usize,
+    usize,
+    String,
+);
+
+/// What the Java program writes of a whole wreck, its start saved and read back between
+/// two chunks, as over a restart.
+fn wrecked(terrain: &Terrain, case: &Wrecked) -> (String, String, i32, usize, usize, String) {
+    let &(ref kind, seed, cx, cz, ..) = case;
+    let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
+    random.set_large_feature_seed(seed, cx, cz);
+    let piece = Wreck::start([cx, cz], kind == "beached", &mut random).unwrap();
+    let mut start = Start {
+        structure: 0,
+        chunk: [cx, cz],
+        references: 0,
+        pieces: vec![piece],
+    };
+    let mut chunks: BTreeMap<[i32; 2], ProtoChunk> = BTreeMap::new();
+    let mut text = String::new();
+    for x in cx - 1..=cx + 1 {
+        for z in cz - 1..=cz + 1 {
+            let bounds = BoundingBox {
+                min: [x * 16, -63, z * 16],
+                max: [x * 16 + 15, 319, z * 16 + 15],
+            };
+            if !start.pieces[0].bounds.intersects(&bounds) {
+                continue;
+            }
+            let keys: [[i32; 2]; 9] =
+                std::array::from_fn(|i| [x + i as i32 % 3 - 1, z + i as i32 / 3 - 1]);
+            let mut near = keys.map(|at| chunks.remove(&at).unwrap_or_else(|| proto(at)));
+            let source = Random::Xoroshiro(XoroshiroRandom::new(0));
+            let mut random = WorldgenRandom::new(source);
+            let decoration = random.set_decoration_seed(seed, x * 16, z * 16);
+            random.set_feature_seed(decoration, 0, 4);
+            start.place(terrain, &mut Region::new(&mut near), &mut random, &connect);
+            writeln!(text, "C {x} {z} {}", random.next_long()).unwrap();
+            chunks.extend(keys.into_iter().zip(near));
+            let mut held = Compound::new();
+            nbt::write_start(&mut held, "test:wreck", &start);
+            let read = nbt::read_start(&held, "test:wreck", 0, StructureType::Shipwreck, [cx, cz]);
+            assert_eq!(read.as_ref(), Some(&start));
+            start = read.unwrap();
+        }
+    }
+    let PieceKind::Shipwreck(wreck) = start.pieces[0].kind else {
+        panic!("not a wreck");
+    };
+    for chunk in chunks.values() {
+        for ([x, y, z], _) in &chunk.fluid_ticks {
+            writeln!(text, "T {x} {y} {z} fluid").unwrap();
+        }
+        for ([x, y, z], block) in &chunk.block_ticks {
+            let block = block.name().trim_start_matches("minecraft:");
+            writeln!(text, "T {x} {y} {z} {block}").unwrap();
+        }
+    }
+    let all = start.pieces[0].bounds;
+    let mut changed = 0;
+    for y in all.min[1] - 2..=all.max[1] + 2 {
+        for z in all.min[2] - 2..=all.max[2] + 2 {
+            for x in all.min[0] - 2..=all.max[0] + 2 {
+                let Some(chunk) = chunks.get(&[x >> 4, z >> 4]) else {
+                    continue;
+                };
+                let state = block_of(chunk, [x, y, z]);
+                if state != base(x, y, z) {
+                    changed += 1;
+                    writeln!(text, "B {x} {y} {z} {}", state.id()).unwrap();
+                }
+            }
+        }
+    }
+    let mut loot: Vec<_> = chunks.values().flat_map(|chunk| &chunk.loot).collect();
+    loot.sort_by_key(|&(&[x, y, z], _)| (y, z, x));
+    for &(&[x, y, z], loot) in &loot {
+        writeln!(text, "L {x} {y} {z} {} {}", loot.table, loot.seed).unwrap();
+    }
+    let name = wreck.template.trim_start_matches("minecraft:shipwreck/");
+    let turn = match wreck.rotation {
+        Rotation::None => "NONE",
+        Rotation::Quarter => "CLOCKWISE_90",
+        Rotation::Half => "CLOCKWISE_180",
+        Rotation::ThreeQuarters => "COUNTERCLOCKWISE_90",
+    };
+    (
+        name.to_owned(),
+        turn.to_owned(),
+        wreck.position[1],
+        changed,
+        loot.len(),
+        digest(&text),
+    )
+}
+
+#[test]
+fn shipwrecks_are_built_as_vanilla_builds_them() {
+    let cases: Vec<Wrecked> = serde_json::from_str(include_str!("data/shipwrecks.json")).unwrap();
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../data/generated/datapack_entries.json"
+    );
+    let entries = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let registries = Registries::from_entries(&entries).unwrap();
+    let terrain = Terrain::new(&registries, "overworld", 1, -64, 384).unwrap();
+    let mut wrong = Vec::new();
+    for case in &cases {
+        let got = wrecked(&terrain, case);
+        let (.., template, turn, y, changed, looted, digest) = case.clone();
+        if got != (template, turn, y, changed, looted, digest) {
+            wrong.push(format!("{case:?}: {got:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
