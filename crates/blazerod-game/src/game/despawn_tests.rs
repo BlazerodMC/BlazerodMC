@@ -69,3 +69,15 @@ fn a_game_in_peaceful_removes_what_it_does_not_allow() {
     game.tick();
     assert!(!there(&game, wild) && there(&game, cow));
 }
+
+/// `NaturalSpawner.createState` counts every entity of the level, ticking or not.
+#[test]
+fn a_creature_too_far_to_tick_counts_against_the_caps() {
+    let (mut game, player) = far_sighted();
+    put(&mut game, player, &COW, 140.0);
+    put(&mut game, player, &WILD, 100.0);
+    game.tick();
+    let total = game.entities.store.census().total;
+    // One of each category.
+    assert_eq!(total, [1, 1]);
+}

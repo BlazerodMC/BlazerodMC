@@ -3,6 +3,7 @@
 
 use blazerod_data::{Block, BlockEntityType};
 use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::Identifier;
 
 /// The block entity of such a block, `None` for any other. Those of containers
 /// ([`crate::container::kind`]), of signs and of a moving piston are made elsewhere.
@@ -66,6 +67,44 @@ pub(crate) fn entity(kind: BlockEntityType, [x, y, z]: [i32; 3]) -> Compound {
     }
     entity.insert("keepPacked", Tag::Byte(0));
     entity
+}
+
+/// The fields which the `components` of a placed stack give to the entry of a banner
+/// (`applyComponentsFromItemStack`), `None` for any other block, or if some of it would be lost.
+pub(crate) fn from_components(kind: BlockEntityType, components: &Compound) -> Option<Compound> {
+    if kind.name() != "minecraft:banner" {
+        return None;
+    }
+    let mut fields = Compound::new();
+    let mut others = Compound::new();
+    for (key, value) in components.iter() {
+        let name = key.to_string_lossy();
+        // A removed component leaves the field at its default.
+        if name.starts_with('!') {
+            continue;
+        }
+        match Identifier::parse(&name).ok()?.as_str() {
+            "minecraft:custom_name" => {
+                fields.insert("CustomName", value.clone());
+            }
+            "minecraft:banner_patterns" => match value {
+                Tag::List(layers) if layers.is_empty() => {}
+                Tag::List(_) => {
+                    fields.insert("patterns", value.clone());
+                }
+                _ => return None,
+            },
+            // Not applied yet.
+            "minecraft:block_entity_data" => return None,
+            _ => {
+                others.insert(key.clone(), value.clone());
+            }
+        }
+    }
+    if !others.is_empty() {
+        fields.insert("components", Tag::Compound(others));
+    }
+    Some(fields)
 }
 
 /// What a client is sent of `entity` (`getUpdateTag`), `None` for nothing.

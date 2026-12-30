@@ -49,26 +49,17 @@ pub(super) fn equippable(stack: &Stack) -> Option<Equippable> {
                 .get("swappable")
                 .and_then(number)
                 .is_none_or(|v| v != 0.0),
+            // `allowed_entities` without the player leaves `equips` empty already.
             dispensable: one
                 .get("dispensable")
                 .and_then(number)
-                .is_none_or(|v| v != 0.0)
-                && one.get("allowed_entities").is_none_or(names_players),
+                .is_none_or(|v| v != 0.0),
             sound: match one.get("equip_sound") {
                 None => Some(GENERIC.to_owned()),
                 set @ Some(Tag::String(_)) => name_of(set),
                 Some(_) => None,
             },
         }),
-    }
-}
-
-/// Whether `allowed_entities` names the player. A tag is not looked into.
-fn names_players(allowed: &Tag) -> bool {
-    let player = |name: &Tag| name_of(Some(name)).as_deref() == Some("minecraft:player");
-    match allowed {
-        Tag::List(names) => names.iter().any(player),
-        name => player(name),
     }
 }
 

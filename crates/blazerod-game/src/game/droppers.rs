@@ -31,6 +31,9 @@ impl Game {
         let Some(facing) = state.get(properties::FACING).map(Direction::of) else {
             return;
         };
+        if !self.draw_loot(pos) {
+            return;
+        }
         let Some((slot, stack)) = self.drawn_slot(pos) else {
             self.level_event(EMPTY_CLICK, pos, 0);
             return;
@@ -41,7 +44,11 @@ impl Game {
         }
         let one = stack.with_count(1);
         let target = facing.from(pos);
-        if let Some(reach) = self.reach(target, facing.opposite()) {
+        // One which waits for its map keeps what it was to be given.
+        let Ok(reach) = self.reach(target, facing.opposite()) else {
+            return;
+        };
+        if let Some(reach) = reach {
             let wakes = reach.block == Block::HOPPER && self.holds_nothing(target);
             if self.insert(reach, &one, 1) == 0 {
                 return;
@@ -82,7 +89,6 @@ impl Game {
 
     /// One of the slots which hold something, each as likely (`getRandomSlot`).
     fn drawn_slot(&mut self, pos: [i32; 3]) -> Option<(usize, Stack)> {
-        self.with_loot_drawn(pos)?;
         let held = self.chunks.container(pos)?;
         let mut drawn = None;
         let mut seen = 0;

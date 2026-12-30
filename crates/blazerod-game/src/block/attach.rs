@@ -55,8 +55,8 @@ pub(super) fn survives<V: BlockView>(
             held(facing()?.opposite(), FULL)?
         }
         "DoorBlock" => held(Direction::Down, FULL)?,
-        "StandingSignBlock" => below.legacy_solid(),
-        "WallSignBlock" => signs::wall_holds(world, pos, state)?,
+        "StandingSignBlock" | "BannerBlock" => below.legacy_solid(),
+        "WallSignBlock" | "WallBannerBlock" => signs::wall_holds(world, pos, state)?,
         "CeilingHangingSignBlock" => held(Direction::Up, CENTER)?,
         "BaseRailBlock" => held(Direction::Down, RIGID)?,
         "LanternBlock" => {

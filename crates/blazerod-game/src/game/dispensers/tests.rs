@@ -274,6 +274,14 @@ fn worn(game: &mut Game, id: i32, slot: usize) -> Option<(Item, i32)> {
     }
 }
 
+/// Pack animals are not there to be given it.
+#[test]
+fn a_chest_is_dropped() {
+    let (mut game, _) = dispenser("east", Stack::plain(Item::CHEST, 1));
+    game.tick_dropper(AT);
+    assert_eq!(game.items().iter().count(), 1);
+}
+
 #[test]
 fn a_player_in_front_is_dressed_from_every_side() {
     for towards in FACINGS {
@@ -401,6 +409,8 @@ fn a_player_is_dressed_when_their_body_is_in_the_cell() {
         ([0.5, 0.0, 1.31], false),
         ([0.5, -1.79, 0.5], true),
         ([0.5, -1.81, 0.5], false),
+        // Touching is not reaching in.
+        ([0.5, -f64::from(1.8_f32), 0.5], false),
         ([0.5, 0.99, 0.5], true),
         ([0.5, 1.0, 0.5], false),
     ];
