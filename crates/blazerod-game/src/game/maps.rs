@@ -1,0 +1,427 @@
+//! Maps in play: the empty map which becomes a filled one (`EmptyMapItem`), and each tick who
+//! holds each map, their markers, what they draw and what they are sent
+//! (`MapItemSavedData.tickCarriedBy`, `ServerPlayer.synchronizeSpecialItemUpdates`).
+
+use std::collections::{BTreeMap, HashMap, btree_map::Entry};
+
+use blazerod_data::{Item, SoundEvent};
+use blazerod_nbt::Tag;
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::clientbound::{MapIcon, MapItemData, MapPatch};
+use blazerod_protocol::{List, VarInt};
+
+use super::eating::PLAYERS_SOURCE;
+use super::{Game, OVERWORLD, Out, Playing, encoded};
+use crate::inventory::{OFFHAND, SLOTS, Slot, Stack, item_tagged};
+use crate::map::draw::{Changed, Level, draw};
+use crate::map::{MapData, SIDE, next_id};
+
+/// `map_decoration_type` of a player on the map, beyond its edge and far beyond.
+const PLAYER: i32 = 0;
+const PLAYER_OFF_MAP: i32 = 6;
+const PLAYER_OFF_LIMITS: i32 = 7;
+/// Beyond this many pixels from the middle a player is past the edge.
+const EDGE: f32 = 63.0;
+/// And beyond this many, far.
+const FAR: f32 = 320.0;
+/// The slots of what is worn: what hides a marker is looked for there.
+const WORN: std::ops::Range<usize> = 36..OFFHAND;
+/// Icons which changed are sent at the first of this many changes.
+const ICON_PERIOD: u32 = 5;
+
+#[derive(Debug, Default)]
+pub(super) struct Maps {
+    known: BTreeMap<i32, Known>,
+    /// What the counter file holds.
+    counter: Option<Tag>,
+    counter_changed: bool,
+    /// The maps to be read from their files.
+    wanted: Vec<i32>,
+}
+
+#[derive(Debug)]
+enum Known {
+    Reading,
+    /// No file, or one which cannot be read: nothing is drawn on it nor written over it.
+    Missing,
+    Here(Box<Open>),
+}
+
+#[derive(Debug)]
+struct Open {
+    data: MapData,
+    /// Those who have the map on them, by entity id.
+    holders: BTreeMap<i32, Holder>,
+    /// Not written since it changed.
+    changed: bool,
+}
+
+#[derive(Debug, Default)]
+struct Holder {
+    step: u32,
+    /// What this client has not been sent of the colours.
+    colors: Option<Changed>,
+    icon: Option<Icon>,
+    /// Wears what hides their marker from the others.
+    hidden: bool,
+    icons_changed: bool,
+    /// Counts the ticks on which the icons had changed.
+    waited: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Icon {
+    kind: i32,
+    at: [i8; 2],
+    turn: u8,
+}
+
+/// What a player has on them of one map.
+#[derive(Debug, Clone, Copy, Default)]
+struct Carried {
+    stacks: u8,
+    hands: u8,
+}
+
+impl Holder {
+    fn new() -> Self {
+        let last = (SIDE - 1) as u8;
+        Self {
+            colors: Some(Changed {
+                min: [0, 0],
+                max: [last, last],
+            }),
+            icons_changed: true,
+            ..Self::default()
+        }
+    }
+}
+
+/// Where the marker of a player at `x`, `z` looking to `yaw` stands on `map`
+/// (`calculateDecorationLocationAndType`); `None` if it is not shown.
+fn icon(map: &MapData, [x, z]: [f64; 2], yaw: f32) -> Option<Icon> {
+    let blocks = f32::from(1_u8 << map.scale);
+    let [dx, dz] = [(x, map.center[0]), (z, map.center[1])]
+        .map(|(at, center)| (at - f64::from(center)) as f32 / blocks);
+    let kind = if [dx, dz].iter().all(|d| (-EDGE..=EDGE).contains(d)) {
+        PLAYER
+    } else if dx.abs() < FAR && dz.abs() < FAR {
+        PLAYER_OFF_MAP
+    } else if map.unlimited_tracking {
+        PLAYER_OFF_LIMITS
+    } else {
+        return None;
+    };
+    // In half pixels, held at the edges.
+    let at = [dx, dz].map(|d| match d {
+        d if d <= -EDGE => i8::MIN,
+        d if d >= EDGE => i8::MAX,
+        d => (f64::from(d * 2.0) + 0.5) as i32 as i8,
+    });
+    let yaw = f64::from(yaw);
+    let rounded = yaw + if yaw < 0.0 { -8.0 } else { 8.0 };
+    let turn = (rounded * 16.0 / 360.0) as i32 as u8 & 15;
+    Some(Icon { kind, at, turn })
+}
+
+impl Open {
+    fn mark_colors(&mut self, changed: Changed) {
+        self.changed = true;
+        for holder in self.holders.values_mut() {
+            Changed::add(&mut holder.colors, changed.min);
+            Changed::add(&mut holder.colors, changed.max);
+        }
+    }
+
+    fn mark_icons(&mut self) {
+        for holder in self.holders.values_mut() {
+            holder.icons_changed = true;
+        }
+    }
+
+    /// The packet due to the holder `player`, if any (`HoldingPlayer.nextUpdatePacket`).
+    fn update(&mut self, id: i32, player: i32) -> Option<Out> {
+        let holder = self.holders.get_mut(&player)?;
+        let colors = holder.colors.take();
+        let due = holder.icons_changed && {
+            let waited = holder.waited;
+            holder.waited = waited.wrapping_add(1);
+            waited % ICON_PERIOD == 0
+        };
+        if colors.is_none() && !due {
+            return None;
+        }
+        holder.icons_changed &= !due;
+        let icons = due.then(|| {
+            // What one wears hides them from the others, not from themself.
+            let shown = |(&other, holder): (&i32, &Holder)| {
+                holder.icon.filter(|_| other == player || !holder.hidden)
+            };
+            let icons = self.holders.iter().filter_map(shown);
+            List(
+                icons
+                    .map(|icon| MapIcon {
+                        kind: VarInt(icon.kind),
+                        x: icon.at[0].cast_unsigned(),
+                        y: icon.at[1].cast_unsigned(),
+                        turn: icon.turn,
+                        name: None,
+                    })
+                    .collect(),
+            )
+        });
+        let patch = colors.map(|Changed { min, max }| {
+            let [left, top] = min.map(usize::from);
+            let [right, bottom] = max.map(usize::from);
+            let rows = (top..=bottom).map(|row| &self.data.colors[row * SIDE..][left..=right]);
+            MapPatch {
+                width: (right - left + 1) as u8,
+                height: (bottom - top + 1) as u8,
+                x: min[0],
+                y: min[1],
+                colors: rows.flatten().copied().collect(),
+            }
+        });
+        encoded(&Clientbound::MapItemData(MapItemData {
+            map: VarInt(id),
+            scale: self.data.scale,
+            locked: self.data.locked,
+            icons,
+            patch,
+        }))
+        .ok()
+    }
+}
+
+impl Maps {
+    /// The map `id`; asks for its file at the first mention. An id which was never given out
+    /// is not looked for, so a client cannot make the list grow.
+    fn open(&mut self, id: i32) -> Option<&mut Open> {
+        let last = match &self.counter {
+            Some(Tag::Compound(counter)) => counter.get("map").and_then(Tag::as_int),
+            _ => None,
+        };
+        let given = last.is_some_and(|last| (0..=last).contains(&id));
+        if let Entry::Vacant(entry) = self.known.entry(id)
+            && given
+        {
+            entry.insert(Known::Reading);
+            self.wanted.push(id);
+        }
+        match self.known.get_mut(&id) {
+            Some(Known::Here(open)) => Some(open),
+            _ => None,
+        }
+    }
+
+    /// A new blank map around `at`, and its id.
+    fn create(&mut self, at: [f64; 2]) -> i32 {
+        let (id, counter) = next_id(self.counter.as_ref());
+        (self.counter, self.counter_changed) = (Some(counter), true);
+        let open = Open {
+            data: MapData::new(OVERWORLD, at, 0),
+            holders: BTreeMap::new(),
+            changed: true,
+        };
+        self.known.insert(id, Known::Here(Box::new(open)));
+        id
+    }
+}
+
+impl Playing {
+    /// The maps among what the player has on them.
+    fn maps_carried(&mut self) -> HashMap<i32, Carried> {
+        let selected = usize::from(self.player.selected_slot);
+        let mut carried: HashMap<i32, Carried> = HashMap::new();
+        // `Inventory.contains`: what is carried and worn, not the grid nor the open container.
+        let slots = self.player.inventory_mut().slots.iter().take(SLOTS);
+        for (slot, stack) in slots.enumerate() {
+            let Slot::Stack(stack) = stack else {
+                continue;
+            };
+            if let Some(map) = stack.kind.map {
+                let entry = carried.entry(map).or_default();
+                entry.stacks = entry.stacks.saturating_add(1);
+                entry.hands += u8::from(slot == selected) + u8::from(slot == OFFHAND);
+            }
+        }
+        carried
+    }
+
+    fn hides_its_marker(&mut self) -> bool {
+        self.player.inventory_mut().slots[WORN].iter().any(|slot| {
+            matches!(slot, Slot::Stack(stack)
+                if item_tagged(stack.kind.item, "minecraft:map_invisibility_equipment"))
+        })
+    }
+}
+
+impl Game {
+    /// What `maps/last_id.dat` holds, at the start.
+    pub fn load_map_counter(&mut self, data: &Tag) -> bool {
+        let read = matches!(data, Tag::Compound(_));
+        if read {
+            self.maps.counter = Some(data.clone());
+        }
+        read
+    }
+
+    /// The maps whose files are to be read, then given to [`Game::map_read`].
+    pub fn take_map_requests(&mut self) -> Vec<i32> {
+        std::mem::take(&mut self.maps.wanted)
+    }
+
+    /// What the file of the map `id` holds, `None` if there is none or it cannot be read.
+    pub fn map_read(&mut self, id: i32, data: Option<&Tag>) {
+        let Some(known) = self.maps.known.get_mut(&id) else {
+            return;
+        };
+        if !matches!(known, Known::Reading) {
+            return;
+        }
+        *known = match data.and_then(MapData::read) {
+            Some(data) => Known::Here(Box::new(Open {
+                data,
+                holders: BTreeMap::new(),
+                changed: false,
+            })),
+            None => Known::Missing,
+        };
+    }
+
+    /// The saved data of the maps which changed since it was last taken, each with the id of
+    /// its map; `None` is the counter's ([`crate::map::COUNTER`]).
+    pub fn take_maps(&mut self) -> Vec<(Option<i32>, Tag)> {
+        let mut changed = Vec::new();
+        if std::mem::take(&mut self.maps.counter_changed)
+            && let Some(counter) = &self.maps.counter
+        {
+            changed.push((None, counter.clone()));
+        }
+        for (&id, known) in &mut self.maps.known {
+            if let Known::Here(open) = known
+                && std::mem::take(&mut open.changed)
+            {
+                changed.push((Some(id), open.data.write()));
+            }
+        }
+        changed
+    }
+
+    /// The empty map `id` has just used (`EmptyMapItem.use`).
+    pub(super) fn use_empty_map(&mut self, id: i32) {
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let Some(offhand) = playing.unfolds.take() else {
+            return;
+        };
+        let slot = playing.hand_slot(offhand);
+        let at = playing.player.position;
+        let map = self.maps.create([at[0], at[2]]);
+        let filled =
+            Stack::plain(Item::FILLED_MAP, 1).with_component("map_id", Some(Tag::Int(map)));
+        if let Some(changed) = self.filled(id, slot, filled, false)
+            && let Some(playing) = self.players.get_mut(&id)
+        {
+            playing.send_slots(&changed);
+        }
+        let sound = SoundEvent::UI_CARTOGRAPHY_TABLE_TAKE_RESULT.id();
+        self.play_sound(None, at, i32::from(sound), PLAYERS_SOURCE, 1.0, 1.0);
+    }
+
+    /// One tick of every map somebody has on them: who holds it, the markers, what is drawn and
+    /// what is sent. A tick reads each inventory once, whatever the number of holders.
+    pub(super) fn tick_maps(&mut self) {
+        // By map, the players who carry it.
+        let mut carried: BTreeMap<i32, BTreeMap<i32, Carried>> = BTreeMap::new();
+        for (&player, playing) in &mut self.players {
+            // The body of a dead player is removed (`tickDeath`), and they with it.
+            if playing.death.buried {
+                continue;
+            }
+            for (map, has) in playing.maps_carried() {
+                carried.entry(map).or_default().insert(player, has);
+            }
+        }
+        for (&id, known) in &mut self.maps.known {
+            if let Known::Here(open) = known
+                && !carried.contains_key(&id)
+            {
+                open.holders.clear();
+            }
+        }
+        for (id, carriers) in carried {
+            let Some(open) = self.maps.open(id) else {
+                continue;
+            };
+            let before = open.holders.len();
+            open.holders
+                .retain(|player, _| carriers.contains_key(player));
+            if open.holders.len() != before {
+                open.mark_icons();
+            }
+            let here = open.data.dimension == OVERWORLD;
+            let mut moved = false;
+            for &player in carriers.keys() {
+                let holder = open.holders.entry(player).or_insert_with(Holder::new);
+                let Some(playing) = self.players.get_mut(&player) else {
+                    continue;
+                };
+                let shown = here && open.data.tracking_position;
+                let [x, _, z] = playing.player.position;
+                let now = shown
+                    .then(|| icon(&open.data, [x, z], playing.player.yaw))
+                    .flatten();
+                let hidden = playing.hides_its_marker();
+                moved |= now != holder.icon || hidden != holder.hidden;
+                (holder.icon, holder.hidden) = (now, hidden);
+            }
+            // Vanilla takes a hidden marker away and puts it back at each tick, which counts
+            // as a change while there is somebody to hide it from.
+            let hiding = open.holders.len() > 1 && open.holders.values().any(|h| h.hidden);
+            if moved || hiding {
+                open.mark_icons();
+            }
+            for (&player, has) in &carriers {
+                let Some(playing) = self.players.get(&player) else {
+                    continue;
+                };
+                for _ in 0..has.hands {
+                    if !here || open.data.locked {
+                        break;
+                    }
+                    let Some(holder) = open.holders.get_mut(&player) else {
+                        break;
+                    };
+                    holder.step = holder.step.wrapping_add(1);
+                    let [x, _, z] = playing.player.position;
+                    let level = Level {
+                        chunk: |pos| {
+                            let loaded = self.chunks.get(pos)?;
+                            Some((&loaded.chunk, &loaded.surface))
+                        },
+                        ceiling: false,
+                    };
+                    let step = holder.step;
+                    if let Some(changed) = draw(&mut open.data, &level, [x, z], step) {
+                        open.mark_colors(changed);
+                    }
+                }
+            }
+            for (player, has) in carriers {
+                for _ in 0..has.stacks {
+                    let Some(out) = open.update(id, player) else {
+                        continue;
+                    };
+                    if let Some(playing) = self.players.get_mut(&player) {
+                        playing.out.push(out);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -6,10 +6,11 @@ use blazerod_worldgen::mth;
 use blazerod_worldgen::random::RandomSource;
 
 use super::goals::Seen;
-use super::{Mob, path, tagged};
+use super::{Mob, path};
 use crate::block::{is_water_at, light_now};
 use crate::body::{cell, state_at};
 use crate::collision::{BlockView, Bounds, Collider, Mover};
+use crate::game::{DOORS, FENCES, block_tagged};
 
 const DEGREES: f32 = 180.0 / std::f32::consts::PI;
 
@@ -19,7 +20,7 @@ pub(crate) struct Walker {
     /// The cells to go through, and which one is next.
     pub(super) way: Vec<[i32; 3]>,
     pub(super) next: usize,
-    modifier: f64,
+    pub(super) modifier: f64,
     /// `doStuckDetection`: ticks walked, when and where progress was last looked at.
     ticks: u32,
     checked: u32,
@@ -134,8 +135,8 @@ impl Mob {
     ) {
         let Seen { world, min_y, .. } = *seen;
         if !(self.on_ground || seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0) {
-            // `moveTo` with no way: the one walked is dropped.
-            self.walk.stop();
+            // `canUpdatePath`: no way is looked for, and the one walked goes on, as with the
+            // `moveTo` which takes an entity.
             return;
         }
         // `findSurfacePosition`: down from the air, up out of a block.
@@ -317,8 +318,7 @@ impl Mob {
         let block = state.block();
         let inside = top > 0.0
             && self.position[1] < top + f64::from(feet[1])
-            && !tagged(block, "minecraft:doors")
-            && !tagged(block, "minecraft:fences");
+            && !block_tagged(block, DOORS | FENCES);
         if (dy > 0.6 && dx * dx + dz * dz < 1.0) || inside {
             self.control.jump = true;
             self.walk.jumping = true;

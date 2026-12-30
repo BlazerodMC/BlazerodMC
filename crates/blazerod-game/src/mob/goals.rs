@@ -64,7 +64,7 @@ pub(crate) struct Ai {
     /// A bit for each goal of the species which runs.
     pub(super) running: u8,
     /// The player looked at.
-    look_at: Option<i32>,
+    pub(super) look_at: Option<i32>,
     /// The ticks left of the goal which looks.
     pub(super) look_time: i32,
     /// Where `LookAround` looks, from the creature.
@@ -98,6 +98,11 @@ pub(crate) struct Seen<'a, V: BlockView> {
     /// How high water and lava stand above the feet.
     pub(crate) fluids: (f64, f64),
     pub(crate) min_y: i32,
+}
+
+/// `getVisibilityPercent`: from how far of `range` a player is noticed, less if discreet.
+fn seen_from(player: &Follower, range: f64) -> f64 {
+    range * if player.crouching { 0.8 } else { 1.0 }
 }
 
 fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
@@ -188,6 +193,10 @@ impl Mob {
     fn nearest<V: BlockView>(&self, distance: f64, seen: &Seen<V>) -> Option<i32> {
         let [x, y, z] = self.position;
         let eyes = [x, y + self.eye_height(), z];
+        let near = |player: &Follower| {
+            let far = seen_from(player, distance);
+            squared(self.position, player.position) <= far * far
+        };
         let visible = |player: &Follower| {
             let [x, y, z] = player.position;
             let theirs = [x, y + player.eye_height, z];
@@ -196,7 +205,7 @@ impl Mob {
         seen.players
             .iter()
             .filter(|player| player.alive)
-            .filter(|player| squared(self.position, player.position) <= distance * distance)
+            .filter(|player| near(player))
             .filter(|player| visible(player))
             .map(|player| (squared(eyes, player.position), player))
             .min_by(|a, b| a.0.total_cmp(&b.0))
@@ -266,9 +275,7 @@ impl Mob {
         }
         let food = self.species.food;
         let near = |player: &&Follower| {
-            // `getVisibilityPercent`: a player who crouches is seen from less far.
-            let seen_from: f64 = if player.crouching { 0.8 } else { 1.0 };
-            let far = (TEMPT_RANGE * seen_from).max(2.0);
+            let far = seen_from(player, TEMPT_RANGE);
             squared(self.position, player.position) <= far * far
         };
         self.ai.tempter = seen

@@ -1,7 +1,7 @@
 //! The experience orbs of the world: their creation, what players are told of them and their part
 //! of the tick. What all entities share is in `game::entities`.
 
-use blazerod_protocol::play::entity::{EntityValue, Pose};
+use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
 
 use super::Game;
@@ -62,7 +62,7 @@ impl Game {
                 eye_height: f64::from(size(playing.body.pose).1),
                 alive: playing.player.health > 0.0,
                 hands: playing.player.hands(),
-                crouching: playing.body.pose == Pose::Crouching,
+                crouching: playing.body.data.flag(crate::entity_data::SHIFT),
             })
             .collect()
     }
