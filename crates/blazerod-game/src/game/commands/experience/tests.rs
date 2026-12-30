@@ -1,7 +1,9 @@
+use blazerod_protocol::play::Clientbound as Packet;
 use blazerod_text::english_message;
 use blazerod_world::save::GameType;
 
 use super::*;
+use crate::game::Out;
 use crate::game::movement::tests::{arrive, world};
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
@@ -121,4 +123,24 @@ fn several_players_are_counted_and_those_who_cannot_are_not() {
     assert_eq!(run(&mut game, "xp set @a 9"), done);
     assert_eq!(game.players[&id].player.points(), 0);
     assert_eq!(game.players[&other].player.points(), 9);
+}
+
+#[test]
+fn a_fifth_level_given_is_heard() {
+    let (mut game, id) = joined();
+    // Not in the first five seconds of a player.
+    for _ in 0..101 {
+        game.tick();
+    }
+    game.take_out(id);
+    run(&mut game, "xp add p1 5 levels");
+    game.tick();
+    let sent = game.take_out(id);
+    let heard = sent.iter().any(|out| {
+        let Out::Packet(bytes) = out else {
+            return false;
+        };
+        matches!(Packet::decode(bytes), Ok(Packet::Sound(_)))
+    });
+    assert!(heard);
 }

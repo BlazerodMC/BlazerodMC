@@ -1,8 +1,10 @@
 use blazerod_data::Item;
+use blazerod_protocol::play::Clientbound as Packet;
 use blazerod_text::english_message;
 use blazerod_world::save::GameType;
 
 use super::*;
+use crate::game::Out;
 use crate::game::movement::tests::{arrive, world};
 use crate::inventory::Slot;
 
@@ -124,4 +126,25 @@ fn without_targets_the_sender_is_cleared() {
         run(&mut game, "clear"),
         said("permissions.requires.player", &[])
     );
+}
+
+#[test]
+fn a_cleared_player_is_sent_their_inventory_again() {
+    let (mut game, id) = equipped();
+    for _ in 0..30 {
+        game.tick();
+    }
+    game.take_out(id);
+    run(&mut game, "clear p1");
+    for _ in 0..30 {
+        game.tick();
+    }
+    let sent = game.take_out(id);
+    let told = sent.iter().any(|out| {
+        let Out::Packet(bytes) = out else {
+            return false;
+        };
+        matches!(Packet::decode(bytes), Ok(Packet::ContainerSetContent(_)))
+    });
+    assert!(told);
 }
