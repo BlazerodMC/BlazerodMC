@@ -6,10 +6,11 @@ use blazerod_worldgen::mth;
 use blazerod_worldgen::random::RandomSource;
 
 use super::goals::Seen;
-use super::{Mob, path, tagged};
+use super::{Mob, path};
 use crate::block::{is_water_at, light_now};
 use crate::body::{cell, state_at};
 use crate::collision::{BlockView, Bounds, Collider, Mover};
+use crate::game::{DOORS, FENCES, block_tagged};
 
 const DEGREES: f32 = 180.0 / std::f32::consts::PI;
 
@@ -307,8 +308,7 @@ impl Mob {
         let block = state.block();
         let inside = top > 0.0
             && self.position[1] < top + f64::from(feet[1])
-            && !tagged(block, "minecraft:doors")
-            && !tagged(block, "minecraft:fences");
+            && !block_tagged(block, DOORS | FENCES);
         if (dy > 0.6 && dx * dx + dz * dz < 1.0) || inside {
             self.control.jump = true;
             self.walk.jumping = true;

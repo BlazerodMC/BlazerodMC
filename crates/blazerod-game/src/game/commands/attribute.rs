@@ -153,7 +153,7 @@ impl Game {
         let named = |id: &Identifier| Text::literal(id.as_str().to_owned());
         let no_modifier = |id: &Identifier, name: Text, described: Text| {
             let error = Text::translatable("commands.attribute.failed.no_modifier");
-            error.arg(name).arg(described).arg(named(id))
+            error.arg(described).arg(name).arg(named(id))
         };
         let message = match (asked, id) {
             (Asked::Get, _) => said("value.get").arg(described).arg(name).arg(found.value),
@@ -176,8 +176,8 @@ impl Game {
             (Asked::Add(operation), Some(id)) => {
                 if held(&id).is_some() {
                     let key = "commands.attribute.failed.modifier_already_present";
-                    let error = Text::translatable(key).arg(name).arg(described);
-                    return self.fail(source, error.arg(named(&id)), output);
+                    let error = Text::translatable(key).arg(named(&id)).arg(described);
+                    return self.fail(source, error.arg(name), output);
                 }
                 let mut modifier = Compound::new();
                 modifier.insert("id", Tag::String(id.as_str().into()));
@@ -198,6 +198,10 @@ impl Game {
                     return self.fail(source, no_modifier(&id, name, described), output);
                 }
                 let default = found.range.0;
+                // One which equipment gives goes too, until that equipment changes.
+                if let Some(playing) = self.players.get_mut(&target) {
+                    playing.player.drop_worn_modifier(kind, &id);
+                }
                 self.edit_attribute(target, |list| {
                     set_modifier(list, kind, default, id.as_str(), None);
                 });
