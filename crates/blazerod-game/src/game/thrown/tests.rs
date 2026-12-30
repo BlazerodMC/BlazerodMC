@@ -620,8 +620,9 @@ fn a_pearl_does_not_bring_past_the_world_border() {
     }
 }
 
+/// An arrow is turned back, a tenth as fast, and falls within.
 #[test]
-fn an_arrow_sticks_in_the_world_border() {
+fn an_arrow_bounces_off_the_world_border() {
     for [dx, dz] in WAYS {
         let (mut game, _) = thrower(GameType::Survival, "minecraft:snowball", 1, 0.0);
         game.run_console("worldborder set 12", true);
@@ -632,9 +633,21 @@ fn an_arrow_sticks_in_the_world_border() {
             dz * 3.0
         );
         game.run_console(&line, true);
-        run(&mut game, 20);
+        let along = |v: [f64; 3]| v[0] * dx + v[2] * dz;
+        for _ in 0..5 {
+            let arrow = game.arrows().iter().next().unwrap();
+            if along(arrow.velocity) < 0.0 {
+                break;
+            }
+            run(&mut game, 1);
+        }
         let arrow = game.arrows().iter().next().unwrap();
-        assert!(arrow.in_ground, "{dx} {dz}");
+        let speed = -along(arrow.velocity);
+        assert!((0.2..0.35).contains(&speed), "{dx} {dz}: {speed}");
+        assert!(!arrow.in_ground);
+        run(&mut game, 40);
+        let arrow = game.arrows().iter().next().unwrap();
+        assert!(arrow.in_ground && arrow.position[1] < FLOOR + 0.5);
         assert!(inside(arrow.position), "{:?}", arrow.position);
     }
 }

@@ -361,7 +361,7 @@ impl Arrow {
         self.left_owner =
             self.left_owner || clear_of_owner(self.owner, self.bounds(), self.velocity, targets);
         let block = clip_including_border(world, from, to);
-        let end = block.map_or(to, |(_, at)| at);
+        let end = block.as_ref().map_or(to, |stop| stop.at);
         if let Some((id, at)) = self.meets(world, targets, from, end) {
             self.position = at;
             self.met = Some(id);
@@ -369,9 +369,14 @@ impl Arrow {
             return;
         }
         self.position = end;
-        if let Some((struck, _)) = block {
-            self.strike(state_at(world, struck), random);
-            self.needs_sync = true;
+        // `shouldBounceOnWorldBorder`: the border turns it back, a block holds it.
+        match block {
+            Some(stop) if stop.border => self.bounce_off(random),
+            Some(stop) => {
+                self.strike(state_at(world, stop.cell), random);
+                self.needs_sync = true;
+            }
+            None => {}
         }
         self.coast(world, min_y);
     }

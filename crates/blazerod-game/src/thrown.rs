@@ -139,7 +139,7 @@ impl Thrown {
         self.last = from;
         let to = std::array::from_fn(|a| from[a] + self.velocity[a]);
         let block = clip_including_border(world, from, to);
-        let end = block.map_or(to, |(_, at)| at);
+        let end = block.as_ref().map_or(to, |stop| stop.at);
         let met = self.meets(targets, from, end);
         self.position = met.map_or(end, |(_, at)| at);
         let [yaw, pitch] = facing(self.velocity);
