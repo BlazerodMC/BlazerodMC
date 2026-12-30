@@ -2,13 +2,22 @@
 //! normal and hard, and harm to those around.
 
 use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_data::{Block, SoundEvent};
+use blazerod_world::ChunkPos;
 use blazerod_world::save::{Difficulty, GameType};
 
 use super::Game;
+use super::arrows::NEUTRAL_SOURCE;
+use super::eating::PLAYERS_SOURCE;
 use super::hazards::ON_FIRE;
+use super::movement::View;
+use super::weather::sees_sky;
+use crate::block::has_tag;
 use crate::bolt::Bolt;
-use crate::collision::Bounds;
+use crate::collision::{BlockView, Bounds};
 use crate::entities::Of;
+use crate::inventory::Stack;
+use crate::tool;
 use blazerod_worldgen::random::RandomSource;
 
 /// How far around its spot it strikes, and how much higher.
@@ -17,8 +26,59 @@ const HIGHER: f64 = 6.0;
 const DAMAGE: f32 = 5.0;
 /// The ticks of fire of one whom it sets alight.
 const BURNS: i32 = 160;
+/// The thunder of a bolt which Channeling calls (`enchantment/channeling.json`).
+const CALLED: f32 = 5.0;
 
 impl Game {
+    /// Channeling of a thrown trident which has struck a block: the bolt falls on a lightning
+    /// rod under the open sky, in a thunderstorm.
+    pub(super) fn channel_into_block(&mut self, trident: &Stack, cell: [i32; 3], at: [f64; 3]) {
+        let [x, y, z] = cell;
+        let state = View::new(&self.chunks).block_state(x, y, z);
+        if !state.is_some_and(|state| has_tag(state.block(), "minecraft:lightning_rods")) {
+            return;
+        }
+        // `BlockPos.clampLocationWithin`: the spot it struck, kept inside the block.
+        let edge = f64::from(1.0e-5_f32);
+        let at = std::array::from_fn(|a| {
+            let low = f64::from(cell[a]);
+            at[a].clamp(low + edge, low + 1.0 - edge)
+        });
+        self.channel(trident, cell, at, NEUTRAL_SOURCE);
+    }
+
+    /// Channeling of a thrown trident which has hurt `target`.
+    pub(super) fn channel_into_body(&mut self, trident: &Stack, target: i32) {
+        let (at, source) = match self.players.get(&target) {
+            Some(playing) => (playing.player.position, PLAYERS_SOURCE),
+            None => match self.mobs().get(target) {
+                Some(mob) => (mob.position, mob.species.category.sound_source()),
+                None => return,
+            },
+        };
+        self.channel(trident, at.map(|c| c.floor() as i32), at, source);
+    }
+
+    fn channel(&mut self, trident: &Stack, cell: [i32; 3], at: [f64; 3], source: i32) {
+        if !self.is_thundering() || tool::enchantment(Some(trident), "minecraft:channeling") <= 0 {
+            return;
+        }
+        let [x, _, z] = cell;
+        let chunk = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        let chunk = self.chunks.get(chunk);
+        if !chunk.is_some_and(|chunk| sees_sky(chunk, cell)) {
+            return;
+        }
+        let uuid = self.random_uuid();
+        self.last_entity_id += 1;
+        self.add_entity(Bolt::new(self.last_entity_id, uuid, at));
+        let sound = i32::from(SoundEvent::ITEM_TRIDENT_THUNDER.id());
+        self.play_sound(None, at, sound, source, CALLED, 1.0);
+    }
+
     pub(super) fn strike_lightning(&mut self) {
         let bolts: Of<'_, Bolt> = self.entities.store.of();
         let ids: Vec<i32> = bolts.iter().map(|bolt| bolt.id).collect();

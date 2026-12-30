@@ -1,6 +1,6 @@
 //! The thrown trident (`TridentItem`, `ThrownTrident`): an arrow in flight and in the ground, but
 //! it hits one body for the same harm at any speed, turns off it and stays in the world. No
-//! channeling or impaling yet.
+//! impaling yet.
 
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{EntityType, Item, SoundEvent};
@@ -96,6 +96,7 @@ impl Game {
             return;
         };
         trident.dealt = true;
+        let stack = trident.stack.clone();
         let (at, velocity, owner) = (trident.position, trident.velocity, trident.owner);
         let damage = trident.damage(&mut self.entities.random) as f32;
         let mut owners = self.players.iter();
@@ -103,7 +104,7 @@ impl Game {
             .find(|(_, playing)| Some(playing.uuid) == owner)
             .map(|(&id, _)| id);
         if let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:trident") {
-            if self.players.contains_key(&target) {
+            let hurt = if self.players.contains_key(&target) {
                 let direct = Some(Through {
                     id: trident_id,
                     position: at,
@@ -111,10 +112,13 @@ impl Game {
                     name: Text::translatable("entity.minecraft.trident"),
                     knocks: false,
                 });
-                self.damaged_by(target, kind, damage, shooter, direct);
+                self.damaged_by(target, kind, damage, shooter, direct)
             } else {
                 let direct = Some((trident_id, velocity));
-                self.hurt_mob_by(target, kind, damage, shooter, direct);
+                self.hurt_mob_by(target, kind, damage, shooter, direct)
+            };
+            if hurt {
+                self.channel_into_body(&stack, target);
             }
         }
         let sound = i32::from(SoundEvent::ITEM_TRIDENT_HIT.id());

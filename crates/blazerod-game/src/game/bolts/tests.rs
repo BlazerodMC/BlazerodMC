@@ -1,4 +1,5 @@
-use blazerod_data::{Block, EntityType};
+use blazerod_data::{Block, EntityType, SoundEvent};
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_world::save::{Difficulty, GameType};
 
@@ -6,7 +7,9 @@ use crate::bolt::Bolt;
 use crate::collision::BlockView;
 use crate::entities::Of;
 use crate::game::Game;
+use crate::game::breaking::tests::hold;
 use crate::game::movement::tests::{FLOOR, advance, packets, world};
+use crate::inventory::{Slot, Stack};
 
 fn bolts(game: &Game) -> usize {
     let bolts: Of<'_, Bolt> = game.entities.store.of();
@@ -87,4 +90,82 @@ fn a_bolt_lights_fires_on_normal_unless_the_rule_forbids() {
         let at = [0, FLOOR as i32, 8];
         assert_eq!(fires(&game, at) > 0, lit, "{radius}");
     }
+}
+
+/// A survival player on the ground of a thunderstorm, or of a clear day.
+fn storm(thundering: bool) -> (Game, i32) {
+    let (mut game, id) = struck(Difficulty::Easy, 40.0);
+    game.set_weather(0, 100_000, thundering, thundering);
+    for _ in 0..200 {
+        advance(&mut game, &[]);
+    }
+    assert_eq!(bolts(&game), 0);
+    packets(&mut game, id);
+    (game, id)
+}
+
+fn trident(game: &mut Game, id: i32, channeling: bool) -> Stack {
+    let mut components = Compound::new();
+    if channeling {
+        let mut levels = Compound::new();
+        levels.insert("minecraft:channeling", Tag::Int(1));
+        components.insert("minecraft:enchantments", Tag::Compound(levels));
+    }
+    hold(game, id, 0, "minecraft:trident", Some(components));
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    match &player.inventory_mut().slots[0] {
+        Slot::Stack(stack) => stack.clone(),
+        _ => panic!("no trident"),
+    }
+}
+
+#[test]
+fn channeling_calls_a_bolt_on_who_is_hurt_under_the_sky_in_a_thunderstorm() {
+    let cases = [
+        (true, true, 0, 1),
+        (false, true, 0, 0),
+        (true, false, 0, 0),
+        (true, true, 1, 0),
+    ];
+    for (thundering, channeling, roofed, called) in cases {
+        let (mut game, id) = storm(thundering);
+        let y = game.players[&id].player.position[1] as i32;
+        if roofed == 1 {
+            game.run_console(&format!("setblock 0 {} 0 stone", y + 3), true);
+            for _ in 0..5 {
+                advance(&mut game, &[]);
+            }
+        }
+        let trident = trident(&mut game, id, channeling);
+        game.channel_into_body(&trident, id);
+        assert_eq!(bolts(&game), called, "{thundering} {channeling} {roofed}");
+    }
+}
+
+/// And on a rod, at the spot it is struck, kept inside the block; on no other block.
+#[test]
+fn channeling_calls_a_bolt_on_a_lightning_rod_alone() {
+    let (mut game, id) = storm(true);
+    let y = game.players[&id].player.position[1] as i32;
+    let spot = [3.5, f64::from(y) + 3.0, 0.5];
+    let trident = trident(&mut game, id, true);
+    game.run_console(&format!("setblock 3 {y} 0 stone"), true);
+    advance(&mut game, &[]);
+    game.channel_into_block(&trident, [3, y, 0], spot);
+    assert_eq!(bolts(&game), 0);
+    game.run_console(
+        &format!("setblock 3 {y} 0 waxed_oxidized_lightning_rod"),
+        true,
+    );
+    advance(&mut game, &[]);
+    packets(&mut game, id);
+    game.channel_into_block(&trident, [3, y, 0], spot);
+    let called: Of<'_, Bolt> = game.entities.store.of();
+    let at: Vec<f64> = called.iter().map(|bolt| bolt.position[1]).collect();
+    assert_eq!(at, [f64::from(y) + 1.0 - f64::from(1.0e-5_f32)]);
+    let sound = i32::from(SoundEvent::ITEM_TRIDENT_THUNDER.id());
+    let heard = packets(&mut game, id).into_iter().any(|packet| {
+        matches!(packet, Clientbound::Sound(heard) if heard.sound.registered() == Some(sound))
+    });
+    assert!(heard);
 }

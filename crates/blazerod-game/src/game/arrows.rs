@@ -46,7 +46,7 @@ const POTION_PUFF: i8 = 0;
 const DATA_LOYALTY: u8 = 11;
 const DATA_FOIL: u8 = 12;
 /// `SoundSource.NEUTRAL`.
-const NEUTRAL_SOURCE: i32 = 6;
+pub(super) const NEUTRAL_SOURCE: i32 = 6;
 /// The `Inventory` slots of the player.
 const SLOTS: usize = 41;
 
@@ -320,11 +320,18 @@ impl Game {
             .store
             .live_mut()
             .filter_map(|entry| match &mut entry.entity {
-                Entity::Arrow(arrow) => arrow.hit.take(),
+                Entity::Arrow(arrow) => {
+                    let hit = arrow.hit.take()?;
+                    let trident = arrow.kind == EntityType::TRIDENT;
+                    Some((hit, trident.then(|| arrow.stack.clone())))
+                }
                 _ => None,
             })
             .collect();
-        for (cell, at, face) in hits {
+        for ((cell, at, face), trident) in hits {
+            if let Some(trident) = trident {
+                self.channel_into_block(&trident, cell, at);
+            }
             self.chunks.hit_target(cell, at, face, ARROW_ON_TARGET);
             self.chunks.projectile_hit_bell(cell, at, face);
         }
