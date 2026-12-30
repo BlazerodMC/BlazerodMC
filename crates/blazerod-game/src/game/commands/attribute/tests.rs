@@ -94,7 +94,7 @@ fn modifiers_are_added_once_read_and_removed() {
         &mut game,
         "p1 max_health modifier add test:a 1 add_value",
         "commands.attribute.failed.modifier_already_present",
-        &["p1", HEALTH, "test:a"],
+        named,
     );
     let base = "add test:b 0.5 add_multiplied_base";
     run(
@@ -123,7 +123,7 @@ fn modifiers_are_added_once_read_and_removed() {
             .as_slice(),
     );
     assert_eq!(game.players[&id].player.max_health, 36.0);
-    let none = &["p1", HEALTH, "test:c"];
+    let none = &[HEALTH, "p1", "test:c"];
     let missing = "commands.attribute.failed.no_modifier";
     check(
         &mut game,
@@ -154,6 +154,15 @@ fn what_has_no_attributes_or_not_that_one_is_refused() {
         let line = format!("{cow} attack_damage {line}");
         check(&mut game, &line, no, &["Cow", "Attack Damage"]);
     }
+    for line in ["luck get", "waypoint_receive_range get"] {
+        let told = run(&mut game, &format!("attribute {cow} {line}"));
+        assert!(told[0].contains("has no attribute"), "{told:?}");
+    }
+    // No maximum health goes under 1.
+    run(&mut game, &format!("attribute {cow} max_health base set 0"));
+    let health = "commands.attribute.value.get.success";
+    let line = format!("{cow} max_health get");
+    check(&mut game, &line, health, &[HEALTH, "Cow", "1.0"]);
     run(&mut game, "summon item 1 -60 1 {Item:{id:'stone',count:1}}");
     let item = "@e[type=item,limit=1] max_health get";
     let not = "commands.attribute.failed.entity";
@@ -224,4 +233,33 @@ fn level_2_is_needed_and_the_other_operators_are_not_told() {
         _ => false,
     });
     assert_eq!(chats.count(), 0);
+}
+
+#[test]
+fn a_modifier_which_equipment_gives_is_removed_too() {
+    let (mut game, id, _) = with_cow();
+    let item = blazerod_data::Item::from_name("minecraft:diamond_sword").unwrap();
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    let slot = usize::from(player.selected_slot);
+    let stack = crate::crafting::stack(item, 1, None);
+    player.inventory_mut().slots[slot] = crate::inventory::Slot::Stack(stack);
+    game.players.get_mut(&id).unwrap().refresh_equipment();
+    let armed = run(&mut game, "attribute p1 attack_damage get");
+    let removed = "commands.attribute.modifier.remove.success";
+    let sword = "minecraft:base_attack_damage";
+    check(
+        &mut game,
+        &format!("p1 attack_damage modifier remove {sword}"),
+        removed,
+        &[sword, "Attack Damage", "p1"],
+    );
+    game.tick();
+    let bare = run(&mut game, "attribute p1 attack_damage get");
+    assert_ne!(armed, bare);
+    check(
+        &mut game,
+        &format!("p1 attack_damage modifier value get {sword}"),
+        "commands.attribute.failed.no_modifier",
+        &["Attack Damage", "p1", sword],
+    );
 }
