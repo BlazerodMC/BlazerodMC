@@ -28,7 +28,7 @@ use blazerod_world::save::GameType;
 
 use super::damage::Landing;
 use super::effects::jump_boost;
-use super::posture::{Touched, size};
+use super::posture::{Size, Touched, size};
 use super::{Game, Input, InvalidMovement, Playing, wrap_degrees};
 use crate::block::Direction;
 use crate::collision::Parts;
@@ -285,6 +285,7 @@ struct Rest {
     pending: Touched,
     carried: Option<[i32; 3]>,
     pose: Pose,
+    scale: u32,
     /// Those of the chunks within one block of the box.
     chunks: [u64; 4],
 }
@@ -563,8 +564,13 @@ impl Playing {
         [self.player.yaw, self.player.pitch] = [yaw, pitch.clamp(-90.0, 90.0)];
     }
 
+    /// The box and the eyes, in their pose and at their scale.
+    pub(super) fn size(&self) -> Size {
+        size(self.body.pose, self.player.scale)
+    }
+
     pub(super) fn bounds(&self) -> Bounds {
-        Bounds::player(self.player.position, size(self.body.pose).0)
+        self.size().bounds(self.player.position)
     }
 
     pub(super) fn mover(&self) -> Mover {
@@ -1102,6 +1108,7 @@ impl Playing {
             carried: travel.carried,
             pending: body.wet.pending,
             pose: body.pose,
+            scale: player.scale.to_bits(),
             chunks: [
                 stamp(low[0], low[2]),
                 stamp(low[0], high[2]),

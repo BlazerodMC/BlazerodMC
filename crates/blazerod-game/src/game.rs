@@ -75,6 +75,7 @@ mod equipment;
 mod equipping;
 mod expel;
 mod experience;
+mod falling;
 mod fire;
 mod fluids;
 mod freezing;
@@ -1472,6 +1473,7 @@ impl Game {
         self.tick_weather();
         self.tick_night();
         self.time += 1;
+        self.post_process_chunks();
         self.chunks.time = self.time;
         self.chunks.border = Some(self.border.edges());
         self.chunks.handling_tick = true;

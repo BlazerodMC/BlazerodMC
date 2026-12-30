@@ -13,10 +13,10 @@ use blazerod_protocol::play::entity::EntityValue;
 use blazerod_text::Text;
 use blazerod_worldgen::random::RandomSource;
 
+use super::Game;
 use super::damage::Through;
 use super::eating::PLAYERS_SOURCE;
 use super::equipment::for_others;
-use super::{Game, posture};
 use crate::arrow::{along_look, spread};
 use crate::block::redstone::OTHER_ON_TARGET;
 use crate::entities::{Entity, Of};
@@ -94,7 +94,7 @@ impl Game {
         playing.start_cooldown(&stack);
         let player = &playing.player;
         let at @ [x, y, z] = player.position;
-        let eyes = y + f64::from(posture::size(playing.body.pose).1);
+        let eyes = y + f64::from(playing.size().eye);
         let mut aim = along_look([player.yaw, player.pitch]);
         let (power, rise) = match kind {
             EntityType::EXPERIENCE_BOTTLE => (BOTTLE_POWER, POTION_RISE),
