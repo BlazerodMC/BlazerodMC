@@ -523,6 +523,8 @@ fn what_maps_cost_a_tick() {
                 let [x, z] = place(n as i32);
                 let position = &mut game.players.get_mut(&id).unwrap().player.position;
                 (position[0], position[2]) = (x, z);
+                // As the server does after a movement.
+                game.update_view(ids[n]);
             }
             // The same sea as `flood` pours, as layers.
             let layer = |height, block| Layer { height, block };
@@ -536,7 +538,7 @@ fn what_maps_cost_a_tick() {
             }
             for n in 0..players {
                 let [x, z] = place(n).map(|at| (at as i32) >> 4);
-                for [dx, dz] in [[-8, -8], [8, 8], [0, 0]] {
+                for [dx, dz] in [[-8, 0], [6, 6], [0, 8]] {
                     let pos = ChunkPos {
                         x: x + dx,
                         z: z + dz,
