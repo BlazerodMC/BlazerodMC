@@ -577,3 +577,12 @@ fn block_ticks_are_read_as_vanilla_and_written() {
     };
     assert_eq!(first.get("i"), Some(&string("minecraft:cactus")));
 }
+
+#[test]
+fn replaced_blocks_take_their_block_entities_with_them() {
+    let mut saved = load(&vector("chunk_full"));
+    assert!(saved.block_entities().count() > 0);
+    let (chunk, light) = (saved.chunk().clone(), saved.light.clone());
+    saved.finish(chunk, light, None);
+    assert_eq!(saved.block_entities().count(), 0);
+}
