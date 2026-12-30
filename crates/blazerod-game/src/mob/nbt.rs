@@ -88,6 +88,9 @@ impl Mob {
         put("OnGround", Tag::Byte(self.on_ground.into()));
         put("UUID", words(self.uuid));
         put("Health", Tag::Float(self.health));
+        let short = |ticks: u32| Tag::Short(i16::try_from(ticks).unwrap_or(i16::MAX));
+        put("HurtTime", short(self.hurt_time));
+        put("DeathTime", short(self.death_time));
         put("Age", Tag::Int(self.age));
         put("AgeLocked", Tag::Byte(self.age_locked.into()));
         put("LeftHanded", Tag::Byte(self.left_handed.into()));
@@ -135,13 +138,18 @@ impl Mob {
         }
         let number = |key| data.get(key).and_then(Tag::as_double);
         let flag = |key| data.get(key).and_then(Tag::as_int).unwrap_or(0) != 0;
+        // `setHealth`: within the maximum which the entry's own attributes make, which is also
+        // the health of an entry without one.
+        let (name, default) = ("minecraft:max_health", species.max_health);
+        let most = value_of(mob.data.get("attributes"), name, (default, 1.0, 1024.0)) as f32;
         let health = number("Health").map(|health| health as f32);
-        if let Some(health) = health.filter(|health| health.is_finite()) {
-            // `setHealth`: within the maximum which the entry's own attributes make.
-            let (name, default) = ("minecraft:max_health", species.max_health);
-            let most = value_of(mob.data.get("attributes"), name, (default, 1.0, 1024.0));
-            mob.health = health.clamp(0.0, most as f32);
-        }
+        let health = health.filter(|health| health.is_finite());
+        mob.health = health.unwrap_or(most).clamp(0.0, most);
+        let ticks = |key| {
+            let ticks = data.get(key).and_then(Tag::as_int).unwrap_or(0);
+            u32::try_from(ticks).unwrap_or(0)
+        };
+        (mob.hurt_time, mob.death_time) = (ticks("HurtTime"), ticks("DeathTime"));
         mob.fall_distance = number("fall_distance")
             .filter(|n| n.is_finite())
             .unwrap_or(0.0);

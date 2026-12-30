@@ -209,20 +209,19 @@ fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
             "unsupported `enchant_randomly` of what may not be a book",
             5,
         ),
-        ("unsupported condition `minecraft:killed_by_player`", 7),
+        (
+            "unsupported condition `minecraft:damage_source_properties`",
+            3,
+        ),
+        ("unsupported condition `minecraft:killed_by_player`", 19),
         (
             "unsupported condition `minecraft:random_chance_with_enchanted_bonus`",
             1,
         ),
-        ("unsupported entity predicate", 3),
-        ("unsupported entry `minecraft:loot_table`", 9),
+        ("unsupported entity predicate", 6),
+        ("unsupported entry `minecraft:loot_table`", 10),
         ("unsupported function `minecraft:enchant_with_levels`", 6),
-        (
-            "unsupported function `minecraft:enchanted_count_increase`",
-            40,
-        ),
         ("unsupported function `minecraft:exploration_map`", 2),
-        ("unsupported function `minecraft:furnace_smelt`", 6),
         ("unsupported function `minecraft:set_damage`", 11),
         ("unsupported function `minecraft:set_instrument`", 1),
         ("unsupported function `minecraft:set_name`", 1),
@@ -379,4 +378,31 @@ fn cost_of_one_roll() {
         "block_drops of stone: {} ns ({drops} stacks)",
         start.elapsed().as_nanos() / 1_000_000
     );
+}
+
+/// `entities/cow`: the beef is cooked from a cow on fire, and looting adds to both stacks.
+#[test]
+fn the_table_of_cows_cooks_what_burns_and_gives_more_to_looting() {
+    let tables = LootTables::vanilla();
+    let table = tables.get("minecraft:entities/cow").unwrap();
+    let rolled = |on_fire, looting: i32, seed| {
+        let enchantments = [("minecraft:looting", looting)];
+        let context = Context {
+            tool: Some(Tool {
+                item: Item::STONE,
+                enchantments: &enchantments,
+            }),
+            on_fire,
+            ..Context::default()
+        };
+        table.roll(&context, &mut LegacyRandom::new(seed))
+    };
+    let count = |looting| -> i32 {
+        let all = (0..200).flat_map(|seed| rolled(false, looting, seed));
+        all.map(|drop| drop.count).sum()
+    };
+    assert!(count(3) > count(0) + 200, "{} {}", count(3), count(0));
+    let beef = |on_fire| rolled(on_fire, 0, 7).last().unwrap().item;
+    assert_eq!(beef(false), Item::BEEF);
+    assert_eq!(beef(true), Item::COOKED_BEEF);
 }
