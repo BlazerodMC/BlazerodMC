@@ -147,7 +147,7 @@ fn placements_match_vanilla() {
     let expected = if other.is_some() {
         unsupported * 50 < cases
     } else {
-        unsupported == 29
+        unsupported == 11
     };
     assert!(cases > 1000 && expected, "{unsupported}/{cases}");
 }
@@ -212,12 +212,14 @@ fn a_piston_or_a_hopper_next_to_a_signal_source_is_refused() {
         .insert([1, 64, 0], block("minecraft:redstone_block"));
     assert_eq!(put(&world, "minecraft:piston"), Err(Refusal::Unsupported));
     assert_eq!(put(&world, "minecraft:hopper"), Err(Refusal::Unsupported));
-    // Through a conducting block.
+    // A block of redstone gives nothing through a conducting block; a source whose signal is
+    // not known here may.
     let mut world = floor();
     world.0.insert([1, 64, 0], block("minecraft:stone"));
-    world
-        .0
-        .insert([2, 64, 0], block("minecraft:redstone_block"));
+    let beyond = [2, 64, 0];
+    world.0.insert(beyond, block("minecraft:redstone_block"));
+    assert!(put(&world, "minecraft:piston").is_ok());
+    world.0.insert(beyond, block("minecraft:trapped_chest"));
     assert_eq!(put(&world, "minecraft:piston"), Err(Refusal::Unsupported));
 }
 

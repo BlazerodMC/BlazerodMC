@@ -4,7 +4,7 @@ use std::ops::{Deref, RangeInclusive};
 
 use blazerod_data::{Aabb, Block, BlockState, Fluid, properties, synced};
 
-use super::{Direction, Refusal, Use};
+use super::{Direction, Refusal, Use, redstone};
 use crate::collision::{BlockView, EPSILON, offset};
 use blazerod_worldgen::mth::{cos, sin};
 
@@ -177,23 +177,16 @@ impl<V: BlockView> World<'_, V> {
         state.sturdy_faces() & (1 << (face as u32 * 3 + support)) != 0
     }
 
-    /// `hasNeighborSignal`. Redstone is not implemented: false while no source can reach
-    /// `pos`, otherwise the placement is refused.
+    /// `hasNeighborSignal`. A source whose signal is not known here refuses the placement.
     pub(super) fn powered(&self, pos: [i32; 3]) -> Result<bool, Refusal> {
         for towards in Direction::ALL {
-            let next = towards.from(pos);
-            let state = self.state(next)?;
-            let mut source = state.signal_source();
-            if state.redstone_conductor() {
-                for beyond in Direction::ALL {
-                    source |= self.state(beyond.from(next))?.signal_source();
-                }
-            }
-            if source {
-                return Err(Refusal::Unsupported);
-            }
+            // A neighbour in a chunk which is not loaded refuses too.
+            self.state(towards.from(pos))?;
         }
-        Ok(false)
+        if redstone::unknown_reaches(self.view, pos) {
+            return Err(Refusal::Unsupported);
+        }
+        Ok(redstone::has_neighbor_signal(self.view, pos))
     }
 }
 

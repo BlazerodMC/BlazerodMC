@@ -1,9 +1,8 @@
-//! `LocateCommand`, of biomes. The search, which vanilla makes on its tick thread, is the
+//! `LocateCommand`, of biomes and structures. The search, which vanilla makes on its tick thread, is the
 //! server's to make elsewhere: the command leaves a [`LocateJob`] and answers once it is done.
 
 use std::collections::BTreeMap;
 
-use blazerod_data::synced::WORLDGEN_BIOME;
 use blazerod_text::{ClickEvent, Color, HoverEvent, Text};
 
 use super::{Action, ConsoleOutput, Source};
@@ -13,14 +12,22 @@ use crate::game::Game;
 /// How many searches may wait: a command costs seconds of a core.
 const WAITING: usize = 8;
 
-/// A search for the biome closest to a block.
+/// A search for what is closest to a block.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocateJob {
     /// To give back to [`Game::located`].
     pub request: u64,
     pub origin: [i32; 3],
+    pub wanted: Wanted,
+}
+
+/// What a [`LocateJob`] looks for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Wanted {
     /// Indices in the biome registry.
-    pub biomes: Vec<u16>,
+    Biomes(Vec<u16>),
+    /// Names in the structure registry.
+    Structures(Vec<&'static str>),
 }
 
 #[derive(Debug)]
@@ -28,6 +35,7 @@ struct Waiting {
     source: Source,
     origin: [i32; 3],
     asked: String,
+    structure: bool,
     rcon: bool,
 }
 
@@ -41,15 +49,22 @@ pub(crate) struct Locating {
 pub(super) fn register(tree: &mut Tree<Action>, root: usize) {
     let locate = tree.literal(root, "locate");
     tree.require(locate, 2);
+    let structure = tree.literal(locate, "structure");
+    let structure = tree.argument(structure, "structure", ArgumentType::Structure);
+    tree.executes(structure, Action::Locate);
     let biome = tree.literal(locate, "biome");
     let biome = tree.argument(biome, "biome", ArgumentType::Biome);
     tree.executes(biome, Action::Locate);
 }
 
 /// `ComponentUtils.wrapInSquareBrackets` of the coordinates, which a click writes as a
-/// `tp` command.
-fn coordinates([x, y, z]: [i32; 3]) -> Text {
-    let inside = Text::translatable("chat.coordinates").arg(x).arg(y).arg(z);
+/// `tp` command. Without `y`, a `~`.
+fn coordinates(x: i32, y: Option<i32>, z: i32) -> Text {
+    let y = y.map_or_else(|| "~".to_owned(), |y| y.to_string());
+    let inside = Text::translatable("chat.coordinates")
+        .arg(x)
+        .arg(y.clone())
+        .arg(z);
     let mut shown = Text::translatable("chat.square_brackets")
         .arg(inside)
         .color(Color::GREEN);
@@ -67,8 +82,12 @@ impl Game {
         arguments: &[(&str, Value)],
         output: &mut ConsoleOutput,
     ) {
-        let Some((_, Value::Biomes { asked, ids })) = arguments.last() else {
-            return;
+        let (asked, wanted) = match arguments.last() {
+            Some((_, Value::Biomes { asked, ids })) => (asked, Wanted::Biomes(ids.clone())),
+            Some((_, Value::Structures { asked, names })) => {
+                (asked, Wanted::Structures(names.clone()))
+            }
+            _ => return,
         };
         if self.locating.waiting.len() >= WAITING {
             let message = Text::translatable("command.failed");
@@ -84,13 +103,14 @@ impl Game {
             source: source.clone(),
             origin,
             asked: asked.clone(),
+            structure: matches!(wanted, Wanted::Structures(_)),
             rcon: output.reply.is_some(),
         };
         self.locating.waiting.insert(request, waiting);
         self.locating.jobs.push(LocateJob {
             request,
             origin,
-            biomes: ids.clone(),
+            wanted,
         });
         if source.player.is_none() {
             output.later = Some(request);
@@ -124,9 +144,9 @@ impl Game {
         Some((waiting, output))
     }
 
-    /// `showLocateResult`: what the search `request` found, a block and its biome. For the
+    /// `showLocateResult`: what the search `request` found, a block and what is there. For the
     /// console and RCON, what the answer leaves to the server.
-    pub fn located(&mut self, request: u64, found: Option<([i32; 3], u16)>) -> ConsoleOutput {
+    pub fn located(&mut self, request: u64, found: Option<([i32; 3], &str)>) -> ConsoleOutput {
         let Some((waiting, mut output)) = self.end_search(request) else {
             return ConsoleOutput::default();
         };
@@ -134,29 +154,34 @@ impl Game {
             source,
             origin,
             asked,
+            structure,
             ..
         } = waiting;
-        let Some((position, biome)) = found else {
-            let message = Text::translatable("commands.locate.biome.not_found").arg(asked);
+        let kind = if structure { "structure" } else { "biome" };
+        let Some((position, what)) = found else {
+            let key = format!("commands.locate.{kind}.not_found");
+            let message = Text::translatable(key).arg(asked);
             self.fail(&source, message, &mut output);
             return output;
         };
         let name = if asked.starts_with('#') {
-            let biome = WORLDGEN_BIOME.registry.entries.get(usize::from(biome));
-            format!("{asked} ({})", biome.copied().unwrap_or_default())
+            format!("{asked} ({what})")
         } else {
             asked
         };
+        // A biome is at a height; a structure is told by its column.
         let squared: f64 = (0..3)
+            .filter(|&axis| !structure || axis != 1)
             .map(|axis| f64::from(position[axis]) - f64::from(origin[axis]))
             .map(|d| d * d)
             .sum();
         // `Mth.floor(Mth.sqrt((float) distSqr))`.
         #[allow(clippy::cast_possible_truncation)]
         let distance = (squared as f32).sqrt().floor() as i32;
-        let message = Text::translatable("commands.locate.biome.success")
+        let [x, y, z] = position;
+        let message = Text::translatable(format!("commands.locate.{kind}.success"))
             .arg(name)
-            .arg(coordinates(position))
+            .arg(coordinates(x, (!structure).then_some(y), z))
             .arg(distance);
         self.succeed(&source, message, false, &mut output);
         output
