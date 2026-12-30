@@ -716,3 +716,149 @@ fn a_treasure_asks_the_biome_at_the_floor_of_the_sea() {
     }
     assert_eq!(found, 5);
 }
+
+/// `seed x z none`, or `seed x z structure pieces box`: what vanilla 26.4.1 starts in
+/// chunks of the overworld which the set of the mineshafts chooses.
+const MINESHAFTS: &str = include_str!("data/mineshaft_starts.txt");
+
+#[test]
+fn mineshafts_start_where_vanilla_starts_them() {
+    let registries = Registries::from_entries(&read("datapack_entries.json")).unwrap();
+    let biomes = biomes();
+    let source = overworld(&registries, &biomes);
+    let threads = NonZeroUsize::new(4).unwrap();
+    let mut worlds = BTreeMap::new();
+    for line in MINESHAFTS.lines() {
+        let words: Vec<&str> = line.split(' ').collect();
+        let seed: i64 = words[0].parse().unwrap();
+        let chunk = [words[1], words[2]].map(|word| word.parse::<i32>().unwrap());
+        let (terrain, state) = worlds.entry(seed).or_insert_with(|| {
+            let terrain = Terrain::new(&registries, "overworld", seed, -64, 384).unwrap();
+            let structures = Structures::load(&registries, &biomes).unwrap();
+            let state = terrain.structures(structures, &source, [0, 0], threads);
+            (terrain, state)
+        });
+        let starts = terrain.structure_starts(state, &source, chunk);
+        let name = |start: &Start| &state.structures().structures[start.structure].name;
+        let found = starts
+            .iter()
+            .find(|start| name(start).contains("mineshaft"));
+        let Some(start) = found else {
+            assert_eq!(words[3], "none", "{line}");
+            continue;
+        };
+        let mut found = format!(
+            "{} {}",
+            &name(start)["minecraft:".len()..],
+            start.pieces.len()
+        );
+        let held = start.pieces.iter().map(|piece| piece.bounds);
+        let held = held.reduce(|a, b| BoundingBox {
+            min: std::array::from_fn(|i| a.min[i].min(b.min[i])),
+            max: std::array::from_fn(|i| a.max[i].max(b.max[i])),
+        });
+        let held = held.unwrap();
+        for value in held.min.into_iter().chain(held.max) {
+            found += &format!(" {value}");
+        }
+        assert_eq!(found, words[3..].join(" "), "{line}");
+
+        // And back from the file of their chunk, as they were.
+        let mut tag = Compound::new();
+        write_start(&mut tag, name(start), start);
+        let kind = StructureType::Mineshaft;
+        let read = read_start(&tag, name(start), start.structure, kind, chunk).unwrap();
+        assert_eq!(read.pieces, start.pieces, "{line}");
+    }
+}
+
+/// What a file may claim of a mineshaft: nothing which vanilla cannot have made is read.
+#[test]
+fn a_hostile_mineshaft_gives_no_start() {
+    let registries = Registries::from_entries(&read("datapack_entries.json")).unwrap();
+    let structures = Structures::load(&registries, &biomes()).unwrap();
+    let index = |structure: &blazerod_worldgen::structure::Structure| {
+        structure.name == "minecraft:mineshaft"
+    };
+    let index = structures.structures.iter().position(index).unwrap();
+    let ints = |values: &[i32]| Tag::IntArray(values.to_vec());
+    let piece = |id: &str, bounds: &[i32], more: &[(&str, Tag)]| {
+        let mut tag = Compound::new();
+        tag.insert("id", Tag::String(id.into()));
+        tag.insert("BB", ints(bounds));
+        tag.insert("O", Tag::Int(-1));
+        for (key, value) in more {
+            tag.insert(*key, value.clone());
+        }
+        Tag::Compound(tag)
+    };
+    let room = piece("minecraft:msroom", &[2, 50, 2, 12, 56, 12], &[]);
+    let read = |children: Vec<Tag>| {
+        let mut start = Compound::new();
+        start.insert("id", Tag::String("minecraft:mineshaft".into()));
+        start.insert("ChunkX", Tag::Int(0));
+        start.insert("ChunkZ", Tag::Int(0));
+        start.insert("Children", Tag::List(children));
+        let mut starts = Compound::new();
+        starts.insert("minecraft:mineshaft", Tag::Compound(start));
+        let mut tag = Compound::new();
+        tag.insert("starts", Tag::Compound(starts));
+        let kind = StructureType::Mineshaft;
+        read_start(&tag, "minecraft:mineshaft", index, kind, [0, 0])
+    };
+    let corridor = |bounds: &[i32], sections: i32| {
+        let more = [("O", Tag::Int(0)), ("Num", Tag::Int(sections))];
+        piece("minecraft:mscorridor", bounds, &more)
+    };
+    let fine = corridor(&[2, 50, 13, 4, 52, 22], 2);
+    let start = read(vec![room.clone(), fine]).unwrap();
+    assert_eq!(start.pieces.len(), 2);
+
+    let hostile = [
+        corridor(&[2, 50, 13, 4, 52, 22], 3),
+        corridor(&[2, 50, 13, 4, 52, 17], i32::MAX),
+        corridor(&[200, 50, 13, 202, 52, 22], 2),
+        corridor(&[2, 5000, 13, 4, 5002, 22], 2),
+        piece("minecraft:msstairs", &[2, 50, 13, 4, 57, 21], &[]),
+        piece("minecraft:mscrossing", &[2, 50, 13, 90, 52, 90], &[]),
+        piece("minecraft:shwp", &[2, 50, 13, 4, 52, 22], &[]),
+        room_of(&piece, &[2, 50, 2, 3000, 56, 3000], Vec::new()),
+        room_of(
+            &piece,
+            &[2, 50, 2, 12, 56, 12],
+            vec![ints(&[2, 50, 2, 3, 51, 3]); 17],
+        ),
+        room_of(
+            &piece,
+            &[2, 50, 2, 12, 56, 12],
+            vec![ints(&[-900, 50, 2, 900, 51, 3])],
+        ),
+        // Each of its own size, and near: too large for what vanilla makes.
+        corridor(&[2, 50, 13, 4, 52, 37], 5),
+        room_of(&piece, &[2, 50, 2, 21, 56, 12], Vec::new()),
+        Tag::Int(1),
+    ];
+    for child in hostile {
+        assert!(
+            read(vec![room.clone(), child.clone()]).is_none(),
+            "{child:?}"
+        );
+    }
+    assert!(read(vec![room.clone(); 3000]).is_none());
+    assert!(read(Vec::new()).is_none());
+    // The room is where the chunk of the start puts it.
+    let moved = piece("minecraft:msroom", &[3, 50, 2, 13, 56, 12], &[]);
+    assert!(read(vec![moved]).is_none());
+}
+
+fn room_of(
+    piece: &impl Fn(&str, &[i32], &[(&str, Tag)]) -> Tag,
+    bounds: &[i32],
+    entrances: Vec<Tag>,
+) -> Tag {
+    piece(
+        "minecraft:msroom",
+        bounds,
+        &[("Entrances", Tag::List(entrances))],
+    )
+}

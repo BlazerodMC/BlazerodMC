@@ -176,7 +176,7 @@
 | PLR-0172 | Adding XP with positive and negative level crossing, score | world/entity/player/Player.java giveExperiencePoints | #110 | todo | | |
 | PLR-0173 | Level up sound every 5 levels | world/entity/player/Player.java giveExperienceLevels | #110 | todo | | |
 | PLR-0174 | Enchantment cost deducted and new seed | world/entity/player/Player.java onEnchantmentPerformed | #110 | todo | | |
-| PLR-0175 | Projectile chosen: hands then inventory, fake arrow in creative | world/entity/player/Player.java getProjectile | #110 | todo | | |
+| PLR-0175 | Projectile chosen: hands then inventory, fake arrow in creative | world/entity/player/Player.java getProjectile | #110 | done | | `game::arrows::tests::without_arrows_only_creative_draws_and_nothing_is_to_be_had_back` |
 | PLR-0176 | Slot access by command: cursor, crafting grid, inventory, ender chest | world/entity/player/Player.java getSlot | #110 | todo | | |
 | PLR-0177 | Block 4.5 and entity 3 interaction ranges checked with margin | world/entity/player/Player.java isWithinBlockInteractionRange | #110 | todo | | |
 | PLR-0178 | Fire extinguished almost immediately for invulnerable players | world/entity/player/Player.java setRemainingFireTicks | #110 | todo | | |
@@ -201,7 +201,7 @@
 | PLR-0197 | Suffocation and out-of-world-border damage | world/entity/LivingEntity.java baseTick | #108 | todo | | |
 | PLR-0198 | Drowning: air supply, respiration, 2 damage below -20, recovery +4 | world/entity/LivingEntity.java baseTick | #108 | todo | | |
 | PLR-0199 | Fall: safe distance and multiplier by attributes, sounds | world/entity/LivingEntity.java calculateFallDamage | #108 | todo | | |
-| PLR-0200 | No fall damage under the impulse of a wind charge or mace (40-tick grace) | world/entity/LivingEntity.java causeFallDamage | #108 | todo | | |
+| PLR-0200 | No fall damage under the impulse of a wind charge or mace (40-tick grace) | world/entity/LivingEntity.java causeFallDamage | #108 | wip | | `game::combat::tests::mace::a_fall_after_a_smash_counts_from_where_it_started` |
 | PLR-0201 | Freezing in powder snow: slowdown and damage every 40 ticks | world/entity/LivingEntity.java aiStep | #108 | todo | | |
 | PLR-0202 | Crowding: damage beyond maxEntityCramming | world/entity/LivingEntity.java pushEntities | #108 | todo | | |
 | PLR-0203 | Elytra: flight conditions, wear every 20 ticks | world/entity/LivingEntity.java updateFallFlying | #108 | todo | | |
@@ -212,7 +212,7 @@
 | PLR-0208 | Effect particles, synced invisibility and glowing | world/entity/LivingEntity.java updateDirtyEffects | #108 | todo | | |
 | PLR-0209 | Player passengers receive the mount's effects | world/entity/LivingEntity.java sendEffectToPassengers | #108 | todo | | |
 | PLR-0210 | Health and absorption clamped when attributes change | world/entity/LivingEntity.java onAttributeUpdated | #108 | wip | | `game::damage::tests::the_health_follows_the_maximum_which_the_equipment_gives` |
-| PLR-0211 | Stuck arrows and stingers progressively removed | world/entity/LivingEntity.java tick | #108 | todo | | |
+| PLR-0211 | Stuck arrows and stingers progressively removed | world/entity/LivingEntity.java tick | #108 | wip | | `game::arrows::tests::an_arrow_hurts_the_player_it_meets_and_stays_in_them_a_while` |
 | PLR-0212 | Bed: occupancy, lying position, getting-up position | world/entity/LivingEntity.java startSleeping | #108 | done | #605 | `game::sleeping::tests::a_player_lies_down_at_night_and_the_others_see_it`, `game::sleeping::tests::a_sleeper_who_leaves_is_saved_up_and_one_saved_asleep_comes_back_up` |
 | PLR-0213 | Movement: ladders (clamped speed, sneak still), levitation, slow falling | world/entity/LivingEntity.java handleOnClimbable | #109 | wip | #624 | `game::effects::tests::slow_falling_and_levitation_take_the_fall_away` |
 | PLR-0214 | Weaker but longer effect remembered and restored (hidden_effect) | world/effect/MobEffectInstance.java update | #119 | todo | | |

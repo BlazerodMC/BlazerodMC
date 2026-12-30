@@ -10,6 +10,104 @@ use crate::player::JoinRules;
 /// attribute of the effect, its base, its value and its modifiers.
 const VANILLA: &str = include_str!("../attribute_vectors.txt");
 
+thread_local! {
+    /// The entries of attribute lists which were walked.
+    pub(super) static WALKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// An entry of the attribute `name`, with its modifiers: identifier and amount.
+fn told(name: &str, base: f64, modifiers: &[(&str, f64)]) -> Tag {
+    let modifiers = modifiers.iter().map(|&(id, amount)| {
+        let mut tag = Compound::new();
+        tag.insert("id", Tag::String(id.into()));
+        tag.insert("amount", Tag::Double(amount));
+        tag.insert("operation", Tag::String("add_value".into()));
+        Tag::Compound(tag)
+    });
+    let mut entry = Compound::new();
+    entry.insert("id", Tag::String(name.into()));
+    entry.insert("base", Tag::Double(base));
+    entry.insert("modifiers", Tag::List(modifiers.collect()));
+    Tag::Compound(entry)
+}
+
+/// `AttributeMap.apply`: of the entries of an attribute the last gives the base, the modifiers of
+/// all add up, and the last of an identifier replaces those before.
+#[test]
+fn repeated_entries_and_identifiers_are_read_as_in_vanilla() {
+    let list = Tag::List(vec![
+        told("max_health", 30.0, &[("a", 1.0), ("b", 2.0), ("a", 3.0)]),
+        told("minecraft:armor", 1.0, &[]),
+        told("minecraft:max_health", 40.0, &[("c", 4.0), ("b", 5.0)]),
+    ]);
+    let kept = |synced: &Synced| {
+        let modifiers = synced.1.iter();
+        let modifiers = modifiers.map(|m| (m.0.as_str().to_owned(), m.2));
+        (synced.0, modifiers.collect::<Vec<_>>())
+    };
+    let of = |id: &str, amount| (format!("minecraft:{id}"), amount);
+    let health = (40.0, vec![of("a", 3.0), of("c", 4.0), of("b", 5.0)]);
+    let max_health = index_of("minecraft:max_health");
+    let all = every_entry(Some(&list));
+    let places: Vec<_> = all.iter().map(|(which, _)| *which).collect();
+    assert_eq!(places, [max_health, index_of("minecraft:armor")]);
+    assert_eq!(kept(&all[0].1), health);
+    let one = entry(Some(&list), "minecraft:max_health", 20.0);
+    assert_eq!(kept(&one), health);
+}
+
+/// A long list is walked once, whatever it repeats: for one attribute as for all of them.
+#[test]
+fn a_long_list_is_walked_once() {
+    let entry_of = told("max_health", 30.0, &[("a", 1.0)]);
+    let list = Tag::List(vec![entry_of; 3000]);
+    let walked = |read: &dyn Fn()| {
+        WALKED.with(|walked| walked.set(0));
+        read();
+        WALKED.with(std::cell::Cell::get)
+    };
+    let all = || assert_eq!(every_entry(Some(&list))[0].1.1.len(), 1);
+    assert_eq!(walked(&all), 3000);
+    let mut player = player();
+    let mut file = Compound::new();
+    file.insert("attributes", list.clone());
+    player.file = Arc::new(file);
+    let synced = || assert!(player.synced_attributes().count() > 20);
+    assert_eq!(walked(&synced), 3000);
+}
+
+thread_local! {
+    static COMPARED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// A modifier identifier which counts how often it is compared.
+struct Counted(u32);
+
+impl Hash for Counted {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.0.hash(state);
+    }
+}
+
+impl PartialEq for Counted {
+    fn eq(&self, other: &Self) -> bool {
+        COMPARED.with(|compared| compared.set(compared.get() + 1));
+        self.0 == other.0
+    }
+}
+
+impl Eq for Counted {}
+
+/// Finding the repeated identifiers does not compare each modifier with all the others.
+#[test]
+fn repeated_identifiers_are_found_without_comparing_all_pairs() {
+    let mut modifiers: Vec<_> = (0..4000).map(|i| (Counted(i % 2000), 0, i)).collect();
+    keep_last(&mut modifiers);
+    assert!(modifiers.iter().map(|m| m.2).eq(2000..4000));
+    let compared = COMPARED.with(std::cell::Cell::get);
+    assert!((2000..=4000).contains(&compared), "{compared}");
+}
+
 fn player() -> Player {
     let spawn = Spawn::default();
     let rules = JoinRules {
@@ -162,4 +260,25 @@ fn drawn(count: usize) -> Vec<(Synced, Range)> {
             ((base, modifiers), (0.0, min, max))
         })
         .collect()
+}
+
+/// Of more modifiers than `MOST_SENT`, a client is told the last ones, and all are applied.
+#[test]
+fn a_client_is_told_a_bounded_number_of_modifiers() {
+    let ids: Vec<String> = (0..MOST_SENT + 10).map(|i| format!("m{i}")).collect();
+    let modifiers: Vec<_> = ids.iter().map(|id| (id.as_str(), 0.5)).collect();
+    let mut file = Compound::new();
+    let list = Tag::List(vec![told("max_health", 1.0, &modifiers)]);
+    file.insert("attributes", list);
+    let mut player = player();
+    player.file = Arc::new(file);
+    let which = index_of("minecraft:max_health");
+    assert_eq!(player.value(which), 518.0);
+    let mut synced = crate::entity_data::Attributes::new(0.1, true);
+    synced.refresh(&player);
+    let all = synced.all();
+    let mut health = all.iter().filter(|a| !a.modifiers.0.is_empty());
+    let told = &health.next().unwrap().modifiers.0;
+    assert_eq!(told.len(), MOST_SENT);
+    assert_eq!(told[0].id.as_str(), "minecraft:m10");
 }
