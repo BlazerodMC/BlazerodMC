@@ -12,6 +12,7 @@ use blazerod_data::EntityType;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{BundleDelimiter, EntityValue, SetEntityData};
 use blazerod_world::ChunkPos;
+use blazerod_world::save::Difficulty;
 use blazerod_worldgen::random::LegacyRandom;
 
 use super::movement::View;
@@ -451,6 +452,7 @@ impl Game {
             game_time: self.time,
             targets: &targets,
             darken: self.sky_darken(),
+            peaceful: self.rules.difficulty == Difficulty::Peaceful,
         };
         let edges = self.border.edges();
         let (chunks, tickets) = (&self.chunks, &self.tickets);

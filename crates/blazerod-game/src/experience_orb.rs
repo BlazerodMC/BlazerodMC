@@ -49,6 +49,7 @@ impl Surroundings<'_> {
             min_y,
             game_time: 0,
             darken: 0,
+            peaceful: false,
             targets: {
                 static NOBODY: crate::arrow::Targets = crate::arrow::Targets {
                     players: Vec::new(),
@@ -70,6 +71,8 @@ pub struct Surroundings<'a> {
     pub targets: &'a crate::arrow::Targets,
     /// `getSkyDarken`, which creatures weigh the light with.
     pub darken: u8,
+    /// Whether the difficulty is peaceful.
+    pub peaceful: bool,
 }
 
 #[derive(Debug, Clone)]

@@ -1,0 +1,82 @@
+use blazerod_nbt::Tag;
+
+use super::*;
+use crate::mob::{COW, Category, Species};
+
+/// A cow which goes as a monster does.
+static WILD: Species = Species {
+    category: Category::Monster,
+    despawns_far: true,
+    peaceful: false,
+    ..COW
+};
+
+fn at(species: &'static Species) -> Mob {
+    Mob::new(species, 1, 2, [0.0, 64.0, 0.0])
+}
+
+/// A player this far to the east.
+fn player(distance: f64) -> Follower {
+    Follower {
+        id: 7,
+        position: [distance, 64.0, 0.0],
+        eye_height: 1.62,
+        alive: true,
+    }
+}
+
+fn gone(species: &'static Species, distance: f64) -> bool {
+    at(species).check_despawn(&[player(distance)])
+}
+
+#[test]
+fn beyond_the_distance_of_its_kind_a_creature_is_gone_at_once() {
+    assert!(!gone(&WILD, 128.0));
+    assert!(gone(&WILD, 128.1));
+    // The nearest player counts, and none at all keeps it.
+    assert!(!at(&WILD).check_despawn(&[player(500.0), player(100.0)]));
+    assert!(!at(&WILD).check_despawn(&[]));
+    // An animal never goes by distance.
+    assert!(!gone(&COW, 500.0));
+}
+
+#[test]
+fn what_is_persistent_stays() {
+    let mut kept = at(&WILD);
+    kept.data.insert("PersistenceRequired", Tag::Byte(1));
+    kept.idle = 100_000;
+    for _ in 0..10_000 {
+        assert!(!kept.check_despawn(&[player(500.0)]));
+    }
+}
+
+#[test]
+fn an_idle_creature_goes_by_chance_between_the_two_distances() {
+    let goes = |distance: f64, idle| {
+        let mut mob = at(&WILD);
+        (0..20_000).position(|_| {
+            mob.idle = idle;
+            mob.check_despawn(&[player(distance)])
+        })
+    };
+    assert_eq!(goes(100.0, 600), None);
+    // 1 in 800: far from never, and not at once every time.
+    assert!(goes(100.0, 601).is_some());
+    assert_eq!(goes(32.0, 601), None);
+    // Within the near distance, the idle time starts anew; at it, it does not.
+    for (distance, idle) in [(31.9, 0), (32.0, 50)] {
+        let mut mob = at(&WILD);
+        mob.idle = 50;
+        mob.check_despawn(&[player(distance)]);
+        assert_eq!(mob.idle, idle);
+    }
+}
+
+#[test]
+fn peaceful_removes_the_kinds_it_does_not_allow() {
+    for (species, goes) in [(&WILD, true), (&COW, false)] {
+        let mut mob = at(species);
+        mob.peaceful = true;
+        assert_eq!(mob.check_despawn(&[]), goes);
+    }
+}

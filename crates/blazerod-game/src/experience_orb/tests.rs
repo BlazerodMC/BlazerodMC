@@ -52,6 +52,7 @@ fn tick(scenario: &mut Scenario, random: &mut LegacyRandom) {
         game_time: 0,
         targets: &Default::default(),
         darken: 0,
+        peaceful: false,
     };
     let Scenario {
         world,
@@ -417,6 +418,7 @@ fn what_an_area_touches_is_what_a_walk_of_all_orbs_finds() {
             game_time: step,
             targets: &Default::default(),
             darken: 0,
+            peaceful: false,
         };
         let Scenario {
             world,
