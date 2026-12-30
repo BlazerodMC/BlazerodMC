@@ -10,7 +10,7 @@ use crate::arrow::{FASTEST, Target, clear_of_owner, facing, lerp_rotation, wet};
 use crate::body::Body;
 use crate::collision::{BlockView, Bounds};
 use crate::inventory::{Stack, item_tagged};
-use crate::raycast::{clip_collider, enter_box};
+use crate::raycast::{clip_including_border, enter_box};
 
 const SIZE: f64 = 0.25;
 const GRAVITY: f64 = 0.03;
@@ -138,11 +138,8 @@ impl Thrown {
         let from = self.position;
         self.last = from;
         let to = std::array::from_fn(|a| from[a] + self.velocity[a]);
-        let block = clip_collider(world, from, to);
-        let end = match block {
-            Some((_, along)) => std::array::from_fn(|a| from[a] + along * (to[a] - from[a])),
-            None => to,
-        };
+        let block = clip_including_border(world, from, to);
+        let end = block.map_or(to, |(_, at)| at);
         let met = self.meets(targets, from, end);
         self.position = met.map_or(end, |(_, at)| at);
         let [yaw, pitch] = facing(self.velocity);

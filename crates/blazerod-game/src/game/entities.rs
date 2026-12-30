@@ -442,10 +442,11 @@ impl Game {
             game_time: self.time,
             targets: &targets,
         };
+        let edges = self.border.edges();
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let entities = &mut self.entities;
         let gone = entities.store.tick(
-            &View::new(chunks),
+            &View::new(chunks).bordered(edges),
             &mut self.collider,
             &mut entities.random,
             &around,
