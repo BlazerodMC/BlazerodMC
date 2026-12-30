@@ -790,4 +790,14 @@ fn an_igloo_no_vanilla_wrote_is_not_read() {
     for (height, read) in [(91, false), (90, true), (57, true), (56, false)] {
         assert_eq!(at(height).is_some(), read, "{height}");
     }
+    // And nowhere but over the corner its chunk gives it, on either side of it.
+    for (axis, by) in [(0, -1), (0, 1), (2, -1), (2, 1)] {
+        let mut piece = dome.clone();
+        let PieceKind::Igloo(mut igloo) = piece.kind else {
+            panic!("not an igloo");
+        };
+        igloo.position[axis] += by;
+        piece.kind = PieceKind::Igloo(igloo);
+        assert!(read(vec![piece]).is_none(), "{axis} {by}");
+    }
 }
