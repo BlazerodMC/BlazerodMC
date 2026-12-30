@@ -2,7 +2,7 @@
 
 | ID | Description | Source | Issue | Status | PR | Test |
 |---|---|---|---|---|---|---|
-| INV-0001 | `anvil` menu | reports/registries.json (menu) | #70 | done | PRNUM | `game::window::anvil_tests::a_right_click_opens_the_anvil_and_shows_its_price` |
+| INV-0001 | `anvil` menu | reports/registries.json (menu) | #70 | done | #829 | `game::window::anvil_tests::a_right_click_opens_the_anvil_and_shows_its_price` |
 | INV-0002 | `beacon` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0003 | `blast_furnace` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0004 | `brewing_stand` menu | reports/registries.json (menu) | #70 | todo | | |
@@ -37,7 +37,7 @@
 | INV-0033 | Selection of an item in a bundle | server/network/ServerGamePacketListenerImpl.java handleBundleItemSelectedPacket | #71 | todo | | |
 | INV-0034 | Disabling of crafter slots | server/network/ServerGamePacketListenerImpl.java handleContainerSlotStateChanged | #71 | todo | | |
 | INV-0035 | Beacon effects validated (kick if invalid) | server/network/ServerGamePacketListenerImpl.java handleSetBeaconPacket | #72 | todo | | |
-| INV-0036 | Renaming at the anvil by packet, menu still valid | server/network/ServerGamePacketListenerImpl.java handleRenameItem | #72 | done | PRNUM | `game::window::anvil_tests::a_name_is_bounded_filtered_and_costs_a_level` |
+| INV-0036 | Renaming at the anvil by packet, menu still valid | server/network/ServerGamePacketListenerImpl.java handleRenameItem | #72 | done | #829 | `game::window::anvil_tests::a_name_is_bounded_filtered_and_costs_a_level` |
 | INV-0037 | Stack comparison by hash of the components sent by the client | network/HashedStack.java ActualItem.matches | #70 | todo | | |
 | INV-0038 | Cyclic window ID 1-100, closing the previous menu before opening | server/level/ServerPlayer.java openMenu | #71 | done | #502 | `game::window::tests::window_ids_go_from_1_to_100`, `game::window::tests::a_second_table_is_opened_over_the_first` |
 | INV-0039 | Mount inventory (horse, nautilus) with a dedicated packet | server/level/ServerPlayer.java openHorseInventory | #71 | todo | | |
@@ -71,11 +71,11 @@
 | INV-0067 | Pick block: selection or move to the hotbar | world/entity/player/Inventory.java pickSlot | #72 | todo | | |
 | INV-0068 | Item inventory tick (maps, clock…) | world/entity/player/Inventory.java tick | #72 | todo | | |
 | INV-0069 | Counting and removal by predicate (clear command) | world/entity/player/Inventory.java clearOrCountMatchingItems | #72 | todo | | |
-| INV-0070 | Anvil: repair with material (25% per unit) or merging two items (+12%) | world/inventory/AnvilMenu.java createResult | #73 | done | PRNUM | `game::window::anvil_tests::every_work_has_the_result_and_price_of_vanilla` |
-| INV-0071 | Anvil: enchantment combination, compatibility, max levels, book cost | world/inventory/AnvilMenu.java createResult | #73 | done | PRNUM | `game::window::anvil_tests::every_work_has_the_result_and_price_of_vanilla` |
-| INV-0072 | Anvil: renaming, filtering, max length 50 | world/inventory/AnvilMenu.java setItemName | #73 | done | PRNUM | `game::window::anvil_tests::a_name_is_bounded_filtered_and_costs_a_level` |
-| INV-0073 | Anvil: cumulative cost (repair_cost) doubled, "too expensive" at 40 | world/inventory/AnvilMenu.java createResult | #73 | done | PRNUM | `game::window::anvil_tests::every_work_has_the_result_and_price_of_vanilla` |
-| INV-0074 | Anvil: XP taken, anvil wear at 12%, sounds | world/inventory/AnvilMenu.java onTake | #73 | done | PRNUM | `game::window::anvil_tests::a_taking_uses_the_inputs_and_the_levels`, `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
+| INV-0070 | Anvil: repair with material (25% per unit) or merging two items (+12%) | world/inventory/AnvilMenu.java createResult | #73 | done | #829 | `game::window::anvil_tests::every_work_has_the_result_and_price_of_vanilla` |
+| INV-0071 | Anvil: enchantment combination, compatibility, max levels, book cost | world/inventory/AnvilMenu.java createResult | #73 | done | #829 | `game::window::anvil_tests::every_work_has_the_result_and_price_of_vanilla` |
+| INV-0072 | Anvil: renaming, filtering, max length 50 | world/inventory/AnvilMenu.java setItemName | #73 | done | #829 | `game::window::anvil_tests::a_name_is_bounded_filtered_and_costs_a_level` |
+| INV-0073 | Anvil: cumulative cost (repair_cost) doubled, "too expensive" at 40 | world/inventory/AnvilMenu.java createResult | #73 | done | #829 | `game::window::anvil_tests::every_work_has_the_result_and_price_of_vanilla` |
+| INV-0074 | Anvil: XP taken, anvil wear at 12%, sounds | world/inventory/AnvilMenu.java onTake | #73 | done | #829 | `game::window::anvil_tests::a_taking_uses_the_inputs_and_the_levels`, `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
 | INV-0075 | Combination menus: recomputed result, shift-click, emptying on close | world/inventory/ItemCombinerMenu.java quickMoveStack | #74 | todo | | |
 | INV-0076 | Grindstone: removal of non-curse enchantments, +5% repair, XP given back | world/inventory/GrindstoneMenu.java computeResult | #74 | done | #794 | `game::window::grindstone_tests::every_result_is_what_vanilla_computes`, `game::window::grindstone_tests::taking_uses_both_inputs_and_gives_their_experience` |
 | INV-0077 | Enchanting table: bookshelves, per-player seed, 3 offers and clue | world/inventory/EnchantmentMenu.java slotsChanged | #74 | todo | | |
