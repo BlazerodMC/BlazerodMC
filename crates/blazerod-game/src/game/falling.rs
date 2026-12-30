@@ -15,6 +15,9 @@ use crate::world_change::UPDATE_ALL;
 const DATA_START_POS: u8 = 8;
 /// What a block which has nowhere to stay keeps of its speed as it lands.
 const LANDING: [f64; 3] = [0.7, -0.5, 0.7];
+/// `LevelEvent` of an anvil which is set down, and of one which breaks.
+const ANVIL_LANDS: i32 = 1031;
+const ANVIL_BREAKS: i32 = 1029;
 
 /// What the clients are told of it besides its spawn packet.
 pub(super) fn data(block: &FallingBlock) -> Vec<(u8, EntityValue<'static>)> {
@@ -54,7 +57,8 @@ impl Game {
             return;
         };
         let (state, position, on_ground) = (block.state, block.position, block.on_ground);
-        let drops = block.drop_item;
+        let (drops, silent) = (block.drop_item, block.silent());
+        let anvil = state.block().class() == "AnvilBlock" && !silent;
         if on_ground {
             block.velocity = [0, 1, 2].map(|a| block.velocity[a] * LANDING[a]);
         }
@@ -75,9 +79,16 @@ impl Game {
             block.removed = true;
         }
         if stays && self.chunks.change_block(pos, state, UPDATE_ALL) {
+            if anvil {
+                self.level_event(ANVIL_LANDS, pos, 0);
+            }
             return;
         }
         if drops && self.game_rules.values.entity_drops {
+            // Not one which is given up in the air.
+            if anvil && on_ground {
+                self.level_event(ANVIL_BREAKS, pos, 0);
+            }
             self.drop_block_item(position, state.block());
         }
     }
