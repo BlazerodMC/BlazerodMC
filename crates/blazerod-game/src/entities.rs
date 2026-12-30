@@ -18,6 +18,9 @@ use crate::item_entity::ItemEntity;
 use crate::mob::Mob;
 use crate::thrown::Thrown;
 
+mod by_block;
+use by_block::{ByBlock, Place};
+
 /// One entity of any kind. An enum rather than a trait object: the kinds are known when
 /// compiling, those as small as these lie in the list itself, and each `match` makes a new kind
 /// give its behaviour. A kind much larger is to be boxed, so as not to widen the others.
@@ -278,6 +281,8 @@ pub(crate) struct Entry {
     pub(crate) tracked: Tracked,
     /// Where the index has it.
     section: [i32; 3],
+    /// Where [`ByBlock`] has it, if an item.
+    place: Place,
     key: Key,
     /// When it entered its section.
     arrival: u64,
@@ -322,6 +327,7 @@ pub(crate) struct Store {
     /// Those of the entities present.
     uuids: HashSet<u128>,
     columns: HashMap<[i32; 2], Column>,
+    blocks: ByBlock,
     counts: [usize; KINDS],
     /// Orders the arrivals in sections and in the ticking list.
     clock: u64,
@@ -465,6 +471,7 @@ impl Store {
         self.entries.push(Entry {
             tracked: Tracked::of(&entity),
             section: section(entity.body().position),
+            place: Place::default(),
             key: entity.key(),
             entity,
             arrival: 0,
@@ -472,6 +479,7 @@ impl Store {
             gone: false,
         });
         self.enter(at, &ticking);
+        self.add_block(at);
         at
     }
 
@@ -529,6 +537,7 @@ impl Store {
 
     /// Moves the entity at `at` to the section it is now in.
     pub(crate) fn reindex(&mut self, at: usize, ticking: &impl Fn([i32; 2]) -> bool) {
+        self.follow_block(at);
         let to = section(self.entries[at].entity.body().position);
         if self.entries[at].section != to {
             let Entry { section, key, .. } = self.entries[at];
@@ -636,12 +645,14 @@ impl Store {
             self.uuids.remove(&entry.entity.uuid());
             left.insert((entry.section, entry.key));
             gone(&mut entry.tracked);
+            self.remove_block(at);
         }
         // Once for each part, however many go from it.
         let entries = &self.entries;
         for (section, key) in left {
             Self::leave(&mut self.columns, section, key, |at| !entries[at].gone);
         }
+        self.drop_blocks_of_few();
         if self.gone * 2 > self.entries.len() {
             self.compact();
         }
@@ -653,6 +664,8 @@ impl Store {
         {
             self.compactions += 1;
         }
+        // Empties the list of those which moved, where the places of those gone may still be.
+        self.file_moved();
         // The new place of each.
         let moved = &mut self.scratch;
         moved.clear();
@@ -668,6 +681,7 @@ impl Store {
                 }
             }
         }
+        self.blocks.renumber(moved);
         self.entries.retain(|e| !e.gone);
         self.gone = 0;
     }
