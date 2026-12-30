@@ -34,6 +34,8 @@ const STILL: f64 = 0.003;
 const COOLDOWN: u32 = 20;
 /// `hurtDuration`.
 const HURT_TIME: u32 = 10;
+/// `lastHurtByPlayerMemoryTime` after a hit of a player.
+const PLAYER_MEMORY: u32 = 100;
 /// The ticks a dead creature stays (`tickDeath`).
 pub(crate) const DEATH_TICKS: u32 = 20;
 /// `getBabyStartAge`.
@@ -155,6 +157,8 @@ pub struct Mob {
     pub(crate) death_time: u32,
     /// Thrown by a hit: to be announced without waiting for the interval (`needsSync`).
     pub(crate) needs_sync: bool,
+    /// The ticks for which the last hit of a player still counts for them.
+    player_memory: u32,
     /// Ticks lived.
     pub(crate) ticks: u32,
     /// What players are told of it has changed.
@@ -258,6 +262,7 @@ impl Mob {
             hurt_time: 0,
             death_time: 0,
             needs_sync: false,
+            player_memory: 0,
             ticks: 0,
             dirty: false,
             removed: false,
@@ -290,6 +295,16 @@ impl Mob {
     #[must_use]
     pub fn dead(&self) -> bool {
         self.health <= 0.0
+    }
+
+    /// `setLastHurtByPlayer`.
+    pub(crate) fn hurt_by_player(&mut self) {
+        self.player_memory = PLAYER_MEMORY;
+    }
+
+    /// Whether a death now is a player's doing.
+    pub(crate) fn player_kill(&self) -> bool {
+        self.player_memory > 0
     }
 
     /// The hit of `LivingEntity.hurtServer` on the health: whether it was a full one, `None` for
@@ -351,6 +366,7 @@ impl Mob {
         self.ticks = self.ticks.wrapping_add(1);
         self.hurt_time = self.hurt_time.saturating_sub(1);
         self.cooldown = self.cooldown.saturating_sub(1);
+        self.player_memory = self.player_memory.saturating_sub(1);
         if self.dead() {
             self.death_time = self.death_time.saturating_add(1);
             self.removed |= self.death_time >= DEATH_TICKS;
