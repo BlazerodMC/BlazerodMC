@@ -574,8 +574,7 @@ impl LoadedChunks {
         }
         if replaced {
             self.sign_editors.remove(&at);
-            self.create_sign(at, state.block());
-            self.create_container(at, state.block());
+            self.create_block_entity(at, state.block());
             if state.block() == Block::COMPARATOR {
                 self.create_comparator(at);
             }
@@ -875,24 +874,6 @@ impl LoadedChunks {
         );
     }
 
-    /// The entry of a sign which has just been written at `pos`.
-    fn create_sign(&mut self, pos @ [x, y, z]: [i32; 3], block: Block) {
-        let Some(kind) = sign::kind(block) else {
-            return;
-        };
-        let at = ChunkPos {
-            x: x >> 4,
-            z: z >> 4,
-        };
-        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&at) else {
-            return;
-        };
-        let saved = Arc::make_mut(chunk).saved_mut();
-        if saved.block_entity(x, y, z).is_none() {
-            saved.set_block_entity(sign::entity(kind, pos));
-        }
-    }
-
     /// Writes `held` on the sign at `pos`: the chunk is to be saved, and those who see it
     /// are told at the end of the tick (`sendBlockUpdated`).
     pub(crate) fn write_sign(&mut self, pos @ [x, y, z]: [i32; 3], held: &Sign) {
@@ -917,7 +898,7 @@ impl LoadedChunks {
     }
 
     /// Puts `entity` in what the chunk keeps, as if it came from its file.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn keep_block_entity(&mut self, [x, _, z]: [i32; 3], entity: Compound) {
         let pos = ChunkPos {
             x: x >> 4,

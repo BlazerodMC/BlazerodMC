@@ -18,6 +18,7 @@ use super::eating::PLAYERS_SOURCE;
 use super::equipment::for_others;
 use super::{Game, posture};
 use crate::arrow::{along_look, spread};
+use crate::block::redstone::OTHER_ON_TARGET;
 use crate::entities::{Entity, Of};
 use crate::inventory::{Stack, item_tagged, wire_stack};
 use crate::thrown::{Struck, Thrown, kind_of};
@@ -160,6 +161,10 @@ impl Game {
             .collect();
         let mut broken = Vec::with_capacity(struck.len());
         for (hit, struck) in struck {
+            if let Struck::Block(cell, face) = struck {
+                self.chunks
+                    .hit_target(cell, hit.position, face, OTHER_ON_TARGET);
+            }
             if is_potion(hit.kind) {
                 self.splash(&hit, struck);
             } else if hit.kind == EntityType::EXPERIENCE_BOTTLE {
