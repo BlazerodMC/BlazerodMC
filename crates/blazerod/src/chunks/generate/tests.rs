@@ -591,6 +591,7 @@ fn a_new_world_has_its_ocean_ruins() {
 
 /// Three ruined portals of a new world, on the grass, in the desert and on the floor of the
 /// sea, where vanilla 26.4.1 starts them: their obsidian, their netherrack and their chest.
+/// The one of the sea, mirrored, lies wholly beside the chunk it starts in.
 #[test]
 fn a_new_world_has_its_ruined_portals() {
     let dir = test_dir("generate-ruined-portals");
@@ -627,7 +628,6 @@ fn a_new_world_has_its_ruined_portals() {
         let chests: Vec<_> = held
             .filter(|held| held.table == "minecraft:chests/ruined_portal")
             .collect();
-        println!("{name}: {chests:?}");
         assert_eq!(chests.len(), 1, "{name}");
         assert_eq!(chests[0].id, "minecraft:chest");
     }

@@ -81,8 +81,13 @@ impl NoiseGenerator {
                     .terrain
                     .structure_starts_of(state, &self.source, source, wanted);
                 for mut start in starts {
-                    let reaches = start.bounds();
-                    if !reaches.is_some_and(|bounds| bounds.touches_chunk([pos.x, pos.z])) {
+                    // A chunk keeps what starts in it, even a mirrored portal which lies
+                    // wholly beside it, and refers to what reaches it.
+                    let bounds = start.bounds();
+                    let reaches =
+                        bounds.is_some_and(|bounds| bounds.touches_chunk([pos.x, pos.z]));
+                    let own = (dx, dz) == (0, 0);
+                    if !reaches && !own {
                         continue;
                     }
                     if found.is_empty() {
@@ -91,11 +96,13 @@ impl NoiseGenerator {
                         }
                     }
                     let name = &state.structures().structures[start.structure].name;
-                    if (dx, dz) == (0, 0) {
+                    if own {
                         self.spawned_already(&mut start);
                         nbt::write_start(&mut found, name, &start);
                     }
-                    nbt::add_reference(&mut found, name, source);
+                    if reaches {
+                        nbt::add_reference(&mut found, name, source);
+                    }
                 }
             }
         }

@@ -731,7 +731,7 @@ fn portaled(terrain: &Terrain, seed: i64, start: &mut Start) -> (usize, usize, S
             for z in cz * 16..cz * 16 + 16 {
                 for y in 0..128 {
                     let state = block_of(chunk, [x, y, z]);
-                    let before = if y >= 32 && y < 96 {
+                    let before = if (32..96).contains(&y) {
                         rocky(x, y, z)
                     } else {
                         Block::AIR.default_state()
