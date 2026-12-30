@@ -159,9 +159,7 @@ impl SculkPatch {
     fn spread_vein(&self, region: &mut Region<'_>, charge: &Charge, state: BlockState) -> bool {
         let pos = charge.pos;
         match (state.block(), charge.facings) {
-            (Block::SCULK | Block::SCULK_VEIN, _) | (_, Some(0)) => {
-                self.spread_all(region, pos, state, true)
-            }
+            (Block::SCULK | Block::SCULK_VEIN, _) => self.spread_all(region, pos, state, true),
             (_, None) => self.spread_all(region, pos, state, false),
             (_, Some(facings)) => {
                 (state.air() || source(state)) && regrow(region, pos, state, facings)
@@ -236,11 +234,9 @@ impl SculkPatch {
         self.spread_all(region, under, sculk, true);
         // The veins which now lie on the sculk lose that face.
         for face in 0..6 {
-            if face != support ^ 1 {
-                let beside = step(under, face);
-                let there = region.block(beside);
-                self.discharge(region, beside, there);
-            }
+            let beside = step(under, face);
+            let there = region.block(beside);
+            self.discharge(region, beside, there);
         }
         true
     }
@@ -426,3 +422,6 @@ fn unobstructed(region: &Region<'_>, from: [i32; 3], offset: [i32; 3]) -> bool {
         along != 0 && !survival::sturdy(there, face ^ 1, survival::FULL)
     })
 }
+
+#[cfg(test)]
+mod tests;
