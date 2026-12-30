@@ -2,7 +2,7 @@
 //!
 //! Dispatched on the class that defines the rule, like placement. A block whose rule is missing
 //! is left as it is. The ticks some rules ask for, the distance of leaves among them, are in
-//! [`super::ticking`], those of fluids in [`crate::fluid`]; falling blocks have none yet.
+//! [`super::ticking`], those of fluids in [`crate::fluid`], the fall of sand in [`crate::falling`].
 
 use std::ops::RangeInclusive;
 
@@ -119,12 +119,13 @@ fn shape<V: BlockView>(
             let lost = alone || !attach::survives(world, pos, state)?;
             Ok(if lost { air() } else { state })
         }
-        "BaseTorchBlock" | "BasePressurePlateBlock" | "StandingSignBlock" => {
+        "BaseTorchBlock" | "BasePressurePlateBlock" | "StandingSignBlock" | "BannerBlock" => {
             unless_held(Direction::Down)
         }
         "CeilingHangingSignBlock" => unless_held(Direction::Up),
         "WallTorchBlock"
         | "WallSignBlock"
+        | "WallBannerBlock"
         | "RedstoneWallTorchBlock"
         | "LadderBlock"
         | "AbstractCrystalClusterBlock" => unless_held(facing()?.opposite()),

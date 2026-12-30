@@ -223,7 +223,7 @@ impl LoadedChunks {
             }
             "RedstoneLampBlock" => self.lamp_changed(pos, state),
             "HopperBlock" => self.check_hopper(pos, state),
-            "DropperBlock" => self.check_dropper(pos, state),
+            "DropperBlock" | "DispenserBlock" => self.check_dropper(pos, state),
             "PistonBaseBlock" => self.check_piston(pos, state),
             "PistonHeadBlock" => self.head_changed(pos, state, source),
             "RepeaterBlock" => self.repeater_changed(pos, state),
@@ -271,6 +271,9 @@ impl LoadedChunks {
             && self.moving(pos).is_none()
         {
             self.check_piston(pos, state);
+        } else if crate::falling::falls(state.block()) {
+            let delay = crate::falling::delay(state.block());
+            self.schedule_tick(pos, state.block(), delay, NORMAL_PRIORITY);
         }
     }
 
@@ -284,7 +287,7 @@ impl LoadedChunks {
         }
     }
 
-    /// A dropper drops 4 ticks after a signal reaches it or the cell above it, once until the
+    /// A dropper or a dispenser acts 4 ticks after a signal reaches it or the cell above it, once until the
     /// signal goes (`DispenserBlock.neighborChanged`).
     fn check_dropper(&mut self, pos: [i32; 3], state: BlockState) {
         let [x, y, z] = pos;

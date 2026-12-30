@@ -4,6 +4,7 @@ use super::rotate::Stance;
 use blazerod_data::EntityType;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_text::Text;
+use blazerod_world::save::Difficulty;
 
 use super::kill::{display_name, item_display_name, mob_name};
 use super::{ConsoleOutput, Source};
@@ -91,6 +92,10 @@ impl Game {
         }
         let failed = || Text::translatable("commands.summon.failed");
         let species = Species::of(kind.name());
+        let peaceful = self.rules.difficulty == Difficulty::Peaceful;
+        if peaceful && species.is_some_and(|species| !species.peaceful) {
+            return Err(Text::translatable("commands.summon.failed.peaceful"));
+        }
         // Without data, a creature is made as `finalizeSpawn` does.
         let entity = if let (None, Some(species)) = (nbt, species) {
             Entity::from(self.new_mob(species, position))
@@ -123,6 +128,12 @@ impl Game {
                 display_name(kind.name(), orb.uuid, name)
             }
             Entity::Mob(mob) => display_name(kind.name(), mob.uuid, mob_name(mob)),
+            Entity::Falling(block) => {
+                let name = block.state.block().name().replace(':', ".");
+                let name = Text::translatable("entity.minecraft.falling_block_type")
+                    .arg(Text::translatable(format!("block.{name}")));
+                display_name(kind.name(), block.uuid, name)
+            }
             Entity::Arrow(_) | Entity::Thrown(_) | Entity::Cloud(_) => {
                 let key = kind.name().replace(':', ".");
                 let name = Text::translatable(format!("entity.{key}"));

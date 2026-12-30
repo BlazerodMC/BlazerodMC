@@ -14,7 +14,6 @@ use crate::game::damage::Through;
 use crate::game::eating::{PLAYERS_SOURCE, about_to_break};
 use crate::game::entities::MIN_Y;
 use crate::game::movement::View;
-use crate::game::posture;
 use crate::inventory::Stack;
 use crate::tool;
 
@@ -72,7 +71,7 @@ impl Game {
         }
         let player = &playing.player;
         let [x, y, z] = player.position;
-        let eyes = y + f64::from(posture::size(playing.body.pose).1);
+        let eyes = y + f64::from(playing.size().eye);
         let from = [x, eyes - f64::from(0.1_f32), z];
         let looks = [player.yaw, player.pitch];
         let moving = (playing.known_movement, player.on_ground);

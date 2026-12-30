@@ -247,7 +247,7 @@ fn a_cow_which_gets_nowhere_gives_its_way_up() {
 fn a_hit_counts_as_action_again() {
     let mut mob = cow();
     mob.idle = 500;
-    mob.hurt(1.0, false);
+    mob.hurt(1.0, false, false);
     assert_eq!(mob.idle, 0);
 }
 
@@ -709,4 +709,38 @@ fn walking_looks_no_tag_up_by_name() {
         mob.walk(&floor, &mut collider, 0.08);
     }
     assert_eq!(by_name(), before);
+}
+
+/// The floor of [`world`], lit at full day east of 0 and dark west of it.
+struct Shaded(World);
+
+impl BlockView for Shaded {
+    fn block_state(&self, x: i32, y: i32, z: i32) -> Option<BlockState> {
+        self.0.block_state(x, y, z)
+    }
+
+    fn brightness(&self, x: i32, _: i32, _: i32) -> u8 {
+        if x < 0 { 0 } else { 15 }
+    }
+}
+
+/// `getWalkTargetValue`: a monster strolls to the dark, an animal to the light.
+#[test]
+fn a_monster_strolls_to_the_dark_and_an_animal_to_the_light() {
+    let shaded = Shaded(world(Block::STONE));
+    let seen = Seen {
+        kin: &[],
+        world: &shaded,
+        players: &[],
+        fluids: (0.0, 0.0),
+        min_y: -64,
+    };
+    for uuid in 1..20 {
+        let spot = |species| {
+            let mut mob = Mob::new(species, 1, uuid, [0.5, 0.0, 0.5]);
+            mob.random_spot(&seen, [10, 0], true).unwrap()[0]
+        };
+        assert!(spot(&crate::mob::ZOMBIE) < 0.0, "{uuid}");
+        assert!(spot(&COW) > 0.0, "{uuid}");
+    }
 }

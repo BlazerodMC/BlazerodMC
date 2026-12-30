@@ -2,21 +2,24 @@
 //! (`ChunkHolder.broadcastChanges`), and the particles of the destroyed ones.
 
 use blazerod_data::{Block, BlockState};
+use blazerod_nbt::{Compound, Tag};
 use std::collections::{BTreeMap, BTreeSet};
 
-use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{BlockUpdate, LevelEvent, SectionBlocksUpdate};
+use blazerod_protocol::play::{BlockEntityData, Clientbound};
 use blazerod_protocol::{BlockPos, List, VarInt, VarLong};
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::RandomSource;
 
 use super::place::BLOCKS_SOURCE;
 use super::plates::Weighing;
-use super::{Game, Out, encoded};
+use super::{Game, Out, Playing, encoded};
+use crate::block_entity;
 use crate::chunk_levels::BLOCK_TICKING_LEVEL;
 use crate::chunk_packet::encode_light_update;
 use crate::collision::BlockView;
 use crate::container;
+use crate::post_processing::{MARKS_A_TICK, distance_to_nearest};
 
 /// `LevelEvent.PARTICLES_DESTROY_BLOCK`, its data being the destroyed state.
 const DESTROY_PARTICLES: i32 = 2001;
@@ -31,6 +34,19 @@ fn packed(x: i32, y: i32, z: i32) -> i64 {
 }
 
 impl Game {
+    /// The chunks which have just come to tick blocks get what generation left to them.
+    pub(super) fn post_process_chunks(&mut self) {
+        let tickets = &self.tickets;
+        let full = |at| tickets.levels(at).loading <= BLOCK_TICKING_LEVEL;
+        let near: Vec<ChunkPos> = self.players.values().map(Playing::chunk_pos).collect();
+        let distance = |at| distance_to_nearest(&near, at);
+        let marks = self
+            .chunks
+            .take_post_processing(full, distance, MARKS_A_TICK);
+        // What it makes heard is told with the fluid ticks.
+        self.chunks.post_process(&marks, &mut self.loot.level);
+    }
+
     /// `blockTicks.tick` in `ServerLevel.tick`: the due ticks of the chunks which tick blocks.
     pub(super) fn tick_blocks(&mut self) {
         let tickets = &self.tickets;
@@ -41,7 +57,7 @@ impl Game {
         // What lies on the plates which tick now.
         let mut weighing = Weighing::default();
         for (at, tick) in self.chunks.due_ticks(self.time, starting, ticking) {
-            if tick.kind == Block::DROPPER {
+            if matches!(tick.kind, Block::DROPPER | Block::DISPENSER) {
                 self.chunks.has_run(&tick);
                 self.tick_dropper(tick.pos);
                 continue;
@@ -71,6 +87,9 @@ impl Game {
             if let Some(sound) = self.chunks.tick_block(at, tick) {
                 let at = tick.pos.map(|c| f64::from(c) + 0.5);
                 self.play_sound(None, at, sound, BLOCKS_SOURCE, 1.0, 1.0);
+            }
+            if let Some((pos, state)) = self.chunks.fallen.take() {
+                self.spawn_falling(pos, state);
             }
         }
     }
@@ -104,6 +123,7 @@ impl Game {
         self.drop_destroyed(&destroyed);
         let soaked = std::mem::take(&mut self.chunks.soaked);
         self.drop_destroyed(&soaked);
+        self.chunks.washed_entities.clear();
         // `destroyBlock` of a fire breaks nothing to see.
         let broken = |state: &BlockState| !matches!(state.block(), Block::FIRE | Block::SOUL_FIRE);
         for (pos, state) in destroyed.into_iter().filter(|(_, state)| broken(state)) {
@@ -155,9 +175,11 @@ impl Game {
             };
             let pos = ChunkPos { x, z };
             // `broadcastBlockEntity`, after the blocks.
-            let signs = changes.iter().filter_map(|&(at, _)| self.sign_data(at));
-            let signs: Vec<_> = signs.collect();
-            for out in std::iter::once(out).chain(signs) {
+            let entities = changes
+                .iter()
+                .filter_map(|&(at, _)| self.sign_data(at).or_else(|| self.banner_data(at)));
+            let entities: Vec<_> = entities.collect();
+            for out in std::iter::once(out).chain(entities) {
                 for playing in self.players.values_mut() {
                     if playing.chunks.is_tracked(pos) {
                         playing.out.push(out.clone());
@@ -165,6 +187,23 @@ impl Game {
                 }
             }
         }
+    }
+
+    /// `block_entity_data` of the banner at `at`, if there is one: its patterns show at once.
+    fn banner_data(&self, at @ [x, y, z]: [i32; 3]) -> Option<Out> {
+        let state = self.chunks.block_state(x, y, z)?;
+        let kind = block_entity::kind(state.block())?;
+        if kind.name() != "minecraft:banner" {
+            return None;
+        }
+        let tag = block_entity::update_tag(kind, self.chunks.block_entity(at)?);
+        let data = BlockEntityData {
+            position: BlockPos { x, y, z },
+            kind,
+            // Sent with nothing in it for a plain one.
+            tag: Some(tag.unwrap_or_else(|| Tag::Compound(Compound::new()))),
+        };
+        encoded(&Clientbound::BlockEntityData(data)).ok()
     }
 
     pub(super) fn level_event(&mut self, event: i32, [x, y, z]: [i32; 3], data: i32) {

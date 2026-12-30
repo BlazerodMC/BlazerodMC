@@ -2,7 +2,9 @@ use blazerod_data::packets::play::clientbound as ids;
 use blazerod_data::{Block, BlockState, Fluid, SoundEvent, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::BlockPos;
+use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::serverbound::Direction;
+use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
 use crate::collision::BlockView;
@@ -330,4 +332,82 @@ fn a_redstone_torch_whose_block_goes_is_dropped() {
         let names: Vec<_> = stacks.map(|stack| stack.item.name()).collect();
         assert_eq!(names, ["minecraft:redstone_torch"], "{torch:?}");
     }
+}
+
+#[test]
+fn a_game_tick_processes_the_chunks_which_tick() {
+    let (mut game, _) = crate::game::movement::tests::world(GameType::Creative, &[]);
+    let pos = ChunkPos { x: 0, z: 0 };
+    game.chunks.want(pos, false);
+    game.chunks.want(pos, true);
+    game.chunk_loaded(pos, Ok(crate::post_processing::tests::generated(pos)));
+    crate::game::movement::tests::advance(&mut game, &[]);
+    // The water over magma which its generation marked.
+    let above = game.chunks.block_state(0, -59, 0).expect("loaded");
+    assert_eq!(above.block(), Block::BUBBLE_COLUMN);
+}
+
+/// A chunk which is full and no more does not tick blocks, whatever is around it.
+#[test]
+fn a_chunk_which_does_not_tick_blocks_keeps_its_marks() {
+    let (mut game, _) = crate::game::movement::tests::world(GameType::Creative, &[]);
+    let level = |game: &Game, x| game.tickets.levels(ChunkPos { x, z: 0 }).loading;
+    let x = (0..64)
+        .find(|&x| level(&game, x) == crate::chunk_levels::FULL_LEVEL)
+        .expect("a chunk at the edge");
+    let pos = ChunkPos { x, z: 0 };
+    // Past it, nothing is asked for: these are given by hand.
+    for z in -1..=1 {
+        let beyond = ChunkPos { x: x + 1, z };
+        game.chunks.want(beyond, true);
+        game.chunk_loaded(beyond, Ok(crate::post_processing::tests::generated(beyond)));
+    }
+    game.chunks.want(pos, false);
+    game.chunks.want(pos, true);
+    game.chunk_loaded(pos, Ok(crate::post_processing::tests::generated(pos)));
+    assert!(game.chunks.is_surrounded(pos));
+    crate::game::movement::tests::advance(&mut game, &[]);
+    let above = game.chunks.block_state(x * 16, -59, 0).expect("loaded");
+    assert_eq!(above.block(), Block::WATER);
+}
+
+/// What a tick does not get to is done in the next one, the chunk under the player first,
+/// and the player is told.
+#[test]
+fn a_game_tick_does_so_many_marks_and_leaves_the_rest_to_the_next() {
+    let (mut game, id) = crate::game::movement::tests::world(GameType::Creative, &[]);
+    let fence = Block::OAK_FENCE.default_state();
+    let mut marks = vec![[1, -59, 1]; crate::post_processing::MARKS_A_TICK];
+    marks.push([5, -59, 5]);
+    let blocks = [([5, -59, 5], fence), ([6, -59, 5], fence)];
+    let under = ChunkPos { x: 0, z: 0 };
+    let far = ChunkPos { x: 3, z: 0 };
+    // The far one comes first.
+    for (pos, chunk) in [
+        (far, crate::post_processing::tests::generated(far)),
+        (
+            under,
+            crate::post_processing::tests::with_marks(under, &blocks, &marks),
+        ),
+    ] {
+        game.chunks.want(pos, false);
+        game.chunks.want(pos, true);
+        game.chunk_loaded(pos, Ok(chunk));
+    }
+    let block = |game: &Game, x, y, z| game.chunks.block_state(x, y, z).expect("loaded");
+    crate::game::movement::tests::advance(&mut game, &[]);
+    assert_eq!(block(&game, 5, -59, 5), fence);
+    assert_eq!(block(&game, 48, -59, 0).block(), Block::WATER);
+    game.take_out(id);
+
+    crate::game::movement::tests::advance(&mut game, &[]);
+    assert_ne!(block(&game, 5, -59, 5), fence);
+    assert_eq!(block(&game, 48, -59, 0).block(), Block::BUBBLE_COLUMN);
+    let told = crate::game::movement::tests::packets(&mut game, id)
+        .into_iter()
+        .any(|packet| {
+            matches!(packet, Clientbound::BlockUpdate(update)
+                if (update.position.x, update.position.y, update.position.z) == (5, -59, 5))
+        });
+    assert!(told);
 }

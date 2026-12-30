@@ -8,7 +8,6 @@ use super::NEUTRAL_SOURCE;
 use crate::arrow::{Arrow, Pickup};
 use crate::game::Game;
 use crate::game::entities::ticks;
-use crate::game::posture;
 
 /// How much of the way up it is lifted, and what pulls it, for each level.
 const LIFT: f64 = 0.015;
@@ -24,7 +23,7 @@ impl Game {
         let loyal: Vec<i32> = self
             .arrows()
             .iter()
-            .filter(|arrow| arrow.loyalty() > 0 && (arrow.dealt || arrow.returning))
+            .filter(|arrow| arrow.loyalty() > 0 && (arrow.spent() || arrow.returning))
             .filter(|arrow| {
                 let [x, _, z] = arrow.position.map(|c| c.floor() as i32);
                 ticks(&self.chunks, &self.tickets, [x >> 4, z >> 4])
@@ -47,7 +46,7 @@ impl Game {
         let player = &playing.player;
         let can_take = player.health > 0.0 && player.game_mode != GameType::Spectator;
         let [x, y, z] = player.position;
-        let eyes = [x, y + f64::from(posture::size(playing.body.pose).1), z];
+        let eyes = [x, y + f64::from(playing.size().eye), z];
         let Some(trident) = self.entities.store.get_mut::<Arrow>(id) else {
             return;
         };
@@ -73,7 +72,6 @@ impl Game {
             PULL * level / length
         };
         trident.velocity = std::array::from_fn(|a| trident.velocity[a] * KEPT + way[a] * pull);
-        trident.needs_sync = true;
         if !std::mem::replace(&mut trident.returning, true) {
             trident.dirty = true;
             let at = trident.position;

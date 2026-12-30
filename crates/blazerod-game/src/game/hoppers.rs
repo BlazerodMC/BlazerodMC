@@ -42,6 +42,9 @@ pub(super) struct Reach {
     slots: &'static [usize],
 }
 
+/// A container whose loot waits for the search of its map.
+pub(super) struct Awaited;
+
 /// Whether nothing more goes into the slot.
 fn filled(slot: &Slot) -> bool {
     matches!(slot, Slot::Stack(stack) if stack.count >= stack.kind.max)
@@ -129,12 +132,25 @@ impl Game {
     }
 
     /// What the face `face` of the container at `pos` shows, `None` without one.
-    pub(super) fn reach(&mut self, pos: [i32; 3], face: Direction) -> Option<Reach> {
+    pub(super) fn reach(
+        &mut self,
+        pos: [i32; 3],
+        face: Direction,
+    ) -> Result<Option<Reach>, Awaited> {
         let [x, y, z] = pos;
-        let state = self.chunks.block_state(x, y, z)?;
+        let Some(state) = self.chunks.block_state(x, y, z) else {
+            return Ok(None);
+        };
         let block = state.block();
-        container::kind(block)?;
-        let size = self.chunks.container(pos)?.len();
+        if container::kind(block).is_none() {
+            return Ok(None);
+        }
+        if !self.draw_loot(pos) {
+            return Err(Awaited);
+        }
+        let Some(size) = self.chunks.container(pos).map(<[Slot]>::len) else {
+            return Ok(None);
+        };
         let slots: &'static [usize] = if FurnaceKind::of(block).is_some() {
             match face {
                 Direction::Up => &[0],
@@ -148,7 +164,10 @@ impl Game {
                 _ => &[0, 1, 2, 4],
             }
         } else {
-            EVERY.get(..size)?
+            let Some(every) = EVERY.get(..size) else {
+                return Ok(None);
+            };
+            every
         };
         let mut halves = [Some(pos), None];
         // A double chest is one container, its right half first.
@@ -156,18 +175,48 @@ impl Game {
             && kind != properties::Type::Single
         {
             let other = towards.from(pos);
-            if self.other_half(state, other, towards) && self.chunks.container(other).is_some() {
-                halves = match kind {
-                    properties::Type::Right => [Some(pos), Some(other)],
-                    _ => [Some(other), Some(pos)],
-                };
+            if self.other_half(state, other, towards) {
+                if !self.draw_loot(other) {
+                    return Err(Awaited);
+                }
+                // One whose table cannot be drawn is left out.
+                if self.chunks.container(other).is_some() {
+                    halves = match kind {
+                        properties::Type::Right => [Some(pos), Some(other)],
+                        _ => [Some(other), Some(pos)],
+                    };
+                }
             }
         }
-        Some(Reach {
+        Ok(Some(Reach {
             block,
             halves,
             slots,
-        })
+        }))
+    }
+
+    /// Draws the loot of the container at `pos`, if it has not been: whatever looks into one
+    /// makes it (`unpackLootTable`). False while the search for its map goes on: nothing is to
+    /// be done with the container yet.
+    pub(super) fn draw_loot(&mut self, pos @ [x, y, z]: [i32; 3]) -> bool {
+        // One which is held has its items.
+        if self.chunks.container(pos).is_some() {
+            return true;
+        }
+        if self.hunt(pos) {
+            return false;
+        }
+        self.unpack_loot(BlockPos { x, y, z }, None);
+        true
+    }
+
+    /// The containers which comparators have read before their loot was drawn.
+    pub(super) fn draw_compared_loot(&mut self) {
+        for pos in std::mem::take(&mut self.chunks.compared_loot) {
+            if !self.draw_loot(pos) {
+                self.chunks.compared_loot.insert(pos);
+            }
+        }
     }
 
     /// Whether the chest at `other`, `towards` from the half `state`, is its other half.
@@ -286,7 +335,7 @@ impl Game {
             return false;
         }
         let target = facing.from(pos);
-        let Some(reach) = self.reach(target, facing.opposite()) else {
+        let Ok(Some(reach)) = self.reach(target, facing.opposite()) else {
             return false;
         };
         if self.no_room(reach) {
@@ -308,8 +357,11 @@ impl Game {
     /// `suckInItems`: one item from the container above, else the stacks lying on the hopper.
     fn pull_into_hopper(&mut self, pos: [i32; 3]) -> bool {
         let above = [pos[0], pos[1] + 1, pos[2]];
-        let Some(reach) = self.reach(above, Direction::Down) else {
-            return self.take_items(pos, above);
+        let reach = match self.reach(above, Direction::Down) {
+            Ok(Some(reach)) => reach,
+            Ok(None) => return self.take_items(pos, above),
+            // The container is there: nothing lying on the hopper is taken.
+            Err(Awaited) => return false,
         };
         self.move_one(reach, own(pos), |slot, stack| {
             gives(reach.block, slot, stack)
