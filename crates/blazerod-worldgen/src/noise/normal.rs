@@ -77,6 +77,23 @@ impl NoiseParameters {
         })
     }
 
+    /// One octave with the deviation noises had before 1.18 (`createParity` of one
+    /// amplitude), as the geodes still ask for.
+    pub(crate) fn parity_of_one(base_octave: i32) -> Self {
+        let unit = Self {
+            base_amplitude: 1.0,
+            base_octave,
+            octave_count: 1,
+            modifiers: Vec::new(),
+        };
+        // A sixth over the deviation expected of one octave.
+        let former = 0.5 * 0.333_333_333_333_333_3 / (0.1 * 2.0);
+        Self {
+            base_amplitude: former / Self::normalization(&unit.octaves()),
+            ..unit
+        }
+    }
+
     fn modifier(&self, index: u32) -> f64 {
         self.modifiers.get(index as usize).copied().unwrap_or(1.0)
     }

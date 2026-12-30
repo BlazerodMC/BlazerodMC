@@ -13,7 +13,6 @@ use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_protocol::{BlockPos, VarInt};
 use blazerod_text::{Arg, Color, Text};
 use blazerod_world::save::GameType;
-use blazerod_world::ticks::NORMAL_PRIORITY;
 use blazerod_worldgen::random::RandomSource;
 
 use super::{Game, Playing, SHIFT, encoded, posture, system_overlay};
@@ -185,7 +184,7 @@ impl Game {
         let Some(used) = used else {
             return true;
         };
-        self.chunks.change_block([x, y, z], used.state, used.flags);
+        self.chunks.write_used([x, y, z], &used);
         // `TrapDoorBlock.useWithoutItem`.
         if used.state.block().shape_update() == "TrapDoorBlock"
             && used.state.get(properties::WATERLOGGED) == Some(true)
@@ -193,11 +192,6 @@ impl Game {
             let delay = self.chunks.fluid_rules.tick_delay(Fluid::WATER);
             self.chunks
                 .schedule_fluid_tick([x, y, z], Fluid::WATER, delay);
-        }
-        if let Some(ticks) = used.press_ticks {
-            let block = used.state.block();
-            self.chunks
-                .schedule_tick([x, y, z], block, ticks.into(), NORMAL_PRIORITY);
         }
         let pitch = used
             .pitch

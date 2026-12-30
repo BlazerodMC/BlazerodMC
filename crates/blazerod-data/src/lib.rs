@@ -539,6 +539,35 @@ pub struct ItemDefaults {
     pub piercing_weapon: Option<PiercingWeapon>,
     /// The `type` and `duration` of `attack_animation`, for the items whose is not the default.
     pub attack_animation: Option<(&'static str, u32)>,
+    /// `blocks_attacks`.
+    pub blocks_attacks: Option<BlocksAttacks>,
+    /// `disable_blocking_for_seconds` of `weapon`: how long its hit keeps a block down.
+    pub disable_blocking_seconds: f32,
+}
+
+/// An item which blocks while it is used (`BlocksAttacks`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BlocksAttacks {
+    pub delay_seconds: f32,
+    pub disable_cooldown_scale: f32,
+    pub reductions: &'static [DamageReduction],
+    /// The `threshold`, `base` and `factor` of `item_damage`.
+    pub item_damage: [f32; 3],
+    /// Damage types, or tags of them with their `#`.
+    pub bypassed_by: &'static [&'static str],
+    pub block_sound: Option<&'static str>,
+    pub disabled_sound: Option<&'static str>,
+}
+
+/// One entry of `damage_reductions`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DamageReduction {
+    /// `horizontal_blocking_angle`, in degrees.
+    pub angle: f32,
+    /// The damage types or `#` tags it is for; every one without.
+    pub types: Option<&'static [&'static str]>,
+    pub base: f32,
+    pub factor: f32,
 }
 
 /// A weapon which jabs through whoever is in front (`PiercingWeapon`).

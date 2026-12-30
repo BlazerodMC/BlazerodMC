@@ -84,7 +84,7 @@ pub(super) enum Survival {
 }
 
 /// Whether the face of the shape towards `face` can hold, as `isFaceSturdy` asks.
-pub(super) fn sturdy(state: BlockState, face: usize, support: usize) -> bool {
+pub(crate) fn sturdy(state: BlockState, face: usize, support: usize) -> bool {
     state.sturdy_faces() & (1 << (face * 3 + support)) != 0
 }
 

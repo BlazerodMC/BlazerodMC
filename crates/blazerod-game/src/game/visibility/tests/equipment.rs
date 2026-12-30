@@ -838,12 +838,12 @@ fn a_drop_is_predicted_and_an_empty_one_brings_back_the_slot() {
 #[test]
 fn using_an_item_brings_back_the_inventory_as_it_now_is() {
     let (mut game, alice, _) = duel(armed());
-    let used = |game: &mut Game| {
+    let used = |game: &mut Game, offhand| {
         game.input(
             alice,
             Input::UseItem {
                 sequence: 1,
-                offhand: false,
+                offhand,
                 rotation: [0.0, 0.0],
             },
         )
@@ -851,14 +851,15 @@ fn using_an_item_brings_back_the_inventory_as_it_now_is() {
         game.tick();
         contents(game, alice).remove(0).1
     };
-    assert_eq!(used(&mut game), armed_menu());
+    assert_eq!(used(&mut game, false), armed_menu());
     // The hands swapped between two resends: the second shows it.
     swap(&mut game, alice);
     game.tick();
     game.take_out(alice);
     let mut swapped = armed_menu();
     swapped.swap(36, 45);
-    assert_eq!(used(&mut game), swapped);
+    // The other hand: the shield now in the main one would be raised, which sends nothing.
+    assert_eq!(used(&mut game, true), swapped);
 }
 
 #[test]

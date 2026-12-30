@@ -811,3 +811,129 @@ fn a_tree_is_deeper_than_the_patch_of_its_moss() {
     let added = [("worldgen/feature", "minecraft:pale_moss_patch", again)];
     refused(&added, tree, "too deeply");
 }
+
+/// Amethyst geodes, and geodes of settings of our own.
+#[test]
+fn geodes_match_vanilla() {
+    features::places_as_vanilla("geode");
+}
+
+/// Sizes which would reach past the neighbours of the chunk, or draw nothing.
+#[test]
+fn hostile_geodes_are_refused() {
+    let stone = json!({"id": "minecraft:stone"});
+    let geode = |key: &str, value: Value| {
+        let mut geode = json!({"type": "geode", "invalid_blocks_threshold": 1, "blocks": {
+            "filling_provider": stone, "inner_layer_provider": stone,
+            "alternate_inner_layer_provider": stone, "middle_layer_provider": stone,
+            "outer_layer_provider": stone, "inner_placements": [stone],
+            "cannot_replace": [], "invalid_blocks": []}, "layers": {}, "crack": {}});
+        geode[key] = value;
+        geode
+    };
+    assert!(with(&[], geode("max_gen_offset", json!(32))).is_ok());
+    for (key, value) in [
+        ("max_gen_offset", json!(33)),
+        ("min_gen_offset", json!(-2_000_000_000)),
+        ("min_gen_offset", json!(17)),
+        ("distribution_points", json!(21)),
+        ("outer_wall_distance", json!(0)),
+        ("noise_multiplier", json!(2.0)),
+    ] {
+        refused(&[], geode(key, value), "invalid");
+    }
+}
+
+/// A geode looks at every block of its cube against every point, and that is counted: as
+/// wide as allowed it may not be placed 256 times, as narrow as this it may.
+#[test]
+fn a_geode_too_often_is_refused() {
+    let stone = json!({"id": "minecraft:stone"});
+    let often = |reach: i32| {
+        let geode = json!({"type": "geode", "invalid_blocks_threshold": 1,
+            "min_gen_offset": -reach, "max_gen_offset": reach, "blocks": {
+            "filling_provider": stone, "inner_layer_provider": stone,
+            "alternate_inner_layer_provider": stone, "middle_layer_provider": stone,
+            "outer_layer_provider": stone, "inner_placements": [stone],
+            "cannot_replace": [], "invalid_blocks": []}, "layers": {}, "crack": {}});
+        let placed = json!({"feature": geode,
+            "placement": [{"type": "count", "count": 256}]});
+        json!({"type": "sequence", "features": [placed]})
+    };
+    assert!(with(&[], often(1)).is_ok());
+    refused(&[], often(32), "too long");
+}
+
+/// The corals of warm oceans, and both shapes drawn with features of our own.
+#[test]
+fn corals_match_vanilla() {
+    features::places_as_vanilla("coral");
+}
+
+/// A shape of shapes costs as many times more, and is refused before it is placed.
+#[test]
+fn corals_of_corals_are_refused() {
+    let block = json!({"type": "simple_block", "to_place": {"id": "minecraft:pumpkin"}});
+    let coral =
+        |of: &Value| json!({"type": "coral_tree", "feature": {"feature": of, "placement": []}});
+    let mut shape = coral(&block);
+    assert!(with(&[], shape.clone()).is_ok());
+    for _ in 0..8 {
+        shape = coral(&shape);
+    }
+    refused(&[], shape, "too");
+}
+
+/// A feature which does nothing still takes a call: shapes of it, and lists of those,
+/// multiply the calls all the same.
+#[test]
+fn features_over_nothing_are_refused() {
+    let placed = |of: Value| json!({"feature": of, "placement": []});
+    let tree = |of: &str| json!({"type": "coral_tree", "feature": of});
+    let claw = |of: &str| json!({"type": "coral_claw", "feature": of});
+    let many = |of: &str| json!({"type": "sequence", "features": vec![of; 64]});
+    for wrap in [&tree as &dyn Fn(&str) -> Value, &claw, &many] {
+        // Each level by name, so that the data does not grow with the levels.
+        let names: Vec<String> = (0..13).map(|i| format!("minecraft:nothing_{i}")).collect();
+        let added: Vec<_> = (0..13)
+            .map(|i| {
+                let feature = match i {
+                    0 => json!({"type": "no_op"}),
+                    _ => wrap(&names[i - 1]),
+                };
+                (
+                    "worldgen/placed_feature",
+                    names[i].as_str(),
+                    placed(feature),
+                )
+            })
+            .collect();
+        assert!(with(&added, wrap(&names[0])).is_ok());
+        refused(&added, wrap(&names[12]), "too");
+    }
+}
+
+/// A coral counts as one feature more in a chain of features which place each other.
+#[test]
+fn a_coral_too_deep_is_refused() {
+    let names: Vec<String> = (0..16).map(|i| format!("minecraft:link_{i}")).collect();
+    let added: Vec<_> = (0..16)
+        .map(|i| {
+            let feature = match i {
+                0 => json!({"type": "no_op"}),
+                _ => json!({"type": "sequence", "features": [names[i - 1]]}),
+            };
+            let placed = json!({"feature": feature, "placement": []});
+            ("worldgen/placed_feature", names[i].as_str(), placed)
+        })
+        .collect();
+    // The links are read in turn, then a coral placing the one of depth `over`.
+    let chain = |over: usize| {
+        let coral = json!({"type": "coral_tree", "feature": names[over]});
+        let mut features: Vec<Value> = names[..=over].iter().map(|n| json!(n)).collect();
+        features.push(json!({"feature": coral, "placement": []}));
+        json!({"type": "sequence", "features": features})
+    };
+    assert!(with(&added, chain(14)).is_ok());
+    refused(&added, chain(15), "too deeply");
+}
