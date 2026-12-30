@@ -7,6 +7,7 @@ use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
 
 use super::{Circuit, run, state, stone_under};
+use crate::fluid::tests::chunks_to;
 use crate::inventory::{Slot, Stack};
 
 /// Where the comparator is; it looks west and gives east, to wire.
@@ -226,11 +227,12 @@ fn what_it_gives_is_written_with_its_chunk_and_read_back() {
 #[test]
 fn an_output_which_changes_alone_has_its_chunk_written() {
     let chunk = ChunkPos { x: 0, z: 0 };
-    let mut circuit = comparator();
+    // No block is written first: a chunk whose light is behind stays in the list of its own.
+    let mut chunks = chunks_to(2);
     let start = Instant::now();
-    circuit.chunks.take_changed(start);
-    circuit.chunks.set_output(AT, 7);
-    let written = circuit.chunks.take_changed(start);
+    chunks.take_changed(start);
+    chunks.set_output(AT, 7);
+    let written = chunks.take_changed(start);
     assert!(written.iter().any(|c| c.chunk.pos() == chunk));
 }
 
