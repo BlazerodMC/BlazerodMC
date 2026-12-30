@@ -842,7 +842,8 @@ impl Inventory {
                 let Some(there) = self.movable(slot) else {
                     continue;
                 };
-                if grid_of(slot).is_some()
+                // Of the results, only that of a grindstone is gathered, as a taking.
+                if grid_of(slot).is_some() && slot != GRIDS[crafting::GRIND].result
                     || carried.count >= max
                     || !there.same(&carried)
                     || there.count > max
@@ -853,6 +854,7 @@ impl Inventory {
                 let count = there.count;
                 if let Some(taken) = self.remove(slot, count, max - carried.count, who) {
                     carried.count += taken.count;
+                    self.after_take(slot, who);
                 }
             }
         }

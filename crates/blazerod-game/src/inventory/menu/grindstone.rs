@@ -154,7 +154,7 @@ fn merged(input: &Stack, additional: &Stack) -> Option<Stack> {
             .with_count(1);
     } else {
         // `ItemStack.matches`: two of one stack.
-        if input.kind.max < 2 || input.count != additional.count {
+        if input.kind.max < 2 {
             return None;
         }
         if input.kind.raw.get("components") != additional.kind.raw.get("components") {
@@ -164,11 +164,10 @@ fn merged(input: &Stack, additional: &Stack) -> Option<Stack> {
     }
     let count = new.count;
     let mut all = levels(&new, crafting_component(&new));
+    // Of the second input only the curses which the first lacks matter: the rest goes anyway.
     for (name, level) in levels(additional, crafting_component(additional)) {
-        match all.iter_mut().find(|(other, _)| *other == name) {
-            Some((_, held)) if !curse(&name) => *held = (*held).max(level),
-            Some(_) => {}
-            None => all.push((name, level)),
+        if curse(&name) && all.iter().all(|(other, _)| *other != name) {
+            all.push((name, level));
         }
     }
     Some(disenchanted(&with_levels(&new, &all).with_count(count)))

@@ -5,7 +5,9 @@ use blazerod_data::Block;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::serverbound::ContainerInput::{self, Pickup, QuickMove, Throw};
+use blazerod_protocol::play::serverbound::ContainerInput::{
+    self, Pickup, PickupAll, QuickMove, Throw,
+};
 use blazerod_world::save::GameType;
 
 use super::tests::{use_block, window};
@@ -31,6 +33,10 @@ fn entry(slot: i8, text: &str) -> Compound {
     entry.insert("count", Tag::Int(count));
     let mut components = Compound::new();
     for word in words {
+        if let Some(max) = word.strip_prefix("max:") {
+            components.insert("minecraft:max_damage", Tag::Int(max.parse().unwrap()));
+            continue;
+        }
         match word.split_once('=') {
             None => {
                 let damage = Tag::Int(word.parse().unwrap());
@@ -83,6 +89,9 @@ fn written(stack: &Stack) -> String {
             all.sort_unstable();
             text += &format!(" {}", all.join(","));
         }
+    }
+    if let Some(Tag::Int(max)) = stack.component("max_damage") {
+        text += &format!(" max:{max}");
     }
     if let Some(Tag::Int(cost)) = stack.component("repair_cost") {
         text += &format!(" cost={cost}");
@@ -207,6 +216,26 @@ fn every_result_is_what_vanilla_computes() {
             ],
             Some("shield 1 248 binding_curse=1 cost=1"),
         ),
+        // What does not stack is not merged, nor what differs, nor a whole stack.
+        (
+            &["enchanted_book 1 mending=1", "enchanted_book 1 mending=1"],
+            None,
+        ),
+        (&["stick 1 knockback=1", "stick 1 knockback=2"], None),
+        (&["stick 7 knockback=2"], None),
+        // The larger durability of the two.
+        (
+            &["iron_pickaxe 1 400 max:500", "iron_pickaxe 1 200"],
+            Some("iron_pickaxe 1 325 max:500"),
+        ),
+        // A curse keeps the level of the first input.
+        (
+            &[
+                "diamond_sword 1 vanishing_curse=1",
+                "diamond_sword 1 vanishing_curse=2",
+            ],
+            Some("diamond_sword 1 vanishing_curse=1 cost=1"),
+        ),
     ];
     for (inputs, expected) in cases {
         // By the cursor: a shift-click would gather two of a stack in one input.
@@ -233,6 +262,34 @@ fn taking_uses_both_inputs_and_gives_their_experience() {
     let (points, sounds) = given(&mut game, id);
     assert!((12..=23).contains(&points), "{points}");
     assert_eq!(sounds, 1);
+}
+
+#[test]
+fn the_experience_counts_both_inputs() {
+    // Sharpness 5 costs at least 45 and looting 3 at least 33: 156 for the two swords, from 78
+    // to 155 points, and 77 at most for one.
+    let sword = "diamond_sword 1 sharpness=5,looting=3";
+    let (mut game, id) = loaded(&[sword, sword]);
+    shift(&mut game, id, RESULT);
+    let (points, _) = given(&mut game, id);
+    assert!((78..=155).contains(&points), "{points}");
+}
+
+/// A double click gathers the result too, and takes it: the inputs are used.
+#[test]
+fn a_double_click_gathers_the_result_and_takes_it() {
+    let (mut game, id) = open(&["stick 1 knockback=2", "stick 1"]);
+    left(&mut game, id, STORAGE);
+    left(&mut game, id, 0);
+    left(&mut game, id, STORAGE + 1);
+    click(&mut game, id, STORAGE + 1, 0, PickupAll);
+    let inventory = game.players[&id].player.inventory();
+    let cursor = inventory.cursor.as_ref().map(written);
+    assert_eq!(cursor.as_deref(), Some("stick 2"));
+    for slot in [0, RESULT] {
+        assert_eq!(at(&game, id, slot), None, "{slot}");
+    }
+    assert_eq!(given(&mut game, id).1, 1);
 }
 
 #[test]
