@@ -14,7 +14,7 @@
 | FLU-0010 | Flow blocked by the collision shapes of faces | world/level/material/FlowingFluid.java canPassThroughWall | #186 | done | #547 | `fluid::tests::shapes_let_through_as_vanillas` |
 | FLU-0011 | Blocks washed away by the fluid with drops; liquid containers filled | world/level/material/FlowingFluid.java spreadTo | #186 | done | #547 | `game::fluids::tests::a_head_washed_away_keeps_whose_it_is`, `fluid::tests::whole_flows_are_vanillas_step_by_step` |
 | FLU-0012 | Water: 5-tick delay, decay 1 | world/level/material/WaterFluid.java getTickDelay | #186 | done | #547 | `game::fluids::tests::water_flows_one_block_every_five_ticks_and_dries_without_its_source` |
-| FLU-0013 | Lava: delay 30 (10 if fast), random slowdown when the level rises | world/level/material/LavaFluid.java getSpreadDelay | #186 | wip | #547 | `fluid::tests::whole_flows_are_vanillas_step_by_step` |
+| FLU-0013 | Lava: delay 30 (10 if fast), random slowdown when the level rises | world/level/material/LavaFluid.java getSpreadDelay | #186 | done | #547 | fluid::tests::whole_flows_are_vanillas_step_by_step |
 | FLU-0014 | Lava setting nearby blocks on fire, within the allowed radius around players | world/level/material/LavaFluid.java randomTick | #186 | done | #682 | `block::tests::lava_lights_fires_as_vanilla_does`, `game::fire::tests::lava_sets_planks_alight` |
 | FLU-0015 | Lava flowing onto water: stone | world/level/material/LavaFluid.java spreadTo | #186 | done | #552 | `fluid::tests::whole_flows_are_vanillas_step_by_step` |
 | FLU-0016 | Lava and water contact: obsidian or cobblestone | world/level/block/LiquidBlock.java shouldSpreadLiquid | #186 | done | #552 | `fluid::tests::whole_flows_are_vanillas_step_by_step` |
