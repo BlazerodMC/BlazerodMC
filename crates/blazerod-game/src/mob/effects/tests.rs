@@ -172,6 +172,10 @@ fn levitation_lifts_and_slow_falling_holds_back_without_a_fall_adding_up() {
     assert_eq!(mob.velocity[1], 0.05 * 0.2 * f64::from(0.98_f32));
     ticks(&mut mob, &Air, 40);
     assert!(mob.position[1] > 5.0 && mob.fall_distance == 0.0);
+    // A fall it was in ends.
+    mob.body.fall_distance = 50.0;
+    ticks(&mut mob, &Air, 1);
+    assert_eq!(mob.fall_distance, 0.0);
     // The stronger, the faster.
     let mut strong = free(5.0, MobEffect::LEVITATION, 3);
     ticks(&mut strong, &Air, 41);
