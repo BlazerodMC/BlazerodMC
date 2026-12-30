@@ -4,6 +4,7 @@
 
 use blazerod_data::{Block, BlockState, properties, properties::Side};
 use blazerod_world::ChunkPos;
+use blazerod_world::ticks::NORMAL_PRIORITY;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use crate::block::{cases, used};
@@ -857,6 +858,18 @@ fn an_observer_placed_powered_goes_out_at_once() {
     let mut circuit = Circuit::new(&[]);
     let observer = state(Block::OBSERVER, &[("powered", "true")]);
     circuit.set(OBSERVER_AT, observer);
+    assert!(!on(&circuit, OBSERVER_AT));
+}
+
+#[test]
+fn an_observer_placed_powered_where_a_tick_waits_is_left_to_it() {
+    let mut circuit = Circuit::new(&[]);
+    circuit
+        .chunks
+        .schedule_tick(OBSERVER_AT, Block::OBSERVER, 2, NORMAL_PRIORITY);
+    circuit.set(OBSERVER_AT, state(Block::OBSERVER, &[("powered", "true")]));
+    assert!(on(&circuit, OBSERVER_AT));
+    run(&mut circuit, 2);
     assert!(!on(&circuit, OBSERVER_AT));
 }
 
