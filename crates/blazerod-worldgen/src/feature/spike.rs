@@ -227,11 +227,22 @@ mod tests {
             replace: Predicate::AllOf(Vec::new()),
         };
         region.set_block([0, 150, 0], Block::STONE.default_state(), 2);
-        // The first draw of a spike is how far over the ground its middle is.
-        let middle = 150 + LegacyRandom::new(1).next_int_bounded(4);
-        assert!(spike.place(&mut region, &mut LegacyRandom::new(1), [0, 160, 0]));
-        let layer: Vec<_> = (-4..=4)
-            .flat_map(|x| (-4..=4).map(move |z| [x, middle, z]))
+        // A spike draws how far over the ground its middle is, its height and its width.
+        // One two wide at least, whose lowest layer could be mirrored, which does not jump.
+        let draws = |seed| {
+            let mut random = LegacyRandom::new(seed);
+            let rise = random.next_int_bounded(4);
+            let height = random.next_int_bounded(4) + 7;
+            let width = height / 4 + random.next_int_bounded(2);
+            (width > 1 && random.next_int_bounded(60) != 0).then_some(rise)
+        };
+        let (seed, rise) = (1..)
+            .find_map(|seed| Some((seed, draws(seed)?)))
+            .expect("a seed");
+        let middle = 150 + rise;
+        assert!(spike.place(&mut region, &mut LegacyRandom::new(seed), [0, 160, 0]));
+        let layer: Vec<_> = (-5..=5)
+            .flat_map(|x| (-5..=5).map(move |z| [x, middle, z]))
             .filter(|&at| region.block(at) == magma)
             .collect();
         drop(region);
