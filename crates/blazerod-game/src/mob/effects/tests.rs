@@ -324,3 +324,25 @@ fn slow_falling_gives_no_gravity_to_one_which_has_none() {
     ticks(&mut mob, &Air, 5);
     assert_eq!(mob.position[1], 5.0);
 }
+
+/// Air up to a ceiling of stone.
+struct Ceiling;
+
+impl BlockView for Ceiling {
+    fn block_state(&self, _: i32, y: i32, _: i32) -> Option<blazerod_data::BlockState> {
+        let block = match y >= 7 {
+            true => blazerod_data::Block::STONE,
+            false => blazerod_data::Block::AIR,
+        };
+        Some(block.default_state())
+    }
+}
+
+/// The gravity is picked from the velocity which the move leaves.
+#[test]
+fn slow_falling_holds_one_which_has_just_hit_a_ceiling() {
+    let mut mob = free(5.0, MobEffect::SLOW_FALLING, 0);
+    mob.body.velocity[1] = 1.0;
+    ticks(&mut mob, &Ceiling, 1);
+    assert_eq!(mob.velocity[1], -0.01 * f64::from(0.98_f32));
+}

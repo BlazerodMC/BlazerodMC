@@ -473,20 +473,16 @@ impl Mob {
             self.walk.forward = 0.0;
         }
         if !self.no_ai {
-            let mut gravity = if self.no_gravity { 0.0 } else { GRAVITY };
             let held = |effect| self.effects.get(effect).is_some();
-            // `getEffectiveGravity`, then `aiStep`: neither lets a fall add up.
-            let slowed = held(MobEffect::SLOW_FALLING);
-            if slowed || held(MobEffect::LEVITATION) {
+            // `aiStep`: neither lets a fall add up.
+            if held(MobEffect::SLOW_FALLING) || held(MobEffect::LEVITATION) {
                 self.body.fall_distance = 0.0;
             }
-            if slowed && self.velocity[1] <= 0.0 {
-                gravity = gravity.min(SLOW_FALL);
-            }
+            let gravity = self.effective_gravity();
             let covered = if water > 0.0 || lava > 0.0 {
                 self.swim(world, collider, gravity, (water, lava))
             } else {
-                self.walk(world, collider, gravity)
+                self.walk(world, collider)
             };
             self.settle(world, from, covered, lava > 0.0);
             self.body.step_on(world, false);
@@ -546,8 +542,18 @@ impl Mob {
         self.body.velocity[2] += push * f64::from(cos);
     }
 
+    /// `getEffectiveGravity`: what pulls it at the velocity it has.
+    fn effective_gravity(&self) -> f64 {
+        let whole = if self.no_gravity { 0.0 } else { GRAVITY };
+        let slowed = self.effects.get(MobEffect::SLOW_FALLING).is_some();
+        match slowed && self.velocity[1] <= 0.0 {
+            true => whole.min(SLOW_FALL),
+            false => whole,
+        }
+    }
+
     /// `travelInAir`; the height covered.
-    fn walk(&mut self, world: &impl BlockView, collider: &mut Collider, gravity: f64) -> f64 {
+    fn walk(&mut self, world: &impl BlockView, collider: &mut Collider) -> f64 {
         let friction = if self.on_ground {
             state_at(world, self.below(0.500_001)).block().friction()
         } else {
@@ -573,7 +579,11 @@ impl Mob {
             ];
             self.body.fall_distance = 0.0;
         }
-        let covered = self.body.travel(world, collider, false, gravity);
+        let covered = self
+            .body
+            .travel(world, collider, false, self.effective_gravity());
+        // Picked again: the move may have ended the fall, or turned it round.
+        let gravity = self.effective_gravity();
         let [x, mut y, z] = self.velocity;
         if self.horizontal_collision && climbable(state_at(world, cell(self.position)).block()) {
             y = 0.2;

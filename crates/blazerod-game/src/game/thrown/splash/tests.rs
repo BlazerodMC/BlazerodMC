@@ -114,6 +114,22 @@ fn creatures_are_harmed_and_healed() {
     assert_eq!(game.entities.store.get::<Mob>(cow).unwrap().health, 10.0);
 }
 
+#[test]
+fn a_creature_which_a_thrown_potion_kills_is_its_throwers_kill() {
+    let (mut game, id, _) = pair(GameType::Survival, 9.0);
+    game.run_console(&format!("summon cow 1.5 {FLOOR} 0.5 {{NoAI:1b}}"), true);
+    advance(&mut game, &[]);
+    let cow = game.mobs().iter().next().unwrap().id;
+    let mob = game.entities.store.get_mut::<Mob>(cow).unwrap();
+    mob.set_health(1.0);
+    splash(&mut game, of("minecraft:harming"), id, FLOOR_HIT);
+    for _ in 0..25 {
+        advance(&mut game, &[]);
+    }
+    // Only what a player had a hand in leaves experience.
+    assert!(game.orbs().iter().next().is_some());
+}
+
 /// The splash and the sound of the glass, in the colour of what it held.
 #[test]
 fn the_splash_is_told_in_its_colour() {
