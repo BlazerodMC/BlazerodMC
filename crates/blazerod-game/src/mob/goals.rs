@@ -275,8 +275,8 @@ impl Mob {
             .players
             .iter()
             .filter(|player| player.alive)
-            .filter(|player| player.hands.iter().any(|&item| item_tagged(item, food)))
             .filter(near)
+            .filter(|player| player.hands.iter().any(|&item| item_tagged(item, food)))
             .map(|player| (squared(self.position, player.position), player.id))
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, id)| id);

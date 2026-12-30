@@ -1,7 +1,7 @@
 //! The recipe a crafting grid makes, its result and what it leaves behind (`CraftingInput`,
 //! `RecipeMap.getRecipesFor`, `CraftingRecipe.getRemainingItems`).
 //!
-//! The first matching recipe wins. Special recipes (`crafting_special_*`, dyeing, imbuing,
+//! The first matching recipe wins. Special recipes (`crafting_special_*`, dyeing,
 //! decorated pot) never match. Nothing is consumed here.
 
 use blazerod_data::Item;
@@ -12,6 +12,8 @@ use blazerod_nbt::{Compound, Tag};
 
 use crate::inventory::{Slot, Stack};
 
+/// The component which an imbued item takes from its source.
+const POTION: &str = "potion_contents";
 /// Side length and number of slots of the largest grid.
 const SIDE: usize = 3;
 const CELLS: usize = SIDE * SIDE;
@@ -33,6 +35,8 @@ struct Made<'a> {
     count: i32,
     /// The input of a transmutation, whose components pass to the result.
     source: Option<&'a Stack>,
+    /// Only the potion of `source` passes (`ImbueRecipe.assemble`), not all its components.
+    potion_only: bool,
 }
 
 impl Craft<'_> {
@@ -52,6 +56,7 @@ impl Craft<'_> {
             item,
             count,
             source,
+            potion_only,
         } = self.made;
         match source {
             // The same item: the input's stack, with a count, without copying anything.
@@ -61,6 +66,15 @@ impl Craft<'_> {
             },
             _ => {
                 let components = source.and_then(|source| source.kind.raw.get("components"));
+                let potion = source.filter(|_| potion_only).map(|source| {
+                    let mut kept = Compound::new();
+                    if let Some(Some(contents)) = source.patch(POTION) {
+                        let key = format!("minecraft:{POTION}");
+                        kept.insert(key.as_str(), contents.clone());
+                    }
+                    Tag::Compound(kept)
+                });
+                let components = potion.as_ref().or(components);
                 let made = stack(item, count, components);
                 if let Some(source) = source {
                     made.kind.charge_as(&source.kind);
@@ -203,6 +217,7 @@ fn matches<'a>(recipe: &CraftingRecipe, grid: &Grid<'a>) -> Option<Outcome<'a>> 
             item: output.item?,
             count: i32::from(output.count),
             source: None,
+            potion_only: false,
         })
     };
     match recipe.pattern {
@@ -216,6 +231,30 @@ fn matches<'a>(recipe: &CraftingRecipe, grid: &Grid<'a>) -> Option<Outcome<'a>> 
         Pattern::Shapeless(ingredients) => (grid.count == ingredients.len()
             && grid.shapeless(ingredients))
         .then(|| plain(recipe.output)),
+        Pattern::Imbue { source, material } => {
+            // The nine cells are full, so the grid is three wide and its middle is the fifth.
+            let surrounded = || {
+                let cells = grid.cells.iter().enumerate();
+                cells
+                    .filter_map(|(at, stack)| Some((at, (*stack)?)))
+                    .all(|(at, stack)| {
+                        let wanted = if at == CELLS / 2 { source } else { material };
+                        accepts(wanted, stack.kind.item)
+                    })
+            };
+            if grid.size != (SIDE, SIDE) || grid.count != CELLS || !surrounded() {
+                return None;
+            }
+            let Some(output) = recipe.output else {
+                return Some(None);
+            };
+            Some(output.item.map(|item| Made {
+                item,
+                count: i32::from(output.count),
+                source: grid.cells[CELLS / 2],
+                potion_only: true,
+            }))
+        }
         Pattern::Transmute {
             input,
             material,
@@ -262,6 +301,7 @@ fn transmute(source: &Stack, output: Output, materials: Option<u8>) -> Option<Ou
         item,
         count,
         source: Some(source),
+        potion_only: false,
     }))
 }
 

@@ -24,7 +24,8 @@ use blazerod_world::flat::FlatSettings;
 use blazerod_world::save::{GameType, Spawn};
 
 use crate::effect::Effects;
-use crate::inventory::Inventory;
+use crate::inventory::{Inventory, OFFHAND, Slot};
+use blazerod_data::Item;
 
 mod attributes;
 mod equipped;
@@ -391,6 +392,19 @@ impl Player {
     pub fn inventory(&self) -> Inventory {
         let read = || Inventory::read(&self.file);
         self.moved.as_deref().cloned().unwrap_or_else(read)
+    }
+
+    /// The items in the main hand and in the other one. Asked at every tick while creatures
+    /// live: an inventory which nothing has changed is not read whole.
+    pub(crate) fn hands(&self) -> [Item; 2] {
+        let selected = usize::from(self.selected_slot);
+        match &self.moved {
+            Some(inventory) => [selected, OFFHAND].map(|slot| match inventory.slots.get(slot) {
+                Some(Slot::Stack(stack)) => stack.kind.item,
+                _ => Item::AIR,
+            }),
+            None => crate::inventory::hands(&self.file, selected),
+        }
     }
 
     /// `getXpNeededForNextLevel`.

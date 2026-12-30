@@ -647,3 +647,38 @@ fn creatures_see_what_a_player_holds() {
         blazerod_protocol::play::entity::Pose::Crouching;
     assert!(game.followers()[0].crouching);
 }
+
+/// The hands of a player whose inventory was not touched since it was read are those of the file.
+#[test]
+fn the_hands_are_those_the_file_holds() {
+    use blazerod_data::Item;
+    let entry = |slot: i32, id: &str| {
+        let mut data = Compound::new();
+        if slot >= 0 {
+            data.insert("Slot", Tag::Byte(slot as i8));
+        }
+        data.insert("id", Tag::String(id.into()));
+        data.insert("count", Tag::Int(1));
+        Tag::Compound(data)
+    };
+    let mut equipment = Compound::new();
+    equipment.insert("offhand", entry(-1, "minecraft:stick"));
+    let mut file = Compound::new();
+    file.insert(
+        "Inventory",
+        Tag::List(vec![
+            entry(2, "minecraft:apple"),
+            entry(2, "minecraft:wheat"),
+            entry(2, "minecraft:not_an_item"),
+            entry(3, "minecraft:bread"),
+        ]),
+    );
+    file.insert("equipment", Tag::Compound(equipment));
+    let read = crate::inventory::Inventory::read(&file);
+    let hands = crate::inventory::hands(&file, 2);
+    assert_eq!(hands, [Item::WHEAT, Item::STICK]);
+    for (slot, item) in [(2, hands[0]), (40, hands[1])] {
+        assert!(matches!(&read.slots[slot], Slot::Stack(stack) if stack.kind.item == item));
+    }
+    assert_eq!(crate::inventory::hands(&file, 5)[0], Item::AIR);
+}

@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 use crate::Result;
 
 /// Fields that are read, or have no effect on crafting. Any other one makes the generation fail.
-const KNOWN: [&str; 12] = [
+const KNOWN: [&str; 13] = [
     "type",
     "category",
     "group",
@@ -17,6 +17,7 @@ const KNOWN: [&str; 12] = [
     "pattern",
     "ingredients",
     "input",
+    "source",
     "material",
     "material_count",
     "add_material_count_to_result",
@@ -24,10 +25,9 @@ const KNOWN: [&str; 12] = [
 ];
 
 /// The crafting table types that the engine never matches (`docs/ARCHITECTURE.md`).
-const UNMATCHED: [&str; 11] = [
+const UNMATCHED: [&str; 10] = [
     "minecraft:crafting_decorated_pot",
     "minecraft:crafting_dye",
-    "minecraft:crafting_imbue",
     "minecraft:crafting_special_bannerduplicate",
     "minecraft:crafting_special_bookcloning",
     "minecraft:crafting_special_firework_rocket",
@@ -170,6 +170,11 @@ pub fn generate(
                     list.iter().map(|value| items.ingredient(value)).collect();
                 format!("Pattern::Shapeless(&[{}])", list?.join(","))
             }
+            "minecraft:crafting_imbue" => format!(
+                "Pattern::Imbue {{ source: {}, material: {} }}",
+                items.ingredient(&recipe["source"])?,
+                items.ingredient(&recipe["material"])?,
+            ),
             "minecraft:crafting_transmute" => {
                 let (min, max) = material_count(&recipe["material_count"]);
                 let add = recipe["add_material_count_to_result"].as_bool();

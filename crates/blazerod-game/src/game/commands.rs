@@ -39,6 +39,7 @@ mod gamerule;
 mod give;
 mod kill;
 mod locate;
+mod particle;
 mod random;
 mod rotate;
 mod selector;
@@ -130,6 +131,9 @@ enum Action {
     Clone(clone::Copying),
     Enchant,
     Tellraw,
+    Particle {
+        force: bool,
+    },
     PlaySound(usize),
     StopSound(Option<usize>),
     Title(title::Part),
@@ -260,6 +264,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
         let alias = tree.literal(root, alias);
         tree.redirect(alias, msg, None);
     }
+    particle::register(&mut tree, root);
     sound::register_play(&mut tree, root);
     random::register(&mut tree, root);
     rotate::register(&mut tree, root);
@@ -633,6 +638,9 @@ impl Game {
             }
             Some(Action::StopSound(heard)) => {
                 self.stop_sound_command(source, *heard, &stage.arguments, output);
+            }
+            Some(Action::Particle { force }) => {
+                self.particle_command(source, *force, &stage.arguments, output);
             }
             Some(Action::Tellraw) => self.tellraw_command(source, &stage.arguments, output),
             Some(Action::Title(part)) => {

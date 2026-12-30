@@ -20,7 +20,6 @@ use blazerod_worldgen::random::RandomSource;
 use super::{Game, Playing, posture};
 use crate::collision::Bounds;
 use crate::entity_data::SPRINT;
-use crate::inventory::Inventory;
 use crate::inventory::{Slot, Stack};
 use crate::loaded_chunks::LoadedChunks;
 use crate::mirror::lp;
@@ -180,20 +179,6 @@ fn distance_squared(point: [f64; 3], bounds: &Bounds) -> f64 {
 
 impl Playing {
     /// What the main hand holds, from the file if nothing changed the inventory.
-    /// The items in the main hand and in the other one.
-    pub(super) fn hands(&self) -> [Item; 2] {
-        let of = |inventory: &Inventory| {
-            [false, true].map(|offhand| {
-                let slot = self.hand_slot(offhand);
-                stack_of(inventory.slots.get(slot)).map_or(Item::AIR, |stack| stack.kind.item)
-            })
-        };
-        match self.player.changed_inventory() {
-            Some(inventory) => of(inventory),
-            None => of(&self.player.inventory()),
-        }
-    }
-
     pub(super) fn held_stack(&self) -> Option<Stack> {
         let slot = usize::from(self.player.selected_slot);
         match self.player.changed_inventory() {
