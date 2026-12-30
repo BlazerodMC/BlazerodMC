@@ -54,7 +54,7 @@
 | ADM-0050 | Game rule `spawn_phantoms` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0051 | Game rule `spawn_wandering_traders` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0052 | Game rule `spawn_wardens` | reports/registries.json (game_rule) | #219 | todo | | |
-| ADM-0053 | Game rule `spawner_blocks_work` | reports/registries.json (game_rule) | #219 | todo | | |
+| ADM-0053 | Game rule `spawner_blocks_work` | reports/registries.json (game_rule) | #219 | done | | `it_counts_down_only_with_a_living_player_within_its_range` |
 | ADM-0054 | Game rule `spectators_generate_chunks` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0055 | Game rule `spread_vines` | reports/registries.json (game_rule) | #219 | done | #737 | `game::random_ticks::tests::vines_spread_only_with_their_rule`, `game::rules::tests::each_rule_is_read_under_its_name` |
 | ADM-0056 | Game rule `tnt_explodes` | reports/registries.json (game_rule) | #219 | done | | with_the_rule_off_nothing_lights_it |
@@ -553,8 +553,8 @@
 | ADM-0549 | Command quota: each call, modifier and execution costs 1, stop logged at zero | commands/execution/ExecutionContext.java runCommandQueue | #229 | todo | | |
 | ADM-0550 | Reentrant execution with a distinct frame depth, abandonment limited to that frame | commands/execution/ExecutionContext.java createTopFrame | #229 | todo | | |
 | ADM-0551 | Command launched during an execution added to the current context with the same quota | commands/Commands.java executeCommandInContext | #246 | todo | | |
-| ADM-0552 | Modifiers applied stage by stage to all sources, fork limit with error | commands/execution/tasks/BuildContexts.java execute | #229 | todo | | |
-| ADM-0553 | In forked mode a source in error does not interrupt the others; otherwise stop | commands/execution/tasks/BuildContexts.java execute | #229 | todo | | |
+| ADM-0552 | Modifiers applied stage by stage to all sources, fork limit ending the line | commands/execution/tasks/BuildContexts.java execute | #229 | done | #989 | `game::commands::execute::tests::a_line_which_would_make_too_many_sources_stops_in_silence` |
+| ADM-0553 | In forked mode a source in error does not interrupt the others; otherwise stop | commands/execution/tasks/BuildContexts.java execute | #229 | done | #989 | `game::commands::execute::tests::nobody_stops_the_line_and_an_error_after_a_fork_is_told_to_nobody` |
 | ADM-0554 | return run: first source only, and failure of the frame if there is no source | commands/execution/tasks/BuildContexts.java execute | #229 | todo | | |
 | ADM-0555 | Function call: new frame, return abandoning the remaining commands of that frame | commands/execution/tasks/CallFunction.java execute | #229 | todo | | |
 | ADM-0556 | Fallthrough: failed return and abandonment of the frame | commands/execution/tasks/FallthroughTask.java execute | #229 | todo | | |

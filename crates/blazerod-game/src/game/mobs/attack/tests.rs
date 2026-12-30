@@ -122,9 +122,13 @@ fn a_zombie_comes_for_a_player_who_can_be_hurt() {
         let (mut game, player) = ready();
         run(&mut game, &format!("gamemode {mode} @a"));
         summon(&mut game, player, [6.0, 0.0, 0.0], "{}");
-        // Long enough to walk up and strike, too short to kill.
-        for _ in 0..120 {
+        // Until the first blow. It looks for a player one time in five, asks to attack once a
+        // second and may have strolled away meanwhile: the bound is far past all of that.
+        for _ in 0..600 {
             game.tick();
+            if game.players[&player].player.health < 20.0 {
+                break;
+            }
         }
         let hunted = game.mobs().iter().next().unwrap().hunt.target;
         (hunted, game.players[&player].player.health)
