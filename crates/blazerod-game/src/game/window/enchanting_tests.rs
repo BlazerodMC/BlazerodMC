@@ -276,9 +276,12 @@ fn a_choice_which_is_not_paid_changes_nothing() {
 
 #[test]
 fn creative_needs_no_lapis_and_no_levels_but_loses_what_it_has() {
-    let (mut game, id) = open(GameType::Creative, 1, 15, &["diamond_sword 1"]);
+    let stacks = ["diamond_sword 1", "lapis_lazuli 4"];
+    let (mut game, id) = open(GameType::Creative, 1, 15, &stacks);
     click(&mut game, id, STORAGE, 0, QuickMove);
+    click(&mut game, id, STORAGE + 1, 0, QuickMove);
     press(&mut game, id, 2);
+    assert_eq!(at(&game, id, 1), Some("lapis_lazuli 4".to_owned()));
     let made = at(&game, id, 0).unwrap();
     assert!(made.starts_with("diamond_sword 1 "), "{made}");
     assert_eq!(game.players[&id].player.xp_level, 0);

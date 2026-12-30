@@ -561,6 +561,22 @@ mod tests {
         assert!(made > 20, "{made} enchantments");
     }
 
+    /// The offers and the enchanted item are built from the item: each counts what it weighs.
+    #[test]
+    fn building_counts_what_the_item_weighs() {
+        let mut inventory = Inventory::read(&Compound::new());
+        inventory.open_bench(0, Bench::Enchanting(Offers::new(829)));
+        inventory.seat_at_table(30, true, 15);
+        let sword = made("diamond_sword");
+        let weight = sword.kind.weight;
+        inventory.set(GRIDS[ENCHANT].cells.start, Some(sword));
+        let before = inventory.built;
+        inventory.refresh_offers();
+        assert_eq!(inventory.built, before + weight);
+        assert!(inventory.press_offer(0));
+        assert!(inventory.built >= before + 2 * weight);
+    }
+
     /// Vanilla's `getEnchantmentCost` and `getEnchantmentList`, run for 23 items, 18 counts of
     /// bookshelves and 14 seeds: a digest of the 252 lines of each item, and some lines in full.
     #[test]
