@@ -14,7 +14,7 @@ use crate::game::{Game, Input};
 
 /// `action count` of the block events, `name x y z` of the sounds, coordinates in eighths from
 /// [`AT`].
-fn seen(game: &mut Game, id: i32) -> Vec<String> {
+pub(super) fn seen(game: &mut Game, id: i32) -> Vec<String> {
     let name = |packet: Clientbound| match packet {
         Clientbound::BlockEvent(event) => {
             let block = Block::from_id(event.block.0 as u16).unwrap();
@@ -34,6 +34,8 @@ fn seen(game: &mut Game, id: i32) -> Vec<String> {
                 "chest.close",
                 "chest.locked",
                 "copper_chest.open",
+                "ender_chest.open",
+                "ender_chest.close",
             ]
             .into_iter()
             .find(|name| {
@@ -53,7 +55,7 @@ fn seen(game: &mut Game, id: i32) -> Vec<String> {
     packets(game, id).into_iter().filter_map(name).collect()
 }
 
-fn ticks(game: &mut Game, count: usize) {
+pub(super) fn ticks(game: &mut Game, count: usize) {
     for _ in 0..count {
         game.tick();
     }
@@ -64,12 +66,12 @@ fn is_open(game: &Game, at: [i32; 3]) -> bool {
     state.get(properties::OPEN).unwrap()
 }
 
-fn close(game: &mut Game, id: i32) {
+pub(super) fn close(game: &mut Game, id: i32) {
     game.input(id, Input::CloseContainer).unwrap();
 }
 
 /// A second player, at the same place.
-fn join(game: &mut Game, first: i32) -> i32 {
+pub(super) fn join(game: &mut Game, first: i32) -> i32 {
     let second = arrive(game, GameType::Survival, 2);
     let position = game.players[&first].player.position;
     game.players.get_mut(&second).unwrap().player.position = position;

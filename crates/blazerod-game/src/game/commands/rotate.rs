@@ -8,15 +8,11 @@ use blazerod_protocol::play::{Clientbound, Vec3};
 use blazerod_text::Text;
 use blazerod_worldgen::mth;
 
-use super::kill::{display_name, item_display_name, mob_name};
+use super::kill::stored_display_name;
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Selector, Tree, Value};
+use crate::entities::Entity;
 use crate::game::{Game, decorated_name, wrap_degrees};
-use crate::item_entity::ItemEntity;
-use crate::mob::Mob;
-
-/// `EntityType.ITEM`'s eye height.
-const ITEM_EYES: f32 = 0.2125;
 
 pub(super) fn register(tree: &mut Tree<Action>, root: usize) {
     let single = ArgumentType::Entity(EntityFlags {
@@ -85,21 +81,12 @@ impl Game {
                 rotation: [playing.player.pitch, playing.player.yaw],
             });
         }
-        if let Some(mob) = self.mobs().get(id) {
-            let name = mob_name(mob);
-            return Some(Turned {
-                name: display_name(mob.species.kind.name(), mob.uuid, name),
-                position: mob.body.position,
-                eyes: mob.eye_height(),
-                rotation: [mob.pitch, mob.yaw],
-            });
-        }
-        let item = self.items().get(id)?;
+        let entity = self.stored(id)?;
         Some(Turned {
-            name: item_display_name(item),
-            position: item.position,
-            eyes: ITEM_EYES.into(),
-            rotation: [item.pitch, item.yaw],
+            name: stored_display_name(entity),
+            position: entity.body().position,
+            eyes: entity.eyes(),
+            rotation: entity.rotation(),
         })
     }
 
@@ -114,14 +101,17 @@ impl Game {
         if let Some(playing) = self.players.get_mut(&id) {
             set(&mut playing.player.pitch, pitch);
             set(&mut playing.player.yaw, yaw);
-        } else if let Some(item) = self.entities.store.get_mut::<ItemEntity>(id) {
-            set(&mut item.pitch, pitch);
-            set(&mut item.yaw, yaw);
-        } else if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
-            set(&mut mob.pitch, pitch);
-            set(&mut mob.yaw, yaw);
-            set(&mut mob.head_yaw, yaw);
-            mob.control.hold();
+        } else if let Some(at) = self.entities.store.index(id) {
+            let entity = &mut self.entities.store.entry_mut(at).entity;
+            entity.turn(|[mut old_pitch, mut old_yaw]| {
+                set(&mut old_pitch, pitch);
+                set(&mut old_yaw, yaw);
+                [old_pitch, old_yaw]
+            });
+            if let Entity::Mob(mob) = entity {
+                set(&mut mob.head_yaw, yaw);
+                mob.control.hold();
+            }
         }
     }
 

@@ -129,7 +129,7 @@ fn a_plain_banner_on_a_wall_is_sent_with_nothing_and_goes_with_its_wall() {
 fn no_other_block_is_told_as_a_banner() {
     let (mut game, id) = world(GameType::Creative, &[]);
     game.take_out(id);
-    for block in [Block::CHEST, Block::SKELETON_SKULL, Block::CAMPFIRE] {
+    for block in [Block::CHEST, Block::SKELETON_SKULL, Block::BARREL] {
         game.chunks
             .change_block(CELL, block.default_state(), UPDATE_ALL);
         game.tick();
