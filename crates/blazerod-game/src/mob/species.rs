@@ -79,7 +79,7 @@ pub struct Variants {
 }
 
 /// What all the creatures of one entity type share.
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub struct Species {
     pub kind: EntityType,
     /// `getDescriptionId`.
@@ -110,6 +110,8 @@ pub struct Species {
     /// What `finalizeSpawn` draws for one more than for every creature, with the multiplier of
     /// the difficulty where it is.
     pub(crate) spawn: Option<fn(&mut Mob, &mut LegacyRandom, f32)>,
+    /// The tag of what it follows a player for (`isFood`), for one which does.
+    pub food: Option<&'static str>,
     /// Its goals with their priorities, in the order vanilla adds them; eight at most.
     pub goals: &'static [(u8, Goal)],
 }

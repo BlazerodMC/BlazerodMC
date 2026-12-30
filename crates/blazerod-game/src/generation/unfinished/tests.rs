@@ -209,8 +209,11 @@ fn the_bees_of_a_nest_are_saved_with_the_unfinished_chunk() {
 fn a_chunk_vanilla_finished_is_decorated_and_left_alone() {
     let mut saved = terrain(ChunkPos { x: 0, z: 0 });
     assert_eq!(stage(&saved), (false, false));
-    saved.status = ChunkStatus::LIGHT;
+    saved.status = ChunkStatus::INITIALIZE_LIGHT;
     assert_eq!(stage(&saved), (true, false));
+    // With its light, its neighbours are decorated: nothing more is written into it.
+    saved.status = ChunkStatus::LIGHT;
+    assert_eq!(stage(&saved), (true, true));
     saved.status = ChunkStatus::FULL;
     assert_eq!(stage(&saved), (true, true));
     // Blocks under a status without terrain.
@@ -555,10 +558,15 @@ fn a_template_s_block_entity_keeps_what_it_holds() {
             [-20, 41, 3],
         ),
     ];
-    let mut text = Compound::new();
-    text.insert("color", Tag::String("black".into()));
-    let mut back = Compound::new();
-    back.insert("color", Tag::String("red".into()));
+    let side = |color: &str| {
+        let line = Tag::String("a".into());
+        let mut side = Compound::new();
+        side.insert("messages", Tag::List(vec![line; 4]));
+        side.insert("color", Tag::String(color.into()));
+        side.insert("has_glowing_text", Tag::Byte(0));
+        side
+    };
+    let (text, back) = (side("black"), side("red"));
     let mut saved = region();
     let mut chunks = saved.each_ref().map(proto);
     let mut decoration = Region::new(&mut chunks);

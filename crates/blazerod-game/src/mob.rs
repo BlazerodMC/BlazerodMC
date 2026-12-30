@@ -22,6 +22,7 @@ use std::ops::{Deref, DerefMut};
 use blazerod_data::synced::{SyncedRegistry, TAGS};
 use blazerod_data::{Block, BlockState, Fluid};
 use blazerod_nbt::Compound;
+use blazerod_protocol::Identifier;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
@@ -31,7 +32,7 @@ use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::Follower;
 use crate::game::{CLIMBABLE, after_armor, block_tagged};
-use crate::player::attribute as value_of;
+use crate::player::{attribute as value_of, attribute_with};
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
 const GRAVITY: f64 = 0.08;
@@ -282,10 +283,19 @@ impl Mob {
         value_of(self.attributes(), name, (base, least, most))
     }
 
-    /// The speed its legs have.
-    pub(crate) fn speed(&self) -> f64 {
+    /// What a young monster gains, which is not saved (`Zombie.SPEED_MODIFIER_BABY`).
+    pub(crate) fn young_boost(&self) -> Option<(Identifier, usize, f64)> {
         let young = self.species.young_flag && self.baby();
-        self.species.speed * if young { 1.5 } else { 1.0 }
+        young
+            .then(|| Identifier::parse("baby").ok())?
+            .map(|id| (id, 1, 0.5))
+    }
+
+    /// What it walks at, as its attributes make it.
+    pub(crate) fn movement_speed(&self) -> f64 {
+        let range = (self.species.speed, 0.0, 1024.0);
+        let boost = self.young_boost();
+        attribute_with(self.attributes(), "minecraft:movement_speed", range, boost)
     }
 
     /// Set through this, whoever sets it: what players see of it follows.

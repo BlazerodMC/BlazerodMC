@@ -36,6 +36,7 @@ pub static ZOMBIE: Species = Species {
     young_flag: true,
     burns_in_day: true,
     spawn: Some(spawn),
+    food: None,
     goals: &[
         (7, Goal::Stroll(1.0)),
         (8, Goal::LookAtPlayer(8.0)),

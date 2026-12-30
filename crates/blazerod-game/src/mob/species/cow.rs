@@ -51,9 +51,11 @@ pub static COW: Species = Species {
     young_flag: false,
     burns_in_day: false,
     spawn: None,
+    food: Some("minecraft:cow_food"),
     goals: &[
         (0, Goal::Float),
         (1, Goal::Panic(2.0)),
+        (3, Goal::Tempt(1.25)),
         (5, Goal::Stroll(1.0)),
         (6, Goal::LookAtPlayer(6.0)),
         (7, Goal::LookAround),

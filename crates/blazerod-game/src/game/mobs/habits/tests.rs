@@ -234,7 +234,7 @@ fn a_baby_zombie_is_small_fast_and_stays_one() {
     assert!(told.contains("minecraft:baby"), "{told}");
     let zombie = mob(&game, id);
     let adult = f64::from(0.23_f32);
-    assert_eq!(zombie.speed(), adult * 1.5);
+    assert_eq!(zombie.movement_speed(), adult * 1.5);
     assert_eq!(zombie.eye_height(), f64::from(0.775_f32));
     let bounds = zombie.bounds();
     assert!((bounds.max[1] - bounds.min[1] - f64::from(0.98_f32)).abs() < 1.0e-9);
@@ -249,7 +249,7 @@ fn a_baby_zombie_is_small_fast_and_stays_one() {
 
     let id = summon(&mut game, player, "{NoAI:1b}");
     let zombie = mob(&game, id);
-    assert_eq!(zombie.speed(), adult);
+    assert_eq!(zombie.movement_speed(), adult);
     assert_eq!(zombie.save().get("IsBaby"), Some(&Tag::Byte(0)));
 }
 
