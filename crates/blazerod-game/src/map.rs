@@ -63,6 +63,25 @@ const BANNERS: usize = 257;
 const FRAMES: usize = 4096;
 
 impl MapData {
+    /// The blank map covering twice as much on each side, around the same place
+    /// (`MapItemSavedData.scaled`).
+    pub(crate) fn scaled(&self) -> Self {
+        let [x, z] = self.center.map(f64::from);
+        let mut new = Self::new(&self.dimension, [x, z], self.scale + 1);
+        new.tracking_position = self.tracking_position;
+        new.unlimited_tracking = self.unlimited_tracking;
+        new
+    }
+
+    /// The same map, never drawn on again (`MapItemSavedData.locked`). The markers of the
+    /// frames stay with the map which hangs in them.
+    pub(crate) fn locked(&self) -> Self {
+        let mut new = self.clone();
+        new.locked = true;
+        new.markers[1].clear();
+        new
+    }
+
     /// A blank map on the grid of its scale which holds the position `x`, `z`.
     #[must_use]
     pub fn new(dimension: &str, [x, z]: [f64; 2], scale: u8) -> Self {

@@ -50,6 +50,7 @@ mod settings;
 mod sound;
 mod spawn;
 mod summon;
+mod tag;
 mod teleport;
 mod time;
 mod title;
@@ -118,6 +119,10 @@ struct Source {
     name: Text,
     /// `shouldInformAdmins`.
     informs_admins: bool,
+    /// Where it runs from when that is not where the player is: the middle of a sign.
+    at: Option<[f64; 3]>,
+    /// Told nothing of what comes of it (`CommandSource.NULL`).
+    muted: bool,
     /// Came in `chat_command_signed`.
     signed: bool,
     /// Its signed argument, verified.
@@ -133,6 +138,7 @@ enum Action {
     Clone(clone::Copying),
     Enchant,
     Damage,
+    Tag(tag::Asked),
     Attribute(attribute::Asked),
     Tellraw,
     Particle {
@@ -285,6 +291,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     spawn::register(&mut tree, root);
     sound::register_stop(&mut tree, root);
     summon::register(&mut tree, root);
+    tag::register(&mut tree, root);
     teleport::register(&mut tree, root);
     title::register_tellraw(&mut tree, root);
     time::register(&mut tree, root);
@@ -456,6 +463,8 @@ impl Game {
             informs_admins: inform_ops,
             signed: false,
             chat: None,
+            at: None,
+            muted: false,
         };
         let mut output = ConsoleOutput::default();
         self.run(&source, command, &mut output);
@@ -472,6 +481,8 @@ impl Game {
             informs_admins: inform_ops,
             signed: false,
             chat: None,
+            at: None,
+            muted: false,
         };
         let mut output = ConsoleOutput {
             reply: Some(String::new()),
@@ -479,6 +490,26 @@ impl Game {
         };
         self.run(&source, command, &mut output);
         output
+    }
+
+    /// A command of a sign's text: at the level of a game master, as the player, from the
+    /// middle of the sign, telling nobody.
+    pub(super) fn sign_command(&mut self, id: i32, middle: [f64; 3], command: &str) {
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
+        let source = Source {
+            level: 2,
+            player: Some(id),
+            name: decorated_name(playing),
+            informs_admins: false,
+            signed: false,
+            chat: None,
+            at: Some(middle),
+            muted: true,
+        };
+        let command = command.strip_prefix('/').unwrap_or(command);
+        self.run(&source, command, &mut ConsoleOutput::default());
     }
 
     /// `performUnsignedChatCommand`, then `detectCommandRateSpam`.
@@ -501,6 +532,8 @@ impl Game {
             informs_admins: true,
             signed,
             chat: chat.cloned(),
+            at: None,
+            muted: false,
         };
         let mut output = ConsoleOutput::default();
         self.run(&source, command, &mut output);
@@ -570,6 +603,9 @@ impl Game {
 
     /// Sends `message` to the source: a system message.
     fn reply(&mut self, source: &Source, message: &Text, output: &mut ConsoleOutput) {
+        if source.muted {
+            return;
+        }
         let Some(id) = source.player else {
             return output.system(message);
         };
@@ -654,6 +690,9 @@ impl Game {
             }
             Some(Action::Enchant) => self.enchant_command(source, &stage.arguments, output),
             Some(Action::Damage) => self.damage_command(source, &stage.arguments, output),
+            Some(Action::Tag(asked)) => {
+                self.tag_command(source, *asked, &stage.arguments, output);
+            }
             Some(Action::Attribute(asked)) => {
                 self.attribute_command(source, *asked, &stage.arguments, output);
             }

@@ -64,7 +64,7 @@ mod death;
 mod drop;
 mod drops;
 mod eating;
-mod effects;
+pub(crate) mod effects;
 mod entities;
 #[cfg(test)]
 mod entity_bench;
@@ -79,6 +79,7 @@ mod freezing;
 mod furnaces;
 mod hazards;
 mod hoe;
+mod hoppers;
 mod hunger;
 mod ignite;
 mod items;
@@ -99,6 +100,7 @@ mod prediction;
 mod random_ticks;
 mod rules;
 mod saplings;
+mod signs;
 mod sleeping;
 mod thrown;
 mod traversal;
@@ -200,6 +202,11 @@ pub enum Input {
     Punch,
     /// `attack`: the number of the entity hit, as the client writes it.
     Attack(i32),
+    /// `interact`: what is used on an entity.
+    Interact {
+        target: i32,
+        offhand: bool,
+    },
     /// The selected hotbar slot, as the client writes it.
     HeldSlot(i16),
     /// `player_action`.
@@ -224,6 +231,12 @@ pub enum Input {
     },
     /// `rename_item`: the name typed at an anvil.
     RenameItem(String),
+    /// `sign_update`: the four lines typed in the editor of a sign, for one side.
+    SignUpdate {
+        position: BlockPos,
+        lines: Box<[String; 4]>,
+        front: bool,
+    },
     /// `container_close`.
     CloseContainer,
     /// `set_creative_mode_slot`: the slot, negative to drop, and the stack as read.
@@ -632,7 +645,7 @@ impl Playing {
             // Run by `Game::input`.
             Input::ChatCommand(_) | Input::SignedCommand(_) | Input::Chat(_) => {}
             // Handled by the game.
-            Input::Attack(_) => {}
+            Input::Attack(_) | Input::SignUpdate { .. } | Input::Interact { .. } => {}
             Input::VerifiedCommand(..) | Input::VerifiedChat(..) => {}
             Input::RefusedChat(_) | Input::RefusedCommand(_) | Input::ChatSession(_) => {}
             Input::Suggest { id, command } => self.suggestion = Some((id, command)),
@@ -1288,6 +1301,11 @@ impl Game {
             Input::VerifiedCommand(command, chat) => {
                 self.player_command(id, command, true, Some(chat));
             }
+            Input::SignUpdate {
+                position,
+                lines,
+                front,
+            } => self.sign_update(id, *position, lines, *front),
             Input::Chat(message) => self.player_chat(id, message, None),
             Input::VerifiedChat(message, chat) => self.player_chat(id, message, Some(chat)),
             Input::RefusedChat(reason) => self.refused_chat(id, reason),
@@ -1295,6 +1313,7 @@ impl Game {
             Input::ChatSession(session) => self.set_chat_session(id, session),
             Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
             Input::Attack(target) => self.attack_packet(id, *target),
+            Input::Interact { target, offhand } => self.interact_packet(id, *target, *offhand),
             Input::Action {
                 action: PlayerActionKind::Stab,
                 ..
@@ -1314,6 +1333,7 @@ impl Game {
         let click = matches!(input, Input::Click { .. } | Input::ContainerButton { .. });
         if click {
             self.show_containers(id);
+            self.seat_at_cartography(id);
         }
         let Some(playing) = self.players.get_mut(&id) else {
             return Ok(());
@@ -1442,6 +1462,7 @@ impl Game {
         self.tick_entities();
         self.press_plates();
         self.tick_block_entities();
+        self.tick_sign_editors();
         for playing in self.players.values_mut() {
             let held = playing.player.changed_inventory();
             if held.is_some_and(|inventory| inventory.built > 0) {

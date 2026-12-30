@@ -25,14 +25,13 @@ pub(super) const PACKET_ERROR: &str = "disconnect.packetError";
 
 /// The packets that nothing else reads yet and that reset the timeout: their content is not
 /// examined.
-const ALWAYS: [&str; 4] = [
+const ALWAYS: [&str; 3] = [
     "minecraft:client_command",
     "minecraft:container_button_click",
     "minecraft:place_recipe",
-    "minecraft:sign_update",
 ];
 /// And only once the client is loaded.
-const ONCE_LOADED: [&str; 2] = ["minecraft:interact", "minecraft:spectator_action"];
+const ONCE_LOADED: [&str; 1] = ["minecraft:spectator_action"];
 
 /// Whether the unread packet `name` matters to the game.
 #[must_use]

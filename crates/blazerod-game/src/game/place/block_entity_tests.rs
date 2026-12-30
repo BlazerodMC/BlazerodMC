@@ -28,11 +28,7 @@ fn listed(game: &Game) -> Vec<BlockEntityInfo> {
 }
 
 /// The kinds whose blocks get no entry from the placement of a block.
-const ELSEWHERE: &[(&str, &str)] = &[
-    ("sign", "made with its editor (#866)"),
-    ("hanging_sign", "made with its editor (#866)"),
-    ("piston", "a moving piston is made and held by the pistons"),
-];
+const ELSEWHERE: &[(&str, &str)] = &[("piston", "a moving piston is made and held by the pistons")];
 
 /// Each block entity of vanilla with its blocks (`xtask/java/BlockEntities.java`).
 fn vanilla() -> impl Iterator<Item = (&'static str, Vec<Block>)> {
@@ -74,7 +70,8 @@ fn every_block_entity_of_vanilla_is_made_and_listed_while_its_block_is_there() {
                     Tag::Compound(tag)
                 });
                 // A spawner is sent what it turns in its cage.
-                if kind != "mob_spawner" {
+                // A sign is sent its two empty faces.
+                if !matches!(kind, "mob_spawner" | "sign" | "hanging_sign") {
                     assert_eq!(entity.tag, tag, "{}", block.name());
                 }
             }

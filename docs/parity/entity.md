@@ -314,7 +314,7 @@
 | ENT-0310 | Memory of the last attacker (100 ticks) and of the responsible player (100 ticks, tamed wolves) | world/entity/LivingEntity.java resolvePlayerResponsibleForDamage | #134 | wip | | `game::combat::tests::who_hurt_last_is_credited_for_a_hundred_ticks` |
 | ENT-0311 | Detection of equipment changes: attribute modifiers, packet, hand swap | world/entity/LivingEntity.java detectEquipmentUpdates | #134 | done | | `game::visibility::tests::equipment::armor_is_told_to_the_wearer_and_to_those_who_see_it`, `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
 | ENT-0312 | Body rotation following the head and movement | world/entity/LivingEntity.java tickHeadTurn | #134 | todo | | |
-| ENT-0313 | Ground and air physics: block friction, friction and drag attributes, levitation | world/entity/LivingEntity.java travelInAir | #134 | todo | | |
+| ENT-0313 | Ground and air physics: block friction, friction and drag attributes, levitation | world/entity/LivingEntity.java travelInAir | #134 | wip | | `mob::effects::tests::levitation_lifts_and_slow_falling_holds_back_without_a_fall_adding_up` |
 | ENT-0314 | Water physics: slowdown, water efficiency, dolphin's grace, floating | world/entity/LivingEntity.java travelInWater | #134 | todo | | |
 | ENT-0315 | Lava physics and exiting a fluid against a ledge | world/entity/LivingEntity.java travelInLava | #134 | todo | | |
 | ENT-0316 | Elytra physics (lift, dive, climb) | world/entity/LivingEntity.java updateFallFlyingMovement | #134 | todo | | |
@@ -338,7 +338,7 @@
 | ENT-0334 | Line-of-sight raycast (128 blocks) | world/entity/LivingEntity.java hasLineOfSight | #135 | todo | | |
 | ENT-0335 | Item dropped by an entity: eye position, directed or random velocity, delay 40 | world/entity/LivingEntity.java createItemStackToDrop | #135 | todo | | |
 | ENT-0336 | Attributes: recompute and clamp health/absorption, scale, waypoint | world/entity/LivingEntity.java onAttributeUpdated | #135 | todo | | |
-| ENT-0337 | Damage: refused if invulnerable, dead, fire with fire resistance; wake-up | world/entity/LivingEntity.java hurtServer | #135 | todo | | |
+| ENT-0337 | Damage: refused if invulnerable, dead, fire with fire resistance; wake-up | world/entity/LivingEntity.java hurtServer | #135 | wip | | `game::mobs::effects::tests::a_cow_with_fire_resistance_is_not_burnt_but_still_poisoned` |
 | ENT-0338 | Damage: blocking by item (angle, delay, bypassing types, piercing arrows) | world/entity/LivingEntity.java applyItemBlocking | #135 | wip | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
 | ENT-0339 | Blocking: attacker knockback, shield disabling, wear | world/entity/LivingEntity.java blockUsingItem | #135 | done | | `game::combat::tests::shield::an_axe_brings_the_shield_down_for_five_seconds` |
 | ENT-0340 | Damage: x5 freezing on sensitive types, helmet reduces falling objects by 25% | world/entity/LivingEntity.java hurtServer | #135 | todo | | |
@@ -357,9 +357,9 @@
 | ENT-0353 | XP on death: recent player condition, enchantment modifier | world/entity/LivingEntity.java dropExperience | #136 | wip | | `a_cow_finished_by_kill_after_a_hit_still_gives_experience` |
 | ENT-0354 | Interaction, shearing and gift loot tables | world/entity/LivingEntity.java dropFromEntityInteractLootTable | #136 | todo | | |
 | ENT-0355 | Hurt, death and fall sounds, volume and pitch (baby) | world/entity/LivingEntity.java playHurtSound | #136 | todo | | |
-| ENT-0356 | Effects: addition, upgrade, merging with hidden effect, immunities by entity tags | world/entity/LivingEntity.java addEffect | #136 | wip | #597, #607 | `effect::tests::additions_and_ticks_do_as_vanilla`, `game::effects::tests::an_effect_is_told_when_given_and_when_it_ends` |
-| ENT-0357 | Effects: removal, attribute modifiers, packets to passengers, resync every 600 ticks | world/entity/LivingEntity.java tickEffects | #136 | wip | #607 | `game::effects::tests::a_hidden_effect_is_told_when_it_comes_back_and_a_long_one_every_600_ticks` |
-| ENT-0358 | Effects: synced particles and invisibility/glowing | world/entity/LivingEntity.java updateSynchronizedMobEffectParticles | #136 | done | #607 | `game::effects::tests::packets_and_particles_are_vanillas_bytes`, `game::effects::tests::others_see_particles_invisibility_and_glowing_but_no_effect`, `game::effects::tests::a_spectator_is_invisible_without_particles` |
+| ENT-0356 | Effects: addition, upgrade, merging with hidden effect, immunities by entity tags | world/entity/LivingEntity.java addEffect | #136 | wip | #597, #607 | `effect::tests::additions_and_ticks_do_as_vanilla`, `game::effects::tests::an_effect_is_told_when_given_and_when_it_ends`, `mob::effects::tests::what_is_spared_goes_by_the_tags`, `game::mobs::effects::tests::a_summoned_cow_has_the_effects_of_its_data_and_a_dead_one_takes_none` |
+| ENT-0357 | Effects: removal, attribute modifiers, packets to passengers, resync every 600 ticks | world/entity/LivingEntity.java tickEffects | #136 | wip | #607 | `game::effects::tests::a_hidden_effect_is_told_when_it_comes_back_and_a_long_one_every_600_ticks`, `mob::effects::tests::speed_and_slowness_change_how_fast_it_walks_until_they_end` |
+| ENT-0358 | Effects: synced particles and invisibility/glowing | world/entity/LivingEntity.java updateSynchronizedMobEffectParticles | #136 | done | #607 | `game::effects::tests::packets_and_particles_are_vanillas_bytes`, `game::effects::tests::others_see_particles_invisibility_and_glowing_but_no_effect`, `game::effects::tests::a_spectator_is_invisible_without_particles`, `game::mobs::effects::tests::invisibility_and_glowing_are_flags_and_speed_is_told_as_an_attribute` |
 | ENT-0359 | Effects triggered on death and on hurt | world/entity/LivingEntity.java triggerOnDeathMobEffects | #136 | todo | | |
 | ENT-0360 | Weapon sensors: attack reach per component | world/entity/LivingEntity.java getAttackRangeWith | #136 | todo | | |
 | ENT-0361 | Equipping by dispenser and equipment slots accessible by command | world/entity/LivingEntity.java canEquipWithDispenser | #136 | todo | | |
@@ -368,9 +368,9 @@
 | ENT-0364 | Effects: save codec with hidden_effect, show_particles, show_icon | world/effect/MobEffectInstance.java asDetails | #119 | done | #597 | `effect::tests::what_a_file_holds_is_read_and_written_as_vanilla`, `player::tests::effects_are_read_written_back_and_die_with_the_player` |
 | ENT-0365 | Effects with attribute modifiers (speed, slowness, haste, mining fatigue, strength, weakness, health boost, absorption, luck, jump boost) | world/effect/MobEffect.java addAttributeModifiers | #119 | done | #621 | `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
 | ENT-0366 | Instant health/damage effect inverted on undead, with distance scaling | world/effect/HealOrHarmMobEffect.java applyInstantaneousEffect | #119 | wip | #609 | `game::effects::tests::instant_damage_hurts_and_kills`, `game::effects::tests::regeneration_and_instant_health_give_health_back`, `game::eating::tests::potions::instant_effects_act_at_once` |
-| ENT-0367 | Regeneration: 1 HP every 50 >> amplifier ticks | world/effect/RegenerationMobEffect.java applyEffectTick | #120 | done | #609 | `game::effects::tests::effects_apply_on_vanillas_ticks`, `game::effects::tests::regeneration_and_instant_health_give_health_back`, `game::effects::tests::an_infinite_effect_goes_by_the_age_of_the_player` |
-| ENT-0368 | Poison: 1 damage every 25 >> amplifier ticks without killing | world/effect/PoisonMobEffect.java applyEffectTick | #120 | done | #609 | `game::effects::tests::effects_apply_on_vanillas_ticks`, `game::effects::tests::poison_stops_at_one_and_wither_kills` |
-| ENT-0369 | Wither: 1 damage every 40 >> amplifier ticks | world/effect/WitherMobEffect.java applyEffectTick | #120 | done | #609 | `game::effects::tests::effects_apply_on_vanillas_ticks`, `game::effects::tests::poison_stops_at_one_and_wither_kills` |
+| ENT-0367 | Regeneration: 1 HP every 50 >> amplifier ticks | world/effect/RegenerationMobEffect.java applyEffectTick | #120 | done | #609 | `game::effects::tests::effects_apply_on_vanillas_ticks`, `game::effects::tests::regeneration_and_instant_health_give_health_back`, `game::effects::tests::an_infinite_effect_goes_by_the_age_of_the_player`, `mob::effects::tests::regeneration_heals_and_an_endless_one_goes_by_the_age` |
+| ENT-0368 | Poison: 1 damage every 25 >> amplifier ticks without killing | world/effect/PoisonMobEffect.java applyEffectTick | #120 | done | #609 | `game::effects::tests::effects_apply_on_vanillas_ticks`, `game::effects::tests::poison_stops_at_one_and_wither_kills`, `mob::effects::tests::poison_and_wither_note_their_hits_by_time_and_strength`, `game::mobs::effects::tests::a_poisoned_cow_is_hurt_by_time_and_shows_it` |
+| ENT-0369 | Wither: 1 damage every 40 >> amplifier ticks | world/effect/WitherMobEffect.java applyEffectTick | #120 | done | #609 | `game::effects::tests::effects_apply_on_vanillas_ticks`, `game::effects::tests::poison_stops_at_one_and_wither_kills`, `mob::effects::tests::poison_and_wither_note_their_hits_by_time_and_strength` |
 | ENT-0370 | Hunger: exhaustion per tick | world/effect/HungerMobEffect.java applyEffectTick | #119 | done | #609 | `game::effects::tests::hunger_tires_and_saturation_feeds` |
 | ENT-0371 | Absorption: hearts added, effect removed when the absorption is consumed | world/effect/AbsorptionMobEffect.java onEffectStarted | #118 | done | #621 | `game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them`, `game::effects::tests::absorption_goes_with_its_effect`, `game::effects::tests::the_same_absorption_does_not_add_hearts_to_those_left` |
 | ENT-0372 | Freezing (effect): accumulates freeze ticks | world/effect/FreezingMobEffect.java applyEffectTick | #119 | done | | `game::freezing::tests::the_freezing_effect_freezes_and_hurts_more` |
@@ -379,7 +379,7 @@
 | ENT-0375 | Weaving: 2-3 cobwebs around on death | world/effect/WeavingMobEffect.java onMobRemoved | #120 | todo | | |
 | ENT-0376 | Wind charged: wind burst explosion on death | world/effect/WindChargedMobEffect.java onMobRemoved | #120 | todo | | |
 | ENT-0377 | Raid omen: starts or extends the raid on expiry | world/effect/RaidOmenMobEffect.java applyEffectTick | #120 | todo | | |
-| ENT-0378 | Conduit power/breath of the nautilus: water breathing and air refill | world/effect/MobEffectUtil.java shouldEffectsRefillAirsupply | #119 | todo | | |
+| ENT-0378 | Conduit power/breath of the nautilus: water breathing and air refill | world/effect/MobEffectUtil.java shouldEffectsRefillAirsupply | #119 | wip | | `mob::effects::tests::water_breathing_keeps_the_air_and_the_nautilus_does_not_give_it_back` |
 | ENT-0379 | Effect applied to players around (guardian, warden, mobs) with refresh threshold | world/effect/MobEffectUtil.java addEffectToPlayersAround | #119 | todo | | |
 | ENT-0380 | Sound effects on application (omens, freezing) | world/effect/MobEffect.java onEffectAdded | #119 | todo | | |
 | ENT-0381 | Data-driven damage types: msgId, difficulty scaling, exhaustion, sound effects | world/damagesource/DamageType.java | #130 | todo | | |
@@ -556,9 +556,9 @@
 | ENT-0552 | Leash broken if entity or holder can no longer interact (death, dimension), item according to entity_drops gamerule | world/entity/Leashable.java tickLeash | #133 | todo | | |
 | ENT-0553 | Only non-enemy mobs can be leashed; riding a vehicle drops the leash | world/entity/Mob.java canBeLeashed/startRiding | #137 | todo | | |
 | ENT-0554 | Age: baby at -24000 ticks growing each tick, adult with a decreasing breeding cooldown | world/entity/AgeableMob.java aiStep | #130 | todo | | |
-| ENT-0555 | Feeding a baby speeds up growth by 10% of the remaining time (forced age, particles) | world/entity/AgeableMob.java ageUp | #130 | todo | | |
+| ENT-0555 | Feeding a baby speeds up growth by 10% of the remaining time (forced age, particles) | world/entity/AgeableMob.java ageUp | #130 | done | | `mob::love::tests::food_takes_a_tenth_of_what_is_left_off_a_young_one_in_whole_seconds`, `game::mobs::interact::tests::a_fed_calf_grows_and_shows_it` |
 | ENT-0556 | Golden dandelion: locks/unlocks a baby's growth (persistent, 40-tick cooldown, cannot_be_age_locked tag) | world/entity/AgeableMob.java setAgeLockedData | #130 | todo | | |
-| ENT-0557 | Persistence of Age, ForcedAge, AgeLocked | world/entity/AgeableMob.java addAdditionalSaveData | #130 | todo | | |
+| ENT-0557 | Persistence of Age, ForcedAge, AgeLocked | world/entity/AgeableMob.java addAdditionalSaveData | #130 | done | | `mob::love::tests::love_and_the_forced_age_are_saved` |
 | ENT-0558 | Taming: owner, sitting pose, success/failure particles, tame_animal criterion | world/entity/TamableAnimal.java tame | #137 | todo | | |
 | ENT-0559 | Death message sent to the owner (show_death_messages gamerule) | world/entity/TamableAnimal.java die | #137 | todo | | |
 | ENT-0560 | Persistence of Owner (conversion of the old format) and Sitting | world/entity/TamableAnimal.java readAdditionalSaveData | #137 | todo | | |
@@ -580,9 +580,9 @@
 | ENT-0576 | Shearable bogged (mushrooms) | world/entity/monster/skeleton/Bogged.java shear | #139 | todo | | |
 | ENT-0577 | Creeper: fuse, explosion (×2 when charged by lightning), flint and steel, cloud of its effects, mob heads | world/entity/monster/Creeper.java explodeCreeper | #139 | todo | | |
 | ENT-0578 | Zombification of hoglins and piglins outside the Nether (delay, gamerule/attribute) | world/entity/monster/piglin/AbstractPiglin.java finishConversion | #139 | todo | | |
-| ENT-0579 | Breeding: feeding puts in love (600 ticks), radiating hearts, cancelled if age is non-zero | world/entity/animal/Animal.java mobInteract/setInLove | #137 | todo | | |
+| ENT-0579 | Breeding: feeding puts in love (600 ticks), radiating hearts, cancelled if age is non-zero | world/entity/animal/Animal.java mobInteract/setInLove | #137 | wip | | `game::mobs::interact::tests::wheat_from_either_hand_puts_a_cow_in_love`, `mob::love::tests::love_runs_out_and_is_only_for_the_grown_and_rested` |
 | ENT-0580 | Birth: baby, 6000-tick cooldown, 1-7 XP (mob_drops), statistic and criterion | world/entity/animal/Animal.java finalizeSpawnChildFromBreeding | #137 | todo | | |
-| ENT-0581 | Persistence of InLove and love cause | world/entity/animal/Animal.java addAdditionalSaveData | #137 | todo | | |
+| ENT-0581 | Persistence of InLove and love cause | world/entity/animal/Animal.java addAdditionalSaveData | #137 | done | | `mob::love::tests::love_and_the_forced_age_are_saved` |
 | ENT-0582 | Wolf: taming 1/3 with bones, healing with food, dyed collar, sitting on click | world/entity/animal/wolf/Wolf.java tryToTame/mobInteract | #138 | todo | | |
 | ENT-0583 | Wolf: wolf armor absorbing damage, repair with scute, shearable | world/entity/animal/wolf/Wolf.java canArmorAbsorb | #138 | todo | | |
 | ENT-0584 | Cat: taming with raw fish (1/3), collar, healing | world/entity/animal/feline/Cat.java tryToTame | #138 | todo | | |

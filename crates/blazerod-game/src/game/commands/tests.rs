@@ -1997,6 +1997,8 @@ fn find(game: &mut Game, from: Option<i32>, line: &str) -> Vec<i32> {
         panic!("{line}");
     };
     let source = Source {
+        at: None,
+        muted: false,
         level: 2,
         player: from,
         name: Text::literal("test"),
@@ -2235,8 +2237,9 @@ fn the_list_commands_complete_their_names() {
     };
     // `op`, `deop`, `pardon`, `pardon-ip`, `whitelist add` and `whitelist remove`, and the
     // time markers and timelines of `time`, with and without `of`, and the sequences of
-    // `random value`, `roll` and `reset`, and the modifiers of `attribute`.
-    assert_eq!(tree_packet(3).nodes.iter().filter(|n| asked(n)).count(), 15);
+    // `random value`, `roll` and `reset`, the modifiers of `attribute`
+    // and the tags of `tag remove`.
+    assert_eq!(tree_packet(3).nodes.iter().filter(|n| asked(n)).count(), 16);
 }
 
 /// Every message argument is signed (`SignableCommand.of`).

@@ -6,7 +6,8 @@ use std::sync::Arc;
 
 use super::super::stack::Kind;
 use super::{
-    Bench, Inventory, Slot, Stack, anvil, enchanting, grindstone, loom, smithing, stonecutter,
+    Bench, Inventory, Slot, Stack, anvil, cartography, enchanting, grindstone, loom, smithing,
+    stonecutter,
 };
 use crate::inventory::ALL;
 
@@ -37,6 +38,7 @@ impl Inventory {
             (Some(Bench::Grindstone { .. }), _) => grindstone::SLOTS,
             (Some(Bench::Anvil(_)), _) => anvil::SLOTS,
             (Some(Bench::Enchanting(_)), _) => enchanting::SLOTS,
+            (Some(Bench::Cartography), _) => cartography::SLOTS,
             (_, 0) => super::MENU_SLOTS,
             (_, slots) => slots + 36,
         }

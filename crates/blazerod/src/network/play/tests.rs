@@ -10,11 +10,15 @@ use blazerod_data::Item;
 use blazerod_protocol::common::serverbound::{ChatVisibility, MainHand, ParticleStatus};
 use blazerod_protocol::cookie::CookieResponse;
 use blazerod_protocol::ping::PingRequest;
+use blazerod_protocol::play::LpVec3;
+use blazerod_protocol::play::clientbound::SignSide;
 use blazerod_protocol::play::item::UntrustedStack;
+use blazerod_protocol::play::serverbound::SignUpdate;
 use blazerod_protocol::play::serverbound::{
-    ClientTickEnd, InteractionHand, Punch, SetCreativeModeSlot, UseItem,
+    ClientTickEnd, Interact, InteractionHand, Punch, SetCreativeModeSlot, UseItem,
 };
 use blazerod_protocol::profile::GameProfile;
+use blazerod_protocol::{BlockPos, McString};
 use blazerod_protocol::{Encode, FrameEncoder, Identifier, VarInt};
 use tokio::io::{AsyncWriteExt, DuplexStream, duplex};
 use tokio::task::JoinHandle;
@@ -549,6 +553,25 @@ fn id_named(name: &str) -> i32 {
 }
 
 #[test]
+fn an_interaction_carries_its_target_and_its_hand() {
+    for (hand, off) in [
+        (InteractionHand::MainHand, false),
+        (InteractionHand::OffHand, true),
+    ] {
+        let used = Serverbound::Interact(Interact {
+            entity_id: VarInt(41),
+            hand,
+            location: LpVec3::default(),
+            using_secondary_action: false,
+        });
+        assert!(matches!(
+            input(used),
+            Some(Input::Interact { target: 41, offhand }) if offhand == off
+        ));
+    }
+}
+
+#[test]
 fn predicted_actions_carry_what_the_game_checks() {
     let used = Serverbound::UseItem(UseItem {
         hand: InteractionHand::OffHand,
@@ -565,4 +588,30 @@ fn predicted_actions_carry_what_the_game_checks() {
             rotation: [0.0, 0.0],
         })
     ));
+}
+
+#[test]
+fn a_sign_s_text_reaches_the_game_as_it_was_sent() {
+    for (side, front) in [(SignSide::Front, true), (SignSide::Back, false)] {
+        let line = |text: &'static str| McString(text.into());
+        let packet = Serverbound::SignUpdate(SignUpdate {
+            position: BlockPos { x: 1, y: 2, z: -3 },
+            first: line("a"),
+            second: line("b"),
+            third: line("c"),
+            fourth: line("d"),
+            side,
+        });
+        let Some(Input::SignUpdate {
+            position,
+            lines,
+            front: read,
+        }) = input(packet)
+        else {
+            panic!("not taken");
+        };
+        assert_eq!(position, BlockPos { x: 1, y: 2, z: -3 });
+        assert_eq!(*lines, ["a", "b", "c", "d"]);
+        assert_eq!(read, front);
+    }
 }

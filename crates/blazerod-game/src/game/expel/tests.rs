@@ -300,6 +300,11 @@ fn what_counts_as_an_action_is_that_of_vanilla() {
         chat_command,
         chat,
         Input::Punch,
+        Input::SignUpdate {
+            position: BlockPos { x: 0, y: 0, z: 0 },
+            lines: Box::default(),
+            front: true,
+        },
     ] {
         assert!(keeps(Survival, send(input)));
     }
@@ -308,8 +313,6 @@ fn what_counts_as_an_action_is_that_of_vanilla() {
         "client_command",
         "container_button_click",
         "place_recipe",
-        "sign_update",
-        "interact",
         "spectator_action",
     ] {
         let name: &'static str = format!("minecraft:{name}").leak();
@@ -325,6 +328,17 @@ fn what_counts_as_an_action_is_that_of_vanilla() {
     // `attack` is read: it counts whatever it aims at, except from a spectator.
     assert!(keeps(Survival, send(Input::Attack(-1))));
     assert!(!keeps(Spectator, send(Input::Attack(-1))));
+    // So is `interact`, which counts from a spectator too, once the client has loaded.
+    let interact = || Input::Interact {
+        target: -1,
+        offhand: false,
+    };
+    assert!(keeps(Survival, send(interact())));
+    assert!(keeps(Spectator, send(interact())));
+    assert!(!keeps(Survival, |game, id| {
+        game.players.get_mut(&id).unwrap().loading = 1;
+        game.input(id, interact()).unwrap();
+    }));
     assert!(!is_action("minecraft:chat_ack"));
     let loading = |name, expected| {
         let kept = keeps(Survival, |game, id| {
@@ -333,7 +347,7 @@ fn what_counts_as_an_action_is_that_of_vanilla() {
         });
         assert_eq!(kept, expected, "{name}");
     };
-    loading("minecraft:interact", false);
+    loading("minecraft:spectator_action", false);
     loading("minecraft:container_button_click", true);
     assert!(!keeps(Survival, |game, id| {
         game.players.get_mut(&id).unwrap().client.chat_visibility = ChatVisibility::Hidden;

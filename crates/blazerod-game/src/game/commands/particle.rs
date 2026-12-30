@@ -1,5 +1,6 @@
 //! `ParticleCommand`: particles shown to the viewers close enough to see them.
 
+use super::rotate::Stance;
 use blazerod_data::ParticleType;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::commands::{Bounds, EntityFlags};
@@ -84,14 +85,11 @@ impl Game {
             }
             None => self.players.keys().copied().collect(),
         };
-        let sender = source.player.and_then(|id| self.players.get(&id));
-        let at = sender.map_or_else(
-            || self.rules.spawn.pos.map(f64::from),
-            |playing| playing.player.position,
-        );
-        let turned = sender.map_or([0.0; 2], |playing| {
-            [playing.player.pitch, playing.player.yaw]
-        });
+        let Stance {
+            position: at,
+            rotation: turned,
+            ..
+        } = self.stance(source);
         let pos = pos.map_or(at, |pos| pos.place(at, turned));
         // Coordinates as those of a position: `~` adds where the source stands.
         let delta = delta.map_or([0.0; 3], |delta| delta.place(at, turned));
@@ -117,9 +115,26 @@ impl Game {
             count: VarInt(count),
             randomization: VarInt(0),
         });
+        let shown = self.show_particles(&packet, pos, force, players);
+        if shown == 0 {
+            let error = Text::translatable("commands.particle.failed");
+            return self.fail(source, error, output);
+        }
+        let message = Text::translatable("commands.particle.success").arg(name);
+        self.succeed(source, message, true, output);
+    }
+
+    /// `sendParticles`: `packet` to those of `players` near enough `pos`, and how many.
+    pub(in crate::game) fn show_particles(
+        &mut self,
+        packet: &Clientbound<'_>,
+        pos: [f64; 3],
+        force: bool,
+        players: Vec<i32>,
+    ) -> usize {
         // Written once, however many see it.
-        let Ok(out) = encoded(&packet) else {
-            return;
+        let Ok(out) = encoded(packet) else {
+            return 0;
         };
         let range = if force { FORCED } else { SEEN };
         let mut shown = 0;
@@ -137,12 +152,7 @@ impl Game {
                 shown += 1;
             }
         }
-        if shown == 0 {
-            let error = Text::translatable("commands.particle.failed");
-            return self.fail(source, error, output);
-        }
-        let message = Text::translatable("commands.particle.success").arg(name);
-        self.succeed(source, message, true, output);
+        shown
     }
 }
 

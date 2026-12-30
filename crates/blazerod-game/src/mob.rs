@@ -1,5 +1,4 @@
-//! A creature (`Mob`): what one tick does to its body, and what its species decides. The pig and
-//! the sheep to come are a [`Species`] each, not a kind of entity of their own.
+//! A creature (`Mob`): what one tick does to its body. What its kind decides is its [`Species`].
 //!
 //! What vanilla's tick does here, in its order: the fluids around (`baseTick`), small speeds
 //! dropped, its goals then its head and jumps (`serverAiStep`), `travel` (air, water or lava),
@@ -10,33 +9,37 @@
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
 mod control;
+mod effects;
 pub(crate) mod goals;
 pub(crate) mod harm;
+pub(crate) mod love;
 pub(crate) mod nbt;
 mod panic;
 mod path;
+mod species;
 mod walk;
 
 use std::ops::{Deref, DerefMut};
 
-use blazerod_data::synced::{COW_SOUND_VARIANT, COW_VARIANT, SyncedRegistry, TAGS};
-use blazerod_data::{Block, BlockState, EntityType, Fluid, SoundEvent};
-use blazerod_nbt::Compound;
-use blazerod_protocol::play::entity::EntityValue;
+use blazerod_data::synced::{SyncedRegistry, TAGS};
+use blazerod_data::{Block, BlockState, Fluid, MobEffect};
+use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-use goals::Goal;
+pub use species::{COW, Category, Species, Variants};
 
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
+use crate::effect::Effects;
 use crate::experience_orb::Follower;
-use crate::game::mobs::biome_tagged;
 use crate::game::{CLIMBABLE, block_tagged};
-use crate::player::attribute as value_of;
+use crate::player::{attribute as value_of, player_range};
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
 const GRAVITY: f64 = 0.08;
+/// The most gravity of one which falls slowly.
+const SLOW_FALL: f64 = 0.01;
 /// `getAirDrag` of the horizontal and of the vertical speed.
 const DRAG: [f32; 2] = [0.91, 0.98];
 /// `Fluid.getDrag`.
@@ -55,109 +58,6 @@ pub(crate) const DEATH_TICKS: u32 = 20;
 /// `getBabyStartAge`.
 pub const BABY_AGE: i32 = -24000;
 
-/// What all the creatures of one entity type share.
-#[derive(Debug)]
-pub struct Species {
-    pub kind: EntityType,
-    /// `getDescriptionId`.
-    pub name: &'static str,
-    /// Width, height and height of the eyes, of an adult then of a baby.
-    size: [[f32; 3]; 2],
-    pub(crate) max_health: f64,
-    /// `Attributes.MOVEMENT_SPEED`.
-    pub(crate) speed: f64,
-    /// The registry of its looks and that of its voices, and how each is told to players.
-    pub(crate) variants: (&'static SyncedRegistry, fn(i32) -> EntityValue<'static>),
-    pub(crate) sounds: (&'static SyncedRegistry, fn(i32) -> EntityValue<'static>),
-    /// The names of the variant and of the voice of one just defined.
-    defaults: [&'static str; 2],
-    /// `getSoundVolume`.
-    pub(crate) volume: f32,
-    /// The sounds of each sound variant: hurt, then death.
-    pub(crate) voices: &'static [(&'static str, [SoundEvent; 2])],
-    /// The table of what one drops.
-    pub(crate) loot: &'static str,
-    /// The spawn conditions of its variants (`data/minecraft/<species>_variant`): those of a tag
-    /// of biomes come before the others.
-    climates: &'static [(&'static str, Option<&'static str>)],
-    /// The tag of what it follows a player for (`isFood`).
-    pub food: &'static str,
-    /// Its goals with their priorities, in the order vanilla adds them; eight at most.
-    pub goals: &'static [(u8, Goal)],
-}
-
-pub static COW: Species = Species {
-    kind: EntityType::COW,
-    name: "entity.minecraft.cow",
-    size: [[0.9, 1.4, 1.3], [0.45, 0.7, 0.69]],
-    max_health: 10.0,
-    speed: 0.2_f32 as f64,
-    variants: (&COW_VARIANT, EntityValue::CowVariant),
-    sounds: (&COW_SOUND_VARIANT, EntityValue::CowSoundVariant),
-    defaults: ["minecraft:temperate", "minecraft:classic"],
-    volume: 0.4,
-    voices: &[
-        (
-            "minecraft:classic",
-            [SoundEvent::ENTITY_COW_HURT, SoundEvent::ENTITY_COW_DEATH],
-        ),
-        (
-            "minecraft:moody",
-            [
-                SoundEvent::ENTITY_COW_MOODY_HURT,
-                SoundEvent::ENTITY_COW_MOODY_DEATH,
-            ],
-        ),
-    ],
-    loot: "minecraft:entities/cow",
-    climates: &[
-        (
-            "minecraft:cold",
-            Some("minecraft:spawns_cold_variant_farm_animals"),
-        ),
-        ("minecraft:temperate", None),
-        (
-            "minecraft:warm",
-            Some("minecraft:spawns_warm_variant_farm_animals"),
-        ),
-    ],
-    food: "minecraft:cow_food",
-    goals: &[
-        (0, Goal::Float),
-        (1, Goal::Panic(2.0)),
-        (3, Goal::Tempt(1.25)),
-        (5, Goal::Stroll(1.0)),
-        (6, Goal::LookAtPlayer(6.0)),
-        (7, Goal::LookAround),
-    ],
-};
-
-impl Species {
-    /// The species of the entity type named `id`.
-    #[must_use]
-    pub fn of(id: &str) -> Option<&'static Self> {
-        [&COW].into_iter().find(|species| species.kind.name() == id)
-    }
-
-    pub(crate) fn default_names(&self) -> [&'static str; 2] {
-        self.defaults
-    }
-
-    /// `selectVariantToSpawn`: the variants among which one is drawn in the biome `biome`, in
-    /// the order of their registry.
-    pub(crate) fn variants_for(&self, biome: Option<u16>) -> Vec<u16> {
-        let fits = |tag| biome.is_some_and(|biome| biome_tagged(biome, tag));
-        let matching = self.climates.iter().filter(|(_, tag)| tag.is_none_or(fits));
-        let special = matching.clone().any(|(_, tag)| tag.is_some());
-        let mut found: Vec<u16> = matching
-            .filter(|(_, tag)| tag.is_some() == special)
-            .filter_map(|(name, _)| self.variants.0.registry.id(name))
-            .collect();
-        found.sort_unstable();
-        found
-    }
-}
-
 #[derive(Debug, Clone)]
 pub struct Mob {
     pub id: i32,
@@ -171,6 +71,13 @@ pub struct Mob {
     /// Below zero for a baby (`Age`).
     pub age: i32,
     pub age_locked: bool,
+    /// `InLove`: the ticks left of its love, and the player who fed it (`LoveCause`).
+    pub(crate) love: i32,
+    pub(crate) love_cause: Option<u128>,
+    /// `ForcedAge`, the age food has taken off a young one, and `forcedAgeTimer`.
+    pub(crate) forced_age: i32,
+    growth_shown: u8,
+    pub(crate) shows_growth: bool,
     pub left_handed: bool,
     pub no_ai: bool,
     pub no_gravity: bool,
@@ -187,6 +94,7 @@ pub struct Mob {
     /// `Air` and `Fire`.
     pub(crate) air: i32,
     pub(crate) fire: i32,
+    pub(crate) effects: Effects,
     /// What the world did to it in the last tick, for the game to apply.
     pub(crate) harms: Vec<harm::Harm>,
     /// The ticks for which the last hit of a player still counts for them.
@@ -313,6 +221,7 @@ impl Mob {
         let [width, height, _] = species.size[0];
         let body = Body::alive(width.into(), height.into(), position, [0.0; 3]);
         let rank = |registry: &SyncedRegistry, name| registry.registry.id(name).unwrap_or(0);
+        let looks = species.variants.as_ref();
         Self {
             id,
             uuid,
@@ -324,11 +233,16 @@ impl Mob {
             health: species.max_health as f32,
             age: 0,
             age_locked: false,
+            love: 0,
+            love_cause: None,
+            forced_age: 0,
+            growth_shown: 0,
+            shows_growth: false,
             left_handed: false,
             no_ai: false,
             no_gravity: false,
-            variant: rank(species.variants.0, species.defaults[0]),
-            sound: rank(species.sounds.0, species.defaults[1]),
+            variant: looks.map_or(0, |looks| rank(looks.looks.0, looks.defaults[0])),
+            sound: looks.map_or(0, |looks| rank(looks.voices.0, looks.defaults[1])),
             cooldown: 0,
             last_hurt: 0.0,
             hurt_time: 0,
@@ -336,6 +250,7 @@ impl Mob {
             needs_sync: false,
             air: harm::MAX_AIR,
             fire: 0,
+            effects: Effects::default(),
             harms: Vec::new(),
             ai: goals::Ai::new(uuid as i64),
             control: control::Control::default(),
@@ -378,10 +293,49 @@ impl Mob {
         value_of(self.attributes(), "minecraft:max_health", range) as f32
     }
 
+    /// The default and bounds of an attribute a creature has: those of every living entity, and of
+    /// a mob and an animal (`Cow.createAttributes`).
+    pub(crate) fn attribute_range(&self, name: &str) -> Option<(f64, f64, f64)> {
+        const PLAYERS_ONLY: [&str; 10] = [
+            "minecraft:attack_damage",
+            "minecraft:attack_speed",
+            "minecraft:block_break_speed",
+            "minecraft:block_interaction_range",
+            "minecraft:luck",
+            "minecraft:mining_efficiency",
+            "minecraft:sneaking_speed",
+            "minecraft:submerged_mining_speed",
+            "minecraft:sweeping_damage_ratio",
+            "minecraft:waypoint_receive_range",
+        ];
+        match name {
+            "minecraft:follow_range" => Some((self.species.follow_range, 0.0, 2048.0)),
+            // Animals alone (`Animal.createAnimalAttributes`).
+            "minecraft:tempt_range" if self.species.category.ages() => Some((10.0, 0.0, 2048.0)),
+            "minecraft:tempt_range" => None,
+            "minecraft:movement_speed" => Some((self.species.speed, 0.0, 1024.0)),
+            "minecraft:max_health" => Some((self.species.max_health, 1.0, 1024.0)),
+            "minecraft:waypoint_transmit_range" => Some((0.0, 0.0, 6.0e7)),
+            name if PLAYERS_ONLY.contains(&name) => None,
+            name => player_range(name),
+        }
+    }
+
     /// What it walks at, as its attributes make it.
     pub(crate) fn movement_speed(&self) -> f64 {
         let range = (self.species.speed, 0.0, 1024.0);
         value_of(self.attributes(), "minecraft:movement_speed", range)
+    }
+
+    /// Changes the list of attributes, and holds the health within the maximum they make.
+    pub(crate) fn edit_attributes(&mut self, edit: impl FnOnce(&mut Vec<Tag>)) {
+        let mut list = match self.attributes() {
+            Some(Tag::List(list)) => list.clone(),
+            _ => Vec::new(),
+        };
+        edit(&mut list);
+        self.set_tag("attributes", Tag::List(list));
+        self.set_health(self.health);
     }
 
     /// Set through this, whoever sets it: what players see of it follows.
@@ -438,6 +392,7 @@ impl Mob {
             damage - self.last_hurt
         };
         self.last_hurt = damage;
+        self.love = 0;
         self.set_health(self.health - taken);
         self.dirty = true;
         Some(full)
@@ -492,6 +447,9 @@ impl Mob {
         if !self.dead() {
             self.breathe(world, collider, (water, lava));
         }
+        if !self.effects.is_empty() {
+            self.tick_effects();
+        }
         if self.no_ai {
             // It moves no further by itself: not even gravity.
             self.velocity = self.velocity.map(|v| v * f64::from(DRAG[1]));
@@ -529,11 +487,21 @@ impl Mob {
             self.walk.forward = 0.0;
         }
         if !self.no_ai {
-            let gravity = if self.no_gravity { 0.0 } else { GRAVITY };
+            let held = |effect| self.effects.get(effect).is_some();
+            // `aiStep`: neither lets a fall add up.
+            if held(MobEffect::SLOW_FALLING) || held(MobEffect::LEVITATION) {
+                self.body.fall_distance = 0.0;
+            }
+            let whole = if self.no_gravity { 0.0 } else { GRAVITY };
             let covered = if water > 0.0 || lava > 0.0 {
-                self.swim(world, collider, gravity, (water, lava))
+                self.swim(
+                    world,
+                    collider,
+                    self.effective_gravity(whole),
+                    (water, lava),
+                )
             } else {
-                self.walk(world, collider, gravity)
+                self.walk(world, collider, whole)
             };
             self.settle(world, from, covered, lava > 0.0);
             self.body.step_on(world, false);
@@ -543,11 +511,14 @@ impl Mob {
         }
         let moved = [0, 2].map(|a| (self.position[a] - from[a]).powi(2));
         self.turn_body(moved[0] + moved[1] > f64::from(2.500_000_3e-7_f32));
-        if self.age < 0 && !self.age_locked {
-            self.set_age(self.age + 1);
-        } else if self.age > 0 {
-            self.set_age(self.age - 1);
+        if self.species.category.ages() {
+            if self.age < 0 && !self.age_locked {
+                self.set_age(self.age + 1);
+            } else if self.age > 0 {
+                self.set_age(self.age - 1);
+            }
         }
+        self.pass_love();
     }
 
     /// `getFluidJumpThreshold`.
@@ -591,8 +562,17 @@ impl Mob {
         self.body.velocity[2] += push * f64::from(cos);
     }
 
+    /// `getEffectiveGravity`: what pulls it at the velocity it has.
+    fn effective_gravity(&self, whole: f64) -> f64 {
+        let slowed = self.effects.get(MobEffect::SLOW_FALLING).is_some();
+        match slowed && self.velocity[1] <= 0.0 {
+            true => whole.min(SLOW_FALL),
+            false => whole,
+        }
+    }
+
     /// `travelInAir`; the height covered.
-    fn walk(&mut self, world: &impl BlockView, collider: &mut Collider, gravity: f64) -> f64 {
+    fn walk(&mut self, world: &impl BlockView, collider: &mut Collider, whole: f64) -> f64 {
         let friction = if self.on_ground {
             state_at(world, self.below(0.500_001)).block().friction()
         } else {
@@ -618,12 +598,19 @@ impl Mob {
             ];
             self.body.fall_distance = 0.0;
         }
+        let gravity = self.effective_gravity(whole);
         let covered = self.body.travel(world, collider, false, gravity);
+        // Picked again: the move may have ended the fall, or turned it round.
+        let gravity = self.effective_gravity(whole);
         let [x, mut y, z] = self.velocity;
         if self.horizontal_collision && climbable(state_at(world, cell(self.position)).block()) {
             y = 0.2;
         }
-        y -= gravity;
+        match self.effects.get(MobEffect::LEVITATION) {
+            // It tends to a speed upwards instead of falling.
+            Some(held) => y += (0.05 * (f64::from(held.amplifier) + 1.0) - y) * 0.2,
+            None => y -= gravity,
+        }
         let drag = |base: f32, friction: f32| f64::from(friction * (1.0 - (1.0 - base)));
         let level = drag(DRAG[0], friction);
         self.velocity = [x * level, y * drag(DRAG[1], 1.0), z * level];

@@ -4,9 +4,10 @@
 //! As in vanilla, reading accepts non-finite numbers: rejecting them belongs to the movement check.
 
 use super::Serverbound;
+use super::clientbound::SignSide;
 use super::entity::ChatSession;
 use super::item::{HashedStack, UntrustedStack};
-use super::types::{Vec3, bit_flags};
+use super::types::{LpVec3, Vec3, bit_flags};
 use crate::common::wire_enum;
 use crate::packet::{decode_whole, packet};
 use crate::{BlockPos, Error, List, McString, VarInt};
@@ -200,6 +201,18 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundSignUpdatePacket`: the four lines of a side, as typed.
+    pub struct SignUpdate<'a> {
+        pub position: BlockPos,
+        pub first: McString<'a, 384>,
+        pub second: McString<'a, 384>,
+        pub third: McString<'a, 384>,
+        pub fourth: McString<'a, 384>,
+        pub side: SignSide,
+    }
+}
+
+packet! {
     /// `ServerboundContainerClosePacket`.
     pub struct ContainerClose {
         pub container_id: VarInt,
@@ -309,6 +322,16 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundInteractPacket`: something used on an entity, at `location` on it.
+    pub struct Interact {
+        pub entity_id: VarInt,
+        pub hand: InteractionHand,
+        pub location: LpVec3,
+        pub using_secondary_action: bool,
+    }
+}
+
+packet! {
     /// `ServerboundPunchPacket`, with no fields: arm swing at empty air.
     pub struct Punch {}
 }
@@ -325,7 +348,6 @@ pub const UNHANDLED: &[i32] = &[
     id::DEBUG_SUBSCRIPTION_REQUEST,
     id::EDIT_BOOK,
     id::ENTITY_TAG_QUERY,
-    id::INTERACT,
     id::JIGSAW_GENERATE,
     id::LOCK_DIFFICULTY,
     id::MOVE_VEHICLE,
@@ -344,7 +366,6 @@ pub const UNHANDLED: &[i32] = &[
     id::SET_JIGSAW_BLOCK,
     id::SET_STRUCTURE_BLOCK,
     id::SET_TEST_BLOCK,
-    id::SIGN_UPDATE,
     id::SPECTATOR_ACTION,
     id::TELEPORT_TO_ENTITY,
     id::TEST_INSTANCE_BLOCK_ACTION,

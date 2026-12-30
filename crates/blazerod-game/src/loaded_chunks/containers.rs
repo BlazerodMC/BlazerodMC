@@ -4,7 +4,7 @@
 use std::{collections::HashMap, sync::Arc};
 
 use blazerod_data::Block;
-use blazerod_nbt::Compound;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
 
 use super::{LoadedChunk, LoadedChunks, touch};
@@ -15,6 +15,7 @@ use crate::container;
 use crate::furnace::{Furnace, FurnaceKind, INPUT, Ticked};
 use crate::inventory::Slot;
 use crate::player::number;
+use crate::sign;
 
 #[derive(Debug)]
 pub(super) struct Container {
@@ -29,6 +30,17 @@ pub(super) struct Container {
     furnace: Option<Box<Furnace>>,
     /// The counters of a brewing stand, whose slots are the five of `slots`.
     brewing: Option<Box<Brewing>>,
+    /// The wait of a hopper.
+    hopper: Option<Hopper>,
+}
+
+/// When a hopper may move items again.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Hopper {
+    /// `TransferCooldown`: the ticks left to wait.
+    pub(crate) cooldown: i32,
+    /// The game time of its last tick.
+    pub(crate) ticked: i64,
 }
 
 /// What a tick did to one of those which tick.
@@ -53,6 +65,13 @@ impl Container {
         let slots = container::read(block, entity)?;
         let brewing =
             (block == Block::BREWING_STAND).then(|| Box::new(Brewing::read(entity, &slots)));
+        let hopper = (block == Block::HOPPER).then(|| {
+            let kept = entity.get("TransferCooldown").and_then(number);
+            Hopper {
+                cooldown: kept.map_or(-1, |ticks| ticks as i32),
+                ticked: 0,
+            }
+        });
         Some(Self {
             pos,
             slots,
@@ -60,6 +79,7 @@ impl Container {
             openers: 0,
             furnace,
             brewing,
+            hopper,
         })
     }
 }
@@ -167,6 +187,9 @@ pub(super) fn store(held: &mut Held, chunk: &mut Arc<LoadedChunk>) {
             if let Some(brewing) = &held.brewing {
                 brewing.write(entity);
             }
+            if let Some(hopper) = &held.hopper {
+                entity.insert("TransferCooldown", Tag::Int(hopper.cooldown));
+            }
         },
     );
 }
@@ -197,6 +220,38 @@ impl LoadedChunks {
     /// container whose loot table is not rolled.
     pub fn container(&mut self, pos: [i32; 3]) -> Option<&[Slot]> {
         self.hold(pos).map(|held| &*held.slots)
+    }
+
+    /// Puts `stack`, which is not what is there, in the slot `slot` of the container at `pos`,
+    /// the others left where they are: whether there is such a slot.
+    pub(crate) fn set_slot(&mut self, pos: [i32; 3], slot: usize, stack: Slot) -> bool {
+        if self.hold(pos).is_none() {
+            return false;
+        }
+        let Some(all) = self.containers.get_mut(&chunk_of(pos)) else {
+            return false;
+        };
+        let Some(held) = all.get_mut(pos) else {
+            return false;
+        };
+        if slot >= held.slots.len() {
+            return false;
+        }
+        if let Some(furnace) = &mut held.furnace
+            && slot == INPUT
+            && let Some(Some((Ok(loaded), _))) = self.chunks.get(&chunk_of(pos))
+            && let Some(kind) = FurnaceKind::of(loaded.chunk.block(pos[0], pos[1], pos[2]).block())
+        {
+            furnace.input_set(kind, &held.slots[INPUT], &stack);
+        }
+        held.slots[slot] = stack;
+        if let Some(brewing) = &mut held.brewing {
+            brewing.wake();
+        }
+        all.mark(pos);
+        self.changed_container(chunk_of(pos));
+        self.contents_changed(pos);
+        true
     }
 
     /// Puts `slots` in the container at `pos`. True if it holds something else than before: its
@@ -310,7 +365,7 @@ impl LoadedChunks {
                 Some(entity) => Container::read(pos, block, entity)?,
                 None => Container::read(pos, block, &container::entity(kind, pos))?,
             };
-            if container::ticks(block) && !self.tickers.contains(&chunk) {
+            if container::has_tick(block) && !self.tickers.contains(&chunk) {
                 self.tickers.push(chunk);
             }
             self.containers.entry(chunk).or_default().push(container);
@@ -339,7 +394,7 @@ impl LoadedChunks {
             }
             let pos = [chunk.x * 16 + (x & 15), y, chunk.z * 16 + (z & 15)];
             let block = loaded.chunk.block(x, y, z).block();
-            if container::ticks(block) {
+            if container::has_tick(block) {
                 held.extend(Container::read(pos, block, entity));
             }
         }
@@ -420,6 +475,37 @@ impl LoadedChunks {
         news
     }
 
+    /// The hoppers of the chunks which `ticking`, in the order they tick.
+    pub(crate) fn hoppers(&self, ticking: impl Fn(ChunkPos) -> bool) -> Vec<[i32; 3]> {
+        let chunks = self.tickers.iter().filter(|&&chunk| ticking(chunk));
+        let held = chunks.filter_map(|chunk| self.containers.get(chunk));
+        held.flat_map(|held| held.list.iter().flatten())
+            .filter(|held| held.hopper.is_some())
+            .map(|held| held.pos)
+            .collect()
+    }
+
+    /// The wait of the hopper at `pos`.
+    pub(crate) fn hopper(&mut self, pos: [i32; 3]) -> Option<Hopper> {
+        self.hold(pos)?.hopper
+    }
+
+    /// Has the hopper at `pos` keep `hopper`. It is written with its chunk, without having it
+    /// written.
+    pub(crate) fn set_hopper(&mut self, pos: [i32; 3], hopper: Hopper) {
+        let Some(all) = self.containers.get_mut(&chunk_of(pos)) else {
+            return;
+        };
+        let Some(held) = all.get_mut(pos) else {
+            return;
+        };
+        let waited = held.hopper.map(|was| was.cooldown);
+        held.hopper = Some(hopper);
+        if waited != Some(hopper.cooldown) {
+            all.mark(pos);
+        }
+    }
+
     /// Puts in the entries of the chunk at `chunk` what its containers hold.
     pub(crate) fn sync_containers(&mut self, chunk: ChunkPos) {
         self.sync_comparators(chunk);
@@ -446,10 +532,14 @@ impl LoadedChunks {
     /// entity.
     pub(super) fn create_block_entity(&mut self, pos: [i32; 3], block: Block) {
         let [x, y, z] = pos;
-        let entity = match (container::kind(block), block_entity::kind(block)) {
-            (Some(kind), _) => container::entity(kind, pos),
-            (None, Some(kind)) => block_entity::entity(kind, pos),
-            (None, None) => return,
+        let entity = if let Some(kind) = container::kind(block) {
+            container::entity(kind, pos)
+        } else if let Some(kind) = block_entity::kind(block) {
+            block_entity::entity(kind, pos)
+        } else if let Some(kind) = sign::kind(block) {
+            sign::entity(kind, pos)
+        } else {
+            return;
         };
         let Some(Some((Ok(loaded), _))) = self.chunks.get_mut(&chunk_of(pos)) else {
             return;
@@ -457,6 +547,10 @@ impl LoadedChunks {
         let saved = Arc::make_mut(loaded).saved_mut();
         if saved.block_entity(x, y, z).is_none() {
             saved.set_block_entity(entity);
+        }
+        // A hopper works from the start, before anybody opens it.
+        if block == Block::HOPPER {
+            self.hold(pos);
         }
     }
 
@@ -484,7 +578,7 @@ impl LoadedChunks {
             self.restore_mover(pos, &entity);
         }
         self.replace_container(pos, entity);
-        if block.is_some_and(container::ticks) {
+        if block.is_some_and(container::has_tick) {
             self.hold(pos);
         }
     }
@@ -509,7 +603,7 @@ impl LoadedChunks {
         let block = loaded.chunk.block(x, y, z).block();
         self.changed_container(chunk);
         // Ticked from now on, whether anyone looks into it or not.
-        if container::ticks(block) {
+        if container::has_tick(block) {
             self.hold(pos);
         }
         self.contents_changed(pos);

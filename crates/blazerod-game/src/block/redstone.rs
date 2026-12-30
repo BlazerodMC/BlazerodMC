@@ -10,6 +10,7 @@ use blazerod_world::ticks::NORMAL_PRIORITY;
 
 use super::Direction;
 use super::piston;
+use super::rail;
 use super::used::Used;
 
 mod analog;
@@ -56,6 +57,7 @@ fn unknown_source(state: BlockState) -> bool {
         || state.block().class() == "PoweredBlock"
         || switch_front(state).is_some()
         || plate_signal(state).is_some()
+        || rail::signal(state).is_some()
         || diode::is_diode(state)
         || observer::is_observer(state);
     let quiet = state.get(properties::POWERED) == Some(false)
@@ -101,7 +103,7 @@ fn own_signal(state: BlockState, towards: Direction) -> u8 {
     if observer::is_observer(state) {
         return observer::own_signal(state, towards);
     }
-    if let Some(signal) = plate_signal(state) {
+    if let Some(signal) = plate_signal(state).or_else(|| rail::signal(state)) {
         return signal;
     }
     let gives = state.block().class() == "PoweredBlock" || is_on_switch(state);
@@ -119,8 +121,8 @@ fn direct_signal(state: BlockState, towards: Direction) -> u8 {
     if observer::is_observer(state) {
         return observer::own_signal(state, towards);
     }
-    // A plate powers the block it lies on.
-    if let Some(signal) = plate_signal(state) {
+    // A plate powers the block it lies on, and so does a detector rail.
+    if let Some(signal) = plate_signal(state).or_else(|| rail::signal(state)) {
         return if towards == Direction::Up { signal } else { 0 };
     }
     let gives = is_on_switch(state) && switch_front(state) == Some(towards);
@@ -202,7 +204,11 @@ impl LoadedChunks {
     /// `neighborChanged` of the block `state` at `pos`, for what listens to redstone.
     pub(crate) fn signal_changed(&mut self, pos: [i32; 3], state: BlockState, source: Block) {
         match state.block().class() {
+            "RailBlock" | "PoweredRailBlock" | "DetectorRailBlock" => {
+                self.rail_changed(pos, state, source);
+            }
             "RedstoneLampBlock" => self.lamp_changed(pos, state),
+            "HopperBlock" => self.check_hopper(pos, state),
             "PistonBaseBlock" => self.check_piston(pos, state),
             "PistonHeadBlock" => self.head_changed(pos, state, source),
             "RepeaterBlock" => self.repeater_changed(pos, state),
@@ -220,8 +226,12 @@ impl LoadedChunks {
 
     /// `onPlace` of the block `state` which took the place of `old` at `pos`.
     pub(crate) fn signal_placed(&mut self, pos: [i32; 3], state: BlockState, old: BlockState) {
-        if state.block() != old.block() && wire::is_wire(state) {
+        if state.block() == Block::HOPPER && old.block() != Block::HOPPER {
+            self.check_hopper(pos, state);
+        } else if state.block() != old.block() && wire::is_wire(state) {
             self.wire_placed(pos, state);
+        } else if rail::is_rail(state) && old.block() != state.block() {
+            self.rail_placed(pos, state);
         } else if torch::is_torch(state) {
             self.torch_notifies(pos, state.block());
         } else if observer::is_observer(state) && old.block() != state.block() {
@@ -233,6 +243,16 @@ impl LoadedChunks {
             && self.moving(pos).is_none()
         {
             self.check_piston(pos, state);
+        }
+    }
+
+    /// A signal stops a hopper (`HopperBlock.checkPoweredState`).
+    fn check_hopper(&mut self, pos: [i32; 3], state: BlockState) {
+        let enabled = !has_neighbor_signal(self, pos);
+        if state.get(properties::ENABLED) == Some(!enabled)
+            && let Some(new) = state.set(properties::ENABLED, enabled)
+        {
+            self.change_block(pos, new, UPDATE_CLIENTS);
         }
     }
 
@@ -316,6 +336,8 @@ impl LoadedChunks {
             self.switch_changed(pos, old);
         } else if wire::is_wire(old) {
             self.wire_removed(pos, old);
+        } else if rail::is_rail(old) {
+            self.rail_removed(pos, old);
         } else if plate_signal(old).is_some_and(|signal| signal > 0) {
             self.plate_notifies(pos, old.block());
         } else if observer::is_observer(old) {
