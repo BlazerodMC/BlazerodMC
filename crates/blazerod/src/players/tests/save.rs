@@ -200,16 +200,21 @@ fn changed_chunks() -> Vec<ChunkPos> {
     CENTERS.into_iter().flat_map(around).collect()
 }
 
-/// The blocks a chunk holds after its `generation`-th change: the generation itself, then
-/// noise drawn from it, more or less of it so that the chunk changes size.
-fn blocks(generation: u32) -> impl Iterator<Item = ((i32, i32, i32), BlockState)> {
+/// The blocks the chunk at `pos` holds after its `generation`-th change: the generation itself,
+/// then noise drawn from both, more or less of it so that the chunk changes size. A chunk read
+/// in the place of another does not pass for it.
+fn blocks(pos: ChunkPos, generation: u32) -> impl Iterator<Item = ((i32, i32, i32), BlockState)> {
+    let of_place = (pos.x as u32)
+        .wrapping_mul(0x85eb_ca6b)
+        .wrapping_add(pos.z as u32)
+        .wrapping_mul(0xc2b2_ae35);
     let place = |i: i32| (i % 16, world::MIN_Y + 40 + i / 256, i / 16 % 16);
     let marker = (0..32).map(move |i| {
         let bit = generation >> i & 1;
         (place(i), NOISE[bit as usize].default_state())
     });
     let noise = (0..(generation % 4 * 600) as i32).map(move |i| {
-        let drawn = (generation ^ i as u32).wrapping_mul(0x9e37_79b9) >> 16;
+        let drawn = (generation ^ of_place ^ i as u32).wrapping_mul(0x9e37_79b9) >> 16;
         let state = NOISE[drawn as usize % NOISE.len()].default_state();
         (place(256 + i), state)
     });
@@ -231,7 +236,7 @@ fn write_until_killed(dir: &Path, first: u32) {
             players.game.hold_spawn(center);
         }
         for &pos in &chunks {
-            for (at, state) in blocks(generation) {
+            for (at, state) in blocks(pos, generation) {
                 players.game.set_block(pos, at, state);
             }
         }
@@ -270,10 +275,13 @@ fn read_back(dir: &Path, seen: &mut HashMap<ChunkPos, u32>, time: &mut i64) {
         let chunk = saved_chunk::read(&root, pos, &dimension).unwrap();
         let block = |(x, y, z)| chunk.chunk().block(x, y, z);
         let stone = NOISE[0].default_state();
-        let generation = blocks(0).take(32).enumerate().fold(0, |sum, (i, (at, _))| {
-            sum | u32::from(block(at) != stone) << i
-        });
-        for (at, state) in blocks(generation) {
+        let generation = blocks(pos, 0)
+            .take(32)
+            .enumerate()
+            .fold(0, |sum, (i, (at, _))| {
+                sum | u32::from(block(at) != stone) << i
+            });
+        for (at, state) in blocks(pos, generation) {
             assert_eq!(block(at), state, "{pos:?} is torn, at {at:?}");
         }
         let last = seen.insert(pos, generation).unwrap_or(0);

@@ -22,7 +22,7 @@ mod grindstone;
 mod loom;
 mod smithing;
 mod stonecutter;
-pub(crate) use anvil::Kept;
+pub(crate) use anvil::{Kept, hover_name};
 pub(crate) use crafting::BUILD_BUDGET;
 use crafting::grid_of;
 pub(super) use crafting::{GRIDS, Transmuted};

@@ -405,6 +405,7 @@ mod bounds;
 mod clear;
 mod creative;
 mod menu;
+pub(crate) use menu::hover_name;
 mod stack;
 /// Whether `item` is in the item tag `tag`.
 pub(crate) fn item_tagged(item: Item, tag: &str) -> bool {

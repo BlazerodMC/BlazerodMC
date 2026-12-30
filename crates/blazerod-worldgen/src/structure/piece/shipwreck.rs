@@ -17,7 +17,8 @@ use crate::{
 const PIVOT: [i32; 3] = [4, 0, 15];
 
 /// The shapes a template can have are those of blocks of vanilla: its tags cannot lack.
-static PLACER: LazyLock<Placer> = LazyLock::new(|| Placer::load().expect("vanilla block tags"));
+pub(super) static PLACER: LazyLock<Placer> =
+    LazyLock::new(|| Placer::load().expect("vanilla block tags"));
 
 /// The templates of a wreck on a beach and of one under the sea, in the order they are
 /// drawn from.
@@ -94,6 +95,8 @@ impl Wreck {
             pivot: PIVOT,
             position: self.position,
             ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
+            integrity: None,
+            archaeology: None,
         }
     }
 
@@ -112,13 +115,7 @@ impl Wreck {
     /// The wreck which starts in `chunk` (`generatePieces`): turned, then its template,
     /// high above the ground it is set on when placed.
     pub fn start(chunk: [i32; 2], beached: bool, random: &mut WorldgenRandom) -> Option<Piece> {
-        let rotations = [
-            Rotation::None,
-            Rotation::Quarter,
-            Rotation::Half,
-            Rotation::ThreeQuarters,
-        ];
-        let rotation = rotations[random.next_int_bounded(4) as usize];
+        let rotation = Rotation::random(random);
         let names: &[&'static str] = if beached { &BEACHED } else { &OCEAN };
         let template = names[random.next_int_bounded(names.len() as i32) as usize];
         let [x, z] = chunk.map(|c| c.wrapping_mul(16));
