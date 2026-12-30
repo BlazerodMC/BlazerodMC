@@ -1,7 +1,8 @@
 use blazerod_data::{Block, BlockState, properties};
+use blazerod_world::ticks::NORMAL_PRIORITY;
 
 use super::Shape;
-use crate::block::redstone::has_neighbor_signal;
+use crate::block::redstone::{has_neighbor_signal, unknown_reaches};
 use crate::collision::BlockView;
 use crate::fluid::tests::{chunks_to, put};
 use crate::loaded_chunks::LoadedChunks;
@@ -274,4 +275,158 @@ fn a_detector_rail_with_no_cart_lets_go() {
     put(&mut chunks, pos, lit);
     chunks.release_detector(pos);
     assert_eq!(at(&chunks, pos), lit);
+}
+
+/// Puts `cells` as they are, telling nobody.
+fn laid(chunks: &mut LoadedChunks, cells: &[([i32; 3], &str)]) {
+    for &(pos, shape) in cells {
+        put(chunks, pos, state(Block::RAIL, &[("shape", shape)]));
+    }
+}
+
+#[test]
+fn only_three_rails_make_a_junction_and_those_of_a_step_count() {
+    let centre = [0, 80, 0];
+    let under = [centre, [-1, 80, 0], [1, 80, 0], [0, 80, 1]];
+    for (third, turned) in [
+        (None, false),
+        (Some([0, 80, 1]), true),
+        (Some([0, 81, 1]), true),
+        (Some([0, 79, 1]), true),
+    ] {
+        let mut chunks = floored(&under);
+        put(
+            &mut chunks,
+            [0, 80, -1],
+            Block::REDSTONE_BLOCK.default_state(),
+        );
+        laid(
+            &mut chunks,
+            &[
+                (centre, "north_south"),
+                ([-1, 80, 0], "east_west"),
+                ([1, 80, 0], "east_west"),
+            ],
+        );
+        if let Some(third) = third {
+            laid(&mut chunks, &[(third, "north_south")]);
+        }
+        chunks.neighbor_changed_at(centre, Block::REDSTONE_BLOCK);
+        let now = shape(&chunks, centre);
+        assert_eq!(now != Shape::NorthSouth, turned, "{third:?}: {now:?}");
+    }
+}
+
+/// A junction which stays as it is leaves the rails around as they are.
+#[test]
+fn a_junction_which_does_not_change_turns_nobody() {
+    let (centre, west, east, south) = ([0, 80, 0], [-1, 80, 0], [1, 80, 0], [0, 80, 1]);
+    let mut chunks = floored(&[centre, west, east, south]);
+    laid(
+        &mut chunks,
+        &[
+            (centre, "south_east"),
+            (west, "east_west"),
+            (east, "north_south"),
+            (south, "north_south"),
+        ],
+    );
+    chunks.neighbor_changed_at(centre, Block::REDSTONE_BLOCK);
+    assert_eq!(shape(&chunks, centre), Shape::SouthEast);
+    assert_eq!(shape(&chunks, east), Shape::NorthSouth);
+}
+
+/// A rail one up only makes a slope when it can be joined.
+#[test]
+fn a_rail_does_not_climb_to_one_which_is_taken() {
+    let high = [0, 81, -1];
+    let line = [[-1, 81, -1], high, [1, 81, -1]];
+    let mut chunks = floored(&line);
+    for pos in line {
+        lay(&mut chunks, pos, Block::RAIL);
+    }
+    assert_eq!(shape(&chunks, high), Shape::EastWest);
+    put(&mut chunks, [0, 79, 0], Block::STONE.default_state());
+    lay(&mut chunks, [0, 80, 0], Block::RAIL);
+    assert_eq!(shape(&chunks, [0, 80, 0]), Shape::NorthSouth);
+}
+
+/// Past the top of a slope, the line does not go on at the level of its foot.
+#[test]
+fn power_does_not_come_from_under_the_top_of_a_slope() {
+    let (foot, beside) = ([0, 80, 0], [1, 80, 0]);
+    let mut chunks = floored(&[foot, beside]);
+    let lit = |shape| {
+        state(
+            Block::POWERED_RAIL,
+            &[("shape", shape), ("powered", "true")],
+        )
+    };
+    put(&mut chunks, beside, lit("east_west"));
+    put(
+        &mut chunks,
+        [1, 80, 1],
+        Block::REDSTONE_BLOCK.default_state(),
+    );
+    put(&mut chunks, foot, lit("ascending_east"));
+    // As it is asked, whatever holds the slope.
+    let asked = at(&chunks, foot);
+    chunks.power_rail(foot, asked, Shape::AscendingEast);
+    // Unpowered, or already fallen for want of its side.
+    assert_ne!(at(&chunks, foot).get(properties::POWERED), Some(true));
+}
+
+#[test]
+fn a_pressed_detector_rail_gives_its_full_signal_and_is_a_known_source() {
+    let pressed = state(Block::DETECTOR_RAIL, &[("powered", "true")]);
+    assert_eq!(super::signal(pressed), Some(15));
+    assert_eq!(super::signal(Block::DETECTOR_RAIL.default_state()), Some(0));
+    assert_eq!(super::signal(Block::RAIL.default_state()), None);
+    let pos = [0, 80, 0];
+    let mut chunks = floored(&[pos]);
+    put(&mut chunks, pos, pressed);
+    assert!(!unknown_reaches(&chunks, [1, 80, 0]));
+}
+
+/// What is told as a detector rail lets go, past the blocks next to it: a lamp left lit with
+/// nothing to power it asks for its tick once told.
+#[test]
+fn a_detector_rail_which_lets_go_tells_under_its_support_and_up_its_slope() {
+    let pos = [0, 80, 0];
+    let under = [0, 78, 0];
+    let up = [1, 81, 0];
+    let pressed = state(
+        Block::DETECTOR_RAIL,
+        &[("powered", "true"), ("shape", "ascending_east")],
+    );
+    let lit = state(Block::REDSTONE_LAMP, &[("lit", "true")]);
+    let asked = |chunks: &LoadedChunks, at| chunks.awaits_tick(at, Block::REDSTONE_LAMP);
+    let mut chunks = floored(&[pos]);
+    let slope = ([1, 80, 0], Block::STONE.default_state());
+    for (at, block) in [(pos, pressed), slope, (under, lit), (up, lit)] {
+        put(&mut chunks, at, block);
+    }
+    // Without its support it is left alone.
+    put(&mut chunks, [0, 79, 0], air());
+    chunks.release_detector(pos);
+    assert!(powered(&chunks, pos));
+    assert!(!asked(&chunks, under) && !asked(&chunks, up));
+    put(&mut chunks, [0, 79, 0], Block::STONE.default_state());
+    chunks.release_detector(pos);
+    assert!(!powered(&chunks, pos));
+    assert!(asked(&chunks, under) && asked(&chunks, up));
+}
+
+#[test]
+fn a_detector_rail_left_pressed_lets_go_at_its_tick() {
+    let pos = [0, 80, 0];
+    let pressed = state(Block::DETECTOR_RAIL, &[("powered", "true")]);
+    let mut chunks = floored(&[pos]);
+    put(&mut chunks, pos, pressed);
+    chunks.schedule_tick(pos, Block::DETECTOR_RAIL, 1, NORMAL_PRIORITY);
+    chunks.time += 1;
+    for (at, tick) in chunks.due_ticks(chunks.time, |_| true, |_| true) {
+        chunks.tick_block(at, tick);
+    }
+    assert!(!powered(&chunks, pos));
 }

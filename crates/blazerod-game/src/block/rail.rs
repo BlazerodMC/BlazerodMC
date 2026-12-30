@@ -186,17 +186,15 @@ impl LoadedChunks {
     fn join(&mut self, mut rail: Rail, other: [i32; 3]) {
         rail.ends.push(other);
         let [north, south, west, east] = sides_of(rail.pos).map(|side| rail.leads_to(side));
-        let mut shape = None;
-        if north || south {
-            shape = Some(Shape::NorthSouth);
-        }
-        if west || east {
-            shape = Some(Shape::EastWest);
-        }
+        let mut shape = if west || east {
+            Shape::EastWest
+        } else {
+            Shape::NorthSouth
+        };
         if !straight(rail.state) {
-            shape = only_curve([north, south, west, east]).or(shape);
+            shape = only_curve([north, south, west, east]).unwrap_or(shape);
         }
-        let shape = self.climbing(rail.pos, shape.unwrap_or(Shape::NorthSouth));
+        let shape = self.climbing(rail.pos, shape);
         if let Some(state) = shape.written(rail.state) {
             self.change_block(rail.pos, state, UPDATE_ALL);
         }
@@ -313,14 +311,8 @@ impl LoadedChunks {
         let Some(shape) = Shape::of(state) else {
             return false;
         };
-        // `forward` goes south along `z`, west along `x`.
-        let [first, second] = shape.sides();
-        let side = match first {
-            Direction::North if forward => second,
-            Direction::North => first,
-            _ if forward => first,
-            _ => second,
-        };
+        // One way or the other along the line: which end is which does not matter.
+        let side = shape.sides()[usize::from(forward)];
         let [x, y, z] = side.from(pos);
         let climbs = shape.climbs() == Some(side);
         let y = y + i32::from(climbs);
