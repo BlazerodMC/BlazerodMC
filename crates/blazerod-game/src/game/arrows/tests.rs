@@ -1483,11 +1483,102 @@ fn whoever_sees_a_new_enchanted_trident_is_told_twice_that_it_glints() {
         })
         .collect();
     assert_eq!(told.len(), 2);
-    // The level of Loyalty is not: the client would act on it.
-    let loyalty = |data: &SetEntityData| data.values.iter().any(|one| one.0 == 11);
+    // With its level of Loyalty.
+    let loyalty = |data: &SetEntityData| data.values.contains(&(11, EntityValue::Byte(3)));
     assert!(
-        !told
-            .iter()
-            .any(|packet| matches!(packet, Clientbound::SetEntityData(data) if loyalty(data)))
+        told.iter()
+            .all(|packet| matches!(packet, Clientbound::SetEntityData(data) if loyalty(data)))
     );
+}
+
+/// A trident with `level` of Loyalty in the hand of a survival player, thrown at the floor before
+/// their feet.
+fn thrown_down(level: i32) -> (Game, i32) {
+    let (mut game, id) = archer(GameType::Survival, 0, 60.0);
+    let mut levels = Compound::new();
+    levels.insert("minecraft:loyalty", Tag::Int(level));
+    let mut components = Compound::new();
+    components.insert("minecraft:enchantments", Tag::Compound(levels));
+    hold(&mut game, id, 0, "minecraft:trident", Some(components));
+    draw(&mut game, id);
+    run(&mut game, 10);
+    let_go(&mut game, id);
+    assert!(in_hand(&mut game, id).is_none());
+    packets(&mut game, id);
+    (game, id)
+}
+
+#[test]
+fn loyalty_brings_a_trident_back_to_the_hand() {
+    let (mut game, id) = thrown_down(1);
+    let (mut flags, mut sounds) = (0, 0);
+    let sound = i32::from(SoundEvent::ITEM_TRIDENT_RETURN.id());
+    for _ in 0..100 {
+        run(&mut game, 1);
+        for packet in packets(&mut game, id) {
+            match packet {
+                Clientbound::SetEntityData(data) => {
+                    flags += usize::from(data.values.contains(&(8, EntityValue::Byte(2))));
+                }
+                Clientbound::Sound(heard) if heard.sound.registered().unwrap() == sound => {
+                    sounds += 1;
+                }
+                _ => {}
+            }
+        }
+    }
+    assert!(game.arrows().is_empty());
+    let back = in_hand(&mut game, id).unwrap();
+    assert_eq!(
+        (back.kind.item, back.durability()),
+        (Item::TRIDENT, Some((1, 250)))
+    );
+    assert_eq!((flags, sounds), (1, 1));
+
+    // Without Loyalty it stays in the floor.
+    let (mut game, id) = thrown_down(0);
+    run(&mut game, 100);
+    assert!(in_hand(&mut game, id).is_none());
+    assert!(game.arrows().iter().next().unwrap().in_ground);
+}
+
+/// The stronger, the sooner.
+#[test]
+fn more_loyalty_brings_it_back_sooner() {
+    let ticks = |level| {
+        let (mut game, id) = thrown_down(level);
+        run(&mut game, 5);
+        // Far off, so that the way takes a while.
+        game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, -30.0];
+        let mut ticks = 0;
+        while game.arrows().iter().any(|arrow| arrow.position[2] > -20.0) {
+            run(&mut game, 1);
+            ticks += 1;
+            assert!(ticks < 500);
+        }
+        ticks
+    };
+    assert!(ticks(3) < ticks(1));
+}
+
+/// Who cannot take it gets an item where it was; while nobody is there it waits.
+#[test]
+fn a_loyal_trident_falls_for_the_dead_and_spectators_and_waits_for_the_absent() {
+    for dead in [true, false] {
+        let (mut game, id) = thrown_down(1);
+        let player = &mut game.players.get_mut(&id).unwrap().player;
+        match dead {
+            true => player.health = 0.0,
+            false => player.game_mode = GameType::Spectator,
+        }
+        run(&mut game, 30);
+        assert!(game.arrows().is_empty());
+        let item = game.items().iter().next().unwrap();
+        assert_eq!(item.stack.kind.item, Item::TRIDENT);
+    }
+    let (mut game, _) = thrown_down(1);
+    let arrow = game.arrows().iter().next().unwrap().id;
+    game.entities.store.get_mut::<Arrow>(arrow).unwrap().owner = Some(123_456);
+    run(&mut game, 100);
+    assert!(game.arrows().iter().next().unwrap().in_ground);
 }

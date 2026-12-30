@@ -454,6 +454,7 @@ impl Game {
             }
         }
 
+        self.bring_back_tridents();
         let followers = self.followers();
         let targets = self.targets();
         let around = Surroundings {

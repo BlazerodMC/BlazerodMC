@@ -95,6 +95,8 @@ pub struct Arrow {
     pub(crate) glow: i32,
     /// A trident which has had its one hit (`DealtDamage`).
     pub(crate) dealt: bool,
+    /// Loyalty is flying it back, through everything (`noPhysics`).
+    pub(crate) returning: bool,
     /// Of the potion of its item, read once; -1 without one.
     pub(crate) color: i32,
     /// `shake`: it cannot be picked up while it lasts.
@@ -248,6 +250,7 @@ impl Arrow {
             ground_time: 0,
             glow: GLOW,
             dealt: false,
+            returning: false,
             color: arrow_color(&stack),
             shake: 0,
             in_ground: false,
@@ -354,6 +357,9 @@ impl Arrow {
         let first = self.ticks == 0;
         self.ticks = self.ticks.wrapping_add(1);
         self.dealt |= self.ground_time > HARMLESS_AFTER;
+        if self.returning {
+            return self.fly_back(world, min_y);
+        }
         let movement = self.velocity;
         let state = state_at(world, cell(self.position));
         if self.inside_block(world) {
@@ -418,6 +424,29 @@ impl Arrow {
             None => {}
         }
         self.coast(world, min_y);
+    }
+
+    /// A tick of one without physics: no block holds it, it meets nobody and nothing pulls it
+    /// down.
+    fn fly_back(&mut self, world: &impl BlockView, min_y: i32) {
+        self.shake = (self.shake - 1).max(0);
+        self.ground_time = 0;
+        let movement = self.velocity;
+        if self.in_water {
+            let inertia = f64::from(TRIDENT_WATER_INERTIA);
+            self.velocity = self.velocity.map(|v| v * inertia);
+        }
+        // It looks away from where it goes.
+        let [_, pitch] = facing(movement);
+        let [yaw, _] = facing(movement.map(|v| -v));
+        self.pitch = lerp_rotation(self.pitch, pitch);
+        self.yaw = lerp_rotation(self.yaw, yaw);
+        self.position = std::array::from_fn(|a| self.position[a] + movement[a]);
+        if !self.in_water {
+            self.velocity = self.velocity.map(|v| v * f64::from(AIR_INERTIA));
+        }
+        self.in_water = wet(self.bounds(), world);
+        self.removed |= self.position[1] < f64::from(min_y - 64);
     }
 
     /// The rest of a tick of flight: drag, gravity and the water it is now in.
