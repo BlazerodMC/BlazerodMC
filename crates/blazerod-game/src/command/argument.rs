@@ -75,6 +75,8 @@ pub enum ArgumentType {
     Compound,
     /// `EntityAnchorArgument`: `eyes` or `feet`.
     Anchor,
+    /// `SwizzleArgument`: some of the axes `x`, `y` and `z`.
+    Swizzle,
     /// `DimensionArgument`: an identifier, checked by the command.
     Dimension,
     /// `ComponentArgument`: a text in SNBT.
@@ -163,6 +165,8 @@ pub enum Value {
     Compound(Box<Compound>),
     /// Whether the anchor is the eyes.
     Anchor(bool),
+    /// Which of `x`, `y` and `z` are named.
+    Axes([bool; 3]),
     Dimension(String),
     Component(Box<Text>),
     Particle(Box<Particle>),
@@ -357,6 +361,7 @@ impl ArgumentType {
             Self::EntityType => Value::EntityType(entity_type(reader)?),
             Self::Compound => Value::Compound(Box::new(compound(reader)?)),
             Self::Anchor => anchor(reader)?,
+            Self::Swizzle => axes(reader)?,
             Self::Dimension => Value::Dimension(item::identifier(reader)?.as_str().to_owned()),
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
@@ -437,6 +442,7 @@ impl ArgumentType {
             ),
             Self::Compound => Argument::Plain(CommandArgumentType::NBT_COMPOUND_TAG),
             Self::Anchor => Argument::Plain(CommandArgumentType::ENTITY_ANCHOR),
+            Self::Swizzle => Argument::Plain(CommandArgumentType::SWIZZLE),
             Self::Dimension => Argument::Plain(CommandArgumentType::DIMENSION),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Component => Argument::Plain(CommandArgumentType::COMPONENT),
@@ -785,6 +791,20 @@ fn anchor(reader: &mut Reader) -> Result<Value, SyntaxError> {
             Err(SyntaxError::new("argument.anchor.invalid", start).arg(name))
         }
     }
+}
+
+/// `SwizzleArgument.parse`: each axis once, up to the next space.
+fn axes(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let mut named = [false; 3];
+    while let Some(c) = reader.peek().filter(|&c| c != u16::from(b' ')) {
+        reader.cursor += 1;
+        let axis = b"xyz".iter().position(|&axis| c == u16::from(axis));
+        match axis.filter(|&axis| !named[axis]) {
+            Some(axis) => named[axis] = true,
+            None => return Err(SyntaxError::new("arguments.swizzle.invalid", reader.cursor)),
+        }
+    }
+    Ok(Value::Axes(named))
 }
 
 /// `WorldCoordinate.parseDouble`: with `center`, a whole number which is not relative is the

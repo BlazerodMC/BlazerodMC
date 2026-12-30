@@ -85,14 +85,11 @@ impl Game {
             }
             None => self.players.keys().copied().collect(),
         };
-        let Stance {
-            position: at,
-            rotation: turned,
-            ..
-        } = self.stance(source);
-        let pos = pos.map_or(at, |pos| pos.place(at, turned));
+        let stance = self.stance(source);
+        let Stance { position: at, .. } = stance;
+        let pos = pos.map_or(at, |pos| stance.place(pos));
         // Coordinates as those of a position: `~` adds where the source stands.
-        let delta = delta.map_or([0.0; 3], |delta| delta.place(at, turned));
+        let delta = delta.map_or([0.0; 3], |delta| stance.place(delta));
         let [x_dist, y_dist, z_dist] = delta.map(|d| d as f32);
         let kind = usize::try_from(particle.kind).ok();
         let name = kind.and_then(|at| ParticleType::REGISTRY.entries.get(at));

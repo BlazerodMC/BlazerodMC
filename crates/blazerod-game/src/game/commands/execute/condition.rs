@@ -147,7 +147,7 @@ impl Game {
             }
             (Condition::Loaded, Some(Value::BlockPos(pos))) => {
                 let stance = self.stance(source);
-                let at = pos.place(stance.position, stance.rotation);
+                let at = stance.place(*pos);
                 // Saturating, as Java's cast.
                 #[allow(clippy::cast_possible_truncation)]
                 let [x, _, z] = at.map(|c| c.floor() as i32);

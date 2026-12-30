@@ -83,6 +83,7 @@ fn value(value: &Value) -> String {
         Value::Rotation(v) => format!("o{v:?}"),
         Value::Vec3(v) => format!("p{v:?}"),
         Value::Anchor(v) => format!("a{v}"),
+        Value::Axes(v) => format!("x{v:?}"),
         Value::Dimension(v) => format!("w{v}"),
         Value::Enchantment(v) => format!("x{v}"),
         Value::DamageType(v) => format!("d{v}"),

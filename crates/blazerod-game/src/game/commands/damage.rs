@@ -83,7 +83,7 @@ impl Game {
         };
         let at = location.map(|location| {
             let stance = self.stance(source);
-            location.place(stance.position, stance.rotation)
+            stance.place(location)
         });
         if self.deal(target, kind, amount, by, from.or(by), at) {
             let message = Text::translatable("commands.damage.success")

@@ -130,6 +130,8 @@ struct Source {
     at: Option<[f64; 3]>,
     /// The pitch and yaw it runs with, when `at` is given.
     looking: [f32; 2],
+    /// `execute anchored eyes`.
+    anchored: bool,
     /// A step of `execute` forked: errors are told to nobody.
     forked: bool,
     /// Told nothing of what comes of it (`CommandSource.NULL`).
@@ -483,6 +485,7 @@ impl Game {
             muted: false,
             entity: None,
             looking: [0.0; 2],
+            anchored: false,
             forked: false,
         };
         let mut output = ConsoleOutput::default();
@@ -504,6 +507,7 @@ impl Game {
             muted: false,
             entity: None,
             looking: [0.0; 2],
+            anchored: false,
             forked: false,
         };
         let mut output = ConsoleOutput {
@@ -531,6 +535,7 @@ impl Game {
             muted: true,
             entity: Some(id),
             looking: [0.0; 2],
+            anchored: false,
             forked: false,
         };
         let command = command.strip_prefix('/').unwrap_or(command);
@@ -561,6 +566,7 @@ impl Game {
             muted: false,
             entity: Some(id),
             looking: [0.0; 2],
+            anchored: false,
             forked: false,
         };
         let mut output = ConsoleOutput::default();

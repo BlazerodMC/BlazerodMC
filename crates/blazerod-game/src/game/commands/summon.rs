@@ -78,12 +78,9 @@ impl Game {
             let refused = Text::translatable("entity.not_summonable");
             return Err(refused.arg(Text::literal(kind.name())));
         }
-        let Stance {
-            position: at,
-            rotation: turned,
-            ..
-        } = self.stance(source);
-        let position = pos.map_or(at, |pos| pos.place(at, turned));
+        let stance = self.stance(source);
+        let Stance { position: at, .. } = stance;
+        let position = pos.map_or(at, |pos| stance.place(pos));
         if !spawnable(position) {
             return Err(Text::translatable("commands.summon.invalidPosition"));
         }
