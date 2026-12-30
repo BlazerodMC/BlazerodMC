@@ -135,7 +135,7 @@ fn a_saved_inventory_unlocks_at_the_first_tick() {
     let mut file = game.players[&id].player.save(1);
     let mut kept = Compound::new();
     for (name, value) in file.iter().filter(|(name, _)| *name != "recipeBook") {
-        kept.insert(name, value.clone());
+        kept.insert(name.clone(), value.clone());
     }
     let file = kept;
     let spawn = Spawn::default();
