@@ -343,7 +343,7 @@ fn a_torch_about_to_tick_asks_for_no_other_tick() {
 }
 
 /// The blocks of the random circuits, wire twice as often as the others.
-const BLOCKS: [Block; 12] = [
+const BLOCKS: [Block; 14] = [
     Block::REDSTONE_TORCH,
     Block::REDSTONE_WALL_TORCH,
     Block::REDSTONE_WIRE,
@@ -356,6 +356,8 @@ const BLOCKS: [Block; 12] = [
     Block::REDSTONE_LAMP,
     Block::OAK_TRAPDOOR,
     Block::OAK_FENCE_GATE,
+    Block::STONE_PRESSURE_PLATE,
+    Block::LIGHT_WEIGHTED_PRESSURE_PLATE,
 ];
 
 /// The states of `block` out of water, which is not part of these circuits.
@@ -451,14 +453,14 @@ fn case(seed: u64) -> String {
 fn circuits_as_in_vanilla() {
     let lines: Vec<String> = (0..2000).map(case).collect();
     let digests = [
-        0x00c7_e2ba_f8cf_0a2d,
-        0xd279_c9bb_63ba_6ce4,
-        0x1300_f9bb_b288_e593,
-        0x814c_053a_e89c_3536,
-        0x2902_0557_6a03_bebe,
-        0x2e51_eae6_4634_8db5,
-        0x0abd_f388_30b3_10e2,
-        0x3a44_7699_e0e1_7675,
+        0x6bc4_9406_cdce_1639,
+        0x0f40_95f0_6140_ce47,
+        0x81ee_dc5e_c757_fc88,
+        0x4933_effc_627c_5ff3,
+        0x9943_b1b4_8d2d_7bde,
+        0x8014_3ea7_8cba_d2f0,
+        0x3d7a_fa44_ba5b_c019,
+        0xb59c_62c3_db04_a66a,
     ];
     cases::check("redstone_circuits", &lines, 250, &digests);
 }

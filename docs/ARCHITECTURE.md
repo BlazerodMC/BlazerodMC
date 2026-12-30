@@ -248,9 +248,11 @@ Waiting for other work: `onPlace`, the ticks of leaf distance and the `updateSha
 
 ## Redstone
 
-`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons, blocks of redstone, torches and wire, and lamps, torches, wire, doors, trapdoors and fence gates listen.
+`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons, blocks of redstone, torches and wire, and lamps, torches, wire, doors, trapdoors and fence gates listen. Pressure plates are sources too.
 
 A door, a trapdoor and a fence gate (`block/redstone/openable.rs`) keep in `powered` what they last heard, so that a hand can turn them in between. A neighbour update says which block sends it (`sourceBlock`), which only doors read: a door does not listen to a door of its own kind. Placed, they are open at once under power. Near a source whose signal is not computed yet, and which does not say that it is quiet, they are left as they are rather than closed.
+
+A pressure plate is pressed (`game/plates.rs`) by what reaches into it once everything has moved in the tick, and looks again every 20 ticks, or 10 if it is weighted, while it is down. Vanilla also asks along the way an entity went: here what crosses a plate within one tick does not press it.
 
 A torch (`block/redstone/torch.rs`) answers in two ticks, and burns out after eight times off within 60 ticks. Vanilla keeps those times beside the level, not in the world: a restart forgets them here too.
 
