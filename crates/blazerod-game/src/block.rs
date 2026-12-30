@@ -24,8 +24,10 @@ mod family;
 mod fire;
 mod growing;
 pub(crate) mod piston;
+mod rail;
 mod random;
 pub(crate) mod redstone;
+mod signs;
 mod speleothem;
 #[cfg(test)]
 mod tests;
@@ -153,9 +155,10 @@ pub fn place(view: &impl BlockView, used: &Use) -> Result<Placed, Refusal> {
             state
         }
         // A head only adds its name to what its class places.
-        ("StandingAndWallBlockItem" | "PlayerHeadItem", Some((wall, attachment))) => {
-            standing_or_wall(&context, item.block, wall, attachment)?
-        }
+        (
+            "StandingAndWallBlockItem" | "HangingSignItem" | "PlayerHeadItem",
+            Some((wall, attachment)),
+        ) => standing_or_wall(&context, item.block, wall, attachment)?,
         _ => return Err(Refusal::Unsupported),
     };
     let pos = context.pos;

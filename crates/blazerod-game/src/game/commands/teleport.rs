@@ -1,5 +1,6 @@
 //! `TeleportCommand`, of players, of items on the ground and of creatures.
 
+use super::rotate::Stance;
 use blazerod_protocol::commands::EntityFlags;
 use blazerod_protocol::play::clientbound::Relatives;
 use blazerod_text::Text;
@@ -132,7 +133,11 @@ impl Game {
         let Some(&Value::Vec3(location)) = argument("location") else {
             return;
         };
-        let (at, looking) = self.stance(source);
+        let Stance {
+            position: at,
+            rotation: looking,
+            ..
+        } = self.stance(source);
         let position = location.place(at, looking);
         let relative = match location {
             Vec3::World(all) => all.map(|(relative, _)| relative),

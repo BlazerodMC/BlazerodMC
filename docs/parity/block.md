@@ -42,12 +42,12 @@
 | BLK-0038 | Block `CandleCakeBlock`: candle_cake, white_candle_cake, orange_candle_cake, magenta_candle_cake, light_blue_candle_cake, yellow_candle_cake (+11) | world/level/block/CandleCakeBlock.java | #56 | todo | | |
 | BLK-0039 | Block `CarpetBlock`: moss_carpet | world/level/block/CarpetBlock.java | #56 | todo | | |
 | BLK-0040 | Block `CarrotBlock`: carrots | world/level/block/CarrotBlock.java | #56 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does |
-| BLK-0041 | Block `CartographyTableBlock`: cartography_table | world/level/block/CartographyTableBlock.java | #56 | todo | | |
+| BLK-0041 | Block `CartographyTableBlock`: cartography_table | world/level/block/CartographyTableBlock.java | #56 | done | #905 | `game::place::tests::a_cartography_table_is_placed_and_opens`, `game::window::cartography_tests::a_right_click_opens_the_table` |
 | BLK-0042 | Block `CarvedPumpkinBlock`: carved_pumpkin, jack_o_lantern | world/level/block/CarvedPumpkinBlock.java | #57 | todo | | |
 | BLK-0043 | Block `CauldronBlock`: cauldron | world/level/block/CauldronBlock.java | #57 | wip | #573 | `game::cauldrons::tests::cauldrons_take_and_give_as_vanillas_do` |
 | BLK-0044 | Block `CaveVinesBlock`: cave_vines | world/level/block/CaveVinesBlock.java | #57 | todo | | |
 | BLK-0045 | Block `CaveVinesPlantBlock`: cave_vines_plant | world/level/block/CaveVinesPlantBlock.java | #57 | todo | | |
-| BLK-0046 | Block `CeilingHangingSignBlock`: oak_hanging_sign, spruce_hanging_sign, birch_hanging_sign, acacia_hanging_sign, cherry_hanging_sign, jungle_hanging_sign (+7) | world/level/block/CeilingHangingSignBlock.java | #57 | todo | | |
+| BLK-0046 | Block `CeilingHangingSignBlock`: oak_hanging_sign, spruce_hanging_sign, birch_hanging_sign, acacia_hanging_sign, cherry_hanging_sign, jungle_hanging_sign (+7) | world/level/block/CeilingHangingSignBlock.java | #57 | done | #866 | block::signs::tests::a_hanging_sign_hangs_from_chains_or_from_the_middle, a_sign_falls_with_what_holds_it |
 | BLK-0047 | Block `ChainBlock`: iron_chain, waxed_copper_chain, waxed_exposed_copper_chain, waxed_weathered_copper_chain, waxed_oxidized_copper_chain | world/level/block/ChainBlock.java | #57 | todo | | |
 | BLK-0048 | Block `ChestBlock`: chest | world/level/block/ChestBlock.java | #57 | todo | | |
 | BLK-0049 | Block `ChiseledBookShelfBlock`: chiseled_bookshelf | world/level/block/ChiseledBookShelfBlock.java | #57 | todo | | |
@@ -74,7 +74,7 @@
 | BLK-0070 | Block `CryingObsidianBlock`: crying_obsidian | world/level/block/CryingObsidianBlock.java | #58 | todo | | |
 | BLK-0071 | Block `DaylightDetectorBlock`: daylight_detector | world/level/block/DaylightDetectorBlock.java | #58 | todo | | |
 | BLK-0072 | Block `DecoratedPotBlock`: decorated_pot | world/level/block/DecoratedPotBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0073 | Block `DetectorRailBlock`: detector_rail | world/level/block/DetectorRailBlock.java | #58 | todo | | |
+| BLK-0073 | Block `DetectorRailBlock`: detector_rail | world/level/block/DetectorRailBlock.java | #58 | wip | #914 | |
 | BLK-0074 | Block `DispenserBlock`: dispenser | world/level/block/DispenserBlock.java | #58 | todo | | |
 | BLK-0075 | Block `DoorBlock`: oak_door, iron_door, spruce_door, birch_door, jungle_door, acacia_door (+12) | world/level/block/DoorBlock.java | #58 | todo | | |
 | BLK-0076 | Block `DoublePlantBlock`: tall_grass, large_fern, pitcher_plant | world/level/block/DoublePlantBlock.java | #58 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
@@ -164,10 +164,10 @@
 | BLK-0160 | Block `PotentSulfurBlock`: potent_sulfur | world/level/block/PotentSulfurBlock.java | #62 | todo | | |
 | BLK-0161 | Block `PowderSnowBlock`: powder_snow | world/level/block/PowderSnowBlock.java | #62 | todo | | |
 | BLK-0162 | Block `PoweredBlock`: redstone_block | world/level/block/PoweredBlock.java | #62 | todo | | |
-| BLK-0163 | Block `PoweredRailBlock`: powered_rail, activator_rail | world/level/block/PoweredRailBlock.java | #62 | todo | | |
+| BLK-0163 | Block `PoweredRailBlock`: powered_rail, activator_rail | world/level/block/PoweredRailBlock.java | #62 | wip | #914 | |
 | BLK-0164 | Block `PressurePlateBlock`: stone_pressure_plate, oak_pressure_plate, spruce_pressure_plate, birch_pressure_plate, jungle_pressure_plate, acacia_pressure_plate (+9) | world/level/block/PressurePlateBlock.java | #62 | todo | | |
 | BLK-0165 | Block `PumpkinBlock`: pumpkin | world/level/block/PumpkinBlock.java | #62 | todo | | |
-| BLK-0166 | Block `RailBlock`: rail | world/level/block/RailBlock.java | #62 | todo | | |
+| BLK-0166 | Block `RailBlock`: rail | world/level/block/RailBlock.java | #62 | wip | #914 | |
 | BLK-0167 | Block `RedStoneOreBlock`: redstone_ore, deepslate_redstone_ore | world/level/block/RedStoneOreBlock.java | #62 | todo | | |
 | BLK-0168 | Block `RedstoneLampBlock`: redstone_lamp | world/level/block/RedstoneLampBlock.java | #62 | todo | | |
 | BLK-0169 | Block `RedstoneTorchBlock`: redstone_torch | world/level/block/RedstoneTorchBlock.java | #62 | todo | | |
@@ -208,7 +208,7 @@
 | BLK-0204 | Block `StainedGlassBlock`: white_stained_glass, orange_stained_glass, magenta_stained_glass, light_blue_stained_glass, yellow_stained_glass, lime_stained_glass (+10) | world/level/block/StainedGlassBlock.java | #63 | todo | | |
 | BLK-0205 | Block `StainedGlassPaneBlock`: white_stained_glass_pane, orange_stained_glass_pane, magenta_stained_glass_pane, light_blue_stained_glass_pane, yellow_stained_glass_pane, lime_stained_glass_pane (+10) | world/level/block/StainedGlassPaneBlock.java | #64 | todo | | |
 | BLK-0206 | Block `StairBlock`: white_wool_stairs, orange_wool_stairs, magenta_wool_stairs, light_blue_wool_stairs, yellow_wool_stairs, lime_wool_stairs (+92) | world/level/block/StairBlock.java | #64 | todo | | |
-| BLK-0207 | Block `StandingSignBlock`: oak_sign, spruce_sign, birch_sign, acacia_sign, cherry_sign, jungle_sign (+7) | world/level/block/StandingSignBlock.java | #64 | todo | | |
+| BLK-0207 | Block `StandingSignBlock`: oak_sign, spruce_sign, birch_sign, acacia_sign, cherry_sign, jungle_sign (+7) | world/level/block/StandingSignBlock.java | #64 | done | #866 | block::signs::tests::a_sign_stands_on_a_solid_block_and_hangs_on_a_solid_wall, a_sign_turns_to_its_player_as_vanillas_does |
 | BLK-0208 | Block `StemBlock`: pumpkin_stem, melon_stem | world/level/block/StemBlock.java | #64 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0209 | Block `StonecutterBlock`: stonecutter | world/level/block/StonecutterBlock.java | #64 | todo | | |
 | BLK-0210 | Block `StrawBedBlock`: straw_bed | world/level/block/StrawBedBlock.java | #64 | todo | | |
@@ -243,8 +243,8 @@
 | BLK-0239 | Block `VineBlock`: vine | world/level/block/VineBlock.java | #65 | wip | #737 | a_vine_holds_and_loses_its_faces_as_in_vanilla, a_vine_is_placed_as_vanilla_places_it |
 | BLK-0240 | Block `WallBannerBlock`: white_wall_banner, orange_wall_banner, magenta_wall_banner, light_blue_wall_banner, yellow_wall_banner, lime_wall_banner (+10) | world/level/block/WallBannerBlock.java | #65 | todo | | |
 | BLK-0241 | Block `WallBlock`: snow_brick_wall, resin_brick_wall, cobblestone_wall, mossy_cobblestone_wall, packed_ice_brick_wall, brick_wall (+31) | world/level/block/WallBlock.java | #65 | todo | | |
-| BLK-0242 | Block `WallHangingSignBlock`: oak_wall_hanging_sign, spruce_wall_hanging_sign, birch_wall_hanging_sign, acacia_wall_hanging_sign, cherry_wall_hanging_sign, jungle_wall_hanging_sign (+7) | world/level/block/WallHangingSignBlock.java | #65 | todo | | |
-| BLK-0243 | Block `WallSignBlock`: oak_wall_sign, spruce_wall_sign, birch_wall_sign, acacia_wall_sign, cherry_wall_sign, jungle_wall_sign (+7) | world/level/block/WallSignBlock.java | #65 | todo | | |
+| BLK-0242 | Block `WallHangingSignBlock`: oak_wall_hanging_sign, spruce_wall_hanging_sign, birch_wall_hanging_sign, acacia_wall_hanging_sign, cherry_wall_hanging_sign, jungle_wall_hanging_sign (+7) | world/level/block/WallHangingSignBlock.java | #65 | done | #866 | block::signs::tests::a_hanging_sign_beside_a_block_goes_across_the_clicked_face |
+| BLK-0243 | Block `WallSignBlock`: oak_wall_sign, spruce_wall_sign, birch_wall_sign, acacia_wall_sign, cherry_wall_sign, jungle_wall_sign (+7) | world/level/block/WallSignBlock.java | #65 | done | #866 | block::signs::tests::a_sign_stands_on_a_solid_block_and_hangs_on_a_solid_wall, a_sign_falls_with_what_holds_it |
 | BLK-0244 | Block `WallSkullBlock`: skeleton_wall_skull, zombie_wall_head, creeper_wall_head, dragon_wall_head | world/level/block/WallSkullBlock.java | #65 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0245 | Block `WallTorchBlock`: wall_torch, soul_wall_torch, copper_wall_torch | world/level/block/WallTorchBlock.java | #65 | todo | | |
 | BLK-0246 | Block `WaterloggedTransparentBlock`: waxed_copper_grate, waxed_exposed_copper_grate, waxed_weathered_copper_grate, waxed_oxidized_copper_grate | world/level/block/WaterloggedTransparentBlock.java | #65 | todo | | |
@@ -300,7 +300,7 @@
 | BLK-0296 | Block entity `end_portal` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0297 | Block entity `ender_chest` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0298 | Block entity `furnace` | reports/registries.json (block_entity_type) | #183 | wip | #551 | a_furnace_is_kept_with_all_its_fields |
-| BLK-0299 | Block entity `hanging_sign` | reports/registries.json (block_entity_type) | #183 | todo | | |
+| BLK-0299 | Block entity `hanging_sign` | reports/registries.json (block_entity_type) | #183 | done | #866 | game::signs::tests::a_hanging_sign_goes_under_another_and_beside_its_plank, chunk_packet::tests |
 | BLK-0300 | Block entity `hopper` | reports/registries.json (block_entity_type) | #183 | done | #907 | a_hopper_reads_its_wait_from_its_entry |
 | BLK-0301 | Block entity `jigsaw` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0302 | Block entity `jukebox` | reports/registries.json (block_entity_type) | #183 | todo | | |
@@ -313,7 +313,7 @@
 | BLK-0309 | Block entity `sculk_shrieker` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0310 | Block entity `shelf` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0311 | Block entity `shulker_box` | reports/registries.json (block_entity_type) | #183 | todo | | |
-| BLK-0312 | Block entity `sign` | reports/registries.json (block_entity_type) | #183 | todo | | |
+| BLK-0312 | Block entity `sign` | reports/registries.json (block_entity_type) | #183 | done | #866 | game::signs::tests::what_is_typed_is_kept_and_shown_to_all, chunk_packet::tests |
 | BLK-0313 | Block entity `skull` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0314 | Block entity `smoker` | reports/registries.json (block_entity_type) | #184 | wip | #551 | a_furnace_is_kept_with_all_its_fields |
 | BLK-0315 | Block entity `structure_block` | reports/registries.json (block_entity_type) | #184 | todo | | |
@@ -386,8 +386,8 @@
 | BLK-0382 | Jukebox: playback and signal | world/level/block/entity/JukeboxBlockEntity.java tickWithRecord | #185 | todo | | |
 | BLK-0383 | Jukebox: playlist and looping | world/level/block/entity/JukeboxBlockEntity.java advancePlaylist | #185 | todo | | |
 | BLK-0384 | Lectern: page, pulse and comparator signal | world/level/block/entity/LecternBlockEntity.java setPage | #185 | todo | | |
-| BLK-0385 | Signs: editing, editor lock and filtering | world/level/block/entity/SignBlockEntity.java updateSignText | #185 | todo | | |
-| BLK-0386 | Signs: commands on click and wax | world/level/block/entity/SignBlockEntity.java executeClickCommandsIfPresent | #185 | todo | | |
+| BLK-0385 | Signs: editing, editor lock and filtering | world/level/block/entity/SignBlockEntity.java updateSignText | #185 | wip | #866 | game::signs::tests::what_is_typed_is_kept_and_shown_to_all, an_editor_closes_on_who_goes_and_on_a_block_which_changes (no filtering) |
+| BLK-0386 | Signs: commands on click and wax | world/level/block/entity/SignBlockEntity.java executeClickCommandsIfPresent | #185 | wip | #866 | game::signs::tests::a_click_runs_the_commands_only_of_a_sign_which_may (no dialog or custom click) |
 | BLK-0387 | Command blocks: impulse, chain, repeat, conditional modes | world/level/block/entity/CommandBlockEntity.java scheduleTick | #184 | todo | | |
 | BLK-0388 | Execution and output of a command block | world/level/BaseCommandBlock.java performCommand | #112 | todo | | |
 | BLK-0389 | Structure block: saving an area as a template | world/level/block/entity/StructureBlockEntity.java saveStructure | #66 | todo | | |
@@ -519,7 +519,7 @@
 | BLK-0515 | Spawn egg on a spawner: changes the mob | world/item/SpawnEggItem.java useOn | #112 | todo | | |
 | BLK-0516 | Water bottle on dirt: mud | world/item/PotionItem.java useOn | #112 | todo | | |
 | BLK-0517 | Shears: stopping the growth of a plant, wear when mining | world/item/ShearsItem.java useOn | #112 | todo | | |
-| BLK-0518 | Dye, ink, glow ink and wax on a sign | world/item/SignApplicator.java tryApplyToSign | #112 | todo | | |
+| BLK-0518 | Dye, ink, glow ink and wax on a sign | world/item/SignApplicator.java tryApplyToSign | #112 | done | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
 | BLK-0519 | Wax on copper (double chests included) | world/item/HoneycombItem.java useOn | #111 | todo | | |
 | BLK-0520 | Brush: progressive brushing of suspicious blocks | world/item/BrushItem.java onUseTick | #111 | todo | | |
 | BLK-0521 | Debug stick: cycles a block's properties | world/item/DebugStickItem.java useOn | #111 | todo | | |

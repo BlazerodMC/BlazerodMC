@@ -1,8 +1,8 @@
 //! A creature which is hit and dies: `LivingEntity.hurtServer` and `die` for those which are not
 //! players. What the health does is in [`crate::mob`].
 
-use blazerod_data::Item;
 use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_data::{Item, MobEffect};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::Vec3;
@@ -69,7 +69,9 @@ impl Game {
         let spared = mob.tag("Invulnerable").and_then(blazerod_nbt::Tag::as_int) == Some(1)
             && !by.is_some_and(|by| by.2)
             && !tagged(kind, "minecraft:bypasses_invulnerability");
-        if spared {
+        // Fire resistance turns all of fire away.
+        let resisted = mob.effects.get(MobEffect::FIRE_RESISTANCE).is_some();
+        if spared || (resisted && tagged(kind, "minecraft:is_fire")) {
             return false;
         }
         let forced = tagged(kind, "minecraft:bypasses_cooldown");
