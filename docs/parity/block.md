@@ -21,7 +21,7 @@
 | BLK-0017 | Block `BeehiveBlock`: bee_nest, beehive | world/level/block/BeehiveBlock.java | #55 | todo | | |
 | BLK-0018 | Block `BeetrootBlock`: beetroots | world/level/block/BeetrootBlock.java | #55 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
 | BLK-0019 | Block `BellBlock`: bell | world/level/block/BellBlock.java | #55 | wip #971 | | `game::sound_blocks::tests` |
-| BLK-0020 | Block `BigDripleafBlock`: big_dripleaf | world/level/block/BigDripleafBlock.java | #56 | todo | | |
+| BLK-0020 | Block `BigDripleafBlock`: big_dripleaf | world/level/block/BigDripleafBlock.java | #56 | wip #988 | | `game::place::water_plant_tests` |
 | BLK-0021 | Block `BigDripleafStemBlock`: big_dripleaf_stem | world/level/block/BigDripleafStemBlock.java | #56 | todo | | |
 | BLK-0022 | Block `BlastFurnaceBlock`: blast_furnace | world/level/block/BlastFurnaceBlock.java | #56 | done | #551, #894 | a_furnace_smelts_where_it_stands, a_furnace_takes_and_gives_by_its_faces, a_broken_furnace_leaves_the_experience_it_owes |
 | BLK-0023 | Block `Block`: stone, granite, polished_granite, diorite, polished_diorite, andesite (+182) | world/level/block/Block.java | #56 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: piglins are not angered by breaking the gold ones) |
@@ -140,7 +140,7 @@
 | BLK-0136 | Block `MangroveLeavesBlock`: mangrove_leaves | world/level/block/MangroveLeavesBlock.java | #61 | done | #627, #631 | bone_meal_grows_as_vanilla_does |
 | BLK-0137 | Block `MangrovePropaguleBlock`: mangrove_propagule | world/level/block/MangrovePropaguleBlock.java | #61 | done | #527, #766 | plants_hold_and_break_as_vanilla_says, a_propagule_ages_where_it_hangs_and_grows_where_it_stands |
 | BLK-0138 | Block `MangroveRootsBlock`: mangrove_roots | world/level/block/MangroveRootsBlock.java | #61 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0139 | Block `MossyCarpetBlock`: pale_moss_carpet | world/level/block/MossyCarpetBlock.java | #61 | todo | | |
+| BLK-0139 | Block `MossyCarpetBlock`: pale_moss_carpet | world/level/block/MossyCarpetBlock.java | #61 | wip #988 | | `game::place::water_plant_tests` |
 | BLK-0140 | Block `MudBlock`: mud | world/level/block/MudBlock.java | #61 | todo | | |
 | BLK-0141 | Block `MultifaceBlock`: resin_clump | world/level/block/MultifaceBlock.java | #61 | done | #974 | game::place::plant_tests, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0142 | Block `MushroomBlock`: brown_mushroom, red_mushroom | world/level/block/MushroomBlock.java | #61 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them (missing: bone meal grows no huge mushroom) |
@@ -523,7 +523,7 @@
 | BLK-0519 | Wax on copper (double chests included) | world/item/HoneycombItem.java useOn | #111 | todo | | |
 | BLK-0520 | Brush: progressive brushing of suspicious blocks | world/item/BrushItem.java onUseTick | #111 | todo | | |
 | BLK-0521 | Debug stick: cycles a block's properties | world/item/DebugStickItem.java useOn | #111 | todo | | |
-| BLK-0522 | Placing on a fluid (lily pad, frogspawn) | world/item/PlaceOnFluidBlockItem.java use | #111 | todo | | |
+| BLK-0522 | Placing on a fluid (lily pad, frogspawn) | world/item/PlaceOnFluidBlockItem.java use | #111 | wip #988 | | `game::place::water_plant_tests` |
 | BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | wip | #556 | a_field_is_tilled_sown_and_harvested, a_hoe_leaves_what_it_cannot_till |
 | BLK-0524 | Axe on copper: deoxidation and wax removal, doors and double chests | world/item/component/BlockTransformers.java copper | #112 | todo | | |
 | BLK-0525 | Compass on a lodestone: binding and target tracking | world/item/CompassItem.java useOn | #111 | todo | | |

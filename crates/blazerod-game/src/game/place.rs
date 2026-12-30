@@ -195,7 +195,9 @@ impl Game {
             Slot::Stack(stack) => stack.kind.item.block_item().is_some(),
             _ => false,
         };
-        if self.try_place(id, click, slot, min..=max) || !block_item {
+        // Theirs is the use which aims at water: the click passes them by (`useOn`).
+        let floats = playing.floating_slot(click.offhand).is_some();
+        if floats || self.try_place(id, click, slot, min..=max) || !block_item {
             return;
         }
         // A block that was not placed, against the limit of the world.
@@ -300,7 +302,7 @@ impl Game {
 
     /// `ServerPlayerGameMode.useItemOn`, as far as placing goes. False if nothing came of it;
     /// true also when the clicked block would have answered in vanilla, which is not implemented.
-    fn try_place(
+    pub(super) fn try_place(
         &mut self,
         id: i32,
         click: Click,
@@ -394,7 +396,7 @@ impl Game {
             sneaking,
             yaw: playing.player.yaw,
             pitch: playing.player.pitch,
-            heights,
+            heights: heights.clone(),
             entities: &entities,
         };
         // Refused or unknown, the client already receives the blocks it clicked.
@@ -467,6 +469,14 @@ impl Game {
         }
         // `setPlacedBy` of a repeater or a comparator.
         self.chunks.diode_placed(placed.pos);
+        if placed.state.block() == Block::PALE_MOSS_CARPET {
+            let random = &mut self.loot.level;
+            if let Some(grown) = block::topper(&self.chunks, heights, placed.pos, &mut || {
+                random.next_bool()
+            }) {
+                self.chunks.change_block(top, grown, UPDATE_ALL);
+            }
+        }
         if let Some((at, state)) = head {
             self.chunks.change_block(at, state, UPDATE_ALL);
         }
@@ -498,7 +508,7 @@ impl Game {
         true
     }
 
-    fn build_limit(&mut self, id: i32, key: &'static str, limit: i32) {
+    pub(super) fn build_limit(&mut self, id: i32, key: &'static str, limit: i32) {
         self.overlay(id, key, limit.into());
     }
 
@@ -604,3 +614,5 @@ mod plant_tests;
 mod small_tests;
 #[cfg(test)]
 pub(super) mod tests;
+#[cfg(test)]
+mod water_plant_tests;
