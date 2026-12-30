@@ -11,6 +11,7 @@ use blazerod_protocol::play::clientbound::LevelParticles;
 use blazerod_protocol::play::entity::Animate;
 use blazerod_world::save::GameType;
 
+use crate::collision::Bounds;
 use crate::game::{Game, posture};
 use crate::mirror::Update;
 use crate::player::index_of;
@@ -34,7 +35,7 @@ pub(super) fn is_sword(item: Item) -> bool {
 }
 
 impl Game {
-    /// `doSweepAttack`: the others next to `target`, from an attack of `damage` at the charge
+    /// `doSweepAttack`: the players and creatures next to `target`, from an attack of `damage` at the charge
     /// `scale`, thrown `toward` where the attacker looks.
     pub(super) fn sweep(
         &mut self,
@@ -45,41 +46,59 @@ impl Game {
         scale: f32,
         toward: [f64; 2],
     ) {
-        let (Some(playing), Some(them)) = (self.players.get(&id), self.players.get(&target)) else {
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
+        let hit = match self.players.get(&target) {
+            Some(them) => Some(them.hit_box()),
+            None => self.mobs().get(target).map(|mob| mob.body.bounds()),
+        };
+        let Some(mut around) = hit else {
             return;
         };
         let at = playing.player.position;
         let ratio = const { index_of("minecraft:sweeping_damage_ratio") };
         let swept = (1.0 + playing.player.value(ratio) as f32 * damage) * scale;
         let height = f64::from(posture::size(playing.body.pose).0);
-        let mut around = them.hit_box();
         for (axis, by) in SWEEP_AROUND.into_iter().enumerate() {
             around.min[axis] -= by;
             around.max[axis] += by;
         }
         self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_SWEEP);
+        let touches = |bounds: Bounds| {
+            (0..3).all(|a| bounds.min[a] < around.max[a] && bounds.max[a] > around.min[a])
+        };
+        let close = |position: [f64; 3]| {
+            let far: f64 = (0..3).map(|a| (position[a] - at[a]).powi(2)).sum();
+            far < SWEEP_REACH * SWEEP_REACH
+        };
+        let creatures: Vec<i32> = self
+            .mobs()
+            .iter()
+            .filter(|mob| mob.id != target && close(mob.position) && touches(mob.body.bounds()))
+            .map(|mob| mob.id)
+            .collect();
         let near: Vec<i32> = self
             .players
             .iter()
             .filter(|&(&other, them)| {
-                let bounds = them.hit_box();
-                let touches =
-                    (0..3).all(|a| bounds.min[a] < around.max[a] && bounds.max[a] > around.min[a]);
-                let far: f64 = (0..3)
-                    .map(|a| (them.player.position[a] - at[a]).powi(2))
-                    .sum();
                 other != id
                     && other != target
                     && !them.death.buried
                     && them.player.game_mode != GameType::Spectator
-                    && touches
-                    && far < SWEEP_REACH * SWEEP_REACH
+                    && touches(them.hit_box())
+                    && close(them.player.position)
             })
             .map(|(&other, _)| other)
             .collect();
         for other in near {
             if self.damaged(other, kind, swept, Some(id)) {
                 self.knockback(other, super::HURT_KNOCKBACK, toward);
+            }
+        }
+        for other in creatures {
+            if self.hurt_mob(other, kind, swept, Some(id)) {
+                self.throw_mob(other, super::HURT_KNOCKBACK, toward);
             }
         }
         // The arc of the blade, where the attacker looks.
@@ -92,15 +111,24 @@ impl Game {
     /// The hearts which fly off `target`, whose health was `before` the hit
     /// (`damageStatsAndHearts`).
     pub(super) fn damage_indicator(&mut self, target: i32, before: f32) {
-        let Some(them) = self.players.get(&target) else {
+        let found = match self.players.get(&target) {
+            Some(them) => {
+                let height = f64::from(posture::size(them.body.pose).0);
+                Some((them.player.health, them.player.position, height))
+            }
+            None => self.mobs().get(target).map(|mob| {
+                let bounds = mob.body.bounds();
+                (mob.health, mob.position, bounds.max[1] - bounds.min[1])
+            }),
+        };
+        let Some((health, [x, y, z], height)) = found else {
             return;
         };
-        let lost = before - them.player.health;
+        let lost = before - health;
         if lost <= 2.0 {
             return;
         }
-        let [x, y, z] = them.player.position;
-        let middle = [x, y + f64::from(posture::size(them.body.pose).0) * 0.5, z];
+        let middle = [x, y + height * 0.5, z];
         let count = (f64::from(lost) * 0.5) as i32;
         let kind = ParticleType::DAMAGE_INDICATOR;
         self.send_particles(kind, middle, [0.1, 0.0, 0.1], 0.2, count);

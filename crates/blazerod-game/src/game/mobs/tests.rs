@@ -305,3 +305,59 @@ fn a_sprinting_hit_throws_a_cow_further() {
     };
     assert!(thrown(true) > thrown(false) + 0.2);
 }
+
+/// A game whose player, loaded and facing south, has `count` cows side by side in front of them.
+fn herd(count: usize) -> (Game, i32, Vec<i32>) {
+    let (mut game, player) = ready();
+    game.input(player, crate::game::Input::Loaded).unwrap();
+    for _ in 0..20 {
+        game.tick();
+    }
+    let playing = game.players.get_mut(&player).unwrap();
+    (playing.player.yaw, playing.player.on_ground) = (0.0, true);
+    let [x, y, z] = playing.player.position;
+    for offset in 0..count {
+        let x = x + offset as f64 * 0.8;
+        run(
+            &mut game,
+            &format!("summon cow {x:.2} {y:.2} {:.2}", z + 2.0),
+        );
+    }
+    let cows = game.mobs().iter().map(|mob| mob.id).collect();
+    game.take_out(player);
+    (game, player, cows)
+}
+
+/// `lastHurtByPlayer`: the experience is still the player's when something else finishes.
+#[test]
+fn a_cow_finished_by_kill_after_a_hit_still_gives_experience() {
+    let experience = |hit: bool| {
+        let (mut game, player, cows) = herd(1);
+        if hit {
+            game.attack_packet(player, cows[0]);
+        }
+        run(&mut game, "kill @e[type=cow]");
+        !game.orbs().is_empty()
+    };
+    assert!(experience(true));
+    assert!(!experience(false));
+}
+
+#[test]
+fn a_sword_sweeps_the_cow_beside_and_hearts_fly_off() {
+    let (mut game, player, cows) = herd(2);
+    let name = game.players[&player].name.clone();
+    run(&mut game, &format!("give {name} netherite_sword"));
+    for _ in 0..40 {
+        game.tick();
+    }
+    game.players.get_mut(&player).unwrap().player.on_ground = true;
+    game.take_out(player);
+    game.attack_packet(player, cows[0]);
+    let health: Vec<f32> = game.mobs().iter().map(|mob| mob.health).collect();
+    assert!(health[0] < 3.0, "{health:?}");
+    // `1 + ratio * damage`, without a ratio: one point.
+    assert_eq!(health[1], 9.0);
+    let packets = received(&mut game, player).join("\n");
+    assert!(packets.contains("LevelParticles"), "{packets}");
+}
