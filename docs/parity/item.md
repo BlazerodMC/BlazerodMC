@@ -15,7 +15,7 @@
 | ITM-0011 | Item `BucketItem`: bucket, water_bucket, lava_bucket | world/item/BucketItem.java | #67 | done | #562 | `game::buckets::tests::a_water_bucket_is_poured_against_the_face_and_filled_again` |
 | ITM-0012 | Item `BundleItem`: bundle, white_bundle, orange_bundle, magenta_bundle, light_blue_bundle, yellow_bundle (+11) | world/item/BundleItem.java | #67 | todo | | |
 | ITM-0013 | Item `CompassItem`: compass | world/item/CompassItem.java | #67 | todo | | |
-| ITM-0014 | Item `CrossbowItem`: crossbow | world/item/CrossbowItem.java | #67 | todo | | |
+| ITM-0014 | Item `CrossbowItem`: crossbow | world/item/CrossbowItem.java | #67 | wip | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use` |
 | ITM-0015 | Item `CushionItem`: white_cushion, orange_cushion, magenta_cushion, light_blue_cushion, yellow_cushion, lime_cushion (+10) | world/item/CushionItem.java | #67 | todo | | |
 | ITM-0016 | Item `DebugStickItem`: debug_stick | world/item/DebugStickItem.java | #67 | todo | | |
 | ITM-0017 | Item `DiscFragmentItem`: disc_fragment_5 | world/item/DiscFragmentItem.java | #67 | todo | | |
@@ -82,7 +82,7 @@
 | ITM-0078 | `block_transformer` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0079 | `blocks_attacks` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
 | ITM-0080 | `break_sound` component | reports/registries.json (data_component_type) | #76 | todo | | |
-| ITM-0081 | `brewing_fuel` component | reports/registries.json (data_component_type) | #76 | todo | | |
+| ITM-0081 | `brewing_fuel` component | reports/registries.json (data_component_type) | #76 | wip | #813 | `brewing::tests::a_stack_can_say_what_it_gives_as_a_fuel` |
 | ITM-0082 | `bucket_entity_data` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0083 | `bundle_contents` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0084 | `can_break` component | reports/registries.json (data_component_type) | #76 | todo | | |
@@ -196,7 +196,7 @@
 | ITM-0192 | `armor_effectiveness` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | todo | | |
 | ITM-0193 | `attributes` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | todo | | |
 | ITM-0194 | `block_experience` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | todo | | |
-| ITM-0195 | `crossbow_charge_time` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | todo | | |
+| ITM-0195 | `crossbow_charge_time` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | done | | `game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound` |
 | ITM-0196 | `crossbow_charging_sounds` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0197 | `damage` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0198 | `damage_immunity` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
@@ -460,9 +460,9 @@
 | ITM-0456 | Multiple projectiles fanned out according to the enchantment | world/item/ProjectileWeaponItem.java shoot | #147 | todo | | |
 | ITM-0457 | Infinite ammunition: intangible projectile that cannot be picked up | world/item/ProjectileWeaponItem.java useAmmo | #96 | done | | `game::arrows::tests::without_arrows_only_creative_draws_and_nothing_is_to_be_had_back` |
 | ITM-0458 | Projectile count and weapon wear per projectile | world/item/ProjectileWeaponItem.java draw | #96 | todo | | |
-| ITM-0459 | Crossbow: 1.25 s charge (reduced by enchantment), storage in charged_projectiles | world/item/CrossbowItem.java onUseTick | #147 | todo | | |
-| ITM-0460 | Crossbow shot: power 3.15 (arrow) or 1.6 (rocket), wear 3 for a rocket | world/item/CrossbowItem.java performShooting | #93 | todo | | |
-| ITM-0461 | Loading sounds at 20% and 50%, random pitch per projectile | world/item/CrossbowItem.java onUseTick | #93 | todo | | |
+| ITM-0459 | Crossbow: 1.25 s charge (reduced by enchantment), storage in charged_projectiles | world/item/CrossbowItem.java onUseTick | #147 | done | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound` |
+| ITM-0460 | Crossbow shot: power 3.15 (arrow) or 1.6 (rocket), wear 3 for a rocket | world/item/CrossbowItem.java performShooting | #93 | wip | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use` |
+| ITM-0461 | Loading sounds at 20% and 50%, random pitch per projectile | world/item/CrossbowItem.java onUseTick | #93 | done | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound` |
 | ITM-0462 | Brush: brushing every 10 ticks on a suspicious block, wear on each progression | world/item/BrushItem.java onUseTick | #93 | todo | | |
 | ITM-0463 | Bucket: pick up a source fluid or a BucketPickup block, with stack conversion | world/item/BucketItem.java use | #93 | done | #562 | `game::buckets::tests::one_bucket_of_a_stack_is_filled_and_goes_elsewhere`, `fluid::tests::buckets_pour_and_take_as_vanillas`, `raycast::tests::lines_meet_what_vanillas_meet` |
 | ITM-0464 | Bucket: empty into a containing or replaceable block, otherwise the adjacent face | world/item/BucketItem.java emptyContents | #93 | done | #562 | `fluid::tests::buckets_pour_and_take_as_vanillas`, `game::buckets::tests::a_sneaking_player_pours_beside_the_block_rather_than_into_it` |

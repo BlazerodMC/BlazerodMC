@@ -48,7 +48,7 @@ impl Game {
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
-        playing.player.pay_levels(levels);
+        playing.player.give_levels(-levels);
         let creative = playing.player.abilities.instabuild;
         let at = [pos.x, pos.y, pos.z];
         let state = self.chunks.block_state(pos.x, pos.y, pos.z);

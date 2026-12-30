@@ -30,6 +30,8 @@ mod attributes;
 mod equipped;
 mod invalid;
 
+#[cfg(test)]
+pub(crate) use attributes::WALKED;
 pub(crate) use attributes::{
     ATTRIBUTES, COUNT as ATTRIBUTE_COUNT, MOST_SENT, Synced, attribute, every_entry, index_of,
 };
@@ -42,6 +44,8 @@ pub(crate) const MAX_AIR: i32 = 300;
 pub(crate) const FULLY_FROZEN: i32 = 140;
 const OVERWORLD: &str = "minecraft:overworld";
 const FALL_DAMAGE_MULTIPLIER: (f64, f64, f64) = (1.0, 0.0, 100.0);
+const OXYGEN_BONUS: (f64, f64, f64) = (0.0, 0.0, 1024.0);
+const BURNING_TIME: (f64, f64, f64) = (1.0, 0.0, 1024.0);
 
 /// `Abilities`, with its default values.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -147,6 +151,9 @@ pub struct Player {
     /// `ticksFrozen`: how far the powder snow has taken them.
     pub ticks_frozen: i32,
     pub fall_damage_multiplier: f64,
+    /// The attributes of those names, read at every tick: see `recompute_attributes`.
+    pub(crate) oxygen_bonus: f64,
+    pub(crate) burning_time: f64,
     pub effects: Effects,
     /// `deathTime`: the ticks spent dead.
     pub death_time: i16,
@@ -179,6 +186,14 @@ pub struct Player {
     moved: Option<Arc<Inventory>>,
     /// What the equipment gives to the attributes.
     equipped: equipped::Equipped,
+}
+
+#[cfg(test)]
+impl Player {
+    /// Gives the file this list of attributes.
+    pub(crate) fn set_file_attributes(&mut self, list: blazerod_nbt::Tag) {
+        Arc::make_mut(&mut self.file).insert("attributes", list);
+    }
 }
 
 impl Player {
@@ -310,6 +325,8 @@ impl Player {
                 "minecraft:fall_damage_multiplier",
                 FALL_DAMAGE_MULTIPLIER,
             ),
+            oxygen_bonus: attribute("minecraft:oxygen_bonus", OXYGEN_BONUS),
+            burning_time: attribute("minecraft:burning_time", BURNING_TIME),
             death_time: int("DeathTime", 0).try_into().unwrap_or(0),
             invulnerable: tag("Invulnerable").and_then(codec_int).unwrap_or(0) != 0,
             file: Arc::new(file),
@@ -354,6 +371,8 @@ impl Player {
         self.safe_fall_distance = of("minecraft:safe_fall_distance", SAFE_FALL_DISTANCE);
         self.fall_damage_multiplier =
             of("minecraft:fall_damage_multiplier", FALL_DAMAGE_MULTIPLIER);
+        self.oxygen_bonus = of("minecraft:oxygen_bonus", OXYGEN_BONUS);
+        self.burning_time = of("minecraft:burning_time", BURNING_TIME);
         self.invulnerable = false;
         self.effects.clear();
         self.fire_ticks = 0;
@@ -382,31 +401,56 @@ impl Player {
         needed as f32
     }
 
-    /// `giveExperiencePoints`, for `points` gained. Returns the first level reached which is a
-    /// multiple of five.
+    /// `giveExperiencePoints`, for `points` gained or, below zero, lost. Returns the first
+    /// level gained which is a multiple of five.
     pub(crate) fn give_experience(&mut self, points: i32) -> Option<i32> {
-        let points = points.max(0);
         self.score = self.score.saturating_add(points);
         self.xp_total = self.xp_total.saturating_add(points).max(0);
         self.xp_progress += points as f32 / self.experience_for_next_level();
+        while self.xp_progress < 0.0 {
+            let short = self.xp_progress * self.experience_for_next_level();
+            let had_one = self.xp_level > 0;
+            self.give_levels(-1);
+            self.xp_progress = match had_one {
+                true => 1.0 + short / self.experience_for_next_level(),
+                false => 0.0,
+            };
+        }
         let mut fifth = None;
         while self.xp_progress >= 1.0 {
             let over = (self.xp_progress - 1.0) * self.experience_for_next_level();
-            self.xp_level = self.xp_level.saturating_add(1);
-            if self.xp_level % 5 == 0 {
-                fifth.get_or_insert(self.xp_level);
+            if let Some(level) = self.give_levels(1) {
+                fifth.get_or_insert(level);
             }
             self.xp_progress = over / self.experience_for_next_level();
         }
         fifth
     }
 
-    /// `giveExperienceLevels`, for levels paid: below level 0, nothing is left.
-    pub(crate) fn pay_levels(&mut self, levels: i32) {
-        self.xp_level = self.xp_level.saturating_sub(levels.max(0));
+    /// `giveExperienceLevels`. Returns the level reached if it is gained and a multiple of
+    /// five. Below zero, all experience is gone.
+    pub(crate) fn give_levels(&mut self, levels: i32) -> Option<i32> {
+        self.xp_level = self.xp_level.saturating_add(levels);
         if self.xp_level < 0 {
-            (self.xp_level, self.xp_total, self.xp_progress) = (0, 0, 0.0);
+            (self.xp_progress, self.xp_level, self.xp_total) = (0.0, 0, 0);
         }
+        (levels > 0 && self.xp_level % 5 == 0).then_some(self.xp_level)
+    }
+
+    /// `setExperiencePoints`, within the level: `false` for more than the level holds.
+    pub(crate) fn set_points(&mut self, points: i32) -> bool {
+        let needed = self.experience_for_next_level();
+        if points as f32 >= needed {
+            return false;
+        }
+        let most = (needed - 1.0) / needed;
+        self.xp_progress = (points as f32 / needed).clamp(0.0, most);
+        true
+    }
+
+    /// The points gathered towards the next level.
+    pub(crate) fn points(&self) -> i32 {
+        (self.xp_progress * self.experience_for_next_level()).floor() as i32
     }
 
     /// The inventory to modify, kept from then on.

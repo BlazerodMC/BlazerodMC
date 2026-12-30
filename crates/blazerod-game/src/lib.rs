@@ -7,6 +7,7 @@
 pub mod arrow;
 pub mod block;
 pub mod body;
+pub mod brewing;
 pub mod chunk_levels;
 pub mod chunk_packet;
 pub mod chunk_tickets;

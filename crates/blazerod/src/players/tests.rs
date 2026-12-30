@@ -187,6 +187,28 @@ fn a_search_of_locate_is_answered_by_its_thread() {
     std::fs::remove_dir_all(path).unwrap();
 }
 
+/// A structure is searched for by the same thread, in the terrain of the noise.
+#[test]
+fn a_search_of_locate_finds_a_structure() {
+    let settings = "level-type=minecraft:normal\nexperimental-noise-terrain=true\nlevel-seed=1";
+    let (path, _world, mut players, _requests) = flat("locate-structure", settings);
+    players.run_console("locate structure mineshaft", true);
+    let deadline = std::time::Instant::now() + Duration::from_secs(120);
+    let answer = loop {
+        if let Some(answer) = players.located().pop() {
+            break answer;
+        }
+        assert!(std::time::Instant::now() < deadline, "no answer");
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    let asked = "minecraft:mineshaft";
+    let none = blazerod_text::english_message("commands.locate.structure.not_found", &[asked]);
+    let line = &answer.lines[0];
+    assert!(line.contains(asked) && !line.contains(&none), "{line}");
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
 fn saved(dir: &WorldDir, uuid: u128) -> bool {
     dir.load_player(uuid).unwrap().value.is_some()
 }

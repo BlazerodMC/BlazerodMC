@@ -55,6 +55,7 @@ mod clock;
 mod column_tests;
 mod combat;
 mod commands;
+mod crossbow;
 mod damage;
 mod death;
 mod drop;
@@ -99,7 +100,7 @@ mod weather;
 mod window;
 
 pub use chat::{ChatKey, SignedChat};
-pub use commands::{CommandRules, ConsoleOutput, LocateJob, SaveAsked, signable_argument};
+pub use commands::{CommandRules, ConsoleOutput, LocateJob, SaveAsked, Wanted, signable_argument};
 pub(crate) use entities::Tracked;
 pub use entity_files::EntityJob;
 use expel::Watch;
@@ -308,6 +309,8 @@ struct Playing {
     stabbed: std::collections::HashMap<i32, i32>,
     /// The hand and the ticks drawn of a bow just let go, for [`Game::loose_arrow`].
     looses: Option<(bool, i32)>,
+    /// The hand of a loaded crossbow just used, for [`Game::shoot_crossbow`].
+    shoots: Option<bool>,
     cooldowns: eating::Cooldowns,
     /// What the last input dropped, to be put in the world.
     tosses: Vec<drop::Toss>,
@@ -969,6 +972,7 @@ impl Game {
             raised: None,
             stabbed: Default::default(),
             looses: None,
+            shoots: None,
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
             known_movement: [0.0; 3],
@@ -1312,6 +1316,7 @@ impl Game {
         self.swing_accepted(id);
         self.eat_at_once(id);
         self.loose_arrow(id);
+        self.shoot_crossbow(id);
         if let Some(offhand) = bucket {
             let built = self.players.get(&id).map_or(0, Playing::built);
             self.use_bucket(id, offhand);

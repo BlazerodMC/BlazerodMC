@@ -6,7 +6,7 @@ use super::{
     piece::{Placing, desert_pyramid},
 };
 use crate::{
-    biome::{BiomeSource, NoiseBiomes},
+    biome::BiomeSource,
     random::{LegacyRandom, Random, WorldgenRandom},
     region::Region,
     terrain::Terrain,
@@ -79,7 +79,6 @@ impl Terrain {
         chunk: [i32; 2],
         wanted: impl Fn(usize) -> bool,
     ) -> Vec<Start> {
-        let mut biomes = None;
         let mut starts = Vec::new();
         for set in state.starting_sets(chunk).filter(|&set| wanted(set)) {
             let set = &state.structures().sets[set];
@@ -88,9 +87,7 @@ impl Terrain {
                 if !structure.kind.is_written() {
                     return Attempt::Unwritten;
                 }
-                let biomes =
-                    biomes.get_or_insert_with(|| self.noise_biomes(source, chunk[0], chunk[1]));
-                self.attempt(state.seed(), chunk, structure, biomes)
+                self.attempt(state.seed(), chunk, source, structure)
             });
             if let Chosen::Start(structure, pieces) = chosen {
                 starts.push(Start {
@@ -109,11 +106,27 @@ impl Terrain {
         &self,
         seed: i64,
         chunk: [i32; 2],
+        source: &BiomeSource,
         structure: &super::Structure,
-        biomes: &NoiseBiomes,
     ) -> Attempt<Vec<Piece>> {
         let valid = |biome| structure.biomes.binary_search(&biome).is_ok();
-        let (min_y, height) = self.height_range();
+        let (min_y, _) = self.height_range();
+        // The one column of biomes a structure reads: the third quart of the chunk
+        // along x, and along z the first one for a mineshaft, the third for the others.
+        let z = if structure.kind == StructureType::Mineshaft {
+            0
+        } else {
+            2
+        };
+        let column = [chunk[0], chunk[1]].map(|c| c.wrapping_mul(4));
+        let column = || {
+            let quart = [column[0].wrapping_add(2), column[1].wrapping_add(z)];
+            self.biome_column(source, quart)
+        };
+        let at = |column: &[u16], y: i32| {
+            let top = column.len().saturating_sub(1) as i32;
+            column[y.saturating_sub(min_y >> 2).clamp(0, top) as usize]
+        };
         // The pieces give the height at which the biome is asked for, under the first
         // column of the chunk.
         if structure.kind == StructureType::Mineshaft {
@@ -121,16 +134,15 @@ impl Terrain {
             let dark: Option<&dyn Fn(i32, i32) -> i32> = structure.mesa.then_some(&surface);
             let pieces = mineshaft(seed, chunk, self.sea_level(), min_y, dark);
             let y = pieces.first().map_or(0, |room| room.bounds.min[1]);
-            return if valid(biomes.get(2, y >> 2, 0)) {
+            return if valid(at(&column(), y >> 2)) {
                 Attempt::Start(pieces)
             } else {
                 Attempt::Cannot
             };
         }
         // Cheaper than the height: whether any biome of the column of the middle will do.
-        // The quart of the middle of a chunk is its third one.
-        let mut column = (min_y - 1) >> 2..=(min_y + height as i32 - 1) >> 2;
-        if !column.any(|y| valid(biomes.get(2, y, 2))) {
+        let column = column();
+        if !column.iter().any(|&biome| valid(biome)) {
             return Attempt::Cannot;
         }
         let [x, z] = chunk.map(|c| c.wrapping_mul(16));
@@ -151,7 +163,7 @@ impl Terrain {
             self.base_height(x + 8, z + 8)
         };
         let y = height - 1;
-        if !valid(biomes.get(2, y >> 2, 2)) {
+        if !valid(at(&column, y >> 2)) {
             return Attempt::Cannot;
         }
         if structure.kind == StructureType::BuriedTreasure {
