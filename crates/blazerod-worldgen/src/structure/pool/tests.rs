@@ -377,3 +377,34 @@ fn what_is_not_written_is_refused() {
     );
     assert!(Pools::load(&taken, &["a:p"]).is_ok());
 }
+
+/// The villages have only legacy elements: the two kinds on a template with a data marker.
+#[test]
+fn a_single_element_keeps_the_air_and_neither_keeps_a_structure_block() {
+    let template = template::by_name("minecraft:igloo/bottom").unwrap();
+    let count = |block: Block| {
+        let of = |index: u8| BlockState::from_id(template.palettes[0][usize::from(index)][0]);
+        let found = template.blocks.iter();
+        found
+            .filter(|one| of(one.1).unwrap().block() == block)
+            .count()
+    };
+    let (air, markers) = (count(Block::AIR), count(Block::STRUCTURE_BLOCK));
+    assert!(air > 0 && markers > 0);
+    let left = |kind: &str| {
+        let element = json!({"element_type": kind, "location": "minecraft:igloo/bottom",
+            "projection": "rigid", "processors": []});
+        let registries = pack(json!({"a:p": pool("a:p", &[(element, 1)])}), json!({}));
+        let pools = Pools::load(&registries, &["a:p"]).unwrap();
+        let Element::Template(piece) = &pools.pool(0).elements[0] else {
+            panic!("{kind}");
+        };
+        let blocks = piece.blocks([0, 0, 0], Rotation::None, &Ground);
+        let marked = |one: &Placed| one.state.block() == Block::STRUCTURE_BLOCK;
+        assert!(!blocks.iter().any(marked), "{kind}");
+        blocks.len()
+    };
+    let whole = template.blocks.len() - markers;
+    assert_eq!(left("minecraft:single_pool_element"), whole);
+    assert_eq!(left("minecraft:legacy_single_pool_element"), whole - air);
+}
