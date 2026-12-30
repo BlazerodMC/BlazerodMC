@@ -148,6 +148,18 @@ fn food_takes_the_legs_from_a_stroll_and_a_fright_from_food() {
     mob.ticks = 0;
     mob.tick_goals(&sight, &mut collider);
     assert!(mob.runs(tempt) && !mob.runs(stroll));
-    // `calmDown` is no matter here: only who holds the legs.
     assert!(COW.goals[at(Goal::Panic(2.0))].0 < COW.goals[tempt].0);
+}
+
+/// `canUpdatePath`: no way is asked from the air, and the one walked is dropped.
+#[test]
+fn a_cow_in_the_air_drops_its_way() {
+    let (world, mut mob) = meadow();
+    let mut collider = Collider::default();
+    let sight = seen(&world, &[]);
+    mob.walk_to(&sight, &mut collider, [8.2, 0.0, 0.5], 1.25);
+    assert!(!mob.walk.done());
+    mob.on_ground = false;
+    mob.walk_to(&sight, &mut collider, [8.2, 0.0, 0.5], 1.25);
+    assert!(mob.walk.done());
 }

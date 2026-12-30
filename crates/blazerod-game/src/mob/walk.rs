@@ -134,6 +134,8 @@ impl Mob {
     ) {
         let Seen { world, min_y, .. } = *seen;
         if !(self.on_ground || seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0) {
+            // `moveTo` with no way: the one walked is dropped.
+            self.walk.stop();
             return;
         }
         // `findSurfacePosition`: down from the air, up out of a block.
