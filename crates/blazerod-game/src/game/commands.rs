@@ -2,8 +2,8 @@
 //! of [`crate::command`], with `ban`, `ban-ip`, `banlist`, `defaultgamemode`,
 //! `deop`, `difficulty`, `effect`, `gamemode`, `give`,
 //! `help`, `kick`, `kill`, `list`, `me`, `msg`, `op`, `pardon`, `pardon-ip`, `random`, `rotate`,
-//! `say`, `stop`, `summon`, `whitelist`, `seed`, `save-all`, `save-off`, `save-on`,
-//! `setidletimeout` and `time`.
+//! `say`, `stop`, `summon`, `teleport`, `tp`, `whitelist`, `seed`, `save-all`, `save-off`,
+//! `save-on`, `setidletimeout` and `time`.
 //! Vanilla's execution queue is not needed until a command forks.
 
 use std::collections::HashMap;
@@ -38,6 +38,7 @@ mod rotate;
 mod selector;
 mod settings;
 mod summon;
+mod teleport;
 mod time;
 mod weather;
 mod world_border;
@@ -125,6 +126,7 @@ enum Action {
     Say,
     Stop,
     Summon,
+    Teleport,
     /// `op`, `deop`, `whitelist add`, `whitelist remove` and `pardon`.
     Change(Offer),
     Kick,
@@ -236,6 +238,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     tree.require(seed, 2);
     tree.executes(seed, Action::Seed);
     summon::register(&mut tree, root);
+    teleport::register(&mut tree, root);
     time::register(&mut tree, root);
     weather::register(&mut tree, root);
     world_border::register(&mut tree, root);
@@ -637,6 +640,9 @@ impl Game {
             }
             Some(Action::Rotate) => {
                 self.rotate_command(source, &stage.arguments, output);
+            }
+            Some(Action::Teleport) => {
+                self.teleport_command(source, &stage.arguments, output);
             }
             Some(Action::Say) => {
                 let shape = "chat.type.announcement";
