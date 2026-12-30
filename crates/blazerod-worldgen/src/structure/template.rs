@@ -1,5 +1,6 @@
 //! Placing one of vanilla's structure templates (`StructureTemplate.placeInWorld`), with
-//! the one processor the pieces written so far use: `BlockIgnoreProcessor`. A template's
+//! the processors the pieces written so far use: blocks ignored, blocks rotted and a
+//! few replaced by ones with loot. A template's
 //! entities are not placed: none of those extracted has one.
 
 use blazerod_data::{Block, BlockState, Fluid, TEMPLATES, Template};
@@ -8,7 +9,7 @@ use super::piece::BoundingBox;
 use crate::{
     density::LoadError,
     feature::{Level, Shapes, Voxels},
-    random::{LegacyRandom, RandomSource, position_seed},
+    random::{LegacyRandom, RandomSource, WorldgenRandom, position_seed},
     region::{Loot, Region},
 };
 
@@ -53,6 +54,27 @@ pub enum Rotation {
     ThreeQuarters,
 }
 
+impl Rotation {
+    /// `Rotation.getRandom`.
+    pub(crate) fn random(random: &mut WorldgenRandom) -> Self {
+        let all = [Self::None, Self::Quarter, Self::Half, Self::ThreeQuarters];
+        all[random.next_int_bounded(4) as usize]
+    }
+}
+
+/// The rule which gives blocks to brush: up to `limit` blocks `from` of the whole template
+/// become `to`, with loot whose seed is that of their position. With a limit, which are
+/// taken is drawn from the seed of the world and the position of the template
+/// (`CappedProcessor`); without one, every one is (a lone `rule`).
+#[derive(Clone, Copy, Debug)]
+pub struct Archaeology {
+    pub from: Block,
+    pub to: Block,
+    pub table: &'static str,
+    pub limit: usize,
+    pub seed: i64,
+}
+
 /// How a template is turned and where (`StructurePlaceSettings`).
 #[derive(Clone, Copy, Debug)]
 pub struct Settings {
@@ -67,9 +89,9 @@ pub struct Settings {
     /// Whether the palette is drawn from the random given to the placement, as for the
     /// feature which gives vanilla its own, and not from the position.
     pub own_random: bool,
-    /// The blocks which take this table of loot, with a seed from their position
-    /// (the `rule` processor with `append_loot`).
-    pub loot: Option<(Block, &'static str)>,
+    /// `BlockRotProcessor`: the part of the blocks which stays.
+    pub integrity: Option<f32>,
+    pub archaeology: Option<Archaeology>,
 }
 
 impl Settings {
@@ -115,6 +137,51 @@ impl Settings {
         template.palettes[index as usize]
     }
 
+    /// The blocks of the whole template as the processors leave them (`processBlockInfos`),
+    /// in its order.
+    fn processed(&self, template: &Template, palette: &[[u16; 12]], turn: usize) -> Vec<Processed> {
+        let kept = template.blocks.iter().filter_map(|&(at, state, held)| {
+            let state = BlockState::from_id(palette[usize::from(state)][turn])?;
+            let pos = self.world_pos(at.map(i32::from));
+            let rotted = self.integrity.is_some_and(|integrity| {
+                let [x, y, z] = pos;
+                LegacyRandom::new(position_seed(x, y, z)).next_float() > integrity
+            });
+            let gone = rotted || self.ignored.contains(&state.block());
+            (!gone).then_some(Processed {
+                pos,
+                state,
+                block_entity: held > 0,
+                loot: None,
+            })
+        });
+        let mut blocks: Vec<Processed> = kept.collect();
+        if let Some(archaeology) = self.archaeology {
+            let [x, y, z] = self.position;
+            let fork = LegacyRandom::new(archaeology.seed).next_long();
+            let mut random = LegacyRandom::new(position_seed(x, y, z) ^ fork);
+            // `Util.toShuffledList`.
+            let mut order: Vec<usize> = (0..blocks.len()).collect();
+            for size in (2..=order.len()).rev() {
+                let with = random.next_int_bounded(i32::try_from(size).unwrap_or(i32::MAX));
+                order.swap(size - 1, with as usize);
+            }
+            let found = order
+                .into_iter()
+                .filter(|&i| blocks[i].state.block() == archaeology.from)
+                .take(archaeology.limit)
+                .collect::<Vec<_>>();
+            for i in found {
+                let [x, y, z] = blocks[i].pos;
+                let seed = LegacyRandom::new(position_seed(x, y, z)).next_long();
+                let table = archaeology.table;
+                blocks[i].state = archaeology.to.default_state();
+                blocks[i].loot = Some(Loot { table, seed });
+            }
+        }
+        blocks
+    }
+
     /// The data markers within `bounds`, with their metadata, in the order of the template.
     pub fn markers(
         &self,
@@ -128,6 +195,14 @@ impl Settings {
         });
         marked.filter(move |&(pos, _)| bounds.contains(pos))
     }
+}
+
+/// A block of a template, processed.
+struct Processed {
+    pos: [i32; 3],
+    state: BlockState,
+    block_entity: bool,
+    loot: Option<Loot>,
 }
 
 /// The template of a name, such as `minecraft:shipwreck/with_mast`.
@@ -166,38 +241,33 @@ impl Placer {
     ) {
         let palette = settings.palette(template, random);
         let turn = settings.mirror as usize * 4 + settings.rotation as usize;
+        let blocks = settings.processed(template, palette, turn);
         let mut placed = Vec::new();
         // Positions with their own source, and those which may take that of a neighbour.
         let (mut sources, mut dry) = (Vec::new(), Vec::new());
-        for &(at, state, held) in template.blocks {
-            let block_entity = held > 0;
-            let states = &palette[usize::from(state)];
-            let Some(written) = BlockState::from_id(states[turn]) else {
-                continue;
-            };
-            let pos = settings.world_pos(at.map(i32::from));
-            if settings.ignored.contains(&written.block())
-                || bounds.is_some_and(|bounds| !bounds.contains(pos))
-            {
+        for Processed {
+            pos,
+            state: written,
+            block_entity,
+            loot,
+        } in blocks
+        {
+            if bounds.is_some_and(|bounds| !bounds.contains(pos)) {
                 continue;
             }
             let before = region.block(pos);
-            if block_entity {
+            if block_entity || loot.is_some() {
                 region.set_block(pos, Block::BARRIER.default_state(), CLEARING);
             }
             if !region.set_block(pos, written, CLIENTS) {
                 continue;
             }
             placed.push(pos);
-            if let Some((block, table)) = settings.loot
-                && written.block() == block
-            {
-                let [x, y, z] = pos;
-                let seed = LegacyRandom::new(position_seed(x, y, z)).next_long();
-                region.set_loot(pos, Loot { table, seed });
-            }
             if block_entity && written.loot_container() {
                 random.next_long();
+            }
+            if let Some(loot) = loot {
+                region.set_loot(pos, loot);
             }
             if is_source(written) {
                 sources.push(pos);

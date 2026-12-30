@@ -1,6 +1,6 @@
 //! Brigadier's argument types.
 
-use blazerod_data::synced::{TAGS, TIMELINE, WORLD_CLOCK, WORLDGEN_BIOME};
+use blazerod_data::synced::{ENCHANTMENT, TAGS, TIMELINE, WORLD_CLOCK, WORLDGEN_BIOME};
 use blazerod_data::{
     CommandArgumentType, EntityType, MobEffect, Registry, STRUCTURE_TAGS, WORLDGEN,
 };
@@ -69,6 +69,8 @@ pub enum ArgumentType {
     Anchor,
     /// `DimensionArgument`: an identifier, checked by the command.
     Dimension,
+    /// `ResourceArgument` of the enchantments.
+    Enchantment,
     /// `ResourceArgument` of the world clocks and of the timelines.
     Clock,
     Timeline,
@@ -138,6 +140,8 @@ pub enum Value {
     /// Whether the anchor is the eyes.
     Anchor(bool),
     Dimension(String),
+    /// The rank of an enchantment in its registry.
+    Enchantment(usize),
     /// The bounds of a range, a missing one being open. At least one is there.
     IntRange(Option<i32>, Option<i32>),
     /// The ranks of a world clock and of a timeline in their registries.
@@ -326,6 +330,7 @@ impl ArgumentType {
             Self::Dimension => Value::Dimension(item::identifier(reader)?.as_str().to_owned()),
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
+            Self::Enchantment => Value::Enchantment(resource(reader, &ENCHANTMENT.registry)?),
             Self::Timeline => Value::Timeline(resource(reader, &TIMELINE.registry)?),
             Self::TimeMarker | Self::Sequence => {
                 Value::String(item::identifier(reader)?.as_str().to_owned())
@@ -396,6 +401,7 @@ impl ArgumentType {
             Self::Anchor => Argument::Plain(CommandArgumentType::ENTITY_ANCHOR),
             Self::Dimension => Argument::Plain(CommandArgumentType::DIMENSION),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
+            Self::Enchantment => Argument::Resource(registry_name(&ENCHANTMENT.registry)),
             Self::Timeline => Argument::Resource(registry_name(&TIMELINE.registry)),
             Self::TimeMarker | Self::Sequence => {
                 Argument::Plain(CommandArgumentType::RESOURCE_LOCATION)

@@ -17,7 +17,7 @@ use std::time::UNIX_EPOCH;
 
 use twox_hash::XxHash64;
 
-use super::{MAX_CHUNK_BYTES, RegionStorage};
+use super::{MAX_CHUNK_BYTES, RegionStorage, disk};
 use crate::{ChunkPos, Error};
 
 /// The name of the journal, beside the `region` folder.
@@ -122,13 +122,13 @@ pub fn record(
     let replaces = path.try_exists()?;
     // Under another name until it is whole: what is left of a cut one is no journal.
     let unfinished = beside(path, ".tmp");
-    let mut file = File::create(&unfinished)?;
+    let mut file = disk::create(&unfinished)?;
     file.write_all(&bytes)?;
     if sync {
         file.sync_all()?;
     }
     drop(file);
-    fs::rename(&unfinished, path)?;
+    disk::rename(&unfinished, path)?;
     // Where a folder can be opened, the new name is made to last too.
     if sync
         && cfg!(unix)
@@ -158,7 +158,7 @@ fn forgets(path: &Path, positions: &HashSet<ChunkPos>) -> io::Result<bool> {
 fn settle(path: &Path, replaces: bool, synced: io::Result<()>) -> io::Result<()> {
     if synced.is_err()
         && !replaces
-        && let Err(error) = fs::remove_file(path)
+        && let Err(error) = disk::remove_file(path)
     {
         log::error!("The journal {} cannot be removed: {error}", path.display());
     }
@@ -169,7 +169,7 @@ fn settle(path: &Path, replaces: bool, synced: io::Result<()>) -> io::Result<()>
 pub fn done(path: &Path) -> io::Result<()> {
     #[cfg(any(test, feature = "faults"))]
     fault(path, super::faults::Step::Removal)?;
-    fs::remove_file(path)
+    disk::remove_file(path)
 }
 
 #[cfg(any(test, feature = "faults"))]
@@ -235,7 +235,7 @@ pub fn recover(
     mut keep: impl FnMut(&Path) -> io::Result<()>,
 ) -> io::Result<Recovery> {
     // Never renamed: its chunks were not touched.
-    match fs::remove_file(beside(path, ".tmp")) {
+    match disk::remove_file(beside(path, ".tmp")) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
         _ => {}
     }
@@ -283,7 +283,7 @@ pub fn recover(
 fn set_aside(path: &Path, why: String) -> io::Result<Recovery> {
     let now = UNIX_EPOCH.elapsed().unwrap_or_default();
     let aside = beside(path, &format!(".set-aside_{}", now.as_millis()));
-    fs::rename(path, &aside)?;
+    disk::rename(path, &aside)?;
     log::warn!(
         "The journal of the chunks is not replayed, because {why}: nothing is written, and it \
          is kept as {}",

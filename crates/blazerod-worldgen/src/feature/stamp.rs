@@ -12,7 +12,7 @@ use crate::{
     provider::Weighted,
     random::RandomSource,
     region::Region,
-    structure::template::{Mirror, Placer, Rotation, Settings, by_name},
+    structure::template::{Archaeology, Mirror, Placer, Rotation, Settings, by_name},
 };
 
 /// The shapes a template can have are those of blocks of vanilla: its tags cannot lack.
@@ -142,7 +142,14 @@ impl Stamp {
             position: offset_by(origin, [dx, 0, dz]),
             ignored: &[],
             own_random: true,
-            loot: self.loot,
+            integrity: None,
+            archaeology: self.loot.map(|(block, table)| Archaeology {
+                from: block,
+                to: block,
+                table,
+                limit: usize::MAX,
+                seed: 0,
+            }),
         };
         // None of vanilla's templates for features has a block which connects.
         let connect = &|_: &Region<'_>, _, state, _, _| state;

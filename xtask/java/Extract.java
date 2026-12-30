@@ -196,7 +196,8 @@ public class Extract {
     }
 
     /** The folders of {@code data/minecraft/structure} whose templates the server places. */
-    static final List<String> TEMPLATES = List.of("desert_well", "shipwreck", "spring");
+    static final List<String> TEMPLATES =
+            List.of("desert_well", "shipwreck", "spring", "underwater_ruin");
 
     /**
      * Each template as {@code StructureTemplate} loads it: its size, the states its blocks use, per
