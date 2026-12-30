@@ -23,7 +23,7 @@ mod torch;
 mod wire;
 use crate::collision::BlockView;
 use crate::loaded_chunks::LoadedChunks;
-use crate::world_change::{UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE};
+use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE};
 pub(crate) use analog::has_analog;
 pub(crate) use diode::{holds_diode, locked};
 pub(crate) use observer::{PULSE, is_observer};
@@ -218,6 +218,7 @@ impl LoadedChunks {
     /// `neighborChanged` of the block `state` at `pos`, for what listens to redstone.
     pub(crate) fn signal_changed(&mut self, pos: [i32; 3], state: BlockState, source: Block) {
         match state.block().class() {
+            "TntBlock" => self.light_tnt(pos),
             "RailBlock" | "PoweredRailBlock" | "DetectorRailBlock" => {
                 self.rail_changed(pos, state, source);
             }
@@ -236,6 +237,14 @@ impl LoadedChunks {
                 }
                 _ => {}
             },
+        }
+    }
+
+    /// `TntBlock.neighborChanged`: a signal lights it, and its block goes.
+    fn light_tnt(&mut self, pos: [i32; 3]) {
+        if !self.tnt_inert && has_neighbor_signal(self, pos) {
+            self.primed.push(pos);
+            self.change_block(pos, Block::AIR.default_state(), UPDATE_ALL);
         }
     }
 
@@ -271,6 +280,8 @@ impl LoadedChunks {
             && self.moving(pos).is_none()
         {
             self.check_piston(pos, state);
+        } else if state.block() == Block::TNT && old.block() != Block::TNT {
+            self.light_tnt(pos);
         } else if crate::falling::falls(state.block()) {
             let delay = crate::falling::delay(state.block());
             self.schedule_tick(pos, state.block(), delay, NORMAL_PRIORITY);

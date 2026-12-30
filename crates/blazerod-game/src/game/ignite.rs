@@ -1,7 +1,7 @@
 //! Lighting with flint and steel and with a fire charge (`FlintAndSteelItem.useOn`,
 //! `FireChargeItem.useOn`): a campfire or a candle, else a fire against the clicked face.
 
-use blazerod_data::{BlockState, Item, properties};
+use blazerod_data::{Block, BlockState, Item, properties};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_worldgen::random::RandomSource;
@@ -46,7 +46,12 @@ impl Game {
             let random = &mut self.loot.level;
             (random.next_float() - random.next_float()) * 0.2 + 1.0
         });
-        let at = if can_light(clicked) {
+        let at = if clicked.block() == Block::TNT && !self.chunks.tnt_inert {
+            self.prime_tnt([x, y, z]);
+            let air = Block::AIR.default_state();
+            self.chunks.change_block([x, y, z], air, UPDATE_ALL);
+            [x, y, z]
+        } else if can_light(clicked) {
             let Some(lit) = clicked.set(properties::LIT, true) else {
                 return false;
             };

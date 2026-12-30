@@ -62,7 +62,7 @@ fn lets_through(clicked: BlockState) -> bool {
     matches!(
         clicked.block().interaction(),
         // Opening it is answered before.
-        "SignBlock" | "CeilingHangingSignBlock" | "WallHangingSignBlock" | "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "CartographyTableBlock" | "GrindstoneBlock" | "AnvilBlock" | "EnchantingTableBlock" | "FenceBlock" | "PumpkinBlock"
+        "SignBlock" | "CeilingHangingSignBlock" | "WallHangingSignBlock" | "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "CartographyTableBlock" | "GrindstoneBlock" | "AnvilBlock" | "EnchantingTableBlock" | "FenceBlock" | "PumpkinBlock" | "TntBlock"
         // Theirs too, or they keep shut: iron lets through, and so does the off hand.
             | "DoorBlock" | "TrapDoorBlock" | "FenceGateBlock" | "LeverBlock" | "ButtonBlock"
         // What a cauldron does not take goes on.

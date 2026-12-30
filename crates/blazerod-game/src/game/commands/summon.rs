@@ -129,7 +129,7 @@ impl Game {
                     .arg(Text::translatable(format!("block.{name}")));
                 display_name(kind.name(), block.uuid, name)
             }
-            Entity::Arrow(_) | Entity::Thrown(_) | Entity::Cloud(_) => {
+            Entity::Arrow(_) | Entity::Thrown(_) | Entity::Cloud(_) | Entity::Tnt(_) => {
                 let key = kind.name().replace(':', ".");
                 let name = Text::translatable(format!("entity.{key}"));
                 display_name(kind.name(), entity.uuid(), name)
