@@ -410,3 +410,50 @@ fn a_stack_which_only_partly_fits_stays_and_is_not_waited_for() {
     assert_eq!(left, [3]);
     assert_eq!(game.chunks.hopper(HOPPER).expect("held").cooldown, 0);
 }
+
+/// Taken as every other way does it: gone for who sees it, and from what is saved.
+#[test]
+fn a_stack_taken_from_the_ground_is_gone_after_a_save_too() {
+    let mut game = flat();
+    hopper(&mut game, "down");
+    let at = [2.5, f64::from(Y + 2), 0.5];
+    game.spawn_item(at, Stack::plain(Item::STONE, 12));
+    ticks(&mut game, 12);
+    assert_eq!(holds(&mut game, HOPPER), [(0, Item::STONE, 12)]);
+    assert_eq!(game.items().iter().count(), 0);
+    assert!(game.entities.store.live().next().is_none());
+}
+
+/// 64 of one stack go in at once, over the slots they need.
+#[test]
+fn a_stack_fills_the_slots_it_needs() {
+    let mut game = flat();
+    hopper(&mut game, "down");
+    fill(&mut game, HOPPER, 0, stack(Item::STONE, 60));
+    fill(&mut game, HOPPER, 1, stack(Item::DIRT, 1));
+    let at = [2.5, f64::from(Y + 2), 0.5];
+    game.spawn_item(at, Stack::plain(Item::STONE, 64));
+    ticks(&mut game, 1);
+    let held = holds(&mut game, HOPPER);
+    let expected = [
+        (0, Item::STONE, 64),
+        (1, Item::DIRT, 1),
+        (2, Item::STONE, 60),
+    ];
+    assert_eq!(held, expected);
+    assert_eq!(game.items().iter().count(), 0);
+}
+
+#[test]
+fn a_clogged_hopper_keeps_its_items_and_does_not_wait() {
+    let mut game = flat();
+    put(&mut game, UNDER, Block::BARREL);
+    for slot in 0..27 {
+        fill(&mut game, UNDER, slot, stack(Item::STONE, 64));
+    }
+    hopper(&mut game, "down");
+    fill(&mut game, HOPPER, 0, stack(Item::STONE, 3));
+    ticks(&mut game, 3);
+    assert_eq!(holds(&mut game, HOPPER), [(0, Item::STONE, 3)]);
+    assert_eq!(game.chunks.hopper(HOPPER).expect("held").cooldown, 0);
+}

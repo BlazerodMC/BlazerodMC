@@ -13,6 +13,7 @@ use crate::container;
 use crate::entities::{Entity, section};
 use crate::furnace::{self, FurnaceKind};
 use crate::inventory::{Slot, Stack, item_tagged};
+use crate::item_entity::ItemEntity;
 
 /// `MOVE_ITEM_SPEED`.
 const COOLDOWN: i32 = 8;
@@ -20,6 +21,31 @@ const SLOTS: usize = 5;
 
 /// A slot of the container at a position.
 type Place = ([i32; 3], usize);
+
+/// The numbers of the slots of the largest container, to take slices of.
+const EVERY: [usize; 27] = {
+    let mut every = [0; 27];
+    let mut slot = 0;
+    while slot < 27 {
+        every[slot] = slot;
+        slot += 1;
+    }
+    every
+};
+
+/// The slots which one face of a container shows, in their order: those of one block, or of the
+/// two halves of a double chest.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Reach {
+    pub(super) block: Block,
+    halves: [Option<[i32; 3]>; 2],
+    slots: &'static [usize],
+}
+
+/// Whether nothing more goes into the slot.
+fn filled(slot: &Slot) -> bool {
+    matches!(slot, Slot::Stack(stack) if stack.count >= stack.kind.max)
+}
 
 /// `canPlaceItemThroughFace`: whether the container `block` takes `stack` in its slot, `held`
 /// being what it holds.
@@ -57,8 +83,8 @@ fn gives(block: Block, slot: usize, stack: &Stack) -> bool {
 }
 
 /// `canMergeItems`, with room left.
-fn stacks_on(held: &Stack, one: &Stack) -> bool {
-    held.count < held.kind.max && held.with_count(1) == one.with_count(1)
+fn stacks_on(held: &Stack, more: &Stack) -> bool {
+    held.count < held.kind.max && held.kind == more.kind
 }
 
 impl Game {
@@ -88,11 +114,10 @@ impl Game {
             return;
         }
         let mut moved = self.push_from_hopper(pos, state);
-        let full = self.chunks.container(pos).is_none_or(|slots| {
-            slots
-                .iter()
-                .all(|slot| matches!(slot, Slot::Stack(s) if s.count == s.kind.max))
-        });
+        let full = self
+            .chunks
+            .container(pos)
+            .is_none_or(|slots| slots.iter().all(filled));
         if !full {
             moved |= self.pull_into_hopper(pos);
         }
@@ -102,44 +127,46 @@ impl Game {
         }
     }
 
-    /// The slots which the container at `pos` shows to the face `face`, `None` without one.
-    fn places(&mut self, pos: [i32; 3], face: Direction) -> Option<(Block, Vec<Place>)> {
+    /// What the face `face` of the container at `pos` shows, `None` without one.
+    pub(super) fn reach(&mut self, pos: [i32; 3], face: Direction) -> Option<Reach> {
         let [x, y, z] = pos;
         let state = self.chunks.block_state(x, y, z)?;
         let block = state.block();
         container::kind(block)?;
         let size = self.chunks.container(pos)?.len();
-        let slots: Vec<usize> = if FurnaceKind::of(block).is_some() {
+        let slots: &'static [usize] = if FurnaceKind::of(block).is_some() {
             match face {
-                Direction::Up => vec![0],
-                Direction::Down => vec![2, 1],
-                _ => vec![1],
+                Direction::Up => &[0],
+                Direction::Down => &[2, 1],
+                _ => &[1],
             }
         } else if block == Block::BREWING_STAND {
             match face {
-                Direction::Up => vec![3],
-                Direction::Down => vec![0, 1, 2, 3],
-                _ => vec![0, 1, 2, 4],
+                Direction::Up => &[3],
+                Direction::Down => &[0, 1, 2, 3],
+                _ => &[0, 1, 2, 4],
             }
         } else {
-            (0..size).collect()
+            EVERY.get(..size)?
         };
-        let mut places: Vec<Place> = slots.into_iter().map(|slot| (pos, slot)).collect();
+        let mut halves = [Some(pos), None];
         // A double chest is one container, its right half first.
         if let Some((kind, towards)) = connected(state)
             && kind != properties::Type::Single
         {
             let other = towards.from(pos);
-            let joined = self.other_half(state, other, towards);
-            if joined && self.chunks.container(other).is_some() {
-                let beside = (0..size).map(|slot| (other, slot));
-                match kind {
-                    properties::Type::Right => places.extend(beside),
-                    _ => places = beside.chain(places).collect(),
-                }
+            if self.other_half(state, other, towards) && self.chunks.container(other).is_some() {
+                halves = match kind {
+                    properties::Type::Right => [Some(pos), Some(other)],
+                    _ => [Some(other), Some(pos)],
+                };
             }
         }
-        Some((block, places))
+        Some(Reach {
+            block,
+            halves,
+            slots,
+        })
     }
 
     /// Whether the chest at `other`, `towards` from the half `state`, is its other half.
@@ -156,52 +183,95 @@ impl Game {
         })
     }
 
-    fn slot(&mut self, (pos, slot): Place) -> Slot {
-        let held = self.chunks.container(pos);
-        held.and_then(|held| held.get(slot))
-            .cloned()
-            .unwrap_or_default()
+    /// Whether no slot which `reach` shows takes anything more (`isFullContainer`).
+    fn no_room(&mut self, reach: Reach) -> bool {
+        reach.halves.into_iter().flatten().all(|pos| {
+            let held = self.chunks.container(pos);
+            held.is_none_or(|held| reach.slots.iter().all(|&slot| filled(&held[slot])))
+        })
     }
 
-    fn set_slot(&mut self, (pos, slot): Place, stack: Slot) {
-        let Some(mut held) = self.chunks.container(pos).map(<[Slot]>::to_vec) else {
-            return;
-        };
-        held[slot] = stack;
-        if self.chunks.set_container(pos, &held) {
+    /// The first slot of the container at `pos`, from the `from`th which `reach` shows on, for
+    /// which `of` answers, with its answer.
+    fn first<T>(
+        &mut self,
+        pos: [i32; 3],
+        reach: Reach,
+        from: usize,
+        of: impl Fn(&[Slot], usize) -> Option<T>,
+    ) -> Option<(usize, T)> {
+        let held = self.chunks.container(pos)?;
+        let shown = reach.slots.iter().enumerate().skip(from);
+        shown
+            .filter_map(|(at, &slot)| of(held, slot).map(|found| (at, found)))
+            .next()
+    }
+
+    /// `addItem` of `count` of `stack`: how many of them the slots of `reach` took.
+    pub(super) fn insert(&mut self, reach: Reach, stack: &Stack, count: i32) -> i32 {
+        let mut left = count;
+        for pos in reach.halves.into_iter().flatten() {
+            let mut from = 0;
+            while left > 0 {
+                let room = |held: &[Slot], slot: usize| {
+                    let there = match &held[slot] {
+                        Slot::Empty => 0,
+                        Slot::Stack(there) if stacks_on(there, stack) => there.count,
+                        _ => return None,
+                    };
+                    takes(reach.block, held, slot, stack).then_some((slot, there))
+                };
+                let Some((at, (slot, there))) = self.first(pos, reach, from, room) else {
+                    break;
+                };
+                let more = left.min((stack.kind.max - there).max(1));
+                self.set_slot((pos, slot), Slot::Stack(stack.with_count(there + more)));
+                left -= more;
+                from = at + 1;
+            }
+        }
+        count - left
+    }
+
+    pub(super) fn set_slot(&mut self, (pos, slot): Place, stack: Slot) {
+        if self.chunks.set_slot(pos, slot, stack) {
             let [x, y, z] = pos;
             self.show_to_viewers([Some(BlockPos { x, y, z }), None], None);
         }
     }
 
-    /// `addItem` of `one` item: whether one of `places` took it.
-    fn insert(&mut self, block: Block, places: &[Place], one: &Stack) -> bool {
-        for &(pos, slot) in places {
-            let Some(held) = self.chunks.container(pos) else {
-                continue;
+    /// Moves one item of the first slot of `from` which `may` give it into `to`, and says
+    /// whether one went.
+    fn move_one(&mut self, from: Reach, to: Reach, may: impl Fn(usize, &Stack) -> bool) -> bool {
+        for pos in from.halves.into_iter().flatten() {
+            let mut next = 0;
+            let held = |held: &[Slot], slot: usize| match &held[slot] {
+                Slot::Stack(stack) if may(slot, stack) => Some((slot, stack.clone())),
+                _ => None,
             };
-            if !takes(block, held, slot, one) {
-                continue;
+            while let Some((at, (slot, stack))) = self.first(pos, from, next, held) {
+                if self.insert(to, &stack, 1) == 1 {
+                    let left = match stack.count {
+                        1 => Slot::Empty,
+                        count => Slot::Stack(stack.with_count(count - 1)),
+                    };
+                    self.set_slot((pos, slot), left);
+                    return true;
+                }
+                next = at + 1;
             }
-            let new = match &held[slot] {
-                Slot::Empty => one.clone(),
-                Slot::Stack(there) if stacks_on(there, one) => there.with_count(there.count + 1),
-                _ => continue,
-            };
-            self.set_slot((pos, slot), Slot::Stack(new));
-            return true;
         }
         false
     }
 
-    /// An empty hopper which another one gives something waits: one tick less if it has had its
-    /// tick already.
-    fn wake_hopper(&mut self, pos: [i32; 3]) {
+    /// An empty hopper which is given something waits: one tick less if another hopper gives it
+    /// and it has had its tick already.
+    pub(super) fn wake_hopper(&mut self, pos: [i32; 3], by_hopper: bool) {
         let time = self.chunks.time;
         if let Some(mut hopper) = self.chunks.hopper(pos)
             && hopper.cooldown <= COOLDOWN
         {
-            hopper.cooldown = COOLDOWN - i32::from(hopper.ticked >= time);
+            hopper.cooldown = COOLDOWN - i32::from(by_hopper && hopper.ticked >= time);
             self.chunks.set_hopper(pos, hopper);
         }
     }
@@ -215,27 +285,18 @@ impl Game {
             return false;
         }
         let target = facing.from(pos);
-        let Some((block, places)) = self.places(target, facing.opposite()) else {
+        let Some(reach) = self.reach(target, facing.opposite()) else {
             return false;
         };
-        let wakes = block == Block::HOPPER && self.holds_nothing(target);
-        for slot in 0..SLOTS {
-            let Slot::Stack(stack) = self.slot((pos, slot)) else {
-                continue;
-            };
-            if self.insert(block, &places, &stack.with_count(1)) {
-                let left = match stack.count {
-                    1 => Slot::Empty,
-                    count => Slot::Stack(stack.with_count(count - 1)),
-                };
-                self.set_slot((pos, slot), left);
-                if wakes {
-                    self.wake_hopper(target);
-                }
-                return true;
-            }
+        if self.no_room(reach) {
+            return false;
         }
-        false
+        let wakes = reach.block == Block::HOPPER && self.holds_nothing(target);
+        let moved = self.move_one(own(pos), reach, |_, _| true);
+        if moved && wakes {
+            self.wake_hopper(target, true);
+        }
+        moved
     }
 
     fn holds_nothing(&mut self, pos: [i32; 3]) -> bool {
@@ -246,31 +307,17 @@ impl Game {
     /// `suckInItems`: one item from the container above, else the stacks lying on the hopper.
     fn pull_into_hopper(&mut self, pos: [i32; 3]) -> bool {
         let above = [pos[0], pos[1] + 1, pos[2]];
-        let into: Vec<Place> = (0..SLOTS).map(|slot| (pos, slot)).collect();
-        let Some((block, places)) = self.places(above, Direction::Down) else {
-            return self.take_items(pos, above, &into);
+        let Some(reach) = self.reach(above, Direction::Down) else {
+            return self.take_items(pos, above);
         };
-        for place in places {
-            let Slot::Stack(stack) = self.slot(place) else {
-                continue;
-            };
-            if gives(block, place.1, &stack)
-                && self.insert(Block::HOPPER, &into, &stack.with_count(1))
-            {
-                let left = match stack.count {
-                    1 => Slot::Empty,
-                    count => Slot::Stack(stack.with_count(count - 1)),
-                };
-                self.set_slot(place, left);
-                return true;
-            }
-        }
-        false
+        self.move_one(reach, own(pos), |slot, stack| {
+            gives(reach.block, slot, stack)
+        })
     }
 
     /// Whether a whole stack of an item entity went in. One which only partly fits is taken as
     /// far as it goes, and the hopper does not wait for it.
-    fn take_items(&mut self, pos: [i32; 3], above: [i32; 3], into: &[Place]) -> bool {
+    fn take_items(&mut self, pos: [i32; 3], above: [i32; 3]) -> bool {
         let [x, y, z] = above;
         let blocked = self.chunks.block_state(x, y, z).is_some_and(|state| {
             full_cube(state) && !has_tag(state.block(), "minecraft:does_not_block_hoppers")
@@ -302,25 +349,30 @@ impl Game {
             let Entity::Item(item) = &self.entities.store.entry_mut(at).entity else {
                 continue;
             };
-            let stack = item.stack.clone();
-            let mut left = stack.count;
-            while left > 0 && self.insert(Block::HOPPER, into, &stack.with_count(1)) {
-                left -= 1;
-            }
-            if left == stack.count {
-                continue;
-            }
-            let Entity::Item(item) = &mut self.entities.store.entry_mut(at).entity else {
-                continue;
-            };
-            if left == 0 {
-                item.removed = true;
+            let (id, stack) = (item.id, item.stack.clone());
+            let moved = self.insert(own(pos), &stack, stack.count);
+            if moved == stack.count {
+                // Taken out of the world as every other way does.
+                self.remove_entities(&[id]);
                 return true;
             }
-            item.stack = stack.with_count(left);
-            item.dirty = true;
+            if moved > 0
+                && let Some(item) = self.entities.store.get_mut::<ItemEntity>(id)
+            {
+                item.stack = stack.with_count(stack.count - moved);
+                item.dirty = true;
+            }
         }
         false
+    }
+}
+
+/// The five slots of the hopper at `pos`.
+fn own(pos: [i32; 3]) -> Reach {
+    Reach {
+        block: Block::HOPPER,
+        halves: [Some(pos), None],
+        slots: &EVERY[..SLOTS],
     }
 }
 

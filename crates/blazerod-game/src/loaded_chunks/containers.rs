@@ -220,6 +220,38 @@ impl LoadedChunks {
         self.hold(pos).map(|held| &*held.slots)
     }
 
+    /// Puts `stack` in the slot `slot` of the container at `pos`, the others left where they
+    /// are: whether that changed it.
+    pub(crate) fn set_slot(&mut self, pos: [i32; 3], slot: usize, stack: Slot) -> bool {
+        if self.hold(pos).is_none() {
+            return false;
+        }
+        let Some(all) = self.containers.get_mut(&chunk_of(pos)) else {
+            return false;
+        };
+        let Some(held) = all.get_mut(pos) else {
+            return false;
+        };
+        if held.slots.get(slot).is_none_or(|was| *was == stack) {
+            return false;
+        }
+        if let Some(furnace) = &mut held.furnace
+            && slot == INPUT
+            && let Some(Some((Ok(loaded), _))) = self.chunks.get(&chunk_of(pos))
+            && let Some(kind) = FurnaceKind::of(loaded.chunk.block(pos[0], pos[1], pos[2]).block())
+        {
+            furnace.input_set(kind, &held.slots[INPUT], &stack);
+        }
+        held.slots[slot] = stack;
+        if let Some(brewing) = &mut held.brewing {
+            brewing.wake();
+        }
+        all.mark(pos);
+        self.changed_container(chunk_of(pos));
+        self.contents_changed(pos);
+        true
+    }
+
     /// Puts `slots` in the container at `pos`. True if it holds something else than before: its
     /// chunk is then to be written again. Equal stacks are taken over all the same, for their
     /// components to be shared.
