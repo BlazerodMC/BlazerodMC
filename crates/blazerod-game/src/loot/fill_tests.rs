@@ -119,8 +119,8 @@ fn a_component_drawn_twice_or_out_of_an_entry_is_refused() {
 /// What neither function changes: a stack it does not fit gets nothing and draws nothing.
 #[test]
 fn a_stack_which_nothing_fits_draws_nothing() {
-    let fill = |modifier: &str| {
-        let entry = format!(r#"{{"type":"item","name":"stick"{modifier}}}"#);
+    let fill = |item: &str, modifier: &str| {
+        let entry = format!(r#"{{"type":"item","name":"{item}"{modifier}}}"#);
         let gold = r#"{"type":"item","name":"gold_ingot","modifier":
             {"type":"set_count","count":{"type":"uniform","min":2,"max":8}}}"#;
         let json = format!(
@@ -134,8 +134,16 @@ fn a_stack_which_nothing_fits_draws_nothing() {
     let enchant = r##","modifier":{"type":"enchant_randomly","options":"#on_random_loot"}"##;
     let stew = r#","modifier":{"type":"set_stew_effect",
         "effects":[{"type":"poison","duration":5}]}"#;
-    assert_eq!(fill(enchant), fill(""));
-    assert_eq!(fill(stew), fill(""));
+    assert_eq!(fill("stick", enchant), fill("stick", ""));
+    assert_eq!(fill("stick", stew), fill("stick", ""));
+    // An emptied stew is none.
+    let emptied = r#"{"type":"set_count","count":0}"#;
+    let stew = stew.replace(r#""modifier":"#, &format!(r#""modifier":[{emptied},"#)) + "]";
+    let empty = format!(r#","modifier":{emptied}"#);
+    assert_eq!(
+        fill("suspicious_stew", &stew),
+        fill("suspicious_stew", &empty)
+    );
 }
 
 /// The effect of a stew as vanilla writes it, and the enchantments of what is no book.
