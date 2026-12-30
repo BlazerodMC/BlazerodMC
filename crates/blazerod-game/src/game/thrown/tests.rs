@@ -440,9 +440,17 @@ fn a_pearl_brings_its_thrower_where_it_fell_and_hurts_them() {
         packet,
         Clientbound::Sound(heard) if heard.sound.0 - 1 == thrown
     )));
-    run(&mut game, 40);
+    // Where it was before the move which ended its flight.
+    let mut before = [0.0; 3];
+    for _ in 0..40 {
+        if let Some(one) = game.thrown().iter().next() {
+            before = one.position;
+        }
+        run(&mut game, 1);
+    }
     assert_eq!(game.thrown().len(), 0);
     let player = &game.players[&id].player;
+    assert_eq!(player.position, before);
     assert!(player.position[2] > 10.0, "{:?}", player.position);
     assert!(player.position[1] >= FLOOR, "{:?}", player.position);
     assert_eq!(health(&game, id), 15.0);
@@ -450,7 +458,7 @@ fn a_pearl_brings_its_thrower_where_it_fell_and_hurts_them() {
     let arrived = i32::from(SoundEvent::ENTITY_PLAYER_TELEPORT.id());
     assert!(sent.iter().any(|packet| matches!(
         packet,
-        Clientbound::PlayerPosition(told) if told.relatives.0 == KEEPS_ITS_LOOK
+        Clientbound::PlayerPosition(told) if told.relatives.0 == 1 << 3 | 1 << 4
     )));
     assert!(sent.iter().any(|packet| matches!(
         packet,
@@ -501,13 +509,17 @@ fn the_pearls_of_the_dead_vanish_unless_the_rule_says_no() {
     }
 }
 
-/// One asleep stays in their bed.
+/// One asleep stays in their bed, and one dead where they fell.
 #[test]
-fn a_sleeper_is_not_brought() {
-    let (mut game, id) = thrower(GameType::Survival, "minecraft:ender_pearl", 1, 0.0);
-    let playing = game.players.get_mut(&id).unwrap();
-    playing.player.sleeping = Some(blazerod_protocol::BlockPos { x: 0, y: 64, z: 0 });
-    let (owner, start) = (playing.uuid, playing.player.position);
-    game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5]);
-    assert_eq!(game.players[&id].player.position, start);
+fn a_sleeper_and_the_dead_are_not_brought() {
+    for (asleep, health) in [(true, 20.0), (false, 0.0)] {
+        let (mut game, id) = thrower(GameType::Survival, "minecraft:ender_pearl", 1, 0.0);
+        let playing = game.players.get_mut(&id).unwrap();
+        let bed = blazerod_protocol::BlockPos { x: 0, y: 64, z: 0 };
+        playing.player.sleeping = asleep.then_some(bed);
+        playing.player.health = health;
+        let (owner, start) = (playing.uuid, playing.player.position);
+        game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5]);
+        assert_eq!(game.players[&id].player.position, start, "{asleep}");
+    }
 }
