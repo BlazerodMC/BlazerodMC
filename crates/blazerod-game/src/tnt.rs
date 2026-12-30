@@ -14,7 +14,7 @@ use crate::falling::AIR_DRAG;
 /// `getDefaultGravity`.
 const GRAVITY: f64 = 0.04;
 /// `tnt` is as wide as it is tall.
-const SIZE: f64 = 0.98;
+pub(crate) const SIZE: f64 = 0.98;
 /// `DEFAULT_FUSE_TIME`.
 pub(crate) const FUSE: i32 = 80;
 /// What one which stands keeps of its speed.
@@ -65,6 +65,16 @@ impl Tnt {
             dirty: false,
             removed: false,
             saved: None,
+        }
+    }
+
+    /// `explosion_power`, which only its entry says: 4 else, and no more than 128.
+    pub(crate) fn power(&self) -> f32 {
+        let saved = self.saved.as_ref();
+        let power = saved.and_then(|saved| saved.get("explosion_power"));
+        match power.and_then(blazerod_nbt::Tag::as_float) {
+            Some(power) if !power.is_nan() => power.clamp(0.0, 128.0),
+            _ => 4.0,
         }
     }
 
