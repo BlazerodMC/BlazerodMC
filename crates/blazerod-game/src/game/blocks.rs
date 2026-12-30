@@ -17,7 +17,7 @@ use crate::chunk_levels::BLOCK_TICKING_LEVEL;
 use crate::chunk_packet::encode_light_update;
 use crate::collision::BlockView;
 use crate::container;
-use crate::post_processing::MARKS_A_TICK;
+use crate::post_processing::{MARKS_A_TICK, distance_to_nearest};
 
 /// `LevelEvent.PARTICLES_DESTROY_BLOCK`, its data being the destroyed state.
 const DESTROY_PARTICLES: i32 = 2001;
@@ -37,13 +37,7 @@ impl Game {
         let tickets = &self.tickets;
         let full = |at| tickets.levels(at).loading <= BLOCK_TICKING_LEVEL;
         let near: Vec<ChunkPos> = self.players.values().map(Playing::chunk_pos).collect();
-        let distance = |at: ChunkPos| {
-            let squared = |player: &ChunkPos| {
-                let [x, z] = [(at.x, player.x), (at.z, player.z)].map(|(a, b)| i64::from(a - b));
-                x * x + z * z
-            };
-            near.iter().map(squared).min().unwrap_or(0)
-        };
+        let distance = |at| distance_to_nearest(&near, at);
         let marks = self
             .chunks
             .take_post_processing(full, distance, MARKS_A_TICK);

@@ -3,6 +3,7 @@
 //! blocks generation marked take the shape their neighbours give them.
 
 use blazerod_data::Block;
+use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::RandomSource;
 
 use crate::block::bubble;
@@ -14,6 +15,15 @@ use crate::world_change::{
 
 /// How many marks a game tick does at most: the others wait for the next ones.
 pub(crate) const MARKS_A_TICK: usize = 4096;
+
+/// The squared distance, in chunks, from `at` to the nearest of `players`: 0 without any.
+pub(crate) fn distance_to_nearest(players: &[ChunkPos], at: ChunkPos) -> i64 {
+    let squared = |player: &ChunkPos| {
+        let [x, z] = [(at.x, player.x), (at.z, player.z)].map(|(a, b)| i64::from(a - b));
+        x * x + z * z
+    };
+    players.iter().map(squared).min().unwrap_or(0)
+}
 
 impl LoadedChunks {
     /// Each block of `marks`, in their order.
@@ -47,7 +57,6 @@ pub(crate) mod tests {
 
     use blazerod_data::{BlockState, properties};
     use blazerod_nbt::Compound;
-    use blazerod_world::ChunkPos;
     use blazerod_world::chunk::Chunk;
     use blazerod_world::light::{ChunkLight, SectionLight};
     use blazerod_world::saved_chunk::{self, Dimension, SavedChunk, Unfinished};
@@ -450,6 +459,15 @@ pub(crate) mod tests {
         chunks.post_process(&marks, &mut random);
         run_all(&mut chunks, &mut time, 20);
         assert_eq!(state(&chunks, [9, -60, 8]).block(), Block::WATER);
+    }
+
+    #[test]
+    fn the_distance_is_that_to_the_nearest_player_both_ways() {
+        let at = |x, z| ChunkPos { x, z };
+        let players = [at(10, 10), at(-1, 2)];
+        assert_eq!(distance_to_nearest(&players, at(2, 4)), 13);
+        assert_eq!(distance_to_nearest(&players, at(9, 13)), 10);
+        assert_eq!(distance_to_nearest(&[], at(9, 13)), 0);
     }
 
     #[test]
