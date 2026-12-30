@@ -190,7 +190,7 @@
 | WLD-0186 | Copy and clearing of the scheduled ticks of an area (/clone) | world/ticks/LevelTicks.java copyAreaFrom | #38 | todo | | |
 | WLD-0187 | Scheduled tick ignored if the block changed type | server/level/ServerLevel.java tickBlock | #35 | done | #513 | `game::tests::a_block_tick_runs_once_due_and_only_where_blocks_tick`, `game::column_tests::a_column_without_its_foot_breaks_one_block_a_tick_and_drops` |
 | WLD-0188 | Scheduled tick ignored if the fluid changed type | server/level/ServerLevel.java tickFluid | #35 | todo | | |
-| WLD-0189 | Random ticks: random_tick_speed draws per tickable section, block then fluid | server/level/ServerLevel.java tickChunk | #35 | done | #548 | only_chunks_near_a_player_with_something_to_tick_are_ticked, warts_grow_at_the_speed_of_the_game_rule, lava_lights_fires_as_vanilla_does |
+| WLD-0189 | Random ticks: random_tick_speed draws per tickable section, block then fluid | server/level/ServerLevel.java tickChunk | #35 | wip | #548 | only_chunks_near_a_player_with_something_to_tick_are_ticked, warts_grow_at_the_speed_of_the_game_rule, lava_lights_fires_as_vanilla_does (missing: lava gets one random tick per draw, vanilla gives it two) |
 | WLD-0190 | Precipitation: one chance in 48 per unit of tick speed and per chunk | server/level/ServerLevel.java tickChunk | #35 | done | #672 | a_ticking_chunk_is_covered_by_the_snow |
 | WLD-0191 | Random tick positions from a linear generator of the level (x*3+1013904223), distinct from the RNG | world/level/Level.java getBlockRandomPos | #37 | done | #548 | positions_follow_the_generator_of_vanilla |
 | WLD-0192 | Freezing of exposed water in cold biomes | server/level/ServerLevel.java tickPrecipitation | #35 | done | #672 | water_freezes_where_it_is_cold_unless_water_is_all_around |
@@ -233,7 +233,7 @@
 | WLD-0229 | Border: center, size and absolute limits | world/level/border/WorldBorder.java setSize | #37 | done | | `game::border::tests::the_border_grows_hurts_and_holds_as_vanillas_does`, `game::commands::world_border::tests::what_changes_nothing_or_goes_too_far_is_refused` |
 | WLD-0230 | Gradual shrinking and growing of the border | world/level/border/WorldBorder.java lerpSizeBetween | #37 | done | | `game::border::tests::the_border_grows_hurts_and_holds_as_vanillas_does` |
 | WLD-0231 | Collision with the border | world/level/border/WorldBorder.java getCollisionShape | #37 | todo | | |
-| WLD-0232 | Distance to the border for damage, safe zone and warnings | world/level/border/WorldBorder.java getDistanceToBorder | #37 | wip |  | game::border::tests::the_border_grows_hurts_and_holds_as_vanillas_does, game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows (missing: creatures outside the border take no damage) |
+| WLD-0232 | Distance to the border for damage, safe zone and warnings | world/level/border/WorldBorder.java getDistanceToBorder | #37 | done |  | `game::border::tests::the_border_grows_hurts_and_holds_as_vanillas_does`, `game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows` |
 | WLD-0233 | Detection of a Nether portal frame and its valid dimensions | world/level/portal/PortalShape.java findEmptyPortalShape | #38 | todo | | |
 | WLD-0234 | Exit portal by POI (radius 16 Nether side, 128 Overworld side), the closest then the lowest | world/level/portal/PortalForcer.java findClosestPortalPosition | #38 | todo | | |
 | WLD-0235 | Creation of a portal by spiral search with a fallback platform | world/level/portal/PortalForcer.java createPortal | #38 | todo | | |
