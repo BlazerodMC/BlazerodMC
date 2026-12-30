@@ -205,6 +205,16 @@ fn a_block_that_answers_a_click_is_built_on_only_by_sneaking() {
     assert_eq!(block_at(&game, above), Block::STONE);
 }
 
+/// The off hand opens nothing: its block is placed against the table.
+#[test]
+fn the_block_of_the_off_hand_is_placed_against_a_cartography_table() {
+    let table = [(CELL, Block::CARTOGRAPHY_TABLE)];
+    let (mut game, id) = world(GameType::Survival, &table);
+    give(&mut game, id, 40, "minecraft:stone", 3, Vec::new());
+    click(&mut game, id, CELL, true);
+    assert_eq!(block_at(&game, [2, Y + 1, 0]), Block::STONE);
+}
+
 #[test]
 fn operators_alone_build_around_the_spawn() {
     let (mut game, id) = builder(GameType::Survival, "minecraft:stone", &[]);
