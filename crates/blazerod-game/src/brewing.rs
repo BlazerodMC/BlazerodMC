@@ -225,7 +225,8 @@ impl Brewing {
                 Some(reagent) if Some(reagent) == self.ingredient => {}
                 _ => self.brew_time = 0,
             }
-            ticked.changed = self.brew_time == 0;
+            // A fuel taken during the brew is to be saved too.
+            ticked.changed |= self.brew_time == 0;
         } else if let Some(reagent) = brewable
             && self.fuel > 0
         {

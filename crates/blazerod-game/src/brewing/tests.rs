@@ -189,6 +189,13 @@ fn a_stack_can_say_what_it_gives_as_a_fuel() {
     set.insert("speed_multiplier", Tag::Float(3.0));
     let set = with("minecraft:brewing_fuel", Tag::Compound(set));
     assert_eq!(fuel(&set), Some((3, 3.0)));
+    let mut named = Compound::new();
+    let uses = "minecraft:brewing/uses_default";
+    named.insert("uses", Tag::String(uses.into()));
+    let speed = "minecraft:brewing/speed_default";
+    named.insert("speed_multiplier", Tag::String(speed.into()));
+    let named = with("minecraft:brewing_fuel", Tag::Compound(named));
+    assert_eq!(fuel(&named), Some((20, 1.0)));
     let removed = with("!minecraft:brewing_fuel", Tag::Compound(Compound::new()));
     assert_eq!(fuel(&removed), None);
     assert_eq!(
@@ -225,8 +232,47 @@ fn the_counters_are_read_and_written_with_their_names() {
     let mut read = Brewing::read(&entity, &slots);
     assert!(!read.tick(&mut slots).changed);
     assert_eq!((read.brew_time, read.fuel), (389, 19));
+    entity.insert("speed_multiplier", Tag::Float(2.5));
+    assert_eq!(Brewing::read(&entity, &[]).speed_multiplier, 2.5);
     let empty = Brewing::read(&Compound::new(), &[]);
     let counters = (empty.brew_time, empty.total_brew_time, empty.fuel);
     assert_eq!(counters, (0, 400, 0));
     assert_eq!((empty.total_fuel, empty.speed_multiplier), (20, 1.0));
+}
+
+#[test]
+fn a_fuel_is_taken_only_once_the_last_use_is_spent() {
+    let (mut brewing, mut slots) = stand();
+    brewing.fuel = 1;
+    for bottle in &mut slots[..BOTTLES] {
+        *bottle = Slot::Empty;
+    }
+    brewing.tick(&mut slots);
+    assert_eq!((brewing.fuel, &slots[FUEL]), (1, &stack("blaze_powder", 2)));
+}
+
+#[test]
+fn no_brew_starts_without_fuel() {
+    let (mut brewing, mut slots) = stand();
+    slots[FUEL] = Slot::Empty;
+    assert!(!brewing.tick(&mut slots).changed);
+    assert_eq!((brewing.fuel, brewing.brew_time), (0, 0));
+}
+
+#[test]
+fn a_speed_of_zero_counts_as_one() {
+    let (mut brewing, mut slots) = stand();
+    (brewing.fuel, brewing.speed_multiplier) = (1, 0.0);
+    brewing.tick(&mut slots);
+    assert_eq!(brewing.brew_time, 400);
+}
+
+#[test]
+fn another_ingredient_of_the_last_tick_is_brewed() {
+    let (mut brewing, mut slots) = stand();
+    run(&mut brewing, &mut slots, 400);
+    // `serverTick` asks whether the brew is over before whether the ingredient is the same.
+    slots[INGREDIENT] = stack("redstone", 1);
+    assert!(brewing.tick(&mut slots).brewed);
+    assert_eq!(slots[0], potion("potion", "mundane"));
 }
