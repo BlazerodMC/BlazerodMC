@@ -167,13 +167,15 @@ impl Inventory {
     pub(super) fn transaction(&mut self, change: impl FnOnce(&mut Self) -> bool) -> bool {
         let before = (self.slots.clone(), self.cursor.clone());
         let thrown = self.thrown.len();
+        self.charts.left = false;
         let done = change(self);
         if !done {
             (self.slots, self.cursor) = before;
             self.thrown.truncate(thrown);
         } else {
             for grid in &GRIDS {
-                if self.slots[grid.cells.clone()] != before.0[grid.cells.clone()] {
+                let left = self.charts.left && grid.result == GRIDS[crafting::CARTOGRAPHY].result;
+                if !left && self.slots[grid.cells.clone()] != before.0[grid.cells.clone()] {
                     self.refresh_result(grid);
                 }
             }
@@ -769,6 +771,7 @@ impl Inventory {
             self.move_to(&mut moving, other, false);
         }
         if moving.count == count {
+            self.charts.left = slot == GRIDS[crafting::CARTOGRAPHY].result;
             return None;
         }
         let item = moving.kind.item;

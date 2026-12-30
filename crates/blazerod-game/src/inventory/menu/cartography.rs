@@ -53,6 +53,8 @@ pub(crate) struct Charts {
     made: Vec<(i32, Post)>,
     /// A result has been taken since then.
     taken: bool,
+    /// This click drew up a result which found no room: it stays where it is, drawn.
+    pub(super) left: bool,
 }
 
 /// The slot of [`Inventory::slots`] shown by menu slot `menu`.
@@ -119,12 +121,18 @@ impl Inventory {
         };
         self.built += map.kind.weight;
         let number = Some(Tag::Int(post as i32));
-        Some(map.with_count(1).with_component(PENDING, number))
+        let mut pending = map.with_count(1).with_component(PENDING, number);
+        self.adopt(&mut pending);
+        Some(pending)
     }
 
     /// `MapItem.onCraftedPostProcess`: the stack of a result which is being taken gets the id of
     /// its new map.
     pub(super) fn draw_up(&mut self, stack: Stack) -> Stack {
+        // Only a filled map does this: another item with a `map_id` is taken as it is shown.
+        if stack.kind.item != Item::FILLED_MAP {
+            return stack;
+        }
         let post = match stack.component(PENDING) {
             Some(Tag::Int(0)) => Post::Lock,
             Some(Tag::Int(1)) => Post::Scale,
