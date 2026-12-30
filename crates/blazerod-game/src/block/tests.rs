@@ -221,6 +221,20 @@ fn a_piston_or_a_hopper_next_to_a_signal_source_is_refused() {
     assert_eq!(put(&world, "minecraft:piston"), Err(Refusal::Unsupported));
 }
 
+#[test]
+fn a_lamp_placed_beside_power_is_lit_at_once() {
+    let lit = |placed: Result<Placed, Refusal>| {
+        let state = placed.expect("placed").state;
+        state.get(blazerod_data::properties::LIT)
+    };
+    assert_eq!(lit(put(&floor(), "minecraft:redstone_lamp")), Some(false));
+    let mut world = floor();
+    world
+        .0
+        .insert([1, 64, 0], block("minecraft:redstone_block"));
+    assert_eq!(lit(put(&world, "minecraft:redstone_lamp")), Some(true));
+}
+
 /// `Level.setBlock` writes nothing past the last chunk, on x as on z.
 #[test]
 fn nothing_is_placed_past_the_last_chunk() {

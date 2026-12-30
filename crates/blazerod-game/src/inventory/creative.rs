@@ -11,7 +11,7 @@ use blazerod_protocol::{Encode, Error};
 
 use super::menu::{GRIDS, MENU_SLOTS, index};
 use super::stack::Kind;
-use super::{ALL, Inventory, MAX_CONTENT, Slot, Stack, wire_stack};
+use super::{Inventory, MAX_CONTENT, Slot, Stack, wire_stack};
 
 /// What a creative client asks a slot to hold.
 #[derive(Debug, Clone, PartialEq)]
@@ -334,7 +334,8 @@ impl Inventory {
     /// (a swap, whose other packet came first), the copy becomes the whole stack.
     fn restore(&mut self, held: Stack, stripped: bool, originals: &mut Originals) {
         // A creative placement is among the slots of `Inventory`, never in an open container.
-        for (slot, there) in self.slots.iter_mut().enumerate().take(ALL) {
+        let bits = u64::BITS as usize;
+        for (slot, there) in self.slots.iter_mut().enumerate().take(bits) {
             if originals.placed & (1 << slot) == 0 {
                 continue;
             }
