@@ -211,6 +211,9 @@ pub(crate) fn has_neighbor_signal(view: &impl BlockView, pos: [i32; 3]) -> bool 
         .any(|towards| signal(view, towards.from(pos), towards, true) > 0)
 }
 
+/// `TRIGGER_DURATION` of a dispenser.
+const DROP_DELAY: i32 = 4;
+
 impl LoadedChunks {
     /// `neighborChanged` of the block `state` at `pos`, for what listens to redstone.
     pub(crate) fn signal_changed(&mut self, pos: [i32; 3], state: BlockState, source: Block) {
@@ -220,6 +223,7 @@ impl LoadedChunks {
             }
             "RedstoneLampBlock" => self.lamp_changed(pos, state),
             "HopperBlock" => self.check_hopper(pos, state),
+            "DropperBlock" | "DispenserBlock" => self.check_dropper(pos, state),
             "PistonBaseBlock" => self.check_piston(pos, state),
             "PistonHeadBlock" => self.head_changed(pos, state, source),
             "RepeaterBlock" => self.repeater_changed(pos, state),
@@ -267,6 +271,9 @@ impl LoadedChunks {
             && self.moving(pos).is_none()
         {
             self.check_piston(pos, state);
+        } else if crate::falling::falls(state.block()) {
+            let delay = crate::falling::delay(state.block());
+            self.schedule_tick(pos, state.block(), delay, NORMAL_PRIORITY);
         }
     }
 
@@ -276,6 +283,22 @@ impl LoadedChunks {
         if state.get(properties::ENABLED) == Some(!enabled)
             && let Some(new) = state.set(properties::ENABLED, enabled)
         {
+            self.change_block(pos, new, UPDATE_CLIENTS);
+        }
+    }
+
+    /// A dropper or a dispenser acts 4 ticks after a signal reaches it or the cell above it, once until the
+    /// signal goes (`DispenserBlock.neighborChanged`).
+    fn check_dropper(&mut self, pos: [i32; 3], state: BlockState) {
+        let [x, y, z] = pos;
+        let powered = has_neighbor_signal(self, pos) || has_neighbor_signal(self, [x, y + 1, z]);
+        if state.get(properties::TRIGGERED) != Some(!powered) {
+            return;
+        }
+        if powered {
+            self.schedule_tick(pos, state.block(), DROP_DELAY, NORMAL_PRIORITY);
+        }
+        if let Some(new) = state.set(properties::TRIGGERED, powered) {
             self.change_block(pos, new, UPDATE_CLIENTS);
         }
     }

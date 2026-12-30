@@ -12,18 +12,19 @@
 //!   retried from each plane height within step reach, lowest to highest, and the first one that
 //!   goes further horizontally wins.
 //!
-//! Not handled: solid entities, the world border, moving pistons, an open shulker box, leather
+//! Not handled: solid entities, the world border, an open shulker box, leather
 //! boots on powder snow, spectator noclip, minor collision (`isHorizontalCollisionMinor`), a player
 //! width other than 0.6 (`scale` attribute), and backing off from a block edge while sneaking (it
 //! is built on [`Collider::touches`]).
 
+mod free;
 mod lazy;
 mod shape;
 
 use lazy::Lazy;
 pub use shape::{BlockView, Mover};
+pub(crate) use shape::{Parts, offset, outline_offset, parts};
 use shape::{Region, Solid, gather};
-pub(crate) use shape::{offset, outline_offset};
 
 /// The threshold below which two coordinates are considered identical.
 pub(crate) const EPSILON: f64 = 1.0e-7;
@@ -55,8 +56,14 @@ impl Bounds {
     /// The box of a player standing at `position`: 0.6 wide, and `height` tall (1.8 standing, 1.5
     /// sneaking, 0.6 swimming).
     #[must_use]
-    pub fn player([x, y, z]: [f64; 3], height: f32) -> Self {
-        let half = f64::from(0.6_f32 / 2.0);
+    pub fn player(position: [f64; 3], height: f32) -> Self {
+        Self::sized(position, 0.6, height)
+    }
+
+    /// The box of an entity `width` wide and `height` high which stands at a position.
+    #[must_use]
+    pub fn sized([x, y, z]: [f64; 3], width: f32, height: f32) -> Self {
+        let half = f64::from(width / 2.0);
         Self {
             min: [x - half, y, z - half],
             max: [x + half, y + f64::from(height), z + half],

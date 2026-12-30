@@ -549,7 +549,13 @@ impl Reader<'_> {
         }
         let kind = name(json.get("type").ok_or("condition without `type`")?)?;
         let keys: &[&str] = match kind.as_str() {
-            "minecraft:survives_explosion" => &["type"],
+            "minecraft:survives_explosion" | "minecraft:killed_by_player" => &["type"],
+            "minecraft:random_chance_with_enchanted_bonus" => &[
+                "type",
+                "enchantment",
+                "unenchanted_chance",
+                "enchanted_chance",
+            ],
             "minecraft:random_chance" => &["type", "chance"],
             "minecraft:table_bonus" => &["type", "enchantment", "chances"],
             "minecraft:match_tool" => &["type", "predicate"],
@@ -569,6 +575,25 @@ impl Reader<'_> {
         };
         Ok(match kind.as_str() {
             "minecraft:survives_explosion" => Condition::SurvivesExplosion,
+            "minecraft:killed_by_player" => Condition::KilledByPlayer,
+            "minecraft:random_chance_with_enchanted_bonus" => {
+                let named = name(object.need("enchantment")?)?;
+                let more = Object::new(
+                    object.need("enchanted_chance")?,
+                    &["type", "base", "per_level_above_first"],
+                )?;
+                if name(more.need("type")?)? != "minecraft:linear" {
+                    return Err("unsupported enchanted chance".to_owned());
+                }
+                Condition::EnchantedChance(
+                    enchantment(&named).ok_or_else(|| format!("unknown enchantment `{named}`"))?,
+                    float(object.need("unenchanted_chance")?)?,
+                    [
+                        float(more.need("base")?)?,
+                        float(more.need("per_level_above_first")?)?,
+                    ],
+                )
+            }
             "minecraft:random_chance" => Condition::RandomChance(float(object.need("chance")?)?),
             "minecraft:table_bonus" => {
                 let name = name(object.need("enchantment")?)?;
@@ -609,10 +634,15 @@ fn entity_predicate(entity: &str, predicate: &Json) -> Result<Condition> {
         return Ok(Condition::ThisEntity);
     }
     if entity == "this" {
-        let flags = Object::new(predicate, &["minecraft:flags"])?.need("minecraft:flags")?;
-        let on_fire = Object::new(flags, &["is_on_fire"])?.need("is_on_fire")?;
-        return match on_fire {
-            Json::Bool(true) => Ok(Condition::OnFire),
+        let known = Object::new(predicate, &["minecraft:flags", "minecraft:vehicle"])?;
+        // No entity of this server rides another.
+        if known.get("minecraft:vehicle").is_some() {
+            return Ok(Condition::Never);
+        }
+        let flags = Object::new(known.need("minecraft:flags")?, &["is_on_fire", "is_baby"])?;
+        return match (flags.get("is_on_fire"), flags.get("is_baby")) {
+            (Some(Json::Bool(true)), None) => Ok(Condition::OnFire),
+            (None, Some(Json::Bool(true))) => Ok(Condition::Baby),
             _ => Err(unsupported()),
         };
     }

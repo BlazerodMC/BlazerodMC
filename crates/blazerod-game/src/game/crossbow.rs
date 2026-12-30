@@ -8,7 +8,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::arrows::is_arrow;
 use super::buckets::view;
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
-use super::{Game, Playing, posture};
+use super::{Game, Playing};
 use crate::arrow::{Arrow, Pickup};
 use crate::inventory::{Slot, Stack, read_slot};
 use crate::tool;
@@ -174,7 +174,7 @@ impl Game {
         };
         let player = &playing.player;
         let [x, y, z] = player.position;
-        let eyes = y + f64::from(posture::size(playing.body.pose).1);
+        let eyes = y + f64::from(playing.size().eye);
         let aim = view(player.yaw, player.pitch);
         let (owner, at) = (playing.uuid, player.position);
         let tangible = !ammunition.has_component(INTANGIBLE);

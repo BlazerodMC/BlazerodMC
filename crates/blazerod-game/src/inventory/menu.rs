@@ -21,6 +21,7 @@ mod crafting;
 mod enchanting;
 mod grindstone;
 mod loom;
+mod property_sets;
 mod smithing;
 mod stonecutter;
 pub(crate) use anvil::{Kept, hover_name};
@@ -32,8 +33,8 @@ pub(crate) use enchanting::Offers;
 pub(crate) use grindstone::{curse, levels};
 #[cfg(test)]
 pub(crate) use loom::NAMES_READ;
+pub(crate) use property_sets::property_sets;
 pub(super) use smithing::Smithed;
-pub(crate) use smithing::property_sets;
 pub(crate) use stonecutter::{Bench, recipes_sent};
 
 /// Slots of `InventoryMenu`, and those of the armor and the off hand.
@@ -301,6 +302,7 @@ impl Inventory {
             }
             (Input::Pickup, Some(menu)) => {
                 if let Some(slot) = self.slot_at(menu) {
+                    self.touched(slot);
                     self.pickup(slot, button == 0, who);
                 }
             }

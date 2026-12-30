@@ -13,15 +13,15 @@ use blazerod_protocol::play::entity::EntityValue;
 use blazerod_text::Text;
 use blazerod_worldgen::random::RandomSource;
 
+use super::Game;
 use super::damage::Through;
 use super::eating::PLAYERS_SOURCE;
 use super::equipment::for_others;
-use super::{Game, posture};
 use crate::arrow::{along_look, spread};
 use crate::block::redstone::OTHER_ON_TARGET;
 use crate::entities::{Entity, Of};
 use crate::inventory::{Stack, item_tagged, wire_stack};
-use crate::thrown::{Struck, Thrown, default_item, kind_of};
+use crate::thrown::{Struck, Thrown, kind_of};
 
 /// `SoundSource.NEUTRAL`.
 const NEUTRAL_SOURCE: i32 = 6;
@@ -52,12 +52,9 @@ fn is_potion(kind: EntityType) -> bool {
     )
 }
 
-/// What the client cannot know by itself: a stack which is not the plain default item.
+/// The item, told even when it is the plain default: vanilla's stacks are never equal to the
+/// default they are compared with.
 pub(super) fn data(thrown: &Thrown) -> Vec<(u8, EntityValue<'static>)> {
-    let plain = default_item(thrown.kind) == Some(thrown.stack.kind.item);
-    if plain && !thrown.stack.has_patch() {
-        return Vec::new();
-    }
     let stack = for_others(&Arc::new(wire_stack(&thrown.stack)));
     vec![(
         DATA_ITEM,
@@ -97,7 +94,7 @@ impl Game {
         playing.start_cooldown(&stack);
         let player = &playing.player;
         let at @ [x, y, z] = player.position;
-        let eyes = y + f64::from(posture::size(playing.body.pose).1);
+        let eyes = y + f64::from(playing.size().eye);
         let mut aim = along_look([player.yaw, player.pitch]);
         let (power, rise) = match kind {
             EntityType::EXPERIENCE_BOTTLE => (BOTTLE_POWER, POTION_RISE),

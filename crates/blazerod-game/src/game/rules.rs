@@ -15,6 +15,7 @@ pub(super) struct GameRules {
     pub(super) block_drops: bool,
     pub(super) drowning_damage: bool,
     pub(super) ender_pearls_vanish_on_death: bool,
+    pub(super) entity_drops: bool,
     pub(super) fall_damage: bool,
     pub(super) fire_damage: bool,
     pub(super) fire_spread_radius_around_player: i32,
@@ -27,6 +28,8 @@ pub(super) struct GameRules {
     pub(super) players_sleeping_percentage: i32,
     pub(super) pvp: bool,
     pub(super) random_tick_speed: i32,
+    pub(super) spawn_mobs: bool,
+    pub(super) spawn_monsters: bool,
     pub(super) spread_vines: bool,
     pub(super) water_source_conversion: bool,
 }
@@ -39,6 +42,7 @@ impl Default for GameRules {
             block_drops: true,
             drowning_damage: true,
             ender_pearls_vanish_on_death: true,
+            entity_drops: true,
             fall_damage: true,
             fire_damage: true,
             fire_spread_radius_around_player: 128,
@@ -51,6 +55,8 @@ impl Default for GameRules {
             players_sleeping_percentage: 100,
             pvp: true,
             random_tick_speed: 3,
+            spawn_mobs: true,
+            spawn_monsters: true,
             spread_vines: true,
             water_source_conversion: true,
         }
@@ -82,6 +88,7 @@ impl GameRules {
             "minecraft:ender_pearls_vanish_on_death",
             Boolean(&mut self.ender_pearls_vanish_on_death),
         );
+        visit("minecraft:entity_drops", Boolean(&mut self.entity_drops));
         visit("minecraft:fall_damage", Boolean(&mut self.fall_damage));
         visit("minecraft:fire_damage", Boolean(&mut self.fire_damage));
         visit(
@@ -117,6 +124,11 @@ impl GameRules {
         visit(
             "minecraft:random_tick_speed",
             Integer(&mut self.random_tick_speed, 0..=ANY),
+        );
+        visit("minecraft:spawn_mobs", Boolean(&mut self.spawn_mobs));
+        visit(
+            "minecraft:spawn_monsters",
+            Boolean(&mut self.spawn_monsters),
         );
         visit("minecraft:spread_vines", Boolean(&mut self.spread_vines));
         visit(

@@ -2,6 +2,7 @@
 //! index of sections, column of chunk by column. A kind is its behaviour: its tick, what players
 //! are told of it and its entry in the entity files.
 
+use census::Census;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::marker::PhantomData;
 
@@ -14,12 +15,15 @@ use crate::body::{Body, cell};
 use crate::cloud::Cloud;
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::{ExperienceOrb, GROUPS, Surroundings};
+use crate::falling::FallingBlock;
 use crate::game::Tracked;
 use crate::item_entity::ItemEntity;
 use crate::mob::Mob;
 use crate::thrown::Thrown;
 
 mod by_block;
+pub(crate) mod census;
+pub(crate) mod described;
 use by_block::{ByBlock, Place};
 
 /// One entity of any kind. An enum rather than a trait object: the kinds are known when
@@ -34,6 +38,7 @@ pub enum Entity {
     Arrow(Box<Arrow>),
     Thrown(Box<Thrown>),
     Cloud(Box<Cloud>),
+    Falling(Box<FallingBlock>),
 }
 
 /// What a piston does to an entity in the way of what it moves.
@@ -45,7 +50,7 @@ pub(crate) enum PistonReaction {
 }
 
 /// The number of variants of [`Entity`].
-const KINDS: usize = 6;
+const KINDS: usize = 7;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -57,6 +62,7 @@ pub(crate) enum Key {
     Arrow(EntityType),
     Thrown(EntityType),
     Cloud,
+    Falling,
 }
 
 /// A variant of [`Entity`], to ask the list for those of one kind.
@@ -193,6 +199,30 @@ impl Kind for Cloud {
     }
 }
 
+impl From<FallingBlock> for Entity {
+    fn from(block: FallingBlock) -> Self {
+        Self::Falling(Box::new(block))
+    }
+}
+
+impl Kind for FallingBlock {
+    const INDEX: usize = 6;
+
+    fn of(entity: &Entity) -> Option<&Self> {
+        match entity {
+            Entity::Falling(block) => Some(block),
+            _ => None,
+        }
+    }
+
+    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
+        match entity {
+            Entity::Falling(block) => Some(block),
+            _ => None,
+        }
+    }
+}
+
 impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
     pub(crate) fn load(id: i32, data: &Compound, new_uuid: u128) -> Option<Self> {
@@ -202,6 +232,7 @@ impl Entity {
             .or_else(|| Arrow::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Thrown::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Cloud::load(id, data, new_uuid).map(Self::from))
+            .or_else(|| FallingBlock::load(id, data, new_uuid).map(Self::from))
     }
 
     /// The entry of the entity list of its chunk.
@@ -213,6 +244,7 @@ impl Entity {
             Self::Arrow(arrow) => arrow.save(),
             Self::Thrown(thrown) => thrown.save(),
             Self::Cloud(cloud) => cloud.save(),
+            Self::Falling(block) => block.save(),
         }
     }
 
@@ -224,6 +256,7 @@ impl Entity {
             Self::Arrow(arrow) => arrow.id,
             Self::Thrown(thrown) => thrown.id,
             Self::Cloud(cloud) => cloud.id,
+            Self::Falling(block) => block.id,
         }
     }
 
@@ -235,6 +268,7 @@ impl Entity {
             Self::Arrow(arrow) => arrow.uuid,
             Self::Thrown(thrown) => thrown.uuid,
             Self::Cloud(cloud) => cloud.uuid,
+            Self::Falling(block) => block.uuid,
         }
     }
 
@@ -246,6 +280,7 @@ impl Entity {
             Self::Arrow(arrow) => arrow,
             Self::Thrown(thrown) => thrown,
             Self::Cloud(cloud) => cloud,
+            Self::Falling(block) => block,
         }
     }
 
@@ -257,6 +292,7 @@ impl Entity {
             Self::Arrow(arrow) => arrow,
             Self::Thrown(thrown) => thrown,
             Self::Cloud(cloud) => cloud,
+            Self::Falling(block) => block,
         }
     }
 
@@ -268,6 +304,7 @@ impl Entity {
             Self::Arrow(arrow) => arrow.removed,
             Self::Thrown(thrown) => thrown.removed,
             Self::Cloud(cloud) => cloud.removed,
+            Self::Falling(block) => block.removed,
         }
     }
 
@@ -276,9 +313,12 @@ impl Entity {
     pub(crate) fn piston_reaction(&self) -> PistonReaction {
         match self {
             Self::Cloud(_) => PistonReaction::Ignore,
-            Self::Item(_) | Self::Orb(_) | Self::Mob(_) | Self::Arrow(_) | Self::Thrown(_) => {
-                PistonReaction::Push
-            }
+            Self::Item(_)
+            | Self::Orb(_)
+            | Self::Mob(_)
+            | Self::Arrow(_)
+            | Self::Thrown(_)
+            | Self::Falling(_) => PistonReaction::Push,
         }
     }
 
@@ -290,6 +330,7 @@ impl Entity {
             Self::Arrow(arrow) => arrow.removed = true,
             Self::Thrown(thrown) => thrown.removed = true,
             Self::Cloud(cloud) => cloud.removed = true,
+            Self::Falling(block) => block.removed = true,
         }
     }
 
@@ -301,6 +342,7 @@ impl Entity {
             Self::Arrow(arrow) => Key::Arrow(arrow.kind),
             Self::Thrown(thrown) => Key::Thrown(thrown.kind),
             Self::Cloud(_) => Key::Cloud,
+            Self::Falling(_) => Key::Falling,
         }
     }
 
@@ -310,7 +352,7 @@ impl Entity {
             Self::Item(item) => item.stack.count,
             Self::Orb(orb) => orb.count,
             Self::Mob(_) => 1,
-            Self::Arrow(_) | Self::Thrown(_) | Self::Cloud(_) => 1,
+            Self::Arrow(_) | Self::Thrown(_) | Self::Cloud(_) | Self::Falling(_) => 1,
         }
     }
 
@@ -322,12 +364,21 @@ impl Entity {
             Self::Arrow(_) => Arrow::INDEX,
             Self::Thrown(_) => Thrown::INDEX,
             Self::Cloud(_) => Cloud::INDEX,
+            Self::Falling(_) => FallingBlock::INDEX,
         }
     }
 }
 
 pub(crate) fn section(position: [f64; 3]) -> [i32; 3] {
     cell(position).map(|c| c >> 4)
+}
+
+/// Where the tick of the entities has got to, and those gone during it, in the order they went.
+#[derive(Debug)]
+pub(crate) struct Pass {
+    order: Vec<usize>,
+    next: usize,
+    pub(crate) gone: Vec<i32>,
 }
 
 #[derive(Debug)]
@@ -346,6 +397,8 @@ pub(crate) struct Entry {
     since: Option<u64>,
     /// Out of the index: only its place in the list is left, until [`Store::compact`].
     gone: bool,
+    /// Where the census counts it.
+    counted: census::Counted,
 }
 
 /// Those of one [`Key`] in a section.
@@ -385,6 +438,7 @@ pub(crate) struct Store {
     columns: HashMap<[i32; 2], Column>,
     blocks: ByBlock,
     counts: [usize; KINDS],
+    census: Census,
     /// Orders the arrivals in sections and in the ticking list.
     clock: u64,
     /// Indices being worked on, kept to spare the allocation.
@@ -496,6 +550,11 @@ impl Store {
         self.columns.keys().copied()
     }
 
+    /// Every entity of the world, by id: the order in which they came into it.
+    pub(crate) fn entities(&self) -> impl Iterator<Item = &Entity> {
+        self.live().map(|entry| &entry.entity)
+    }
+
     pub(crate) fn get<T: Kind>(&self, id: i32) -> Option<&T> {
         T::of(&self.entries[self.index(id)?].entity)
     }
@@ -545,7 +604,9 @@ impl Store {
             arrival: 0,
             since: None,
             gone: false,
+            counted: None,
         });
+        self.census.follow(&mut self.entries[at]);
         self.enter(at, &ticking);
         self.add_block(at);
         at
@@ -613,6 +674,17 @@ impl Store {
             self.entries[at].section = to;
             self.enter(at, ticking);
         }
+        self.census.follow(&mut self.entries[at]);
+    }
+
+    /// The counts of the creatures against the caps of natural spawning.
+    pub(crate) fn census(&self) -> &Census {
+        &self.census
+    }
+
+    /// Whether the kept counts are those of a count made anew.
+    pub(crate) fn census_is_exact(&self) -> bool {
+        self.census.same(&Census::anew(self.entries.iter()))
     }
 
     /// The chunks which now tick put their entities in the ticking list, section by section,
@@ -650,6 +722,7 @@ impl Store {
     /// One tick of each entity of the ticking list, as [`Store::follow`] left it, in order: the
     /// tickets and the chunks, from which `ticking` answers, do not change between the two. What
     /// is added during it waits for the next one. Returns the IDs of those gone, in the order they went.
+    #[cfg(test)]
     pub(crate) fn tick(
         &mut self,
         world: &impl BlockView,
@@ -658,10 +731,53 @@ impl Store {
         around: &Surroundings,
         ticking: impl Fn([i32; 2]) -> bool,
     ) -> Vec<i32> {
+        let mut pass = self.begin_tick();
+        while let Some(at) = self.resume(&mut pass, world, collider, random, around, &ticking) {
+            self.settled(&mut pass, at, &ticking);
+        }
+        pass.gone
+    }
+
+    /// The tick of [`Store::tick`], in steps: [`Store::resume`] stops at each entity which has
+    /// to change the world, which nothing can while the tick reads it.
+    pub(crate) fn begin_tick(&mut self) -> Pass {
         // Lets the merging of items pass over the sections where nothing has room.
         self.refresh_smallest();
-        let mut gone = Vec::new();
-        for at in self.tick_order() {
+        Pass {
+            order: self.tick_order(),
+            next: 0,
+            gone: Vec::new(),
+        }
+    }
+
+    /// The entity at `at`, where [`Store::resume`] stopped, has had its say.
+    pub(crate) fn settled(
+        &mut self,
+        pass: &mut Pass,
+        at: usize,
+        ticking: impl Fn([i32; 2]) -> bool,
+    ) {
+        self.reindex(at, &ticking);
+        let entity = &self.entries[at].entity;
+        if entity.removed() {
+            pass.gone.push(entity.id());
+        }
+    }
+
+    /// Ticks until the end, or until a falling block has come to a rest or is given up: its
+    /// place, to be handed to [`Store::settled`].
+    pub(crate) fn resume(
+        &mut self,
+        pass: &mut Pass,
+        world: &impl BlockView,
+        collider: &mut Collider,
+        random: &mut LegacyRandom,
+        around: &Surroundings,
+        ticking: impl Fn([i32; 2]) -> bool,
+    ) -> Option<usize> {
+        while let Some(&at) = pass.order.get(pass.next) {
+            pass.next += 1;
+            let gone = &mut pass.gone;
             let entity = &self.entries[at].entity;
             if entity.removed() {
                 continue;
@@ -680,9 +796,9 @@ impl Store {
             }
             match &self.entries[at].entity {
                 Entity::Item(_) => {
-                    self.tick_item(at, world, collider, random, around.min_y, &mut gone);
+                    self.tick_item(at, world, collider, random, around.min_y, gone);
                 }
-                Entity::Orb(_) => self.tick_orb(at, world, collider, random, around, &mut gone),
+                Entity::Orb(_) => self.tick_orb(at, world, collider, random, around, gone),
                 Entity::Mob(_) => {
                     self.gather_kin(at);
                     if let Some(mob) = self.at_mut::<Mob>(at) {
@@ -708,14 +824,21 @@ impl Store {
                         cloud.tick();
                     }
                 }
+                Entity::Falling(_) => {
+                    if let Some(block) = self.at_mut::<FallingBlock>(at)
+                        && block.tick(world, collider, around.min_y..=around.max_y)
+                    {
+                        return Some(at);
+                    }
+                }
             }
             self.reindex(at, &ticking);
             let entity = &self.entries[at].entity;
             if entity.removed() {
-                gone.push(entity.id());
+                pass.gone.push(entity.id());
             }
         }
-        gone
+        None
     }
 
     /// Takes the entities `ids` out, handing over what players knew of each, in that order.
@@ -728,6 +851,7 @@ impl Store {
             let entry = &mut self.entries[at];
             entry.entity.remove();
             (entry.gone, entry.since) = (true, None);
+            self.census.follow(entry);
             self.gone += 1;
             self.counts[entry.entity.kind()] -= 1;
             self.uuids.remove(&entry.entity.uuid());

@@ -14,9 +14,11 @@
 
 mod attach;
 mod bonemeal;
+pub(crate) mod bubble;
 #[cfg(test)]
 pub(crate) mod cases;
 mod chorus;
+mod concrete;
 mod connect;
 mod context;
 pub(crate) use context::{covers, has_tag};
@@ -156,7 +158,7 @@ pub fn place(view: &impl BlockView, used: &Use) -> Result<Placed, Refusal> {
         }
         // A head only adds its name to what its class places.
         (
-            "StandingAndWallBlockItem" | "HangingSignItem" | "PlayerHeadItem",
+            "StandingAndWallBlockItem" | "BannerItem" | "HangingSignItem" | "PlayerHeadItem",
             Some((wall, attachment)),
         ) => standing_or_wall(&context, item.block, wall, attachment)?,
         _ => return Err(Refusal::Unsupported),

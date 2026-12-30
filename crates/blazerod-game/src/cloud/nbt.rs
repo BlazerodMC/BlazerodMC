@@ -6,6 +6,8 @@ use blazerod_nbt::{Compound, Tag};
 use super::{Cloud, DELAY, FOREVER, RADIUS, WAIT};
 use crate::item_entity::nbt::{FARTHEST, numbers, uuid, words};
 
+crate::entities::described::kept!(Cloud, Compound::new);
+
 impl Cloud {
     /// The entry of the entity list of its chunk.
     pub(crate) fn save(&self) -> Compound {

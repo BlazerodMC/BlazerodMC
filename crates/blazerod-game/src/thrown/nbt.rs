@@ -17,6 +17,8 @@ fn fresh() -> Compound {
     data
 }
 
+crate::entities::described::kept!(Thrown, fresh);
+
 impl Thrown {
     /// The entry of the entity list of its chunk.
     pub(crate) fn save(&self) -> Compound {
@@ -60,7 +62,8 @@ impl Thrown {
         }
         let position = std::array::from_fn(|a| position[a].clamp(-FARTHEST[a], FARTHEST[a]));
         let stack = match data.get("Item").map(read_slot) {
-            Some(Slot::Stack(stack)) if stack.count > 0 => stack,
+            // `setItem` keeps one.
+            Some(Slot::Stack(stack)) if stack.count > 0 => stack.with_count(1),
             _ => Stack::plain(default, 1),
         };
         let own = uuid(data.get("UUID")).unwrap_or(new_uuid);

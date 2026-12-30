@@ -32,7 +32,7 @@ pub(crate) struct Kin {
 
 impl Kin {
     fn of(mob: &Mob) -> Self {
-        let [width, height, _] = mob.species.size[usize::from(mob.baby())];
+        let [width, height, _] = mob.dimensions();
         Self {
             id: mob.id,
             position: mob.position,
@@ -93,7 +93,12 @@ impl Store {
 impl Mob {
     /// Whether it has any use for those around it.
     fn seeks_kin(&self) -> bool {
-        !self.no_ai && !self.dead() && (self.love > 0 || self.baby() || self.ai.mate.is_some())
+        // A kind with neither goal has no use for them, young or not.
+        let social = |goal| matches!(goal, Goal::Breed(_) | Goal::FollowParent(_));
+        self.species.goals.iter().any(|&(_, goal)| social(goal))
+            && !self.no_ai
+            && !self.dead()
+            && (self.love > 0 || self.baby() || self.ai.mate.is_some())
     }
 
     pub(super) fn panicking(&self) -> bool {

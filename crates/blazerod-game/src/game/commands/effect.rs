@@ -5,8 +5,7 @@ use blazerod_data::MobEffect;
 use blazerod_protocol::commands::{Bounds, EntityFlags};
 use blazerod_text::Text;
 
-use super::kill::display_name;
-use super::kill::{item_display_name, mob_name};
+use super::kill::stored_display_name;
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, NodeId, Selector, Tree, Value};
 use crate::effect::{INFINITE, Instance};
@@ -158,11 +157,8 @@ impl Game {
         for id in victims {
             let (name, player) = if let Some(playing) = self.players.get(&id) {
                 (decorated_name(playing), true)
-            } else if let Some(item) = self.items().get(id) {
-                (item_display_name(item), false)
-            } else if let Some(mob) = self.mobs().get(id) {
-                let kind = mob.species.kind.name();
-                (display_name(kind, mob.uuid, mob_name(mob)), false)
+            } else if let Some(entity) = self.stored(id) {
+                (stored_display_name(entity), false)
             } else {
                 continue;
             };

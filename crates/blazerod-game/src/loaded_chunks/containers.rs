@@ -338,6 +338,12 @@ impl LoadedChunks {
     }
 
     pub(crate) fn openers(&mut self, pos: [i32; 3]) -> Option<&mut i32> {
+        // Droppers and dispensers count nobody: their scheduled tick is the one which acts.
+        let [x, y, z] = pos;
+        let state = self.block_state(x, y, z);
+        if state.is_some_and(|state| matches!(state.block(), Block::DROPPER | Block::DISPENSER)) {
+            return None;
+        }
         self.hold(pos).map(|held| &mut held.openers)
     }
 

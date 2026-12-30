@@ -51,10 +51,9 @@ fn a_column_without_its_foot_breaks_one_block_a_tick_and_drops() {
         let name = plant.block().name();
         assert_eq!(standing(&game), [false, true, true], "{name}");
         let waiting = game.chunks.ticks.saved(ChunkPos { x: 0, z: 0 });
-        assert_eq!(
-            waiting.iter().map(|tick| tick.delay).collect::<Vec<_>>(),
-            [1]
-        );
+        // Sand as soil asks for its own tick, as any sand does whose neighbour changes.
+        let column = waiting.iter().filter(|tick| tick.kind == plant.block());
+        assert_eq!(column.map(|tick| tick.delay).collect::<Vec<_>>(), [1]);
         game.tick();
         assert_eq!(standing(&game), [false, false, true], "{name}");
         game.tick();

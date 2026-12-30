@@ -54,7 +54,7 @@
 | ENT-0050 | `experience_bottle` entity | reports/registries.json (entity_type) | #123 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ENT-0051 | `experience_orb` entity | reports/registries.json (entity_type) | #123 | wip | #565 | an_award_makes_orbs_which_the_players_near_see, an_orb_of_a_file_lives_and_goes_back_once |
 | ENT-0052 | `eye_of_ender` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0053 | `falling_block` entity | reports/registries.json (entity_type) | #123 | todo | | |
+| ENT-0053 | `falling_block` entity | reports/registries.json (entity_type) | #123 | wip | #947 | it_is_saved_in_its_fall_and_read_back, one_is_summoned_as_sand_or_as_the_block_of_its_data |
 | ENT-0054 | `fireball` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0055 | `firework_rocket` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0056 | `fishing_bobber` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -145,7 +145,7 @@
 | ENT-0141 | `tnt` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0142 | `tnt_minecart` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0143 | `trader_llama` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0144 | `trident` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0144 | `trident` entity | reports/registries.json (entity_type) | #127 | wip | | `game::arrows::tests::a_trident_let_go_after_ten_ticks_is_thrown_worn_by_one` |
 | ENT-0145 | `tropical_fish` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0146 | `turtle` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0147 | `vex` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -160,7 +160,7 @@
 | ENT-0156 | `wither_skull` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0157 | `wolf` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0158 | `zoglin` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0159 | `zombie` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0159 | `zombie` entity | reports/registries.json (entity_type) | #127 | wip | | |
 | ENT-0160 | `zombie_horse` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0161 | `zombie_nautilus` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0162 | `zombie_villager` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -407,7 +407,7 @@
 | ENT-0403 | Arrows: pickup (allowed, creative, forbidden) and returned item | world/entity/projectile/arrow/AbstractArrow.java playerTouch | #178 | done | | `game::arrows::tests::an_arrow_in_the_ground_shakes_thuds_and_is_picked_up_again` |
 | ENT-0404 | Tipped arrows: effects applied, color fading after 600 ticks on the ground | world/entity/projectile/arrow/Arrow.java doPostHurtEffects | #178 | wip | | `game::arrows::tests::a_tipped_arrow_in_the_ground_washes_out` |
 | ENT-0405 | Spectral arrow: glowing 200 ticks | world/entity/projectile/arrow/SpectralArrow.java doPostHurtEffects | #178 | done | | `game::arrows::tests::a_spectral_arrow_makes_its_target_glow` |
-| ENT-0406 | Trident: damage, a single hit, return by Loyalty, drop if owner invalid | world/entity/projectile/arrow/ThrownTrident.java tick | #178 | todo | | |
+| ENT-0406 | Trident: damage, a single hit, return by Loyalty, drop if owner invalid | world/entity/projectile/arrow/ThrownTrident.java tick | #178 | wip | | `game::arrows::tests::a_trident_hurts_once_turns_off_and_stays` |
 | ENT-0407 | Trident: enchantment effects on impact (Channeling lightning, block) | world/entity/projectile/arrow/ThrownTrident.java hitBlockEnchantmentEffects | #178 | todo | | |
 | ENT-0408 | Snowball, ice ball: damage (blaze, speed) and particles | world/entity/projectile/throwableitemprojectile/ThrowableBallProjectile.java onHitEntity | #178 | wip | | `game::thrown::tests::a_snowball_pushes_a_creature_north_south_east_and_west_without_harm` |
 | ENT-0409 | Egg: 1/8 for one chick, 1/32 for four, variant of the item | world/entity/projectile/throwableitemprojectile/ThrownEgg.java onHit | #178 | todo | | |
@@ -538,9 +538,9 @@
 | ENT-0534 | Shears on an entity: remove its shearable equipment | world/entity/Entity.java interact | #133 | todo | | |
 | ENT-0535 | Ice Ball projectile: throw, damage proportional to speed (×1.3), impact sound | world/entity/projectile/throwableitemprojectile/IceBall.java getDamage | #178 | todo | | |
 | ENT-0536 | AI tick order: senses, targetSelector, goalSelector, navigation, customServerAiStep, move/look/jump controls | world/entity/Mob.java serverAiStep | #136 | todo | | |
-| ENT-0537 | Random ambient sound with a minimum delay (80 ticks by default), reset on hurt | world/entity/Mob.java baseTick | #136 | todo | | |
+| ENT-0537 | Random ambient sound with a minimum delay (80 ticks by default), reset on hurt | world/entity/Mob.java baseTick | #136 | wip | | |
 | ENT-0538 | XP on death increased by 1-3 per non-guaranteed piece of equipment | world/entity/Mob.java getBaseExperienceReward | #136 | todo | | |
-| ENT-0539 | Undead burning in sunlight: brightness, sky visible, no water/rain/powder snow, helmet absorbing with wear | world/entity/Mob.java burnUndead | #136 | todo | | |
+| ENT-0539 | Undead burning in sunlight: brightness, sky visible, no water/rain/powder snow, helmet absorbing with wear | world/entity/Mob.java burnUndead | #136 | wip | | |
 | ENT-0540 | Item pickup by mobs (CanPickUpLoot, mob_griefing gamerule, reach) making the mob persistent | world/entity/Mob.java pickUpItem | #136 | todo | | |
 | ENT-0541 | Comparison of picked-up armor: defense, toughness, enchantments, wear, name; curse of binding respected | world/entity/Mob.java compareArmor | #136 | todo | | |
 | ENT-0542 | Comparison of picked-up weapons: preferred type then attack damage | world/entity/Mob.java compareWeapons | #136 | todo | | |

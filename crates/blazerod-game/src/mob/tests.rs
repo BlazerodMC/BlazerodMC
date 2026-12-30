@@ -198,24 +198,24 @@ fn what_cannot_be_held_is_left_unread_and_what_is_not_known_is_kept() {
 #[test]
 fn only_a_stronger_hit_adds_damage_during_the_first_half_of_the_cooldown() {
     let mut mob = cow(0.0);
-    assert_eq!(mob.hurt(2.0, false), Some(true));
-    assert_eq!(mob.hurt(2.0, false), None);
-    assert_eq!(mob.hurt(3.0, false), Some(false));
+    assert_eq!(mob.hurt(2.0, false, false), Some(true));
+    assert_eq!(mob.hurt(2.0, false, false), None);
+    assert_eq!(mob.hurt(3.0, false, false), Some(false));
     assert_eq!(mob.health, 7.0);
     ticks(&mut mob, &world(Block::AIR, 0), 10);
-    assert_eq!(mob.hurt(1.0, false), Some(true));
-    assert_eq!(mob.hurt(0.5, false), None);
+    assert_eq!(mob.hurt(1.0, false, false), Some(true));
+    assert_eq!(mob.hurt(0.5, false, false), None);
     assert_eq!(mob.health, 6.0);
     // `NaN` is the largest of damages, as for vanilla.
-    assert_eq!(mob.hurt(f32::NAN, false), Some(false));
+    assert_eq!(mob.hurt(f32::NAN, false, false), Some(false));
     assert!(mob.dead());
 }
 
 #[test]
 fn a_dead_cow_stays_twenty_ticks() {
     let mut mob = cow(0.0);
-    assert_eq!(mob.hurt(100.0, false), Some(true));
-    assert!(mob.dead() && mob.hurt(1.0, false).is_none());
+    assert_eq!(mob.hurt(100.0, false, false), Some(true));
+    assert!(mob.dead() && mob.hurt(1.0, false, false).is_none());
     let floor = world(Block::AIR, 0);
     ticks(&mut mob, &floor, 19);
     assert!(!mob.removed);
@@ -227,7 +227,7 @@ fn a_dead_cow_stays_twenty_ticks() {
 #[test]
 fn a_dying_cow_read_back_goes_after_what_was_left() {
     let mut mob = cow(0.0);
-    mob.hurt(100.0, false);
+    mob.hurt(100.0, false, false);
     ticks(&mut mob, &world(Block::AIR, 0), 15);
     let mut mob = Mob::load(1, &mob.save(), 2).unwrap();
     ticks(&mut mob, &world(Block::AIR, 0), 4);
@@ -240,9 +240,9 @@ fn a_dying_cow_read_back_goes_after_what_was_left() {
 #[test]
 fn a_dead_cow_takes_no_later_hit() {
     let mut mob = cow(0.0);
-    mob.hurt(100.0, false);
+    mob.hurt(100.0, false, false);
     ticks(&mut mob, &world(Block::AIR, 0), 15);
-    assert_eq!(mob.hurt(5.0, false), None);
+    assert_eq!(mob.hurt(5.0, false, false), None);
 }
 
 /// What the world noted in each of `count` ticks, with the tick.
@@ -336,4 +336,18 @@ fn the_tags_of_walking_are_those_of_the_data() {
         assert_eq!(block_tagged(block, DOORS | FENCES), shut);
     }
     assert!(climbable(Block::LADDER) && !climbable(Block::STONE));
+}
+
+#[test]
+fn the_particles_of_a_scaled_cow_are_spread_as_wide_as_it_is() {
+    let mut plain = cow(0.0);
+    // The same draws for both.
+    let mut scaled = plain.clone();
+    scaled.scale = 2.0;
+    let [x, y, z] = plain.position;
+    let [a, b] = [plain.somewhere(), scaled.somewhere()];
+    for (offset, doubled) in [(a[0] - x, b[0] - x), (a[2] - z, b[2] - z)] {
+        assert!((doubled - 2.0 * offset).abs() < 1e-9, "{a:?} {b:?}");
+    }
+    assert!(((b[1] - y - 0.5) - 2.0 * (a[1] - y - 0.5)).abs() < 1e-9);
 }
