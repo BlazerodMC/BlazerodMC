@@ -494,11 +494,18 @@ fn an_arrow_hurts_a_creature_throws_it_and_kills_it() {
     advance(&mut game, &[]);
     let cow = game.mobs().iter().next().unwrap().id;
     packets(&mut game, id);
+    // A cow strolls and runs by chance: still but for the ticks in which it is thrown.
+    let still = |game: &mut Game, no_ai: bool| {
+        game.entities.store.get_mut::<Mob>(cow).unwrap().no_ai = no_ai;
+    };
+    still(&mut game, true);
     // Half drawn: 1.25 blocks a tick, 3 points, no critical draw.
     shoot(&mut game, id, 10);
     // Thrown the way the arrow flies, though its shooter is beyond the cow by then.
     game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 10.5];
-    run(&mut game, 6);
+    run(&mut game, 2);
+    still(&mut game, false);
+    run(&mut game, 4);
     let mob = game.mobs().iter().next().unwrap();
     assert_eq!(mob.health, 7.0);
     assert!(mob.position[2] > 5.5, "{:?}", mob.position);
@@ -514,8 +521,8 @@ fn an_arrow_hurts_a_creature_throws_it_and_kills_it() {
     // No ding for a creature.
     let ding = |p: &Clientbound| matches!(p, Clientbound::GameEvent(e) if e.event == GameEventKind::PlayArrowHitSound);
     assert!(!sent.iter().any(ding));
-    // It would run from the arrows: held still for the rest.
-    game.entities.store.get_mut::<Mob>(cow).unwrap().no_ai = true;
+    // It would run from the next arrows.
+    still(&mut game, true);
     for _ in 0..7 {
         let Some(mob) = game.mobs().iter().next() else {
             break;
@@ -578,8 +585,12 @@ fn a_blocked_arrow_does_not_disable_the_shield() {
 /// An archer and a cow five blocks ahead, summoned with `data`.
 fn cow(data: &str) -> (Game, i32, i32) {
     let (mut game, id) = archer(GameType::Survival, 3, 0.0);
-    let line = format!("summon cow 0.5 {FLOOR} 5.5 {data}");
-    game.run_console(line.trim(), true);
+    // Still: a cow which strolls could leave the flight.
+    let data = data.strip_prefix('{').map_or_else(
+        || "{NoAI:1b}".to_string(),
+        |rest| format!("{{NoAI:1b,{rest}"),
+    );
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 5.5 {data}"), true);
     advance(&mut game, &[]);
     let cow = game.mobs().iter().next().unwrap().id;
     (game, id, cow)
@@ -628,11 +639,11 @@ fn what_the_shooter_holds_does_not_cook_the_beef() {
 #[test]
 fn only_the_creatures_around_a_flight_are_looked_at() {
     let (mut game, id) = archer(GameType::Survival, 3, 0.0);
-    game.run_console(&format!("summon cow 0.5 {FLOOR} 3.5"), true);
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 3.5 {{NoAI:1b}}"), true);
     advance(&mut game, &[]);
     let near = game.mobs().iter().next().unwrap().id;
-    game.run_console(&format!("summon cow 0.5 {FLOOR} 40.5"), true);
-    game.run_console(&format!("summon cow 30.5 {FLOOR} 3.5"), true);
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 40.5 {{NoAI:1b}}"), true);
+    game.run_console(&format!("summon cow 30.5 {FLOOR} 3.5 {{NoAI:1b}}"), true);
     advance(&mut game, &[]);
     assert_eq!(game.mobs().iter().count(), 3);
     shoot(&mut game, id, 25);
