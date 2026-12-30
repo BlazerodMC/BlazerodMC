@@ -30,7 +30,7 @@ fn break_event(slot: usize) -> i8 {
 
 /// The stack after `amount` points of wear (`processDurabilityChange` without the creative rule,
 /// then `applyDamage`): `None` if nothing changes. One which breaks has one item less.
-fn worn(stack: &Stack, amount: i32, random: &mut dyn RandomSource) -> Option<Stack> {
+pub(super) fn worn(stack: &Stack, amount: i32, random: &mut dyn RandomSource) -> Option<Stack> {
     let (damage, max) = stack.durability()?;
     let mut amount = amount;
     if amount > 0 {
