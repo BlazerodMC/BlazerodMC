@@ -32,7 +32,7 @@ impl Game {
         let sound = effect.data().sound.and_then(SoundEvent::from_name);
         if let Some(sound) = sound.filter(|_| new) {
             let sound = i32::from(sound.id());
-            self.play_sound(None, at, sound, source, 1.0, 1.0);
+            self.creature_sound(id, at, sound, source, (1.0, 1.0));
         }
         true
     }

@@ -53,11 +53,11 @@ fn love_runs_out_and_is_only_for_the_grown_and_rested() {
 fn a_hit_which_does_something_ends_love() {
     let mut mob = cow(0);
     mob.feed(7);
-    assert!(mob.hurt(1.0, false).is_some());
+    assert!(mob.hurt(1.0, false, false).is_some());
     assert_eq!(mob.love, 0);
     // One refused within the cooldown does not.
     mob.love = 5;
-    assert!(mob.hurt(1.0, false).is_none());
+    assert!(mob.hurt(1.0, false, false).is_none());
     assert_eq!(mob.love, 5);
 }
 

@@ -465,6 +465,7 @@ impl Game {
             }
         }
 
+        self.mob_habits();
         let followers = self.followers();
         let targets = self.targets();
         let (game_time, darken) = (self.time, self.sky_darken());
