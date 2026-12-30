@@ -197,7 +197,7 @@ The client predicts what it does; `game::prediction` gives it back the truth at 
 
 **Openers** (`game/window/openers.rs`, `ContainerOpenersCounter`). Each container counts the players who look into it, spectators excluded, for as long as its block and its chunk are there. The first one opens it and the last one to close shuts it: the sound, and the `open` state of a barrel, which is a block change. A chest says its count to the clients with a block event, and they move the lid; a double chest has an event for each half and one sound. While it is open, a scheduled block tick counts the players again every 5 ticks, so that one who stopped counting without closing is forgotten. As in vanilla, a barrel saved open by a server which did not stop cleanly stays open until it is used again. No game events yet.
 
-**Block events** (`game/block_events.rs`, `Level.blockEvent`). Queued without repeats, run after the block changes of the tick, and told as `block_event` to the players within 64 blocks if the block is still there and takes them; those of a chunk which does not tick blocks wait. Only chests take one so far: pistons, note blocks and bells are to add theirs.
+**Block events** (`game/block_events.rs`, `Level.blockEvent`). Queued without repeats, run after the block changes of the tick, and told as `block_event` to the players within 64 blocks if the block is still there and takes them; those of a chunk which does not tick blocks wait. Chests and pistons take them; note blocks and bells are to add theirs.
 
 **Pistons** (`block/piston.rs`, `loaded_chunks/pistons.rs`). A signal only queues a block event. When it runs, the blocks which travel are replaced by `moving_piston`, what each carries being held by position with its chunk, written into the chunk when it is saved and copied by `/clone`. The moving pistons tick after the block events, in the order they started, and after the furnaces where vanilla mixes the two in one list of tickers. Differences from vanilla: nothing moves into, out of or through a chunk which is not loaded, where vanilla loads it, and a piston whose head is in such a chunk stays extended; entities are not moved yet (#776); no game events. A move across two chunks may be half saved by a server which is killed, as in vanilla.
 
@@ -248,7 +248,7 @@ A neighbour in a chunk that is not loaded is skipped, where vanilla loads it: it
 Waiting for other work: `onPlace`, the ticks of leaf distance and the `updateShape` of the families without a rule, whose blocks are left as they are. In game, where vanilla would do otherwise:
 
 - left floating or standing without their support: vines, glow lichen, hanging roots and moss, spore blossoms, big dripleaves, coral, signs and hanging signs, banners, moss carpet, candles, cakes and candle cakes, flower pots, rails, redstone wire and tripwire, bells;
-- left alone after their other half or frame: nether portals, piston heads;
+- left alone after their other half or frame: nether portals;
 - not changing shape: copper chests stay as they are (a half stays `left` or `right` when its other half goes), mushroom block faces do not change, leaves keep their distance;
 - not falling: sand, gravel, concrete powder, anvils, unsupported scaffolding.
 

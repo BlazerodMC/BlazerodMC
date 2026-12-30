@@ -84,6 +84,8 @@ pub(crate) mod mobs;
 mod movement;
 mod night;
 mod orbs;
+#[cfg(test)]
+mod piston_tests;
 mod place;
 mod plates;
 mod posture;
