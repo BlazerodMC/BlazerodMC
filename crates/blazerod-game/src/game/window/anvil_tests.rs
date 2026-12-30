@@ -395,6 +395,19 @@ fn what_a_shift_click_has_no_room_for_is_thrown() {
     assert_eq!(thrown, ["stone 60 name:Rock"]);
 }
 
+/// What the inputs give depends on the mode: creative puts any enchantment on anything.
+#[test]
+fn a_mode_changed_with_the_window_open_changes_the_result() {
+    let stacks = ["iron_pickaxe 1", "enchanted_book 1 sharpness=1"];
+    let (mut game, id) = loaded(30, &stacks);
+    assert_eq!(at(&game, id, RESULT), None);
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    player.force_game_mode(GameType::Creative);
+    rename(&mut game, id, "Rock");
+    let made = at(&game, id, RESULT).unwrap();
+    assert!(made.contains("sharpness=1"), "{made}");
+}
+
 #[test]
 fn a_rename_counts_the_weight_of_the_one_stack_it_writes_and_waits_like_a_click() {
     let (mut game, id) = loaded(30, &["iron_pickaxe 1 200", "iron_ingot 5"]);

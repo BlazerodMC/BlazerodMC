@@ -800,6 +800,22 @@ mod tests {
         assert_eq!(made.stack.patch("damage"), None);
     }
 
+    /// Weighing two inputs costs both, result or none.
+    #[test]
+    fn new_inputs_count_what_both_weigh() {
+        let mut inventory = Inventory::read(&Compound::new());
+        inventory.open_bench(0, Bench::Anvil(Anvil::default()));
+        let cells = GRIDS[ANVIL].cells.clone();
+        let inputs = [parsed("stone 1"), parsed("dirt 1")];
+        let weights: usize = inputs.iter().map(|stack| stack.kind.weight).sum();
+        for (slot, input) in cells.zip(inputs) {
+            inventory.set(slot, Some(input));
+        }
+        let before = inventory.built;
+        inventory.refresh_anvil();
+        assert_eq!(inventory.built, before + weights);
+    }
+
     /// A name costs what the name does: the labour is that of the inputs.
     #[test]
     fn a_rename_keeps_what_the_inputs_give() {
