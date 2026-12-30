@@ -292,7 +292,7 @@ fn a_dim_day_does_not_burn() {
 /// At midnight the sky gives nothing, and lamps do not burn.
 #[test]
 fn lamps_at_night_do_not_burn() {
-    let (mut game, player) = land("minecraft:plains", true);
+    let (mut game, player) = land("minecraft:plains", false);
     game.input(player, crate::game::Input::Loaded).unwrap();
     run(&mut game, "time set midnight");
     let id = summon(&mut game, player, "{}");
