@@ -1,7 +1,8 @@
 //! `chest_vectors.txt`: what vanilla 26.4.1's own classes put in the 27 slots of a container
 //! (`LootTable.fill`) for the chest tables of desert pyramids and buried treasures, of a
 //! shipwreck's supplies and of ruined portals, and for those of the ice box of an ancient
-//! city, of desert wells and of bartering piglins: `V` with a seed, `Q` two draws in a row from the sequence of the table in a world of that seed.
+//! city, of desert wells, of bartering piglins, of jungle temples and of strongholds, whose
+//! books are enchanted with levels: `V` with a seed, `Q` two draws in a row from the sequence of the table in a world of that seed.
 //! Then the slots already taken, and what each other slot got.
 
 use blazerod_worldgen::random::LegacyRandom;
@@ -17,7 +18,10 @@ fn written((slot, drop): &(usize, Drop)) -> String {
     if let Some(potion) = drop.potion {
         text += &format!("@{}", short(potion));
     }
-    if let Some((name, level)) = drop.enchantment {
+    // Vanilla keeps them in no order: by name in the vectors.
+    let mut enchantments = drop.enchantments.clone();
+    enchantments.sort_unstable();
+    for (name, level) in enchantments {
         text += &format!("@{}:{level}", short(name));
     }
     if let Some((effect, duration)) = drop.stew {
@@ -62,7 +66,7 @@ fn chests_are_filled_as_vanilla_fills_them() {
         assert_eq!(filled, words.collect::<Vec<_>>(), "{line}");
         checked += 1;
     }
-    assert_eq!(checked, 122);
+    assert_eq!(checked, 170);
 }
 
 #[test]
@@ -72,11 +76,11 @@ fn a_drawn_component_is_given_to_the_stack() {
         count: 1,
         copied: 0,
         potion: None,
-        enchantment: None,
+        enchantments: Vec::new(),
         stew: None,
     };
     assert_eq!(drop.components(), None);
-    drop.enchantment = Some(("minecraft:mending", 1));
+    drop.enchantments = vec![("minecraft:mending", 1)];
     let components = drop.components().unwrap();
     let mut stored = Compound::new();
     stored.insert("minecraft:mending", Tag::Int(1));
@@ -154,7 +158,7 @@ fn a_stew_and_an_enchanted_armour_are_given_their_components() {
         count: 1,
         copied: 0,
         potion: None,
-        enchantment: None,
+        enchantments: Vec::new(),
         stew: Some((MobEffect::POISON, 200)),
     };
     let entries = |drop: &Drop| {
@@ -173,7 +177,7 @@ fn a_stew_and_an_enchanted_armour_are_given_their_components() {
     assert_eq!(entries(&drop), Some(Tag::List(vec![Tag::Compound(entry)])));
 
     drop.item = Item::LEATHER_HELMET;
-    (drop.stew, drop.enchantment) = (None, Some(("minecraft:unbreaking", 2)));
+    (drop.stew, drop.enchantments) = (None, vec![("minecraft:unbreaking", 2)]);
     let components = drop.components().unwrap();
     let mut held = Compound::new();
     held.insert("minecraft:unbreaking", Tag::Int(2));

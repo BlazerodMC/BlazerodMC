@@ -110,6 +110,114 @@ pub(crate) fn facts(name: &str) -> Option<(usize, &'static Facts)> {
     Some((id, FACTS.get(id)?))
 }
 
+/// What an enchantment needs to be drawn for an item, besides what a menu reads of any.
+#[derive(Debug)]
+pub(crate) struct Selectable {
+    pub name: &'static str,
+    /// Its ID in the registry.
+    pub id: usize,
+    pub facts: &'static Facts,
+    weight: i32,
+    /// The base and the step of the least and the largest cost.
+    min_cost: (i32, i32),
+    max_cost: (i32, i32),
+    primary: Option<Tag>,
+}
+
+/// Every enchantment, by ID, read once.
+static SELECTABLE: LazyLock<Vec<Selectable>> = LazyLock::new(|| {
+    let names = ENCHANTMENT.registry.entries.iter().copied();
+    let read = names.enumerate().filter_map(|(id, name)| {
+        let (facts, definition) = (FACTS.get(id)?, definition(name)?);
+        let number = |of: Option<&Tag>| of.and_then(codec_int).unwrap_or(0);
+        let cost = |field| match definition.get(field) {
+            Some(Tag::Compound(cost)) => (
+                number(cost.get("base")),
+                number(cost.get("per_level_above_first")),
+            ),
+            _ => (0, 0),
+        };
+        Some(Selectable {
+            name,
+            id,
+            facts,
+            weight: number(definition.get("weight")),
+            min_cost: cost("min_cost"),
+            max_cost: cost("max_cost"),
+            primary: definition.get("primary_items").cloned(),
+        })
+    });
+    read.collect()
+});
+
+/// What is drawn of the enchantment of ID `id`.
+pub(crate) fn selectable(id: u16) -> Option<&'static Selectable> {
+    SELECTABLE.iter().find(|one| one.id == usize::from(id))
+}
+
+/// One of `among` with its level, by weight (`WeightedRandom`).
+fn weighted(
+    random: &mut dyn RandomSource,
+    among: &[(&'static Selectable, i32)],
+) -> Option<(&'static Selectable, i32)> {
+    let total: i32 = among.iter().map(|one| one.0.weight).sum();
+    if total <= 0 {
+        return None;
+    }
+    let mut left = random.next_int_bounded(total);
+    among.iter().copied().find(|one| {
+        left -= one.0.weight;
+        left < 0
+    })
+}
+
+/// `EnchantmentHelper.selectEnchantment`: what `cost` levels draw from `from`, in its order,
+/// for an item of this enchantability. The draws are vanilla's, in number and order.
+pub(crate) fn select(
+    random: &mut dyn RandomSource,
+    item: Item,
+    enchantability: i32,
+    cost: i32,
+    from: &[&'static Selectable],
+) -> Vec<(&'static Selectable, i32)> {
+    let spread = enchantability / 4 + 1;
+    let power = cost
+        .saturating_add(1)
+        .saturating_add(random.next_int_bounded(spread))
+        .saturating_add(random.next_int_bounded(spread));
+    // Then up to 15% more or less, rounded half up as Java does.
+    let span = (random.next_float() + random.next_float() - 1.0) * 0.15;
+    let whole = power as f32;
+    let mut power = (((whole + whole * span) + 0.5).floor() as i32).max(1);
+    let mut available: Vec<(&'static Selectable, i32)> = Vec::new();
+    for &one in from {
+        let primary = one.primary.as_ref().is_none_or(|set| among(set, item));
+        if item != Item::BOOK && !(one.facts.supports(item) && primary) {
+            continue;
+        }
+        let cost = |(base, step): (i32, i32), level: i32| base + step * (level - 1);
+        let level = (1..=one.facts.max_level).rev().find(|&level| {
+            power >= cost(one.min_cost, level) && power <= cost(one.max_cost, level)
+        });
+        available.extend(level.map(|level| (one, level)));
+    }
+    let mut drawn: Vec<(&'static Selectable, i32)> = Vec::new();
+    if !available.is_empty() {
+        drawn.extend(weighted(random, &available));
+        while random.next_int_bounded(50) <= power {
+            if let Some(&(last, _)) = drawn.last() {
+                available.retain(|&(other, _)| !last.facts.excludes(other.id));
+            }
+            if available.is_empty() {
+                break;
+            }
+            drawn.extend(weighted(random, &available));
+            power /= 2;
+        }
+    }
+    drawn
+}
+
 /// `EquipmentSlotGroup.test` for a slot of a player, named as `EquipmentSlot` names it.
 pub(crate) fn in_group(group: &str, slot: &str) -> bool {
     let hand = matches!(slot, "mainhand" | "offhand");
