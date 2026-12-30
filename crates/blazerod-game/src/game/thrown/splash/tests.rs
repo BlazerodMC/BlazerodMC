@@ -211,10 +211,10 @@ fn a_thrown_potion_is_raised_slow_and_heavy() {
     game.input(id, input).unwrap();
     let one = game.thrown().iter().next().unwrap();
     assert_eq!(one.kind, blazerod_data::EntityType::SPLASH_POTION);
-    // `sin 20` of a speed of 0.5 up, the whole of it ahead.
+    // `sin 20` up and the look ahead, made 0.5 long; the spread is under 0.009.
     let [_, up, ahead] = one.velocity;
-    assert!((up - 0.171).abs() < 0.03, "{up}");
-    assert!((ahead - 0.5).abs() < 0.03, "{ahead}");
+    assert!((up - 0.162).abs() < 0.009, "{up}");
+    assert!((ahead - 0.473).abs() < 0.009, "{ahead}");
     let next = one.next_movement();
     assert_eq!(next[1], (up - 0.05) * f64::from(0.99_f32));
 }
@@ -370,4 +370,19 @@ fn a_thrown_potion_splashes_where_it_breaks() {
             .iter()
             .any(|packet| matches!(packet, Clientbound::EntityEvent(event) if event.event == 3))
     );
+}
+
+/// The block met is put out too, by water alone.
+#[test]
+fn only_water_puts_out_the_campfire_it_breaks_on() {
+    for (potion, lit) in [("minecraft:swiftness", true), ("minecraft:water", false)] {
+        let (mut game, id, _) = pair(GameType::Survival, 9.0);
+        let y = FLOOR as i32;
+        let line = format!("setblock 0 {y} 0 minecraft:campfire[lit=true] strict");
+        game.run_console(&line, true);
+        let top = Struck::Block([0, y, 0], Direction::Up);
+        splash(&mut game, of(potion), id, top);
+        let state = game.chunks.block_state(0, y, 0).unwrap();
+        assert_eq!(state.get(properties::LIT), Some(lit), "{potion}");
+    }
 }
