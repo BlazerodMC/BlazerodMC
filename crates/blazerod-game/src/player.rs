@@ -24,7 +24,8 @@ use blazerod_world::flat::FlatSettings;
 use blazerod_world::save::{GameType, Spawn};
 
 use crate::effect::Effects;
-use crate::inventory::Inventory;
+use crate::inventory::{Inventory, OFFHAND, Slot};
+use blazerod_data::Item;
 
 mod attributes;
 mod equipped;
@@ -33,9 +34,11 @@ mod invalid;
 #[cfg(test)]
 pub(crate) use attributes::WALKED;
 pub(crate) use attributes::{
-    ATTRIBUTES, COUNT as ATTRIBUTE_COUNT, MOST_SENT, Synced, attribute, every_entry, index_of,
+    ATTRIBUTES, COUNT as ATTRIBUTE_COUNT, MOST_SENT, OPERATIONS, Range, Synced, attribute,
+    entry as attribute_entry, every_entry, index_of, set_base, set_modifier,
 };
 use attributes::{MAX_ABSORPTION, MAX_HEALTH, SAFE_FALL_DISTANCE};
+pub(crate) use attributes::{effect_modifiers, player_range};
 pub(crate) use equipped::{EQUIPMENT, FEET_SLOT, HEAD_SLOT};
 
 /// `getMaxAirSupply`.
@@ -188,6 +191,37 @@ pub struct Player {
     moved: Option<Arc<Inventory>>,
     /// What the equipment gives to the attributes.
     equipped: equipped::Equipped,
+}
+
+impl Player {
+    /// The `Tags` of the file.
+    pub(crate) fn tags(&self) -> Option<&blazerod_nbt::Tag> {
+        self.file.get("Tags")
+    }
+
+    pub(crate) fn set_tags(&mut self, tags: blazerod_nbt::Tag) {
+        put_tags(Arc::make_mut(&mut self.file), tags);
+    }
+}
+
+/// `compound` without the entries `dropped`.
+fn without(compound: &Compound, dropped: &[&str]) -> Compound {
+    let mut kept = Compound::new();
+    for (key, value) in compound.iter() {
+        if !dropped.iter().any(|d| key.as_bytes() == d.as_bytes()) {
+            kept.insert(key.clone(), value.clone());
+        }
+    }
+    kept
+}
+
+/// Writes the list of `Tags` of an entity in its file: none at all when it is empty.
+pub(crate) fn put_tags(file: &mut Compound, tags: blazerod_nbt::Tag) {
+    if matches!(&tags, blazerod_nbt::Tag::List(list) if list.is_empty()) {
+        *file = without(file, &["Tags"]);
+    } else {
+        file.insert("Tags", tags);
+    }
 }
 
 #[cfg(test)]
@@ -351,15 +385,6 @@ impl Player {
             "TicksFrozen",
             "active_effects",
         ];
-        let without = |compound: &Compound, dropped: &[&str]| {
-            let mut kept = Compound::new();
-            for (key, value) in compound.iter() {
-                if !dropped.iter().any(|d| key.as_bytes() == d.as_bytes()) {
-                    kept.insert(key.clone(), value.clone());
-                }
-            }
-            kept
-        };
         let mut file = without(&self.file, &OF_THE_DEAD);
         if let Some(Tag::List(list)) = file.get("attributes") {
             let base = |entry: &Tag| match entry {
@@ -393,6 +418,19 @@ impl Player {
     pub fn inventory(&self) -> Inventory {
         let read = || Inventory::read(&self.file);
         self.moved.as_deref().cloned().unwrap_or_else(read)
+    }
+
+    /// The items in the main hand and in the other one. Asked at every tick while creatures
+    /// live: an inventory which nothing has changed is not read whole.
+    pub(crate) fn hands(&self) -> [Item; 2] {
+        let selected = usize::from(self.selected_slot);
+        match &self.moved {
+            Some(inventory) => [selected, OFFHAND].map(|slot| match inventory.slots.get(slot) {
+                Some(Slot::Stack(stack)) => stack.kind.item,
+                _ => Item::AIR,
+            }),
+            None => crate::inventory::hands(&self.file, selected),
+        }
     }
 
     /// `getXpNeededForNextLevel`.

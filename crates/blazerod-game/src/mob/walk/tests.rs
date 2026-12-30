@@ -6,7 +6,7 @@ use super::*;
 
 mod spots;
 use crate::experience_orb::Follower;
-use crate::mob::COW;
+use crate::mob::{COW, Species};
 
 #[derive(Default)]
 struct World(HashMap<[i32; 3], BlockState>);
@@ -96,6 +96,25 @@ fn a_cow_walks_to_where_it_is_told_and_stops() {
     assert!(early.position[0] > 1.0, "{:?}", early.position);
 }
 
+/// A way is as long as the follow range of its kind lets it be.
+#[test]
+fn a_kind_with_a_longer_follow_range_finds_a_longer_way() {
+    static FAR: Species = Species {
+        follow_range: 35.0,
+        ..COW
+    };
+    let ground = world(Block::STONE);
+    let end = |species| {
+        let mut mob = Mob::new(species, 1, 2, [0.5, 0.0, 0.5]);
+        mob.on_ground = true;
+        let mut collider = Collider::default();
+        mob.walk_to(&dry(&ground), &mut collider, [22.5, 0.0, 0.5], 1.0);
+        mob.walk.way.last().map_or(0, |at| at[0])
+    };
+    assert!(end(&COW) <= 16, "{}", end(&COW));
+    assert!(end(&FAR) >= 21, "{}", end(&FAR));
+}
+
 #[test]
 fn a_cow_jumps_up_a_step_on_its_way() {
     let mut steps = world(Block::STONE);
@@ -119,6 +138,8 @@ fn strolled(world: &World, east: f64) -> f64 {
         position: [0.5 + east, 0.0, 0.5],
         eye_height: 1.62,
         alive: true,
+        hands: [blazerod_data::Item::AIR; 2],
+        crouching: false,
     }];
     let mut most: f64 = 0.0;
     for _ in 0..2400 {
@@ -419,6 +440,8 @@ fn only_a_player_within_32_blocks_counts_as_action() {
             position: [0.5 + east, 0.0, 0.5],
             eye_height: 1.62,
             alive: true,
+            hands: [blazerod_data::Item::AIR; 2],
+            crouching: false,
         };
         mob.tick(&floor, &mut Collider::default(), &[player], -64);
         assert_eq!(mob.idle, idle, "{east}");
@@ -600,6 +623,21 @@ fn steered(floor: &World, to: [f64; 3]) -> Mob {
     mob.walk.wanted = Some(to);
     mob.steer(floor, false);
     mob
+}
+
+#[test]
+fn a_cow_walks_at_the_speed_of_its_attribute() {
+    let floor = world(Block::STONE);
+    let mut mob = cow();
+    let mut speed = blazerod_nbt::Compound::new();
+    let id = blazerod_nbt::Tag::String("minecraft:movement_speed".into());
+    speed.insert("id", id);
+    speed.insert("base", blazerod_nbt::Tag::Double(0.5));
+    let list = vec![blazerod_nbt::Tag::Compound(speed)];
+    mob.set_tag("attributes", blazerod_nbt::Tag::List(list));
+    (mob.walk.modifier, mob.walk.wanted) = (2.0, Some([5.5, 0.0, 0.5]));
+    mob.steer(&floor, false);
+    assert_eq!(mob.walk.speed, 1.0);
 }
 
 #[test]

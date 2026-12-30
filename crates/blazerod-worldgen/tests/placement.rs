@@ -285,10 +285,14 @@ fn hostile_features_are_refused() {
 #[test]
 fn unwritten_kinds_are_listed() {
     let dimension = json!({"settings": "overworld", "min_y": -64, "height": 384});
-    let lists = json!([["minecraft:ore_dirt", "minecraft:forest_rock"]]);
+    let lists = json!([["minecraft:ore_dirt", "minecraft:void_start_platform"]]);
     let features = load(&dimension, lists).unwrap();
-    assert!(features.unwritten().contains(&"minecraft:block_blob"));
-    assert!(features.named("forest_rock").is_some());
+    assert!(
+        features
+            .unwritten()
+            .contains(&"minecraft:void_start_platform")
+    );
+    assert!(features.named("void_start_platform").is_some());
 }
 
 /// `height_range` needs a server level in vanilla, which the Java program has not: its

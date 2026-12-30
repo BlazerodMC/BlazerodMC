@@ -440,7 +440,7 @@ impl Playing {
     }
 
     /// The attributes changed, and maybe the health which was `health`.
-    fn show_attributes(&mut self, health: f32) {
+    pub(super) fn show_attributes(&mut self, health: f32) {
         self.body.attributes.refresh(&self.player);
         if self.player.health != health {
             let health = EntityValue::Float(self.player.health);

@@ -122,6 +122,8 @@ fn orbs_move_follow_and_merge_as_in_vanilla() {
                 position: triple(&words[2..]),
                 eye_height: f64::from(1.62_f32),
                 alive: true,
+                hands: [blazerod_data::Item::AIR; 2],
+                crouching: false,
             }),
             "tick" => {
                 while scenario.ticked <= number(words[1]) {
@@ -239,6 +241,8 @@ fn a_dead_player_who_is_nearest_keeps_the_others_from_being_followed() {
             position: [x, 0.0, 0.5],
             eye_height: 1.62,
             alive,
+            hands: [blazerod_data::Item::AIR; 2],
+            crouching: false,
         })
         .to_vec();
     tick(&mut scenario, &mut LegacyRandom::new(1));
