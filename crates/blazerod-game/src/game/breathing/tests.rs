@@ -7,6 +7,7 @@ use super::*;
 use crate::effect::Instance;
 use crate::game::movement::tests::{advance, packets, put, world};
 use crate::inventory::Inventory;
+use crate::player::WALKED;
 use crate::world_change::UPDATE_ALL;
 
 /// The cells of the feet and of the eyes at the spawn.
@@ -330,4 +331,28 @@ fn wear(game: &mut Game, id: i32, slot: usize, item: &str) {
     let player = &mut game.players.get_mut(&id).unwrap().player;
     player.inventory_mut().slots[slot] = read;
     player.refresh_equipment();
+}
+
+/// What a tick reads of the attributes is kept: under water and in lava, no tick walks the list
+/// of the file, however long (#805).
+#[test]
+fn a_tick_does_not_walk_the_list_of_the_file() {
+    for block in [Block::WATER, Block::LAVA] {
+        let (mut game, id) = player(GameType::Survival);
+        set(&mut game, FEET, block);
+        set(&mut game, EYES, block);
+        let mut entry = Compound::new();
+        entry.insert("id", Tag::String("minecraft:oxygen_bonus".into()));
+        let list = Tag::List(vec![Tag::Compound(entry)]);
+        let held = &mut game.players.get_mut(&id).unwrap().player;
+        held.set_file_attributes(list);
+        // No damage, whose armor is read at each hit, not at each tick.
+        held.abilities.invulnerable = true;
+        ticks(&mut game, 1);
+        WALKED.with(|walked| walked.set(0));
+        ticks(&mut game, 40);
+        assert_eq!(WALKED.with(std::cell::Cell::get), 0, "{block:?}");
+        let burns = game.players[&id].player.fire_ticks > 0;
+        assert_eq!(burns, block == Block::LAVA);
+    }
 }

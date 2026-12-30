@@ -15,7 +15,6 @@ use super::movement::{Movement, View};
 use super::{Game, Playing, posture};
 use crate::entity_data::SHIFT;
 use crate::fluid::Liquid;
-use crate::player::index_of;
 use crate::world_change::UPDATE_ALL;
 
 /// `FLAG_ONFIRE` of the shared flags.
@@ -262,9 +261,7 @@ impl Playing {
     /// `LivingEntity.igniteForTicks`: shortened by what is worn.
     fn ignite(&mut self, ticks: i32) {
         self.set_frozen(0);
-        let time = self
-            .player
-            .value(const { index_of("minecraft:burning_time") });
+        let time = self.player.burning_time;
         let ticks = (f64::from(ticks) * time).ceil() as i32;
         if self.player.fire_ticks < ticks {
             self.set_fire(ticks);
