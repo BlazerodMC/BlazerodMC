@@ -53,3 +53,28 @@ impl Drop for Folder {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_folder_goes_with_the_last_copy_unless_the_test_fails() {
+        let dir = Scratch::new("scratch-guard");
+        let (path, copy) = (dir.to_path_buf(), dir.clone());
+        drop(dir);
+        assert!(path.is_dir());
+        drop(copy);
+        assert!(!path.exists());
+
+        let dir = Scratch::new("scratch-failed");
+        let path = dir.to_path_buf();
+        let failed = std::thread::spawn(move || {
+            let _held = dir;
+            panic!("a test which fails, its folder is kept");
+        });
+        assert!(failed.join().is_err());
+        assert!(path.is_dir());
+        std::fs::remove_dir_all(path).unwrap();
+    }
+}
