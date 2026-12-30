@@ -229,3 +229,16 @@ fn an_animal_is_saved_with_its_love_and_its_forced_age() {
         );
     }
 }
+
+/// Both the look and the voice of one which has another than the default are told.
+#[test]
+fn a_newcomer_is_told_the_look_and_the_voice() {
+    let rank = |registry: &blazerod_data::synced::SyncedRegistry, name| {
+        registry.registry.id(name).unwrap()
+    };
+    let mut mob = Mob::new(&crate::mob::COW, 1, 2, [0.0; 3]);
+    mob.variant = rank(&blazerod_data::synced::COW_VARIANT, "minecraft:cold");
+    mob.sound = rank(&blazerod_data::synced::COW_SOUND_VARIANT, "minecraft:moody");
+    let told: Vec<u8> = data(&mob).iter().map(|field| field.0).collect();
+    assert!(told.contains(&18) && told.contains(&19), "{told:?}");
+}
