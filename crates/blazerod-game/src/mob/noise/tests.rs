@@ -54,9 +54,9 @@ const STEP: (SoundEvent, f32, f32) = (SoundEvent::ENTITY_COW_STEP, 0.15, 1.0);
 #[test]
 fn a_step_is_heard_for_each_block_and_two_thirds_walked() {
     let (mut mob, world) = (standing(0.0), floor());
-    // Six tenths of each block count: 0.6, then 1.2 which passes 1, then 1.8, then 2.4.
-    assert_eq!(walked(&mut mob, &world, [1.0, 0.0, 0.0]), []);
-    assert_eq!(walked(&mut mob, &world, [0.0, 0.0, 1.0]), [STEP]);
+    // Six tenths of each block count: 0.9, then 1.2 which passes 1, then 1.8, then 2.4.
+    assert_eq!(walked(&mut mob, &world, [1.5, 0.0, 0.0]), []);
+    assert_eq!(walked(&mut mob, &world, [0.0, 0.0, 0.5]), [STEP]);
     assert_eq!(walked(&mut mob, &world, [1.0, 0.0, 0.0]), []);
     assert_eq!(walked(&mut mob, &world, [1.0, 0.0, 0.0]), [STEP]);
     // Up and down do not count where there is nothing to climb.
@@ -138,13 +138,15 @@ fn it_swims_where_it_takes_no_step() {
     let water = world(&[(-1, Block::WATER), (0, Block::WATER)]);
     let mut mob = standing(0.0);
     mob.on_ground = false;
+    let mut random = mob.ai.random.clone();
+    let drawn = 1.0 + (random.next_float() - random.next_float()) * 0.4;
     let [(sound, volume, pitch)] = walked(&mut mob, &water, [2.0, 0.0, 0.0])[..] else {
         panic!("one stroke");
     };
     assert_eq!(sound, SoundEvent::ENTITY_GENERIC_SWIM);
     // The speed, the height counting five times the rest, and 0.35 of it.
     assert_eq!(volume, (4.0 * f64::from(0.2_f32)).sqrt() as f32 * 0.35);
-    assert!((0.6..=1.4).contains(&pitch) && pitch != 1.0, "{pitch}");
+    assert_eq!(pitch, drawn);
     // The next one is a whole step further, like a step.
     assert_eq!(walked(&mut mob, &water, [0.1, 0.0, 0.0]), []);
     // Up and down weigh in whole, and no stroke is louder than 1.
@@ -156,6 +158,11 @@ fn it_swims_where_it_takes_no_step() {
     let mut zombie = Mob::new(&ZOMBIE, 1, 2, [0.5, 0.0, 0.5]);
     let heard = walked(&mut zombie, &water, [2.0, 0.0, 0.0]);
     assert_eq!(heard[0].0, SoundEvent::ENTITY_HOSTILE_SWIM);
+    // Nothing right under it: neither, however wet.
+    let above = world(&[(0, Block::WATER)]);
+    let mut mob = standing(0.0);
+    mob.on_ground = false;
+    assert_eq!(walked(&mut mob, &above, [2.0, 0.0, 0.0]), []);
     // On the bottom it steps.
     let shallow = world(&[(-1, Block::STONE), (0, Block::WATER)]);
     assert_eq!(
