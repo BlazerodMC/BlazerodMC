@@ -174,7 +174,7 @@ impl<V: BlockView> World<'_, V> {
                 middle,
             );
         }
-        state.sturdy_faces() & (1 << (face as u32 * 3 + support)) != 0
+        self.view.sturdy_faces(pos, state) & (1 << (face as u32 * 3 + support)) != 0
     }
 
     /// `hasNeighborSignal`. A source whose signal is not known here refuses the placement.
@@ -353,7 +353,7 @@ pub(super) fn face_of(
 }
 
 /// The union of `rects` covers the rectangle `x` × `z`.
-pub(super) fn covers(rects: &[[f64; 4]], x: (f64, f64), z: (f64, f64)) -> bool {
+pub(crate) fn covers(rects: &[[f64; 4]], x: (f64, f64), z: (f64, f64)) -> bool {
     // Between two consecutive edges everything is full or everything is empty: the middle is
     // enough.
     let cuts = |from: f64, to: f64, low: usize| {

@@ -101,7 +101,7 @@
 | ADM-0097 | `objective` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0098 | `objective_criteria` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0099 | `operation` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
-| ADM-0100 | `particle` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
+| ADM-0100 | `particle` command argument | reports/registries.json (command_argument_type) | #231 | done | #872 | `game::commands::particle::tests::the_data_of_each_kind_is_written_and_read_back`, `game::commands::particle::tests::what_the_codec_refuses_is_refused` |
 | ADM-0101 | `pattern` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0102 | `quoted_string` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0103 | `resource` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
@@ -232,7 +232,7 @@
 | ADM-0228 | `/clear` command | reports/commands.json | #253 | wip | | `game::commands::clear::tests::everything_goes_without_a_filter`, `command::item::tests::filters_of_items_are_read_and_completed_as_vanilla_does` (lacks: the components of a filter, between brackets, are refused) |
 | ADM-0229 | `/clone` command | reports/commands.json | #253 | wip | | `game::commands::clone::tests::a_box_is_copied_whatever_the_order_of_its_corners` (lacks: the other dimensions, the data of a block in a filter; a copied block entity is only sent to clients with its chunk) |
 | ADM-0230 | `/compute` command | reports/commands.json | #253 | todo | | |
-| ADM-0231 | `/damage` command | reports/commands.json | #253 | todo | | |
+| ADM-0231 | `/damage` command | reports/commands.json | #253 | wip | #880 | `game::commands::damage::tests::a_player_is_hurt_by_the_amount_of_the_type`, `game::commands::damage::tests::what_cannot_be_hurt_is_said_to_be_invulnerable`, `game::commands::damage::tests::the_entities_of_the_source_are_the_cause_and_the_direct_one` (lacks: items on the ground are not hurt; creatures have no armor) |
 | ADM-0232 | `/data` command | reports/commands.json | #253 | todo | | |
 | ADM-0233 | `/datapack` command | reports/commands.json | #253 | todo | | |
 | ADM-0234 | `/debug` command | reports/commands.json | #253 | todo | | |
@@ -265,7 +265,7 @@
 | ADM-0261 | `/op` command | reports/commands.json | #254 | done | #626 | `players::tests::admin::op_and_whitelist_change_who_may_do_what_at_once`, `rcon::a_password_opens_the_console_and_never_reaches_the_log`, `game::commands::tests::the_list_commands_complete_their_names` |
 | ADM-0262 | `/pardon` command | reports/commands.json | #254 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0263 | `/pardon-ip` command | reports/commands.json | #254 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
-| ADM-0264 | `/particle` command | reports/commands.json | #254 | todo | | |
+| ADM-0264 | `/particle` command | reports/commands.json | #254 | done | #872 | `game::commands::particle::tests::every_number_of_the_line_is_in_the_packet`, `game::commands::particle::tests::only_those_near_enough_are_shown_and_counted`, `game::commands::particle::tests::the_data_of_each_kind_is_written_and_read_back` |
 | ADM-0265 | `/perf` command | reports/commands.json | #254 | todo | | |
 | ADM-0266 | `/place` command | reports/commands.json | #254 | todo | | |
 | ADM-0267 | `/playsound` command | reports/commands.json | #254 | done | #864 | `game::commands::sound::tests::a_sound_by_its_name_reaches_who_is_named_with_each_number`, `game::commands::sound::tests::who_is_too_far_hears_nothing_or_the_least_volume_from_their_side` |

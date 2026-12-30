@@ -5,11 +5,12 @@ use blazerod_data::Item;
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::Vec3;
 use blazerod_protocol::play::clientbound::{DamageEvent, EntityEvent};
 use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
-use super::super::damage::tagged;
+use super::super::damage::{Placed, tagged};
 use crate::loot::{Context, Tool};
 use crate::mob::{DEATH_TICKS, Mob};
 use crate::tool;
@@ -45,6 +46,20 @@ impl Game {
         attacker: Option<i32>,
         direct: Option<(i32, [f64; 3])>,
     ) -> bool {
+        self.hurt_mob_from(id, kind, damage, attacker, direct, &Placed::default())
+    }
+
+    /// [`Self::hurt_mob_by`] for a source with a place, or with a cause which is not a
+    /// player.
+    pub(in crate::game) fn hurt_mob_from(
+        &mut self,
+        id: i32,
+        kind: u16,
+        damage: f32,
+        attacker: Option<i32>,
+        direct: Option<(i32, [f64; 3])>,
+        placed: &Placed,
+    ) -> bool {
         let by = attacker.and_then(|by| {
             let them = self.players.get(&by)?;
             let creative = them.player.abilities.instabuild;
@@ -63,6 +78,7 @@ impl Game {
         let Some(full) = mob.hurt(damage, forced) else {
             return false;
         };
+        mob.remember_hit(tagged(kind, "minecraft:panic_causes"));
         if by.is_some() {
             mob.hurt_by_player();
         }
@@ -74,20 +90,24 @@ impl Game {
             // An entity is written as its id plus one, none as 0.
             let through = direct.map(|(id, _)| id + 1);
             // With no attacker left, what came through is the cause too.
-            let cause = by.map(|by| by.0 + 1).or(through).unwrap_or(0);
+            let other = placed.cause.as_ref().map(|cause| cause.0 + 1);
+            let cause = by.map(|by| by.0 + 1).or(other).or(through).unwrap_or(0);
             let event = DamageEvent {
                 entity_id: VarInt(id),
                 source_type: VarInt(kind.into()),
                 source_cause: VarInt(cause),
                 source_direct: VarInt(through.unwrap_or(cause)),
-                source_position: None,
+                source_position: placed.at.map(|[x, y, z]| Vec3 { x, y, z }),
             };
             self.send_to_viewers(id, &Clientbound::DamageEvent(event));
             if !tagged(kind, "minecraft:no_knockback") {
                 let toward = match direct {
                     // `calculateHorizontalHurtKnockbackDirection` of a projectile.
                     Some((_, [x, _, z])) => [-x, -z],
-                    None => by.map_or([0.0; 2], |(_, from, _)| [from[0] - at[0], from[2] - at[2]]),
+                    None => by
+                        .map(|(_, from, _)| from)
+                        .or(placed.at)
+                        .map_or([0.0; 2], |from| [from[0] - at[0], from[2] - at[2]]),
                 };
                 self.throw_mob(id, HURT_KNOCKBACK, toward);
             }
@@ -102,7 +122,8 @@ impl Game {
             }
         }
         if dead {
-            self.die_mob(id, by.map(|by| by.0), direct.is_some());
+            let through_projectile = direct.is_some() && !placed.no_projectile;
+            self.die_mob(id, by.map(|by| by.0), through_projectile);
         }
         true
     }

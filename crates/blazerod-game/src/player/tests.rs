@@ -559,6 +559,15 @@ fn an_invalid_field_is_reported_and_the_rest_is_read() {
 }
 
 #[test]
+fn a_velocity_of_the_file_which_is_not_finite_is_not_taken() {
+    let data = compound([("Motion", doubles([1.0, f64::NAN, 1.0]))]);
+    assert_eq!(join(data).unwrap().motion, [0.0; 3]);
+    // Too fast an axis is zeroed, the others stay.
+    let data = compound([("Motion", doubles([f64::INFINITY, 0.5, 11.0]))]);
+    assert_eq!(join(data).unwrap().motion, [0.0, 0.5, 0.0]);
+}
+
+#[test]
 fn what_spares_and_softens_a_fall_is_read_from_the_file() {
     let named = |name: &str, base| {
         let id = ("id", text(name));
