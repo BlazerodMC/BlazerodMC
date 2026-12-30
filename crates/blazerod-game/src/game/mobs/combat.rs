@@ -1,0 +1,155 @@
+//! A creature which is hit and dies: `LivingEntity.hurtServer` and `die` for those which are not
+//! players. What the health does is in [`crate::mob`].
+
+use blazerod_data::Item;
+use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_protocol::VarInt;
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::clientbound::{DamageEvent, EntityEvent};
+use blazerod_worldgen::random::RandomSource;
+
+use super::super::Game;
+use super::super::damage::tagged;
+use crate::loot::{Context, Tool};
+use crate::mob::{DEATH_TICKS, Mob};
+use crate::tool;
+
+/// `SoundSource.NEUTRAL`, that of animals.
+const NEUTRAL_SOURCE: i32 = 6;
+/// The knockback of any hit which has one: a 32 bit number in vanilla.
+const HURT_KNOCKBACK: f64 = 0.4_f32 as f64;
+/// The entity events of a death, then of the smoke of the body which goes.
+const DEATH_EVENT: i8 = 3;
+const POOF_EVENT: i8 = 60;
+
+impl Game {
+    /// The hit of the damage type `kind` on the creature `id`, from the player `attacker`;
+    /// whether it hurt.
+    pub(in crate::game) fn hurt_mob(
+        &mut self,
+        id: i32,
+        kind: u16,
+        damage: f32,
+        attacker: Option<i32>,
+    ) -> bool {
+        let by = attacker.and_then(|by| {
+            let them = self.players.get(&by)?;
+            let creative = them.player.abilities.instabuild;
+            Some((by, them.player.position, creative))
+        });
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return false;
+        };
+        let spared = mob.tag("Invulnerable").and_then(blazerod_nbt::Tag::as_int) == Some(1)
+            && !by.is_some_and(|by| by.2)
+            && !tagged(kind, "minecraft:bypasses_invulnerability");
+        if spared {
+            return false;
+        }
+        let forced = tagged(kind, "minecraft:bypasses_cooldown");
+        let Some(full) = mob.hurt(damage, forced) else {
+            return false;
+        };
+        let (at, dead, baby) = (mob.position, mob.dead(), mob.baby());
+        let (volume, sounds) = (mob.species.volume, mob.species.voices);
+        let voice = mob.species.sounds.0.registry.entries;
+        let voice = voice.get(usize::from(mob.sound));
+        if full {
+            // An entity is written as its id plus one, none as 0.
+            let source = by.map_or(0, |by| by.0 + 1);
+            let event = DamageEvent {
+                entity_id: VarInt(id),
+                source_type: VarInt(kind.into()),
+                source_cause: VarInt(source),
+                source_direct: VarInt(source),
+                source_position: None,
+            };
+            self.send_to_viewers(id, &Clientbound::DamageEvent(event));
+            if !tagged(kind, "minecraft:no_knockback") {
+                let toward = by.map_or([0.0; 2], |(_, from, _)| [from[0] - at[0], from[2] - at[2]]);
+                self.throw_mob(id, HURT_KNOCKBACK, toward);
+            }
+            let found = voice.and_then(|voice| sounds.iter().find(|one| one.0 == *voice));
+            if let Some(&(_, [hurt, death])) = found {
+                let sound = if dead { death } else { hurt };
+                let random = &mut self.entities.random;
+                let base = if baby { 1.5 } else { 1.0 };
+                let pitch = (random.next_float() - random.next_float()) * 0.2 + base;
+                let sound = i32::from(sound.id());
+                self.play_sound(None, at, sound, NEUTRAL_SOURCE, volume, pitch);
+            }
+        }
+        if dead {
+            self.die_mob(id, by.map(|by| by.0));
+        }
+        true
+    }
+
+    /// Throws the creature `id` away from the direction `toward`.
+    pub(in crate::game) fn throw_mob(&mut self, id: i32, power: f64, toward: [f64; 2]) {
+        let random = &mut self.entities.random;
+        if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+            mob.knockback(power, toward, random);
+        }
+    }
+
+    /// `LivingEntity.die`: what it drops, the experience for a player, then the fall on its side.
+    fn die_mob(&mut self, id: i32, killer: Option<i32>) {
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return;
+        };
+        let (at, baby, table) = (mob.position, mob.baby(), mob.species.loot);
+        let on_fire = mob.tag("Fire").and_then(blazerod_nbt::Tag::as_int) > Some(0);
+        // A baby drops nothing and gives no experience.
+        if !baby {
+            let playing = killer.and_then(|by| self.players.get(&by));
+            let held = playing.and_then(|playing| playing.held_stack());
+            let enchantments = tool::enchantments(held.as_ref());
+            let item = held.as_ref().map_or(Item::AIR, |stack| stack.kind.item);
+            let context = Context {
+                tool: killer.map(|_| Tool {
+                    item,
+                    enchantments: &enchantments,
+                }),
+                this_entity: true,
+                on_fire,
+                ..Context::default()
+            };
+            self.drop_entity_loot(table, &context, at);
+            if killer.is_some() {
+                // `Animal.getBaseExperienceReward`.
+                let points = 1 + self.entities.random.next_int_bounded(3);
+                self.award_experience(at, [0.0; 3], points);
+            }
+        }
+        let event = EntityEvent {
+            entity_id: id,
+            event: DEATH_EVENT,
+        };
+        self.send_to_viewers(id, &Clientbound::EntityEvent(event));
+    }
+
+    /// `/kill`: the damage no creature survives.
+    pub(in crate::game) fn kill_mob(&mut self, id: i32) {
+        if let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:generic_kill") {
+            self.hurt_mob(id, kind, f32::MAX, None);
+        }
+    }
+
+    /// The smoke of the bodies which go this tick (`tickDeath`).
+    pub(in crate::game) fn tell_the_dead(&mut self, gone: &[i32]) {
+        for &id in gone {
+            let mobs = self.mobs();
+            if mobs
+                .get(id)
+                .is_some_and(|mob| mob.death_time >= DEATH_TICKS)
+            {
+                let event = EntityEvent {
+                    entity_id: id,
+                    event: POOF_EVENT,
+                };
+                self.send_to_viewers(id, &Clientbound::EntityEvent(event));
+            }
+        }
+    }
+}

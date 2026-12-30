@@ -85,7 +85,7 @@ fn state(entity: &Entity) -> State {
     let (yaw, pitch, head_yaw, pushed) = match entity {
         Entity::Item(item) => (item.yaw, item.pitch, 0.0, item.needs_sync),
         Entity::Orb(orb) => (orb.yaw, 0.0, 0.0, orb.needs_sync),
-        Entity::Mob(mob) => (mob.yaw, mob.pitch, mob.head_yaw, false),
+        Entity::Mob(mob) => (mob.yaw, mob.pitch, mob.head_yaw, mob.needs_sync),
     };
     State {
         position: body.position,
@@ -208,7 +208,7 @@ impl Tracked {
         match entity {
             Entity::Item(item) => (item.needs_sync, item.dirty) = (false, false),
             Entity::Orb(orb) => orb.needs_sync = false,
-            Entity::Mob(mob) => mob.dirty = false,
+            Entity::Mob(mob) => (mob.needs_sync, mob.dirty) = (false, false),
         }
     }
 
@@ -314,6 +314,21 @@ impl Game {
         );
     }
 
+    /// Sends `packet` to those who see the entity `id`.
+    pub(super) fn send_to_viewers(&mut self, id: i32, packet: &Clientbound<'_>) {
+        let Some(at) = self.entities.store.index(id) else {
+            return;
+        };
+        let Ok(out) = encoded(packet) else {
+            return;
+        };
+        for viewer in &self.entities.store.entry_mut(at).tracked.viewers {
+            if let Some(viewer) = self.players.get_mut(viewer) {
+                viewer.out.push(out.clone());
+            }
+        }
+    }
+
     /// The body of the entity `id` was set elsewhere: it is then in the section there.
     pub(super) fn entity_moved(&mut self, id: i32) {
         let (chunks, tickets) = (&self.chunks, &self.tickets);
@@ -403,6 +418,7 @@ impl Game {
             &around,
             |chunk| ticks(chunks, tickets, chunk),
         );
+        self.tell_the_dead(&gone);
         // Told as each went (`Entity.discard`), before any change is sent.
         self.remove_entities(&gone);
 

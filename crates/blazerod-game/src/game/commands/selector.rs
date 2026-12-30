@@ -82,6 +82,8 @@ fn matches_item(selector: &Selector, item: &ItemEntity, name: &str, from: [f64; 
 fn matches_mob(selector: &Selector, mob: &Mob, name: &str, from: [f64; 3]) -> bool {
     selector.modes.is_empty()
         && selector.level.is_none()
+        // `Entity::isAlive`: a creature which lies dead is not picked.
+        && (!selector.alive_only || !mob.dead())
         && of_entity(
             selector,
             from,

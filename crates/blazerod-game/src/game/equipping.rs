@@ -24,13 +24,13 @@ const WORN: [(&str, usize); 5] = [
 const GENERIC: &str = "minecraft:item.armor.equip_generic";
 
 /// What `equippable` says of a stack which a player can put on.
-struct Equippable {
-    swappable: bool,
+pub(super) struct Equippable {
+    pub(super) swappable: bool,
     /// `None` for a sound given inline, which is not played.
     sound: Option<String>,
 }
 
-fn equippable(stack: &Stack) -> Option<Equippable> {
+pub(super) fn equippable(stack: &Stack) -> Option<Equippable> {
     stack.kind.equips.as_ref()?;
     match stack.patch("equippable") {
         None => {
