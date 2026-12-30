@@ -20,7 +20,7 @@
 | BLK-0016 | Block `BedBlock`: white_bed, orange_bed, magenta_bed, light_blue_bed, yellow_bed, lime_bed (+10) | world/level/block/BedBlock.java | #55 | todo | | |
 | BLK-0017 | Block `BeehiveBlock`: bee_nest, beehive | world/level/block/BeehiveBlock.java | #55 | todo | | |
 | BLK-0018 | Block `BeetrootBlock`: beetroots | world/level/block/BeetrootBlock.java | #55 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does |
-| BLK-0019 | Block `BellBlock`: bell | world/level/block/BellBlock.java | #55 | todo | | |
+| BLK-0019 | Block `BellBlock`: bell | world/level/block/BellBlock.java | #55 | wip #971 | | `game::sound_blocks::tests` |
 | BLK-0020 | Block `BigDripleafBlock`: big_dripleaf | world/level/block/BigDripleafBlock.java | #56 | todo | | |
 | BLK-0021 | Block `BigDripleafStemBlock`: big_dripleaf_stem | world/level/block/BigDripleafStemBlock.java | #56 | todo | | |
 | BLK-0022 | Block `BlastFurnaceBlock`: blast_furnace | world/level/block/BlastFurnaceBlock.java | #56 | wip | #551 | a_furnace_smelts_where_it_stands |
@@ -151,7 +151,7 @@
 | BLK-0147 | Block `NetherSproutsBlock`: nether_sprouts | world/level/block/NetherSproutsBlock.java | #61 | wip | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0148 | Block `NetherWartBlock`: nether_wart | world/level/block/NetherWartBlock.java | #61 | wip | #527, #548 | plants_hold_and_break_as_vanilla_says, warts_grow_at_the_speed_of_the_game_rule |
 | BLK-0149 | Block `NetherrackBlock`: netherrack | world/level/block/NetherrackBlock.java | #61 | todo | | |
-| BLK-0150 | Block `NoteBlock`: note_block | world/level/block/NoteBlock.java | #61 | todo | | |
+| BLK-0150 | Block `NoteBlock`: note_block | world/level/block/NoteBlock.java | #61 | wip #971 | | `game::sound_blocks::tests` |
 | BLK-0151 | Block `NyliumBlock`: warped_nylium, crimson_nylium | world/level/block/NyliumBlock.java | #61 | todo | | |
 | BLK-0152 | Block `ObserverBlock`: observer | world/level/block/ObserverBlock.java | #61 | done | #845 | block::redstone::tests::circuits_as_in_vanilla |
 | BLK-0153 | Block `PathBlock`: dirt_path | world/level/block/PathBlock.java | #61 | wip | #556 | a_covered_dirt_path_turns_to_dirt, whole_flows_are_vanillas_step_by_step |
@@ -484,7 +484,7 @@
 | BLK-0480 | Entities moved up when a block grows under them | world/level/block/Block.java pushEntitiesUp | #113 | todo | | |
 | BLK-0481 | Cake and candle on cake | world/level/block/CakeBlock.java eat | #113 | todo | | |
 | BLK-0482 | Candles: lighting and extinguishing | world/level/block/AbstractCandleBlock.java onProjectileHit | #112 | todo | | |
-| BLK-0483 | Bell ringing by click, projectile, redstone and explosion | world/level/block/BellBlock.java onHit | #113 | todo | | |
+| BLK-0483 | Bell ringing by click, projectile, redstone and explosion | world/level/block/BellBlock.java onHit | #113 | wip #971 | | `game::sound_blocks::tests` |
 | BLK-0484 | Dragon egg teleported on click | world/level/block/DragonEggBlock.java teleport | #114 | todo | | |
 | BLK-0485 | Enchanting table: detection of bookshelves | world/level/block/EnchantingTableBlock.java isValidBookShelf | #114 | done | #833 | `game::window::enchanting_tests::bookshelves_two_blocks_away_count_unless_something_is_between` |
 | BLK-0486 | Order of use: item on block, then block without item, then item | world/level/block/state/BlockBehaviour.java useItemOn | #116 | todo | | |

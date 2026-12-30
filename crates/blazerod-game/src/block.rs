@@ -13,6 +13,7 @@
 //! the ticks it schedules (falling, water) are left to the caller.
 
 mod attach;
+pub(crate) mod bell;
 mod bonemeal;
 pub(crate) mod bubble;
 #[cfg(test)]
@@ -26,6 +27,7 @@ pub(crate) use context::{covers, has_tag};
 mod family;
 mod fire;
 mod growing;
+pub(crate) mod note;
 pub(crate) mod piston;
 mod rail;
 mod random;
