@@ -176,6 +176,10 @@ fn a_bottle_is_filled_from_water() {
     assert_eq!(events(&game.take_out(id)), [smoke]);
     let (mut game, id) = after(Item::GLASS_BOTTLE, 1, Block::WATER);
     assert_eq!(sounds(&mut game, id), [sound(SoundEvent::ITEM_BOTTLE_FILL)]);
+    // Heard from the face, not from the middle.
+    let (mut game, id) = after(Item::GLASS_BOTTLE, 1, Block::WATER);
+    let at = super::tests::heard(&mut game, id)[0].1;
+    assert_eq!(at, [40, -460, 36]);
 
     let (game, _) = after(Item::GLASS_BOTTLE, 1, Block::AIR);
     assert_eq!(thrown(&game), [Item::GLASS_BOTTLE]);
