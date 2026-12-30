@@ -14,7 +14,7 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 mod first;
 mod lists;
-mod place;
+pub(super) mod place;
 
 use super::Game;
 use crate::entities::census::Counts;

@@ -50,6 +50,7 @@ mod raycast;
 pub mod respawn;
 mod sign;
 pub mod spawn;
+mod spawner;
 pub mod thrown;
 mod timeline;
 mod tnt;

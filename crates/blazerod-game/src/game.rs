@@ -115,6 +115,7 @@ mod signs;
 mod sleeping;
 mod sound_blocks;
 mod spawn_eggs;
+mod spawners;
 mod spawning;
 mod thrown;
 mod traversal;

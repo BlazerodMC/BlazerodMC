@@ -375,11 +375,20 @@ blocks of each kind of vanilla. Signs get theirs there too, and a moving piston 
 the pistons; a trial spawner is sent without its data. Placing a stack which
 carries components weighs like a crafted result against `BUILD_BUDGET`.
 
+**Mob spawners** (`spawner.rs`, `loaded_chunks/spawners.rs`, `game/spawners.rs`). The spawners of the
+loaded chunks are held beside them with their counters, read from their entries when the chunk
+arrives, and written back before it is written, like the containers. Each tick, one look at each: a
+spawner in a chunk which ticks blocks, with a living player within its range, counts down, then
+makes its creatures with vanilla's draws. A species which the server does not have yet is waited
+for. A spawner far from everybody draws and writes nothing. One which finds no good place (a lit
+dungeon) tries again each tick, as in vanilla: that is the costly case, up to `SpawnCount` places a
+tick for each.
+
 **Signs and spawners** (`sign.rs`, `chunk_packet.rs`) are sent as vanilla reads their entry, not as
 the file has it: a side of a sign without four lines which can be read is empty, a wrong colour or
 glow is the default one, a field of a spawner which is no number takes its default, and only the
 creature shown next is kept of `SpawnData`. `chunk_packet/vectors.txt` is what vanilla's classes
-send for the same entries. The file is not rewritten. **Deviations**: a text or a creature which
+send for the same entries. Sending rewrites nothing in the file. **Deviations**: a text or a creature which
 passes what a client reads (2 MiB as it counts them, 512 levels) is left out, where vanilla sends
 it and the client disconnects; a line this server cannot read (selector, `nbt`, a player object, a
 `show_item` hover, a `custom` or `show_dialog` click, a lone surrogate) is sent as the file has it,
