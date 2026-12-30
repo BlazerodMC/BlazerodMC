@@ -31,7 +31,7 @@ fn takes(block: Block, held: &[Slot], slot: usize, stack: &Stack) -> bool {
             furnace::FUEL => {
                 FurnaceKind::is_fuel(stack) || item == Item::BUCKET && !bucket(&held[slot])
             }
-            // No face takes into the result slot.
+            furnace::RESULT => false,
             _ => true,
         };
     }
@@ -103,7 +103,7 @@ impl Game {
     }
 
     /// The slots which the container at `pos` shows to the face `face`, `None` without one.
-    fn places(&mut self, pos: [i32; 3], face: Direction) -> Option<(Block, Vec<Place>)> {
+    pub(super) fn places(&mut self, pos: [i32; 3], face: Direction) -> Option<(Block, Vec<Place>)> {
         let [x, y, z] = pos;
         let state = self.chunks.block_state(x, y, z)?;
         let block = state.block();
@@ -163,7 +163,7 @@ impl Game {
             .unwrap_or_default()
     }
 
-    fn set_slot(&mut self, (pos, slot): Place, stack: Slot) {
+    pub(super) fn set_slot(&mut self, (pos, slot): Place, stack: Slot) {
         let Some(mut held) = self.chunks.container(pos).map(<[Slot]>::to_vec) else {
             return;
         };
@@ -175,7 +175,7 @@ impl Game {
     }
 
     /// `addItem` of `one` item: whether one of `places` took it.
-    fn insert(&mut self, block: Block, places: &[Place], one: &Stack) -> bool {
+    pub(super) fn insert(&mut self, block: Block, places: &[Place], one: &Stack) -> bool {
         for &(pos, slot) in places {
             let Some(held) = self.chunks.container(pos) else {
                 continue;
@@ -194,14 +194,14 @@ impl Game {
         false
     }
 
-    /// An empty hopper which another one gives something waits: one tick less if it has had its
-    /// tick already.
-    fn wake_hopper(&mut self, pos: [i32; 3]) {
+    /// An empty hopper which is given something waits: one tick less if another hopper gives it
+    /// and it has had its tick already.
+    pub(super) fn wake_hopper(&mut self, pos: [i32; 3], by_hopper: bool) {
         let time = self.chunks.time;
         if let Some(mut hopper) = self.chunks.hopper(pos)
             && hopper.cooldown <= COOLDOWN
         {
-            hopper.cooldown = COOLDOWN - i32::from(hopper.ticked >= time);
+            hopper.cooldown = COOLDOWN - i32::from(by_hopper && hopper.ticked >= time);
             self.chunks.set_hopper(pos, hopper);
         }
     }
@@ -230,7 +230,7 @@ impl Game {
                 };
                 self.set_slot((pos, slot), left);
                 if wakes {
-                    self.wake_hopper(target);
+                    self.wake_hopper(target, true);
                 }
                 return true;
             }
@@ -238,7 +238,7 @@ impl Game {
         false
     }
 
-    fn holds_nothing(&mut self, pos: [i32; 3]) -> bool {
+    pub(super) fn holds_nothing(&mut self, pos: [i32; 3]) -> bool {
         let held = self.chunks.container(pos);
         held.is_some_and(|slots| slots.iter().all(|slot| *slot == Slot::Empty))
     }

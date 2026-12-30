@@ -27,6 +27,7 @@ pub fn kind(block: Block) -> Option<BlockEntityType> {
         "SmokerBlock" => "minecraft:smoker",
         "BrewingStandBlock" => "minecraft:brewing_stand",
         "HopperBlock" => "minecraft:hopper",
+        "DropperBlock" => "minecraft:dropper",
         _ => return None,
     };
     BlockEntityType::from_name(name)

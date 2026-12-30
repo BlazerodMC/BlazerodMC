@@ -304,6 +304,12 @@ impl LoadedChunks {
     }
 
     pub(crate) fn openers(&mut self, pos: [i32; 3]) -> Option<&mut i32> {
+        // A dropper counts nobody: its scheduled tick is the one which makes it drop.
+        let [x, y, z] = pos;
+        let state = self.block_state(x, y, z);
+        if state.is_some_and(|state| state.block() == Block::DROPPER) {
+            return None;
+        }
         self.hold(pos).map(|held| &mut held.openers)
     }
 

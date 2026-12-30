@@ -486,3 +486,23 @@ fn who_looks_into_a_barrel_sees_what_a_hopper_puts_in() {
         Clientbound::ContainerSetSlot(_) | Clientbound::ContainerSetContent(_)
     )));
 }
+
+#[test]
+fn a_dropper_opens_as_a_square_and_schedules_no_tick_for_it() {
+    let (mut game, id) = survival(Block::DROPPER, &[]);
+    set(
+        &mut game,
+        [AT[0], AT[1] + 1, AT[2]],
+        Block::STONE.default_state(),
+    );
+    open(&mut game, id, AT);
+    game.tick();
+    let found = packets(&mut game, id);
+    let screen = found.iter().find_map(|packet| match packet {
+        Clientbound::OpenScreen(open) => Some((open.menu, open.title.0.to_vec())),
+        _ => None,
+    });
+    let title = encoded(&Text::translatable("container.dropper"));
+    assert_eq!(screen, Some((blazerod_protocol::VarInt(6), title)));
+    assert!(game.chunks.openers(AT).is_none());
+}

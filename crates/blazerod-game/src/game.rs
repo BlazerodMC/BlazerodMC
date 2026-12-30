@@ -60,6 +60,7 @@ mod crossbow;
 mod damage;
 mod death;
 mod drop;
+mod droppers;
 mod drops;
 mod eating;
 mod effects;

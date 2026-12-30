@@ -33,6 +33,8 @@ const SMOKER_MENU: i32 = 23;
 const BREWING_MENU: i32 = 12;
 /// `minecraft:hopper`, there too.
 const HOPPER_MENU: i32 = 17;
+/// `minecraft:generic_3x3`, there too.
+const SQUARE_MENU: i32 = 6;
 /// `minecraft:stonecutter`, there too.
 const STONECUTTER_MENU: i32 = 25;
 /// `minecraft:ui.stonecutter.take_result` in the sound registry.
@@ -207,8 +209,10 @@ fn halves(
     pos: BlockPos,
     state: BlockState,
 ) -> Option<(BlockPos, Option<BlockPos>)> {
-    // A barrel, a furnace and a brewing stand open under anything.
-    if state.block().class() == "BarrelBlock" || container::has_tick(state.block()) {
+    // Chests alone stay shut under a block.
+    if matches!(state.block().class(), "BarrelBlock" | "DropperBlock")
+        || container::has_tick(state.block())
+    {
         return Some((pos, None));
     }
     let blocked = |at: BlockPos| {
@@ -367,6 +371,7 @@ impl Game {
                 _ if second.is_some() => "container.chestDouble",
                 (None, "BarrelBlock") => "container.barrel",
                 (None, "HopperBlock") => "container.hopper",
+                (None, "DropperBlock") => "container.dropper",
                 (None, _) => "container.chest",
             })
         });
@@ -423,6 +428,7 @@ impl Game {
             (None, Some(_)) => DOUBLE_CHEST_MENU,
             (None, None) if state.block() == Block::BREWING_STAND => BREWING_MENU,
             (None, None) if state.block() == Block::HOPPER => HOPPER_MENU,
+            (None, None) if state.block() == Block::DROPPER => SQUARE_MENU,
             (None, None) => CHEST_MENU,
         };
         let open = Open::Container {
