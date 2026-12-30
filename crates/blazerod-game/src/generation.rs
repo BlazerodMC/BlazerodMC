@@ -114,6 +114,17 @@ impl NoiseGenerator {
     /// `seed`, in a dimension of `height` blocks from `min_y`. An error says what the
     /// entry holds which cannot be used.
     pub fn new(stem: &Compound, seed: i64, min_y: i32, height: u16) -> Result<Self, String> {
+        Self::adjusted(stem, seed, min_y, height, |_| {})
+    }
+
+    /// [`Self::new`], with the structures of the datapack changed by `adjust` first.
+    fn adjusted(
+        stem: &Compound,
+        seed: i64,
+        min_y: i32,
+        height: u16,
+        adjust: fn(&mut Structures),
+    ) -> Result<Self, String> {
         // The server knows the heights and the sky of this type only.
         if let Some(Tag::Compound(_)) = stem.get("type") {
             return Err("dimension types written in the world are not supported".into());
@@ -154,7 +165,8 @@ impl NoiseGenerator {
         let spawn_target = spawn_target(&registries, &settings, seed)?;
         let features = terrain.features(&registries, &biomes, &source);
         let features = features.map_err(failed)?;
-        let structures = Structures::load(&registries, &biomes).map_err(failed)?;
+        let mut structures = Structures::load(&registries, &biomes).map_err(failed)?;
+        adjust(&mut structures);
         let mut generator = Self {
             seed,
             features,

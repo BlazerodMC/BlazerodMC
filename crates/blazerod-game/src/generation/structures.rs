@@ -244,6 +244,11 @@ mod tests {
     use super::*;
 
     fn overworld() -> NoiseGenerator {
+        overworld_with(|_| {})
+    }
+
+    /// The overworld of seed 1, its structures changed by `adjust`.
+    fn overworld_with(adjust: fn(&mut Structures)) -> NoiseGenerator {
         let compound = |entries: &[(&str, Tag)]| {
             let mut compound = Compound::new();
             for (key, value) in entries {
@@ -267,7 +272,39 @@ mod tests {
         ]) else {
             unreachable!()
         };
-        NoiseGenerator::new(&stem, 1, -64, 384).unwrap()
+        NoiseGenerator::adjusted(&stem, 1, -64, 384, adjust).unwrap()
+    }
+
+    /// Villages are not switched on yet: switched on here, `/locate` finds one, its
+    /// chunk keeps its pieces, and a chunk its far end is in refers to it.
+    #[test]
+    fn a_village_switched_on_is_located_saved_and_referred_to() {
+        const NAME: &str = "minecraft:village_plains";
+        let origin = [0, 64, 0];
+        assert_eq!(overworld().closest_structure(origin, &[NAME]), None);
+        let generator = overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                structure.written |= structure.jigsaw.is_some();
+            }
+        });
+        let ([x, y, z], name) = generator.closest_structure(origin, &[NAME]).unwrap();
+        assert_eq!((name, x % 16, y, z % 16), (NAME, 0, 0, 0));
+        let source = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        let held = generator.new_structures(source);
+        let start =
+            nbt::read_start(&held, NAME, 0, StructureType::Jigsaw, [source.x, source.z]).unwrap();
+        assert!(start.pieces.len() > 20, "{}", start.pieces.len());
+        let bounds = start.bounds().unwrap();
+        let far = ChunkPos {
+            x: (bounds.max[0] + 12) >> 4,
+            z: source.z,
+        };
+        assert!(far.x - source.x >= 2, "{bounds:?}");
+        let held = generator.new_structures(far);
+        assert!(nbt::references(&held, NAME, [far.x, far.z]).contains(&[source.x, source.z]));
     }
 
     /// The column answered is in a chunk which the terrain starts the structure in.
