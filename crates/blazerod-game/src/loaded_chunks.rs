@@ -958,6 +958,42 @@ impl LoadedChunks {
 
     /// Writes `held` on the sign at `pos`: the chunk is to be saved, and those who see it
     /// are told at the end of the tick (`sendBlockUpdated`).
+    /// Changes the block entity of the spawner at `pos`, and has the players told.
+    pub(crate) fn write_spawner(
+        &mut self,
+        pos @ [x, y, z]: [i32; 3],
+        edit: impl FnOnce(&mut Compound),
+    ) -> bool {
+        let at = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&at) else {
+            return false;
+        };
+        touch(chunk);
+        let saved = Arc::make_mut(chunk).saved_mut();
+        let mut entry = saved.block_entity(x, y, z).map_or_else(
+            || {
+                let mut entry = Compound::new();
+                entry.insert(
+                    "id",
+                    blazerod_nbt::Tag::String("minecraft:mob_spawner".into()),
+                );
+                for (key, value) in ["x", "y", "z"].into_iter().zip(pos) {
+                    entry.insert(key, blazerod_nbt::Tag::Int(value));
+                }
+                entry
+            },
+            Compound::clone,
+        );
+        edit(&mut entry);
+        saved.set_block_entity(entry);
+        self.mark_changed(at);
+        self.block_changes.push(pos);
+        true
+    }
+
     pub(crate) fn write_sign(&mut self, pos @ [x, y, z]: [i32; 3], held: &Sign) {
         let at = ChunkPos {
             x: x >> 4,

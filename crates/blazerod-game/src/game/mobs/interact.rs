@@ -9,7 +9,7 @@ use blazerod_protocol::play::particle::{Particle, ParticleData};
 use blazerod_world::save::GameType;
 
 use crate::game::Game;
-use crate::inventory::{Slot, item_tagged};
+use crate::inventory::item_tagged;
 use crate::mob::Mob;
 use crate::mob::love::Fed;
 
@@ -19,8 +19,8 @@ const HEARTS: i8 = 18;
 const BEYOND: f64 = 3.0;
 
 impl Game {
-    /// `interact`: `target` is what the client says, which may be anything. Only food given to a
-    /// creature does something yet.
+    /// `interact`: `target` is what the client says, which may be anything. Only food and spawn
+    /// eggs do something yet.
     pub(in crate::game) fn interact_packet(&mut self, id: i32, target: i32, offhand: bool) {
         if self.expelled.iter().any(|&(who, _)| who == id) {
             return;
@@ -53,26 +53,30 @@ impl Game {
         let Some(stack) = playing.held(offhand) else {
             return;
         };
-        if playing.cooling_down(&stack)
-            || !food.is_some_and(|food| item_tagged(stack.kind.item, food))
-        {
+        if playing.cooling_down(&stack) {
             return;
         }
-        let (by, keeps) = (playing.uuid, playing.player.abilities.instabuild);
+        // An egg of its kind comes before anything else the creature does with what is used.
+        if self.young_from_egg(target, &stack) {
+            self.use_up(id, slot);
+            // `SUCCESS_SERVER`.
+            self.swing_arm_of_all(id, offhand);
+            return;
+        }
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        if !food.is_some_and(|food| item_tagged(stack.kind.item, food)) {
+            return;
+        }
+        let by = playing.uuid;
         let Some(mob) = self.entities.store.get_mut::<Mob>(target) else {
             return;
         };
         let Some(fed) = mob.feed(by) else {
             return;
         };
-        if !keeps && let Some(playing) = self.players.get_mut(&id) {
-            let held = &mut playing.player.inventory_mut().slots[slot];
-            match held {
-                Slot::Stack(stack) if stack.count > 1 => stack.count -= 1,
-                _ => *held = Slot::Empty,
-            }
-            playing.send_slots(&[slot]);
-        }
+        self.use_up(id, slot);
         match fed {
             Fed::InLove => {
                 let event = EntityEvent {
