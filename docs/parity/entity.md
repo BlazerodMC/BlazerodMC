@@ -314,7 +314,7 @@
 | ENT-0310 | Memory of the last attacker (100 ticks) and of the responsible player (100 ticks, tamed wolves) | world/entity/LivingEntity.java resolvePlayerResponsibleForDamage | #134 | wip | | `game::combat::tests::who_hurt_last_is_credited_for_a_hundred_ticks` |
 | ENT-0311 | Detection of equipment changes: attribute modifiers, packet, hand swap | world/entity/LivingEntity.java detectEquipmentUpdates | #134 | done | | `game::visibility::tests::equipment::armor_is_told_to_the_wearer_and_to_those_who_see_it`, `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
 | ENT-0312 | Body rotation following the head and movement | world/entity/LivingEntity.java tickHeadTurn | #134 | todo | | |
-| ENT-0313 | Ground and air physics: block friction, friction and drag attributes, levitation | world/entity/LivingEntity.java travelInAir | #134 | todo | | |
+| ENT-0313 | Ground and air physics: block friction, friction and drag attributes, levitation | world/entity/LivingEntity.java travelInAir | #134 | wip | | `mob::effects::tests::levitation_lifts_and_slow_falling_holds_back_without_a_fall_adding_up` |
 | ENT-0314 | Water physics: slowdown, water efficiency, dolphin's grace, floating | world/entity/LivingEntity.java travelInWater | #134 | todo | | |
 | ENT-0315 | Lava physics and exiting a fluid against a ledge | world/entity/LivingEntity.java travelInLava | #134 | todo | | |
 | ENT-0316 | Elytra physics (lift, dive, climb) | world/entity/LivingEntity.java updateFallFlyingMovement | #134 | todo | | |
@@ -338,7 +338,7 @@
 | ENT-0334 | Line-of-sight raycast (128 blocks) | world/entity/LivingEntity.java hasLineOfSight | #135 | todo | | |
 | ENT-0335 | Item dropped by an entity: eye position, directed or random velocity, delay 40 | world/entity/LivingEntity.java createItemStackToDrop | #135 | todo | | |
 | ENT-0336 | Attributes: recompute and clamp health/absorption, scale, waypoint | world/entity/LivingEntity.java onAttributeUpdated | #135 | todo | | |
-| ENT-0337 | Damage: refused if invulnerable, dead, fire with fire resistance; wake-up | world/entity/LivingEntity.java hurtServer | #135 | todo | | |
+| ENT-0337 | Damage: refused if invulnerable, dead, fire with fire resistance; wake-up | world/entity/LivingEntity.java hurtServer | #135 | wip | | `game::mobs::effects::tests::a_cow_with_fire_resistance_is_not_burnt_but_still_poisoned` |
 | ENT-0338 | Damage: blocking by item (angle, delay, bypassing types, piercing arrows) | world/entity/LivingEntity.java applyItemBlocking | #135 | wip | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
 | ENT-0339 | Blocking: attacker knockback, shield disabling, wear | world/entity/LivingEntity.java blockUsingItem | #135 | done | | `game::combat::tests::shield::an_axe_brings_the_shield_down_for_five_seconds` |
 | ENT-0340 | Damage: x5 freezing on sensitive types, helmet reduces falling objects by 25% | world/entity/LivingEntity.java hurtServer | #135 | todo | | |
@@ -379,7 +379,7 @@
 | ENT-0375 | Weaving: 2-3 cobwebs around on death | world/effect/WeavingMobEffect.java onMobRemoved | #120 | todo | | |
 | ENT-0376 | Wind charged: wind burst explosion on death | world/effect/WindChargedMobEffect.java onMobRemoved | #120 | todo | | |
 | ENT-0377 | Raid omen: starts or extends the raid on expiry | world/effect/RaidOmenMobEffect.java applyEffectTick | #120 | todo | | |
-| ENT-0378 | Conduit power/breath of the nautilus: water breathing and air refill | world/effect/MobEffectUtil.java shouldEffectsRefillAirsupply | #119 | todo | | |
+| ENT-0378 | Conduit power/breath of the nautilus: water breathing and air refill | world/effect/MobEffectUtil.java shouldEffectsRefillAirsupply | #119 | wip | | `mob::effects::tests::water_breathing_keeps_the_air_and_the_nautilus_does_not_give_it_back` |
 | ENT-0379 | Effect applied to players around (guardian, warden, mobs) with refresh threshold | world/effect/MobEffectUtil.java addEffectToPlayersAround | #119 | todo | | |
 | ENT-0380 | Sound effects on application (omens, freezing) | world/effect/MobEffect.java onEffectAdded | #119 | todo | | |
 | ENT-0381 | Data-driven damage types: msgId, difficulty scaling, exhaustion, sound effects | world/damagesource/DamageType.java | #130 | todo | | |

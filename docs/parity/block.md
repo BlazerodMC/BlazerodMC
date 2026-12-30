@@ -42,7 +42,7 @@
 | BLK-0038 | Block `CandleCakeBlock`: candle_cake, white_candle_cake, orange_candle_cake, magenta_candle_cake, light_blue_candle_cake, yellow_candle_cake (+11) | world/level/block/CandleCakeBlock.java | #56 | todo | | |
 | BLK-0039 | Block `CarpetBlock`: moss_carpet | world/level/block/CarpetBlock.java | #56 | todo | | |
 | BLK-0040 | Block `CarrotBlock`: carrots | world/level/block/CarrotBlock.java | #56 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does |
-| BLK-0041 | Block `CartographyTableBlock`: cartography_table | world/level/block/CartographyTableBlock.java | #56 | todo | | |
+| BLK-0041 | Block `CartographyTableBlock`: cartography_table | world/level/block/CartographyTableBlock.java | #56 | done | #905 | `game::place::tests::a_cartography_table_is_placed_and_opens`, `game::window::cartography_tests::a_right_click_opens_the_table` |
 | BLK-0042 | Block `CarvedPumpkinBlock`: carved_pumpkin, jack_o_lantern | world/level/block/CarvedPumpkinBlock.java | #57 | todo | | |
 | BLK-0043 | Block `CauldronBlock`: cauldron | world/level/block/CauldronBlock.java | #57 | wip | #573 | `game::cauldrons::tests::cauldrons_take_and_give_as_vanillas_do` |
 | BLK-0044 | Block `CaveVinesBlock`: cave_vines | world/level/block/CaveVinesBlock.java | #57 | todo | | |
@@ -74,7 +74,7 @@
 | BLK-0070 | Block `CryingObsidianBlock`: crying_obsidian | world/level/block/CryingObsidianBlock.java | #58 | todo | | |
 | BLK-0071 | Block `DaylightDetectorBlock`: daylight_detector | world/level/block/DaylightDetectorBlock.java | #58 | todo | | |
 | BLK-0072 | Block `DecoratedPotBlock`: decorated_pot | world/level/block/DecoratedPotBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0073 | Block `DetectorRailBlock`: detector_rail | world/level/block/DetectorRailBlock.java | #58 | todo | | |
+| BLK-0073 | Block `DetectorRailBlock`: detector_rail | world/level/block/DetectorRailBlock.java | #58 | wip | #914 | |
 | BLK-0074 | Block `DispenserBlock`: dispenser | world/level/block/DispenserBlock.java | #58 | todo | | |
 | BLK-0075 | Block `DoorBlock`: oak_door, iron_door, spruce_door, birch_door, jungle_door, acacia_door (+12) | world/level/block/DoorBlock.java | #58 | todo | | |
 | BLK-0076 | Block `DoublePlantBlock`: tall_grass, large_fern, pitcher_plant | world/level/block/DoublePlantBlock.java | #58 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
@@ -164,10 +164,10 @@
 | BLK-0160 | Block `PotentSulfurBlock`: potent_sulfur | world/level/block/PotentSulfurBlock.java | #62 | todo | | |
 | BLK-0161 | Block `PowderSnowBlock`: powder_snow | world/level/block/PowderSnowBlock.java | #62 | todo | | |
 | BLK-0162 | Block `PoweredBlock`: redstone_block | world/level/block/PoweredBlock.java | #62 | todo | | |
-| BLK-0163 | Block `PoweredRailBlock`: powered_rail, activator_rail | world/level/block/PoweredRailBlock.java | #62 | todo | | |
+| BLK-0163 | Block `PoweredRailBlock`: powered_rail, activator_rail | world/level/block/PoweredRailBlock.java | #62 | wip | #914 | |
 | BLK-0164 | Block `PressurePlateBlock`: stone_pressure_plate, oak_pressure_plate, spruce_pressure_plate, birch_pressure_plate, jungle_pressure_plate, acacia_pressure_plate (+9) | world/level/block/PressurePlateBlock.java | #62 | todo | | |
 | BLK-0165 | Block `PumpkinBlock`: pumpkin | world/level/block/PumpkinBlock.java | #62 | todo | | |
-| BLK-0166 | Block `RailBlock`: rail | world/level/block/RailBlock.java | #62 | todo | | |
+| BLK-0166 | Block `RailBlock`: rail | world/level/block/RailBlock.java | #62 | wip | #914 | |
 | BLK-0167 | Block `RedStoneOreBlock`: redstone_ore, deepslate_redstone_ore | world/level/block/RedStoneOreBlock.java | #62 | todo | | |
 | BLK-0168 | Block `RedstoneLampBlock`: redstone_lamp | world/level/block/RedstoneLampBlock.java | #62 | todo | | |
 | BLK-0169 | Block `RedstoneTorchBlock`: redstone_torch | world/level/block/RedstoneTorchBlock.java | #62 | todo | | |

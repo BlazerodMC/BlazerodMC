@@ -1322,6 +1322,7 @@ impl Game {
         let click = matches!(input, Input::Click { .. } | Input::ContainerButton { .. });
         if click {
             self.show_containers(id);
+            self.seat_at_cartography(id);
         }
         let Some(playing) = self.players.get_mut(&id) else {
             return Ok(());
