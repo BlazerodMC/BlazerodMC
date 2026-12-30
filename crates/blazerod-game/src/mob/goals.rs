@@ -302,7 +302,8 @@ impl Mob {
             self.ai.calm -= 1;
             return false;
         }
-        let food = self.species.food;
+        let (food, lure) = (self.species.food, self.species.lure);
+        let tempting = |item| item_tagged(item, food) || lure == Some(item);
         let near = |player: &&Follower| {
             let far = seen_from(player, TEMPT_RANGE);
             squared(self.position, player.position) <= far * far
@@ -312,7 +313,7 @@ impl Mob {
             .iter()
             .filter(|player| player.alive)
             .filter(near)
-            .filter(|player| player.hands.iter().any(|&item| item_tagged(item, food)))
+            .filter(|player| player.hands.iter().any(|&item| tempting(item)))
             .map(|player| (squared(self.position, player.position), player.id))
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, id)| id);

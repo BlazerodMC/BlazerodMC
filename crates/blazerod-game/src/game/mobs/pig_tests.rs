@@ -1,0 +1,123 @@
+//! What is the pig's own.
+
+use blazerod_data::Item;
+
+use super::tests::{only, ready, received, run};
+use crate::game::{Game, Input};
+use crate::mob::{Mob, PIG};
+
+fn pig_before(data: &str) -> (Game, i32) {
+    let (mut game, player) = ready();
+    game.input(player, Input::Loaded).unwrap();
+    for _ in 0..20 {
+        game.tick();
+    }
+    game.take_out(player);
+    let [x, y, z] = game.players[&player].player.position;
+    let command = format!("summon pig {x} {y} {} {data}", z + 2.0);
+    run(&mut game, command.trim_end());
+    (game, player)
+}
+
+#[test]
+fn a_summoned_pig_is_shown_with_its_size_health_and_looks() {
+    let (mut game, player) = pig_before(r#"{variant:"cold",sound_variant:"mini"}"#);
+    game.tick();
+    let mob = only(&game);
+    assert_eq!(mob.species.kind, PIG.kind);
+    assert_eq!((mob.health, mob.eye_height()), (10.0, f64::from(0.765_f32)));
+    let saved = mob.save();
+    for (key, name) in [
+        ("variant", "minecraft:cold"),
+        ("sound_variant", "minecraft:mini"),
+    ] {
+        let wanted = blazerod_nbt::Tag::String(name.into());
+        let (got, wanted) = (saved.get(key), Some(&wanted));
+        assert_eq!(format!("{got:?}"), format!("{wanted:?}"), "{key}");
+    }
+    let packets = received(&mut game, player).join("\n");
+    for wanted in ["PigVariant(", "PigSoundVariant(", "Float(10.0)"] {
+        assert!(packets.contains(wanted), "{wanted}: {packets}");
+    }
+    let looks: Vec<u8> = super::data(only(&game))
+        .iter()
+        .map(|field| field.0)
+        .filter(|&at| at >= 18)
+        .collect();
+    assert_eq!(looks, [19, 20]);
+}
+
+#[test]
+fn a_pig_has_its_own_voice_grown_and_young() {
+    use blazerod_data::SoundEvent;
+    let moody = |baby| PIG.voice(2, baby).unwrap()[0];
+    assert_eq!(moody(false), SoundEvent::ENTITY_PIG_MINI_HURT);
+    assert_eq!(moody(true), SoundEvent::ENTITY_BABY_PIG_HURT);
+    let names = [
+        SoundEvent::ENTITY_PIG_BIG_DEATH,
+        SoundEvent::ENTITY_PIG_DEATH,
+        SoundEvent::ENTITY_PIG_MINI_DEATH,
+    ];
+    for (at, death) in names.into_iter().enumerate() {
+        assert_eq!(PIG.voice(at as u16, false).unwrap()[1], death);
+    }
+}
+
+#[test]
+fn a_dead_pig_leaves_pork_cooked_if_it_burnt() {
+    for (data, meat) in [("", Item::PORKCHOP), ("{Fire:200}", Item::COOKED_PORKCHOP)] {
+        let (mut game, _) = pig_before(data);
+        run(&mut game, "kill @e[type=pig]");
+        let dropped: Vec<Item> = game
+            .items()
+            .iter()
+            .map(|item| item.stack.kind.item)
+            .collect();
+        assert!(dropped.contains(&meat), "{dropped:?}");
+    }
+}
+
+/// The wheat of a cow does nothing to a pig; a carrot feeds it, and a carrot on a stick only
+/// draws it.
+#[test]
+fn a_pig_eats_its_own_food_and_follows_a_carrot_on_a_stick() {
+    for (item, love, comes) in [
+        (Item::CARROT, 600, true),
+        (Item::POTATO, 600, true),
+        (Item::BEETROOT, 600, true),
+        (Item::WHEAT, 0, false),
+        (Item::CARROT_ON_A_STICK, 0, true),
+    ] {
+        let (mut game, player) = pig_before("{NoAI:1b}");
+        let playing = game.players.get_mut(&player).unwrap();
+        let slot = playing.hand_slot(false);
+        playing.player.inventory_mut().slots[slot] =
+            crate::inventory::Slot::Stack(crate::inventory::Stack::plain(item, 4));
+        let id = only(&game).id;
+        game.input(
+            player,
+            Input::Interact {
+                target: id,
+                offhand: false,
+            },
+        )
+        .unwrap();
+        assert_eq!(only(&game).love, love, "{item:?}");
+
+        // Six blocks off, with a mind of its own.
+        let [x, y, z] = game.players[&player].player.position;
+        run(&mut game, "kill @e[type=pig]");
+        for _ in 0..30 {
+            game.tick();
+        }
+        run(&mut game, &format!("summon pig {x} {y} {}", z + 6.0));
+        for _ in 0..80 {
+            game.tick();
+        }
+        let pig: &Mob = game.mobs().iter().find(|mob| !mob.dead()).unwrap();
+        let apart = (pig.position[2] - z).abs().max((pig.position[0] - x).abs());
+        if comes {
+            assert!(apart < 3.5, "{item:?} {apart}");
+        }
+    }
+}

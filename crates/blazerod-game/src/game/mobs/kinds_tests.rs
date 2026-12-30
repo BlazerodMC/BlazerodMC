@@ -28,8 +28,10 @@ static MONSTER: Species = Species {
             SoundEvent::ENTITY_ZOMBIE_DEATH,
         ],
     )],
+    young_voice: None,
     loot: "minecraft:entities/cow",
     food: "minecraft:cow_food",
+    lure: None,
     goals: &[],
 };
 

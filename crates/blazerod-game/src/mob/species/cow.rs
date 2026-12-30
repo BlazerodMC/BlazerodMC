@@ -16,6 +16,7 @@ pub static COW: Species = Species {
     speed: 0.2_f32 as f64,
     follow_range: 16.0,
     variants: Some(Variants {
+        at: 18,
         looks: (&COW_VARIANT, EntityValue::CowVariant),
         voices: (&COW_SOUND_VARIANT, EntityValue::CowSoundVariant),
         defaults: ["minecraft:temperate", "minecraft:classic"],
@@ -45,8 +46,10 @@ pub static COW: Species = Species {
             ],
         ),
     ],
+    young_voice: None,
     loot: "minecraft:entities/cow",
     food: "minecraft:cow_food",
+    lure: None,
     goals: &[
         (0, Goal::Float),
         (1, Goal::Panic(2.0)),

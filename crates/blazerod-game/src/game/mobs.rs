@@ -40,9 +40,6 @@ const MOB_FLAGS: u8 = 15;
 /// `AgeableMob.DATA_BABY_ID` and `AGE_LOCKED`.
 const BABY: u8 = 16;
 const AGE_LOCKED: u8 = 17;
-/// The variant and the sound variant of a species.
-const VARIANT: u8 = 18;
-const SOUND: u8 = 19;
 const LEFT_HANDED: u8 = 2;
 const NO_AI: u8 = 1;
 /// `random.triangle(0, …)` of `Mob.finalizeSpawn`.
@@ -84,8 +81,16 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         let [first, voice] = variants.defaults;
         let ((looks, look), (voices, sound)) = (variants.looks, variants.voices);
         [
-            (VARIANT, look(mob.variant.into()), look(rank(looks, first))),
-            (SOUND, sound(mob.sound.into()), sound(rank(voices, voice))),
+            (
+                variants.at,
+                look(mob.variant.into()),
+                look(rank(looks, first)),
+            ),
+            (
+                variants.at + 1,
+                sound(mob.sound.into()),
+                sound(rank(voices, voice)),
+            ),
         ]
     });
     let fields = [
@@ -250,5 +255,7 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 mod goals_tests;
 #[cfg(test)]
 mod kinds_tests;
+#[cfg(test)]
+mod pig_tests;
 #[cfg(test)]
 mod tests;

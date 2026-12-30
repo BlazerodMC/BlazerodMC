@@ -133,7 +133,7 @@ fn a_hostile_entry_is_bounded_or_left_alone() {
     let short = entry(&[("Pos", Tag::List(vec![Tag::Double(1.0)]))]);
     assert!(Mob::load(1, &short, 2).is_none());
     let mut other = entry(&[]);
-    other.insert("id", Tag::String("minecraft:pig".into()));
+    other.insert("id", Tag::String("minecraft:sheep".into()));
     assert!(Mob::load(1, &other, 2).is_none());
     let wild = entry(&[
         ("Pos", doubles([1.0e300, 0.0, 0.0])),

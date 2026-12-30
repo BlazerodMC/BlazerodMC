@@ -28,7 +28,7 @@ use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-pub use species::{COW, Category, Species, Variants};
+pub use species::{COW, Category, PIG, Species, Variants};
 
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
