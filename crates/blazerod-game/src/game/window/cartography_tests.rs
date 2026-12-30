@@ -325,3 +325,33 @@ fn closing_gives_the_inputs_back_and_no_result() {
     assert_eq!(held.len(), 2, "{held:?}");
     assert_eq!(saved(&mut game).1, None);
 }
+
+/// Two takings within a tick are heard once, the next tick's is heard again.
+#[test]
+fn the_taking_is_heard_once_a_tick() {
+    let (mut game, id) = loaded(&charted(0, false), 3, Item::MAP, 3);
+    heard(&mut game, id);
+    click(&mut game, id, 2, 0, Throw);
+    click(&mut game, id, 2, 0, Throw);
+    assert_eq!(at(&game, id, 1), Some((Item::MAP, 1, None)));
+    assert_eq!(heard(&mut game, id), 1);
+    game.tick();
+    click(&mut game, id, 2, 0, Throw);
+    assert_eq!(heard(&mut game, id), 1);
+}
+
+/// A map which is only on the cursor when it is put in by the mouse is known to the table.
+#[test]
+fn a_map_put_in_by_the_mouse_shows_its_preview() {
+    let stacks = [(BAG, map(0, 1)), (BAG + 1, Stack::plain(Item::PAPER, 1))];
+    let (mut game, id) = open(&charted(0, false), &stacks);
+    click(&mut game, id, 4, 0, QuickMove);
+    click(&mut game, id, 3, 0, Pickup);
+    game.tick();
+    click(&mut game, id, 0, 0, Pickup);
+    let inventory = game.players[&id].player.inventory();
+    let Slot::Stack(result) = &inventory.slots[inventory.slot_at(2).unwrap()] else {
+        panic!("no preview");
+    };
+    assert_eq!(result.component("map_post_processing"), Some(&Tag::Int(1)));
+}

@@ -425,13 +425,24 @@ impl Terrain {
         if self.height == 0 {
             return self.dimension.0;
         }
+        let top = self
+            .base_column(x, z)
+            .iter()
+            .rposition(|&block| counts(block));
+        top.map_or(self.dimension.0, |y| self.min_y + y as i32 + 1)
+    }
+
+    /// `ChunkGenerator.getBaseColumn`: what the noise puts in a column, from the bottom
+    /// of the generated blocks up.
+    pub(crate) fn base_column(&self, x: i32, z: i32) -> Vec<Substance> {
+        if self.height == 0 {
+            return Vec::new();
+        }
         let volume = Volume {
             min: [x, self.min_y, z],
             size: [1, self.height, 1],
         };
-        let (column, _) = self.fill(volume);
-        let top = column.blocks.iter().rposition(|&block| counts(block));
-        top.map_or(self.dimension.0, |y| self.min_y + y as i32 + 1)
+        self.fill(volume).0.blocks
     }
 
     /// The blocks of `volume`, `y` first, then `z`, then `x`.

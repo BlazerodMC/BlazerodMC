@@ -54,7 +54,8 @@ def main():
         sys.exit("the run did not start")
     print(f"https://github.com/{REPO}/actions/runs/{run}", flush=True)
     while True:
-        time.sleep(15)
+        # All agents share the 5,000 requests an hour of one account.
+        time.sleep(60)
         state = json.loads(gh("run", "view", str(run), "--repo", REPO, "--json", "status,conclusion,jobs"))
         if state["status"] == "completed":
             break

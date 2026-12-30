@@ -238,10 +238,28 @@ impl NoiseGenerator {
         wanted: &[&str],
         radius: i32,
     ) -> Option<([i32; 3], &'static str)> {
+        self.search_structure(origin, wanted, radius, &mut 0)
+    }
+
+    /// [`Self::closest_structure_within`], counting in `tried` the chunks asked for their starts.
+    fn search_structure(
+        &self,
+        origin: [i32; 3],
+        wanted: &[&str],
+        radius: i32,
+        tried: &mut usize,
+    ) -> Option<([i32; 3], &'static str)> {
         let state = self.structures.as_ref()?;
         let structures = state.structures();
+        let biomes = self.source.possible_biomes();
         let name = |index: usize| {
-            let name = structures.structures[index].name.as_str();
+            let structure = &structures.structures[index];
+            // None of its biomes is in this world: it starts nowhere, and vanilla does
+            // not look (`ChunkGeneratorStructureState.generatePositions`).
+            if !biomes.iter().any(|b| structure.biomes.contains(b)) {
+                return None;
+            }
+            let name = structure.name.as_str();
             blazerod_data::WORLDGEN
                 .iter()
                 .filter(|(registry, _)| *registry == "worldgen/structure")
@@ -277,6 +295,7 @@ impl NoiseGenerator {
                     if !state.is_structure_chunk(set, chunk) {
                         return None;
                     }
+                    *tried += 1;
                     let starts = self.terrain.structure_starts(state, &self.source, chunk);
                     let start = starts.iter().find_map(|start| name(start.structure))?;
                     Some((placed.placement.locate_pos(chunk), start))

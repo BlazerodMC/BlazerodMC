@@ -746,7 +746,7 @@ fn what_a_stack_marks_is_checked() {
     let (mut game, id) = with_map();
     let slot = selected(&game, id);
     let plain = here(&game, 0).data.center;
-    let mut hold_marks = |game: &mut Game, decorations: Tag| {
+    let hold_marks = |game: &mut Game, decorations: Tag| {
         let stack = treasure_map(Item::FILLED_MAP, 0, decorations);
         hold(game, id, slot, stack);
         game.tick();

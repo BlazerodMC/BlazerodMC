@@ -1,9 +1,9 @@
 //! End to end: the server runs in a child process, this test binary started again,
 //! so that the tick can be made to hang or panic.
 
+use crate::scratch::Scratch;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
@@ -97,11 +97,11 @@ fn wait_for(child: &mut Child, mode: &str, started: Instant) {
 }
 
 /// A child with RCON on a port which was free, and a client of it which has logged in.
-fn serve_rcon(mode: &str, name: &str) -> (PathBuf, Child, TcpStream) {
+fn serve_rcon(mode: &str, name: &str) -> (Scratch, Child, TcpStream) {
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     let port = listener.local_addr().unwrap().port();
     drop(listener);
-    let dir: PathBuf = crate::test_dir(name);
+    let dir = crate::test_dir(name);
     let settings = format!(
         "level-type=flat\nmax-tick-time=0\nenable-rcon=true\nrcon.password=x\nrcon.port={port}"
     );
@@ -168,7 +168,7 @@ fn a_stop_during_a_search_of_rcon_is_not_held_by_it() {
 
 /// Runs the child, types `input` after `wait`, and fails instead of hanging.
 fn serve(mode: &str, settings: &str, wait: Duration, input: &str) -> Outcome {
-    let dir: PathBuf = crate::test_dir(&format!("server-{mode}-{}", settings.len()));
+    let dir = crate::test_dir(&format!("server-{mode}-{}", settings.len()));
     let started = Instant::now();
     let mut child = spawn(&dir, mode, settings);
     let mut stdin = child.stdin.take().unwrap();
@@ -206,7 +206,7 @@ fn a_healthy_server_outlives_max_tick_time() {
 fn the_answer_of_a_search_reaches_the_console() {
     let wait = Duration::from_millis(1500);
     let typed = "locate biome plains\n";
-    let dir: PathBuf = crate::test_dir("server-locate");
+    let dir = crate::test_dir("server-locate");
     let mut child = spawn(&dir, "idle", "level-type=flat");
     let mut stdin = child.stdin.take().unwrap();
     sleep(wait);
@@ -320,7 +320,7 @@ fn assert_trace(log: &str, message: &str, cause: &str) {
 
 #[test]
 fn a_forced_exit_waits_for_a_console_that_is_read_late() {
-    let dir: PathBuf = crate::test_dir("server-halt");
+    let dir = crate::test_dir("server-halt");
     let mut child = Command::new(std::env::current_exe().unwrap())
         .args(["server::tests::child", "--exact", "--nocapture"])
         .env(MODE, "halt")

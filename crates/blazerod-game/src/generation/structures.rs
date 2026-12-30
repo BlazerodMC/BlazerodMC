@@ -27,6 +27,8 @@ fn reaches(kind: StructureType, [dx, dz]: [i32; 2]) -> bool {
         StructureType::Igloo => away <= 1,
         // The small ruins of a cluster lie up to two chunks around the large one.
         StructureType::OceanRuin => away <= 3,
+        // A mirrored portal reaches the chunk next to its own.
+        StructureType::RuinedPortal => away <= 1,
         // No other is wider than 32 blocks, a turned template begins no further than a
         // chunk west, and none reaches north.
         _ => dx.abs() <= 1 && (-1..=0).contains(&dz),
@@ -81,8 +83,12 @@ impl NoiseGenerator {
                     .terrain
                     .structure_starts_of(state, &self.source, source, wanted);
                 for mut start in starts {
-                    let reaches = start.bounds();
-                    if !reaches.is_some_and(|bounds| bounds.touches_chunk([pos.x, pos.z])) {
+                    // A chunk keeps what starts in it, even a mirrored portal which lies
+                    // wholly beside it, and refers to what reaches it.
+                    let bounds = start.bounds();
+                    let reaches = bounds.is_some_and(|bounds| bounds.touches_chunk([pos.x, pos.z]));
+                    let own = (dx, dz) == (0, 0);
+                    if !reaches && !own {
                         continue;
                     }
                     if found.is_empty() {
@@ -91,11 +97,13 @@ impl NoiseGenerator {
                         }
                     }
                     let name = &state.structures().structures[start.structure].name;
-                    if (dx, dz) == (0, 0) {
+                    if own {
                         self.spawned_already(&mut start);
                         nbt::write_start(&mut found, name, &start);
                     }
-                    nbt::add_reference(&mut found, name, source);
+                    if reaches {
+                        nbt::add_reference(&mut found, name, source);
+                    }
                 }
             }
         }
@@ -346,6 +354,27 @@ mod tests {
         assert!(has(15) && has(26) && has(0));
         let coloured = colors.iter().filter(|&&color| color != 0).count();
         assert!((500..12_000).contains(&coloured), "{coloured}");
+    }
+
+    /// What the overworld has no biome for is not searched at all, alone or in a tag.
+    #[test]
+    fn a_structure_of_another_dimension_is_not_searched() {
+        let generator = overworld();
+        for name in [
+            "minecraft:ruined_portal_nether",
+            "minecraft:fortress",
+            "minecraft:end_city",
+        ] {
+            let mut tried = 0;
+            let found = generator.search_structure([0, 64, 0], &[name], 100, &mut tried);
+            assert_eq!((found, tried), (None, 0), "{name}");
+        }
+        let both = ["minecraft:ruined_portal_nether", "minecraft:ruined_portal"];
+        let mut tried = 0;
+        let found = generator.search_structure([0, 64, 0], &both, 100, &mut tried);
+        let alone = generator.closest_structure([0, 64, 0], &both[1..]);
+        assert_eq!(found, alone);
+        assert!(found.is_some() && tried > 0);
     }
 
     /// Of several sets the closest of the first radius to hold one answers

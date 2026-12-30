@@ -257,6 +257,27 @@ fn slot_of(entry: &Compound) -> usize {
     usize::from(entry.get("Slot").and_then(codec_int).unwrap_or(0) as u8)
 }
 
+/// The items [`Inventory::read`] would put in the hotbar slot `selected` and in the off hand.
+pub(crate) fn hands(file: &Compound, selected: usize) -> [Item; 2] {
+    let item = |entry: &Tag| match read_item(entry) {
+        Some(item) if item != Item::AIR => Some(item),
+        _ => None,
+    };
+    let list = match file.get("Inventory") {
+        Some(Tag::List(list)) => list.as_slice(),
+        _ => &[],
+    };
+    // The last readable stack of a slot wins.
+    let main = entries(file, selected)
+        .filter_map(|at| item(list.get(at)?))
+        .last();
+    let other = match file.get("equipment") {
+        Some(Tag::Compound(equipment)) => equipment.get("offhand").and_then(item),
+        _ => None,
+    };
+    [main, other].map(|hand| hand.unwrap_or(Item::AIR))
+}
+
 /// The positions, in the `Inventory` list, of the entries of slot `slot`.
 fn entries(file: &Compound, slot: usize) -> impl Iterator<Item = usize> {
     let list = match file.get("Inventory") {
@@ -325,14 +346,17 @@ fn write_equipment(file: &mut Compound, key: &str, stack: Option<Compound>) {
     }
 }
 
+/// The item an entry names.
+fn read_item(entry: &Tag) -> Option<Item> {
+    let Tag::Compound(data) = entry else {
+        return None;
+    };
+    Item::from_name(data.get("id").and_then(identifier)?.as_str())
+}
+
 /// An item entry: known `id`, otherwise unreadable.
 pub(crate) fn read_slot(entry: &Tag) -> Slot {
-    let item = match entry {
-        Tag::Compound(data) => data.get("id").and_then(identifier),
-        _ => None,
-    };
-    let item = item.and_then(|id| Item::from_name(id.as_str()));
-    match (entry, item) {
+    match (entry, read_item(entry)) {
         (Tag::Compound(data), Some(item)) if item != Item::AIR => {
             Slot::Stack(Stack::read(item, data))
         }

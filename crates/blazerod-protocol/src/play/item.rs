@@ -676,4 +676,12 @@ mod tests {
             assert_eq!(read == nested(depth), fits, "{depth}");
         }
     }
+
+    /// What a cartography table has still to do to a map is in no file.
+    #[test]
+    fn the_step_of_a_map_being_made_is_not_written() {
+        let mut map = ItemStack::new(Item::from_name("minecraft:filled_map").unwrap(), 1);
+        map.added = vec![Component::MapPostProcessing(VarInt(1))];
+        assert_eq!(map.write_components(), Some(Compound::new()));
+    }
 }

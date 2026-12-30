@@ -1,7 +1,8 @@
 //! `chest_vectors.txt`: what vanilla 26.4.1's own classes put in the 27 slots of a container
 //! (`LootTable.fill`) for the chest tables of desert pyramids and buried treasures, of a
 //! shipwreck's supplies and of ruined portals, and for those of the ice box of an ancient
-//! city, of desert wells and of bartering piglins: `V` with a seed, `Q` two draws in a row from the sequence of the table in a world of that seed.
+//! city, of desert wells, of bartering piglins, of jungle temples and of strongholds, whose
+//! books are enchanted with levels: `V` with a seed, `Q` two draws in a row from the sequence of the table in a world of that seed.
 //! Then the slots already taken, and what each other slot got.
 
 use blazerod_worldgen::random::LegacyRandom;
@@ -17,7 +18,10 @@ fn written((slot, drop): &(usize, Drop)) -> String {
     if let Some(potion) = drop.potion {
         text += &format!("@{}", short(potion));
     }
-    if let Some((name, level)) = drop.enchantment {
+    // Vanilla keeps them in no order: by name in the vectors.
+    let mut enchantments = drop.enchantments.clone();
+    enchantments.sort_unstable();
+    for (name, level) in enchantments {
         text += &format!("@{}:{level}", short(name));
     }
     if let Some((effect, duration)) = drop.stew {
@@ -26,13 +30,12 @@ fn written((slot, drop): &(usize, Drop)) -> String {
     text
 }
 
-#[test]
-fn chests_are_filled_as_vanilla_fills_them() {
-    let tables = LootTables::vanilla();
+/// Compares each line with what the table of its name puts in the slots; how many.
+fn filled_as_written(tables: &LootTables, lines: &str) -> usize {
     let context = Context::default();
     let mut sequences = RandomSequences::default();
     let mut level = LegacyRandom::new(0);
-    let lines = include_str!("chest_vectors.txt").lines();
+    let lines = lines.lines();
     let mut checked = 0;
     for line in lines {
         let mut words = line.split(' ');
@@ -62,7 +65,84 @@ fn chests_are_filled_as_vanilla_fills_them() {
         assert_eq!(filled, words.collect::<Vec<_>>(), "{line}");
         checked += 1;
     }
-    assert_eq!(checked, 122);
+    checked
+}
+
+#[test]
+fn chests_are_filled_as_vanilla_fills_them() {
+    let lines = include_str!("chest_vectors.txt");
+    assert_eq!(filled_as_written(&LootTables::vanilla(), lines), 182);
+}
+
+/// `enchanted_vectors.txt`: what vanilla puts in a chest of swords, bows, armor, tools, books
+/// and sticks, each enchanted with 0 to 50 levels, from the tag of the loot and from all;
+/// `t/most` asks for as many levels as an `int` holds, which wraps round.
+#[test]
+fn whatever_is_enchanted_with_levels_gets_what_vanilla_gives_it() {
+    let tables = LootTables::load(
+        &[
+            ("minecraft:t/loot", include_str!("enchanted.json")),
+            ("minecraft:t/any", include_str!("enchanted_any.json")),
+            ("minecraft:t/most", include_str!("enchanted_most.json")),
+        ],
+        &[],
+    );
+    let lines = include_str!("enchanted_vectors.txt");
+    assert_eq!(filled_as_written(&tables, lines), 18);
+}
+
+/// The items of a table of one entry which `modifier` changes.
+fn rolled(item: &str, modifier: &str) -> (Vec<Drop>, i32) {
+    let json = format!(
+        r#"{{"pools":[{{"rolls":1,"entries":[{{"type":"item","name":"{item}","modifier":{modifier}}}]}}]}}"#
+    );
+    let tables = LootTables::load(&[("a:t", &json)], &[]);
+    let mut random = LegacyRandom::new(5);
+    let drops = tables
+        .get("a:t")
+        .unwrap()
+        .roll(&Context::default(), &mut random);
+    (drops, random.next_int_bounded(1_000_000))
+}
+
+#[test]
+fn a_book_with_nothing_to_draw_is_enchanted_all_the_same_and_an_emptied_one_is_not() {
+    let none = r#"{"type":"enchant_with_levels","levels":30,"options":[]}"#;
+    let (drops, _) = rolled("book", none);
+    assert_eq!(drops[0].item, Item::ENCHANTED_BOOK);
+    assert_eq!(drops[0].components(), None);
+    let three = r#"[{"type":"set_count","count":3},{"type":"enchant_with_levels","levels":30}]"#;
+    let (drops, _) = rolled("book", three);
+    assert_eq!((drops.len(), drops[0].count), (1, 1));
+    // The levels of an emptied stack are drawn, nothing else.
+    let emptied = r#"[{"type":"set_count","count":0},{"type":"enchant_with_levels",
+        "levels":{"type":"uniform","min":1,"max":30}}]"#;
+    let mut alone = LegacyRandom::new(5);
+    alone.next_int_bounded(30);
+    let (drops, after) = rolled("book", emptied);
+    assert!(drops.is_empty());
+    assert_eq!(after, alone.next_int_bounded(1_000_000));
+}
+
+#[test]
+fn a_stack_is_enchanted_with_levels_once_and_from_known_options() {
+    let once = r#"{"type":"enchant_with_levels","levels":30}"#;
+    let twice = format!("[{once},{once}]");
+    let unknown = r#"{"type":"enchant_with_levels","levels":30,"options":"a:b"}"#;
+    let trade =
+        r#"{"type":"enchant_with_levels","levels":30,"include_additional_cost_component":true}"#;
+    for (modifier, taken) in [
+        (once, true),
+        (&twice, false),
+        (unknown, false),
+        (trade, false),
+    ] {
+        let json = format!(
+            r#"{{"pools":[{{"rolls":1,"entries":[{{"type":"item","name":"book","modifier":{modifier}}}]}}]}}"#
+        );
+        let tables = LootTables::load(&[("a:t", &json)], &[]);
+        assert_eq!(tables.get("a:t").is_ok(), taken, "{modifier}");
+    }
 }
 
 #[test]
@@ -72,15 +152,16 @@ fn a_drawn_component_is_given_to_the_stack() {
         count: 1,
         copied: 0,
         potion: None,
-        enchantment: None,
+        enchantments: Vec::new(),
         stew: None,
         chart: None,
     };
     assert_eq!(drop.components(), None);
-    drop.enchantment = Some(("minecraft:mending", 1));
+    drop.enchantments = vec![("minecraft:mending", 1), ("minecraft:unbreaking", 3)];
     let components = drop.components().unwrap();
     let mut stored = Compound::new();
     stored.insert("minecraft:mending", Tag::Int(1));
+    stored.insert("minecraft:unbreaking", Tag::Int(3));
     assert_eq!(
         components.get("minecraft:stored_enchantments"),
         Some(&Tag::Compound(stored))
@@ -155,7 +236,7 @@ fn a_stew_and_an_enchanted_armour_are_given_their_components() {
         count: 1,
         copied: 0,
         potion: None,
-        enchantment: None,
+        enchantments: Vec::new(),
         stew: Some((MobEffect::POISON, 200)),
         chart: None,
     };
@@ -175,7 +256,7 @@ fn a_stew_and_an_enchanted_armour_are_given_their_components() {
     assert_eq!(entries(&drop), Some(Tag::List(vec![Tag::Compound(entry)])));
 
     drop.item = Item::LEATHER_HELMET;
-    (drop.stew, drop.enchantment) = (None, Some(("minecraft:unbreaking", 2)));
+    (drop.stew, drop.enchantments) = (None, vec![("minecraft:unbreaking", 2)]);
     let components = drop.components().unwrap();
     let mut held = Compound::new();
     held.insert("minecraft:unbreaking", Tag::Int(2));

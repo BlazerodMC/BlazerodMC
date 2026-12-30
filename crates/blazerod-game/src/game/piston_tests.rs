@@ -4,12 +4,16 @@
 use blazerod_data::packets::play::clientbound as ids;
 use blazerod_data::{Block, BlockState, SoundEvent, properties};
 use blazerod_protocol::BlockPos;
-use blazerod_protocol::play::serverbound::PlayerActionKind;
+use blazerod_protocol::play::serverbound::{Direction as Face, PlayerActionKind};
+use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
+use crate::block::Direction;
+use crate::chunk_levels::BLOCK_TICKING_LEVEL;
 use crate::collision::BlockView;
 use crate::game::breaking::tests::dig;
 use crate::game::movement::tests::world;
+use crate::game::place::Click;
 use crate::game::{Game, Out};
 use crate::world_change::UPDATE_ALL;
 
@@ -137,6 +141,59 @@ fn a_moving_block_destroyed_by_a_command_drops_what_it_carries() {
             .collect();
         assert_eq!(dropped, ["minecraft:cobblestone"], "{command}");
     }
+}
+
+#[test]
+fn a_moving_block_which_carries_nothing_goes_when_it_is_used() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    put(&mut game, [2, Y, 0], Block::MOVING_PISTON);
+    let click = Click {
+        pos: BlockPos { x: 2, y: Y, z: 0 },
+        face: Face::Up,
+        cursor: [0.5, 1.0, 0.5],
+        offhand: false,
+    };
+    game.place(id, click);
+    assert_eq!(block(&game, [2, Y, 0]), Block::AIR);
+}
+
+#[test]
+fn a_moving_block_which_carries_something_stays_when_it_is_used() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    set(&mut game, [2, Y, 0], facing(Block::PISTON, "east"));
+    put(&mut game, [3, Y, 0], Block::STONE);
+    put(&mut game, [1, Y, 0], Block::REDSTONE_BLOCK);
+    ticks(&mut game, 1);
+    let click = Click {
+        pos: BlockPos { x: 4, y: Y, z: 0 },
+        face: Face::Up,
+        cursor: [0.5, 1.0, 0.5],
+        offhand: false,
+    };
+    game.place(id, click);
+    assert_eq!(block(&game, [4, Y, 0]), Block::MOVING_PISTON);
+    ticks(&mut game, 4);
+    assert_eq!(block(&game, [4, Y, 0]), Block::STONE);
+}
+
+#[test]
+fn a_moving_block_waits_where_blocks_do_not_tick() {
+    let (mut game, _) = world(GameType::Creative, &[]);
+    let pos = (0..64)
+        .map(|chunk| [chunk * 16 + 2, Y, 0])
+        .find(|&[x, ..]| {
+            let chunk = ChunkPos { x: x >> 4, z: 0 };
+            let levels = game.tickets.levels(chunk);
+            let ticks = levels.loading.max(levels.simulation) <= BLOCK_TICKING_LEVEL;
+            game.chunks.get(chunk).is_some() && !ticks
+        })
+        .expect("a loaded chunk which does not tick");
+    put(&mut game, pos, Block::MOVING_PISTON);
+    let stone = Block::STONE.default_state();
+    game.chunks
+        .start_moving(pos, stone, Direction::East, true, false);
+    ticks(&mut game, 4);
+    assert_eq!(block(&game, pos), Block::MOVING_PISTON);
 }
 
 #[test]

@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use blazerod_data::{Block, BlockState};
+use blazerod_nbt::{Compound, Tag};
 use blazerod_world::{ChunkPos, chunk::Chunk, section::Section};
 
 use super::draw::{Changed, Level, Surface, draw};
@@ -356,4 +357,26 @@ fn ids_count_up_from_zero() {
     assert_eq!(next_id(Some(&Tag::Int(5))).0, 0);
     assert_eq!(file_id(7), "minecraft:maps/7");
     assert_eq!(COUNTER, "minecraft:maps/last_id");
+}
+
+/// Copies for the cartography table keep what says how the map tracks, and the markers of
+/// the frames stay with the map which hangs in them.
+#[test]
+fn a_locked_or_wider_copy_keeps_how_the_map_tracks() {
+    let mut data = MapData::new("minecraft:overworld", [0.0, 0.0], 1);
+    let marker = |id: i32| {
+        let mut entry = Compound::new();
+        entry.insert("id", Tag::Int(id));
+        Tag::Compound(entry)
+    };
+    data.markers = [vec![marker(1)], vec![marker(2)]];
+    for (tracking, unlimited) in [(false, true), (true, false)] {
+        data.tracking_position = tracking;
+        data.unlimited_tracking = unlimited;
+        for copy in [data.scaled(), data.locked()] {
+            assert_eq!(copy.tracking_position, tracking);
+            assert_eq!(copy.unlimited_tracking, unlimited);
+        }
+    }
+    assert_eq!(data.locked().markers, [vec![marker(1)], Vec::new()]);
 }
