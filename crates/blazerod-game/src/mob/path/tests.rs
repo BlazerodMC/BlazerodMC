@@ -316,3 +316,11 @@ fn what_is_below_tells_what_the_open_cell_over_it_is() {
         assert_eq!(kind_at(&one, [0, 1, 0]), kind, "{block:?}");
     }
 }
+
+/// Farmland is a sixteenth short of a block: a cow on it starts in the cell over it.
+#[test]
+fn a_start_on_farmland_is_over_it() {
+    let ground = world(&[([0, 0, 0], Block::FARMLAND)]);
+    let at = [0.5, 0.9375, 0.5];
+    assert_eq!(start(&ground, -64, [0.45, 1.4], at, true, false), [0, 1, 0]);
+}
