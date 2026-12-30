@@ -1070,3 +1070,27 @@ A square of flat chunks, one decoration of 3x3 chunks per inner chunk, handed ov
 | 900 | 90 / 98 / 108 ms | 94 / 110 / 98 ms (within noise) | 5.2 MiB | 1.5 MiB |
 | 3,600 | 0.51 / 0.51 / 0.55 s | 0.33 / 0.36 / 0.34 s | 21 MiB | 1.5 MiB |
 | 14,400 | 4.64 / 4.61 / 4.71 s | 1.27 / 1.45 / 1.32 s | 84 MiB | 1.5 MiB |
+
+### Thousands of items falling at once (#818)
+
+`/fill` breaks 32 by 32 by 32 blocks of dirt: 32,768 items, 3,762 left 40 ticks later, one player, in process (no network). Profile first, with temporary timers around each part of the entity tick (one run, machine in use, so only the shares count):
+
+| Part of the 40 ticks (5.47 s) | Time |
+|---|---|
+| Merging: finding the neighbours | 4,431 ms (81%) |
+| Movement and collisions | 494 ms |
+| Announcing and sending | 202 ms |
+| Moving in the index, removing the merged, ordering, trying the merges | 163 ms |
+
+A search walked every item of the same kind in the 16 by 16 by 16 sections around it: 96,508 searches walked 198 million items to list 39,704. From 256 items on (down to 128) they are now also kept by block (`entities/by_block.rs`), and a search looks in the blocks around it, unless these hold a good part of the section, whose list is then the shorter walk. It lists the same items in the same order.
+
+`release`, one `slot.py quiet` run (processor 12 % busy before, 10 % after), before and after alternated. Median and range of 5 runs (3 for the pile). Commands: `cargo test --release -p blazerod-game --lib falling_items -- --ignored --nocapture` and the same with `distinct_stacks`.
+
+| Case | Before | After |
+|---|---|---|
+| 32,768 items, worst of 40 ticks | 356 ms (295 to 406) | 43 ms (43 to 55) |
+| Same, the 40 ticks in all | 2.93 s (2.60 to 3.32) | 0.61 s (0.59 to 0.67) |
+| 100 items, mean tick of the 40 (200 drops in a run) | 34 µs (33 to 34) | 34 µs (33 to 36), within noise |
+| 10,000 stacks with distinct components in one block (#460), worst tick | 1.81 s (1.79 to 2.09) | 1.78 s (1.78 to 2.04), within noise |
+
+The packets sent and the items left (place, velocity, count, age) are the same before and after, by a digest the benchmark prints. One run of five had a tick of 55 ms: what is left of the worst tick is the first one, where all the items move at once. The pile of #460 is not helped: its stacks all stand in the same blocks.
