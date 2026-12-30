@@ -1143,18 +1143,18 @@ fn a_target_is_a_known_source_and_keeps_its_signal_while_its_tick_waits() {
 
     use crate::block::Direction;
     let mut game = archer(GameType::Creative, 0, 0.0).0;
-    let [at, stone, lamp, beside] = [8, 9, 10, 11].map(|x| [x, FLOOR as i32, 8]);
+    let [at, stone, trapdoor, beside] = [8, 9, 10, 11].map(|x| [x, FLOOR as i32, 8]);
     put(&mut game, at, Block::TARGET.default_state());
     put(&mut game, stone, Block::STONE.default_state());
-    put(&mut game, lamp, Block::REDSTONE_LAMP.default_state());
+    put(&mut game, trapdoor, Block::OAK_TRAPDOOR.default_state());
     game.chunks
         .hit_target(at, [8.5, FLOOR + 1.0, 8.5], Direction::Up, 200);
     let powered = there(&game, at);
-    // Its signal does not go through the stone, and the lamp goes out as beside any stone.
+    // Its signal does not go through the stone, and a trapdoor closes as beside any stone.
     put(&mut game, beside, Block::REDSTONE_BLOCK.default_state());
     put(&mut game, beside, Block::AIR.default_state());
     run(&mut game, 10);
-    assert_eq!(there(&game, lamp).get(properties::LIT), Some(false));
+    assert_eq!(there(&game, trapdoor).get(properties::POWERED), Some(false));
     put(&mut game, at, Block::AIR.default_state());
     put(&mut game, at, powered);
     assert_eq!(there(&game, at), powered);
