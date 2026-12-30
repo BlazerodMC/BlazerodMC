@@ -20,6 +20,7 @@ use crate::{
 use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
 
 pub use choice::{Attempt, Chosen};
+pub use piece::igloo::Igloo;
 pub use piece::mineshaft::{Shaft, mineshaft};
 pub use piece::ocean_ruin::{Config as RuinConfig, Ruin};
 pub use piece::shipwreck::Wreck;
@@ -108,6 +109,7 @@ impl StructureType {
                 | Self::Mineshaft
                 | Self::Shipwreck
                 | Self::OceanRuin
+                | Self::Igloo
         )
     }
 
@@ -243,17 +245,14 @@ impl Structure {
             _ if !mineshaft => false,
             _ => return invalid(format!("unknown mineshaft_type {}", json["mineshaft_type"])),
         };
+        let ruin = match kind {
+            StructureType::OceanRuin => Some(ruin_config(json)?),
+            _ => None,
+        };
         Ok(Self {
             mesa,
             beached: json["is_beached"].as_bool() == Some(true),
-            ruin: json["biome_temp"].as_str().map(|warm| {
-                let probability = |key: &str| json[key].as_f64().unwrap_or(0.0) as f32;
-                RuinConfig {
-                    warm: warm == "warm",
-                    large_probability: probability("large_probability"),
-                    cluster_probability: probability("cluster_probability"),
-                }
-            }),
+            ruin,
             name: name.to_owned(),
             kind,
             biomes: biome_set(&json["biomes"], biomes)?,
@@ -296,6 +295,27 @@ impl StructureSet {
             placement: Placement::from_json(&json["placement"], sets, biomes)?,
         })
     }
+}
+
+/// The fields of `OceanRuinStructure`, all of which its codec asks for.
+fn ruin_config(json: &Value) -> Result<RuinConfig, LoadError> {
+    let warm = match json["biome_temp"].as_str() {
+        Some("warm") => true,
+        Some("cold") => false,
+        _ => return invalid(format!("unknown biome_temp {}", json["biome_temp"])),
+    };
+    let probability = |key: &str| {
+        let value = json[key].as_f64().map(|value| value as f32);
+        match value.filter(|value| (0.0..=1.0).contains(value)) {
+            Some(value) => Ok(value),
+            None => invalid(format!("{} is not a {key} from 0 to 1", json[key])),
+        }
+    };
+    Ok(RuinConfig {
+        warm,
+        large_probability: probability("large_probability")?,
+        cluster_probability: probability("cluster_probability")?,
+    })
 }
 
 fn invalid<T>(what: impl Into<String>) -> Result<T, LoadError> {

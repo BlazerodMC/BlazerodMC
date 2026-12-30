@@ -98,6 +98,7 @@ impl Wreck {
             own_random: false,
             processors: &[],
             archaeology: None,
+            waterlogging: true,
         }
     }
 

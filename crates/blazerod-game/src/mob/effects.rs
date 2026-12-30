@@ -13,6 +13,7 @@ use crate::player::effect_modifiers;
 fn immune(kind: EntityType, effect: MobEffect) -> bool {
     let tag = match effect {
         MobEffect::INFESTED => "minecraft:immune_to_infested",
+        MobEffect::FREEZING => "minecraft:immune_to_freezing",
         MobEffect::OOZING => "minecraft:immune_to_oozing",
         MobEffect::REGENERATION => "minecraft:immune_to_regeneration",
         MobEffect::POISON => "minecraft:immune_to_poison",

@@ -543,6 +543,76 @@ fn the_entity_of_a_spawner_is_saved_with_the_unfinished_chunk() {
     assert_eq!(held(&read), []);
 }
 
+/// What a template gives a block entity to hold is in the file of its chunk, the text
+/// of a sign is sent to clients, and both go with the block.
+#[test]
+fn a_template_s_block_entity_keeps_what_it_holds() {
+    let signs = [
+        (Block::OAK_WALL_SIGN, "minecraft:sign", [-20, 40, 3]),
+        (
+            Block::OAK_HANGING_SIGN,
+            "minecraft:hanging_sign",
+            [-20, 41, 3],
+        ),
+    ];
+    let mut text = Compound::new();
+    text.insert("color", Tag::String("black".into()));
+    let mut back = Compound::new();
+    back.insert("color", Tag::String("red".into()));
+    let mut saved = region();
+    let mut chunks = saved.each_ref().map(proto);
+    let mut decoration = Region::new(&mut chunks);
+    let mut expected = Vec::new();
+    for (block, kind, at) in signs {
+        let mut held = Compound::new();
+        held.insert("id", Tag::String(kind.into()));
+        held.insert("front_text", Tag::Compound(text.clone()));
+        held.insert("back_text", Tag::Compound(back.clone()));
+        held.insert("is_waxed", Tag::Byte(1));
+        let mut bytes = Vec::new();
+        blazerod_nbt::write_named(&held, &mut bytes);
+        assert!(decoration.set_block(at, state(block), 2));
+        decoration.set_block_data(at, bytes.leak());
+        for (key, value) in [("x", at[0]), ("y", at[1]), ("z", at[2])] {
+            held.insert(key, Tag::Int(value));
+        }
+        held.insert("components", Tag::Compound(Compound::new()));
+        expected.push((kind, at, held));
+    }
+    for (saved, chunk) in saved.iter_mut().zip(chunks) {
+        keep(saved, chunk, false);
+    }
+    let read = saved.each_ref().map(written);
+    let at = signs[0].2;
+    let holder = |chunk: &&SavedChunk| chunk.block_entity(at[0], at[1], at[2]).is_some();
+    let chunk = read.iter().find(holder).unwrap();
+    let mut bytes = Vec::new();
+    let light = ChunkLight::absent(24);
+    encode_level_chunk(chunk.chunk(), &light, Some(chunk), &mut bytes).unwrap();
+    let Ok(Clientbound::LevelChunkWithLight(packet)) = Clientbound::decode(&bytes) else {
+        panic!("not decoded");
+    };
+    let mut sent: Vec<_> = packet.chunk.block_entities.iter().collect();
+    sent.sort_by_key(|sent| sent.y);
+    assert_eq!(sent.len(), 2);
+    let mut update = Compound::new();
+    update.insert("front_text", Tag::Compound(text));
+    update.insert("back_text", Tag::Compound(back));
+    update.insert("is_waxed", Tag::Byte(1));
+    for (sent, (kind, at, whole)) in sent.iter().zip(&expected) {
+        assert_eq!(chunk.block_entity(at[0], at[1], at[2]), Some(whole));
+        assert_eq!(sent.kind.name(), *kind);
+        assert_eq!(sent.tag, Some(Tag::Compound(update.clone())));
+    }
+    // Another block written there in the same decoration has nothing of it.
+    let mut chunks = region().each_ref().map(proto);
+    let mut decoration = Region::new(&mut chunks);
+    assert!(decoration.set_block(at, state(Block::OAK_WALL_SIGN), 2));
+    decoration.set_block_data(at, &[10, 0, 0, 0]);
+    assert!(decoration.set_block(at, state(Block::CHEST), 2));
+    assert!(chunks.iter().all(|chunk| chunk.block_data.is_empty()));
+}
+
 /// A dungeon built by its feature is there after the chunks are written and read back,
 /// with the loot table and seed of its chests and the entity of its spawner, and stays
 /// when a neighbour is decorated afterwards.
