@@ -31,6 +31,8 @@ const BLAST_FURNACE_MENU: i32 = 11;
 const SMOKER_MENU: i32 = 23;
 /// `minecraft:brewing_stand`, there too.
 const BREWING_MENU: i32 = 12;
+/// `minecraft:hopper`, there too.
+const HOPPER_MENU: i32 = 17;
 /// `minecraft:stonecutter`, there too.
 const STONECUTTER_MENU: i32 = 25;
 /// `minecraft:ui.stonecutter.take_result` in the sound registry.
@@ -41,9 +43,12 @@ const SMITHING_MENU: i32 = 22;
 const GRINDSTONE_MENU: i32 = 16;
 /// `levelEvent` of the sound of a grindstone used.
 const GROUND_EVENT: i32 = 1042;
+/// `minecraft:cartography_table`, there too.
+const CARTOGRAPHY_MENU: i32 = 24;
 /// `minecraft:loom`, there too.
 const LOOM_MENU: i32 = 19;
 const LOOM_SOUND: &str = "minecraft:ui.loom.take_result";
+const CHART_SOUND: &str = "minecraft:ui.cartography_table.take_result";
 /// `levelEvent` of the sound of a smithing table used (`SmithingMenu.onTake`).
 const SMITHED_EVENT: i32 = 1044;
 /// `AbstractContainerMenu.stillValid`: how much farther than a click a window stays open.
@@ -75,6 +80,7 @@ enum Open {
     Grindstone(BlockPos),
     Anvil(BlockPos),
     Enchanting(BlockPos),
+    Cartography(BlockPos),
     /// The containers shown, the right half of a double chest first, and their block.
     Container {
         first: BlockPos,
@@ -94,6 +100,7 @@ impl Open {
             // Any anvil will do: it wears into another block.
             Self::Anvil(pos) => (Block::ANVIL, [Some(pos), None]),
             Self::Enchanting(pos) => (Block::ENCHANTING_TABLE, [Some(pos), None]),
+            Self::Cartography(pos) => (Block::CARTOGRAPHY_TABLE, [Some(pos), None]),
             Self::Container {
                 first,
                 second,
@@ -206,7 +213,7 @@ fn halves(
     state: BlockState,
 ) -> Option<(BlockPos, Option<BlockPos>)> {
     // A barrel, a furnace and a brewing stand open under anything.
-    if state.block().class() == "BarrelBlock" || container::ticks(state.block()) {
+    if state.block().class() == "BarrelBlock" || container::has_tick(state.block()) {
         return Some((pos, None));
     }
     let blocked = |at: BlockPos| {
@@ -285,6 +292,13 @@ impl Game {
         self.open_menu(id, GRINDSTONE_MENU, &title, open, &mut []);
     }
 
+    /// `openMenu` of the cartography table at `pos` (`CartographyTableBlock.useWithoutItem`).
+    pub(super) fn open_cartography(&mut self, id: i32, pos: BlockPos) {
+        let title = Text::translatable("container.cartography_table");
+        let open = Open::Cartography(pos);
+        self.open_menu(id, CARTOGRAPHY_MENU, &title, open, &mut []);
+    }
+
     /// `onTake` of the result of a grindstone: the orbs and the sound.
     fn ground(&mut self, pos: BlockPos, worth: i32) {
         if worth > 0 {
@@ -327,10 +341,15 @@ impl Game {
                     self.forged(id, pos, levels);
                 }
             }
-            Some(open @ (Open::Stonecutter(pos) | Open::Loom(pos))) => {
+            Some(open @ (Open::Stonecutter(pos) | Open::Loom(pos) | Open::Cartography(pos))) => {
                 let inventory = playing.player.inventory_mut();
                 let (taken, name) = match open {
                     Open::Loom(_) => (inventory.take_woven(), LOOM_SOUND),
+                    Open::Cartography(_) => {
+                        let (made, taken) = inventory.take_charted();
+                        self.maps.draw_up(&made);
+                        (taken, CHART_SOUND)
+                    }
                     _ => (inventory.take_cut(), CUT_SOUND),
                 };
                 if !taken || playing.window.sounded.replace(time) == Some(time) {
@@ -364,6 +383,7 @@ impl Game {
                 (Some(FurnaceKind::Smoker), _) => "container.smoker",
                 _ if second.is_some() => "container.chestDouble",
                 (None, "BarrelBlock") => "container.barrel",
+                (None, "HopperBlock") => "container.hopper",
                 (None, _) => "container.chest",
             })
         });
@@ -419,6 +439,7 @@ impl Game {
             (Some(FurnaceKind::Smoker), _) => SMOKER_MENU,
             (None, Some(_)) => DOUBLE_CHEST_MENU,
             (None, None) if state.block() == Block::BREWING_STAND => BREWING_MENU,
+            (None, None) if state.block() == Block::HOPPER => HOPPER_MENU,
             (None, None) => CHEST_MENU,
         };
         let open = Open::Container {
@@ -465,6 +486,7 @@ impl Game {
             Open::Grindstone(_) => {
                 inventory.open_bench(selected, Bench::Grindstone { taken: None })
             }
+            Open::Cartography(_) => inventory.open_bench(selected, Bench::Cartography),
             Open::Anvil(_) => inventory.open_bench(selected, Bench::Anvil(Default::default())),
             Open::Enchanting(_) => inventory.open_bench(selected, table),
             Open::Container { block, .. } => {
@@ -638,6 +660,8 @@ mod enchanting;
 pub(in crate::game) use enchanting::bookshelves;
 #[cfg(test)]
 mod anvil_tests;
+#[cfg(test)]
+mod cartography_tests;
 #[cfg(test)]
 mod container_tests;
 #[cfg(test)]

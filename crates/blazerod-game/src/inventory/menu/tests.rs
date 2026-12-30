@@ -1088,6 +1088,44 @@ fn chest_clicks_match_vanilla() {
     assert!(single >= 2_500 && double >= 2_500, "{single} {double}");
 }
 
+/// The same for `CartographyTableMenu`: `M <id> <scale> <locked>` a map which a sequence starts
+/// with, `N <id>` that of its first new map, `R <stack>` what the result shows before any click.
+/// `BLAZEROD_CARTOGRAPHY_VECTORS` replays another file.
+#[test]
+fn cartography_clicks_match_vanilla() {
+    let count = replay(
+        "BLAZEROD_CARTOGRAPHY_VECTORS",
+        include_str!("cartography_vectors.txt"),
+    );
+    assert!(count >= 4_000, "{count}");
+}
+
+/// An inventory with a cartography table open, `stacks` being in these slots of its menu.
+fn at_table(stacks: &[(i16, Compound)], maps: &[MapFacts], free: i32) -> Inventory {
+    // The storage and the hotbar are numbered six further in the inventory's own menu.
+    let own: Vec<_> = stacks
+        .iter()
+        .filter(|(menu, _)| *menu >= 3)
+        .map(|(menu, entry)| (menu + 6, entry.clone()))
+        .collect();
+    let mut inventory = inventory(&own);
+    inventory.bench = Some(Bench::Cartography);
+    inventory.charts.maps = maps.to_vec();
+    inventory.charts.free = free;
+    for (menu, entry) in stacks.iter().filter(|(menu, _)| *menu < 2) {
+        let read = self::inventory(&[(BAG, entry.clone())]);
+        let slot = inventory.slot_at(*menu as usize).unwrap();
+        let mut there = read.slots[9].clone();
+        // Equal stacks of an inventory share their kind, as those of the storage do here.
+        if let Slot::Stack(stack) = &mut there {
+            inventory.adopt(stack);
+        }
+        inventory.slots[slot] = there;
+    }
+    inventory.refresh_cartography();
+    inventory
+}
+
 /// Replays a file of clicks, comparing what each one changes. The number of lines replayed.
 fn replay(variable: &str, vectors: &str) -> usize {
     let text = match std::env::var(variable).ok() {
@@ -1101,10 +1139,34 @@ fn replay(variable: &str, vectors: &str) -> usize {
     // slots.
     let mut table = false;
     let mut chest = 0;
+    // The maps of a cartography table, and the id of the first new one.
+    let (mut start_maps, mut first_free) = (Vec::new(), 0);
+    let mut maps = Vec::new();
     for line in text.lines() {
         let mut words = line.split(' ');
         match words.next() {
             Some("T") => table = true,
+            Some("M") => {
+                let [id, scale, locked] =
+                    [(); 3].map(|()| words.next().unwrap().parse::<i32>().unwrap());
+                start_maps.push(MapFacts {
+                    id,
+                    scale: scale as u8,
+                    locked: locked == 1,
+                });
+            }
+            Some("N") => first_free = words.next().unwrap().parse().unwrap(),
+            Some("R") => {
+                let (inventory, _, all) = state.as_mut().unwrap();
+                let result = match &inventory.slots[inventory.slot_at(2).unwrap()] {
+                    Slot::Stack(stack) => {
+                        let kind = all.iter().position(|kind| *kind == stack.kind);
+                        format!("{}:{}", kind.unwrap(), stack.count)
+                    }
+                    _ => "-".to_owned(),
+                };
+                assert_eq!(Some(result.as_str()), words.next(), "line {count}");
+            }
             Some("C") => chest = 9 * words.next().unwrap().parse::<usize>().unwrap(),
             Some("K") => {
                 let hex = words.next().unwrap();
@@ -1144,12 +1206,17 @@ fn replay(variable: &str, vectors: &str) -> usize {
                     creative,
                     infinite: creative,
                 };
-                let mut inventory = if chest == 0 {
+                maps = start_maps.clone();
+                let mut inventory = if !start_maps.is_empty() {
+                    at_table(&stacks, &maps, first_free)
+                } else if chest == 0 {
                     inventory(&stacks)
                 } else {
                     in_chest(chest, &stacks)
                 };
-                inventory.bench = table.then_some(Bench::Table);
+                if start_maps.is_empty() {
+                    inventory.bench = table.then_some(Bench::Table);
+                }
                 state = Some((inventory, who, all.collect()));
             }
             Some(step @ ("O" | "X")) => {
@@ -1188,6 +1255,18 @@ fn replay(variable: &str, vectors: &str) -> usize {
                     ];
                     inventory.click(slot, button as i8, input[kind as usize], *who)
                 };
+                // As the game does: the maps taken exist from the next click on.
+                let (made, _) = inventory.take_charted();
+                for (source, post) in made {
+                    let old: MapFacts = *maps.iter().find(|map| map.id == source).unwrap();
+                    maps.push(MapFacts {
+                        id: inventory.charts.free,
+                        scale: old.scale + u8::from(post == Post::Scale),
+                        locked: post == Post::Lock,
+                    });
+                    inventory.charts.free += 1;
+                }
+                inventory.charts.maps.clone_from(&maps);
                 let cursor = inventory.menu_len();
                 let mut changes: Vec<String> = show(inventory)
                     .iter()
