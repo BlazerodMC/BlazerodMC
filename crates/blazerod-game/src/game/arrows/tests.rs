@@ -524,6 +524,8 @@ fn an_arrow_hurts_a_creature_throws_it_and_kills_it() {
     }
     assert!(game.mobs().is_empty());
     assert!(!game.items().is_empty(), "beef");
+    // For its shooter: the orbs lie there, or have already come.
+    assert!(!game.orbs().is_empty() || game.players[&id].player.xp_total > 0);
 }
 
 #[test]
@@ -537,4 +539,33 @@ fn an_arrow_flies_through_a_dead_creature() {
     run(&mut game, 6);
     let arrow = game.arrows().iter().next().unwrap();
     assert!(arrow.position[2] > 6.0 && arrow.velocity[2] > 0.0);
+}
+
+#[test]
+fn an_arrow_flies_through_a_dead_player() {
+    let (mut game, id, other) = duel(GameType::Survival);
+    game.players.get_mut(&other).unwrap().player.health = 0.0;
+    shoot(&mut game, id, 25);
+    run(&mut game, 3);
+    let arrow = game.arrows().iter().next().unwrap();
+    assert!(arrow.position[2] > 6.0 && arrow.velocity[2] > 0.0);
+}
+
+/// `blockUsingItem` is not for a projectile, whatever its shooter holds by the time it lands.
+#[test]
+fn a_blocked_arrow_does_not_disable_the_shield() {
+    let (mut game, id, other) = duel(GameType::Survival);
+    hold(&mut game, other, 0, "minecraft:shield", None);
+    let input = Input::UseItem {
+        sequence: 1,
+        offhand: false,
+        rotation: [180.0, 0.0],
+    };
+    game.input(other, input).unwrap();
+    run(&mut game, 10);
+    shoot(&mut game, id, 25);
+    hold(&mut game, id, 0, "minecraft:iron_axe", None);
+    run(&mut game, 2);
+    assert_eq!(health(&game, other), 20.0);
+    assert!(game.players[&other].is_using());
 }
