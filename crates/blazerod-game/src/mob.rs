@@ -18,7 +18,6 @@ mod path;
 mod walk;
 
 use std::ops::{Deref, DerefMut};
-use std::sync::LazyLock;
 
 use blazerod_data::synced::{COW_SOUND_VARIANT, COW_VARIANT, SyncedRegistry, TAGS};
 use blazerod_data::{Block, BlockState, EntityType, Fluid, SoundEvent};
@@ -33,6 +32,7 @@ use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::Follower;
 use crate::game::mobs::biome_tagged;
+use crate::game::{CLIMBABLE, block_tagged};
 use crate::player::attribute as value_of;
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
@@ -278,21 +278,17 @@ fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> bool {
 
 /// Whether the block tag `tag` holds `block`.
 fn tagged(block: Block, tag: &str) -> bool {
+    #[cfg(test)]
+    tests::BY_NAME.with(|times| times.set(times.get() + 1));
     TAGS.iter()
         .filter(|registry| registry.registry == Block::REGISTRY.name)
         .flat_map(|registry| registry.tags)
         .any(|(name, ids)| *name == tag && ids.contains(&block.id()))
 }
 
-/// The tag `climbable`, found once among the tags: every creature asks for it at every tick.
+/// The tag `climbable`: every creature asks for it at every tick.
 fn climbable(block: Block) -> bool {
-    static IDS: LazyLock<Vec<u16>> = LazyLock::new(|| {
-        let every = 0..Block::REGISTRY.entries.len();
-        let blocks = every.filter_map(|at| Block::from_name(Block::REGISTRY.entries[at]));
-        let climbed = blocks.filter(|&block| tagged(block, "minecraft:climbable"));
-        climbed.map(Block::id).collect()
-    });
-    IDS.contains(&block.id())
+    block_tagged(block, CLIMBABLE)
 }
 
 /// `getFluidFallingAdjustedMovement`: the gravity in a fluid.

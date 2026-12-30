@@ -4,6 +4,7 @@ use blazerod_data::{Block, BlockState};
 use blazerod_nbt::{Compound, Tag};
 
 use super::*;
+use crate::game::{DOORS, FENCES};
 use crate::item_entity::nbt::words;
 
 #[derive(Default)]
@@ -320,13 +321,19 @@ fn a_hit_of_a_player_counts_for_100_ticks() {
     assert!(!mob.player_kill());
 }
 
-/// The blocks kept apart are those of the tag, no more and no less.
+thread_local! {
+    /// The tags looked up by name by this test.
+    pub(super) static BY_NAME: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The blocks of the table are those of the tags, no more and no less.
 #[test]
-fn what_is_climbed_is_what_the_tag_holds() {
+fn the_tags_of_walking_are_those_of_the_data() {
     let every = Block::REGISTRY.entries.iter();
-    let blocks = every.filter_map(|name| Block::from_name(name));
-    for block in blocks {
+    for block in every.filter_map(|name| Block::from_name(name)) {
         assert_eq!(climbable(block), tagged(block, "minecraft:climbable"));
+        let shut = tagged(block, "minecraft:doors") || tagged(block, "minecraft:fences");
+        assert_eq!(block_tagged(block, DOORS | FENCES), shut);
     }
     assert!(climbable(Block::LADDER) && !climbable(Block::STONE));
 }

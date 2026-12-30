@@ -1144,7 +1144,7 @@ What is left of the `custom_data` case is what is worked out of it at each send 
 
 ### The tick of many cows (#887)
 
-About 1.1 to 1.5 us a cow and tick, linear up to 3,000; moving and colliding is more than half of it. The figures are in the issue. The first thing fixed: whether a block can be climbed was looked up by name among all the block tags, at every tick of every creature (about 8 % of the tick by temporary timers). The blocks of the tag are now found once.
+About 1.1 to 1.5 us a cow and tick, linear up to 3,000; moving and colliding is more than half of it. The figures are in the issue. The first thing fixed: whether a block can be climbed was looked up by name among all the block tags, at every tick of every creature (about 8 % of the tick by temporary timers). Creatures now read the table players read, which holds doors and fences too, asked for while walking in a block with a shape.
 
 `release`, `main` at `da99d670` against this change, one `slot.py quiet` run (processor 12 % busy before, 4 % after), before and after alternated, median and range of 5 runs of the median tick. Command: `cargo test --release -p blazerod-game --lib cow_bench -- --ignored --nocapture --test-threads=1`.
 
@@ -1155,4 +1155,4 @@ About 1.1 to 1.5 us a cow and tick, linear up to 3,000; moving and colliding is 
 | 1,000, 16 players | 2.09 ms (1.68 to 2.15) | 1.75 ms (1.56 to 1.88) | |
 | 3,000, 16 players | 5.40 ms (4.88 to 6.18) | 4.38 ms (4.09 to 5.54) | |
 
-The ranges overlap: the machine varies by a quarter from one run to the next. After is the faster of the two in every pair of the 1 player cases.
+The ranges overlap: the machine varies by a quarter from one run to the next, and the 16 player rows are within that spread. After is the faster of the two in every pair of the 1 player cases, but the size of the gain is less sure than its sign: the timers put it at 8 %, the pairs go to 31 %.
