@@ -17,6 +17,7 @@ mod sequences;
 #[cfg(test)]
 mod tests;
 
+use crate::enchantment::Facts;
 use blazerod_data::recipes::SMELTING;
 use blazerod_data::{Block, BlockState, Item, MobEffect};
 use blazerod_nbt::{Compound, Tag};
@@ -281,9 +282,7 @@ enum Action {
 #[derive(Debug, Clone)]
 struct Enchantable {
     name: &'static str,
-    highest: i32,
-    /// `supported_items`, what may get it but a book.
-    supported: Vec<Item>,
+    facts: &'static Facts,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -607,14 +606,14 @@ impl Roll<'_, '_> {
                     let book = self.item == Item::BOOK;
                     let fitting: Vec<&Enchantable> = options
                         .iter()
-                        .filter(|option| book || option.supported.contains(&self.item))
+                        .filter(|option| book || option.facts.supports(self.item))
                         .collect();
                     if current == 0 || fitting.is_empty() {
                         continue;
                     }
                     let index = self.random.next_int_bounded(fitting.len() as i32);
                     let chosen = fitting[index as usize];
-                    let level = fill::int_between(self.random, 1, chosen.highest);
+                    let level = fill::int_between(self.random, 1, chosen.facts.max_level);
                     self.enchantment = Some((chosen.name, level));
                     // A book becomes a new stack of one.
                     if book {

@@ -6,12 +6,10 @@ use std::collections::BTreeMap;
 
 use blazerod_data::synced::{ENCHANTMENT, TAGS};
 use blazerod_data::{Block, Item, LOOT_TABLES, MobEffect, PREDICATES, Potion};
-use blazerod_nbt::Tag;
 use blazerod_protocol::Identifier;
 use blazerod_text::json::{self, Json};
 
-use crate::enchantment::definition;
-use crate::player::codec_int;
+use crate::enchantment;
 
 use super::{
     Action, COPIED, Condition, Enchantable, Entry, EntryKind, Formula, Function, Int,
@@ -229,28 +227,13 @@ fn enchantments(json: &Json) -> Result<Vec<String>> {
     set(json, "minecraft:enchantment", enchantment, by_id)
 }
 
-/// What `enchant_randomly` reads of an enchantment: `Enchantment.getMaxLevel` and
-/// `canEnchant`.
+/// An option of `enchant_randomly`.
 fn enchantable(name: &str) -> Result<Enchantable> {
-    let registry = &ENCHANTMENT.registry;
-    let found = registry.id(name).and_then(|id| {
-        let name = *registry.entries.get(usize::from(id))?;
-        let definition = definition(name)?;
-        let highest = definition.get("max_level").and_then(codec_int)?;
-        let items = definition.get("supported_items")?.clone();
-        Some((name, highest, items))
+    let found = enchantment::facts(name).and_then(|(id, facts)| {
+        let name = *ENCHANTMENT.registry.entries.get(id)?;
+        Some(Enchantable { name, facts })
     });
-    let (name, highest, items) = found.ok_or_else(|| format!("no definition of `{name}`"))?;
-    let text = match &items {
-        Tag::String(text) => text.to_string_lossy(),
-        _ => return Err(format!("unsupported items of `{name}`")),
-    };
-    let text = Json::String(text);
-    Ok(Enchantable {
-        name,
-        highest,
-        supported: set(&text, "minecraft:item", Item::from_name, Item::from_id)?,
-    })
+    found.ok_or_else(|| format!("no definition of `{name}`"))
 }
 
 /// How many of these draw what a stack can only hold once, however deep.

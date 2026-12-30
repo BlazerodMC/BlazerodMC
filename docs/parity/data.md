@@ -62,7 +62,7 @@
 | DAT-0058 | `set_potion` loot function | reports/registries.json (loot_function_type) | #86 | done | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them` |
 | DAT-0059 | `set_random_dyes` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
 | DAT-0060 | `set_random_potion` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
-| DAT-0061 | `set_stew_effect` loot function | reports/registries.json (loot_function_type) | #87 | wip |  | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: once, on the entry of an item |
+| DAT-0061 | `set_stew_effect` loot function | reports/registries.json (loot_function_type) | #87 | wip | #855 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: once, on the entry of an item |
 | DAT-0062 | `set_writable_book_pages` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
 | DAT-0063 | `set_written_book_pages` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
 | DAT-0064 | `toggle_tooltips` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
