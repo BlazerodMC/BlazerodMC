@@ -29,6 +29,7 @@ use crate::world_change::Chain;
 mod comparators;
 mod containers;
 mod pistons;
+pub(crate) mod spawners;
 pub(crate) use containers::News;
 pub(crate) use containers::chunk_of;
 pub(crate) use pistons::Moving;
@@ -338,6 +339,8 @@ pub struct LoadedChunks {
     containers: PosMap<containers::Held>,
     /// How many look into each ender chest looked into.
     ender_openers: HashMap<[i32; 3], i32>,
+    /// The spawners, in the order they came ([`spawners`]).
+    spawners: Vec<spawners::Placed>,
     /// The chunks which hold a furnace or a brewing stand, in the order they came to: those
     /// which are ticked.
     tickers: Vec<ChunkPos>,
@@ -393,6 +396,8 @@ impl LoadedChunks {
     pub fn want(&mut self, pos: ChunkPos, wanted: bool) {
         if !wanted {
             self.sync_containers(pos);
+            self.sync_spawners(pos);
+            self.forget_spawners(pos);
             self.read_signals.remove(&pos);
             self.sync_movers(pos);
             self.movers.forget(pos);
@@ -484,6 +489,7 @@ impl LoadedChunks {
                 if let Some(held) = self.containers.get_mut(&pos) {
                     containers::store(held, chunk);
                 }
+                spawners::store(&mut self.spawners, pos, chunk);
                 if let Some(held) = self.comparators.get_mut(&pos) {
                     comparators::store(held, chunk);
                 }
@@ -584,6 +590,9 @@ impl LoadedChunks {
         let mut removed = None;
         if replaced {
             self.forget_container(at);
+            if before.block() == Block::SPAWNER {
+                self.forget_spawner(at);
+            }
             self.forget_comparator(at);
             if before.block() == Block::MOVING_PISTON {
                 self.movers.take(at);
@@ -896,6 +905,7 @@ impl LoadedChunks {
             }
             *slot = Some((loading, self.arrivals));
             self.hold_tickers(pos);
+            self.hold_spawners(pos);
             self.hold_comparators(pos);
             self.hold_movers(pos);
             if unsaved {
@@ -992,6 +1002,7 @@ impl LoadedChunks {
             x: x >> 4,
             z: z >> 4,
         };
+        self.sync_spawners(at);
         let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&at) else {
             return false;
         };
@@ -1014,8 +1025,16 @@ impl LoadedChunks {
         edit(&mut entry);
         saved.set_block_entity(entry);
         self.mark_changed(at);
+        self.hold_spawner(pos);
         self.block_changes.push(pos);
         true
+    }
+
+    /// The spawner at `pos` shows something else: its entry says it, and those who see it
+    /// are told at the end of the tick.
+    pub(crate) fn show_spawner(&mut self, pos: [i32; 3]) {
+        self.sync_spawners(containers::chunk_of(pos));
+        self.block_changes.push(pos);
     }
 
     /// Writes `held` on the sign at `pos`: the chunk is to be saved, and those who see it

@@ -76,7 +76,7 @@ impl Game {
         let (victims, missing) = match targets {
             // `getEntityOrException`.
             None => (
-                source.player.into_iter().collect(),
+                source.entity.into_iter().collect(),
                 "permissions.requires.entity",
             ),
             Some(targets) => (

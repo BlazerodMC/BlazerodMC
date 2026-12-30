@@ -213,7 +213,7 @@ The client predicts what it does; `game::prediction` gives it back the truth at 
 
 **Crafting table recipes.** `cargo xtask vanilla` writes the `crafting_shaped`, `crafting_shapeless`, `crafting_transmute` and `crafting_imbue` recipes as tables (`blazerod_data::recipes`), tags resolved, in vanilla's order (by file name): the first matching one wins. `blazerod_game::crafting::craft` gives the result and the remainders of a grid without consuming anything; the table is scanned on every call. These never match: `crafting_special_bannerduplicate`, `crafting_special_bookcloning`, `crafting_special_firework_rocket`, `crafting_special_firework_star`, `crafting_special_firework_star_fade`, `crafting_special_mapextending`, `crafting_special_repairitem`, `crafting_special_shielddecoration`, `crafting_dye` and `crafting_decorated_pot`. `crafting_imbue` (eight arrows around a lingering potion) passes the `potion_contents` of the middle stack alone to its result. A recipe whose result has components matches without giving anything: the 17 `suspicious_stew_from_*`. `decorated_pot_simple` gives nothing either for bricks with components, which vanilla keeps in the pot. The components of a transmuted input are copied as read, without removing those the new item already has by default, and without revalidating them (containers, `max_damage` with a stack of more than one). The lookup copies no NBT: stacks are only built on demand (`Craft::result`, `Craft::remainders`). The result and the remainders are new stacks: `Inventory::adopt` gives them the `Kind` of an equal stack already held, without which clicks would not combine them. No item is disabled by default (the extraction fails otherwise), and datapacks are not read.
 
-**Spawn eggs** (`game/spawn_eggs.rs`). One path for a block, water or lava, and a dispenser; another for the young one of a creature; a third writes a spawner's block entity. Which creatures there are is the list of species: an egg of another does nothing and stays. A spawner takes the egg of any type, since it spawns nothing yet. Differences from vanilla: a trial spawner takes none, the game rule `spawner_blocks_work` is not read, `entity_data` with passengers is left out, and a spawner picks no entry of its `SpawnPotentials`.
+**Spawn eggs** (`game/spawn_eggs.rs`). One path for a block, water or lava, and a dispenser; another for the young one of a creature; a third writes a spawner's block entity. Which creatures there are is the list of species: an egg of another does nothing and stays. A spawner takes the egg of any type, and makes only what the server has. Differences from vanilla: a trial spawner takes none, and `entity_data` with passengers is left out.
 
 ## Eating and drinking
 
@@ -375,11 +375,20 @@ blocks of each kind of vanilla. Signs get theirs there too, and a moving piston 
 the pistons; a trial spawner is sent without its data. Placing a stack which
 carries components weighs like a crafted result against `BUILD_BUDGET`.
 
+**Mob spawners** (`spawner.rs`, `loaded_chunks/spawners.rs`, `game/spawners.rs`). The spawners of the
+loaded chunks are held beside them with their counters, read from their entries when the chunk
+arrives, and written back before it is written, like the containers. Each tick, one look at each: a
+spawner in a chunk which ticks blocks, with a living player within its range, counts down, then
+makes its creatures with vanilla's draws. A species which the server does not have yet is waited
+for. A spawner far from everybody draws and writes nothing. One which finds no good place (a lit
+dungeon) tries again each tick, as in vanilla: that is the costly case, up to `SpawnCount` places a
+tick for each.
+
 **Signs and spawners** (`sign.rs`, `chunk_packet.rs`) are sent as vanilla reads their entry, not as
 the file has it: a side of a sign without four lines which can be read is empty, a wrong colour or
 glow is the default one, a field of a spawner which is no number takes its default, and only the
 creature shown next is kept of `SpawnData`. `chunk_packet/vectors.txt` is what vanilla's classes
-send for the same entries. The file is not rewritten. **Deviations**: a text or a creature which
+send for the same entries. Sending rewrites nothing in the file. **Deviations**: a text or a creature which
 passes what a client reads (2 MiB as it counts them, 512 levels) is left out, where vanilla sends
 it and the client disconnects; a line this server cannot read (selector, `nbt`, a player object, a
 `show_item` hover, a `custom` or `show_dialog` click, a lone surrogate) is sent as the file has it,

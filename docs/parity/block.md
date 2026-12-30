@@ -305,7 +305,7 @@
 | BLK-0301 | Block entity `jigsaw` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0302 | Block entity `jukebox` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0303 | Block entity `lectern` | reports/registries.json (block_entity_type) | #183 | todo | | |
-| BLK-0304 | Block entity `mob_spawner` | reports/registries.json (block_entity_type) | #183 | todo | | |
+| BLK-0304 | Block entity `mob_spawner` | reports/registries.json (block_entity_type) | #183 | wip | | `its_count_down_is_written_and_a_removed_block_takes_it_away` |
 | BLK-0305 | Block entity `piston` | reports/registries.json (block_entity_type) | #183 | done | #862 | block::redstone::tests::pistons::pistons_as_in_vanilla |
 | BLK-0306 | Block entity `potent_sulfur` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0307 | Block entity `sculk_catalyst` | reports/registries.json (block_entity_type) | #183 | todo | | |

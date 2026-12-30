@@ -34,6 +34,7 @@ pub(super) struct GameRules {
     pub(super) random_tick_speed: i32,
     pub(super) spawn_mobs: bool,
     pub(super) spawn_monsters: bool,
+    pub(super) spawner_blocks_work: bool,
     pub(super) spread_vines: bool,
     pub(super) tnt_explosion_drop_decay: bool,
     pub(super) water_source_conversion: bool,
@@ -66,6 +67,7 @@ impl Default for GameRules {
             random_tick_speed: 3,
             spawn_mobs: true,
             spawn_monsters: true,
+            spawner_blocks_work: true,
             spread_vines: true,
             tnt_explosion_drop_decay: false,
             water_source_conversion: true,
@@ -148,6 +150,10 @@ impl GameRules {
         visit(
             "minecraft:spawn_monsters",
             Boolean(&mut self.spawn_monsters),
+        );
+        visit(
+            "minecraft:spawner_blocks_work",
+            Boolean(&mut self.spawner_blocks_work),
         );
         visit("minecraft:spread_vines", Boolean(&mut self.spread_vines));
         visit(
