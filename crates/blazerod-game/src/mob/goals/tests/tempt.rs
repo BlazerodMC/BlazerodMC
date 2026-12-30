@@ -89,7 +89,11 @@ fn a_cow_walks_to_the_food_and_stops_short_of_it() {
     assert!((1.0..2.6).contains(&away), "{away}");
     assert!(mob.walk.done());
     // It looks at whom it follows.
-    assert!((mob.head_yaw + 90.0).abs() < 10.0, "{}", mob.head_yaw);
+    assert!(
+        (mob.head_yaw.rem_euclid(360.0) - 270.0).abs() < 10.0,
+        "{}",
+        mob.head_yaw
+    );
 }
 
 /// The way is not looked for again while the player stays in the same block.
@@ -128,4 +132,22 @@ fn after_the_food_is_gone_the_cow_waits_before_it_follows_again() {
         .find(|_| mob.may_start(Goal::Tempt(1.25), &sight))
         .unwrap();
     assert_eq!(asked, 51);
+}
+
+/// The goal of a lower number takes the legs, and a fright is before food.
+#[test]
+fn food_takes_the_legs_from_a_stroll_and_a_fright_from_food() {
+    let (world, mut mob) = meadow();
+    let players = [holding(8.0, WHEAT)];
+    let sight = seen(&world, &players);
+    let at = |goal| COW.goals.iter().position(|one| one.1 == goal).unwrap();
+    let (tempt, stroll) = (at(Goal::Tempt(1.25)), at(Goal::Stroll(1.0)));
+    let mut collider = Collider::default();
+    mob.walk.way = vec![[1, 0, 0]];
+    mob.ai.running = 1 << stroll;
+    mob.ticks = 0;
+    mob.tick_goals(&sight, &mut collider);
+    assert!(mob.runs(tempt) && !mob.runs(stroll));
+    // `calmDown` is no matter here: only who holds the legs.
+    assert!(COW.goals[at(Goal::Panic(2.0))].0 < COW.goals[tempt].0);
 }

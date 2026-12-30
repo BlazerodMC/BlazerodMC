@@ -17,10 +17,10 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::mth::{cos, sin};
 use blazerod_worldgen::random::RandomSource;
 
-use crate::inventory::Inventory;
 use super::{Game, Playing, posture};
 use crate::collision::Bounds;
 use crate::entity_data::SPRINT;
+use crate::inventory::Inventory;
 use crate::inventory::{Slot, Stack};
 use crate::loaded_chunks::LoadedChunks;
 use crate::mirror::lp;
@@ -189,7 +189,7 @@ impl Playing {
             })
         };
         match self.player.changed_inventory() {
-            Some(inventory) => of(&inventory),
+            Some(inventory) => of(inventory),
             None => of(&self.player.inventory()),
         }
     }

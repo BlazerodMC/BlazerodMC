@@ -6,6 +6,7 @@ use super::*;
 use crate::game::Out;
 use crate::game::entity_files::EntityJob;
 use crate::game::tests::{advance, game, join};
+use crate::inventory::{Slot, Stack};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
@@ -622,4 +623,22 @@ fn only_a_hit_which_does_something_is_remembered() {
     assert!(game.hurt_mob(cows[0], kind("minecraft:drown"), 1.0, None));
     assert!(game.hurt_mob(cows[0], kind("minecraft:player_attack"), 5.0, None));
     assert!(frightened(&game, cows[0]));
+}
+
+/// What a creature sees in the hands of a player is what their inventory holds.
+#[test]
+fn creatures_see_what_a_player_holds() {
+    let (mut game, player) = ready();
+    run(&mut game, "summon cow 4 -60 4 {NoAI:1b}");
+    let playing = game.players.get_mut(&player).unwrap();
+    let held = usize::from(playing.player.selected_slot);
+    let inventory = playing.player.inventory_mut();
+    inventory.slots[held] = Slot::Stack(Stack::plain(blazerod_data::Item::WHEAT, 1));
+    inventory.slots[40] = Slot::Stack(Stack::plain(blazerod_data::Item::STICK, 1));
+    let seen = game.followers();
+    assert_eq!(
+        seen[0].hands,
+        [blazerod_data::Item::WHEAT, blazerod_data::Item::STICK]
+    );
+    assert!(!seen[0].crouching);
 }
