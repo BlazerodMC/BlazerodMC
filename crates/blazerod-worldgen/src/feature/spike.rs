@@ -140,9 +140,42 @@ impl Spike {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use blazerod_data::Block;
+    use blazerod_world::{ChunkPos, chunk::Chunk, section::Section};
 
     use super::*;
+    use crate::{random::LegacyRandom, region::ProtoChunk};
+
+    /// The way down ends two blocks above the bottom of the world: ground below that is
+    /// not found.
+    #[test]
+    fn the_way_down_stops_two_blocks_above_the_bottom() {
+        let air = Block::AIR.default_state().id();
+        let mut chunks = std::array::from_fn(|i| {
+            let pos = ChunkPos {
+                x: i as i32 % 3 - 1,
+                z: i as i32 / 3 - 1,
+            };
+            let sections = (0..4).map(|_| Arc::new(Section::new(air, 1)));
+            ProtoChunk::new(Chunk::new(pos, 0, sections.collect()))
+        });
+        let mut region = Region::new(&mut chunks);
+        let stone = Block::STONE.default_state();
+        // Ground is whatever is not air.
+        let air = Predicate::MatchingBlocks([0; 3], vec![Block::AIR.id()]);
+        let spike = Spike {
+            state: Block::PACKED_ICE.default_state(),
+            on: Predicate::Not(Box::new(air)),
+            replace: Predicate::True,
+        };
+        let mut random = LegacyRandom::new(1);
+        region.set_block([0, 1, 0], stone, 2);
+        assert!(!spike.place(&mut region, &mut random, [0, 20, 0]));
+        region.set_block([0, 2, 0], stone, 2);
+        assert!(spike.place(&mut region, &mut random, [0, 20, 0]));
+    }
 
     /// The predicates are asked at every block of the layers and of the nine columns.
     #[test]
