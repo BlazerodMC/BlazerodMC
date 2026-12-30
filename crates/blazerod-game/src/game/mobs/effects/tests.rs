@@ -1,10 +1,11 @@
 use blazerod_data::ParticleType;
+use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_protocol::play::Clientbound as Packet;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_protocol::play::particle::Particle;
 
 use super::*;
-use crate::entity_data::{EFFECT_PARTICLES, FLAGS, GLOWING, INVISIBLE};
+use crate::entity_data::{EFFECT_AMBIENT, EFFECT_PARTICLES, FLAGS, GLOWING, INVISIBLE};
 use crate::game::Out;
 use crate::game::entity_files::EntityJob;
 use crate::game::tests::{advance, game, join};
@@ -157,4 +158,132 @@ fn a_summoned_cow_has_the_effects_of_its_data_and_a_dead_one_takes_none() {
     let flags = format!("({FLAGS}, Byte({}))", GLOWING as i8);
     let packets = sent(&mut game, player);
     assert!(packets.contains(&flags), "{packets}");
+}
+
+#[test]
+fn wither_hurts_a_cow_in_the_world_and_instant_health_heals_it() {
+    let (mut game, _, cow) = ready();
+    run(&mut game, "effect give @e[type=cow] wither 2 1");
+    for _ in 0..45 {
+        advance(&mut game);
+    }
+    assert_eq!(health(&game, cow), 8.0);
+    run(&mut game, "effect give @e[type=cow] instant_health 1");
+    advance(&mut game);
+    assert_eq!(health(&game, cow), 10.0);
+}
+
+#[test]
+fn the_end_of_a_speed_is_told_and_an_ambient_effect_shows_as_one() {
+    let (mut game, player, _) = ready();
+    run(&mut game, "effect give @e[type=cow] speed 1");
+    sent(&mut game, player);
+    for _ in 0..19 {
+        advance(&mut game);
+        assert!(!sent(&mut game, player).contains("UpdateAttributes"));
+    }
+    advance(&mut game);
+    assert!(sent(&mut game, player).contains("UpdateAttributes"));
+
+    run(&mut game, "kill @e[type=cow]");
+    for _ in 0..30 {
+        advance(&mut game);
+    }
+    let ambient = format!("({EFFECT_AMBIENT}, Boolean(true))");
+    for (data, shown) in [("", false), (",ambient:1b", true)] {
+        sent(&mut game, player);
+        let effect = format!("{{id:\"minecraft:speed\",duration:50{data}}}");
+        run(
+            &mut game,
+            &format!("summon cow 4 -60 4 {{active_effects:[{effect}]}}"),
+        );
+        advance(&mut game);
+        assert_eq!(sent(&mut game, player).contains(&ambient), shown, "{data}");
+    }
+}
+
+fn damage_types(packets: &str, name: &str) -> bool {
+    let kind = DAMAGE_TYPE.registry.id(name).unwrap();
+    packets.contains(&format!("source_type: VarInt({kind})"))
+}
+
+#[test]
+fn poison_and_wither_hurt_by_their_own_damage_types() {
+    let (mut game, player, _) = ready();
+    run(&mut game, "effect give @e[type=cow] poison 2");
+    for _ in 0..40 {
+        advance(&mut game);
+    }
+    assert!(damage_types(&sent(&mut game, player), "minecraft:magic"));
+    run(&mut game, "effect clear @e[type=cow]");
+    run(&mut game, "effect give @e[type=cow] wither 3");
+    for _ in 0..60 {
+        advance(&mut game);
+    }
+    assert!(damage_types(&sent(&mut game, player), "minecraft:wither"));
+}
+
+#[test]
+fn a_hidden_effect_shows_no_particles_and_nothing_left_is_not_ambient() {
+    let (mut game, player, _) = ready();
+    run(&mut game, "effect give @e[type=cow] poison 100 0 true");
+    run(&mut game, "effect give @e[type=cow] glowing 100");
+    advance(&mut game);
+    let packets = sent(&mut game, player);
+    let color = |effect: MobEffect| (0xff << 24 | effect.data().color) as i32;
+    let poison = color(MobEffect::POISON).to_string();
+    assert!(!packets.contains(&poison), "{packets}");
+    assert!(packets.contains(&color(MobEffect::GLOWING).to_string()));
+    run(&mut game, "effect clear @e[type=cow]");
+    advance(&mut game);
+    let packets = sent(&mut game, player);
+    let ambient = format!("({EFFECT_AMBIENT}, Boolean(true))");
+    assert!(!packets.contains(&ambient), "{packets}");
+}
+
+#[test]
+fn what_changes_nothing_is_refused_by_the_command() {
+    let (mut game, _, _) = ready();
+
+    let lines = run(&mut game, "effect clear @e[type=cow]");
+    assert!(
+        lines != ["System chat: Removed 1 effect(s) from Cow"],
+        "{lines:?}"
+    );
+    let lines = run(&mut game, "effect clear @e[type=cow] speed");
+    assert!(!lines[0].contains("Removed"), "{lines:?}");
+    run(&mut game, "effect give @e[type=cow] speed 100 1");
+    let lines = run(&mut game, "effect give @e[type=cow] speed 100 0");
+    assert!(!lines[0].contains("Applied"), "{lines:?}");
+    game.run_console(
+        "summon item 4 -60 4 {Item:{id:\"minecraft:stone\",count:1}}",
+        true,
+    );
+    let lines = run(&mut game, "effect give @e[type=item] speed 100");
+    assert!(!lines[0].contains("Applied"), "{lines:?}");
+}
+
+#[test]
+fn the_attributes_are_told_once_with_the_modifier_and_an_omen_is_heard_once() {
+    let (mut game, player, _) = ready();
+    run(&mut game, "effect give @e[type=cow] speed 100");
+    let packets = sent(&mut game, player);
+    assert_eq!(packets.matches("UpdateAttributes(").count(), 1, "{packets}");
+    assert!(packets.contains("effect.speed"), "{packets}");
+    advance(&mut game);
+    assert!(!sent(&mut game, player).contains("UpdateAttributes"));
+
+    let sound = SoundEvent::from_name("minecraft:event.mob_effect.bad_omen")
+        .unwrap()
+        .id();
+    let heard = |packets: String| {
+        packets
+            .lines()
+            .filter(|l| l.starts_with("Sound(") && l.contains(&sound.to_string()))
+            .count()
+    };
+    run(&mut game, "effect give @e[type=cow] bad_omen 100");
+    assert_eq!(heard(sent(&mut game, player)), 1);
+    run(&mut game, "effect give @e[type=cow] bad_omen 100 1");
+    assert_eq!(heard(sent(&mut game, player)), 0);
 }
