@@ -217,7 +217,7 @@ Implemented: default state, pillars and chains, slabs, stairs, leaves, copper gr
 
 Plants: the `VegetationBlock` family (flowers, tall flowers and grasses, saplings, crops, stems, nether wart, mushrooms, petals, leaf litter, seagrass, dripleaf, propagules), sugar cane, cactus, bamboo, cocoa and sea pickles. What a plant stands on is the class of its `mayPlaceOn`, extracted like the families, with its tag when each block of the class has its own; crops also ask for light 8. Lily pads and frogspawn hold as vanilla says but cannot be placed: their item aims at water through `use_item`.
 
-Refused (`Refusal::Unsupported`): beds, copper chests, signs, banners, heads, rails, redstone dust, repeaters and comparators, corals, candles and the other things that stack onto themselves (snow, lichens, vines, turtle eggs), scaffolding, End rods, huge mushrooms, campfires, note blocks, tilled soils and paths, concrete powders, command blocks (`GameMasterBlockItem`), lily pads, and any other block with a rule coming from a class not mentioned above. Without redstone, a placement whose result depends on a signal (door, trapdoor, fence gate, piston, hopper) is refused as soon as a source could reach the cell. `onPlace` is left to the caller even where it changes the placed block (sponge next to water, copper bulb or TNT next to a signal).
+Refused (`Refusal::Unsupported`): beds, copper chests, signs, banners, heads, rails, repeaters and comparators, corals, candles and the other things that stack onto themselves (snow, lichens, vines, turtle eggs), scaffolding, End rods, huge mushrooms, campfires, note blocks, tilled soils and paths, concrete powders, command blocks (`GameMasterBlockItem`), lily pads, and any other block with a rule coming from a class not mentioned above. Without redstone, a placement whose result depends on a signal (door, trapdoor, fence gate, piston, hopper) is refused as soon as a source could reach the cell. `onPlace` is left to the caller even where it changes the placed block (sponge next to water, copper bulb or TNT next to a signal).
 
 ## Changing a block
 
@@ -244,7 +244,9 @@ Waiting for other work: `onPlace`, the ticks of leaf distance and the `updateSha
 
 ## Redstone
 
-`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons and blocks of redstone, and the only block which listens is the lamp. A chunk which is not loaded gives no signal, where vanilla loads it.
+`block/redstone.rs` holds the signals (`SignalGetter`): what a block gives to all around (weak), what it gives to the block it powers through (strong), and what a conductor gives on. So far the sources are levers, buttons, blocks of redstone and wire, and lamps and wire listen.
+
+Wire (`block/redstone/wire.rs`) is `DefaultRedstoneWireEvaluator`: each wire computes its power alone and tells the blocks around and around those, in the order a `HashSet` of Java gives the seven positions, which contraptions depend on. The experimental evaluator belongs to the `redstone_experiments` feature, which the server does not enable. A chunk which is not loaded gives no signal, where vanilla loads it.
 
 **#592 did not have to come first.** A reaction to a signal reads and writes blocks and scheduled ticks, which the loaded chunks hold, so it runs inside the chain of updates there. What needs the game (entities, drops) is still carried out after the chain; dispensers will be where that shows.
 
