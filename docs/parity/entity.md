@@ -133,7 +133,7 @@
 | ENT-0129 | `spawner_minecart` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0130 | `spectral_arrow` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0131 | `spider` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0132 | `splash_potion` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0132 | `splash_potion` entity | reports/registries.json (entity_type) | #126 | wip | | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ENT-0133 | `spruce_boat` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0134 | `spruce_chest_boat` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0135 | `squid` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -414,9 +414,9 @@
 | ENT-0410 | Ender pearl: teleport, 5 damage, endermite 5%, cross-dimension | world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java onHit | #178 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` |
 | ENT-0411 | Ender pearl: chunk tickets, disappearance on death, persistence with the player | world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java tick | #178 | wip | | `game::thrown::tests::the_pearls_of_the_dead_vanish_unless_the_rule_says_no` |
 | ENT-0412 | Bottle o' enchanting: 3 to 11 points thrown according to the face | world/entity/projectile/throwableitemprojectile/ThrownExperienceBottle.java onHit | #178 | todo | | |
-| ENT-0413 | Splash potion: effects attenuated by distance | world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java onHitAsPotion | #178 | todo | | |
+| ENT-0413 | Splash potion: effects attenuated by distance | world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java onHitAsPotion | #178 | wip | | `game::thrown::splash::tests::the_effects_weaken_with_the_distance` |
 | ENT-0414 | Lingering potion: effect cloud | world/entity/projectile/throwableitemprojectile/ThrownLingeringPotion.java onHitAsPotion | #178 | todo | | |
-| ENT-0415 | Water potion: extinguishes fires, candles, campfires, entities, hurts sensitive ones, rehydrates | world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java affectEntitiesAround | #178 | todo | | |
+| ENT-0415 | Water potion: extinguishes fires, candles, campfires, entities, hurts sensitive ones, rehydrates | world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java affectEntitiesAround | #178 | wip | | `game::thrown::splash::tests::water_puts_out_fires_candles_and_campfires` |
 | ENT-0416 | Firework rocket: random duration, ascent, angled shot (crossbow) | world/entity/projectile/FireworkRocketEntity.java tick | #177 | todo | | |
 | ENT-0417 | Firework rocket: elytra boost | world/entity/projectile/FireworkRocketEntity.java tick | #177 | todo | | |
 | ENT-0418 | Firework rocket: explosion and area damage with line of sight | world/entity/projectile/FireworkRocketEntity.java dealExplosionDamage | #177 | todo | | |

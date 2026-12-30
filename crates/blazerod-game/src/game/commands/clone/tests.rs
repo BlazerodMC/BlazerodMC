@@ -250,6 +250,26 @@ fn a_copied_comparator_gives_what_the_one_it_comes_from_gave() {
 }
 
 #[test]
+fn an_observer_copied_in_its_pulse_ends_it() {
+    for how in ["", " strict"] {
+        let mut game = flat();
+        lines(&mut game, &["setblock 2 -60 2 observer[facing=west]"]);
+        game.tick();
+        lines(&mut game, &["setblock 1 -60 2 stone"]);
+        for _ in 0..2 {
+            game.tick();
+        }
+        let powered = |game: &Game, at| state(game, at).get(properties::POWERED);
+        assert_eq!(powered(&game, [2, Y, 2]), Some(true));
+        run(&mut game, &format!("clone 2 -60 2 2 -60 2 12 -60 2{how}"));
+        for _ in 0..4 {
+            game.tick();
+        }
+        assert_eq!(powered(&game, [12, Y, 2]), Some(false), "{how}");
+    }
+}
+
+#[test]
 fn the_limit_of_blocks_bounds_the_box() {
     let mut game = flat();
     lines(

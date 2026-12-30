@@ -33,6 +33,7 @@ pub(crate) use predicate::tag;
 pub(crate) use shape::{Shapes, Voxels};
 mod speleothem;
 mod spring;
+mod stamp;
 mod state;
 mod survival;
 mod tree;
@@ -162,6 +163,8 @@ pub enum Kind {
     MonsterRoom(&'static [u16]),
     Geode(Box<geode::Geode>),
     Coral(coral::Coral),
+    /// `template`.
+    Template(Box<stamp::Stamp>),
     Iceberg(ice::Iceberg),
     /// `blue_ice`, under this sea level.
     BlueIce(i32),
@@ -202,6 +205,7 @@ impl Kind {
             Self::MonsterRoom(kept) => dungeon::place(region, random, origin, kept),
             Self::Geode(geode) => geode.place(region, random, origin),
             Self::Coral(coral) => coral.place(region, random, origin),
+            Self::Template(stamp) => stamp.place(region, random, origin),
             Self::Iceberg(iceberg) => iceberg.place(region, random, origin),
             Self::BlueIce(sea_level) => ice::blue_ice(region, random, origin, *sea_level),
             Self::Speleothem(column) => column.place(region, random, origin),
@@ -241,6 +245,7 @@ impl Kind {
             Self::MonsterRoom(_) => dungeon::COST,
             Self::Geode(geode) => geode.cost(),
             Self::Coral(coral) => coral.cost(),
+            Self::Template(stamp) => stamp.cost(),
             Self::Iceberg(_) => ice::Iceberg::cost(),
             Self::BlueIce(_) => ice::blue_ice_cost(),
             // Its patch and its column of two.
@@ -290,6 +295,10 @@ impl Kind {
             "minecraft:freeze_top_layer" => {
                 Self::Freeze(Box::new(freeze::Freeze::from_loader(loader)?))
             }
+            "minecraft:template" => match stamp::Stamp::from_json(json)? {
+                Some(stamp) => Self::Template(Box::new(stamp)),
+                None => Self::Unwritten("minecraft:template"),
+            },
             "minecraft:iceberg" => Self::Iceberg(ice::Iceberg::from_json(json, loader.sea_level)?),
             "minecraft:blue_ice" => Self::BlueIce(loader.sea_level),
             "minecraft:disk" => Self::Disk(Box::new(disk::Disk::from_json(json, loader)?)),

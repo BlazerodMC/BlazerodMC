@@ -345,7 +345,7 @@ fn herd(count: usize) -> (Game, i32, Vec<i32>) {
         let x = x + offset as f64 * 0.8;
         run(
             &mut game,
-            &format!("summon cow {x:.2} {y:.2} {:.2}", z + 2.0),
+            &format!("summon cow {x:.2} {y:.2} {:.2} {{NoAI:1b}}", z + 2.0),
         );
     }
     let cows = game.mobs().iter().map(|mob| mob.id).collect();
@@ -493,7 +493,7 @@ fn sweeping(cows: &[[f64; 2]]) -> (Game, i32, Vec<i32>) {
     let [x, y, z] = game.players[&player].player.position;
     for [east, south] in cows {
         let at = format!("{:.2} {y:.2} {:.2}", x + east, z + south);
-        run(&mut game, &format!("summon cow {at}"));
+        run(&mut game, &format!("summon cow {at} {{NoAI:1b}}"));
     }
     let name = game.players[&player].name.clone();
     run(&mut game, &format!("give {name} netherite_sword"));
@@ -536,4 +536,57 @@ fn a_refused_hit_does_not_renew_the_memory_of_a_player() {
     }
     run(&mut game, "kill @e[type=cow]");
     assert!(game.orbs().is_empty());
+}
+
+/// Five thousand cows within reach of a player, left to themselves for a minute: what each tick
+/// takes. Run with `--ignored --nocapture` on a quiet machine, here and on `main`.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn five_thousand_cows_about_a_player() {
+    let (mut game, player) = ready();
+    let [x, y, z] = game.players[&player].player.position;
+    for i in 0..5000 {
+        let [dx, dz] = [i % 71, i / 71].map(|n| f64::from(n) * 0.6 - 21.0);
+        run(&mut game, &format!("summon cow {} {y} {}", x + dx, z + dz));
+    }
+    // They fall into place first.
+    for _ in 0..100 {
+        game.tick();
+        game.take_out(player);
+    }
+    let before: Vec<[f64; 3]> = game.mobs().iter().map(|mob| mob.position).collect();
+    let mut took: Vec<std::time::Duration> = (0..1200)
+        .map(|_| {
+            let started = std::time::Instant::now();
+            game.tick();
+            let took = started.elapsed();
+            game.take_out(player);
+            took
+        })
+        .collect();
+    let mean = took.iter().sum::<std::time::Duration>() / 1200;
+    took.sort_unstable();
+    let moved = game
+        .mobs()
+        .iter()
+        .zip(&before)
+        .filter(|(mob, at)| mob.position != **at)
+        .count();
+    println!(
+        "{} cows, {moved} elsewhere after: mean {mean:?}, 99th {:?}, worst {:?}",
+        before.len(),
+        took[1187],
+        took[1199]
+    );
+}
+
+/// Creatures weigh the light as it is at this hour.
+#[test]
+fn a_creature_is_told_how_dark_the_sky_is() {
+    let (mut game, _, cows) = herd(1);
+    game.set_day_time(18_000);
+    game.tick();
+    let dark = game.mobs().get(cows[0]).unwrap().darken;
+    assert_eq!(dark, game.sky_darken());
+    assert!(dark > 0);
 }

@@ -169,6 +169,7 @@ fn templates_are_placed_as_vanilla_places_them() {
             pivot: [4, 0, 15],
             position: [x, y, z],
             ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
+            own_random: false,
             integrity: None,
             archaeology: None,
         };
@@ -191,6 +192,7 @@ fn a_template_is_placed_whole_without_bounds() {
         pivot: [0; 3],
         position: [2, 100, 2],
         ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
+        own_random: false,
         integrity: None,
         archaeology: None,
     };

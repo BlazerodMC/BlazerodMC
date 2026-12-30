@@ -327,6 +327,27 @@ fn a_neighbour_of_the_trunk_hears_of_the_tree() {
     assert_eq!(there.expect("loaded").block(), Block::WET_SPONGE);
 }
 
+/// What a tree farm starts its pistons with: `updateShapeAtEdge` is asked around the tree,
+/// whose own writes tell no shape.
+#[test]
+fn an_observer_which_watches_a_sapling_pulses_when_it_grows() {
+    let (mut game, _) = world_of(GameType::Creative, &[]);
+    let [x, y, z] = AT;
+    let sapling = Block::OAK_SAPLING.default_state();
+    let sapling = sapling.set(properties::STAGE, 1).expect("a stage");
+    set(&mut game, AT, sapling);
+    let west = Block::OBSERVER.default_state();
+    let west = west.with_property("facing", "west").expect("a facing");
+    let observer = [x + 1, y, z];
+    set(&mut game, observer, west);
+    assert!(!game.chunks.awaits_tick(observer, Block::OBSERVER));
+    game.loot.level = LegacyRandom::new(1);
+    game.advance_sapling(AT, sapling);
+    let there = game.chunks.block_state(x, y, z).expect("loaded");
+    assert_eq!(there.block(), Block::OAK_LOG);
+    assert!(game.chunks.awaits_tick(observer, Block::OBSERVER));
+}
+
 #[test]
 fn a_sapling_reads_the_light_above_it() {
     let (mut game, _) = world_of(GameType::Creative, &[]);

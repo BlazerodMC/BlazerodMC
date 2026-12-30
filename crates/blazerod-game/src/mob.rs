@@ -5,7 +5,7 @@
 //! dropped, its goals then its head and jumps (`serverAiStep`), `travel` (air, water or lava),
 //! the body turning after, then growing up (`AgeableMob.aiStep`).
 //!
-//! Not handled: walking (no path finder yet), currents of fluids, pushes between entities, rain
+//! Not handled: currents of fluids, pushes between entities, rain
 //! on a fire, and the blocks other than fire and lava which act on what is inside them or on them.
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
@@ -13,8 +13,8 @@ mod control;
 pub(crate) mod goals;
 pub(crate) mod harm;
 pub(crate) mod nbt;
-#[cfg_attr(not(test), expect(dead_code, reason = "the strolls, to come, walk it"))]
 mod path;
+mod walk;
 
 use std::ops::{Deref, DerefMut};
 
@@ -22,6 +22,7 @@ use blazerod_data::synced::{COW_SOUND_VARIANT, COW_VARIANT, SyncedRegistry, TAGS
 use blazerod_data::{Block, BlockState, EntityType, Fluid, SoundEvent};
 use blazerod_nbt::Compound;
 use blazerod_protocol::play::entity::EntityValue;
+use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use goals::Goal;
@@ -30,6 +31,7 @@ use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::Follower;
 use crate::game::mobs::biome_tagged;
+use crate::player::attribute as value_of;
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
 const GRAVITY: f64 = 0.08;
@@ -117,6 +119,7 @@ pub static COW: Species = Species {
     ],
     goals: &[
         (0, Goal::Float),
+        (5, Goal::Stroll(1.0)),
         (6, Goal::LookAtPlayer(6.0)),
         (7, Goal::LookAround),
     ],
@@ -183,6 +186,11 @@ pub struct Mob {
     player_memory: u32,
     pub(crate) ai: goals::Ai,
     pub(crate) control: control::Control,
+    pub(crate) walk: walk::Walker,
+    /// `noActionTime`: ticks with no player near, after which it strolls no more.
+    idle: u32,
+    /// `getSkyDarken`, as of this tick.
+    pub(crate) darken: u8,
     /// Ticks lived.
     pub(crate) ticks: u32,
     /// What players are told of it has changed.
@@ -320,6 +328,9 @@ impl Mob {
             harms: Vec::new(),
             ai: goals::Ai::new(uuid as i64),
             control: control::Control::default(),
+            walk: walk::Walker::default(),
+            idle: 0,
+            darken: 0,
             player_memory: 0,
             ticks: 0,
             dirty: false,
@@ -347,6 +358,26 @@ impl Mob {
     #[must_use]
     pub fn eye_height(&self) -> f64 {
         self.species.size[usize::from(self.baby())][2].into()
+    }
+
+    /// `getMaxHealth`, as its attributes make it.
+    pub(crate) fn max_health(&self) -> f32 {
+        let range = (self.species.max_health, 1.0, 1024.0);
+        value_of(self.attributes(), "minecraft:max_health", range) as f32
+    }
+
+    /// Set through this, whoever sets it: what players see of it follows.
+    pub(crate) fn set_health(&mut self, health: f32) {
+        let health = health.clamp(0.0, self.max_health());
+        self.dirty |= health != self.health;
+        self.health = health;
+    }
+
+    /// `heal`: nothing for the dead.
+    pub(crate) fn heal(&mut self, amount: f32) {
+        if !self.dead() {
+            self.set_health(self.health + amount);
+        }
     }
 
     /// `isDeadOrDying`.
@@ -377,6 +408,7 @@ impl Mob {
         } else {
             f32::MAX
         };
+        self.idle = 0;
         let full = forced || self.cooldown <= COOLDOWN / 2;
         let taken = if full {
             self.cooldown = COOLDOWN;
@@ -388,7 +420,7 @@ impl Mob {
             damage - self.last_hurt
         };
         self.last_hurt = damage;
-        self.health = (self.health - taken).max(0.0);
+        self.set_health(self.health - taken);
         self.dirty = true;
         Some(full)
     }
@@ -426,6 +458,7 @@ impl Mob {
         world: &impl BlockView,
         collider: &mut Collider,
         players: &[Follower],
+        min_y: i32,
     ) {
         let from = self.position;
         self.ticks = self.ticks.wrapping_add(1);
@@ -451,13 +484,30 @@ impl Mob {
         }
         if !self.no_ai && !self.dead() {
             let fluids = (water, lava);
-            self.tick_goals(&goals::Seen {
+            let seen = goals::Seen {
                 world,
                 players,
                 fluids,
-            });
+                min_y,
+            };
+            // `checkDespawn`, as far as it resets `noActionTime`.
+            let near = |player: &Follower| {
+                let far = [0, 1, 2].map(|a| player.position[a] - self.position[a]);
+                far.iter().map(|d| d * d).sum::<f64>() < 32.0 * 32.0
+            };
+            self.idle = if players.iter().any(near) {
+                0
+            } else {
+                self.idle.saturating_add(1)
+            };
+            self.tick_goals(&seen, collider);
+            self.navigate(&seen);
+            self.steer(world, water > 0.0 || lava > 0.0);
             self.turn_head();
             self.jump(fluids);
+        }
+        if self.dead() {
+            self.walk.forward = 0.0;
         }
         if !self.no_ai {
             let gravity = if self.no_gravity { 0.0 } else { GRAVITY };
@@ -508,6 +558,20 @@ impl Mob {
         }
     }
 
+    /// `moveRelative`: the push of the legs, `by` times their input, the way the body faces.
+    fn step_forward(&mut self, by: f32) {
+        // `applyInput` takes two hundredths off.
+        let forward = self.walk.forward * 0.98;
+        if f64::from(forward) * f64::from(forward) < 1.0e-7 {
+            return;
+        }
+        let push = f64::from(forward.min(1.0)) * f64::from(by);
+        let turn = self.yaw * (std::f32::consts::PI / 180.0);
+        let [sin, cos] = [mth::sin(turn), mth::cos(turn)];
+        self.body.velocity[0] -= push * f64::from(sin);
+        self.body.velocity[2] += push * f64::from(cos);
+    }
+
     /// `travelInAir`; the height covered.
     fn walk(&mut self, world: &impl BlockView, collider: &mut Collider, gravity: f64) -> f64 {
         let friction = if self.on_ground {
@@ -515,6 +579,15 @@ impl Mob {
         } else {
             1.0
         };
+        // `getFrictionInfluencedSpeed`.
+        let speed = self.walk.speed;
+        self.step_forward(if !self.on_ground {
+            0.02
+        } else if friction > 0.6 {
+            speed * (0.216_000_02 / (friction * friction * friction))
+        } else {
+            speed
+        });
         let here = state_at(world, cell(self.position)).block();
         if climbable(here) {
             let limit = f64::from(0.15_f32);
@@ -547,12 +620,15 @@ impl Mob {
         (water, lava): (f64, f64),
     ) -> f64 {
         let falling = self.velocity[1] <= 0.0;
+        let from = self.position[1];
+        self.step_forward(0.02);
         let covered = self.body.travel(world, collider, false, gravity);
         let [x, y, z] = self.velocity;
         if water > 0.0 {
             let drag = f64::from(WATER_DRAG);
             self.velocity = [x * drag, y * drag, z * drag];
             sink(&mut self.body.velocity, gravity, falling);
+            self.leave_fluid(world, collider, from);
             return covered;
         }
         let drag = f64::from(LAVA_DRAG);
@@ -563,6 +639,7 @@ impl Mob {
             sink(&mut self.body.velocity, gravity, falling);
         }
         self.body.velocity[1] -= gravity / 4.0;
+        self.leave_fluid(world, collider, from);
         covered
     }
 }

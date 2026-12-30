@@ -22,6 +22,8 @@ pub(crate) struct Control {
     /// A command has just turned the head: it is left as it is for this tick.
     held: bool,
     pub(crate) jump: bool,
+    /// `jumping`, as the last tick left it.
+    pub(super) jumping: bool,
     jump_delay: u8,
     /// `yBodyRot`, which only the server's own clamps use.
     pub(crate) body_yaw: f32,
@@ -47,7 +49,7 @@ fn degrees(radians: f64) -> f32 {
 }
 
 /// `Mth.wrapDegrees`.
-fn wrap(angle: f32) -> f32 {
+pub(super) fn wrap(angle: f32) -> f32 {
     let turned = angle % 360.0;
     if turned >= 180.0 {
         turned - 360.0
@@ -96,12 +98,16 @@ impl Mob {
                 self.pitch = towards(self.pitch, pitch, HEAD_UP);
             }
         }
+        if !self.walk.done() {
+            self.head_yaw = within(self.head_yaw, self.control.body_yaw, HEAD_AROUND);
+        }
     }
 
     /// The jump of `aiStep`: up in a fluid deep enough, else from the ground.
     pub(super) fn jump(&mut self, (water, lava): (f64, f64)) {
         self.control.jump_delay = self.control.jump_delay.saturating_sub(1);
-        if !std::mem::take(&mut self.control.jump) {
+        self.control.jumping = std::mem::take(&mut self.control.jump);
+        if !self.control.jumping {
             self.control.jump_delay = 0;
             return;
         }

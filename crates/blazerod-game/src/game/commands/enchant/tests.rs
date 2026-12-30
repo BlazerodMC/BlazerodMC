@@ -9,7 +9,6 @@ use crate::game::Out;
 use crate::game::commands::CommandRules;
 use crate::game::movement::tests::{arrive, world};
 use crate::inventory::Slot;
-use crate::player::number;
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
     game.run_console(line, true).lines
@@ -29,12 +28,9 @@ fn give(game: &mut Game, id: i32, item: &str) {
 /// The enchantments of what `id` holds, in order of name.
 fn held(game: &Game, id: i32) -> Vec<(String, i32)> {
     let stack = game.players[&id].held_stack().expect("a held item");
-    let mut all: Vec<_> = on(&stack)
+    let mut all: Vec<_> = crate::inventory::levels(&stack, "enchantments")
         .into_iter()
-        .map(|(name, level)| {
-            let level = number(&level).unwrap() as i32;
-            (name.trim_start_matches("minecraft:").to_owned(), level)
-        })
+        .map(|(name, level)| (name.trim_start_matches("minecraft:").to_owned(), level))
         .collect();
     all.sort();
     all
@@ -218,7 +214,7 @@ fn a_creature_is_enchanted_where_its_file_puts_what_it_holds() {
     assert_eq!(worn, 1);
     let held = main_hand(game.mobs().get(cow).unwrap()).unwrap();
     assert_eq!(held.kind.item.name(), "minecraft:iron_sword");
-    assert_eq!(on(&held).len(), 1);
+    assert_eq!(crate::inventory::levels(&held, "enchantments").len(), 1);
 }
 
 #[test]
@@ -284,7 +280,10 @@ fn a_stack_without_the_component_gets_nothing() {
 fn a_level_above_255_is_not_written() {
     let stack = crate::crafting::stack(Item::from_name("minecraft:stick").unwrap(), 1, None);
     let enchanted = enchanted(&stack, "minecraft:sharpness", 1000).unwrap();
-    assert_eq!(on(&enchanted)[0].1, Tag::Int(255));
+    assert_eq!(
+        crate::inventory::levels(&enchanted, "enchantments")[0].1,
+        255
+    );
 }
 
 #[test]

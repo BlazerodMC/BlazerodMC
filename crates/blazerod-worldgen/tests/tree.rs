@@ -1298,6 +1298,11 @@ fn large_speleothems_are_counted() {
 }
 
 #[test]
+fn templates_match_vanilla() {
+    features::places_as_vanilla("template");
+}
+
+#[test]
 fn icebergs_and_blue_ice_match_vanilla() {
     features::places_as_vanilla("iceberg");
 }
