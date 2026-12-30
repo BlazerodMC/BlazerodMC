@@ -280,7 +280,7 @@
 | ENT-0276 | Push between entities (0.05), without vehicles or noPhysics | world/entity/Entity.java push | #132 | todo | | |
 | ENT-0277 | Ejection from a full block toward the closest free space | world/entity/Entity.java moveTowardsClosestSpace | #132 | todo | | |
 | ENT-0278 | Dimension change: repositioning to avoid getting stuck | world/entity/Entity.java fudgePositionAfterSizeChange | #132 | todo | | |
-| ENT-0279 | Suffocation detection at the eyes (suffocating block) | world/entity/Entity.java isInWall | #132 | todo | | |
+| ENT-0279 | Suffocation detection at the eyes (suffocating block) | world/entity/Entity.java isInWall | #132 | wip | | `lava_and_a_wall_over_the_eyes_are_noted` |
 | ENT-0280 | Invulnerability: permanent, temporary, fire, fall, bypasses by tags and creative | world/entity/Entity.java isInvulnerableToBase | #132 | todo | | |
 | ENT-0281 | Synced flags (fire, sneaking, sprinting, swimming, invisible, glowing, flying) and poses | world/entity/Entity.java setSharedFlag | #132 | todo | | |
 | ENT-0282 | Custom name, name visibility, silent, display name with team and hover | world/entity/Entity.java getDisplayName | #132 | todo | | |
@@ -326,7 +326,7 @@
 | ENT-0322 | Thresholds for cancelling residual velocity | world/entity/LivingEntity.java aiStep | #134 | todo | | |
 | ENT-0323 | Entity pushing and max_entity_cramming rule (6 damage) | world/entity/LivingEntity.java pushEntities | #134 | todo | | |
 | ENT-0324 | Riptide spin attack: collision with entities and stop | world/entity/LivingEntity.java checkAutoSpinAttack | #134 | todo | | |
-| ENT-0325 | Fall damage: safe distance, multiplier, sounds, propagation to passengers, particles | world/entity/LivingEntity.java causeFallDamage | #134 | todo | | |
+| ENT-0325 | Fall damage: safe distance, multiplier, sounds, propagation to passengers, particles | world/entity/LivingEntity.java causeFallDamage | #134 | wip | | `a_cow_is_hurt_by_its_fall_and_killed_by_the_void` |
 | ENT-0326 | Immunity to fall damage after an impulse (wind charge, mace) with grace period | world/entity/LivingEntity.java setIgnoreFallDamageFromCurrentImpulse | #134 | wip | | `game::combat::tests::mace::a_fall_after_a_smash_counts_from_where_it_started` |
 | ENT-0327 | Entity-side sleep: pose, occupied bed, wake-up position, wake-up if bed destroyed | world/entity/LivingEntity.java startSleeping | #135 | done | #605 | `game::sleeping::tests::a_player_lies_down_at_night_and_the_others_see_it`, `game::sleeping::tests::a_sleeper_gets_up_when_asked_when_day_comes_when_hurt_or_without_a_bed` |
 | ENT-0328 | Random teleport to a valid ground (chorus, enderman) | world/entity/LivingEntity.java randomTeleport | #135 | todo | | |
@@ -526,7 +526,7 @@
 | ENT-0522 | Carrot or warped fungus on a stick: mount boost | world/item/FoodOnAStickItem.java use | #140 | todo | | |
 | ENT-0523 | Bundle: progressive emptying by use and contents dropped on destruction | world/item/BundleItem.java onUseTick | #140 | todo | | |
 | ENT-0524 | Item cooldown by group | world/item/ItemCooldowns.java addCooldown | #140 | todo | | |
-| ENT-0525 | Spear: kinetic charge (relative velocity, delay, dismounting, knockback, damage) | world/item/component/KineticWeapon.java damageEntities | #141 | todo | | |
+| ENT-0525 | Spear: kinetic charge (relative velocity, delay, dismounting, knockback, damage) | world/item/component/KineticWeapon.java damageEntities | #141 | done | | `game::combat::tests::charge::a_charge_hurts_by_the_speed_between_the_two` |
 | ENT-0526 | Spear: piercing attack on all entities in reach | world/item/component/PiercingWeapon.java attack | #141 | done | | `game::combat::tests::a_spear_jabs_through_everyone_in_line`, `game::combat::tests::a_jab_stops_at_its_range_and_at_what_it_cannot_reach` |
 | ENT-0527 | Shield: configurable angle and reduction, wear, disabling with cooldown | world/item/component/BlocksAttacks.java resolveBlockedDamage | #141 | done | | `game::combat::tests::shield::an_axe_brings_the_shield_down_for_five_seconds` |
 | ENT-0528 | Consumption: duration, effects, sounds, stats, gameevent | world/item/component/Consumable.java onConsume | #141 | todo | | |

@@ -11,6 +11,7 @@ use blazerod_text::Arg;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::mth;
 
+use super::block::{self, BlockInput};
 use super::item::{self, ItemInput};
 use super::reader::{Reader, SyntaxError};
 use super::selector::{self, Selector};
@@ -42,6 +43,10 @@ pub enum ArgumentType {
     Entity(EntityFlags),
     /// `ItemArgument`.
     Item,
+    /// `BlockPosArgument`: whole coordinates, or parts of them after `~` and `^`.
+    BlockPos,
+    /// `BlockStateArgument`.
+    BlockState,
     /// `ResourceOrTagArgument` of the effects, of which there is no tag.
     Effect,
     /// `TimeArgument`: ticks, from the unit `d`, `s` or `t`, at least the given ones.
@@ -112,6 +117,9 @@ pub enum Value {
     GameMode(GameType),
     Selector(Box<Selector>),
     Item(Box<ItemInput>),
+    /// The position itself for who runs the command, then the block which holds it.
+    BlockPos(Vec3),
+    Block(Box<BlockInput>),
     Effect(MobEffect),
     Vec2(Vec2),
     /// The yaw and the pitch, each with whether it is relative.
@@ -295,6 +303,8 @@ impl ArgumentType {
                 Value::Selector(Box::new(entity(reader, flags, allow_selectors)?))
             }
             Self::Item => Value::Item(Box::new(item::parse(reader)?)),
+            Self::BlockPos => Value::BlockPos(block_pos(reader)?),
+            Self::BlockState => Value::Block(Box::new(block::parse(reader)?)),
             Self::Effect => Value::Effect(effect(reader)?),
             Self::Vec2 => Value::Vec2(vec2(reader)?),
             Self::Rotation => rotation(reader)?,
@@ -355,6 +365,8 @@ impl ArgumentType {
             Self::GameMode => Argument::Plain(CommandArgumentType::GAMEMODE),
             Self::Entity(flags) => Argument::Entity(flags),
             Self::Item => Argument::Plain(CommandArgumentType::ITEM_STACK),
+            Self::BlockPos => Argument::Plain(CommandArgumentType::BLOCK_POS),
+            Self::BlockState => Argument::Plain(CommandArgumentType::BLOCK_STATE),
             Self::Effect => Argument::ResourceOrTag(
                 Identifier::parse(MOB_EFFECTS).expect("a constant identifier"),
             ),
@@ -620,6 +632,54 @@ fn vec3(reader: &mut Reader) -> Result<Vec3, SyntaxError> {
         true => Vec3::Local(all.map(|(_, value)| value)),
         false => Vec3::World(all),
     })
+}
+
+/// `BlockPosArgument.parse`: a coordinate which is not relative is a whole number.
+fn block_pos(reader: &mut Reader) -> Result<Vec3, SyntaxError> {
+    let start = reader.cursor;
+    let local = reader.peek() == Some(u16::from(b'^'));
+    let mut all = [(false, 0.0); 3];
+    for (axis, found) in all.iter_mut().enumerate() {
+        if axis > 0 {
+            if reader.peek() != Some(u16::from(b' ')) {
+                reader.cursor = start;
+                return Err(SyntaxError::new("argument.pos3d.incomplete", start));
+            }
+            reader.cursor += 1;
+        }
+        *found = match local {
+            true => (true, local_coordinate(reader, start)?),
+            false => block_coordinate(reader)?,
+        };
+    }
+    Ok(match local {
+        true => Vec3::Local(all.map(|(_, value)| value)),
+        false => Vec3::World(all),
+    })
+}
+
+/// `WorldCoordinate.parseInt`.
+fn block_coordinate(reader: &mut Reader) -> Result<(bool, f64), SyntaxError> {
+    match reader.peek() {
+        None => {
+            let key = "argument.pos.missing.int";
+            return Err(SyntaxError::new(key, reader.cursor));
+        }
+        Some(c) if c == u16::from(b'^') => {
+            return Err(SyntaxError::new("argument.pos.mixed", reader.cursor));
+        }
+        Some(_) => {}
+    }
+    let relative = reader.peek() == Some(u16::from(b'~'));
+    reader.cursor += usize::from(relative);
+    let value = match reader.peek() {
+        Some(c) if c != u16::from(b' ') && !relative => {
+            let whole: i32 = reader.number("parsing.int.expected", "parsing.int.invalid")?;
+            f64::from(whole)
+        }
+        _ => coordinate(reader)?,
+    };
+    Ok((relative, value))
 }
 
 /// `EntityAnchorArgument.parse`.

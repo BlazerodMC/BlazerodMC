@@ -49,7 +49,7 @@ fn lets_through(clicked: BlockState) -> bool {
     matches!(
         clicked.block().interaction(),
         // Opening it is answered before.
-        "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "FenceBlock" | "PumpkinBlock"
+        "BlockBehaviour" | "CraftingTableBlock" | "StonecutterBlock" | "SmithingTableBlock" | "LoomBlock" | "GrindstoneBlock" | "FenceBlock" | "PumpkinBlock"
         // Theirs too, or they keep shut: iron lets through, and so does the off hand.
             | "DoorBlock" | "TrapDoorBlock" | "FenceGateBlock" | "LeverBlock" | "ButtonBlock"
         // What a cauldron does not take goes on.
@@ -102,6 +102,7 @@ impl Game {
                 blazerod_data::Block::STONECUTTER,
                 blazerod_data::Block::SMITHING_TABLE,
                 blazerod_data::Block::LOOM,
+                blazerod_data::Block::GRINDSTONE,
             ]
             .contains(&state.block())
                 || container::kind(state.block()).is_some();
@@ -120,6 +121,9 @@ impl Game {
             }
             if state.block() == blazerod_data::Block::LOOM {
                 return self.open_loom(id, click.pos);
+            }
+            if state.block() == blazerod_data::Block::GRINDSTONE {
+                return self.open_grindstone(id, click.pos);
             }
             if container::kind(state.block()).is_some() {
                 return self.open_container(id, click.pos, state);
