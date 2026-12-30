@@ -295,7 +295,7 @@
 | ADM-0291 | `/stopwatch` command | reports/commands.json | #255 | todo | | |
 | ADM-0292 | `/summon` command | reports/commands.json | #256 | todo | | |
 | ADM-0293 | `/swing` command | reports/commands.json | #256 | todo | | |
-| ADM-0294 | `/tag` command | reports/commands.json | #256 | wip | | `game::commands::tag::tests::tags_are_added_listed_and_removed_on_players_and_creatures`, `game::commands::tag::tests::a_selector_asks_for_a_tag_for_its_absence_or_for_none` (lacks: `remove` does not suggest the tags of its targets) |
+| ADM-0294 | `/tag` command | reports/commands.json | #256 | wip | #909 | `game::commands::tag::tests::tags_are_added_listed_and_removed_on_players_and_creatures`, `game::commands::tag::tests::a_selector_asks_for_a_tag_for_its_absence_or_for_none` (lacks: `remove` does not suggest the tags of its targets) |
 | ADM-0295 | `/team` command | reports/commands.json | #256 | todo | | |
 | ADM-0296 | `/teammsg` command | reports/commands.json | #256 | todo | | |
 | ADM-0297 | `/teleport` command | reports/commands.json | #256 | done | #772 | `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another`, `game::commands::tests::teleport_refuses_where_nothing_can_be_and_who_is_not_there`, `game::commands::tests::teleport_and_rotate_move_creatures` |
