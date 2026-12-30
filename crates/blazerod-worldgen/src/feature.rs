@@ -527,6 +527,23 @@ fn offset_by(pos: [i32; 3], offset: [i32; 3]) -> [i32; 3] {
     [0, 1, 2].map(|a| pos[a].wrapping_add(offset[a]))
 }
 
+/// Goes down from `y` while `goes_on`, no further than `lowest`, and returns where it
+/// stops. Data may put `y` anywhere, and nothing is there far above the world: the way
+/// starts `above` blocks over it at most.
+fn walk_down(
+    level: &impl Level,
+    y: i32,
+    above: i32,
+    lowest: i32,
+    mut goes_on: impl FnMut(i32) -> bool,
+) -> i32 {
+    let mut y = y.min(level.max_y().saturating_add(above));
+    while y > lowest && goes_on(y) {
+        y -= 1;
+    }
+    y
+}
+
 /// `markAboveForPostProcessing`: the two blocks over `pos`, up to the first of air.
 fn mark_above(region: &mut Region<'_>, pos: [i32; 3]) {
     for up in 1..=2 {

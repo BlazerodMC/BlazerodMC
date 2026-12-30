@@ -6,11 +6,16 @@ use serde_json::Value;
 use super::{
     Level, Loader, offset_by,
     predicate::{Predicate, block_state},
+    walk_down,
 };
 use crate::{density::LoadError, random::RandomSource, region::Region};
 
 /// The most blocks a world is high, and so the longest way down.
 const HIGHEST_WORLD: u64 = 4064;
+
+/// How far above the world the way down may start: further than a test reads from its
+/// position. A `height_range` which holds only higher than that is not found.
+const ABOVE: i32 = 64;
 
 #[derive(Debug)]
 pub struct Blob {
@@ -29,7 +34,8 @@ impl Blob {
     /// The way down, then three lumps of at most 27 blocks.
     pub(super) fn cost(&self) -> u64 {
         let down = self.on.cost().saturating_add(1);
-        down.saturating_mul(HIGHEST_WORLD).saturating_add(3 * 27)
+        down.saturating_mul(HIGHEST_WORLD + u64::from(ABOVE.unsigned_abs()))
+            .saturating_add(3 * 27)
     }
 
     pub(super) fn place(
@@ -39,9 +45,17 @@ impl Blob {
         mut origin: [i32; 3],
     ) -> bool {
         let lowest = region.min_y() + 3;
-        while origin[1] > lowest && !self.on.test(region, offset_by(origin, [0, -1, 0])) {
-            origin[1] -= 1;
-        }
+        let stands = |y: i32| {
+            self.on
+                .test(region, offset_by([origin[0], y, origin[2]], [0, -1, 0]))
+        };
+        let top = region.max_y() + ABOVE;
+        origin[1] = if origin[1] > top && stands(origin[1]) {
+            // Out of the world, where it writes nothing and draws the same from anywhere.
+            top
+        } else {
+            walk_down(region, origin[1], ABOVE, lowest, |y| !stands(y))
+        };
         if origin[1] <= lowest {
             return false;
         }
@@ -70,9 +84,36 @@ impl Blob {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use blazerod_data::Block;
+    use blazerod_world::{ChunkPos, chunk::Chunk, section::Section};
 
     use super::*;
+    use crate::{random::LegacyRandom, region::ProtoChunk};
+
+    /// A boulder whose ground is found out of the world is nowhere, and still one built:
+    /// the way down, which starts far lower, does not lose it.
+    #[test]
+    fn ground_found_above_the_world_is_kept() {
+        let air = Block::AIR.default_state().id();
+        let mut chunks = std::array::from_fn(|i| {
+            let pos = ChunkPos {
+                x: i as i32 % 3 - 1,
+                z: i as i32 / 3 - 1,
+            };
+            let sections = (0..4).map(|_| Arc::new(Section::new(air, 1)));
+            ProtoChunk::new(Chunk::new(pos, 0, sections.collect()))
+        });
+        let mut region = Region::new(&mut chunks);
+        let blob = Blob {
+            state: Block::STONE.default_state(),
+            on: Predicate::HeightRange([1000, 2000]),
+        };
+        let mut random = LegacyRandom::new(1);
+        assert!(blob.place(&mut region, &mut random, [0, 1500, 0]));
+        assert!(!blob.place(&mut region, &mut random, [0, 900, 0]));
+    }
 
     /// The predicate is asked at every block of the way down.
     #[test]
@@ -81,6 +122,6 @@ mod tests {
             state: Block::STONE.default_state(),
             on: Predicate::AllOf(vec![Predicate::True, Predicate::True]),
         };
-        assert_eq!(blob.cost(), (3 + 1) * 4064 + 81);
+        assert_eq!(blob.cost(), (3 + 1) * (4064 + 64) + 81);
     }
 }

@@ -7,6 +7,7 @@ use serde_json::Value;
 use super::{
     Level, Loader, offset_by,
     predicate::{Predicate, block_state},
+    walk_down,
 };
 use crate::{density::LoadError, random::RandomSource, region::Region};
 
@@ -48,9 +49,11 @@ impl Spike {
         random: &mut impl RandomSource,
         mut origin: [i32; 3],
     ) -> bool {
-        while region.block(origin).air() && origin[1] > region.min_y() + 2 {
-            origin[1] -= 1;
-        }
+        let [x, y, z] = origin;
+        // From the first block above the world, which is air like all above it.
+        origin[1] = walk_down(region, y, 1, region.min_y() + 2, |y| {
+            region.block([x, y, z]).air()
+        });
         if !self.on.test(region, origin) {
             return false;
         }
@@ -175,6 +178,15 @@ mod tests {
         assert!(!spike.place(&mut region, &mut random, [0, 20, 0]));
         region.set_block([0, 2, 0], stone, 2);
         assert!(spike.place(&mut region, &mut random, [0, 20, 0]));
+        // Wherever the data starts it, the way is no longer than the world is high.
+        let mut steps = 0;
+        let y = walk_down(&region, i32::MAX, 1, 2, |_| {
+            steps += 1;
+            true
+        });
+        assert_eq!((y, steps), (2, 64 - 2));
+        region.set_block([8, 2, 8], stone, 2);
+        assert!(spike.place(&mut region, &mut random, [8, i32::MAX, 8]));
     }
 
     /// The predicates are asked at every block of the layers and of the nine columns.
