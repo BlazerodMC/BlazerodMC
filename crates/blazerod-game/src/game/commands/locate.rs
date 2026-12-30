@@ -49,12 +49,12 @@ pub(crate) struct Locating {
 pub(super) fn register(tree: &mut Tree<Action>, root: usize) {
     let locate = tree.literal(root, "locate");
     tree.require(locate, 2);
-    let biome = tree.literal(locate, "biome");
-    let biome = tree.argument(biome, "biome", ArgumentType::Biome);
-    tree.executes(biome, Action::Locate);
     let structure = tree.literal(locate, "structure");
     let structure = tree.argument(structure, "structure", ArgumentType::Structure);
     tree.executes(structure, Action::Locate);
+    let biome = tree.literal(locate, "biome");
+    let biome = tree.argument(biome, "biome", ArgumentType::Biome);
+    tree.executes(biome, Action::Locate);
 }
 
 /// `ComponentUtils.wrapInSquareBrackets` of the coordinates, which a click writes as a
