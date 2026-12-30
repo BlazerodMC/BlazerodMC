@@ -5,8 +5,8 @@ use blazerod_text::english_message;
 use blazerod_world::save::{Difficulty, GameType};
 
 use crate::game::commands::CommandRules;
-use crate::game::{Game, Input, Out};
 use crate::game::movement::tests::{arrive, world};
+use crate::game::{Game, Input, Out};
 
 fn run(game: &mut Game, line: &str) -> Vec<String> {
     game.run_console(line, true).lines
