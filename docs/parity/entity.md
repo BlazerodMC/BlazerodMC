@@ -52,7 +52,7 @@
 | ENT-0048 | `evoker` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0049 | `evoker_fangs` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0050 | `experience_bottle` entity | reports/registries.json (entity_type) | #123 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
-| ENT-0051 | `experience_orb` entity | reports/registries.json (entity_type) | #123 | done | #565, #572 | an_award_makes_orbs_which_the_players_near_see, an_orb_of_a_file_lives_and_goes_back_once |
+| ENT-0051 | `experience_orb` entity (missing: an orb cannot be destroyed by damage) | reports/registries.json (entity_type) | #123 | wip | #565, #572 | an_award_makes_orbs_which_the_players_near_see, an_orb_of_a_file_lives_and_goes_back_once |
 | ENT-0052 | `eye_of_ender` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0053 | `falling_block` entity | reports/registries.json (entity_type) | #123 | wip | #947 | it_is_saved_in_its_fall_and_read_back, one_is_summoned_as_sand_or_as_the_block_of_its_data (missing: falling hurts nothing) |
 | ENT-0054 | `fireball` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -347,7 +347,7 @@
 | ENT-0343 | Resistance effect and protection enchantments | world/entity/LivingEntity.java getDamageAfterMagicAbsorb | #135 | done | #609 | `game::effects::tests::resistance_takes_a_fifth_a_level_and_fire_resistance_all_of_fire`, `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
 | ENT-0344 | Absorption consumed before health, damage stats | world/entity/LivingEntity.java actuallyHurt | #135 | wip | #621 | `game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them` (missing: no damage statistics) |
 | ENT-0345 | Equipment wear according to damage | world/entity/LivingEntity.java doHurtEquipment | #135 | todo | | |
-| ENT-0346 | Knockback: resistance, direction from source/projectile, vertical component on the ground | world/entity/LivingEntity.java knockback | #135 | done | #894 | `game::combat::tests::a_hit_hurts_knocks_back_and_is_heard`, `game::combat::tests::knockback_resistance_and_the_air_change_the_throw` |
+| ENT-0346 | Knockback: resistance, direction from source/projectile, vertical component on the ground (missing: a test of the direction from a projectile) | world/entity/LivingEntity.java knockback | #135 | wip | #894 | `game::combat::tests::a_hit_hurts_knocks_back_and_is_heard`, `game::combat::tests::knockback_resistance_and_the_air_change_the_throw` |
 | ENT-0347 | Extra knockback from attacks and the Knockback enchantment | world/entity/LivingEntity.java causeExtraKnockback | #135 | wip | | `game::combat::tests::a_hit_of_a_sprinting_player_throws_further_and_ends_the_sprint` (missing: no Knockback enchantment) |
 | ENT-0348 | Charge/spear attack (kinetic, stab): damage, knockback, dismounting | world/entity/LivingEntity.java stabAttack | #135 | wip | | `game::combat::tests::a_spear_jabs_through_everyone_in_line` (missing: no dismounting) |
 | ENT-0349 | Totem of undying (hands) with effects and animation | world/entity/LivingEntity.java checkTotemDeathProtection | #135 | todo | | |
