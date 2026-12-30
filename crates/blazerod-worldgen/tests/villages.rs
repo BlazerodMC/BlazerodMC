@@ -345,19 +345,21 @@ fn the_templates_of_a_village_are_written_as_vanilla_writes_them() {
                 let mut random = WorldgenRandom::new(Random::Xoroshiro(XoroshiroRandom::new(0)));
                 let decoration = random.set_decoration_seed(seed, x * 16, z * 16);
                 random.set_feature_seed(decoration, index as i32, step as i32);
+                let mut region = Region::new(&mut protos);
+                region.join_with(logs);
                 start.place_from(
                     Some((&structures.pools, &world.features)),
                     &world.terrain,
-                    &mut Region::new(&mut protos),
+                    &mut region,
                     &mut random,
                     &connect,
                 );
-                let (blocks, text) = changes(&protos[4]);
+                let (blocks, text) = changes(&protos);
                 let Some(wanted) = chunks.get(&[x, z]) else {
                     assert_eq!(blocks, 0, "seed {seed}, chunk {x} {z}");
                     continue;
                 };
-                let looted = protos[4].loot.len() as i64;
+                let looted = protos.iter().map(|proto| proto.loot.len() as i64).sum();
                 let found = vec![blocks, looted, random.next_long(), hash(&text)];
                 assert_eq!(&found, wanted, "seed {seed}, chunk {x} {z}");
             }
@@ -367,27 +369,50 @@ fn the_templates_of_a_village_are_written_as_vanilla_writes_them() {
     assert_eq!(villages, 12);
 }
 
-/// How many blocks of a flat chunk changed, and a line for each, then for each loot.
-fn changes(proto: &ProtoChunk) -> (i64, String) {
-    let pos = proto.chunk().pos();
-    let ground = flat([pos.x, pos.z]);
-    let mut text = String::new();
-    let mut count = 0;
-    for y in -64..320 {
-        for z in pos.z * 16..pos.z * 16 + 16 {
-            for x in pos.x * 16..pos.x * 16 + 16 {
-                let state = proto.chunk().block(x, y, z);
-                if state != ground.chunk().block(x, y, z) {
-                    writeln!(text, "B {x} {y} {z} {}", state.id()).unwrap();
-                    count += 1;
+/// Fences join a log beside them, the only connection which the features of these villages
+/// ask for: the server's own are in `blazerod-game`.
+fn logs(
+    _: &Region<'_>,
+    _: [i32; 3],
+    state: BlockState,
+    towards: usize,
+    neighbour: BlockState,
+) -> BlockState {
+    let side = ["", "", "north", "south", "west", "east"][towards];
+    if neighbour.block() == Block::OAK_LOG {
+        state.with_property(side, "true").unwrap_or(state)
+    } else {
+        state
+    }
+}
+
+/// How many blocks of the flat ground changed, in the chunk decorated and around it where
+/// a feature reaches further, and a line for each, then for each loot.
+fn changes(protos: &[ProtoChunk; 9]) -> (i64, String) {
+    let mut blocks = Vec::new();
+    for proto in protos {
+        let pos = proto.chunk().pos();
+        let ground = flat([pos.x, pos.z]);
+        for y in -64..320 {
+            for z in pos.z * 16..pos.z * 16 + 16 {
+                for x in pos.x * 16..pos.x * 16 + 16 {
+                    let state = proto.chunk().block(x, y, z);
+                    if state != ground.chunk().block(x, y, z) {
+                        blocks.push(([y, z, x], state.id()));
+                    }
                 }
             }
         }
     }
-    let mut loot: Vec<_> = proto.loot.iter().collect();
+    blocks.sort_unstable_by_key(|block| block.0);
+    let mut text = String::new();
+    for ([y, z, x], state) in &blocks {
+        writeln!(text, "B {x} {y} {z} {state}").unwrap();
+    }
+    let mut loot: Vec<_> = protos.iter().flat_map(|proto| &proto.loot).collect();
     loot.sort_by_key(|&(&[x, y, z], _)| (y, z, x));
     for (&[x, y, z], loot) in loot {
         writeln!(text, "L {x} {y} {z} {} {}", loot.table, loot.seed).unwrap();
     }
-    (count, text)
+    (blocks.len() as i64, text)
 }
