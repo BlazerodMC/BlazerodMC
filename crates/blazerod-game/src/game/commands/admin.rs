@@ -15,6 +15,11 @@ const BANNED: &str = "multiplayer.disconnect.banned";
 const IP_BANNED: &str = "multiplayer.disconnect.ip_banned";
 const NOT_WHITELISTED: &str = "multiplayer.disconnect.not_whitelisted";
 
+/// A size as the number a command gives back.
+pub(super) fn count(size: usize) -> i32 {
+    i32::try_from(size).unwrap_or(i32::MAX)
+}
+
 /// `BanListEntry.getReasonMessage`.
 fn reason_message(reason: Option<&str>) -> Text {
     match reason {
@@ -62,14 +67,17 @@ impl Game {
         }
     }
 
-    /// `sendSuccess`: to the source, and with `broadcast` to the other operators.
+    /// `sendSuccess`: to the source, and with `broadcast` to the other operators; `result`
+    /// is the number vanilla's command gives back.
     pub(super) fn succeed(
         &mut self,
         source: &Source,
         message: Text,
         broadcast: bool,
+        result: i32,
         output: &mut ConsoleOutput,
     ) {
+        output.result = Some(result);
         self.reply(source, &message, output);
         if broadcast && source.informs_admins {
             self.inform_ops(source, message, output);
@@ -120,7 +128,7 @@ impl Game {
             }
             changed += 1;
             let message = Text::translatable(format!("{key}.success")).arg(Text::literal(name));
-            self.succeed(source, message, true, output);
+            self.succeed(source, message, true, changed, output);
         }
         if changed == 0 {
             let message = Text::translatable(format!("{key}.failed"));
@@ -158,16 +166,17 @@ impl Game {
             }
             Whitelist::List => {
                 let names = access.listed_names();
+                let listed = count(names.len());
                 let message = match names.len() {
                     0 => Text::translatable("commands.whitelist.none"),
                     count => Text::translatable("commands.whitelist.list")
                         .arg(i32::try_from(count).unwrap_or(i32::MAX))
                         .arg(Text::literal(names.join(", "))),
                 };
-                return self.succeed(source, message, false, output);
+                return self.succeed(source, message, false, listed, output);
             }
         };
-        self.succeed(source, Text::translatable(message), broadcast, output);
+        self.succeed(source, Text::translatable(message), broadcast, 1, output);
         if matches!(action, Whitelist::On | Whitelist::Reload) {
             self.kick_unlisted();
         }
@@ -190,6 +199,7 @@ impl Game {
             Some(reason) => Text::literal(reason.to_owned()),
             None => Text::translatable("multiplayer.disconnect.kicked"),
         };
+        let kicked = count(targets.len());
         for id in targets {
             let Some(name) = self.players.get(&id).map(decorated_name) else {
                 continue;
@@ -198,7 +208,7 @@ impl Game {
             let message = Text::translatable("commands.kick.success")
                 .arg(name)
                 .arg(reason.clone());
-            self.succeed(source, message, true, output);
+            self.succeed(source, message, true, kicked, output);
         }
     }
 
@@ -228,7 +238,7 @@ impl Game {
             let message = Text::translatable("commands.ban.success")
                 .arg(Text::literal(name))
                 .arg(reason_message(reason));
-            self.succeed(source, message, true, output);
+            self.succeed(source, message, true, banned, output);
             let online = self.players.iter().find(|(_, p)| p.uuid == uuid);
             if let Some((&id, _)) = online {
                 self.dismissed.push((id, Text::translatable(BANNED)));
@@ -275,10 +285,12 @@ impl Game {
             .filter(|&(_, uuid)| access.address(uuid).as_ref() == Some(&ip));
         let there: Vec<i32> = there.map(|(id, _)| id).collect();
         access.ban_ip(&ip, &source.name.plain(), reason);
+        // `BanIpCommands`: how many it shuts out who were there.
+        let shut = count(there.len());
         let message = Text::translatable("commands.banip.success")
             .arg(Text::literal(ip))
             .arg(reason_message(reason));
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, shut, output);
         if there.is_empty() {
             return;
         }
@@ -287,7 +299,7 @@ impl Game {
         let message = Text::translatable("commands.banip.info")
             .arg(i32::try_from(there.len()).unwrap_or(i32::MAX))
             .arg(names);
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, shut, output);
         for id in there {
             self.dismissed.push((id, Text::translatable(IP_BANNED)));
         }
@@ -306,7 +318,7 @@ impl Game {
         if access.pardon_ip(ip) {
             let message = Text::translatable("commands.pardonip.success");
             let message = message.arg(Text::literal(ip.to_owned()));
-            return self.succeed(source, message, true, output);
+            return self.succeed(source, message, true, 1, output);
         }
         let key = match ip.parse::<IpAddr>() {
             Ok(_) => "commands.pardonip.failed",
@@ -332,18 +344,20 @@ impl Game {
         if shown != Bans::Players {
             entries.extend(access.ip_bans());
         }
-        let message = match entries.len() {
+        let listed = entries.len();
+        let message = match listed {
             0 => Text::translatable("commands.banlist.none"),
             count => Text::translatable("commands.banlist.list")
                 .arg(i32::try_from(count).unwrap_or(i32::MAX)),
         };
-        self.succeed(source, message, false, output);
+        let entries_shown = count(listed);
+        self.succeed(source, message, false, entries_shown, output);
         for entry in entries {
             let message = Text::translatable("commands.banlist.entry")
                 .arg(Text::literal(entry.name))
                 .arg(Text::literal(entry.source))
                 .arg(reason_message(entry.reason.as_deref()));
-            self.succeed(source, message, false, output);
+            self.succeed(source, message, false, entries_shown, output);
         }
     }
 

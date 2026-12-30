@@ -41,9 +41,6 @@ const MOB_FLAGS: u8 = 15;
 /// `AgeableMob.DATA_BABY_ID` and `AGE_LOCKED`.
 const BABY: u8 = 16;
 const AGE_LOCKED: u8 = 17;
-/// The variant and the sound variant of a species.
-const VARIANT: u8 = 18;
-const SOUND: u8 = 19;
 const LEFT_HANDED: u8 = 2;
 const NO_AI: u8 = 1;
 /// `random.triangle(0, …)` of `Mob.finalizeSpawn`.
@@ -63,7 +60,7 @@ const SLOTS: [(&str, EquipmentSlot); 8] = [
 
 impl Game {
     /// `Entity.playSound` of the creature `id`: nothing from a silent one.
-    fn creature_sound(
+    pub(super) fn creature_sound(
         &mut self,
         id: i32,
         at: [f64; 3],
@@ -104,8 +101,16 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         let [first, voice] = variants.defaults;
         let ((looks, look), (voices, sound)) = (variants.looks, variants.voices);
         [
-            (VARIANT, look(mob.variant.into()), look(rank(looks, first))),
-            (SOUND, sound(mob.sound.into()), sound(rank(voices, voice))),
+            (
+                variants.at,
+                look(mob.variant.into()),
+                look(rank(looks, first)),
+            ),
+            (
+                variants.at + 1,
+                sound(mob.sound.into()),
+                sound(rank(voices, voice)),
+            ),
         ]
     });
     let fields = [
@@ -228,7 +233,7 @@ impl Game {
     /// Makes a creature at `position` as `finalizeSpawn` does: the variant of the biome, a voice,
     /// the bonus on the follow range and the hand, drawn in that order. It is not in the world yet.
     pub(super) fn new_mob(&mut self, species: &'static Species, position: [f64; 3]) -> Mob {
-        self.new_mob_of_pack(species, position, 0)
+        self.new_mob_of_pack(species, position, 0, &mut None)
     }
 
     /// [`Self::new_mob`] for one made after `others` of a pack: `AgeableMobGroupData`.
@@ -237,6 +242,7 @@ impl Game {
         species: &'static Species,
         position: [f64; 3],
         others: u32,
+        young: &mut Option<bool>,
     ) -> Mob {
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
@@ -264,7 +270,7 @@ impl Game {
         mob.left_handed = random.next_float() < 0.05;
         if let Some(spawn) = species.spawn {
             let special = self.special_difficulty(position);
-            spawn(&mut mob, &mut self.entities.random, special);
+            spawn(&mut mob, &mut self.entities.random, special, young);
         }
         mob
     }
@@ -291,5 +297,7 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 mod goals_tests;
 #[cfg(test)]
 mod kinds_tests;
+#[cfg(test)]
+mod pig_tests;
 #[cfg(test)]
 mod tests;

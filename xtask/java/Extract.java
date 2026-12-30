@@ -87,6 +87,7 @@ import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -988,6 +989,9 @@ public class Extract {
         json.addProperty("loot_container", LOOTED.stream().anyMatch(type -> type.isValid(state)));
         json.addProperty("offset", state.hasOffsetFunction());
         json.addProperty("redstone_conductor", state.isRedstoneConductor(LEVEL, POS));
+        // Which types a block takes on it differs for a few blocks and types only; this is the
+        // answer for a type with no exception of its own.
+        json.addProperty("valid_spawn", state.isValidSpawn(LEVEL, POS, EntityTypes.ZOMBIE));
         json.addProperty("suffocating", state.isSuffocating(LEVEL, POS));
         json.addProperty("signal_source", state.isSignalSource());
         json.addProperty("analog_output", state.hasAnalogOutputSignal());

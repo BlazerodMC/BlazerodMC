@@ -48,6 +48,7 @@ pub(crate) mod border;
 mod breaking;
 mod breathing;
 mod buckets;
+mod campfires;
 mod cauldrons;
 mod chat;
 mod clock;
@@ -87,6 +88,7 @@ mod hunger;
 mod ignite;
 mod items;
 mod maps;
+mod tnt;
 mod treasure;
 pub(crate) use treasure::is_map;
 pub(crate) mod mobs;
@@ -1480,6 +1482,7 @@ impl Game {
         self.tick_fluids();
         // `chunkSource.tick`: the distance manager first, then the random ticks.
         self.follow_ticking_chunks();
+        self.populate_chunks();
         self.spawn_naturally();
         self.tick_random();
         self.tick_mining();

@@ -4,6 +4,7 @@
 use blazerod_text::{Entity, HoverEvent, Text};
 use blazerod_world::save::hyphenated;
 
+use super::admin::count;
 use super::{ConsoleOutput, Source};
 use crate::command::Selector;
 use crate::entities::Entity as Stored;
@@ -115,9 +116,6 @@ impl Game {
                 Text::translatable("commands.kill.success.multiple").arg(count)
             }
         };
-        self.reply(source, &message, output);
-        if source.informs_admins {
-            self.inform_ops(source, message, output);
-        }
+        self.succeed(source, message, true, count(victims.len()), output);
     }
 }

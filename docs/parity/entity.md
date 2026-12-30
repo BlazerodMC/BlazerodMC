@@ -107,7 +107,7 @@
 | ENT-0103 | `parched` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0104 | `parrot` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0105 | `phantom` entity | reports/registries.json (entity_type) | #125 | todo | | |
-| ENT-0106 | `pig` entity | reports/registries.json (entity_type) | #125 | todo | | |
+| ENT-0106 | `pig` entity | reports/registries.json (entity_type) | #125 | wip | | `game::mobs::pig_tests::a_summoned_pig_is_shown_with_its_size_health_and_looks` |
 | ENT-0107 | `piglin` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0108 | `piglin_brute` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0109 | `pillager` entity | reports/registries.json (entity_type) | #125 | todo | | |
@@ -142,7 +142,7 @@
 | ENT-0138 | `sulfur_cube` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0139 | `tadpole` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0140 | `text_display` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0141 | `tnt` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0141 | `tnt` entity | reports/registries.json (entity_type) | #127 | wip | | it_is_saved_and_read_back, clients_are_told_its_fuse_and_another_block |
 | ENT-0142 | `tnt_minecart` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0143 | `trader_llama` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0144 | `trident` entity | reports/registries.json (entity_type) | #127 | wip | | `game::arrows::tests::a_trident_let_go_after_ten_ticks_is_thrown_worn_by_one` |
@@ -407,7 +407,7 @@
 | ENT-0403 | Arrows: pickup (allowed, creative, forbidden) and returned item | world/entity/projectile/arrow/AbstractArrow.java playerTouch | #178 | done | | `game::arrows::tests::an_arrow_in_the_ground_shakes_thuds_and_is_picked_up_again` |
 | ENT-0404 | Tipped arrows: effects applied, color fading after 600 ticks on the ground | world/entity/projectile/arrow/Arrow.java doPostHurtEffects | #178 | wip | | `game::arrows::tests::a_tipped_arrow_in_the_ground_washes_out` |
 | ENT-0405 | Spectral arrow: glowing 200 ticks | world/entity/projectile/arrow/SpectralArrow.java doPostHurtEffects | #178 | done | | `game::arrows::tests::a_spectral_arrow_makes_its_target_glow` |
-| ENT-0406 | Trident: damage, a single hit, return by Loyalty, drop if owner invalid | world/entity/projectile/arrow/ThrownTrident.java tick | #178 | wip | | `game::arrows::tests::a_trident_hurts_once_turns_off_and_stays` |
+| ENT-0406 | Trident: damage, a single hit, return by Loyalty, drop if owner invalid | world/entity/projectile/arrow/ThrownTrident.java tick | #178 | wip | | `game::arrows::tests::loyalty_brings_a_trident_back_to_the_hand` |
 | ENT-0407 | Trident: enchantment effects on impact (Channeling lightning, block) | world/entity/projectile/arrow/ThrownTrident.java hitBlockEnchantmentEffects | #178 | todo | | |
 | ENT-0408 | Snowball, ice ball: damage (blaze, speed) and particles | world/entity/projectile/throwableitemprojectile/ThrowableBallProjectile.java onHitEntity | #178 | wip | | `game::thrown::tests::a_snowball_pushes_a_creature_north_south_east_and_west_without_harm` |
 | ENT-0409 | Egg: 1/8 for one chick, 1/32 for four, variant of the item | world/entity/projectile/throwableitemprojectile/ThrownEgg.java onHit | #178 | todo | | |

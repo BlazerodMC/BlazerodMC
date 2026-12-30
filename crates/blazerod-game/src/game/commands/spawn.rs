@@ -1,6 +1,7 @@
 //! `SetSpawnCommand` and `SetWorldSpawnCommand`: where a player comes back, and where the world
 //! begins. Only the overworld is served.
 
+use super::admin::count;
 use super::rotate::Stance;
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::Identifier;
@@ -116,7 +117,7 @@ impl Game {
             Some(name) => message.arg(name),
             None => message.arg(i32::try_from(players.len()).unwrap_or(i32::MAX)),
         };
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, count(players.len()), output);
     }
 
     /// `setworldspawn [<pos> [<rotation>]]`: where the sender stands without a position.
@@ -153,7 +154,7 @@ impl Game {
             .arg(place.yaw)
             .arg(place.pitch)
             .arg(level);
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, 1, output);
     }
 
     /// The position and the rotation asked for: without them, the block the sender is in and

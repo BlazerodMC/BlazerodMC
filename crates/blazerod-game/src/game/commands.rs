@@ -398,6 +398,8 @@ pub struct ConsoleOutput {
     /// The answer of the console or of RCON comes later: the number of the
     /// [`LocateJob`] it waits for.
     pub later: Option<u64>,
+    /// The number the last command which ran gave back, `None` when it failed.
+    pub result: Option<i32>,
 }
 
 impl ConsoleOutput {
@@ -828,10 +830,7 @@ impl Game {
             }
             Some(Action::Stop) => {
                 let message = Text::translatable("commands.stop.stopping");
-                self.reply(source, &message, output);
-                if source.informs_admins {
-                    self.inform_ops(source, message, output);
-                }
+                self.succeed(source, message, true, 1, output);
                 output.stop = true;
             }
             Some(Action::Kick) => {
@@ -908,7 +907,9 @@ impl Game {
             let message = Text::translatable("commands.help.failed");
             return self.fail(source, message, output);
         };
-        for usage in TREE.smart_usage(node, source.level) {
+        let usages = TREE.smart_usage(node, source.level);
+        output.result = Some(admin::count(usages.len()));
+        for usage in usages {
             let line = Text::literal(format!("/{command} {usage}"));
             self.reply(source, &line, output);
         }
@@ -917,6 +918,7 @@ impl Game {
     /// `ListPlayersCommand`.
     fn list(&mut self, source: &Source, uuids: bool, output: &mut ConsoleOutput) {
         let message = self.list_message(uuids);
+        output.result = Some(admin::count(self.players.len()));
         self.reply(source, &message, output);
     }
 
@@ -949,6 +951,7 @@ impl Game {
         message: &str,
         output: &mut ConsoleOutput,
     ) {
+        output.result = Some(1);
         warn_of_selectors(message);
         let shown = Text::translatable(shape.to_owned())
             .arg(source.name.clone())
@@ -978,6 +981,7 @@ impl Game {
             return self.fail(source, missing, output);
         }
         warn_of_selectors(message);
+        output.result = Some(admin::count(targets.len()));
         for id in targets {
             let Some(target) = self.players.get(&id).map(decorated_name) else {
                 continue;
@@ -1115,5 +1119,7 @@ fn disguised(bound: &Bound, message: &str) -> Option<Out> {
     .ok()
 }
 
+#[cfg(test)]
+mod result_tests;
 #[cfg(test)]
 mod tests;

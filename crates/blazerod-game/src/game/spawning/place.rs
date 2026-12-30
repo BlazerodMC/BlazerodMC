@@ -10,7 +10,7 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
 use super::lists::{self, Listed};
-use super::{Game, PERSISTENT_EVERY, Round, chunk_of, within};
+use super::{Game, Round, chunk_of, within};
 use crate::block::has_tag;
 use crate::collision::{BlockView, Bounds, Collider, Mover};
 use crate::entities::Entity;
@@ -25,6 +25,11 @@ const CLUSTER: u32 = 4;
 /// The most light of an animal's place which is too little.
 const DIM: u8 = 8;
 const FULL_CUBE: [f64; 6] = [0.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+
+/// The square of the distance between two points.
+fn squared(from: [f64; 3], to: [f64; 3]) -> f64 {
+    (0..3).map(|i| (from[i] - to[i]).powi(2)).sum()
+}
 
 /// `isValidEmptySpawnBlock`, for a creature which no burning or prickly block spares.
 fn empty(state: BlockState) -> bool {
@@ -53,15 +58,13 @@ fn empty(state: BlockState) -> bool {
 impl Game {
     /// The spawning of one tick.
     pub(in crate::game) fn spawn_naturally(&mut self) {
-        let due = self.time % PERSISTENT_EVERY == 0;
-        // The categories the server has a species of: no monster yet.
+        // The categories the server has a species of.
         let made = |category: &Category| {
             let mut species = SPECIES.iter();
             species.any(|one| one.category == *category && one.spawn_rule.is_some())
         };
         // No round, and no draw, while nothing could be made.
-        let mut tried = Category::ALL.iter();
-        if !tried.any(|category| made(category) && (due || !category.persistent())) {
+        if !self.tried_categories().iter().any(made) {
             return;
         }
         let mut round = self.spawn_round();
@@ -103,6 +106,7 @@ impl Game {
             let mut listed: Option<&Listed> = None;
             let mut size = (self.entities.random.next_float() * 4.0).ceil() as i32;
             let mut others = 0;
+            let mut young = None;
             let mut tried = 0;
             while tried < size {
                 tried += 1;
@@ -134,7 +138,7 @@ impl Game {
                     break;
                 };
                 if !self.spawns_at(species, entry, at)
-                    || !self.make_spawned(species, at, others, round)
+                    || !self.make_spawned(species, at, (others, &mut young), round)
                 {
                     continue;
                 }
@@ -151,18 +155,13 @@ impl Game {
     /// within 24 blocks, the world spawn neither, in a chunk which may be spawned in.
     fn far_enough(&self, [x, y, z]: [i32; 3], chunk: ChunkPos) -> bool {
         let at = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
-        let squared = |to: [f64; 3]| (0..3).map(|i| (at[i] - to[i]).powi(2)).sum::<f64>();
-        let players = self.players.values();
-        let nearest = players
-            .filter(|p| p.player.game_mode != GameType::Spectator)
-            .map(|p| squared(p.player.position))
-            .min_by(f64::total_cmp);
+        let nearest = self.nearest_player_squared(at);
         if nearest.is_none_or(|distance| distance <= CLEAR * CLEAR) {
             return false;
         }
         let spawn = &self.rules.spawn;
         let middle = spawn.pos.map(|c| f64::from(c) + 0.5);
-        if spawn.dimension == "minecraft:overworld" && squared(middle) < CLEAR * CLEAR {
+        if spawn.dimension == "minecraft:overworld" && squared(at, middle) < CLEAR * CLEAR {
             return false;
         }
         let (there_x, there_z) = chunk_of(at);
@@ -175,34 +174,88 @@ impl Game {
                 && within(self.border.edges(), there))
     }
 
-    /// `isValidSpawnPostitionForType`: listed where it is, on ground its rule takes, with
-    /// room for it.
-    fn spawns_at(&self, species: &Species, entry: &Listed, [x, y, z]: [i32; 3]) -> bool {
+    /// The square of the distance from `at` to the nearest player who is not a spectator.
+    fn nearest_player_squared(&self, at: [f64; 3]) -> Option<f64> {
+        let players = self.players.values();
+        players
+            .filter(|p| p.player.game_mode != GameType::Spectator)
+            .map(|p| squared(at, p.player.position))
+            .min_by(f64::total_cmp)
+    }
+
+    /// `isValidSpawnPostitionForType`: listed where it is, not too far for one which may not
+    /// appear far, on ground its rule takes, with room for it.
+    fn spawns_at(&mut self, species: &Species, entry: &Listed, [x, y, z]: [i32; 3]) -> bool {
         let here = self.biome_at([x, y, z]);
         if !here.is_some_and(|biome| lists::list(biome, species.category).contains(entry)) {
             return false;
         }
-        let state = |dy: i32| self.chunks.block_state(x, y + dy, z);
-        let ground = match species.spawn_rule {
-            // `isValidSpawn` of the block below holds for every block of this tag; the other
-            // rules will need it, with them.
-            Some(SpawnRule::Animal) => {
-                state(-1)
-                    .is_some_and(|below| has_tag(below.block(), "minecraft:animals_spawnable_on"))
-                    && self.chunks.brightness(x, y, z) > DIM
-            }
-            None => false,
-        };
-        if !ground || ![0, 1].into_iter().all(|dy| state(dy).is_some_and(empty)) {
+        // `canSpawnFarFromPlayer`: the creatures only.
+        let at = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
+        let farthest = species.category.despawn_distance();
+        let far = self
+            .nearest_player_squared(at)
+            .is_some_and(|distance| distance > farthest * farthest);
+        if far && species.category != Category::Creature {
             return false;
         }
-        let bounds = spawn_bounds(species, [x, y, z]);
+        if !self.on_ground(species, [x, y, z]) {
+            return false;
+        }
+        let bounds = spawn_bounds(species, at);
         !Collider::default().touches(&self.chunks, Mover::default(), bounds)
     }
 
-    /// `Level.isUnobstructed`: no player but the spectators and no creature in the box. No
-    /// liquid either: a box no wider than a block holds the cells found empty.
-    fn unobstructed(&self, bounds: Bounds) -> bool {
+    /// `ON_GROUND`, then the rule of the species: a block which takes a spawn, with two empty
+    /// blocks on it.
+    pub(super) fn on_ground(&mut self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
+        let state = |dy: i32| self.chunks.block_state(x, y + dy, z);
+        let valid = state(-1).is_some_and(BlockState::valid_spawn);
+        valid
+            && [0, 1].into_iter().all(|dy| state(dy).is_some_and(empty))
+            && self.rule_holds(species, [x, y, z])
+    }
+
+    /// `checkSpawnRules` of the species: what it wants of the ground and of the light.
+    pub(super) fn rule_holds(&mut self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
+        let below = self.chunks.block_state(x, y - 1, z);
+        match species.spawn_rule {
+            Some(SpawnRule::Animal) => {
+                below.is_some_and(|below| has_tag(below.block(), "minecraft:animals_spawnable_on"))
+                    && self.chunks.brightness(x, y, z) > DIM
+            }
+            // The darkness draws come before the ground, as `checkMonsterSpawnRules`.
+            Some(SpawnRule::Monster) => {
+                self.dark_enough([x, y, z]) && below.is_some_and(BlockState::valid_spawn)
+            }
+            None => false,
+        }
+    }
+
+    /// `Monster.isDarkEnoughToSpawn` in the overworld, whose dimension type lets no light of
+    /// blocks in (`monster_spawn_block_light_limit`) and draws the most light allowed among
+    /// 0 to 7 (`monster_spawn_light_level`).
+    pub(super) fn dark_enough(&mut self, [x, y, z]: [i32; 3]) -> bool {
+        let random = &mut self.entities.random;
+        if i32::from(self.chunks.sky_light(x, y, z)) > random.next_int_bounded(32) {
+            return false;
+        }
+        if self.chunks.block_light(x, y, z) > 0 {
+            return false;
+        }
+        // In a thunderstorm the sky counts for 10 less, whatever the hour.
+        let darken = if self.is_thundering() {
+            10
+        } else {
+            self.sky_darken()
+        };
+        let light = crate::block::light_now(&self.chunks, [x, y, z], darken);
+        i32::from(light) <= self.entities.random.next_int_bounded(8)
+    }
+
+    /// `Mob.checkSpawnObstruction`: no liquid in the box, and no player but the spectators
+    /// nor creature (`Level.isUnobstructed`).
+    pub(super) fn unobstructed(&self, bounds: Bounds) -> bool {
         let met = |other: Bounds| {
             (0..3).all(|a| other.min[a] < bounds.max[a] && other.max[a] > bounds.min[a])
         };
@@ -213,7 +266,15 @@ impl Game {
         let span =
             |a: usize| ((bounds.min[a] - 2.0) as i32 >> 4)..=((bounds.max[a] + 2.0) as i32 >> 4);
         let store = &self.entities.store;
+        // `Level.containsAnyLiquid`.
+        let cells = |a: usize| bounds.min[a].floor() as i32..bounds.max[a].ceil() as i32;
+        let wet = |x, y, z| {
+            let state = self.chunks.block_state(x, y, z);
+            state.is_some_and(|state| state.fluid() != Fluid::EMPTY)
+        };
+        let liquid = cells(0).any(|x| cells(1).any(|y| cells(2).any(|z| wet(x, y, z))));
         !player
+            && !liquid
             && !span(0).any(|cx| {
                 span(2).any(|cz| {
                     store.in_chunk([cx, cz]).into_iter().any(|at| {
@@ -229,29 +290,39 @@ impl Game {
         &mut self,
         species: &'static Species,
         at: [i32; 3],
-        others: u32,
+        pack: (u32, &mut Option<bool>),
         round: &mut Round,
     ) -> bool {
         let yaw = self.entities.random.next_float() * 360.0;
-        if !self.unobstructed(spawn_bounds(species, at)) {
-            return false;
-        }
         let [x, y, z] = at;
         let position = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
-        let mut mob = self.new_mob_of_pack(species, position, others);
-        (mob.yaw, mob.head_yaw) = (yaw, yaw);
-        self.add_entity(Entity::from(mob));
+        if !self.unobstructed(spawn_bounds(species, position)) {
+            return false;
+        }
+        self.add_new(species, position, yaw, pack);
         let (x, z) = chunk_of(position);
         round.spawned(ChunkPos { x, z }, species.category);
         true
     }
+
+    /// The creature itself, once its place is found good.
+    pub(super) fn add_new(
+        &mut self,
+        species: &'static Species,
+        position: [f64; 3],
+        yaw: f32,
+        (others, young): (u32, &mut Option<bool>),
+    ) {
+        let mut mob = self.new_mob_of_pack(species, position, others, young);
+        (mob.yaw, mob.head_yaw) = (yaw, yaw);
+        self.add_entity(Entity::from(mob));
+    }
 }
 
-/// `getSpawnAABB` of an adult in the middle of the block `at`.
-fn spawn_bounds(species: &Species, [x, y, z]: [i32; 3]) -> Bounds {
+/// `getSpawnAABB` of an adult standing at `position`.
+pub(super) fn spawn_bounds(species: &Species, [cx, y, cz]: [f64; 3]) -> Bounds {
     let [width, height, _] = species.size[0];
     let half = f64::from(width / 2.0);
-    let [cx, y, cz] = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
     Bounds {
         min: [cx - half, y, cz - half],
         max: [cx + half, y + f64::from(height), cz + half],

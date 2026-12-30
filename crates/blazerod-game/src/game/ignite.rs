@@ -1,13 +1,13 @@
 //! Lighting with flint and steel and with a fire charge (`FlintAndSteelItem.useOn`,
 //! `FireChargeItem.useOn`): a campfire or a candle, else a fire against the clicked face.
 
-use blazerod_data::{BlockState, Item, properties};
+use blazerod_data::{Block, BlockState, Item, properties};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_worldgen::random::RandomSource;
 
-use super::Game;
 use super::place::{BLOCKS_SOURCE, Click};
+use super::{Game, SHIFT};
 use crate::block::{self, Direction};
 use crate::collision::BlockView;
 use crate::world_change::UPDATE_ALL;
@@ -35,22 +35,55 @@ fn can_light(state: BlockState) -> bool {
 }
 
 impl Game {
+    /// Lights the campfire or candle `state` at `pos`, if it is one which is out.
+    pub(super) fn light_up(&mut self, pos: [i32; 3], state: BlockState) -> bool {
+        let lit = can_light(state).then(|| state.set(properties::LIT, true));
+        let Some(lit) = lit.flatten() else {
+            return false;
+        };
+        self.chunks.change_block(pos, lit, UPDATE_ALL);
+        true
+    }
+
+    /// Puts a fire at `at`, if one may burn there.
+    pub(super) fn set_fire(&mut self, at: [i32; 3]) -> bool {
+        let Some(heights) = self.chunks.heights(at) else {
+            return false;
+        };
+        let Some(fire) = block::fire_at(&self.chunks, heights.clone(), at) else {
+            return false;
+        };
+        let random = &mut self.loot.level;
+        block::place_fire(&mut self.chunks, heights, at, fire, UPDATE_ALL, random);
+        true
+    }
+
     /// Lights at the click with the `item` in `slot`. False if there is nothing to light.
     pub(super) fn ignite(&mut self, id: i32, click: Click, slot: usize, item: Item) -> bool {
         let BlockPos { x, y, z } = click.pos;
         let Some(clicked) = self.chunks.block_state(x, y, z) else {
             return false;
         };
+        // Sneaking leaves out what the block does, and the lighting of TNT is the block's.
+        let sneaking = self
+            .players
+            .get(&id)
+            .is_some_and(|playing| playing.body.data.flag(SHIFT));
+        let primes = clicked.block() == Block::TNT && !self.chunks.tnt_inert && !sneaking;
+        // Before the sound of the fire charge: both draw.
+        if primes {
+            self.prime_tnt([x, y, z]);
+        }
         // The fire charge sounds before it sets the block, the flint after: both draw.
         let charge = (item == Item::FIRE_CHARGE).then(|| {
             let random = &mut self.loot.level;
             (random.next_float() - random.next_float()) * 0.2 + 1.0
         });
-        let at = if can_light(clicked) {
-            let Some(lit) = clicked.set(properties::LIT, true) else {
-                return false;
-            };
-            self.chunks.change_block([x, y, z], lit, UPDATE_ALL);
+        let at = if primes {
+            let air = Block::AIR.default_state();
+            self.chunks.change_block([x, y, z], air, UPDATE_ALL);
+            [x, y, z]
+        } else if self.light_up([x, y, z], clicked) {
             [x, y, z]
         } else {
             let face = match click.face {
@@ -62,14 +95,9 @@ impl Game {
                 Face::East => Direction::East,
             };
             let at = face.from([x, y, z]);
-            let Some(heights) = self.chunks.heights(at) else {
+            if !self.set_fire(at) {
                 return false;
-            };
-            let Some(fire) = block::fire_at(&self.chunks, heights.clone(), at) else {
-                return false;
-            };
-            let random = &mut self.loot.level;
-            block::place_fire(&mut self.chunks, heights, at, fire, UPDATE_ALL, random);
+            }
             at
         };
         let (sound, source, pitch) = match charge {

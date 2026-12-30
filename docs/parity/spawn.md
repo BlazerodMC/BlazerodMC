@@ -30,12 +30,12 @@
 | SPN-0026 | Maximum cluster size per call (getMaxSpawnClusterSize) and group interruption by isMaxGroupSizeReached | world/level/NaturalSpawner.java spawnCategoryForPosition | #173 | todo | | |
 | SPN-0027 | Spawning forbidden at 24 blocks or less from a player or the world respawn point, and outside chunks that allow entities | world/level/NaturalSpawner.java isRightDistanceToPlayerAndSpawnPoint | #173 | done | | `cows_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap`, `a_pack_may_wander_into_a_chunk_which_does_not_tick` |
 | SPN-0028 | Spawn refused beyond the despawn distance for types without canSpawnFarFromPlayer | world/level/NaturalSpawner.java isValidSpawnPostitionForType | #174 | todo | | |
-| SPN-0029 | Final mob validation: removeWhenFarAway, checkSpawnRules and absence of obstruction | world/level/NaturalSpawner.java isValidPositionForMob | #174 | todo | | |
+| SPN-0029 | Final mob validation: removeWhenFarAway, checkSpawnRules and absence of obstruction | world/level/NaturalSpawner.java isValidPositionForMob | #174 | done |  | `a_monster_takes_no_glass_and_does_not_appear_far` |
 | SPN-0030 | Weighted choice of the mob in the biome or structure list; water_ambient rejected 98% of the time in biomes with reduced spawn (rivers) | world/level/NaturalSpawner.java getRandomSpawnMobAt | #174 | todo | | |
 | SPN-0031 | Nether fortress spawn list when a monster appears on Nether bricks in the structure | world/level/NaturalSpawner.java isInNetherFortressBounds | #174 | todo | | |
 | SPN-0032 | Valid empty spawn block: not a full cube, no redstone source, no fluid, no preventing tag, not dangerous for the type | world/level/NaturalSpawner.java isValidEmptySpawnBlock | #174 | done | | `a_place_needs_grass_two_free_blocks_light_and_nobody_in_it` |
-| SPN-0033 | Creature population at chunk generation according to biome probability, 4 attempts per mob, scattering bounded to the chunk | world/level/NaturalSpawner.java spawnMobsForChunkGeneration | #174 | todo | | |
-| SPN-0034 | Surface position at generation: descent below the ceiling in the Nether then adjustment according to placement | world/level/NaturalSpawner.java getTopNonCollidingPos | #174 | todo | | |
+| SPN-0033 | Creature population at chunk generation according to biome probability, 4 attempts per mob, scattering bounded to the chunk | world/level/NaturalSpawner.java spawnMobsForChunkGeneration | #174 | done | | `a_chunk_read_before_spawn_gets_its_animals_once_and_is_full`, `four_chunks_are_filled_in_a_tick_at_most` |
+| SPN-0034 | Surface position at generation: descent below the ceiling in the Nether then adjustment according to placement | world/level/NaturalSpawner.java getTopNonCollidingPos | #174 | partial | the descent below a ceiling comes with the Nether | |
 | SPN-0035 | on_ground placement: ground valid for spawn, two free blocks, within the world border, downward adjustment | world/entity/SpawnPlacementTypes.java ON_GROUND | #171 | todo | | |
 | SPN-0036 | in_water (water and non-conductor above), in_lava and unrestricted placements | world/entity/SpawnPlacementTypes.java IN_WATER/IN_LAVA/NO_RESTRICTIONS | #171 | todo | | |
 | SPN-0037 | Table per type: placement, heightmap and spawn rule predicate; types forbidden in peaceful rejected | world/entity/SpawnPlacements.java checkSpawnRules | #171 | todo | | |
@@ -62,7 +62,7 @@
 | SPN-0058 | Equipment on spawn and despawn through equipment tables (EquipmentTable + drop chances) | world/entity/Mob.java equip | #170 | todo | | |
 | SPN-0059 | Spawn refused if the walk value of the position is negative (PathfinderMob) | world/entity/PathfinderMob.java checkSpawnRules | #171 | todo | | |
 | SPN-0060 | Animal group spawn: from the 2nd one, 5% (or type-specific chance) of babies | world/entity/AgeableMob.java finalizeSpawn | #170 | done | | `the_first_of_a_pack_is_an_adult_and_one_in_twenty_of_the_others_a_baby` |
-| SPN-0061 | Monster darkness rule: random sky light, block light limit and per-dimension light test, thunderstorm | world/entity/monster/Monster.java isDarkEnoughToSpawn | #172 | todo | | |
+| SPN-0061 | Monster darkness rule: random sky light, block light limit and per-dimension light test, thunderstorm | world/entity/monster/Monster.java isDarkEnoughToSpawn | #172 | done | overworld only | `a_monster_wants_the_dark_of_vanillas_draws`, `a_thunderstorm_darkens_the_day_for_the_monsters` |
 | SPN-0062 | Cold variants (stray): sky visible through powder snow except cold underground biomes | world/entity/monster/Monster.java checkColdVariantSpawnRules | #172 | todo | | |
 | SPN-0063 | Surface monsters (husk, parched) requiring visible sky | world/entity/monster/Monster.java checkSurfaceMonstersSpawnRules | #172 | todo | | |
 | SPN-0064 | Slimes: slime chunks below y=40 according to the seed (1/10) and swamps between 50 and 70 according to attribute and light | world/entity/monster/cubemob/Slime.java checkSlimeSpawnRules | #172 | todo | | |

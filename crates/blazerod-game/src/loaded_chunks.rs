@@ -281,6 +281,9 @@ pub struct LoadedChunks {
     arrivals: u64,
     /// The chunks not to be sent yet: their neighbors are not all lit.
     held: HashSet<ChunkPos>,
+    /// The chunks which arrived without their first animals, the oldest first; some may be
+    /// gone since.
+    unpopulated: VecDeque<ChunkPos>,
     /// The chunks released since the last take that still have to be written.
     unloaded: Vec<Arc<LoadedChunk>>,
     /// The chunks changed since their last handover to writing, in order
@@ -308,6 +311,10 @@ pub struct LoadedChunks {
     pub(crate) destroyed: Vec<([i32; 3], BlockState)>,
     /// The block which has just left its cell to fall, for the game to make its entity.
     pub(crate) fallen: Option<([i32; 3], BlockState)>,
+    /// Where TNT was lit, for the game to make the entities before those tick.
+    pub(crate) primed: Vec<[i32; 3]>,
+    /// The game rule `tnt_explodes` is off: nothing lights TNT.
+    pub(crate) tnt_inert: bool,
     /// The block entities of the blocks which gave way to others, with the states those had:
     /// what they hold is still to be let out ([`crate::game::Game::spill_removed`]).
     pub(crate) removed_entities: Vec<([i32; 3], BlockState, Compound)>,
@@ -328,6 +335,8 @@ pub struct LoadedChunks {
     pub(crate) shape_random: Option<LegacyRandom>,
     /// The containers whose items are held, by chunk ([`containers`]).
     containers: PosMap<containers::Held>,
+    /// How many look into each ender chest looked into.
+    ender_openers: HashMap<[i32; 3], i32>,
     /// The chunks which hold a furnace or a brewing stand, in the order they came to: those
     /// which are ticked.
     tickers: Vec<ChunkPos>,
@@ -828,6 +837,13 @@ impl LoadedChunks {
         self.behind.retain(|_, &mut batch| batch > batches);
     }
 
+    /// Whether the chunk at `at` still has marks of generation to do: vanilla starts to tick a
+    /// chunk, and to spawn in it, only after the last (`ChunkHolder.getTickingChunk`).
+    pub(crate) fn is_unfinished(&self, at: ChunkPos) -> bool {
+        self.get(at)
+            .is_some_and(|chunk| chunk.awaits_post_processing())
+    }
+
     /// Whether the chunk at `at` has its 8 neighbours, so that it may tick.
     pub(crate) fn is_surrounded(&self, at: ChunkPos) -> bool {
         surrounded(&self.chunks, at)
@@ -866,6 +882,9 @@ impl LoadedChunks {
             {
                 self.ticks.load(pos, saved.block_ticks().clone());
                 self.fluid_ticks.load(pos, saved.fluid_ticks().clone());
+                if saved.awaits_creatures() {
+                    self.unpopulated.push_back(pos);
+                }
             }
             if loading.as_ref().is_ok_and(|c| c.awaits_post_processing()) {
                 self.unprocessed.push(pos);
@@ -877,6 +896,23 @@ impl LoadedChunks {
             if unsaved {
                 self.mark_changed(pos);
             }
+        }
+    }
+
+    /// The chunks which may still await their first animals.
+    pub(crate) fn unpopulated(&mut self) -> &mut VecDeque<ChunkPos> {
+        &mut self.unpopulated
+    }
+
+    /// The first animals of `pos` have been made: it is written as `full`.
+    pub(crate) fn set_populated(&mut self, pos: ChunkPos) {
+        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) else {
+            return;
+        };
+        if let Some(saved) = &mut Arc::make_mut(chunk).saved {
+            saved.set_full();
+            touch(chunk);
+            self.mark_changed(pos);
         }
     }
 

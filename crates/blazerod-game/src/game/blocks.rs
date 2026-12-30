@@ -63,7 +63,7 @@ impl Game {
                 continue;
             }
             // Barrels and chests count who looks into them.
-            if container::kind(tick.kind).is_some() {
+            if tick.kind == Block::ENDER_CHEST || container::kind(tick.kind).is_some() {
                 let [x, y, z] = tick.pos;
                 let there = self.chunks.block_state(x, y, z);
                 if there.is_some_and(|state| state.block() == tick.kind) {
@@ -175,9 +175,10 @@ impl Game {
             };
             let pos = ChunkPos { x, z };
             // `broadcastBlockEntity`, after the blocks.
-            let entities = changes
-                .iter()
-                .filter_map(|&(at, _)| self.sign_data(at).or_else(|| self.banner_data(at)));
+            let entities = changes.iter().filter_map(|&(at, _)| {
+                let data = self.sign_data(at).or_else(|| self.banner_data(at));
+                data.or_else(|| self.campfire_data(at))
+            });
             let entities: Vec<_> = entities.collect();
             for out in std::iter::once(out).chain(entities) {
                 for playing in self.players.values_mut() {

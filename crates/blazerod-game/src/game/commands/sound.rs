@@ -1,5 +1,6 @@
 //! `PlaySoundCommand` and `StopSoundCommand`.
 
+use super::admin::count;
 use super::rotate::Stance;
 use blazerod_protocol::commands::{Bounds, EntityFlags};
 use blazerod_protocol::play::Clientbound;
@@ -190,6 +191,7 @@ impl Game {
         }
         // `Component.translationArg`.
         let name = Text::literal(name.as_str().to_owned());
+        let reached = count(told.len());
         let message = match told.len() {
             0 => {
                 let error = Text::translatable("commands.playsound.failed");
@@ -202,7 +204,7 @@ impl Game {
                 .arg(name)
                 .arg(i32::try_from(count).unwrap_or(i32::MAX)),
         };
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, reached, output);
     }
 
     /// Stops the sounds of the source `heard` and of the name asked, each any when not given.
@@ -228,6 +230,7 @@ impl Game {
         })) else {
             return;
         };
+        let reached = count(players.len());
         for id in players {
             if let Some(playing) = self.players.get_mut(&id) {
                 playing.out.push(out.clone());
@@ -251,7 +254,7 @@ impl Game {
             }
             (None, None) => Text::translatable("commands.stopsound.success.sourceless.any"),
         };
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, reached, output);
     }
 }
 

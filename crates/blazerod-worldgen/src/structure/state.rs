@@ -3,7 +3,7 @@
 
 use std::{f64::consts::TAU, num::NonZeroUsize};
 
-use super::{Placement, Rings, StructureSet, Structures};
+use super::{Placement, Rings, StructureSet, Structures, layout::store::Layouts};
 use crate::{
     biome::BiomeSource,
     density::Router,
@@ -24,6 +24,8 @@ pub struct StructureState {
     possible: Vec<usize>,
     /// For each set, the chunks of its rings if it has any.
     rings: Vec<Option<Vec<[i32; 2]>>>,
+    /// Those of the jigsaw structures, made once for all the chunks they reach.
+    layouts: Layouts,
 }
 
 impl Terrain {
@@ -62,11 +64,16 @@ impl Terrain {
             origin,
             possible,
             rings,
+            layouts: Layouts::default(),
         }
     }
 }
 
 impl StructureState {
+    pub(super) fn layouts(&self) -> &Layouts {
+        &self.layouts
+    }
+
     pub fn structures(&self) -> &Structures {
         &self.structures
     }

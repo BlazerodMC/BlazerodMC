@@ -225,7 +225,7 @@ impl Game {
             }
         }
         let message = Text::translatable("commands.rotate.success").arg(target.name);
-        self.succeed(source, message, true, output);
+        self.succeed(source, message, true, 1, output);
     }
 
     /// `rotate <target> <rotation>`: `asked` is the pitch and the yaw, a relative one from
