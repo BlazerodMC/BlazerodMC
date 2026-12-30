@@ -53,38 +53,39 @@ const SLOTS: [(&str, EquipmentSlot); 8] = [
 ];
 
 /// Every field a creature may show, with the value one just defined has.
-fn fields(mob: &Mob) -> [(u8, EntityValue<'static>, EntityValue<'static>); 9] {
+fn fields(mob: &Mob) -> Vec<(u8, EntityValue<'static>, EntityValue<'static>)> {
     use EntityValue::{Boolean, Byte, Float, Int};
     let flags = i8::from(mob.no_ai) * NO_AI as i8 + i8::from(mob.left_handed) * LEFT_HANDED as i8;
-    let (registry, variant) = mob.species.variants;
-    let (sounds, sound) = mob.species.sounds;
-    let rank = |registry: &blazerod_data::synced::SyncedRegistry, name| {
-        i32::from(registry.registry.id(name).unwrap_or(0))
+    let pose = if mob.dead() {
+        Pose::Dying
+    } else {
+        Pose::Standing
     };
-    let [first, voice] = mob.species.default_names();
-    [
+    let mut fields = vec![
         (FLAGS, Byte(i8::from(mob.fire > 0)), Byte(0)),
         (AIR, Int(mob.air), Int(MAX_AIR)),
         (
             POSE,
-            EntityValue::Pose(if mob.dead() {
-                Pose::Dying
-            } else {
-                Pose::Standing
-            }),
+            EntityValue::Pose(pose),
             EntityValue::Pose(Pose::Standing),
         ),
         (HEALTH, Float(mob.health), Float(1.0)),
         (MOB_FLAGS, Byte(flags), Byte(0)),
-        (BABY, Boolean(mob.baby()), Boolean(false)),
-        (AGE_LOCKED, Boolean(mob.age_locked), Boolean(false)),
-        (
-            VARIANT,
-            variant(mob.variant.into()),
-            variant(rank(registry, first)),
-        ),
-        (SOUND, sound(mob.sound.into()), sound(rank(sounds, voice))),
-    ]
+    ];
+    if mob.species.category.ages() {
+        fields.push((BABY, Boolean(mob.baby()), Boolean(false)));
+        fields.push((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false)));
+    }
+    if let Some(variants) = &mob.species.variants {
+        let rank = |registry: &blazerod_data::synced::SyncedRegistry, name| {
+            i32::from(registry.registry.id(name).unwrap_or(0))
+        };
+        let [first, voice] = variants.defaults;
+        let ((looks, look), (voices, sound)) = (variants.looks, variants.voices);
+        fields.push((VARIANT, look(mob.variant.into()), look(rank(looks, first))));
+        fields.push((SOUND, sound(mob.sound.into()), sound(rank(voices, voice))));
+    }
+    fields
 }
 
 /// What a newcomer is told of `mob`: what differs from what is defined.
@@ -193,8 +194,8 @@ impl Game {
         if let Some(at) = pick(fitting.len()) {
             mob.variant = fitting[at];
         }
-        let voices = species.sounds.0.registry.entries.len();
-        if let Some(at) = pick(voices) {
+        let voices = species.variants.as_ref().map(|variants| variants.voices.0);
+        if let Some(at) = pick(voices.map_or(0, |voices| voices.registry.entries.len())) {
             mob.sound = u16::try_from(at).unwrap_or(0);
         }
         let random = &mut self.entities.random;
@@ -224,5 +225,7 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 
 #[cfg(test)]
 mod goals_tests;
+#[cfg(test)]
+mod kinds_tests;
 #[cfg(test)]
 mod tests;
