@@ -1014,3 +1014,17 @@ fn a_dungeon_too_often_is_refused() {
     assert!(with(&[], rooms.clone()).is_ok());
     refused(&[], often(rooms), "too long");
 }
+
+/// A patch is counted as the blocks it looks at.
+#[test]
+fn a_multiface_growth_too_often_is_refused() {
+    let often = |of: Value| {
+        let placed = json!({"feature": of, "placement": [{"type": "count", "count": 256}]});
+        json!({"type": "sequence", "features": [placed]})
+    };
+    let growth = json!({"type": "multiface_growth", "block": "minecraft:glow_lichen",
+        "can_be_placed_on": ["minecraft:stone"]});
+    let patches = often(often(growth));
+    assert!(with(&[], patches.clone()).is_ok());
+    refused(&[], often(patches), "too long");
+}
