@@ -26,6 +26,13 @@ pub enum Category {
 }
 
 impl Category {
+    /// `getDespawnDistance`.
+    pub(crate) fn despawn_distance(self) -> f64 {
+        match self {
+            Self::Creature | Self::Monster => 128.0,
+        }
+    }
+
     /// `getSoundSource`, of its voice and of what it makes heard.
     pub(crate) fn sound_source(self) -> i32 {
         match self {
@@ -82,6 +89,10 @@ pub struct Species {
     /// `getDescriptionId`.
     pub name: &'static str,
     pub category: Category,
+    /// `EntityType.isAllowedInPeaceful`.
+    pub(crate) peaceful: bool,
+    /// `removeWhenFarAway`: `false` for the animals.
+    pub(crate) despawns_far: bool,
     /// Width, height and height of the eyes, of an adult then of a baby.
     pub(crate) size: [[f32; 3]; 2],
     pub(crate) max_health: f64,
