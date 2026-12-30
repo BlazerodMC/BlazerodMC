@@ -1,3 +1,5 @@
+use blazerod_data::Item;
+
 use super::*;
 use crate::mob::{COW, Category, Species};
 
@@ -20,6 +22,8 @@ fn player(distance: f64) -> Follower {
         position: [distance, 64.0, 0.0],
         eye_height: 1.62,
         alive: true,
+        hands: [Item::AIR; 2],
+        crouching: false,
     }
 }
 

@@ -6,19 +6,14 @@
 //! the chunks around them, 225 at most; at every cap, that is all: none of their chunks is
 //! looked at again.
 
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the choice of the place takes it up, next in #902"
-    )
-)]
-
 use std::collections::{HashMap, HashSet};
 
 use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
+
+mod lists;
+mod place;
 
 use super::Game;
 use crate::entities::census::Counts;
@@ -39,6 +34,11 @@ pub(super) struct Spawning {
     /// The chunks of the players, sorted, and how many chunks they make.
     counted_from: Vec<(i32, i32)>,
     count: usize,
+    /// The columns drawn and the places looked at since the start.
+    #[cfg(test)]
+    columns: usize,
+    #[cfg(test)]
+    places: usize,
 }
 
 /// What one tick may spawn.

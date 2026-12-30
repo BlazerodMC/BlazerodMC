@@ -21,7 +21,7 @@ use crate::entities::Of;
 use crate::entity_data::{AIR, FLAGS, HEALTH};
 use crate::inventory::{Slot, read_slot, wire_stack};
 use crate::mob::harm::MAX_AIR;
-use crate::mob::{Mob, Species};
+use crate::mob::{BABY_AGE, Mob, Species};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
 mod combat;
@@ -41,6 +41,8 @@ const LEFT_HANDED: u8 = 2;
 const NO_AI: u8 = 1;
 /// `random.triangle(0, …)` of `Mob.finalizeSpawn`.
 const FOLLOW_SPREAD: f64 = 0.114_850_000_000_000_01;
+/// The chance of a baby in a pack, but for its first: `AgeableMobGroupData`.
+const BABY_CHANCE: f32 = 0.05;
 const SLOTS: [(&str, EquipmentSlot); 8] = [
     ("mainhand", EquipmentSlot::MainHand),
     ("offhand", EquipmentSlot::OffHand),
@@ -186,6 +188,16 @@ impl Game {
     /// Makes a creature at `position` as `finalizeSpawn` does: the variant of the biome, a voice,
     /// the bonus on the follow range and the hand, drawn in that order. It is not in the world yet.
     pub(super) fn new_mob(&mut self, species: &'static Species, position: [f64; 3]) -> Mob {
+        self.new_mob_of_pack(species, position, 0)
+    }
+
+    /// [`Self::new_mob`] for one made after `others` of a pack: `AgeableMobGroupData`.
+    pub(super) fn new_mob_of_pack(
+        &mut self,
+        species: &'static Species,
+        position: [f64; 3],
+        others: u32,
+    ) -> Mob {
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
         let mut mob = Mob::new(species, self.last_entity_id, uuid, position);
@@ -204,6 +216,9 @@ impl Game {
             mob.sound = u16::try_from(at).unwrap_or(0);
         }
         let random = &mut self.entities.random;
+        if species.category.ages() && others > 0 && random.next_float() <= BABY_CHANCE {
+            mob.set_age(BABY_AGE);
+        }
         let bonus = FOLLOW_SPREAD * (random.next_double() - random.next_double());
         mob.set_spawn_bonus(bonus);
         mob.left_handed = random.next_float() < 0.05;
@@ -211,7 +226,7 @@ impl Game {
     }
 
     /// The ID of the biome of `pos`, in a loaded chunk.
-    fn biome_at(&self, [x, y, z]: [i32; 3]) -> Option<u16> {
+    pub(super) fn biome_at(&self, [x, y, z]: [i32; 3]) -> Option<u16> {
         let pos = ChunkPos {
             x: x >> 4,
             z: z >> 4,

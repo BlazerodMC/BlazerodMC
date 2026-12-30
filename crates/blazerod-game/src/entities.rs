@@ -622,10 +622,6 @@ impl Store {
     }
 
     /// The counts of the creatures against the caps of natural spawning.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "natural spawning reads it, next in #902")
-    )]
     pub(crate) fn census(&self) -> &Census {
         &self.census
     }
