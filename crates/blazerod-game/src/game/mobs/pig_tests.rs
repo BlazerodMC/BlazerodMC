@@ -121,3 +121,50 @@ fn a_pig_eats_its_own_food_and_follows_a_carrot_on_a_stick() {
         }
     }
 }
+
+/// The numbers of `Pig`: its size, its attributes, its goals with their priorities.
+#[test]
+fn a_pig_is_made_as_vanillas() {
+    use crate::mob::goals::Goal;
+    assert_eq!(PIG.size, [[0.9, 0.9, 0.765], [0.45, 0.45, 0.40625]]);
+    assert_eq!(
+        [PIG.max_health, PIG.speed, PIG.follow_range],
+        [10.0, f64::from(0.25_f32), 16.0]
+    );
+    assert_eq!(
+        PIG.goals,
+        [
+            (0, Goal::Float),
+            (1, Goal::Panic(1.25)),
+            (3, Goal::Breed(1.0)),
+            (4, Goal::Tempt(1.2)),
+            (5, Goal::FollowParent(1.1)),
+            (6, Goal::Stroll(1.0)),
+            (7, Goal::LookAtPlayer(6.0)),
+            (8, Goal::LookAround),
+        ]
+    );
+    assert_eq!(
+        PIG.voice(1, true).unwrap()[1],
+        blazerod_data::SoundEvent::ENTITY_BABY_PIG_DEATH
+    );
+}
+
+/// The look is that of the climate of the biome.
+#[test]
+fn a_pig_looks_as_its_biome_has_it() {
+    let biome = |name| blazerod_data::synced::WORLDGEN_BIOME.registry.id(name);
+    let look = |name| {
+        blazerod_data::synced::PIG_VARIANT
+            .registry
+            .id(name)
+            .unwrap()
+    };
+    for (at, variant) in [
+        ("minecraft:plains", "minecraft:temperate"),
+        ("minecraft:snowy_plains", "minecraft:cold"),
+        ("minecraft:desert", "minecraft:warm"),
+    ] {
+        assert_eq!(PIG.variants_for(biome(at)), [look(variant)], "{at}");
+    }
+}
