@@ -35,7 +35,7 @@ pub(super) fn index(menu: usize) -> Option<usize> {
 }
 
 /// Each enchantment of the component `name` of a stack, by name, with its level.
-pub(super) fn levels(stack: &Stack, name: &str) -> Vec<(String, i32)> {
+pub(crate) fn levels(stack: &Stack, name: &str) -> Vec<(String, i32)> {
     let Some(Tag::Compound(all)) = stack.component(name) else {
         return Vec::new();
     };
@@ -65,7 +65,7 @@ pub(super) fn takes(stack: &Stack) -> bool {
     stack.durability().is_some() || enchanted(stack)
 }
 
-fn curse(name: &str) -> bool {
+pub(crate) fn curse(name: &str) -> bool {
     let tags = TAGS
         .iter()
         .find(|t| t.registry == ENCHANTMENT.registry.name);

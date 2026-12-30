@@ -25,6 +25,7 @@ pub(crate) use anvil::{Kept, hover_name};
 pub(crate) use crafting::BUILD_BUDGET;
 use crafting::grid_of;
 pub(super) use crafting::{GRIDS, Transmuted};
+pub(crate) use grindstone::{curse, levels};
 #[cfg(test)]
 pub(crate) use loom::NAMES_READ;
 pub(super) use smithing::Smithed;

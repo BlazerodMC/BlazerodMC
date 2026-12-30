@@ -8,6 +8,7 @@ use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_protocol::Identifier;
 use blazerod_protocol::commands::{Argument, Bounds, EntityFlags};
 use blazerod_text::Arg;
+use blazerod_text::Text;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::mth;
 
@@ -69,6 +70,8 @@ pub enum ArgumentType {
     Anchor,
     /// `DimensionArgument`: an identifier, checked by the command.
     Dimension,
+    /// `ComponentArgument`: a text in SNBT.
+    Component,
     /// `ResourceArgument` of the enchantments.
     Enchantment,
     /// `ResourceArgument` of the world clocks and of the timelines.
@@ -140,6 +143,7 @@ pub enum Value {
     /// Whether the anchor is the eyes.
     Anchor(bool),
     Dimension(String),
+    Component(Box<Text>),
     /// The rank of an enchantment in its registry.
     Enchantment(usize),
     /// The bounds of a range, a missing one being open. At least one is there.
@@ -330,6 +334,7 @@ impl ArgumentType {
             Self::Dimension => Value::Dimension(item::identifier(reader)?.as_str().to_owned()),
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
+            Self::Component => Value::Component(Box::new(component(reader)?)),
             Self::Enchantment => Value::Enchantment(resource(reader, &ENCHANTMENT.registry)?),
             Self::Timeline => Value::Timeline(resource(reader, &TIMELINE.registry)?),
             Self::TimeMarker | Self::Sequence => {
@@ -401,6 +406,7 @@ impl ArgumentType {
             Self::Anchor => Argument::Plain(CommandArgumentType::ENTITY_ANCHOR),
             Self::Dimension => Argument::Plain(CommandArgumentType::DIMENSION),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
+            Self::Component => Argument::Plain(CommandArgumentType::COMPONENT),
             Self::Enchantment => Argument::Resource(registry_name(&ENCHANTMENT.registry)),
             Self::Timeline => Argument::Resource(registry_name(&TIMELINE.registry)),
             Self::TimeMarker | Self::Sequence => {
@@ -628,6 +634,33 @@ fn compound(reader: &mut Reader) -> Result<Compound, SyntaxError> {
     match tag {
         Tag::Compound(compound) => Ok(compound),
         _ => Err(SyntaxError::new("argument.nbt.expected.compound", end)),
+    }
+}
+
+/// How deep a component may nest: each level of it is read by a call. Vanilla allows 512.
+const MAX_COMPONENT_DEPTH: usize = 64;
+
+/// `ComponentArgument.parse`. The `selector` and `nbt` contents are not read here, and refused.
+fn component(reader: &mut Reader) -> Result<Text, SyntaxError> {
+    let start = reader.cursor;
+    let found = snbt::parse_argument_within(reader.input, start, MAX_COMPONENT_DEPTH);
+    let (tag, end) = found.map_err(|error| {
+        let found = SyntaxError::new(error.key, error.cursor);
+        match error.arg {
+            Some(arg) => found.arg(arg.into_owned()),
+            None => found,
+        }
+    })?;
+    match Text::from_nbt(&tag) {
+        (Some(text), None) => {
+            reader.cursor = end;
+            Ok(text)
+        }
+        // What is read but is no component is shown from where it starts.
+        (_, error) => {
+            let error = error.map_or_else(String::new, |error| format!("{error:?}"));
+            Err(SyntaxError::new("argument.component.invalid", start).arg(error))
+        }
     }
 }
 
