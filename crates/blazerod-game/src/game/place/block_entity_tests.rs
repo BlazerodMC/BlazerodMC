@@ -206,6 +206,13 @@ fn a_block_put_down_is_in_the_packet_of_its_chunk() {
         let by_hand = listed(&game);
         assert_eq!(by_hand.len(), 1, "{item}");
         assert_eq!(by_hand[0].kind.name(), kind);
+        // Only a pot's item brings something with it.
+        let entry = game.chunks.block_entity(AT).unwrap();
+        assert_eq!(
+            entry.get("sherds").is_some(),
+            item == "decorated_pot",
+            "{item}"
+        );
 
         let (mut game, _) = world(GameType::Creative, &[]);
         let [x, y, z] = AT;
