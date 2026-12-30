@@ -12,6 +12,7 @@ import com.google.gson.*;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
@@ -49,6 +50,11 @@ import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.protocol.Packet;
@@ -132,6 +138,7 @@ public class Extract {
         Files.writeString(out.resolve("remainders.json"), gson.toJson(remainders()));
         Files.writeString(out.resolve("effects.json"), gson.toJson(effects()));
         Files.writeString(out.resolve("potions.json"), gson.toJson(potions()));
+        Files.writeString(out.resolve("structure_templates.json"), gson.toJson(templates()));
     }
 
     /**
@@ -154,6 +161,112 @@ public class Extract {
             }
         }
         return zones;
+    }
+
+    /** The folders of {@code data/minecraft/structure} whose templates the server places. */
+    static final List<String> TEMPLATES = List.of("shipwreck");
+
+    /**
+     * Each template as {@code StructureTemplate} loads it: its size, the states its blocks use, per
+     * palette and then per mirror and rotation, and its blocks in vanilla's order with the state
+     * they use and what their block entity holds. Every palette of a vanilla template has its
+     * blocks at the same places in the same order: anything else stops the extraction.
+     */
+    static JsonObject templates() throws Exception {
+        JsonObject all = new JsonObject();
+        var repository = ServerPacksSource.createVanillaTrustedRepository();
+        repository.reload();
+        repository.setSelected(List.of("vanilla"));
+        var resources = new MultiPackResourceManager(PackType.SERVER_DATA, repository.openAllSelected());
+        for (String folder: TEMPLATES) {
+            var found = resources.listResources("structure/" + folder, id -> id.getPath().endsWith(".nbt"));
+            for (var entry: new TreeMap<>(found).entrySet()) {
+                String path = entry.getKey().getPath();
+                String name = path.substring("structure/".length(), path.length() - ".nbt".length());
+                try (var in = entry.getValue().open()) {
+                    all.add("minecraft:" + name, template(in));
+                }
+            }
+        }
+        return all;
+    }
+
+    static JsonObject template(InputStream in) throws Exception {
+        CompoundTag tag = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
+        StructureTemplate template = StructureTemplate.load(BuiltInRegistries.BLOCK, tag);
+        var field = StructureTemplate.class.getDeclaredField("palettes");
+        field.setAccessible(true);
+        var palettes = (List<?>) field.get(template);
+        List<List<StructureTemplate.StructureBlockInfo>> blocks = new ArrayList<>();
+        for (Object palette: palettes) {
+            blocks.add(((StructureTemplate.Palette) palette).blocks());
+        }
+        // The states of one block in every palette, numbered in the order they appear.
+        Map<List<BlockState>, Integer> states = new LinkedHashMap<>();
+        JsonArray placed = new JsonArray();
+        for (int i = 0; i < blocks.get(0).size(); i++) {
+            var first = blocks.get(0).get(i);
+            List<BlockState> of = new ArrayList<>();
+            for (var palette: blocks) {
+                var info = palette.get(i);
+                if (palette.size() != blocks.get(0).size() || !info.pos().equals(first.pos())
+                        || !Objects.equals(info.nbt(), first.nbt())) {
+                    throw new IllegalStateException("palettes differ");
+                }
+                of.add(info.state());
+            }
+            JsonArray block = new JsonArray();
+            block.add(first.pos().getX());
+            block.add(first.pos().getY());
+            block.add(first.pos().getZ());
+            block.add(states.computeIfAbsent(of, key -> states.size()));
+            if (first.nbt() != null) {
+                block.add(marker(first));
+            }
+            placed.add(block);
+        }
+        JsonArray turned = new JsonArray();
+        for (int palette = 0; palette < blocks.size(); palette++) {
+            JsonArray each = new JsonArray();
+            for (var of: states.keySet()) {
+                JsonArray ids = new JsonArray();
+                for (Mirror mirror: Mirror.values()) {
+                    for (Rotation rotation: Rotation.values()) {
+                        ids.add(Block.getId(of.get(palette).mirror(mirror).rotate(rotation)));
+                    }
+                }
+                each.add(ids);
+            }
+            turned.add(each);
+        }
+        JsonObject json = new JsonObject();
+        JsonArray size = new JsonArray();
+        size.add(template.getSize().getX());
+        size.add(template.getSize().getY());
+        size.add(template.getSize().getZ());
+        json.add("size", size);
+        json.add("palettes", turned);
+        json.add("blocks", placed);
+        return json;
+    }
+
+    /**
+     * The metadata of a data marker, or nothing for a block entity which holds nothing but its
+     * kind. A template with another one stops the extraction: nothing would place what it holds.
+     */
+    static String marker(StructureTemplate.StructureBlockInfo info) {
+        CompoundTag nbt = info.nbt();
+        if (info.state().is(Blocks.STRUCTURE_BLOCK) && nbt.getStringOr("mode", "").equals("DATA")) {
+            return nbt.getStringOr("metadata", "");
+        }
+        CompoundTag held = nbt.copy();
+        if (held.getListOrEmpty("Items").isEmpty()) {
+            held.remove("Items");
+        }
+        if (!held.keySet().equals(Set.of("id"))) {
+            throw new IllegalStateException("block entity with data");
+        }
+        return "";
     }
 
     /**

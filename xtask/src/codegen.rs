@@ -88,6 +88,7 @@ pub fn generate(data: &Path) -> Result {
     )?;
     write_effects(&mut code, &load("effects.json")?, &ids)?;
     write_potions(&mut code, &load("potions.json")?, &ids)?;
+    write_templates(&mut code, object(&load("structure_templates.json")?)?)?;
     fs::write(out.join("data.rs"), code)?;
     let recipes = crate::recipes::generate(
         object(&load("datapack_entries.json")?["recipe"])?,
@@ -603,6 +604,54 @@ fn write_tool(tool: &Value) -> Result<String> {
 }
 
 /// The constants taken from the datapack registries.
+/// The structure templates, as static tables of their blocks.
+fn write_templates(code: &mut String, templates: &Map<String, Value>) -> Result {
+    let byte = |value: &Value| -> Result<u8> { Ok(u8::try_from(number(value)?)?) };
+    writeln!(
+        code,
+        "/// The structure templates, by name.\npub static TEMPLATES: &[(&str, Template)] = &["
+    )?;
+    for (name, template) in templates {
+        let [x, y, z] = [0, 1, 2].map(|axis| byte(&template["size"][axis]));
+        writeln!(
+            code,
+            "({name:?}, Template {{\nsize: [{}, {}, {}],",
+            x?, y?, z?
+        )?;
+        writeln!(code, "palettes: &[")?;
+        for palette in array(&template["palettes"])? {
+            code.push_str("&[");
+            for state in array(palette)? {
+                let ids = array(state)?.iter().map(number);
+                let ids = ids.collect::<Result<Vec<_>>>()?;
+                write!(code, "{ids:?},")?;
+            }
+            code.push_str("],\n");
+        }
+        writeln!(code, "],\nblocks: &[")?;
+        let mut held: Vec<&str> = Vec::new();
+        for block in array(&template["blocks"])? {
+            let [x, y, z, state] = [0, 1, 2, 3].map(|i| byte(&block[i]));
+            let mut entity = 0;
+            if let Some(value) = block.get(4) {
+                let value = text(value)?;
+                entity = 1 + match held.iter().position(|&held| held == value) {
+                    Some(known) => known,
+                    None => {
+                        held.push(value);
+                        held.len() - 1
+                    }
+                };
+            }
+            let entity = u8::try_from(entity)?;
+            writeln!(code, "([{}, {}, {}], {}, {entity}),", x?, y?, z?, state?)?;
+        }
+        writeln!(code, "],\nheld: &{held:?},\n}}),")?;
+    }
+    writeln!(code, "];")?;
+    Ok(())
+}
+
 fn write_datapack(code: &mut String, registries: &Map<String, Value>) -> Result {
     writeln!(
         code,

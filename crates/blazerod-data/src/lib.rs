@@ -769,6 +769,21 @@ impl MobEffect {
     }
 }
 
+/// A structure template, as vanilla loads it (`StructureTemplate`).
+#[derive(Debug)]
+pub struct Template {
+    /// Blocks along `x`, `y` and `z`.
+    pub size: [u8; 3],
+    /// Per palette, the states the blocks use, each as the state ids it has under each
+    /// mirror then rotation: index `mirror * 4 + rotation`, in vanilla's order of both.
+    pub palettes: &'static [&'static [[u16; 12]]],
+    /// Place in the template, index of the state in the palette, and 0 without a block
+    /// entity, else one more than the index in `held`. In the order vanilla places them.
+    pub blocks: &'static [([u8; 3], u8, u8)],
+    /// What block entities hold: the metadata of a data marker, empty for any other.
+    pub held: &'static [&'static str],
+}
+
 /// Name and value of each generated constant, for tests.
 #[cfg(test)]
 type Constants<T> = &'static [(&'static str, T)];

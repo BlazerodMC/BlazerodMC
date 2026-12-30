@@ -7,6 +7,7 @@
 mod decorate;
 pub mod schedule;
 mod structures;
+pub mod templates;
 pub mod unfinished;
 
 pub use decorate::Held;

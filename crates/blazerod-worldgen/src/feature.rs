@@ -27,6 +27,7 @@ mod predicate;
 mod roots;
 mod select;
 mod shape;
+pub(crate) use shape::{Shapes, Voxels};
 mod spring;
 mod state;
 mod survival;
