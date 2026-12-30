@@ -73,6 +73,7 @@ fn value(value: &Value) -> String {
         Value::String(v) => format!("s{v}"),
         Value::GameMode(v) => format!("g{v:?}"),
         Value::Selector(v) => format!("e{v:?}"),
+        Value::ItemPredicate(v) => format!("j{v:?}"),
         Value::Item(v) => format!("t{v:?}"),
         Value::Effect(v) => format!("m{}", v.name()),
         Value::Vec2(v) => format!("v{v:?}"),

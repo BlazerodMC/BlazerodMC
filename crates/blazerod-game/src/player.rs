@@ -382,23 +382,56 @@ impl Player {
         needed as f32
     }
 
-    /// `giveExperiencePoints`, for `points` gained. Returns the first level reached which is a
-    /// multiple of five.
+    /// `giveExperiencePoints`, for `points` gained or, below zero, lost. Returns the first
+    /// level gained which is a multiple of five.
     pub(crate) fn give_experience(&mut self, points: i32) -> Option<i32> {
-        let points = points.max(0);
         self.score = self.score.saturating_add(points);
         self.xp_total = self.xp_total.saturating_add(points).max(0);
         self.xp_progress += points as f32 / self.experience_for_next_level();
+        while self.xp_progress < 0.0 {
+            let short = self.xp_progress * self.experience_for_next_level();
+            let had_one = self.xp_level > 0;
+            self.give_levels(-1);
+            self.xp_progress = match had_one {
+                true => 1.0 + short / self.experience_for_next_level(),
+                false => 0.0,
+            };
+        }
         let mut fifth = None;
         while self.xp_progress >= 1.0 {
             let over = (self.xp_progress - 1.0) * self.experience_for_next_level();
-            self.xp_level = self.xp_level.saturating_add(1);
-            if self.xp_level % 5 == 0 {
-                fifth.get_or_insert(self.xp_level);
+            if let Some(level) = self.give_levels(1) {
+                fifth.get_or_insert(level);
             }
             self.xp_progress = over / self.experience_for_next_level();
         }
         fifth
+    }
+
+    /// `giveExperienceLevels`. Returns the level reached if it is gained and a multiple of
+    /// five. Below zero, all experience is gone.
+    pub(crate) fn give_levels(&mut self, levels: i32) -> Option<i32> {
+        self.xp_level = self.xp_level.saturating_add(levels);
+        if self.xp_level < 0 {
+            (self.xp_progress, self.xp_level, self.xp_total) = (0.0, 0, 0);
+        }
+        (levels > 0 && self.xp_level % 5 == 0).then_some(self.xp_level)
+    }
+
+    /// `setExperiencePoints`, within the level: `false` for more than the level holds.
+    pub(crate) fn set_points(&mut self, points: i32) -> bool {
+        let needed = self.experience_for_next_level();
+        if points as f32 >= needed {
+            return false;
+        }
+        let most = (needed - 1.0) / needed;
+        self.xp_progress = (points as f32 / needed).clamp(0.0, most);
+        true
+    }
+
+    /// The points gathered towards the next level.
+    pub(crate) fn points(&self) -> i32 {
+        (self.xp_progress * self.experience_for_next_level()).floor() as i32
     }
 
     /// The inventory to modify, kept from then on.
