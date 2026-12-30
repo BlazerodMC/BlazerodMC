@@ -75,7 +75,7 @@
 | GEN-0071 | `iceberg` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0072 | `lake` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `lakes_match_vanilla` |
 | GEN-0073 | `large_speleothem` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
-| GEN-0074 | `monster_room` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0074 | `monster_room` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `monster_rooms_match_vanilla` |
 | GEN-0075 | `multiface_growth` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0076 | `netherrack_replace_blobs` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0077 | `no_op` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
