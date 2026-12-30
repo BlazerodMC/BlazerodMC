@@ -53,7 +53,8 @@ impl Open {
             | Self::Smithing(_)
             | Self::Loom(_)
             | Self::Grindstone(_)
-            | Self::Anvil(_) => [None, None],
+            | Self::Anvil(_)
+            | Self::Enchanting(_) => [None, None],
             Self::Container { first, second, .. } => [Some(first), second],
         };
         at.into_iter().flatten().map(|pos| [pos.x, pos.y, pos.z])

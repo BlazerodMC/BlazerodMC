@@ -21,6 +21,7 @@ use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
 
 pub use choice::{Attempt, Chosen};
 pub use piece::mineshaft::{Shaft, mineshaft};
+pub use piece::ocean_ruin::{Config as RuinConfig, Ruin};
 pub use piece::shipwreck::Wreck;
 pub use piece::{BoundingBox, Facing, Piece, PieceKind};
 pub use placement::{Exclusion, Placement, RandomSpread, Reduction, Rings, Spread, Spreading};
@@ -106,6 +107,7 @@ impl StructureType {
                 | Self::BuriedTreasure
                 | Self::Mineshaft
                 | Self::Shipwreck
+                | Self::OceanRuin
         )
     }
 
@@ -143,6 +145,8 @@ pub struct Structure {
     pub mesa: bool,
     /// The `is_beached` of a shipwreck.
     pub beached: bool,
+    /// What an ocean ruin asks for.
+    pub ruin: Option<RuinConfig>,
 }
 
 /// A structure of a set, as an index in [`Structures::structures`].
@@ -242,6 +246,14 @@ impl Structure {
         Ok(Self {
             mesa,
             beached: json["is_beached"].as_bool() == Some(true),
+            ruin: json["biome_temp"].as_str().map(|warm| {
+                let probability = |key: &str| json[key].as_f64().unwrap_or(0.0) as f32;
+                RuinConfig {
+                    warm: warm == "warm",
+                    large_probability: probability("large_probability"),
+                    cluster_probability: probability("cluster_probability"),
+                }
+            }),
             name: name.to_owned(),
             kind,
             biomes: biome_set(&json["biomes"], biomes)?,

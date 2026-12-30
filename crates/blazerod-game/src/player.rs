@@ -168,6 +168,8 @@ pub struct Player {
     pub xp_progress: f32,
     pub xp_level: i32,
     pub xp_total: i32,
+    /// `XpSeed`, what the offers of an enchanting table are drawn from.
+    pub xp_seed: i32,
     /// Action bar slot, from 0 to 8.
     pub selected_slot: u8,
     pub score: i32,
@@ -312,6 +314,7 @@ impl Player {
             xp_progress: float("XpP", 0.0).clamp(0.0, 1.0).max(0.0),
             xp_level: int("XpLevel", 0).max(0),
             xp_total: int("XpTotal", 0).max(0),
+            xp_seed: int("XpSeed", 0),
             selected_slot,
             score: int("Score", 0),
             portal_cooldown: int("PortalCooldown", 0),
@@ -552,6 +555,7 @@ impl Player {
         put("XpP", Tag::Float(self.xp_progress));
         put("XpLevel", Tag::Int(self.xp_level));
         put("XpTotal", Tag::Int(self.xp_total));
+        put("XpSeed", Tag::Int(self.xp_seed));
         put("SelectedItemSlot", Tag::Int(self.selected_slot.into()));
         put("SleepTimer", Tag::Short(self.sleep_timer));
         if let Some(BlockPos { x, y, z }) = self.sleeping {

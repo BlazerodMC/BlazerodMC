@@ -1298,7 +1298,7 @@ impl Game {
         };
         let hat = |p: &Playing| p.client.model_customisation & HAT;
         let before = hat(playing);
-        let click = matches!(input, Input::Click { .. });
+        let click = matches!(input, Input::Click { .. } | Input::ContainerButton { .. });
         if click {
             self.show_containers(id);
         }
