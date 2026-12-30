@@ -159,8 +159,10 @@ fn a_new_zombie_takes_its_draws_in_vanillas_order() {
     // Far into a hard world, under a full moon, a chunk just made.
     let special = 0.875;
     assert_eq!(game.special_difficulty(at), special);
-    let (mut babies, mut leaders, mut far) = (0, 0, 0);
-    for seed in 0..600 {
+    let (mut babies, mut leaders, mut far, mut held_back) = (0, 0, 0, 0);
+    for seed in 0..600_i64 {
+        // Spread over the seeds: close ones draw close values.
+        let seed = seed.wrapping_mul(0x5851_f42d_4c95_7f2d);
         game.entities.random = LegacyRandom::new(seed);
         let zombie = game.new_mob(&ZOMBIE, at);
         let mut random = LegacyRandom::new(seed);
@@ -182,7 +184,10 @@ fn a_new_zombie_takes_its_draws_in_vanillas_order() {
         if baby && random.next_float() >= 0.05 {
             random.next_float();
         }
-        let doors = random.next_float() < special * 0.1;
+        let draw = random.next_float();
+        let doors = draw < special * 0.1;
+        // What only the multiplier holds back from the doors.
+        held_back += i32::from(!doors && draw < 0.1);
         let help = random.next_double() * f64::from(0.1_f32);
         let resistance = random.next_double() * f64::from(0.05_f32);
         let follow = random.next_double() * 1.5 * f64::from(special);
@@ -212,7 +217,7 @@ fn a_new_zombie_takes_its_draws_in_vanillas_order() {
             assert_eq!(zombie.health, 20.0, "{seed}");
         }
     }
-    assert!(babies > 0 && leaders > 0 && far > 0);
+    assert!(babies > 0 && leaders > 0 && far > 0 && held_back > 0);
 }
 
 /// A young one is small, fast, shown as such, and stays young across a save.
@@ -251,6 +256,63 @@ fn a_baby_zombie_is_small_fast_and_stays_one() {
     let zombie = mob(&game, id);
     assert_eq!(zombie.movement_speed(), adult);
     assert_eq!(zombie.save().get("IsBaby"), Some(&Tag::Byte(0)));
+}
+
+/// `igniteForSeconds(8)`: what one tick has taken of 160 when it is first seen.
+#[test]
+fn the_sun_sets_a_zombie_alight_for_eight_seconds() {
+    let (mut game, player) = ready();
+    let id = summon(&mut game, player, "{}");
+    let first = (0..400).find_map(|_| {
+        game.tick();
+        game.mobs().get(id).map(|mob| mob.fire).filter(|&f| f > 0)
+    });
+    assert!(matches!(first, Some(158..=160)), "{first:?}");
+}
+
+/// Under the open sky late in the day, with a brightness of 11: not above one half, though
+/// vanilla's draw would succeed one tick in two thousand.
+#[test]
+fn a_dim_day_does_not_burn() {
+    let (mut game, player) = ready();
+    let id = summon(&mut game, player, "{}");
+    let [x, y, z] = mob(&game, id).position;
+    let eyes = [x, y + 1.74, z].map(|c| c.floor() as i32);
+    let late = (6000..DUSK).find(|&time| {
+        game.set_day_time(time);
+        game.brightness_now(eyes) == 11
+    });
+    assert!(late.is_some());
+    for _ in 0..20_000 {
+        game.mob_habits();
+        assert!(mob(&game, id).fire <= 0);
+    }
+}
+
+/// At midnight the sky gives nothing, and lamps do not burn.
+#[test]
+fn lamps_at_night_do_not_burn() {
+    let (mut game, player) = land("minecraft:plains", true);
+    game.input(player, crate::game::Input::Loaded).unwrap();
+    run(&mut game, "time set midnight");
+    let id = summon(&mut game, player, "{}");
+    let [x, _, z] = mob(&game, id).position.map(|c| c.floor() as i32);
+    for dx in -1..=1 {
+        for dz in -1..=1 {
+            let pos = ChunkPos {
+                x: (x >> 4) + dx,
+                z: (z >> 4) + dz,
+            };
+            let mut lit = (**game.chunks.get(pos).expect("loaded")).clone();
+            let light = Arc::make_mut(&mut lit.light);
+            light.block.fill(SectionLight::Uniform(15));
+            game.chunks.lit(pos, Ok(Arc::new(lit)), true, false);
+        }
+    }
+    for _ in 0..200 {
+        game.mob_habits();
+        assert!(mob(&game, id).fire <= 0);
+    }
 }
 
 /// Whether a zombie summoned with `data` catches fire within twenty seconds, after `prepare`.
@@ -354,9 +416,10 @@ fn a_zombie_in_water_does_not_burn() {
             }
         }
     }
+    // The sun alone, without the tick of the zombie, which would put it out.
     for _ in 0..400 {
-        game.tick();
-        assert!(game.mobs().get(id).is_none_or(|mob| mob.fire <= 0));
+        game.mob_habits();
+        assert!(mob(&game, id).fire <= 0);
     }
 }
 
@@ -460,6 +523,25 @@ fn a_zombie_killed_by_a_player_gives_points_and_flesh() {
             .all(|item| *item != Item::MUSIC_DISC_LAVA_CHICKEN)
     );
     assert_eq!(kill("{NoAI:1b,IsBaby:1b}").0, 12);
+}
+
+/// Iron, carrots and potatoes are for a player's kill alone.
+#[test]
+fn the_rare_drops_of_a_zombie_need_a_player() {
+    let (mut game, player) = ready();
+    let rare = [Item::IRON_INGOT, Item::CARROT, Item::POTATO];
+    let mut kill = |by_player: bool| {
+        let id = summon(&mut game, player, "{NoAI:1b}");
+        if by_player {
+            let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+            mob.hurt_by_player();
+        }
+        game.kill_mob(id);
+        let items = game.items();
+        items.iter().any(|i| rare.contains(&i.stack.kind.item))
+    };
+    assert!((0..300).all(|_| !kill(false)));
+    assert!((0..300).any(|_| kill(true)));
 }
 
 /// `Monster.updateNoActionTime`: in the light, with no player near, two ticks more each tick.
