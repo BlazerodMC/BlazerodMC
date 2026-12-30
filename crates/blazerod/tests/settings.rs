@@ -1,7 +1,7 @@
 //! The binary with settings files the system refuses to read.
 
 use crate::common;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Stdio;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
@@ -31,7 +31,7 @@ fn run(dir: &Path, args: &[&str]) -> (Option<i32>, String) {
     (output.status.code(), text)
 }
 
-fn test_dir(name: &str) -> PathBuf {
+fn test_dir(name: &str) -> common::Scratch {
     common::temp_dir(name)
 }
 

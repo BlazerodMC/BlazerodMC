@@ -267,6 +267,10 @@ fn what_changes_nothing_is_refused_by_the_command() {
     run(&mut game, "effect give @e[type=cow] speed 100 1");
     let lines = run(&mut game, "effect give @e[type=cow] speed 100 0");
     assert!(!lines[0].contains("Applied"), "{lines:?}");
+    run(&mut game, "effect give @e[type=cow] glowing 100");
+    run(&mut game, "effect clear @e[type=cow] speed");
+    let held = &game.mobs().iter().next().unwrap().effects;
+    assert!(held.get(MobEffect::GLOWING).is_some() && held.get(MobEffect::SPEED).is_none());
     game.run_console(
         "summon item 4 -60 4 {Item:{id:\"minecraft:stone\",count:1}}",
         true,
@@ -310,4 +314,24 @@ fn a_cow_given_levitation_by_the_command_rises_and_tells_it() {
     }
     assert!(game.mobs().get(cow).unwrap().position[1] > from + 0.5);
     assert!(sent(&mut game, player).contains("SetEntityMotion"));
+}
+
+#[test]
+fn an_effect_and_a_modifier_set_by_hand_each_outlive_the_other() {
+    let (mut game, _, cow) = ready();
+    let speed = |game: &Game| game.mobs().get(cow).unwrap().movement_speed();
+    let base = speed(&game);
+    let line = |end: &str| format!("attribute @e[type=cow,limit=1] movement_speed {end}");
+    run(&mut game, &line("modifier add test:hand 1 add_value"));
+    run(&mut game, "effect give @e[type=cow] speed 100 1");
+    let fast = 1.0 + 2.0 * f64::from(0.2_f32);
+    assert!((speed(&game) - (base + 1.0) * fast).abs() < 1.0e-12);
+    run(&mut game, "effect clear @e[type=cow]");
+    assert_eq!(speed(&game), base + 1.0);
+    run(&mut game, "effect give @e[type=cow] speed 100 1");
+    run(&mut game, &line("modifier remove test:hand"));
+    assert!((speed(&game) - base * fast).abs() < 1.0e-12);
+    run(&mut game, &line("base set 0.5"));
+    run(&mut game, "effect clear @e[type=cow]");
+    assert_eq!(speed(&game), 0.5);
 }

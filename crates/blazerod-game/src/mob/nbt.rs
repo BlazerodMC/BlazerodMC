@@ -148,7 +148,6 @@ impl Mob {
         let flag = |key| data.get(key).and_then(Tag::as_int).unwrap_or(0) != 0;
         // As vanilla: the modifiers of the effects are those which the attributes hold.
         mob.effects = Effects::read(data.get("active_effects"));
-        mob.refresh_speed();
         // `setHealth`: within the maximum which the entry's own attributes make, which is also
         // the health of an entry without one.
         let most = mob.max_health();

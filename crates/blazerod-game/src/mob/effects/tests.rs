@@ -67,16 +67,20 @@ fn speed_and_slowness_change_how_fast_it_walks_until_they_end() {
     let base = COW.speed;
     mob.add_effect(MobEffect::SPEED, Instance::new(5, 1));
     let fast = base * (1.0 + f64::from(0.2_f32) * 2.0);
-    assert_eq!(mob.speed, fast);
+    assert_eq!(mob.movement_speed(), fast);
     assert_eq!(mob.harms, [Harm::Attributes]);
     mob.add_effect(MobEffect::SLOWNESS, Instance::new(50, 0));
     let both = fast * (1.0 - f64::from(0.15_f32));
-    assert!((mob.speed - both).abs() < 1.0e-12, "{}", mob.speed);
+    assert!(
+        (mob.movement_speed() - both).abs() < 1.0e-12,
+        "{}",
+        mob.movement_speed()
+    );
     assert_eq!(harmed(&mut mob, 5).last(), Some(&(5, Harm::Attributes)));
-    assert!((mob.speed - base * (1.0 - f64::from(0.15_f32))).abs() < 1.0e-12);
+    assert!((mob.movement_speed() - base * (1.0 - f64::from(0.15_f32))).abs() < 1.0e-12);
     assert!(mob.remove_effect(MobEffect::SLOWNESS));
     assert!(!mob.remove_effect(MobEffect::SLOWNESS));
-    assert_eq!(mob.speed, base);
+    assert_eq!(mob.movement_speed(), base);
 }
 
 #[test]
@@ -106,8 +110,8 @@ fn effects_are_saved_read_back_and_forgotten_once_gone() {
     let data = mob.save();
     let mut back = Mob::load(3, &data, 0).unwrap();
     assert_eq!(back.effects, mob.effects);
-    assert_eq!(back.speed, mob.speed);
-    assert!(back.speed > COW.speed);
+    assert_eq!(back.movement_speed(), mob.movement_speed());
+    assert!(back.movement_speed() > COW.speed);
     back.remove_effect(MobEffect::SPEED);
     assert!(back.save().get("active_effects").is_none());
 
@@ -242,7 +246,7 @@ fn the_fastest_cow_reads_a_bounded_number_of_cells_in_a_tick() {
     let read = |speed: f64, velocity: f64| {
         let mut mob = Mob::new(&COW, 1, 2, [0.5, 0.0, 0.5]);
         mob.on_ground = true;
-        (mob.speed, mob.yaw) = (speed, -45.0);
+        mob.yaw = -45.0;
         mob.body.velocity = [velocity, -0.0784, velocity];
         (mob.walk.speed, mob.walk.forward) = (speed as f32, speed as f32);
         let world = Counting::default();
@@ -285,6 +289,7 @@ fn instant_effects_double_by_level_and_a_spent_one_does_nothing() {
     harmed(&mut mob, 1);
     assert_eq!(mob.health, 9.0);
     mob.add_effect(MobEffect::INSTANT_DAMAGE, Instance::new(0, 0));
+    mob.add_effect(MobEffect::POISON, Instance::new(0, 0));
     assert!(harmed(&mut mob, 2).is_empty());
 }
 
@@ -293,7 +298,19 @@ fn a_cow_whose_list_has_no_speed_keeps_its_own_base() {
     let mut mob = cow();
     mob.set_tag("attributes", Tag::List(Vec::new()));
     mob.add_effect(MobEffect::SPEED, Instance::new(100, 0));
-    assert_eq!(mob.speed, COW.speed * (1.0 + f64::from(0.2_f32)));
+    assert_eq!(mob.movement_speed(), COW.speed * (1.0 + f64::from(0.2_f32)));
+}
+
+#[test]
+fn a_kind_which_is_spared_takes_no_effect() {
+    static SPIDER: crate::mob::Species = crate::mob::Species {
+        kind: EntityType::SPIDER,
+        ..COW
+    };
+    let mut mob = Mob::new(&SPIDER, 1, 2, [0.5, 0.0, 0.5]);
+    assert!(!mob.add_effect(MobEffect::POISON, Instance::new(100, 0)));
+    assert!(mob.effects.is_empty());
+    assert!(mob.add_effect(MobEffect::SPEED, Instance::new(100, 0)));
 }
 
 #[test]

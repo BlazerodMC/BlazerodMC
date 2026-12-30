@@ -4,7 +4,7 @@
 use blazerod_data::synced::TAGS;
 use blazerod_data::{EntityType, MobEffect};
 
-use super::{Mob, harm::Harm, value_of};
+use super::{Mob, harm::Harm};
 use crate::effect::{Added, INFINITE, Instance};
 use crate::game::effects::applies;
 use crate::player::effect_modifiers;
@@ -57,21 +57,13 @@ impl Mob {
         }
         let amplifier = self.effects.get(effect).map(|i| i.amplifier);
         let species = self.species;
+        // Speed and health are all which effects change.
         let default = |name: &str| match name {
             "minecraft:movement_speed" => species.speed,
-            "minecraft:max_health" => species.max_health,
-            _ => crate::player::default_of(name),
+            _ => species.max_health,
         };
-        let list = effect_modifiers(self.attributes(), effect, amplifier, default);
-        self.set_tag("attributes", list);
-        self.refresh_speed();
-        self.set_health(self.health);
+        self.edit_attributes(|list| effect_modifiers(list, effect, amplifier, default));
         self.harms.push(Harm::Attributes);
-    }
-
-    pub(super) fn refresh_speed(&mut self) {
-        let range = (self.species.speed, 0.0, 1024.0);
-        self.speed = value_of(self.attributes(), "minecraft:movement_speed", range);
     }
 
     /// Each effect does what it does on this tick, then counts down.

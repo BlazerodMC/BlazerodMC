@@ -247,8 +247,7 @@ mod tests {
     fn links_out_of_the_folder_and_repeated_languages_are_refused() {
         use std::os::unix::fs::symlink;
 
-        let dir = std::env::temp_dir().join(format!("blazerod-{}-conduct", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        let dir = crate::test_dir("conduct");
         fs::create_dir_all(dir.join(FOLDER)).unwrap();
         fs::write(dir.join("secret"), "secret").unwrap();
         let file = dir.join(FOLDER).join("en_us.txt");
@@ -271,6 +270,5 @@ mod tests {
         fs::rename(dir.join(FOLDER), dir.join("moved")).unwrap();
         symlink(dir.join("moved"), dir.join(FOLDER)).unwrap();
         assert!(refused().contains("folder does not exist"));
-        fs::remove_dir_all(&dir).unwrap();
     }
 }

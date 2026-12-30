@@ -2,8 +2,8 @@ use std::fs;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use blazerod_data::Block;
 use blazerod_data::synced::WORLDGEN_BIOME;
+use blazerod_data::{Block, ChunkStatus};
 use blazerod_game::loaded_chunks::LoadedChunks;
 use blazerod_nbt::{Compound, Tag, write_named};
 use blazerod_world::flat::{FlatGenerator, FlatSettings};
@@ -274,18 +274,30 @@ fn a_changed_chunk_saved_and_released_comes_back_changed() {
 
 #[test]
 fn a_chunk_read_back_with_its_light_keeps_it() {
+    // As vanilla, from `light` on: before, what the file holds is computed again.
+    for (status, kept) in [
+        (ChunkStatus::FULL, true),
+        (ChunkStatus::LIGHT, true),
+        (ChunkStatus::INITIALIZE_LIGHT, false),
+    ] {
+        read_back_with_light(status, kept);
+    }
+}
+
+fn read_back_with_light(status: ChunkStatus, kept: bool) {
     let chunk = generator().generate(at(0, 0));
     let mut saved = generator().light(true);
     // Not what these blocks give: recomputing it would show. At 1, it does not spread.
     saved.block[1] = SectionLight::Data(Arc::new([0x11; 2048]));
-    let stored = SavedChunk::new(chunk, saved.clone());
+    let mut stored = SavedChunk::new(chunk, saved.clone());
+    stored.status = status;
     let mut driven = Driven::new();
     let loaded = LoadedChunk::stored(stored, Arc::new(saved.clone()));
     driven.disk.insert(at(0, 0), Ok(Arc::new(loaded)));
     driven.want(1, true);
     driven.settle();
     let back = driven.tick.get(at(0, 0)).unwrap();
-    assert!(levels(&back.light) == levels(&saved));
+    assert_eq!(levels(&back.light) == levels(&saved), kept, "{status:?}");
 }
 
 /// #392: asked again while a read is under way, which may date from before the chunk could be read.

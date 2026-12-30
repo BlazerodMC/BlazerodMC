@@ -22,7 +22,7 @@ use std::ops::{Deref, DerefMut};
 
 use blazerod_data::synced::{COW_SOUND_VARIANT, COW_VARIANT, SyncedRegistry, TAGS};
 use blazerod_data::{Block, BlockState, EntityType, Fluid, MobEffect, SoundEvent};
-use blazerod_nbt::Compound;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -84,6 +84,8 @@ pub struct Species {
     /// The spawn conditions of its variants (`data/minecraft/<species>_variant`): those of a tag
     /// of biomes come before the others.
     climates: &'static [(&'static str, Option<&'static str>)],
+    /// The tag of what it follows a player for (`isFood`).
+    pub food: &'static str,
     /// Its goals with their priorities, in the order vanilla adds them; eight at most.
     pub goals: &'static [(u8, Goal)],
 }
@@ -123,9 +125,11 @@ pub static COW: Species = Species {
             Some("minecraft:spawns_warm_variant_farm_animals"),
         ),
     ],
+    food: "minecraft:cow_food",
     goals: &[
         (0, Goal::Float),
         (1, Goal::Panic(2.0)),
+        (3, Goal::Tempt(1.25)),
         (5, Goal::Stroll(1.0)),
         (6, Goal::LookAtPlayer(6.0)),
         (7, Goal::LookAround),
@@ -188,8 +192,6 @@ pub struct Mob {
     pub(crate) air: i32,
     pub(crate) fire: i32,
     pub(crate) effects: Effects,
-    /// The movement speed which its attributes make.
-    speed: f64,
     /// What the world did to it in the last tick, for the game to apply.
     pub(crate) harms: Vec<harm::Harm>,
     /// The ticks for which the last hit of a player still counts for them.
@@ -340,7 +342,6 @@ impl Mob {
             air: harm::MAX_AIR,
             fire: 0,
             effects: Effects::default(),
-            speed: species.speed,
             harms: Vec::new(),
             ai: goals::Ai::new(uuid as i64),
             control: control::Control::default(),
@@ -381,6 +382,23 @@ impl Mob {
     pub(crate) fn max_health(&self) -> f32 {
         let range = (self.species.max_health, 1.0, 1024.0);
         value_of(self.attributes(), "minecraft:max_health", range) as f32
+    }
+
+    /// What it walks at, as its attributes make it.
+    pub(crate) fn movement_speed(&self) -> f64 {
+        let range = (self.species.speed, 0.0, 1024.0);
+        value_of(self.attributes(), "minecraft:movement_speed", range)
+    }
+
+    /// Changes the list of attributes, and holds the health within the maximum they make.
+    pub(crate) fn edit_attributes(&mut self, edit: impl FnOnce(&mut Vec<Tag>)) {
+        let mut list = match self.attributes() {
+            Some(Tag::List(list)) => list.clone(),
+            _ => Vec::new(),
+        };
+        edit(&mut list);
+        self.set_tag("attributes", Tag::List(list));
+        self.set_health(self.health);
     }
 
     /// Set through this, whoever sets it: what players see of it follows.
