@@ -62,22 +62,19 @@ pub(super) fn placement<V: BlockView>(
     Err(Refusal::Denied)
 }
 
-/// `canSurvive`: it has a face, and each is held.
+/// `canSurvive`: each face is held. One with no face, which no placement makes, goes at its
+/// next shape update.
 pub(super) fn survives<V: BlockView>(
     world: &World<V>,
     pos: [i32; 3],
     state: BlockState,
 ) -> Result<bool, Refusal> {
-    let mut any = false;
     for towards in Direction::ALL {
-        if has(state, towards)? {
-            if !offered(world, pos, towards)? {
-                return Ok(false);
-            }
-            any = true;
+        if has(state, towards)? && !offered(world, pos, towards)? {
+            return Ok(false);
         }
     }
-    Ok(any)
+    Ok(true)
 }
 
 /// `updateShape`: a face whose hold went goes with it, and the block with its last face.
@@ -86,12 +83,12 @@ pub(super) fn shape(
     towards: Direction,
     next: BlockState,
 ) -> Result<BlockState, Refusal> {
-    if !has(state, towards)? || can_attach_to(next, towards.opposite() as usize) {
-        return Ok(state);
+    let mut state = state;
+    if has(state, towards)? && !can_attach_to(next, towards.opposite() as usize) {
+        state = with(state, chorus::arm(towards)?, false)?;
     }
-    let state = with(state, chorus::arm(towards)?, false)?;
-    for other in Direction::ALL {
-        if has(state, other)? {
+    for face in Direction::ALL {
+        if has(state, face)? {
             return Ok(state);
         }
     }
