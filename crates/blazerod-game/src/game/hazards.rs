@@ -244,7 +244,7 @@ impl Walk<'_, '_> {
 
 impl Playing {
     /// `setRemainingFireTicks`: an invulnerable player hardly burns.
-    fn set_fire(&mut self, ticks: i32) {
+    pub(super) fn set_fire(&mut self, ticks: i32) {
         let most = if self.player.abilities.invulnerable {
             1
         } else {
@@ -260,7 +260,7 @@ impl Playing {
     }
 
     /// `LivingEntity.igniteForTicks`: shortened by what is worn.
-    fn ignite(&mut self, ticks: i32) {
+    pub(super) fn ignite(&mut self, ticks: i32) {
         self.set_frozen(0);
         let time = self.player.burning_time;
         let ticks = (f64::from(ticks) * time).ceil() as i32;

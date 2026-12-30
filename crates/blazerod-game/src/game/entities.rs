@@ -101,6 +101,7 @@ fn state(entity: &Entity) -> State {
         Entity::Thrown(thrown) => (thrown.yaw, thrown.pitch, 0.0, thrown.needs_sync),
         Entity::Cloud(cloud) => (0.0, 0.0, 0.0, cloud.needs_sync),
         Entity::Falling(block) => (0.0, 0.0, 0.0, block.needs_sync),
+        Entity::Bolt(_) => (0.0, 0.0, 0.0, false),
     };
     State {
         position: body.position,
@@ -127,6 +128,7 @@ impl Tracked {
             Entity::Thrown(thrown) => thrown.kind,
             Entity::Cloud(_) => EntityType::AREA_EFFECT_CLOUD,
             Entity::Falling(_) => EntityType::FALLING_BLOCK,
+            Entity::Bolt(_) => EntityType::LIGHTNING_BOLT,
         };
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
@@ -142,6 +144,7 @@ impl Tracked {
                 thrown::data(thrown),
             ),
             Entity::Cloud(cloud) => (Mirror::new(id, interval, &now), cloud::data(cloud)),
+            Entity::Bolt(_) => (Mirror::new(id, interval, &now), Vec::new()),
             Entity::Falling(block) => (
                 Mirror::falling(id, interval, &now, i32::from(block.state.id())),
                 falling::data(block),
@@ -210,7 +213,7 @@ impl Tracked {
         let changed = match entity {
             Entity::Item(item) => item.dirty.then(|| items::data(item)),
             // What an orb, a thrown item or a falling block looks like never changes.
-            Entity::Orb(_) | Entity::Thrown(_) | Entity::Falling(_) => {
+            Entity::Orb(_) | Entity::Thrown(_) | Entity::Falling(_) | Entity::Bolt(_) => {
                 self.unsent.then(|| self.data.clone())
             }
             Entity::Mob(mob) => mob.dirty.then(|| mobs::changes(mob, &self.data)),
@@ -267,6 +270,7 @@ impl Tracked {
             Entity::Thrown(thrown) => thrown.needs_sync = false,
             Entity::Cloud(cloud) => (cloud.needs_sync, cloud.dirty) = (false, false),
             Entity::Falling(block) => block.needs_sync = false,
+            Entity::Bolt(_) => {}
         }
     }
 
@@ -518,6 +522,7 @@ impl Game {
         self.lose_pearls();
         self.break_thrown();
         self.look_from_clouds();
+        self.strike_lightning();
         self.sound_arrows();
         self.wash_out_arrows();
 

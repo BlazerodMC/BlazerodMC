@@ -12,6 +12,7 @@ use blazerod_worldgen::random::LegacyRandom;
 
 use crate::arrow::Arrow;
 use crate::body::{Body, cell};
+use crate::bolt::Bolt;
 use crate::cloud::Cloud;
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::{ExperienceOrb, GROUPS, Surroundings};
@@ -39,6 +40,7 @@ pub enum Entity {
     Thrown(Box<Thrown>),
     Cloud(Box<Cloud>),
     Falling(Box<FallingBlock>),
+    Bolt(Box<Bolt>),
 }
 
 /// What a piston does to an entity in the way of what it moves.
@@ -50,7 +52,7 @@ pub(crate) enum PistonReaction {
 }
 
 /// The number of variants of [`Entity`].
-const KINDS: usize = 7;
+const KINDS: usize = 8;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -63,6 +65,7 @@ pub(crate) enum Key {
     Thrown(EntityType),
     Cloud,
     Falling,
+    Bolt,
 }
 
 /// A variant of [`Entity`], to ask the list for those of one kind.
@@ -223,6 +226,30 @@ impl Kind for FallingBlock {
     }
 }
 
+impl From<Bolt> for Entity {
+    fn from(bolt: Bolt) -> Self {
+        Self::Bolt(Box::new(bolt))
+    }
+}
+
+impl Kind for Bolt {
+    const INDEX: usize = 7;
+
+    fn of(entity: &Entity) -> Option<&Self> {
+        match entity {
+            Entity::Bolt(bolt) => Some(bolt),
+            _ => None,
+        }
+    }
+
+    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
+        match entity {
+            Entity::Bolt(bolt) => Some(bolt),
+            _ => None,
+        }
+    }
+}
+
 impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
     pub(crate) fn load(id: i32, data: &Compound, new_uuid: u128) -> Option<Self> {
@@ -233,6 +260,7 @@ impl Entity {
             .or_else(|| Thrown::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Cloud::load(id, data, new_uuid).map(Self::from))
             .or_else(|| FallingBlock::load(id, data, new_uuid).map(Self::from))
+            .or_else(|| Bolt::load(id, data, new_uuid).map(Self::from))
     }
 
     /// The entry of the entity list of its chunk.
@@ -245,6 +273,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown.save(),
             Self::Cloud(cloud) => cloud.save(),
             Self::Falling(block) => block.save(),
+            Self::Bolt(bolt) => bolt.save(),
         }
     }
 
@@ -257,6 +286,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown.id,
             Self::Cloud(cloud) => cloud.id,
             Self::Falling(block) => block.id,
+            Self::Bolt(bolt) => bolt.id,
         }
     }
 
@@ -269,6 +299,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown.uuid,
             Self::Cloud(cloud) => cloud.uuid,
             Self::Falling(block) => block.uuid,
+            Self::Bolt(bolt) => bolt.uuid,
         }
     }
 
@@ -281,6 +312,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown,
             Self::Cloud(cloud) => cloud,
             Self::Falling(block) => block,
+            Self::Bolt(bolt) => &bolt.body,
         }
     }
 
@@ -293,6 +325,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown,
             Self::Cloud(cloud) => cloud,
             Self::Falling(block) => block,
+            Self::Bolt(bolt) => &mut bolt.body,
         }
     }
 
@@ -305,6 +338,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown.removed,
             Self::Cloud(cloud) => cloud.removed,
             Self::Falling(block) => block.removed,
+            Self::Bolt(bolt) => bolt.removed,
         }
     }
 
@@ -312,7 +346,7 @@ impl Entity {
     /// displays, interactions, ominous item spawners and armor stands which are markers.
     pub(crate) fn piston_reaction(&self) -> PistonReaction {
         match self {
-            Self::Cloud(_) => PistonReaction::Ignore,
+            Self::Cloud(_) | Self::Bolt(_) => PistonReaction::Ignore,
             Self::Item(_)
             | Self::Orb(_)
             | Self::Mob(_)
@@ -331,6 +365,7 @@ impl Entity {
             Self::Thrown(thrown) => thrown.removed = true,
             Self::Cloud(cloud) => cloud.removed = true,
             Self::Falling(block) => block.removed = true,
+            Self::Bolt(bolt) => bolt.removed = true,
         }
     }
 
@@ -343,6 +378,7 @@ impl Entity {
             Self::Thrown(thrown) => Key::Thrown(thrown.kind),
             Self::Cloud(_) => Key::Cloud,
             Self::Falling(_) => Key::Falling,
+            Self::Bolt(_) => Key::Bolt,
         }
     }
 
@@ -352,7 +388,11 @@ impl Entity {
             Self::Item(item) => item.stack.count,
             Self::Orb(orb) => orb.count,
             Self::Mob(_) => 1,
-            Self::Arrow(_) | Self::Thrown(_) | Self::Cloud(_) | Self::Falling(_) => 1,
+            Self::Arrow(_)
+            | Self::Thrown(_)
+            | Self::Cloud(_)
+            | Self::Falling(_)
+            | Self::Bolt(_) => 1,
         }
     }
 
@@ -365,6 +405,7 @@ impl Entity {
             Self::Thrown(_) => Thrown::INDEX,
             Self::Cloud(_) => Cloud::INDEX,
             Self::Falling(_) => FallingBlock::INDEX,
+            Self::Bolt(_) => Bolt::INDEX,
         }
     }
 }
@@ -817,6 +858,11 @@ impl Store {
                     if let Some(thrown) = self.at_mut::<Thrown>(at) {
                         let targets = around.targets.of(thrown.id);
                         thrown.tick(world, around.min_y, targets);
+                    }
+                }
+                Entity::Bolt(_) => {
+                    if let Some(bolt) = self.at_mut::<Bolt>(at) {
+                        bolt.tick(random);
                     }
                 }
                 Entity::Cloud(_) => {
