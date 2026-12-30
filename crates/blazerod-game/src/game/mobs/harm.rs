@@ -10,9 +10,8 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
 use super::super::damage::{fall_amount, fall_on};
-use super::combat::NEUTRAL_SOURCE;
-use crate::mob::Mob;
 use crate::mob::harm::Harm;
+use crate::mob::{Category, Mob};
 
 /// The entity event of the bubbles of drowning.
 const DROWN_EVENT: i8 = 67;
@@ -58,6 +57,13 @@ impl Game {
                         self.harm_mob(id, "minecraft:in_fire", damage);
                     }
                     Harm::Lava => self.lava_on_mob(id),
+                    Harm::Magic(damage) => {
+                        self.harm_mob(id, "minecraft:magic", damage);
+                    }
+                    Harm::Wither => {
+                        self.harm_mob(id, "minecraft:wither", 1.0);
+                    }
+                    Harm::Attributes => self.send_mob_attributes(id),
                 }
             }
             // The list keeps its room for the next tick.
@@ -67,36 +73,41 @@ impl Game {
         }
     }
 
+    /// Where the creature `id` is heard from, and as what.
+    fn heard_from(&self, id: i32) -> Option<([f64; 3], Category)> {
+        let mobs = self.mobs();
+        let mob = mobs.get(id)?;
+        Some((mob.position, mob.species.category))
+    }
+
     fn harm_mob(&mut self, id: i32, kind: &str, damage: f32) -> bool {
         let kind = DAMAGE_TYPE.registry.id(kind);
         kind.is_some_and(|kind| self.hurt_mob(id, kind, damage, None))
     }
 
-    /// `causeFallDamage` with the safe distance and the multiplier of a cow.
+    /// `causeFallDamage` with the safe distance and the multiplier of a creature which changes
+    /// neither.
     fn fall_of_mob(&mut self, id: i32, distance: f64, on: blazerod_data::BlockState) {
         let Some((kind, distance, modifier)) = fall_on(on, distance) else {
             return;
         };
         let damage = fall_amount(distance, modifier, 3.0, 1.0);
-        let Some(at) = self.mobs().get(id).map(|mob| mob.position) else {
+        let Some((at, category)) = self.heard_from(id) else {
             return;
         };
         if damage <= 0 {
             return;
         }
-        let sound = if damage > 4 {
-            SoundEvent::ENTITY_GENERIC_BIG_FALL
-        } else {
-            SoundEvent::ENTITY_GENERIC_SMALL_FALL
-        };
-        let sound = i32::from(sound.id());
-        self.play_sound(None, at, sound, NEUTRAL_SOURCE, 1.0, 1.0);
+        let [small, big] = category.fall_sounds();
+        let sound = i32::from(if damage > 4 { big } else { small }.id());
+        let source = category.sound_source();
+        self.play_sound(None, at, sound, source, 1.0, 1.0);
         // `playBlockFallSound`.
         let [x, y, z] = at;
         let under = View::new(&self.chunks).state(cell([x, y - f64::from(0.2_f32), z]));
         if let Some(sound) = under.block().fall_sound() {
             let (volume, pitch) = (sound.volume * 0.5, sound.pitch * 0.75);
-            self.play_sound(None, at, sound.event, NEUTRAL_SOURCE, volume, pitch);
+            self.play_sound(None, at, sound.event, source, volume, pitch);
         }
         self.harm_mob(id, kind, damage as f32);
     }
@@ -106,10 +117,10 @@ impl Game {
         if !self.harm_mob(id, "minecraft:lava", 4.0) {
             return;
         }
-        if let Some(at) = self.mobs().get(id).map(|mob| mob.position) {
+        if let Some((at, category)) = self.heard_from(id) {
             let pitch = 2.0 + self.entities.random.next_float() * 0.4;
             let sound = i32::from(SoundEvent::ENTITY_GENERIC_BURN.id());
-            self.play_sound(None, at, sound, NEUTRAL_SOURCE, 0.4, pitch);
+            self.play_sound(None, at, sound, category.sound_source(), 0.4, pitch);
         }
     }
 }
