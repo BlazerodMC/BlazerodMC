@@ -143,7 +143,7 @@ fn told(game: &mut Game, id: i32) -> (Vec<i16>, usize) {
 
 #[test]
 fn a_right_click_opens_the_loom_with_no_pattern() {
-    let (mut game, id) = open(&[]);
+    let (mut game, id) = open(&[("white_banner", 1)]);
     game.tick();
     let sent = packets(&mut game, id);
     let opened = sent.iter().find_map(|packet| match packet {
@@ -152,7 +152,42 @@ fn a_right_click_opens_the_loom_with_no_pattern() {
     });
     assert_eq!(opened, Some(VarInt(19)));
     assert_eq!(game.players[&id].player.inventory().menu_len(), 40);
+    let values = sent.iter().filter_map(|packet| match packet {
+        Clientbound::ContainerSetData(data) => Some(data.value),
+        _ => None,
+    });
+    // The first button as the data slot of vanilla starts, though nothing is chosen.
+    assert_eq!(values.collect::<Vec<_>>(), [0]);
+    left(&mut game, id, STORAGE);
+    assert_eq!(game.players[&id].player.inventory().data_slot(), Some(0));
+    left(&mut game, id, BANNER);
     assert_eq!(game.players[&id].player.inventory().data_slot(), Some(-1));
+}
+
+/// A click on an input marks the inputs changed though nothing moves; others do not.
+#[test]
+fn a_click_on_an_empty_input_is_already_a_change() {
+    for (slot, button, input, value) in [
+        (BANNER, 0, Pickup, -1),
+        (DYE, 1, Pickup, -1),
+        (PATTERN, 0, Pickup, -1),
+        (RESULT, 0, Pickup, 0),
+        (STORAGE, 0, Pickup, 0),
+        (BANNER, 0, QuickMove, 0),
+        (BANNER, 0, Throw, 0),
+        (BANNER, 0, ContainerInput::Swap, 0),
+    ] {
+        let (mut game, id) = open(&[]);
+        click(&mut game, id, slot, button, input);
+        let now = game.players[&id].player.inventory().data_slot();
+        assert_eq!(now, Some(value), "{slot} {input:?}");
+    }
+    // What the slot refuses, on the cursor.
+    let (mut game, id) = open(&[("stone", 1)]);
+    left(&mut game, id, STORAGE);
+    left(&mut game, id, BANNER);
+    assert_eq!(game.players[&id].player.inventory().data_slot(), Some(-1));
+    assert_eq!(at(&game, id, BANNER), None);
 }
 
 #[test]

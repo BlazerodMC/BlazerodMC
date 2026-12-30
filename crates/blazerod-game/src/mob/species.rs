@@ -6,14 +6,17 @@ use blazerod_data::{EntityType, Item, SoundEvent};
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+use super::Mob;
 use super::goals::Goal;
 use crate::game::mobs::biome_tagged;
 
 mod cow;
 mod pig;
+mod zombie;
 
 pub use cow::COW;
 pub use pig::PIG;
+pub use zombie::ZOMBIE;
 
 /// `SoundSource`, as the sound packet numbers them.
 const HOSTILE: i32 = 5;
@@ -28,6 +31,33 @@ pub enum Category {
 }
 
 impl Category {
+    /// Those which a species described here has.
+    pub(crate) const COUNT: usize = 2;
+    pub(crate) const ALL: [Self; Self::COUNT] = [Self::Creature, Self::Monster];
+
+    /// Its place in [`Self::ALL`].
+    pub(crate) fn index(self) -> usize {
+        self as usize
+    }
+
+    /// `getMaxInstancesPerChunk`: the cap for a square of 17 chunks around a player.
+    pub(crate) fn cap(self) -> u32 {
+        match self {
+            Self::Creature => 10,
+            Self::Monster => 70,
+        }
+    }
+
+    /// `isFriendly`.
+    pub(crate) fn friendly(self) -> bool {
+        self == Self::Creature
+    }
+
+    /// `isPersistent`: only tried now and then.
+    pub(crate) fn persistent(self) -> bool {
+        self == Self::Creature
+    }
+
     /// `getDespawnDistance`.
     pub(crate) fn despawn_distance(self) -> f64 {
         match self {
@@ -103,6 +133,8 @@ pub struct Species {
     /// `Attributes.MOVEMENT_SPEED` and `FOLLOW_RANGE`.
     pub(crate) speed: f64,
     pub(crate) follow_range: f64,
+    /// `Attributes.ARMOR`.
+    pub(crate) armor: f64,
     pub(crate) variants: Option<Variants>,
     /// `getSoundVolume`.
     pub(crate) volume: f32,
@@ -114,10 +146,20 @@ pub struct Species {
     /// the species eats in silence.
     pub(crate) eating: &'static [(&'static str, SoundEvent)],
     pub(crate) young_eating: Option<SoundEvent>,
+    /// The sound it makes now and then, if it is heard at all.
+    pub(crate) ambient: Option<SoundEvent>,
     /// The table of what one drops.
     pub(crate) loot: &'static str,
-    /// The tag of what it follows a player for (`isFood`).
-    pub food: &'static str,
+    /// Whether a young one is a flag of its own (`IsBaby`), which it never grows out of: it is
+    /// faster and worth more.
+    pub(crate) young_flag: bool,
+    /// The tag `burn_in_daylight`.
+    pub(crate) burns_in_day: bool,
+    /// What `finalizeSpawn` draws for one more than for every creature, with the multiplier of
+    /// the difficulty where it is.
+    pub(crate) spawn: Option<fn(&mut Mob, &mut LegacyRandom, f32)>,
+    /// The tag of what it follows a player for (`isFood`), for one which does.
+    pub food: Option<&'static str>,
     /// What it follows a player for besides its food, and cannot be fed.
     pub(crate) lure: Option<Item>,
     /// Its goals with their priorities, in the order vanilla adds them; eight at most.
@@ -128,7 +170,7 @@ impl Species {
     /// The species of the entity type named `id`.
     #[must_use]
     pub fn of(id: &str) -> Option<&'static Self> {
-        [&COW, &PIG]
+        [&COW, &PIG, &ZOMBIE]
             .into_iter()
             .find(|species| species.kind.name() == id)
     }

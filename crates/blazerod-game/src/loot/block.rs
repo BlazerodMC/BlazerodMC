@@ -138,6 +138,9 @@ impl LootTables {
             luck: 0.0,
             this_entity: entity,
             on_fire: false,
+            killed_by_player: false,
+            baby: false,
+            unfound_map: false,
             above: broken.above,
             below: broken.below,
         };

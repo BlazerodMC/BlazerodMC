@@ -17,6 +17,7 @@ pub static PIG: Species = Species {
     max_health: 10.0,
     speed: 0.25_f32 as f64,
     follow_range: 16.0,
+    armor: 0.0,
     variants: Some(Variants {
         // The ticks of a boost come first (`DATA_BOOST_TIME`).
         at: 19,
@@ -66,8 +67,12 @@ pub static PIG: Species = Species {
         ("minecraft:mini", SoundEvent::ENTITY_PIG_MINI_EAT),
     ],
     young_eating: Some(SoundEvent::ENTITY_BABY_PIG_EAT),
+    ambient: None,
     loot: "minecraft:entities/pig",
-    food: "minecraft:pig_food",
+    young_flag: false,
+    burns_in_day: false,
+    spawn: None,
+    food: Some("minecraft:pig_food"),
     lure: Some(Item::CARROT_ON_A_STICK),
     goals: &[
         (0, Goal::Float),

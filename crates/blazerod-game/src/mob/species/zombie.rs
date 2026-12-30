@@ -1,0 +1,105 @@
+//! `Zombie`: what it is, and what `finalizeSpawn` and `handleAttributes` draw for a new one.
+
+use blazerod_data::{EntityType, SoundEvent};
+use blazerod_nbt::Tag;
+use blazerod_worldgen::random::{LegacyRandom, RandomSource};
+
+use super::{Category, Species};
+use crate::mob::Mob;
+use crate::mob::goals::Goal;
+
+/// The base chance of calling for help is drawn under this.
+const REINFORCEMENT: f32 = 0.1;
+/// The most resistance to knockback which is drawn.
+const RESISTANCE: f32 = 0.05;
+
+pub static ZOMBIE: Species = Species {
+    kind: EntityType::ZOMBIE,
+    name: "entity.minecraft.zombie",
+    category: Category::Monster,
+    peaceful: false,
+    despawns_far: true,
+    size: [[0.6, 1.95, 1.74], [0.49, 0.98, 0.775]],
+    max_health: 20.0,
+    speed: 0.23_f32 as f64,
+    follow_range: 35.0,
+    armor: 2.0,
+    variants: None,
+    volume: 1.0,
+    voices: &[(
+        "",
+        [
+            SoundEvent::ENTITY_ZOMBIE_HURT,
+            SoundEvent::ENTITY_ZOMBIE_DEATH,
+        ],
+    )],
+    young_voice: None,
+    eating: &[],
+    young_eating: None,
+    ambient: Some(SoundEvent::ENTITY_ZOMBIE_AMBIENT),
+    loot: "minecraft:entities/zombie",
+    young_flag: true,
+    burns_in_day: true,
+    spawn: Some(spawn),
+    food: None,
+    lure: None,
+    goals: &[
+        (7, Goal::Stroll(1.0)),
+        (8, Goal::LookAtPlayer(8.0)),
+        (8, Goal::LookAround),
+    ],
+};
+
+/// What a new zombie draws after what every creature does. `special` is the multiplier of the
+/// difficulty where it is. Vanilla's chicken jockeys, pumpkin heads of Halloween and equipment
+/// are not there.
+fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32) {
+    let picks_up = random.next_float() < 0.55 * special;
+    mob.set_tag("CanPickUpLoot", Tag::Byte(picks_up.into()));
+    if random.next_float() < 0.05 {
+        mob.set_age(-1);
+        // The two draws of a jockey.
+        if random.next_float() >= 0.05 {
+            random.next_float();
+        }
+    }
+    let mut doors = random.next_float() < special * 0.1;
+    let base = random.next_double() * f64::from(REINFORCEMENT);
+    mob.set_base("minecraft:spawn_reinforcements", base);
+    let resistance = random.next_double() * f64::from(RESISTANCE);
+    mob.add_modifier(
+        ("minecraft:knockback_resistance", 0.0),
+        "minecraft:random_spawn_bonus",
+        resistance,
+        "add_value",
+    );
+    let follow = random.next_double() * 1.5 * f64::from(special);
+    if follow > 1.0 {
+        mob.add_modifier(
+            ("minecraft:follow_range", ZOMBIE.follow_range),
+            "minecraft:zombie_random_spawn_bonus",
+            follow,
+            "add_multiplied_total",
+        );
+    }
+    // A leader.
+    if random.next_float() < special * 0.05 {
+        let help = random.next_double() * 0.25 + 0.5;
+        mob.add_modifier(
+            ("minecraft:spawn_reinforcements", base),
+            "minecraft:leader_zombie_bonus",
+            help,
+            "add_value",
+        );
+        let health = random.next_double() * 3.0 + 1.0;
+        mob.add_modifier(
+            ("minecraft:max_health", ZOMBIE.max_health),
+            "minecraft:leader_zombie_bonus",
+            health,
+            "add_multiplied_total",
+        );
+        mob.set_health(mob.max_health());
+        doors = true;
+    }
+    mob.set_tag("CanBreakDoors", Tag::Byte(doors.into()));
+}

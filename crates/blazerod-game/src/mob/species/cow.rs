@@ -17,6 +17,7 @@ pub static COW: Species = Species {
     max_health: 10.0,
     speed: 0.2_f32 as f64,
     follow_range: 16.0,
+    armor: 0.0,
     variants: Some(Variants {
         at: 18,
         looks: (&COW_VARIANT, EntityValue::CowVariant),
@@ -51,8 +52,12 @@ pub static COW: Species = Species {
     young_voice: None,
     eating: &[],
     young_eating: None,
+    ambient: None,
     loot: "minecraft:entities/cow",
-    food: "minecraft:cow_food",
+    young_flag: false,
+    burns_in_day: false,
+    spawn: None,
+    food: Some("minecraft:cow_food"),
     lure: None,
     goals: &[
         (0, Goal::Float),

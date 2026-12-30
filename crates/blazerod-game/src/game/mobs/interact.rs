@@ -54,7 +54,9 @@ impl Game {
         let Some(stack) = playing.held(offhand) else {
             return;
         };
-        if playing.cooling_down(&stack) || !item_tagged(stack.kind.item, food) {
+        if playing.cooling_down(&stack)
+            || !food.is_some_and(|food| item_tagged(stack.kind.item, food))
+        {
             return;
         }
         let (by, keeps) = (playing.uuid, playing.player.abilities.instabuild);
@@ -98,16 +100,12 @@ impl Game {
         let Some(sound) = mob.species.eat_sound(mob.sound, mob.baby()) else {
             return;
         };
-        let silent = mob.tag("Silent").and_then(blazerod_nbt::Tag::as_int);
-        if silent.is_some_and(|value| value != 0) {
-            return;
-        }
         let base = if mob.baby() { 1.5 } else { 1.0 };
         let random = &mut mob.ai.random;
         let pitch = (random.next_float() - random.next_float()) * 0.2 + base;
         let (at, volume) = (mob.position, mob.species.volume);
         let source = mob.species.category.sound_source();
-        self.play_sound(None, at, i32::from(sound.id()), source, volume, pitch);
+        self.creature_sound(id, at, i32::from(sound.id()), source, (volume, pitch));
     }
 
     /// The happy particles of the young ones which were fed (`AgeableMob.aiStep`).

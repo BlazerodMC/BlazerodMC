@@ -160,7 +160,7 @@
 | ENT-0156 | `wither_skull` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0157 | `wolf` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0158 | `zoglin` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0159 | `zombie` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0159 | `zombie` entity | reports/registries.json (entity_type) | #127 | wip | | |
 | ENT-0160 | `zombie_horse` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0161 | `zombie_nautilus` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0162 | `zombie_villager` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -538,9 +538,9 @@
 | ENT-0534 | Shears on an entity: remove its shearable equipment | world/entity/Entity.java interact | #133 | todo | | |
 | ENT-0535 | Ice Ball projectile: throw, damage proportional to speed (×1.3), impact sound | world/entity/projectile/throwableitemprojectile/IceBall.java getDamage | #178 | todo | | |
 | ENT-0536 | AI tick order: senses, targetSelector, goalSelector, navigation, customServerAiStep, move/look/jump controls | world/entity/Mob.java serverAiStep | #136 | todo | | |
-| ENT-0537 | Random ambient sound with a minimum delay (80 ticks by default), reset on hurt | world/entity/Mob.java baseTick | #136 | todo | | |
+| ENT-0537 | Random ambient sound with a minimum delay (80 ticks by default), reset on hurt | world/entity/Mob.java baseTick | #136 | wip | | |
 | ENT-0538 | XP on death increased by 1-3 per non-guaranteed piece of equipment | world/entity/Mob.java getBaseExperienceReward | #136 | todo | | |
-| ENT-0539 | Undead burning in sunlight: brightness, sky visible, no water/rain/powder snow, helmet absorbing with wear | world/entity/Mob.java burnUndead | #136 | todo | | |
+| ENT-0539 | Undead burning in sunlight: brightness, sky visible, no water/rain/powder snow, helmet absorbing with wear | world/entity/Mob.java burnUndead | #136 | wip | | |
 | ENT-0540 | Item pickup by mobs (CanPickUpLoot, mob_griefing gamerule, reach) making the mob persistent | world/entity/Mob.java pickUpItem | #136 | todo | | |
 | ENT-0541 | Comparison of picked-up armor: defense, toughness, enchantments, wear, name; curse of binding respected | world/entity/Mob.java compareArmor | #136 | todo | | |
 | ENT-0542 | Comparison of picked-up weapons: preferred type then attack damage | world/entity/Mob.java compareWeapons | #136 | todo | | |

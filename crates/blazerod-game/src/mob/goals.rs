@@ -303,7 +303,8 @@ impl Mob {
             return false;
         }
         let (food, lure) = (self.species.food, self.species.lure);
-        let tempting = |item| item_tagged(item, food) || lure == Some(item);
+        let tempting =
+            |item| food.is_some_and(|food| item_tagged(item, food)) || lure == Some(item);
         let near = |player: &&Follower| {
             let far = seen_from(player, TEMPT_RANGE);
             squared(self.position, player.position) <= far * far

@@ -136,7 +136,7 @@
 | ITM-0132 | `lock` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0133 | `lodestone_tracker` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0134 | `lore` component | reports/registries.json (data_component_type) | #79 | todo | | |
-| ITM-0135 | `map_decorations` component | reports/registries.json (data_component_type) | #79 | todo | | |
+| ITM-0135 | `map_decorations` component | reports/registries.json (data_component_type) | #79 | wip | #932 | `the_marks_of_a_stack_are_shown_on_its_map`: shown on maps, the red cross only |
 | ITM-0136 | `map_id` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0137 | `map_post_processing` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0138 | `max_damage` component | reports/registries.json (data_component_type) | #79 | todo | | |
@@ -352,7 +352,7 @@
 | ITM-0348 | `player_off_limits` map marker | reports/registries.json (map_decoration_type) | #91 | todo | | |
 | ITM-0349 | `player_off_map` map marker | reports/registries.json (map_decoration_type) | #91 | todo | | |
 | ITM-0350 | `red_marker` map marker | reports/registries.json (map_decoration_type) | #91 | todo | | |
-| ITM-0351 | `red_x` map marker | reports/registries.json (map_decoration_type) | #91 | todo | | |
+| ITM-0351 | `red_x` map marker | reports/registries.json (map_decoration_type) | #91 | done | #932 | `the_chest_opens_once_its_map_is_found` |
 | ITM-0352 | `swamp_hut` map marker | reports/registries.json (map_decoration_type) | #91 | todo | | |
 | ITM-0353 | `target_point` map marker | reports/registries.json (map_decoration_type) | #91 | todo | | |
 | ITM-0354 | `target_x` map marker | reports/registries.json (map_decoration_type) | #91 | todo | | |
@@ -481,7 +481,7 @@
 | ITM-0477 | Update of the held map: column sweep, terrain, water depth, ceiling | world/item/MapItem.java update | #95 | todo | | |
 | ITM-0478 | Map enlargement and locking applied after crafting | world/item/MapItem.java onCraftedPostProcess | #95 | todo | | |
 | ITM-0479 | Click on a banner: adding or removing a marker on the map | world/item/MapItem.java useOn | #95 | todo | | |
-| ITM-0480 | Explorer map: preview of biome outlines | world/item/MapItem.java renderBiomePreviewMap | #95 | todo | | |
+| ITM-0480 | Explorer map: preview of biome outlines | world/item/MapItem.java renderBiomePreviewMap | #95 | done | #932 | `a_wet_pixel_is_drawn_by_how_much_water_is_around_it`, `an_exploration_map_looks_within_its_radius_and_draws_its_surroundings` |
 | ITM-0481 | End crystal on obsidian or bedrock, triggers the dragon's respawn | world/item/EndCrystalItem.java useOn | #93 | todo | | |
 | ITM-0482 | Eye of ender: filling the frame and opening the portal when the ring is complete | world/item/EnderEyeItem.java useOn | #93 | todo | | |
 | ITM-0483 | Eye of ender thrown toward the nearest stronghold (radius 100) | world/item/EnderEyeItem.java use | #94 | todo | | |
