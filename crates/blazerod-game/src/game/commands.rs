@@ -999,7 +999,8 @@ impl Game {
                 name: &source.name,
                 target: Some(&target),
             };
-            if let Some(sender) = source.player {
+            // `CommandSourceStack.sendChatMessage`: whom it runs as, if a player.
+            if let Some(sender) = source.entity.filter(|id| self.players.contains_key(id)) {
                 self.send_message(source, &outgoing, message, Some(sender));
             } else {
                 // `msg_command_outgoing`, decorated by who is no player.

@@ -13,8 +13,8 @@
 //!   goes further horizontally wins.
 //!
 //! Not handled: solid entities, the world border, an open shulker box, leather
-//! boots on powder snow, spectator noclip, minor collision (`isHorizontalCollisionMinor`), and backing off from a block edge while sneaking (it
-//! is built on [`Collider::touches`]).
+//! boots on powder snow, spectator noclip, minor collision (`isHorizontalCollisionMinor`), and
+//! backing off from a block edge while sneaking (it is built on [`Collider::touches`]).
 
 mod free;
 mod lazy;

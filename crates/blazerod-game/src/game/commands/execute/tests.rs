@@ -181,3 +181,32 @@ fn each_source_gives_its_own_result() {
     );
     assert_eq!(result(&mut game, line), None);
 }
+
+/// `max_command_forks`: sixteen cows asked for four times over are as many as it allows,
+/// and one short of that is already refused.
+#[test]
+fn a_line_stops_when_it_would_make_too_many_sources() {
+    let (mut game, _) = world(GameType::Creative, &[]);
+    for _ in 0..16 {
+        run(&mut game, "summon cow 3 -60 3 {NoAI:1b}");
+    }
+    let steps = "as @e[type=cow] ".repeat(4);
+    let said = run(&mut game, &format!("execute {steps}run say hi"));
+    assert_eq!(said, [told("command.forkLimit", &["65536"])]);
+}
+
+/// What is shown to who sends a private message goes to the player it runs as.
+#[test]
+fn a_private_message_is_echoed_to_the_player_it_runs_as() {
+    let (mut game, one, two) = crowd();
+    let said = run(&mut game, "execute as p2 run msg p1 hi");
+    assert_eq!(said, [] as [String; 0]);
+    game.tick();
+    let packets = |game: &mut Game, id| {
+        let outs = game.take_out(id);
+        let chat =
+            |out: &&Out| matches!(out, Out::Packet(body) if body.windows(2).any(|w| w == b"hi"));
+        outs.iter().filter(chat).count()
+    };
+    assert_eq!([packets(&mut game, one), packets(&mut game, two)], [1, 1]);
+}
