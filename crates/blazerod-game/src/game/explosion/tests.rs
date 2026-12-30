@@ -153,7 +153,7 @@ fn another_tnt_goes_off_soon_after() {
 fn the_short_fuses_are_from_10_to_29_ticks() {
     let mut game = flat();
     for _ in 0..600 {
-        game.set_off_tnt([0, -50, 0], None);
+        game.set_off_tnt([0, -50, 0]);
     }
     let lit = game.entities.store.of::<Tnt>();
     let fuses: Vec<i32> = lit.iter().map(|tnt| tnt.fuse).collect();
@@ -335,7 +335,7 @@ fn what_a_block_going_powers_is_lit_at_once() {
     game.run_console("setblock 1 -59 0 redstone_wire", true);
     set(&mut game, [2, Y + 1, 0], Block::TNT.default_state());
     assert_eq!(at(&game, [2, Y + 1, 0]), Block::TNT);
-    game.blow_up(&mut [[0, Y + 1, 0]], None, None);
+    game.blow_up(&mut [[0, Y + 1, 0]], None);
     assert_eq!(at(&game, [2, Y + 1, 0]), Block::AIR);
     assert_eq!(game.entities.store.of::<Tnt>().len(), 1);
 }
