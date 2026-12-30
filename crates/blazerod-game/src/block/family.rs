@@ -165,7 +165,6 @@ pub(super) fn state<V: BlockView>(
         "AnvilBlock" => facing(context.horizontal().clockwise()),
         "DispenserBlock" | "BarrelBlock" => facing(context.looking()[0].opposite()),
         "ObserverBlock" => facing(context.looking()[0]),
-        // A powered piston extends as soon as it is placed, a hopper turns itself off.
         "AbstractBedBlock" => {
             let towards = context.horizontal();
             match context.replaceable(towards.from(pos))? {
@@ -175,9 +174,6 @@ pub(super) fn state<V: BlockView>(
         }
         "PistonBaseBlock" => facing(context.looking()[0].opposite()),
         "HopperBlock" => {
-            if context.powered(pos)? {
-                return Err(Refusal::Unsupported);
-            }
             // Downwards under a block as well as on top of one: a hopper does not pour upwards.
             facing(match face {
                 Direction::Down => Direction::Down,
