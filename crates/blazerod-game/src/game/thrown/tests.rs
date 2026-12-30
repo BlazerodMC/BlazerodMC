@@ -165,12 +165,13 @@ fn whoever_sees_a_thrown_item_is_told_it() {
         let (mut game, id) = thrower(GameType::Survival, name, 1, 0.0);
         packets(&mut game, id);
         throw(&mut game, id, false);
-        run(&mut game, 1);
-        let told = packets(&mut game, id).iter().any(|packet| {
+        run(&mut game, 3);
+        let told = packets(&mut game, id).into_iter().filter(|packet| {
             matches!(packet, Clientbound::SetEntityData(data)
             if matches!(data.values[..], [(DATA_ITEM, EntityValue::ItemStack(_))]))
         });
-        assert!(told, "{name}");
+        // As it appears, and again on its first tick.
+        assert_eq!(told.count(), 2, "{name}");
     }
 }
 
@@ -804,4 +805,28 @@ fn a_bottle_which_meets_a_wall_sends_the_orbs_off_it() {
             assert!(speed < 0.0 && at > 4.6 && at < 4.9, "{at} {speed}");
         }
     }
+}
+
+#[test]
+fn a_loaded_stack_of_many_is_one() {
+    let stack = Stack::plain(Item::SNOWBALL, 5);
+    let one = Thrown::new(9, 5, EntityType::SNOWBALL, [0.5, FLOOR, 0.5], stack);
+    assert_eq!(Thrown::load(9, &one.save(), 1).unwrap().stack.count, 1);
+}
+
+#[test]
+fn a_new_dropped_item_is_told_twice_what_it_is() {
+    let (mut game, id) = thrower(GameType::Survival, "minecraft:snowball", 1, 0.0);
+    packets(&mut game, id);
+    let line = format!(
+        "summon item 0.5 {} 8.5 {{Item:{{id:\"minecraft:stone\",count:1}}}}",
+        FLOOR + 1.0
+    );
+    game.run_console(&line, true);
+    run(&mut game, 45);
+    let told = packets(&mut game, id).into_iter().filter(|packet| {
+        matches!(packet, Clientbound::SetEntityData(data)
+        if matches!(data.values[..], [(DATA_ITEM, EntityValue::ItemStack(_))]))
+    });
+    assert_eq!(told.count(), 2);
 }
