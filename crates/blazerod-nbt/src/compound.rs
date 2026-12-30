@@ -19,15 +19,8 @@ pub struct Compound(Repr);
 #[derive(Clone)]
 enum Repr {
     Small(Vec<Entry>),
-    Large(Box<Indexed>),
-    /// Entries which copies hold in common ([`Compound::share`]): never itself `Shared`.
-    Shared(Arc<Shared>),
-}
-
-#[derive(Clone)]
-struct Shared {
-    repr: Repr,
-    memo: OnceLock<[u64; 3]>,
+    /// Held in common by the copies, until one of them is changed.
+    Large(Arc<Indexed>),
 }
 
 /// Open-addressing table of positions: the keys are not copied, and random hashing resists keys
@@ -38,6 +31,8 @@ struct Indexed {
     hasher: RandomState,
     /// Position + 1, or 0 if free. At most half full.
     slots: Vec<u32>,
+    /// What [`Compound::memo`] worked out of the entries.
+    memo: OnceLock<[u64; 3]>,
 }
 
 impl Indexed {
@@ -46,6 +41,7 @@ impl Indexed {
             entries,
             hasher: RandomState::new(),
             slots: Vec::new(),
+            memo: OnceLock::new(),
         };
         indexed.rebuild();
         indexed
@@ -83,23 +79,23 @@ impl Compound {
     }
 
     /// From now on a copy takes the same time whatever it holds: it has the entries in common
-    /// with this one, until one of the two is changed, which then copies them.
+    /// with this one, until one of the two is changed, which then copies them. A compound with
+    /// many keys is so from the start.
     pub fn share(&mut self) {
-        if !matches!(self.0, Repr::Shared(_)) {
-            let repr = std::mem::replace(&mut self.0, Repr::Small(Vec::new()));
-            let memo = OnceLock::new();
-            self.0 = Repr::Shared(Arc::new(Shared { repr, memo }));
+        if let Repr::Small(entries) = &mut self.0 {
+            let entries = std::mem::take(entries);
+            self.0 = Repr::Large(Arc::new(Indexed::new(entries)));
         }
     }
 
     /// Whether a copy of this one would have its entries in common with it.
     pub fn is_shared(&self) -> bool {
-        matches!(self.0, Repr::Shared(_))
+        matches!(self.0, Repr::Large(_))
     }
 
     /// Whether the two have the same entries in common, and so are equal.
     pub fn shares_with(&self, other: &Self) -> bool {
-        matches!((&self.0, &other.0), (Repr::Shared(a), Repr::Shared(b)) if Arc::ptr_eq(a, b))
+        matches!((&self.0, &other.0), (Repr::Large(a), Repr::Large(b)) if Arc::ptr_eq(a, b))
     }
 
     /// What `compute` makes of the entries, worked out once for all the copies which have them
@@ -107,40 +103,23 @@ impl Compound {
     /// one would be given what the first computed.
     pub fn memo(&self, compute: impl FnOnce(&Self) -> [u64; 3]) -> [u64; 3] {
         match &self.0 {
-            Repr::Shared(shared) => *shared.memo.get_or_init(|| compute(self)),
-            _ => compute(self),
+            Repr::Large(indexed) => *indexed.memo.get_or_init(|| compute(self)),
+            Repr::Small(_) => compute(self),
         }
     }
 
-    fn repr(&self) -> &Repr {
-        match &self.0 {
-            Repr::Shared(shared) => &shared.repr,
-            repr => repr,
-        }
+    /// The indexed entries, to change: a copy of their own from now on, of which nothing is
+    /// worked out yet.
+    fn own(indexed: &mut Arc<Indexed>) -> &mut Indexed {
+        let indexed = Arc::make_mut(indexed);
+        indexed.memo.take();
+        indexed
     }
 
-    /// The entries to change: its own from now on.
-    fn repr_mut(&mut self) -> &mut Repr {
-        if let Repr::Shared(shared) = &mut self.0 {
-            let shared = std::mem::replace(shared, Arc::clone(shared));
-            self.0 = Arc::unwrap_or_clone(shared).repr;
-        }
-        &mut self.0
-    }
-
-    fn entries(&self) -> &[Entry] {
-        match self.repr() {
+    fn entries_mut(&mut self) -> &mut [Entry] {
+        match &mut self.0 {
             Repr::Small(entries) => entries,
-            Repr::Large(indexed) => &indexed.entries,
-            Repr::Shared(_) => unreachable!("never nested"),
-        }
-    }
-
-    fn find(&self, key: &[u8]) -> Option<usize> {
-        match self.repr() {
-            Repr::Small(entries) => entries.iter().position(|(k, _)| k.as_bytes() == key),
-            Repr::Large(indexed) => indexed.find(key),
-            Repr::Shared(_) => unreachable!("never nested"),
+            Repr::Large(indexed) => &mut Self::own(indexed).entries,
         }
     }
 
@@ -155,11 +134,17 @@ impl Compound {
         self.entries_mut().iter_mut().map(|(_, tag)| tag)
     }
 
-    fn entries_mut(&mut self) -> &mut [Entry] {
-        match self.repr_mut() {
+    fn entries(&self) -> &[Entry] {
+        match &self.0 {
             Repr::Small(entries) => entries,
-            Repr::Large(indexed) => &mut indexed.entries,
-            Repr::Shared(_) => unreachable!("never nested"),
+            Repr::Large(indexed) => &indexed.entries,
+        }
+    }
+
+    fn find(&self, key: &[u8]) -> Option<usize> {
+        match &self.0 {
+            Repr::Small(entries) => entries.iter().position(|(k, _)| k.as_bytes() == key),
+            Repr::Large(indexed) => indexed.find(key),
         }
     }
 
@@ -174,15 +159,16 @@ impl Compound {
         if let Some(position) = self.find(key.as_bytes()) {
             return Some(std::mem::replace(&mut self.entries_mut()[position].1, tag));
         }
-        match self.repr_mut() {
+        match &mut self.0 {
             Repr::Small(entries) => {
                 entries.push((key, tag));
                 if entries.len() > LINEAR_LIMIT {
                     let entries = std::mem::take(entries);
-                    self.0 = Repr::Large(Box::new(Indexed::new(entries)));
+                    self.0 = Repr::Large(Arc::new(Indexed::new(entries)));
                 }
             }
             Repr::Large(indexed) => {
+                let indexed = Self::own(indexed);
                 indexed.entries.push((key, tag));
                 if indexed.entries.len() * 2 > indexed.slots.len() {
                     indexed.rebuild();
@@ -190,7 +176,6 @@ impl Compound {
                     indexed.place(indexed.entries.len() - 1);
                 }
             }
-            Repr::Shared(_) => unreachable!("never nested"),
         }
         None
     }
@@ -216,9 +201,12 @@ impl Compound {
     pub(crate) fn shrink_to_fit(&mut self) {
         match &mut self.0 {
             Repr::Small(entries) => entries.shrink_to_fit(),
-            Repr::Large(indexed) => indexed.entries.shrink_to_fit(),
-            // Shared as it was read.
-            Repr::Shared(_) => {}
+            // Held by this one alone when it has just been read.
+            Repr::Large(indexed) => {
+                if let Some(indexed) = Arc::get_mut(indexed) {
+                    indexed.entries.shrink_to_fit();
+                }
+            }
         }
     }
 
@@ -230,7 +218,7 @@ impl Compound {
     /// `ListTag.tryUnwrap`: `{"": value}` becomes `value`.
     pub(crate) fn unwrap_element(mut self) -> Tag {
         if self.is_wrapper()
-            && let Repr::Small(entries) = self.repr_mut()
+            && let Repr::Small(entries) = &mut self.0
             && let Some((_, value)) = entries.pop()
         {
             return value;
