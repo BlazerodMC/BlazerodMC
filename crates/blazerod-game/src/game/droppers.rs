@@ -13,7 +13,7 @@ use crate::inventory::{Slot, Stack};
 /// The level events of a drop: its click, the click of an empty one and the puff of smoke.
 const CLICK: i32 = 1000;
 const EMPTY_CLICK: i32 = 1001;
-pub(super) const SMOKE: i32 = 2000;
+const SMOKE: i32 = 2000;
 /// How far from the centre of the dropper the item starts.
 const REACH: f64 = 0.7;
 /// `0.0172275 * accuracy`, 6 for a dropper.
@@ -36,9 +36,7 @@ impl Game {
             return;
         };
         if state.block() == Block::DISPENSER {
-            if self.dispense(pos, facing, &stack) {
-                self.take_drawn(pos, slot, &stack);
-            }
+            self.dispense(pos, facing, slot, &stack);
             return;
         }
         let one = stack.with_count(1);
@@ -60,17 +58,21 @@ impl Game {
 
     /// The puff of smoke and the click of one which acted.
     pub(super) fn clicked(&mut self, pos: [i32; 3], facing: Direction) {
-        self.level_event(SMOKE, pos, number(facing));
+        self.smoke(pos, facing);
         self.level_event(CLICK, pos, 0);
+    }
+
+    pub(super) fn smoke(&mut self, pos: [i32; 3], facing: Direction) {
+        self.level_event(SMOKE, pos, number(facing));
     }
 
     /// The dry click of one which did nothing.
     pub(super) fn failed(&mut self, pos: [i32; 3], facing: Direction) {
         self.level_event(EMPTY_CLICK, pos, 0);
-        self.level_event(SMOKE, pos, number(facing));
+        self.smoke(pos, facing);
     }
 
-    fn take_drawn(&mut self, pos: [i32; 3], slot: usize, stack: &Stack) {
+    pub(super) fn take_drawn(&mut self, pos: [i32; 3], slot: usize, stack: &Stack) {
         let left = match stack.count {
             1 => Slot::Empty,
             count => Slot::Stack(stack.with_count(count - 1)),
@@ -112,7 +114,7 @@ impl Game {
 }
 
 /// `get3DDataValue`.
-pub(super) fn number(facing: Direction) -> i32 {
+fn number(facing: Direction) -> i32 {
     match facing {
         Direction::Down => 0,
         Direction::Up => 1,

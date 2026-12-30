@@ -1,0 +1,253 @@
+//! What a dispenser uses on the block in front: buckets, bottles, bone meal, flint and steel.
+
+use blazerod_data::{Block, Item, ParticleType, SoundEvent};
+use blazerod_protocol::BlockPos;
+use blazerod_worldgen::random::RandomSource;
+
+use super::super::Game;
+use super::super::buckets::content;
+use super::super::cauldrons::{is_water, water_bottle};
+use super::super::place::BLOCKS_SOURCE;
+use crate::block::{self, Direction, has_tag};
+use crate::collision::BlockView;
+use crate::fluid::{Emptied, Fluid, User};
+use crate::inventory::{Slot, Stack};
+use crate::world_change::UPDATE_ALL;
+
+/// `LevelEvent.PARTICLES_DESTROY_BLOCK`, and the click of a drop.
+const BREAK: i32 = 2001;
+const CLICK: i32 = 1000;
+/// A dispenser is nobody: no sneaking, and nothing which only creative may do.
+const NOBODY: User = User {
+    sneaking: false,
+    creative: false,
+};
+
+/// The slot of the dispenser which was drawn.
+type Drawn = ([i32; 3], usize);
+
+fn centre(pos: [i32; 3]) -> [f64; 3] {
+    pos.map(|c| f64::from(c) + 0.5)
+}
+
+impl Game {
+    /// Whether `stack` is a tool: used or refused here. False leaves it to be thrown, worn or
+    /// dropped.
+    pub(super) fn use_tool(&mut self, drawn: Drawn, facing: Direction, stack: &Stack) -> bool {
+        let (pos, _) = drawn;
+        let target = facing.from(pos);
+        match stack.kind.item.defaults().dispense {
+            Some("minecraft:empty_bucket") => self.fill_bucket(drawn, facing, target, stack),
+            Some("minecraft:filled_bucket") => self.pour_bucket(drawn, facing, target, stack),
+            Some("minecraft:glass_bottle") => self.fill_bottle(drawn, facing, target, stack),
+            Some("minecraft:potion") => self.make_mud(drawn, facing, target, stack),
+            Some("minecraft:bone_meal") => {
+                self.dispense_bone_meal(drawn, facing, target, stack);
+                true
+            }
+            Some("minecraft:flint_and_steel") => {
+                self.dispense_flint(drawn, facing, target, stack);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// `FillBucketDispenseBehavior`. False if there is nothing to take: the bucket is dropped.
+    fn fill_bucket(
+        &mut self,
+        drawn: Drawn,
+        facing: Direction,
+        target @ [x, y, z]: [i32; 3],
+        stack: &Stack,
+    ) -> bool {
+        let Some(state) = self.chunks.block_state(x, y, z) else {
+            return false;
+        };
+        let Some(taken) = self.chunks.pick_up(target, NOBODY) else {
+            return false;
+        };
+        let Some(full) = Item::from_name(taken.item) else {
+            return false;
+        };
+        if state.block() == Block::POWDER_SNOW {
+            self.level_event(BREAK, target, state.id().into());
+        }
+        let sound = i32::from(taken.sound.id());
+        self.play_sound(None, centre(target), sound, BLOCKS_SOURCE, 1.0, 1.0);
+        self.leave(drawn, facing, stack, Stack::plain(full, 1));
+        self.clicked(drawn.0, facing);
+        true
+    }
+
+    /// `EmptyBucketDispenseBehavior`, for water and lava. False if it may not be poured: the
+    /// bucket is dropped.
+    fn pour_bucket(
+        &mut self,
+        drawn: Drawn,
+        facing: Direction,
+        target: [i32; 3],
+        stack: &Stack,
+    ) -> bool {
+        let Some(fluid) = content(stack.kind.item) else {
+            // Fish and powder snow are not poured yet.
+            self.failed(drawn.0, facing);
+            return true;
+        };
+        let Some(emptied) = self.chunks.empty_bucket(target, None, fluid, NOBODY) else {
+            return false;
+        };
+        match emptied {
+            Emptied::Poured(at) => {
+                let sound = match fluid {
+                    Fluid::LAVA => SoundEvent::ITEM_BUCKET_EMPTY_LAVA,
+                    _ => SoundEvent::ITEM_BUCKET_EMPTY,
+                };
+                let sound = i32::from(sound.id());
+                self.play_sound(None, centre(at), sound, BLOCKS_SOURCE, 1.0, 1.0);
+            }
+            Emptied::Evaporated(at) => {
+                let pitch = self.triangle(2.6, 0.8);
+                let sound = i32::from(SoundEvent::BLOCK_FIRE_EXTINGUISH.id());
+                self.play_sound(None, centre(at), sound, BLOCKS_SOURCE, 0.5, pitch);
+            }
+        }
+        self.leave(drawn, facing, stack, Stack::plain(Item::BUCKET, 1));
+        self.clicked(drawn.0, facing);
+        true
+    }
+
+    /// `FillBottleDispenseBehavior`, for water. A hive full of honey keeps the bottle inside:
+    /// its bees are not let out yet. False if there is nothing to fill it with.
+    fn fill_bottle(
+        &mut self,
+        drawn: Drawn,
+        facing: Direction,
+        target @ [x, y, z]: [i32; 3],
+        stack: &Stack,
+    ) -> bool {
+        let Some(state) = self.chunks.block_state(x, y, z) else {
+            return false;
+        };
+        let hive = matches!(state.block(), Block::BEEHIVE | Block::BEE_NEST);
+        if hive && state.get(blazerod_data::properties::HONEY_LEVEL) >= Some(5) {
+            self.failed(drawn.0, facing);
+            return true;
+        }
+        let water = crate::fluid::Liquid::of(state).is_some_and(|liquid| liquid.water());
+        let Some(bottle) = water.then(water_bottle).flatten() else {
+            return false;
+        };
+        self.leave(drawn, facing, stack, bottle);
+        let pos = drawn.0;
+        self.smoke(pos, facing);
+        let out = facing.from([0; 3]).map(f64::from);
+        let middle = centre(pos);
+        let heard = [0, 1, 2].map(|a| middle[a] + 0.5 * out[a]);
+        let sound = i32::from(SoundEvent::ITEM_BOTTLE_FILL.id());
+        self.play_sound(None, heard, sound, BLOCKS_SOURCE, 1.0, 1.0);
+        true
+    }
+
+    /// `ConvertToMudDispenseBehavior`: a bottle of water wets dirt. False for another potion
+    /// or block: it is dropped.
+    fn make_mud(
+        &mut self,
+        drawn: Drawn,
+        facing: Direction,
+        target @ [x, y, z]: [i32; 3],
+        stack: &Stack,
+    ) -> bool {
+        let dirt = self
+            .chunks
+            .block_state(x, y, z)
+            .is_some_and(|state| has_tag(state.block(), "minecraft:convertible_to_mud"));
+        if !dirt || !is_water(stack) {
+            return false;
+        }
+        let pos @ [from_x, from_y, from_z] = drawn.0;
+        for _ in 0..5 {
+            let random = &mut self.loot.level;
+            let at = [
+                f64::from(from_x) + random.next_double(),
+                f64::from(from_y + 1),
+                f64::from(from_z) + random.next_double(),
+            ];
+            self.send_particles(ParticleType::SPLASH, at, [0.0; 3], 1.0, 1);
+        }
+        let sound = i32::from(SoundEvent::ITEM_BOTTLE_EMPTY.id());
+        self.play_sound(None, centre(pos), sound, BLOCKS_SOURCE, 1.0, 1.0);
+        self.chunks
+            .change_block(target, Block::MUD.default_state(), UPDATE_ALL);
+        self.leave(drawn, facing, stack, Stack::plain(Item::GLASS_BOTTLE, 1));
+        self.clicked(pos, facing);
+        true
+    }
+
+    /// `GrowPlantDispenseBehavior`, on land only.
+    fn dispense_bone_meal(
+        &mut self,
+        (pos, slot): Drawn,
+        facing: Direction,
+        [x, y, z]: [i32; 3],
+        stack: &Stack,
+    ) {
+        let grown = self.grow(BlockPos { x, y, z }, |game| {
+            game.take_drawn(pos, slot, stack);
+            true
+        });
+        if grown {
+            self.clicked(pos, facing);
+        } else {
+            self.failed(pos, facing);
+        }
+    }
+
+    /// `IgniteDispenseBehavior`: a fire, or a campfire or candle lit. TNT is not primed yet.
+    fn dispense_flint(
+        &mut self,
+        (pos, slot): Drawn,
+        facing: Direction,
+        target @ [x, y, z]: [i32; 3],
+        stack: &Stack,
+    ) {
+        let lit = self.set_fire(target)
+            || self
+                .chunks
+                .block_state(x, y, z)
+                .is_some_and(|state| self.light_up(target, state));
+        if !lit {
+            self.failed(pos, facing);
+            return;
+        }
+        if let Some(after) = crate::wear::worn(stack, 1, &mut self.loot.level) {
+            let left = match after.count {
+                0 => Slot::Empty,
+                _ => Slot::Stack(after),
+            };
+            self.set_slot((pos, slot), left);
+        }
+        self.smoke(pos, facing);
+        let pitch = self.loot.level.next_float() * 0.4 + 0.8;
+        let sound = i32::from(SoundEvent::ITEM_FLINTANDSTEEL_USE.id());
+        self.play_sound(None, centre(target), sound, BLOCKS_SOURCE, 1.0, pitch);
+    }
+
+    /// The slot drawn holds `stack`, of which one has become `new`: `new` takes its place if it
+    /// was the last, and otherwise goes where it fits, or out (`consumeWithRemainder`).
+    fn leave(&mut self, (pos, slot): Drawn, facing: Direction, stack: &Stack, new: Stack) {
+        if stack.count == 1 {
+            self.set_slot((pos, slot), Slot::Stack(new));
+            return;
+        }
+        self.take_drawn(pos, slot, stack);
+        let kept = self
+            .reach(pos, Direction::Up)
+            .map_or(0, |reach| self.insert(reach, &new, 1));
+        if kept == 0 {
+            self.spit(pos, facing, new);
+            self.level_event(CLICK, pos, 0);
+            self.smoke(pos, facing);
+        }
+    }
+}
