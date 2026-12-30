@@ -120,3 +120,63 @@ V archaeology/desert_well 6 - 15=emerald*1
 V archaeology/desert_well -7956894695152052421 - 3=stick*1
 V archaeology/desert_well 8 - 7=emerald*1
 V archaeology/desert_well 2301204633049780723 - 7=arms_up_pottery_sherd*1
+V chests/jungle_temple 1 - 3=iron_ingot*4 4=gold_ingot*1 5=gold_ingot*1 22=iron_ingot*1 23=gold_ingot*1
+V chests/jungle_temple 2 - 0=rotten_flesh*1 1=leather*1 2=rotten_flesh*1 3=bone*1 5=leather*1 8=bone*1 10=rotten_flesh*6 11=wild_armor_trim_smithing_template*1 12=leather*1 14=rotten_flesh*1 17=leather*1 19=bone*1 21=wild_armor_trim_smithing_template*1 22=bone*1 25=leather*1 26=rotten_flesh*1
+V chests/jungle_temple 3 - 0=gold_ingot*4 1=iron_ingot*2 2=iron_ingot*1 4=bone*2 5=gold_ingot*1 7=gold_ingot*1 9=gold_ingot*1 11=gold_ingot*1 12=gold_ingot*1 13=bone*1 18=bone*1 19=gold_ingot*1 23=gold_ingot*1 24=gold_ingot*2 25=gold_ingot*1 26=gold_ingot*1
+V chests/jungle_temple -4 - 0=gold_ingot*4 1=rotten_flesh*2 2=rotten_flesh*1 6=rotten_flesh*1 7=gold_ingot*1 8=diamond*1 9=wild_armor_trim_smithing_template*1 10=emerald*1 12=rotten_flesh*1 13=diamond*1 15=gold_ingot*1 17=iron_ingot*2 19=rotten_flesh*1 20=wild_armor_trim_smithing_template*1 23=copper_horse_armor*1 25=iron_ingot*2 26=emerald*2
+V chests/jungle_temple 5 - 1=bone*3 7=bone*1 8=bone*1 10=bone*1 12=wild_armor_trim_smithing_template*1 14=bone*1 15=iron_ingot*1 16=wild_armor_trim_smithing_template*1 17=bone*1 20=enchanted_book*1@efficiency:4 26=iron_ingot*1
+V chests/jungle_temple 77 - 1=iron_ingot*1 2=wild_armor_trim_smithing_template*1 11=gold_ingot*1 13=wild_armor_trim_smithing_template*1 14=bone*4 16=bone*2 18=gold_ingot*4 22=gold_ingot*1 23=gold_ingot*4 26=gold_ingot*3
+V chests/jungle_temple 1234 - 4=diamond*1 5=iron_ingot*4 6=bone*3 11=iron_horse_armor*1 12=bone*1 14=diamond*2 17=bone*2 18=bone*1 21=bone*1 22=iron_ingot*1 23=bone*1
+V chests/jungle_temple -99999 - 1=leather*1 3=leather*1 6=bone*3 7=bone*1 8=bone*1 10=bone*1 19=bone*3 21=bone*1 25=bone*3 26=bone*1
+V chests/jungle_temple 8675309 - 0=gold_ingot*2 4=wild_armor_trim_smithing_template*1 6=wild_armor_trim_smithing_template*1 10=iron_ingot*1 12=gold_ingot*3 17=iron_ingot*1 21=iron_ingot*1 23=gold_ingot*1
+V chests/jungle_temple -1274487290655817866 - 1=diamond*1 2=diamond*1 8=golden_horse_armor*1
+V chests/jungle_temple 31337 - 0=gold_ingot*1 1=bone*1 2=diamond*1 4=bamboo*1 5=gold_ingot*1 6=gold_ingot*1 7=gold_ingot*4 12=bone*1 13=bamboo*2 14=bone*2 15=bone*3 16=gold_ingot*1 18=bone*1 19=bone*1 22=diamond*1 24=gold_ingot*1
+V chests/jungle_temple 424242 - 2=rotten_flesh*1 4=rotten_flesh*1 11=bamboo*1 13=bamboo*1 16=rotten_flesh*1
+V chests/stronghold_corridor 1 - 3=ender_pearl*1 4=iron_ingot*2 5=iron_ingot*2 22=iron_chestplate*1
+V chests/stronghold_corridor 2 - 0=bread*1 13=bread*1 14=bread*1 18=bread*1 21=ender_pearl*1
+V chests/stronghold_corridor 3 - 0=ender_pearl*1 14=iron_sword*1 21=iron_pickaxe*1
+V chests/stronghold_corridor -4 - 2=eye_armor_trim_smithing_template*1 14=redstone*1 15=bread*1 16=redstone*5 19=bread*1 20=bread*1 24=redstone*2
+V chests/stronghold_corridor 5 - 2=bread*2 6=iron_ingot*1 9=apple*1 15=iron_ingot*1 17=bread*1 22=apple*1
+V chests/stronghold_corridor 77 - 3=bread*1 4=redstone*1 5=redstone*3 6=bread*1 11=redstone*1 15=bread*1 17=redstone*2 18=bread*2 26=redstone*1
+V chests/stronghold_corridor 1234 - 7=ender_pearl*1 13=gold_ingot*1 22=gold_ingot*2 26=iron_helmet*1
+V chests/stronghold_corridor -99999 - 1=iron_pickaxe*1 4=apple*1 8=apple*1 24=apple*1
+V chests/stronghold_corridor 8675309 - 0=apple*1 10=bread*1 21=apple*1 22=bread*1 23=iron_boots*1
+V chests/stronghold_corridor -1274487290655817866 - 3=iron_leggings*1 4=gold_ingot*1 8=bread*1 13=bread*1 15=gold_ingot*1 20=gold_ingot*1
+V chests/stronghold_corridor 31337 - 9=apple*1 14=apple*1 19=iron_sword*1
+V chests/stronghold_corridor 424242 - 18=apple*1 20=iron_sword*1
+V chests/stronghold_crossing 1 - 1=iron_ingot*1 2=iron_ingot*1 4=coal*1 9=coal*1 10=coal*1 11=iron_ingot*1 12=iron_ingot*1 19=iron_ingot*2 21=coal*2 22=iron_ingot*1 23=iron_ingot*1
+V chests/stronghold_crossing 2 - 0=iron_ingot*1 13=iron_ingot*1 14=iron_ingot*1 18=bread*1
+V chests/stronghold_crossing 3 - 9=iron_ingot*4 11=iron_ingot*1 25=apple*1 26=iron_ingot*1
+V chests/stronghold_crossing -4 - 1=apple*1 2=apple*1 12=apple*1 23=apple*1 24=apple*1
+V chests/stronghold_crossing 5 - 3=apple*2 8=iron_pickaxe*1 9=bread*1 13=apple*1 22=bread*2
+V chests/stronghold_crossing 77 - 1=coal*1 7=apple*1 9=apple*1 11=coal*1 12=coal*1 16=coal*1 18=apple*1 22=coal*1 23=apple*1 24=coal*2 25=apple*1
+V chests/stronghold_crossing 1234 - 4=bread*1 7=iron_ingot*1 12=bread*2 13=apple*1 16=apple*1
+V chests/stronghold_crossing -99999 - 0=coal*1 1=coal*1 4=coal*1 6=coal*1 8=coal*1 14=coal*1 18=coal*1 24=coal*1
+V chests/stronghold_crossing 8675309 - 1=coal*1 2=apple*1 6=gold_ingot*1 9=gold_ingot*1 12=apple*1 13=gold_ingot*1 16=gold_ingot*1 18=gold_ingot*1 19=coal*1 21=coal*2
+V chests/stronghold_crossing -1274487290655817866 - 0=bread*1 5=iron_ingot*1 12=iron_ingot*1 13=iron_ingot*1 15=apple*1 20=coal*1 22=coal*6 24=apple*1
+V chests/stronghold_crossing 31337 - 4=coal*5 12=coal*3
+V chests/stronghold_crossing 424242 - 0=gold_ingot*1 13=gold_ingot*1 18=bread*1 20=bread*1
+V chests/stronghold_library 1 - 0=paper*1 2=paper*1 3=book*1 4=book*1 5=paper*1 6=paper*5 7=book*1 9=paper*1 10=book*1 12=book*2 13=paper*1 14=book*1 15=paper*2 16=paper*1 17=book*1 19=paper*1 20=paper*1 21=enchanted_book*1@fire_protection:3@sweeping_edge:3 23=paper*2 24=paper*3 25=eye_armor_trim_smithing_template*1
+V chests/stronghold_library 2 - 0=enchanted_book*1@efficiency:4@knockback:2 1=paper*1 2=paper*1 4=eye_armor_trim_smithing_template*1 7=paper*2 8=book*1 10=book*1 15=paper*1 16=paper*1 22=book*1 23=paper*1 24=book*1 25=book*1 26=paper*1
+V chests/stronghold_library 3 - 1=enchanted_book*1@impaling:4 2=paper*1 8=eye_armor_trim_smithing_template*1 10=paper*1 11=paper*2 12=book*1 14=book*1 16=paper*3 18=paper*2 19=paper*1 22=paper*1 23=book*1 25=book*1
+V chests/stronghold_library -4 - 0=eye_armor_trim_smithing_template*1 2=book*1 3=paper*3 4=book*1 8=book*1 9=book*1 10=paper*1 11=book*1 13=enchanted_book*1@bane_of_arthropods:4@efficiency:4@loyalty:3 14=book*1 15=enchanted_book*1@loyalty:3@quick_charge:1 19=book*1 20=paper*1 22=map*1 25=book*1
+V chests/stronghold_library 5 - 0=eye_armor_trim_smithing_template*1 1=paper*1 2=book*1 3=paper*1 4=paper*1 5=book*1 6=paper*1 7=paper*1 8=book*1 9=paper*1 10=book*1 11=book*1 12=enchanted_book*1@fire_protection:4@knockback:2@loyalty:3@quick_charge:2 13=paper*2 14=paper*2 15=book*2 16=paper*2 17=paper*1 18=book*2 19=book*1 20=paper*1 21=paper*1 22=book*1 23=paper*1 24=paper*2 25=paper*1 26=paper*1
+V chests/stronghold_library 77 - 0=book*2 1=book*1 4=book*1 13=book*1 15=book*1 18=book*1 19=book*2 20=paper*3 21=paper*3 23=book*1 24=eye_armor_trim_smithing_template*1 26=book*1
+V chests/stronghold_library 1234 - 0=paper*1 2=enchanted_book*1@quick_charge:1 6=eye_armor_trim_smithing_template*1 9=paper*1 10=book*1 12=book*1 19=paper*1 21=book*1 26=enchanted_book*1@frost_walker:2
+V chests/stronghold_library -99999 - 2=enchanted_book*1@density:4@protection:3 4=paper*1 6=paper*1 8=paper*1 9=paper*2 11=book*1 13=paper*1 14=book*1 15=paper*1 16=book*1 17=book*1 19=paper*1 20=enchanted_book*1@density:4@mending:1@protection:4@quick_charge:2 21=enchanted_book*1@power:4 22=eye_armor_trim_smithing_template*1 24=paper*1 26=enchanted_book*1@bane_of_arthropods:4@quick_charge:1
+V chests/stronghold_library 8675309 - 0=book*1 1=book*1 3=book*1 5=book*2 8=book*1 10=book*1 11=book*1 17=book*1 20=book*1 21=eye_armor_trim_smithing_template*1 24=book*1
+V chests/stronghold_library -1274487290655817866 - 0=paper*1 1=paper*1 2=book*1 3=paper*3 4=paper*1 5=map*1 6=book*1 7=book*1 8=paper*1 9=paper*1 10=paper*1 11=paper*1 12=paper*1 13=paper*1 14=paper*1 15=book*1 16=paper*5 17=paper*1 18=book*3 19=book*1 20=paper*1 21=book*1 22=paper*1 23=paper*2 24=paper*1 25=book*1 26=eye_armor_trim_smithing_template*1
+V chests/stronghold_library 31337 - 1=eye_armor_trim_smithing_template*1 2=enchanted_book*1@fortune:2@piercing:4 3=paper*6 4=enchanted_book*1@piercing:3@riptide:2 6=paper*2 7=book*1 8=enchanted_book*1@piercing:3 9=paper*2 11=book*1 13=book*1 14=paper*1 16=enchanted_book*1@knockback:2@multishot:1@quick_charge:2 17=book*1 19=book*1 20=paper*1 22=paper*5 23=book*1 24=paper*1 25=paper*1 26=paper*1
+V chests/stronghold_library 424242 - 9=eye_armor_trim_smithing_template*1 10=book*1 12=book*1 13=book*1 22=paper*1 23=paper*2 24=book*1 25=book*1 26=book*1
+V chests/end_city_treasure 1 - 3=iron_ingot*7 4=gold_ingot*1 5=gold_ingot*1 22=iron_ingot*1 23=gold_ingot*1
+V chests/end_city_treasure 2 - 2=diamond_leggings*1@fire_protection:3@mending:1@unbreaking:3 7=emerald*1 11=emerald*1 12=emerald*1 15=iron_leggings*1@binding_curse:1@mending:1@protection:4 22=iron_leggings*1@binding_curse:1@mending:1 23=emerald*1 24=iron_boots*1@mending:1
+V chests/end_city_treasure 3 - 1=diamond_boots*1@mending:1@protection:4 3=gold_ingot*1 4=iron_ingot*1 7=diamond*4 9=iron_ingot*1 10=diamond_leggings*1@vanishing_curse:1 12=diamond*3 14=gold_ingot*1 19=iron_ingot*4 20=diamond_leggings*1@protection:3@unbreaking:3
+V chests/end_city_treasure 4 - 0=beetroot_seeds*1 3=iron_horse_armor*1 13=beetroot_seeds*1 15=beetroot_seeds*1 16=beetroot_seeds*1 19=diamond_boots*1@depth_strider:2 20=diamond_leggings*1@fire_protection:2
+V chests/end_city_treasure 5 - 12=iron_shovel*1@efficiency:4@silk_touch:1@unbreaking:3@vanishing_curse:1 14=saddle*1 20=iron_shovel*1@efficiency:4@fortune:3 24=saddle*1
+V chests/end_city_treasure 6 - 2=iron_ingot*4 17=iron_ingot*3 18=diamond_chestplate*1@protection:3 24=diamond_leggings*1@blast_protection:4@mending:1@unbreaking:3
+V chests/end_city_treasure 7 - 9=iron_pickaxe*1@efficiency:3@unbreaking:3 10=iron_shovel*1@efficiency:3@silk_touch:1@unbreaking:3 16=diamond_chestplate*1@protection:4
+V chests/end_city_treasure 8 - 0=gold_ingot*1 1=iron_ingot*2 5=gold_ingot*1 6=spire_armor_trim_smithing_template*1 11=gold_ingot*1 12=gold_ingot*1 14=beetroot_seeds*3 16=iron_shovel*1@efficiency:4@unbreaking:3 17=iron_ingot*2 21=beetroot_seeds*7 22=diamond_sword*1@looting:3@sharpness:4 25=gold_ingot*4
+V chests/end_city_treasure 9 - 1=diamond_pickaxe*1@efficiency:3 2=iron_ingot*1 8=iron_ingot*1 9=iron_pickaxe*1@efficiency:3@fortune:2@unbreaking:3 11=iron_sword*1@fire_aspect:2@vanishing_curse:1 18=gold_ingot*1 19=gold_ingot*1 21=iron_ingot*3 25=diamond_chestplate*1@unbreaking:3
+V chests/end_city_treasure 10 - 2=gold_ingot*1 3=gold_ingot*3 5=diamond*2 8=beetroot_seeds*1 10=beetroot_seeds*1 11=diamond*1 12=iron_shovel*1@mending:1 14=diamond_helmet*1@mending:1 19=beetroot_seeds*2 20=diamond*2 22=diamond*1 24=gold_ingot*1
+V chests/end_city_treasure 11 - 3=gold_ingot*1 12=diamond_shovel*1@unbreaking:3 14=diamond_shovel*1@fortune:2 18=diamond_shovel*1@efficiency:4@fortune:2 19=diamond_shovel*1@efficiency:4@fortune:3 26=gold_ingot*1
+V chests/end_city_treasure 12 - 4=iron_ingot*3 5=iron_ingot*1 6=gold_ingot*3 8=iron_ingot*1 11=iron_ingot*1 18=iron_ingot*1 20=gold_ingot*3 26=iron_ingot*2

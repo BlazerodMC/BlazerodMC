@@ -40,7 +40,8 @@ pub(in crate::inventory) struct Grid {
 }
 
 /// The 2 × 2 grid of `InventoryMenu`, the 3 × 3 one of `CraftingMenu`, then the inputs of
-/// `StonecutterMenu`, `SmithingMenu`, `LoomMenu`, `GrindstoneMenu`, `AnvilMenu` and `EnchantmentMenu`, which has no result: its place is kept empty, and of `CartographyTableMenu`.
+/// `StonecutterMenu`, `SmithingMenu`, `LoomMenu`, `GrindstoneMenu`, `AnvilMenu`,
+/// `EnchantmentMenu` (which has no result: its place is kept empty) and `CartographyTableMenu`.
 pub(in crate::inventory) const GRIDS: [Grid; 9] = [
     Grid {
         result: SLOTS,

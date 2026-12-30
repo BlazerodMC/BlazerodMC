@@ -41,7 +41,7 @@ pub(super) fn give(
     player.inventory_mut().slots[slot as usize] = read;
 }
 
-fn held(game: &Game, id: i32, slot: usize) -> i32 {
+pub(super) fn held(game: &Game, id: i32, slot: usize) -> i32 {
     match &game.players[&id].player.inventory().slots[slot] {
         Slot::Stack(stack) => stack.count,
         _ => 0,
@@ -49,13 +49,13 @@ fn held(game: &Game, id: i32, slot: usize) -> i32 {
 }
 
 /// A player with 3 of `item` in hand, in a flat world with these blocks.
-fn builder(mode: GameType, item: &str, edits: &[([i32; 3], Block)]) -> (Game, i32) {
+pub(super) fn builder(mode: GameType, item: &str, edits: &[([i32; 3], Block)]) -> (Game, i32) {
     let (mut game, id) = world(mode, edits);
     give(&mut game, id, 0, item, 3, Vec::new());
     (game, id)
 }
 
-fn click(game: &mut Game, id: i32, [x, y, z]: [i32; 3], offhand: bool) {
+pub(super) fn click(game: &mut Game, id: i32, [x, y, z]: [i32; 3], offhand: bool) {
     let input = Input::UseItemOn {
         position: BlockPos { x, y, z },
         face: Direction::Up,
@@ -66,7 +66,7 @@ fn click(game: &mut Game, id: i32, [x, y, z]: [i32; 3], offhand: bool) {
     game.input(id, input).unwrap();
 }
 
-fn block_at(game: &Game, [x, y, z]: [i32; 3]) -> Block {
+pub(super) fn block_at(game: &Game, [x, y, z]: [i32; 3]) -> Block {
     game.chunks.block_state(x, y, z).unwrap().block()
 }
 
@@ -273,7 +273,7 @@ fn hex(text: &str) -> Vec<u8> {
 const TOO_HIGH_319: &str = "0a0900047769746803000000010000013f080005636f6c6f7200037265640800097472616e736c617465000d6275696c642e746f6f486967680001";
 const TOO_LOW_64: &str = "0a090004776974680300000001ffffffc0080005636f6c6f7200037265640800097472616e736c617465000c6275696c642e746f6f4c6f770001";
 
-fn click_face(game: &mut Game, id: i32, [x, y, z]: [i32; 3], face: Direction) {
+pub(super) fn click_face(game: &mut Game, id: i32, [x, y, z]: [i32; 3], face: Direction) {
     let input = Input::UseItemOn {
         position: BlockPos { x, y, z },
         face,

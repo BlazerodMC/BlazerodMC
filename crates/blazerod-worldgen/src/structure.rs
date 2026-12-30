@@ -4,6 +4,7 @@
 //! Of a structure, only what all types share is read; the fields of its type are not.
 
 mod choice;
+pub mod decay;
 pub mod nbt;
 pub(crate) mod piece;
 mod placement;
@@ -23,6 +24,7 @@ pub use choice::{Attempt, Chosen};
 pub use piece::igloo::Igloo;
 pub use piece::mineshaft::{Shaft, mineshaft};
 pub use piece::ocean_ruin::{Config as RuinConfig, Ruin};
+pub use piece::ruined_portal::{Config as PortalConfig, Portal, Site};
 pub use piece::shipwreck::Wreck;
 pub use piece::{BoundingBox, Facing, Piece, PieceKind};
 pub use placement::{Exclusion, Placement, RandomSpread, Reduction, Rings, Spread, Spreading};
@@ -104,6 +106,7 @@ impl StructureType {
         matches!(
             self,
             Self::SwampHut
+                | Self::RuinedPortal
                 | Self::DesertPyramid
                 | Self::BuriedTreasure
                 | Self::Mineshaft
@@ -149,6 +152,8 @@ pub struct Structure {
     pub beached: bool,
     /// What an ocean ruin asks for.
     pub ruin: Option<RuinConfig>,
+    /// What a ruined portal asks for.
+    pub portal: Option<PortalConfig>,
 }
 
 /// A structure of a set, as an index in [`Structures::structures`].
@@ -249,7 +254,11 @@ impl Structure {
             StructureType::OceanRuin => Some(ruin_config(json)?),
             _ => None,
         };
+        let portal = (kind == StructureType::RuinedPortal)
+            .then(|| PortalConfig::from_json(&json["setups"], biomes))
+            .transpose()?;
         Ok(Self {
+            portal,
             mesa,
             beached: json["is_beached"].as_bool() == Some(true),
             ruin,

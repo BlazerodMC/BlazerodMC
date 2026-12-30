@@ -76,7 +76,6 @@ pub(super) fn is_addition(item: Item) -> bool {
 impl Inventory {
     /// `slotsChanged` and `setupResultSlot`.
     pub(super) fn refresh_cartography(&mut self) {
-        let open = self.bench == Some(Bench::Cartography);
         let [map, addition] = [MAP, ADDITION].map(|place| {
             match &self.slots[GRIDS[CARTOGRAPHY].cells.start + place] {
                 Slot::Stack(stack) => Some(stack.clone()),
@@ -84,7 +83,7 @@ impl Inventory {
             }
         });
         let result = match (map, addition) {
-            (Some(map), Some(addition)) if open => {
+            (Some(map), Some(addition)) => {
                 let facts = self.charts.maps.iter();
                 let facts = map
                     .kind
@@ -154,7 +153,7 @@ impl Inventory {
     /// Before the result of the open table is taken out of `slot`: its map is drawn up, where
     /// it lies.
     pub(super) fn draw_up_result(&mut self, slot: usize) {
-        if slot != GRIDS[CARTOGRAPHY].result || self.bench != Some(Bench::Cartography) {
+        if slot != GRIDS[CARTOGRAPHY].result {
             return;
         }
         if let Slot::Stack(stack) = &self.slots[slot] {
