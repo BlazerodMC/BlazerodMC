@@ -95,10 +95,11 @@ fn ids<const N: usize>(sounds: [SoundEvent; N]) -> [i32; N] {
 fn a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use() {
     let (mut game, id) = shooter(GameType::Survival, 3, None);
     // Let go too early: nothing goes in.
-    draw(&mut game, id, 25);
+    draw(&mut game, id, 24);
     assert_eq!(counts(&mut game, id), (3, 0));
     packets(&mut game, id);
-    draw(&mut game, id, 26);
+    // The release is itself the last tick of the draw.
+    draw(&mut game, id, 25);
     assert_eq!(counts(&mut game, id), (2, 1));
     assert_eq!(game.arrows().len(), 0);
     let sent = packets(&mut game, id);
@@ -138,10 +139,10 @@ fn quick_charge_shortens_the_draw_and_has_its_own_sound() {
     let quick = enchanted("minecraft:quick_charge", 3);
     let (mut game, id) = shooter(GameType::Survival, 1, quick);
     assert_eq!(charge_time(&crossbow(&mut game, id)), 10);
-    draw(&mut game, id, 10);
+    draw(&mut game, id, 9);
     assert_eq!(counts(&mut game, id), (1, 0));
     packets(&mut game, id);
-    draw(&mut game, id, 11);
+    draw(&mut game, id, 10);
     assert_eq!(counts(&mut game, id), (0, 1));
     assert_eq!(
         sounds(&packets(&mut game, id)),
@@ -202,4 +203,110 @@ fn one_shot_takes_at_most_sixty_four_arrows_and_keeps_what_it_cannot_shoot() {
     press(&mut game, id);
     assert_eq!(game.arrows().len(), MOST);
     assert_eq!(counts(&mut game, id).1, 1001 - MOST);
+}
+
+/// Where it starts, whose it is and what it was shot from.
+#[test]
+fn the_arrow_leaves_from_below_the_eyes_and_knows_who_shot_it_with_what() {
+    let (mut game, id) = shooter(GameType::Survival, 1, None);
+    draw(&mut game, id, 27);
+    let feet = game.players[&id].player.position[1];
+    let owner = game.players[&id].uuid;
+    press(&mut game, id);
+    let arrow = game.arrows().iter().next().unwrap();
+    let eyes = feet + f64::from(1.62_f32);
+    assert_eq!(arrow.position[1], eyes - f64::from(0.1_f32));
+    assert_eq!((arrow.owner, arrow.owner_id), (Some(owner), id));
+    let weapon = arrow.weapon.as_ref().unwrap();
+    assert_eq!(weapon.kind.item, Item::CROSSBOW);
+    assert!(loaded(weapon).is_empty());
+}
+
+#[test]
+fn infinity_keeps_the_arrow_which_goes_in() {
+    let infinity = enchanted("minecraft:infinity", 1);
+    let (mut game, id) = shooter(GameType::Survival, 1, infinity);
+    draw(&mut game, id, 27);
+    assert_eq!(counts(&mut game, id), (1, 1));
+}
+
+#[test]
+fn a_crossbow_of_the_other_hand_is_loaded_there() {
+    let (mut game, id) = shooter(GameType::Survival, 1, None);
+    let other = crate::game::eating::OFF_HAND_SLOT;
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    let slots = &mut player.inventory_mut().slots;
+    slots[other] = std::mem::replace(&mut slots[0], Slot::Empty);
+    slots[0] = Slot::Stack(Stack::plain(Item::STICK, 1));
+    let input = Input::UseItem {
+        sequence: 1,
+        offhand: true,
+        rotation: [0.0, 0.0],
+    };
+    game.input(id, input).unwrap();
+    for _ in 0..27 {
+        advance(&mut game, &[]);
+    }
+    assert_eq!(slot(&mut game, id, 0).unwrap().kind.item, Item::STICK);
+    assert_eq!(loaded(&slot(&mut game, id, other).unwrap()).len(), 1);
+}
+
+/// The first strike sounds as a crossbow's, what comes after as any arrow.
+#[test]
+fn a_stuck_arrow_has_the_usual_sound_again() {
+    let (mut game, id) = shooter(GameType::Survival, 1, None);
+    draw(&mut game, id, 27);
+    let input = Input::UseItem {
+        sequence: 2,
+        offhand: false,
+        rotation: [0.0, 80.0],
+    };
+    packets(&mut game, id);
+    game.input(id, input).unwrap();
+    for _ in 0..2 {
+        advance(&mut game, &[]);
+    }
+    let heard = sounds(&packets(&mut game, id));
+    assert!(heard.contains(&ids([SoundEvent::ITEM_CROSSBOW_HIT])[0]));
+    let arrow = game.arrows().iter().next().unwrap();
+    assert!(arrow.in_ground);
+    assert_eq!(arrow.hit_sound(), SoundEvent::ENTITY_ARROW_HIT);
+    let read = Arrow::load(1000, &arrow.save(), 1).unwrap();
+    assert_eq!(read.hit_sound(), SoundEvent::ENTITY_ARROW_HIT);
+    // Also for one read from a file before it struck.
+    let mut flying = arrow.save();
+    flying.insert(
+        "SoundEvent",
+        Tag::String("minecraft:item.crossbow.hit".into()),
+    );
+    flying.insert("inGround", Tag::Byte(0));
+    flying.insert(
+        "Motion",
+        Tag::List([0.0, -3.0, 0.0].map(Tag::Double).to_vec()),
+    );
+    let read = Arrow::load(1000, &flying, 2).unwrap();
+    assert!(read.crossbow);
+    let (mut game, _) = shooter(GameType::Survival, 0, None);
+    game.add_entity(read);
+    for _ in 0..3 {
+        advance(&mut game, &[]);
+    }
+    let saved = game.arrows().iter().next().unwrap().save();
+    let sound = saved.get("SoundEvent").and_then(crate::player::identifier);
+    assert_eq!(sound.unwrap().as_str(), "minecraft:entity.arrow.hit");
+}
+
+#[test]
+fn the_end_of_the_loading_has_a_random_pitch() {
+    let (mut game, id) = shooter(GameType::Survival, 1, None);
+    draw(&mut game, id, 27);
+    let end = ids([SoundEvent::ITEM_CROSSBOW_LOADING_END])[0];
+    let pitch = packets(&mut game, id)
+        .into_iter()
+        .find_map(|packet| match packet {
+            Clientbound::Sound(sound) if sound.sound.0 - 1 == end => Some(sound.pitch),
+            _ => None,
+        });
+    let pitch = pitch.unwrap();
+    assert!(pitch != 1.0 && (0.86..=1.21).contains(&pitch), "{pitch}");
 }

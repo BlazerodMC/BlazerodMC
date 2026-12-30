@@ -100,9 +100,10 @@ impl Playing {
         self.body.data.set(ARROW_COUNT, stuck);
     }
 
-    /// `releaseUsingItem`: a bow which is let go shoots, which the game carries out.
+    /// `releaseUsingItem`: a bow which is let go shoots, and a crossbow has one more tick of its
+    /// draw (`useOnRelease`): the game carries out both.
     pub(super) fn release_using(&mut self) {
-        if let Some((offhand, Item::BOW, left)) = self.used() {
+        if let Some((offhand, Item::BOW | Item::CROSSBOW, left)) = self.used() {
             self.looses = Some((offhand, HELD_UP - left));
         }
         self.stop_using();
@@ -129,6 +130,10 @@ impl Game {
             return;
         };
         let bow = bow.clone();
+        if bow.kind.item == Item::CROSSBOW {
+            self.crossbow_tick(id, offhand, &bow, ticks);
+            return;
+        }
         let pow = power(ticks);
         if bow.kind.item != Item::BOW || f64::from(pow) < 0.1 {
             return;
@@ -357,7 +362,8 @@ impl Game {
             .live_mut()
             .filter_map(|entry| match &mut entry.entity {
                 Entity::Arrow(arrow) => {
-                    Some((arrow.position, arrow.thud.take()?, arrow.hit_sound()))
+                    let (pitch, sound) = arrow.thud.take()?;
+                    Some((arrow.position, pitch, sound))
                 }
                 _ => None,
             })

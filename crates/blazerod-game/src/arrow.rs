@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::ops::{Deref, DerefMut};
 
 use blazerod_data::{BlockState, EntityType, Fluid, Item, SoundEvent};
-use blazerod_nbt::Compound;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
@@ -106,7 +106,7 @@ pub struct Arrow {
     pub(crate) ticks: u32,
     in_water: bool,
     /// The pitch of the sound of the strike, until it is played.
-    pub(crate) thud: Option<f32>,
+    pub(crate) thud: Option<(f32, SoundEvent)>,
     /// To be announced without waiting for the interval (`needsSync`).
     pub(crate) needs_sync: bool,
     /// Its data have changed since the trackers last read them.
@@ -453,7 +453,14 @@ impl Arrow {
             self.position[a] -= sign * f64::from(0.05_f32);
         }
         self.velocity = [0.0; 3];
-        self.thud = Some(1.2 / (random.next_float() * 0.2 + 0.9));
+        let pitch = 1.2 / (random.next_float() * 0.2 + 0.9);
+        self.thud = Some((pitch, self.hit_sound()));
+        // Once it has stuck, it sounds as any arrow does.
+        self.crossbow = false;
+        if let Some(saved) = &mut self.saved {
+            let sound = Tag::String("minecraft:entity.arrow.hit".into());
+            saved.insert("SoundEvent", sound);
+        }
         self.set_in_ground(true);
         self.shake = SHAKE;
         self.set_critical(false);

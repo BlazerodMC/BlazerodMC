@@ -114,8 +114,7 @@ impl Game {
             }
             None => ammunition.with_component(INTANGIBLE, Some(Tag::Compound(Compound::new()))),
         };
-        let mut entry = ammunition.kind.raw.clone();
-        entry.insert("count", Tag::Int(1));
+        let entry = ammunition.with_count(1).entry();
         let list = Tag::List(vec![Tag::Compound(entry)]);
         let into = playing.hand_slot(offhand);
         let filled = crossbow.with_component(CHARGED, Some(list));
@@ -153,8 +152,10 @@ impl Game {
         playing.player.inventory_mut().slots[slot] = Slot::Stack(emptied.clone());
         playing.body.equipment.touch();
         playing.send_slots(&[slot]);
+        // The arrows remember the crossbow without what is in it.
+        let weapon = crossbow.with_component(CHARGED, None);
         for (index, ammunition) in shots.into_iter().enumerate() {
-            self.fire(id, &emptied, &ammunition, index);
+            self.fire(id, &weapon, &ammunition, index);
             self.damage_item(id, slot, 1);
             let holds = self
                 .players
