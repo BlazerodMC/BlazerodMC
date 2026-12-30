@@ -10,7 +10,7 @@ use blazerod_data::BlockEntityType;
 use blazerod_nbt::Tag;
 
 use crate::codec::write_length;
-use crate::{ByteArray, Decode, Encode, Error, Reader, VarInt};
+use crate::{BlockPos, ByteArray, Decode, Encode, Error, Reader, VarInt};
 
 /// Limit of the section bytes (`ClientboundLevelChunkPacketData`).
 pub const MAX_CHUNK_DATA: usize = 2 * 1024 * 1024;
@@ -42,15 +42,61 @@ pub struct BlockEntityInfo {
     pub tag: Option<Tag>,
 }
 
+/// What follows the position in a block entity: its type, then a compound, or nothing.
+fn write_entity(kind: BlockEntityType, tag: Option<&Tag>, out: &mut Vec<u8>) -> Result<(), Error> {
+    VarInt(i32::from(kind.id())).encode(out)?;
+    if !matches!(tag, None | Some(Tag::Compound(_))) {
+        return Err(Error::Nbt(blazerod_nbt::Error::NotCompound));
+    }
+    blazerod_nbt::write_network(tag, out).map_err(Error::Nbt)
+}
+
+fn read_entity(reader: &mut Reader) -> Result<(BlockEntityType, Option<Tag>), Error> {
+    let id = reader.var_int()?;
+    let kind = u16::try_from(id)
+        .ok()
+        .and_then(BlockEntityType::from_id)
+        .ok_or(Error::UnknownRegistryId(id))?;
+    let (tag, len) = blazerod_nbt::read_network(reader.peek(), NBT_QUOTA).map_err(Error::Nbt)?;
+    reader.take(len)?;
+    if !matches!(tag, None | Some(Tag::Compound(_))) {
+        return Err(Error::Nbt(blazerod_nbt::Error::NotCompound));
+    }
+    Ok((kind, tag))
+}
+
+/// `ClientboundBlockEntityDataPacket`: the data of one block entity, as it changes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BlockEntityData {
+    pub position: BlockPos,
+    pub kind: BlockEntityType,
+    pub tag: Option<Tag>,
+}
+
+impl Encode for BlockEntityData {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        self.position.encode(out)?;
+        write_entity(self.kind, self.tag.as_ref(), out)
+    }
+}
+
+impl<'a> Decode<'a> for BlockEntityData {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let position = BlockPos::decode(reader)?;
+        let (kind, tag) = read_entity(reader)?;
+        Ok(Self {
+            position,
+            kind,
+            tag,
+        })
+    }
+}
+
 impl Encode for BlockEntityInfo {
     fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
         self.packed_xz.encode(out)?;
         self.y.encode(out)?;
-        VarInt(i32::from(self.kind.id())).encode(out)?;
-        if !matches!(self.tag, None | Some(Tag::Compound(_))) {
-            return Err(Error::Nbt(blazerod_nbt::Error::NotCompound));
-        }
-        blazerod_nbt::write_network(self.tag.as_ref(), out).map_err(Error::Nbt)
+        write_entity(self.kind, self.tag.as_ref(), out)
     }
 }
 
@@ -58,17 +104,7 @@ impl<'a> Decode<'a> for BlockEntityInfo {
     fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
         let packed_xz = u8::decode(reader)?;
         let y = i16::decode(reader)?;
-        let id = reader.var_int()?;
-        let kind = u16::try_from(id)
-            .ok()
-            .and_then(BlockEntityType::from_id)
-            .ok_or(Error::UnknownRegistryId(id))?;
-        let (tag, len) =
-            blazerod_nbt::read_network(reader.peek(), NBT_QUOTA).map_err(Error::Nbt)?;
-        reader.take(len)?;
-        if !matches!(tag, None | Some(Tag::Compound(_))) {
-            return Err(Error::Nbt(blazerod_nbt::Error::NotCompound));
-        }
+        let (kind, tag) = read_entity(reader)?;
         Ok(Self {
             packed_xz,
             y,

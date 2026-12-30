@@ -81,15 +81,8 @@ impl Game {
             return;
         };
         let at = location.map(|location| {
-            let sender = source.player.and_then(|id| self.players.get(&id));
-            let stands = sender.map_or_else(
-                || self.rules.spawn.pos.map(f64::from),
-                |playing| playing.player.position,
-            );
-            let turned = sender.map_or([0.0; 2], |playing| {
-                [playing.player.pitch, playing.player.yaw]
-            });
-            location.place(stands, turned)
+            let stance = self.stance(source);
+            location.place(stance.position, stance.rotation)
         });
         if self.deal(target, kind, amount, by, from.or(by), at) {
             let message = Text::translatable("commands.damage.success")

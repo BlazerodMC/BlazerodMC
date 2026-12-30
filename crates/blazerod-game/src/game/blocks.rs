@@ -154,9 +154,14 @@ impl Game {
                 continue;
             };
             let pos = ChunkPos { x, z };
-            for playing in self.players.values_mut() {
-                if playing.chunks.is_tracked(pos) {
-                    playing.out.push(out.clone());
+            // `broadcastBlockEntity`, after the blocks.
+            let signs = changes.iter().filter_map(|&(at, _)| self.sign_data(at));
+            let signs: Vec<_> = signs.collect();
+            for out in std::iter::once(out).chain(signs) {
+                for playing in self.players.values_mut() {
+                    if playing.chunks.is_tracked(pos) {
+                        playing.out.push(out.clone());
+                    }
                 }
             }
         }
