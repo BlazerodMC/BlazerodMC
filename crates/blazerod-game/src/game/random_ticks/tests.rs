@@ -419,3 +419,32 @@ fn grass_stops_spreading_when_the_light_of_the_evening_falls_under_9() {
         assert_eq!(there == Block::GRASS_BLOCK, spreads, "{time}");
     }
 }
+
+/// Until the last mark of a chunk is done, nothing in it ticks at random and nothing spawns.
+#[test]
+fn a_chunk_with_marks_left_is_neither_ticked_at_random_nor_spawned_in() {
+    let (mut game, _) = world_of(GameType::Creative, &[]);
+    let pos = ChunkPos { x: 0, z: 0 };
+    let farmland = Block::FARMLAND.default_state();
+    let chunk =
+        crate::post_processing::tests::with_marks(pos, &[([3, -60, 3], farmland)], &[[0, -59, 0]]);
+    game.chunks.want(pos, false);
+    game.chunks.want(pos, true);
+    game.chunk_loaded(pos, Ok(chunk));
+    game.set_random_tick_speed(4096);
+    let at = |game: &Game| game.chunks.block_state(3, -60, 3);
+    for _ in 0..20 {
+        game.tick_random();
+    }
+    assert_eq!(at(&game), Some(farmland));
+    let spawns = game.spawn_round().chunks;
+    assert!(!spawns.contains(&pos));
+    assert!(spawns.contains(&ChunkPos { x: 1, z: 0 }));
+
+    game.post_process_chunks();
+    for _ in 0..20 {
+        game.tick_random();
+    }
+    assert_eq!(at(&game), Some(Block::DIRT.default_state()));
+    assert!(game.spawn_round().chunks.contains(&pos));
+}

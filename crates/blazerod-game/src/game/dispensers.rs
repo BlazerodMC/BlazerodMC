@@ -1,6 +1,6 @@
 //! Dispensers (`DispenserBlock`): what they do with the item of a slot drawn at random is named
-//! by the item. Here they throw it, shoot it, put it on a player or drop it. What uses a tool,
-//! places or summons is not done yet: the item stays.
+//! by the item. Here they throw it, shoot it, put it on a player, drop it, or use it as a tool
+//! ([`tools`]). What places or summons is not done yet: the item stays.
 
 use blazerod_data::SoundEvent;
 use blazerod_world::save::GameType;
@@ -24,12 +24,33 @@ const LIFT: f64 = 0.1;
 const LAUNCH_PITCH: f32 = 1.2;
 
 impl Game {
-    /// Does with one item of `stack` what a dispenser does, and says whether one is gone.
-    pub(super) fn dispense(&mut self, pos: [i32; 3], facing: Direction, stack: &Stack) -> bool {
+    /// What a dispenser does with the `stack` of its slot `slot`, drawn.
+    pub(super) fn dispense(
+        &mut self,
+        pos: [i32; 3],
+        facing: Direction,
+        slot: usize,
+        stack: &Stack,
+    ) {
+        if !self.use_tool((pos, slot), facing, stack) && self.send_out(pos, facing, stack) {
+            self.take_drawn(pos, slot, stack);
+        }
+    }
+
+    /// Throws, shoots, dresses or drops one item of `stack`, and says whether one is gone.
+    fn send_out(&mut self, pos: [i32; 3], facing: Direction, stack: &Stack) -> bool {
         let one = stack.with_count(1);
         match stack.kind.item.defaults().dispense {
-            // Sulfur cubes and pack animals are not dressed yet.
-            Some("minecraft:default" | "minecraft:chest") => {}
+            // Sulfur cubes and pack animals are not dressed yet. The others are the tools which
+            // found nothing to do.
+            Some(
+                "minecraft:default"
+                | "minecraft:chest"
+                | "minecraft:empty_bucket"
+                | "minecraft:filled_bucket"
+                | "minecraft:glass_bottle"
+                | "minecraft:potion",
+            ) => {}
             Some("minecraft:default_projectile") => {
                 return self.shoot(pos, facing, one, PLAIN_SHOT);
             }
@@ -96,7 +117,7 @@ impl Game {
             shot.pickup = Pickup::Allowed;
             self.add_entity(shot);
         }
-        self.level_event(super::droppers::SMOKE, pos, super::droppers::number(facing));
+        self.smoke(pos, facing);
         let heard = [0, 1, 2].map(|a| centre[a] + 0.5 * step[a]);
         let sound = i32::from(SoundEvent::BLOCK_DISPENSER_LAUNCH.id());
         self.play_sound(None, heard, sound, BLOCKS_SOURCE, 1.0, LAUNCH_PITCH);
@@ -135,5 +156,9 @@ impl Game {
     }
 }
 
+mod tools;
+
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tool_tests;

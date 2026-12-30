@@ -35,6 +35,29 @@ fn can_light(state: BlockState) -> bool {
 }
 
 impl Game {
+    /// Lights the campfire or candle `state` at `pos`, if it is one which is out.
+    pub(super) fn light_up(&mut self, pos: [i32; 3], state: BlockState) -> bool {
+        let lit = can_light(state).then(|| state.set(properties::LIT, true));
+        let Some(lit) = lit.flatten() else {
+            return false;
+        };
+        self.chunks.change_block(pos, lit, UPDATE_ALL);
+        true
+    }
+
+    /// Puts a fire at `at`, if one may burn there.
+    pub(super) fn set_fire(&mut self, at: [i32; 3]) -> bool {
+        let Some(heights) = self.chunks.heights(at) else {
+            return false;
+        };
+        let Some(fire) = block::fire_at(&self.chunks, heights.clone(), at) else {
+            return false;
+        };
+        let random = &mut self.loot.level;
+        block::place_fire(&mut self.chunks, heights, at, fire, UPDATE_ALL, random);
+        true
+    }
+
     /// Lights at the click with the `item` in `slot`. False if there is nothing to light.
     pub(super) fn ignite(&mut self, id: i32, click: Click, slot: usize, item: Item) -> bool {
         let BlockPos { x, y, z } = click.pos;
@@ -46,11 +69,7 @@ impl Game {
             let random = &mut self.loot.level;
             (random.next_float() - random.next_float()) * 0.2 + 1.0
         });
-        let at = if can_light(clicked) {
-            let Some(lit) = clicked.set(properties::LIT, true) else {
-                return false;
-            };
-            self.chunks.change_block([x, y, z], lit, UPDATE_ALL);
+        let at = if self.light_up([x, y, z], clicked) {
             [x, y, z]
         } else {
             let face = match click.face {
@@ -62,14 +81,9 @@ impl Game {
                 Face::East => Direction::East,
             };
             let at = face.from([x, y, z]);
-            let Some(heights) = self.chunks.heights(at) else {
+            if !self.set_fire(at) {
                 return false;
-            };
-            let Some(fire) = block::fire_at(&self.chunks, heights.clone(), at) else {
-                return false;
-            };
-            let random = &mut self.loot.level;
-            block::place_fire(&mut self.chunks, heights, at, fire, UPDATE_ALL, random);
+            }
             at
         };
         let (sound, source, pitch) = match charge {

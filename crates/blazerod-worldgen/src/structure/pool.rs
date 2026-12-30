@@ -80,6 +80,8 @@ pub struct Piece {
     pub projection: Projection,
     /// Air of the template leaves the world as it is (`legacy_single_pool_element`).
     pub legacy: bool,
+    /// The name of its processor list, none for one written out in the pool.
+    pub processors: Option<String>,
     rules: Arc<[Rule]>,
 }
 
@@ -213,6 +215,16 @@ impl Piece {
 }
 
 impl Pools {
+    /// Whether the file of a chunk can name what every element does: a processor list
+    /// by its name, or one written out which does nothing.
+    pub(super) fn can_be_saved(&self) -> bool {
+        let mut elements = self.pools.iter().flat_map(|pool| &pool.elements);
+        elements.all(|element| match element {
+            Element::Template(piece) => piece.processors.is_some() || piece.rules.is_empty(),
+            Element::Empty | Element::Feature { .. } => true,
+        })
+    }
+
     #[must_use]
     pub fn get(&self, name: &str) -> Option<(usize, &Pool)> {
         let index = *self.names.get(name)?;
@@ -376,6 +388,7 @@ fn element(
         template,
         projection,
         legacy,
+        processors: json["processors"].as_str().map(qualified),
         rules,
     })))
 }

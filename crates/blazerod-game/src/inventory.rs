@@ -67,6 +67,8 @@ pub struct Inventory {
     /// of the cartography table (75, and 76 and 77). While a chest or a barrel is open, its slots follow
     /// ([`Self::show_container`]).
     pub slots: Vec<Slot>,
+    /// What the player keeps in ender chests (`EnderItems`), [`crate::container::SLOTS`] of them.
+    pub(crate) ender: Vec<Slot>,
     /// The stack held by the mouse. It is not a field of the file: before writing, it is put away
     /// ([`Inventory::put_back`]).
     pub cursor: Option<Stack>,
@@ -136,6 +138,7 @@ impl Inventory {
         share(&mut slots);
         Self {
             slots,
+            ender: read_ender(file),
             cursor: None,
             locked,
             drag: Drag::default(),
@@ -198,6 +201,7 @@ impl Inventory {
                 Some(worn) => write_equipment(file, EQUIPMENT[worn], stack),
             }
         }
+        write_ender(file, &self.ender, &before.ender);
     }
 
     /// The slots of the open window, as the client receives them.
@@ -250,6 +254,57 @@ pub(crate) fn set_content(
         items: List(items),
         carried,
     }))
+}
+
+/// The slots of `EnderItems`; the last entry of a slot wins. All are unreadable, so that
+/// nothing takes their place, if it is not a list.
+fn read_ender(file: &Compound) -> Vec<Slot> {
+    let mut slots = vec![Slot::Empty; crate::container::SLOTS];
+    match file.get("EnderItems") {
+        Some(Tag::List(list)) => {
+            for entry in list {
+                let Tag::Compound(data) = entry else {
+                    continue;
+                };
+                let Some(target) = slots.get_mut(slot_of(data)) else {
+                    continue;
+                };
+                match read_slot(entry) {
+                    Slot::Unreadable(_) if *target != Slot::Empty => {}
+                    read => *target = read,
+                }
+            }
+        }
+        Some(other) => slots.fill(Slot::Unreadable(Arc::new(other.clone()))),
+        None => {}
+    }
+    slots
+}
+
+/// Rewrites the entries of the slots of `EnderItems` which no longer say what `was` read.
+fn write_ender(file: &mut Compound, now: &[Slot], was: &[Slot]) {
+    let changed = |slot: usize| {
+        let pair = now.get(slot).zip(was.get(slot));
+        pair.is_some_and(|(now, was)| now != was && !matches!(now, Slot::Unreadable(_)))
+    };
+    if !(0..now.len()).any(changed) {
+        return;
+    }
+    let mut list = match file.get("EnderItems") {
+        Some(Tag::List(list)) => list.clone(),
+        _ => Vec::new(),
+    };
+    list.retain(|entry| !matches!(entry, Tag::Compound(data) if changed(slot_of(data))));
+    for (slot, stack) in now.iter().enumerate() {
+        if let Slot::Stack(stack) = stack
+            && changed(slot)
+        {
+            let mut entry = stack.entry();
+            entry.insert("Slot", Tag::Byte(slot as i8));
+            list.push(Tag::Compound(entry));
+        }
+    }
+    file.insert("EnderItems", Tag::List(list));
 }
 
 /// `ExtraCodecs.UNSIGNED_BYTE`, 0 when missing or not a number.

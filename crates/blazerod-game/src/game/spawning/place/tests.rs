@@ -8,7 +8,7 @@ use super::*;
 use crate::game::tests::{game_with, join};
 use crate::game::{Input, Rules};
 use crate::loaded_chunks::LoadedChunk;
-use crate::mob::COW;
+use crate::mob::{COW, PIG};
 use crate::world_change::UPDATE_ALL;
 
 fn plains() -> u16 {
@@ -70,8 +70,10 @@ fn far(a: [f64; 3], b: [f64; 3]) -> bool {
 }
 
 #[test]
-fn cows_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap() {
+fn cows_and_pigs_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap() {
     let (mut game, player) = on(Block::GRASS_BLOCK);
+    // The draws of this test: with others, the ten may all be of one kind.
+    game.entities.random = LegacyRandom::new(2);
     let tried = game.spawn_round().chunks.len();
     let mut most_columns = 0;
     for _ in 0..600 {
@@ -89,8 +91,12 @@ fn cows_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap() {
     assert!((10..=13).contains(&cows.len()), "{}", cows.len());
     let spawn = game.rules.spawn.pos.map(|c| f64::from(c) + 0.5);
     let at = game.players[&player].player.position;
+    // The two of the plains which the server has.
+    for kind in [COW.kind, PIG.kind] {
+        assert!(cows.iter().any(|one| one.species.kind == kind), "{kind:?}");
+    }
     for cow in cows {
-        assert_eq!(cow.species.kind, COW.kind);
+        assert!([COW.kind, PIG.kind].contains(&cow.species.kind));
         let position = cow.body.position;
         assert_eq!(position[1], -60.0);
         assert_eq!(position.map(|c| c.rem_euclid(1.0))[0], 0.5);
@@ -186,11 +192,11 @@ fn a_place_needs_grass_two_free_blocks_light_and_nobody_in_it() {
     };
     assert!(!game.spawns_at(&COW, &other, at));
     let cow = game.new_mob(&COW, [30.5, -60.0, 0.5]);
-    let bounds = spawn_bounds(&COW, at);
+    let bounds = spawn_bounds(&COW, [30.5, -60.0, 0.5]);
     assert!(game.unobstructed(bounds));
     game.add_entity(Entity::from(cow));
     assert!(!game.unobstructed(bounds));
-    assert!(game.unobstructed(spawn_bounds(&COW, [32, -60, 0])));
+    assert!(game.unobstructed(spawn_bounds(&COW, [32.5, -60.0, 0.5])));
 }
 
 #[test]
@@ -216,7 +222,7 @@ fn the_list_of_a_biome_and_the_draws_from_it() {
         (8, [4, 4])
     );
     assert_eq!(of("minecraft:horse").count, [2, 6]);
-    let mut random = LegacyRandom::new(1);
+    let mut random = LegacyRandom::new(2);
     let mut cows = 0;
     for _ in 0..5000 {
         cows += usize::from(lists::pick(creatures, &mut random).unwrap().kind == "minecraft:cow");
@@ -242,10 +248,7 @@ fn an_animal_wants_more_light_than_8() {
     let (mut game, _) = on(Block::GRASS_BLOCK);
     for (level, allowed) in [(8, false), (9, true)] {
         under(&mut game, level);
-        let cows = lists::list(plains(), Category::Creature);
-        let listed = cows.iter().find(|one| one.kind == "minecraft:cow").unwrap();
-        let found = game.spawns_at(&COW, listed, [30, -60, 0]);
-        assert_eq!(found, allowed, "{level}");
+        assert_eq!(game.on_ground(&COW, [30, -60, 0]), allowed, "{level}");
     }
 }
 

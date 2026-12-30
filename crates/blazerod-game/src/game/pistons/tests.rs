@@ -171,19 +171,21 @@ fn what_lies_on_a_wall_pushed_sideways_does_not_sink_into_it() {
 #[test]
 fn a_push_is_stopped_by_a_block_which_moves_another_way() {
     let mut game = flat();
-    set(&mut game, [2, Y - 1, 0], Block::AIR.default_state());
-    piston(&mut game, [2, Y - 1, 0], "up");
+    // A block which goes north out of the cell beyond the item, its own cell until it moves.
+    piston(&mut game, [2, Y, 1], "north");
     set(&mut game, [2, Y, 0], Block::STONE.default_state());
     piston(&mut game, [0, Y, 0], "east");
     let y = f64::from(Y);
-    let id = item(&mut game, [1.1, y, 0.5]);
-    power(&mut game, [1, Y - 1, 0], true);
+    // Clear of the head as it starts: an item inside it leaves it to a side drawn.
+    let id = item(&mut game, [1.2, y, 0.5]);
+    // Powered after the other, so that it is still in the way when that one ends its stroke.
     power(&mut game, [-1, Y, 0], true);
+    power(&mut game, [2, Y, 2], true);
     for _ in 0..2 {
         game.tick();
     }
     let [x, ..] = position(&game, id);
-    assert!(x <= 1.875 + 1.0e-6, "{x}");
+    assert!((x - 1.875).abs() < 1.0e-6, "{x}");
 }
 
 /// A slime block gives its speed to all that its stroke goes through, met by a face or not.

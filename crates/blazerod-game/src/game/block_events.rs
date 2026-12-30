@@ -46,7 +46,6 @@ impl BlockEvents {
 /// (`BellBlockEntity.triggerEvent`). Pistons and note blocks are answered apart.
 fn takes(block: Block, action: u8) -> bool {
     action == 1
-        && block.class() != "BarrelBlock"
         && matches!(
             block.class(),
             "ChestBlock"
@@ -54,6 +53,7 @@ fn takes(block: Block, action: u8) -> bool {
                 | "CopperChestBlock"
                 | "WeatheringCopperChestBlock"
                 | "BellBlock"
+                | "EnderChestBlock"
         )
 }
 
