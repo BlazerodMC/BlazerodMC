@@ -280,3 +280,22 @@ fn closing_gives_the_inputs_back_and_forgets_the_result() {
         });
     }
 }
+
+/// Building a result copies the components of the base: its weight counts in `BUILD_BUDGET`.
+#[test]
+fn building_a_result_counts_what_the_base_weighs() {
+    let stacks = [("diamond_sword", 1), ("netherite_ingot", 1), (UPGRADE, 1)];
+    let (mut game, id) = open(&stacks);
+    shift(&mut game, id, STORAGE);
+    shift(&mut game, id, STORAGE + 1);
+    let inventory = game.players[&id].player.inventory();
+    let slot = inventory.slot_at(BASE as usize).unwrap();
+    let Slot::Stack(base) = &inventory.slots[slot] else {
+        panic!("no base")
+    };
+    let (weight, before) = (base.kind.weight, inventory.built);
+    assert!(weight > 0);
+    // The last input makes the result.
+    shift(&mut game, id, STORAGE + 2);
+    assert_eq!(game.players[&id].player.inventory().built, before + weight);
+}

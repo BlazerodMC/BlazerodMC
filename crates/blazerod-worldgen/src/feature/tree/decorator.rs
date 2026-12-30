@@ -17,6 +17,7 @@ use crate::{
         Heightmap, Level, Loader, Nested, invalid, offset_by,
         patch::hash_order,
         predicate::{self, in_block_tag},
+        shuffle,
         state::StateProvider,
         survival::STEPS,
     },
@@ -408,14 +409,6 @@ fn moss_hanger(context: &mut Context<'_, '_>, random: &mut impl RandomSource, mu
         pos = below;
     }
     context.set(pos, part("true"));
-}
-
-/// `Util.shuffle`.
-fn shuffle(list: &mut [[i32; 3]], random: &mut impl RandomSource) {
-    for i in (2..=list.len()).rev() {
-        let other = random.next_int_bounded(i32::try_from(i).unwrap_or(i32::MAX)) as usize;
-        list.swap(i - 1, other);
-    }
 }
 
 fn shuffled(list: &[[i32; 3]], random: &mut impl RandomSource) -> Vec<[i32; 3]> {

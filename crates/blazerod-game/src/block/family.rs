@@ -3,6 +3,7 @@
 use blazerod_data::{Block, BlockState, Fluid, Property, PropertyValue, properties};
 
 use super::context::{self, Context, World, is_snow};
+use super::redstone;
 use super::speleothem;
 use super::ticking::leaf_distance;
 use super::vine;
@@ -33,6 +34,10 @@ pub(super) fn state<V: BlockView>(
     let away = || facing(context.horizontal().opposite());
     match block.placement() {
         "Block" | "PitcherCropBlock" => Ok(base),
+        "RedstoneLampBlock" => {
+            let lit = redstone::has_neighbor_signal(context.view, pos);
+            with(base, properties::LIT, lit)
+        }
         "SnowyBlock" => {
             let above = context.state(Direction::Up.from(pos))?;
             with(base, properties::SNOWY, is_snow(above))
