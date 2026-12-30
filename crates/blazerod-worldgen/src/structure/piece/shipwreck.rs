@@ -94,6 +94,8 @@ impl Wreck {
             pivot: PIVOT,
             position: self.position,
             ignored: &[Block::AIR, Block::STRUCTURE_BLOCK],
+            own_random: false,
+            loot: None,
         }
     }
 

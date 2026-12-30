@@ -8,8 +8,8 @@ use super::piece::BoundingBox;
 use crate::{
     density::LoadError,
     feature::{Level, Shapes, Voxels},
-    random::{LegacyRandom, RandomSource as _, WorldgenRandom, position_seed},
-    region::Region,
+    random::{LegacyRandom, RandomSource, position_seed},
+    region::{Loot, Region},
 };
 
 /// The flags of a block written by a structure (`UPDATE_CLIENTS`), of the barrier which
@@ -64,6 +64,12 @@ pub struct Settings {
     pub position: [i32; 3],
     /// The blocks of the template which are not placed.
     pub ignored: &'static [Block],
+    /// Whether the palette is drawn from the random given to the placement, as for the
+    /// feature which gives vanilla its own, and not from the position.
+    pub own_random: bool,
+    /// The blocks which take this table of loot, with a seed from their position
+    /// (the `rule` processor with `append_loot`).
+    pub loot: Option<(Block, &'static str)>,
 }
 
 impl Settings {
@@ -97,12 +103,16 @@ impl Settings {
         }
     }
 
-    /// The states of the palette the position chooses.
-    fn palette(&self, template: &Template) -> &'static [[u16; 12]] {
+    /// The states of the palette drawn: even a lone one is.
+    fn palette(&self, template: &Template, own: &mut impl RandomSource) -> &'static [[u16; 12]] {
         let [x, y, z] = self.position;
-        let mut random = LegacyRandom::new(position_seed(x, y, z));
         let count = i32::try_from(template.palettes.len()).unwrap_or(1);
-        template.palettes[random.next_int_bounded(count) as usize]
+        let index = if self.own_random {
+            own.next_int_bounded(count)
+        } else {
+            LegacyRandom::new(position_seed(x, y, z)).next_int_bounded(count)
+        };
+        template.palettes[index as usize]
     }
 
     /// The data markers within `bounds`, with their metadata, in the order of the template.
@@ -151,10 +161,10 @@ impl Placer {
         template: &Template,
         settings: &Settings,
         bounds: Option<BoundingBox>,
-        random: &mut WorldgenRandom,
+        random: &mut impl RandomSource,
         connect: &Connect,
     ) {
-        let palette = settings.palette(template);
+        let palette = settings.palette(template, random);
         let turn = settings.mirror as usize * 4 + settings.rotation as usize;
         let mut placed = Vec::new();
         // Positions with their own source, and those which may take that of a neighbour.
@@ -179,6 +189,13 @@ impl Placer {
                 continue;
             }
             placed.push(pos);
+            if let Some((block, table)) = settings.loot
+                && written.block() == block
+            {
+                let [x, y, z] = pos;
+                let seed = LegacyRandom::new(position_seed(x, y, z)).next_long();
+                region.set_loot(pos, Loot { table, seed });
+            }
             if block_entity && written.loot_container() {
                 random.next_long();
             }

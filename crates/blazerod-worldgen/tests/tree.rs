@@ -1296,3 +1296,8 @@ fn large_speleothems_are_counted() {
     assert!(with(&[], often([44, 47], &base)).is_ok());
     refused(&[], often([90, 23], &base), "too long");
 }
+
+#[test]
+fn templates_match_vanilla() {
+    features::places_as_vanilla("template");
+}
