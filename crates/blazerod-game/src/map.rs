@@ -54,10 +54,13 @@ pub struct MapData {
     markers: [Vec<Tag>; 2],
 }
 
-/// The lists of markers of a file, each with the most it may hold. Vanilla refuses a banner
-/// past 256 markers, so writes no more than 257; it sets no limit to frames, and this one is
-/// ours: a frame for each of as many blocks on one map.
-const MARKERS: [(&str, usize); 2] = [("banners", 257), ("frames", 4096)];
+/// The lists of markers of a file.
+const MARKERS: [&str; 2] = ["banners", "frames"];
+/// Vanilla refuses a banner past 256 markers, so writes no more than these.
+const BANNERS: usize = 257;
+/// Vanilla sets no limit to frames. Those past these are left out: it writes the entry of a
+/// framed map again every 10 ticks, so nothing lasting goes.
+const FRAMES: usize = 4096;
 
 impl MapData {
     /// A blank map on the grid of its scale which holds the position `x`, `z`.
@@ -83,8 +86,9 @@ impl MapData {
     }
 
     /// The `data` tag of a map file; `None` if a field is not of its type, the dimension is no
-    /// identifier, or a list of markers is longer than [`MARKERS`] allows. The scale is
-    /// brought into its range and colours of another length are dropped, as vanilla does.
+    /// identifier, or there are more than [`BANNERS`] banners. The scale is brought into its
+    /// range and colours of another length are dropped, as vanilla does; only the first
+    /// [`FRAMES`] frames are kept.
     #[must_use]
     pub fn read(data: &Tag) -> Option<Self> {
         let Tag::Compound(data) = data else {
@@ -112,17 +116,24 @@ impl MapData {
             }
         }
         let mut markers: [Vec<Tag>; 2] = Default::default();
-        for (list, (key, most)) in markers.iter_mut().zip(MARKERS) {
+        for (list, key) in markers.iter_mut().zip(MARKERS) {
             match data.get(key) {
                 None => {}
                 Some(Tag::List(saved))
-                    if saved.len() <= most
-                        && saved.iter().all(|one| matches!(one, Tag::Compound(_))) =>
+                    if saved.iter().all(|one| matches!(one, Tag::Compound(_))) =>
                 {
-                    list.clone_from(saved);
+                    let kept = if key == "banners" {
+                        saved.len()
+                    } else {
+                        FRAMES
+                    };
+                    list.extend(saved.iter().take(kept).cloned());
                 }
                 Some(_) => return None,
             }
+        }
+        if markers[0].len() > BANNERS {
+            return None;
         }
         let scale = (number("scale", 0)? as i8).clamp(0, MAX_SCALE as i8);
         Some(Self {
@@ -157,7 +168,7 @@ impl MapData {
         ] {
             data.insert(key, Tag::Byte(flag.into()));
         }
-        for (list, (key, _)) in self.markers.iter().zip(MARKERS) {
+        for (list, key) in self.markers.iter().zip(MARKERS) {
             data.insert(key, Tag::List(list.clone()));
         }
         Tag::Compound(data)

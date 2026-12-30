@@ -284,10 +284,17 @@ fn a_file_from_elsewhere_is_bounded() {
     let odd = Tag::String("Not A Dimension".into());
     assert_eq!(with("dimension", Some(odd)), None);
     let entry = Tag::Compound(Compound::new());
-    for (key, most) in [("banners", 257), ("frames", 4096)] {
-        let list = |count| Some(Tag::List(vec![entry.clone(); count]));
-        assert!(with(key, list(most)).is_some(), "{key}");
-        assert_eq!(with(key, list(most + 1)), None, "{key}");
+    let list = |count| Some(Tag::List(vec![entry.clone(); count]));
+    assert!(with("banners", list(257)).is_some());
+    assert_eq!(with("banners", list(258)), None);
+    // A wall of copies of one map may hold more frames than are kept: the map is not lost.
+    assert_eq!(with("frames", list(4096)).unwrap().markers[1].len(), 4096);
+    let map = with("frames", list(4097)).unwrap();
+    assert_eq!(
+        (map.markers[1].len(), &map.colors),
+        (4096, &sample().colors)
+    );
+    for key in ["banners", "frames"] {
         let other = Some(Tag::List(vec![Tag::Int(1)]));
         assert_eq!(with(key, other), None, "{key}");
     }
