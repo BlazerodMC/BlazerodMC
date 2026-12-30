@@ -556,9 +556,9 @@
 | ENT-0552 | Leash broken if entity or holder can no longer interact (death, dimension), item according to entity_drops gamerule | world/entity/Leashable.java tickLeash | #133 | todo | | |
 | ENT-0553 | Only non-enemy mobs can be leashed; riding a vehicle drops the leash | world/entity/Mob.java canBeLeashed/startRiding | #137 | todo | | |
 | ENT-0554 | Age: baby at -24000 ticks growing each tick, adult with a decreasing breeding cooldown | world/entity/AgeableMob.java aiStep | #130 | todo | | |
-| ENT-0555 | Feeding a baby speeds up growth by 10% of the remaining time (forced age, particles) | world/entity/AgeableMob.java ageUp | #130 | todo | | |
+| ENT-0555 | Feeding a baby speeds up growth by 10% of the remaining time (forced age, particles) | world/entity/AgeableMob.java ageUp | #130 | done | | `mob::love::tests::food_takes_a_tenth_of_what_is_left_off_a_young_one_in_whole_seconds`, `game::mobs::interact::tests::a_fed_calf_grows_and_shows_it` |
 | ENT-0556 | Golden dandelion: locks/unlocks a baby's growth (persistent, 40-tick cooldown, cannot_be_age_locked tag) | world/entity/AgeableMob.java setAgeLockedData | #130 | todo | | |
-| ENT-0557 | Persistence of Age, ForcedAge, AgeLocked | world/entity/AgeableMob.java addAdditionalSaveData | #130 | todo | | |
+| ENT-0557 | Persistence of Age, ForcedAge, AgeLocked | world/entity/AgeableMob.java addAdditionalSaveData | #130 | done | | `mob::love::tests::love_and_the_forced_age_are_saved` |
 | ENT-0558 | Taming: owner, sitting pose, success/failure particles, tame_animal criterion | world/entity/TamableAnimal.java tame | #137 | todo | | |
 | ENT-0559 | Death message sent to the owner (show_death_messages gamerule) | world/entity/TamableAnimal.java die | #137 | todo | | |
 | ENT-0560 | Persistence of Owner (conversion of the old format) and Sitting | world/entity/TamableAnimal.java readAdditionalSaveData | #137 | todo | | |
@@ -580,9 +580,9 @@
 | ENT-0576 | Shearable bogged (mushrooms) | world/entity/monster/skeleton/Bogged.java shear | #139 | todo | | |
 | ENT-0577 | Creeper: fuse, explosion (×2 when charged by lightning), flint and steel, cloud of its effects, mob heads | world/entity/monster/Creeper.java explodeCreeper | #139 | todo | | |
 | ENT-0578 | Zombification of hoglins and piglins outside the Nether (delay, gamerule/attribute) | world/entity/monster/piglin/AbstractPiglin.java finishConversion | #139 | todo | | |
-| ENT-0579 | Breeding: feeding puts in love (600 ticks), radiating hearts, cancelled if age is non-zero | world/entity/animal/Animal.java mobInteract/setInLove | #137 | todo | | |
+| ENT-0579 | Breeding: feeding puts in love (600 ticks), radiating hearts, cancelled if age is non-zero | world/entity/animal/Animal.java mobInteract/setInLove | #137 | wip | | `game::mobs::interact::tests::wheat_from_either_hand_puts_a_cow_in_love`, `mob::love::tests::love_runs_out_and_is_only_for_the_grown_and_rested` |
 | ENT-0580 | Birth: baby, 6000-tick cooldown, 1-7 XP (mob_drops), statistic and criterion | world/entity/animal/Animal.java finalizeSpawnChildFromBreeding | #137 | todo | | |
-| ENT-0581 | Persistence of InLove and love cause | world/entity/animal/Animal.java addAdditionalSaveData | #137 | todo | | |
+| ENT-0581 | Persistence of InLove and love cause | world/entity/animal/Animal.java addAdditionalSaveData | #137 | done | | `mob::love::tests::love_and_the_forced_age_are_saved` |
 | ENT-0582 | Wolf: taming 1/3 with bones, healing with food, dyed collar, sitting on click | world/entity/animal/wolf/Wolf.java tryToTame/mobInteract | #138 | todo | | |
 | ENT-0583 | Wolf: wolf armor absorbing damage, repair with scute, shearable | world/entity/animal/wolf/Wolf.java canArmorAbsorb | #138 | todo | | |
 | ENT-0584 | Cat: taming with raw fish (1/3), collar, healing | world/entity/animal/feline/Cat.java tryToTame | #138 | todo | | |

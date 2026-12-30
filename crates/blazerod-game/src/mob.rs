@@ -12,6 +12,7 @@ mod control;
 mod effects;
 pub(crate) mod goals;
 pub(crate) mod harm;
+pub(crate) mod love;
 pub(crate) mod nbt;
 mod panic;
 mod path;
@@ -69,6 +70,13 @@ pub struct Mob {
     /// Below zero for a baby (`Age`).
     pub age: i32,
     pub age_locked: bool,
+    /// `InLove`: the ticks left of its love, and the player who fed it (`LoveCause`).
+    pub(crate) love: i32,
+    pub(crate) love_cause: Option<u128>,
+    /// `ForcedAge`, the age food has taken off a young one, and `forcedAgeTimer`.
+    pub(crate) forced_age: i32,
+    growth_shown: u8,
+    pub(crate) shows_growth: bool,
     pub left_handed: bool,
     pub no_ai: bool,
     pub no_gravity: bool,
@@ -226,6 +234,11 @@ impl Mob {
             health: species.max_health as f32,
             age: 0,
             age_locked: false,
+            love: 0,
+            love_cause: None,
+            forced_age: 0,
+            growth_shown: 0,
+            shows_growth: false,
             left_handed: false,
             no_ai: false,
             no_gravity: false,
@@ -403,6 +416,7 @@ impl Mob {
             let toughness = self.value("minecraft:armor_toughness", 0.0, [0.0, 20.0]) as f32;
             after_armor(taken, armor, toughness)
         };
+        self.love = 0;
         self.set_health(self.health - taken);
         self.dirty = true;
         Some(full)
@@ -519,6 +533,7 @@ impl Mob {
                 self.set_age(self.age - 1);
             }
         }
+        self.pass_love();
     }
 
     /// `isInWater`, or in powder snow: nothing catches fire from the sun there.

@@ -31,6 +31,7 @@ mod combat;
 mod effects;
 mod habits;
 mod harm;
+mod interact;
 
 /// `Entity.DATA_POSE`.
 const POSE: u8 = 6;

@@ -44,10 +44,6 @@ pub(super) fn fresh(species: &Species) -> Compound {
     for key in ["PortalCooldown", "current_impulse_context_reset_grace_time"] {
         data.insert(key, Tag::Int(0));
     }
-    if species.category.ages() {
-        data.insert("InLove", Tag::Int(0));
-        data.insert("ForcedAge", Tag::Int(0));
-    }
     data.insert("Fire", Tag::Short(0));
     data.insert("Air", Tag::Short(300));
     data
@@ -96,6 +92,11 @@ impl Mob {
         if self.species.category.ages() {
             put("Age", Tag::Int(self.age));
             put("AgeLocked", Tag::Byte(self.age_locked.into()));
+            put("ForcedAge", Tag::Int(self.forced_age));
+            put("InLove", Tag::Int(self.love));
+            if let Some(cause) = self.love_cause {
+                put("LoveCause", words(cause));
+            }
         }
         put("LeftHanded", Tag::Byte(self.left_handed.into()));
         if self.species.young_flag {
@@ -176,6 +177,8 @@ impl Mob {
         mob.no_gravity = flag("NoGravity");
         if species.category.ages() {
             mob.age_locked = flag("AgeLocked");
+            (mob.forced_age, mob.love) = (short("ForcedAge", 0), short("InLove", 0));
+            mob.love_cause = uuid(data.get("LoveCause"));
             mob.set_age(data.get("Age").and_then(Tag::as_int).unwrap_or(0));
         }
         if species.young_flag && flag("IsBaby") {
