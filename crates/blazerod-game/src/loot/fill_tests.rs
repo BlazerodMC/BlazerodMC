@@ -109,6 +109,9 @@ fn a_book_with_nothing_to_draw_is_enchanted_all_the_same_and_an_emptied_one_is_n
     let (drops, _) = rolled("book", none);
     assert_eq!(drops[0].item, Item::ENCHANTED_BOOK);
     assert_eq!(drops[0].components(), None);
+    let three = r#"[{"type":"set_count","count":3},{"type":"enchant_with_levels","levels":30}]"#;
+    let (drops, _) = rolled("book", three);
+    assert_eq!((drops[0].item, drops[0].count), (Item::ENCHANTED_BOOK, 1));
     // The levels of an emptied stack are drawn, nothing else.
     let emptied = r#"[{"type":"set_count","count":0},{"type":"enchant_with_levels",
         "levels":{"type":"uniform","min":1,"max":30}}]"#;
@@ -151,10 +154,11 @@ fn a_drawn_component_is_given_to_the_stack() {
         stew: None,
     };
     assert_eq!(drop.components(), None);
-    drop.enchantments = vec![("minecraft:mending", 1)];
+    drop.enchantments = vec![("minecraft:mending", 1), ("minecraft:unbreaking", 3)];
     let components = drop.components().unwrap();
     let mut stored = Compound::new();
     stored.insert("minecraft:mending", Tag::Int(1));
+    stored.insert("minecraft:unbreaking", Tag::Int(3));
     assert_eq!(
         components.get("minecraft:stored_enchantments"),
         Some(&Tag::Compound(stored))
