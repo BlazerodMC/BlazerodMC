@@ -12,7 +12,7 @@ use crate::collision::BlockView;
 use crate::game::movement::tests::{FLOOR, packets};
 use crate::game::{Game, Input};
 use crate::inventory::OFFHAND;
-use crate::world_change::UPDATE_ALL;
+use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE};
 
 const Y: i32 = FLOOR as i32;
 const UNDER: [i32; 3] = [2, Y - 1, 0];
@@ -315,4 +315,47 @@ fn a_second_moss_layer_grows_through_nothing_solid_and_bone_meal_gives_it_every_
         click_face(&mut game, id, clicked, Direction::Up);
     }
     assert_eq!(held(&game, id, 0), 8);
+}
+
+#[test]
+fn bone_meal_grows_no_third_moss_layer_and_no_dripleaf_past_the_top_of_the_world() {
+    let (mut game, id) = builder(GameType::Survival, "minecraft:pale_moss_carpet", &[]);
+    set(&mut game, UNDER, Block::STONE.default_state());
+    for ([x, z], _) in WALLS {
+        for y in [Y, Y + 1, Y + 2] {
+            set(&mut game, [2 + x, y, z], Block::STONE.default_state());
+        }
+    }
+    game.loot.level = LegacyRandom::new(0);
+    click_face(&mut game, id, UNDER, Direction::Up);
+    assert_eq!(state(&game, ABOVE).block(), Block::PALE_MOSS_CARPET);
+    give(&mut game, id, 0, "minecraft:bone_meal", 9, Vec::new());
+    click_face(&mut game, id, ABOVE, Direction::Up);
+    assert!(state(&game, [2, Y + 2, 0]).air());
+    assert_eq!(held(&game, id, 0), 9);
+
+    let (mut game, id) = builder(GameType::Survival, "minecraft:bone_meal", &[]);
+    let top = [2, 319, 0];
+    set(&mut game, [2, 318, 0], Block::CLAY.default_state());
+    set(&mut game, top, Block::BIG_DRIPLEAF.default_state());
+    game.players.get_mut(&id).unwrap().place([0.5, 318.0, 0.5]);
+    game.take_out(id);
+    click_face(&mut game, id, top, Direction::North);
+    assert_eq!(state(&game, top).block(), Block::BIG_DRIPLEAF);
+    assert_eq!(held(&game, id, 0), 3);
+}
+
+#[test]
+fn bone_meal_grows_a_big_dripleaf_into_a_small_one() {
+    let (mut game, id) = builder(GameType::Survival, "minecraft:bone_meal", &[]);
+    set(&mut game, UNDER, Block::CLAY.default_state());
+    set(&mut game, CELL, Block::BIG_DRIPLEAF.default_state());
+    let small = Block::SMALL_DRIPLEAF.default_state();
+    // Without the updates, which would take it down at once.
+    let quiet = UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE;
+    game.chunks.change_block(ABOVE, small, quiet);
+    click_face(&mut game, id, CELL, Direction::North);
+    assert_eq!(state(&game, ABOVE).block(), Block::BIG_DRIPLEAF);
+    assert_eq!(state(&game, CELL).block(), Block::BIG_DRIPLEAF_STEM);
+    assert_eq!(held(&game, id, 0), 2);
 }
