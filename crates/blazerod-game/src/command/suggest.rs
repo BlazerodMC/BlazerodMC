@@ -1,5 +1,6 @@
 //! `CommandDispatcher.getCompletionSuggestions`.
 
+use blazerod_data::Attribute;
 use blazerod_data::MobEffect;
 use blazerod_data::synced::{DAMAGE_TYPE, ENCHANTMENT, TIMELINE, WORLD_CLOCK};
 
@@ -129,6 +130,10 @@ impl<C> Parsed<'_, C> {
                 }
                 Kind::Argument(_, ArgumentType::Effect) => {
                     let names = MobEffect::REGISTRY.entries;
+                    values.extend(item::filtered(names, &word));
+                }
+                Kind::Argument(_, ArgumentType::Attribute) => {
+                    let names = Attribute::REGISTRY.entries;
                     values.extend(item::filtered(names, &word));
                 }
                 Kind::Argument(_, ArgumentType::DamageType) => {

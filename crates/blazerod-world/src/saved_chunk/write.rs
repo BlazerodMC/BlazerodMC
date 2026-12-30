@@ -271,6 +271,19 @@ impl SavedChunk {
         }
     }
 
+    /// Whether the chunk has its features, and whole light would take it to `light`.
+    #[must_use]
+    pub fn awaits_light(&self) -> bool {
+        (ChunkStatus::FEATURES..ChunkStatus::LIGHT).contains(&self.status)
+    }
+
+    /// The light of the file, if it is to be kept: vanilla only takes it from `light` on,
+    /// and with `isLightOn` (`ChunkStatusTasks.isLighted`).
+    #[must_use]
+    pub fn saved_light(&self) -> Option<&ChunkLight> {
+        (self.status >= ChunkStatus::LIGHT && self.light_is_correct()).then_some(&self.light)
+    }
+
     /// Whether [`Self::light`] is that of the blocks (`isLightOn`).
     #[must_use]
     pub fn light_is_correct(&self) -> bool {
@@ -286,13 +299,15 @@ impl SavedChunk {
         same(&self.light.sky, &light.sky) && same(&self.light.block, &light.block)
     }
 
-    /// Takes `light`, computed from these blocks and the world around them: it is written with
-    /// `isLightOn`. Nothing before `initialize_light`, where vanilla has no light yet and
-    /// would not compute it if the file said it was right.
+    /// Takes `light`, computed from these blocks and the whole world around them: it is
+    /// written with `isLightOn`, and a chunk whose features have run has reached `light`.
+    /// Not `spawn`: vanilla still has to put the first animals. Nothing before `features`,
+    /// after which vanilla computes the light anyway.
     pub fn set_light(&mut self, light: &ChunkLight) {
-        if self.status < ChunkStatus::INITIALIZE_LIGHT {
+        if self.status < ChunkStatus::FEATURES {
             return;
         }
+        self.status = self.status.max(ChunkStatus::LIGHT);
         self.light = light.clone();
         self.light_correct = true;
         self.relight = false;

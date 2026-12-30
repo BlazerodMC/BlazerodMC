@@ -11,8 +11,9 @@ use blazerod_world::ticks::SavedTick;
 use blazerod_worldgen::region::ProtoChunk;
 
 /// Whether the features of a saved chunk have been run, and whether what decorations of
-/// its neighbours write in it is not to be kept: it is whole for vanilla, or holds blocks
-/// which the features cannot be run on.
+/// its neighbours write in it is not to be kept: it has its light, which vanilla only
+/// computes once all neighbours are decorated, or holds blocks which the features cannot
+/// be run on.
 #[must_use]
 pub fn stage(saved: &SavedChunk) -> (bool, bool) {
     // Blocks without the status of terrain (`retrogen`), or unknown ones.
@@ -23,7 +24,7 @@ pub fn stage(saved: &SavedChunk) -> (bool, bool) {
         // stays as it is.
         || saved.status == ChunkStatus::TERRAIN && !saved.has_generation_heightmaps();
     let decorated = saved.status >= ChunkStatus::FEATURES || foreign;
-    (decorated, foreign || saved.status == ChunkStatus::FULL)
+    (decorated, foreign || saved.status >= ChunkStatus::LIGHT)
 }
 
 /// The chunk as features see it.
