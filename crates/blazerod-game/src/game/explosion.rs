@@ -6,7 +6,6 @@ use std::collections::HashSet;
 use blazerod_data::{Block, BlockState, ParticleType};
 use blazerod_nbt::Compound;
 use blazerod_protocol::{BlockPos, List, VarInt};
-use blazerod_world::ChunkPos;
 
 use blazerod_protocol::play::clientbound::{BlockParticle, Explode, SoundHolder};
 use blazerod_protocol::play::particle::Particle;
@@ -75,8 +74,12 @@ impl Game {
             if state.air() {
                 continue;
             }
+            // `MovingPistonBlock.getDrops`: those of the block it carries.
+            let carried = (state.block() == Block::MOVING_PISTON)
+                .then(|| self.chunks.moving(cell).map(|moving| moving.carried))
+                .flatten();
             let broken = Broken {
-                state,
+                state: carried.unwrap_or(state),
                 cause: Cause::Explosion {
                     radius,
                     entity: true,
@@ -87,12 +90,10 @@ impl Game {
                 above: self.chunks.block_state(x, y + 1, z),
                 below: self.chunks.block_state(x, y - 1, z),
             };
-            // What a container holds is written in its entry first: the entry lags behind it.
-            self.chunks.sync_containers(ChunkPos {
-                x: x >> 4,
-                z: z >> 4,
-            });
-            let held: Option<Compound> = self.chunks.block_entity(cell).cloned();
+            let held: Option<Compound> = match carried {
+                Some(_) => None,
+                None => self.chunks.synced_block_entity(cell).cloned(),
+            };
             let pos = BlockPos { x, y, z };
             for stack in self.rolled_stacks(pos, &broken, held.as_ref()) {
                 join(&mut drops, pos, stack);

@@ -6,7 +6,7 @@
 | ADM-0002 | Game rule `advance_weather` | reports/registries.json (game_rule) | #217 | done | #666 | `game::weather::tests::without_advance_weather_the_timers_stay_and_the_levels_still_move` |
 | ADM-0003 | Game rule `allow_entering_nether_using_portals` | reports/registries.json (game_rule) | #217 | todo | | |
 | ADM-0004 | Game rule `block_drops` | reports/registries.json (game_rule) | #217 | todo | | |
-| ADM-0005 | Game rule `block_explosion_drop_decay` | reports/registries.json (game_rule) | #217 | done | | the_game_rules_say_what_each_kind_takes |
+| ADM-0005 | Game rule `block_explosion_drop_decay` | reports/registries.json (game_rule) | #217 | done | | each_kind_of_explosion_decays_by_its_own_rule |
 | ADM-0006 | Game rule `command_block_output` | reports/registries.json (game_rule) | #217 | todo | | |
 | ADM-0007 | Game rule `command_blocks_work` | reports/registries.json (game_rule) | #217 | todo | | |
 | ADM-0008 | Game rule `drowning_damage` | reports/registries.json (game_rule) | #217 | done | | `game::breathing::tests::effects_creative_and_the_game_rule_spare_from_drowning`, `game::rules::tests::each_rule_is_read_under_its_name` |
@@ -32,7 +32,7 @@
 | ADM-0028 | Game rule `max_minecart_speed` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0029 | Game rule `max_snow_accumulation_height` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0030 | Game rule `mob_drops` | reports/registries.json (game_rule) | #218 | todo | | |
-| ADM-0031 | Game rule `mob_explosion_drop_decay` | reports/registries.json (game_rule) | #218 | done | | the_game_rules_say_what_each_kind_takes |
+| ADM-0031 | Game rule `mob_explosion_drop_decay` | reports/registries.json (game_rule) | #218 | done | | each_kind_of_explosion_decays_by_its_own_rule |
 | ADM-0032 | Game rule `mob_griefing` | reports/registries.json (game_rule) | #218 | wip | | the_game_rules_say_what_each_kind_takes |
 | ADM-0033 | Game rule `natural_health_regeneration` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0034 | Game rule `player_movement_check` | reports/registries.json (game_rule) | #218 | todo | | |
