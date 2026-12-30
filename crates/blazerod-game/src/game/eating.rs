@@ -223,6 +223,13 @@ pub(super) fn sound_id(name: &str) -> Option<i32> {
     sounds.id(name).map(i32::from)
 }
 
+/// `ItemStack.nextDamageWillBreak`.
+pub(super) fn about_to_break(stack: &Stack) -> bool {
+    stack
+        .durability()
+        .is_some_and(|(damage, max)| damage >= max - 1)
+}
+
 impl Playing {
     pub(super) fn hand_slot(&self, offhand: bool) -> usize {
         match offhand {
@@ -272,6 +279,15 @@ impl Playing {
                 self.begin_use(offhand, &stack, HELD_UP);
             }
             return loaded;
+        }
+        if stack.kind.item == Item::TRIDENT {
+            // `TridentItem.use`: not about to break, and no riptide, which nothing carries out yet.
+            let riptide = crate::tool::enchantment(Some(&stack), "minecraft:riptide") > 0;
+            let held = !riptide && !about_to_break(&stack);
+            if held {
+                self.begin_use(offhand, &stack, HELD_UP);
+            }
+            return held;
         }
         if stack.kind.item == Item::MAP {
             self.unfolds = Some(offhand);
