@@ -16,6 +16,7 @@ use crate::game::entities::MIN_Y;
 use crate::game::movement::View;
 use crate::game::posture;
 use crate::inventory::Stack;
+use crate::tool;
 
 /// `TridentItem.THROW_THRESHOLD_TIME` and `PROJECTILE_SHOOT_POWER`.
 const DRAWN: i32 = 10;
@@ -43,6 +44,13 @@ impl Game {
         let slot = playing.hand_slot(offhand);
         let ready = |stack: &Stack| stack.kind.item == Item::TRIDENT && !about_to_break(stack);
         if ticks < DRAWN || !playing.held(offhand).is_some_and(|stack| ready(&stack)) {
+            return;
+        }
+        let riptide = playing.held(offhand).map_or(0, |stack| {
+            tool::enchantment(Some(&stack), "minecraft:riptide")
+        });
+        if riptide > 0 {
+            self.launch(id, slot, riptide);
             return;
         }
         // It wears first, and is thrown as worn.

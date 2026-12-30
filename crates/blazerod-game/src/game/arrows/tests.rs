@@ -3,7 +3,7 @@ use blazerod_data::synced::ENCHANTMENT;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::clientbound::GameEventKind;
-use blazerod_protocol::play::entity::{EntityValue, SetEntityData};
+use blazerod_protocol::play::entity::{EntityValue, Pose, SetEntityData};
 use blazerod_protocol::play::serverbound::PlayerActionKind as Kind;
 
 use super::*;
@@ -1633,4 +1633,150 @@ fn a_returning_trident_is_lifted_and_pulled_through_walls() {
         );
     }
     assert!(one.returning && one.pitch < 0.0 && !one.removed);
+}
+
+/// Water at the feet of who stands at the origin, or nothing.
+fn pour(game: &mut Game, wet: bool) {
+    let block = match wet {
+        true => blazerod_data::Block::WATER,
+        false => blazerod_data::Block::AIR,
+    };
+    let cell = [0, FLOOR as i32, 0];
+    game.chunks
+        .change_block(cell, block.default_state(), crate::world_change::UPDATE_ALL);
+}
+
+/// A player who holds a trident with `level` of Riptide, `wet` or not.
+fn rider(level: i32, wet: bool) -> (Game, i32, i32) {
+    let (mut game, id, other) = duel(GameType::Survival);
+    let mut levels = Compound::new();
+    levels.insert("minecraft:riptide", Tag::Int(level));
+    let mut components = Compound::new();
+    components.insert("minecraft:enchantments", Tag::Compound(levels));
+    hold(&mut game, id, 0, "minecraft:trident", Some(components));
+    pour(&mut game, wet);
+    run(&mut game, 2);
+    packets(&mut game, id);
+    (game, id, other)
+}
+
+fn flags(game: &Game, id: i32) -> u8 {
+    game.players[&id]
+        .body
+        .data
+        .byte(crate::entity_data::LIVING_FLAGS)
+}
+
+#[test]
+fn riptide_throws_the_wet_player_and_keeps_the_trident() {
+    for level in 1..=3 {
+        let (mut game, id, _) = rider(level, true);
+        game.players.get_mut(&id).unwrap().player.on_ground = true;
+        draw(&mut game, id);
+        run(&mut game, 10);
+        let before = game.players[&id].body.velocity;
+        let from = game.players[&id].player.position;
+        packets(&mut game, id);
+        let_go(&mut game, id);
+        let playing = &game.players[&id];
+        // Level ahead, along the look, on top of the speed there was.
+        let strength = f64::from(1.5 + 0.75 * (level - 1) as f32);
+        assert!((playing.body.velocity[2] - before[2] - strength).abs() < 1.0e-3);
+        // Off the ground.
+        let up = playing.player.position[1] - from[1];
+        assert!((up - f64::from(1.199_999_9_f32)).abs() < 1.0e-6, "{up}");
+        assert!(!playing.player.on_ground);
+        assert_eq!(flags(&game, id) & 4, 4);
+        assert!(game.arrows().is_empty());
+        let trident = in_hand(&mut game, id).unwrap();
+        assert_eq!(trident.durability(), Some((1, 250)));
+        let sound = [
+            SoundEvent::ITEM_TRIDENT_RIPTIDE_1,
+            SoundEvent::ITEM_TRIDENT_RIPTIDE_2,
+            SoundEvent::ITEM_TRIDENT_RIPTIDE_3,
+        ][level as usize - 1];
+        let heard = packets(&mut game, id).into_iter().any(|packet| {
+            matches!(packet, Clientbound::Sound(heard)
+                if heard.sound.registered().unwrap() == i32::from(sound.id()))
+        });
+        assert!(heard);
+        run(&mut game, 1);
+        let playing = &game.players[&id];
+        assert_eq!(playing.body.pose, Pose::SpinAttack);
+        // Using something else does not end the spin.
+        run(&mut game, 17);
+        assert_eq!(flags(&game, id) & 4, 4);
+        run(&mut game, 3);
+        assert_eq!(flags(&game, id) & 4, 0);
+        assert_eq!(game.players[&id].body.pose, Pose::Standing);
+    }
+}
+
+/// Dry, it is not even drawn; dried while drawn, it does not leave.
+#[test]
+fn riptide_asks_for_water_or_rain() {
+    let (mut game, id, _) = rider(1, false);
+    draw(&mut game, id);
+    assert!(game.players[&id].using.is_none());
+
+    let (mut game, id, _) = rider(1, true);
+    draw(&mut game, id);
+    pour(&mut game, false);
+    run(&mut game, 10);
+    let_go(&mut game, id);
+    assert!(game.players[&id].spin.is_none());
+    assert_eq!(in_hand(&mut game, id).unwrap().durability(), Some((0, 250)));
+
+    let (mut game, id, _) = rider(1, false);
+    game.set_weather(0, 100_000, true, false);
+    run(&mut game, 100);
+    draw(&mut game, id);
+    run(&mut game, 10);
+    let_go(&mut game, id);
+    assert!(game.players[&id].spin.is_some());
+}
+
+/// The first one met is hit for eight, and the spin bounces off them.
+#[test]
+fn a_spin_attack_strikes_the_first_it_meets() {
+    let (mut game, id, other) = rider(1, true);
+    draw(&mut game, id);
+    run(&mut game, 30);
+    let_go(&mut game, id);
+    let at = game.players[&id].player.position;
+    game.players.get_mut(&other).unwrap().player.position = [at[0], at[1], at[2] + 0.4];
+    let speed = game.players[&id].body.velocity[2];
+    let whole = health(&game, other);
+    game.tick_riptide(id);
+    assert_eq!(whole - health(&game, other), 8.0);
+    let playing = &game.players[&id];
+    assert!(playing.spin.is_none());
+    assert_eq!(flags(&game, id) & 4, 0);
+    assert!(
+        (playing.body.velocity[2] + speed * 0.2).abs() < 0.2,
+        "{speed}"
+    );
+
+    // A spectator is passed through.
+    let (mut game, id, other) = rider(1, true);
+    switch(&mut game, other, GameType::Spectator);
+    draw(&mut game, id);
+    run(&mut game, 30);
+    let_go(&mut game, id);
+    let at = game.players[&id].player.position;
+    game.players.get_mut(&other).unwrap().player.position = at;
+    game.tick_riptide(id);
+    assert!(game.players[&id].spin.is_some());
+
+    // A creature is met too.
+    let (mut game, id, _) = rider(1, true);
+    draw(&mut game, id);
+    run(&mut game, 30);
+    let_go(&mut game, id);
+    let [x, y, z] = game.players[&id].player.position;
+    summoned(&mut game, "minecraft:cow", y, [x, z], "minecraft:air");
+    let cow = game.mobs().iter().next().unwrap().id;
+    let whole = game.mobs().get(cow).unwrap().health;
+    game.tick_riptide(id);
+    assert_eq!(whole - game.mobs().get(cow).unwrap().health, 8.0);
 }

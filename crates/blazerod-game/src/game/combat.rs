@@ -17,6 +17,7 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::mth::{cos, sin};
 use blazerod_worldgen::random::RandomSource;
 
+use super::arrows;
 use super::{Game, Playing, posture};
 use crate::collision::Bounds;
 use crate::entity_data::SPRINT;
@@ -383,7 +384,7 @@ impl Game {
     }
 
     /// `Player.attack` on another player or on a creature.
-    fn attack(&mut self, id: i32, target: i32, weapon: Option<&Stack>) {
+    pub(super) fn attack(&mut self, id: i32, target: i32, weapon: Option<&Stack>) {
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
@@ -397,7 +398,11 @@ impl Game {
             return;
         };
         let player = &playing.player;
-        let damage = player.value(const { index_of("minecraft:attack_damage") }) as f32;
+        // A spin attack hits with its own strength (`autoSpinAttackDmg`).
+        let damage = match playing.spin {
+            Some(_) => arrows::SPIN_DAMAGE,
+            None => player.value(const { index_of("minecraft:attack_damage") }) as f32,
+        };
         let knockback = player.value(const { index_of("minecraft:attack_knockback") }) as f32;
         let slot = usize::from(player.selected_slot);
         // Half a tick ahead, between two ticks.

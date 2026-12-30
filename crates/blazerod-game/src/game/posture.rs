@@ -6,7 +6,7 @@
 //!   touches it, never in flight;
 //! - water cancels a fall, lava halves it.
 //!
-//! Not simulated: currents, fluid pushing and slowing, sleeping, elytra, trident.
+//! Not simulated: currents, fluid pushing and slowing, sleeping, elytra.
 
 use super::traversal::{enters, intersected};
 use blazerod_data::{Block, BlockState, Fluid};
@@ -46,7 +46,7 @@ const SEEN: usize = 256;
 pub(super) fn size(pose: Pose) -> (f32, f32) {
     match pose {
         Pose::Crouching => (1.5, 1.27),
-        Pose::Swimming => (0.6, 0.4),
+        Pose::Swimming | Pose::SpinAttack => (0.6, 0.4),
         Pose::Sleeping => (0.2, 0.2),
         _ => (1.8, 1.62),
     }
@@ -309,6 +309,8 @@ impl Playing {
             Pose::Sleeping
         } else if self.body.data.flag(SWIMMING) {
             Pose::Swimming
+        } else if self.spin.is_some() {
+            Pose::SpinAttack
         } else if self.body.data.flag(SHIFT) && !self.player.abilities.flying {
             Pose::Crouching
         } else {

@@ -705,6 +705,12 @@ impl Playing {
         }
     }
 
+    /// The hop of Riptide off the ground.
+    pub(super) fn hop(&mut self, chunks: &LoadedChunks, collider: &mut Collider) {
+        self.simulate(chunks, collider, [0.0, f64::from(1.199_999_9_f32), 0.0]);
+        self.player.on_ground = false;
+    }
+
     /// `Player.move` on the server side: the position, flags and velocity that the obstacles leave.
     /// Returns true if it bumped horizontally.
     fn simulate(
