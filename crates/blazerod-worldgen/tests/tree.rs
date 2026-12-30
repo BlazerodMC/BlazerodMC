@@ -937,3 +937,28 @@ fn a_coral_too_deep_is_refused() {
     assert!(with(&added, chain(14)).is_ok());
     refused(&added, chain(15), "too deeply");
 }
+
+#[test]
+fn underwater_magma_matches_vanilla() {
+    features::places_as_vanilla("magma");
+}
+
+/// The numbers have vanilla's bounds, and a wide cube laid often is too much work.
+#[test]
+fn odd_underwater_magma_is_refused() {
+    let magma = |search: i32, radius: i32, chance: f64| {
+        json!({"type": "underwater_magma", "floor_search_range": search,
+            "placement_radius_around_floor": radius,
+            "placement_probability_per_valid_position": chance})
+    };
+    assert!(with(&[], magma(512, 8, 1.0)).is_ok());
+    refused(&[], magma(513, 1, 0.5), "floor_search_range");
+    refused(&[], magma(5, 65, 0.5), "radius");
+    refused(&[], magma(5, 1, 1.5), "probability");
+    let often = |of: Value| {
+        let placed = json!({"feature": of, "placement": [{"type": "count", "count": 256}]});
+        json!({"type": "sequence", "features": [placed]})
+    };
+    assert!(with(&[], often(magma(5, 8, 0.5))).is_ok());
+    refused(&[], often(magma(5, 64, 0.5)), "too long");
+}

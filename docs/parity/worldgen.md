@@ -100,7 +100,7 @@
 | GEN-0096 | `stepped_column_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0097 | `template` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0098 | `tree` feature | reports/registries.json (worldgen/feature_type) | #198 | wip | | `trees_match_vanilla` |
-| GEN-0099 | `underwater_magma` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
+| GEN-0099 | `underwater_magma` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `underwater_magma_matches_vanilla` |
 | GEN-0100 | `vegetation_patch` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `pale_gardens_match_vanilla` |
 | GEN-0101 | `vines` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `bamboo_vines_and_springs_match_vanilla` |
 | GEN-0102 | `void_start_platform` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
