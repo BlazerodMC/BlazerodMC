@@ -8,6 +8,7 @@ use super::types::{GlobalPos, Vec3, bit_flags};
 use crate::BlockPos;
 use crate::common::wire_enum;
 use crate::packet::packet;
+use crate::play::particle::Particle;
 use crate::{
     ByteArray, Decode, Encode, Error, Identifier, List, Reader, TextComponentNbt, VarInt, VarLong,
 };
@@ -584,10 +585,9 @@ packet! {
 }
 
 packet! {
-    /// `ClientboundLevelParticlesPacket`, of a particle which carries no data: its registry
-    /// number alone says it.
+    /// `ClientboundLevelParticlesPacket`.
     pub struct LevelParticles {
-        pub particle: VarInt,
+        pub particle: Particle,
         pub override_limiter: bool,
         pub always_show: bool,
         pub x: f64,

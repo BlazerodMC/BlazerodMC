@@ -413,7 +413,11 @@ pub fn places_as_vanilla(name: &str) {
             palette: states(&cases["palette"]),
             surfaces: states(&cases["surfaces"]),
             min_y: number(&world["min_y"]),
-            rarity,
+            // A world may have its own.
+            rarity: world
+                .get("rarity")
+                .and_then(Value::as_u64)
+                .unwrap_or(rarity),
             open: world.get("open").is_some(),
             halls: world.get("halls").is_some(),
             ocean: world.get("ocean").is_some(),
