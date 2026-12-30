@@ -407,7 +407,7 @@ fn an_omen_is_heard_when_it_is_new() {
     let omen = MobEffect::BAD_OMEN;
     let heard = |game: &mut Game| {
         let sounds = packets(game, id).into_iter().filter_map(|p| match p {
-            Clientbound::Sound(sound) => Some(sound.sound.0 - 1),
+            Clientbound::Sound(sound) => Some(sound.sound.registered().unwrap()),
             _ => None,
         });
         sounds.collect::<Vec<_>>()

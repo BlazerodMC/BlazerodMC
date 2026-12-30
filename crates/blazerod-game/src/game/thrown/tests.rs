@@ -71,7 +71,7 @@ fn a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent() {
     let sound = i32::from(SoundEvent::ENTITY_SNOWBALL_THROW.id());
     assert!(sent.iter().any(|packet| matches!(
         packet,
-        Clientbound::Sound(heard) if heard.sound.0 - 1 == sound && heard.volume == 0.5
+        Clientbound::Sound(heard) if heard.sound.registered().unwrap() == sound && heard.volume == 0.5
     )));
 }
 
@@ -247,7 +247,7 @@ fn a_snowball_is_felt_by_a_player_and_an_egg_is_not() {
         let others = packets(&mut game, id);
         let heard = others
             .iter()
-            .any(|packet| matches!(packet, Clientbound::Sound(heard) if heard.sound.0 - 1 == hurt));
+            .any(|packet| matches!(packet, Clientbound::Sound(heard) if heard.sound.registered().unwrap() == hurt));
         assert_eq!(heard, expected, "{item}");
     }
 }
@@ -285,7 +285,7 @@ fn a_raised_shield_stops_the_push_of_a_snowball_from_the_front_only() {
         assert_eq!(felt(&sent, other), (felt_it, felt_it), "{yaw}");
         let block = i32::from(SoundEvent::ITEM_SHIELD_BLOCK.id());
         let heard = sent.iter().any(
-            |packet| matches!(packet, Clientbound::Sound(heard) if heard.sound.0 - 1 == block),
+            |packet| matches!(packet, Clientbound::Sound(heard) if heard.sound.registered().unwrap() == block),
         );
         assert_eq!(heard, !felt_it, "{yaw}");
         let inventory = game.players.get_mut(&other).unwrap().player.inventory_mut();
@@ -390,7 +390,11 @@ fn each_throw_is_heard_and_the_stack_is_sent_back() {
         run(&mut game, 1);
         let sent = packets(&mut game, id);
         let heard = sent.iter().find_map(|packet| match packet {
-            Clientbound::Sound(heard) if heard.sound.0 - 1 == i32::from(sound.id()) => Some(heard),
+            Clientbound::Sound(heard)
+                if heard.sound.registered().unwrap() == i32::from(sound.id()) =>
+            {
+                Some(heard)
+            }
             _ => None,
         });
         let heard = heard.expect(item);
@@ -448,7 +452,7 @@ fn a_pearl_brings_its_thrower_where_it_fell_and_hurts_them() {
     let thrown = i32::from(SoundEvent::ENTITY_ENDER_PEARL_THROW.id());
     assert!(sent.iter().any(|packet| matches!(
         packet,
-        Clientbound::Sound(heard) if heard.sound.0 - 1 == thrown
+        Clientbound::Sound(heard) if heard.sound.registered().unwrap() == thrown
     )));
     // Where it was before the move which ended its flight.
     let mut before = [0.0; 3];
@@ -472,7 +476,7 @@ fn a_pearl_brings_its_thrower_where_it_fell_and_hurts_them() {
     )));
     assert!(sent.iter().any(|packet| matches!(
         packet,
-        Clientbound::Sound(heard) if heard.sound.0 - 1 == arrived
+        Clientbound::Sound(heard) if heard.sound.registered().unwrap() == arrived
             && heard.source.0 == PLAYERS_SOURCE
             && (heard.volume, heard.pitch) == (1.0, 1.0)
     )));

@@ -131,7 +131,7 @@
 | ENT-0127 | `snow_golem` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0128 | `snowball` entity | reports/registries.json (entity_type) | #126 | done | | `game::thrown::tests::a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent` |
 | ENT-0129 | `spawner_minecart` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0130 | `spectral_arrow` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0130 | `spectral_arrow` entity | reports/registries.json (entity_type) | #126 | wip | | `game::arrows::tests::a_spectral_arrow_keeps_how_long_it_makes_glow` |
 | ENT-0131 | `spider` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0132 | `splash_potion` entity | reports/registries.json (entity_type) | #126 | wip | | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ENT-0133 | `spruce_boat` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -405,8 +405,8 @@
 | ENT-0401 | Arrows: damage = speed x base, random critical, enchantments, fire, knockback | world/entity/projectile/arrow/AbstractArrow.java onHitEntity | #177 | wip | | `arrow::tests::damage_comes_from_the_speed_and_a_critical_draw_adds_to_it`, `game::arrows::tests::an_arrow_hurts_the_player_it_meets_and_stays_in_them_a_while`, `game::arrows::tests::an_arrow_hurts_a_creature_throws_it_and_kills_it` |
 | ENT-0402 | Arrows: stuck in a block, shaking, fall if the block is removed, despawn at 1200 ticks | world/entity/projectile/arrow/AbstractArrow.java tick | #178 | done | | `arrow::tests::it_falls_when_the_block_goes`, `arrow::tests::it_stops_just_short_of_the_block_it_strikes_and_lasts_1200_ticks` |
 | ENT-0403 | Arrows: pickup (allowed, creative, forbidden) and returned item | world/entity/projectile/arrow/AbstractArrow.java playerTouch | #178 | done | | `game::arrows::tests::an_arrow_in_the_ground_shakes_thuds_and_is_picked_up_again` |
-| ENT-0404 | Tipped arrows: effects applied, color fading after 600 ticks on the ground | world/entity/projectile/arrow/Arrow.java doPostHurtEffects | #178 | todo | | |
-| ENT-0405 | Spectral arrow: glowing 200 ticks | world/entity/projectile/arrow/SpectralArrow.java doPostHurtEffects | #178 | todo | | |
+| ENT-0404 | Tipped arrows: effects applied, color fading after 600 ticks on the ground | world/entity/projectile/arrow/Arrow.java doPostHurtEffects | #178 | wip | | `game::arrows::tests::a_tipped_arrow_in_the_ground_washes_out` |
+| ENT-0405 | Spectral arrow: glowing 200 ticks | world/entity/projectile/arrow/SpectralArrow.java doPostHurtEffects | #178 | done | | `game::arrows::tests::a_spectral_arrow_makes_its_target_glow` |
 | ENT-0406 | Trident: damage, a single hit, return by Loyalty, drop if owner invalid | world/entity/projectile/arrow/ThrownTrident.java tick | #178 | todo | | |
 | ENT-0407 | Trident: enchantment effects on impact (Channeling lightning, block) | world/entity/projectile/arrow/ThrownTrident.java hitBlockEnchantmentEffects | #178 | todo | | |
 | ENT-0408 | Snowball, ice ball: damage (blaze, speed) and particles | world/entity/projectile/throwableitemprojectile/ThrowableBallProjectile.java onHitEntity | #178 | wip | | `game::thrown::tests::a_snowball_pushes_a_creature_north_south_east_and_west_without_harm` |

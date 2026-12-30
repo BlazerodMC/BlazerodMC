@@ -115,7 +115,7 @@ fn fire_catches_after_a_second_burns_after_and_water_puts_it_out() {
     assert_eq!(fire(&game, id), -IMMUNE_TICKS);
     let hiss = i32::from(SoundEvent::ENTITY_GENERIC_EXTINGUISH_FIRE.id());
     let heard = packets(&mut game, id);
-    let hissed = |p: &Clientbound| matches!(p, Clientbound::Sound(s) if s.sound.0 - 1 == hiss);
+    let hissed = |p: &Clientbound| matches!(p, Clientbound::Sound(s) if s.sound.registered().unwrap() == hiss);
     assert!(heard.iter().any(hissed));
 }
 
@@ -330,7 +330,7 @@ fn the_hiss_is_heard_once_a_second_at_most() {
         game.players.get_mut(&id).unwrap().player.fire_ticks = 100;
         ticks(game, 1);
         let sent = packets(game, id);
-        let hissed = |p: &&Clientbound| matches!(p, Clientbound::Sound(s) if s.sound.0 - 1 == hiss);
+        let hissed = |p: &&Clientbound| matches!(p, Clientbound::Sound(s) if s.sound.registered().unwrap() == hiss);
         sent.iter().filter(hissed).count()
     };
     assert_eq!(hisses(&mut game), 1);
