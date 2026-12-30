@@ -357,7 +357,7 @@ pub struct LoadedChunks {
     comparators: HashMap<ChunkPos, comparators::Comparators>,
     /// What a fluid has done that players see or hear.
     pub(crate) fluid_effects: Vec<([i32; 3], FluidEffect)>,
-    /// What the block entities of the blocks a fluid washed away held (heads).
+    /// What the block entities of the destroyed blocks held, for their drops.
     pub(crate) washed_entities: Vec<([i32; 3], Compound)>,
     /// Those handed over recently, and when they can be handed over again
     /// (`ChunkMap.nextChunkSaveTime`).

@@ -196,6 +196,7 @@ impl Game {
 
     /// The drops of the blocks that lost their support, with the states they had.
     pub(super) fn drop_destroyed(&mut self, destroyed: &[([i32; 3], BlockState)]) {
+        // Put back once done: the blocks under pistons come in a second call.
         let entities = std::mem::take(&mut self.chunks.washed_entities);
         // Looked up by position: a flood destroys thousands of blocks in one tick.
         let mut waiting: HashMap<[i32; 3], VecDeque<BlockState>> = HashMap::new();
@@ -228,6 +229,7 @@ impl Game {
             let entity = held.get(&[x, y, z]).copied();
             self.drop_block(BlockPos { x, y, z }, &broken, entity);
         }
+        self.chunks.washed_entities = entities;
     }
 
     /// Wears the tool and rolls the drops of the block `id` has just mined, which was `state`.
