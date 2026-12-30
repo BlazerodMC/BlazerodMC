@@ -334,10 +334,64 @@ packet! {
 }
 
 packet! {
-    /// `ClientboundRecipeBookAddPacket`, without recipes.
+    /// `ClientboundRecipeBookAddPacket`.
     pub struct RecipeBookAdd {
-        pub entries: Nothing,
+        pub entries: RecipeEntries,
         pub replace: bool,
+    }
+}
+
+/// The entries of [`RecipeBookAdd`], already written: the server only copies what
+/// `cargo xtask vanilla` encoded of each `RecipeDisplayEntry`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct RecipeEntries {
+    pub count: i32,
+    pub bytes: Vec<u8>,
+}
+
+impl RecipeEntries {
+    /// `FLAG_NOTIFICATION`: a toast says that the recipe is new.
+    pub const NOTIFICATION: u8 = 1;
+    /// `FLAG_HIGHLIGHT`: the book shows it as new.
+    pub const HIGHLIGHT: u8 = 2;
+
+    /// Appends the entry of the display `id`: `body` is all that lies between it and the flags.
+    pub fn push(&mut self, id: u16, body: &[u8], flags: u8) {
+        self.count += 1;
+        // A `VarInt` always fits.
+        let _ = VarInt(id.into()).encode(&mut self.bytes);
+        self.bytes.extend_from_slice(body);
+        self.bytes.push(flags);
+    }
+}
+
+impl Encode for RecipeEntries {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        VarInt(self.count).encode(out)?;
+        out.extend_from_slice(&self.bytes);
+        Ok(())
+    }
+}
+
+impl<'a> Decode<'a> for RecipeEntries {
+    /// The entries are not read one by one: they are all but the last byte of the packet,
+    /// `replace`.
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        // No more entries than the bytes between the count and `replace`.
+        let count = reader.length(reader.remaining().saturating_sub(2))?;
+        let length = reader.remaining().saturating_sub(1);
+        let bytes = reader.take(length)?.to_vec();
+        Ok(Self {
+            count: count as i32,
+            bytes,
+        })
+    }
+}
+
+packet! {
+    /// `ClientboundRecipeBookRemovePacket`: the displays which leave the book.
+    pub struct RecipeBookRemove {
+        pub recipes: List<VarInt>,
     }
 }
 
@@ -615,6 +669,28 @@ packet! {
         pub count: VarInt,
         /// 0 by default.
         pub randomization: VarInt,
+    }
+}
+
+packet! {
+    /// `ClientboundExplodePacket`.
+    pub struct Explode {
+        pub center: Vec3,
+        pub radius: f32,
+        pub block_count: i32,
+        pub particle: Option<Particle>,
+        pub sound: Option<SoundHolder>,
+        pub block_particles: List<BlockParticle>,
+    }
+}
+
+packet! {
+    /// One of the particles thrown up where the blocks were, drawn as often as its weight.
+    pub struct BlockParticle {
+        pub particle: Particle,
+        pub scaling: f32,
+        pub speed: f32,
+        pub weight: VarInt,
     }
 }
 

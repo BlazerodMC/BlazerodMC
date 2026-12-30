@@ -1734,3 +1734,78 @@ fn a_grindstone_is_placed_on_every_face_and_needs_no_support() {
         assert_eq!(game.chunks.block_state(x, y, z), Some(placed), "{case}");
     }
 }
+
+/// Whether a click on the floor builds `item` in the cell at `[2, Y, 0]`, where `summoned`
+/// entities stand at `at`.
+fn builds_among(item: &str, summoned: &str, at: [f64; 3]) -> bool {
+    let (mut game, id) = builder(GameType::Survival, item, &[]);
+    let [x, y, z] = at;
+    game.run_console(&format!("summon {summoned} {x} {y} {z}"), true);
+    assert!(game.entities.store.entities().count() > 0, "{summoned}");
+    click(&mut game, id, [2, Y - 1, 0], false);
+    let built = block_at(&game, [2, Y, 0]) != Block::AIR;
+    assert_eq!(held(&game, id, 0), 3 - i32::from(built), "{summoned}");
+    built
+}
+
+#[test]
+fn creatures_falling_blocks_and_lit_tnt_stand_in_the_way_and_nothing_else() {
+    let middle = [2.5, FLOOR, 0.5];
+    for (kind, stops) in [
+        ("cow", true),
+        ("pig", true),
+        ("zombie", true),
+        ("falling_block", true),
+        ("tnt", true),
+        (r#"item {Item:{id:"minecraft:stick",count:1}}"#, false),
+        ("experience_orb", false),
+        ("arrow", false),
+        ("snowball", false),
+        ("area_effect_cloud", false),
+        ("lightning_bolt", false),
+    ] {
+        // The data follows the position.
+        let (name, data) = kind.split_once(' ').unwrap_or((kind, ""));
+        let [x, y, z] = middle;
+        let (mut game, id) = builder(GameType::Survival, "minecraft:stone", &[]);
+        let command = format!("summon {name} {x} {y} {z} {data}");
+        game.run_console(command.trim_end(), true);
+        assert_eq!(game.entities.store.entities().count(), 1, "{name}");
+        click(&mut game, id, [2, Y - 1, 0], false);
+        let built = block_at(&game, [2, Y, 0]) != Block::AIR;
+        assert_eq!(built, !stops, "{name}");
+        assert_eq!(held(&game, id, 0), 3 - i32::from(built), "{name}");
+    }
+}
+
+#[test]
+fn an_entity_is_in_the_way_of_the_shape_of_a_block_and_of_no_more() {
+    // A torch has no shape to run into; a carpet is a sixteenth of one.
+    assert!(builds_among("minecraft:torch", "cow", [2.5, FLOOR, 0.5]));
+    assert!(!builds_among(
+        "minecraft:white_carpet",
+        "cow",
+        [2.5, FLOOR, 0.5]
+    ));
+    assert!(builds_among(
+        "minecraft:white_carpet",
+        "cow",
+        [2.5, FLOOR + 0.0625, 0.5]
+    ));
+    // A cow is 0.9 wide: it reaches into the cell from 0.45 off and no further, on each side,
+    // across the border of the sections at z = 0 too.
+    for [dx, dz] in [[-0.44, 0.5], [1.44, 0.5], [0.5, -0.44], [0.5, 1.44]] {
+        let at = [2.0 + dx, FLOOR, dz];
+        assert!(!builds_among("minecraft:stone", "cow", at), "{at:?}");
+    }
+    for [dx, dz] in [[-0.46, 0.5], [1.46, 0.5], [0.5, -0.46], [0.5, 1.46]] {
+        let at = [2.0 + dx, FLOOR, dz];
+        assert!(builds_among("minecraft:stone", "cow", at), "{at:?}");
+    }
+    // 1.4 high: its head is in the cell from below.
+    assert!(!builds_among(
+        "minecraft:stone",
+        "cow",
+        [2.5, FLOOR - 1.3, 0.5]
+    ));
+}

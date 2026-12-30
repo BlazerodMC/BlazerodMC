@@ -11,7 +11,8 @@ use super::opener_tests::{close, join, seen, ticks};
 use super::tests::{left, told, use_block, window};
 use crate::collision::BlockView;
 use crate::game::breaking::tests::dig;
-use crate::game::{Game, Input};
+use crate::game::broken_tests::lying;
+use crate::game::{Game, Input, Interaction};
 use crate::inventory::{Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
@@ -234,4 +235,55 @@ fn it_keeps_what_it_holds_as_an_item() {
     // On the floor where it stood.
     use_block(&mut game, id, [x, y - 1, z], false);
     assert_eq!(boxed(&mut game), [(Item::STONE, 5)]);
+}
+
+/// How many diamonds lie on the ground loose, and with those inside the boxes there.
+fn diamonds(game: &Game) -> (i32, i32) {
+    let items = game.items();
+    let loose = items
+        .iter()
+        .filter(|one| one.stack.kind.item == Item::DIAMOND);
+    let loose = loose.map(|one| one.stack.count).sum();
+    (loose, lying(game, Item::DIAMOND))
+}
+
+/// A blast drops what a container which somebody looks into holds, once.
+#[test]
+fn a_blast_on_an_open_chest_drops_what_it_holds_once() {
+    let (mut game, id) = survival(Block::CHEST, &[]);
+    open(&mut game, id, AT);
+    let mut slots = game.chunks.container(AT).unwrap().to_vec();
+    slots[0] = Slot::Stack(Stack::plain(Item::DIAMOND, 3));
+    assert!(game.chunks.set_container(AT, &slots));
+    let [x, y, z] = AT.map(f64::from);
+    game.explode([x - 0.5, y + 0.5, z + 0.5], 4.0, Interaction::Tnt);
+    assert_eq!(diamonds(&game), (3, 3));
+    ticks(&mut game, 1);
+    assert_eq!(window(&game, id), 0);
+}
+
+/// Full, looked into, and next to TNT which the blast sets off: the box drops once, with what
+/// it holds, and the blast which follows spills nothing more.
+#[test]
+fn a_blast_and_the_one_which_follows_drop_an_open_box_once() {
+    let (mut game, id) = survival(Block::SHULKER_BOX, &[]);
+    let beside = [AT[0] + 1, AT[1], AT[2]];
+    set(&mut game, beside, Block::TNT.default_state());
+    open(&mut game, id, AT);
+    let mut slots = game.chunks.container(AT).unwrap().to_vec();
+    slots[0] = Slot::Stack(Stack::plain(Item::DIAMOND, 3));
+    assert!(game.chunks.set_container(AT, &slots));
+    let [x, y, z] = AT.map(f64::from);
+    game.explode([x - 0.5, y + 0.5, z + 0.5], 4.0, Interaction::Tnt);
+    assert_eq!(diamonds(&game), (0, 3));
+    // Out of the way of what would be picked up.
+    game.players.get_mut(&id).unwrap().player.position[2] += 12.0;
+    ticks(&mut game, 40);
+    assert_ne!(
+        game.chunks
+            .block_state(beside[0], beside[1], beside[2])
+            .map(|state| state.block()),
+        Some(Block::TNT)
+    );
+    assert_eq!(diamonds(&game), (0, 3));
 }

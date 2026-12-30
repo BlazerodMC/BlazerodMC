@@ -16,7 +16,7 @@ use blazerod_protocol::play::entity::{
     PlayerInfo, PlayerInfoRemove, PlayerInfoUpdate, player_info,
 };
 use blazerod_protocol::play::serverbound::{
-    ContainerInput, Direction, PlayerActionKind, PlayerCommandAction,
+    ContainerInput, Direction, PlayerActionKind, PlayerCommandAction, RecipeBookType,
 };
 use blazerod_protocol::play::{Clientbound, GlobalPos};
 use blazerod_protocol::profile::Properties;
@@ -77,9 +77,12 @@ mod entity_files;
 mod equipment;
 mod equipping;
 mod expel;
+mod explosion;
+pub use explosion::Interaction;
 mod experience;
 mod falling;
 mod fire;
+mod floating;
 mod fluids;
 mod freezing;
 mod furnaces;
@@ -90,6 +93,7 @@ mod hunger;
 mod ignite;
 mod items;
 mod maps;
+mod tilting;
 mod tnt;
 mod treasure;
 pub(crate) use treasure::is_map;
@@ -109,8 +113,10 @@ pub(crate) mod potions;
 mod precipitation;
 mod prediction;
 mod random_ticks;
+mod recipes;
 mod rules;
 mod saplings;
+mod shelves;
 mod signs;
 mod sleeping;
 mod sound_blocks;
@@ -246,6 +252,14 @@ pub enum Input {
     ContainerButton {
         container: i32,
         button: i32,
+    },
+    /// `recipe_book_seen_recipe`: the display of a new recipe which has been looked at.
+    RecipeSeen(i32),
+    /// `recipe_book_change_settings`: a book opened, closed or filtered.
+    BookSettings {
+        book: RecipeBookType,
+        open: bool,
+        filtering: bool,
     },
     /// `rename_item`: the name typed at an anvil.
     RenameItem(String),
@@ -632,6 +646,12 @@ impl Playing {
                 self.charge_builds(built, terrain.load);
             }
             Input::CloseContainer => self.close_container(),
+            Input::RecipeSeen(display) => self.recipe_seen(display),
+            Input::BookSettings {
+                book,
+                open,
+                filtering,
+            } => self.book_settings(book, open, filtering),
             Input::CreativeSlot(slot, stack) => {
                 let price = creative_price(&stack);
                 self.travel.spent += price;
@@ -1271,26 +1291,15 @@ impl Game {
         playing.send(&Clientbound::SetHeldSlot(packets::SetHeldSlot {
             slot: VarInt(playing.player.selected_slot.into()),
         }));
-        // Recipes, commands and book: their empty form (#103, #307).
         playing.send(&Clientbound::UpdateRecipes(packets::UpdateRecipes {
             item_sets: property_sets(),
             stonecutter_recipes: recipes_sent(),
         }));
         self.send_permissions(id, playing);
-        let closed = packets::BookSettings {
-            open: false,
-            filtering: false,
-        };
-        playing.send(&Clientbound::RecipeBookSettings(
-            packets::RecipeBookSettings {
-                crafting: closed.clone(),
-                furnace: closed.clone(),
-                blast_furnace: closed.clone(),
-                smoker: closed,
-            },
-        ));
+        let (settings, entries) = playing.player.book.initial();
+        playing.send(&Clientbound::RecipeBookSettings(settings));
         playing.send(&Clientbound::RecipeBookAdd(packets::RecipeBookAdd {
-            entries: packets::Nothing,
+            entries,
             replace: true,
         }));
         playing.teleport();
@@ -1413,7 +1422,7 @@ impl Game {
         playing.body.appearance = None;
         let changed_hat = hat(playing) != before;
         let click = playing.predictions.click.take();
-        let bucket = playing.predictions.bucket.take();
+        let aimed = playing.predictions.aimed.take();
         let egg = playing.predictions.egg.take();
         self.swing_accepted(id);
         self.eat_at_once(id);
@@ -1421,9 +1430,11 @@ impl Game {
         self.shoot_crossbow(id);
         self.throw_item(id);
         self.use_empty_map(id);
-        if let Some(offhand) = bucket {
+        if let Some(offhand) = aimed {
             let built = self.players.get(&id).map_or(0, Playing::built);
+            // Each leaves the other's items alone.
             self.use_bucket(id, offhand);
+            self.lay_on_water(id, offhand);
             if let Some(playing) = self.players.get_mut(&id) {
                 playing.charge_builds(built, &mut self.load);
             }
@@ -1518,6 +1529,7 @@ impl Game {
         }
         self.tick_entities();
         self.press_plates();
+        self.tilt_leaves();
         self.tick_block_entities();
         self.tick_sign_editors();
         for playing in self.players.values_mut() {
