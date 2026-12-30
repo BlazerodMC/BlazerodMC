@@ -14,21 +14,28 @@ use blazerod_worldgen::structure::{
 
 use super::{Held, NoiseGenerator, templates::connect};
 
-/// How many chunks around the one it starts in a structure of one piece reaches: none
-/// is wider than 32 blocks, and a turned template begins no further than a chunk west.
-const REACH: i32 = 1;
-
 /// How far around a chunk the starts are which may reach it (`createReferences`), which
 /// only a mineshaft needs: it grows 80 blocks every way.
 const FAR: i32 = 8;
 
-/// Whether the set, by its index, may start a mineshaft.
-fn wide(state: &StructureState, set: usize) -> bool {
+/// Whether a start of this kind `[dx, dz]` chunks away may write in a chunk.
+fn reaches(kind: StructureType, [dx, dz]: [i32; 2]) -> bool {
+    let away = dx.abs().max(dz.abs());
+    match kind {
+        StructureType::Mineshaft => away <= FAR,
+        // The small ruins of a cluster lie up to two chunks around the large one.
+        StructureType::OceanRuin => away <= 3,
+        // No other is wider than 32 blocks, a turned template begins no further than a
+        // chunk west, and none reaches north.
+        _ => dx.abs() <= 1 && (-1..=0).contains(&dz),
+    }
+}
+
+/// Whether a start of the set, by its index, may write that far.
+fn set_reaches(state: &StructureState, set: usize, offset: [i32; 2]) -> bool {
     let structures = state.structures();
-    let mineshaft = |entry: &blazerod_worldgen::structure::Entry| {
-        structures.structures[entry.structure].kind == StructureType::Mineshaft
-    };
-    structures.sets[set].entries.iter().any(mineshaft)
+    let mut entries = structures.sets[set].entries.iter();
+    entries.any(|entry| reaches(structures.structures[entry.structure].kind, offset))
 }
 
 /// The structures of a dimension whose sets may start something written here.
@@ -67,8 +74,7 @@ impl NoiseGenerator {
         for dx in -FAR..=FAR {
             for dz in -FAR..=FAR {
                 let source = [pos.x.wrapping_add(dx), pos.z.wrapping_add(dz)];
-                let near = dx.abs() <= REACH && dz.abs() <= REACH;
-                let wanted = |set| near || wide(state, set);
+                let wanted = |set| set_reaches(state, set, [dx, dz]);
                 let starts = self
                     .terrain
                     .structure_starts_of(state, &self.source, source, wanted);
@@ -110,12 +116,10 @@ impl NoiseGenerator {
                 continue;
             }
             let name = &structure.name;
-            let mineshaft = structure.kind == StructureType::Mineshaft;
             // Further than what is written here reaches, the file is not believed.
-            let reach = if mineshaft { FAR } else { REACH };
             for source in nbt::references(held, name, [center.x, center.z]) {
                 let [dx, dz] = [source[0] - center.x, source[1] - center.z];
-                if dx.abs() > reach || dz.abs() > reach {
+                if !reaches(structure.kind, [dx, dz]) {
                     continue;
                 }
                 let at = (dx.abs() <= 1 && dz.abs() <= 1).then(|| (4 + dz * 3 + dx) as usize);
@@ -125,7 +129,7 @@ impl NoiseGenerator {
                         .structures()
                         .and_then(|s| nbt::read_start(s, name, index, structure.kind, source)),
                     None => {
-                        let wanted = |set| wide(state, set);
+                        let wanted = |set| set_reaches(state, set, [dx, dz]);
                         let starts =
                             self.terrain
                                 .structure_starts_of(state, &self.source, source, wanted);
@@ -255,6 +259,20 @@ mod tests {
     }
 
     /// The column answered is in a chunk which the terrain starts the structure in.
+    #[test]
+    fn a_wreck_reaches_six_chunks_and_a_ruin_cluster_further() {
+        let count = |kind| {
+            let offsets = (-FAR..=FAR).flat_map(|dx| (-FAR..=FAR).map(move |dz| [dx, dz]));
+            offsets.filter(|&offset| reaches(kind, offset)).count()
+        };
+        assert_eq!(count(StructureType::Shipwreck), 6);
+        assert_eq!(count(StructureType::OceanRuin), 49);
+        assert_eq!(count(StructureType::Mineshaft), 289);
+        // A start north of the chunk, at `dz` -1, reaches south into it.
+        assert!(reaches(StructureType::Shipwreck, [0, -1]));
+        assert!(!reaches(StructureType::Shipwreck, [0, 1]));
+    }
+
     #[test]
     fn a_located_structure_is_started_by_the_chunk_it_is_in() {
         let generator = overworld();

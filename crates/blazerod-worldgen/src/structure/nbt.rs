@@ -6,7 +6,7 @@ use blazerod_nbt::{Compound, Tag};
 
 use super::{
     BoundingBox, Facing, Piece, PieceKind, Shaft, Start, StructureType,
-    piece::{HUT_SIZE, PYRAMID_SIZE, shipwreck::Wreck},
+    piece::{HUT_SIZE, PYRAMID_SIZE, ocean_ruin, ocean_ruin::Ruin, shipwreck::Wreck},
     template::Rotation,
 };
 
@@ -72,6 +72,7 @@ impl PieceKind {
             Self::DesertPyramid { .. } => "minecraft:tedp",
             Self::BuriedTreasure => "minecraft:btp",
             Self::Shipwreck(_) => "minecraft:shipwreck",
+            Self::OceanRuin(_) => "minecraft:orp",
             Self::Mineshaft { part, .. } => match part {
                 Shaft::Room { .. } => "minecraft:msroom",
                 Shaft::Corridor { .. } => "minecraft:mscorridor",
@@ -87,7 +88,7 @@ impl PieceKind {
             Self::SwampHut { .. } => Some(HUT_SIZE),
             Self::DesertPyramid { .. } => Some(PYRAMID_SIZE),
             Self::BuriedTreasure => Some([1, 1, 1]),
-            Self::Mineshaft { .. } | Self::Shipwreck(_) => None,
+            Self::Mineshaft { .. } | Self::Shipwreck(_) | Self::OceanRuin(_) => None,
         }
     }
 }
@@ -100,15 +101,82 @@ const ROTATIONS: [(Rotation, &str); 4] = [
     (Rotation::ThreeQuarters, "COUNTERCLOCKWISE_90"),
 ];
 
+/// What a piece of an ocean ruin holds (`addAdditionalSaveData`).
+fn ruin_tags(tag: &mut Compound, ruin: &Ruin) {
+    for (key, value) in ["TPX", "TPY", "TPZ"].into_iter().zip(ruin.position) {
+        tag.insert(key, Tag::Int(value));
+    }
+    tag.insert("Template", Tag::String(ruin.template.into()));
+    tag.insert("Rot", Tag::String(rotation_name(ruin.rotation).into()));
+    tag.insert("Integrity", Tag::Float(ruin.integrity));
+    let biome = if ruin.warm { "WARM" } else { "COLD" };
+    tag.insert("BiomeType", Tag::String(biome.into()));
+    tag.insert("IsLarge", Tag::Byte(ruin.large.into()));
+}
+
+/// How far from the corner of its start chunk the corner of a ruin of a cluster can be.
+const RUIN_SPREAD: u32 = 48;
+
+/// A piece of the ruin of a start in `chunk`, `None` for one which vanilla cannot have
+/// made: an unknown template, turn or sea, an integrity which is none, or too far from
+/// its chunk.
+fn ruin_piece(tag: &Compound, chunk: [i32; 2]) -> Option<Piece> {
+    let template = Ruin::name_of(&string(tag, "Template")?)?;
+    let rotation = string(tag, "Rot")?;
+    let rotation = ROTATIONS.iter().find(|known| known.1 == rotation)?.0;
+    let warm = match string(tag, "BiomeType")?.as_str() {
+        "WARM" => true,
+        "COLD" => false,
+        _ => return None,
+    };
+    let &Tag::Float(integrity) = tag.get("Integrity")? else {
+        return None;
+    };
+    let position = [
+        number(tag, "TPX")?,
+        number(tag, "TPY")?,
+        number(tag, "TPZ")?,
+    ];
+    let [x, y, z] = position;
+    let [from_x, from_z] = chunk.map(|c| c.checked_mul(16));
+    let near = |at: i32, from: Option<i32>| {
+        at.unsigned_abs() <= MAX_HORIZONTAL as u32
+            && from.is_some_and(|from| at.abs_diff(from) <= RUIN_SPREAD)
+    };
+    let fits = near(x, from_x)
+        && near(z, from_z)
+        && y.unsigned_abs() <= MAX_VERTICAL as u32
+        && (0.0..=1.0).contains(&integrity);
+    let ruin = Ruin {
+        template,
+        position,
+        rotation,
+        integrity,
+        warm,
+        large: flag(tag, "IsLarge"),
+    };
+    fits.then(|| ruin.piece()).flatten()
+}
+
+fn string(tag: &Compound, key: &str) -> Option<String> {
+    match tag.get(key) {
+        Some(Tag::String(text)) => Some(text.to_string_lossy()),
+        _ => None,
+    }
+}
+
+fn rotation_name(rotation: Rotation) -> &'static str {
+    let known = ROTATIONS.iter().find(|known| known.0 == rotation);
+    known.map_or("NONE", |known| known.1)
+}
+
 /// What a wreck holds (`addAdditionalSaveData`).
 fn wreck_tags(tag: &mut Compound, wreck: &Wreck) {
     for (key, value) in ["TPX", "TPY", "TPZ"].into_iter().zip(wreck.position) {
         tag.insert(key, Tag::Int(value));
     }
     tag.insert("Template", Tag::String(wreck.template.into()));
-    let rotation = ROTATIONS.iter().find(|known| known.0 == wreck.rotation);
-    let rotation = rotation.map_or("NONE", |known| known.1);
-    tag.insert("Rot", Tag::String(rotation.into()));
+    tag.insert("Rot", Tag::String(rotation_name(wreck.rotation).into()));
     tag.insert("isBeached", Tag::Byte(wreck.beached.into()));
     tag.insert("height_adjusted", Tag::Byte(wreck.settled.into()));
 }
@@ -117,12 +185,8 @@ fn wreck_tags(tag: &mut Compound, wreck: &Wreck) {
 /// unknown template or turn, or elsewhere than at the corner of its chunk. Its box is
 /// made again from these, as vanilla does.
 fn wreck_piece(tag: &Compound, chunk: [i32; 2]) -> Option<Piece> {
-    let text = |key| match tag.get(key) {
-        Some(Tag::String(text)) => Some(text.to_string_lossy()),
-        _ => None,
-    };
-    let template = Wreck::name_of(&text("Template")?)?;
-    let rotation = text("Rot")?;
+    let template = Wreck::name_of(&string(tag, "Template")?)?;
+    let rotation = string(tag, "Rot")?;
     let rotation = ROTATIONS.iter().find(|known| known.1 == rotation)?.0;
     let position = [
         number(tag, "TPX")?,
@@ -143,7 +207,8 @@ fn wreck_piece(tag: &Compound, chunk: [i32; 2]) -> Option<Piece> {
         beached: flag(tag, "isBeached"),
         settled: flag(tag, "height_adjusted"),
     };
-    wreck.piece().filter(|_| fits)
+    // Not laid out from numbers which do not fit: they would overflow.
+    fits.then(|| wreck.piece()).flatten()
 }
 
 /// What a part of a mineshaft holds (`addAdditionalSaveData`).
@@ -189,6 +254,10 @@ impl Piece {
             shaft_tags(&mut tag, *mesa, part);
             return tag;
         }
+        if let PieceKind::OceanRuin(ruin) = &self.kind {
+            ruin_tags(&mut tag, ruin);
+            return tag;
+        }
         if let PieceKind::Shipwreck(wreck) = &self.kind {
             wreck_tags(&mut tag, wreck);
             return tag;
@@ -207,7 +276,10 @@ impl Piece {
             tag.insert(key, Tag::Byte(value.into()));
         };
         match self.kind {
-            PieceKind::BuriedTreasure | PieceKind::Mineshaft { .. } | PieceKind::Shipwreck(_) => {}
+            PieceKind::BuriedTreasure
+            | PieceKind::Mineshaft { .. }
+            | PieceKind::Shipwreck(_)
+            | PieceKind::OceanRuin(_) => {}
             PieceKind::SwampHut { witch, cat } => {
                 flag("Witch", witch);
                 flag("Cat", cat);
@@ -239,6 +311,7 @@ impl Piece {
             },
             "minecraft:btp" | "btp" => PieceKind::BuriedTreasure,
             "minecraft:shipwreck" | "shipwreck" => return wreck_piece(tag, chunk),
+            "minecraft:orp" | "orp" => return ruin_piece(tag, chunk),
             _ => return None,
         };
         let Some(Tag::IntArray(ints)) = tag.get("BB") else {
@@ -453,6 +526,8 @@ pub fn read_start(
     };
     let pieces = if kind == StructureType::Mineshaft {
         shaft_pieces(children, chunk)?
+    } else if kind == StructureType::OceanRuin {
+        ruin_pieces(children, chunk)?
     } else {
         // The other structures written are of one piece: more of them would multiply
         // the work.
@@ -465,6 +540,7 @@ pub fn read_start(
             PieceKind::DesertPyramid { .. } => StructureType::DesertPyramid,
             PieceKind::BuriedTreasure => StructureType::BuriedTreasure,
             PieceKind::Shipwreck(_) => StructureType::Shipwreck,
+            PieceKind::OceanRuin(_) => StructureType::OceanRuin,
             PieceKind::Mineshaft { .. } => StructureType::Mineshaft,
         };
         (kind == expected).then(|| vec![piece])?
@@ -475,6 +551,21 @@ pub fn read_start(
         references: number(tag, "references").unwrap_or(0),
         pieces,
     })
+}
+
+/// The pieces of an ocean ruin, no more of them than a start can have.
+fn ruin_pieces(children: &[Tag], chunk: [i32; 2]) -> Option<Vec<Piece>> {
+    if children.is_empty() || children.len() > ocean_ruin::MOST {
+        return None;
+    }
+    let piece = |child: &Tag| {
+        let Tag::Compound(child) = child else {
+            return None;
+        };
+        let piece = Piece::from_tag(child, chunk)?;
+        matches!(piece.kind, PieceKind::OceanRuin(_)).then_some(piece)
+    };
+    children.iter().map(piece).collect()
 }
 
 /// Whether the file holds a start of this structure, one which cannot be read here

@@ -3,7 +3,7 @@
 
 use super::{
     Attempt, Chosen, Piece, StructureState, StructureType, mineshaft,
-    piece::{Placing, desert_pyramid, shipwreck::Wreck},
+    piece::{Placing, desert_pyramid, ocean_ruin::Ruin, shipwreck::Wreck},
     template::Connect,
 };
 use crate::{
@@ -167,7 +167,11 @@ impl Terrain {
         // `onTopOfChunkCenter`: the treasure and a wreck under the sea look under it.
         let wreck = structure.kind == StructureType::Shipwreck;
         let sunken = wreck && !structure.beached;
-        let height = if structure.kind == StructureType::BuriedTreasure || sunken {
+        let under = matches!(
+            structure.kind,
+            StructureType::BuriedTreasure | StructureType::OceanRuin
+        );
+        let height = if under || sunken {
             self.ocean_floor_height(x + 8, z + 8)
         } else {
             self.base_height(x + 8, z + 8)
@@ -181,6 +185,9 @@ impl Terrain {
         }
         let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
         random.set_large_feature_seed(seed, chunk[0], chunk[1]);
+        if let Some(config) = structure.ruin {
+            return Attempt::Start(Ruin::start(chunk, config, &mut random));
+        }
         if wreck {
             let piece = Wreck::start(chunk, structure.beached, &mut random);
             return piece.map_or(Attempt::Cannot, |piece| Attempt::Start(vec![piece]));

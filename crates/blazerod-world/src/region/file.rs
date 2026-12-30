@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::compression::{compress, decompress, is_known};
+use super::disk::{self, Disk};
 use super::{Compression, MAX_CHUNK_BYTES, corrupt, too_big};
 use crate::{ChunkPos, Error};
 
@@ -21,7 +22,7 @@ type Header = ([u32; ENTRIES], [u32; ENTRIES]);
 
 /// An open region file.
 pub struct RegionFile {
-    file: File,
+    file: Disk,
     #[cfg(any(test, feature = "faults"))]
     path: PathBuf,
     external_dir: PathBuf,
@@ -114,7 +115,7 @@ impl RegionFile {
         sync: bool,
         options: &OpenOptions,
     ) -> io::Result<Self> {
-        let mut file = options.open(path)?;
+        let mut file = disk::open(options, path)?;
         let size = file.metadata()?.len();
         // A truncated header is padded with zeros.
         let mut header = Vec::with_capacity(2 * SECTOR as usize);
@@ -588,7 +589,7 @@ impl RegionFile {
 
     fn remove_external(&mut self, pos: ChunkPos) -> io::Result<()> {
         self.step()?;
-        match fs::remove_file(self.external_path(pos)) {
+        match disk::remove_file(self.external_path(pos)) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
             _ => Ok(()),
         }
@@ -597,7 +598,7 @@ impl RegionFile {
     fn replace_external(&mut self, pos: ChunkPos, stream: &[u8]) -> io::Result<()> {
         let path = self.external_path(pos);
         let temporary = path.with_extension("mcc.tmp");
-        let mut file = File::create(&temporary)?;
+        let mut file = disk::create(&temporary)?;
         #[cfg(test)]
         if let Err(part) = self.fault() {
             file.write_all(&stream[..stream.len() * part / 4])?;
@@ -613,7 +614,7 @@ impl RegionFile {
         }
         drop(file);
         self.step()?;
-        fs::rename(&temporary, &path)?;
+        disk::rename(&temporary, &path)?;
         // The rename must be on disk before the header. Windows does not allow waiting on a
         // directory.
         #[cfg(unix)]
