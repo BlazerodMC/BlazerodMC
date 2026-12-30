@@ -10,8 +10,6 @@ use std::time::{Duration, Instant};
 
 use blazerod_data::{Block, BlockState, ChunkStatus, Fluid};
 use blazerod_nbt::Compound;
-#[cfg(test)]
-use blazerod_nbt::Tag;
 use blazerod_world::ChunkPos;
 use blazerod_world::chunk::Chunk;
 use blazerod_world::light::{ChangedSections, ChunkLight};
@@ -830,13 +828,7 @@ impl LoadedChunks {
         let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) else {
             panic!("not loaded");
         };
-        let kept = &mut Arc::make_mut(chunk).saved_mut().kept;
-        let empty = Tag::List(Vec::new());
-        let Some(Tag::List(mut entities)) = kept.insert("block_entities", empty) else {
-            panic!("a finished chunk has the list");
-        };
-        entities.push(Tag::Compound(entity));
-        kept.insert("block_entities", Tag::List(entities));
+        Arc::make_mut(chunk).saved_mut().set_block_entity(entity);
     }
 
     /// Why `pos`, requested, cannot be loaded.

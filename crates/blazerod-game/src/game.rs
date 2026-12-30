@@ -93,6 +93,7 @@ mod random_ticks;
 mod rules;
 mod saplings;
 mod sleeping;
+mod thrown;
 mod traversal;
 
 mod visibility;
@@ -310,6 +311,8 @@ struct Playing {
     looses: Option<(bool, i32)>,
     /// The hand of a loaded crossbow just used, for [`Game::shoot_crossbow`].
     shoots: Option<bool>,
+    /// The hand of a snowball or an egg just thrown, for [`Game::throw_item`].
+    throws: Option<bool>,
     cooldowns: eating::Cooldowns,
     /// What the last input dropped, to be put in the world.
     tosses: Vec<drop::Toss>,
@@ -970,6 +973,7 @@ impl Game {
             stabbed: Default::default(),
             looses: None,
             shoots: None,
+            throws: None,
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
             known_movement: [0.0; 3],
@@ -1324,6 +1328,7 @@ impl Game {
         self.eat_at_once(id);
         self.loose_arrow(id);
         self.shoot_crossbow(id);
+        self.throw_item(id);
         if let Some(offhand) = bucket {
             let built = self.players.get(&id).map_or(0, Playing::built);
             self.use_bucket(id, offhand);
