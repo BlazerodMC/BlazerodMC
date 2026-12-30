@@ -373,10 +373,12 @@ impl Arrow {
             if self.struck != Some(state) && !collider.touches(world, self.mover(), point) {
                 self.start_falling(random);
             } else {
-                self.life += 1;
-                // `ThrownTrident.tickDespawn`: what is to come back is not lost.
+                // `ThrownTrident.tickDespawn`: what is to come back does not age.
                 let kept = self.pickup == Pickup::Allowed && self.loyalty() > 0;
-                self.removed |= self.life >= LIFETIME && !kept;
+                if !kept {
+                    self.life += 1;
+                    self.removed |= self.life >= LIFETIME;
+                }
             }
             self.ground_time = self.ground_time.saturating_add(1);
             return;
