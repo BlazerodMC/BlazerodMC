@@ -1094,8 +1094,8 @@ Keeping the blocks must not cost a pile which falls together: all its items leav
 | Same, the 40 ticks in all | 2.66 s (2.52 to 2.89) | 0.61 s (0.59 to 0.63) |
 | 100 items, mean tick of the 40 (200 drops in a run) | 32 us (30 to 33) | 32 us (31 to 34), within noise |
 | 2,000 full stacks falling from one point, the 40 ticks | 25 ms (21 to 28) | 24 ms (23 to 25), within noise |
-| 10,000 | 152 ms (141 to 196) | 150 ms (145 to 159), within noise |
-| 20,000 | 362 ms (346 to 418) | 354 ms (343 to 375), within noise |
+| 10,000 full stacks, the same | 152 ms (141 to 196) | 150 ms (145 to 159), within noise |
+| 20,000 full stacks, the same | 362 ms (346 to 418) | 354 ms (343 to 375), within noise |
 | 20,000 and 50 single ones which merge with nothing | 459 ms (439 to 603) | 481 ms (437 to 483), within noise |
 | 10,000 stacks with distinct components in one block (#460), worst tick | 1.67 s (1.58 to 1.79) | 1.68 s (1.62 to 1.85), within noise |
 
