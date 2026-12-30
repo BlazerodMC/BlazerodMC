@@ -42,6 +42,7 @@ pub mod mirror;
 pub mod mob;
 pub mod player;
 pub mod player_chunks;
+mod post_processing;
 mod raycast;
 pub mod respawn;
 mod sign;
