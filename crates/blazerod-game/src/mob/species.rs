@@ -110,6 +110,10 @@ pub struct Species {
     pub(crate) voices: &'static [(&'static str, [SoundEvent; 2])],
     /// Those of every young one, where it has its own whatever its voice.
     pub(crate) young_voice: Option<[SoundEvent; 2]>,
+    /// `playEatingSound` of each voice, by its name, and that of every young one; none where
+    /// the species eats in silence.
+    pub(crate) eating: &'static [(&'static str, SoundEvent)],
+    pub(crate) young_eating: Option<SoundEvent>,
     /// The table of what one drops.
     pub(crate) loot: &'static str,
     /// The tag of what it follows a player for (`isFood`).
@@ -141,6 +145,17 @@ impl Species {
             }
             None => self.voices.first(),
         };
+        found.map(|one| one.1)
+    }
+
+    /// What one of the voice `sound` is heard to do when it is fed.
+    pub(crate) fn eat_sound(&self, sound: u16, baby: bool) -> Option<SoundEvent> {
+        if baby && self.young_eating.is_some() {
+            return self.young_eating;
+        }
+        let voices = self.variants.as_ref()?.voices.0;
+        let name = voices.registry.entries.get(usize::from(sound))?;
+        let found = self.eating.iter().find(|one| one.0 == *name);
         found.map(|one| one.1)
     }
 

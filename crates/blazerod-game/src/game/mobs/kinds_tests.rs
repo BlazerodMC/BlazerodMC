@@ -31,6 +31,8 @@ static MONSTER: Species = Species {
         ],
     )],
     young_voice: None,
+    eating: &[],
+    young_eating: None,
     loot: "minecraft:entities/cow",
     food: "minecraft:cow_food",
     lure: None,

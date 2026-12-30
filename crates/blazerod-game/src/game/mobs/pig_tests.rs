@@ -116,9 +116,7 @@ fn a_pig_eats_its_own_food_and_follows_a_carrot_on_a_stick() {
         }
         let pig: &Mob = game.mobs().iter().find(|mob| !mob.dead()).unwrap();
         let apart = (pig.position[2] - z).abs().max((pig.position[0] - x).abs());
-        if comes {
-            assert!(apart < 3.5, "{item:?} {apart}");
-        }
+        assert_eq!(apart < 3.5, comes, "{item:?} {apart}");
     }
 }
 
@@ -167,4 +165,62 @@ fn a_pig_looks_as_its_biome_has_it() {
     ] {
         assert_eq!(PIG.variants_for(biome(at)), [look(variant)], "{at}");
     }
+}
+
+/// Fed, grown or young, it is heard to eat in its own voice, unless it is silent.
+#[test]
+fn a_fed_pig_is_heard_to_eat() {
+    use blazerod_data::SoundEvent;
+    for (data, heard) in [
+        (
+            r#"{NoAI:1b,sound_variant:"mini"}"#,
+            Some(SoundEvent::ENTITY_PIG_MINI_EAT),
+        ),
+        (
+            r#"{NoAI:1b,sound_variant:"big"}"#,
+            Some(SoundEvent::ENTITY_PIG_BIG_EAT),
+        ),
+        (
+            "{NoAI:1b,Age:-24000}",
+            Some(SoundEvent::ENTITY_BABY_PIG_EAT),
+        ),
+        ("{NoAI:1b,Silent:1b}", None),
+    ] {
+        let (mut game, player) = pig_before(data);
+        game.tick();
+        let playing = game.players.get_mut(&player).unwrap();
+        let slot = playing.hand_slot(false);
+        playing.player.inventory_mut().slots[slot] =
+            crate::inventory::Slot::Stack(crate::inventory::Stack::plain(Item::CARROT, 4));
+        game.take_out(player);
+        let target = only(&game).id;
+        game.input(
+            player,
+            Input::Interact {
+                target,
+                offhand: false,
+            },
+        )
+        .unwrap();
+        let packets = received(&mut game, player);
+        let sounds: Vec<&String> = packets.iter().filter(|p| p.contains("Sound")).collect();
+        assert_eq!(
+            sounds.len(),
+            usize::from(heard.is_some()),
+            "{data}: {packets:?}"
+        );
+        if let Some(heard) = heard {
+            let id = heard.id().to_string();
+            assert!(sounds[0].contains(&id), "{data}: {id} {sounds:?}");
+        }
+    }
+    let voices = [
+        (0, SoundEvent::ENTITY_PIG_BIG_EAT),
+        (1, SoundEvent::ENTITY_PIG_EAT),
+    ];
+    for (voice, sound) in voices {
+        assert_eq!(PIG.eat_sound(voice, false), Some(sound));
+    }
+    assert_eq!(crate::mob::COW.eat_sound(0, false), None);
+    assert!(PIG.peaceful && !PIG.despawns_far);
 }
