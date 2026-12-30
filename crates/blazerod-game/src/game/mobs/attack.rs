@@ -90,7 +90,7 @@ impl Game {
         let pitch = 1.0 / (random.next_float() * 0.4 + 0.8);
         self.add_entity(arrow);
         let sound = i32::from(SoundEvent::ENTITY_SKELETON_SHOOT.id());
-        self.play_sound(None, at, sound, category.sound_source(), 1.0, pitch);
+        self.creature_sound(id, at, sound, category.sound_source(), (1.0, pitch));
     }
 
     /// The others of its kind around who have no target take its attacker.

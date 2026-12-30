@@ -26,7 +26,7 @@ pub(crate) struct Bow {
     /// Ticks the target has been seen, or (below zero) has not.
     seen_for: i32,
     /// Ticks before it may draw again.
-    wait: i32,
+    pub(crate) wait: i32,
     /// Ticks since it last drew its strafing, -1 while it walks.
     strafing: i32,
     clockwise: bool,

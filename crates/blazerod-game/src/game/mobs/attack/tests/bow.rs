@@ -1,4 +1,5 @@
 use blazerod_data::{EntityType, SoundEvent};
+use blazerod_nbt::Tag;
 
 use super::*;
 use crate::arrow::Arrow;
@@ -270,4 +271,32 @@ fn it_shoots_only_with_a_bow_and_lowers_it() {
     }
     let now = mob(&game, armed);
     assert!(!now.hunt.aggressive && now.bow.drawn.is_none());
+}
+
+/// The next arrow comes after two seconds, after one on hard.
+#[test]
+fn hard_draws_again_sooner() {
+    let (mut game, player) = ready();
+    let id = archer(&mut game, player, [0.0, 5.0]);
+    for (difficulty, wait) in [("easy", 40), ("normal", 40), ("hard", 20)] {
+        run(&mut game, &format!("difficulty {difficulty}"));
+        change(&mut game, id, |mob| mob.bow.wait = 40);
+        shot(&mut game, id, player);
+        assert_eq!(mob(&game, id).bow.wait, wait, "{difficulty}");
+    }
+}
+
+#[test]
+fn a_silent_skeleton_shoots_without_a_sound() {
+    let (mut game, player) = ready();
+    let id = archer(&mut game, player, [0.0, 5.0]);
+    change(&mut game, id, |mob| mob.set_tag("Silent", Tag::Byte(1)));
+    game.take_out(player);
+    shot(&mut game, id, player);
+    let sound = format!(
+        "Registered({})",
+        i32::from(SoundEvent::ENTITY_SKELETON_SHOOT.id())
+    );
+    let sent = packets(&mut game, player);
+    assert!(sent.iter().all(|one| !one.contains(&sound)), "{sent:?}");
 }

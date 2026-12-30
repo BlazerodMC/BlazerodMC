@@ -347,10 +347,11 @@ impl Mob {
         let [sin, cos] = [mth::sin(turn), mth::cos(turn)];
         let [ahead, aside] = [forward * by, right * by];
         let [x, y, z] = self.position;
+        // The cell vanilla looks at, which is not quite where the push goes.
         let to = [
-            x + f64::from(aside * cos - ahead * sin),
+            x + f64::from(ahead * cos - aside * sin),
             y,
-            z + f64::from(ahead * cos + aside * sin),
+            z + f64::from(aside * cos + ahead * sin),
         ];
         let [forward, right] = match path::kind_at(world, cell(to)) {
             path::Kind::Walkable => [forward, right],
