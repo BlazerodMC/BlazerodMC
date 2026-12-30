@@ -141,7 +141,7 @@ impl Game {
             let error = Text::translatable("commands.particle.failed");
             return self.fail(source, error, output);
         }
-        let message = Text::translatable("commands.particle.success").arg(Text::literal(name));
+        let message = Text::translatable("commands.particle.success").arg(name);
         self.succeed(source, message, true, output);
     }
 }

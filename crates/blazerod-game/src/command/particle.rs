@@ -35,8 +35,11 @@ pub(super) fn parse(reader: &mut Reader) -> Result<Particle, SyntaxError> {
             options = read;
         }
     }
-    let data = read(id.as_str(), &options)
-        .map_err(|why| SyntaxError::new("particle.invalidOptions", reader.cursor).arg(why))?;
+    // Vanilla raises this one without the line it was on.
+    let data = read(id.as_str(), &options).map_err(|why| {
+        let error = SyntaxError::new("particle.invalidOptions", reader.cursor);
+        error.arg(why).without_context()
+    })?;
     Ok(Particle {
         kind: i32::from(kind),
         data,
@@ -149,8 +152,8 @@ fn color(tag: &Tag, alpha: bool) -> Result<i32, String> {
     if let Some(number) = tag.as_int() {
         return Ok(number);
     }
-    let Tag::List(list) = tag else {
-        return Err("a color is a number or a list".to_owned());
+    let Some(list) = numbers(tag) else {
+        return Err("a color is a number or a list of numbers".to_owned());
     };
     let parts = if alpha { 4 } else { 3 };
     if list.len() != parts {
@@ -159,7 +162,7 @@ fn color(tag: &Tag, alpha: bool) -> Result<i32, String> {
     // `ARGB.as8BitChannel`, the low byte of it in the packed colour.
     let mut channels = [1.0_f32; 4];
     for (channel, part) in channels.iter_mut().zip(list) {
-        *channel = as_float(part, "color")?;
+        *channel = part as f32;
     }
     let [red, green, blue, opacity] = channels.map(|c| (c * 255.0).floor() as i32 & 0xFF);
     Ok(opacity << 24 | red << 16 | green << 8 | blue)
@@ -235,14 +238,17 @@ fn stack(tag: &Tag) -> Result<ItemStack, String> {
     Ok(ItemStack::new(item, count))
 }
 
-/// The three numbers of a list, or of an array of integers.
+/// The numbers of a list or of an array of integers, `None` if one of them is none.
+fn numbers(tag: &Tag) -> Option<Vec<f64>> {
+    match tag {
+        Tag::List(list) => list.iter().map(Tag::as_double).collect(),
+        Tag::IntArray(array) => Some(array.iter().map(|&n| f64::from(n)).collect()),
+        _ => None,
+    }
+}
+
 fn three(tag: &Tag) -> Option<[f64; 3]> {
-    let numbers: Vec<f64> = match tag {
-        Tag::List(list) => list.iter().filter_map(Tag::as_double).collect(),
-        Tag::IntArray(array) => array.iter().map(|&n| f64::from(n)).collect(),
-        _ => return None,
-    };
-    numbers.try_into().ok()
+    numbers(tag)?.try_into().ok()
 }
 
 fn target(tag: &Tag) -> Result<[f64; 3], String> {

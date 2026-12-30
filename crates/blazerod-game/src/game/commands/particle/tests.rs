@@ -23,6 +23,8 @@ fn said(key: &str, args: &[&str]) -> Vec<String> {
 struct Seen {
     particle: Particle,
     forced: bool,
+    always: bool,
+    randomization: i32,
     at: [f64; 3],
     spread: [f32; 3],
     speed: [f32; 3],
@@ -39,6 +41,8 @@ fn seen(game: &mut Game, id: i32) -> Vec<Seen> {
         Packet::LevelParticles(p) => Some(Seen {
             particle: p.particle,
             forced: p.override_limiter,
+            always: p.always_show,
+            randomization: p.randomization.0,
             at: [p.x, p.y, p.z],
             spread: [p.x_dist, p.y_dist, p.z_dist],
             speed: [p.x_speed, p.y_speed, p.z_speed],
@@ -81,6 +85,8 @@ fn every_number_of_the_line_is_in_the_packet() {
     let wanted = Seen {
         particle: Particle::simple(kind("minecraft:flame")),
         forced: false,
+        always: false,
+        randomization: 0,
         // The middle of a block for whole x and z, not for the distances.
         at: [1.5, 65.0, 2.5],
         spread: [0.25, 0.5, 0.75],
@@ -242,6 +248,8 @@ fn what_the_codec_refuses_is_refused() {
         "item{item:{id:'diamond',components:{}}}",
         "vibration{destination:{type:'entity',pos:[0,0,0]},arrival_in_ticks:1}",
         "trail{target:[1.0,2.0],color:1,duration:1}",
+        "trail{target:[1.0,2.0,3.0,'a'],color:1,duration:1}",
+        "dust{color:[1.0,0.0,0.0,'a'],scale:1}",
         "trail{target:[1.0,2.0,3.0],color:1,duration:0}",
         "flame{",
         "block{block_state:{id:'stone',properties:{a:[[[[[[[[[[1]]]]]]]]]]}}}",
@@ -295,4 +303,46 @@ fn level_2_is_needed() {
     game.input(id, line).unwrap();
     game.tick();
     assert_eq!(seen(&mut game, id), []);
+}
+
+/// The bytes `ParticleTypes.STREAM_CODEC` of vanilla writes for each shape of data.
+#[test]
+fn each_particle_is_written_as_vanilla_writes_it() {
+    let (mut game, id, _) = two();
+    let vectors = include_str!("vectors.txt");
+    assert_eq!(vectors.lines().count(), 30);
+    for line in vectors.lines() {
+        let (text, hex) = line.split_once('\t').unwrap();
+        run(&mut game, &format!("particle {text} 0 64 0"));
+        let outs = game.take_out(id);
+        let sent = outs.iter().find_map(|out| match out {
+            Out::Packet(bytes) => match Packet::decode(bytes) {
+                Ok(Packet::LevelParticles(_)) => Some(bytes),
+                _ => None,
+            },
+            _ => None,
+        });
+        let sent = sent.unwrap_or_else(|| panic!("{text}: nothing is shown"));
+        // After the number of the packet, which is one byte.
+        let written: String = sent[1..].iter().map(|b| format!("{b:02x}")).collect();
+        assert!(written.starts_with(hex), "{text}: {written}, vanilla {hex}");
+    }
+}
+
+#[test]
+fn a_relative_distance_is_counted_from_where_the_source_stands() {
+    let (mut game, id, _) = two();
+    let spawn = game.rules.spawn.pos.map(f64::from);
+    run(&mut game, "particle flame 0 64 0 ~1 ~ ~-1 0 1");
+    let spread = [spawn[0] + 1.0, spawn[1], spawn[2] - 1.0].map(|d| d as f32);
+    assert_eq!(seen(&mut game, id)[0].spread, spread);
+}
+
+#[test]
+fn refused_data_is_said_without_the_line_it_was_on() {
+    let (mut game, _, _) = two();
+    let told = run(&mut game, "particle block 0 64 0");
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert!(!told[0].contains("HERE"), "{told:?}");
+    assert!(run(&mut game, "particle nothing").len() > 1);
 }

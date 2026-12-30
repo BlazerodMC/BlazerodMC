@@ -88,9 +88,7 @@ impl Particle {
             data: ParticleData::None,
         }
     }
-}
 
-impl Particle {
     /// A particle of the registry which has a colour, ARGB, or none.
     #[must_use]
     pub fn of(kind: ParticleType, color: Option<i32>) -> Self {
