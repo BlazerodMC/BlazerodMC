@@ -1,4 +1,4 @@
-//! The items thrown as projectiles (`ThrowableItemProjectile`): snowballs, eggs and ender pearls. They fly until
+//! The items thrown as projectiles (`ThrowableItemProjectile`): snowballs, eggs and their kin. They fly until
 //! they meet a block or a body, where they break.
 
 use std::ops::{Deref, DerefMut};
@@ -16,15 +16,17 @@ use crate::raycast::{clip_including_border, enter_box};
 const SIZE: f64 = 0.25;
 const GRAVITY: f64 = 0.03;
 const POTION_GRAVITY: f64 = 0.05;
+const BOTTLE_GRAVITY: f64 = 0.07;
 const AIR_INERTIA: f32 = 0.99;
 const WATER_INERTIA: f32 = 0.8;
 /// Entity type and the item it looks like when nothing says otherwise.
-const KINDS: [(EntityType, Item); 5] = [
+const KINDS: [(EntityType, Item); 6] = [
     (EntityType::SNOWBALL, Item::SNOWBALL),
     (EntityType::EGG, Item::EGG),
     (EntityType::ENDER_PEARL, Item::ENDER_PEARL),
     (EntityType::SPLASH_POTION, Item::SPLASH_POTION),
     (EntityType::LINGERING_POTION, Item::LINGERING_POTION),
+    (EntityType::EXPERIENCE_BOTTLE, Item::EXPERIENCE_BOTTLE),
 ];
 
 /// What a projectile broke against.
@@ -139,6 +141,7 @@ impl Thrown {
         };
         let gravity = match self.kind {
             EntityType::SPLASH_POTION | EntityType::LINGERING_POTION => POTION_GRAVITY,
+            EntityType::EXPERIENCE_BOTTLE => BOTTLE_GRAVITY,
             _ => GRAVITY,
         };
         let [x, y, z] = self.velocity;
