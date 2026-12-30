@@ -1,0 +1,11 @@
+help execute (run|as|at|positioned)
+2 execute restricted
+2 execute run -> 
+2 execute as
+2 execute as <targets> -> execute Entity(EntityFlags { single: false, players_only: false })
+2 execute at
+2 execute at <targets> -> execute Entity(EntityFlags { single: false, players_only: false })
+2 execute positioned
+2 execute positioned <pos> -> execute Vec3(true)
+2 execute positioned as
+2 execute positioned as <targets> -> execute Entity(EntityFlags { single: false, players_only: false })

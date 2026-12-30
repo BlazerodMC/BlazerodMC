@@ -553,8 +553,8 @@
 | ADM-0549 | Command quota: each call, modifier and execution costs 1, stop logged at zero | commands/execution/ExecutionContext.java runCommandQueue | #229 | todo | | |
 | ADM-0550 | Reentrant execution with a distinct frame depth, abandonment limited to that frame | commands/execution/ExecutionContext.java createTopFrame | #229 | todo | | |
 | ADM-0551 | Command launched during an execution added to the current context with the same quota | commands/Commands.java executeCommandInContext | #246 | todo | | |
-| ADM-0552 | Modifiers applied stage by stage to all sources, fork limit with error | commands/execution/tasks/BuildContexts.java execute | #229 | todo | | |
-| ADM-0553 | In forked mode a source in error does not interrupt the others; otherwise stop | commands/execution/tasks/BuildContexts.java execute | #229 | todo | | |
+| ADM-0552 | Modifiers applied stage by stage to all sources, fork limit ending the line | commands/execution/tasks/BuildContexts.java execute | #229 | done | #989 | `game::commands::execute::tests::a_line_which_would_make_too_many_sources_stops_in_silence` |
+| ADM-0553 | In forked mode a source in error does not interrupt the others; otherwise stop | commands/execution/tasks/BuildContexts.java execute | #229 | done | #989 | `game::commands::execute::tests::nobody_stops_the_line_and_an_error_after_a_fork_is_told_to_nobody` |
 | ADM-0554 | return run: first source only, and failure of the frame if there is no source | commands/execution/tasks/BuildContexts.java execute | #229 | todo | | |
 | ADM-0555 | Function call: new frame, return abandoning the remaining commands of that frame | commands/execution/tasks/CallFunction.java execute | #229 | todo | | |
 | ADM-0556 | Fallthrough: failed return and abandonment of the frame | commands/execution/tasks/FallthroughTask.java execute | #229 | todo | | |
