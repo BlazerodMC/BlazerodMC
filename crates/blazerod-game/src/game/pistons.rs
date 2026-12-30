@@ -106,6 +106,7 @@ impl Game {
             }
             if let Some(moving) = self.chunks.tick_piston(turn, pos) {
                 self.push_entities(pos, &moving, &mut shoved);
+                self.chunks.step_piston(pos);
             }
         }
     }
@@ -116,11 +117,7 @@ impl Game {
         if shape.is_empty() {
             return;
         }
-        let towards = if moving.extending {
-            moving.facing
-        } else {
-            moving.facing.opposite()
-        };
+        let towards = moving.towards();
         let behind = if moving.extending {
             f64::from(moving.progress) - 1.0
         } else {
@@ -175,7 +172,7 @@ impl Game {
             if far <= 0.0 {
                 continue;
             }
-            let view = View::new(&self.chunks);
+            let view = View::new(&self.chunks).noclip(towards);
             let collider = &mut self.collider;
             let mut shove = |body: &mut crate::body::Body, towards: Direction, far: f64| {
                 let step = towards.from([0, 0, 0]);

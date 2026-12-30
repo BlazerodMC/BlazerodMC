@@ -12,6 +12,7 @@ use super::{LoadedChunk, LoadedChunks, chunk_of};
 use crate::arrow::nbt::{state_of, state_tag};
 use crate::block::{Direction, covers, piston};
 use crate::collision::BlockView;
+use crate::collision::Parts;
 use crate::player::number;
 use crate::world_change::{
     UPDATE_ALL, UPDATE_CLIENTS, UPDATE_INVISIBLE, UPDATE_KNOWN_SHAPE, UPDATE_MOVED_BY_PISTON,
@@ -37,9 +38,26 @@ pub(crate) struct Moving {
 }
 
 impl Moving {
-    /// `getBlockSupportShape`, from its `getCollisionShape`: what it carries where it has got
-    /// to, and the piston which stays while it draws its head in.
-    pub(crate) fn sturdy_faces(&self) -> u32 {
+    /// The way the block goes.
+    pub(crate) fn towards(&self) -> Direction {
+        if self.extending {
+            self.facing
+        } else {
+            self.facing.opposite()
+        }
+    }
+
+    /// `getCollisionShape`: the states whose shapes it has, and how far each is from the cell:
+    /// the piston which stays while it draws its head in, then what it carries where it has got
+    /// to. That one is not there for what a piston moving `noclip` is putting out of the way.
+    pub(crate) fn shapes(&self, noclip: Option<Direction>) -> Parts {
+        let stays = (!self.extending && self.source)
+            .then(|| self.carried.set(properties::EXTENDED, true))
+            .flatten()
+            .map(|state| (state, [0.0; 3]));
+        if self.progress < 1.0 && noclip == Some(self.towards()) {
+            return [stays, None];
+        }
         let carried = if self.source {
             let short = self.extending != (1.0 - self.progress < 0.25);
             let head = piston::turned(Block::PISTON_HEAD, self.facing, false);
@@ -52,19 +70,19 @@ impl Moving {
         } else {
             1.0 - self.progress
         };
-        let step = self.facing.from([0, 0, 0]).map(|c| c as f32 * way);
-        let mut boxes: Vec<[f64; 6]> = carried
-            .collision_shape()
-            .iter()
-            .map(|b| std::array::from_fn(|at| b[at] + f64::from(step[at % 3])))
-            .collect();
-        if !self.extending
-            && self.source
-            && let Some(stays) = self.carried.set(properties::EXTENDED, true)
-        {
-            boxes.extend_from_slice(stays.collision_shape());
-        }
-        faces_held(&boxes)
+        let step = self.facing.from([0, 0, 0]);
+        let by = step.map(|c| f64::from(c as f32 * way));
+        [stays, Some((carried, by))]
+    }
+
+    /// `getBlockSupportShape`, which is that of its `getCollisionShape`.
+    pub(crate) fn sturdy_faces(&self) -> u32 {
+        let parts = self.shapes(None).into_iter().flatten();
+        let boxes = parts.flat_map(|(state, by)| {
+            let moved = move |b: &[f64; 6]| std::array::from_fn(|at| b[at] + by[at % 3]);
+            state.collision_shape().iter().map(moved)
+        });
+        faces_held(&boxes.collect::<Vec<[f64; 6]>>())
     }
 }
 
@@ -299,12 +317,19 @@ impl LoadedChunks {
         moving.ticked = time;
         moving.last = moving.progress;
         if moving.last < 1.0 {
-            let before = *moving;
-            moving.progress = (moving.progress + 0.5).min(1.0);
-            return Some(before);
+            return Some(*moving);
         }
         self.arrive(pos);
         None
+    }
+
+    /// The stroke of the moving piston at `pos` is done: only now is it further on, as what it
+    /// met was put out of the way of where it was.
+    pub(crate) fn step_piston(&mut self, pos: [i32; 3]) {
+        let held = self.movers.held.get_mut(&chunk_of(pos));
+        if let Some(moving) = held.and_then(|held| held.get_mut(&pos)) {
+            moving.progress = (moving.progress + 0.5).min(1.0);
+        }
     }
 
     /// The tick of all of them, without the entities a world in memory does not have. Those
@@ -312,8 +337,8 @@ impl LoadedChunks {
     #[cfg(test)]
     pub(crate) fn tick_pistons(&mut self, ticking: impl Fn(ChunkPos) -> bool) {
         for (turn, pos) in self.piston_order() {
-            if ticking(chunk_of(pos)) {
-                self.tick_piston(turn, pos);
+            if ticking(chunk_of(pos)) && self.tick_piston(turn, pos).is_some() {
+                self.step_piston(pos);
             }
         }
     }

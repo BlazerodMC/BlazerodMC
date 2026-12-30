@@ -7,6 +7,23 @@ use blazerod_data::{Aabb, Block, BlockState, properties};
 
 use super::{Bounds, EPSILON};
 
+/// Up to two states which make the shape of a cell, each with how far it is from it.
+pub(crate) type Parts = [Option<(BlockState, [f64; 3])>; 2];
+
+/// What makes the shape of the block `state` at `pos`: of a moving piston, what it has there.
+pub(crate) fn parts(view: &(impl BlockView + ?Sized), pos: [i32; 3], state: BlockState) -> Parts {
+    let [x, _, z] = pos;
+    let placed = |state: BlockState, by: [f64; 3]| {
+        let own = offset(state, x, z);
+        (state, [0, 1, 2].map(|a| by[a] + own[a]))
+    };
+    if state.block() != Block::MOVING_PISTON {
+        return [Some(placed(state, [0.0; 3])), None];
+    }
+    let moving = view.moving_shapes(pos);
+    moving.map(|part| part.map(|(state, by)| placed(state, by)))
+}
+
 /// The blocks of a world.
 pub trait BlockView {
     /// `None`: the chunk is not there; as in vanilla, nothing in it obstructs.
@@ -36,6 +53,13 @@ pub trait BlockView {
     /// those of a moving piston are of what it carries.
     fn sturdy_faces(&self, _pos: [i32; 3], state: BlockState) -> u32 {
         state.sturdy_faces()
+    }
+
+    /// What the moving piston at `pos` has in the way, as it is kept beside the block. Nothing
+    /// where none is kept.
+    #[allow(private_interfaces)]
+    fn moving_shapes(&self, _pos: [i32; 3]) -> Parts {
+        [None; 2]
     }
 
     /// What the comparator at `pos` was last left giving: it is kept beside the block.
@@ -179,8 +203,13 @@ pub(crate) fn offset(state: BlockState, x: i32, z: i32) -> [f64; 3] {
 const EMPTY: u8 = 0;
 const INSIDE: u8 = 1;
 const OVERFLOWS: u8 = 2;
+/// A moving piston: its shape is asked of the view, and may extend out.
+const MOVING: u8 = 3;
 
 fn kind(state: BlockState) -> u8 {
+    if state.block() == Block::MOVING_PISTON {
+        return MOVING;
+    }
     if state.collision_shape().is_empty() && !state.block().dynamic_shape() {
         return EMPTY;
     }
@@ -258,7 +287,23 @@ impl Region {
                         continue;
                     }
                     let cell = [x, y, z];
-                    let solid = self.at(view, mover, kinds, cell, outer);
+                    let Some(state) = view.block_state(x, y, z) else {
+                        continue;
+                    };
+                    let kind = kinds[usize::from(state.id())];
+                    if kind == EMPTY || (outer == 1 && kind == INSIDE) {
+                        continue;
+                    }
+                    if kind == MOVING {
+                        for (state, by) in parts(view, cell, state).into_iter().flatten() {
+                            let solid = self.solid(mover, cell, state, by);
+                            if solid.is_some_and(|solid| visit(cell, solid)) {
+                                return true;
+                            }
+                        }
+                        continue;
+                    }
+                    let solid = self.solid(mover, cell, state, offset(state, x, z));
                     if solid.is_some_and(|solid| visit(cell, solid)) {
                         return true;
                     }
@@ -268,29 +313,24 @@ impl Region {
         false
     }
 
-    /// The obstacle of the cell `cell`, on `outer` faces of the area, at most one.
+    /// The obstacle which `state`, `offset` away from the cell `cell`, makes in the area.
     #[inline(always)]
-    fn at(
+    fn solid(
         &self,
-        view: &impl BlockView,
         mover: Option<Mover>,
-        kinds: &[u8],
         cell: [i32; 3],
-        outer: u8,
+        state: BlockState,
+        offset: [f64; 3],
     ) -> Option<Solid> {
-        let [x, y, z] = cell;
-        let state = view.block_state(x, y, z)?;
-        let kind = kinds[usize::from(state.id())];
-        if kind == EMPTY || (outer == 1 && kind != OVERFLOWS) {
-            return None;
-        }
+        let y = cell[1];
         let (boxes, planes, full_block) = shape(state, y, mover)?;
         let solid = Solid {
             boxes,
             planes,
-            offset: offset(state, x, z),
+            offset,
             corner: cell.map(f64::from),
-            full_block,
+            // Only where it fills its cell: a moving one does not.
+            full_block: full_block && offset == [0.0; 3],
         };
         let region = self.bounds;
         let hit = if solid.full_block {

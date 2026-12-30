@@ -275,3 +275,29 @@ fn no_shape_reaches_further_than_the_lazy_reading_looks() {
         }
     }
 }
+
+/// Only a moving piston is asked for its shape: whoever is near none pays nothing for them.
+#[test]
+fn nothing_is_asked_of_pistons_where_none_is_moving() {
+    struct Counted(World, std::cell::Cell<u32>);
+    impl BlockView for Counted {
+        fn block_state(&self, x: i32, y: i32, z: i32) -> Option<BlockState> {
+            self.0.block_state(x, y, z)
+        }
+
+        #[allow(private_interfaces)]
+        fn moving_shapes(&self, _: [i32; 3]) -> Parts {
+            self.1.set(self.1.get() + 1);
+            [None; 2]
+        }
+    }
+    let ask = |block: Block| {
+        let view = Counted(floor(&[([1, 0, 0], block)]), 0.into());
+        let bounds = Bounds::player(FEET, 1.8);
+        let wanted = [1.0, -0.1, 0.0];
+        Collider::default().movement(&view, Mover::default(), bounds, wanted, true, 0.6);
+        view.1.get()
+    };
+    assert_eq!(ask(Block::STONE), 0);
+    assert!(ask(Block::MOVING_PISTON) > 0);
+}

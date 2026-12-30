@@ -87,24 +87,118 @@ fn a_block_pushed_takes_what_is_in_its_way_and_stops_at_a_wall() {
     assert!(x <= 2.875 + 1.0e-6 && x > 2.5, "{x}");
 }
 
+/// An item at rest moves of itself only one tick in four, told by its id and its age: the
+/// lift is the same in each.
 #[test]
 fn a_piston_which_faces_up_lifts_what_is_on_it() {
+    for phase in 0..4 {
+        let mut game = flat();
+        piston(&mut game, [0, Y, 0], "up");
+        let y = f64::from(Y);
+        for _ in 0..phase {
+            item(&mut game, [5.5, y, 5.5]);
+        }
+        let id = item(&mut game, [0.5, y + 1.0, 0.5]);
+        for _ in 0..10 {
+            game.tick();
+        }
+        power(&mut game, [-1, Y, 0], true);
+        let mut highest = f64::MIN;
+        for _ in 0..40 {
+            game.tick();
+            highest = highest.max(position(&game, id)[1]);
+        }
+        // Held by the head all the way up, and left on it: never thrown.
+        let [x, rest, z] = position(&game, id);
+        assert!(highest <= y + 2.011, "{phase}: {highest}");
+        assert!((rest - (y + 2.0)).abs() < 1.0e-6, "{phase}: {rest}");
+        assert_eq!([x, z], [0.5, 0.5], "{phase}");
+    }
+}
+
+#[test]
+fn what_lies_on_a_block_pushed_sideways_stays_up_while_the_block_is_under_it() {
+    for phase in 0..4 {
+        let mut game = flat();
+        piston(&mut game, [0, Y, 0], "east");
+        set(&mut game, [1, Y, 0], Block::STONE.default_state());
+        let y = f64::from(Y);
+        for _ in 0..phase {
+            item(&mut game, [5.5, y, 5.5]);
+        }
+        // Over the far edge of the block, and still over it where the block ends.
+        let id = item(&mut game, [1.9, y + 1.0, 0.5]);
+        for _ in 0..10 {
+            game.tick();
+        }
+        power(&mut game, [-1, Y, 0], true);
+        for _ in 0..10 {
+            game.tick();
+            assert_eq!(position(&game, id), [1.9, y + 1.0, 0.5], "{phase}");
+        }
+    }
+}
+
+#[test]
+fn a_cow_is_lifted_by_a_piston() {
     let mut game = flat();
     piston(&mut game, [0, Y, 0], "up");
-    let y = f64::from(Y);
-    let id = item(&mut game, [0.5, y + 1.0, 0.5]);
-    for _ in 0..10 {
+    game.run_console("summon cow 0.5 -59 0.5", true);
+    for _ in 0..3 {
         game.tick();
     }
     power(&mut game, [-1, Y, 0], true);
-    let mut highest = f64::MIN;
-    for _ in 0..40 {
+    for _ in 0..6 {
         game.tick();
-        highest = highest.max(position(&game, id)[1]);
     }
-    // Carried up with the head. Where it then comes to rest is left to chance, as long as a
-    // moving block is in nothing's way.
-    assert!(highest >= y + 2.0 - 1.0e-3, "{highest}");
+    let cows: crate::entities::Of<'_, crate::mob::Mob> = game.entities.store.of();
+    let height = cows.iter().next().expect("a cow").body.position[1];
+    let y = f64::from(Y);
+    assert!((y + 2.0 - 1.0e-6..y + 2.011).contains(&height), "{height}");
+}
+
+/// What two pistons meet at once is moved by one of them as far as by both, and neither head is
+/// in the way of the other's push.
+#[test]
+fn two_pistons_one_above_the_other_move_as_one() {
+    let mut game = flat();
+    piston(&mut game, [0, Y, 0], "east");
+    piston(&mut game, [0, Y + 1, 0], "east");
+    let y = f64::from(Y);
+    let id = item(&mut game, [1.5, y + 0.875, 0.5]);
+    power(&mut game, [-1, Y, 0], true);
+    power(&mut game, [-1, Y + 1, 0], true);
+    for _ in 0..6 {
+        game.tick();
+    }
+    let [x, ..] = position(&game, id);
+    assert!((x - 2.135).abs() < 1.0e-6, "{x}");
+}
+
+#[test]
+fn a_moving_block_stops_rays_arrows_and_players_where_it_has_got_to() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    piston(&mut game, [2, Y, 0], "east");
+    set(&mut game, [3, Y, 0], Block::STONE.default_state());
+    power(&mut game, [1, Y, 0], true);
+    game.tick();
+    // Half way: the stone is from 3.5 to 4.5, in the cell it goes to.
+    let y = f64::from(Y);
+    let through = |x: f64| {
+        let (from, to) = ([x, y + 0.5, -1.0], [x, y + 0.5, 2.0]);
+        crate::raycast::clip_colliders(&game.chunks, from, to).is_some()
+    };
+    assert!(through(4.25));
+    assert!(!through(4.75));
+    let stack = Stack::plain(Item::ARROW, 1);
+    let mut arrow = crate::arrow::Arrow::new(99, 5, [4.25, y + 0.5, 0.5], stack);
+    let mut collider = crate::collision::Collider::default();
+    let mut random = blazerod_worldgen::random::LegacyRandom::new(1);
+    arrow.tick(&game.chunks, &mut collider, &mut random, -64, &[]);
+    assert!(arrow.in_ground);
+    game.players.get_mut(&id).expect("in").place([5.5, y, 0.5]);
+    crate::game::movement::tests::go(&mut game, id, [4.6, y, 0.5], true);
+    assert_eq!(game.players[&id].player.position, [5.5, y, 0.5]);
 }
 
 #[test]
@@ -153,15 +247,15 @@ fn a_head_drawn_in_does_not_leave_an_entity_in_its_piston() {
     for _ in 0..10 {
         game.tick();
     }
-    // Under the arm, where the face of the head passes on its way back.
+    // Under the arm, out of the way of the head until its second stroke.
     let y = f64::from(Y);
-    let id = item(&mut game, [1.5, y, 0.5]);
+    let id = item(&mut game, [1.1, y, 0.5]);
     power(&mut game, [-1, Y, 0], false);
     game.tick();
-    game.tick();
+    assert_eq!(position(&game, id), [1.1, y, 0.5]);
     game.tick();
     let [x, ..] = position(&game, id);
-    assert!(x - 0.125 >= 1.0 - 1.0e-6, "{x}");
+    assert!((x - 1.145).abs() < 1.0e-6, "{x}");
 }
 
 #[test]
@@ -176,14 +270,13 @@ fn a_head_drawn_in_pulls_what_it_passes_and_nothing_which_stands_past_it() {
     // The face of the head passes through the first and puts it in the piston, which puts it
     // back out; the second stands past where the face starts.
     let passed = item(&mut game, [1.2, y, 0.5]);
-    let past = item(&mut game, [2.1, y, 0.5]);
+    let past = item(&mut game, [2.2, y, 0.5]);
     power(&mut game, [-1, Y, 0], false);
-    for _ in 0..3 {
-        game.tick();
-    }
+    // The first stroke. It is left over the edge of the plate, and thrown from there.
+    game.tick();
     let [x, ..] = position(&game, passed);
     assert!((x - 1.145).abs() < 1.0e-6, "{x}");
-    assert_eq!(position(&game, past), [2.1, y, 0.5]);
+    assert_eq!(position(&game, past), [2.2, y, 0.5]);
 }
 
 #[test]
