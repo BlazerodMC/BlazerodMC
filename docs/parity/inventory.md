@@ -97,7 +97,7 @@
 | INV-0093 | Lectern: page change, jump and book removal (if allowed) | world/inventory/LecternMenu.java clickMenuButton | #75 | todo | | |
 | INV-0094 | Recipe placement: removal of the old grid and ghost recipes | world/inventory/AbstractCraftingMenu.java handlePlacement | #73 | todo | | |
 | INV-0095 | Shulker: forbidden to put other containers in it | world/inventory/ShulkerBoxSlot.java mayPlace | #75 | done | #979 | game::window::shulker_tests::no_shulker_box_goes_into_a_shulker_box |
-| INV-0096 | Ender chest per player, linked to the opened block | world/inventory/PlayerEnderChestContainer.java stillValid | #75 | done | #968 | game::window::ender_tests::what_is_put_in_follows_the_player_from_chest_to_chest |
+| INV-0096 | Ender chest per player, linked to the opened block | world/inventory/PlayerEnderChestContainer.java stillValid | #75 | done | #968 | game::window::ender_tests::what_is_put_in_follows_the_player_from_chest_to_chest, `game::window::ender_tests::a_broken_chest_shuts_the_window_and_the_player_keeps_everything` |
 | INV-0097 | Chests with 1-6 rows, opening/closing signaled to the container | world/inventory/ChestMenu.java removed | #73 | wip | #968 | game::window::opener_tests::the_lid_of_a_chest_follows_the_count_of_those_who_look (missing: only the menus of 3 and 6 rows) |
 | INV-0098 | Recipe placement from the book: fill the grid, max quantity, ghost recipe if impossible | recipebook/ServerPlaceRecipe.java placeRecipe | #70 | todo | | |
 | INV-0099 | Placement refused if the grid cannot be emptied without loss | recipebook/ServerPlaceRecipe.java testClearGrid | #70 | todo | | |

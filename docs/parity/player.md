@@ -2,13 +2,13 @@
 
 | ID | Description | Source | Issue | Status | PR | Test |
 |---|---|---|---|---|---|---|
-| PLR-0001 | Effect class `AbsorptionMobEffect`: absorption | world/effect/AbsorptionMobEffect.java | #118 | done |  | game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them, game::effects::tests::absorption_goes_with_its_effect |
+| PLR-0001 | Effect class `AbsorptionMobEffect`: absorption | world/effect/AbsorptionMobEffect.java | #118 | wip |  | game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them, game::effects::tests::absorption_goes_with_its_effect (missing: creatures get no absorption hearts) |
 | PLR-0002 | Effect class `BadOmenMobEffect`: bad_omen | world/effect/BadOmenMobEffect.java | #118 | todo | | |
 | PLR-0003 | Effect class `FreezingMobEffect`: freezing | world/effect/FreezingMobEffect.java | #119 | todo | | |
 | PLR-0004 | Effect class `HealOrHarmMobEffect`: instant_health, instant_damage | world/effect/HealOrHarmMobEffect.java | #119 | todo | | |
 | PLR-0005 | Effect class `HungerMobEffect`: hunger | world/effect/HungerMobEffect.java | #119 | done | #609 | `game::effects::tests::hunger_tires_and_saturation_feeds`, `game::effects::tests::effects_apply_on_vanillas_ticks` |
 | PLR-0006 | Effect class `InfestedMobEffect`: infested | world/effect/InfestedMobEffect.java | #119 | todo | | |
-| PLR-0007 | Effect class `MobEffect`: speed, slowness, haste, mining_fatigue, strength, jump_boost (+20) | world/effect/MobEffect.java | #119 | done | #621, #624 | player::attributes::tests::effects_change_attributes_as_vanilla_does, game::breaking::tests::haste_conduit_power_and_mining_fatigue_change_the_speed |
+| PLR-0007 | Effect class `MobEffect`: speed, slowness, haste, mining_fatigue, strength, jump_boost (+20) | world/effect/MobEffect.java | #119 | wip | #621, #624 | player::attributes::tests::effects_change_attributes_as_vanilla_does, game::breaking::tests::haste_conduit_power_and_mining_fatigue_change_the_speed (missing: a creature falls with a safe distance of 3 and a multiplier of 1, whatever its attributes and Jump Boost) |
 | PLR-0008 | Effect class `OozingMobEffect`: oozing | world/effect/OozingMobEffect.java | #120 | todo | | |
 | PLR-0009 | Effect class `PoisonMobEffect`: poison | world/effect/PoisonMobEffect.java | #120 | done | #609 | `game::effects::tests::poison_stops_at_one_and_wither_kills`, `game::effects::tests::effects_apply_on_vanillas_ticks` |
 | PLR-0010 | Effect class `RaidOmenMobEffect`: raid_omen | world/effect/RaidOmenMobEffect.java | #120 | todo | | |
@@ -82,7 +82,7 @@
 | PLR-0078 | UseItemOn: range, hit point in the block, height limits with message, resend of both blocks | server/network/ServerGamePacketListenerImpl.java handleUseItemOn | #106 | todo | | |
 | PLR-0079 | UseItemOn: spawn protection with message, forbidden during a teleport | server/network/ServerGamePacketListenerImpl.java handleUseItemOn | #106 | todo | | |
 | PLR-0080 | UseItem: applies the packet's rotation before using the item | server/network/ServerGamePacketListenerImpl.java handleUseItem | #106 | todo | | |
-| PLR-0081 | Swing (punch) broadcasts the animation and resets the attack charge | server/network/ServerGamePacketListenerImpl.java handlePunch | #106 | done |  | `game::combat::tests::a_swing_a_drop_and_another_item_start_the_charge_over` |
+| PLR-0081 | Swing (punch) broadcasts the animation and resets the attack charge | server/network/ServerGamePacketListenerImpl.java handlePunch | #106 | done |  | `game::combat::tests::a_swing_a_drop_and_another_item_start_the_charge_over`, `game::visibility::tests::an_arm_swings_again_only_past_half_of_the_swing` |
 | PLR-0082 | Player commands: sprint, leaving the bed, mount jump, mount inventory, elytra flight | server/network/ServerGamePacketListenerImpl.java handlePlayerCommand | #106 | todo | | |
 | PLR-0083 | Spectator: teleport to an entity by UUID, all dimensions | server/network/ServerGamePacketListenerImpl.java handleTeleportToEntityPacket | #107 | todo | | |
 | PLR-0084 | Spectator: take the camera of an entity in range | server/network/ServerGamePacketListenerImpl.java handleSpectatorAction | #107 | todo | | |
@@ -198,7 +198,7 @@
 | PLR-0194 | Totem (death_protection): cancels death, health 1, effects, stat and criterion | world/entity/LivingEntity.java checkTotemDeathProtection | #108 | todo | | |
 | PLR-0195 | Killer attribution: last player 100 ticks (tamed wolves included), kill credit | world/entity/LivingEntity.java resolvePlayerResponsibleForDamage | #108 | todo | | |
 | PLR-0196 | Animated death 20 ticks, table and equipment loot, XP | world/entity/LivingEntity.java die | #108 | todo | | |
-| PLR-0197 | Suffocation and out-of-world-border damage | world/entity/LivingEntity.java baseTick | #108 | done |  | game::breathing::tests::a_block_over_the_eyes_suffocates_but_not_glass_or_a_spectator, game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows |
+| PLR-0197 | Suffocation and out-of-world-border damage | world/entity/LivingEntity.java baseTick | #108 | wip |  | game::breathing::tests::a_block_over_the_eyes_suffocates_but_not_glass_or_a_spectator, game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows (missing: creatures outside the border take no damage) |
 | PLR-0198 | Drowning: air supply, respiration, 2 damage below -20, recovery +4 | world/entity/LivingEntity.java baseTick | #108 | todo | | |
 | PLR-0199 | Fall: safe distance and multiplier by attributes, sounds | world/entity/LivingEntity.java calculateFallDamage | #108 | todo | | |
 | PLR-0200 | No fall damage under the impulse of a wind charge or mace (40-tick grace) | world/entity/LivingEntity.java causeFallDamage | #108 | wip | | `game::combat::tests::mace::a_fall_after_a_smash_counts_from_where_it_started` (missing: no wind charge) |
@@ -211,7 +211,7 @@
 | PLR-0207 | Effect immunities per entity type | world/entity/LivingEntity.java canBeAffected | #108 | done | #891 | mob::effects::tests |
 | PLR-0208 | Effect particles, synced invisibility and glowing | world/entity/LivingEntity.java updateDirtyEffects | #108 | todo | | |
 | PLR-0209 | Player passengers receive the mount's effects | world/entity/LivingEntity.java sendEffectToPassengers | #108 | todo | | |
-| PLR-0210 | Health and absorption clamped when attributes change | world/entity/LivingEntity.java onAttributeUpdated | #108 | done |  | `game::damage::tests::the_health_follows_the_maximum_which_the_equipment_gives` |
+| PLR-0210 | Health and absorption clamped when attributes change | world/entity/LivingEntity.java onAttributeUpdated | #108 | wip |  | `game::damage::tests::the_health_follows_the_maximum_which_the_equipment_gives`, `game::effects::tests::absorption_goes_with_its_effect` (missing: creatures have no absorption) |
 | PLR-0211 | Stuck arrows and stingers progressively removed | world/entity/LivingEntity.java tick | #108 | wip | | `game::arrows::tests::an_arrow_hurts_the_player_it_meets_and_stays_in_them_a_while` (missing: no stingers) |
 | PLR-0212 | Bed: occupancy, lying position, getting-up position | world/entity/LivingEntity.java startSleeping | #108 | done | #605 | `game::sleeping::tests::a_player_lies_down_at_night_and_the_others_see_it`, `game::sleeping::tests::a_sleeper_who_leaves_is_saved_up_and_one_saved_asleep_comes_back_up` |
 | PLR-0213 | Movement: ladders (clamped speed, sneak still), levitation, slow falling | world/entity/LivingEntity.java handleOnClimbable | #109 | wip | #624 | `game::effects::tests::slow_falling_and_levitation_take_the_fall_away` (missing: no test of the clamped speed on a ladder) |
