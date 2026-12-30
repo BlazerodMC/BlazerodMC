@@ -45,12 +45,10 @@ impl Mob {
 
     /// Set through this, whoever sets it: what players see of it follows.
     pub(crate) fn set_fire(&mut self, ticks: i32) {
-        self.dirty |= (self.fire > 0) != (ticks > 0);
         self.fire = ticks;
     }
 
     fn set_air(&mut self, air: i32) {
-        self.dirty |= self.air != air;
         self.air = air;
     }
 
