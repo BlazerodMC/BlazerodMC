@@ -68,8 +68,8 @@
 | SPN-0064 | Slimes: slime chunks below y=40 according to the seed (1/10) and swamps between 50 and 70 according to attribute and light | world/entity/monster/cubemob/Slime.java checkSlimeSpawnRules | #172 | todo | | |
 | SPN-0065 | Random size of slimes/magma cubes according to difficulty, derived health/damage | world/entity/monster/cubemob/AbstractCubeMob.java setSpawnSize | #172 | todo | | |
 | SPN-0066 | Magma cube: dedicated spawn rules and longer jump | world/entity/monster/cubemob/MagmaCube.java checkMagmaCubeSpawnRules | #172 | todo | | |
-| SPN-0067 | Zombie: 5% baby, chicken jockey (5% existing, 5% new) | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | todo | | |
-| SPN-0068 | Zombie: item pickup 55% and ability to break doors 10% × multiplier | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | todo | | |
+| SPN-0067 | Zombie: 5% baby, chicken jockey (5% existing, 5% new) | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | wip | | |
+| SPN-0068 | Zombie: item pickup 55% and ability to break doors 10% × multiplier | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | wip | | |
 | SPN-0069 | Zombie: rare weapons on spawn (sword, spear, shovel) | world/entity/monster/zombie/Zombie.java populateDefaultEquipmentSlots | #173 | todo | | |
 | SPN-0070 | Zombie: random knockback/follow_range bonuses and zombie leader (reinforcements, health) | world/entity/monster/zombie/Zombie.java handleAttributes | #173 | todo | | |
 | SPN-0071 | Halloween pumpkins according to the real date | world/entity/monster/zombie/Zombie.java finalizeSpawn | #173 | todo | | |

@@ -5,6 +5,7 @@
 
 mod choice;
 pub mod decay;
+pub mod layout;
 pub mod nbt;
 pub(crate) mod piece;
 mod placement;

@@ -47,6 +47,8 @@ impl Game {
             luck,
             this_entity: player.is_some(),
             on_fire: false,
+            killed_by_player: false,
+            baby: false,
             unfound_map: !self.found_target(pos),
             above: self.chunks.block_state(x, y + 1, z),
             below: self.chunks.block_state(x, y - 1, z),
