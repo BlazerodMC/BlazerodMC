@@ -9,6 +9,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::Game;
 use super::explosion::{Interaction, Source};
 use super::place::BLOCKS_SOURCE;
+use crate::collision::BlockView;
 use crate::tnt::{FUSE, Tnt};
 use crate::world_change::UPDATE_ALL;
 
