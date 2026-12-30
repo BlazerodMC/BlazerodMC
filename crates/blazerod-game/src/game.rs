@@ -89,6 +89,7 @@ mod hunger;
 mod ignite;
 mod items;
 mod maps;
+mod tilting;
 mod tnt;
 mod treasure;
 pub(crate) use treasure::is_map;
@@ -1509,6 +1510,7 @@ impl Game {
         }
         self.tick_entities();
         self.press_plates();
+        self.tilt_leaves();
         self.tick_block_entities();
         self.tick_sign_editors();
         for playing in self.players.values_mut() {

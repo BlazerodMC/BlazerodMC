@@ -368,6 +368,8 @@ pub struct LoadedChunks {
     pub(crate) asked_events: Vec<([i32; 3], Block, u8, u8)>,
     /// The bells which have been rung, to be heard.
     pub(crate) rings: Vec<[i32; 3]>,
+    /// The big dripleaves which were heard going down (`true`) or coming back.
+    pub(crate) tilts: Vec<([i32; 3], bool)>,
     /// The game time, set by the tick.
     pub(crate) time: i64,
     /// Whether the scheduled ticks, random ticks or block events of a tick are running

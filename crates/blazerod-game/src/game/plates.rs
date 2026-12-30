@@ -38,7 +38,7 @@ fn on_plate(body: &Bounds, pos: [i32; 3]) -> bool {
 }
 
 /// The cells `body` reaches into, its faces aside.
-fn cells(body: &Bounds) -> impl Iterator<Item = [i32; 3]> + use<> {
+pub(super) fn cells(body: &Bounds) -> impl Iterator<Item = [i32; 3]> + use<> {
     let from = body.min.map(|c| (c + DEFLATE).floor() as i32);
     let to = body.max.map(|c| (c - DEFLATE).floor() as i32);
     (from[0]..=to[0]).flat_map(move |x| {
