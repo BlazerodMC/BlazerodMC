@@ -9,6 +9,7 @@ use std::ops::RangeInclusive;
 use blazerod_data::{Block, BlockState, Property, properties};
 
 use super::chorus;
+use super::concrete::hardened;
 use super::context::{World, has_tag, is_snow};
 use super::family::{stair_shape, with};
 use super::fire;
@@ -70,6 +71,10 @@ fn shape<V: BlockView>(
         "FenceBlock" | "IronBarsBlock" if !vertical => {
             let arm = connect::arm(towards).ok_or(Refusal::Unsupported)?;
             with(state, arm, connect::joins(world, pos, block, towards, next))
+        }
+        "ConcretePowderBlock" => {
+            let hard = hardened(world, pos, block)?;
+            Ok(hard.map_or(state, Block::default_state))
         }
         "PistonHeadBlock"
             if facing()?.opposite() == towards && !piston::head_holds(world.view, pos, state) =>
