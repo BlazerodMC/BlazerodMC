@@ -244,6 +244,71 @@ fn a_dead_cow_takes_no_later_hit() {
     assert_eq!(mob.hurt(5.0, false), None);
 }
 
+/// What the world noted in each of `count` ticks, with the tick.
+fn harmed(mob: &mut Mob, world: &World, count: u32) -> Vec<(u32, harm::Harm)> {
+    let mut collider = Collider::default();
+    let mut all = Vec::new();
+    for tick in 1..=count {
+        mob.tick(world, &mut collider);
+        all.extend(
+            std::mem::take(&mut mob.harms)
+                .into_iter()
+                .map(|h| (tick, h)),
+        );
+    }
+    all
+}
+
+#[test]
+fn a_landing_is_noted_with_its_height_and_the_block() {
+    let mut mob = cow(8.0);
+    let found = harmed(&mut mob, &world(Block::AIR, 0), 60);
+    let &[(_, harm::Harm::Fall(distance, on))] = found.as_slice() else {
+        panic!("{found:?}");
+    };
+    assert!((distance - 8.0).abs() < 1.0e-6, "{distance}");
+    assert_eq!(on.block(), Block::STONE);
+}
+
+#[test]
+fn air_is_lost_under_water_and_drowning_starts_20_ticks_after_none() {
+    let mut mob = cow(0.0);
+    mob.no_ai = true;
+    let pool = world(Block::WATER, 3);
+    let found = harmed(&mut mob, &pool, 320);
+    assert_eq!(found, [(320, harm::Harm::Drown)]);
+    assert_eq!(mob.air, 0);
+    assert_eq!(harmed(&mut mob, &pool, 20), [(20, harm::Harm::Drown)]);
+    harmed(&mut mob, &World::default(), 3);
+    assert_eq!(mob.air, 12);
+}
+
+#[test]
+fn fire_sets_a_cow_alight_and_it_burns_once_a_second_until_water() {
+    let mut mob = cow(0.0);
+    mob.no_ai = true;
+    harmed(&mut mob, &world(Block::FIRE, 1), 1);
+    assert_eq!(mob.fire, 160);
+    let found = harmed(&mut mob, &world(Block::AIR, 0), 41);
+    let burnt: Vec<u32> = found.iter().map(|(tick, _)| *tick).collect();
+    assert_eq!(burnt, [1, 21, 41]);
+    harmed(&mut mob, &world(Block::WATER, 1), 1);
+    assert_eq!(mob.fire, 0);
+}
+
+#[test]
+fn lava_and_a_wall_over_the_eyes_are_noted() {
+    let mut mob = cow(0.0);
+    mob.no_ai = true;
+    let found = harmed(&mut mob, &world(Block::LAVA, 1), 1);
+    assert_eq!(found, [(1, harm::Harm::Lava)]);
+    assert_eq!(mob.fire, 300);
+    let mut mob = cow(0.0);
+    mob.no_ai = true;
+    let found = harmed(&mut mob, &world(Block::STONE, 2), 1);
+    assert_eq!(found, [(1, harm::Harm::Wall)]);
+}
+
 /// `lastHurtByPlayerMemoryTime`: a hit counts for 100 ticks.
 #[test]
 fn a_hit_of_a_player_counts_for_100_ticks() {
