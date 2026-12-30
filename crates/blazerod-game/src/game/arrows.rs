@@ -314,7 +314,7 @@ impl Game {
         let (at, velocity) = (arrow.position, arrow.velocity);
         let (owner, pickup) = (arrow.owner, arrow.pickup);
         let hit = arrow.hit_sound();
-        let (stack, glow) = (arrow.stack.clone(), arrow.glow);
+        let (kind_of_arrow, stack, glow) = (arrow.kind, arrow.stack.clone(), arrow.glow);
         let name = arrow.kind.name().replace("minecraft:", "entity.minecraft.");
         let damage = arrow.damage(&mut self.entities.random);
         let mut owners = self.players.iter();
@@ -344,10 +344,10 @@ impl Game {
         if let Some(playing) = struck {
             playing.damage.arrows = playing.damage.arrows.saturating_add(1);
         }
-        for (effect, instance) in potions::on_arrow(&stack, glow) {
+        for (effect, instance) in potions::on_arrow(kind_of_arrow, &stack, glow) {
             if player_struck {
                 self.add_effect(target, effect, instance);
-            } else {
+            } else if instance.lasts() {
                 self.instant_on_creature(target, effect, instance.amplifier);
             }
         }

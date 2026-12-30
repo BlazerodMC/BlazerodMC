@@ -723,6 +723,15 @@ fn looting_in_the_hand_counts_for_a_kill_by_arrow() {
 /// Shoots the other player with arrows of `item` with these components.
 fn shoot_with(item: &str, components: Compound) -> (Game, i32) {
     let (mut game, id, other) = duel(GameType::Survival);
+    quiver(&mut game, id, item, components);
+    shoot(&mut game, id, 10);
+    run(&mut game, 8);
+    assert!(health(&game, other) < 20.0);
+    (game, other)
+}
+
+/// Three of `item` with `components` to shoot from.
+fn quiver(game: &mut Game, id: i32, item: &str, components: Compound) {
     let mut entry = Compound::new();
     entry.insert("Slot", Tag::Byte(9));
     entry.insert("id", Tag::String(item.into()));
@@ -735,10 +744,6 @@ fn shoot_with(item: &str, components: Compound) -> (Game, i32) {
     };
     let playing = game.players.get_mut(&id).unwrap();
     playing.player.inventory_mut().slots[9] = Slot::Stack(arrows);
-    shoot(&mut game, id, 10);
-    run(&mut game, 8);
-    assert!(health(&game, other) < 20.0);
-    (game, other)
 }
 
 fn lasting(game: &Game, id: i32, effect: MobEffect) -> Option<i32> {
@@ -907,4 +912,123 @@ fn an_arrow_which_falls_again_has_not_stuck() {
     let (mut collider, mut random) = (Collider::default(), LegacyRandom::new(1));
     arrow.tick(&game.chunks, &mut collider, &mut random, -64, &[]);
     assert_eq!(arrow.ground_time, 0);
+}
+
+/// A tipped arrow of poison at one who `guard` has made safe from it.
+fn poisons(mode: GameType, guard: impl FnOnce(&mut Game, i32, i32)) -> bool {
+    let (mut game, id, other) = duel(mode);
+    let mut contents = Compound::new();
+    contents.insert(
+        "minecraft:potion_contents",
+        Tag::String("minecraft:poison".into()),
+    );
+    quiver(&mut game, id, "minecraft:tipped_arrow", contents);
+    guard(&mut game, id, other);
+    run(&mut game, 8);
+    lasting(&game, other, MobEffect::POISON).is_some()
+}
+
+#[test]
+fn a_hit_which_does_not_hurt_gives_nothing() {
+    let survival = GameType::Survival;
+    assert!(poisons(survival, |game, id, _| shoot(game, id, 10)));
+    assert!(!poisons(GameType::Creative, |game, id, _| shoot(
+        game, id, 10
+    )));
+    assert!(!poisons(survival, |game, id, _| {
+        game.game_rules.values.pvp = false;
+        shoot(game, id, 10);
+    }));
+    assert!(!poisons(survival, |game, id, other| {
+        hold(game, other, 0, "minecraft:shield", None);
+        let input = Input::UseItem {
+            sequence: 1,
+            offhand: false,
+            rotation: [180.0, 0.0],
+        };
+        game.input(other, input).unwrap();
+        run(game, 10);
+        shoot(game, id, 10);
+    }));
+    assert!(!poisons(survival, |game, id, other| {
+        shoot(game, id, 10);
+        game.hurt(other, "minecraft:generic", 15.0);
+    }));
+}
+
+/// The item of a summoned arrow of `kind`, its potion contents as written.
+fn summoned(game: &mut Game, kind: &str, height: f64, at: [f64; 2], item: &str) {
+    let line = format!(
+        "summon {kind} {} {height} {} {{Motion:[0.0d,-1.0d,0.0d],item:{item}}}",
+        at[0], at[1]
+    );
+    game.run_console(&line, true);
+}
+
+fn tipped(contents: &str) -> String {
+    format!(
+        "{{id:\"minecraft:tipped_arrow\",count:1,components:{{\"minecraft:potion_contents\":{contents}}}}}"
+    )
+}
+
+/// What an arrow gives goes by the entity, not by the item it carries.
+#[test]
+fn the_entity_says_what_an_arrow_gives() {
+    let swiftness = tipped("\"minecraft:swiftness\"");
+    let spectral = "{id:\"minecraft:spectral_arrow\",count:1}".to_owned();
+    for (kind, item, glows) in [
+        ("spectral_arrow", &swiftness, true),
+        ("arrow", &spectral, false),
+    ] {
+        let (mut game, _, other) = duel(GameType::Survival);
+        let at = game.players[&other].player.position;
+        summoned(&mut game, kind, at[1] + 2.5, [at[0], at[2]], item);
+        run(&mut game, 3);
+        assert!(health(&game, other) < 20.0, "{kind}");
+        assert_eq!(
+            lasting(&game, other, MobEffect::GLOWING).is_some(),
+            glows,
+            "{kind}"
+        );
+        assert_eq!(lasting(&game, other, MobEffect::SPEED), None, "{kind}");
+    }
+}
+
+/// A colour of its own or effects of its own are a potion too.
+#[test]
+fn a_custom_potion_has_its_colour() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    for contents in [
+        "{custom_color:1193046}",
+        "{custom_effects:[{id:\"minecraft:speed\",duration:100}]}",
+    ] {
+        summoned(
+            &mut game,
+            "arrow",
+            FLOOR + 1.0,
+            [8.5, 0.5],
+            &tipped(contents),
+        );
+    }
+    let colors: Vec<i32> = game.arrows().iter().map(|arrow| arrow.color).collect();
+    assert_eq!(colors.len(), 2);
+    assert!(colors.iter().all(|&color| color != -1), "{colors:?}");
+}
+
+/// Without a duration, an instant effect of its own does nothing.
+#[test]
+fn an_instant_effect_of_no_duration_heals_no_creature() {
+    let (mut game, _, _) = duel(GameType::Survival);
+    game.run_console(&format!("summon cow 8.5 {FLOOR} 8.5 {{NoAI:1b}}"), true);
+    advance(&mut game, &[]);
+    let cow = game.mobs().iter().next().unwrap().id;
+    game.entities
+        .store
+        .get_mut::<Mob>(cow)
+        .unwrap()
+        .set_health(10.0);
+    let item = tipped("{custom_effects:[{id:\"minecraft:instant_health\"}]}");
+    summoned(&mut game, "arrow", FLOOR + 2.5, [8.5, 8.5], &item);
+    run(&mut game, 3);
+    assert!(game.entities.store.get::<Mob>(cow).unwrap().health < 10.0);
 }

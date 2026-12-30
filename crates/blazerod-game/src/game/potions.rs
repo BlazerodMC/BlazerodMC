@@ -2,7 +2,7 @@
 //! suspicious stew and the ominous bottle.
 
 use blazerod_data::synced::TAGS;
-use blazerod_data::{Item, MobEffect, Potion};
+use blazerod_data::{EntityType, MobEffect, Potion};
 use blazerod_nbt::Tag;
 
 use super::Game;
@@ -141,8 +141,8 @@ pub(super) fn scaled(mut given: Given, scale: f32) -> Given {
 
 /// What an arrow gives to who it hurts (`doPostHurtEffects`): a spectral one makes glow, another
 /// gives what its stack holds.
-pub(super) fn on_arrow(stack: &Stack, glow: i32) -> Given {
-    if stack.kind.item == Item::SPECTRAL_ARROW {
+pub(super) fn on_arrow(kind: EntityType, stack: &Stack, glow: i32) -> Given {
+    if kind == EntityType::SPECTRAL_ARROW {
         return vec![(MobEffect::GLOWING, Instance::new(glow, 0))];
     }
     contents(stack)
