@@ -271,6 +271,9 @@ impl LoadedChunks {
             && self.moving(pos).is_none()
         {
             self.check_piston(pos, state);
+        } else if crate::falling::falls(state.block()) {
+            let delay = crate::falling::delay(state.block());
+            self.schedule_tick(pos, state.block(), delay, NORMAL_PRIORITY);
         }
     }
 
