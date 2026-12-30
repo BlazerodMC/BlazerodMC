@@ -80,6 +80,7 @@ pub struct Registries {
     carvers: HashMap<String, Value>,
     features: HashMap<String, Value>,
     placed_features: HashMap<String, Value>,
+    processor_lists: HashMap<String, Value>,
     block_state_providers: HashMap<String, Value>,
     biomes: HashMap<String, Value>,
     structures: HashMap<String, Value>,
@@ -148,6 +149,10 @@ impl Registries {
             let value = parse(&name, json)?;
             registries.placed_features.insert(name, value);
         }
+        for (name, json) in optional("worldgen/processor_list")? {
+            let value = parse(&name, json)?;
+            registries.processor_lists.insert(name, value);
+        }
         for (name, json) in optional("worldgen/block_state_provider")? {
             let value = parse(&name, json)?;
             registries.block_state_providers.insert(name, value);
@@ -206,6 +211,10 @@ impl Registries {
 
     pub(crate) fn placed_feature(&self, name: &str) -> Option<&Value> {
         self.placed_features.get(name)
+    }
+
+    pub(crate) fn processor_list(&self, name: &str) -> Option<&Value> {
+        self.processor_lists.get(name)
     }
 
     pub(crate) fn block_state_provider(&self, name: &str) -> Option<&Value> {
