@@ -276,10 +276,16 @@ impl SavedChunk {
         }
     }
 
-    /// Whether the chunk has its features and not the first animals of `spawn` yet.
+    /// Whether the chunk has its features and not the first animals of `spawn` yet. Not one
+    /// which holds entities of its generation: they would be lost once it is `full`, so it is
+    /// left for vanilla.
     #[must_use]
     pub fn awaits_creatures(&self) -> bool {
-        (ChunkStatus::FEATURES..ChunkStatus::SPAWN).contains(&self.status)
+        let none = match self.kept.get("entities") {
+            Some(Tag::List(entities)) => entities.is_empty(),
+            _ => true,
+        };
+        none && (ChunkStatus::FEATURES..ChunkStatus::SPAWN).contains(&self.status)
     }
 
     /// The first animals of the chunk have been made: it is `full`.

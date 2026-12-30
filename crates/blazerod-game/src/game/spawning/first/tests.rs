@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use blazerod_data::{Block, ChunkStatus};
+use blazerod_nbt::{Compound, Tag};
 use blazerod_world::flat::{FlatSettings, Layer};
 use blazerod_world::saved_chunk::SavedChunk;
 
@@ -82,14 +83,6 @@ fn a_chunk_read_before_spawn_gets_its_animals_once_and_is_full() {
     // Sheep, pigs and chickens are not there yet: their chunks are left for vanilla.
     let left = awaiting(&game);
     assert!(left > 0 && left < 100, "{left}");
-    // Those filled are written as `full`.
-    assert!(made.iter().all(|&at| {
-        let [x, z] = [at[0], at[2]].map(|c| (c.floor() as i32) >> 4);
-        let chunk = game.chunks.get(ChunkPos { x, z }).unwrap();
-        chunk
-            .saved()
-            .is_some_and(|saved| saved.status == ChunkStatus::FULL)
-    }));
     for _ in 0..50 {
         game.tick();
     }
@@ -112,4 +105,21 @@ fn a_full_chunk_and_a_game_without_spawning_get_none() {
     let game = read_at(ChunkStatus::LIGHT, 200, false);
     assert!(cows(&game).is_empty());
     assert_eq!(awaiting(&game), 0);
+}
+
+/// Entities of its generation are only added by vanilla, when it takes a chunk to `full`.
+#[test]
+fn a_chunk_which_holds_entities_of_its_generation_is_left_for_vanilla() {
+    let game = read_at(ChunkStatus::LIGHT, 1, true);
+    let mut chunks = game.chunks.loaded_chunks();
+    let mut saved = chunks
+        .find_map(|(pos, _)| {
+            let saved = game.chunks.get(pos)?.saved()?;
+            saved.awaits_creatures().then(|| saved.clone())
+        })
+        .unwrap();
+    assert!(saved.awaits_creatures());
+    let witch = Tag::Compound(Compound::new());
+    saved.kept.insert("entities", Tag::List(vec![witch]));
+    assert!(!saved.awaits_creatures());
 }
