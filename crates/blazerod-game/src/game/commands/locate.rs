@@ -107,7 +107,7 @@ impl Game {
             let message = Text::translatable("command.failed");
             return self.fail(source, message, output);
         }
-        let (at, _) = self.stance(source);
+        let at = self.stance(source).position;
         // `BlockPos.containing`.
         #[allow(clippy::cast_possible_truncation)]
         let origin = at.map(|c| c.floor() as i32);
