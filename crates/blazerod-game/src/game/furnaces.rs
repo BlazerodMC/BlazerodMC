@@ -42,6 +42,8 @@ impl Game {
             let at = BlockPos { x, y, z };
             self.show_to_viewers([Some(at), None], None);
         }
+        // Vanilla ticks hoppers from the same list as furnaces; here they go after.
+        self.tick_hoppers();
         self.send_container_data();
     }
 

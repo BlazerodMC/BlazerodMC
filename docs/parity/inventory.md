@@ -19,7 +19,7 @@
 | INV-0015 | `generic_9x5` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0016 | `generic_9x6` menu | reports/registries.json (menu) | #70 | todo | | |
 | INV-0017 | `grindstone` menu | reports/registries.json (menu) | #70 | done | #794 | `game::window::grindstone_tests::a_right_click_opens_the_grindstone` |
-| INV-0018 | `hopper` menu | reports/registries.json (menu) | #71 | todo | | |
+| INV-0018 | `hopper` menu | reports/registries.json (menu) | #71 | done | #000 | a_hopper_opens_as_a_menu_of_five_slots |
 | INV-0019 | `jukebox` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0020 | `lectern` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0021 | `loom` menu | reports/registries.json (menu) | #71 | done | #771 | `game::window::loom_tests::a_right_click_opens_the_loom_with_no_pattern` |
