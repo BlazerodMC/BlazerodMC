@@ -46,7 +46,7 @@ use entity::{
 use serverbound::{
     AcceptTeleportation, Attack, Chat, ChatAck, ChatCommand, ChatCommandSigned, ChatSessionUpdate,
     ChunkBatchReceived, ClientCommand, ClientTickEnd, CommandSuggestion, ContainerButtonClick,
-    ContainerClick, ContainerClose, MovePlayerPos, MovePlayerPosRot, MovePlayerRot,
+    ContainerClick, ContainerClose, Interact, MovePlayerPos, MovePlayerPosRot, MovePlayerRot,
     MovePlayerStatusOnly, PlayerAction, PlayerCommand, PlayerInput, PlayerLoaded, Punch,
     RenameItem, SetCarriedItem, SetCreativeModeSlot, SignUpdate, UseItem, UseItemOn,
 };
@@ -55,6 +55,7 @@ packet_set! {
     pub enum Serverbound<'a> in play::serverbound {
         ACCEPT_TELEPORTATION => AcceptTeleportation(AcceptTeleportation),
         ATTACK => Attack(Attack),
+        INTERACT => Interact(Interact),
         CHAT => Chat(Chat<'a>),
         CHAT_ACK => ChatAck(ChatAck),
         CLIENT_COMMAND => ClientCommand(ClientCommand),

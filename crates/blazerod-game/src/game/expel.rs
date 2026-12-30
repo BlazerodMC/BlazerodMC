@@ -31,7 +31,7 @@ const ALWAYS: [&str; 3] = [
     "minecraft:place_recipe",
 ];
 /// And only once the client is loaded.
-const ONCE_LOADED: [&str; 2] = ["minecraft:interact", "minecraft:spectator_action"];
+const ONCE_LOADED: [&str; 1] = ["minecraft:spectator_action"];
 
 /// Whether the unread packet `name` matters to the game.
 #[must_use]

@@ -30,6 +30,7 @@ use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 mod combat;
 mod effects;
 mod harm;
+mod interact;
 
 /// `Entity.DATA_POSE`.
 const POSE: u8 = 6;
@@ -56,56 +57,62 @@ const SLOTS: [(&str, EquipmentSlot); 8] = [
     ("saddle", EquipmentSlot::Saddle),
 ];
 
-/// Every field a creature may show, with the value one just defined has.
-fn fields(mob: &Mob) -> [(u8, EntityValue<'static>, EntityValue<'static>); 11] {
+/// One field of a creature: its index, its value, and the one it has when just defined.
+type Field = (u8, EntityValue<'static>, EntityValue<'static>);
+
+/// Every field a creature may show. Kept off the heap: each one which changes is asked twice.
+fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     use EntityValue::{Boolean, Byte, Float, Int, Particles};
     let flags = i8::from(mob.no_ai) * NO_AI as i8 + i8::from(mob.left_handed) * LEFT_HANDED as i8;
-    let (registry, variant) = mob.species.variants;
-    let (sounds, sound) = mob.species.sounds;
-    let rank = |registry: &blazerod_data::synced::SyncedRegistry, name| {
-        i32::from(registry.registry.id(name).unwrap_or(0))
+    let pose = if mob.dead() {
+        Pose::Dying
+    } else {
+        Pose::Standing
     };
-    let [first, voice] = mob.species.default_names();
     let has = |effect| mob.effects.get(effect).is_some();
     let shared = i8::from(mob.fire > 0)
         | (i8::from(has(MobEffect::INVISIBILITY)) * INVISIBLE as i8)
         | (i8::from(has(MobEffect::GLOWING)) * GLOWING as i8);
     let (particles, ambient) = shown(&mob.effects);
     let ambient = ambient && !mob.effects.is_empty();
-    [
-        (FLAGS, Byte(shared), Byte(0)),
-        (AIR, Int(mob.air), Int(MAX_AIR)),
-        (
+    let ages = mob.species.category.ages();
+    let variant = mob.species.variants.as_ref().map(|variants| {
+        let rank = |registry: &blazerod_data::synced::SyncedRegistry, name| {
+            i32::from(registry.registry.id(name).unwrap_or(0))
+        };
+        let [first, voice] = variants.defaults;
+        let ((looks, look), (voices, sound)) = (variants.looks, variants.voices);
+        [
+            (VARIANT, look(mob.variant.into()), look(rank(looks, first))),
+            (SOUND, sound(mob.sound.into()), sound(rank(voices, voice))),
+        ]
+    });
+    let fields = [
+        Some((FLAGS, Byte(shared), Byte(0))),
+        Some((AIR, Int(mob.air), Int(MAX_AIR))),
+        Some((
             POSE,
-            EntityValue::Pose(if mob.dead() {
-                Pose::Dying
-            } else {
-                Pose::Standing
-            }),
+            EntityValue::Pose(pose),
             EntityValue::Pose(Pose::Standing),
-        ),
-        (HEALTH, Float(mob.health), Float(1.0)),
-        (
+        )),
+        Some((HEALTH, Float(mob.health), Float(1.0))),
+        Some((
             EFFECT_PARTICLES,
             Particles(particles),
             Particles(Vec::new()),
-        ),
-        (EFFECT_AMBIENT, Boolean(ambient), Boolean(false)),
-        (MOB_FLAGS, Byte(flags), Byte(0)),
-        (BABY, Boolean(mob.baby()), Boolean(false)),
-        (AGE_LOCKED, Boolean(mob.age_locked), Boolean(false)),
-        (
-            VARIANT,
-            variant(mob.variant.into()),
-            variant(rank(registry, first)),
-        ),
-        (SOUND, sound(mob.sound.into()), sound(rank(sounds, voice))),
-    ]
+        )),
+        Some((EFFECT_AMBIENT, Boolean(ambient), Boolean(false))),
+        Some((MOB_FLAGS, Byte(flags), Byte(0))),
+        ages.then_some((BABY, Boolean(mob.baby()), Boolean(false))),
+        ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
+    ];
+    let variant = variant.into_iter().flatten();
+    fields.into_iter().flatten().chain(variant)
 }
 
 /// What a newcomer is told of `mob`: what differs from what is defined.
 pub(super) fn data(mob: &Mob) -> Vec<(u8, EntityValue<'static>)> {
-    let fields = fields(mob).into_iter();
+    let fields = fields(mob);
     let changed = fields.filter(|(_, value, defined)| value != defined);
     changed.map(|(index, value, _)| (index, value)).collect()
 }
@@ -116,7 +123,7 @@ pub(super) fn changes(
     mob: &Mob,
     before: &[(u8, EntityValue<'static>)],
 ) -> Vec<(u8, EntityValue<'static>)> {
-    let now = fields(mob).into_iter();
+    let now = fields(mob);
     let now = now.filter(|(index, value, defined)| {
         let known = before.iter().find(|(known, _)| known == index);
         known.map_or(defined, |(_, known)| known) != value
@@ -209,8 +216,8 @@ impl Game {
         if let Some(at) = pick(fitting.len()) {
             mob.variant = fitting[at];
         }
-        let voices = species.sounds.0.registry.entries.len();
-        if let Some(at) = pick(voices) {
+        let voices = species.variants.as_ref().map(|variants| variants.voices.0);
+        if let Some(at) = pick(voices.map_or(0, |voices| voices.registry.entries.len())) {
             mob.sound = u16::try_from(at).unwrap_or(0);
         }
         let random = &mut self.entities.random;
@@ -240,5 +247,7 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 
 #[cfg(test)]
 mod goals_tests;
+#[cfg(test)]
+mod kinds_tests;
 #[cfg(test)]
 mod tests;

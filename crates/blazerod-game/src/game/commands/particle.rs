@@ -115,9 +115,26 @@ impl Game {
             count: VarInt(count),
             randomization: VarInt(0),
         });
+        let shown = self.show_particles(&packet, pos, force, players);
+        if shown == 0 {
+            let error = Text::translatable("commands.particle.failed");
+            return self.fail(source, error, output);
+        }
+        let message = Text::translatable("commands.particle.success").arg(name);
+        self.succeed(source, message, true, output);
+    }
+
+    /// `sendParticles`: `packet` to those of `players` near enough `pos`, and how many.
+    pub(in crate::game) fn show_particles(
+        &mut self,
+        packet: &Clientbound<'_>,
+        pos: [f64; 3],
+        force: bool,
+        players: Vec<i32>,
+    ) -> usize {
         // Written once, however many see it.
-        let Ok(out) = encoded(&packet) else {
-            return;
+        let Ok(out) = encoded(packet) else {
+            return 0;
         };
         let range = if force { FORCED } else { SEEN };
         let mut shown = 0;
@@ -135,12 +152,7 @@ impl Game {
                 shown += 1;
             }
         }
-        if shown == 0 {
-            let error = Text::translatable("commands.particle.failed");
-            return self.fail(source, error, output);
-        }
-        let message = Text::translatable("commands.particle.success").arg(name);
-        self.succeed(source, message, true, output);
+        shown
     }
 }
 

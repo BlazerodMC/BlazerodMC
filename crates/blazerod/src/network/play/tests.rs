@@ -10,11 +10,12 @@ use blazerod_data::Item;
 use blazerod_protocol::common::serverbound::{ChatVisibility, MainHand, ParticleStatus};
 use blazerod_protocol::cookie::CookieResponse;
 use blazerod_protocol::ping::PingRequest;
+use blazerod_protocol::play::LpVec3;
 use blazerod_protocol::play::clientbound::SignSide;
 use blazerod_protocol::play::item::UntrustedStack;
 use blazerod_protocol::play::serverbound::SignUpdate;
 use blazerod_protocol::play::serverbound::{
-    ClientTickEnd, InteractionHand, Punch, SetCreativeModeSlot, UseItem,
+    ClientTickEnd, Interact, InteractionHand, Punch, SetCreativeModeSlot, UseItem,
 };
 use blazerod_protocol::profile::GameProfile;
 use blazerod_protocol::{BlockPos, McString};
@@ -549,6 +550,25 @@ fn unread(id: i32) -> Vec<u8> {
 fn id_named(name: &str) -> i32 {
     let name = format!("minecraft:{name}");
     NAMES.iter().position(|&n| n == name).unwrap() as i32
+}
+
+#[test]
+fn an_interaction_carries_its_target_and_its_hand() {
+    for (hand, off) in [
+        (InteractionHand::MainHand, false),
+        (InteractionHand::OffHand, true),
+    ] {
+        let used = Serverbound::Interact(Interact {
+            entity_id: VarInt(41),
+            hand,
+            location: LpVec3::default(),
+            using_secondary_action: false,
+        });
+        assert!(matches!(
+            input(used),
+            Some(Input::Interact { target: 41, offhand }) if offhand == off
+        ));
+    }
 }
 
 #[test]
