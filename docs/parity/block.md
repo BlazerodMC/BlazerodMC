@@ -356,10 +356,10 @@
 | BLK-0352 | Portal destroyed if the frame is broken | world/level/block/NetherPortalBlock.java updateShape | #115 | todo | | |
 | BLK-0353 | Pattern of the 12 frames with eyes of the End portal | world/level/block/EndPortalFrameBlock.java getOrCreatePortalShape | #114 | todo | | |
 | BLK-0354 | Placing the eyes and activating the End portal | world/item/EnderEyeItem.java useOn | #111 | todo | | |
-| BLK-0355 | Maps: decorations of players and item frames | world/level/saveddata/maps/MapItemSavedData.java tickCarriedBy | #116 | todo | | |
-| BLK-0356 | Maps: incremental sending of pixels and decorations | world/level/saveddata/maps/MapItemSavedData.java getUpdatePacket | #116 | todo | | |
+| BLK-0355 | Maps: decorations of players and item frames | world/level/saveddata/maps/MapItemSavedData.java tickCarriedBy | #116 | wip | #873 | `game::maps::tests::markers_stand_where_vanilla_puts_them` |
+| BLK-0356 | Maps: incremental sending of pixels and decorations | world/level/saveddata/maps/MapItemSavedData.java getUpdatePacket | #116 | done | #873 | `game::maps::tests::a_map_in_hand_is_drawn_and_sent` |
 | BLK-0357 | Maps: banner markers | world/level/saveddata/maps/MapItemSavedData.java toggleBanner | #116 | todo | | |
-| BLK-0358 | Maps: drawing the terrain around the holder | world/item/MapItem.java update | #111 | todo | | |
+| BLK-0358 | Maps: drawing the terrain around the holder | world/item/MapItem.java update | #111 | done | #859, #873 | `map::tests::maps_are_drawn_as_vanilla_draws_them` |
 | BLK-0359 | Trial vault: states depending on player proximity | world/level/block/entity/vault/VaultState.java tickAndGetNext | #185 | todo | | |
 | BLK-0360 | Vault: key, per-player loot, a single reward | world/level/block/entity/vault/VaultBlockEntity.java tryInsertKey | #185 | todo | | |
 | BLK-0361 | Block entity: full NBT and identifier | world/level/block/entity/BlockEntity.java saveWithFullMetadata | #184 | todo | | |

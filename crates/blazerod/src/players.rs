@@ -14,6 +14,7 @@ use blazerod_game::game::{
 };
 use blazerod_game::loaded_chunks::LoadedChunk;
 use blazerod_game::loot::RandomSequences;
+use blazerod_game::map::COUNTER;
 use blazerod_game::player::Player;
 use blazerod_nbt::Tag;
 use blazerod_protocol::Uuid;
@@ -340,6 +341,9 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     let game = &mut players.game;
     load_world_state(&world.dir, None, GAME_RULES, "The game rules", |data| {
         game.load_game_rules(data)
+    })?;
+    load_world_state(&world.dir, None, COUNTER, "The map ids", |data| {
+        game.load_map_counter(data)
     })?;
     let overworld = Some(OVERWORLD);
     load_world_state(
@@ -961,6 +965,9 @@ impl Players {
 
     /// The saved data of the server, not of a level.
     fn save_world_state(&mut self) {
+        for (id, data) in self.game.take_maps() {
+            self.storage.save_map(id, data);
+        }
         self.storage.save_clocks(self.game.clocks());
         self.storage.save_weather(self.game.weather());
         if let Some(data) = self.game.take_game_rules() {
@@ -1019,6 +1026,12 @@ impl Players {
     /// A tick of the game; not called while paused.
     pub fn tick(&mut self) {
         self.game.tick();
+        for id in self.game.take_map_requests() {
+            self.storage.load_map(id);
+        }
+        for (id, data) in self.storage.maps_read() {
+            self.game.map_read(id, data.as_ref());
+        }
         // `ChunkMap.tick` saves nothing eagerly after `save-off`.
         if self.game.saves_world() {
             let max = SAVES_PER_TICK.min(self.saver.room(ACTIVE_WRITES));
