@@ -290,3 +290,24 @@ fn a_click_which_takes_nothing_gives_no_experience() {
     assert_eq!(experience(&game, id), (0, 0, 0));
     assert_eq!(counters(&mut game, AT).recipes_used.len(), 1);
 }
+
+/// A recipe of the book takes the result back to the storage, which is not taking it: the
+/// furnace still owes its experience.
+#[test]
+fn a_recipe_placed_takes_the_result_without_paying() {
+    let (mut game, id) = owes(10, &[(0, IRON, 3)]);
+    game.run_console("recipe give p1 iron_ingot_from_smelting_raw_iron", false);
+    let index = blazerod_data::recipes::book_index(RECIPE).unwrap();
+    let display = blazerod_data::recipes::BOOK[usize::from(index)].first_display;
+    let input = Input::PlaceRecipe {
+        container: window(&game, id),
+        display: display.into(),
+        most: true,
+    };
+    game.input(id, input).unwrap();
+    assert_eq!(holds(&mut game, AT)[0], (IRON, 3));
+    assert_eq!(holds(&mut game, AT)[2], ("", 0));
+    assert_eq!(has(&game, id, 1), (INGOT, 8));
+    assert!(game.orbs().is_empty());
+    assert_eq!(counters(&mut game, AT).recipes_used.len(), 1);
+}

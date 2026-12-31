@@ -1,10 +1,11 @@
 //! `rotated`, `facing`, `align`, `anchored` and `in`: where each leaves the source, seen by
 //! where it sends a creature.
 
+use blazerod_protocol::play::Clientbound;
 use blazerod_text::english_message;
 
-use crate::game::Game;
-use crate::game::movement::tests::world;
+use crate::game::movement::tests::{arrive, world};
+use crate::game::{Game, Out};
 use blazerod_world::save::GameType;
 
 /// A pig far from who it is measured against, and a cow which looks west and down.
@@ -111,4 +112,57 @@ fn in_takes_the_overworld_only() {
     let line = "execute in the_nether run say hi";
     let invalid = english_message("argument.dimension.invalid", &["minecraft:the_nether"]);
     assert_eq!(run(&mut game, line), [format!("System chat: {invalid}")]);
+}
+
+/// Anchored at the eyes, `facing` looks from them.
+#[test]
+fn facing_counts_from_the_anchor() {
+    let start = format!("as {COW} at @s anchored eyes");
+    // A point level with the feet of the cow: from its eyes, downwards.
+    let point = sent(&format!("{start} facing ~ ~ ~4 anchored feet"), "^ ^ ^2");
+    assert!(point[1] < -60.2, "{point:?}");
+    // Its own feet: straight down.
+    let own = sent(
+        &format!("{start} facing entity @s feet anchored feet"),
+        "^ ^ ^2",
+    );
+    assert_eq!(own, [3.5, -62.0, 3.5]);
+}
+
+/// Once the line forks, what fails is told to nobody.
+#[test]
+fn facing_entity_and_rotated_as_fork() {
+    for step in ["facing entity @e[type=cow] feet", "rotated as @e[type=cow]"] {
+        let mut game = scene();
+        let line = format!("execute {step} run kill @e[type=bat]");
+        assert_eq!(run(&mut game, &line), [""; 0], "{step}");
+    }
+}
+
+/// `rotate` and `tp` turn their targets from the anchor of the line, and tell a player which.
+#[test]
+fn what_turns_a_target_takes_the_anchor_of_the_line() {
+    for command in ["rotate @s facing", "tp @s ~ ~ ~ facing"] {
+        for (anchored, from) in [("", 0), ("anchored eyes ", 1)] {
+            let mut game = scene();
+            let id = arrive(&mut game, GameType::Creative, 2);
+            game.take_out(id);
+            let line = format!("execute as p2 at p2 {anchored}run {command} ~ ~ ~4");
+            run(&mut game, &line);
+            let out = game.take_out(id);
+            let told: Vec<i32> = out
+                .iter()
+                .filter_map(|out| {
+                    let Out::Packet(body) = out else { return None };
+                    match Clientbound::decode(body).unwrap() {
+                        Clientbound::PlayerLookAt(packet) => Some(packet.from.0),
+                        _ => None,
+                    }
+                })
+                .collect();
+            assert_eq!(told, [from], "{line}");
+            let pitch = game.turned(id).unwrap().rotation[0];
+            assert_eq!(pitch > 1.0, from == 1, "{line}: {pitch}");
+        }
+    }
 }

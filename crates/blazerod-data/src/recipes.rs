@@ -89,6 +89,17 @@ pub enum SmithingOutput {
     Trim { pattern: &'static str },
 }
 
+/// Where a recipe of the book can be placed (`handlePlacement`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Station {
+    /// A crafting grid.
+    Crafting,
+    /// A furnace of any kind.
+    Cooking,
+    /// The stonecutter and the smithing table have no book.
+    Other,
+}
+
 /// A recipe which the recipe book can hold: every one which is not special
 /// (`Recipe.isSpecial`). [`BOOK`] is sorted by name.
 #[derive(Debug)]
@@ -101,6 +112,14 @@ pub struct BookRecipe {
     /// What the client is told of each way the book shows it: a `RecipeDisplayEntry` without
     /// its ID.
     pub displays: &'static [&'static [u8]],
+    /// The length of each display alone at the start of its bytes: what a ghost recipe shows.
+    pub shown: &'static [u16],
+    pub station: Station,
+    /// The width, the height and the filled cells (a bit each, row by row) of a shaped recipe,
+    /// whose ingredients take these cells in order. Without, they take the grid's cells in order.
+    pub pattern: Option<(u8, u8, u16)>,
+    /// `PlacementInfo.ingredients`: the items which each takes, sorted.
+    pub ingredients: &'static [&'static [u16]],
 }
 
 /// The index in [`BOOK`] of the recipe of this name.

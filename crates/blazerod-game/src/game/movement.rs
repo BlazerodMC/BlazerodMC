@@ -228,6 +228,8 @@ impl Game {
             input,
             Input::Click { .. }
                 | Input::ContainerButton { .. }
+                | Input::SlotState { .. }
+                | Input::PlaceRecipe { .. }
                 | Input::RenameItem(_)
                 | Input::CreativeSlot(..)
                 | Input::UseItemOn { .. }

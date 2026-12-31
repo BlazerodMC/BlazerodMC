@@ -9,7 +9,7 @@ on:
         description: What this run is, to find it again
         required: true
       branch:
-        description: A branch of this repository
+        description: A branch of this repository, or the full hash of a commit which was on one
         required: true
       command:
         description: Arguments of `cargo`, such as "test -p blazerod-game --lib -- combat"
@@ -33,7 +33,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: refs/heads/${{ inputs.branch }}
+          # A hash still works when the branch has been merged and deleted meanwhile.
+          ref: ${{ inputs.branch }}
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
