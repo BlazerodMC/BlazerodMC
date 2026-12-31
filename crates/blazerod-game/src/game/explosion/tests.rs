@@ -1,13 +1,16 @@
+use std::collections::HashSet;
+
 use blazerod_data::{Block, BlockState, Item};
 use blazerod_protocol::play::Clientbound;
 use blazerod_world::save::GameType;
-use blazerod_worldgen::random::RandomSource;
+use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-use super::{Interaction, as_java_set, blown, resistance};
+use super::{Cell, Interaction, RAYS, as_java_set, blown, read, resistance};
 use crate::collision::BlockView;
 use crate::game::Game;
 use crate::game::movement::tests::{packets, world};
 use crate::inventory::{Slot, Stack};
+use crate::loaded_chunks::LoadedChunks;
 use crate::tnt::Tnt;
 use crate::world_change::UPDATE_ALL;
 
@@ -388,4 +391,82 @@ fn a_box_filled_and_blown_at_once_keeps_what_it_holds() {
     assert!(game.chunks.set_container([1, -50, 0], &slots));
     game.blow_up(&mut [[1, -50, 0]], None, None);
     assert_eq!(crate::game::broken_tests::lying(&game, Item::DIAMOND), 3);
+}
+
+/// The same cells whether each is read once or for every ray, past what is kept too.
+#[test]
+fn reading_each_cell_once_changes_nothing() {
+    let (mut game, _) = world(GameType::Creative, &[]);
+    for x in -20..=20 {
+        for z in -20..=20 {
+            if (x * 7 + z * 3) % 5 == 0 {
+                let stone = Block::STONE.default_state();
+                game.chunks.change_block([x, -59, z], stone, UPDATE_ALL);
+            }
+        }
+    }
+    for (power, seed) in [(4.0, 7), (14.0, 8)] {
+        let center = [0.5, -58.7, 0.5];
+        let mut random = LegacyRandom::new(seed);
+        let kept = blown(&game.chunks, center, power, &mut random);
+        let mut random = LegacyRandom::new(seed);
+        assert_eq!(kept, ray_by_ray(&game.chunks, center, power, &mut random));
+        assert!(!kept.is_empty());
+    }
+}
+
+fn ray_by_ray(
+    chunks: &LoadedChunks,
+    center: [f64; 3],
+    power: f32,
+    random: &mut LegacyRandom,
+) -> Vec<[i32; 3]> {
+    let (mut seen, mut cells) = (HashSet::new(), Vec::new());
+    let on_side = |i| i == 0 || i == RAYS - 1;
+    for x in 0..RAYS {
+        for y in 0..RAYS {
+            for z in 0..RAYS {
+                if !(on_side(x) || on_side(y) || on_side(z)) {
+                    continue;
+                }
+                let way = [x, y, z].map(|i| f64::from(i as f32 / 15.0 * 2.0 - 1.0));
+                let length = way.iter().map(|c| c * c).sum::<f64>().sqrt();
+                let step = way.map(|c| c / length * f64::from(0.3_f32));
+                let mut left = power * (0.7 + random.next_float() * 0.6);
+                let mut at = center;
+                while left > 0.0 {
+                    let cell = at.map(|c| c.floor() as i32);
+                    let Cell::Takes { loss, .. } = read(chunks, cell) else {
+                        break;
+                    };
+                    left -= loss;
+                    if left > 0.0 && seen.insert(cell) {
+                        cells.push(cell);
+                    }
+                    at = [0, 1, 2].map(|a| at[a] + step[a]);
+                    left -= 0.225_000_01;
+                }
+            }
+        }
+    }
+    as_java_set(cells)
+}
+
+/// The tick in which 1,000 TNT go off at once, for the figures of a pull request:
+/// `cargo test --release -p blazerod-game --lib -- --ignored --nocapture a_thousand_tnt`.
+#[test]
+#[ignore = "a measurement, for a quiet machine"]
+fn a_thousand_tnt() {
+    let (mut game, _) = world(GameType::Creative, &[]);
+    for _ in 0..1000 {
+        game.prime_tnt([0, Y, 0]);
+    }
+    let mut longest = std::time::Duration::ZERO;
+    for _ in 0..100 {
+        let start = std::time::Instant::now();
+        game.tick();
+        longest = longest.max(start.elapsed());
+    }
+    assert!(game.entities.store.of::<Tnt>().is_empty());
+    println!("longest tick: {longest:?}");
 }

@@ -341,3 +341,21 @@ fn a_thrown_trident_of_channeling_calls_a_bolt_on_a_lightning_rod() {
         assert_eq!(called, thundering && block == "lightning_rod", "{block}");
     }
 }
+
+/// Who is struck unlit is not seen alight; who catches is, once a tick of theirs has passed.
+#[test]
+fn a_creature_is_seen_alight_as_its_tick_leaves_it() {
+    for (held, alight) in [(0, false), (-1, true)] {
+        let (mut game, id) = struck(Difficulty::Easy, 2.0);
+        let at = game.players[&id].player.position;
+        game.run_console(&format!("summon cow 1.5 {} 3.5", at[1]), true);
+        let cow = game.mobs().iter().next().unwrap().id;
+        game.entities.store.get_mut::<Mob>(cow).unwrap().fire = held;
+        let mut seen = false;
+        for _ in 0..3 {
+            advance(&mut game, &[]);
+            seen |= game.mobs().get(cow).is_some_and(|cow| cow.burning);
+        }
+        assert_eq!(seen, alight, "{held}");
+    }
+}

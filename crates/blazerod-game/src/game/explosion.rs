@@ -193,6 +193,32 @@ fn resistance(state: BlockState) -> Option<f32> {
     Some(fluid.map_or(block, |fluid| block.max(fluid)))
 }
 
+/// What the rays of one explosion have found in a cell, which no block change can alter.
+#[derive(Clone, Copy)]
+enum Cell {
+    Unread,
+    /// Beyond the loaded world, where a ray ends.
+    Beyond,
+    /// What a ray loses there, and whether the cell is already among those which go.
+    Takes {
+        loss: f32,
+        taken: bool,
+    },
+}
+
+/// The farthest, along an axis, that a cell is kept: the rays of a power of up to 9.
+const KEPT: i32 = 16;
+
+fn read(chunks: &LoadedChunks, cell: [i32; 3]) -> Cell {
+    let [x, y, z] = cell;
+    let inside = chunks.heights(cell).is_some_and(|h| h.contains(&y));
+    let Some(state) = chunks.block_state(x, y, z).filter(|_| inside) else {
+        return Cell::Beyond;
+    };
+    let loss = resistance(state).map_or(0.0, |resistance| (resistance + 0.3) * 0.3);
+    Cell::Takes { loss, taken: false }
+}
+
 /// The cells which the rays reach with strength left (`calculateExplodedPositions`), in the
 /// order in which vanilla goes through them.
 fn blown(
@@ -201,13 +227,27 @@ fn blown(
     power: f32,
     random: &mut LegacyRandom,
 ) -> Vec<[i32; 3]> {
-    let mut seen = HashSet::new();
+    // No ray goes farther: 1.3 times the power at most, 0.225 of it for each step of 0.3.
+    let reach = ((power * 1.3 / 0.225 * 0.3).ceil() as i32)
+        .saturating_add(1)
+        .clamp(1, KEPT);
+    let side = 2 * reach + 1;
+    let middle = center.map(|c| c.floor() as i32);
+    // Where `cell` is kept, for those within `reach`.
+    let index = |cell: [i32; 3]| {
+        let [x, y, z] = [0, 1, 2].map(|a| cell[a].saturating_sub(middle[a]).saturating_add(reach));
+        let within = [x, y, z].iter().all(|i| (0..side).contains(i));
+        within.then(|| ((x * side + y) * side + z) as usize)
+    };
+    // Most cells are crossed by many rays: each is read once.
+    let mut kept = vec![Cell::Unread; (side * side * side) as usize];
+    let mut farther = HashSet::new();
     let mut cells = Vec::new();
-    let side = |i| i == 0 || i == RAYS - 1;
+    let on_side = |i| i == 0 || i == RAYS - 1;
     for x in 0..RAYS {
         for y in 0..RAYS {
             for z in 0..RAYS {
-                if !(side(x) || side(y) || side(z)) {
+                if !(on_side(x) || on_side(y) || on_side(z)) {
                     continue;
                 }
                 // Computed as `float`, then widened.
@@ -218,16 +258,21 @@ fn blown(
                 let mut at = center;
                 while left > 0.0 {
                     let cell = at.map(|c| c.floor() as i32);
-                    let [x, y, z] = cell;
-                    let inside = chunks.heights(cell).is_some_and(|h| h.contains(&y));
-                    let Some(state) = chunks.block_state(x, y, z).filter(|_| inside) else {
+                    let slot = index(cell);
+                    let mut unkept = Cell::Unread;
+                    let found = slot.map_or(&mut unkept, |slot| &mut kept[slot]);
+                    if matches!(found, Cell::Unread) {
+                        *found = read(chunks, cell);
+                    }
+                    let Cell::Takes { loss, taken } = found else {
                         break;
                     };
-                    if let Some(resistance) = resistance(state) {
-                        left -= (resistance + 0.3) * 0.3;
-                    }
-                    if left > 0.0 && seen.insert(cell) {
-                        cells.push(cell);
+                    left -= *loss;
+                    if left > 0.0 && !*taken {
+                        *taken = true;
+                        if slot.is_some() || farther.insert(cell) {
+                            cells.push(cell);
+                        }
                     }
                     at = [0, 1, 2].map(|a| at[a] + step[a]);
                     left -= 0.225_000_01;

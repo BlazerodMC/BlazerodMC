@@ -79,6 +79,8 @@ impl Arrow {
             put("Owner", words(owner));
         }
         put("LeftOwner", Tag::Byte(self.left_owner.into()));
+        let fire = self.fire.clamp(0, i16::MAX.into()) as i16;
+        put("Fire", Tag::Short(fire));
         put("HasBeenShot", Tag::Byte((self.ticks > 0).into()));
         put("life", Tag::Short(self.life as i16));
         if let Some(struck) = self.struck {
@@ -150,6 +152,7 @@ impl Arrow {
         arrow.base_damage = damage.unwrap_or(BASE_DAMAGE);
         arrow.critical = number("crit").unwrap_or(0) != 0;
         arrow.weapon = stack_of(data.get("weapon"));
+        arrow.fire = i32::from(number("Fire").unwrap_or(0) as i16).max(0);
         arrow.crossbow = data
             .get("SoundEvent")
             .and_then(crate::player::identifier)
