@@ -58,7 +58,6 @@ mod cloud;
 mod column_tests;
 mod combat;
 mod commands;
-mod copper;
 #[cfg(test)]
 mod cow_bench;
 mod crossbow;
@@ -87,7 +86,6 @@ mod fluids;
 mod freezing;
 mod furnaces;
 mod hazards;
-mod hoe;
 mod hoppers;
 mod hunger;
 mod ignite;
@@ -95,6 +93,7 @@ mod items;
 mod maps;
 mod tilting;
 mod tnt;
+mod transform;
 mod treasure;
 pub(crate) use treasure::is_map;
 #[cfg(test)]
@@ -788,6 +787,7 @@ impl Game {
     #[must_use]
     pub fn new(rules: Rules, time: i64) -> Self {
         saplings::load_trees();
+        transform::load();
         let tickets = ChunkTickets::new(rules.view_distance, rules.simulation_distance);
         let mut chunks = LoadedChunks::default();
         chunks.max_chained = Some(rules.max_chained_neighbor_updates);

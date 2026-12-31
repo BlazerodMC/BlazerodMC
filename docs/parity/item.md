@@ -36,7 +36,7 @@
 | ITM-0032 | Item `GlowInkSacItem`: glow_ink_sac | world/item/GlowInkSacItem.java | #68 | todo | | |
 | ITM-0033 | Item `HangingEntityItem`: painting | world/item/HangingEntityItem.java | #68 | todo | | |
 | ITM-0034 | Item `HangingSignItem`: oak_hanging_sign, spruce_hanging_sign, birch_hanging_sign, jungle_hanging_sign, acacia_hanging_sign, cherry_hanging_sign (+7) | world/item/HangingSignItem.java | #68 | done | #866 | game::signs::tests::a_hanging_sign_goes_under_another_and_beside_its_plank |
-| ITM-0035 | Item `HoneycombItem`: honeycomb | world/item/HoneycombItem.java | #68 | done | #866, #894 | game::copper::tests::honeycomb_waxes_both_halves_from_either, game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
+| ITM-0035 | Item `HoneycombItem`: honeycomb | world/item/HoneycombItem.java | #68 | done | #866, #894 | game::transform::tests::honeycomb_waxes_both_halves_from_either, game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
 | ITM-0036 | Item `IceBallItem`: ice_ball | world/item/IceBallItem.java | #68 | todo | | |
 | ITM-0037 | Item `InkSacItem`: ink_sac | world/item/InkSacItem.java | #68 | todo | | |
 | ITM-0038 | Item `InstrumentItem`: goat_horn | world/item/InstrumentItem.java | #68 | todo | | |
@@ -79,7 +79,7 @@
 | ITM-0075 | `bees` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0076 | `block_entity_data` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0077 | `block_state` component | reports/registries.json (data_component_type) | #76 | todo | | |
-| ITM-0078 | `block_transformer` component | reports/registries.json (data_component_type) | #76 | todo | | |
+| ITM-0078 | `block_transformer` component | reports/registries.json (data_component_type) | #76 | wip #1019 | | `game::transform::tests` |
 | ITM-0079 | `blocks_attacks` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
 | ITM-0080 | `break_sound` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0081 | `brewing_fuel` component | reports/registries.json (data_component_type) | #76 | done | #813 | `brewing::tests::a_stack_can_say_what_it_gives_as_a_fuel` |
@@ -441,7 +441,7 @@
 | ITM-0437 | Game vibration emitted on use according to use_effects | world/item/ItemStack.java causeUseVibration | #95 | todo | | |
 | ITM-0438 | Default use according to components: consume, equip by swapping, block, kinetic weapon | world/item/Item.java use | #94 | done | | `game::combat::tests::charge::a_right_click_raises_a_spear_which_then_charges_each_tick` |
 | ITM-0439 | Durability bar: width 13 and HSV hue according to wear | world/item/Item.java getBarWidth | #94 | todo | | |
-| ITM-0440 | Block transformation by block_transformer component (axe, hoe, shovel) | world/item/Item.java useOn | #94 | wip | #556 | (missing: no shovel paths, no log stripping) |
+| ITM-0440 | Block transformation by block_transformer component (axe, hoe, shovel) | world/item/Item.java useOn | #94 | wip #1019 | #556 | `game::transform::tests` |
 | ITM-0441 | Mining: tool wear only if the block hardness is non-zero | world/item/Item.java mineBlock | #94 | done | #457 | `what_takes_no_time_and_what_cannot_wear_do_not_wear`, `a_pickaxe_gets_cobblestone_and_wears` |
 | ITM-0442 | Tool forbidden to break in creative (can_destroy_blocks_in_creative) | world/item/Item.java canDestroyBlock | #94 | done | #447 | `what_may_not_be_broken_is_sent_back` |
 | ITM-0443 | Armor stand placement: forbidden from below, rotation in 45° steps, free space required | world/item/ArmorStandItem.java useOn | #92 | todo | | |
@@ -476,7 +476,7 @@
 | ITM-0472 | Cushion placement: top face, special collision shape, no duplicate | world/item/CushionItem.java useOn | #93 | todo | | |
 | ITM-0473 | Debug stick: change or choose the property, reserved for creative operators | world/item/DebugStickItem.java handleInteraction | #93 | todo | | |
 | ITM-0474 | Dye and ink sacs change a sign's text (color, glow) | world/item/DyeItem.java tryApplyToSign | #93 | done | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
-| ITM-0475 | Wax: copper blocks and signs frozen, double chests synchronized | world/item/HoneycombItem.java useOn | #94 | wip | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up (missing: only chests weather, so wax freezes nothing else) |
+| ITM-0475 | Wax: copper blocks and signs frozen, double chests synchronized | world/item/HoneycombItem.java useOn | #94 | wip #1019 | #866 | `game::transform::tests` |
 | ITM-0476 | Empty map: creation of a filled map centered on the player | world/item/EmptyMapItem.java use | #93 | todo | | |
 | ITM-0477 | Update of the held map: column sweep, terrain, water depth, ceiling | world/item/MapItem.java update | #95 | wip | #859, #873 | map::tests::maps_are_drawn_as_vanilla_draws_them (missing: the ceiling is always passed as absent) |
 | ITM-0478 | Map enlargement and locking applied after crafting | world/item/MapItem.java onCraftedPostProcess | #95 | todo | | |
