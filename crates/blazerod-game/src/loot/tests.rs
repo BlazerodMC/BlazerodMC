@@ -686,7 +686,9 @@ fn the_functions_of_the_rewards_at_their_ends() {
     let after = |item: &str, before: &str| {
         let level = r#"{"type":"minecraft:set_enchantments","enchantments":
             {"minecraft:sharpness":{"type":"minecraft:uniform","min":1,"max":200}}}"#;
-        rolled(item, &format!("{before}{level}")).remove(0).enchantments
+        rolled(item, &format!("{before}{level}"))
+            .remove(0)
+            .enchantments
     };
     let spread = r#"{"type":"minecraft:set_damage",
         "damage":{"type":"minecraft:uniform","min":0.0,"max":1.0}},"#;
