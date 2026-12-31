@@ -149,7 +149,7 @@
 | ENT-0145 | `tropical_fish` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0146 | `turtle` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0147 | `vex` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie` (lacks: the brain, jobs, trading, breeding, gossip) |
+| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie` (lacks: the brain, jobs, trading, breeding, gossip) |
 | ENT-0149 | `vindicator` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
