@@ -327,6 +327,24 @@ fn a_neighbour_of_the_trunk_hears_of_the_tree() {
     assert_eq!(there.expect("loaded").block(), Block::WET_SPONGE);
 }
 
+/// `updateShapeAtEdge` joins the fence beside the trunk, on the side towards it.
+#[test]
+fn a_fence_beside_a_sapling_joins_the_trunk() {
+    let (mut game, _) = world_of(GameType::Creative, &[]);
+    let [x, y, z] = AT;
+    let sapling = Block::OAK_SAPLING.default_state();
+    let sapling = sapling.set(properties::STAGE, 1).expect("a stage");
+    set(&mut game, AT, sapling);
+    set(&mut game, [x + 1, y, z], Block::OAK_FENCE.default_state());
+    game.loot.level = LegacyRandom::new(1);
+    game.advance_sapling(AT, sapling);
+    let log = game.chunks.block_state(x, y, z).expect("loaded");
+    assert_eq!(log.block(), Block::OAK_LOG);
+    let fence = game.chunks.block_state(x + 1, y, z).expect("loaded");
+    let joined = fence.properties().any(|p| p == ("west", "true"));
+    assert!(joined, "{fence:?}");
+}
+
 /// What a tree farm starts its pistons with: `updateShapeAtEdge` is asked around the tree,
 /// whose own writes tell no shape.
 #[test]

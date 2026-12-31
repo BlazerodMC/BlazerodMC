@@ -222,7 +222,8 @@ impl Tracked {
             Entity::Orb(_) | Entity::Thrown(_) | Entity::Falling(_) | Entity::Bolt(_) => {
                 self.unsent.then(|| self.data.clone())
             }
-            Entity::Mob(mob) => mob.dirty.then(|| mobs::changes(mob, &self.data)),
+            // Compared with what was last told, so that no change of a creature is forgotten.
+            Entity::Mob(mob) => Some(mobs::changes(mob, &self.data)).filter(|now| !now.is_empty()),
             // What a new trident was made with is marked too, and sent again.
             Entity::Arrow(arrow) if self.unsent => Some(arrows::data(arrow)),
             Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
@@ -272,7 +273,7 @@ impl Tracked {
         match entity {
             Entity::Item(item) => (item.needs_sync, item.dirty) = (false, false),
             Entity::Orb(orb) => orb.needs_sync = false,
-            Entity::Mob(mob) => (mob.needs_sync, mob.dirty) = (false, false),
+            Entity::Mob(mob) => mob.needs_sync = false,
             Entity::Arrow(arrow) => (arrow.needs_sync, arrow.dirty) = (false, false),
             Entity::Thrown(thrown) => thrown.needs_sync = false,
             Entity::Cloud(cloud) => (cloud.needs_sync, cloud.dirty) = (false, false),

@@ -48,8 +48,7 @@ fn glow(brightness: u8) -> f32 {
 }
 
 impl Game {
-    /// The multiplier of the difficulty at `position`. How long a chunk has been lived in is not
-    /// counted yet: as one just made.
+    /// The multiplier of the difficulty at `position`.
     pub(in crate::game) fn special_difficulty(&self, position: [f64; 3]) -> f32 {
         multiplier(self.effective_difficulty(position))
     }
@@ -58,9 +57,11 @@ impl Game {
         let time = self.day_time();
         let phase = time.div_euclid(24_000).rem_euclid(8);
         let moon = usize::try_from(phase).map_or(0.0, |phase| MOON[phase]);
-        let loaded = self.biome_at(position.map(|c| c.floor() as i32)).is_some();
-        let moon = if loaded { moon } else { 0.0 };
-        effective(self.rules.difficulty as u8, time, 0, moon)
+        // Neither the moon nor time lived in where no chunk is (`getCurrentDifficultyAt`).
+        let [x, _, z] = position.map(|c| (c.floor() as i32) >> 4);
+        let chunk = self.chunks.get(ChunkPos { x, z });
+        let (lived, moon) = chunk.map_or((0, 0.0), |chunk| (chunk.inhabited_time(), moon));
+        effective(self.rules.difficulty as u8, time, lived, moon)
     }
 
     /// Before the creatures tick: who burns in the sun, and whom the light tires.
