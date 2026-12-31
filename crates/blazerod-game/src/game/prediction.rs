@@ -125,7 +125,8 @@ impl Playing {
         seen: Seen,
     ) {
         self.acted();
-        if container != self.window_id() {
+        // A lectern is read, not clicked in.
+        if container != self.window_id() || self.reading().is_some() {
             return;
         }
         if self.player.game_mode != GameType::Spectator && self.player.health > 0.0 {
