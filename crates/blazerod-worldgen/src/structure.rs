@@ -26,6 +26,7 @@ use crate::{
 use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
 
 pub use choice::{Attempt, Chosen};
+pub use entities::sheep_color;
 pub use piece::igloo::Igloo;
 pub use piece::mineshaft::{Shaft, mineshaft};
 pub use piece::ocean_ruin::{Config as RuinConfig, Ruin};

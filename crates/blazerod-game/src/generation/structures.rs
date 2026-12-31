@@ -293,6 +293,10 @@ mod tests {
 
     /// The overworld of seed 1, its structures changed by `adjust`.
     fn overworld_with(adjust: fn(&mut Structures)) -> NoiseGenerator {
+        seeded_with(1, adjust)
+    }
+
+    fn seeded_with(seed: i64, adjust: fn(&mut Structures)) -> NoiseGenerator {
         let compound = |entries: &[(&str, Tag)]| {
             let mut compound = Compound::new();
             for (key, value) in entries {
@@ -316,7 +320,7 @@ mod tests {
         ]) else {
             unreachable!()
         };
-        NoiseGenerator::adjusted(&stem, 1, -64, 384, adjust).unwrap()
+        NoiseGenerator::adjusted(&stem, seed, -64, 384, adjust).unwrap()
     }
 
     /// Villages are not switched on yet: switched on here, `/locate` finds one, its
@@ -380,6 +384,50 @@ mod tests {
         assert!(changed(0) > 0);
         assert!(changed(1) > 0);
         assert_eq!(changed(12), 0);
+    }
+
+    /// The creatures of four villages of seed 899 are finished as those of vanilla 26.4.1
+    /// were seen to be: its pigs warm, a cat persian, a horse of coat and markings 772,
+    /// its sheep black.
+    #[test]
+    fn the_creatures_of_a_village_are_finished_as_vanillas() {
+        let shaped = seeded_with(899, |structures| {
+            for structure in &mut structures.structures {
+                structure.written |= structure.jigsaw.is_some();
+            }
+        });
+        // The creatures of `kind` in the chunk of the column, each as `keys` of it say.
+        let found = |[x, z]: [i32; 2], kind: &str, keys: &[&str]| {
+            let mut nine: [Held; 9] = std::array::from_fn(|i| {
+                shaped.held(ChunkPos {
+                    x: (x >> 4) + i as i32 % 3 - 1,
+                    z: (z >> 4) + i as i32 / 3 - 1,
+                })
+            });
+            shaped.decorate(&mut nine).unwrap();
+            let Some(Tag::List(all)) = nine[4].saved.kept.get("entities") else {
+                panic!("no entity at {x} {z}");
+            };
+            let id = Tag::String(format!("minecraft:{kind}").as_str().into());
+            let of_kind = all.iter().filter_map(|entity| match entity {
+                Tag::Compound(entity) if entity.get("id") == Some(&id) => Some(entity),
+                _ => None,
+            });
+            of_kind
+                .map(|entity| keys.iter().map(|key| entity.get(key).cloned()).collect())
+                .collect::<Vec<Vec<_>>>()
+        };
+        let text = |text: &str| Some(Tag::String(text.into()));
+        let pigs = found([-9659, -1927], "pig", &["variant", "sound_variant"]);
+        let warm = |voice| vec![text("minecraft:warm"), text(voice)];
+        assert_eq!(pigs, [warm("minecraft:mini"), warm("minecraft:big")]);
+        let cats = found([-1082, -808], "cat", &["variant"]);
+        assert_eq!(cats[0], [text("minecraft:persian")]);
+        let horses = found([-9679, -1927], "horse", &["Variant"]);
+        assert_eq!(horses, [[Some(Tag::Int(772))]]);
+        let sheep = found([224, 1490], "sheep", &["Color", "Health"]);
+        let black = [Some(Tag::Byte(15)), Some(Tag::Float(8.0))];
+        assert_eq!(sheep, [black.clone(), black]);
     }
 
     /// The streets and the walls of a village stand once its chunk is decorated.
