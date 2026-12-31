@@ -228,29 +228,22 @@ impl Game {
         let Some(reach) = self.reach_of(center, power, player.position, eyes, &bounds) else {
             return;
         };
-        let player_in_reach = player.game_mode != GameType::Spectator;
-        let pushed =
-            player_in_reach && !(player.game_mode == GameType::Creative && player.abilities.flying);
+        let pushed = player.game_mode != GameType::Spectator
+            && !(player.game_mode == GameType::Creative && player.abilities.flying);
         let resistance = player.value(const { index_of(RESISTANCE) });
         let (kind, through, placed) = blame(center, source);
         if let Some(kind) = kind {
             let damage = reach.damage(power);
             self.damaged_from(id, kind, damage, source.owner, through, placed);
         }
-        let Some(playing) = self.players.get_mut(&id) else {
-            return;
-        };
-        let push = reach.push(resistance);
-        // The server's velocity holds the push too: the motion of the hurt, sent after, sets
-        // the client's to it.
-        if player_in_reach && push.iter().all(|by| by.is_finite()) {
+        // The client of a player moves it: it is told the push. The server's velocity holds it
+        // too: the motion of the hurt, sent after, sets the client's to it.
+        if pushed && let Some(playing) = self.players.get_mut(&id) {
+            let push = reach.push(resistance);
             let velocity = playing.body.velocity;
             playing
                 .body
                 .push_to(std::array::from_fn(|a| velocity[a] + push[a]));
-        }
-        // The client of a player moves it: it is told the push.
-        if pushed {
             let motion = AddEntityMotion {
                 entity_id: VarInt(id),
                 impulse: lp(push),

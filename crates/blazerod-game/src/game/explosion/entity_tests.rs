@@ -406,3 +406,21 @@ fn a_player_hurt_by_an_explosion_is_left_thrown() {
         assert!(x > 0.3, "{owned} {creature}: {x}");
     }
 }
+
+/// Who flies or looks on is neither told a push nor moved by the server.
+#[test]
+fn the_velocity_of_a_player_holds_the_push_only_when_they_are_pushed() {
+    let cases = [
+        (GameType::Creative, true, false),
+        (GameType::Creative, false, true),
+        (GameType::Spectator, true, false),
+    ];
+    for (mode, flying, pushed) in cases {
+        let (mut game, id) = beside(mode);
+        game.players.get_mut(&id).unwrap().player.abilities.flying = flying;
+        game.explode(CENTER, 4.0, Interaction::None);
+        let [x, _, _] = game.players[&id].body.velocity;
+        assert_eq!(x > 0.3, pushed, "{mode:?} {flying}: {x}");
+        assert_eq!(push(&mut game, id).is_some(), pushed, "{mode:?} {flying}");
+    }
+}
