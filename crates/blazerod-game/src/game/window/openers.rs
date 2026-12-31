@@ -51,7 +51,8 @@ impl Open {
             Self::Ender(pos) => [Some(pos), None],
             // A furnace, a brewing stand and a hopper have no lid, count nobody and are silent.
             Self::Container { block, .. } if container::has_tick(block) => [None, None],
-            Self::Table(_)
+            Self::Trading(_)
+            | Self::Table(_)
             | Self::Stonecutter(_)
             | Self::Smithing(_)
             | Self::Loom(_)
@@ -59,7 +60,8 @@ impl Open {
             | Self::Anvil(_)
             | Self::Enchanting(_)
             | Self::Cartography(_)
-            | Self::Lectern(_) => [None, None],
+            | Self::Lectern(_)
+            | Self::Beacon(_) => [None, None],
             Self::Container { first, second, .. } => [Some(first), second],
         };
         at.into_iter().flatten().map(|pos| [pos.x, pos.y, pos.z])

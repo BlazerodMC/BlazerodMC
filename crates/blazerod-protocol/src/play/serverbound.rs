@@ -186,6 +186,13 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundSelectTradePacket`: a trade picked in the list of the merchant window.
+    pub struct SelectTrade {
+        pub item: VarInt,
+    }
+}
+
+packet! {
     /// `ServerboundContainerButtonClickPacket`: a button of the open window.
     pub struct ContainerButtonClick {
         pub container_id: VarInt,
@@ -239,6 +246,14 @@ packet! {
     /// `ServerboundRenameItemPacket`: the name typed at an anvil.
     pub struct RenameItem<'a> {
         pub name: McString<'a>,
+    }
+}
+
+packet! {
+    /// `ServerboundSetBeaconPacket`: the two powers chosen, as `minecraft:mob_effect` ids.
+    pub struct SetBeacon {
+        pub primary: Option<VarInt>,
+        pub secondary: Option<VarInt>,
     }
 }
 
@@ -345,6 +360,26 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundMoveVehiclePacket`: where the client which steers has brought its vehicle.
+    pub struct MoveVehicle {
+        pub x: f64,
+        pub y: f64,
+        pub z: f64,
+        pub y_rot: f32,
+        pub x_rot: f32,
+        pub on_ground: bool,
+    }
+}
+
+packet! {
+    /// `ServerboundPaddleBoatPacket`.
+    pub struct PaddleBoat {
+        pub left: bool,
+        pub right: bool,
+    }
+}
+
+packet! {
     /// `ServerboundPlayerLoadedPacket`, with no fields.
     pub struct PlayerLoaded {}
 }
@@ -391,13 +426,9 @@ pub const UNHANDLED: &[i32] = &[
     id::ENTITY_TAG_QUERY,
     id::JIGSAW_GENERATE,
     id::LOCK_DIFFICULTY,
-    id::MOVE_VEHICLE,
-    id::PADDLE_BOAT,
     id::PICK_ITEM_FROM_BLOCK,
     id::PICK_ITEM_FROM_ENTITY,
     id::SEEN_ADVANCEMENTS,
-    id::SELECT_TRADE,
-    id::SET_BEACON,
     id::SET_COMMAND_BLOCK,
     id::SET_COMMAND_MINECART,
     id::SET_GAME_RULE,

@@ -4,6 +4,7 @@
 mod buried_treasure;
 pub(super) mod desert_pyramid;
 pub(super) mod igloo;
+pub(super) mod jungle_temple;
 pub(super) mod mineshaft;
 pub(super) mod ocean_ruin;
 pub(super) mod ruined_portal;
@@ -27,6 +28,7 @@ use crate::{
 /// Width, height and depth of the two pieces which have them.
 pub(super) const HUT_SIZE: [i32; 3] = [7, 7, 9];
 pub(super) const PYRAMID_SIZE: [i32; 3] = [21, 15, 21];
+pub(super) const TEMPLE_SIZE: [i32; 3] = [12, 10, 15];
 
 /// `Block.UPDATE_CLIENTS`, the flags a piece writes with.
 const FLAGS: u32 = 2;
@@ -141,6 +143,8 @@ pub enum PieceKind {
     BuriedTreasure,
     /// `tedp`, with the chests already made, by `Direction.get2DDataValue`.
     DesertPyramid { chests: [bool; 4] },
+    /// `tejp`, with the chests and dispensers already made.
+    JungleTemple(jungle_temple::Made),
     /// A part of a mineshaft, `mesa` for the dark wood one of badlands.
     Mineshaft { mesa: bool, part: Shaft },
     /// `shipwreck`.
@@ -153,6 +157,8 @@ pub enum PieceKind {
     RuinedPortal(ruined_portal::Portal),
     /// `minecraft:jigsaw`: an element of a template pool.
     Jigsaw(Box<jigsaw::Part>),
+    /// A part of a stronghold.
+    Stronghold(stronghold::Room),
 }
 
 /// One piece of a structure.
@@ -222,6 +228,14 @@ impl Piece {
         Self::scattered(kind, PYRAMID_SIZE, corner, random)
     }
 
+    /// The piece of a jungle temple which starts in `chunk`.
+    #[must_use]
+    pub fn jungle_temple(chunk: [i32; 2], random: &mut WorldgenRandom) -> Self {
+        let corner = chunk.map(|c| c.wrapping_mul(16));
+        let kind = PieceKind::JungleTemple(jungle_temple::Made::default());
+        Self::scattered(kind, TEMPLE_SIZE, corner, random)
+    }
+
     /// The piece of a buried treasure which starts in `chunk`: one block, high above the
     /// ground it is sunk into when placed.
     #[must_use]
@@ -249,6 +263,12 @@ impl Piece {
             }
             PieceKind::SwampHut { .. } => {
                 swamp_hut::place(self, placing.region, placing.chunk_box);
+                None
+            }
+            PieceKind::JungleTemple(made) => {
+                let mut made = *made;
+                jungle_temple::place(self, &mut made, placing);
+                self.kind = PieceKind::JungleTemple(made);
                 None
             }
             PieceKind::BuriedTreasure => {
@@ -285,6 +305,12 @@ impl Piece {
             }
             PieceKind::Jigsaw(part) => {
                 jigsaw::place(part, placing);
+                None
+            }
+            PieceKind::Stronghold(room) => {
+                let mut room = *room;
+                stronghold::place(self, &mut room, placing);
+                self.kind = PieceKind::Stronghold(room);
                 None
             }
         }
@@ -370,21 +396,18 @@ impl Piece {
             let turned = turned.and_then(|shape| state.with_property("shape", shape));
             return turned.unwrap_or(state);
         }
+        // The sides of a fence, of bars, of a wire or of a vine go round with the piece.
         let sides = Facing::NAMES.map(|name| value(state, name));
-        if sides
-            .iter()
-            .all(|side| matches!(side, Some("true" | "false")))
-        {
+        if let [Some(north), Some(east), Some(south), Some(west)] = sides {
             let mut turned = state;
-            for (side, connected) in sides.into_iter().enumerate() {
+            for (side, joined) in [north, east, south, west].into_iter().enumerate() {
                 let side = if mirrored && side % 2 == 0 {
                     side + 2
                 } else {
                     side
                 };
                 let side = Facing::NAMES[(side + usize::from(clockwise)) % 4];
-                let connected = connected.unwrap_or("false");
-                turned = turned.with_property(side, connected).unwrap_or(turned);
+                turned = turned.with_property(side, joined).unwrap_or(turned);
             }
             return turned;
         }
@@ -394,6 +417,11 @@ impl Piece {
             return state;
         };
         let mut state = state;
+        // A mirrored door hangs from its other side.
+        if mirrored && let Some(hinge) = value(state, "hinge") {
+            let other = if hinge == "left" { "right" } else { "left" };
+            state = state.with_property("hinge", other).unwrap_or(state);
+        }
         // `LEFT_RIGHT` turns what faces along `z` around, and swaps left with right.
         if mirrored && facing % 2 == 0 {
             facing += 2;

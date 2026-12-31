@@ -111,8 +111,8 @@ pub(super) struct Weather {
     pub(super) data: WeatherData,
     /// The `advance_weather` game rule.
     pub(super) advance: bool,
-    rain_level: f32,
-    thunder_level: f32,
+    pub(super) rain_level: f32,
+    pub(super) thunder_level: f32,
 }
 
 impl Default for Weather {
@@ -123,6 +123,21 @@ impl Default for Weather {
             rain_level: 0.0,
             thunder_level: 0.0,
         }
+    }
+}
+
+impl Weather {
+    /// Exchanges the levels of rain and thunder of a dimension ([`Game::swap_level`]); the
+    /// timers are the server's.
+    pub(super) fn swap_level(&mut self, levels: &mut [f32; 2]) {
+        let Self {
+            rain_level,
+            thunder_level,
+            data: _,
+            advance: _,
+        } = self;
+        std::mem::swap(rain_level, &mut levels[0]);
+        std::mem::swap(thunder_level, &mut levels[1]);
     }
 }
 

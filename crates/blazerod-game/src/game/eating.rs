@@ -295,7 +295,8 @@ impl Playing {
         }
         let boosts = stack.kind.item == Item::FIREWORK_ROCKET && self.gliding();
         let thrown = crate::thrown::kind_of(stack.kind.item).is_some();
-        if stack.kind.item == Item::FISHING_ROD || thrown || boosts {
+        let charge = stack.kind.item == Item::WIND_CHARGE;
+        if stack.kind.item == Item::FISHING_ROD || thrown || boosts || charge {
             self.throws = Some(offhand);
             return false;
         }

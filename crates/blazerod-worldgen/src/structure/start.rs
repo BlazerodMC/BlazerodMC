@@ -5,10 +5,11 @@ use super::{
     Attempt, Chosen, Piece, StructureState, StructureType, TerrainAdjustment, jigsaw, layout,
     mineshaft,
     piece::{
-        Placing, desert_pyramid, igloo::Igloo, ocean_ruin::Ruin, ruined_portal::Portal,
-        shipwreck::Wreck,
+        PYRAMID_SIZE, Placing, TEMPLE_SIZE, desert_pyramid, igloo::Igloo, ocean_ruin::Ruin,
+        ruined_portal::Portal, shipwreck::Wreck,
     },
     pool::Pools,
+    stronghold,
     template::Connect,
 };
 use crate::{
@@ -231,6 +232,17 @@ impl Terrain {
                 Attempt::Cannot
             };
         }
+        // A stronghold asks for the biome at the corner of its chunk, at height 0, and
+        // is laid afterwards.
+        if structure.kind == StructureType::Stronghold {
+            let corner = self.biome_column(source, chunk.map(|c| c.wrapping_mul(4)));
+            return if valid(at(&corner, 0)) {
+                let laid = stronghold(seed, chunk, self.sea_level(), min_y);
+                Attempt::Start(laid.into_iter().map(super::Laid::piece).collect())
+            } else {
+                Attempt::Cannot
+            };
+        }
         // A portal is turned before its height is known, and asks for the biome at its
         // corner.
         if let Some(config) = &structure.portal {
@@ -247,10 +259,14 @@ impl Terrain {
             return Attempt::Cannot;
         }
         let [x, z] = chunk.map(|c| c.wrapping_mul(16));
-        let pyramid = structure.kind == StructureType::DesertPyramid;
-        // `SinglePieceStructure`: no corner of its 21 x 21 is under the sea.
-        if pyramid {
-            let corners = [[0, 0], [0, 21], [21, 0], [21, 21]];
+        // `SinglePieceStructure`: no corner of the two temples is under the sea.
+        let temple = match structure.kind {
+            StructureType::DesertPyramid => Some(PYRAMID_SIZE),
+            StructureType::JungleTemple => Some(TEMPLE_SIZE),
+            _ => None,
+        };
+        if let Some([width, _, depth]) = temple {
+            let corners = [[0, 0], [0, depth], [width, 0], [width, depth]];
             let under =
                 |[dx, dz]: [i32; 2]| self.base_height(x + dx, z + dz) - 1 < self.sea_level();
             if corners.into_iter().any(under) {
@@ -288,10 +304,10 @@ impl Terrain {
             let piece = Wreck::start(chunk, structure.beached, &mut random);
             return piece.map_or(Attempt::Cannot, |piece| Attempt::Start(vec![piece]));
         }
-        Attempt::Start(vec![if pyramid {
-            Piece::desert_pyramid(chunk, &mut random)
-        } else {
-            Piece::swamp_hut(chunk, &mut random)
+        Attempt::Start(vec![match structure.kind {
+            StructureType::DesertPyramid => Piece::desert_pyramid(chunk, &mut random),
+            StructureType::JungleTemple => Piece::jungle_temple(chunk, &mut random),
+            _ => Piece::swamp_hut(chunk, &mut random),
         }])
     }
 }

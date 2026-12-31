@@ -149,10 +149,10 @@ impl Game {
             |_, entity| {
                 !entity.removed()
                     && entity.piston_reaction() == PistonReaction::Push
-                    // A frame is thinner than its body says.
+                    // What hangs is thinner than its body says.
                     && match entity {
                         crate::entities::Entity::Frame(frame) => {
-                            meet(crate::hanging::frame_box(frame.block, frame.facing), reach)
+                            meet(frame.shape(), reach)
                         }
                         _ => meet(entity.body().bounds(), reach),
                     }

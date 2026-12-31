@@ -9,51 +9,35 @@ use crate::game::tests::{game_with, join};
 use crate::loaded_chunks::LoadedChunk;
 use crate::mob::SLIME;
 
-/// The chunks among these which Java's own arithmetic and `java.util.Random` choose.
-fn chosen(seed: i64) -> Vec<[i32; 2]> {
-    let columns = [
-        -1_875_000, -5000, -40, -3, -2, -1, 0, 1, 2, 3, 40, 5000, 1_875_000,
-    ];
-    let chunks = columns
-        .into_iter()
-        .flat_map(|x| (-6..=6).map(move |z| [x, z]));
-    chunks.filter(|&[x, z]| slime_chunk(seed, x, z)).collect()
-}
-
+/// Every chunk of the squares of `chunks.txt`, which vanilla's own class filled.
 #[test]
-fn the_slime_chunks_of_two_seeds_are_vanillas() {
-    let first = [
-        [-1_875_000, -3],
-        [-5000, 1],
-        [-5000, 4],
-        [-40, -3],
-        [-40, 2],
-        [-2, 0],
-        [-1, 6],
-        [1, -3],
-        [2, -3],
-        [2, 2],
-        [2, 4],
-        [40, -4],
-        [40, 1],
-        [40, 5],
-        [5000, 6],
-    ];
-    assert_eq!(chosen(0), first);
-    let second = [
-        [-3, -6],
-        [-3, -4],
-        [-2, -3],
-        [-2, 0],
-        [0, -3],
-        [1, 3],
-        [2, 2],
-        [2, 3],
-        [40, -6],
-        [40, -2],
-        [1_875_000, -6],
-    ];
-    assert_eq!(chosen(1_234_567_890_123), second);
+fn the_slime_chunks_are_vanillas() {
+    let mut asked = 0;
+    let lines = include_str!("chunks.txt").lines();
+    for line in lines.filter(|line| !line.starts_with('#')) {
+        let mut words = line.split(' ');
+        let seed: i64 = words.next().unwrap().parse().unwrap();
+        for square in words {
+            let mut parts = square.splitn(4, ',');
+            let [x, z, side] = std::array::from_fn(|_| {
+                let part = parts.next().unwrap();
+                part.parse::<i32>().unwrap()
+            });
+            let rows = parts.next().unwrap().as_bytes();
+            let digits = usize::try_from(side / 4).unwrap();
+            for (row, dz) in rows.chunks(digits).zip(0..side) {
+                let bits = std::str::from_utf8(row).unwrap();
+                let bits = u64::from_str_radix(bits, 16).unwrap();
+                for dx in 0..side {
+                    let chosen = bits >> dx & 1 == 1;
+                    let at = (x + dx, z + dz);
+                    assert_eq!(slime_chunk(seed, at.0, at.1), chosen, "{seed} {at:?}");
+                    asked += 1;
+                }
+            }
+        }
+    }
+    assert_eq!(asked, 8 * (64 * 64 + 4 * 16 * 16));
 }
 
 /// A flat world of `biome` whose ground is at y 51, around one player.

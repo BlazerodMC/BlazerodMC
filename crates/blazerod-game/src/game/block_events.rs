@@ -34,6 +34,22 @@ pub(super) struct BlockEvents {
 }
 
 impl BlockEvents {
+    /// Something for a test to find again.
+    #[cfg(test)]
+    pub(super) fn mark(&mut self) {
+        self.push(Event {
+            pos: [1, 2, 3],
+            block: Block::STONE,
+            action: 0,
+            parameter: 0,
+        });
+    }
+
+    #[cfg(test)]
+    pub(super) fn marked(&self) -> bool {
+        !self.queue.is_empty()
+    }
+
     fn push(&mut self, event: Event) {
         if self.queued.insert(event) {
             self.queue.push_back(event);

@@ -577,6 +577,12 @@ fn input(packet: Serverbound) -> Option<Input> {
         },
         Serverbound::PlayerAbilities(p) => Input::Flying(p.flags.flying),
         Serverbound::PlayerInput(p) => Input::Sneak(p.input.shift),
+        Serverbound::MoveVehicle(p) => Input::MoveVehicle {
+            position: [p.x, p.y, p.z],
+            rotation: [p.y_rot, p.x_rot],
+            on_ground: p.on_ground,
+        },
+        Serverbound::PaddleBoat(p) => Input::Paddle([p.left, p.right]),
         Serverbound::PlayerCommand(p) => Input::Command(p.action),
         Serverbound::Punch(_) => Input::Punch,
         Serverbound::Attack(packet) => Input::Attack(packet.entity_id.0),
@@ -607,6 +613,7 @@ fn input(packet: Serverbound) -> Option<Input> {
             id: p.id.0,
             command: p.command.0.into_owned(),
         },
+        Serverbound::SelectTrade(p) => Input::SelectTrade(p.item.0),
         Serverbound::ContainerButtonClick(p) => Input::ContainerButton {
             container: p.container_id.0,
             button: p.button_id.0,
@@ -628,6 +635,9 @@ fn input(packet: Serverbound) -> Option<Input> {
             filtering: p.filtering,
         },
         Serverbound::RenameItem(p) => Input::RenameItem(p.name.0.into_owned()),
+        Serverbound::SetBeacon(p) => {
+            Input::SetBeacon(p.primary.map(|id| id.0), p.secondary.map(|id| id.0))
+        }
         Serverbound::SignUpdate(p) => Input::SignUpdate {
             position: p.position,
             lines: Box::new([p.first, p.second, p.third, p.fourth].map(|line| line.0.into_owned())),

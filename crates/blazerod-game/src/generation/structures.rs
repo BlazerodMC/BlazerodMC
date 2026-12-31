@@ -24,7 +24,9 @@ fn reaches(kind: StructureType, [dx, dz]: [i32; 2]) -> bool {
     let away = dx.abs().max(dz.abs());
     match kind {
         // A village grows 80 blocks every way and shapes the ground 12 further.
-        StructureType::Mineshaft | StructureType::Jigsaw => away <= FAR,
+        // A stronghold goes 112 blocks from its stairs: what is further than eight chunks
+        // from them is never written.
+        StructureType::Mineshaft | StructureType::Jigsaw | StructureType::Stronghold => away <= FAR,
         // The basement of an igloo can reach north.
         StructureType::Igloo => away <= 1,
         // The small ruins of a cluster lie up to two chunks around the large one.
@@ -46,11 +48,16 @@ fn set_reaches(state: &StructureState, set: usize, offset: [i32; 2]) -> bool {
 
 /// Whether a start of another chunk is not there to be built: land saved before its
 /// structure was written has none, and vanilla lays none over it (`createReferences` reads
-/// the starts which the chunks hold). Only villages came to worlds which had land.
+/// the starts which the chunks hold). Only villages, strongholds and trail ruins came to
+/// worlds which had land.
 fn never_started(structure: &Structure, start: &Start, pos: ChunkPos, stored: Stored<'_>) -> bool {
     let [x, z] = start.chunk;
     let there = ChunkPos { x, z };
-    if structure.kind != StructureType::Jigsaw || there == pos {
+    let came_late = matches!(
+        structure.kind,
+        StructureType::Jigsaw | StructureType::Stronghold
+    );
+    if !came_late || there == pos {
         return false;
     }
     stored(there).is_some_and(|held| !nbt::has_start(&held, &structure.name))
@@ -305,9 +312,22 @@ mod tests {
     use super::*;
     use crate::generation::Generator as _;
     use blazerod_data::Block;
+    use blazerod_worldgen::structure::Room;
 
     fn overworld() -> NoiseGenerator {
         overworld_with(|_| {})
+    }
+
+    /// The overworld of seed 1 whose jigsaw structures are the villages alone: trial
+    /// chambers and trail ruins lie under and beside them, with references and ground of
+    /// their own.
+    fn villages_alone() -> NoiseGenerator {
+        overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                let beside = ["minecraft:trail_ruins", "minecraft:trial_chambers"];
+                structure.written &= !beside.contains(&structure.name.as_str());
+            }
+        })
     }
 
     /// The overworld of seed 1, its structures changed by `adjust`.
@@ -348,7 +368,7 @@ mod tests {
     fn a_village_is_located_saved_and_referred_to() {
         const NAME: &str = "minecraft:village_plains";
         let origin = [0, 64, 0];
-        let generator = overworld();
+        let generator = villages_alone();
         let ([x, y, z], name) = generator.closest_structure(origin, &[NAME]).unwrap();
         assert_eq!((name, x % 16, y, z % 16), (NAME, 0, 0, 0));
         let source = ChunkPos {
@@ -398,7 +418,7 @@ mod tests {
     #[test]
     fn the_ground_of_a_village_is_shaped() {
         const NAME: &str = "minecraft:village_plains";
-        let [plain, shaped] = [without_villages(), overworld()];
+        let [plain, shaped] = [without_villages(), villages_alone()];
         let ([x, _, z], _) = shaped.closest_structure([0, 64, 0], &[NAME]).unwrap();
         let start = [x >> 4, z >> 4];
         let beside = ChunkPos {
@@ -586,6 +606,165 @@ mod tests {
         // A start north of the chunk, at `dz` -1, reaches south into it.
         assert!(reaches(StructureType::Shipwreck, [0, -1]));
         assert!(!reaches(StructureType::Shipwreck, [0, 1]));
+    }
+
+    const STRONGHOLD: &str = "minecraft:stronghold";
+
+    /// The overworld with its strongholds, which are held back until compared.
+    fn with_strongholds() -> NoiseGenerator {
+        overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                structure.written |= structure.name == STRONGHOLD;
+            }
+        })
+    }
+
+    /// The chunks of the rings, from the one set which has them.
+    fn rings(generator: &NoiseGenerator) -> Vec<[i32; 2]> {
+        let state = generator.structures.as_ref().unwrap();
+        let rings = state.possible_sets().iter();
+        rings
+            .filter_map(|&set| state.ring_positions(set))
+            .flatten()
+            .copied()
+            .collect()
+    }
+
+    fn started(generator: &NoiseGenerator, [x, z]: [i32; 2]) -> Option<Start> {
+        let held = generator.new_structures(ChunkPos { x, z }, &|_| None);
+        nbt::read_start(&held, STRONGHOLD, 0, StructureType::Stronghold, [x, z])
+    }
+
+    /// `/locate` gives the nearest chunk of the rings, from any side of the world, past a
+    /// chunk saved without its stronghold, and against what a grid places.
+    #[test]
+    fn a_stronghold_is_located_by_its_rings() {
+        // Held back: no ring is computed and nothing is found.
+        let held_back = overworld();
+        assert!(rings(&held_back).is_empty());
+        assert_eq!(held_back.closest_structure([0, 64, 0], &[STRONGHOLD]), None);
+
+        let generator = with_strongholds();
+        let rings = rings(&generator);
+        assert_eq!(rings.len(), 128);
+        let nearest = |origin: [i32; 3], skipped: Option<[i32; 2]>| {
+            let away = |&[x, z]: &[i32; 2]| {
+                let [x, z] = [(x, 0), (z, 2)].map(|(c, a)| i64::from(c * 16 + 8 - origin[a]));
+                x * x + z * z
+            };
+            let others = rings.iter().filter(|&&chunk| Some(chunk) != skipped);
+            *others.min_by_key(|chunk| away(chunk)).unwrap()
+        };
+        for origin in [
+            [0, 64, 0],
+            [6000, 0, 0],
+            [-6000, 0, 0],
+            [0, 0, 6000],
+            [0, 0, -6000],
+        ] {
+            let [x, z] = nearest(origin, None);
+            let found = generator.closest_structure(origin, &[STRONGHOLD]);
+            assert_eq!(found, Some(([x * 16, 0, z * 16], STRONGHOLD)), "{origin:?}");
+            assert!(started(&generator, [x, z]).is_some(), "{origin:?}");
+        }
+        // A chunk saved without it has none.
+        let [x, z] = nearest([0, 64, 0], None);
+        let lost = ChunkPos { x, z };
+        let stored = move |at: ChunkPos| (at == lost).then(Compound::new);
+        let next = nearest([0, 64, 0], Some([x, z]));
+        let found = generator.closest_structure_within([0, 64, 0], &[STRONGHOLD], 100, &stored);
+        assert_eq!(found, Some(([next[0] * 16, 0, next[1] * 16], STRONGHOLD)));
+        // With a structure of a grid, the nearer of the two, whichever it is.
+        let both = [STRONGHOLD, "minecraft:swamp_hut"];
+        let hut = [3184, 0, 1888];
+        let at_hut = generator.closest_structure(hut, &both);
+        assert_eq!(at_hut, Some((hut, "minecraft:swamp_hut")));
+        let ring = [x * 16, 0, z * 16];
+        let at_ring = generator.closest_structure(ring, &both);
+        assert_eq!(at_ring, Some((ring, STRONGHOLD)));
+    }
+
+    /// The chunk of the rings keeps the pieces, chunks around refer to it, unless it is
+    /// saved without it, and the portal room is written when its chunk is decorated.
+    #[test]
+    fn a_stronghold_is_saved_referred_to_and_written() {
+        let generator = with_strongholds();
+        let ([x, _, z], _) = generator
+            .closest_structure([0, 64, 0], &[STRONGHOLD])
+            .unwrap();
+        let source = [x >> 4, z >> 4];
+        let start = started(&generator, source).unwrap();
+        assert!(start.pieces.len() > 5);
+        // The frame of the portal furthest from the chunk of the start, within reach.
+        let portal = start.pieces.iter().find_map(|piece| {
+            matches!(piece.kind, PieceKind::Stronghold(Room::PortalRoom { .. }))
+                .then_some(piece.bounds)
+        });
+        let portal = portal.unwrap();
+        let middle = [0, 2].map(|a| (portal.min[a] + portal.max[a]) >> 5);
+        assert!((0..2).all(|a| (middle[a] - source[a]).abs() <= 8));
+        let bounds = start.bounds().unwrap();
+        let far = ChunkPos {
+            x: (bounds.max[0] >> 4).min(source[0] + 8),
+            z: source[1],
+        };
+        assert!(far.x - source[0] >= 2, "{bounds:?}");
+        let refers = |stored: Stored<'_>| {
+            let held = generator.new_structures(far, stored);
+            nbt::references(&held, STRONGHOLD, [far.x, far.z]).contains(&source)
+        };
+        assert!(refers(&|_| None));
+        let at = ChunkPos {
+            x: source[0],
+            z: source[1],
+        };
+        assert!(!refers(&|asked| (asked == at).then(Compound::new)));
+
+        // The twelve frames lie in up to four chunks: count them all.
+        let mut frames = 0;
+        for x in portal.min[0] >> 4..=portal.max[0] >> 4 {
+            for z in portal.min[2] >> 4..=portal.max[2] >> 4 {
+                let mut nine: [Held; 9] = std::array::from_fn(|i| {
+                    generator.held(ChunkPos {
+                        x: x + i as i32 % 3 - 1,
+                        z: z + i as i32 / 3 - 1,
+                    })
+                });
+                generator.decorate(&mut nine).unwrap();
+                let chunk = nine[4].saved.chunk();
+                for bx in x * 16..x * 16 + 16 {
+                    for bz in z * 16..z * 16 + 16 {
+                        for y in portal.min[1]..=portal.max[1] {
+                            let block = chunk.block(bx & 15, y, bz & 15).block();
+                            frames += usize::from(block == Block::END_PORTAL_FRAME);
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(frames, 12);
+    }
+
+    /// Held back, no jungle temple starts; switched on, `/locate` gives the chunk of one.
+    #[test]
+    fn a_jungle_temple_is_located_once_switched_on() {
+        const NAME: &str = "minecraft:jungle_pyramid";
+        let origin = [0, 64, 0];
+        assert_eq!(overworld().closest_structure(origin, &[NAME]), None);
+        let generator = overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                structure.written |= structure.name == NAME;
+            }
+        });
+        let ([x, _, z], _) = generator.closest_structure(origin, &[NAME]).unwrap();
+        let chunk = [x >> 4, z >> 4];
+        let at = ChunkPos {
+            x: chunk[0],
+            z: chunk[1],
+        };
+        let held = generator.new_structures(at, &|_| None);
+        let start = nbt::read_start(&held, NAME, 0, StructureType::JungleTemple, chunk);
+        assert_eq!(start.unwrap().pieces.len(), 1);
     }
 
     #[test]

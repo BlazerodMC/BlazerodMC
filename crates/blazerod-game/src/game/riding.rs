@@ -72,10 +72,16 @@ impl Game {
         let Some(vehicle) = playing.vehicle.take() else {
             return;
         };
+        playing.watch.vehicle_floating = false;
         if let Some(boat) = self.entities.store.get_mut::<Boat>(vehicle) {
             boat.riders.retain(|&rider| rider != id);
             boat.riders_changed = true;
             playing.out.extend(encoded(&passengers(boat)).ok());
+            // Nobody left to pull the oars.
+            if boat.riders.is_empty() && boat.paddles != [false; 2] {
+                boat.paddles = [false; 2];
+                boat.dirty = true;
+            }
         }
     }
 
@@ -125,6 +131,7 @@ impl Game {
             false => boat.riders.push(id),
         }
         boat.riders_changed = true;
+        boat.tick_start = boat.position;
         let at = seat(boat, id);
         if let Some(playing) = self.players.get_mut(&id) {
             playing.player.position = at;
@@ -149,11 +156,14 @@ impl Game {
             let off = playing.body.data.flag(SHIFT)
                 || playing.player.health <= 0.0
                 || playing.player.game_mode == GameType::Spectator;
-            let boat = self.boats().get(vehicle).filter(|boat| !boat.removed);
+            let boat = self.boats().get(vehicle);
+            let boat = boat.filter(|boat| !boat.removed && !boat.swamped());
             match boat {
                 Some(boat) if !off => {
                     let at = seat(boat, id);
                     if let Some(playing) = self.players.get_mut(&id) {
+                        // The chunks around them, and who sees them, follow.
+                        playing.body.moved |= playing.player.position != at;
                         playing.player.position = at;
                         playing.player.fall_distance = 0.0;
                     }
@@ -252,5 +262,9 @@ impl Game {
     }
 }
 
+mod steering;
+
+#[cfg(test)]
+mod afloat;
 #[cfg(test)]
 mod tests;

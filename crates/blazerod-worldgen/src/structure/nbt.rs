@@ -2,12 +2,15 @@
 //! of the chunk, by structure, and for each structure the chunks whose start reaches it.
 //! Only what is written is touched: the other entries of the file stay as they are.
 
+mod stronghold;
+
 use blazerod_nbt::{Compound, Tag};
 
 use super::{
     BoundingBox, Facing, Piece, PieceKind, Portal, Shaft, Site, Start, StructureType, jigsaw,
     piece::{
-        HUT_SIZE, PYRAMID_SIZE, igloo, igloo::Igloo, ocean_ruin, ocean_ruin::Ruin, shipwreck::Wreck,
+        HUT_SIZE, PYRAMID_SIZE, TEMPLE_SIZE, igloo, igloo::Igloo, jungle_temple, ocean_ruin,
+        ocean_ruin::Ruin, shipwreck::Wreck,
     },
     template::Rotation,
 };
@@ -72,12 +75,14 @@ impl PieceKind {
         match self {
             Self::SwampHut { .. } => "minecraft:tesh",
             Self::DesertPyramid { .. } => "minecraft:tedp",
+            Self::JungleTemple(_) => "minecraft:tejp",
             Self::BuriedTreasure => "minecraft:btp",
             Self::Shipwreck(_) => "minecraft:shipwreck",
             Self::OceanRuin(_) => "minecraft:orp",
             Self::Igloo(_) => "minecraft:iglu",
             Self::Jigsaw(_) => "minecraft:jigsaw",
             Self::RuinedPortal(_) => "minecraft:rupo",
+            &Self::Stronghold(room) => stronghold::id(room),
             Self::Mineshaft { part, .. } => match part {
                 Shaft::Room { .. } => "minecraft:msroom",
                 Shaft::Corridor { .. } => "minecraft:mscorridor",
@@ -92,12 +97,14 @@ impl PieceKind {
         match self {
             Self::SwampHut { .. } => Some(HUT_SIZE),
             Self::DesertPyramid { .. } => Some(PYRAMID_SIZE),
+            Self::JungleTemple(_) => Some(TEMPLE_SIZE),
             Self::BuriedTreasure => Some([1, 1, 1]),
             Self::Mineshaft { .. }
             | Self::Shipwreck(_)
             | Self::OceanRuin(_)
             | Self::Igloo(_)
             | Self::Jigsaw(_)
+            | Self::Stronghold(_)
             | Self::RuinedPortal(_) => None,
         }
     }
@@ -413,6 +420,10 @@ impl Piece {
             portal_tags(&mut tag, portal);
             return tag;
         }
+        if let &PieceKind::Stronghold(room) = &self.kind {
+            stronghold::write(&mut tag, room);
+            return tag;
+        }
         // The treasure is no `ScatteredFeaturePiece`: it has nothing else.
         let size = self.kind.size();
         let Some([width, height, depth]) = size.filter(|_| self.kind != PieceKind::BuriedTreasure)
@@ -433,10 +444,17 @@ impl Piece {
             | PieceKind::OceanRuin(_)
             | PieceKind::Igloo(_)
             | PieceKind::Jigsaw(_)
+            | PieceKind::Stronghold(_)
             | PieceKind::RuinedPortal(_) => {}
             PieceKind::SwampHut { witch, cat } => {
                 flag("Witch", witch);
                 flag("Cat", cat);
+            }
+            PieceKind::JungleTemple(made) => {
+                flag("placedMainChest", made.main_chest);
+                flag("placedHiddenChest", made.hidden_chest);
+                flag("placedTrap1", made.trap1);
+                flag("placedTrap2", made.trap2);
             }
             PieceKind::DesertPyramid { chests } => {
                 for (i, placed) in chests.into_iter().enumerate() {
@@ -463,6 +481,12 @@ impl Piece {
             "minecraft:tedp" | "tedp" => PieceKind::DesertPyramid {
                 chests: std::array::from_fn(|i| flag(tag, &format!("hasPlacedChest{i}"))),
             },
+            "minecraft:tejp" | "tejp" => PieceKind::JungleTemple(jungle_temple::Made {
+                main_chest: flag(tag, "placedMainChest"),
+                hidden_chest: flag(tag, "placedHiddenChest"),
+                trap1: flag(tag, "placedTrap1"),
+                trap2: flag(tag, "placedTrap2"),
+            }),
             "minecraft:btp" | "btp" => PieceKind::BuriedTreasure,
             "minecraft:shipwreck" | "shipwreck" => return wreck_piece(tag, chunk),
             "minecraft:orp" | "orp" => return ruin_piece(tag, chunk),
@@ -688,6 +712,8 @@ pub fn read_start(
         igloo_pieces(children, chunk)?
     } else if kind == StructureType::Jigsaw {
         jigsaw::read_pieces(children)?
+    } else if kind == StructureType::Stronghold {
+        stronghold::pieces(children, chunk)?
     } else {
         // The other structures written are of one piece: more of them would multiply
         // the work.
@@ -698,6 +724,7 @@ pub fn read_start(
         let expected = match piece.kind {
             PieceKind::SwampHut { .. } => StructureType::SwampHut,
             PieceKind::DesertPyramid { .. } => StructureType::DesertPyramid,
+            PieceKind::JungleTemple(_) => StructureType::JungleTemple,
             PieceKind::BuriedTreasure => StructureType::BuriedTreasure,
             PieceKind::Shipwreck(_) => StructureType::Shipwreck,
             PieceKind::OceanRuin(_) => StructureType::OceanRuin,
@@ -705,6 +732,7 @@ pub fn read_start(
             PieceKind::RuinedPortal(_) => StructureType::RuinedPortal,
             PieceKind::Mineshaft { .. } => StructureType::Mineshaft,
             PieceKind::Jigsaw(_) => StructureType::Jigsaw,
+            PieceKind::Stronghold(_) => StructureType::Stronghold,
         };
         (kind == expected).then(|| vec![piece])?
     };

@@ -1,0 +1,150 @@
+//! The client of the first rider moves the vehicle by itself (`handleMoveVehicle`,
+//! `handlePaddleBoat`): the server takes it if it is not too far and nothing is in the way, else
+//! it sends the client back to where the vehicle is.
+
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::entity::MoveVehicle;
+
+use crate::boat::Boat;
+use crate::collision::{Bounds, Mover};
+use crate::game::expel::only_air;
+use crate::game::movement::View;
+use crate::game::{Game, InvalidMovement, encoded, wrap_degrees};
+
+/// `clampHorizontal`, `clampVertical`.
+const FARTHEST: [f64; 3] = [3.0e7, 2.0e7, 3.0e7];
+/// The square of how much farther than expected a vehicle may be moved within a tick.
+const TOO_FAST: f64 = 100.0;
+/// The square of how far from the asked place a collision may leave it.
+const WRONG: f64 = 0.0625;
+
+impl Game {
+    /// The boat which `id` steers: only the one in the first seat does.
+    pub(in crate::game) fn steered(&self, id: i32) -> Option<&Boat> {
+        let playing = self.players.get(&id)?;
+        let boat = self.boats().get(playing.riding()?)?;
+        (!boat.removed && boat.riders.first() == Some(&id)).then_some(boat)
+    }
+
+    pub(in crate::game) fn move_vehicle(
+        &mut self,
+        id: i32,
+        position: [f64; 3],
+        [yaw, pitch]: [f32; 2],
+        on_ground: bool,
+    ) -> Result<(), InvalidMovement> {
+        if position.iter().any(|c| c.is_nan()) || !yaw.is_finite() || !pitch.is_finite() {
+            return Err(InvalidMovement);
+        }
+        let Some(playing) = self.players.get(&id) else {
+            return Ok(());
+        };
+        if playing.awaits_teleport() || !playing.client_loaded() {
+            return Ok(());
+        }
+        let Some(boat) = self.steered(id) else {
+            return Ok(());
+        };
+        let target: [f64; 3] =
+            std::array::from_fn(|a| position[a].clamp(-FARTHEST[a], FARTHEST[a]));
+        let (vehicle, from) = (boat.id, boat.position);
+        if let Some(playing) = self.players.get_mut(&id) {
+            playing.charge_vehicle(from, target, &mut self.load);
+        }
+        let Some(boat) = self.boats().get(vehicle) else {
+            return Ok(());
+        };
+        let squared = |v: [f64; 3]| v.iter().map(|c| c * c).sum::<f64>();
+        let gone: [f64; 3] = std::array::from_fn(|a| target[a] - boat.tick_start[a]);
+        if squared(gone) - squared(boat.velocity) > TOO_FAST {
+            self.send_back(id, vehicle);
+            return Ok(());
+        }
+        let (bounds, mover) = (boat.body.bounds(), boat.body.mover());
+        let (was_on_ground, rested) = (boat.on_ground, boat.rests);
+        let wanted: [f64; 3] = std::array::from_fn(|a| target[a] - from[a]);
+        let view = View::new(&self.chunks);
+        let outcome = self
+            .collider
+            .movement(&view, mover, bounds, wanted, was_on_ground, 0.0);
+        let mut moved = outcome.movement;
+        // The border is a wall to who is within it (`collectColliders`), though not among what
+        // one "newly enters".
+        let within = self.border.holds_box(
+            [bounds.min[0], bounds.min[2]],
+            [bounds.max[0], bounds.max[2]],
+        );
+        if within {
+            let [west, north, east, south] = self.border.edges();
+            moved[0] = moved[0].clamp(west - bounds.min[0], east - bounds.max[0]);
+            moved[2] = moved[2].clamp(north - bounds.min[2], south - bounds.max[2]);
+        }
+        // The height is the client of its (`handleMoveVehicle`).
+        let off = squared([wanted[0] - moved[0], 0.0, wanted[2] - moved[2]]);
+        let there = Bounds {
+            min: std::array::from_fn(|a| bounds.min[a] + wanted[a]),
+            max: std::array::from_fn(|a| bounds.max[a] + wanted[a]),
+        };
+        // One which is in a block already may move wrongly, but into nothing new
+        // (`handleMoveVehicle`, which looks only at where it goes).
+        let wrong = off > WRONG
+            && !self
+                .collider
+                .touches(&view, Mover::default(), bounds.shrunk());
+        let refused = wrong || self.collider.touches_new(&view, bounds, there);
+        // `noBlocksAround`, `clientVehicleIsFloating`: the height asked for, and nothing under.
+        let floats = wanted[1] >= -0.03125 && !rested && only_air(&view, there.min, there.max);
+        if let Some(boat) = self.entities.store.get_mut::<Boat>(vehicle) {
+            boat.rests = outcome.collision_below;
+        }
+        if refused {
+            self.send_back(id, vehicle);
+            return Ok(());
+        }
+        let Some(boat) = self.entities.store.get_mut::<Boat>(vehicle) else {
+            return Ok(());
+        };
+        boat.position = target;
+        boat.yaw = wrap_degrees(yaw);
+        boat.on_ground = on_ground;
+        if let Some(playing) = self.players.get_mut(&id) {
+            playing.watch.vehicle_floating = floats;
+        }
+        Ok(())
+    }
+
+    /// Where the vehicle really is, to the client which steers it.
+    fn send_back(&mut self, id: i32, vehicle: i32) {
+        let Some(boat) = self.boats().get(vehicle) else {
+            return;
+        };
+        let [x, y, z] = boat.position;
+        let packet = Clientbound::MoveVehicle(MoveVehicle {
+            x,
+            y,
+            z,
+            y_rot: boat.yaw,
+            x_rot: 0.0,
+        });
+        if let Some(playing) = self.players.get_mut(&id)
+            && let Ok(out) = encoded(&packet)
+        {
+            playing.out.push(out);
+        }
+    }
+
+    pub(in crate::game) fn paddle(&mut self, id: i32, paddles: [bool; 2]) {
+        let Some(vehicle) = self.steered(id).map(|boat| boat.id) else {
+            return;
+        };
+        if let Some(boat) = self.entities.store.get_mut::<Boat>(vehicle)
+            && boat.paddles != paddles
+        {
+            boat.paddles = paddles;
+            boat.dirty = true;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
