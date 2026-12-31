@@ -267,6 +267,8 @@ impl Game {
             player.on_ground = true;
             let velocity = keep(playing.body.velocity);
             let [yaw, pitch] = [turn[1], turn[0]];
+            // `teleportTo` gets off.
+            playing.dismounted();
             playing.teleport_relatively(change, [yaw, pitch], Relatives(relatives));
             playing.body.velocity = velocity;
             playing.body.moved = true;

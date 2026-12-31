@@ -277,8 +277,10 @@ impl Game {
         if !self.tracker.set(viewer, target, now) {
             return;
         }
-        let packets = if now {
-            self.appearance(target)
+        let packets: Vec<_> = if now {
+            // With the vehicle they sit in, which must be told again of who is new.
+            let seated = self.passengers_of_the_vehicle(target);
+            self.appearance(target).into_iter().chain(seated).collect()
         } else {
             removal(target).into_iter().collect()
         };

@@ -126,6 +126,7 @@ mod precipitation;
 mod prediction;
 mod random_ticks;
 mod recipes;
+mod riding;
 mod rockets;
 mod rules;
 mod saplings;
@@ -391,6 +392,8 @@ struct Playing {
     ticks: u32,
     /// `receivedPositionThisTick`: one position per client tick.
     moved_this_tick: bool,
+    /// What they sit in ([`Playing::riding`]).
+    vehicle: Option<i32>,
     /// `lastKnownClientMovement`: how far the latest accepted movement went, nothing after a tick
     /// without one.
     known_movement: [f64; 3],
@@ -1134,6 +1137,7 @@ impl Game {
             unfolds: None,
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
+            vehicle: None,
             known_movement: [0.0; 3],
             tosses: Vec::new(),
             equip_sounds: Vec::new(),
@@ -1611,6 +1615,8 @@ impl Game {
                 .tick(playing.player.game_mode == GameType::Creative);
         }
         self.tend_bobbers();
+        // Before the entities are announced, with who sits in them.
+        self.seat_riders();
         self.tick_entities();
         self.press_plates();
         self.press_buttons();

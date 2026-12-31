@@ -35,6 +35,9 @@ impl Game {
             return;
         }
         playing.acted();
+        if self.boats().get(target).is_some() {
+            return self.board(id, target);
+        }
         let Some(mob) = self.entities.store.get::<Mob>(target) else {
             return;
         };

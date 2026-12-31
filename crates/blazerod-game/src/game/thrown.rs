@@ -225,6 +225,7 @@ impl Game {
             return;
         }
         (playing.player.position, playing.player.fall_distance) = (to, 0.0);
+        playing.dismounted();
         playing.teleport_relatively(to, [0.0; 2], Relatives(KEEPS_ITS_LOOK));
         playing.body.moved = true;
         self.hurt(id, "minecraft:ender_pearl", PEARL_DAMAGE);
