@@ -134,6 +134,11 @@ impl Game {
             return;
         };
         let entity = &store.entry(at).entity;
+        // `VehicleEntity.ignoreExplosion`.
+        let spares = source.creature && !self.game_rules.values.mob_griefing;
+        if matches!(entity, Entity::Boat(_)) && spares {
+            return;
+        }
         let body = entity.body();
         // A TNT is taken by its feet.
         let eyes = match entity {
@@ -155,7 +160,7 @@ impl Game {
                 self.hurt_mob_from(id, kind, damage, source.owner, direct, &placed);
             }
         } else {
-            self.hurt_thing(id, damage);
+            self.hurt_thing(id, damage, source.owner);
         }
         let store = &mut self.entities.store;
         let Some(at) = store.index(id) else {
@@ -164,7 +169,7 @@ impl Game {
         let push = reach.push(resistance);
         let entity = &mut store.entry_mut(at).entity;
         let still = by_flight!(&*entity, one => !one.blown(), {
-            Entity::Cloud(_) | Entity::Bolt(_) => true,
+            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) => true,
             Entity::Item(_) | Entity::Orb(_) | Entity::Mob(_) => false,
             Entity::Falling(_) | Entity::Tnt(_) => false,
         });
@@ -179,12 +184,16 @@ impl Game {
             Entity::Mob(mob) => mob.needs_sync = true,
             Entity::Falling(block) => block.needs_sync = true,
             Entity::Tnt(tnt) => tnt.needs_sync = true,
-            Entity::Cloud(_) | Entity::Bolt(_) => {},
+            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) => {},
         })
     }
 
     /// An item or an orb wears out; the others take no harm from it.
-    fn hurt_thing(&mut self, id: i32, damage: f32) {
+    fn hurt_thing(&mut self, id: i32, damage: f32, owner: Option<i32>) {
+        // In creative, what is broken by their TNT leaves nothing.
+        let creative = owner
+            .and_then(|owner| self.players.get(&owner))
+            .is_some_and(|by| by.player.game_mode == GameType::Creative);
         let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:explosion") else {
             return;
         };
@@ -194,7 +203,9 @@ impl Game {
         let entity = &mut self.entities.store.entry_mut(at).entity;
         let spared = entity.tag("Invulnerable").and_then(Tag::as_int) == Some(1);
         let mut spilt = None;
+        let mut broken = false;
         match entity {
+            Entity::Boat(boat) if !spared => broken = boat.knock(damage) || creative,
             Entity::Item(item) if !spared && !resists(&item.stack, kind) => {
                 if item.hurt(damage) {
                     spilt = Some((item.position, contents(&item.stack)));
@@ -213,6 +224,9 @@ impl Game {
             for stack in held {
                 self.spawn_item(position, stack);
             }
+        }
+        if broken {
+            self.break_boat(id, !creative);
         }
     }
 

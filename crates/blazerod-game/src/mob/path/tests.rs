@@ -518,3 +518,15 @@ fn a_zombie_starts_and_follows_its_way_under_water() {
         assert!(zombie.walk.next > node, "stuck at {node}: {way:?}");
     }
 }
+
+/// The way of one which swims up starts at the top of the water, that of another one where
+/// it is.
+#[test]
+fn only_one_which_swims_up_is_followed_from_the_surface() {
+    let pool = world(&[([0, 0, 0], Block::WATER), ([0, 1, 0], Block::WATER)]);
+    let at = [0.5, 0.2, 0.5];
+    let cow = Mob::new(&crate::mob::COW, 1, 2, at);
+    assert_eq!(cow.surface(&pool, 0.8), [0.5, 2.0, 0.5]);
+    let zombie = Mob::new(&ZOMBIE, 2, 3, at);
+    assert_eq!(zombie.surface(&pool, 0.8), [0.5, 0.0, 0.5]);
+}

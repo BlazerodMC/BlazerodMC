@@ -284,7 +284,10 @@ impl Game {
         // Only the sections around are looked into, however many entities the world holds.
         let section = |by: i32| clicked.map(|c| c.saturating_add(by) >> 4);
         let stops = |_, entity: &Entity| {
-            let building = matches!(entity, Entity::Mob(_) | Entity::Falling(_) | Entity::Tnt(_));
+            let building = matches!(
+                entity,
+                Entity::Mob(_) | Entity::Falling(_) | Entity::Tnt(_) | Entity::Boat(_)
+            );
             building && !entity.removed()
         };
         let mut found = Vec::new();
