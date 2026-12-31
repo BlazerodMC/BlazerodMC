@@ -2,10 +2,11 @@
 
 use std::borrow::Cow;
 
-use blazerod_nbt::{Compound, MAX_DEPTH, Tag};
+use blazerod_nbt::{Compound, Tag};
 
 use super::argument::compound;
 use super::reader::{Reader, SPACE, SyntaxError};
+use crate::MAX_KEPT_DEPTH;
 
 /// A path as it was written, and its steps.
 #[derive(Debug, Clone, PartialEq)]
@@ -186,14 +187,14 @@ fn step(reader: &mut Reader, first: bool) -> Result<Step, SyntaxError> {
         Some(b'[') => {
             reader.cursor += 1;
             let step = match reader.peek().and_then(|c| u8::try_from(c).ok()) {
-                Some(b'{') => Step::MatchingElements(compound(reader, MAX_DEPTH)?),
+                Some(b'{') => Step::MatchingElements(compound(reader, MAX_KEPT_DEPTH)?),
                 Some(b']') => Step::Elements,
                 _ => Step::Element(reader.number("parsing.int.expected", "parsing.int.invalid")?),
             };
             expect(reader, b']', "]")?;
             Ok(step)
         }
-        Some(b'{') if first => Ok(Step::MatchingRoot(compound(reader, MAX_DEPTH)?)),
+        Some(b'{') if first => Ok(Step::MatchingRoot(compound(reader, MAX_KEPT_DEPTH)?)),
         Some(b'{') => Err(invalid(reader)),
         _ => {
             let start = reader.cursor;
@@ -213,7 +214,7 @@ fn named(reader: &mut Reader, name: String) -> Result<Step, SyntaxError> {
         return Err(invalid(reader));
     }
     if reader.peek() == Some(u16::from(b'{')) {
-        let pattern = compound(reader, MAX_DEPTH)?;
+        let pattern = compound(reader, MAX_KEPT_DEPTH)?;
         return Ok(Step::MatchingKey(name, pattern));
     }
     Ok(Step::Key(name))

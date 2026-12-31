@@ -89,7 +89,7 @@ impl Bounds {
         self
     }
 
-    fn shrunk(self) -> Self {
+    pub(crate) fn shrunk(self) -> Self {
         Self {
             min: self.min.map(|c| c + MARGIN),
             max: self.max.map(|c| c - MARGIN),

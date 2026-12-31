@@ -13,7 +13,8 @@ const REINFORCEMENT: f32 = 0.1;
 /// The most resistance to knockback which is drawn.
 const RESISTANCE: f32 = 0.05;
 
-pub static ZOMBIE: Species = Species {
+/// What a husk has too.
+pub(super) const BASE: Species = Species {
     kind: EntityType::ZOMBIE,
     name: "entity.minecraft.zombie",
     category: Category::Monster,
@@ -55,10 +56,12 @@ pub static ZOMBIE: Species = Species {
     ],
 };
 
+pub static ZOMBIE: Species = BASE;
+
 /// What a new zombie draws after what every creature does. `special` is the multiplier of the
 /// difficulty where it is. Vanilla's chicken jockeys, pumpkin heads of Halloween and equipment
 /// are not there.
-fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, pack: &mut Pack) {
+pub(super) fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, pack: &mut Pack) {
     let picks_up = random.next_float() < 0.55 * special;
     mob.set_tag("CanPickUpLoot", Tag::Byte(picks_up.into()));
     // `ZombieGroupData`: drawn by the first of a pack for all of it.
@@ -69,7 +72,17 @@ fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, pack: &mut Pack
             random.next_float();
         }
     }
-    let mut doors = random.next_float() < special * 0.1;
+    let doors = random.next_float() < special * 0.1;
+    mob.set_tag("CanBreakDoors", Tag::Byte(doors.into()));
+    // A new leader has all its health.
+    if handle_attributes(mob, random, special) {
+        mob.set_health(mob.max_health());
+    }
+}
+
+/// `handleAttributes`: also drawn for the zombie which a conversion makes. Whether it is a
+/// leader, whose health stays what it was.
+pub(crate) fn handle_attributes(mob: &mut Mob, random: &mut LegacyRandom, special: f32) -> bool {
     let base = random.next_double() * f64::from(REINFORCEMENT);
     mob.set_base("minecraft:spawn_reinforcements", base);
     let resistance = random.next_double() * f64::from(RESISTANCE);
@@ -89,7 +102,8 @@ fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, pack: &mut Pack
         );
     }
     // A leader.
-    if random.next_float() < special * 0.05 {
+    let leader = random.next_float() < special * 0.05;
+    if leader {
         let help = random.next_double() * 0.25 + 0.5;
         mob.add_modifier(
             ("minecraft:spawn_reinforcements", base),
@@ -104,8 +118,7 @@ fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, pack: &mut Pack
             health,
             "add_multiplied_total",
         );
-        mob.set_health(mob.max_health());
-        doors = true;
+        mob.set_tag("CanBreakDoors", Tag::Byte(1));
     }
-    mob.set_tag("CanBreakDoors", Tag::Byte(doors.into()));
+    leader
 }

@@ -64,7 +64,7 @@
 | ENT-0060 | `furnace_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0061 | `ghast` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0062 | `giant` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0063 | `glow_item_frame` entity | reports/registries.json (entity_type) | #123 | todo | | |
+| ENT-0063 | `glow_item_frame` entity | reports/registries.json (entity_type) | #123 | done | | `game::frames::tests` |
 | ENT-0064 | `glow_squid` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0065 | `goat` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0066 | `guardian` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -72,14 +72,14 @@
 | ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0069 | `hopper_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0070 | `horse` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0071 | `husk` entity | reports/registries.json (entity_type) | #124 | todo | | |
+| ENT-0071 | `husk` entity | reports/registries.json (entity_type) | #1187 | wip | no camel husk riders, no reinforcements | `its_bare_hand_makes_hungry`, `it_does_not_burn_in_the_sun` |
 | ENT-0072 | `ice_ball` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0073 | `illusioner` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0074 | `interaction` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0075 | `iron_golem` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0076 | `item` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0077 | `item_display` entity | reports/registries.json (entity_type) | #124 | todo | | |
-| ENT-0078 | `item_frame` entity | reports/registries.json (entity_type) | #124 | todo | | |
+| ENT-0078 | `item_frame` entity | reports/registries.json (entity_type) | #124 | done | | `game::frames::tests` |
 | ENT-0079 | `jungle_boat` entity | reports/registries.json (entity_type) | #124 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0080 | `jungle_chest_boat` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0081 | `leash_knot` entity | reports/registries.json (entity_type) | #124 | todo | | |
@@ -149,7 +149,7 @@
 | ENT-0145 | `tropical_fish` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0146 | `turtle` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0147 | `vex` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147, #1165 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: the schedule of the day, jobs, trading, breeding, gossip) |
+| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147, #1165, #1188 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: beds, jobs, trading, breeding, gossip) |
 | ENT-0149 | `vindicator` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -437,7 +437,7 @@
 | ENT-0433 | Vehicles: health by accumulated damage, destruction > 40, instant in creative, item dropped with name | world/entity/vehicle/VehicleEntity.java hurtServer | #179 | wip | | `game::boats::tests::a_blow_shakes_a_boat_and_enough_of_them_give_it_back` (missing: arrows, fire and cactus do not harm a boat) |
 | ENT-0434 | Vehicles: mob explosions ignored without mob_griefing, entity_drops gamerule | world/entity/vehicle/VehicleEntity.java ignoreExplosion | #179 | todo | | |
 | ENT-0435 | Boat: states (water, underwater, ground, air) and buoyancy | world/entity/vehicle/boat/AbstractBoat.java floatBoat | #179 | todo | | |
-| ENT-0436 | Boat: control by the driver and synced paddles, sounds | world/entity/vehicle/boat/AbstractBoat.java controlBoat | #179 | todo | | |
+| ENT-0436 | Boat: control by the driver and synced paddles, sounds | world/entity/vehicle/boat/AbstractBoat.java controlBoat | #179 | wip | | `game::riding::steering::tests::the_boat_goes_where_who_steers_takes_it_and_they_with_it`, `a_boat_is_not_taken_into_a_wall`, `the_oars_show_while_somebody_steers` (missing: paddle sounds, the kick for a floating vehicle) |
 | ENT-0437 | Boat: ground friction according to blocks (ice) and fall | world/entity/vehicle/boat/AbstractBoat.java getGroundFriction | #179 | todo | | |
 | ENT-0438 | Boat: ejection after 60 ticks underwater | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | todo | | |
 | ENT-0439 | Boat: automatic boarding of nearby entities, 2 seats (1 with chest) | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | wip | | `game::riding::tests::a_second_sits_behind_the_first_and_a_third_finds_no_seat` (missing: creatures which get in, chest boats) |
@@ -480,13 +480,13 @@
 | ENT-0476 | Display: common data (transformation, interpolation, culling, light) and NBT | world/entity/Display.java readAdditionalSaveData | #130 | todo | | |
 | ENT-0477 | Block and item display: NBT and metadata | world/entity/Display.java BlockDisplay | #131 | todo | | |
 | ENT-0478 | Text display: line width, background, opacity, alignment, flags | world/entity/Display.java TextDisplay | #131 | todo | | |
-| ENT-0479 | Hanging entities: support check every 100 ticks, falls as an item | world/entity/decoration/BlockAttachedEntity.java tick | #138 | todo | | |
-| ENT-0480 | Hanging entities: broken by hit, push or movement, protections (mayInteract, mob_griefing, water) | world/entity/decoration/BlockAttachedEntity.java hurtServer | #138 | todo | | |
-| ENT-0481 | Hanging entities: valid placement, solid support, no overlap, rotation | world/entity/decoration/HangingEntity.java survives | #139 | todo | | |
-| ENT-0482 | Item frame: pose, rotation 0-7, comparator output | world/entity/decoration/ItemFrame.java interact | #139 | todo | | |
-| ENT-0483 | Item frame: item ejected on hit, drop chance, invulnerable fixed frame | world/entity/decoration/ItemFrame.java hurtServer | #139 | todo | | |
+| ENT-0479 | Hanging entities: support check every 100 ticks, falls as an item | world/entity/decoration/BlockAttachedEntity.java tick | #138 | done | | |
+| ENT-0480 | Hanging entities: broken by hit, push or movement, protections (mayInteract, mob_griefing, water) | world/entity/decoration/BlockAttachedEntity.java hurtServer | #138 | wip | | |
+| ENT-0481 | Hanging entities: valid placement, solid support, no overlap, rotation | world/entity/decoration/HangingEntity.java survives | #139 | wip | | |
+| ENT-0482 | Item frame: pose, rotation 0-7, comparator output | world/entity/decoration/ItemFrame.java interact | #139 | wip | | `game::frames::tests` (missing: comparators do not read it) |
+| ENT-0483 | Item frame: item ejected on hit, drop chance, invulnerable fixed frame | world/entity/decoration/ItemFrame.java hurtServer | #139 | wip | | `game::frames::tests` (missing: arrows do not strike it) |
 | ENT-0484 | Item frame: map (enlarged box, marker on the map, tracking limit) | world/entity/decoration/ItemFrame.java removeFramedMap | #139 | todo | | |
-| ENT-0485 | Item frame: NBT (Item, ItemRotation, ItemDropChance, Invisible, Fixed) | world/entity/decoration/ItemFrame.java addAdditionalSaveData | #139 | todo | | |
+| ENT-0485 | Item frame: NBT (Item, ItemRotation, ItemDropChance, Invisible, Fixed) | world/entity/decoration/ItemFrame.java addAdditionalSaveData | #139 | done | | `game::frames::tests` |
 | ENT-0486 | Painting: variant chosen among the largest that fit | world/entity/decoration/painting/Painting.java create | #139 | todo | | |
 | ENT-0487 | Painting: box according to size, item on destruction, NBT | world/entity/decoration/painting/Painting.java calculateBoundingBox | #139 | todo | | |
 | ENT-0488 | Leash knot: attaches and detaches mobs on a fence, shears, disappears without a leash | world/entity/decoration/LeashFenceKnotEntity.java interact | #139 | todo | | |
@@ -509,7 +509,7 @@
 | ENT-0505 | Boat placement by raycast, free space required | world/item/BoatItem.java use | #140 | todo | | |
 | ENT-0506 | Minecart placement on rail | world/item/MinecartItem.java useOn | #141 | todo | | |
 | ENT-0507 | Armor stand placement with rotation in 45° steps | world/item/ArmorStandItem.java useOn | #140 | todo | | |
-| ENT-0508 | Item frame and painting placement on a face | world/item/HangingEntityItem.java useOn | #140 | todo | | |
+| ENT-0508 | Item frame and painting placement on a face | world/item/HangingEntityItem.java useOn | #140 | wip | | `game::frames::tests` (missing: paintings) |
 | ENT-0509 | Cushion placement | world/item/CushionItem.java useOn | #140 | todo | | |
 | ENT-0510 | End crystal placement on obsidian or bedrock, restarting the fight | world/item/EndCrystalItem.java useOn | #140 | todo | | |
 | ENT-0511 | Leash on a fence: creates the knot and transfers the mobs | world/item/LeadItem.java bindPlayerMobs | #141 | todo | | |
@@ -572,7 +572,7 @@
 | ENT-0568 | Sulfur cube: archetype according to the swallowed block, fuse/explosion, bounce/physical push, shearable, bucket | world/entity/monster/cubemob/SulfurCube.java equipItem/tickFuse | #139 | todo | | |
 | ENT-0569 | Villager killed by a zombie converted into a zombie villager (50% normal, 100% hard), trade data kept | world/entity/monster/zombie/Zombie.java convertVillagerToZombieVillager | #140 | todo | | |
 | ENT-0570 | Submerged zombie converts into drowned (delay then conversion) | world/entity/monster/zombie/Zombie.java convertsInWater | #140 | todo | | |
-| ENT-0571 | Submerged husk converts into zombie; bare-hand hit gives hunger according to difficulty | world/entity/monster/zombie/Husk.java doHurtTarget | #140 | todo | | |
+| ENT-0571 | Submerged husk converts into zombie; bare-hand hit gives hunger according to difficulty | world/entity/monster/zombie/Husk.java doHurtTarget | #1187 | done | | `a_husk_long_under_water_shakes_then_is_a_zombie`, `powder_snow_makes_a_zombie_too_unless_dressed_warm`, `its_bare_hand_makes_hungry` |
 | ENT-0572 | Zombie/drowned/husk frozen in powder snow converted into frostbite | world/entity/monster/zombie/Zombie.java convertsWhenFreezing | #140 | todo | | |
 | ENT-0573 | Zombie villager curing: weakness + golden apple, 3600-6000 ticks, sped up near beds/bars | world/entity/monster/zombie/ZombieVillager.java mobInteract/getConversionProgress | #140 | todo | | |
 | ENT-0574 | End of curing: villager restored (profession, offers, gossips), reputation, nausea | world/entity/monster/zombie/ZombieVillager.java finishConversion | #140 | todo | | |
