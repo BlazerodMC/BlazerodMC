@@ -357,6 +357,15 @@ impl BlockView for View<'_> {
         self.chunk(pos).map(|loaded| loaded.chunk.block(x, y, z))
     }
 
+    fn sees_sky(&self, pos @ [x, _, z]: [i32; 3]) -> bool {
+        let chunk = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        self.chunk(chunk)
+            .is_none_or(|loaded| super::weather::sees_sky(loaded, pos))
+    }
+
     fn border(&self) -> Option<[f64; 4]> {
         self.border
     }

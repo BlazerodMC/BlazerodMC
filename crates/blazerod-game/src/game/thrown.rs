@@ -84,6 +84,9 @@ impl Game {
         if stack.kind.item == blazerod_data::Item::FISHING_ROD {
             return self.use_rod(id, offhand);
         }
+        if stack.kind.item == blazerod_data::Item::FIREWORK_ROCKET {
+            return self.rocket_in_glide(id, slot);
+        }
         let Some(kind) = kind_of(stack.kind.item) else {
             return;
         };
@@ -170,6 +173,10 @@ impl Game {
                     .hit_target(cell, hit.position, face, OTHER_ON_TARGET);
                 self.chunks.projectile_hit_bell(cell, hit.position, face);
                 self.chunks.projectile_hit_leaf(cell);
+                // `#impact_projectiles`.
+                if [EntityType::SNOWBALL, EntityType::EGG].contains(&hit.kind) {
+                    self.shatter_pot(cell, hit.owner);
+                }
             }
             if is_potion(hit.kind) {
                 self.splash(&hit, struck);

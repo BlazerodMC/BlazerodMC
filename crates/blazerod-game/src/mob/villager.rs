@@ -138,13 +138,6 @@ impl Mob {
         self.set_tag("VillagerDataFinalized", Tag::Byte(1));
     }
 
-    /// Whether its job has nothing to trade: none, or a nitwit's.
-    pub(crate) fn jobless(&self) -> bool {
-        let job = u16::try_from(self.villager_data()[1]).ok();
-        let job = job.and_then(VillagerProfession::from_id);
-        job.is_some_and(|job| matches!(job.name(), "minecraft:none" | "minecraft:nitwit"))
-    }
-
     pub(crate) fn shake_head(&mut self) {
         self.unhappy = UNHAPPY;
     }

@@ -383,7 +383,7 @@ fn patterns(stack: &Stack) -> usize {
 
 /// `DyedItemColor.applyDyes`: the mean of the colours, brought back to the mean of their
 /// brightest channels.
-fn dyed(made: Stack, source: &Stack, dyes: [Option<u8>; CELLS]) -> Stack {
+pub(crate) fn dyed(made: Stack, source: &Stack, dyes: [Option<u8>; CELLS]) -> Stack {
     let channels = |color: i32| [16, 8, 0].map(|shift| (color >> shift) & 0xFF);
     let old = source.component("dyed_color").and_then(codec_int);
     let dyes = dyes.into_iter().flatten();

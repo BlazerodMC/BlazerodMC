@@ -34,7 +34,6 @@ fn contents(block: Block, entity: &Compound) -> Vec<Slot> {
         return Vec::new();
     }
     let single = match block.name() {
-        "minecraft:decorated_pot" => Some("item"),
         "minecraft:jukebox" => Some("RecordItem"),
         "minecraft:lectern" => Some("Book"),
         _ => None,

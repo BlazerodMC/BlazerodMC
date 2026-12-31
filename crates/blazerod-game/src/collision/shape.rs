@@ -34,6 +34,11 @@ pub trait BlockView {
         None
     }
 
+    /// `canSeeSky`: whether the full light of the sky reaches `pos`.
+    fn sees_sky(&self, _pos: [i32; 3]) -> bool {
+        true
+    }
+
     /// `getRawBrightness(pos, 0)`, the light plants ask for. Full where none is computed.
     fn brightness(&self, _x: i32, _y: i32, _z: i32) -> u8 {
         15

@@ -127,7 +127,11 @@ impl Game {
         }
         let old = there(self)?;
         let strict = mode == Mode::Strict;
-        if wanted && !self.chunks.place_input(pos, block, write_flags(strict)) {
+        if wanted
+            && !self
+                .chunks
+                .place_input(pos, block, write_flags(strict), &mut None)
+        {
             return Err(failed());
         }
         if !strict {
@@ -139,7 +143,7 @@ impl Game {
     /// `Level.destroyBlock` with drops and nobody who breaks: the particles, what the block
     /// gives without a tool, what it held, and the fluid it leaves. A block which holds what
     /// would be lost on the way stays: `None`. Else whether a block was broken.
-    pub(super) fn destroy_by_command(&mut self, pos: [i32; 3]) -> Option<bool> {
+    pub(in crate::game) fn destroy_by_command(&mut self, pos: [i32; 3]) -> Option<bool> {
         let [x, y, z] = pos;
         let Some(state) = self
             .chunks

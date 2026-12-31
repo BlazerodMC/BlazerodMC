@@ -87,6 +87,49 @@ fn one_with_a_job_keeps_still_and_a_young_one_says_no() {
     assert!(mob(&game, id).unhappy > 0);
 }
 
+/// The `Offers` of the villager, and how many trades they hold.
+fn offers(game: &Game, id: i32) -> Option<(Tag, usize)> {
+    let offers = mob(game, id).tag("Offers")?;
+    let Tag::Compound(held) = offers else {
+        panic!("{offers:?}");
+    };
+    let count = match held.get("Recipes") {
+        Some(Tag::List(all)) => all.len(),
+        _ => 0,
+    };
+    Some((offers.clone(), count))
+}
+
+/// Either hand makes the two offers of its level, which the next click leaves as they are.
+#[test]
+fn the_first_click_on_one_with_a_job_draws_its_offers_once() {
+    for offhand in [false, true] {
+        let data = "{NoAI:1b,VillagerData:{profession:\"minecraft:farmer\",level:2}}";
+        let (mut game, player, id) = villager(data);
+        assert_eq!(offers(&game, id), None);
+        click(&mut game, player, id, offhand);
+        let (first, count) = offers(&game, id).expect("offers");
+        assert_eq!(count, 2);
+        click(&mut game, player, id, !offhand);
+        assert_eq!(offers(&game, id).expect("offers").0, first);
+    }
+}
+
+#[test]
+fn a_nitwit_and_one_whose_offers_are_empty_say_no() {
+    let nitwit = "{NoAI:1b,VillagerData:{profession:\"minecraft:nitwit\"}}";
+    let (mut game, player, id) = villager(nitwit);
+    let sent = click(&mut game, player, id, false);
+    assert!(said(&sent, SoundEvent::ENTITY_VILLAGER_NO), "{sent}");
+    assert_eq!(offers(&game, id), None);
+
+    let sold_out = "{NoAI:1b,VillagerData:{profession:\"minecraft:farmer\"},Offers:{}}";
+    let (mut game, player, id) = villager(sold_out);
+    let sent = click(&mut game, player, id, false);
+    assert!(said(&sent, SoundEvent::ENTITY_VILLAGER_NO), "{sent}");
+    assert_eq!(offers(&game, id).expect("kept").1, 0);
+}
+
 #[test]
 fn a_cow_is_not_refused() {
     let (mut game, player, cow) = facing("{NoAI:1b}");

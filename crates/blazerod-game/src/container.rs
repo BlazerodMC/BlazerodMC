@@ -5,6 +5,7 @@
 use blazerod_data::{Block, BlockEntityType, Item};
 use blazerod_nbt::{Compound, Tag};
 
+use crate::block_data::without;
 use crate::block_entity;
 use crate::brewing::Brewing;
 use crate::campfire;
@@ -16,6 +17,7 @@ use crate::player::{codec_int, identifier, number};
 pub const SLOTS: usize = 27;
 /// `ItemContainerContents.MAX_SIZE`.
 const MAX_CONTENTS: usize = 256;
+const POT: &str = "minecraft:decorated_pot";
 
 /// The block entity of a container, `None` for any other block.
 #[must_use]
@@ -35,6 +37,7 @@ pub fn kind(block: Block) -> Option<BlockEntityType> {
         "ShulkerBoxBlock" => "minecraft:shulker_box",
         // It has no menu.
         "ChiseledBookShelfBlock" => "minecraft:chiseled_bookshelf",
+        "DecoratedPotBlock" => "minecraft:decorated_pot",
         _ => return None,
     };
     BlockEntityType::from_name(name)
@@ -58,7 +61,10 @@ pub(crate) fn entity(kind: BlockEntityType, [x, y, z]: [i32; 3]) -> Compound {
         entity.insert(key, Tag::Int(value));
     }
     entity.insert("keepPacked", Tag::Byte(0));
-    entity.insert("Items", Tag::List(Vec::new()));
+    // A decorated pot keeps its one stack as `item`.
+    if kind.name() != POT {
+        entity.insert("Items", Tag::List(Vec::new()));
+    }
     if kind.name() == "minecraft:chiseled_bookshelf" {
         entity.insert("last_interacted_slot", Tag::Int(-1));
     }
@@ -88,6 +94,7 @@ pub(crate) fn size(block: Block) -> usize {
         "barrel" => SLOTS,
         "furnace" | "blast_furnace" | "smoker" => 3,
         "hopper" | "brewing_stand" => 5,
+        "decorated_pot" => 1,
         "dispenser" | "dropper" | "crafter" => 9,
         "chiseled_bookshelf" => 6,
         _ if name.ends_with("chest") || name.ends_with("shulker_box") => SLOTS,
@@ -100,6 +107,10 @@ pub(crate) fn size(block: Block) -> usize {
 /// The entry of each slot of `Items` which vanilla keeps (`ContainerHelper.loadAllItems`): inside
 /// the container, the last one. One which cannot be read does not take the place of one which can.
 pub(crate) fn listed(block: Block, entity: &Compound) -> Vec<(usize, Slot, &Tag)> {
+    if block == Block::DECORATED_POT {
+        let item = entity.get("item").map(|entry| (0, read_slot(entry), entry));
+        return item.into_iter().collect();
+    }
     let mut slots: Vec<Option<(Slot, &Tag)>> = vec![None; size(block)];
     if let Some(Tag::List(items)) = entity.get("Items") {
         for entry in items {
@@ -169,6 +180,18 @@ pub(crate) fn read(block: Block, entity: &Compound) -> Option<Box<[Slot]>> {
 /// Replaces `Items` with these slots (`ContainerHelper.saveAllItems`). The rest of the entry is
 /// left as it is.
 pub(crate) fn write(entity: &mut Compound, slots: &[Slot]) {
+    if entity.get("id") == Some(&Tag::String(POT.into())) {
+        match slots.first() {
+            Some(Slot::Stack(stack)) => {
+                entity.insert("item", Tag::Compound(Stack::entry(stack)));
+            }
+            Some(Slot::Unreadable(tag)) => {
+                entity.insert("item", Tag::clone(tag));
+            }
+            _ => *entity = without(entity, &["item"]),
+        }
+        return;
+    }
     let items = slots.iter().zip(0_i8..).filter_map(|(slot, index)| {
         let mut entry = match slot {
             Slot::Empty => return None,
@@ -224,11 +247,19 @@ pub(crate) fn from_components(block: Block, components: &Compound) -> Option<Com
             "minecraft:lock" if !keeps_name(block) => {
                 fields.insert("lock", value.clone());
             }
+            "minecraft:container" if block == Block::DECORATED_POT => {
+                if let Some(item) = first(contents(value)?) {
+                    fields.insert("item", item);
+                }
+            }
             "minecraft:container" => {
                 fields.insert("Items", contents(value)?);
             }
+            "minecraft:pot_decorations" if block == Block::DECORATED_POT => {
+                fields.insert("sherds", value.clone());
+            }
             // A furnace, a brewing stand and a shelf keep it as any other component.
-            "minecraft:container_loot" if takes_loot(block) => {
+            "minecraft:container_loot" if takes_loot(block) && block != Block::DECORATED_POT => {
                 let Tag::Compound(loot) = value else {
                     return None;
                 };
@@ -282,6 +313,20 @@ fn contents(component: &Tag) -> Option<Tag> {
     }
     let items = slots.into_iter().flatten().map(Tag::Compound);
     Some(Tag::List(items.collect()))
+}
+
+/// The stack of the first slot of `Items`, without its `Slot` (`copyOne`).
+fn first(items: Tag) -> Option<Tag> {
+    let Tag::List(items) = items else {
+        return None;
+    };
+    let zero = |entry: &&Compound| entry.get("Slot") == Some(&Tag::Byte(0));
+    let entries = items.iter().filter_map(|entry| match entry {
+        Tag::Compound(entry) => Some(entry),
+        _ => None,
+    });
+    let first = entries.into_iter().find(zero)?;
+    Some(Tag::Compound(without(first, &["Slot"])))
 }
 
 #[cfg(test)]
