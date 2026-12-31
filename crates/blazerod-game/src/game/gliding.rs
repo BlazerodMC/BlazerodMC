@@ -30,15 +30,18 @@ fn glides(stack: &Stack, slot: &str) -> bool {
     glider && stack.kind.equips.as_deref() == Some(slot) && !breaking
 }
 
-/// The velocity of a tick of glide (`updateFallFlyingMovement`), before the movement.
-pub(super) fn glide([x, y, z]: [f64; 3], yaw: f32, pitch: f32, gravity: f64) -> [f64; 3] {
+/// The unit vector of a look (`calculateViewVector`).
+pub(super) fn look(yaw: f32, pitch: f32) -> [f64; 3] {
     let turn = std::f32::consts::PI / 180.0;
     let (yaw_turn, lean) = (-yaw * turn, pitch * turn);
     let level = cos(lean);
-    let [look_x, look_z] = [
-        f64::from(sin(yaw_turn) * level),
-        f64::from(cos(yaw_turn) * level),
-    ];
+    [sin(yaw_turn) * level, -sin(lean), cos(yaw_turn) * level].map(f64::from)
+}
+
+/// The velocity of a tick of glide (`updateFallFlyingMovement`), before the movement.
+pub(super) fn glide([x, y, z]: [f64; 3], yaw: f32, pitch: f32, gravity: f64) -> [f64; 3] {
+    let lean = pitch * (std::f32::consts::PI / 180.0);
+    let [look_x, _, look_z] = look(yaw, pitch);
     let ahead = (look_x * look_x + look_z * look_z).sqrt();
     let speed = (x * x + z * z).sqrt();
     let lift = f64::from(lean).cos().powi(2);
@@ -91,6 +94,8 @@ impl Playing {
             && !self.player.on_ground
             && self.player.health > 0.0
             && self.player.effects.get(MobEffect::LEVITATION).is_none()
+            // Nobody glides who rides.
+            && self.riding().is_none()
             && !self.wings().is_empty()
     }
 

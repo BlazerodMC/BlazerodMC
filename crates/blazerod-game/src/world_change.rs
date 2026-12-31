@@ -3,7 +3,7 @@
 use std::ops::RangeInclusive;
 
 use blazerod_data::{Block, BlockState, properties};
-use blazerod_nbt::Compound;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
 use blazerod_world::ticks::{NORMAL_PRIORITY, Tick};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -261,8 +261,15 @@ impl LoadedChunks {
     }
 
     /// `BlockInput.place`: `input` at `pos`, shaped by what is around unless the flags say the
-    /// shape is known. False if nothing was written.
-    pub(crate) fn place_input(&mut self, pos: [i32; 3], input: &BlockInput, flags: u16) -> bool {
+    /// shape is known. False if nothing was written. `read` is shared by the blocks of one
+    /// command.
+    pub(crate) fn place_input(
+        &mut self,
+        pos: [i32; 3],
+        input: &BlockInput,
+        flags: u16,
+        read: &mut block_data::Read,
+    ) -> bool {
         let mut state = input.state;
         if flags & UPDATE_KNOWN_SHAPE == 0 {
             let shaped = self.shaped_by_neighbors(pos, state);
@@ -272,13 +279,46 @@ impl LoadedChunks {
         }
         let changed = self.change_block(pos, state, flags);
         let loaded = input.data.as_ref();
-        let loaded = loaded.is_some_and(|data| self.load_block_data(pos, data));
+        let loaded = loaded.is_some_and(|data| self.load_block_data(pos, data, changed, read));
         changed || loaded
     }
 
+    /// Loads the `data` of an item in the block entity of the block just placed at `pos`,
+    /// which then takes what its components say (`updateCustomBlockEntityTag`, then
+    /// `applyComponentsFromItemStack`).
+    pub(crate) fn load_item_data(&mut self, pos @ [x, y, z]: [i32; 3], data: &Compound) {
+        let Some(state) = self.block_state(x, y, z) else {
+            return;
+        };
+        let block = state.block();
+        let Some(previous) = self.synced_block_entity(pos).cloned() else {
+            return;
+        };
+        let Ok(mut entry) = block_data::merge(block, pos, &previous, data) else {
+            return;
+        };
+        block_data::reset_implicit(block, &mut entry);
+        self.restore_block_entity(pos, entry);
+        self.block_changes.push(pos);
+        // `JukeboxBlock.setPlacedBy`: the data alone says it holds a record.
+        if block == Block::JUKEBOX
+            && data.get("RecordItem").is_some()
+            && let Some(state) = state.with_property("has_record", "true")
+        {
+            self.change_block(pos, state, UPDATE_CLIENTS);
+        }
+    }
+
     /// Loads `data` in the block entity of the block at `pos`: whether it then saves something
-    /// else than before. Those who see the block are told at the end of the tick.
-    fn load_block_data(&mut self, pos @ [x, y, z]: [i32; 3], data: &Compound) -> bool {
+    /// else than before. Those who see the block are told at the end of the tick. When the
+    /// block has just been `changed`, the answer does not matter and nothing is compared.
+    fn load_block_data(
+        &mut self,
+        pos @ [x, y, z]: [i32; 3],
+        data: &Compound,
+        changed: bool,
+        read: &mut block_data::Read,
+    ) -> bool {
         let Some(state) = self.block_state(x, y, z) else {
             return false;
         };
@@ -286,16 +326,38 @@ impl LoadedChunks {
         if !block_data::taken(block) {
             return false;
         }
-        self.sync_spawners(chunk_of(pos));
-        let previous = self.synced_block_entity(pos).cloned();
+        let keeps_old = block_data::keeps_old(block, data);
+        let previous = (keeps_old || !changed).then(|| {
+            self.sync_spawners(chunk_of(pos));
+            self.synced_block_entity(pos).cloned()
+        });
+        let previous = previous.flatten();
         let previous = previous.as_ref();
-        let Ok(entry) = block_data::load(block, pos, previous, data) else {
-            return false;
+        let entry = match read {
+            Some((of, entry)) if *of == block && !keeps_old => {
+                let mut entry = entry.clone();
+                for (key, value) in [("x", x), ("y", y), ("z", z)] {
+                    entry.insert(key, Tag::Int(value));
+                }
+                entry
+            }
+            _ => {
+                let Ok(entry) = block_data::load(block, pos, previous, data) else {
+                    return false;
+                };
+                *read = Some((block, entry.clone()));
+                entry
+            }
         };
-        // Both as this server saves what it has read.
-        let before = previous.and_then(|was| block_data::load(block, pos, previous, was).ok());
-        if before.as_ref() == Some(&entry) {
-            return false;
+        if !changed {
+            // The same as it is, or as this server saves what it has read.
+            let same = previous == Some(&entry)
+                || previous.is_some_and(|was| {
+                    block_data::load(block, pos, Some(was), was).as_ref() == Ok(&entry)
+                });
+            if same {
+                return false;
+            }
         }
         // The players who look into it go on doing so.
         let openers = self.openers(pos).map(|count| *count);
@@ -596,6 +658,10 @@ impl LoadedChunks {
         }
         if matches!(state.block(), Block::WATER | Block::BUBBLE_COLUMN) {
             self.update_bubble_column(scheduled.pos);
+            return None;
+        }
+        if crate::block::is_lightning_rod(state) {
+            self.rod_tick(scheduled.pos, state);
             return None;
         }
         if state.block() == Block::LECTERN {

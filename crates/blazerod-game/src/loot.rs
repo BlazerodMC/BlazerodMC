@@ -16,6 +16,7 @@ mod parse;
 mod sequences;
 #[cfg(test)]
 mod tests;
+mod trade;
 
 use crate::enchantment::{self, Facts, Selectable};
 use blazerod_data::recipes::SMELTING;
@@ -26,6 +27,7 @@ use blazerod_worldgen::random::RandomSource;
 pub use block::{BlockDrops, Broken, Cause, correct_for_drops};
 pub use parse::LootTables;
 pub use sequences::RandomSequences;
+pub(crate) use trade::{Offer, read_trades, trade_set};
 
 /// The `tool` parameter. An empty hand is `minecraft:air`, without enchantments: the parameter is
 /// still there, which `apply_bonus` tells apart from its absence.
@@ -270,6 +272,8 @@ enum Int {
     Constant(i32),
     Uniform(Box<Int>, Box<Int>),
     Binomial(Box<Int>, f32),
+    /// The sum, drawn in order.
+    Add(Vec<Int>),
 }
 
 #[derive(Debug, Clone)]
@@ -388,7 +392,12 @@ enum Action {
     /// `set_enchantments`: the levels of these.
     SetEnchantments(Vec<(&'static str, Int)>),
     /// `enchant_randomly`: the enchantments to choose from, in the order of the tag.
-    EnchantRandomly(Vec<Enchantable>),
+    EnchantRandomly {
+        options: Vec<Enchantable>,
+        /// `only_compatible`: of those which fit the item alone, a book apart.
+        compatible: bool,
+        priced: bool,
+    },
     /// `exploration_map`.
     Explore(Chart),
     /// `filtered`, which discards what has no map.
@@ -398,6 +407,7 @@ enum Action {
     EnchantWithLevels {
         levels: Int,
         options: Vec<&'static Selectable>,
+        priced: bool,
     },
     /// `set_stew_effect`: each effect with its duration in seconds.
     StewEffect(Vec<(MobEffect, Int)>),
@@ -436,20 +446,7 @@ impl Table {
     /// `LootTable.getRandomItems`. The `sherds` of a cracked pot are not made here: they are
     /// entries of its block entity.
     pub fn roll(&self, context: &Context, random: &mut dyn RandomSource) -> Vec<Drop> {
-        let mut roll = Roll {
-            context,
-            random,
-            copied: 0,
-            potion: None,
-            enchantments: Vec::new(),
-            enchanted_book: false,
-            stew: None,
-            chart: None,
-            damage: 0,
-            amplifier: None,
-            trim: None,
-            item: Item::AIR,
-        };
+        let mut roll = Roll::new(context, random);
         let mut drops = Vec::new();
         self.generate(&mut roll, &mut |_, stack| split(stack, &mut drops));
         drops
@@ -542,9 +539,32 @@ struct Roll<'a, 'c> {
     trim: Option<(String, String)>,
     /// The item of the entry.
     item: Item,
+    /// The draw is a trade: the only one which has `additional_cost_component_allowed`.
+    trade: bool,
+    /// `additional_trade_cost`: what an enchantment adds to the price of a trade.
+    surcharge: i32,
 }
 
-impl Roll<'_, '_> {
+impl<'a, 'c> Roll<'a, 'c> {
+    fn new(context: &'a Context<'c>, random: &'a mut dyn RandomSource) -> Self {
+        Self {
+            context,
+            random,
+            copied: 0,
+            potion: None,
+            enchantments: Vec::new(),
+            enchanted_book: false,
+            stew: None,
+            chart: None,
+            damage: 0,
+            amplifier: None,
+            trim: None,
+            item: Item::AIR,
+            trade: false,
+            surcharge: 0,
+        }
+    }
+
     /// `stack` once `functions` have run on it.
     fn modified(&mut self, stack: Drop, functions: &[&[Function]]) -> Drop {
         let mut count = stack.count;
@@ -670,6 +690,9 @@ impl Roll<'_, '_> {
                     .map(|_| i32::from(self.random.next_float() < *p))
                     .sum()
             }
+            Int::Add(inputs) => inputs
+                .iter()
+                .fold(0, |sum: i32, one| sum.wrapping_add(self.int(one))),
         }
     }
 
@@ -833,11 +856,15 @@ impl Roll<'_, '_> {
                 Action::Charted if self.chart.is_none() => *count = 0,
                 Action::Charted => {}
                 // An emptied stack is none of its item: nothing fits it.
-                Action::EnchantRandomly(options) => {
+                Action::EnchantRandomly {
+                    options,
+                    compatible,
+                    priced,
+                } => {
                     let book = self.item == Item::BOOK;
                     let fitting: Vec<&Enchantable> = options
                         .iter()
-                        .filter(|option| book || option.facts.supports(self.item))
+                        .filter(|option| book || !compatible || option.facts.supports(self.item))
                         .collect();
                     if current == 0 || fitting.is_empty() {
                         continue;
@@ -846,13 +873,21 @@ impl Roll<'_, '_> {
                     let chosen = fitting[index as usize];
                     let level = fill::int_between(self.random, 1, chosen.facts.max_level);
                     self.enchantments = vec![(chosen.name, level)];
+                    if *priced && self.trade {
+                        let drawn = self.random.next_int_bounded(5 + level * 10);
+                        self.surcharge = 2 + drawn + 3 * level;
+                    }
                     // A book becomes a new stack of one.
                     if book {
                         self.enchanted_book = true;
                         *count = 1;
                     }
                 }
-                Action::EnchantWithLevels { levels, options } => {
+                Action::EnchantWithLevels {
+                    levels,
+                    options,
+                    priced,
+                } => {
                     // Drawn even for an emptied stack.
                     let cost = self.int(levels);
                     let Some(value) = self.item.defaults().enchantability else {
@@ -863,6 +898,9 @@ impl Roll<'_, '_> {
                     }
                     let drawn = enchantment::select(self.random, self.item, value, cost, options);
                     self.enchantments = drawn.iter().map(|one| (one.0.name, one.1)).collect();
+                    if *priced && cost > 0 {
+                        self.surcharge = cost;
+                    }
                     // Even with nothing drawn.
                     if self.item == Item::BOOK {
                         self.enchanted_book = true;

@@ -374,6 +374,8 @@ impl Game {
             }
             _ => position,
         };
+        // Their new body sits nowhere.
+        self.get_off(id);
         let Some(mut playing) = self.players.remove(&id) else {
             return;
         };

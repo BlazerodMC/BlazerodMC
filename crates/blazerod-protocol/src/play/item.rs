@@ -6,7 +6,7 @@ mod stack_nbt;
 mod strict;
 mod value;
 
-use blazerod_data::{DataComponentType, Item};
+use blazerod_data::{BlockEntityType, DataComponentType, Item};
 
 use crate::nbt::RawNbt;
 use crate::{ByteArray, Decode, Encode, Error, Identifier, List, Reader, VarInt};
@@ -66,6 +66,8 @@ pub enum Component {
     /// What is to be done to the map of a cartography table's result (`MapPostProcessing`):
     /// transient, so no file has it.
     MapPostProcessing(VarInt),
+    /// `TypedEntityData`: the type of a block entity, and its data without the `id`.
+    BlockEntityData(VarInt, Vec<u8>),
     /// The components described field by field.
     Data(DataComponentType, Value),
 }
@@ -85,6 +87,7 @@ impl Component {
             Self::EnchantmentGlintOverride(_) => DataComponentType::ENCHANTMENT_GLINT_OVERRIDE,
             Self::StoredEnchantments(_) => DataComponentType::STORED_ENCHANTMENTS,
             Self::MapPostProcessing(_) => DataComponentType::MAP_POST_PROCESSING,
+            Self::BlockEntityData(..) => DataComponentType::BLOCK_ENTITY_DATA,
             Self::Data(kind, _) => *kind,
         }
     }
@@ -104,6 +107,10 @@ impl Encode for Component {
             Self::ItemModel(model) => model.encode(out),
             Self::Enchantments(levels) | Self::StoredEnchantments(levels) => levels.encode(out),
             Self::EnchantmentGlintOverride(glint) => glint.encode(out),
+            Self::BlockEntityData(kind, nbt) => {
+                kind.encode(out)?;
+                RawNbt::<COMPONENT_NBT_QUOTA>(nbt).encode(out)
+            }
             Self::Data(kind, value) => value.encode(*kind, out),
         }
     }
@@ -139,6 +146,7 @@ impl Component {
                 | Kind::ENCHANTMENT_GLINT_OVERRIDE
                 | Kind::STORED_ENCHANTMENTS
                 | Kind::MAP_POST_PROCESSING
+                | Kind::BLOCK_ENTITY_DATA
         ) || schema::schema(kind).is_some()
     }
 
@@ -170,6 +178,13 @@ impl Component {
             }
             DataComponentType::MAP_POST_PROCESSING => {
                 Self::MapPostProcessing(Decode::decode(reader)?)
+            }
+            DataComponentType::BLOCK_ENTITY_DATA => {
+                let id = reader.var_int()?;
+                let known = u16::try_from(id).ok().and_then(BlockEntityType::from_id);
+                known.ok_or(Error::UnknownVariant(id))?;
+                let nbt = RawNbt::<COMPONENT_NBT_QUOTA>::decode(reader)?;
+                Self::BlockEntityData(VarInt(id), nbt.0.to_vec())
             }
             other => Self::Data(other, Value::decode(other, reader, budget)?),
         })
