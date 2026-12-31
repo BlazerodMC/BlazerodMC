@@ -488,9 +488,17 @@ fn a_villager_takes_a_bed_sleeps_in_it_and_gets_up_in_the_morning() {
     run(&mut game, "time set 1000");
     let head = bed(&mut game, player, 3);
     let id = villager(&mut game, player, [0.0, 0.0, 6.0], AWAKE);
-    ticks(&mut game, 80);
+    let mut heard = Vec::new();
+    for _ in 0..80 {
+        game.tick();
+        heard.extend(packets(&mut game, player));
+    }
     assert_eq!(home(&game, id), Some(head));
     assert_eq!(claimed(&game, head), Some(true));
+    let happy = heard
+        .iter()
+        .filter(|one| one.contains("EntityEvent") && one.contains("event: 14"));
+    assert_eq!(happy.count(), 1, "{heard:?}");
     // Nobody else gets it.
     let late = "{PersistenceRequired:1b,Tags:[late]}";
     let other = villager(&mut game, player, [0.0, 0.0, 8.0], late);
@@ -578,4 +586,24 @@ fn the_bed_and_the_sleep_are_saved_with_the_villager() {
     let saved = mob(&game, other).save();
     assert!(saved.get("sleeping_pos").is_none());
     assert!(!format!("{saved:?}").contains("minecraft:home"));
+}
+
+#[test]
+fn a_hit_wakes_a_sleeper_which_stays_up_a_while() {
+    let (mut game, player) = unwatched();
+    run(&mut game, "time set 13000");
+    let (id, head) = asleep_in_a_bed(&mut game, player, 3);
+    ticks(&mut game, 2);
+    game.entities.store.get_mut::<Mob>(id).unwrap().brain.home = Some(head);
+    assert_eq!(mob(&game, id).asleep, Some(head));
+    run(
+        &mut game,
+        "damage @e[type=villager,limit=1] 1 minecraft:generic",
+    );
+    assert!(mob(&game, id).asleep.is_none());
+    assert_eq!(occupied(&game, head), Some(false));
+    for _ in 0..90 {
+        game.tick();
+        assert!(mob(&game, id).asleep.is_none());
+    }
 }

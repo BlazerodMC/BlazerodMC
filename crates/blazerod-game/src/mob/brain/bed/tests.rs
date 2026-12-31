@@ -248,7 +248,6 @@ fn a_sleeper_is_up_once_its_night_or_its_bed_is_no_more() {
         mob.asleep = Some(bed);
         mob.position = position;
         mob.keep_asleep(&world.seen(), rested);
-        assert_eq!(mob.brain.woken.is_set(), !mob.brain.beds.is_empty());
         mob.brain.beds == [BedAsk::Rise(bed)]
     };
     let lying = [0.5, 0.6875, 0.5];

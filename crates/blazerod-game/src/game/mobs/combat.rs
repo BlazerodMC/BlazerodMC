@@ -105,6 +105,13 @@ impl Game {
             mob.hurt_by_player();
             mob.hurt_by(by);
         }
+        // A hit wakes a sleeper (`LivingEntity.hurtServer`).
+        if let Some(bed) = mob.asleep {
+            self.raise_mob(id, bed);
+        }
+        let Some(mob) = self.entities.store.get::<Mob>(id) else {
+            return false;
+        };
         let (at, dead, baby) = (mob.position, mob.dead(), mob.baby());
         let (volume, voice) = (mob.volume(), mob.voice());
         let source = mob.species.category.sound_source();

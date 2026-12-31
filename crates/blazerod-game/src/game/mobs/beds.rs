@@ -2,6 +2,8 @@
 
 use blazerod_data::properties;
 use blazerod_protocol::BlockPos;
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::clientbound::EntityEvent;
 
 use super::Mob;
 use crate::collision::BlockView;
@@ -12,6 +14,8 @@ use crate::world_change::UPDATE_ALL;
 /// The height of the top of a bed, and how far above it a sleeper is put (`setPosToBed`).
 const TOP: f64 = 0.5625;
 const ABOVE: f64 = 0.125;
+/// The entity event of happy particles.
+const CLAIMED_EVENT: i8 = 14;
 
 impl Game {
     /// Does what the brain of the villager `id` asks.
@@ -23,6 +27,12 @@ impl Game {
                     && let Some(mob) = self.entities.store.get_mut::<Mob>(id)
                 {
                     mob.brain.home = Some(bed);
+                    // The green of a claim.
+                    let event = EntityEvent {
+                        entity_id: id,
+                        event: CLAIMED_EVENT,
+                    };
+                    self.send_to_viewers(id, &Clientbound::EntityEvent(event));
                 }
             }
             BedAsk::Forsake(bed) => {
@@ -61,7 +71,7 @@ impl Game {
     }
 
     /// `stopSleeping`: the bed is free again, and it stands beside it.
-    fn raise_mob(&mut self, id: i32, head @ [x, y, z]: [i32; 3]) {
+    pub(super) fn raise_mob(&mut self, id: i32, head @ [x, y, z]: [i32; 3]) {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return;
         };
@@ -70,6 +80,7 @@ impl Game {
         }
         let yaw = mob.yaw;
         mob.asleep = None;
+        mob.woke();
         mob.refit();
         let up = self.leave_bed(BlockPos { x, y, z }, yaw);
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {

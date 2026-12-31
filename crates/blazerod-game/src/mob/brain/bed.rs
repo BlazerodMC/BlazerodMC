@@ -185,6 +185,11 @@ impl Mob {
         true
     }
 
+    /// It has got up: it does not lie down again at once (`LAST_WOKEN`).
+    pub(crate) fn woke(&mut self) {
+        self.brain.woken.set_for((), WOKEN);
+    }
+
     /// A sleeper gets up at the end of the night, in fright, or when its bed is no more
     /// (`WakeUp`, `checkBedExists` and the end of `SleepInBed`).
     pub(super) fn keep_asleep<V: BlockView>(&mut self, seen: &Seen<V>, rested: bool) {
@@ -198,7 +203,6 @@ impl Mob {
         let held = squared(self.position, center(bed)) < HELD_WITHIN * HELD_WITHIN
             && y > f64::from(bed[1]) + HELD_ABOVE;
         if !rested || !there || !held {
-            self.brain.woken.set_for((), WOKEN);
             self.brain.beds.push(BedAsk::Rise(bed));
         }
     }
