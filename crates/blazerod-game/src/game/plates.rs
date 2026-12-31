@@ -187,7 +187,8 @@ impl Game {
         let entities = self.entities.store.live().filter_map(|entry| {
             // A cloud presses nothing by itself: it never applies the blocks it is in
             // (`applyEffectsFromBlocks`), and only counts on a plate which another asks.
-            if matches!(entry.entity, Entity::Cloud(_)) {
+            // Nor does a frame, which never moves.
+            if matches!(entry.entity, Entity::Cloud(_) | Entity::Frame(_)) {
                 return None;
             }
             let body = entry.entity.body();

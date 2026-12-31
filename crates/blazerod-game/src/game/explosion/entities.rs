@@ -62,7 +62,8 @@ impl Game {
             return;
         }
         let double = f64::from(power * 2.0);
-        // `shouldAffectBlocklikeEntities`: else the items are left alone.
+        // `shouldAffectBlocklikeEntities`: else items and what hangs are left alone, as by a wind
+        // charge.
         let items = !source.wind && (destroys || self.game_rules.values.mob_griefing);
         let [low, high] = [-double - 1.0, double + 1.0]
             .map(|by| [center[0], center[2]].map(|at| ((at + by).floor() as i32) >> 4));
@@ -75,7 +76,7 @@ impl Game {
                     let entity = &store.entry(at).entity;
                     let left_alone = entity.removed()
                         || Some(entity.id()) == itself
-                        || !items && matches!(entity, Entity::Item(_));
+                        || !items && matches!(entity, Entity::Item(_) | Entity::Frame(_));
                     if !left_alone {
                         near.push(entity.id());
                     }
@@ -134,9 +135,9 @@ impl Game {
             return;
         };
         let entity = &store.entry(at).entity;
-        // `VehicleEntity.ignoreExplosion`.
+        // `VehicleEntity.ignoreExplosion`, `BlockAttachedEntity.hurtServer`.
         let spares = source.creature && !self.game_rules.values.mob_griefing;
-        if matches!(entity, Entity::Boat(_)) && spares {
+        if matches!(entity, Entity::Boat(_) | Entity::Frame(_)) && spares {
             return;
         }
         let body = entity.body();
@@ -148,6 +149,9 @@ impl Game {
         let Some(reach) = self.reach_of(center, power, body.position, eyes, &body.bounds()) else {
             return;
         };
+        if matches!(entity, Entity::Frame(_)) {
+            return self.frame_in_blast(id, source.owner);
+        }
         let damage = reach.damage(power);
         let resistance = match entity {
             Entity::Mob(mob) => mob.value(RESISTANCE, 0.0, [0.0, 1.0]),
@@ -174,6 +178,7 @@ impl Game {
             Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) | Entity::OminousItem(_) => true,
             Entity::Item(_) | Entity::Orb(_) | Entity::Mob(_) => false,
             Entity::Falling(_) | Entity::Tnt(_) => false,
+            Entity::Frame(_) => true,
         });
         if still || entity.removed() || !push.iter().all(|by| by.is_finite()) {
             return;
@@ -186,7 +191,8 @@ impl Game {
             Entity::Mob(mob) => mob.needs_sync = true,
             Entity::Falling(block) => block.needs_sync = true,
             Entity::Tnt(tnt) => tnt.needs_sync = true,
-            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) | Entity::OminousItem(_) => {},
+            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) => {},
+            Entity::OminousItem(_) | Entity::Frame(_) => {},
         })
     }
 

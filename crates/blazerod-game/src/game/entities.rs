@@ -5,6 +5,9 @@
 //! an entity is paired with the players in range as it is created; visibility is re-examined when
 //! it changes section and when a player moves; its changes go out after all entities have ticked.
 
+use super::frames;
+use crate::block::Direction;
+use crate::hanging::Frame;
 use std::collections::BTreeMap;
 use std::hash::{BuildHasher, RandomState};
 
@@ -95,6 +98,18 @@ pub(crate) struct Tracked {
     departure: Option<Out>,
 }
 
+/// The yaw and the pitch of a frame (`ItemFrame.setDirection`).
+fn frame_angles(frame: &Frame) -> (f32, f32) {
+    match frame.facing {
+        Direction::Down => (0.0, 90.0),
+        Direction::Up => (0.0, -90.0),
+        Direction::South => (0.0, 0.0),
+        Direction::West => (90.0, 0.0),
+        Direction::North => (180.0, 0.0),
+        Direction::East => (270.0, 0.0),
+    }
+}
+
 fn state(entity: &Entity) -> State {
     let body = entity.body();
     // None of these turns its head.
@@ -113,10 +128,18 @@ fn state(entity: &Entity) -> State {
             Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
             Entity::Boat(boat) => (boat.yaw, 0.0, 0.0, boat.needs_sync),
             Entity::Bolt(_) | Entity::OminousItem(_) => (0.0, 0.0, 0.0, false),
+            Entity::Frame(frame) => {
+                let (yaw, pitch) = frame_angles(frame);
+                (yaw, pitch, 0.0, false)
+            },
         }
     );
     State {
-        position: body.position,
+        // A hanging thing is announced by its cell (`HangingEntity.getAddEntityPacket`).
+        position: match entity {
+            Entity::Frame(frame) => frame.block.map(f64::from),
+            _ => body.position,
+        },
         yaw,
         pitch,
         head_yaw,
@@ -145,6 +168,7 @@ impl Tracked {
             Entity::Boat(boat) => boat.kind,
             Entity::Bolt(_) => EntityType::LIGHTNING_BOLT,
             Entity::OminousItem(_) => EntityType::OMINOUS_ITEM_SPAWNER,
+            Entity::Frame(frame) => frame.kind(),
         });
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
@@ -183,6 +207,10 @@ impl Tracked {
             ),
             Entity::Tnt(entity) => (Mirror::orb(id, interval, &now), tnt::data(entity)),
             Entity::Boat(boat) => (Mirror::new(id, interval, &now), boats::data(boat)),
+            Entity::Frame(frame) => (
+                Mirror::falling(id, interval, &now, frame.facing as i32),
+                frames::data(frame),
+            ),
         };
         Self {
             id,
@@ -264,6 +292,7 @@ impl Tracked {
             Entity::Tnt(entity) => entity.dirty.then(|| tnt::data(entity)),
             Entity::Boat(boat) => boat.dirty.then(|| boats::data(boat)),
             Entity::Bobber(bobber) => bobber.dirty.then(|| fishing::data(bobber)),
+            Entity::Frame(frame) => frame.dirty.then(|| frames::data(frame)),
         };
         // Who sits in it is told at once.
         if let Entity::Boat(boat) = entity
@@ -324,6 +353,7 @@ impl Tracked {
             Entity::Tnt(tnt) => (tnt.needs_sync, tnt.dirty) = (false, false),
             Entity::Boat(boat) => (boat.needs_sync, boat.dirty) = (false, false),
             Entity::Bolt(_) | Entity::OminousItem(_) => {},
+            Entity::Frame(frame) => frame.dirty = false,
         })
     }
 
@@ -566,7 +596,11 @@ impl Game {
             let Some(at) = at else {
                 break;
             };
-            if !self.explode_tnt(at) && !self.rocket_event(at) && !self.tick_item_spawner(at) {
+            if !self.check_frame(at)
+                && !self.explode_tnt(at)
+                && !self.rocket_event(at)
+                && !self.tick_item_spawner(at)
+            {
                 self.settle_falling(at);
             }
             let (chunks, tickets) = (&self.chunks, &self.tickets);

@@ -54,6 +54,7 @@ fn takes(block: Block, action: u8) -> bool {
                 | "CopperChestBlock"
                 | "WeatheringCopperChestBlock"
                 | "BellBlock"
+                | "DecoratedPotBlock"
                 | "EnderChestBlock"
                 | "ShulkerBoxBlock"
         )

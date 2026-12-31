@@ -20,6 +20,7 @@ use crate::collision::{BlockView, Collider};
 use crate::experience_orb::{ExperienceOrb, GROUPS, Surroundings};
 use crate::falling::FallingBlock;
 use crate::game::Tracked;
+use crate::hanging::Frame;
 use crate::item_entity::ItemEntity;
 use crate::mob::Mob;
 use crate::ominous_item::OminousItem;
@@ -45,6 +46,7 @@ macro_rules! each {
             Entity::Rocket($one) => $what,
             Entity::Bobber($one) => $what,
             Entity::OminousItem($one) => $what,
+            Entity::Frame($one) => $what,
             Entity::WindCharge($one) => $what,
         }
     };
@@ -76,6 +78,7 @@ pub enum Entity {
     Rocket(Box<Rocket>),
     Bobber(Box<Bobber>),
     OminousItem(Box<OminousItem>),
+    Frame(Box<Frame>),
     WindCharge(Box<WindCharge>),
 }
 
@@ -88,7 +91,7 @@ pub(crate) enum PistonReaction {
 }
 
 /// The number of variants of [`Entity`].
-const KINDS: usize = 14;
+const KINDS: usize = 15;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -107,6 +110,7 @@ pub(crate) enum Key {
     Boat(EntityType),
     Bobber,
     OminousItem,
+    Frame,
     WindCharge,
 }
 
@@ -163,7 +167,8 @@ kind!(Bobber, Bobber, 9);
 kind!(Rocket, Rocket, 10);
 kind!(Boat, Boat, 11);
 kind!(OminousItem, OminousItem, 12);
-kind!(WindCharge, WindCharge, 13);
+kind!(Frame, Frame, 13);
+kind!(WindCharge, WindCharge, 14);
 
 impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
@@ -180,6 +185,7 @@ impl Entity {
             .or_else(|| Rocket::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Boat::load(id, data, new_uuid).map(Self::from))
             .or_else(|| OminousItem::load(id, data, new_uuid).map(Self::from))
+            .or_else(|| Frame::load(id, data, new_uuid).map(Self::from))
             .or_else(|| WindCharge::load(id, data, new_uuid).map(Self::from))
     }
 
@@ -223,7 +229,9 @@ impl Entity {
             | Self::Rocket(_)
             | Self::Bobber(_)
             | Self::WindCharge(_)
-            | Self::Boat(_) => PistonReaction::Push,
+            | Self::Boat(_)
+            // Which does not move: a piston takes it down.
+            | Self::Frame(_) => PistonReaction::Push,
         }
     }
 
@@ -231,7 +239,7 @@ impl Entity {
         each!(self, one => one.removed = true);
     }
 
-    fn key(&self) -> Key {
+    pub(crate) fn key(&self) -> Key {
         match self {
             Self::Item(item) => Key::Item(item.stack.kind.item),
             Self::Orb(orb) => Key::Orb(orb.id.rem_euclid(GROUPS), orb.value),
@@ -246,6 +254,7 @@ impl Entity {
             Self::Rocket(_) => Key::Rocket,
             Self::Bobber(_) => Key::Bobber,
             Self::OminousItem(_) => Key::OminousItem,
+            Self::Frame(_) => Key::Frame,
             Self::WindCharge(_) => Key::WindCharge,
         }
     }
@@ -266,7 +275,8 @@ impl Entity {
             | Self::Bobber(_)
             | Self::Boat(_)
             | Self::WindCharge(_)
-            | Self::OminousItem(_) => 1,
+            | Self::OminousItem(_)
+            | Self::Frame(_) => 1,
         }
     }
 
@@ -759,6 +769,11 @@ impl Store {
                     if let Some(block) = self.at_mut::<FallingBlock>(at)
                         && block.tick(world, collider, around.min_y..=around.max_y)
                     {
+                        return Some(at);
+                    }
+                }
+                Entity::Frame(_) => {
+                    if self.at_mut::<Frame>(at).is_some_and(Frame::tick) {
                         return Some(at);
                     }
                 }
