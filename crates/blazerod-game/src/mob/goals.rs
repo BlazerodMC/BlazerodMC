@@ -3,6 +3,7 @@
 
 use std::f64::consts::TAU;
 
+use blazerod_data::MobEffect;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::Mob;
@@ -57,6 +58,11 @@ pub enum Goal {
     LookAround,
     /// `EatBlockGoal`.
     EatGrass,
+    /// What a cube does: afloat, after its target, a way drawn, and hopping on.
+    CubeFloat,
+    CubeAttack,
+    CubeTurn,
+    CubeHop,
 }
 
 impl Goal {
@@ -75,6 +81,8 @@ impl Goal {
             | Self::Tempt(_)
             | Self::LookAround => MOVE | LOOK,
             Self::EatGrass => MOVE | LOOK | JUMP,
+            Self::CubeFloat | Self::CubeHop => JUMP | MOVE,
+            Self::CubeAttack | Self::CubeTurn => LOOK,
             Self::FollowParent(_) => 0,
         }
     }
@@ -91,6 +99,8 @@ impl Goal {
                 | Self::FollowParent(_)
                 | Self::Stroll(_)
                 | Self::EatGrass
+                | Self::CubeTurn
+                | Self::CubeHop
         )
     }
 }
@@ -282,6 +292,14 @@ impl Mob {
             }
             Goal::LookAround => self.ai.random.next_float() < 0.02,
             Goal::EatGrass => self.may_graze(seen),
+            Goal::CubeFloat => seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0,
+            Goal::CubeAttack => self.target_of(seen).is_some(),
+            Goal::CubeTurn => {
+                let held = self.on_ground || seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0;
+                let floats = self.effects.get(MobEffect::LEVITATION).is_some();
+                self.hunt.target.is_none() && (held || floats)
+            }
+            Goal::CubeHop => true,
         }
     }
 
@@ -352,6 +370,8 @@ impl Mob {
             Goal::Leap(_) => !self.on_ground,
             Goal::LookAround => self.ai.look_time >= 0,
             Goal::EatGrass => self.ai.bite > 0,
+            Goal::CubeAttack => self.target_of(seen).is_some() && self.goes_on_chasing(),
+            Goal::CubeFloat | Goal::CubeTurn | Goal::CubeHop => self.may_start(goal, seen),
         }
     }
 
@@ -387,8 +407,12 @@ impl Mob {
             self.hunt.aggressive = true;
             return;
         }
+        if goal == Goal::CubeAttack {
+            self.starts_chase();
+        }
         let random = &mut self.ai.random;
         match goal {
+            Goal::CubeFloat | Goal::CubeAttack | Goal::CubeTurn | Goal::CubeHop => {}
             Goal::Float
             | Goal::Swell
             | Goal::Panic(_)
@@ -474,6 +498,15 @@ impl Mob {
         match goal {
             Goal::Panic(_) | Goal::Stroll(_) | Goal::Leap(_) => {}
             Goal::EatGrass => self.go_on_grazing(),
+            Goal::CubeFloat => {
+                if self.ai.random.next_float() < 0.8 {
+                    self.control.jump = true;
+                }
+                self.hops_at(1.2);
+            }
+            Goal::CubeAttack => self.chase(seen),
+            Goal::CubeTurn => self.drift(),
+            Goal::CubeHop => self.hops_at(1.0),
             Goal::Attack(modifier) => self.attack(seen, collider, modifier, false),
             Goal::Bite(modifier) => self.attack(seen, collider, modifier, true),
             Goal::Bow(modifier) => self.shoot_at_target(seen, collider, modifier),
