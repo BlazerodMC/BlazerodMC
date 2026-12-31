@@ -380,7 +380,7 @@ fn the_templates_of_a_village_are_written_as_vanilla_writes_them() {
 
 /// How many entities of a piece's template are written. As in vanilla, a piece is placed
 /// only in the chunks its box meets: an entity saved outside its template, turned over the
-/// edge of such a chunk, is lost (the baby of the desert villagers).
+/// edge of such a chunk, is lost (some villager babies and cats).
 fn entities_written(piece: &Piece) -> usize {
     let PieceKind::Jigsaw(part) = &piece.kind else {
         return 0;
