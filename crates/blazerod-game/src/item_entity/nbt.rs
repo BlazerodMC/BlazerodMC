@@ -90,6 +90,7 @@ impl ItemEntity {
         put("OnGround", Tag::Byte(self.on_ground.into()));
         put("UUID", words(self.uuid));
         put("Age", Tag::Short(self.age as i16));
+        put("Fire", Tag::Short(self.fire as i16));
         put("PickupDelay", Tag::Short(self.pickup_delay as i16));
         // Nothing changes them once read: a value we could not read stays.
         if let Some(thrower) = self.thrower {
@@ -128,6 +129,7 @@ impl ItemEntity {
         };
         [item.yaw, item.pitch] = rotation(data.get("Rotation"));
         item.age = short("Age", 0);
+        item.fire = short("Fire", 0);
         item.pickup_delay = short("PickupDelay", 0);
         let no_gravity = data.get("NoGravity").and_then(Tag::as_int);
         item.no_gravity = no_gravity.unwrap_or(0) != 0;

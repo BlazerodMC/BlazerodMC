@@ -894,6 +894,7 @@ impl Store {
                 Entity::Orb(_) => self.tick_orb(at, world, collider, random, around, gone),
                 Entity::Mob(_) => {
                     self.gather_kin(at);
+                    self.gather_others(at);
                     if let Some(mob) = self.at_mut::<Mob>(at) {
                         mob.darken = around.darken;
                         mob.peaceful = around.peaceful;

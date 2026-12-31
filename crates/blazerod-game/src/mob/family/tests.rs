@@ -46,6 +46,7 @@ fn seen<'a>(world: &'a World, kin: &'a [Kin]) -> Seen<'a, World> {
     Seen {
         world,
         players: &[],
+        others: &[],
         kin,
         fluids: (0.0, 0.0),
         min_y: -64,

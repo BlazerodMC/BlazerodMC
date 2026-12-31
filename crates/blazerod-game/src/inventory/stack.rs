@@ -113,6 +113,12 @@ impl Stack {
     /// `getDamageValue` and `getMaxDamage`; `None` if the stack does not wear out
     /// (`isDamageableItem`).
     pub(crate) fn durability(&self) -> Option<(i32, i32)> {
+        let unbreakable = self.patch("unbreakable").flatten().is_some();
+        self.wear().filter(|_| !unbreakable)
+    }
+
+    /// [`Self::durability`], of a stack which never wears too: what `repair_item` reads.
+    pub(crate) fn wear(&self) -> Option<(i32, i32)> {
         let mut max = i32::from(self.kind.item.defaults().max_damage);
         let mut damage = (max > 0).then_some(0);
         if let Some(components) = self.kind.components() {
@@ -126,7 +132,6 @@ impl Stack {
                 match name.strip_prefix("minecraft:").unwrap_or(name) {
                     "max_damage" => max = value.and_then(codec_int).map_or(0, |v| v.max(0)),
                     "damage" => damage = value.and_then(codec_int),
-                    "unbreakable" if !removed => return None,
                     _ => {}
                 }
             }

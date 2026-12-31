@@ -440,33 +440,42 @@ impl Game {
         went.cauldrons.retain(free);
         went.snow.retain(free);
         for &at in &went.cauldrons {
-            let state = View::new(&self.chunks).state(at);
-            let lower = match property(state, "level") {
-                Some("2") => state.with_property("level", "1"),
-                Some("3") => state.with_property("level", "2"),
-                Some("1") => Some(Block::CAULDRON.default_state()),
-                _ => None,
-            };
-            // Powder snow becomes water once it has put a fire out.
-            let water = Block::WATER_CAULDRON.default_state();
-            let lower = match (lower, state.block()) {
-                (Some(lower), Block::POWDER_SNOW_CAULDRON) if lower.block() != Block::CAULDRON => {
-                    property(lower, "level").and_then(|level| water.with_property("level", level))
-                }
-                (lower, _) => lower,
-            };
-            if let Some(lower) = lower {
-                self.chunks.change_block(at, lower, UPDATE_ALL);
-            }
+            self.lower_cauldron(at);
         }
         for &at in &went.snow {
-            let state = View::new(&self.chunks).state(at);
-            let air = Block::AIR.default_state();
-            if state.block() == Block::POWDER_SNOW && self.chunks.change_block(at, air, UPDATE_ALL)
-            {
-                // The particles and the sound of a broken block.
-                self.level_event(2001, at, i32::from(state.id()));
+            self.melt_snow(at);
+        }
+    }
+
+    /// What a fire put out takes from a cauldron: a level.
+    pub(super) fn lower_cauldron(&mut self, at: [i32; 3]) {
+        let state = View::new(&self.chunks).state(at);
+        let lower = match property(state, "level") {
+            Some("2") => state.with_property("level", "1"),
+            Some("3") => state.with_property("level", "2"),
+            Some("1") => Some(Block::CAULDRON.default_state()),
+            _ => None,
+        };
+        // Powder snow becomes water once it has put a fire out.
+        let water = Block::WATER_CAULDRON.default_state();
+        let lower = match (lower, state.block()) {
+            (Some(lower), Block::POWDER_SNOW_CAULDRON) if lower.block() != Block::CAULDRON => {
+                property(lower, "level").and_then(|level| water.with_property("level", level))
             }
+            (lower, _) => lower,
+        };
+        if let Some(lower) = lower {
+            self.chunks.change_block(at, lower, UPDATE_ALL);
+        }
+    }
+
+    /// Powder snow which has put a fire out breaks.
+    pub(super) fn melt_snow(&mut self, at: [i32; 3]) {
+        let state = View::new(&self.chunks).state(at);
+        let air = Block::AIR.default_state();
+        if state.block() == Block::POWDER_SNOW && self.chunks.change_block(at, air, UPDATE_ALL) {
+            // The particles and the sound of a broken block.
+            self.level_event(2001, at, i32::from(state.id()));
         }
     }
 

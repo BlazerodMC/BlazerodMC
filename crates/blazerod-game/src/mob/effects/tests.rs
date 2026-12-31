@@ -346,3 +346,15 @@ fn slow_falling_holds_one_which_has_just_hit_a_ceiling() {
     ticks(&mut mob, &Ceiling, 1);
     assert_eq!(mob.velocity[1], -0.01 * f64::from(0.98_f32));
 }
+
+/// An effect given with a duration acts the other way round on the undead too.
+#[test]
+fn instant_effects_are_the_reverse_for_the_undead() {
+    let mut mob = Mob::new(&crate::mob::species::ZOMBIE, 1, 2, [0.5, 0.0, 0.5]);
+    (mob.no_ai, mob.no_gravity, mob.health) = (true, true, 10.0);
+    mob.add_effect(MobEffect::INSTANT_HEALTH, Instance::new(1, 1));
+    assert_eq!(harmed(&mut mob, 1), [(1, Harm::Magic(12.0))]);
+    mob.add_effect(MobEffect::INSTANT_DAMAGE, Instance::new(1, 0));
+    assert!(harmed(&mut mob, 1).is_empty());
+    assert_eq!(mob.health, 14.0);
+}

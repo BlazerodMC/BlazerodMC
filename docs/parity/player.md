@@ -5,7 +5,7 @@
 | PLR-0001 | Effect class `AbsorptionMobEffect`: absorption | world/effect/AbsorptionMobEffect.java | #118 | wip |  | game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them, game::effects::tests::absorption_goes_with_its_effect (missing: creatures get no absorption hearts) |
 | PLR-0002 | Effect class `BadOmenMobEffect`: bad_omen | world/effect/BadOmenMobEffect.java | #118 | todo | | |
 | PLR-0003 | Effect class `FreezingMobEffect`: freezing | world/effect/FreezingMobEffect.java | #119 | todo | | |
-| PLR-0004 | Effect class `HealOrHarmMobEffect`: instant_health, instant_damage | world/effect/HealOrHarmMobEffect.java | #119 | todo | | |
+| PLR-0004 | Effect class `HealOrHarmMobEffect`: instant_health, instant_damage | world/effect/HealOrHarmMobEffect.java | #119 | done | #1106 | `mob::effects::tests::instant_effects_are_the_reverse_for_the_undead`, `the_undead_are_harmed_by_healing_and_healed_by_harm`, `a_tipped_arrow_of_healing_harms_the_undead` |
 | PLR-0005 | Effect class `HungerMobEffect`: hunger | world/effect/HungerMobEffect.java | #119 | done | #609 | `game::effects::tests::hunger_tires_and_saturation_feeds`, `game::effects::tests::effects_apply_on_vanillas_ticks` |
 | PLR-0006 | Effect class `InfestedMobEffect`: infested | world/effect/InfestedMobEffect.java | #119 | todo | | |
 | PLR-0007 | Effect class `MobEffect`: speed, slowness, haste, mining_fatigue, strength, jump_boost (+20) | world/effect/MobEffect.java | #119 | wip | #621, #624 | player::attributes::tests::effects_change_attributes_as_vanilla_does, game::breaking::tests::haste_conduit_power_and_mining_fatigue_change_the_speed (missing: a creature falls with a safe distance of 3 and a multiplier of 1, whatever its attributes and Jump Boost) |
@@ -32,8 +32,8 @@
 | PLR-0028 | `hero_of_the_village` effect | reports/registries.json (mob_effect) | #117 | todo | | |
 | PLR-0029 | `hunger` effect | reports/registries.json (mob_effect) | #117 | done | #609 | `game::effects::tests::hunger_tires_and_saturation_feeds` |
 | PLR-0030 | `infested` effect | reports/registries.json (mob_effect) | #117 | todo | | |
-| PLR-0031 | `instant_damage` effect | reports/registries.json (mob_effect) | #117 | wip | #609 | `game::effects::tests::instant_damage_hurts_and_kills` (missing: not inverted on the undead) |
-| PLR-0032 | `instant_health` effect | reports/registries.json (mob_effect) | #117 | wip | #609 | `game::effects::tests::regeneration_and_instant_health_give_health_back` (missing: not inverted on the undead) |
+| PLR-0031 | `instant_damage` effect | reports/registries.json (mob_effect) | #117 | done | #1106 | `game::effects::tests::instant_damage_hurts_and_kills`, `mob::effects::tests::instant_effects_are_the_reverse_for_the_undead`, `the_undead_are_harmed_by_healing_and_healed_by_harm`, `a_tipped_arrow_of_healing_harms_the_undead` |
+| PLR-0032 | `instant_health` effect | reports/registries.json (mob_effect) | #117 | done | #1106 | `game::effects::tests::regeneration_and_instant_health_give_health_back`, `mob::effects::tests::instant_effects_are_the_reverse_for_the_undead`, `the_undead_are_harmed_by_healing_and_healed_by_harm`, `a_tipped_arrow_of_healing_harms_the_undead` |
 | PLR-0033 | `invisibility` effect | reports/registries.json (mob_effect) | #117 | done | #607, #963 | game::effects::tests::others_see_particles_invisibility_and_glowing_but_no_effect, mob::target::tests::visibility_shortens_the_range_down_to_two_blocks, game::mobs::attack::tests::sneaking_invisibility_armor_and_peaceful_are_told_to_the_creatures |
 | PLR-0034 | `jump_boost` effect | reports/registries.json (mob_effect) | #117 | done | #624 | `game::effects::tests::jump_boost_adds_a_tenth_a_level_to_a_jump`, `player::attributes::tests::effects_change_attributes_as_vanilla_does` |
 | PLR-0035 | `levitation` effect | reports/registries.json (mob_effect) | #117 | done | #624 | `game::effects::tests::the_speed_check_follows_a_rise_by_levitation` |
@@ -221,7 +221,7 @@
 | PLR-0217 | Regeneration: 1 HP every 50>>level ticks | world/effect/RegenerationMobEffect.java shouldApplyEffectTickThisTick | #120 | todo | | |
 | PLR-0218 | Poison: 1 damage every 25>>level ticks without going below 1 HP | world/effect/PoisonMobEffect.java applyEffectTick | #120 | todo | | |
 | PLR-0219 | Wither: 1 damage every 40>>level ticks, can kill | world/effect/WitherMobEffect.java applyEffectTick | #120 | todo | | |
-| PLR-0220 | Instant health/damage inverted on undead and scaled (potions) | world/effect/HealOrHarmMobEffect.java applyInstantaneousEffect | #119 | todo | | |
+| PLR-0220 | Instant health/damage inverted on undead and scaled (potions) | world/effect/HealOrHarmMobEffect.java applyInstantaneousEffect | #119 | done | #1106 | `mob::effects::tests::instant_effects_are_the_reverse_for_the_undead`, `the_undead_are_harmed_by_healing_and_healed_by_harm`, `a_tipped_arrow_of_healing_harms_the_undead` |
 | PLR-0221 | Hunger: continuous exhaustion | world/effect/HungerMobEffect.java applyEffectTick | #119 | todo | | |
 | PLR-0222 | Saturation: feeds instantly | world/effect/SaturationMobEffect.java applyEffectTick | #120 | todo | | |
 | PLR-0223 | Absorption: hearts added and effect ended when depleted | world/effect/AbsorptionMobEffect.java onEffectStarted | #118 | todo | | |
