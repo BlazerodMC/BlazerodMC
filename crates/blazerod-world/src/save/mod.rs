@@ -179,23 +179,41 @@ impl WorldDir {
         file::save(&directory, &format!("{name}-"), &data, &main, backup)
     }
 
-    fn advancements_path(&self, uuid: u128) -> PathBuf {
-        let directory = self.root.join("players").join("advancements");
+    fn player_json(&self, folder: &str, uuid: u128) -> PathBuf {
+        let directory = self.root.join("players").join(folder);
         directory.join(format!("{}.json", hyphenated(uuid)))
     }
 
     /// The file of the advancements of a player as written, `None` if there is none.
     pub fn load_advancements(&self, uuid: u128) -> Result<Option<String>, Error> {
-        match fs::read_to_string(self.advancements_path(uuid)) {
+        self.load_player_json("advancements", uuid)
+    }
+
+    /// Vanilla rewrites the file in place; here a temporary file replaces it with one rename.
+    pub fn save_advancements(&self, uuid: u128, text: &str) -> Result<(), Error> {
+        self.save_player_json("advancements", uuid, text)
+    }
+
+    /// The file of the statistics of a player as written, `None` if there is none.
+    pub fn load_statistics(&self, uuid: u128) -> Result<Option<String>, Error> {
+        self.load_player_json("stats", uuid)
+    }
+
+    /// As [`Self::save_advancements`].
+    pub fn save_statistics(&self, uuid: u128, text: &str) -> Result<(), Error> {
+        self.save_player_json("stats", uuid, text)
+    }
+
+    fn load_player_json(&self, folder: &str, uuid: u128) -> Result<Option<String>, Error> {
+        match fs::read_to_string(self.player_json(folder, uuid)) {
             Ok(text) => Ok(Some(text)),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(error) => Err(error.into()),
         }
     }
 
-    /// Vanilla rewrites the file in place; here a temporary file replaces it with one rename.
-    pub fn save_advancements(&self, uuid: u128, text: &str) -> Result<(), Error> {
-        let path = self.advancements_path(uuid);
+    fn save_player_json(&self, folder: &str, uuid: u128, text: &str) -> Result<(), Error> {
+        let path = self.player_json(folder, uuid);
         let directory = path.parent().unwrap_or(&self.root);
         fs::create_dir_all(directory)?;
         let prefix = format!("{}-", hyphenated(uuid));

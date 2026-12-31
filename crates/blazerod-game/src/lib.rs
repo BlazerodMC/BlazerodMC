@@ -58,6 +58,7 @@ pub mod respawn;
 pub mod rocket;
 mod sign;
 pub mod spawn;
+pub mod stats;
 mod spawner;
 pub mod thrown;
 mod timeline;
