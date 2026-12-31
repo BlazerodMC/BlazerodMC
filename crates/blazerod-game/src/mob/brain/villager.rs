@@ -1,7 +1,7 @@
 //! What a villager senses and does (`VillagerGoalPackages`): idle and panic so far.
 
 use super::super::goals::{Seen, squared};
-use super::{Activity, Aim, Behaviour as Frame, Kind, Mob, Sense, clip};
+use super::{Activity, Aim, Behaviour as Frame, Kind, Mob, Sense, clip, one_of};
 use crate::collision::{BlockView, Collider};
 
 /// The ticks between two readings of a sense.
@@ -37,7 +37,7 @@ const fn of(behaviour: Behaviour) -> Frame {
     Frame::Villager(behaviour)
 }
 
-const IDLE: Frame = Frame::RunOne(&[
+const IDLE: Frame = one_of(&[
     (of(Behaviour::Visit), 2),
     (of(Behaviour::Stroll), 1),
     (of(Behaviour::Approach), 1),
@@ -45,14 +45,14 @@ const IDLE: Frame = Frame::RunOne(&[
 ]);
 
 /// `getFullLookBehavior`, of what there is to look at.
-const LOOK: Frame = Frame::RunOne(&[
+const LOOK: Frame = one_of(&[
     (of(Behaviour::LookAtVillager), 2),
     (of(Behaviour::LookAtPlayer), 2),
     (Frame::DoNothing(30, 60), 2),
 ]);
 
 /// `getMinimalLookBehavior`.
-const GLANCE: Frame = Frame::RunOne(&[
+const GLANCE: Frame = one_of(&[
     (of(Behaviour::LookAtVillager), 2),
     (of(Behaviour::LookAtPlayer), 2),
     (Frame::DoNothing(30, 60), 8),
@@ -61,6 +61,7 @@ const GLANCE: Frame = Frame::RunOne(&[
 pub(super) const KIND: Kind = Kind {
     sensors: &[(Sense::Hostiles, SCAN), (Sense::HurtBy, SCAN)],
     behaviours: &[
+        (0, Activity::Core, Frame::InteractWithDoor),
         (0, Activity::Core, Frame::LookAtTarget),
         (0, Activity::Core, of(Behaviour::Frighten)),
         (0, Activity::Panic, of(Behaviour::CalmDown)),
