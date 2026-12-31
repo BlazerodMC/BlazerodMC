@@ -293,7 +293,8 @@ impl Playing {
             self.unfolds = Some(offhand);
             return false;
         }
-        if crate::thrown::kind_of(stack.kind.item).is_some() {
+        if stack.kind.item == Item::FISHING_ROD || crate::thrown::kind_of(stack.kind.item).is_some()
+        {
             self.throws = Some(offhand);
             return false;
         }
@@ -472,6 +473,16 @@ impl Game {
         if let Some(charge) = using.charge {
             // `onUseTick`.
             self.charge_tick(id, using.offhand, &charge, using.ticks - remaining);
+        }
+        if using.item == Item::BRUSH {
+            self.brush_tick(id, using.offhand, using.ticks - remaining + 1);
+            // It may have stopped there, and a brush ends without a word.
+            if let Some(playing) = self.players.get_mut(&id)
+                && using.remaining <= 0
+            {
+                playing.stop_using();
+            }
+            return;
         }
         if using.item == Item::CROSSBOW {
             let held_for = using.ticks - remaining;

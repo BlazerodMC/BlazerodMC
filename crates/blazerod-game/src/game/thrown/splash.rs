@@ -15,13 +15,14 @@ use super::super::eating::PLAYERS_SOURCE;
 use super::super::place::BLOCKS_SOURCE;
 use super::super::potions::{PotionContents, duration_scale, potion_contents};
 use super::{Hit, NEUTRAL_SOURCE};
+use crate::arrow::margin_of as margin;
 use crate::block::Direction;
 use crate::collision::{BlockView, Bounds};
 use crate::effect::{INFINITE, Instance};
 use crate::entities::{Entity, section};
 use crate::entity_data::HEALTH;
 use crate::mob::Mob;
-use crate::thrown::{Struck, margin};
+use crate::thrown::Struck;
 use crate::world_change::UPDATE_ALL;
 
 /// `AbstractThrownPotion.SPLASH_RANGE`.

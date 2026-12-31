@@ -44,6 +44,17 @@ impl Game {
         }
         let one = stack.with_count(1);
         let target = facing.from(pos);
+        // A composter is a container: what it does not take stays in the dropper.
+        if self
+            .chunks
+            .block_state(target[0], target[1], target[2])
+            .is_some_and(|s| s.block() == Block::COMPOSTER)
+        {
+            if self.compost_through(target, facing.opposite(), &one) {
+                self.take_drawn(pos, slot, &stack);
+            }
+            return;
+        }
         // One which waits for its map keeps what it was to be given.
         let Ok(reach) = self.reach(target, facing.opposite()) else {
             return;

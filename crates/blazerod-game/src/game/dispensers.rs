@@ -12,11 +12,15 @@ use crate::arrow::{Arrow, Pickup, spread};
 use crate::block::Direction;
 use crate::collision::Bounds;
 use crate::inventory::{Slot, Stack};
+use crate::rocket::Rocket;
 use crate::thrown::{Thrown, kind_of};
 
 /// `power` and `uncertainty` of the two lists which shoot.
 const PLAIN_SHOT: (f32, f32) = (1.1, 6.0);
 const POTION_SHOT: (f32, f32) = (1.375, 3.0);
+const ROCKET_SHOT: (f32, f32) = (0.5, 1.0);
+/// How far from the middle of the dispenser a rocket starts (`positionJustOutside`).
+const ROCKET_MUZZLE: f64 = 0.500_009_999_999_747_4;
 /// Where the projectile starts: this far towards the face, then this much higher.
 const MUZZLE: f64 = 0.699_999_988_079_071;
 const LIFT: f64 = 0.1;
@@ -73,6 +77,10 @@ impl Game {
                 return self.shoot(pos, facing, one, PLAIN_SHOT);
             }
             Some("minecraft:thrown_potion") => return self.shoot(pos, facing, one, POTION_SHOT),
+            Some("minecraft:firework_rocket") => {
+                self.shoot_rocket(pos, facing, one);
+                return true;
+            }
             Some("minecraft:equipment") => {
                 if self.dress(facing.from(pos), &one) {
                     self.clicked(pos, facing);
@@ -135,11 +143,31 @@ impl Game {
             shot.pickup = Pickup::Allowed;
             self.add_entity(shot);
         }
-        self.smoke(pos, facing);
-        let heard = [0, 1, 2].map(|a| centre[a] + 0.5 * step[a]);
-        let sound = i32::from(SoundEvent::BLOCK_DISPENSER_LAUNCH.id());
-        self.play_sound(None, heard, sound, BLOCKS_SOURCE, 1.0, LAUNCH_PITCH);
+        self.launched(pos, facing, SoundEvent::BLOCK_DISPENSER_LAUNCH);
         true
+    }
+
+    /// A rocket, just outside the face, flying straight (`FireworkRocketItem.asProjectile`).
+    fn shoot_rocket(&mut self, pos: [i32; 3], facing: Direction, stack: Stack) {
+        let step = facing.from([0; 3]).map(f64::from);
+        let at = [0, 1, 2].map(|a| f64::from(pos[a]) + 0.5 + ROCKET_MUZZLE * step[a]);
+        self.last_entity_id += 1;
+        let id = self.last_entity_id;
+        let uuid = self.random_uuid();
+        let mut rocket = Rocket::new(id, uuid, at, stack, &mut self.entities.random);
+        let (power, uncertainty) = ROCKET_SHOT;
+        rocket.shoot(spread(step, power, uncertainty, &mut self.entities.random));
+        self.add_entity(rocket);
+        self.launched(pos, facing, SoundEvent::ENTITY_FIREWORK_ROCKET_SHOOT);
+    }
+
+    /// The smoke and the sound of a shot.
+    fn launched(&mut self, pos: [i32; 3], facing: Direction, sound: SoundEvent) {
+        self.smoke(pos, facing);
+        let step = facing.from([0; 3]).map(f64::from);
+        let heard = [0, 1, 2].map(|a| f64::from(pos[a]) + 0.5 + 0.5 * step[a]);
+        let sound = i32::from(sound.id());
+        self.play_sound(None, heard, sound, BLOCKS_SOURCE, 1.0, LAUNCH_PITCH);
     }
 
     /// Puts `stack` on the first player in the cell `target` who may wear it there and wears
@@ -177,6 +205,6 @@ impl Game {
 mod tools;
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 #[cfg(test)]
 mod tool_tests;

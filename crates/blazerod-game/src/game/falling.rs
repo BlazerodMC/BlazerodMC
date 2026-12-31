@@ -153,7 +153,6 @@ impl Game {
         // Water which holds concrete powder back is as good as a floor.
         let held = on_ground && held || in_water.is_some();
         let stays = held && current.is_some_and(gives_way) && survives;
-        let stays = stays && crate::block::holds_where_it_lands(&self.chunks, pos, state);
         // `FallingBlockEntity.tick`: a block which takes water and lands in a source has it.
         let state = match current.is_some_and(block::is_water_source) {
             true => state.set(properties::WATERLOGGED, true).unwrap_or(state),

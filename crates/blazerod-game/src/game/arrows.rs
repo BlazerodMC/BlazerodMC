@@ -24,12 +24,14 @@ use super::potions::{self, NO_COLOR};
 use super::{Game, Playing, encoded, wear};
 use crate::arrow::{Arrow, Pickup, Target, Targets, power};
 use crate::block::redstone::ARROW_ON_TARGET;
+use crate::bobber::Bobber;
 use crate::collision::BlockView;
 use crate::collision::Bounds;
 use crate::entities::{Entity, Of, section};
 use crate::entity_data::ARROW_COUNT;
 use crate::inventory::{Slot, Stack};
 use crate::mob::Mob;
+use crate::rocket::Rocket;
 use crate::thrown::Thrown;
 use crate::tool;
 
@@ -252,7 +254,10 @@ impl Game {
     /// Those the arrows may strike: the players alive who are not spectators.
     pub(super) fn targets(&self) -> Targets {
         let thrown: Of<'_, Thrown> = self.entities.store.of();
-        if self.arrows().is_empty() && thrown.is_empty() {
+        let rockets: Of<'_, Rocket> = self.entities.store.of();
+        let bobbers: Of<'_, Bobber> = self.entities.store.of();
+        let still = rockets.is_empty() && bobbers.is_empty();
+        if self.arrows().is_empty() && thrown.is_empty() && still {
             return Targets::default();
         }
         let spared = !self.game_rules.values.pvp;
@@ -278,7 +283,13 @@ impl Game {
         let flying = flying.map(|arrow| (arrow.id, arrow.bounds(), arrow.velocity));
         let thrown = thrown.iter();
         let thrown = thrown.map(|one| (one.id, one.bounds(), one.next_movement()));
-        for (id, bounds, velocity) in flying.chain(thrown) {
+        let cast = bobbers
+            .iter()
+            .filter(|one| !one.floating && one.hooked.is_none());
+        let cast = cast.map(|one| (one.id, one.bounds(), one.velocity));
+        let rockets = rockets.iter();
+        let rockets = rockets.map(|one| (one.id, one.bounds(), one.next_movement()));
+        for (id, bounds, velocity) in flying.chain(thrown).chain(cast).chain(rockets) {
             // `findHitEntities`: the box of the projectile, stretched along its movement and 1
             // wider.
             let area = Bounds {

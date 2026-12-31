@@ -226,6 +226,17 @@ impl Mob {
         self.data.insert(key, value);
     }
 
+    /// Takes `key` out of what the file of the creature keeps.
+    pub(crate) fn remove_tag(&mut self, key: &str) {
+        let mut kept = Compound::new();
+        for (name, value) in self.data.iter() {
+            if name.as_bytes() != key.as_bytes() {
+                kept.insert(name.clone(), value.clone());
+            }
+        }
+        *self.data = kept;
+    }
+
     /// The entry of the attribute `name` among those the file keeps, made with `base` if it is
     /// not there, then changed by `change`.
     fn attribute_entry(&mut self, name: &str, base: f64, change: impl FnOnce(&mut Compound)) {

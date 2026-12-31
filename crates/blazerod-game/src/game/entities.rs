@@ -16,10 +16,12 @@ use blazerod_world::save::Difficulty;
 use blazerod_worldgen::random::LegacyRandom;
 
 use super::boats;
+use super::fishing;
 use super::movement::View;
 use super::visibility::{removal, within_reach};
 use super::{
-    Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, items, mobs, orbs, thrown,
+    Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, items, mobs, orbs, rockets,
+    thrown,
 };
 use super::{falling, tnt};
 use crate::chunk_levels::ENTITY_TICKING_LEVEL;
@@ -105,6 +107,8 @@ fn state(entity: &Entity) -> State {
         Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
         Entity::Boat(boat) => (boat.yaw, 0.0, 0.0, boat.needs_sync),
         Entity::Bolt(_) => (0.0, 0.0, 0.0, false),
+        Entity::Rocket(rocket) => (rocket.yaw, rocket.pitch, 0.0, rocket.needs_sync),
+        Entity::Bobber(bobber) => (bobber.yaw, bobber.pitch, 0.0, bobber.needs_sync),
     };
     State {
         position: body.position,
@@ -137,6 +141,8 @@ impl Tracked {
             Entity::Tnt(_) => EntityType::TNT,
             Entity::Boat(boat) => boat.kind,
             Entity::Bolt(_) => EntityType::LIGHTNING_BOLT,
+            Entity::Rocket(_) => EntityType::FIREWORK_ROCKET,
+            Entity::Bobber(_) => EntityType::FISHING_BOBBER,
         };
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
@@ -157,6 +163,14 @@ impl Tracked {
                 falling::data(block),
             ),
             Entity::Bolt(_) => (Mirror::new(id, interval, &now), Vec::new()),
+            Entity::Rocket(rocket) => (
+                Mirror::thrown(id, interval, &now, rocket.owner_id),
+                rockets::data(rocket),
+            ),
+            Entity::Bobber(bobber) => (
+                Mirror::thrown(id, interval, &now, bobber.owner_id),
+                Vec::new(),
+            ),
             Entity::Tnt(entity) => (Mirror::orb(id, interval, &now), tnt::data(entity)),
             Entity::Boat(boat) => (Mirror::new(id, interval, &now), boats::data(boat)),
         };
@@ -171,7 +185,7 @@ impl Tracked {
             // The value set on a new orb, thrown item, trident or fallen block marks it: the
             // first announcement sends it again.
             unsent: matches!(entity, Entity::Orb(orb) if orb.value != 0)
-                || matches!(entity, Entity::Thrown(_))
+                || matches!(entity, Entity::Thrown(_) | Entity::Rocket(_))
                 || matches!(entity, Entity::Arrow(arrow) if arrow.kind == EntityType::TRIDENT)
                 || matches!(entity, Entity::Falling(block) if block.start != [0; 3]),
             data,
@@ -223,9 +237,11 @@ impl Tracked {
         let changed = match entity {
             Entity::Item(item) => item.dirty.then(|| items::data(item)),
             // What an orb, a thrown item or a falling block looks like never changes.
-            Entity::Orb(_) | Entity::Thrown(_) | Entity::Falling(_) | Entity::Bolt(_) => {
-                self.unsent.then(|| self.data.clone())
-            }
+            Entity::Orb(_)
+            | Entity::Thrown(_)
+            | Entity::Falling(_)
+            | Entity::Bolt(_)
+            | Entity::Rocket(_) => self.unsent.then(|| self.data.clone()),
             // Compared with what was last told, so that no change of a creature is forgotten.
             Entity::Mob(mob) => Some(mobs::changes(mob, &self.data)).filter(|now| !now.is_empty()),
             // What a new trident was made with is marked too, and sent again.
@@ -234,6 +250,7 @@ impl Tracked {
             Entity::Cloud(cloud) => cloud.dirty.then(|| cloud::changes(cloud, &self.data)),
             Entity::Tnt(entity) => entity.dirty.then(|| tnt::data(entity)),
             Entity::Boat(boat) => boat.dirty.then(|| boats::data(boat)),
+            Entity::Bobber(bobber) => bobber.dirty.then(|| fishing::data(bobber)),
         };
         let now = state(entity);
         let announced = self.mirror.movement(&now, changed.is_some(), out);
@@ -281,11 +298,13 @@ impl Tracked {
             Entity::Mob(mob) => mob.needs_sync = false,
             Entity::Arrow(arrow) => (arrow.needs_sync, arrow.dirty) = (false, false),
             Entity::Thrown(thrown) => thrown.needs_sync = false,
+            Entity::Rocket(rocket) => rocket.needs_sync = false,
             Entity::Cloud(cloud) => (cloud.needs_sync, cloud.dirty) = (false, false),
             Entity::Falling(block) => block.needs_sync = false,
             Entity::Tnt(tnt) => (tnt.needs_sync, tnt.dirty) = (false, false),
             Entity::Boat(boat) => (boat.needs_sync, boat.dirty) = (false, false),
             Entity::Bolt(_) => {}
+            Entity::Bobber(bobber) => (bobber.needs_sync, bobber.dirty) = (false, false),
         }
     }
 
@@ -513,6 +532,7 @@ impl Game {
                 targets: &targets,
                 darken,
                 peaceful,
+                difficulty: self.rules.difficulty as u8,
                 simulated: &|chunk| ticks(chunks, tickets, chunk),
             };
             let at = entities.store.resume(
@@ -526,7 +546,7 @@ impl Game {
             let Some(at) = at else {
                 break;
             };
-            if !self.explode_tnt(at) {
+            if !self.explode_tnt(at) && !self.rocket_event(at) {
                 self.settle_falling(at);
             }
             let (chunks, tickets) = (&self.chunks, &self.tickets);

@@ -5,7 +5,8 @@ use blazerod_data::Block;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::RandomSource;
 
-use super::goals::Seen;
+use super::goals::{Goal, Seen};
+use super::path::Gait;
 use super::{Category, Mob, path};
 use crate::block::{is_water_at, light_now};
 use crate::body::{cell, state_at};
@@ -189,10 +190,10 @@ impl Mob {
         self.walk.target = Some(target);
         let [width, height, _] = self.dimensions();
         let size = [(width / 2.0).into(), height.into()];
-        let afloat = seen.fluids.0 > 0.0;
+        let gait = self.gait();
+        let afloat = gait.floats && seen.fluids.0 > 0.0;
         let start = path::start(world, min_y, size, self.position, self.on_ground, afloat);
-        let range = self.species.follow_range;
-        let (way, _) = path::find(world, collider, min_y, size, start, target, range);
+        let (way, _) = path::find(world, collider, min_y, size, start, target, gait);
         let from = self.surface(world, seen.fluids.0);
         let walk = &mut self.walk;
         if walk.way != way {
@@ -207,11 +208,40 @@ impl Mob {
         climbs || !walk.way.is_empty()
     }
 
+    /// Whether it swims up to the surface (`canFloat`, which `FloatGoal` sets).
+    fn swims_up(&self) -> bool {
+        let goals = self.species.goals.iter();
+        goals.map(|(_, goal)| goal).any(|goal| *goal == Goal::Float)
+    }
+
+    pub(crate) fn gait(&self) -> Gait {
+        Gait {
+            range: self.follow_range(),
+            drop: self.max_fall(),
+            floats: self.swims_up(),
+        }
+    }
+
+    /// `getMaxFallDistance`: three blocks, and with a target as much as its health can spare.
+    pub(crate) fn max_fall(&self) -> i32 {
+        if self.hunt.target.is_none() {
+            return 3;
+        }
+        // `Creeper`: it gives all but one point.
+        let spare = if self.species.kind.name() == "minecraft:creeper" {
+            self.health - 1.0
+        } else {
+            let over = (self.health - self.max_health() * 0.33) as i32;
+            (over - (3 - i32::from(self.difficulty)) * 4).max(0) as f32
+        };
+        (spare + 3.0).floor() as i32
+    }
+
     /// `getTempMobPos`: the feet, at the height a way is followed from: swimming, the surface,
     /// unless it is too far up; else the nearest whole height.
-    fn surface(&self, world: &impl BlockView, water: f64) -> [f64; 3] {
+    pub(super) fn surface(&self, world: &impl BlockView, water: f64) -> [f64; 3] {
         let [x, y, z] = self.position;
-        if water <= 0.0 {
+        if water <= 0.0 || !self.swims_up() {
             return [x, (y + 0.5).floor(), z];
         }
         let [cx, feet, cz] = cell(self.position);

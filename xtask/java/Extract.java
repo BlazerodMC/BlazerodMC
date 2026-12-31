@@ -206,8 +206,8 @@ public class Extract {
     /** The folders of {@code data/minecraft/structure} whose templates the server places. */
     static final List<String> TEMPLATES =
             List.of(
-                    "desert_well", "fossil", "igloo", "ruined_portal", "shipwreck", "spring", "underwater_ruin",
-                    "village");
+                    "desert_well", "fossil", "igloo", "ruined_portal", "shipwreck", "spring", "trial_chambers",
+                    "underwater_ruin", "village");
 
     /**
      * Each template as {@code StructureTemplate} loads it: its size, the states its blocks use, per
@@ -417,14 +417,15 @@ public class Extract {
         if (!Set.of(
                         "minecraft:furnace", "minecraft:smoker", "minecraft:blast_furnace",
                         "minecraft:brewing_stand", "minecraft:campfire", "minecraft:banner",
-                        "minecraft:sign")
+                        "minecraft:sign", "minecraft:vault", "minecraft:trial_spawner", "minecraft:hopper",
+                        "minecraft:dispenser", "minecraft:decorated_pot")
                 .contains(held.getStringOr("id", ""))) {
             throw new IllegalStateException("block entity with data");
         }
         CompoundTag saved = BlockEntity.loadStatic(BlockPos.ZERO, state, info.nbt().copy(), registries)
                 .saveWithFullMetadata(registries);
-        // Where it is is given when it is placed.
-        for (String key: List.of("x", "y", "z")) {
+        // Where it is is given when it is placed, and its loot table with a seed of its own.
+        for (String key: List.of("x", "y", "z", "LootTable", "LootTableSeed")) {
             saved.remove(key);
         }
         // Vanilla drops with a log what it cannot read.

@@ -40,10 +40,6 @@ pub static VILLAGER: Species = Species {
     lure: None,
     lays: None,
     wool: false,
-    goals: &[
-        (0, Goal::Float),
-        (1, Goal::Flee(0.75)),
-        (2, Goal::Stroll(0.5)),
-        (8, Goal::LookAtPlayer(8.0)),
-    ],
+    // The rest is its brain's.
+    goals: &[(0, Goal::Float)],
 };

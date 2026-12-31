@@ -170,7 +170,7 @@ impl Game {
         let still = match entity {
             // One which is stuck stays, and a cloud does not move.
             Entity::Arrow(arrow) => arrow.in_ground,
-            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) => true,
+            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Bobber(_) | Entity::Boat(_) => true,
             _ => false,
         };
         if still || entity.removed() || !push.iter().all(|by| by.is_finite()) {
@@ -186,7 +186,8 @@ impl Game {
             Entity::Thrown(thrown) => thrown.needs_sync = true,
             Entity::Falling(block) => block.needs_sync = true,
             Entity::Tnt(tnt) => tnt.needs_sync = true,
-            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) => {}
+            Entity::Rocket(rocket) => rocket.needs_sync = true,
+            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Bobber(_) | Entity::Boat(_) => {}
         }
     }
 

@@ -7,11 +7,11 @@
 | ITM-0003 | Item `ArrowItem`: arrow | world/item/ArrowItem.java | #67 | todo | | |
 | ITM-0004 | Item `BannerItem`: white_banner, orange_banner, magenta_banner, light_blue_banner, yellow_banner, lime_banner (+10) | world/item/BannerItem.java | #67 | wip | #946 | game::place::banner_tests (missing: a stack with block_state is not placed, can_place_on is not read) |
 | ITM-0005 | Item `BlockItem`: stone, granite, polished_granite, diorite, polished_diorite, andesite (+1057) | world/item/BlockItem.java | #67 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: a stack with block_state is not placed, can_place_on is not read) |
-| ITM-0006 | Item `BoatItem`: oak_boat, oak_chest_boat, spruce_boat, spruce_chest_boat, birch_boat, birch_chest_boat (+16) | world/item/BoatItem.java | #67 | todo | | |
+| ITM-0006 | Item `BoatItem`: oak_boat, oak_chest_boat, spruce_boat, spruce_chest_boat, birch_boat, birch_chest_boat (+16) | world/item/BoatItem.java | #67 | wip | | `game::boats::tests::a_boat_is_not_set_into_another_nor_from_within_one` (missing: chest boats, flowing water is not aimed at) |
 | ITM-0007 | Item `BoneMealItem`: bone_meal | world/item/BoneMealItem.java | #67 | wip | #894 | (missing: no fungi, mushrooms, moss, nylium or grass flowers) |
 | ITM-0008 | Item `BottleItem`: glass_bottle | world/item/BottleItem.java | #67 | wip | #894 | (missing: no dragon's breath) |
 | ITM-0009 | Item `BowItem`: bow | world/item/BowItem.java | #67 | done | #1040 | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `power_makes_an_arrow_hurt_more_and_punch_throw_further` |
-| ITM-0010 | Item `BrushItem`: brush | world/item/BrushItem.java | #67 | todo | | |
+| ITM-0010 | Item `BrushItem`: brush | world/item/BrushItem.java | #67 | done | #1136 | game::brushing::tests |
 | ITM-0011 | Item `BucketItem`: bucket, water_bucket, lava_bucket | world/item/BucketItem.java | #67 | done | #562 | `game::buckets::tests::a_water_bucket_is_poured_against_the_face_and_filled_again` |
 | ITM-0012 | Item `BundleItem`: bundle, white_bundle, orange_bundle, magenta_bundle, light_blue_bundle, yellow_bundle (+11) | world/item/BundleItem.java | #67 | todo | | |
 | ITM-0013 | Item `CompassItem`: compass | world/item/CompassItem.java | #67 | todo | | |
@@ -29,7 +29,7 @@
 | ITM-0025 | Item `ExperienceBottleItem`: experience_bottle | world/item/ExperienceBottleItem.java | #68 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ITM-0026 | Item `FireChargeItem`: fire_charge | world/item/FireChargeItem.java | #68 | done | #682 | game::ignite::tests::a_fire_is_lit_on_a_block_and_goes_on |
 | ITM-0027 | Item `FireworkRocketItem`: firework_rocket | world/item/FireworkRocketItem.java | #68 | todo | | |
-| ITM-0028 | Item `FishingRodItem`: fishing_rod | world/item/FishingRodItem.java | #68 | todo | | |
+| ITM-0028 | Item `FishingRodItem`: fishing_rod | world/item/FishingRodItem.java | #68 | wip | #68 | `game::fishing::tests` (missing: nothing bites, no catch, Lure and Luck of the Sea) |
 | ITM-0029 | Item `FlintAndSteelItem`: flint_and_steel | world/item/FlintAndSteelItem.java | #68 | done | #682 | game::ignite::tests::a_fire_is_lit_on_a_block_and_goes_on |
 | ITM-0030 | Item `FoodOnAStickItem`: carrot_on_a_stick, warped_fungus_on_a_stick | world/item/FoodOnAStickItem.java | #68 | todo | | |
 | ITM-0031 | Item `GameMasterBlockItem`: command_block, repeating_command_block, chain_command_block, structure_block, jigsaw, test_block (+1) | world/item/GameMasterBlockItem.java | #68 | todo | | |
@@ -451,7 +451,7 @@
 | ITM-0447 | block_entity_data applied only if the type is identical; types reserved for operators | world/item/BlockItem.java updateCustomBlockEntityTag | #92 | todo | | |
 | ITM-0448 | Destruction of a container item (shulker box) on the ground: contents ejected | world/item/BlockItem.java onDestroyed | #92 | todo | | |
 | ITM-0449 | placed_block advancement trigger on placement | world/item/BlockItem.java place | #93 | todo | | |
-| ITM-0450 | Boat placement by ray (fluids included), refused if player is in an entity box or collision | world/item/BoatItem.java use | #93 | todo | | |
+| ITM-0450 | Boat placement by ray (fluids included), refused if player is in an entity box or collision | world/item/BoatItem.java use | #93 | wip | | `game::boats::tests::a_boat_is_not_set_into_another_nor_from_within_one` (missing: chest boats, flowing water is not aimed at) |
 | ITM-0451 | Bone meal on crop: consumed even if growth fails by chance | world/item/BoneMealItem.java growCrop | #93 | todo | | |
 | ITM-0452 | Bone meal underwater: seagrass and corals in warm biomes over 128 attempts | world/item/BoneMealItem.java growWaterPlant | #93 | todo | | |
 | ITM-0453 | Glass bottle: pick up dragon's breath from a cloud (radius reduced by 0.5) or water from a source | world/item/BottleItem.java use | #93 | wip | #894 | (missing: no dragon's breath) |
@@ -463,7 +463,7 @@
 | ITM-0459 | Crossbow: 1.25 s charge (reduced by enchantment), storage in charged_projectiles | world/item/CrossbowItem.java onUseTick | #147 | done | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound` |
 | ITM-0460 | Crossbow shot: power 3.15 (arrow) or 1.6 (rocket), wear 3 for a rocket | world/item/CrossbowItem.java performShooting | #93 | wip | | `a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `multishot_loads_three_for_one_arrow_and_spreads_them` (missing: no rockets) |
 | ITM-0461 | Loading sounds at 20% and 50%, random pitch per projectile | world/item/CrossbowItem.java onUseTick | #93 | done | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound` |
-| ITM-0462 | Brush: brushing every 10 ticks on a suspicious block, wear on each progression | world/item/BrushItem.java onUseTick | #93 | todo | | |
+| ITM-0462 | Brush: a stroke every 10 ticks on a suspicious block, one wear when it is brushed clean | world/item/BrushItem.java onUseTick | #93 | done | #1136 | game::brushing::tests::ten_strokes_free_what_is_inside |
 | ITM-0463 | Bucket: pick up a source fluid or a BucketPickup block, with stack conversion | world/item/BucketItem.java use | #93 | done | #562 | `game::buckets::tests::one_bucket_of_a_stack_is_filled_and_goes_elsewhere`, `fluid::tests::buckets_pour_and_take_as_vanillas`, `raycast::tests::lines_meet_what_vanillas_meet` |
 | ITM-0464 | Bucket: empty into a containing or replaceable block, otherwise the adjacent face | world/item/BucketItem.java emptyContents | #93 | done | #562 | `fluid::tests::buckets_pour_and_take_as_vanillas`, `game::buckets::tests::a_sneaking_player_pours_beside_the_block_rather_than_into_it` |
 | ITM-0465 | Water evaporated according to the water_evaporates environment attribute | world/item/BucketItem.java emptyContents | #93 | wip | #562 | `game::buckets::tests::water_evaporates_where_the_dimension_says` (missing: breaking ice does not look at it) |
@@ -496,7 +496,7 @@
 | ITM-0492 | Fire charge: lights campfires and candles or places fire | world/item/FireChargeItem.java useOn | #94 | done | #682 | game::ignite::tests::candles_and_campfires_light_out_of_water |
 | ITM-0493 | Flint and steel: lights fire/campfire/candle with wear | world/item/FlintAndSteelItem.java useOn | #94 | done | #682 | game::ignite::tests::a_fire_is_lit_on_a_block_and_goes_on |
 | ITM-0494 | Rocket while gliding: propulsion and breaking of leashes | world/item/FireworkRocketItem.java use | #94 | todo | | |
-| ITM-0495 | Rocket fired on the ground from a face | world/item/FireworkRocketItem.java useOn | #94 | todo | | |
+| ITM-0495 | Rocket fired on the ground from a face | world/item/FireworkRocketItem.java useOn | #94 | done | #1135 | `game::rockets::tests::a_rocket_used_on_a_block_leaves_from_the_face_and_one_is_spent` |
 | ITM-0496 | Fishing rod: cast with luck and speed bonus, reel in with variable wear | world/item/FishingRodItem.java use | #94 | todo | | |
 | ITM-0497 | Carrot on a stick: mount boost with wear then turns back into a rod | world/item/FoodOnAStickItem.java use | #94 | todo | | |
 | ITM-0498 | Spawn egg on a spawner: type or data (operators), spawner gamerule | world/item/SpawnEggItem.java useOn | #96 | done | #1097 | `an_operators_egg_gives_a_spawner_its_data`, `a_spawner_which_does_not_work_takes_no_egg` |
@@ -620,7 +620,7 @@
 | ITM-0616 | Item immune to the listed damage types (e.g. fire) | world/item/component/DamageResistant.java isResistantTo | #97 | todo | | |
 | ITM-0617 | Debug stick: property remembered per block, unknown property rejected | world/item/component/DebugStickState.java withProperty | #97 | todo | | |
 | ITM-0618 | Dye mixing: RGB average renormalized by the average intensity | world/item/component/DyedItemColor.java applyDyes | #97 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
-| ITM-0619 | Rocket: flight duration as unsigned byte, 256 explosions max | world/item/component/Fireworks.java Fireworks | #97 | todo | | |
+| ITM-0619 | Rocket: flight duration as unsigned byte, 256 explosions max | world/item/component/Fireworks.java Fireworks | #97 | done | #1135 | `rocket::tests::the_flight_and_the_blasts_are_those_the_stack_says_and_bounded` |
 | ITM-0620 | Rocket tooltip: consecutive identical stars grouped | world/item/component/Fireworks.java addToTooltip | #97 | todo | | |
 | ITM-0621 | Attribute computation: add_value, multiplied_base, multiplied_total in list order | world/item/component/ItemAttributeModifiers.java compute | #97 | todo | | |
 | ITM-0622 | Modifier display: default, hidden or replaced text | world/item/component/ItemAttributeModifiers.java forEach | #97 | todo | | |

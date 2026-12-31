@@ -9,6 +9,7 @@
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
 mod bow;
+mod brain;
 mod control;
 mod creeper;
 mod despawn;
@@ -98,6 +99,8 @@ pub struct Mob {
     pub(crate) kin: Vec<family::Kin>,
     /// The creatures of another kind it minds.
     pub(crate) others: Vec<Follower>,
+    /// A villager's.
+    pub(crate) brain: brain::Brain,
     pub(crate) love_cause: Option<u128>,
     /// `ForcedAge`, the age food has taken off a young one, and `forcedAgeTimer`.
     pub(crate) forced_age: i32,
@@ -151,6 +154,8 @@ pub struct Mob {
     idle: u32,
     /// Whether the difficulty is peaceful, as of this tick.
     pub(crate) peaceful: bool,
+    /// The id of the difficulty, as of this tick.
+    pub(crate) difficulty: u8,
     /// The ticks during which the last hit is still remembered as one to run from.
     fear: u8,
     /// `getSkyDarken`, as of this tick.
@@ -211,7 +216,7 @@ fn fluid_heights(world: &impl BlockView, body: &Body) -> [f64; 2] {
 
 /// `FluidState.getHeight` above the bottom of the cell `at`, which holds `state`: a full cell
 /// under the same fluid.
-fn surface(world: &impl BlockView, [x, y, z]: [i32; 3], state: BlockState) -> f64 {
+pub(crate) fn surface(world: &impl BlockView, [x, y, z]: [i32; 3], state: BlockState) -> f64 {
     let above = state_at(world, [x, y + 1, z]);
     let depth = if above.fluid() == state.fluid() {
         1.0
@@ -289,6 +294,7 @@ impl Mob {
             bred_with: None,
             kin: Vec::new(),
             others: Vec::new(),
+            brain: brain::Brain::default(),
             love_cause: None,
             forced_age: 0,
             growth_shown: 0,
@@ -324,6 +330,7 @@ impl Mob {
             climbing: false,
             idle: 0,
             peaceful: false,
+            difficulty: 2,
             fear: 0,
             darken: 0,
             player_memory: 0,
@@ -661,6 +668,9 @@ impl Mob {
             };
             self.idle = self.idle.saturating_add(1);
             self.tick_goals(&seen, collider);
+            if self.villager() {
+                self.tick_brain(&seen, collider);
+            }
             self.navigate(&seen);
             self.steer(world, water > 0.0 || lava > 0.0);
             self.turn_head();

@@ -153,6 +153,13 @@ impl Game {
         held.any(|[x, z]| matches!(chunks.get(&ChunkPos { x, z }), Some(Chunk::Reading(_))))
     }
 
+    /// Whether the file of the chunk `pos` was asked for and is not read yet
+    /// (`areEntitiesLoaded`).
+    pub(super) fn entities_awaited(&self, pos: ChunkPos) -> bool {
+        let chunk = self.entities.files.chunks.get(&pos);
+        matches!(chunk, Some(Chunk::Reading(_)))
+    }
+
     /// The stop: all entities are written and leave the world.
     pub fn release_entities(&mut self) {
         self.store_entities(|_, _| true, false);
@@ -182,7 +189,7 @@ impl Game {
             for at in store.in_chunk([pos.x, pos.z]) {
                 let entity = &store.entry(at).entity;
                 // `noSave`: a bolt is of this run alone.
-                if !matches!(entity, Entity::Bolt(_)) {
+                if !matches!(entity, Entity::Bolt(_) | Entity::Bobber(_)) {
                     entities.push(entity.save());
                 }
                 if leaving {

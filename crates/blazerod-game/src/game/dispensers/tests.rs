@@ -18,7 +18,7 @@ use crate::world_change::UPDATE_ALL;
 
 /// The flat world of the tests has stone up to -61.
 pub(super) const Y: i32 = -60;
-pub(super) const AT: [i32; 3] = [4, Y + 2, 4];
+pub(in crate::game) const AT: [i32; 3] = [4, Y + 2, 4];
 pub(super) const FACINGS: [&str; 6] = ["down", "up", "north", "south", "west", "east"];
 const HEAD: usize = 39;
 
@@ -46,7 +46,7 @@ pub(super) fn number(towards: &str) -> i32 {
     i32::try_from(FACINGS.iter().position(|&f| f == towards).unwrap()).unwrap()
 }
 
-pub(super) fn stack(text: &str) -> Stack {
+pub(in crate::game) fn stack(text: &str) -> Stack {
     let units: Vec<u16> = text.encode_utf16().collect();
     let (Tag::Compound(mut entry), _) = snbt::parse_argument(&units, 0).unwrap() else {
         panic!("{text}");
@@ -61,7 +61,7 @@ pub(super) fn stack(text: &str) -> Stack {
 }
 
 /// A dispenser facing `towards` with `held` in its slot 4, and the player who watches it.
-pub(super) fn dispenser(towards: &str, held: Stack) -> (Game, i32) {
+pub(in crate::game) fn dispenser(towards: &str, held: Stack) -> (Game, i32) {
     let (mut game, id) = world(GameType::Creative, &[]);
     set(&mut game, AT, facing(Block::DISPENSER, towards));
     let mut slots = game.chunks.container(AT).expect("container").to_vec();
@@ -71,7 +71,7 @@ pub(super) fn dispenser(towards: &str, held: Stack) -> (Game, i32) {
     (game, id)
 }
 
-pub(super) fn left(game: &mut Game, pos: [i32; 3]) -> i32 {
+pub(in crate::game) fn left(game: &mut Game, pos: [i32; 3]) -> i32 {
     let slots = game.chunks.container(pos).expect("container");
     let counts = slots.iter().map(|slot| match slot {
         Slot::Stack(stack) => stack.count,
