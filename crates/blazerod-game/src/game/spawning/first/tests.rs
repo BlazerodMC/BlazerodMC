@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::game::entity_files::EntityJob;
 use blazerod_data::{Block, ChunkStatus};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_world::chunk::Chunk;
@@ -23,6 +24,21 @@ fn ground(
     mobs: bool,
     above: &[Block],
     edit: impl Fn(&mut Chunk),
+) -> Game {
+    let none = |_| Vec::new();
+    ground_with(status, ticks, mobs, above, edit, none, None)
+}
+
+/// [`ground`] whose chunks keep the entities `kept` gives. `stored`: what the entity files
+/// answer at the origin, empty elsewhere. None: they do not answer.
+fn ground_with(
+    status: ChunkStatus,
+    ticks: usize,
+    mobs: bool,
+    above: &[Block],
+    edit: impl Fn(&mut Chunk),
+    kept: impl Fn(ChunkPos) -> Vec<Compound>,
+    stored: Option<&[Compound]>,
 ) -> Game {
     let mut layers = vec![(3, Block::STONE), (1, Block::GRASS_BLOCK)];
     layers.extend(above.iter().map(|&block| (1, block)));
@@ -48,8 +64,22 @@ fn ground(
                 edit(&mut chunk);
                 let mut saved = SavedChunk::new(chunk, (*light).clone());
                 saved.status = status;
+                let entities = kept(pos).into_iter().map(Tag::Compound);
+                saved.kept.insert("entities", Tag::List(entities.collect()));
                 let chunk = LoadedChunk::stored(saved, light.clone());
                 game.chunk_loaded(pos, Ok(Arc::new(chunk)));
+            }
+        }
+        if let Some(stored) = stored {
+            for job in game.take_entity_jobs() {
+                if let EntityJob::Read { pos, request } = job {
+                    let there = if pos == HERE {
+                        stored.to_vec()
+                    } else {
+                        Vec::new()
+                    };
+                    game.entities_read(pos, request, there);
+                }
             }
         }
         game.tick();
@@ -125,21 +155,98 @@ fn a_full_chunk_and_a_game_without_spawning_get_none() {
     assert_eq!(awaiting(&game), 0);
 }
 
-/// Entities of its generation are only added by vanilla, when it takes a chunk to `full`.
+const HERE: ChunkPos = ChunkPos { x: 0, z: 0 };
+
+/// A saved entity of the chunk around the origin.
+fn saved(kind: &str, uuid: i32) -> Compound {
+    let mut entity = Compound::new();
+    entity.insert("id", Tag::String(kind.into()));
+    let pos = [8.5, -60.0, 8.5].map(Tag::Double);
+    entity.insert("Pos", Tag::List(pos.to_vec()));
+    entity.insert("UUID", Tag::IntArray(vec![0, 0, 0, uuid]));
+    entity
+}
+
+/// A cow, which we hold, and a villager, which we do not.
+fn pair() -> Vec<Compound> {
+    vec![saved("minecraft:cow", 1), saved("minecraft:villager", 2)]
+}
+
+/// The chunk at the origin keeps [`pair`] from its generation, and no chunk makes animals.
+/// The files of the entities hold `stored` there, once they answer.
+fn woken(read: bool, stored: &[Compound]) -> Game {
+    let kept = |pos| if pos == HERE { pair() } else { Vec::new() };
+    let stored = read.then_some(stored);
+    ground_with(ChunkStatus::LIGHT, 20, false, &[], |_| {}, kept, stored)
+}
+
+fn status(game: &Game) -> (ChunkStatus, bool) {
+    let chunk = game.chunks.get(HERE).unwrap().saved().unwrap();
+    (chunk.status, chunk.keeps_entities())
+}
+
+/// What the autosave writes in the entity file of the chunk at the origin.
+fn written(game: &mut Game) -> Vec<Compound> {
+    game.save_entities();
+    let jobs = game.take_entity_jobs().into_iter();
+    let mut found = jobs.filter_map(|job| match job {
+        EntityJob::Write { pos, entities, .. } if pos == HERE => Some(entities),
+        _ => None,
+    });
+    found.next().unwrap_or_default()
+}
+
+fn ids(entities: &[Compound]) -> Vec<String> {
+    let id = |entity: &Compound| format!("{:?}", entity.get("id"));
+    let mut ids: Vec<_> = entities.iter().map(id).collect();
+    ids.sort();
+    ids
+}
+
 #[test]
-fn a_chunk_which_holds_entities_of_its_generation_is_left_for_vanilla() {
-    let game = read_at(ChunkStatus::LIGHT, 1, true);
-    let mut chunks = game.chunks.loaded_chunks();
-    let mut saved = chunks
-        .find_map(|(pos, _)| {
-            let saved = game.chunks.get(pos)?.saved()?;
-            saved.awaits_creatures().then(|| saved.clone())
-        })
-        .unwrap();
-    assert!(saved.awaits_creatures());
-    let witch = Tag::Compound(Compound::new());
-    saved.kept.insert("entities", Tag::List(vec![witch]));
-    assert!(!saved.awaits_creatures());
+fn the_entities_of_a_generation_enter_the_world_and_unknown_ones_are_kept() {
+    let mut game = woken(true, &[]);
+    // Where it was saved, or a few steps from there: it has lived since.
+    let made = cows(&game);
+    let [[x, y, z]] = made[..] else {
+        panic!("{made:?}");
+    };
+    assert!((x - 8.5).abs() < 2.0 && y == -60.0 && (z - 8.5).abs() < 2.0);
+    assert_eq!(status(&game), (ChunkStatus::FULL, false));
+    let file = written(&mut game);
+    assert_eq!(ids(&file), ids(&pair()));
+    assert!(file.contains(&pair()[1]), "{file:?}");
+}
+
+#[test]
+fn they_wait_for_the_entity_file_of_their_chunk() {
+    let game = woken(false, &[]);
+    assert!(cows(&game).is_empty());
+    assert_eq!(status(&game), (ChunkStatus::LIGHT, true));
+    assert!(
+        game.chunks
+            .get(HERE)
+            .unwrap()
+            .saved()
+            .unwrap()
+            .keeps_entities()
+    );
+}
+
+/// The server stopped after the entity file was written and before the chunk was.
+#[test]
+fn none_is_made_twice_if_the_file_has_them_already() {
+    let mut game = woken(true, &pair());
+    assert_eq!(cows(&game).len(), 1);
+    assert_eq!(ids(&written(&mut game)), ids(&pair()));
+}
+
+#[test]
+fn a_chunk_whose_entities_are_taken_is_to_be_written() {
+    let mut game = woken(false, &[]);
+    assert_eq!(game.chunks.take_entities(HERE), pair());
+    assert!(game.chunks.get(HERE).unwrap().is_unsaved());
+    assert!(game.chunks.take_entities(HERE).is_empty());
 }
 
 /// Position and yaw, by position.

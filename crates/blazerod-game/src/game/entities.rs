@@ -530,6 +530,7 @@ impl Game {
         let gone = pass.gone;
         self.sound_mobs();
         self.graze_mobs();
+        self.lay_eggs();
         self.harm_mobs();
         // After their tick and its harm: what the sun sets alight is first hurt in the next one.
         self.mob_habits();

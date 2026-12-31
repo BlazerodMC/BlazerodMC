@@ -109,6 +109,17 @@ fn shape<V: BlockView>(
         "StairBlock" if !vertical => {
             with(state, properties::SHAPE, stair_shape(world, pos, state)?)
         }
+        // A coral plant or fan falls with what it stands on, or hangs on.
+        "BaseCoralPlantTypeBlock" | "CoralPlantBlock" | "CoralFanBlock"
+            if towards == Direction::Down =>
+        {
+            let held = attach::survives(world, pos, state)?;
+            Ok(if held { state } else { air() })
+        }
+        "BaseCoralWallFanBlock" | "CoralWallFanBlock" if towards.opposite() == facing()? => {
+            let held = attach::survives(world, pos, state)?;
+            Ok(if held { state } else { air() })
+        }
         "DoorBlock" => door(world, pos, state, towards, next),
         "ChestBlock" => chest(state, towards, next),
         "CopperChestBlock" | "WeatheringCopperChestBlock" => {

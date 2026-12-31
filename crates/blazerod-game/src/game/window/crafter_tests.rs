@@ -357,3 +357,14 @@ fn a_placed_crafter_faces_who_places_it() {
         assert_eq!(state, expected, "{yaw} {pitch}");
     }
 }
+
+#[test]
+fn the_window_says_whether_the_crafter_has_a_signal() {
+    let (mut game, id) = crafter(GameType::Survival, &[]);
+    data(&mut game, id);
+    let beside = [AT[0] - 1, AT[1], AT[2]];
+    set(&mut game, beside, Block::REDSTONE_BLOCK.default_state());
+    assert_eq!(data(&mut game, id), [(9, 1)]);
+    set(&mut game, beside, Block::AIR.default_state());
+    assert_eq!(data(&mut game, id), [(9, 0)]);
+}

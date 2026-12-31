@@ -5,7 +5,7 @@
 | BLK-0001 | Block `AirBlock`: air, void_air, cave_air | world/level/block/AirBlock.java | #55 | todo | | |
 | BLK-0002 | Block `AmethystBlock`: amethyst_block | world/level/block/AmethystBlock.java | #55 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: no chime when a projectile hits it) |
 | BLK-0003 | Block `AmethystClusterBlock`: amethyst_cluster, large_amethyst_bud, medium_amethyst_bud, small_amethyst_bud | world/level/block/AmethystClusterBlock.java | #55 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: no chime when a projectile hits it) |
-| BLK-0004 | Block `AnvilBlock`: anvil, chipped_anvil, damaged_anvil | world/level/block/AnvilBlock.java | #55 | wip | #947 | (missing: falling hurts nothing and does not wear it) |
+| BLK-0004 | Block `AnvilBlock`: anvil, chipped_anvil, damaged_anvil | world/level/block/AnvilBlock.java | #55 | done | #947 | game::falling::tests |
 | BLK-0005 | Block `AttachedStemBlock`: attached_pumpkin_stem, attached_melon_stem | world/level/block/AttachedStemBlock.java | #55 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0006 | Block `AzaleaBlock`: azalea, flowering_azalea | world/level/block/AzaleaBlock.java | #55 | done | #527, #766 | plants_hold_and_break_as_vanilla_says, bone_meal_grows_saplings_and_azaleas_as_vanilla_does |
 | BLK-0007 | Block `BambooSaplingBlock`: bamboo_sapling | world/level/block/BambooSaplingBlock.java | #55 | done | #527, #894 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does, a_bamboo_sapling_and_stalk_follow_their_neighbours |
@@ -13,9 +13,9 @@
 | BLK-0009 | Block `BannerBlock`: white_banner, orange_banner, magenta_banner, light_blue_banner, yellow_banner, lime_banner (+10) | world/level/block/BannerBlock.java | #55 | done | #946 | game::place::banner_tests, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0010 | Block `BarrelBlock`: barrel | world/level/block/BarrelBlock.java | #55 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: piglins are not angered) |
 | BLK-0011 | Block `BarrierBlock`: barrier | world/level/block/BarrierBlock.java | #55 | done | #900, #965 | every_block_item_is_placed_as_vanilla_places_it, game::buckets::tests::a_creative_player_alone_takes_the_water_of_a_barrier |
-| BLK-0012 | Block `BaseCoralFanBlock`: dead_tube_coral_fan, dead_brain_coral_fan, dead_bubble_coral_fan, dead_fire_coral_fan, dead_horn_coral_fan | world/level/block/BaseCoralFanBlock.java | #55 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: does not die out of water or break without its support) |
-| BLK-0013 | Block `BaseCoralPlantBlock`: dead_tube_coral, dead_brain_coral, dead_bubble_coral, dead_fire_coral, dead_horn_coral | world/level/block/BaseCoralPlantBlock.java | #55 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: does not die out of water or break without its support) |
-| BLK-0014 | Block `BaseCoralWallFanBlock`: dead_tube_coral_wall_fan, dead_brain_coral_wall_fan, dead_bubble_coral_wall_fan, dead_fire_coral_wall_fan, dead_horn_coral_wall_fan | world/level/block/BaseCoralWallFanBlock.java | #55 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: does not die out of water or break without its support) |
+| BLK-0012 | Block `BaseCoralFanBlock`: dead_tube_coral_fan, dead_brain_coral_fan, dead_bubble_coral_fan, dead_fire_coral_fan, dead_horn_coral_fan | world/level/block/BaseCoralFanBlock.java | #55 | wip #1059 | #900 | every_block_item_is_placed_as_vanilla_places_it |
+| BLK-0013 | Block `BaseCoralPlantBlock`: dead_tube_coral, dead_brain_coral, dead_bubble_coral, dead_fire_coral, dead_horn_coral | world/level/block/BaseCoralPlantBlock.java | #55 | wip #1059 | #900 | every_block_item_is_placed_as_vanilla_places_it |
+| BLK-0014 | Block `BaseCoralWallFanBlock`: dead_tube_coral_wall_fan, dead_brain_coral_wall_fan, dead_bubble_coral_wall_fan, dead_fire_coral_wall_fan, dead_horn_coral_wall_fan | world/level/block/BaseCoralWallFanBlock.java | #55 | wip #1059 | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0015 | Block `BeaconBlock`: beacon | world/level/block/BeaconBlock.java | #55 | todo | | |
 | BLK-0016 | Block `BedBlock`: white_bed, orange_bed, magenta_bed, light_blue_bed, yellow_bed, lime_bed (+10) | world/level/block/BedBlock.java | #55 | todo | | |
 | BLK-0017 | Block `BeehiveBlock`: bee_nest, beehive | world/level/block/BeehiveBlock.java | #55 | todo | | |
@@ -63,11 +63,11 @@
 | BLK-0059 | Block `CopperBulbBlock`: waxed_copper_bulb, waxed_exposed_copper_bulb, waxed_weathered_copper_bulb, waxed_oxidized_copper_bulb | world/level/block/CopperBulbBlock.java | #57 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: a signal does not light it) |
 | BLK-0060 | Block `CopperChestBlock`: waxed_copper_chest, waxed_exposed_copper_chest, waxed_weathered_copper_chest, waxed_oxidized_copper_chest | world/level/block/CopperChestBlock.java | #57 | done | #892 | game::copper::tests::a_placed_chest_and_the_one_it_joins_become_the_newer_of_the_two |
 | BLK-0061 | Block `CopperGolemStatueBlock`: waxed_copper_golem_statue, waxed_exposed_copper_golem_statue, waxed_weathered_copper_golem_statue, waxed_oxidized_copper_golem_statue | world/level/block/CopperGolemStatueBlock.java | #57 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: a click does not change its pose) |
-| BLK-0062 | Block `CoralBlock`: tube_coral_block, brain_coral_block, bubble_coral_block, fire_coral_block, horn_coral_block | world/level/block/CoralBlock.java | #57 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: does not die out of water or break without its support) |
-| BLK-0063 | Block `CoralFanBlock`: tube_coral_fan, brain_coral_fan, bubble_coral_fan, fire_coral_fan, horn_coral_fan | world/level/block/CoralFanBlock.java | #57 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: does not die out of water or break without its support) |
-| BLK-0064 | Block `CoralPlantBlock`: tube_coral, brain_coral, bubble_coral, fire_coral, horn_coral | world/level/block/CoralPlantBlock.java | #57 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: does not die out of water or break without its support) |
+| BLK-0062 | Block `CoralBlock`: tube_coral_block, brain_coral_block, bubble_coral_block, fire_coral_block, horn_coral_block | world/level/block/CoralBlock.java | #57 | wip #1059 | #900 | every_block_item_is_placed_as_vanilla_places_it |
+| BLK-0063 | Block `CoralFanBlock`: tube_coral_fan, brain_coral_fan, bubble_coral_fan, fire_coral_fan, horn_coral_fan | world/level/block/CoralFanBlock.java | #57 | wip #1059 | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: bone meal under water in a biome which gives corals does not grow it) |
+| BLK-0064 | Block `CoralPlantBlock`: tube_coral, brain_coral, bubble_coral, fire_coral, horn_coral | world/level/block/CoralPlantBlock.java | #57 | wip #1059 | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: bone meal under water in a biome which gives corals does not grow it) |
 | BLK-0065 | Block `CoralWallFanBlock`: tube_coral_wall_fan, brain_coral_wall_fan, bubble_coral_wall_fan, fire_coral_wall_fan, horn_coral_wall_fan | world/level/block/CoralWallFanBlock.java | #57 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: does not die out of water or break without its support) |
-| BLK-0066 | Block `CrafterBlock`: crafter | world/level/block/CrafterBlock.java | #58 | wip | | game::window::crafter_tests::a_placed_crafter_faces_who_places_it (missing: it does not craft) |
+| BLK-0066 | Block `CrafterBlock`: crafter | world/level/block/CrafterBlock.java | #58 | done | | game::crafters::tests::a_signal_crafts_four_ticks_later_once_and_shows_it_for_six, game::window::crafter_tests::a_placed_crafter_faces_who_places_it |
 | BLK-0067 | Block `CraftingTableBlock`: crafting_table | world/level/block/CraftingTableBlock.java | #58 | done | #894 | game::window::tests::a_right_click_opens_the_table_and_shows_its_slots, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0068 | Block `CreakingHeartBlock`: creaking_heart | world/level/block/CreakingHeartBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: no creaking and no resin) |
 | BLK-0069 | Block `CropBlock`: wheat | world/level/block/CropBlock.java | #58 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
@@ -289,7 +289,7 @@
 | BLK-0285 | Block entity `comparator` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0286 | Block entity `conduit` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0287 | Block entity `copper_golem_statue` | reports/registries.json (block_entity_type) | #182 | todo | | |
-| BLK-0288 | Block entity `crafter` | reports/registries.json (block_entity_type) | #182 | wip | | game::window::crafter_tests::a_crafter_read_back_keeps_its_slots_off (missing: triggered and crafting_ticks_remaining are not used) |
+| BLK-0288 | Block entity `crafter` | reports/registries.json (block_entity_type) | #182 | done | | game::crafters::tests::the_entry_says_the_signal_and_the_ticks_left_and_they_are_read_back |
 | BLK-0289 | Block entity `creaking_heart` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0290 | Block entity `daylight_detector` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0291 | Block entity `decorated_pot` | reports/registries.json (block_entity_type) | #182 | todo | | |
@@ -417,7 +417,7 @@
 | BLK-0413 | Dispenser: boats and minecarts | core/dispenser/PlaceBoatDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0414 | Dispenser: building the wither and golems | core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it (missing: no shearing or brushing) |
-| BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | todo | | |
+| BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | done | | an_anvil_hurts_what_it_lands_on |
 | BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | done | #829 | `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
 | BLK-0418 | Gravity blocks: falling entity after 2 ticks | world/level/block/FallingBlock.java tick | #114 | done | #947 | game::falling::tests |
 | BLK-0419 | Concrete powder hardened on contact with water | world/level/block/ConcretePowderBlock.java updateShape | #113 | wip | #931 | (missing: a falling powder is not stopped by the water it crosses) |
@@ -477,7 +477,7 @@
 | BLK-0473 | Powder snow: collision depending on boots and fall | world/level/block/PowderSnowBlock.java getCollisionShape | #115 | done | | `game::hazards::tests::leather_boots_stand_on_powder_snow` |
 | BLK-0474 | Wither rose: effect on contact | world/level/block/WitherRoseBlock.java entityInside | #116 | todo | | |
 | BLK-0475 | Double blocks: linked halves and a single drop | world/level/block/DoublePlantBlock.java updateShape | #114 | done | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, a_tall_plant_broken_by_hand_drops_once_from_either_half, a_tall_plant_that_falls_is_rolled_once, every_block_of_two_halves_goes_whole_with_one_drop |
-| BLK-0476 | Support rules per block (faces, tags) | world/level/block/state/BlockBehaviour.java canSurvive | #116 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them (missing: corals, scaffolding and others have no rule) |
+| BLK-0476 | Support rules per block (faces, tags) | world/level/block/state/BlockBehaviour.java canSurvive | #116 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them (missing: scaffolding and others have no rule) |
 | BLK-0477 | Breaking speed depending on tool and hardness | world/level/block/state/BlockBehaviour.java getDestroyProgress | #116 | todo | | |
 | BLK-0478 | Drops via loot table with tool, gamerule block_drops | world/level/block/Block.java dropResources | #113 | todo | | |
 | BLK-0479 | Random position and velocity of block drops | world/level/block/Block.java popResource | #113 | todo | | |
@@ -500,7 +500,7 @@
 | BLK-0496 | Opening and resolving a written book | world/item/WrittenBookItem.java use | #112 | todo | | |
 | BLK-0497 | Falling block: creation, fall, placement if replaceable, otherwise item dropped | world/entity/item/FallingBlockEntity.java tick | #55 | done | #947 | game::falling::tests |
 | BLK-0498 | Concrete powder: stops on contact with water while falling | world/entity/item/FallingBlockEntity.java tick | #111 | todo | | |
-| BLK-0499 | Falling block: damage to entities, wear of anvils | world/entity/item/FallingBlockEntity.java causeFallDamage | #55 | todo | | |
+| BLK-0499 | Falling block: damage to entities, wear of anvils | world/entity/item/FallingBlockEntity.java causeFallDamage | #55 | done | | an_anvil_hurts_what_it_lands_on, an_anvil_wears_as_it_lands_and_breaks_in_the_end, the_entry_says_how_much_a_falling_block_hurts |
 | BLK-0500 | Falling block: restoring the block entity, max lifetime, portal passage to the End | world/entity/item/FallingBlockEntity.java tick | #55 | wip | #947 | one_which_stays_too_long_in_the_air_is_given_up (missing: no passage to the End) |
 | BLK-0501 | Primed TNT: fuse, physics, explosion 4, gamerule tnt_explodes | world/entity/item/PrimedTnt.java tick | #111 | wip |  | it_hops_as_it_is_lit_and_comes_down, a_tnt_which_burns_down_digs_a_hole, a_tnt_is_thrown_and_keeps_its_fuse (missing: currents do not push it) |
 | BLK-0502 | TNT that went through a portal: does not damage portals | world/entity/item/PrimedTnt.java USED_PORTAL_DAMAGE_CALCULATOR | #111 | todo | | |

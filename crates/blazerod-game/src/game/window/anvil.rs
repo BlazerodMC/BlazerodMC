@@ -27,7 +27,7 @@ pub(in crate::game) fn is_anvil(block: Block) -> bool {
 }
 
 /// `AnvilBlock.damage`: the next state of wear, facing the same way; `None` when it breaks.
-fn worn(state: BlockState) -> Option<BlockState> {
+pub(in crate::game) fn worn(state: BlockState) -> Option<BlockState> {
     let next = match state.block() {
         Block::ANVIL => Block::CHIPPED_ANVIL,
         Block::CHIPPED_ANVIL => Block::DAMAGED_ANVIL,
