@@ -64,28 +64,50 @@ impl Game {
         effective(self.rules.difficulty as u8, time, lived, moon)
     }
 
-    /// After the creatures tick, as `aiStep` follows `baseTick`: who burns in the sun, and whom the light tires.
-    pub(in crate::game) fn mob_habits(&mut self) {
-        let found: Vec<i32> = self
-            .mobs()
+    /// The monsters which act this tick: one which does not tick would stay as it is for ever.
+    fn monsters(&self) -> Vec<i32> {
+        self.mobs()
             .iter()
             .filter(|mob| mob.species.category == Category::Monster && !mob.dead())
-            // One which does not tick would stay on fire for ever.
             .filter(|mob| {
                 let chunk = [0, 2].map(|a| (mob.position[a].floor() as i32) >> 4);
                 entities::ticks(&self.chunks, &self.tickets, chunk)
             })
             .map(|mob| mob.id)
-            .collect();
+            .collect()
+    }
+
+    /// The brightness at the eyes of a creature, as a part of one, and the cell of its eyes.
+    fn light_of(&self, mob: &Mob) -> (f32, [i32; 3]) {
+        let [x, y, z] = mob.position;
+        let eyes = [x, y + mob.eye_height(), z].map(|c| c.floor() as i32);
+        (glow(self.brightness_now(eyes)), eyes)
+    }
+
+    /// Before the creatures tick: the light tires monsters (`Monster.updateNoActionTime`).
+    pub(in crate::game) fn tire_monsters(&mut self) {
+        for id in self.monsters() {
+            let lit = self
+                .mobs()
+                .get(id)
+                .is_some_and(|mob| self.light_of(mob).0 > 0.5);
+            if lit && let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+                mob.tire(2);
+            }
+        }
+    }
+
+    /// After the creatures tick, as `aiStep` follows `baseTick`: who burns in the sun.
+    pub(in crate::game) fn burn_monsters(&mut self) {
+        let found = self.monsters();
         let time = self.day_time().rem_euclid(24_000);
         let sun = !(DUSK..DAWN).contains(&time);
         for id in found {
             let Some(mob) = self.mobs().get(id) else {
                 continue;
             };
-            let [x, y, z] = mob.position;
-            let eyes = [x, y + mob.eye_height(), z].map(|c| c.floor() as i32);
-            let glow = glow(self.brightness_now(eyes));
+            let y = mob.position[1];
+            let (glow, eyes) = self.light_of(mob);
             let view = View::new(&self.chunks);
             let [ex, _, ez] = eyes;
             let feet = y.floor() as i32;
@@ -103,10 +125,6 @@ impl Game {
             let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
                 continue;
             };
-            // `Monster.updateNoActionTime`.
-            if glow > 0.5 {
-                mob.tire(2);
-            }
             // A helmet guards from the sun.
             let covered = matches!(
                 mob.tag("equipment"),

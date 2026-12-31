@@ -45,7 +45,13 @@ impl Game {
         let Some(slots) = self.chunks.container(pos).map(<[Slot]>::to_vec) else {
             return;
         };
-        let made = crafting::craft(3, &slots).map(|made| (made.result(), made.remainders()));
+        let stacks = slots.iter().filter_map(|slot| match slot {
+            Slot::Stack(stack) => Some(stack),
+            _ => None,
+        });
+        let maps = self.maps.facts(stacks);
+        let made = crafting::craft_with(3, &slots, &maps);
+        let made = made.map(|made| (made.result(), made.remainders()));
         let Some((result, remainders)) = made else {
             self.level_event(FAILED, pos, 0);
             return;
@@ -55,6 +61,8 @@ impl Game {
         let Ok(reach) = self.reach(target, facing.opposite()) else {
             return;
         };
+        // `onCraftedBySystem`: an extended map gets its id as it comes out.
+        let result = self.draw_crafted_map(result);
         self.chunks.start_crafting(pos);
         if let Some(new) = state.set(properties::CRAFTING, true) {
             self.chunks.change_block(pos, new, UPDATE_CLIENTS);

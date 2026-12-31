@@ -359,6 +359,10 @@ impl Game {
                     self.forged(id, pos, levels);
                 }
             }
+            Some(Open::Table(_)) => {
+                let (made, _) = playing.player.inventory_mut().take_charted();
+                self.maps.draw_up(&made);
+            }
             Some(open @ (Open::Stonecutter(pos) | Open::Loom(pos) | Open::Cartography(pos))) => {
                 let inventory = playing.player.inventory_mut();
                 let (taken, name) = match open {
@@ -689,7 +693,6 @@ impl Game {
             self.show_containers(other);
             if let Some(playing) = self.players.get_mut(&other) {
                 playing.body.equipment.touch();
-                playing.body.equipment.refresh();
             }
         }
     }
@@ -832,6 +835,8 @@ mod shulker_tests;
 mod smithing_tests;
 #[cfg(test)]
 mod stonecutter_tests;
+#[cfg(test)]
+mod sync_tests;
 #[cfg(test)]
 pub(crate) mod tests;
 #[cfg(test)]

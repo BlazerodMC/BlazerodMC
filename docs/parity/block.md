@@ -32,14 +32,14 @@
 | BLK-0028 | Block `BubbleColumnBlock`: bubble_column | world/level/block/BubbleColumnBlock.java | #56 | wip |  | `post_processing::tests::a_column_rises_when_water_comes_and_falls_with_its_floor` (missing: does not drag creatures or items) |
 | BLK-0029 | Block `BuddingAmethystBlock`: budding_amethyst | world/level/block/BuddingAmethystBlock.java | #56 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: no chime when a projectile hits it) |
 | BLK-0030 | Block `BushBlock`: bush, red_shrub | world/level/block/BushBlock.java | #56 | done | #527 | plants_hold_and_break_as_vanilla_says |
-| BLK-0031 | Block `ButtonBlock`: stone_button, oak_button, spruce_button, birch_button, jungle_button, acacia_button (+9) | world/level/block/ButtonBlock.java | #56 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it; arrows press no button) |
+| BLK-0031 | Block `ButtonBlock`: stone_button, oak_button, spruce_button, birch_button, jungle_button, acacia_button (+9) | world/level/block/ButtonBlock.java | #56 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it, `game::buttons::tests` (missing: a wind charge does not work it) |
 | BLK-0032 | Block `CactusBlock`: cactus | world/level/block/CactusBlock.java | #56 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does (missing: dropped items are not destroyed) |
 | BLK-0033 | Block `CactusFlowerBlock`: cactus_flower | world/level/block/CactusFlowerBlock.java | #56 | done | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0034 | Block `CakeBlock`: cake | world/level/block/CakeBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: cannot be eaten or given a candle) |
 | BLK-0035 | Block `CalibratedSculkSensorBlock`: calibrated_sculk_sensor | world/level/block/CalibratedSculkSensorBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: no vibrations) |
 | BLK-0036 | Block `CampfireBlock`: campfire, soul_campfire | world/level/block/CampfireBlock.java | #56 | done | #962, #1040 | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage`, `game::mobs::harm::tests::the_blocks_which_hurt_a_player_hurt_a_creature`, `game::campfires::tests` |
-| BLK-0037 | Block `CandleBlock`: candle, white_candle, orange_candle, magenta_candle, light_blue_candle, yellow_candle (+11) | world/level/block/CandleBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: an empty hand does not put it out) |
-| BLK-0038 | Block `CandleCakeBlock`: candle_cake, white_candle_cake, orange_candle_cake, magenta_candle_cake, light_blue_candle_cake, yellow_candle_cake (+11) | world/level/block/CandleCakeBlock.java | #56 | todo | | |
+| BLK-0037 | Block `CandleBlock`: candle, white_candle, orange_candle, magenta_candle, light_blue_candle, yellow_candle (+11) | world/level/block/CandleBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
+| BLK-0038 | Block `CandleCakeBlock`: candle_cake, white_candle_cake, orange_candle_cake, magenta_candle_cake, light_blue_candle_cake, yellow_candle_cake (+11) | world/level/block/CandleCakeBlock.java | #56 | wip | #892 | an_empty_hand_puts_a_candle_out (missing: eating the cake) |
 | BLK-0039 | Block `CarpetBlock`: moss_carpet | world/level/block/CarpetBlock.java | #56 | done | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0040 | Block `CarrotBlock`: carrots | world/level/block/CarrotBlock.java | #56 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
 | BLK-0041 | Block `CartographyTableBlock`: cartography_table | world/level/block/CartographyTableBlock.java | #56 | done | #905 | `game::place::tests::a_cartography_table_is_placed_and_opens`, `game::window::cartography_tests::a_right_click_opens_the_table` |
@@ -76,7 +76,7 @@
 | BLK-0072 | Block `DecoratedPotBlock`: decorated_pot | world/level/block/DecoratedPotBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: nothing is put in by hand, a projectile does not break it) |
 | BLK-0073 | Block `DetectorRailBlock`: detector_rail | world/level/block/DetectorRailBlock.java | #58 | wip | #914 | (missing: no minecart presses it) |
 | BLK-0074 | Block `DispenserBlock`: dispenser | world/level/block/DispenserBlock.java | #58 | done | #908, #964 | game::dispensers::tests, game::dispensers::tool_tests, every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0075 | Block `DoorBlock`: oak_door, iron_door, spruce_door, birch_door, jungle_door, acacia_door (+12) | world/level/block/DoorBlock.java | #58 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it; arrows press no button) |
+| BLK-0075 | Block `DoorBlock`: oak_door, iron_door, spruce_door, birch_door, jungle_door, acacia_door (+12) | world/level/block/DoorBlock.java | #58 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it) |
 | BLK-0076 | Block `DoublePlantBlock`: tall_grass, large_fern, pitcher_plant | world/level/block/DoublePlantBlock.java | #58 | done | #527, #894 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, bone_meal_drops_a_tall_flower_and_turns_netherrack, neighbour_updates_match_vanilla |
 | BLK-0077 | Block `DragonEggBlock`: dragon_egg | world/level/block/DragonEggBlock.java | #58 | todo | | |
 | BLK-0078 | Block `DriedGhastBlock`: dried_ghast | world/level/block/DriedGhastBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: does not dry, hydrate or hatch) |
@@ -92,7 +92,7 @@
 | BLK-0088 | Block `EyeblossomBlock`: open_eyeblossom, closed_eyeblossom | world/level/block/EyeblossomBlock.java | #58 | wip | #527 | plants_hold_and_break_as_vanilla_says (missing: does not open or close with the hour) |
 | BLK-0089 | Block `FarmlandBlock`: farmland | world/level/block/FarmlandBlock.java | #59 | wip | #556 | growing_blocks_tick_at_random_as_vanilla_does, a_field_is_tilled_sown_and_harvested (missing: nothing tramples it) |
 | BLK-0090 | Block `FenceBlock`: oak_fence, nether_brick_fence, spruce_fence, birch_fence, jungle_fence, acacia_fence (+8) | world/level/block/FenceBlock.java | #59 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: no lead knot) |
-| BLK-0091 | Block `FenceGateBlock`: oak_fence_gate, spruce_fence_gate, birch_fence_gate, jungle_fence_gate, acacia_fence_gate, cherry_fence_gate (+7) | world/level/block/FenceGateBlock.java | #59 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it; arrows press no button) |
+| BLK-0091 | Block `FenceGateBlock`: oak_fence_gate, spruce_fence_gate, birch_fence_gate, jungle_fence_gate, acacia_fence_gate, cherry_fence_gate (+7) | world/level/block/FenceGateBlock.java | #59 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it) |
 | BLK-0092 | Block `FireBlock`: fire | world/level/block/FireBlock.java | #59 | done | #677 | fire_ages_burns_and_spreads_as_vanilla_does |
 | BLK-0093 | Block `FireflyBushBlock`: firefly_bush | world/level/block/FireflyBushBlock.java | #59 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0094 | Block `FlowerBedBlock`: pink_petals, wildflowers | world/level/block/FlowerBedBlock.java | #59 | done | #527 | plants_hold_and_break_as_vanilla_says |
@@ -130,7 +130,7 @@
 | BLK-0126 | Block `LeafLitterBlock`: leaf_litter | world/level/block/LeafLitterBlock.java | #60 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0127 | Block `LeavesBlock`: spruce_leaves | world/level/block/LeavesBlock.java | #60 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
 | BLK-0128 | Block `LecternBlock`: lectern | world/level/block/LecternBlock.java | #60 | todo | | |
-| BLK-0129 | Block `LeverBlock`: lever | world/level/block/LeverBlock.java | #60 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it; arrows press no button) |
+| BLK-0129 | Block `LeverBlock`: lever | world/level/block/LeverBlock.java | #60 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it) |
 | BLK-0130 | Block `LightBlock`: light | world/level/block/LightBlock.java | #60 | todo | | |
 | BLK-0131 | Block `LightningRodBlock`: waxed_lightning_rod, waxed_exposed_lightning_rod, waxed_weathered_lightning_rod, waxed_oxidized_lightning_rod | world/level/block/LightningRodBlock.java | #60 | todo | | |
 | BLK-0132 | Block `LilyPadBlock`: lily_pad | world/level/block/LilyPadBlock.java | #60 | wip | #527 | plants_hold_and_break_as_vanilla_says (missing: a boat does not break it) |
@@ -179,7 +179,7 @@
 | BLK-0175 | Block `RotatedPillarBlock`: pale_oak_wood, oak_log, spruce_log, birch_log, jungle_log, acacia_log (+55) | world/level/block/RotatedPillarBlock.java | #62 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0176 | Block `SandBlock`: sand, red_sand | world/level/block/SandBlock.java | #62 | done | #947 | game::falling::tests, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0177 | Block `SaplingBlock`: oak_sapling, spruce_sapling, birch_sapling, jungle_sapling, acacia_sapling, cherry_sapling (+3) | world/level/block/SaplingBlock.java | #62 | done | #527, #752, #766 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, saplings_grow_into_the_trees_vanilla_grows, bone_meal_grows_saplings_and_azaleas_as_vanilla_does |
-| BLK-0178 | Block `ScaffoldingBlock`: scaffolding | world/level/block/ScaffoldingBlock.java | #62 | todo | | |
+| BLK-0178 | Block `ScaffoldingBlock`: scaffolding | world/level/block/ScaffoldingBlock.java | #62 | wip | #892 | game::place::scaffolding_tests (missing: a click from inside the block while sneaking, the message at the build limit) |
 | BLK-0179 | Block `SculkBlock`: sculk | world/level/block/SculkBlock.java | #62 | todo | | |
 | BLK-0180 | Block `SculkCatalystBlock`: sculk_catalyst | world/level/block/SculkCatalystBlock.java | #62 | todo | | |
 | BLK-0181 | Block `SculkSensorBlock`: sculk_sensor | world/level/block/SculkSensorBlock.java | #63 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: no vibrations) |
@@ -226,11 +226,11 @@
 | BLK-0222 | Block `TestInstanceBlock`: test_instance_block | world/level/block/TestInstanceBlock.java | #64 | todo | | |
 | BLK-0223 | Block `TintedGlassBlock`: tinted_glass | world/level/block/TintedGlassBlock.java | #64 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0224 | Block `TintedParticleLeavesBlock`: oak_leaves, birch_leaves, jungle_leaves, acacia_leaves, dark_oak_leaves | world/level/block/TintedParticleLeavesBlock.java | #64 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
-| BLK-0225 | Block `TntBlock`: tnt | world/level/block/TntBlock.java | #64 | wip | #990 | `a_signal_lights_it_and_it_goes_after_its_fuse`, `flint_and_steel_and_fire_charges_light_it`, `fire_eats_it_without_lighting_it_with_the_rule_off` (missing: a TNT marked unstable is not lit by breaking it) |
+| BLK-0225 | Block `TntBlock`: tnt | world/level/block/TntBlock.java | #64 | done | #1097 | `a_signal_lights_it_and_it_goes_after_its_fuse`, `flint_and_steel_and_fire_charges_light_it`, `fire_eats_it_without_lighting_it_with_the_rule_off`, `an_unstable_tnt_is_lit_by_who_breaks_it` |
 | BLK-0226 | Block `TorchBlock`: torch, soul_torch, copper_torch | world/level/block/TorchBlock.java | #64 | done | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0227 | Block `TorchflowerCropBlock`: torchflower_crop | world/level/block/TorchflowerCropBlock.java | #64 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
 | BLK-0228 | Block `TransparentBlock`: glass | world/level/block/TransparentBlock.java | #65 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0229 | Block `TrapDoorBlock`: oak_trapdoor, spruce_trapdoor, birch_trapdoor, jungle_trapdoor, acacia_trapdoor, cherry_trapdoor (+12) | world/level/block/TrapDoorBlock.java | #65 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it; arrows press no button) |
+| BLK-0229 | Block `TrapDoorBlock`: oak_trapdoor, spruce_trapdoor, birch_trapdoor, jungle_trapdoor, acacia_trapdoor, cherry_trapdoor (+12) | world/level/block/TrapDoorBlock.java | #65 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it) |
 | BLK-0230 | Block `TrappedChestBlock`: trapped_chest | world/level/block/TrappedChestBlock.java | #65 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: piglins are not angered) |
 | BLK-0231 | Block `TrialSpawnerBlock`: trial_spawner | world/level/block/TrialSpawnerBlock.java | #65 | todo | | |
 | BLK-0232 | Block `TripWireBlock`: tripwire | world/level/block/TripWireBlock.java | #65 | wip #1089 | #892 | game::plates::string_tests |
@@ -421,7 +421,7 @@
 | BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | done | #829 | `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
 | BLK-0418 | Gravity blocks: falling entity after 2 ticks | world/level/block/FallingBlock.java tick | #114 | done | #947 | game::falling::tests |
 | BLK-0419 | Concrete powder hardened on contact with water | world/level/block/ConcretePowderBlock.java updateShape | #113 | wip | #931 | (missing: a falling powder is not stopped by the water it crosses) |
-| BLK-0420 | Scaffolding: support distance 7 and falling | world/level/block/ScaffoldingBlock.java tick | #115 | todo | | |
+| BLK-0420 | Scaffolding: support distance 7 and falling | world/level/block/ScaffoldingBlock.java tick | #115 | wip | #892 | game::place::scaffolding_tests (missing: a click from inside the block while sneaking, the message at the build limit) |
 | BLK-0421 | Leaves: distance to logs and decay | world/level/block/LeavesBlock.java randomTick | #114 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
 | BLK-0422 | Crops: growth depending on light | world/level/block/CropBlock.java randomTick | #113 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0423 | Growth speed depending on moist soil and neighbors | world/level/block/CropBlock.java getGrowthSpeed | #114 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
@@ -477,7 +477,7 @@
 | BLK-0473 | Powder snow: collision depending on boots and fall | world/level/block/PowderSnowBlock.java getCollisionShape | #115 | done | | `game::hazards::tests::leather_boots_stand_on_powder_snow` |
 | BLK-0474 | Wither rose: effect on contact | world/level/block/WitherRoseBlock.java entityInside | #116 | todo | | |
 | BLK-0475 | Double blocks: linked halves and a single drop | world/level/block/DoublePlantBlock.java updateShape | #114 | done | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, a_tall_plant_broken_by_hand_drops_once_from_either_half, a_tall_plant_that_falls_is_rolled_once, every_block_of_two_halves_goes_whole_with_one_drop |
-| BLK-0476 | Support rules per block (faces, tags) | world/level/block/state/BlockBehaviour.java canSurvive | #116 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them (missing: scaffolding and others have no rule) |
+| BLK-0476 | Support rules per block (faces, tags) | world/level/block/state/BlockBehaviour.java canSurvive | #116 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them (missing: some blocks have no rule) |
 | BLK-0477 | Breaking speed depending on tool and hardness | world/level/block/state/BlockBehaviour.java getDestroyProgress | #116 | todo | | |
 | BLK-0478 | Drops via loot table with tool, gamerule block_drops | world/level/block/Block.java dropResources | #113 | todo | | |
 | BLK-0479 | Random position and velocity of block drops | world/level/block/Block.java popResource | #113 | todo | | |
@@ -495,7 +495,7 @@
 | BLK-0491 | Orientation of a placed block depending on look direction and clicked face | world/item/context/BlockPlaceContext.java getNearestLookingDirections | #112 | todo | | |
 | BLK-0492 | Choice between ground variant and wall variant | world/item/StandingAndWallBlockItem.java getPlacementState | #112 | todo | | |
 | BLK-0493 | Placing tall blocks with preparation of the upper half | world/item/DoubleHighBlockItem.java placeBlock | #111 | todo | | |
-| BLK-0494 | Scaffolding placement extended at a distance | world/item/ScaffoldingBlockItem.java updatePlacementContext | #112 | todo | | |
+| BLK-0494 | Scaffolding placement extended at a distance | world/item/ScaffoldingBlockItem.java updatePlacementContext | #112 | wip | #892 | game::place::scaffolding_tests (missing: a click from inside the block while sneaking, the message at the build limit) |
 | BLK-0495 | Knowledge book unlocking recipes | world/item/KnowledgeBookItem.java use | #111 | todo | | |
 | BLK-0496 | Opening and resolving a written book | world/item/WrittenBookItem.java use | #112 | todo | | |
 | BLK-0497 | Falling block: creation, fall, placement if replaceable, otherwise item dropped | world/entity/item/FallingBlockEntity.java tick | #55 | done | #947 | game::falling::tests |
@@ -516,7 +516,7 @@
 | BLK-0512 | Fire charge: lights, or projectile from a dispenser | world/item/FireChargeItem.java useOn | #111 | todo | | |
 | BLK-0513 | Bone meal: growing fertilizable blocks, consumption | world/item/BoneMealItem.java growCrop | #111 | todo | | |
 | BLK-0514 | Bone meal underwater: seagrass and corals depending on the biome | world/item/BoneMealItem.java growWaterPlant | #111 | todo | | |
-| BLK-0515 | Spawn egg on a spawner: changes the mob | world/item/SpawnEggItem.java useOn | #112 | done | #985 | `an_egg_sets_what_a_spawner_spawns`, `an_operators_egg_gives_a_spawner_its_data` |
+| BLK-0515 | Spawn egg on a spawner: changes the mob | world/item/SpawnEggItem.java useOn | #112 | done | #985 | `an_egg_sets_what_a_spawner_spawns`, `an_operators_egg_gives_a_spawner_its_data`, `a_spawner_which_does_not_work_takes_no_egg` |
 | BLK-0516 | Water bottle on dirt: mud | world/item/PotionItem.java useOn | #112 | done | #1036 | `water_from_any_potion_bottle_makes_mud_and_leaves_what_it_leaves` |
 | BLK-0517 | Shears: stopping the growth of a plant, wear when mining | world/item/ShearsItem.java useOn | #112 | todo | | |
 | BLK-0518 | Dye, ink, glow ink and wax on a sign | world/item/SignApplicator.java tryApplyToSign | #112 | done | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |

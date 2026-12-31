@@ -63,8 +63,12 @@ impl Game {
             if let Some(by) = alarm {
                 self.call_for_help(id, by);
             }
-            if let Some(player) = blow {
-                self.strike_player(id, player);
+            if let Some(target) = blow {
+                if self.players.contains_key(&target) {
+                    self.strike_player(id, target);
+                } else {
+                    self.strike_creature(id, target);
+                }
             }
         }
     }
@@ -181,6 +185,58 @@ impl Game {
         self.add_effect(player, MobEffect::POISON, Instance::new(seconds * 20, 0));
     }
 
+    /// A zombie's blow on a villager: the arm swings, the villager is hurt and remembers who
+    /// did it.
+    fn strike_creature(&mut self, id: i32, target: i32) {
+        let Some(mob) = self.mobs().get(id) else {
+            return;
+        };
+        let (at, damage, burning) = (mob.position, mob.attack_damage(), mob.fire > 0);
+        let weapon = mainhand(mob);
+        let empty_handed = weapon.is_none();
+        let by = mob.species.kind;
+        let name = mob_name(mob);
+        let struck = self.mobs().get(target).map(|them| them.species.kind);
+        let damage = enchanted(weapon.as_ref(), DAMAGE, struck, by, damage);
+        self.swing_at(id);
+        let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:mob_attack") else {
+            return;
+        };
+        let placed = Placed {
+            at: Some(at),
+            untold: true,
+            cause: Some((id, name)),
+            creature: true,
+            no_projectile: true,
+            uncaused: false,
+        };
+        if !self.hurt_mob_from(target, kind, damage, None, None, &placed) {
+            return;
+        }
+        if let Some(them) = self.entities.store.get_mut::<Mob>(target) {
+            them.hurt_by(id);
+        }
+        self.ignite_for(target, fire_seconds(weapon.as_ref()));
+        let hard = self.effective_difficulty([at[0], at[1].max(f64::from(MIN_Y)), at[2]]);
+        if burning
+            && empty_handed
+            && self.entities.random.next_float() < hard * 0.3
+            && let Some(them) = self.entities.store.get_mut::<Mob>(target)
+        {
+            them.ignite(2 * hard as i32 * 20);
+        }
+    }
+
+    fn swing_at(&mut self, id: i32) {
+        let swing = Clientbound::SwingAnimation(SwingAnimation {
+            entity_id: VarInt(id),
+            hand: Hand::Main,
+            kind: SwingKind::Whack,
+            duration: VarInt(SWING),
+        });
+        self.send_to_viewers(id, &swing);
+    }
+
     /// The arm swings, the player is hurt, and may catch the fire of the one who struck.
     fn strike_player(&mut self, id: i32, player: i32) {
         let Some(mob) = self.mobs().get(id) else {
@@ -197,13 +253,7 @@ impl Game {
         let knockback = enchanted(weapon.as_ref(), KNOCKBACK, struck, by, knockback) / 2.0;
         let yaw = mob.yaw * (std::f32::consts::PI / 180.0);
         let name = mob_name(mob);
-        let swing = Clientbound::SwingAnimation(SwingAnimation {
-            entity_id: VarInt(id),
-            hand: Hand::Main,
-            kind: SwingKind::Whack,
-            duration: VarInt(SWING),
-        });
-        self.send_to_viewers(id, &swing);
+        self.swing_at(id);
         // A creeper's blow hurts nobody: it is there to get close.
         if self.mobs().get(id).is_some_and(Mob::creeper) {
             return;

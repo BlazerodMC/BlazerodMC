@@ -532,3 +532,19 @@ fn the_maximum_of_a_creature_is_that_of_its_attributes() {
     mob.heal(100.0);
     assert_eq!(mob.health, 40.0);
 }
+
+/// `HealOrHarmMobEffect`: on the undead, healing harms and harm heals.
+#[test]
+fn the_undead_are_harmed_by_healing_and_healed_by_harm() {
+    let (mut game, id, _) = pair(GameType::Survival, 9.0);
+    game.run_console(&format!("summon zombie 1.5 {FLOOR} 0.5 {{NoAI:1b}}"), true);
+    advance(&mut game, &[]);
+    let zombie = game.mobs().iter().next().unwrap().id;
+    let health = |game: &Game| game.entities.store.get::<Mob>(zombie).unwrap().health;
+    let whole = health(&game);
+    splash(&mut game, of("minecraft:healing"), id, FLOOR_HIT);
+    let hurt = health(&game);
+    assert!(hurt < whole, "{hurt}");
+    splash(&mut game, of("minecraft:strong_harming"), id, FLOOR_HIT);
+    assert_eq!(health(&game), whole);
+}

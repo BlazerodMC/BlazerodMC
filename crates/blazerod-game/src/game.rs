@@ -15,6 +15,7 @@ use blazerod_protocol::play::clientbound::{self as packets, ClockState, GameEven
 use blazerod_protocol::play::entity::{
     PlayerInfo, PlayerInfoRemove, PlayerInfoUpdate, player_info,
 };
+use blazerod_protocol::play::item::HashedStack;
 use blazerod_protocol::play::serverbound::{
     ContainerInput, Direction, PlayerActionKind, PlayerCommandAction, RecipeBookType,
 };
@@ -92,6 +93,7 @@ mod hazards;
 mod hoppers;
 mod hunger;
 mod ignite;
+mod item_harm;
 mod items;
 mod maps;
 mod tilting;
@@ -101,6 +103,7 @@ mod treasure;
 pub(crate) use treasure::is_map;
 #[cfg(test)]
 mod broken_tests;
+mod buttons;
 pub(crate) mod mobs;
 mod movement;
 mod night;
@@ -206,6 +209,15 @@ pub struct Arrival {
     pub transferred: bool,
 }
 
+/// What the client said it saw and has when it clicked. The default is of no menu sent: the
+/// whole content answers it.
+#[derive(Debug, Default, PartialEq)]
+pub struct Seen {
+    pub state_id: i32,
+    pub changed: Vec<(i16, HashedStack)>,
+    pub carried: HashedStack,
+}
+
 /// What a player does, taken from a packet.
 #[derive(Debug)]
 pub enum Input {
@@ -243,20 +255,21 @@ pub enum Input {
         face: u8,
         sequence: i32,
     },
-    /// `container_click`. What it says about the stacks is not read.
+    /// `container_click`.
     Click {
         container: i32,
         slot: i16,
         button: i8,
         input: ContainerInput,
+        seen: Box<Seen>,
     },
-    /// `container_button_click`: a button of the window `container`.
     /// A click on a recipe of the book of the window `container`.
     PlaceRecipe {
         container: i32,
         display: i32,
         most: bool,
     },
+    /// `container_button_click`: a button of the window `container`.
     ContainerButton {
         container: i32,
         button: i32,
@@ -647,9 +660,10 @@ impl Playing {
                 slot,
                 button,
                 input,
+                seen,
             } => {
                 let built = self.built();
-                self.container_click(terrain.chunks, container, slot, button, input);
+                self.container_click(terrain.chunks, container, slot, button, input, *seen);
                 self.charge_builds(built, terrain.load);
             }
             Input::PlaceRecipe {
@@ -1433,7 +1447,7 @@ impl Game {
         let taking = !matches!(input, Input::PlaceRecipe { .. });
         if click {
             self.show_containers(id);
-            self.seat_at_cartography(id);
+            self.seat_maps(id);
         }
         let Some(playing) = self.players.get_mut(&id) else {
             return Ok(());
@@ -1571,6 +1585,7 @@ impl Game {
         }
         self.tick_entities();
         self.press_plates();
+        self.press_buttons();
         self.tilt_leaves();
         self.tick_block_entities();
         self.tick_sign_editors();
