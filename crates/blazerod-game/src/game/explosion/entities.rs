@@ -134,9 +134,9 @@ impl Game {
             return;
         };
         let entity = &store.entry(at).entity;
-        // `VehicleEntity.ignoreExplosion`.
+        // `VehicleEntity.ignoreExplosion`, `BlockAttachedEntity.hurtServer`.
         let spares = source.creature && !self.game_rules.values.mob_griefing;
-        if matches!(entity, Entity::Boat(_)) && spares {
+        if matches!(entity, Entity::Boat(_) | Entity::Frame(_)) && spares {
             return;
         }
         let body = entity.body();
@@ -149,7 +149,7 @@ impl Game {
             return;
         };
         if matches!(entity, Entity::Frame(_)) {
-            return self.frame_in_blast(id);
+            return self.frame_in_blast(id, source.owner);
         }
         let damage = reach.damage(power);
         let resistance = match entity {

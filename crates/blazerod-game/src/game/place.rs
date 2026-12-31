@@ -6,11 +6,11 @@
 use std::ops::RangeInclusive;
 
 use blazerod_data::{Block, BlockState, Fluid, SoundEvent, properties};
-use blazerod_nbt::{Compound, Tag};
+use blazerod_nbt::{Compound, JavaString, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{Sound, SoundEntity, SoundHolder};
 use blazerod_protocol::play::serverbound::Direction as Face;
-use blazerod_protocol::{BlockPos, VarInt};
+use blazerod_protocol::{BlockPos, Identifier, VarInt};
 use blazerod_text::{Arg, Color, Text};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
@@ -18,6 +18,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::signs::Clicked;
 use super::{Game, Playing, SHIFT, encoded, prediction, system_overlay};
 use crate::block::{self, Direction, Use};
+use crate::block_data;
 use crate::block_entity;
 use crate::collision::{BlockView, Bounds};
 use crate::container;
@@ -35,6 +36,11 @@ pub(super) struct Click {
     pub face: Face,
     pub cursor: [f32; 3],
     pub offhand: bool,
+}
+
+/// Whether a click opens the menu of this container.
+fn opens(block: blazerod_data::Block) -> bool {
+    container::kind(block).is_some() && block != blazerod_data::Block::CHISELED_BOOKSHELF
 }
 
 /// The side of the block which was clicked.
@@ -70,12 +76,14 @@ pub(super) fn asks_the_block(playing: &Playing, click: Click) -> bool {
 }
 
 /// Whether this block takes nothing from what the hand holds, and lets the click go on: a
-/// jukebox without a disc, and a lectern, which only the other hand gets this far.
+/// jukebox without a disc, and a lectern or a chiseled bookshelf, which keep for themselves
+/// what is for them before this is asked.
 fn takes_nothing(clicked: BlockState) -> bool {
     let empty = |property| clicked.get(property) == Some(false);
     match clicked.block().interaction() {
         "JukeboxBlock" => empty(properties::HAS_RECORD),
         "LecternBlock" => empty(properties::HAS_BOOK),
+        "ChiseledBookShelfBlock" => true,
         _ => false,
     }
 }
@@ -131,9 +139,39 @@ fn entry_fields(block: Block, stack: &Stack) -> Option<Compound> {
     let Some(Tag::Compound(components)) = stack.kind.raw.get("components") else {
         return None;
     };
+    // Loaded on its own (`item_data`).
+    let loaded = |name: &JavaString| {
+        Identifier::parse(&name.to_string_lossy())
+            .is_ok_and(|id| id.as_str() == "minecraft:block_entity_data")
+    };
+    if components.iter().all(|(name, _)| loaded(name)) {
+        return Some(Compound::new());
+    }
     match container::held_kind(block) {
         Some(_) => container::from_components(block, components),
         None => block_entity::from_components(block_entity::kind(block)?, components),
+    }
+}
+
+/// The `block_entity_data` which `stack` brings to `block`, `None` if it brings none: that of
+/// another type, or one for operators alone when `game_master` is not. An error if it would be
+/// lost.
+fn item_data(block: Block, stack: &Stack, game_master: bool) -> Result<Option<Compound>, ()> {
+    let Some(Tag::Compound(data)) = stack.component("block_entity_data") else {
+        return Ok(None);
+    };
+    // Without a type, it is not the component: nothing may be dropped.
+    let id = data.get("id").and_then(Identifier::from_nbt).ok_or(())?;
+    let kind = block_data::kind_of(block);
+    let Some(kind) = kind.filter(|kind| id.as_str() == kind.name()) else {
+        return Ok(None);
+    };
+    if block_data::operators_only(kind) && !game_master {
+        return Ok(None);
+    }
+    match block_data::load(block, [0; 3], None, data) {
+        Ok(_) => Ok(Some(data.clone())),
+        Err(block_data::Unsupported) => Err(()),
     }
 }
 
@@ -184,7 +222,7 @@ impl Game {
             .contains(&state.block())
                 || super::window::anvil::is_anvil(state.block())
                 || state.block() == blazerod_data::Block::ENDER_CHEST
-                || container::kind(state.block()).is_some();
+                || opens(state.block());
             // A spectator only looks (`CONSUME`).
             if menu && !spectator {
                 self.swing_arm(id, click.offhand);
@@ -219,7 +257,7 @@ impl Game {
             if state.block() == blazerod_data::Block::ENDER_CHEST {
                 return self.open_ender_chest(id, click.pos);
             }
-            if container::kind(state.block()).is_some() {
+            if opens(state.block()) {
                 return self.open_container(id, click.pos, state);
             }
         }
@@ -232,6 +270,7 @@ impl Game {
             || self.use_vault(id, click)
             || self.use_lectern(id, click)
             || self.use_jukebox(id, click)
+            || self.use_bookshelf(id, click)
             || self.use_sound_block(id, click)
             || self.use_block(id, click)
         {
@@ -328,8 +367,15 @@ impl Game {
         let fields = stack
             .has_patch()
             .then(|| entry_fields(placed.state.block(), stack));
+        // Nobody places it: nothing for operators alone.
+        let Ok(data) = item_data(placed.state.block(), stack, false) else {
+            return false;
+        };
         if fields == Some(None) || !self.chunks.change_block(target, placed.state, UPDATE_ALL) {
             return false;
+        }
+        if let Some(data) = data {
+            self.chunks.load_item_data(target, &data);
         }
         if let Some(Some(fields)) = fields {
             self.chunks.fill_container(target, fields);
@@ -568,6 +614,8 @@ impl Game {
         }
         let patched = stack.has_patch();
         let consumes = !playing.player.abilities.instabuild;
+        // `canUseGameMasterBlocks`.
+        let game_master = !consumes && self.commands.level(playing.uuid) >= 2;
         if consumes && !inventory.take_one(slot) {
             return false;
         }
@@ -599,7 +647,12 @@ impl Game {
         // A block entity keeps the components of its stack (`applyComponentsFromItemStack`): only
         // the containers and the banners take them, placing any other would lose them.
         let mut fields = None;
+        let mut data = None;
         if patched && placed.state.block_entity() {
+            let Ok(brought) = item_data(placed.state.block(), &held, game_master) else {
+                return false;
+            };
+            data = brought;
             let Some(taken) = entry_fields(placed.state.block(), &held) else {
                 return false;
             };
@@ -685,6 +738,9 @@ impl Game {
             self.chunks.change_block(at, state, UPDATE_ALL);
         }
         let copied = fields.is_some();
+        if let Some(data) = data {
+            self.chunks.load_item_data(placed.pos, &data);
+        }
         if let Some(fields) = fields {
             self.chunks.fill_container(placed.pos, fields);
         }
@@ -868,3 +924,6 @@ mod small_tests;
 pub(super) mod tests;
 #[cfg(test)]
 mod water_plant_tests;
+
+#[cfg(test)]
+mod data_tests;

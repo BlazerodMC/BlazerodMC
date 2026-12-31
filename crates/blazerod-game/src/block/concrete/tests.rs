@@ -82,7 +82,7 @@ fn each_colour_hardens_into_its_own_concrete() {
             properties: Vec::new(),
             data: None,
         };
-        chunks.place_input(BESIDE[1], &input, UPDATE_CLIENTS);
+        chunks.place_input(BESIDE[1], &input, UPDATE_CLIENTS, &mut None);
         assert_eq!(block_at(&chunks, BESIDE[1]).name(), name);
     }
     assert_eq!(colours, 16);

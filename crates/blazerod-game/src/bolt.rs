@@ -25,6 +25,8 @@ pub struct Bolt {
     pub(crate) lights: Option<u8>,
     /// It strikes what is around at this tick.
     pub(crate) strikes: bool,
+    /// Seen and heard only: it harms nothing and lights nothing.
+    pub(crate) visual_only: bool,
     pub(crate) removed: bool,
     saved: Option<Box<Compound>>,
 }
@@ -56,6 +58,7 @@ impl Bolt {
             flashes: None,
             lights: None,
             strikes: false,
+            visual_only: false,
             removed: false,
             saved: None,
         }
@@ -90,6 +93,10 @@ impl Bolt {
         data.insert("id", Tag::String(kind.name().into()));
         data.insert("Pos", Tag::List(self.position.map(Tag::Double).to_vec()));
         data.insert("UUID", words(self.uuid));
+        // Ours: vanilla does not save its bolts.
+        if self.visual_only {
+            data.insert("visual_only", Tag::Byte(1));
+        }
         data
     }
 
@@ -108,6 +115,7 @@ impl Bolt {
         let position = std::array::from_fn(|a| position[a].clamp(-FARTHEST[a], FARTHEST[a]));
         let own = uuid(data.get("UUID")).unwrap_or(new_uuid);
         let mut bolt = Self::new(id, own, position);
+        bolt.visual_only = matches!(data.get("visual_only"), Some(Tag::Byte(1)));
         bolt.saved = Some(Box::new(data.clone()));
         Some(bolt)
     }

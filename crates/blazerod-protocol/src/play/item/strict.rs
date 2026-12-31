@@ -9,7 +9,7 @@
 //! vanilla's message by its key, which this server cannot translate; a repeated enchantment is
 //! named by its identifier alone.
 
-use blazerod_data::{DataComponentType as Kind, MobEffect, Potion, Registry};
+use blazerod_data::{BlockEntityType, DataComponentType as Kind, MobEffect, Potion, Registry};
 use blazerod_nbt::{Compound, Tag, snbt};
 
 use super::Component;
@@ -38,8 +38,15 @@ impl Component {
         let text;
         let tag = match (kind, tag) {
             (Kind::CUSTOM_DATA, Tag::Compound(_)) => tag,
-            (Kind::CUSTOM_DATA, _) => {
+            (Kind::BLOCK_ENTITY_DATA, Tag::Compound(found)) => {
+                typed(tag, found)?;
+                tag
+            }
+            (Kind::CUSTOM_DATA | Kind::BLOCK_ENTITY_DATA, _) => {
                 text = flattened(tag).map_err(Refusal::Invalid)?;
+                if let (Kind::BLOCK_ENTITY_DATA, Tag::Compound(found)) = (kind, &text) {
+                    typed(&text, found)?;
+                }
                 &text
             }
             _ => {
@@ -49,6 +56,22 @@ impl Component {
         };
         Self::from_nbt(kind, tag).ok_or(Refusal::Unsupported)
     }
+}
+
+/// The `id` of a `TypedEntityData`, which names a type of block entity.
+fn typed(tag: &Tag, found: &Compound) -> Result<(), Refusal> {
+    let Some(id) = found.get("id") else {
+        let message = format!("Expected 'id' field in {}", snbt::to_string(tag));
+        return Err(Refusal::Invalid(message));
+    };
+    let id = identifier(id).map_err(Refusal::Invalid)?;
+    if BlockEntityType::from_name(id.as_str()).is_some() {
+        return Ok(());
+    }
+    Err(Refusal::Invalid(format!(
+        "Unknown registry key in ResourceKey[minecraft:root / minecraft:block_entity_type]: {}",
+        id.as_str()
+    )))
 }
 
 /// `COMPOUND_TAG_CODEC` given something else than a compound: a string of SNBT.

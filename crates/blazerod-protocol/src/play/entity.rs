@@ -859,6 +859,14 @@ packet! {
 }
 
 packet! {
+    /// `ClientboundSetPassengersPacket`: all who sit on the vehicle, the first of them first.
+    pub struct SetPassengers {
+        pub vehicle: VarInt,
+        pub passengers: List<VarInt>,
+    }
+}
+
+packet! {
     /// `ClientboundRemoveEntitiesPacket`.
     pub struct RemoveEntities {
         pub entity_ids: List<VarInt>,

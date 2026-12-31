@@ -256,3 +256,14 @@ fn a_painting_is_read_back_as_it_was_written() {
     unknown.insert("variant", Tag::String("example:mine".into()));
     assert!(Frame::load(2, &unknown, 1).is_none());
 }
+
+#[test]
+fn a_teleported_painting_goes_whole() {
+    let (mut game, id) = before(GameType::Survival, 2, 1);
+    hang(&mut game, id);
+    game.run_console("tp @e[type=painting] 5.5 -58.2 2.5", true);
+    let moved = &paintings(&game)[0];
+    assert_eq!(moved.block, [5, -59, 2]);
+    // West of its wall, two wide to the south.
+    assert_eq!(moved.position, [5.96875, f64::from(-59), 3.0]);
+}

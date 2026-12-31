@@ -259,6 +259,8 @@ impl Game {
             let kept = |axis: usize, v: f64| if to.relative[axis] { v } else { 0.0 };
             [kept(0, x), 0.0, kept(2, z)]
         };
+        // `teleportTo` gets off.
+        self.get_off(id);
         if let Some(playing) = self.players.get_mut(&id) {
             let player = &mut playing.player;
             player.position = place(player.position);
@@ -274,6 +276,12 @@ impl Game {
         } else if let Some(at) = self.entities.store.index(id) {
             let entity = &mut self.entities.store.entry_mut(at).entity;
             entity.turn(|[pitch, yaw]| [angle(0, pitch).clamp(-90.0, 90.0), angle(1, yaw)]);
+            if let Entity::Frame(frame) = entity {
+                // What hangs goes by whole cells, and keeps its ways.
+                frame.move_to(place(frame.position));
+                self.entity_moved(id);
+                return true;
+            }
             let body = entity.body_mut();
             body.position = place(body.position);
             body.velocity = keep(body.velocity);

@@ -62,7 +62,7 @@
 | PLR-0058 | "flying" kick after 80 ticks in the air, adjusted to gravity, if allow-flight is false | server/network/ServerGamePacketListenerImpl.java tickPlayer | #106 | todo | | |
 | PLR-0059 | "flying" kick for a vehicle in the air too long | server/network/ServerGamePacketListenerImpl.java tickPlayer | #106 | todo | | |
 | PLR-0060 | Coordinates clamped to ±3e7 horizontal and ±2e7 vertical, rotation normalized | server/network/ServerGamePacketListenerImpl.java handlePlayerPositionChange | #106 | done | #365 | `game::tests::a_move_is_taken_within_the_bounds` |
-| PLR-0061 | "moved too quickly" anti-cheat: threshold 100 (300 with elytra) per packet, at most 5 packets per tick, sent back to the old position | server/network/ServerGamePacketListenerImpl.java handlePlayerPositionChange | #106 | todo | | |
+| PLR-0061 | "moved too quickly" anti-cheat: threshold 100 (300 with elytra) per packet, at most 5 packets per tick, sent back to the old position | server/network/ServerGamePacketListenerImpl.java handlePlayerPositionChange | #106 | wip | #1164 | `game::gliding::tests::a_glider_may_move_farther_in_a_packet` (missing: the rule `elytra_movement_check`) |
 | PLR-0062 | "moved wrongly" anti-cheat: deviation > 0.0625 after collision simulation outside creative/spectator, correction | server/network/ServerGamePacketListenerImpl.java handlePlayerPositionChange | #106 | done | #365 | `game::movement::tests::a_move_the_blocks_refuse_is_undone` |
 | PLR-0063 | Rejection of a movement that enters a new collision | server/network/ServerGamePacketListenerImpl.java isEntityCollidingWithAnythingNew | #106 | done | #365 | `game::movement::tests::who_is_inside_a_block_may_walk_out` |
 | PLR-0064 | Jump deduced server-side when the client leaves the ground going up | server/network/ServerGamePacketListenerImpl.java handlePlayerPositionChange | #106 | done | #365 | `game::movement::tests::jumps_add_up_and_a_teleport_stops_them` |
@@ -171,7 +171,7 @@
 | PLR-0167 | Sneaking: do not fall off edges (0.05 step) | world/entity/player/Player.java maybeBackOffFromEdge | #110 | todo | | |
 | PLR-0168 | Flying: not affected by fluids, cobwebs or bubbles, speed ×2 when sprinting | world/entity/player/Player.java getFlyingSpeed | #110 | todo | | |
 | PLR-0169 | No fall damage if flight allowed, stat beyond 2 blocks | world/entity/player/Player.java causeFallDamage | #110 | todo | | |
-| PLR-0170 | Start of elytra flight (not in a liquid) | world/entity/player/Player.java tryToStartFallFlying | #110 | todo | | |
+| PLR-0170 | Start of elytra flight (not in a liquid) | world/entity/player/Player.java tryToStartFallFlying | #110 | done | #1164 | `game::gliding::tests` |
 | PLR-0171 | XP: points, levels, cost curve per step (7+2n, 37+5n, 112+9n) | world/entity/player/Player.java getXpNeededForNextLevel | #110 | todo | | |
 | PLR-0172 | Adding XP with positive and negative level crossing, score | world/entity/player/Player.java giveExperiencePoints | #110 | todo | | |
 | PLR-0173 | Level up sound every 5 levels | world/entity/player/Player.java giveExperienceLevels | #110 | todo | | |
@@ -204,8 +204,8 @@
 | PLR-0200 | No fall damage under the impulse of a wind charge or mace (40-tick grace) | world/entity/LivingEntity.java causeFallDamage | #108 | wip | | `game::combat::tests::mace::a_fall_after_a_smash_counts_from_where_it_started` (missing: no wind charge) |
 | PLR-0201 | Freezing in powder snow: slowdown and damage every 40 ticks | world/entity/LivingEntity.java aiStep | #108 | todo | | |
 | PLR-0202 | Crowding: damage beyond maxEntityCramming | world/entity/LivingEntity.java pushEntities | #108 | todo | | |
-| PLR-0203 | Elytra: flight conditions, wear every 20 ticks | world/entity/LivingEntity.java updateFallFlying | #108 | todo | | |
-| PLR-0204 | Elytra: collision damage against a wall | world/entity/LivingEntity.java handleFallFlyingCollisions | #108 | todo | | |
+| PLR-0203 | Elytra: flight conditions, wear every 20 ticks | world/entity/LivingEntity.java updateFallFlying | #108 | wip | #1164 | `game::gliding::tests` (missing: no `elytra_glide` game event) |
+| PLR-0204 | Elytra: collision damage against a wall | world/entity/LivingEntity.java handleFallFlyingCollisions | #108 | done | #1164 | `game::gliding::tests::a_wall_hurts_by_the_speed_lost_on_it` |
 | PLR-0205 | Spin attack (riptide): collision with entities and stop against a wall | world/entity/LivingEntity.java checkAutoSpinAttack | #108 | wip | | `game::arrows::tests::a_spin_attack_strikes_the_first_it_meets` (missing: a wall does not end the spin) |
 | PLR-0206 | Effects: addition, merging, removal, attribute modifiers, resync every 600 ticks | world/entity/LivingEntity.java tickEffects | #108 | done |  | game::effects::tests::a_hidden_effect_is_told_when_it_comes_back_and_a_long_one_every_600_ticks, game::effects::tests |
 | PLR-0207 | Effect immunities per entity type | world/entity/LivingEntity.java canBeAffected | #108 | done | #891 | mob::effects::tests |

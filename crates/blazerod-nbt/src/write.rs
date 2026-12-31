@@ -134,3 +134,37 @@ impl<'a> Writer<'a> {
         }
     }
 }
+
+impl Compound {
+    /// Whether, once written, it nests more than `levels` compounds and lists, itself counted:
+    /// past [`crate::MAX_DEPTH`] with what holds it, it cannot be read back.
+    #[must_use]
+    pub fn nests_more_than(&self, levels: usize) -> bool {
+        let Some(below) = levels.checked_sub(1) else {
+            return true;
+        };
+        self.iter().any(|(_, tag)| too_deep(tag, below))
+    }
+}
+
+fn too_deep(tag: &Tag, levels: usize) -> bool {
+    match tag {
+        Tag::Compound(compound) => compound.nests_more_than(levels),
+        Tag::List(list) => {
+            let Some(below) = levels.checked_sub(1) else {
+                return true;
+            };
+            let first = list.first().map_or(0, Tag::id);
+            // As `Writer::list` wraps them.
+            let wraps = first == 10 || list.iter().any(|tag| tag.id() != first);
+            list.iter().any(|tag| match tag {
+                Tag::Compound(compound) if !compound.is_wrapper() => {
+                    compound.nests_more_than(below)
+                }
+                tag if wraps => below == 0 || too_deep(tag, below - 1),
+                tag => too_deep(tag, below),
+            })
+        }
+        _ => false,
+    }
+}

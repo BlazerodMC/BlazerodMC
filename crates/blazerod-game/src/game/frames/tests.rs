@@ -6,7 +6,7 @@ use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_world::save::GameType;
 
 use crate::block::Direction;
-use crate::game::explosion::Interaction;
+use crate::game::explosion::{Interaction, Source};
 use crate::game::movement::tests::{FLOOR, packets};
 use crate::game::place::tests::{builder, click_face, give};
 use crate::game::{Game, Input, SHIFT};
@@ -367,11 +367,13 @@ fn a_frame_is_read_back_as_it_was_written() {
     emptied.item = None;
     assert!(emptied.save().get("Item").is_none());
 
+    // A cell sixteen blocks off is not believed: it hangs where it is.
     let mut far = saved.clone();
-    far.insert("block_pos", Tag::IntArray(vec![17, Y + 1, 2]));
-    assert!(Frame::load(9, &far, 1).is_none());
-    far.insert("block_pos", Tag::IntArray(vec![16, Y + 1, 2]));
-    assert!(Frame::load(9, &far, 1).is_some());
+    for (said, cell) in [(17, 1), (16, 16)] {
+        far.insert("block_pos", Tag::IntArray(vec![said, Y + 1, 2]));
+        let read = Frame::load(9, &far, 1).expect("a frame");
+        assert_eq!(read.block, [cell, Y + 1, 2], "{said}");
+    }
     let mut turned = saved;
     turned.insert("ItemRotation", Tag::Byte(9));
     turned.insert("Facing", Tag::Byte(8));
@@ -501,4 +503,91 @@ fn a_frame_is_not_hung_under_the_world() {
     click_face(&mut game, id, [1, -64, 0], Face::Down);
     assert_eq!(game.frames().len(), 0);
     assert_eq!(selected(&game, id), 3);
+}
+
+#[test]
+fn an_invulnerable_frame_yields_to_a_creative_blow_alone() {
+    let (mut game, id, target) = hung(GameType::Survival, "minecraft:apple");
+    use_it(&mut game, id, target);
+    let mut saved = frame(&game).save();
+    saved.insert("Invulnerable", Tag::Byte(1));
+    let read = Frame::load(target, &saved, 1).expect("a frame");
+    *game.entities.store.get_mut::<Frame>(target).unwrap() = read;
+    punch(&mut game, id, target);
+    assert!(frame(&game).item.is_some());
+    assert!(lying(&game).is_empty());
+    let abilities = &mut game.players.get_mut(&id).unwrap().player.abilities;
+    abilities.instabuild = true;
+    punch(&mut game, id, target);
+    punch(&mut game, id, target);
+    assert_eq!(game.frames().len(), 0);
+}
+
+#[test]
+fn a_teleported_frame_goes_whole_and_falls_where_nothing_holds_it() {
+    let (mut game, id, target) = hung(GameType::Survival, "minecraft:apple");
+    game.tick();
+    packets(&mut game, id);
+    // Within the section: those near are told of the new cell.
+    game.run_console("tp @e[type=item_frame] 3.5 -58.2 5.5", true);
+    game.tick();
+    let told = packets(&mut game, id);
+    assert!(told.iter().any(|packet| matches!(packet,
+        Clientbound::SetEntityData(data) if data.entity_id == target)));
+    let moved = frame(&game);
+    assert_eq!((moved.block, moved.facing), ([3, -59, 5], Direction::West));
+    assert_eq!(moved.position, [3.96875, -58.875, 5.5]);
+    ticks(&mut game, 101);
+    assert_eq!(game.frames().len(), 0);
+}
+
+#[test]
+fn a_creature_s_blast_spares_frames_without_mob_griefing() {
+    for (griefing, left) in [(false, 1), (true, 0)] {
+        let (mut game, _, _) = hung(GameType::Survival, "minecraft:apple");
+        game.game_rules.values.mob_griefing = griefing;
+        let source = Source {
+            creature: true,
+            ..Source::default()
+        };
+        let at = [0.5, f64::from(Y) + 1.5, 2.5];
+        game.explode_from(at, 3.0, Interaction::Tnt, &source);
+        assert_eq!(game.frames().len(), left, "{griefing}");
+    }
+}
+
+#[test]
+fn the_blast_of_a_creative_player_goes_through_and_gives_nothing() {
+    let (mut game, id, target) = hung(GameType::Creative, "minecraft:apple");
+    use_it(&mut game, id, target);
+    let mut saved = frame(&game).save();
+    saved.insert("Invulnerable", Tag::Byte(1));
+    let read = Frame::load(target, &saved, 1).expect("a frame");
+    *game.entities.store.get_mut::<Frame>(target).unwrap() = read;
+    let source = Source {
+        owner: Some(id),
+        ..Source::default()
+    };
+    let at = [0.5, f64::from(Y) + 1.5, 2.5];
+    game.explode_from(at, 3.0, Interaction::Tnt, &source);
+    assert_eq!(game.frames().len(), 0);
+    // The stone falls all the same.
+    let of_the_frame = |fell: &(Item, i32)| [Item::APPLE, Item::ITEM_FRAME].contains(&fell.0);
+    assert!(!lying(&game).iter().any(of_the_frame));
+
+    let (mut game, _, target) = hung(GameType::Creative, "minecraft:apple");
+    game.entities.store.get_mut::<Frame>(target).unwrap().fixed = true;
+    game.explode_from(at, 3.0, Interaction::Tnt, &source);
+    assert_eq!(game.frames().len(), 0);
+}
+
+#[test]
+fn a_frame_is_summoned_where_the_command_says() {
+    let (mut game, _) = beside(GameType::Survival, "minecraft:stick");
+    let line = "summon item_frame 1.5 -58 2.5 {Facing:4b,Fixed:1b}";
+    game.run_console(line, true);
+    let summoned = frame(&game);
+    assert_eq!(summoned.facing, Direction::West);
+    assert!(summoned.fixed);
+    assert_eq!(summoned.block, [1, -58, 2]);
 }

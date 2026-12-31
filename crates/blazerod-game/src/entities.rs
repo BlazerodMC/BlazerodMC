@@ -232,7 +232,7 @@ impl Entity {
         each!(self, one => one.removed = true);
     }
 
-    fn key(&self) -> Key {
+    pub(crate) fn key(&self) -> Key {
         match self {
             Self::Item(item) => Key::Item(item.stack.kind.item),
             Self::Orb(orb) => Key::Orb(orb.id.rem_euclid(GROUPS), orb.value),

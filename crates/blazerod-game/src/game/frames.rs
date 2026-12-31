@@ -291,6 +291,7 @@ impl Game {
         };
         let bounds = frame.shape();
         let (fixed, full, block) = (frame.fixed, frame.item.is_some(), frame.block);
+        let invulnerable = frame.invulnerable();
         let [x, y, z] = block;
         let Some(playing) = self.players.get(&id) else {
             return;
@@ -299,7 +300,7 @@ impl Game {
         if !self.border.holds_block(x, z)
             || self.protected(playing, BlockPos { x, y, z })
             || !playing.reaches(playing.held_stack().as_ref(), &bounds)
-            || (fixed && !creative)
+            || ((fixed || invulnerable) && !creative)
         {
             return;
         }
@@ -406,13 +407,16 @@ impl Game {
         true
     }
 
-    /// A blast takes down whole whatever is not fixed to stay.
-    pub(super) fn frame_in_blast(&mut self, target: i32) {
+    /// A blast takes down whole whatever is not fixed to stay. That of `owner`, a creative
+    /// player, goes through `Fixed` and `Invulnerable` and gives nothing.
+    pub(super) fn frame_in_blast(&mut self, target: i32, owner: Option<i32>) {
         let Some(frame) = self.entities.store.get::<Frame>(target) else {
             return;
         };
-        let spared = frame.tag("Invulnerable").and_then(Tag::as_int) == Some(1);
-        if !frame.fixed && !spared && self.break_frame(target, false) {
+        let owner = owner.and_then(|id| self.players.get(&id));
+        let creative = owner.is_some_and(|playing| playing.player.abilities.instabuild);
+        let spared = frame.invulnerable() && !creative;
+        if (!frame.fixed || creative) && !spared && self.break_frame(target, creative) {
             self.remove_entities(&[target]);
         }
     }

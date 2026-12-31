@@ -82,15 +82,15 @@ impl LootTables {
     }
 }
 
-fn parsed(text: &str) -> Result<Json> {
+pub(super) fn parsed(text: &str) -> Result<Json> {
     json::parse(text).ok_or_else(|| "invalid JSON".to_owned())
 }
 
 /// An object whose keys are all among `keys`.
-struct Object<'a>(&'a Json);
+pub(super) struct Object<'a>(&'a Json);
 
 impl<'a> Object<'a> {
-    fn new(json: &'a Json, keys: &[&str]) -> Result<Self> {
+    pub(super) fn new(json: &'a Json, keys: &[&str]) -> Result<Self> {
         let Json::Object(entries) = json else {
             return Err("object expected".to_owned());
         };
@@ -100,11 +100,11 @@ impl<'a> Object<'a> {
         }
     }
 
-    fn get(&self, key: &str) -> Option<&'a Json> {
+    pub(super) fn get(&self, key: &str) -> Option<&'a Json> {
         self.0.get(key)
     }
 
-    fn need(&self, key: &str) -> Result<&'a Json> {
+    pub(super) fn need(&self, key: &str) -> Result<&'a Json> {
         self.get(key).ok_or_else(|| format!("missing `{key}`"))
     }
 
@@ -130,16 +130,16 @@ fn string(json: &Json) -> Result<&str> {
     }
 }
 
-fn identifier(text: &str) -> Result<String> {
+pub(super) fn identifier(text: &str) -> Result<String> {
     let id = Identifier::parse(text).map_err(|_| format!("invalid name `{text}`"))?;
     Ok(id.as_str().to_owned())
 }
 
-fn name(json: &Json) -> Result<String> {
+pub(super) fn name(json: &Json) -> Result<String> {
     identifier(string(json)?)
 }
 
-fn int(json: &Json) -> Result<i32> {
+pub(super) fn int(json: &Json) -> Result<i32> {
     match json {
         Json::Number(text) => text
             .parse()
@@ -149,7 +149,7 @@ fn int(json: &Json) -> Result<i32> {
 }
 
 /// A float provider, of which only the constants are handled.
-fn float(json: &Json) -> Result<f32> {
+pub(super) fn float(json: &Json) -> Result<f32> {
     match json {
         Json::Number(text) => text.parse().map_err(|_| format!("number expected: {text}")),
         Json::Object(_) => {
@@ -163,15 +163,19 @@ fn float(json: &Json) -> Result<f32> {
     }
 }
 
-fn provider(json: &Json) -> Result<Int> {
+pub(super) fn provider(json: &Json) -> Result<Int> {
     if let Json::Number(_) = json {
         return Ok(Int::Constant(int(json)?));
     }
-    let object = Object::new(json, &["type", "value", "min", "max", "n", "p"])?;
+    let object = Object::new(json, &["type", "value", "min", "max", "n", "p", "inputs"])?;
     let part = |key| Ok::<_, String>(Box::new(provider(object.need(key)?)?));
     Ok(match name(object.need("type")?)?.as_str() {
         "minecraft:constant" => Int::Constant(int(object.need("value")?)?),
         "minecraft:uniform" => Int::Uniform(part("min")?, part("max")?),
+        "minecraft:add" => {
+            let inputs = list(object.need("inputs")?)?.iter().map(provider);
+            Int::Add(inputs.collect::<Result<_>>()?)
+        }
         "minecraft:binomial" => Int::Binomial(part("n")?, float(object.need("p")?)?),
         other => return Err(format!("unsupported int provider `{other}`")),
     })
@@ -195,7 +199,7 @@ fn range(json: &Json) -> Result<Range> {
 }
 
 /// `RegistryCodecs.holderSet`: a name, a `#` tag or a list of names.
-fn set<T: Clone>(
+pub(super) fn set<T: Clone>(
     json: &Json,
     registry: &str,
     element: impl Fn(&str) -> Option<T>,
@@ -276,7 +280,7 @@ fn float_range(json: &Json) -> Result<(f32, f32)> {
 /// How many of these draw what a stack can only hold once, however deep.
 fn draws(functions: &[Function]) -> usize {
     let each = functions.iter().map(|function| match &function.action {
-        Action::EnchantRandomly(_)
+        Action::EnchantRandomly { .. }
         | Action::EnchantWithLevels { .. }
         | Action::StewEffect(_)
         | Action::SetEnchantments(_) => 1,
@@ -342,14 +346,14 @@ fn item_predicate(json: &Json) -> Result<ItemPredicate> {
     })
 }
 
-struct Reader<'a> {
+pub(super) struct Reader<'a> {
     /// Every table by name, for the entries which name one.
-    tables: BTreeMap<&'a str, &'a str>,
-    predicates: BTreeMap<&'a str, &'a str>,
+    pub(super) tables: BTreeMap<&'a str, &'a str>,
+    pub(super) predicates: BTreeMap<&'a str, &'a str>,
     /// Conditions read for the current table.
-    conditions: Cell<usize>,
+    pub(super) conditions: Cell<usize>,
     /// How deep in the tables named by others.
-    depth: Cell<usize>,
+    pub(super) depth: Cell<usize>,
 }
 
 impl Reader<'_> {
@@ -441,11 +445,12 @@ impl Reader<'_> {
                 let item = Item::from_name(&name);
                 Gives::Item(item.ok_or_else(|| format!("unknown item `{name}`"))?)
             } else if kind == "minecraft:loot_table" {
-                // A table written in place has no name to find.
-                let value = string(object.need("value")?);
-                let named =
-                    value.map_err(|_| "unsupported entry `minecraft:loot_table`".to_owned())?;
-                Gives::Table(Box::new(self.nested(&identifier(named)?)?))
+                // Named, or written in its place.
+                let table = match object.need("value")? {
+                    written @ Json::Object(_) => self.body(written)?,
+                    named => self.nested(&identifier(string(named)?)?)?,
+                };
+                Gives::Table(Box::new(table))
             } else {
                 Gives::Nothing
             };
@@ -503,7 +508,7 @@ impl Reader<'_> {
     }
 
     /// A `modifier`: one function, or a list applied in order.
-    fn modifier(&self, json: Option<&Json>) -> Result<Vec<Function>> {
+    pub(super) fn modifier(&self, json: Option<&Json>) -> Result<Vec<Function>> {
         match json {
             None => Ok(Vec::new()),
             Some(Json::Array(functions)) => functions.iter().map(|f| self.function(f)).collect(),
@@ -524,11 +529,18 @@ impl Reader<'_> {
             "minecraft:apply_bonus" => &["enchantment", "formula", "parameters"],
             "minecraft:sequence" => &["functions"],
             "minecraft:set_potion" => &["id"],
+            "minecraft:set_components" => &["components"],
             "minecraft:set_damage" => &["damage", "add"],
             "minecraft:set_ominous_bottle_amplifier" => &["amplifier"],
             "minecraft:set_enchantments" => &["enchantments", "add"],
-            "minecraft:enchant_randomly" => &["options"],
-            "minecraft:enchant_with_levels" => &["levels", "options"],
+            "minecraft:enchant_randomly" => &[
+                "options",
+                "only_compatible",
+                "include_additional_cost_component",
+            ],
+            "minecraft:enchant_with_levels" => {
+                &["levels", "options", "include_additional_cost_component"]
+            }
             "minecraft:set_stew_effect" => &["effects"],
             "minecraft:copy_components" => &["source", "include"],
             "minecraft:copy_state" => &["block", "properties"],
@@ -571,6 +583,11 @@ impl Reader<'_> {
                     max: float(count.need("max")?)?,
                 }
             }
+            "minecraft:set_components" => {
+                let set = Object::new(object.need("components")?, &["minecraft:trim"])?;
+                let trim = Object::new(set.need("minecraft:trim")?, &["material", "pattern"])?;
+                Action::SetTrim(name(trim.need("material")?)?, name(trim.need("pattern")?)?)
+            }
             "minecraft:set_potion" => {
                 let id = name(object.need("id")?)?;
                 let potion = Potion::from_name(&id);
@@ -604,11 +621,19 @@ impl Reader<'_> {
             "minecraft:enchant_randomly" => {
                 let options = enchantments(object.need("options")?)?;
                 let options = options.iter().map(|name| enchantable(name));
-                Action::EnchantRandomly(options.collect::<Result<_>>()?)
+                Action::EnchantRandomly {
+                    options: options.collect::<Result<_>>()?,
+                    compatible: match object.get("only_compatible") {
+                        None => true,
+                        given => flag(given)?,
+                    },
+                    priced: flag(object.get("include_additional_cost_component"))?,
+                }
             }
             "minecraft:enchant_with_levels" => Action::EnchantWithLevels {
                 levels: provider(object.need("levels")?)?,
                 options: selectable_options(object.get("options"))?,
+                priced: flag(object.get("include_additional_cost_component"))?,
             },
             "minecraft:set_stew_effect" => Action::StewEffect(stew_effects(&object)?),
             "minecraft:apply_bonus" => {
