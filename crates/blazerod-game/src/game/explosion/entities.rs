@@ -258,7 +258,10 @@ impl Game {
         }
         // The client of a player moves it: it is told the push. The server's velocity holds it
         // too: the motion of the hurt, sent after, sets the client's to it.
-        if let Some(playing) = self.players.get_mut(&id) {
+        // Vanilla's explosion does not look at spectators.
+        if let Some(playing) = self.players.get_mut(&id)
+            && playing.player.game_mode != GameType::Spectator
+        {
             // `ServerPlayer.onExplosionHit`: after a wind charge, a fall counts from here, for
             // 40 ticks of grace.
             if source.wind {

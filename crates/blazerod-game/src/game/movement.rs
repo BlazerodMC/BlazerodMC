@@ -1104,8 +1104,14 @@ impl Playing {
             let at = cell(self.player.position);
             self.damage.climbed = Some(Self::state_at(chunks, at));
         }
-        // A movement which ends at rest forgets a smash; one which ends a fall is judged first.
-        let resting = on_ground || wet.water || self.climbing(chunks);
+        // A movement which ends at rest, in a glide, in a spin or of a spectator forgets a smash
+        // or a burst, once the grace is over; one which ends a fall is judged first.
+        let liquid = wet.water || wet.crossed_water || wet.lava;
+        let landed_in_liquid = movement[1] < 1.0e-5 && liquid;
+        let carried = self.gliding() || self.spin.is_some();
+        let spectator = self.player.game_mode == GameType::Spectator;
+        let resting =
+            on_ground || landed_in_liquid || carried || spectator || self.climbing(chunks);
         if resting && !(on_ground && self.player.fall_distance > 0.0) {
             self.damage.settle();
         }
