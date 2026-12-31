@@ -208,6 +208,7 @@ impl Game {
                 velocity: at.map_or([0.0; 3], away),
                 name: name.clone(),
                 knocks: false,
+                pierces: false,
             };
             let placed = Placed {
                 no_projectile: true,

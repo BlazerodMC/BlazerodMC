@@ -115,6 +115,7 @@ impl Game {
                     velocity,
                     name: Text::translatable("entity.minecraft.trident"),
                     knocks: false,
+                    pierces: false,
                 });
                 self.damaged_by(target, kind, damage, shooter, direct)
             } else {
