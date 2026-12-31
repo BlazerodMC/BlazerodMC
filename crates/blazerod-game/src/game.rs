@@ -92,6 +92,7 @@ mod hazards;
 mod hoppers;
 mod hunger;
 mod ignite;
+mod item_harm;
 mod items;
 mod maps;
 mod tilting;

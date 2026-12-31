@@ -532,6 +532,7 @@ impl Game {
         self.sound_mobs();
         self.graze_mobs();
         self.lay_eggs();
+        self.harm_items();
         self.harm_mobs();
         // After their tick and its harm: what the sun sets alight is first hurt in the next one.
         self.burn_monsters();
