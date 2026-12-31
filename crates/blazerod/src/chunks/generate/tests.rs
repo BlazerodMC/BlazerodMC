@@ -453,7 +453,8 @@ fn a_new_world_has_its_structures() {
 }
 
 /// A buried treasure of a new world: its chest under the sand of the beach, with the loot
-/// seed which vanilla 26.4.1's own classes give it for this seed.
+/// seed which vanilla 26.4.1's own classes give it for this seed. A trial chamber lies
+/// under it: vanilla's chunk has the chest of its entrance too, and no other.
 #[test]
 fn a_new_world_has_its_buried_treasure() {
     let chunk = ChunkPos { x: 7, z: 3 };
@@ -464,7 +465,15 @@ fn a_new_world_has_its_buried_treasure() {
     server.close();
     let server = Server::with(noise, &dir, 1);
     let held = loot(&server.saved(chunk).unwrap());
-    let [chest] = &held[..] else {
+    let (chambers, treasure): (Vec<_>, Vec<_>) = held
+        .iter()
+        .partition(|chest| chest.table.starts_with("minecraft:chests/trial_chambers/"));
+    let [entrance] = &chambers[..] else {
+        panic!("{held:?}");
+    };
+    assert_eq!(entrance.pos, [127, -14, 49]);
+    assert_eq!(entrance.seed, 6_096_284_081_924_017_388);
+    let [chest] = &treasure[..] else {
         panic!("{held:?}");
     };
     assert_eq!(chest.id, "minecraft:chest");
