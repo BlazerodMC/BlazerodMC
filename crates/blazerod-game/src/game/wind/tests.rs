@@ -103,6 +103,12 @@ fn a_charge_thrown_at_the_feet_lifts_the_thrower_without_harm_and_forgives_the_f
     });
     let burst = burst.unwrap();
     assert_eq!(burst.radius, 1.2);
+    // A quarter of a block off the face it met.
+    assert!(
+        (burst.center.y - FLOOR - 0.25).abs() < 1e-9,
+        "{}",
+        burst.center.y
+    );
     let sound = i32::from(SoundEvent::ENTITY_WIND_CHARGE_WIND_BURST.id());
     assert!(format!("{:?}", burst.sound).contains(&sound.to_string()));
     // The floor stands.
@@ -144,9 +150,13 @@ fn a_burst_leaves_items_and_charges_where_they_are_and_needs_no_throw() {
     let stack = Stack::new(Item::STICK, 1, Compound::new());
     game.spawn_item(near, stack);
     let velocity = item_velocity(&game);
+    let before = game.players[&id].body.velocity[1];
     game.wind_burst([at[0], at[1] + 0.2, at[2]]);
     assert_eq!(item_velocity(&game), velocity);
-    assert!(game.players[&id].body.velocity[1] > 0.5);
+    // 0.2 off the feet, of a radius of 1.2, pushed 1.22 times as far.
+    let lift = game.players[&id].body.velocity[1] - before;
+    let expected = (1.0 - 0.2 / 2.4) * f64::from(1.22_f32);
+    assert!((lift - expected).abs() < 1e-6, "{lift}");
 }
 
 fn item_velocity(game: &Game) -> [f64; 3] {
@@ -192,4 +202,29 @@ fn who_threw_at_the_feet_falls_without_harm_down_to_there() {
     }
     leap(&mut game, id, 8.0);
     assert!(game.players[&id].player.health < health);
+}
+
+#[test]
+fn a_charge_takes_the_speed_of_who_throws_it() {
+    let (mut game, id) = holder(GameType::Creative, 0.0);
+    game.players.get_mut(&id).unwrap().known_movement = [0.5, 0.0, 0.0];
+    throw(&mut game, id);
+    let along = flying(&game)[0].velocity[0];
+    assert!((along - 0.5).abs() < 0.1, "{along}");
+}
+
+#[test]
+fn a_charge_hurts_a_creature_by_one() {
+    let (mut game, id) = holder(GameType::Survival, 15.0);
+    let [x, y, z] = game.players[&id].player.position;
+    let line = format!("summon pig {x} {y} {} {{NoAI:1b}}", z + 4.0);
+    game.run_console(&line, false);
+    let pig = game.mobs().iter().last().unwrap();
+    let (pig, health) = (pig.id, pig.health);
+    throw(&mut game, id);
+    for _ in 0..4 {
+        advance(&mut game, &[]);
+    }
+    assert!(flying(&game).is_empty());
+    assert_eq!(game.mobs().get(pig).unwrap().health, health - 1.0);
 }
