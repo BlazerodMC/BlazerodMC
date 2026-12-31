@@ -403,8 +403,7 @@ fn after_a_burst(block: &str) -> BlockState {
     game.run_console(&format!("setblock {} {b} {c} stone", a + 1), false);
     game.run_console(&format!("setblock {a} {b} {c} {block}"), false);
     game.wind_burst([f64::from(a) + 0.5, f64::from(b) + 0.5, f64::from(c) + 0.5]);
-    let state = View::new(&game.chunks).block_state(a, b, c).unwrap();
-    state
+    View::new(&game.chunks).block_state(a, b, c).unwrap()
 }
 
 #[test]
