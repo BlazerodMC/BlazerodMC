@@ -752,9 +752,11 @@ impl Arrivals {
     /// The advancements its own file holds, none without one.
     fn advancements(&self, uuid: u128) -> Advancements {
         match self.dir.load_advancements(uuid) {
-            Ok(text) => text.map_or_else(Advancements::default, |text| Advancements::read(&text)),
+            Ok(text) => text.map_or_else(Advancements::default, |text| {
+                Advancements::read(&text, uuid)
+            }),
             Err(error) => {
-                log::error!("Failed to read the advancements of a player: {error}");
+                log::error!("Failed to read the advancements of player {uuid:032x}: {error}");
                 Advancements::unreadable()
             }
         }

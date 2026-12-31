@@ -382,7 +382,7 @@ fn the_advancements_of_a_player_are_read_and_written_with_them() {
     let file = r#"{"example:of/a_pack":{"criteria":{"x":"y"},"done":true},"DataVersion":4000}"#;
     world.dir.save_advancements(1, file).unwrap();
     let player = moved(&storage);
-    let read = Advancements::read(file);
+    let read = Advancements::read(file, 1);
     assert_eq!(*player.advancements, read);
     fault(&storage, "save");
     storage.save(1, "p".to_owned(), player);

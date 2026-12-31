@@ -12,6 +12,7 @@ mod lock;
 mod tests;
 
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use blazerod_nbt::{Compound, Tag};
@@ -194,10 +195,15 @@ impl WorldDir {
     /// Vanilla rewrites the file in place; here a temporary file replaces it with one rename.
     pub fn save_advancements(&self, uuid: u128, text: &str) -> Result<(), Error> {
         let path = self.advancements_path(uuid);
-        fs::create_dir_all(path.parent().unwrap_or(&self.root))?;
-        let temporary = path.with_extension("json.tmp");
-        fs::write(&temporary, text)?;
-        Ok(file::replace(&path, &temporary, None, true)?)
+        let directory = path.parent().unwrap_or(&self.root);
+        fs::create_dir_all(directory)?;
+        let prefix = format!("{}-", hyphenated(uuid));
+        // No copy of the old one is kept: nothing would read it, and the one rename leaves the
+        // old file until the new one is in its place.
+        file::save_with(directory, &prefix, ".json", &path, None, |mut file| {
+            file.write_all(text.as_bytes())?;
+            file.sync_all()
+        })
     }
 
     /// `<world>/data` for the server, `<dimension>/data` otherwise.

@@ -3,6 +3,7 @@
 //! else the file holds as it was.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::SystemTime;
 
 use blazerod_data::recipes::advancement;
@@ -14,8 +15,8 @@ const CRITERION: &str = "has_the_recipe";
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Advancements {
-    /// The file as it was read.
-    file: Map<String, Value>,
+    /// The file as it was read, shared so that a copy of this does not copy it.
+    file: Arc<Map<String, Value>>,
     /// Those earned since, by their recipe, with when.
     earned: BTreeMap<u16, SystemTime>,
     /// The file could not be read: it is left as it is.
@@ -24,14 +25,14 @@ pub struct Advancements {
 
 impl Advancements {
     #[must_use]
-    pub fn read(text: &str) -> Self {
+    pub fn read(text: &str, player: u128) -> Self {
         match serde_json::from_str(text) {
             Ok(file) => Self {
-                file,
+                file: Arc::new(file),
                 ..Self::default()
             },
             Err(error) => {
-                log::error!("Failed to read the advancements of a player: {error}");
+                log::error!("Failed to read the advancements of player {player:032x}: {error}");
                 Self::unreadable()
             }
         }
@@ -46,13 +47,13 @@ impl Advancements {
         }
     }
 
-    /// The file to write, `date` writing when each was earned; `None` if it would not change.
+    /// The file to write, `date` writing when each was earned; `None` if nothing was earned or the file is to be left.
     #[must_use]
     pub fn write(&self, date: impl Fn(SystemTime) -> String) -> Option<String> {
         if self.earned.is_empty() || self.unreadable {
             return None;
         }
-        let mut file = self.file.clone();
+        let mut file = Map::clone(&self.file);
         for (&recipe, &when) in &self.earned {
             let Some(name) = advancement(recipe) else {
                 continue;

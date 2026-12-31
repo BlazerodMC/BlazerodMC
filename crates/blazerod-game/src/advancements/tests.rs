@@ -33,7 +33,7 @@ fn an_earned_advancement_is_written_as_vanilla_writes_it_and_read_back() {
     });
     assert_eq!(entry, &expected);
     assert_eq!(file["DataVersion"], DATA_VERSION);
-    let read = Advancements::read(&file.to_string());
+    let read = Advancements::read(&file.to_string(), 1);
     assert!(read.has(cauldron));
     assert!(!read.has(recipe("bucket")));
     assert_eq!(read.write(date), None);
@@ -51,7 +51,7 @@ fn a_file_of_vanilla_is_kept_whole() {
         "example:of/a_pack": {"criteria": {"x": "y"}, "done": true},
         "DataVersion": 4000,
     });
-    let mut advancements = Advancements::read(&file.to_string());
+    let mut advancements = Advancements::read(&file.to_string(), 1);
     assert!(advancements.has(recipe("cauldron")));
     advancements.earn(recipe("bucket"));
     let new = written(&advancements);
@@ -64,7 +64,7 @@ fn a_file_of_vanilla_is_kept_whole() {
 #[test]
 fn a_file_which_cannot_be_read_is_not_written_over() {
     for text in ["", "{", "[]", "3"] {
-        let mut advancements = Advancements::read(text);
+        let mut advancements = Advancements::read(text, 1);
         advancements.earn(recipe("cauldron"));
         assert!(advancements.has(recipe("cauldron")), "{text}");
         assert_eq!(advancements.write(date), None, "{text}");
