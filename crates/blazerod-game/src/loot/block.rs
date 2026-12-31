@@ -143,6 +143,7 @@ impl LootTables {
             on_fire: false,
             wool: None,
             killed_by_player: false,
+            by_skeleton: false,
             baby: false,
             unfound_map: false,
             above: broken.above,

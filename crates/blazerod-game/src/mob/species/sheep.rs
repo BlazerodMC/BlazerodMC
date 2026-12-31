@@ -25,8 +25,8 @@ pub static SHEEP: Species = Species {
         Voice {
             hurt: SoundEvent::ENTITY_SHEEP_HURT,
             death: SoundEvent::ENTITY_SHEEP_DEATH,
-            ambient: SoundEvent::ENTITY_SHEEP_AMBIENT,
-            step: SoundEvent::ENTITY_SHEEP_STEP,
+            ambient: Some(SoundEvent::ENTITY_SHEEP_AMBIENT),
+            step: Some(SoundEvent::ENTITY_SHEEP_STEP),
             eat: None,
         },
     )],

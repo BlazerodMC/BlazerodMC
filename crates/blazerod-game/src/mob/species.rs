@@ -11,12 +11,14 @@ use super::goals::Goal;
 use crate::game::mobs::biome_tagged;
 
 mod cow;
+mod creeper;
 mod pig;
 mod sheep;
 mod skeleton;
 mod zombie;
 
 pub use cow::COW;
+pub use creeper::CREEPER;
 pub use pig::PIG;
 pub use sheep::SHEEP;
 pub use skeleton::SKELETON;
@@ -126,9 +128,10 @@ impl Category {
 pub(crate) struct Voice {
     pub(crate) hurt: SoundEvent,
     pub(crate) death: SoundEvent,
-    /// Now and then, for no reason.
-    pub(crate) ambient: SoundEvent,
-    pub(crate) step: SoundEvent,
+    /// Now and then, for no reason; none where it is silent when idle.
+    pub(crate) ambient: Option<SoundEvent>,
+    /// None where nothing is heard yet.
+    pub(crate) step: Option<SoundEvent>,
     /// `playEatingSound`; none where it eats in silence.
     pub(crate) eat: Option<SoundEvent>,
 }
@@ -212,7 +215,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 5] = [&COW, &PIG, &SHEEP, &SKELETON, &ZOMBIE];
+pub(crate) const SPECIES: [&Species; 6] = [&COW, &CREEPER, &PIG, &SHEEP, &SKELETON, &ZOMBIE];
 
 impl Species {
     /// The species of the entity type named `id`.

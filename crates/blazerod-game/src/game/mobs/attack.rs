@@ -16,8 +16,9 @@ use super::super::combat::enchanted::{DAMAGE, KNOCKBACK, enchanted, fire_seconds
 use super::super::damage::Placed;
 use super::super::entities::MIN_Y;
 use crate::arrow::Arrow;
-use crate::game::Difficulty;
 use crate::game::commands::kill::mob_name;
+use crate::game::explosion::Source;
+use crate::game::{Difficulty, Interaction};
 use crate::inventory::{Slot, Stack, read_slot};
 use crate::mob::Mob;
 
@@ -32,7 +33,11 @@ impl Game {
             .mobs()
             .iter()
             .filter(|mob| {
-                mob.hunt.blow.is_some() || mob.hunt.alarm.is_some() || mob.bow.shot.is_some()
+                let fuse = mob.fuse.primed || mob.fuse.blown;
+                mob.hunt.blow.is_some()
+                    || mob.hunt.alarm.is_some()
+                    || mob.bow.shot.is_some()
+                    || fuse
             })
             .map(|mob| mob.id)
             .collect();
@@ -42,6 +47,16 @@ impl Game {
             };
             let (blow, alarm) = (mob.hunt.blow.take(), mob.hunt.alarm.take());
             let shot = mob.bow.shot.take();
+            let primed = std::mem::take(&mut mob.fuse.primed);
+            // One which another's blast has just killed does not blow up.
+            if std::mem::take(&mut mob.fuse.blown) && !mob.dead() {
+                // It is gone with its blast, so it hisses no more.
+                self.creeper_blast(id);
+                continue;
+            }
+            if primed {
+                self.hiss(id);
+            }
             if let Some(player) = shot {
                 self.shoot_arrow(id, player);
             }
@@ -52,6 +67,31 @@ impl Game {
                 self.strike_player(id, player);
             }
         }
+    }
+
+    fn hiss(&mut self, id: i32) {
+        let Some(mob) = self.mobs().get(id) else {
+            return;
+        };
+        let (at, source) = (mob.position, mob.species.category.sound_source());
+        let sound = i32::from(SoundEvent::ENTITY_CREEPER_PRIMED.id());
+        self.creature_sound(id, at, sound, source, (1.0, 0.5));
+    }
+
+    /// `explodeCreeper`: it leaves nothing of itself. The cloud of its effects is not there.
+    fn creeper_blast(&mut self, id: i32) {
+        let Some(mob) = self.mobs().get(id) else {
+            return;
+        };
+        let (at, power, name) = (mob.position, mob.blast_power(), mob_name(mob));
+        // Gone before its blast, which is still named for it.
+        self.remove_entities(&[id]);
+        let source = Source {
+            direct: Some((id, name)),
+            owner: None,
+            creature: true,
+        };
+        self.explode_from(at, power, Interaction::Mob, &source);
     }
 
     /// `performRangedAttack`, at full draw: an arrow from under the eyes, lobbed over the
@@ -158,6 +198,10 @@ impl Game {
             duration: VarInt(SWING),
         });
         self.send_to_viewers(id, &swing);
+        // A creeper's blow hurts nobody: it is there to get close.
+        if self.mobs().get(id).is_some_and(Mob::creeper) {
+            return;
+        }
         let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:mob_attack") else {
             return;
         };

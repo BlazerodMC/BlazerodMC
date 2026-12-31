@@ -49,6 +49,7 @@ impl Game {
             on_fire: false,
             wool: None,
             killed_by_player: false,
+            by_skeleton: false,
             baby: false,
             unfound_map: !self.found_target(pos),
             above: self.chunks.block_state(x, y + 1, z),

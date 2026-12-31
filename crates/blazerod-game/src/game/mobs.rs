@@ -44,6 +44,10 @@ const LIVING_FLAGS: u8 = 8;
 const MOB_FLAGS: u8 = 15;
 /// `AgeableMob.DATA_BABY_ID` and `AGE_LOCKED`.
 const BABY: u8 = 16;
+/// Those of a creeper, after those of every mob.
+const SWELL_DIR: u8 = 16;
+const POWERED: u8 = 17;
+const IGNITED: u8 = 18;
 const AGE_LOCKED: u8 = 17;
 /// `DATA_WOOL_ID` of a sheep, the first of its own.
 const WOOL: u8 = 18;
@@ -146,8 +150,16 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         young.then_some((BABY, Boolean(mob.baby()), Boolean(false))),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
     ];
+    let fuse = mob.creeper().then(|| {
+        [
+            (SWELL_DIR, Int(mob.fuse.dir), Int(-1)),
+            (POWERED, Boolean(mob.powered()), Boolean(false)),
+            (IGNITED, Boolean(mob.ignited()), Boolean(false)),
+        ]
+    });
     let variant = variant.into_iter().flatten();
-    fields.into_iter().flatten().chain(variant)
+    let fuse = fuse.into_iter().flatten();
+    fields.into_iter().flatten().chain(variant).chain(fuse)
 }
 
 /// What a newcomer is told of `mob`: what differs from what is defined.

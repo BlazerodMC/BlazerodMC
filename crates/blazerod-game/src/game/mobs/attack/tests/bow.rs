@@ -102,6 +102,7 @@ fn the_shot_follows_the_difficulty() {
         let mut damage = 0.0;
         let mut most: f64 = 0.0;
         let mut rise = 0.0;
+        let mut furthest: f64 = 0.0;
         for _ in 0..200 {
             change(&mut game, id, |mob| mob.bow.shot = Some(player));
             std::mem::swap(&mut game.entities.random, &mut draws);
@@ -114,6 +115,7 @@ fn the_shot_follows_the_difficulty() {
                 arrow.base_damage
             );
             damage += arrow.base_damage;
+            furthest = furthest.max((arrow.base_damage - mean).abs());
             let [x, _, z] = arrow.velocity;
             most = most.max((x / z).abs());
             rise += arrow.velocity[1] / z.abs();
@@ -124,6 +126,7 @@ fn the_shot_follows_the_difficulty() {
         );
         // Six times wider on easy than on hard.
         assert!(most < wide && most > wide / 4.0, "{difficulty} {most}");
+        assert!(furthest > 0.3, "{difficulty} {furthest}");
         // From the eyes to the chest, and a fifth of the distance above it.
         assert!((rise / 200.0 - 0.096).abs() < 0.01, "{difficulty} {rise}");
     }

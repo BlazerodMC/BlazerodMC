@@ -390,7 +390,12 @@ impl Game {
         let hurt = kind.is_some_and(|kind| {
             if !self.players.contains_key(&target) {
                 let direct = Some((arrow_id, velocity));
-                return self.hurt_mob_by(target, kind, damage as f32, shooter, direct);
+                // A creature which shot it is what the loot of the one killed asks for.
+                let placed = Placed {
+                    cause: cause.clone(),
+                    ..Placed::default()
+                };
+                return self.hurt_mob_from(target, kind, damage as f32, shooter, direct, &placed);
             }
             let direct = Some(Through {
                 id: arrow_id,

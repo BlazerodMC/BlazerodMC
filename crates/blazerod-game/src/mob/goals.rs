@@ -31,6 +31,8 @@ pub enum Goal {
     Panic(f64),
     /// `ZombieAttackGoal`, a `MeleeAttackGoal`, with its speed.
     Attack(f64),
+    /// `SwellGoal`.
+    Swell,
     /// `RangedBowAttackGoal`, with its speed.
     Bow(f64),
     /// `BreedGoal`, with its speed.
@@ -53,6 +55,7 @@ impl Goal {
     fn controls(self) -> u8 {
         match self {
             Self::Float => JUMP,
+            Self::Swell => MOVE,
             Self::Panic(_) | Self::Stroll(_) => MOVE,
             Self::LookAtPlayer(_) => LOOK,
             Self::Attack(_) | Self::Bow(_) | Self::Breed(_) | Self::Tempt(_) | Self::LookAround => {
@@ -199,6 +202,7 @@ impl Mob {
     fn may_start<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>) -> bool {
         match goal {
             Goal::Float => self.swims(seen.fluids),
+            Goal::Swell => self.swells(seen),
             // Not asked again for a second.
             Goal::Attack(_) => {
                 let ticks = self.ticks;
@@ -273,6 +277,7 @@ impl Mob {
     pub(super) fn goes_on<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>) -> bool {
         match goal {
             Goal::Float => self.swims(seen.fluids),
+            Goal::Swell => self.swells(seen),
             // Asked anew, the nearest one with food at each asking.
             Goal::Tempt(_) => self.tempted(seen),
             Goal::Breed(_) => self.goes_on_courting(seen),
@@ -305,6 +310,10 @@ impl Mob {
             self.hunt.pathed = None;
             return;
         }
+        if goal == Goal::Swell {
+            self.walk.stop();
+            return;
+        }
         if matches!(goal, Goal::EatGrass) {
             self.start_grazing();
         }
@@ -315,6 +324,7 @@ impl Mob {
         let random = &mut self.ai.random;
         match goal {
             Goal::Float
+            | Goal::Swell
             | Goal::Panic(_)
             | Goal::Attack(_)
             | Goal::Bow(_)
@@ -394,6 +404,7 @@ impl Mob {
             Goal::EatGrass => self.go_on_grazing(),
             Goal::Attack(modifier) => self.attack(seen, collider, modifier),
             Goal::Bow(modifier) => self.shoot_at_target(seen, collider, modifier),
+            Goal::Swell => self.swell(seen),
             Goal::Breed(modifier) => self.court(seen, collider, modifier),
             Goal::FollowParent(modifier) => self.follow_parent(seen, collider, modifier),
             Goal::Tempt(modifier) => {
