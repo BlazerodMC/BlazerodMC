@@ -3,8 +3,10 @@
 //! difficulty is that of a new world on normal, where nothing is raised by it, and the
 //! moon is full, as on its first day.
 //!
-//! Not done: the chicken one baby zombie villager in twenty may ride, and whatever the
-//! creatures of bastions draw, which are left as their template has them.
+//! Not done: the chicken one baby zombie villager in twenty may ride; what a zombie
+//! villager draws from its own random, its `spawn_reinforcements` base and the bonus of
+//! its knockback resistance; and whatever the creatures of bastions draw, which are left
+//! as their template has them.
 
 use blazerod_data::synced::{self, TAGS};
 use blazerod_nbt::{Compound, Tag};
