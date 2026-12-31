@@ -1,6 +1,6 @@
-//! The first animals of a new chunk (`NaturalSpawner.spawnMobsForChunkGeneration`): a chunk
-//! read at a status before `spawn` gets them once, the first time its entities are listed,
-//! and is then `full`.
+//! A new chunk taken to `full`: a chunk read at a status before `spawn` gets, once, the
+//! first time its entities are listed, the entities which its generation kept in it and its
+//! first animals (`NaturalSpawner.spawnMobsForChunkGeneration`).
 //!
 //! The work of a tick: 64 chunks looked at and 4 filled at most, so that as many are written
 //! for it.
@@ -41,7 +41,7 @@ impl Game {
             }
             let listed =
                 super::super::entities::listed(&self.chunks, &self.tickets, [pos.x, pos.z]);
-            if !listed || self.chunks.sendable(pos).is_none() {
+            if !listed || self.chunks.sendable(pos).is_none() || !self.enter_generated(pos) {
                 self.chunks.unpopulated().push_back(pos);
                 continue;
             }
