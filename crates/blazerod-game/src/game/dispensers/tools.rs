@@ -49,6 +49,10 @@ impl Game {
                 self.dispense_flint(drawn, facing, target, stack);
                 true
             }
+            Some("minecraft:tnt") => {
+                self.dispense_tnt(drawn, facing, target, stack);
+                true
+            }
             _ => false,
         }
     }
@@ -203,7 +207,24 @@ impl Game {
         }
     }
 
-    /// `IgniteDispenseBehavior`: a fire, or a campfire or candle lit. TNT is not primed yet.
+    /// `SpawnTNTDispenseBehavior`: a lit one comes out in front, unless the rules forbid it.
+    fn dispense_tnt(
+        &mut self,
+        (pos, slot): Drawn,
+        facing: Direction,
+        target: [i32; 3],
+        stack: &Stack,
+    ) {
+        if self.chunks.tnt_inert {
+            self.failed(pos, facing);
+            return;
+        }
+        self.prime_tnt(target);
+        self.take_drawn(pos, slot, stack);
+        self.clicked(pos, facing);
+    }
+
+    /// `IgniteDispenseBehavior`: a fire, a campfire or candle lit, or TNT lit.
     fn dispense_flint(
         &mut self,
         (pos, slot): Drawn,
@@ -215,7 +236,8 @@ impl Game {
             || self
                 .chunks
                 .block_state(x, y, z)
-                .is_some_and(|state| self.light_up(target, state));
+                .is_some_and(|state| self.light_up(target, state))
+            || self.light_tnt_block(target);
         if !lit {
             self.failed(pos, facing);
             return;
@@ -231,6 +253,18 @@ impl Game {
         let pitch = self.loot.level.next_float() * 0.4 + 0.8;
         let sound = i32::from(SoundEvent::ITEM_FLINTANDSTEEL_USE.id());
         self.play_sound(None, centre(target), sound, BLOCKS_SOURCE, 1.0, pitch);
+    }
+
+    /// The TNT at `target`, lit and gone from its cell. False if there is none to light.
+    fn light_tnt_block(&mut self, target @ [x, y, z]: [i32; 3]) -> bool {
+        let state = self.chunks.block_state(x, y, z);
+        if self.chunks.tnt_inert || state.is_none_or(|state| state.block() != Block::TNT) {
+            return false;
+        }
+        self.prime_tnt(target);
+        self.chunks
+            .change_block(target, Block::AIR.default_state(), UPDATE_ALL);
+        true
     }
 
     /// The slot drawn holds `stack`, of which one has become `new`: `new` takes its place if it

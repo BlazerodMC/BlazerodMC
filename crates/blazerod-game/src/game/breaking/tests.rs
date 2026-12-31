@@ -576,3 +576,62 @@ fn haste_conduit_power_and_mining_fatigue_change_the_speed() {
     game.add_effect(id, MobEffect::MINING_FATIGUE, Instance::new(100, 255));
     assert_eq!(held(&game), 0.0);
 }
+
+/// Ice on `below` broken in survival with `tool`, or in creative: what is left of it.
+fn broken_ice(
+    mode: GameType,
+    ice: Block,
+    below: Block,
+    tool: Option<Compound>,
+    evaporates: bool,
+) -> Block {
+    let (mut game, miner, _) = mine(mode, ice);
+    game.chunks.fluid_rules.water_evaporates = evaporates;
+    let under = [AT.x, AT.y - 1, AT.z];
+    let quiet = crate::world_change::UPDATE_CLIENTS | crate::world_change::UPDATE_KNOWN_SHAPE;
+    game.chunks
+        .change_block(under, below.default_state(), quiet);
+    hold(&mut game, miner, 0, "minecraft:iron_pickaxe", tool);
+    game.players.get_mut(&miner).unwrap().player.selected_slot = 0;
+    dig(&mut game, miner, Kind::StartDestroyBlock, AT, 1);
+    for _ in 0..40 {
+        game.tick();
+    }
+    dig(&mut game, miner, Kind::StopDestroyBlock, AT, 2);
+    game.tick();
+    block(&game)
+}
+
+#[test]
+fn ice_broken_over_something_leaves_water() {
+    for (ice, below, left) in [
+        (Block::ICE, Block::STONE, Block::WATER),
+        (Block::FROSTED_ICE, Block::STONE, Block::WATER),
+        (Block::ICE, Block::WATER, Block::WATER),
+        (Block::ICE, Block::LAVA, Block::WATER),
+        (Block::ICE, Block::AIR, Block::AIR),
+        (Block::ICE, Block::TORCH, Block::AIR),
+        (Block::PACKED_ICE, Block::STONE, Block::AIR),
+        (Block::BLUE_ICE, Block::STONE, Block::AIR),
+    ] {
+        let now = broken_ice(GameType::Survival, ice, below, None, false);
+        assert_eq!(now, left, "{ice:?} over {below:?}");
+    }
+}
+
+#[test]
+fn silk_touch_creative_and_the_nether_leave_no_water() {
+    let mut levels = Compound::new();
+    levels.insert("minecraft:silk_touch", Tag::Int(1));
+    let mut silk = Compound::new();
+    silk.insert("minecraft:enchantments", Tag::Compound(levels));
+    let stone = Block::STONE;
+    for (mode, tool, evaporates) in [
+        (GameType::Survival, Some(silk), false),
+        (GameType::Creative, None, false),
+        (GameType::Survival, None, true),
+    ] {
+        let now = broken_ice(mode, Block::ICE, stone, tool, evaporates);
+        assert_eq!(now, Block::AIR, "{mode:?} {evaporates}");
+    }
+}

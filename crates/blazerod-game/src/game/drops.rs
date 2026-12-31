@@ -16,13 +16,13 @@ use super::Game;
 use super::breaking::DESTROY_PARTICLES;
 use super::drop::POPPED_DELAY;
 use super::place::BLOCKS_SOURCE;
-use crate::block::Direction;
+use crate::block::{Direction, has_tag};
 use crate::collision::BlockView;
 use crate::inventory::{Slot, Stack};
 use crate::item_entity::{HALF_WIDTH, HEIGHT};
 use crate::loot::{BlockDrops, Broken, Cause, Context, Drop, LootTables, RandomSequences, Tool};
 use crate::tool::{self, Against};
-use crate::world_change::UPDATE_CLIENTS;
+use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS};
 pub(super) use entity::{kept_back, shattered};
 
 /// `setDefaultPickUpDelay`.
@@ -299,6 +299,29 @@ impl Game {
             if state.block() == Block::TURTLE_EGG {
                 self.decrease_eggs(pos, state);
             }
+            // `#prevents_ice_melting`.
+            let silk = enchantments.iter().any(|e| e.0 == "minecraft:silk_touch");
+            if matches!(state.block().class(), "IceBlock" | "FrostedIceBlock") && !silk {
+                self.melt_broken(pos);
+            }
+        }
+    }
+
+    /// `IceBlock.playerDestroy`: water is left where something lies below, but not where it
+    /// evaporates.
+    fn melt_broken(&mut self, pos: BlockPos) {
+        let BlockPos { x, y, z } = pos;
+        if self.chunks.fluid_rules.water_evaporates {
+            return;
+        }
+        let holds = self.chunks.block_state(x, y - 1, z).is_some_and(|below| {
+            let block = below.block();
+            has_tag(block, "minecraft:ice_melts_when_destroyed_above")
+                || matches!(block, Block::WATER | Block::LAVA | Block::BUBBLE_COLUMN)
+        });
+        if holds {
+            let water = Block::WATER.default_state();
+            self.chunks.change_block([x, y, z], water, UPDATE_ALL);
         }
     }
 
