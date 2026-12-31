@@ -393,10 +393,8 @@ fn distance(a: [i32; 3], b: [i32; 3]) -> f32 {
 /// How a walker goes about a way.
 #[derive(Clone, Copy)]
 pub(crate) struct Gait {
-    /// Its follow range: how long the way may be.
+    /// Its follow range as it is now: how long the way may be, and how much is looked at.
     pub(crate) range: f64,
-    /// The follow range it was made with: how much is looked at.
-    pub(crate) sight: f64,
     /// `getMaxFallDistance`: how many blocks it lets itself drop.
     pub(crate) drop: i32,
     /// Whether it swims (`canFloat`): one which does not goes along the bottom.
@@ -653,7 +651,7 @@ pub(crate) fn find(
     gait: Gait,
 ) -> (Vec<[i32; 3]>, usize) {
     let length = gait.range.max(LEAST_LENGTH);
-    let most_nodes = (gait.sight * NODES_PER_BLOCK).floor() as usize;
+    let most_nodes = (length * NODES_PER_BLOCK).floor() as usize;
     let mut search = Search {
         world,
         collider,

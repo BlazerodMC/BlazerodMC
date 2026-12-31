@@ -217,7 +217,6 @@ impl Mob {
     pub(crate) fn gait(&self) -> Gait {
         Gait {
             range: self.follow_range(),
-            sight: self.species.follow_range,
             drop: self.max_fall(),
             floats: self.swims_up(),
         }

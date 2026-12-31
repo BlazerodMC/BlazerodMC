@@ -815,10 +815,41 @@ fn a_way_is_sought_with_the_creatures_own_follow_range_and_nature() {
     let data = "{NoAI:1b,attributes:[{id:\"minecraft:follow_range\",base:40d}]}";
     let id = summon(&mut game, player, data);
     let gait = game.mobs().get(id).unwrap().gait();
-    // The nodes are counted for the range of its kind, as its path finder was made.
-    assert_eq!((gait.range, gait.sight, gait.floats), (40.0, 35.0, false));
+    assert_eq!((gait.range, gait.floats), (40.0, false));
     let [x, y, z] = game.players[&player].player.position;
     run(&mut game, &format!("summon cow {x} {y} {}", z + 3.0));
     let cow = game.mobs().iter().last().unwrap().gait();
     assert!(cow.floats && cow.drop == 3);
+}
+
+#[test]
+fn the_difficulty_of_the_game_reaches_the_creatures() {
+    let (mut game, player) = land("minecraft:plains", false);
+    let id = summon(&mut game, player, "{NoAI:1b}");
+    for (name, level) in [("hard", 3), ("easy", 1)] {
+        run(&mut game, &format!("difficulty {name}"));
+        game.tick();
+        assert_eq!(mob(&game, id).difficulty, level);
+    }
+}
+
+/// The way it looks for drops as far as it dares, and a creeper dares all but one point.
+#[test]
+fn the_way_of_a_hunter_drops_as_far_as_it_dares() {
+    let (mut game, player) = land("minecraft:plains", false);
+    let zombie = summon(&mut game, player, "{NoAI:1b}");
+    let [x, y, z] = game.players[&player].player.position;
+    run(
+        &mut game,
+        &format!("summon creeper {x} {y} {} {{NoAI:1b}}", z + 3.0),
+    );
+    let creeper = game.mobs().iter().last().unwrap().id;
+    let mut drop = |id: i32, health: f32| {
+        let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+        (mob.hunt.target, mob.health) = (Some(player), health);
+        (mob.max_fall(), mob.gait().drop)
+    };
+    assert_eq!(drop(zombie, 20.0), (12, 12));
+    assert_eq!(drop(creeper, 20.0), (22, 22));
+    assert_eq!(drop(creeper, 5.0), (7, 7));
 }

@@ -3,6 +3,8 @@ use std::collections::HashMap;
 use blazerod_data::{Block, BlockState, properties};
 
 use super::*;
+use crate::mob::goals::Seen;
+use crate::mob::{Mob, ZOMBIE};
 
 pub(in crate::mob) mod vectors;
 
@@ -43,7 +45,6 @@ fn line(x: i32, high: i32, block: Block, width: i32) -> Vec<([i32; 3], Block)> {
 fn gait(range: f64) -> Gait {
     Gait {
         range,
-        sight: range,
         drop: 3,
         floats: true,
     }
@@ -365,7 +366,7 @@ fn posts() -> World {
 fn one_search_looks_at_sixteen_nodes_a_block_of_follow_range_at_most() {
     let mut collider = Collider::default();
     let size = [0.45, 1.4];
-    for (range, most) in [(16.0, 256), (35.0, 560), (10.0, 160)] {
+    for (range, most) in [(16.0, 256), (35.0, 560), (10.0, 256)] {
         let to = [8, 12, 8];
         let (_, looked) = find(
             &posts(),
@@ -482,4 +483,38 @@ fn only_one_which_does_not_swim_goes_down_into_the_water() {
     };
     assert_eq!(lowest(true), Some(-1));
     assert_eq!(lowest(false), Some(-3));
+}
+
+/// In water, one which does not swim starts its way at its feet and follows it there.
+#[test]
+fn a_zombie_starts_and_follows_its_way_under_water() {
+    let pool: Vec<_> = (-1..=8)
+        .flat_map(|x| (-8..=8).map(move |z| (x, z)))
+        .flat_map(|(x, z)| {
+            let water = (-3..0).map(move |y| ([x, y, z], Block::WATER));
+            water.chain([([x, -4, z], Block::STONE)])
+        })
+        .collect();
+    let pool = world(&pool);
+    let seen = Seen {
+        world: &pool,
+        players: &[],
+        others: &[],
+        kin: &[],
+        fluids: (3.0, 0.0),
+        min_y: -64,
+    };
+    let mut zombie = Mob::new(&ZOMBIE, 1, 2, [0.5, -3.0, 0.5]);
+    zombie.on_ground = true;
+    let mut collider = Collider::default();
+    assert!(zombie.walk_to(&seen, &mut collider, [6.5, -3.0, 0.5], 1.0));
+    let way = zombie.walk.way.clone();
+    assert!(way.len() > 3 && way.iter().all(|at| at[1] == -3), "{way:?}");
+    for (node, &[x, y, z]) in way.iter().enumerate() {
+        zombie.position = [x, y, z].map(f64::from);
+        zombie.position[0] += 0.5;
+        zombie.position[2] += 0.5;
+        zombie.navigate(&seen);
+        assert!(zombie.walk.next > node, "stuck at {node}: {way:?}");
+    }
 }
