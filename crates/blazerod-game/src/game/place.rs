@@ -37,11 +37,6 @@ pub(super) struct Click {
     pub offhand: bool,
 }
 
-/// Whether a click opens the menu of this container.
-fn opens(block: blazerod_data::Block) -> bool {
-    container::kind(block).is_some() && block != blazerod_data::Block::CHISELED_BOOKSHELF
-}
-
 /// The side of the block which was clicked.
 pub(super) fn towards(face: Face) -> Direction {
     match face {
@@ -72,6 +67,13 @@ pub(super) fn asks_the_block(playing: &Playing, click: Click) -> bool {
         ..click
     };
     clicks_the_block(playing, main)
+}
+
+/// Whether the block is a container with a menu.
+fn opens(block: blazerod_data::Block) -> bool {
+    use blazerod_data::Block;
+    container::kind(block).is_some()
+        && !matches!(block, Block::CHISELED_BOOKSHELF | Block::DECORATED_POT)
 }
 
 /// Whether this block takes nothing from what the hand holds, and lets the click go on: a
@@ -240,6 +242,7 @@ impl Game {
             || self.use_lectern(id, click)
             || self.use_jukebox(id, click)
             || self.use_bookshelf(id, click)
+            || self.use_pot(id, click)
             || self.use_sound_block(id, click)
             || self.use_block(id, click)
         {

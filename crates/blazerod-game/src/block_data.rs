@@ -67,8 +67,10 @@ pub(crate) fn load(
         entry.insert("components", Tag::Compound(components(found)?));
     }
     let kept = |key| data.get(key).or_else(|| previous?.get(key));
-    // Held as a container, but not one which takes a loot table or a name.
-    if block == Block::CHISELED_BOOKSHELF {
+    if block == Block::DECORATED_POT {
+        pot_fields(data, &mut entry)?;
+    } else if block == Block::CHISELED_BOOKSHELF {
+        // Held as a container, but not one which takes a loot table or a name.
         items(block, data, &mut entry)?;
         let last = data.get("last_interacted_slot").and_then(number);
         let last = Tag::Int(last.map_or(-1, |slot| slot as i32));
@@ -152,6 +154,24 @@ fn item(data: &Compound, key: &str, entry: &mut Compound) -> Result<(), Unsuppor
         && let Some(stack) = data_stack(found).map_err(|()| Unsupported)?
     {
         entry.insert(key, Tag::Compound(stack.entry()));
+    }
+    Ok(())
+}
+
+/// `DecoratedPotBlockEntity.loadAdditional`: its sherds, and a loot table or else its stack.
+fn pot_fields(data: &Compound, entry: &mut Compound) -> Result<(), Unsupported> {
+    if let Some(sherds @ Tag::Compound(_)) = data.get("sherds") {
+        entry.insert("sherds", sherds.clone());
+    }
+    let table = data.get("LootTable").filter(|t| identifier(t).is_some());
+    let Some(table) = table else {
+        return item(data, "item", entry);
+    };
+    entry.insert("LootTable", table.clone());
+    if let Some(seed) = data.get("LootTableSeed").and_then(number)
+        && seed != 0.0
+    {
+        entry.insert("LootTableSeed", Tag::Long(seed as i64));
     }
     Ok(())
 }
