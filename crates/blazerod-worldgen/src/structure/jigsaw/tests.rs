@@ -43,20 +43,22 @@ fn a_village_is_read_as_its_file_says() {
     let expected = Config {
         start_pool: "minecraft:village/plains/town_centers".into(),
         start_jigsaw: None,
-        start_height: 0,
+        start_height: StartHeight::At(0),
         depth: 6,
         expansion_hack: true,
         on_ground: true,
         horizontal: 80,
         vertical: 80,
         padding: [0, 0],
+        aliases: Vec::new(),
+        waterlogging: true,
     };
     assert_eq!(read, expected);
     assert_eq!(read_with("size", json!(20)).depth, 20);
     assert_eq!(read_with("size", json!(0)).depth, 0);
     assert_eq!(
         read_with("start_height", json!({"absolute": -7})).start_height,
-        -7
+        StartHeight::At(-7)
     );
     assert!(!read_with("use_expansion_hack", json!(false)).expansion_hack);
     assert!(!read_with("project_start_to_heightmap", Value::Null).on_ground);
@@ -106,17 +108,96 @@ fn a_structure_file_out_of_bounds_is_refused_and_one_unwritten_is_left() {
         ("start_height", json!({"type": "minecraft:uniform"})),
         ("start_height", json!({"absolute": i64::MAX})),
         ("project_start_to_heightmap", json!("OCEAN_FLOOR_WG")),
-        ("pool_aliases", json!([{"type": "minecraft:direct"}])),
-        ("liquid_settings", json!("ignore_waterlogging")),
     ] {
         assert_eq!(config(key, value.clone()).unwrap(), None, "{key}: {value}");
     }
     assert!(config("pool_aliases", json!([])).unwrap().is_some());
-    assert!(
-        config("liquid_settings", json!("apply_waterlogging"))
-            .unwrap()
-            .is_some()
+    assert!(read_with("liquid_settings", json!("apply_waterlogging")).waterlogging);
+    assert!(!read_with("liquid_settings", json!("ignore_waterlogging")).waterlogging);
+    for (key, value) in [
+        ("liquid_settings", json!("sometimes")),
+        ("pool_aliases", json!([{"type": "minecraft:direct"}])),
+        (
+            "pool_aliases",
+            json!([{"type": "minecraft:random", "alias": "a", "targets": []}]),
+        ),
+        ("pool_aliases", json!({})),
+    ] {
+        assert!(config(key, value.clone()).is_err(), "{key}: {value}");
+    }
+}
+
+/// The pools read for a structure are that of its start and each pool an alias may stand
+/// for, and the layout of a start begins with the pool its own stands for.
+#[test]
+fn the_aliases_of_a_structure_name_pools_to_read_and_to_start_from() {
+    let start = "minecraft:village/plains/town_centers";
+    let read = read_with(
+        "pool_aliases",
+        json!([
+            {"type": "direct", "alias": "village/plains/town_centers",
+                "target": "village/desert/town_centers"},
+            {"type": "random", "alias": "a",
+                "targets": [{"data": "b", "weight": 1}, {"data": "c", "weight": 1}]},
+            {"type": "random_group", "groups": [
+                {"data": [{"type": "direct", "alias": "d", "target": "e"}], "weight": 1},
+                {"data": [{"type": "direct", "alias": "d", "target": "f"}], "weight": 1},
+            ]},
+        ]),
     );
+    let desert = "minecraft:village/desert/town_centers";
+    let targets = [
+        desert,
+        "minecraft:b",
+        "minecraft:c",
+        "minecraft:e",
+        "minecraft:f",
+    ];
+    assert_eq!(read.pools(), [&[start][..], &targets[..]].concat());
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let path = path.join("../../data/generated/datapack_entries.json");
+    let text = std::fs::read(path).expect("run `cargo xtask vanilla`");
+    let entries: Value = serde_json::from_slice(&text).unwrap();
+    let registries = crate::density::Registries::from_entries(&entries).unwrap();
+    let pools = Pools::load(&registries, &[start, desert]).unwrap();
+    let layout = read.layout(&pools, 0, [0; 3]).unwrap();
+    assert_eq!(layout.start_pool, pools.get(desert).unwrap().0);
+    assert_eq!(layout.aliases.len(), 3);
+    let plain = read_with("size", json!(6))
+        .layout(&pools, 0, [0; 3])
+        .unwrap();
+    assert_eq!(plain.start_pool, pools.get(start).unwrap().0);
+}
+
+/// A drawn height takes a number of the source, even from a range of one; nothing else does.
+#[test]
+fn a_start_height_is_drawn_from_its_range() {
+    let uniform = |min: i32, max: i32| {
+        json!({"type": "minecraft:uniform", "min_inclusive": {"absolute": min},
+            "max_inclusive": {"absolute": max}})
+    };
+    let read = read_with("start_height", uniform(-40, -20));
+    assert_eq!(read.start_height, StartHeight::Uniform(-40, -20));
+    for (height, drawn) in [
+        (StartHeight::At(-27), 0),
+        (StartHeight::Uniform(-40, -20), 1),
+        (StartHeight::Uniform(5, 5), 1),
+        (StartHeight::Uniform(6, 5), 0),
+    ] {
+        let mut random = LegacyRandom::new(42);
+        let sampled = height.sample(&mut random);
+        let mut alone = LegacyRandom::new(42);
+        let expected = match height {
+            StartHeight::At(at) => at,
+            StartHeight::Uniform(min, max) if drawn == 1 => {
+                alone.next_int_bounded(max - min + 1) + min
+            }
+            StartHeight::Uniform(min, _) => min,
+        };
+        assert_eq!(sampled, expected, "{height:?}");
+        assert_eq!(random.next_long(), alone.next_long(), "{height:?}");
+    }
 }
 
 fn part(element: Named, rotation: Rotation) -> Part {
@@ -126,6 +207,7 @@ fn part(element: Named, rotation: Rotation) -> Part {
         position: [100, 64, -200],
         rotation,
         ground_delta: -3,
+        waterlogging: true,
         junctions: vec![Junction {
             source: [1, 2, 3],
             delta_y: -4,
@@ -187,6 +269,22 @@ fn a_piece_is_read_back_whole_turned_each_way() {
             assert_eq!(piece.bounds.max, std::array::from_fn(|a| at[a] + max[a]));
         }
     }
+}
+
+#[test]
+fn a_piece_which_leaves_water_alone_says_so_in_its_file() {
+    assert_eq!(
+        written(&part(well(None, false), Rotation::None)).get("liquid_settings"),
+        None
+    );
+    let dry = Part {
+        waterlogging: false,
+        ..part(well(Some("minecraft:empty"), false), Rotation::None)
+    };
+    let tag = written(&dry);
+    let named = Tag::String("ignore_waterlogging".into());
+    assert_eq!(tag.get("liquid_settings"), Some(&named));
+    assert_eq!(read(&tag).unwrap().kind, PieceKind::Jigsaw(Box::new(dry)));
 }
 
 /// The written piece with one field of it, or of its element, changed.
@@ -343,7 +441,7 @@ fn a_block_of_a_jigsaw_piece_keeps_water_and_data_and_marks_nothing() {
     };
     let mut random = LegacyRandom::new(0);
     let region = &mut Region::new(&mut protos);
-    PLACER.place_processed(region, template, blocks, bounds, &mut random);
+    PLACER.place_processed(region, template, blocks, bounds, true, &mut random);
     for (at, lit) in [(7, "false"), (9, "false"), (11, "true")] {
         let fire = region.block([at, 70, at]);
         assert!(fire.properties().any(|p| p == ("lit", lit)), "{fire:?}");

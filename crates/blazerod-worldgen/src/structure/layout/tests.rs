@@ -50,6 +50,7 @@ fn config(pools: &Pools, kind: &str) -> Config {
         horizontal: 80,
         vertical: 4064,
         padding: [0, 0],
+        aliases: Vec::new(),
     }
 }
 
@@ -157,6 +158,7 @@ fn other_settings_are_followed_as_vanilla_follows_them() {
             horizontal: small(6),
             vertical: small(7),
             padding: [small(8), small(9)],
+            aliases: Vec::new(),
         };
         let chunk = [number(3) as i32, number(4) as i32];
         let mut random = random(number(2), chunk);
@@ -268,6 +270,65 @@ fn room_is_made_in_pieces_of_16_blocks_and_under() {
     assert!(!makes_room(&config, 17));
     config.expansion_hack = false;
     assert!(!makes_room(&config, 1));
+}
+
+/// A jigsaw which names an alias takes its pieces from the pool this stands for, and
+/// room is made for their height.
+#[test]
+fn a_jigsaw_is_joined_to_the_pool_its_alias_stands_for() {
+    let pools = villages();
+    let alias = |from: &str, to: &str| {
+        let name = |kind: &str| format!("minecraft:village/{kind}");
+        (name(from), name(to))
+    };
+    let names = |config: &Config| {
+        let mut all = String::new();
+        for seed in 0..5 {
+            all += &written(&pools, &lay_out(&pools, config, seed, [0, 0]).0);
+        }
+        all
+    };
+    let plain = config(&pools, "plains");
+    let aliased = Config {
+        aliases: vec![alias("plains/streets", "desert/streets")],
+        ..plain.clone()
+    };
+    let (before, after) = (names(&plain), names(&aliased));
+    assert!(before.contains("village/plains/streets/"));
+    assert!(!before.contains("village/desert/streets/"));
+    assert!(after.contains("village/desert/streets/"));
+    assert!(!after.contains("village/plains/streets/"));
+
+    // The jigsaw of `joint` names `a:p`, and looks north from the middle of the box.
+    let box_ = BoundingBox {
+        min: [-1; 3],
+        max: [1; 3],
+    };
+    let expansion = |aliases: Vec<(String, String)>| {
+        let config = Config {
+            aliases,
+            ..plain.clone()
+        };
+        let assembly = Assembly {
+            pools: &pools,
+            config: &config,
+            random: &mut LegacyRandom::new(0),
+            height: ground,
+            pieces: Vec::new(),
+            free: Vec::new(),
+            queue: Queue::default(),
+            cost: Cost::default(),
+            limits: LIMITS,
+        };
+        assembly.expansion(&[joint()], &box_)
+    };
+    let houses = pools.get("minecraft:village/plains/houses").unwrap().1;
+    let fallback = pools.pool(houses.fallback).max_height;
+    let tallest = houses.max_height.max(fallback);
+    assert!(tallest > 0);
+    let named = ("a:p".to_owned(), houses.name.clone());
+    assert_eq!(expansion(vec![named]), tallest);
+    assert_eq!(expansion(Vec::new()), 0);
 }
 
 #[test]

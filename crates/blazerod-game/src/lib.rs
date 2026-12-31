@@ -7,6 +7,7 @@
 pub mod arrow;
 pub mod block;
 mod block_entity;
+pub mod bobber;
 pub mod body;
 pub mod bolt;
 pub mod brewing;
