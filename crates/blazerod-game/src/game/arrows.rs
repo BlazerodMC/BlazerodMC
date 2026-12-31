@@ -27,13 +27,22 @@ use crate::block::redstone::ARROW_ON_TARGET;
 use crate::bobber::Bobber;
 use crate::collision::BlockView;
 use crate::collision::Bounds;
-use crate::entities::{Entity, Of, section};
+use crate::entities::flying::Flying;
+use crate::entities::{Entity, Kind, Of, section};
 use crate::entity_data::ARROW_COUNT;
 use crate::inventory::{Slot, Stack};
 use crate::mob::Mob;
 use crate::rocket::Rocket;
 use crate::thrown::Thrown;
 use crate::tool;
+
+/// Those of a kind which look for whom they meet: ID, box and the movement looked along.
+fn aimed<'a, T: Kind + Flying + 'a>(
+    ones: Of<'a, T>,
+) -> impl Iterator<Item = (i32, Bounds, [f64; 3])> + 'a {
+    ones.iter()
+        .filter_map(|one| Some((one.id(), one.bounds(), one.aim()?)))
+}
 
 /// `AbstractArrow.ID_FLAGS`, the first field after the eight of `Entity`, and its bit.
 const DATA_FLAGS: u8 = 8;
@@ -279,17 +288,11 @@ impl Game {
         let mut near = BTreeMap::new();
         let mut found = Vec::new();
         let looked = Cell::new(0);
-        let flying = self.arrows().iter().filter(|arrow| !arrow.in_ground);
-        let flying = flying.map(|arrow| (arrow.id, arrow.bounds(), arrow.velocity));
-        let thrown = thrown.iter();
-        let thrown = thrown.map(|one| (one.id, one.bounds(), one.next_movement()));
-        let cast = bobbers
-            .iter()
-            .filter(|one| !one.floating && one.hooked.is_none());
-        let cast = cast.map(|one| (one.id, one.bounds(), one.velocity));
-        let rockets = rockets.iter();
-        let rockets = rockets.map(|one| (one.id, one.bounds(), one.next_movement()));
-        for (id, bounds, velocity) in flying.chain(thrown).chain(cast).chain(rockets) {
+        let flying = aimed(self.arrows())
+            .chain(aimed(thrown))
+            .chain(aimed(bobbers))
+            .chain(aimed(rockets));
+        for (id, bounds, velocity) in flying {
             // `findHitEntities`: the box of the projectile, stretched along its movement and 1
             // wider.
             let area = Bounds {
