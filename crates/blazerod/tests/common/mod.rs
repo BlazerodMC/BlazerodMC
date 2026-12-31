@@ -267,7 +267,14 @@ impl Server {
             if let Some(status) = self.child.try_wait().unwrap() {
                 return status.code();
             }
-            assert!(Instant::now() < deadline, "server did not stop");
+            if Instant::now() >= deadline {
+                let _ = self.child.kill();
+                let tail = self.tail.lock().unwrap_or_else(PoisonError::into_inner);
+                let said = tail
+                    .iter()
+                    .fold(String::new(), |said, line| said + "\n" + line);
+                panic!("server did not stop, its last lines:{said}");
+            }
             sleep(Duration::from_millis(10));
         }
     }

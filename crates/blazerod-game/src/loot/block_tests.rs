@@ -115,6 +115,7 @@ fn check(vectors: &str) -> (usize, usize) {
                 entity: entity == "1",
                 by_player: false,
                 creative: false,
+                carried: false,
             },
             _ => Cause::World,
         };
@@ -288,6 +289,7 @@ fn an_explosion_gives_experience_only_behind_a_player_and_nothing_from_tnt() {
         entity: true,
         by_player,
         creative: false,
+        carried: false,
     };
     let ore = "minecraft:diamond_ore";
     assert_eq!(give(ore, explosion(false)).unwrap().experience, 0);
@@ -353,6 +355,7 @@ fn a_natural_creaking_heart_gives_experience_to_a_player() {
         entity: true,
         by_player,
         creative,
+        carried: false,
     };
     for (natural, cause, awarded) in [
         ("true", player(), true),
