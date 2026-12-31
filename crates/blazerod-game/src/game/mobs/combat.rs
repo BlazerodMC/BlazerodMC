@@ -63,6 +63,11 @@ impl Game {
             let creative = them.player.abilities.instabuild;
             Some((by, them.player.position, creative))
         });
+        let struck_by = direct.map(|direct| direct.0).or(attacker);
+        let weapon = match self.kind_of(id) {
+            Some(target) => self.armor_effectiveness(struck_by, target),
+            None => 0.0,
+        };
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return false;
         };
@@ -76,7 +81,7 @@ impl Game {
         }
         let forced = tagged(kind, "minecraft:bypasses_cooldown");
         let pierces = tagged(kind, "minecraft:bypasses_armor");
-        let Some(full) = mob.hurt(damage, forced, pierces) else {
+        let Some(full) = mob.hurt(damage, forced, pierces, weapon) else {
             return false;
         };
         // The hurt sound stands in for the next of its own.

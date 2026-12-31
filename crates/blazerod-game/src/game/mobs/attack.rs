@@ -204,7 +204,7 @@ impl Game {
 }
 
 /// What a creature holds in its main hand.
-fn mainhand(mob: &Mob) -> Option<Stack> {
+pub(in crate::game) fn mainhand(mob: &Mob) -> Option<Stack> {
     let Some(Tag::Compound(worn)) = mob.tag("equipment") else {
         return None;
     };
