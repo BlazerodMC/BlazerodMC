@@ -249,3 +249,18 @@ fn a_lightning_bolt_is_read_but_never_written() {
     }
     assert_eq!(bolts(&game), 0);
 }
+
+/// Vanilla takes the scores of what is destroyed, not of what leaves with its chunk.
+#[test]
+fn a_released_chunk_keeps_the_scores_of_its_entities() {
+    let mut game = read_game();
+    let id = game.spawn_item([0.5, -60.0, 0.5], stone(1));
+    let uuid = game.entities.store.get_mut::<ItemEntity>(id).unwrap().uuid;
+    let holder = blazerod_world::save::hyphenated(uuid);
+    game.run_console("scoreboard objectives add a dummy", false);
+    game.set_score(&holder, "a", 4);
+    game.follow_entities(&[(HERE, false)]);
+    assert!(game.items().is_empty(), "the chunk has left");
+    let score = game.run_console(&format!("scoreboard players get {holder} a"), false);
+    assert_eq!(score.result, Some(4), "{:?}", score.lines);
+}

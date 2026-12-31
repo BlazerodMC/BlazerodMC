@@ -5,6 +5,7 @@
 use blazerod_data::{Block, Item};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::{BlockPos, Identifier};
+use blazerod_text::Text;
 use blazerod_world::save::{Difficulty, GameType};
 use blazerod_worldgen::random::RandomSource;
 
@@ -141,6 +142,7 @@ impl Game {
         let yaw = if turn >= 180.0 { turn - 360.0 } else { turn };
         let mut mob = self.new_mob(species, at);
         (mob.yaw, mob.head_yaw, mob.control.body_yaw) = (yaw, yaw, yaw);
+        mob.born_of_an_egg();
         let mut mob = dressed(mob, stack, true);
         // Heard at the end of the tick, with what the others are heard to do.
         mob.play_ambient();
@@ -156,6 +158,7 @@ impl Game {
         };
         let (at, variant, kind) = (parent.position, parent.variant, parent.species.kind);
         let color = parent.color();
+        let villager = parent.villager().then(|| parent.clone());
         let has_young = |species: &&Species| species.category.ages() || species.young_flag;
         let fits = species.filter(|species| species.kind == kind);
         let Some(species) = fits.filter(has_young) else {
@@ -174,6 +177,11 @@ impl Game {
         } else {
             mob.set_age(-1);
         }
+        if let Some(parent) = villager {
+            let biome = self.biome_at(at.map(|c| c.floor() as i32));
+            mob.born_to(&parent, biome, self.entities.random.next_double());
+        }
+        mob.born_of_an_egg();
         let mut mob = dressed(mob, stack, false);
         if species.young_flag {
             // `Zombie.onOffspringSpawnedFromEgg`.
@@ -216,7 +224,7 @@ impl Game {
         };
         let used = if state.block() == Block::SPAWNER {
             let op = self.commands.operators.contains_key(&who);
-            self.fill_spawner([x, y, z], &stack, op)
+            self.fill_spawner(id, [x, y, z], &stack, op)
         } else {
             let empty = state.collision_shape().is_empty();
             let face = towards(click.face);
@@ -235,14 +243,19 @@ impl Game {
     }
 
     /// The creature which the spawner at `pos` shows and would spawn becomes that of the egg.
-    /// An operator's egg gives it its `entity_data` too.
-    fn fill_spawner(&mut self, pos: [i32; 3], stack: &Stack, op: bool) -> bool {
+    /// An operator's egg gives it its `entity_data` too. With the rule `spawner_blocks_work`
+    /// off, `id` is told so and keeps the egg.
+    fn fill_spawner(&mut self, id: i32, pos: [i32; 3], stack: &Stack, op: bool) -> bool {
         let Some(kind) = egg_type(stack) else {
             return false;
         };
         let banned = self.rules.difficulty == Difficulty::Peaceful
             && Species::of(&kind).is_some_and(|species| !species.peaceful);
         if banned {
+            return false;
+        }
+        if !self.game_rules.values.spawner_blocks_work {
+            self.tell(id, &Text::translatable("advMode.notEnabled.spawner"));
             return false;
         }
         let data = match component(stack, "minecraft:entity_data") {

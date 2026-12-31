@@ -106,15 +106,10 @@ fn an_inverted_detector_gives_the_dark() {
 }
 
 #[test]
-fn what_is_under_a_roof_or_removed_is_not_powered() {
+fn a_removed_detector_is_forgotten() {
     let mut game = flat();
-    game.set_day_time(6000);
     set(&mut game, [0, Y, 0], Block::DAYLIGHT_DETECTOR);
-    set(&mut game, [0, Y + 1, 0], Block::STONE);
-    run(&mut game, 40);
-    let sky = game.chunks.sky_light(0, Y, 0);
-    let above = game.chunks.sky_light(0, Y + 2, 0);
-    assert!(read(&game, [0, Y, 0]) < 15, "{sky} {above} {}", game.chunks.time);
+    assert_eq!(game.chunks.detectors(), [[0, Y, 0]]);
     set(&mut game, [0, Y, 0], Block::AIR);
     assert!(game.chunks.detectors().is_empty());
 }

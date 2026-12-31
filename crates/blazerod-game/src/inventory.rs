@@ -231,11 +231,17 @@ impl Inventory {
         Ok((set_content(0, 1, items, carried)?, stripped))
     }
 
+    /// Each slot of the open menu as it is, then what the cursor holds.
+    pub(crate) fn shown(&self) -> Vec<ItemStack> {
+        let mut items = self.menu();
+        items.push(self.cursor.as_ref().map_or(ItemStack::EMPTY, wire_stack));
+        items
+    }
+
     /// [`Self::menu`] and the cursor within the limits of a frame.
     /// The last value has one bit per `InventoryMenu` slot whose components were left out.
     pub(crate) fn fitted_menu(&self) -> Result<(Vec<ItemStack>, ItemStack, u64), Error> {
-        let mut items = self.menu();
-        items.push(self.cursor.as_ref().map_or(ItemStack::EMPTY, wire_stack));
+        let mut items = self.shown();
         let mut stripped = fit(&mut items, MAX_CONTENT)?;
         // Where the storage and the hotbar start, after what the window adds.
         let storage = match (self.bench, self.container_len()) {

@@ -123,8 +123,14 @@ pub struct Arrow {
     pub(crate) owner_id: i32,
     /// `LeftOwner`: it has been clear of its shooter, whom it may now strike.
     pub(crate) left_owner: bool,
-    /// The target met in this tick, for the game to hurt before [`Arrow::coast`].
-    pub(crate) met: Option<i32>,
+    /// Those met in this tick, the nearest first, and where, for the game to hurt before the
+    /// arrow goes on.
+    pub(crate) met: Vec<(i32, [f64; 3])>,
+    /// The level of Piercing (`PierceLevel`): it goes on through one body more than that, and
+    /// stops unfelt at the one after.
+    pub(crate) pierce: u8,
+    /// Those it has gone through, which it does not meet again.
+    pub(crate) pierced: Vec<i32>,
     /// Ticks lived (`tickCount`).
     pub(crate) ticks: u32,
     pub(crate) in_water: bool,
@@ -271,7 +277,9 @@ impl Arrow {
             owner: None,
             owner_id: 0,
             left_owner: false,
-            met: None,
+            met: Vec::new(),
+            pierce: 0,
+            pierced: Vec::new(),
             ticks: 0,
             in_water: false,
             thud: None,
@@ -421,18 +429,37 @@ impl Arrow {
         let [yaw, pitch] = facing(movement);
         self.pitch = lerp_rotation(self.pitch, pitch);
         self.yaw = lerp_rotation(self.yaw, yaw);
-        let to = std::array::from_fn(|a| from[a] + movement[a]);
         self.left_owner =
             self.left_owner || clear_of_owner(self.owner, self.bounds(), self.velocity, targets);
+        let to = std::array::from_fn(|a| from[a] + movement[a]);
         let block = clip_including_border(world, from, to);
         let end = block.as_ref().map_or(to, |stop| stop.at);
-        if let Some((id, at)) = self.meets(world, targets, from, end) {
-            self.position = at;
-            self.met = Some(id);
+        self.met = self.meets(world, targets, from, end);
+        if let Some(&(_, at)) = self.met.first() {
+            // One which pierces stays where it was until the game knows how far it gets.
+            if self.pierce == 0 {
+                self.position = at;
+                self.met.truncate(1);
+            }
             self.needs_sync = true;
             return;
         }
-        self.position = end;
+        self.go_on(world, movement, min_y, random);
+    }
+
+    /// The rest of a tick for one which nobody stops: to the end of `movement` or to the block
+    /// in the way, then [`Arrow::coast`].
+    pub(crate) fn go_on(
+        &mut self,
+        world: &impl BlockView,
+        movement: [f64; 3],
+        min_y: i32,
+        random: &mut LegacyRandom,
+    ) {
+        let from = self.position;
+        let to = std::array::from_fn(|a| from[a] + movement[a]);
+        let block = clip_including_border(world, from, to);
+        self.position = block.as_ref().map_or(to, |stop| stop.at);
         // `shouldBounceOnWorldBorder`: the border turns it back, a block holds it.
         match block {
             Some(stop) if stop.border => self.bounce_off(random),
@@ -497,9 +524,9 @@ impl Arrow {
         targets: &[Target],
         from: [f64; 3],
         to: [f64; 3],
-    ) -> Option<(i32, [f64; 3])> {
+    ) -> Vec<(i32, [f64; 3])> {
         if self.kind == EntityType::TRIDENT && self.dealt {
-            return None;
+            return Vec::new();
         }
         let age = i32::try_from(self.ticks).unwrap_or(i32::MAX);
         let margin = f64::from(((age.saturating_sub(2)) as f32 / 20.0).clamp(0.0, 0.3));
@@ -513,6 +540,9 @@ impl Arrow {
             let own = !self.left_owner && Some(target.uuid) == self.owner;
             // `canHitEntity`: the arrow flies through those it cannot harm.
             if own || !target.hittable || target.spared && shot_by_player {
+                return None;
+            }
+            if self.pierced.contains(&target.id) {
                 return None;
             }
             let Bounds { min, max } = target.bounds;
@@ -533,8 +563,11 @@ impl Arrow {
             enter_box(min, max, outside, towards)?;
             Some((target, outside))
         });
-        met.min_by(|a, b| square(a.0.position).total_cmp(&square(b.0.position)))
+        let mut met: Vec<_> = met.collect();
+        met.sort_by(|a, b| square(a.0.position).total_cmp(&square(b.0.position)));
+        met.into_iter()
             .map(|(target, at)| (target.id, at))
+            .collect()
     }
 
     /// `ProjectileDeflection.REVERSE` with the power of a hit which did not hurt.
@@ -588,6 +621,7 @@ impl Arrow {
         // A trident has a sound of its own the first time (`getDefaultHitGroundSoundEvent`).
         let first_of_trident = self.kind == EntityType::TRIDENT && self.struck.is_none();
         self.struck = Some(state);
+        (self.pierce, self.pierced) = (0, Vec::new());
         for a in 0..3 {
             let v = self.velocity[a];
             let sign = if v == 0.0 { 0.0 } else { v.signum() };

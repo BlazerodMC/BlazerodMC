@@ -2172,3 +2172,114 @@ fn punch_reaches_the_client_of_the_player_hit() {
     let (plain, punched) = (pushed(&[]), pushed(&[("minecraft:punch", 2)]));
     assert!(punched - plain > 0.9, "{punched} {plain}");
 }
+
+/// The archer loads a crossbow of `levels` and shoots it.
+fn crossbow_shot(game: &mut Game, id: i32, levels: &[(&str, i32)]) {
+    hold(game, id, 0, "minecraft:crossbow", Some(enchanted(levels)));
+    quiver(game, id, "minecraft:arrow", Compound::new());
+    shoot(game, id, 30);
+    draw(game, id);
+}
+
+/// `stepMoveAndHit`: it goes on through one body more than its level, and the one after stops
+/// it unhurt.
+#[test]
+fn a_piercing_arrow_goes_through_and_stops_in_one_more() {
+    for (level, struck, left) in [(1, 2, 0), (4, 3, 1)] {
+        let (mut game, id, other) = duel(GameType::Creative);
+        // Out of the way: a player who cannot be hurt turns an arrow back.
+        game.players.get_mut(&other).unwrap().player.position = [8.5, FLOOR, 8.5];
+        for z in [3.0, 4.2, 6.5] {
+            game.run_console(&format!("summon cow 0.5 {FLOOR} {z:?} {{NoAI:1b}}"), true);
+        }
+        let cows: Vec<i32> = game.mobs().iter().map(|mob| mob.id).collect();
+        assert_eq!(cows.len(), 3);
+        crossbow_shot(&mut game, id, &[("minecraft:piercing", level)]);
+        let arrow = game.arrows().iter().next().expect("shot");
+        let told = (9, EntityValue::Byte(level as i8));
+        assert!(super::data(arrow).contains(&told));
+        assert_eq!(
+            arrow.save().get("PierceLevel"),
+            Some(&Tag::Byte(level as i8))
+        );
+        place(&mut game, [0.5, FLOOR + 0.8, 1.0], [0.0, 0.0, 3.0]);
+        run(&mut game, 4);
+        let hurt = cows.iter().filter(|&&cow| {
+            let cow = game.mobs().get(cow);
+            cow.is_none_or(|cow| cow.health < 10.0)
+        });
+        assert_eq!(
+            (hurt.count(), game.arrows().len()),
+            (struck, left),
+            "{level}"
+        );
+    }
+}
+
+#[test]
+fn a_shield_does_not_stop_a_piercing_arrow() {
+    let (mut game, id, other) = duel(GameType::Survival);
+    hold(&mut game, other, 0, "minecraft:shield", None);
+    let input = Input::UseItem {
+        sequence: 1,
+        offhand: false,
+        rotation: [180.0, 0.0],
+    };
+    game.input(other, input).unwrap();
+    run(&mut game, 10);
+    crossbow_shot(&mut game, id, &[("minecraft:piercing", 1)]);
+    run(&mut game, 5);
+    assert!(health(&game, other) < 20.0);
+}
+
+/// The level is read back with a saved arrow, and a block takes it away.
+#[test]
+fn a_piercing_arrow_keeps_its_level_in_its_file_until_it_strikes_a_block() {
+    let (mut game, id, _) = duel(GameType::Creative);
+    crossbow_shot(&mut game, id, &[("minecraft:piercing", 3)]);
+    let arrow = game.arrows().iter().next().expect("shot");
+    let loaded = Arrow::load(900_000, &arrow.save(), 7).expect("an arrow");
+    assert_eq!(loaded.pierce, 3);
+    let number = arrow.id;
+    place(&mut game, [0.5, FLOOR + 0.5, 1.0], [0.0, -2.0, 0.0]);
+    run(&mut game, 2);
+    let arrow = game.entities.store.get::<Arrow>(number).unwrap();
+    assert!(arrow.in_ground);
+    assert_eq!(arrow.pierce, 0);
+}
+
+/// Past who it goes through, it ends the tick at the end of its way, and it is not counted as
+/// stuck in them.
+#[test]
+fn a_piercing_arrow_goes_on_in_the_same_tick_and_stays_in_nobody() {
+    let (mut game, id, other) = duel(GameType::Survival);
+    crossbow_shot(&mut game, id, &[("minecraft:piercing", 1)]);
+    place(&mut game, [0.5, FLOOR + 1.0, 4.0], [0.0, 0.0, 3.0]);
+    run(&mut game, 1);
+    assert!(health(&game, other) < 20.0);
+    let arrow = game.arrows().iter().next().expect("flies on");
+    assert!(
+        (arrow.position[2] - 7.0).abs() < 1.0e-6,
+        "{:?}",
+        arrow.position
+    );
+    assert_eq!(game.players[&other].damage.arrows, 0);
+}
+
+/// What it has gone through it does not meet again, even if that comes in its way once more.
+#[test]
+fn a_piercing_arrow_does_not_meet_again_what_it_went_through() {
+    let (mut game, id, other) = duel(GameType::Creative);
+    game.players.get_mut(&other).unwrap().player.position = [8.5, FLOOR, 8.5];
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 3.0 {{NoAI:1b}}"), true);
+    let cow = game.mobs().iter().next().unwrap().id;
+    crossbow_shot(&mut game, id, &[("minecraft:piercing", 1)]);
+    let number = game.arrows().iter().next().unwrap().id;
+    place(&mut game, [0.5, FLOOR + 0.8, 2.0], [0.0, 0.0, 1.5]);
+    run(&mut game, 1);
+    game.entities.store.get_mut::<Mob>(cow).unwrap().position[2] = 4.5;
+    run(&mut game, 1);
+    let arrow = game.entities.store.get::<Arrow>(number).unwrap();
+    assert_eq!(arrow.pierced, [cow]);
+    assert!(arrow.velocity[2] > 0.0, "{:?}", arrow.velocity);
+}

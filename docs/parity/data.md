@@ -375,7 +375,7 @@
 | DAT-0371 | `trade_rebalance` built-in datapack | data/minecraft/datapacks/trade_rebalance | #238 | todo | | |
 | DAT-0372 | Known packs: content omitted from registries if the client sends back exactly the list, otherwise everything is sent | server/network/config/SynchronizeRegistriesTask.java handleResponse | #10 | done | #323 | `configuration::only_the_exact_packs_omit_data` |
 | DAT-0373 | Sending of synced registries then of all tags | server/network/config/SynchronizeRegistriesTask.java sendRegistries | #10 | done | #323 | `configuration::only_the_exact_packs_omit_data` |
-| DAT-0374 | Recipe book: open/filtered settings and seen highlighting | server/network/ServerGamePacketListenerImpl.java handleRecipeBookChangeSettingsPacket | #83 | todo | | |
+| DAT-0374 | Recipe book: open/filtered settings and seen highlighting | server/network/ServerGamePacketListenerImpl.java handleRecipeBookChangeSettingsPacket | #83 | done | #1000 | `the_login_says_which_are_still_new_and_without_a_toast`, `the_file_of_vanilla_is_read_and_written` |
 | DAT-0375 | Selected advancements tab remembered | server/network/ServerGamePacketListenerImpl.java handleSeenAdvancements | #226 | todo | | |
 | DAT-0376 | Player save with stats and advancements | server/players/PlayerList.java save | #226 | todo | | |
 | DAT-0377 | Stats file per UUID with migration of the file named after the username | server/players/PlayerList.java locateStatsFile | #244 | todo | | |
@@ -396,7 +396,7 @@
 | DAT-0392 | Chat decoration: translation key, sender/target/content parameters, style | network/chat/ChatTypeDecoration.java decorate | #238 | todo | | |
 | DAT-0393 | Scoreboard criteria health, food, air, armor, XP, level updated | server/level/ServerPlayer.java doTick | #243 | todo | | |
 | DAT-0394 | Stats for play time, since death, sneaking, since rest | server/level/ServerPlayer.java doTick | #243 | todo | | |
-| DAT-0395 | Player save: gamemodes, respawn, recipe book, shoulders, post effects, credits seen | server/level/ServerPlayer.java addAdditionalSaveData | #83 | todo | | |
+| DAT-0395 | Player save: gamemodes, respawn, recipe book, shoulders, post effects, credits seen | server/level/ServerPlayer.java addAdditionalSaveData | #83 | wip | #1000 | (missing: no shoulder entities, post effects or credits seen) |
 | DAT-0396 | Saving and restoring the ridden vehicle on disconnect | server/level/ServerPlayer.java saveParentVehicle | #243 | todo | | |
 | DAT-0397 | Ender pearls saved with the player and chunk ticket kept | server/level/ServerPlayer.java registerAndUpdateEnderPearlTicket | #243 | todo | | |
 | DAT-0398 | Movement statistics per mode (walking, sprinting, swimming, climbing, flying, elytra) | server/level/ServerPlayer.java checkMovementStatistics | #236 | todo | | |
@@ -407,9 +407,9 @@
 | DAT-0403 | Health, absorption, effects, attributes, equipment and sleep persisted | world/entity/LivingEntity.java addAdditionalSaveData | #245 | todo | | |
 | DAT-0404 | Effects persisted with hidden effect | world/effect/MobEffectInstance.java asDetails | #245 | done | #597 | `effect::tests::what_a_file_holds_is_read_and_written_as_vanilla`, `player::tests::effects_are_read_written_back_and_die_with_the_player` |
 | DAT-0405 | Recipe loading, exclusion of non-placeable recipes and those disabled by feature flags | world/item/crafting/RecipeManager.java finalizeRecipeLoading | #84 | todo | | |
-| DAT-0406 | Scoreboard persisted and reloaded (objectives, scores, slots, teams) | server/ServerScoreboard.java load | #242 | todo | | |
-| DAT-0407 | Scoreboard saved only if modified | server/ServerScoreboard.java storeToSaveDataIfDirty | #242 | todo | | |
-| DAT-0408 | Read-only scores for automatic criteria | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | todo | | |
+| DAT-0406 | Scoreboard persisted and reloaded (objectives, scores, slots, teams) | server/ServerScoreboard.java load | #242 | wip | #1070 | `the_scoreboard_of_a_world_is_read_and_saved` (missing: teams are written back as read, not served) |
+| DAT-0407 | Scoreboard saved only if modified | server/ServerScoreboard.java storeToSaveDataIfDirty | #242 | done | #1070 | `game::scoreboard::saving::tests::only_a_change_is_written` |
+| DAT-0408 | Read-only scores for automatic criteria | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | done | #1070 | `game::scoreboard::saving::tests::what_is_not_served_is_written_back` |
 | DAT-0409 | Objectives updated by criterion (death, health, stats, etc.) | world/scores/Scoreboard.java forAllObjectives | #260 | todo | | |
 | DAT-0410 | Auto-updated display of the name in the score (display_auto_update) | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | todo | | |
 | DAT-0411 | A player can only be in one team | world/scores/Scoreboard.java addPlayerToTeam | #260 | todo | | |
@@ -577,7 +577,7 @@
 | DAT-0573 | Combat effects: damage, protection, immunity, knockback, armor effectiveness, smash attack fall damage | world/item/enchantment/EnchantmentHelper.java modifyDamage | #147 | todo | | |
 | DAT-0574 | post_attack and post_piercing_attack effects with enchanted/affected targets (attacker, direct source, victim) | world/item/enchantment/EnchantmentHelper.java doPostAttackEffectsWithItemSource | #147 | todo | | |
 | DAT-0575 | Effects on wear, repair with XP, block and mob XP, equipment drops | world/item/enchantment/EnchantmentHelper.java processDurabilityChange | #89 | todo | | |
-| DAT-0576 | Projectile effects: count, spread, piercing, ammunition, effects on spawn, trident return | world/item/enchantment/EnchantmentHelper.java processProjectileCount | #147 | todo | | |
+| DAT-0576 | Projectile effects: count, spread, piercing, ammunition, effects on spawn, trident return | world/item/enchantment/EnchantmentHelper.java processProjectileCount | #147 | wip | #1058 | `multishot_loads_three_for_one_arrow_and_spreads_them`, `a_piercing_arrow_goes_through_and_stops_in_one_more` (missing: effects on spawn; ammunition use and trident return are not read from the effect components) |
 | DAT-0577 | Fishing effects, crossbow charge time, trident riptide strength and sounds | world/item/enchantment/EnchantmentHelper.java modifyCrossbowChargingTime | #147 | todo | | |
 | DAT-0578 | hit_block and tick effects | world/item/enchantment/EnchantmentHelper.java onHitBlock | #147 | todo | | |
 | DAT-0579 | location_changed effects: activation, upkeep and deactivation on block or slot change | world/item/enchantment/Enchantment.java runLocationChangedEffects | #147 | todo | | |
@@ -727,13 +727,13 @@
 | DAT-0723 | trim predicate: material and pattern | core/component/predicates/TrimPredicate.java matches | #222 | todo | | |
 | DAT-0724 | jukebox_playable predicate: song in a set | core/component/predicates/JukeboxPlayablePredicate.java matches | #222 | todo | | |
 | DAT-0725 | villager/variant predicate | core/component/predicates/VillagerTypePredicate.java matches | #222 | todo | | |
-| DAT-0726 | New score locked and synced only on the first write or on change | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | todo | | |
-| DAT-0727 | Last score of a holder removed: the holder is deleted and announced | world/scores/Scoreboard.java resetSinglePlayerScore | #260 | todo | | |
+| DAT-0726 | New score locked and synced only on the first write or on change | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | done | #1056 | `scores_are_sent_while_their_objective_is_shown` |
+| DAT-0727 | Last score of a holder removed: the holder is deleted and announced | world/scores/Scoreboard.java resetSinglePlayerScore | #260 | done | #1056 | `scores_are_sent_while_their_objective_is_shown` |
 | DAT-0728 | Already existing team returned as is with a warning | world/scores/Scoreboard.java addPlayerTeam | #260 | todo | | |
 | DAT-0729 | Persistent score: its own value, lock, display name and format | world/scores/Score.java pack | #260 | todo | | |
 | DAT-0730 | Holders prefixed with # hidden from display | world/scores/PlayerScoreEntry.java isHidden | #260 | todo | | |
 | DAT-0731 | 19 display slots, including one sidebar per team color | world/scores/DisplaySlot.java DisplaySlot | #260 | done | #1042 | `scoreboard::tests::every_display_slot_is_taken` |
-| DAT-0732 | Scoreboard save: objectives, scores, slots and teams | world/scores/ScoreboardSaveData.java CODEC | #260 | todo | | |
+| DAT-0732 | Scoreboard save: objectives, scores, slots and teams | world/scores/ScoreboardSaveData.java CODEC | #260 | wip | #1070 | `what_is_not_served_is_written_back` (missing: teams are written back as read, not served) |
 | DAT-0733 | Feedback name of a holder: display name with the score name on hover | world/scores/ScoreHolder.java getFeedbackDisplayName | #260 | todo | | |
 | DAT-0734 | teamkill.<color> and killedByTeam.<color> criteria | world/scores/criteria/ObjectiveCriteria.java registerForEveryTeamColor | #260 | todo | | |
 | DAT-0735 | Read-only health criterion rendered as hearts, player state criteria not modifiable | world/scores/criteria/ObjectiveCriteria.java registerCustom | #260 | todo | | |

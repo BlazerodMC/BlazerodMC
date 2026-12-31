@@ -206,11 +206,8 @@ fn every_display_slot_is_taken() {
 /// The name is shown when the mouse is over the title in a message.
 #[test]
 fn a_listed_objective_names_itself_on_hover() {
-    let objective = super::Objective {
-        name: "points".to_owned(),
-        criterion: super::Criterion::Dummy,
-        display: blazerod_text::Text::literal("Score"),
-    };
+    let display = blazerod_text::Text::literal("Score");
+    let objective = super::Objective::new("points".into(), display, super::Criterion::Dummy);
     let shown = format!(
         "{:?}",
         crate::game::commands::scoreboard::formatted(&objective)

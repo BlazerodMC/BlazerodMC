@@ -128,7 +128,7 @@ fn a_new_creature_is_heard_with_the_others_at_the_end_of_the_tick() {
         };
         // The creature's own two draws, higher for a young one.
         let base = if mob.baby() { 1.5 } else { 1.0 };
-        let voice = mob.voice().expect("voice").ambient;
+        let voice = mob.voice().and_then(|voice| voice.ambient).expect("voice");
         assert_eq!((said.sound, said.at), (voice, mob.position), "{kind}");
         assert_eq!(said.volume, mob.species.volume, "{kind}");
         assert!((said.pitch - base).abs() < 0.2, "{kind}: {}", said.pitch);
@@ -674,4 +674,22 @@ fn a_dispenser_lets_one_down_onto_what_is_in_front_but_not_upwards() {
         fire(&mut game, towards, "cow");
         assert_eq!(one(&game).position, expected, "{towards}");
     }
+}
+
+#[test]
+fn a_spawner_which_does_not_work_takes_no_egg() {
+    let (mut game, id) = spawner(GameType::Survival, "minecraft:cow_spawn_egg", "{}");
+    game.run_console("gamerule spawner_blocks_work false", true);
+    packets(&mut game, id);
+    click(&mut game, id, CELL);
+    let told = packets(&mut game, id);
+    let why = b"advMode.notEnabled.spawner";
+    let said = |packet: &Clientbound| {
+        matches!(packet, Clientbound::SystemChat(chat)
+            if !chat.overlay && chat.content.0.windows(why.len()).any(|at| at == why))
+    };
+    assert!(told.iter().any(said), "{told:?}");
+    let entity = game.chunks.block_entity(CELL);
+    assert!(entity.is_none_or(|e| e.get("SpawnData").is_none()));
+    assert_eq!((mobs(&game).len(), count(&game, id, 0)), (0, 3));
 }

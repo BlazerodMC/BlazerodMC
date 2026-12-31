@@ -287,8 +287,9 @@ fn nothing_is_lost_nor_duplicated() {
     }
     let mut left = Vec::new();
     let mut random = LegacyRandom::new(5);
-    // The hops too, so that a run is the same every time.
+    // The hops too, so that a run is the same every time; creatures would draw from the same.
     game.entities.random = LegacyRandom::new(7);
+    game.game_rules.values.spawn_mobs = false;
     let total = 3 * 94;
     let mut picked = false;
     for step in 0..3000 {
@@ -307,6 +308,7 @@ fn nothing_is_lost_nor_duplicated() {
                     slot: [-999, 36, 37, 9][random.next_int_bounded(4) as usize],
                     button: random.next_int_bounded(2) as i8,
                     input: blazerod_protocol::play::serverbound::ContainerInput::Pickup,
+                    seen: Default::default(),
                 };
                 game.input(id, click).unwrap();
             }
@@ -410,6 +412,7 @@ fn a_stack_dropped_from_the_menu_records_its_thrower() {
         slot: -999,
         button: 0,
         input: blazerod_protocol::play::serverbound::ContainerInput::Pickup,
+        seen: Default::default(),
     };
     game.input(alice, click).unwrap();
     let thrown = game.items().iter().next().unwrap();
