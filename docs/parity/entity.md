@@ -72,7 +72,7 @@
 | ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0069 | `hopper_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0070 | `horse` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0071 | `husk` entity | reports/registries.json (entity_type) | #124 | todo | | |
+| ENT-0071 | `husk` entity | reports/registries.json (entity_type) | #1187 | wip | no camel husk riders, no reinforcements | `its_bare_hand_makes_hungry`, `it_does_not_burn_in_the_sun` |
 | ENT-0072 | `ice_ball` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0073 | `illusioner` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0074 | `interaction` entity | reports/registries.json (entity_type) | #124 | todo | | |
@@ -125,7 +125,7 @@
 | ENT-0121 | `silverfish` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0122 | `skeleton` entity | reports/registries.json (entity_type) | #126 | wip | #1022 | `a_skeleton_shoots_with_the_enchantments_of_its_bow` (missing: no melee without a bow, does not flee the sun or wolves, drops no bow) |
 | ENT-0123 | `skeleton_horse` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | wip | #PR | `game::mobs::cube_tests` (missing: natural spawning, golems, riding) |
 | ENT-0125 | `small_fireball` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0126 | `sniffer` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0127 | `snow_golem` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -149,7 +149,7 @@
 | ENT-0145 | `tropical_fish` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0146 | `turtle` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0147 | `vex` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147, #1165 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: the schedule of the day, jobs, trading, breeding, gossip) |
+| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147, #1165, #1188 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: beds, jobs, trading, breeding, gossip) |
 | ENT-0149 | `vindicator` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -437,7 +437,7 @@
 | ENT-0433 | Vehicles: health by accumulated damage, destruction > 40, instant in creative, item dropped with name | world/entity/vehicle/VehicleEntity.java hurtServer | #179 | wip | | `game::boats::tests::a_blow_shakes_a_boat_and_enough_of_them_give_it_back` (missing: arrows, fire and cactus do not harm a boat) |
 | ENT-0434 | Vehicles: mob explosions ignored without mob_griefing, entity_drops gamerule | world/entity/vehicle/VehicleEntity.java ignoreExplosion | #179 | todo | | |
 | ENT-0435 | Boat: states (water, underwater, ground, air) and buoyancy | world/entity/vehicle/boat/AbstractBoat.java floatBoat | #179 | todo | | |
-| ENT-0436 | Boat: control by the driver and synced paddles, sounds | world/entity/vehicle/boat/AbstractBoat.java controlBoat | #179 | todo | | |
+| ENT-0436 | Boat: control by the driver and synced paddles, sounds | world/entity/vehicle/boat/AbstractBoat.java controlBoat | #179 | wip | | `game::riding::steering::tests::the_boat_goes_where_who_steers_takes_it_and_they_with_it`, `a_boat_is_not_taken_into_a_wall`, `the_oars_show_while_somebody_steers` (missing: paddle sounds, the kick for a floating vehicle) |
 | ENT-0437 | Boat: ground friction according to blocks (ice) and fall | world/entity/vehicle/boat/AbstractBoat.java getGroundFriction | #179 | todo | | |
 | ENT-0438 | Boat: ejection after 60 ticks underwater | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | todo | | |
 | ENT-0439 | Boat: automatic boarding of nearby entities, 2 seats (1 with chest) | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | wip | | `game::riding::tests::a_second_sits_behind_the_first_and_a_third_finds_no_seat` (missing: creatures which get in, chest boats) |
@@ -572,7 +572,7 @@
 | ENT-0568 | Sulfur cube: archetype according to the swallowed block, fuse/explosion, bounce/physical push, shearable, bucket | world/entity/monster/cubemob/SulfurCube.java equipItem/tickFuse | #139 | todo | | |
 | ENT-0569 | Villager killed by a zombie converted into a zombie villager (50% normal, 100% hard), trade data kept | world/entity/monster/zombie/Zombie.java convertVillagerToZombieVillager | #140 | todo | | |
 | ENT-0570 | Submerged zombie converts into drowned (delay then conversion) | world/entity/monster/zombie/Zombie.java convertsInWater | #140 | todo | | |
-| ENT-0571 | Submerged husk converts into zombie; bare-hand hit gives hunger according to difficulty | world/entity/monster/zombie/Husk.java doHurtTarget | #140 | todo | | |
+| ENT-0571 | Submerged husk converts into zombie; bare-hand hit gives hunger according to difficulty | world/entity/monster/zombie/Husk.java doHurtTarget | #1187 | done | | `a_husk_long_under_water_shakes_then_is_a_zombie`, `powder_snow_makes_a_zombie_too_unless_dressed_warm`, `its_bare_hand_makes_hungry` |
 | ENT-0572 | Zombie/drowned/husk frozen in powder snow converted into frostbite | world/entity/monster/zombie/Zombie.java convertsWhenFreezing | #140 | todo | | |
 | ENT-0573 | Zombie villager curing: weakness + golden apple, 3600-6000 ticks, sped up near beds/bars | world/entity/monster/zombie/ZombieVillager.java mobInteract/getConversionProgress | #140 | todo | | |
 | ENT-0574 | End of curing: villager restored (profession, offers, gossips), reputation, nausea | world/entity/monster/zombie/ZombieVillager.java finishConversion | #140 | todo | | |

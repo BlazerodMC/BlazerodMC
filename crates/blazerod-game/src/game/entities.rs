@@ -565,6 +565,7 @@ impl Game {
         let peaceful = self.rules.difficulty == Difficulty::Peaceful;
         let edges = self.border.edges();
         self.tire_monsters();
+        self.entities.store.day_time = self.day_time();
         let mut pass = self.entities.store.begin_tick();
         loop {
             let (chunks, tickets) = (&self.chunks, &self.tickets);
@@ -615,6 +616,7 @@ impl Game {
         self.show_growth();
         self.bear_young();
         self.tell_the_dead(&gone);
+        self.split_cubes(&gone);
         // Told as each went (`Entity.discard`), before any change is sent.
         self.remove_entities(&gone);
         self.tell_arrow_hits();

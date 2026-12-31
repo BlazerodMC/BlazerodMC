@@ -2,7 +2,6 @@
 //! for players, and the state of `MeleeAttackGoal`. A tick only notes a blow and a call for
 //! help, [`crate::game`] does them.
 
-use blazerod_data::EntityType;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Mob;
@@ -54,6 +53,13 @@ fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
     (0..3).map(|i| (a[i] - b[i]).powi(2)).sum()
 }
 
+#[cfg(test)]
+impl Hunt {
+    pub(crate) fn called(&self) -> bool {
+        self.called
+    }
+}
+
 impl Mob {
     /// Whether this species goes after players at all.
     pub(crate) fn hunts(&self) -> bool {
@@ -61,7 +67,7 @@ impl Mob {
         goals.into_iter().any(|(_, goal)| {
             matches!(
                 goal,
-                Goal::Attack(_) | Goal::Bite(_) | Goal::Bow(_) | Goal::Throw(_)
+                Goal::Attack(_) | Goal::Bite(_) | Goal::Bow(_) | Goal::Throw(_) | Goal::CubeAttack
             )
         })
     }
@@ -148,6 +154,8 @@ impl Mob {
             .filter(|&(_, at)| ticks.wrapping_sub(at) <= GRUDGE);
         if let Some((id, at)) = attacker
             && !self.hunt.avenging
+            // A slime has no `HurtByTargetGoal`.
+            && self.cube_size().is_none()
             && self.hunt.answered != Some(at)
             && seen.players.iter().any(|p| p.id == id && p.attackable)
         {
@@ -157,7 +165,7 @@ impl Mob {
             self.hunt.answered = Some(at);
             self.hunt.unseen = 0;
             // Only a zombie calls the others (`setAlertOthers`).
-            if self.species.kind == EntityType::ZOMBIE {
+            if self.species.is_zombie() {
                 self.hunt.alarm = Some(id);
             }
         }
@@ -201,6 +209,8 @@ impl Mob {
                 let far = (range * one.visibility).max(NEVER_UNSEEN);
                 squared(self.position, one.position) <= far * far
             })
+            // A slime looks for nobody more than four blocks above or below it.
+            .filter(|one| self.cube_size().is_none() || (one.position[1] - y).abs() <= 4.0)
             .filter(|one| self.sees(one, seen))
             .map(|one| (squared(eyes, one.position), one.id))
             .min_by(|a, b| a.0.total_cmp(&b.0))
@@ -267,7 +277,7 @@ impl Mob {
         }
         // `ZombieAttackGoal`: the arms go up half way to the next blow.
         self.hunt.raising += 1;
-        let zombie = self.species.kind == EntityType::ZOMBIE;
+        let zombie = self.species.is_zombie();
         if zombie {
             self.hunt.aggressive = self.hunt.raising >= 5 && self.hunt.cooldown < 10;
         }
