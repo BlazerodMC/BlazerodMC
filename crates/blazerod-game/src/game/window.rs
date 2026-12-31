@@ -24,6 +24,8 @@ use crate::loaded_chunks::LoadedChunks;
 
 /// `minecraft:crafting` in the `minecraft:menu` registry (`reports/registries.json`).
 const CRAFTING_MENU: i32 = 13;
+/// `minecraft:merchant`, there too.
+const MERCHANT_MENU: i32 = 20;
 /// `minecraft:generic_9x3` and `minecraft:generic_9x6`, there too.
 const CHEST_MENU: i32 = 2;
 const DOUBLE_CHEST_MENU: i32 = 5;
@@ -83,6 +85,8 @@ pub(super) struct Window {
 
 #[derive(Debug, Clone, Copy)]
 enum Open {
+    /// The villager of this entity ID.
+    Trading(i32),
     Table(BlockPos),
     Stonecutter(BlockPos),
     Smithing(BlockPos),
@@ -106,6 +110,8 @@ enum Open {
 impl Open {
     fn parts(self) -> (Block, [Option<BlockPos>; 2]) {
         match self {
+            // A villager, which is no block: the game looks at it itself.
+            Self::Trading(_) => (Block::AIR, [None, None]),
             Self::Table(pos) => (Block::CRAFTING_TABLE, [Some(pos), None]),
             Self::Stonecutter(pos) => (Block::STONECUTTER, [Some(pos), None]),
             Self::Smithing(pos) => (Block::SMITHING_TABLE, [Some(pos), None]),
@@ -127,6 +133,15 @@ impl Open {
 }
 
 impl Playing {
+    /// `ServerPlayer.closeContainer`: the client is told, and the window is closed.
+    fn close_window_of_server(&mut self) {
+        let container_id = VarInt(self.window.counter);
+        self.send(&Clientbound::ContainerClose(ContainerClose {
+            container_id,
+        }));
+        self.close_container();
+    }
+
     /// The ID of the open window, 0 for the inventory.
     pub(super) fn window_id(&self) -> i32 {
         match self.window.open {
@@ -634,6 +649,7 @@ impl Game {
             Open::Enchanting(_) => inventory.open_bench(selected, table),
             Open::Ender(_) => inventory.open_container(selected, held),
             Open::Lectern(_) => Vec::new(),
+            Open::Trading(_) => inventory.open_bench(selected, Bench::Trading),
             Open::Container { block, .. } => {
                 let left = inventory.open_container(selected, held);
                 inventory.furnace = FurnaceKind::of(block);
@@ -829,14 +845,12 @@ impl Game {
     pub(super) fn close_invalid_windows(&mut self) {
         let mut closed = Vec::new();
         for (&id, playing) in &mut self.players {
-            if playing.window_valid(&self.chunks) {
+            if playing.window_valid(&self.chunks)
+                && !trading::trader_gone(&self.entities.store, playing)
+            {
                 continue;
             }
-            let container_id = VarInt(playing.window.counter);
-            playing.send(&Clientbound::ContainerClose(ContainerClose {
-                container_id,
-            }));
-            playing.close_container();
+            playing.close_window_of_server();
             closed.push(id);
         }
         for id in closed {
@@ -860,6 +874,7 @@ fn disabled_of(chunks: &mut LoadedChunks, open: Open) -> Option<u16> {
 
 pub(in crate::game) mod anvil;
 mod enchanting;
+mod trading;
 pub(in crate::game) use enchanting::bookshelves;
 #[cfg(test)]
 mod anvil_tests;
@@ -892,5 +907,7 @@ mod stonecutter_tests;
 mod sync_tests;
 #[cfg(test)]
 pub(crate) mod tests;
+#[cfg(test)]
+mod trading_tests;
 #[cfg(test)]
 mod treasure_tests;

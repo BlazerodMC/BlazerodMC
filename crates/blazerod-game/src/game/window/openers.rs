@@ -51,7 +51,8 @@ impl Open {
             Self::Ender(pos) => [Some(pos), None],
             // A furnace, a brewing stand and a hopper have no lid, count nobody and are silent.
             Self::Container { block, .. } if container::has_tick(block) => [None, None],
-            Self::Table(_)
+            Self::Trading(_)
+            | Self::Table(_)
             | Self::Stonecutter(_)
             | Self::Smithing(_)
             | Self::Loom(_)
