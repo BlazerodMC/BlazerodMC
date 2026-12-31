@@ -15,7 +15,7 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use blazerod_nbt::{Compound, Tag};
+use blazerod_nbt::{Compound, MAX_DEPTH, Tag};
 
 use crate::Error;
 
@@ -169,6 +169,7 @@ impl WorldDir {
     /// `PlayerDataStorage.save`. `DataVersion` is added here.
     pub fn save_player(&self, uuid: u128, mut data: Compound) -> Result<(), Error> {
         data.insert("DataVersion", Tag::Int(DATA_VERSION));
+        leave_out_too_deep(&mut data, uuid);
         let directory = self.player_dir();
         fs::create_dir_all(&directory)?;
         let name = hyphenated(uuid);
@@ -348,4 +349,37 @@ pub fn hyphenated(uuid: u128) -> String {
         &hex[20..],
     ]
     .join("-")
+}
+
+/// Takes out of the file of a player what would not be read back, an entry of a list (a stack of
+/// the inventory) or of a compound (a slot of the equipment) alone and never the whole file.
+fn leave_out_too_deep(data: &mut Compound, uuid: u128) {
+    // The root is one level, the list or the compound under it another.
+    let fits = |tag: &Tag| !tag.nests_more_than(MAX_DEPTH - 2);
+    let mut pruned = Vec::new();
+    for (key, value) in data.iter() {
+        if !value.nests_more_than(MAX_DEPTH - 1) {
+            continue;
+        }
+        let value = match value {
+            Tag::List(list) => Tag::List(list.iter().filter(|tag| fits(tag)).cloned().collect()),
+            Tag::Compound(compound) => {
+                let mut left = Compound::new();
+                for (key, value) in compound.iter().filter(|(_, tag)| fits(tag)) {
+                    left.insert(key.clone(), value.clone());
+                }
+                Tag::Compound(left)
+            }
+            other => other.clone(),
+        };
+        pruned.push((key.clone(), value));
+    }
+    for (key, value) in pruned {
+        log::warn!(
+            "Player {}: a part of {} nests too deep to be read back and is not saved",
+            hyphenated(uuid),
+            key.to_string_lossy()
+        );
+        data.insert(key, value);
+    }
 }
