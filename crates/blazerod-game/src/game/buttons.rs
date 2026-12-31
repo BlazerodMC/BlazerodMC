@@ -37,6 +37,11 @@ impl Game {
             let Entity::Arrow(arrow) = &entry.entity else {
                 continue;
             };
+            // A trident on its way back touches no block (`noPhysics`), though one which is
+            // in a button at its tick holds it.
+            if arrow.returning {
+                continue;
+            }
             let chunk = [0, 2].map(|i| (arrow.position[i].floor() as i32) >> 4);
             if !ticks(&self.chunks, &self.tickets, chunk) {
                 continue;
