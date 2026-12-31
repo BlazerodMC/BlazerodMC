@@ -149,7 +149,7 @@
 | ENT-0145 | `tropical_fish` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0146 | `turtle` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0147 | `vex` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` (lacks: strolling, fleeing, the brain, jobs, trading, breeding, gossip) |
+| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` (lacks: strolling, fleeing, the brain, jobs, trading, breeding, gossip) |
 | ENT-0149 | `vindicator` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -630,7 +630,7 @@
 | ENT-0626 | Restocking: twice a day, 2400 ticks apart, demand update and catch-up | world/entity/npc/villager/Villager.java restock/shouldRestock | #169 | todo | | |
 | ENT-0627 | Villager XP and levels, regeneration on level up, 3-6 orbs (+5) | world/entity/npc/villager/Villager.java rewardTradeXp | #169 | todo | | |
 | ENT-0628 | Offers drawn from trade sets per profession and level (with or without duplicates, random sequence) | world/entity/npc/villager/AbstractVillager.java addOffersFromTradeSet | #169 | todo | | |
-| ENT-0629 | Villager type according to biome, none profession at birth | world/entity/npc/villager/VillagerType.java byBiome | #169 | done | #1092 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1 | `mob::villager::tests::the_biome_says_the_look` |
+| ENT-0629 | Villager type according to biome, none profession at birth | world/entity/npc/villager/VillagerType.java byBiome | #169 | done | #1092 | `mob::villager::tests::the_biome_says_the_look` |
 | ENT-0630 | Villager persistence: data, offers, gossips, XP, food, restocks | world/entity/npc/villager/Villager.java addAdditionalSaveData | #169 | todo | | |
 | ENT-0631 | Villager food (villager_food component), threshold of 12 to breed, pickup and sharing | world/entity/npc/villager/Villager.java eatUntilFull/canBreed | #169 | todo | | |
 | ENT-0632 | Struck villager becomes a persistent witch, POIs released | world/entity/npc/villager/Villager.java thunderHit | #169 | todo | | |
