@@ -287,9 +287,8 @@ fn nothing_is_lost_nor_duplicated() {
     }
     let mut left = Vec::new();
     let mut random = LegacyRandom::new(5);
-    // The hops too, so that a run is the same every time; creatures would draw from the same.
+    // The hops too, so that a run is the same every time.
     game.entities.random = LegacyRandom::new(7);
-    game.game_rules.values.spawn_mobs = false;
     let total = 3 * 94;
     let mut picked = false;
     for step in 0..3000 {

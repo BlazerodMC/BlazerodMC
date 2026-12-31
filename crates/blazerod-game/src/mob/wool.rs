@@ -9,7 +9,6 @@ use super::goals::Seen;
 use super::{Mob, tagged};
 use crate::body::{cell, state_at};
 use crate::collision::BlockView;
-use crate::game::mobs::biome_tagged;
 
 /// The bit of the byte set while it is shorn; the colour is in the four below.
 const SHORN: u8 = 16;
@@ -21,8 +20,6 @@ const YOUNG_ODDS: i32 = 25;
 const ODDS: i32 = 500;
 /// The seconds a bite takes off what a young one has left to grow.
 const GROWN_BY: i32 = 60;
-/// `DyeColor.PINK`: one in five hundred of the commonest.
-const PINK: u8 = 6;
 
 /// What a tick asks of the game about the grass.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,32 +89,9 @@ impl Mob {
     }
 }
 
-/// `SheepColorSpawnRules`: the colour of a sheep made in a biome. The warm ones are mostly
-/// brown, the cold ones black, the others white, one in five hundred of which is pink.
+/// `SheepColorSpawnRules`: the colour of a sheep made in a biome.
 pub(crate) fn drawn_color(biome: Option<u16>, random: &mut LegacyRandom) -> u8 {
-    let fits = |tag| biome.is_some_and(|biome| biome_tagged(biome, tag));
-    // White 0, light gray 8, gray 7, black 15, brown 12: each list in its order, the last the
-    // common colour of the climate.
-    let (rare, common): ([(u8, i32); 4], u8) = if fits("minecraft:spawns_warm_variant_farm_animals")
-    {
-        ([(7, 5), (8, 5), (0, 5), (15, 3)], 12)
-    } else if fits("minecraft:spawns_cold_variant_farm_animals") {
-        ([(8, 5), (7, 5), (0, 5), (12, 3)], 15)
-    } else {
-        ([(15, 5), (7, 5), (8, 5), (12, 3)], 0)
-    };
-    let mut drawn = random.next_int_bounded(100);
-    for (color, weight) in rare {
-        drawn -= weight;
-        if drawn < 0 {
-            return color;
-        }
-    }
-    if random.next_int_bounded(500) < 499 {
-        common
-    } else {
-        PINK
-    }
+    blazerod_worldgen::structure::sheep_color(biome, random)
 }
 
 #[cfg(test)]
