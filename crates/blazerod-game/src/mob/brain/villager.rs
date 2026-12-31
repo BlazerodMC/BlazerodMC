@@ -61,6 +61,7 @@ const GLANCE: Frame = one_of(&[
 pub(super) const KIND: Kind = Kind {
     sensors: &[(Sense::Hostiles, SCAN), (Sense::HurtBy, SCAN)],
     behaviours: &[
+        (0, Activity::Core, Frame::InteractWithDoor),
         (0, Activity::Core, Frame::LookAtTarget),
         (0, Activity::Core, of(Behaviour::Frighten)),
         (0, Activity::Panic, of(Behaviour::CalmDown)),

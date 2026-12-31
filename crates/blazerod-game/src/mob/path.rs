@@ -1,5 +1,5 @@
 //! The way from a creature to a cell: `PathFinder` and `WalkNodeEvaluator`, for a walker which
-//! is at most two cells high, and does not open doors.
+//! is at most two cells high; a door which creatures open is a way only for one which does.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -399,6 +399,8 @@ pub(crate) struct Gait {
     pub(crate) drop: i32,
     /// Whether it swims (`canFloat`): one which does not goes along the bottom.
     pub(crate) floats: bool,
+    /// Whether it opens doors (`canOpenDoors`).
+    pub(crate) doors: bool,
 }
 
 struct Search<'a, V: BlockView> {
@@ -439,11 +441,28 @@ struct Stride {
 
 impl<V: BlockView> Search<'_, V> {
     fn kind(&mut self, at: [i32; 3]) -> Kind {
-        let (world, size) = (self.world, self.size);
-        *self
-            .kinds
-            .entry(at)
-            .or_insert_with(|| kind_for_body(world, at, size))
+        let (world, size, doors) = (self.world, self.size, self.gait.doors);
+        *self.kinds.entry(at).or_insert_with(|| {
+            let kind = kind_for_body(world, at, size);
+            // `WALKABLE_DOOR`, if no door there is one which only power opens.
+            let [x, y, z] = at;
+            let opens =
+                |cell| kind_at(world, cell) != Kind::Door || opened_by_mobs(state_at(world, cell));
+            if doors && kind == Kind::Door && opens(at) && opens([x, y + 1, z]) {
+                Kind::Walkable
+            } else {
+                kind
+            }
+        })
+    }
+
+    /// Whether the node is in a doorway which was walked through shut or open: no corner is
+    /// cut by one.
+    fn doorway(&self, landing: Landing) -> bool {
+        let Landing::Onto(node) = landing else {
+            return false;
+        };
+        self.gait.doors && opened_by_mobs(state_at(self.world, self.nodes[node].at))
     }
 
     fn node(&mut self, at: [i32; 3], kind: Kind) -> usize {
@@ -597,7 +616,10 @@ impl<V: BlockView> Search<'_, V> {
         });
         for (first, way) in ways.into_iter().enumerate() {
             let second = (first + 1) % 4;
-            if !self.corner_is_clear([sides[first], sides[second]], y) {
+            if self.doorway(sides[first])
+                || self.doorway(sides[second])
+                || !self.corner_is_clear([sides[first], sides[second]], y)
+            {
                 continue;
             }
             let at = [
@@ -605,7 +627,8 @@ impl<V: BlockView> Search<'_, V> {
                 y,
                 z + way[1] + ways[second][1],
             ];
-            if let Landing::Onto(node) = self.step(at, Stride { way, ..stride })
+            if let landing @ Landing::Onto(node) = self.step(at, Stride { way, ..stride })
+                && !self.doorway(landing)
                 && !self.nodes[node].closed
                 && self.nodes[node].malus >= 0.0
             {
@@ -637,6 +660,11 @@ impl<V: BlockView> Search<'_, V> {
                 Landing::Post(_) | Landing::No => false,
             })
     }
+}
+
+/// Whether `state` is a door which creatures open and close by themselves.
+pub(crate) fn opened_by_mobs(state: BlockState) -> bool {
+    tagged(state.block(), "minecraft:mob_interactable_doors")
 }
 
 /// `findPath` from the cell `start` to within one block of `target`: the cells to go through,

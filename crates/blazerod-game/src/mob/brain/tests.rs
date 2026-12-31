@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use blazerod_data::{Block, BlockState, Item};
+use blazerod_data::{Block, BlockState, Item, properties};
 use blazerod_nbt::Tag;
 
 use super::villager::{KIND, SCAN};
@@ -10,8 +10,8 @@ use crate::mob::VILLAGER;
 use crate::mob::family::Kin;
 
 /// The slots of the villager's idle choices and of its looking about.
-const IDLE: usize = 5;
-const LOOK: usize = 6;
+const IDLE: usize = 6;
+const LOOK: usize = 7;
 
 impl Mob {
     /// Keeps it from choosing anything to do while idle.
@@ -175,6 +175,7 @@ fn it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks() {
     around.think(&mut mob, 1);
     assert_eq!(mob.brain.activity, Activity::Idle);
     // And they are forgotten with the calm.
+    assert_eq!(mob.brain.hurt_by.get(), None);
     around.players = vec![one(9, 0.0, 3.0)];
     around.think(&mut mob, 3 * SCAN);
     assert_eq!(mob.brain.activity, Activity::Idle);
@@ -387,4 +388,114 @@ fn every_choice_of_a_full_run_one_is_tried() {
         panic!();
     };
     assert_eq!(mob.shuffled(choices).iter().flatten().count(), CHOICES);
+}
+
+/// An open door of `block` two blocks east.
+fn doorway(world: &mut World, block: Block) -> [i32; 3] {
+    let open = block.default_state().set(properties::OPEN, true).unwrap();
+    world.0.insert([2, 0, 0], open);
+    [2, 0, 0]
+}
+
+#[test]
+fn a_door_behind_it_is_shut_unless_another_comes_through() {
+    let mut around = Around::new();
+    let at = doorway(&mut around.world, Block::OAK_DOOR);
+    let mut mob = villager();
+    let mind = |mob: &mut Mob, around: &Around, x: f64| {
+        mob.position = [x, 0.0, 0.5];
+        mob.walk_along(&[[3, 0, 0], [4, 0, 0]]);
+        mob.brain.opened = vec![at];
+        mob.brain.doors.clear();
+        mob.mind_doors(&around.seen());
+        assert!(mob.brain.opened.is_empty());
+        mob.brain.doors.clone()
+    };
+    assert_eq!(mind(&mut mob, &around, 4.5), [(at, false)]);
+    // Too far to matter.
+    assert_eq!(mind(&mut mob, &around, 6.5), []);
+    // Held by one who goes through it, not by one who only stands there.
+    let mut other = Mob::new(&VILLAGER, 5, 3, [1.5, 0.0, 0.5]);
+    around.kin = vec![Kin::of(&other)];
+    assert_eq!(mind(&mut mob, &around, 4.5), [(at, false)]);
+    other.walk_along(&[[1, 0, 0], at]);
+    around.kin = vec![Kin::of(&other)];
+    assert_eq!(mind(&mut mob, &around, 4.5), []);
+    // Its way through shut: it opens it.
+    around.kin.clear();
+    let shut = Block::OAK_DOOR.default_state();
+    around.world.0.insert(at, shut);
+    mob.walk_along(&[[1, 0, 0], at]);
+    mob.brain.doors.clear();
+    mob.mind_doors(&around.seen());
+    assert_eq!(mob.brain.doors, [(at, true)]);
+    assert_eq!(mob.brain.opened, [at]);
+}
+
+#[test]
+fn what_is_new_is_noticed_at_the_next_reading_only() {
+    let mut around = Around::new();
+    let mut mob = villager();
+    mob.brain.sense_in = vec![Some(SCAN); 2];
+    around.zombies = vec![one(7, 0.0, 3.0)];
+    around.think(&mut mob, SCAN - 1);
+    assert_eq!(mob.brain.activity, Activity::Idle);
+    around.think(&mut mob, 1);
+    assert_eq!(mob.brain.activity, Activity::Panic);
+}
+
+#[test]
+fn the_heavier_choices_mostly_come_first() {
+    const LIGHT: Behaviour = Behaviour::DoNothing(1, 1);
+    const HEAVY: Behaviour = Behaviour::DoNothing(2, 2);
+    let mut mob = villager();
+    let first = (0..200)
+        .filter(|_| {
+            let drawn = mob.shuffled(&[(LIGHT, 1), (HEAVY, 50)]);
+            matches!(drawn[0], Some(Behaviour::DoNothing(2, 2)))
+        })
+        .count();
+    assert!(first > 150, "{first}");
+}
+
+#[test]
+fn a_way_is_dropped_once_walked_and_taken_again_as_the_target_moves() {
+    let mut around = Around::new();
+    let mut friend = Mob::new(&VILLAGER, 5, 3, [8.5, 0.0, 0.5]);
+    around.kin = vec![Kin::of(&friend)];
+    let mut mob = villager();
+    mob.brain.sense_in = vec![Some(u32::MAX); 2];
+    mob.rest();
+    mob.stare();
+    mob.walk_at(Aim::Body(5), 0.5, 2);
+    around.think(&mut mob, 1);
+    assert_eq!(mob.brain.led, Some([8.5, 0.0, 0.5]));
+    friend.position = [0.5, 0.0, 8.5];
+    around.kin = vec![Kin::of(&friend)];
+    around.think(&mut mob, 1);
+    assert_eq!(mob.brain.led, Some([0.5, 0.0, 8.5]));
+    // Walked out: the target goes, and the way with it.
+    mob.walk.stop();
+    around.think(&mut mob, 1);
+    assert_eq!(mob.brain.walk_target.get(), None);
+    // Reached before it is walked out: it stops.
+    mob.walk_at(Aim::Body(5), 0.5, 2);
+    around.think(&mut mob, 1);
+    assert!(mob.walk.going().is_some());
+    mob.position = [0.5, 0.0, 7.5];
+    around.think(&mut mob, 1);
+    assert_eq!(mob.walk.going(), None);
+}
+
+#[test]
+fn a_flight_under_way_is_not_drawn_again() {
+    let mut around = Around::new();
+    around.zombies = vec![one(7, 0.0, 3.0)];
+    let mut mob = villager();
+    around.think(&mut mob, SCAN);
+    assert_eq!(mob.brain.activity, Activity::Panic);
+    let spot = Aim::Spot([9.25, 0.0, 0.5]);
+    mob.walk_at(spot, 0.75, 0);
+    around.think(&mut mob, 1);
+    assert_eq!(mob.brain.walk_target.get().map(|to| to.aim), Some(spot));
 }

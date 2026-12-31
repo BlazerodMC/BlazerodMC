@@ -9,6 +9,7 @@ use super::goals::{Seen, squared};
 use crate::body::cell;
 use crate::collision::{BlockView, Collider};
 
+mod doors;
 mod villager;
 
 /// The most a `RunOne` chooses from: vanilla's villagers have ten at most.
@@ -108,6 +109,10 @@ pub(crate) struct Brain {
     running: Vec<Option<u32>>,
     /// Where the way being walked leads.
     led: Option<[f64; 3]>,
+    /// The doors it has walked through and not yet shut (`DOORS_TO_CLOSE`).
+    pub(crate) opened: Vec<[i32; 3]>,
+    /// The doors for the game to open or to shut.
+    pub(crate) doors: Vec<([i32; 3], bool)>,
 }
 
 /// What a sense looks for (`Sensor`).
@@ -123,6 +128,8 @@ pub(super) enum Behaviour {
     LookAtTarget,
     /// `MoveToTargetSink`.
     MoveToTarget,
+    /// `InteractWithDoor`.
+    InteractWithDoor,
     /// `RunOne`: the first of these which starts, tried in a drawn order.
     /// Made by [`one_of`].
     RunOne(&'static [(Behaviour, u8)]),
@@ -244,6 +251,11 @@ impl Mob {
                 Some(Started::Until(self.ticks_between(45, 90)))
             }
             Behaviour::MoveToTarget => self.set_out(seen, collider),
+            Behaviour::InteractWithDoor => {
+                self.brain.led?;
+                self.mind_doors(seen);
+                Some(Started::Done)
+            }
             Behaviour::RunOne(choices) => {
                 for choice in self.shuffled(choices).into_iter().flatten() {
                     if let Some(started) = self.try_start(choice, seen, collider) {
