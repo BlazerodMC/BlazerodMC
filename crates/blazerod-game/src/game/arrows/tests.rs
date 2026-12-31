@@ -2283,3 +2283,26 @@ fn a_piercing_arrow_does_not_meet_again_what_it_went_through() {
     assert_eq!(arrow.pierced, [cow]);
     assert!(arrow.velocity[2] > 0.0, "{:?}", arrow.velocity);
 }
+
+#[test]
+fn a_tipped_arrow_of_healing_harms_the_undead() {
+    let (mut game, _, _) = duel(GameType::Survival);
+    game.run_console(&format!("summon zombie 8.5 {FLOOR} 8.5 {{NoAI:1b}}"), true);
+    // By night, or the sun burns it.
+    game.run_console("time set midnight", true);
+    advance(&mut game, &[]);
+    let zombie = game.mobs().iter().next().unwrap().id;
+    let health = |game: &Game| game.entities.store.get::<Mob>(zombie).unwrap().health;
+    for (potion, expected) in [("healing", 4.0), ("harming", 14.0)] {
+        let mob = game.entities.store.get_mut::<Mob>(zombie).unwrap();
+        mob.set_health(10.0);
+        let line = format!(
+            "summon arrow 8.5 {} 8.5 {{Motion:[0.0d,-1.0d,0.0d],damage:0.0d,item:{{id:\"minecraft:tipped_arrow\",count:1,components:{{\"minecraft:potion_contents\":\"minecraft:{potion}\"}}}}}}",
+            FLOOR + 2.5
+        );
+        game.run_console(&line, true);
+        run(&mut game, 3);
+        assert_eq!(health(&game), expected, "{potion}");
+        run(&mut game, 30);
+    }
+}
