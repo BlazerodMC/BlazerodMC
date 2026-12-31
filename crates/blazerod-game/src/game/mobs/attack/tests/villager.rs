@@ -325,3 +325,63 @@ fn a_burning_zombie_with_a_sword_passes_no_fire_on() {
         assert_eq!(mob(&game, victim).fire, 0);
     }
 }
+
+#[test]
+fn a_villager_lives_by_the_hour_of_the_game() {
+    let (mut game, player) = unwatched();
+    let grown = villager(&mut game, player, [0.0, 0.0, 6.0], STILL);
+    let grown_one = villager(
+        &mut game,
+        player,
+        [2.0, 0.0, 6.0],
+        "{PersistenceRequired:1b}",
+    );
+    let child = villager(
+        &mut game,
+        player,
+        [-2.0, 0.0, 6.0],
+        "{PersistenceRequired:1b,Age:-24000}",
+    );
+    ticks(&mut game, 30);
+    assert!(mob(&game, grown_one).resting() && mob(&game, child).resting());
+    run(&mut game, "time set 3000");
+    ticks(&mut game, 30);
+    assert!(!mob(&game, grown_one).resting() && !mob(&game, grown_one).playing());
+    assert!(mob(&game, child).playing(), "{grown}");
+}
+
+#[test]
+fn the_sky_is_seen_as_the_light_has_it() {
+    let (mut game, player) = unwatched();
+    let [x, y, z] = game.players[&player]
+        .player
+        .position
+        .map(|c| c.floor() as i32);
+    let sees = |game: &Game| crate::game::movement::View::new(&game.chunks).sees_sky([x, y, z]);
+    assert!(sees(&game));
+    let at = blazerod_world::ChunkPos {
+        x: x >> 4,
+        z: z >> 4,
+    };
+    let mut dark = (**game.chunks.get(at).unwrap()).clone();
+    let light = std::sync::Arc::make_mut(&mut dark.light);
+    light
+        .sky
+        .fill(blazerod_world::light::SectionLight::Uniform(14));
+    game.chunks
+        .lit(at, Ok(std::sync::Arc::new(dark)), true, false);
+    assert!(!sees(&game));
+}
+
+#[test]
+fn a_door_asked_for_twice_is_opened_once_and_heard() {
+    let (mut game, player) = unwatched();
+    let at = wall_with(&mut game, player, "oak_door");
+    let id = villager(&mut game, player, [0.0, 0.0, 3.0], STILL);
+    game.take_out(player);
+    change(&mut game, id, |mob| mob.ask_for(at, 2));
+    game.mob_attacks();
+    assert!(is_open(&game, at));
+    let sounds = |packet: &&String| packet.starts_with("Sound(");
+    assert_eq!(packets(&mut game, player).iter().filter(sounds).count(), 1);
+}

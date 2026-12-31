@@ -73,6 +73,13 @@ pub(crate) enum Activity {
     #[default]
     Idle,
     Panic,
+    Rest,
+    /// A child's.
+    Play,
+    /// Needs a job site.
+    Work,
+    /// Needs a meeting point.
+    Meet,
 }
 
 /// What it walks to or looks at.
@@ -107,6 +114,8 @@ pub(crate) struct Brain {
     /// Until which tick each behaviour of the kind runs. Both lists are made once, as long as
     /// the kind's.
     running: Vec<Option<u32>>,
+    /// When the schedule was last read.
+    scheduled_at: Option<u32>,
     /// Where the way being walked leads.
     led: Option<[f64; 3]>,
     /// The doors it has walked through and not yet shut (`DOORS_TO_CLOSE`).
@@ -126,8 +135,8 @@ pub(super) enum Sense {
 pub(super) enum Behaviour {
     /// `LookAtTargetSink`.
     LookAtTarget,
-    /// `MoveToTargetSink`.
-    MoveToTarget,
+    /// `MoveToTargetSink`, given up after so many ticks to so many.
+    MoveToTarget(u32, u32),
     /// `InteractWithDoor`.
     InteractWithDoor,
     /// `RunOne`: the first of these which starts, tried in a drawn order.
@@ -250,7 +259,9 @@ impl Mob {
                 self.brain.look_target.get()?;
                 Some(Started::Until(self.ticks_between(45, 90)))
             }
-            Behaviour::MoveToTarget => self.set_out(seen, collider),
+            Behaviour::MoveToTarget(from, until) => self
+                .set_out(seen, collider)
+                .then(|| Started::Until(self.ticks_between(from, until))),
             Behaviour::InteractWithDoor => {
                 self.brain.led?;
                 self.mind_doors(seen);
@@ -297,7 +308,7 @@ impl Mob {
                     matches!(aim, Aim::Spot(_)) || clip(seen, eyes, [x, y + height, z])
                 })
             }),
-            Behaviour::MoveToTarget => self.brain.walk_target.get().is_some_and(|target| {
+            Behaviour::MoveToTarget(..) => self.brain.walk_target.get().is_some_and(|target| {
                 let at = Self::place_of(target.aim, seen);
                 !self.walk.done() && at.is_some_and(|(at, _)| !self.reached(at, target.close))
             }),
@@ -319,7 +330,7 @@ impl Mob {
                 }
             }
             // The way is taken again when the target has moved.
-            Behaviour::MoveToTarget => {
+            Behaviour::MoveToTarget(..) => {
                 let Some(target) = self.brain.walk_target.get() else {
                     return;
                 };
@@ -342,7 +353,7 @@ impl Mob {
     fn stop_behaviour(&mut self, behaviour: Behaviour) {
         match behaviour {
             Behaviour::LookAtTarget => self.brain.look_target.erase(),
-            Behaviour::MoveToTarget => {
+            Behaviour::MoveToTarget(..) => {
                 self.walk.stop();
                 self.brain.walk_target.erase();
                 self.brain.led = None;
@@ -356,22 +367,20 @@ impl Mob {
         (0..3).map(|i| (a[i] - b[i]).abs()).sum::<i32>() <= close
     }
 
-    /// A way to the walk target; one reached or with no way is given up.
-    fn set_out<V: BlockView>(
-        &mut self,
-        seen: &Seen<V>,
-        collider: &mut Collider,
-    ) -> Option<Started> {
-        let target = self.brain.walk_target.get()?;
+    /// Whether it took a way to the walk target; one reached or with no way is given up.
+    fn set_out<V: BlockView>(&mut self, seen: &Seen<V>, collider: &mut Collider) -> bool {
+        let Some(target) = self.brain.walk_target.get() else {
+            return false;
+        };
         let at = Self::place_of(target.aim, seen)
             .map(|(at, _)| at)
             .filter(|&at| !self.reached(at, target.close));
         let Some(at) = at.filter(|&at| self.walk_to(seen, collider, at, target.speed)) else {
             self.brain.walk_target.erase();
-            return None;
+            return false;
         };
         self.brain.led = Some(at);
-        Some(Started::Until(self.ticks_between(150, 250)))
+        true
     }
 }
 
@@ -382,6 +391,14 @@ fn clip<V: BlockView>(seen: &Seen<V>, from: [f64; 3], to: [f64; 3]) -> bool {
 
 #[cfg(test)]
 impl Mob {
+    pub(crate) fn resting(&self) -> bool {
+        self.brain.activity == Activity::Rest
+    }
+
+    pub(crate) fn playing(&self) -> bool {
+        self.brain.activity == Activity::Play
+    }
+
     pub(crate) fn in_panic(&self) -> bool {
         self.brain.activity == Activity::Panic
     }

@@ -1,7 +1,11 @@
-//! What a villager senses and does (`VillagerGoalPackages`): idle and panic so far.
+//! What a villager senses and does (`VillagerGoalPackages`): idle, panic, rest, and the play of children so far.
 
 use super::super::goals::{Seen, squared};
 use super::{Activity, Aim, Behaviour as Frame, Kind, Mob, Sense, clip, one_of};
+use blazerod_worldgen::random::RandomSource;
+
+use crate::block::Direction;
+use crate::body::{cell, state_at};
 use crate::collision::{BlockView, Collider};
 
 /// The ticks between two readings of a sense.
@@ -13,6 +17,33 @@ const CALM_WITHIN: f64 = 6.0;
 /// The speeds of walking about and of running away.
 const STROLL: f64 = 0.5;
 const PANIC: f64 = 0.75;
+/// The ticks between two readings of the schedule.
+const RESCHEDULED: u32 = 20;
+
+/// The `villager_schedule` timeline: from which tick of the day each activity lasts, the last
+/// one through midnight.
+const GROWN: [(i64, Activity); 5] = [
+    (10, Activity::Idle),
+    (2000, Activity::Work),
+    (9000, Activity::Meet),
+    (11_000, Activity::Idle),
+    (12_000, Activity::Rest),
+];
+const CHILD: [(i64, Activity); 5] = [
+    (10, Activity::Idle),
+    (3000, Activity::Play),
+    (6000, Activity::Idle),
+    (10_000, Activity::Play),
+    (12_000, Activity::Rest),
+];
+
+/// What the schedule asks for at `time`.
+pub(super) fn scheduled(baby: bool, time: i64) -> Activity {
+    let day = time.rem_euclid(24_000);
+    let table = if baby { &CHILD } else { &GROWN };
+    let past = table.iter().rev().find(|&&(from, _)| from <= day);
+    past.unwrap_or(&table[4]).1
+}
 
 #[derive(Debug, Clone, Copy)]
 pub(in super::super) enum Behaviour {
@@ -31,6 +62,10 @@ pub(in super::super) enum Behaviour {
     /// `SetEntityLookTarget`.
     LookAtVillager,
     LookAtPlayer,
+    /// `UpdateActivityFromSchedule`.
+    Schedule,
+    /// `InsideBrownianWalk`.
+    Shelter,
 }
 
 const fn of(behaviour: Behaviour) -> Frame {
@@ -58,6 +93,17 @@ const GLANCE: Frame = one_of(&[
     (Frame::DoNothing(30, 60), 8),
 ]);
 
+/// What one without a bed does at night.
+const REST: Frame = one_of(&[(of(Behaviour::Shelter), 4), (Frame::DoNothing(20, 40), 2)]);
+
+/// A child's games, of which there is no other child to chase yet.
+const PLAY: Frame = one_of(&[
+    (of(Behaviour::Visit), 2),
+    (of(Behaviour::Stroll), 1),
+    (of(Behaviour::Approach), 1),
+    (Frame::DoNothing(20, 40), 2),
+]);
+
 pub(super) const KIND: Kind = Kind {
     sensors: &[(Sense::Hostiles, SCAN), (Sense::HurtBy, SCAN)],
     behaviours: &[
@@ -65,11 +111,17 @@ pub(super) const KIND: Kind = Kind {
         (0, Activity::Core, Frame::LookAtTarget),
         (0, Activity::Core, of(Behaviour::Frighten)),
         (0, Activity::Panic, of(Behaviour::CalmDown)),
-        (1, Activity::Core, Frame::MoveToTarget),
+        (0, Activity::Play, Frame::MoveToTarget(80, 120)),
+        (1, Activity::Core, Frame::MoveToTarget(150, 250)),
         (1, Activity::Panic, of(Behaviour::Flee)),
         (2, Activity::Idle, IDLE),
         (5, Activity::Idle, LOOK),
         (5, Activity::Panic, GLANCE),
+        (5, Activity::Rest, REST),
+        (5, Activity::Rest, GLANCE),
+        (5, Activity::Play, LOOK),
+        (5, Activity::Play, PLAY),
+        (99, Activity::Core, of(Behaviour::Schedule)),
     ],
 };
 
@@ -80,14 +132,60 @@ impl Mob {
         collider: &mut Collider,
     ) {
         self.sense(&KIND, seen);
+        // Its first hour is read before anything starts.
+        if self.brain.scheduled_at.is_none() {
+            self.update_schedule();
+        }
         if self.tag("sleeping_pos").is_some() {
-            // Saved asleep, it stays so until something frightens it (`WakeUp`).
-            if !self.scared() {
+            // Saved asleep, it stays so until the night is over or something frightens it
+            // (`WakeUp`).
+            self.update_schedule();
+            if self.brain.activity == Activity::Rest && !self.scared() {
                 return;
             }
             self.remove_tag("sleeping_pos");
         }
         self.behave(&KIND, seen, collider);
+    }
+
+    /// `updateActivityFromSchedule`: no sooner than a second after the last time. Work and
+    /// the meeting need what nobody has yet, so that idle stands for them.
+    fn update_schedule(&mut self) {
+        let last = self.brain.scheduled_at;
+        if last.is_some_and(|last| self.ticks - last <= RESCHEDULED) {
+            return;
+        }
+        self.brain.scheduled_at = Some(self.ticks);
+        self.brain.activity = match scheduled(self.baby(), self.day_time) {
+            Activity::Work | Activity::Meet => Activity::Idle,
+            other => other,
+        };
+    }
+
+    /// `InsideBrownianWalk`: under a roof, to a roofed floor next to it.
+    fn shelter<V: BlockView>(&mut self, seen: &Seen<V>) -> bool {
+        let here = cell(self.position);
+        if self.brain.walk_target.is_set() || seen.world.sees_sky(here) {
+            return false;
+        }
+        let mut around: [i32; 27] = std::array::from_fn(|i| i as i32);
+        for last in (1..around.len()).rev() {
+            let drawn = self.ai.random.next_int_bounded(last as i32 + 1);
+            around.swap(last, usize::try_from(drawn).unwrap_or(0));
+        }
+        let top = 1 << (Direction::Up as u32 * 3);
+        let floor = around.into_iter().find_map(|i| {
+            let by = [i % 3, i / 9, i / 3 % 3];
+            let at: [i32; 3] = std::array::from_fn(|axis| here[axis] + by[axis] - 1);
+            let state = state_at(seen.world, at);
+            let stands = seen.world.sturdy_faces(at, state) & top != 0;
+            (stands && !seen.world.sees_sky(at)).then_some(at)
+        });
+        if let Some([x, y, z]) = floor {
+            let at = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
+            self.walk_at(Aim::Spot(at), STROLL, 0);
+        }
+        true
     }
 
     fn scared(&self) -> bool {
@@ -185,12 +283,23 @@ impl Mob {
                 if at.is_some_and(near) {
                     return false;
                 }
-                self.brain.activity = Activity::Idle;
                 self.brain.hurt_by.erase();
+                self.update_schedule();
+                if self.brain.activity == Activity::Panic {
+                    return false;
+                }
                 self.brain.walk_target.erase();
                 self.brain.look_target.erase();
                 true
             }
+            Behaviour::Schedule => {
+                if self.brain.activity == Activity::Panic {
+                    return false;
+                }
+                self.update_schedule();
+                true
+            }
+            Behaviour::Shelter => self.shelter(seen),
             Behaviour::Flee => {
                 let spot = (!walking).then(|| self.flight(seen)).flatten();
                 spot.map(|at| self.walk_at(Aim::Spot(at), PANIC, 0))

@@ -3,15 +3,15 @@ use std::collections::HashMap;
 use blazerod_data::{Block, BlockState, Item, properties};
 use blazerod_nbt::Tag;
 
-use super::villager::{KIND, SCAN};
+use super::villager::{KIND, SCAN, scheduled};
 use super::*;
 use crate::experience_orb::Follower;
 use crate::mob::VILLAGER;
 use crate::mob::family::Kin;
 
 /// The slots of the villager's idle choices and of its looking about.
-const IDLE: usize = 6;
-const LOOK: usize = 7;
+const IDLE: usize = 7;
+const LOOK: usize = 8;
 
 impl Mob {
     /// Keeps it from choosing anything to do while idle.
@@ -23,8 +23,10 @@ impl Mob {
     /// Keeps it from choosing anyone to look at.
     fn stare(&mut self) {
         self.brain.running.resize(KIND.behaviours.len(), None);
-        self.brain.running[LOOK] = Some(u32::MAX);
-        self.brain.running[LOOK + 1] = Some(u32::MAX);
+        // Idle, in panic, at rest and at play.
+        for slot in [LOOK, LOOK + 1, LOOK + 3, LOOK + 4] {
+            self.brain.running[slot] = Some(u32::MAX);
+        }
     }
 }
 
@@ -34,6 +36,11 @@ struct World(HashMap<[i32; 3], BlockState>);
 impl BlockView for World {
     fn block_state(&self, x: i32, y: i32, z: i32) -> Option<BlockState> {
         self.0.get(&[x, y, z]).copied()
+    }
+
+    /// Under no block.
+    fn sees_sky(&self, [x, y, z]: [i32; 3]) -> bool {
+        !(y + 1..y + 20).any(|y| self.0.contains_key(&[x, y, z]))
     }
 }
 
@@ -67,6 +74,7 @@ fn one(id: i32, east: f64, south: f64) -> Follower {
 fn villager() -> Mob {
     let mut mob = Mob::new(&VILLAGER, 1, 2, [0.5, 0.0, 0.5]);
     mob.on_ground = true;
+    mob.day_time = 1000;
     mob
 }
 
@@ -291,6 +299,7 @@ fn one_saved_asleep_stays_until_something_frightens_it() {
     let mut mob = villager();
     mob.set_tag("VillagerXp", Tag::Int(3));
     mob.set_tag("sleeping_pos", Tag::IntArray(vec![0, 0, 0]));
+    mob.day_time = 13_000;
     around.think(&mut mob, 200);
     assert!(mob.brain.walk_target.get().is_none() && mob.brain.look_target.get().is_none());
     assert!(mob.tag("sleeping_pos").is_some());
@@ -512,4 +521,212 @@ fn an_open_door_ahead_is_not_its_to_shut() {
     mob.walk_along(&[at, [3, 0, 0]]);
     mob.mind_doors(&around.seen());
     assert_eq!(mob.brain.opened, [at]);
+}
+
+#[test]
+fn the_schedule_of_the_grown_and_of_children() {
+    use Activity::{Idle, Meet, Play, Rest, Work};
+    for (time, grown, child) in [
+        (-1, Rest, Rest),
+        (0, Rest, Rest),
+        (9, Rest, Rest),
+        (10, Idle, Idle),
+        (1999, Idle, Idle),
+        (2000, Work, Idle),
+        (2999, Work, Idle),
+        (3000, Work, Play),
+        (5999, Work, Play),
+        (6000, Work, Idle),
+        (8999, Work, Idle),
+        (9000, Meet, Idle),
+        (9999, Meet, Idle),
+        (10_000, Meet, Play),
+        (10_999, Meet, Play),
+        (11_000, Idle, Play),
+        (11_999, Idle, Play),
+        (12_000, Rest, Rest),
+        (23_999, Rest, Rest),
+        (24_010, Idle, Idle),
+    ] {
+        assert_eq!(scheduled(false, time), grown, "{time}");
+        assert_eq!(scheduled(true, time), child, "{time}");
+    }
+}
+
+#[test]
+fn a_new_hour_is_read_after_a_second() {
+    let around = Around::new();
+    let mut mob = villager();
+    around.think(&mut mob, 1);
+    assert_eq!(mob.brain.activity, Activity::Idle);
+    mob.day_time = 12_000;
+    around.think(&mut mob, 20);
+    assert_eq!(mob.brain.activity, Activity::Idle);
+    around.think(&mut mob, 1);
+    assert_eq!(mob.brain.activity, Activity::Rest);
+    // Work and the meeting are idle to one with neither.
+    for time in [2000, 9000] {
+        mob.day_time = time;
+        around.think(&mut mob, 21);
+        assert_eq!(mob.brain.activity, Activity::Idle);
+    }
+}
+
+/// How long a walk to a spot lasts, for one which never gets there.
+fn walks_for(mob: &mut Mob, around: &Around) -> u32 {
+    mob.rest();
+    mob.brain.running.resize(KIND.behaviours.len(), None);
+    mob.brain.running[LOOK + 5] = Some(u32::MAX);
+    around.think(mob, 1);
+    mob.walk_at(Aim::Spot([20.5, 0.0, 0.5]), 0.5, 0);
+    let mut ticks = 0;
+    while mob.brain.walk_target.is_set() && ticks < 300 {
+        around.think(mob, 1);
+        ticks += 1;
+    }
+    ticks
+}
+
+#[test]
+fn a_child_at_play_gives_a_walk_up_sooner() {
+    let around = Around::new();
+    let grown = walks_for(&mut villager(), &around);
+    assert!((150..=252).contains(&grown), "{grown}");
+    let mut child = villager();
+    child.set_age(-24_000);
+    child.day_time = 3000;
+    let played = walks_for(&mut child, &around);
+    assert_eq!(child.brain.activity, Activity::Play);
+    assert!((80..=122).contains(&played), "{played}");
+}
+
+/// Where it sets out to at night, over many ticks.
+fn night_walks(around: &Around) -> Vec<[f64; 3]> {
+    let mut mob = villager();
+    mob.day_time = 13_000;
+    let mut spots = Vec::new();
+    for _ in 0..3000 {
+        around.think(&mut mob, 1);
+        if let Some(WalkTarget {
+            aim: Aim::Spot(at),
+            speed,
+            ..
+        }) = mob.brain.walk_target.get()
+        {
+            assert_eq!(speed, 0.5);
+            spots.push(at);
+            mob.brain.walk_target.erase();
+        }
+    }
+    assert_eq!(mob.brain.activity, Activity::Rest);
+    spots
+}
+
+#[test]
+fn at_night_it_keeps_under_its_roof() {
+    let mut around = Around::new();
+    assert_eq!(night_walks(&around), Vec::<[f64; 3]>::new());
+    // A roof from its own column east.
+    for x in 0..=3 {
+        for z in -3..=3 {
+            around
+                .world
+                .0
+                .insert([x, 3, z], Block::STONE.default_state());
+        }
+    }
+    let spots = night_walks(&around);
+    let near = spots
+        .iter()
+        .all(|&[x, y, z]| (x == 0.5 || x == 1.5) && y == -1.0 && [-0.5, 0.5, 1.5].contains(&z));
+    assert!(near, "{spots:?}");
+    for side in [[0.5, -0.5], [0.5, 1.5], [1.5, 0.5]] {
+        assert!(spots.iter().any(|&[x, _, z]| [x, z] == side), "{side:?}");
+    }
+}
+
+#[test]
+fn a_panic_at_night_ends_in_rest() {
+    let mut around = Around::new();
+    around.zombies = vec![one(7, 4.0, 0.0)];
+    let mut mob = villager();
+    mob.day_time = 13_000;
+    around.think(&mut mob, 3 * SCAN);
+    assert_eq!(mob.brain.activity, Activity::Panic);
+    around.zombies.clear();
+    around.think(&mut mob, SCAN);
+    assert_eq!(mob.brain.activity, Activity::Rest);
+}
+
+#[test]
+fn one_saved_asleep_wakes_with_the_day() {
+    let around = Around::new();
+    let mut mob = villager();
+    mob.set_tag("sleeping_pos", Tag::IntArray(vec![0, 0, 0]));
+    mob.day_time = 13_000;
+    around.think(&mut mob, 100);
+    assert!(mob.tag("sleeping_pos").is_some());
+    mob.day_time = 1000;
+    around.think(&mut mob, 21);
+    assert!(mob.tag("sleeping_pos").is_none());
+}
+
+#[test]
+fn a_door_on_its_step_is_asked_for_once_and_only_when_it_needs_it() {
+    let mut around = Around::new();
+    let shut = Block::OAK_DOOR.default_state();
+    let at = [2, 0, 0];
+    around.world.0.insert(at, shut);
+    let mut mob = villager();
+    mob.walk_along(&[at, [3, 0, 0]]);
+    mob.mind_doors(&around.seen());
+    mob.mind_doors(&around.seen());
+    assert_eq!(mob.brain.doors, [(at, true)]);
+    assert_eq!(mob.brain.opened, [at]);
+    // Standing still, it minds none.
+    let mut mob = villager();
+    mob.rest();
+    mob.walk_along(&[at, [3, 0, 0]]);
+    around.think(&mut mob, 1);
+    assert!(mob.brain.doors.is_empty());
+    // Past a door shut already, nothing is asked.
+    mob.walk_along(&[[3, 0, 0], [4, 0, 0]]);
+    mob.position = [4.5, 0.0, 0.5];
+    mob.brain.opened = vec![at];
+    mob.mind_doors(&around.seen());
+    assert!(mob.brain.doors.is_empty());
+    // An open one is left so; a gate is no door.
+    around
+        .world
+        .0
+        .insert(at, shut.set(properties::OPEN, true).unwrap());
+    mob.walk_along(&[at, [3, 0, 0]]);
+    mob.mind_doors(&around.seen());
+    assert!(mob.brain.doors.is_empty());
+    around
+        .world
+        .0
+        .insert(at, Block::OAK_FENCE_GATE.default_state());
+    mob.brain.opened.clear();
+    mob.walk_along(&[at, [3, 0, 0]]);
+    mob.mind_doors(&around.seen());
+    assert!(mob.brain.doors.is_empty() && mob.brain.opened.is_empty());
+}
+
+#[test]
+fn a_door_is_not_held_from_far_and_only_villagers_open_them() {
+    let mut around = Around::new();
+    let at = doorway(&mut around.world, Block::OAK_DOOR);
+    let mut other = Mob::new(&VILLAGER, 5, 3, [5.2, 0.0, 0.5]);
+    other.walk_along(&[[1, 0, 0], at]);
+    around.kin = vec![Kin::of(&other)];
+    let mut mob = villager();
+    mob.position = [4.5, 0.0, 0.5];
+    mob.walk_along(&[[3, 0, 0], [4, 0, 0]]);
+    mob.brain.opened = vec![at];
+    mob.mind_doors(&around.seen());
+    assert_eq!(mob.brain.doors, [(at, false)]);
+    assert!(mob.gait().doors);
+    let zombie = Mob::new(&crate::mob::ZOMBIE, 6, 4, [0.5, 0.0, 0.5]);
+    assert!(!zombie.gait().doors);
 }
