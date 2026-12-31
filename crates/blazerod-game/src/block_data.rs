@@ -11,6 +11,7 @@ use crate::brewing::Brewing;
 use crate::campfire::{self, Campfire};
 use crate::furnace::{Furnace, FurnaceKind};
 use crate::inventory::{Slot, data_components, data_stack};
+use crate::loaded_chunks::keep_song;
 use crate::player::{identifier, number};
 use crate::sign::{self, Sign};
 use crate::spawner::Spawner;
@@ -141,7 +142,9 @@ pub(crate) fn taken(block: Block) -> bool {
 /// Whether [`load`] keeps a part of the previous entry, which `data` does not say.
 pub(crate) fn keeps_old(block: Block, data: &Compound) -> bool {
     let compound = |key| matches!(data.get(key), Some(Tag::Compound(_)));
-    block == Block::SPAWNER && data.get("SpawnData").is_none()
+    // A beacon keeps its levels, a jukebox the song of the disc which stays.
+    matches!(block, Block::BEACON | Block::JUKEBOX)
+        || block == Block::SPAWNER && data.get("SpawnData").is_none()
         || block == Block::VAULT && !(compound("shared_data") && compound("server_data"))
 }
 
@@ -225,9 +228,11 @@ pub(crate) fn load(
         let signal = Tag::Int(signal.map_or(0, |signal| signal as i32));
         entry.insert("OutputSignal", signal);
     } else if block == Block::BEACON {
-        beacon_fields(data, &mut entry)?;
+        beacon_fields(data, previous, &mut entry)?;
     } else if block == Block::JUKEBOX {
         item(data, "RecordItem", &mut entry)?;
+        let previous = previous.filter(|previous| same_record(previous, &entry));
+        keep_song(&mut entry, data, previous);
     } else {
         // A banner or an enchanting table.
         named(data, &mut entry)?;
@@ -268,15 +273,28 @@ fn named(data: &Compound, entry: &mut Compound) -> Result<(), Unsupported> {
     Ok(())
 }
 
-/// `BeaconBlockEntity.loadAdditional`: its powers, name and lock. The levels are measured again.
-fn beacon_fields(data: &Compound, entry: &mut Compound) -> Result<(), Unsupported> {
+/// Whether the jukebox of `previous` holds the disc of `entry`, both as this server saves it.
+pub(crate) fn same_record(previous: &Compound, entry: &Compound) -> bool {
+    let mut kept = Compound::new();
+    item(previous, "RecordItem", &mut kept).is_ok()
+        && kept.get("RecordItem") == entry.get("RecordItem")
+}
+
+/// `BeaconBlockEntity.loadAdditional`: its powers, name and lock. The levels are not read: they
+/// stay what was last measured, none for a beacon which is new.
+fn beacon_fields(
+    data: &Compound,
+    previous: Option<&Compound>,
+    entry: &mut Compound,
+) -> Result<(), Unsupported> {
     let kept = |key| crate::game::beacons::kept(data, key);
     let (primary, secondary) = (kept("primary_effect"), kept("secondary_effect"));
     crate::game::beacons::keep(entry, primary, secondary);
     if let Some(lock @ Tag::Compound(_)) = data.get("lock") {
         entry.insert("lock", lock.clone());
     }
-    entry.insert("Levels", Tag::Int(0));
+    let levels = previous.and_then(|previous| previous.get("Levels"));
+    entry.insert("Levels", levels.cloned().unwrap_or(Tag::Int(0)));
     named(data, entry)
 }
 

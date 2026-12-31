@@ -382,6 +382,11 @@ impl LoadedChunks {
         if let (Some(openers), Some(kept)) = (openers, self.openers(pos)) {
             *kept = openers;
         }
+        if block == Block::JUKEBOX
+            && let Some(was) = previous
+        {
+            self.disc_replaced(pos, was);
+        }
         self.block_changes.push(pos);
         true
     }
