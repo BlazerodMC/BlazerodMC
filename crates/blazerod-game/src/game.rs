@@ -46,8 +46,10 @@ mod arrows;
 mod beds;
 mod block_events;
 mod blocks;
+mod boats;
 mod bolts;
 mod bone_meal;
+mod bookshelves;
 pub(crate) mod border;
 mod breaking;
 mod breathing;
@@ -85,6 +87,7 @@ mod equipping;
 mod expel;
 mod explosion;
 mod fishing;
+mod gliding;
 mod lectern;
 pub use explosion::Interaction;
 mod experience;
@@ -101,6 +104,7 @@ mod hunger;
 mod ignite;
 mod item_harm;
 mod items;
+mod jukebox;
 mod maps;
 mod tilting;
 mod tnt;
@@ -131,6 +135,7 @@ mod saplings;
 mod shelves;
 mod signs;
 mod sleeping;
+mod snacks;
 mod sound_blocks;
 mod spawn_eggs;
 mod spawners;
@@ -408,6 +413,9 @@ struct Playing {
     drenched: bool,
     /// The spin attack of Riptide under way.
     spin: Option<arrows::Spin>,
+    /// The ticks spent gliding, and what a wall did during this one.
+    glide_ticks: i32,
+    crashed: Option<f32>,
     /// The hand of a loaded crossbow just used, for [`Game::shoot_crossbow`].
     shoots: Option<bool>,
     /// The hand of a snowball or an egg just thrown, for [`Game::throw_item`].
@@ -637,7 +645,11 @@ impl Playing {
             }
             Input::Command(command) => {
                 if self.client_loaded() {
-                    self.body.command(command);
+                    if command == PlayerCommandAction::StartFallFlying {
+                        self.start_gliding();
+                    } else {
+                        self.body.command(command);
+                    }
                     self.acted();
                 }
             }
@@ -1128,6 +1140,8 @@ impl Game {
             looses: None,
             drenched: false,
             spin: None,
+            glide_ticks: 0,
+            crashed: None,
             shoots: None,
             throws: None,
             unfolds: None,
@@ -1515,6 +1529,7 @@ impl Game {
             // Each leaves the other's items alone.
             self.use_bucket(id, offhand);
             self.lay_on_water(id, offhand);
+            self.place_boat(id, offhand);
             if let Some(playing) = self.players.get_mut(&id) {
                 playing.charge_builds(built, &mut self.load);
             }
@@ -1626,6 +1641,7 @@ impl Game {
         self.pick_up_items();
         self.pick_up_orbs();
         self.pick_up_arrows();
+        self.tick_gliding();
         let turn = self.turn;
         for (&id, playing) in &mut self.players {
             // `doTick`, then `updatePlayerPose`.
@@ -1649,6 +1665,7 @@ impl Game {
             playing.show_stuck_arrows();
             playing.charge_tick();
         }
+        self.crash_gliders();
         self.tick_sleepers();
         self.tick_hazards();
         self.tick_effects();

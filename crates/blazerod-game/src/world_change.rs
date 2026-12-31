@@ -142,6 +142,10 @@ impl BlockView for LoadedChunks {
         self.output_of(pos).clamp(0, 15) as u8
     }
 
+    fn song_playing(&self, pos: [i32; 3]) -> bool {
+        self.song_playing(pos)
+    }
+
     fn block_state(&self, x: i32, y: i32, z: i32) -> Option<BlockState> {
         let chunk = self.get(ChunkPos {
             x: x >> 4,

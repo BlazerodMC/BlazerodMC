@@ -153,7 +153,13 @@ pub(crate) fn load(
         entry.insert("components", Tag::Compound(components(found)?));
     }
     let kept = |key| data.get(key).or_else(|| previous?.get(key));
-    if container::kind(block).is_some() {
+    // Held as a container, but not one which takes a loot table or a name.
+    if block == Block::CHISELED_BOOKSHELF {
+        items(block, data, &mut entry)?;
+        let last = data.get("last_interacted_slot").and_then(number);
+        let last = Tag::Int(last.map_or(-1, |slot| slot as i32));
+        entry.insert("last_interacted_slot", last);
+    } else if container::kind(block).is_some() {
         container_fields(block, data, &mut entry)?;
     } else if campfire::is_campfire(block) || block.class() == "ShelfBlock" {
         items(block, data, &mut entry)?;
@@ -164,11 +170,6 @@ pub(crate) fn load(
             let bottom = Tag::Byte(bottom.is_some_and(|v| v != 0.0).into());
             entry.insert("align_items_to_bottom", bottom);
         }
-    } else if block == Block::CHISELED_BOOKSHELF {
-        items(block, data, &mut entry)?;
-        let last = data.get("last_interacted_slot").and_then(number);
-        let last = Tag::Int(last.map_or(-1, |slot| slot as i32));
-        entry.insert("last_interacted_slot", last);
     } else if sign::kind(block).is_some() {
         let sign = Sign::read(data);
         sign.write(&mut entry);

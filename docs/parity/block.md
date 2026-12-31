@@ -35,22 +35,22 @@
 | BLK-0031 | Block `ButtonBlock`: stone_button, oak_button, spruce_button, birch_button, jungle_button, acacia_button (+9) | world/level/block/ButtonBlock.java | #56 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it, `game::buttons::tests` (missing: a wind charge does not work it) |
 | BLK-0032 | Block `CactusBlock`: cactus | world/level/block/CactusBlock.java | #56 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does (missing: dropped items are not destroyed) |
 | BLK-0033 | Block `CactusFlowerBlock`: cactus_flower | world/level/block/CactusFlowerBlock.java | #56 | done | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
-| BLK-0034 | Block `CakeBlock`: cake | world/level/block/CakeBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: cannot be eaten or given a candle) |
+| BLK-0034 | Block `CakeBlock`: cake | world/level/block/CakeBlock.java | #56 | done | #900 | `game::snacks::tests` |
 | BLK-0035 | Block `CalibratedSculkSensorBlock`: calibrated_sculk_sensor | world/level/block/CalibratedSculkSensorBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: no vibrations) |
 | BLK-0036 | Block `CampfireBlock`: campfire, soul_campfire | world/level/block/CampfireBlock.java | #56 | done | #962, #1040 | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage`, `game::mobs::harm::tests::the_blocks_which_hurt_a_player_hurt_a_creature`, `game::campfires::tests` |
 | BLK-0037 | Block `CandleBlock`: candle, white_candle, orange_candle, magenta_candle, light_blue_candle, yellow_candle (+11) | world/level/block/CandleBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0038 | Block `CandleCakeBlock`: candle_cake, white_candle_cake, orange_candle_cake, magenta_candle_cake, light_blue_candle_cake, yellow_candle_cake (+11) | world/level/block/CandleCakeBlock.java | #56 | wip | #892 | an_empty_hand_puts_a_candle_out (missing: eating the cake) |
+| BLK-0038 | Block `CandleCakeBlock`: candle_cake, white_candle_cake, orange_candle_cake, magenta_candle_cake, light_blue_candle_cake, yellow_candle_cake (+11) | world/level/block/CandleCakeBlock.java | #56 | done | #892 | `game::snacks::tests`, an_empty_hand_puts_a_candle_out |
 | BLK-0039 | Block `CarpetBlock`: moss_carpet | world/level/block/CarpetBlock.java | #56 | done | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0040 | Block `CarrotBlock`: carrots | world/level/block/CarrotBlock.java | #56 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
 | BLK-0041 | Block `CartographyTableBlock`: cartography_table | world/level/block/CartographyTableBlock.java | #56 | done | #905 | `game::place::tests::a_cartography_table_is_placed_and_opens`, `game::window::cartography_tests::a_right_click_opens_the_table` |
 | BLK-0042 | Block `CarvedPumpkinBlock`: carved_pumpkin, jack_o_lantern | world/level/block/CarvedPumpkinBlock.java | #57 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: no golem is made) |
 | BLK-0043 | Block `CauldronBlock`: cauldron | world/level/block/CauldronBlock.java | #57 | wip | #573 | `game::cauldrons::tests::cauldrons_take_and_give_as_vanillas_do` (missing: a stalactite above does not fill it) |
-| BLK-0044 | Block `CaveVinesBlock`: cave_vines | world/level/block/CaveVinesBlock.java | #57 | wip | #974 | `game::place::plant_tests` (missing: berries are not picked) |
-| BLK-0045 | Block `CaveVinesPlantBlock`: cave_vines_plant | world/level/block/CaveVinesPlantBlock.java | #57 | wip | #974 | (missing: berries are not picked) |
+| BLK-0044 | Block `CaveVinesBlock`: cave_vines | world/level/block/CaveVinesBlock.java | #57 | done | #974 | `game::place::plant_tests`, `game::snacks::tests` |
+| BLK-0045 | Block `CaveVinesPlantBlock`: cave_vines_plant | world/level/block/CaveVinesPlantBlock.java | #57 | done | #974 | `game::snacks::tests` |
 | BLK-0046 | Block `CeilingHangingSignBlock`: oak_hanging_sign, spruce_hanging_sign, birch_hanging_sign, acacia_hanging_sign, cherry_hanging_sign, jungle_hanging_sign (+7) | world/level/block/CeilingHangingSignBlock.java | #57 | done | #866 | block::signs::tests::a_hanging_sign_hangs_from_chains_or_from_the_middle, a_sign_falls_with_what_holds_it |
 | BLK-0047 | Block `ChainBlock`: iron_chain, waxed_copper_chain, waxed_exposed_copper_chain, waxed_weathered_copper_chain, waxed_oxidized_copper_chain | world/level/block/ChainBlock.java | #57 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0048 | Block `ChestBlock`: chest | world/level/block/ChestBlock.java | #57 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: piglins are not angered) |
-| BLK-0049 | Block `ChiseledBookShelfBlock`: chiseled_bookshelf | world/level/block/ChiseledBookShelfBlock.java | #57 | todo | | |
+| BLK-0049 | Block `ChiseledBookShelfBlock`: chiseled_bookshelf | world/level/block/ChiseledBookShelfBlock.java | #57 | done | #1170 | game::bookshelves::tests |
 | BLK-0050 | Block `ChorusFlowerBlock`: chorus_flower | world/level/block/ChorusFlowerBlock.java | #57 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: a projectile does not break it) |
 | BLK-0051 | Block `ChorusPlantBlock`: chorus_plant | world/level/block/ChorusPlantBlock.java | #57 | done | #894 | chorus_is_held_and_joins_as_vanilla_says, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0052 | Block `CocoaBlock`: cocoa | world/level/block/CocoaBlock.java | #57 | done | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does |
@@ -120,7 +120,7 @@
 | BLK-0116 | Block `InfestedRotatedPillarBlock`: infested_deepslate | world/level/block/InfestedRotatedPillarBlock.java | #60 | todo | | |
 | BLK-0117 | Block `IronBarsBlock`: iron_bars, waxed_copper_bars, waxed_exposed_copper_bars, waxed_weathered_copper_bars, waxed_oxidized_copper_bars, glass_pane | world/level/block/IronBarsBlock.java | #60 | done | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0118 | Block `JigsawBlock`: jigsaw | world/level/block/JigsawBlock.java | #60 | todo | | |
-| BLK-0119 | Block `JukeboxBlock`: jukebox | world/level/block/JukeboxBlock.java | #60 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: no disc is put in or played) |
+| BLK-0119 | Block `JukeboxBlock`: jukebox | world/level/block/JukeboxBlock.java | #60 | done | #1157 | game::jukebox::tests |
 | BLK-0120 | Block `KelpBlock`: kelp | world/level/block/KelpBlock.java | #60 | done | #974 | game::place::plant_tests, kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, bone_meal_grows_as_vanilla_does |
 | BLK-0121 | Block `KelpPlantBlock`: kelp_plant | world/level/block/KelpPlantBlock.java | #60 | done | #974 | game::place::plant_tests, kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, bone_meal_grows_as_vanilla_does |
 | BLK-0122 | Block `LadderBlock`: ladder | world/level/block/LadderBlock.java | #60 | done | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it |
@@ -216,7 +216,7 @@
 | BLK-0212 | Block `StructureVoidBlock`: structure_void | world/level/block/StructureVoidBlock.java | #64 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0213 | Block `SugarCaneBlock`: sugar_cane | world/level/block/SugarCaneBlock.java | #64 | done | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0214 | Block `SulfurSpikeBlock`: sulfur_spike | world/level/block/SulfurSpikeBlock.java | #64 | wip | #696 | growing_blocks_tick_at_random_as_vanilla_does, speleothems_change_shape_as_vanilla_does (missing: a projectile does not break it) |
-| BLK-0215 | Block `SweetBerryBushBlock`: sweet_berry_bush | world/level/block/SweetBerryBushBlock.java | #64 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does (missing: ripe berries are not picked; creatures are not slowed or hurt) |
+| BLK-0215 | Block `SweetBerryBushBlock`: sweet_berry_bush | world/level/block/SweetBerryBushBlock.java | #64 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does, `game::snacks::tests` (missing: creatures are not slowed or hurt) |
 | BLK-0216 | Block `TallDryGrassBlock`: tall_dry_grass | world/level/block/TallDryGrassBlock.java | #64 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0217 | Block `TallFlowerBlock`: sunflower, lilac, rose_bush, peony | world/level/block/TallFlowerBlock.java | #64 | done | #527, #894 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, bone_meal_drops_a_tall_flower_and_turns_netherrack, neighbour_updates_match_vanilla |
 | BLK-0218 | Block `TallGrassBlock`: short_grass, fern | world/level/block/TallGrassBlock.java | #64 | done | #527 | plants_hold_and_break_as_vanilla_says |
@@ -284,7 +284,7 @@
 | BLK-0280 | Block entity `calibrated_sculk_sensor` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0281 | Block entity `campfire` | reports/registries.json (block_entity_type) | #182 | done | #962 | campfire::tests, game::campfires::tests |
 | BLK-0282 | Block entity `chest` | reports/registries.json (block_entity_type) | #182 | todo | | |
-| BLK-0283 | Block entity `chiseled_bookshelf` | reports/registries.json (block_entity_type) | #182 | todo | | |
+| BLK-0283 | Block entity `chiseled_bookshelf` | reports/registries.json (block_entity_type) | #182 | done | #1170 | game::bookshelves::tests::the_books_and_the_slot_last_touched_are_saved_and_fall_out |
 | BLK-0284 | Block entity `command_block` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0285 | Block entity `comparator` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0286 | Block entity `conduit` | reports/registries.json (block_entity_type) | #182 | todo | | |
@@ -303,7 +303,7 @@
 | BLK-0299 | Block entity `hanging_sign` | reports/registries.json (block_entity_type) | #183 | done | #866 | game::signs::tests::a_hanging_sign_goes_under_another_and_beside_its_plank, chunk_packet::tests |
 | BLK-0300 | Block entity `hopper` | reports/registries.json (block_entity_type) | #183 | done | #907 | a_hopper_reads_its_wait_from_its_entry |
 | BLK-0301 | Block entity `jigsaw` | reports/registries.json (block_entity_type) | #183 | todo | | |
-| BLK-0302 | Block entity `jukebox` | reports/registries.json (block_entity_type) | #183 | todo | | |
+| BLK-0302 | Block entity `jukebox` | reports/registries.json (block_entity_type) | #183 | done | #1157 | game::jukebox::tests::a_saved_jukebox_goes_on_with_its_song |
 | BLK-0303 | Block entity `lectern` | reports/registries.json (block_entity_type) | #183 | done | #1146 | game::lectern::tests::a_book_is_put_down_from_the_hand_and_saved |
 | BLK-0304 | Block entity `mob_spawner` | reports/registries.json (block_entity_type) | #183 | wip | | `its_count_down_is_written_and_a_removed_block_takes_it_away` |
 | BLK-0305 | Block entity `piston` | reports/registries.json (block_entity_type) | #183 | done | #862 | block::redstone::tests::pistons::pistons_as_in_vanilla |
@@ -383,7 +383,7 @@
 | BLK-0379 | Beehive: stored bees, durations, honey and exit conditions | world/level/block/entity/BeehiveBlockEntity.java tickOccupants | #184 | todo | | |
 | BLK-0380 | Beehive: harvesting, smoke and aggressive bees | world/level/block/BeehiveBlock.java angerNearbyBees | #113 | todo | | |
 | BLK-0381 | Bell: alert and highlighting of raiders | world/level/block/entity/BellBlockEntity.java updateEntities | #184 | todo | | |
-| BLK-0382 | Jukebox: playback and signal | world/level/block/entity/JukeboxBlockEntity.java tickWithRecord | #185 | todo | | |
+| BLK-0382 | Jukebox: playback and signal | world/level/block/entity/JukeboxBlockEntity.java tickWithRecord | #185 | done | #1157 | game::jukebox::tests::a_disc_put_in_plays_and_gives_its_signals |
 | BLK-0383 | Jukebox: playlist and looping | world/level/block/entity/JukeboxBlockEntity.java advancePlaylist | #185 | todo | | |
 | BLK-0384 | Lectern: page, pulse and comparator signal | world/level/block/entity/LecternBlockEntity.java setPage | #185 | done | #1146 | game::lectern::tests::the_signal_follows_the_page, a_turned_page_gives_a_pulse |
 | BLK-0385 | Signs: editing, editor lock and filtering | world/level/block/entity/SignBlockEntity.java updateSignText | #185 | wip | #866 | game::signs::tests::what_is_typed_is_kept_and_shown_to_all, an_editor_closes_on_who_goes_and_on_a_block_which_changes (missing: no filtering) |
@@ -399,7 +399,7 @@
 | BLK-0395 | Shulker box: contents kept on breaking | world/level/block/ShulkerBoxBlock.java playerWillDestroy | #115 | done | #492, #979 | `game::drops::entity::tests::a_shulker_box_keeps_what_it_holds` |
 | BLK-0396 | Shelf: item swapping | world/level/block/entity/ShelfBlockEntity.java swapItemNoUpdate | #185 | done | #892 | `game::shelves::tests::each_third_takes_the_whole_stack_and_gives_it_back` |
 | BLK-0397 | Shelf: chains of powered shelves swapping with the hotbar | world/level/block/ShelfBlock.java useItemOn | #115 | done | #892 | `game::shelves::tests::a_powered_row_swaps_the_right_end_of_the_hotbar` |
-| BLK-0398 | Chiseled bookshelf: slots and signal | world/level/block/entity/ChiseledBookShelfBlockEntity.java updateState | #184 | todo | | |
+| BLK-0398 | Chiseled bookshelf: slots and signal | world/level/block/entity/ChiseledBookShelfBlockEntity.java updateState | #184 | done | #1170 | game::bookshelves::tests::a_book_goes_into_the_slot_clicked, a_comparator_reads_the_slot_last_touched |
 | BLK-0399 | Decorated pot: insertion and wobbling | world/level/block/entity/DecoratedPotBlockEntity.java wobble | #185 | todo | | |
 | BLK-0400 | Decorated pot broken by a projectile, sherds | world/level/block/DecoratedPotBlock.java onProjectileHit | #114 | todo | | |
 | BLK-0401 | Potent sulfur: nauseating gas | world/level/block/entity/PotentSulfurBlockEntity.java applyNauseaEffect | #185 | todo | | |
@@ -482,7 +482,7 @@
 | BLK-0478 | Drops via loot table with tool, gamerule block_drops | world/level/block/Block.java dropResources | #113 | todo | | |
 | BLK-0479 | Random position and velocity of block drops | world/level/block/Block.java popResource | #113 | todo | | |
 | BLK-0480 | Entities moved up when a block grows under them | world/level/block/Block.java pushEntitiesUp | #113 | todo | | |
-| BLK-0481 | Cake and candle on cake | world/level/block/CakeBlock.java eat | #113 | todo | | |
+| BLK-0481 | Cake and candle on cake | world/level/block/CakeBlock.java eat | #113 | done | | `game::snacks::tests` |
 | BLK-0482 | Candles: lighting and extinguishing | world/level/block/AbstractCandleBlock.java onProjectileHit | #112 | todo | | |
 | BLK-0483 | Bell ringing by click, projectile, redstone and explosion | world/level/block/BellBlock.java onHit | #113 | wip | #971 | `game::sound_blocks::tests` (missing: no wind charge rings it) |
 | BLK-0484 | Dragon egg teleported on click | world/level/block/DragonEggBlock.java teleport | #114 | todo | | |
@@ -511,7 +511,7 @@
 | BLK-0507 | Minecart: ignores the block below the rail and the slope | world/phys/shapes/MinecartCollisionContext.java getCollisionShape | #116 | todo | | |
 | BLK-0508 | Bucket: picking up a source (water, lava, powder snow), criterion and gameevent | world/item/BucketItem.java use | #111 | todo | | |
 | BLK-0509 | Bucket: placing a fluid, filling a waterloggable block, breaking the replaceable block | world/item/BucketItem.java emptyContents | #111 | todo | | |
-| BLK-0510 | Powder snow bucket: places and gives back the empty bucket | world/item/SolidBucketItem.java useOn | #112 | todo | | |
+| BLK-0510 | Powder snow bucket: places and gives back the empty bucket | world/item/SolidBucketItem.java useOn | #112 | done | | `game::snacks::tests`, `game::dispensers::tool_tests` |
 | BLK-0511 | Flint and steel: lights fire, campfire, candles and uses durability | world/item/FlintAndSteelItem.java useOn | #111 | todo | | |
 | BLK-0512 | Fire charge: lights, or projectile from a dispenser | world/item/FireChargeItem.java useOn | #111 | todo | | |
 | BLK-0513 | Bone meal: growing fertilizable blocks, consumption | world/item/BoneMealItem.java growCrop | #111 | todo | | |

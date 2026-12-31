@@ -44,6 +44,7 @@ fn line(x: i32, high: i32, block: Block, width: i32) -> Vec<([i32; 3], Block)> {
 
 fn gait(range: f64) -> Gait {
     Gait {
+        doors: false,
         range,
         drop: 3,
         floats: true,
@@ -517,4 +518,56 @@ fn a_zombie_starts_and_follows_its_way_under_water() {
         zombie.navigate(&seen);
         assert!(zombie.walk.next > node, "stuck at {node}: {way:?}");
     }
+}
+
+/// The way of a villager, which opens doors.
+fn way_through(world: &World, from: [i32; 3], to: [i32; 3], doors: bool) -> Vec<[i32; 3]> {
+    let mut collider = Collider::default();
+    let gait = Gait {
+        doors,
+        ..gait(16.0)
+    };
+    find(world, &mut collider, -64, [0.3, 1.95], from, to, gait).0
+}
+
+#[test]
+fn no_way_goes_through_the_upper_half_of_a_door_under_a_wall() {
+    // The ground is a block higher than the foot of the door on both sides.
+    let mut blocks = line(3, 4, Block::STONE, 8);
+    blocks.retain(|&([_, y, z], _)| z != 0 || y >= 2);
+    for x in [-1, 0, 1, 2, 4, 5, 6] {
+        blocks.extend((-8..=8).map(|z| ([x, 0, z], Block::STONE)));
+    }
+    let mut world = world(&blocks);
+    let door = Block::OAK_DOOR.default_state();
+    let upper = door.set(properties::HALF, properties::Half::Upper).unwrap();
+    world.0.insert([3, 0, 0], door);
+    world.0.insert([3, 1, 0], upper);
+    let found = way_through(&world, [0, 1, 0], [5, 1, 0], true);
+    assert!(found.iter().all(|&[x, ..]| x < 3), "{found:?}");
+}
+
+#[test]
+fn a_corner_is_cut_by_an_open_door_and_not_by_a_shut_one() {
+    let mut world = world(&[([1, 0, 0], Block::OAK_DOOR)]);
+    let straight = way_through(&world, [0, 0, 0], [3, 0, 3], true);
+    assert_ne!(straight[1], [1, 0, 1], "{straight:?}");
+    let door = Block::OAK_DOOR.default_state();
+    let open = door.set(properties::OPEN, true).unwrap();
+    world.0.insert([1, 0, 0], open);
+    let found = way_through(&world, [0, 0, 0], [3, 0, 3], true);
+    assert_eq!(found[1], [1, 0, 1], "{found:?}");
+    assert_eq!(found, way_through(&world, [0, 0, 0], [3, 0, 3], false));
+}
+
+/// The way of one which swims up starts at the top of the water, that of another one where
+/// it is.
+#[test]
+fn only_one_which_swims_up_is_followed_from_the_surface() {
+    let pool = world(&[([0, 0, 0], Block::WATER), ([0, 1, 0], Block::WATER)]);
+    let at = [0.5, 0.2, 0.5];
+    let cow = Mob::new(&crate::mob::COW, 1, 2, at);
+    assert_eq!(cow.surface(&pool, 0.8), [0.5, 2.0, 0.5]);
+    let zombie = Mob::new(&ZOMBIE, 2, 3, at);
+    assert_eq!(zombie.surface(&pool, 0.8), [0.5, 0.0, 0.5]);
 }

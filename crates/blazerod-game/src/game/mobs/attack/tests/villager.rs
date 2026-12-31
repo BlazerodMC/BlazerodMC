@@ -199,3 +199,129 @@ fn a_villager_minds_the_others_near_it() {
     let near: Vec<_> = them.others.iter().map(|one| one.id).collect();
     assert_eq!(near, [zombie]);
 }
+
+/// A wall too long to go around across the way south of the player, with a door of `door` in its middle.
+fn wall_with(game: &mut Game, player: i32, door: &str) -> [i32; 3] {
+    let [x, y, z] = game.players[&player]
+        .player
+        .position
+        .map(|c| c.floor() as i32);
+    let z = z + 6;
+    run(
+        game,
+        &format!("fill {} {y} {z} {} {} {z} stone", x - 30, x + 30, y + 3),
+    );
+    run(
+        game,
+        &format!("setblock {x} {y} {z} {door}[half=lower,facing=south]"),
+    );
+    run(
+        game,
+        &format!("setblock {x} {} {z} {door}[half=upper,facing=south]", y + 1),
+    );
+    [x, y, z]
+}
+
+fn is_open(game: &Game, [x, y, z]: [i32; 3]) -> bool {
+    let state = game.chunks.block_state(x, y, z).unwrap();
+    state.get(blazerod_data::properties::OPEN) == Some(true)
+}
+
+/// A villager at `from` blocks south of the player, sent to `to` blocks south.
+fn walks(door: &str, from: f64, to: f64) -> (bool, bool, f64) {
+    let (mut game, player) = unwatched();
+    let at = wall_with(&mut game, player, door);
+    let id = villager(
+        &mut game,
+        player,
+        [0.0, 0.0, from],
+        "{PersistenceRequired:1b}",
+    );
+    ticks(&mut game, 5);
+    let [x, y, z] = game.players[&player].player.position;
+    let (mut opened, mut shut_after) = (false, false);
+    for _ in 0..300 {
+        change(&mut game, id, |mob| mob.send_to([x, y, z + to]));
+        game.tick();
+        opened |= is_open(&game, at);
+        shut_after = opened && !is_open(&game, at);
+    }
+    (opened, shut_after, mob(&game, id).position[2] - z)
+}
+
+#[test]
+fn a_villager_opens_a_door_goes_through_and_shuts_it() {
+    for (door, from, to) in [
+        ("oak_door", 3.0, 11.0),
+        ("oak_door", 9.0, 1.0),
+        ("waxed_oxidized_copper_door", 3.0, 11.0),
+    ] {
+        let (opened, shut, z) = walks(door, from, to);
+        assert!(opened && shut, "{from} {to}: {opened} {shut} {z}");
+        assert!((z - to).abs() < 2.0, "{from} {to}: {z}");
+    }
+}
+
+#[test]
+fn an_iron_door_stays_shut_and_stops_it() {
+    let (opened, _, z) = walks("iron_door", 3.0, 11.0);
+    assert!(!opened && z < 6.0, "{opened} {z}");
+}
+
+#[test]
+fn a_zombie_notices_a_villager_far_off() {
+    let (mut game, player) = unwatched();
+    let victim = villager(&mut game, player, [0.0, 0.0, 24.0], STILL);
+    let id = summon(
+        &mut game,
+        player,
+        [0.0, 0.0, 2.0],
+        "{PersistenceRequired:1b}",
+    );
+    let noticed = (0..100).any(|_| {
+        game.tick();
+        mob(&game, id).hunt.target == Some(victim)
+    });
+    assert!(noticed);
+    // It then looks for that one alone.
+    let other = villager(&mut game, player, [2.0, 0.0, 2.0], STILL);
+    ticks(&mut game, 20);
+    let minded: Vec<_> = mob(&game, id).others.iter().map(|one| one.id).collect();
+    assert_eq!(minded, [victim], "not {other}");
+}
+
+#[test]
+fn a_dying_villager_is_not_minded() {
+    let (mut game, player) = unwatched();
+    let dying = villager(&mut game, player, [0.0, 0.0, 6.0], STILL);
+    change(&mut game, dying, |mob| mob.health = 0.0);
+    let id = summon(
+        &mut game,
+        player,
+        [0.0, 0.0, 3.0],
+        "{PersistenceRequired:1b}",
+    );
+    ticks(&mut game, 11);
+    assert!(mob(&game, id).others.is_empty());
+}
+
+#[test]
+fn a_burning_zombie_with_a_sword_passes_no_fire_on() {
+    let (mut game, player) = unwatched();
+    run(&mut game, "difficulty hard");
+    let victim = villager(&mut game, player, [0.0, 0.0, 3.0], STILL);
+    let sword = r#"{id:"minecraft:wooden_sword",count:1}"#;
+    let data = format!("{{NoAI:1b,PersistenceRequired:1b,equipment:{{mainhand:{sword}}}}}");
+    let id = summon(&mut game, player, [0.0, 0.0, 4.0], &data);
+    ticks(&mut game, 2);
+    for _ in 0..20 {
+        ticks(&mut game, 11);
+        change(&mut game, victim, |mob| mob.health = 20.0);
+        change(&mut game, id, |mob| {
+            mob.ignite(200);
+            mob.hunt.blow = Some(victim);
+        });
+        game.mob_attacks();
+        assert_eq!(mob(&game, victim).fire, 0);
+    }
+}

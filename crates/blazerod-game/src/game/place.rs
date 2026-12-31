@@ -38,6 +38,11 @@ pub(super) struct Click {
     pub offhand: bool,
 }
 
+/// Whether a click opens the menu of this container.
+fn opens(block: blazerod_data::Block) -> bool {
+    container::kind(block).is_some() && block != blazerod_data::Block::CHISELED_BOOKSHELF
+}
+
 /// The side of the block which was clicked.
 pub(super) fn towards(face: Face) -> Direction {
     match face {
@@ -71,12 +76,14 @@ pub(super) fn asks_the_block(playing: &Playing, click: Click) -> bool {
 }
 
 /// Whether this block takes nothing from what the hand holds, and lets the click go on: a
-/// jukebox without a disc, and a lectern, which only the other hand gets this far.
+/// jukebox without a disc, and a lectern or a chiseled bookshelf, which keep for themselves
+/// what is for them before this is asked.
 fn takes_nothing(clicked: BlockState) -> bool {
     let empty = |property| clicked.get(property) == Some(false);
     match clicked.block().interaction() {
         "JukeboxBlock" => empty(properties::HAS_RECORD),
         "LecternBlock" => empty(properties::HAS_BOOK),
+        "ChiseledBookShelfBlock" => true,
         _ => false,
     }
 }
@@ -102,6 +109,8 @@ fn lets_through(clicked: BlockState) -> bool {
             | "NoteBlock" | "BellBlock"
         // Only its front answers, which is done before.
             | "ShelfBlock"
+        // What is eaten or picked has been, if it could be. Bone meal goes on too.
+            | "CakeBlock" | "CandleCakeBlock" | "SweetBerryBushBlock" | "CaveVinesBlock" | "CaveVinesPlantBlock"
     )
 }
 
@@ -116,16 +125,6 @@ fn statue_passes(clicked: BlockState, item: blazerod_data::Item) -> bool {
             item == blazerod_data::Item::HONEYCOMB
                 || (axe && clicked.block() != Block::COPPER_GOLEM_STATUE)
         }
-        _ => false,
-    }
-}
-
-/// Whether this block passes bone meal on to the item: a bush which is not ripe (`useItemOn`),
-/// vines without berries (`CaveVines.use`). The ripe ones are picked, which is not done here.
-fn passes_bone_meal(clicked: BlockState) -> bool {
-    match clicked.block().interaction() {
-        "SweetBerryBushBlock" => clicked.get(properties::AGE).is_some_and(|age| age < 3),
-        "CaveVinesBlock" | "CaveVinesPlantBlock" => clicked.get(properties::BERRIES) == Some(false),
         _ => false,
     }
 }
@@ -223,7 +222,7 @@ impl Game {
             .contains(&state.block())
                 || super::window::anvil::is_anvil(state.block())
                 || state.block() == blazerod_data::Block::ENDER_CHEST
-                || container::kind(state.block()).is_some();
+                || opens(state.block());
             // A spectator only looks (`CONSUME`).
             if menu && !spectator {
                 self.swing_arm(id, click.offhand);
@@ -258,7 +257,7 @@ impl Game {
             if state.block() == blazerod_data::Block::ENDER_CHEST {
                 return self.open_ender_chest(id, click.pos);
             }
-            if container::kind(state.block()).is_some() {
+            if opens(state.block()) {
                 return self.open_container(id, click.pos, state);
             }
         }
@@ -266,9 +265,12 @@ impl Game {
             || self.use_cauldron(id, click)
             || self.use_flower_pot(id, click)
             || self.use_composter(id, click)
+            || self.use_snack(id, click)
             || self.use_campfire(id, click)
             || self.use_vault(id, click)
             || self.use_lectern(id, click)
+            || self.use_jukebox(id, click)
+            || self.use_bookshelf(id, click)
             || self.use_sound_block(id, click)
             || self.use_block(id, click)
         {
@@ -315,7 +317,10 @@ impl Game {
         // Only the sections around are looked into, however many entities the world holds.
         let section = |by: i32| clicked.map(|c| c.saturating_add(by) >> 4);
         let stops = |_, entity: &Entity| {
-            let building = matches!(entity, Entity::Mob(_) | Entity::Falling(_) | Entity::Tnt(_));
+            let building = matches!(
+                entity,
+                Entity::Mob(_) | Entity::Falling(_) | Entity::Tnt(_) | Entity::Boat(_)
+            );
             building && !entity.removed()
         };
         let mut found = Vec::new();
@@ -537,8 +542,6 @@ impl Game {
         let Some(clicked) = self.chunks.block_state(x, y, z) else {
             return false;
         };
-        let bone_meal = matches!(&inventory.slots[slot], Slot::Stack(stack)
-            if stack.kind.item == blazerod_data::Item::BONE_MEAL);
         let lighter = matches!(&inventory.slots[slot], Slot::Stack(stack)
             if super::ignite::lights(stack.kind.item));
         let statue = matches!(&inventory.slots[slot], Slot::Stack(stack)
@@ -546,7 +549,6 @@ impl Game {
         if !sneaking
             && !lets_through(clicked)
             && !takes_nothing(clicked)
-            && !(bone_meal && passes_bone_meal(clicked))
             && !(lighter && super::ignite::passes(clicked))
             && !statue
         {
@@ -589,7 +591,7 @@ impl Game {
             }
             return lit;
         }
-        if bone_meal {
+        if item == blazerod_data::Item::BONE_MEAL {
             let grew = self.bone_meal(id, click, slot);
             // `SUCCESS_SERVER`: the client leaves the swing to the server.
             if grew {
@@ -608,6 +610,11 @@ impl Game {
         let game_master = !consumes && self.commands.level(playing.uuid) >= 2;
         if consumes && !inventory.take_one(slot) {
             return false;
+        }
+        // `SolidBucketItem.useOn`: the hand keeps the bucket.
+        if consumes && item == blazerod_data::Item::POWDER_SNOW_BUCKET {
+            let empty = Stack::plain(blazerod_data::Item::BUCKET, 1);
+            inventory.slots[slot] = Slot::Stack(empty);
         }
 
         let entities = self.in_the_way([x, y, z]);
@@ -787,9 +794,15 @@ impl Game {
             return;
         };
         let at = [x, y, z].map(|c| f64::from(c) + 0.5);
+        // `SolidBucketItem.getPlaceSound`: powder snow only comes from its bucket.
+        let event = if state.block() == Block::POWDER_SNOW {
+            i32::from(SoundEvent::ITEM_BUCKET_EMPTY_POWDER_SNOW.id())
+        } else {
+            sound.event
+        };
         let volume = (sound.volume + 1.0) / 2.0;
         let pitch = sound.pitch * 0.8;
-        self.play_sound(placer, at, sound.event, BLOCKS_SOURCE, volume, pitch);
+        self.play_sound(placer, at, event, BLOCKS_SOURCE, volume, pitch);
     }
 
     /// `level.playSound`: the players in range but `except`, whose client plays it.

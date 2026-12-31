@@ -58,6 +58,9 @@ fn takes(block: Block, held: &[Slot], disabled: u16, slot: usize, stack: &Stack)
     if block == Block::CRAFTER {
         return crafter_takes(held, disabled, slot);
     }
+    if block == Block::CHISELED_BOOKSHELF {
+        return held[slot] == Slot::Empty && item_tagged(item, "minecraft:bookshelf_books");
+    }
     if block.class() == "ShulkerBoxBlock" {
         return !container::is_shulker_box(item);
     }
@@ -305,7 +308,11 @@ impl Game {
                 let Some((at, (slot, there))) = self.first(pos, reach, from, room) else {
                     break;
                 };
-                let more = left.min((stack.kind.max - there).max(1));
+                let more = match reach.block {
+                    // One book a slot.
+                    Block::CHISELED_BOOKSHELF => 1,
+                    _ => left.min((stack.kind.max - there).max(1)),
+                };
                 self.set_slot((pos, slot), Slot::Stack(stack.with_count(there + more)));
                 left -= more;
                 from = at + 1;
@@ -368,6 +375,9 @@ impl Game {
         let target = facing.from(pos);
         if self.composter(target).is_some() {
             return self.push_into_composter(pos, target, facing.opposite());
+        }
+        if self.holds_disc(target).is_some() {
+            return self.push_into_jukebox(pos, target);
         }
         let Ok(Some(reach)) = self.reach(target, facing.opposite()) else {
             return false;
@@ -432,6 +442,9 @@ impl Game {
         // A composter is a container: nothing lying on the hopper is taken through it.
         if let Some(ripe) = self.composter(above) {
             return ripe && self.pull_from_composter(pos, above);
+        }
+        if let Some(disc) = self.holds_disc(above) {
+            return disc && self.pull_from_jukebox(pos, above);
         }
         let reach = match self.reach(above, Direction::Down) {
             Ok(Some(reach)) => reach,
