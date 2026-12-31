@@ -173,6 +173,10 @@ impl Game {
                     .hit_target(cell, hit.position, face, OTHER_ON_TARGET);
                 self.chunks.projectile_hit_bell(cell, hit.position, face);
                 self.chunks.projectile_hit_leaf(cell);
+                // `#impact_projectiles`.
+                if [EntityType::SNOWBALL, EntityType::EGG].contains(&hit.kind) {
+                    self.shatter_pot(cell, hit.owner);
+                }
             }
             if is_potion(hit.kind) {
                 self.splash(&hit, struck);

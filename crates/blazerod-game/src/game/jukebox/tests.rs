@@ -385,7 +385,8 @@ fn a_full_hopper_under_it_leaves_the_disc() {
     let (mut game, _) = jukebox(GameType::Survival);
     let below = [AT[0], Y - 1, AT[2]];
     set(&mut game, below, Block::HOPPER);
-    let stone = Slot::Stack(crate::crafting::stack(Item::STONE, 64, None));
+    // Stacks of one: the hopper is not full, and only the lack of an empty slot keeps it off.
+    let stone = Slot::Stack(crate::crafting::stack(Item::STONE, 1, None));
     for slot in 0..5 {
         assert!(game.chunks.set_slot(below, slot, stone.clone()));
     }

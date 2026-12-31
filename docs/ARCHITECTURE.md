@@ -366,6 +366,8 @@ What the chunk file keeps of a block entity (`SavedChunk::block_entity`) is read
 
 **Chiseled bookshelves** (`game/bookshelves.rs`). A container of six books without a menu: hoppers and droppers work on it as on any. Each change of a slot, whoever makes it, sets the slot last touched, which a comparator reads, and the state which shows the books.
 
+**Decorated pots** (`game/pots.rs`). A container of one stack without a menu, saved as `item` beside its `sherds`: hoppers, droppers, comparators, drops and item components treat it as any container. A click puts one item in or only shakes it, and a projectile which may break blocks cracks and breaks it.
+
 ## A right click on a block
 
 `game/prediction.rs` checks the packet (sequence, reach, clicked point) and queues the two blocks
