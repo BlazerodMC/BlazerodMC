@@ -266,7 +266,7 @@ pub(crate) fn start(
     afloat: bool,
 ) -> [i32; 3] {
     let [x, y, z] = at;
-    let [half, height] = size;
+    let half = size[0];
     let [cx, mut cy, cz] = at.map(|v| v.floor() as i32);
     if afloat {
         while water(state_at(world, [cx, cy, cz])) {
