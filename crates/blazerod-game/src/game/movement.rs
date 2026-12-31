@@ -11,7 +11,7 @@
 //! A chunk requested but not arrived obstructs nothing, as in vanilla.
 //!
 //! Not simulated: movement in fluids, what blocks do to those passing through them (cobwebs, honey,
-//! bubble columns), elytra (threshold of 300, and the `elytra_movement_check` rule), beds, pushing
+//! bubble columns), the `elytra_movement_check` rule, beds, pushing
 //! between entities.
 
 use std::cell::Cell;
@@ -28,6 +28,7 @@ use blazerod_world::save::GameType;
 
 use super::damage::Landing;
 use super::effects::jump_boost;
+use super::gliding::{crash, glide};
 use super::posture::{Size, Touched, size};
 use super::{Game, Input, InvalidMovement, Playing, wrap_degrees};
 use crate::block::Direction;
@@ -37,10 +38,12 @@ use crate::entity_data::{SHIFT, SPRINT, SWIMMING};
 use crate::inventory::BUILD_BUDGET;
 use crate::inventory::Creative;
 use crate::loaded_chunks::{LoadedChunk, LoadedChunks};
+use crate::mob::tagged as block_tagged;
 use crate::player::FEET_SLOT;
 
 /// Per packet, the square of the tolerated distance beyond the velocity.
 const TOO_FAST: f32 = 100.0;
+const TOO_FAST_GLIDING: f32 = 300.0;
 /// Beyond that, the packets of a tick only count as one.
 const BURST: u32 = 5;
 /// Square of the horizontal difference tolerated from the simulation.
@@ -619,7 +622,12 @@ impl Playing {
         let delta = [0, 1, 2].map(|i| target[i] - start[i]);
         // Without the check, what is too long to be replayed is still refused.
         let too_quick = if terrain.check_movement {
-            excess > f64::from(TOO_FAST * counted as f32)
+            let most = if self.gliding() {
+                TOO_FAST_GLIDING
+            } else {
+                TOO_FAST
+            };
+            excess > f64::from(most * counted as f32)
         } else {
             bounded(delta) != delta
         };
@@ -813,6 +821,10 @@ impl Playing {
     pub(super) fn climbing(&self, chunks: &LoadedChunks) -> bool {
         let [x, y, z] = cell(self.player.position);
         let state = Self::state_at(chunks, [x, y, z]);
+        // Wings go through vines and their like.
+        if self.gliding() && block_tagged(state.block(), "minecraft:can_glide_through") {
+            return false;
+        }
         let ladder_on = || {
             let below = Self::state_at(chunks, [x, y - 1, z]);
             below.block() == Block::LADDER && property(below, "facing") == property(state, "facing")
@@ -860,6 +872,19 @@ impl Playing {
             if held {
                 *y = y.max(0.0);
             }
+        }
+        // A glide takes the place of the travel through the air (`travelFallFlying`).
+        if self.gliding() && !self.climbing(chunks) {
+            let (yaw, pitch) = (self.player.yaw, self.player.pitch);
+            let falling = self.body.velocity[1] <= 0.0;
+            let gravity = self.gravity(falling);
+            self.body.velocity = glide(self.body.velocity, yaw, pitch, gravity);
+            let level = |[x, _, z]: [f64; 3]| (x * x + z * z).sqrt();
+            let before = level(self.body.velocity);
+            if self.simulate(chunks, collider, self.body.velocity) {
+                self.crashed = crash(before - level(self.body.velocity));
+            }
+            return;
         }
         let blocked = self.simulate(chunks, collider, self.body.velocity);
         let falling = self.body.velocity[1] <= 0.0;
@@ -991,7 +1016,7 @@ impl Playing {
     }
 
     fn speed_factor(&self, chunks: &LoadedChunks) -> f32 {
-        if self.player.abilities.flying {
+        if self.player.abilities.flying || self.gliding() {
             return 1.0;
         }
         let [here, below] = self.here_and_below(chunks);
