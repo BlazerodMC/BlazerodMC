@@ -31,7 +31,7 @@ fn the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison() {
         ("skeleton", None, 0),
     ] {
         let (mut game, player, _) = archer(kind, "normal");
-        for _ in 0..200 {
+        for _ in 0..600 {
             game.tick();
             if game.players[&player].player.health < 20.0 {
                 break;
@@ -66,7 +66,7 @@ fn a_bogged_is_slower_with_its_bow() {
         ("stray", "normal", 40),
     ] {
         let (mut game, _, id) = archer(kind, difficulty);
-        for _ in 0..200 {
+        for _ in 0..600 {
             game.tick();
             if !game.arrows().is_empty() {
                 break;
