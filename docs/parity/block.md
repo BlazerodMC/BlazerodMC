@@ -28,7 +28,7 @@
 | BLK-0024 | Block `BonemealableFeaturePlacerBlock`: moss_block, pale_moss_block | world/level/block/BonemealableFeaturePlacerBlock.java | #56 | todo | | |
 | BLK-0025 | Block `BrewingStandBlock`: brewing_stand | world/level/block/BrewingStandBlock.java | #56 | done | #813 | `game::furnaces::brewing_tests::a_stand_brews_where_it_stands_and_shows_its_bottles` |
 | BLK-0026 | Block `BrittleIceBlock`: brittle_ice | world/level/block/BrittleIceBlock.java | #56 | todo | | |
-| BLK-0027 | Block `BrushableBlock`: suspicious_sand, suspicious_gravel | world/level/block/BrushableBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: does not fall, cannot be brushed) |
+| BLK-0027 | Block `BrushableBlock`: suspicious_sand, suspicious_gravel | world/level/block/BrushableBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it, suspicious_blocks_fall_and_break_leaving_nothing (missing: cannot be brushed) |
 | BLK-0028 | Block `BubbleColumnBlock`: bubble_column | world/level/block/BubbleColumnBlock.java | #56 | wip |  | `post_processing::tests::a_column_rises_when_water_comes_and_falls_with_its_floor` (missing: does not drag creatures or items) |
 | BLK-0029 | Block `BuddingAmethystBlock`: budding_amethyst | world/level/block/BuddingAmethystBlock.java | #56 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: no chime when a projectile hits it) |
 | BLK-0030 | Block `BushBlock`: bush, red_shrub | world/level/block/BushBlock.java | #56 | done | #527 | plants_hold_and_break_as_vanilla_says |
@@ -58,7 +58,7 @@
 | BLK-0054 | Block `CommandBlock`: command_block, repeating_command_block, chain_command_block | world/level/block/CommandBlock.java | #57 | todo | | |
 | BLK-0055 | Block `ComparatorBlock`: comparator | world/level/block/ComparatorBlock.java | #57 | done | #841 | block::redstone::tests::circuits_as_in_vanilla |
 | BLK-0056 | Block `ComposterBlock`: composter | world/level/block/ComposterBlock.java | #57 | wip | #892 | `game::composters::tests` (missing: farmers do not use it) |
-| BLK-0057 | Block `ConcretePowderBlock`: white_concrete_powder, orange_concrete_powder, magenta_concrete_powder, light_blue_concrete_powder, yellow_concrete_powder, lime_concrete_powder (+10) | world/level/block/ConcretePowderBlock.java | #57 | wip | #931 | (missing: a falling powder is not stopped by the water it crosses) |
+| BLK-0057 | Block `ConcretePowderBlock`: white_concrete_powder, orange_concrete_powder, magenta_concrete_powder, light_blue_concrete_powder, yellow_concrete_powder, lime_concrete_powder (+10) | world/level/block/ConcretePowderBlock.java | #57 | done | #931 | concrete_powder_hardens_in_the_first_water_it_meets, concrete_powder_hardens_as_it_lands_beside_water |
 | BLK-0058 | Block `ConduitBlock`: conduit | world/level/block/ConduitBlock.java | #57 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: gives no power) |
 | BLK-0059 | Block `CopperBulbBlock`: waxed_copper_bulb, waxed_exposed_copper_bulb, waxed_weathered_copper_bulb, waxed_oxidized_copper_bulb | world/level/block/CopperBulbBlock.java | #57 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: a signal does not light it) |
 | BLK-0060 | Block `CopperChestBlock`: waxed_copper_chest, waxed_exposed_copper_chest, waxed_weathered_copper_chest, waxed_oxidized_copper_chest | world/level/block/CopperChestBlock.java | #57 | done | #892 | game::copper::tests::a_placed_chest_and_the_one_it_joins_become_the_newer_of_the_two |
@@ -420,7 +420,7 @@
 | BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | done | | an_anvil_hurts_what_it_lands_on |
 | BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | done | #829 | `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
 | BLK-0418 | Gravity blocks: falling entity after 2 ticks | world/level/block/FallingBlock.java tick | #114 | done | #947 | game::falling::tests |
-| BLK-0419 | Concrete powder hardened on contact with water | world/level/block/ConcretePowderBlock.java updateShape | #113 | wip | #931 | (missing: a falling powder is not stopped by the water it crosses) |
+| BLK-0419 | Concrete powder hardened on contact with water | world/level/block/ConcretePowderBlock.java updateShape | #113 | done | #931 | concrete_powder_hardens_in_the_first_water_it_meets, concrete_powder_hardens_as_it_lands_beside_water |
 | BLK-0420 | Scaffolding: support distance 7 and falling | world/level/block/ScaffoldingBlock.java tick | #115 | wip | #892 | game::place::scaffolding_tests (missing: a click from inside the block while sneaking, the message at the build limit) |
 | BLK-0421 | Leaves: distance to logs and decay | world/level/block/LeavesBlock.java randomTick | #114 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
 | BLK-0422 | Crops: growth depending on light | world/level/block/CropBlock.java randomTick | #113 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
@@ -499,7 +499,7 @@
 | BLK-0495 | Knowledge book unlocking recipes | world/item/KnowledgeBookItem.java use | #111 | todo | | |
 | BLK-0496 | Opening and resolving a written book | world/item/WrittenBookItem.java use | #112 | todo | | |
 | BLK-0497 | Falling block: creation, fall, placement if replaceable, otherwise item dropped | world/entity/item/FallingBlockEntity.java tick | #55 | done | #947 | game::falling::tests |
-| BLK-0498 | Concrete powder: stops on contact with water while falling | world/entity/item/FallingBlockEntity.java tick | #111 | todo | | |
+| BLK-0498 | Concrete powder: stops on contact with water while falling | world/entity/item/FallingBlockEntity.java tick | #111 | done | #931 | concrete_powder_hardens_in_the_first_water_it_meets |
 | BLK-0499 | Falling block: damage to entities, wear of anvils | world/entity/item/FallingBlockEntity.java causeFallDamage | #55 | done | | an_anvil_hurts_what_it_lands_on, an_anvil_wears_as_it_lands_and_breaks_in_the_end, the_entry_says_how_much_a_falling_block_hurts |
 | BLK-0500 | Falling block: restoring the block entity, max lifetime, portal passage to the End | world/entity/item/FallingBlockEntity.java tick | #55 | wip | #947 | one_which_stays_too_long_in_the_air_is_given_up (missing: no passage to the End) |
 | BLK-0501 | Primed TNT: fuse, physics, explosion 4, gamerule tnt_explodes | world/entity/item/PrimedTnt.java tick | #111 | wip |  | it_hops_as_it_is_lit_and_comes_down, a_tnt_which_burns_down_digs_a_hole, a_tnt_is_thrown_and_keeps_its_fuse (missing: currents do not push it) |

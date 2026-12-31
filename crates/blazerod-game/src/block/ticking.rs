@@ -57,7 +57,7 @@ pub(crate) fn asks_tick(
                 && bubble::can_occupy(next);
     }
     match state.block().shape_update() {
-        "ScaffoldingBlock" | "FallingBlock" | "ConcretePowderBlock" => true,
+        "ScaffoldingBlock" | "FallingBlock" | "ConcretePowderBlock" | "BrushableBlock" => true,
         "ObserverBlock" => {
             state.get(properties::FACING).map(Direction::of) == Some(towards)
                 && state.get(properties::POWERED) == Some(false)

@@ -321,3 +321,21 @@ fn a_dropper_throws_into_it_from_above_and_keeps_its_item_otherwise() {
         assert!(game.items().is_empty(), "{facing}");
     }
 }
+
+#[test]
+fn a_hopper_under_an_unripe_composter_leaves_the_items_lying_there() {
+    for (block, taken) in [(composter(6), 0), (Block::AIR.default_state(), 1)] {
+        let (mut game, _) = beside("minecraft:stone", 0);
+        set(&mut game, AT, block);
+        let below = [2, Y - 1, 2];
+        hopper(&mut game, below, "down");
+        let lying = [2.5, f64::from(Y) - 0.2, 2.5];
+        let mut item = game.new_item(lying, Stack::plain(Item::STONE, 1));
+        item.velocity = [0.0; 3];
+        game.add_item(item);
+        game.tick();
+        let held: i32 = inside(&mut game, below).iter().map(|held| held.2).sum();
+        assert_eq!(held, taken);
+        assert_eq!(game.items().len(), 1 - taken as usize);
+    }
+}

@@ -384,7 +384,7 @@ impl Game {
     }
 
     /// Whether the composter at `pos` is ripe; none if there is no composter.
-    fn composter(&self, [x, y, z]: [i32; 3]) -> Option<bool> {
+    pub(super) fn composter(&self, [x, y, z]: [i32; 3]) -> Option<bool> {
         let state = self.chunks.block_state(x, y, z);
         let state = state.filter(|state| state.block() == Block::COMPOSTER)?;
         Some(state.get(properties::LEVEL) == Some(8))
