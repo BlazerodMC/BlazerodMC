@@ -398,6 +398,7 @@ impl Game {
         let mut creature = self.spawner_creature(species, &id, entity, position, yaw)?;
         if let Entity::Mob(mob) = &mut creature {
             mob.persistent = true;
+            self.dress_mob(pos, next, mob);
         }
         let uuid = creature.uuid();
         if self.entities.store.holds(uuid) {
