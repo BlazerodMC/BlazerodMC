@@ -87,30 +87,59 @@ impl Game {
         let Some(was) = state.get(properties::TRIAL_SPAWNER_STATE) else {
             return;
         };
+        let allowed = self.game_rules.values.spawner_blocks_work
+            && self.rules.difficulty != Difficulty::Peaceful
+            && self.game_rules.values.spawn_mobs;
+        // Between two looks for players, one which waits for them has nothing to do.
+        if was == TrialSpawnerState::WaitingForPlayers
+            && allowed
+            && !self.looks_now(pos)
+            && entry.get("spawn_data").is_some()
+            && entry.get("current_mobs").is_none()
+        {
+            return;
+        }
+        // A fight which is won or cooling down has nothing to do yet.
+        let fights = matches!(
+            was,
+            TrialSpawnerState::Inactive
+                | TrialSpawnerState::WaitingForPlayers
+                | TrialSpawnerState::Active
+        );
+        if !fights && entry.get("current_mobs").is_none() {
+            return;
+        }
         let mut data = Data::read(entry);
         let before = data.clone();
         let ominous = state.get(properties::OMINOUS) == Some(true);
         let range = trial_spawner::player_range(entry);
         let waves = Waves::read(entry, ominous);
         let cooldown = trial_spawner::cooldown_length(entry);
-        let potentials = trial_spawner::potentials(entry, ominous);
-        // What the server does not have is left out, unless it is all there is.
-        let mut known = potentials.clone();
-        known.retain(|potential| species(&potential.1).is_some());
         // `shouldMobBeUntracked`.
         let counted = data.mobs.len();
         data.mobs.retain(|&uuid| self.still_fights(uuid, pos));
         if data.mobs.len() < counted {
             data.spawns_at = self.time + i64::from(waves.between);
         }
-        let allowed = self.game_rules.values.spawner_blocks_work
-            && self.rules.difficulty != Difficulty::Peaceful
-            && self.game_rules.values.spawn_mobs;
         let wanted = match was {
             TrialSpawnerState::Inactive => true,
             TrialSpawnerState::WaitingForPlayers | TrialSpawnerState::Active => allowed,
             _ => false,
         };
+        // The list of the config is copied only when a creature may be drawn from it.
+        let next_known = data.next.as_ref().and_then(species).is_some();
+        let additional = data.players.len().saturating_sub(1);
+        let may_draw = !next_known
+            || was != TrialSpawnerState::Active
+            || (self.time >= data.spawns_at && data.mobs.len() < waves.at_once(additional));
+        let potentials = if may_draw {
+            trial_spawner::potentials(entry, ominous)
+        } else {
+            Vec::new()
+        };
+        // What the server does not have is left out, unless it is all there is.
+        let mut known = potentials.clone();
+        known.retain(|potential| species(&potential.1).is_some());
         // Vanilla picks the next as soon as one is wanted, and keeps it.
         let lacking = data
             .next
@@ -128,7 +157,7 @@ impl Game {
         let shown = data.next.as_ref().and_then(trial_spawner::creature);
         let has_creature = shown.is_some() || !potentials.is_empty();
         // One whose creatures the server all lacks waits, and wakes for nobody.
-        let can_make = !known.is_empty() || data.next.as_ref().and_then(species).is_some();
+        let can_make = !known.is_empty() || next_known;
         let next = match was {
             // Once there is a creature to turn in its cage.
             TrialSpawnerState::Inactive => {
@@ -166,7 +195,6 @@ impl Game {
             }
             TrialSpawnerState::Active => {
                 // Those found now count from the next tick.
-                let additional = data.players.len().saturating_sub(1);
                 self.detect(pos, range, ominous, &mut data);
                 if data.total >= waves.total(additional) {
                     match data.mobs.is_empty() {
@@ -281,10 +309,15 @@ impl Game {
         Some(uuid)
     }
 
+    /// The one tick of each second on which the spawner at `pos` looks for players.
+    fn looks_now(&self, pos: [i32; 3]) -> bool {
+        packed(pos).wrapping_add(self.time) % SCAN == 0
+    }
+
     /// `tryDetectPlayers`: once a second, the survivors within `range`. The first to be found
     /// must be in sight, those who join them need not be.
     fn detect(&mut self, pos @ [x, y, z]: [i32; 3], range: i32, ominous: bool, data: &mut Data) {
-        if packed(pos).wrapping_add(self.time) % SCAN != 0 {
+        if !self.looks_now(pos) {
             return;
         }
         let first = data.players.is_empty();

@@ -57,6 +57,6 @@ mod timeline;
 mod tnt;
 pub mod tool;
 pub mod tracker;
-pub mod trial_spawner;
-mod vault;
+mod trial_spawner;
+pub mod vault;
 mod world_change;

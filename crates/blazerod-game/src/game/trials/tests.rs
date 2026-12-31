@@ -5,6 +5,7 @@ use blazerod_protocol::play::Clientbound;
 use super::*;
 use crate::chunk_packet::{block_entities, spawner_update};
 use crate::entities::Entity;
+use crate::game::entity_files::EntityJob;
 use crate::game::mobs::tests::run;
 use crate::game::movement::tests::{FLOOR, packets, world};
 use blazerod_world::ChunkPos;
@@ -24,6 +25,12 @@ fn spawner(mode: GameType) -> (Game, i32) {
         entry.insert("required_player_range", Tag::Int(6));
     });
     stand(&mut game, id, [30.5, FLOOR, 2.5]);
+    // Its entity files are read, and hold nothing.
+    for job in game.take_entity_jobs() {
+        if let EntityJob::Read { pos, request } = job {
+            game.entities_read(pos, request, Vec::new());
+        }
+    }
     (game, id)
 }
 
@@ -202,10 +209,17 @@ fn it_does_not_work_where_spawners_and_creatures_are_barred() {
         stand(&mut game, id, [0.5, FLOOR, 2.5]);
         ticks(&mut game, 20);
         assert_eq!(state(&game), ACTIVE, "{command}");
+        game.chunks.write_worker(AT, false, |entry| {
+            let mut data = Data::read(entry);
+            (data.total, data.cooldown_ends_at) = (3, 1000);
+            data.write(entry);
+        });
         run(&mut game, command);
         ticks(&mut game, 1);
         assert_eq!(state(&game), WAITING, "{command}");
         assert_eq!((found(&game), data(&game).spawns_at), (0, 0), "{command}");
+        let reset = data(&game);
+        assert_eq!((reset.total, reset.cooldown_ends_at), (0, 0), "{command}");
         ticks(&mut game, 25);
         assert_eq!((state(&game), found(&game)), (WAITING, 0), "{command}");
     }
@@ -412,4 +426,33 @@ fn a_creature_needs_to_be_in_sight_of_its_spawner() {
     }
     until(&mut game, |game| data(game).total == 1);
     assert_eq!(zombies(&game)[0].position, at);
+}
+
+#[test]
+fn it_waits_for_the_entities_of_its_chunk_before_it_counts_them() {
+    let (mut game, _) = fight(&[(ZOMBIE, 1)]);
+    until(&mut game, |game| data(game).total == 2);
+    let around = [(-1, -1), (-1, 0), (0, -1), (0, 0)].map(|(x, z)| ChunkPos { x, z });
+    // Written and gone, then asked for again.
+    game.follow_entities(&around.map(|pos| (pos, false)));
+    let written = game.take_entity_jobs();
+    game.follow_entities(&around.map(|pos| (pos, true)));
+    let asked = game.take_entity_jobs();
+    ticks(&mut game, 30);
+    assert_eq!((data(&game).mobs.len(), data(&game).total), (2, 2));
+    for job in asked {
+        let EntityJob::Read { pos, request } = job else {
+            panic!("{job:?}");
+        };
+        let entities = written.iter().find_map(|job| match job {
+            EntityJob::Write {
+                pos: at, entities, ..
+            } if *at == pos => Some(entities.clone()),
+            _ => None,
+        });
+        game.entities_read(pos, request, entities.unwrap_or_default());
+    }
+    ticks(&mut game, 30);
+    assert_eq!((data(&game).mobs.len(), data(&game).total), (2, 2));
+    assert_eq!(zombies(&game).len(), 2);
 }
