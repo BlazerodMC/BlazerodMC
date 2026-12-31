@@ -122,6 +122,53 @@ fn rolls_match_vanilla() {
     assert!(check(include_str!("vectors.txt")) > 2000);
 }
 
+/// `reward_vectors.txt` comes from vanilla as `vectors.txt` does, with the components of each
+/// stack: table, seed, stacks, then the `nextLong` which follows.
+#[test]
+fn the_trial_rewards_match_vanilla_to_their_components() {
+    let short = |name: &str| name.replace("minecraft:", "");
+    let describe = |drop: &Drop| {
+        let mut out = format!("{}:{}", drop.item.id(), drop.count);
+        if drop.damage > 0 {
+            out += &format!("/damage={}", drop.damage);
+        }
+        if let Some(amplifier) = drop.amplifier {
+            out += &format!("/amplifier={amplifier}");
+        }
+        if let Some(potion) = drop.potion {
+            out += &format!("/potion={}", short(potion));
+        }
+        let mut levels: Vec<String> = drop
+            .enchantments
+            .iter()
+            .map(|(name, level)| format!("{}={level}", short(name)))
+            .collect();
+        levels.sort_unstable();
+        levels
+            .iter()
+            .fold(out, |out, level| format!("{out}/{level}"))
+    };
+    let vectors = include_str!("reward_vectors.txt");
+    for line in vectors.lines() {
+        let fields: Vec<&str> = line.split(' ').collect();
+        let [name, seed, drops, after] = fields[..] else {
+            panic!("{line}");
+        };
+        let table = TABLES.get(&format!("minecraft:{name}")).expect(name);
+        let mut random = LegacyRandom::new(seed.parse().unwrap());
+        let rolled = table.roll(&Context::default(), &mut random);
+        let rolled: Vec<String> = rolled.iter().map(describe).collect();
+        let expected: Vec<&str> = drops.split(',').filter(|&d| d != "-").collect();
+        assert_eq!(rolled, expected, "{line}");
+        assert_eq!(
+            random.next_long(),
+            after.parse::<i64>().unwrap(),
+            "draws: {line}"
+        );
+    }
+    assert_eq!(vectors.lines().count(), 240);
+}
+
 /// `BLAZEROD_LOOT_VECTORS=<file> cargo test -p blazerod-game --release -- --ignored loot`.
 #[test]
 #[ignore = "large draw, generated outside the repository"]
@@ -211,17 +258,11 @@ fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
         ),
         ("unsupported decoration `minecraft:ancient_city`", 1),
         ("unsupported entity predicate", 4),
-        ("unsupported entry `minecraft:loot_table`", 10),
-        ("unsupported function `minecraft:set_damage`", 12),
-        ("unsupported function `minecraft:set_enchantments`", 1),
+        ("unsupported entry `minecraft:loot_table`", 3),
         ("unsupported function `minecraft:set_instrument`", 1),
         ("unsupported function `minecraft:set_name`", 1),
-        (
-            "unsupported function `minecraft:set_ominous_bottle_amplifier`",
-            2,
-        ),
         ("unsupported key `limit`", 3),
-        ("unsupported location offset", 1),
+        ("unsupported location offset", 3),
     ];
     assert_eq!(reasons.into_iter().collect::<Vec<_>>(), expected);
 }
@@ -511,32 +552,94 @@ fn what_is_not_handled_of_an_exploration_map_refuses_its_table() {
     }
 }
 
-/// A table named by an entry is taken as its one item, only where rolling it would give that
-/// and draw nothing.
+/// What a named table draws goes through the functions of the entry which names it, those of
+/// its own first. One which cannot be read refuses it, and so does one which names itself.
 #[test]
-fn a_named_table_is_read_only_if_it_is_one_plain_item() {
-    let item = r#"{"type":"minecraft:item","name":"minecraft:stone"}"#;
-    let pool = |rolls: &str, entries: &str| format!(r#"{{"rolls":{rolls},"entries":[{entries}]}}"#);
-    let modified = r#"{"type":"minecraft:item","name":"minecraft:stone","modifier":[]}"#;
-    let empty = r#"{"type":"minecraft:empty"}"#;
-    let two = format!("{item},{item}");
-    let cases = [
-        ("a:one", pool("1", item), true),
-        ("a:twice", pool("2", item), false),
-        ("a:two", pool("1", &two), false),
-        (
-            "a:pools",
-            format!("{},{}", pool("1", item), pool("1", item)),
-            false,
-        ),
-        ("a:modified", pool("1", modified), false),
-        ("a:empty", pool("1", empty), false),
-    ];
-    for (name, pools, read) in cases {
-        let named = format!(r#"{{"pools":[{pools}]}}"#);
-        let naming = r#"{"pools":[{"rolls":1,"entries":[
-            {"type":"minecraft:loot_table","value":"a:named"}]}]}"#;
-        let loaded = LootTables::load(&[("a:named", &named), ("a:naming", naming)], &[]);
-        assert_eq!(loaded.get("a:naming").is_ok(), read, "{name}");
+fn a_named_table_gives_all_it_would() {
+    let entry = |kind: &str, key: &str, value: &str, functions: &str| {
+        format!(r#"{{"type":"minecraft:{kind}","{key}":"{value}","modifier":[{functions}]}}"#)
+    };
+    let table = |rolls: i32, entry: &str| {
+        format!(r#"{{"pools":[{{"rolls":{rolls},"entries":[{entry}]}}]}}"#)
+    };
+    let count = |count: i32, add: bool| {
+        format!(r#"{{"type":"minecraft:set_count","count":{count},"add":{add}}}"#)
+    };
+    let stone = entry("item", "name", "minecraft:stone", &count(2, false));
+    let inner = table(2, &stone);
+    let naming =
+        |name: &str, functions: &str| table(1, &entry("loot_table", "value", name, functions));
+    let outer = naming("a:inner", &count(3, true));
+    let twice = naming("a:outer", &count(1, true));
+    let selfish = naming("a:selfish", "");
+    let unknown = table(1, r#"{"type":"minecraft:nothing"}"#);
+    let broken = naming("a:unknown", "");
+    let missing = naming("a:missing", "");
+    let loaded = LootTables::load(
+        &[
+            ("a:inner", &inner),
+            ("a:outer", &outer),
+            ("a:twice", &twice),
+            ("a:selfish", &selfish),
+            ("a:unknown", &unknown),
+            ("a:broken", &broken),
+            ("a:missing_name", &missing),
+        ],
+        &[],
+    );
+    let counts = |name: &str| -> Vec<i32> {
+        let table = loaded.get(name).expect(name);
+        let drops = table.roll(&Context::default(), &mut LegacyRandom::new(1));
+        drops.iter().map(|drop| drop.count).collect()
+    };
+    assert_eq!(counts("a:outer"), [5, 5]);
+    assert_eq!(counts("a:twice"), [6, 6]);
+    for refused in ["a:selfish", "a:broken", "a:missing_name"] {
+        assert!(loaded.get(refused).is_err(), "{refused}");
     }
+}
+
+#[test]
+fn the_functions_of_the_rewards_at_their_ends() {
+    let rolled = |item: &str, function: &str| {
+        let table = format!(
+            r#"{{"pools":[{{"rolls":1,"entries":[{{"type":"minecraft:item",
+            "name":"minecraft:{item}","modifier":[{function}]}}]}}]}}"#
+        );
+        let loaded = LootTables::load(&[("a:t", &table)], &[]);
+        let table = loaded.get("a:t").expect(function);
+        table.roll(&Context::default(), &mut LegacyRandom::new(1))
+    };
+    let damage = |item: &str, damage: &str, add: bool| {
+        let function =
+            format!(r#"{{"type":"minecraft:set_damage","damage":{damage},"add":{add}}}"#);
+        rolled(item, &function)[0].damage
+    };
+    assert_eq!(damage("shield", "1.0", false), 0);
+    assert_eq!(damage("shield", "0.0", false), 336);
+    assert_eq!(damage("shield", "0.5", false), 168);
+    assert_eq!(damage("shield", "7", false), 0);
+    assert_eq!(damage("shield", "-1", false), 336);
+    // What is left already is whole on a new one.
+    assert_eq!(damage("shield", "0.0", true), 0);
+    assert_eq!(damage("stone", "0.5", false), 0);
+    let amplifier = |value: i32| {
+        let function =
+            format!(r#"{{"type":"minecraft:set_ominous_bottle_amplifier","amplifier":{value}}}"#);
+        rolled("ominous_bottle", &function)[0].amplifier
+    };
+    let amplifiers = [-1, 0, 4, 5].map(amplifier);
+    assert_eq!(amplifiers, [Some(0), Some(0), Some(4), Some(4)]);
+    let set = |item: &str, level: i32| {
+        let function = format!(
+            r#"{{"type":"minecraft:set_enchantments",
+            "enchantments":{{"minecraft:sharpness":{level}}}}}"#
+        );
+        let drop = rolled(item, &function).remove(0);
+        (drop.item, drop.enchantments)
+    };
+    let sharpness = |level| vec![("minecraft:sharpness", level)];
+    assert_eq!(set("book", 2), (Item::ENCHANTED_BOOK, sharpness(2)));
+    assert_eq!(set("stick", 300), (Item::STICK, sharpness(255)));
+    assert_eq!(set("stick", 0), (Item::STICK, Vec::new()));
 }

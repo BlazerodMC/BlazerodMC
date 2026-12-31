@@ -2,6 +2,7 @@ use blazerod_data::{Block, EntityType, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::entity::EntityValue;
 use blazerod_protocol::play::serverbound::PlayerActionKind;
 use blazerod_world::save::{Difficulty, GameType};
 use blazerod_worldgen::random::LegacyRandom;
@@ -16,6 +17,7 @@ use crate::game::breaking::tests::hold;
 use crate::game::movement::tests::{FLOOR, advance, packets, world};
 use crate::inventory::{Slot, Stack};
 use crate::mob::Mob;
+use crate::world_change::UPDATE_ALL;
 
 fn bolts(game: &Game) -> usize {
     let bolts: Of<'_, Bolt> = game.entities.store.of();
@@ -342,20 +344,68 @@ fn a_thrown_trident_of_channeling_calls_a_bolt_on_a_lightning_rod() {
     }
 }
 
-/// Who is struck unlit is not seen alight; who catches is, once a tick of theirs has passed.
+/// Whether each word of the flags told of `whom` in this tick had the flames.
+fn flames_told(game: &mut Game, id: i32, whom: i32) -> Vec<bool> {
+    packets(game, id)
+        .into_iter()
+        .filter_map(|packet| match packet {
+            Clientbound::SetEntityData(data) if data.entity_id == whom => Some(data.values),
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|field| match field {
+            (0, EntityValue::Byte(flags)) => Some(flags & 1 != 0),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Who is struck unlit is never told as alight, player or creature; who catches is.
 #[test]
-fn a_creature_is_seen_alight_as_its_tick_leaves_it() {
+fn who_is_struck_is_seen_alight_only_if_their_tick_leaves_them_burning() {
     for (held, alight) in [(0, false), (-1, true)] {
-        let (mut game, id) = struck(Difficulty::Easy, 2.0);
-        let at = game.players[&id].player.position;
-        game.run_console(&format!("summon cow 1.5 {} 3.5", at[1]), true);
-        let cow = game.mobs().iter().next().unwrap().id;
-        game.entities.store.get_mut::<Mob>(cow).unwrap().fire = held;
-        let mut seen = false;
-        for _ in 0..3 {
-            advance(&mut game, &[]);
-            seen |= game.mobs().get(cow).is_some_and(|cow| cow.burning);
+        for creature in [false, true] {
+            let (mut game, id) = struck(Difficulty::Easy, 2.0);
+            let whom = if creature {
+                let y = game.players[&id].player.position[1];
+                game.run_console(&format!("summon cow 1.5 {y} 3.5"), true);
+                let cow = game.mobs().iter().next().unwrap().id;
+                game.entities.store.get_mut::<Mob>(cow).unwrap().fire = held;
+                cow
+            } else {
+                game.players.get_mut(&id).unwrap().player.fire_ticks = held;
+                id
+            };
+            let mut seen = false;
+            for _ in 0..3 {
+                advance(&mut game, &[]);
+                seen |= flames_told(&mut game, id, whom).contains(&true);
+            }
+            assert_eq!(seen, alight, "{held} {creature}");
         }
-        assert_eq!(seen, alight, "{held}");
+    }
+}
+
+/// A body goes on burning down as it lies, and water puts it out at once.
+#[test]
+fn a_dead_creature_loses_its_flames() {
+    for (ticks, wet, left) in [(100, false, true), (3, false, false), (100, true, false)] {
+        let (mut game, _) = struck(Difficulty::Easy, 40.0);
+        let y = FLOOR as i32;
+        game.run_console(&format!("summon cow 4.5 {y} 4.5 {{NoAI:1b}}"), true);
+        let cow = game.mobs().iter().next().unwrap().id;
+        game.entities.store.get_mut::<Mob>(cow).unwrap().fire = 200;
+        advance(&mut game, &[]);
+        if wet {
+            let water = Block::WATER.default_state();
+            game.chunks.change_block([4, y, 4], water, UPDATE_ALL);
+        }
+        let body = game.entities.store.get_mut::<Mob>(cow).unwrap();
+        (body.health, body.fire) = (0.0, ticks);
+        for _ in 0..5 {
+            advance(&mut game, &[]);
+        }
+        let burning = game.mobs().get(cow).expect("still lying").burning;
+        assert_eq!(burning, left, "{ticks} {wet}");
     }
 }

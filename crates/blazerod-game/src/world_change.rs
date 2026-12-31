@@ -565,6 +565,10 @@ impl LoadedChunks {
             self.release_detector(scheduled.pos);
             return None;
         }
+        if state.block() == Block::TRIPWIRE_HOOK {
+            self.hook_tick(scheduled.pos, state);
+            return None;
+        }
         if state.block().class() == "ObserverBlock" {
             self.observer_tick(scheduled.pos, state);
             return None;
@@ -595,6 +599,15 @@ impl LoadedChunks {
             }
             Ticked::Seen(new) => {
                 self.change_block(scheduled.pos, new, UPDATE_CLIENTS);
+            }
+            Ticked::Fell(new) => {
+                let (pos, hurts) = (scheduled.pos, None);
+                self.fallen.push(Fallen {
+                    pos,
+                    state: new,
+                    hurts,
+                });
+                self.change_block(scheduled.pos, left_by(state), UPDATE_ALL);
             }
         }
         None

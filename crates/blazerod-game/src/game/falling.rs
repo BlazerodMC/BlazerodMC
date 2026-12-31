@@ -133,17 +133,16 @@ impl Game {
         let holds = |heights| block::can_survive(&self.chunks, heights, pos, state);
         let survives = self.chunks.heights(pos).is_none_or(holds);
         let stays = on_ground && held && current.is_some_and(gives_way) && survives;
+        let stays = stays && crate::block::holds_where_it_lands(&self.chunks, pos, state);
+        // `FallingBlockEntity.tick`: a block which takes water and lands in a source has it.
+        let state = match current.is_some_and(block::is_water_source) {
+            true => state.set(properties::WATERLOGGED, true).unwrap_or(state),
+            false => state,
+        };
         if let Some(block) = self.entities.store.at_mut::<FallingBlock>(at) {
             block.removed = true;
         }
-        // Set down in a source, it holds that water.
-        let source = current.is_some_and(block::is_water_source);
-        let wet = state.set(properties::WATERLOGGED, true).filter(|_| source);
-        if stays
-            && self
-                .chunks
-                .change_block(pos, wet.unwrap_or(state), UPDATE_ALL)
-        {
+        if stays && self.chunks.change_block(pos, state, UPDATE_ALL) {
             if anvil {
                 self.level_event(ANVIL_LANDS, pos, 0);
             }
@@ -245,6 +244,7 @@ impl Game {
                 velocity: at.map_or([0.0; 3], away),
                 name: name.clone(),
                 knocks: false,
+                pierces: false,
             };
             let placed = Placed {
                 no_projectile: true,

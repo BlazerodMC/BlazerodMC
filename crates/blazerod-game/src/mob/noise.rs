@@ -84,7 +84,9 @@ impl Mob {
             return;
         };
         let pitch = self.voice_pitch();
-        self.noise(voice.ambient, self.species.volume, pitch);
+        if let Some(sound) = voice.ambient {
+            self.noise(sound, self.species.volume, pitch);
+        }
     }
 
     /// `applyMovementEmissionAndPlaySound`, after the movement from `from`: a step for each
@@ -110,8 +112,8 @@ impl Mob {
         };
         let heard = stands(effect);
         let stepped = heard || stands(under);
-        if heard && let Some(voice) = self.voice() {
-            self.noise(voice.step, STEP_VOLUME, 1.0);
+        if heard && let Some(sound) = self.voice().and_then(|voice| voice.step) {
+            self.noise(sound, STEP_VOLUME, 1.0);
         }
         let swims = !stepped && fluid_heights(world, &self.body)[0] > 0.0;
         if stepped || swims {

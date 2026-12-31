@@ -1,5 +1,6 @@
 //! The crafting table recipes of the vanilla datapack (`crafting_shaped`, `crafting_shapeless`,
-//! `crafting_transmute` and `crafting_imbue`), tags resolved, in the order vanilla tries them. Also the four kinds of
+//! `crafting_transmute`, `crafting_imbue` and the special ones but the fireworks), tags resolved, in
+//! the order vanilla tries them. Also the four kinds of
 //! cooking recipes, where no item is the ingredient of two, and the values of the fuels.
 
 use crate::{Item, Potion};
@@ -30,6 +31,34 @@ pub enum Pattern {
         min: u8,
         max: u8,
         add_material_count: bool,
+    },
+    /// Two worn items of one kind become one (`RepairItemRecipe`).
+    Repair,
+    /// A `target` takes the colour of the `dye`s beside it.
+    Dye {
+        target: Ingredient,
+        dye: Ingredient,
+    },
+    /// A written `source` is copied on each `material`, and stays.
+    CloneBook {
+        source: Ingredient,
+        material: Ingredient,
+    },
+    /// A patterned `banner` is copied on a blank one, and stays.
+    CopyBanner {
+        banner: Ingredient,
+    },
+    /// The patterns of a `banner` move to a blank `target`, the shield.
+    DecorateShield {
+        banner: Ingredient,
+        target: Ingredient,
+    },
+    /// The back, left, right and front of a pot, as a diamond.
+    Pot([Ingredient; 4]),
+    /// A `map` in a ring of `material` is drawn at a wider scale.
+    ExtendMap {
+        map: Ingredient,
+        material: Ingredient,
     },
 }
 

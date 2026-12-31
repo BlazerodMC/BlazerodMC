@@ -20,6 +20,7 @@ mod openable;
 mod sensors;
 pub(crate) use sensors::{ARROW_ON_TARGET, OTHER_ON_TARGET};
 mod torch;
+mod tripwire;
 mod wire;
 use crate::collision::BlockView;
 use crate::loaded_chunks::LoadedChunks;
@@ -27,6 +28,7 @@ use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE};
 pub(crate) use analog::has_analog;
 pub(crate) use diode::{holds_diode, locked};
 pub(crate) use observer::{PULSE, is_observer};
+pub(crate) use tripwire::connects as string_connects;
 pub(crate) use wire::{holds_wire, placed as placed_wire, shape as wire_shape};
 
 /// The strongest signal.
@@ -62,7 +64,8 @@ fn unknown_source(state: BlockState) -> bool {
         || rail::signal(state).is_some()
         || diode::is_diode(state)
         || observer::is_observer(state)
-        || keeps_its_power(state);
+        || keeps_its_power(state)
+        || is_hook(state);
     let quiet = state.get(properties::POWERED) == Some(false)
         || state.get(properties::POWER) == Some(0)
         // A jukebox gives only while a song plays.
@@ -100,6 +103,15 @@ fn keeps_its_power(state: BlockState) -> bool {
     state.block() == Block::TARGET
 }
 
+fn is_hook(state: BlockState) -> bool {
+    state.block() == Block::TRIPWIRE_HOOK
+}
+
+/// Whether `state` is a hook with something in its string.
+fn is_on_hook(state: BlockState) -> bool {
+    is_hook(state) && state.get(properties::POWERED) == Some(true)
+}
+
 /// `getSignal` of a source other than wire.
 fn own_signal(state: BlockState, towards: Direction) -> u8 {
     if torch::is_torch(state) {
@@ -117,7 +129,7 @@ fn own_signal(state: BlockState, towards: Direction) -> u8 {
     if keeps_its_power(state) {
         return state.get(properties::POWER).unwrap_or(0);
     }
-    let gives = state.block().class() == "PoweredBlock" || is_on_switch(state);
+    let gives = state.block().class() == "PoweredBlock" || is_on_switch(state) || is_on_hook(state);
     if gives { MAX_SIGNAL } else { 0 }
 }
 
@@ -136,7 +148,10 @@ fn direct_signal(state: BlockState, towards: Direction) -> u8 {
     if let Some(signal) = plate_signal(state).or_else(|| rail::signal(state)) {
         return if towards == Direction::Up { signal } else { 0 };
     }
-    let gives = is_on_switch(state) && switch_front(state) == Some(towards);
+    // A hook powers what it hangs on, as a switch does.
+    let hook =
+        is_on_hook(state) && state.get(properties::FACING).map(Direction::of) == Some(towards);
+    let gives = hook || is_on_switch(state) && switch_front(state) == Some(towards);
     if gives { MAX_SIGNAL } else { 0 }
 }
 
@@ -236,6 +251,7 @@ impl LoadedChunks {
             "BigDripleafBlock" => self.leaf_changed(pos, state),
             "HopperBlock" => self.check_hopper(pos, state),
             "DropperBlock" | "DispenserBlock" => self.check_dropper(pos, state),
+            "CrafterBlock" => self.check_crafter(pos, state),
             "PistonBaseBlock" => self.check_piston(pos, state),
             "PistonHeadBlock" => self.head_changed(pos, state, source),
             "RepeaterBlock" => self.repeater_changed(pos, state),
@@ -284,6 +300,14 @@ impl LoadedChunks {
             {
                 self.change_block(pos, quiet, UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
             }
+        }
+        // `ScaffoldingBlock.onPlace`: it looks at what holds it a tick later.
+        if state.block() == Block::SCAFFOLDING {
+            self.schedule_tick(pos, state.block(), 1, NORMAL_PRIORITY);
+        }
+        // `TripWireBlock.onPlace`.
+        if state.block() == Block::TRIPWIRE && old.block() != Block::TRIPWIRE {
+            self.string_changes(pos, state);
         }
         // `onPlace` of the coral plants and fans, which the full blocks do not have.
         if state.block().class() != "CoralBlock" {
@@ -339,6 +363,25 @@ impl LoadedChunks {
         }
         if let Some(new) = state.set(properties::TRIGGERED, powered) {
             self.change_block(pos, new, UPDATE_CLIENTS);
+        }
+    }
+
+    /// `CrafterBlock.neighborChanged`: a signal which comes has it craft 4 ticks later, and
+    /// one which goes puts it at rest.
+    fn check_crafter(&mut self, pos: [i32; 3], state: BlockState) {
+        let powered = has_neighbor_signal(self, pos);
+        if state.get(properties::TRIGGERED) != Some(!powered) {
+            return;
+        }
+        let mut new = state.set(properties::TRIGGERED, powered);
+        if powered {
+            self.schedule_tick(pos, state.block(), DROP_DELAY, NORMAL_PRIORITY);
+        } else {
+            new = new.and_then(|new| new.set(properties::CRAFTING, false));
+        }
+        if let Some(new) = new {
+            self.change_block(pos, new, UPDATE_CLIENTS);
+            self.crafter_signalled(pos);
         }
     }
 
@@ -418,7 +461,12 @@ impl LoadedChunks {
         if old.block_entity() && has_analog(old) {
             self.output_changed(pos, old.block());
         }
-        if old.block().class() == "ShelfBlock" {
+        if old.block() == Block::TRIPWIRE {
+            let gone = old.set(properties::POWERED, true).unwrap_or(old);
+            self.string_changes(pos, gone);
+        } else if is_hook(old) {
+            self.hook_removed(pos, old);
+        } else if old.block().class() == "ShelfBlock" {
             self.shelf_left(pos, old);
         } else if is_on_switch(old) {
             self.switch_changed(pos, old);

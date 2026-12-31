@@ -1,9 +1,7 @@
 //! The scoreboard (`Scoreboard`, `ServerScoreboard`): its objectives and what each display
 //! slot shows. A client is told of an objective only while some slot shows it.
-//!
-//! Nothing is saved yet: the scoreboard of a world's `scoreboard.dat` is left as it is.
 
-use blazerod_nbt::write_network;
+use blazerod_nbt::{Compound, write_network};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{SetDisplayObjective, SetObjective, ShownObjective};
 use blazerod_protocol::{McString, RawNbt, VarInt};
@@ -13,6 +11,7 @@ use blazerod_text::Text;
 
 use super::{Game, Out, Playing, encoded};
 
+mod saving;
 mod scores;
 
 /// The names of the display slots (`DisplaySlot`), in the order of their numbers.
@@ -43,19 +42,47 @@ const ADD: u8 = 0;
 const REMOVE: u8 = 1;
 
 /// What an objective counts (`ObjectiveCriteria`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Criterion {
     /// Only commands change it.
     Dummy,
     /// Players change it too, with `trigger`, when enabled.
     Trigger,
+    /// A criterion of a vanilla world which counts nothing here yet.
+    Other(String),
 }
 
-#[derive(Debug, Clone, Copy)]
+impl Criterion {
+    fn named(name: &str) -> Self {
+        match name {
+            "dummy" => Self::Dummy,
+            "trigger" => Self::Trigger,
+            _ => Self::Other(name.to_owned()),
+        }
+    }
+
+    fn name(&self) -> &str {
+        match self {
+            Self::Dummy => "dummy",
+            Self::Trigger => "trigger",
+            Self::Other(name) => name,
+        }
+    }
+
+    /// Commands may not change the scores of what the game alone counts.
+    pub fn is_read_only(&self) -> bool {
+        let read_only = ["health", "food", "air", "armor", "xp", "level"];
+        read_only.contains(&self.name())
+    }
+}
+
+#[derive(Debug)]
 pub(super) struct Score {
     value: i32,
     /// `trigger` is refused until `players enable` takes this off.
     locked: bool,
+    /// The entry of the file it was read from, empty if it was made here.
+    saved: Compound,
 }
 
 #[derive(Debug)]
@@ -63,6 +90,23 @@ pub(super) struct Objective {
     pub name: String,
     pub display: Text,
     pub criterion: Criterion,
+    /// Scores drawn as hearts and not as numbers (`RenderType`).
+    hearts: bool,
+    /// Its entry in the file, which holds more than is served. Nothing changes an objective.
+    saved: Compound,
+}
+
+impl Objective {
+    pub fn new(name: String, display: Text, criterion: Criterion) -> Self {
+        let saved = saving::packed(&name, &criterion, &display);
+        Self {
+            name,
+            display,
+            criterion,
+            hearts: false,
+            saved,
+        }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -73,6 +117,10 @@ pub(super) struct Scoreboard {
     slots: [Option<String>; SLOTS.len()],
     /// The scores of each holder, by objective.
     scores: BTreeMap<String, BTreeMap<String, Score>>,
+    /// What the file holds besides, teams first: written back as read.
+    kept: Compound,
+    /// Something is not in the file yet.
+    changed: bool,
 }
 
 impl Scoreboard {
@@ -87,6 +135,7 @@ impl Scoreboard {
     /// Adds an objective under a name which none has.
     pub fn add(&mut self, objective: Objective) {
         self.objectives.push(objective);
+        self.changed = true;
     }
 
     /// The names of the holders, in order.
@@ -112,7 +161,9 @@ impl Scoreboard {
     /// Locks an enabled score, and gives its value: `None` if it is not enabled.
     pub fn lock(&mut self, holder: &str, objective: &str) -> Option<i32> {
         let score = self.scores.get_mut(holder)?.get_mut(objective)?;
-        (!std::mem::replace(&mut score.locked, true)).then_some(score.value)
+        let open = !std::mem::replace(&mut score.locked, true);
+        self.changed |= open;
+        open.then_some(score.value)
     }
 
     pub fn shown(&self, slot: usize) -> Option<&str> {
@@ -134,7 +185,7 @@ fn objective_packet(objective: &Objective, change: u8) -> Option<Out> {
         Some(ShownObjective {
             display: RawNbt(&nbt),
             // `RenderType.INTEGER`, and no number format.
-            render: VarInt(0),
+            render: VarInt(objective.hearts.into()),
             has_format: false,
         })
     };
@@ -198,6 +249,7 @@ impl Game {
             return;
         };
         let old = std::mem::replace(place, objective.clone());
+        self.scoreboard.changed |= old != objective;
         let mut packets = Vec::new();
         if let Some(old) = old.filter(|old| objective.as_ref() != Some(old)) {
             if self.scoreboard.is_shown(&old) {
@@ -224,6 +276,7 @@ impl Game {
             }
         }
         self.scoreboard.objectives.retain(|one| one.name != name);
+        self.scoreboard.changed = true;
         for scores in self.scoreboard.scores.values_mut() {
             scores.remove(name);
         }

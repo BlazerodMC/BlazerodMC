@@ -79,6 +79,8 @@ pub enum ArgumentType {
     Anchor,
     /// `SwizzleArgument`: some of the axes `x`, `y` and `z`.
     Swizzle,
+    /// `OperationArgument`, of `scoreboard players operation`.
+    Operation,
     /// `DimensionArgument`: an identifier, checked by the command.
     Dimension,
     /// `ObjectiveArgument`: a word, the command looks for it.
@@ -384,6 +386,7 @@ impl ArgumentType {
             Self::Compound => Value::Compound(Box::new(compound(reader)?)),
             Self::Anchor => anchor(reader)?,
             Self::Swizzle => axes(reader)?,
+            Self::Operation => operation(reader)?,
             Self::Dimension => Value::Dimension(item::identifier(reader)?.as_str().to_owned()),
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
@@ -479,6 +482,7 @@ impl ArgumentType {
             Self::Compound => Argument::Plain(CommandArgumentType::NBT_COMPOUND_TAG),
             Self::Anchor => Argument::Plain(CommandArgumentType::ENTITY_ANCHOR),
             Self::Swizzle => Argument::Plain(CommandArgumentType::SWIZZLE),
+            Self::Operation => Argument::Plain(CommandArgumentType::OPERATION),
             Self::Dimension => Argument::Plain(CommandArgumentType::DIMENSION),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Component => Argument::Plain(CommandArgumentType::COMPONENT),
@@ -1001,3 +1005,19 @@ fn range<T: PartialOrd + Copy + Into<Arg>>(
 
 #[cfg(test)]
 mod tests;
+
+/// `OperationArgument.parse`: an operator, up to the next space.
+fn operation(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let start = reader.cursor;
+    while reader.peek().is_some_and(|c| c != u16::from(b' ')) {
+        reader.cursor += 1;
+    }
+    let written = String::from_utf16_lossy(&reader.input[start..reader.cursor]);
+    let known = ["=", "+=", "-=", "*=", "/=", "%=", "<", ">", "><"];
+    if !known.contains(&written.as_str()) {
+        // `getOperation` knows no place for this one.
+        let error = SyntaxError::new("arguments.operation.invalid", start);
+        return Err(error.without_context());
+    }
+    Ok(Value::String(written))
+}

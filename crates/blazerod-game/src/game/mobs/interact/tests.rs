@@ -191,3 +191,19 @@ fn a_particle_of_growth_is_shown_once() {
     game.show_growth();
     assert!(!only(&game).shows_growth);
 }
+
+/// A client may have milked, sheared or fed by itself with what this server does nothing with:
+/// what it then holds is taken back.
+#[test]
+fn a_use_on_a_creature_which_does_nothing_is_answered_by_the_whole_content() {
+    for offhand in [false, true] {
+        let (mut game, player, cow) = facing("{NoAI:1b}");
+        give(&mut game, player, offhand, Item::STICK, 3);
+        game.tick();
+        received(&mut game, player);
+        feed(&mut game, player, cow, offhand);
+        game.tick();
+        let packets = received(&mut game, player).join("\n");
+        assert!(packets.contains("ContainerSetContent"), "{packets}");
+    }
+}

@@ -32,14 +32,14 @@
 | BLK-0028 | Block `BubbleColumnBlock`: bubble_column | world/level/block/BubbleColumnBlock.java | #56 | wip |  | `post_processing::tests::a_column_rises_when_water_comes_and_falls_with_its_floor` (missing: does not drag creatures or items) |
 | BLK-0029 | Block `BuddingAmethystBlock`: budding_amethyst | world/level/block/BuddingAmethystBlock.java | #56 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: no chime when a projectile hits it) |
 | BLK-0030 | Block `BushBlock`: bush, red_shrub | world/level/block/BushBlock.java | #56 | done | #527 | plants_hold_and_break_as_vanilla_says |
-| BLK-0031 | Block `ButtonBlock`: stone_button, oak_button, spruce_button, birch_button, jungle_button, acacia_button (+9) | world/level/block/ButtonBlock.java | #56 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it; arrows press no button) |
+| BLK-0031 | Block `ButtonBlock`: stone_button, oak_button, spruce_button, birch_button, jungle_button, acacia_button (+9) | world/level/block/ButtonBlock.java | #56 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it, `game::buttons::tests` (missing: a wind charge does not work it) |
 | BLK-0032 | Block `CactusBlock`: cactus | world/level/block/CactusBlock.java | #56 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does (missing: dropped items are not destroyed) |
 | BLK-0033 | Block `CactusFlowerBlock`: cactus_flower | world/level/block/CactusFlowerBlock.java | #56 | done | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0034 | Block `CakeBlock`: cake | world/level/block/CakeBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: cannot be eaten or given a candle) |
 | BLK-0035 | Block `CalibratedSculkSensorBlock`: calibrated_sculk_sensor | world/level/block/CalibratedSculkSensorBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: no vibrations) |
 | BLK-0036 | Block `CampfireBlock`: campfire, soul_campfire | world/level/block/CampfireBlock.java | #56 | done | #962, #1040 | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage`, `game::mobs::harm::tests::the_blocks_which_hurt_a_player_hurt_a_creature`, `game::campfires::tests` |
-| BLK-0037 | Block `CandleBlock`: candle, white_candle, orange_candle, magenta_candle, light_blue_candle, yellow_candle (+11) | world/level/block/CandleBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: an empty hand does not put it out) |
-| BLK-0038 | Block `CandleCakeBlock`: candle_cake, white_candle_cake, orange_candle_cake, magenta_candle_cake, light_blue_candle_cake, yellow_candle_cake (+11) | world/level/block/CandleCakeBlock.java | #56 | todo | | |
+| BLK-0037 | Block `CandleBlock`: candle, white_candle, orange_candle, magenta_candle, light_blue_candle, yellow_candle (+11) | world/level/block/CandleBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
+| BLK-0038 | Block `CandleCakeBlock`: candle_cake, white_candle_cake, orange_candle_cake, magenta_candle_cake, light_blue_candle_cake, yellow_candle_cake (+11) | world/level/block/CandleCakeBlock.java | #56 | wip | #892 | an_empty_hand_puts_a_candle_out (missing: eating the cake) |
 | BLK-0039 | Block `CarpetBlock`: moss_carpet | world/level/block/CarpetBlock.java | #56 | done | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0040 | Block `CarrotBlock`: carrots | world/level/block/CarrotBlock.java | #56 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
 | BLK-0041 | Block `CartographyTableBlock`: cartography_table | world/level/block/CartographyTableBlock.java | #56 | done | #905 | `game::place::tests::a_cartography_table_is_placed_and_opens`, `game::window::cartography_tests::a_right_click_opens_the_table` |
@@ -66,8 +66,8 @@
 | BLK-0062 | Block `CoralBlock`: tube_coral_block, brain_coral_block, bubble_coral_block, fire_coral_block, horn_coral_block | world/level/block/CoralBlock.java | #57 | wip #1059 | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0063 | Block `CoralFanBlock`: tube_coral_fan, brain_coral_fan, bubble_coral_fan, fire_coral_fan, horn_coral_fan | world/level/block/CoralFanBlock.java | #57 | wip #1059 | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: bone meal under water in a biome which gives corals does not grow it) |
 | BLK-0064 | Block `CoralPlantBlock`: tube_coral, brain_coral, bubble_coral, fire_coral, horn_coral | world/level/block/CoralPlantBlock.java | #57 | wip #1059 | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: bone meal under water in a biome which gives corals does not grow it) |
-| BLK-0065 | Block `CoralWallFanBlock`: tube_coral_wall_fan, brain_coral_wall_fan, bubble_coral_wall_fan, fire_coral_wall_fan, horn_coral_wall_fan | world/level/block/CoralWallFanBlock.java | #57 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: does not die out of water or break without its support) |
-| BLK-0066 | Block `CrafterBlock`: crafter | world/level/block/CrafterBlock.java | #58 | wip | | game::window::crafter_tests::a_placed_crafter_faces_who_places_it (missing: it does not craft) |
+| BLK-0065 | Block `CoralWallFanBlock`: tube_coral_wall_fan, brain_coral_wall_fan, bubble_coral_wall_fan, fire_coral_wall_fan, horn_coral_wall_fan | world/level/block/CoralWallFanBlock.java | #57 | wip | #1059 | every_block_item_is_placed_as_vanilla_places_it (missing: bone meal under water in a biome which gives corals does not grow it) |
+| BLK-0066 | Block `CrafterBlock`: crafter | world/level/block/CrafterBlock.java | #58 | done | | game::crafters::tests::a_signal_crafts_four_ticks_later_once_and_shows_it_for_six, game::window::crafter_tests::a_placed_crafter_faces_who_places_it |
 | BLK-0067 | Block `CraftingTableBlock`: crafting_table | world/level/block/CraftingTableBlock.java | #58 | done | #894 | game::window::tests::a_right_click_opens_the_table_and_shows_its_slots, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0068 | Block `CreakingHeartBlock`: creaking_heart | world/level/block/CreakingHeartBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: no creaking and no resin) |
 | BLK-0069 | Block `CropBlock`: wheat | world/level/block/CropBlock.java | #58 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
@@ -76,7 +76,7 @@
 | BLK-0072 | Block `DecoratedPotBlock`: decorated_pot | world/level/block/DecoratedPotBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: nothing is put in by hand, a projectile does not break it) |
 | BLK-0073 | Block `DetectorRailBlock`: detector_rail | world/level/block/DetectorRailBlock.java | #58 | wip | #914 | (missing: no minecart presses it) |
 | BLK-0074 | Block `DispenserBlock`: dispenser | world/level/block/DispenserBlock.java | #58 | done | #908, #964 | game::dispensers::tests, game::dispensers::tool_tests, every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0075 | Block `DoorBlock`: oak_door, iron_door, spruce_door, birch_door, jungle_door, acacia_door (+12) | world/level/block/DoorBlock.java | #58 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it; arrows press no button) |
+| BLK-0075 | Block `DoorBlock`: oak_door, iron_door, spruce_door, birch_door, jungle_door, acacia_door (+12) | world/level/block/DoorBlock.java | #58 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it) |
 | BLK-0076 | Block `DoublePlantBlock`: tall_grass, large_fern, pitcher_plant | world/level/block/DoublePlantBlock.java | #58 | done | #527, #894 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, bone_meal_drops_a_tall_flower_and_turns_netherrack, neighbour_updates_match_vanilla |
 | BLK-0077 | Block `DragonEggBlock`: dragon_egg | world/level/block/DragonEggBlock.java | #58 | todo | | |
 | BLK-0078 | Block `DriedGhastBlock`: dried_ghast | world/level/block/DriedGhastBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: does not dry, hydrate or hatch) |
@@ -92,7 +92,7 @@
 | BLK-0088 | Block `EyeblossomBlock`: open_eyeblossom, closed_eyeblossom | world/level/block/EyeblossomBlock.java | #58 | wip | #527 | plants_hold_and_break_as_vanilla_says (missing: does not open or close with the hour) |
 | BLK-0089 | Block `FarmlandBlock`: farmland | world/level/block/FarmlandBlock.java | #59 | wip | #556 | growing_blocks_tick_at_random_as_vanilla_does, a_field_is_tilled_sown_and_harvested (missing: nothing tramples it) |
 | BLK-0090 | Block `FenceBlock`: oak_fence, nether_brick_fence, spruce_fence, birch_fence, jungle_fence, acacia_fence (+8) | world/level/block/FenceBlock.java | #59 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: no lead knot) |
-| BLK-0091 | Block `FenceGateBlock`: oak_fence_gate, spruce_fence_gate, birch_fence_gate, jungle_fence_gate, acacia_fence_gate, cherry_fence_gate (+7) | world/level/block/FenceGateBlock.java | #59 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it; arrows press no button) |
+| BLK-0091 | Block `FenceGateBlock`: oak_fence_gate, spruce_fence_gate, birch_fence_gate, jungle_fence_gate, acacia_fence_gate, cherry_fence_gate (+7) | world/level/block/FenceGateBlock.java | #59 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it) |
 | BLK-0092 | Block `FireBlock`: fire | world/level/block/FireBlock.java | #59 | done | #677 | fire_ages_burns_and_spreads_as_vanilla_does |
 | BLK-0093 | Block `FireflyBushBlock`: firefly_bush | world/level/block/FireflyBushBlock.java | #59 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0094 | Block `FlowerBedBlock`: pink_petals, wildflowers | world/level/block/FlowerBedBlock.java | #59 | done | #527 | plants_hold_and_break_as_vanilla_says |
@@ -130,7 +130,7 @@
 | BLK-0126 | Block `LeafLitterBlock`: leaf_litter | world/level/block/LeafLitterBlock.java | #60 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0127 | Block `LeavesBlock`: spruce_leaves | world/level/block/LeavesBlock.java | #60 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
 | BLK-0128 | Block `LecternBlock`: lectern | world/level/block/LecternBlock.java | #60 | todo | | |
-| BLK-0129 | Block `LeverBlock`: lever | world/level/block/LeverBlock.java | #60 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it; arrows press no button) |
+| BLK-0129 | Block `LeverBlock`: lever | world/level/block/LeverBlock.java | #60 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it) |
 | BLK-0130 | Block `LightBlock`: light | world/level/block/LightBlock.java | #60 | todo | | |
 | BLK-0131 | Block `LightningRodBlock`: waxed_lightning_rod, waxed_exposed_lightning_rod, waxed_weathered_lightning_rod, waxed_oxidized_lightning_rod | world/level/block/LightningRodBlock.java | #60 | todo | | |
 | BLK-0132 | Block `LilyPadBlock`: lily_pad | world/level/block/LilyPadBlock.java | #60 | wip | #527 | plants_hold_and_break_as_vanilla_says (missing: a boat does not break it) |
@@ -179,7 +179,7 @@
 | BLK-0175 | Block `RotatedPillarBlock`: pale_oak_wood, oak_log, spruce_log, birch_log, jungle_log, acacia_log (+55) | world/level/block/RotatedPillarBlock.java | #62 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0176 | Block `SandBlock`: sand, red_sand | world/level/block/SandBlock.java | #62 | done | #947 | game::falling::tests, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0177 | Block `SaplingBlock`: oak_sapling, spruce_sapling, birch_sapling, jungle_sapling, acacia_sapling, cherry_sapling (+3) | world/level/block/SaplingBlock.java | #62 | done | #527, #752, #766 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, saplings_grow_into_the_trees_vanilla_grows, bone_meal_grows_saplings_and_azaleas_as_vanilla_does |
-| BLK-0178 | Block `ScaffoldingBlock`: scaffolding | world/level/block/ScaffoldingBlock.java | #62 | todo | | |
+| BLK-0178 | Block `ScaffoldingBlock`: scaffolding | world/level/block/ScaffoldingBlock.java | #62 | wip | #892 | game::place::scaffolding_tests (missing: a click from inside the block while sneaking, the message at the build limit) |
 | BLK-0179 | Block `SculkBlock`: sculk | world/level/block/SculkBlock.java | #62 | todo | | |
 | BLK-0180 | Block `SculkCatalystBlock`: sculk_catalyst | world/level/block/SculkCatalystBlock.java | #62 | todo | | |
 | BLK-0181 | Block `SculkSensorBlock`: sculk_sensor | world/level/block/SculkSensorBlock.java | #63 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: no vibrations) |
@@ -226,15 +226,15 @@
 | BLK-0222 | Block `TestInstanceBlock`: test_instance_block | world/level/block/TestInstanceBlock.java | #64 | todo | | |
 | BLK-0223 | Block `TintedGlassBlock`: tinted_glass | world/level/block/TintedGlassBlock.java | #64 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0224 | Block `TintedParticleLeavesBlock`: oak_leaves, birch_leaves, jungle_leaves, acacia_leaves, dark_oak_leaves | world/level/block/TintedParticleLeavesBlock.java | #64 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
-| BLK-0225 | Block `TntBlock`: tnt | world/level/block/TntBlock.java | #64 | wip | #955 | (missing: does not explode) |
+| BLK-0225 | Block `TntBlock`: tnt | world/level/block/TntBlock.java | #64 | done | #1097 | `a_signal_lights_it_and_it_goes_after_its_fuse`, `flint_and_steel_and_fire_charges_light_it`, `fire_eats_it_without_lighting_it_with_the_rule_off`, `an_unstable_tnt_is_lit_by_who_breaks_it` |
 | BLK-0226 | Block `TorchBlock`: torch, soul_torch, copper_torch | world/level/block/TorchBlock.java | #64 | done | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0227 | Block `TorchflowerCropBlock`: torchflower_crop | world/level/block/TorchflowerCropBlock.java | #64 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
 | BLK-0228 | Block `TransparentBlock`: glass | world/level/block/TransparentBlock.java | #65 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0229 | Block `TrapDoorBlock`: oak_trapdoor, spruce_trapdoor, birch_trapdoor, jungle_trapdoor, acacia_trapdoor, cherry_trapdoor (+12) | world/level/block/TrapDoorBlock.java | #65 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it; arrows press no button) |
+| BLK-0229 | Block `TrapDoorBlock`: oak_trapdoor, spruce_trapdoor, birch_trapdoor, jungle_trapdoor, acacia_trapdoor, cherry_trapdoor (+12) | world/level/block/TrapDoorBlock.java | #65 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it) |
 | BLK-0230 | Block `TrappedChestBlock`: trapped_chest | world/level/block/TrappedChestBlock.java | #65 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: piglins are not angered) |
 | BLK-0231 | Block `TrialSpawnerBlock`: trial_spawner | world/level/block/TrialSpawnerBlock.java | #65 | todo | | |
-| BLK-0232 | Block `TripWireBlock`: tripwire | world/level/block/TripWireBlock.java | #65 | todo | | |
-| BLK-0233 | Block `TripWireHookBlock`: tripwire_hook | world/level/block/TripWireHookBlock.java | #65 | todo | | |
+| BLK-0232 | Block `TripWireBlock`: tripwire | world/level/block/TripWireBlock.java | #65 | wip #1089 | #892 | game::plates::string_tests |
+| BLK-0233 | Block `TripWireHookBlock`: tripwire_hook | world/level/block/TripWireHookBlock.java | #65 | wip #1089 | #892 | game::plates::string_tests |
 | BLK-0234 | Block `TurtleEggBlock`: turtle_egg | world/level/block/TurtleEggBlock.java | #65 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: nothing tramples or hatches it) |
 | BLK-0235 | Block `TwistingVinesBlock`: twisting_vines | world/level/block/TwistingVinesBlock.java | #65 | done | #974 | game::place::plant_tests, kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, bone_meal_grows_as_vanilla_does |
 | BLK-0236 | Block `TwistingVinesPlantBlock`: twisting_vines_plant | world/level/block/TwistingVinesPlantBlock.java | #65 | done | #974 | game::place::plant_tests, kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, bone_meal_grows_as_vanilla_does |
@@ -248,18 +248,18 @@
 | BLK-0244 | Block `WallSkullBlock`: skeleton_wall_skull, zombie_wall_head, creeper_wall_head, dragon_wall_head | world/level/block/WallSkullBlock.java | #65 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0245 | Block `WallTorchBlock`: wall_torch, soul_wall_torch, copper_wall_torch | world/level/block/WallTorchBlock.java | #65 | done | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0246 | Block `WaterloggedTransparentBlock`: waxed_copper_grate, waxed_exposed_copper_grate, waxed_weathered_copper_grate, waxed_oxidized_copper_grate | world/level/block/WaterloggedTransparentBlock.java | #65 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0247 | Block `WeatheringCopperBarsBlock`: copper_bars, exposed_copper_bars, weathered_copper_bars, oxidized_copper_bars | world/level/block/WeatheringCopperBarsBlock.java | #65 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it |
+| BLK-0247 | Block `WeatheringCopperBarsBlock`: copper_bars, exposed_copper_bars, weathered_copper_bars, oxidized_copper_bars | world/level/block/WeatheringCopperBarsBlock.java | #65 | done | #1047 | `every_block_item_is_placed_as_vanilla_places_it`, `every_copper_which_is_not_waxed_goes_one_stage_further_until_the_last` |
 | BLK-0248 | Block `WeatheringCopperBulbBlock`: copper_bulb, exposed_copper_bulb, weathered_copper_bulb, oxidized_copper_bulb | world/level/block/WeatheringCopperBulbBlock.java | #65 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: a signal does not light it) |
-| BLK-0249 | Block `WeatheringCopperChainBlock`: copper_chain, exposed_copper_chain, weathered_copper_chain, oxidized_copper_chain | world/level/block/WeatheringCopperChainBlock.java | #65 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it |
+| BLK-0249 | Block `WeatheringCopperChainBlock`: copper_chain, exposed_copper_chain, weathered_copper_chain, oxidized_copper_chain | world/level/block/WeatheringCopperChainBlock.java | #65 | done | #1047 | `every_block_item_is_placed_as_vanilla_places_it`, `every_copper_which_is_not_waxed_goes_one_stage_further_until_the_last` |
 | BLK-0250 | Block `WeatheringCopperChestBlock`: copper_chest, exposed_copper_chest, weathered_copper_chest, oxidized_copper_chest | world/level/block/WeatheringCopperChestBlock.java | #65 | done | #892 | game::copper::tests::a_chest_alone_weathers_a_stage_and_keeps_what_it_holds |
 | BLK-0251 | Block `WeatheringCopperDoorBlock`: copper_door, exposed_copper_door, weathered_copper_door, oxidized_copper_door | world/level/block/WeatheringCopperDoorBlock.java | #66 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0252 | Block `WeatheringCopperFullBlock`: copper_block, exposed_copper, weathered_copper, oxidized_copper, cut_copper, exposed_cut_copper (+6) | world/level/block/WeatheringCopperFullBlock.java | #66 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it |
+| BLK-0252 | Block `WeatheringCopperFullBlock`: copper_block, exposed_copper, weathered_copper, oxidized_copper, cut_copper, exposed_cut_copper (+6) | world/level/block/WeatheringCopperFullBlock.java | #66 | done | #1047 | `every_block_item_is_placed_as_vanilla_places_it`, `every_copper_which_is_not_waxed_goes_one_stage_further_until_the_last` |
 | BLK-0253 | Block `WeatheringCopperGolemStatueBlock`: copper_golem_statue, exposed_copper_golem_statue, weathered_copper_golem_statue, oxidized_copper_golem_statue | world/level/block/WeatheringCopperGolemStatueBlock.java | #66 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: a click does not change its pose) |
-| BLK-0254 | Block `WeatheringCopperGrateBlock`: copper_grate, exposed_copper_grate, weathered_copper_grate, oxidized_copper_grate | world/level/block/WeatheringCopperGrateBlock.java | #66 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0255 | Block `WeatheringCopperSlabBlock`: cut_copper_slab, exposed_cut_copper_slab, weathered_cut_copper_slab, oxidized_cut_copper_slab | world/level/block/WeatheringCopperSlabBlock.java | #66 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0256 | Block `WeatheringCopperStairBlock`: cut_copper_stairs, exposed_cut_copper_stairs, weathered_cut_copper_stairs, oxidized_cut_copper_stairs | world/level/block/WeatheringCopperStairBlock.java | #66 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it |
+| BLK-0254 | Block `WeatheringCopperGrateBlock`: copper_grate, exposed_copper_grate, weathered_copper_grate, oxidized_copper_grate | world/level/block/WeatheringCopperGrateBlock.java | #66 | done | #1047 | `every_block_item_is_placed_as_vanilla_places_it`, `every_copper_which_is_not_waxed_goes_one_stage_further_until_the_last` |
+| BLK-0255 | Block `WeatheringCopperSlabBlock`: cut_copper_slab, exposed_cut_copper_slab, weathered_cut_copper_slab, oxidized_cut_copper_slab | world/level/block/WeatheringCopperSlabBlock.java | #66 | done | #1047 | `every_block_item_is_placed_as_vanilla_places_it`, `every_copper_which_is_not_waxed_goes_one_stage_further_until_the_last` |
+| BLK-0256 | Block `WeatheringCopperStairBlock`: cut_copper_stairs, exposed_cut_copper_stairs, weathered_cut_copper_stairs, oxidized_cut_copper_stairs | world/level/block/WeatheringCopperStairBlock.java | #66 | done | #1047 | `every_block_item_is_placed_as_vanilla_places_it`, `every_copper_which_is_not_waxed_goes_one_stage_further_until_the_last` |
 | BLK-0257 | Block `WeatheringCopperTrapDoorBlock`: copper_trapdoor, exposed_copper_trapdoor, weathered_copper_trapdoor, oxidized_copper_trapdoor | world/level/block/WeatheringCopperTrapDoorBlock.java | #66 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0258 | Block `WeatheringLanternBlock`: copper_lantern, exposed_copper_lantern, weathered_copper_lantern, oxidized_copper_lantern | world/level/block/WeatheringLanternBlock.java | #66 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it |
+| BLK-0258 | Block `WeatheringLanternBlock`: copper_lantern, exposed_copper_lantern, weathered_copper_lantern, oxidized_copper_lantern | world/level/block/WeatheringLanternBlock.java | #66 | done | #1047 | `every_block_item_is_placed_as_vanilla_places_it`, `every_copper_which_is_not_waxed_goes_one_stage_further_until_the_last` |
 | BLK-0259 | Block `WeatheringLightningRodBlock`: lightning_rod, exposed_lightning_rod, weathered_lightning_rod, oxidized_lightning_rod | world/level/block/WeatheringLightningRodBlock.java | #66 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0260 | Block `WebBlock`: cobweb | world/level/block/WebBlock.java | #66 | todo | | |
 | BLK-0261 | Block `WeepingVinesBlock`: weeping_vines | world/level/block/WeepingVinesBlock.java | #66 | done | #974 | game::place::plant_tests, kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, bone_meal_grows_as_vanilla_does |
@@ -289,7 +289,7 @@
 | BLK-0285 | Block entity `comparator` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0286 | Block entity `conduit` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0287 | Block entity `copper_golem_statue` | reports/registries.json (block_entity_type) | #182 | todo | | |
-| BLK-0288 | Block entity `crafter` | reports/registries.json (block_entity_type) | #182 | wip | | game::window::crafter_tests::a_crafter_read_back_keeps_its_slots_off (missing: triggered and crafting_ticks_remaining are not used) |
+| BLK-0288 | Block entity `crafter` | reports/registries.json (block_entity_type) | #182 | done | | game::crafters::tests::the_entry_says_the_signal_and_the_ticks_left_and_they_are_read_back |
 | BLK-0289 | Block entity `creaking_heart` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0290 | Block entity `daylight_detector` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0291 | Block entity `decorated_pot` | reports/registries.json (block_entity_type) | #182 | todo | | |
@@ -369,8 +369,8 @@
 | BLK-0365 | Deferred loot generated on first access with a seed | world/level/block/entity/RandomizableContainerBlockEntity.java getItem | #738 | wip | | `game::window::loot_tests`: chests and barrels, on opening, breaking and removal; not the other containers |
 | BLK-0366 | Containers locked by an item predicate | world/level/block/entity/BaseContainerBlockEntity.java canOpen | #184 | todo | | |
 | BLK-0367 | Opener count: sounds, open state and periodic recheck | world/level/block/entity/ContainerOpenersCounter.java recheckOpeners | #185 | todo | | |
-| BLK-0368 | Double chests: pairing and combined inventory | world/level/block/ChestBlock.java combine | #113 | todo | | |
-| BLK-0369 | Chest blocked by a block above or a cat | world/level/block/ChestBlock.java isChestBlockedAt | #113 | todo | | |
+| BLK-0368 | Double chests: pairing and combined inventory | world/level/block/ChestBlock.java combine | #113 | done | | `a_double_chest_is_one_container_its_right_half_first`, `a_double_chest_has_two_lids_and_one_sound` |
+| BLK-0369 | Chest blocked by a block above or a cat | world/level/block/ChestBlock.java isChestBlockedAt | #113 | wip | | `a_block_which_conducts_redstone_above_keeps_it_shut` (missing: a sitting cat does not keep it shut) |
 | BLK-0370 | Hopper: 8-tick cooldown, push then suck | world/level/block/entity/HopperBlockEntity.java pushItemsTick | #185 | done | #907 | an_item_goes_through_every_eight_ticks |
 | BLK-0371 | Hopper: cooldown adjustment between hoppers | world/level/block/entity/HopperBlockEntity.java tryMoveInItem | #185 | done | #907 | an_empty_hopper_given_an_item_waits_less_if_it_has_had_its_tick |
 | BLK-0372 | Insertion and extraction by face of containers | world/level/block/entity/HopperBlockEntity.java canPlaceItemInContainer | #185 | done | #907 | a_furnace_takes_and_gives_by_its_faces, a_brewing_stand_takes_by_its_faces |
@@ -404,24 +404,24 @@
 | BLK-0400 | Decorated pot broken by a projectile, sherds | world/level/block/DecoratedPotBlock.java onProjectileHit | #114 | todo | | |
 | BLK-0401 | Potent sulfur: nauseating gas | world/level/block/entity/PotentSulfurBlockEntity.java applyNauseaEffect | #185 | todo | | |
 | BLK-0402 | Potent sulfur: source and range of the gas | world/level/block/entity/PotentSulfurBlockEntity.java findNoxiousGasSourceBlock | #185 | todo | | |
-| BLK-0403 | Ender chest: per-player inventory | world/level/block/EnderChestBlock.java useWithoutItem | #114 | todo | | |
+| BLK-0403 | Ender chest: per-player inventory | world/level/block/EnderChestBlock.java useWithoutItem | #114 | done | | `what_is_put_in_follows_the_player_from_chest_to_chest`, `it_opens_as_three_rows_with_its_lid_and_its_sounds` |
 | BLK-0404 | Composter: per-item probabilities and ripening | world/level/block/ComposterBlock.java insertItem | #113 | todo | | |
 | BLK-0405 | Cauldron filled by a stalactite (water, lava) | world/level/block/AbstractCauldronBlock.java tick | #112 | todo | | |
 | BLK-0406 | Item and cauldron interactions | core/cauldron/CauldronInteraction.java interact | #191 | done | #573 | `game::cauldrons::tests::cauldrons_take_and_give_as_vanillas_do` |
-| BLK-0407 | Dispenser: registry of behaviors per item | core/dispenser/DispenseBehavior.java dispense | #191 | wip | #908 | game::dispensers::tests::what_cannot_be_done_stays_in_the_dispenser (missing: spawn eggs, boats, minecarts and others have no behaviour) |
+| BLK-0407 | Dispenser: registry of behaviors per item | core/dispenser/DispenseBehavior.java dispense | #191 | wip | #908 | (missing: boats, minecarts and others have no behaviour) |
 | BLK-0408 | Dispenser: shooting projectiles | core/dispenser/ShootProjectileDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tests::what_is_shot_leaves_each_face_as_vanillas_does (missing: not every projectile) |
-| BLK-0409 | Dispenser: spawn eggs | core/dispenser/SpawnMobDispenseBehavior.java execute | #191 | wip | | `a_dispenser_spawns_from_every_face_but_the_powered_one` |
+| BLK-0409 | Dispenser: spawn eggs | core/dispenser/SpawnMobDispenseBehavior.java execute | #191 | done | #973 | `a_dispenser_spawns_from_every_face_but_the_powered_one` |
 | BLK-0410 | Dispenser: buckets (filling) | core/dispenser/FillBucketDispenseBehavior.java execute | #191 | done | #908, #964 | game::dispensers::tool_tests::a_bucket_takes_a_source_from_every_side |
 | BLK-0411 | Dispenser: buckets (emptying) | core/dispenser/EmptyBucketDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::a_full_bucket_is_poured (missing: no creature buckets) |
 | BLK-0412 | Dispenser: equipping entities | core/dispenser/EquipDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tests::a_player_in_front_is_dressed_from_every_side (missing: only players are dressed) |
 | BLK-0413 | Dispenser: boats and minecarts | core/dispenser/PlaceBoatDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0414 | Dispenser: building the wither and golems | core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java execute | #191 | todo | | |
-| BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it (missing: no shearing or brushing) |
+| BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it game::dispensers::tool_tests::shears_harvest_a_full_hive_and_wear (missing: no brushing) |
 | BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | done | | an_anvil_hurts_what_it_lands_on |
 | BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | done | #829 | `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
 | BLK-0418 | Gravity blocks: falling entity after 2 ticks | world/level/block/FallingBlock.java tick | #114 | done | #947 | game::falling::tests |
 | BLK-0419 | Concrete powder hardened on contact with water | world/level/block/ConcretePowderBlock.java updateShape | #113 | wip | #931 | (missing: a falling powder is not stopped by the water it crosses) |
-| BLK-0420 | Scaffolding: support distance 7 and falling | world/level/block/ScaffoldingBlock.java tick | #115 | todo | | |
+| BLK-0420 | Scaffolding: support distance 7 and falling | world/level/block/ScaffoldingBlock.java tick | #115 | wip | #892 | game::place::scaffolding_tests (missing: a click from inside the block while sneaking, the message at the build limit) |
 | BLK-0421 | Leaves: distance to logs and decay | world/level/block/LeavesBlock.java randomTick | #114 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
 | BLK-0422 | Crops: growth depending on light | world/level/block/CropBlock.java randomTick | #113 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0423 | Growth speed depending on moist soil and neighbors | world/level/block/CropBlock.java getGrowthSpeed | #114 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
@@ -446,8 +446,8 @@
 | BLK-0442 | Grass and mycelium: spread and death without light | world/level/block/SpreadingSnowyBlock.java randomTick | #116 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does, grass_stops_spreading_when_the_light_of_the_evening_falls_under_9 |
 | BLK-0443 | Nylium turning back into netherrack | world/level/block/NyliumBlock.java randomTick | #115 | done | #660 | ice_snow_and_nylium_change_at_their_thresholds |
 | BLK-0444 | Bone meal: effect per plant and per block | world/level/block/BonemealableBlock.java performBonemeal | #113 | todo | | |
-| BLK-0445 | Copper oxidation depending on neighbors at Manhattan distance 4 | world/level/block/ChangeOverTimeBlock.java getNextState | #113 | wip #1047 | #892 | block::copper::tests |
-| BLK-0446 | Removing one stage of copper oxidation (scraping) | world/level/block/WeatheringCopper.java getPrevious | #116 | todo | | |
+| BLK-0445 | Copper oxidation depending on neighbors at Manhattan distance 4 | world/level/block/ChangeOverTimeBlock.java getNextState | #113 | done | #892 | `the_copper_within_four_steps_slows_hurries_or_stops_it`, `newer_copper_within_four_steps_holds_it_back` |
+| BLK-0446 | Removing one stage of copper oxidation (scraping) | world/level/block/WeatheringCopper.java getPrevious | #116 | done | #1019 | `an_axe_takes_wax_off_and_scrapes_one_stage_at_a_time` |
 | BLK-0447 | Ice melting in light | world/level/block/IceBlock.java randomTick | #114 | done | #660 | ice_snow_and_nylium_change_at_their_thresholds |
 | BLK-0448 | Snow melting in light | world/level/block/SnowLayerBlock.java randomTick | #115 | done | #660 | ice_snow_and_nylium_change_at_their_thresholds |
 | BLK-0449 | Frost walker ice: cracks and chain melting | world/level/block/FrostedIceBlock.java tick | #114 | todo | | |
@@ -477,7 +477,7 @@
 | BLK-0473 | Powder snow: collision depending on boots and fall | world/level/block/PowderSnowBlock.java getCollisionShape | #115 | done | | `game::hazards::tests::leather_boots_stand_on_powder_snow` |
 | BLK-0474 | Wither rose: effect on contact | world/level/block/WitherRoseBlock.java entityInside | #116 | todo | | |
 | BLK-0475 | Double blocks: linked halves and a single drop | world/level/block/DoublePlantBlock.java updateShape | #114 | done | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, a_tall_plant_broken_by_hand_drops_once_from_either_half, a_tall_plant_that_falls_is_rolled_once, every_block_of_two_halves_goes_whole_with_one_drop |
-| BLK-0476 | Support rules per block (faces, tags) | world/level/block/state/BlockBehaviour.java canSurvive | #116 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them (missing: scaffolding and others have no rule) |
+| BLK-0476 | Support rules per block (faces, tags) | world/level/block/state/BlockBehaviour.java canSurvive | #116 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them (missing: some blocks have no rule) |
 | BLK-0477 | Breaking speed depending on tool and hardness | world/level/block/state/BlockBehaviour.java getDestroyProgress | #116 | todo | | |
 | BLK-0478 | Drops via loot table with tool, gamerule block_drops | world/level/block/Block.java dropResources | #113 | todo | | |
 | BLK-0479 | Random position and velocity of block drops | world/level/block/Block.java popResource | #113 | todo | | |
@@ -495,7 +495,7 @@
 | BLK-0491 | Orientation of a placed block depending on look direction and clicked face | world/item/context/BlockPlaceContext.java getNearestLookingDirections | #112 | todo | | |
 | BLK-0492 | Choice between ground variant and wall variant | world/item/StandingAndWallBlockItem.java getPlacementState | #112 | todo | | |
 | BLK-0493 | Placing tall blocks with preparation of the upper half | world/item/DoubleHighBlockItem.java placeBlock | #111 | todo | | |
-| BLK-0494 | Scaffolding placement extended at a distance | world/item/ScaffoldingBlockItem.java updatePlacementContext | #112 | todo | | |
+| BLK-0494 | Scaffolding placement extended at a distance | world/item/ScaffoldingBlockItem.java updatePlacementContext | #112 | wip | #892 | game::place::scaffolding_tests (missing: a click from inside the block while sneaking, the message at the build limit) |
 | BLK-0495 | Knowledge book unlocking recipes | world/item/KnowledgeBookItem.java use | #111 | todo | | |
 | BLK-0496 | Opening and resolving a written book | world/item/WrittenBookItem.java use | #112 | todo | | |
 | BLK-0497 | Falling block: creation, fall, placement if replaceable, otherwise item dropped | world/entity/item/FallingBlockEntity.java tick | #55 | done | #947 | game::falling::tests |
@@ -516,14 +516,14 @@
 | BLK-0512 | Fire charge: lights, or projectile from a dispenser | world/item/FireChargeItem.java useOn | #111 | todo | | |
 | BLK-0513 | Bone meal: growing fertilizable blocks, consumption | world/item/BoneMealItem.java growCrop | #111 | todo | | |
 | BLK-0514 | Bone meal underwater: seagrass and corals depending on the biome | world/item/BoneMealItem.java growWaterPlant | #111 | todo | | |
-| BLK-0515 | Spawn egg on a spawner: changes the mob | world/item/SpawnEggItem.java useOn | #112 | wip | | `an_egg_sets_what_a_spawner_spawns` |
-| BLK-0516 | Water bottle on dirt: mud | world/item/PotionItem.java useOn | #112 | wip #1036 | #892 | water_from_any_potion_bottle_makes_mud_and_leaves_what_it_leaves |
+| BLK-0515 | Spawn egg on a spawner: changes the mob | world/item/SpawnEggItem.java useOn | #112 | done | #985 | `an_egg_sets_what_a_spawner_spawns`, `an_operators_egg_gives_a_spawner_its_data`, `a_spawner_which_does_not_work_takes_no_egg` |
+| BLK-0516 | Water bottle on dirt: mud | world/item/PotionItem.java useOn | #112 | done | #1036 | `water_from_any_potion_bottle_makes_mud_and_leaves_what_it_leaves` |
 | BLK-0517 | Shears: stopping the growth of a plant, wear when mining | world/item/ShearsItem.java useOn | #112 | todo | | |
 | BLK-0518 | Dye, ink, glow ink and wax on a sign | world/item/SignApplicator.java tryApplyToSign | #112 | done | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
 | BLK-0519 | Wax on copper (double chests included) | world/item/HoneycombItem.java useOn | #111 | wip #1019 | | `game::transform::tests` |
 | BLK-0520 | Brush: progressive brushing of suspicious blocks | world/item/BrushItem.java onUseTick | #111 | todo | | |
 | BLK-0521 | Debug stick: cycles a block's properties | world/item/DebugStickItem.java useOn | #111 | todo | | |
 | BLK-0522 | Placing on a fluid (lily pad, frogspawn) | world/item/PlaceOnFluidBlockItem.java use | #111 | wip #988 | | `game::place::water_plant_tests` |
-| BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | wip #1019 | #556 | `game::transform::tests` |
+| BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | done | #1019 | `every_transformer_of_the_datapack_is_read_whole`, `an_axe_strips_logs_along_each_axis_and_from_either_hand`, `a_shovel_digs_a_path_under_air_from_any_face_but_below` |
 | BLK-0524 | Axe on copper: deoxidation and wax removal, doors and double chests | world/item/component/BlockTransformers.java copper | #112 | wip #1019 | | `game::transform::tests` |
 | BLK-0525 | Compass on a lodestone: binding and target tracking | world/item/CompassItem.java useOn | #111 | todo | | |

@@ -16,6 +16,7 @@ use super::growing;
 use super::moss;
 use super::multiface;
 use super::redstone;
+use super::scaffolding;
 use super::shelf;
 use super::signs;
 use super::speleothem;
@@ -64,6 +65,8 @@ pub(super) fn survives<V: BlockView>(
         "WallSignBlock" | "WallBannerBlock" => signs::wall_holds(world, pos, state)?,
         "CeilingHangingSignBlock" => held(Direction::Up, CENTER)?,
         "BaseRailBlock" => held(Direction::Down, RIGID)?,
+        "ScaffoldingBlock" => scaffolding::distance(world, pos)? < scaffolding::UNSUPPORTED,
+        "TripWireHookBlock" => held(facing()?.opposite(), FULL)?,
         "BaseCoralPlantTypeBlock" => held(Direction::Down, FULL)?,
         "BaseCoralWallFanBlock" => held(facing()?.opposite(), FULL)?,
         "BellBlock" => bell::survives(world, pos, state)?,

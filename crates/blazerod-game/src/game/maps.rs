@@ -13,7 +13,7 @@ use blazerod_protocol::{List, VarInt};
 use super::eating::PLAYERS_SOURCE;
 use super::treasure::is_map;
 use super::{Game, OVERWORLD, Out, Playing, encoded};
-use crate::inventory::{Bench, MapFacts, OFFHAND, Post, SLOTS, Slot, Stack, item_tagged};
+use crate::inventory::{Bench, MapFacts, OFFHAND, PENDING, Post, SLOTS, Slot, Stack, item_tagged};
 use crate::map::draw::{Changed, Level, draw};
 use crate::map::{MapData, PIXELS, SIDE, map_decoration, next_id};
 
@@ -293,6 +293,20 @@ impl Maps {
         }
     }
 
+    /// What is known of the maps which `stacks` show; the others are asked for.
+    pub(super) fn facts<'a>(&mut self, stacks: impl Iterator<Item = &'a Stack>) -> Vec<MapFacts> {
+        let ids: BTreeSet<i32> = stacks.filter_map(|stack| stack.kind.map).collect();
+        let facts = ids.into_iter().filter_map(|id| {
+            let data = &self.open(id)?.data;
+            Some(MapFacts {
+                id,
+                scale: data.scale,
+                locked: data.locked,
+            })
+        });
+        facts.collect()
+    }
+
     #[cfg(test)]
     pub(super) fn data(&self, id: i32) -> Option<&MapData> {
         match self.known.get(&id)? {
@@ -313,7 +327,7 @@ impl Maps {
     }
 
     /// A new blank map around `at`, and its id.
-    fn create(&mut self, at: [f64; 2]) -> i32 {
+    pub(super) fn create(&mut self, at: [f64; 2]) -> i32 {
         let id = self.give_out();
         self.keep(id, MapData::new(OVERWORLD, at, 0));
         id
@@ -406,34 +420,36 @@ impl Game {
         changed
     }
 
-    /// Before a click of `id` at a cartography table: the table learns of the maps the player
-    /// has on them, on the cursor or in the window, and of the id of the next one.
-    pub(super) fn seat_at_cartography(&mut self, id: i32) {
+    /// Before a click of `id` at a cartography table, a crafting table or a crafter: the window
+    /// learns of the maps the player has on them, on the cursor or in it, and of the id of the
+    /// next one.
+    pub(super) fn seat_maps(&mut self, id: i32) {
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
         let inventory = playing.player.inventory_mut();
-        if inventory.bench != Some(Bench::Cartography) {
+        let reads = matches!(inventory.bench, Some(Bench::Cartography | Bench::Table));
+        if !reads && inventory.crafter.is_none() {
             return;
         }
         let slots = inventory.slots.iter().filter_map(|slot| match slot {
             Slot::Stack(stack) => Some(stack),
             _ => None,
         });
-        let ids: BTreeSet<i32> = slots
-            .chain(&inventory.cursor)
-            .filter_map(|stack| stack.kind.map)
-            .collect();
-        let facts = ids.into_iter().filter_map(|id| {
-            let data = &self.maps.open(id)?.data;
-            Some(MapFacts {
-                id,
-                scale: data.scale,
-                locked: data.locked,
-            })
-        });
-        inventory.charts.maps = facts.collect();
+        inventory.charts.maps = self.maps.facts(slots.chain(&inventory.cursor));
         inventory.charts.free = self.maps.next();
+    }
+
+    /// What a crafter gives out, a map to be drawn up with its own id (`onCraftedBySystem`).
+    pub(super) fn draw_crafted_map(&mut self, stack: Stack) -> Stack {
+        let pending = stack.component(PENDING) == Some(&Tag::Int(Post::Scale as i32));
+        let Some(source) = stack.kind.map.filter(|_| pending) else {
+            return stack;
+        };
+        let id = self.maps.next();
+        self.maps.draw_up(&[(source, Post::Scale)]);
+        let stack = stack.with_component(PENDING, None);
+        stack.with_component("map_id", Some(Tag::Int(id)))
     }
 
     /// The empty map `id` has just used (`EmptyMapItem.use`).

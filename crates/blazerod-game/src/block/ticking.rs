@@ -6,16 +6,14 @@ use std::ops::RangeInclusive;
 use blazerod_data::{Block, BlockState, properties};
 
 use super::bubble;
-use super::context::{FULL, World, has_tag};
+use super::context::{World, has_tag};
 use super::coral;
 use super::growing;
 use super::redstone;
+use super::scaffolding;
 use super::speleothem;
 use super::{Direction, Refusal, attach};
 use crate::collision::BlockView;
-
-/// Past it, scaffolding falls (`ScaffoldingBlock.getDistance`).
-const UNSUPPORTED: u8 = 7;
 
 /// What a block does with its tick.
 pub(crate) enum Ticked {
@@ -28,6 +26,8 @@ pub(crate) enum Ticked {
     Released(BlockState, i32),
     /// Written for the watchers alone, without neighbour updates.
     Seen(BlockState),
+    /// Leaving the cell as a falling block, in this state.
+    Fell(BlockState),
 }
 
 /// Whether `state`, told that its neighbour `towards` is now `next`, asks for a tick on the
@@ -170,7 +170,7 @@ pub(crate) fn tick(
     }
 }
 
-/// `ButtonBlock.checkPressed`, with no arrow to hold the button down: there are none yet.
+/// `ButtonBlock.checkPressed`. The game asks first whether an arrow holds the button down.
 fn released(state: BlockState) -> Option<Ticked> {
     let opening = state.block().opening()?;
     let up = state.set(properties::POWERED, false)?;
@@ -220,36 +220,14 @@ fn scaffolding<V: BlockView>(
     pos: [i32; 3],
     state: BlockState,
 ) -> Result<Ticked, Refusal> {
-    let under = Direction::Down.from(pos);
-    let below = world.state(under)?;
-    let distance_of = |beside: BlockState| {
-        let scaffolding = beside.block() == state.block();
-        beside.get(properties::DISTANCE).filter(|_| scaffolding)
-    };
-    let mut distance = distance_of(below).unwrap_or(UNSUPPORTED);
-    if below.block() != state.block() && world.sturdy(below, under, Direction::Up, FULL) {
-        distance = 0;
-    } else {
-        for side in [
-            Direction::North,
-            Direction::South,
-            Direction::West,
-            Direction::East,
-        ] {
-            if let Some(beside) = distance_of(world.state(side.from(pos))?) {
-                distance = distance.min(beside.saturating_add(1));
-            }
+    let new = scaffolding::settled(world, pos, state)?;
+    let was = state.get(properties::DISTANCE);
+    Ok(match new.get(properties::DISTANCE) {
+        // One which was not held already falls, the others break.
+        Some(scaffolding::UNSUPPORTED) if was == Some(scaffolding::UNSUPPORTED) => {
+            Ticked::Fell(new)
         }
-    }
-    let bottom = distance > 0 && below.block() != state.block();
-    let new = state
-        .set(properties::DISTANCE, distance)
-        .and_then(|state| state.set(properties::BOTTOM, bottom))
-        .ok_or(Refusal::Unsupported)?;
-    Ok(match (distance, state.get(properties::DISTANCE)) {
-        // It falls as an entity in vanilla; there are none of those here.
-        (UNSUPPORTED, Some(UNSUPPORTED)) => Ticked::Nothing,
-        (UNSUPPORTED, _) => Ticked::Destroyed,
+        Some(scaffolding::UNSUPPORTED) => Ticked::Destroyed,
         _ if new != state => Ticked::Becomes(new),
         _ => Ticked::Nothing,
     })

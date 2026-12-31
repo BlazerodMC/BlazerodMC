@@ -25,6 +25,7 @@ mod context;
 pub(crate) mod copper;
 mod coral;
 mod dripleaf;
+mod scaffolding;
 pub(crate) use context::{covers, has_tag};
 pub(crate) use growing::placed_age;
 mod family;
@@ -58,7 +59,7 @@ pub use blazerod_data::BlockState;
 use crate::collision::{BlockView, Bounds};
 use crate::world_change::MAX_CHUNK;
 pub(crate) use bonemeal::bonemeal;
-use context::Context;
+use context::{Context, World};
 pub(crate) use context::{is_water_at, is_water_source};
 pub(crate) use fire::{FireWorld, Surroundings, lava as lava_tick, tick as fire_tick};
 
@@ -155,12 +156,29 @@ pub enum Refusal {
     Unsupported,
 }
 
+/// `canSurvive` as a falling block lands: only scaffolding may not stay where it comes down.
+pub(crate) fn holds_where_it_lands(
+    view: &impl BlockView,
+    pos: [i32; 3],
+    state: BlockState,
+) -> bool {
+    let world = World {
+        view,
+        heights: i32::MIN..=i32::MAX,
+    };
+    state.block() != Block::SCAFFOLDING || matches!(attach::survives(&world, pos, state), Ok(true))
+}
+
 /// What vanilla would place. A chunk missing from `view` where the rule looks refuses the
 /// placement.
 pub fn place(view: &impl BlockView, used: &Use) -> Result<Placed, Refusal> {
     let item = used.item.block_item().ok_or(Refusal::Denied)?;
-    let context = Context::new(view, used)?;
+    let mut context = Context::new(view, used)?;
     let state = match (item.class, item.wall) {
+        ("ScaffoldingBlockItem", _) => {
+            scaffolding::aim(&mut context)?;
+            scaffolding::placed(&context)?
+        }
         ("BlockItem" | "DoubleHighBlockItem" | "PlaceOnFluidBlockItem", _) => {
             let state = candidate(&context, item.block)?.ok_or(Refusal::Denied)?;
             if !attach::survives(&context, context.pos, state)? {
@@ -180,7 +198,9 @@ pub fn place(view: &impl BlockView, used: &Use) -> Result<Placed, Refusal> {
     let outside = [pos[0], pos[2]]
         .iter()
         .any(|&c| (c >> 4).unsigned_abs() > MAX_CHUNK);
-    if context.obstructed(state) || outside || !used.heights.contains(&pos[1]) {
+    // Scaffolding has no shape as it is placed: nobody is in its way.
+    let obstructed = state.block() != Block::SCAFFOLDING && context.obstructed(state);
+    if obstructed || outside || !used.heights.contains(&pos[1]) {
         return Err(Refusal::Denied);
     }
     // `setPlacedBy`: the other half of a door or of a tall plant.

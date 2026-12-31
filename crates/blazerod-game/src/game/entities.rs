@@ -489,12 +489,12 @@ impl Game {
         }
 
         self.bring_back_tridents();
-        self.mob_habits();
         let followers = self.followers();
         let targets = self.targets();
         let (game_time, darken) = (self.time, self.sky_darken());
         let peaceful = self.rules.difficulty == Difficulty::Peaceful;
         let edges = self.border.edges();
+        self.tire_monsters();
         let mut pass = self.entities.store.begin_tick();
         loop {
             let (chunks, tickets) = (&self.chunks, &self.tickets);
@@ -532,7 +532,10 @@ impl Game {
         self.sound_mobs();
         self.graze_mobs();
         self.lay_eggs();
+        self.harm_items();
         self.harm_mobs();
+        // After their tick and its harm: what the sun sets alight is first hurt in the next one.
+        self.burn_monsters();
         self.mob_attacks();
         self.show_growth();
         self.bear_young();
