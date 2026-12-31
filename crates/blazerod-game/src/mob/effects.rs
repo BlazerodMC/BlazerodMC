@@ -21,6 +21,11 @@ fn immune(kind: EntityType, effect: MobEffect) -> bool {
         MobEffect::WEAKNESS => "minecraft:immune_to_weakness",
         _ => return false,
     };
+    is_in(kind, tag)
+}
+
+/// Whether the type `kind` is in the entity type tag `tag`.
+fn is_in(kind: EntityType, tag: &str) -> bool {
     TAGS.iter()
         .filter(|registry| registry.registry == EntityType::REGISTRY.name)
         .flat_map(|registry| registry.tags)
@@ -28,6 +33,20 @@ fn immune(kind: EntityType, effect: MobEffect) -> bool {
 }
 
 impl Mob {
+    /// What the instant `effect` does to this creature: healing harms the undead and harm heals
+    /// them (`isInvertedHealAndHarm`). Any other effect is itself.
+    pub(crate) fn as_felt(&self, effect: MobEffect) -> MobEffect {
+        let swapped = match effect {
+            MobEffect::INSTANT_HEALTH => MobEffect::INSTANT_DAMAGE,
+            MobEffect::INSTANT_DAMAGE => MobEffect::INSTANT_HEALTH,
+            _ => return effect,
+        };
+        match is_in(self.species.kind, "minecraft:inverted_healing_and_harm") {
+            true => swapped,
+            false => effect,
+        }
+    }
+
     /// Whether something changed.
     pub(crate) fn add_effect(&mut self, effect: MobEffect, instance: Instance) -> bool {
         if immune(self.species.kind, effect) {
@@ -85,7 +104,7 @@ impl Mob {
                 // Java's shift takes the amplifier modulo 32.
                 let doubled =
                     |base: i32| base.wrapping_shl(instance.amplifier.into()).max(0) as f32;
-                match effect {
+                match self.as_felt(effect) {
                     MobEffect::REGENERATION => self.heal(1.0),
                     MobEffect::INSTANT_HEALTH => self.heal(doubled(4)),
                     MobEffect::INSTANT_DAMAGE => self.harms.push(Harm::Magic(doubled(6))),
