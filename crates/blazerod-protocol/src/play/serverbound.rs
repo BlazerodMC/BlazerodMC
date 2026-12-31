@@ -345,6 +345,26 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundMoveVehiclePacket`: where the client which steers has brought its vehicle.
+    pub struct MoveVehicle {
+        pub x: f64,
+        pub y: f64,
+        pub z: f64,
+        pub y_rot: f32,
+        pub x_rot: f32,
+        pub on_ground: bool,
+    }
+}
+
+packet! {
+    /// `ServerboundPaddleBoatPacket`.
+    pub struct PaddleBoat {
+        pub left: bool,
+        pub right: bool,
+    }
+}
+
+packet! {
     /// `ServerboundPlayerLoadedPacket`, with no fields.
     pub struct PlayerLoaded {}
 }
@@ -391,8 +411,6 @@ pub const UNHANDLED: &[i32] = &[
     id::ENTITY_TAG_QUERY,
     id::JIGSAW_GENERATE,
     id::LOCK_DIFFICULTY,
-    id::MOVE_VEHICLE,
-    id::PADDLE_BOAT,
     id::PICK_ITEM_FROM_BLOCK,
     id::PICK_ITEM_FROM_ENTITY,
     id::SEEN_ADVANCEMENTS,

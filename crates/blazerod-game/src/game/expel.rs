@@ -3,7 +3,8 @@
 //!
 //! A player floats when their last accepted movement did not go down, they were standing on
 //! nothing, and no block surrounds their box or the space just below. Neither creative nor
-//! spectator players float, nor one who rides. Levitation, trident and sleeping are not
+//! spectator players float, nor one who rides: what counts for them is
+//! whether the vehicle they steer does. Levitation, trident and sleeping are not
 //! simulated yet.
 
 use std::time::{Duration, Instant};
@@ -17,6 +18,8 @@ use crate::collision::BlockView;
 
 /// `getMaximumFlyingTicks` at a player's gravity.
 const FLYING_TICKS: u32 = 80;
+/// The same at a boat's gravity, half a player's.
+const VEHICLE_FLYING_TICKS: u32 = 160;
 /// The square of the smallest step that counts as an action (`handlePlayerKnownMovement`).
 const STILL: f64 = 1.0e-5_f32 as f64;
 pub(super) const IDLING: &str = "multiplayer.disconnect.idling";
@@ -45,6 +48,9 @@ pub(super) struct Watch {
     pub last_action: Instant,
     floating: bool,
     floating_ticks: u32,
+    /// The vehicle they steer was last left in the air, and for how many ticks.
+    pub vehicle_floating: bool,
+    vehicle_floating_ticks: u32,
     /// A packet has arrived since the last tick.
     pub heard: bool,
 }
@@ -55,6 +61,8 @@ impl Watch {
             last_action: Instant::now(),
             floating: false,
             floating_ticks: 0,
+            vehicle_floating: false,
+            vehicle_floating_ticks: 0,
             heard: false,
         }
     }
@@ -62,7 +70,7 @@ impl Watch {
 
 /// `noBlocksAround`: only air in the box inflated by a sixteenth and extended 0.55 downward. A
 /// missing chunk is not air: vanilla would have loaded it.
-fn only_air(view: &View, min: [f64; 3], max: [f64; 3]) -> bool {
+pub(super) fn only_air(view: &View, min: [f64; 3], max: [f64; 3]) -> bool {
     let mut low = min.map(|c| c - 0.0625);
     low[1] += -0.55;
     let [low, high] = [cell(low), cell(max.map(|c| c + 0.0625))];
@@ -132,6 +140,17 @@ impl Playing {
         } else {
             watch.floating = false;
             watch.floating_ticks = 0;
+        }
+        // `clientVehicleIsFloating`.
+        if watch.vehicle_floating && !allow_flight && self.vehicle.is_some() {
+            watch.vehicle_floating_ticks = watch.vehicle_floating_ticks.saturating_add(1);
+            if heard && watch.vehicle_floating_ticks > VEHICLE_FLYING_TICKS {
+                log::warn!("{} was kicked for floating a vehicle too long!", self.name);
+                return Some(FLYING);
+            }
+        } else {
+            watch.vehicle_floating = false;
+            watch.vehicle_floating_ticks = 0;
         }
         idle.filter(|&limit| watch.last_action.elapsed() > limit)
             .map(|_| IDLING)

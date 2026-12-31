@@ -62,6 +62,11 @@ impl Mob {
         self.walk.next = 1;
     }
 
+    /// Asks the game `times` times to open the door at `at`.
+    pub(crate) fn ask_for(&mut self, at: [i32; 3], times: usize) {
+        self.brain.doors = vec![(at, true); times];
+    }
+
     /// Sends it walking to `at`, as a behaviour would, and keeps it from choosing another way.
     pub(crate) fn send_to(&mut self, at: [f64; 3]) {
         if !self.brain.walk_target.is_set() {
