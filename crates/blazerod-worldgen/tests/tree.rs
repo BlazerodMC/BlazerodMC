@@ -1379,3 +1379,45 @@ fn a_sculk_patch_counts_every_step_of_every_charge() {
     assert!(many(31).is_ok());
     assert!(many(32).is_err());
 }
+
+#[test]
+fn huge_mushrooms_match_vanilla() {
+    features::places_as_vanilla("mushroom");
+}
+
+fn mushroom(kind: &str, radius: i64) -> Value {
+    let stem = json!({"id": "minecraft:mushroom_stem"});
+    json!({"type": format!("huge_{kind}_mushroom"), "foliage_radius": radius,
+        "cap_provider": stem, "stem_provider": stem,
+        "can_place_on": {"type": "matching_block_tag", "tag": "minecraft:dirt"}})
+}
+
+#[test]
+fn hostile_mushrooms_are_refused() {
+    for kind in ["brown", "red"] {
+        for radius in [0, 16] {
+            assert!(with(&[], mushroom(kind, radius)).is_ok(), "{radius}");
+        }
+        for radius in [-1, 17] {
+            refused(
+                &[],
+                mushroom(kind, radius),
+                "huge mushroom: invalid foliage_radius",
+            );
+        }
+    }
+}
+
+#[test]
+fn a_huge_mushroom_counts_the_work_of_its_widest_cap() {
+    let many = |[first, second]: [u32; 2]| {
+        let count = |count| json!({"type": "count", "count": count});
+        with(
+            &[],
+            json!({"type": "sequence", "features": [{"feature": mushroom("red", 16),
+                "placement": [count(first), count(second)]}]}),
+        )
+    };
+    assert!(many([256, 100]).is_ok());
+    assert!(many([256, 256]).is_err());
+}
