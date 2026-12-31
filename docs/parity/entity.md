@@ -418,7 +418,7 @@
 | ENT-0414 | Lingering potion: effect cloud | world/entity/projectile/throwableitemprojectile/ThrownLingeringPotion.java onHitAsPotion | #178 | done | #861 | `game::cloud::tests::those_in_it_are_given_the_effects_once_it_has_waited` |
 | ENT-0415 | Water potion: extinguishes fires, candles, campfires, entities, hurts sensitive ones, rehydrates | world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java affectEntitiesAround | #178 | wip | | `game::thrown::splash::tests::water_puts_out_fires_candles_and_campfires` (missing: nothing sensitive to water is hurt, no axolotl) |
 | ENT-0416 | Firework rocket: random duration, ascent, angled shot (crossbow) | world/entity/projectile/FireworkRocketEntity.java tick | #177 | done | #1156 | `game::crossbow::tests::a_rocket_of_a_hand_is_loaded_and_flies_at_1_6` |
-| ENT-0417 | Firework rocket: elytra boost | world/entity/projectile/FireworkRocketEntity.java tick | #177 | todo | | |
+| ENT-0417 | Firework rocket: elytra boost | world/entity/projectile/FireworkRocketEntity.java tick | #177 | done | #1181 | `game::gliding::tests::a_rocket_used_in_a_glide_pushes_and_stays_with_the_glider` |
 | ENT-0418 | Firework rocket: explosion and area damage with line of sight | world/entity/projectile/FireworkRocketEntity.java dealExplosionDamage | #177 | done | #1135 | `game::rockets::tests::a_blast_hurts_less_the_farther_and_more_with_more_stars` |
 | ENT-0419 | Fishing hook: cast, floating, hooking, stop if the rod is absent or > 32 blocks | world/entity/projectile/FishingHook.java tick | #177 | todo | | |
 | ENT-0420 | Fishing: wait, approach, bite with rain, sky and Lure | world/entity/projectile/FishingHook.java catchingFish | #177 | todo | | |
