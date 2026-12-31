@@ -745,17 +745,12 @@ mod tests {
         assert_eq!(frames, 12);
     }
 
-    /// Held back, no jungle temple starts; switched on, `/locate` gives the chunk of one.
+    /// `/locate` gives the chunk of a jungle temple, which keeps its one piece.
     #[test]
-    fn a_jungle_temple_is_located_once_switched_on() {
+    fn a_jungle_temple_is_located_and_saved() {
         const NAME: &str = "minecraft:jungle_pyramid";
         let origin = [0, 64, 0];
-        assert_eq!(overworld().closest_structure(origin, &[NAME]), None);
-        let generator = overworld_with(|structures| {
-            for structure in &mut structures.structures {
-                structure.written |= structure.name == NAME;
-            }
-        });
+        let generator = overworld();
         let ([x, _, z], _) = generator.closest_structure(origin, &[NAME]).unwrap();
         let chunk = [x >> 4, z >> 4];
         let at = ChunkPos {
