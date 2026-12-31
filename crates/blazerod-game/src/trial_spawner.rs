@@ -161,6 +161,19 @@ pub(crate) fn rewards(entry: &Compound, ominous: bool) -> Vec<(i32, String)> {
     list.iter().filter_map(reward).collect()
 }
 
+/// The `items_to_drop_when_ominous` of the ominous config.
+pub(crate) fn item_drops(entry: &Compound) -> String {
+    let table = config(entry, true).and_then(|c| c.get("items_to_drop_when_ominous"));
+    let named = match table {
+        Some(Tag::String(name)) => Identifier::parse(&name.to_string_lossy()).ok(),
+        _ => None,
+    };
+    match named {
+        Some(named) => named.as_str().to_owned(),
+        None => "minecraft:spawners/trial_chamber/items_to_drop_when_ominous".to_owned(),
+    }
+}
+
 /// The `spawn_potentials` of the config in force, each with its weight.
 pub(crate) fn potentials(entry: &Compound, ominous: bool) -> Vec<(i32, Compound)> {
     let config = config(entry, ominous);

@@ -24,6 +24,7 @@ mod tripwire;
 mod wire;
 use crate::collision::BlockView;
 use crate::loaded_chunks::LoadedChunks;
+use crate::loaded_chunks::STOP_MUSIC;
 use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE};
 pub(crate) use analog::has_analog;
 pub(crate) use diode::{holds_diode, locked};
@@ -66,11 +67,10 @@ fn unknown_source(state: BlockState) -> bool {
         || observer::is_observer(state)
         || keeps_its_power(state)
         || is_hook(state)
-        || state.block() == Block::LECTERN;
-    let quiet = state.get(properties::POWERED) == Some(false)
-        || state.get(properties::POWER) == Some(0)
-        // A jukebox gives only while a song plays.
-        || state.get(properties::HAS_RECORD) == Some(false);
+        || state.block() == Block::LECTERN
+        || state.block() == Block::JUKEBOX;
+    let quiet =
+        state.get(properties::POWERED) == Some(false) || state.get(properties::POWER) == Some(0);
     state.signal_source() && !known && !quiet
 }
 
@@ -217,6 +217,8 @@ pub(super) fn signal(view: &impl BlockView, pos: [i32; 3], towards: Direction, w
         true if wires => wire::signal(view, pos, state, towards),
         true => 0,
         false if diode::is_comparator(state) => comparator_signal(view, pos, state, towards),
+        // A jukebox gives only while a song plays.
+        false if state.block() == Block::JUKEBOX => u8::from(view.song_playing(pos)) * MAX_SIGNAL,
         false => own_signal(state, towards),
     };
     match state.redstone_conductor() {
@@ -476,6 +478,12 @@ impl LoadedChunks {
         }
         if old.block_entity() && has_analog(old) {
             self.output_changed(pos, old.block());
+        }
+        if old.block() == Block::JUKEBOX {
+            self.level_events.push((pos, STOP_MUSIC, 0));
+            if old.get(properties::HAS_RECORD) == Some(true) {
+                self.update_neighbors(pos, old.block());
+            }
         }
         if old.block() == Block::TRIPWIRE {
             let gone = old.set(properties::POWERED, true).unwrap_or(old);

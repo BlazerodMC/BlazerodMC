@@ -130,7 +130,7 @@
 | ITM-0126 | `interact_animation` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0127 | `item_model` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0128 | `item_name` component | reports/registries.json (data_component_type) | #78 | todo | | |
-| ITM-0129 | `jukebox_playable` component | reports/registries.json (data_component_type) | #78 | todo | | |
+| ITM-0129 | `jukebox_playable` component | reports/registries.json (data_component_type) | #78 | done | #1157 | game::jukebox::tests::what_plays_is_what_the_component_says |
 | ITM-0130 | `kinetic_weapon` component | reports/registries.json (data_component_type) | #79 | done | | `game::combat::tests::charge::a_stored_charge_which_the_codec_refuses_leaves_that_of_the_item` |
 | ITM-0131 | `llama/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0132 | `lock` component | reports/registries.json (data_component_type) | #79 | wip | #894 | (missing: the predicate of a lock is not evaluated, so a locked container opens for no item) |
@@ -508,7 +508,7 @@
 | ITM-0504 | Minecart placed on a rail, refused if collision (experimental movement) | world/item/MinecartItem.java useOn | #96 | todo | | |
 | ITM-0505 | Scaffolding: extension in the targeted direction, max distance 7 | world/item/ScaffoldingBlockItem.java updatePlacementContext | #96 | wip | #1102 | `game::place::scaffolding_tests` (missing: a click from inside the block while sneaking, the message at the build limit) |
 | ITM-0506 | Blocks placed on water (lily pad) by aiming at the source | world/item/PlaceOnFluidBlockItem.java use | #96 | wip #988 | | `game::place::water_plant_tests` |
-| ITM-0507 | Powder snow bucket: places a block and returns the bucket | world/item/SolidBucketItem.java useOn | #96 | todo | | |
+| ITM-0507 | Powder snow bucket: places a block and returns the bucket | world/item/SolidBucketItem.java useOn | #96 | done | | `game::snacks::tests`, `game::dispensers::tool_tests` |
 | ITM-0508 | Shears: stop plant growth | world/item/ShearsItem.java useOn | #96 | todo | | |
 | ITM-0509 | Shears: special mining speeds and wear except on fire | world/item/ShearsItem.java createToolProperties | #96 | todo | | |
 | ITM-0510 | Water potion on dirt: turns it into mud | world/item/PotionItem.java useOn | #176 | done | #1036 | `water_from_any_potion_bottle_makes_mud_and_leaves_what_it_leaves` |
@@ -522,7 +522,7 @@
 | ITM-0518 | Opening of the book screen by the server | world/item/WritableBookItem.java use | #96 | todo | | |
 | ITM-0519 | can_break/can_place_on predicates with block entity NBT and cache of the last tested block | world/item/AdventureModePredicate.java test | #92 | todo | | |
 | ITM-0520 | Filling a container: stack converted, surplus into the inventory or dropped, creative without duplicate | world/item/ItemUtils.java createFilledResult | #95 | todo | | |
-| ITM-0521 | Jukebox playback: song duration, event every 20 ticks, automatic stop | world/item/JukeboxSongPlayer.java tick | #95 | todo | | |
+| ITM-0521 | Jukebox playback: song duration, event every 20 ticks, automatic stop | world/item/JukeboxSongPlayer.java tick | #95 | done | #1157 | game::jukebox::tests::a_song_stops_a_second_after_its_end_and_the_disc_stays, notes_rise_every_second |
 | ITM-0522 | Min/max attack reach per weapon, creative and mob variants, hitbox margin | world/item/component/AttackRange.java isInRange | #96 | wip | | `game::combat::tests::the_reach_is_that_of_the_attribute_with_three_blocks_of_leeway` (missing: creatures do not read their variant of the range) |
 | ITM-0523 | Blocking: reduction according to horizontal angle and damage type (base + factor) | world/item/component/BlocksAttacks.java resolveBlockedDamage | #97 | done | | `game::combat::tests::shield::a_shield_stops_nothing_from_behind_or_before_its_delay` |
 | ITM-0524 | Blocking active after a delay (block_delay_seconds) | world/item/component/BlocksAttacks.java blockDelayTicks | #97 | done | | `game::combat::tests::shield::a_shield_stops_nothing_from_behind_or_before_its_delay` |

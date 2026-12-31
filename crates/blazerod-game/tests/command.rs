@@ -93,6 +93,7 @@ fn value(value: &Value) -> String {
         Value::Component(v) => format!("t{}", v.plain()),
         Value::Biomes { asked, .. } => format!("b{asked}"),
         Value::Structures { asked, .. } => format!("s{asked}"),
+        Value::Points { asked, .. } => format!("k{asked}"),
         Value::Clock(v) => format!("c{v}"),
         Value::Timeline(v) => format!("y{v}"),
         Value::EntityType(v) => format!("n{}", v.name()),

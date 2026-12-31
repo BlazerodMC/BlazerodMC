@@ -659,10 +659,10 @@ fn a_door_is_not_closed_under_a_source_whose_signal_is_not_known() {
         (Block::TRAPPED_CHEST.default_state(), true),
         // A plate nothing stands on gives nothing: the door closes.
         (Block::STONE_PRESSURE_PLATE.default_state(), false),
-        // Nor does a detector of power 0, or a jukebox without a record.
+        // Nor does a detector of power 0, or a jukebox with no song on.
         (Block::DAYLIGHT_DETECTOR.default_state(), false),
         (Block::JUKEBOX.default_state(), false),
-        (state(Block::JUKEBOX, &[("has_record", "true")]), true),
+        (state(Block::JUKEBOX, &[("has_record", "true")]), false),
     ] {
         let mut cells = door_at(Block::OAK_DOOR, 1).to_vec();
         let open = [("open", "true"), ("powered", "true"), ("half", "lower")];

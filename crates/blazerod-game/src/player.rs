@@ -23,6 +23,7 @@ use blazerod_protocol::{BlockPos, Identifier, VarInt};
 use blazerod_world::flat::FlatSettings;
 use blazerod_world::save::{GameType, Spawn};
 
+use crate::advancements::Advancements;
 use crate::effect::Effects;
 use crate::inventory::{Inventory, OFFHAND, Slot};
 use crate::recipe_book::RecipeBook;
@@ -194,6 +195,8 @@ pub struct Player {
     moved: Option<Arc<Inventory>>,
     /// The recipes known, shared by the copies like the inventory.
     pub book: Arc<RecipeBook>,
+    /// The recipe advancements earned: their own file, which who loads the player gives.
+    pub advancements: Arc<Advancements>,
     /// What the equipment gives to the attributes.
     equipped: equipped::Equipped,
 }
@@ -378,6 +381,7 @@ impl Player {
             file: Arc::new(file),
             moved: None,
             book,
+            advancements: Arc::default(),
             equipped: Default::default(),
         })
     }
