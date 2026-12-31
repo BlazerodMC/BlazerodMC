@@ -16,7 +16,7 @@ use blazerod_protocol::play::entity::{
     PlayerInfo, PlayerInfoRemove, PlayerInfoUpdate, player_info,
 };
 use blazerod_protocol::play::serverbound::{
-    ContainerInput, Direction, PlayerActionKind, PlayerCommandAction,
+    ContainerInput, Direction, PlayerActionKind, PlayerCommandAction, RecipeBookType,
 };
 use blazerod_protocol::play::{Clientbound, GlobalPos};
 use blazerod_protocol::profile::Properties;
@@ -113,8 +113,10 @@ pub(crate) mod potions;
 mod precipitation;
 mod prediction;
 mod random_ticks;
+mod recipes;
 mod rules;
 mod saplings;
+mod shelves;
 mod signs;
 mod sleeping;
 mod sound_blocks;
@@ -250,6 +252,14 @@ pub enum Input {
     ContainerButton {
         container: i32,
         button: i32,
+    },
+    /// `recipe_book_seen_recipe`: the display of a new recipe which has been looked at.
+    RecipeSeen(i32),
+    /// `recipe_book_change_settings`: a book opened, closed or filtered.
+    BookSettings {
+        book: RecipeBookType,
+        open: bool,
+        filtering: bool,
     },
     /// `rename_item`: the name typed at an anvil.
     RenameItem(String),
@@ -636,6 +646,12 @@ impl Playing {
                 self.charge_builds(built, terrain.load);
             }
             Input::CloseContainer => self.close_container(),
+            Input::RecipeSeen(display) => self.recipe_seen(display),
+            Input::BookSettings {
+                book,
+                open,
+                filtering,
+            } => self.book_settings(book, open, filtering),
             Input::CreativeSlot(slot, stack) => {
                 let price = creative_price(&stack);
                 self.travel.spent += price;
@@ -1275,26 +1291,15 @@ impl Game {
         playing.send(&Clientbound::SetHeldSlot(packets::SetHeldSlot {
             slot: VarInt(playing.player.selected_slot.into()),
         }));
-        // Recipes, commands and book: their empty form (#103, #307).
         playing.send(&Clientbound::UpdateRecipes(packets::UpdateRecipes {
             item_sets: property_sets(),
             stonecutter_recipes: recipes_sent(),
         }));
         self.send_permissions(id, playing);
-        let closed = packets::BookSettings {
-            open: false,
-            filtering: false,
-        };
-        playing.send(&Clientbound::RecipeBookSettings(
-            packets::RecipeBookSettings {
-                crafting: closed.clone(),
-                furnace: closed.clone(),
-                blast_furnace: closed.clone(),
-                smoker: closed,
-            },
-        ));
+        let (settings, entries) = playing.player.book.initial();
+        playing.send(&Clientbound::RecipeBookSettings(settings));
         playing.send(&Clientbound::RecipeBookAdd(packets::RecipeBookAdd {
-            entries: packets::Nothing,
+            entries,
             replace: true,
         }));
         playing.teleport();

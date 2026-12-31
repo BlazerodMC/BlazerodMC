@@ -47,6 +47,7 @@ pub mod player;
 pub mod player_chunks;
 mod post_processing;
 mod raycast;
+pub mod recipe_book;
 pub mod respawn;
 mod sign;
 pub mod spawn;

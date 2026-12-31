@@ -8,6 +8,7 @@
 //! on a fire, and the blocks other than fire and lava which act on what is inside them or on them.
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
+mod bow;
 mod control;
 mod despawn;
 mod effects;
@@ -117,6 +118,7 @@ pub struct Mob {
     player_memory: u32,
     pub(crate) ai: goals::Ai,
     pub(crate) hunt: target::Hunt,
+    pub(crate) bow: bow::Bow,
     pub(crate) control: control::Control,
     pub(crate) walk: walk::Walker,
     /// `DATA_FLAGS_ID` of a spider: it walked into something, and may climb it.
@@ -133,8 +135,6 @@ pub struct Mob {
     pub(crate) ambient_time: i32,
     /// Ticks lived.
     pub(crate) ticks: u32,
-    /// What players are told of it has changed.
-    pub(crate) dirty: bool,
     pub(crate) removed: bool,
     /// Its entry in the entity files: what is not simulated is written back.
     data: Box<Compound>,
@@ -287,6 +287,7 @@ impl Mob {
             stride: noise::Stride::default(),
             ai: goals::Ai::new(uuid as i64),
             hunt: target::Hunt::default(),
+            bow: bow::Bow::default(),
             control: control::Control::default(),
             walk: walk::Walker::default(),
             climbing: false,
@@ -297,7 +298,6 @@ impl Mob {
             player_memory: 0,
             ambient_time: 0,
             ticks: 0,
-            dirty: false,
             removed: false,
             data: Box::new(nbt::fresh(species)),
             scale: 1.0,
@@ -316,7 +316,6 @@ impl Mob {
         self.age = age;
         if was != self.baby() {
             self.refit();
-            self.dirty = true;
         }
     }
 
@@ -451,7 +450,6 @@ impl Mob {
     /// Set through this, whoever sets it: what players see of it follows.
     pub(crate) fn set_health(&mut self, health: f32) {
         let health = health.clamp(0.0, self.max_health());
-        self.dirty |= health != self.health;
         self.health = health;
     }
 
@@ -511,7 +509,6 @@ impl Mob {
         };
         self.love = 0;
         self.set_health(self.health - taken);
-        self.dirty = true;
         Some(full)
     }
 
@@ -628,9 +625,8 @@ impl Mob {
             self.body.step_on(world, false);
         }
         // `Spider.tick`, once it has moved.
-        if self.species.climbs() && self.climbing != self.horizontal_collision {
+        if self.species.climbs() {
             self.climbing = self.horizontal_collision;
-            self.dirty = true;
         }
         if !self.dead() {
             self.touch(world);
@@ -698,15 +694,19 @@ impl Mob {
     /// `moveRelative`: the push of the legs, `by` times their input, the way the body faces.
     fn step_forward(&mut self, by: f32) {
         // `applyInput` takes two hundredths off.
-        let forward = self.walk.forward * 0.98;
-        if f64::from(forward) * f64::from(forward) < 1.0e-7 {
+        let [mut side, mut forward] = [self.walk.side, self.walk.forward * 0.98];
+        let length = f64::from(side).hypot(f64::from(forward));
+        if length * length < 1.0e-7 {
             return;
         }
-        let push = f64::from(forward.min(1.0)) * f64::from(by);
+        if length > 1.0 {
+            [side, forward] = [side, forward].map(|v| (f64::from(v) / length) as f32);
+        }
+        let [side, push] = [side, forward].map(|v| f64::from(v) * f64::from(by));
         let turn = self.yaw * (std::f32::consts::PI / 180.0);
         let [sin, cos] = [mth::sin(turn), mth::cos(turn)];
-        self.body.velocity[0] -= push * f64::from(sin);
-        self.body.velocity[2] += push * f64::from(cos);
+        self.body.velocity[0] += side * f64::from(cos) - push * f64::from(sin);
+        self.body.velocity[2] += push * f64::from(cos) + side * f64::from(sin);
     }
 
     /// `getEffectiveGravity`: what pulls it at the velocity it has.

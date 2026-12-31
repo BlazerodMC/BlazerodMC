@@ -60,7 +60,7 @@ impl Mob {
         let goals = self.species.goals.iter();
         goals
             .into_iter()
-            .any(|(_, goal)| matches!(goal, Goal::Attack(_) | Goal::Bite(_)))
+            .any(|(_, goal)| matches!(goal, Goal::Attack(_) | Goal::Bite(_) | Goal::Bow(_)))
     }
 
     /// `setLastHurtByMob`.
@@ -68,7 +68,7 @@ impl Mob {
         self.hunt.attacker = Some((attacker, self.ticks));
     }
 
-    fn sees<V: BlockView>(&self, player: &Follower, seen: &Seen<V>) -> bool {
+    pub(super) fn sees<V: BlockView>(&self, player: &Follower, seen: &Seen<V>) -> bool {
         let [x, y, z] = self.position;
         let eyes = [x, y + self.eye_height(), z];
         let [x, y, z] = player.position;
@@ -146,8 +146,10 @@ impl Mob {
             self.hunt.called = false;
             self.hunt.answered = Some(at);
             self.hunt.unseen = 0;
-            // Zombies alone call the others (`setAlertOthers`).
-            self.hunt.alarm = (self.species.kind == EntityType::ZOMBIE).then_some(id);
+            // Only a zombie calls the others (`setAlertOthers`).
+            if self.species.kind == EntityType::ZOMBIE {
+                self.hunt.alarm = Some(id);
+            }
         }
         // One who was called still looks, and what it sees takes over.
         if self.hunt.target.is_some() && !self.hunt.called {

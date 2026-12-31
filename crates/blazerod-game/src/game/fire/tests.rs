@@ -2,6 +2,7 @@ use blazerod_data::{Block, BlockState, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_world::save::GameType;
+use blazerod_worldgen::random::RandomSource;
 
 use crate::block::FireWorld;
 use crate::collision::BlockView;
@@ -349,4 +350,28 @@ fn rain_puts_a_fire_out_and_keeps_it_from_spreading() {
         let there = block(&game, FIRE) == Block::FIRE;
         assert_eq!(there, !rain, "{rain}");
     }
+}
+
+/// One draw on lava runs the fluid twice, one after the other on the level's random.
+#[test]
+fn a_random_tick_of_lava_runs_its_fluid_twice() {
+    let lava = Block::LAVA.default_state();
+    let at = [8, Y, 8];
+    let (mut game, _) = world_of(GameType::Creative, &[(at, lava)]);
+    game.set_fire_spread_radius(SPREAD_RADIUS);
+    // What comes next after a number of runs of the fluid, from where the game stands.
+    let start = game.loot.level.clone();
+    let after = |game: &mut Game, runs: usize| {
+        game.loot.level = start.clone();
+        for _ in 0..runs {
+            game.tick_lava(at);
+        }
+        game.loot.level.next_int()
+    };
+    let [once, twice] = [1, 2].map(|runs| after(&mut game, runs));
+    game.loot.level = start.clone();
+    game.random_tick(at, lava);
+    let ticked = game.loot.level.next_int();
+    assert_ne!(once, twice);
+    assert_eq!(ticked, twice);
 }

@@ -7,7 +7,9 @@ use crate::game::Game;
 use crate::game::movement::tests::{arrive, world};
 
 /// What `/summon` can make of each variant of `Entity`, and the name each is shown by.
-const KINDS: [(&str, &str); 14] = [
+const KINDS: [(&str, &str); 15] = [
+    // First: it is gone after two ticks, and a kill takes one.
+    ("lightning_bolt", "Lightning Bolt"),
     ("item", "Stone"),
     ("experience_orb", "Experience Orb"),
     ("cow", "Cow"),
@@ -117,7 +119,7 @@ fn every_kind_is_teleported_turned_and_killed() {
             .find(|e| e.body().position[1] == -40.0);
         let turned = entity.expect(kind).rotation();
         let wanted = match kind {
-            "area_effect_cloud" | "falling_block" => [0.0, 0.0],
+            "area_effect_cloud" | "falling_block" | "lightning_bolt" => [0.0, 0.0],
             "experience_orb" => [0.0, 30.0],
             _ => [20.0, 30.0],
         };
@@ -125,6 +127,10 @@ fn every_kind_is_teleported_turned_and_killed() {
         let killed = run(&mut game, &format!("kill {selector}"));
         let wanted = told("commands.kill.success.single", &[name]);
         assert_eq!(killed, wanted, "{kind}");
+        // What a creature drops flies, and could come back past the spot of a later kind.
+        if kind == "cow" {
+            run(&mut game, "kill @e[type=item]");
+        }
         game.tick();
     }
     // A creature lies dead for a while and drops its loot; everything else is gone at once.

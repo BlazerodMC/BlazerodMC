@@ -266,19 +266,56 @@ fn commands_without_targets_act_on_whom_the_line_runs_as() {
     assert_eq!(game.players[&two].player.position, [1.5, -60.0, 1.5]);
     assert_eq!(game.players[&one].player.position, stayed);
     run(&mut game, "effect give p2 speed");
+    run(&mut game, "give p2 stone");
+    // How the answer of each success begins: after `as`, a failure says nothing.
     let lines = [
-        "effect clear",
-        "clear",
-        "spawnpoint",
-        "playsound minecraft:block.anvil.land",
-        "kill",
+        ("effect clear", "Removed every effect"),
+        ("clear", "Removed 1 item"),
+        ("spawnpoint", "Set spawn point"),
     ];
-    for line in lines {
+    for (line, start) in lines {
         let said = run(&mut game, &format!("execute as p2 run {line}"));
-        let failed = |said: &String| said.contains("requires") || said.contains("No ");
-        assert!(!said.iter().any(failed), "{line}: {said:?}");
+        let answered = said.iter().any(|said| said.contains(start));
+        assert!(answered, "{line}: {said:?}");
     }
+    let heard = |game: &mut Game| {
+        game.take_out(one);
+        game.take_out(two);
+        run(
+            game,
+            "execute as p2 at p2 run playsound minecraft:block.anvil.land",
+        );
+        [game.take_out(one).len(), game.take_out(two).len()]
+    };
+    let [first, second] = heard(&mut game);
+    assert!(first == 0 && second > 0, "{first} {second}");
+    run(&mut game, "execute as p2 run kill");
     assert!(game.players[&two].player.health <= 0.0 && game.players[&one].player.health > 0.0);
+}
+
+/// `as` and `positioned` change nothing of where the sender looks.
+#[test]
+fn a_step_keeps_what_it_does_not_change() {
+    let (mut game, one, two) = crowd();
+    operator(&mut game);
+    game.players.get_mut(&one).unwrap().player.yaw = 90.0;
+    let from = game.players[&one].player.position;
+    let cow = cows(&game)[0];
+    let mut moved = |line: &str| {
+        typed(&mut game, one, line);
+        let at = game.players[&two].player.position;
+        at.map(|c| (c * 100.0).round() / 100.0)
+    };
+    let line = "execute as @e[type=cow,limit=1] run tp p2 ^ ^ ^2";
+    assert_eq!(moved(line), [from[0] - 2.0, from[1], from[2]]);
+    let line = "execute positioned 10 -60 10 run tp p2 ^ ^ ^2";
+    assert_eq!(moved(line), [8.5, -60.0, 10.5]);
+    let line = "execute positioned ~ ~3 ~ run tp p2 ~ ~ ~";
+    assert_eq!(moved(line), [from[0], from[1] + 3.0, from[2]]);
+    // The second cow looks west and down: its position alone is taken.
+    let line = "execute positioned as @e[type=cow,x=4.5,y=-60,z=3.5,distance=..0.6] \
+                run tp p2 ^ ^ ^2";
+    assert_eq!(moved(line), [2.5, -60.0, cow[2]]);
 }
 
 #[test]

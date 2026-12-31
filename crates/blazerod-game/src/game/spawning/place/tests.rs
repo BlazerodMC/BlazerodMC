@@ -404,7 +404,8 @@ fn the_zombies_of_a_pack_are_young_or_grown_together() {
         let pack: Vec<bool> = (0..3)
             .map(|others| {
                 let at = [30.5, -60.0, 0.5];
-                game.new_mob_of_pack(&ZOMBIE, at, others, &mut pack_data).baby()
+                game.new_mob_of_pack(&ZOMBIE, at, others, &mut pack_data)
+                    .baby()
             })
             .collect();
         assert!(pack.iter().all(|&baby| baby == pack[0]), "{pack:?}");

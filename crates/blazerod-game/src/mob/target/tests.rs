@@ -248,7 +248,12 @@ fn no_blow_from_afar_or_through_a_wall() {
         let players = [player(7, east, 0.0)];
         let mut mob = zombie();
         mob.hunt.target = Some(7);
-        mob.attack(&seen(&world, &players), &mut Collider::default(), 1.0, false);
+        mob.attack(
+            &seen(&world, &players),
+            &mut Collider::default(),
+            1.0,
+            false,
+        );
         assert_eq!(mob.hunt.blow, None, "{east}");
     }
 }
@@ -387,7 +392,12 @@ fn no_way_is_searched_to_one_out_of_sight() {
     let mut mob = zombie();
     mob.on_ground = true;
     mob.hunt.target = Some(7);
-    mob.attack(&seen(&hidden, &players), &mut Collider::default(), 1.0, false);
+    mob.attack(
+        &seen(&hidden, &players),
+        &mut Collider::default(),
+        1.0,
+        false,
+    );
     assert_eq!((mob.hunt.pathed, mob.hunt.recalc), (None, 0));
 }
 
@@ -400,7 +410,12 @@ fn the_arms_wait_five_ticks() {
     mob.hunt.target = Some(7);
     let raised: Vec<bool> = (0..6)
         .map(|_| {
-            mob.attack(&seen(&world, &players), &mut Collider::default(), 1.0, false);
+            mob.attack(
+                &seen(&world, &players),
+                &mut Collider::default(),
+                1.0,
+                false,
+            );
             mob.hunt.aggressive
         })
         .collect();
@@ -496,7 +511,12 @@ fn it_looks_at_its_target() {
     let players = [player(7, 6.0, -2.0)];
     let mut mob = zombie();
     mob.hunt.target = Some(7);
-    mob.attack(&seen(&world, &players), &mut Collider::default(), 1.0, false);
+    mob.attack(
+        &seen(&world, &players),
+        &mut Collider::default(),
+        1.0,
+        false,
+    );
     let eyes = [6.5, 1.62, -1.5];
     assert_eq!(mob.control.looks_at(), (eyes, Some(30.0)));
 }

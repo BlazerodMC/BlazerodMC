@@ -242,7 +242,7 @@
 | ADM-0238 | `/difficulty` command | reports/commands.json | #253 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0239 | `/effect` command | reports/commands.json | #253 | done | #645 | `game::commands::effect::tests::give_computes_the_duration_and_the_particles_of_each_form`, `game::commands::effect::tests::give_and_clear_count_the_targets_they_change`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0240 | `/enchant` command | reports/commands.json | #253 | done | #850 | `game::commands::enchant::tests::an_enchantment_is_put_on_the_held_item` |
-| ADM-0241 | `/execute` command | reports/commands.json | #253 | todo | | |
+| ADM-0241 | `/execute` command | reports/commands.json | #253 | wip | | `game::commands::execute::tests::as_changes_who_runs_and_not_from_where`, `game::commands::execute::condition::tests::each_condition_passes_or_fails_and_keeps_or_drops_the_source` (lacks: `align`, `anchored`, `facing`, `rotated`, `on`, `in`, `store`, `summon`, `positioned over`; the conditions `score`, `predicate`, `function`, `stopwatch`, `data`, `items`, `slots`) |
 | ADM-0242 | `/experience` command | reports/commands.json | #253 | done | | `game::commands::experience::tests::points_are_given_and_taken_across_levels`, `game::commands::experience::tests::levels_are_added_and_below_zero_everything_goes`, `game::commands::experience::tests::several_players_are_counted_and_those_who_cannot_are_not` |
 | ADM-0243 | `/fetchprofile` command | reports/commands.json | #253 | todo | | |
 | ADM-0244 | `/fill` command | reports/commands.json | #253 | wip | | `game::commands::fill::tests::a_box_is_filled_whatever_the_order_of_its_corners`, `command::block::tests::filters_are_read_and_completed_as_vanilla_does` (lacks: the data of a block entity, in braces, is refused; a chunk which is not loaded between the two corners is left as it is) |
@@ -272,7 +272,7 @@
 | ADM-0268 | `/posteffect` command | reports/commands.json | #254 | todo | | |
 | ADM-0269 | `/publish` command | reports/commands.json | #255 | todo | | |
 | ADM-0270 | `/random` command | reports/commands.json | #255 | done | #755 | `game::commands::tests::a_random_sequence_gives_its_draws_and_starts_again_when_reset`, `game::commands::tests::a_draw_has_the_random_sequences_saved`, `game::commands::tests::a_random_range_is_checked`, `game::commands::tests::a_roll_is_told_to_everyone_and_sequences_are_for_operators` |
-| ADM-0271 | `/recipe` command | reports/commands.json | #255 | todo | | |
+| ADM-0271 | `/recipe` command | reports/commands.json | #255 | done | #1000 | `game::commands::recipe::tests::every_recipe_goes_to_every_player` |
 | ADM-0272 | `/reload` command | reports/commands.json | #255 | todo | | |
 | ADM-0273 | `/return` command | reports/commands.json | #255 | todo | | |
 | ADM-0274 | `/ride` command | reports/commands.json | #255 | todo | | |
@@ -538,7 +538,7 @@
 | ADM-0534 | Axes argument (xyz without duplicates) for alignment | commands/arguments/coordinates/SwizzleArgument.java parse | #227 | todo | | |
 | ADM-0535 | Function argument: identifier or #tag with unknown function or tag errors | commands/arguments/item/FunctionArgument.java parse | #228 | todo | | |
 | ADM-0536 | Resource argument: refusal of non-summonable entities | commands/arguments/ResourceArgument.java getSummonableEntityType | #227 | done | | `summon_takes_data_and_refuses_what_it_cannot_make` |
-| ADM-0537 | Recipe argument: refusal of special recipes that cannot be learned | commands/arguments/ResourceArgument.java getLearnableRecipe | #227 | todo | | |
+| ADM-0537 | Recipe argument: refusal of special recipes that cannot be learned | commands/arguments/ResourceArgument.java getLearnableRecipe | #227 | done | #1000 | `game::commands::recipe::tests::a_recipe_which_does_not_exist_is_refused` |
 | ADM-0538 | Resource selector with * and ? wildcards, minecraft namespace by default, error if no result | commands/arguments/ResourceSelectorArgument.java selectFromRegistry | #227 | todo | | |
 | ADM-0539 | Durations with units d, s, t, min/max bounds and rounding to ticks | commands/arguments/TimeArgument.java parse | #227 | done | #662 | `game::commands::time::tests::a_time_is_read_as_ticks` |
 | ADM-0540 | Integer and decimal range arguments (a..b) | commands/arguments/RangeArgument.java fromReader | #227 | todo | | |

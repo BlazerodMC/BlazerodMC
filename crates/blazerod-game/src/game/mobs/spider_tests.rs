@@ -1,6 +1,7 @@
 //! Spiders: the wall, the leap, the light, the bite and what a hard world gives them.
 
 use blazerod_data::{Block, MobEffect};
+use blazerod_nbt::Tag;
 
 use super::*;
 use crate::game::Input;
@@ -30,7 +31,8 @@ fn ready(time: &str) -> (Game, i32) {
 /// One of `kind`, `south` blocks from the player.
 fn summon(game: &mut Game, player: i32, kind: &str, south: f64, data: &str) -> i32 {
     let [x, y, z] = game.players[&player].player.position;
-    run(game, &format!("summon {kind} {x} {y} {} {data}", z + south));
+    let line = format!("summon {kind} {x} {y} {} {data}", z + south);
+    run(game, line.trim_end());
     game.mobs().iter().last().unwrap().id
 }
 
@@ -143,8 +145,12 @@ fn spiders_are_what_vanillas_are() {
     let [spider, cave] = [spider, cave].map(|id| mob(&game, id));
     assert_eq!((spider.health, cave.health), (16.0, 12.0));
     assert!(spider.effects.is_empty());
-    let bonus = |mob: &Mob| format!("{:?}", mob.save()).contains("random_spawn_bonus");
-    assert!(bonus(&spider) && !bonus(&cave));
+    // Summoned with a tag, nothing is drawn: these two are made as in the wild.
+    let at = game.players[&player].player.position;
+    let drawn = [&SPIDER, &CAVE_SPIDER].map(|species| game.new_mob(species, at));
+    let name = format!("{:?}", Tag::String("minecraft:random_spawn_bonus".into()));
+    let bonus = |mob: &Mob| format!("{:?}", mob.save().get("attributes")).contains(&name);
+    assert!(bonus(&drawn[0]) && !bonus(&drawn[1]));
 }
 
 #[test]

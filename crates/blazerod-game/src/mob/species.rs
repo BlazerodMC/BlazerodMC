@@ -12,11 +12,13 @@ use crate::game::mobs::biome_tagged;
 
 mod cow;
 mod pig;
+mod skeleton;
 mod spider;
 mod zombie;
 
 pub use cow::COW;
 pub use pig::PIG;
+pub use skeleton::SKELETON;
 pub use spider::{CAVE_SPIDER, SPIDER};
 pub use zombie::ZOMBIE;
 
@@ -217,7 +219,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 5] = [&COW, &PIG, &ZOMBIE, &SPIDER, &CAVE_SPIDER];
+pub(crate) const SPECIES: [&Species; 6] = [&COW, &PIG, &SKELETON, &SPIDER, &CAVE_SPIDER, &ZOMBIE];
 
 impl Species {
     /// Whether it climbs what it walks into (`Spider`), and so does a cave spider.
