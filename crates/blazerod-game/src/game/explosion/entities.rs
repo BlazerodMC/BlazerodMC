@@ -269,6 +269,7 @@ fn blame(center: [f64; 3], source: &Source) -> (Option<u16>, Option<Through>, Pl
     let placed = Placed {
         creature: source.creature,
         no_projectile: true,
+        uncaused: !source.creature,
         ..Placed::default()
     };
     (DAMAGE_TYPE.registry.id(kind), through, placed)
