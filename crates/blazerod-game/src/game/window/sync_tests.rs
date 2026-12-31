@@ -10,7 +10,7 @@ use blazerod_protocol::{List, VarInt};
 use super::container_tests::{AT, double, open, survival};
 use super::tests::window;
 use crate::game::movement::tests::packets;
-use crate::game::{Game, Input, Seen};
+use crate::game::{Game, Input, Out, Seen};
 
 const PLANKS: &str = "minecraft:oak_planks";
 
@@ -180,4 +180,41 @@ fn a_block_placed_sends_the_hand_alone() {
     game.tick();
     let found = sent(&mut game, id);
     assert_eq!(found, ["slot 0 2 36 4"]);
+}
+
+/// The bytes a shift click into a double chest sends back, with 36 full stacks in the inventory:
+/// none for a right guess, and what every click was sent before for a wrong state.
+#[test]
+fn the_bytes_of_a_shift_click_into_a_double_chest() {
+    let stacks: Vec<(i8, &str, i32)> = (0..36).map(|slot| (slot, PLANKS, 64)).collect();
+    let bytes = |state_id| {
+        let (mut game, id) = double(&stacks);
+        open(&mut game, id, AT);
+        game.tick();
+        packets(&mut game, id);
+        let input = Input::Click {
+            container: window(&game, id),
+            slot: 54,
+            button: 0,
+            input: ContainerInput::QuickMove,
+            seen: Box::new(Seen {
+                state_id,
+                changed: vec![(54, None), (0, planks(64))],
+                carried: None,
+            }),
+        };
+        game.input(id, input).unwrap();
+        game.tick();
+        let sent = game.take_out(id).into_iter().map(|out| match out {
+            Out::Packet(body) => match Clientbound::decode(&body) {
+                Ok(Clientbound::ContainerSetContent(_))
+                | Ok(Clientbound::ContainerSetSlot(_))
+                | Ok(Clientbound::SetCursorItem(_)) => body.len(),
+                _ => 0,
+            },
+            _ => 0,
+        });
+        sent.sum::<usize>()
+    };
+    assert_eq!((bytes(0), bytes(1)), (203, 0));
 }

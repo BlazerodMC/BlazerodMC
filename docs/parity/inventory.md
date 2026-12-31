@@ -32,7 +32,7 @@
 | INV-0028 | Diverging state ID: full resynchronization, otherwise differential from the client's hashes | server/network/ServerGamePacketListenerImpl.java handleContainerClick | #71 | todo | | |
 | INV-0029 | Creative slot: valid slots 1-45 and stack size, dropping limited by anti-spam | server/network/ServerGamePacketListenerImpl.java handleSetCreativeModeSlot | #71 | todo | | |
 | INV-0030 | Menu button validated then broadcast | server/network/ServerGamePacketListenerImpl.java handleContainerButtonClick | #71 | todo | | |
-| INV-0031 | Recipe placement from the book: recipe unlocked, placement possible, ghost if ingredients are missing | server/network/ServerGamePacketListenerImpl.java handlePlaceRecipe | #71 | done | #PR3 | `game::recipes::tests::a_click_on_a_recipe_fills_the_grid_and_the_client_is_told` |
+| INV-0031 | Recipe placement from the book: recipe unlocked, placement possible, ghost if ingredients are missing | server/network/ServerGamePacketListenerImpl.java handlePlaceRecipe | #71 | done | #1045 | `game::recipes::tests::a_click_on_a_recipe_fills_the_grid_and_the_client_is_told` |
 | INV-0032 | Selection of a villager trade and automatic moving of ingredients | server/network/ServerGamePacketListenerImpl.java handleSelectTrade | #71 | todo | | |
 | INV-0033 | Selection of an item in a bundle | server/network/ServerGamePacketListenerImpl.java handleBundleItemSelectedPacket | #71 | todo | | |
 | INV-0034 | Disabling of crafter slots | server/network/ServerGamePacketListenerImpl.java handleContainerSlotStateChanged | #71 | todo | | |
@@ -54,11 +54,11 @@
 | INV-0050 | Drag distribution: equal, single or cloning, with a state machine | world/inventory/AbstractContainerMenu.java doClick | #72 | done | #405 | `inventory::menu::tests::drags_share_the_cursor` |
 | INV-0051 | Items that override stacked click (bundle…) | world/inventory/AbstractContainerMenu.java tryItemClickBehaviourOverride | #72 | todo | | |
 | INV-0052 | Moving a stack to a slot range (merge then empty slots) | world/inventory/AbstractContainerMenu.java moveItemStackTo | #72 | todo | | |
-| INV-0053 | Differential synchronization of slots, cursor and properties; state ID on 15 bits | world/inventory/AbstractContainerMenu.java broadcastChanges | #72 | todo | | |
+| INV-0053 | Differential synchronization of slots, cursor and properties; state ID on 15 bits | world/inventory/AbstractContainerMenu.java broadcastChanges | #72 | done | #PR4 | `game::window::sync_tests::only_what_was_guessed_wrong_is_sent` |
 | INV-0054 | Client hashes remembered to only resend divergences | world/inventory/AbstractContainerMenu.java setRemoteSlotUnsafe | #72 | todo | | |
 | INV-0055 | Closing: cursor item returned to the inventory or dropped | world/inventory/AbstractContainerMenu.java removed | #72 | todo | | |
 | INV-0056 | Menu validity: block present and in range | world/inventory/AbstractContainerMenu.java stillValid | #72 | done | #907, #968 | game::window::container_tests::a_chest_broken_or_left_behind_closes_and_nothing_is_doubled, game::window::tests::a_table_broken_or_left_behind_closes_the_window |
-| INV-0057 | State transfer between menus sharing slots | world/inventory/AbstractContainerMenu.java transferState | #72 | todo | | |
+| INV-0057 | State transfer between menus sharing slots | world/inventory/AbstractContainerMenu.java transferState | #72 | done | #PR4 | `game::window::sync_tests::a_click_after_a_close_compares_with_what_the_window_sent` |
 | INV-0058 | Comparator signal computed from a container's contents | world/inventory/AbstractContainerMenu.java getRedstoneSignalFromContainer | #73 | done | #841 | block::redstone::tests::comparators::a_block_behind_or_behind_a_conductor_shows_how_full_it_is |
 | INV-0059 | Partial removal refused if the slot forbids modification | world/inventory/Slot.java tryRemove | #75 | todo | | |
 | INV-0060 | Armor slots: equippable item, size 1, curse of binding blocks removal | world/inventory/ArmorSlot.java mayPickup | #73 | done | | `inventory::menu::tests::only_what_can_be_worn_goes_in_the_armor_slots`, `inventory::menu::tests::a_binding_curse_holds_the_armor_outside_creative` |
@@ -95,12 +95,12 @@
 | INV-0091 | Trading: transaction, villager XP, statistic | world/inventory/MerchantResultSlot.java onTake | #75 | todo | | |
 | INV-0092 | Crafter: slots that can be disabled, result preview | world/inventory/CrafterMenu.java setSlotState | #74 | todo | | |
 | INV-0093 | Lectern: page change, jump and book removal (if allowed) | world/inventory/LecternMenu.java clickMenuButton | #75 | todo | | |
-| INV-0094 | Recipe placement: removal of the old grid and ghost recipes | world/inventory/AbstractCraftingMenu.java handlePlacement | #73 | done | #PR3 | `game::recipes::tests::a_recipe_with_things_missing_is_shown_as_a_ghost` |
+| INV-0094 | Recipe placement: removal of the old grid and ghost recipes | world/inventory/AbstractCraftingMenu.java handlePlacement | #73 | done | #1045 | `game::recipes::tests::a_recipe_with_things_missing_is_shown_as_a_ghost` |
 | INV-0095 | Shulker: forbidden to put other containers in it | world/inventory/ShulkerBoxSlot.java mayPlace | #75 | done | #979 | game::window::shulker_tests::no_shulker_box_goes_into_a_shulker_box |
 | INV-0096 | Ender chest per player, linked to the opened block | world/inventory/PlayerEnderChestContainer.java stillValid | #75 | done | #968 | game::window::ender_tests::what_is_put_in_follows_the_player_from_chest_to_chest, `game::window::ender_tests::a_broken_chest_shuts_the_window_and_the_player_keeps_everything` |
 | INV-0097 | Chests with 1-6 rows, opening/closing signaled to the container | world/inventory/ChestMenu.java removed | #73 | wip | #968 | game::window::opener_tests::the_lid_of_a_chest_follows_the_count_of_those_who_look (missing: only the menus of 3 and 6 rows) |
-| INV-0098 | Recipe placement from the book: fill the grid, max quantity, ghost recipe if impossible | recipebook/ServerPlaceRecipe.java placeRecipe | #70 | done | #PR3 | `inventory::menu::place::tests::shift_lays_as_many_as_can_be_made` |
-| INV-0099 | Placement refused if the grid cannot be emptied without loss | recipebook/ServerPlaceRecipe.java testClearGrid | #70 | done | #PR3 | `inventory::menu::place::tests::a_grid_which_cannot_be_emptied_stays_in_survival_and_drops_in_creative` |
+| INV-0098 | Recipe placement from the book: fill the grid, max quantity, ghost recipe if impossible | recipebook/ServerPlaceRecipe.java placeRecipe | #70 | done | #1045 | `inventory::menu::place::tests::shift_lays_as_many_as_can_be_made` |
+| INV-0099 | Placement refused if the grid cannot be emptied without loss | recipebook/ServerPlaceRecipe.java testClearGrid | #70 | done | #1045 | `inventory::menu::place::tests::a_grid_which_cannot_be_emptied_stays_in_survival_and_drops_in_creative` |
 | INV-0100 | Slot argument: named range reduced to a single slot | commands/arguments/SlotArgument.java parse | #70 | todo | | |
 | INV-0101 | Slot source argument: named range, reference or inline definition | commands/arguments/SlotSourceArgument.java parse | #70 | todo | | |
 | INV-0102 | Mount menu: closed if dead, inventory replaced or out of interaction range | world/inventory/AbstractMountInventoryMenu.java stillValid | #73 | todo | | |

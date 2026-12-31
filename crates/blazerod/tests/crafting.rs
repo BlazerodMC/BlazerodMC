@@ -219,13 +219,8 @@ fn a_pickaxe_is_made_from_logs() {
     let close = ContainerClose {
         container_id: VarInt(window),
     };
+    // Nothing is sent again: the window had it all. The file below says where it is.
     send(&mut client, Serverbound::ContainerClose(close));
-    let (of_window, slots) = content(&mut client);
-    assert_eq!(
-        (of_window, slots[43].clone()),
-        (0, of("minecraft:wooden_pickaxe", 1))
-    );
-
     drop(client);
     server.stop();
     let world = WorldDir::open(server.dir.join("world")).unwrap();

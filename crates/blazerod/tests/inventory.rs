@@ -303,8 +303,13 @@ fn clicked_stacks_move_and_the_one_on_the_mouse_drops_on_leaving() {
         }),
     );
     // The second slot of the hotbar is unknown: the first free one is where it came from.
-    let (items, carried) = content(&mut client);
-    assert_eq!((&items[38], carried), (&before[38], ItemStack::EMPTY));
+    // It comes back alone, then the empty cursor.
+    assert_eq!(slot(&mut client), (38, before[38].clone()));
+    let body = expect(&mut client, ids::SET_CURSOR_ITEM);
+    let Ok(Clientbound::SetCursorItem(cursor)) = Clientbound::decode(&body) else {
+        panic!("not the cursor");
+    };
+    assert_eq!(cursor.item, ItemStack::EMPTY);
     // The sword is put in the bag, then the player leaves with the stone on the mouse.
     send(&mut client, click(36, 0, ContainerInput::QuickMove));
     let (items, _) = content(&mut client);

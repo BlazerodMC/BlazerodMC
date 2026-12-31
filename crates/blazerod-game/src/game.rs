@@ -260,13 +260,13 @@ pub enum Input {
         input: ContainerInput,
         seen: Box<Seen>,
     },
-    /// `container_button_click`: a button of the window `container`.
     /// A click on a recipe of the book of the window `container`.
     PlaceRecipe {
         container: i32,
         display: i32,
         most: bool,
     },
+    /// `container_button_click`: a button of the window `container`.
     ContainerButton {
         container: i32,
         button: i32,

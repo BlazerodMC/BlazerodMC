@@ -251,7 +251,7 @@ fn laid(game: &Game, id: i32) -> i32 {
     held.sum()
 }
 
-/// What the client is sent: a ghost recipe with its window and display, or the content.
+/// What the client is sent: a ghost recipe with its window and display, or slots.
 fn answered(game: &mut Game, id: i32) -> Vec<String> {
     advance(game, &[]);
     let out = game.take_out(id);
@@ -262,6 +262,7 @@ fn answered(game: &mut Game, id: i32) -> Vec<String> {
                 ghost.container_id.0, ghost.display.0
             )),
             Packet::ContainerSetContent(_) => Some("content".to_owned()),
+            Packet::ContainerSetSlot(p) => Some(format!("slot {}", p.slot)),
             _ => None,
         },
         _ => None,
@@ -274,7 +275,8 @@ fn a_click_on_a_recipe_fills_the_grid_and_the_client_is_told() {
     let (mut game, id) = knowing("oak_planks", &["oak_log 3"]);
     clicked(&mut game, id, 0, "oak_planks", false);
     assert_eq!(laid(&game, id), 1);
-    assert_eq!(answered(&mut game, id), ["content"]);
+    // The result, the cell of the grid and the logs left.
+    assert_eq!(answered(&mut game, id), ["slot 0", "slot 1", "slot 36"]);
     clicked(&mut game, id, 0, "oak_planks", true);
     assert_eq!(laid(&game, id), 3);
 }
@@ -287,7 +289,8 @@ fn a_recipe_with_things_missing_is_shown_as_a_ghost() {
     let recipe = &BOOK[usize::from(book_index("minecraft:crafting_table").unwrap())];
     let shown = &recipe.displays[0][..usize::from(recipe.shown[0])];
     let ghost = format!("ghost 0 {shown:?}");
-    assert_eq!(answered(&mut game, id), [ghost, "content".to_owned()]);
+    // The grid was empty: no slot changed.
+    assert_eq!(answered(&mut game, id), [ghost]);
 }
 
 #[test]
