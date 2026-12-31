@@ -96,6 +96,7 @@ mod freezing;
 mod furnaces;
 mod hazards;
 mod hoppers;
+mod jukebox;
 mod hunger;
 mod ignite;
 mod item_harm;
