@@ -246,6 +246,14 @@ pub enum Input {
         rotation: Option<[f32; 2]>,
         on_ground: bool,
     },
+    /// The one who steers has moved their vehicle: yaw and pitch.
+    MoveVehicle {
+        position: [f64; 3],
+        rotation: [f32; 2],
+        on_ground: bool,
+    },
+    /// Which of the two oars of their boat they pull.
+    Paddle([bool; 2]),
     AcceptTeleport {
         id: i32,
         position: [f64; 3],
@@ -767,6 +775,7 @@ impl Playing {
             Input::ChatCommand(_) | Input::SignedCommand(_) | Input::Chat(_) => {}
             // Handled by the game.
             Input::Attack(_) | Input::SignUpdate { .. } | Input::Interact { .. } => {}
+            Input::MoveVehicle { .. } | Input::Paddle(_) => {}
             // The last is handled before, where the game is at hand.
             Input::SlotState { .. } | Input::SetBeacon(..) => {}
             Input::VerifiedCommand(..) | Input::VerifiedChat(..) => {}
@@ -1475,6 +1484,12 @@ impl Game {
             Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
             Input::Attack(target) => self.attack_packet(id, *target),
             Input::Interact { target, offhand } => self.interact_packet(id, *target, *offhand),
+            Input::Paddle(paddles) => self.paddle(id, *paddles),
+            &Input::MoveVehicle {
+                position,
+                rotation,
+                on_ground,
+            } => return self.move_vehicle(id, position, rotation, on_ground),
             Input::Action {
                 action: PlayerActionKind::Stab,
                 ..

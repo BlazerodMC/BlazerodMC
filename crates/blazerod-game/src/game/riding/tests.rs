@@ -11,7 +11,7 @@ use crate::inventory::{Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
 /// A boat two blocks south of a player in survival, who looks south.
-fn beside_a_boat() -> (Game, i32, i32, f64) {
+pub(super) fn beside_a_boat() -> (Game, i32, i32, f64) {
     let (mut game, player) = ready();
     accept(&mut game, player);
     run(&mut game, "gamemode survival @a");
@@ -24,7 +24,7 @@ fn beside_a_boat() -> (Game, i32, i32, f64) {
 }
 
 /// Loaded, with the teleport under way accepted.
-fn accept(game: &mut Game, player: i32) {
+pub(super) fn accept(game: &mut Game, player: i32) {
     let accept = Input::AcceptTeleport {
         id: game.players[&player].teleport_id(),
         position: game.players[&player].player.position,
@@ -36,7 +36,7 @@ fn accept(game: &mut Game, player: i32) {
     game.input(player, Input::Loaded).unwrap();
 }
 
-fn use_it(game: &mut Game, player: i32, target: i32) {
+pub(super) fn use_it(game: &mut Game, player: i32, target: i32) {
     let input = Input::Interact {
         target,
         offhand: false,
@@ -44,7 +44,7 @@ fn use_it(game: &mut Game, player: i32, target: i32) {
     game.input(player, input).unwrap();
 }
 
-fn boat(game: &Game, id: i32) -> &Boat {
+pub(super) fn boat(game: &Game, id: i32) -> &Boat {
     game.boats().get(id).unwrap()
 }
 

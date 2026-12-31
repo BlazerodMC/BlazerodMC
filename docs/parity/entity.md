@@ -125,7 +125,7 @@
 | ENT-0121 | `silverfish` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0122 | `skeleton` entity | reports/registries.json (entity_type) | #126 | wip | #1022 | `a_skeleton_shoots_with_the_enchantments_of_its_bow` (missing: no melee without a bow, does not flee the sun or wolves, drops no bow) |
 | ENT-0123 | `skeleton_horse` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | wip | #PR | `game::mobs::cube_tests` (missing: natural spawning, golems, riding) |
 | ENT-0125 | `small_fireball` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0126 | `sniffer` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0127 | `snow_golem` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -437,7 +437,7 @@
 | ENT-0433 | Vehicles: health by accumulated damage, destruction > 40, instant in creative, item dropped with name | world/entity/vehicle/VehicleEntity.java hurtServer | #179 | wip | | `game::boats::tests::a_blow_shakes_a_boat_and_enough_of_them_give_it_back` (missing: arrows, fire and cactus do not harm a boat) |
 | ENT-0434 | Vehicles: mob explosions ignored without mob_griefing, entity_drops gamerule | world/entity/vehicle/VehicleEntity.java ignoreExplosion | #179 | todo | | |
 | ENT-0435 | Boat: states (water, underwater, ground, air) and buoyancy | world/entity/vehicle/boat/AbstractBoat.java floatBoat | #179 | todo | | |
-| ENT-0436 | Boat: control by the driver and synced paddles, sounds | world/entity/vehicle/boat/AbstractBoat.java controlBoat | #179 | todo | | |
+| ENT-0436 | Boat: control by the driver and synced paddles, sounds | world/entity/vehicle/boat/AbstractBoat.java controlBoat | #179 | wip | | `game::riding::steering::tests::the_boat_goes_where_who_steers_takes_it_and_they_with_it`, `a_boat_is_not_taken_into_a_wall`, `the_oars_show_while_somebody_steers` (missing: paddle sounds, the kick for a floating vehicle) |
 | ENT-0437 | Boat: ground friction according to blocks (ice) and fall | world/entity/vehicle/boat/AbstractBoat.java getGroundFriction | #179 | todo | | |
 | ENT-0438 | Boat: ejection after 60 ticks underwater | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | todo | | |
 | ENT-0439 | Boat: automatic boarding of nearby entities, 2 seats (1 with chest) | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | wip | | `game::riding::tests::a_second_sits_behind_the_first_and_a_third_finds_no_seat` (missing: creatures which get in, chest boats) |

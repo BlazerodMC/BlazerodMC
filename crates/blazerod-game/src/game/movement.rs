@@ -466,9 +466,19 @@ impl Playing {
             Input::AcceptTeleport { id, position, .. } if id == self.travel.teleport.id => {
                 (awaiting.unwrap_or(position), position)
             }
+            // A rider is where their vehicle is, give or take the seat.
+            Input::MoveVehicle { position, .. } => (self.player.position, position),
             _ => return 0,
         };
         self.price([0, 1, 2].map(|a| to[a] - from[a]))
+    }
+
+    /// Takes the cost of having a vehicle moved to `to` from the budget of the tick.
+    pub(super) fn charge_vehicle(&mut self, to: [f64; 3], load: &mut u64) {
+        let from = self.player.position;
+        let price = self.price([0, 1, 2].map(|a| to[a] - from[a]));
+        self.travel.spent += price;
+        *load += price;
     }
 
     /// A `move_player` packet. `position` may be infinite, not NaN.
@@ -508,7 +518,6 @@ impl Playing {
     }
 
     /// Whether the client has yet to accept a teleport: what it says of where it is counts not.
-    #[cfg(test)]
     pub(super) fn awaits_teleport(&self) -> bool {
         self.travel.teleport.awaiting.is_some()
     }

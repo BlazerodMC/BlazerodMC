@@ -216,18 +216,61 @@ fn its_window_takes_one_payment_and_shows_its_values() {
     click(&mut game, id, 1, Pickup);
     click(&mut game, id, 0, Pickup);
     assert_eq!(menu(&game, id, 0), 1);
+}
+
+/// The values told to the window since the last call, by their place.
+fn told(game: &mut Game, id: i32) -> Vec<(i16, i16)> {
+    let sent = packets(game, id).into_iter();
+    sent.filter_map(|packet| match packet {
+        Clientbound::ContainerSetData(data) => Some((data.id, data.value)),
+        _ => None,
+    })
+    .collect()
+}
+
+/// What the window is told of `effect`: its id and one, none being 0.
+fn shown(effect: MobEffect) -> i16 {
+    i16::try_from(effect.id()).unwrap() + 1
+}
+
+#[test]
+fn its_window_is_told_the_levels_and_the_powers() {
+    let (mut game, id) = beacon(GameType::Survival, 2);
+    chosen(&mut game, MobEffect::HASTE, None);
+    run(&mut game, SETTLED);
+    packets(&mut game, id);
+    use_block(&mut game, id, AT, false);
     game.tick();
-    let data: Vec<(i16, i16)> = packets(&mut game, id)
-        .into_iter()
-        .filter_map(|packet| match packet {
-            Clientbound::ContainerSetData(data) => Some((data.id, data.value)),
-            _ => None,
-        })
-        .collect();
-    assert!(
-        data.is_empty() || data.iter().all(|&(at, _)| at < 3),
-        "{data:?}"
-    );
+    let opened = told(&mut game, id);
+    assert_eq!(opened, [(0, 2), (1, shown(MobEffect::HASTE)), (2, 0)]);
+    set(&mut game, [AT[0] + 2, AT[1] - 2, AT[2] + 2], Block::STONE);
+    run(&mut game, 90);
+    assert_eq!(told(&mut game, id), [(0, 1)]);
+}
+
+#[test]
+fn the_second_power_is_chosen_in_the_window() {
+    for second in [MobEffect::REGENERATION, MobEffect::SPEED] {
+        let (mut game, id) = open(4, "{id:\"minecraft:diamond\",count:1}");
+        click(&mut game, id, HOTBAR, QuickMove);
+        game.tick();
+        packets(&mut game, id);
+        set_beacon(&mut game, id, MobEffect::SPEED, Some(second));
+        let entry = game.chunks.worker_entry(AT).unwrap();
+        assert_eq!(super::kept(entry, "secondary_effect"), Some(second));
+        game.tick();
+        assert!(told(&mut game, id).contains(&(2, shown(second))));
+    }
+}
+
+#[test]
+fn a_choice_without_its_window_is_ignored() {
+    let (mut game, id) = beacon(GameType::Survival, 1);
+    run(&mut game, SETTLED);
+    set_beacon(&mut game, id, MobEffect::SPEED, None);
+    assert!(game.take_expelled().is_empty());
+    let entry = game.chunks.worker_entry(AT).unwrap();
+    assert_eq!(super::kept(entry, "primary_effect"), None);
 }
 
 #[test]

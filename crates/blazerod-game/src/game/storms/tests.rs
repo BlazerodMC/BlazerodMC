@@ -9,6 +9,7 @@ use crate::block::is_lightning_rod;
 use crate::collision::BlockView;
 use crate::entities::Of;
 use crate::game::movement::tests::{FLOOR, advance, advance_biome, entered, packets, world};
+use crate::mob::Mob;
 use crate::world_change::UPDATE_ALL;
 
 const GROUND: i32 = FLOOR as i32;
@@ -67,11 +68,13 @@ fn powered(game: &Game, at: [i32; 3]) -> bool {
     state(game, at).get(properties::POWERED) == Some(true)
 }
 
-/// The first seed whose first chance in [`CHANCE`] comes up.
+/// The first seed whose first chance in 100000 comes up.
 fn lucky() -> LegacyRandom {
+    // Said here too: the same seed gives nought for a divisor of it.
+    assert_eq!(CHANCE, 100_000);
     (0..)
         .map(LegacyRandom::new)
-        .find(|random| random.clone().next_int_bounded(CHANCE) == 0)
+        .find(|random| random.clone().next_int_bounded(100_000) == 0)
         .unwrap()
 }
 
@@ -266,6 +269,18 @@ fn the_living_who_draw_the_bolt_are_drawn_from_with_players_and_spectators() {
     game.run_console(&format!("summon cow 2.5 {FLOOR} 0.5"), true);
     let living = game.living_under_the_sky([0, GROUND, 0]);
     assert_eq!(living, [[0, GROUND, 0], [2, GROUND, 0]]);
+    // A creature which is dying is not one of them.
+    game.run_console(&format!("summon cow -2.5 {FLOOR} 0.5"), true);
+    assert_eq!(game.living_under_the_sky([0, GROUND, 0]).len(), 3);
+    let cows: Vec<i32> = {
+        let mobs: Of<'_, Mob> = game.entities.store.of();
+        mobs.iter().map(|mob| mob.id).collect()
+    };
+    game.entities.store.get_mut::<Mob>(cows[1]).unwrap().health = 0.0;
+    // The dead draw nothing.
+    game.players.get_mut(&id).unwrap().player.health = 0.0;
+    assert_eq!(game.living_under_the_sky([0, GROUND, 0]), [[2, GROUND, 0]]);
+    game.players.get_mut(&id).unwrap().player.health = 20.0;
     let mut seen = [0; 2];
     for seed in 0..200 {
         game.loot.level = LegacyRandom::new(spread(seed));
@@ -436,6 +451,13 @@ fn a_bolt_which_is_only_seen_harms_and_lights_nothing_but_powers_a_rod() {
         .flat_map(|x| (-3..=3).map(move |z| [x, GROUND, z]))
         .filter(|&near| state(&game, near).block() == Block::FIRE);
     assert_eq!(burning.count(), 0);
+    // On the ground, where the other kind lays fire.
+    for visual_only in [true, false] {
+        let below = [-6, GROUND - 1, -6];
+        bolt_on(&mut game, below, visual_only);
+        let fire = state(&game, [-6, GROUND, -6]).block() == Block::FIRE;
+        assert_eq!(fire, !visual_only);
+    }
 }
 
 #[test]
