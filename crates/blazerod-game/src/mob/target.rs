@@ -27,7 +27,7 @@ const REACH: f64 = 0.828_285_694_122_314_5;
 pub(crate) struct Hunt {
     pub(crate) target: Option<i32>,
     /// The target is kept by `HurtByTargetGoal`, which others do not take from it.
-    avenging: bool,
+    pub(super) avenging: bool,
     /// The target was given by a call: no goal of its own holds it, so neither the distance
     /// nor the sight drops it.
     called: bool,
@@ -60,7 +60,7 @@ impl Mob {
         let goals = self.species.goals.iter();
         goals
             .into_iter()
-            .any(|(_, goal)| matches!(goal, Goal::Attack(_) | Goal::Bow(_)))
+            .any(|(_, goal)| matches!(goal, Goal::Attack(_) | Goal::Bite(_) | Goal::Bow(_)))
     }
 
     /// `setLastHurtByMob`.
@@ -90,7 +90,7 @@ impl Mob {
         players.find(|player| player.id == id && player.attackable)
     }
 
-    fn forget(&mut self) {
+    pub(super) fn forget(&mut self) {
         self.hunt.target = None;
         self.hunt.avenging = false;
         self.hunt.called = false;
@@ -155,6 +155,11 @@ impl Mob {
         if self.hunt.target.is_some() && !self.hunt.called {
             return;
         }
+        // A spider looks for nobody in the light (`SpiderTargetGoal`).
+        let shy = |&(_, goal): &(u8, Goal)| matches!(goal, Goal::Bite(_));
+        if self.species.goals.iter().any(shy) && self.in_light(seen) {
+            return;
+        }
         // One chance in five (`reducedTickDelay(10)`).
         if self.ai.random.next_int_bounded(5) != 0 {
             return;
@@ -193,12 +198,15 @@ impl Mob {
         (0..3).all(|a| own.min[a] - grow[a] < theirs[1][a] && own.max[a] + grow[a] > theirs[0][a])
     }
 
-    /// `MeleeAttackGoal.tick`: the way to the target, and the blow.
+    /// `MeleeAttackGoal.tick`: the way to the target, and the blow. `relentless`
+    /// (`followingTargetEvenIfNotSeen`): the way follows a target out of sight too, and it has
+    /// no arms to raise.
     pub(super) fn attack<V: BlockView>(
         &mut self,
         seen: &Seen<V>,
         collider: &mut crate::collision::Collider,
         modifier: f64,
+        relentless: bool,
     ) {
         let Some(player) = self.target_of(seen) else {
             return;
@@ -211,7 +219,10 @@ impl Mob {
             .hunt
             .pathed
             .is_none_or(|at| squared(at, player.position) >= 1.0);
-        if sees && self.hunt.recalc <= 0 && (moved || self.ai.random.next_float() < 0.05) {
+        if (sees || relentless)
+            && self.hunt.recalc <= 0
+            && (moved || self.ai.random.next_float() < 0.05)
+        {
             self.hunt.pathed = Some(player.position);
             self.hunt.recalc = 4 + self.ai.random.next_int_bounded(7);
             let far = squared(self.position, player.position);
@@ -228,6 +239,9 @@ impl Mob {
         if self.hunt.cooldown == 0 && self.within_reach(&player) && sees {
             self.hunt.cooldown = 20;
             self.hunt.blow = Some(player.id);
+        }
+        if relentless {
+            return;
         }
         // `ZombieAttackGoal`: the arms go up half way to the next blow.
         self.hunt.raising += 1;

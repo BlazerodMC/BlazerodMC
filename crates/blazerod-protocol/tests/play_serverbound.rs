@@ -168,8 +168,37 @@ fn recipe_book_packets_match_vanilla() {
             display: VarInt(300),
         }),
     );
+    // The window, the display, then whether shift was held.
+    check(
+        "2702ac0201",
+        S::PlaceRecipe(PlaceRecipe {
+            container_id: VarInt(2),
+            display: VarInt(300),
+            use_max_items: true,
+        }),
+    );
     // There is no fifth kind of book.
     assert!(Incoming::decode(&unhex("2f040000")).is_err());
+}
+
+#[test]
+fn a_slot_of_a_crafter_turned_off_or_on() {
+    // Written by vanilla's own codec (`ServerboundContainerSlotStateChangedPacket`).
+    for (hex, slot, container, enabled) in [
+        ("14000101", 0, 1, true),
+        ("14086400", 8, 100, false),
+        ("14ac02c80101", 300, 200, true),
+        ("14ffffffff0fffffffff0f00", -1, -1, false),
+    ] {
+        check(
+            hex,
+            Serverbound::ContainerSlotStateChanged(ContainerSlotStateChanged {
+                slot_id: VarInt(slot),
+                container_id: VarInt(container),
+                enabled,
+            }),
+        );
+    }
 }
 
 #[test]

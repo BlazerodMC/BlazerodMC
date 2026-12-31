@@ -206,6 +206,14 @@ fn entry_packets_match_vanilla() {
             replace: false,
         }),
     );
+    // The window, then the display as it is.
+    check(
+        "4103020102",
+        C::PlaceGhostRecipe(PlaceGhostRecipe {
+            container_id: VarInt(3),
+            display: Rest(&[2, 1, 2]),
+        }),
+    );
     check(
         "4d0205ac02",
         C::RecipeBookRemove(RecipeBookRemove {
@@ -556,6 +564,35 @@ fn the_scoreboard_packets_have_vanillas_bytes() {
         Clientbound::SetDisplayObjective(SetDisplayObjective {
             slot: VarInt(1),
             objective: name,
+        }),
+    );
+}
+
+#[test]
+fn the_score_packets_have_vanillas_bytes() {
+    let name = McString("a".into());
+    check(
+        "7101610162050000",
+        Clientbound::SetScore(SetScore {
+            owner: name.clone(),
+            objective: McString("b".into()),
+            score: VarInt(5),
+            has_display: false,
+            has_format: false,
+        }),
+    );
+    check(
+        "510161010162",
+        Clientbound::ResetScore(ResetScore {
+            owner: name.clone(),
+            objective: Some(McString("b".into())),
+        }),
+    );
+    check(
+        "51016100",
+        Clientbound::ResetScore(ResetScore {
+            owner: name,
+            objective: None,
         }),
     );
 }

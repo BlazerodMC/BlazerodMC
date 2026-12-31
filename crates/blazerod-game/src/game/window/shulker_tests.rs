@@ -5,6 +5,7 @@ use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::serverbound::{ContainerInput, PlayerActionKind as Kind};
 use blazerod_text::Text;
 use blazerod_world::save::GameType;
+use blazerod_worldgen::random::LegacyRandom;
 
 use super::container_tests::{AT, encoded, open, player, set, survival, title};
 use super::opener_tests::{close, join, seen, ticks};
@@ -263,11 +264,21 @@ fn a_blast_on_an_open_chest_drops_what_it_holds_once() {
 }
 
 /// Full, looked into, and next to TNT which the blast sets off: the box drops once, with what
-/// it holds, which the blast which follows lets out of it, still once.
+/// it holds, which stays in it or is let out by the blast which follows, never lost or doubled.
 #[test]
 fn a_blast_and_the_one_which_follows_drop_an_open_box_once() {
+    // With the first of these seeds the box outlives the second blast, with the second it
+    // does not.
+    for seed in [6, 0] {
+        a_box_blown_twice(seed);
+    }
+}
+
+fn a_box_blown_twice(seed: i64) {
     let (mut game, id) = survival(Block::SHULKER_BOX, &[]);
-    let beside = [AT[0] + 1, AT[1], AT[2]];
+    game.loot.level = LegacyRandom::new(seed);
+    game.entities.random = LegacyRandom::new(seed + 1000);
+    let beside = [AT[0] - 1, AT[1], AT[2] + 1];
     set(&mut game, beside, Block::TNT.default_state());
     open(&mut game, id, AT);
     let mut slots = game.chunks.container(AT).unwrap().to_vec();
@@ -285,6 +296,12 @@ fn a_blast_and_the_one_which_follows_drop_an_open_box_once() {
             .map(|state| state.block()),
         Some(Block::TNT)
     );
-    // The second blast destroys the box which lies there, which lets go of what it holds.
-    assert_eq!(diamonds(&game), (3, 3));
+    // All three, once: loose if the second blast destroyed the box, else still in it.
+    let items = game.items();
+    let boxes = items
+        .iter()
+        .filter(|one| one.stack.kind.item == Item::SHULKER_BOX);
+    let boxes = boxes.count();
+    let expected = if seed == 6 { ((0, 3), 1) } else { ((3, 3), 0) };
+    assert_eq!((diamonds(&game), boxes), expected, "{seed}");
 }

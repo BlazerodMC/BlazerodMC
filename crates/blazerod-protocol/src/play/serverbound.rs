@@ -210,9 +210,28 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundPlaceRecipePacket`: a click on a recipe of the book, with shift for as
+    /// many as can be made.
+    pub struct PlaceRecipe {
+        pub container_id: VarInt,
+        pub display: VarInt,
+        pub use_max_items: bool,
+    }
+}
+
+packet! {
     /// `ServerboundRecipeBookSeenRecipePacket`: a new recipe has been looked at.
     pub struct RecipeBookSeenRecipe {
         pub display: VarInt,
+    }
+}
+
+packet! {
+    /// `ServerboundContainerSlotStateChangedPacket`: a slot of the open crafter turned on or off.
+    pub struct ContainerSlotStateChanged {
+        pub slot_id: VarInt,
+        pub container_id: VarInt,
+        pub enabled: bool,
     }
 }
 
@@ -367,7 +386,6 @@ pub const UNHANDLED: &[i32] = &[
     id::CHANGE_DIFFICULTY,
     id::CHANGE_GAME_MODE,
     id::CONFIGURATION_ACKNOWLEDGED,
-    id::CONTAINER_SLOT_STATE_CHANGED,
     id::DEBUG_SUBSCRIPTION_REQUEST,
     id::EDIT_BOOK,
     id::ENTITY_TAG_QUERY,
@@ -377,7 +395,6 @@ pub const UNHANDLED: &[i32] = &[
     id::PADDLE_BOAT,
     id::PICK_ITEM_FROM_BLOCK,
     id::PICK_ITEM_FROM_ENTITY,
-    id::PLACE_RECIPE,
     id::SEEN_ADVANCEMENTS,
     id::SELECT_TRADE,
     id::SET_BEACON,

@@ -5,8 +5,10 @@ use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_text::Text;
 use blazerod_world::save::GameType;
+use blazerod_worldgen::random::LegacyRandom;
 
 use super::{Interaction, Source};
+use crate::experience_orb::ExperienceOrb;
 use crate::game::Game;
 use crate::game::movement::tests::{packets, world};
 use crate::game::place::Click;
@@ -331,4 +333,68 @@ fn a_creature_which_resists_is_not_thrown() {
     game.explode(CENTER, 2.0, Interaction::None);
     let mob = game.entities.store.get_mut::<Mob>(cow).unwrap();
     assert_eq!(mob.velocity, before);
+}
+
+/// Most of what there is goes while the tick is going through it: several TNT burn down in the
+/// same tick, among items and orbs.
+#[test]
+fn tnt_which_burns_down_destroys_what_the_tick_has_still_to_reach() {
+    for seed in 0..16 {
+        let (mut game, id) = beside(GameType::Spectator);
+        game.entities.random = LegacyRandom::new(seed);
+        game.players.get_mut(&id).unwrap().player.position = [20.5, Y, 0.5];
+        for _ in 0..3 {
+            game.prime_tnt([0, -60, 0]);
+        }
+        for x in 1..5 {
+            let item = "{Item:{id:\"minecraft:diamond\",count:1}}";
+            summon(&mut game, &format!("item {x}.5 -60 {x}.5 {item}"));
+            summon(&mut game, &format!("experience_orb -{x}.5 -60 {x}.5"));
+        }
+        for _ in 0..100 {
+            game.tick();
+        }
+        // The blocks which went have dropped items of their own.
+        let diamonds = game.items();
+        let mut diamonds = diamonds
+            .iter()
+            .filter(|one| one.stack.kind.item == Item::DIAMOND);
+        assert!(diamonds.next().is_none(), "{seed}");
+        assert!(game.entities.store.of::<Tnt>().is_empty(), "{seed}");
+        assert!(
+            game.entities.store.of::<ExperienceOrb>().is_empty(),
+            "{seed}"
+        );
+    }
+}
+
+/// The cause and the direct entity of the hit told, each its id plus one.
+fn named(game: &mut Game, id: i32) -> Vec<(i32, i32)> {
+    packets(game, id)
+        .into_iter()
+        .filter_map(|packet| match packet {
+            Clientbound::DamageEvent(hit) => Some((hit.source_cause.0, hit.source_direct.0)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A TNT nobody lit is what hits, and nobody's doing; a creature which blows up is both.
+#[test]
+fn an_explosion_names_no_cause_but_who_stands_behind_it() {
+    let cases = [(false, false, 0), (false, true, 1000), (true, false, 1000)];
+    for (owned, creature, cause) in cases {
+        let (mut game, id) = beside(GameType::Survival);
+        summon(&mut game, "cow 3.5 -60 0.5 {NoAI:1b}");
+        packets(&mut game, id);
+        let source = Source {
+            direct: Some((999, Text::literal("boom"))),
+            owner: owned.then_some(id),
+            creature,
+        };
+        game.explode_from(CENTER, 4.0, Interaction::None, &source);
+        let cause = if owned { id + 1 } else { cause };
+        let told = named(&mut game, id);
+        assert_eq!(told, [(cause, 1000); 2], "{owned} {creature}");
+    }
 }

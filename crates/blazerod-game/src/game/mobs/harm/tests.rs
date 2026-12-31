@@ -118,3 +118,66 @@ fn a_fall_is_heard_with_the_block_landed_on() {
     });
     assert_eq!(landing.into_iter().find(|&sounds| sounds > 1), Some(3));
 }
+
+/// Magma under the feet, a cactus or a lit campfire in the cell.
+#[test]
+fn the_blocks_which_hurt_a_player_hurt_a_creature() {
+    for (block, under, left) in [
+        (Block::MAGMA_BLOCK, -1, 9.0),
+        (Block::CACTUS, 0, 9.0),
+        (Block::CAMPFIRE, 0, 9.0),
+        (Block::SOUL_CAMPFIRE, 0, 8.0),
+        (Block::LAVA_CAULDRON, 0, 6.0),
+        (Block::STONE_SLAB, -1, 10.0),
+    ] {
+        // It falls onto what is below it for a few ticks: one hit, which the next ticks spare.
+        let (mut game, _) = ready();
+        let [_, floor, _] = game.players[&1].player.position;
+        let floor = floor.floor() as i32;
+        let at = [4, floor + under, 4];
+        game.chunks
+            .change_block(at, block.default_state(), UPDATE_ALL);
+        game.run_console(&format!("summon cow 4.5 {floor} 4.5"), true);
+        let mut lowest = 10.0_f32;
+        for _ in 0..8 {
+            game.tick();
+            let cow = game.mobs().iter().next().unwrap();
+            lowest = lowest.min(cow.health);
+        }
+        assert_eq!(lowest, left, "{}", block.name());
+    }
+}
+
+#[test]
+fn an_unlit_campfire_and_a_young_bush_spare_a_creature() {
+    let unlit = Block::CAMPFIRE
+        .default_state()
+        .with_property("lit", "false");
+    let grown = Block::SWEET_BERRY_BUSH
+        .default_state()
+        .with_property("age", "2");
+    for (state, moves, left) in [
+        (unlit.unwrap(), true, 10.0),
+        (Block::SWEET_BERRY_BUSH.default_state(), true, 10.0),
+        (grown.unwrap(), false, 10.0),
+        (grown.unwrap(), true, 9.0),
+    ] {
+        let (mut game, player) = ready();
+        let [_, floor, _] = game.players[&player].player.position;
+        let floor = floor.floor() as i32;
+        game.chunks.change_block([4, floor, 4], state, UPDATE_ALL);
+        let still = u8::from(!moves);
+        let command = format!("summon cow 4.5 {floor} 4.5 {{NoAI:{still}b}}");
+        game.run_console(&command, true);
+        let id = game.mobs().iter().next().unwrap().id;
+        for _ in 0..3 {
+            if moves {
+                let cow = game.entities.store.get_mut::<Mob>(id).unwrap();
+                cow.velocity = [0.1, 0.0, 0.0];
+            }
+            game.tick();
+        }
+        let health = game.mobs().get(id).unwrap().health;
+        assert_eq!(health, left, "{state:?} {moves}");
+    }
+}
