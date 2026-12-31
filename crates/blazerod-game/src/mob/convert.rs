@@ -15,7 +15,7 @@ use crate::mob::{ZOMBIE, handle_attributes};
 /// The ticks of the conversion itself, during which the creature shakes.
 const LASTS: i32 = 300;
 /// What the file of a creature says which the one it turns into keeps.
-const KEPT: [&str; 9] = [
+const KEPT: [&str; 11] = [
     "equipment",
     "drop_chances",
     "CustomName",
@@ -25,6 +25,9 @@ const KEPT: [&str; 9] = [
     "Tags",
     "CanPickUpLoot",
     "CanBreakDoors",
+    // `DataComponents.CUSTOM_DATA`.
+    "data",
+    "AbsorptionAmount",
 ];
 
 /// What a creature has to stay in.
@@ -49,7 +52,7 @@ pub(crate) struct Conversion {
     /// The level event heard when it is done.
     pub(crate) event: i32,
     /// What is drawn for the new creature.
-    pub(crate) draws: Option<fn(&mut Mob, &mut LegacyRandom, f32)>,
+    pub(crate) draws: Option<fn(&mut Mob, &mut LegacyRandom, f32) -> bool>,
 }
 
 /// How far one conversion of a creature has come.

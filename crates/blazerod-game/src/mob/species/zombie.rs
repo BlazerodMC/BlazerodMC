@@ -74,11 +74,15 @@ pub(super) fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, pack
     }
     let doors = random.next_float() < special * 0.1;
     mob.set_tag("CanBreakDoors", Tag::Byte(doors.into()));
-    handle_attributes(mob, random, special);
+    // A new leader has all its health.
+    if handle_attributes(mob, random, special) {
+        mob.set_health(mob.max_health());
+    }
 }
 
-/// `handleAttributes`: also drawn for the zombie which a conversion makes.
-pub(crate) fn handle_attributes(mob: &mut Mob, random: &mut LegacyRandom, special: f32) {
+/// `handleAttributes`: also drawn for the zombie which a conversion makes. Whether it is a
+/// leader, whose health stays what it was.
+pub(crate) fn handle_attributes(mob: &mut Mob, random: &mut LegacyRandom, special: f32) -> bool {
     let base = random.next_double() * f64::from(REINFORCEMENT);
     mob.set_base("minecraft:spawn_reinforcements", base);
     let resistance = random.next_double() * f64::from(RESISTANCE);
@@ -98,7 +102,8 @@ pub(crate) fn handle_attributes(mob: &mut Mob, random: &mut LegacyRandom, specia
         );
     }
     // A leader.
-    if random.next_float() < special * 0.05 {
+    let leader = random.next_float() < special * 0.05;
+    if leader {
         let help = random.next_double() * 0.25 + 0.5;
         mob.add_modifier(
             ("minecraft:spawn_reinforcements", base),
@@ -113,7 +118,7 @@ pub(crate) fn handle_attributes(mob: &mut Mob, random: &mut LegacyRandom, specia
             health,
             "add_multiplied_total",
         );
-        mob.set_health(mob.max_health());
         mob.set_tag("CanBreakDoors", Tag::Byte(1));
     }
+    leader
 }
