@@ -31,17 +31,14 @@ fn fill(game: &mut Game, x: i32, ys: [i32; 2], zs: [i32; 2], block: Block) {
     }
 }
 
-/// A player with 3 paintings before a wall of stone at x 3, from `Y` up `high` and along z
-/// from 2 `wide`.
+/// A player with 3 paintings before a wall of stone at x 3, from `Y` up `high` and `wide`
+/// along z, where the widest painting hung by [`hang`] wants it: an even side reaches half a
+/// block further to the south.
 fn before(mode: GameType, wide: i32, high: i32) -> (Game, i32) {
     let (mut game, id) = builder(mode, "minecraft:painting", &[]);
-    fill(
-        &mut game,
-        3,
-        [Y, Y + high - 1],
-        [2, 2 + wide - 1],
-        Block::STONE,
-    );
+    let from = if wide > 2 { 1 } else { 2 };
+    let along = [from, from + wide - 1];
+    fill(&mut game, 3, [Y, Y + high - 1], along, Block::STONE);
     packets(&mut game, id);
     (game, id)
 }
@@ -63,7 +60,9 @@ fn sides(game: &Game) -> (i32, i32) {
 fn one_of_the_largest_which_fit_is_hung_and_announced() {
     for (wide, high) in [(1, 1), (2, 1), (1, 2), (2, 2), (4, 4)] {
         let (mut game, id) = before(GameType::Survival, wide, high);
-        hang(&mut game, id);
+        // Four high reach one below the cell clicked.
+        let cell = if high > 2 { Y + 1 } else { Y };
+        click_face(&mut game, id, [3, cell, 2], Face::West);
         assert_eq!(sides(&game), (wide, high));
         assert_eq!(held(&game, id, 0), 2);
         game.tick();
@@ -75,7 +74,7 @@ fn one_of_the_largest_which_fit_is_hung_and_announced() {
         let add = add.expect("announced");
         assert_eq!(add.kind.0, EntityType::PAINTING);
         let at = [add.position.x, add.position.y, add.position.z];
-        assert_eq!(at, [2.0, f64::from(Y), 2.0]);
+        assert_eq!(at, [2.0, f64::from(cell), 2.0]);
         assert_eq!(add.data.0, 4);
         let data = told.iter().find_map(|packet| match packet {
             Clientbound::SetEntityData(data) => Some(data.values.clone()),
@@ -123,7 +122,7 @@ fn a_painting_hangs_on_walls_alone_and_wants_all_of_them_solid() {
     assert_eq!(wide * high, 2);
     // Nothing behind at all: the click is used up, the painting is not.
     let (mut game, id) = before(GameType::Survival, 1, 1);
-    fill(&mut game, 3, [Y, Y], [2, 2], Block::GLASS_PANE);
+    fill(&mut game, 3, [Y, Y], [2, 2], Block::AIR);
     hang(&mut game, id);
     assert!(paintings(&game).is_empty());
     assert_eq!(held(&game, id, 0), 3);
@@ -136,10 +135,13 @@ fn what_stands_in_its_way_or_past_the_border_leaves_a_smaller_one() {
     hang(&mut game, id);
     assert_eq!(sides(&game), (1, 1));
 
-    let (mut game, id) = before(GameType::Survival, 4, 1);
-    game.run_console("worldborder set 8", true);
-    hang(&mut game, id);
-    assert_eq!(sides(&game), (2, 1));
+    // Four wide would end at z 5, past a border which ends at 4.
+    for (size, fits) in [(64, (4, 2)), (8, (2, 2))] {
+        let (mut game, id) = before(GameType::Survival, 4, 2);
+        game.run_console(&format!("worldborder set {size}"), true);
+        hang(&mut game, id);
+        assert_eq!(sides(&game), fits, "{size}");
+    }
 }
 
 #[test]
@@ -175,7 +177,7 @@ fn two_paintings_never_share_a_place_nor_one_with_a_frame_of_its_way() {
 
 #[test]
 fn a_painting_item_keeps_the_picture_it_names() {
-    let (mut game, id) = before(GameType::Survival, 4, 4);
+    let (mut game, id) = before(GameType::Survival, 2, 2);
     let named = Tag::String("minecraft:kebab".into());
     let components = vec![("minecraft:painting_variant", named)];
     give(&mut game, id, 0, "minecraft:painting", 3, components);
