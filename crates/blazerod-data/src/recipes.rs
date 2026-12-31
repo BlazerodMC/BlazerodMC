@@ -1,6 +1,6 @@
 //! The crafting table recipes of the vanilla datapack (`crafting_shaped`, `crafting_shapeless`,
-//! `crafting_transmute`, `crafting_imbue` and the special ones but the fireworks), tags resolved, in
-//! the order vanilla tries them. Also the four kinds of
+//! `crafting_transmute`, `crafting_imbue` and the special ones), tags resolved, in the order
+//! vanilla tries them. Also the four kinds of
 //! cooking recipes, where no item is the ingredient of two, and the values of the fuels.
 
 use crate::{Item, Potion};
@@ -59,6 +59,26 @@ pub enum Pattern {
     ExtendMap {
         map: Ingredient,
         material: Ingredient,
+    },
+    /// A `shell`, one to three `fuel` for the flight, and `star`s for the blasts.
+    Rocket {
+        shell: Ingredient,
+        fuel: Ingredient,
+        star: Ingredient,
+    },
+    /// One `fuel` and `dye`s, with at most a trail, a twinkle and a shape: the large ball, the
+    /// star, the creeper and the burst, in this order.
+    Star {
+        dye: Ingredient,
+        fuel: Ingredient,
+        trail: Ingredient,
+        twinkle: Ingredient,
+        shapes: [Ingredient; 4],
+    },
+    /// A star, the `target`, takes the `dye`s as the colours it fades to.
+    StarFade {
+        dye: Ingredient,
+        target: Ingredient,
     },
 }
 

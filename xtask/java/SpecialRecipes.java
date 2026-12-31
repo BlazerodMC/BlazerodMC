@@ -59,6 +59,13 @@ public class SpecialRecipes {
         }
     }
 
+    static World world;
+    static Map<String, CraftingRecipe> recipes;
+    static final Set<String> SEEN = new HashSet<>();
+    static final List<String> GRIDS = new ArrayList<>();
+    /** How many grids each recipe has, so that none fills the file. */
+    static final Map<String, Integer> COUNTS = new HashMap<>();
+
     static int index(ItemStack stack) {
         String text = ItemStack.CODEC.encodeStart(ops, stack).getOrThrow().toString();
         Integer found = INDEX.get(text);
@@ -133,6 +140,79 @@ public class SpecialRecipes {
                         "filled_map{\"minecraft:map_id\":9}", "filled_map", "map", "paper", "stick"));
     }
 
+    static void fireworks(Random random) {
+        List<ItemStack> pool = pool("gunpowder", "gunpowder", "gunpowder", "paper", "paper", "red_dye", "blue_dye",
+                "white_dye{\"minecraft:dye\":\"lime\"}", "green_dye{\"!minecraft:dye\":{}}", "stick{\"minecraft:dye\":\"red\"}",
+                "diamond", "glowstone_dust", "feather", "fire_charge", "gold_nugget", "creeper_head", "skeleton_skull",
+                "stick", "firework_star", "firework_star{\"minecraft:firework_explosion\":{shape:\"creeper\"}}",
+                "firework_star{\"minecraft:firework_explosion\":{shape:\"star\",colors:[1,2],fade_colors:[3],has_trail:true},"
+                        + "\"minecraft:custom_name\":\"s\"}",
+                "firework_rocket");
+        for (int tries = 0; tries < 100_000; tries++) {
+            int width = random.nextBoolean() ? 3 : 2;
+            ItemStack[] cells = new ItemStack[width * width];
+            Arrays.fill(cells, ItemStack.EMPTY);
+            int filled = 2 + random.nextInt(random.nextInt(4) == 0 ? cells.length - 1 : 3);
+            // What each of the three recipes starts from, then anything.
+            int kind = random.nextInt(3);
+            int[][] bases = {{0, 3}, {0, 5}, {19, 6}};
+            for (int i = 0; i < filled; i++) {
+                int drawn = i < 2 && random.nextInt(8) != 0 ? bases[kind][i] : random.nextInt(pool.size());
+                int at = random.nextInt(cells.length);
+                while (!cells[at].isEmpty()) {
+                    at = random.nextInt(cells.length);
+                }
+                cells[at] = pool.get(drawn);
+            }
+            add(cells, width, 900);
+        }
+    }
+
+    /** Lists what vanilla makes of `cells`, unless its recipe already has its share. */
+    static void add(ItemStack[] cells, int width, int nothing) {
+            List<ItemStack> list = Arrays.asList(cells);
+            if (list.stream().allMatch(ItemStack::isEmpty)) {
+                return;
+            }
+            var placed = CraftingInput.ofPositioned(width, width, list);
+            CraftingInput input = placed.input();
+            String name = "-";
+            ItemStack result = ItemStack.EMPTY;
+            List<ItemStack> left = List.of();
+            for (var entry: recipes.entrySet()) {
+                if (entry.getValue().matches(input, world)) {
+                    name = entry.getKey().replace(".json", "");
+                    result = entry.getValue().assemble(input);
+                    left = entry.getValue().getRemainingItems(input);
+                    break;
+                }
+            }
+            if (COUNTS.getOrDefault(name, 0) >= (name.equals("-") ? nothing : 90)) {
+                return;
+            }
+            StringJoiner inside = new StringJoiner(",");
+            for (ItemStack cell: cells) {
+                inside.add(cell.isEmpty() ? "-" : Integer.toString(index(cell)));
+            }
+            if (!SEEN.add(width + " " + inside)) {
+                return;
+            }
+            COUNTS.merge(name, 1, Integer::sum);
+            StringJoiner leaves = new StringJoiner(",");
+            for (int y = 0; y < width; y++) {
+                for (int x = 0; x < width; x++) {
+                    int column = x - placed.left();
+                    int row = y - placed.top();
+                    boolean within = !left.isEmpty() && column >= 0 && column < input.width() && row >= 0
+                            && row < input.height();
+                    ItemStack after = within ? left.get(column + row * input.width()) : ItemStack.EMPTY;
+                    leaves.add(after.isEmpty() ? "-" : Integer.toString(index(after)));
+                }
+            }
+            GRIDS.add("g " + width + " " + inside + " " + name + " "
+                    + (result.isEmpty() ? "-" : Integer.toString(index(result))) + " " + leaves);
+    }
+
     static RegistryAccess load() {
         var pack = ServerPacksSource.createVanillaPackSource().fullResources();
         var resources = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(pack));
@@ -172,17 +252,13 @@ public class SpecialRecipes {
         ops = RegistryOps.create(NbtOps.INSTANCE, access);
         Field unsafe = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
         unsafe.setAccessible(true);
-        World world = (World) ((sun.misc.Unsafe) unsafe.get(null)).allocateInstance(World.class);
-        var recipes = recipes(Path.of(args[1]));
+        world = (World) ((sun.misc.Unsafe) unsafe.get(null)).allocateInstance(World.class);
+        recipes = recipes(Path.of(args[1]));
         if (recipes.size() < 1000) {
             throw new IllegalStateException(recipes.size() + " recipes");
         }
         var themes = themes();
         Random random = new Random(103);
-        Set<String> seen = new HashSet<>();
-        List<String> grids = new ArrayList<>();
-        // How many grids each recipe has, so that none fills the file.
-        Map<String, Integer> counts = new HashMap<>();
         for (int tries = 0; tries < 400_000; tries++) {
             int theme = random.nextInt(themes.size());
             List<ItemStack> pool = themes.get(theme);
@@ -208,51 +284,13 @@ public class SpecialRecipes {
                 cells[random.nextInt(cells.length)] = random.nextBoolean() ? ItemStack.EMPTY
                         : pool.get(random.nextInt(pool.size()));
             }
-            List<ItemStack> list = Arrays.asList(cells);
-            if (list.stream().allMatch(ItemStack::isEmpty)) {
-                continue;
-            }
-            var placed = CraftingInput.ofPositioned(width, width, list);
-            CraftingInput input = placed.input();
-            String name = "-";
-            ItemStack result = ItemStack.EMPTY;
-            List<ItemStack> left = List.of();
-            for (var entry: recipes.entrySet()) {
-                if (entry.getValue().matches(input, world)) {
-                    name = entry.getKey().replace(".json", "");
-                    result = entry.getValue().assemble(input);
-                    left = entry.getValue().getRemainingItems(input);
-                    break;
-                }
-            }
-            if (counts.getOrDefault(name, 0) >= (name.equals("-") ? 700 : 90)) {
-                continue;
-            }
-            StringJoiner inside = new StringJoiner(",");
-            for (ItemStack cell: cells) {
-                inside.add(cell.isEmpty() ? "-" : Integer.toString(index(cell)));
-            }
-            if (!seen.add(width + " " + inside)) {
-                continue;
-            }
-            counts.merge(name, 1, Integer::sum);
-            StringJoiner leaves = new StringJoiner(",");
-            for (int y = 0; y < width; y++) {
-                for (int x = 0; x < width; x++) {
-                    int column = x - placed.left();
-                    int row = y - placed.top();
-                    boolean within = !left.isEmpty() && column >= 0 && column < input.width() && row >= 0
-                            && row < input.height();
-                    ItemStack after = within ? left.get(column + row * input.width()) : ItemStack.EMPTY;
-                    leaves.add(after.isEmpty() ? "-" : Integer.toString(index(after)));
-                }
-            }
-            grids.add("g " + width + " " + inside + " " + name + " "
-                    + (result.isEmpty() ? "-" : Integer.toString(index(result))) + " " + leaves);
+            add(cells, width, 700);
         }
+        // The fireworks have their own draws, after the others, which stay as they are.
+        fireworks(new Random(104));
         LINES.add(0, "# What vanilla 26.4.1 makes of a grid: see xtask/java/SpecialRecipes.java.");
-        LINES.addAll(grids);
+        LINES.addAll(GRIDS);
         Files.write(Path.of(args[0]), LINES);
-        System.out.println(grids.size() + " grids " + new TreeMap<>(counts));
+        System.out.println(GRIDS.size() + " grids " + new TreeMap<>(COUNTS));
     }
 }
