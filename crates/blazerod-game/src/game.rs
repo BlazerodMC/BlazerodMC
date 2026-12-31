@@ -62,6 +62,7 @@ mod combat;
 mod commands;
 #[cfg(test)]
 mod cow_bench;
+mod crafters;
 mod crossbow;
 mod damage;
 mod death;
