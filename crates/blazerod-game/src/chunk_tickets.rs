@@ -262,6 +262,12 @@ impl ChunkTickets {
     }
 
     /// `TicketStorage.updateChunkForced`. True if something changed.
+    /// Whether no chunk is held: no ticket and no player.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.tickets.is_empty() && self.players.is_empty()
+    }
+
     pub fn set_forced(&mut self, pos: ChunkPos, forced: bool) -> bool {
         if forced {
             self.add(TicketType::FORCED, pos, ENTITY_TICKING_LEVEL)

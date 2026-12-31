@@ -93,7 +93,7 @@ enum Save {
     Level(Box<LevelData>),
     Sequences(Tag),
     Clocks(Tag),
-    Border(Tag),
+    Border(&'static str, Tag),
     Weather(Tag),
     GameRules(Tag),
     Scoreboard(Tag),
@@ -108,7 +108,7 @@ enum Key {
     Level,
     Sequences,
     Clocks,
-    Border,
+    Border(&'static str),
     Weather,
     GameRules,
     Scoreboard,
@@ -122,7 +122,7 @@ impl Save {
             Self::Level(_) => Key::Level,
             Self::Sequences(_) => Key::Sequences,
             Self::Clocks(_) => Key::Clocks,
-            Self::Border(_) => Key::Border,
+            Self::Border(dimension, _) => Key::Border(dimension),
             Self::Weather(_) => Key::Weather,
             Self::GameRules(_) => Key::GameRules,
             Self::Scoreboard(_) => Key::Scoreboard,
@@ -136,7 +136,7 @@ impl Save {
             Self::Level(_) => "level.dat".to_owned(),
             Self::Sequences(_) => "random sequences".to_owned(),
             Self::Clocks(_) => "the clocks".to_owned(),
-            Self::Border(_) => "the world border".to_owned(),
+            Self::Border(..) => "the world border".to_owned(),
             Self::Weather(_) => "the weather".to_owned(),
             Self::GameRules(_) => "the game rules".to_owned(),
             Self::Scoreboard(_) => "the scoreboard".to_owned(),
@@ -159,7 +159,9 @@ impl Save {
             Self::Level(level) => dir.save_level(level),
             Self::Sequences(data) => dir.save_saved_data(None, RANDOM_SEQUENCES, data.clone()),
             Self::Clocks(data) => dir.save_saved_data(None, WORLD_CLOCKS, data.clone()),
-            Self::Border(data) => dir.save_saved_data(Some(OVERWORLD), WORLD_BORDER, data.clone()),
+            Self::Border(dimension, data) => {
+                dir.save_saved_data(Some(dimension), WORLD_BORDER, data.clone())
+            }
             Self::Weather(data) => dir.save_saved_data(None, WEATHER, data.clone()),
             Self::GameRules(data) => dir.save_saved_data(None, GAME_RULES, data.clone()),
             Self::Scoreboard(data) => dir.save_saved_data(None, SCOREBOARD, data.clone()),
@@ -370,8 +372,8 @@ impl Storage {
         self.write(Save::Clocks(data));
     }
 
-    pub fn save_border(&self, data: Tag) {
-        self.write(Save::Border(data));
+    pub fn save_border(&self, dimension: &'static str, data: Tag) {
+        self.write(Save::Border(dimension, data));
     }
 
     pub fn save_weather(&self, data: Tag) {
@@ -602,7 +604,7 @@ impl Files {
             Key::Level => "level",
             Key::Sequences => "sequences",
             Key::Clocks => "clocks",
-            Key::Border => "border",
+            Key::Border(_) => "border",
             Key::Weather => "weather",
             Key::GameRules => "game rules",
             Key::Scoreboard => "scoreboard",

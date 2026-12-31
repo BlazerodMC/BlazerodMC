@@ -1250,6 +1250,11 @@ impl LoadedChunks {
     pub fn is_empty(&self) -> bool {
         self.chunks.is_empty()
     }
+
+    /// Whether no chunk is loaded, asked for or still to be handed over.
+    pub(crate) fn is_idle(&self) -> bool {
+        self.chunks.is_empty() && self.requests.is_empty() && self.unloaded.is_empty()
+    }
 }
 
 #[cfg(test)]

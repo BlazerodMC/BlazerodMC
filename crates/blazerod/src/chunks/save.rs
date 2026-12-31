@@ -165,6 +165,11 @@ impl Saver {
         counted.saturating_sub(refused)
     }
 
+    /// Whether everything handed over is on disk.
+    pub fn is_clear(&self) -> bool {
+        self.source.unsaved().is_empty()
+    }
+
     #[cfg(test)]
     pub fn pending(&self) -> usize {
         self.under_way(usize::MAX)
