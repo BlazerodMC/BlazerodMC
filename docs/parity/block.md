@@ -233,8 +233,8 @@
 | BLK-0229 | Block `TrapDoorBlock`: oak_trapdoor, spruce_trapdoor, birch_trapdoor, jungle_trapdoor, acacia_trapdoor, cherry_trapdoor (+12) | world/level/block/TrapDoorBlock.java | #65 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it; arrows press no button) |
 | BLK-0230 | Block `TrappedChestBlock`: trapped_chest | world/level/block/TrappedChestBlock.java | #65 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: piglins are not angered) |
 | BLK-0231 | Block `TrialSpawnerBlock`: trial_spawner | world/level/block/TrialSpawnerBlock.java | #65 | todo | | |
-| BLK-0232 | Block `TripWireBlock`: tripwire | world/level/block/TripWireBlock.java | #65 | todo | | |
-| BLK-0233 | Block `TripWireHookBlock`: tripwire_hook | world/level/block/TripWireHookBlock.java | #65 | todo | | |
+| BLK-0232 | Block `TripWireBlock`: tripwire | world/level/block/TripWireBlock.java | #65 | wip #1089 | #892 | game::plates::string_tests |
+| BLK-0233 | Block `TripWireHookBlock`: tripwire_hook | world/level/block/TripWireHookBlock.java | #65 | wip #1089 | #892 | game::plates::string_tests |
 | BLK-0234 | Block `TurtleEggBlock`: turtle_egg | world/level/block/TurtleEggBlock.java | #65 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: nothing tramples or hatches it) |
 | BLK-0235 | Block `TwistingVinesBlock`: twisting_vines | world/level/block/TwistingVinesBlock.java | #65 | done | #974 | game::place::plant_tests, kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, bone_meal_grows_as_vanilla_does |
 | BLK-0236 | Block `TwistingVinesPlantBlock`: twisting_vines_plant | world/level/block/TwistingVinesPlantBlock.java | #65 | done | #974 | game::place::plant_tests, kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, bone_meal_grows_as_vanilla_does |
@@ -416,7 +416,7 @@
 | BLK-0412 | Dispenser: equipping entities | core/dispenser/EquipDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tests::a_player_in_front_is_dressed_from_every_side (missing: only players are dressed) |
 | BLK-0413 | Dispenser: boats and minecarts | core/dispenser/PlaceBoatDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0414 | Dispenser: building the wither and golems | core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java execute | #191 | todo | | |
-| BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it (missing: no shearing or brushing) |
+| BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it game::dispensers::tool_tests::shears_harvest_a_full_hive_and_wear (missing: no brushing) |
 | BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | done | | an_anvil_hurts_what_it_lands_on |
 | BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | done | #829 | `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
 | BLK-0418 | Gravity blocks: falling entity after 2 ticks | world/level/block/FallingBlock.java tick | #114 | done | #947 | game::falling::tests |

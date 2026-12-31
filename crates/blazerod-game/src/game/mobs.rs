@@ -344,6 +344,6 @@ mod pig_tests;
 #[cfg(test)]
 mod spider_tests;
 #[cfg(test)]
-pub(in crate::game) mod tests;
+pub(super) mod tests;
 #[cfg(test)]
 mod voice_tests;

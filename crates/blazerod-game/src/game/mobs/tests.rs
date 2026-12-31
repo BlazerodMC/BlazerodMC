@@ -38,7 +38,7 @@ pub(in crate::game) fn received(game: &mut Game, player: i32) -> Vec<String> {
     bodies.collect()
 }
 
-pub(super) fn only(game: &Game) -> &Mob {
+pub(in crate::game) fn only(game: &Game) -> &Mob {
     let mut mobs = game.mobs().iter();
     let mob = mobs.next().unwrap();
     assert!(mobs.next().is_none());
