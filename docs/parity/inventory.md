@@ -21,7 +21,7 @@
 | INV-0017 | `grindstone` menu | reports/registries.json (menu) | #70 | done | #794 | `game::window::grindstone_tests::a_right_click_opens_the_grindstone` |
 | INV-0018 | `hopper` menu | reports/registries.json (menu) | #71 | done | #907 | a_hopper_opens_as_a_menu_of_five_slots |
 | INV-0019 | `jukebox` menu | reports/registries.json (menu) | #71 | todo | | |
-| INV-0020 | `lectern` menu | reports/registries.json (menu) | #71 | todo | | |
+| INV-0020 | `lectern` menu | reports/registries.json (menu) | #71 | done | #1146 | game::lectern::tests::the_book_is_taken_back_and_the_screen_closes |
 | INV-0021 | `loom` menu | reports/registries.json (menu) | #71 | done | #771 | `game::window::loom_tests::a_right_click_opens_the_loom_with_no_pattern` |
 | INV-0022 | `merchant` menu | reports/registries.json (menu) | #71 | todo | | |
 | INV-0023 | `shulker_box` menu | reports/registries.json (menu) | #71 | done | #979 | `it_opens_as_three_rows_and_its_lid_is_seen_and_heard` |
@@ -94,7 +94,7 @@
 | INV-0090 | Trading: result computed with both payment orders | world/inventory/MerchantContainer.java updateSellItem | #75 | todo | | |
 | INV-0091 | Trading: transaction, villager XP, statistic | world/inventory/MerchantResultSlot.java onTake | #75 | todo | | |
 | INV-0092 | Crafter: slots that can be disabled, result preview | world/inventory/CrafterMenu.java setSlotState | #74 | done | | game::window::crafter_tests::what_the_grid_would_make_is_shown_and_cannot_be_taken |
-| INV-0093 | Lectern: page change, jump and book removal (if allowed) | world/inventory/LecternMenu.java clickMenuButton | #75 | todo | | |
+| INV-0093 | Lectern: page change, jump and book removal (if allowed) | world/inventory/LecternMenu.java clickMenuButton | #75 | done | #1146 | game::lectern::tests |
 | INV-0094 | Recipe placement: removal of the old grid and ghost recipes | world/inventory/AbstractCraftingMenu.java handlePlacement | #73 | done | #1045 | `game::recipes::tests::a_recipe_with_things_missing_is_shown_as_a_ghost` |
 | INV-0095 | Shulker: forbidden to put other containers in it | world/inventory/ShulkerBoxSlot.java mayPlace | #75 | done | #979 | game::window::shulker_tests::no_shulker_box_goes_into_a_shulker_box |
 | INV-0096 | Ender chest per player, linked to the opened block | world/inventory/PlayerEnderChestContainer.java stillValid | #75 | done | #968 | game::window::ender_tests::what_is_put_in_follows_the_player_from_chest_to_chest, `game::window::ender_tests::a_broken_chest_shuts_the_window_and_the_player_keeps_everything` |

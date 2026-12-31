@@ -1,6 +1,7 @@
 //! Spawn eggs (`SpawnEggItem`, `SpawnMobDispenseBehavior`): used on a block, on water or lava,
 //! on a creature of their kind, on a spawner, and by a dispenser. Which creatures there are is
-//! [`Species`]; an egg of another kind does nothing and is not used up.
+//! [`Species`]; an egg of another kind does nothing and is not used up, but on a spawner or a
+//! trial spawner, which takes it as vanilla's does.
 
 use blazerod_data::properties::{self, TrialSpawnerState};
 use blazerod_data::{Block, Item};

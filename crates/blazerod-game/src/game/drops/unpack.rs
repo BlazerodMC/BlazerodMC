@@ -40,21 +40,12 @@ impl Game {
             });
         let BlockPos { x, y, z } = pos;
         let context = Context {
-            block_state: None,
-            tool: None,
-            through_projectile: false,
-            explosion_radius: None,
             luck,
             this_entity: player.is_some(),
-            on_fire: false,
-            wool: None,
-            chicken: None,
-            killed_by_player: false,
-            by_skeleton: false,
-            baby: false,
             unfound_map: !self.found_target(pos),
             above: self.chunks.block_state(x, y + 1, z),
             below: self.chunks.block_state(x, y - 1, z),
+            ..Context::default()
         };
         let size = container::size(block);
         let drawn = TABLES.chest_loot(

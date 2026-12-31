@@ -25,6 +25,7 @@ use super::{
 use super::{falling, tnt};
 use crate::chunk_levels::ENTITY_TICKING_LEVEL;
 use crate::chunk_tickets::ChunkTickets;
+use crate::entities::flying::{Flying, by_flight};
 use crate::entities::{Entity, Store, section};
 use crate::experience_orb::Surroundings;
 use crate::loaded_chunks::LoadedChunks;
@@ -95,19 +96,22 @@ pub(crate) struct Tracked {
 fn state(entity: &Entity) -> State {
     let body = entity.body();
     // None of these turns its head.
-    let (yaw, pitch, head_yaw, pushed) = match entity {
-        Entity::Item(item) => (item.yaw, item.pitch, 0.0, item.needs_sync),
-        Entity::Orb(orb) => (orb.yaw, 0.0, 0.0, orb.needs_sync),
-        Entity::Mob(mob) => (mob.yaw, mob.pitch, mob.head_yaw, mob.needs_sync),
-        Entity::Arrow(arrow) => (arrow.yaw, arrow.pitch, 0.0, arrow.needs_sync),
-        Entity::Thrown(thrown) => (thrown.yaw, thrown.pitch, 0.0, thrown.needs_sync),
-        Entity::Cloud(cloud) => (0.0, 0.0, 0.0, cloud.needs_sync),
-        Entity::Falling(block) => (0.0, 0.0, 0.0, block.needs_sync),
-        Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
-        Entity::Bolt(_) => (0.0, 0.0, 0.0, false),
-        Entity::Rocket(rocket) => (rocket.yaw, rocket.pitch, 0.0, rocket.needs_sync),
-        Entity::Bobber(bobber) => (bobber.yaw, bobber.pitch, 0.0, bobber.needs_sync),
-    };
+    let (yaw, pitch, head_yaw, pushed) = by_flight!(
+        entity,
+        one => {
+            let ([pitch, yaw], pushed) = one.angles();
+            (yaw, pitch, 0.0, pushed)
+        },
+        {
+            Entity::Item(item) => (item.yaw, item.pitch, 0.0, item.needs_sync),
+            Entity::Orb(orb) => (orb.yaw, 0.0, 0.0, orb.needs_sync),
+            Entity::Mob(mob) => (mob.yaw, mob.pitch, mob.head_yaw, mob.needs_sync),
+            Entity::Cloud(cloud) => (0.0, 0.0, 0.0, cloud.needs_sync),
+            Entity::Falling(block) => (0.0, 0.0, 0.0, block.needs_sync),
+            Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
+            Entity::Bolt(_) => (0.0, 0.0, 0.0, false),
+        }
+    );
     State {
         position: body.position,
         yaw,
@@ -128,19 +132,15 @@ impl Tracked {
     pub(crate) fn of(entity: &Entity) -> Self {
         let now = state(entity);
         let id = entity.id();
-        let kind = match entity {
+        let kind = by_flight!(entity, one => one.flown_type(), {
             Entity::Item(_) => EntityType::ITEM,
             Entity::Orb(_) => EntityType::EXPERIENCE_ORB,
             Entity::Mob(mob) => mob.species.kind,
-            Entity::Arrow(arrow) => arrow.kind,
-            Entity::Thrown(thrown) => thrown.kind,
             Entity::Cloud(_) => EntityType::AREA_EFFECT_CLOUD,
             Entity::Falling(_) => EntityType::FALLING_BLOCK,
             Entity::Tnt(_) => EntityType::TNT,
             Entity::Bolt(_) => EntityType::LIGHTNING_BOLT,
-            Entity::Rocket(_) => EntityType::FIREWORK_ROCKET,
-            Entity::Bobber(_) => EntityType::FISHING_BOBBER,
-        };
+        });
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
             Entity::Item(item) => (Mirror::item(id, interval, &now), items::data(item)),
@@ -287,19 +287,15 @@ impl Tracked {
         self.mirror.head(&now, out);
         self.appearance = None;
         self.unsent = false;
-        match entity {
+        by_flight!(entity, one => one.told(), {
             Entity::Item(item) => (item.needs_sync, item.dirty) = (false, false),
             Entity::Orb(orb) => orb.needs_sync = false,
             Entity::Mob(mob) => mob.needs_sync = false,
-            Entity::Arrow(arrow) => (arrow.needs_sync, arrow.dirty) = (false, false),
-            Entity::Thrown(thrown) => thrown.needs_sync = false,
-            Entity::Rocket(rocket) => rocket.needs_sync = false,
             Entity::Cloud(cloud) => (cloud.needs_sync, cloud.dirty) = (false, false),
             Entity::Falling(block) => block.needs_sync = false,
             Entity::Tnt(tnt) => (tnt.needs_sync, tnt.dirty) = (false, false),
-            Entity::Bolt(_) => {}
-            Entity::Bobber(bobber) => (bobber.needs_sync, bobber.dirty) = (false, false),
-        }
+            Entity::Bolt(_) => {},
+        })
     }
 
     /// Sends `viewer` the appearance or disappearance of the entity if what they see changes.
