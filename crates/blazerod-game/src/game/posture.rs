@@ -214,11 +214,19 @@ impl Playing {
         let flying = self.player.abilities.flying;
         let feet = view.state(cell(self.player.position)).block();
         let mut reset = false;
+        // `makeStuckInBlock`, which also ends what a smash or a burst forgave, in flight or not.
+        let mut stuck = false;
         for index in 0..self.travel.seen.len() {
             let at = self.travel.seen[index];
             match view.state(at).block() {
-                Block::COBWEB | Block::SWEET_BERRY_BUSH => reset |= !flying,
-                Block::POWDER_SNOW => reset |= !flying && feet == Block::POWDER_SNOW,
+                Block::COBWEB | Block::SWEET_BERRY_BUSH => {
+                    stuck = true;
+                    reset |= !flying;
+                }
+                Block::POWDER_SNOW if feet == Block::POWDER_SNOW => {
+                    stuck = true;
+                    reset |= !flying;
+                }
                 Block::END_PORTAL | Block::END_GATEWAY => reset = true,
                 Block::HONEY_BLOCK if self.slides_down(at) => {
                     self.slide();
@@ -229,6 +237,9 @@ impl Playing {
         }
         if reset {
             self.player.fall_distance = 0.0;
+        }
+        if stuck {
+            self.damage.settle();
         }
     }
 

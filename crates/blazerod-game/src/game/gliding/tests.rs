@@ -561,10 +561,15 @@ fn a_rocket_does_not_strike_the_glider_who_moves_on() {
     ask(&mut game, id);
     rockets(&mut game, id, false, 1, false);
     light(&mut game, id, false);
-    for _ in 0..8 {
-        game.players.get_mut(&id).unwrap().player.position[2] += 2.0;
+    run(&mut game, 3);
+    // Far off at once, as by a teleport, then ordinary ticks.
+    game.players.get_mut(&id).unwrap().player.position[2] += 40.0;
+    for tick in 0..8 {
+        // Each as far as the client flies in a tick.
+        let playing = game.players.get_mut(&id).unwrap();
+        playing.player.position[2] += playing.body.velocity[2];
         run(&mut game, 1);
-        assert_eq!(lit(&game).len(), 1);
+        assert_eq!(lit(&game).len(), 1, "{tick}");
         let at = aside(&game, id);
         assert!(near(at, [-0.492_404, 0.0, 0.086_824]), "{at:?}");
     }
