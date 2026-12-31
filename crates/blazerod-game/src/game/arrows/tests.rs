@@ -15,6 +15,7 @@ use crate::game::movement::tests::{
     FLOOR, advance, advance_biome, arrive, entered, go, packets, world,
 };
 use crate::inventory::Inventory;
+use crate::item_entity::ItemEntity;
 use crate::mob::Mob;
 use blazerod_worldgen::random::LegacyRandom;
 
@@ -2305,4 +2306,33 @@ fn a_tipped_arrow_of_healing_harms_the_undead() {
         assert_eq!(health(&game), expected, "{potion}");
         run(&mut game, 30);
     }
+}
+
+#[test]
+fn nothing_is_walked_for_targets_while_nothing_is_in_flight() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    advance(&mut game, &[]);
+    for _ in 0..10_000 {
+        game.last_entity_id += 1;
+        let item = ItemEntity::new(
+            game.last_entity_id,
+            u128::from(game.last_entity_id.unsigned_abs()),
+            [0.5, 100.0, 0.5],
+            [0.0; 3],
+            Stack::plain(Item::STONE, 1),
+        );
+        game.add_entity(item);
+    }
+    assert_eq!(game.targets().walked, 0);
+    for _ in 0..100 {
+        game.last_entity_id += 1;
+        let arrow = Arrow::new(
+            game.last_entity_id,
+            u128::from(game.last_entity_id.unsigned_abs()),
+            [0.5, 100.0, 0.5],
+            Stack::plain(Item::ARROW, 1),
+        );
+        game.add_entity(arrow);
+    }
+    assert_eq!(game.targets().walked, 10_100);
 }

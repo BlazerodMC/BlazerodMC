@@ -69,6 +69,7 @@ impl Surroundings<'_> {
                     players: Vec::new(),
                     near: std::collections::BTreeMap::new(),
                     looked: 0,
+                    walked: 0,
                 };
                 &NOBODY
             },
