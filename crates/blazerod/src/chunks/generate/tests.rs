@@ -865,16 +865,9 @@ fn a_halted_generation_answers_everything_and_starts_nothing() {
     while jobs() < 3 {
         thread::sleep(Duration::from_millis(1));
     }
-    // Somebody who already waits at the halt.
-    let source = server.source.clone();
-    let early = thread::spawn(move || {
-        source
-            .generation
-            .get()
-            .unwrap()
-            .ask(ChunkPos { x: 60, z: 60 })
-    });
-    thread::sleep(Duration::from_millis(100));
+    // Somebody who already waits at the halt: it is told of the ask before the halt.
+    let generation = server.source.generation.get().unwrap();
+    let early = generation.ask_ahead(ChunkPos { x: 60, z: 60 }).unwrap();
     server.source.halt_generation();
     let taken = jobs();
     let mut got = HashMap::new();
@@ -906,8 +899,8 @@ fn a_halted_generation_answers_everything_and_starts_nothing() {
     // Time enough for more jobs, were any handed out: the waits here can only hide a
     // fault, never fail a right run.
     thread::sleep(Duration::from_secs(1));
-    let early = in_time(move || early.join().unwrap());
-    assert!(early.is_some_and(|answer| answer.is_err()));
+    let early = early.recv_timeout(Duration::from_secs(120));
+    assert!(matches!(early, Ok(Err(why)) if *why == *super::super::HALTED));
     let source = server.source.clone();
     loader.close();
     server.close();
