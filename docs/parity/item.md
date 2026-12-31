@@ -368,18 +368,18 @@
 | ITM-0364 | `blast_protection` enchantment | data/minecraft/enchantment/blast_protection.json | #142 | todo | | |
 | ITM-0365 | `breach` enchantment | data/minecraft/enchantment/breach.json | #142 | todo | | |
 | ITM-0366 | `channeling` enchantment (a rod it strikes is not powered yet) | data/minecraft/enchantment/channeling.json | #142 | wip | | `game::bolts::tests::channeling_calls_a_bolt_on_who_is_hurt_under_the_sky_in_a_thunderstorm` |
-| ITM-0367 | `density` enchantment | data/minecraft/enchantment/density.json | #142 | todo | | |
+| ITM-0367 | `density` enchantment | data/minecraft/enchantment/density.json | #142 | wip | | `game::combat::tests::what_smite_and_density_add` |
 | ITM-0368 | `depth_strider` enchantment | data/minecraft/enchantment/depth_strider.json | #142 | todo | | |
 | ITM-0369 | `efficiency` enchantment | data/minecraft/enchantment/efficiency.json | #142 | done | #894 | game::breaking::tests::the_speed_follows_the_enchantments_the_water_and_the_ground |
 | ITM-0370 | `feather_falling` enchantment | data/minecraft/enchantment/feather_falling.json | #142 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: creatures wear nothing, so it protects players alone) |
-| ITM-0371 | `fire_aspect` enchantment | data/minecraft/enchantment/fire_aspect.json | #142 | todo | | |
+| ITM-0371 | `fire_aspect` enchantment | data/minecraft/enchantment/fire_aspect.json | #142 | wip | | `game::combat::tests::knockback_and_fire_aspect_act_on_who_is_struck` |
 | ITM-0372 | `fire_protection` enchantment | data/minecraft/enchantment/fire_protection.json | #142 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: no test of the shorter burning) |
 | ITM-0373 | `flame` enchantment | data/minecraft/enchantment/flame.json | #142 | todo | | |
 | ITM-0374 | `fortune` enchantment | data/minecraft/enchantment/fortune.json | #142 | todo | | |
 | ITM-0375 | `frost_walker` enchantment | data/minecraft/enchantment/frost_walker.json | #142 | todo | | |
-| ITM-0376 | `impaling` enchantment (nothing to harm until a creature of `#sensitive_to_impaling` exists) | data/minecraft/enchantment/impaling.json | #142 | todo | | |
+| ITM-0376 | `impaling` enchantment | data/minecraft/enchantment/impaling.json | #142 | wip | | `game::combat::tests::what_smite_and_density_add` |
 | ITM-0377 | `infinity` enchantment | data/minecraft/enchantment/infinity.json | #142 | done | | `game::arrows::tests::infinity_keeps_the_arrow` |
-| ITM-0378 | `knockback` enchantment | data/minecraft/enchantment/knockback.json | #142 | todo | | |
+| ITM-0378 | `knockback` enchantment | data/minecraft/enchantment/knockback.json | #142 | wip | | `game::combat::tests::knockback_and_fire_aspect_act_on_who_is_struck` |
 | ITM-0379 | `looting` enchantment | data/minecraft/enchantment/looting.json | #142 | todo | | |
 | ITM-0380 | `loyalty` enchantment | data/minecraft/enchantment/loyalty.json | #142 | done | #961 | game::arrows::tests::loyalty_brings_a_trident_back_to_the_hand |
 | ITM-0381 | `luck_of_the_sea` enchantment | data/minecraft/enchantment/luck_of_the_sea.json | #142 | todo | | |
@@ -395,11 +395,11 @@
 | ITM-0391 | `quick_charge` enchantment | data/minecraft/enchantment/quick_charge.json | #143 | done | #894 | game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound |
 | ITM-0392 | `respiration` enchantment | data/minecraft/enchantment/respiration.json | #143 | done | #894 | game::breathing::tests::respiration_spares_breaths |
 | ITM-0393 | `riptide` enchantment | data/minecraft/enchantment/riptide.json | #143 | done | #976 | game::arrows::tests::riptide_throws_the_wet_player_and_keeps_the_trident |
-| ITM-0394 | `sharpness` enchantment | data/minecraft/enchantment/sharpness.json | #143 | todo | | |
+| ITM-0394 | `sharpness` enchantment | data/minecraft/enchantment/sharpness.json | #143 | wip | | `game::combat::tests::sharpness_adds_to_a_blow_and_shows_its_stars` |
 | ITM-0395 | `silk_touch` enchantment | data/minecraft/enchantment/silk_touch.json | #143 | done | #894 | game::drops::entity::tests |
-| ITM-0396 | `smite` enchantment | data/minecraft/enchantment/smite.json | #143 | todo | | |
+| ITM-0396 | `smite` enchantment | data/minecraft/enchantment/smite.json | #143 | wip | | `game::combat::tests::what_smite_and_density_add` |
 | ITM-0397 | `soul_speed` enchantment | data/minecraft/enchantment/soul_speed.json | #143 | todo | | |
-| ITM-0398 | `sweeping_edge` enchantment | data/minecraft/enchantment/sweeping_edge.json | #143 | todo | | |
+| ITM-0398 | `sweeping_edge` enchantment | data/minecraft/enchantment/sweeping_edge.json | #143 | wip | | `game::combat::tests::a_sweep_is_enchanted_too` |
 | ITM-0399 | `swift_sneak` enchantment | data/minecraft/enchantment/swift_sneak.json | #143 | todo | | |
 | ITM-0400 | `thorns` enchantment | data/minecraft/enchantment/thorns.json | #143 | todo | | |
 | ITM-0401 | `unbreaking` enchantment | data/minecraft/enchantment/unbreaking.json | #143 | wip | #894 | (missing: no test of the wear it spares) |

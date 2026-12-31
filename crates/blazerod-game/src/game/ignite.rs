@@ -72,7 +72,8 @@ impl Game {
         let primes = clicked.block() == Block::TNT && !self.chunks.tnt_inert && !sneaking;
         // Before the sound of the fire charge: both draw.
         if primes {
-            self.prime_tnt([x, y, z]);
+            let owner = self.players.get(&id).map(|one| one.uuid);
+            self.prime_tnt_by([x, y, z], owner);
         }
         // The fire charge sounds before it sets the block, the flint after: both draw.
         let charge = (item == Item::FIRE_CHARGE).then(|| {

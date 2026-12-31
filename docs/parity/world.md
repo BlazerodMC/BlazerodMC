@@ -150,7 +150,7 @@
 | WLD-0146 | Stepping a frozen game (/tick step) and stopping the step | server/ServerTickRateManager.java stepGameIfPaused | #34 | todo | | |
 | WLD-0147 | Tick sprinting (/tick sprint): run without waiting, final report and return to the previous state | server/ServerTickRateManager.java requestGameToSprint | #34 | todo | | |
 | WLD-0148 | Chunk tick order: ticket purge, level propagation, chunk ticking, entity tracking, unloading, cache clearing | server/level/ServerChunkCache.java tick | #34 | todo | | |
-| WLD-0149 | Chunk inhabited time incremented while a player is near; lightning only in entity ticking area | server/level/ServerChunkCache.java tickSpawningChunk | #34 | todo | | |
+| WLD-0149 | Chunk inhabited time incremented while a player is near; lightning only in entity ticking area | server/level/ServerChunkCache.java tickSpawningChunk | #34 | wip | #1003 | `the_time_lived_near_a_chunk_is_counted_and_kept` |
 | WLD-0150 | Broadcast of modified blocks at the end of the tick, per section (single block or grouped update) | server/level/ServerChunkCache.java broadcastChangedChunks | #34 | todo | | |
 | WLD-0151 | Sending of block entity and light updates with block changes | server/level/ChunkHolder.java broadcastChanges | #34 | todo | | |
 | WLD-0152 | Ticket levels: ≤31 ticked entities, 32 ticked blocks, 33 full chunk, beyond that inaccessible or partial generation | server/level/ChunkLevel.java fullStatus | #34 | done | #348 | `chunk_tickets::matches_vanilla` |
@@ -180,7 +180,7 @@
 | WLD-0176 | Sounds broadcast with seed, radius according to volume | server/level/ServerLevel.java playSeededSound | #35 | todo | | |
 | WLD-0177 | Change of collision shape causing mob paths to be recomputed | server/level/ServerLevel.java sendBlockUpdated | #35 | todo | | |
 | WLD-0178 | Locator bar: tracking of transmitting waypoints according to range, locator_bar gamerule | server/waypoints/ServerWaypointManager.java updatePlayer | #35 | todo | | |
-| WLD-0179 | Local difficulty according to difficulty, clock, chunk inhabited time and moon phase | server/level/ServerLevel.java getCurrentDifficultyAt | #35 | todo | | |
+| WLD-0179 | Local difficulty according to difficulty, clock, chunk inhabited time and moon phase | server/level/ServerLevel.java getCurrentDifficultyAt | #35 | done | #1003 | `the_difficulty_multiplier_is_vanillas`, `a_chunk_long_lived_in_is_harder` |
 | WLD-0180 | Vertical and horizontal world limits for every write | world/level/Level.java isInWorldBounds | #37 | todo | | |
 | WLD-0181 | Scheduled ticks: order by priority then insertion order, all chunks together | world/ticks/LevelTicks.java drainContainers | #38 | todo | | |
 | WLD-0182 | Cap of 65536 scheduled ticks per type and per tick; block ticks before fluid ticks | server/level/ServerLevel.java tick | #35 | todo | | |

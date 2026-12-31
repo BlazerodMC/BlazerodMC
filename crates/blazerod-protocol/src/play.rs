@@ -37,10 +37,10 @@ use clientbound::{
     SoundEntity, StopSound, SystemChat, TickingState, TickingStep, UpdateRecipes,
 };
 use entity::{
-    AddEntity, Animate, BundleDelimiter, EntityPositionSync, MoveEntityPos, MoveEntityPosRot,
-    MoveEntityRot, PlayerInfoRemove, PlayerInfoUpdate, RemoveEntities, RemoveMobEffect, RotateHead,
-    SetEntityData, SetEntityMotion, SetEquipment, SwingAnimation, TakeItemEntity, UpdateAttributes,
-    UpdateMobEffect, Waypoint,
+    AddEntity, AddEntityMotion, Animate, BundleDelimiter, EntityPositionSync, MoveEntityPos,
+    MoveEntityPosRot, MoveEntityRot, PlayerInfoRemove, PlayerInfoUpdate, RemoveEntities,
+    RemoveMobEffect, RotateHead, SetEntityData, SetEntityMotion, SetEquipment, SwingAnimation,
+    TakeItemEntity, UpdateAttributes, UpdateMobEffect, Waypoint,
 };
 
 use serverbound::{
@@ -103,6 +103,7 @@ packet_set! {
     pub enum Clientbound<'a> in play::clientbound {
         BUNDLE_DELIMITER => BundleDelimiter(BundleDelimiter),
         ADD_ENTITY => AddEntity(AddEntity),
+        ADD_ENTITY_MOTION => AddEntityMotion(AddEntityMotion),
         ENTITY_POSITION_SYNC => EntityPositionSync(EntityPositionSync),
         MOVE_ENTITY_POS => MoveEntityPos(MoveEntityPos),
         MOVE_ENTITY_POS_ROT => MoveEntityPosRot(MoveEntityPosRot),
