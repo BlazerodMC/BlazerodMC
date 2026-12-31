@@ -13,7 +13,8 @@ use crate::collision::{BlockView, Bounds, Collider};
 use crate::entities::described::kept;
 use crate::fluid::current;
 use crate::mob::surface;
-use crate::raycast::{clip_including_border, enter_box};
+use crate::raycast::clip_including_border;
+use crate::thrown::first_along;
 
 pub(crate) mod catch;
 
@@ -81,6 +82,12 @@ impl DerefMut for Bobber {
 }
 
 impl Bobber {
+    /// `noSave`.
+    #[expect(clippy::unused_self, reason = "asked of every entity alike")]
+    pub(crate) fn save(&self) -> Compound {
+        Compound::new()
+    }
+
     /// Cast by a player who has their eyes at `eyes` and looks at `[yaw, pitch]`.
     pub(crate) fn cast(
         id: i32,
@@ -228,14 +235,8 @@ impl Bobber {
             .iter()
             .filter(|target| target.hittable && (self.left_owner || target.uuid != self.owner))
             .map(|target| (target.id, target.bounds));
-        let met = living
-            .chain(self.near.iter().copied())
-            .filter_map(|(id, Bounds { min, max })| {
-                let min = min.map(|c| c - margin);
-                let along = enter_box(min, max.map(|c| c + margin), from, end)?;
-                Some((id, along))
-            })
-            .min_by(|a, b| a.1.total_cmp(&b.1));
+        let boxes = living.chain(self.near.iter().copied());
+        let met = first_along(boxes, from, end, margin);
         if let Some((id, _)) = met {
             self.hook(Some(id));
         } else if let Some(stop) = block {
