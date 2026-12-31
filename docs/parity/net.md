@@ -153,7 +153,7 @@
 | NET-0149 | Clientbound play packet `set_chunk_cache_radius` | reports/packets.json | #50 | todo | | |
 | NET-0150 | Clientbound play packet `set_cursor_item` | reports/packets.json | #50 | todo | | |
 | NET-0151 | Clientbound play packet `set_default_spawn_position` | reports/packets.json | #50 | done | #320 | `play::entry_packets_match_vanilla` |
-| NET-0152 | Clientbound play packet `set_display_objective` | reports/packets.json | #50 | todo | | |
+| NET-0152 | Clientbound play packet `set_display_objective` | reports/packets.json | #50 | done | | |
 | NET-0153 | Clientbound play packet `set_entity_data` | reports/packets.json | #50 | todo | | |
 | NET-0154 | Clientbound play packet `set_entity_link` | reports/packets.json | #50 | todo | | |
 | NET-0155 | Clientbound play packet `set_entity_motion` | reports/packets.json | #50 | done | #322 | `play_entity::entity_packets_match_vanilla` |
@@ -161,7 +161,7 @@
 | NET-0157 | Clientbound play packet `set_experience` | reports/packets.json | #50 | done | #320 | `play::entry_packets_match_vanilla` |
 | NET-0158 | Clientbound play packet `set_health` | reports/packets.json | #50 | done | #320 | `play::entry_packets_match_vanilla` |
 | NET-0159 | Clientbound play packet `set_held_slot` | reports/packets.json | #50 | done | #320 | `play::entry_packets_match_vanilla` |
-| NET-0160 | Clientbound play packet `set_objective` | reports/packets.json | #50 | todo | | |
+| NET-0160 | Clientbound play packet `set_objective` | reports/packets.json | #50 | done | | |
 | NET-0161 | Clientbound play packet `set_passengers` | reports/packets.json | #50 | todo | | |
 | NET-0162 | Clientbound play packet `set_player_inventory` | reports/packets.json | #50 | todo | | |
 | NET-0163 | Clientbound play packet `set_player_team` | reports/packets.json | #50 | todo | | |
