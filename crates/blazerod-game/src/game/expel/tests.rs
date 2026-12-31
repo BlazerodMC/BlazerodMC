@@ -300,6 +300,11 @@ fn what_counts_as_an_action_is_that_of_vanilla() {
         chat_command,
         chat,
         Input::Punch,
+        Input::PlaceRecipe {
+            container: 0,
+            display: -1,
+            most: false,
+        },
         Input::SignUpdate {
             position: BlockPos { x: 0, y: 0, z: 0 },
             lines: Box::default(),
@@ -312,7 +317,6 @@ fn what_counts_as_an_action_is_that_of_vanilla() {
     for name in [
         "client_command",
         "container_button_click",
-        "place_recipe",
         "spectator_action",
     ] {
         let name: &'static str = format!("minecraft:{name}").leak();

@@ -527,14 +527,14 @@ async fn the_buffer_of_a_large_batch_is_given_back() {
 async fn unread_packets_that_are_an_action_reach_the_tick() {
     let mut play = Play::start(4096).await;
     // `chat_ack` is read by nothing and is no action.
-    for name in ["chat_ack", "place_recipe"] {
+    for name in ["chat_ack", "spectator_action"] {
         let id = id_named(name);
         play.client.write_all(&unread(id)).await.unwrap();
     }
     let read = play.input().await;
     assert!(matches!(
         read,
-        Some(Input::Unread("minecraft:place_recipe"))
+        Some(Input::Unread("minecraft:spectator_action"))
     ));
 }
 
