@@ -4,6 +4,7 @@ use blazerod_world::flat::{FlatSettings, Layer};
 use blazerod_world::light::{ChunkLight, SectionLight};
 use blazerod_worldgen::random::LegacyRandom;
 
+use super::super::tests::lay;
 use super::*;
 use crate::game::tests::{game_with, join, wild};
 use crate::game::{Input, Rules};
@@ -323,6 +324,37 @@ fn zombies_appear_in_the_night_and_not_by_day_nor_in_peaceful() {
     assert_eq!(after_a_second(&mut game, EntityType::ZOMBIE), 0);
     game.game_rules.values.spawn_monsters = true;
     assert!(after_a_second(&mut game, EntityType::ZOMBIE) > 0);
+}
+
+/// The round itself, and the look at each place, follow the list of a structure.
+#[test]
+fn in_a_swamp_hut_in_the_dark_witches_appear_and_nothing_else() {
+    let (mut game, _) = on(Block::STONE);
+    game.game_rules.values.spawn_monsters = true;
+    game.set_day_time(MIDNIGHT);
+    // A hut as large as all that a chunk here may refer to.
+    let source = ChunkPos { x: 0, z: 0 };
+    let near = |pos: &ChunkPos| pos.x.abs().max(pos.z.abs()) <= 8;
+    let loaded = game.chunks.loaded_chunks().map(|(pos, _)| pos);
+    let around: Vec<_> = loaded.filter(near).collect();
+    let piece = [-200, -64, -200, 200, 0, 200];
+    lay(&mut game, "minecraft:swamp_hut", &[piece], source, &around);
+    after_a_second(&mut game, EntityType::WITCH);
+    let found = creatures(&game);
+    let inside: Vec<_> = found
+        .iter()
+        .filter(|mob| {
+            let [x, _, z] = mob.position.map(|c| c.floor() as i32);
+            around.contains(&ChunkPos {
+                x: x >> 4,
+                z: z >> 4,
+            })
+        })
+        .map(|mob| mob.species.kind)
+        .collect();
+    assert!(!inside.is_empty(), "nothing appeared");
+    let witches = inside.iter().all(|&kind| kind == EntityType::WITCH);
+    assert!(witches, "{inside:?}");
 }
 
 /// How often [`Game::dark_enough`] agrees, in 1000 draws.

@@ -37,6 +37,7 @@ pub const SPRINT: u8 = 1 << 3;
 pub const SWIMMING: u8 = 1 << 4;
 pub const INVISIBLE: u8 = 1 << 5;
 pub const GLOWING: u8 = 1 << 6;
+pub const FALL_FLYING: u8 = 1 << 7;
 
 const FIELD_COUNT: usize = 14;
 const FIELDS: [(u8, EntityValue<'static>); FIELD_COUNT] = [

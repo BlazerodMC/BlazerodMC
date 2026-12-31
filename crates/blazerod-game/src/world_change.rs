@@ -283,6 +283,32 @@ impl LoadedChunks {
         changed || loaded
     }
 
+    /// Loads the `data` of an item in the block entity of the block just placed at `pos`,
+    /// which then takes what its components say (`updateCustomBlockEntityTag`, then
+    /// `applyComponentsFromItemStack`).
+    pub(crate) fn load_item_data(&mut self, pos @ [x, y, z]: [i32; 3], data: &Compound) {
+        let Some(state) = self.block_state(x, y, z) else {
+            return;
+        };
+        let block = state.block();
+        let Some(previous) = self.synced_block_entity(pos).cloned() else {
+            return;
+        };
+        let Ok(mut entry) = block_data::merge(block, pos, &previous, data) else {
+            return;
+        };
+        block_data::reset_implicit(block, &mut entry);
+        self.restore_block_entity(pos, entry);
+        self.block_changes.push(pos);
+        // `JukeboxBlock.setPlacedBy`: the data alone says it holds a record.
+        if block == Block::JUKEBOX
+            && data.get("RecordItem").is_some()
+            && let Some(state) = state.with_property("has_record", "true")
+        {
+            self.change_block(pos, state, UPDATE_CLIENTS);
+        }
+    }
+
     /// Loads `data` in the block entity of the block at `pos`: whether it then saves something
     /// else than before. Those who see the block are told at the end of the tick. When the
     /// block has just been `changed`, the answer does not matter and nothing is compared.
@@ -632,6 +658,10 @@ impl LoadedChunks {
         }
         if matches!(state.block(), Block::WATER | Block::BUBBLE_COLUMN) {
             self.update_bubble_column(scheduled.pos);
+            return None;
+        }
+        if crate::block::is_lightning_rod(state) {
+            self.rod_tick(scheduled.pos, state);
             return None;
         }
         if state.block() == Block::LECTERN {

@@ -48,6 +48,13 @@ pub(crate) struct Walker {
 }
 
 impl Walker {
+    /// The cell it leaves and the one it goes to.
+    pub(super) fn going(&self) -> Option<[[i32; 3]; 2]> {
+        let to = *self.way.get(self.next)?;
+        let from = self.next.checked_sub(1).map_or(to, |at| self.way[at]);
+        Some([from, to])
+    }
+
     pub(super) fn done(&self) -> bool {
         self.next >= self.way.len()
     }
@@ -219,6 +226,7 @@ impl Mob {
             range: self.follow_range(),
             drop: self.max_fall(),
             floats: self.swims_up(),
+            doors: self.villager(),
         }
     }
 
@@ -335,7 +343,7 @@ impl Mob {
         // `canCutCorner`: never past a node beside what hurts.
         let cut = cut
             && !matches!(
-                path::kind_for_body(world, node, [f64::from(width) / 2.0, height.into()]),
+                path::kind_for_body(world, node, [f64::from(width) / 2.0, height.into()], false),
                 path::Kind::FireNear | path::Kind::DamagingNear
             );
         if reached || cut {

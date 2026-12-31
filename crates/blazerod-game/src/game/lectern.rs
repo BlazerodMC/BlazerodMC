@@ -119,28 +119,36 @@ impl Game {
             return;
         };
         let book = entry.get("Book").map(read_slot);
-        let Some(Slot::Stack(mut book)) = book else {
+        let Some(Slot::Stack(book)) = book else {
             return;
         };
-        let Some(playing) = self.players.get_mut(&id) else {
+        let Some(playing) = self.players.get(&id) else {
             return;
         };
         if !playing.player.abilities.may_build {
             return;
         }
-        let selected = usize::from(playing.player.selected_slot);
-        let infinite = playing.player.abilities.instabuild;
-        let inventory = playing.player.inventory_mut();
-        if let Some(changed) = inventory.add(&mut book, selected, infinite) {
-            playing.send_slots(&changed);
-        }
-        if book.count > 0 {
-            playing.drop_item(book, false);
-        }
         self.chunks.write_worker(pos, false, |entry| {
             take_out(entry, &["Book", "Page"]);
         });
         self.chunks.write_lectern(pos, false, false);
+        self.give_or_drop(id, book);
+    }
+
+    /// `Inventory.add`, what finds no room being thrown.
+    pub(super) fn give_or_drop(&mut self, id: i32, mut stack: Stack) {
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let selected = usize::from(playing.player.selected_slot);
+        let infinite = playing.player.abilities.instabuild;
+        let inventory = playing.player.inventory_mut();
+        if let Some(changed) = inventory.add(&mut stack, selected, infinite) {
+            playing.send_slots(&changed);
+        }
+        if stack.count > 0 {
+            playing.drop_item(stack, false);
+        }
         self.spawn_tosses(id);
     }
 

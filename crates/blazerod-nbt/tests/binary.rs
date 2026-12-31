@@ -611,3 +611,40 @@ fn chunk_nbt_cost() {
         written * 2000.0,
     );
 }
+
+/// What is counted as too deep is what the reader refuses, wrapped list elements included.
+#[test]
+fn the_levels_of_a_compound_are_those_the_reader_counts() {
+    let one = |key: &str, tag: Tag| {
+        let mut compound = Compound::new();
+        compound.insert(key, tag);
+        Tag::Compound(compound)
+    };
+    let shapes: [&dyn Fn(Tag) -> Tag; 6] = [
+        &|held| one("a", held),
+        &|held| Tag::List(vec![held]),
+        &|held| Tag::List(vec![Tag::Int(1), held]),
+        &|held| Tag::List(vec![held, one("b", Tag::Int(1))]),
+        &|held| Tag::List(vec![one("", held)]),
+        &|held| one("a", Tag::List(vec![Tag::Int(1), Tag::Byte(1), held])),
+    ];
+    let mut seen = [false; 2];
+    for shape in shapes {
+        let mut tag = Tag::Int(0);
+        for _ in 0..MAX_DEPTH + 2 {
+            tag = shape(tag);
+            let Tag::Compound(root) = one("root", tag.clone()) else {
+                panic!("a compound");
+            };
+            let mut bytes = Vec::new();
+            write_named(&root, &mut bytes);
+            let refused = read_named(&bytes, u64::MAX).is_err();
+            assert_eq!(root.nests_more_than(MAX_DEPTH), refused);
+            seen[usize::from(refused)] = true;
+            if refused {
+                break;
+            }
+        }
+    }
+    assert_eq!(seen, [true; 2]);
+}

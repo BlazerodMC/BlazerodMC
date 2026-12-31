@@ -203,6 +203,17 @@ fn a_witch_which_sees_its_target_in_range_stands() {
     let [at_x, _, at_z] = mob(&game, id).position;
     let walked = (at_x - x).hypot(at_z - z);
     assert!(walked < 0.5, "walked {walked} blocks");
+
+    // Further than she throws from: she comes, and stops as soon as she is near enough.
+    // Swift already, so that she does not stop to drink for it.
+    let hurried = game.entities.store.get_mut::<Mob>(id).unwrap();
+    hurried.add_effect(MobEffect::SPEED, Instance::new(10_000, 0));
+    let [x, y, z] = mob(&game, id).position;
+    game.players.get_mut(&player).unwrap().player.position = [x, y, z - 14.0];
+    settle(&mut game, 200);
+    let [at_x, _, at_z] = mob(&game, id).position;
+    let off = (at_x - x).hypot(at_z - (z - 14.0));
+    assert!((7.0..=10.0).contains(&off), "stands {off} blocks off");
 }
 
 /// Whether the witch `id` comes to have `effect`, `keep` seeing to it at each tick that

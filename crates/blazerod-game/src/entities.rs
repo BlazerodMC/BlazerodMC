@@ -22,6 +22,7 @@ use crate::falling::FallingBlock;
 use crate::game::Tracked;
 use crate::item_entity::ItemEntity;
 use crate::mob::Mob;
+use crate::ominous_item::OminousItem;
 use crate::rocket::Rocket;
 use crate::thrown::Thrown;
 use crate::tnt::Tnt;
@@ -42,6 +43,7 @@ macro_rules! each {
             Entity::Bolt($one) => $what,
             Entity::Rocket($one) => $what,
             Entity::Bobber($one) => $what,
+            Entity::OminousItem($one) => $what,
         }
     };
 }
@@ -71,6 +73,7 @@ pub enum Entity {
     Bolt(Box<Bolt>),
     Rocket(Box<Rocket>),
     Bobber(Box<Bobber>),
+    OminousItem(Box<OminousItem>),
 }
 
 /// What a piston does to an entity in the way of what it moves.
@@ -82,7 +85,7 @@ pub(crate) enum PistonReaction {
 }
 
 /// The number of variants of [`Entity`].
-const KINDS: usize = 12;
+const KINDS: usize = 13;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -100,6 +103,7 @@ pub(crate) enum Key {
     Rocket,
     Boat(EntityType),
     Bobber,
+    OminousItem,
 }
 
 /// A variant of [`Entity`], to ask the list for those of one kind.
@@ -154,6 +158,7 @@ kind!(Bolt, Bolt, 8);
 kind!(Bobber, Bobber, 9);
 kind!(Rocket, Rocket, 10);
 kind!(Boat, Boat, 11);
+kind!(OminousItem, OminousItem, 12);
 
 impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
@@ -169,6 +174,7 @@ impl Entity {
             .or_else(|| Bolt::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Rocket::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Boat::load(id, data, new_uuid).map(Self::from))
+            .or_else(|| OminousItem::load(id, data, new_uuid).map(Self::from))
     }
 
     /// The entry of the entity list of its chunk.
@@ -197,10 +203,10 @@ impl Entity {
     }
 
     /// `getPistonPushReaction`. Of the kinds which are to come, vanilla ignores markers,
-    /// displays, interactions, ominous item spawners and armor stands which are markers.
+    /// displays, interactions and armor stands which are markers.
     pub(crate) fn piston_reaction(&self) -> PistonReaction {
         match self {
-            Self::Cloud(_) | Self::Bolt(_) => PistonReaction::Ignore,
+            Self::Cloud(_) | Self::Bolt(_) | Self::OminousItem(_) => PistonReaction::Ignore,
             Self::Item(_)
             | Self::Orb(_)
             | Self::Mob(_)
@@ -232,6 +238,7 @@ impl Entity {
             Self::Bolt(_) => Key::Bolt,
             Self::Rocket(_) => Key::Rocket,
             Self::Bobber(_) => Key::Bobber,
+            Self::OminousItem(_) => Key::OminousItem,
         }
     }
 
@@ -249,7 +256,8 @@ impl Entity {
             | Self::Bolt(_)
             | Self::Rocket(_)
             | Self::Bobber(_)
-            | Self::Boat(_) => 1,
+            | Self::Boat(_)
+            | Self::OminousItem(_) => 1,
         }
     }
 
@@ -744,6 +752,13 @@ impl Store {
                 Entity::Boat(_) => {
                     if let Some(boat) = self.at_mut::<Boat>(at) {
                         boat.tick();
+                    }
+                }
+                Entity::OminousItem(_) => {
+                    if let Some(spawner) = self.at_mut::<OminousItem>(at)
+                        && spawner.tick()
+                    {
+                        return Some(at);
                     }
                 }
                 Entity::Tnt(_) => {
