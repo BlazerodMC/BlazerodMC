@@ -39,6 +39,7 @@ impl Game {
                     || mob.bow.shot.is_some()
                     || fuse
                     || !mob.witch.news.is_empty()
+                    || !mob.cube.news.is_empty()
             })
             .map(|mob| mob.id)
             .collect();
@@ -49,6 +50,7 @@ impl Game {
             let (blow, alarm) = (mob.hunt.blow.take(), mob.hunt.alarm.take());
             let shot = mob.bow.shot.take();
             let news = std::mem::take(&mut mob.witch.news);
+            let hops = std::mem::take(&mut mob.cube.news);
             let primed = std::mem::take(&mut mob.fuse.primed);
             // One which another's blast has just killed does not blow up.
             if std::mem::take(&mut mob.fuse.blown) && !mob.dead() {
@@ -61,6 +63,9 @@ impl Game {
             }
             for news in news {
                 self.witch_news(id, news);
+            }
+            for hop in hops {
+                self.cube_news(id, hop);
             }
             if let Some(player) = shot {
                 self.shoot_arrow(id, player);
@@ -243,7 +248,7 @@ impl Game {
     }
 
     /// The arm swings, the player is hurt, and may catch the fire of the one who struck.
-    fn strike_player(&mut self, id: i32, player: i32) {
+    pub(super) fn strike_player(&mut self, id: i32, player: i32) {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
@@ -258,7 +263,14 @@ impl Game {
         let knockback = enchanted(weapon.as_ref(), KNOCKBACK, struck, by, knockback) / 2.0;
         let yaw = mob.yaw * (std::f32::consts::PI / 180.0);
         let name = mob_name(mob);
-        self.swing_at(id);
+        // A cube has no arm to swing.
+        let cube = self
+            .mobs()
+            .get(id)
+            .is_some_and(|mob| mob.cube_size().is_some());
+        if !cube {
+            self.swing_at(id);
+        }
         // A creeper's blow hurts nobody: it is there to get close.
         if self.mobs().get(id).is_some_and(Mob::creeper) {
             return;
@@ -279,6 +291,9 @@ impl Game {
         };
         if !self.damaged_from(player, kind, damage, None, None, placed) {
             return;
+        }
+        if cube {
+            self.squelch(id);
         }
         // `causeExtraKnockback`, then what the weapon does after a blow.
         if knockback > 0.0 {

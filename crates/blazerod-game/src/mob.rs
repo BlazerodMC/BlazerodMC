@@ -12,6 +12,7 @@ mod bow;
 mod brain;
 mod control;
 mod creeper;
+mod cube;
 mod despawn;
 mod effects;
 pub(crate) mod family;
@@ -40,12 +41,14 @@ use blazerod_protocol::Identifier;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+pub(crate) use cube::CubeNews;
 pub(crate) use fowl::laying_wait;
 #[cfg(test)]
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    CAVE_SPIDER, CHICKEN, COW, Category, PIG, SHEEP, SPIDER, Species, Variants, WITCH, ZOMBIE,
+    CAVE_SPIDER, CHICKEN, COW, Category, PIG, SHEEP, SLIME, SPIDER, Species, Variants, WITCH,
+    ZOMBIE,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule};
 pub(crate) use witch::{News, potion_components};
@@ -146,6 +149,7 @@ pub struct Mob {
     pub(crate) hunt: target::Hunt,
     pub(crate) bow: bow::Bow,
     pub(crate) witch: witch::Witch,
+    pub(crate) cube: cube::Cube,
     /// Ticks a villager still shakes its head for.
     pub(crate) unhappy: u8,
     pub(crate) fuse: creeper::Fuse,
@@ -327,6 +331,7 @@ impl Mob {
             hunt: target::Hunt::default(),
             bow: bow::Bow::default(),
             witch: witch::Witch::default(),
+            cube: cube::Cube::default(),
             unhappy: 0,
             fuse: creeper::Fuse::default(),
             control: control::Control::default(),
@@ -349,6 +354,7 @@ impl Mob {
         if species.lays.is_some() {
             mob.egg_time = laying_wait(&mut mob.ai.random);
         }
+        mob.set_size(1);
         mob
     }
 
@@ -370,7 +376,8 @@ impl Mob {
     /// `scale` make them.
     pub(crate) fn dimensions(&self) -> [f32; 3] {
         let size = self.species.size[usize::from(self.baby())];
-        size.map(|by| by * self.scale)
+        let cubes = self.cube_size().map_or(1.0, f32::from);
+        size.map(|by| by * cubes * self.scale)
     }
 
     /// `refreshDimensions`: after anything which changes them.
@@ -687,7 +694,11 @@ impl Mob {
                 self.tick_brain(&seen, collider);
             }
             self.navigate(&seen);
-            self.steer(world, water > 0.0 || lava > 0.0);
+            if self.cube_size().is_some() {
+                self.hop();
+            } else {
+                self.steer(world, water > 0.0 || lava > 0.0);
+            }
             self.turn_head();
             self.jump(fluids);
             // Kept, so that the next gathering finds its room.
@@ -736,6 +747,17 @@ impl Mob {
             }
         }
         self.pass_love();
+        if self.cube_size().is_some() {
+            let seen = goals::Seen {
+                world,
+                players,
+                others: &[],
+                kin: &[],
+                fluids: (water, lava),
+                min_y,
+            };
+            self.squash(&seen);
+        }
     }
 
     /// `isInWater`, or in powder snow: nothing catches fire from the sun there.

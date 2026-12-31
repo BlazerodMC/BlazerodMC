@@ -107,6 +107,10 @@ impl Mob {
             put("Color", Tag::Byte(self.color() as i8));
             put("Sheared", Tag::Byte(self.shorn().into()));
         }
+        if let Some(size) = self.cube_size() {
+            put("Size", Tag::Int(i32::from(size) - 1));
+            put("wasOnGround", Tag::Byte(self.cube.was_on_ground.into()));
+        }
         if self.species.young_flag {
             put("IsBaby", Tag::Byte(self.baby().into()));
         }
@@ -154,6 +158,9 @@ impl Mob {
         [mob.yaw, mob.pitch] = rotation(data.get("Rotation"));
         mob.head_yaw = mob.yaw;
         mob.control.body_yaw = mob.yaw;
+        // Before the file's own attributes, which have the last word.
+        let size = data.get("Size").and_then(Tag::as_int).unwrap_or(0);
+        mob.set_size(size.saturating_add(1));
         // What the file says replaces what is new, and the rest stays.
         // The effects are written from what is held, and not at all once there are none.
         for (key, value) in data.iter().filter(|e| e.0.as_bytes() != b"active_effects") {
@@ -184,6 +191,7 @@ impl Mob {
         mob.left_handed = flag("LeftHanded");
         mob.no_ai = flag("NoAI");
         mob.no_gravity = flag("NoGravity");
+        mob.cube.was_on_ground = flag("wasOnGround");
         if species.category.ages() {
             mob.age_locked = flag("AgeLocked");
             (mob.forced_age, mob.love) = (short("ForcedAge", 0), short("InLove", 0));

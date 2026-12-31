@@ -60,6 +60,8 @@ pub struct Context<'a> {
     pub killed_by_player: bool,
     /// The entity whose table it is is young.
     pub baby: bool,
+    /// Its size, if it is a cube.
+    pub size: Option<u8>,
     /// The `attacker` is of the entity type tag `skeletons`.
     pub by_skeleton: bool,
     /// Its colour, if it is a sheep with its wool.
@@ -288,6 +290,7 @@ enum Condition {
     InBiome(Vec<String>),
     /// The same with the flag `is_baby`.
     Baby,
+    CubeSize(u8),
     /// `entity_properties` of `attacker`: it is a skeleton of some kind.
     BySkeleton,
     /// `entity_properties` of `this`: a sheep of this colour which is not shorn.
@@ -692,6 +695,7 @@ impl Roll<'_, '_> {
             Condition::Wool(color) => self.context.wool == Some(color.as_str()),
             Condition::Chicken(look) => self.context.chicken == Some(look.as_str()),
             Condition::Baby => self.context.baby,
+            Condition::CubeSize(size) => self.context.size == Some(*size),
             Condition::BySkeleton => self.context.by_skeleton,
             Condition::KilledByPlayer => self.context.killed_by_player,
             Condition::Never => false,

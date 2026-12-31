@@ -16,6 +16,7 @@ mod creeper;
 mod pig;
 mod sheep;
 mod skeleton;
+mod slime;
 mod spider;
 mod villager;
 mod witch;
@@ -27,6 +28,7 @@ pub use creeper::CREEPER;
 pub use pig::PIG;
 pub use sheep::SHEEP;
 pub use skeleton::SKELETON;
+pub use slime::SLIME;
 pub use spider::{CAVE_SPIDER, SPIDER};
 pub use villager::VILLAGER;
 pub use witch::WITCH;
@@ -238,13 +240,14 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 11] = [
+pub(crate) const SPECIES: [&Species; 12] = [
     &CHICKEN,
     &COW,
     &CREEPER,
     &PIG,
     &SHEEP,
     &SKELETON,
+    &SLIME,
     &SPIDER,
     &CAVE_SPIDER,
     &VILLAGER,

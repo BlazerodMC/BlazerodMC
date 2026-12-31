@@ -106,7 +106,7 @@ impl Game {
             mob.hurt_by(by);
         }
         let (at, dead, baby) = (mob.position, mob.dead(), mob.baby());
-        let (volume, voice) = (mob.species.volume, mob.voice());
+        let (volume, voice) = (mob.volume(), mob.voice());
         let source = mob.species.category.sound_source();
         if full {
             // An entity is written as its id plus one, none as 0.
@@ -174,7 +174,7 @@ impl Game {
             return;
         };
         let (at, baby, table) = (mob.position, mob.baby(), mob.species.loot);
-        let category = mob.species.category;
+        let (category, size) = (mob.species.category, mob.cube_size());
         let young = mob.species.young_flag && baby;
         let on_fire = mob.fire > 0;
         let coat = mob.species.wool && !mob.shorn();
@@ -201,13 +201,18 @@ impl Game {
                 by_skeleton,
                 baby,
                 wool,
+                size,
                 chicken: None,
                 unfound_map: false,
                 ..Context::default()
             };
             self.drop_entity_loot(table, &context, at);
             if players_doing {
-                let mut points = category.experience(&mut self.entities.random);
+                // A cube is worth its size.
+                let mut points = match size {
+                    Some(size) => i32::from(size),
+                    None => category.experience(&mut self.entities.random),
+                };
                 if young {
                     // Two and a half times, the half cut off.
                     points = points * 5 / 2;

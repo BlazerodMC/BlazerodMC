@@ -556,6 +556,7 @@ impl Game {
         self.show_growth();
         self.bear_young();
         self.tell_the_dead(&gone);
+        self.split_cubes(&gone);
         // Told as each went (`Entity.discard`), before any change is sent.
         self.remove_entities(&gone);
         self.tell_arrow_hits();

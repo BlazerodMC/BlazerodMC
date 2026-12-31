@@ -31,6 +31,7 @@ use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 pub(in crate::game) mod attack;
 mod breed;
 mod combat;
+mod cube;
 mod effects;
 mod fowl;
 mod habits;
@@ -56,6 +57,8 @@ const CLIMBING: u8 = 16;
 /// `Witch.DATA_USING_ITEM`, after what a raider is told.
 const USING_ITEM: u8 = 17;
 const AGE_LOCKED: u8 = 17;
+/// `AbstractCubeMob.ID_SIZE`, after those two.
+const SIZE: u8 = 18;
 /// `DATA_UNHAPPY_COUNTER`, `DATA_VILLAGER_DATA` and whether it has been settled.
 const UNHAPPY: u8 = 18;
 const VILLAGER_DATA: u8 = 19;
@@ -155,6 +158,8 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         )),
         Some((EFFECT_AMBIENT, Boolean(ambient), Boolean(false))),
         Some((MOB_FLAGS, Byte(flags), Byte(0))),
+        mob.cube_size()
+            .map(|size| (SIZE, Int(i32::from(size)), Int(1))),
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
@@ -376,6 +381,8 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 
 #[cfg(test)]
 mod animal_tests;
+#[cfg(test)]
+mod cube_tests;
 #[cfg(test)]
 mod goals_tests;
 #[cfg(test)]
