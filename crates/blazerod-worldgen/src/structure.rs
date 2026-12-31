@@ -146,7 +146,7 @@ pub enum TerrainAdjustment {
 
 /// The jigsaw structures whose pieces are read, and which start nowhere until a comparison
 /// with vanilla has been made.
-const NOT_COMPARED: [&str; 2] = ["minecraft:trail_ruins", "minecraft:trial_chambers"];
+const NOT_COMPARED: [&str; 1] = ["minecraft:trial_chambers"];
 
 /// A `worldgen/structure`.
 #[derive(Debug)]
