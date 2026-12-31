@@ -168,6 +168,13 @@ fn data_of_another_type_is_left_and_data_not_read_keeps_the_item() {
 }
 
 #[test]
+fn data_without_a_type_keeps_the_item() {
+    let (game, id) = place(GameType::Survival, 0, "minecraft:chest", "{Lock:'a'}");
+    assert_eq!(held(&game, id, 0), 3);
+    assert!(game.chunks.block_state(2, CELL[1], 0).unwrap().air());
+}
+
+#[test]
 fn a_dispenser_gives_a_shulker_box_its_data() {
     let (mut game, id) = world(GameType::Creative, &[]);
     let data = parse("{id:'shulker_box',LootTable:'minecraft:chests/simple_dungeon'}");

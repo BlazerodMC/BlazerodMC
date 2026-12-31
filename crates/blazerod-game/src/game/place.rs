@@ -161,9 +161,10 @@ fn item_data(block: Block, stack: &Stack, game_master: bool) -> Result<Option<Co
     let Some(Tag::Compound(data)) = stack.component("block_entity_data") else {
         return Ok(None);
     };
-    let id = data.get("id").and_then(Identifier::from_nbt);
+    // Without a type, it is not the component: nothing may be dropped.
+    let id = data.get("id").and_then(Identifier::from_nbt).ok_or(())?;
     let kind = block_data::kind_of(block);
-    let Some(kind) = kind.filter(|kind| id.is_some_and(|id| id.as_str() == kind.name())) else {
+    let Some(kind) = kind.filter(|kind| id.as_str() == kind.name()) else {
         return Ok(None);
     };
     if block_data::operators_only(kind) && !game_master {
