@@ -752,6 +752,7 @@ impl Store {
                 Entity::Boat(_) => {
                     if let Some(boat) = self.at_mut::<Boat>(at) {
                         boat.tick();
+                        boat.float(world, collider, around.min_y);
                     }
                 }
                 Entity::OminousItem(_) => {

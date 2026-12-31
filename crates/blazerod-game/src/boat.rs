@@ -1,6 +1,7 @@
 //! A boat or a raft (`AbstractBoat`, `VehicleEntity`): where it is and the knocks it took.
 //! The game places and breaks it (`game/boats.rs`).
 
+mod float;
 mod nbt;
 
 use std::ops::{Deref, DerefMut};
@@ -45,6 +46,14 @@ pub struct Boat {
     pub(crate) tick_start: [f64; 3],
     /// Whether the last move of the one who steers ended on something.
     pub(crate) rests: bool,
+    /// Where it was found at its last tick, and what [`Boat::float`] remembers between two.
+    status: Option<float::Status>,
+    water_level: f64,
+    land_friction: f32,
+    /// How fast it went down in its last movement (`lastYd`).
+    last_fall: f64,
+    /// The ticks spent wholly under water.
+    under: u32,
     /// The entry it was read from, for what is not held here.
     saved: Option<Box<Compound>>,
 }
@@ -83,6 +92,11 @@ impl Boat {
             paddles: [false; 2],
             tick_start: [0.0; 3],
             rests: false,
+            status: None,
+            water_level: 0.0,
+            land_friction: 0.0,
+            last_fall: 0.0,
+            under: 0,
             saved: None,
         }
     }
