@@ -151,6 +151,8 @@ pub struct Mob {
     idle: u32,
     /// Whether the difficulty is peaceful, as of this tick.
     pub(crate) peaceful: bool,
+    /// The id of the difficulty, as of this tick.
+    pub(crate) difficulty: u8,
     /// The ticks during which the last hit is still remembered as one to run from.
     fear: u8,
     /// `getSkyDarken`, as of this tick.
@@ -324,6 +326,7 @@ impl Mob {
             climbing: false,
             idle: 0,
             peaceful: false,
+            difficulty: 2,
             fear: 0,
             darken: 0,
             player_memory: 0,
