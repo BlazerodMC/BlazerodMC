@@ -5,10 +5,10 @@ mod nbt;
 
 use std::ops::{Deref, DerefMut};
 
-use blazerod_data::{Block, BlockState, Fluid};
+use blazerod_data::{Block, BlockState};
 use blazerod_nbt::Compound;
 
-use crate::block::{has_tag, is_water_at};
+use crate::block::{has_tag, is_water_at, is_water_source};
 use crate::body::{Body, cell};
 use crate::collision::{BlockView, Collider};
 
@@ -159,7 +159,7 @@ impl FallingBlock {
                     } else {
                         8.0 / 9.0
                     };
-                wet(at).is_some_and(|s| s.fluid() == Fluid::WATER) && self.position[1] < surface
+                wet(at).is_some_and(is_water_source) && self.position[1] < surface
             });
             if let Some(at) = first {
                 return Some([x, at, z]);

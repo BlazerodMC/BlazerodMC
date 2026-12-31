@@ -26,6 +26,7 @@ const LANDING: [f64; 3] = [0.7, -0.5, 0.7];
 const ANVIL_LANDS: i32 = 1031;
 /// The level event of a block which breaks into its pieces.
 const BLOCK_BROKEN: i32 = 2001;
+const BLOCK_BROKEN_MUTE: i32 = 2014;
 const ANVIL_BREAKS: i32 = 1029;
 
 /// What the clients are told of it besides its spawn packet.
@@ -74,6 +75,8 @@ impl Game {
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
         let at = [x + 0.5, y, z + 0.5];
+        // Its water stays behind.
+        let state = state.set(properties::WATERLOGGED, false).unwrap_or(state);
         let mut block = FallingBlock::new(self.last_entity_id, uuid, at, state);
         // `AnvilBlock.falling`.
         block.hurts = if state.block().class() == "AnvilBlock" {
@@ -129,11 +132,16 @@ impl Game {
             if let Some(sound) = sound {
                 self.level_event(sound, pos, 0);
             }
-            if state.block().shape_update() == "BrushableBlock" && !silent {
-                // Its pieces fly from its middle.
+            if state.block().shape_update() == "BrushableBlock" {
+                // Its pieces fly from its middle, without a sound if it is silent.
+                let event = if silent {
+                    BLOCK_BROKEN_MUTE
+                } else {
+                    BLOCK_BROKEN
+                };
                 let [x, y, z] = position;
                 let middle = cell([x, y + 0.49, z]);
-                self.level_event(BLOCK_BROKEN, middle, i32::from(state.id()));
+                self.level_event(event, middle, i32::from(state.id()));
             }
             return;
         }
@@ -148,7 +156,14 @@ impl Game {
         if let Some(block) = self.entities.store.at_mut::<FallingBlock>(at) {
             block.removed = true;
         }
-        if stays && self.chunks.change_block(pos, state, UPDATE_ALL) {
+        // Set down in a source, it holds that water.
+        let source = current.is_some_and(block::is_water_source);
+        let wet = state.set(properties::WATERLOGGED, true).filter(|_| source);
+        if stays
+            && self
+                .chunks
+                .change_block(pos, wet.unwrap_or(state), UPDATE_ALL)
+        {
             if let Some((replaced, heights)) = current.zip(self.chunks.heights(pos))
                 && let Some(hard) =
                     block::solidified(&self.chunks, heights, pos, replaced, state.block())
