@@ -221,6 +221,8 @@ The client predicts what it does; `game::prediction` gives it back the truth at 
 
 **Spawn eggs** (`game/spawn_eggs.rs`). One path for a block, water or lava, and a dispenser; another for the young one of a creature; a third writes a spawner's block entity. Which creatures there are is the list of species: an egg of another does nothing and stays. A spawner takes the egg of any type, and makes only what the server has. Differences from vanilla: a trial spawner takes none, and `entity_data` with passengers is left out.
 
+**Brushing** (`game/brushing.rs`, `loaded_chunks/brushables.rs`). A brush in use strikes the block looked at every ten ticks; on suspicious sand or gravel a stroke in ten ticks counts, whoever gives it. The first draws the block's loot table into its entry, the tenth throws it out by the face first brushed and leaves sand or gravel. The count of strokes lives with the loaded chunk, as vanilla saves none of it, and fades by a scheduled tick of the block. One difference: `hit_direction`, which vanilla only sends to clients, stays in the saved entry of a block left half brushed, and is written over by the next first stroke.
+
 ## Eating and drinking
 
 `game/eating.rs`: `use_item` starts the use, the server's tick alone ends it (`Consumable`, `FoodProperties`); a use of no time is over with its packet. Cooldowns count down after the use, as in `Player.tick`. A remainder copied from the components of the stack weighs against `BUILD_BUDGET` like a crafted result.
@@ -267,7 +269,7 @@ Waiting for other work: `onPlace`, the ticks of leaf distance and the `updateSha
 
 - left floating or standing without their support: vines, glow lichen, hanging roots and moss, spore blossoms, big dripleaves, moss carpet, candles, cakes and candle cakes, flower pots, rails and redstone wire;
 - left alone after their other half or frame: nether portals;
-- not changing shape: copper chests stay as they are (a half stays `left` or `right` when its other half goes), mushroom block faces do not change, leaves keep their distance;
+- not changing shape: copper chests stay as they are (a half stays `left` or `right` when its other half goes), mushroom block faces do not change, leaves keep their distance.
 
 **Falling blocks** (`falling.rs`, `game/falling.rs`). Sand, red sand, gravel, concrete powder, suspicious sand and gravel, anvils, stalactites and the dragon egg wait 2 ticks (the egg 5) after a change around them, then leave their cell as a `falling_block` entity, which is set down where it comes to rest, or leaves its item. The entity cannot write the world as it moves: `Store::resume` stops the tick of the entities there, the game writes, then the tick goes on, so that the next falling block meets it. An anvil, and a block whose entry says so, hurts the living it lands on by the blocks fallen; the anvil may wear or break. Concrete powder sticks in the water it meets and hardens; suspicious sand and gravel only break. Water crossed on the way ends the harm, and what resets falls (ladders, vines, cobwebs) starts it again from there. Differences from vanilla: a cobweb does not slow a block which falls; powder thrown sideways faster than a block a tick looks for a source only in the column where the tick ends; no portals; the data of a block entity it carries (`TileEntityData`), are kept in the file and not used; the dragon egg is not moved away when it is hit; those who see it land get the new block with the other changes of the tick, not ahead of the removal of the entity (no `add_transient_block`).
 

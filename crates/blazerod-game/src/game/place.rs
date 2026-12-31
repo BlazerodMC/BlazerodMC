@@ -513,6 +513,9 @@ impl Game {
             return false;
         };
         let item = stack.kind.item;
+        if item == blazerod_data::Item::BRUSH {
+            return self.raise_brush(id, click.offhand);
+        }
         if super::spawn_eggs::is_egg(item) {
             // The client swings by itself.
             return self.egg_on_block(id, click, slot);

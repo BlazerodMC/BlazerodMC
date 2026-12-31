@@ -538,6 +538,7 @@ impl LoadedChunks {
         let state = self.block_state(x, y, z);
         let state = state.filter(|state| state.block() == scheduled.kind)?;
         let heights = self.heights(scheduled.pos)?;
+        self.brush_fades(scheduled.pos);
         if crate::falling::falls(state.block()) {
             self.let_fall(scheduled.pos, state);
             return None;
