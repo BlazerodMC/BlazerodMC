@@ -22,7 +22,7 @@ pub(crate) struct Unsupported;
 
 /// The blocks whose entry this server reads, beside the containers, signs and what
 /// `block_entity::kind` names with one of these.
-const READ: [&str; 8] = [
+const READ: [&str; 9] = [
     "minecraft:banner",
     "minecraft:shelf",
     "minecraft:vault",
@@ -31,6 +31,7 @@ const READ: [&str; 8] = [
     "minecraft:comparator",
     "minecraft:enchanting_table",
     "minecraft:jukebox",
+    "minecraft:beacon",
 ];
 
 /// The type of the block entity of `block`, whether its data is read or not.
@@ -118,7 +119,7 @@ pub(crate) fn reset_implicit(block: Block, entry: &mut Compound) {
 }
 
 /// The entry of `block` at `pos` before any data.
-fn fresh(block: Block, pos: [i32; 3]) -> Option<Compound> {
+pub(crate) fn fresh(block: Block, pos: [i32; 3]) -> Option<Compound> {
     if let Some(kind) = container::kind(block) {
         return Some(container::entity(kind, pos));
     }
@@ -223,6 +224,8 @@ pub(crate) fn load(
         let signal = data.get("OutputSignal").and_then(number);
         let signal = Tag::Int(signal.map_or(0, |signal| signal as i32));
         entry.insert("OutputSignal", signal);
+    } else if block == Block::BEACON {
+        beacon_fields(data, &mut entry)?;
     } else if block == Block::JUKEBOX {
         item(data, "RecordItem", &mut entry)?;
     } else {
@@ -263,6 +266,18 @@ fn named(data: &Compound, entry: &mut Compound) -> Result<(), Unsupported> {
         entry.insert("CustomName", name.to_nbt());
     }
     Ok(())
+}
+
+/// `BeaconBlockEntity.loadAdditional`: its powers, name and lock. The levels are measured again.
+fn beacon_fields(data: &Compound, entry: &mut Compound) -> Result<(), Unsupported> {
+    let kept = |key| crate::game::beacons::kept(data, key);
+    let (primary, secondary) = (kept("primary_effect"), kept("secondary_effect"));
+    crate::game::beacons::keep(entry, primary, secondary);
+    if let Some(lock @ Tag::Compound(_)) = data.get("lock") {
+        entry.insert("lock", lock.clone());
+    }
+    entry.insert("Levels", Tag::Int(0));
+    named(data, entry)
 }
 
 /// The one item under `key`, left out if it cannot be read (`ItemStack.CODEC`).

@@ -12,7 +12,7 @@ use blazerod_protocol::{List, VarInt};
 
 use super::eating::PLAYERS_SOURCE;
 use super::treasure::is_map;
-use super::{Game, OVERWORLD, Out, Playing, encoded};
+use super::{Game, LEVELS, OVERWORLD, Out, Playing, encoded};
 use crate::inventory::{Bench, MapFacts, OFFHAND, PENDING, Post, SLOTS, Slot, Stack, item_tagged};
 use crate::map::draw::{Changed, Level, draw};
 use crate::map::{MapData, PIXELS, SIDE, map_decoration, next_id};
@@ -489,11 +489,19 @@ impl Game {
                 carried.entry(map).or_default().insert(player, has);
             }
         }
+        // The maps are the server's: who is in another dimension has their turn with it, and
+        // is left as they are.
+        let others = &self.others;
+        let elsewhere = |player: &i32| {
+            others
+                .iter()
+                .any(|level| level.players.contains_key(player))
+        };
         for (&id, known) in &mut self.maps.known {
             if let Known::Here(open) = known
                 && !carried.contains_key(&id)
             {
-                open.holders.clear();
+                open.holders.retain(|player, _| elsewhere(player));
             }
         }
         for (id, carriers) in carried {
@@ -502,14 +510,14 @@ impl Game {
             };
             let before = open.holders.len();
             open.holders
-                .retain(|player, _| carriers.contains_key(player));
+                .retain(|player, _| carriers.contains_key(player) || elsewhere(player));
             if open.holders.len() != before {
                 open.mark_icons();
             }
             for (_, mark) in marks.iter().filter(|(map, _)| *map == id) {
                 open.add_marks(mark);
             }
-            let here = open.data.dimension == OVERWORLD;
+            let here = open.data.dimension == LEVELS[self.dimension];
             let mut moved = false;
             for &player in carriers.keys() {
                 let holder = open.holders.entry(player).or_insert_with(Holder::new);

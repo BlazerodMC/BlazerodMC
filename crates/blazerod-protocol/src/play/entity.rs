@@ -286,6 +286,8 @@ pub enum EntityValue<'a> {
     BlockState(i32),
     /// A way, by its number (`Direction.get3DDataValue`).
     Direction(i32),
+    /// The ID of an entry of the `painting_variant` registry.
+    PaintingVariant(i32),
     /// `VillagerData`: the IDs of the villager type and profession, and the level.
     VillagerData {
         kind: i32,
@@ -322,6 +324,7 @@ impl Encode for EntityValue<'_> {
             Self::CowSoundVariant(_) => 24,
             Self::BlockState(_) => 14,
             Self::Direction(_) => 12,
+            Self::PaintingVariant(_) => 34,
             Self::VillagerData { .. } => 18,
             Self::PigVariant(_) => 28,
             Self::PigSoundVariant(_) => 29,
@@ -351,6 +354,8 @@ impl Encode for EntityValue<'_> {
             | Self::ChickenSoundVariant(id)
             | Self::BlockState(id)
             | Self::Direction(id) => VarInt(*id).encode(out),
+            // A holder: zero announces an entry written in place.
+            Self::PaintingVariant(id) => VarInt(id + 1).encode(out),
             Self::VillagerData {
                 kind,
                 profession,
@@ -388,6 +393,7 @@ impl<'a> Decode<'a> for EntityValue<'a> {
             }
             20 => Self::Pose(Decode::decode(reader)?),
             12 => Self::Direction(reader.var_int()?),
+            34 => Self::PaintingVariant(reader.var_int()?.wrapping_sub(1)),
             14 => Self::BlockState(reader.var_int()?),
             18 => Self::VillagerData {
                 kind: reader.var_int()?,
@@ -979,5 +985,78 @@ packet! {
         /// Red, green, blue.
         pub color: Option<[u8; 3]>,
         pub position: WaypointPosition,
+    }
+}
+
+#[cfg(test)]
+mod value_tests {
+    use super::EntityValue;
+    use crate::codec::{Decode, Encode, Reader};
+
+    /// Vanilla's numbers and names (`xtask/java/EntitySerializers.java`).
+    const SERIALIZERS: &str = include_str!("entity/serializers.txt");
+    /// How many of them this enum holds.
+    const HELD: usize = 23;
+
+    /// Vanilla's name of the serializer of `value`. A new variant gets its line here.
+    fn name(value: &EntityValue) -> &'static str {
+        match value {
+            EntityValue::Byte(_) => "BYTE",
+            EntityValue::Int(_) => "INT",
+            EntityValue::Float(_) => "FLOAT",
+            EntityValue::OptionalComponent(_) => "OPTIONAL_COMPONENT",
+            EntityValue::ItemStack(_) => "ITEM_STACK",
+            EntityValue::Boolean(_) => "BOOLEAN",
+            EntityValue::BlockPos(_) => "BLOCK_POS",
+            EntityValue::OptionalBlockPos(_) => "OPTIONAL_BLOCK_POS",
+            EntityValue::OptionalUnsignedInt(_) => "OPTIONAL_UNSIGNED_INT",
+            EntityValue::Pose(_) => "POSE",
+            EntityValue::HumanoidArm(_) => "HUMANOID_ARM",
+            EntityValue::Particles(_) => "PARTICLES",
+            EntityValue::Particle(_) => "PARTICLE",
+            EntityValue::CowVariant(_) => "COW_VARIANT",
+            EntityValue::CowSoundVariant(_) => "COW_SOUND_VARIANT",
+            EntityValue::BlockState(_) => "BLOCK_STATE",
+            EntityValue::Direction(_) => "DIRECTION",
+            EntityValue::PaintingVariant(_) => "PAINTING_VARIANT",
+            EntityValue::VillagerData { .. } => "VILLAGER_DATA",
+            EntityValue::PigVariant(_) => "PIG_VARIANT",
+            EntityValue::PigSoundVariant(_) => "PIG_SOUND_VARIANT",
+            EntityValue::ChickenVariant(_) => "CHICKEN_VARIANT",
+            EntityValue::ChickenSoundVariant(_) => "CHICKEN_SOUND_VARIANT",
+        }
+    }
+
+    #[test]
+    fn every_value_goes_by_the_number_vanilla_gives_its_serializer() {
+        let mut held = 0;
+        for line in SERIALIZERS.lines() {
+            let (number, expected) = line.split_once(' ').expect("a number and a name");
+            let number: u8 = number.parse().expect("a number");
+            // Every value can be read from zeros.
+            let mut bytes = vec![number];
+            bytes.resize(64, 0);
+            let Ok(value) = EntityValue::decode(&mut Reader::new(&bytes)) else {
+                continue;
+            };
+            assert_eq!(name(&value), expected, "read from {number}");
+            let mut out = Vec::new();
+            value.encode(&mut out).expect("written");
+            assert_eq!(out[0], number, "{expected} written");
+            held += 1;
+        }
+        assert_eq!(held, HELD);
+    }
+
+    #[test]
+    fn a_painting_is_sent_as_a_holder_of_the_registry() {
+        let mut out = Vec::new();
+        EntityValue::PaintingVariant(3)
+            .encode(&mut out)
+            .expect("written");
+        // One past the entry: nothing announces one written in place.
+        assert_eq!(out, [34, 4]);
+        let read = EntityValue::decode(&mut Reader::new(&out)).expect("read");
+        assert_eq!(read, EntityValue::PaintingVariant(3));
     }
 }

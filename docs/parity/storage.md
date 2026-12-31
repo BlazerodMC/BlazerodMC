@@ -5,25 +5,25 @@
 | STO-0001 | Persistent tickets saved (chunk_tickets) and reactivated on restart | world/level/TicketStorage.java packTickets | #39 | todo | | |
 | STO-0002 | Eager save: at most 20 chunks per tick and 128 active writes | server/level/ChunkMap.java saveChunksEagerly | #39 | done | #401 | `players::tests::save::the_writes_under_way_are_bounded` |
 | STO-0003 | 10 s minimum between two eager saves of the same chunk | server/level/ChunkMap.java saveChunkIfNeeded | #39 | done | #401 | `loaded_chunks::tests::a_chunk_waits_ten_seconds_between_two_writes_but_not_for_a_full_save` |
-| STO-0004 | A non-full chunk never overwrites an existing full chunk; empty chunk without structure not written | server/level/ChunkMap.java save | #39 | todo | | |
-| STO-0005 | Periodic and forced (flush) save of level, chunk and entity data | server/level/ServerLevel.java save | #39 | todo | | |
-| STO-0006 | Clean shutdown: tickets disabled, waiting for writes, closing | server/level/ServerChunkCache.java deactivateTicketsOnClosing | #39 | todo | | |
+| STO-0004 | A non-full chunk never overwrites an existing full chunk; empty chunk without structure not written | server/level/ChunkMap.java save | #39 | wip |  | `chunks::save::tests::a_chunk_with_blocks_below_terrain_is_never_generated_over` (lacks: no status check against the file at the write and no test of the empty-chunk rule) |
+| STO-0005 | Periodic and forced (flush) save of level, chunk and entity data | server/level/ServerLevel.java save | #39 | done |  | `players::tests::save::a_full_save_writes_the_players_and_the_time_and_so_does_the_stop`, `tick::tests::the_world_is_saved_every_6000_ticks_and_when_pausing`, `players::tests::save::what_changed_is_on_disk_when_the_stop_waits_for_the_light`, `players::tests::save::held_read::save_all_flush_writes_an_item_in_a_chunk_being_read` |
+| STO-0006 | Clean shutdown: tickets disabled, waiting for writes, closing | server/level/ServerChunkCache.java deactivateTicketsOnClosing | #39 | done |  | `players::tests::save::the_stop_writes_the_players_before_the_chunks`, `players::tests::save::what_changed_is_on_disk_when_the_stop_waits_for_the_light` |
 | STO-0007 | Entities saved separately from chunks (entities folder), asynchronous loading and unloading | world/level/entity/PersistentEntitySectionManager.java storeChunkSections | #40 | done | #473 | `a_released_chunk_takes_its_items_and_gives_them_back`, `stacks_out_of_the_slots_at_a_stop_are_found_again_once` |
-| STO-0008 | NBT format of per-chunk entity files with DataVersion | world/level/chunk/storage/EntityStorage.java loadEntities | #39 | todo | | |
+| STO-0008 | NBT format of per-chunk entity files with DataVersion | world/level/chunk/storage/EntityStorage.java loadEntities | #39 | done |  | `entities::tests::what_joins_a_file_replaces_the_same_uuid_and_keeps_the_rest`, `entities::tests::another_data_version_is_neither_read_nor_written` |
 | STO-0009 | No loss of entities of a chunk being loaded during a save | world/level/entity/PersistentEntitySectionManager.java autoSave | #40 | done | #473 | `items_in_a_chunk_not_read_join_its_file`, `what_joins_a_file_replaces_the_same_uuid_and_keeps_the_rest` |
-| STO-0010 | Ticks saved with a relative delay and restored in the same order | world/ticks/LevelChunkTicks.java pack | #41 | todo | | |
-| STO-0011 | Persistence of clocks (world_clocks) | world/clock/ServerClockManager.java packState | #39 | todo | | |
+| STO-0010 | Ticks saved with a relative delay and restored in the same order | world/ticks/LevelChunkTicks.java pack | #41 | done |  | `blazerod_world::ticks::tests::the_ticks_of_a_file_run_before_those_scheduled_since`, `loaded_chunks::tests::ticks_come_from_the_file_run_once_due_and_go_back_to_it` |
+| STO-0011 | Persistence of clocks (world_clocks) | world/clock/ServerClockManager.java packState | #39 | done |  | `game::night::tests::the_clocks_of_a_world_are_run_and_written_back`, `game::commands::time::tests::an_unknown_clock_of_the_file_is_written_back` |
 | STO-0012 | Persistence of schedules (scheduled_events) | world/level/timers/TimerQueue.java pack | #41 | todo | | |
-| STO-0013 | SavedData: lazy loading and datafix on read | world/level/storage/SavedDataStorage.java computeIfAbsent | #41 | todo | | |
-| STO-0014 | SavedData: asynchronous writing of modified data only | world/level/storage/SavedDataStorage.java scheduleSave | #41 | todo | | |
+| STO-0013 | SavedData: lazy loading and datafix on read | world/level/storage/SavedDataStorage.java computeIfAbsent | #41 | wip |  | `players::tests::maps_and_their_ids_survive_a_stop_of_the_server` (lacks: datafix on read; only maps are loaded lazily) |
+| STO-0014 | SavedData: asynchronous writing of modified data only | world/level/storage/SavedDataStorage.java scheduleSave | #41 | wip |  | `storage::tests::maps_are_written_and_read_back` (lacks: clocks and weather are written at every save even when unchanged) |
 | STO-0015 | level.dat: safe writing with level.dat_old | world/level/storage/LevelStorageSource.java saveDataTag | #41 | done | #286 | `save::level_round_trip_and_backup` |
 | STO-0016 | Recovery of a corrupted level.dat from the old one | world/level/storage/LevelStorageSource.java restoreLevelDataFromOld | #41 | done | #286 | `save::corrupted_level_falls_back_and_is_set_aside` |
-| STO-0017 | level.dat fields (version, spawn, mode, difficulty, feature flags, datapacks) | world/level/storage/PrimaryLevelData.java parse | #41 | todo | | |
+| STO-0017 | level.dat fields (version, spawn, mode, difficulty, feature flags, datapacks) | world/level/storage/PrimaryLevelData.java parse | #41 | wip |  | `blazerod_world::save::tests::level_fields_are_checked_like_vanilla`, `blazerod_world::save::tests::level_values_are_converted_like_vanilla` (lacks: feature flags and data packs are kept but not read) |
 | STO-0018 | session.lock lock preventing two servers on one world | world/level/storage/LevelStorageSource.java createLock | #41 | done | #286 | `save::session_lock` |
 | STO-0019 | Zip backup of the world | world/level/storage/LevelStorageSource.java makeWorldBackup | #41 | todo | | |
 | STO-0020 | Validation of allowed symbolic links | world/level/validation/DirectoryValidator.java validateDirectory | #41 | todo | | |
 | STO-0021 | Player data by UUID with a backup file | world/level/storage/PlayerDataStorage.java save | #41 | done | #286 | `save::player_round_trip_backup_and_corruption` |
-| STO-0022 | Directory tree of dimensions and world resources | world/level/storage/LevelStorageSource.java getDimensionPath | #41 | todo | | |
+| STO-0022 | Directory tree of dimensions and world resources | world/level/storage/LevelStorageSource.java getDimensionPath | #41 | done |  | `blazerod_world::save::tests::saved_data_paths_and_formats` |
 | STO-0023 | .mca region format: header of offsets and timestamps, 4 KiB sectors | world/level/chunk/storage/RegionFile.java getSectorNumber | #40 | done | #280 | `region::round_trip_and_reopen` |
 | STO-0024 | Region writing: new sectors allocated before the old ones are freed | world/level/chunk/storage/RegionFile.java write | #40 | done | #280 | `region::an_interrupted_change_leaves_old_or_new` |
 | STO-0025 | Free sector allocator rebuilt on opening | world/level/chunk/storage/RegionBitmap.java allocate | #40 | done | #280 | `region::sectors_are_allocated_first_fit` |
@@ -38,18 +38,18 @@
 | STO-0034 | Persistence of structure starts and references | world/level/chunk/storage/SerializableChunkData.java packStructureData | #40 | done | #707 | pieces_are_written_as_vanilla_writes_them, a_new_world_has_its_structures, generation::structures::tests |
 | STO-0035 | Fixing of blocks at the edges of converted chunks (chests, stems, leaves, shapes) | world/level/chunk/UpgradeData.java upgrade | #39 | todo | | |
 | STO-0036 | Paletted containers: choice of palette and number of bits on disk | world/level/chunk/PalettedContainer.java pack | #39 | done | #402 | `section::container::tests::representations_change_at_vanilla_thresholds` |
-| STO-0037 | Tolerant NBT reading: invalid field reported without global failure | world/level/storage/TagValueInput.java read | #41 | todo | | |
-| STO-0038 | Light loaded from disk reused | world/level/lighting/LevelLightEngine.java queueSectionData | #40 | todo | | |
+| STO-0037 | Tolerant NBT reading: invalid field reported without global failure | world/level/storage/TagValueInput.java read | #41 | wip |  | `blazerod_world::save::tests::an_invalid_level_field_does_not_fail_the_others` (lacks: invalid fields of entities and block entities are not reported) |
+| STO-0038 | Light loaded from disk reused | world/level/lighting/LevelLightEngine.java queueSectionData | #40 | done |  | `chunks::tests::stored_light_is_given_as_it_is`, `sky_light::saved_light_is_kept_without_being_computed_again` |
 | STO-0039 | Vibration in progress persisted | world/level/gameevent/vibrations/VibrationSystem.java getVibrationData | #40 | todo | | |
-| STO-0040 | Persistence of a piston movement in progress | world/level/block/piston/PistonMovingBlockEntity.java saveAdditional | #39 | todo | | |
+| STO-0040 | Persistence of a piston movement in progress | world/level/block/piston/PistonMovingBlockEntity.java saveAdditional | #39 | wip | #862 | (lacks: a test of a moving piston saved and read back) |
 | STO-0041 | Persistence of the border (world_border) | world/level/border/WorldBorder.java applyInitialSettings | #39 | done | | `players::tests::the_world_border_is_read_and_saved`, `game::border::tests::what_is_read_is_written_back` |
 | STO-0042 | Persistence of the fight state | world/level/dimension/end/EnderDragonFight.java createDefault | #40 | todo | | |
 | STO-0043 | Persistent custom boss bars | server/bossevents/CustomBossEvents.java load | #39 | todo | | |
 | STO-0044 | Persistence of the scoreboard | world/scores/ScoreboardSaveData.java setData | #41 | done | #1070 | `players::tests::the_scoreboard_of_a_world_is_read_and_saved` |
 | STO-0045 | Command storage (/data storage) by namespace | world/level/storage/CommandStorage.java set | #41 | todo | | |
-| STO-0046 | Map identifiers and persistence | world/level/saveddata/maps/MapIndex.java getNextMapId | #41 | todo | | |
-| STO-0047 | NBT persistence of the spawner | world/level/BaseSpawner.java save | #39 | todo | | |
-| STO-0048 | DataVersion written in each saved data (current 5141) and read with a type-specific default value | util/datafix/DataFixTypes.java wrapCodec | #42 | todo | | |
+| STO-0046 | Map identifiers and persistence | world/level/saveddata/maps/MapIndex.java getNextMapId | #41 | done | #873 | `players::tests::maps_and_their_ids_survive_a_stop_of_the_server` |
+| STO-0047 | NBT persistence of the spawner | world/level/BaseSpawner.java save | #39 | done | #985 | `spawner::tests::what_is_written_is_read_the_same`, `game::spawners::tests::its_count_down_is_written_and_a_removed_block_takes_it_away` |
+| STO-0048 | DataVersion written in each saved data (current 5141) and read with a type-specific default value | util/datafix/DataFixTypes.java wrapCodec | #42 | done |  | `blazerod_world::save::tests::saved_data_paths_and_formats`, `blazerod_world::save::tests::a_missing_data_version_takes_vanillas_default` |
 | STO-0049 | Fixer engine: chain ordered by (version, sub-version) applied from the read version to the current one, all families interleaved | util/datafix/DataFixers.java addFixers | #42 | todo | | |
 | STO-0050 | Fixable data types: level, player, chunk, entities, POI, structure, stats, advancements, hotbar, saved data, each with its type reference | util/datafix/DataFixTypes.java updateToCurrentVersion | #42 | todo | | |
 | STO-0051 | V99/V100 schemas: typed description of the NBT tree (entities, block entities, nested items) walked recursively | util/datafix/schemas/V99.java registerTypes | #44 | todo | | |

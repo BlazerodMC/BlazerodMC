@@ -787,3 +787,23 @@ fn what_a_stack_marks_is_checked() {
     }
     assert_eq!(here(&game, 0).marks.len(), MARKS);
 }
+
+/// Each dimension has its pass over the maps, which are the server's: it leaves alone who
+/// has their turn elsewhere.
+#[test]
+fn an_open_dimension_leaves_the_maps_of_the_others_as_they_are() {
+    let (mut game, id) = with_map();
+    let (mut alone, other) = with_map();
+    assert!(game.open_dimension("minecraft:the_nether"));
+    for tick_of in 0..12 {
+        let expected = tick(&mut alone, other);
+        let told = tick(&mut game, id);
+        assert_eq!(format!("{told:?}"), format!("{expected:?}"), "{tick_of}");
+        assert_eq!(here(&game, 0).holders.len(), 1, "{tick_of}");
+    }
+    // Put away, the holder goes as it does with one dimension.
+    let slot = selected(&game, id);
+    hold(&mut game, id, slot, Stack::plain(Item::STICK, 1));
+    game.tick();
+    assert!(here(&game, 0).holders.is_empty());
+}

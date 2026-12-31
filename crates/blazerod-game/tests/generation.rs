@@ -1,7 +1,7 @@
 //! The chunks of the noise generator against vanilla 26.4.1: the digests come from a Java
 //! program, outside the repository, which runs `generateCarvingMask`,
 //! `ChunkTerrainBuilder.fillChunk` with that mask and `Heightmap.primeHeightmaps` for
-//! the same chunks.
+//! the same chunks. That program knows no structure, so neither does the world here.
 
 use std::{hint::black_box, thread, time::Instant};
 
@@ -128,7 +128,7 @@ fn digests(chunks: &[Chunk]) -> [u64; 3] {
 fn the_chunks_of_a_world_match_vanilla() {
     let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
     for case in &cases {
-        let generator = generator(case);
+        let generator = generator(case).without_structures();
         let mut unfinished = [BASIS; 2];
         let chunks: Vec<Chunk> = positions(case)
             .into_iter()
@@ -163,6 +163,27 @@ fn the_chunks_of_a_world_match_vanilla() {
             );
         }
     }
+}
+
+/// The first chunk of the last case lies against a trial chamber, which shapes the ground
+/// around it. The digests are of the chunks a 26.4.1 server saved at status `terrain` for
+/// that world, its three biomes left without a feature.
+#[test]
+fn the_ground_beside_a_trial_chamber_matches_vanilla() {
+    let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
+    let case = cases.last().unwrap();
+    let generator = generator(case);
+    let mut unfinished = [BASIS; 2];
+    let chunks: Vec<Chunk> = positions(case)
+        .into_iter()
+        .map(|pos| {
+            let (chunk, rest) = generator.generate(pos);
+            add_unfinished(&mut unfinished, &rest.expect("not finished"));
+            chunk
+        })
+        .collect();
+    assert_eq!(unfinished[1], 0xe1e7_708d_6bb6_1c25, "post_processing");
+    assert_eq!(digests(&chunks)[0], 0x5367_f71b_f82c_6638, "states");
 }
 
 #[test]

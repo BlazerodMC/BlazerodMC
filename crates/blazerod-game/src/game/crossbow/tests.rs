@@ -400,6 +400,9 @@ fn a_rocket_of_the_storage_is_not_loaded_and_a_bow_takes_none() {
 
     let (mut game, id) = gunner(GameType::Survival, 2, None);
     hold(&mut game, id, 0, "minecraft:bow", None);
+    let rocket = Stack::plain(Item::FIREWORK_ROCKET, 2);
+    let inventory = game.players.get_mut(&id).unwrap().player.inventory_mut();
+    inventory.slots[OFF_HAND_SLOT] = Slot::Stack(rocket);
     press(&mut game, id);
     advance(&mut game, &[]);
     assert!(!game.players[&id].is_using(), "a bow is not even drawn");
