@@ -313,9 +313,7 @@ fn blast_protection_holds_a_player_back() {
         let player = &mut game.players.get_mut(&id).unwrap().player;
         let feet = player.equipment_slot(FEET_SLOT);
         player.inventory_mut().slots[feet] = Slot::Stack(Stack::new(boots, 1, raw));
-        game.tick();
-        game.players.get_mut(&id).unwrap().player.position = [5.5, Y, 0.5];
-        packets(&mut game, id);
+        player.refresh_equipment();
         game.explode(CENTER, 4.0, Interaction::None);
         push(&mut game, id).expect("told")[0]
     };
