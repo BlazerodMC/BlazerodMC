@@ -15,6 +15,8 @@ use crate::fluid::current;
 use crate::mob::surface;
 use crate::raycast::{clip_including_border, enter_box};
 
+pub(crate) mod catch;
+
 const SIZE: f64 = 0.25;
 const GRAVITY: f64 = 0.03;
 /// The share of its way it keeps after a tick.
@@ -38,6 +40,20 @@ pub struct Bobber {
     pub(crate) floating: bool,
     /// The items near, which it can catch besides the living.
     pub(crate) near: Vec<(i32, Bounds)>,
+    /// What Lure takes from the wait, in ticks, and the luck of the rod.
+    pub(crate) lure: i32,
+    pub(crate) luck: i32,
+    /// The ticks left to reel in what bites.
+    pub(crate) nibble: i32,
+    until_lured: i32,
+    until_hooked: i32,
+    fish_angle: f32,
+    pub(crate) biting: bool,
+    /// Whether it has been in open water since a fish came near.
+    pub(crate) open_water: bool,
+    out_of_water: u8,
+    /// It floats and is in water at this tick.
+    pub(crate) wet: bool,
     left_owner: bool,
     /// Ticks lived, and ticks lain on the ground.
     ticks: u32,
@@ -101,6 +117,16 @@ impl Bobber {
             hooked: None,
             floating: false,
             near: Vec::new(),
+            lure: 0,
+            luck: 0,
+            nibble: 0,
+            until_lured: 0,
+            until_hooked: 0,
+            fish_angle: 0.0,
+            biting: false,
+            open_water: true,
+            out_of_water: 0,
+            wet: false,
             left_owner: false,
             ticks: 0,
             laid: 0,
@@ -126,7 +152,7 @@ impl Bobber {
         targets: &[Target],
     ) {
         // Water which runs carries it (`Entity.updateFluidInteraction`).
-        let push = current(world, self.bounds(), self.velocity);
+        let push = current(world, self.bounds());
         for (v, by) in self.velocity.iter_mut().zip(push) {
             *v += by;
         }
@@ -165,6 +191,18 @@ impl Bobber {
             }
             let pull = force * f64::from(random.next_float()) * 0.2;
             self.velocity = [x * 0.9, y - pull, z * 0.9];
+            self.open_water = (self.nibble <= 0 && self.until_hooked <= 0)
+                || self.open_water && self.out_of_water < 10 && Self::open_water_at(world, at);
+            self.wet = depth > 0.0;
+            if self.wet {
+                self.out_of_water = self.out_of_water.saturating_sub(1);
+                if self.biting {
+                    let jerk = random.next_float() * random.next_float();
+                    self.velocity[1] -= 0.1 * f64::from(jerk);
+                }
+            } else {
+                self.out_of_water = (self.out_of_water + 1).min(10);
+            }
         }
         if !wet && !self.on_ground && self.hooked.is_none() {
             self.velocity[1] -= GRAVITY;

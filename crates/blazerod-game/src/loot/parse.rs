@@ -755,6 +755,15 @@ fn entity_predicate(entity: &str, predicate: &Json) -> Result<Condition> {
         return Ok(Condition::ThisEntity);
     }
     if entity == "this"
+        && let Some(hook) = predicate.get("minecraft:type_specific/fishing_hook")
+    {
+        Object::new(predicate, &["minecraft:type_specific/fishing_hook"])?;
+        return match Object::new(hook, &["in_open_water"])?.need("in_open_water")? {
+            Json::Bool(true) => Ok(Condition::OpenWater),
+            _ => Err(unsupported()),
+        };
+    }
+    if entity == "this"
         && let Some(components) = predicate.get("minecraft:components")
         && let Some(look) = components.get("minecraft:chicken/variant")
     {
@@ -832,6 +841,15 @@ fn match_block(object: &Object) -> Result<Condition> {
 
 /// Only what the vanilla block tables use: a block predicate one block above or below.
 fn location_check(object: &Object) -> Result<Condition> {
+    let predicate = object.need("predicate")?;
+    // A tag of biomes, or one alone, is left to the refusal below.
+    if let Some(Json::Array(biomes)) = predicate.get("biomes")
+        && object.get("offsetY").is_none()
+    {
+        Object::new(predicate, &["biomes"])?;
+        let names = biomes.iter().map(|one| identifier(string(one)?));
+        return Ok(Condition::InBiome(names.collect::<Result<_>>()?));
+    }
     let above = match object.get("offsetY").map(int).transpose()? {
         Some(1) => true,
         Some(-1) => false,

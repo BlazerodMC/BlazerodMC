@@ -136,24 +136,15 @@ impl Game {
         };
         let luck = playing.player.value(const { index_of("minecraft:luck") }) as f32;
         let context = Context {
-            block_state: None,
             tool: Some(Tool {
                 item: Item::BRUSH,
                 enchantments: &[],
             }),
-            through_projectile: false,
-            explosion_radius: None,
             luck,
             this_entity: true,
-            on_fire: false,
-            wool: None,
-            chicken: None,
-            killed_by_player: false,
-            by_skeleton: false,
-            baby: false,
-            unfound_map: false,
             above: self.chunks.block_state(x, y + 1, z),
             below: self.chunks.block_state(x, y - 1, z),
+            ..Context::default()
         };
         let drawn = TABLES.draw(
             table.as_str(),

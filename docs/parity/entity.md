@@ -57,7 +57,7 @@
 | ENT-0053 | `falling_block` entity | reports/registries.json (entity_type) | #123 | wip | #947 | it_is_saved_in_its_fall_and_read_back, one_is_summoned_as_sand_or_as_the_block_of_its_data (missing: no passage through portals) |
 | ENT-0054 | `fireball` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0055 | `firework_rocket` entity | reports/registries.json (entity_type) | #123 | done | #1135 | `game::rockets::tests::a_rocket_used_on_a_block_leaves_from_the_face_and_one_is_spent` |
-| ENT-0056 | `fishing_bobber` entity | reports/registries.json (entity_type) | #123 | wip | #177 | `game::fishing::tests` (missing: nothing bites yet) |
+| ENT-0056 | `fishing_bobber` entity | reports/registries.json (entity_type) | #123 | wip | #1124, #1142 | `game::fishing::tests` (missing: blasts do not push it, TNT and falling blocks are not caught, no statistics) |
 | ENT-0057 | `fox` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0058 | `frog` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0059 | `frostbite` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -273,7 +273,7 @@
 | ENT-0269 | Step sounds, swim sounds and STEP/SWIM/FLAP vibrations according to the distance traveled | world/entity/Entity.java applyMovementEmissionAndPlaySound | #132 | wip | | `mob::noise::tests::a_step_is_heard_for_each_block_and_two_thirds_walked`, `mob::noise::tests::it_swims_where_it_takes_no_step`, `game::mobs::voice_tests::a_cow_is_heard_to_walk` (missing: no vibrations) |
 | ENT-0270 | Amethyst chime sound when walking on crystal blocks | world/entity/Entity.java playAmethystStepSound | #132 | todo | | |
 | ENT-0271 | Fluids: detection by box, fluid height, submerged eyes | world/entity/EntityFluidInteraction.java update | #133 | todo | | |
-| ENT-0272 | Fluids: current push (water, lava) and scale according to dimension | world/entity/EntityFluidInteraction.java applyCurrentsTo | #133 | todo | | |
+| ENT-0272 | Fluids: current push (water, lava) and scale according to dimension | world/entity/EntityFluidInteraction.java applyCurrentsTo | #133 | wip | #1124 | `game::fishing::tests::running_water_carries_a_bobber` (missing: everything but water on a fishing bobber) |
 | ENT-0273 | Entering water: splash, particles, SPLASH event | world/entity/Entity.java doWaterSplashEffect | #132 | todo | | |
 | ENT-0274 | Swimming state (sprinting + eyes under a swimmable fluid) | world/entity/Entity.java updateSwimming | #132 | todo | | |
 | ENT-0275 | Bubble columns: upward or downward acceleration, inside and above | world/entity/Entity.java handleOnInsideBubbleColumn | #132 | todo | | |
