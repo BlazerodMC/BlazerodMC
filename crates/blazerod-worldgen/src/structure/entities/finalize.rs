@@ -146,11 +146,13 @@ pub(super) fn finalize(
         }
         "horse" => horse(saved, random),
         // What vanilla's saves and the template does not have: its full health, and for
-        // a villager an empty stomach and no restock yet.
+        // a villager an empty stomach, no restock and no gossip decay yet.
         "camel" => absent(saved, "Health", Tag::Float(32.0)),
         "villager" => {
             absent(saved, "FoodLevel", Tag::Byte(0));
             absent(saved, "LastRestock", Tag::Long(0));
+            absent(saved, "LastGossipDecay", Tag::Long(0));
+            absent(saved, "RestocksToday", Tag::Int(0));
         }
         _ => {}
     }

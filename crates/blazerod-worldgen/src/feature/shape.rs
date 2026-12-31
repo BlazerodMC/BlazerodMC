@@ -534,16 +534,35 @@ mod tests {
         }
     }
 
-    /// `CropBlock.canSurvive` asks for light, and there is none while chunks are made: a
-    /// crop whose neighbour changes its shape goes, farmland under it or not.
+    /// `CropBlock.canSurvive`: a crop whose neighbour changes its shape stays on farmland
+    /// with a light of 8, so none does while chunks are made.
     #[test]
-    fn a_crop_goes_where_a_shape_is_updated_during_generation() {
-        for name in ["wheat", "carrots", "potatoes", "beetroots"] {
-            let mut chunks = chunks();
-            let mut region = Region::new(&mut chunks);
-            region.set_block([1, 9, 1], state("minecraft:farmland", &[]), 2);
-            region.set_block([1, 10, 1], state(&format!("minecraft:{name}"), &[]), 2);
-            assert!(updated(&mut region, [1, 10, 1]).air(), "{name}");
+    fn a_crop_stays_only_lit_and_on_farmland() {
+        for name in [
+            "wheat",
+            "carrots",
+            "potatoes",
+            "beetroots",
+            "torchflower_crop",
+        ] {
+            for (below, light, stays) in [
+                ("farmland", None, false),
+                ("farmland", Some(8), true),
+                ("farmland", Some(7), false),
+                ("stone", Some(15), false),
+            ] {
+                let mut chunks = chunks();
+                let lit = move |_| light.unwrap_or(0);
+                let mut region = Region::new(&mut chunks);
+                if light.is_some() {
+                    region.light_with(&lit);
+                }
+                let below = state(&format!("minecraft:{below}"), &[]);
+                region.set_block([1, 9, 1], below, 2);
+                region.set_block([1, 10, 1], state(&format!("minecraft:{name}"), &[]), 2);
+                let gone = updated(&mut region, [1, 10, 1]).air();
+                assert_eq!(!gone, stays, "{name} {below:?} {light:?}");
+            }
         }
     }
 

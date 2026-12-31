@@ -381,6 +381,8 @@ fn a_camel_and_a_villager_have_what_vanilla_saves() {
     let villager = of(creature("villager"));
     assert_eq!(villager.get("FoodLevel"), Some(&Tag::Byte(0)));
     assert_eq!(villager.get("LastRestock"), Some(&Tag::Long(0)));
+    assert_eq!(villager.get("LastGossipDecay"), Some(&Tag::Long(0)));
+    assert_eq!(villager.get("RestocksToday"), Some(&Tag::Int(0)));
     // What the template says stays.
     let mut hurt = creature("camel");
     hurt.insert("Health", Tag::Float(5.0));
