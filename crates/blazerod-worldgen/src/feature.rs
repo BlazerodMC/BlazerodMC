@@ -11,6 +11,7 @@
 mod bamboo;
 mod blob;
 mod coral;
+mod crevasse;
 mod decorate;
 mod disk;
 mod dungeon;
@@ -170,6 +171,7 @@ pub enum Kind {
     MonsterRoom(&'static [u16]),
     Geode(Box<geode::Geode>),
     Coral(coral::Coral),
+    Crevasse(Box<crevasse::Crevasse>),
     /// `template`.
     Template(Box<stamp::Stamp>),
     Fossil(Box<fossil::Fossil>),
@@ -217,6 +219,7 @@ impl Kind {
             Self::MonsterRoom(kept) => dungeon::place(region, random, origin, kept),
             Self::Geode(geode) => geode.place(region, random, origin),
             Self::Coral(coral) => coral.place(region, random, origin),
+            Self::Crevasse(crevasse) => crevasse.place(region, random, origin),
             Self::Template(stamp) => stamp.place(region, random, origin),
             Self::Fossil(fossil) => fossil.place(region, random, origin),
             Self::Iceberg(iceberg) => iceberg.place(region, random, origin),
@@ -262,6 +265,7 @@ impl Kind {
             Self::MonsterRoom(_) => dungeon::COST,
             Self::Geode(geode) => geode.cost(),
             Self::Coral(coral) => coral.cost(),
+            Self::Crevasse(crevasse) => crevasse.cost(),
             Self::Template(stamp) => stamp.cost(),
             Self::Fossil(fossil) => fossil.cost(),
             Self::Iceberg(_) => ice::Iceberg::cost(),
@@ -358,6 +362,9 @@ impl Kind {
             name @ ("minecraft:coral_claw" | "minecraft:coral_tree") => {
                 let claw = name == "minecraft:coral_claw";
                 Self::Coral(coral::Coral::from_json(json, loader, claw)?)
+            }
+            "minecraft:crevasse" => {
+                Self::Crevasse(Box::new(crevasse::Crevasse::from_json(json, loader)?))
             }
             "minecraft:underwater_magma" => Self::UnderwaterMagma(magma::Magma::from_json(json)?),
             "minecraft:multiface_growth" => {

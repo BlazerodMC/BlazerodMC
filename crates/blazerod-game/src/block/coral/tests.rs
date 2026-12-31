@@ -183,3 +183,17 @@ fn a_coral_block_written_by_setblock_asks_for_its_tick() {
     world.run(100);
     assert_eq!(world.state().block(), Block::DEAD_TUBE_CORAL_BLOCK);
 }
+
+#[test]
+fn no_coral_takes_longer_than_five_seconds_to_die() {
+    let mut world = World::new();
+    for placed in 0..40 {
+        world.set(AT, dry(Block::TUBE_CORAL_FAN));
+        world.run(100);
+        assert_eq!(
+            world.state().block(),
+            Block::DEAD_TUBE_CORAL_FAN,
+            "{placed}"
+        );
+    }
+}

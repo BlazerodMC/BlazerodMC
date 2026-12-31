@@ -88,7 +88,7 @@
 | NET-0084 | Clientbound play packet `disguised_chat` | reports/packets.json | #47 | done | #429 | `play::suggestion_and_disguised_chat_packets_match_vanilla` |
 | NET-0085 | Clientbound play packet `entity_event` | reports/packets.json | #47 | done | #320 | `play::entry_packets_match_vanilla` |
 | NET-0086 | Clientbound play packet `entity_position_sync` | reports/packets.json | #47 | done | #322 | `play_entity::entity_packets_match_vanilla` |
-| NET-0087 | Clientbound play packet `explode` | reports/packets.json | #47 | todo | | |
+| NET-0087 | Clientbound play packet `explode` | reports/packets.json | #47 | done | #1025 | `a_player_in_the_open_is_hurt_and_thrown` |
 | NET-0088 | Clientbound play packet `forget_level_chunk` | reports/packets.json | #47 | done | #320 | `play::entry_packets_match_vanilla` |
 | NET-0089 | Clientbound play packet `game_event` | reports/packets.json | #47 | done | #320 | `play::entry_packets_match_vanilla` |
 | NET-0090 | Clientbound play packet `game_rule_values` | reports/packets.json | #47 | todo | | |
@@ -173,7 +173,7 @@
 | NET-0169 | Clientbound play packet `set_titles_animation` | reports/packets.json | #51 | todo | | |
 | NET-0170 | Clientbound play packet `show_dialog` | reports/packets.json | #51 | todo | | |
 | NET-0171 | Clientbound play packet `sound` | reports/packets.json | #51 | todo | | |
-| NET-0172 | Clientbound play packet `sound_entity` | reports/packets.json | #51 | wip | #1013 | `game::arrows::tests::riptide_throws_the_wet_player_and_keeps_the_trident` (missing: only the throw of Riptide is sent as one) |
+| NET-0172 | Clientbound play packet `sound_entity` | reports/packets.json | #51 | done | #1060 | `riptide_throws_the_wet_player_and_keeps_the_trident` |
 | NET-0173 | Clientbound play packet `start_configuration` | reports/packets.json | #51 | todo | | |
 | NET-0174 | Clientbound play packet `stop_sound` | reports/packets.json | #51 | todo | | |
 | NET-0175 | Clientbound play packet `store_cookie` | reports/packets.json | #51 | done | #320 | `play::common_packets_use_play_ids` |
@@ -213,7 +213,7 @@
 | NET-0209 | Serverbound play packet `container_button_click` | reports/packets.json | #52 | todo | | |
 | NET-0210 | Serverbound play packet `container_click` | reports/packets.json | #52 | todo | | |
 | NET-0211 | Serverbound play packet `container_close` | reports/packets.json | #52 | todo | | |
-| NET-0212 | Serverbound play packet `container_slot_state_changed` | reports/packets.json | #52 | todo | | |
+| NET-0212 | Serverbound play packet `container_slot_state_changed` | reports/packets.json | #52 | done | #1035 | `a_slot_of_a_crafter_turned_off_or_on` |
 | NET-0213 | Serverbound play packet `cookie_response` | reports/packets.json | #53 | done | #321 | `play_serverbound::serverbound_packets_match_vanilla` |
 | NET-0214 | Serverbound play packet `custom_click_action` | reports/packets.json | #53 | done | #321 | `play_serverbound::common_packets_use_play_ids` |
 | NET-0215 | Serverbound play packet `custom_payload` | reports/packets.json | #53 | done | #321 | `play_serverbound::common_packets_use_play_ids` |
@@ -459,8 +459,8 @@
 | NET-0455 | Container contents limited to 256 slots (codec and network) | world/item/component/ItemContainerContents.java ItemContainerContents | #102 | todo | | |
 | NET-0456 | Book: max 100 pages of 1024 characters | world/item/component/WritableBookContent.java WritableBookContent | #102 | todo | | |
 | NET-0457 | Synchronization of ingredient sets and stonecutter recipes | world/item/crafting/RecipeManager.java getSynchronizedItemProperties | #102 | todo | | |
-| NET-0458 | Sending of displayed objectives only (tracked when placed in a slot, stopped when removed) | server/ServerScoreboard.java setDisplayObjective | #100 | todo | | |
-| NET-0459 | Packets for starting and stopping the tracking of an objective | server/ServerScoreboard.java getStartTrackingPackets | #100 | todo | | |
+| NET-0458 | Sending of displayed objectives only (tracked when placed in a slot, stopped when removed) | server/ServerScoreboard.java setDisplayObjective | #100 | done | #1042 | `only_what_is_shown_is_sent` |
+| NET-0459 | Packets for starting and stopping the tracking of an objective | server/ServerScoreboard.java getStartTrackingPackets | #100 | done | #1056 | `only_what_is_shown_is_sent`, `scores_are_sent_while_their_objective_is_shown` |
 | NET-0460 | Team changes broadcast and waypoint reconnection | server/ServerScoreboard.java onTeamChanged | #100 | todo | | |
 | NET-0461 | Sending of modified statistics on request | stats/ServerStatsCounter.java sendStats | #102 | todo | | |
 | NET-0462 | Initial sending of the recipe book and its settings | stats/ServerRecipeBook.java sendInitialRecipeBook | #102 | done | #1000 | `recipe_book::tests::the_file_of_vanilla_is_read_and_written` |
