@@ -515,8 +515,8 @@ pub(crate) struct Store {
     gone: usize,
     /// A pass of the tick holds places of the entries, so that none may move.
     ticking: bool,
-    /// Those of the entities present.
-    uuids: HashSet<u128>,
+    /// Those of the entities present, each with the ID.
+    uuids: HashMap<u128, i32>,
     columns: HashMap<[i32; 2], Column>,
     blocks: ByBlock,
     counts: [usize; KINDS],
@@ -609,7 +609,13 @@ impl Store {
 
     /// Whether an entity of this UUID is present.
     pub(crate) fn holds(&self, uuid: u128) -> bool {
-        self.uuids.contains(&uuid)
+        self.uuids.contains_key(&uuid)
+    }
+
+    /// The entity of this UUID, if present.
+    pub(crate) fn by_uuid(&self, uuid: u128) -> Option<&Entity> {
+        let at = self.index(*self.uuids.get(&uuid)?)?;
+        Some(&self.entries[at].entity)
     }
 
     /// The places of the entities of the chunk `at`, in the order vanilla stores them: section by
@@ -675,7 +681,7 @@ impl Store {
                 .is_none_or(|last| last.entity.id() < entity.id())
         );
         self.counts[entity.kind()] += 1;
-        self.uuids.insert(entity.uuid());
+        self.uuids.insert(entity.uuid(), entity.id());
         let at = self.entries.len();
         self.entries.push(Entry {
             tracked: Tracked::of(&entity),
