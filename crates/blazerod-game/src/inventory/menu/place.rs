@@ -47,7 +47,7 @@ impl Inventory {
         }
         let mut placed = Placed::Nothing;
         self.transaction(|inventory| {
-            placed = inventory.fill(&target, recipe, most, who.selected);
+            placed = inventory.lay(&target, recipe, most, who.selected);
             true
         });
         placed
@@ -100,11 +100,11 @@ impl Inventory {
                 continue;
             }
             let item = stack.kind.item;
-            let merged = new.iter_mut().find(|(other, count, max)| {
-                *other == item && *count != *max && *count + stack.count <= *max
+            let merged = new.iter().position(|&(other, count, max)| {
+                other == item && count != max && count + stack.count <= max
             });
             match merged {
-                Some((_, count, _)) => *count += stack.count,
+                Some(at) => new[at].1 += stack.count,
                 None if new.len() < free => new.push((item, stack.count, stack.kind.max)),
                 None => return false,
             }
@@ -112,13 +112,7 @@ impl Inventory {
         true
     }
 
-    fn fill(
-        &mut self,
-        target: &Target,
-        recipe: &BookRecipe,
-        most: bool,
-        selected: usize,
-    ) -> Placed {
+    fn lay(&mut self, target: &Target, recipe: &BookRecipe, most: bool, selected: usize) -> Placed {
         let stock = self.stock(target);
         let ingredients = recipe.ingredients;
         if pick(&stock, ingredients, 1).is_none() {

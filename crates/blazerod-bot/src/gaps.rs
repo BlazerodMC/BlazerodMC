@@ -42,16 +42,6 @@ pub(crate) fn packets(name: &str, theirs: &[String], ours: &[String]) -> Option<
             (!none && theirs.len() == ours.len() && all(ours, "minecraft:smithing_template"))
                 .then_some(103)
         }
-        // Vanilla unlocks recipes, which we do not yet: it sends them after the empty packet of
-        // a new player, and in its place for a returning one.
-        "recipe_book_add" => {
-            const EMPTY: &str = "count: 0,";
-            let empty: Vec<&String> = theirs.iter().filter(|l| l.contains(EMPTY)).collect();
-            let filled = theirs.len() - empty.len();
-            let returning = empty.is_empty() && ours.len() == 1;
-            let new = !empty.is_empty() && empty.into_iter().eq(ours);
-            (filled == 1 && all(ours, EMPTY) && (returning || new)).then_some(103)
-        }
         // Peaceful difficulty restores saturation (`ServerPlayer.tickRegeneration`): a returning
         // player has more than the 5 of a new one (`FoodData`), which is what we send.
         "set_health" => {
@@ -83,10 +73,6 @@ mod tests {
 
     const PUSH: &str = "A play set_entity_motion M { entity_id: VarInt(2), movement: LpVec3 { x: 0.1, y: -0.0783739241897089, z: 0.0 } }";
     const STEP: &str = "A play sound NOT DECODED (UnknownPacket(120)), 32 bytes, hash 1";
-    const BOOK: &str =
-        "A play recipe_book_add R { entries: E { count: 0, bytes: [] }, replace: true }";
-    const ENTRIES: &str =
-        "A play recipe_book_add R { entries: E { count: 1, bytes: [7] }, replace: false }";
     const RECIPES: &str = "A play update_recipes NOT DECODED (TooLong), 900 bytes, hash 3";
     const NO_RECIPES: &str = "A play update_recipes U { item_sets: List([(\"minecraft:smithing_template\", List([]))]) }";
 
@@ -113,15 +99,11 @@ mod tests {
             (&["A play waypoint W"], &[], "#107"),
             (&["A play update_advancements U"], &[], "#51"),
             (&[RECIPES], &[NO_RECIPES], "#103"),
-            // A new player, then a returning one.
-            (&[BOOK, ENTRIES], &[BOOK], "#103"),
             (&[full.as_str()], &[initial.as_str()], "#104"),
         ];
         for (theirs, ours, issue) in cases {
             assert_eq!(judge(theirs, ours), (vec![issue.into()], false), "{issue}");
         }
-        let returning = judge(&[ENTRIES], &[BOOK]);
-        assert_eq!(returning, (vec!["#103".into()], false));
     }
 
     #[test]
@@ -130,10 +112,9 @@ mod tests {
         let other = help.replace("true", "false");
         let jump = PUSH.replace("-0.0783739241897089", "0.42");
         let sound = STEP.replace("32 bytes", "40 bytes");
-        let extra = BOOK.replace("true", "false");
         let [full, initial, less] = [health("16.0"), health("5.0"), health("0.0")];
         let [full, initial, less] = [full.as_str(), initial.as_str(), less.as_str()];
-        let cases: [(&[&str], &[&str]); 17] = [
+        let cases: [(&[&str], &[&str]); 13] = [
             (&[help], &[&other]),
             (&[], &[help]),
             (&[&jump], &[]),
@@ -145,10 +126,6 @@ mod tests {
             // We stop sending the recipes, or send more than vanilla.
             (&[RECIPES], &[]),
             (&[RECIPES], &[NO_RECIPES, NO_RECIPES]),
-            (&[BOOK, ENTRIES], &[]),
-            (&[ENTRIES], &[]),
-            (&[BOOK, ENTRIES], &[BOOK, &extra]),
-            (&[ENTRIES], &[BOOK, BOOK]),
             // Another saturation than the initial one on our side, or none.
             (&[full], &[less]),
             (&[full], &[]),

@@ -3,10 +3,10 @@
 //! The data of a missing system (command tree) only has its empty form: content is rejected, on
 //! encoding as on reading.
 
-use crate::Rest;
 use super::item::{ItemStack, decode_item};
 use super::types::{GlobalPos, Vec3, bit_flags};
 use crate::BlockPos;
+use crate::Rest;
 use crate::common::wire_enum;
 use crate::packet::packet;
 use crate::play::particle::Particle;

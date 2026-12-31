@@ -7,6 +7,7 @@ use blazerod_nbt::{Compound, Tag};
 
 use super::*;
 use crate::furnace::FurnaceKind;
+use crate::inventory::SLOTS;
 
 /// The first slot of the grid of the inventory and of the table.
 const OWN_GRID: usize = 42;
@@ -15,7 +16,7 @@ const TABLE_GRID: usize = 47;
 fn entry(slot: usize, item: &str, count: i32, components: &[(&str, Tag)]) -> Tag {
     let mut entry = Compound::new();
     entry.insert("Slot", Tag::Byte(slot as i8));
-    entry.insert("id", Tag::String(format!("minecraft:{item}").into()));
+    entry.insert("id", Tag::String(format!("minecraft:{item}").as_str().into()));
     entry.insert("count", Tag::Int(count));
     if !components.is_empty() {
         let mut given = Compound::new();
@@ -114,9 +115,15 @@ fn a_click_lays_one_set_and_the_next_one_more() {
 #[test]
 fn shift_lays_as_many_as_can_be_made() {
     let mut inventory = inventory(&[(9, "oak_planks", 5), (30, "oak_planks", 4)]);
-    assert_eq!(place(&mut inventory, "crafting_table", true), Placed::Filled);
+    assert_eq!(
+        place(&mut inventory, "crafting_table", true),
+        Placed::Filled
+    );
     let two = |cell| (cell, "oak_planks", 2);
-    assert_eq!(cells(&inventory, OWN_GRID, 4), [two(0), two(1), two(2), two(3)]);
+    assert_eq!(
+        cells(&inventory, OWN_GRID, 4),
+        [two(0), two(1), two(2), two(3)]
+    );
     assert_eq!(everything(&inventory)["minecraft:oak_planks"], 9);
 }
 
@@ -132,7 +139,10 @@ fn a_pattern_goes_where_vanilla_puts_it() {
     // One wide: the middle column. One high: the middle row.
     assert_eq!(filled(&[(0, "oak_planks", 2)], "stick"), [1, 4]);
     assert_eq!(filled(&[(0, "oak_planks", 3)], "oak_slab"), [3, 4, 5]);
-    assert_eq!(filled(&[(0, "oak_planks", 6)], "oak_door"), [0, 1, 3, 4, 6, 7]);
+    assert_eq!(
+        filled(&[(0, "oak_planks", 6)], "oak_door"),
+        [0, 1, 3, 4, 6, 7]
+    );
     let stairs = filled(&[(0, "oak_planks", 6)], "oak_stairs");
     assert_eq!(stairs, [0, 3, 4, 6, 7, 8]);
     let mut own = inventory(&[(0, "oak_planks", 2)]);
@@ -177,7 +187,11 @@ fn stacks_of_the_grid_share_the_free_slots() {
         for (cell, count) in dirt.into_iter().enumerate() {
             inventory.slots[OWN_GRID + cell] = Slot::Stack(Stack::plain(Item::DIRT, count));
         }
-        assert_eq!(place(&mut inventory, "oak_planks", false), placed, "{dirt:?}");
+        assert_eq!(
+            place(&mut inventory, "oak_planks", false),
+            placed,
+            "{dirt:?}"
+        );
     }
 }
 
@@ -199,7 +213,12 @@ fn what_is_damaged_enchanted_or_renamed_is_not_taken() {
         assert_eq!(place(&mut inventory, "stick", false), Placed::Missing);
         let planks = |slot| entry(slot, "oak_planks", 1, std::slice::from_ref(mark));
         let mut inventory = read(vec![planks(9), planks(10)]);
-        assert_eq!(place(&mut inventory, "stick", false), Placed::Missing, "{}", mark.0);
+        assert_eq!(
+            place(&mut inventory, "stick", false),
+            Placed::Missing,
+            "{}",
+            mark.0
+        );
     }
     // An empty list of enchantments marks nothing.
     let none = [("minecraft:enchantments", Tag::Compound(Compound::new()))];
@@ -239,7 +258,11 @@ fn a_recipe_too_large_or_for_another_window_does_nothing() {
     for name in ["oak_door", "iron_ingot_from_smelting_raw_iron"] {
         let mut inventory = inventory(&planks);
         let before = inventory.clone();
-        assert_eq!(place(&mut inventory, name, false), Placed::Nothing, "{name}");
+        assert_eq!(
+            place(&mut inventory, name, false),
+            Placed::Nothing,
+            "{name}"
+        );
         assert_eq!(inventory, before);
     }
 }
@@ -302,9 +325,7 @@ fn a_thousand_clicks_on_recipes_make_and_lose_nothing() {
     let mut filled = 0;
     for round in 0..300 {
         let stacks: Vec<(usize, &str, i32)> = (0..36)
-            .filter_map(|slot| {
-                (draw(3) > 0).then(|| (slot, items[draw(8)], 1 + draw(64) as i32))
-            })
+            .filter_map(|slot| (draw(3) > 0).then(|| (slot, items[draw(8)], 1 + draw(64) as i32)))
             .collect();
         let mut inventory = match round % 3 {
             0 => inventory(&stacks),
