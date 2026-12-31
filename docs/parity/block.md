@@ -113,7 +113,7 @@
 | BLK-0109 | Block `HoneyBlock`: honey_block | world/level/block/HoneyBlock.java | #59 | todo | | |
 | BLK-0110 | Block `HopperBlock`: hopper | world/level/block/HopperBlock.java | #59 | done | #907 | an_item_goes_through_every_eight_ticks, a_signal_stops_a_hopper_and_its_wait_is_written_with_it |
 | BLK-0111 | Block `HugeMushroomBlock`: brown_mushroom_block, red_mushroom_block, mushroom_stem | world/level/block/HugeMushroomBlock.java | #59 | done | #900, #894 | every_block_item_is_placed_as_vanilla_places_it, game::place::small_tests |
-| BLK-0112 | Block `IceBlock`: ice | world/level/block/IceBlock.java | #60 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: breaking it leaves no water) |
+| BLK-0112 | Block `IceBlock`: ice | world/level/block/IceBlock.java | #60 | wip #1027 | #894 | every_block_item_is_placed_as_vanilla_places_it, ice_broken_over_something_leaves_water |
 | BLK-0113 | Block `IceCrystalBlock`: ice_crystal | world/level/block/IceCrystalBlock.java | #60 | todo | | |
 | BLK-0114 | Block `IcicleBlock`: icicle | world/level/block/IcicleBlock.java | #60 | wip | #696 | growing_blocks_tick_at_random_as_vanilla_does, speleothems_change_shape_as_vanilla_does, a_speleothem_points_away_from_the_look_and_joins_the_one_it_meets (missing: it breaks instead of falling, a projectile does not break it) |
 | BLK-0115 | Block `InfestedBlock`: infested_stone, infested_cobblestone, infested_stone_bricks, infested_mossy_stone_bricks, infested_cracked_stone_bricks, infested_chiseled_stone_bricks | world/level/block/InfestedBlock.java | #60 | todo | | |
