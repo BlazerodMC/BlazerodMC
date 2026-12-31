@@ -266,7 +266,13 @@ fn the_rays_and_the_shuffle_draw_from_the_level() {
 #[test]
 fn the_cells_come_in_the_order_of_their_set() {
     let mut game = flat();
-    let cells = blown(&game.chunks, [0.5, -60.0, 0.5], 4.0, &mut game.loot.level);
+    let cells = blown(
+        &game.chunks,
+        [0.5, -60.0, 0.5],
+        4.0,
+        &mut game.loot.level,
+        resistance,
+    );
     assert_eq!(cells, as_java_set(cells.clone()));
 }
 
@@ -315,7 +321,7 @@ fn its_power_is_read_and_the_rule_holds_it_back() {
 #[test]
 fn a_ray_goes_as_far_as_its_strength_takes_it() {
     let mut game = flat();
-    let cells = blown(&game.chunks, MIDDLE, 4.0, &mut game.loot.level);
+    let cells = blown(&game.chunks, MIDDLE, 4.0, &mut game.loot.level, resistance);
     let far = cells
         .iter()
         .map(|cell| {
@@ -408,7 +414,7 @@ fn reading_each_cell_once_changes_nothing() {
     for (power, seed) in [(4.0, 7), (14.0, 8)] {
         let center = [0.5, -58.7, 0.5];
         let mut random = LegacyRandom::new(seed);
-        let kept = blown(&game.chunks, center, power, &mut random);
+        let kept = blown(&game.chunks, center, power, &mut random, resistance);
         let mut random = LegacyRandom::new(seed);
         assert_eq!(kept, ray_by_ray(&game.chunks, center, power, &mut random));
         assert!(!kept.is_empty());
@@ -436,7 +442,7 @@ fn ray_by_ray(
                 let mut at = center;
                 while left > 0.0 {
                     let cell = at.map(|c| c.floor() as i32);
-                    let Cell::Takes { loss, .. } = read(chunks, cell) else {
+                    let Cell::Takes { loss, .. } = read(chunks, cell, resistance) else {
                         break;
                     };
                     left -= loss;

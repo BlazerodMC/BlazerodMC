@@ -1,19 +1,20 @@
 //! A creature as the entity files hold it (`Entity.saveWithoutId` and `load`, then those of
 //! `LivingEntity`, `Mob`, `AgeableMob`, `Animal` and the species).
 
+use blazerod_data::EntityType;
 use blazerod_data::synced::SyncedRegistry;
 use blazerod_nbt::{Compound, Tag};
 
 use super::convert::Tracker;
 use super::{Mob, Species};
 use crate::effect::Effects;
+use crate::game::LEVELS;
 use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
 
 /// The modifier `finalizeSpawn` draws on the follow range.
 const SPAWN_BONUS: &str = "minecraft:random_spawn_bonus";
-/// The memory of the bed, and the only level creatures live in so far.
+/// The memory of the bed.
 const HOME: &str = "minecraft:home";
-const OVERWORLD: &str = "minecraft:overworld";
 
 fn compound(tag: Option<&Tag>) -> Compound {
     match tag {
@@ -29,14 +30,16 @@ fn position_of(tag: &Tag) -> Option<[i32; 3]> {
     }
 }
 
-fn home(data: &Compound) -> Option<[i32; 3]> {
+/// The bed, and the rank in `LEVELS` of its dimension.
+fn home(data: &Compound) -> Option<([i32; 3], usize)> {
     let memories = compound(compound(data.get("Brain")).get("memories"));
     let at = compound(compound(memories.get(HOME)).get("value"));
-    let here = matches!(
-        at.get("dimension"),
-        Some(Tag::String(name)) if name.to_string_lossy() == OVERWORLD
-    );
-    at.get("pos").and_then(position_of).filter(|_| here)
+    let Some(Tag::String(name)) = at.get("dimension") else {
+        return None;
+    };
+    let name = name.to_string_lossy();
+    let dimension = LEVELS.iter().position(|&level| level == name)?;
+    Some((at.get("pos").and_then(position_of)?, dimension))
 }
 
 fn attribute(name: &str, base: f64) -> Compound {
@@ -135,6 +138,9 @@ impl Mob {
             put("Color", Tag::Byte(self.color() as i8));
             put("Sheared", Tag::Byte(self.shorn().into()));
         }
+        if self.species.kind == EntityType::BOGGED {
+            put("sheared", Tag::Byte(self.shorn().into()));
+        }
         if let Some(size) = self.cube_size() {
             put("Size", Tag::Int(i32::from(size) - 1));
             put("wasOnGround", Tag::Byte(self.cube.was_on_ground.into()));
@@ -191,7 +197,7 @@ impl Mob {
         }
         if let Some(bed) = self.brain.home {
             let mut at = Compound::new();
-            at.insert("dimension", Tag::String(OVERWORLD.into()));
+            at.insert("dimension", Tag::String(LEVELS[self.brain.home_in].into()));
             at.insert("pos", Tag::IntArray(bed.to_vec()));
             let mut memory = Compound::new();
             memory.insert("value", Tag::Compound(at));
@@ -284,9 +290,14 @@ impl Mob {
             mob.set_color(u8::try_from(color).ok().filter(|&c| c < 16).unwrap_or(0));
             mob.set_shorn(flag("Sheared"));
         }
+        if species.kind == EntityType::BOGGED {
+            mob.set_shorn(flag("sheared"));
+        }
         if mob.villager() {
             mob.asleep = data.get("sleeping_pos").and_then(position_of);
-            mob.brain.home = home(data);
+            if let Some((bed, dimension)) = home(data) {
+                (mob.brain.home, mob.brain.home_in) = (Some(bed), dimension);
+            }
         }
         mob.refit();
         // An entry unknown to the registry leaves the default, and is written back as it is.

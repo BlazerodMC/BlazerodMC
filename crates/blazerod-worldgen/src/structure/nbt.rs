@@ -9,7 +9,8 @@ use blazerod_nbt::{Compound, Tag};
 use super::{
     BoundingBox, Facing, Piece, PieceKind, Portal, Shaft, Site, Start, StructureType, jigsaw,
     piece::{
-        HUT_SIZE, PYRAMID_SIZE, igloo, igloo::Igloo, ocean_ruin, ocean_ruin::Ruin, shipwreck::Wreck,
+        HUT_SIZE, PYRAMID_SIZE, TEMPLE_SIZE, igloo, igloo::Igloo, jungle_temple, ocean_ruin,
+        ocean_ruin::Ruin, shipwreck::Wreck,
     },
     template::Rotation,
 };
@@ -74,6 +75,7 @@ impl PieceKind {
         match self {
             Self::SwampHut { .. } => "minecraft:tesh",
             Self::DesertPyramid { .. } => "minecraft:tedp",
+            Self::JungleTemple(_) => "minecraft:tejp",
             Self::BuriedTreasure => "minecraft:btp",
             Self::Shipwreck(_) => "minecraft:shipwreck",
             Self::OceanRuin(_) => "minecraft:orp",
@@ -95,6 +97,7 @@ impl PieceKind {
         match self {
             Self::SwampHut { .. } => Some(HUT_SIZE),
             Self::DesertPyramid { .. } => Some(PYRAMID_SIZE),
+            Self::JungleTemple(_) => Some(TEMPLE_SIZE),
             Self::BuriedTreasure => Some([1, 1, 1]),
             Self::Mineshaft { .. }
             | Self::Shipwreck(_)
@@ -447,6 +450,12 @@ impl Piece {
                 flag("Witch", witch);
                 flag("Cat", cat);
             }
+            PieceKind::JungleTemple(made) => {
+                flag("placedMainChest", made.main_chest);
+                flag("placedHiddenChest", made.hidden_chest);
+                flag("placedTrap1", made.trap1);
+                flag("placedTrap2", made.trap2);
+            }
             PieceKind::DesertPyramid { chests } => {
                 for (i, placed) in chests.into_iter().enumerate() {
                     flag(&format!("hasPlacedChest{i}"), placed);
@@ -472,6 +481,12 @@ impl Piece {
             "minecraft:tedp" | "tedp" => PieceKind::DesertPyramid {
                 chests: std::array::from_fn(|i| flag(tag, &format!("hasPlacedChest{i}"))),
             },
+            "minecraft:tejp" | "tejp" => PieceKind::JungleTemple(jungle_temple::Made {
+                main_chest: flag(tag, "placedMainChest"),
+                hidden_chest: flag(tag, "placedHiddenChest"),
+                trap1: flag(tag, "placedTrap1"),
+                trap2: flag(tag, "placedTrap2"),
+            }),
             "minecraft:btp" | "btp" => PieceKind::BuriedTreasure,
             "minecraft:shipwreck" | "shipwreck" => return wreck_piece(tag, chunk),
             "minecraft:orp" | "orp" => return ruin_piece(tag, chunk),
@@ -709,6 +724,7 @@ pub fn read_start(
         let expected = match piece.kind {
             PieceKind::SwampHut { .. } => StructureType::SwampHut,
             PieceKind::DesertPyramid { .. } => StructureType::DesertPyramid,
+            PieceKind::JungleTemple(_) => StructureType::JungleTemple,
             PieceKind::BuriedTreasure => StructureType::BuriedTreasure,
             PieceKind::Shipwreck(_) => StructureType::Shipwreck,
             PieceKind::OceanRuin(_) => StructureType::OceanRuin,

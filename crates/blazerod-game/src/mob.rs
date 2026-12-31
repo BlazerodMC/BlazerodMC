@@ -50,8 +50,8 @@ pub(crate) use path::opened_by_mobs;
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    CAVE_SPIDER, CHICKEN, COW, Category, HUSK, PIG, SHEEP, SLIME, SPIDER, Species, Variants, WITCH,
-    ZOMBIE,
+    BOGGED, CAVE_SPIDER, CHICKEN, COW, Category, HUSK, PIG, SHEEP, SKELETON, SLIME, SPIDER, STRAY,
+    Species, Variants, WITCH, ZOMBIE,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};

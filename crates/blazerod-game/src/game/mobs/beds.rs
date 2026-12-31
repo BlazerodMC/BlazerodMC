@@ -26,7 +26,7 @@ impl Game {
                 if taken.is_some()
                     && let Some(mob) = self.entities.store.get_mut::<Mob>(id)
                 {
-                    mob.brain.home = Some(bed);
+                    (mob.brain.home, mob.brain.home_in) = (Some(bed), self.dimension);
                     // The green of a claim.
                     let event = EntityEvent {
                         entity_id: id,

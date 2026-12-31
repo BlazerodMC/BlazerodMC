@@ -126,6 +126,8 @@ pub(crate) struct Brain {
     pub(crate) doors: Vec<([i32; 3], bool)>,
     /// The head of the bed it has claimed (`HOME`).
     pub(crate) home: Option<[i32; 3]>,
+    /// The rank in `LEVELS` of the dimension of that bed.
+    pub(crate) home_in: usize,
     /// Since which tick it has had no way home (`CANT_REACH_WALK_TARGET_SINCE`).
     cant_reach: Memory<u32>,
     /// Got up not long ago (`LAST_WOKEN`).

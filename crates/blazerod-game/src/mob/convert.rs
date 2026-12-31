@@ -1,5 +1,6 @@
 //! The creatures which turn into another kind after long enough somewhere
-//! (`ConversionTracker`, `Mob.convertTo`): a husk under water or in powder snow.
+//! (`ConversionTracker`, `Mob.convertTo`): a husk under water or in powder snow, a
+//! skeleton in powder snow.
 
 use blazerod_data::{Block, EntityType};
 use blazerod_nbt::Tag;
@@ -10,7 +11,7 @@ use crate::body::{cell, state_at};
 use crate::collision::BlockView;
 use crate::inventory::{Slot, item_tagged, read_slot};
 use crate::mob::harm::Harm;
-use crate::mob::{ZOMBIE, handle_attributes};
+use crate::mob::{STRAY, ZOMBIE, handle_attributes};
 
 /// The ticks of the conversion itself, during which the creature shakes.
 const LASTS: i32 = 300;
@@ -84,12 +85,23 @@ static HUSK: [Conversion; 2] = [
     },
 ];
 
+static SKELETON: [Conversion; 1] = [Conversion {
+    by: Affliction::PowderSnow,
+    into: &STRAY,
+    after: 140,
+    tags: ["FreezingTime", "StrayConversionTime"],
+    field: 16,
+    event: 1048,
+    draws: None,
+}];
+
 impl Species {
     /// At most two, as [`Mob::converting`] has room for. A zombie would turn into a drowned or
     /// a frostbite, which the server does not have.
     pub(crate) fn conversions(&self) -> &'static [Conversion] {
         match self.kind {
             EntityType::HUSK => &HUSK,
+            EntityType::SKELETON => &SKELETON,
             _ => &[],
         }
     }

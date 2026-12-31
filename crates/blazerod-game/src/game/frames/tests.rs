@@ -525,8 +525,15 @@ fn an_invulnerable_frame_yields_to_a_creative_blow_alone() {
 
 #[test]
 fn a_teleported_frame_goes_whole_and_falls_where_nothing_holds_it() {
-    let (mut game, _, _) = hung(GameType::Survival, "minecraft:apple");
+    let (mut game, id, target) = hung(GameType::Survival, "minecraft:apple");
+    game.tick();
+    packets(&mut game, id);
+    // Within the section: those near are told of the new cell.
     game.run_console("tp @e[type=item_frame] 3.5 -58.2 5.5", true);
+    game.tick();
+    let told = packets(&mut game, id);
+    assert!(told.iter().any(|packet| matches!(packet,
+        Clientbound::SetEntityData(data) if data.entity_id == target)));
     let moved = frame(&game);
     assert_eq!((moved.block, moved.facing), ([3, -59, 5], Direction::West));
     assert_eq!(moved.position, [3.96875, -58.875, 5.5]);
@@ -567,6 +574,11 @@ fn the_blast_of_a_creative_player_goes_through_and_gives_nothing() {
     // The stone falls all the same.
     let of_the_frame = |fell: &(Item, i32)| [Item::APPLE, Item::ITEM_FRAME].contains(&fell.0);
     assert!(!lying(&game).iter().any(of_the_frame));
+
+    let (mut game, _, target) = hung(GameType::Creative, "minecraft:apple");
+    game.entities.store.get_mut::<Frame>(target).unwrap().fixed = true;
+    game.explode_from(at, 3.0, Interaction::Tnt, &source);
+    assert_eq!(game.frames().len(), 0);
 }
 
 #[test]
