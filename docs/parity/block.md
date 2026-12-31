@@ -347,7 +347,7 @@
 | BLK-0343 | Entities in fire: ignition and damage | world/level/block/BaseFireBlock.java entityInside | #113 | wip |  | `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` (missing: dropped items are not burnt) |
 | BLK-0344 | Campfire: lighting by a flaming projectile | world/level/block/CampfireBlock.java onProjectileHit | #113 | todo | | |
 | BLK-0345 | Campfire: extinguishing by water and ejection | world/level/block/CampfireBlock.java douse | #113 | todo | | |
-| BLK-0346 | TNT: priming by redstone, fire or projectile, gamerule tnt_explodes | world/level/block/TntBlock.java prime | #116 | wip |  | a_signal_lights_it_and_it_goes_after_its_fuse, fire_which_eats_it_lights_it (missing: a burning projectile does not light it) |
+| BLK-0346 | TNT: priming by redstone, fire or projectile, gamerule tnt_explodes | world/level/block/TntBlock.java prime | #116 | wip |  | a_signal_lights_it_and_it_goes_after_its_fuse, fire_which_eats_it_lights_it, flint_and_steel_lights_the_tnt_in_front_and_wears (missing: a burning projectile does not light it) |
 | BLK-0347 | TNT primed by an explosion with a shortened delay | world/level/block/TntBlock.java wasExploded | #116 | done | | another_tnt_goes_off_soon_after |
 | BLK-0348 | Bed: sleep, spawn, explosion where the rule requires it | world/level/block/AbstractBedBlock.java useWithoutItem | #112 | todo | | |
 | BLK-0349 | Respawn anchor: charging | world/level/block/RespawnAnchorBlock.java useItemOn | #115 | todo | | |
@@ -408,7 +408,7 @@
 | BLK-0404 | Composter: per-item probabilities and ripening | world/level/block/ComposterBlock.java insertItem | #113 | todo | | |
 | BLK-0405 | Cauldron filled by a stalactite (water, lava) | world/level/block/AbstractCauldronBlock.java tick | #112 | todo | | |
 | BLK-0406 | Item and cauldron interactions | core/cauldron/CauldronInteraction.java interact | #191 | done | #573 | `game::cauldrons::tests::cauldrons_take_and_give_as_vanillas_do` |
-| BLK-0407 | Dispenser: registry of behaviors per item | core/dispenser/DispenseBehavior.java dispense | #191 | wip | #908 | game::dispensers::tests::what_cannot_be_done_stays_in_the_dispenser (missing: spawn eggs, boats, minecarts, TNT and others have no behaviour) |
+| BLK-0407 | Dispenser: registry of behaviors per item | core/dispenser/DispenseBehavior.java dispense | #191 | wip | #908 | game::dispensers::tests::what_cannot_be_done_stays_in_the_dispenser (missing: spawn eggs, boats, minecarts and others have no behaviour) |
 | BLK-0408 | Dispenser: shooting projectiles | core/dispenser/ShootProjectileDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tests::what_is_shot_leaves_each_face_as_vanillas_does (missing: not every projectile) |
 | BLK-0409 | Dispenser: spawn eggs | core/dispenser/SpawnMobDispenseBehavior.java execute | #191 | wip | | `a_dispenser_spawns_from_every_face_but_the_powered_one` |
 | BLK-0410 | Dispenser: buckets (filling) | core/dispenser/FillBucketDispenseBehavior.java execute | #191 | done | #908, #964 | game::dispensers::tool_tests::a_bucket_takes_a_source_from_every_side |
