@@ -81,6 +81,8 @@ pub enum ArgumentType {
     Swizzle,
     /// `OperationArgument`, of `scoreboard players operation`.
     Operation,
+    /// `StyleArgument`: a compound of the style fields of a component.
+    Style,
     /// `DimensionArgument`: an identifier, checked by the command.
     Dimension,
     /// `ObjectiveArgument`: a word, the command looks for it.
@@ -189,6 +191,8 @@ pub enum Value {
     Anchor(bool),
     /// Which of `x`, `y` and `z` are named.
     Axes([bool; 3]),
+    /// The fields of a style, as a component writes them.
+    Style(Box<Compound>),
     Dimension(String),
     Component(Box<Text>),
     Particle(Box<Particle>),
@@ -387,6 +391,7 @@ impl ArgumentType {
             Self::Anchor => anchor(reader)?,
             Self::Swizzle => axes(reader)?,
             Self::Operation => operation(reader)?,
+            Self::Style => Value::Style(Box::new(style(reader)?)),
             Self::Dimension => Value::Dimension(item::identifier(reader)?.as_str().to_owned()),
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
@@ -483,6 +488,7 @@ impl ArgumentType {
             Self::Anchor => Argument::Plain(CommandArgumentType::ENTITY_ANCHOR),
             Self::Swizzle => Argument::Plain(CommandArgumentType::SWIZZLE),
             Self::Operation => Argument::Plain(CommandArgumentType::OPERATION),
+            Self::Style => Argument::Plain(CommandArgumentType::STYLE),
             Self::Dimension => Argument::Plain(CommandArgumentType::DIMENSION),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Component => Argument::Plain(CommandArgumentType::COMPONENT),
@@ -1020,4 +1026,62 @@ fn operation(reader: &mut Reader) -> Result<Value, SyntaxError> {
         return Err(error.without_context());
     }
     Ok(Value::String(written))
+}
+
+/// The fields of a component which are its style.
+const STYLE_FIELDS: [&str; 11] = [
+    "color",
+    "shadow_color",
+    "bold",
+    "italic",
+    "underlined",
+    "strikethrough",
+    "obfuscated",
+    "click_event",
+    "hover_event",
+    "insertion",
+    "font",
+];
+
+/// The style fields of `compound`.
+fn style_fields(compound: &Compound) -> Compound {
+    let mut fields = Compound::new();
+    for field in STYLE_FIELDS {
+        if let Some(tag) = compound.get(field) {
+            fields.insert(field, tag.clone());
+        }
+    }
+    fields
+}
+
+/// `StyleArgument.parse`: what of the compound written is a style, read and written again.
+fn style(reader: &mut Reader) -> Result<Compound, SyntaxError> {
+    let start = reader.cursor;
+    let found = snbt::parse_argument_within(reader.input, start, MAX_COMPONENT_DEPTH);
+    let (tag, end) = found.map_err(|error| {
+        let found = SyntaxError::new(error.key, error.cursor);
+        match error.arg {
+            Some(arg) => found.arg(arg.into_owned()),
+            None => found,
+        }
+    })?;
+    let refused = |why: String| SyntaxError::new("argument.style.invalid", start).arg(why);
+    let Tag::Compound(written) = tag else {
+        return Err(refused(String::new()));
+    };
+    let mut styled = style_fields(&written);
+    styled.insert("text", Tag::String("".into()));
+    let text = match Text::from_nbt(&Tag::Compound(styled)) {
+        (Some(text), None) => text,
+        (_, error) => return Err(refused(error.map_or_else(String::new, |e| e.to_string()))),
+    };
+    let fields = match text.to_nbt() {
+        Tag::Compound(read) => style_fields(&read),
+        _ => Compound::new(),
+    };
+    if write_network(Some(&Tag::Compound(fields.clone())), &mut Vec::new()).is_err() {
+        return Err(refused(String::new()));
+    }
+    reader.cursor = end;
+    Ok(fields)
 }

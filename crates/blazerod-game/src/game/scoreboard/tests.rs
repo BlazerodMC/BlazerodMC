@@ -180,7 +180,7 @@ fn an_objective_is_sent_with_its_title() {
                 let title = blazerod_nbt::read_network(shown.display.0, 1 << 16)
                     .unwrap()
                     .0;
-                (title, shown.render.0, shown.has_format)
+                (title, shown.render.0, shown.format.is_some())
             }),
             _ => None,
         }

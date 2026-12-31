@@ -203,6 +203,9 @@ fn a_store_which_cannot_be_written_is_refused_or_dropped() {
     );
     assert_eq!(run(&mut game, "scoreboard objectives list"), Some(1));
     assert_eq!(score(&mut game, "#r", "e"), None);
+    // Nothing was kept under its name.
+    run(&mut game, "scoreboard objectives add e dummy");
+    assert_eq!(score(&mut game, "#r", "e"), None);
 }
 
 /// What the game counts, such as the health of a vanilla world, is not for a store to write.

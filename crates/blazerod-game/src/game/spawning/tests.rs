@@ -3,12 +3,13 @@ use blazerod_world::ChunkPos;
 use super::*;
 use crate::entities::Entity;
 use crate::game::Input;
-use crate::game::tests::{advance, game, game_with, join};
+use crate::game::tests::{advance, game, game_with, join, wild};
 use crate::mob::COW;
 
 /// A game with a loaded player at the spawn, at a tick at which creatures are tried.
 fn ready() -> (Game, i32) {
     let mut game = game();
+    wild(&mut game);
     let player = join(&mut game, 1);
     advance(&mut game);
     advance(&mut game);
@@ -120,6 +121,7 @@ fn the_middle_of_a_chunk_less_than_128_blocks_away_makes_it_close() {
 /// A game which sees 10 chunks and ticks 3, the chunks of its player loaded.
 fn far_sighted() -> Game {
     let mut game = game_with(|rules| (rules.view_distance, rules.simulation_distance) = (10, 3));
+    wild(&mut game);
     let player = join(&mut game, 1);
     for _ in 0..40 {
         advance(&mut game);

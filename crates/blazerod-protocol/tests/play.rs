@@ -547,7 +547,7 @@ fn the_scoreboard_packets_have_vanillas_bytes() {
             shown: Some(ShownObjective {
                 display: RawNbt(&text),
                 render: VarInt(0),
-                has_format: false,
+                format: None,
             }),
         }),
     );
@@ -577,10 +577,30 @@ fn the_score_packets_have_vanillas_bytes() {
             owner: name.clone(),
             objective: McString("b".into()),
             score: VarInt(5),
-            has_display: false,
-            has_format: false,
+            display: None,
+            format: None,
         }),
     );
+    // A display name, then each kind of number format: blank says nothing after its number.
+    let text = [8, 0, 1, b'b'];
+    for (hex, format) in [
+        ("710161016205010800016201 00", (0, false)),
+        ("71016101620501080001620102 08000162", (2, true)),
+    ] {
+        check(
+            &hex.replace(' ', ""),
+            Clientbound::SetScore(SetScore {
+                owner: name.clone(),
+                objective: McString("b".into()),
+                score: VarInt(5),
+                display: Some(RawNbt(&text)),
+                format: Some(ShownNumberFormat {
+                    kind: VarInt(format.0),
+                    content: format.1.then_some(RawNbt(&text)),
+                }),
+            }),
+        );
+    }
     check(
         "510161010162",
         Clientbound::ResetScore(ResetScore {

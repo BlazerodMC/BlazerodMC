@@ -5,7 +5,7 @@ use blazerod_world::light::{ChunkLight, SectionLight};
 use blazerod_worldgen::random::LegacyRandom;
 
 use super::*;
-use crate::game::tests::{game_with, join};
+use crate::game::tests::{game_with, join, wild};
 use crate::game::{Input, Rules};
 use crate::loaded_chunks::LoadedChunk;
 use crate::mob::{CHICKEN, COW, PIG, Pack, SHEEP, ZOMBIE};
@@ -39,6 +39,7 @@ fn seeing(top: Block, change: impl FnOnce(&mut Rules), rounds: usize) -> (Game, 
     );
     let light = Arc::new(generator.light(true));
     let mut game = game_with(change);
+    wild(&mut game);
     // The tests of the cows count the work of the creatures alone.
     game.game_rules.values.spawn_monsters = false;
     let player = join(&mut game, 1);
