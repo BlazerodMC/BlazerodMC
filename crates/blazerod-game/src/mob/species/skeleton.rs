@@ -8,7 +8,8 @@ use super::{Category, Pack, SpawnRule, Species, Voice};
 use crate::mob::Mob;
 use crate::mob::goals::Goal;
 
-pub static SKELETON: Species = Species {
+/// What a stray and a bogged have too.
+pub(super) const BASE: Species = Species {
     kind: EntityType::SKELETON,
     name: "entity.minecraft.skeleton",
     category: Category::Monster,
@@ -50,9 +51,11 @@ pub static SKELETON: Species = Species {
     ],
 };
 
+pub static SKELETON: Species = BASE;
+
 /// The bow in its hand, and whether it picks things up. Vanilla's armor, its enchantments and
 /// the pumpkin heads of Halloween are not there.
-fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, _pack: &mut Pack) {
+pub(super) fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, _pack: &mut Pack) {
     let mut bow = Compound::new();
     bow.insert("id", Tag::String("minecraft:bow".into()));
     bow.insert("count", Tag::Int(1));
