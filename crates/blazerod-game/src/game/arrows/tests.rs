@@ -2265,3 +2265,21 @@ fn a_piercing_arrow_goes_on_in_the_same_tick_and_stays_in_nobody() {
     );
     assert_eq!(game.players[&other].damage.arrows, 0);
 }
+
+/// What it has gone through it does not meet again, even if that comes in its way once more.
+#[test]
+fn a_piercing_arrow_does_not_meet_again_what_it_went_through() {
+    let (mut game, id, other) = duel(GameType::Creative);
+    game.players.get_mut(&other).unwrap().player.position = [8.5, FLOOR, 8.5];
+    game.run_console(&format!("summon cow 0.5 {FLOOR} 3.0 {{NoAI:1b}}"), true);
+    let cow = game.mobs().iter().next().unwrap().id;
+    crossbow_shot(&mut game, id, &[("minecraft:piercing", 1)]);
+    let number = game.arrows().iter().next().unwrap().id;
+    place(&mut game, [0.5, FLOOR + 0.8, 2.0], [0.0, 0.0, 1.5]);
+    run(&mut game, 1);
+    game.entities.store.get_mut::<Mob>(cow).unwrap().position[2] = 4.5;
+    run(&mut game, 1);
+    let arrow = game.entities.store.get::<Arrow>(number).unwrap();
+    assert_eq!(arrow.pierced, [cow]);
+    assert!(arrow.velocity[2] > 0.0, "{:?}", arrow.velocity);
+}
