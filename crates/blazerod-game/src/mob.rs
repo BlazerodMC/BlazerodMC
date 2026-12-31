@@ -601,6 +601,8 @@ impl Mob {
         let [water, lava] = fluid_heights(world, &self.body);
         if !self.dead() {
             self.breathe(world, collider, (water, lava));
+        } else if water > 0.0 {
+            self.set_fire(self.fire.min(0));
         } else if self.fire > 0 {
             // A body burns out, unharmed.
             self.set_fire(self.fire - 1);
