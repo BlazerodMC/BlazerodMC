@@ -259,7 +259,7 @@ pub(crate) fn from_components(block: Block, components: &Compound) -> Option<Com
                 fields.insert("sherds", value.clone());
             }
             // A furnace, a brewing stand and a shelf keep it as any other component.
-            "minecraft:container_loot" if takes_loot(block) => {
+            "minecraft:container_loot" if takes_loot(block) && block != Block::DECORATED_POT => {
                 let Tag::Compound(loot) = value else {
                     return None;
                 };

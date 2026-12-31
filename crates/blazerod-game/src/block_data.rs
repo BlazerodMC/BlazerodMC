@@ -163,17 +163,27 @@ fn pot_fields(data: &Compound, entry: &mut Compound) -> Result<(), Unsupported> 
     if let Some(sherds @ Tag::Compound(_)) = data.get("sherds") {
         entry.insert("sherds", sherds.clone());
     }
-    let table = data.get("LootTable").filter(|t| identifier(t).is_some());
-    let Some(table) = table else {
+    if !loot_table(data, entry) {
         return item(data, "item", entry);
-    };
-    entry.insert("LootTable", table.clone());
-    if let Some(seed) = data.get("LootTableSeed").and_then(number)
-        && seed != 0.0
-    {
-        entry.insert("LootTableSeed", Tag::Long(seed as i64));
     }
     Ok(())
+}
+
+/// `tryLoadLootTable`: the table of `data` and its seed, a `long`. False without a table.
+fn loot_table(data: &Compound, entry: &mut Compound) -> bool {
+    let table = data.get("LootTable").filter(|t| identifier(t).is_some());
+    let Some(table) = table else {
+        return false;
+    };
+    entry.insert("LootTable", table.clone());
+    let seed = data.get("LootTableSeed").and_then(|seed| match seed {
+        Tag::Long(seed) => Some(*seed),
+        other => number(other).map(|seed| seed as i64),
+    });
+    if let Some(seed) = seed.filter(|&seed| seed != 0) {
+        entry.insert("LootTableSeed", Tag::Long(seed));
+    }
+    true
 }
 
 /// `ContainerHelper.loadAllItems`: an entry which cannot be read, or whose slot is not in the
@@ -219,18 +229,9 @@ fn container_fields(
     if let Some(lock @ Tag::Compound(_)) = data.get("lock") {
         entry.insert("lock", lock.clone());
     }
-    let table = data.get("LootTable").filter(|t| identifier(t).is_some());
     let takes_loot = FurnaceKind::of(block).is_none() && block != Block::BREWING_STAND;
-    if let Some(table) = table.filter(|_| takes_loot) {
+    if takes_loot && loot_table(data, entry) {
         *entry = without(entry, &["Items"]);
-        entry.insert("LootTable", table.clone());
-        let seed = data.get("LootTableSeed").and_then(|seed| match seed {
-            Tag::Long(seed) => Some(*seed),
-            other => number(other).map(|seed| seed as i64),
-        });
-        if let Some(seed) = seed.filter(|&seed| seed != 0) {
-            entry.insert("LootTableSeed", Tag::Long(seed));
-        }
     } else {
         items(block, data, entry)?;
     }

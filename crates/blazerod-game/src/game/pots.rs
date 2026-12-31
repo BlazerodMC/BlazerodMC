@@ -35,8 +35,8 @@ impl Game {
         let held = playing.player.inventory().slots[slot].clone();
         let kept = playing.player.abilities.instabuild;
         let main = clicks_the_block(playing, click);
-        // Its loot is drawn by who first touches it.
-        self.unpack_loot(click.pos, Some(id));
+        // `getTheItem`: its loot is drawn for nobody, whoever clicks.
+        self.unpack_loot(click.pos, None);
         let there = self.chunks.container(pos).map(|held| held[0].clone());
         let filled = match (held, there) {
             (Slot::Stack(mut held), Some(Slot::Empty)) => {

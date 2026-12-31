@@ -271,3 +271,59 @@ fn a_placed_item_brings_its_stack_and_its_sherds() {
     let held = game.chunks.container(placed).unwrap()[0].clone();
     assert!(matches!(held, Slot::Stack(stack) if stack.count == 4));
 }
+
+/// Summons `what` beside the pot, flying into it.
+fn fly_into(game: &mut Game, what: &str) {
+    let [x, y, z] = AT;
+    // From the block west of it, half way up.
+    let at = format!("{}.2 {} {z}.5", x - 1, f64::from(y) + 0.5);
+    game.run_console(
+        &format!("summon {what} {at} {{Motion:[1.0,0.0,0.0]}}"),
+        true,
+    );
+    for _ in 0..5 {
+        game.tick();
+    }
+}
+
+#[test]
+fn a_flying_arrow_and_a_snowball_break_it() {
+    for what in ["arrow", "snowball", "egg"] {
+        let (mut game, _) = pot(GameType::Survival);
+        fly_into(&mut game, what);
+        assert!(!there(&game), "{what}");
+    }
+}
+
+#[test]
+fn the_arrow_of_a_creature_waits_for_mob_griefing() {
+    let (mut game, _) = pot(GameType::Survival);
+    game.run_console("summon cow 5 -59 5", true);
+    game.tick();
+    let mut stored = game.entities.store.entities();
+    let cow = stored.next().map(|entity| entity.uuid()).expect("a cow");
+    drop(stored);
+    game.game_rules.values.mob_griefing = false;
+    game.shatter_pot(AT, Some(cow));
+    assert!(there(&game));
+    game.game_rules.values.mob_griefing = true;
+    game.shatter_pot(AT, Some(cow));
+    assert!(!there(&game));
+}
+
+#[test]
+fn setblock_takes_its_stack_or_its_loot_with_the_whole_seed() {
+    let (mut game, _) = pot(GameType::Survival);
+    let entry = |game: &mut Game, x, data: &str| {
+        let [_, y, z] = AT;
+        let block = format!("setblock {x} {y} {z} decorated_pot{data}");
+        game.run_console(&block, true);
+        game.chunks.synced_block_entity([x, y, z]).unwrap().clone()
+    };
+    let held = entry(&mut game, 3, "{item:{id:\"minecraft:apple\",count:3}}");
+    assert!(held.get("item").is_some());
+    let data = "{LootTable:\"minecraft:chests/x\",LootTableSeed:1234567890123456789L}";
+    let drawn = entry(&mut game, 4, data);
+    let seed = Tag::Long(1_234_567_890_123_456_789);
+    assert_eq!(drawn.get("LootTableSeed"), Some(&seed));
+}
