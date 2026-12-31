@@ -73,7 +73,7 @@
 | BLK-0069 | Block `CropBlock`: wheat | world/level/block/CropBlock.java | #58 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
 | BLK-0070 | Block `CryingObsidianBlock`: crying_obsidian | world/level/block/CryingObsidianBlock.java | #58 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0071 | Block `DaylightDetectorBlock`: daylight_detector | world/level/block/DaylightDetectorBlock.java | #58 | done | #1110 | game::daylight::tests |
-| BLK-0072 | Block `DecoratedPotBlock`: decorated_pot | world/level/block/DecoratedPotBlock.java | #58 | done | #PRNUM | game::pots::tests |
+| BLK-0072 | Block `DecoratedPotBlock`: decorated_pot | world/level/block/DecoratedPotBlock.java | #58 | done | #1185 | game::pots::tests |
 | BLK-0073 | Block `DetectorRailBlock`: detector_rail | world/level/block/DetectorRailBlock.java | #58 | wip | #914 | (missing: no minecart presses it) |
 | BLK-0074 | Block `DispenserBlock`: dispenser | world/level/block/DispenserBlock.java | #58 | done | #908, #964 | game::dispensers::tests, game::dispensers::tool_tests, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0075 | Block `DoorBlock`: oak_door, iron_door, spruce_door, birch_door, jungle_door, acacia_door (+12) | world/level/block/DoorBlock.java | #58 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it) |
@@ -292,7 +292,7 @@
 | BLK-0288 | Block entity `crafter` | reports/registries.json (block_entity_type) | #182 | done | | game::crafters::tests::the_entry_says_the_signal_and_the_ticks_left_and_they_are_read_back |
 | BLK-0289 | Block entity `creaking_heart` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0290 | Block entity `daylight_detector` | reports/registries.json (block_entity_type) | #182 | done | #1110 | game::daylight::tests |
-| BLK-0291 | Block entity `decorated_pot` | reports/registries.json (block_entity_type) | #182 | done | #PRNUM | game::pots::tests::its_stack_is_saved_as_item_and_leaves_with_the_last, a_placed_item_brings_its_stack_and_its_sherds |
+| BLK-0291 | Block entity `decorated_pot` | reports/registries.json (block_entity_type) | #182 | done | #1185 | game::pots::tests::its_stack_is_saved_as_item_and_leaves_with_the_last, a_placed_item_brings_its_stack_and_its_sherds |
 | BLK-0292 | Block entity `dispenser` | reports/registries.json (block_entity_type) | #182 | done | #908 | game::dispensers::tests::a_dispenser_is_saved_as_a_container |
 | BLK-0293 | Block entity `dropper` | reports/registries.json (block_entity_type) | #183 | done | #908 | game::droppers::tests::a_dropper_is_saved_and_compared_as_a_container |
 | BLK-0294 | Block entity `enchanting_table` | reports/registries.json (block_entity_type) | #183 | todo | | |
@@ -400,8 +400,8 @@
 | BLK-0396 | Shelf: item swapping | world/level/block/entity/ShelfBlockEntity.java swapItemNoUpdate | #185 | done | #892 | `game::shelves::tests::each_third_takes_the_whole_stack_and_gives_it_back` |
 | BLK-0397 | Shelf: chains of powered shelves swapping with the hotbar | world/level/block/ShelfBlock.java useItemOn | #115 | done | #892 | `game::shelves::tests::a_powered_row_swaps_the_right_end_of_the_hotbar` |
 | BLK-0398 | Chiseled bookshelf: slots and signal | world/level/block/entity/ChiseledBookShelfBlockEntity.java updateState | #184 | done | #1170 | game::bookshelves::tests::a_book_goes_into_the_slot_clicked, a_comparator_reads_the_slot_last_touched |
-| BLK-0399 | Decorated pot: insertion and wobbling | world/level/block/entity/DecoratedPotBlockEntity.java wobble | #185 | done | #PRNUM | game::pots::tests::it_takes_one_of_one_kind_at_a_time, a_full_one_and_an_empty_hand_only_shake_it |
-| BLK-0400 | Decorated pot broken by a projectile, sherds | world/level/block/DecoratedPotBlock.java onProjectileHit | #114 | done | #PRNUM | game::pots::tests::a_projectile_breaks_it_unless_the_rule_or_its_shooter_says_no |
+| BLK-0399 | Decorated pot: insertion and wobbling | world/level/block/entity/DecoratedPotBlockEntity.java wobble | #185 | done | #1185 | game::pots::tests::it_takes_one_of_one_kind_at_a_time, a_full_one_and_an_empty_hand_only_shake_it |
+| BLK-0400 | Decorated pot broken by a projectile, sherds | world/level/block/DecoratedPotBlock.java onProjectileHit | #114 | done | #1185 | game::pots::tests::a_projectile_breaks_it_unless_the_rule_or_its_shooter_says_no |
 | BLK-0401 | Potent sulfur: nauseating gas | world/level/block/entity/PotentSulfurBlockEntity.java applyNauseaEffect | #185 | todo | | |
 | BLK-0402 | Potent sulfur: source and range of the gas | world/level/block/entity/PotentSulfurBlockEntity.java findNoxiousGasSourceBlock | #185 | todo | | |
 | BLK-0403 | Ender chest: per-player inventory | world/level/block/EnderChestBlock.java useWithoutItem | #114 | done | | `what_is_put_in_follows_the_player_from_chest_to_chest`, `it_opens_as_three_rows_with_its_lid_and_its_sounds` |
