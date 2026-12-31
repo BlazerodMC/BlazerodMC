@@ -217,7 +217,9 @@ pub(super) fn place(part: &Part, placing: &mut Placing) {
     let region = &mut *placing.region;
     PLACER.place_processed(region, piece.template, blocks, bounds, placing.random);
     let (template, seed) = (piece.template, placing.seed);
-    entities::place(region, template, part.position, part.rotation, bounds, seed);
+    let (at, turn) = (part.position, part.rotation);
+    let factory = placing.terrain.region_random();
+    entities::place(region, template, at, turn, bounds, seed, &factory);
 }
 
 const PROJECTIONS: [(Projection, &str); 2] = [

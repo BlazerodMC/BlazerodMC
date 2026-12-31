@@ -176,7 +176,7 @@ impl Spawner {
     }
 }
 
-fn empty_data() -> Compound {
+pub(crate) fn empty_data() -> Compound {
     let mut data = Compound::new();
     data.insert("entity", Tag::Compound(Compound::new()));
     data

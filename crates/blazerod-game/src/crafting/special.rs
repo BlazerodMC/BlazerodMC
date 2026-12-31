@@ -1,9 +1,10 @@
 //! The recipes which read the components of their inputs (`RepairItemRecipe`, `DyeRecipe`,
 //! `BookCloningRecipe`, `BannerDuplicateRecipe`, `ShieldDecorationRecipe`, `DecoratedPotRecipe`,
-//! `MapExtendingRecipe`).
+//! `MapExtendingRecipe`, `FireworkRocketRecipe`, `FireworkStarRecipe`,
+//! `FireworkStarFadeRecipe`).
 
 use blazerod_data::Item;
-use blazerod_data::recipes::{CraftingRecipe, Pattern};
+use blazerod_data::recipes::{CraftingRecipe, Output, Pattern};
 use blazerod_nbt::{Compound, Tag};
 
 use super::{CELLS, Grid, Made, SIDE, accepts, stack};
@@ -30,6 +31,16 @@ const TINTS: [i32; 16] = [
     -5_231_066,
     -14_869_215,
 ];
+/// The colour of a firework for each dye, by its number
+/// (`FireworkExplosion.DEFAULT_COLOR_TINTS`).
+const FIREWORK_TINTS: [i32; 16] = [
+    15_790_320, 15_435_844, 12_801_229, 6_719_955, 14_602_026, 4_312_372, 14_188_952, 4_408_131,
+    11_250_603, 2_651_799, 8_073_150, 2_437_522, 5_320_730, 3_887_386, 11_743_532, 1_973_019,
+];
+/// The shapes a star may be given, in the order of `Pattern::Star`; without one, the first.
+const SHAPES: [&str; 5] = ["small_ball", "large_ball", "star", "creeper", "burst"];
+/// The most fuel a rocket takes.
+const MOST_FUEL: u8 = 3;
 /// The enchantments of the tag `curse`.
 const CURSES: [&str; 2] = ["minecraft:binding_curse", "minecraft:vanishing_curse"];
 /// The oldest writing which is still copied: a copy of a copy is not.
@@ -58,6 +69,16 @@ pub(super) enum Change<'a> {
     Repair(&'a Stack),
     /// A map to be drawn again when it is taken (`MapPostProcessing.SCALE`).
     Scale,
+    /// A rocket of this flight, with the blasts of these stars.
+    Rocket(u8, [Option<&'a Stack>; CELLS]),
+    Star {
+        dyes: [Option<u8>; CELLS],
+        shape: &'static str,
+        trail: bool,
+        twinkle: bool,
+    },
+    /// The colours a star fades to.
+    Fade([Option<u8>; CELLS]),
 }
 
 impl Made<'_> {
@@ -79,20 +100,40 @@ impl Made<'_> {
             (Change::Pot(sides), _) => potted(made, sides),
             (Change::Repair(second), Some(first)) => repaired(made, first, second),
             (Change::Scale, _) => made.with_component("map_post_processing", Some(Tag::Int(1))),
+            (Change::Rocket(flight, stars), _) => rocket(made, flight, stars),
+            (
+                Change::Star {
+                    dyes,
+                    shape,
+                    trail,
+                    twinkle,
+                },
+                _,
+            ) => star(made, dyes, shape, trail, twinkle),
+            (Change::Fade(dyes), _) => faded(made, dyes),
             _ => made,
         };
-        if let Some(source) = self.source {
-            made.kind.charge_as(&source.kind);
+        for input in self.copied() {
+            made.kind.charge_as(&input.kind);
         }
         made
+    }
+
+    /// The inputs whose components pass to the result.
+    fn copied(&self) -> impl Iterator<Item = &Stack> {
+        let many = match self.change {
+            Change::Pot(sides) => std::array::from_fn(|at| sides.get(at).copied()),
+            Change::Rocket(_, stars) => stars,
+            _ => [None; CELLS],
+        };
+        self.source.into_iter().chain(many.into_iter().flatten())
     }
 
     /// The weight of what [`Self::changed`] copies.
     pub(super) fn weight(&self) -> usize {
         match self.change {
             Change::None => 0,
-            Change::Pot(sides) => sides.iter().map(|side| side.kind.weight).sum(),
-            _ => self.source.map_or(0, |source| source.kind.weight),
+            _ => self.copied().map(|input| input.kind.weight).sum(),
         }
     }
 }
@@ -208,15 +249,7 @@ pub(super) fn matches<'a>(recipe: &CraftingRecipe, grid: &Grid<'a>) -> Option<Ma
                 side(5, right)?,
                 side(7, front)?,
             ];
-            let output = output?;
-            Some(Made {
-                item: output.item?,
-                count: i32::from(output.count),
-                source: None,
-                potion_only: false,
-                change: Change::Pot(sides),
-                keeps: None,
-            })
+            from_nothing(output?, Change::Pot(sides))
         }
         Pattern::ExtendMap { map, material } => {
             let ringed = grid.cells.iter().enumerate().all(|(at, stack)| {
@@ -230,8 +263,92 @@ pub(super) fn matches<'a>(recipe: &CraftingRecipe, grid: &Grid<'a>) -> Option<Ma
             let known = grid.maps.iter().find(|map| Some(map.id) == drawn.kind.map);
             (known?.scale < WIDEST).then(|| made(drawn, Change::Scale))?
         }
+        Pattern::Rocket { shell, fuel, star } => {
+            let (mut shells, mut flight) = (0, 0);
+            let mut stars = [None; CELLS];
+            for (at, stack) in grid.stacks().enumerate() {
+                let item = stack.kind.item;
+                if accepts(shell, item) {
+                    shells += 1;
+                } else if accepts(fuel, item) {
+                    flight += 1;
+                } else if accepts(star, item) {
+                    stars[at] = Some(stack);
+                } else {
+                    return None;
+                }
+            }
+            if shells != 1 || !(1..=MOST_FUEL).contains(&flight) {
+                return None;
+            }
+            from_nothing(output?, Change::Rocket(flight, stars))
+        }
+        Pattern::Star {
+            dye,
+            fuel,
+            trail,
+            twinkle,
+            shapes,
+        } => {
+            let (mut dyes, mut used) = ([None; CELLS], 0);
+            let (mut fuels, mut trails, mut twinkles, mut shaped) = (0, 0, 0, 0);
+            let mut shape = SHAPES[0];
+            for stack in grid.stacks() {
+                let item = stack.kind.item;
+                if accepts(twinkle, item) {
+                    twinkles += 1;
+                } else if accepts(trail, item) {
+                    trails += 1;
+                } else if accepts(fuel, item) {
+                    fuels += 1;
+                } else if let Some(color) = dye_of(stack).filter(|_| accepts(dye, item)) {
+                    dyes[used] = Some(color);
+                    used += 1;
+                } else {
+                    let at = shapes.iter().position(|wanted| accepts(wanted, item))?;
+                    shape = SHAPES[at + 1];
+                    shaped += 1;
+                }
+            }
+            if fuels != 1 || used == 0 || twinkles > 1 || trails > 1 || shaped > 1 {
+                return None;
+            }
+            let change = Change::Star {
+                dyes,
+                shape,
+                trail: trails > 0,
+                twinkle: twinkles > 0,
+            };
+            from_nothing(output?, change)
+        }
+        Pattern::StarFade { dye, target } => {
+            let (mut dyes, mut used) = ([None; CELLS], 0);
+            let mut faded = None;
+            for stack in grid.stacks() {
+                let item = stack.kind.item;
+                if let Some(color) = dye_of(stack).filter(|_| accepts(dye, item)) {
+                    dyes[used] = Some(color);
+                    used += 1;
+                } else if !accepts(target, item) || faded.replace(stack).is_some() {
+                    return None;
+                }
+            }
+            (used > 0).then(|| made(faded?, Change::Fade(dyes)))?
+        }
         _ => None,
     }
+}
+
+/// A result which takes nothing of one input in particular.
+fn from_nothing<'a>(output: Output, change: Change<'a>) -> Option<Made<'a>> {
+    Some(Made {
+        item: output.item?,
+        count: i32::from(output.count),
+        source: None,
+        potion_only: false,
+        change,
+        keeps: None,
+    })
 }
 
 /// The colour of the `dye` of a stack: its own, else that of its item, which its name tells.
@@ -345,7 +462,8 @@ fn repaired(made: Stack, first: &Stack, second: &Stack) -> Stack {
     if whole != own {
         made = made.with_component("max_damage", Some(Tag::Int(whole)));
     }
-    if damage > 0 {
+    // An item which does not wear out of itself has no `damage` unless it is written.
+    if damage > 0 || own == 0 {
         made = made.damaged(damage);
     }
     let mut curses = Compound::new();
@@ -359,6 +477,56 @@ fn repaired(made: Stack, first: &Stack, second: &Stack) -> Stack {
         made = made.with_component("enchantments", Some(Tag::Compound(curses)));
     }
     made
+}
+
+/// The list of the colours of `dyes` on a firework.
+fn colors(dyes: [Option<u8>; CELLS]) -> Tag {
+    let tint = |dye: u8| Tag::Int(FIREWORK_TINTS[usize::from(dye)]);
+    Tag::List(dyes.into_iter().flatten().map(tint).collect())
+}
+
+/// The fireworks of a rocket; one of a flight of 1 without blasts is the item's own.
+fn rocket(made: Stack, flight: u8, stars: [Option<&Stack>; CELLS]) -> Stack {
+    let blasts: Vec<Tag> = stars
+        .into_iter()
+        .flatten()
+        .filter_map(|star| star.component("firework_explosion").cloned())
+        .collect();
+    if flight == 1 && blasts.is_empty() {
+        return made;
+    }
+    let mut fireworks = Compound::new();
+    fireworks.insert("flight_duration", Tag::Byte(flight as i8));
+    if !blasts.is_empty() {
+        fireworks.insert("explosions", Tag::List(blasts));
+    }
+    made.with_component("fireworks", Some(Tag::Compound(fireworks)))
+}
+
+fn star(made: Stack, dyes: [Option<u8>; CELLS], shape: &str, trail: bool, twinkle: bool) -> Stack {
+    let mut explosion = Compound::new();
+    explosion.insert("shape", Tag::String(shape.into()));
+    explosion.insert("colors", colors(dyes));
+    for (name, on) in [("has_trail", trail), ("has_twinkle", twinkle)] {
+        if on {
+            explosion.insert(name, Tag::Byte(1));
+        }
+    }
+    made.with_component("firework_explosion", Some(Tag::Compound(explosion)))
+}
+
+/// The star with these colours to fade to; a star without a blast gets the small ball.
+fn faded(made: Stack, dyes: [Option<u8>; CELLS]) -> Stack {
+    let mut explosion = match made.component("firework_explosion") {
+        Some(Tag::Compound(old)) => old.clone(),
+        _ => {
+            let mut plain = Compound::new();
+            plain.insert("shape", Tag::String(SHAPES[0].into()));
+            plain
+        }
+    };
+    explosion.insert("fade_colors", colors(dyes));
+    made.with_component("firework_explosion", Some(Tag::Compound(explosion)))
 }
 
 /// The level of an enchantment of a stack.

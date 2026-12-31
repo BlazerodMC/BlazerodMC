@@ -547,6 +547,47 @@ mod tests {
         assert!(give(&mut inventory, &mut originals, 44, heavy(100, false)));
     }
 
+    /// What a special recipe builds from a held stack is held too, whichever input it is.
+    #[test]
+    fn a_pot_or_a_rocket_made_of_held_stacks_counts_as_held() {
+        let marked = |name: &str, components: Compound| {
+            let mut raw = Compound::new();
+            raw.insert("id", text(name));
+            raw.insert("components", Tag::Compound(components));
+            Slot::Stack(Stack::new(item(name), 1, raw))
+        };
+        let plain = |name: &str| Slot::Stack(Stack::plain(item(name), 1));
+        let mut named = Compound::new();
+        named.insert("minecraft:custom_name", text("x"));
+        let mut pot = vec![Slot::Empty; 9];
+        for at in [1, 3, 5] {
+            pot[at] = plain("minecraft:brick");
+        }
+        pot[7] = marked("minecraft:brick", named);
+        let mut explosion = Compound::new();
+        explosion.insert("shape", text("star"));
+        let mut blast = Compound::new();
+        blast.insert("minecraft:firework_explosion", Tag::Compound(explosion));
+        let rocket = vec![
+            plain("minecraft:paper"),
+            plain("minecraft:gunpowder"),
+            marked("minecraft:firework_star", blast),
+            Slot::Empty,
+        ];
+        for (width, slots, held) in [(3, pot, 7), (2, rocket, 2)] {
+            let originals = Originals::default();
+            let Slot::Stack(input) = &slots[held] else {
+                unreachable!();
+            };
+            assert!(input.kind.charge(&originals.held, usize::MAX));
+            let before = held_bytes(&originals);
+            let made = crate::crafting::craft(width, &slots).unwrap().result();
+            assert!(held_bytes(&originals) > before);
+            drop(made);
+            assert_eq!(held_bytes(&originals), before);
+        }
+    }
+
     #[test]
     fn originals_count_and_are_never_dropped_for_the_budget() {
         let (mut inventory, mut originals) = (holding(&[]), Originals::default());

@@ -395,3 +395,57 @@ fn an_operation_does_not_write_what_the_game_counts() {
     assert_eq!(game.run_console(line, false).result, Some(27));
     assert!(game.take_scoreboard().is_some());
 }
+
+/// What an operation makes is told and kept even when no value changes, and the operators
+/// hear of it.
+#[test]
+fn an_operation_tells_of_the_scores_it_makes() {
+    let (mut game, _, two) = flat();
+    for line in [
+        "objectives add o dummy",
+        "objectives setdisplay sidebar o",
+        "players set #a o 7",
+    ] {
+        game.run_console(&format!("scoreboard {line}"), false);
+    }
+    game.set_command_rules(CommandRules {
+        operators: [(3, 4)].into(),
+        ..CommandRules::default()
+    });
+    game.take_out(two);
+    game.take_scoreboard();
+    // The source is made: the target keeps its value.
+    game.run_console("scoreboard players operation #a o += #source o", true);
+    let out = game.take_out(two);
+    let told = out.iter().any(|out| match out {
+        Out::Packet(body) => body.windows(15).any(|at| at == b"chat.type.admin"),
+        _ => false,
+    });
+    assert!(told);
+    let data = game.take_scoreboard().expect("a new score is written");
+    let (mut read, _) = world(GameType::Creative, &[]);
+    assert!(read.load_scoreboard(&data));
+    assert_eq!(value_of(&mut read, "#source"), Some(0));
+    // A target made at 0 and left there; its source is only read, so not told.
+    game.run_console("scoreboard players operation #target o += #other o", false);
+    assert_eq!(sent(&mut game, two), ["set #target o 0"]);
+    // Both sides of a swap are written, so both are told of, though nothing changes.
+    game.run_console("scoreboard players operation #left o >< #right o", false);
+    let expected = ["set #left o 0", "set #right o 0"];
+    assert_eq!(sent(&mut game, two), expected);
+}
+
+/// `scores=` holds for creatures too, by their UUID.
+#[test]
+fn creatures_are_filtered_by_their_scores() {
+    let mut game = two_scores();
+    for line in [
+        "summon cow 3 -60 3",
+        "summon pig 3 -60 3",
+        "scoreboard players set @e[type=cow] o 4",
+    ] {
+        game.run_console(line, false);
+    }
+    let found = game.run_console("tag @e[scores={o=4}] add four", false);
+    assert_eq!(found.result, Some(1));
+}

@@ -1,8 +1,7 @@
 //! The recipe a crafting grid makes, its result and what it leaves behind (`CraftingInput`,
 //! `RecipeMap.getRecipesFor`, `CraftingRecipe.getRemainingItems`).
 //!
-//! The first matching recipe wins. The three recipes of fireworks never match. Nothing is consumed
-//! here.
+//! The first matching recipe wins. Nothing is consumed here.
 
 use blazerod_data::Item;
 use blazerod_data::recipes::{

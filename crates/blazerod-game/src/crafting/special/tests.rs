@@ -73,11 +73,24 @@ fn each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves() {
             wrong.push(format!("{line}: {name} got {got:?} and {kept:?}"));
         }
     }
-    assert!(grids > 2000, "{grids}");
+    assert!(grids > 2700, "{grids}");
     assert!(
         wrong.is_empty(),
         "{}: {:#?}",
         wrong.len(),
         &wrong[..wrong.len().min(5)]
     );
+}
+
+/// A tool which does not wear out of itself, given a `max_damage`: repaired whole, its
+/// `damage` of 0 is written.
+#[test]
+fn a_repair_writes_the_damage_of_an_item_which_has_none_of_its_own() {
+    let worn = read(
+        "{id:'minecraft:stick',count:1,components:{'minecraft:max_damage':10,'minecraft:damage':1}}",
+    );
+    let slots = [Slot::Stack(worn.clone()), Slot::Stack(worn)];
+    let made = craft_with(2, &slots, &[]).unwrap().result();
+    assert_eq!(made.component("damage"), Some(&Tag::Int(0)));
+    assert_eq!(made.component("max_damage"), Some(&Tag::Int(10)));
 }

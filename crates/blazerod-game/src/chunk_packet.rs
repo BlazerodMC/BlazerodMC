@@ -19,6 +19,7 @@ use blazerod_world::light::{ChunkLight, SectionLight};
 use blazerod_world::saved_chunk::SavedChunk;
 use blazerod_world::section::Section;
 
+use crate::trial_spawner;
 use crate::{block_entity, container, sign};
 
 /// The sections of a chunk, written at encoding time.
@@ -83,6 +84,10 @@ pub(crate) fn block_entities(
         } else if let Some(kind) = sign::kind(block) {
             let held = saved.block_entity(x, y, z)?;
             (kind, Some(sign::update_tag(held)))
+        } else if block == Block::TRIAL_SPAWNER {
+            let held = saved.block_entity(x, y, z)?;
+            let tag = trial_spawner::update_tag(chunk.block(x, y, z), held);
+            (block_entity::kind(block)?, Some(Tag::Compound(tag)))
         } else if let Some(kind) = block_entity::kind(block) {
             let held = saved.block_entity(x, y, z)?;
             (kind, block_entity::update_tag(kind, held))
