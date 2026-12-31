@@ -70,7 +70,7 @@ pub(super) fn register(tree: &mut Tree<Action>, root: NodeId) {
 
 /// `String.format("%.Nf")`: a tie of the shortest decimal form goes away from zero, where
 /// `{:.N}` goes to the even digit.
-fn fixed(value: f64, decimals: usize) -> String {
+pub(super) fn fixed(value: f64, decimals: usize) -> String {
     let text = value.abs().to_string();
     let (integer, fraction) = text.split_once('.').unwrap_or((&text, ""));
     let fraction_digits = fraction.bytes().chain(std::iter::repeat(b'0'));
