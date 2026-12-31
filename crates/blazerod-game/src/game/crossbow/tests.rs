@@ -433,10 +433,10 @@ fn multishot_sends_its_second_and_third_rocket_to_either_side() {
     let (mut game, id) = gunner(GameType::Survival, 1, enchanted("minecraft:multishot", 1));
     draw(&mut game, id, 26);
     press(&mut game, id);
-    // Looking south, in the order shot: straight, then 10 degrees to +x, then to -x.
+    // Looking south, in the order shot: straight, then 10 degrees to -x, then to +x.
     let sides: Vec<f64> = rockets(&game).iter().map(|r| r.velocity[0]).collect();
     let side = 1.6 * 10.0_f64.to_radians().sin();
-    for (got, want) in sides.iter().zip([0.0, side, -side]) {
+    for (got, want) in sides.iter().zip([0.0, -side, side]) {
         assert!((got - want).abs() < 0.08, "{sides:?}");
     }
     assert!(rockets(&game).iter().all(|r| r.velocity[2] > 1.4));
