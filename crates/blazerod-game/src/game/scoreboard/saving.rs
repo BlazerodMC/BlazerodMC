@@ -68,7 +68,8 @@ fn read_objective(saved: &Compound) -> Option<Objective> {
     })
 }
 
-/// The scoreboard of `data`; `None` if vanilla would not read it.
+/// The scoreboard of `data`; `None` if something in it is wrong. Vanilla would keep what is
+/// right of such a file; here it is refused whole, and so kept aside.
 fn read(data: &Compound) -> Option<Scoreboard> {
     let mut read = Scoreboard::default();
     for saved in compounds(data, "Objectives")? {

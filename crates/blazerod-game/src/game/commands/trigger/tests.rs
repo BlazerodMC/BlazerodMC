@@ -1,3 +1,4 @@
+use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_text::english_message;
 use blazerod_world::save::GameType;
@@ -159,4 +160,28 @@ fn a_player_who_types_trigger_is_offered_their_own() {
         .map(|one| one.text.0.into_owned())
         .collect();
     assert_eq!(offered, ["u"]);
+}
+
+/// A vanilla file may leave the score of a dummy unlocked: it is still not offered.
+#[test]
+fn an_unlocked_dummy_of_a_world_is_not_offered() {
+    let (mut game, id) = flat();
+    run(&mut game, "scoreboard players set p2 d 1");
+    let mut data = game.take_scoreboard().unwrap();
+    let Tag::Compound(all) = &mut data else {
+        panic!("{data:?}");
+    };
+    let Some(Tag::List(scores)) = all.get("PlayerScores") else {
+        panic!("no scores");
+    };
+    let mut scores = scores.clone();
+    for score in &mut scores {
+        let Tag::Compound(score) = score else {
+            panic!("{score:?}");
+        };
+        score.insert("Locked", Tag::Byte(0));
+    }
+    all.insert("PlayerScores", Tag::List(scores));
+    assert!(game.load_scoreboard(&data));
+    assert_eq!(game.enabled_triggers(id), [""; 0]);
 }
