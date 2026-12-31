@@ -28,7 +28,7 @@ BlazerodMC is a blazing fast Minecraft: Java Edition 26.4.1 server, written from
   <img src="docs/images/status-light.svg" alt="Bars which show how much of the behaviour of the vanilla server is done, for each type and in all" width="100%">
 </picture>
 
-Each of vanilla's behaviours counts once, whatever its size, and only when it is done and tested. What works today and what does not yet is in [`docs/STATUS.md`](docs/STATUS.md), and every behaviour, one by one, in [`docs/PARITY.md`](docs/PARITY.md).
+Each of vanilla's behaviours counts once, whatever its size, and only when it is done and tested. The grey bars are what few servers need: upgrading worlds of older versions, vanilla's remote management and Mojang's own test framework. They count in the number at the top as everything does. What works today and what does not yet is in [`docs/STATUS.md`](docs/STATUS.md), and every behaviour, one by one, in [`docs/PARITY.md`](docs/PARITY.md).
 
 ## Getting started
 
