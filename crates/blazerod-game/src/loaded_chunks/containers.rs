@@ -38,6 +38,8 @@ pub(super) struct Container {
     hopper: Option<Hopper>,
     /// The times of a campfire, whose four places are those of `slots`.
     campfire: Option<Box<Campfire>>,
+    /// The slots of a crafter which are turned off, one bit each. None of them holds anything.
+    disabled: Option<u16>,
 }
 
 /// When a hopper may move items again.
@@ -59,6 +61,13 @@ pub(crate) enum News {
 }
 
 impl Container {
+    /// A slot which is given something is turned on again (`CrafterBlockEntity.setItem`).
+    fn enable_filled(&mut self) {
+        if let Some(disabled) = &mut self.disabled {
+            *disabled &= container::empty_slots(&self.slots);
+        }
+    }
+
     /// Its entry no longer says what it holds: `index`, where it is, goes among the `changed`.
     fn mark(&mut self, index: usize, changed: &mut Vec<usize>) {
         if !self.dirty {
@@ -81,6 +90,7 @@ impl Container {
             }
         });
         let campfire = campfire::is_campfire(block).then(|| Box::new(Campfire::read(entity)));
+        let disabled = (block == Block::CRAFTER).then(|| container::disabled(entity, &slots));
         Some(Self {
             pos,
             slots,
@@ -90,6 +100,7 @@ impl Container {
             brewing,
             hopper,
             campfire,
+            disabled,
         })
     }
 }
@@ -203,6 +214,9 @@ pub(super) fn store(held: &mut Held, chunk: &mut Arc<LoadedChunk>) {
             if let Some(campfire) = &held.campfire {
                 campfire.write(entity);
             }
+            if let Some(disabled) = held.disabled {
+                container::write_disabled(entity, disabled);
+            }
             if let Some(hopper) = &held.hopper {
                 entity.insert("TransferCooldown", Tag::Int(hopper.cooldown));
             }
@@ -297,6 +311,7 @@ impl LoadedChunks {
             furnace.input_set(kind, &held.slots[INPUT], &stack);
         }
         held.slots[slot] = stack;
+        held.enable_filled();
         if let Some(brewing) = &mut held.brewing {
             brewing.wake();
         }
@@ -336,6 +351,7 @@ impl LoadedChunks {
             furnace.input_set(kind, &held.slots[INPUT], &slots[INPUT]);
         }
         held.slots.clone_from_slice(slots);
+        held.enable_filled();
         if let Some(brewing) = &mut held.brewing {
             brewing.wake();
         }
@@ -345,6 +361,40 @@ impl LoadedChunks {
             self.contents_changed(pos);
         }
         changed
+    }
+
+    /// The slots of the crafter at `pos` which are turned off, one bit each.
+    pub(crate) fn disabled_slots(&mut self, pos: [i32; 3]) -> u16 {
+        self.hold(pos).and_then(|held| held.disabled).unwrap_or(0)
+    }
+
+    /// Turns a slot of the crafter at `pos` on or off, which only an empty one may be
+    /// (`setSlotState`). True if it did.
+    pub(crate) fn set_slot_state(&mut self, pos: [i32; 3], slot: usize, enabled: bool) -> bool {
+        if self.hold(pos).is_none() {
+            return false;
+        }
+        let Some(all) = self.containers.get_mut(&chunk_of(pos)) else {
+            return false;
+        };
+        let Some(held) = all.get_mut(pos) else {
+            return false;
+        };
+        if held.slots.get(slot) != Some(&Slot::Empty) {
+            return false;
+        }
+        let Some(disabled) = &mut held.disabled else {
+            return false;
+        };
+        let bit = 1 << slot;
+        if (*disabled & bit == 0) == enabled {
+            return false;
+        }
+        *disabled ^= bit;
+        all.mark(pos);
+        self.changed_container(chunk_of(pos));
+        self.contents_changed(pos);
+        true
     }
 
     /// `BlockEntity.setChanged`: the comparators which read the block are told.

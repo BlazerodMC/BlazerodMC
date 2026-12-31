@@ -67,7 +67,7 @@
 | BLK-0063 | Block `CoralFanBlock`: tube_coral_fan, brain_coral_fan, bubble_coral_fan, fire_coral_fan, horn_coral_fan | world/level/block/CoralFanBlock.java | #57 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: does not die out of water or break without its support) |
 | BLK-0064 | Block `CoralPlantBlock`: tube_coral, brain_coral, bubble_coral, fire_coral, horn_coral | world/level/block/CoralPlantBlock.java | #57 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: does not die out of water or break without its support) |
 | BLK-0065 | Block `CoralWallFanBlock`: tube_coral_wall_fan, brain_coral_wall_fan, bubble_coral_wall_fan, fire_coral_wall_fan, horn_coral_wall_fan | world/level/block/CoralWallFanBlock.java | #57 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: does not die out of water or break without its support) |
-| BLK-0066 | Block `CrafterBlock`: crafter | world/level/block/CrafterBlock.java | #58 | todo | | |
+| BLK-0066 | Block `CrafterBlock`: crafter | world/level/block/CrafterBlock.java | #58 | wip | | game::window::crafter_tests::a_placed_crafter_faces_who_places_it (missing: it does not craft) |
 | BLK-0067 | Block `CraftingTableBlock`: crafting_table | world/level/block/CraftingTableBlock.java | #58 | done | #894 | game::window::tests::a_right_click_opens_the_table_and_shows_its_slots, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0068 | Block `CreakingHeartBlock`: creaking_heart | world/level/block/CreakingHeartBlock.java | #58 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: no creaking and no resin) |
 | BLK-0069 | Block `CropBlock`: wheat | world/level/block/CropBlock.java | #58 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
@@ -289,7 +289,7 @@
 | BLK-0285 | Block entity `comparator` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0286 | Block entity `conduit` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0287 | Block entity `copper_golem_statue` | reports/registries.json (block_entity_type) | #182 | todo | | |
-| BLK-0288 | Block entity `crafter` | reports/registries.json (block_entity_type) | #182 | todo | | |
+| BLK-0288 | Block entity `crafter` | reports/registries.json (block_entity_type) | #182 | wip | | game::window::crafter_tests::a_crafter_read_back_keeps_its_slots_off (missing: triggered and crafting_ticks_remaining are not used) |
 | BLK-0289 | Block entity `creaking_heart` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0290 | Block entity `daylight_detector` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0291 | Block entity `decorated_pot` | reports/registries.json (block_entity_type) | #182 | todo | | |
