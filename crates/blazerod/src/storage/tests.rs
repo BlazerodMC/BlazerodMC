@@ -373,3 +373,23 @@ fn maps_are_written_and_read_back() {
     storage.close();
     std::fs::remove_dir_all(path).unwrap();
 }
+
+/// Read from `players/advancements` at a join, kept by a save which waits, written with the
+/// player.
+#[test]
+fn the_advancements_of_a_player_are_read_and_written_with_them() {
+    let (path, world, storage) = start("storage-advancements", NEVER);
+    let file = r#"{"example:of/a_pack":{"criteria":{"x":"y"},"done":true},"DataVersion":4000}"#;
+    world.dir.save_advancements(1, file).unwrap();
+    let player = moved(&storage);
+    let read = Advancements::read(file, 1);
+    assert_eq!(*player.advancements, read);
+    fault(&storage, "save");
+    storage.save(1, "p".to_owned(), player);
+    assert_eq!(*load(&storage, 1).unwrap().advancements, read);
+    storage.close();
+    // Nothing was earned: the file is not written again.
+    assert_eq!(world.dir.load_advancements(1).unwrap().unwrap(), file);
+    assert_eq!(world.dir.load_advancements(2).unwrap(), None);
+    std::fs::remove_dir_all(path).unwrap();
+}
