@@ -236,15 +236,6 @@ impl<'a, V: BlockView> Context<'a, V> {
         // `super.canBeReplaced` of what stacks: replaced by anything else.
         let default = || Ok(state.replaceable() && !own);
         let more = |count: Option<u8>| own && !self.used.sneaking && count.is_some_and(|c| c < 4);
-        // The other families that stack onto themselves are not implemented: only their answer
-        // to other items is.
-        let unstacked = |replaced: bool| {
-            if own {
-                Err(Refusal::Unsupported)
-            } else {
-                Ok(replaced)
-            }
-        };
         match block.replacement() {
             "BlockBehaviour" => Ok(state.replaceable() && !own),
             "SlabBlock" => Ok(own && self.completes_slab(state, pos)),
@@ -263,7 +254,8 @@ impl<'a, V: BlockView> Context<'a, V> {
                 layers => layers == Some(1),
             }),
             "MultifaceBlock" => Ok(!own || multiface::vacant(state)?),
-            "ScaffoldingBlock" => unstacked(false),
+            // By more of it alone.
+            "ScaffoldingBlock" => Ok(own),
             "PitcherCropBlock" => Ok(false),
             // Vanilla also keeps the head's item out, which only matters for a replaceable body.
             "GrowingPlantBodyBlock" if !state.replaceable() => Ok(false),
@@ -393,6 +385,12 @@ pub(super) fn has_fluid_tag(fluid: Fluid, name: &str) -> bool {
 /// `Level.isWaterAt`: the fluid of the state is water.
 pub(crate) fn is_water_at(state: BlockState) -> bool {
     has_fluid_tag(state.fluid(), "minecraft:water")
+}
+
+/// `isSourceOfType(Fluids.WATER)`: flowing water has the same fluid here, with fewer than eight
+/// levels or falling.
+pub(crate) fn is_water_source(state: BlockState) -> bool {
+    state.fluid() == Fluid::WATER && state.fluid_amount() == 8 && !state.fluid_falling()
 }
 
 /// `SnowyBlock.isSnowySetting`: what makes the block under it snowy.

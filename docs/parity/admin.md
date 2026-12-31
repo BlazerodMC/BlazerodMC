@@ -112,7 +112,7 @@
 | ADM-0108 | `score_holder` command argument | reports/registries.json (command_argument_type) | #232 | done | #1056 | `game::commands::scoreboard::players::tests::holders_are_named_as_in_vanilla` |
 | ADM-0109 | `scoreboard_slot` command argument | reports/registries.json (command_argument_type) | #232 | done | | |
 | ADM-0110 | `slot_source` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
-| ADM-0111 | `style` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
+| ADM-0111 | `style` command argument | reports/registries.json (command_argument_type) | #232 | done | #1121 | `game::commands::scoreboard::tests::a_number_format_is_sent_and_kept` |
 | ADM-0112 | `swing_animation` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
 | ADM-0113 | `swizzle` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
 | ADM-0114 | `team` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |

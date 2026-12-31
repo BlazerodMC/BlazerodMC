@@ -1123,8 +1123,36 @@ packet! {
         pub display: TextComponentNbt<'a>,
         /// `RenderType`: integers or hearts.
         pub render: VarInt,
-        /// A number format follows: none is written yet.
-        pub has_format: bool,
+        pub format: Option<ShownNumberFormat<'a>>,
+    }
+}
+
+/// `NumberFormat`: blank (0) with nothing after, styled (1) with a style or fixed (2) with a
+/// component.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShownNumberFormat<'a> {
+    pub kind: VarInt,
+    pub content: Option<TextComponentNbt<'a>>,
+}
+
+impl Encode for ShownNumberFormat<'_> {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        self.kind.encode(out)?;
+        match &self.content {
+            Some(content) => content.encode(out),
+            None => Ok(()),
+        }
+    }
+}
+
+impl<'a> Decode<'a> for ShownNumberFormat<'a> {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let kind = VarInt::decode(reader)?;
+        let content = (kind.0 != 0).then(|| TextComponentNbt::decode(reader));
+        Ok(Self {
+            kind,
+            content: content.transpose()?,
+        })
     }
 }
 
@@ -1179,10 +1207,8 @@ packet! {
         pub owner: McString<'a>,
         pub objective: McString<'a>,
         pub score: VarInt,
-        /// A display name follows: none is written yet.
-        pub has_display: bool,
-        /// A number format follows: none is written yet.
-        pub has_format: bool,
+        pub display: Option<TextComponentNbt<'a>>,
+        pub format: Option<ShownNumberFormat<'a>>,
     }
 }
 

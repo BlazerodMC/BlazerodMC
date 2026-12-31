@@ -22,6 +22,7 @@ use crate::block_entity;
 use crate::collision::{BlockView, Bounds};
 use crate::container;
 use crate::entities::Entity;
+use crate::fluid::ALL_IMMEDIATE;
 use crate::inventory::{OFFHAND, Slot, Stack};
 use crate::world_change::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
 
@@ -56,6 +57,16 @@ fn clicks_the_block(playing: &Playing, click: Click) -> bool {
         .iter()
         .any(|&slot| inventory.slots[slot] != Slot::Empty);
     !click.offhand && !(playing.body.data.flag(SHIFT) && holds)
+}
+
+/// Whether `useItemOn` of the block is asked for this hand: either of them, unless sneaking with
+/// something in one.
+fn asks_the_block(playing: &Playing, click: Click) -> bool {
+    let main = Click {
+        offhand: false,
+        ..click
+    };
+    clicks_the_block(playing, main)
 }
 
 /// Whether this block takes nothing from what the hand holds, and lets the click go on: a
@@ -217,6 +228,7 @@ impl Game {
         if self.use_bed(id, click)
             || self.use_cauldron(id, click)
             || self.use_campfire(id, click)
+            || self.use_vault(id, click)
             || self.use_sound_block(id, click)
             || self.use_block(id, click)
         {
@@ -329,6 +341,34 @@ impl Game {
         self.chunks.block_state(x, y, z).filter(|_| answers)
     }
 
+    /// `useItemOn` of `AbstractCandleBlock`: an empty hand puts a lit candle out, one on a cake
+    /// when the upper half is clicked. False if it does not.
+    fn put_out_candle(&mut self, id: i32, click: Click, state: BlockState) -> bool {
+        let candle = match state.block().interaction() {
+            "CandleBlock" => true,
+            "CandleCakeBlock" => click.cursor[1] > 0.5,
+            _ => false,
+        };
+        let Some(playing) = self.players.get(&id) else {
+            return false;
+        };
+        let selected = usize::from(playing.player.selected_slot);
+        let slot = if click.offhand { OFFHAND } else { selected };
+        let empty = playing.player.inventory().slots[slot] == Slot::Empty;
+        if !candle || !empty || state.get(properties::LIT) != Some(true) {
+            return false;
+        }
+        let Some(out) = state.set(properties::LIT, false) else {
+            return false;
+        };
+        let pos = [click.pos.x, click.pos.y, click.pos.z];
+        self.chunks.change_block(pos, out, ALL_IMMEDIATE);
+        let at = pos.map(|c| f64::from(c) + 0.5);
+        let sound = i32::from(SoundEvent::BLOCK_CANDLE_EXTINGUISH.id());
+        self.play_sound(None, at, sound, BLOCKS_SOURCE, 1.0, 1.0);
+        true
+    }
+
     /// `useWithoutItem` of a block that only changes its own state. False if it does not answer.
     fn use_block(&mut self, id: i32, click: Click) -> bool {
         let BlockPos { x, y, z } = click.pos;
@@ -349,6 +389,14 @@ impl Game {
             self.chunks.change_block([x, y, z], air, UPDATE_ALL);
             return true;
         }
+        let hands_on =
+            !spectator && playing.player.abilities.may_build && asks_the_block(playing, click);
+        if hands_on && self.put_out_candle(id, click, clicked) {
+            return true;
+        }
+        let Some(playing) = self.players.get(&id) else {
+            return false;
+        };
         let abilities = &playing.player.abilities;
         if !spectator
             && abilities.may_build
@@ -358,6 +406,17 @@ impl Game {
             self.comparator_click(id, [x, y, z]);
             self.swing_arm(id, false);
             return true;
+        }
+        if clicked.block() == Block::DAYLIGHT_DETECTOR {
+            let Some(playing) = self.players.get(&id) else {
+                return false;
+            };
+            let may = !spectator && playing.player.abilities.may_build;
+            if may && clicks_the_block(playing, click) {
+                self.invert_detector([x, y, z], clicked);
+                self.swing_arm(id, false);
+                return true;
+            }
         }
         let Some(playing) = self.players.get(&id) else {
             return false;
@@ -773,6 +832,8 @@ mod block_entity_tests;
 mod every_block;
 #[cfg(test)]
 mod plant_tests;
+#[cfg(test)]
+mod scaffolding_tests;
 #[cfg(test)]
 mod small_tests;
 #[cfg(test)]

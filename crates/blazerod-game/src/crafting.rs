@@ -1,8 +1,7 @@
 //! The recipe a crafting grid makes, its result and what it leaves behind (`CraftingInput`,
 //! `RecipeMap.getRecipesFor`, `CraftingRecipe.getRemainingItems`).
 //!
-//! The first matching recipe wins. Special recipes (`crafting_special_*`, dyeing,
-//! decorated pot) never match. Nothing is consumed here.
+//! The first matching recipe wins. Nothing is consumed here.
 
 use blazerod_data::Item;
 use blazerod_data::recipes::{
@@ -10,7 +9,12 @@ use blazerod_data::recipes::{
 };
 use blazerod_nbt::{Compound, Tag};
 
-use crate::inventory::{Slot, Stack};
+use crate::inventory::{MapFacts, Slot, Stack};
+
+mod special;
+
+use special::Change;
+pub(crate) use special::dye_of;
 
 /// The component which an imbued item takes from its source.
 const POTION: &str = "potion_contents";
@@ -37,6 +41,10 @@ struct Made<'a> {
     source: Option<&'a Stack>,
     /// Only the potion of `source` passes (`ImbueRecipe.assemble`), not all its components.
     potion_only: bool,
+    /// What a special recipe changes in what it copies.
+    change: Change<'a>,
+    /// The input which stays in the grid: the book or the banner which was copied.
+    keeps: Option<&'a Stack>,
 }
 
 impl Craft<'_> {
@@ -44,7 +52,20 @@ impl Craft<'_> {
     /// one result which is costly to build.
     pub(crate) fn transmuted(&self) -> Option<(&Stack, Item, i32)> {
         let source = self.made.source?;
-        (source.kind.item != self.made.item).then_some((source, self.made.item, self.made.count))
+        let copied = matches!(self.made.change, Change::None);
+        (copied && source.kind.item != self.made.item).then_some((
+            source,
+            self.made.item,
+            self.made.count,
+        ))
+    }
+
+    /// What [`Self::result`] copies to change it, in [`Kind::weight`]: a special recipe builds
+    /// its result each time.
+    ///
+    /// [`Kind::weight`]: crate::inventory::Kind
+    pub(crate) fn weight(&self) -> usize {
+        self.made.weight()
     }
 
     /// A new stack, like the remainders: [`Inventory::adopt`] before putting it away.
@@ -57,7 +78,11 @@ impl Craft<'_> {
             count,
             source,
             potion_only,
+            ..
         } = self.made;
+        if !matches!(self.made.change, Change::None) {
+            return self.made.changed();
+        }
         match source {
             // The same item: the input's stack, with a count, without copying anything.
             Some(source) if source.kind.item == item => Stack {
@@ -90,6 +115,11 @@ impl Craft<'_> {
     pub fn remainders(&self) -> [Option<Stack>; CELLS] {
         let mut left: [Option<Stack>; CELLS] = Default::default();
         for (place, cell) in self.cells.iter().enumerate() {
+            if let (Some(cell), Some(kept)) = (cell, self.made.keeps)
+                && std::ptr::eq(*cell, kept)
+            {
+                left[place] = Some(kept.with_count(1));
+            }
             let Some(item) = cell.and_then(|stack| crafting_remainder(stack.kind.item)) else {
                 continue;
             };
@@ -109,11 +139,13 @@ struct Grid<'a> {
     /// Dimensions of the rectangle.
     size: (usize, usize),
     count: usize,
+    /// The scales of the maps which are known.
+    maps: &'a [MapFacts],
 }
 
 impl<'a> Grid<'a> {
     /// `None` if the grid is empty, has an unreadable slot or is not from 1 × 1 to 3 × 3.
-    fn new(width: usize, slots: &'a [Slot]) -> Option<Self> {
+    fn new(width: usize, slots: &'a [Slot], maps: &'a [MapFacts]) -> Option<Self> {
         if !(1..=SIDE).contains(&width)
             || slots.len() > width * SIDE
             || !slots.len().is_multiple_of(width)
@@ -142,6 +174,7 @@ impl<'a> Grid<'a> {
             top,
             size: (right - left + 1, bottom - top + 1),
             count,
+            maps,
         })
     }
 
@@ -218,6 +251,8 @@ fn matches<'a>(recipe: &CraftingRecipe, grid: &Grid<'a>) -> Option<Outcome<'a>> 
             count: i32::from(output.count),
             source: None,
             potion_only: false,
+            change: Change::None,
+            keeps: None,
         })
     };
     match recipe.pattern {
@@ -253,6 +288,8 @@ fn matches<'a>(recipe: &CraftingRecipe, grid: &Grid<'a>) -> Option<Outcome<'a>> 
                 count: i32::from(output.count),
                 source: grid.cells[CELLS / 2],
                 potion_only: true,
+                change: Change::None,
+                keeps: None,
             }))
         }
         Pattern::Transmute {
@@ -284,6 +321,7 @@ fn matches<'a>(recipe: &CraftingRecipe, grid: &Grid<'a>) -> Option<Outcome<'a>> 
             };
             transmute(source, output, add_material_count.then_some(materials))
         }
+        _ => special::matches(recipe, grid).map(Some),
     }
 }
 
@@ -302,6 +340,8 @@ fn transmute(source: &Stack, output: Output, materials: Option<u8>) -> Option<Ou
         count,
         source: Some(source),
         potion_only: false,
+        change: Change::None,
+        keeps: None,
     }))
 }
 
@@ -321,7 +361,7 @@ pub(crate) fn stack(item: Item, count: i32, components: Option<&Tag>) -> Stack {
 /// Whether the grid makes the recipe `name`, whatever an earlier one would.
 #[must_use]
 pub(crate) fn makes(name: &str, width: usize, slots: &[Slot]) -> bool {
-    let Some(grid) = Grid::new(width, slots) else {
+    let Some(grid) = Grid::new(width, slots, &[]) else {
         return false;
     };
     let recipe = CRAFTING.iter().find(|recipe| recipe.name == name);
@@ -332,19 +372,19 @@ pub(crate) fn makes(name: &str, width: usize, slots: &[Slot]) -> bool {
 /// matches or if the matching recipe gives nothing.
 #[must_use]
 pub fn craft(width: usize, slots: &[Slot]) -> Option<Craft<'_>> {
-    let grid = Grid::new(width, slots)?;
+    craft_with(width, slots, &[])
+}
+
+/// [`craft`] where the `maps` are known: only a known map is extended.
+pub(crate) fn craft_with<'a>(
+    width: usize,
+    slots: &'a [Slot],
+    maps: &'a [MapFacts],
+) -> Option<Craft<'a>> {
+    let grid = Grid::new(width, slots, maps)?;
     let (recipe, outcome) = CRAFTING
         .iter()
         .find_map(|recipe| Some((recipe.name, matches(recipe, &grid)?)))?;
-    // The special recipe `crafting_decorated_pot`, tried first, keeps the components of the bricks
-    // in the pot: without them, the result would be impoverished.
-    if recipe == "minecraft:decorated_pot_simple"
-        && grid
-            .stacks()
-            .any(|stack| stack.kind.raw.get("components").is_some())
-    {
-        return None;
-    }
     Some(Craft {
         recipe,
         made: outcome?,

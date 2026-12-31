@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 use crate::Result;
 
 /// Fields that are read, or have no effect on crafting. Any other one makes the generation fail.
-const KNOWN: [&str; 13] = [
+const KNOWN: [&str; 27] = [
     "type",
     "category",
     "group",
@@ -22,20 +22,20 @@ const KNOWN: [&str; 13] = [
     "material_count",
     "add_material_count_to_result",
     "result",
-];
-
-/// The crafting table types that the engine never matches (`docs/ARCHITECTURE.md`).
-const UNMATCHED: [&str; 10] = [
-    "minecraft:crafting_decorated_pot",
-    "minecraft:crafting_dye",
-    "minecraft:crafting_special_bannerduplicate",
-    "minecraft:crafting_special_bookcloning",
-    "minecraft:crafting_special_firework_rocket",
-    "minecraft:crafting_special_firework_star",
-    "minecraft:crafting_special_firework_star_fade",
-    "minecraft:crafting_special_mapextending",
-    "minecraft:crafting_special_repairitem",
-    "minecraft:crafting_special_shielddecoration",
+    "dye",
+    "target",
+    "banner",
+    "back",
+    "left",
+    "right",
+    "front",
+    "map",
+    "shell",
+    "star",
+    "fuel",
+    "shapes",
+    "trail",
+    "twinkle",
 ];
 
 pub(crate) struct Items<'a> {
@@ -142,6 +142,32 @@ fn shaped(items: &Items, recipe: &Value) -> Result<String> {
     ))
 }
 
+/// A pattern of two ingredients, in the fields `names`.
+fn two(items: &Items, recipe: &Value, pattern: &str, names: [&str; 2]) -> Result<String> {
+    let [first, second] = names.map(|name| items.ingredient(&recipe[name]));
+    let [a, b] = names;
+    Ok(format!(
+        "Pattern::{pattern} {{ {a}: {}, {b}: {} }}",
+        first?, second?
+    ))
+}
+
+fn firework_star(items: &Items, recipe: &Value) -> Result<String> {
+    let shapes = recipe["shapes"].as_object().ok_or("shapes expected")?;
+    if shapes.len() != 4 {
+        return Err("four shapes expected".into());
+    }
+    let shaped = ["large_ball", "star", "creeper", "burst"]
+        .map(|shape| items.ingredient(&recipe["shapes"][shape]));
+    let [large_ball, star, creeper, burst] = shaped;
+    let [dye, fuel, trail, twinkle] =
+        ["dye", "fuel", "trail", "twinkle"].map(|name| items.ingredient(&recipe[name]));
+    Ok(format!(
+        "Pattern::Star {{ dye: {}, fuel: {}, trail: {}, twinkle: {}, shapes: [{}, {}, {}, {}] }}",
+        dye?, fuel?, trail?, twinkle?, large_ball?, star?, creeper?, burst?
+    ))
+}
+
 /// The two bounds of `material_count`, 1 and 1 if it is missing.
 pub(crate) fn material_count(value: &Value) -> (u64, u64) {
     match value {
@@ -205,7 +231,42 @@ pub fn generate(
                     add.unwrap_or(false),
                 )
             }
-            kind if kind.starts_with("minecraft:crafting_") && !UNMATCHED.contains(&kind) => {
+            "minecraft:crafting_special_repairitem" => "Pattern::Repair".to_owned(),
+            "minecraft:crafting_dye" => two(&items, recipe, "Dye", ["target", "dye"])?,
+            "minecraft:crafting_special_bookcloning" => {
+                two(&items, recipe, "CloneBook", ["source", "material"])?
+            }
+            "minecraft:crafting_special_shielddecoration" => {
+                two(&items, recipe, "DecorateShield", ["banner", "target"])?
+            }
+            "minecraft:crafting_special_mapextending" => {
+                two(&items, recipe, "ExtendMap", ["map", "material"])?
+            }
+            "minecraft:crafting_special_bannerduplicate" => format!(
+                "Pattern::CopyBanner {{ banner: {} }}",
+                items.ingredient(&recipe["banner"])?
+            ),
+            "minecraft:crafting_decorated_pot" => {
+                let mut sides = Vec::new();
+                for side in ["back", "left", "right", "front"] {
+                    sides.push(items.ingredient(&recipe[side])?);
+                }
+                format!("Pattern::Pot([{}])", sides.join(","))
+            }
+            "minecraft:crafting_special_firework_rocket" => {
+                let [shell, fuel, star] = ["shell", "fuel", "star"];
+                format!(
+                    "Pattern::Rocket {{ shell: {}, fuel: {}, star: {} }}",
+                    items.ingredient(&recipe[shell])?,
+                    items.ingredient(&recipe[fuel])?,
+                    items.ingredient(&recipe[star])?,
+                )
+            }
+            "minecraft:crafting_special_firework_star" => firework_star(&items, recipe)?,
+            "minecraft:crafting_special_firework_star_fade" => {
+                two(&items, recipe, "StarFade", ["dye", "target"])?
+            }
+            kind if kind.starts_with("minecraft:crafting_") => {
                 return Err(format!("{name}: unknown workstation type {kind}").into());
             }
             _ => continue,
@@ -218,7 +279,16 @@ pub fn generate(
         let id = result.as_str().or_else(|| result["id"].as_str());
         let item = match id {
             Some(id) => format!("Some(Item({}))", items.id(id)?),
-            None if kind == "minecraft:crafting_transmute" => "None".to_owned(),
+            // The item of the input, or for a repair that of the two which are worn.
+            None if [
+                "minecraft:crafting_transmute",
+                "minecraft:crafting_special_mapextending",
+                "minecraft:crafting_special_repairitem",
+            ]
+            .contains(&kind) =>
+            {
+                "None".to_owned()
+            }
             None => return Err(format!("{name}: result without an item").into()),
         };
         let count = result["count"].as_u64().unwrap_or(1);

@@ -11,6 +11,7 @@ use crate::inventory::{Slot, Stack};
 
 mod bow;
 mod creeper;
+mod villager;
 
 fn run(game: &mut Game, line: &str) {
     game.run_console(line, true);

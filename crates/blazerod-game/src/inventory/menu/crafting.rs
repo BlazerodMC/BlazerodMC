@@ -11,7 +11,7 @@ use std::sync::{Arc, Weak};
 
 use super::super::stack::Kind;
 use super::{Bench, Clicker, Inventory, SLOTS, Slot, Stack};
-use crate::crafting::craft;
+use crate::crafting::craft_with;
 
 /// How many results of transmutations are kept: all the colors of two boxes and more.
 const KEPT: usize = 32;
@@ -127,7 +127,12 @@ impl Inventory {
         if grid.result == GRIDS[CARTOGRAPHY].result {
             return self.refresh_cartography();
         }
-        let recipe = craft(grid.width, &self.slots[grid.cells.clone()]);
+        let recipe = craft_with(
+            grid.width,
+            &self.slots[grid.cells.clone()],
+            &self.charts.maps,
+        );
+        self.built += recipe.as_ref().map_or(0, |recipe| recipe.weight());
         let mut result = recipe.map(|recipe| {
             let Some((source, item, count)) = recipe.transmuted() else {
                 return recipe.result();
@@ -195,7 +200,8 @@ impl Inventory {
             return self.chart();
         }
         let cells = &self.slots[grid.cells.clone()];
-        let left = craft(grid.width, cells).map(|recipe| recipe.remainders());
+        let recipe = craft_with(grid.width, cells, &self.charts.maps);
+        let left = recipe.map(|recipe| recipe.remainders());
         for (slot, remainder) in grid.cells.clone().zip(left.unwrap_or_default()) {
             self.add_count(slot, -1);
             let Some(mut remainder) = remainder else {
