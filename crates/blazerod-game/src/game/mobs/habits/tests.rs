@@ -373,6 +373,21 @@ fn the_sun_sets_a_zombie_alight_for_eight_seconds() {
     assert!(matches!(first, Some(158..=160)), "{first:?}");
 }
 
+/// The fire first hurts in the tick after the one the sun sets it in.
+#[test]
+fn a_zombie_set_alight_is_first_hurt_a_tick_later() {
+    let (mut game, player) = ready();
+    let id = summon(&mut game, player, "{}");
+    let lit = (0..400).find(|_| {
+        game.tick();
+        mob(&game, id).fire > 0
+    });
+    assert!(lit.is_some());
+    assert_eq!(mob(&game, id).health, 20.0);
+    game.tick();
+    assert_eq!(mob(&game, id).health, 19.0);
+}
+
 /// Under the open sky late in the day, with a brightness of 11: not above one half, though
 /// vanilla's draw would succeed one tick in two thousand.
 #[test]

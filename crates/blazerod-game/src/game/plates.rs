@@ -2,8 +2,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use blazerod_data::Plate;
+use blazerod_data::{Block, Plate, properties};
 use blazerod_world::save::GameType;
+use blazerod_world::ticks::NORMAL_PRIORITY;
 
 use super::Game;
 use super::entities::ticks;
@@ -11,6 +12,12 @@ use super::place::BLOCKS_SOURCE;
 use crate::block::redstone::{MAX_SIGNAL, plate_signal};
 use crate::collision::{BlockView, Bounds};
 use crate::entities::Entity;
+use crate::world_change::UPDATE_ALL;
+
+/// How loud a hook clicks.
+const HOOK_VOLUME: f32 = 0.4;
+/// The game ticks between two looks of a pressed string.
+const STRING_RECHECK: i32 = 10;
 
 /// How far inside its box an entity is looked for in the blocks around it.
 const DEFLATE: f64 = 1.0e-5;
@@ -22,6 +29,9 @@ struct Felt {
     columns: HashSet<[i32; 2]>,
     /// How many there are, and how many of them are living.
     cells: HashMap<[i32; 3], [u32; 2]>,
+    /// The cells whose string is reached, lying on the floor and strung.
+    loose: HashSet<[i32; 3]>,
+    strung: HashSet<[i32; 3]>,
 }
 
 /// The plates' own state, shared by those which tick in one game tick.
@@ -37,6 +47,18 @@ fn on_plate(body: &Bounds, pos: [i32; 3]) -> bool {
     (0..3).all(|i| body.max[i] > min[i] && body.min[i] < max[i])
 }
 
+/// Whether `body`, which reaches into the cell `pos`, is in its string: half a block from the
+/// floor, or the thin line of a string which is strung (`SHAPE_ATTACHED`).
+fn in_string(body: &Bounds, pos: [i32; 3], strung: bool) -> bool {
+    let [low, high] = if strung {
+        [1.0 / 16.0, 2.5 / 16.0]
+    } else {
+        [0.0, 0.5]
+    };
+    let floor = f64::from(pos[1]);
+    body.max[1] > floor + low && body.min[1] < floor + high
+}
+
 /// The cells `body` reaches into, its faces aside.
 pub(super) fn cells(body: &Bounds) -> impl Iterator<Item = [i32; 3]> + use<> {
     let from = body.min.map(|c| (c + DEFLATE).floor() as i32);
@@ -48,6 +70,14 @@ pub(super) fn cells(body: &Bounds) -> impl Iterator<Item = [i32; 3]> + use<> {
 
 impl Felt {
     fn add(&mut self, body: &Bounds, living: bool) {
+        for cell in cells(body) {
+            if in_string(body, cell, false) {
+                self.loose.insert(cell);
+            }
+            if in_string(body, cell, true) {
+                self.strung.insert(cell);
+            }
+        }
         for cell in cells(body).filter(|&cell| on_plate(body, cell)) {
             let [all, alive] = self.cells.entry(cell).or_default();
             *all += 1;
@@ -97,6 +127,50 @@ impl Game {
         felt.cells.get(&pos).copied().unwrap_or_default()
     }
 
+    /// The clicks of the hooks.
+    pub(super) fn send_hook_sounds(&mut self) {
+        for (pos, sound, pitch) in std::mem::take(&mut self.chunks.hook_sounds) {
+            let at = pos.map(|c| f64::from(c) + 0.5);
+            self.play_sound(None, at, sound, BLOCKS_SOURCE, HOOK_VOLUME, pitch);
+        }
+    }
+
+    /// `checkPressed` of the string at `pos`: the hooks are told as something comes into it or
+    /// leaves, and it looks again while something is there.
+    fn check_string(&mut self, pos @ [x, y, z]: [i32; 3], felt: &mut Felt) {
+        let Some(state) = self.chunks.block_state(x, y, z) else {
+            return;
+        };
+        let was = state.get(properties::POWERED) == Some(true);
+        self.weigh(felt, pos);
+        let strung = state.get(properties::ATTACHED) == Some(true);
+        let reached = if strung { &felt.strung } else { &felt.loose };
+        let pressed = reached.contains(&pos);
+        if pressed != was
+            && let Some(new) = state.set(properties::POWERED, pressed)
+        {
+            self.chunks.change_block(pos, new, UPDATE_ALL);
+            self.chunks.string_changes(pos, new);
+        }
+        if pressed || was {
+            let ticks = if pressed { STRING_RECHECK } else { 1 };
+            self.chunks
+                .schedule_tick(pos, Block::TRIPWIRE, ticks, NORMAL_PRIORITY);
+        }
+    }
+
+    /// The scheduled tick of the string at `pos`: it looks again while it is pressed.
+    pub(super) fn tick_string(&mut self, pos @ [x, y, z]: [i32; 3], weighing: &mut Weighing) {
+        let state = self.chunks.block_state(x, y, z);
+        let pressed = state.is_some_and(|state| {
+            state.block() == Block::TRIPWIRE && state.get(properties::POWERED) == Some(true)
+        });
+        if pressed {
+            let felt = weighing.0.get_or_insert_with(|| self.felt());
+            self.check_string(pos, felt);
+        }
+    }
+
     /// `entityInside` of the plates which are up and have something in their cell: a player, or
     /// an entity which ticks.
     pub(super) fn press_plates(&mut self) {
@@ -112,21 +186,38 @@ impl Game {
         });
         let mut seen = HashSet::new();
         let mut up = Vec::new();
+        let mut strings = Vec::new();
         for body in self.player_boxes().chain(entities) {
             for cell @ [x, y, z] in cells(&body) {
-                let state = self.chunks.block_state(x, y, z);
-                if state.and_then(plate_signal) == Some(0) && seen.insert(cell) {
+                let Some(state) = self.chunks.block_state(x, y, z) else {
+                    continue;
+                };
+                if plate_signal(state) == Some(0) && seen.insert(cell) {
                     up.push(cell);
+                }
+                // A string which is pressed looks again by itself.
+                let strung = state.get(properties::ATTACHED) == Some(true);
+                if state.block() == Block::TRIPWIRE
+                    && state.get(properties::POWERED) == Some(false)
+                    && in_string(&body, cell, strung)
+                    && !self.chunks.awaits_tick(cell, Block::TRIPWIRE)
+                    && seen.insert(cell)
+                {
+                    strings.push(cell);
                 }
             }
         }
-        if up.is_empty() {
+        if up.is_empty() && strings.is_empty() {
             return;
         }
         let mut felt = self.felt();
         for pos in up {
             self.check_plate(pos, &mut felt);
         }
+        for pos in strings {
+            self.check_string(pos, &mut felt);
+        }
+        self.send_hook_sounds();
     }
 
     /// The scheduled tick of the plate at `pos`: it looks again while it is down.
@@ -178,15 +269,14 @@ impl Game {
         }
         if signal > 0 {
             let ticks = opening.press_ticks.unwrap_or_default().into();
-            self.chunks.schedule_tick(
-                pos,
-                state.block(),
-                ticks,
-                blazerod_world::ticks::NORMAL_PRIORITY,
-            );
+            self.chunks
+                .schedule_tick(pos, state.block(), ticks, NORMAL_PRIORITY);
         }
     }
 }
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod string_tests;

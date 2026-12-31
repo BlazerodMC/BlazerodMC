@@ -2,7 +2,7 @@
 //! players. What the health does is in [`crate::mob`].
 
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{Item, MobEffect};
+use blazerod_data::{EntityType, Item, MobEffect};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::Vec3;
@@ -20,6 +20,16 @@ const HURT_KNOCKBACK: f64 = 0.4_f32 as f64;
 /// The entity events of a death, then of the smoke of the body which goes.
 const DEATH_EVENT: i8 = 3;
 const POOF_EVENT: i8 = 60;
+
+/// The entity type tag `skeletons`.
+const SKELETONS: [EntityType; 6] = [
+    EntityType::SKELETON,
+    EntityType::STRAY,
+    EntityType::WITHER_SKELETON,
+    EntityType::SKELETON_HORSE,
+    EntityType::BOGGED,
+    EntityType::PARCHED,
+];
 
 impl Game {
     /// The hit of the damage type `kind` on the creature `id`, from the player `attacker`;
@@ -133,7 +143,11 @@ impl Game {
         }
         if dead {
             let through_projectile = direct.is_some() && !placed.no_projectile;
-            self.die_mob(id, by.map(|by| by.0), through_projectile);
+            let skeleton = placed.cause.as_ref().is_some_and(|cause| {
+                let by = self.mobs().get(cause.0);
+                by.is_some_and(|by| SKELETONS.contains(&by.species.kind))
+            });
+            self.die_mob(id, by.map(|by| by.0), through_projectile, skeleton);
         }
         true
     }
@@ -147,7 +161,13 @@ impl Game {
     }
 
     /// `LivingEntity.die`: what it drops, the experience for a player, then the fall on its side.
-    fn die_mob(&mut self, id: i32, killer: Option<i32>, through_projectile: bool) {
+    fn die_mob(
+        &mut self,
+        id: i32,
+        killer: Option<i32>,
+        through_projectile: bool,
+        by_skeleton: bool,
+    ) {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return;
         };
@@ -173,6 +193,7 @@ impl Game {
                 this_entity: true,
                 on_fire,
                 killed_by_player: players_doing,
+                by_skeleton,
                 baby,
                 wool,
                 chicken: None,

@@ -63,8 +63,8 @@ pub(super) fn register(tree: &mut Tree<Action>, scoreboard: NodeId) {
 }
 
 /// A score holder: the name scores are kept by, and the one feedback gives it.
-struct Holder {
-    name: String,
+pub(in crate::game::commands) struct Holder {
+    pub(in crate::game::commands) name: String,
     shown: Text,
 }
 
@@ -116,7 +116,7 @@ impl Game {
     }
 
     /// The holders an argument names; `*` is every one which has been given a score.
-    fn holders(
+    pub(in crate::game::commands) fn holders(
         &mut self,
         source: &Source,
         named: Option<&Value>,
@@ -266,6 +266,11 @@ impl Game {
     ) -> Result<(), Text> {
         let holders = self.holders(source, value(arguments, "targets"), true)?;
         let objective = self.objective(value(arguments, "objective"))?;
+        // `getWritableObjective`: what the game counts is not for commands to change.
+        if objective.criterion.is_read_only() {
+            let name = objective.name.clone();
+            return Err(Text::translatable("arguments.objective.readonly").arg(name));
+        }
         let (name, shown) = (objective.name.clone(), formatted(objective));
         let Some(&Value::Integer(given)) = value(arguments, "score") else {
             return Ok(());
