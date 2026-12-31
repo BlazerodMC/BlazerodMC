@@ -1,6 +1,7 @@
 //! The criteria which the game counts by itself.
 
-use crate::player::index_of;
+use super::{Criterion, Scoreboard};
+use crate::player::{Player, index_of};
 
 use crate::game::Game;
 
@@ -10,35 +11,84 @@ const WATCHED: [&str; 6] = ["health", "food", "air", "armor", "xp", "level"];
 /// What was last counted of each of them; nothing for a player just arrived or born again.
 pub(in crate::game) type Counted = [Option<u32>; WATCHED.len()];
 
-impl Game {
-    /// Writes what changed of the players into the objectives which count it. An objective
-    /// added since stays without a score until the next change, as in vanilla.
-    pub(in crate::game) fn count_vitals(&mut self) {
-        let mut changes = Vec::new();
-        for (&id, playing) in &mut self.players {
-            let player = &playing.player;
+/// Which of [`WATCHED`] has an objective.
+pub(super) type Watched = [bool; WATCHED.len()];
+
+impl Scoreboard {
+    /// To be called when an objective comes or goes.
+    pub(super) fn recount_watched(&mut self) {
+        let mut watched = Watched::default();
+        for objective in &self.objectives {
+            if let Some(which) = self::watched(&objective.criterion) {
+                watched[which] = true;
+            }
+        }
+        self.watched = watched;
+    }
+}
+
+fn watched(criterion: &Criterion) -> Option<usize> {
+    WATCHED.iter().position(|&name| name == criterion.name())
+}
+
+/// The `which` of [`WATCHED`] that `player` has now: what tells a change, and the score.
+fn current(player: &Player, which: usize) -> (u32, i32) {
+    let value = match which {
+        0 => {
             // Vanilla looks at the sum itself, not at its ceiling.
             let health = player.health + player.absorption;
-            let armor = player.value(const { index_of("minecraft:armor") }).floor() as i32;
-            let same = |value: i32| (value as u32, value);
-            let now = [
-                (health.to_bits(), health.ceil() as i32),
-                same(player.food),
-                same(player.air),
-                same(armor),
-                same(player.xp_total),
-                same(player.xp_level),
-            ];
-            let seen = playing.counted.iter_mut().zip(now).zip(WATCHED);
-            for ((counted, (seen, value)), criterion) in seen {
+            return (health.to_bits(), health.ceil() as i32);
+        }
+        1 => player.food,
+        2 => player.air,
+        3 => player.value(const { index_of("minecraft:armor") }).floor() as i32,
+        4 => player.xp_total,
+        _ => player.xp_level,
+    };
+    (value as u32, value)
+}
+
+impl Game {
+    /// Writes what changed of the players into the objectives which count it. An objective
+    /// added since stays without a score until the next change, as in vanilla. What no
+    /// objective counts is not even looked at.
+    pub(in crate::game) fn count_vitals(&mut self) {
+        let wanted = self.scoreboard.watched;
+        if wanted == Watched::default() {
+            return;
+        }
+        let mut changes = Vec::new();
+        for (&id, playing) in &mut self.players {
+            for (which, counted) in playing.counted.iter_mut().enumerate() {
+                if !wanted[which] {
+                    continue;
+                }
+                let (seen, value) = current(&playing.player, which);
                 if *counted != Some(seen) {
                     *counted = Some(seen);
-                    changes.push((id, criterion, value));
+                    changes.push((id, WATCHED[which], value));
                 }
             }
         }
         for (id, criterion, value) in changes {
             self.count_criterion(id, criterion, |_| value);
+        }
+    }
+
+    /// Before an objective of `criterion` is added: if none counts it yet, what was last
+    /// seen of it is stale, and vanilla would have kept it up to date.
+    pub(in crate::game) fn watch_criterion(&mut self, criterion: &Criterion) {
+        let Some(which) = watched(criterion) else {
+            return;
+        };
+        if self.scoreboard.watched[which] {
+            return;
+        }
+        for playing in self.players.values_mut() {
+            // Who has not been looked at yet is written at the next tick.
+            if playing.counted[which].is_some() {
+                playing.counted[which] = Some(current(&playing.player, which).0);
+            }
         }
     }
 

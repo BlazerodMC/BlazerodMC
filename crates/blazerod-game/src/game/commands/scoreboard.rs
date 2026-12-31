@@ -261,6 +261,7 @@ impl Game {
             let key = "commands.scoreboard.objectives.add.duplicate";
             return Err(Text::translatable(key));
         }
+        self.watch_criterion(&criterion);
         let objective = Objective::new(name.to_owned(), display, criterion);
         let shown = formatted(&objective);
         self.scoreboard.add(objective);

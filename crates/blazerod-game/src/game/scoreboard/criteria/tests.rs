@@ -1,9 +1,11 @@
 //! What the game counts, through the ticks and the deaths of players.
 
+use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_world::save::GameType;
 
 use crate::game::movement::tests::{advance, arrive, world};
 use crate::game::{Game, Input};
+use crate::inventory::Inventory;
 
 const NAMES: [&str; 9] = [
     "deathCount",
@@ -113,4 +115,57 @@ fn health_is_hearts_and_is_counted_again_after_a_respawn() {
     }
     assert_eq!(game.players[&id].player.health, 20.0);
     assert_eq!(score(&mut game, "p2", "food"), Some(20));
+}
+
+/// With no other objective of its criterion, one added later waits for a change too.
+#[test]
+fn the_first_objective_of_a_criterion_waits_for_a_change() {
+    let (mut game, id) = scene();
+    game.run_console("scoreboard objectives remove food", false);
+    game.players.get_mut(&id).unwrap().player.food = 9;
+    game.tick();
+    game.run_console("scoreboard objectives add food food", false);
+    game.tick();
+    assert_eq!(score(&mut game, "p2", "food"), None);
+    game.players.get_mut(&id).unwrap().player.food = 8;
+    game.tick();
+    assert_eq!(score(&mut game, "p2", "food"), Some(8));
+}
+
+/// Armor put on and air spent are what is counted.
+#[test]
+fn armor_and_air_are_counted_as_they_change() {
+    let (mut game, id) = scene();
+    let text: Vec<u16> = r#"{id:"minecraft:iron_chestplate",count:1}"#.encode_utf16().collect();
+    let (Tag::Compound(mut entry), _) = snbt::parse_argument(&text, 0).unwrap() else {
+        panic!("not a compound");
+    };
+    entry.insert("Slot", Tag::Byte(0));
+    let mut file = Compound::new();
+    file.insert("Inventory", Tag::List(vec![Tag::Compound(entry)]));
+    let chestplate = Inventory::read(&file).slots[0].clone();
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.inventory_mut().slots[38] = chestplate;
+    playing.body.equipment.touch();
+    for _ in 0..3 {
+        game.tick();
+    }
+    assert_eq!(score(&mut game, "p2", "armor"), Some(6));
+    game.players.get_mut(&id).unwrap().player.air = 123;
+    game.tick();
+    // Out of the water, 4 come back in the tick which counts.
+    assert_eq!(score(&mut game, "p2", "air"), Some(127));
+}
+
+/// Whoever dies by their own hand is given no kill.
+#[test]
+fn one_who_kills_themselves_has_no_kill() {
+    let (mut game, id) = scene();
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.damage.credit = Some((id, 100));
+    playing.player.health = 0.0;
+    game.die(id);
+    assert_eq!(score(&mut game, "p2", "deathCount"), Some(1));
+    assert_eq!(score(&mut game, "p2", "totalKillCount"), None);
+    assert_eq!(score(&mut game, "p2", "playerKillCount"), None);
 }

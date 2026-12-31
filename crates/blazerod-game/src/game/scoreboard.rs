@@ -176,6 +176,8 @@ pub(super) struct Scoreboard {
     kept: Compound,
     /// Something is not in the file yet.
     changed: bool,
+    /// Which of what the game counts has an objective, kept so that no tick looks for it.
+    watched: criteria::Watched,
 }
 
 impl Scoreboard {
@@ -191,6 +193,7 @@ impl Scoreboard {
     pub fn add(&mut self, objective: Objective) {
         self.objectives.push(objective);
         self.changed = true;
+        self.recount_watched();
     }
 
     /// The names of the holders, in order.
@@ -347,6 +350,7 @@ impl Game {
             }
         }
         self.scoreboard.objectives.retain(|one| one.name != name);
+        self.scoreboard.recount_watched();
         self.scoreboard.changed = true;
         for scores in self.scoreboard.scores.values_mut() {
             scores.remove(name);
