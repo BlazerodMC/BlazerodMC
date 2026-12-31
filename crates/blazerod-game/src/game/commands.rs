@@ -661,7 +661,7 @@ impl Game {
     }
 
     /// `ServerPlayer.sendSystemMessage`.
-    fn tell(&mut self, id: i32, message: &Text) {
+    pub(super) fn tell(&mut self, id: i32, message: &Text) {
         self.tell_all(&[id], message);
     }
 
