@@ -232,6 +232,7 @@ impl Game {
             || self.use_flower_pot(id, click)
             || self.use_composter(id, click)
             || self.use_campfire(id, click)
+            || self.use_vault(id, click)
             || self.use_sound_block(id, click)
             || self.use_block(id, click)
         {
@@ -409,6 +410,17 @@ impl Game {
             self.comparator_click(id, [x, y, z]);
             self.swing_arm(id, false);
             return true;
+        }
+        if clicked.block() == Block::DAYLIGHT_DETECTOR {
+            let Some(playing) = self.players.get(&id) else {
+                return false;
+            };
+            let may = !spectator && playing.player.abilities.may_build;
+            if may && clicks_the_block(playing, click) {
+                self.invert_detector([x, y, z], clicked);
+                self.swing_arm(id, false);
+                return true;
+            }
         }
         let Some(playing) = self.players.get(&id) else {
             return false;

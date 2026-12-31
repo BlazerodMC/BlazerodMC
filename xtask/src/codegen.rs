@@ -779,6 +779,7 @@ fn write_datapack(code: &mut String, registries: &Map<String, Value>) -> Result 
         ("LOOT_TABLES", "loot_table"),
         ("PREDICATES", "predicate"),
         ("BLOCK_TRANSFORMERS", "block_transformer"),
+        ("TRIAL_SPAWNER_CONFIGS", "trial_spawner"),
     ] {
         writeln!(
             code,

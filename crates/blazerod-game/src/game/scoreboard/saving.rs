@@ -29,7 +29,7 @@ fn compounds<'a>(data: &'a Compound, key: &str) -> Option<Vec<&'a Compound>> {
 }
 
 /// `compound` without the entries `keys`: the fields which have their default are left out.
-fn without(compound: &Compound, keys: &[&str]) -> Compound {
+pub(super) fn without(compound: &Compound, keys: &[&str]) -> Compound {
     let mut kept = Compound::new();
     for (key, value) in compound.iter() {
         if !keys.iter().any(|&out| key.as_bytes() == out.as_bytes()) {

@@ -67,6 +67,7 @@ mod cow_bench;
 mod crafters;
 mod crossbow;
 mod damage;
+mod daylight;
 mod death;
 mod dispensers;
 mod drop;
@@ -132,6 +133,8 @@ mod spawners;
 mod spawning;
 mod thrown;
 mod traversal;
+mod trials;
+mod vaults;
 
 mod visibility;
 pub(crate) mod wear;
