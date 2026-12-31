@@ -170,3 +170,11 @@ fn a_hurt_villager_runs_from_who_hurt_it() {
     assert!(!spots.is_empty());
     assert!(spots.iter().all(|[x, z]| x.abs() <= 2.0 && z.abs() <= 2.0));
 }
+
+/// `VillagerPanicTrigger` takes any hurt, a wall around the head too.
+#[test]
+fn a_villager_is_frightened_by_what_frightens_no_cow() {
+    let mut mob = villager();
+    mob.remember_hit(false);
+    assert!(mob.frightened());
+}

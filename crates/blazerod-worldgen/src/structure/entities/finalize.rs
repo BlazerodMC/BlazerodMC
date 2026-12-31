@@ -145,6 +145,13 @@ pub(super) fn finalize(
             saved.insert("Color", Tag::Byte(color as i8));
         }
         "horse" => horse(saved, random),
+        // What vanilla's saves and the template does not have: its full health, and for
+        // a villager an empty stomach and no restock yet.
+        "camel" => absent(saved, "Health", Tag::Float(32.0)),
+        "villager" => {
+            absent(saved, "FoodLevel", Tag::Byte(0));
+            absent(saved, "LastRestock", Tag::Long(0));
+        }
         _ => {}
     }
     mob(saved, follow_range, random);
@@ -161,6 +168,12 @@ pub(super) fn finalize(
     // Its type is that of the template: saved villager data counts as final.
     if saved.get("VillagerData").is_some() {
         saved.insert("VillagerDataFinalized", Tag::Byte(1));
+    }
+}
+
+fn absent(saved: &mut Compound, key: &str, value: Tag) {
+    if saved.get(key).is_none() {
+        saved.insert(key, value);
     }
 }
 

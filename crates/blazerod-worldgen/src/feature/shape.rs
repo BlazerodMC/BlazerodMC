@@ -534,6 +534,19 @@ mod tests {
         }
     }
 
+    /// `CropBlock.canSurvive` asks for light, and there is none while chunks are made: a
+    /// crop whose neighbour changes its shape goes, farmland under it or not.
+    #[test]
+    fn a_crop_goes_where_a_shape_is_updated_during_generation() {
+        for name in ["wheat", "carrots", "potatoes", "beetroots"] {
+            let mut chunks = chunks();
+            let mut region = Region::new(&mut chunks);
+            region.set_block([1, 9, 1], state("minecraft:farmland", &[]), 2);
+            region.set_block([1, 10, 1], state(&format!("minecraft:{name}"), &[]), 2);
+            assert!(updated(&mut region, [1, 10, 1]).air(), "{name}");
+        }
+    }
+
     /// A piece is as thick as what is above and below it asks; one without its hold
     /// only asks for its tick.
     #[test]

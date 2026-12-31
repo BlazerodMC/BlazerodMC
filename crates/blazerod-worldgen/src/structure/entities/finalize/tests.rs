@@ -8,6 +8,7 @@ use blazerod_world::{
 };
 
 use super::*;
+use crate::random::LegacyRandom;
 use crate::region::ProtoChunk;
 
 /// Nine chunks of air, all of the biome `name`.
@@ -76,8 +77,20 @@ fn base(saved: &Compound, id: &str) -> f64 {
 #[test]
 fn names_vanilla_no_longer_reads_are_dropped() {
     let mut saved = creature("cat");
-    for name in DEAD {
-        saved.insert(*name, Tag::Int(1));
+    let dead = [
+        "ArmorItems",
+        "CatType",
+        "Dimension",
+        "HandItems",
+        "Leashed",
+        "OwnerUUID",
+        "Riches",
+        "Willing",
+        "food_level",
+        "lastRestock",
+    ];
+    for name in dead {
+        saved.insert(name, Tag::Int(1));
     }
     saved.insert("LastRestock", Tag::Long(3));
     upgrade(&mut saved);
@@ -139,12 +152,15 @@ fn farm_animals_are_of_the_climate_of_their_biome() {
 
 #[test]
 fn a_cat_is_any_of_the_cats_and_the_villagers_keep_their_type() {
+    let mut voices = std::collections::BTreeSet::new();
     let found: std::collections::BTreeSet<String> = (0..300)
         .map(|seed| {
             let (saved, _) = finished(creature("cat"), "minecraft:plains", seed);
+            voices.insert(text(&saved, "sound_variant"));
             text(&saved, "variant")
         })
         .collect();
+    assert_eq!(voices.len(), 2, "{voices:?}");
     assert_eq!(found.len(), synced::CAT_VARIANT.registry.entries.len());
     let mut villager = creature("villager");
     villager.insert("VillagerData", Tag::Compound(Compound::new()));
@@ -172,6 +188,7 @@ fn one_in_twenty_is_left_handed() {
 #[test]
 fn a_horse_is_drawn_and_its_health_taken_down_to_its_new_most() {
     let mut coats = std::collections::BTreeSet::new();
+    let mut healths = std::collections::BTreeSet::new();
     for seed in 0..300 {
         let mut horse = creature("horse");
         horse.insert("Health", Tag::Float(23.0));
@@ -184,12 +201,15 @@ fn a_horse_is_drawn_and_its_health_taken_down_to_its_new_most() {
         assert!((15.0..=30.0).contains(&most) && most.fract() == 0.0);
         let health = Tag::Float(23.0_f32.min(most as f32));
         assert_eq!(saved.get("Health"), Some(&health));
+        healths.insert(most as i32);
         let speed = base(&saved, "movement_speed");
         assert!((0.1125..0.3376).contains(&speed), "{speed}");
         let jump = base(&saved, "jump_strength");
         assert!((0.4..1.0001).contains(&jump), "{jump}");
     }
     assert_eq!(coats.len(), 7 * 5);
+    // 15, up to 7 and up to 8 more.
+    assert_eq!((healths.first(), healths.last()), (Some(&15), Some(&30)));
 }
 
 #[test]
@@ -291,4 +311,78 @@ fn a_zombie_villager_takes_the_draws_of_vanilla() {
         assert_eq!(next, random.next_long(), "{seed}");
     }
     assert!(babies > new_chickens && new_chickens > 0 && armed > 0);
+}
+
+#[test]
+fn the_bonus_of_the_follow_range_spreads_as_far_as_vanillas() {
+    let amounts: Vec<f64> = (0..2000)
+        .map(|seed| {
+            // Seeds far apart: the first draws of near ones are near too.
+            let seed = i64::wrapping_mul(seed, 0x2545_F491_4F6C_DD1D);
+            let (saved, _) = finished(creature("iron_golem"), "minecraft:plains", seed);
+            let Some(Tag::List(modifiers)) = attributes(&saved)[0].get("modifiers") else {
+                panic!("no modifier");
+            };
+            let Tag::Compound(bonus) = &modifiers[0] else {
+                panic!("{modifiers:?}");
+            };
+            match bonus.get("amount") {
+                Some(&Tag::Double(amount)) => amount,
+                other => panic!("{other:?}"),
+            }
+        })
+        .collect();
+    let most = amounts.iter().fold(0.0_f64, |most, a| most.max(a.abs()));
+    assert!((0.09..=0.114_850_000_000_000_01).contains(&most), "{most}");
+}
+
+/// `level.getBiome`: the biome of a block is that of the quart the zoom gives it, which near
+/// a border is not always its own.
+#[test]
+fn a_creature_by_a_border_has_the_biome_the_zoom_gives() {
+    let found: std::collections::BTreeSet<String> = (0..64)
+        .map(|zoom_seed| {
+            let mut protos = air("minecraft:plains");
+            // The chunk to the west of the one decorated is warm.
+            protos[3] = air("minecraft:desert")[3].clone();
+            let region = &mut Region::new(&mut protos);
+            let mut saved = creature("pig");
+            let factory = PositionalFactory::Legacy { seed: 1 };
+            finalize(&mut saved, region, &factory, zoom_seed, [0.5, 64.0, 8.5]);
+            text(&saved, "variant")
+        })
+        .collect();
+    assert_eq!(found.len(), 2, "{found:?}");
+}
+
+/// `getRandomSheepColor`: of the hundred, the weights of the climate, then a pink one in
+/// five hundred of the common ones.
+#[test]
+fn sheep_are_coloured_by_the_weights_of_vanilla() {
+    let mut random = LegacyRandom::new(1);
+    let mut found = [0; 16];
+    for _ in 0..100_000 {
+        found[usize::from(sheep_color(None, &mut random))] += 1;
+    }
+    // White, pink, gray, light gray, brown, black.
+    let [white, pink, gray, silver, brown, black] = [0, 6, 7, 8, 12, 15].map(|c| found[c]);
+    assert!((81_000..83_000).contains(&white), "{white}");
+    assert!((100..230).contains(&pink), "{pink}");
+    assert!((4_600..5_400).contains(&gray), "{gray}");
+    assert!((4_600..5_400).contains(&silver), "{silver}");
+    assert!((2_700..3_300).contains(&brown), "{brown}");
+    assert!((4_600..5_400).contains(&black), "{black}");
+}
+
+#[test]
+fn a_camel_and_a_villager_have_what_vanilla_saves() {
+    let of = |saved| finished(saved, "minecraft:plains", 1).0;
+    assert_eq!(of(creature("camel")).get("Health"), Some(&Tag::Float(32.0)));
+    let villager = of(creature("villager"));
+    assert_eq!(villager.get("FoodLevel"), Some(&Tag::Byte(0)));
+    assert_eq!(villager.get("LastRestock"), Some(&Tag::Long(0)));
+    // What the template says stays.
+    let mut hurt = creature("camel");
+    hurt.insert("Health", Tag::Float(5.0));
+    assert_eq!(of(hurt).get("Health"), Some(&Tag::Float(5.0)));
 }
