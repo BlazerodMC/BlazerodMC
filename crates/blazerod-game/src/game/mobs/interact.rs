@@ -54,24 +54,30 @@ impl Game {
         // The client has milked, sheared or fed by itself: everything is sent back.
         playing.answer_use(offhand, None, None);
         let slot = playing.hand_slot(offhand);
-        let Some(stack) = playing.held(offhand) else {
+        let stack = playing.held(offhand);
+        if let Some(stack) = &stack {
+            if playing.cooling_down(stack) {
+                return;
+            }
+            // An egg of its kind comes before anything else the creature does with what is used.
+            if self.young_from_egg(target, stack) {
+                self.use_up(id, slot);
+                // `SUCCESS_SERVER`.
+                self.swing_arm_of_all(id, offhand);
+                return;
+            }
+            if self.light_creeper(id, target, stack, slot) {
+                // Its client swings by itself; the others are told.
+                self.swing_arm(id, offhand);
+                return;
+            }
+        }
+        if self.refuse_trade(id, target, offhand) {
+            return;
+        }
+        let Some(stack) = stack else {
             return;
         };
-        if playing.cooling_down(&stack) {
-            return;
-        }
-        // An egg of its kind comes before anything else the creature does with what is used.
-        if self.young_from_egg(target, &stack) {
-            self.use_up(id, slot);
-            // `SUCCESS_SERVER`.
-            self.swing_arm_of_all(id, offhand);
-            return;
-        }
-        if self.light_creeper(id, target, &stack, slot) {
-            // Its client swings by itself; the others are told.
-            self.swing_arm(id, offhand);
-            return;
-        }
         if self.tend_wool(id, target, offhand, &stack) {
             return;
         }
@@ -129,6 +135,32 @@ impl Game {
             self.use_up(id, slot);
         } else {
             self.damage_item(id, slot, 1);
+        }
+        true
+    }
+
+    /// `Villager.mobInteract` without trading: a young one, and a jobless one clicked with the
+    /// main hand, shake their heads and say no. Nothing else is done with a villager.
+    fn refuse_trade(&mut self, id: i32, target: i32, offhand: bool) -> bool {
+        let Some(mob) = self.entities.store.get_mut::<Mob>(target) else {
+            return false;
+        };
+        if !mob.villager() {
+            return false;
+        }
+        let young = mob.baby();
+        if !young && (offhand || !mob.jobless()) {
+            return true;
+        }
+        mob.shake_head();
+        let pitch = mob.voice_pitch();
+        let (at, volume) = (mob.position, mob.species.volume);
+        let source = mob.species.category.sound_source();
+        let sound = i32::from(SoundEvent::ENTITY_VILLAGER_NO.id());
+        self.creature_sound(id, at, sound, source, (volume, pitch));
+        if young {
+            // Its client swings by itself; the others are told.
+            self.swing_arm(id, offhand);
         }
         true
     }

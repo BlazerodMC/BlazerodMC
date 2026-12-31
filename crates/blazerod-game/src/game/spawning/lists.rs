@@ -83,6 +83,7 @@ fn json(name: &str) -> Option<Value> {
 fn read(biome: &Value, category: Category) -> Vec<Listed> {
     let name = match category {
         Category::Creature => "creature",
+        Category::Misc => "misc",
         Category::Monster => "monster",
     };
     let spawns = biome
