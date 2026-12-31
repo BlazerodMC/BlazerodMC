@@ -465,3 +465,21 @@ fn a_spawner_is_compared_with_what_it_runs_on() {
     // It has counted down since: the same data is a change again.
     set(&mut game, line);
 }
+
+#[test]
+fn spawners_filled_without_a_creature_each_keep_their_own() {
+    let mut game = flat();
+    for (x, creature) in [(2, "zombie"), (3, "skeleton")] {
+        let line =
+            format!("setblock {x} -60 3 spawner{{SpawnData:{{entity:{{id:'{creature}'}}}}}}");
+        run(&mut game, &line);
+    }
+    run(&mut game, "fill 2 -60 3 3 -60 3 spawner{Delay:100}");
+    for (x, creature) in [(2, "zombie"), (3, "skeleton")] {
+        let entry = game.chunks.synced_block_entity([x, -60, 3]).unwrap();
+        let data = entry.get("SpawnData").cloned();
+        let wanted = compound(&format!("{{a:{{entity:{{id:'{creature}'}}}}}}"));
+        assert_eq!(data.as_ref(), wanted.get("a"), "{entry:?}");
+        assert_eq!(entry.get("Delay"), Some(&Tag::Short(100)));
+    }
+}
