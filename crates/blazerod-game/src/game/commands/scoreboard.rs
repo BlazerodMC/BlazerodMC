@@ -42,7 +42,7 @@ pub(super) fn register(tree: &mut Tree<Action>, root: NodeId) {
     players::register(tree, scoreboard);
 }
 
-fn value<'a>(arguments: &'a [(&str, Value)], wanted: &str) -> Option<&'a Value> {
+pub(super) fn value<'a>(arguments: &'a [(&str, Value)], wanted: &str) -> Option<&'a Value> {
     let found = arguments.iter().find(|(name, _)| *name == wanted);
     found.map(|(_, value)| value)
 }
@@ -119,7 +119,7 @@ impl Game {
     }
 
     /// The objective an argument names (`ObjectiveArgument.getObjective`).
-    fn objective(&self, named: Option<&Value>) -> Result<&Objective, Text> {
+    pub(super) fn objective(&self, named: Option<&Value>) -> Result<&Objective, Text> {
         let name = match named {
             Some(Value::String(name)) => name.as_str(),
             _ => "",
@@ -139,11 +139,7 @@ impl Game {
             let key = "commands.scoreboard.objectives.add.duplicate";
             return Err(Text::translatable(key));
         }
-        let objective = Objective {
-            name: name.to_owned(),
-            display,
-            criterion,
-        };
+        let objective = Objective::new(name.to_owned(), display, criterion);
         let shown = formatted(&objective);
         self.scoreboard.add(objective);
         let message = Text::translatable("commands.scoreboard.objectives.add.success").arg(shown);

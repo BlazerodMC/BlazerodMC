@@ -81,6 +81,7 @@ impl Arrow {
         put("LeftOwner", Tag::Byte(self.left_owner.into()));
         let fire = self.fire.clamp(0, i16::MAX.into()) as i16;
         put("Fire", Tag::Short(fire));
+        put("PierceLevel", Tag::Byte(self.pierce as i8));
         put("HasBeenShot", Tag::Byte((self.ticks > 0).into()));
         put("life", Tag::Short(self.life as i16));
         if let Some(struck) = self.struck {
@@ -153,6 +154,8 @@ impl Arrow {
         arrow.critical = number("crit").unwrap_or(0) != 0;
         arrow.weapon = stack_of(data.get("weapon"));
         arrow.fire = i32::from(number("Fire").unwrap_or(0) as i16).max(0);
+        // A byte in vanilla, whose negative values pierce nothing.
+        arrow.pierce = (number("PierceLevel").unwrap_or(0) as i8).max(0) as u8;
         arrow.crossbow = data
             .get("SoundEvent")
             .and_then(crate::player::identifier)

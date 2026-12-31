@@ -10,6 +10,7 @@
 
 mod bow;
 mod control;
+mod creeper;
 mod despawn;
 mod effects;
 pub(crate) mod family;
@@ -133,6 +134,7 @@ pub struct Mob {
     pub(crate) ai: goals::Ai,
     pub(crate) hunt: target::Hunt,
     pub(crate) bow: bow::Bow,
+    pub(crate) fuse: creeper::Fuse,
     pub(crate) control: control::Control,
     pub(crate) walk: walk::Walker,
     /// `DATA_FLAGS_ID` of a spider: it walked into something, and may climb it.
@@ -306,6 +308,7 @@ impl Mob {
             ai: goals::Ai::new(uuid as i64),
             hunt: target::Hunt::default(),
             bow: bow::Bow::default(),
+            fuse: creeper::Fuse::default(),
             control: control::Control::default(),
             walk: walk::Walker::default(),
             climbing: false,
@@ -598,9 +601,14 @@ impl Mob {
             self.death_time = self.death_time.saturating_add(1);
             self.removed |= self.death_time >= DEATH_TICKS;
         }
+        if self.creeper() && !self.dead() {
+            self.tick_fuse();
+        }
         let [water, lava] = fluid_heights(world, &self.body);
         if !self.dead() {
             self.breathe(world, collider, (water, lava));
+        } else if water > 0.0 {
+            self.set_fire(self.fire.min(0));
         } else if self.fire > 0 {
             // A body burns out, unharmed.
             self.set_fire(self.fire - 1);

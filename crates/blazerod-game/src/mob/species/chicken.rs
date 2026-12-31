@@ -44,8 +44,8 @@ pub static CHICKEN: Species = Species {
             Voice {
                 hurt: SoundEvent::ENTITY_CHICKEN_HURT,
                 death: SoundEvent::ENTITY_CHICKEN_DEATH,
-                ambient: SoundEvent::ENTITY_CHICKEN_AMBIENT,
-                step: SoundEvent::ENTITY_CHICKEN_STEP,
+                ambient: Some(SoundEvent::ENTITY_CHICKEN_AMBIENT),
+                step: Some(SoundEvent::ENTITY_CHICKEN_STEP),
                 eat: None,
             },
         ),
@@ -54,8 +54,8 @@ pub static CHICKEN: Species = Species {
             Voice {
                 hurt: SoundEvent::ENTITY_CHICKEN_PICKY_HURT,
                 death: SoundEvent::ENTITY_CHICKEN_PICKY_DEATH,
-                ambient: SoundEvent::ENTITY_CHICKEN_PICKY_AMBIENT,
-                step: SoundEvent::ENTITY_CHICKEN_PICKY_STEP,
+                ambient: Some(SoundEvent::ENTITY_CHICKEN_PICKY_AMBIENT),
+                step: Some(SoundEvent::ENTITY_CHICKEN_PICKY_STEP),
                 eat: None,
             },
         ),
@@ -63,8 +63,8 @@ pub static CHICKEN: Species = Species {
     young_voice: Some(Voice {
         hurt: SoundEvent::ENTITY_BABY_CHICKEN_HURT,
         death: SoundEvent::ENTITY_BABY_CHICKEN_DEATH,
-        ambient: SoundEvent::ENTITY_BABY_CHICKEN_AMBIENT,
-        step: SoundEvent::ENTITY_BABY_CHICKEN_STEP,
+        ambient: Some(SoundEvent::ENTITY_BABY_CHICKEN_AMBIENT),
+        step: Some(SoundEvent::ENTITY_BABY_CHICKEN_STEP),
         eat: None,
     }),
     loot: "minecraft:entities/chicken",

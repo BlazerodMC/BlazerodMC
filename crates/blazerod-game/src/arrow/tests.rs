@@ -177,7 +177,7 @@ fn fly_at(range: &mut Range, arrow: &mut Arrow, targets: &[Target]) -> Option<i3
         -64,
         targets,
     );
-    arrow.met
+    arrow.met.first().map(|met| met.0)
 }
 
 #[test]

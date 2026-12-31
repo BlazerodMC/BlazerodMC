@@ -1015,6 +1015,235 @@ fn act(p: &mut Play, name: &str) -> Result {
                 p.wait(10)?;
             }
         }
+        "sword" => {
+            p.reset()?;
+            let sword = "diamond_sword[enchantments={sharpness:5,knockback:2,fire_aspect:2}]";
+            p.give(&[sword])?;
+            // Enough health to live through the blow, and so to be seen thrown and burning.
+            let sturdy = "attributes:[{id:\"minecraft:max_health\",base:40}],Health:40f";
+            for (mark, data) in [("sword-on-still-cow", "NoAI:1b,"), ("sword-on-cow", "")] {
+                p.console(&format!("summon cow 0.5 -60 2.5 {{{data}{sturdy}}}"))?;
+                p.wait(30)?;
+                let cow = p.target(EntityType::COW).ok_or("no cow")?;
+                p.mark(mark);
+                p.attack(cow)?;
+                p.wait(40)?;
+                p.console("kill @e[type=cow]")?;
+                p.wait(30)?;
+            }
+        }
+        "blast" => {
+            p.reset()?;
+            p.console("summon cow -1.5 -60 4.5")?;
+            // On peaceful an explosion does not hurt a player.
+            p.console("difficulty normal")?;
+            p.wait(20)?;
+            p.mark("tnt-explodes");
+            p.console("summon tnt 0.5 -60 5.5 {fuse:30s}")?;
+            p.wait(60)?;
+            p.mark("-");
+            p.console("difficulty peaceful")?;
+            p.console("effect give Alice instant_health 1 3")?;
+            p.console("kill @e[type=!player]")?;
+            p.console("fill -8 -63 -2 8 -62 14 dirt")?;
+            p.console("fill -8 -61 -2 8 -61 14 grass_block")?;
+            p.console("tp Alice 0.5 -60 0.5 0 0")?;
+        }
+        "knockback" => {
+            p.reset()?;
+            p.bots.push(Bot::join(p.server.address, "Bob", true)?);
+            settle(&mut p.bots)?;
+            p.console("difficulty normal")?;
+            p.console("give Bob iron_sword[enchantments={knockback:2}]")?;
+            p.console("tp Bob 0.5 -60 2.5 180 0")?;
+            p.wait(40)?;
+            p.mark("thrown-by-a-sword");
+            let alice = VarInt(p.bots[0].entity_id);
+            p.bots[1].play(Serverbound::Attack(Attack { entity_id: alice }))?;
+            p.wait(30)?;
+            p.mark("-");
+            p.console("difficulty peaceful")?;
+            p.console("effect give Alice instant_health 1 3")?;
+            let mut bob = p.bots.pop().ok_or("no second player")?;
+            bob.leave()?;
+            p.console("tp Alice 0.5 -60 0.5 0 0")?;
+        }
+        "skeleton" => {
+            p.reset()?;
+            p.console("difficulty normal")?;
+            p.console("time set midnight")?;
+            p.mark("skeleton-shoots");
+            p.console("summon skeleton 0.5 -60 9.5")?;
+            p.wait(100)?;
+            p.mark("-");
+            p.console("difficulty peaceful")?;
+            p.console("kill @e[type=!player]")?;
+        }
+        "sheep" => {
+            p.reset()?;
+            p.give(&["red_dye", "shears"])?;
+            p.console("summon sheep 0.5 -60 2.5 {NoAI:1b,Color:0b}")?;
+            p.wait(20)?;
+            let sheep = p.target(EntityType::SHEEP).ok_or("no sheep")?;
+            for (slot, mark) in [(0, "sheep-dyed"), (1, "sheep-shorn")] {
+                p.hold(slot)?;
+                p.mark(mark);
+                p.send(Serverbound::Interact(Interact {
+                    entity_id: VarInt(sheep),
+                    hand: InteractionHand::MainHand,
+                    location: LpVec3 {
+                        x: 0.0,
+                        y: 0.7,
+                        z: 0.0,
+                    },
+                    using_secondary_action: false,
+                }))?;
+                p.wait(20)?;
+            }
+            p.console("kill @e[type=!player]")?;
+            p.wait(30)?;
+            p.mark("sheep-eats");
+            // A lamb eats twenty times as often.
+            p.console("summon sheep 0.5 -60 3.5 {Age:-24000,Sheared:1b}")?;
+            p.wait(400)?;
+            p.mark("-");
+            p.console("kill @e[type=!player]")?;
+            p.console("fill -16 -61 -12 16 -61 20 grass_block")?;
+        }
+        "recipes" => {
+            p.reset()?;
+            p.console("recipe take Alice *")?;
+            for item in [
+                "oak_log",
+                "oak_planks 4",
+                "cobblestone 8",
+                "iron_ingot 3",
+                "stick 2",
+            ] {
+                p.mark(&format!("given {item}"));
+                p.console(&format!("give Alice {item}"))?;
+                p.wait(10)?;
+            }
+            p.mark("picked-up coal");
+            p.console("summon item 0.5 -60 0.5 {Item:{id:\"minecraft:coal\",count:1}}")?;
+            p.wait(60)?;
+            // What is known by then is sent again at the next join.
+            p.mark("leave");
+            let mut alice = p.bots.pop().ok_or("no player")?;
+            alice.leave()?;
+            for line in alice.trace.take().unwrap_or_default() {
+                let _ = writeln!(p.trace, "Alice {line}");
+            }
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            let mut again = Bot::join(p.server.address, "Alice", true)?;
+            if let Some(trace) = &mut again.trace {
+                trace.insert(0, "play #act join-again".into());
+            }
+            p.bots.push(again);
+            settle(&mut p.bots)?;
+            p.wait(20)?;
+        }
+        "tools" => {
+            p.reset()?;
+            p.give(&["iron_axe", "iron_shovel", "honeycomb 2"])?;
+            p.console("setblock 2 -60 1 oak_log")?;
+            p.console("setblock -2 -60 1 copper_block")?;
+            p.mark("axe-on-log");
+            p.click(2, -60, 1)?;
+            p.wait(10)?;
+            p.hold(1)?;
+            p.mark("shovel-on-grass");
+            p.click(2, -61, 2)?;
+            p.wait(10)?;
+            p.hold(2)?;
+            p.mark("honeycomb-on-copper");
+            p.click(-2, -60, 1)?;
+            p.wait(10)?;
+            p.hold(0)?;
+            p.mark("axe-on-waxed");
+            p.click(-2, -60, 1)?;
+            p.wait(10)?;
+            p.console("setblock -2 -60 1 exposed_copper")?;
+            p.mark("axe-on-exposed");
+            p.click(-2, -60, 1)?;
+            p.wait(10)?;
+            p.console("setblock 2 -61 2 grass_block")?;
+        }
+        "shelf" => {
+            p.reset()?;
+            p.console("setblock 1 -59 2 oak_shelf[facing=north]")?;
+            p.give(&["diamond 3", "emerald 2", "stick"])?;
+            for (mark, x) in [("shelf-puts", 0.5), ("shelf-takes", 0.5)] {
+                p.mark(mark);
+                p.click_face([1, -59, 2], Direction::North, [x, 0.5, 0.0])?;
+                p.wait(10)?;
+            }
+            p.console("setblock 1 -59 3 redstone_block")?;
+            p.wait(6)?;
+            p.mark("shelf-powered-swaps");
+            p.click_face([1, -59, 2], Direction::North, [0.5, 0.5, 0.0])?;
+            p.wait(10)?;
+            p.mark("shelf-broken");
+            p.console("setblock 1 -59 2 air destroy")?;
+            p.wait(20)?;
+        }
+        "channeling" => {
+            p.reset()?;
+            p.console("weather thunder")?;
+            p.wait(140)?;
+            p.give(&["trident[enchantments={channeling:1}]"])?;
+            p.console("summon cow 0.5 -60 6.5 {NoAI:1b}")?;
+            p.console("tp Alice 0.5 -60 0.5 0 7")?;
+            p.wait(20)?;
+            p.mark("channeling-throw");
+            p.use_item(20)?;
+            p.action(PlayerActionKind::ReleaseUseItem, 0, 0, 0)?;
+            p.wait(60)?;
+            p.mark("-");
+            p.console("weather clear")?;
+            p.console("kill @e[type=!player]")?;
+            p.console("fill -6 -60 -6 8 -55 10 air")?;
+            p.wait(140)?;
+        }
+        "tnt-dispenser" => {
+            p.reset()?;
+            p.console("setblock 2 -60 2 dispenser[facing=south]")?;
+            p.console("setblock 2 -59 2 hopper")?;
+            p.console("summon item 2.5 -58 2.5 {Item:{id:\"minecraft:tnt\",count:1}}")?;
+            p.wait(60)?;
+            p.mark("dispenser-lights-tnt");
+            p.console("setblock 2 -60 1 redstone_block")?;
+            p.wait(30)?;
+            p.mark("-");
+            p.console("kill @e[type=tnt]")?;
+            p.console("setblock 2 -60 1 air")?;
+            p.console("setblock 2 -59 2 air")?;
+        }
+        "execute" => {
+            p.reset()?;
+            p.console("op Alice")?;
+            p.console("summon cow 2.5 -60 4.5 {NoAI:1b}")?;
+            p.console("summon cow -2.5 -60 4.5 {NoAI:1b}")?;
+            for command in [
+                "execute as @e[type=cow] run say moo",
+                "execute as @e[type=cow] run data get entity @s Health",
+                "execute at @e[type=cow] run setblock ~ ~2 ~ stone",
+                "execute if block 0 -61 0 grass_block",
+                "execute unless entity @e[type=pig]",
+                "execute if entity @e[type=cow]",
+                "execute if block 0 -61 0 stone run say never",
+                "execute positioned 1 -60 1 rotated 90 0 run tp @s ^ ^ ^1",
+                "execute in the_nether run seed",
+            ] {
+                p.mark(&format!("command /{command}"));
+                p.send(Serverbound::ChatCommand(ChatCommand {
+                    command: McString(command.into()),
+                }))?;
+                p.wait(10)?;
+            }
+            p.console("deop Alice")?;
+            p.console("tp Alice 0.5 -60 0.5 0 0")?;
+        }
         "two-cows" => {
             p.reset()?;
             p.mark("cows-appear");
