@@ -146,8 +146,13 @@ impl Game {
             block_state: Some(state),
             ..Context::default()
         };
-        for stack in self.roll_entity_loot(table, None, &context) {
-            self.pop_resource(click.pos, stack);
+        // Drawn all the same under the game rule `block_drops`, and given to nobody
+        // (`popResource`).
+        let picked_off = self.roll_entity_loot(table, None, &context);
+        if self.block_drops() {
+            for stack in picked_off {
+                self.pop_resource(click.pos, stack);
+            }
         }
         let pitch = 0.8 + self.loot.level.next_float() * 0.4;
         let pos = [click.pos.x, click.pos.y, click.pos.z];

@@ -224,7 +224,7 @@ fn shape<V: BlockView>(
             with(state, arm, chorus::joins(towards, next))
         }
         "FireBlock" | "SoulFireBlock" => fire::shape(world, pos, state),
-        "CakeBlock" => unless_held(Direction::Down),
+        "CakeBlock" | "CandleCakeBlock" => unless_held(Direction::Down),
         "BigDripleafBlock" => dripleaf::shape(world, pos, state, towards, next),
         "MossyCarpetBlock" => moss::shape(world, pos, state),
         "MultifaceBlock" => multiface::shape(state, towards, next),

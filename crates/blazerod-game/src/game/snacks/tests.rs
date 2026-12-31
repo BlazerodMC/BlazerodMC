@@ -303,3 +303,34 @@ fn powder_snow_is_placed_from_its_bucket_which_stays_in_the_hand() {
         assert_eq!(sounds(&mut game, other), [(poured, 0.8)]);
     }
 }
+
+#[test]
+fn a_cake_with_or_without_a_candle_goes_with_its_ground() {
+    for (cake, left) in [
+        (cake(0), Vec::new()),
+        (Block::CANDLE_CAKE.default_state(), vec![(Item::CANDLE, 1)]),
+    ] {
+        let (mut game, _) = beside("minecraft:stick", cake);
+        let under = [AT[0], AT[1] - 1, AT[2]];
+        let air = Block::AIR.default_state();
+        game.chunks.change_block(under, air, UPDATE_ALL);
+        game.tick();
+        assert_eq!(there(&game).block(), Block::AIR, "{cake:?}");
+        assert_eq!(lying(&game), left, "{cake:?}");
+    }
+}
+
+#[test]
+fn what_is_picked_off_obeys_block_drops() {
+    let bush = Block::SWEET_BERRY_BUSH.default_state();
+    let bush = bush.set(properties::AGE, 3).unwrap();
+    let vines = Block::CAVE_VINES.default_state();
+    let vines = vines.set(properties::BERRIES, true).unwrap();
+    for state in [bush, vines] {
+        let (mut game, id) = beside("minecraft:stick", state);
+        game.set_block_drops(false);
+        click(&mut game, id, AT, false);
+        assert_ne!(there(&game), state);
+        assert!(lying(&game).is_empty(), "{state:?}");
+    }
+}
