@@ -630,6 +630,62 @@ fn a_template_s_block_entity_keeps_what_it_holds() {
     assert!(chunks.iter().all(|chunk| chunk.block_data.is_empty()));
 }
 
+/// The loot table of a container of a template is saved with its seed and what the
+/// template gave it besides, whatever the container.
+#[test]
+fn a_loot_table_is_saved_for_each_container_beside_what_it_holds() {
+    let containers = [
+        ("minecraft:chest", "minecraft:chest"),
+        ("minecraft:trapped_chest", "minecraft:trapped_chest"),
+        ("minecraft:waxed_oxidized_copper_chest", "minecraft:chest"),
+        ("minecraft:barrel", "minecraft:barrel"),
+        ("minecraft:dispenser", "minecraft:dispenser"),
+        ("minecraft:dropper", "minecraft:dropper"),
+        ("minecraft:hopper", "minecraft:hopper"),
+        ("minecraft:crafter", "minecraft:crafter"),
+        ("minecraft:red_shulker_box", "minecraft:shulker_box"),
+        ("minecraft:decorated_pot", "minecraft:decorated_pot"),
+    ];
+    let at = |i: usize| [-20 + i as i32, 40, 3];
+    let pot = at(containers.len() - 1);
+    let mut held = Compound::new();
+    held.insert("id", Tag::String("minecraft:decorated_pot".into()));
+    held.insert("sherds", Tag::String("kept".into()));
+    let mut bytes = Vec::new();
+    blazerod_nbt::write_named(&held, &mut bytes);
+
+    let mut saved = region();
+    let mut chunks = saved.each_ref().map(proto);
+    let mut decoration = Region::new(&mut chunks);
+    for (i, (block, _)) in containers.iter().enumerate() {
+        let block = Block::from_name(block).unwrap();
+        assert!(decoration.set_block(at(i), state(block), 2));
+    }
+    decoration.set_block_data(pot, bytes.leak());
+    for (saved, chunk) in saved.iter_mut().zip(chunks) {
+        keep(saved, chunk, false);
+        let pos = saved.chunk().pos();
+        let loot = (0..containers.len()).map(|i| (at(i), "minecraft:chests/a", i as i64));
+        saved.keep_loot(loot.filter(|one| (one.0[0] >> 4, one.0[2] >> 4) == (pos.x, pos.z)));
+    }
+    for (i, (block, id)) in containers.iter().enumerate() {
+        let [x, y, z] = at(i);
+        let entry = saved.iter().find_map(|chunk| {
+            let pos = chunk.chunk().pos();
+            let here = (x >> 4, z >> 4) == (pos.x, pos.z);
+            here.then(|| chunk.block_entity(x, y, z)).flatten()
+        });
+        let entry = entry.unwrap_or_else(|| panic!("{block}: no entry"));
+        assert_eq!(entry.get("id"), Some(&Tag::String((*id).into())), "{block}");
+        let table = Tag::String("minecraft:chests/a".into());
+        assert_eq!(entry.get("LootTable"), Some(&table), "{block}");
+        let seed = (i != 0).then_some(Tag::Long(i as i64));
+        assert_eq!(entry.get("LootTableSeed"), seed.as_ref(), "{block}");
+        let sherds = (at(i) == pot).then(|| Tag::String("kept".into()));
+        assert_eq!(entry.get("sherds"), sherds.as_ref(), "{block}");
+    }
+}
+
 /// A dungeon built by its feature is there after the chunks are written and read back,
 /// with the loot table and seed of its chests and the entity of its spawner, and stays
 /// when a neighbour is decorated afterwards.

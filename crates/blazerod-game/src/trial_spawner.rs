@@ -172,6 +172,31 @@ pub(crate) fn update_tag(state: BlockState, entry: &Compound) -> Compound {
     sent
 }
 
+/// `overrideEntityToSpawn`, as a spawn egg does: both configs, written in the entry, make only
+/// `entity`, and nothing of a fight is left.
+pub(crate) fn override_entity(entry: &mut Compound, entity: Compound) {
+    let mut data = Compound::new();
+    data.insert("entity", Tag::Compound(entity));
+    let mut potential = Compound::new();
+    potential.insert("data", Tag::Compound(data));
+    potential.insert("weight", Tag::Int(1));
+    for (key, ominous) in [("normal_config", false), ("ominous_config", true)] {
+        let mut written = Compound::new();
+        for (field, value) in config(entry, ominous).into_iter().flat_map(Compound::iter) {
+            // The counts of a named config read as doubles: they are floats.
+            let value = match value {
+                Tag::Double(count) => Tag::Float(*count as f32),
+                value => value.clone(),
+            };
+            written.insert(field.clone(), value);
+        }
+        let potentials = vec![Tag::Compound(potential.clone())];
+        written.insert("spawn_potentials", Tag::List(potentials));
+        entry.insert(key, Tag::Compound(written));
+    }
+    Data::default().write(entry);
+}
+
 impl Data {
     pub(crate) fn read(entry: &Compound) -> Self {
         let ids = |key| {
