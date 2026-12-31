@@ -59,7 +59,7 @@ use crate::collision::{BlockView, Bounds};
 use crate::world_change::MAX_CHUNK;
 pub(crate) use bonemeal::bonemeal;
 use context::Context;
-pub(crate) use context::is_water_at;
+pub(crate) use context::{is_water_at, is_water_source};
 pub(crate) use fire::{FireWorld, Surroundings, lava as lava_tick, tick as fire_tick};
 
 /// `BaseFireBlock.canBePlacedAt` without the portals: the fire which may be lit at `pos`.

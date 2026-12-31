@@ -2,7 +2,7 @@
 //! (`FallingBlockEntity`).
 
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{Block, BlockState, Fluid, Item, properties};
+use blazerod_data::{Block, BlockState, Item, properties};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
@@ -137,7 +137,7 @@ impl Game {
             block.removed = true;
         }
         // Set down in a source, it holds that water.
-        let source = current.is_some_and(|current| current.fluid() == Fluid::WATER);
+        let source = current.is_some_and(block::is_water_source);
         let wet = state.set(properties::WATERLOGGED, true).filter(|_| source);
         if stays
             && self

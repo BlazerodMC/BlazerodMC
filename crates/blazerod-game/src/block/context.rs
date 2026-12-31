@@ -395,6 +395,12 @@ pub(crate) fn is_water_at(state: BlockState) -> bool {
     has_fluid_tag(state.fluid(), "minecraft:water")
 }
 
+/// `isSourceOfType(Fluids.WATER)`: flowing water has the same fluid here, with fewer than eight
+/// levels or falling.
+pub(crate) fn is_water_source(state: BlockState) -> bool {
+    state.fluid() == Fluid::WATER && state.fluid_amount() == 8 && !state.fluid_falling()
+}
+
 /// `SnowyBlock.isSnowySetting`: what makes the block under it snowy.
 pub(super) fn is_snow(above: BlockState) -> bool {
     has_tag(above.block(), "minecraft:snow")

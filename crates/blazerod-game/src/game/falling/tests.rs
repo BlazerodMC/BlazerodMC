@@ -700,3 +700,21 @@ fn what_is_set_down_in_a_source_holds_its_water() {
     );
     assert_eq!(state.get(properties::WATERLOGGED), Some(true));
 }
+
+#[test]
+fn what_is_set_down_in_flowing_water_stays_dry() {
+    let mut game = flat();
+    let water = Block::WATER.default_state();
+    let water = water.with_property("level", "1").expect("a level");
+    set_state(&mut game, [0, Y, 0], water);
+    let data = "{BlockState:{id:\"minecraft:oak_slab\"}}";
+    let at_height = f64::from(Y) + 0.1;
+    game.run_console(
+        &format!("summon falling_block 0.5 {at_height} 0.5 {data}"),
+        true,
+    );
+    run(&mut game, 3);
+    let state = game.chunks.block_state(0, Y, 0).expect("loaded");
+    assert_eq!(state.block(), Block::OAK_SLAB);
+    assert_eq!(state.get(properties::WATERLOGGED), Some(false));
+}
