@@ -48,15 +48,11 @@ impl Mob {
             .filter(|&(far, one)| far <= NOTICED * NOTICED && self.sees(one, seen))
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, one)| one.position);
-        if zombie.is_none() && self.fear == 0 {
+        let attacker = self.attacker_at(seen);
+        if zombie.is_none() && attacker.is_none() && self.fear == 0 {
             return None;
         }
-        let attacker = self.attacker().filter(|_| self.fear > 0);
-        let threat = zombie.or_else(|| {
-            let mut all = seen.players.iter().chain(seen.others);
-            all.find(|one| Some(one.id) == attacker)
-                .map(|one| one.position)
-        });
+        let threat = zombie.or(attacker);
         match threat {
             Some(at) if squared(self.position, at) < TOO_CLOSE * TOO_CLOSE => {
                 // Ten askings of ten cells each, as vanilla's flight.

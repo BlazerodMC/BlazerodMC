@@ -141,11 +141,12 @@ fn a_villager_flees_a_zombie() {
     );
     summon(&mut game, player, [0.0, 0.0, 3.0], STILL);
     let zombie = game.mobs().iter().last().unwrap().position;
-    // Three blocks off at first; it gets past six, and strolls may bring it back later.
+    // Three blocks off at first; it gets past six while it panics, which no stroll is.
     let away = (0..200).any(|_| {
         game.tick();
-        let end = mob(&game, one).position;
-        (end[0] - zombie[0]).hypot(end[2] - zombie[2]) > 6.0
+        let them = mob(&game, one);
+        let end = them.position;
+        them.in_panic() && (end[0] - zombie[0]).hypot(end[2] - zombie[2]) > 6.0
     });
     assert!(away, "{zombie:?} {:?}", mob(&game, one).position);
 }
@@ -177,4 +178,24 @@ fn an_invulnerable_villager_is_left_alone() {
     ticks(&mut game, 100);
     assert_eq!(mob(&game, id).hunt.target, None);
     assert!(mob(&game, id).others.is_empty());
+}
+
+#[test]
+fn a_villager_minds_the_others_near_it() {
+    let (mut game, player) = unwatched();
+    let one = villager(
+        &mut game,
+        player,
+        [0.0, 0.0, 3.0],
+        "{PersistenceRequired:1b}",
+    );
+    let two = villager(&mut game, player, [2.0, 0.0, 3.0], STILL);
+    let zombie = summon(&mut game, player, [0.0, 0.0, 9.0], STILL);
+    ticks(&mut game, 25);
+    let them = mob(&game, one);
+    let friends: Vec<_> = them.kin.iter().map(|one| one.id).collect();
+    assert_eq!(friends, [two]);
+    // Filled again, not added to.
+    let near: Vec<_> = them.others.iter().map(|one| one.id).collect();
+    assert_eq!(near, [zombie]);
 }

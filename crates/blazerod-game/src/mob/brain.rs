@@ -50,6 +50,9 @@ pub(crate) struct Brain {
     /// The zombie it sees close by and whether it was hurt, as last sensed.
     hostile: bool,
     hurt: bool,
+    /// Who hurt it: kept after the hit is forgotten, while they are about and it panics
+    /// (`HURT_BY_ENTITY`).
+    pub(super) hurt_by: Option<i32>,
     sense_in: Option<u32>,
     /// The way being walked to the target: where it led, and until which tick.
     walking: Option<([f64; 3], u32)>,
@@ -84,16 +87,13 @@ impl Mob {
 
     /// `ShufflingList`: the choices in the order they are tried in, the heavier ones likelier
     /// first.
-    fn shuffled(&mut self, choices: &[(Choice, u8)]) -> Vec<Choice> {
-        let mut keyed: Vec<_> = choices
-            .iter()
-            .map(|&(choice, weight)| {
-                let drawn = f64::from(self.ai.random.next_float());
-                (-drawn.powf(1.0 / f64::from(weight)), choice)
-            })
-            .collect();
-        keyed.sort_by(|a, b| a.0.total_cmp(&b.0));
-        keyed.into_iter().map(|(_, choice)| choice).collect()
+    fn shuffled<const N: usize>(&mut self, choices: [(Choice, u8); N]) -> [Choice; N] {
+        let mut keyed = choices.map(|(choice, weight)| {
+            let drawn = f64::from(self.ai.random.next_float());
+            (-drawn.powf(1.0 / f64::from(weight)), choice)
+        });
+        keyed.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+        keyed.map(|(_, choice)| choice)
     }
 
     /// Where `aim` is now, and how high its eyes are.
@@ -119,14 +119,16 @@ impl Mob {
     ) -> Option<i32> {
         let [x, y, z] = self.position;
         let eyes = [x, y + self.eye_height(), z];
-        among
-            .map(|(id, at, height)| (squared(self.position, at), id, at, height))
-            .filter(|&(far, _, [x, y, z], height)| {
-                let theirs = [x, y + height, z];
-                far <= NEAR * NEAR && clip(seen, eyes, theirs)
-            })
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, id, ..)| id)
+        // A ray only to one nearer than the best seen so far.
+        let mut best = None;
+        let mut nearest = NEAR * NEAR;
+        for (id, at @ [x, y, z], height) in among {
+            let far = squared(self.position, at);
+            if far <= nearest && clip(seen, eyes, [x, y + height, z]) {
+                (best, nearest) = (Some(id), far);
+            }
+        }
+        best
     }
 
     fn sense<V: BlockView>(&mut self, seen: &Seen<V>) {
@@ -147,13 +149,20 @@ impl Mob {
             .iter()
             .any(|one| squared(self.position, one.position) <= NEAR * NEAR && self.sees(one, seen));
         self.brain.hurt = self.fear > 0;
+        if self.brain.hurt {
+            self.brain.hurt_by = self.attacker();
+        }
     }
 
-    /// The one who hurt it, if it is still about.
-    fn attacker_at<V: BlockView>(&self, seen: &Seen<V>) -> Option<[f64; 3]> {
-        let id = self.attacker()?;
+    /// Where the one who hurt it is, if still about (`HurtBySensor` forgets the dead and gone).
+    pub(super) fn attacker_at<V: BlockView>(&mut self, seen: &Seen<V>) -> Option<[f64; 3]> {
+        let id = self.brain.hurt_by?;
         let mut all = seen.players.iter().chain(seen.others);
-        all.find(|one| one.id == id).map(|one| one.position)
+        let found = all.find(|one| one.id == id && one.alive);
+        if found.is_none() {
+            self.brain.hurt_by = None;
+        }
+        found.map(|one| one.position)
     }
 
     /// `VillagerPanicTrigger` and `VillagerCalmDown`.
@@ -165,11 +174,12 @@ impl Mob {
             (self.brain.rests, self.brain.stares) = (0, 0);
         }
         if !scared && self.brain.activity == Activity::Panic {
+            // Not while the one who hurt it stands near, however long ago the hit.
             let at = self.attacker_at(seen);
             let near = |at| squared(self.position, at) <= CALM_WITHIN * CALM_WITHIN;
-            // The one who hurt it is forgotten with the hit.
-            if self.fear == 0 || !at.is_some_and(near) {
+            if !at.is_some_and(near) {
                 self.brain.activity = Activity::Idle;
+                self.brain.hurt_by = None;
                 (self.brain.walk_target, self.brain.look_target) = (None, None);
             }
         }
@@ -189,7 +199,7 @@ impl Mob {
             (Choice::Approach, 1),
             (Choice::Nothing, 1),
         ];
-        for choice in self.shuffled(&choices) {
+        for choice in self.shuffled(choices) {
             let free = self.brain.walk_target.is_none();
             match choice {
                 Choice::Visit => {
@@ -244,7 +254,7 @@ impl Mob {
             (Choice::Player, 2),
             (Choice::Nothing, nothing),
         ];
-        for choice in self.shuffled(&choices) {
+        for choice in self.shuffled(choices) {
             let free = self.brain.look_target.is_none();
             let found = match choice {
                 Choice::Villager if free => {
@@ -280,7 +290,13 @@ impl Mob {
             Some(until) => until,
             None => self.ticks_between(45, 90),
         };
-        match Self::place_of(aim, seen) {
+        // One no longer in sight is dropped.
+        let [x, y, z] = self.position;
+        let eyes = [x, y + self.eye_height(), z];
+        let in_sight = |&([x, y, z], height): &([f64; 3], f64)| {
+            matches!(aim, Aim::Spot(_)) || clip(seen, eyes, [x, y + height, z])
+        };
+        match Self::place_of(aim, seen).filter(in_sight) {
             Some(([x, y, z], eyes)) if self.ticks <= until => {
                 self.brain.looking = Some(until);
                 self.control.look_at_by([x, y + eyes, z], LOOK_TURN);
@@ -355,6 +371,13 @@ impl Mob {
 /// Whether nothing stands between the two.
 fn clip<V: BlockView>(seen: &Seen<V>, from: [f64; 3], to: [f64; 3]) -> bool {
     crate::raycast::clip_colliders(seen.world, from, to).is_none()
+}
+
+#[cfg(test)]
+impl Mob {
+    pub(crate) fn in_panic(&self) -> bool {
+        self.brain.activity == Activity::Panic
+    }
 }
 
 #[cfg(test)]
