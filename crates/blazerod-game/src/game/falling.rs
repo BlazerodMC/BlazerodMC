@@ -11,9 +11,11 @@ use blazerod_worldgen::random::RandomSource;
 use super::Game;
 use super::damage::{Placed, Through};
 use super::window::anvil::{is_anvil, worn};
+use crate::block;
 use crate::body::cell;
 use crate::collision::{BlockView, Bounds};
 use crate::falling::{FallingBlock, is_free};
+use crate::loaded_chunks::Fallen;
 use crate::world_change::UPDATE_ALL;
 
 /// `DATA_START_POS`, the first of the entity's own.
@@ -45,18 +47,40 @@ fn gives_way(current: BlockState) -> bool {
     }
 }
 
+/// The `LevelEvent` of one which breaks where it lands (`onBrokenAfterFall`).
+fn broken_sound(block: Block) -> Option<i32> {
+    match block {
+        Block::POINTED_DRIPSTONE => Some(1045),
+        Block::SULFUR_SPIKE => Some(1052),
+        Block::ICICLE => Some(1055),
+        _ => is_anvil(block).then_some(ANVIL_BREAKS),
+    }
+}
+
 impl Game {
-    /// The entity of `state`, which leaves the cell `pos` (`FallingBlockEntity.fall`).
-    pub(super) fn spawn_falling(&mut self, pos: [i32; 3], state: BlockState) {
+    /// The entities of the blocks which have left their cells.
+    pub(super) fn spawn_fallen(&mut self) {
+        for fallen in std::mem::take(&mut self.chunks.fallen) {
+            self.spawn_falling(fallen);
+        }
+    }
+
+    /// The entity of one (`FallingBlockEntity.fall`).
+    fn spawn_falling(&mut self, fallen: Fallen) {
+        let Fallen { pos, state, hurts } = fallen;
         let [x, y, z] = pos.map(f64::from);
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
         let at = [x + 0.5, y, z + 0.5];
+        // Its water stays behind.
+        let state = state.set(properties::WATERLOGGED, false).unwrap_or(state);
         let mut block = FallingBlock::new(self.last_entity_id, uuid, at, state);
         // `AnvilBlock.falling`.
-        if state.block().class() == "AnvilBlock" {
-            block.hurts = Some((2.0, 40));
-        }
+        block.hurts = if state.block().class() == "AnvilBlock" {
+            Some((2.0, 40))
+        } else {
+            hurts
+        };
         self.add_entity(block);
     }
 
@@ -83,6 +107,7 @@ impl Game {
         };
         let (state, cancelled) = (block.state, block.cancel_drop);
         let anvil = state.block().class() == "AnvilBlock" && !silent;
+        let sound = broken_sound(state.block()).filter(|_| !silent);
         let pos = cell(position);
         let [x, y, z] = pos;
         let current = self.chunks.block_state(x, y, z);
@@ -97,17 +122,20 @@ impl Game {
             if let Some(block) = self.entities.store.at_mut::<FallingBlock>(at) {
                 block.removed = true;
             }
-            if anvil {
-                self.level_event(ANVIL_BREAKS, pos, 0);
+            if let Some(sound) = sound {
+                self.level_event(sound, pos, 0);
             }
             return;
         }
         let below = self.chunks.block_state(x, y - 1, z);
         let held = below.is_some_and(|below| !is_free(below));
-        let stays = on_ground && held && current.is_some_and(gives_way);
+        // A stalactite has nothing to hang from on a floor.
+        let holds = |heights| block::can_survive(&self.chunks, heights, pos, state);
+        let survives = self.chunks.heights(pos).is_none_or(holds);
+        let stays = on_ground && held && current.is_some_and(gives_way) && survives;
         let stays = stays && crate::block::holds_where_it_lands(&self.chunks, pos, state);
         // `FallingBlockEntity.tick`: a block which takes water and lands in a source has it.
-        let state = match current.is_some_and(crate::block::still_water) {
+        let state = match current.is_some_and(block::is_water_source) {
             true => state.set(properties::WATERLOGGED, true).unwrap_or(state),
             false => state,
         };
@@ -122,8 +150,8 @@ impl Game {
         }
         if drops && self.game_rules.values.entity_drops {
             // Not one which is given up in the air.
-            if anvil && on_ground {
-                self.level_event(ANVIL_BREAKS, pos, 0);
+            if let Some(sound) = sound.filter(|_| on_ground) {
+                self.level_event(sound, pos, 0);
             }
             self.drop_block_item(position, fell);
         }
@@ -169,6 +197,8 @@ impl Game {
     ) {
         let kind = if is_anvil(block) {
             "minecraft:falling_anvil"
+        } else if block.survival() == "SpeleothemBlock" {
+            "minecraft:falling_stalactite"
         } else {
             "minecraft:falling_block"
         };

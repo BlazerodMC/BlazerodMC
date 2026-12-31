@@ -209,3 +209,24 @@ impl LoadedChunks {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wire_joins_a_hook_only_when_it_faces_back() {
+        for towards in [
+            Direction::North,
+            Direction::South,
+            Direction::West,
+            Direction::East,
+        ] {
+            for (faces, joins) in [(towards.opposite(), true), (towards, false)] {
+                let hook = Block::TRIPWIRE_HOOK.default_state();
+                let hook = hook.set(properties::FACING, faces.facing()).expect("hook");
+                assert_eq!(connects(hook, towards), joins, "{towards:?} {faces:?}");
+            }
+        }
+    }
+}
