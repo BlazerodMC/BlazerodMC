@@ -1461,3 +1461,87 @@ fn bane_of_arthropods_slows_what_it_strikes() {
         "{duration}"
     );
 }
+
+/// The sweep and the spear run the `post_attack` of the weapon too.
+#[test]
+fn bane_of_arthropods_slows_through_a_sweep_and_a_spear() {
+    let slowed = |game: &Game, id: i32| {
+        let mob = game.mobs().get(id).unwrap();
+        mob.effects.get(MobEffect::SLOWNESS).is_some()
+    };
+    let spider = |game: &mut Game, at: [f64; 3]| {
+        let [x, y, z] = at;
+        game.run_console(
+            &format!("summon spider {x:?} {y:?} {z:?} {{NoAI:1b}}"),
+            true,
+        );
+        game.mobs().iter().next().unwrap().id
+    };
+    let bane = "\"minecraft:bane_of_arthropods\":1";
+
+    let (mut game, attacker, victim) = duel();
+    give(&mut game, attacker, 0, &blade("iron_sword", bane));
+    ticks(&mut game, 30);
+    let beside = spider(&mut game, [EAST[0], EAST[1], EAST[2] + 0.8]);
+    charged_hit(&mut game, attacker, victim);
+    assert!(slowed(&game, beside), "sweep");
+
+    let (mut game, attacker, near, far) = spear_line();
+    for id in [near, far] {
+        place(&mut game, id, [0.5, FLOOR, 8.5], 0.0);
+    }
+    give(&mut game, attacker, 0, &blade("iron_spear", bane));
+    ticks(&mut game, 30);
+    let ahead = spider(&mut game, [3.5, FLOOR, 0.5]);
+    // Down at it: a spider is lower than the eyes.
+    game.players.get_mut(&attacker).unwrap().player.pitch = 20.0;
+    jab(&mut game, attacker);
+    assert!(slowed(&game, ahead), "spear");
+}
+
+/// The length of the slowness is drawn anew each time, between 1.5 s and what the level allows.
+#[test]
+fn the_slowness_of_bane_lasts_between_its_bounds() {
+    let (mut game, attacker, _) = duel();
+    let sword = blade("wooden_sword", "\"minecraft:bane_of_arthropods\":4");
+    give(&mut game, attacker, 0, &sword);
+    let Slot::Stack(sword) = game.players[&attacker].player.inventory().slots[0].clone() else {
+        panic!("no sword");
+    };
+    game.run_console(&format!("summon spider 3.5 {FLOOR} 3.5 {{NoAI:1b}}"), true);
+    let id = game.mobs().iter().next().unwrap().id;
+    let lengths: Vec<i32> = (0..200)
+        .map(|_| {
+            game.remove_mob_effect(id, None);
+            game.after_blow(id, Some(&sword));
+            let mob = game.mobs().get(id).unwrap();
+            mob.effects
+                .get(MobEffect::SLOWNESS)
+                .expect("slowed")
+                .duration
+        })
+        .collect();
+    let (shortest, longest) = (lengths.iter().min(), lengths.iter().max());
+    assert!(matches!(shortest, Some(30..=34)), "{shortest:?}");
+    assert!(matches!(longest, Some(56..=60)), "{longest:?}");
+}
+
+/// An arrow which strikes reads Breach on the bow which shot it.
+#[test]
+fn a_shot_arrow_goes_through_armor_by_the_breach_of_its_bow() {
+    let lost = |levels: &str| {
+        let (mut game, _, victim) = duel();
+        armored(&mut game, victim);
+        heal(&mut game, victim);
+        let [x, y, z] = [EAST[0], EAST[1] + 3.0, EAST[2]];
+        let bow = blade("bow", levels);
+        game.run_console(
+            &format!("summon arrow {x:?} {y:?} {z:?} {{Motion:[0.0d,-2.0d,0.0d],weapon:{bow}}}"),
+            true,
+        );
+        ticks(&mut game, 3);
+        20.0 - health(&game, victim)
+    };
+    let (plain, breached) = (lost(""), lost("\"minecraft:breach\":4"));
+    assert!(plain > 0.0 && breached > 2.0 * plain, "{plain} {breached}");
+}

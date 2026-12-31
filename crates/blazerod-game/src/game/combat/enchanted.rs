@@ -201,8 +201,11 @@ impl Game {
             return;
         };
         for (effect, [shortest, longest, least, most]) in inflicted(weapon, kind) {
+            let Some(mob) = self.entities.store.get_mut::<Mob>(target) else {
+                return;
+            };
             // The effect is picked among one, then its duration and amplifier.
-            let random = &mut self.entities.random;
+            let random = &mut mob.ai.random;
             random.next_int_bounded(1);
             let seconds = random.next_float() * (longest - shortest) + shortest;
             let amplifier = random.next_float() * (most - least) + least;
