@@ -1,15 +1,17 @@
 //! What a player carries, shown to others: on spawn, the occupied slots
 //! (`ServerEntity.sendPairingData`); at the end of a tick, those that changed
 //! (`LivingEntity.detectEquipmentUpdates`). And to the player, the slots the server moved or the
-//! client may have corrupted (`AbstractContainerMenu.broadcastChanges` and `sendAllDataToRemote`).
+//! client may have corrupted (`AbstractContainerMenu.broadcastChanges` and `sendAllDataToRemote`):
+//! the open menu keeps what the client has in each slot (`RemoteSlot`), and a slot alone is sent
+//! when it differs.
 
 use std::sync::Arc;
 
 use blazerod_data::DataComponentType;
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::clientbound::{ContainerSetSlot, EntityEvent};
+use blazerod_protocol::play::clientbound::{ContainerSetSlot, EntityEvent, SetCursorItem};
 use blazerod_protocol::play::entity::{EntityValue, EquipmentSlot, SetEquipment};
-use blazerod_protocol::play::item::ItemStack;
+use blazerod_protocol::play::item::{HashedStack, ItemStack};
 use blazerod_protocol::{Encode, Error, VarInt};
 
 use super::{Out, Playing, encoded};
@@ -19,8 +21,8 @@ use crate::inventory::{Inventory, MAX_CONTENT, OFFHAND, Slot, Stack, fit, set_co
 /// `EntityEvent`: the two hands swap their content.
 const SWAP_HANDS: i8 = 55;
 /// The `InventoryMenu` slots of the hotbar and off hand.
-const MENU_HOTBAR: i16 = 36;
-const MENU_OFFHAND: i16 = 45;
+const MENU_HOTBAR: usize = 36;
+const MENU_OFFHAND: usize = 45;
 /// Bytes sent back to self per tick. Beyond that, the remaining slots wait, all the longer as the
 /// send was large. Vanilla does not wait; 2 MB stacks would fill the output queue.
 const RESYNC_PACE: usize = 256 * 1024;
@@ -54,25 +56,82 @@ pub(super) struct Equipment {
     menu: Box<Menu>,
 }
 
-/// What the client has in the hotbar and the off hand.
+/// What the client has of the open menu, and what is to be sent of it.
 #[derive(Debug)]
 struct Menu {
-    /// `None`: to be resent no matter what.
-    known: [Option<Shown>; 10],
+    /// Each slot of the open menu, then the cursor. Empty: the menu was never sent.
+    remote: Vec<Remote>,
+    /// The same for the inventory's menu, and its `stateId`, while another window is open.
+    inventory: (Vec<Remote>, i32),
+    /// The hands are to be compared with [`Self::remote`].
     pending: bool,
+    /// Every slot is to be compared.
+    changed: bool,
     /// The whole content is to be resent.
     stale: bool,
     /// The content and the cursor as sent, kept after the first resend.
-    content: Option<(Vec<ItemStack>, ItemStack, u64)>,
+    content: Option<Content>,
     /// One bit per menu slot the client was last sent without its components.
     stripped: u64,
-    /// One bit per inventory slot the client wrote itself: what it holds there needs no sending.
-    written: u64,
     wait: usize,
-    /// `stateId` of the menu, 1 after `container_set_content`.
+    /// `stateId` of the open menu, each having its own.
     state_id: i32,
     /// `containerId` of the open window, 0 for the inventory.
     container: i32,
+}
+
+/// `RemoteSlot`: what the client has in one slot.
+#[derive(Debug, Clone)]
+enum Remote {
+    Sent(ItemStack),
+    /// What the client said it has, by a click.
+    Claimed(HashedStack),
+    Unknown,
+}
+
+impl Remote {
+    /// Whether the client has `current`. A claim with components is not believed: we do not
+    /// compute their hashes, so the slot is sent.
+    fn matches(&mut self, current: &ItemStack) -> bool {
+        let same = match self {
+            Self::Sent(sent) => return sent == current,
+            Self::Claimed(None) => *current == ItemStack::EMPTY,
+            Self::Claimed(Some(claim)) => {
+                current.item == claim.item
+                    && current.count == claim.count.0
+                    && current.added.is_empty()
+                    && claim.added.0.is_empty()
+                    && current.removed.len() == claim.removed.0.len()
+                    && current.removed.iter().all(|c| claim.removed.0.contains(c))
+            }
+            Self::Unknown => false,
+        };
+        if same {
+            *self = Self::Sent(current.clone());
+        }
+        same
+    }
+}
+
+/// The `container_set_content` of a menu, and each of its slots as it is, which the client is
+/// taken to have: a component which does not fit in a frame is not sent again for that.
+type Content = ((Vec<ItemStack>, ItemStack, u64), Vec<ItemStack>);
+
+/// What the client has after `slots` were sent.
+fn all_sent(slots: &[ItemStack]) -> Vec<Remote> {
+    slots.iter().cloned().map(Remote::Sent).collect()
+}
+
+/// The `InventoryMenu` slot of the `Inventory` slot `slot`.
+fn menu_slot(slot: usize) -> Option<usize> {
+    match slot {
+        OFFHAND => Some(MENU_OFFHAND),
+        0..9 => Some(MENU_HOTBAR + slot),
+        9..36 => Some(slot),
+        // The armor, head first in the menu and last in the inventory.
+        36..40 => Some(44 - slot),
+        _ => None,
+    }
 }
 
 /// The off hand in [`Equipment::hands`] and [`Equipment::others`].
@@ -148,7 +207,7 @@ impl Equipment {
         let stacks: [Shown; 14] = std::array::from_fn(|index| Arc::new(wire(&source[index])));
         let hands: Box<[Shown; 10]> = Box::new(std::array::from_fn(|index| stacks[index].clone()));
         let others = Box::new(stacks.map(|stack| for_others(&stack)));
-        let known = std::array::from_fn(|index| Some(hands[index].clone()));
+        let remote = all_sent(&inventory.shown());
         let mut equipment = Self {
             shown: Box::new(std::array::from_fn(|_| others[OFF].clone())),
             hands,
@@ -159,12 +218,13 @@ impl Equipment {
             changed: false,
             equipped: None,
             menu: Box::new(Menu {
-                known,
+                remote,
+                inventory: (Vec::new(), 1),
                 pending: false,
+                changed: false,
                 stale: false,
                 content: None,
                 stripped: 0,
-                written: 0,
                 wait: 0,
                 state_id: 1,
                 container: 0,
@@ -188,10 +248,12 @@ impl Equipment {
         ]
     }
 
-    /// The inventory may have changed: [`Self::update`] will reread it, at most once per tick.
+    /// The inventory may have changed: [`Self::update`] will reread it, at most once per tick,
+    /// and what differs from what the client has is sent (`broadcastChanges`).
     pub(super) fn touch(&mut self) {
         self.touched = true;
         self.menu.content = None;
+        self.menu.changed = true;
     }
 
     /// What [`Self::touch`] was waiting for: only the changed slots are re-encoded.
@@ -199,7 +261,6 @@ impl Equipment {
         if !std::mem::take(&mut self.touched) {
             return;
         }
-        let written = std::mem::take(&mut self.menu.written);
         for (index, source) in self.source.iter_mut().enumerate() {
             let slot = &inventory.slots[source_slot(index)];
             if slot == source {
@@ -214,18 +275,13 @@ impl Equipment {
             self.changed = true;
             self.equipped = None;
         }
-        for (index, hand) in self.hands.iter().enumerate() {
-            if written & (1 << source_slot(index)) != 0 {
-                self.menu.known[index] = Some(hand.clone());
-            }
-        }
     }
 
     /// The client wrote slot `slot` of its inventory: the others see it, and it is not sent
     /// back (`setRemoteSlot`).
-    pub(super) fn creative_set(&mut self, slot: usize) {
+    pub(super) fn creative_set(&mut self, slot: usize, now: &Slot) {
         self.touch();
-        self.menu.written |= 1 << slot;
+        self.predicted(slot, now);
     }
 
     /// One bit per menu slot the client has without its components.
@@ -240,50 +296,110 @@ impl Equipment {
 
     /// The two hands swapped their stacks: the player receives both slots.
     fn swapped(&mut self) {
-        // The server moved them: what the client wrote no longer says what it has.
-        self.menu.written = 0;
         self.touch();
         self.menu.pending = true;
     }
 
     /// The client may have corrupted the slot `slot` of [`Self::hands`]: they receive it again.
     pub(super) fn resend(&mut self, slot: usize) {
-        self.menu.written &= !(1 << source_slot(slot));
-        self.menu.known[slot] = None;
+        self.doubt(source_slot(slot));
         self.menu.pending = true;
     }
 
-    /// Another window is open: it is sent whole, and for a table as long as it stays open.
-    pub(super) fn show_window(&mut self, container: i32) {
-        self.menu.container = container;
+    /// Where the open menu shows the `Inventory` slot `slot`.
+    fn remote_index(&self, slot: usize) -> Option<usize> {
+        if self.menu.container == 0 {
+            return menu_slot(slot);
+        }
+        // A window ends with the storage, the hotbar and, here, the cursor.
+        let storage = self.menu.remote.len().checked_sub(37)?;
+        match slot {
+            9..36 => Some(storage + slot - 9),
+            0..9 => Some(storage + 27 + slot),
+            _ => None,
+        }
+    }
+
+    /// The client may hold something else in the `Inventory` slot `slot`.
+    fn doubt(&mut self, slot: usize) {
+        if let Some(index) = self.remote_index(slot)
+            && let Some(remote) = self.menu.remote.get_mut(index)
+        {
+            *remote = Remote::Unknown;
+        }
+    }
+
+    /// The client used what it holds, and may have changed the `Inventory` slot `hand` of it.
+    pub(super) fn used(&mut self, hand: usize) {
+        self.doubt(hand);
         self.touch();
-        self.menu.stale = true;
+    }
+
+    /// Another window is open, or the inventory's again, 0.
+    pub(super) fn show_window(&mut self, container: i32) {
+        let menu = &mut self.menu;
+        // `transferState`: what was sent of the storage through a window is what the inventory's
+        // menu has.
+        if menu.container != 0
+            && let Some(storage) = menu.remote.len().checked_sub(37)
+            && let Some(known) = menu.inventory.0.get_mut(9..45)
+        {
+            known.clone_from_slice(&menu.remote[storage..storage + 36]);
+        }
+        if menu.container == 0 && container != 0 {
+            menu.inventory = (std::mem::take(&mut menu.remote), menu.state_id);
+        }
+        menu.container = container;
+        if container == 0 {
+            (menu.remote, menu.state_id) = std::mem::take(&mut menu.inventory);
+            self.touch();
+        } else {
+            menu.remote = Vec::new();
+            menu.state_id = 0;
+            self.refresh();
+            self.touch();
+        }
     }
 
     /// The client has predicted what is now in `Inventory` slot `slot`: nothing to resend.
     pub(super) fn predicted(&mut self, slot: usize, now: &Slot) {
-        if let Some(known) = self.menu.known.get_mut(hand(slot)) {
-            *known = Some(Arc::new(wire(now)));
+        if let Some(index) = self.remote_index(slot)
+            && let Some(remote) = self.menu.remote.get_mut(index)
+        {
+            *remote = Remote::Sent(wire(now));
         }
+    }
+
+    /// The `stateId` which a click on the open menu must carry to be believed.
+    pub(super) fn state_id(&self) -> i32 {
+        self.menu.state_id
+    }
+
+    /// What the client says it has after a click: the slots it changed, then its cursor. Every
+    /// slot is then compared (`setRemoteSlotUnsafe`, `broadcastChanges`).
+    pub(super) fn claimed(&mut self, slots: Vec<(i16, HashedStack)>, carried: HashedStack) {
+        if let Some((cursor, menu)) = self.menu.remote.split_last_mut() {
+            for (slot, claim) in slots {
+                let slot = usize::try_from(slot).ok();
+                if let Some(remote) = slot.and_then(|slot| menu.get_mut(slot)) {
+                    *remote = Remote::Claimed(claim);
+                }
+            }
+            *cursor = Remote::Claimed(carried);
+        }
+        self.touch();
     }
 
     /// The server changed `Inventory` slot `slot`: it is sent at once.
     pub(super) fn send_changed(&mut self, slot: usize, now: &Slot, out: &mut Vec<Out>) {
         self.touch();
-        // Another window is open: its slots are numbered otherwise, it is sent whole.
+        // Another window is open: its slots are numbered otherwise.
         if self.menu.container != 0 {
-            self.menu.stale = true;
             return;
         }
-        let menu = match slot {
-            OFFHAND => MENU_OFFHAND,
-            0..9 => MENU_HOTBAR + slot as i16,
-            // The armor, head first in the menu and last in the inventory.
-            36..40 => 44 - slot as i16,
-            _ => slot as i16,
-        };
+        let menu = menu_slot(slot).unwrap_or(slot) as i16;
         let state_id = self.menu.next_state();
-        if let Ok(packet) = set_slot(state_id, menu, &wire(now)) {
+        if let Ok(packet) = set_slot(0, state_id, menu, &wire(now)) {
             self.predicted(slot, now);
             out.push(packet);
         }
@@ -305,11 +421,13 @@ impl Equipment {
         }
         let sent = if std::mem::take(&mut self.menu.stale) {
             self.send_content(inventory, out)
+        } else if std::mem::take(&mut self.menu.changed) {
+            self.send_differences(inventory, out)
         } else if std::mem::take(&mut self.menu.pending) {
             // The slot numbers of `send_slots` are those of the inventory.
             match self.menu.container {
                 0 => self.send_slots(out),
-                _ => self.send_content(inventory, out),
+                _ => self.send_differences(inventory, out),
             }
         } else {
             return;
@@ -320,43 +438,86 @@ impl Equipment {
     /// `container_set_content`, cursor included: it also covers the pending slots. Returns the
     /// bytes sent.
     fn send_content(&mut self, inventory: impl FnOnce() -> Inventory, out: &mut Vec<Out>) -> usize {
-        let items = match self.menu.content.take() {
-            Some(items) => items,
-            None => match inventory().fitted_menu() {
-                Ok(content) => content,
-                Err(_) => return 0,
-            },
+        let content = self.menu.content.take().or_else(|| {
+            let inventory = inventory();
+            Some((inventory.fitted_menu().ok()?, inventory.shown()))
+        });
+        let Some(content) = content else {
+            return 0;
         };
         let state_id = self.menu.next_state();
-        let (stacks, carried, stripped) = items.clone();
+        let ((stacks, carried, stripped), slots) = content.clone();
         let packet = set_content(self.menu.container, state_id, stacks, carried);
-        self.menu.content = Some(items);
+        self.menu.remote = all_sent(&slots);
+        self.menu.content = Some(content);
         let Ok(packet) = packet else {
             return 0;
         };
-        self.menu.known = std::array::from_fn(|index| Some(self.hands[index].clone()));
         self.menu.pending = false;
+        self.menu.changed = false;
         self.menu.stripped = stripped;
         push(out, packet)
+    }
+
+    /// `broadcastChanges`: each slot which the client has otherwise, and the cursor.
+    fn send_differences(
+        &mut self,
+        inventory: impl FnOnce() -> Inventory,
+        out: &mut Vec<Out>,
+    ) -> usize {
+        let inventory = inventory();
+        let slots = inventory.shown();
+        if self.menu.remote.len() != slots.len() {
+            return self.send_content(|| inventory, out);
+        }
+        self.menu.pending = false;
+        let cursor = slots.len() - 1;
+        let mut sent = 0;
+        for (index, current) in slots.iter().enumerate() {
+            if self.menu.remote[index].matches(current) {
+                continue;
+            }
+            if sent >= RESYNC_PACE {
+                self.menu.changed = true;
+                break;
+            }
+            self.menu.remote[index] = Remote::Sent(current.clone());
+            let packet = if index < cursor {
+                let state_id = self.menu.next_state();
+                set_slot(self.menu.container, state_id, index as i16, current)
+            } else {
+                encoded(&Clientbound::SetCursorItem(SetCursorItem {
+                    item: current.clone(),
+                }))
+            };
+            if let Ok(packet) = packet {
+                sent += push(out, packet);
+            }
+        }
+        sent
     }
 
     fn send_slots(&mut self, out: &mut Vec<Out>) -> usize {
         let mut sent = 0;
         for (index, stack) in self.hands.iter().enumerate() {
-            if self.menu.known[index].as_ref() == Some(stack) {
+            let slot = if index == OFF {
+                MENU_OFFHAND
+            } else {
+                MENU_HOTBAR + index
+            };
+            let remote = self.menu.remote.get_mut(slot);
+            if remote.is_some_and(|remote| remote.matches(stack)) {
                 continue;
             }
             if sent >= RESYNC_PACE {
                 self.menu.pending = true;
                 break;
             }
-            self.menu.known[index] = Some(stack.clone());
+            if let Some(remote) = self.menu.remote.get_mut(slot) {
+                *remote = Remote::Sent(ItemStack::clone(stack));
+            }
             let state_id = self.menu.next_state();
-            let slot = match index {
-                OFF => MENU_OFFHAND,
-                _ => MENU_HOTBAR + index as i16,
-            };
-            if let Ok(packet) = set_slot(state_id, slot, stack) {
+            if let Ok(packet) = set_slot(0, state_id, slot as i16, stack) {
                 sent += push(out, packet);
             }
         }
@@ -460,13 +621,13 @@ impl Playing {
     }
 }
 
-/// A slot of the player inventory (window 0), without the components that would overflow a frame.
-fn set_slot(state_id: i32, slot: i16, stack: &ItemStack) -> Result<Out, Error> {
+/// A slot of the menu `container`, without the components that would overflow a frame.
+fn set_slot(container: i32, state_id: i32, slot: i16, stack: &ItemStack) -> Result<Out, Error> {
     let mut item = [stack.clone()];
     fit(&mut item, MAX_CONTENT)?;
     let [item] = item;
     encoded(&Clientbound::ContainerSetSlot(ContainerSetSlot {
-        container_id: VarInt(0),
+        container_id: VarInt(container),
         state_id: VarInt(state_id),
         slot,
         item,

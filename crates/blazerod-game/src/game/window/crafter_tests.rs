@@ -38,6 +38,7 @@ fn click(game: &mut Game, id: i32, slot: i16, button: i8, input: ContainerInput)
         slot,
         button,
         input,
+        seen: Default::default(),
     };
     game.input(id, input).unwrap();
 }
