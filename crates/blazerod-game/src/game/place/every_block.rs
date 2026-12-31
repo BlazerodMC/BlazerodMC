@@ -37,12 +37,6 @@ const REFUSED: &[(&str, &str)] = &[
     ("tripwire is not written", "string tripwire_hook"),
     ("scaffolding is not written", "scaffolding"),
     (
-        "shelves are not written",
-        "oak_shelf spruce_shelf birch_shelf jungle_shelf acacia_shelf cherry_shelf \
-         dark_oak_shelf pale_oak_shelf mangrove_shelf bamboo_shelf crimson_shelf warped_shelf \
-         poplar_shelf",
-    ),
-    (
         "its behaviour is not written",
         "crafter vault potent_sulfur powder_snow_bucket",
     ),

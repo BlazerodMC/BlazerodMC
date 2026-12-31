@@ -1,7 +1,10 @@
 //! `CommandDispatcher.getCompletionSuggestions`.
 
+use std::sync::LazyLock;
+
 use blazerod_data::Attribute;
 use blazerod_data::MobEffect;
+use blazerod_data::recipes::BOOK;
 use blazerod_data::synced::{DAMAGE_TYPE, ENCHANTMENT, TIMELINE, WORLD_CLOCK};
 
 use super::argument::{ArgumentType, GAME_MODES, TIME_UNITS};
@@ -142,6 +145,9 @@ impl<C> Parsed<'_, C> {
                 Kind::Argument(_, ArgumentType::Enchantment) => {
                     values.extend(item::filtered(ENCHANTMENT.registry.entries, &word));
                 }
+                Kind::Argument(_, ArgumentType::Recipe) => {
+                    values.extend(item::filtered(&RECIPE_NAMES, &word));
+                }
                 Kind::Argument(_, ArgumentType::Clock) => {
                     let names = WORLD_CLOCK.registry.entries;
                     values.extend(names.iter().copied().filter(matching));
@@ -231,6 +237,10 @@ fn in_number_order(a: &str, b: &str) -> std::cmp::Ordering {
         _ => a.to_ascii_lowercase().cmp(&b.to_ascii_lowercase()),
     }
 }
+
+/// The recipes of the book, which are those a command names.
+static RECIPE_NAMES: LazyLock<Vec<&str>> =
+    LazyLock::new(|| BOOK.iter().map(|recipe| recipe.name).collect());
 
 /// `TimeArgument.listSuggestions`: the units, once there is a number (`readFloat`), and where
 /// they go in `typed`.

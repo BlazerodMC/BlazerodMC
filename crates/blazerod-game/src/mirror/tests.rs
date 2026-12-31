@@ -15,6 +15,7 @@ const STILL: State = State {
     pushed: false,
     sync_position: false,
     collided: [false; 2],
+    exact: false,
 };
 
 struct Entity {

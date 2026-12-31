@@ -80,8 +80,11 @@ impl Items<'_> {
     }
 }
 
+/// The width, the height and the cells, row by row, of a pattern.
+type Trimmed<'a> = (usize, usize, Vec<Option<&'a Value>>);
+
 /// `ShapedRecipePattern.unpack`: the pattern without its empty rows and columns.
-fn shaped(items: &Items, recipe: &Value) -> Result<String> {
+pub(crate) fn trimmed(recipe: &Value) -> Result<Trimmed<'_>> {
     let key = recipe["key"].as_object().ok_or("key expected")?;
     let rows = recipe["pattern"].as_array().ok_or("pattern expected")?;
     let rows: Option<Vec<Vec<char>>> = rows
@@ -110,21 +113,30 @@ fn shaped(items: &Items, recipe: &Value) -> Result<String> {
         for x in left..=right {
             let symbol = row.get(x).copied().unwrap_or(' ');
             cells.push(if symbol == ' ' {
-                "None".to_owned()
+                None
             } else {
-                let value = key.get(&symbol.to_string()).ok_or("symbol without a key")?;
-                format!("Some({})", items.ingredient(value)?)
+                Some(key.get(&symbol.to_string()).ok_or("symbol without a key")?)
             });
         }
     }
+    Ok((width, height, cells))
+}
+
+fn shaped(items: &Items, recipe: &Value) -> Result<String> {
+    let (width, height, cells) = trimmed(recipe)?;
+    let cell = |value: &Option<&Value>| match value {
+        Some(value) => Ok(format!("Some({})", items.ingredient(value)?)),
+        None => Ok("None".to_owned()),
+    };
+    let cells: Result<Vec<String>> = cells.iter().map(cell).collect();
     Ok(format!(
         "Pattern::Shaped {{ width: {width}, height: {height}, cells: &[{}] }}",
-        cells.join(",")
+        cells?.join(",")
     ))
 }
 
 /// The two bounds of `material_count`, 1 and 1 if it is missing.
-fn material_count(value: &Value) -> (u64, u64) {
+pub(crate) fn material_count(value: &Value) -> (u64, u64) {
     match value {
         Value::Null => (1, 1),
         Value::Number(_) => {
