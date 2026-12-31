@@ -112,6 +112,8 @@ fn starts_named(structures: Option<&Compound>) -> Compound {
 /// One thread's read access to the region files.
 pub struct Reader {
     regions: RegionStorage,
+    /// The `poi` files.
+    poi: RegionStorage,
     /// The writes done when `regions` last opened its files.
     seen: u64,
     /// The readers which share the limit of open files with this one, itself included.
@@ -199,6 +201,7 @@ impl Source {
     fn shared_regions(&self, readers: usize) -> Reader {
         Reader {
             regions: RegionStorage::read_only(&self.folder).one_of(readers),
+            poi: RegionStorage::read_only(self.folder.with_file_name("poi")).one_of(readers),
             seen: 0,
             readers,
         }
@@ -219,11 +222,7 @@ impl Source {
     fn bytes(&self, reader: &mut Reader, pos: ChunkPos) -> (Result<Option<Vec<u8>>, Error>, bool) {
         // Only the disk access holds the writer back, not the decoding.
         let written = self.read_lock();
-        if reader.seen != *written {
-            // What is open remembers where the chunks were.
-            *reader = self.shared_regions(reader.readers);
-            reader.seen = *written;
-        }
+        self.reopen(reader, *written);
         let bytes = reader.regions.read(pos);
         (bytes, reader.regions.is_damaged(pos))
     }
@@ -306,9 +305,15 @@ impl Source {
             // Blocks are never generated over: the status and `retrogen` stay in the file,
             // for vanilla to go on from.
             Ok(Some(saved)) if saved.holds_terrain() => {
-                return Ok(Arc::new(self.stored(saved)));
+                let mut chunk = self.stored(saved);
+                self.restore_pois(reader, &mut chunk);
+                return Ok(Arc::new(chunk));
             }
-            Ok(Some(saved)) => return Ok(Arc::new(self.finished(reader, saved, pos))),
+            Ok(Some(saved)) => {
+                let mut chunk = self.finished(reader, saved, pos);
+                self.restore_pois(reader, &mut chunk);
+                return Ok(Arc::new(chunk));
+            }
             Ok(None) if damaged => "its region file is damaged".to_owned(),
             Ok(None) => return Ok(Arc::new(self.generate_beside(reader, pos))),
             Err(Error::Corrupt(why)) => {
@@ -353,6 +358,36 @@ impl Source {
                 );
                 Err("it is corrupt and cannot be copied".into())
             }
+        }
+    }
+
+    /// What is open remembers where the chunks were: not to be used once they were written.
+    fn reopen(&self, reader: &mut Reader, written: u64) {
+        if reader.seen != written {
+            *reader = self.shared_regions(reader.readers);
+            reader.seen = written;
+        }
+    }
+
+    /// Gives `chunk`, made from what its file holds, what its `poi` file says: the claims,
+    /// which the blocks do not tell. A file which cannot be read is left to the writer, and
+    /// the chunk keeps what its blocks say.
+    fn restore_pois(&self, reader: &mut Reader, chunk: &mut LoadedChunk) {
+        let pos = chunk.chunk.pos();
+        let bytes = {
+            let written = self.read_lock();
+            self.reopen(reader, *written);
+            reader.poi.read(pos)
+        };
+        // Vanilla reads them without a quota, as the chunks.
+        match bytes.map(|bytes| bytes.map(|bytes| read_named(&bytes, u64::MAX))) {
+            Ok(Some(Ok((root, _)))) => chunk.restore_pois(&root),
+            Ok(None) => {}
+            Ok(Some(Err(error))) => {
+                self.disk
+                    .chunk_failed("load", "poi", pos, &format!("{error:?}"));
+            }
+            Err(error) => self.disk.chunk_failed("load", "poi", pos, &error),
         }
     }
 
