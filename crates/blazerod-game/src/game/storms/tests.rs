@@ -15,16 +15,22 @@ const GROUND: i32 = FLOOR as i32;
 
 /// A survival player at the origin of a thunderstorm over plains, which strikes of its own.
 fn storm() -> (Game, i32) {
+    let (game, id) = storm_over("minecraft:plains");
+    assert!(game.is_raining_at([0, GROUND, 0]));
+    (game, id)
+}
+
+fn storm_over(biome: &str) -> (Game, i32) {
     let (mut game, id) = entered(GameType::Survival);
-    let plains = blazerod_data::synced::WORLDGEN_BIOME
+    let biome = blazerod_data::synced::WORLDGEN_BIOME
         .registry
-        .id("minecraft:plains")
+        .id(biome)
         .unwrap();
     game.set_weather(0, 100_000, true, true);
     for _ in 0..200 {
-        advance_biome(&mut game, plains, &[]);
+        advance_biome(&mut game, biome, &[]);
     }
-    assert!(game.is_thundering() && game.is_raining_at([0, GROUND, 0]));
+    assert!(game.is_thundering());
     game.natural_strikes = true;
     game.players.get_mut(&id).unwrap().loading = 0;
     packets(&mut game, id);
@@ -139,19 +145,56 @@ fn a_chunk_which_draws_its_chance_is_struck() {
     assert_eq!([at[0].rem_euclid(1.0), at[2].rem_euclid(1.0)], [0.5, 0.5]);
 }
 
-/// `isRainingAt`: where the storm brings no rain, no bolt.
+/// `isRainingAt`: a storm which brings snow or nothing strikes nothing.
 #[test]
 fn no_bolt_falls_where_it_does_not_rain() {
-    let (mut game, _) = storm();
-    game.players
-        .values_mut()
-        .for_each(|p| p.player.health = 0.0);
-    game.set_weather(0, 100_000, false, false);
-    for _ in 0..200 {
-        advance(&mut game, &[]);
+    for biome in ["minecraft:desert", "minecraft:snowy_plains"] {
+        let (mut game, _) = storm_over(biome);
+        game.players
+            .values_mut()
+            .for_each(|p| p.player.health = 0.0);
+        game.strike_in(ChunkPos { x: 0, z: 0 });
+        assert!(bolts(&game).is_empty(), "{biome}");
     }
-    game.strike_in(ChunkPos { x: 0, z: 0 });
-    assert!(bolts(&game).is_empty());
+}
+
+#[test]
+fn a_tick_of_the_game_makes_the_strikes() {
+    let (mut game, _) = storm();
+    game.loot.level = lucky();
+    advance(&mut game, &[]);
+    assert_eq!(bolts(&game).len(), 1);
+}
+
+/// A chunk whose entities do not tick is not struck, however near.
+#[test]
+fn only_the_chunks_which_tick_may_be_struck() {
+    let (mut game, _) = storm();
+    let all = game.thunder_chunks();
+    game.tickets.set_simulation_distance(1);
+    advance(&mut game, &[]);
+    let ticking = game.thunder_chunks();
+    assert!(ticking.contains(&(0, 0)) && ticking.len() < all.len());
+    let beyond = all.iter().find(|at| !ticking.contains(at)).unwrap();
+    assert!(
+        game.chunks
+            .get(ChunkPos {
+                x: beyond.0,
+                z: beyond.1
+            })
+            .is_some()
+    );
+}
+
+/// Our bolts are saved: one which is only seen comes back as such.
+#[test]
+fn a_bolt_which_is_only_seen_stays_so_once_saved() {
+    for visual_only in [false, true] {
+        let mut bolt = Bolt::new(1, 2, [0.5, FLOOR, 0.5]);
+        bolt.visual_only = visual_only;
+        let loaded = Bolt::load(3, &bolt.save(), 4).unwrap();
+        assert_eq!(loaded.visual_only, visual_only);
+    }
 }
 
 /// The closest rod within 128 blocks which has nothing over it, and the space above it.
