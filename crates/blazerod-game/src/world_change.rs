@@ -2,7 +2,7 @@
 
 use std::ops::RangeInclusive;
 
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, properties};
 use blazerod_world::ChunkPos;
 use blazerod_world::ticks::{NORMAL_PRIORITY, Tick};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -15,7 +15,7 @@ use crate::collision::BlockView;
 use crate::collision::Parts;
 use crate::command::BlockInput;
 use crate::fluid::{asked_by_shape, left_by};
-use crate::loaded_chunks::LoadedChunks;
+use crate::loaded_chunks::{Fallen, LoadedChunks};
 
 /// `Block.UPDATE_*`.
 pub const UPDATE_NEIGHBORS: u16 = 1;
@@ -542,6 +542,10 @@ impl LoadedChunks {
             self.let_fall(scheduled.pos, state);
             return None;
         }
+        if is_stalactite(state) {
+            self.drop_stalactite(scheduled.pos);
+            return None;
+        }
         if matches!(
             state.block().class(),
             "RedstoneTorchBlock" | "RedstoneWallTorchBlock"
@@ -596,6 +600,15 @@ impl LoadedChunks {
             Ticked::Seen(new) => {
                 self.change_block(scheduled.pos, new, UPDATE_CLIENTS);
             }
+            Ticked::Fell(new) => {
+                let (pos, hurts) = (scheduled.pos, None);
+                self.fallen.push(Fallen {
+                    pos,
+                    state: new,
+                    hurts,
+                });
+                self.change_block(scheduled.pos, left_by(state), UPDATE_ALL);
+            }
         }
         None
     }
@@ -606,8 +619,29 @@ impl LoadedChunks {
         // Under the world there is nothing to stand on.
         let below = self.block_state(x, y - 1, z);
         if below.is_none_or(crate::falling::is_free) {
-            self.fallen = Some((pos, state));
+            let hurts = None;
+            self.fallen.push(Fallen { pos, state, hurts });
             self.change_block(pos, left_by(state), UPDATE_ALL);
+        }
+    }
+
+    /// `SpeleothemBlock.spawnFallingStalactite`: what hangs from `pos` down leaves its cells,
+    /// whether or not something holds it again.
+    pub(crate) fn drop_stalactite(&mut self, [x, top, z]: [i32; 3]) {
+        let mut y = top;
+        let hanging = |state: &BlockState| is_stalactite(*state);
+        while let Some(state) = self.block_state(x, y, z).filter(hanging) {
+            use properties::Thickness::{Tip, TipMerge};
+            let tip = matches!(state.get(properties::THICKNESS), Some(Tip | TipMerge));
+            // The longer the stalactite, the harder its tip hits.
+            let hurts = tip.then(|| ((1 + top - y).max(6) as f32, 40));
+            let pos = [x, y, z];
+            self.fallen.push(Fallen { pos, state, hurts });
+            self.change_block(pos, left_by(state), UPDATE_ALL);
+            if tip {
+                break;
+            }
+            y -= 1;
         }
     }
 

@@ -130,6 +130,8 @@ fn grids(recipe: &CraftingRecipe, turn: usize) -> Vec<(usize, Vec<Slot>)> {
                 spread(stacks)
             })
             .collect(),
+        // The special ones have their own vectors (`special/tests.rs`).
+        _ => Vec::new(),
     }
 }
 
@@ -144,6 +146,7 @@ fn every_vanilla_recipe_is_found_from_its_ingredients() {
             Pattern::Transmute {
                 input, material, ..
             } => Some(input.len().max(material.len())),
+            _ => continue,
         };
         for turn in 0..choices.unwrap() {
             for (width, slots) in grids(recipe, turn) {
@@ -162,7 +165,13 @@ fn every_vanilla_recipe_is_found_from_its_ingredients() {
                     continue;
                 }
                 let made = made.unwrap_or_else(|| panic!("{}: nothing", recipe.name));
-                assert_eq!(made.recipe, recipe.name);
+                // A special recipe comes first, and takes the same things.
+                let found = match recipe.name {
+                    "minecraft:decorated_pot_simple" => "minecraft:decorated_pot",
+                    "minecraft:firework_rocket_simple" => "minecraft:firework_rocket",
+                    name => name,
+                };
+                assert_eq!(made.recipe, found);
                 if let Some(wanted) = output.item {
                     assert_eq!(made.result.kind.item, wanted, "{}", recipe.name);
                     if !matches!(recipe.pattern, Pattern::Transmute { .. }) {
@@ -180,7 +189,7 @@ fn every_vanilla_recipe_is_found_from_its_ingredients() {
     let shaped = CRAFTING
         .iter()
         .filter(|r| matches!(r.pattern, Pattern::Shaped { .. }));
-    assert_eq!((CRAFTING.len(), shaped.count()), (1257, 848));
+    assert_eq!((CRAFTING.len(), shaped.count()), (1287, 848));
     assert_eq!(refused.len(), 17);
     assert!(
         refused
@@ -230,7 +239,7 @@ fn overlapping_ingredients_are_reassigned() {
     // Ingredients are sorted by ID: the bowl before the stick.
     let (a, b): (Ingredient, Ingredient) = (&[Item::BOWL, Item::STICK], &[Item::BOWL]);
     let slots = [slot(Item::BOWL), slot(Item::STICK)];
-    let grid = Grid::new(2, &slots).unwrap();
+    let grid = Grid::new(2, &slots, &[]).unwrap();
     // The first ingredient first takes the bowl, which only the second one accepts.
     assert!(grid.shapeless(&[a, b]));
     assert!(!grid.shapeless(&[b, b]));
@@ -247,25 +256,6 @@ fn damaged_and_named_stacks_are_ingredients_like_others() {
     );
     let made = owned(1, &[marked.clone(), marked]).unwrap();
     assert_eq!(made.result, stack(Item::STICK, 4, None));
-}
-
-#[test]
-fn a_pot_of_marked_bricks_is_not_given_without_their_components() {
-    let brick = slot(item("brick"));
-    let named = with(
-        "brick",
-        &[("minecraft:custom_name", Tag::String("x".into()))],
-    );
-    let pot = |first: &Slot| {
-        let mut slots = vec![Slot::Empty; 9];
-        slots[1] = first.clone();
-        for place in [3, 5, 7] {
-            slots[place] = brick.clone();
-        }
-        result(owned(3, &slots))
-    };
-    assert_eq!(pot(&brick), Some(("minecraft:decorated_pot", 1)));
-    assert_eq!(pot(&named), None);
 }
 
 /// A result placed on an equal stack read from the file is added to it, once adopted.

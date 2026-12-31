@@ -83,6 +83,12 @@ impl LoadedChunks {
         let mut wires = [None; REACH];
         for (distance, kept) in wires.iter_mut().enumerate().skip(1) {
             let Some(mut wire) = self.at(step(pos, ahead, distance)) else {
+                // Not loaded, where vanilla would load it: nothing is known of the line, which
+                // is left as it is and looked at again.
+                if !destroyed {
+                    self.schedule_tick(pos, state.block(), RECHECK, NORMAL_PRIORITY);
+                    return;
+                }
                 break;
             };
             if wire.block() == Block::TRIPWIRE_HOOK {
@@ -200,6 +206,27 @@ impl LoadedChunks {
             // Flags 260 of vanilla.
             let flags = UPDATE_INVISIBLE | UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
             self.change_block(pos, disarmed, flags);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wire_joins_a_hook_only_when_it_faces_back() {
+        for towards in [
+            Direction::North,
+            Direction::South,
+            Direction::West,
+            Direction::East,
+        ] {
+            for (faces, joins) in [(towards.opposite(), true), (towards, false)] {
+                let hook = Block::TRIPWIRE_HOOK.default_state();
+                let hook = hook.set(properties::FACING, faces.facing()).expect("hook");
+                assert_eq!(connects(hook, towards), joins, "{towards:?} {faces:?}");
+            }
         }
     }
 }

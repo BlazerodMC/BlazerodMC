@@ -2,13 +2,14 @@
 
 use std::sync::Arc;
 
-use blazerod_data::BlockState;
+use blazerod_data::{BlockState, properties};
 use blazerod_world::ChunkPos;
 use blazerod_world::section::Section;
 
 use super::Game;
 use crate::block::{self, copper};
 use crate::chunk_levels::{BLOCK_TICKING_LEVEL, ENTITY_TICKING_LEVEL};
+use crate::collision::BlockView;
 
 /// The default of `random_tick_speed`.
 const DEFAULT_SPEED: u32 = 3;
@@ -176,8 +177,20 @@ impl Game {
             // `dropResources`, then `removeBlock`: decayed leaves make no particles.
             "LeavesBlock" => self.drop_decayed(pos, state),
             // `destroyBlock`: a melted icicle drops and breaks as any block.
+            // One which hangs falls instead, unless it is a tip over something.
             "IcicleBlock" if writes.iter().any(|write| write.1.block() != state.block()) => {
-                self.chunks.destroyed.push((pos, state));
+                let [x, y, z] = pos;
+                let below = self.chunks.block_state(x, y - 1, z);
+                use properties::Thickness::{Tip, TipMerge};
+                let thickness = state.get(properties::THICKNESS);
+                let tip = matches!(thickness, Some(Tip | TipMerge));
+                if block::is_stalactite(state) && (!tip || below.is_some_and(BlockState::air)) {
+                    writes.clear();
+                    self.chunks.drop_stalactite(pos);
+                    self.spawn_fallen();
+                } else {
+                    self.chunks.destroyed.push((pos, state));
+                }
             }
             // `placeGrownFlower`, `placeDeadFlower`: heard and seen as each is placed.
             "ChorusFlowerBlock" => {

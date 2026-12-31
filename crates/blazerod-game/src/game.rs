@@ -103,6 +103,7 @@ mod treasure;
 pub(crate) use treasure::is_map;
 #[cfg(test)]
 mod broken_tests;
+mod buttons;
 pub(crate) mod mobs;
 mod movement;
 mod night;
@@ -129,6 +130,8 @@ mod spawners;
 mod spawning;
 mod thrown;
 mod traversal;
+mod trials;
+mod vaults;
 
 mod visibility;
 pub(crate) mod wear;
@@ -1449,7 +1452,7 @@ impl Game {
         let taking = !matches!(input, Input::PlaceRecipe { .. });
         if click {
             self.show_containers(id);
-            self.seat_at_cartography(id);
+            self.seat_maps(id);
         }
         let Some(playing) = self.players.get_mut(&id) else {
             return Ok(());
@@ -1587,6 +1590,7 @@ impl Game {
         }
         self.tick_entities();
         self.press_plates();
+        self.press_buttons();
         self.tilt_leaves();
         self.tick_block_entities();
         self.tick_sign_editors();

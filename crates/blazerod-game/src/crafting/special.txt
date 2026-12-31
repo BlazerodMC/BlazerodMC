@@ -1,0 +1,3128 @@
+# What vanilla 26.4.1 makes of a grid: see xtask/java/SpecialRecipes.java.
+s {components:{"minecraft:custom_name":"n"},count:1,id:"minecraft:white_banner"}
+s {count:1,id:"minecraft:white_banner"}
+s {components:{"minecraft:banner_patterns":[{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"}]},count:1,id:"minecraft:white_banner"}
+s {components:{"minecraft:written_book_content":{author:"A",pages:[{raw:"p"}],title:{raw:"T0"}}},count:1,id:"minecraft:written_book"}
+s {components:{"minecraft:custom_name":"n"},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:dyed_color":-1},count:1,id:"minecraft:leather_horse_armor"}
+s {count:1,id:"minecraft:writable_book"}
+s {count:1,id:"minecraft:enchanted_book"}
+s {components:{"minecraft:banner_patterns":[{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"}]},count:1,id:"minecraft:white_banner"}
+s {count:1,id:"minecraft:shield"}
+s {components:{"minecraft:banner_patterns":[{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"}],"minecraft:base_color":"white"},count:1,id:"minecraft:shield"}
+s {count:1,id:"minecraft:brick"}
+s {count:1,id:"minecraft:skull_pottery_sherd"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {count:1,id:"minecraft:stick"}
+s {count:1,id:"minecraft:wooden_pickaxe"}
+s {components:{"minecraft:dye":"red"},count:1,id:"minecraft:stick"}
+s {count:1,id:"minecraft:paper"}
+s {components:{"minecraft:map_id":2},count:1,id:"minecraft:filled_map"}
+s {count:1,id:"minecraft:filled_map"}
+s {components:{"minecraft:damage":431,"minecraft:enchantments":{"minecraft:unbreaking":3,"minecraft:vanishing_curse":1}},count:1,id:"minecraft:elytra"}
+s {components:{"minecraft:damage":58},count:1,id:"minecraft:wooden_pickaxe"}
+s {count:1,id:"minecraft:water_bucket"}
+s {count:1,id:"minecraft:heart_pottery_sherd"}
+s {count:1,id:"minecraft:book"}
+s {components:{"minecraft:unbreakable":{}},count:1,id:"minecraft:wooden_pickaxe"}
+s {components:{"minecraft:damage":3,"minecraft:dyed_color":255,"minecraft:enchantments":{"minecraft:unbreaking":3,"minecraft:vanishing_curse":1}},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dye":"lime"},count:1,id:"minecraft:red_dye"}
+s {count:1,id:"minecraft:white_dye"}
+s {count:1,id:"minecraft:yellow_dye"}
+s {count:1,id:"minecraft:angler_pottery_sherd"}
+s {components:{"minecraft:custom_name":"b"},count:1,id:"minecraft:brick"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:angler_pottery_sherd"},left:{id:"minecraft:brick"},right:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":16383998},count:1,id:"minecraft:leather_helmet"}
+s {components:{"!minecraft:dye":{}},count:1,id:"minecraft:green_dye"}
+s {components:{"!minecraft:damage":{}},count:1,id:"minecraft:wooden_pickaxe"}
+s {components:{"minecraft:custom_name":"n","minecraft:damage":40,"minecraft:enchantments":{"minecraft:binding_curse":1}},count:1,id:"minecraft:wooden_pickaxe"}
+s {count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:base_color":"white"},count:1,id:"minecraft:shield"}
+s {components:{"minecraft:custom_name":"s","minecraft:damage":5},count:1,id:"minecraft:shield"}
+s {components:{"minecraft:banner_patterns":[{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"}]},count:1,id:"minecraft:red_banner"}
+s {components:{"minecraft:banner_patterns":[{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"}],"minecraft:base_color":"red","minecraft:custom_name":"s","minecraft:damage":5},count:1,id:"minecraft:shield"}
+s {components:{"minecraft:pot_decorations":{back:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":16711680},count:1,id:"minecraft:leather_boots"}
+s {count:1,id:"minecraft:written_book"}
+s {components:{"minecraft:written_book_content":{author:"A",generation:2,pages:[{raw:"p"}],title:{raw:"T2"}}},count:1,id:"minecraft:written_book"}
+s {components:{"minecraft:written_book_content":{author:"A",generation:1,pages:[{raw:"p"}],title:{raw:"T1"}}},count:1,id:"minecraft:written_book"}
+s {components:{"minecraft:banner_patterns":[{color:"blue",pattern:"minecraft:creeper"}]},count:1,id:"minecraft:shield"}
+s {components:{"minecraft:map_id":1},count:1,id:"minecraft:filled_map"}
+s {components:{"minecraft:damage":50,"minecraft:max_damage":200},count:1,id:"minecraft:wooden_pickaxe"}
+s {components:{"minecraft:damage":1},count:1,id:"minecraft:wooden_pickaxe"}
+s {components:{"minecraft:base_color":"red"},count:1,id:"minecraft:shield"}
+s {count:1,id:"minecraft:map"}
+s {components:{"minecraft:written_book_content":{author:"A",generation:2,pages:[{raw:"p"}],title:{raw:"T1"}}},count:1,id:"minecraft:written_book"}
+s {components:{"minecraft:damage":30,"minecraft:enchantments":{"minecraft:unbreaking":3,"minecraft:vanishing_curse":1}},count:1,id:"minecraft:wooden_pickaxe"}
+s {components:{"minecraft:damage":9,"minecraft:enchantments":{"minecraft:binding_curse":1,"minecraft:vanishing_curse":1}},count:1,id:"minecraft:wooden_pickaxe"}
+s {components:{"minecraft:damage":400},count:1,id:"minecraft:elytra"}
+s {components:{"minecraft:written_book_content":{author:"A",generation:1,pages:[{raw:"p"}],title:{raw:"T0"}}},count:1,id:"minecraft:written_book"}
+s {count:1,id:"minecraft:red_banner"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{id:"minecraft:angler_pottery_sherd"},left:{id:"minecraft:heart_pottery_sherd"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:max_damage":200},count:1,id:"minecraft:wooden_pickaxe"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:brick"},left:{id:"minecraft:brick"},right:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:map_id":0},count:1,id:"minecraft:filled_map"}
+s {count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:brick"},left:{id:"minecraft:heart_pottery_sherd"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:angler_pottery_sherd"},left:{id:"minecraft:brick"},right:{id:"minecraft:angler_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:map_id":9},count:1,id:"minecraft:filled_map"}
+s {count:1,id:"minecraft:blue_dye"}
+s {components:{"minecraft:damage":3,"minecraft:dyed_color":1974996,"minecraft:enchantments":{"minecraft:unbreaking":3,"minecraft:vanishing_curse":1}},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:skull_pottery_sherd"},left:{id:"minecraft:brick"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:damage":100},count:1,id:"minecraft:iron_pickaxe"}
+s {components:{"minecraft:banner_patterns":[{color:"blue",pattern:"minecraft:creeper"}]},count:1,id:"minecraft:white_banner"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:brick"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{id:"minecraft:heart_pottery_sherd"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":0},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:angler_pottery_sherd"},left:{id:"minecraft:heart_pottery_sherd"},right:{id:"minecraft:angler_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{id:"minecraft:angler_pottery_sherd"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{id:"minecraft:heart_pottery_sherd"},left:{id:"minecraft:angler_pottery_sherd"},right:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{id:"minecraft:angler_pottery_sherd"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:custom_name":"m","minecraft:map_id":3},count:1,id:"minecraft:filled_map"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:heart_pottery_sherd"},left:{id:"minecraft:brick"},right:{id:"minecraft:angler_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{id:"minecraft:heart_pottery_sherd"},left:{id:"minecraft:angler_pottery_sherd"},right:{id:"minecraft:angler_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {count:2,id:"minecraft:lime_dye"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{id:"minecraft:heart_pottery_sherd"},left:{id:"minecraft:brick"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{id:"minecraft:brick"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:damage":347},count:1,id:"minecraft:elytra"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{id:"minecraft:angler_pottery_sherd"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:damage":39,"minecraft:max_damage":200},count:1,id:"minecraft:wooden_pickaxe"}
+s {components:{"minecraft:dyed_color":16706462},count:1,id:"minecraft:leather_horse_armor"}
+s {count:1,id:"minecraft:black_dye"}
+s {components:{"minecraft:dyed_color":1908001},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":3949738},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":16707231},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:dyed_color":16383998},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{id:"minecraft:brick"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:brick"},left:{id:"minecraft:brick"},right:{id:"minecraft:angler_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{id:"minecraft:brick"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:angler_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {count:1,id:"minecraft:red_dye"}
+s {count:2,id:"minecraft:orange_dye"}
+s {components:{"minecraft:base_color":"white","minecraft:custom_name":"s","minecraft:damage":5},count:1,id:"minecraft:shield"}
+s {components:{"minecraft:written_book_content":{author:"A",generation:2,pages:[{raw:"p"}],title:{raw:"T1"}}},count:2,id:"minecraft:written_book"}
+s {components:{"minecraft:dyed_color":9440784},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":4528407},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:angler_pottery_sherd"},left:{id:"minecraft:heart_pottery_sherd"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":11546150},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:dyed_color":13905523},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:damage":378,"minecraft:enchantments":{"minecraft:vanishing_curse":1}},count:1,id:"minecraft:elytra"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:skull_pottery_sherd"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{id:"minecraft:heart_pottery_sherd"},right:{id:"minecraft:angler_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":16383998},count:1,id:"minecraft:leather_boots"}
+s {count:1,id:"minecraft:iron_boots"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:heart_pottery_sherd"},left:{id:"minecraft:heart_pottery_sherd"},right:{id:"minecraft:angler_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:skull_pottery_sherd"},left:{id:"minecraft:brick"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":9403439},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:enchantments":{"minecraft:vanishing_curse":1}},count:1,id:"minecraft:wooden_pickaxe"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:skull_pottery_sherd"},left:{id:"minecraft:angler_pottery_sherd"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":1974869},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:angler_pottery_sherd"},left:{id:"minecraft:angler_pottery_sherd"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:damage":11,"minecraft:enchantments":{"minecraft:vanishing_curse":1},"minecraft:max_damage":200},count:1,id:"minecraft:wooden_pickaxe"}
+s {count:2,id:"minecraft:pink_dye"}
+s {components:{"minecraft:pot_decorations":{back:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{id:"minecraft:angler_pottery_sherd"},right:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{id:"minecraft:heart_pottery_sherd"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":8350750},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:map_id":2},count:2,id:"minecraft:filled_map"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{id:"minecraft:brick"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:banner_patterns":[{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"}],"minecraft:base_color":"red"},count:1,id:"minecraft:shield"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:heart_pottery_sherd"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:enchantments":{"minecraft:binding_curse":1}},count:1,id:"minecraft:wooden_pickaxe"}
+s {components:{"minecraft:pot_decorations":{back:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{id:"minecraft:angler_pottery_sherd"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:enchantments":{"minecraft:vanishing_curse":1}},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:damage":19,"minecraft:enchantments":{"minecraft:binding_curse":1}},count:1,id:"minecraft:wooden_pickaxe"}
+s {components:{"minecraft:damage":409,"minecraft:enchantments":{"minecraft:vanishing_curse":1}},count:1,id:"minecraft:elytra"}
+s {components:{"minecraft:dyed_color":8439583},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{id:"minecraft:skull_pottery_sherd"},right:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":10330580},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":11359128},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:damage":55},count:1,id:"minecraft:wooden_pickaxe"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{id:"minecraft:angler_pottery_sherd"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:heart_pottery_sherd"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:banner_patterns":[{color:"blue",pattern:"minecraft:creeper"}],"minecraft:base_color":"white"},count:1,id:"minecraft:shield"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{id:"minecraft:brick"},left:{id:"minecraft:brick"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{id:"minecraft:brick"},right:{id:"minecraft:angler_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":6328095},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:brick"},left:{id:"minecraft:brick"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:brick"},left:{id:"minecraft:brick"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:banner_patterns":[{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"}],"minecraft:base_color":"white"},count:1,id:"minecraft:shield"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":14906641},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{id:"minecraft:heart_pottery_sherd"},right:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{id:"minecraft:skull_pottery_sherd"},left:{id:"minecraft:angler_pottery_sherd"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{id:"minecraft:skull_pottery_sherd"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:heart_pottery_sherd"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":14128786},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{id:"minecraft:brick"},left:{id:"minecraft:skull_pottery_sherd"},right:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":16580606},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{id:"minecraft:skull_pottery_sherd"},left:{id:"minecraft:brick"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:brick"},left:{id:"minecraft:heart_pottery_sherd"},right:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {count:2,id:"minecraft:purple_dye"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":3949738},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{id:"minecraft:heart_pottery_sherd"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{id:"minecraft:brick"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:damage":21,"minecraft:enchantments":{"minecraft:binding_curse":1},"minecraft:max_damage":200},count:1,id:"minecraft:wooden_pickaxe"}
+s {count:1,id:"minecraft:iron_pickaxe"}
+s {components:{"minecraft:banner_patterns":[{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"}],"minecraft:base_color":"white","minecraft:custom_name":"s","minecraft:damage":5},count:1,id:"minecraft:shield"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{id:"minecraft:heart_pottery_sherd"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{id:"minecraft:skull_pottery_sherd"},left:{id:"minecraft:brick"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":921104},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:banner_patterns":[{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"},{color:"blue",pattern:"minecraft:creeper"},{color:"blue",pattern:"minecraft:border"}],"minecraft:base_color":"white","minecraft:custom_name":"s","minecraft:damage":5},count:1,id:"minecraft:shield"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:angler_pottery_sherd"},left:{id:"minecraft:heart_pottery_sherd"},right:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},front:{id:"minecraft:skull_pottery_sherd"},left:{id:"minecraft:angler_pottery_sherd"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{id:"minecraft:skull_pottery_sherd"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":11546150},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":16744576},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":10098967},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:brick"},left:{id:"minecraft:heart_pottery_sherd"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{id:"minecraft:angler_pottery_sherd"},left:{id:"minecraft:brick"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:angler_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{id:"minecraft:brick"},left:{id:"minecraft:heart_pottery_sherd"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{id:"minecraft:heart_pottery_sherd"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{id:"minecraft:angler_pottery_sherd"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{id:"minecraft:skull_pottery_sherd"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":10121069},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:pot_decorations":{back:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{id:"minecraft:brick"},right:{id:"minecraft:angler_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{id:"minecraft:angler_pottery_sherd"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":1908001},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:dyed_color":8159103},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{id:"minecraft:brick"},left:{id:"minecraft:brick"},right:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:heart_pottery_sherd"},left:{id:"minecraft:heart_pottery_sherd"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{id:"minecraft:brick"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{id:"minecraft:heart_pottery_sherd"},left:{id:"minecraft:angler_pottery_sherd"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:map_id":0},count:2,id:"minecraft:filled_map"}
+s {components:{"minecraft:pot_decorations":{back:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},front:{id:"minecraft:heart_pottery_sherd"},left:{id:"minecraft:brick"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:angler_pottery_sherd"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{id:"minecraft:skull_pottery_sherd"},left:{id:"minecraft:heart_pottery_sherd"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:skull_pottery_sherd"},front:{id:"minecraft:angler_pottery_sherd"},left:{id:"minecraft:brick"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{id:"minecraft:brick"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:angler_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{id:"minecraft:skull_pottery_sherd"},right:{id:"minecraft:heart_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:brick"},front:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},left:{id:"minecraft:brick"},right:{id:"minecraft:angler_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:heart_pottery_sherd"},front:{id:"minecraft:angler_pottery_sherd"},left:{id:"minecraft:brick"},right:{id:"minecraft:skull_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:skull_pottery_sherd"},left:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:damage":37,"minecraft:enchantments":{"minecraft:binding_curse":1}},count:1,id:"minecraft:wooden_pickaxe"}
+s {count:2,id:"minecraft:light_blue_dye"}
+s {components:{"minecraft:pot_decorations":{back:{id:"minecraft:angler_pottery_sherd"},front:{id:"minecraft:heart_pottery_sherd"},left:{id:"minecraft:brick"},right:{id:"minecraft:angler_pottery_sherd"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:pot_decorations":{back:{components:{"minecraft:custom_name":"b"},id:"minecraft:brick"},front:{id:"minecraft:skull_pottery_sherd"},left:{id:"minecraft:angler_pottery_sherd"},right:{id:"minecraft:brick"}}},count:1,id:"minecraft:decorated_pot"}
+s {components:{"minecraft:dyed_color":12575631},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":13622169},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":6825251},count:1,id:"minecraft:wolf_armor"}
+s {count:2,id:"minecraft:gray_dye"}
+s {components:{"minecraft:damage":3,"minecraft:dyed_color":921232,"minecraft:enchantments":{"minecraft:unbreaking":3,"minecraft:vanishing_curse":1}},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":9342608},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:damage":3,"minecraft:dyed_color":14668542,"minecraft:enchantments":{"minecraft:unbreaking":3,"minecraft:vanishing_curse":1}},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":13810553},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":5602140},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":9397602},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":16701501},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:damage":3,"minecraft:dyed_color":8462807,"minecraft:enchantments":{"minecraft:unbreaking":3,"minecraft:vanishing_curse":1}},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":9273192},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:banner_patterns":[{color:"blue",pattern:"minecraft:creeper"}],"minecraft:base_color":"white","minecraft:custom_name":"s","minecraft:damage":5},count:1,id:"minecraft:shield"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":10409302},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:dyed_color":16686698},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":16701501},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:dyed_color":11522229},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:map_id":9},count:2,id:"minecraft:filled_map"}
+s {components:{"minecraft:dyed_color":2895973},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:damage":3,"minecraft:dyed_color":8159231,"minecraft:enchantments":{"minecraft:unbreaking":3,"minecraft:vanishing_curse":1}},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":4219663},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":16673822},count:1,id:"minecraft:leather_boots"}
+s {count:1,id:"minecraft:flower_pot"}
+s {components:{"minecraft:damage":3,"minecraft:dyed_color":13413886,"minecraft:enchantments":{"minecraft:unbreaking":3,"minecraft:vanishing_curse":1}},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:damage":3,"minecraft:dyed_color":12885458,"minecraft:enchantments":{"minecraft:unbreaking":3,"minecraft:vanishing_curse":1}},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:damage":3,"minecraft:dyed_color":6659555,"minecraft:enchantments":{"minecraft:unbreaking":3,"minecraft:vanishing_curse":1}},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":12370146},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:custom_name":"m","minecraft:map_id":3},count:2,id:"minecraft:filled_map"}
+s {components:{"minecraft:dyed_color":16708800},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":14096147},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":11546150},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:dyed_color":16701501},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":14264601},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":10926480},count:1,id:"minecraft:leather_horse_armor"}
+s {count:2,id:"minecraft:cyan_dye"}
+s {components:{"minecraft:dyed_color":14123825},count:1,id:"minecraft:leather_boots"}
+s {count:2,id:"minecraft:filled_map"}
+s {components:{"minecraft:dyed_color":11886689},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:map_id":1},count:3,id:"minecraft:filled_map"}
+s {components:{"minecraft:written_book_content":{author:"A",generation:1,pages:[{raw:"p"}],title:{raw:"T0"}}},count:2,id:"minecraft:written_book"}
+s {components:{"minecraft:dyed_color":14123825},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:dyed_color":14986358},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":11839862},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:dyed_color":12739878},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":1908001},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:written_book_content":{author:"A",generation:2,pages:[{raw:"p"}],title:{raw:"T1"}}},count:3,id:"minecraft:written_book"}
+s {components:{"minecraft:damage":3,"minecraft:dyed_color":12952555,"minecraft:enchantments":{"minecraft:unbreaking":3,"minecraft:vanishing_curse":1}},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:dyed_color":11359128},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:dyed_color":6053472},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":8439583},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":13741104},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:dyed_color":13823156},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":8439583},count:1,id:"minecraft:leather_boots"}
+s {components:{"minecraft:map_id":1},count:2,id:"minecraft:filled_map"}
+s {components:{"minecraft:dyed_color":12379022},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:custom_name":"m","minecraft:map_id":3},count:3,id:"minecraft:filled_map"}
+s {components:{"minecraft:dyed_color":7501208},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":10133972},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:dyed_color":10133972},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:dyed_color":9146000},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":11359128},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:dyed_color":3949738},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:dyed_color":13090712},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":14990264},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":14740601},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":14866114},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":12439408},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:dyed_color":8566922},count:1,id:"minecraft:wolf_armor"}
+s {count:3,id:"minecraft:filled_map"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":12293673},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:dyed_color":13146045},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":11645877},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":16515070},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":9085546},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":5207072},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:map_id":0},count:3,id:"minecraft:filled_map"}
+s {components:{"minecraft:dyed_color":9403439},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":8566922},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:dyed_color":13099618},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":14129300},count:1,id:"minecraft:wolf_armor"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":2895973},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":9403439},count:1,id:"minecraft:leather_helmet"}
+s {count:3,id:"minecraft:light_gray_dye"}
+s {components:{"minecraft:custom_name":"n","minecraft:dyed_color":12379022},count:1,id:"minecraft:leather_helmet"}
+s {components:{"minecraft:dyed_color":8225478},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:dyed_color":16704893},count:1,id:"minecraft:leather_horse_armor"}
+s {components:{"minecraft:map_id":1},count:4,id:"minecraft:filled_map"}
+s {components:{"minecraft:map_id":2},count:3,id:"minecraft:filled_map"}
+s {count:4,id:"minecraft:magenta_dye"}
+s {count:1,id:"minecraft:gunpowder"}
+s {components:{"minecraft:firework_explosion":{shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {count:3,id:"minecraft:firework_rocket"}
+s {count:1,id:"minecraft:creeper_head"}
+s {count:1,id:"minecraft:skeleton_skull"}
+s {count:1,id:"minecraft:gold_nugget"}
+s {count:1,id:"minecraft:glowstone_dust"}
+s {components:{"minecraft:custom_name":"s","minecraft:firework_explosion":{colors:[1,2],fade_colors:[3],has_trail:1b,shape:"star"}},count:1,id:"minecraft:firework_star"}
+s {count:1,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:dye":"lime"},count:1,id:"minecraft:white_dye"}
+s {count:1,id:"minecraft:feather"}
+s {count:1,id:"minecraft:fire_charge"}
+s {count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:fireworks":{flight_duration:2b}},count:3,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {count:1,id:"minecraft:diamond"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],has_trail:1b,has_twinkle:1b,shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:fireworks":{explosions:[{shape:"creeper"}],flight_duration:1b}},count:3,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],has_trail:1b,shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],shape:"star"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,11743532],has_trail:1b,shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],shape:"large_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:custom_name":"s","minecraft:firework_explosion":{colors:[1,2],fade_colors:[11743532],has_trail:1b,shape:"star"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[11743532,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:fireworks":{explosions:[{shape:"creeper"}],flight_duration:2b}},count:3,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:fireworks":{explosions:[{colors:[1,2],fade_colors:[3],has_trail:1b,shape:"star"},{shape:"creeper"}],flight_duration:1b}},count:3,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],shape:"burst"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,4312372],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[2437522,11743532],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[2437522],has_twinkle:1b,shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],has_twinkle:1b,shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,11743532],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[2437522],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[2437522,11743532],shape:"large_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[2437522,4312372],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:custom_name":"s","minecraft:firework_explosion":{colors:[1,2],fade_colors:[2437522,11743532,2437522],has_trail:1b,shape:"star"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,11743532],shape:"burst"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,11743532,11743532],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],has_twinkle:1b,shape:"large_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[2437522],shape:"burst"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[2437522,11743532],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],has_trail:1b,shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:fireworks":{explosions:[{colors:[1,2],fade_colors:[3],has_trail:1b,shape:"star"}],flight_duration:1b}},count:3,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[2437522,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[4312372,2437522,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[4312372,2437522,11743532],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,11743532],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[11743532,2437522],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[2437522,4312372,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,4312372],has_twinkle:1b,shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[4312372],shape:"burst"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[4312372,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],has_trail:1b,shape:"burst"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[2437522],shape:"star"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,4312372],shape:"burst"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,2437522],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[4312372,2437522],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],has_trail:1b,shape:"large_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[4312372],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[2437522,11743532,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:fireworks":{explosions:[{colors:[1,2],fade_colors:[3],has_trail:1b,shape:"star"},{colors:[1,2],fade_colors:[3],has_trail:1b,shape:"star"}],flight_duration:1b}},count:3,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[11743532,2437522,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:fireworks":{explosions:[{colors:[1,2],fade_colors:[3],has_trail:1b,shape:"star"}],flight_duration:2b}},count:3,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[2437522],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {count:1,id:"minecraft:creeper_banner_pattern"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[11743532,11743532,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {count:1,id:"minecraft:name_tag"}
+g 2 0,-,-,1 - - -,-,-,-
+g 2 -,-,2,- - - -,-,-,-
+g 3 -,-,-,3,-,-,3,-,- - - -,-,-,-,-,-,-,-,-
+g 2 4,5,-,- - - -,-,-,-
+g 2 -,-,-,6 - - -,-,-,-
+g 2 -,-,7,- - - -,-,-,-
+g 3 -,8,9,2,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 9,2,-,-,-,-,-,-,- shield_decoration 10 -,-,-,-,-,-,-,-,-
+g 3 -,11,-,12,-,11,-,11,- decorated_pot 13 -,-,-,-,-,-,-,-,-
+g 3 14,-,15,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,16,- - - -,-,-,-
+g 3 17,17,17,17,18,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 17,17,17,17,19,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 2 -,20,21,- - - -,-,-,-
+g 3 22,-,-,-,23,-,-,-,23 - - -,-,-,-,-,-,-,-,-
+g 3 24,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,12,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,-,6 - - -,-,-,-,-,-,-,-,-
+g 2 -,14,-,- - - -,-,-,-
+g 3 14,-,-,25,-,-,14,-,- - - -,-,-,-,-,-,-,-,-
+g 3 11,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,26,-,- - - -,-,-,-,-,-,-,-,-
+g 2 27,28,-,27 - - -,-,-,-
+g 3 -,-,29,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,11,-,31,-,30,- decorated_pot 32 -,-,-,-,-,-,-,-,-
+g 2 28,4,-,- leather_helmet_dyed 33 -,-,-,-
+g 3 -,34,-,-,16,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,21,35,-,-,36,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 37,-,-,- - - -,-,-,-
+g 2 -,1,-,9 shield_decoration 38 -,-,-,-
+g 3 -,39,40,-,-,-,-,-,- shield_decoration 41 -,-,-,-,-,-,-,-,-
+g 3 36,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,31,-,31,-,11,-,31,- decorated_pot 42 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,43,- - - -,-,-,-,-,-,-,-,-
+g 3 44,6,44,3,14,-,45,46,- - - -,-,-,-,-,-,-,-,-
+g 3 12,22,11,-,22,-,23,30,31 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,47,-,9,39,- - - -,-,-,-,-,-,-,-,-
+g 3 17,17,17,17,48,17,17,17,17 map_extending 48 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,49,-,-,25,25 - - -,-,-,-,-,-,-,-,-
+g 3 7,-,50,-,-,35,-,-,35 - - -,-,-,-,-,-,-,-,-
+g 2 40,-,-,- - - -,-,-,-
+g 2 -,-,51,- - - -,-,-,-
+g 2 -,49,-,- - - -,-,-,-
+g 3 -,-,51,-,-,-,-,-,51 repair_item 9 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,40,-,- - - -,-,-,-,-,-,-,-,-
+g 3 31,14,-,-,-,30,-,11,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,-,7 - - -,-,-,-
+g 3 17,17,17,17,52,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 11,-,-,23,-,-,-,11,14 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,45,6,-,- - - -,-,-,-,-,-,-,-,-
+g 2 46,-,6,- book_cloning 53 46,-,-,-
+g 2 54,-,36,- repair_item 55 -,-,-,-
+g 3 56,-,-,-,-,-,54,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,6,3,-,-,46,- - - -,-,-,-,-,-,-,-,-
+g 2 -,6,3,- book_cloning 57 -,-,3,-
+g 2 -,8,-,58 - - -,-,-,-
+g 3 46,6,-,-,-,-,-,-,- book_cloning 53 46,-,-,-,-,-,-,-,-
+g 2 -,9,1,- shield_decoration 38 -,-,-,-
+g 2 39,-,1,47 - - -,-,-,-
+g 2 40,-,-,0 - - -,-,-,-
+g 3 50,-,-,-,54,-,20,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,23,-,23,-,12,-,30,- decorated_pot 59 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,52,18,-,-,-,19 - - -,-,-,-,-,-,-,-,-
+g 2 15,49,-,- repair_item 60 -,-,-,-
+g 3 -,-,-,46,-,-,45,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,11,-,31,-,11,- decorated_pot 61 -,-,-,-,-,-,-,-,-
+g 3 17,17,17,17,62,17,17,17,17 map_extending 62 -,-,-,-,-,-,-,-,-
+g 3 51,0,47,-,9,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 6,3,-,- book_cloning 57 -,3,-,-
+g 3 22,11,-,22,12,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,-,35 - - -,-,-,-
+g 3 -,47,-,51,-,-,9,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,16,-,- - - -,-,-,-
+g 3 -,-,-,-,-,-,63,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,20,56,56,-,- - - -,-,-,-,-,-,-,-,-
+g 3 46,44,44,-,-,44,-,-,46 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,48,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,43,-,-,-,5,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,23,-,11,-,11,- decorated_pot 64 -,-,-,-,-,-,-,-,-
+g 2 -,-,-,3 - - -,-,-,-
+g 3 -,11,-,11,-,30,-,30,- decorated_pot 65 -,-,-,-,-,-,-,-,-
+g 2 35,-,-,- - - -,-,-,-
+g 3 -,-,-,-,-,-,37,-,- - - -,-,-,-,-,-,-,-,-
+g 2 6,-,-,14 - - -,-,-,-
+g 3 -,-,58,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 14,-,-,-,-,-,-,7,- - - -,-,-,-,-,-,-,-,-
+g 2 58,-,-,58 - - -,-,-,-
+g 2 -,35,-,- - - -,-,-,-
+g 3 -,-,-,17,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 17,17,17,17,66,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,26,-,-,-,67,- leather_boots_dyed 68 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,26,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,11,-,23,-,12,- decorated_pot 69 -,-,-,-,-,-,-,-,-
+g 2 45,24,-,- - - -,-,-,-
+g 3 70,-,-,-,-,-,-,-,7 - - -,-,-,-,-,-,-,-,-
+g 3 35,14,-,-,-,-,-,7,- - - -,-,-,-,-,-,-,-,-
+g 2 -,47,51,71 - - -,-,-,-
+g 3 -,30,-,31,-,12,-,11,- decorated_pot 72 -,-,-,-,-,-,-,-,-
+g 3 -,-,19,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,21,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 1,-,40,- - - -,-,-,-
+g 3 -,6,-,24,6,45,-,3,46 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,-,54 - - -,-,-,-,-,-,-,-,-
+g 3 14,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 23,11,-,-,-,-,-,-,22 - - -,-,-,-,-,-,-,-,-
+g 3 48,17,17,17,52,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,54,-,-,-,7,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,15,-,70 - - -,-,-,-
+g 2 -,56,-,14 - - -,-,-,-
+g 3 -,-,-,-,-,14,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,47,-,- - - -,-,-,-
+g 3 -,-,2,-,-,-,9,-,47 - - -,-,-,-,-,-,-,-,-
+g 3 -,12,-,12,-,22,-,12,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,70,- - - -,-,-,-
+g 2 20,-,-,- - - -,-,-,-
+g 3 -,-,-,-,45,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,23,-,12,-,11,- decorated_pot 73 -,-,-,-,-,-,-,-,-
+g 3 50,-,-,-,20,21,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 4,-,74,- - - -,-,-,-
+g 3 17,17,17,17,48,17,17,17,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,24,-,45,-,-,3,- - - -,-,-,-,-,-,-,-,-
+g 3 2,1,-,-,-,47,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,23,-,30,-,30,- decorated_pot 75 -,-,-,-,-,-,-,-,-
+g 3 -,-,71,-,-,1,-,39,- - - -,-,-,-,-,-,-,-,-
+g 3 17,17,17,17,66,17,-,17,17 - - -,-,-,-,-,-,-,-,-
+g 2 70,-,-,- - - -,-,-,-
+g 2 44,-,14,- - - -,-,-,-
+g 3 -,-,-,-,-,20,-,7,- - - -,-,-,-,-,-,-,-,-
+g 2 47,-,-,- - - -,-,-,-
+g 3 -,31,-,22,-,31,-,23,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,40,-,-,1 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,19,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,36,-,- - - -,-,-,-
+g 3 -,22,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,31,-,30,-,11,-,11,- decorated_pot 76 -,-,-,-,-,-,-,-,-
+g 3 34,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,15,-,-,-,-,-,25 repair_item 15 -,-,-,-,-,-,-,-,-
+g 3 -,23,-,30,-,31,-,23,- decorated_pot 77 -,-,-,-,-,-,-,-,-
+g 2 -,29,28,- - - -,-,-,-
+g 3 -,9,47,-,1,-,8,51,58 - - -,-,-,-,-,-,-,-,-
+g 2 -,-,-,67 - - -,-,-,-
+g 2 -,14,3,- - - -,-,-,-
+g 3 -,23,-,12,-,11,-,30,- decorated_pot 78 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,39,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,6,-,6,44,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 9,-,-,-,58,-,-,-,- shield_decoration 51 -,-,-,-,-,-,-,-,-
+g 2 6,-,-,- - - -,-,-,-
+g 3 9,-,9,-,39,1,0,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,36,-,20,-,-,56 - - -,-,-,-,-,-,-,-,-
+g 3 14,-,-,-,-,7,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 21,-,-,20 - - -,-,-,-
+g 3 -,12,-,31,-,31,-,31,- decorated_pot 79 -,-,-,-,-,-,-,-,-
+g 3 -,11,-,11,-,11,-,11,- decorated_pot 80 -,-,-,-,-,-,-,-,-
+g 2 -,-,45,- - - -,-,-,-
+g 3 -,47,-,-,2,51,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,3,-,-,-,6,- book_cloning 57 -,-,-,3,-,-,-,-,-
+g 3 17,17,17,17,81,17,17,17,17 map_extending 81 -,-,-,-,-,-,-,-,-
+g 3 43,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 25,20,7,-,35,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,9,-,1,0,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,11,-,30,-,23,- decorated_pot 82 -,-,-,-,-,-,-,-,-
+g 3 62,52,-,48,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,15,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 1,-,-,-,0,-,-,39,- - - -,-,-,-,-,-,-,-,-
+g 3 -,12,-,30,-,30,-,23,- decorated_pot 83 -,-,-,-,-,-,-,-,-
+g 2 -,-,9,- - - -,-,-,-
+g 3 58,-,-,47,-,-,8,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,1,-,-,-,71 white_banner_duplicate 71 -,-,-,-,-,-,-,-,71
+g 3 -,37,-,28,-,4,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 47,-,-,-,39,-,-,-,- repair_item 9 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,48,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,0,- - - -,-,-,-
+g 3 -,-,-,63,-,74,-,34,- - - -,-,-,-,-,-,-,-,-
+g 2 14,6,-,14 - - -,-,-,-
+g 3 -,-,-,-,-,-,21,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,34,-,28,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,23,-,11,-,12,-,23,- decorated_pot 85 -,-,-,-,-,-,-,-,-
+g 3 71,-,1,-,2,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,11,-,12,-,31,- decorated_pot 86 -,-,-,-,-,-,-,-,-
+g 3 17,-,17,17,19,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 2 -,56,-,56 repair_item 87 -,-,-,-
+g 3 4,4,-,-,-,-,-,67,- - - -,-,-,-,-,-,-,-,-
+g 2 -,39,39,2 - - -,-,-,-
+g 2 14,6,-,6 - - -,-,-,-
+g 3 -,-,-,7,-,14,-,14,- - - -,-,-,-,-,-,-,-,-
+g 2 -,6,45,- - - -,-,-,-
+g 2 49,56,-,7 - - -,-,-,-
+g 2 -,14,-,24 - - -,-,-,-
+g 2 28,-,4,74 - - -,-,-,-
+g 3 -,-,-,-,-,31,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,1,- - - -,-,-,-
+g 3 -,-,24,6,-,46,-,14,6 - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,30,-,11,-,11,- decorated_pot 88 -,-,-,-,-,-,-,-,-
+g 2 49,-,-,21 repair_item 89 -,-,-,-
+g 2 -,7,20,56 - - -,-,-,-
+g 2 -,29,5,- leather_horse_armor_dyed 90 -,-,-,-
+g 3 15,-,-,56,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 91,-,-,63 leather_boots_dyed 92 -,-,-,-
+g 2 -,-,-,9 - - -,-,-,-
+g 2 44,44,-,6 - - -,-,-,-
+g 3 -,-,-,-,-,6,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,63,-,67 leather_boots_dyed 93 -,-,-,-
+g 3 -,-,-,-,-,-,74,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,29,-,37,-,-,28,-,- wolf_armor_dyed 94 -,-,-,-,-,-,-,-,-
+g 2 -,-,3,- - - -,-,-,-
+g 3 -,56,54,-,54,-,25,-,14 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,28,-,37,- wolf_armor_dyed 95 -,-,-,-,-,-,-,-,-
+g 2 3,-,-,45 - - -,-,-,-
+g 3 -,11,-,11,-,12,-,11,- decorated_pot 96 -,-,-,-,-,-,-,-,-
+g 3 45,6,-,-,-,14,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,11,-,30,-,11,- decorated_pot 97 -,-,-,-,-,-,-,-,-
+g 2 -,9,-,51 repair_item 9 -,-,-,-
+g 2 -,24,-,- - - -,-,-,-
+g 3 -,12,-,12,-,30,-,11,- decorated_pot 98 -,-,-,-,-,-,-,-,-
+g 2 8,-,39,2 - - -,-,-,-
+g 3 17,17,17,17,18,17,18,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,19,-,-,-,48,- - - -,-,-,-,-,-,-,-,-
+g 2 -,99,29,- orange_dye_from_red_yellow 100 -,-,-,-
+g 3 -,-,-,56,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 6,-,-,24 - - -,-,-,-
+g 3 -,23,-,-,-,-,-,11,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,50,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,34,91 - - -,-,-,-
+g 3 -,-,12,11,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 56,14,-,- - - -,-,-,-
+g 3 -,-,-,12,-,31,-,11,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,6,6 - - -,-,-,-
+g 3 -,20,-,-,-,49,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,-,81 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,1,-,-,-,-,39 shield_decoration 101 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,46,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,47,2,- - - -,-,-,-
+g 3 6,-,46,-,-,-,6,-,- book_cloning 102 -,-,46,-,-,-,-,-,-
+g 2 91,-,43,- leather_boots_dyed 103 -,-,-,-
+g 2 91,99,74,- leather_boots_dyed 104 -,-,-,-
+g 2 -,46,-,- - - -,-,-,-
+g 3 -,11,-,23,-,12,-,30,- decorated_pot 105 -,-,-,-,-,-,-,-,-
+g 3 -,19,19,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,67,-,- - - -,-,-,-
+g 2 -,-,99,37 wolf_armor_dyed 106 -,-,-,-
+g 3 -,4,-,-,-,-,37,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,67,43 leather_boots_dyed 107 -,-,-,-
+g 3 20,-,56,-,-,-,-,-,- repair_item 108 -,-,-,-,-,-,-,-,-
+g 3 -,-,39,-,8,-,-,1,- - - -,-,-,-,-,-,-,-,-
+g 3 -,3,-,-,-,3,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,6,14,-,-,-,-,-,24 - - -,-,-,-,-,-,-,-,-
+g 2 -,-,29,- - - -,-,-,-
+g 3 -,-,2,-,-,1,-,51,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,-,-,-,-,30,11 - - -,-,-,-,-,-,-,-,-
+g 2 -,24,24,- - - -,-,-,-
+g 3 -,30,-,31,-,12,-,12,- decorated_pot 109 -,-,-,-,-,-,-,-,-
+g 3 -,12,-,23,-,30,-,31,- decorated_pot 110 -,-,-,-,-,-,-,-,-
+g 3 -,-,6,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 17,-,17,17,62,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,23,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,44,3 - - -,-,-,-
+g 3 40,40,-,-,-,-,47,1,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,63,-,-,28,-,-,- leather_boots_dyed 111 -,-,-,-,-,-,-,-,-
+g 3 -,9,-,-,-,71,51,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,40,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 24,-,6,14 - - -,-,-,-
+g 3 -,-,-,16,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,6,-,45,6,- - - -,-,-,-,-,-,-,-,-
+g 3 15,7,-,-,50,-,-,54,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,20,- - - -,-,-,-
+g 3 -,-,-,-,-,-,-,45,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,49,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,7,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 36,14,-,-,35,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 63,28,112,- - - -,-,-,-
+g 3 -,30,-,23,-,30,-,23,- decorated_pot 113 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,24,-,-,3,6 - - -,-,-,-,-,-,-,-,-
+g 2 -,-,-,16 - - -,-,-,-
+g 3 2,-,-,-,-,47,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,11,-,31,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,6,-,46 book_cloning 53 -,-,-,46
+g 3 -,30,-,31,-,11,-,12,12 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,56,-,36,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,39,-,1 shield_decoration 101 -,-,-,-
+g 3 25,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 6,-,6,6 - - -,-,-,-
+g 2 58,47,-,- - - -,-,-,-
+g 3 -,23,30,-,11,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 49,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,11,-,11,-,12,- decorated_pot 114 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,14,44,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,14,-,-,-,35,-,- - - -,-,-,-,-,-,-,-,-
+g 2 26,67,74,- - - -,-,-,-
+g 2 -,6,-,- - - -,-,-,-
+g 3 -,-,44,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 70,-,49,- - - -,-,-,-
+g 3 -,-,-,-,6,-,-,6,- - - -,-,-,-,-,-,-,-,-
+g 2 63,91,29,- leather_boots_dyed 115 -,-,-,-
+g 3 17,66,48,-,-,66,81,19,52 - - -,-,-,-,-,-,-,-,-
+g 2 -,15,56,- - - -,-,-,-
+g 2 -,70,-,- - - -,-,-,-
+g 3 15,-,-,-,-,-,-,-,54 repair_item 116 -,-,-,-,-,-,-,-,-
+g 3 -,7,25,54,-,21,70,50,20 - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,22,11,-,-,11,23 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,12,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 112,-,-,34 - - -,-,-,-
+g 2 37,-,-,74 - - -,-,-,-
+g 3 -,11,-,30,-,23,-,12,- decorated_pot 117 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,-,28 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,49,21,-,-,35,- - - -,-,-,-,-,-,-,-,-
+g 3 6,6,46,-,46,46,-,-,6 - - -,-,-,-,-,-,-,-,-
+g 3 71,-,-,-,-,0,-,2,- - - -,-,-,-,-,-,-,-,-
+g 2 28,-,-,- - - -,-,-,-
+g 2 -,-,26,- - - -,-,-,-
+g 2 -,40,-,- - - -,-,-,-
+g 2 -,27,-,- - - -,-,-,-
+g 3 -,-,-,-,-,-,-,56,- - - -,-,-,-,-,-,-,-,-
+g 2 49,-,25,- repair_item 60 -,-,-,-
+g 2 -,70,20,- - - -,-,-,-
+g 2 -,74,67,- leather_boots_dyed 118 -,-,-,-
+g 3 -,43,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 47,-,-,0 - - -,-,-,-
+g 3 -,74,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,30,-,11,-,30,- decorated_pot 119 -,-,-,-,-,-,-,-,-
+g 3 -,-,31,-,-,-,23,22,- - - -,-,-,-,-,-,-,-,-
+g 3 67,-,-,-,-,-,34,63,- - - -,-,-,-,-,-,-,-,-
+g 3 16,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,-,39 - - -,-,-,-
+g 2 -,63,-,- - - -,-,-,-
+g 2 36,-,-,- - - -,-,-,-
+g 3 -,-,-,-,-,-,-,-,30 - - -,-,-,-,-,-,-,-,-
+g 2 -,-,8,- - - -,-,-,-
+g 2 9,-,-,- - - -,-,-,-
+g 2 -,49,56,- - - -,-,-,-
+g 2 -,46,6,- book_cloning 53 -,46,-,-
+g 3 -,-,-,-,-,91,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,18,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 17,62,17,17,81,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 45,-,6,46,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,14,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,24,-,14,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,2,71,- - - -,-,-,-
+g 3 -,-,6,46,-,-,-,-,- book_cloning 53 -,-,-,46,-,-,-,-,-
+g 3 50,20,-,21,15,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,74,-,91,34 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,34,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,14,81,48 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,0,1,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 49,-,-,54 repair_item 120 -,-,-,-
+g 3 -,-,-,-,-,28,99,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,11,-,-,-,12 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,8,8,-,0,-,- - - -,-,-,-,-,-,-,-,-
+g 3 70,-,-,-,-,21,-,56,- - - -,-,-,-,-,-,-,-,-
+g 2 74,-,-,- - - -,-,-,-
+g 3 -,-,-,-,-,15,-,70,35 - - -,-,-,-,-,-,-,-,-
+g 3 -,31,-,30,-,31,-,31,- decorated_pot 122 -,-,-,-,-,-,-,-,-
+g 3 -,31,-,-,-,30,-,14,- - - -,-,-,-,-,-,-,-,-
+g 3 -,31,-,14,-,11,-,11,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,11,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,56,-,- - - -,-,-,-,-,-,-,-,-
+g 2 21,49,-,- repair_item 89 -,-,-,-
+g 3 -,-,-,1,0,-,58,39,2 - - -,-,-,-,-,-,-,-,-
+g 3 3,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,31,-,23,-,11,-,11,- decorated_pot 123 -,-,-,-,-,-,-,-,-
+g 2 29,-,74,- leather_boots_dyed 124 -,-,-,-
+g 3 -,-,-,-,-,-,12,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,36,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,5,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,6,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,18,52,-,-,- map_cloning 125 -,-,-,-,-,-,-,-,-
+g 2 -,-,6,14 - - -,-,-,-
+g 3 -,12,-,12,-,23,-,11,- decorated_pot 126 -,-,-,-,-,-,-,-,-
+g 3 74,28,91,91,28,-,-,-,16 - - -,-,-,-,-,-,-,-,-
+g 2 67,-,67,27 - - -,-,-,-
+g 2 -,-,-,46 - - -,-,-,-
+g 3 -,23,-,23,12,11,-,31,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,-,48 - - -,-,-,-,-,-,-,-,-
+g 2 -,40,51,- shield_decoration 127 -,-,-,-
+g 3 -,11,-,12,-,12,-,23,- decorated_pot 128 -,-,-,-,-,-,-,-,-
+g 2 -,-,25,36 repair_item 129 -,-,-,-
+g 3 -,31,-,30,-,23,-,11,- decorated_pot 130 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,37,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,9,-,71,9,-,71,8 - - -,-,-,-,-,-,-,-,-
+g 3 6,-,-,-,-,-,-,45,- - - -,-,-,-,-,-,-,-,-
+g 2 63,-,-,26 repair_item 131 -,-,-,-
+g 2 8,1,-,- white_banner_duplicate 8 8,-,-,-
+g 2 -,49,-,54 repair_item 120 -,-,-,-
+g 3 -,-,25,-,70,56,15,-,70 - - -,-,-,-,-,-,-,-,-
+g 2 -,9,51,- repair_item 9 -,-,-,-
+g 3 36,-,-,-,-,36,-,-,- repair_item 132 -,-,-,-,-,-,-,-,-
+g 3 -,-,14,-,-,49,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,40,47,58 - - -,-,-,-
+g 2 20,20,-,- repair_item 133 -,-,-,-
+g 3 -,-,-,-,-,20,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,11,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,11,-,12,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,-,29 - - -,-,-,-
+g 2 -,-,40,- - - -,-,-,-
+g 3 -,30,-,23,-,12,-,31,30 - - -,-,-,-,-,-,-,-,-
+g 2 24,-,-,6 - - -,-,-,-
+g 3 -,-,-,-,-,27,-,37,27 wolf_armor_dyed 134 -,-,-,-,-,-,-,-,-
+g 3 -,11,-,12,-,31,-,11,- decorated_pot 135 -,-,-,-,-,-,-,-,-
+g 3 -,46,6,-,6,-,-,-,- book_cloning 102 -,46,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,-,5,- leather_horse_armor_dyed 136 -,-,-,-,-,-,-,-,-
+g 3 6,-,6,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,9,-,- - - -,-,-,-
+g 3 67,63,-,-,-,99,-,-,- leather_boots_dyed 137 -,-,-,-,-,-,-,-,-
+g 2 -,-,14,56 - - -,-,-,-
+g 3 -,0,-,-,51,-,-,-,- shield_decoration 38 -,-,-,-,-,-,-,-,-
+g 3 -,11,-,12,-,23,-,11,- decorated_pot 138 -,-,-,-,-,-,-,-,-
+g 3 -,-,18,-,-,-,18,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,12,-,31,-,11,-,31,- decorated_pot 139 -,-,-,-,-,-,-,-,-
+g 2 -,-,-,34 - - -,-,-,-
+g 3 -,-,8,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 45,45,-,- - - -,-,-,-
+g 2 21,14,-,- - - -,-,-,-
+g 3 -,-,-,-,-,-,58,51,9 - - -,-,-,-,-,-,-,-,-
+g 2 -,14,14,- - - -,-,-,-
+g 3 -,12,23,-,11,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,9,-,58,-,71,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,48,18,14,-,14,19,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,14,-,-,62,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,44,-,-,46,6,6,14 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,21,-,-,-,-,21,- repair_item 140 -,-,-,-,-,-,-,-,-
+g 2 43,-,43,74 - - -,-,-,-
+g 3 -,-,-,-,9,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,30,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,58,- - - -,-,-,-,-,-,-,-,-
+g 3 29,-,-,-,-,-,99,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,112,4,34,- - - -,-,-,-,-,-,-,-,-
+g 2 20,21,-,25 - - -,-,-,-
+g 2 -,39,1,1 - - -,-,-,-
+g 3 -,-,-,-,-,1,-,-,9 shield_decoration 38 -,-,-,-,-,-,-,-,-
+g 2 -,-,21,50 repair_item 15 -,-,-,-
+g 3 12,-,-,-,12,-,-,23,- - - -,-,-,-,-,-,-,-,-
+g 2 44,-,-,- - - -,-,-,-
+g 3 -,-,-,-,7,14,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,70,-,-,20 - - -,-,-,-,-,-,-,-,-
+g 3 17,17,17,48,66,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 2 -,-,39,- - - -,-,-,-
+g 3 -,-,-,74,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,14,-,-,46,-,6,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,112,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,71,- - - -,-,-,-,-,-,-,-,-
+g 2 -,2,-,- - - -,-,-,-
+g 3 -,12,-,31,-,23,-,30,- decorated_pot 141 -,-,-,-,-,-,-,-,-
+g 2 -,-,4,43 - - -,-,-,-
+g 2 16,-,26,- - - -,-,-,-
+g 3 7,-,-,-,-,70,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,21,-,56,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,12,-,11,-,23,- decorated_pot 142 -,-,-,-,-,-,-,-,-
+g 2 -,-,9,71 shield_decoration 143 -,-,-,-
+g 3 17,19,-,-,52,-,-,-,52 - - -,-,-,-,-,-,-,-,-
+g 3 24,-,-,6,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,49,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,12,-,11,-,23,-,11,- decorated_pot 144 -,-,-,-,-,-,-,-,-
+g 2 71,-,-,- - - -,-,-,-
+g 2 71,51,-,- shield_decoration 143 -,-,-,-
+g 3 -,-,-,-,1,-,1,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,15,-,- - - -,-,-,-
+g 3 -,11,-,11,-,30,-,11,- decorated_pot 145 -,-,-,-,-,-,-,-,-
+g 3 -,22,-,11,-,23,-,31,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,81,- - - -,-,-,-,-,-,-,-,-
+g 3 -,27,91,27,4,-,-,-,- leather_helmet_dyed 146 -,-,-,-,-,-,-,-,-
+g 2 29,-,27,- orange_dye_from_red_yellow 100 -,-,-,-
+g 2 -,1,-,- - - -,-,-,-
+g 3 -,-,-,6,45,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 44,14,24,6 - - -,-,-,-
+g 3 -,-,-,-,-,-,0,1,- - - -,-,-,-,-,-,-,-,-
+g 2 -,46,-,6 book_cloning 53 -,46,-,-
+g 2 -,-,-,49 - - -,-,-,-
+g 3 74,-,-,34,-,4,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,2,-,47,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,11,-,12,-,11,- decorated_pot 147 -,-,-,-,-,-,-,-,-
+g 2 -,-,74,- - - -,-,-,-
+g 3 -,30,-,11,-,11,-,11,- decorated_pot 148 -,-,-,-,-,-,-,-,-
+g 3 -,91,34,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,-,36 - - -,-,-,-
+g 3 -,7,-,21,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,31,-,12,-,11,- decorated_pot 149 -,-,-,-,-,-,-,-,-
+g 3 -,71,-,-,-,9,-,58,- - - -,-,-,-,-,-,-,-,-
+g 3 24,6,44,6,-,-,-,-,6 - - -,-,-,-,-,-,-,-,-
+g 2 0,9,1,- - - -,-,-,-
+g 3 6,-,-,-,24,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,8,-,-,9,-,-,- shield_decoration 150 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,14,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,8,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,45,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,25,-,36,50,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,17,-,-,-,-,81 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,-,-,28,28 - - -,-,-,-,-,-,-,-,-
+g 2 -,-,67,29 - - -,-,-,-
+g 2 -,46,3,6 - - -,-,-,-
+g 2 -,-,6,- - - -,-,-,-
+g 3 -,-,-,70,-,-,21,35,- - - -,-,-,-,-,-,-,-,-
+g 2 -,43,67,- leather_boots_dyed 107 -,-,-,-
+g 2 34,63,29,- - - -,-,-,-
+g 2 -,-,-,56 - - -,-,-,-
+g 2 -,-,-,4 - - -,-,-,-
+g 2 -,40,-,9 shield_decoration 127 -,-,-,-
+g 3 -,14,-,-,-,-,-,-,62 - - -,-,-,-,-,-,-,-,-
+g 2 24,14,-,- - - -,-,-,-
+g 3 -,-,-,14,14,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,5,- - - -,-,-,-
+g 3 -,23,-,12,-,12,-,31,- decorated_pot 151 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,54,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 7,-,35,- - - -,-,-,-
+g 3 -,25,54,-,-,-,-,-,21 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,34,-,-,-,-,28,16 - - -,-,-,-,-,-,-,-,-
+g 2 112,-,-,63 - - -,-,-,-
+g 3 -,2,-,1,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,-,54 - - -,-,-,-
+g 2 -,47,-,2 - - -,-,-,-
+g 2 -,-,-,15 - - -,-,-,-
+g 3 -,-,37,74,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,3,- - - -,-,-,-,-,-,-,-,-
+g 3 17,17,17,17,48,17,17,-,17 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,56,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 14,-,-,- - - -,-,-,-
+g 3 -,2,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 3,-,-,44 - - -,-,-,-
+g 3 -,-,-,-,-,-,52,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,6,-,-,3,-,- book_cloning 57 -,-,-,-,-,-,3,-,-
+g 3 29,-,-,26,-,-,-,34,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,-,36 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,91,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,56,-,-,-,70,- - - -,-,-,-,-,-,-,-,-
+g 3 -,27,43,-,-,-,-,-,- leather_boots_dyed 152 -,-,-,-,-,-,-,-,-
+g 2 91,-,-,- - - -,-,-,-
+g 3 -,-,-,22,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 6,6,-,-,-,-,-,44,- - - -,-,-,-,-,-,-,-,-
+g 2 70,-,56,- - - -,-,-,-
+g 3 -,23,-,23,-,31,-,31,- decorated_pot 153 -,-,-,-,-,-,-,-,-
+g 2 -,3,-,6 book_cloning 57 -,3,-,-
+g 2 -,91,-,- - - -,-,-,-
+g 3 14,-,-,-,12,-,-,11,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,47,2 - - -,-,-,-
+g 2 -,-,29,29 - - -,-,-,-
+g 3 -,-,-,-,35,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,23,-,30,-,23,-,12,- decorated_pot 154 -,-,-,-,-,-,-,-,-
+g 3 7,-,-,-,20,-,20,-,- - - -,-,-,-,-,-,-,-,-
+g 2 74,-,37,- - - -,-,-,-
+g 3 -,-,-,-,-,-,11,23,- - - -,-,-,-,-,-,-,-,-
+g 3 62,14,-,-,-,-,-,17,- - - -,-,-,-,-,-,-,-,-
+g 2 63,-,16,- - - -,-,-,-
+g 2 21,-,21,- repair_item 140 -,-,-,-
+g 3 -,-,-,-,-,-,45,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,63,34,99 - - -,-,-,-
+g 3 -,-,-,91,-,-,99,112,- - - -,-,-,-,-,-,-,-,-
+g 2 -,6,6,- - - -,-,-,-
+g 3 -,-,-,-,-,-,91,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,23,-,12,-,12,-,12,- decorated_pot 155 -,-,-,-,-,-,-,-,-
+g 3 43,-,-,-,-,34,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 54,20,36,49,-,7,-,20,50 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,18,-,- - - -,-,-,-,-,-,-,-,-
+g 3 81,14,-,-,-,-,19,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,46,- - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,12,-,23,-,23,- decorated_pot 156 -,-,-,-,-,-,-,-,-
+g 3 -,56,-,-,-,-,-,35,- - - -,-,-,-,-,-,-,-,-
+g 2 -,44,-,- - - -,-,-,-
+g 2 -,-,-,1 - - -,-,-,-
+g 3 -,36,36,-,25,15,-,70,- - - -,-,-,-,-,-,-,-,-
+g 3 17,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 34,-,-,-,16,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,52,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,-,23 - - -,-,-,-,-,-,-,-,-
+g 2 -,99,37,- wolf_armor_dyed 106 -,-,-,-
+g 2 3,-,-,- - - -,-,-,-
+g 3 -,-,-,-,-,46,6,-,- book_cloning 53 -,-,-,-,-,46,-,-,-
+g 3 -,-,-,-,31,-,-,-,11 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,-,50 - - -,-,-,-,-,-,-,-,-
+g 2 5,99,-,- leather_horse_armor_dyed 157 -,-,-,-
+g 2 71,8,-,71 - - -,-,-,-
+g 2 -,-,-,5 - - -,-,-,-
+g 3 -,-,-,-,-,-,-,54,- - - -,-,-,-,-,-,-,-,-
+g 3 -,40,-,-,-,9,-,0,- - - -,-,-,-,-,-,-,-,-
+g 3 99,-,-,-,63,-,-,-,112 - - -,-,-,-,-,-,-,-,-
+g 3 91,-,67,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,14,49,-,-,7,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,22,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,4,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,12,-,12,-,31,-,11,- decorated_pot 158 -,-,-,-,-,-,-,-,-
+g 2 71,-,-,40 - - -,-,-,-
+g 3 -,-,-,-,99,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,24,6,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,14,6 - - -,-,-,-
+g 3 -,44,-,-,45,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,5,-,-,-,4,-,- - - -,-,-,-,-,-,-,-,-
+g 3 52,52,62,-,-,17,-,19,52 - - -,-,-,-,-,-,-,-,-
+g 2 35,54,-,- - - -,-,-,-
+g 2 -,-,91,63 leather_boots_dyed 92 -,-,-,-
+g 2 67,43,-,- leather_boots_dyed 107 -,-,-,-
+g 2 8,-,0,9 - - -,-,-,-
+g 2 -,-,49,- - - -,-,-,-
+g 3 3,45,6,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,14,-,-,-,-,22,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,40,-,-,-,-,9 shield_decoration 127 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,-,-,63,- leather_boots_dyed 111 -,-,-,-,-,-,-,-,-
+g 2 -,-,51,2 shield_decoration 10 -,-,-,-
+g 2 112,-,-,29 - - -,-,-,-
+g 2 58,9,-,- shield_decoration 51 -,-,-,-
+g 3 1,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,6,-,3,-,45,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 35,-,35,7 - - -,-,-,-
+g 3 -,-,-,-,-,8,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 28,-,-,-,-,-,5,-,- leather_horse_armor_dyed 159 -,-,-,-,-,-,-,-,-
+g 3 15,35,14,15,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,12,-,11,-,11,-,12,- decorated_pot 160 -,-,-,-,-,-,-,-,-
+g 2 8,58,-,0 - - -,-,-,-
+g 3 -,-,-,-,54,70,25,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,21,- - - -,-,-,-
+g 3 39,-,8,8,51,-,-,0,9 - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,23,-,31,-,11,- decorated_pot 161 -,-,-,-,-,-,-,-,-
+g 2 27,-,67,- purple_dye 162 -,-,-,-
+g 3 -,-,-,6,-,-,-,46,- book_cloning 53 -,-,-,-,-,-,-,46,-
+g 3 -,-,9,-,-,9,-,-,- repair_item 9 -,-,-,-,-,-,-,-,-
+g 2 25,7,-,70 - - -,-,-,-
+g 2 67,-,-,4 leather_helmet_dyed 163 -,-,-,-
+g 3 -,9,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,8,-,-,40,- - - -,-,-,-,-,-,-,-,-
+g 3 17,-,-,-,-,-,48,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,43,- - - -,-,-,-
+g 2 -,-,27,- - - -,-,-,-
+g 2 6,-,-,6 - - -,-,-,-
+g 3 46,-,3,-,-,-,6,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,12,-,31,-,11,-,23,- decorated_pot 164 -,-,-,-,-,-,-,-,-
+g 3 -,-,43,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 14,17,17,17,66,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 5,-,-,-,-,-,-,34,- - - -,-,-,-,-,-,-,-,-
+g 2 -,2,-,2 - - -,-,-,-
+g 2 24,45,-,- - - -,-,-,-
+g 2 -,63,-,63 repair_item 63 -,-,-,-
+g 2 6,-,44,45 - - -,-,-,-
+g 3 -,11,-,11,-,-,-,23,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,20,-,-,-,-,35,- - - -,-,-,-,-,-,-,-,-
+g 3 -,23,-,11,-,11,-,31,- decorated_pot 165 -,-,-,-,-,-,-,-,-
+g 2 -,35,-,21 - - -,-,-,-
+g 2 45,-,-,- - - -,-,-,-
+g 3 -,-,-,-,-,-,91,99,- - - -,-,-,-,-,-,-,-,-
+g 2 36,49,-,- repair_item 166 -,-,-,-
+g 2 -,-,-,58 - - -,-,-,-
+g 3 -,-,-,-,46,-,45,45,- - - -,-,-,-,-,-,-,-,-
+g 3 51,-,1,-,-,-,-,-,1 - - -,-,-,-,-,-,-,-,-
+g 2 46,45,-,- - - -,-,-,-
+g 2 70,-,-,70 repair_item 167 -,-,-,-
+g 3 -,-,-,-,35,-,-,70,- - - -,-,-,-,-,-,-,-,-
+g 2 1,51,1,0 - - -,-,-,-
+g 3 -,2,-,-,39,-,-,-,- shield_decoration 168 -,-,-,-,-,-,-,-,-
+g 2 -,51,40,- shield_decoration 127 -,-,-,-
+g 3 -,12,-,31,-,23,-,23,- decorated_pot 169 -,-,-,-,-,-,-,-,-
+g 3 -,-,70,-,56,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,99,- - - -,-,-,-,-,-,-,-,-
+g 2 21,-,-,70 - - -,-,-,-
+g 3 -,23,-,11,-,23,-,12,- decorated_pot 170 -,-,-,-,-,-,-,-,-
+g 2 -,-,9,9 repair_item 9 -,-,-,-
+g 2 74,91,-,- leather_boots_dyed 171 -,-,-,-
+g 3 -,-,-,-,11,-,11,-,- - - -,-,-,-,-,-,-,-,-
+g 3 39,-,-,-,-,-,-,8,- shield_decoration 172 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,14,- - - -,-,-,-,-,-,-,-,-
+g 2 74,29,4,- - - -,-,-,-
+g 3 -,-,-,1,-,-,71,-,- white_banner_duplicate 71 -,-,-,-,-,-,71,-,-
+g 3 -,-,-,63,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,56,-,- - - -,-,-,-
+g 2 -,-,47,- - - -,-,-,-
+g 2 51,9,-,- repair_item 9 -,-,-,-
+g 3 -,3,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,46,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,54,54,35 - - -,-,-,-
+g 2 50,-,25,- repair_item 15 -,-,-,-
+g 2 -,-,28,- - - -,-,-,-
+g 3 -,-,67,-,-,4,-,-,- leather_helmet_dyed 163 -,-,-,-,-,-,-,-,-
+g 3 -,11,-,23,-,31,-,30,- decorated_pot 173 -,-,-,-,-,-,-,-,-
+g 2 34,-,-,- - - -,-,-,-
+g 3 -,-,-,70,25,-,-,-,25 - - -,-,-,-,-,-,-,-,-
+g 3 35,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 54,50,-,- repair_item 116 -,-,-,-
+g 3 3,-,-,46,-,-,6,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,31,-,30,-,23,-,12,- decorated_pot 174 -,-,-,-,-,-,-,-,-
+g 3 46,-,-,-,-,-,-,6,- book_cloning 53 46,-,-,-,-,-,-,-,-
+g 3 -,12,-,31,-,23,-,12,- decorated_pot 175 -,-,-,-,-,-,-,-,-
+g 2 6,6,-,- - - -,-,-,-
+g 2 63,-,-,99 leather_boots_dyed 176 -,-,-,-
+g 2 39,-,-,- - - -,-,-,-
+g 3 -,70,-,-,-,50,20,-,- - - -,-,-,-,-,-,-,-,-
+g 3 40,-,-,-,39,-,-,40,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,37,43 - - -,-,-,-
+g 2 16,-,-,- - - -,-,-,-
+g 2 50,-,15,21 - - -,-,-,-
+g 2 -,74,-,- - - -,-,-,-
+g 2 -,29,-,- - - -,-,-,-
+g 2 43,-,28,- leather_boots_dyed 177 -,-,-,-
+g 3 -,-,-,40,-,-,0,-,- - - -,-,-,-,-,-,-,-,-
+g 3 50,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 24,-,-,45 - - -,-,-,-
+g 2 54,-,-,56 - - -,-,-,-
+g 3 -,74,-,-,-,67,-,-,- leather_boots_dyed 118 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,22,-,-,23 - - -,-,-,-,-,-,-,-,-
+g 3 -,23,-,31,-,11,-,31,- decorated_pot 178 -,-,-,-,-,-,-,-,-
+g 3 -,-,3,-,24,-,-,-,6 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,28,-,16 - - -,-,-,-,-,-,-,-,-
+g 3 -,12,-,12,-,11,-,31,- decorated_pot 179 -,-,-,-,-,-,-,-,-
+g 2 99,91,-,43 leather_boots_dyed 180 -,-,-,-
+g 3 36,-,-,-,-,-,70,-,- - - -,-,-,-,-,-,-,-,-
+g 2 16,-,16,5 - - -,-,-,-
+g 3 -,47,-,-,-,0,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,19,66,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 35,35,49,- - - -,-,-,-
+g 3 -,14,-,-,30,-,31,30,11 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,22,14,-,22,- - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,23,-,12,-,11,- decorated_pot 181 -,-,-,-,-,-,-,-,-
+g 2 -,35,-,49 - - -,-,-,-
+g 3 -,-,-,-,-,36,-,14,- - - -,-,-,-,-,-,-,-,-
+g 3 -,14,-,-,23,23,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,-,44 - - -,-,-,-
+g 3 -,-,-,6,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,46,45,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,23,-,11,-,11,-,30,- decorated_pot 182 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,0,71,- white_banner_duplicate 71 -,-,-,-,-,-,-,71,-
+g 2 -,8,1,1 - - -,-,-,-
+g 3 2,-,1,9,-,51,-,-,58 - - -,-,-,-,-,-,-,-,-
+g 3 -,31,-,12,-,30,-,31,- decorated_pot 183 -,-,-,-,-,-,-,-,-
+g 2 -,58,-,- - - -,-,-,-
+g 3 -,23,-,23,-,23,-,11,- decorated_pot 184 -,-,-,-,-,-,-,-,-
+g 3 71,47,0,-,1,-,9,-,9 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,112,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,23,-,23,-,11,- decorated_pot 185 -,-,-,-,-,-,-,-,-
+g 3 50,-,-,-,21,-,-,-,- repair_item 15 -,-,-,-,-,-,-,-,-
+g 2 -,99,74,43 - - -,-,-,-
+g 2 -,-,34,- - - -,-,-,-
+g 3 17,-,17,17,48,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 71,-,-,-,-,71,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 56,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 6,-,-,45 - - -,-,-,-
+g 3 28,-,99,-,27,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 14,-,-,-,12,-,-,-,30 - - -,-,-,-,-,-,-,-,-
+g 3 18,-,-,-,-,48,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 46,24,-,- - - -,-,-,-
+g 3 -,12,-,30,-,11,-,31,- decorated_pot 186 -,-,-,-,-,-,-,-,-
+g 2 1,39,-,1 - - -,-,-,-
+g 3 19,17,48,81,48,19,18,66,- - - -,-,-,-,-,-,-,-,-
+g 3 2,9,47,1,58,-,-,-,2 - - -,-,-,-,-,-,-,-,-
+g 3 -,23,-,30,-,14,-,30,- - - -,-,-,-,-,-,-,-,-
+g 2 4,-,-,- - - -,-,-,-
+g 3 -,14,-,-,-,66,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,20,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 50,-,-,- - - -,-,-,-
+g 3 -,-,-,-,-,-,-,39,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,44,6 - - -,-,-,-
+g 3 -,-,26,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,31,-,11,-,11,- decorated_pot 187 -,-,-,-,-,-,-,-,-
+g 3 -,23,-,12,-,11,-,12,- decorated_pot 188 -,-,-,-,-,-,-,-,-
+g 3 -,-,1,-,-,71,-,-,- white_banner_duplicate 71 -,-,-,-,-,71,-,-,-
+g 3 -,22,-,11,-,11,-,11,- - - -,-,-,-,-,-,-,-,-
+g 3 91,-,4,67,63,16,-,-,5 - - -,-,-,-,-,-,-,-,-
+g 2 49,35,54,- - - -,-,-,-
+g 3 -,18,-,-,-,-,-,-,66 - - -,-,-,-,-,-,-,-,-
+g 2 14,-,-,14 - - -,-,-,-
+g 3 -,-,-,-,6,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,6,-,6,-,44,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,99,91,5,-,- leather_horse_armor_dyed 189 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,24,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,20,49 - - -,-,-,-,-,-,-,-,-
+g 2 6,44,-,24 - - -,-,-,-
+g 2 91,-,74,16 - - -,-,-,-
+g 2 50,-,35,54 - - -,-,-,-
+g 3 4,26,-,74,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,12,-,31,-,12,31,23,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,112,-,112 repair_item 112 -,-,-,-,-,-,-,-,-
+g 2 -,27,16,- - - -,-,-,-
+g 3 -,31,-,11,-,30,-,31,- decorated_pot 190 -,-,-,-,-,-,-,-,-
+g 3 -,9,-,-,-,8,-,-,- shield_decoration 150 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,54,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 67,-,-,- - - -,-,-,-
+g 3 -,24,-,14,3,3,-,-,14 - - -,-,-,-,-,-,-,-,-
+g 3 -,31,-,30,-,12,-,11,- decorated_pot 191 -,-,-,-,-,-,-,-,-
+g 2 2,71,-,51 - - -,-,-,-
+g 2 9,-,1,- shield_decoration 38 -,-,-,-
+g 3 22,11,-,-,-,-,23,-,- - - -,-,-,-,-,-,-,-,-
+g 3 6,-,-,-,-,-,24,6,- - - -,-,-,-,-,-,-,-,-
+g 2 -,34,-,- - - -,-,-,-
+g 3 12,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 71,8,71,-,71,-,-,71,58 - - -,-,-,-,-,-,-,-,-
+g 2 91,4,-,- leather_helmet_dyed 192 -,-,-,-
+g 3 22,11,-,11,-,12,-,11,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,45,6,- - - -,-,-,-,-,-,-,-,-
+g 3 -,31,-,23,-,12,12,14,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,12,-,12 - - -,-,-,-,-,-,-,-,-
+g 2 29,-,-,- - - -,-,-,-
+g 2 74,-,-,28 leather_boots_dyed 193 -,-,-,-
+g 3 -,-,-,6,6,44,24,44,- - - -,-,-,-,-,-,-,-,-
+g 2 -,4,-,- - - -,-,-,-
+g 3 -,-,-,-,-,-,-,9,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,39,-,58,-,-,-,1 - - -,-,-,-,-,-,-,-,-
+g 2 46,-,46,3 - - -,-,-,-
+g 3 -,36,7,-,15,-,36,-,15 - - -,-,-,-,-,-,-,-,-
+g 2 -,63,-,37 - - -,-,-,-
+g 2 -,-,3,14 - - -,-,-,-
+g 3 -,8,-,-,-,-,-,2,- - - -,-,-,-,-,-,-,-,-
+g 3 31,-,-,11,11,12,-,14,31 - - -,-,-,-,-,-,-,-,-
+g 3 -,12,-,14,-,11,-,11,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,30,11,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,11,-,31,-,11,- decorated_pot 194 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,5,-,-,26,-,- - - -,-,-,-,-,-,-,-,-
+g 3 2,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,4,67,- leather_helmet_dyed 163 -,-,-,-
+g 3 -,-,-,-,-,-,-,24,3 - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,23,-,12,-,23,- decorated_pot 195 -,-,-,-,-,-,-,-,-
+g 3 -,23,-,12,-,23,-,11,- decorated_pot 196 -,-,-,-,-,-,-,-,-
+g 3 -,31,-,12,-,11,31,31,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,49,- - - -,-,-,-,-,-,-,-,-
+g 3 18,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,35,- - - -,-,-,-
+g 2 24,24,-,6 - - -,-,-,-
+g 3 -,-,-,-,23,-,22,-,31 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,-,12 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,19,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 0,-,-,- - - -,-,-,-
+g 3 -,11,-,31,-,14,-,23,- - - -,-,-,-,-,-,-,-,-
+g 3 -,12,-,30,-,11,-,23,- decorated_pot 197 -,-,-,-,-,-,-,-,-
+g 3 -,58,51,0,39,9,71,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,49,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,12,-,11,-,31,- decorated_pot 198 -,-,-,-,-,-,-,-,-
+g 3 -,11,-,31,-,11,-,31,- decorated_pot 199 -,-,-,-,-,-,-,-,-
+g 3 112,-,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,6,45 - - -,-,-,-
+g 3 63,-,-,-,-,-,16,16,- - - -,-,-,-,-,-,-,-,-
+g 3 6,-,-,45,-,-,-,-,24 - - -,-,-,-,-,-,-,-,-
+g 3 62,-,-,-,-,52,-,-,- map_cloning 200 -,-,-,-,-,-,-,-,-
+g 3 20,50,-,21,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,63,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 31,12,-,-,-,-,-,23,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,45,-,45,-,- - - -,-,-,-,-,-,-,-,-
+g 2 5,-,-,43 - - -,-,-,-
+g 3 -,-,-,-,37,-,-,34,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,5,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,31,-,11,-,23,-,23,- decorated_pot 201 -,-,-,-,-,-,-,-,-
+g 3 -,31,-,-,30,12,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,31,-,23,-,30,- decorated_pot 202 -,-,-,-,-,-,-,-,-
+g 3 6,-,6,-,45,-,44,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,34,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 23,22,22,23,-,-,11,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,31,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,12,-,-,-,-,11 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,112,-,-,-,-,5 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,6,3,-,-,14,-,- - - -,-,-,-,-,-,-,-,-
+g 2 14,6,-,46 - - -,-,-,-
+g 3 17,17,66,17,19,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 -,22,-,-,23,23,31,-,14 - - -,-,-,-,-,-,-,-,-
+g 3 -,23,-,23,-,12,-,12,- decorated_pot 203 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,11,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,91,43,-,99,-,-,- leather_boots_dyed 180 -,-,-,-,-,-,-,-,-
+g 2 54,36,-,- repair_item 55 -,-,-,-
+g 2 -,56,56,- repair_item 87 -,-,-,-
+g 2 56,-,-,15 - - -,-,-,-
+g 3 -,11,-,11,-,12,-,14,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,11,-,22,-,12,- - - -,-,-,-,-,-,-,-,-
+g 3 -,15,-,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,81,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,12,-,11,-,11,-,30,- decorated_pot 204 -,-,-,-,-,-,-,-,-
+g 2 -,-,0,9 shield_decoration 38 -,-,-,-
+g 2 -,-,37,- - - -,-,-,-
+g 3 -,23,-,12,-,30,-,11,- decorated_pot 205 -,-,-,-,-,-,-,-,-
+g 3 46,-,-,-,6,-,-,-,- book_cloning 53 46,-,-,-,-,-,-,-,-
+g 2 -,49,-,70 - - -,-,-,-
+g 3 -,-,-,-,21,-,-,15,- repair_item 15 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,22,-,-,11,14,- - - -,-,-,-,-,-,-,-,-
+g 2 -,5,-,34 - - -,-,-,-
+g 3 -,17,17,17,19,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 -,14,45,6,24,-,-,24,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,9,-,-,-,0,-,- shield_decoration 38 -,-,-,-,-,-,-,-,-
+g 3 17,17,17,17,62,81,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,47,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,44,3,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 46,-,46,24 - - -,-,-,-
+g 2 45,45,6,- - - -,-,-,-
+g 2 -,51,47,- repair_item 9 -,-,-,-
+g 3 -,-,16,67,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 49,-,-,35 - - -,-,-,-
+g 2 -,-,54,7 - - -,-,-,-
+g 3 -,-,-,40,-,1,58,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,45,6,-,14,-,- - - -,-,-,-,-,-,-,-,-
+g 3 25,-,25,25,7,-,-,50,15 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,23,-,23,-,14,- - - -,-,-,-,-,-,-,-,-
+g 3 -,12,22,23,-,23,-,12,- - - -,-,-,-,-,-,-,-,-
+g 2 -,112,-,- - - -,-,-,-
+g 3 -,-,-,14,-,-,-,62,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,44,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,12,-,23,-,31,- decorated_pot 206 -,-,-,-,-,-,-,-,-
+g 2 -,49,25,- repair_item 60 -,-,-,-
+g 3 -,-,47,1,-,8,1,0,2 - - -,-,-,-,-,-,-,-,-
+g 3 -,3,-,-,-,14,3,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,11,-,11,-,30,-,31,- decorated_pot 207 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,-,11 - - -,-,-,-,-,-,-,-,-
+g 3 16,-,-,-,112,-,-,27,- - - -,-,-,-,-,-,-,-,-
+g 3 17,17,17,17,48,18,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,14,6,-,-,-,6 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,14,49,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,63,-,34 - - -,-,-,-
+g 2 39,40,-,- shield_decoration 41 -,-,-,-
+g 3 -,23,-,11,-,12,-,30,- decorated_pot 208 -,-,-,-,-,-,-,-,-
+g 3 2,9,-,-,-,9,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,52,-,18,-,-,62 - - -,-,-,-,-,-,-,-,-
+g 3 17,17,-,17,66,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,14,14,66,-,14 - - -,-,-,-,-,-,-,-,-
+g 3 -,30,-,31,-,11,-,12,- decorated_pot 209 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,36,-,-,21,- repair_item 210 -,-,-,-,-,-,-,-,-
+g 3 45,6,44,14,6,-,6,-,45 - - -,-,-,-,-,-,-,-,-
+g 2 7,15,-,- - - -,-,-,-
+g 3 11,-,-,-,-,-,-,11,- - - -,-,-,-,-,-,-,-,-
+g 2 -,47,51,- repair_item 9 -,-,-,-
+g 2 -,-,-,50 - - -,-,-,-
+g 3 17,17,17,17,19,17,19,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,-,67 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,3,45,6,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,50,70 - - -,-,-,-
+g 3 -,51,9,-,-,-,-,-,- repair_item 9 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,14,49,35,70,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,20,15 - - -,-,-,-
+g 3 -,-,-,-,-,-,-,2,8 - - -,-,-,-,-,-,-,-,-
+g 2 -,-,45,6 - - -,-,-,-
+g 3 -,112,28,-,5,-,-,91,16 - - -,-,-,-,-,-,-,-,-
+g 2 28,-,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 -,63,-,-,-,-,34,-,67 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,45,-,-,-,-,6 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,9,1,-,-,1,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,17,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 51,-,-,9 repair_item 9 -,-,-,-
+g 2 9,-,-,9 repair_item 9 -,-,-,-
+g 3 -,30,-,11,-,30,-,23,- decorated_pot 212 -,-,-,-,-,-,-,-,-
+g 3 46,-,3,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,14,- - - -,-,-,-
+g 3 -,49,70,-,-,-,25,54,- - - -,-,-,-,-,-,-,-,-
+g 3 17,17,17,-,19,17,17,17,17 - - -,-,-,-,-,-,-,-,-
+g 3 -,31,-,30,-,11,-,12,- decorated_pot 213 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,0,-,-,71 white_banner_duplicate 71 -,-,-,-,-,-,-,-,71
+g 2 5,-,-,27 leather_horse_armor_dyed 214 -,-,-,-
+g 2 99,37,99,- wolf_armor_dyed 106 -,-,-,-
+g 2 6,-,-,46 book_cloning 53 -,-,-,46
+g 3 27,29,-,-,-,-,67,-,5 leather_horse_armor_dyed 215 -,-,-,-,-,-,-,-,-
+g 2 91,37,-,99 wolf_armor_dyed 216 -,-,-,-
+g 2 -,6,46,- book_cloning 53 -,-,46,-
+g 2 -,-,28,91 gray_dye 217 -,-,-,-
+g 2 91,26,-,- leather_boots_dyed 218 -,-,-,-
+g 2 5,-,-,91 leather_horse_armor_dyed 219 -,-,-,-
+g 2 21,-,50,- repair_item 15 -,-,-,-
+g 3 -,-,-,-,-,-,51,1,- shield_decoration 38 -,-,-,-,-,-,-,-,-
+g 3 6,-,-,-,-,-,46,-,- book_cloning 53 -,-,-,-,-,-,46,-,-
+g 3 -,-,-,-,-,-,9,-,58 shield_decoration 51 -,-,-,-,-,-,-,-,-
+g 3 -,26,-,29,-,-,28,-,- leather_boots_dyed 220 -,-,-,-,-,-,-,-,-
+g 2 -,0,-,9 shield_decoration 38 -,-,-,-
+g 2 -,37,-,37 repair_item 37 -,-,-,-
+g 3 -,-,-,-,-,67,-,28,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 -,27,-,28 pink_dye_from_red_white_dye 121 -,-,-,-
+g 2 -,-,74,26 repair_item 131 -,-,-,-
+g 3 -,51,-,-,-,-,-,-,58 shield_decoration 51 -,-,-,-,-,-,-,-,-
+g 3 28,-,34,-,-,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,21,25,-,- repair_item 15 -,-,-,-,-,-,-,-,-
+g 3 -,-,50,50,-,-,-,-,- repair_item 15 -,-,-,-,-,-,-,-,-
+g 3 -,-,99,5,-,-,-,-,27 leather_horse_armor_dyed 221 -,-,-,-,-,-,-,-,-
+g 2 -,47,47,- repair_item 9 -,-,-,-
+g 3 -,26,-,-,-,-,-,74,- repair_item 131 -,-,-,-,-,-,-,-,-
+g 2 20,-,-,56 repair_item 108 -,-,-,-
+g 2 -,58,-,51 shield_decoration 51 -,-,-,-
+g 3 -,-,-,-,-,-,58,-,40 red_banner_duplicate 40 -,-,-,-,-,-,-,-,40
+g 2 -,25,-,25 repair_item 15 -,-,-,-
+g 3 -,-,-,-,-,-,-,49,15 repair_item 60 -,-,-,-,-,-,-,-,-
+g 3 -,15,36,-,-,-,-,-,- repair_item 129 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,74,-,-,27 leather_boots_dyed 222 -,-,-,-,-,-,-,-,-
+g 3 -,99,-,28,74,-,-,-,- leather_boots_dyed 223 -,-,-,-,-,-,-,-,-
+g 2 -,4,-,91 leather_helmet_dyed 192 -,-,-,-
+g 2 -,-,71,1 white_banner_duplicate 71 -,-,71,-
+g 2 -,67,4,- leather_helmet_dyed 163 -,-,-,-
+g 2 4,29,-,- leather_helmet_dyed 224 -,-,-,-
+g 3 -,-,9,-,-,-,58,-,- shield_decoration 51 -,-,-,-,-,-,-,-,-
+g 3 -,99,-,-,-,26,-,-,- leather_boots_dyed 225 -,-,-,-,-,-,-,-,-
+g 2 99,-,-,5 leather_horse_armor_dyed 157 -,-,-,-
+g 2 -,2,51,- shield_decoration 10 -,-,-,-
+g 2 74,26,-,- repair_item 131 -,-,-,-
+g 2 -,91,-,43 leather_boots_dyed 103 -,-,-,-
+g 3 74,67,-,-,-,-,29,-,- leather_boots_dyed 226 -,-,-,-,-,-,-,-,-
+g 2 -,-,51,8 shield_decoration 150 -,-,-,-
+g 2 -,-,71,39 shield_decoration 227 -,-,-,-
+g 3 62,-,-,-,-,-,-,-,52 map_cloning 200 -,-,-,-,-,-,-,-,-
+g 3 -,9,-,-,-,-,-,-,9 repair_item 9 -,-,-,-,-,-,-,-,-
+g 2 58,-,9,- shield_decoration 51 -,-,-,-
+g 3 -,-,-,-,-,-,-,9,2 shield_decoration 10 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,58,-,-,-,-,9 shield_decoration 51 -,-,-,-,-,-,-,-,-
+g 3 -,52,-,-,62,-,-,-,- map_cloning 200 -,-,-,-,-,-,-,-,-
+g 3 91,-,-,-,-,-,-,-,74 leather_boots_dyed 171 -,-,-,-,-,-,-,-,-
+g 3 -,-,51,-,-,-,47,-,- repair_item 9 -,-,-,-,-,-,-,-,-
+g 2 4,-,29,- leather_helmet_dyed 224 -,-,-,-
+g 2 9,-,8,- shield_decoration 150 -,-,-,-
+g 2 51,-,8,- shield_decoration 150 -,-,-,-
+g 3 -,-,-,-,-,-,40,39,- shield_decoration 41 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,6,46,-,-,- book_cloning 53 -,-,-,-,-,46,-,-,-
+g 3 -,-,-,-,99,-,-,-,37 wolf_armor_dyed 106 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,74,-,29,-,-,- leather_boots_dyed 124 -,-,-,-,-,-,-,-,-
+g 3 -,-,1,-,-,-,8,-,- white_banner_duplicate 8 -,-,-,-,-,-,8,-,-
+g 3 -,-,-,0,-,-,-,51,- shield_decoration 38 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,58,-,40,- red_banner_duplicate 40 -,-,-,-,-,-,-,40,-
+g 3 -,-,27,27,-,27,28,4,- leather_helmet_dyed 228 -,-,-,-,-,-,-,-,-
+g 2 -,21,36,- repair_item 210 -,-,-,-
+g 3 3,6,-,-,-,-,-,-,- book_cloning 57 3,-,-,-,-,-,-,-,-
+g 2 2,-,9,- shield_decoration 10 -,-,-,-
+g 2 20,-,56,- repair_item 108 -,-,-,-
+g 3 43,-,-,-,29,-,-,-,28 leather_boots_dyed 229 -,-,-,-,-,-,-,-,-
+g 3 -,-,6,-,-,3,-,-,- book_cloning 57 -,-,-,-,-,3,-,-,-
+g 2 37,-,-,29 wolf_armor_dyed 230 -,-,-,-
+g 2 -,50,-,49 repair_item 60 -,-,-,-
+g 3 4,-,-,-,-,-,91,-,- leather_helmet_dyed 192 -,-,-,-,-,-,-,-,-
+g 2 25,-,25,- repair_item 15 -,-,-,-
+g 3 27,-,-,-,-,67,-,5,- leather_horse_armor_dyed 231 -,-,-,-,-,-,-,-,-
+g 2 -,-,50,15 repair_item 15 -,-,-,-
+g 3 -,-,-,-,49,-,50,-,- repair_item 60 -,-,-,-,-,-,-,-,-
+g 3 9,-,-,1,-,-,-,-,- shield_decoration 38 -,-,-,-,-,-,-,-,-
+g 3 -,-,27,-,-,-,-,-,43 leather_boots_dyed 152 -,-,-,-,-,-,-,-,-
+g 2 51,-,2,- shield_decoration 10 -,-,-,-
+g 3 -,-,-,-,-,-,-,4,29 leather_helmet_dyed 224 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,43,43,- repair_item 63 -,-,-,-,-,-,-,-,-
+g 3 -,52,-,-,-,-,66,-,- map_cloning 232 -,-,-,-,-,-,-,-,-
+g 2 -,8,-,51 shield_decoration 150 -,-,-,-
+g 2 -,51,58,- shield_decoration 51 -,-,-,-
+g 2 -,-,9,1 shield_decoration 38 -,-,-,-
+g 2 -,1,-,8 white_banner_duplicate 8 -,-,-,8
+g 3 -,-,-,9,-,-,51,-,- repair_item 9 -,-,-,-,-,-,-,-,-
+g 2 -,49,-,15 repair_item 60 -,-,-,-
+g 2 -,36,-,54 repair_item 55 -,-,-,-
+g 2 6,-,3,- book_cloning 57 -,-,3,-
+g 2 1,-,71,- white_banner_duplicate 71 -,-,71,-
+g 2 -,9,-,58 shield_decoration 51 -,-,-,-
+g 2 5,29,-,- leather_horse_armor_dyed 90 -,-,-,-
+g 2 71,-,-,1 white_banner_duplicate 71 71,-,-,-
+g 3 56,-,-,-,-,20,-,-,- repair_item 108 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,51,40,- shield_decoration 127 -,-,-,-,-,-,-,-,-
+g 2 -,-,28,27 pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,-,-,91,37,67,-,-,- wolf_armor_dyed 233 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,46,-,-,6,- book_cloning 53 -,-,-,-,46,-,-,-,-
+g 3 9,-,-,-,9,-,-,-,- repair_item 9 -,-,-,-,-,-,-,-,-
+g 3 -,51,-,-,-,-,-,58,- shield_decoration 51 -,-,-,-,-,-,-,-,-
+g 2 99,43,-,91 leather_boots_dyed 180 -,-,-,-
+g 3 -,21,-,50,-,-,-,-,- repair_item 15 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,28,-,26 leather_boots_dyed 234 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,9,47,-,-,-,- repair_item 9 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,71,-,0 white_banner_duplicate 71 -,-,-,-,-,-,71,-,-
+g 2 1,-,-,39 shield_decoration 101 -,-,-,-
+g 2 27,74,-,- leather_boots_dyed 235 -,-,-,-
+g 2 8,-,-,9 shield_decoration 150 -,-,-,-
+g 2 49,49,-,- repair_item 60 -,-,-,-
+g 3 9,-,-,-,-,-,-,-,71 shield_decoration 143 -,-,-,-,-,-,-,-,-
+g 2 46,-,-,6 book_cloning 53 46,-,-,-
+g 3 -,-,-,71,39,-,-,-,- shield_decoration 227 -,-,-,-,-,-,-,-,-
+g 2 15,-,-,49 repair_item 60 -,-,-,-
+g 2 43,-,91,- leather_boots_dyed 103 -,-,-,-
+g 2 71,1,-,- white_banner_duplicate 71 71,-,-,-
+g 2 37,99,-,- wolf_armor_dyed 106 -,-,-,-
+g 2 29,-,43,- leather_boots_dyed 236 -,-,-,-
+g 3 -,-,15,-,15,-,-,-,- repair_item 15 -,-,-,-,-,-,-,-,-
+g 3 9,-,-,0,-,-,-,-,- shield_decoration 38 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,31,-,11,-,11,- flower_pot 237 -,-,-,-,-,-,-,-,-
+g 2 -,67,-,99 purple_dye 162 -,-,-,-
+g 3 -,-,49,-,-,-,21,-,- repair_item 89 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,6,46,-,-,-,- book_cloning 53 -,-,-,-,46,-,-,-,-
+g 3 51,-,-,-,-,-,39,-,- repair_item 9 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,43,-,99,-,-,91 leather_boots_dyed 180 -,-,-,-,-,-,-,-,-
+g 2 37,-,-,27 wolf_armor_dyed 134 -,-,-,-
+g 2 74,-,-,26 repair_item 131 -,-,-,-
+g 3 -,-,-,-,-,-,0,-,51 shield_decoration 38 -,-,-,-,-,-,-,-,-
+g 3 -,21,-,-,-,50,-,-,- repair_item 15 -,-,-,-,-,-,-,-,-
+g 3 -,49,-,-,-,-,-,-,50 repair_item 60 -,-,-,-,-,-,-,-,-
+g 3 -,-,1,-,-,8,-,-,- white_banner_duplicate 8 -,-,-,-,-,8,-,-,-
+g 3 -,-,-,-,-,9,-,9,- repair_item 9 -,-,-,-,-,-,-,-,-
+g 2 -,99,63,- leather_boots_dyed 176 -,-,-,-
+g 2 51,-,-,51 repair_item 9 -,-,-,-
+g 2 -,-,1,9 shield_decoration 38 -,-,-,-
+g 3 -,-,-,-,-,2,-,-,39 shield_decoration 168 -,-,-,-,-,-,-,-,-
+g 2 91,-,43,99 leather_boots_dyed 180 -,-,-,-
+g 2 9,-,-,51 repair_item 9 -,-,-,-
+g 3 -,-,-,1,-,-,-,-,8 white_banner_duplicate 8 -,-,-,-,-,-,-,-,8
+g 3 -,-,29,-,26,-,-,-,- leather_boots_dyed 238 -,-,-,-,-,-,-,-,-
+g 3 27,-,-,-,-,26,99,-,- leather_boots_dyed 239 -,-,-,-,-,-,-,-,-
+g 2 -,67,5,- leather_horse_armor_dyed 136 -,-,-,-
+g 2 26,-,-,27 leather_boots_dyed 240 -,-,-,-
+g 2 -,58,40,- red_banner_duplicate 40 -,-,40,-
+g 2 21,-,49,- repair_item 89 -,-,-,-
+g 2 -,36,15,- repair_item 129 -,-,-,-
+g 2 67,5,28,- leather_horse_armor_dyed 241 -,-,-,-
+g 2 40,9,-,- shield_decoration 127 -,-,-,-
+g 2 15,-,-,21 repair_item 15 -,-,-,-
+g 3 -,-,0,-,8,-,-,-,- white_banner_duplicate 8 -,-,-,-,8,-,-,-,-
+g 2 91,-,63,- leather_boots_dyed 92 -,-,-,-
+g 3 -,-,-,43,-,-,-,67,- leather_boots_dyed 107 -,-,-,-,-,-,-,-,-
+g 2 15,-,25,- repair_item 15 -,-,-,-
+g 3 -,-,-,9,-,39,-,-,- repair_item 9 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,20,20,-,-,- repair_item 133 -,-,-,-,-,-,-,-,-
+g 2 -,-,37,28 wolf_armor_dyed 95 -,-,-,-
+g 2 -,-,70,70 repair_item 167 -,-,-,-
+g 3 -,-,26,-,91,-,-,-,- leather_boots_dyed 218 -,-,-,-,-,-,-,-,-
+g 2 -,-,56,20 repair_item 108 -,-,-,-
+g 2 49,21,-,- repair_item 89 -,-,-,-
+g 3 -,37,-,99,-,-,-,-,- wolf_armor_dyed 106 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,0,51,-,-,-,- shield_decoration 38 -,-,-,-,-,-,-,-,-
+g 3 1,-,-,-,-,-,-,-,51 shield_decoration 38 -,-,-,-,-,-,-,-,-
+g 2 -,26,27,- leather_boots_dyed 240 -,-,-,-
+g 2 -,0,9,- shield_decoration 38 -,-,-,-
+g 2 -,-,28,4 leather_helmet_dyed 33 -,-,-,-
+g 2 -,71,-,9 shield_decoration 143 -,-,-,-
+g 3 28,-,37,-,-,-,-,-,- wolf_armor_dyed 95 -,-,-,-,-,-,-,-,-
+g 3 -,-,9,-,-,-,-,-,1 shield_decoration 38 -,-,-,-,-,-,-,-,-
+g 3 -,39,-,-,-,-,-,-,40 shield_decoration 41 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,40,-,39 shield_decoration 41 -,-,-,-,-,-,-,-,-
+g 2 63,91,-,- leather_boots_dyed 92 -,-,-,-
+g 2 99,-,67,- purple_dye 162 -,-,-,-
+g 3 4,-,-,-,-,-,-,29,- leather_helmet_dyed 224 -,-,-,-,-,-,-,-,-
+g 2 -,-,1,39 shield_decoration 101 -,-,-,-
+g 2 26,67,-,- leather_boots_dyed 68 -,-,-,-
+g 2 1,-,8,- white_banner_duplicate 8 -,-,8,-
+g 3 -,81,-,-,-,52,-,-,- map_cloning 242 -,-,-,-,-,-,-,-,-
+g 2 5,-,91,- leather_horse_armor_dyed 219 -,-,-,-
+g 2 3,-,-,6 book_cloning 57 3,-,-,-
+g 2 51,-,-,8 shield_decoration 150 -,-,-,-
+g 2 40,39,-,- shield_decoration 41 -,-,-,-
+g 3 -,-,-,-,-,-,43,-,91 leather_boots_dyed 103 -,-,-,-,-,-,-,-,-
+g 2 -,26,99,- leather_boots_dyed 225 -,-,-,-
+g 3 -,-,1,-,-,-,9,-,- shield_decoration 38 -,-,-,-,-,-,-,-,-
+g 2 -,-,8,1 white_banner_duplicate 8 -,-,8,-
+g 2 29,27,-,- orange_dye_from_red_yellow 100 -,-,-,-
+g 3 -,-,-,-,-,-,-,29,37 wolf_armor_dyed 230 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,91,43,-,-,- leather_boots_dyed 103 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,-,-,99,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,71,-,39,-,-,-,- shield_decoration 227 -,-,-,-,-,-,-,-,-
+g 3 -,6,-,-,-,-,3,-,- book_cloning 57 -,-,-,-,-,-,3,-,-
+g 2 -,-,6,3 book_cloning 57 -,-,-,3
+g 2 -,63,-,28 leather_boots_dyed 111 -,-,-,-
+g 3 5,-,29,28,-,-,-,-,- leather_horse_armor_dyed 243 -,-,-,-,-,-,-,-,-
+g 3 -,-,29,-,4,-,-,-,- leather_helmet_dyed 224 -,-,-,-,-,-,-,-,-
+g 3 -,-,99,-,-,-,-,-,43 leather_boots_dyed 244 -,-,-,-,-,-,-,-,-
+g 2 2,-,51,- shield_decoration 10 -,-,-,-
+g 2 91,-,-,43 leather_boots_dyed 103 -,-,-,-
+g 3 1,-,-,39,-,-,-,-,- shield_decoration 101 -,-,-,-,-,-,-,-,-
+g 3 2,-,-,51,-,-,-,-,- shield_decoration 10 -,-,-,-,-,-,-,-,-
+g 3 2,-,-,-,-,-,-,-,9 shield_decoration 10 -,-,-,-,-,-,-,-,-
+g 2 -,4,-,29 leather_helmet_dyed 224 -,-,-,-
+g 3 1,-,71,-,-,-,-,-,- white_banner_duplicate 71 -,-,71,-,-,-,-,-,-
+g 3 -,-,-,18,-,-,52,-,- map_cloning 125 -,-,-,-,-,-,-,-,-
+g 2 4,-,99,- leather_helmet_dyed 245 -,-,-,-
+g 2 3,-,6,- book_cloning 57 3,-,-,-
+g 3 -,-,-,29,63,-,-,-,- leather_boots_dyed 246 -,-,-,-,-,-,-,-,-
+g 2 -,63,29,- leather_boots_dyed 246 -,-,-,-
+g 3 28,-,-,-,-,-,-,-,4 leather_helmet_dyed 33 -,-,-,-,-,-,-,-,-
+g 2 -,1,-,39 shield_decoration 101 -,-,-,-
+g 3 67,-,-,-,-,-,-,5,- leather_horse_armor_dyed 136 -,-,-,-,-,-,-,-,-
+g 2 -,9,-,1 shield_decoration 38 -,-,-,-
+g 3 29,-,-,4,-,-,-,-,- leather_helmet_dyed 224 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,6,-,3,-,- book_cloning 57 -,-,-,-,-,-,3,-,-
+g 2 -,-,67,63 leather_boots_dyed 93 -,-,-,-
+g 3 -,-,-,-,-,-,99,-,37 wolf_armor_dyed 106 -,-,-,-,-,-,-,-,-
+g 3 43,-,91,-,-,-,-,-,- leather_boots_dyed 103 -,-,-,-,-,-,-,-,-
+g 3 -,2,-,-,-,-,-,39,- shield_decoration 168 -,-,-,-,-,-,-,-,-
+g 2 -,28,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 -,6,46,6 book_cloning 102 -,-,46,-
+g 2 67,-,-,5 leather_horse_armor_dyed 136 -,-,-,-
+g 2 51,40,-,- shield_decoration 127 -,-,-,-
+g 2 -,28,-,27 pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,28,-,4,-,-,-,-,- leather_helmet_dyed 33 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,27,27,-,43,- leather_boots_dyed 247 -,-,-,-,-,-,-,-,-
+g 2 -,-,71,51 shield_decoration 143 -,-,-,-
+g 3 58,-,9,-,-,-,-,-,- shield_decoration 51 -,-,-,-,-,-,-,-,-
+g 3 51,-,-,-,-,2,-,-,- shield_decoration 10 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,6,-,46 book_cloning 53 -,-,-,-,-,-,-,-,46
+g 2 29,43,-,- leather_boots_dyed 236 -,-,-,-
+g 2 -,-,9,58 shield_decoration 51 -,-,-,-
+g 2 -,91,74,- leather_boots_dyed 171 -,-,-,-
+g 2 6,-,46,- book_cloning 53 -,-,46,-
+g 3 2,-,-,39,-,-,-,-,- shield_decoration 168 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,66,-,-,-,52 map_cloning 232 -,-,-,-,-,-,-,-,-
+g 2 63,-,-,28 leather_boots_dyed 111 -,-,-,-
+g 3 -,91,-,4,-,-,-,-,- leather_helmet_dyed 192 -,-,-,-,-,-,-,-,-
+g 2 27,5,91,28 leather_horse_armor_dyed 248 -,-,-,-
+g 3 -,6,-,-,-,-,46,-,- book_cloning 53 -,-,-,-,-,-,46,-,-
+g 2 4,67,-,- leather_helmet_dyed 163 -,-,-,-
+g 3 27,67,-,-,-,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 2 -,63,-,91 leather_boots_dyed 92 -,-,-,-
+g 3 -,-,-,3,-,-,-,-,6 book_cloning 57 -,-,-,3,-,-,-,-,-
+g 2 -,1,-,51 shield_decoration 38 -,-,-,-
+g 3 -,-,9,-,-,-,-,-,71 shield_decoration 143 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,39,1,-,- shield_decoration 101 -,-,-,-,-,-,-,-,-
+g 2 39,1,-,- shield_decoration 101 -,-,-,-
+g 2 34,67,-,- cyan_dye 249 -,-,-,-
+g 3 6,-,-,-,-,-,-,-,3 book_cloning 57 -,-,-,-,-,-,-,-,3
+g 3 -,-,63,-,99,-,-,-,29 leather_boots_dyed 250 -,-,-,-,-,-,-,-,-
+g 2 8,9,-,- shield_decoration 150 -,-,-,-
+g 3 -,-,-,-,-,9,1,-,- shield_decoration 38 -,-,-,-,-,-,-,-,-
+g 3 19,-,-,-,-,-,-,52,- map_cloning 251 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,-,91,-,-,-,43 leather_boots_dyed 252 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,48,52,-,52 map_cloning 253 -,-,-,-,-,-,-,-,-
+g 2 3,-,6,6 book_cloning 254 3,-,-,-
+g 2 29,-,99,37 wolf_armor_dyed 255 -,-,-,-
+g 3 -,-,-,99,-,-,-,-,63 leather_boots_dyed 176 -,-,-,-,-,-,-,-,-
+g 2 -,1,71,- white_banner_duplicate 71 -,-,71,-
+g 3 -,-,27,-,-,43,-,-,- leather_boots_dyed 152 -,-,-,-,-,-,-,-,-
+g 2 99,28,-,- pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,-,-,81,-,-,-,52,- map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 -,0,-,-,-,-,-,-,8 white_banner_duplicate 8 -,-,-,-,-,-,-,-,8
+g 3 -,-,-,-,-,67,4,-,- leather_helmet_dyed 163 -,-,-,-,-,-,-,-,-
+g 3 -,46,-,-,-,6,-,-,- book_cloning 53 -,46,-,-,-,-,-,-,-
+g 3 -,-,28,-,43,-,-,-,- leather_boots_dyed 177 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,26,-,99 leather_boots_dyed 225 -,-,-,-,-,-,-,-,-
+g 2 -,43,28,- leather_boots_dyed 177 -,-,-,-
+g 3 -,-,27,-,-,-,-,26,- leather_boots_dyed 240 -,-,-,-,-,-,-,-,-
+g 3 6,-,-,-,3,-,-,-,- book_cloning 57 -,-,-,-,3,-,-,-,-
+g 3 -,-,-,63,-,-,-,91,- leather_boots_dyed 92 -,-,-,-,-,-,-,-,-
+g 2 -,63,99,- leather_boots_dyed 176 -,-,-,-
+g 3 -,29,-,-,99,-,5,-,- leather_horse_armor_dyed 256 -,-,-,-,-,-,-,-,-
+g 2 -,-,43,91 leather_boots_dyed 103 -,-,-,-
+g 2 -,29,-,5 leather_horse_armor_dyed 90 -,-,-,-
+g 2 67,-,-,74 leather_boots_dyed 118 -,-,-,-
+g 3 -,-,67,-,-,-,-,4,- leather_helmet_dyed 163 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,1,71,-,- white_banner_duplicate 71 -,-,-,-,-,-,71,-,-
+g 3 -,-,37,-,-,-,29,-,- wolf_armor_dyed 230 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,27,-,74,-,-,- leather_boots_dyed 235 -,-,-,-,-,-,-,-,-
+g 2 -,-,6,46 book_cloning 53 -,-,-,46
+g 2 28,63,-,- leather_boots_dyed 111 -,-,-,-
+g 2 37,99,99,- wolf_armor_dyed 106 -,-,-,-
+g 3 29,91,-,-,-,-,28,-,37 wolf_armor_dyed 257 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,46,6,6 book_cloning 102 -,-,-,-,-,-,46,-,-
+g 3 -,28,-,-,-,34,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 52,-,-,-,-,-,18,-,- map_cloning 125 -,-,-,-,-,-,-,-,-
+g 2 -,6,-,3 book_cloning 57 -,-,-,3
+g 3 4,-,-,-,-,-,-,-,28 leather_helmet_dyed 33 -,-,-,-,-,-,-,-,-
+g 3 -,99,91,29,-,-,43,29,- leather_boots_dyed 258 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,99,29 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,37,-,99,-,-,- wolf_armor_dyed 106 -,-,-,-,-,-,-,-,-
+g 3 -,-,6,-,6,46,-,-,- book_cloning 102 -,-,-,-,-,46,-,-,-
+g 3 -,28,28,-,-,-,63,-,- leather_boots_dyed 111 -,-,-,-,-,-,-,-,-
+g 2 -,-,37,91 wolf_armor_dyed 259 -,-,-,-
+g 2 27,28,-,- pink_dye_from_red_white_dye 121 -,-,-,-
+g 2 -,29,-,37 wolf_armor_dyed 230 -,-,-,-
+g 2 0,-,-,8 white_banner_duplicate 8 -,-,-,8
+g 3 -,-,6,-,3,-,-,-,- book_cloning 57 -,-,-,-,3,-,-,-,-
+g 3 -,-,66,-,-,52,-,-,- map_cloning 232 -,-,-,-,-,-,-,-,-
+g 3 5,-,-,-,-,99,-,-,- leather_horse_armor_dyed 157 -,-,-,-,-,-,-,-,-
+g 2 -,71,0,- white_banner_duplicate 71 -,71,-,-
+g 3 -,-,6,-,46,-,6,6,- book_cloning 260 -,-,-,-,46,-,-,-,-
+g 3 -,-,-,-,-,-,6,-,3 book_cloning 57 -,-,-,-,-,-,-,-,3
+g 2 6,46,-,- book_cloning 53 -,46,-,-
+g 2 5,-,-,99 leather_horse_armor_dyed 157 -,-,-,-
+g 3 -,99,-,-,26,-,-,-,- leather_boots_dyed 225 -,-,-,-,-,-,-,-,-
+g 3 -,28,26,99,28,-,-,-,- leather_boots_dyed 261 -,-,-,-,-,-,-,-,-
+g 2 5,-,29,- leather_horse_armor_dyed 90 -,-,-,-
+g 3 -,-,-,-,71,-,-,-,0 white_banner_duplicate 71 -,-,-,-,71,-,-,-,-
+g 3 37,-,-,-,-,99,-,-,67 wolf_armor_dyed 262 -,-,-,-,-,-,-,-,-
+g 3 -,91,-,-,28,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 2 -,-,3,6 book_cloning 57 -,-,3,-
+g 2 1,-,-,8 white_banner_duplicate 8 -,-,-,8
+g 3 5,91,-,-,-,-,-,-,- leather_horse_armor_dyed 219 -,-,-,-,-,-,-,-,-
+g 2 -,3,6,- book_cloning 57 -,3,-,-
+g 3 -,-,4,-,-,-,-,-,29 leather_helmet_dyed 224 -,-,-,-,-,-,-,-,-
+g 2 29,-,-,26 leather_boots_dyed 238 -,-,-,-
+g 3 -,-,-,-,74,28,91,-,- leather_boots_dyed 263 -,-,-,-,-,-,-,-,-
+g 3 27,-,-,-,67,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 2 -,-,99,28 pink_dye_from_red_white_dye 121 -,-,-,-
+g 2 -,-,27,67 purple_dye 162 -,-,-,-
+g 3 -,-,-,-,-,-,-,6,3 book_cloning 57 -,-,-,-,-,-,-,-,3
+g 2 -,99,43,- leather_boots_dyed 244 -,-,-,-
+g 2 27,-,-,4 leather_helmet_dyed 264 -,-,-,-
+g 2 -,28,-,91 gray_dye 217 -,-,-,-
+g 3 -,29,4,-,99,-,-,-,27 leather_helmet_dyed 265 -,-,-,-,-,-,-,-,-
+g 3 -,-,6,-,-,-,-,46,- book_cloning 53 -,-,-,-,-,-,-,46,-
+g 3 -,-,-,-,-,43,-,-,91 leather_boots_dyed 103 -,-,-,-,-,-,-,-,-
+g 3 52,-,18,-,-,-,-,-,- map_cloning 125 -,-,-,-,-,-,-,-,-
+g 3 -,52,-,-,-,-,-,19,- map_cloning 251 -,-,-,-,-,-,-,-,-
+g 3 29,-,-,-,-,-,74,-,- leather_boots_dyed 124 -,-,-,-,-,-,-,-,-
+g 2 27,-,5,28 leather_horse_armor_dyed 266 -,-,-,-
+g 2 -,63,27,- leather_boots_dyed 267 -,-,-,-
+g 3 -,71,-,1,-,-,-,-,- white_banner_duplicate 71 -,71,-,-,-,-,-,-,-
+g 3 -,27,-,67,-,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 1,-,-,8,-,-,-,-,- white_banner_duplicate 8 -,-,-,8,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,81,52 map_cloning 242 -,-,-,-,-,-,-,-,-
+g 2 -,8,-,0 white_banner_duplicate 8 -,8,-,-
+g 3 -,-,-,-,-,-,-,34,67 cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 2 99,-,-,29 orange_dye_from_red_yellow 100 -,-,-,-
+g 2 99,-,29,- orange_dye_from_red_yellow 100 -,-,-,-
+g 2 -,-,28,99 pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,-,-,-,-,52,-,48,- map_cloning 268 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,46,-,-,-,6 book_cloning 53 -,-,-,-,46,-,-,-,-
+g 3 -,-,-,-,4,-,29,-,- leather_helmet_dyed 224 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,28,99 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,48,52,-,-,-,-,- map_cloning 268 -,-,-,-,-,-,-,-,-
+g 2 6,-,3,6 book_cloning 254 -,-,3,-
+g 2 -,46,6,6 book_cloning 102 -,46,-,-
+g 2 -,8,-,1 white_banner_duplicate 8 -,8,-,-
+g 2 -,6,6,46 book_cloning 102 -,-,-,46
+g 3 6,-,-,-,-,-,-,46,- book_cloning 53 -,-,-,-,-,-,-,46,-
+g 3 -,-,-,6,-,-,-,-,46 book_cloning 53 -,-,-,-,-,-,-,-,46
+g 3 -,27,-,37,-,-,-,-,- wolf_armor_dyed 134 -,-,-,-,-,-,-,-,-
+g 3 -,-,19,-,-,-,52,-,- map_cloning 251 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,-,-,-,27,37 wolf_armor_dyed 269 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,52,-,62,-,- map_cloning 200 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,4,-,-,99,- leather_helmet_dyed 245 -,-,-,-,-,-,-,-,-
+g 2 3,6,-,- book_cloning 57 3,-,-,-
+g 2 3,6,6,- book_cloning 254 3,-,-,-
+g 2 -,5,28,- leather_horse_armor_dyed 159 -,-,-,-
+g 2 28,-,27,- pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,-,-,-,81,52,52,-,- map_cloning 270 -,-,-,-,-,-,-,-,-
+g 2 6,-,-,3 book_cloning 57 -,-,-,3
+g 2 -,-,99,4 leather_helmet_dyed 245 -,-,-,-
+g 3 -,-,-,46,-,-,-,6,- book_cloning 53 -,-,-,46,-,-,-,-,-
+g 2 37,-,27,- wolf_armor_dyed 134 -,-,-,-
+g 2 5,91,-,67 leather_horse_armor_dyed 271 -,-,-,-
+g 3 -,-,-,-,-,-,1,-,8 white_banner_duplicate 8 -,-,-,-,-,-,-,-,8
+g 2 4,-,91,- leather_helmet_dyed 192 -,-,-,-
+g 2 6,6,3,- book_cloning 254 -,-,3,-
+g 2 -,27,-,5 leather_horse_armor_dyed 214 -,-,-,-
+g 3 -,-,3,-,-,-,6,-,- book_cloning 57 -,-,3,-,-,-,-,-,-
+g 3 -,-,6,-,-,6,-,-,3 book_cloning 254 -,-,-,-,-,-,-,-,3
+g 2 -,-,4,91 leather_helmet_dyed 192 -,-,-,-
+g 2 67,34,-,- cyan_dye 249 -,-,-,-
+g 2 -,0,-,8 white_banner_duplicate 8 -,-,-,8
+g 3 -,-,28,-,-,27,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 2 5,-,-,29 leather_horse_armor_dyed 90 -,-,-,-
+g 3 -,-,-,-,3,-,-,6,- book_cloning 57 -,-,-,-,3,-,-,-,-
+g 2 4,-,67,28 leather_helmet_dyed 272 -,-,-,-
+g 2 8,-,-,0 white_banner_duplicate 8 8,-,-,-
+g 3 -,-,71,-,1,-,-,-,- white_banner_duplicate 71 -,-,71,-,-,-,-,-,-
+g 3 -,-,18,52,-,-,-,-,- map_cloning 125 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,67,-,99,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,62,-,-,-,52,- map_cloning 200 -,-,-,-,-,-,-,-,-
+g 2 28,-,67,37 wolf_armor_dyed 273 -,-,-,-
+g 2 67,28,-,5 leather_horse_armor_dyed 241 -,-,-,-
+g 3 -,-,-,-,3,-,6,-,- book_cloning 57 -,-,-,-,3,-,-,-,-
+g 3 46,-,-,-,6,-,6,-,- book_cloning 102 46,-,-,-,-,-,-,-,-
+g 3 71,-,1,-,-,-,-,-,- white_banner_duplicate 71 71,-,-,-,-,-,-,-,-
+g 2 1,71,-,- white_banner_duplicate 71 -,71,-,-
+g 2 -,99,-,37 wolf_armor_dyed 106 -,-,-,-
+g 2 6,6,-,46 book_cloning 102 -,-,-,46
+g 2 -,-,0,8 white_banner_duplicate 8 -,-,-,8
+g 3 52,18,-,-,-,-,-,-,- map_cloning 125 -,-,-,-,-,-,-,-,-
+g 3 27,-,-,-,-,-,5,99,- leather_horse_armor_dyed 221 -,-,-,-,-,-,-,-,-
+g 3 29,-,37,-,-,-,-,-,- wolf_armor_dyed 230 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,-,-,-,37,- wolf_armor_dyed 95 -,-,-,-,-,-,-,-,-
+g 2 1,-,-,71 white_banner_duplicate 71 -,-,-,71
+g 3 -,-,-,-,5,99,-,-,- leather_horse_armor_dyed 157 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,6,6,-,-,-,3 book_cloning 254 -,-,-,-,-,-,-,-,3
+g 2 -,28,37,91 wolf_armor_dyed 274 -,-,-,-
+g 3 -,-,-,6,-,-,6,-,46 book_cloning 102 -,-,-,-,-,-,-,-,46
+g 2 46,6,-,- book_cloning 53 46,-,-,-
+g 2 -,0,-,71 white_banner_duplicate 71 -,-,-,71
+g 2 67,27,-,- purple_dye 162 -,-,-,-
+g 3 -,-,46,-,-,-,6,-,- book_cloning 53 -,-,46,-,-,-,-,-,-
+g 2 5,27,-,- leather_horse_armor_dyed 214 -,-,-,-
+g 3 -,-,6,6,46,-,-,-,- book_cloning 102 -,-,-,-,46,-,-,-,-
+g 3 -,-,-,-,37,-,-,-,91 wolf_armor_dyed 259 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,46,6,- book_cloning 53 -,-,-,-,-,-,46,-,-
+g 3 -,99,-,67,-,4,-,-,- leather_helmet_dyed 275 -,-,-,-,-,-,-,-,-
+g 3 27,-,5,-,-,-,-,-,- leather_horse_armor_dyed 214 -,-,-,-,-,-,-,-,-
+g 2 -,-,1,71 white_banner_duplicate 71 -,-,-,71
+g 3 -,81,52,-,-,-,-,-,- map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,46,6,-,-,- book_cloning 53 -,-,-,-,46,-,-,-,-
+g 3 -,-,62,-,-,-,52,-,- map_cloning 200 -,-,-,-,-,-,-,-,-
+g 2 -,0,8,- white_banner_duplicate 8 -,-,8,-
+g 2 28,4,-,28 leather_helmet_dyed 33 -,-,-,-
+g 2 67,5,-,- leather_horse_armor_dyed 136 -,-,-,-
+g 3 -,-,-,67,-,5,-,-,- leather_horse_armor_dyed 136 -,-,-,-,-,-,-,-,-
+g 3 29,-,-,99,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 27,-,29,-,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 2 4,91,-,- leather_helmet_dyed 192 -,-,-,-
+g 3 -,-,-,37,-,-,-,29,- wolf_armor_dyed 230 -,-,-,-,-,-,-,-,-
+g 2 6,-,6,46 book_cloning 102 -,-,-,46
+g 3 -,-,-,-,-,-,37,-,29 wolf_armor_dyed 230 -,-,-,-,-,-,-,-,-
+g 2 37,-,-,67 wolf_armor_dyed 276 -,-,-,-
+g 3 -,-,-,-,6,-,-,-,3 book_cloning 57 -,-,-,-,-,-,-,-,3
+g 3 -,-,46,-,6,-,-,-,- book_cloning 53 -,-,46,-,-,-,-,-,-
+g 3 -,-,-,-,-,6,-,3,6 book_cloning 254 -,-,-,-,-,-,-,3,-
+g 3 -,-,-,-,52,-,-,-,62 map_cloning 200 -,-,-,-,-,-,-,-,-
+g 2 -,99,-,29 orange_dye_from_red_yellow 100 -,-,-,-
+g 2 28,-,5,- leather_horse_armor_dyed 159 -,-,-,-
+g 3 -,-,-,37,27,-,-,-,- wolf_armor_dyed 134 -,-,-,-,-,-,-,-,-
+g 3 -,46,6,-,-,-,-,-,- book_cloning 53 -,46,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,28,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 1,8,-,- white_banner_duplicate 8 -,8,-,-
+g 3 -,-,-,4,-,-,67,-,- leather_helmet_dyed 163 -,-,-,-,-,-,-,-,-
+g 3 -,71,-,-,-,-,-,0,- white_banner_duplicate 71 -,71,-,-,-,-,-,-,-
+g 3 -,-,52,-,18,-,-,-,- map_cloning 125 -,-,-,-,-,-,-,-,-
+g 3 -,-,19,-,-,52,-,-,- map_cloning 251 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,6,-,-,46,-,- book_cloning 53 -,-,-,-,-,-,46,-,-
+g 3 -,52,-,-,-,-,-,62,- map_cloning 200 -,-,-,-,-,-,-,-,-
+g 3 81,-,-,-,-,52,-,-,- map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 -,-,29,28,-,-,91,-,5 leather_horse_armor_dyed 277 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,6,3,-,- book_cloning 57 -,-,-,-,-,-,3,-,-
+g 2 -,34,-,28 lime_dye 84 -,-,-,-
+g 3 -,-,-,4,-,-,-,91,- leather_helmet_dyed 192 -,-,-,-,-,-,-,-,-
+g 3 71,-,0,-,-,-,-,-,- white_banner_duplicate 71 71,-,-,-,-,-,-,-,-
+g 2 28,37,-,- wolf_armor_dyed 95 -,-,-,-
+g 3 -,-,8,-,-,-,-,-,1 white_banner_duplicate 8 -,-,8,-,-,-,-,-,-
+g 3 -,-,8,-,-,1,-,-,- white_banner_duplicate 8 -,-,8,-,-,-,-,-,-
+g 3 -,52,81,-,-,-,-,-,- map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,91,-,4 leather_helmet_dyed 192 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,91,5,- leather_horse_armor_dyed 219 -,-,-,-,-,-,-,-,-
+g 2 46,-,6,6 book_cloning 102 46,-,-,-
+g 3 -,6,-,3,-,-,-,-,- book_cloning 57 -,-,-,3,-,-,-,-,-
+g 3 28,-,-,-,27,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,19,52,-,- map_cloning 251 -,-,-,-,-,-,-,-,-
+g 3 6,-,-,-,-,-,-,3,- book_cloning 57 -,-,-,-,-,-,-,3,-
+g 3 6,-,-,-,-,6,46,-,- book_cloning 102 -,-,-,-,-,-,46,-,-
+g 3 37,-,-,-,-,28,-,-,- wolf_armor_dyed 95 -,-,-,-,-,-,-,-,-
+g 2 6,-,46,6 book_cloning 102 -,-,46,-
+g 3 6,3,-,-,-,-,-,-,- book_cloning 57 -,3,-,-,-,-,-,-,-
+g 2 -,-,67,34 cyan_dye 249 -,-,-,-
+g 3 4,28,67,-,-,-,-,-,- leather_helmet_dyed 272 -,-,-,-,-,-,-,-,-
+g 2 -,37,-,67 wolf_armor_dyed 276 -,-,-,-
+g 2 5,-,99,28 leather_horse_armor_dyed 278 -,-,-,-
+g 3 -,-,1,71,-,-,-,-,- white_banner_duplicate 71 -,-,-,71,-,-,-,-,-
+g 3 -,-,27,-,-,5,-,29,- leather_horse_armor_dyed 279 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,27,-,-,28 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,28,-,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 -,27,67,- purple_dye 162 -,-,-,-
+g 3 -,67,-,5,29,-,-,-,- leather_horse_armor_dyed 280 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,52,-,-,-,66 map_cloning 232 -,-,-,-,-,-,-,-,-
+g 2 -,-,0,71 white_banner_duplicate 71 -,-,-,71
+g 3 27,-,-,-,-,-,-,67,5 leather_horse_armor_dyed 231 -,-,-,-,-,-,-,-,-
+g 2 27,67,-,- purple_dye 162 -,-,-,-
+g 2 -,71,-,1 white_banner_duplicate 71 -,71,-,-
+g 3 28,-,-,-,-,-,-,-,34 lime_dye 84 -,-,-,-,-,-,-,-,-
+g 2 27,-,4,- leather_helmet_dyed 264 -,-,-,-
+g 2 28,-,99,- pink_dye_from_red_white_dye 121 -,-,-,-
+g 2 37,-,-,28 wolf_armor_dyed 95 -,-,-,-
+g 2 -,67,37,- wolf_armor_dyed 276 -,-,-,-
+g 3 -,4,-,-,-,-,-,29,- leather_helmet_dyed 224 -,-,-,-,-,-,-,-,-
+g 2 28,67,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 -,-,-,-,-,71,1,-,- white_banner_duplicate 71 -,-,-,-,-,71,-,-,-
+g 2 28,-,34,- lime_dye 84 -,-,-,-
+g 3 27,-,28,-,-,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,19,-,-,-,-,-,52 map_cloning 251 -,-,-,-,-,-,-,-,-
+g 3 -,-,71,-,0,-,-,-,- white_banner_duplicate 71 -,-,71,-,-,-,-,-,-
+g 3 -,37,-,-,-,-,-,-,67 wolf_armor_dyed 276 -,-,-,-,-,-,-,-,-
+g 2 -,28,-,34 lime_dye 84 -,-,-,-
+g 2 5,91,-,- leather_horse_armor_dyed 219 -,-,-,-
+g 3 27,-,37,-,-,-,-,-,- wolf_armor_dyed 134 -,-,-,-,-,-,-,-,-
+g 2 99,29,-,- orange_dye_from_red_yellow 100 -,-,-,-
+g 3 -,-,-,91,5,-,-,-,99 leather_horse_armor_dyed 189 -,-,-,-,-,-,-,-,-
+g 3 -,-,29,-,-,-,27,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 2 4,99,-,- leather_helmet_dyed 245 -,-,-,-
+g 3 -,-,-,-,66,-,52,-,- map_cloning 232 -,-,-,-,-,-,-,-,-
+g 2 40,-,-,58 red_banner_duplicate 40 40,-,-,-
+g 3 4,-,-,-,28,-,-,-,- leather_helmet_dyed 33 -,-,-,-,-,-,-,-,-
+g 3 -,-,4,-,-,-,-,29,- leather_helmet_dyed 224 -,-,-,-,-,-,-,-,-
+g 3 37,-,-,-,99,-,-,-,- wolf_armor_dyed 106 -,-,-,-,-,-,-,-,-
+g 2 -,67,34,- cyan_dye 249 -,-,-,-
+g 2 -,99,-,4 leather_helmet_dyed 245 -,-,-,-
+g 3 -,-,-,-,91,5,-,-,- leather_horse_armor_dyed 219 -,-,-,-,-,-,-,-,-
+g 2 -,-,37,67 wolf_armor_dyed 276 -,-,-,-
+g 2 -,-,34,67 cyan_dye 249 -,-,-,-
+g 3 8,-,-,-,-,1,-,-,- white_banner_duplicate 8 8,-,-,-,-,-,-,-,-
+g 3 52,-,-,-,-,19,-,-,- map_cloning 251 -,-,-,-,-,-,-,-,-
+g 2 67,29,27,4 leather_helmet_dyed 281 -,-,-,-
+g 2 91,-,-,28 gray_dye 217 -,-,-,-
+g 2 29,99,-,- orange_dye_from_red_yellow 100 -,-,-,-
+g 3 -,-,-,-,-,-,34,28,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 2 -,67,27,37 wolf_armor_dyed 282 -,-,-,-
+g 3 -,29,-,-,29,-,37,-,- wolf_armor_dyed 230 -,-,-,-,-,-,-,-,-
+g 3 -,-,27,-,-,-,67,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,34,-,-,-,-,67,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 2 27,37,-,- wolf_armor_dyed 134 -,-,-,-
+g 3 -,-,-,-,52,52,19,-,- map_cloning 283 -,-,-,-,-,-,-,-,-
+g 2 -,5,99,- leather_horse_armor_dyed 157 -,-,-,-
+g 3 -,34,-,-,-,-,28,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,99,-,-,-,-,4,-,- leather_helmet_dyed 245 -,-,-,-,-,-,-,-,-
+g 2 -,29,-,27 orange_dye_from_red_yellow 100 -,-,-,-
+g 3 -,-,-,37,-,28,-,-,- wolf_armor_dyed 95 -,-,-,-,-,-,-,-,-
+g 2 -,67,-,34 cyan_dye 249 -,-,-,-
+g 3 1,-,-,-,-,-,-,-,8 white_banner_duplicate 8 -,-,-,-,-,-,-,-,8
+g 2 -,67,99,- purple_dye 162 -,-,-,-
+g 2 28,-,37,- wolf_armor_dyed 95 -,-,-,-
+g 2 28,-,-,34 lime_dye 84 -,-,-,-
+g 2 5,-,67,- leather_horse_armor_dyed 136 -,-,-,-
+g 3 -,71,-,-,-,-,1,-,- white_banner_duplicate 71 -,71,-,-,-,-,-,-,-
+g 3 -,-,-,-,37,-,-,91,- wolf_armor_dyed 259 -,-,-,-,-,-,-,-,-
+g 3 1,-,-,-,-,-,-,8,- white_banner_duplicate 8 -,-,-,-,-,-,-,8,-
+g 3 -,-,-,-,99,-,-,4,- leather_helmet_dyed 245 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,99,5,-,- leather_horse_armor_dyed 157 -,-,-,-,-,-,-,-,-
+g 3 -,27,-,-,-,5,-,-,- leather_horse_armor_dyed 214 -,-,-,-,-,-,-,-,-
+g 2 -,28,4,- leather_helmet_dyed 33 -,-,-,-
+g 2 -,-,99,67 purple_dye 162 -,-,-,-
+g 2 99,4,27,- leather_helmet_dyed 284 -,-,-,-
+g 3 -,-,52,-,-,-,81,-,- map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 52,-,-,-,-,-,-,81,- map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,-,-,-,4,-,- leather_helmet_dyed 33 -,-,-,-,-,-,-,-,-
+g 3 -,-,27,-,-,-,-,-,29 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 2 -,99,4,- leather_helmet_dyed 245 -,-,-,-
+g 3 -,-,-,-,67,4,-,-,- leather_helmet_dyed 163 -,-,-,-,-,-,-,-,-
+g 3 -,91,-,37,-,-,-,67,- wolf_armor_dyed 233 -,-,-,-,-,-,-,-,-
+g 2 -,-,29,4 leather_helmet_dyed 224 -,-,-,-
+g 3 -,52,-,66,-,-,-,-,- map_cloning 232 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,1,-,-,71,- white_banner_duplicate 71 -,-,-,-,-,-,-,71,-
+g 2 -,29,99,- orange_dye_from_red_yellow 100 -,-,-,-
+g 3 -,28,-,-,-,-,-,-,91 gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,8,-,-,-,-,0 white_banner_duplicate 8 -,-,-,8,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,28,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,52,-,-,-,-,-,62 map_cloning 200 -,-,-,-,-,-,-,-,-
+g 3 -,34,-,-,67,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,5,67,-,-,-,-,99,- leather_horse_armor_dyed 285 -,-,-,-,-,-,-,-,-
+g 3 -,5,99,-,-,-,-,-,91 leather_horse_armor_dyed 189 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,27,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 2 -,99,5,- leather_horse_armor_dyed 157 -,-,-,-
+g 2 -,-,4,99 leather_helmet_dyed 245 -,-,-,-
+g 3 -,58,-,-,40,-,-,-,- red_banner_duplicate 40 -,-,-,-,40,-,-,-,-
+g 2 67,99,-,- purple_dye 162 -,-,-,-
+g 2 40,58,-,- red_banner_duplicate 40 40,-,-,-
+g 2 -,91,37,67 wolf_armor_dyed 233 -,-,-,-
+g 3 -,0,-,-,-,8,-,-,- white_banner_duplicate 8 -,-,-,-,-,8,-,-,-
+g 3 58,-,-,-,40,-,-,-,- red_banner_duplicate 40 -,-,-,-,40,-,-,-,-
+g 2 8,0,-,- white_banner_duplicate 8 8,-,-,-
+g 2 71,-,1,- white_banner_duplicate 71 71,-,-,-
+g 2 -,8,1,- white_banner_duplicate 8 -,8,-,-
+g 3 -,-,-,99,-,-,-,-,37 wolf_armor_dyed 106 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,1,-,-,8,- white_banner_duplicate 8 -,-,-,-,-,-,-,8,-
+g 3 5,-,-,-,91,-,-,-,28 leather_horse_armor_dyed 286 -,-,-,-,-,-,-,-,-
+g 3 -,29,-,-,4,-,-,-,- leather_helmet_dyed 224 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,48,-,-,-,52 map_cloning 268 -,-,-,-,-,-,-,-,-
+g 3 37,-,99,-,-,-,-,-,- wolf_armor_dyed 106 -,-,-,-,-,-,-,-,-
+g 3 99,-,-,-,4,-,-,-,- leather_helmet_dyed 245 -,-,-,-,-,-,-,-,-
+g 3 -,-,34,67,-,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 8,-,-,-,-,0,-,-,- white_banner_duplicate 8 8,-,-,-,-,-,-,-,-
+g 3 -,-,-,29,-,37,-,-,- wolf_armor_dyed 230 -,-,-,-,-,-,-,-,-
+g 3 -,99,-,-,-,-,29,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,99,4,- leather_helmet_dyed 245 -,-,-,-,-,-,-,-,-
+g 2 27,-,5,- leather_horse_armor_dyed 214 -,-,-,-
+g 3 -,4,28,-,-,-,-,-,- leather_helmet_dyed 33 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,99,-,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 2 -,28,-,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 -,67,29,5 leather_horse_armor_dyed 280 -,-,-,-
+g 3 -,-,52,-,-,-,66,-,- map_cloning 232 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,28,-,5,-,-,- leather_horse_armor_dyed 287 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,52,-,18,-,- map_cloning 125 -,-,-,-,-,-,-,-,-
+g 2 29,-,-,99 orange_dye_from_red_yellow 100 -,-,-,-
+g 3 -,-,-,-,-,81,52,-,- map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,66,52 map_cloning 232 -,-,-,-,-,-,-,-,-
+g 2 -,-,67,4 leather_helmet_dyed 163 -,-,-,-
+g 3 -,99,-,-,-,37,-,-,- wolf_armor_dyed 106 -,-,-,-,-,-,-,-,-
+g 2 91,37,-,- wolf_armor_dyed 259 -,-,-,-
+g 3 -,-,-,52,-,-,-,-,48 map_cloning 268 -,-,-,-,-,-,-,-,-
+g 3 -,28,-,-,-,-,-,-,37 wolf_armor_dyed 95 -,-,-,-,-,-,-,-,-
+g 2 4,-,-,91 leather_helmet_dyed 192 -,-,-,-
+g 3 -,5,27,-,91,-,-,-,- leather_horse_armor_dyed 288 -,-,-,-,-,-,-,-,-
+g 3 71,-,-,1,-,-,-,-,- white_banner_duplicate 71 71,-,-,-,-,-,-,-,-
+g 2 99,-,28,- pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,-,37,-,67,-,-,-,- wolf_armor_dyed 276 -,-,-,-,-,-,-,-,-
+g 2 -,5,67,91 leather_horse_armor_dyed 271 -,-,-,-
+g 3 91,-,-,-,-,-,-,-,5 leather_horse_armor_dyed 219 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,0,-,8 white_banner_duplicate 8 -,-,-,-,-,-,-,-,8
+g 3 27,4,-,-,-,-,27,-,- leather_helmet_dyed 264 -,-,-,-,-,-,-,-,-
+g 3 48,-,-,-,-,-,-,-,52 map_cloning 268 -,-,-,-,-,-,-,-,-
+g 3 -,27,-,-,-,-,37,91,- wolf_armor_dyed 289 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,4,-,29 leather_helmet_dyed 224 -,-,-,-,-,-,-,-,-
+g 2 -,37,67,67 wolf_armor_dyed 276 -,-,-,-
+g 3 -,-,-,99,-,-,67,-,5 leather_horse_armor_dyed 285 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,28,-,37,-,- wolf_armor_dyed 95 -,-,-,-,-,-,-,-,-
+g 3 -,52,62,-,-,-,-,52,- map_cloning 290 -,-,-,-,-,-,-,-,-
+g 2 27,-,29,- orange_dye_from_red_yellow 100 -,-,-,-
+g 2 91,28,-,- gray_dye 217 -,-,-,-
+g 2 29,-,-,4 leather_helmet_dyed 224 -,-,-,-
+g 2 67,-,34,- cyan_dye 249 -,-,-,-
+g 2 -,99,-,67 purple_dye 162 -,-,-,-
+g 3 5,27,-,-,-,-,-,-,- leather_horse_armor_dyed 214 -,-,-,-,-,-,-,-,-
+g 3 -,8,-,1,-,-,-,-,- white_banner_duplicate 8 -,8,-,-,-,-,-,-,-
+g 3 -,-,91,37,-,29,-,-,- wolf_armor_dyed 291 -,-,-,-,-,-,-,-,-
+g 3 -,37,-,-,-,-,27,-,- wolf_armor_dyed 134 -,-,-,-,-,-,-,-,-
+g 2 58,40,-,- red_banner_duplicate 40 -,40,-,-
+g 2 -,91,4,- leather_helmet_dyed 192 -,-,-,-
+g 3 -,-,-,29,-,-,-,-,37 wolf_armor_dyed 230 -,-,-,-,-,-,-,-,-
+g 3 -,-,37,67,-,-,-,-,91 wolf_armor_dyed 233 -,-,-,-,-,-,-,-,-
+g 3 27,29,-,-,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 2 99,-,-,28 pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,-,-,-,-,91,28,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,34,-,-,-,28 lime_dye 84 -,-,-,-,-,-,-,-,-
+g 2 -,37,99,99 wolf_armor_dyed 106 -,-,-,-
+g 3 -,-,40,-,58,-,-,-,- red_banner_duplicate 40 -,-,40,-,-,-,-,-,-
+g 3 -,71,1,-,-,-,-,-,- white_banner_duplicate 71 -,71,-,-,-,-,-,-,-
+g 2 -,27,-,37 wolf_armor_dyed 134 -,-,-,-
+g 2 99,5,67,- leather_horse_armor_dyed 285 -,-,-,-
+g 3 -,28,-,-,5,-,-,-,- leather_horse_armor_dyed 159 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,34,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,28,37,-,-,- wolf_armor_dyed 95 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,52,-,66,-,- map_cloning 232 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,67,-,34,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,28,37,- wolf_armor_dyed 95 -,-,-,-,-,-,-,-,-
+g 2 -,-,28,5 leather_horse_armor_dyed 159 -,-,-,-
+g 3 52,-,-,-,-,-,-,-,66 map_cloning 232 -,-,-,-,-,-,-,-,-
+g 3 67,28,-,-,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 28,27,-,-,-,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 2 0,-,-,71 white_banner_duplicate 71 -,-,-,71
+g 3 -,-,-,-,4,99,-,-,- leather_helmet_dyed 245 -,-,-,-,-,-,-,-,-
+g 3 27,-,-,67,-,4,-,-,- leather_helmet_dyed 292 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,37,28,- wolf_armor_dyed 95 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,27,5,29,27,-,- leather_horse_armor_dyed 293 -,-,-,-,-,-,-,-,-
+g 2 28,-,37,91 wolf_armor_dyed 274 -,-,-,-
+g 3 99,-,37,28,-,-,-,-,- wolf_armor_dyed 294 -,-,-,-,-,-,-,-,-
+g 3 -,52,-,-,18,-,-,-,- map_cloning 125 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,91,-,-,37,-,- wolf_armor_dyed 259 -,-,-,-,-,-,-,-,-
+g 2 -,27,28,- pink_dye_from_red_white_dye 121 -,-,-,-
+g 2 91,5,-,- leather_horse_armor_dyed 219 -,-,-,-
+g 3 -,-,-,-,-,-,71,1,- white_banner_duplicate 71 -,-,-,-,-,-,71,-,-
+g 3 -,34,-,28,-,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 4,-,-,-,67,-,-,-,67 leather_helmet_dyed 163 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,5,28,-,-,- leather_horse_armor_dyed 159 -,-,-,-,-,-,-,-,-
+g 3 -,-,5,-,-,-,99,-,- leather_horse_armor_dyed 157 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,71,0 white_banner_duplicate 71 -,-,-,-,-,-,-,71,-
+g 3 -,-,4,91,-,-,-,67,- leather_helmet_dyed 295 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,4,-,-,-,- leather_helmet_dyed 33 -,-,-,-,-,-,-,-,-
+g 3 99,-,67,-,-,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 2 -,99,67,- purple_dye 162 -,-,-,-
+g 2 67,-,-,99 purple_dye 162 -,-,-,-
+g 3 -,29,-,5,-,-,-,-,- leather_horse_armor_dyed 90 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,37,-,- wolf_armor_dyed 276 -,-,-,-,-,-,-,-,-
+g 3 40,-,-,58,-,-,-,-,- red_banner_duplicate 40 40,-,-,-,-,-,-,-,-
+g 2 -,28,-,99 pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,99,-,-,-,-,-,-,29 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 2 91,-,-,4 leather_helmet_dyed 192 -,-,-,-
+g 3 -,-,28,-,-,-,27,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,91,-,-,-,-,-,-,5 leather_horse_armor_dyed 219 -,-,-,-,-,-,-,-,-
+g 2 -,67,-,5 leather_horse_armor_dyed 136 -,-,-,-
+g 2 -,67,-,28 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 -,-,-,-,-,5,-,-,27 leather_horse_armor_dyed 214 -,-,-,-,-,-,-,-,-
+g 2 34,-,67,- cyan_dye 249 -,-,-,-
+g 2 -,29,91,4 leather_helmet_dyed 296 -,-,-,-
+g 2 37,-,28,29 wolf_armor_dyed 94 -,-,-,-
+g 2 -,-,91,37 wolf_armor_dyed 259 -,-,-,-
+g 3 -,-,-,-,71,-,-,-,1 white_banner_duplicate 71 -,-,-,-,71,-,-,-,-
+g 2 37,27,-,- wolf_armor_dyed 134 -,-,-,-
+g 3 -,-,-,-,5,67,-,-,- leather_horse_armor_dyed 136 -,-,-,-,-,-,-,-,-
+g 3 34,-,-,28,-,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,91,28,-,-,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,4,-,-,-,-,-,28,- leather_helmet_dyed 33 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,29,-,-,4,-,- leather_helmet_dyed 224 -,-,-,-,-,-,-,-,-
+g 2 -,91,-,4 leather_helmet_dyed 192 -,-,-,-
+g 3 -,-,-,-,-,-,29,-,27 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 2 0,-,8,- white_banner_duplicate 8 -,-,8,-
+g 2 28,91,28,- light_gray_dye_from_black_white_dye 297 -,-,-,-
+g 2 67,-,-,34 cyan_dye 249 -,-,-,-
+g 2 67,28,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 -,-,8,1,-,-,-,-,- white_banner_duplicate 8 -,-,8,-,-,-,-,-,-
+g 3 -,-,40,-,-,58,-,-,- red_banner_duplicate 40 -,-,40,-,-,-,-,-,-
+g 2 -,-,27,4 leather_helmet_dyed 264 -,-,-,-
+g 3 -,-,48,-,-,-,-,-,52 map_cloning 268 -,-,-,-,-,-,-,-,-
+g 3 -,4,29,-,-,-,-,-,- leather_helmet_dyed 224 -,-,-,-,-,-,-,-,-
+g 2 -,28,34,- lime_dye 84 -,-,-,-
+g 2 99,-,37,- wolf_armor_dyed 106 -,-,-,-
+g 3 -,-,-,-,58,-,-,-,40 red_banner_duplicate 40 -,-,-,-,-,-,-,-,40
+g 3 -,91,-,-,-,37,-,-,- wolf_armor_dyed 259 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,29,-,4,- leather_helmet_dyed 224 -,-,-,-,-,-,-,-,-
+g 2 -,-,91,5 leather_horse_armor_dyed 219 -,-,-,-
+g 3 -,28,-,-,-,67,-,4,- leather_helmet_dyed 272 -,-,-,-,-,-,-,-,-
+g 3 -,99,29,99,-,37,-,29,- wolf_armor_dyed 255 -,-,-,-,-,-,-,-,-
+g 2 -,-,5,67 leather_horse_armor_dyed 136 -,-,-,-
+g 2 -,-,67,37 wolf_armor_dyed 276 -,-,-,-
+g 3 -,-,4,27,28,-,-,-,- leather_helmet_dyed 298 -,-,-,-,-,-,-,-,-
+g 2 29,-,-,27 orange_dye_from_red_yellow 100 -,-,-,-
+g 3 52,-,-,-,-,-,-,-,81 map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 -,-,37,27,-,-,-,-,27 wolf_armor_dyed 134 -,-,-,-,-,-,-,-,-
+g 3 1,-,-,-,71,-,-,-,- white_banner_duplicate 71 -,-,-,-,71,-,-,-,-
+g 3 28,-,-,-,-,-,67,4,- leather_helmet_dyed 272 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,8,-,-,1,-,- white_banner_duplicate 8 -,-,-,8,-,-,-,-,-
+g 2 -,-,5,91 leather_horse_armor_dyed 219 -,-,-,-
+g 3 28,-,-,37,-,-,-,-,- wolf_armor_dyed 95 -,-,-,-,-,-,-,-,-
+g 2 4,91,91,- leather_helmet_dyed 192 -,-,-,-
+g 3 -,-,4,-,28,-,-,-,- leather_helmet_dyed 33 -,-,-,-,-,-,-,-,-
+g 2 -,8,0,- white_banner_duplicate 8 -,8,-,-
+g 2 99,-,4,- leather_helmet_dyed 245 -,-,-,-
+g 3 -,-,-,-,-,-,40,58,- red_banner_duplicate 40 -,-,-,-,-,-,40,-,-
+g 2 -,37,-,28 wolf_armor_dyed 95 -,-,-,-
+g 2 67,-,37,- wolf_armor_dyed 276 -,-,-,-
+g 2 28,91,-,- gray_dye 217 -,-,-,-
+g 3 -,-,-,1,-,71,-,-,- white_banner_duplicate 71 -,-,-,-,-,71,-,-,-
+g 3 -,-,-,81,52,-,-,-,- map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,37,-,28,-,- wolf_armor_dyed 95 -,-,-,-,-,-,-,-,-
+g 2 99,-,-,67 purple_dye 162 -,-,-,-
+g 2 8,-,1,- white_banner_duplicate 8 8,-,-,-
+g 3 -,-,8,-,-,-,1,-,- white_banner_duplicate 8 -,-,8,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,28,-,27 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,52,19,-,-,-,-,-,- map_cloning 251 -,-,-,-,-,-,-,-,-
+g 3 -,5,-,-,-,-,28,-,- leather_horse_armor_dyed 159 -,-,-,-,-,-,-,-,-
+g 3 4,-,-,-,67,-,-,-,- leather_helmet_dyed 163 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,-,-,27,4 leather_helmet_dyed 298 -,-,-,-,-,-,-,-,-
+g 2 -,1,-,71 white_banner_duplicate 71 -,-,-,71
+g 3 -,27,-,-,-,-,-,-,4 leather_helmet_dyed 264 -,-,-,-,-,-,-,-,-
+g 2 5,67,-,- leather_horse_armor_dyed 136 -,-,-,-
+g 3 -,-,-,-,28,-,91,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 66,-,52,-,-,-,-,-,- map_cloning 232 -,-,-,-,-,-,-,-,-
+g 2 -,5,67,67 leather_horse_armor_dyed 299 -,-,-,-
+g 3 -,-,-,-,52,66,-,-,- map_cloning 232 -,-,-,-,-,-,-,-,-
+g 2 5,-,-,67 leather_horse_armor_dyed 136 -,-,-,-
+g 3 40,-,58,-,-,-,-,-,- red_banner_duplicate 40 40,-,-,-,-,-,-,-,-
+g 3 28,34,-,-,-,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 2 -,1,8,- white_banner_duplicate 8 -,-,8,-
+g 3 -,58,-,-,-,-,-,40,- red_banner_duplicate 40 -,-,-,-,-,-,-,40,-
+g 3 -,-,52,-,-,-,-,-,81 map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,28,34,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,52,-,-,48,-,- map_cloning 268 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,29,27,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,28,5 leather_horse_armor_dyed 159 -,-,-,-,-,-,-,-,-
+g 2 5,-,29,29 leather_horse_armor_dyed 300 -,-,-,-
+g 3 -,-,-,-,-,29,-,-,5 leather_horse_armor_dyed 90 -,-,-,-,-,-,-,-,-
+g 3 -,5,28,-,-,-,-,-,29 leather_horse_armor_dyed 243 -,-,-,-,-,-,-,-,-
+g 3 -,-,52,-,52,-,81,-,- map_cloning 270 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,-,-,-,91,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 2 34,-,-,28 lime_dye 84 -,-,-,-
+g 3 -,-,-,99,67,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 2 34,-,28,- lime_dye 84 -,-,-,-
+g 3 -,-,5,-,-,29,-,-,- leather_horse_armor_dyed 90 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,31,-,31,-,11,- flower_pot 237 -,-,-,-,-,-,-,-,-
+g 3 52,52,48,52,-,-,-,-,- map_cloning 301 -,-,-,-,-,-,-,-,-
+g 2 -,91,28,- gray_dye 217 -,-,-,-
+g 3 -,-,-,-,-,29,-,-,99 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 2 -,58,-,40 red_banner_duplicate 40 -,-,-,40
+g 3 -,-,-,62,-,-,52,-,- map_cloning 200 -,-,-,-,-,-,-,-,-
+g 2 8,-,-,1 white_banner_duplicate 8 8,-,-,-
+g 2 -,91,-,28 gray_dye 217 -,-,-,-
+g 3 -,-,99,29,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,5,-,91 leather_horse_armor_dyed 219 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,5,-,91,- leather_horse_armor_dyed 219 -,-,-,-,-,-,-,-,-
+g 3 -,66,-,-,-,52,-,-,- map_cloning 232 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,52,-,52,81,- map_cloning 270 -,-,-,-,-,-,-,-,-
+g 2 71,-,0,- white_banner_duplicate 71 71,-,-,-
+g 2 -,5,67,- leather_horse_armor_dyed 136 -,-,-,-
+g 3 -,-,62,-,-,52,-,-,- map_cloning 200 -,-,-,-,-,-,-,-,-
+g 3 -,-,1,-,-,-,-,-,71 white_banner_duplicate 71 -,-,-,-,-,-,-,-,71
+g 2 -,-,40,58 red_banner_duplicate 40 -,-,40,-
+g 3 -,-,-,-,-,67,-,-,27 purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,1,71,-,-,-,- white_banner_duplicate 71 -,-,-,-,71,-,-,-,-
+g 3 -,-,71,-,-,-,-,0,- white_banner_duplicate 71 -,-,71,-,-,-,-,-,-
+g 3 99,-,-,-,-,-,-,67,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,67,-,-,-,-,27 purple_dye 162 -,-,-,-,-,-,-,-,-
+g 2 -,71,1,- white_banner_duplicate 71 -,71,-,-
+g 3 -,-,-,67,-,99,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 19,-,-,-,-,-,-,-,52 map_cloning 251 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,28,27,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 2 -,99,-,28 pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,-,-,-,-,-,66,-,52 map_cloning 232 -,-,-,-,-,-,-,-,-
+g 3 -,-,8,-,1,-,-,-,- white_banner_duplicate 8 -,-,8,-,-,-,-,-,-
+g 3 -,-,29,-,-,-,-,-,27 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,52,-,66,-,-,-,- map_cloning 232 -,-,-,-,-,-,-,-,-
+g 3 -,-,99,-,-,-,29,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,0,-,-,-,71 white_banner_duplicate 71 -,-,-,-,-,-,-,-,71
+g 3 -,0,71,-,-,-,-,-,- white_banner_duplicate 71 -,-,71,-,-,-,-,-,-
+g 2 28,34,-,- lime_dye 84 -,-,-,-
+g 2 -,34,67,- cyan_dye 249 -,-,-,-
+g 3 -,-,-,-,29,-,-,-,99 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 34,-,-,-,-,-,67,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,27,29,-,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,28,91,-,-,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,40,-,-,58 red_banner_duplicate 40 -,-,-,-,-,40,-,-,-
+g 3 -,-,52,-,-,81,-,-,- map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 -,27,-,-,-,29,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,52,66,-,-,-,- map_cloning 232 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,29,-,-,-,27 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 52,18,52,-,-,-,-,-,- map_cloning 302 -,-,-,-,-,-,-,-,-
+g 2 27,-,28,- pink_dye_from_red_white_dye 121 -,-,-,-
+g 2 27,29,-,- orange_dye_from_red_yellow 100 -,-,-,-
+g 3 -,-,29,27,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,-,-,-,-,-,99 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,52,-,-,-,-,48,- map_cloning 268 -,-,-,-,-,-,-,-,-
+g 3 -,29,99,-,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 2 28,-,91,- gray_dye 217 -,-,-,-
+g 3 -,-,-,-,-,52,-,81,- map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,27,-,-,-,29 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,52,-,81,-,- map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 -,52,66,-,-,-,-,-,- map_cloning 232 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,99,28,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,52,-,-,-,81,- map_cloning 242 -,-,-,-,-,-,-,-,-
+g 2 27,-,-,28 pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,-,-,-,-,-,34,67,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,91,-,-,28,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 2 -,67,27,- purple_dye 162 -,-,-,-
+g 3 -,-,-,11,-,31,-,11,- flower_pot 237 -,-,-,-,-,-,-,-,-
+g 3 -,-,91,-,-,-,-,28,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 2 -,40,58,- red_banner_duplicate 40 -,40,-,-
+g 3 -,-,-,-,29,27,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,-,-,-,-,-,34 cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 2 -,-,99,29 orange_dye_from_red_yellow 100 -,-,-,-
+g 2 34,28,-,- lime_dye 84 -,-,-,-
+g 3 -,-,-,-,-,-,-,34,28 lime_dye 84 -,-,-,-,-,-,-,-,-
+g 2 27,-,-,29 orange_dye_from_red_yellow 100 -,-,-,-
+g 3 52,-,-,-,-,-,-,19,- map_cloning 251 -,-,-,-,-,-,-,-,-
+g 3 -,48,-,-,-,52,-,-,- map_cloning 268 -,-,-,-,-,-,-,-,-
+g 2 -,-,29,99 orange_dye_from_red_yellow 100 -,-,-,-
+g 3 -,40,-,-,-,-,58,-,- red_banner_duplicate 40 -,40,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,52,62,- map_cloning 200 -,-,-,-,-,-,-,-,-
+g 2 -,67,-,27 purple_dye 162 -,-,-,-
+g 3 -,66,-,-,-,-,-,-,52 map_cloning 232 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,99,-,67,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,19,-,-,-,-,-,52,- map_cloning 251 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,52,-,-,81 map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,-,28,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 -,27,-,67 purple_dye 162 -,-,-,-
+g 3 28,-,-,-,-,-,99,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,91,-,-,-,28 gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,28,-,27,-,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,-,-,67,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 99,67,-,- purple_dye 162 -,-,-,-
+g 3 -,-,34,-,-,28,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,27,-,28,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,28,91,-,-,-,-,-,28 light_gray_dye_from_black_white_dye 297 -,-,-,-,-,-,-,-,-
+g 3 -,-,91,28,-,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,48,-,52,-,-,- map_cloning 268 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,34,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,48,-,-,-,-,52 map_cloning 268 -,-,-,-,-,-,-,-,-
+g 2 -,-,27,29 orange_dye_from_red_yellow 100 -,-,-,-
+g 2 67,-,99,- purple_dye 162 -,-,-,-
+g 3 -,-,-,-,-,28,-,27,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,48,-,52,-,-,-,- map_cloning 268 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,18,-,-,-,52 map_cloning 125 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,91,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 2 -,34,-,67 cyan_dye 249 -,-,-,-
+g 3 -,52,-,-,81,-,-,-,- map_cloning 242 -,-,-,-,-,-,-,-,-
+g 3 18,-,-,-,52,-,-,-,- map_cloning 125 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,-,34,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,34,67,-,-,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,27,-,67,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,91,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,29,-,-,27,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,-,34,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,99,-,-,67,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,34,-,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,67,34 cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,-,-,27,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,99,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,11,-,11,-,11,- flower_pot 237 -,-,-,-,-,-,-,-,-
+g 3 28,91,-,-,-,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 2 34,-,-,67 cyan_dye 249 -,-,-,-
+g 3 99,29,-,-,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 2 -,-,28,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 29,-,-,-,-,-,-,-,99 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 2 -,27,-,29 orange_dye_from_red_yellow 100 -,-,-,-
+g 3 34,-,-,-,-,28,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 91,-,-,28,-,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,34,-,-,-,-,28,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 2 -,-,34,28 lime_dye 84 -,-,-,-
+g 2 -,-,58,40 red_banner_duplicate 40 -,-,-,40
+g 3 -,-,-,-,-,-,-,28,27 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 2 -,28,27,- pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,-,-,-,-,-,27,-,29 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 2 40,-,58,- red_banner_duplicate 40 40,-,-,-
+g 2 -,-,27,28 pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,-,28,-,-,67,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 58,-,-,-,-,-,-,-,40 red_banner_duplicate 40 -,-,-,-,-,-,-,-,40
+g 2 -,-,67,99 purple_dye 162 -,-,-,-
+g 2 28,-,-,27 pink_dye_from_red_white_dye 121 -,-,-,-
+g 2 -,27,29,- orange_dye_from_red_yellow 100 -,-,-,-
+g 3 -,-,-,-,-,-,99,-,28 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,91,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 99,28,-,-,-,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 2 -,-,28,34 lime_dye 84 -,-,-,-
+g 2 67,-,28,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 -,-,-,27,-,-,-,-,29 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,58,-,-,-,-,-,40 red_banner_duplicate 40 -,-,-,-,-,-,-,-,40
+g 3 -,-,-,91,-,-,-,-,28 gray_dye 217 -,-,-,-,-,-,-,-,-
+g 2 28,-,-,91 gray_dye 217 -,-,-,-
+g 3 -,-,-,-,67,-,-,-,99 purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,91,-,-,28,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 2 -,34,28,- lime_dye 84 -,-,-,-
+g 3 -,99,-,28,-,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,-,-,99,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 2 29,-,99,- orange_dye_from_red_yellow 100 -,-,-,-
+g 3 29,-,-,-,-,27,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 67,-,27,-,-,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,34,-,-,67,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,34,-,-,-,67,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 2 58,-,40,- red_banner_duplicate 40 -,-,40,-
+g 3 -,-,28,34,-,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 2 67,-,-,28 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 -,99,-,-,-,-,-,-,28 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 91,-,-,-,28,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,58,-,40,-,- red_banner_duplicate 40 -,-,-,-,-,-,40,-,-
+g 3 67,-,-,-,-,-,28,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 99,-,29,-,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,-,-,-,-,28,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,99,-,29,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 2 -,-,29,27 orange_dye_from_red_yellow 100 -,-,-,-
+g 3 40,58,-,-,-,-,-,-,- red_banner_duplicate 40 40,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,28,34,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,28,-,-,34 lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,27,28,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 2 67,-,-,27 purple_dye 162 -,-,-,-
+g 3 91,-,-,-,-,-,28,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,40,-,-,-,-,58,- red_banner_duplicate 40 -,-,40,-,-,-,-,-,-
+g 2 27,-,-,67 purple_dye 162 -,-,-,-
+g 3 -,-,-,27,-,-,67,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,40,-,58 red_banner_duplicate 40 -,-,-,-,-,-,40,-,-
+g 3 -,-,-,-,-,34,67,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 2 -,-,67,27 purple_dye 162 -,-,-,-
+g 3 -,-,-,11,-,11,-,31,- flower_pot 237 -,-,-,-,-,-,-,-,-
+g 2 -,29,-,99 orange_dye_from_red_yellow 100 -,-,-,-
+g 2 28,-,-,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 -,-,-,28,-,-,-,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,99,-,67,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,27,-,-,-,28,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,99,-,67,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 2 -,29,27,- orange_dye_from_red_yellow 100 -,-,-,-
+g 3 -,-,-,-,-,29,27,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,91,-,-,-,-,-,-,28 gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 34,-,-,-,-,-,28,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,58,-,-,-,40,-,-,- red_banner_duplicate 40 -,-,-,-,-,40,-,-,-
+g 3 -,67,-,-,-,27,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 2 58,-,-,40 red_banner_duplicate 40 -,-,-,40
+g 3 -,-,29,-,-,99,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,29,-,27,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 2 -,40,-,58 red_banner_duplicate 40 -,40,-,-
+g 3 -,99,-,67,-,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 27,-,67,-,-,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 2 67,-,27,- purple_dye 162 -,-,-,-
+g 3 99,-,-,-,-,67,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,91,28,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 27,-,-,-,-,-,67,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 27,-,-,-,-,-,-,-,29 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,99,-,-,-,-,-,-,67 purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,40,-,58,-,-,- red_banner_duplicate 40 -,-,-,40,-,-,-,-,-
+g 3 -,67,-,-,-,-,28,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,27,28,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,99,28 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,-,-,-,99,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,27,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,-,99,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,99,-,29,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,27,-,67 purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,-,-,-,91 gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,31,-,11,-,31,- flower_pot 237 -,-,-,-,-,-,-,-,-
+g 2 28,-,-,99 pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,-,99,67,-,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,91,-,28,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,28,-,-,-,-,99,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,40,-,58,- red_banner_duplicate 40 -,-,-,-,-,40,-,-,-
+g 2 28,27,-,- pink_dye_from_red_white_dye 121 -,-,-,-
+g 2 -,-,67,28 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 67,-,-,-,28,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,34,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 28,-,91,-,-,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,99,29,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,-,99,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,27,-,-,67,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,27,67,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,34,-,-,-,-,67 cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,27,-,28,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,34,-,-,28,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,27,-,-,67,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,99,-,-,-,-,-,67,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,-,-,27,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,-,91,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,34,28,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,99,28,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,28,-,-,91,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 27,-,-,67,-,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,27,28,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,29,99,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,34,-,67,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,-,91,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 2 -,99,28,- pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,-,58,-,-,40,-,-,- red_banner_duplicate 40 -,-,-,-,-,40,-,-,-
+g 3 -,-,-,-,-,27,-,-,29 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,67,28 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 28,99,-,- pink_dye_from_red_white_dye 121 -,-,-,-
+g 3 -,91,-,-,-,-,28,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,-,-,91,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,40,58,-,-,-,- red_banner_duplicate 40 -,-,-,40,-,-,-,-,-
+g 3 -,-,-,-,67,-,-,27,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,28,-,-,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,28,-,-,99 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 2 -,-,91,28 gray_dye 217 -,-,-,-
+g 3 -,-,-,-,27,-,29,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 40,-,-,-,-,-,-,-,58 red_banner_duplicate 40 40,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,34,-,28,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 27,-,-,-,-,28,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,29,-,99,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 99,-,-,29,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 27,-,-,-,-,-,29,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,27,-,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,40,-,-,-,58,- red_banner_duplicate 40 -,-,-,40,-,-,-,-,-
+g 3 -,-,67,27,-,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,29,-,-,-,99,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,99,-,-,-,67,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 67,-,34,-,-,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,67,28,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,27,29,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,91,-,28,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,58,-,-,40 red_banner_duplicate 40 -,-,-,-,-,-,-,-,40
+g 3 -,-,-,-,40,-,58,-,- red_banner_duplicate 40 -,-,-,-,40,-,-,-,-
+g 3 -,28,-,-,27,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 99,-,28,-,-,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,99,-,-,-,-,28,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,27,-,-,-,-,-,29,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,58,-,-,-,-,40,-,- red_banner_duplicate 40 -,-,-,-,-,-,40,-,-
+g 2 -,28,91,- gray_dye 217 -,-,-,-
+g 3 -,28,-,-,99,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 2 -,67,28,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 -,-,-,-,-,28,91,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,28,-,-,34,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,99,-,-,29,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,91,-,28,-,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,40,-,-,-,-,-,-,58 red_banner_duplicate 40 -,40,-,-,-,-,-,-,-
+g 3 28,-,-,-,-,-,-,27,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,99,-,-,29,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,-,-,-,-,-,28 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,34,-,-,28,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 40,-,-,-,-,58,-,-,- red_banner_duplicate 40 40,-,-,-,-,-,-,-,-
+g 3 -,28,-,99,-,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 27,28,-,-,-,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,27,-,-,-,67 purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 29,99,-,-,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,27,-,-,67 purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,67,34,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,28,-,-,-,-,34,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,27,-,-,29,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,-,99,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,91,28,-,- light_gray_dye_from_black_white_dye 297 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,34,-,-,67,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,-,67,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,-,-,-,-,-,91 gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,-,-,34,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,99,67,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 29,27,-,-,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,91,-,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,99,-,-,-,28 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,34,67,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,27,-,-,-,-,-,-,28 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,99,-,-,-,-,29 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,99,-,29,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,27,-,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,27,-,-,-,-,-,-,29 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,-,-,34,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,27,28 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,-,34,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,99,28,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,-,-,-,27,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,99,-,-,28,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 27,-,-,-,-,-,-,-,28 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,67,-,34 cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,29,-,-,-,-,-,-,27 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,27,67,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,28,27,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,28,-,-,27,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,58,-,-,-,-,40 red_banner_duplicate 40 -,-,-,-,-,-,-,-,40
+g 3 58,-,-,-,-,-,-,40,- red_banner_duplicate 40 -,-,-,-,-,-,-,40,-
+g 3 -,-,-,28,-,-,-,99,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,34,-,28,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,58,40,-,- red_banner_duplicate 40 -,-,-,-,-,-,40,-,-
+g 3 91,-,28,-,-,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 27,-,-,28,-,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 67,-,28,-,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,-,-,28,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,67,-,-,-,-,34 cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,29,27,-,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,27,67,-,-,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,27,-,29,-,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,27,-,-,67,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,34,-,-,-,67,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,99,-,29 orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,28,-,27,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,67,27 purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 58,-,-,-,-,40,-,-,- red_banner_duplicate 40 -,-,-,-,-,40,-,-,-
+g 3 -,-,-,-,58,40,-,-,- red_banner_duplicate 40 -,-,-,-,-,40,-,-,-
+g 3 -,27,-,-,28,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,29,99,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,28,-,-,-,-,27,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,29,-,-,-,-,27,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,27,-,-,-,-,-,28,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,28,-,91 gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,28,-,-,-,99 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,67,-,-,99,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,34,-,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,28,-,-,34,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,99,-,-,-,-,67,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,27,-,28 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,40,-,-,-,-,58 red_banner_duplicate 40 -,-,-,40,-,-,-,-,-
+g 3 -,-,34,-,-,-,-,-,67 cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,27,-,28,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,-,-,-,34,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,67,-,99 purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 29,-,-,-,27,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,-,-,67,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,29,-,-,-,-,-,99,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,28,34 lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,58,40,-,-,-,-,-,- red_banner_duplicate 40 -,-,40,-,-,-,-,-,-
+g 3 -,-,28,91,-,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,99,-,29,-,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,34,28,-,-,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,99,-,-,67,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,40,-,-,58,-,-,-,- red_banner_duplicate 40 -,40,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,34,-,67,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,34,28,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,27,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,58,-,-,-,-,40,- red_banner_duplicate 40 -,-,-,-,-,-,-,40,-
+g 3 -,-,28,-,27,-,-,-,- pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 40,-,-,-,-,-,-,58,- red_banner_duplicate 40 40,-,-,-,-,-,-,-,-
+g 3 -,99,-,-,-,67,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,28,-,-,-,-,-,-,27 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 27,-,-,-,-,-,-,29,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 99,-,-,-,-,29,-,-,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,27,-,-,-,-,29,- orange_dye_from_red_yellow 100 -,-,-,-,-,-,-,-,-
+g 3 -,-,40,58,-,-,-,-,- red_banner_duplicate 40 -,-,40,-,-,-,-,-,-
+g 3 -,28,-,-,-,-,67,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,-,-,-,99 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,-,-,-,28 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,31,-,31,-,31,- flower_pot 237 -,-,-,-,-,-,-,-,-
+g 3 -,-,34,-,-,-,67,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,-,-,27 purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 99,-,-,67,-,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,-,-,34,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,-,-,-,28 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,28,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,91,-,28 gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 28,67,-,-,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,-,-,-,-,34,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,-,-,34,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,11,-,31,-,31,- flower_pot 237 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,-,-,-,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,99,-,-,28 pink_dye_from_red_white_dye 121 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,67,27,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,-,99,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,67,99,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,34,-,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 91,-,-,-,-,-,-,28,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,34,-,-,-,-,-,67,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,40,58,-,- red_banner_duplicate 40 -,-,-,-,-,40,-,-,-
+g 3 -,34,-,-,-,-,67,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 67,27,-,-,-,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,91,28,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,28,34,-,-,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,-,34,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,28,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,28,91,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,-,-,-,27 purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,34,-,28,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 34,-,-,67,-,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,-,67,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,67,-,-,28 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,58,-,-,-,40,-,- red_banner_duplicate 40 -,-,-,-,-,-,40,-,-
+g 3 -,28,67,-,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,99,-,-,-,-,-,67 purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 91,28,-,-,-,-,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 67,-,99,-,-,-,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,99,67,-,-,- purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,27,-,-,-,-,67 purple_dye 162 -,-,-,-,-,-,-,-,-
+g 3 -,-,91,-,-,-,-,-,28 gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,28,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,34,-,67,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,-,-,-,34 lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,91,-,28,-,28 light_gray_dye_from_black_white_dye 297 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,28,-,-,91,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,91,-,-,28 gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,-,-,91,28 light_gray_dye_from_black_white_dye 297 -,-,-,-,-,-,-,-,-
+g 3 34,-,28,-,-,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,-,-,34,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,28,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,34,-,-,28 lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,-,-,-,34 cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,34,-,67,-,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 34,-,-,-,-,-,-,-,67 cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,28,-,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,-,-,34,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,28,-,-,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,58,40 red_banner_duplicate 40 -,-,-,-,-,-,-,-,40
+g 3 -,40,-,-,-,58,-,-,- red_banner_duplicate 40 -,40,-,-,-,-,-,-,-
+g 3 28,-,-,-,-,-,-,-,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,91,-,28,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,-,-,91,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,67,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,34,-,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,40,-,-,-,-,-,58 red_banner_duplicate 40 -,-,40,-,-,-,-,-,-
+g 3 -,-,28,-,67,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 58,-,-,-,-,-,40,-,- red_banner_duplicate 40 -,-,-,-,-,-,40,-,-
+g 3 -,40,-,-,-,-,-,58,- red_banner_duplicate 40 -,40,-,-,-,-,-,-,-
+g 3 -,-,28,-,-,-,-,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 40,-,-,-,-,-,58,-,- red_banner_duplicate 40 40,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,28,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,34,-,28 lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,34,-,-,-,28,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,28,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,-,-,28 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,67,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,58,-,40,-,-,-,-,- red_banner_duplicate 40 -,-,-,40,-,-,-,-,-
+g 3 -,-,67,-,-,34,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 28,-,91,-,-,-,-,28,- light_gray_dye_from_black_white_dye 297 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,28,91,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 34,-,-,-,67,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,28,-,67,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 27,-,67,-,-,-,28,27,- magenta_dye_from_blue_red_white_dye 303 -,-,-,-,-,-,-,-,-
+g 3 67,34,-,-,-,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 91,-,-,-,-,28,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,-,34,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,28,-,-,-,-,-,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,28,-,34,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,28,-,34 lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,67,28,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 91,-,28,- gray_dye 217 -,-,-,-
+g 3 40,-,-,-,58,-,-,-,- red_banner_duplicate 40 40,-,-,-,-,-,-,-,-
+g 3 -,34,-,-,-,28,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,28,-,91,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,34,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 11,-,11,-,31,-,-,-,- flower_pot 237 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,40,58,-,-,- red_banner_duplicate 40 -,-,-,-,40,-,-,-,-
+g 3 28,-,-,-,34,-,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,34,-,-,-,-,-,28 lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,28,-,34,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,67,34,-,-,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,34,-,-,67,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,67,-,34,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 58,40,-,-,-,-,-,-,- red_banner_duplicate 40 -,40,-,-,-,-,-,-,-
+g 3 67,-,-,-,-,-,-,34,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,34,-,-,-,-,-,-,67 cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,58,-,-,-,-,-,-,40 red_banner_duplicate 40 -,-,-,-,-,-,-,-,40
+g 3 -,-,-,-,34,-,67,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,28,67,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,67,-,-,34 cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,-,28,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 91,-,-,-,-,-,-,28,28 light_gray_dye_from_black_white_dye 297 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,-,-,-,-,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,28,-,34,-,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,40,58,-,-,-,-,-,- red_banner_duplicate 40 -,40,-,-,-,-,-,-,-
+g 3 34,-,-,-,-,-,-,28,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,28,-,34,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
+g 3 28,-,-,-,-,-,-,91,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,67,-,-,-,-,28 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,91,-,-,-,28,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,304,-,-,-,305,- - - -,-,-,-,-,-,-,-,-
+g 2 -,305,67,304 - - -,-,-,-
+g 3 -,-,304,-,-,-,-,17,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 17,307,308,304 - - -,-,-,-
+g 2 309,17,-,310 - - -,-,-,-
+g 2 -,309,17,304 - - -,-,-,-
+g 2 304,67,17,- - - -,-,-,-
+g 2 304,304,99,99 - - -,-,-,-
+g 3 304,-,99,34,304,311,67,312,305 - - -,-,-,-,-,-,-,-,-
+g 3 67,313,304,313,305,99,304,314,311 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,304,-,-,-,315,-,309 - - -,-,-,-,-,-,-,-,-
+g 2 308,304,17,- - - -,-,-,-
+g 3 17,-,316,-,-,304,-,304,- firework_rocket 317 -,-,-,-,-,-,-,-,-
+g 3 -,17,-,-,-,304,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 17,-,99,304 - - -,-,-,-
+g 2 67,-,305,307 - - -,-,-,-
+g 3 309,304,-,-,304,304,-,305,- - - -,-,-,-,-,-,-,-,-
+g 2 99,304,-,- firework_star 318 -,-,-,-
+g 2 304,310,99,319 firework_star 320 -,-,-,-
+g 3 17,304,313,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,17,-,-,304,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 34,-,-,-,-,-,-,99,- - - -,-,-,-,-,-,-,-,-
+g 2 17,304,-,- firework_rocket 306 -,-,-,-
+g 3 -,-,99,-,316,-,304,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,304,-,-,-,99 firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 -,-,17,304 firework_rocket 306 -,-,-,-
+g 2 17,-,304,- firework_rocket 306 -,-,-,-
+g 2 310,17,99,- - - -,-,-,-
+g 2 99,310,304,304 - - -,-,-,-
+g 3 -,-,-,-,14,-,-,-,99 - - -,-,-,-,-,-,-,-,-
+g 2 304,17,67,315 - - -,-,-,-
+g 2 -,304,-,99 firework_star 318 -,-,-,-
+g 3 -,14,99,-,17,-,-,304,- - - -,-,-,-,-,-,-,-,-
+g 3 305,-,-,-,-,-,-,67,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 17,17,304,- - - -,-,-,-
+g 2 -,17,304,304 firework_rocket 317 -,-,-,-
+g 3 67,-,-,-,-,308,-,305,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,304,-,-,67,308,-,304 - - -,-,-,-,-,-,-,-,-
+g 2 -,17,307,304 - - -,-,-,-
+g 2 305,-,67,312 - - -,-,-,-
+g 2 305,17,304,- firework_rocket 322 -,-,-,-
+g 3 -,305,-,-,-,-,-,-,67 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,17,-,304,-,304,- firework_rocket 317 -,-,-,-,-,-,-,-,-
+g 3 304,-,17,-,-,316,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,309,-,-,316,-,99,17,305 - - -,-,-,-,-,-,-,-,-
+g 3 67,67,307,311,315,67,305,310,309 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,304,311,-,99,67,314 - - -,-,-,-,-,-,-,-,-
+g 2 310,67,305,- - - -,-,-,-
+g 3 -,-,-,-,304,313,17,304,- - - -,-,-,-,-,-,-,-,-
+g 2 305,67,-,- firework_star_fade 321 -,-,-,-
+g 3 -,99,-,-,304,-,319,308,- firework_star 323 -,-,-,-,-,-,-,-,-
+g 2 305,305,17,99 - - -,-,-,-
+g 3 -,-,-,17,-,-,-,304,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 305,99,17,304 - - -,-,-,-
+g 2 309,99,-,304 firework_star 324 -,-,-,-
+g 2 304,16,99,17 - - -,-,-,-
+g 3 -,-,-,305,67,-,313,311,- - - -,-,-,-,-,-,-,-,-
+g 2 -,17,304,- firework_rocket 306 -,-,-,-
+g 2 17,312,304,- - - -,-,-,-
+g 2 99,304,-,14 - - -,-,-,-
+g 3 16,-,17,-,308,-,-,-,311 - - -,-,-,-,-,-,-,-,-
+g 3 17,-,-,-,-,-,304,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,304,34,315,310,304,312,-,99 - - -,-,-,-,-,-,-,-,-
+g 2 307,17,34,304 - - -,-,-,-
+g 3 304,-,-,-,-,-,304,-,99 - - -,-,-,-,-,-,-,-,-
+g 2 17,99,304,304 - - -,-,-,-
+g 3 313,-,-,-,-,-,-,17,304 - - -,-,-,-,-,-,-,-,-
+g 3 -,304,-,-,319,304,307,-,- - - -,-,-,-,-,-,-,-,-
+g 2 319,304,99,99 firework_star 325 -,-,-,-
+g 2 67,305,17,309 - - -,-,-,-
+g 3 305,-,-,-,-,67,-,312,304 - - -,-,-,-,-,-,-,-,-
+g 2 99,-,304,- firework_star 318 -,-,-,-
+g 2 -,305,67,305 - - -,-,-,-
+g 2 -,-,304,99 firework_star 318 -,-,-,-
+g 3 304,-,-,-,-,17,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 311,-,308,17 - - -,-,-,-
+g 2 319,17,305,305 - - -,-,-,-
+g 2 315,34,99,304 - - -,-,-,-
+g 3 304,-,-,-,17,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 308,99,304,17 - - -,-,-,-
+g 2 307,-,67,305 - - -,-,-,-
+g 2 99,14,-,304 - - -,-,-,-
+g 3 -,-,-,304,-,-,-,-,99 firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 304,-,99,315 firework_star 326 -,-,-,-
+g 3 -,-,17,-,-,304,-,17,- - - -,-,-,-,-,-,-,-,-
+g 2 67,-,-,17 - - -,-,-,-
+g 2 14,304,14,99 - - -,-,-,-
+g 2 67,305,17,313 - - -,-,-,-
+g 3 -,304,17,-,-,-,-,-,99 - - -,-,-,-,-,-,-,-,-
+g 2 311,99,-,- firework_star_fade 327 -,-,-,-
+g 2 -,99,67,305 firework_star_fade 328 -,-,-,-
+g 2 67,-,305,- firework_star_fade 321 -,-,-,-
+g 3 -,99,-,-,-,-,-,-,304 firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 -,-,67,305 firework_star_fade 321 -,-,-,-
+g 2 -,-,99,304 firework_star 318 -,-,-,-
+g 2 67,99,319,305 - - -,-,-,-
+g 2 34,17,307,14 - - -,-,-,-
+g 3 -,-,304,-,67,305,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,304,304,99,- - - -,-,-,-,-,-,-,-,-
+g 2 304,99,-,14 - - -,-,-,-
+g 2 304,310,99,304 - - -,-,-,-
+g 3 308,17,315,99,308,34,319,314,34 - - -,-,-,-,-,-,-,-,-
+g 3 310,-,67,-,-,305,-,-,305 - - -,-,-,-,-,-,-,-,-
+g 2 304,316,315,304 - - -,-,-,-
+g 3 99,-,-,305,307,-,-,67,- - - -,-,-,-,-,-,-,-,-
+g 2 34,319,17,304 - - -,-,-,-
+g 3 304,-,319,17,319,304,67,305,67 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,14,-,-,-,-,-,305 - - -,-,-,-,-,-,-,-,-
+g 3 -,99,-,-,-,-,-,304,307 firework_star 329 -,-,-,-,-,-,-,-,-
+g 2 311,304,99,313 - - -,-,-,-
+g 3 17,307,-,314,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 307,67,67,314 - - -,-,-,-
+g 2 16,304,99,- - - -,-,-,-
+g 3 -,-,-,-,-,304,-,-,99 firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 304,304,308,305 - - -,-,-,-
+g 2 17,304,17,67 - - -,-,-,-
+g 2 305,316,14,67 - - -,-,-,-
+g 3 -,304,-,-,-,304,17,-,- firework_rocket 317 -,-,-,-,-,-,-,-,-
+g 2 67,-,-,305 firework_star_fade 321 -,-,-,-
+g 2 67,304,99,17 - - -,-,-,-
+g 3 67,319,-,310,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 304,-,-,-,-,-,-,99,304 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,99,-,-,-,-,304,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 67,310,310,313 - - -,-,-,-
+g 3 -,-,67,-,-,-,305,34,- - - -,-,-,-,-,-,-,-,-
+g 2 319,-,311,304 - - -,-,-,-
+g 3 -,67,-,-,-,-,-,305,316 - - -,-,-,-,-,-,-,-,-
+g 2 304,305,304,17 firework_rocket 330 -,-,-,-
+g 2 304,312,305,99 - - -,-,-,-
+g 2 311,-,99,- firework_star_fade 327 -,-,-,-
+g 3 311,305,304,17,-,-,-,-,- firework_rocket 331 -,-,-,-,-,-,-,-,-
+g 2 308,17,17,316 - - -,-,-,-
+g 3 -,304,316,-,-,304,-,17,- firework_rocket 317 -,-,-,-,-,-,-,-,-
+g 2 99,314,-,304 firework_star 332 -,-,-,-
+g 3 -,-,304,99,-,-,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 304,-,-,-,-,-,-,34,- - - -,-,-,-,-,-,-,-,-
+g 2 17,67,304,- - - -,-,-,-
+g 3 -,-,-,-,99,304,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 305,-,-,-,-,67,16,-,- - - -,-,-,-,-,-,-,-,-
+g 2 304,17,99,313 - - -,-,-,-
+g 2 67,305,-,- firework_star_fade 321 -,-,-,-
+g 2 67,-,307,305 - - -,-,-,-
+g 2 -,305,67,309 - - -,-,-,-
+g 2 -,305,67,- firework_star_fade 321 -,-,-,-
+g 2 17,67,17,305 - - -,-,-,-
+g 2 305,-,-,67 firework_star_fade 321 -,-,-,-
+g 3 305,-,-,-,-,-,-,-,67 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 304,-,17,16,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,17,-,-,313,307,-,-,34 - - -,-,-,-,-,-,-,-,-
+g 3 315,-,67,-,17,-,309,304,309 - - -,-,-,-,-,-,-,-,-
+g 3 -,305,17,-,-,-,-,-,67 - - -,-,-,-,-,-,-,-,-
+g 2 67,-,315,312 - - -,-,-,-
+g 2 315,-,-,99 - - -,-,-,-
+g 2 16,304,-,- - - -,-,-,-
+g 2 304,16,17,- - - -,-,-,-
+g 2 99,17,304,67 - - -,-,-,-
+g 3 -,-,-,305,309,-,-,315,67 - - -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,-,-,305 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,304,-,-,-,17 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 99,313,308,304 firework_star 333 -,-,-,-
+g 3 99,-,304,-,-,-,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,305,-,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,17,-,-,-,-,304,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,307,-,305,67,304,-,- - - -,-,-,-,-,-,-,-,-
+g 2 314,16,314,304 - - -,-,-,-
+g 3 -,-,304,-,-,17,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 67,305,-,-,99,-,-,-,- firework_star_fade 334 -,-,-,-,-,-,-,-,-
+g 3 -,-,304,304,67,-,-,17,- - - -,-,-,-,-,-,-,-,-
+g 3 310,308,-,-,305,17,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 99,17,304,- - - -,-,-,-
+g 3 -,310,-,-,-,-,99,17,304 - - -,-,-,-,-,-,-,-,-
+g 3 314,309,-,304,16,17,-,304,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,67,-,-,305,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 308,313,-,99,-,314,309,304,- - - -,-,-,-,-,-,-,-,-
+g 3 312,-,-,16,304,99,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 310,-,304,308 - - -,-,-,-
+g 3 304,-,309,304,99,304,-,304,- - - -,-,-,-,-,-,-,-,-
+g 2 304,99,-,312 - - -,-,-,-
+g 3 -,-,-,-,-,305,67,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 16,319,-,-,-,99,34,-,304 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,305,-,16,-,-,67,309 - - -,-,-,-,-,-,-,-,-
+g 3 304,99,-,-,-,-,34,304,- - - -,-,-,-,-,-,-,-,-
+g 2 -,305,-,67 firework_star_fade 321 -,-,-,-
+g 3 -,-,-,-,17,-,304,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 -,67,305,- firework_star_fade 321 -,-,-,-
+g 3 -,17,-,-,304,315,-,-,99 - - -,-,-,-,-,-,-,-,-
+g 2 305,319,319,17 - - -,-,-,-
+g 2 -,310,304,67 firework_star 335 -,-,-,-
+g 2 304,-,-,316 - - -,-,-,-
+g 2 304,310,99,- firework_star 336 -,-,-,-
+g 3 -,316,-,-,304,-,-,17,313 - - -,-,-,-,-,-,-,-,-
+g 3 304,99,312,304,309,-,67,313,99 - - -,-,-,-,-,-,-,-,-
+g 3 -,67,304,308,304,316,308,314,17 - - -,-,-,-,-,-,-,-,-
+g 2 -,304,17,- firework_rocket 306 -,-,-,-
+g 2 17,304,34,67 - - -,-,-,-
+g 2 305,-,-,304 - - -,-,-,-
+g 2 305,-,67,304 - - -,-,-,-
+g 2 17,-,99,313 - - -,-,-,-
+g 3 -,-,305,-,67,-,309,310,- - - -,-,-,-,-,-,-,-,-
+g 2 67,17,-,304 - - -,-,-,-
+g 2 313,307,-,99 - - -,-,-,-
+g 3 -,17,-,304,-,-,-,304,- firework_rocket 317 -,-,-,-,-,-,-,-,-
+g 2 304,17,313,316 - - -,-,-,-
+g 3 -,-,-,-,-,-,-,304,17 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 305,310,-,- - - -,-,-,-
+g 2 -,304,17,17 - - -,-,-,-
+g 2 99,304,304,308 - - -,-,-,-
+g 2 309,16,99,304 - - -,-,-,-
+g 3 -,304,-,-,305,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 17,304,17,309 - - -,-,-,-
+g 3 319,-,-,-,-,-,-,-,99 - - -,-,-,-,-,-,-,-,-
+g 3 -,315,17,99,304,-,304,319,305 - - -,-,-,-,-,-,-,-,-
+g 3 -,305,-,17,-,-,67,315,- - - -,-,-,-,-,-,-,-,-
+g 3 305,314,17,304,-,17,-,305,304 - - -,-,-,-,-,-,-,-,-
+g 3 -,304,-,308,-,99,-,-,- firework_star 329 -,-,-,-,-,-,-,-,-
+g 3 17,16,-,-,-,14,-,-,304 - - -,-,-,-,-,-,-,-,-
+g 2 304,304,319,17 - - -,-,-,-
+g 2 304,311,17,312 - - -,-,-,-
+g 2 99,99,308,304 firework_star 337 -,-,-,-
+g 3 99,99,-,-,304,312,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 305,319,17,67 - - -,-,-,-
+g 2 305,314,99,67 - - -,-,-,-
+g 3 313,-,99,-,-,67,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 307,304,305,99 - - -,-,-,-
+g 2 -,305,319,67 - - -,-,-,-
+g 2 -,312,17,- - - -,-,-,-
+g 3 -,-,316,305,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,313,304,-,-,67,-,305,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,312,304,17 - - -,-,-,-,-,-,-,-,-
+g 2 311,-,304,- - - -,-,-,-
+g 3 -,304,99,312,313,304,17,315,- - - -,-,-,-,-,-,-,-,-
+g 2 99,308,16,304 - - -,-,-,-
+g 2 307,67,304,17 - - -,-,-,-
+g 2 -,-,305,67 firework_star_fade 321 -,-,-,-
+g 3 304,-,-,99,-,-,-,-,309 firework_star 324 -,-,-,-,-,-,-,-,-
+g 3 304,-,-,-,-,305,67,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,99,-,-,304,-,304,305,- - - -,-,-,-,-,-,-,-,-
+g 3 -,304,313,304,307,17,316,17,316 - - -,-,-,-,-,-,-,-,-
+g 2 17,304,-,16 - - -,-,-,-
+g 2 304,314,17,- - - -,-,-,-
+g 3 99,-,-,-,-,314,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 99,304,316,308 - - -,-,-,-
+g 3 -,-,-,-,67,-,304,-,- firework_star 338 -,-,-,-,-,-,-,-,-
+g 2 304,99,307,304 - - -,-,-,-
+g 2 -,99,-,304 firework_star 318 -,-,-,-
+g 3 -,-,-,-,-,67,-,305,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,304,316,17,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 -,304,99,17 - - -,-,-,-
+g 2 304,-,304,17 firework_rocket 317 -,-,-,-
+g 2 304,-,17,310 - - -,-,-,-
+g 2 304,307,14,17 - - -,-,-,-
+g 2 -,307,17,305 - - -,-,-,-
+g 3 -,67,309,308,319,-,305,16,- - - -,-,-,-,-,-,-,-,-
+g 2 99,16,304,308 - - -,-,-,-
+g 3 -,304,-,-,307,99,-,-,- firework_star 329 -,-,-,-,-,-,-,-,-
+g 2 319,99,319,304 - - -,-,-,-
+g 2 319,304,305,17 - - -,-,-,-
+g 3 -,-,304,-,-,-,-,99,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,99,304,315 firework_star 339 -,-,-,-,-,-,-,-,-
+g 3 67,304,312,314,16,17,304,314,305 - - -,-,-,-,-,-,-,-,-
+g 2 304,304,17,- firework_rocket 317 -,-,-,-
+g 2 305,316,-,- - - -,-,-,-
+g 3 304,-,312,316,17,34,-,-,67 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,304,-,-,305,-,304,17 firework_rocket 330 -,-,-,-,-,-,-,-,-
+g 3 17,-,304,-,34,-,304,-,- - - -,-,-,-,-,-,-,-,-
+g 2 314,307,67,305 - - -,-,-,-
+g 3 -,-,304,-,17,-,316,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 17,304,17,14 - - -,-,-,-
+g 3 313,-,-,-,99,312,304,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,67,305,-,-,-,-,-,14 - - -,-,-,-,-,-,-,-,-
+g 2 99,-,304,316 - - -,-,-,-
+g 3 307,-,304,-,-,-,305,-,- - - -,-,-,-,-,-,-,-,-
+g 3 314,316,17,304,-,17,311,312,67 - - -,-,-,-,-,-,-,-,-
+g 2 304,304,304,16 - - -,-,-,-
+g 3 -,-,-,67,-,17,304,-,316 - - -,-,-,-,-,-,-,-,-
+g 3 304,17,-,17,-,308,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 304,67,67,305 - - -,-,-,-
+g 2 311,34,314,- - - -,-,-,-
+g 3 -,-,305,-,-,-,-,67,309 - - -,-,-,-,-,-,-,-,-
+g 3 -,67,-,314,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 304,304,304,319 - - -,-,-,-
+g 3 304,-,-,34,-,-,-,-,99 - - -,-,-,-,-,-,-,-,-
+g 2 305,-,67,- firework_star_fade 321 -,-,-,-
+g 3 99,-,-,304,-,-,-,308,- firework_star 329 -,-,-,-,-,-,-,-,-
+g 2 304,-,309,- - - -,-,-,-
+g 3 304,-,-,304,-,319,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 67,-,-,-,-,309,305,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,304,17 firework_rocket 306 -,-,-,-
+g 3 -,-,304,17,-,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,313,-,305,-,- firework_star_fade 340 -,-,-,-,-,-,-,-,-
+g 2 305,-,17,304 firework_rocket 322 -,-,-,-
+g 3 -,-,-,305,67,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 304,-,17,-,-,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,304,-,99 firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,-,-,305,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,304,-,-,-,17,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 67,99,311,67 firework_star_fade 341 -,-,-,-
+g 3 -,-,-,-,304,99,-,-,309 firework_star 324 -,-,-,-,-,-,-,-,-
+g 3 304,-,-,-,314,-,99,-,99 firework_star 342 -,-,-,-,-,-,-,-,-
+g 2 304,99,99,99 firework_star 343 -,-,-,-
+g 3 308,-,99,304,-,-,-,-,- firework_star 329 -,-,-,-,-,-,-,-,-
+g 3 -,-,99,304,-,-,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,305,-,-,-,-,67,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 304,17,-,- firework_rocket 306 -,-,-,-
+g 3 -,-,304,-,315,-,-,310,99 firework_star 344 -,-,-,-,-,-,-,-,-
+g 3 304,314,-,-,-,-,67,-,- firework_star 345 -,-,-,-,-,-,-,-,-
+g 2 304,67,-,99 firework_star 346 -,-,-,-
+g 3 304,99,-,-,-,-,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 304,-,99,319 firework_star 347 -,-,-,-
+g 3 -,-,67,-,-,-,-,305,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 17,304,-,-,-,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 17,-,-,-,316,304,-,-,311 firework_rocket 348 -,-,-,-,-,-,-,-,-
+g 3 311,-,304,-,-,-,-,17,- firework_rocket 348 -,-,-,-,-,-,-,-,-
+g 3 -,304,-,-,-,-,-,17,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 -,67,-,305 firework_star_fade 321 -,-,-,-
+g 2 67,67,-,305 firework_star_fade 349 -,-,-,-
+g 3 -,-,-,313,-,67,67,305,- firework_star_fade 350 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,313,-,-,67,304,99 firework_star 351 -,-,-,-,-,-,-,-,-
+g 2 304,-,99,99 firework_star 352 -,-,-,-
+g 3 -,-,-,305,-,67,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,304,-,-,-,-,-,99,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 305,-,67,67 firework_star_fade 349 -,-,-,-
+g 3 -,-,-,-,-,-,-,17,304 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,304,-,-,99,-,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 99,316,-,67 firework_star_fade 353 -,-,-,-
+g 3 -,-,-,314,99,304,-,-,- firework_star 332 -,-,-,-,-,-,-,-,-
+g 2 304,17,-,304 firework_rocket 317 -,-,-,-
+g 2 304,-,99,- firework_star 318 -,-,-,-
+g 3 -,-,-,-,17,-,-,-,304 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,304,99,-,314,-,- firework_star 332 -,-,-,-,-,-,-,-,-
+g 2 -,304,-,17 firework_rocket 306 -,-,-,-
+g 2 -,67,305,99 firework_star_fade 334 -,-,-,-
+g 2 -,304,99,- firework_star 318 -,-,-,-
+g 3 -,-,-,17,-,304,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 99,-,-,-,-,-,304,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 311,-,-,-,17,-,304,-,- firework_rocket 348 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,99,-,-,-,304 firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,99,304,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,305,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,304,-,17,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 -,17,-,304 firework_rocket 306 -,-,-,-
+g 3 304,-,-,-,99,-,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 304,-,-,99 firework_star 318 -,-,-,-
+g 2 304,99,-,- firework_star 318 -,-,-,-
+g 3 305,-,67,-,313,67,-,-,- firework_star_fade 354 -,-,-,-,-,-,-,-,-
+g 3 -,-,99,-,-,304,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 304,-,-,17 firework_rocket 306 -,-,-,-
+g 2 -,67,304,- firework_star 338 -,-,-,-
+g 3 -,99,-,304,-,-,-,-,308 firework_star 329 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,314,-,304,99,-,- firework_star 332 -,-,-,-,-,-,-,-,-
+g 3 -,-,305,-,-,-,-,67,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 304,-,17,- firework_rocket 306 -,-,-,-
+g 2 99,-,315,304 firework_star 326 -,-,-,-
+g 3 -,-,-,-,-,-,17,304,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,305,-,67,- firework_star_fade 349 -,-,-,-,-,-,-,-,-
+g 2 -,304,99,99 firework_star 352 -,-,-,-
+g 2 99,-,309,304 firework_star 324 -,-,-,-
+g 2 304,99,313,310 firework_star 355 -,-,-,-
+g 3 -,-,99,-,314,-,-,304,- firework_star 332 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,-,-,-,305 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,67,-,305 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,99,-,-,-,304,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,-,304,316,-,-,17,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 17,-,-,-,-,-,-,-,304 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 313,-,67,-,-,67,-,305,- firework_star_fade 350 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,67,-,-,305 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 314,304,313,- firework_star 356 -,-,-,-
+g 2 99,-,-,304 firework_star 318 -,-,-,-
+g 3 -,-,-,17,304,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,304,99 firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,-,305,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,304,17,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 99,-,304,310 firework_star 336 -,-,-,-
+g 2 313,305,67,- firework_star_fade 357 -,-,-,-
+g 3 99,-,-,-,-,304,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 -,67,304,99 firework_star 346 -,-,-,-
+g 3 -,-,67,-,-,-,305,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,305,-,-,-,67,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 305,-,-,-,-,-,67,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,-,305,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 17,304,304,- firework_rocket 317 -,-,-,-
+g 3 319,99,-,-,-,-,314,-,304 firework_star 358 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,17,304,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 -,99,304,- firework_star 318 -,-,-,-
+g 2 99,-,310,304 firework_star 336 -,-,-,-
+g 3 304,-,-,-,-,-,-,-,99 firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,304,309,-,-,-,-,-,67 firework_star 359 -,-,-,-,-,-,-,-,-
+g 3 -,304,314,-,-,99,-,-,- firework_star 332 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,17,-,304,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,304,-,-,-,99,314,313 firework_star 360 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,304,17,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 305,304,17,304 firework_rocket 330 -,-,-,-
+g 2 -,311,99,- firework_star_fade 327 -,-,-,-
+g 3 99,304,-,-,-,-,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,304,-,-,99,67,-,-,- firework_star 361 -,-,-,-,-,-,-,-,-
+g 2 305,-,304,17 firework_rocket 322 -,-,-,-
+g 3 67,-,-,-,-,-,-,305,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 304,314,99,- firework_star 332 -,-,-,-
+g 2 313,67,304,- firework_star 362 -,-,-,-
+g 2 304,304,-,17 firework_rocket 317 -,-,-,-
+g 2 99,315,319,304 firework_star 363 -,-,-,-
+g 2 -,313,-,304 firework_star 364 -,-,-,-
+g 3 -,-,-,99,-,-,-,-,304 firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 67,-,305,-,-,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,17,304,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,67,305,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,313,-,-,304,-,-,-,- firework_star 364 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,305,-,67 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 304,319,99,- firework_star 347 -,-,-,-
+g 3 -,99,-,-,304,-,99,-,- firework_star 352 -,-,-,-,-,-,-,-,-
+g 2 17,-,-,304 firework_rocket 306 -,-,-,-
+g 3 17,-,-,-,-,-,-,304,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,-,-,-,305 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,304,-,-,17 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,304,304,17,-,-,-,-,- firework_rocket 317 -,-,-,-,-,-,-,-,-
+g 3 -,-,17,-,-,304,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 305,-,-,-,-,67,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 67,305,-,-,-,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 67,99,67,305 firework_star_fade 365 -,-,-,-
+g 3 -,305,-,67,-,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,305,-,-,-,-,-,67,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 304,-,-,-,305,-,-,-,17 firework_rocket 322 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,-,-,305,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 67,67,-,-,-,-,-,305,- firework_star_fade 349 -,-,-,-,-,-,-,-,-
+g 2 311,17,304,311 firework_rocket 366 -,-,-,-
+g 2 67,305,-,67 firework_star_fade 349 -,-,-,-
+g 3 -,304,-,-,-,316,-,17,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,67,305,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,305,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 17,-,304,-,-,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,305,-,-,-,67,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,305,-,-,-,99,67,-,67 firework_star_fade 367 -,-,-,-,-,-,-,-,-
+g 3 313,-,-,-,305,-,-,-,67 firework_star_fade 357 -,-,-,-,-,-,-,-,-
+g 2 304,17,305,- firework_rocket 322 -,-,-,-
+g 3 316,-,304,-,-,17,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 311,-,-,17,304,-,-,304,- firework_rocket 368 -,-,-,-,-,-,-,-,-
+g 2 17,304,-,304 firework_rocket 317 -,-,-,-
+g 3 -,-,-,67,-,-,-,-,305 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 304,-,-,-,-,-,17,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 304,17,304,- firework_rocket 317 -,-,-,-
+g 2 -,-,67,316 firework_star_fade 369 -,-,-,-
+g 3 -,-,-,-,304,17,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,305,-,-,-,-,-,67 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,17,-,-,-,-,307,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 304,17,-,-,-,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 305,-,67,-,-,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,305,67,-,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,304,304,-,17,-,- firework_rocket 317 -,-,-,-,-,-,-,-,-
+g 3 -,304,-,17,-,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,304,-,17 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 313,-,67,305 firework_star_fade 357 -,-,-,-
+g 3 305,-,-,67,-,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 -,17,304,311 firework_rocket 348 -,-,-,-
+g 2 67,99,-,305 firework_star_fade 334 -,-,-,-
+g 3 67,-,-,-,-,-,305,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,17,-,-,-,304,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 17,-,304,304 firework_rocket 317 -,-,-,-
+g 3 -,-,304,-,-,-,-,-,17 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,305,-,67,99,- firework_star_fade 334 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,17,-,-,-,-,304 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,-,305,313,- firework_star_fade 340 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,305,67,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 99,305,67,- firework_star_fade 328 -,-,-,-
+g 3 -,-,-,67,305,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 67,305,313,- firework_star_fade 340 -,-,-,-
+g 2 -,67,305,313 firework_star_fade 340 -,-,-,-
+g 3 -,99,-,305,67,-,-,-,- firework_star_fade 328 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,305,313,-,-,67 firework_star_fade 357 -,-,-,-,-,-,-,-,-
+g 3 99,-,-,99,-,-,305,-,67 firework_star_fade 371 -,-,-,-,-,-,-,-,-
+g 2 305,67,67,- firework_star_fade 349 -,-,-,-
+g 3 -,-,-,-,-,-,-,305,67 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 -,67,313,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 307,-,-,17 creeper_banner_pattern 370 -,-,-,-
+g 2 307,17,-,- creeper_banner_pattern 370 -,-,-,-
+g 3 67,-,-,-,-,-,313,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 307,-,17,- creeper_banner_pattern 370 -,-,-,-
+g 3 -,67,-,-,-,-,313,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,17,-,-,307,-,-,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 2 -,307,-,17 creeper_banner_pattern 370 -,-,-,-
+g 3 -,-,-,-,-,-,-,307,17 creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,17,307,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,313,-,-,-,-,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,34,67,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,313,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 -,313,-,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 313,67,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 17,-,307,- creeper_banner_pattern 370 -,-,-,-
+g 2 -,-,313,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 -,-,-,-,17,-,-,-,307 creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 2 -,313,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 -,17,-,307 creeper_banner_pattern 370 -,-,-,-
+g 3 67,313,-,-,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 313,-,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 313,-,-,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 -,-,313,-,67,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,307,17,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 2 309,-,-,17 name_tag 372 -,-,-,-
+g 3 -,17,307,-,-,-,-,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,17,-,-,-,-,307,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,307,-,-,-,-,-,-,17 creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 2 34,313,-,- lime_dye 84 -,-,-,-
+g 3 -,-,-,-,-,17,307,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 2 67,-,313,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 313,-,-,-,-,-,-,-,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,-,313,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,307,-,-,-,17,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,313,-,-,67,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 17,-,-,307 creeper_banner_pattern 370 -,-,-,-
+g 2 17,307,-,- creeper_banner_pattern 370 -,-,-,-
+g 3 -,-,-,-,313,67,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,307,-,17,-,-,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,307,-,-,17 creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,313,67,-,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 67,313,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 -,-,67,-,313,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,34,-,-,67 cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,313,-,-,-,67,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 -,-,307,17 creeper_banner_pattern 370 -,-,-,-
+g 3 -,-,-,-,-,307,-,17,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 313,67,-,-,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 -,34,-,313 lime_dye 84 -,-,-,-
+g 2 -,17,307,- creeper_banner_pattern 370 -,-,-,-
+g 3 -,-,-,-,-,67,313,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 -,67,-,313 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 -,-,67,313 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 -,34,313,- lime_dye 84 -,-,-,-
+g 3 -,-,-,-,-,-,313,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,-,-,313,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 17,-,-,-,-,-,-,-,307 creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,307,17,-,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 307,17,-,-,-,-,-,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,307,-,-,17,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 2 99,313,67,99 magenta_dye_from_blue_red_white_dye 303 -,-,-,-
+g 3 -,-,-,-,17,307,-,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,307,-,-,-,-,-,17,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,34,-,-,-,67 cyan_dye 249 -,-,-,-,-,-,-,-,-

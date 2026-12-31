@@ -85,6 +85,7 @@ fn datapack_entries(generated: &Path, extracted: &Path) -> Result {
         "advancement/recipes",
         "loot_table",
         "predicate",
+        "trial_spawner",
         "context_int_provider",
         "context_float_provider",
         "block_transformer",
