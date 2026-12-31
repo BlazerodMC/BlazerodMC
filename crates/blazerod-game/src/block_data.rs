@@ -52,6 +52,22 @@ pub(crate) fn taken(block: Block) -> bool {
     fresh(block, [0; 3]).is_some()
 }
 
+/// Whether [`load`] keeps a part of the previous entry, which `data` does not say.
+pub(crate) fn keeps_old(block: Block, data: &Compound) -> bool {
+    let compound = |key| matches!(data.get(key), Some(Tag::Compound(_)));
+    block == Block::SPAWNER && data.get("SpawnData").is_none()
+        || block == Block::VAULT && !(compound("shared_data") && compound("server_data"))
+}
+
+/// What one command has read of its data, so that a `/fill` reads it once for all its blocks.
+pub(crate) type Read = Option<(Block, Compound)>;
+
+#[cfg(test)]
+thread_local! {
+    /// How many times this thread has read a block entity.
+    pub(crate) static READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// The entry of `block` at `pos` once `data` is loaded over `previous`, which keeps what a
 /// block entity does not read again when the data lacks it.
 pub(crate) fn load(
@@ -60,6 +76,8 @@ pub(crate) fn load(
     previous: Option<&Compound>,
     data: &Compound,
 ) -> Result<Compound, Unsupported> {
+    #[cfg(test)]
+    READS.with(|reads| reads.set(reads.get() + 1));
     let mut entry = fresh(block, pos).ok_or(Unsupported)?;
     if let Some(Tag::Compound(found)) = data.get("components")
         && !found.is_empty()
