@@ -148,7 +148,9 @@ fn two_dimensions() -> (Game, i32) {
     game.in_dimension(NETHER, |nether| {
         load(nether);
         nether.spawn_item(
-            [0.5, -50.0, 0.5],
+            // In the middle of the chunk: its hop takes it a few blocks to any side, and only
+            // this chunk ticks its entities.
+            [8.5, -50.0, 8.5],
             Stack::new(Item::STICK, 1, Compound::new()),
         );
     })
@@ -161,11 +163,19 @@ fn two_dimensions() -> (Game, i32) {
 fn a_second_dimension_is_ticked_beside_the_first_and_apart_from_it() {
     let (mut game, id) = two_dimensions();
     let time = game.time;
-    for _ in 0..30 {
+    let mut ticks = 0;
+    // Until it has fallen two blocks under where it was dropped.
+    while game
+        .in_dimension(NETHER, |nether| heights(nether)[0])
+        .unwrap()
+        > -52.0
+    {
         game.tick();
+        ticks += 1;
+        assert!(ticks < 100, "the item of the nether does not fall");
     }
     // The game time and the clocks are one.
-    assert_eq!(game.time, time + 30);
+    assert_eq!(game.time, time + ticks);
     assert_eq!(game.dimension, 0);
     assert!(heights(&game).is_empty());
     let (there, players, seen) = game
@@ -177,9 +187,9 @@ fn a_second_dimension_is_ticked_beside_the_first_and_apart_from_it() {
             )
         })
         .unwrap();
-    assert!(there.len() == 1 && there[0] < -52.0, "{there:?}");
+    assert_eq!(there.len(), 1);
     assert_eq!(players, 0);
-    assert_eq!(seen, (1, time + 30));
+    assert_eq!(seen, (1, time + ticks));
     // Nothing of it reaches the player, who is still in the overworld.
     assert!(game.players.contains_key(&id));
     let told = packets(&mut game, id);
