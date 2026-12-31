@@ -94,8 +94,8 @@ pub(crate) fn from_components(kind: BlockEntityType, components: &Compound) -> O
                 }
                 _ => return None,
             },
-            // Not applied yet.
-            "minecraft:block_entity_data" => return None,
+            // Loaded on its own (`block_data`).
+            "minecraft:block_entity_data" => {}
             _ => {
                 others.insert(key.clone(), value.clone());
             }

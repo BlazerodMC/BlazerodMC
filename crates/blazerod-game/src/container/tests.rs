@@ -126,7 +126,6 @@ fn a_loot_table_component_keeps_its_seed() {
 fn what_would_be_lost_is_not_taken() {
     let many = (0..257).map(|_| slotted(0, "minecraft:dirt")).collect();
     for (name, value) in [
-        ("block_entity_data", tag(&[])),
         ("container", Tag::Int(1)),
         ("container", Tag::List(vec![Tag::Int(1)])),
         ("container", Tag::List(vec![slotted(-1, "minecraft:dirt")])),
