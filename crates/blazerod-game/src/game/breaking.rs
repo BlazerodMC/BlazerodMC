@@ -540,6 +540,11 @@ impl Game {
             return false;
         }
         let entity = entity.cloned();
+        // `TntBlock.playerWillDestroy`: an unstable one is lit by nobody, and drops nothing.
+        let unstable = state.properties().any(|p| p == ("unstable", "true"));
+        if block == Block::TNT && unstable && !creative && self.game_rules.values.tnt_explodes {
+            self.prime_tnt([pos.x, pos.y, pos.z]);
+        }
         // `playerWillDestroy`: the one who breaks it made its own particles.
         self.event_around(DESTROY_PARTICLES, pos, state.id().into(), Some(id));
         let before = [1, -1].map(|dy| self.chunks.block_state(pos.x, pos.y + dy, pos.z));

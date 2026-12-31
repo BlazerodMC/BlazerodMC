@@ -15,7 +15,7 @@
 | ITM-0011 | Item `BucketItem`: bucket, water_bucket, lava_bucket | world/item/BucketItem.java | #67 | done | #562 | `game::buckets::tests::a_water_bucket_is_poured_against_the_face_and_filled_again` |
 | ITM-0012 | Item `BundleItem`: bundle, white_bundle, orange_bundle, magenta_bundle, light_blue_bundle, yellow_bundle (+11) | world/item/BundleItem.java | #67 | todo | | |
 | ITM-0013 | Item `CompassItem`: compass | world/item/CompassItem.java | #67 | todo | | |
-| ITM-0014 | Item `CrossbowItem`: crossbow | world/item/CrossbowItem.java | #67 | wip | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use` (missing: no rockets, Multishot or Piercing) |
+| ITM-0014 | Item `CrossbowItem`: crossbow | world/item/CrossbowItem.java | #67 | wip | | `a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `multishot_loads_three_for_one_arrow_and_spreads_them`, `a_piercing_arrow_goes_through_and_stops_in_one_more` (missing: no rockets) |
 | ITM-0015 | Item `CushionItem`: white_cushion, orange_cushion, magenta_cushion, light_blue_cushion, yellow_cushion, lime_cushion (+10) | world/item/CushionItem.java | #67 | todo | | |
 | ITM-0016 | Item `DebugStickItem`: debug_stick | world/item/DebugStickItem.java | #67 | todo | | |
 | ITM-0017 | Item `DiscFragmentItem`: disc_fragment_5 | world/item/DiscFragmentItem.java | #67 | todo | | |
@@ -194,31 +194,31 @@
 | ITM-0190 | `zombie_nautilus/variant` component | reports/registries.json (data_component_type) | #81 | todo | | |
 | ITM-0191 | `ammo_use` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | todo | | |
 | ITM-0192 | `armor_effectiveness` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | todo | | |
-| ITM-0193 | `attributes` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | todo | | |
+| ITM-0193 | `attributes` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | done | #1031 | `a_sweep_is_enchanted_too`, `equipment_gives_the_attributes_and_the_damage_of_vanilla` |
 | ITM-0194 | `block_experience` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | todo | | |
 | ITM-0195 | `crossbow_charge_time` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | done | | `game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound` |
 | ITM-0196 | `crossbow_charging_sounds` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
-| ITM-0197 | `damage` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
-| ITM-0198 | `damage_immunity` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
+| ITM-0197 | `damage` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | done | #1031 | `sharpness_adds_to_a_blow_and_shows_its_stars`, `what_smite_and_density_add` |
+| ITM-0198 | `damage_immunity` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | done | #1031 | `frost_walker_spares_from_magma_and_campfires_but_not_from_fire` |
 | ITM-0199 | `damage_protection` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: creatures wear nothing, so it protects players alone) |
 | ITM-0200 | `equipment_drops` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0201 | `fishing_luck_bonus` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0202 | `fishing_time_reduction` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0203 | `hit_block` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
-| ITM-0204 | `item_damage` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
-| ITM-0205 | `knockback` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
+| ITM-0204 | `item_damage` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | wip | #572 | (missing: no test of the wear it spares) |
+| ITM-0205 | `knockback` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | done | #1031 | `knockback_and_fire_aspect_act_on_who_is_struck` |
 | ITM-0206 | `location_changed` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0207 | `mob_experience` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
-| ITM-0208 | `post_attack` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
+| ITM-0208 | `post_attack` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | wip | #1031 | `knockback_and_fire_aspect_act_on_who_is_struck` (missing: only setting on fire: no effect given or lightning called by it) |
 | ITM-0209 | `post_piercing_attack` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0210 | `prevent_armor_change` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0211 | `prevent_equipment_drop` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
-| ITM-0212 | `projectile_count` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
-| ITM-0213 | `projectile_piercing` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
+| ITM-0212 | `projectile_count` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | done | #1058 | `multishot_loads_three_for_one_arrow_and_spreads_them` |
+| ITM-0213 | `projectile_piercing` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | done | #1058 | `a_piercing_arrow_goes_through_and_stops_in_one_more` |
 | ITM-0214 | `projectile_spawned` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
-| ITM-0215 | `projectile_spread` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
+| ITM-0215 | `projectile_spread` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | done | #1058 | `multishot_loads_three_for_one_arrow_and_spreads_them` |
 | ITM-0216 | `repair_with_xp` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | wip | #572 | mending_takes_the_points_before_the_player (missing: the enchantment is asked for by the name mending, not by its component) |
-| ITM-0217 | `smash_damage_per_fallen_block` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
+| ITM-0217 | `smash_damage_per_fallen_block` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | done | #1031 | `what_smite_and_density_add` |
 | ITM-0218 | `tick` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0219 | `trident_return_acceleration` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #144 | todo | | |
 | ITM-0220 | `trident_sound` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #145 | todo | | |
@@ -230,7 +230,7 @@
 | ITM-0226 | `change_item_damage` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | todo | | |
 | ITM-0227 | `damage_entity` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | todo | | |
 | ITM-0228 | `explode` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | todo | | |
-| ITM-0229 | `ignite` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | todo | | |
+| ITM-0229 | `ignite` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | done | #1031 | `knockback_and_fire_aspect_act_on_who_is_struck` |
 | ITM-0230 | `play_sound` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | todo | | |
 | ITM-0231 | `replace_block` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | todo | | |
 | ITM-0232 | `replace_disk` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | todo | | |
@@ -386,8 +386,8 @@
 | ITM-0382 | `lunge` enchantment | data/minecraft/enchantment/lunge.json | #142 | todo | | |
 | ITM-0383 | `lure` enchantment | data/minecraft/enchantment/lure.json | #142 | todo | | |
 | ITM-0384 | `mending` enchantment | data/minecraft/enchantment/mending.json | #142 | done | #572 | mending_takes_the_points_before_the_player |
-| ITM-0385 | `multishot` enchantment | data/minecraft/enchantment/multishot.json | #143 | wip | | `game::crossbow::tests::multishot_loads_three_for_one_arrow_and_spreads_them` |
-| ITM-0386 | `piercing` enchantment | data/minecraft/enchantment/piercing.json | #143 | wip | | `game::arrows::tests::a_piercing_arrow_goes_through_and_stops_in_one_more` |
+| ITM-0385 | `multishot` enchantment | data/minecraft/enchantment/multishot.json | #143 | done | #1058 | `multishot_loads_three_for_one_arrow_and_spreads_them` |
+| ITM-0386 | `piercing` enchantment | data/minecraft/enchantment/piercing.json | #143 | done | #1058 | `a_piercing_arrow_goes_through_and_stops_in_one_more`, `a_piercing_arrow_does_not_meet_again_what_it_went_through` |
 | ITM-0387 | `power` enchantment | data/minecraft/enchantment/power.json | #143 | done | #1040 | `power_makes_an_arrow_hurt_more_and_punch_throw_further`, `a_skeleton_shoots_with_the_enchantments_of_its_bow` |
 | ITM-0388 | `projectile_protection` enchantment | data/minecraft/enchantment/projectile_protection.json | #143 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: no test of it) |
 | ITM-0389 | `protection` enchantment | data/minecraft/enchantment/protection.json | #143 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: creatures wear nothing, so it protects players alone) |
@@ -459,9 +459,9 @@
 | ITM-0455 | Ammunition choice: off hand before main hand | world/item/ProjectileWeaponItem.java getHeldProjectile | #96 | done | | `game::arrows::tests::the_other_hand_is_taken_from_first_and_its_spectral_arrow_flies_as_one` |
 | ITM-0456 | Multiple projectiles fanned out according to the enchantment | world/item/ProjectileWeaponItem.java shoot | #147 | todo | | |
 | ITM-0457 | Infinite ammunition: intangible projectile that cannot be picked up | world/item/ProjectileWeaponItem.java useAmmo | #96 | done | | `game::arrows::tests::without_arrows_only_creative_draws_and_nothing_is_to_be_had_back` |
-| ITM-0458 | Projectile count and weapon wear per projectile | world/item/ProjectileWeaponItem.java draw | #96 | todo | | |
+| ITM-0458 | Projectile count and weapon wear per projectile | world/item/ProjectileWeaponItem.java draw | #96 | done | #1058 | `multishot_loads_three_for_one_arrow_and_spreads_them` |
 | ITM-0459 | Crossbow: 1.25 s charge (reduced by enchantment), storage in charged_projectiles | world/item/CrossbowItem.java onUseTick | #147 | done | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound` |
-| ITM-0460 | Crossbow shot: power 3.15 (arrow) or 1.6 (rocket), wear 3 for a rocket | world/item/CrossbowItem.java performShooting | #93 | wip | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use` (missing: no rockets, Multishot or Piercing) |
+| ITM-0460 | Crossbow shot: power 3.15 (arrow) or 1.6 (rocket), wear 3 for a rocket | world/item/CrossbowItem.java performShooting | #93 | wip | | `a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `multishot_loads_three_for_one_arrow_and_spreads_them` (missing: no rockets) |
 | ITM-0461 | Loading sounds at 20% and 50%, random pitch per projectile | world/item/CrossbowItem.java onUseTick | #93 | done | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound` |
 | ITM-0462 | Brush: brushing every 10 ticks on a suspicious block, wear on each progression | world/item/BrushItem.java onUseTick | #93 | todo | | |
 | ITM-0463 | Bucket: pick up a source fluid or a BucketPickup block, with stack conversion | world/item/BucketItem.java use | #93 | done | #562 | `game::buckets::tests::one_bucket_of_a_stack_is_filled_and_goes_elsewhere`, `fluid::tests::buckets_pour_and_take_as_vanillas`, `raycast::tests::lines_meet_what_vanillas_meet` |
@@ -499,7 +499,7 @@
 | ITM-0495 | Rocket fired on the ground from a face | world/item/FireworkRocketItem.java useOn | #94 | todo | | |
 | ITM-0496 | Fishing rod: cast with luck and speed bonus, reel in with variable wear | world/item/FishingRodItem.java use | #94 | todo | | |
 | ITM-0497 | Carrot on a stick: mount boost with wear then turns back into a rod | world/item/FoodOnAStickItem.java use | #94 | todo | | |
-| ITM-0498 | Spawn egg on a spawner: type or data (operators), spawner gamerule | world/item/SpawnEggItem.java useOn | #96 | wip | | `an_operators_egg_gives_a_spawner_its_data` (missing: the egg changes a spawner whatever spawner_blocks_work says) |
+| ITM-0498 | Spawn egg on a spawner: type or data (operators), spawner gamerule | world/item/SpawnEggItem.java useOn | #96 | done | #1097 | `an_operators_egg_gives_a_spawner_its_data`, `a_spawner_which_does_not_work_takes_no_egg` |
 | ITM-0499 | Egg on liquid and on a parent entity (baby) | world/item/SpawnEggItem.java spawnOffspringFromSpawnEgg | #96 | done | | `an_egg_aimed_at_water_or_lava_spawns_in_it` |
 | ITM-0500 | Game master blocks placeable only with permission | world/item/GameMasterBlockItem.java getPlacementState | #94 | todo | | |
 | ITM-0501 | Item frames and paintings: vertical placement forbidden, choice of painting variant | world/item/HangingEntityItem.java useOn | #94 | todo | | |

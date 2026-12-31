@@ -10,7 +10,7 @@ use blazerod_text::Text;
 use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
-use super::tests::{inventory, left, on_the_ground, told, use_block, window};
+use super::tests::{alone, inventory, left, on_the_ground, told, use_block, window};
 use crate::collision::BlockView;
 use crate::game::movement::tests::{FLOOR, arrive, packets, world};
 use crate::game::{Game, Input, SHIFT};
@@ -75,6 +75,7 @@ fn shift(game: &mut Game, id: i32, slot: i16) {
         slot,
         button: 0,
         input: ContainerInput::QuickMove,
+        seen: Default::default(),
     };
     game.input(id, input).unwrap();
 }
@@ -238,7 +239,7 @@ fn those_who_look_in_the_same_chest_see_each_others_changes() {
     packets(&mut game, second);
     shift(&mut game, first, DOUBLE[0]);
     game.tick();
-    assert_eq!(told(&mut game, second), ["content 1"]);
+    assert_eq!(alone(&packets(&mut game, second)), [(1, 0, 5)]);
     let seen = game.players[&second].player.inventory().menu();
     assert_eq!(seen[0].count, 5);
     // Both take the same stack: the second one finds nothing.
@@ -552,6 +553,7 @@ fn no_click_on_a_dropper_makes_or_loses_an_item() {
                 slot: next(45) as i16,
                 button: next(2) as i8,
                 input: kinds[next(6) as usize],
+                seen: Default::default(),
             };
             game.input(id, input).unwrap();
         }
