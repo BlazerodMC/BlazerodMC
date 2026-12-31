@@ -2179,7 +2179,8 @@ fn crossbow_shot(game: &mut Game, id: i32, levels: &[(&str, i32)]) {
     draw(game, id);
 }
 
-/// `stepMoveAndHit`: through as many bodies as its level, it stops in the next.
+/// `stepMoveAndHit`: it goes on through one body more than its level, and the one after stops
+/// it unhurt.
 #[test]
 fn a_piercing_arrow_goes_through_and_stops_in_one_more() {
     for (level, struck, left) in [(1, 2, 0), (4, 3, 1)] {
@@ -2227,4 +2228,38 @@ fn a_shield_does_not_stop_a_piercing_arrow() {
     crossbow_shot(&mut game, id, &[("minecraft:piercing", 1)]);
     run(&mut game, 5);
     assert!(health(&game, other) < 20.0);
+}
+
+/// The level is read back with a saved arrow, and a block takes it away.
+#[test]
+fn a_piercing_arrow_keeps_its_level_in_its_file_until_it_strikes_a_block() {
+    let (mut game, id, _) = duel(GameType::Creative);
+    crossbow_shot(&mut game, id, &[("minecraft:piercing", 3)]);
+    let arrow = game.arrows().iter().next().expect("shot");
+    let loaded = Arrow::load(900_000, &arrow.save(), 7).expect("an arrow");
+    assert_eq!(loaded.pierce, 3);
+    let number = arrow.id;
+    place(&mut game, [0.5, FLOOR + 0.5, 1.0], [0.0, -2.0, 0.0]);
+    run(&mut game, 2);
+    let arrow = game.entities.store.get::<Arrow>(number).unwrap();
+    assert!(arrow.in_ground);
+    assert_eq!(arrow.pierce, 0);
+}
+
+/// Past who it goes through, it ends the tick at the end of its way, and it is not counted as
+/// stuck in them.
+#[test]
+fn a_piercing_arrow_goes_on_in_the_same_tick_and_stays_in_nobody() {
+    let (mut game, id, other) = duel(GameType::Survival);
+    crossbow_shot(&mut game, id, &[("minecraft:piercing", 1)]);
+    place(&mut game, [0.5, FLOOR + 1.0, 4.0], [0.0, 0.0, 3.0]);
+    run(&mut game, 1);
+    assert!(health(&game, other) < 20.0);
+    let arrow = game.arrows().iter().next().expect("flies on");
+    assert!(
+        (arrow.position[2] - 7.0).abs() < 1.0e-6,
+        "{:?}",
+        arrow.position
+    );
+    assert_eq!(game.players[&other].damage.arrows, 0);
 }

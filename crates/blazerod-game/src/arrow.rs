@@ -126,8 +126,8 @@ pub struct Arrow {
     /// Those met in this tick, the nearest first, and where, for the game to hurt before the
     /// arrow goes on.
     pub(crate) met: Vec<(i32, [f64; 3])>,
-    /// The level of Piercing: it goes through that many bodies and stops in the next
-    /// (`PierceLevel`).
+    /// The level of Piercing (`PierceLevel`): it goes on through one body more than that, and
+    /// stops unfelt at the one after.
     pub(crate) pierce: u8,
     /// Those it has gone through, which it does not meet again.
     pub(crate) pierced: Vec<i32>,
