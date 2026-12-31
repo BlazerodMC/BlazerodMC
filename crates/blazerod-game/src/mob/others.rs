@@ -48,15 +48,11 @@ impl Mob {
             .filter(|&(far, one)| far <= NOTICED * NOTICED && self.sees(one, seen))
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, one)| one.position);
-        if zombie.is_none() && self.fear == 0 {
+        let attacker = self.attacker_at(seen);
+        if zombie.is_none() && attacker.is_none() && self.fear == 0 {
             return None;
         }
-        let attacker = self.attacker().filter(|_| self.fear > 0);
-        let threat = zombie.or_else(|| {
-            let mut all = seen.players.iter().chain(seen.others);
-            all.find(|one| Some(one.id) == attacker)
-                .map(|one| one.position)
-        });
+        let threat = zombie.or(attacker);
         match threat {
             Some(at) if squared(self.position, at) < TOO_CLOSE * TOO_CLOSE => {
                 // Ten askings of ten cells each, as vanilla's flight.
@@ -88,26 +84,42 @@ impl Store {
             } else {
                 other.species.kind == EntityType::ZOMBIE
             };
-            kind && !other.dead()
+            // `canBeSeenAsEnemy`: an invulnerable one is left alone.
+            let spared = hunter
+                && other
+                    .tag("Invulnerable")
+                    .and_then(blazerod_nbt::Tag::as_int)
+                    == Some(1);
+            kind && !spared && !other.dead()
         };
-        let mut others = Vec::new();
-        if let Some(target) = target {
-            let held = self.get::<Mob>(target).filter(|other| wanted(other));
-            others.extend(held.map(Mob::as_other));
-        } else {
-            let range = if hunter { mob.follow_range() } else { NOTICED };
-            let bounds = mob.body.bounds();
+        let range = if hunter { mob.follow_range() } else { NOTICED };
+        let bounds = mob.body.bounds();
+        let mut found = std::mem::take(&mut self.scratch);
+        found.clear();
+        if target.is_none() {
             // With the margin by which the sections are searched.
             let low = section(bounds.min.map(|c| c - range - 2.0));
             let high = section(bounds.max.map(|c| c + range + 2.0));
-            let mut found = std::mem::take(&mut self.scratch);
-            found.clear();
             let is_wanted = |_, entity: &Entity| matches!(entity, Entity::Mob(one) if wanted(one));
             self.find(low, high, None, is_wanted, &mut found);
-            let found_mobs = found.iter().filter_map(|&at| self.at::<Mob>(at));
-            others.extend(found_mobs.map(Mob::as_other));
-            self.scratch = found;
         }
+        // Filled again in the room it has.
+        let held = self
+            .at_mut::<Mob>(at)
+            .map(|mob| std::mem::take(&mut mob.others));
+        let mut others = held.unwrap_or_default();
+        others.clear();
+        match target {
+            Some(target) => {
+                let one = self.get::<Mob>(target).filter(|other| wanted(other));
+                others.extend(one.map(Mob::as_other));
+            }
+            None => {
+                let mobs = found.iter().filter_map(|&at| self.at::<Mob>(at));
+                others.extend(mobs.map(Mob::as_other));
+            }
+        }
+        self.scratch = found;
         if let Some(mob) = self.at_mut::<Mob>(at) {
             mob.others = others;
         }

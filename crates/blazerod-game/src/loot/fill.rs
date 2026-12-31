@@ -63,6 +63,30 @@ impl Table {
 }
 
 impl LootTables {
+    /// One draw of the table `name`, with the generators of [`Self::chest_loot`].
+    ///
+    /// # Errors
+    ///
+    /// The table is not handled: nothing is drawn.
+    pub fn draw(
+        &self,
+        name: &str,
+        seed: i64,
+        context: &Context,
+        sequences: &mut RandomSequences,
+        world_seed: i64,
+        level_random: &mut dyn RandomSource,
+    ) -> Result<Vec<Drop>, Refusal> {
+        let table = self
+            .get(name)
+            .map_err(|reason| Refusal::Table(reason.unwrap_or("unknown").to_owned()))?;
+        Ok(match (seed, table.sequence()) {
+            (0, Some(sequence)) => table.roll(context, sequences.get(sequence, world_seed)),
+            (0, None) => table.roll(context, level_random),
+            _ => table.roll(context, &mut LegacyRandom::new(seed)),
+        })
+    }
+
     /// What the table `name` puts in a container (`RandomizableContainer.unpackLootTable`).
     /// The draws are those of `seed`; without one (0), those of the sequence of the table,
     /// or of `level_random` if it has none.

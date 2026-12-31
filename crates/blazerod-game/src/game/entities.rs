@@ -15,14 +15,17 @@ use blazerod_world::ChunkPos;
 use blazerod_world::save::Difficulty;
 use blazerod_worldgen::random::LegacyRandom;
 
+use super::fishing;
 use super::movement::View;
 use super::visibility::{removal, within_reach};
 use super::{
-    Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, items, mobs, orbs, thrown,
+    Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, items, mobs, orbs, rockets,
+    thrown,
 };
 use super::{falling, tnt};
 use crate::chunk_levels::ENTITY_TICKING_LEVEL;
 use crate::chunk_tickets::ChunkTickets;
+use crate::entities::flying::{Flying, by_flight};
 use crate::entities::{Entity, Store, section};
 use crate::experience_orb::Surroundings;
 use crate::loaded_chunks::LoadedChunks;
@@ -93,17 +96,22 @@ pub(crate) struct Tracked {
 fn state(entity: &Entity) -> State {
     let body = entity.body();
     // None of these turns its head.
-    let (yaw, pitch, head_yaw, pushed) = match entity {
-        Entity::Item(item) => (item.yaw, item.pitch, 0.0, item.needs_sync),
-        Entity::Orb(orb) => (orb.yaw, 0.0, 0.0, orb.needs_sync),
-        Entity::Mob(mob) => (mob.yaw, mob.pitch, mob.head_yaw, mob.needs_sync),
-        Entity::Arrow(arrow) => (arrow.yaw, arrow.pitch, 0.0, arrow.needs_sync),
-        Entity::Thrown(thrown) => (thrown.yaw, thrown.pitch, 0.0, thrown.needs_sync),
-        Entity::Cloud(cloud) => (0.0, 0.0, 0.0, cloud.needs_sync),
-        Entity::Falling(block) => (0.0, 0.0, 0.0, block.needs_sync),
-        Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
-        Entity::Bolt(_) => (0.0, 0.0, 0.0, false),
-    };
+    let (yaw, pitch, head_yaw, pushed) = by_flight!(
+        entity,
+        one => {
+            let ([pitch, yaw], pushed) = one.angles();
+            (yaw, pitch, 0.0, pushed)
+        },
+        {
+            Entity::Item(item) => (item.yaw, item.pitch, 0.0, item.needs_sync),
+            Entity::Orb(orb) => (orb.yaw, 0.0, 0.0, orb.needs_sync),
+            Entity::Mob(mob) => (mob.yaw, mob.pitch, mob.head_yaw, mob.needs_sync),
+            Entity::Cloud(cloud) => (0.0, 0.0, 0.0, cloud.needs_sync),
+            Entity::Falling(block) => (0.0, 0.0, 0.0, block.needs_sync),
+            Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
+            Entity::Bolt(_) => (0.0, 0.0, 0.0, false),
+        }
+    );
     State {
         position: body.position,
         yaw,
@@ -124,17 +132,15 @@ impl Tracked {
     pub(crate) fn of(entity: &Entity) -> Self {
         let now = state(entity);
         let id = entity.id();
-        let kind = match entity {
+        let kind = by_flight!(entity, one => one.flown_type(), {
             Entity::Item(_) => EntityType::ITEM,
             Entity::Orb(_) => EntityType::EXPERIENCE_ORB,
             Entity::Mob(mob) => mob.species.kind,
-            Entity::Arrow(arrow) => arrow.kind,
-            Entity::Thrown(thrown) => thrown.kind,
             Entity::Cloud(_) => EntityType::AREA_EFFECT_CLOUD,
             Entity::Falling(_) => EntityType::FALLING_BLOCK,
             Entity::Tnt(_) => EntityType::TNT,
             Entity::Bolt(_) => EntityType::LIGHTNING_BOLT,
-        };
+        });
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
             Entity::Item(item) => (Mirror::item(id, interval, &now), items::data(item)),
@@ -154,6 +160,14 @@ impl Tracked {
                 falling::data(block),
             ),
             Entity::Bolt(_) => (Mirror::new(id, interval, &now), Vec::new()),
+            Entity::Rocket(rocket) => (
+                Mirror::thrown(id, interval, &now, rocket.owner_id),
+                rockets::data(rocket),
+            ),
+            Entity::Bobber(bobber) => (
+                Mirror::thrown(id, interval, &now, bobber.owner_id),
+                Vec::new(),
+            ),
             Entity::Tnt(entity) => (Mirror::orb(id, interval, &now), tnt::data(entity)),
         };
         Self {
@@ -167,7 +181,7 @@ impl Tracked {
             // The value set on a new orb, thrown item, trident or fallen block marks it: the
             // first announcement sends it again.
             unsent: matches!(entity, Entity::Orb(orb) if orb.value != 0)
-                || matches!(entity, Entity::Thrown(_))
+                || matches!(entity, Entity::Thrown(_) | Entity::Rocket(_))
                 || matches!(entity, Entity::Arrow(arrow) if arrow.kind == EntityType::TRIDENT)
                 || matches!(entity, Entity::Falling(block) if block.start != [0; 3]),
             data,
@@ -219,9 +233,11 @@ impl Tracked {
         let changed = match entity {
             Entity::Item(item) => item.dirty.then(|| items::data(item)),
             // What an orb, a thrown item or a falling block looks like never changes.
-            Entity::Orb(_) | Entity::Thrown(_) | Entity::Falling(_) | Entity::Bolt(_) => {
-                self.unsent.then(|| self.data.clone())
-            }
+            Entity::Orb(_)
+            | Entity::Thrown(_)
+            | Entity::Falling(_)
+            | Entity::Bolt(_)
+            | Entity::Rocket(_) => self.unsent.then(|| self.data.clone()),
             // Compared with what was last told, so that no change of a creature is forgotten.
             Entity::Mob(mob) => Some(mobs::changes(mob, &self.data)).filter(|now| !now.is_empty()),
             // What a new trident was made with is marked too, and sent again.
@@ -229,6 +245,7 @@ impl Tracked {
             Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
             Entity::Cloud(cloud) => cloud.dirty.then(|| cloud::changes(cloud, &self.data)),
             Entity::Tnt(entity) => entity.dirty.then(|| tnt::data(entity)),
+            Entity::Bobber(bobber) => bobber.dirty.then(|| fishing::data(bobber)),
         };
         let now = state(entity);
         let announced = self.mirror.movement(&now, changed.is_some(), out);
@@ -270,17 +287,15 @@ impl Tracked {
         self.mirror.head(&now, out);
         self.appearance = None;
         self.unsent = false;
-        match entity {
+        by_flight!(entity, one => one.told(), {
             Entity::Item(item) => (item.needs_sync, item.dirty) = (false, false),
             Entity::Orb(orb) => orb.needs_sync = false,
             Entity::Mob(mob) => mob.needs_sync = false,
-            Entity::Arrow(arrow) => (arrow.needs_sync, arrow.dirty) = (false, false),
-            Entity::Thrown(thrown) => thrown.needs_sync = false,
             Entity::Cloud(cloud) => (cloud.needs_sync, cloud.dirty) = (false, false),
             Entity::Falling(block) => block.needs_sync = false,
             Entity::Tnt(tnt) => (tnt.needs_sync, tnt.dirty) = (false, false),
-            Entity::Bolt(_) => {}
-        }
+            Entity::Bolt(_) => {},
+        })
     }
 
     /// Sends `viewer` the appearance or disappearance of the entity if what they see changes.
@@ -521,7 +536,7 @@ impl Game {
             let Some(at) = at else {
                 break;
             };
-            if !self.explode_tnt(at) {
+            if !self.explode_tnt(at) && !self.rocket_event(at) {
                 self.settle_falling(at);
             }
             let (chunks, tickets) = (&self.chunks, &self.tickets);

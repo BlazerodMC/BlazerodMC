@@ -8,7 +8,7 @@ use blazerod_text::{Text, english_message};
 use blazerod_world::save::GameType;
 
 use crate::game::movement::tests::{arrive, world};
-use crate::game::{Game, Out};
+use crate::game::{CommandRules, Game, Out};
 
 /// The objective `o` in the sidebar, `#a` with 3 in it, and a player who sees it.
 fn scene() -> (Game, i32) {
@@ -346,4 +346,21 @@ fn a_hidden_objective_is_not_sent() {
     let line = "scoreboard objectives modify h rendertype hearts";
     assert_eq!(run(&mut game, line).1, Some(0));
     assert_eq!(sent(&mut game, id), []);
+}
+
+/// A name set is enough for the file to be written, and the operators hear of it.
+#[test]
+fn a_name_alone_is_kept_and_told_to_the_operators() {
+    let (mut game, id) = scene();
+    game.set_command_rules(CommandRules {
+        operators: [(2, 4)].into(),
+        ..CommandRules::default()
+    });
+    game.run_console("scoreboard players display name #a o \"Ay\"", true);
+    assert!(game.take_scoreboard().is_some());
+    let told = game.take_out(id).iter().any(|out| match out {
+        Out::Packet(body) => body.windows(15).any(|at| at == b"chat.type.admin"),
+        _ => false,
+    });
+    assert!(told);
 }

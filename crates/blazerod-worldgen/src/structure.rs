@@ -3,6 +3,7 @@
 //!
 //! Of a structure, only what all types share is read; the fields of its type are not.
 
+pub mod alias;
 mod choice;
 pub mod decay;
 mod entities;
@@ -142,6 +143,10 @@ pub enum TerrainAdjustment {
     Encapsulate,
 }
 
+/// The jigsaw structures whose pieces are read, and which start nowhere until a comparison
+/// with vanilla has been made.
+const NOT_COMPARED: [&str; 1] = ["minecraft:trial_chambers"];
+
 /// A `worldgen/structure`.
 #[derive(Debug)]
 pub struct Structure {
@@ -221,16 +226,18 @@ impl Structures {
         // A structure whose pools hold what is not written is left without them.
         for structure in &mut structures {
             let readable = |config: &jigsaw::Config| {
-                let pools = pool::Pools::load(registries, &[&config.start_pool]);
+                let pools = pool::Pools::load(registries, &config.pools());
                 pools.is_ok_and(|pools| pools.can_be_saved())
             };
             structure.jigsaw = structure.jigsaw.take().filter(readable);
-            // The villages: the others ask for what is not written.
-            structure.written |= structure.jigsaw.is_some();
+            // What is read starts, but for those not yet compared with vanilla.
+            structure.written |=
+                structure.jigsaw.is_some() && !NOT_COMPARED.contains(&structure.name.as_str());
         }
         let starts: Vec<&str> = structures
             .iter()
-            .filter_map(|structure| Some(structure.jigsaw.as_ref()?.start_pool.as_str()))
+            .filter_map(|structure| structure.jigsaw.as_ref())
+            .flat_map(jigsaw::Config::pools)
             .collect();
         let pools = pool::Pools::load(registries, &starts)?;
         Ok(Self {

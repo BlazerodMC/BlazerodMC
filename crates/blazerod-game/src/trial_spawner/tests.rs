@@ -56,6 +56,10 @@ fn what_it_keeps_is_read_back_and_the_rest_left_alone() {
         players: vec![2, u128::MAX],
         next: Some(next),
         spawns_at: 1 << 40,
+        mobs: vec![3, 5],
+        total: 6,
+        cooldown_ends_at: 1 << 41,
+        ejecting: Some("minecraft:blocks/dirt".to_owned()),
     };
     data.write(&mut entry);
     assert_eq!(Data::read(&entry), data);
@@ -86,4 +90,90 @@ fn the_time_of_the_next_creature_is_sent_while_it_makes_them() {
     // Even when none is set.
     let empty = update_tag(active, &Compound::new());
     assert_eq!(empty.get("next_mob_spawns_at"), Some(&Tag::Long(0)));
+}
+
+#[test]
+fn the_waves_of_a_config_grow_with_the_players() {
+    let entry = |fields: &[(&str, f32)]| {
+        let mut config = Compound::new();
+        for &(key, value) in fields {
+            config.insert(key, Tag::Float(value));
+        }
+        let mut entry = Compound::new();
+        entry.insert("normal_config", Tag::Compound(config));
+        entry
+    };
+    let counts = |entry: &Compound| {
+        let waves = Waves::read(entry, false);
+        let all = [waves.total(0), waves.total(3)];
+        let at_once = [waves.at_once(0), waves.at_once(3)];
+        (waves.spawn_range, waves.between, all, at_once)
+    };
+    assert_eq!(counts(&Compound::new()), (4, 40, [6, 12], [2, 5]));
+    let given = entry(&[
+        ("spawn_range", 128.0),
+        ("ticks_between_spawn", 0.0),
+        ("total_mobs", 2.5),
+        ("total_mobs_added_per_player", 0.5),
+        ("simultaneous_mobs", 1.5),
+        ("simultaneous_mobs_added_per_player", 0.5),
+    ]);
+    assert_eq!(counts(&given), (128, 0, [2, 4], [1, 3]));
+    let wrong = entry(&[
+        ("spawn_range", 129.0),
+        ("ticks_between_spawn", -1.0),
+        ("total_mobs", -1.0),
+        ("total_mobs_added_per_player", -1.0),
+        ("simultaneous_mobs", -1.0),
+        ("simultaneous_mobs_added_per_player", -1.0),
+    ]);
+    assert_eq!(counts(&wrong), (4, 40, [6, 12], [2, 5]));
+    assert_eq!(
+        Waves::read(&entry(&[("spawn_range", 0.0)]), false).spawn_range,
+        4
+    );
+}
+
+#[test]
+fn the_cooldown_is_half_an_hour_unless_said() {
+    let length = |value: i32| {
+        let mut entry = Compound::new();
+        entry.insert("target_cooldown_length", Tag::Int(value));
+        cooldown_length(&entry)
+    };
+    assert_eq!(cooldown_length(&Compound::new()), 36000);
+    assert_eq!([-1, 0, 7].map(length), [36000, 0, 7]);
+}
+
+#[test]
+fn a_config_without_rewards_gives_those_of_a_trial_chamber() {
+    let chamber = |of| (1, format!("minecraft:spawners/trial_chamber/{of}"));
+    let mut entry = Compound::new();
+    assert_eq!(
+        rewards(&entry, false),
+        [chamber("consumables"), chamber("key")]
+    );
+    let reward = |table: &str, weight: i32| {
+        let mut reward = Compound::new();
+        reward.insert("data", text(table));
+        reward.insert("weight", Tag::Int(weight));
+        Tag::Compound(reward)
+    };
+    let mut config = Compound::new();
+    let list = vec![
+        reward("blocks/dirt", 0),
+        reward("blocks/stone", -1),
+        reward("a:b", 3),
+    ];
+    config.insert("loot_tables_to_eject", Tag::List(list));
+    entry.insert("ominous_config", Tag::Compound(config));
+    let listed = [
+        (0, "minecraft:blocks/dirt".to_owned()),
+        (3, "a:b".to_owned()),
+    ];
+    assert_eq!(rewards(&entry, true), listed);
+    let mut config = Compound::new();
+    config.insert("loot_tables_to_eject", Tag::List(Vec::new()));
+    entry.insert("normal_config", Tag::Compound(config));
+    assert!(rewards(&entry, false).is_empty());
 }

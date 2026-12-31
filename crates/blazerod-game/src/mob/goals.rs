@@ -30,8 +30,6 @@ pub enum Goal {
     Float,
     /// `PanicGoal`, with its speed.
     Panic(f64),
-    /// A villager's panic, with its speed: away from a zombie, or from who hurt it.
-    Flee(f64),
     /// `ZombieAttackGoal`, a `MeleeAttackGoal`, with its speed.
     Attack(f64),
     /// `SwellGoal`.
@@ -67,7 +65,7 @@ impl Goal {
             Self::Float => JUMP,
             Self::Swell => MOVE,
             Self::Leap(_) => JUMP | MOVE,
-            Self::Panic(_) | Self::Flee(_) | Self::Stroll(_) => MOVE,
+            Self::Panic(_) | Self::Stroll(_) => MOVE,
             Self::LookAtPlayer(_) => LOOK,
             Self::Attack(_)
             | Self::Bite(_)
@@ -87,7 +85,6 @@ impl Goal {
             self,
             Self::LookAtPlayer(_)
                 | Self::Panic(_)
-                | Self::Flee(_)
                 | Self::Leap(_)
                 | Self::Breed(_)
                 | Self::Tempt(_)
@@ -257,11 +254,6 @@ impl Mob {
                 self.ai.spot = spot.unwrap_or(self.ai.spot);
                 spot.is_some()
             }
-            Goal::Flee(_) => {
-                let spot = self.flight(seen);
-                self.ai.spot = spot.unwrap_or(self.ai.spot);
-                spot.is_some()
-            }
             // Two to four blocks away, one chance in three (`reducedTickDelay(5)`).
             Goal::Leap(_) => {
                 self.target_of(seen).is_some_and(|player| {
@@ -337,7 +329,7 @@ impl Mob {
                 squared(self.position, player.position) <= distance * distance
                     && self.ai.look_time > 0
             }),
-            Goal::Panic(_) | Goal::Flee(_) | Goal::Stroll(_) => !self.walk.done(),
+            Goal::Panic(_) | Goal::Stroll(_) => !self.walk.done(),
             // Until its way is walked: it does not follow what it no longer sees.
             Goal::Attack(_) => self.target_of(seen).is_some() && !self.walk.done(),
             Goal::Bow(_) => {
@@ -364,7 +356,7 @@ impl Mob {
     }
 
     fn start<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>, collider: &mut Collider) {
-        if let Goal::Panic(modifier) | Goal::Flee(modifier) | Goal::Stroll(modifier) = goal {
+        if let Goal::Panic(modifier) | Goal::Stroll(modifier) = goal {
             self.walk_to(seen, collider, self.ai.spot, modifier);
             return;
         }
@@ -400,7 +392,6 @@ impl Mob {
             Goal::Float
             | Goal::Swell
             | Goal::Panic(_)
-            | Goal::Flee(_)
             | Goal::Attack(_)
             | Goal::Bite(_)
             | Goal::Leap(_)
@@ -427,12 +418,7 @@ impl Mob {
         let goal = self.species.goals[at].1;
         if matches!(
             goal,
-            Goal::Panic(_)
-                | Goal::Flee(_)
-                | Goal::Attack(_)
-                | Goal::Bite(_)
-                | Goal::Tempt(_)
-                | Goal::Stroll(_)
+            Goal::Panic(_) | Goal::Attack(_) | Goal::Bite(_) | Goal::Tempt(_) | Goal::Stroll(_)
         ) {
             self.walk.stop();
         }
@@ -486,7 +472,7 @@ impl Mob {
 
     fn act<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>, collider: &mut Collider) {
         match goal {
-            Goal::Panic(_) | Goal::Flee(_) | Goal::Stroll(_) | Goal::Leap(_) => {}
+            Goal::Panic(_) | Goal::Stroll(_) | Goal::Leap(_) => {}
             Goal::EatGrass => self.go_on_grazing(),
             Goal::Attack(modifier) => self.attack(seen, collider, modifier, false),
             Goal::Bite(modifier) => self.attack(seen, collider, modifier, true),

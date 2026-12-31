@@ -14,6 +14,7 @@ use crate::entities::{Entity, section};
 use crate::furnace::{self, FurnaceKind};
 use crate::inventory::{Slot, Stack, item_tagged};
 use crate::item_entity::ItemEntity;
+use crate::world_change::UPDATE_ALL;
 
 /// `MOVE_ITEM_SPEED`.
 const COOLDOWN: i32 = 8;
@@ -365,6 +366,9 @@ impl Game {
             return false;
         }
         let target = facing.from(pos);
+        if self.composter(target).is_some() {
+            return self.push_into_composter(pos, target, facing.opposite());
+        }
         let Ok(Some(reach)) = self.reach(target, facing.opposite()) else {
             return false;
         };
@@ -379,6 +383,44 @@ impl Game {
         moved
     }
 
+    /// Whether the composter at `pos` is ripe; none if there is no composter.
+    pub(super) fn composter(&self, [x, y, z]: [i32; 3]) -> Option<bool> {
+        let state = self.chunks.block_state(x, y, z);
+        let state = state.filter(|state| state.block() == Block::COMPOSTER)?;
+        Some(state.get(properties::LEVEL) == Some(8))
+    }
+
+    /// The first item of the hopper at `pos` which the composter takes goes into it.
+    fn push_into_composter(&mut self, pos: [i32; 3], into: [i32; 3], face: Direction) -> bool {
+        for slot in 0..SLOTS {
+            let held = self.chunks.container(pos).map(|held| held[slot].clone());
+            let Some(Slot::Stack(stack)) = held else {
+                continue;
+            };
+            if self.compost_through(into, face, &stack) {
+                let left = match stack.count {
+                    1 => Slot::Empty,
+                    count => Slot::Stack(stack.with_count(count - 1)),
+                };
+                self.set_slot((pos, slot), left);
+                return true;
+            }
+        }
+        false
+    }
+
+    /// The bone meal of a ripe composter goes into the hopper under it. The composter empties
+    /// even when the hopper has no room for it, as vanilla's container does.
+    fn pull_from_composter(&mut self, pos: [i32; 3], [x, y, z]: [i32; 3]) -> bool {
+        let taken = self.insert(own(pos), &Stack::plain(Item::BONE_MEAL, 1), 1) == 1;
+        if let Some(state) = self.chunks.block_state(x, y, z)
+            && let Some(empty) = state.set(properties::LEVEL, 0)
+        {
+            self.chunks.change_block([x, y, z], empty, UPDATE_ALL);
+        }
+        taken
+    }
+
     pub(super) fn holds_nothing(&mut self, pos: [i32; 3]) -> bool {
         let held = self.chunks.container(pos);
         held.is_some_and(|slots| slots.iter().all(|slot| *slot == Slot::Empty))
@@ -387,6 +429,10 @@ impl Game {
     /// `suckInItems`: one item from the container above, else the stacks lying on the hopper.
     fn pull_into_hopper(&mut self, pos: [i32; 3]) -> bool {
         let above = [pos[0], pos[1] + 1, pos[2]];
+        // A composter is a container: nothing lying on the hopper is taken through it.
+        if let Some(ripe) = self.composter(above) {
+            return ripe && self.pull_from_composter(pos, above);
+        }
         let reach = match self.reach(above, Direction::Down) {
             Ok(Some(reach)) => reach,
             Ok(None) => return self.take_items(pos, above),
@@ -432,21 +478,64 @@ impl Game {
             let Entity::Item(item) = &self.entities.store.entry_mut(at).entity else {
                 continue;
             };
-            let (id, stack) = (item.id, item.stack.clone());
-            let moved = self.insert(own(pos), &stack, stack.count);
-            if moved == stack.count {
-                // Taken out of the world as every other way does.
-                self.remove_entities(&[id]);
+            let id = item.id;
+            if self.take_item(pos, id) {
                 return true;
-            }
-            if moved > 0
-                && let Some(item) = self.entities.store.get_mut::<ItemEntity>(id)
-            {
-                item.stack = stack.with_count(stack.count - moved);
-                item.dirty = true;
             }
         }
         false
+    }
+
+    /// Whether the whole stack of the item entity `id` went into the hopper at `pos`.
+    fn take_item(&mut self, pos: [i32; 3], id: i32) -> bool {
+        let Some(item) = self.entities.store.get_mut::<ItemEntity>(id) else {
+            return false;
+        };
+        let stack = item.stack.clone();
+        let moved = self.insert(own(pos), &stack, stack.count);
+        if moved == stack.count {
+            // Taken out of the world as every other way does.
+            self.remove_entities(&[id]);
+            return true;
+        }
+        if moved > 0
+            && let Some(item) = self.entities.store.get_mut::<ItemEntity>(id)
+        {
+            item.stack = stack.with_count(stack.count - moved);
+            item.dirty = true;
+        }
+        false
+    }
+
+    /// `entityInside`: the item entity `id` is in the cell of the hopper at `pos`, and tells it.
+    /// Before the hoppers tick, so that what lies in the bowl goes in before anything from above.
+    pub(super) fn item_in_hopper(&mut self, pos: [i32; 3], id: i32) {
+        let [x, y, z] = pos;
+        let (Some(state), Some(mut hopper)) =
+            (self.chunks.block_state(x, y, z), self.chunks.hopper(pos))
+        else {
+            return;
+        };
+        if hopper.cooldown > 0 || state.get(properties::ENABLED) != Some(true) {
+            return;
+        }
+        let floor = f64::from(y) + 11.0 / 16.0;
+        let item = self.entities.store.get_mut::<ItemEntity>(id);
+        if item.is_none_or(|item| item.removed || item.body.bounds().max[1] <= floor) {
+            return;
+        }
+        let mut moved = self.push_from_hopper(pos, state);
+        let full = self
+            .chunks
+            .container(pos)
+            .is_none_or(|slots| slots.iter().all(filled));
+        if !full {
+            moved |= self.take_item(pos, id);
+        }
+        if moved {
+            hopper.cooldown = COOLDOWN;
+            self.chunks.set_hopper(pos, hopper);
+        }
     }
 }
 

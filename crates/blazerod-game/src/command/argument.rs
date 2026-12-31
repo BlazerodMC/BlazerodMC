@@ -89,7 +89,7 @@ pub enum ArgumentType {
     Objective,
     /// `ObjectiveArgument` of a trigger, completed by the server.
     TriggerObjective(Offer),
-    /// `ObjectiveCriteriaArgument`: of the criteria, `dummy` and `trigger` are served.
+    /// `ObjectiveCriteriaArgument`: the criteria of [`crate::game::CRITERIA`] are served.
     Criterion,
     /// `ScoreboardSlotArgument`.
     ScoreboardSlot,
@@ -755,7 +755,7 @@ fn criterion(reader: &mut Reader) -> Result<Value, SyntaxError> {
         name.push(c);
     }
     let name = String::from_utf16_lossy(&name);
-    if name == "dummy" || name == "trigger" {
+    if crate::game::CRITERIA.contains(&name.as_str()) {
         return Ok(Value::String(name));
     }
     reader.cursor = start;

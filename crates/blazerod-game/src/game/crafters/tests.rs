@@ -393,3 +393,23 @@ fn a_crafter_extends_a_map() {
     assert_eq!(game.maps.data(new).map(|data| data.scale), Some(1));
     assert_eq!(game.maps.data(old).map(|data| data.scale), Some(0));
 }
+
+#[test]
+fn a_crafter_which_points_down_composts_one_of_what_it_makes() {
+    // A pumpkin gives four seeds: one goes into the composter, the others are thrown out.
+    for (orientation, at, level, out) in [
+        ("down_north", [2, Y, 0], 1, 3),
+        // One beside it takes nothing through its side.
+        ("east_up", EAST, 0, 4),
+    ] {
+        let (mut game, _) = crafter(&[(4, Item::PUMPKIN, 1)]);
+        set(&mut game, AT, facing(orientation));
+        fill(&mut game, AT, &[(4, Item::PUMPKIN, 1)]);
+        put(&mut game, at, Block::COMPOSTER);
+        put(&mut game, WEST, Block::REDSTONE_BLOCK);
+        ticks(&mut game, 5);
+        let filled = state(&game, at).get(properties::LEVEL);
+        assert_eq!(filled, Some(level), "{orientation}");
+        assert_eq!(thrown(&game), [("minecraft:pumpkin_seeds", out)]);
+    }
+}

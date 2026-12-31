@@ -560,6 +560,8 @@ pub struct ItemDefaults {
     /// The `uses` and `speed_multiplier` providers of `brewing_fuel`
     /// ([`recipes::brew_uses`], [`recipes::brew_speed`]).
     pub brewing_fuel: Option<(&'static str, &'static str)>,
+    /// The `layers` provider of `compostable`.
+    pub compostable: Option<&'static str>,
     /// The entries of `attribute_modifiers`.
     pub attribute_modifiers: &'static [ItemModifier],
     /// `item_damage_per_attack` of `weapon`, for the items which have it.
@@ -853,6 +855,37 @@ pub struct Jigsaw {
     /// The state it becomes in the world, under each mirror then rotation as in
     /// [`Template::palettes`]; none where it leaves the world as it is.
     pub becomes: Option<[u16; 12]>,
+}
+
+/// A type of point of interest (`PoiType`).
+#[derive(Debug, PartialEq, Eq)]
+pub struct PoiKind {
+    pub name: &'static str,
+    /// How many may claim a block of it at once.
+    pub max_tickets: i32,
+    /// How near one must be to use it.
+    pub valid_range: i32,
+    /// The tags it is in, such as `minecraft:village`.
+    pub tags: &'static [&'static str],
+}
+
+impl PoiKind {
+    /// The type a block of this state is, if it is a point of interest (`PoiTypes.forState`).
+    #[must_use]
+    pub fn of(state: BlockState) -> Option<&'static Self> {
+        let at = POI_STATES.binary_search_by_key(&state.id(), |entry| entry.0);
+        at.ok().map(|at| &POI_KINDS[usize::from(POI_STATES[at].1)])
+    }
+
+    #[must_use]
+    pub fn is_in(&self, tag: &str) -> bool {
+        self.tags.contains(&tag)
+    }
+
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<&'static Self> {
+        POI_KINDS.iter().find(|kind| kind.name == name)
+    }
 }
 
 /// Name and value of each generated constant, for tests.

@@ -51,7 +51,7 @@ pub(super) fn towards(face: Face) -> Direction {
 
 /// Whether the block gets to answer (`useItemOn`): the main hand, unless sneaking with something
 /// in either hand.
-fn clicks_the_block(playing: &Playing, click: Click) -> bool {
+pub(super) fn clicks_the_block(playing: &Playing, click: Click) -> bool {
     let inventory = playing.player.inventory();
     let holds = [usize::from(playing.player.selected_slot), OFFHAND]
         .iter()
@@ -61,7 +61,7 @@ fn clicks_the_block(playing: &Playing, click: Click) -> bool {
 
 /// Whether `useItemOn` of the block is asked for this hand: either of them, unless sneaking with
 /// something in one.
-fn asks_the_block(playing: &Playing, click: Click) -> bool {
+pub(super) fn asks_the_block(playing: &Playing, click: Click) -> bool {
     let main = Click {
         offhand: false,
         ..click
@@ -70,10 +70,14 @@ fn asks_the_block(playing: &Playing, click: Click) -> bool {
 }
 
 /// Whether this block takes nothing from what the hand holds, and lets the click go on: a
-/// jukebox without a disc.
+/// jukebox without a disc, and a lectern, which only the other hand gets this far.
 fn takes_nothing(clicked: BlockState) -> bool {
-    clicked.block().interaction() == "JukeboxBlock"
-        && clicked.get(properties::HAS_RECORD) == Some(false)
+    let empty = |property| clicked.get(property) == Some(false);
+    match clicked.block().interaction() {
+        "JukeboxBlock" => empty(properties::HAS_RECORD),
+        "LecternBlock" => empty(properties::HAS_BOOK),
+        _ => false,
+    }
 }
 
 /// Whether a right click on this block, with a block in hand and nothing leashed, goes on to
@@ -91,6 +95,8 @@ fn lets_through(clicked: BlockState) -> bool {
             | "CampfireBlock"
         // With something in hand, a candle is not put out.
             | "CandleBlock"
+        // What a composter does not compost.
+            | "ComposterBlock"
         // What a note block does not keep, and a bell hit on the wrong side.
             | "NoteBlock" | "BellBlock"
         // Only its front answers, which is done before.
@@ -227,8 +233,11 @@ impl Game {
         }
         if self.use_bed(id, click)
             || self.use_cauldron(id, click)
+            || self.use_flower_pot(id, click)
+            || self.use_composter(id, click)
             || self.use_campfire(id, click)
             || self.use_vault(id, click)
+            || self.use_lectern(id, click)
             || self.use_sound_block(id, click)
             || self.use_block(id, click)
         {
@@ -509,6 +518,9 @@ impl Game {
             return false;
         };
         let item = stack.kind.item;
+        if item == blazerod_data::Item::BRUSH {
+            return self.raise_brush(id, click.offhand);
+        }
         if super::spawn_eggs::is_egg(item) {
             // The client swings by itself.
             return self.egg_on_block(id, click, slot);
@@ -520,6 +532,9 @@ impl Game {
                 | blazerod_data::Item::LINGERING_POTION
         ) {
             return self.pour_mud(id, click, slot);
+        }
+        if item == blazerod_data::Item::FIREWORK_ROCKET {
+            return self.rocket_on_block(id, click, slot);
         }
         if item == blazerod_data::Item::HONEYCOMB {
             return self.wax(id, click, slot);

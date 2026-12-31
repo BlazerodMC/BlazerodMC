@@ -1,0 +1,378 @@
+use std::collections::HashMap;
+
+use blazerod_data::{Block, BlockState, Item};
+use blazerod_nbt::Tag;
+
+use super::villager::{KIND, SCAN};
+use super::*;
+use crate::experience_orb::Follower;
+use crate::mob::VILLAGER;
+use crate::mob::family::Kin;
+
+/// The slots of the villager's idle choices and of its looking about.
+const IDLE: usize = 5;
+const LOOK: usize = 6;
+
+impl Mob {
+    /// Keeps it from choosing anything to do while idle.
+    fn rest(&mut self) {
+        self.brain.running[IDLE] = Some(u32::MAX);
+    }
+
+    /// Keeps it from choosing anyone to look at.
+    fn stare(&mut self) {
+        self.brain.running[LOOK] = Some(u32::MAX);
+        self.brain.running[LOOK + 1] = Some(u32::MAX);
+    }
+}
+
+#[derive(Default)]
+struct World(HashMap<[i32; 3], BlockState>);
+
+impl BlockView for World {
+    fn block_state(&self, x: i32, y: i32, z: i32) -> Option<BlockState> {
+        self.0.get(&[x, y, z]).copied()
+    }
+}
+
+/// A stone floor below height 0.
+fn floor() -> World {
+    let mut world = World::default();
+    for x in -40..=40 {
+        for z in -40..=40 {
+            world.0.insert([x, -1, z], Block::STONE.default_state());
+        }
+    }
+    world
+}
+
+/// Someone `east` and `south` blocks from the middle.
+fn one(id: i32, east: f64, south: f64) -> Follower {
+    Follower {
+        id,
+        position: [0.5 + east, 0.0, 0.5 + south],
+        eye_height: 1.62,
+        height: 1.95,
+        width: 0.6,
+        alive: true,
+        attackable: true,
+        visibility: 1.0,
+        hands: [Item::AIR; 2],
+        crouching: false,
+    }
+}
+
+fn villager() -> Mob {
+    let mut mob = Mob::new(&VILLAGER, 1, 2, [0.5, 0.0, 0.5]);
+    mob.on_ground = true;
+    mob
+}
+
+struct Around {
+    world: World,
+    players: Vec<Follower>,
+    zombies: Vec<Follower>,
+    kin: Vec<Kin>,
+}
+
+impl Around {
+    fn new() -> Self {
+        Self {
+            world: floor(),
+            players: Vec::new(),
+            zombies: Vec::new(),
+            kin: Vec::new(),
+        }
+    }
+
+    fn seen(&self) -> Seen<'_, World> {
+        Seen {
+            world: &self.world,
+            players: &self.players,
+            others: &self.zombies,
+            kin: &self.kin,
+            fluids: (0.0, 0.0),
+            min_y: -64,
+        }
+    }
+
+    /// The brain alone for `ticks`: the body does not move.
+    fn think(&self, mob: &mut Mob, ticks: u32) {
+        let mut collider = Collider::default();
+        for _ in 0..ticks {
+            mob.ticks += 1;
+            mob.tick_brain(&self.seen(), &mut collider);
+        }
+    }
+}
+
+/// A wall two blocks east, too high to see over.
+fn wall(world: &mut World) {
+    for y in 0..5 {
+        for z in -8..=8 {
+            world.0.insert([2, y, z], Block::STONE.default_state());
+        }
+    }
+}
+
+#[test]
+fn a_zombie_in_sight_makes_it_panic_and_walk_away() {
+    let mut around = Around::new();
+    around.zombies = vec![one(7, 4.0, 0.0)];
+    let mut mob = villager();
+    around.think(&mut mob, SCAN);
+    assert_eq!(mob.brain.activity, Activity::Panic);
+    let to = mob.brain.walk_target.get().expect("a way out");
+    let Aim::Spot([x, ..]) = to.aim else {
+        panic!("{to:?}");
+    };
+    assert!(x <= 0.5 && to.speed == 0.75, "{x}");
+    // Gone: calm again at the next reading.
+    around.zombies.clear();
+    around.think(&mut mob, SCAN);
+    assert_eq!(mob.brain.activity, Activity::Idle);
+}
+
+#[test]
+fn a_zombie_past_eight_blocks_or_hidden_leaves_it_calm() {
+    let mut around = Around::new();
+    around.zombies = vec![one(7, 8.5, 0.0)];
+    let mut mob = villager();
+    around.think(&mut mob, 3 * SCAN);
+    assert_eq!(mob.brain.activity, Activity::Idle);
+    around.zombies = vec![one(7, 4.0, 0.0)];
+    wall(&mut around.world);
+    around.think(&mut mob, 3 * SCAN);
+    assert_eq!(mob.brain.activity, Activity::Idle);
+}
+
+/// One hit by the player `south` blocks off, after the hit itself has been forgotten.
+fn hit_long_ago(around: &mut Around, south: f64) -> Mob {
+    around.players = vec![one(9, 0.0, south)];
+    let mut mob = villager();
+    mob.remember_hit(true);
+    mob.hurt_by(9);
+    around.think(&mut mob, SCAN);
+    assert_eq!(mob.brain.activity, Activity::Panic);
+    mob.fear = 0;
+    around.think(&mut mob, 10 * SCAN);
+    mob
+}
+
+#[test]
+fn it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks() {
+    let mut around = Around::new();
+    let mut mob = hit_long_ago(&mut around, 3.0);
+    assert_eq!(mob.brain.activity, Activity::Panic);
+    // It runs from them still.
+    mob.brain.walk_target.erase();
+    around.think(&mut mob, 1);
+    let to = mob.brain.walk_target.get().expect("a way out");
+    assert!(matches!(to.aim, Aim::Spot([_, _, z]) if z <= 0.5), "{to:?}");
+    around.players = vec![one(9, 0.0, 7.0)];
+    around.think(&mut mob, 1);
+    assert_eq!(mob.brain.activity, Activity::Idle);
+    // And they are forgotten with the calm.
+    around.players = vec![one(9, 0.0, 3.0)];
+    around.think(&mut mob, 3 * SCAN);
+    assert_eq!(mob.brain.activity, Activity::Idle);
+}
+
+#[test]
+fn a_dead_or_gone_attacker_is_forgotten() {
+    let mut around = Around::new();
+    let mut mob = hit_long_ago(&mut around, 3.0);
+    around.players[0].alive = false;
+    around.think(&mut mob, 1);
+    assert_eq!(mob.brain.activity, Activity::Idle);
+    let mut mob = hit_long_ago(&mut around, 3.0);
+    around.players.clear();
+    around.think(&mut mob, 1);
+    assert_eq!(mob.brain.activity, Activity::Idle);
+}
+
+#[test]
+fn what_is_looked_at_is_dropped_out_of_sight() {
+    let mut around = Around::new();
+    around.players = vec![one(9, 4.0, 0.0)];
+    let mut mob = villager();
+    mob.stare();
+    mob.brain.look_target.set(Aim::Body(9));
+    around.think(&mut mob, 1);
+    assert_eq!(mob.brain.look_target.get(), Some(Aim::Body(9)));
+    wall(&mut around.world);
+    around.think(&mut mob, 1);
+    assert_eq!(mob.brain.look_target.get(), None);
+}
+
+#[test]
+fn a_calm_one_strolls_and_rests_by_turns() {
+    let around = Around::new();
+    let mut mob = villager();
+    let (mut strolled, mut rested) = (false, false);
+    for _ in 0..600 {
+        around.think(&mut mob, 1);
+        match mob.brain.walk_target.get() {
+            Some(target) => {
+                assert!(matches!(target.aim, Aim::Spot(_)) && target.speed == 0.5);
+                strolled = true;
+                mob.brain.walk_target.erase();
+            }
+            None => rested |= mob.brain.running[IDLE].is_some(),
+        }
+    }
+    assert!(strolled && rested);
+}
+
+#[test]
+fn it_looks_at_those_near_and_no_further() {
+    let mut around = Around::new();
+    let mut mob = villager();
+    let mut looked = |around: &Around| {
+        let mut any = None;
+        for _ in 0..600 {
+            around.think(&mut mob, 1);
+            any = any.or(mob.brain.look_target.get());
+        }
+        any
+    };
+    around.players = vec![one(9, 0.0, 9.0)];
+    assert_eq!(looked(&around), None);
+    around.players = vec![one(9, 0.0, 6.0)];
+    assert_eq!(looked(&around), Some(Aim::Body(9)));
+}
+
+#[test]
+fn it_walks_up_to_another_villager_and_stops_two_blocks_off() {
+    let mut around = Around::new();
+    let friend = Mob::new(&VILLAGER, 5, 3, [6.5, 0.0, 0.5]);
+    around.kin = vec![Kin::of(&friend)];
+    let mut mob = villager();
+    let mut visits = false;
+    for _ in 0..200 {
+        around.think(&mut mob, 1);
+        let to = mob
+            .brain
+            .walk_target
+            .get()
+            .filter(|to| to.aim == Aim::Body(5));
+        // By either choice.
+        assert!(to.is_none_or(|to| to.close == 2), "{to:?}");
+        visits |= to.is_some();
+    }
+    assert!(visits);
+    mob.position = [4.5, 0.0, 0.5];
+    mob.rest();
+    mob.walk_at(Aim::Body(5), 0.5, 2);
+    around.think(&mut mob, 1);
+    assert_eq!(mob.brain.walk_target.get(), None);
+}
+
+#[test]
+fn a_target_is_looked_at_for_a_while_only() {
+    let mut around = Around::new();
+    around.players = vec![one(9, 0.0, 6.0)];
+    let mut mob = villager();
+    mob.brain.look_target.set(Aim::Body(9));
+    mob.stare();
+    around.think(&mut mob, 44);
+    assert_eq!(mob.brain.look_target.get(), Some(Aim::Body(9)));
+    around.think(&mut mob, 48);
+    assert_eq!(mob.brain.look_target.get(), None);
+}
+
+#[test]
+fn one_saved_asleep_stays_until_something_frightens_it() {
+    let mut around = Around::new();
+    around.players = vec![one(9, 0.0, 3.0)];
+    let mut mob = villager();
+    mob.set_tag("VillagerXp", Tag::Int(3));
+    mob.set_tag("sleeping_pos", Tag::IntArray(vec![0, 0, 0]));
+    around.think(&mut mob, 200);
+    assert!(mob.brain.walk_target.get().is_none() && mob.brain.look_target.get().is_none());
+    assert!(mob.tag("sleeping_pos").is_some());
+    around.zombies = vec![one(7, 4.0, 0.0)];
+    around.think(&mut mob, SCAN);
+    assert!(mob.tag("sleeping_pos").is_none());
+    assert_eq!(mob.tag("VillagerXp"), Some(&Tag::Int(3)));
+    assert_eq!(mob.brain.activity, Activity::Panic);
+}
+
+#[test]
+fn the_start_of_a_panic_drops_what_it_was_at() {
+    let mut around = Around::new();
+    around.players = vec![one(9, 0.0, 3.0)];
+    let mut mob = villager();
+    mob.brain.sense_in = [Some(1); 2];
+    mob.stare();
+    mob.rest();
+    // Off the middle of any cell, so that nothing it chooses afterwards is the same.
+    let spot = Aim::Spot([9.25, 0.0, 0.5]);
+    mob.walk_at(spot, 0.5, 0);
+    mob.brain.look_target.set(spot);
+    mob.fear = 40;
+    around.think(&mut mob, 1);
+    assert_eq!(mob.brain.activity, Activity::Panic);
+    assert_ne!(mob.brain.look_target.get(), Some(spot));
+    assert!(mob.brain.walk_target.get().is_none_or(|to| to.aim != spot));
+}
+
+#[test]
+fn the_nearest_in_sight_is_the_one_looked_at_and_the_head_turns() {
+    let mut around = Around::new();
+    around.players = vec![one(8, 0.0, 6.0), one(9, 4.0, 0.0), one(10, 0.0, -5.0)];
+    let mut mob = villager();
+    let players = |around: &Around, mob: &Mob| {
+        let all = around.players.iter();
+        let all = all.map(|one| (one.id, one.position, one.eye_height));
+        mob.nearest_of(&around.seen(), all)
+    };
+    assert_eq!(players(&around, &mob), Some(9));
+    wall(&mut around.world);
+    assert_eq!(players(&around, &mob), Some(10));
+    mob.brain.look_target.set(Aim::Body(10));
+    mob.stare();
+    around.think(&mut mob, 1);
+    assert_eq!(mob.control.looks_at().0, [0.5, 1.62, -4.5]);
+}
+
+#[test]
+fn it_looks_away_and_back_by_turns() {
+    let mut around = Around::new();
+    around.players = vec![one(9, 0.0, 3.0)];
+    let mut mob = villager();
+    let mut stared = false;
+    for _ in 0..600 {
+        around.think(&mut mob, 1);
+        stared |= mob.brain.running[LOOK].is_some();
+    }
+    assert!(stared);
+}
+
+#[test]
+fn a_memory_with_a_time_to_live_is_forgotten_at_its_end() {
+    let mut memory = Memory::default();
+    memory.set_for(7, 2);
+    for left in [Some(7), Some(7), None] {
+        memory.forget();
+        assert_eq!(memory.get(), left);
+    }
+    memory.set_for(7, 0);
+    memory.set(8);
+    memory.forget();
+    assert_eq!(memory.get(), Some(8));
+}
+
+#[test]
+fn the_behaviours_of_a_kind_are_by_priority() {
+    assert!(KIND.behaviours.len() <= SLOTS && KIND.sensors.len() == 2);
+    assert!(KIND.behaviours.is_sorted_by_key(|&(priority, ..)| priority));
+    assert!(matches!(
+        KIND.behaviours[IDLE],
+        (2, Activity::Idle, Behaviour::RunOne(_))
+    ));
+    assert!(matches!(
+        KIND.behaviours[LOOK],
+        (5, Activity::Idle, Behaviour::RunOne(_))
+    ));
+}

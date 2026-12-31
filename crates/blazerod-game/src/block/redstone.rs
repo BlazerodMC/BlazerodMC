@@ -65,7 +65,8 @@ fn unknown_source(state: BlockState) -> bool {
         || diode::is_diode(state)
         || observer::is_observer(state)
         || keeps_its_power(state)
-        || is_hook(state);
+        || is_hook(state)
+        || state.block() == Block::LECTERN;
     let quiet = state.get(properties::POWERED) == Some(false)
         || state.get(properties::POWER) == Some(0)
         // A jukebox gives only while a song plays.
@@ -107,6 +108,11 @@ fn is_hook(state: BlockState) -> bool {
     state.block() == Block::TRIPWIRE_HOOK
 }
 
+/// A lectern whose page was just turned.
+fn is_on_lectern(state: BlockState) -> bool {
+    state.block() == Block::LECTERN && state.get(properties::POWERED) == Some(true)
+}
+
 /// Whether `state` is a hook with something in its string.
 fn is_on_hook(state: BlockState) -> bool {
     is_hook(state) && state.get(properties::POWERED) == Some(true)
@@ -129,7 +135,10 @@ fn own_signal(state: BlockState, towards: Direction) -> u8 {
     if keeps_its_power(state) {
         return state.get(properties::POWER).unwrap_or(0);
     }
-    let gives = state.block().class() == "PoweredBlock" || is_on_switch(state) || is_on_hook(state);
+    let gives = state.block().class() == "PoweredBlock"
+        || is_on_switch(state)
+        || is_on_hook(state)
+        || is_on_lectern(state);
     if gives { MAX_SIGNAL } else { 0 }
 }
 
@@ -151,7 +160,10 @@ fn direct_signal(state: BlockState, towards: Direction) -> u8 {
     // A hook powers what it hangs on, as a switch does.
     let hook =
         is_on_hook(state) && state.get(properties::FACING).map(Direction::of) == Some(towards);
-    let gives = hook || is_on_switch(state) && switch_front(state) == Some(towards);
+    let gives = hook
+        || is_on_switch(state) && switch_front(state) == Some(towards)
+        // A lectern powers what it stands on.
+        || is_on_lectern(state) && towards == Direction::Up;
     if gives { MAX_SIGNAL } else { 0 }
 }
 
@@ -304,6 +316,10 @@ impl LoadedChunks {
         // `ScaffoldingBlock.onPlace`: it looks at what holds it a tick later.
         if state.block() == Block::SCAFFOLDING {
             self.schedule_tick(pos, state.block(), 1, NORMAL_PRIORITY);
+        }
+        // `ComposterBlock.onPlace`: a full one ripens a second later.
+        if state.block() == Block::COMPOSTER && state.get(properties::LEVEL) == Some(7) {
+            self.schedule_tick(pos, state.block(), 20, NORMAL_PRIORITY);
         }
         // `TripWireBlock.onPlace`.
         if state.block() == Block::TRIPWIRE && old.block() != Block::TRIPWIRE {
@@ -468,6 +484,8 @@ impl LoadedChunks {
             self.hook_removed(pos, old);
         } else if old.block().class() == "ShelfBlock" {
             self.shelf_left(pos, old);
+        } else if is_on_lectern(old) {
+            self.update_neighbors([pos[0], pos[1] - 1, pos[2]], old.block());
         } else if is_on_switch(old) {
             self.switch_changed(pos, old);
         } else if wire::is_wire(old) {

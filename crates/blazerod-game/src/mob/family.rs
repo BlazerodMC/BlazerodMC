@@ -31,7 +31,7 @@ pub(crate) struct Kin {
 }
 
 impl Kin {
-    fn of(mob: &Mob) -> Self {
+    pub(crate) fn of(mob: &Mob) -> Self {
         let [width, height, _] = mob.dimensions();
         Self {
             id: mob.id,
@@ -53,7 +53,10 @@ impl Store {
         let Some(mob) = self.at::<Mob>(at) else {
             return;
         };
-        if !mob.seeks_kin() {
+        // A villager looks around for others every half second.
+        let looks = mob.villager() && !mob.no_ai && !mob.dead();
+        let looks = looks && mob.ticks.wrapping_add(mob.id as u32).is_multiple_of(10);
+        if !(mob.seeks_kin() || looks) {
             return;
         }
         let (species, id, mate) = (mob.species, mob.id, mob.ai.mate);
