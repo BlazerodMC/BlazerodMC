@@ -457,6 +457,8 @@ impl Playing {
             Input::AcceptTeleport { id, position, .. } if id == self.travel.teleport.id => {
                 (awaiting.unwrap_or(position), position)
             }
+            // A rider is where their vehicle is, give or take the seat.
+            Input::MoveVehicle { position, .. } => (self.player.position, position),
             _ => return 0,
         };
         self.price([0, 1, 2].map(|a| to[a] - from[a]))

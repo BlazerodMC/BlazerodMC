@@ -72,6 +72,7 @@ impl Game {
         let Some(vehicle) = playing.vehicle.take() else {
             return;
         };
+        playing.watch.vehicle_floating = false;
         if let Some(boat) = self.entities.store.get_mut::<Boat>(vehicle) {
             boat.riders.retain(|&rider| rider != id);
             boat.riders_changed = true;

@@ -2,7 +2,7 @@ use blazerod_data::Block;
 use blazerod_protocol::play::Clientbound;
 
 use super::super::tests::{accept, beside_a_boat, boat, told, use_it};
-use crate::game::tests::join;
+use crate::game::tests::{advance, join};
 use crate::game::{Game, Input, InvalidMovement};
 use crate::world_change::UPDATE_ALL;
 
@@ -106,4 +106,82 @@ fn the_oars_show_while_somebody_steers() {
     game.input(player, Input::Sneak(true)).unwrap();
     game.tick();
     assert_eq!(boat(&game, boat_id).paddles, [false; 2]);
+}
+
+#[test]
+fn a_boat_is_not_taken_past_the_world_border() {
+    let (mut game, player, boat_id, [x, y, z]) = aboard();
+    let line = format!("worldborder center {x} {z}");
+    crate::game::mobs::tests::run(&mut game, &line);
+    crate::game::mobs::tests::run(&mut game, "worldborder set 10");
+    steer(&mut game, player, [x + 7.0, y, z]);
+    assert_eq!(boat(&game, boat_id).position, [x, y, z]);
+    assert_eq!(sent_back(&mut game, player), [[x, y, z]]);
+    steer(&mut game, player, [x + 3.0, y, z]);
+    assert_eq!(boat(&game, boat_id).position, [x + 3.0, y, z]);
+}
+
+#[test]
+fn a_block_in_the_boat_does_not_open_the_walls() {
+    let (mut game, player, boat_id, [x, y, z]) = aboard();
+    let cell = |dx| [x.floor() as i32 + dx, y.floor() as i32, z.floor() as i32];
+    for at in [cell(0), cell(3)] {
+        game.chunks
+            .change_block(at, Block::STONE.default_state(), UPDATE_ALL);
+    }
+    // Not into another.
+    steer(&mut game, player, [x + 3.0, y, z]);
+    assert_eq!(boat(&game, boat_id).position, [x, y, z]);
+    // As vanilla, which then looks only at where it goes: past a wall it may.
+    steer(&mut game, player, [x + 6.0, y, z]);
+    assert_eq!(boat(&game, boat_id).position, [x + 6.0, y, z]);
+}
+
+/// The ticks, out of `ticks`, after which a rider who keeps the boat at `to` is kicked.
+fn kicked_after(game: &mut Game, player: i32, to: [f64; 3], ticks: usize) -> Option<usize> {
+    (1..=ticks).find(|_| {
+        steer(game, player, to);
+        game.input(player, Input::TickEnd).unwrap();
+        game.tick();
+        !game.take_expelled().is_empty()
+    })
+}
+
+#[test]
+fn a_boat_kept_in_the_air_gets_its_steerer_kicked() {
+    let (mut game, player, _, [x, y, z]) = aboard();
+    let up = [x, y + 5.0, z];
+    assert_eq!(kicked_after(&mut game, player, up, 200), Some(161));
+
+    // On the floor, and over water, nothing floats.
+    let (mut game, player, _, [x, y, z]) = aboard();
+    assert_eq!(kicked_after(&mut game, player, [x + 1.0, y, z], 200), None);
+    let under = [x.floor() as i32 + 1, y.floor() as i32 + 4, z.floor() as i32];
+    game.chunks
+        .change_block(under, Block::WATER.default_state(), UPDATE_ALL);
+    let over = [x + 1.0, y + 5.0, z];
+    assert_eq!(kicked_after(&mut game, player, over, 200), None);
+}
+
+#[test]
+fn the_chunks_around_a_rider_follow_the_boat() {
+    let (mut game, player, _, [x, y, z]) = aboard();
+    for step in 1..=8 {
+        steer(&mut game, player, [x + 9.0 * f64::from(step), y, z]);
+        advance(&mut game);
+        let at = game.players[&player].player.position;
+        assert!(
+            (at[0] - (x + 9.0 * f64::from(step))).abs() < 1.0e-6,
+            "{step} {at:?}"
+        );
+        // Who sees whom is looked at again where they now are.
+        assert!(game.players[&player].body.moved);
+        game.update_view(player);
+    }
+    // The client is told the middle of what it now sees.
+    let centres = told(&mut game, player, |packet| match packet {
+        Clientbound::SetChunkCacheCenter(centre) => Some(centre.x.0),
+        _ => None,
+    });
+    assert_eq!(centres.last(), Some(&4));
 }

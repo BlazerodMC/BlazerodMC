@@ -43,6 +43,8 @@ pub struct Boat {
     pub(crate) paddles: [bool; 2],
     /// Where it was as the tick began: what a steerer may go is measured from here.
     pub(crate) tick_start: [f64; 3],
+    /// Whether the last move of the one who steers ended on something.
+    pub(crate) rests: bool,
     /// The entry it was read from, for what is not held here.
     saved: Option<Box<Compound>>,
 }
@@ -80,6 +82,7 @@ impl Boat {
             riders_changed: false,
             paddles: [false; 2],
             tick_start: [0.0; 3],
+            rests: false,
             saved: None,
         }
     }

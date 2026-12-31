@@ -7,8 +7,9 @@ use blazerod_protocol::play::entity::MoveVehicle;
 
 use crate::boat::Boat;
 use crate::collision::{Bounds, Mover};
+use crate::game::expel::only_air;
 use crate::game::movement::View;
-use crate::game::{Game, InvalidMovement, encoded};
+use crate::game::{Game, InvalidMovement, encoded, wrap_degrees};
 
 /// `clampHorizontal`, `clampVertical`.
 const FARTHEST: [f64; 3] = [3.0e7, 2.0e7, 3.0e7];
@@ -16,8 +17,6 @@ const FARTHEST: [f64; 3] = [3.0e7, 2.0e7, 3.0e7];
 const TOO_FAST: f64 = 100.0;
 /// The square of how far from the asked place a collision may leave it.
 const WRONG: f64 = 0.0625;
-/// What a box is shrunk by to tell what it is in from what it touches.
-const SKIN: f64 = 1.0e-5;
 
 impl Game {
     /// The boat which `id` steers: only the one in the first seat does.
@@ -56,21 +55,43 @@ impl Game {
             return Ok(());
         }
         let (bounds, mover) = (boat.body.bounds(), boat.body.mover());
-        let was_on_ground = boat.on_ground;
+        let (was_on_ground, rested) = (boat.on_ground, boat.rests);
         let wanted: [f64; 3] = std::array::from_fn(|a| target[a] - from[a]);
         let view = View::new(&self.chunks);
-        let moved = self
+        let outcome = self
             .collider
-            .movement(&view, mover, bounds, wanted, was_on_ground, 0.0)
-            .movement;
+            .movement(&view, mover, bounds, wanted, was_on_ground, 0.0);
+        let mut moved = outcome.movement;
+        // The border is a wall to who is within it (`collectColliders`), though not among what
+        // one "newly enters".
+        let within = self.border.holds_box(
+            [bounds.min[0], bounds.min[2]],
+            [bounds.max[0], bounds.max[2]],
+        );
+        if within {
+            let [west, north, east, south] = self.border.edges();
+            moved[0] = moved[0].clamp(west - bounds.min[0], east - bounds.max[0]);
+            moved[2] = moved[2].clamp(north - bounds.min[2], south - bounds.max[2]);
+        }
         // The height is the client of its (`handleMoveVehicle`).
         let off = squared([wanted[0] - moved[0], 0.0, wanted[2] - moved[2]]);
-        let at = |shift: [f64; 3]| Bounds {
-            min: std::array::from_fn(|a| bounds.min[a] + shift[a] + SKIN),
-            max: std::array::from_fn(|a| bounds.max[a] + shift[a] - SKIN),
+        let there = Bounds {
+            min: std::array::from_fn(|a| bounds.min[a] + wanted[a]),
+            max: std::array::from_fn(|a| bounds.max[a] + wanted[a]),
         };
-        let free = !self.collider.touches(&view, Mover::default(), at([0.0; 3]));
-        if free && (off > WRONG || self.collider.touches(&view, Mover::default(), at(wanted))) {
+        // One which is in a block already may move wrongly, but into nothing new
+        // (`handleMoveVehicle`, which looks only at where it goes).
+        let wrong = off > WRONG
+            && !self
+                .collider
+                .touches(&view, Mover::default(), bounds.shrunk());
+        let refused = wrong || self.collider.touches_new(&view, bounds, there);
+        // `noBlocksAround`, `clientVehicleIsFloating`: the height asked for, and nothing under.
+        let floats = wanted[1] >= -0.03125 && !rested && only_air(&view, there.min, there.max);
+        if let Some(boat) = self.entities.store.get_mut::<Boat>(vehicle) {
+            boat.rests = outcome.collision_below;
+        }
+        if refused {
             self.send_back(id, vehicle);
             return Ok(());
         }
@@ -78,8 +99,11 @@ impl Game {
             return Ok(());
         };
         boat.position = target;
-        boat.yaw = yaw % 360.0;
+        boat.yaw = wrap_degrees(yaw);
         boat.on_ground = on_ground;
+        if let Some(playing) = self.players.get_mut(&id) {
+            playing.watch.vehicle_floating = floats;
+        }
         Ok(())
     }
 
