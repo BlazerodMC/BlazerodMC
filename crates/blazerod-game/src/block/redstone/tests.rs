@@ -966,3 +966,38 @@ fn an_observer_taken_away_tells_what_it_powered_through_a_block() {
     run(&mut circuit, 4);
     assert!(!circuit.lit(beyond));
 }
+
+#[test]
+fn every_skull_says_whether_a_signal_reaches_it_from_any_side() {
+    let states = (0..).map_while(BlockState::from_id);
+    let mut skulls: Vec<Block> = states
+        .map(BlockState::block)
+        .filter(|block| {
+            let name = block.name();
+            name != "minecraft:piston_head" && (name.ends_with("_head") || name.ends_with("_skull"))
+        })
+        .collect();
+    skulls.dedup();
+    // Seven kinds, on a floor or a wall.
+    assert_eq!(skulls.len(), 14, "{skulls:?}");
+    let at = [0, 64, 0];
+    let sides = [
+        [1, 64, 0],
+        [-1, 64, 0],
+        [0, 65, 0],
+        [0, 63, 0],
+        [0, 64, 1],
+        [0, 64, -1],
+    ];
+    for skull in skulls {
+        for side in sides {
+            let mut circuit = Circuit::new(&[]);
+            circuit.set(at, skull.default_state());
+            let powered = |circuit: &Circuit| circuit.state(at).get(properties::POWERED);
+            circuit.set(side, Block::REDSTONE_BLOCK.default_state());
+            assert_eq!(powered(&circuit), Some(true), "{skull:?} {side:?}");
+            circuit.set(side, Block::AIR.default_state());
+            assert_eq!(powered(&circuit), Some(false), "{skull:?} {side:?}");
+        }
+    }
+}

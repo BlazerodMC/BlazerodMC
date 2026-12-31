@@ -5,6 +5,7 @@
 
 mod choice;
 pub mod decay;
+mod entities;
 pub mod ground;
 pub mod jigsaw;
 pub mod layout;

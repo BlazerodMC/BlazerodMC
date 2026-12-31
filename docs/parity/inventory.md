@@ -7,7 +7,7 @@
 | INV-0003 | `blast_furnace` menu | reports/registries.json (menu) | #70 | done | #551, #894 | game::furnaces::menu_tests::each_furnace_opens_its_menu_with_its_values |
 | INV-0004 | `brewing_stand` menu | reports/registries.json (menu) | #70 | done | #822 | `game::furnaces::brewing_menu_tests::the_window_opens_and_shows_the_brew_and_the_fuel`, `game::furnaces::brewing_menu_tests::a_brew_is_followed_in_the_window` |
 | INV-0005 | `cartography_table` menu | reports/registries.json (menu) | #70 | done | #905 | `game::window::cartography_tests::a_right_click_opens_the_table` |
-| INV-0006 | `crafter_3x3` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0006 | `crafter_3x3` menu | reports/registries.json (menu) | #70 | done | | game::window::crafter_tests::a_right_click_opens_the_window_of_a_crafter |
 | INV-0007 | `crafting` menu | reports/registries.json (menu) | #70 | done | #894 | game::window::tests::a_right_click_opens_the_table_and_shows_its_slots |
 | INV-0008 | `enchantment` menu | reports/registries.json (menu) | #70 | done | #833 | `game::window::enchanting_tests::a_right_click_opens_the_table_and_tells_its_ten_values` |
 | INV-0009 | `furnace` menu | reports/registries.json (menu) | #70 | done | #551, #894 | game::furnaces::menu_tests::each_furnace_opens_its_menu_with_its_values |
@@ -35,7 +35,7 @@
 | INV-0031 | Recipe placement from the book: recipe unlocked, placement possible, ghost if ingredients are missing | server/network/ServerGamePacketListenerImpl.java handlePlaceRecipe | #71 | done | #PR3 | `game::recipes::tests::a_click_on_a_recipe_fills_the_grid_and_the_client_is_told` |
 | INV-0032 | Selection of a villager trade and automatic moving of ingredients | server/network/ServerGamePacketListenerImpl.java handleSelectTrade | #71 | todo | | |
 | INV-0033 | Selection of an item in a bundle | server/network/ServerGamePacketListenerImpl.java handleBundleItemSelectedPacket | #71 | todo | | |
-| INV-0034 | Disabling of crafter slots | server/network/ServerGamePacketListenerImpl.java handleContainerSlotStateChanged | #71 | todo | | |
+| INV-0034 | Disabling of crafter slots | server/network/ServerGamePacketListenerImpl.java handleContainerSlotStateChanged | #71 | done | | game::window::crafter_tests::an_empty_slot_is_turned_off_and_on, a_spectator_and_another_window_turn_nothing_off |
 | INV-0035 | Beacon effects validated (kick if invalid) | server/network/ServerGamePacketListenerImpl.java handleSetBeaconPacket | #72 | todo | | |
 | INV-0036 | Renaming at the anvil by packet, menu still valid | server/network/ServerGamePacketListenerImpl.java handleRenameItem | #72 | done | #829 | `game::window::anvil_tests::a_name_is_bounded_filtered_and_costs_a_level`, `game::window::anvil_tests::a_rename_is_not_heard_without_the_anvil` |
 | INV-0037 | Stack comparison by hash of the components sent by the client | network/HashedStack.java ActualItem.matches | #70 | todo | | |
@@ -93,7 +93,7 @@
 | INV-0089 | Trading: payments returned on close | world/inventory/MerchantMenu.java removed | #75 | todo | | |
 | INV-0090 | Trading: result computed with both payment orders | world/inventory/MerchantContainer.java updateSellItem | #75 | todo | | |
 | INV-0091 | Trading: transaction, villager XP, statistic | world/inventory/MerchantResultSlot.java onTake | #75 | todo | | |
-| INV-0092 | Crafter: slots that can be disabled, result preview | world/inventory/CrafterMenu.java setSlotState | #74 | todo | | |
+| INV-0092 | Crafter: slots that can be disabled, result preview | world/inventory/CrafterMenu.java setSlotState | #74 | done | | game::window::crafter_tests::what_the_grid_would_make_is_shown_and_cannot_be_taken |
 | INV-0093 | Lectern: page change, jump and book removal (if allowed) | world/inventory/LecternMenu.java clickMenuButton | #75 | todo | | |
 | INV-0094 | Recipe placement: removal of the old grid and ghost recipes | world/inventory/AbstractCraftingMenu.java handlePlacement | #73 | done | #PR3 | `game::recipes::tests::a_recipe_with_things_missing_is_shown_as_a_ghost` |
 | INV-0095 | Shulker: forbidden to put other containers in it | world/inventory/ShulkerBoxSlot.java mayPlace | #75 | done | #979 | game::window::shulker_tests::no_shulker_box_goes_into_a_shulker_box |
@@ -110,7 +110,7 @@
 | INV-0106 | 3×3 dispenser/dropper grid with shift-click | world/inventory/DispenserMenu.java quickMoveStack | #74 | done | #945 | game::window::container_tests::no_click_on_a_dropper_makes_or_loses_an_item |
 | INV-0107 | 5-slot hopper menu with opening and closing signaled | world/inventory/HopperMenu.java removed | #74 | done | #907, #939 | game::window::container_tests::a_hopper_opens_as_a_menu_of_five_slots, game::window::opener_tests::a_hopper_is_silent_and_counts_nobody |
 | INV-0108 | Jukebox with a 27-slot inventory with synced playback position | world/inventory/JukeboxMenu.java getPlayingNextPos | #74 | todo | | |
-| INV-0109 | Crafter: result in a fake slot that cannot be taken, recomputed on each change, disabled slots refusing deposits | world/inventory/CrafterMenu.java refreshRecipeResult | #74 | todo | | |
+| INV-0109 | Crafter: result in a fake slot that cannot be taken, recomputed on each change, disabled slots refusing deposits | world/inventory/CrafterMenu.java refreshRecipeResult | #74 | done | | game::window::crafter_tests::what_the_grid_would_make_is_shown_and_cannot_be_taken, nothing_goes_by_hand_into_a_slot_turned_off |
 | INV-0110 | Furnaces: shift-click to the ingredient slot if smeltable, otherwise fuel if it has the cooking_fuel component | world/inventory/AbstractFurnaceMenu.java quickMoveStack | #73 | done | #557 | a_shift_click_sends_each_item_where_it_is_used |
 | INV-0111 | Fuel slot: empty bucket accepted, limited to 1 | world/inventory/FurnaceFuelSlot.java getMaxStackSize | #74 | done | #557 | the_fuel_slot_takes_one_bucket_and_the_result_slot_nothing |
 | INV-0112 | Brewing stand: shift-click routing (brewing_fuel fuel, reagent, potion) and advancement on taking a potion | world/inventory/BrewingStandMenu.java quickMoveStack | #73 | wip | #822 | `game::furnaces::brewing_menu_tests::shift_clicks_put_each_item_in_its_slot` (missing: no advancement for a potion taken) |

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use blazerod_data::{Block, SoundEvent, properties};
+use blazerod_data::{Block, Item, SoundEvent, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::GameEventKind;
@@ -11,10 +11,12 @@ use blazerod_world::save::GameType;
 use blazerod_world::section;
 
 use super::*;
+use crate::arrow::Arrow;
 use crate::collision::BlockView;
 use crate::game::movement::tests::{advance as tick, entered, packets};
 use crate::game::sleeping::tests::{NIGHT, asleep, bedroom, click};
 use crate::game::tests::{advance, game, join};
+use crate::inventory::Stack;
 use crate::loaded_chunks::LoadedChunk;
 use crate::world_change::UPDATE_ALL;
 
@@ -488,5 +490,24 @@ fn rain_at_the_head_puts_fire_out() {
         game.tick_hazards();
         assert!(!game.is_raining_at(FEET));
         assert_eq!(game.players[&id].player.fire_ticks > 0, burns, "{roofed}");
+    }
+}
+
+#[test]
+fn rain_puts_a_burning_arrow_out_under_the_open_sky() {
+    for (roofed, burns) in [(false, false), (true, true)] {
+        let (mut game, _) = land("minecraft:plains", false);
+        pour(&mut game);
+        if roofed {
+            set(&mut game, [0, -56, 0], Block::STONE);
+        }
+        let at = [0.5, -58.5, 0.5];
+        let ammunition = Stack::new(Item::ARROW, 1, Compound::new());
+        let mut arrow = Arrow::new(900_000, 1, at, ammunition);
+        arrow.fire = 2000;
+        game.add_entity(arrow);
+        game.tick();
+        let fire = game.entities.store.get::<Arrow>(900_000).unwrap().fire;
+        assert_eq!(fire > 0, burns, "{roofed} {fire}");
     }
 }
