@@ -102,6 +102,7 @@ mod hunger;
 mod ignite;
 mod item_harm;
 mod items;
+mod jukebox;
 mod maps;
 mod tilting;
 mod tnt;

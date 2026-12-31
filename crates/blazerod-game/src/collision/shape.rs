@@ -72,6 +72,11 @@ pub trait BlockView {
     fn comparator_output(&self, _pos: [i32; 3]) -> u8 {
         0
     }
+
+    /// Whether the jukebox at `pos` has a song on.
+    fn song_playing(&self, _pos: [i32; 3]) -> bool {
+        false
+    }
 }
 
 /// What certain shapes ask of the entity.
