@@ -26,7 +26,7 @@ use crate::arrow::{Arrow, Pickup, Target, Targets, power};
 use crate::block::redstone::ARROW_ON_TARGET;
 use crate::collision::BlockView;
 use crate::collision::Bounds;
-use crate::entities::flying::{Flying, by_flight};
+use crate::entities::flying::{Flying, any_flying, by_flight};
 use crate::entities::{Entity, Of, section};
 use crate::entity_data::ARROW_COUNT;
 use crate::inventory::{Slot, Stack};
@@ -254,20 +254,20 @@ impl Game {
 
     /// Those the arrows may strike: the players alive who are not spectators.
     pub(super) fn targets(&self) -> Targets {
+        if !any_flying(&self.entities.store) {
+            return Targets::default();
+        }
         // By `by_flight!`, so that no kind in flight can be left out and hit nobody.
-        let mut flies = false;
-        let flying = self.entities.store.live().filter_map(|entry| {
+        let mut walked = 0;
+        let all = self.entities.store.live().inspect(|_| walked += 1);
+        let flying = all.filter_map(|entry| {
             by_flight!(&entry.entity, one => {
-                flies = true;
                 one.aim().map(|movement| (one.id(), one.bounds(), movement))
             }, {
                 _ => None,
             })
         });
         let flying: Vec<_> = flying.collect();
-        if !flies {
-            return Targets::default();
-        }
         let spared = !self.game_rules.values.pvp;
         let players = self.players.iter().map(|(&id, playing)| {
             let position = playing.player.position;
@@ -335,6 +335,7 @@ impl Game {
             players,
             near,
             looked: looked.get(),
+            walked,
         }
     }
 

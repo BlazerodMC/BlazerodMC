@@ -403,3 +403,41 @@ fn a_rocket_of_the_storage_is_not_loaded_and_a_bow_takes_none() {
     draw(&mut game, id, 26);
     assert!(game.arrows().is_empty() && rockets(&game).is_empty());
 }
+
+#[test]
+fn a_rocket_of_the_main_hand_is_loaded_into_the_crossbow_of_the_other() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    advance(&mut game, &[]);
+    hold(&mut game, id, 0, "minecraft:firework_rocket", None);
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.inventory_mut().slots[OFF_HAND_SLOT] =
+        Slot::Stack(Stack::plain(Item::CROSSBOW, 1));
+    playing.loading = 0;
+    let input = Input::UseItem {
+        sequence: 1,
+        offhand: true,
+        rotation: [0.0; 2],
+    };
+    game.input(id, input).unwrap();
+    for _ in 0..26 {
+        advance(&mut game, &[]);
+    }
+    let_go(&mut game, id);
+    let crossbow = slot(&mut game, id, OFF_HAND_SLOT).unwrap();
+    assert_eq!(loaded(&crossbow).len(), 1);
+    assert!(slot(&mut game, id, 0).is_none());
+}
+
+#[test]
+fn multishot_sends_its_second_and_third_rocket_to_either_side() {
+    let (mut game, id) = gunner(GameType::Survival, 1, enchanted("minecraft:multishot", 1));
+    draw(&mut game, id, 26);
+    press(&mut game, id);
+    // Looking south, in the order shot: straight, then 10 degrees to +x, then to -x.
+    let sides: Vec<f64> = rockets(&game).iter().map(|r| r.velocity[0]).collect();
+    let side = 1.6 * 10.0_f64.to_radians().sin();
+    for (got, want) in sides.iter().zip([0.0, side, -side]) {
+        assert!((got - want).abs() < 0.08, "{sides:?}");
+    }
+    assert!(rockets(&game).iter().all(|r| r.velocity[2] > 1.4));
+}
