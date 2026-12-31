@@ -22,8 +22,8 @@ const AIMED: [i32; 3] = [2, -58, 0];
 /// which is written takes its names out, and a new refusal fails the test.
 const REFUSED: &[(&str, &str)] = &[
     (
-        "leaves on water and mossy carpets are not written",
-        "lily_pad frogspawn big_dripleaf pale_moss_carpet",
+        "their item is laid on water by its use, which this test does not make",
+        "lily_pad frogspawn",
     ),
     (
         "corals do not die",
@@ -36,12 +36,6 @@ const REFUSED: &[(&str, &str)] = &[
     ),
     ("tripwire is not written", "string tripwire_hook"),
     ("scaffolding is not written", "scaffolding"),
-    (
-        "shelves are not written",
-        "oak_shelf spruce_shelf birch_shelf jungle_shelf acacia_shelf cherry_shelf \
-         dark_oak_shelf pale_oak_shelf mangrove_shelf bamboo_shelf crimson_shelf warped_shelf \
-         poplar_shelf",
-    ),
     (
         "its behaviour is not written",
         "crafter vault potent_sulfur powder_snow_bucket",

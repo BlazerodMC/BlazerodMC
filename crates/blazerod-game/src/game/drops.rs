@@ -16,13 +16,13 @@ use super::Game;
 use super::breaking::DESTROY_PARTICLES;
 use super::drop::POPPED_DELAY;
 use super::place::BLOCKS_SOURCE;
-use crate::block::Direction;
+use crate::block::{Direction, has_tag};
 use crate::collision::BlockView;
 use crate::inventory::{Slot, Stack};
 use crate::item_entity::{HALF_WIDTH, HEIGHT};
-use crate::loot::{BlockDrops, Broken, Cause, Context, LootTables, RandomSequences, Tool};
+use crate::loot::{BlockDrops, Broken, Cause, Context, Drop, LootTables, RandomSequences, Tool};
 use crate::tool::{self, Against};
-use crate::world_change::UPDATE_CLIENTS;
+use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS};
 pub(super) use entity::{kept_back, shattered};
 
 /// `setDefaultPickUpDelay`.
@@ -39,7 +39,7 @@ pub(super) struct Loot {
     /// The generator of the dimension.
     pub(super) level: LegacyRandom,
     /// The game rule `block_drops`.
-    block_drops: bool,
+    pub(super) block_drops: bool,
     #[cfg(test)]
     pub(super) spawned: Vec<BlockDrops>,
 }
@@ -161,25 +161,40 @@ impl Game {
         #[cfg(test)]
         self.loot.spawned.push(drops.clone());
         for drop in drops.stacks {
-            let copied = held.map(|(held, state)| entity::components(held, drop.copied, state));
-            let mut components = drop.components();
-            if let Some(copied) = copied {
-                let all = components.get_or_insert_with(Compound::new);
-                for (key, value) in copied.iter() {
-                    all.insert(key.clone(), value.clone());
-                }
-            }
-            let components = components.map(Tag::Compound);
-            let stack = crate::crafting::stack(drop.item, drop.count, components.as_ref());
-            let mut left = drop.count;
-            while left > 0 {
-                let count = left.min(stack.kind.max);
-                self.pop_resource(pos, stack.with_count(count));
-                left -= count;
+            for stack in split(drop, held) {
+                self.pop_resource(pos, stack);
             }
         }
         let center = [pos.x, pos.y, pos.z].map(|c| f64::from(c) + 0.5);
         self.award_experience(center, [0.0; 3], drops.experience);
+    }
+
+    /// The stacks which the block gives, for the caller to let fall.
+    pub(super) fn rolled_stacks(
+        &mut self,
+        pos: BlockPos,
+        broken: &Broken,
+        entity: Option<&Compound>,
+    ) -> Vec<Stack> {
+        let loot = &mut self.loot;
+        let rolled = TABLES.block_drops(
+            broken,
+            &mut loot.sequences,
+            loot.world_seed,
+            &mut loot.level,
+        );
+        match rolled {
+            Ok(drops) => {
+                let held = entity.map(|entity| (entity, broken.state));
+                let stacks = drops.stacks.into_iter();
+                stacks.flat_map(|drop| split(drop, held)).collect()
+            }
+            Err(refusal) => {
+                let name = broken.state.block().name();
+                log::warn!("What {name} at {pos:?} gives is lost: {refusal:?}");
+                Vec::new()
+            }
+        }
     }
 
     /// What leaves give as they decay (`Block.dropResources`, with no tool).
@@ -284,6 +299,29 @@ impl Game {
             if state.block() == Block::TURTLE_EGG {
                 self.decrease_eggs(pos, state);
             }
+            // `#prevents_ice_melting`.
+            let silk = enchantments.iter().any(|e| e.0 == "minecraft:silk_touch");
+            if matches!(state.block().class(), "IceBlock" | "FrostedIceBlock") && !silk {
+                self.melt_broken(pos);
+            }
+        }
+    }
+
+    /// `IceBlock.playerDestroy`: water is left where something lies below, but not where it
+    /// evaporates.
+    fn melt_broken(&mut self, pos: BlockPos) {
+        let BlockPos { x, y, z } = pos;
+        if self.chunks.fluid_rules.water_evaporates {
+            return;
+        }
+        let holds = self.chunks.block_state(x, y - 1, z).is_some_and(|below| {
+            let block = below.block();
+            has_tag(block, "minecraft:ice_melts_when_destroyed_above")
+                || matches!(block, Block::WATER | Block::LAVA | Block::BUBBLE_COLUMN)
+        });
+        if holds {
+            let water = Block::WATER.default_state();
+            self.chunks.change_block([x, y, z], water, UPDATE_ALL);
         }
     }
 
@@ -376,6 +414,29 @@ pub(super) fn double_plant(block: Block) -> bool {
         "TallSeagrassBlock",
     ]
     .contains(&block.class())
+}
+
+/// The stacks of `drop`, none larger than its maximum (`LootTable.createStackSplitter`), with the
+/// components which the block entity `held` gives.
+fn split(drop: Drop, held: Option<(&Compound, BlockState)>) -> Vec<Stack> {
+    let copied = held.map(|(held, state)| entity::components(held, drop.copied, state));
+    let mut components = drop.components();
+    if let Some(copied) = copied {
+        let all = components.get_or_insert_with(Compound::new);
+        for (key, value) in copied.iter() {
+            all.insert(key.clone(), value.clone());
+        }
+    }
+    let components = components.map(Tag::Compound);
+    let stack = crate::crafting::stack(drop.item, drop.count, components.as_ref());
+    let mut stacks = Vec::new();
+    let mut left = drop.count;
+    while left > 0 {
+        let count = left.min(stack.kind.max);
+        stacks.push(stack.with_count(count));
+        left -= count;
+    }
+    stacks
 }
 
 #[cfg(test)]

@@ -97,6 +97,11 @@ pub struct Server {
 }
 
 impl Server {
+    /// The folder it runs in.
+    pub fn dir(&self) -> &Path {
+        self.log.parent().unwrap_or(&self.log)
+    }
+
     /// Our binary, in the throwaway directory `dir`, with slots for `bots`.
     pub fn ours(binary: &Path, dir: &Path, gamemode: &str, bots: usize) -> Result<Self> {
         // Our own server, for a test run: this file does not commit vanilla.

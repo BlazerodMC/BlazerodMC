@@ -1,4 +1,4 @@
-help gamerule (advance_time|advance_weather|block_drops|drowning_damage|ender_pearls_vanish_on_death|entity_drops|fall_damage|fire_damage|fire_spread_radius_around_player|freeze_damage|lava_source_conversion|max_block_modifications|max_snow_accumulation_height|minecraft:advance_time|minecraft:advance_weather|minecraft:block_drops|minecraft:drowning_damage|minecraft:ender_pearls_vanish_on_death|minecraft:entity_drops|minecraft:fall_damage|minecraft:fire_damage|minecraft:fire_spread_radius_around_player|minecraft:freeze_damage|minecraft:lava_source_conversion|minecraft:max_block_modifications|minecraft:max_snow_accumulation_height|minecraft:natural_health_regeneration|minecraft:player_movement_check|minecraft:players_sleeping_percentage|minecraft:pvp|minecraft:random_tick_speed|minecraft:spawn_mobs|minecraft:spawn_monsters|minecraft:spawner_blocks_work|minecraft:spread_vines|minecraft:tnt_explodes|minecraft:water_source_conversion|natural_health_regeneration|player_movement_check|players_sleeping_percentage|pvp|random_tick_speed|spawn_mobs|spawn_monsters|spawner_blocks_work|spread_vines|tnt_explodes|water_source_conversion)
+help gamerule (advance_time|advance_weather|block_drops|block_explosion_drop_decay|drowning_damage|ender_pearls_vanish_on_death|entity_drops|fall_damage|fire_damage|fire_spread_radius_around_player|freeze_damage|lava_source_conversion|max_block_modifications|max_snow_accumulation_height|minecraft:advance_time|minecraft:advance_weather|minecraft:block_drops|minecraft:block_explosion_drop_decay|minecraft:drowning_damage|minecraft:ender_pearls_vanish_on_death|minecraft:entity_drops|minecraft:fall_damage|minecraft:fire_damage|minecraft:fire_spread_radius_around_player|minecraft:freeze_damage|minecraft:lava_source_conversion|minecraft:max_block_modifications|minecraft:max_snow_accumulation_height|minecraft:mob_explosion_drop_decay|minecraft:mob_griefing|minecraft:natural_health_regeneration|minecraft:player_movement_check|minecraft:players_sleeping_percentage|minecraft:pvp|minecraft:random_tick_speed|minecraft:spawn_mobs|minecraft:spawn_monsters|minecraft:spawner_blocks_work|minecraft:spread_vines|minecraft:tnt_explodes|minecraft:tnt_explosion_drop_decay|minecraft:water_source_conversion|mob_explosion_drop_decay|mob_griefing|natural_health_regeneration|player_movement_check|players_sleeping_percentage|pvp|random_tick_speed|spawn_mobs|spawn_monsters|spawner_blocks_work|spread_vines|tnt_explodes|tnt_explosion_drop_decay|water_source_conversion)
 2 gamerule restricted
 2 gamerule advance_time <value> run Plain(CommandArgumentType(4))
 2 gamerule advance_time run
@@ -6,6 +6,8 @@ help gamerule (advance_time|advance_weather|block_drops|drowning_damage|ender_pe
 2 gamerule advance_weather run
 2 gamerule block_drops <value> run Plain(CommandArgumentType(4))
 2 gamerule block_drops run
+2 gamerule block_explosion_drop_decay <value> run Plain(CommandArgumentType(4))
+2 gamerule block_explosion_drop_decay run
 2 gamerule drowning_damage <value> run Plain(CommandArgumentType(4))
 2 gamerule drowning_damage run
 2 gamerule ender_pearls_vanish_on_death <value> run Plain(CommandArgumentType(4))
@@ -32,6 +34,8 @@ help gamerule (advance_time|advance_weather|block_drops|drowning_damage|ender_pe
 2 gamerule minecraft:advance_weather run
 2 gamerule minecraft:block_drops <value> run Plain(CommandArgumentType(4))
 2 gamerule minecraft:block_drops run
+2 gamerule minecraft:block_explosion_drop_decay <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:block_explosion_drop_decay run
 2 gamerule minecraft:drowning_damage <value> run Plain(CommandArgumentType(4))
 2 gamerule minecraft:drowning_damage run
 2 gamerule minecraft:ender_pearls_vanish_on_death <value> run Plain(CommandArgumentType(4))
@@ -52,6 +56,10 @@ help gamerule (advance_time|advance_weather|block_drops|drowning_damage|ender_pe
 2 gamerule minecraft:max_block_modifications run
 2 gamerule minecraft:max_snow_accumulation_height <value> run Integer(Bounds { min: Some(0), max: Some(8) })
 2 gamerule minecraft:max_snow_accumulation_height run
+2 gamerule minecraft:mob_explosion_drop_decay <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:mob_explosion_drop_decay run
+2 gamerule minecraft:mob_griefing <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:mob_griefing run
 2 gamerule minecraft:natural_health_regeneration <value> run Plain(CommandArgumentType(4))
 2 gamerule minecraft:natural_health_regeneration run
 2 gamerule minecraft:player_movement_check <value> run Plain(CommandArgumentType(4))
@@ -72,8 +80,14 @@ help gamerule (advance_time|advance_weather|block_drops|drowning_damage|ender_pe
 2 gamerule minecraft:spread_vines run
 2 gamerule minecraft:tnt_explodes <value> run Plain(CommandArgumentType(4))
 2 gamerule minecraft:tnt_explodes run
+2 gamerule minecraft:tnt_explosion_drop_decay <value> run Plain(CommandArgumentType(4))
+2 gamerule minecraft:tnt_explosion_drop_decay run
 2 gamerule minecraft:water_source_conversion <value> run Plain(CommandArgumentType(4))
 2 gamerule minecraft:water_source_conversion run
+2 gamerule mob_explosion_drop_decay <value> run Plain(CommandArgumentType(4))
+2 gamerule mob_explosion_drop_decay run
+2 gamerule mob_griefing <value> run Plain(CommandArgumentType(4))
+2 gamerule mob_griefing run
 2 gamerule natural_health_regeneration <value> run Plain(CommandArgumentType(4))
 2 gamerule natural_health_regeneration run
 2 gamerule player_movement_check <value> run Plain(CommandArgumentType(4))
@@ -94,5 +108,7 @@ help gamerule (advance_time|advance_weather|block_drops|drowning_damage|ender_pe
 2 gamerule spread_vines run
 2 gamerule tnt_explodes <value> run Plain(CommandArgumentType(4))
 2 gamerule tnt_explodes run
+2 gamerule tnt_explosion_drop_decay <value> run Plain(CommandArgumentType(4))
+2 gamerule tnt_explosion_drop_decay run
 2 gamerule water_source_conversion <value> run Plain(CommandArgumentType(4))
 2 gamerule water_source_conversion run

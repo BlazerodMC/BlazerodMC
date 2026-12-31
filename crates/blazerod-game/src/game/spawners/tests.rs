@@ -56,6 +56,10 @@ fn held(game: &Game) -> &Spawner {
     &game.chunks.spawners()[0].spawner
 }
 
+/// The places of a batch are drawn: now and then all of them are in the floor or too far, and it
+/// is tried again at the next tick. This many ticks in a row are not all like that.
+const BATCH_TRIES: usize = 40;
+
 /// Ticks until there is a zombie, `most` at most.
 fn until_made(game: &mut Game, most: usize) -> bool {
     (0..most).any(|_| {
@@ -111,8 +115,9 @@ fn it_counts_down_only_with_a_living_player_within_its_range() {
 fn it_makes_no_more_than_may_be_nearby() {
     let fields = format!("{LIT},Delay:0s,MinSpawnDelay:1s,MaxSpawnDelay:1s,MaxNearbyEntities:3s");
     let (mut game, _) = dungeon(&fields);
+    // The spawner alone: a zombie which walks out of its reach would make room for another.
     for _ in 0..40 {
-        game.tick();
+        game.tick_spawners();
     }
     assert_eq!(zombies(&game).len(), 3);
 }
@@ -126,12 +131,11 @@ fn the_players_are_told_of_what_it_makes() {
     ));
     game.chunks.keep_block_entity(AT, entry);
     game.chunks.hold_spawner(AT);
-    game.tick();
+    assert!(until_made(&mut game, BATCH_TRIES));
     let made = zombies(&game).len();
     // The block events of a tick have run before its block entities.
     game.tick();
     let sent = packets(&mut game, player);
-    assert!(made > 0);
     let count = |wanted: fn(&Clientbound) -> bool| sent.iter().filter(|p| wanted(p)).count();
     let flames = |p: &Clientbound| matches!(p, Clientbound::LevelEvent(e) if e.event == 2004);
     let poof = |p: &Clientbound| matches!(p, Clientbound::EntityEvent(e) if e.event == 20);
@@ -173,8 +177,8 @@ fn its_own_light_limits_replace_the_dark_and_peaceful_keeps_monsters_away() {
         ));
         game.chunks.keep_block_entity(AT, entry);
         game.chunks.hold_spawner(AT);
-        game.tick();
-        assert_eq!(!zombies(&game).is_empty(), made, "{sky} {difficulty:?}");
+        let found = until_made(&mut game, BATCH_TRIES);
+        assert_eq!(found, made, "{sky} {difficulty:?}");
     }
 }
 
@@ -201,8 +205,7 @@ fn an_entry_written_anew_is_read_anew() {
         entry.insert("SpawnData", lit.get("SpawnData").unwrap().clone());
         entry.insert("Delay", Tag::Short(0));
     });
-    game.tick();
-    assert!(!zombies(&game).is_empty());
+    assert!(until_made(&mut game, BATCH_TRIES));
 }
 
 /// The work of spawners which nobody is near is a look at each and at the players.
@@ -310,4 +313,16 @@ fn the_attempts_of_a_time_are_bounded() {
     };
     assert_eq!(drawn(256), drawn(100_000));
     assert_ne!(drawn(255), drawn(256));
+}
+
+/// However many may be nearby, 256 is the most.
+#[test]
+fn the_creatures_nearby_are_bounded() {
+    let (mut game, _) = dungeon(&format!(
+        "{LIT},Delay:0s,MinSpawnDelay:1s,MaxSpawnDelay:1s,MaxNearbyEntities:30000s,SpawnCount:30000s,SpawnRange:16s"
+    ));
+    for _ in 0..20 {
+        game.tick_spawners();
+    }
+    assert_eq!(zombies(&game).len(), 256);
 }

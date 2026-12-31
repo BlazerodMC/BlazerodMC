@@ -15,7 +15,7 @@ use super::ticking::leaf_distance;
 use super::update;
 use super::update::mushroom_face;
 use super::vine;
-use super::{Direction, Refusal, attach, chorus, connect, multiface, shelf, signs};
+use super::{Direction, Refusal, attach, chorus, connect, dripleaf, moss, multiface, shelf, signs};
 use crate::collision::BlockView;
 use crate::container;
 
@@ -43,9 +43,12 @@ pub(super) fn state<V: BlockView>(
     let away = || facing(context.horizontal().opposite());
     match block.placement() {
         "Block" | "PitcherCropBlock" => Ok(base),
+        "BigDripleafBlock" => dripleaf::placement(context),
+        "MossyCarpetBlock" => moss::placement(context),
         "GrowingPlantBlock" | "KelpBlock" => growing::placement(context, block),
         "MultifaceBlock" => multiface::placement(context, block),
         "ShelfMushroomBlock" => shelf::placement(context, block),
+        "ShelfBlock" => watered(with(away()?, properties::POWERED, context.powered(pos)?)?),
         "BarrierBlock" | "HeavyCoreBlock" | "MangroveRootsBlock" | "HangingRootsBlock"
         | "SculkSensorBlock" | "SculkShriekerBlock" => watered(base),
         // In place of water too, whatever its level.

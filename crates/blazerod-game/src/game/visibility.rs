@@ -92,6 +92,7 @@ fn state(player: &Player, head_yaw: f32, velocity: [f64; 3], pushed: bool) -> St
         pushed,
         sync_position: false,
         collided: [false; 2],
+        exact: false,
     }
 }
 
@@ -417,6 +418,7 @@ impl Game {
                 playing.refresh_equipment();
             }
             playing.send_bench_data();
+            playing.unlock_by_items();
             let body = &mut playing.body;
             let changes = body.equipment.change(id, selected);
             for packet in changes.into_iter().flatten() {

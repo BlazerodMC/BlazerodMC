@@ -17,6 +17,7 @@ mod lists;
 pub(super) mod place;
 
 use super::Game;
+use crate::chunk_levels::BLOCK_TICKING_LEVEL;
 use crate::entities::census::Counts;
 use crate::mob::Category;
 
@@ -123,6 +124,21 @@ impl Game {
             self.spawning.counted_from = from;
         }
         self.spawning.count
+    }
+
+    /// The chunks which someone is close to have a tick more lived in them, those which
+    /// tick blocks (`tickSpawningChunk`): the local difficulty grows with it.
+    pub(super) fn live_in_chunks(&self) {
+        let players = self.players.values();
+        for playing in players.filter(|p| p.player.game_mode != GameType::Spectator) {
+            for at in around(playing.player.position) {
+                if self.tickets.levels(at).loading <= BLOCK_TICKING_LEVEL
+                    && let Some(chunk) = self.chunks.get(at)
+                {
+                    chunk.live(self.time);
+                }
+            }
+        }
     }
 
     /// The categories which the rules and the hour allow in this tick.

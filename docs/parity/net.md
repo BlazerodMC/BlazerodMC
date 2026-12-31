@@ -128,8 +128,8 @@
 | NET-0124 | Clientbound play packet `pong_response` | reports/packets.json | #49 | done | #320 | `play::entry_packets_match_vanilla` |
 | NET-0125 | Clientbound play packet `post_effects` | reports/packets.json | #49 | done | #320 | `play::common_packets_use_play_ids` |
 | NET-0126 | Clientbound play packet `projectile_power` | reports/packets.json | #49 | todo | | |
-| NET-0127 | Clientbound play packet `recipe_book_add` | reports/packets.json | #49 | todo | | |
-| NET-0128 | Clientbound play packet `recipe_book_remove` | reports/packets.json | #49 | todo | | |
+| NET-0127 | Clientbound play packet `recipe_book_add` | reports/packets.json | #49 | done | #1000 | `game::commands::recipe::tests::a_recipe_is_given_and_taken_once` |
+| NET-0128 | Clientbound play packet `recipe_book_remove` | reports/packets.json | #49 | done | #1000 | `game::commands::recipe::tests::a_recipe_is_given_and_taken_once` |
 | NET-0129 | Clientbound play packet `recipe_book_settings` | reports/packets.json | #49 | done | #320 | `play::entry_packets_match_vanilla` |
 | NET-0130 | Clientbound play packet `remove_entities` | reports/packets.json | #49 | done | #322 | `play_entity::entity_packets_match_vanilla` |
 | NET-0131 | Clientbound play packet `remove_mob_effect` | reports/packets.json | #49 | todo | | |
@@ -173,7 +173,7 @@
 | NET-0169 | Clientbound play packet `set_titles_animation` | reports/packets.json | #51 | todo | | |
 | NET-0170 | Clientbound play packet `show_dialog` | reports/packets.json | #51 | todo | | |
 | NET-0171 | Clientbound play packet `sound` | reports/packets.json | #51 | todo | | |
-| NET-0172 | Clientbound play packet `sound_entity` | reports/packets.json | #51 | todo | | |
+| NET-0172 | Clientbound play packet `sound_entity` | reports/packets.json | #51 | wip | #1013 | `game::arrows::tests::riptide_throws_the_wet_player_and_keeps_the_trident` (missing: only the throw of Riptide is sent as one) |
 | NET-0173 | Clientbound play packet `start_configuration` | reports/packets.json | #51 | todo | | |
 | NET-0174 | Clientbound play packet `stop_sound` | reports/packets.json | #51 | todo | | |
 | NET-0175 | Clientbound play packet `store_cookie` | reports/packets.json | #51 | done | #320 | `play::common_packets_use_play_ids` |
@@ -241,8 +241,8 @@
 | NET-0237 | Serverbound play packet `player_loaded` | reports/packets.json | #54 | done | #321 | `play_serverbound::serverbound_packets_match_vanilla` |
 | NET-0238 | Serverbound play packet `pong` | reports/packets.json | #54 | done | #321 | `play_serverbound::serverbound_packets_match_vanilla` |
 | NET-0239 | Serverbound play packet `punch` | reports/packets.json | #54 | done | #321 | `play_serverbound::serverbound_packets_match_vanilla` |
-| NET-0240 | Serverbound play packet `recipe_book_change_settings` | reports/packets.json | #54 | todo | | |
-| NET-0241 | Serverbound play packet `recipe_book_seen_recipe` | reports/packets.json | #54 | todo | | |
+| NET-0240 | Serverbound play packet `recipe_book_change_settings` | reports/packets.json | #54 | done | #1000 | `game::commands::recipe::tests::what_the_client_changes_is_saved` |
+| NET-0241 | Serverbound play packet `recipe_book_seen_recipe` | reports/packets.json | #54 | done | #1000 | `game::commands::recipe::tests::what_the_client_changes_is_saved` |
 | NET-0242 | Serverbound play packet `rename_item` | reports/packets.json | #54 | todo | | |
 | NET-0243 | Serverbound play packet `resource_pack` | reports/packets.json | #54 | done | #321 | `play_serverbound::common_packets_use_play_ids` |
 | NET-0244 | Serverbound play packet `seen_advancements` | reports/packets.json | #54 | todo | | |
@@ -299,21 +299,21 @@
 | NET-0295 | `blank` number format | reports/registries.json (number_format_type) | #100 | todo | | |
 | NET-0296 | `fixed` number format | reports/registries.json (number_format_type) | #100 | todo | | |
 | NET-0297 | `styled` number format | reports/registries.json (number_format_type) | #100 | todo | | |
-| NET-0298 | `crafting_shaped` recipe display | reports/registries.json (recipe_display) | #103 | todo | | |
-| NET-0299 | `crafting_shapeless` recipe display | reports/registries.json (recipe_display) | #103 | todo | | |
-| NET-0300 | `furnace` recipe display | reports/registries.json (recipe_display) | #103 | todo | | |
-| NET-0301 | `smithing` recipe display | reports/registries.json (recipe_display) | #103 | todo | | |
-| NET-0302 | `stonecutter` recipe display | reports/registries.json (recipe_display) | #103 | todo | | |
-| NET-0303 | `any_fuel` slot display | reports/registries.json (slot_display) | #103 | todo | | |
-| NET-0304 | `composite` slot display | reports/registries.json (slot_display) | #103 | todo | | |
-| NET-0305 | `dyed` slot display | reports/registries.json (slot_display) | #103 | todo | | |
-| NET-0306 | `empty` slot display | reports/registries.json (slot_display) | #103 | todo | | |
-| NET-0307 | `item` slot display | reports/registries.json (slot_display) | #103 | todo | | |
-| NET-0308 | `item_stack` slot display | reports/registries.json (slot_display) | #103 | todo | | |
-| NET-0309 | `only_with_component` slot display | reports/registries.json (slot_display) | #103 | todo | | |
-| NET-0310 | `smithing_trim` slot display | reports/registries.json (slot_display) | #103 | todo | | |
-| NET-0311 | `tag` slot display | reports/registries.json (slot_display) | #103 | todo | | |
-| NET-0312 | `with_any_potion` slot display | reports/registries.json (slot_display) | #103 | todo | | |
+| NET-0298 | `crafting_shaped` recipe display | reports/registries.json (recipe_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
+| NET-0299 | `crafting_shapeless` recipe display | reports/registries.json (recipe_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
+| NET-0300 | `furnace` recipe display | reports/registries.json (recipe_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
+| NET-0301 | `smithing` recipe display | reports/registries.json (recipe_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
+| NET-0302 | `stonecutter` recipe display | reports/registries.json (recipe_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
+| NET-0303 | `any_fuel` slot display | reports/registries.json (slot_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
+| NET-0304 | `composite` slot display | reports/registries.json (slot_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
+| NET-0305 | `dyed` slot display | reports/registries.json (slot_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
+| NET-0306 | `empty` slot display | reports/registries.json (slot_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
+| NET-0307 | `item` slot display | reports/registries.json (slot_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
+| NET-0308 | `item_stack` slot display | reports/registries.json (slot_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
+| NET-0309 | `only_with_component` slot display | reports/registries.json (slot_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
+| NET-0310 | `smithing_trim` slot display | reports/registries.json (slot_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
+| NET-0311 | `tag` slot display | reports/registries.json (slot_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
+| NET-0312 | `with_any_potion` slot display | reports/registries.json (slot_display) | #103 | done | #1000 | `recipe_book::tests::every_entry_reads_to_its_end_and_has_its_own_number` |
 | NET-0313 | `with_remainder` slot display | reports/registries.json (slot_display) | #103 | todo | | |
 | NET-0314 | `item` dialog body | reports/registries.json (dialog_body_type) | #267 | todo | | |
 | NET-0315 | `plain_message` dialog body | reports/registries.json (dialog_body_type) | #267 | todo | | |
@@ -463,7 +463,7 @@
 | NET-0459 | Packets for starting and stopping the tracking of an objective | server/ServerScoreboard.java getStartTrackingPackets | #100 | todo | | |
 | NET-0460 | Team changes broadcast and waypoint reconnection | server/ServerScoreboard.java onTeamChanged | #100 | todo | | |
 | NET-0461 | Sending of modified statistics on request | stats/ServerStatsCounter.java sendStats | #102 | todo | | |
-| NET-0462 | Initial sending of the recipe book and its settings | stats/ServerRecipeBook.java sendInitialRecipeBook | #102 | todo | | |
+| NET-0462 | Initial sending of the recipe book and its settings | stats/ServerRecipeBook.java sendInitialRecipeBook | #102 | done | #1000 | `recipe_book::tests::the_file_of_vanilla_is_read_and_written` |
 | NET-0463 | Incremental update of visible advancements (first packet = reset) | server/PlayerAdvancements.java flushDirty | #100 | todo | | |
 | NET-0464 | Advancement tab selection (root with display) | server/PlayerAdvancements.java setSelectedTab | #100 | todo | | |
 | NET-0465 | Incoming custom payload: 32767 bytes max, known channels brand and mod list, others ignored | network/protocol/common/ServerboundCustomPayloadPacket.java ServerboundCustomPayloadPacket | #274 | done | #309 | `common::length_limits_match_vanilla` |

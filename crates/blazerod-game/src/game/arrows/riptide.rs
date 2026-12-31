@@ -7,6 +7,7 @@ use blazerod_worldgen::mth::{cos, sin};
 
 use super::PLAYERS_SOURCE;
 use crate::entity_data::LIVING_FLAGS;
+use crate::game::movement::Terrain;
 use crate::game::{Game, Playing};
 use blazerod_world::save::GameType;
 
@@ -81,7 +82,8 @@ impl Game {
             2 => SoundEvent::ITEM_TRIDENT_RIPTIDE_2,
             _ => SoundEvent::ITEM_TRIDENT_RIPTIDE_3,
         };
-        self.play_sound(None, at, i32::from(sound.id()), PLAYERS_SOURCE, 1.0, 1.0);
+        let sound = i32::from(sound.id());
+        self.play_entity_sound(id, at, sound, PLAYERS_SOURCE, 1.0, 1.0);
     }
 
     /// A tick of each player: how wet they are, and their spin.
@@ -133,6 +135,13 @@ impl Game {
         if met.is_some() || spin.ticks <= 0 {
             playing.spin = None;
             playing.show_spin();
+            // `updatePlayerPose` follows in the same tick: both go in one packet.
+            playing.settle_pose(Terrain {
+                chunks: &self.chunks,
+                collider: &mut self.collider,
+                load: &mut self.load,
+                check_movement: self.movement_check,
+            });
         }
     }
 }

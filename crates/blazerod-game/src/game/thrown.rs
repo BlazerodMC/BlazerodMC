@@ -165,6 +165,7 @@ impl Game {
                 self.chunks
                     .hit_target(cell, hit.position, face, OTHER_ON_TARGET);
                 self.chunks.projectile_hit_bell(cell, hit.position, face);
+                self.chunks.projectile_hit_leaf(cell);
             }
             if is_potion(hit.kind) {
                 self.splash(&hit, struck);

@@ -133,6 +133,23 @@ fn it_hops_as_it_is_lit_and_comes_down() {
     assert!(x.hypot(z) < 1.0e-4, "{x} {z}");
 }
 
+/// `PrimedTnt.tick`: on the ground it touches it, and its position goes in full each tick.
+#[test]
+fn on_the_ground_its_exact_position_is_sent_every_tick() {
+    let (mut game, id) = world(GameType::Spectator, &[]);
+    game.prime_tnt([0, Y, 0]);
+    let told = |game: &mut Game| {
+        let sent = packets(game, id).into_iter();
+        let sent = sent.filter(|p| matches!(p, Clientbound::EntityPositionSync(_)));
+        sent.count()
+    };
+    run(&mut game, 40);
+    assert!(lit(&game)[0].on_ground);
+    told(&mut game);
+    run(&mut game, 5);
+    assert_eq!(told(&mut game), 5);
+}
+
 #[test]
 fn flint_and_steel_and_fire_charges_light_it() {
     for item in [Item::FLINT_AND_STEEL, Item::FIRE_CHARGE] {

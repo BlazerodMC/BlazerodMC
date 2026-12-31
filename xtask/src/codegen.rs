@@ -112,7 +112,11 @@ pub fn generate(data: &Path) -> Result {
         &ids["minecraft:item"],
         &ids["minecraft:potion"],
     )?;
-    fs::write(out.join("recipes.rs"), recipes + &cooking + &brewing)?;
+    let book = crate::book::generate(&load("datapack_entries.json")?, &load("synced.json")?, &ids)?;
+    fs::write(
+        out.join("recipes.rs"),
+        recipes + &cooking + &brewing + &book,
+    )?;
     let english = translations(object(&load("en_us.json")?)?)?;
     fs::write(out.join("en_us.rs"), english)?;
     fs::write(out.join("synced.rs"), synced(&load("synced.json")?)?)?;

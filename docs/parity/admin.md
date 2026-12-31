@@ -6,7 +6,7 @@
 | ADM-0002 | Game rule `advance_weather` | reports/registries.json (game_rule) | #217 | done | #666 | `game::weather::tests::without_advance_weather_the_timers_stay_and_the_levels_still_move` |
 | ADM-0003 | Game rule `allow_entering_nether_using_portals` | reports/registries.json (game_rule) | #217 | todo | | |
 | ADM-0004 | Game rule `block_drops` | reports/registries.json (game_rule) | #217 | todo | | |
-| ADM-0005 | Game rule `block_explosion_drop_decay` | reports/registries.json (game_rule) | #217 | todo | | |
+| ADM-0005 | Game rule `block_explosion_drop_decay` | reports/registries.json (game_rule) | #217 | done | | each_kind_of_explosion_decays_by_its_own_rule |
 | ADM-0006 | Game rule `command_block_output` | reports/registries.json (game_rule) | #217 | todo | | |
 | ADM-0007 | Game rule `command_blocks_work` | reports/registries.json (game_rule) | #217 | todo | | |
 | ADM-0008 | Game rule `drowning_damage` | reports/registries.json (game_rule) | #217 | done | | `game::breathing::tests::effects_creative_and_the_game_rule_spare_from_drowning`, `game::rules::tests::each_rule_is_read_under_its_name` |
@@ -32,8 +32,8 @@
 | ADM-0028 | Game rule `max_minecart_speed` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0029 | Game rule `max_snow_accumulation_height` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0030 | Game rule `mob_drops` | reports/registries.json (game_rule) | #218 | todo | | |
-| ADM-0031 | Game rule `mob_explosion_drop_decay` | reports/registries.json (game_rule) | #218 | todo | | |
-| ADM-0032 | Game rule `mob_griefing` | reports/registries.json (game_rule) | #218 | todo | | |
+| ADM-0031 | Game rule `mob_explosion_drop_decay` | reports/registries.json (game_rule) | #218 | done | | each_kind_of_explosion_decays_by_its_own_rule |
+| ADM-0032 | Game rule `mob_griefing` | reports/registries.json (game_rule) | #218 | wip | | the_game_rules_say_what_each_kind_takes |
 | ADM-0033 | Game rule `natural_health_regeneration` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0034 | Game rule `player_movement_check` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0035 | Game rule `players_nether_portal_creative_delay` | reports/registries.json (game_rule) | #218 | todo | | |
@@ -58,7 +58,7 @@
 | ADM-0054 | Game rule `spectators_generate_chunks` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0055 | Game rule `spread_vines` | reports/registries.json (game_rule) | #219 | done | #737 | `game::random_ticks::tests::vines_spread_only_with_their_rule`, `game::rules::tests::each_rule_is_read_under_its_name` |
 | ADM-0056 | Game rule `tnt_explodes` | reports/registries.json (game_rule) | #219 | done | | with_the_rule_off_nothing_lights_it |
-| ADM-0057 | Game rule `tnt_explosion_drop_decay` | reports/registries.json (game_rule) | #219 | todo | | |
+| ADM-0057 | Game rule `tnt_explosion_drop_decay` | reports/registries.json (game_rule) | #219 | done | | with_its_decay_on_part_of_the_drops_is_lost |
 | ADM-0058 | Game rule `universal_anger` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0059 | Game rule `water_source_conversion` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0060 | `angle` command argument | reports/registries.json (command_argument_type) | #229 | todo | | |
@@ -242,7 +242,7 @@
 | ADM-0238 | `/difficulty` command | reports/commands.json | #253 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0239 | `/effect` command | reports/commands.json | #253 | done | #645 | `game::commands::effect::tests::give_computes_the_duration_and_the_particles_of_each_form`, `game::commands::effect::tests::give_and_clear_count_the_targets_they_change`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0240 | `/enchant` command | reports/commands.json | #253 | done | #850 | `game::commands::enchant::tests::an_enchantment_is_put_on_the_held_item` |
-| ADM-0241 | `/execute` command | reports/commands.json | #253 | todo | | |
+| ADM-0241 | `/execute` command | reports/commands.json | #253 | wip | | `game::commands::execute::tests::as_changes_who_runs_and_not_from_where`, `game::commands::execute::condition::tests::each_condition_passes_or_fails_and_keeps_or_drops_the_source` (lacks: `align`, `anchored`, `facing`, `rotated`, `on`, `in`, `store`, `summon`, `positioned over`; the conditions `score`, `predicate`, `function`, `stopwatch`, `data`, `items`, `slots`) |
 | ADM-0242 | `/experience` command | reports/commands.json | #253 | done | | `game::commands::experience::tests::points_are_given_and_taken_across_levels`, `game::commands::experience::tests::levels_are_added_and_below_zero_everything_goes`, `game::commands::experience::tests::several_players_are_counted_and_those_who_cannot_are_not` |
 | ADM-0243 | `/fetchprofile` command | reports/commands.json | #253 | todo | | |
 | ADM-0244 | `/fill` command | reports/commands.json | #253 | wip | | `game::commands::fill::tests::a_box_is_filled_whatever_the_order_of_its_corners`, `command::block::tests::filters_are_read_and_completed_as_vanilla_does` (lacks: the data of a block entity, in braces, is refused; a chunk which is not loaded between the two corners is left as it is) |
@@ -272,7 +272,7 @@
 | ADM-0268 | `/posteffect` command | reports/commands.json | #254 | todo | | |
 | ADM-0269 | `/publish` command | reports/commands.json | #255 | todo | | |
 | ADM-0270 | `/random` command | reports/commands.json | #255 | done | #755 | `game::commands::tests::a_random_sequence_gives_its_draws_and_starts_again_when_reset`, `game::commands::tests::a_draw_has_the_random_sequences_saved`, `game::commands::tests::a_random_range_is_checked`, `game::commands::tests::a_roll_is_told_to_everyone_and_sequences_are_for_operators` |
-| ADM-0271 | `/recipe` command | reports/commands.json | #255 | todo | | |
+| ADM-0271 | `/recipe` command | reports/commands.json | #255 | done | #1000 | `game::commands::recipe::tests::every_recipe_goes_to_every_player` |
 | ADM-0272 | `/reload` command | reports/commands.json | #255 | todo | | |
 | ADM-0273 | `/return` command | reports/commands.json | #255 | todo | | |
 | ADM-0274 | `/ride` command | reports/commands.json | #255 | todo | | |
@@ -538,7 +538,7 @@
 | ADM-0534 | Axes argument (xyz without duplicates) for alignment | commands/arguments/coordinates/SwizzleArgument.java parse | #227 | todo | | |
 | ADM-0535 | Function argument: identifier or #tag with unknown function or tag errors | commands/arguments/item/FunctionArgument.java parse | #228 | todo | | |
 | ADM-0536 | Resource argument: refusal of non-summonable entities | commands/arguments/ResourceArgument.java getSummonableEntityType | #227 | done | | `summon_takes_data_and_refuses_what_it_cannot_make` |
-| ADM-0537 | Recipe argument: refusal of special recipes that cannot be learned | commands/arguments/ResourceArgument.java getLearnableRecipe | #227 | todo | | |
+| ADM-0537 | Recipe argument: refusal of special recipes that cannot be learned | commands/arguments/ResourceArgument.java getLearnableRecipe | #227 | done | #1000 | `game::commands::recipe::tests::a_recipe_which_does_not_exist_is_refused` |
 | ADM-0538 | Resource selector with * and ? wildcards, minecraft namespace by default, error if no result | commands/arguments/ResourceSelectorArgument.java selectFromRegistry | #227 | todo | | |
 | ADM-0539 | Durations with units d, s, t, min/max bounds and rounding to ticks | commands/arguments/TimeArgument.java parse | #227 | done | #662 | `game::commands::time::tests::a_time_is_read_as_ticks` |
 | ADM-0540 | Integer and decimal range arguments (a..b) | commands/arguments/RangeArgument.java fromReader | #227 | todo | | |

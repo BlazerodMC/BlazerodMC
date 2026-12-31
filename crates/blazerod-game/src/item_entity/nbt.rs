@@ -143,7 +143,7 @@ impl ItemEntity {
 }
 
 /// What vanilla writes for an item that nothing has touched, besides what `save` puts.
-fn fresh() -> Compound {
+pub(super) fn fresh() -> Compound {
     let mut data = Compound::new();
     data.insert("Air", Tag::Short(300));
     data.insert("Fire", Tag::Short(0));

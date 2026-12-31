@@ -551,6 +551,10 @@ impl LoadedChunks {
             self.update_bubble_column(scheduled.pos);
             return None;
         }
+        if state.block() == Block::BIG_DRIPLEAF {
+            self.leaf_tick(scheduled.pos, state);
+            return None;
+        }
         if state.block().class() == "DetectorRailBlock" {
             self.release_detector(scheduled.pos);
             return None;

@@ -284,3 +284,44 @@ fn a_body_laid_by_hand_draws_no_age() {
     // The next draw is still the first of the seed.
     assert_eq!(game.loot.level.next_int_bounded(25), 10);
 }
+
+#[test]
+fn a_clinging_block_takes_the_face_looked_at_whatever_the_order_of_the_sides() {
+    let (mut game, id) = walled("minecraft:glow_lichen");
+    for (taken, (support, towards, _)) in AROUND.into_iter().enumerate().rev() {
+        click_face(&mut game, id, support, towards);
+        let expected: Vec<bool> = (0..6).map(|face| face >= taken).collect();
+        assert_eq!(faces(state(&game, CELL)), expected);
+    }
+}
+
+#[test]
+fn a_shelf_mushroom_asks_for_a_sturdy_wall() {
+    let (mut game, id) = builder(GameType::Survival, "minecraft:shelf_mushroom", &[]);
+    let east = AROUND[5].0;
+    set(&mut game, east, Block::OAK_LEAVES.default_state());
+    click_face(&mut game, id, east, Direction::West);
+    assert!(state(&game, CELL).air());
+}
+
+#[test]
+fn a_face_asks_the_side_of_its_new_neighbour_which_looks_back() {
+    let east = AROUND[5].0;
+    // Stairs whose full side is towards the lichen, then away from it.
+    for (faced, kept) in [
+        (properties::Facing::West, true),
+        (properties::Facing::East, false),
+    ] {
+        let (mut game, id) = walled("minecraft:glow_lichen");
+        click_face(&mut game, id, UNDER, Direction::Up);
+        click_face(&mut game, id, east, Direction::West);
+        let stairs = Block::OAK_STAIRS.default_state();
+        set(
+            &mut game,
+            east,
+            stairs.set(properties::FACING, faced).unwrap(),
+        );
+        let placed = state(&game, CELL);
+        assert_eq!(placed.get(properties::EAST), Some(kept), "{faced:?}");
+    }
+}

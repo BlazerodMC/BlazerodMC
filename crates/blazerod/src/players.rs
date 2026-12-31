@@ -806,6 +806,14 @@ impl Players {
     /// `PlayerList.removeAll` then `saveAll`: everyone is told, taken out and saved. Returns
     /// once the files are written and the connections are over, or give no sign.
     pub fn close(mut self) {
+        // Says in the log how far a stop has got: one which hangs shows where.
+        let mut since = Instant::now();
+        let mut done = |what: &str| {
+            log::info!("Stop: {what} in {} ms", since.elapsed().as_millis());
+            since = Instant::now();
+        };
+        // What no player will see is not made, and the light does not wait for it.
+        self.source.halt_generation();
         let mut told = Vec::new();
         for mut session in std::mem::take(&mut self.sessions) {
             if let Some((mut join, _)) = session.joining.take() {
@@ -833,6 +841,7 @@ impl Players {
         // As `MinecraftServer.stopServer`, the players' files first: a kill in between leaves what
         // one of them took from a chest or from the ground in both places rather than in none.
         self.storage.wait();
+        done("players saved");
         // What the light thread has answered by now: those chunks are then written once, with
         // their light, and those it found outdated are on disk before the wait.
         let applied = self.light.applied();
@@ -856,22 +865,29 @@ impl Players {
         if let Some(look) = self.before_the_light.take() {
             look(&self);
         }
+        done("chunks handed to the writers");
         // Then again what was written without its light, or has changed with it.
         let arrived = self.light.drain();
+        done("light waited for");
         let applied = self.light.applied();
         self.take_light(arrived, applied);
         self.game.unload_chunks();
         self.save_chunks();
+        done("chunks unloaded");
         self.light.close();
+        done("light thread ended");
         // Before the writer, which waits for it.
         self.source.stop_generation();
+        done("chunk workers ended");
         self.saver.close();
         self.entity_files.close();
         self.storage.close();
+        done("files written");
         let deadline = Instant::now() + GOODBYE;
         while Instant::now() < deadline && !told.iter().all(Outbox::is_closed) {
             sleep(Duration::from_millis(5));
         }
+        done("connections closed");
     }
 
     /// Gives the game what the light thread answered, which holds the first `applied` batches of

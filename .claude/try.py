@@ -4,7 +4,8 @@
 
 The branch is one already pushed. `faults.json` is a list of `{"name", "file", "old", "new"}`: each
 is put in alone, `old` being there exactly once. They are cut into groups which run side by side: two, as the
-tests of the pull requests wait for the same machines of GitHub.
+tests of the pull requests wait for the same machines of GitHub. For the same reason nothing starts while
+two other tries run or a check of a pull request or of `main` waits for a machine, for 40 minutes at most.
 Every fault must make a test fail. Ends with 0 if all is as it should be.
 """
 
@@ -25,6 +26,18 @@ def gh(*args, data=None):
     return done.stdout
 
 
+def wait_for_room():
+    for minute in range(40):
+        runs = json.loads(gh("run", "list", "--repo", REPO, "--limit", "60", "--json", "status,workflowName"))
+        tries = sum(r["workflowName"] == "Try" and r["status"] != "completed" for r in runs)
+        waiting = sum(r["workflowName"] != "Try" and r["status"] == "queued" for r in runs)
+        if tries < 2 and not waiting:
+            return
+        if minute == 0:
+            print(f"waits: {tries} tries under way, {waiting} runs of checks without a machine", flush=True)
+        time.sleep(60)
+
+
 def main():
     args = sys.argv[1:]
     groups = 2
@@ -43,6 +56,7 @@ def main():
     cut = [json.dumps(faults[i::groups]) for i in range(groups)]
     name = f"try {branch} {uuid.uuid4().hex[:8]}"
     inputs = {"name": name, "branch": branch, "command": command, "faults": json.dumps(cut)}
+    wait_for_room()
     gh("workflow", "run", "try.yml", "--repo", REPO, "--ref", "main", "--json", data=json.dumps(inputs))
     run = None
     for _ in range(30):

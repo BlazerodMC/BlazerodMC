@@ -9,12 +9,14 @@ use sha1::{Digest, Sha1};
 
 use extract::{EXTRACTED, REPORTS};
 
+mod book;
 mod brewing;
 mod codegen;
 mod cooking;
 mod extract;
 mod notices;
 mod recipes;
+mod unlocks;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
@@ -96,6 +98,8 @@ fn vanilla() -> Result {
     let generator = sha1_hex(format!("{generator}{}", include_str!("recipes.rs")).as_bytes());
     let generator = sha1_hex(format!("{generator}{}", include_str!("cooking.rs")).as_bytes());
     let generator = sha1_hex(format!("{generator}{}", include_str!("brewing.rs")).as_bytes());
+    let generator = sha1_hex(format!("{generator}{}", include_str!("book.rs")).as_bytes());
+    let generator = sha1_hex(format!("{generator}{}", include_str!("unlocks.rs")).as_bytes());
     let output = codegen::FILES.map(|file| format!("{}/{file}", codegen::OUTPUT));
     let expected: Vec<&str> = data
         .iter()
