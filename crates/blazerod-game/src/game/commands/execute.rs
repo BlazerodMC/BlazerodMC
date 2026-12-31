@@ -261,4 +261,6 @@ impl Game {
 mod tests;
 
 #[cfg(test)]
+mod score_tests;
+#[cfg(test)]
 mod steps_tests;
