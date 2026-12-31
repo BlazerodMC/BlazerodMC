@@ -2102,21 +2102,71 @@ fn a_thrown_trident_counts_the_damage_enchantments_of_its_data() {
     assert_eq!(hit(&nothing), 8.0);
 }
 
+/// `onProjectileHit` of TNT, campfires and candles.
 #[test]
-fn a_flaming_arrow_lights_tnt() {
-    let (mut game, id, _) = duel(GameType::Creative);
-    let flame = enchanted(&[("minecraft:flame", 1)]);
-    hold(&mut game, id, 0, "minecraft:bow", Some(flame));
-    quiver(&mut game, id, "minecraft:arrow", Compound::new());
-    game.run_console(&format!("setblock 0 {FLOOR} 3 tnt"), true);
-    shoot(&mut game, id, 25);
-    place(&mut game, [0.5, FLOOR + 0.5, 1.5], [0.0, 0.0, 2.5]);
-    run(&mut game, 3);
+fn a_flaming_arrow_lights_tnt_a_campfire_and_a_candle() {
     use crate::collision::BlockView;
-    let left = game
-        .chunks
-        .block_state(0, FLOOR as i32, 3)
-        .expect("loaded")
-        .block();
-    assert_eq!(left, blazerod_data::Block::AIR);
+    use blazerod_data::{Block, properties};
+    for block in ["tnt", "campfire[lit=false]", "candle"] {
+        let (mut game, id, _) = duel(GameType::Creative);
+        let flame = enchanted(&[("minecraft:flame", 1)]);
+        hold(&mut game, id, 0, "minecraft:bow", Some(flame));
+        quiver(&mut game, id, "minecraft:arrow", Compound::new());
+        game.run_console(&format!("setblock 0 {FLOOR} 3 {block}"), true);
+        shoot(&mut game, id, 25);
+        place(&mut game, [0.5, FLOOR + 0.2, 1.5], [0.0, 0.0, 2.5]);
+        run(&mut game, 3);
+        let left = game.chunks.block_state(0, FLOOR as i32, 3).expect("loaded");
+        match block {
+            "tnt" => assert_eq!(left.block(), Block::AIR),
+            _ => assert_eq!(left.get(properties::LIT), Some(true), "{block}"),
+        }
+    }
+}
+
+/// `doKnockback` on a player and on who resists: 0.6 a point along the flight, less the
+/// resistance, and 0.1 up.
+#[test]
+fn punch_pushes_a_player_and_less_who_resists() {
+    let (mut game, _, other) = duel(GameType::Survival);
+    for (resistance, wanted) in [(0.0, 1.2), (0.5, 0.6), (1.0, 0.0)] {
+        game.run_console(
+            &format!("attribute p2 minecraft:knockback_resistance base set {resistance:?}"),
+            true,
+        );
+        game.players.get_mut(&other).unwrap().body.velocity = [0.0; 3];
+        game.punch_back(other, [0.0, 0.3, 1.5], 2.0);
+        let [x, y, z] = game.players[&other].body.velocity;
+        assert!((z - wanted).abs() < 1.0e-6 && x == 0.0, "{resistance} {z}");
+        assert_eq!(y > 0.0, wanted > 0.0, "{resistance}");
+    }
+}
+
+/// What the client of a player hit is told last, in the tick of the hit, holds the push.
+#[test]
+fn punch_reaches_the_client_of_the_player_hit() {
+    let pushed = |levels: &[(&str, i32)]| {
+        let (mut game, id, other) = duel(GameType::Survival);
+        hold(&mut game, id, 0, "minecraft:bow", Some(enchanted(levels)));
+        quiver(&mut game, id, "minecraft:arrow", Compound::new());
+        shoot(&mut game, id, 18);
+        place(&mut game, [0.5, FLOOR + 1.0, 3.0], [0.0, 0.0, 2.6]);
+        packets(&mut game, other);
+        for _ in 0..5 {
+            run(&mut game, 1);
+            if health(&game, other) < 20.0 {
+                let told = packets(&mut game, other);
+                let mut motions = told.iter().filter_map(|packet| match packet {
+                    Clientbound::SetEntityMotion(motion) if motion.entity_id.0 == other => {
+                        Some(motion.movement.z)
+                    }
+                    _ => None,
+                });
+                return motions.next_back().expect("a motion");
+            }
+        }
+        panic!("never hit");
+    };
+    let (plain, punched) = (pushed(&[]), pushed(&[("minecraft:punch", 2)]));
+    assert!(punched - plain > 0.9, "{punched} {plain}");
 }
