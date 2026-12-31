@@ -527,8 +527,7 @@ impl Writer {
             self.source.set_aside(pos)?;
             self.copied.insert(region);
         }
-        // Nothing below needs the loads held back: they do not read the `poi` files, and only
-        // this thread writes the region files.
+        // What follows takes it again for the `poi` file, which the loads read too.
         drop(still);
         // Not valid until the chunk is written: a crash between the two has the section read
         // again, never believed and wrong.

@@ -1292,6 +1292,26 @@ fn chunks_saved_together_are_written_and_leave_no_journal() {
     assert!(chunks.iter().all(|chunk| !chunk.is_unsaved()));
 }
 
+/// A group, written through its journal, leaves its sections of points of interest valid.
+#[test]
+fn chunks_saved_together_leave_their_points_of_interest_valid() {
+    let flat = Flat::new("save-poi-together");
+    let saver = flat.saver();
+    let chunks = [POS, OTHER].map(|pos| flat.changed(pos, Block::COMPOSTER));
+    saver.save_together(chunks.to_vec(), 1, None);
+    saver.close();
+    assert_eq!(flat.waiting(), 0);
+    let folder = flat.source.folder.with_file_name("poi");
+    for pos in [POS, OTHER] {
+        let nbt = RegionStorage::read_only(&folder).read(pos).unwrap();
+        let root = read_named(&nbt.unwrap(), u64::MAX).unwrap().0;
+        let Some(Tag::Compound(section)) = section_of(&root, "-4") else {
+            unreachable!();
+        };
+        assert_eq!(section.get("Valid"), Some(&Tag::Byte(1)), "{pos:?}");
+    }
+}
+
 /// Held, the writer keeps single chunks and groups alike until it is released; what it was
 /// told of before is written.
 #[test]
