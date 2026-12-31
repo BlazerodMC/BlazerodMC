@@ -99,7 +99,7 @@
 | ENT-0095 | `oak_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0096 | `oak_chest_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0097 | `ocelot` entity | reports/registries.json (entity_type) | #125 | todo | | |
-| ENT-0098 | `ominous_item_spawner` entity | reports/registries.json (entity_type) | #125 | todo | | |
+| ENT-0098 | `ominous_item_spawner` entity | reports/registries.json (entity_type) | #1109 | done | | `it_warns_then_lets_its_item_go`, `it_is_saved_with_its_item_until_it_lets_go`, `those_who_see_it_are_told_its_item` |
 | ENT-0099 | `painting` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0100 | `pale_oak_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0101 | `pale_oak_chest_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
