@@ -232,7 +232,7 @@
 | BLK-0228 | Block `TransparentBlock`: glass | world/level/block/TransparentBlock.java | #65 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0229 | Block `TrapDoorBlock`: oak_trapdoor, spruce_trapdoor, birch_trapdoor, jungle_trapdoor, acacia_trapdoor, cherry_trapdoor (+12) | world/level/block/TrapDoorBlock.java | #65 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it) |
 | BLK-0230 | Block `TrappedChestBlock`: trapped_chest | world/level/block/TrappedChestBlock.java | #65 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: piglins are not angered) |
-| BLK-0231 | Block `TrialSpawnerBlock`: trial_spawner | world/level/block/TrialSpawnerBlock.java | #65 | todo | | |
+| BLK-0231 | Block `TrialSpawnerBlock`: trial_spawner | world/level/block/TrialSpawnerBlock.java | #1109 | done | | `it_wakes_on_its_second_and_tells_of_each_player_once`, `hard_blocks_and_water_hold` |
 | BLK-0232 | Block `TripWireBlock`: tripwire | world/level/block/TripWireBlock.java | #65 | wip #1089 | #892 | game::plates::string_tests |
 | BLK-0233 | Block `TripWireHookBlock`: tripwire_hook | world/level/block/TripWireHookBlock.java | #65 | wip #1089 | #892 | game::plates::string_tests |
 | BLK-0234 | Block `TurtleEggBlock`: turtle_egg | world/level/block/TurtleEggBlock.java | #65 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: nothing tramples or hatches it) |
@@ -320,7 +320,7 @@
 | BLK-0316 | Block entity `test_block` | reports/registries.json (block_entity_type) | #184 | todo | | |
 | BLK-0317 | Block entity `test_instance_block` | reports/registries.json (block_entity_type) | #184 | todo | | |
 | BLK-0318 | Block entity `trapped_chest` | reports/registries.json (block_entity_type) | #184 | todo | | |
-| BLK-0319 | Block entity `trial_spawner` | reports/registries.json (block_entity_type) | #184 | todo | | |
+| BLK-0319 | Block entity `trial_spawner` | reports/registries.json (block_entity_type) | #1109 | done | | `it_shows_its_creature_and_waits`, `a_chunk_tells_what_turns_in_the_cage` |
 | BLK-0320 | Block entity `vault` | reports/registries.json (block_entity_type) | #184 | done | | vault/tests.rs what_it_keeps_is_read_back_as_written |
 | BLK-0321 | setBlock with flags (neighbors, clients, invisible, known shape, drops, piston, block entity, onPlace) and their effects | world/level/Level.java setBlock | #112 | todo | | |
 | BLK-0322 | Recursion limit of shape updates (512) | world/level/Level.java setBlock | #112 | todo | | |

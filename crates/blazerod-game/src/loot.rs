@@ -105,6 +105,8 @@ pub struct Drop {
     pub damage: i32,
     /// `set_ominous_bottle_amplifier`.
     pub amplifier: Option<i32>,
+    /// The trim which `set_components` gives: its material and its pattern.
+    pub trim: Option<(String, String)>,
     /// `exploration_map`: what the map is to lead to. The stack has no map yet: whoever
     /// draws the table searches for the structure.
     pub chart: Option<Chart>,
@@ -162,6 +164,12 @@ impl Drop {
         }
         if let Some(amplifier) = self.amplifier {
             components.insert("minecraft:ominous_bottle_amplifier", Tag::Int(amplifier));
+        }
+        if let Some((material, pattern)) = &self.trim {
+            let mut trim = Compound::new();
+            trim.insert("material", Tag::String(material.as_str().into()));
+            trim.insert("pattern", Tag::String(pattern.as_str().into()));
+            components.insert("minecraft:trim", Tag::Compound(trim));
         }
         (!components.is_empty()).then_some(components)
     }
@@ -375,6 +383,8 @@ enum Action {
         add: bool,
     },
     SetAmplifier(Int),
+    /// `set_components`, of a trim alone: its material and its pattern.
+    SetTrim(String, String),
     /// `set_enchantments`: the levels of these.
     SetEnchantments(Vec<(&'static str, Int)>),
     /// `enchant_randomly`: the enchantments to choose from, in the order of the tag.
@@ -437,6 +447,7 @@ impl Table {
             chart: None,
             damage: 0,
             amplifier: None,
+            trim: None,
             item: Item::AIR,
         };
         let mut drops = Vec::new();
@@ -503,6 +514,7 @@ impl Drop {
             chart: None,
             damage: 0,
             amplifier: None,
+            trim: None,
         }
     }
 }
@@ -527,6 +539,7 @@ struct Roll<'a, 'c> {
     stew: Option<(MobEffect, i32)>,
     damage: i32,
     amplifier: Option<i32>,
+    trim: Option<(String, String)>,
     /// The item of the entry.
     item: Item,
 }
@@ -540,6 +553,7 @@ impl Roll<'_, '_> {
         (self.enchantments, self.stew) = (stack.enchantments, stack.stew);
         (self.chart, self.amplifier) = (stack.chart, stack.amplifier);
         self.damage = stack.damage;
+        self.trim = stack.trim;
         self.enchanted_book = false;
         for functions in functions {
             self.apply(functions, &mut count);
@@ -558,6 +572,7 @@ impl Roll<'_, '_> {
             chart: self.chart,
             damage: self.damage,
             amplifier: self.amplifier,
+            trim: self.trim.take(),
         }
     }
 
@@ -794,6 +809,9 @@ impl Roll<'_, '_> {
                 // An emptied stack cannot be damaged: nothing is drawn.
                 &Action::SetDamage { min, max, add } if current > 0 => self.wear(min, max, add),
                 Action::SetDamage { .. } => {}
+                Action::SetTrim(material, pattern) => {
+                    self.trim = Some((material.clone(), pattern.clone()));
+                }
                 Action::SetAmplifier(amplifier) => {
                     self.amplifier = Some(self.int(amplifier).clamp(0, 4));
                 }
