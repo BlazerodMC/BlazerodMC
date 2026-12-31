@@ -1,6 +1,7 @@
 //! A creature as the entity files hold it (`Entity.saveWithoutId` and `load`, then those of
 //! `LivingEntity`, `Mob`, `AgeableMob`, `Animal` and the species).
 
+use blazerod_data::EntityType;
 use blazerod_data::synced::SyncedRegistry;
 use blazerod_nbt::{Compound, Tag};
 
@@ -107,6 +108,9 @@ impl Mob {
         if self.species.wool {
             put("Color", Tag::Byte(self.color() as i8));
             put("Sheared", Tag::Byte(self.shorn().into()));
+        }
+        if self.species.kind == EntityType::BOGGED {
+            put("sheared", Tag::Byte(self.shorn().into()));
         }
         if let Some(size) = self.cube_size() {
             put("Size", Tag::Int(i32::from(size) - 1));
@@ -221,6 +225,9 @@ impl Mob {
             // Vanilla takes white for a number no colour has.
             mob.set_color(u8::try_from(color).ok().filter(|&c| c < 16).unwrap_or(0));
             mob.set_shorn(flag("Sheared"));
+        }
+        if species.kind == EntityType::BOGGED {
+            mob.set_shorn(flag("sheared"));
         }
         mob.refit();
         // An entry unknown to the registry leaves the default, and is written back as it is.
