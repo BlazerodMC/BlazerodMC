@@ -191,6 +191,7 @@ impl Game {
                 by_skeleton,
                 baby,
                 wool,
+                chicken: None,
                 unfound_map: false,
                 ..Context::default()
             };

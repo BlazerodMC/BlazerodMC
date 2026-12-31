@@ -64,6 +64,8 @@ pub struct Context<'a> {
     pub by_skeleton: bool,
     /// Its colour, if it is a sheep with its wool.
     pub wool: Option<&'static str>,
+    /// Its variant, if it is a chicken.
+    pub chicken: Option<&'static str>,
     /// No structure was found for the map of the table: it gives none.
     pub unfound_map: bool,
     /// The blocks above and below the `origin` parameter, read by `location_check`. `None` is a
@@ -264,6 +266,8 @@ enum Condition {
     BySkeleton,
     /// `entity_properties` of `this`: a sheep of this colour which is not shorn.
     Wool(String),
+    /// The same of a chicken of this variant.
+    Chicken(String),
     KilledByPlayer,
     /// A predicate which nothing here can satisfy: `this` rides something.
     Never,
@@ -603,6 +607,7 @@ impl Roll<'_, '_> {
             Condition::ThisEntity => self.context.this_entity,
             Condition::OnFire => self.context.on_fire,
             Condition::Wool(color) => self.context.wool == Some(color.as_str()),
+            Condition::Chicken(look) => self.context.chicken == Some(look.as_str()),
             Condition::Baby => self.context.baby,
             Condition::BySkeleton => self.context.by_skeleton,
             Condition::KilledByPlayer => self.context.killed_by_player,

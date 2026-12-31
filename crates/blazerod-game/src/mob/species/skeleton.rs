@@ -41,6 +41,7 @@ pub static SKELETON: Species = Species {
     food: None,
     lure: None,
     wool: false,
+    lays: None,
     goals: &[
         (4, Goal::Bow(1.0)),
         (5, Goal::Stroll(1.0)),

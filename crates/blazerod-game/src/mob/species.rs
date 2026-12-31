@@ -10,6 +10,7 @@ use super::Mob;
 use super::goals::Goal;
 use crate::game::mobs::biome_tagged;
 
+mod chicken;
 mod cow;
 mod creeper;
 mod pig;
@@ -18,6 +19,7 @@ mod skeleton;
 mod spider;
 mod zombie;
 
+pub use chicken::CHICKEN;
 pub use cow::COW;
 pub use creeper::CREEPER;
 pub use pig::PIG;
@@ -219,6 +221,8 @@ pub struct Species {
     pub food: Option<&'static str>,
     /// What it follows a player for besides its food, and cannot be fed.
     pub(crate) lure: Option<Item>,
+    /// The table of what it lays, for a bird: it also flutters down and takes no fall.
+    pub(crate) lays: Option<&'static str>,
     /// Whether it has a coat of wool: a colour, to be shorn, dyed and grown back.
     pub(crate) wool: bool,
     /// Its goals with their priorities, in the order vanilla adds them; sixteen at most.
@@ -226,7 +230,8 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 8] = [
+pub(crate) const SPECIES: [&Species; 9] = [
+    &CHICKEN,
     &COW,
     &CREEPER,
     &PIG,

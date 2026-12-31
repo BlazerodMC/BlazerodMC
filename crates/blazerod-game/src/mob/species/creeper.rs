@@ -38,6 +38,7 @@ pub static CREEPER: Species = Species {
     spawn: None,
     food: None,
     lure: None,
+    lays: None,
     wool: false,
     goals: &[
         (1, Goal::Float),

@@ -91,6 +91,14 @@ impl Game {
     /// `causeFallDamage` with the safe distance and the multiplier of a creature which changes
     /// neither.
     fn fall_of_mob(&mut self, id: i32, distance: f64, on: blazerod_data::BlockState) {
+        // `fall_damage_immune`: the birds.
+        if self
+            .mobs()
+            .get(id)
+            .is_some_and(|mob| mob.species.lays.is_some())
+        {
+            return;
+        }
         let Some((kind, distance, modifier)) = fall_on(on, distance) else {
             return;
         };

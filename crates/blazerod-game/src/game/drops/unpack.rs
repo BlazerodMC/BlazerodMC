@@ -48,6 +48,7 @@ impl Game {
             this_entity: player.is_some(),
             on_fire: false,
             wool: None,
+            chicken: None,
             killed_by_player: false,
             by_skeleton: false,
             baby: false,
