@@ -124,6 +124,7 @@ mod precipitation;
 mod prediction;
 mod random_ticks;
 mod recipes;
+mod rockets;
 mod rules;
 mod saplings;
 mod shelves;
