@@ -101,7 +101,8 @@ fn told(game: &mut Game, player: i32, at: u8) -> Vec<bool> {
 
 #[test]
 fn a_husk_long_under_water_shakes_then_is_a_zombie() {
-    let data = r#"{InWaterTime:598,PersistenceRequired:1b,CustomName:"Dry",IsBaby:1b,
+    let data = r#"{InWaterTime:598,PersistenceRequired:1b,CustomName:"Dry",IsBaby:1b,data:{quest:1},
+        AbsorptionAmount:3f,
         equipment:{mainhand:{id:"minecraft:iron_sword",count:1}},
         active_effects:[{id:"minecraft:speed",duration:5000}]}"#;
     let (mut game, player, husk) = pit(Block::WATER, &data.replace('\n', ""));
@@ -126,6 +127,8 @@ fn a_husk_long_under_water_shakes_then_is_a_zombie() {
     assert_eq!(game.mobs().iter().count(), 1);
     assert!(zombie.id != husk && zombie.persistent && zombie.baby());
     assert!(zombie.tag("CustomName").is_some());
+    assert!(zombie.tag("data").is_some());
+    assert_eq!(zombie.tag("AbsorptionAmount"), Some(&Tag::Float(3.0)));
     assert!(zombie.tag("equipment").is_some());
     assert!(zombie.effects.get(MobEffect::SPEED).is_some());
     let event = |out: &crate::game::Out| match out {
@@ -323,4 +326,26 @@ fn it_hunts_villagers_which_flee_it() {
     assert!(hunted);
     let now = game.mobs().get(villager).unwrap().position;
     assert!(now != start);
+}
+
+/// A difficulty high enough for a leader to be sure.
+#[test]
+fn a_new_leader_has_all_its_health_and_a_converted_one_what_it_had() {
+    let (mut game, player) = ready("midnight", "spectator");
+    let at = beside(&game, player, 0, 3).map(f64::from);
+    let mut mob = game.new_mob(&ZOMBIE, at);
+    let before = mob.health;
+    let leader = crate::mob::handle_attributes(&mut mob, &mut game.entities.random, 30.0);
+    assert!(leader && mob.max_health() > before);
+    assert_eq!(mob.health, before);
+    let mut mob = game.new_mob(&ZOMBIE, at);
+    let spawn = ZOMBIE.spawn.unwrap();
+    spawn(
+        &mut mob,
+        &mut game.entities.random,
+        30.0,
+        &mut Pack::default(),
+    );
+    assert!(mob.max_health() > 20.0);
+    assert_eq!(mob.health, mob.max_health());
 }
