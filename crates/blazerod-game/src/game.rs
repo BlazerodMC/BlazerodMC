@@ -43,6 +43,7 @@ pub mod access;
 mod scoreboard;
 pub(crate) use scoreboard::{CRITERIA, SLOTS};
 mod arrows;
+mod beacons;
 mod beds;
 mod block_events;
 mod blocks;
@@ -304,6 +305,8 @@ pub enum Input {
     },
     /// `rename_item`: the name typed at an anvil.
     RenameItem(String),
+    /// The powers chosen at a beacon, as `minecraft:mob_effect` ids.
+    SetBeacon(Option<i32>, Option<i32>),
     /// `sign_update`: the four lines typed in the editor of a sign, for one side.
     SignUpdate {
         position: BlockPos,
@@ -491,6 +494,8 @@ pub struct Game {
     collider: Collider,
     entities: entities::Entities,
     block_events: block_events::BlockEvents,
+    /// What each beacon has measured.
+    beacons: std::collections::HashMap<[i32; 3], beacons::Beacon>,
     /// See [`Terrain::load`].
     load: u64,
     /// Those waiting for a large movement, oldest to newest, and the one among them that goes
@@ -880,6 +885,7 @@ impl Game {
             collider: Collider::default(),
             entities: entities::Entities::default(),
             block_events: Default::default(),
+            beacons: Default::default(),
             load: 0,
             queue: VecDeque::new(),
             turn: None,
@@ -1480,6 +1486,11 @@ impl Game {
             {
                 self.lectern_button(id, pos, button);
             }
+            return Ok(());
+        }
+        if let Input::SetBeacon(primary, secondary) = input {
+            playing.acted();
+            self.set_beacon(id, primary, secondary);
             return Ok(());
         }
         // A recipe placed takes a result out of a furnace without paying for it.

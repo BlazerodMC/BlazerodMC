@@ -273,6 +273,7 @@ impl Inventory {
     /// window remains.
     pub(crate) fn put_away(&mut self, selected: usize) -> Vec<Stack> {
         self.return_cursor(selected);
+        self.throw_payment();
         let grid = self.bench.map_or(OWN, Bench::grid);
         self.return_grid(&GRIDS[grid], selected);
         self.close_window();
@@ -309,6 +310,7 @@ impl Inventory {
     pub(super) fn close_for_open(&mut self, selected: usize) -> Vec<Stack> {
         // `closeContainer` then: the cursor first, then the grid of the window being closed.
         self.return_cursor(selected);
+        self.throw_payment();
         if let Some(bench) = self.bench {
             self.return_grid(&GRIDS[bench.grid()], selected);
         }
@@ -336,6 +338,7 @@ impl Inventory {
             }
             self.refresh_result(grid);
         }
+        self.throw_payment();
         self.close_window();
         taken.append(&mut self.thrown);
         taken

@@ -191,6 +191,7 @@ impl Game {
             .contains(&state.block())
                 || super::window::anvil::is_anvil(state.block())
                 || state.block() == blazerod_data::Block::ENDER_CHEST
+                || state.block() == blazerod_data::Block::BEACON
                 || opens(state.block());
             // A spectator only looks (`CONSUME`).
             if menu && !spectator {
@@ -225,6 +226,9 @@ impl Game {
             }
             if state.block() == blazerod_data::Block::ENDER_CHEST {
                 return self.open_ender_chest(id, click.pos);
+            }
+            if state.block() == blazerod_data::Block::BEACON {
+                return self.open_beacon(id, click.pos);
             }
             if opens(state.block()) {
                 return self.open_container(id, click.pos, state);

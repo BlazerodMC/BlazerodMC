@@ -72,6 +72,7 @@ packet_set! {
         PLACE_RECIPE => PlaceRecipe(PlaceRecipe),
         RECIPE_BOOK_SEEN_RECIPE => RecipeBookSeenRecipe(RecipeBookSeenRecipe),
         RENAME_ITEM => RenameItem(RenameItem<'a>),
+        SET_BEACON => SetBeacon(SetBeacon),
         SIGN_UPDATE => SignUpdate(SignUpdate<'a>),
         SET_CARRIED_ITEM => SetCarriedItem(SetCarriedItem),
         RESOURCE_PACK => ResourcePack(common_in::ResourcePack),

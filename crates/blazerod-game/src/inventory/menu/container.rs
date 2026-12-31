@@ -56,6 +56,7 @@ impl Inventory {
         self.kept = None;
         self.brewing = false;
         self.boxed = false;
+        self.beacon = false;
         self.crafter = None;
         self.slots.truncate(ALL);
     }
@@ -65,8 +66,10 @@ impl Inventory {
     /// them shared.
     pub fn show_container(&mut self, held: &mut [Slot]) {
         let kept = (self.furnace, self.brewing, self.boxed, self.crafter);
+        let beacon = self.beacon;
         self.close_window();
         (self.furnace, self.brewing, self.boxed, self.crafter) = kept;
+        self.beacon = beacon;
         // Those already compared: a container of equal heavy stacks reads them once.
         let mut known: Vec<(Arc<Kind>, Arc<Kind>)> = Vec::new();
         for slot in held {
@@ -81,6 +84,22 @@ impl Inventory {
                 }
             }
             self.slots.push(slot.clone());
+        }
+    }
+
+    /// One item of the payment of a beacon is used up.
+    pub(crate) fn spend_payment(&mut self) {
+        self.slots.truncate(ALL);
+        self.slots.push(Slot::Empty);
+    }
+
+    /// The payment of a beacon which closes is thrown (`BeaconMenu.removed`).
+    pub(super) fn throw_payment(&mut self) {
+        if self.beacon
+            && let Some(Slot::Stack(stack)) = self.slots.get(ALL).cloned()
+        {
+            self.slots[ALL] = Slot::Empty;
+            self.thrown.push(stack);
         }
     }
 
