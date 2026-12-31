@@ -13,6 +13,7 @@ use blazerod_nbt::Compound;
 use blazerod_world::ChunkPos;
 use blazerod_world::chunk::Chunk;
 use blazerod_world::light::{ChangedSections, ChunkLight};
+use blazerod_world::poi::ChunkPois;
 use blazerod_world::saved_chunk::SavedChunk;
 use blazerod_world::saved_chunk::Unfinished;
 use blazerod_world::saved_chunk::bee_nest;
@@ -63,6 +64,8 @@ pub struct LoadedChunk {
     /// What the chunk file contains, with the same blocks as `chunk`. `None`: a generated chunk
     /// that nothing has changed yet.
     saved: Option<Box<SavedChunk>>,
+    /// Its points of interest, as its blocks and its `poi` file say.
+    pois: ChunkPois,
     /// What a generated chunk which stopped at `terrain` is saved with, once it changes.
     unfinished: Option<Arc<Unfinished>>,
     /// What is in memory is not on disk (`ChunkAccess.isUnsaved`).
@@ -78,6 +81,7 @@ impl LoadedChunk {
     #[must_use]
     pub fn new(chunk: Chunk, light: Arc<ChunkLight>) -> Self {
         Self {
+            pois: ChunkPois::scan(&chunk),
             chunk,
             light,
             frame: OnceLock::new(),
@@ -121,6 +125,20 @@ impl LoadedChunk {
         self
     }
 
+    #[must_use]
+    pub fn pois(&self) -> &ChunkPois {
+        &self.pois
+    }
+
+    /// Takes what its `poi` file says. A section which was to be read again has the chunk
+    /// written, for the file to be right without waiting for a change.
+    pub fn restore_pois(&mut self, root: &Compound) {
+        if self.pois.restore(&self.chunk, root) {
+            self.saved_mut();
+            *self.unsaved.get_mut() = true;
+        }
+    }
+
     pub(crate) fn saved_mut(&mut self) -> &mut SavedChunk {
         self.saved.get_or_insert_with(|| {
             let (chunk, light) = (self.chunk.clone(), (*self.light).clone());
@@ -152,6 +170,9 @@ impl LoadedChunk {
         // The file and the sent chunk undergo the same change.
         self.saved_mut().set_block(x, y, z, state)?;
         let old = self.chunk.set_block(x, y, z, state)?;
+        let pos = self.chunk.pos();
+        let at = [pos.x * 16 + (x & 15), y, pos.z * 16 + (z & 15)];
+        self.pois.block_changed(at, old, state);
         self.frame = OnceLock::new();
         self.surface.forget(x, z);
         *self.unsaved.get_mut() = true;
@@ -214,6 +235,7 @@ impl Clone for LoadedChunk {
             frame: OnceLock::new(),
             surface: self.surface.clone(),
             saved: self.saved.clone(),
+            pois: self.pois.clone(),
             unfinished: self.unfinished.clone(),
             unsaved: AtomicBool::new(self.is_unsaved()),
             lived: AtomicI64::new(self.lived.load(Ordering::Relaxed)),
@@ -1468,6 +1490,22 @@ mod tests {
         let mut saved = SavedChunk::new(base.chunk.clone(), (*base.light).clone());
         saved.light_correct = true;
         Arc::new(LoadedChunk::stored(saved, base.light.clone()))
+    }
+
+    #[test]
+    fn a_point_of_interest_follows_the_blocks_north_and_west() {
+        let pos = ChunkPos { x: -2, z: -3 };
+        let mut chunk = chunk_at(pos);
+        let loaded = Arc::make_mut(&mut chunk);
+        let bell = Block::BELL.default_state();
+        loaded.set_block(-17, 5, -33, bell).unwrap();
+        let kind = |loaded: &LoadedChunk| loaded.pois().get([-17, 5, -33]).map(|p| p.kind.name);
+        assert_eq!(kind(loaded), Some("minecraft:meeting"));
+        // A chunk which arrives with its blocks has them already.
+        let arrived = LoadedChunk::new(loaded.chunk.clone(), loaded.light.clone());
+        assert_eq!(kind(&arrived), Some("minecraft:meeting"));
+        loaded.set_block(-17, 5, -33, Block::STONE.default_state());
+        assert_eq!(kind(loaded), None);
     }
 
     /// `of`, with this sky light in its second layer.

@@ -94,6 +94,7 @@ pub fn generate(data: &Path) -> Result {
     write_effects(&mut code, &load("effects.json")?, &ids)?;
     write_potions(&mut code, &load("potions.json")?, &ids)?;
     write_templates(&mut code, object(&load("structure_templates.json")?)?)?;
+    write_points_of_interest(&mut code, object(&load("points_of_interest.json")?)?)?;
     fs::write(out.join("data.rs"), code)?;
     let recipes = crate::recipes::generate(
         object(&load("datapack_entries.json")?["recipe"])?,
@@ -621,6 +622,37 @@ fn write_tool(tool: &Value) -> Result<String> {
 }
 
 /// The constants taken from the datapack registries.
+/// The types of point of interest, and which of them each block state is.
+fn write_points_of_interest(code: &mut String, types: &Map<String, Value>) -> Result {
+    let mut states = BTreeMap::new();
+    writeln!(code, "/// The types of point of interest, by name.")?;
+    writeln!(code, "pub static POI_KINDS: &[PoiKind] = &[")?;
+    for (index, (name, kind)) in types.iter().enumerate() {
+        let tickets = number(&kind[0])?;
+        let range = number(&kind[1])?;
+        writeln!(
+            code,
+            "PoiKind {{ name: {name:?}, max_tickets: {tickets}, valid_range: {range} }},"
+        )?;
+        for state in array(&kind[2])? {
+            if states.insert(number(state)?, index).is_some() {
+                return Err(format!("state of two points of interest: {state}").into());
+            }
+        }
+    }
+    writeln!(code, "];")?;
+    writeln!(
+        code,
+        "/// Each block state which is a point of interest, in order, and its type in [`POI_KINDS`]."
+    )?;
+    writeln!(code, "static POI_STATES: &[(u16, u8)] = &[")?;
+    for (state, index) in states {
+        writeln!(code, "({state}, {index}),")?;
+    }
+    writeln!(code, "];")?;
+    Ok(())
+}
+
 /// The structure templates, as static tables of their blocks.
 fn write_templates(code: &mut String, templates: &Map<String, Value>) -> Result {
     let byte = |value: &Value| -> Result<u8> { Ok(u8::try_from(number(value)?)?) };

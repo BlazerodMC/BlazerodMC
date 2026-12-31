@@ -258,6 +258,9 @@ impl Writer {
     }
 
     fn saved(&mut self, entries: Entries) {
+        for (_, (chunk, ..)) in &entries {
+            self.write_pois(chunk, true);
+        }
         let mut unsaved = self.source.unsaved();
         for (pos, (chunk, ..)) in entries {
             chunk.mark_saved();

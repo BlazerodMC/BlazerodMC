@@ -439,6 +439,7 @@ impl Writer {
         match written {
             Ok(()) => {
                 chunk.mark_saved();
+                self.write_pois(&chunk, true);
                 let mut unsaved = self.source.unsaved();
                 // Unless a newer version took its place meanwhile.
                 if unsaved
@@ -529,20 +530,48 @@ impl Writer {
         // Nothing below needs the loads held back: they do not read the `poi` files, and only
         // this thread writes the region files.
         drop(still);
-        let replaces = saved.replaces_blocks();
-        let failure = self
-            .pois
-            .invalidate(&mut self.regions, &chunk.chunk, replaces);
+        // Not valid until the chunk is written: a crash between the two has the section read
+        // again, never believed and wrong.
+        self.write_pois(chunk, false);
+        Ok(())
+    }
+
+    /// The points of interest of `chunk` into its `poi` file. A failure does not hold the
+    /// chunk back, which matters more.
+    fn write_pois(&mut self, chunk: &LoadedChunk, written: bool) {
+        let Some(saved) = chunk.saved() else {
+            return;
+        };
+        let pos = chunk.chunk.pos();
+        // The loads read these files too.
+        let mut writes = self
+            .source
+            .written
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
+        let done = match written {
+            false => self
+                .pois
+                .before(&chunk.chunk, chunk.pois(), saved.replaces_blocks()),
+            true => self.pois.after(&chunk.chunk, chunk.pois()),
+        };
+        let failure = match done {
+            Ok(changed) => {
+                *writes += u64::from(changed);
+                None
+            }
+            Err(error) => self.pois.first_failure(pos).then_some(error),
+        };
+        drop(writes);
         if let Some(error) = failure {
             log::error!(
-                "The points of interest of chunk [{}, {}] cannot be marked: {error}. Vanilla \
+                "The points of interest of chunk [{}, {}] cannot be written: {error}. Vanilla \
                  may keep wrong ones in this region.",
                 pos.x,
                 pos.z
             );
             self.source.disk.chunk_failed("save", "poi", pos, &error);
         }
-        Ok(())
     }
 }
 

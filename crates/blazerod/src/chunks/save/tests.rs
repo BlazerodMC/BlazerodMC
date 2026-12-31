@@ -955,76 +955,140 @@ fn pois(records: &[[i32; 3]]) -> Compound {
     root
 }
 
-#[test]
-fn a_changed_section_of_points_of_interest_is_marked_for_vanilla_to_read_again() {
-    let flat = Flat::new("save-poi");
-    flat.store(POS, &flat.root(POS));
+/// The bottom block of [`POS`], which [`Flat::changed`] places.
+const AT: [i32; 3] = [16, MIN_Y, 32];
+
+fn claim(flat: &Flat, pos: ChunkPos) -> Option<(&'static str, i32)> {
+    let [x, y, z] = AT;
+    let at = [pos.x * 16 + (x & 15), y, pos.z * 16 + (z & 15)];
+    let record = flat.load(pos).pois().get(at)?;
+    Some((record.kind.name, record.free_tickets))
+}
+
+fn poi_file(flat: &Flat) -> Compound {
     let folder = flat.source.folder.with_file_name("poi");
-    // Where the block changes, and where it does not.
-    let (changed, same) = ([16, MIN_Y, 32], [17, MIN_Y, 32]);
-    let mut nbt = Vec::new();
-    write_named(&pois(&[changed, same]), &mut nbt);
-    let mut files = RegionStorage::new(&folder, Compression::Deflate, false);
-    files.write(POS, &nbt).unwrap();
-    files.close().unwrap();
+    let nbt = RegionStorage::read_only(folder).read(POS).unwrap();
+    read_named(&nbt.unwrap(), u64::MAX).unwrap().0
+}
 
+fn save_one(flat: &Flat, chunk: Arc<LoadedChunk>) {
     let saver = flat.saver();
-    saver.save(vec![flat.changed(POS, Block::GLASS)], 1);
+    saver.save(vec![chunk], 1);
     saver.close();
-
-    let nbt = RegionStorage::read_only(&folder)
-        .read(POS)
-        .unwrap()
-        .unwrap();
-    let written = read_named(&nbt, u64::MAX).unwrap().0;
-    let mut expected = pois(&[changed, same]);
-    let Some(Tag::Compound(mut sections)) = expected.get("Sections").cloned() else {
-        unreachable!();
-    };
-    let Some(Tag::Compound(below)) = pois(&[same]).get("Sections").cloned() else {
-        unreachable!();
-    };
-    let Some(Tag::Compound(below)) = below.get("-4") else {
-        unreachable!();
-    };
-    let mut invalid = Compound::new();
-    invalid.insert("Records", below.get("Records").unwrap().clone());
-    sections.insert("-4", Tag::Compound(invalid));
-    expected.insert("Sections", Tag::Compound(sections));
-    assert_eq!(written, expected);
-    // The chunks without an entry get none.
-    assert_eq!(RegionStorage::read_only(&folder).chunks().unwrap(), [POS]);
+    assert_eq!(flat.waiting(), 0);
 }
 
 #[test]
-fn a_cauldron_which_fills_keeps_its_point_of_interest() {
-    let flat = Flat::new("save-poi-cauldron");
-    flat.store(POS, &flat.root(POS));
-    let saver = flat.saver();
-    saver.save(vec![flat.changed(POS, Block::CAULDRON)], 1);
-    saver.close();
-    let record = [[16, MIN_Y, 32]];
+fn a_point_of_interest_placed_is_saved_and_removed_with_its_block() {
+    let flat = Flat::new("save-poi");
+    save_one(&flat, flat.changed(POS, Block::COMPOSTER));
+    assert_eq!(claim(&flat, POS), Some(("minecraft:farmer", 1)));
+    let Some(Tag::Compound(section)) = section_of(&poi_file(&flat), "-4") else {
+        unreachable!();
+    };
+    assert_eq!(section.get("Valid"), Some(&Tag::Byte(1)));
+    // The chunks without one get none.
+    let folder = flat.source.folder.with_file_name("poi");
+    assert_eq!(RegionStorage::read_only(folder).chunks().unwrap(), [POS]);
+
+    save_one(&flat, flat.changed(POS, Block::STONE));
+    assert_eq!(claim(&flat, POS), None);
+    let Some(Tag::Compound(section)) = section_of(&poi_file(&flat), "-4") else {
+        unreachable!();
+    };
+    assert_eq!(section.get("Records"), Some(&Tag::List(Vec::new())));
+    assert_eq!(section.get("Valid"), Some(&Tag::Byte(1)));
+}
+
+/// A claim is what the file alone knows: it stays through a load, a change of state which
+/// keeps the kind, and a save.
+#[test]
+fn a_claim_of_the_file_stays() {
+    let flat = Flat::new("save-poi-claim");
+    save_one(&flat, flat.changed(POS, Block::CAULDRON));
+    let folder = flat.source.folder.with_file_name("poi");
+    let mut root = poi_file(&flat);
+    // As vanilla writes one which is taken.
+    let mut taken = pois(&[AT]);
+    let Some(Tag::Compound(sections)) = taken.get("Sections").cloned() else {
+        unreachable!();
+    };
+    let Some(Tag::Compound(mut section)) = sections.get("-4").cloned() else {
+        unreachable!();
+    };
+    let mut record = Compound::new();
+    record.insert("pos", Tag::IntArray(AT.to_vec()));
+    record.insert("type", Tag::String("minecraft:leatherworker".into()));
+    section.insert("Records", Tag::List(vec![Tag::Compound(record)]));
+    let mut sections = Compound::new();
+    sections.insert("-4", Tag::Compound(section));
+    taken.insert("Sections", Tag::Compound(sections));
+    root.insert("Sections", taken.get("Sections").unwrap().clone());
+    let mut nbt = Vec::new();
+    write_named(&root, &mut nbt);
+    let mut files = RegionStorage::new(&folder, Compression::Deflate, false);
+    files.write(POS, &nbt).unwrap();
+    files.close().unwrap();
+    assert_eq!(claim(&flat, POS), Some(("minecraft:leatherworker", 0)));
+
+    save_one(&flat, flat.changed(POS, Block::WATER_CAULDRON));
+    assert_eq!(claim(&flat, POS), Some(("minecraft:leatherworker", 0)));
+    assert_eq!(poi_file(&flat), root);
+}
+
+/// What an earlier version of this server marked, and left to vanilla to read again.
+#[test]
+fn a_section_left_not_valid_is_read_again_and_written() {
+    let flat = Flat::new("save-poi-heal");
+    save_one(&flat, flat.changed(POS, Block::COMPOSTER));
+    let right = poi_file(&flat);
+    let mut marked = right.clone();
+    let Some(Tag::Compound(mut sections)) = marked.get("Sections").cloned() else {
+        unreachable!();
+    };
+    let Some(Tag::Compound(section)) = sections.get("-4") else {
+        unreachable!();
+    };
+    let mut invalid = Compound::new();
+    invalid.insert("Records", section.get("Records").unwrap().clone());
+    sections.insert("-4", Tag::Compound(invalid));
+    marked.insert("Sections", Tag::Compound(sections));
     let folder = flat.source.folder.with_file_name("poi");
     let mut nbt = Vec::new();
-    write_named(&pois(&record), &mut nbt);
+    write_named(&marked, &mut nbt);
     let mut files = RegionStorage::new(&folder, Compression::Deflate, false);
     files.write(POS, &nbt).unwrap();
     files.close().unwrap();
 
-    let saver = flat.saver();
-    saver.save(vec![flat.changed(POS, Block::WATER_CAULDRON)], 2);
-    saver.close();
+    let chunk = flat.load(POS);
+    assert!(chunk.is_unsaved());
+    save_one(&flat, chunk);
+    assert_eq!(poi_file(&flat), right);
+    assert!(!flat.load(POS).is_unsaved());
+}
 
-    let nbt = RegionStorage::read_only(&folder).read(POS).unwrap();
-    let written = read_named(&nbt.unwrap(), u64::MAX).unwrap().0;
-    let Some(Tag::Compound(section)) = section_of(&written, "-4") else {
-        unreachable!();
+/// A crash between the two files leaves a section to be read again, never a wrong one.
+#[test]
+fn a_section_is_not_valid_until_its_chunk_is_written() {
+    let flat = Flat::new("save-poi-order");
+    let folder = flat.source.folder.with_file_name("poi");
+    let chunk = flat.changed(POS, Block::COMPOSTER);
+    let mut files = poi::Pois::new(folder, Compression::Deflate, false);
+    let valid = || match section_of(&poi_file(&flat), "-4") {
+        Some(Tag::Compound(section)) => section.get("Valid").is_some(),
+        _ => unreachable!(),
     };
-    let Some(Tag::Compound(before)) = section_of(&pois(&record), "-4") else {
-        unreachable!();
-    };
-    assert_eq!(section.get("Valid"), None);
-    assert_eq!(section.get("Records"), before.get("Records"));
+    assert!(files.before(&chunk.chunk, chunk.pois(), false).unwrap());
+    assert!(!valid());
+    // Tried again, as after a chunk which could not be written.
+    assert!(!files.before(&chunk.chunk, chunk.pois(), false).unwrap());
+    assert!(files.after(&chunk.chunk, chunk.pois()).unwrap());
+    assert!(valid());
+    assert!(!files.after(&chunk.chunk, chunk.pois()).unwrap());
+    // Nothing to mark for what the file says already.
+    assert!(!files.before(&chunk.chunk, chunk.pois(), false).unwrap());
+    assert!(valid());
+    files.close().unwrap();
 }
 
 /// The `poi` folder of `flat`, with `root` for both chunks.
@@ -1057,7 +1121,7 @@ fn a_points_of_interest_file_which_cannot_be_written_does_not_hold_the_chunks_ba
             block_copy(&file);
         }
 
-        let chunks = [POS, OTHER].map(|pos| flat.changed(pos, Block::GLASS));
+        let chunks = [POS, OTHER].map(|pos| flat.changed(pos, Block::LOOM));
         let saver = flat.saver();
         saver.save(chunks.to_vec(), 1);
         saver.close();
@@ -1065,7 +1129,7 @@ fn a_points_of_interest_file_which_cannot_be_written_does_not_hold_the_chunks_ba
         assert_eq!(flat.waiting(), 0);
         for pos in [POS, OTHER] {
             let block = flat.load(pos).chunk.block(0, MIN_Y, 0);
-            assert_eq!(block, Block::GLASS.default_state());
+            assert_eq!(block, Block::LOOM.default_state());
         }
         let copies: Vec<_> = fs::read_dir(&folder)
             .unwrap()
@@ -1084,43 +1148,6 @@ fn a_points_of_interest_file_which_cannot_be_written_does_not_hold_the_chunks_ba
 }
 
 /// Keys and positions which no vanilla writes are kept, without a panic.
-#[test]
-fn keys_and_positions_outside_the_world_are_left_as_they_are() {
-    let flat = Flat::new("save-poi-outside");
-    let outside = [
-        [i32::MIN, i32::MAX, i32::MIN],
-        [16, i32::MIN, 32],
-        [0, MIN_Y, 0],
-    ];
-    let mut root = pois(&outside);
-    let Some(Tag::Compound(mut sections)) = root.get("Sections").cloned() else {
-        unreachable!();
-    };
-    let section = sections.get("-4").unwrap().clone();
-    for key in ["2147483647", "-2147483648", "-5", "20", "x"] {
-        sections.insert(key, section.clone());
-    }
-    root.insert("Sections", Tag::Compound(sections.clone()));
-    let folder = stored_pois(&flat, &root);
-
-    let saver = flat.saver();
-    saver.save(vec![flat.changed(POS, Block::GLASS)], 1);
-    saver.close();
-
-    assert_eq!(flat.waiting(), 0);
-    let nbt = RegionStorage::read_only(&folder).read(POS).unwrap();
-    let written = read_named(&nbt.unwrap(), u64::MAX).unwrap().0;
-    // Only the section whose block changed is marked, with all its entries.
-    let Some(Tag::Compound(before)) = section_of(&pois(&outside), "-4") else {
-        unreachable!();
-    };
-    let mut marked = Compound::new();
-    marked.insert("Records", before.get("Records").unwrap().clone());
-    sections.insert("-4", Tag::Compound(marked));
-    root.insert("Sections", Tag::Compound(sections));
-    assert_eq!(written, root);
-}
-
 fn section_of(root: &Compound, key: &str) -> Option<Tag> {
     let Some(Tag::Compound(sections)) = root.get("Sections") else {
         return None;
@@ -1173,7 +1200,7 @@ fn the_points_of_interest_of_a_chunk_generated_again_are_copied_first() {
             .collect();
 
         let saver = flat.saver();
-        saver.save(vec![flat.changed(POS, Block::GLASS)], 1);
+        saver.save(vec![flat.changed(POS, Block::LOOM)], 1);
         saver.close();
 
         assert_eq!(flat.waiting(), 0);
@@ -1192,43 +1219,9 @@ fn a_corrupt_entry_of_points_of_interest_is_left_alone() {
     let original = fs::read(folder.join("r.0.0.mca")).unwrap();
     let chunk = flat.changed(POS, Block::GLASS);
     let mut pois = poi::Pois::new(folder.clone(), Compression::Deflate, false);
-    let mut regions = flat.source.regions().regions;
-    assert!(pois.invalidate(&mut regions, &chunk.chunk, false).is_none());
+    assert!(!pois.before(&chunk.chunk, chunk.pois(), false).unwrap());
     pois.close().unwrap();
     assert_eq!(fs::read(folder.join("r.0.0.mca")).unwrap(), original);
-}
-
-/// A point of interest and its type can depend on the state alone, as for the head of a bed:
-/// vanilla reads the section again, and keeps the entry of a block which is still there.
-#[test]
-fn a_change_of_state_marks_the_section_and_keeps_its_entries() {
-    let flat = Flat::new("save-poi-state");
-    let composter = Block::COMPOSTER.default_state();
-    let folder = stored_pois(&flat, &pois(&[[16, MIN_Y, 32]]));
-    let before = flat.changed(POS, Block::COMPOSTER);
-    flat.store(POS, &before.saved().unwrap().write(&DIMENSION));
-
-    let mut after = flat.load(POS);
-    let fuller = composter.with_property("level", "1").unwrap();
-    assert!(
-        Arc::make_mut(&mut after)
-            .set_block(0, MIN_Y, 0, fuller)
-            .is_some()
-    );
-    let saver = flat.saver();
-    saver.save(vec![after], 1);
-    saver.close();
-
-    let nbt = RegionStorage::read_only(&folder).read(POS).unwrap();
-    let written = read_named(&nbt.unwrap(), u64::MAX).unwrap().0;
-    let Some(Tag::Compound(section)) = section_of(&written, "-4") else {
-        unreachable!();
-    };
-    let Some(Tag::Compound(before)) = section_of(&pois(&[[16, MIN_Y, 32]]), "-4") else {
-        unreachable!();
-    };
-    assert_eq!(section.get("Valid"), None);
-    assert_eq!(section.get("Records"), before.get("Records"));
 }
 
 /// Of another region file, which the tests replace with a folder for it to fail.

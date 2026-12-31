@@ -179,6 +179,18 @@ public class Extract {
         Files.writeString(out.resolve("effects.json"), gson.toJson(effects()));
         Files.writeString(out.resolve("potions.json"), gson.toJson(potions()));
         Files.writeString(out.resolve("structure_templates.json"), gson.toJson(templates()));
+        Files.writeString(out.resolve("points_of_interest.json"), gson.toJson(pointsOfInterest()));
+    }
+
+    /** The types of point of interest by name: tickets, valid range and the states of each. */
+    static Map<String, Object[]> pointsOfInterest() {
+        Map<String, Object[]> types = new TreeMap<>();
+        for (var type: BuiltInRegistries.POINT_OF_INTEREST_TYPE) {
+            var name = BuiltInRegistries.POINT_OF_INTEREST_TYPE.getKey(type).toString();
+            var states = type.matchingStates().stream().map(Block::getId).sorted().toList();
+            types.put(name, new Object[] {type.maxTickets(), type.validRange(), states});
+        }
+        return types;
     }
 
     /**

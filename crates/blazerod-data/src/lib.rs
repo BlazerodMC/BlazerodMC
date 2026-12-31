@@ -855,6 +855,30 @@ pub struct Jigsaw {
     pub becomes: Option<[u16; 12]>,
 }
 
+/// A type of point of interest (`PoiType`).
+#[derive(Debug, PartialEq, Eq)]
+pub struct PoiKind {
+    pub name: &'static str,
+    /// How many may claim a block of it at once.
+    pub max_tickets: i32,
+    /// How near one must be to use it.
+    pub valid_range: i32,
+}
+
+impl PoiKind {
+    /// The type a block of this state is, if it is a point of interest (`PoiTypes.forState`).
+    #[must_use]
+    pub fn of(state: BlockState) -> Option<&'static Self> {
+        let at = POI_STATES.binary_search_by_key(&state.id(), |entry| entry.0);
+        at.ok().map(|at| &POI_KINDS[usize::from(POI_STATES[at].1)])
+    }
+
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<&'static Self> {
+        POI_KINDS.iter().find(|kind| kind.name == name)
+    }
+}
+
 /// Name and value of each generated constant, for tests.
 #[cfg(test)]
 type Constants<T> = &'static [(&'static str, T)];
