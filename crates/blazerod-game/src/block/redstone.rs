@@ -336,6 +336,7 @@ impl LoadedChunks {
         }
         if let Some(new) = new {
             self.change_block(pos, new, UPDATE_CLIENTS);
+            self.crafter_signalled(pos);
         }
     }
 

@@ -526,6 +526,7 @@ impl Game {
         if placed.state.block() == Block::CRAFTER
             && placed.state.get(properties::TRIGGERED) == Some(true)
         {
+            self.chunks.crafter_signalled(placed.pos);
             self.chunks.schedule_tick(
                 placed.pos,
                 Block::CRAFTER,

@@ -127,7 +127,8 @@ fn a_signal_crafts_four_ticks_later_once_and_shows_it_for_six() {
     assert_eq!(crafting(&game), Some(true));
     ticks(&mut game, 1);
     assert_eq!(crafting(&game), Some(false));
-    // A signal which stays crafts no more; one which comes again does.
+    // A signal which stays crafts no more, however the blocks around change.
+    put(&mut game, [AT[0], AT[1] + 1, AT[2]], Block::STONE);
     ticks(&mut game, 20);
     assert_eq!(holds(&mut game, AT), left);
     put(&mut game, WEST, Block::AIR);
@@ -244,6 +245,9 @@ fn a_hopper_which_was_empty_waits_before_it_passes_on() {
         EAST,
         hopper.with_property("facing", "east").unwrap(),
     );
+    // A chest for the hopper to pass on to.
+    let beyond = [EAST[0] + 1, EAST[1], EAST[2]];
+    put(&mut game, beyond, Block::CHEST);
     ticks(&mut game, 1);
     put(&mut game, WEST, Block::REDSTONE_BLOCK);
     ticks(&mut game, 4);
@@ -294,6 +298,9 @@ fn a_crafter_placed_where_it_has_a_signal_crafts() {
     player.inventory_mut().slots[0] = Slot::Stack(Stack::plain(Item::CRAFTER, 1));
     crate::game::window::tests::use_block(&mut game, id, [at[0], Y - 1, at[2]], false);
     assert_eq!(state(&game, at).get(properties::TRIGGERED), Some(true));
+    game.chunks.sync_containers(ChunkPos { x: 0, z: 0 });
+    let written = game.chunks.block_entity(at).expect("entry");
+    assert_eq!(written.get("triggered"), Some(&Tag::Int(1)));
     game.take_out(id);
     ticks(&mut game, 3);
     assert_eq!(events(&game.take_out(id)), Vec::<Vec<u8>>::new());
@@ -314,9 +321,12 @@ fn the_entry_says_the_signal_and_the_ticks_left_and_they_are_read_back() {
     let saved = entry(&mut game);
     assert_eq!(saved.get("triggered"), Some(&Tag::Int(1)));
     assert_eq!(saved.get("crafting_ticks_remaining"), Some(&Tag::Int(5)));
+    // The signal alone has the entry written anew, going and coming.
     put(&mut game, WEST, Block::AIR);
-    fill(&mut game, AT, &[(0, Item::STONE, 1)]);
     assert_eq!(entry(&mut game).get("triggered"), Some(&Tag::Int(0)));
+    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    assert_eq!(entry(&mut game).get("triggered"), Some(&Tag::Int(1)));
+    put(&mut game, WEST, Block::AIR);
     // One read while it shows that it crafted stops after the ticks left.
     let mut read = entry(&mut game);
     read.insert("crafting_ticks_remaining", Tag::Int(2));

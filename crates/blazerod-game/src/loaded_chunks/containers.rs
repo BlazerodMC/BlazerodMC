@@ -399,6 +399,16 @@ impl LoadedChunks {
 
     /// The crafter at `pos` has crafted: it shows it for 6 ticks.
     pub(crate) fn start_crafting(&mut self, pos: [i32; 3]) {
+        self.change_crafter(pos, |crafter| crafter.crafting = 6);
+    }
+
+    /// The signal of the crafter at `pos` has changed, which its entry says.
+    pub(crate) fn crafter_signalled(&mut self, pos: [i32; 3]) {
+        self.change_crafter(pos, |_| {});
+    }
+
+    /// Changes the crafter at `pos`, and has its entry written anew.
+    fn change_crafter(&mut self, pos: [i32; 3], change: impl FnOnce(&mut Crafter)) {
         if self.hold(pos).is_none() {
             return;
         }
@@ -406,7 +416,7 @@ impl LoadedChunks {
             && let Some(held) = all.get_mut(pos)
             && let Some(crafter) = &mut held.crafter
         {
-            crafter.crafting = 6;
+            change(crafter);
             all.mark(pos);
             self.changed_container(chunk_of(pos));
         }
