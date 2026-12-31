@@ -93,6 +93,7 @@ mod fire;
 mod floating;
 mod flower_pots;
 mod fluids;
+mod frames;
 mod freezing;
 mod furnaces;
 mod hazards;

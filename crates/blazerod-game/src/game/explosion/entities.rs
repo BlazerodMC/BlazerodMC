@@ -143,6 +143,9 @@ impl Game {
         let Some(reach) = self.reach_of(center, power, body.position, eyes, &body.bounds()) else {
             return;
         };
+        if matches!(entity, Entity::Frame(_)) {
+            return self.frame_in_blast(id);
+        }
         let damage = reach.damage(power);
         let resistance = match entity {
             Entity::Mob(mob) => mob.value(RESISTANCE, 0.0, [0.0, 1.0]),
@@ -167,6 +170,7 @@ impl Game {
             Entity::Cloud(_) | Entity::Bolt(_) => true,
             Entity::Item(_) | Entity::Orb(_) | Entity::Mob(_) => false,
             Entity::Falling(_) | Entity::Tnt(_) => false,
+            Entity::Frame(_) => true,
         });
         if still || entity.removed() || !push.iter().all(|by| by.is_finite()) {
             return;
@@ -179,7 +183,7 @@ impl Game {
             Entity::Mob(mob) => mob.needs_sync = true,
             Entity::Falling(block) => block.needs_sync = true,
             Entity::Tnt(tnt) => tnt.needs_sync = true,
-            Entity::Cloud(_) | Entity::Bolt(_) => {},
+            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Frame(_) => {},
         })
     }
 

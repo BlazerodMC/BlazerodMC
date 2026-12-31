@@ -149,7 +149,13 @@ impl Game {
             |_, entity| {
                 !entity.removed()
                     && entity.piston_reaction() == PistonReaction::Push
-                    && meet(entity.body().bounds(), reach)
+                    // A frame is thinner than its body says.
+                    && match entity {
+                        crate::entities::Entity::Frame(frame) => {
+                            meet(crate::hanging::frame_box(frame.block, frame.facing), reach)
+                        }
+                        _ => meet(entity.body().bounds(), reach),
+                    }
             },
             &mut found,
         );
@@ -157,9 +163,17 @@ impl Game {
             min: pos.map(f64::from),
             max: pos.map(|c| f64::from(c) + 1.0),
         };
+        let mut hung = Vec::new();
         for at in found {
             let entry = self.entities.store.entry_mut(at);
             let id = entry.entity.id();
+            // `BlockAttachedEntity.move`: what hangs does not move, it comes down.
+            if let crate::entities::Entity::Frame(frame) = &entry.entity {
+                if !frame.fixed {
+                    hung.push(id);
+                }
+                continue;
+            }
             let body = entry.entity.body_mut();
             if moving.carried.block() == Block::SLIME_BLOCK {
                 for a in 0..3 {
@@ -202,6 +216,12 @@ impl Game {
             self.entities
                 .store
                 .reindex(at, &|chunk| super::entities::listed(chunks, tickets, chunk));
+        }
+        // After the walk: taking one out moves the others in the list.
+        for id in hung {
+            if self.break_frame(id, false) {
+                self.remove_entities(&[id]);
+            }
         }
     }
 }

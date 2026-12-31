@@ -19,6 +19,7 @@ use crate::collision::{BlockView, Collider};
 use crate::experience_orb::{ExperienceOrb, GROUPS, Surroundings};
 use crate::falling::FallingBlock;
 use crate::game::Tracked;
+use crate::hanging::Frame;
 use crate::item_entity::ItemEntity;
 use crate::mob::Mob;
 use crate::rocket::Rocket;
@@ -40,6 +41,7 @@ macro_rules! each {
             Entity::Bolt($one) => $what,
             Entity::Rocket($one) => $what,
             Entity::Bobber($one) => $what,
+            Entity::Frame($one) => $what,
         }
     };
 }
@@ -68,6 +70,7 @@ pub enum Entity {
     Bolt(Box<Bolt>),
     Rocket(Box<Rocket>),
     Bobber(Box<Bobber>),
+    Frame(Box<Frame>),
 }
 
 /// What a piston does to an entity in the way of what it moves.
@@ -79,7 +82,7 @@ pub(crate) enum PistonReaction {
 }
 
 /// The number of variants of [`Entity`].
-const KINDS: usize = 11;
+const KINDS: usize = 12;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -96,6 +99,7 @@ pub(crate) enum Key {
     Bolt,
     Rocket,
     Bobber,
+    Frame,
 }
 
 /// A variant of [`Entity`], to ask the list for those of one kind.
@@ -149,6 +153,7 @@ kind!(Tnt, Tnt, 7);
 kind!(Bolt, Bolt, 8);
 kind!(Bobber, Bobber, 9);
 kind!(Rocket, Rocket, 10);
+kind!(Frame, Frame, 11);
 
 impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
@@ -163,6 +168,7 @@ impl Entity {
             .or_else(|| Tnt::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Bolt::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Rocket::load(id, data, new_uuid).map(Self::from))
+            .or_else(|| Frame::load(id, data, new_uuid).map(Self::from))
     }
 
     /// The entry of the entity list of its chunk.
@@ -203,7 +209,9 @@ impl Entity {
             | Self::Falling(_)
             | Self::Tnt(_)
             | Self::Rocket(_)
-            | Self::Bobber(_) => PistonReaction::Push,
+            | Self::Bobber(_)
+            // Which does not move: a piston takes it down.
+            | Self::Frame(_) => PistonReaction::Push,
         }
     }
 
@@ -224,6 +232,7 @@ impl Entity {
             Self::Bolt(_) => Key::Bolt,
             Self::Rocket(_) => Key::Rocket,
             Self::Bobber(_) => Key::Bobber,
+            Self::Frame(_) => Key::Frame,
         }
     }
 
@@ -240,7 +249,8 @@ impl Entity {
             | Self::Tnt(_)
             | Self::Bolt(_)
             | Self::Rocket(_)
-            | Self::Bobber(_) => 1,
+            | Self::Bobber(_)
+            | Self::Frame(_) => 1,
         }
     }
 
@@ -729,6 +739,11 @@ impl Store {
                     if let Some(block) = self.at_mut::<FallingBlock>(at)
                         && block.tick(world, collider, around.min_y..=around.max_y)
                     {
+                        return Some(at);
+                    }
+                }
+                Entity::Frame(_) => {
+                    if self.at_mut::<Frame>(at).is_some_and(Frame::tick) {
                         return Some(at);
                     }
                 }

@@ -35,6 +35,9 @@ impl Game {
             return;
         }
         playing.acted();
+        if self.frames().get(target).is_some() {
+            return self.use_frame(id, target, offhand);
+        }
         let Some(mob) = self.entities.store.get::<Mob>(target) else {
             return;
         };
