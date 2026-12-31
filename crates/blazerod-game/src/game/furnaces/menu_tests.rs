@@ -8,7 +8,7 @@ use blazerod_world::save::GameType;
 
 use super::tests::{AT, counters, holds, items, ticks};
 use crate::game::movement::tests::{arrive, packets, world};
-use crate::game::window::tests::{inventory, left, told, use_block, window};
+use crate::game::window::tests::{alone, inventory, left, use_block, window};
 use crate::game::{Game, Input};
 use crate::inventory::Slot;
 use crate::world_change::UPDATE_ALL;
@@ -45,6 +45,7 @@ fn click(game: &mut Game, id: i32, slot: i16, button: i8, input: ContainerInput)
         slot,
         button,
         input,
+        seen: Default::default(),
     };
     game.input(id, input).unwrap();
 }
@@ -218,7 +219,8 @@ fn those_who_look_see_the_furnace_work() {
     packets(&mut game, other);
     ticks(&mut game, 1);
     // The ingot is in the window of those who have not touched it.
-    assert_eq!(told(&mut game, other), ["content 1"]);
+    let sent = alone(&packets(&mut game, other));
+    assert_eq!(sent, [(1, 0, 0), (1, 2, 1)]);
     let inventory = game.players[&other].player.inventory();
     let shown = inventory.container_slots();
     let Slot::Stack(result) = &shown[2] else {

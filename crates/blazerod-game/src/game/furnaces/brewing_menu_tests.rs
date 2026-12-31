@@ -42,6 +42,7 @@ fn click(game: &mut Game, id: i32, slot: i16, input: ContainerInput) {
         slot,
         button: 0,
         input,
+        seen: Default::default(),
     };
     game.input(id, input).unwrap();
 }
@@ -198,6 +199,7 @@ fn the_inventory_has_its_own_rules_once_the_window_is_closed() {
         slot: 9,
         button: 0,
         input: ContainerInput::QuickMove,
+        seen: Default::default(),
     };
     game.input(id, click).unwrap();
     assert_eq!(

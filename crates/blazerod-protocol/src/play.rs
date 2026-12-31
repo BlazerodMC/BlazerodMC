@@ -32,10 +32,10 @@ use clientbound::{
     PlayerChat, PlayerCombatKill, PlayerLookAt, PlayerPosition, PlayerRotation, RecipeBookAdd,
     RecipeBookRemove, RecipeBookSettings, Respawn, SectionBlocksUpdate, ServerData,
     SetActionBarText, SetBorderCenter, SetBorderLerpSize, SetBorderSize, SetBorderWarningDelay,
-    SetBorderWarningDistance, SetChunkCacheCenter, SetDefaultSpawnPosition, SetDisplayObjective,
-    SetExperience, SetHealth, SetHeldSlot, SetObjective, SetSubtitleText, SetTime, SetTitleText,
-    SetTitlesAnimation, Sound, SoundEntity, StopSound, SystemChat, TickingState, TickingStep,
-    UpdateRecipes,
+    SetBorderWarningDistance, SetChunkCacheCenter, SetCursorItem, SetDefaultSpawnPosition,
+    SetDisplayObjective, SetExperience, SetHealth, SetHeldSlot, SetObjective, SetSubtitleText,
+    SetTime, SetTitleText, SetTitlesAnimation, Sound, SoundEntity, StopSound, SystemChat,
+    TickingState, TickingStep, UpdateRecipes,
 };
 use entity::{
     AddEntity, AddEntityMotion, Animate, BundleDelimiter, EntityPositionSync, MoveEntityPos,
@@ -129,6 +129,7 @@ packet_set! {
         CONTAINER_SET_CONTENT => ContainerSetContent(ContainerSetContent),
         CONTAINER_SET_DATA => ContainerSetData(ContainerSetData),
         CONTAINER_SET_SLOT => ContainerSetSlot(ContainerSetSlot),
+        SET_CURSOR_ITEM => SetCursorItem(SetCursorItem),
         COOKIE_REQUEST => CookieRequest(CookieRequest),
         OPEN_SCREEN => OpenScreen(OpenScreen<'a>),
         CUSTOM_PAYLOAD => CustomPayload(common_out::CustomPayload<'a>),

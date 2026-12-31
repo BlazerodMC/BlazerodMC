@@ -15,6 +15,7 @@ use blazerod_protocol::play::clientbound::{self as packets, ClockState, GameEven
 use blazerod_protocol::play::entity::{
     PlayerInfo, PlayerInfoRemove, PlayerInfoUpdate, player_info,
 };
+use blazerod_protocol::play::item::HashedStack;
 use blazerod_protocol::play::serverbound::{
     ContainerInput, Direction, PlayerActionKind, PlayerCommandAction, RecipeBookType,
 };
@@ -205,6 +206,15 @@ pub struct Arrival {
     pub transferred: bool,
 }
 
+/// What the client said it saw and has when it clicked. The default is of no menu sent: the
+/// whole content answers it.
+#[derive(Debug, Default, PartialEq)]
+pub struct Seen {
+    pub state_id: i32,
+    pub changed: Vec<(i16, HashedStack)>,
+    pub carried: HashedStack,
+}
+
 /// What a player does, taken from a packet.
 #[derive(Debug)]
 pub enum Input {
@@ -242,12 +252,13 @@ pub enum Input {
         face: u8,
         sequence: i32,
     },
-    /// `container_click`. What it says about the stacks is not read.
+    /// `container_click`.
     Click {
         container: i32,
         slot: i16,
         button: i8,
         input: ContainerInput,
+        seen: Box<Seen>,
     },
     /// `container_button_click`: a button of the window `container`.
     ContainerButton {
@@ -634,9 +645,10 @@ impl Playing {
                 slot,
                 button,
                 input,
+                seen,
             } => {
                 let built = self.built();
-                self.container_click(terrain.chunks, container, slot, button, input);
+                self.container_click(terrain.chunks, container, slot, button, input, *seen);
                 self.charge_builds(built, terrain.load);
             }
             Input::ContainerButton { container, button } => {

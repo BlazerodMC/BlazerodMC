@@ -137,7 +137,8 @@ fn press(
 ) -> Vec<ItemStack> {
     let click = ContainerClick {
         container_id: VarInt(window),
-        state_id: VarInt(1),
+        // Of no content sent: the whole of it answers.
+        state_id: VarInt(-1),
         slot,
         button,
         input,

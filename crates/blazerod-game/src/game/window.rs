@@ -680,8 +680,7 @@ impl Game {
         for other in others.map(|(&other, _)| other).collect::<Vec<_>>() {
             self.show_containers(other);
             if let Some(playing) = self.players.get_mut(&other) {
-                playing.body.equipment.touch();
-                playing.body.equipment.refresh();
+                playing.body.equipment.changed();
             }
         }
     }
@@ -773,6 +772,8 @@ mod shulker_tests;
 mod smithing_tests;
 #[cfg(test)]
 mod stonecutter_tests;
+#[cfg(test)]
+mod sync_tests;
 #[cfg(test)]
 pub(crate) mod tests;
 #[cfg(test)]

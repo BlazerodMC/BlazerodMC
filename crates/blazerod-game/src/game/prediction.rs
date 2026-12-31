@@ -4,7 +4,7 @@
 //! `ServerPlayerGameMode.handleBlockBreakAction`). The only stacks applied from a client are those
 //! of creative mode; breaking is in [`super::breaking`], placing in [`super::place`].
 
-use blazerod_data::Block;
+use blazerod_data::{Block, Item};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{BlockChangedAck, BlockUpdate};
 use blazerod_protocol::play::serverbound::{ContainerInput, Direction, PlayerActionKind};
@@ -12,9 +12,9 @@ use blazerod_protocol::{BlockPos, VarInt};
 use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
-use super::Playing;
 use super::place::Click;
 use super::window::bookshelves;
+use super::{Playing, Seen};
 use crate::inventory::{Clicker, Creative, Inventory, MENU_SLOTS, Stack, index};
 use crate::loaded_chunks::LoadedChunks;
 
@@ -109,6 +109,7 @@ impl Playing {
         slot: i16,
         button: i8,
         input: ContainerInput,
+        seen: Seen,
     ) {
         self.acted();
         if container != self.window_id() {
@@ -148,6 +149,12 @@ impl Playing {
             }
             for stack in let_go {
                 self.drop_item(stack, false);
+            }
+            // A click made on what the menu was before is not believed.
+            if seen.state_id == self.body.equipment.state_id() {
+                let equipment = &mut self.body.equipment;
+                equipment.claimed(seen.changed, seen.carried);
+                return;
             }
         }
         self.body.equipment.refresh();
@@ -211,8 +218,7 @@ impl Playing {
             .is_some_and(|inventory| inventory.window_open() || !inventory.is_put_away());
         if held {
             let left = self.player.inventory_mut().put_away(selected);
-            self.body.equipment.touch();
-            self.body.equipment.refresh();
+            self.body.equipment.changed();
             for stack in left {
                 self.drop_item(stack, false);
             }
@@ -246,7 +252,8 @@ impl Playing {
                 self.heard_equipping(&before);
                 self.body.equipment.sent(stripped & !(1 << menu));
                 if let Some(written) = index(menu) {
-                    self.body.equipment.creative_set(written);
+                    let now = self.player.inventory_mut().slots[written].clone();
+                    self.body.equipment.creative_set(written, &now);
                 }
                 // A grid slot: the result changes with it (`slotChangedCraftingGrid`).
                 if (1..5).contains(&menu) {
@@ -318,7 +325,15 @@ impl Playing {
         if !self.predictions.acknowledge(sequence) {
             return;
         }
-        self.body.equipment.refresh();
+        // Filling or emptying what is held may give an item anywhere.
+        let hand = self.hand_slot(click.offhand);
+        let bottle = self.held(click.offhand);
+        let bottle = bottle.is_some_and(|stack| stack.kind.item == Item::GLASS_BOTTLE);
+        if bottle || self.holds_bucket(click.offhand) {
+            self.body.equipment.refresh();
+        } else {
+            self.body.equipment.used(&[hand]);
+        }
         let Click {
             pos, face, cursor, ..
         } = click;
@@ -367,7 +382,9 @@ impl Playing {
                 self.predictions.egg = Some(offhand);
             } else if !self.start_using(offhand) {
                 self.swap_equipment(offhand);
-                self.body.equipment.refresh();
+                let hand = self.hand_slot(offhand);
+                // The hand, then the armor which the client may have put on.
+                self.body.equipment.used(&[hand, 36, 37, 38, 39]);
             }
         }
     }

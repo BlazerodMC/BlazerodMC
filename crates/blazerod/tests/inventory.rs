@@ -261,11 +261,12 @@ fn swapped_hands_are_seen_saved_and_found_again() {
     assert_eq!(player.get("equipment"), saved().get("equipment"));
 }
 
-/// A click whose prediction says nothing true: the server does not read it.
+/// A click whose prediction says nothing true.
 fn click(slot: i16, button: i8, input: ContainerInput) -> Serverbound<'static> {
     Serverbound::ContainerClick(ContainerClick {
         container_id: VarInt(0),
-        state_id: VarInt(1),
+        // Of no content sent: the whole of it answers.
+        state_id: VarInt(-1),
         slot,
         button,
         input,

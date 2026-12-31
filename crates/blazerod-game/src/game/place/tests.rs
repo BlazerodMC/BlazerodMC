@@ -85,7 +85,7 @@ fn told(game: &mut Game, id: i32) -> Vec<&'static str> {
         Clientbound::SectionBlocksUpdate(_) => Some("blocks"),
         Clientbound::BlockChangedAck(_) => Some("ack"),
         Clientbound::Sound(_) => Some("sound"),
-        Clientbound::ContainerSetContent(_) => Some("inventory"),
+        Clientbound::ContainerSetContent(_) | Clientbound::ContainerSetSlot(_) => Some("inventory"),
         Clientbound::SystemChat(chat) => chat.overlay.then_some("overlay"),
         _ => None,
     };
@@ -1164,7 +1164,7 @@ fn a_hoe_in_the_off_hand_wears_and_breaks() {
     };
     let sent = till(&mut game);
     let told = |packet: &Clientbound<'_>| match packet {
-        Clientbound::ContainerSetContent(p) => !p.items.0[45].added.is_empty(),
+        Clientbound::ContainerSetSlot(p) => p.slot == 45 && !p.item.added.is_empty(),
         _ => false,
     };
     assert!(sent.iter().any(told), "{sent:?}");

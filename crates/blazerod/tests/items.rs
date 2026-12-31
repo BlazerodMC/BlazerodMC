@@ -313,7 +313,8 @@ fn play(server: &Server, name: &str) -> Client {
 fn click(container: i32, slot: i16) -> Serverbound<'static> {
     Serverbound::ContainerClick(ContainerClick {
         container_id: VarInt(container),
-        state_id: VarInt(1),
+        // Of no content sent: the whole of it answers.
+        state_id: VarInt(-1),
         slot,
         button: 0,
         input: ContainerInput::Pickup,

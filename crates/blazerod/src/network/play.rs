@@ -8,7 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use blazerod_data::packets::play::serverbound::NAMES;
 use blazerod_game::chunk_packet::encode_level_chunk;
-use blazerod_game::game::{ChatKey, Input, Out, is_action, signable_argument};
+use blazerod_game::game::{ChatKey, Input, Out, Seen, is_action, signable_argument};
 use blazerod_game::inventory::creative_stack;
 use blazerod_game::loaded_chunks::LoadedChunk;
 use blazerod_protocol::common::KeepAlive;
@@ -596,6 +596,11 @@ fn input(packet: Serverbound) -> Option<Input> {
             slot: p.slot,
             button: p.button,
             input: p.input,
+            seen: Box::new(Seen {
+                state_id: p.state_id.0,
+                changed: p.changed.0,
+                carried: p.carried,
+            }),
         },
         Serverbound::ChatCommand(p) => Input::ChatCommand(p.command.0.into_owned()),
         Serverbound::CommandSuggestion(p) => Input::Suggest {

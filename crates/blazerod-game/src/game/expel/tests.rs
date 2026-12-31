@@ -375,6 +375,7 @@ fn a_click_is_always_an_action_and_a_creative_slot_never() {
                 slot: 99,
                 button: 0,
                 input: blazerod_protocol::play::serverbound::ContainerInput::Pickup,
+                seen: Default::default(),
             };
             game.input(id, click).unwrap();
         }));

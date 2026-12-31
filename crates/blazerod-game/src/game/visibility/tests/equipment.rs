@@ -574,12 +574,30 @@ fn contents(game: &mut Game, id: i32) -> Vec<(i32, Vec<ItemStack>, ItemStack)> {
     game.take_out(id).into_iter().filter_map(read).collect()
 }
 
+/// The slots of the inventory's menu sent alone, and the cursor if it was sent.
+fn alone(game: &mut Game, id: i32) -> (Vec<(i16, ItemStack)>, Option<ItemStack>) {
+    let mut sent = (Vec::new(), None);
+    for out in game.take_out(id) {
+        let Out::Packet(body) = out else {
+            continue;
+        };
+        match Clientbound::decode(&body).unwrap() {
+            Clientbound::ContainerSetSlot(p) => sent.0.push((p.slot, p.item)),
+            Clientbound::SetCursorItem(p) => sent.1 = Some(p.item),
+            Clientbound::ContainerSetContent(_) => panic!("the whole content"),
+            _ => {}
+        }
+    }
+    sent
+}
+
 fn click(game: &mut Game, id: i32, container: i32, slot: i16) {
     let click = Input::Click {
         container,
         slot,
         button: 0,
         input: ContainerInput::Pickup,
+        seen: Default::default(),
     };
     game.input(id, click).unwrap();
 }
@@ -849,9 +867,15 @@ fn using_an_item_brings_back_the_inventory_as_it_now_is() {
         )
         .unwrap();
         game.tick();
-        contents(game, alice).remove(0).1
+        alone(game, alice).0
     };
-    assert_eq!(used(&mut game, false), armed_menu());
+    // The armor, which the client may have put on, then the hand used.
+    let sent = |menu: &[ItemStack], hand: usize| {
+        let slots = [5, 6, 7, 8, hand].into_iter();
+        let sent = slots.map(|slot| (slot as i16, menu[slot].clone()));
+        sent.collect::<Vec<_>>()
+    };
+    assert_eq!(used(&mut game, false), sent(&armed_menu(), 36));
     // The hands swapped between two resends: the second shows it.
     swap(&mut game, alice);
     game.tick();
@@ -859,7 +883,7 @@ fn using_an_item_brings_back_the_inventory_as_it_now_is() {
     let mut swapped = armed_menu();
     swapped.swap(36, 45);
     // The other hand: the shield now in the main one would be raised, which sends nothing.
-    assert_eq!(used(&mut game, true), swapped);
+    assert_eq!(used(&mut game, true), sent(&swapped, 45));
 }
 
 #[test]
@@ -904,7 +928,7 @@ fn placing_a_block_brings_back_the_inventory() {
     };
     game.input(alice, input).unwrap();
     advance(&mut game);
-    assert_eq!(contents(&mut game, alice)[0].1, armed_menu());
+    assert_eq!(alone(&mut game, alice).0, [(36, armed_menu()[36].clone())]);
 }
 
 fn action(game: &mut Game, id: i32, slot: i16, button: i8, input: ContainerInput) {
@@ -913,6 +937,7 @@ fn action(game: &mut Game, id: i32, slot: i16, button: i8, input: ContainerInput
         slot,
         button,
         input,
+        seen: Default::default(),
     };
     game.input(id, click).unwrap();
 }
@@ -963,15 +988,13 @@ fn a_held_stack_is_sent_returned_on_close_and_dropped_on_leaving() {
 
     game.input(alice, Input::CloseContainer).unwrap();
     game.tick();
-    let told = contents(&mut game, alice);
-    assert_eq!(
-        (told[0].1.clone(), told[0].2.clone()),
-        (armed_menu(), ItemStack::EMPTY)
-    );
+    let (slots, cursor) = alone(&mut game, alice);
+    assert_eq!(slots, [(36, sword.clone())]);
+    assert_eq!(cursor, Some(ItemStack::EMPTY));
     // Closed again, or with nothing on the cursor: nothing to say.
     game.input(alice, Input::CloseContainer).unwrap();
     game.tick();
-    assert!(contents(&mut game, alice).is_empty());
+    assert_eq!(alone(&mut game, alice), (Vec::new(), None));
 
     pick(&mut game);
     // Leaving drops it, as in vanilla: it is not in the file as well.
