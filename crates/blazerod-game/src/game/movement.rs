@@ -126,7 +126,7 @@ pub(super) struct Travel {
     /// What the packets have cost since the last tick.
     pub(super) spent: u64,
     /// Has been waiting for a large movement since the last tick.
-    waits: bool,
+    pub(super) waits: bool,
 }
 
 impl Travel {

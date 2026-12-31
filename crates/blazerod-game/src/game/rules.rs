@@ -261,6 +261,12 @@ impl Game {
             rules.freeze_damage,
         );
         self.chunks.tnt_inert = !rules.tnt_explodes;
+        // The rules of a dimension's chunks are the server's (`getGameRules`).
+        for level in &mut self.others {
+            level.chunks.tnt_inert = !rules.tnt_explodes;
+            level.chunks.fluid_rules.water_sources = rules.water_source_conversion;
+            level.chunks.fluid_rules.lava_sources = rules.lava_source_conversion;
+        }
         self.set_fire_spread_radius(rules.fire_spread_radius_around_player);
         self.set_max_snow_height(u8::try_from(rules.max_snow_accumulation_height).unwrap_or(0));
         self.set_movement_check(rules.player_movement_check);
