@@ -14,7 +14,8 @@ use blazerod_text::Text;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
-use super::damage::Through;
+use super::commands::kill::mob_name;
+use super::damage::{Placed, Through};
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
 use super::entities::MIN_Y;
 use super::movement::View;
@@ -46,7 +47,7 @@ const POTION_PUFF: i8 = 0;
 const DATA_LOYALTY: u8 = 11;
 const DATA_FOIL: u8 = 12;
 /// `SoundSource.NEUTRAL`.
-const NEUTRAL_SOURCE: i32 = 6;
+pub(super) const NEUTRAL_SOURCE: i32 = 6;
 /// The `Inventory` slots of the player.
 const SLOTS: usize = 41;
 
@@ -320,11 +321,18 @@ impl Game {
             .store
             .live_mut()
             .filter_map(|entry| match &mut entry.entity {
-                Entity::Arrow(arrow) => arrow.hit.take(),
+                Entity::Arrow(arrow) => {
+                    let hit = arrow.hit.take()?;
+                    let trident = arrow.kind == EntityType::TRIDENT;
+                    Some((hit, trident.then(|| arrow.stack.clone())))
+                }
                 _ => None,
             })
             .collect();
-        for (cell, at, face) in hits {
+        for ((cell, at, face), trident) in hits {
+            if let Some(trident) = trident {
+                self.channel_into_block(&trident, cell, at);
+            }
             self.chunks.hit_target(cell, at, face, ARROW_ON_TARGET);
             self.chunks.projectile_hit_bell(cell, at, face);
             self.chunks.projectile_hit_leaf(cell);
@@ -358,7 +366,7 @@ impl Game {
             return self.strike_with_trident(arrow_id, target);
         }
         let (at, velocity) = (arrow.position, arrow.velocity);
-        let (owner, pickup) = (arrow.owner, arrow.pickup);
+        let (owner, pickup, arrow_id_owner) = (arrow.owner, arrow.pickup, arrow.owner_id);
         let hit = arrow.hit_sound();
         let (kind_of_arrow, stack, glow) = (arrow.kind, arrow.stack.clone(), arrow.glow);
         let name = arrow.kind.name().replace("minecraft:", "entity.minecraft.");
@@ -367,6 +375,12 @@ impl Game {
         let shooter = owners
             .find(|(_, playing)| Some(playing.uuid) == owner)
             .map(|(&id, _)| id);
+        // A creature which shot it is who the player is told of.
+        let cause = self
+            .mobs()
+            .get(arrow_id_owner)
+            .filter(|mob| Some(mob.uuid) == owner);
+        let cause = cause.map(|mob| (mob.id, mob_name(mob)));
         let kind = DAMAGE_TYPE.registry.id("minecraft:arrow");
         let hurt = kind.is_some_and(|kind| {
             if !self.players.contains_key(&target) {
@@ -380,7 +394,12 @@ impl Game {
                 name: Text::translatable(name),
                 knocks: false,
             });
-            self.damaged_by(target, kind, damage as f32, shooter, direct)
+            let placed = Placed {
+                creature: cause.is_some(),
+                cause,
+                ..Placed::default()
+            };
+            self.damaged_from(target, kind, damage as f32, shooter, direct, placed)
         });
         if !hurt {
             return self.bounce(arrow_id, at, pickup);

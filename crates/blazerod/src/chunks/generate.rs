@@ -20,7 +20,7 @@ use blazerod_world::ChunkPos;
 use blazerod_world::saved_chunk::SavedChunk;
 
 use super::save::Handle;
-use super::{Command, Reader, Source};
+use super::{Command, HALTED, Reader, Source};
 
 /// The unfinished chunks which nothing pending needs, kept for the next requests.
 const KEPT: usize = 1024;
@@ -37,6 +37,7 @@ enum Event {
     Loaded(ChunkPos, Loading),
     /// The nine chunks of a decoration, and which of them it changed.
     Decorated(ChunkPos, Box<[Held; 9]>, [bool; 9]),
+    Halt,
     Stop,
 }
 
@@ -91,6 +92,7 @@ impl Generation {
             centers: Vec::new(),
             moved: false,
             reorder_after: Instant::now(),
+            halted: false,
             stopping: false,
         };
         let thread = thread::Builder::new()
@@ -118,6 +120,11 @@ impl Generation {
         let (reply, answer) = mpsc::channel();
         self.events.send(Event::Ask(pos, reply)).ok()?;
         answer.recv().ok()
+    }
+
+    /// No new job from now on, and every request is answered [`HALTED`].
+    pub fn halt(&self) {
+        let _ = self.events.send(Event::Halt);
     }
 
     /// Returns once the jobs under way are done and what they changed is handed to the
@@ -150,6 +157,8 @@ struct Driver {
     /// The players have moved since the scheduler was last reordered.
     moved: bool,
     reorder_after: Instant,
+    /// The server stops: nothing more is made.
+    halted: bool,
     stopping: bool,
 }
 
@@ -180,7 +189,11 @@ impl Driver {
             Event::Tick((changes, centers)) => self.tick(changes, centers),
             Event::Ask(pos, reply) => {
                 self.asks.entry(pos).or_default().push(reply);
-                self.scheduler.hurry(pos);
+                if self.halted {
+                    self.answer(pos, &Err(HALTED.into()));
+                } else {
+                    self.scheduler.hurry(pos);
+                }
             }
             Event::Obtained(pos, held, decorated) => {
                 self.idle += 1;
@@ -191,6 +204,13 @@ impl Driver {
             Event::Decorated(pos, chunks, changed) => {
                 self.idle += 1;
                 self.decorated(pos, *chunks, changed);
+            }
+            Event::Halt => {
+                self.halted = true;
+                let waiting = self.wanted.keys().chain(self.asks.keys());
+                for pos in waiting.copied().collect::<Vec<_>>() {
+                    self.answer(pos, &Err(HALTED.into()));
+                }
             }
             Event::Stop => self.stopping = true,
         }
@@ -221,7 +241,13 @@ impl Driver {
             (distance.min().unwrap_or(u32::MAX), pos.x, pos.z)
         });
         added.retain(|pos| self.wanted.contains_key(pos));
-        self.scheduler.request(&added);
+        if self.halted {
+            for pos in added {
+                self.answer(pos, &Err(HALTED.into()));
+            }
+        } else {
+            self.scheduler.request(&added);
+        }
     }
 
     fn decorated(&mut self, pos: ChunkPos, chunks: [Held; 9], changed: [bool; 9]) {
@@ -260,7 +286,7 @@ impl Driver {
             for (pos, held) in self.scheduler.take_final() {
                 self.deliver(pos, held);
             }
-            if self.stopping || self.idle == 0 {
+            if self.halted || self.stopping || self.idle == 0 {
                 break;
             }
             let Some(job) = self.scheduler.next_job() else {
@@ -321,6 +347,10 @@ impl Worker {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .recv();
+            #[cfg(test)]
+            if matches!(job, Ok(Work::Job(_))) {
+                self.source.jobs.fetch_add(1, Ordering::SeqCst);
+            }
             let event = match job {
                 Ok(Work::Job(Job::Obtain(pos))) => {
                     let (held, decorated) = self.obtain(pos);

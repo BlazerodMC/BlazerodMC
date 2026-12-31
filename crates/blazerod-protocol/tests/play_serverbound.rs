@@ -151,6 +151,28 @@ fn serverbound_packets_match_vanilla() {
 }
 
 #[test]
+fn recipe_book_packets_match_vanilla() {
+    use Serverbound as S;
+    // The type of book as its number (`writeEnum`), then open and filtering.
+    check(
+        "2f020100",
+        S::RecipeBookChangeSettings(RecipeBookChangeSettings {
+            book: RecipeBookType::BlastFurnace,
+            open: true,
+            filtering: false,
+        }),
+    );
+    check(
+        "30ac02",
+        S::RecipeBookSeenRecipe(RecipeBookSeenRecipe {
+            display: VarInt(300),
+        }),
+    );
+    // There is no fifth kind of book.
+    assert!(Incoming::decode(&unhex("2f040000")).is_err());
+}
+
+#[test]
 fn every_serverbound_id_is_listed() {
     let total = ids::NAMES.len() as i32;
     let handled: Vec<i32> = (0..total).filter(|id| !UNHANDLED.contains(id)).collect();

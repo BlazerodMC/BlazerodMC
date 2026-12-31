@@ -365,6 +365,27 @@ fn one_is_summoned_as_sand_or_as_the_block_of_its_data() {
     assert!(dropped(&game).is_empty());
 }
 
+/// `FallingBlockEntity.tick`: told of one which touches something, the position goes in full.
+#[test]
+fn against_a_wall_its_exact_position_is_sent() {
+    let (mut game, id) = world(GameType::Spectator, &[]);
+    for y in Y..Y + 12 {
+        set(&mut game, [2, y, 0], Block::STONE);
+    }
+    let line = format!(
+        "summon falling_block 1.2 {} 0.5 {{Motion:[0.5d,0d,0d]}}",
+        Y + 10
+    );
+    game.run_console(&line, true);
+    packets(&mut game, id);
+    // The first announcement is that of its first tick, which takes it to the wall.
+    run(&mut game, 1);
+    assert!(falling(&game)[0].horizontal_collision);
+    let sent = packets(&mut game, id);
+    let full = |p: &&Clientbound<'static>| matches!(p, Clientbound::EntityPositionSync(_));
+    assert_eq!(sent.iter().filter(full).count(), 1);
+}
+
 /// Ten thousand hung at once: all of them land, none is lost and none doubled.
 #[test]
 fn ten_thousand_fall_at_once() {

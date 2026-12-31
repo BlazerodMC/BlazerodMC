@@ -318,6 +318,76 @@ fn a_color_and_a_shearing_given_later_are_saved() {
     assert_eq!(saved.get("Sheared").and_then(Tag::as_int), Some(1));
 }
 
+/// What the tick of a sheep asks is done by the tick of the game.
+#[test]
+fn the_tick_of_the_game_does_what_a_sheep_asks_about_grass() {
+    let (mut game, _, id) = sheep("{NoAI:1b,Sheared:1b}", Item::STICK, 1);
+    let [x, y, z] = only(&game).position.map(|c| c.floor() as i32);
+    let grass = Block::SHORT_GRASS.default_state();
+    game.chunks.change_block([x, y, z], grass, 0);
+    sheep_of(&mut game, id).graze = Some(Graze::Bite);
+    game.tick();
+    let here = game.chunks.block_state(x, y, z).unwrap().block();
+    assert_eq!((here, only(&game).shorn()), (Block::AIR, false));
+}
+
+/// The wool is drawn from the sequence of `shearing/sheep`, whatever the colour.
+#[test]
+fn the_wool_of_a_shearing_is_drawn_from_the_sequence_of_all_sheep() {
+    let context = crate::loot::Context {
+        tool: Some(crate::loot::Tool {
+            item: Item::SHEARS,
+            enchantments: &[],
+        }),
+        this_entity: true,
+        ..Default::default()
+    };
+    let (mut game, player, id) = sheep("{NoAI:1b,Color:14b}", Item::SHEARS, 1);
+    for seed in 0..12 {
+        game.loot.world_seed = seed;
+        game.loot.sequences = Default::default();
+        let table = "minecraft:shearing/sheep/red";
+        let drawn = game.roll_entity_loot(table, Some("minecraft:shearing/sheep"), &context);
+        let wanted: i32 = drawn.iter().map(|stack| stack.count).sum();
+        game.loot.sequences = Default::default();
+        sheep_of(&mut game, id).set_shorn(false);
+        let before = lying(&game).len();
+        click(&mut game, player, id);
+        assert_eq!(lying(&game).len() - before, wanted as usize, "{seed}");
+    }
+}
+
+/// A sheep has the food of its own: wheat tempts it, readies it and gets a lamb.
+#[test]
+fn a_sheep_follows_wheat_eats_it_and_has_a_lamb() {
+    let (mut game, player, first) = sheep("{NoAI:0b}", Item::WHEAT, 4);
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.position[2] -= 6.0;
+    for _ in 0..300 {
+        game.tick();
+        game.take_out(player);
+    }
+    let from = game.players[&player].player.position;
+    let at = only(&game).position;
+    let away = (at[0] - from[0]).hypot(at[2] - from[2]);
+    assert!(away < 3.0, "{away}");
+    let [x, y, z] = at;
+    run(&mut game, &format!("summon sheep {x} {y} {}", z + 1.0));
+    let ids: Vec<i32> = game.mobs().iter().map(|mob| mob.id).collect();
+    let second = ids.into_iter().find(|&id| id != first).unwrap();
+    for id in [first, second] {
+        click(&mut game, player, id);
+        assert!(sheep_of(&mut game, id).love > 0);
+    }
+    assert_eq!(held(&game, player).unwrap().count, 2);
+    for _ in 0..400 {
+        game.tick();
+        game.take_out(player);
+    }
+    let lambs = game.mobs().iter().filter(|mob| mob.baby()).count();
+    assert_eq!((game.mobs().iter().count(), lambs), (3, 1));
+}
+
 #[test]
 fn the_others_are_shown_the_new_color() {
     let (mut game, player, id) = sheep("{NoAI:1b}", Item::RED_DYE, 2);

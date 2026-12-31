@@ -13,11 +13,13 @@ use crate::game::mobs::biome_tagged;
 mod cow;
 mod pig;
 mod sheep;
+mod skeleton;
 mod zombie;
 
 pub use cow::COW;
 pub use pig::PIG;
 pub use sheep::SHEEP;
+pub use skeleton::SKELETON;
 pub use zombie::ZOMBIE;
 
 /// `SoundSource`, as the sound packet numbers them.
@@ -210,7 +212,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 4] = [&COW, &PIG, &SHEEP, &ZOMBIE];
+pub(crate) const SPECIES: [&Species; 5] = [&COW, &PIG, &SHEEP, &SKELETON, &ZOMBIE];
 
 impl Species {
     /// The species of the entity type named `id`.

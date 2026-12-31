@@ -44,6 +44,7 @@ pub(super) mod kill;
 mod locate;
 mod particle;
 mod random;
+mod recipe;
 mod rotate;
 mod selector;
 mod setblock;
@@ -171,6 +172,9 @@ enum Action {
     Locate,
     Msg,
     Random(random::Random),
+    Recipe {
+        give: bool,
+    },
     Rotate,
     Say,
     SetBlock(setblock::Mode),
@@ -292,6 +296,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     particle::register(&mut tree, root);
     sound::register_play(&mut tree, root);
     random::register(&mut tree, root);
+    recipe::register(&mut tree, root);
     rotate::register(&mut tree, root);
     let say = tree.literal(root, "say");
     tree.require(say, 2);
@@ -737,6 +742,9 @@ impl Game {
                 self.attribute_command(source, *asked, &stage.arguments, output);
             }
             Some(Action::Clear) => self.clear_command(source, &stage.arguments, output),
+            Some(Action::Recipe { give }) => {
+                self.recipe_command(source, *give, &stage.arguments, output);
+            }
             Some(Action::Experience(asked)) => {
                 self.experience_command(source, *asked, &stage.arguments, output);
             }
@@ -903,8 +911,10 @@ impl Game {
                 }
             }
             Some(Action::Whitelist(action)) => self.whitelist_command(source, *action, output),
-            // A step of `execute` is never the end of a line.
-            Some(Action::Execute(_)) | None => {}
+            Some(Action::Execute(step)) => {
+                self.condition_command(source, *step, &stage.arguments, output);
+            }
+            None => {}
         }
     }
 

@@ -89,9 +89,8 @@ fn a_baby_is_half_as_large_and_grows_up() {
     assert_eq!(mob.bounds().max[1], f64::from(0.7_f32));
     ticks(&mut mob, &world(Block::AIR, 0), 1);
     assert!(mob.baby());
-    mob.dirty = false;
     ticks(&mut mob, &world(Block::AIR, 0), 1);
-    assert_eq!((mob.age, mob.dirty), (0, true));
+    assert_eq!((mob.age, mob.baby()), (0, false));
     assert_eq!(mob.bounds().max[1], f64::from(1.4_f32));
 }
 

@@ -55,7 +55,6 @@ impl Game {
             return;
         };
         mob.set_shorn(true);
-        mob.dirty = true;
         let (position, volume) = (mob.position, 1.0);
         let table = format!(
             "minecraft:shearing/sheep/{}",
@@ -108,7 +107,6 @@ impl Game {
             return;
         };
         mob.set_color(color);
-        mob.dirty = true;
         let at = mob.position;
         // The dyer's client plays it itself.
         let sound = i32::from(SoundEvent::ITEM_DYE_USE.id());
@@ -176,7 +174,6 @@ impl Game {
         }
         if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
             mob.ate();
-            mob.dirty = true;
         }
     }
 

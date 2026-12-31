@@ -478,7 +478,7 @@ fn a_head_which_turns_each_tick_is_told_once_an_interval_after_the_data() {
     assert_eq!(turns(&received(&mut game, player)), 3);
 
     let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
-    (mob.head_yaw, mob.health, mob.dirty) = (-90.0, 7.0, true);
+    (mob.head_yaw, mob.health) = (-90.0, 7.0);
     game.tick();
     let packets = received(&mut game, player);
     let at = |kind| packets.iter().position(|p| p.starts_with(kind));

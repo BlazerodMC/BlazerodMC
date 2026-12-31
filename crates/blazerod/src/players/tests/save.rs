@@ -679,6 +679,8 @@ fn what_changed_is_on_disk_when_the_stop_waits_for_the_light() {
     let looked = std::rc::Rc::new(std::cell::Cell::new(false));
     let seen = looked.clone();
     players.before_the_light = Some(Box::new(move |players| {
+        // Nothing more is made from here on, so that the light does not wait for it.
+        assert!(players.source.is_halted());
         wait("the changed chunks are not written", || {
             filed(&dir, at) == Some((Block::GLASS, false))
                 && filed(&dir, near) == Some((Block::GLASS, false))
