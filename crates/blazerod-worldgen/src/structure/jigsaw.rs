@@ -8,7 +8,7 @@ use super::{
     BoundingBox, Piece, TerrainAdjustment, alias, entities, integer, invalid, layout,
     layout::{Junction, Layout},
     piece::{Placing, shipwreck::PLACER},
-    pool::{Element, Pools, Projection, turned_place},
+    pool::{self, Element, Pools, Projection, turned_place},
     qualified,
     template::{self, Rotation},
 };
@@ -191,6 +191,18 @@ pub enum Named {
         legacy: bool,
     },
     Feature(String),
+    /// Templates alone, placed in this order.
+    List(Vec<Named>),
+}
+
+impl Named {
+    fn template(piece: &pool::Piece) -> Self {
+        Self::Template {
+            location: piece.name.clone(),
+            processors: piece.processors.clone(),
+            legacy: piece.legacy,
+        }
+    }
 }
 
 /// What a `minecraft:jigsaw` piece is, besides its box.
@@ -213,13 +225,10 @@ pub(super) fn pieces(pools: &Pools, layout: &Layout, waterlogging: bool) -> Vec<
         let (element, projection) = match element {
             // No piece is made of an empty element.
             Element::Empty => return None,
-            Element::Template(piece) => (
-                Named::Template {
-                    location: piece.name.clone(),
-                    processors: piece.processors.clone(),
-                    legacy: piece.legacy,
-                },
-                piece.projection,
+            Element::Template(piece) => (Named::template(piece), piece.projection),
+            Element::List(held) => (
+                Named::List(held.iter().map(Named::template).collect()),
+                held.first()?.projection,
             ),
             Element::Feature {
                 feature,
@@ -247,12 +256,9 @@ pub(super) fn place(part: &Part, placing: &mut Placing) {
     let Some((pools, features)) = placing.pools else {
         return;
     };
-    let (location, processors, legacy) = match &part.element {
-        Named::Template {
-            location,
-            processors,
-            legacy,
-        } => (location, processors, legacy),
+    let templates = match &part.element {
+        Named::Template { .. } => std::slice::from_ref(&part.element),
+        Named::List(held) => held,
         // At the place of the piece, its whole box.
         Named::Feature(name) => {
             if let Some(feature) = features.named(name) {
@@ -266,6 +272,21 @@ pub(super) fn place(part: &Part, placing: &mut Placing) {
             }
             return;
         }
+    };
+    for named in templates {
+        place_template(part, named, pools, placing);
+    }
+}
+
+/// One template of a piece: its blocks, then its entities.
+fn place_template(part: &Part, named: &Named, pools: &Pools, placing: &mut Placing) {
+    let Named::Template {
+        location,
+        processors,
+        legacy,
+    } = named
+    else {
+        return;
     };
     let processors = processors.as_deref();
     let Some(piece) = pools.element(location, processors, part.projection, *legacy) else {
@@ -306,23 +327,22 @@ const IGNORE_WATER: &str = "ignore_waterlogging";
 const LEGACY: &str = "minecraft:legacy_single_pool_element";
 const SINGLE: &str = "minecraft:single_pool_element";
 const FEATURE: &str = "minecraft:feature_pool_element";
+const LIST: &str = "minecraft:list_pool_element";
+/// The most templates of a list which is read back.
+const MAX_LISTED: usize = 16;
 
 fn projection_name(projection: Projection) -> Tag {
     let found = PROJECTIONS.iter().find(|known| known.0 == projection);
     Tag::String(found.map_or("rigid", |known| known.1).into())
 }
 
-/// `addAdditionalSaveData`.
-pub(super) fn write(tag: &mut Compound, part: &Part) {
-    for (key, value) in ["PosX", "PosY", "PosZ"].into_iter().zip(part.position) {
-        tag.insert(key, Tag::Int(value));
-    }
-    tag.insert("ground_level_delta", Tag::Int(part.ground_delta));
+/// An element as vanilla's codec writes it, projected as its piece is.
+fn element_tag(named: &Named, projection: Projection) -> Compound {
     let mut element = Compound::new();
     let mut put = |key: &str, value: &str| {
         element.insert(key, Tag::String(value.into()));
     };
-    match &part.element {
+    match named {
         Named::Template {
             location,
             processors,
@@ -343,8 +363,24 @@ pub(super) fn write(tag: &mut Compound, part: &Part) {
             put("element_type", FEATURE);
             put("feature", feature);
         }
+        Named::List(held) => {
+            put("element_type", LIST);
+            let held = held.iter().map(|one| element_tag(one, projection));
+            let held = held.map(Tag::Compound).collect();
+            element.insert("elements", Tag::List(held));
+        }
     }
-    element.insert("projection", projection_name(part.projection));
+    element.insert("projection", projection_name(projection));
+    element
+}
+
+/// `addAdditionalSaveData`.
+pub(super) fn write(tag: &mut Compound, part: &Part) {
+    for (key, value) in ["PosX", "PosY", "PosZ"].into_iter().zip(part.position) {
+        tag.insert(key, Tag::Int(value));
+    }
+    tag.insert("ground_level_delta", Tag::Int(part.ground_delta));
+    let element = element_tag(&part.element, part.projection);
     tag.insert("pool_element", Tag::Compound(element));
     let rotation = ROTATIONS.iter().find(|known| known.0 == part.rotation);
     let rotation = rotation.map_or("NONE", |known| known.1);
@@ -426,6 +462,54 @@ fn junction(tag: &Tag) -> Option<Junction> {
     })
 }
 
+/// The element a `pool_element` of a file holds.
+fn named(held: &Compound) -> Option<Named> {
+    let kind = text(held, "element_type")?;
+    Some(match kind.as_str() {
+        LEGACY | SINGLE => Named::Template {
+            location: text(held, "location")?,
+            processors: processors(held)?,
+            legacy: kind == LEGACY,
+        },
+        FEATURE => Named::Feature(text(held, "feature")?),
+        LIST => {
+            let Some(Tag::List(list)) = held.get("elements") else {
+                return None;
+            };
+            if list.is_empty() || list.len() > MAX_LISTED {
+                return None;
+            }
+            // Templates alone: a list in a list is not followed.
+            let template = |tag: &Tag| match tag {
+                Tag::Compound(one)
+                    if matches!(text(one, "element_type")?.as_str(), LEGACY | SINGLE) =>
+                {
+                    named(one)
+                }
+                _ => None,
+            };
+            Named::List(list.iter().map(template).collect::<Option<_>>()?)
+        }
+        _ => return None,
+    })
+}
+
+/// The sides of the box of an element, `None` with a template which is not known.
+fn size(element: &Named) -> Option<[i32; 3]> {
+    Some(match element {
+        Named::Template { location, .. } => template::by_name(location)?.size.map(i32::from),
+        Named::Feature(_) => [1; 3],
+        Named::List(held) => {
+            let mut most = [1; 3];
+            for one in held {
+                let one = size(one)?;
+                most = std::array::from_fn(|a| most[a].max(one[a]));
+            }
+            most
+        }
+    })
+}
+
 /// The piece read, `None` for one which cannot be built here: an element of an unknown
 /// kind or template, a place out of the world. Its box is that of its element, as vanilla
 /// makes it again: the file's is not read.
@@ -433,16 +517,7 @@ pub(super) fn read(tag: &Compound) -> Option<Piece> {
     let Some(Tag::Compound(held)) = tag.get("pool_element") else {
         return None;
     };
-    let kind = text(held, "element_type")?;
-    let element = match kind.as_str() {
-        LEGACY | SINGLE => Named::Template {
-            location: text(held, "location")?,
-            processors: processors(held)?,
-            legacy: kind == LEGACY,
-        },
-        FEATURE => Named::Feature(text(held, "feature")?),
-        _ => return None,
-    };
+    let element = named(held)?;
     let rotation = text(tag, "rotation")?;
     let rotation = ROTATIONS.iter().find(|known| known.1 == rotation)?.0;
     let position = [
@@ -455,10 +530,7 @@ pub(super) fn read(tag: &Compound) -> Option<Piece> {
     if !in_world(position) || ground_delta.unsigned_abs() > MAX_VERTICAL {
         return None;
     }
-    let size = match &element {
-        Named::Template { location, .. } => template::by_name(location)?.size.map(i32::from),
-        Named::Feature(_) => [1; 3],
-    };
+    let size = size(&element)?;
     let last = turned_place(size.map(|size| size - 1), rotation);
     let bounds = BoundingBox {
         min: std::array::from_fn(|a| position[a] + last[a].min(0)),

@@ -39,6 +39,8 @@ const MAX_WEIGHT: usize = 4096;
 const MAX_RULES: usize = 256;
 /// The most processors of a list.
 const MAX_PROCESSORS: usize = 16;
+/// The most templates a `list_pool_element` may hold.
+const MAX_LISTED: usize = 16;
 /// The most pools which one start may lead to.
 const MAX_POOLS: usize = 1024;
 
@@ -69,6 +71,9 @@ pub struct Pool {
 pub enum Element {
     Empty,
     Template(Box<Piece>),
+    /// `list_pool_element`: templates placed one over another at the same corner, all
+    /// projected as the list is. The first gives the jigsaws. Never empty.
+    List(Box<[Piece]>),
     /// A placed feature.
     Feature {
         feature: String,
@@ -230,12 +235,22 @@ pub struct Placed {
 }
 
 impl Element {
+    /// The templates it is made of, in the order in which they are placed.
+    #[must_use]
+    pub fn templates(&self) -> &[Piece] {
+        match self {
+            Self::Template(piece) => std::slice::from_ref(&**piece),
+            Self::List(pieces) => pieces,
+            Self::Empty | Self::Feature { .. } => &[],
+        }
+    }
+
     /// The blocks it covers along `y`: 1 for a feature, none for what is empty.
     fn height(&self) -> i32 {
+        let tallest = self.templates().iter().map(|piece| piece.template.size[1]);
         match self {
-            Self::Empty => 0,
-            Self::Template(piece) => i32::from(piece.template.size[1]),
             Self::Feature { .. } => 1,
+            _ => tallest.max().map_or(0, i32::from),
         }
     }
 }
@@ -411,12 +426,10 @@ impl Pools {
     /// Whether the file of a chunk can name what every element does: a processor list
     /// by its name, or one written out which does nothing.
     pub(super) fn can_be_saved(&self) -> bool {
-        let mut elements = self.pools.iter().flat_map(|pool| &pool.elements);
-        elements.all(|element| match element {
-            Element::Template(piece) => {
-                piece.processors.is_some() || piece.processing.iter().all(Processor::does_nothing)
-            }
-            Element::Empty | Element::Feature { .. } => true,
+        let elements = self.pools.iter().flat_map(|pool| &pool.elements);
+        let mut pieces = elements.flat_map(Element::templates);
+        pieces.all(|piece| {
+            piece.processors.is_some() || piece.processing.iter().all(Processor::does_nothing)
         })
     }
 
@@ -430,10 +443,7 @@ impl Pools {
         legacy: bool,
     ) -> Option<&Piece> {
         let elements = self.pools.iter().flat_map(|pool| &pool.elements);
-        let mut pieces = elements.filter_map(|element| match element {
-            Element::Template(piece) => Some(&**piece),
-            Element::Empty | Element::Feature { .. } => None,
-        });
+        let mut pieces = elements.flat_map(Element::templates);
         pieces.find(|piece| {
             piece.name == location
                 && piece.processors.as_deref() == processors
@@ -448,7 +458,7 @@ impl Pools {
         let elements = self.pools.iter().flat_map(|pool| &pool.elements);
         let named = elements.filter_map(|element| match element {
             Element::Feature { feature, .. } => Some(feature.as_str()),
-            Element::Empty | Element::Template(_) => None,
+            Element::Empty | Element::Template(_) | Element::List(_) => None,
         });
         named.collect()
     }
@@ -485,8 +495,9 @@ impl Pools {
                 return invalid(format!("{name}: no fallback"));
             };
             let fallback = want(&qualified(fallback), &mut names, &mut wanted)?;
+            // Only the first template of a list joins anything.
             for element in &elements {
-                let Element::Template(piece) = element else {
+                let Some(piece) = element.templates().first() else {
                     continue;
                 };
                 for jigsaw in piece.template.jigsaws {
@@ -565,6 +576,7 @@ fn element(
         Some("minecraft:legacy_single_pool_element") => true,
         Some("minecraft:single_pool_element") => false,
         Some("minecraft:feature_pool_element") => false,
+        Some("minecraft:list_pool_element") => return list_element(json, registries, lists),
         _ => return invalid(format!("unknown element {}", json["element_type"])),
     };
     for unwritten in ["override_liquid_settings", "corner_constraint"] {
@@ -572,11 +584,7 @@ fn element(
             return invalid(format!("{unwritten} is not supported"));
         }
     }
-    let projection = match json["projection"].as_str() {
-        Some("rigid") => Projection::Rigid,
-        Some("terrain_matching") => Projection::TerrainMatching,
-        _ => return invalid(format!("unknown projection {}", json["projection"])),
-    };
+    let projection = projection_of(json)?;
     if kind.as_deref() == Some("minecraft:feature_pool_element") {
         let feature = json["feature"].as_str().map(qualified);
         let known = |name: &String| registries.placed_feature(name).is_some();
@@ -619,6 +627,50 @@ fn element(
         processors: json["processors"].as_str().map(qualified),
         processing,
     })))
+}
+
+/// A `list_pool_element`. Templates alone, as vanilla's lists hold.
+fn list_element(
+    json: &Value,
+    registries: &Registries,
+    lists: &mut HashMap<String, Arc<[Processor]>>,
+) -> Result<Element, LoadError> {
+    for unwritten in ["override_liquid_settings", "corner_constraint"] {
+        if json.get(unwritten).is_some() {
+            return invalid(format!("{unwritten} is not supported"));
+        }
+    }
+    let projection = projection_of(json)?;
+    let held = json["elements"].as_array().filter(|held| !held.is_empty());
+    let Some(held) = held.filter(|held| held.len() <= MAX_LISTED) else {
+        return invalid(format!("a list holds 1 to {MAX_LISTED} elements"));
+    };
+    let piece = |json: &Value| {
+        // Refused before it is read, so that a list in a list goes no deeper.
+        let kind = json["element_type"].as_str().map(qualified);
+        let single = matches!(
+            kind.as_deref(),
+            Some("minecraft:single_pool_element" | "minecraft:legacy_single_pool_element")
+        );
+        match single.then(|| element(json, registries, lists)) {
+            Some(Ok(Element::Template(mut piece))) => {
+                piece.projection = projection;
+                Ok(*piece)
+            }
+            Some(Err(error)) => Err(error),
+            _ => invalid("a list of anything but templates is not supported"),
+        }
+    };
+    let pieces = held.iter().map(piece).collect::<Result<_, _>>()?;
+    Ok(Element::List(pieces))
+}
+
+fn projection_of(json: &Value) -> Result<Projection, LoadError> {
+    match json["projection"].as_str() {
+        Some("rigid") => Ok(Projection::Rigid),
+        Some("terrain_matching") => Ok(Projection::TerrainMatching),
+        _ => invalid(format!("unknown projection {}", json["projection"])),
+    }
 }
 
 /// The processors of a list, or of one written out in a pool.

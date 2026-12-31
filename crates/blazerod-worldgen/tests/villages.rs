@@ -63,6 +63,16 @@ fn world(registries: &Registries, seed: i64) -> World {
 }
 
 fn changed_world(registries: &Registries, seed: i64, change: fn(&mut Structures)) -> World {
+    world_of(registries, seed, "minecraft:villages", change)
+}
+
+/// The same with the structures of `only_set` in place of the villages.
+fn world_of(
+    registries: &Registries,
+    seed: i64,
+    only_set: &str,
+    change: fn(&mut Structures),
+) -> World {
     let biomes = biomes();
     let source = json!({"type": "minecraft:multi_noise", "preset": "minecraft:overworld"});
     let source = BiomeSource::from_json(registries, &source, &biomes).unwrap();
@@ -72,7 +82,7 @@ fn changed_world(registries: &Registries, seed: i64, change: fn(&mut Structures)
         structure.written = structure.jigsaw.is_some();
     }
     for set in &mut structures.sets {
-        if set.name != "minecraft:villages" {
+        if set.name != only_set {
             set.entries.clear();
         }
     }
@@ -244,7 +254,7 @@ fn template(piece: &Piece) -> Option<&str> {
     match &piece.kind {
         PieceKind::Jigsaw(part) => match &part.element {
             Named::Template { location, .. } => Some(location),
-            Named::Feature(_) => None,
+            Named::Feature(_) | Named::List(_) => None,
         },
         _ => None,
     }
@@ -635,6 +645,48 @@ fn the_templates_of_a_village_are_written_as_vanilla_writes_them() {
         villages += 1;
     }
     assert_eq!(villages, 12);
+}
+
+/// Both templates of a list are written, the second over the first: the watchtower of
+/// the outpost vanilla 26.4.1 locates at 96, 3168 in seed 899 is cobblestone, mossy
+/// where the overgrown one, rotted down to one block in twenty, was left.
+#[test]
+fn the_two_templates_of_a_watchtower_are_written() {
+    let registries = registries();
+    let world = world_of(&registries, 899, "minecraft:pillager_outposts", |_| {});
+    let starts = world
+        .terrain
+        .structure_starts(&world.state, &world.source, [6, 198]);
+    let mut start = starts.into_iter().next().expect("an outpost");
+    let tower = start.pieces.iter().find_map(|piece| match &piece.kind {
+        PieceKind::Jigsaw(part) if matches!(part.element, Named::List(_)) => Some(piece.bounds),
+        _ => None,
+    });
+    let tower = tower.expect("a tower");
+    let middle = [0, 2].map(|a| (tower.min[a] + tower.max[a]) >> 5);
+    let mut protos: [ProtoChunk; 9] = std::array::from_fn(|i| {
+        let [dx, dz] = [i as i32 % 3 - 1, i as i32 / 3 - 1];
+        flat([middle[0] + dx, middle[1] + dz])
+    });
+    let mut random = WorldgenRandom::new(Random::Xoroshiro(XoroshiroRandom::new(0)));
+    let structures = world.state.structures();
+    let connect = |_: &Region<'_>, _: [i32; 3], state, _: usize, _| state;
+    start.place_from(
+        Some((&structures.pools, &world.features)),
+        &world.terrain,
+        &mut Region::new(&mut protos),
+        &mut random,
+        &connect,
+    );
+    let chunk = &protos[4].chunk;
+    let count = |block: Block| {
+        let heights = tower.min[1]..=tower.max[1];
+        let places = heights.flat_map(|y| (0..256).map(move |i| [i % 16, y, i / 16]));
+        let found = places.filter(|&[x, y, z]| chunk.block(x, y, z).block() == block);
+        found.count()
+    };
+    let [plain, mossy] = [Block::COBBLESTONE, Block::MOSSY_COBBLESTONE].map(count);
+    assert!(mossy > 0 && plain > mossy, "{plain} {mossy}");
 }
 
 /// How many entities of a piece's template are written. As in vanilla, a piece is placed
