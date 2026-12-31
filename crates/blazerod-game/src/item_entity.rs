@@ -37,6 +37,8 @@ pub struct ItemEntity {
     /// `NoGravity`, which only an entity file or a command gives.
     pub no_gravity: bool,
     pub stack: Stack,
+    /// The ticks it still burns; below zero once it has been put out.
+    pub(crate) fire: i32,
     /// The only player who may pick it up (`target`).
     pub target: Option<u128>,
     /// The player who threw it (`thrower`).
@@ -97,6 +99,7 @@ impl ItemEntity {
             age: 0,
             pickup_delay: 0,
             no_gravity: false,
+            fire: 0,
             stack,
             target: None,
             thrower: None,

@@ -48,7 +48,27 @@ impl Scoreboard {
 impl Game {
     /// `ScoreAccess.set`: viewers hear of a new score and of a changed one.
     pub(in crate::game) fn set_score(&mut self, holder: &str, objective: &str, value: i32) {
-        let (score, new) = self.scoreboard.entry(holder, objective);
+        let new = self.create_score(holder, objective);
+        self.write_score(holder, objective, value, new);
+    }
+
+    /// `getOrCreatePlayerScore`: whether the score was made now. Nobody is told of it until
+    /// it is written.
+    pub(in crate::game) fn create_score(&mut self, holder: &str, objective: &str) -> bool {
+        let (_, new) = self.scoreboard.entry(holder, objective);
+        self.scoreboard.changed |= new;
+        new
+    }
+
+    /// Writes a score; `new` if it has not been told yet.
+    pub(in crate::game) fn write_score(
+        &mut self,
+        holder: &str,
+        objective: &str,
+        value: i32,
+        new: bool,
+    ) {
+        let (score, _) = self.scoreboard.entry(holder, objective);
         let changed = new || score.value != value;
         score.value = value;
         self.scoreboard.changed |= changed;

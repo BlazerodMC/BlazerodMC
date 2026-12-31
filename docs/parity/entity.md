@@ -8,7 +8,7 @@
 | ENT-0004 | `area_effect_cloud` entity | reports/registries.json (entity_type) | #121 | wip | | `cloud::tests::it_waits_then_looks_every_fifth_tick_and_ends` (missing: the whole entity has not been compared) |
 | ENT-0005 | `armadillo` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0006 | `armor_stand` entity | reports/registries.json (entity_type) | #121 | todo | | |
-| ENT-0007 | `arrow` entity | reports/registries.json (entity_type) | #121 | wip | | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `power_makes_an_arrow_hurt_more_and_punch_throw_further` (missing: no Piercing; presses no button) |
+| ENT-0007 | `arrow` entity | reports/registries.json (entity_type) | #121 | wip | | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `power_makes_an_arrow_hurt_more_and_punch_throw_further`, `a_piercing_arrow_goes_through_and_stops_in_one_more` (missing: presses no button) |
 | ENT-0008 | `axolotl` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0009 | `bamboo_chest_raft` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0010 | `bamboo_raft` entity | reports/registries.json (entity_type) | #121 | todo | | |
@@ -149,7 +149,7 @@
 | ENT-0145 | `tropical_fish` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0146 | `turtle` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0147 | `vex` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` (lacks: strolling, fleeing, the brain, jobs, trading, breeding, gossip) |
 | ENT-0149 | `vindicator` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -248,11 +248,11 @@
 | ENT-0244 | Command tags: 1024 maximum per entity, saved | world/entity/Entity.java addTag | #131 | todo | | |
 | ENT-0245 | Base tick: boarding cooldown, dismount if vehicle removed, portal, fluids, swimming, fire, void, leash | world/entity/Entity.java baseTick | #131 | wip | | `game::breathing::tests::the_void_hurts_everyone` (missing: no riding, portals or leash) |
 | ENT-0246 | Known velocity computed from the position difference from one tick to the next | world/entity/Entity.java computeSpeed | #131 | todo | | |
-| ENT-0247 | Fire: 1 damage every 20 ticks outside lava, countdown, fire immunity that extinguishes | world/entity/Entity.java baseTick | #131 | wip | | `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` (missing: dropped items are not burnt) |
+| ENT-0247 | Fire: 1 damage every 20 ticks outside lava, countdown, fire immunity that extinguishes | world/entity/Entity.java baseTick | #131 | wip | | `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` `game::item_harm::tests::an_item_which_burns_goes_on_burning_until_water_and_shows_it` |
 | ENT-0248 | igniteForTicks never reduces the duration and cancels freezing | world/entity/Entity.java igniteForTicks | #131 | done | #894 | game::freezing::tests::fire_and_death_thaw, game::hazards::tests |
 | ENT-0249 | Fire immunity delay (negative ticks) rearmed when the entity is no longer on fire | world/entity/Entity.java applyEffectsFromBlocks | #131 | wip | | `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` (missing: creatures do not rearm the delay) |
 | ENT-0250 | Extinguishing by rain or a block with the extinguish sound (at most 1 per 20 ticks) | world/entity/Entity.java playEntityOnFireExtinguishedSound | #131 | done | #652 | `game::weather::tests::the_rain_puts_out_a_burning_player_who_is_under_it`, `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` |
-| ENT-0251 | Lava: set on fire 15 s, 4 damage and burning sound | world/entity/Entity.java lavaHurt | #131 | wip | | `game::hazards::tests::lava_sets_on_fire_and_the_game_rule_of_fire_spares` (missing: dropped items are not burnt) |
+| ENT-0251 | Lava: set on fire 15 s, 4 damage and burning sound | world/entity/Entity.java lavaHurt | #131 | wip | | `game::hazards::tests::lava_sets_on_fire_and_the_game_rule_of_fire_spares` `game::item_harm::tests::lava_fire_and_cactus_wear_an_item_out` |
 | ENT-0252 | Lightning: +1 fire tick, 8 s if zero, 5 damage | world/entity/Entity.java thunderHit | #131 | done | #986 | `a_creature_struck_may_catch_fire`, `whom_a_bolt_strikes_above_and_below_and_how_they_burn` |
 | ENT-0253 | Below the world (minY-64): entity removed (4 damage per tick for living ones) | world/entity/Entity.java checkBelowWorld | #131 | wip | | `game::breathing::tests::the_void_hurts_everyone` (missing: TNT in the void is not removed) |
 | ENT-0254 | move: no-physics mode (direct movement without collision) | world/entity/Entity.java move | #131 | todo | | |
@@ -339,7 +339,7 @@
 | ENT-0335 | Item dropped by an entity: eye position, directed or random velocity, delay 40 | world/entity/LivingEntity.java createItemStackToDrop | #135 | todo | | |
 | ENT-0336 | Attributes: recompute and clamp health/absorption, scale, waypoint | world/entity/LivingEntity.java onAttributeUpdated | #135 | todo | | |
 | ENT-0337 | Damage: refused if invulnerable, dead, fire with fire resistance; wake-up | world/entity/LivingEntity.java hurtServer | #135 | done | #891 | game::mobs::effects::tests::a_cow_with_fire_resistance_is_not_burnt_but_still_poisoned, game::sleeping::tests::a_sleeper_gets_up_when_asked_when_day_comes_when_hurt_or_without_a_bed |
-| ENT-0338 | Damage: blocking by item (angle, delay, bypassing types, piercing arrows) | world/entity/LivingEntity.java applyItemBlocking | #135 | wip | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` (missing: no piercing arrows) |
+| ENT-0338 | Damage: blocking by item (angle, delay, bypassing types, piercing arrows) | world/entity/LivingEntity.java applyItemBlocking | #135 | done | #1058 | `a_raised_shield_stops_a_hit_from_the_front`, `a_shield_does_not_stop_a_piercing_arrow` |
 | ENT-0339 | Blocking: attacker knockback, shield disabling, wear | world/entity/LivingEntity.java blockUsingItem | #135 | done | | `game::combat::tests::shield::an_axe_brings_the_shield_down_for_five_seconds` |
 | ENT-0340 | Damage: x5 freezing on sensitive types, helmet reduces falling objects by 25% | world/entity/LivingEntity.java hurtServer | #135 | todo | | |
 | ENT-0341 | 20-tick damage cooldown: only the difference beyond 10 remaining ticks | world/entity/LivingEntity.java hurtServer | #135 | done | | `game::combat::tests::a_hit_within_the_cooldown_only_adds_what_is_stronger` |
@@ -401,7 +401,7 @@
 | ENT-0397 | Projectiles: PROJECTILE_SHOOT and PROJECTILE_LAND events, reaction of the hit block | world/entity/projectile/Projectile.java onHit | #177 | todo | | |
 | ENT-0398 | Movement raycast against blocks and entities with growing margin (0 to 0.3) | world/entity/projectile/ProjectileUtil.java getHitResult | #177 | done | | `arrow::tests::a_near_miss_counts_once_the_arrow_has_flown_a_while` |
 | ENT-0399 | Thrown projectiles: gravity, air/water inertia, bubbles on the first tick | world/entity/projectile/ThrowableProjectile.java tick | #177 | done | #894 | `thrown::tests::it_falls_and_slows_as_it_flies` |
-| ENT-0400 | Arrows: sweep, collision with several entities in order, piercing | world/entity/projectile/arrow/AbstractArrow.java stepMoveAndHit | #177 | wip | | `the_nearest_on_the_way_is_met_and_the_shooter_only_once_left` (missing: no Piercing) |
+| ENT-0400 | Arrows: sweep, collision with several entities in order, piercing | world/entity/projectile/arrow/AbstractArrow.java stepMoveAndHit | #177 | done | #1058 | `the_nearest_on_the_way_is_met_and_the_shooter_only_once_left`, `a_piercing_arrow_goes_through_and_stops_in_one_more`, `a_piercing_arrow_does_not_meet_again_what_it_went_through` |
 | ENT-0401 | Arrows: damage = speed x base, random critical, enchantments, fire, knockback | world/entity/projectile/arrow/AbstractArrow.java onHitEntity | #177 | done | #1040 | `damage_comes_from_the_speed_and_a_critical_draw_adds_to_it`, `an_arrow_hurts_a_creature_throws_it_and_kills_it`, `power_makes_an_arrow_hurt_more_and_punch_throw_further` |
 | ENT-0402 | Arrows: stuck in a block, shaking, fall if the block is removed, despawn at 1200 ticks | world/entity/projectile/arrow/AbstractArrow.java tick | #178 | done | | `arrow::tests::it_falls_when_the_block_goes`, `arrow::tests::it_stops_just_short_of_the_block_it_strikes_and_lasts_1200_ticks` |
 | ENT-0403 | Arrows: pickup (allowed, creative, forbidden) and returned item | world/entity/projectile/arrow/AbstractArrow.java playerTouch | #178 | done | | `game::arrows::tests::an_arrow_in_the_ground_shakes_thuds_and_is_picked_up_again` |
@@ -518,8 +518,8 @@
 | ENT-0514 | Throwing pearl, egg, snowball, bottle o' enchanting, potions (power and angle per item) | world/item/ExperienceBottleItem.java use | #140 | done | #849, #879 | game::thrown::tests, game::thrown::splash::tests |
 | ENT-0515 | Wind charge: launch by the player or the dispenser | world/item/WindChargeItem.java use | #141 | todo | | |
 | ENT-0516 | Bow: power according to duration, critical at full charge | world/item/BowItem.java releaseUsing | #140 | done | | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `damage_comes_from_the_speed_and_a_critical_draw_adds_to_it` |
-| ENT-0517 | Crossbow: loading, sounds, arrow or rocket shot | world/item/CrossbowItem.java performShooting | #140 | wip | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use` (missing: no rockets or Multishot) |
-| ENT-0518 | Projectile weapons: multishot, spread, ammunition consumption, durability | world/item/ProjectileWeaponItem.java shoot | #141 | todo | | |
+| ENT-0517 | Crossbow: loading, sounds, arrow or rocket shot | world/item/CrossbowItem.java performShooting | #140 | wip | | `a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `multishot_loads_three_for_one_arrow_and_spreads_them` (missing: no rockets) |
+| ENT-0518 | Projectile weapons: multishot, spread, ammunition consumption, durability | world/item/ProjectileWeaponItem.java shoot | #141 | done | #1058 | `multishot_loads_three_for_one_arrow_and_spreads_them`, `infinity_keeps_the_arrow_which_goes_in`, `infinity_keeps_the_arrow` |
 | ENT-0519 | Trident: throw or riptide in water or rain | world/item/TridentItem.java releaseUsing | #141 | done | #941, #976 | game::arrows::tests::riptide_throws_the_wet_player_and_keeps_the_trident, game::arrows::tests::riptide_asks_for_water_or_rain |
 | ENT-0520 | Mace: damage according to the fall, knockback wave, cancellation of fall damage | world/item/MaceItem.java hurtEnemy | #141 | done | | `game::combat::tests::mace::a_smash_holds_the_attacker_up_and_starts_the_fall_over` |
 | ENT-0521 | Fishing rod: cast, reel in, wear | world/item/FishingRodItem.java use | #140 | todo | | |
@@ -630,7 +630,7 @@
 | ENT-0626 | Restocking: twice a day, 2400 ticks apart, demand update and catch-up | world/entity/npc/villager/Villager.java restock/shouldRestock | #169 | todo | | |
 | ENT-0627 | Villager XP and levels, regeneration on level up, 3-6 orbs (+5) | world/entity/npc/villager/Villager.java rewardTradeXp | #169 | todo | | |
 | ENT-0628 | Offers drawn from trade sets per profession and level (with or without duplicates, random sequence) | world/entity/npc/villager/AbstractVillager.java addOffersFromTradeSet | #169 | todo | | |
-| ENT-0629 | Villager type according to biome, none profession at birth | world/entity/npc/villager/VillagerType.java byBiome | #169 | todo | | |
+| ENT-0629 | Villager type according to biome, none profession at birth | world/entity/npc/villager/VillagerType.java byBiome | #169 | done | #1092 | `mob::villager::tests::the_biome_says_the_look` |
 | ENT-0630 | Villager persistence: data, offers, gossips, XP, food, restocks | world/entity/npc/villager/Villager.java addAdditionalSaveData | #169 | todo | | |
 | ENT-0631 | Villager food (villager_food component), threshold of 12 to breed, pickup and sharing | world/entity/npc/villager/Villager.java eatUntilFull/canBreed | #169 | todo | | |
 | ENT-0632 | Struck villager becomes a persistent witch, POIs released | world/entity/npc/villager/Villager.java thunderHit | #169 | todo | | |

@@ -9,7 +9,7 @@ use crate::command::{ArgumentType, NodeId, Offer, Tree, Value};
 use crate::game::commands::admin::count;
 use crate::game::commands::kill::stored_display_name;
 use crate::game::commands::{Action, ConsoleOutput, Source, format_list};
-use crate::game::scoreboard::Criterion;
+use crate::game::scoreboard::{Criterion, Objective};
 use crate::game::{Game, decorated_name};
 use blazerod_protocol::commands::Bounds;
 
@@ -23,6 +23,7 @@ pub(in crate::game::commands) enum Asked {
     Remove,
     Reset,
     Enable,
+    Operation,
 }
 
 pub(super) fn register(tree: &mut Tree<Action>, scoreboard: NodeId) {
@@ -60,6 +61,13 @@ pub(super) fn register(tree: &mut Tree<Action>, scoreboard: NodeId) {
     let kind = ArgumentType::TriggerObjective(Offer::AllTriggers);
     let objective = tree.argument(targets, "objective", kind);
     tree.executes(objective, action(Asked::Enable));
+    let operation = tree.literal(players, "operation");
+    let targets = tree.argument(operation, "targets", several);
+    let objective = tree.argument(targets, "targetObjective", ArgumentType::Objective);
+    let how = tree.argument(objective, "operation", ArgumentType::Operation);
+    let from = tree.argument(how, "source", several);
+    let objective = tree.argument(from, "sourceObjective", ArgumentType::Objective);
+    tree.executes(objective, action(Asked::Operation));
 }
 
 /// A score holder: the name scores are kept by, and the one feedback gives it.
@@ -232,6 +240,7 @@ impl Game {
             }
             Asked::Reset => self.reset_command(source, arguments, output),
             Asked::Enable => self.enable_command(source, arguments, output),
+            Asked::Operation => self.operation_command(source, arguments, output),
         }
     }
 
@@ -265,12 +274,7 @@ impl Game {
         output: &mut ConsoleOutput,
     ) -> Result<(), Text> {
         let holders = self.holders(source, value(arguments, "targets"), true)?;
-        let objective = self.objective(value(arguments, "objective"))?;
-        // `getWritableObjective`: what the game counts is not for commands to change.
-        if objective.criterion.is_read_only() {
-            let name = objective.name.clone();
-            return Err(Text::translatable("arguments.objective.readonly").arg(name));
-        }
+        let objective = self.writable(value(arguments, "objective"))?;
         let (name, shown) = (objective.name.clone(), formatted(objective));
         let Some(&Value::Integer(given)) = value(arguments, "score") else {
             return Ok(());
@@ -308,6 +312,83 @@ impl Game {
         };
         self.succeed(source, message, true, tracker.total, output);
         Ok(())
+    }
+
+    /// `performOperation`: each target takes each source in turn. What a source holder or a
+    /// target had no score for is 0 from then on.
+    fn operation_command(
+        &mut self,
+        source: &Source,
+        arguments: &[(&str, Value)],
+        output: &mut ConsoleOutput,
+    ) -> Result<(), Text> {
+        let targets = self.holders(source, value(arguments, "targets"), true)?;
+        let objective = self.writable(value(arguments, "targetObjective"))?;
+        let (name, shown) = (objective.name.clone(), formatted(objective));
+        let Some(Value::String(operation)) = value(arguments, "operation") else {
+            return Ok(());
+        };
+        let froms = self.holders(source, value(arguments, "source"), true)?;
+        // A swap writes its source too.
+        let from = if operation == "><" {
+            self.writable(value(arguments, "sourceObjective"))?
+        } else {
+            self.objective(value(arguments, "sourceObjective"))?
+        };
+        let from = from.name.clone();
+        let mut tracker = Tracker::new();
+        for target in &targets {
+            let mut fresh = self.create_score(&target.name, &name);
+            for other in &froms {
+                let source_fresh = self.create_score(&other.name, &from);
+                let a = self.scoreboard.score(&target.name, &name).unwrap_or(0);
+                let b = self.scoreboard.score(&other.name, &from).unwrap_or(0);
+                // Java's `int`s, which wrap.
+                let result = match operation.as_str() {
+                    "+=" => a.wrapping_add(b),
+                    "-=" => a.wrapping_sub(b),
+                    "*=" => a.wrapping_mul(b),
+                    "/=" | "%=" if b == 0 => {
+                        let key = "arguments.operation.div0";
+                        return Err(Text::translatable(key));
+                    }
+                    "/=" => floor_div(a, b),
+                    "%=" => floor_mod(a, b),
+                    "<" => a.min(b),
+                    ">" => a.max(b),
+                    // `=` and `><`.
+                    _ => b,
+                };
+                self.write_score(&target.name, &name, result, std::mem::take(&mut fresh));
+                if operation == "><" {
+                    self.write_score(&other.name, &from, a, source_fresh);
+                }
+            }
+            let score = self.scoreboard.score(&target.name, &name).unwrap_or(0);
+            tracker.track(target, score, true);
+        }
+        let key = "commands.scoreboard.players.operation.success";
+        let message = match tracker.only {
+            Some(one) => Text::translatable(format!("{key}.single"))
+                .arg(shown)
+                .arg(one.shown.clone())
+                .arg(tracker.total),
+            None => Text::translatable(format!("{key}.multiple"))
+                .arg(shown)
+                .arg(count(tracker.holders)),
+        };
+        self.succeed(source, message, true, tracker.total, output);
+        Ok(())
+    }
+
+    /// `getWritableObjective`: what the game counts is not for commands to change.
+    fn writable(&self, named: Option<&Value>) -> Result<&Objective, Text> {
+        let objective = self.objective(named)?;
+        if objective.criterion.is_read_only() {
+            let name = objective.name.clone();
+            return Err(Text::translatable("arguments.objective.readonly").arg(name));
+        }
+        Ok(objective)
     }
 
     fn enable_command(
@@ -411,3 +492,20 @@ fn written_uuid(name: &str) -> Option<u128> {
 
 #[cfg(test)]
 mod tests;
+
+/// `Math.floorDiv`, which wraps where Rust's panics.
+fn floor_div(a: i32, b: i32) -> i32 {
+    let quotient = a.wrapping_div(b);
+    let inexact = a.wrapping_rem(b) != 0;
+    quotient - i32::from(inexact && (a < 0) != (b < 0))
+}
+
+/// `Math.floorMod`: the sign of `b`.
+fn floor_mod(a: i32, b: i32) -> i32 {
+    let rest = a.wrapping_rem(b);
+    if rest != 0 && (rest < 0) != (b < 0) {
+        rest + b
+    } else {
+        rest
+    }
+}

@@ -232,3 +232,49 @@ fn a_store_leaves_what_the_game_counts() {
     assert_eq!(run(&mut game, line), Some(5));
     assert_eq!(score(&mut game, "#r", "e"), Some(8));
 }
+
+/// `scores={...}` keeps who has each score in its range.
+#[test]
+fn a_selector_keeps_those_whose_scores_are_in_range() {
+    let mut game = scene();
+    run(&mut game, "summon cow 3 -60 3 {NoAI:1b}");
+    game.tick();
+    run(&mut game, "scoreboard players set p1 o 3");
+    run(&mut game, "scoreboard players set p2 o 5");
+    run(&mut game, "scoreboard players set p2 e 1");
+    run(&mut game, "scoreboard players set @e[type=cow] o 3");
+    let mut found = |selector: &str| {
+        let line = format!("execute if entity {selector}");
+        game.run_console(&line, false).result.unwrap_or(0)
+    };
+    assert_eq!(found("@e[scores={o=3}]"), 2);
+    assert_eq!(found("@a[scores={o=3}]"), 1);
+    assert_eq!(found("@a[scores={o=3..}]"), 2);
+    assert_eq!(found("@a[scores={o=3..,e=1}]"), 1);
+    assert_eq!(found("@a[scores={ o = ..4 , e = 1 }]"), 0);
+    // The last range written for an objective counts.
+    assert_eq!(found("@a[scores={o=3,o=5}]"), 1);
+    assert_eq!(found("@a[scores={}]"), 2);
+    assert_eq!(found("@a[scores={none=0..}]"), 0);
+    assert_eq!(found("@p[scores={o=5}]"), 1);
+    assert_eq!(found("@a[limit=1,scores={o=5}]"), 1);
+    for (wrong, key) in [
+        ("@a[scores=3]", "parsing.expected"),
+        ("@a[scores={o}]", "parsing.expected"),
+        ("@a[scores={o=2..1}]", "argument.range.swapped"),
+        (
+            "@a[scores={},scores={}]",
+            "argument.entity.options.inapplicable",
+        ),
+    ] {
+        let line = format!("execute if entity {wrong}");
+        let said = said(&mut game, &line);
+        let arg = match key {
+            "parsing.expected" => Some(if wrong.ends_with("3]") { "{" } else { "=" }),
+            "argument.entity.options.inapplicable" => Some("scores"),
+            _ => None,
+        };
+        let message = english_message(key, arg.as_slice());
+        assert!(said[0].contains(&message), "{wrong}: {said:?}");
+    }
+}
