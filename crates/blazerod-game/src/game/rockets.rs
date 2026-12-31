@@ -12,6 +12,7 @@ use blazerod_text::Text;
 use std::sync::Arc;
 
 use super::damage::{Placed, Through};
+use super::entities::{listed, ticks};
 use super::equipment::for_others;
 use super::gliding::look;
 use super::movement::View;
@@ -130,6 +131,32 @@ impl Game {
         self.add_entity(rocket);
     }
 
+    /// Before the tick of the entities: each rocket which goes with a glider is where they are
+    /// now when it looks for whom it meets, as `FireworkRocketEntity.tick` moves it first.
+    pub(super) fn push_gliders(&mut self) {
+        let rockets = self.entities.store.of::<Rocket>();
+        let ids: Vec<i32> = rockets
+            .iter()
+            .filter(|one| one.attached.is_some_and(|glider| glider != 0))
+            .map(|one| one.id)
+            .collect();
+        for id in ids {
+            let (chunks, tickets) = (&self.chunks, &self.tickets);
+            let Some(at) = self.entities.store.index(id) else {
+                continue;
+            };
+            let [x, _, z] = section(self.entities.store.entry(at).entity.body().position);
+            if !ticks(chunks, tickets, [x, z]) {
+                continue;
+            }
+            self.push_glider(at);
+            let (chunks, tickets) = (&self.chunks, &self.tickets);
+            self.entities
+                .store
+                .reindex(at, &|chunk| listed(chunks, tickets, chunk));
+        }
+    }
+
     /// A rocket which goes with a glider pushes them along their look and goes where their hand
     /// is (`FireworkRocketEntity.tick`).
     fn push_glider(&mut self, at: usize) {
@@ -167,7 +194,6 @@ impl Game {
     /// What the rocket at the place `at` has to say: it left, it met something or its time is
     /// over. False if it is not a rocket.
     pub(super) fn rocket_event(&mut self, at: usize) -> bool {
-        self.push_glider(at);
         let Some(rocket) = self.entities.store.at_mut::<Rocket>(at) else {
             return false;
         };
