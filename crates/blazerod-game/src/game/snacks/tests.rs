@@ -252,6 +252,8 @@ fn a_bush_gives_its_berries_and_goes_back_to_age_one() {
         let (mut game, id) = beside(item, bush(age));
         click(&mut game, id, AT, false);
         assert_eq!(there(&game), bush(after), "{item} {age}");
+        // Nothing comes off but from the ripe one, or berries would have no end.
+        assert_eq!(lying(&game).is_empty(), age < 3, "{item} {age}");
     }
 }
 
@@ -267,8 +269,10 @@ fn cave_vines_give_one_glow_berry_where_they_have_any() {
         assert_eq!(lying(&game), [(Item::GLOW_BERRIES, 1)]);
         let picked = i32::from(SoundEvent::BLOCK_CAVE_VINES_PICK_BERRIES.id());
         assert_eq!(sounds(&mut game, id)[0].0, picked);
+        // Bare now: nothing comes off, and nothing is heard of picking.
         click(&mut game, id, AT, false);
         assert_eq!(lying(&game), [(Item::GLOW_BERRIES, 1)]);
+        assert!(sounds(&mut game, id).iter().all(|sound| sound.0 != picked));
     }
 }
 
