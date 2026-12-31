@@ -409,13 +409,13 @@ fn an_operation_tells_of_the_scores_it_makes() {
         game.run_console(&format!("scoreboard {line}"), false);
     }
     game.set_command_rules(CommandRules {
-        operators: [(two, 4)].into(),
+        operators: [(3, 4)].into(),
         ..CommandRules::default()
     });
     game.take_out(two);
     game.take_scoreboard();
     // The source is made: the target keeps its value.
-    game.run_console("scoreboard players operation #a o += #source o", false);
+    game.run_console("scoreboard players operation #a o += #source o", true);
     let out = game.take_out(two);
     let told = out.iter().any(|out| match out {
         Out::Packet(body) => body.windows(15).any(|at| at == b"chat.type.admin"),
@@ -426,11 +426,13 @@ fn an_operation_tells_of_the_scores_it_makes() {
     let (mut read, _) = world(GameType::Creative, &[]);
     assert!(read.load_scoreboard(&data));
     assert_eq!(value_of(&mut read, "#source"), Some(0));
-    game.run_console("scoreboard players operation #a o += #other o", false);
-    assert_eq!(sent(&mut game, two), ["set #other o 0"]);
-    // A target made at 0 and left there.
+    // A target made at 0 and left there; its source is only read, so not told.
     game.run_console("scoreboard players operation #target o += #other o", false);
     assert_eq!(sent(&mut game, two), ["set #target o 0"]);
+    // Both sides of a swap are written, so both are told of, though nothing changes.
+    game.run_console("scoreboard players operation #left o >< #right o", false);
+    let expected = ["set #left o 0", "set #right o 0"];
+    assert_eq!(sent(&mut game, two), expected);
 }
 
 /// `scores=` holds for creatures too, by their UUID.
