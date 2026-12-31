@@ -3,23 +3,23 @@
 | ID | Description | Source | Issue | Status | PR | Test |
 |---|---|---|---|---|---|---|
 | RED-0001 | `brush_armadillo` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
-| RED-0002 | `charge_respawn_anchor` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0002 | `charge_respawn_anchor` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | | game::dispensers::tool_tests::glowstone_charges_an_anchor_up_to_four |
 | RED-0003 | `convert_to_mud` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #908 | game::dispensers::tool_tests::a_bottle_of_water_makes_dirt_mud |
 | RED-0004 | `drop_item` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #908 | game::dispensers::tests::what_has_no_use_of_its_own_is_dropped_and_never_put_into_a_container |
 | RED-0005 | `empty_bucket` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tool_tests::a_full_bucket_is_poured (missing: fish and powder snow buckets are not poured) |
 | RED-0006 | `equip` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tests::who_may_not_be_dressed_is_passed_by (missing: creatures are not dressed) |
 | RED-0007 | `equip_chest` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0008 | `equip_sulfur_cube` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
-| RED-0009 | `fill_bottle` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tool_tests::a_bottle_is_filled_from_water (missing: no honey bottle from a full hive) |
+| RED-0009 | `fill_bottle` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #908 | game::dispensers::tool_tests::a_full_hive_fills_the_bottle_with_honey |
 | RED-0010 | `fill_bucket` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #908 | game::dispensers::tool_tests::a_bucket_takes_a_source_from_every_side |
 | RED-0011 | `grow_plant` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it (missing: no fungi, mushrooms, moss, nylium or flowers on grass) |
 | RED-0012 | `ignite` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #1024 | `flint_and_steel_sets_fire_and_wears`, `flint_and_steel_lights_the_tnt_in_front_and_wears` |
 | RED-0013 | `insert_into_container` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0014 | `place_armor_stand` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
-| RED-0015 | `place_block` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0015 | `place_block` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | | game::dispensers::tool_tests::a_shulker_box_is_placed_with_what_it_holds |
 | RED-0016 | `place_boat` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0017 | `place_minecart` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
-| RED-0018 | `shear` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0018 | `shear` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | | game::dispensers::tool_tests::shears_harvest_a_full_hive_and_wear, shears_take_the_wool_of_the_sheep_in_front (missing: leashes, other shearable creatures) |
 | RED-0019 | `shoot_projectile` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tests::what_is_shot_leaves_each_face_as_vanillas_does (missing: no wind charge, fire charge or firework rocket) |
 | RED-0020 | `spawn_golem_from_carved_pumpkin` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0021 | `spawn_mob` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #973 | `a_dispenser_spawns_from_every_face_but_the_powered_one`, `a_dispenser_keeps_an_egg_which_makes_nothing` |
@@ -59,7 +59,7 @@
 | RED-0055 | Copper bulb: toggles on rising edge | world/level/block/CopperBulbBlock.java checkAndFlip | #188 | todo | | |
 | RED-0056 | Buttons: duration per material, activation by arrows | world/level/block/ButtonBlock.java checkPressed | #188 | wip | #894 | block::redstone::tests::a_button_lets_go_by_itself (missing: arrows press no button) |
 | RED-0057 | Pressure plates: detection, hold, weighted signal | world/level/block/BasePressurePlateBlock.java checkPressed | #188 | done | | game::plates::tests::a_player_presses_a_plate_which_comes_up_after_they_leave |
-| RED-0058 | Tripwire hooks and tripwires: arming the line and disarming | world/level/block/TripWireHookBlock.java calculateState | #189 | todo | | |
+| RED-0058 | Tripwire hooks and tripwires: arming the line and disarming | world/level/block/TripWireHookBlock.java calculateState | #189 | wip #1089 | | game::plates::string_tests |
 | RED-0059 | Daylight detector: sun angle and inverted mode | world/level/block/DaylightDetectorBlock.java updateSignalStrength | #188 | todo | | |
 | RED-0060 | Target: power according to impact accuracy, duration according to the projectile | world/level/block/TargetBlock.java updateRedstoneOutput | #189 | done | #928 | a_target_gives_a_signal_20_ticks_after_an_arrow_and_8_after_a_snowball, the_middle_of_a_target_gives_15_and_its_edge_1 |
 | RED-0061 | Lightning rod: pulse on impact | world/level/block/LightningRodBlock.java onLightningStrike | #189 | todo | | |

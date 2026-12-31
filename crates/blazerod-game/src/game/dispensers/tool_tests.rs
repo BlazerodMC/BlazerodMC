@@ -1,10 +1,11 @@
-use blazerod_data::{Block, BlockState, Item, SoundEvent};
+use blazerod_data::{Block, BlockState, Item, SoundEvent, properties};
 use blazerod_protocol::play::Clientbound;
 use blazerod_worldgen::random::LegacyRandom;
 
 use super::tests::{AT, FACINGS, acted, beside, dispenser, events, failed, set, stack};
 use crate::collision::BlockView;
 use crate::game::Game;
+use crate::game::mobs::tests::{only, run};
 use crate::game::movement::tests::packets;
 use crate::inventory::{Slot, Stack};
 
@@ -185,19 +186,275 @@ fn a_bottle_is_filled_from_water() {
     assert_eq!(thrown(&game), [Item::GLASS_BOTTLE]);
 }
 
+/// A hive of this kind holding this much honey.
+fn hive(block: Block, level: &str) -> BlockState {
+    let state = block.default_state();
+    state.with_property("honey_level", level).expect("level")
+}
+
+fn honey(game: &Game) -> Option<u8> {
+    state(game, EAST).get(properties::HONEY_LEVEL)
+}
+
 #[test]
-fn a_full_hive_keeps_the_bottle() {
+fn a_full_hive_fills_the_bottle_with_honey() {
     let (mut game, id) = dispenser("east", Stack::plain(Item::GLASS_BOTTLE, 1));
-    let hive = Block::BEEHIVE.default_state();
-    set(
+    set(&mut game, EAST, hive(Block::BEEHIVE, "5"));
+    game.take_out(id);
+    game.tick_dropper(AT);
+    assert_eq!(slots(&mut game), [(4, Item::HONEY_BOTTLE, 1)]);
+    assert_eq!(honey(&game), Some(0));
+    let (mut game, id) = dispenser("east", Stack::plain(Item::GLASS_BOTTLE, 1));
+    set(&mut game, EAST, hive(Block::BEEHIVE, "4"));
+    game.take_out(id);
+    game.tick_dropper(AT);
+    assert_eq!(thrown(&game), [Item::GLASS_BOTTLE]);
+    assert_eq!(honey(&game), Some(4));
+}
+
+#[test]
+fn shears_harvest_a_full_hive_and_wear() {
+    for block in [Block::BEEHIVE, Block::BEE_NEST] {
+        let (mut game, id) = dispenser("east", Stack::plain(Item::SHEARS, 1));
+        set(&mut game, EAST, hive(block, "5"));
+        game.take_out(id);
+        game.tick_dropper(AT);
+        assert_eq!(honey(&game), Some(0));
+        let items: Vec<_> = game.items().iter().collect();
+        let [honeycombs] = items[..] else {
+            panic!("not one stack");
+        };
+        assert_eq!(honeycombs.stack.kind.item, Item::HONEYCOMB);
+        assert_eq!(honeycombs.stack.count, 3);
+        assert_eq!(events(&game.take_out(id)), acted("east"));
+        assert_eq!(damage(&mut game), Some(1));
+    }
+    let (mut game, id) = after(Item::SHEARS, 1, Block::STONE);
+    assert_eq!(events(&game.take_out(id)), failed("east"));
+    assert_eq!(damage(&mut game), Some(0));
+    let (mut game, id) = dispenser("east", Stack::plain(Item::SHEARS, 1));
+    set(&mut game, EAST, hive(Block::BEEHIVE, "4"));
+    game.take_out(id);
+    game.tick_dropper(AT);
+    assert_eq!((honey(&game), thrown(&game)), (Some(4), vec![]));
+}
+
+#[test]
+fn a_harvested_hive_is_heard_and_gives_nothing_without_block_drops() {
+    let (mut game, id) = dispenser("east", Stack::plain(Item::SHEARS, 1));
+    set(&mut game, EAST, hive(Block::BEEHIVE, "5"));
+    game.loot.block_drops = false;
+    game.take_out(id);
+    game.tick_dropper(AT);
+    assert_eq!(
+        sounds(&mut game, id),
+        [sound(SoundEvent::BLOCK_BEEHIVE_SHEAR)]
+    );
+    assert_eq!((honey(&game), thrown(&game)), (Some(0), vec![]));
+}
+
+/// A dispenser with shears and a creature of `kind` at `x` blocks east of its front cell.
+fn before(kind: &str, x: f64, data: &str) -> (Game, i32) {
+    let (mut game, id) = dispenser("east", Stack::plain(Item::SHEARS, 1));
+    let [ex, y, z] = EAST.map(f64::from);
+    run(
         &mut game,
-        EAST,
-        hive.with_property("honey_level", "5").expect("level"),
+        &format!("summon {kind} {} {y} {} {data}", ex + x, z + 0.5),
+    );
+    game.take_out(id);
+    (game, id)
+}
+
+#[test]
+fn shears_take_the_wool_of_the_sheep_in_front() {
+    // In the cell, and reaching into it from the next one.
+    for x in [0.5, 1.3, -0.3] {
+        let (mut game, id) = before("sheep", x, "{NoAI:1b,Color:14b}");
+        game.tick_dropper(AT);
+        assert!(only(&game).shorn(), "{x}");
+        assert!(!thrown(&game).is_empty());
+        assert!(thrown(&game).iter().all(|&item| item == Item::RED_WOOL));
+        assert_eq!(events(&game.take_out(id)), acted("east"));
+        assert_eq!(damage(&mut game), Some(1));
+    }
+    let (mut game, id) = before("sheep", 0.5, "{NoAI:1b}");
+    game.tick_dropper(AT);
+    let heard = packets(&mut game, id)
+        .into_iter()
+        .find_map(|packet| match packet {
+            Clientbound::SoundEntity(sound) => {
+                Some((sound.sound.registered(), sound.source.0, sound.entity_id.0))
+            }
+            _ => None,
+        });
+    let shear = sound(SoundEvent::ENTITY_SHEEP_SHEAR);
+    assert_eq!(heard, Some((Some(shear), 4, only(&game).id)));
+}
+
+#[test]
+fn shears_find_no_wool_on_others() {
+    for (kind, x, data) in [
+        ("sheep", 0.5, "{NoAI:1b,Sheared:1b}"),
+        ("sheep", 0.5, "{NoAI:1b,Age:-100}"),
+        ("sheep", 2.5, "{NoAI:1b}"),
+        ("cow", 0.5, "{NoAI:1b}"),
+    ] {
+        let (mut game, id) = before(kind, x, data);
+        game.tick_dropper(AT);
+        assert_eq!(events(&game.take_out(id)), failed("east"), "{kind} {data}");
+        assert_eq!(thrown(&game), []);
+        assert_eq!(damage(&mut game), Some(0));
+    }
+}
+
+#[test]
+fn a_dying_sheep_keeps_its_wool_for_its_death() {
+    let (mut game, id) = before("sheep", 0.5, "{NoAI:1b}");
+    run(&mut game, "kill @e[type=sheep]");
+    assert!(only(&game).dead());
+    let fallen = thrown(&game);
+    game.take_out(id);
+    game.tick_dropper(AT);
+    assert!(!only(&game).shorn());
+    assert_eq!(events(&game.take_out(id)), failed("east"));
+    assert_eq!(thrown(&game), fallen);
+    assert_eq!(damage(&mut game), Some(0));
+}
+
+fn shorn(game: &Game) -> usize {
+    game.mobs().iter().filter(|mob| mob.shorn()).count()
+}
+
+#[test]
+fn shears_take_one_fleece_at_a_time_and_pass_the_shorn() {
+    let [ex, y, z] = EAST.map(f64::from);
+    // Two which are ready, then a ready one beside a shorn one, whichever came first.
+    for (first, second, already) in [
+        ("{NoAI:1b}", "{NoAI:1b}", 0),
+        ("{NoAI:1b,Sheared:1b}", "{NoAI:1b}", 1),
+        ("{NoAI:1b}", "{NoAI:1b,Sheared:1b}", 1),
+    ] {
+        let (mut game, _) = before("sheep", 0.3, first);
+        let line = format!("summon sheep {} {y} {} {second}", ex + 0.7, z + 0.5);
+        run(&mut game, &line);
+        assert_eq!(shorn(&game), already);
+        game.tick_dropper(AT);
+        assert_eq!(shorn(&game), already + 1, "{first} {second}");
+        assert_eq!(damage(&mut game), Some(1));
+    }
+}
+
+#[test]
+fn shears_break_at_their_last_use() {
+    let worn = r#"{id:"minecraft:shears",count:1,components:{"minecraft:damage":237}}"#;
+    let (mut game, _) = dispenser("east", stack(worn));
+    set(&mut game, EAST, hive(Block::BEEHIVE, "5"));
+    game.tick_dropper(AT);
+    assert_eq!(slots(&mut game), []);
+}
+
+fn charges(game: &Game) -> Option<u8> {
+    state(game, EAST).get(properties::CHARGES)
+}
+
+#[test]
+fn glowstone_charges_an_anchor_up_to_four() {
+    let (mut game, id) = after(Item::GLOWSTONE, 6, Block::RESPAWN_ANCHOR);
+    assert_eq!(charges(&game), Some(1));
+    assert_eq!(events(&game.take_out(id)), acted("east"));
+    for charged in [2, 3, 4] {
+        game.tick_dropper(AT);
+        assert_eq!(charges(&game), Some(charged));
+    }
+    game.take_out(id);
+    game.tick_dropper(AT);
+    assert_eq!(charges(&game), Some(4));
+    assert_eq!(events(&game.take_out(id)), failed("east"));
+    assert_eq!(slots(&mut game), [(4, Item::GLOWSTONE, 2)]);
+    assert_eq!(thrown(&game), []);
+}
+
+#[test]
+fn a_charged_anchor_is_heard_and_other_blocks_have_the_glowstone_dropped() {
+    let (mut game, id) = after(Item::GLOWSTONE, 1, Block::RESPAWN_ANCHOR);
+    assert_eq!(
+        sounds(&mut game, id),
+        [sound(SoundEvent::BLOCK_RESPAWN_ANCHOR_CHARGE)]
+    );
+    let (game, _) = after(Item::GLOWSTONE, 1, Block::STONE);
+    assert_eq!(thrown(&game), [Item::GLOWSTONE]);
+}
+
+const FULL_BOX: &str = r#"{id:"minecraft:red_shulker_box",count:1,components:{"minecraft:container":[{slot:2,item:{id:"minecraft:stone",count:3}}]}}"#;
+
+fn facing_of(game: &Game, at: [i32; 3]) -> Option<&'static str> {
+    let mut properties = state(game, at).properties();
+    properties.find_map(|(name, value)| (name == "facing").then_some(value))
+}
+
+#[test]
+fn a_shulker_box_is_placed_with_what_it_holds() {
+    for towards in FACINGS {
+        let (mut game, id) = dispenser(towards, stack(FULL_BOX));
+        let front = beside(AT, towards);
+        put(&mut game, front, Block::AIR);
+        game.take_out(id);
+        game.tick_dropper(AT);
+        let placed = state(&game, front).block();
+        assert_eq!(placed, Block::RED_SHULKER_BOX, "{towards}");
+        assert_eq!(slots(&mut game), []);
+        assert_eq!(events(&game.take_out(id)), acted(towards));
+        let held = game.chunks.container(front).expect("box");
+        assert!(
+            matches!(&held[2], Slot::Stack(stack) if stack.count == 3),
+            "{held:?}"
+        );
+    }
+}
+
+#[test]
+fn a_shulker_box_opens_away_over_nothing_and_up_over_a_block() {
+    let (mut game, id) = after(Item::SHULKER_BOX, 1, Block::AIR);
+    assert_eq!(facing_of(&game, EAST), Some("east"));
+    let placed = Block::SHULKER_BOX.place_sound().expect("sound").event;
+    assert_eq!(sounds(&mut game, id), [placed]);
+    let (mut game, _) = dispenser("east", Stack::plain(Item::SHULKER_BOX, 1));
+    put(&mut game, [EAST[0], EAST[1] - 1, EAST[2]], Block::STONE);
+    game.tick_dropper(AT);
+    assert_eq!(facing_of(&game, EAST), Some("up"));
+}
+
+#[test]
+fn a_shulker_box_stays_where_it_may_not_be_placed() {
+    let (mut game, id) = after(Item::SHULKER_BOX, 1, Block::STONE);
+    assert_eq!(state(&game, EAST).block(), Block::STONE);
+    assert_eq!(events(&game.take_out(id)), failed("east"));
+    assert_eq!(slots(&mut game), [(4, Item::SHULKER_BOX, 1)]);
+    // Not beside it either.
+    assert!(state(&game, [EAST[0] + 1, EAST[1], EAST[2]]).air());
+    // A creature in the way.
+    let (mut game, id) = dispenser("east", Stack::plain(Item::SHULKER_BOX, 1));
+    let [x, y, z] = EAST.map(f64::from);
+    run(
+        &mut game,
+        &format!("summon cow {} {y} {} {{NoAI:1b}}", x + 0.5, z + 0.5),
     );
     game.take_out(id);
     game.tick_dropper(AT);
     assert_eq!(events(&game.take_out(id)), failed("east"));
-    assert_eq!(slots(&mut game), [(4, Item::GLASS_BOTTLE, 1)]);
+    assert!(state(&game, EAST).air());
+    // What cannot all be kept is not placed.
+    let unread = r#"{id:"minecraft:shulker_box",count:1,components:{"minecraft:block_entity_data":{id:"minecraft:shulker_box"}}}"#;
+    let (mut game, _) = dispenser("east", stack(unread));
+    game.tick_dropper(AT);
+    assert!(state(&game, EAST).air());
+    assert_eq!(slots(&mut game), [(4, Item::SHULKER_BOX, 1)]);
+}
+
+#[test]
+fn a_shulker_box_takes_the_place_of_grass() {
+    let (game, _) = after(Item::SHULKER_BOX, 1, Block::SHORT_GRASS);
+    assert_eq!(state(&game, EAST).block(), Block::SHULKER_BOX);
 }
 
 const WATER_BOTTLE: &str = r#"{id:"minecraft:potion",count:1,components:{"minecraft:potion_contents":{potion:"minecraft:water"}}}"#;

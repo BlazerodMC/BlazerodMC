@@ -47,6 +47,7 @@ impl Game {
                 "minecraft:default"
                 | "minecraft:chest"
                 | "minecraft:empty_bucket"
+                | "minecraft:glowstone"
                 | "minecraft:filled_bucket"
                 | "minecraft:glass_bottle"
                 | "minecraft:potion",

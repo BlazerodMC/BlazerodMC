@@ -7,9 +7,12 @@ use blazerod_protocol::play::clientbound::EntityEvent;
 use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
+use super::super::arrows::meets;
 use super::super::drops::DEFAULT_PICKUP_DELAY;
-use crate::collision::BlockView;
+use super::super::place::BLOCKS_SOURCE;
+use crate::collision::{BlockView, Bounds};
 use crate::crafting::{craft, dye_of};
+use crate::entities::Entity;
 use crate::inventory::{Slot, Stack, item_tagged};
 use crate::loot::{Context, Tool};
 use crate::mob::{Graze, Mob, tagged};
@@ -50,6 +53,46 @@ impl Game {
     }
 
     fn shear(&mut self, id: i32, target: i32, offhand: bool, tool: &Stack) {
+        self.shear_fleece(target, tool, PLAYERS_SOURCE);
+        let slot = self
+            .players
+            .get(&id)
+            .map(|playing| playing.hand_slot(offhand));
+        if let Some(slot) = slot {
+            self.damage_item(id, slot, 1);
+        }
+        // The client leaves the swing to the server.
+        self.swing_arm_of_all(id, offhand);
+    }
+
+    /// `Shearable.shear` of the first sheep in the cell `cell` which is ready for it, by a
+    /// dispenser. False if there is none.
+    pub(in crate::game) fn shear_in_cell(&mut self, cell: [i32; 3], tool: &Stack) -> bool {
+        let space = Bounds {
+            min: cell.map(f64::from),
+            max: cell.map(|c| f64::from(c) + 1.0),
+        };
+        // A creature reaches into the cell from the sections around.
+        let section = |by: i32| cell.map(|c| c.saturating_add(by) >> 4);
+        let ready = |_, entity: &Entity| match entity {
+            Entity::Mob(mob) => {
+                let fleece = mob.species.wool && !mob.shorn() && !mob.baby();
+                let there = meets(entity.body().bounds(), space);
+                fleece && !entity.removed() && !mob.dead() && there
+            }
+            _ => false,
+        };
+        let mut found = Vec::new();
+        let store = &self.entities.store;
+        store.find(section(-2), section(2), None, ready, &mut found);
+        let Some(target) = found.first().map(|&at| store.entry(at).entity.id()) else {
+            return false;
+        };
+        self.shear_fleece(target, tool, BLOCKS_SOURCE);
+        true
+    }
+
+    fn shear_fleece(&mut self, target: i32, tool: &Stack, source: i32) {
         let Some(mob) = self.entities.store.get_mut::<Mob>(target) else {
             return;
         };
@@ -60,7 +103,7 @@ impl Game {
             COLORS[usize::from(mob.color())]
         );
         let sound = i32::from(SoundEvent::ENTITY_SHEEP_SHEAR.id());
-        self.play_entity_sound(None, target, position, sound, PLAYERS_SOURCE, volume, 1.0);
+        self.play_entity_sound(None, target, position, sound, source, volume, 1.0);
         let context = Context {
             tool: Some(Tool {
                 item: tool.kind.item,
@@ -90,15 +133,6 @@ impl Game {
                 self.add_item(item);
             }
         }
-        let slot = self
-            .players
-            .get(&id)
-            .map(|playing| playing.hand_slot(offhand));
-        if let Some(slot) = slot {
-            self.damage_item(id, slot, 1);
-        }
-        // The client leaves the swing to the server.
-        self.swing_arm_of_all(id, offhand);
     }
 
     fn dye(&mut self, id: i32, target: i32, offhand: bool, color: u8) {

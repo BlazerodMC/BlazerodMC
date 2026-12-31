@@ -66,6 +66,7 @@ fn click(game: &mut Game, id: i32, container: i32, slot: i16, button: i8, input:
         slot,
         button,
         input,
+        seen: Default::default(),
     };
     game.input(id, input).unwrap();
 }
@@ -104,6 +105,15 @@ pub(crate) fn told(game: &mut Game, id: i32) -> Vec<String> {
         _ => None,
     };
     packets(game, id).into_iter().filter_map(name).collect()
+}
+
+/// The slots sent alone: the window, the slot and the count.
+pub(crate) fn alone(packets: &[Clientbound]) -> Vec<(i32, i16, i32)> {
+    let slots = packets.iter().filter_map(|packet| match packet {
+        Clientbound::ContainerSetSlot(p) => Some((p.container_id.0, p.slot, p.item.count)),
+        _ => None,
+    });
+    slots.collect()
 }
 
 #[test]
@@ -349,19 +359,8 @@ fn what_is_picked_up_is_sent_in_the_table_window() {
         sent.extend(packets(&mut game, id));
     }
     assert_eq!(held(&game, id, 0), Some((PLANKS, 2)));
-    // Slot numbers of the inventory's window would be wrong there.
-    assert!(
-        !sent
-            .iter()
-            .any(|p| matches!(p, Clientbound::ContainerSetSlot(_)))
-    );
-    let content = sent.iter().rev().find_map(|packet| match packet {
-        Clientbound::ContainerSetContent(content) => Some(content),
-        _ => None,
-    });
-    let content = content.expect("no content");
-    assert_eq!(content.container_id.0, 1);
-    assert_eq!(content.items.0[37].count, 2);
+    // With the numbers of the table's window.
+    assert_eq!(alone(&sent), [(1, 37, 2)]);
 }
 
 #[test]
@@ -429,7 +428,7 @@ fn a_slot_to_resend_is_sent_in_the_table_window() {
     };
     game.input(id, drop).unwrap();
     game.tick();
-    assert_eq!(told(&mut game, id), ["content 1"]);
+    assert_eq!(alone(&packets(&mut game, id)), [(1, 37, 0)]);
 }
 
 #[test]

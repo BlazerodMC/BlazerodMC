@@ -109,6 +109,7 @@ packet_set! {
         CONTAINER_SET_CONTENT => ContainerSetContent(ContainerSetContent),
         CONTAINER_SET_DATA => ContainerSetData(ContainerSetData),
         CONTAINER_SET_SLOT => ContainerSetSlot(ContainerSetSlot),
+        SET_CURSOR_ITEM => SetCursorItem(SetCursorItem),
         COOKIE_REQUEST => CookieRequest(CookieRequest),
         OPEN_SCREEN => OpenScreen(OpenScreen<'a>),
         CUSTOM_PAYLOAD => CustomPayload(common_out::CustomPayload<'a>),

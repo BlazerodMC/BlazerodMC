@@ -693,7 +693,6 @@ impl Game {
             self.show_containers(other);
             if let Some(playing) = self.players.get_mut(&other) {
                 playing.body.equipment.touch();
-                playing.body.equipment.refresh();
             }
         }
     }
@@ -836,6 +835,8 @@ mod shulker_tests;
 mod smithing_tests;
 #[cfg(test)]
 mod stonecutter_tests;
+#[cfg(test)]
+mod sync_tests;
 #[cfg(test)]
 pub(crate) mod tests;
 #[cfg(test)]
