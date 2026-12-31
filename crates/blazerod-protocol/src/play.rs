@@ -27,6 +27,9 @@ use crate::ping::{PingRequest, PongResponse};
 use clientbound::*;
 use entity::*;
 use serverbound::*;
+// Both ways have a packet of these names: the other one is written with its module below.
+use clientbound::PlayerAbilities;
+use serverbound::ContainerClose;
 
 packet_set! {
     pub enum Serverbound<'a> in play::serverbound {
