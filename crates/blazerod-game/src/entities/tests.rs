@@ -244,3 +244,38 @@ fn orbs_taken_by_a_merge_go_in_the_order_they_arrived() {
     );
     assert_eq!(gone, [80, 120, 40]);
 }
+
+/// Whoever removes during a pass, what it has still to reach stays where it was.
+#[test]
+fn a_removal_during_a_pass_moves_nothing() {
+    let mut store = Store::default();
+    for id in 1..=8 {
+        store.insert(item(id, [f64::from(id) * 3.0, 1.0, 2.5], 1));
+    }
+    let (mut collider, mut random) = (Collider::default(), LegacyRandom::new(1));
+    let mut pass = store.begin_tick();
+    store.remove(&[1, 2, 3, 4, 5, 6], |_| {});
+    assert_eq!(store.compactions, 0);
+    let around = Surroundings::alone(-64);
+    let stop = store.resume(
+        &mut pass,
+        &Floor,
+        &mut collider,
+        &mut random,
+        &around,
+        |_| true,
+    );
+    assert_eq!(stop, None);
+    let left = store.of::<ItemEntity>();
+    assert_eq!(left.len(), 2);
+    assert!(left.iter().all(|item| item.ticks == 1));
+    assert_indexed(&store);
+    // Nor is one which went while it was out for its own tick filed again.
+    store.entries[0].entity.body_mut().position = [100.0, 1.0, 2.5];
+    store.settled(&mut pass, 0, |_| true);
+    assert_indexed(&store);
+    // The removal which follows the pass closes the gaps.
+    store.remove(&[], |_| {});
+    assert_eq!(store.compactions, 1);
+    assert_indexed(&store);
+}

@@ -31,6 +31,7 @@ pub fn kind(block: Block) -> Option<BlockEntityType> {
         "HopperBlock" => "minecraft:hopper",
         "DropperBlock" => "minecraft:dropper",
         "DispenserBlock" => "minecraft:dispenser",
+        "CrafterBlock" => "minecraft:crafter",
         "ShulkerBoxBlock" => "minecraft:shulker_box",
         _ => return None,
     };
@@ -174,6 +175,27 @@ pub(crate) fn write(entity: &mut Compound, slots: &[Slot]) {
         Some(Tag::Compound(entry))
     });
     entity.insert("Items", Tag::List(items.collect()));
+}
+
+/// The empty ones of `slots`, one bit each, of the sixteen first.
+pub(crate) fn empty_slots(slots: &[Slot]) -> u16 {
+    let empty = slots.iter().take(16).enumerate();
+    let empty = empty.map(|(at, slot)| u16::from(*slot == Slot::Empty) << at);
+    empty.sum()
+}
+
+/// `disabled_slots` of a crafter which holds `slots`: what names no empty slot is left out.
+pub(crate) fn disabled(entity: &Compound, slots: &[Slot]) -> u16 {
+    let Some(Tag::IntArray(listed)) = entity.get("disabled_slots") else {
+        return 0;
+    };
+    let bits = listed.iter().filter(|&&slot| (0..16).contains(&slot));
+    bits.fold(0, |all, &slot| all | 1 << slot) & empty_slots(slots)
+}
+
+pub(crate) fn write_disabled(entity: &mut Compound, disabled: u16) {
+    let listed = (0..16).filter(|slot| disabled & 1 << slot != 0);
+    entity.insert("disabled_slots", Tag::IntArray(listed.collect()));
 }
 
 /// The fields which the `components` of a placed stack give to the entry of its container

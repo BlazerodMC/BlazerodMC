@@ -47,10 +47,11 @@ use entity::{
 use serverbound::{
     AcceptTeleportation, Attack, Chat, ChatAck, ChatCommand, ChatCommandSigned, ChatSessionUpdate,
     ChunkBatchReceived, ClientCommand, ClientTickEnd, CommandSuggestion, ContainerButtonClick,
-    ContainerClick, ContainerClose, Interact, MovePlayerPos, MovePlayerPosRot, MovePlayerRot,
-    MovePlayerStatusOnly, PlaceRecipe, PlayerAction, PlayerCommand, PlayerInput, PlayerLoaded,
-    Punch, RecipeBookChangeSettings, RecipeBookSeenRecipe, RenameItem, SetCarriedItem,
-    SetCreativeModeSlot, SignUpdate, UseItem, UseItemOn,
+    ContainerClick, ContainerClose, ContainerSlotStateChanged, Interact, MovePlayerPos,
+    MovePlayerPosRot, MovePlayerRot, MovePlayerStatusOnly, PlaceRecipe, PlayerAction,
+    PlayerCommand, PlayerInput, PlayerLoaded, Punch, RecipeBookChangeSettings,
+    RecipeBookSeenRecipe, RenameItem, SetCarriedItem, SetCreativeModeSlot, SignUpdate, UseItem,
+    UseItemOn,
 };
 
 packet_set! {
@@ -71,6 +72,7 @@ packet_set! {
         CONTAINER_CLICK => ContainerClick(ContainerClick),
         CONTAINER_BUTTON_CLICK => ContainerButtonClick(ContainerButtonClick),
         CONTAINER_CLOSE => ContainerClose(ContainerClose),
+        CONTAINER_SLOT_STATE_CHANGED => ContainerSlotStateChanged(ContainerSlotStateChanged),
         SET_CREATIVE_MODE_SLOT => SetCreativeModeSlot(SetCreativeModeSlot<'a>),
         USE_ITEM_ON => UseItemOn(UseItemOn),
         USE_ITEM => UseItem(UseItem),

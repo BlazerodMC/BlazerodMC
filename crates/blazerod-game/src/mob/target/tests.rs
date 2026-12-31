@@ -225,7 +225,7 @@ fn it_strikes_once_a_second_and_raises_its_arms() {
     let mut blows = Vec::new();
     let mut raised = Vec::new();
     for tick in 0..41 {
-        mob.attack(&seen(&world, &players), &mut collider, 1.0);
+        mob.attack(&seen(&world, &players), &mut collider, 1.0, false);
         if mob.hunt.blow.take().is_some() {
             blows.push(tick);
         }
@@ -248,7 +248,12 @@ fn no_blow_from_afar_or_through_a_wall() {
         let players = [player(7, east, 0.0)];
         let mut mob = zombie();
         mob.hunt.target = Some(7);
-        mob.attack(&seen(&world, &players), &mut Collider::default(), 1.0);
+        mob.attack(
+            &seen(&world, &players),
+            &mut Collider::default(),
+            1.0,
+            false,
+        );
         assert_eq!(mob.hunt.blow, None, "{east}");
     }
 }
@@ -280,7 +285,7 @@ fn waits(east: f64, on_ground: bool) -> (i32, i32) {
         let mut mob = Mob::new(&ZOMBIE, 1, seed, [0.5, 0.0, 0.5]);
         mob.on_ground = on_ground;
         mob.hunt.target = Some(7);
-        mob.attack(&seen(&world, &players), &mut collider, 1.0);
+        mob.attack(&seen(&world, &players), &mut collider, 1.0, false);
         mob.hunt.recalc
     });
     let drawn: Vec<i32> = drawn.collect();
@@ -312,7 +317,7 @@ fn the_way_to_the_same_cell_is_kept() {
     let (mut searched, mut longest) = (0, 0);
     for _ in 0..2000 {
         let before = mob.hunt.recalc;
-        mob.attack(&seen(&world, &players), &mut collider, 1.0);
+        mob.attack(&seen(&world, &players), &mut collider, 1.0, false);
         if mob.hunt.recalc > before {
             searched += 1;
             longest = longest.max(mob.hunt.recalc);
@@ -334,7 +339,7 @@ fn a_moving_target_costs_a_search_every_few_ticks() {
     for tick in 0..1000 {
         let players = [player(7, 8.0, if tick % 2 == 0 { 2.0 } else { -2.0 })];
         let before = mob.hunt.recalc;
-        mob.attack(&seen(&world, &players), &mut collider, 1.0);
+        mob.attack(&seen(&world, &players), &mut collider, 1.0, false);
         searched += i32::from(mob.hunt.recalc > before);
     }
     assert!((100..=250).contains(&searched), "{searched}");
@@ -387,7 +392,12 @@ fn no_way_is_searched_to_one_out_of_sight() {
     let mut mob = zombie();
     mob.on_ground = true;
     mob.hunt.target = Some(7);
-    mob.attack(&seen(&hidden, &players), &mut Collider::default(), 1.0);
+    mob.attack(
+        &seen(&hidden, &players),
+        &mut Collider::default(),
+        1.0,
+        false,
+    );
     assert_eq!((mob.hunt.pathed, mob.hunt.recalc), (None, 0));
 }
 
@@ -400,7 +410,12 @@ fn the_arms_wait_five_ticks() {
     mob.hunt.target = Some(7);
     let raised: Vec<bool> = (0..6)
         .map(|_| {
-            mob.attack(&seen(&world, &players), &mut Collider::default(), 1.0);
+            mob.attack(
+                &seen(&world, &players),
+                &mut Collider::default(),
+                1.0,
+                false,
+            );
             mob.hunt.aggressive
         })
         .collect();
@@ -496,7 +511,12 @@ fn it_looks_at_its_target() {
     let players = [player(7, 6.0, -2.0)];
     let mut mob = zombie();
     mob.hunt.target = Some(7);
-    mob.attack(&seen(&world, &players), &mut Collider::default(), 1.0);
+    mob.attack(
+        &seen(&world, &players),
+        &mut Collider::default(),
+        1.0,
+        false,
+    );
     let eyes = [6.5, 1.62, -1.5];
     assert_eq!(mob.control.looks_at(), (eyes, Some(30.0)));
 }

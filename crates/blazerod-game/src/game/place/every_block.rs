@@ -29,7 +29,7 @@ const REFUSED: &[(&str, &str)] = &[
     ("scaffolding is not written", "scaffolding"),
     (
         "its behaviour is not written",
-        "crafter vault potent_sulfur powder_snow_bucket",
+        "vault potent_sulfur powder_snow_bucket",
     ),
     (
         "operator blocks",

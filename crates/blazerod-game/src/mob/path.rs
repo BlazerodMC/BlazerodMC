@@ -1,5 +1,5 @@
 //! The way from a creature to a cell: `PathFinder` and `WalkNodeEvaluator`, for a walker which
-//! floats, is one block wide and two high in cells, and does not open doors.
+//! floats, is at most two cells high, and does not open doors.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -43,6 +43,8 @@ pub(crate) enum Kind {
     Leaves,
     Sticky,
     Cautious,
+    /// Beside what a creature over one cell wide had better not brush against.
+    BigCloseToDanger,
 }
 
 impl Kind {
@@ -52,6 +54,7 @@ impl Kind {
             Self::Open | Self::Walkable | Self::DropDown | Self::Passable | Self::Cautious => 0.0,
             Self::Water | Self::WaterBorder | Self::DamagingNear | Self::Sticky => 8.0,
             Self::FireNear => 16.0,
+            Self::BigCloseToDanger => 4.0,
             // A rail is only walked on by a creature which stands on one already: not handled.
             Self::Blocked | Self::PowderSnow | Self::Fence | Self::Lava | Self::Rail => -1.0,
             Self::Door | Self::Fire | Self::Damaging | Self::Leaves => -1.0,
@@ -157,8 +160,19 @@ pub(crate) fn kind_at(world: &impl BlockView, at: [i32; 3]) -> Kind {
     }
 }
 
-/// `getPathTypeOfMob`: the worst of the two cells which the body takes.
-pub(super) fn kind_for_body(world: &impl BlockView, at: [i32; 3], height: f64) -> Kind {
+/// `NodeEvaluator.entityWidth`: the cells a body of this half width takes each way. A node
+/// is the lowest corner of that square.
+pub(super) fn cells_wide(half: f64) -> i32 {
+    (2.0 * half + 1.0) as i32
+}
+
+/// `getPathTypeOfMob`: the worst of the cells which a body of `size` takes.
+pub(super) fn kind_for_body(world: &impl BlockView, at: [i32; 3], size: [f64; 2]) -> Kind {
+    let [half, height] = size;
+    let wide = cells_wide(half);
+    if wide > 1 {
+        return kind_for_wide_body(world, at, wide, height);
+    }
     let feet = kind_at(world, at);
     // A body under one block high fills one cell.
     let head = if height < 1.0 {
@@ -180,6 +194,48 @@ pub(super) fn kind_for_body(world: &impl BlockView, at: [i32; 3], height: f64) -
     let worst = if rank(head) > rank(feet) { head } else { feet };
     if feet == Kind::Open && worst.malus() == 0.0 {
         Kind::Open
+    } else {
+        worst
+    }
+}
+
+/// [`kind_for_body`] of a body over one cell wide (`isLargeMob`).
+fn kind_for_wide_body(world: &impl BlockView, at: [i32; 3], wide: i32, height: f64) -> Kind {
+    let [x, y, z] = at;
+    let high = if height < 1.0 { 1 } else { 2 };
+    // Without an allocation: a search asks this of every cell it looks at.
+    let cells = (0..wide)
+        .flat_map(|dx| (0..high).flat_map(move |dy| (0..wide).map(move |dz| [dx, dy, dz])));
+    let mut kinds = cells.map(|[dx, dy, dz]| kind_at(world, [x + dx, y + dy, z + dz]));
+    let first = kinds.next().unwrap_or(Kind::Blocked);
+    let (mut alike, mut fence) = (true, first == Kind::Fence);
+    // The first closed kind in vanilla's order, and the dearest, the later one of two which
+    // cost the same.
+    let mut closed = (first.malus() < 0.0).then_some(first);
+    let mut worst = first;
+    for kind in kinds {
+        alike &= kind == first;
+        fence |= kind == Kind::Fence;
+        if kind.malus() < 0.0 {
+            closed = Some(closed.map_or(kind, |other| other.min(kind)));
+        }
+        if (kind.malus(), kind) > (worst.malus(), worst) {
+            worst = kind;
+        }
+    }
+    if alike {
+        return first;
+    }
+    if fence {
+        return Kind::Fence;
+    }
+    if let Some(closed) = closed {
+        return closed;
+    }
+    let near = Kind::BigCloseToDanger;
+    let cheaper = kind_at(world, at).malus() < worst.malus();
+    if cheaper && near.malus() < worst.malus() {
+        near
     } else {
         worst
     }
@@ -215,7 +271,7 @@ pub(crate) fn start(
     afloat: bool,
 ) -> [i32; 3] {
     let [x, y, z] = at;
-    let [half, height] = size;
+    let half = size[0];
     let [cx, mut cy, cz] = at.map(|v| v.floor() as i32);
     if afloat {
         while water(state_at(world, [cx, cy, cz])) {
@@ -239,7 +295,7 @@ pub(crate) fn start(
     // Over an edge, a corner of the box may stand where its middle does not.
     let may = |[x, z]: [f64; 2]| {
         let cell = [x.floor() as i32, cy, z.floor() as i32];
-        let kind = kind_for_body(world, cell, height);
+        let kind = kind_for_body(world, cell, size);
         (kind != Kind::Open && kind.malus() >= 0.0).then_some(cell)
     };
     [
@@ -373,11 +429,11 @@ struct Stride {
 
 impl<V: BlockView> Search<'_, V> {
     fn kind(&mut self, at: [i32; 3]) -> Kind {
-        let (world, height) = (self.world, self.size[1]);
+        let (world, size) = (self.world, self.size);
         *self
             .kinds
             .entry(at)
-            .or_insert_with(|| kind_for_body(world, at, height))
+            .or_insert_with(|| kind_for_body(world, at, size))
     }
 
     fn node(&mut self, at: [i32; 3], kind: Kind) -> usize {
@@ -432,7 +488,9 @@ impl<V: BlockView> Search<'_, V> {
         };
         let Node { at, kind, .. } = self.nodes[node];
         let behind = [x - stride.way[0], y + 1, z - stride.way[1]];
-        if matches!(kind, Kind::Open | Kind::Walkable) && self.bumps(behind, at) {
+        // Not looked at for one a block wide or more.
+        let narrow = self.size[0] < 0.5;
+        if narrow && matches!(kind, Kind::Open | Kind::Walkable) && self.bumps(behind, at) {
             return Landing::No;
         }
         landing
@@ -530,6 +588,12 @@ impl<V: BlockView> Search<'_, V> {
             && sides
                 .iter()
                 .all(|side| matches!(side, Landing::Post(at) if *at == y));
+        // Over a block wide, nothing which costs is brushed past on a diagonal.
+        let costs =
+            |side: &Landing| matches!(side, Landing::Onto(node) if self.nodes[*node].malus > 0.0);
+        if self.size[0] > 0.5 && sides.iter().any(costs) {
+            return false;
+        }
         posts
             || sides.iter().all(|side| match *side {
                 Landing::Onto(node) => {
@@ -565,7 +629,7 @@ pub(crate) fn find(
         found: HashMap::new(),
         kinds: HashMap::new(),
     };
-    let first = search.node(start, kind_for_body(world, start, size[1]));
+    let first = search.node(start, kind_for_body(world, start, size));
     let mut open = Open::default();
     let mut closest = (distance(start, target), first);
     search.nodes[first].total = closest.0;
