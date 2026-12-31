@@ -114,7 +114,7 @@ fn own_signal(state: BlockState, towards: Direction) -> u8 {
     if let Some(signal) = plate_signal(state).or_else(|| rail::signal(state)) {
         return signal;
     }
-    if keeps_its_power(state) {
+    if keeps_its_power(state) || state.block() == Block::DAYLIGHT_DETECTOR {
         return state.get(properties::POWER).unwrap_or(0);
     }
     let gives = state.block().class() == "PoweredBlock" || is_on_switch(state);

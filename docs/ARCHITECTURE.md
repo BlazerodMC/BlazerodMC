@@ -284,6 +284,8 @@ A repeater (`block/redstone/diode.rs`) is `DiodeBlock`: it asks for its tick at 
 
 A comparator gives a number, kept in its block entity: `loaded_chunks/comparators.rs` holds them by position while the chunk is here and writes them when it is saved, so reading one does not search the chunk's entries. What it reads in a block is `block/redstone/analog.rs`; a block or a container which changes tells the comparators beside it, and those behind a conductor beside it (`updateNeighbourForOutputSignal`), with no walk over the world. Not computed, so the comparator keeps what it gives: a container whose loot is not drawn (vanilla draws it then), a jukebox or a lectern which is not empty, chiseled bookshelves, shelves, decorated pots, command blocks, sculk sensors, creaking hearts, detector rails and copper golem statues. Item frames are not there yet.
 
+A daylight detector (`game/daylight.rs`) reads the sky every 20 ticks of game time, and at once when a hand turns it over. The height of the sun follows the curve of the `day` timeline, ported there.
+
 An observer (`block/redstone/observer.rs`) listens to the shape updates from the side it faces, and pulses for two ticks, two ticks on: what a change of shape does not reach, it does not see. What grows in a running world writes its blocks without shape updates: the edge of it is then asked for its ticks (`updateShapeAtEdge`, `Region::take_edges`, `LoadedChunks::ticks_at_edge`), which a feature or a template placed later gets the same way.
 
 A torch (`block/redstone/torch.rs`) answers in two ticks, and burns out after eight times off within 60 ticks. Vanilla keeps those times beside the level, not in the world: a restart forgets them here too.

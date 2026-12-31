@@ -54,6 +54,7 @@ impl Game {
         self.draw_compared_loot();
         self.tick_hoppers();
         self.tick_spawners();
+        self.tick_detectors();
         self.send_container_data();
     }
 
