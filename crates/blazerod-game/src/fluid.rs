@@ -35,7 +35,7 @@ const FULL: u8 = 8;
 /// What the slope search gives when it finds no hole.
 const NO_HOLE: u8 = u8::MAX;
 /// `Block.UPDATE_ALL_IMMEDIATE`, as `AbstractCandleBlock.setLit` writes.
-const ALL_IMMEDIATE: u16 = UPDATE_NEIGHBORS | UPDATE_CLIENTS | 8;
+pub(crate) const ALL_IMMEDIATE: u16 = UPDATE_NEIGHBORS | UPDATE_CLIENTS | 8;
 
 /// The game rules and the attribute of the dimension fluids depend on.
 #[derive(Debug, Clone, Copy)]

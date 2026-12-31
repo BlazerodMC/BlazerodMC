@@ -2,6 +2,7 @@
 //! the few surroundings which change what a block is placed as.
 
 use blazerod_data::{Block, BlockState, SoundEvent, properties};
+use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::serverbound::Direction;
 use blazerod_world::save::GameType;
@@ -9,7 +10,8 @@ use blazerod_world::save::GameType;
 use super::tests::{block_at, builder, click, click_face, give, held};
 use crate::collision::BlockView;
 use crate::game::movement::tests::{FLOOR, packets};
-use crate::game::{Game, SHIFT};
+use crate::game::{Game, Input, SHIFT};
+use crate::inventory::Slot;
 use crate::world_change::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
 
 const Y: i32 = FLOOR as i32;
@@ -420,4 +422,82 @@ fn powder_placed_in_or_beside_water_is_concrete() {
     let (mut game, id) = holding(item, &edits);
     click_face(&mut game, id, beside, Direction::West);
     assert_eq!(block_at(&game, CELL), Block::WHITE_CONCRETE_POWDER);
+}
+
+/// A player with nothing in hand.
+fn empty_handed(mode: GameType) -> (Game, i32) {
+    let (mut game, id) = builder(mode, "minecraft:stick", &[]);
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    player.inventory_mut().slots[0] = Slot::Empty;
+    (game, id)
+}
+
+/// Clicks `at` on its side, `height` blocks above its floor.
+fn touch(game: &mut Game, id: i32, [x, y, z]: [i32; 3], height: f32, offhand: bool) {
+    let input = Input::UseItemOn {
+        position: BlockPos { x, y, z },
+        face: Direction::West,
+        cursor: [0.0, height, 0.5],
+        sequence: 1,
+        offhand,
+    };
+    game.input(id, input).unwrap();
+}
+
+fn lit_block(block: Block) -> BlockState {
+    block.default_state().set(properties::LIT, true).unwrap()
+}
+
+#[test]
+fn an_empty_hand_puts_a_candle_out() {
+    let sound = i32::from(SoundEvent::BLOCK_CANDLE_EXTINGUISH.id());
+    for (block, height, offhand, out) in [
+        (Block::CANDLE, 0.1, false, true),
+        (Block::RED_CANDLE, 0.1, true, true),
+        (Block::CANDLE_CAKE, 0.6, false, true),
+        // The cake's half.
+        (Block::CANDLE_CAKE, 0.5, false, false),
+    ] {
+        // The off hand is asked once the main one has passed, a stick in it here.
+        let (mut game, id) = match offhand {
+            true => builder(GameType::Survival, "minecraft:stick", &[]),
+            false => empty_handed(GameType::Survival),
+        };
+        set(&mut game, CELL, lit_block(block));
+        packets(&mut game, id);
+        touch(&mut game, id, CELL, height, offhand);
+        let lit = state(&game, CELL).get(properties::LIT);
+        assert_eq!(lit, Some(!out), "{block:?} {height}");
+        let heard = packets(&mut game, id)
+            .into_iter()
+            .any(|packet| match packet {
+                Clientbound::Sound(said) => said.sound.registered() == Some(sound),
+                _ => false,
+            });
+        assert_eq!(heard, out, "{block:?} {height}");
+    }
+}
+
+#[test]
+fn a_full_hand_an_adventurer_a_spectator_and_a_sneaker_leave_a_candle_lit() {
+    for (mode, item, sneaking, lit) in [
+        (GameType::Survival, "minecraft:stick", false, true),
+        (GameType::Adventure, "", false, true),
+        (GameType::Spectator, "", false, true),
+        // Sneaking with nothing in either hand still clicks the block.
+        (GameType::Survival, "", true, false),
+    ] {
+        let (mut game, id) = match item {
+            "" => empty_handed(mode),
+            _ => builder(mode, item, &[]),
+        };
+        set(&mut game, CELL, lit_block(Block::CANDLE));
+        if sneaking {
+            let playing = game.players.get_mut(&id).unwrap();
+            playing.body.data.set_flag(SHIFT, true);
+        }
+        touch(&mut game, id, CELL, 0.1, false);
+        let now = state(&game, CELL).get(properties::LIT);
+        assert_eq!(now, Some(lit), "{mode:?} {item} {sneaking}");
+    }
 }
