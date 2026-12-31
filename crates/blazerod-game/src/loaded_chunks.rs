@@ -308,6 +308,15 @@ fn is_behind(behind: &HashMap<ChunkPos, u64>, pos: ChunkPos) -> bool {
 /// A ready chunk, or why it cannot be loaded without risk to its file.
 pub type Loading = Result<Arc<LoadedChunk>, Arc<str>>;
 
+/// A block which has left its cell to fall.
+#[derive(Debug)]
+pub(crate) struct Fallen {
+    pub(crate) pos: [i32; 3],
+    pub(crate) state: BlockState,
+    /// For each block fallen and at most: a stalactite's tip hurts.
+    pub(crate) hurts: Option<(f32, i32)>,
+}
+
 #[derive(Debug, Default)]
 pub struct LoadedChunks {
     /// The requested chunks: `None` until they have arrived.
@@ -347,7 +356,7 @@ pub struct LoadedChunks {
     /// The blocks it destroyed, with what they were.
     pub(crate) destroyed: Vec<([i32; 3], BlockState)>,
     /// The block which has just left its cell to fall, for the game to make its entity.
-    pub(crate) fallen: Option<([i32; 3], BlockState)>,
+    pub(crate) fallen: Vec<Fallen>,
     /// Where TNT was lit, for the game to make the entities before those tick.
     pub(crate) primed: Vec<[i32; 3]>,
     /// The game rule `tnt_explodes` is off: nothing lights TNT.

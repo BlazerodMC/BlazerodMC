@@ -555,3 +555,53 @@ fn the_entry_says_how_much_a_falling_block_hurts() {
         assert_eq!(land(&mut game, id), health, "{data}");
     }
 }
+
+/// A stalactite of `length` whose tip is at `low`, under stone which is taken away.
+fn let_go(game: &mut Game, block: Block, low: i32, length: i32) {
+    let down = properties::VerticalDirection::Down;
+    let hanging = block.default_state();
+    let hanging = hanging
+        .set(properties::VERTICAL_DIRECTION, down)
+        .expect("down");
+    set(game, [0, low + length, 0], Block::STONE);
+    for y in (low..low + length).rev() {
+        let thickness = match y - low {
+            0 => properties::Thickness::Tip,
+            1 => properties::Thickness::Frustum,
+            _ => properties::Thickness::Middle,
+        };
+        let piece = hanging
+            .set(properties::THICKNESS, thickness)
+            .expect("thickness");
+        set_state(game, [0, y, 0], piece);
+    }
+    set(game, [0, low + length, 0], Block::AIR);
+}
+
+#[test]
+fn a_stalactite_falls_whole_and_its_tip_hits_by_its_length() {
+    let mut game = flat();
+    let_go(&mut game, Block::POINTED_DRIPSTONE, Y + 5, 8);
+    run(&mut game, 2);
+    assert!((5..13).all(|y| at(&game, [0, Y + y, 0]) == Block::AIR));
+    let mut hurts: Vec<_> = falling(&game)
+        .iter()
+        .map(|one| (one.start[1] - Y, one.hurts))
+        .collect();
+    hurts.sort_by_key(|one| one.0);
+    assert_eq!(hurts[0], (5, Some((8.0, 40))));
+    assert_eq!(hurts.len(), 8);
+    assert!(hurts[1..].iter().all(|one| one.1.is_none()));
+}
+
+/// 6 for each block but the first at least: 12 after three blocks.
+#[test]
+fn a_falling_stalactite_hurts_and_breaks_into_its_item() {
+    for block in [Block::POINTED_DRIPSTONE, Block::SULFUR_SPIKE, Block::ICICLE] {
+        let (mut game, id) = under();
+        let_go(&mut game, block, Y + 3, 1);
+        assert_eq!(land(&mut game, id), 8.0, "{}", block.name());
+        assert_eq!(at(&game, [0, Y, 0]), Block::AIR);
+        assert_eq!(dropped(&game), [(item(block), 1)]);
+    }
+}
