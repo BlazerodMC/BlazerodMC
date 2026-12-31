@@ -99,6 +99,23 @@ fn it_hangs_an_item_over_a_player_of_the_fight_every_eight_seconds() {
 }
 
 #[test]
+fn an_item_hangs_from_three_to_six_seconds() {
+    let (mut game, _) = raining();
+    until(&mut game, |game| !hanging(game).is_empty());
+    let mut data = data(&game);
+    for _ in 0..1000 {
+        data.cooldown_ends_at = 0;
+        game.hang_item(AT, 6, &mut data);
+    }
+    let after = hanging(&game)
+        .iter()
+        .map(|one| one.after)
+        .collect::<Vec<_>>();
+    let ends = (after.iter().min(), after.iter().max());
+    assert_eq!(ends, (Some(&60), Some(&120)));
+}
+
+#[test]
 fn it_warns_then_lets_its_item_go() {
     let (mut game, id) = spawner(GameType::Survival);
     let at = [5.5, FLOOR + 3.5, 2.5];
