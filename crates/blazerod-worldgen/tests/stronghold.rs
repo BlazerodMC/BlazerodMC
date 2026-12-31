@@ -155,7 +155,7 @@ fn children(held: &mut Compound) -> &mut Vec<Tag> {
 
 /// What the file holds of a piece is what vanilla saves of it, and reads back.
 #[test]
-fn the_file_of_a_chunk_holds_the_pieces_as_vanillas_does() {
+fn the_file_of_a_chunk_holds_a_stronghold_as_vanillas_does() {
     for i in 0..200 {
         let start = start(i);
         let mut held = Compound::new();
