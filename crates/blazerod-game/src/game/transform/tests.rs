@@ -198,6 +198,8 @@ fn honeycomb_waxes_both_halves_from_either() {
         assert_eq!(holds(&mut game, AT), Some((Item::STICK, 7)));
         assert_eq!(holds(&mut game, EAST), Some((Item::STONE, 7)));
         let count = |start: &str| seen.iter().filter(|p| p.starts_with(start)).count();
+        let order = seen.iter().map(|p| p.starts_with("LevelEvent"));
+        assert_eq!(order.collect::<Vec<_>>(), [true, false, true, false]);
         assert_eq!((count("LevelEvent"), count("Sound")), (2, 2), "{seen:?}");
         assert!(
             seen.iter()
@@ -635,5 +637,56 @@ fn both_halves_of_a_copper_door_follow_either() {
         sneak(&mut game, id);
         click(&mut game, id, at);
         assert_eq!([name(&game, AT), name(&game, over)], [after; 2], "{at:?}");
+    }
+}
+
+#[test]
+fn a_copper_golem_statue_takes_wax_and_axe_without_sneaking() {
+    for (before, item, after) in [
+        (
+            "copper_golem_statue",
+            "minecraft:honeycomb",
+            "waxed_copper_golem_statue",
+        ),
+        (
+            "oxidized_copper_golem_statue",
+            "minecraft:honeycomb",
+            "waxed_oxidized_copper_golem_statue",
+        ),
+        (
+            "waxed_copper_golem_statue",
+            "minecraft:iron_axe",
+            "copper_golem_statue",
+        ),
+        (
+            "waxed_oxidized_copper_golem_statue",
+            "minecraft:iron_axe",
+            "oxidized_copper_golem_statue",
+        ),
+        (
+            "exposed_copper_golem_statue",
+            "minecraft:iron_axe",
+            "copper_golem_statue",
+        ),
+        // The click stays the statue's.
+        (
+            "copper_golem_statue",
+            "minecraft:iron_axe",
+            "copper_golem_statue",
+        ),
+        (
+            "waxed_copper_golem_statue",
+            "minecraft:honeycomb",
+            "waxed_copper_golem_statue",
+        ),
+        (
+            "copper_golem_statue",
+            "minecraft:iron_shovel",
+            "copper_golem_statue",
+        ),
+    ] {
+        let (mut game, id, _) = facing(item, block(before, &[]));
+        click(&mut game, id, AT);
+        assert_eq!(name(&game, AT), after, "{before} {item}");
     }
 }

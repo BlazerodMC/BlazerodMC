@@ -307,12 +307,18 @@ impl Game {
             return false;
         };
         self.take_one_of(id, slot);
+        // `HoneycombItem.useOn` has its own order: the particles, then the sound, and both
+        // again for the other half of a double chest, the sound still at the one clicked.
         let other = other_half(change.pos, change.old);
-        self.change_block_of(&change, Some(id));
-        // Heard once for each half of a double chest, both times at the one clicked.
-        if let (Some(_), Some(sound)) = (other, change.entry.sound) {
-            let centre = change.pos.map(|c| f64::from(c) + 0.5);
-            self.play_sound(Some(id), centre, sound, BLOCKS_SOURCE, 1.0, 1.0);
+        self.chunks.change_block(change.pos, change.new, UPDATE_ALL);
+        let centre = change.pos.map(|c| f64::from(c) + 0.5);
+        for at in [Some(change.pos), other].into_iter().flatten() {
+            if let Some(event) = change.entry.particle {
+                self.level_event_except(Some(id), event, at, 0);
+            }
+            if let Some(sound) = change.entry.sound {
+                self.play_sound(Some(id), centre, sound, BLOCKS_SOURCE, 1.0, 1.0);
+            }
         }
         self.swing_arm(id, click.offhand);
         true

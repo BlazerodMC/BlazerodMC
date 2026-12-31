@@ -84,6 +84,21 @@ fn lets_through(clicked: BlockState) -> bool {
     )
 }
 
+/// Whether a copper golem statue leaves the click to `item`: a waxed one to any axe, the others
+/// to honeycomb, and to an axe once they have weathered (the first stage gives its golem back,
+/// which is not done here).
+fn statue_passes(clicked: BlockState, item: blazerod_data::Item) -> bool {
+    let axe = crate::inventory::item_tagged(item, "minecraft:axes");
+    match clicked.block().interaction() {
+        "CopperGolemStatueBlock" => axe,
+        "WeatheringCopperGolemStatueBlock" => {
+            item == blazerod_data::Item::HONEYCOMB
+                || (axe && clicked.block() != Block::COPPER_GOLEM_STATUE)
+        }
+        _ => false,
+    }
+}
+
 /// Whether this block passes bone meal on to the item: a bush which is not ripe (`useItemOn`),
 /// vines without berries (`CaveVines.use`). The ripe ones are picked, which is not done here.
 fn passes_bone_meal(clicked: BlockState) -> bool {
@@ -325,11 +340,14 @@ impl Game {
             if stack.kind.item == blazerod_data::Item::BONE_MEAL);
         let lighter = matches!(&inventory.slots[slot], Slot::Stack(stack)
             if super::ignite::lights(stack.kind.item));
+        let statue = matches!(&inventory.slots[slot], Slot::Stack(stack)
+            if statue_passes(clicked, stack.kind.item));
         if !sneaking
             && !lets_through(clicked)
             && !takes_nothing(clicked)
             && !(bone_meal && passes_bone_meal(clicked))
             && !(lighter && super::ignite::passes(clicked))
+            && !statue
         {
             return true;
         }
