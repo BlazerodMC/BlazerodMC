@@ -165,12 +165,11 @@ fn every_vanilla_recipe_is_found_from_its_ingredients() {
                     continue;
                 }
                 let made = made.unwrap_or_else(|| panic!("{}: nothing", recipe.name));
-                // Four bare bricks are first those of the special recipe.
-                let simple = recipe.name == "minecraft:decorated_pot_simple";
-                let found = if simple {
-                    "minecraft:decorated_pot"
-                } else {
-                    recipe.name
+                // A special recipe comes first, and takes the same things.
+                let found = match recipe.name {
+                    "minecraft:decorated_pot_simple" => "minecraft:decorated_pot",
+                    "minecraft:firework_rocket_simple" => "minecraft:firework_rocket",
+                    name => name,
                 };
                 assert_eq!(made.recipe, found);
                 if let Some(wanted) = output.item {
@@ -190,7 +189,7 @@ fn every_vanilla_recipe_is_found_from_its_ingredients() {
     let shaped = CRAFTING
         .iter()
         .filter(|r| matches!(r.pattern, Pattern::Shaped { .. }));
-    assert_eq!((CRAFTING.len(), shaped.count()), (1284, 848));
+    assert_eq!((CRAFTING.len(), shaped.count()), (1287, 848));
     assert_eq!(refused.len(), 17);
     assert!(
         refused

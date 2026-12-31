@@ -131,6 +131,7 @@ mod spawners;
 mod spawning;
 mod thrown;
 mod traversal;
+mod trials;
 mod vaults;
 
 mod visibility;
