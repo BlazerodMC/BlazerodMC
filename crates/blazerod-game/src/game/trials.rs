@@ -220,7 +220,7 @@ impl Game {
             TrialSpawnerState::Active => {
                 // Those found now count from the next tick.
                 turned = self.detect(pos, range, ominous, false, &mut data);
-                if ominous || turned {
+                if ominous {
                     self.hang_item(pos, range, &mut data);
                 }
                 if data.total >= waves.total(additional) {
@@ -402,6 +402,7 @@ impl Game {
         let mut creature = self.spawner_creature(species, &id, entity, position, yaw)?;
         if let Entity::Mob(mob) = &mut creature {
             mob.persistent = true;
+            self.dress_mob(pos, next, mob);
         }
         let uuid = creature.uuid();
         if self.entities.store.holds(uuid) {

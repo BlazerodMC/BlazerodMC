@@ -15,7 +15,7 @@ use super::spawning::place::{room_bounds, spawn_bounds};
 use crate::chunk_levels::BLOCK_TICKING_LEVEL;
 use crate::collision::{BlockView, Bounds, Collider, Mover};
 use crate::entities::Entity;
-use crate::mob::{SpawnRule, Species};
+use crate::mob::{Mob, SpawnRule, Species};
 use crate::spawner::{self, Rules};
 
 /// The flames and smoke around a spawner which made something.
@@ -195,13 +195,16 @@ impl Game {
         if !self.unobstructed(bounds) {
             return Attempt::Nothing;
         }
-        let Some(creature) = self.spawner_creature(species, &id, entity, position, yaw) else {
+        let Some(mut creature) = self.spawner_creature(species, &id, entity, position, yaw) else {
             return Attempt::Full;
         };
         if self.entities.store.holds(creature.uuid()) {
             return Attempt::Full;
         }
         let made = self.last_entity_id;
+        if let Entity::Mob(mob) = &mut creature {
+            self.dress_mob([x, y, z], data, mob);
+        }
         self.add_entity(creature);
         self.level_event(SPAWNED_EVENT, [x, y, z], 0);
         let poof = EntityEvent {
@@ -210,6 +213,32 @@ impl Game {
         };
         self.send_to_viewers(made, &Clientbound::EntityEvent(poof));
         Attempt::Made
+    }
+
+    /// `Mob.equip`: puts on `mob` what the table of the spawn data `data` gives, over what it
+    /// was made with.
+    pub(super) fn dress_mob(&mut self, pos: [i32; 3], data: &Compound, mob: &mut Mob) {
+        let Some((table, chances)) = spawner::equipment_of(data) else {
+            return;
+        };
+        let stacks = self.reward(pos, &table, None, false);
+        let tag = |key| match mob.tag(key) {
+            Some(Tag::Compound(held)) => held.clone(),
+            _ => Compound::new(),
+        };
+        let (mut equipment, mut dropped) = (tag("equipment"), tag("drop_chances"));
+        for (slot, stack) in spawner::worn(stacks) {
+            equipment.insert(slot, Tag::Compound(stack.entry()));
+            if let Some(&(_, chance)) = chances.iter().find(|(of, _)| *of == slot) {
+                dropped.insert(slot, Tag::Float(chance));
+            }
+        }
+        if !equipment.is_empty() {
+            mob.set_tag("equipment", Tag::Compound(equipment));
+        }
+        if !dropped.is_empty() {
+            mob.set_tag("drop_chances", Tag::Compound(dropped));
+        }
     }
 
     /// The creature `entity` says, at `position`: one of which only the kind is said is made

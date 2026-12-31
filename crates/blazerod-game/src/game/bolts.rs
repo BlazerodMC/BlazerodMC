@@ -87,19 +87,28 @@ impl Game {
     pub(super) fn strike_lightning(&mut self) {
         let bolts: Of<'_, Bolt> = self.entities.store.of();
         let ids: Vec<i32> = bolts.iter().map(|bolt| bolt.id).collect();
-        let due: Vec<([f64; 3], Option<u8>, bool)> = ids
+        let due: Vec<([f64; 3], Option<u8>, bool, bool)> = ids
             .into_iter()
             .filter_map(|id| {
                 let bolt = self.entities.store.get_mut::<Bolt>(id)?;
                 let strikes = std::mem::take(&mut bolt.strikes);
-                Some((bolt.position, bolt.lights.take(), strikes))
+                let lights = bolt.lights.take();
+                Some((bolt.position, lights, strikes, bolt.visual_only))
             })
             .collect();
-        for (position, lights, strikes) in due {
+        for (position, lights, strikes, visual_only) in due {
             if let Some(around) = lights {
-                self.light_around(position, around);
+                if !visual_only {
+                    self.light_around(position, around);
+                }
+                // `powerLightningRod`, at the first flash alone: the block it stands on.
+                if around > 0 {
+                    let [x, y, z] = position;
+                    let below = [x, y - 1.0e-6, z].map(|c| c.floor() as i32);
+                    self.chunks.strike_rod(below);
+                }
             }
-            if strikes {
+            if strikes && !visual_only {
                 self.thunder_hit(position);
             }
         }

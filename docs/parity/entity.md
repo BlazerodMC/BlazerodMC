@@ -149,7 +149,7 @@
 | ENT-0145 | `tropical_fish` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0146 | `turtle` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0147 | `vex` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: the schedule of the day, doors, jobs, trading, breeding, gossip) |
+| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147, #1165 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: the schedule of the day, jobs, trading, breeding, gossip) |
 | ENT-0149 | `vindicator` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -317,9 +317,9 @@
 | ENT-0313 | Ground and air physics: block friction, friction and drag attributes, levitation | world/entity/LivingEntity.java travelInAir | #134 | wip | | `mob::effects::tests::levitation_lifts_and_slow_falling_holds_back_without_a_fall_adding_up` (missing: the friction and drag attributes are not read) |
 | ENT-0314 | Water physics: slowdown, water efficiency, dolphin's grace, floating | world/entity/LivingEntity.java travelInWater | #134 | todo | | |
 | ENT-0315 | Lava physics and exiting a fluid against a ledge | world/entity/LivingEntity.java travelInLava | #134 | todo | | |
-| ENT-0316 | Elytra physics (lift, dive, climb) | world/entity/LivingEntity.java updateFallFlyingMovement | #134 | todo | | |
-| ENT-0317 | Elytra: horizontal collision at high speed deals damage | world/entity/LivingEntity.java handleFallFlyingCollisions | #134 | todo | | |
-| ENT-0318 | Elytra: flight conditions, wear every 20 ticks, ELYTRA_GLIDE event, stop | world/entity/LivingEntity.java updateFallFlying | #134 | todo | | |
+| ENT-0316 | Elytra physics (lift, dive, climb) | world/entity/LivingEntity.java updateFallFlyingMovement | #134 | done | #1164 | `game::gliding::tests` |
+| ENT-0317 | Elytra: horizontal collision at high speed deals damage | world/entity/LivingEntity.java handleFallFlyingCollisions | #134 | done | #1164 | `game::gliding::tests::a_wall_hurts_by_the_speed_lost_on_it` |
+| ENT-0318 | Elytra: flight conditions, wear every 20 ticks, ELYTRA_GLIDE event, stop | world/entity/LivingEntity.java updateFallFlying | #134 | wip | #1164 | `game::gliding::tests` (missing: no `elytra_glide` game event) |
 | ENT-0319 | Ladders and climbable blocks (including trapdoors): clamped speed, slide held when sneaking | world/entity/LivingEntity.java handleOnClimbable | #134 | todo | | |
 | ENT-0320 | Jump: strength, effect bonus, sprint momentum, 10-tick delay, jumping in fluids | world/entity/LivingEntity.java jumpFromGround | #134 | todo | | |
 | ENT-0321 | Player-controlled mount: input, speed, 1-block step up | world/entity/LivingEntity.java travelRidden | #134 | todo | | |
@@ -418,7 +418,7 @@
 | ENT-0414 | Lingering potion: effect cloud | world/entity/projectile/throwableitemprojectile/ThrownLingeringPotion.java onHitAsPotion | #178 | done | #861 | `game::cloud::tests::those_in_it_are_given_the_effects_once_it_has_waited` |
 | ENT-0415 | Water potion: extinguishes fires, candles, campfires, entities, hurts sensitive ones, rehydrates | world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java affectEntitiesAround | #178 | wip | | `game::thrown::splash::tests::water_puts_out_fires_candles_and_campfires` (missing: nothing sensitive to water is hurt, no axolotl) |
 | ENT-0416 | Firework rocket: random duration, ascent, angled shot (crossbow) | world/entity/projectile/FireworkRocketEntity.java tick | #177 | done | #1156 | `game::crossbow::tests::a_rocket_of_a_hand_is_loaded_and_flies_at_1_6` |
-| ENT-0417 | Firework rocket: elytra boost | world/entity/projectile/FireworkRocketEntity.java tick | #177 | todo | | |
+| ENT-0417 | Firework rocket: elytra boost | world/entity/projectile/FireworkRocketEntity.java tick | #177 | done | #1181 | `game::gliding::tests::a_rocket_used_in_a_glide_pushes_and_stays_with_the_glider` |
 | ENT-0418 | Firework rocket: explosion and area damage with line of sight | world/entity/projectile/FireworkRocketEntity.java dealExplosionDamage | #177 | done | #1135 | `game::rockets::tests::a_blast_hurts_less_the_farther_and_more_with_more_stars` |
 | ENT-0419 | Fishing hook: cast, floating, hooking, stop if the rod is absent or > 32 blocks | world/entity/projectile/FishingHook.java tick | #177 | todo | | |
 | ENT-0420 | Fishing: wait, approach, bite with rain, sky and Lure | world/entity/projectile/FishingHook.java catchingFish | #177 | todo | | |
@@ -440,10 +440,10 @@
 | ENT-0436 | Boat: control by the driver and synced paddles, sounds | world/entity/vehicle/boat/AbstractBoat.java controlBoat | #179 | todo | | |
 | ENT-0437 | Boat: ground friction according to blocks (ice) and fall | world/entity/vehicle/boat/AbstractBoat.java getGroundFriction | #179 | todo | | |
 | ENT-0438 | Boat: ejection after 60 ticks underwater | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | todo | | |
-| ENT-0439 | Boat: automatic boarding of nearby entities, 2 seats (1 with chest) | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | todo | | |
+| ENT-0439 | Boat: automatic boarding of nearby entities, 2 seats (1 with chest) | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | wip | | `game::riding::tests::a_second_sits_behind_the_first_and_a_third_finds_no_seat` (missing: creatures which get in, chest boats) |
 | ENT-0440 | Boat: bubble columns (shaking, ejection, propulsion) | world/entity/vehicle/boat/AbstractBoat.java tickBubbleColumn | #179 | todo | | |
-| ENT-0441 | Boat: passenger positions, rotation limited to 105° | world/entity/vehicle/boat/AbstractBoat.java clampRotation | #179 | todo | | |
-| ENT-0442 | Boat and minecart: dismount location | world/entity/vehicle/boat/AbstractBoat.java getDismountLocationForPassenger | #179 | todo | | |
+| ENT-0441 | Boat: passenger positions, rotation limited to 105° | world/entity/vehicle/boat/AbstractBoat.java clampRotation | #179 | wip | | `game::riding::tests::who_uses_a_boat_sits_in_it_and_all_are_told`, `on_a_raft_one_sits_high_and_the_seat_turns_with_the_boat` (the 105 degrees are the client's; creatures sit nowhere yet) |
+| ENT-0442 | Boat and minecart: dismount location | world/entity/vehicle/boat/AbstractBoat.java getDismountLocationForPassenger | #179 | wip | | `game::riding::tests::over_water_one_gets_off_onto_the_boat_and_on_land_on_the_floor_where_they_look` (missing: minecarts) |
 | ENT-0443 | Safe dismount: search for ground, ceiling, border | world/entity/vehicle/DismountHelper.java findSafeDismountLocation | #179 | todo | | |
 | ENT-0444 | Minecart (old movement): rail following, slopes, curves, max speed 0.4 | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | todo | | |
 | ENT-0445 | Powered rails: acceleration, braking, start against a conductive block | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | todo | | |
@@ -626,10 +626,10 @@
 | ENT-0622 | Raider equipment bonus according to the omen level (enchantments, witch, vindicator) | world/entity/raid/Raider.java applyRaidBuffs | #169 | todo | | |
 | ENT-0623 | raids gamerule and raid persistence (data saved per world, ids) | world/entity/raid/Raids.java tick/load | #169 | todo | | |
 | ENT-0624 | Special prices according to reputation × multiplier and hero of the village | world/entity/npc/villager/Villager.java updateSpecialPrices | #169 | todo | | |
-| ENT-0625 | Opening trading: refused if baby, asleep, no offers; talked_to_villager statistic | world/entity/npc/villager/Villager.java mobInteract | #169 | todo | | |
+| ENT-0625 | Opening trading: refused if baby, asleep, no offers; talked_to_villager statistic | world/entity/npc/villager/Villager.java mobInteract | #169 | wip | #1174 | `game::mobs::villager_tests::a_nitwit_and_one_whose_offers_are_empty_say_no` (missing: the window, asleep, the statistic) |
 | ENT-0626 | Restocking: twice a day, 2400 ticks apart, demand update and catch-up | world/entity/npc/villager/Villager.java restock/shouldRestock | #169 | todo | | |
 | ENT-0627 | Villager XP and levels, regeneration on level up, 3-6 orbs (+5) | world/entity/npc/villager/Villager.java rewardTradeXp | #169 | todo | | |
-| ENT-0628 | Offers drawn from trade sets per profession and level (with or without duplicates, random sequence) | world/entity/npc/villager/AbstractVillager.java addOffersFromTradeSet | #169 | todo | | |
+| ENT-0628 | Offers drawn from trade sets per profession and level (with or without duplicates, random sequence) | world/entity/npc/villager/AbstractVillager.java addOffersFromTradeSet | #169 | wip | #1174 | `loot::trade::tests::the_offers_of_a_seed_are_those_of_vanilla`, `game::mobs::villager_tests::the_first_click_on_one_with_a_job_draws_its_offers_once` (missing: explorer maps, the wandering trader) |
 | ENT-0629 | Villager type according to biome, none profession at birth | world/entity/npc/villager/VillagerType.java byBiome | #169 | done | #1092 | `mob::villager::tests::the_biome_says_the_look` |
 | ENT-0630 | Villager persistence: data, offers, gossips, XP, food, restocks | world/entity/npc/villager/Villager.java addAdditionalSaveData | #169 | todo | | |
 | ENT-0631 | Villager food (villager_food component), threshold of 12 to breed, pickup and sharing | world/entity/npc/villager/Villager.java eatUntilFull/canBreed | #169 | todo | | |

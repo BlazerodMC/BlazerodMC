@@ -444,7 +444,7 @@ fn a_shulker_box_stays_where_it_may_not_be_placed() {
     assert_eq!(events(&game.take_out(id)), failed("east"));
     assert!(state(&game, EAST).air());
     // What cannot all be kept is not placed.
-    let unread = r#"{id:"minecraft:shulker_box",count:1,components:{"minecraft:block_entity_data":{id:"minecraft:shulker_box"}}}"#;
+    let unread = r#"{id:"minecraft:shulker_box",count:1,components:{"minecraft:block_entity_data":{id:"minecraft:shulker_box",Items:[{id:"minecraft:stick",components:{"minecraft:custom_name":"a"}}]}}}"#;
     let (mut game, _) = dispenser("east", stack(unread));
     game.tick_dropper(AT);
     assert!(state(&game, EAST).air());

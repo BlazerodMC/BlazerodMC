@@ -360,7 +360,7 @@ impl Placer {
             pos: block.pos,
             state: block.state,
             held: block.held,
-            loot: None,
+            loot: block.loot,
             data: block.held.and_then(|_| {
                 let data = template.data.iter().find(|data| data.0 == block.at);
                 data.map(|data| data.1)
@@ -568,6 +568,7 @@ mod tests {
                 pos: [x as i32, 10, 1],
                 state: block.default_state(),
                 held: Some(held),
+                loot: None,
             });
         let bounds = BoundingBox {
             min: [0, 0, 0],
