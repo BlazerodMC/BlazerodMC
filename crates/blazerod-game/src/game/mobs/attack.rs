@@ -150,7 +150,7 @@ impl Game {
         let lob = (east * east + south * south).sqrt() * 0.2;
         let aim = [east, target[1] + third - from[1] + lob, south];
         self.last_entity_id += 1;
-        let ammunition = Stack::new(Item::ARROW, 1, Compound::new());
+        let ammunition = ammunition(mob.species.arrow_effect());
         let mut arrow = Arrow::new(self.last_entity_id, uuid, from, ammunition);
         let random = &mut self.entities.random;
         // `setBaseDamageFromMob`.
@@ -364,6 +364,20 @@ impl Game {
             }
         }
     }
+}
+
+/// The arrow a creature shoots, with the effect of its kind.
+fn ammunition(effect: Option<(MobEffect, i32)>) -> Stack {
+    let mut components = Compound::new();
+    if let Some((effect, duration)) = effect {
+        let mut entry = Compound::new();
+        entry.insert("id", Tag::String(effect.name().into()));
+        entry.insert("duration", Tag::Int(duration));
+        let mut contents = Compound::new();
+        contents.insert("custom_effects", Tag::List(vec![Tag::Compound(entry)]));
+        components.insert("minecraft:potion_contents", Tag::Compound(contents));
+    }
+    crate::crafting::stack(Item::ARROW, 1, Some(&Tag::Compound(components)))
 }
 
 /// What a creature holds in its main hand.

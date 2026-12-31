@@ -18,7 +18,7 @@
 | ENT-0014 | `birch_chest_boat` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0015 | `blaze` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0016 | `block_display` entity | reports/registries.json (entity_type) | #121 | todo | | |
-| ENT-0017 | `bogged` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0017 | `bogged` entity | reports/registries.json (entity_type) | #1192 | done | | `the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison`, `a_bogged_is_slower_with_its_bow` |
 | ENT-0018 | `breeze` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0019 | `breeze_wind_charge` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0020 | `camel` entity | reports/registries.json (entity_type) | #121 | todo | | |
@@ -125,7 +125,7 @@
 | ENT-0121 | `silverfish` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0122 | `skeleton` entity | reports/registries.json (entity_type) | #126 | wip | #1022 | `a_skeleton_shoots_with_the_enchantments_of_its_bow` (missing: no melee without a bow, does not flee the sun or wolves, drops no bow) |
 | ENT-0123 | `skeleton_horse` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | wip | #PR | `game::mobs::cube_tests` (missing: natural spawning, golems, riding) |
+| ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | wip | #1173 | `game::mobs::cube_tests` (missing: natural spawning, golems, riding) |
 | ENT-0125 | `small_fireball` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0126 | `sniffer` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0127 | `snow_golem` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -137,7 +137,7 @@
 | ENT-0133 | `spruce_boat` entity | reports/registries.json (entity_type) | #126 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0134 | `spruce_chest_boat` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0135 | `squid` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0136 | `stray` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0136 | `stray` entity | reports/registries.json (entity_type) | #1192 | done | | `the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison` |
 | ENT-0137 | `strider` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0138 | `sulfur_cube` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0139 | `tadpole` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -576,8 +576,8 @@
 | ENT-0572 | Zombie/drowned/husk frozen in powder snow converted into frostbite | world/entity/monster/zombie/Zombie.java convertsWhenFreezing | #140 | todo | | |
 | ENT-0573 | Zombie villager curing: weakness + golden apple, 3600-6000 ticks, sped up near beds/bars | world/entity/monster/zombie/ZombieVillager.java mobInteract/getConversionProgress | #140 | todo | | |
 | ENT-0574 | End of curing: villager restored (profession, offers, gossips), reputation, nausea | world/entity/monster/zombie/ZombieVillager.java finishConversion | #140 | todo | | |
-| ENT-0575 | Skeleton in powder snow converted into stray | world/entity/monster/skeleton/Skeleton.java startFreezeConversion | #140 | todo | | |
-| ENT-0576 | Shearable bogged (mushrooms) | world/entity/monster/skeleton/Bogged.java shear | #139 | todo | | |
+| ENT-0575 | Skeleton in powder snow converted into stray | world/entity/monster/skeleton/Skeleton.java startFreezeConversion | #1192 | done | | `a_skeleton_in_powder_snow_becomes_a_stray_with_its_bow` |
+| ENT-0576 | Shearable bogged (mushrooms) | world/entity/monster/skeleton/Bogged.java shear | #1192 | done | | `shears_take_the_mushrooms_of_a_bogged_once`, `a_dispenser_shears_a_bogged_too` |
 | ENT-0577 | Creeper: fuse, explosion (×2 when charged by lightning), flint and steel, cloud of its effects, mob heads | world/entity/monster/Creeper.java explodeCreeper | #139 | wip | #1048 | `game::mobs::attack::tests::creeper::a_creeper_comes_and_blows_up`, `game::mobs::attack::tests::creeper::a_lit_creeper_blows_up`, `game::mobs::attack::tests::creeper::lightning_charges_it` (lacks: the cloud of its effects, mob heads) |
 | ENT-0578 | Zombification of hoglins and piglins outside the Nether (delay, gamerule/attribute) | world/entity/monster/piglin/AbstractPiglin.java finishConversion | #139 | todo | | |
 | ENT-0579 | Breeding: feeding puts in love (600 ticks), radiating hearts, cancelled if age is non-zero | world/entity/animal/Animal.java mobInteract/setInLove | #137 | done | | `game::mobs::interact::tests::wheat_from_either_hand_puts_a_cow_in_love`, `game::mobs::breed::tests::two_cows_in_love_come_together_and_have_one_calf` |

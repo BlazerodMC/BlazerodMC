@@ -90,6 +90,7 @@ mod explosion;
 mod fishing;
 mod gliding;
 mod lectern;
+mod level;
 pub use explosion::Interaction;
 mod experience;
 mod falling;
