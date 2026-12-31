@@ -236,3 +236,59 @@ fn a_sheep_is_coloured_for_its_climate() {
     assert_eq!(commonest("minecraft:desert"), 12);
     assert_eq!(commonest("minecraft:snowy_plains"), 15);
 }
+
+/// The generator which [`finished`] gives to the region of a seed, before any draw.
+fn region_of(seed: i64) -> crate::random::Random {
+    PositionalFactory::Legacy { seed }.at(0, 0, 0)
+}
+
+/// `AbstractHorse` and `Horse`: coat, markings, two draws of health, three of speed, three of
+/// jump, then the two of the bonus and the one of the hand.
+#[test]
+fn a_horse_takes_the_draws_of_vanilla() {
+    for seed in 0..20 {
+        let mut random = region_of(seed);
+        for bound in [7, 5, 8, 9] {
+            random.next_int_bounded(bound);
+        }
+        for _ in 0..8 {
+            random.next_double();
+        }
+        random.next_float();
+        let (_, next) = finished(creature("horse"), "minecraft:plains", seed);
+        assert_eq!(next, random.next_long(), "{seed}");
+    }
+}
+
+/// `Zombie.finalizeSpawn` after `Mob`: loot, baby, a chicken for a baby (and another draw if
+/// none is close by), doors, the armour of any monster, the weapon, then which one and
+/// whether it is enchanted.
+#[test]
+fn a_zombie_villager_takes_the_draws_of_vanilla() {
+    let (mut babies, mut new_chickens, mut armed) = (0, 0, 0);
+    for seed in 0..6000 {
+        let mut random = region_of(seed);
+        random.next_double();
+        random.next_double();
+        // The hand, then the loot.
+        random.next_float();
+        random.next_float();
+        if random.next_float() < 0.05 {
+            babies += 1;
+            if random.next_float() >= 0.05 {
+                new_chickens += 1;
+                random.next_float();
+            }
+        }
+        random.next_float();
+        random.next_float();
+        if random.next_float() < 0.01 {
+            armed += 1;
+            random.next_int_bounded(6);
+            random.next_float();
+        }
+        let (_, next) = finished(creature("zombie_villager"), "minecraft:plains", seed);
+        assert_eq!(next, random.next_long(), "{seed}");
+    }
+    assert!(babies > new_chickens && new_chickens > 0 && armed > 0);
+}
