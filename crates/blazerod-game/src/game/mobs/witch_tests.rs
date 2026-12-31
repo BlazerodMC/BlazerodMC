@@ -185,8 +185,14 @@ fn a_witch_which_sees_its_target_in_range_stands() {
             game.players.get_mut(&player).unwrap().player.health = 20.0;
         }
     };
-    settle(&mut game, 100);
-    // Wherever she had strolled to before she saw them, they are now 7 blocks from her.
+    // A stroll begun before she saw them is finished first, as they are of one rank. Once
+    // she throws, the attack holds her legs.
+    let threw = (0..600).any(|_| {
+        settle(&mut game, 1);
+        flask(&game).is_some()
+    });
+    assert!(threw, "never threw");
+    // Wherever that was, they are now 7 blocks from her.
     let [x, _, z] = mob(&game, id).position;
     let playing = &mut game.players.get_mut(&player).unwrap().player;
     playing.position = [x, playing.position[1], z - 7.0];
