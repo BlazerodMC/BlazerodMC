@@ -15,6 +15,7 @@ const USAGE: &str = "usage:
   blazerod-bot world --server <binary> --vanilla <folder> --jar <jar> --out <folder>
       (--out: empty, or of an earlier run; what a run writes there is removed)
   blazerod-bot world-diff <world> <world>
+  blazerod-bot twin <act,act,...> --server <binary> --vanilla <folder> --jar <jar> --out <folder>
   blazerod-bot run <scenario> <127.0.0.1:port>
   blazerod-bot diff <trace> <trace>";
 
@@ -118,6 +119,34 @@ fn main() -> Result {
             } else {
                 Err(format!("load failed: {}", failures.join(", ")))
             }
+        }
+        // The same acts on each server in turn: their traces are left to be read side by side.
+        ["twin", acts] => {
+            let out = option("out").ok_or(USAGE)?;
+            std::fs::create_dir_all(out).map_err(|e| e.to_string())?;
+            let binary = option("server").ok_or(USAGE)?;
+            let (folder, jar) = (option("vanilla").zip(option("jar"))).ok_or(USAGE)?;
+            for name in ["blazerod", "vanilla"] {
+                let dir = Scratch::new(&format!("twin-{name}"))?;
+                let server = if name == "blazerod" {
+                    Server::ours(binary, &dir.0, "survival", BOTS)?
+                } else {
+                    if !copy_eula(folder, &dir.0)? {
+                        return Err("the EULA is not accepted".into());
+                    }
+                    Server::vanilla(jar, &dir.0, "survival", BOTS)?
+                };
+                println!("{name} server, process {}", server.id());
+                let (trace, result) = blazerod_bot::twin(server, acts);
+                std::fs::write(out.join(format!("{name}.txt")), &trace.0)
+                    .map_err(|e| e.to_string())?;
+                std::fs::write(out.join(format!("{name}.log")), &trace.1)
+                    .map_err(|e| e.to_string())?;
+                if let Err(e) = result {
+                    println!("{name}: {e}");
+                }
+            }
+            Ok(())
         }
         ["world"] => {
             let servers = Servers {

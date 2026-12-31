@@ -51,7 +51,6 @@ impl Mob {
 
     /// Its particles and flags are to be shown again, and its attributes made again.
     fn effect_changed(&mut self, effect: MobEffect) {
-        self.dirty = true;
         if effect.data().modifiers.is_empty() {
             return;
         }

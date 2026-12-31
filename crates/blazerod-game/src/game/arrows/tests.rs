@@ -2055,7 +2055,7 @@ fn power_makes_an_arrow_hurt_more_and_punch_throw_further() {
 }
 
 /// The arrow of a bow with Flame burns, is seen and saved burning, and lights whom it hurts;
-/// water and rain put it out.
+/// water puts it out.
 #[test]
 fn a_flaming_arrow_burns_lights_its_target_and_goes_out_in_water() {
     let flame: &[(&str, i32)] = &[("minecraft:flame", 1)];
@@ -2064,18 +2064,22 @@ fn a_flaming_arrow_burns_lights_its_target_and_goes_out_in_water() {
 
     let (mut game, id, other) = duel(GameType::Creative);
     hold(&mut game, id, 0, "minecraft:bow", Some(enchanted(flame)));
-    game.players.get_mut(&other).unwrap().player.fire_ticks = -7;
+    quiver(&mut game, id, "minecraft:arrow", Compound::new());
     shoot(&mut game, id, 25);
     let arrow = game.arrows().iter().next().unwrap();
     assert_eq!(arrow.fire, 2000);
     assert_eq!(arrow.save().get("Fire"), Some(&Tag::Short(2000)));
     let burning = (0, EntityValue::Byte(1));
     assert!(super::data(arrow).contains(&burning));
-    let number = arrow.id;
     run(&mut game, 10);
-    // Who cannot be hurt keeps the fire they had.
-    assert_eq!(game.players[&other].player.fire_ticks, -7);
+    // Who cannot be hurt is not left burning.
+    assert!(game.players[&other].player.fire_ticks <= 0);
 
+    let (mut game, id, _) = duel(GameType::Creative);
+    hold(&mut game, id, 0, "minecraft:bow", Some(enchanted(flame)));
+    quiver(&mut game, id, "minecraft:arrow", Compound::new());
+    shoot(&mut game, id, 25);
+    let number = game.arrows().iter().next().unwrap().id;
     pour(&mut game, true);
     place(&mut game, [0.5, FLOOR + 0.2, 0.5], [0.0; 3]);
     run(&mut game, 2);

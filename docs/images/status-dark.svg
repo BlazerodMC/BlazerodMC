@@ -74,7 +74,7 @@
 <clipPath id="t6"><rect x="218" y="272" width="520" height="14" rx="7.0"/></clipPath>
 <g clip-path="url(#t6)"><rect x="218" y="272" width="520" height="14" fill="#262c36"/>
 <rect x="218.00" y="272" width="54.52" height="14" fill="#9887ef" fill-opacity="1"/>
-<rect x="272.52" y="272" width="33.90" height="14" fill="#9887ef" fill-opacity="0.35"/>
+<rect x="272.52" y="272" width="34.82" height="14" fill="#9887ef" fill-opacity="0.35"/>
 </g>
 <text x="752" y="284" font-size="14" fill="#f0f6fc" font-weight="600">10%</text>
 <text x="860" y="284" font-size="12" fill="#9198a1" text-anchor="end">119 / 1,135</text>

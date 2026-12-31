@@ -37,6 +37,8 @@ mod interact;
 
 /// `Entity.DATA_POSE`.
 const POSE: u8 = 6;
+/// `DATA_LIVING_ENTITY_FLAGS`, whose first bit says an item is in use.
+const LIVING_FLAGS: u8 = 8;
 /// `Mob.DATA_MOB_FLAGS_ID`, after the seven fields of `LivingEntity`.
 const MOB_FLAGS: u8 = 15;
 /// `AgeableMob.DATA_BABY_ID` and `AGE_LOCKED`.
@@ -120,6 +122,8 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     let fields = [
         Some((FLAGS, Byte(shared), Byte(0))),
         Some((AIR, Int(mob.air), Int(MAX_AIR))),
+        // A bow being drawn, for the arm which is raised.
+        Some((LIVING_FLAGS, Byte(mob.bow.drawn.is_some().into()), Byte(0))),
         Some((
             POSE,
             EntityValue::Pose(pose),

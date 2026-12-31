@@ -31,6 +31,8 @@ pub enum Goal {
     Panic(f64),
     /// `ZombieAttackGoal`, a `MeleeAttackGoal`, with its speed.
     Attack(f64),
+    /// `RangedBowAttackGoal`, with its speed.
+    Bow(f64),
     /// `BreedGoal`, with its speed.
     Breed(f64),
     /// `TemptGoal`, with its speed.
@@ -51,7 +53,9 @@ impl Goal {
             Self::Float => JUMP,
             Self::Panic(_) | Self::Stroll(_) => MOVE,
             Self::LookAtPlayer(_) => LOOK,
-            Self::Attack(_) | Self::Breed(_) | Self::Tempt(_) | Self::LookAround => MOVE | LOOK,
+            Self::Attack(_) | Self::Bow(_) | Self::Breed(_) | Self::Tempt(_) | Self::LookAround => {
+                MOVE | LOOK
+            }
             Self::FollowParent(_) => 0,
         }
     }
@@ -197,6 +201,7 @@ impl Mob {
                 self.hunt.asked = Some(ticks);
                 self.target_of(seen).is_some()
             }
+            Goal::Bow(_) => self.holds_bow() && self.target_of(seen).is_some(),
             Goal::Panic(_) => {
                 let spot = self.escape(seen);
                 self.ai.spot = spot.unwrap_or(self.ai.spot);
@@ -271,6 +276,9 @@ impl Mob {
             Goal::Panic(_) | Goal::Stroll(_) => !self.walk.done(),
             // Until its way is walked: it does not follow what it no longer sees.
             Goal::Attack(_) => self.target_of(seen).is_some() && !self.walk.done(),
+            Goal::Bow(_) => {
+                self.holds_bow() && (self.target_of(seen).is_some() || !self.walk.done())
+            }
             Goal::LookAround => self.ai.look_time >= 0,
         }
     }
@@ -288,11 +296,16 @@ impl Mob {
             self.hunt.pathed = None;
             return;
         }
+        if matches!(goal, Goal::Bow(_)) {
+            self.hunt.aggressive = true;
+            return;
+        }
         let random = &mut self.ai.random;
         match goal {
             Goal::Float
             | Goal::Panic(_)
             | Goal::Attack(_)
+            | Goal::Bow(_)
             | Goal::Breed(_)
             | Goal::Tempt(_)
             | Goal::Stroll(_) => {}
@@ -319,6 +332,9 @@ impl Mob {
         }
         if matches!(goal, Goal::Attack(_)) {
             self.hunt.aggressive = false;
+        }
+        if matches!(goal, Goal::Bow(_)) {
+            self.lower_bow();
         }
         if matches!(goal, Goal::Tempt(_)) {
             self.ai.tempter = None;
@@ -360,6 +376,7 @@ impl Mob {
         match goal {
             Goal::Panic(_) | Goal::Stroll(_) => {}
             Goal::Attack(modifier) => self.attack(seen, collider, modifier),
+            Goal::Bow(modifier) => self.shoot_at_target(seen, collider, modifier),
             Goal::Breed(modifier) => self.court(seen, collider, modifier),
             Goal::FollowParent(modifier) => self.follow_parent(seen, collider, modifier),
             Goal::Tempt(modifier) => {
