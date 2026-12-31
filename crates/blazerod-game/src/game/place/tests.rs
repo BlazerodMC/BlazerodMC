@@ -85,7 +85,7 @@ fn told(game: &mut Game, id: i32) -> Vec<&'static str> {
         Clientbound::SectionBlocksUpdate(_) => Some("blocks"),
         Clientbound::BlockChangedAck(_) => Some("ack"),
         Clientbound::Sound(_) => Some("sound"),
-        Clientbound::ContainerSetContent(_) => Some("inventory"),
+        Clientbound::ContainerSetContent(_) | Clientbound::ContainerSetSlot(_) => Some("inventory"),
         Clientbound::SystemChat(chat) => chat.overlay.then_some("overlay"),
         _ => None,
     };

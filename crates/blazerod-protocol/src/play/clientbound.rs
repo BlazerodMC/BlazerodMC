@@ -133,6 +133,13 @@ packet! {
 }
 
 packet! {
+    /// `ClientboundSetCursorItemPacket`: what the pointer holds, whatever the window.
+    pub struct SetCursorItem {
+        pub item: ItemStack,
+    }
+}
+
+packet! {
     /// `ClientboundContainerSetDataPacket`: one value of the menu, such as the progress of a
     /// furnace.
     pub struct ContainerSetData {
