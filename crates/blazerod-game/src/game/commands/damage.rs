@@ -153,6 +153,7 @@ impl Game {
                 velocity: [position[0] - from[0], 0.0, position[2] - from[2]],
                 name: self.entity_name(id)?,
                 knocks: false,
+                pierces: false,
             })
         });
         if self.players.contains_key(&target) {

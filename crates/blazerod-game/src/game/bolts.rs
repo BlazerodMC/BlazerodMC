@@ -166,6 +166,11 @@ impl Game {
                 }
             }
             self.hurt_mob(id, kind, DAMAGE, None);
+            if let Some(mob) = self.entities.store.get_mut::<crate::mob::Mob>(id)
+                && mob.creeper()
+            {
+                mob.set_tag("powered", blazerod_nbt::Tag::Byte(1));
+            }
         }
     }
 }
