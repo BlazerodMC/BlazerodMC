@@ -46,16 +46,22 @@ impl Game {
     pub(super) fn tick_workers(&mut self) {
         let all: Vec<[i32; 3]> = self.chunks.workers().collect();
         for pos @ [x, y, z] in all {
-            let levels = self.tickets.levels(ChunkPos {
+            let chunk = ChunkPos {
                 x: x >> 4,
                 z: z >> 4,
-            });
+            };
+            let levels = self.tickets.levels(chunk);
             if levels.loading > BLOCK_TICKING_LEVEL || levels.simulation > BLOCK_TICKING_LEVEL {
                 continue;
             }
             match self.chunks.block_state(x, y, z) {
                 Some(state) if state.block() == Block::VAULT => self.tick_vault(pos, state),
-                Some(state) if state.block() == Block::TRIAL_SPAWNER => self.tick_trial(pos, state),
+                // Not before its entities are there: it counts its own.
+                Some(state) if state.block() == Block::TRIAL_SPAWNER => {
+                    if !self.entities_awaited(chunk) {
+                        self.tick_trial(pos, state);
+                    }
+                }
                 Some(_) => self.chunks.forget_worker(pos),
                 None => {}
             }
