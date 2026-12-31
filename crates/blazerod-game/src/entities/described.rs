@@ -20,6 +20,7 @@ impl Entity {
             Self::Tnt(_) => EntityType::TNT.name(),
             Self::Boat(boat) => boat.kind.name(),
             Self::Bolt(_) => EntityType::LIGHTNING_BOLT.name(),
+            Self::OminousItem(_) => EntityType::OMINOUS_ITEM_SPAWNER.name(),
         })
     }
 
@@ -43,7 +44,7 @@ impl Entity {
             Self::Item(item) => [item.pitch, item.yaw],
             Self::Orb(orb) => [0.0, orb.yaw],
             Self::Mob(mob) => [mob.pitch, mob.yaw],
-            Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) => [0.0; 2],
+            Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) | Self::OminousItem(_) => [0.0; 2],
             Self::Boat(boat) => [0.0, boat.yaw],
         })
     }
@@ -61,7 +62,7 @@ impl Entity {
                 Self::Item(item) => (item.pitch, item.yaw) = (pitch, yaw),
                 Self::Orb(orb) => orb.yaw = yaw,
                 Self::Mob(mob) => (mob.pitch, mob.yaw) = (pitch, yaw),
-                Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) => {},
+                Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) | Self::OminousItem(_) => {},
                 Self::Boat(boat) => boat.yaw = yaw,
             }
         )
@@ -83,6 +84,7 @@ impl Entity {
             | Self::Cloud(_)
             | Self::Falling(_)
             | Self::Bolt(_)
+            | Self::OminousItem(_)
             | Self::Bobber(_)
             | Self::Rocket(_) => f64::from(height * 0.85),
         }

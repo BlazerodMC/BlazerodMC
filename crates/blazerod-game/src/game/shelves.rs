@@ -16,10 +16,10 @@ const PLACES: usize = 3;
 /// The slots of the hotbar.
 const HOTBAR: usize = 9;
 
-/// Which of the three the click points at, the left one as seen being the first; `None` on
-/// another face than the front (`SelectableSlotContainer.getHitSlot`).
-fn place_hit(state: BlockState, click: Click) -> Option<usize> {
-    let [x, _, z] = click.cursor;
+/// Where on the front the click points, across from the left as seen and up, each from 0 to 1;
+/// `None` on another face (`SelectableSlotContainer.getHitSlot`).
+pub(super) fn front_hit(state: BlockState, click: Click) -> Option<[f32; 2]> {
+    let [x, y, z] = click.cursor;
     let across = match (state.get(properties::FACING)?, click.face) {
         (properties::Facing::North, Face::North) => 1.0 - x,
         (properties::Facing::South, Face::South) => x,
@@ -27,6 +27,12 @@ fn place_hit(state: BlockState, click: Click) -> Option<usize> {
         (properties::Facing::East, Face::East) => 1.0 - z,
         _ => return None,
     };
+    Some([across, y])
+}
+
+/// Which of the three the click points at, the left one as seen being the first.
+fn place_hit(state: BlockState, click: Click) -> Option<usize> {
+    let [across, _] = front_hit(state, click)?;
     let third = (across * 16.0 / (16.0 / PLACES as f32)).floor();
     Some((third as usize).min(PLACES - 1))
 }
