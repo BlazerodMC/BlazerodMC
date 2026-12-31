@@ -347,7 +347,10 @@ const VANILLA: &[(&str, &str)] = &[
     ),
     ("clone", "CloneCommands: how many blocks"),
     ("damage", "DamageCommand: 1"),
-    ("data", "DataCommands: the number read, or the size of what was read"),
+    (
+        "data",
+        "DataCommands: the number read, or the size of what was read",
+    ),
     (
         "defaultgamemode",
         "DefaultGameModeCommands: how many players force-gamemode changed",
