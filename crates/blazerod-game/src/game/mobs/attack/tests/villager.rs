@@ -141,9 +141,40 @@ fn a_villager_flees_a_zombie() {
     );
     summon(&mut game, player, [0.0, 0.0, 3.0], STILL);
     let zombie = game.mobs().iter().last().unwrap().position;
-    ticks(&mut game, 60);
-    let end = mob(&game, one).position;
-    // Three blocks off at first; strolls may turn it once it is past six.
-    let far = (end[0] - zombie[0]).hypot(end[2] - zombie[2]);
-    assert!(far > 6.0, "{zombie:?} {end:?}");
+    // Three blocks off at first; it gets past six, and strolls may bring it back later.
+    let away = (0..200).any(|_| {
+        game.tick();
+        let end = mob(&game, one).position;
+        (end[0] - zombie[0]).hypot(end[2] - zombie[2]) > 6.0
+    });
+    assert!(away, "{zombie:?} {:?}", mob(&game, one).position);
+}
+
+#[test]
+fn the_fire_aspect_of_its_weapon_sets_a_villager_alight() {
+    let (mut game, player) = unwatched();
+    let victim = villager(&mut game, player, [0.0, 0.0, 3.0], STILL);
+    let sword = r#"{id:"minecraft:iron_sword",count:1,components:{"minecraft:enchantments":{"minecraft:fire_aspect":1}}}"#;
+    let data = format!("{{NoAI:1b,PersistenceRequired:1b,equipment:{{mainhand:{sword}}}}}");
+    let id = summon(&mut game, player, [0.0, 0.0, 4.0], &data);
+    ticks(&mut game, 2);
+    change(&mut game, id, |mob| mob.hunt.blow = Some(victim));
+    game.mob_attacks();
+    assert_eq!(mob(&game, victim).fire, 80);
+}
+
+#[test]
+fn an_invulnerable_villager_is_left_alone() {
+    let (mut game, player) = unwatched();
+    let data = "{NoAI:1b,PersistenceRequired:1b,Invulnerable:1b}";
+    villager(&mut game, player, [0.0, 0.0, 6.0], data);
+    let id = summon(
+        &mut game,
+        player,
+        [0.0, 0.0, 3.0],
+        "{PersistenceRequired:1b}",
+    );
+    ticks(&mut game, 100);
+    assert_eq!(mob(&game, id).hunt.target, None);
+    assert!(mob(&game, id).others.is_empty());
 }

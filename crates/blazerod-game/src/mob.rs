@@ -9,6 +9,7 @@
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
 mod bow;
+mod brain;
 mod control;
 mod creeper;
 mod despawn;
@@ -98,6 +99,8 @@ pub struct Mob {
     pub(crate) kin: Vec<family::Kin>,
     /// The creatures of another kind it minds.
     pub(crate) others: Vec<Follower>,
+    /// A villager's.
+    pub(crate) brain: brain::Brain,
     pub(crate) love_cause: Option<u128>,
     /// `ForcedAge`, the age food has taken off a young one, and `forcedAgeTimer`.
     pub(crate) forced_age: i32,
@@ -289,6 +292,7 @@ impl Mob {
             bred_with: None,
             kin: Vec::new(),
             others: Vec::new(),
+            brain: brain::Brain::default(),
             love_cause: None,
             forced_age: 0,
             growth_shown: 0,
@@ -661,6 +665,9 @@ impl Mob {
             };
             self.idle = self.idle.saturating_add(1);
             self.tick_goals(&seen, collider);
+            if self.villager() {
+                self.tick_brain(&seen, collider);
+            }
             self.navigate(&seen);
             self.steer(world, water > 0.0 || lava > 0.0);
             self.turn_head();
