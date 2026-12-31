@@ -142,6 +142,7 @@ impl LootTables {
             this_entity: entity,
             on_fire: false,
             wool: None,
+            chicken: None,
             killed_by_player: false,
             baby: false,
             unfound_map: false,
