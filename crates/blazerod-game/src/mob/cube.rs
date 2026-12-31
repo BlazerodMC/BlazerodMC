@@ -2,13 +2,15 @@
 //! what its goals ask of its legs, and what a tick has to be shown. [`crate::game`] does the
 //! rest.
 
-use blazerod_data::EntityType;
+use blazerod_data::{EntityType, MobEffect};
+use blazerod_nbt::Tag;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Mob;
 use super::control::wrap;
 use super::goals::Seen;
 use crate::collision::BlockView;
+use crate::effect::Instance;
 use crate::experience_orb::Follower;
 
 /// The most a size can be.
@@ -27,6 +29,30 @@ pub(crate) enum CubeNews {
     Landed(f32),
     /// It is against this player.
     Touches(i32),
+}
+
+/// The entries of the file of a creature which those it becomes have too.
+const PASSED_ON: [&str; 10] = [
+    "AbsorptionAmount",
+    "CustomName",
+    "CustomNameVisible",
+    "data",
+    "Invulnerable",
+    "NoAI",
+    "NoGravity",
+    "PortalCooldown",
+    "Silent",
+    "Tags",
+];
+
+/// What a creature hands to each of those it splits into (`ConversionType.convertCommon`).
+pub(crate) struct PassedOn {
+    entries: Vec<(&'static str, Tag)>,
+    effects: Vec<(MobEffect, Instance)>,
+    persistent: bool,
+    no_ai: bool,
+    no_gravity: bool,
+    left_handed: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -69,6 +95,32 @@ impl Mob {
         self.set_base("minecraft:movement_speed", f64::from(speed));
         self.set_base("minecraft:attack_damage", f64::from(size));
         self.refit();
+        self.health = self.max_health();
+    }
+
+    pub(crate) fn passed_on(&self) -> PassedOn {
+        let held = |&key: &&'static str| Some((key, self.tag(key)?.clone()));
+        let effects = self.effects.iter();
+        PassedOn {
+            entries: PASSED_ON.iter().filter_map(held).collect(),
+            effects: effects.map(|(effect, one)| (effect, one.clone())).collect(),
+            persistent: self.persistent,
+            no_ai: self.no_ai,
+            no_gravity: self.no_gravity,
+            left_handed: self.left_handed,
+        }
+    }
+
+    /// Takes what was passed on, once its size is set, and is in full health with it.
+    pub(crate) fn take_over(&mut self, passed: &PassedOn) {
+        for (key, value) in &passed.entries {
+            self.set_tag(key, value.clone());
+        }
+        (self.persistent, self.no_ai) = (passed.persistent, passed.no_ai);
+        (self.no_gravity, self.left_handed) = (passed.no_gravity, passed.left_handed);
+        for (effect, one) in &passed.effects {
+            self.add_effect(*effect, one.clone());
+        }
         self.health = self.max_health();
     }
 

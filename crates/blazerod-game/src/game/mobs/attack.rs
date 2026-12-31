@@ -263,16 +263,13 @@ impl Game {
         let knockback = enchanted(weapon.as_ref(), KNOCKBACK, struck, by, knockback) / 2.0;
         let yaw = mob.yaw * (std::f32::consts::PI / 180.0);
         let name = mob_name(mob);
+        let (cube, creeper) = (mob.cube_size().is_some(), mob.creeper());
         // A cube has no arm to swing.
-        let cube = self
-            .mobs()
-            .get(id)
-            .is_some_and(|mob| mob.cube_size().is_some());
         if !cube {
             self.swing_at(id);
         }
         // A creeper's blow hurts nobody: it is there to get close.
-        if self.mobs().get(id).is_some_and(Mob::creeper) {
+        if creeper {
             return;
         }
         let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:mob_attack") else {
@@ -304,7 +301,8 @@ impl Game {
         if venomous {
             self.poison(player);
         }
-        if !burning {
+        // Only a zombie passes its fire on (`Zombie.doHurtTarget`).
+        if !burning || by != EntityType::ZOMBIE {
             return;
         }
         let hard = self.effective_difficulty([at[0], at[1].max(f64::from(MIN_Y)), at[2]]);

@@ -31,7 +31,8 @@ impl Game {
                 return;
             }
         };
-        self.cube_sound(id, sound, (mob_volume(self, id), pitch));
+        let volume = self.mobs().get(id).map_or(0.0, Mob::volume);
+        self.cube_sound(id, sound, (volume, pitch));
     }
 
     /// The sound of a blow which landed.
@@ -62,7 +63,7 @@ impl Game {
                 continue;
             };
             let (species, at) = (mob.species, mob.position);
-            let (persistent, no_ai) = (mob.persistent, mob.no_ai);
+            let passed = mob.passed_on();
             let apart = mob.dimensions()[0] / 2.0;
             let count = 2 + mob.ai.random.next_int_bounded(3);
             for one in 0..count {
@@ -79,13 +80,9 @@ impl Game {
                 let mut child = Mob::new(species, self.last_entity_id, uuid, place);
                 child.set_size(i32::from(size) / 2);
                 (child.yaw, child.head_yaw) = (yaw, yaw);
-                (child.persistent, child.no_ai) = (persistent, no_ai);
+                child.take_over(&passed);
                 self.add_entity(Entity::from(child));
             }
         }
     }
-}
-
-fn mob_volume(game: &Game, id: i32) -> f32 {
-    game.mobs().get(id).map_or(0.0, Mob::volume)
 }
