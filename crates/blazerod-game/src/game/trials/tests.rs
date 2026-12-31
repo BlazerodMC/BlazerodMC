@@ -935,3 +935,5 @@ fn an_ominous_one_cooling_down_takes_no_omen() {
     assert_eq!(state(&game), TrialSpawnerState::Cooldown);
     assert!(held(&game, id, MobEffect::BAD_OMEN).is_some());
 }
+
+mod items;

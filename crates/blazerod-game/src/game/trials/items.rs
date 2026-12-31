@@ -23,7 +23,7 @@ const DROPPED: i32 = 3021;
 const HANGS: (i64, i32) = (60, 61);
 
 /// `lowResolutionPosition`: what seeds the items of the spawners of one part of a world.
-fn coarse([x, y, z]: [i32; 3]) -> [i32; 3] {
+pub(super) fn coarse([x, y, z]: [i32; 3]) -> [i32; 3] {
     [x.div_euclid(30), y.div_euclid(20), z.div_euclid(30)]
 }
 
@@ -58,7 +58,12 @@ impl Game {
     }
 
     /// Where those of the fight stand who an item may be dropped on, and how high they are.
-    fn under_fire(&self, pos: [i32; 3], range: i32, data: &Data) -> Vec<([f64; 3], f32)> {
+    pub(super) fn under_fire(
+        &self,
+        pos: [i32; 3],
+        range: i32,
+        data: &Data,
+    ) -> Vec<([f64; 3], f32)> {
         let close = |at: [f64; 3]| {
             let away = (0..3).map(|a| (at[a] - f64::from(pos[a]) - 0.5).powi(2));
             away.sum::<f64>() <= f64::from(range).powi(2)
@@ -83,7 +88,7 @@ impl Game {
 
     /// One item of the table of the spawner, rolled from the place so that it stays the same
     /// there, and drawn by how many of each it gave.
-    fn item_to_drop(&mut self, pos: [i32; 3]) -> Option<Stack> {
+    pub(super) fn item_to_drop(&mut self, pos: [i32; 3]) -> Option<Stack> {
         let table = trial_spawner::item_drops(self.chunks.worker_entry(pos)?);
         let seed = self.loot.world_seed.wrapping_add(packed(coarse(pos)));
         let drops = TABLES
@@ -103,7 +108,7 @@ impl Game {
 
     /// `calculatePositionToSpawnSpawner`: above a creature of the fight or one of `players`,
     /// as high as nothing is in the way.
-    fn place_above(
+    pub(super) fn place_above(
         &mut self,
         pos: [i32; 3],
         range: i32,
@@ -166,7 +171,7 @@ impl Game {
 
     /// `spawnItem`: what flies is shot downwards, the rest falls. What flies and the server
     /// does not have is left out.
-    fn let_go(&mut self, at: [f64; 3], stack: Stack) {
+    pub(super) fn let_go(&mut self, at: [f64; 3], stack: Stack) {
         match stack.kind.item.defaults().dispense {
             Some("minecraft:fire_charge" | "minecraft:wind_charge") => {
                 let kind = stack.kind.item.name();
