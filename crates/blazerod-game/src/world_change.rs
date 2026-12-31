@@ -3,6 +3,7 @@
 use std::ops::RangeInclusive;
 
 use blazerod_data::{Block, BlockState, properties};
+use blazerod_nbt::Compound;
 use blazerod_world::ChunkPos;
 use blazerod_world::ticks::{NORMAL_PRIORITY, Tick};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -11,11 +12,12 @@ use crate::block::redstone::has_analog;
 use crate::block::{
     Direction, Ticked, aged_head, asks_tick, is_stalactite, tick, tick_delay, update_shape,
 };
+use crate::block_data;
 use crate::collision::BlockView;
 use crate::collision::Parts;
 use crate::command::BlockInput;
 use crate::fluid::{asked_by_shape, left_by};
-use crate::loaded_chunks::{Fallen, LoadedChunks};
+use crate::loaded_chunks::{Fallen, LoadedChunks, chunk_of};
 
 /// `Block.UPDATE_*`.
 pub const UPDATE_NEIGHBORS: u16 = 1;
@@ -264,7 +266,41 @@ impl LoadedChunks {
                 state = input.overwrite(shaped);
             }
         }
-        self.change_block(pos, state, flags)
+        let changed = self.change_block(pos, state, flags);
+        let loaded = input.data.as_ref();
+        let loaded = loaded.is_some_and(|data| self.load_block_data(pos, data));
+        changed || loaded
+    }
+
+    /// Loads `data` in the block entity of the block at `pos`: whether it then saves something
+    /// else than before. Those who see the block are told at the end of the tick.
+    fn load_block_data(&mut self, pos @ [x, y, z]: [i32; 3], data: &Compound) -> bool {
+        let Some(state) = self.block_state(x, y, z) else {
+            return false;
+        };
+        let block = state.block();
+        if !block_data::taken(block) {
+            return false;
+        }
+        self.sync_spawners(chunk_of(pos));
+        let previous = self.synced_block_entity(pos).cloned();
+        let previous = previous.as_ref();
+        let Ok(entry) = block_data::load(block, pos, previous, data) else {
+            return false;
+        };
+        // Both as this server saves what it has read.
+        let before = previous.and_then(|was| block_data::load(block, pos, previous, was).ok());
+        if before.as_ref() == Some(&entry) {
+            return false;
+        }
+        // The players who look into it go on doing so.
+        let openers = self.openers(pos).map(|count| *count);
+        self.restore_block_entity(pos, entry);
+        if let (Some(openers), Some(kept)) = (openers, self.openers(pos)) {
+            *kept = openers;
+        }
+        self.block_changes.push(pos);
+        true
     }
 
     /// `updateFromNeighbourShapes`: `state` once each neighbour of `pos` has had its say, with

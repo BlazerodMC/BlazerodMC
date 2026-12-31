@@ -1,0 +1,288 @@
+//! The data written after a block in a command (`BlockInput.place`,
+//! `BlockEntity.loadWithComponents`): the entry which the block entity would save once it has
+//! read it. What a type of block entity does not read is left out.
+
+use blazerod_data::Block;
+use blazerod_nbt::{Compound, Tag};
+use blazerod_text::Text;
+
+use crate::brewing::Brewing;
+use crate::campfire::{self, Campfire};
+use crate::furnace::{Furnace, FurnaceKind};
+use crate::inventory::{Slot, data_components, data_stack};
+use crate::player::{identifier, number};
+use crate::sign::{self, Sign};
+use crate::spawner::Spawner;
+use crate::{block_entity, container, trial_spawner, vault};
+
+/// Why data cannot be taken: a part of it would be lost.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Unsupported;
+
+/// The blocks whose entry this server reads, beside the containers, signs and what
+/// `block_entity::kind` names with one of these.
+const READ: [&str; 8] = [
+    "minecraft:banner",
+    "minecraft:shelf",
+    "minecraft:vault",
+    "minecraft:trial_spawner",
+    "minecraft:mob_spawner",
+    "minecraft:comparator",
+    "minecraft:enchanting_table",
+    "minecraft:jukebox",
+];
+
+/// The entry of `block` at `pos` before any data.
+fn fresh(block: Block, pos: [i32; 3]) -> Option<Compound> {
+    if let Some(kind) = container::kind(block) {
+        return Some(container::entity(kind, pos));
+    }
+    if let Some(kind) = sign::kind(block) {
+        return Some(sign::entity(kind, pos));
+    }
+    let kind = block_entity::kind(block)?;
+    let read = campfire::is_campfire(block)
+        || block == Block::CHISELED_BOOKSHELF
+        || READ.contains(&kind.name());
+    read.then(|| block_entity::entity(kind, pos))
+}
+
+/// Whether the data of `block` can be read at all.
+pub(crate) fn taken(block: Block) -> bool {
+    fresh(block, [0; 3]).is_some()
+}
+
+/// The entry of `block` at `pos` once `data` is loaded over `previous`, which keeps what a
+/// block entity does not read again when the data lacks it.
+pub(crate) fn load(
+    block: Block,
+    pos: [i32; 3],
+    previous: Option<&Compound>,
+    data: &Compound,
+) -> Result<Compound, Unsupported> {
+    let mut entry = fresh(block, pos).ok_or(Unsupported)?;
+    if let Some(Tag::Compound(found)) = data.get("components")
+        && !found.is_empty()
+    {
+        entry.insert("components", Tag::Compound(components(found)?));
+    }
+    let kept = |key| data.get(key).or_else(|| previous?.get(key));
+    if container::kind(block).is_some() {
+        container_fields(block, data, &mut entry)?;
+    } else if campfire::is_campfire(block) || block.class() == "ShelfBlock" {
+        items(block, data, &mut entry)?;
+        if campfire::is_campfire(block) {
+            Campfire::read(data).write(&mut entry);
+        } else {
+            let bottom = data.get("align_items_to_bottom").and_then(number);
+            let bottom = Tag::Byte(bottom.is_some_and(|v| v != 0.0).into());
+            entry.insert("align_items_to_bottom", bottom);
+        }
+    } else if block == Block::CHISELED_BOOKSHELF {
+        items(block, data, &mut entry)?;
+        let last = data.get("last_interacted_slot").and_then(number);
+        let last = Tag::Int(last.map_or(-1, |slot| slot as i32));
+        entry.insert("last_interacted_slot", last);
+    } else if sign::kind(block).is_some() {
+        let sign = Sign::read(data);
+        sign.write(&mut entry);
+        if sign.op {
+            entry.insert("allow_op_features", Tag::Byte(1));
+        }
+    } else if block == Block::SPAWNER {
+        let mut merged = data.clone();
+        if let Some(next) = kept("SpawnData") {
+            merged.insert("SpawnData", next.clone());
+        }
+        Spawner::read(&merged).write(&mut entry);
+    } else if block == Block::TRIAL_SPAWNER {
+        trial_fields(data, &mut entry);
+    } else if block == Block::VAULT {
+        vault_fields(data, previous, &mut entry)?;
+    } else if block == Block::COMPARATOR {
+        let signal = data.get("OutputSignal").and_then(number);
+        let signal = Tag::Int(signal.map_or(0, |signal| signal as i32));
+        entry.insert("OutputSignal", signal);
+    } else if block == Block::JUKEBOX {
+        item(data, "RecordItem", &mut entry)?;
+    } else {
+        // A banner or an enchanting table.
+        named(data, &mut entry)?;
+        if block != Block::ENCHANTING_TABLE
+            && let Some(patterns @ Tag::List(layers)) = data.get("patterns")
+            && !layers.is_empty()
+        {
+            let patterns = component("minecraft:banner_patterns", patterns)?;
+            entry.insert("patterns", patterns);
+        }
+    }
+    Ok(entry)
+}
+
+/// The component `name` as it is written once read.
+fn component(name: &str, value: &Tag) -> Result<Tag, Unsupported> {
+    let mut one = Compound::new();
+    one.insert(name, value.clone());
+    let read = components(&one)?;
+    read.get(name).cloned().ok_or(Unsupported)
+}
+
+/// A `components` map (`DataComponentMap.CODEC`), which takes no removal.
+fn components(found: &Compound) -> Result<Compound, Unsupported> {
+    let read = data_components(found).filter(|read| read.removed.is_empty());
+    read.and_then(|read| read.write_components())
+        .ok_or(Unsupported)
+}
+
+fn named(data: &Compound, entry: &mut Compound) -> Result<(), Unsupported> {
+    if let Some(name) = data.get("CustomName") {
+        // As the text of a sign: what is read in full.
+        let (Some(name), None) = Text::from_nbt(name) else {
+            return Err(Unsupported);
+        };
+        entry.insert("CustomName", name.to_nbt());
+    }
+    Ok(())
+}
+
+/// The one item under `key`, left out if it cannot be read (`ItemStack.CODEC`).
+fn item(data: &Compound, key: &str, entry: &mut Compound) -> Result<(), Unsupported> {
+    if let Some(Tag::Compound(found)) = data.get(key)
+        && let Some(stack) = data_stack(found).map_err(|()| Unsupported)?
+    {
+        entry.insert(key, Tag::Compound(stack.entry()));
+    }
+    Ok(())
+}
+
+/// `ContainerHelper.loadAllItems`: an entry which cannot be read, or whose slot is not in the
+/// container, is left out.
+fn items(block: Block, data: &Compound, entry: &mut Compound) -> Result<(), Unsupported> {
+    let mut slots = vec![Slot::Empty; container::size(block)];
+    if let Some(Tag::List(list)) = data.get("Items") {
+        for found in list {
+            let Tag::Compound(found) = found else {
+                continue;
+            };
+            // `UNSIGNED_BYTE`, 0 if it is missing.
+            let index = found.get("Slot").map_or(Some(0.0), number);
+            let index = index.map(|index| usize::from(index as i64 as u8));
+            if let Some(stack) = data_stack(found).map_err(|()| Unsupported)?
+                && let Some(slot) = index.and_then(|index| slots.get_mut(index))
+            {
+                *slot = Slot::Stack(stack);
+            }
+        }
+    }
+    container::write(entry, &slots);
+    Ok(())
+}
+
+/// `entry` but for `keys`.
+pub(crate) fn without(entry: &Compound, keys: &[&str]) -> Compound {
+    let mut kept = Compound::new();
+    for (key, value) in entry.iter() {
+        if !keys.contains(&&*key.to_string_lossy()) {
+            kept.insert(key.clone(), value.clone());
+        }
+    }
+    kept
+}
+
+fn container_fields(
+    block: Block,
+    data: &Compound,
+    entry: &mut Compound,
+) -> Result<(), Unsupported> {
+    named(data, entry)?;
+    if let Some(lock @ Tag::Compound(_)) = data.get("lock") {
+        entry.insert("lock", lock.clone());
+    }
+    let table = data.get("LootTable").filter(|t| identifier(t).is_some());
+    let takes_loot = FurnaceKind::of(block).is_none() && block != Block::BREWING_STAND;
+    if let Some(table) = table.filter(|_| takes_loot) {
+        *entry = without(entry, &["Items"]);
+        entry.insert("LootTable", table.clone());
+        let seed = data.get("LootTableSeed").and_then(|seed| match seed {
+            Tag::Long(seed) => Some(*seed),
+            other => number(other).map(|seed| seed as i64),
+        });
+        if let Some(seed) = seed.filter(|&seed| seed != 0) {
+            entry.insert("LootTableSeed", Tag::Long(seed));
+        }
+    } else {
+        items(block, data, entry)?;
+    }
+    if FurnaceKind::of(block).is_some() {
+        Furnace::read(data).write(entry);
+    } else if block == Block::BREWING_STAND {
+        let slots = container::read(block, entry).unwrap_or_default();
+        Brewing::read(data, &slots).write(entry);
+    } else if block == Block::HOPPER {
+        let wait = data.get("TransferCooldown").and_then(number);
+        let wait = Tag::Int(wait.map_or(-1, |ticks| ticks as i32));
+        entry.insert("TransferCooldown", wait);
+    } else if block == Block::CRAFTER {
+        let int = |key| Tag::Int(data.get(key).and_then(number).map_or(0, |v| v as i32));
+        entry.insert("crafting_ticks_remaining", int("crafting_ticks_remaining"));
+        entry.insert("triggered", int("triggered"));
+        let slots = container::read(block, entry).unwrap_or_default();
+        container::write_disabled(entry, container::disabled(data, &slots));
+    }
+    Ok(())
+}
+
+fn trial_fields(data: &Compound, entry: &mut Compound) {
+    for key in ["normal_config", "ominous_config"] {
+        if let Some(config @ (Tag::String(_) | Tag::Compound(_))) = data.get(key) {
+            entry.insert(key, config.clone());
+        }
+    }
+    for (key, least, most) in [
+        ("required_player_range", 1.0, 128.0),
+        ("target_cooldown_length", 0.0, f64::from(i32::MAX)),
+    ] {
+        let value = data.get(key).and_then(number);
+        if let Some(value) = value.filter(|value| (least..=most).contains(value)) {
+            entry.insert(key, Tag::Int(value as i32));
+        }
+    }
+    trial_spawner::Data::read(data).write(entry);
+}
+
+fn vault_fields(
+    data: &Compound,
+    previous: Option<&Compound>,
+    entry: &mut Compound,
+) -> Result<(), Unsupported> {
+    let compound = |of: &Compound, key: &str| match of.get(key) {
+        Some(Tag::Compound(found)) => Some(found.clone()),
+        _ => None,
+    };
+    let mut merged = Compound::new();
+    for key in ["shared_data", "server_data"] {
+        let kept = compound(data, key).or_else(|| compound(previous?, key));
+        if let Some(kept) = kept {
+            merged.insert(key, Tag::Compound(kept));
+        }
+    }
+    let config = compound(data, "config");
+    // The items which a vault shows, asks for and has yet to let out.
+    let under = |of: &Option<Compound>, key: &str| of.as_ref()?.get(key).cloned();
+    let shared = compound(&merged, "shared_data");
+    let server = compound(&merged, "server_data");
+    let mut items = vec![under(&config, "key_item"), under(&shared, "display_item")];
+    if let Some(Tag::List(list)) = under(&server, "items_to_eject") {
+        items.extend(list.into_iter().map(Some));
+    }
+    for found in items.into_iter().flatten() {
+        if let Tag::Compound(found) = found {
+            data_stack(&found).map_err(|()| Unsupported)?;
+        }
+    }
+    if let Some(config) = config {
+        entry.insert("config", Tag::Compound(config));
+    }
+    vault::Data::read(&merged).write(entry);
+    Ok(())
+}

@@ -177,6 +177,7 @@ fn a_coral_block_written_by_setblock_asks_for_its_tick() {
     let input = BlockInput {
         state: Block::TUBE_CORAL_BLOCK.default_state(),
         properties: Vec::new(),
+        data: None,
     };
     world.chunks.place_input(AT, &input, UPDATE_CLIENTS);
     assert!(world.waits());
