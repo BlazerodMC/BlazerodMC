@@ -14,7 +14,7 @@ One line per feature, in one file per domain. Statuses: `todo`, `wip`, `done`. A
 | [Fluids](parity/fluid.md) | 21 | 19 |
 | [Inventories](parity/inventory.md) | 127 | 69 |
 | [Administration](parity/admin.md) | 600 | 122 |
-| [Data](parity/data.md) | 737 | 86 |
+| [Data](parity/data.md) | 737 | 87 |
 | [Redstone](parity/redstone.md) | 85 | 48 |
 | [AI](parity/ai.md) | 377 | 25 |
 | [World](parity/world.md) | 267 | 27 |
@@ -23,7 +23,7 @@ One line per feature, in one file per domain. Statuses: `todo`, `wip`, `done`. A
 | [Configuration](parity/config.md) | 129 | 86 |
 | [Storage](parity/storage.md) | 141 | 26 |
 | [Light](parity/light.md) | 13 | 12 |
-| **Total** | **5738** | **1653** |
+| **Total** | **5738** | **1654** |
 
 ## Origin
 
