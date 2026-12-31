@@ -61,6 +61,7 @@ mod commands;
 mod copper;
 #[cfg(test)]
 mod cow_bench;
+mod crafters;
 mod crossbow;
 mod damage;
 mod death;

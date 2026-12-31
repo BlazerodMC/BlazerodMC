@@ -229,6 +229,7 @@ impl LoadedChunks {
             "BigDripleafBlock" => self.leaf_changed(pos, state),
             "HopperBlock" => self.check_hopper(pos, state),
             "DropperBlock" | "DispenserBlock" => self.check_dropper(pos, state),
+            "CrafterBlock" => self.check_crafter(pos, state),
             "PistonBaseBlock" => self.check_piston(pos, state),
             "PistonHeadBlock" => self.head_changed(pos, state, source),
             "RepeaterBlock" => self.repeater_changed(pos, state),
@@ -316,6 +317,24 @@ impl LoadedChunks {
             self.schedule_tick(pos, state.block(), DROP_DELAY, NORMAL_PRIORITY);
         }
         if let Some(new) = state.set(properties::TRIGGERED, powered) {
+            self.change_block(pos, new, UPDATE_CLIENTS);
+        }
+    }
+
+    /// `CrafterBlock.neighborChanged`: a signal which comes has it craft 4 ticks later, and
+    /// one which goes puts it at rest.
+    fn check_crafter(&mut self, pos: [i32; 3], state: BlockState) {
+        let powered = has_neighbor_signal(self, pos);
+        if state.get(properties::TRIGGERED) != Some(!powered) {
+            return;
+        }
+        let mut new = state.set(properties::TRIGGERED, powered);
+        if powered {
+            self.schedule_tick(pos, state.block(), DROP_DELAY, NORMAL_PRIORITY);
+        } else {
+            new = new.and_then(|new| new.set(properties::CRAFTING, false));
+        }
+        if let Some(new) = new {
             self.change_block(pos, new, UPDATE_CLIENTS);
         }
     }

@@ -518,7 +518,8 @@ fn crafter<V: BlockView>(context: &Context<V>, base: BlockState) -> Result<Block
     let name = |side: Direction| side.facing().name();
     let orientation = format!("{}_{}", name(front), name(top));
     let state = base.with_property("orientation", &orientation);
-    state.ok_or(Refusal::Unsupported)
+    let state = state.ok_or(Refusal::Unsupported)?;
+    with(state, properties::TRIGGERED, context.powered(context.pos)?)
 }
 
 /// The orientation and half of a stair.

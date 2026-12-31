@@ -498,6 +498,12 @@ impl Game {
             pot.insert("sherds", Tag::Compound(sherds));
             self.chunks.fill_container(placed.pos, pot);
         }
+        // `setPlacedBy` of a crafter placed where it has a signal.
+        if placed.state.block() == Block::CRAFTER
+            && placed.state.get(properties::TRIGGERED) == Some(true)
+        {
+            self.chunks.schedule_tick(placed.pos, Block::CRAFTER, 4, blazerod_world::ticks::NORMAL_PRIORITY);
+        }
         // `setPlacedBy` of a repeater or a comparator.
         self.chunks.diode_placed(placed.pos);
         if placed.state.block() == Block::PALE_MOSS_CARPET {
