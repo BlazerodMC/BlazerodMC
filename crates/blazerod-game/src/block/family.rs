@@ -237,7 +237,8 @@ pub(super) fn state<V: BlockView>(
         | "CarvedPumpkinBlock"
         | "ChiseledBookShelfBlock"
         | "LecternBlock"
-        | "EndPortalFrameBlock" => away(),
+        | "EndPortalFrameBlock"
+        | "VaultBlock" => away(),
         "EnderChestBlock" => watered(away()?),
         "ChestBlock" => watered(chest(context, base)?),
         "CopperChestBlock" | "WeatheringCopperChestBlock" => watered(copper_chest(context, base)?),
