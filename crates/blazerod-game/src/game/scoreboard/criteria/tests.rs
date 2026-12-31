@@ -169,3 +169,17 @@ fn one_who_kills_themselves_has_no_kill() {
     assert_eq!(score(&mut game, "p2", "totalKillCount"), None);
     assert_eq!(score(&mut game, "p2", "playerKillCount"), None);
 }
+
+/// Who arrived while nothing counted their food has no score until it changes.
+#[test]
+fn a_player_there_before_the_first_objective_waits_for_a_change() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    let id = arrive(&mut game, GameType::Survival, 2);
+    game.tick();
+    game.run_console("scoreboard objectives add food food", false);
+    game.tick();
+    assert_eq!(score(&mut game, "p2", "food"), None);
+    game.players.get_mut(&id).unwrap().player.food = 8;
+    game.tick();
+    assert_eq!(score(&mut game, "p2", "food"), Some(8));
+}

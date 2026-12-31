@@ -85,10 +85,9 @@ impl Game {
             return;
         }
         for playing in self.players.values_mut() {
-            // Who has not been looked at yet is written at the next tick.
-            if playing.counted[which].is_some() {
-                playing.counted[which] = Some(current(&playing.player, which).0);
-            }
+            // Vanilla has looked at every player who is there, whether or not anything
+            // counted it.
+            playing.counted[which] = Some(current(&playing.player, which).0);
         }
     }
 
