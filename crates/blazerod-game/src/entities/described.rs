@@ -6,23 +6,20 @@ use blazerod_nbt::Tag;
 use blazerod_text::Text;
 
 use super::Entity;
+use super::flying::{Flying, by_flight};
 
 impl Entity {
     /// The full name of its type.
     pub(crate) fn kind_name(&self) -> &'static str {
-        match self {
+        by_flight!(self, one => one.flown_type().name(), {
             Self::Item(_) => EntityType::ITEM.name(),
             Self::Orb(_) => EntityType::EXPERIENCE_ORB.name(),
             Self::Mob(mob) => mob.species.kind.name(),
-            Self::Arrow(arrow) => arrow.kind.name(),
-            Self::Thrown(thrown) => thrown.kind.name(),
             Self::Cloud(_) => EntityType::AREA_EFFECT_CLOUD.name(),
             Self::Falling(_) => EntityType::FALLING_BLOCK.name(),
             Self::Tnt(_) => EntityType::TNT.name(),
             Self::Bolt(_) => EntityType::LIGHTNING_BOLT.name(),
-            Self::Rocket(_) => EntityType::FIREWORK_ROCKET.name(),
-            Self::Bobber(_) => EntityType::FISHING_BOBBER.name(),
-        }
+        })
     }
 
     /// `getTypeName`: that of a falling block says which block.
@@ -41,31 +38,30 @@ impl Entity {
 
     /// The pitch and the yaw.
     pub(crate) fn rotation(&self) -> [f32; 2] {
-        match self {
+        by_flight!(self, one => one.angles().0, {
             Self::Item(item) => [item.pitch, item.yaw],
             Self::Orb(orb) => [0.0, orb.yaw],
             Self::Mob(mob) => [mob.pitch, mob.yaw],
-            Self::Arrow(arrow) => [arrow.pitch, arrow.yaw],
-            Self::Thrown(thrown) => [thrown.pitch, thrown.yaw],
-            Self::Rocket(rocket) => [rocket.pitch, rocket.yaw],
             Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) => [0.0; 2],
-            Self::Bobber(bobber) => [bobber.pitch, bobber.yaw],
-        }
+        })
     }
 
     /// `setYRot` and `setXRot`: an orb and a cloud have no pitch to keep, and a cloud no yaw.
     pub(crate) fn turn(&mut self, turn: impl Fn([f32; 2]) -> [f32; 2]) {
         let [pitch, yaw] = turn(self.rotation());
-        match self {
-            Self::Item(item) => (item.pitch, item.yaw) = (pitch, yaw),
-            Self::Orb(orb) => orb.yaw = yaw,
-            Self::Mob(mob) => (mob.pitch, mob.yaw) = (pitch, yaw),
-            Self::Arrow(arrow) => (arrow.pitch, arrow.yaw) = (pitch, yaw),
-            Self::Thrown(thrown) => (thrown.pitch, thrown.yaw) = (pitch, yaw),
-            Self::Rocket(rocket) => (rocket.pitch, rocket.yaw) = (pitch, yaw),
-            Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) => {}
-            Self::Bobber(bobber) => (bobber.pitch, bobber.yaw) = (pitch, yaw),
-        }
+        by_flight!(
+            self,
+            one => {
+                let (to_pitch, to_yaw, _) = one.steer();
+                (*to_pitch, *to_yaw) = (pitch, yaw);
+            },
+            {
+                Self::Item(item) => (item.pitch, item.yaw) = (pitch, yaw),
+                Self::Orb(orb) => orb.yaw = yaw,
+                Self::Mob(mob) => (mob.pitch, mob.yaw) = (pitch, yaw),
+                Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) => {},
+            }
+        )
     }
 
     /// `getEyeHeight`: what its type gives, or 0.85 of its height.
@@ -89,36 +85,12 @@ impl Entity {
 
     /// What its file keeps under `name`.
     pub(crate) fn tag(&self, name: &str) -> Option<&Tag> {
-        match self {
-            Self::Item(item) => item.tag(name),
-            Self::Orb(orb) => orb.tag(name),
-            Self::Mob(mob) => mob.tag(name),
-            Self::Arrow(arrow) => arrow.tag(name),
-            Self::Thrown(thrown) => thrown.tag(name),
-            Self::Rocket(rocket) => rocket.tag(name),
-            Self::Cloud(cloud) => cloud.tag(name),
-            Self::Falling(block) => block.tag(name),
-            Self::Tnt(tnt) => tnt.tag(name),
-            Self::Bolt(bolt) => bolt.tag(name),
-            Self::Bobber(bobber) => bobber.tag(name),
-        }
+        each!(self, one => one.tag(name))
     }
 
     /// Puts the list of `Tags` in what will be saved.
     pub(crate) fn set_tags(&mut self, tags: Tag) {
-        match self {
-            Self::Item(item) => item.set_tags(tags),
-            Self::Orb(orb) => orb.set_tags(tags),
-            Self::Mob(mob) => mob.set_tags(tags),
-            Self::Arrow(arrow) => arrow.set_tags(tags),
-            Self::Thrown(thrown) => thrown.set_tags(tags),
-            Self::Rocket(rocket) => rocket.set_tags(tags),
-            Self::Cloud(cloud) => cloud.set_tags(tags),
-            Self::Falling(block) => block.set_tags(tags),
-            Self::Tnt(tnt) => tnt.set_tags(tags),
-            Self::Bolt(bolt) => bolt.set_tags(tags),
-            Self::Bobber(bobber) => bobber.set_tags(tags),
-        }
+        each!(self, one => one.set_tags(tags))
     }
 }
 
