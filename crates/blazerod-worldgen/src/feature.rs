@@ -23,6 +23,7 @@ mod lake;
 mod large_speleothem;
 mod magma;
 mod multiface;
+mod mushroom;
 mod order;
 mod ore;
 mod patch;
@@ -172,6 +173,7 @@ pub enum Kind {
     Geode(Box<geode::Geode>),
     Coral(coral::Coral),
     Crevasse(Box<crevasse::Crevasse>),
+    Mushroom(Box<mushroom::Mushroom>),
     /// `template`.
     Template(Box<stamp::Stamp>),
     Fossil(Box<fossil::Fossil>),
@@ -220,6 +222,7 @@ impl Kind {
             Self::Geode(geode) => geode.place(region, random, origin),
             Self::Coral(coral) => coral.place(region, random, origin),
             Self::Crevasse(crevasse) => crevasse.place(region, random, origin),
+            Self::Mushroom(mushroom) => mushroom.place(region, random, origin),
             Self::Template(stamp) => stamp.place(region, random, origin),
             Self::Fossil(fossil) => fossil.place(region, random, origin),
             Self::Iceberg(iceberg) => iceberg.place(region, random, origin),
@@ -266,6 +269,7 @@ impl Kind {
             Self::Geode(geode) => geode.cost(),
             Self::Coral(coral) => coral.cost(),
             Self::Crevasse(crevasse) => crevasse.cost(),
+            Self::Mushroom(mushroom) => mushroom.cost(),
             Self::Template(stamp) => stamp.cost(),
             Self::Fossil(fossil) => fossil.cost(),
             Self::Iceberg(_) => ice::Iceberg::cost(),
@@ -362,6 +366,10 @@ impl Kind {
             name @ ("minecraft:coral_claw" | "minecraft:coral_tree") => {
                 let claw = name == "minecraft:coral_claw";
                 Self::Coral(coral::Coral::from_json(json, loader, claw)?)
+            }
+            "minecraft:huge_brown_mushroom" | "minecraft:huge_red_mushroom" => {
+                let red = name.as_deref() == Some("minecraft:huge_red_mushroom");
+                Self::Mushroom(Box::new(mushroom::Mushroom::from_json(json, loader, red)?))
             }
             "minecraft:crevasse" => {
                 Self::Crevasse(Box::new(crevasse::Crevasse::from_json(json, loader)?))
