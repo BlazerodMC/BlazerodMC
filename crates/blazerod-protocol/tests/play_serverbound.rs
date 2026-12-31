@@ -168,6 +168,15 @@ fn recipe_book_packets_match_vanilla() {
             display: VarInt(300),
         }),
     );
+    // The window, the display, then whether shift was held.
+    check(
+        "2702ac0201",
+        S::PlaceRecipe(PlaceRecipe {
+            container_id: VarInt(2),
+            display: VarInt(300),
+            use_max_items: true,
+        }),
+    );
     // There is no fifth kind of book.
     assert!(Incoming::decode(&unhex("2f040000")).is_err());
 }

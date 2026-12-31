@@ -132,12 +132,11 @@ impl Game {
         let Some(&Value::Vec3(location)) = argument("location") else {
             return;
         };
+        let stance = self.stance(source);
         let Stance {
-            position: at,
-            rotation: looking,
-            ..
-        } = self.stance(source);
-        let position = location.place(at, looking);
+            rotation: looking, ..
+        } = stance;
+        let position = stance.place(location);
         let relative = match location {
             Vec3::World(all) => all.map(|(relative, _)| relative),
             Vec3::Local(_) => [true; 3],
@@ -172,7 +171,7 @@ impl Game {
             _ => None,
         };
         let point = match argument("facingLocation") {
-            Some(&Value::Vec3(point)) => Some(point.place(at, looking)),
+            Some(&Value::Vec3(point)) => Some(stance.place(point)),
             _ => None,
         };
         let to = Destination {
@@ -187,9 +186,9 @@ impl Game {
                 return self.fail(source, message, output);
             }
             if let Some(faced) = faced {
-                self.face_entity(id, faced);
+                self.face_entity(id, source.anchored, faced);
             } else if let Some(point) = point {
-                self.face(id, point, None);
+                self.face(id, source.anchored, point, None);
             }
         }
         // `%f`.

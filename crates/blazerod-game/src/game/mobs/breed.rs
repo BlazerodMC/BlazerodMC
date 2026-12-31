@@ -37,7 +37,7 @@ impl Game {
         let Some(other) = store.get::<Mob>(partner).filter(|other| other.love > 0) else {
             return;
         };
-        let theirs = other.variant;
+        let (theirs, their_color) = (other.variant, other.color());
         let Some(parent) = store.get_mut::<Mob>(id) else {
             return;
         };
@@ -48,6 +48,8 @@ impl Game {
             theirs
         };
         let points = 1 + parent.ai.random.next_int_bounded(7);
+        let ours = parent.color();
+        let color = species.wool.then(|| self.mixed_color(ours, their_color));
         for one in [id, partner] {
             if let Some(mob) = self.entities.store.get_mut::<Mob>(one) {
                 mob.set_age(REST);
@@ -58,6 +60,9 @@ impl Game {
         self.last_entity_id += 1;
         let mut young = Mob::new(species, self.last_entity_id, uuid, position);
         young.variant = variant;
+        if let Some(color) = color {
+            young.set_color(color);
+        }
         young.set_age(YOUNG);
         let event = EntityEvent {
             entity_id: id,

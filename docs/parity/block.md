@@ -33,11 +33,11 @@
 | BLK-0029 | Block `BuddingAmethystBlock`: budding_amethyst | world/level/block/BuddingAmethystBlock.java | #56 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: no chime when a projectile hits it) |
 | BLK-0030 | Block `BushBlock`: bush, red_shrub | world/level/block/BushBlock.java | #56 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0031 | Block `ButtonBlock`: stone_button, oak_button, spruce_button, birch_button, jungle_button, acacia_button (+9) | world/level/block/ButtonBlock.java | #56 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it; arrows press no button) |
-| BLK-0032 | Block `CactusBlock`: cactus | world/level/block/CactusBlock.java | #56 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does (missing: only players are hurt: creatures are not, dropped items are not destroyed) |
+| BLK-0032 | Block `CactusBlock`: cactus | world/level/block/CactusBlock.java | #56 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does (missing: dropped items are not destroyed) |
 | BLK-0033 | Block `CactusFlowerBlock`: cactus_flower | world/level/block/CactusFlowerBlock.java | #56 | done | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
 | BLK-0034 | Block `CakeBlock`: cake | world/level/block/CakeBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: cannot be eaten or given a candle) |
 | BLK-0035 | Block `CalibratedSculkSensorBlock`: calibrated_sculk_sensor | world/level/block/CalibratedSculkSensorBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: placed only: no vibrations) |
-| BLK-0036 | Block `CampfireBlock`: campfire, soul_campfire | world/level/block/CampfireBlock.java | #56 | wip | #962 | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage`, `game::campfires::tests` (missing: creatures on it are not burnt) |
+| BLK-0036 | Block `CampfireBlock`: campfire, soul_campfire | world/level/block/CampfireBlock.java | #56 | done | #962, #1040 | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage`, `game::mobs::harm::tests::the_blocks_which_hurt_a_player_hurt_a_creature`, `game::campfires::tests` |
 | BLK-0037 | Block `CandleBlock`: candle, white_candle, orange_candle, magenta_candle, light_blue_candle, yellow_candle (+11) | world/level/block/CandleBlock.java | #56 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: an empty hand does not put it out, a burning arrow does not light it) |
 | BLK-0038 | Block `CandleCakeBlock`: candle_cake, white_candle_cake, orange_candle_cake, magenta_candle_cake, light_blue_candle_cake, yellow_candle_cake (+11) | world/level/block/CandleCakeBlock.java | #56 | todo | | |
 | BLK-0039 | Block `CarpetBlock`: moss_carpet | world/level/block/CarpetBlock.java | #56 | done | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it |
@@ -136,7 +136,7 @@
 | BLK-0132 | Block `LilyPadBlock`: lily_pad | world/level/block/LilyPadBlock.java | #60 | wip | #527 | plants_hold_and_break_as_vanilla_says (missing: a boat does not break it) |
 | BLK-0133 | Block `LiquidBlock`: water, lava | world/level/block/LiquidBlock.java | #60 | todo | | |
 | BLK-0134 | Block `LoomBlock`: loom | world/level/block/LoomBlock.java | #60 | done | #894 | game::window::loom_tests::a_right_click_opens_the_loom_with_no_pattern, every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0135 | Block `MagmaBlock`: magma_block | world/level/block/MagmaBlock.java | #61 | wip |  | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage` (missing: only players are hurt, not creatures) |
+| BLK-0135 | Block `MagmaBlock`: magma_block | world/level/block/MagmaBlock.java | #61 | done |  | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage`, `game::mobs::harm::tests::the_blocks_which_hurt_a_player_hurt_a_creature` |
 | BLK-0136 | Block `MangroveLeavesBlock`: mangrove_leaves | world/level/block/MangroveLeavesBlock.java | #61 | done | #627, #631 | bone_meal_grows_as_vanilla_does |
 | BLK-0137 | Block `MangrovePropaguleBlock`: mangrove_propagule | world/level/block/MangrovePropaguleBlock.java | #61 | done | #527, #766 | plants_hold_and_break_as_vanilla_says, a_propagule_ages_where_it_hangs_and_grows_where_it_stands |
 | BLK-0138 | Block `MangroveRootsBlock`: mangrove_roots | world/level/block/MangroveRootsBlock.java | #61 | done | #900, #894 | every_block_item_is_placed_as_vanilla_places_it |
@@ -433,7 +433,7 @@
 | BLK-0429 | Mushrooms: spread limited by density | world/level/block/MushroomBlock.java randomTick | #115 | done | #714 | growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0430 | Sugar cane: growth up to 3 | world/level/block/SugarCaneBlock.java randomTick | #116 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0431 | Cactus: growth and cactus flower | world/level/block/CactusBlock.java randomTick | #113 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
-| BLK-0432 | Cactus: contact damage | world/level/block/CactusBlock.java entityInside | #113 | wip |  | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage` (missing: only players are hurt, not creatures) |
+| BLK-0432 | Cactus: contact damage | world/level/block/CactusBlock.java entityInside | #113 | done |  | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage`, `game::mobs::harm::tests::the_blocks_which_hurt_a_player_hurt_a_creature` |
 | BLK-0433 | Bamboo: growth up to 16 | world/level/block/BambooStalkBlock.java randomTick | #112 | done | #655 | growing_blocks_tick_at_random_as_vanilla_does, bamboo_grows_to_its_height_and_stops |
 | BLK-0434 | Nether vines, cave vines and kelp: age and growth | world/level/block/GrowingPlantHeadBlock.java randomTick | #114 | done | #648 | kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, a_head_and_its_body_turn_into_each_other |
 | BLK-0435 | Vine spread, gamerule spread_vines | world/level/block/VineBlock.java randomTick | #116 | done | #737 | kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, vines_spread_only_with_their_rule |
@@ -441,7 +441,7 @@
 | BLK-0437 | Cocoa: stages | world/level/block/CocoaBlock.java randomTick | #113 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0438 | Nether wart: stages | world/level/block/NetherWartBlock.java randomTick | #115 | done | #548, #556 | warts_grow_at_the_speed_of_the_game_rule, growing_blocks_tick_at_random_as_vanilla_does |
 | BLK-0439 | Berry bush: growth | world/level/block/SweetBerryBushBlock.java randomTick | #116 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does |
-| BLK-0440 | Berry bush: slowing and damage | world/level/block/SweetBerryBushBlock.java entityInside | #116 | todo | | |
+| BLK-0440 | Berry bush: slowing and damage | world/level/block/SweetBerryBushBlock.java entityInside | #116 | wip | | `game::mobs::harm::tests::the_blocks_which_hurt_a_player_hurt_a_creature` (missing: creatures are not slowed) |
 | BLK-0441 | Budding amethyst: crystal growth | world/level/block/BuddingAmethystBlock.java randomTick | #113 | done | #692 | kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does |
 | BLK-0442 | Grass and mycelium: spread and death without light | world/level/block/SpreadingSnowyBlock.java randomTick | #116 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does, grass_stops_spreading_when_the_light_of_the_evening_falls_under_9 |
 | BLK-0443 | Nylium turning back into netherrack | world/level/block/NyliumBlock.java randomTick | #115 | done | #660 | ice_snow_and_nylium_change_at_their_thresholds |
@@ -471,7 +471,7 @@
 | BLK-0467 | Slime: bouncing and no fall damage | world/level/block/SlimeBlock.java fallOn | #115 | todo | | |
 | BLK-0468 | Honey: sliding down the sides | world/level/block/HoneyBlock.java entityInside | #114 | todo | | |
 | BLK-0469 | Hay: reduced fall damage | world/level/block/HayBlock.java fallOn | #114 | todo | | |
-| BLK-0470 | Magma: damage on the ground | world/level/block/MagmaBlock.java stepOn | #114 | wip |  | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage`, `game::hazards::tests::magma_spares_who_sneaks` (missing: only players are hurt, not creatures) |
+| BLK-0470 | Magma: damage on the ground | world/level/block/MagmaBlock.java stepOn | #114 | done |  | `game::hazards::tests::contact_with_a_block_hurts_by_its_damage`, `game::hazards::tests::magma_spares_who_sneaks`, `game::mobs::harm::tests::the_blocks_which_hurt_a_player_hurt_a_creature` |
 | BLK-0471 | Cobweb: slowing | world/level/block/WebBlock.java entityInside | #116 | todo | | |
 | BLK-0472 | Powder snow: freezing and passing through | world/level/block/PowderSnowBlock.java entityInside | #115 | todo | | |
 | BLK-0473 | Powder snow: collision depending on boots and fall | world/level/block/PowderSnowBlock.java getCollisionShape | #115 | done | | `game::hazards::tests::leather_boots_stand_on_powder_snow` |
@@ -517,13 +517,13 @@
 | BLK-0513 | Bone meal: growing fertilizable blocks, consumption | world/item/BoneMealItem.java growCrop | #111 | todo | | |
 | BLK-0514 | Bone meal underwater: seagrass and corals depending on the biome | world/item/BoneMealItem.java growWaterPlant | #111 | todo | | |
 | BLK-0515 | Spawn egg on a spawner: changes the mob | world/item/SpawnEggItem.java useOn | #112 | wip | | `an_egg_sets_what_a_spawner_spawns` |
-| BLK-0516 | Water bottle on dirt: mud | world/item/PotionItem.java useOn | #112 | todo | | |
+| BLK-0516 | Water bottle on dirt: mud | world/item/PotionItem.java useOn | #112 | wip #1036 | #892 | water_from_any_potion_bottle_makes_mud_and_leaves_what_it_leaves |
 | BLK-0517 | Shears: stopping the growth of a plant, wear when mining | world/item/ShearsItem.java useOn | #112 | todo | | |
 | BLK-0518 | Dye, ink, glow ink and wax on a sign | world/item/SignApplicator.java tryApplyToSign | #112 | done | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
-| BLK-0519 | Wax on copper (double chests included) | world/item/HoneycombItem.java useOn | #111 | todo | | |
+| BLK-0519 | Wax on copper (double chests included) | world/item/HoneycombItem.java useOn | #111 | wip #1019 | | `game::transform::tests` |
 | BLK-0520 | Brush: progressive brushing of suspicious blocks | world/item/BrushItem.java onUseTick | #111 | todo | | |
 | BLK-0521 | Debug stick: cycles a block's properties | world/item/DebugStickItem.java useOn | #111 | todo | | |
-| BLK-0522 | Placing on a fluid (lily pad, frogspawn) | world/item/PlaceOnFluidBlockItem.java use | #111 | todo | | |
-| BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | wip | #556 | a_field_is_tilled_sown_and_harvested, a_hoe_leaves_what_it_cannot_till |
-| BLK-0524 | Axe on copper: deoxidation and wax removal, doors and double chests | world/item/component/BlockTransformers.java copper | #112 | todo | | |
+| BLK-0522 | Placing on a fluid (lily pad, frogspawn) | world/item/PlaceOnFluidBlockItem.java use | #111 | wip #988 | | `game::place::water_plant_tests` |
+| BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | wip #1019 | #556 | `game::transform::tests` |
+| BLK-0524 | Axe on copper: deoxidation and wax removal, doors and double chests | world/item/component/BlockTransformers.java copper | #112 | wip #1019 | | `game::transform::tests` |
 | BLK-0525 | Compass on a lodestone: binding and target tracking | world/item/CompassItem.java useOn | #111 | todo | | |

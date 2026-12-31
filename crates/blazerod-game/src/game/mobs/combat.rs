@@ -149,6 +149,8 @@ impl Game {
         let category = mob.species.category;
         let young = mob.species.young_flag && baby;
         let on_fire = mob.fire > 0;
+        let coat = mob.species.wool && !mob.shorn();
+        let wool = coat.then(|| crate::sign::COLORS[usize::from(mob.color())]);
         let players_doing = mob.player_kill();
         // A baby animal drops nothing and gives no experience.
         if !(baby && category.ages()) {
@@ -166,6 +168,7 @@ impl Game {
                 on_fire,
                 killed_by_player: players_doing,
                 baby,
+                wool,
                 unfound_map: false,
                 ..Context::default()
             };

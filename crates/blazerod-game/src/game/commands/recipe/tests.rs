@@ -19,6 +19,14 @@ fn said(key: &str, args: &[&str]) -> Vec<String> {
     vec![format!("System chat: {}", english_message(key, args))]
 }
 
+/// A player in the world with an empty book: the first tick taught the crafting table.
+fn blank() -> (Game, i32) {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    run(&mut game, "recipe take p1 *");
+    game.take_out(id);
+    (game, id)
+}
+
 /// The packets of the recipe book waiting for `id`, those of an addition as their number and
 /// whether they replace the book, those of a removal as their number.
 fn book_packets(game: &mut Game, id: i32) -> Vec<String> {
@@ -48,8 +56,7 @@ fn book(game: &Game, id: i32) -> blazerod_nbt::Compound {
 
 #[test]
 fn a_recipe_is_given_and_taken_once() {
-    let (mut game, id) = world(GameType::Survival, &[]);
-    game.take_out(id);
+    let (mut game, id) = blank();
     assert_eq!(
         run(&mut game, "recipe give p1 stick"),
         said("commands.recipe.give.success.single", &["1", "p1"])
@@ -77,7 +84,7 @@ fn a_recipe_is_given_and_taken_once() {
 /// Every display of the book is counted, and only the players who learned something.
 #[test]
 fn every_recipe_goes_to_every_player() {
-    let (mut game, first) = world(GameType::Survival, &[]);
+    let (mut game, first) = blank();
     let second = crate::game::tests::join(&mut game, 2);
     let all: usize = BOOK.iter().map(|recipe| recipe.displays.len()).sum();
     run(&mut game, "recipe give p2 stick");
@@ -104,8 +111,7 @@ fn every_recipe_goes_to_every_player() {
 
 #[test]
 fn a_recipe_which_does_not_exist_is_refused() {
-    let (mut game, id) = world(GameType::Survival, &[]);
-    game.take_out(id);
+    let (mut game, id) = blank();
     // A special recipe is one of them.
     for name in ["minecraft:nothing", "minecraft:armor_dye", "repair_item"] {
         let full = format!("minecraft:{}", name.trim_start_matches("minecraft:"));
@@ -119,7 +125,7 @@ fn a_recipe_which_does_not_exist_is_refused() {
 /// What the client says of its book is kept, and sent again on the next login.
 #[test]
 fn what_the_client_changes_is_saved() {
-    let (mut game, id) = world(GameType::Survival, &[]);
+    let (mut game, id) = blank();
     run(&mut game, "recipe give p1 stick");
     let stick = &BOOK[usize::from(book_index("minecraft:stick").unwrap())];
     let seen = Input::RecipeSeen(stick.first_display.into());
@@ -139,7 +145,7 @@ fn what_the_client_changes_is_saved() {
 /// The settings and the recipes of the player file are those sent at login.
 #[test]
 fn the_saved_book_is_sent_at_login() {
-    let (mut game, id) = world(GameType::Survival, &[]);
+    let (mut game, id) = blank();
     run(&mut game, "recipe give p1 stick");
     let opened = Input::BookSettings {
         book: RecipeBookType::Furnace,

@@ -177,7 +177,7 @@ fn food(stack: &Stack) -> Option<FoodDefaults> {
 }
 
 /// The stack `use_remainder` turns into.
-fn remainder(stack: &Stack) -> Option<Stack> {
+pub(super) fn remainder(stack: &Stack) -> Option<Stack> {
     let template = match stack.patch("use_remainder") {
         None => {
             let name = stack.kind.item.defaults().use_remainder?;

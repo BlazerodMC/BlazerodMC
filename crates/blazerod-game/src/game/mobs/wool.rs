@@ -1,0 +1,220 @@
+//! What is done to a sheep and what it does to the world: shearing and dyeing by hand
+//! (`Sheep.mobInteract`), the grass it eats, and the colour of a lamb.
+
+use blazerod_data::{Block, Item, SoundEvent};
+use blazerod_nbt::Tag;
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::clientbound::EntityEvent;
+use blazerod_worldgen::random::RandomSource;
+
+use super::super::Game;
+use super::super::drops::DEFAULT_PICKUP_DELAY;
+use crate::collision::BlockView;
+use crate::crafting::craft;
+use crate::inventory::{Slot, Stack, item_tagged};
+use crate::loot::{Context, Tool};
+use crate::mob::{Graze, Mob, tagged};
+use crate::sign::COLORS;
+use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS};
+
+/// `EntityEvent` of a sheep putting its head down.
+const EATS: i8 = 10;
+/// `LevelEvent.PARTICLES_DESTROY_BLOCK`.
+const DESTROYED: i32 = 2001;
+const PLAYERS_SOURCE: i32 = 7;
+
+impl Game {
+    /// What shears or a dye do to the sheep `target`, held by `id`. Whether that was what was
+    /// done with the hand: nothing else is tried then.
+    pub(super) fn tend_wool(&mut self, id: i32, target: i32, offhand: bool, stack: &Stack) -> bool {
+        let Some(mob) = self.entities.store.get::<Mob>(target) else {
+            return false;
+        };
+        if !mob.species.wool {
+            return false;
+        }
+        if stack.kind.item == Item::SHEARS {
+            if !mob.shorn() && !mob.baby() {
+                self.shear(id, target, offhand, stack);
+            }
+            return true;
+        }
+        if !item_tagged(stack.kind.item, "minecraft:sheep_wool_dyes") || mob.shorn() {
+            return false;
+        }
+        let worn = mob.color();
+        let color = dye_of(stack).filter(|&color| color != worn);
+        if let Some(color) = color {
+            self.dye(id, target, offhand, color);
+        }
+        true
+    }
+
+    fn shear(&mut self, id: i32, target: i32, offhand: bool, tool: &Stack) {
+        let Some(mob) = self.entities.store.get_mut::<Mob>(target) else {
+            return;
+        };
+        mob.set_shorn(true);
+        let (position, volume) = (mob.position, 1.0);
+        let table = format!(
+            "minecraft:shearing/sheep/{}",
+            COLORS[usize::from(mob.color())]
+        );
+        let sound = i32::from(SoundEvent::ENTITY_SHEEP_SHEAR.id());
+        self.play_sound(None, position, sound, PLAYERS_SOURCE, volume, 1.0);
+        let context = Context {
+            tool: Some(Tool {
+                item: tool.kind.item,
+                enchantments: &[],
+            }),
+            this_entity: true,
+            ..Context::default()
+        };
+        let [x, y, z] = position;
+        // `shearing/sheep` only names the table of each colour, which draws from its sequence.
+        for stack in self.roll_entity_loot(&table, Some("minecraft:shearing/sheep"), &context) {
+            // Each on its own, one block up, thrown a little aside.
+            for _ in 0..stack.count {
+                let mut single = stack.clone();
+                single.count = 1;
+                let mut item = self.new_item([x, y + 1.0, z], single);
+                item.pickup_delay = DEFAULT_PICKUP_DELAY;
+                if let Some(mob) = self.entities.store.get_mut::<Mob>(target) {
+                    let random = &mut mob.ai.random;
+                    let aside = (random.next_float() - random.next_float()) * 0.1;
+                    let up = random.next_float() * 0.05;
+                    let across = (random.next_float() - random.next_float()) * 0.1;
+                    for (speed, add) in item.body.velocity.iter_mut().zip([aside, up, across]) {
+                        *speed += f64::from(add);
+                    }
+                }
+                self.add_item(item);
+            }
+        }
+        let slot = self
+            .players
+            .get(&id)
+            .map(|playing| playing.hand_slot(offhand));
+        if let Some(slot) = slot {
+            self.damage_item(id, slot, 1);
+        }
+        // The client leaves the swing to the server.
+        self.swing_arm_of_all(id, offhand);
+    }
+
+    fn dye(&mut self, id: i32, target: i32, offhand: bool, color: u8) {
+        let Some(mob) = self.entities.store.get_mut::<Mob>(target) else {
+            return;
+        };
+        mob.set_color(color);
+        let at = mob.position;
+        // The dyer's client plays it itself.
+        let sound = i32::from(SoundEvent::ITEM_DYE_USE.id());
+        self.play_sound(Some(id), at, sound, PLAYERS_SOURCE, 1.0, 1.0);
+        let slot = self
+            .players
+            .get(&id)
+            .map(|playing| playing.hand_slot(offhand));
+        if let Some(slot) = slot {
+            self.use_up(id, slot);
+        }
+        self.swing_arm(id, offhand);
+    }
+
+    /// What the ticks of the creatures asked about grass.
+    pub(in crate::game) fn graze_mobs(&mut self) {
+        let asked: Vec<i32> = self
+            .mobs()
+            .iter()
+            .filter(|mob| mob.graze.is_some())
+            .map(|mob| mob.id)
+            .collect();
+        for id in asked {
+            let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+                continue;
+            };
+            let at = mob.position.map(|c| c.floor() as i32);
+            match mob.graze.take() {
+                Some(Graze::Started) => {
+                    let event = EntityEvent {
+                        entity_id: id,
+                        event: EATS,
+                    };
+                    self.send_to_viewers(id, &Clientbound::EntityEvent(event));
+                }
+                Some(Graze::Bite) => self.bite(id, at),
+                None => {}
+            }
+        }
+    }
+
+    /// The plant in the cell of the sheep `id` goes, else the grass under it turns to dirt.
+    /// Without `mob_griefing` it eats and the world stays.
+    fn bite(&mut self, id: i32, [x, y, z]: [i32; 3]) {
+        let griefs = self.game_rules.values.mob_griefing;
+        let here = self.chunks.block_state(x, y, z);
+        let under = self.chunks.block_state(x, y - 1, z);
+        let plant = here.filter(|state| tagged(state.block(), "minecraft:edible_for_sheep"));
+        if let Some(state) = plant {
+            if griefs {
+                self.level_event(DESTROYED, [x, y, z], i32::from(state.id()));
+                let air = Block::AIR.default_state();
+                self.chunks.change_block([x, y, z], air, UPDATE_ALL);
+            }
+        } else if under.is_some_and(|state| state.block() == Block::GRASS_BLOCK) {
+            if griefs {
+                let grass = i32::from(Block::GRASS_BLOCK.default_state().id());
+                self.level_event(DESTROYED, [x, y - 1, z], grass);
+                let dirt = Block::DIRT.default_state();
+                self.chunks
+                    .change_block([x, y - 1, z], dirt, UPDATE_CLIENTS);
+            }
+        } else {
+            return;
+        }
+        if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+            mob.ate();
+        }
+    }
+
+    /// `DyeColor.getMixedColor`: what the two dyes craft together, else either.
+    pub(in crate::game) fn mixed_color(&mut self, first: u8, second: u8) -> u8 {
+        let dye = |color: u8| {
+            let name = format!("minecraft:{}_dye", COLORS[usize::from(color)]);
+            Item::from_name(&name).map(|item| Slot::Stack(Stack::plain(item, 1)))
+        };
+        let crafted = dye(first).zip(dye(second)).and_then(|(one, other)| {
+            let grid = [one, other];
+            let made = craft(2, &grid)?.result().kind.item;
+            let name = made.name().strip_suffix("_dye")?;
+            color_named(name.trim_start_matches("minecraft:"))
+        });
+        crafted.unwrap_or_else(|| {
+            if self.entities.random.next_bool() {
+                first
+            } else {
+                second
+            }
+        })
+    }
+}
+
+fn color_named(name: &str) -> Option<u8> {
+    let at = COLORS.iter().position(|&color| color == name)?;
+    u8::try_from(at).ok()
+}
+
+/// The `dye` of a stack: its own, else that of its item, which its name tells.
+fn dye_of(stack: &Stack) -> Option<u8> {
+    match stack.patch("dye") {
+        Some(Some(Tag::String(color))) => color_named(&color.to_string_lossy()),
+        Some(_) => None,
+        None => {
+            let name = stack.kind.item.name().strip_suffix("_dye")?;
+            color_named(name.trim_start_matches("minecraft:"))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
