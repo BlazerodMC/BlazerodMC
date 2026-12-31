@@ -690,3 +690,80 @@ fn a_copper_golem_statue_takes_wax_and_axe_without_sneaking() {
         assert_eq!(name(&game, AT), after, "{before} {item}");
     }
 }
+
+/// A water bottle of `item`, one in the hand.
+fn bottle(game: &mut Game, id: i32, item: &str, count: i32, potion: &str) {
+    let mut contents = Compound::new();
+    contents.insert("potion", Tag::String(potion.into()));
+    let components = vec![("minecraft:potion_contents", Tag::Compound(contents))];
+    give(game, id, 0, item, count, components);
+}
+
+fn named(game: &Game, id: i32, slot: usize) -> Option<(Item, i32)> {
+    match &game.players[&id].player.inventory().slots[slot] {
+        Slot::Stack(stack) => Some((stack.kind.item, stack.count)),
+        _ => None,
+    }
+}
+
+#[test]
+fn water_from_any_potion_bottle_makes_mud_and_leaves_what_it_leaves() {
+    for (soil, item, left) in [
+        ("dirt", "minecraft:potion", Some((Item::GLASS_BOTTLE, 1))),
+        ("coarse_dirt", "minecraft:splash_potion", None),
+        ("rooted_dirt", "minecraft:lingering_potion", None),
+    ] {
+        let (mut game, id, other) = facing("minecraft:stick", block(soil, &[]));
+        bottle(&mut game, id, item, 1, "minecraft:water");
+        click_at(&mut game, id, AT, Direction::North);
+        assert_eq!(name(&game, AT), "mud", "{soil}");
+        assert_eq!(named(&game, id, 0), left, "{item}");
+        // Both sounds and the drops are for all, the one who poured included.
+        for who in [id, other] {
+            let told = events(&mut game, who);
+            assert_eq!(told.len(), 2, "{told:?}");
+        }
+    }
+}
+
+#[test]
+fn a_bottle_of_a_stack_leaves_its_glass_elsewhere_and_creative_keeps_it() {
+    let (mut game, id, _) = facing("minecraft:stick", block("dirt", &[]));
+    bottle(&mut game, id, "minecraft:potion", 2, "minecraft:water");
+    click(&mut game, id, AT);
+    assert_eq!(named(&game, id, 0), Some((Item::POTION, 1)));
+    let inventory = game.players[&id].player.inventory();
+    let glass = inventory
+        .slots
+        .iter()
+        .filter(|slot| matches!(slot, Slot::Stack(stack) if stack.kind.item == Item::GLASS_BOTTLE));
+    assert_eq!(glass.count(), 1);
+
+    let (mut game, id, _) = facing("minecraft:stick", block("dirt", &[]));
+    bottle(&mut game, id, "minecraft:potion", 1, "minecraft:water");
+    game.players
+        .get_mut(&id)
+        .unwrap()
+        .player
+        .abilities
+        .instabuild = true;
+    click(&mut game, id, AT);
+    assert_eq!(name(&game, AT), "mud");
+    assert_eq!(named(&game, id, 0), Some((Item::POTION, 1)));
+}
+
+#[test]
+fn nothing_but_water_on_dirt_from_above_or_the_side_makes_mud() {
+    for (soil, potion, face) in [
+        ("dirt", "minecraft:water", Direction::Down),
+        ("stone", "minecraft:water", Direction::Up),
+        ("grass_block", "minecraft:water", Direction::Up),
+        ("dirt", "minecraft:awkward", Direction::Up),
+    ] {
+        let (mut game, id, _) = facing("minecraft:stick", block(soil, &[]));
+        bottle(&mut game, id, "minecraft:potion", 1, potion);
+        click_at(&mut game, id, AT, face);
+        assert_eq!(name(&game, AT), soil, "{potion} {face:?}");
+        assert_eq!(named(&game, id, 0), Some((Item::POTION, 1)));
+    }
+}

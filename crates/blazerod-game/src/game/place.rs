@@ -359,6 +359,14 @@ impl Game {
             // The client swings by itself.
             return self.egg_on_block(id, click, slot);
         }
+        if matches!(
+            item,
+            blazerod_data::Item::POTION
+                | blazerod_data::Item::SPLASH_POTION
+                | blazerod_data::Item::LINGERING_POTION
+        ) {
+            return self.pour_mud(id, click, slot);
+        }
         if item == blazerod_data::Item::HONEYCOMB {
             return self.wax(id, click, slot);
         }
