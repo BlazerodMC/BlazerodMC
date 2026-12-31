@@ -16,8 +16,6 @@ fn run(game: &mut Game, line: &str) {
 /// A game at `time` with a loaded player in survival.
 fn ready(time: &str) -> (Game, i32) {
     let mut game = game();
-    // No other creature comes: the blast of a creeper of the night would kill the one watched.
-    game.game_rules.values.spawn_mobs = false;
     let player = join(&mut game, 1);
     advance(&mut game);
     advance(&mut game);

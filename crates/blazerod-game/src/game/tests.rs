@@ -48,7 +48,7 @@ pub(super) fn game() -> Game {
     game_with(|_| {})
 }
 
-/// [`game`] with rules changed.
+/// [`game`] with rules changed. No creature comes by itself in it: see [`wild`].
 pub(super) fn game_with(change: impl FnOnce(&mut Rules)) -> Game {
     let mut rules = Rules {
         hardcore: false,

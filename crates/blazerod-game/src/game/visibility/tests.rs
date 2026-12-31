@@ -23,6 +23,7 @@ mod equipment;
 
 const SPAWN: [f64; 3] = [0.5, -60.0, 0.5];
 
+/// No creature comes by itself in it ([`crate::game::tests::wild`]).
 pub(in crate::game) fn game(view_distance: i32, percentage: i32) -> Game {
     let rules = Rules {
         hardcore: false,
