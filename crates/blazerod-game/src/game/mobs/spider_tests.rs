@@ -136,13 +136,13 @@ fn a_spider_leaps_at_a_target_a_few_blocks_away() {
 #[test]
 fn a_spider_leaves_a_player_alone_in_the_light() {
     let (mut game, player) = ready("noon");
-    let id = summon(&mut game, player, "spider", 8.0, "");
+    let id = summon(&mut game, player, "spider", 8.0, "{PersistenceRequired:1b}");
     watch(&mut game, player, id, 100);
     assert_eq!(mob(&game, id).hunt.target, None);
     // Hit, it turns on the one who did it, and keeps at it in the light. A fresh one: the first
     // may have strolled beyond its follow range, where a blow is soon forgotten.
     run(&mut game, "kill @e[type=spider]");
-    let id = summon(&mut game, player, "spider", 8.0, "");
+    let id = summon(&mut game, player, "spider", 8.0, "{PersistenceRequired:1b}");
     game.entities
         .store
         .get_mut::<Mob>(id)
@@ -167,7 +167,9 @@ fn a_spider_leaves_a_player_alone_in_the_light() {
 #[test]
 fn a_spider_which_found_a_player_in_the_dark_lets_go_in_the_light() {
     let (mut game, player) = ready("midnight");
-    let id = summon(&mut game, player, "spider", 8.0, "");
+    // Kept from despawning: with no target it may stroll beyond 32 blocks in the noon which
+    // follows.
+    let id = summon(&mut game, player, "spider", 8.0, "{PersistenceRequired:1b}");
     watch(&mut game, player, id, 200);
     assert_eq!(mob(&game, id).hunt.target, Some(player));
     run(&mut game, "time set noon");
