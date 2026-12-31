@@ -56,6 +56,8 @@ pub struct State {
     pub sync_position: bool,
     /// The last movement was stopped horizontally, then vertically.
     pub collided: [bool; 2],
+    /// Its position goes in full (`requiresPrecisePosition`).
+    pub exact: bool,
 }
 
 /// A packet to those who see the entity, and to itself if `to_self`.
@@ -356,7 +358,8 @@ impl Mirror {
 
     fn plan(&mut self, state: &State, tick: u32) -> Placement {
         self.unaligned += 1;
-        if state.on_ground != self.shown.on_ground || self.unaligned > REALIGN_AFTER {
+        if state.exact || state.on_ground != self.shown.on_ground || self.unaligned > REALIGN_AFTER
+        {
             self.unaligned = 0;
             return Placement::Complete;
         }

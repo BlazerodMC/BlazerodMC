@@ -261,9 +261,9 @@ impl LoadedChunks {
         true
     }
 
-    /// `sendBlockUpdated` of a campfire: its entry says what lies on it, for those who see it
-    /// now and those who get the chunk later.
-    fn show_items(&mut self, pos: [i32; 3]) {
+    /// `sendBlockUpdated` of a campfire or a shelf: its entry says what lies on it, for those
+    /// who see it now and those who get the chunk later.
+    pub(crate) fn show_items(&mut self, pos: [i32; 3]) {
         let chunk = chunk_of(pos);
         self.changed_container(chunk);
         self.sync_containers(chunk);

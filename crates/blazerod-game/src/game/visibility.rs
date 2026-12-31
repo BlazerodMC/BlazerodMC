@@ -92,6 +92,7 @@ fn state(player: &Player, head_yaw: f32, velocity: [f64; 3], pushed: bool) -> St
         pushed,
         sync_position: false,
         collided: [false; 2],
+        exact: false,
     }
 }
 

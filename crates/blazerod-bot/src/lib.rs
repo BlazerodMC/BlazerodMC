@@ -12,6 +12,7 @@ mod motion;
 mod rules;
 mod scenario;
 pub mod server;
+mod twin;
 mod world;
 mod worlddiff;
 
@@ -19,6 +20,7 @@ pub use client::Bot;
 pub use diff::{compare, diff};
 pub use load::{Summary, load};
 pub use scenario::{SCENARIOS, run};
+pub use twin::twin;
 pub use world::{Servers, compare_world};
 pub use worlddiff::diff_worlds;
 
