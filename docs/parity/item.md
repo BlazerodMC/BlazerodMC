@@ -506,7 +506,7 @@
 | ITM-0502 | Lead: attach held mobs to a fence (knot) | world/item/LeadItem.java bindPlayerMobs | #95 | todo | | |
 | ITM-0503 | Name tag: renames an entity and makes it persistent | world/item/NameTagItem.java interactLivingEntity | #96 | todo | | |
 | ITM-0504 | Minecart placed on a rail, refused if collision (experimental movement) | world/item/MinecartItem.java useOn | #96 | todo | | |
-| ITM-0505 | Scaffolding: extension in the targeted direction, max distance 7 | world/item/ScaffoldingBlockItem.java updatePlacementContext | #96 | todo | | |
+| ITM-0505 | Scaffolding: extension in the targeted direction, max distance 7 | world/item/ScaffoldingBlockItem.java updatePlacementContext | #96 | wip | #1102 | `game::place::scaffolding_tests` (missing: a click from inside the block while sneaking, the message at the build limit) |
 | ITM-0506 | Blocks placed on water (lily pad) by aiming at the source | world/item/PlaceOnFluidBlockItem.java use | #96 | wip #988 | | `game::place::water_plant_tests` |
 | ITM-0507 | Powder snow bucket: places a block and returns the bucket | world/item/SolidBucketItem.java useOn | #96 | todo | | |
 | ITM-0508 | Shears: stop plant growth | world/item/ShearsItem.java useOn | #96 | todo | | |
