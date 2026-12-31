@@ -38,6 +38,7 @@ pub(crate) mod piston;
 mod rail;
 mod random;
 pub(crate) mod redstone;
+pub(crate) use redstone::is_lightning_rod;
 mod shelf;
 pub(crate) mod shelves;
 mod signs;

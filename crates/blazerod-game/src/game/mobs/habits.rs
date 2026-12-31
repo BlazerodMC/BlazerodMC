@@ -53,7 +53,7 @@ impl Game {
         multiplier(self.effective_difficulty(position))
     }
 
-    pub(super) fn effective_difficulty(&self, position: [f64; 3]) -> f32 {
+    pub(in crate::game) fn effective_difficulty(&self, position: [f64; 3]) -> f32 {
         let time = self.day_time();
         let phase = time.div_euclid(24_000).rem_euclid(8);
         let moon = usize::try_from(phase).map_or(0.0, |phase| MOON[phase]);

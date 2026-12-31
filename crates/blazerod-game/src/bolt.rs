@@ -25,6 +25,8 @@ pub struct Bolt {
     pub(crate) lights: Option<u8>,
     /// It strikes what is around at this tick.
     pub(crate) strikes: bool,
+    /// Seen and heard only: it harms nothing and lights nothing.
+    pub(crate) visual_only: bool,
     pub(crate) removed: bool,
     saved: Option<Box<Compound>>,
 }
@@ -56,6 +58,7 @@ impl Bolt {
             flashes: None,
             lights: None,
             strikes: false,
+            visual_only: false,
             removed: false,
             saved: None,
         }

@@ -76,6 +76,7 @@ pub(super) fn game_with(change: impl FnOnce(&mut Rules)) -> Game {
 /// No creature comes by itself, so that a test has those it makes and a new species changes
 /// none of its draws; [`wild`] for one which wants them.
 pub(super) fn tame(mut game: Game) -> Game {
+    game.natural_strikes = false;
     let rules = &mut game.game_rules.values;
     (rules.spawn_mobs, rules.spawn_monsters) = (false, false);
     game
