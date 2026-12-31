@@ -27,6 +27,7 @@ use crate::map::draw::Surface;
 use crate::sign::{self, Sign};
 use crate::world_change::Chain;
 
+mod bookshelves;
 mod brushables;
 pub(crate) use brushables::{Stroke, brushable, take_out};
 mod comparators;
