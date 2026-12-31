@@ -5,6 +5,7 @@ use blazerod_nbt::{Compound, Tag, write_network};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{ResetScore, SetScore, ShownNumberFormat};
 use blazerod_protocol::{McString, RawNbt, VarInt};
+use blazerod_text::Text;
 
 use super::{Score, Scoreboard, saving};
 use crate::game::{Game, Out, encoded};
@@ -15,6 +16,12 @@ fn network(tag: &Tag) -> Option<Vec<u8>> {
     let mut bytes = Vec::new();
     write_network(Some(tag), &mut bytes).ok()?;
     Some(bytes)
+}
+
+/// The network NBT of `tag` if it is a component: a file edited by hand may hold anything.
+fn component(tag: &Tag) -> Option<Vec<u8>> {
+    Text::from_nbt(tag).0?;
+    network(tag)
 }
 
 /// The number format which `saved` holds, as vanilla's file writes it: which, and the bytes
@@ -33,7 +40,7 @@ pub(super) fn format_of(saved: &Compound) -> Option<(i32, Option<Vec<u8>>)> {
             let style = saving::without(format, &["type"]);
             Some((1, Some(network(&Tag::Compound(style))?)))
         }
-        "fixed" => Some((2, Some(network(format.get("value")?)?))),
+        "fixed" => Some((2, Some(component(format.get("value")?)?))),
         _ => None,
     }
 }
@@ -46,7 +53,7 @@ pub(super) fn shown_format(format: &(i32, Option<Vec<u8>>)) -> ShownNumberFormat
 }
 
 pub(super) fn score_packet(holder: &str, objective: &str, score: &Score) -> Option<Out> {
-    let display = score.saved.get("display").and_then(network);
+    let display = score.saved.get("display").and_then(component);
     let format = format_of(&score.saved);
     encoded(&Clientbound::SetScore(SetScore {
         owner: McString(holder.into()),

@@ -276,3 +276,74 @@ fn a_score_takes_the_name_of_its_holder() {
     run(&mut game, "scoreboard players set #a o 4");
     assert!(!named(sent(&mut game, id)), "no entity has this name");
 }
+
+fn compound(entries: &[(&str, Tag)]) -> Tag {
+    let mut compound = Compound::new();
+    for (key, value) in entries {
+        compound.insert(*key, value.clone());
+    }
+    Tag::Compound(compound)
+}
+
+/// The entry of the list `list` of the file.
+fn entry(data: &Tag, list: &str) -> Compound {
+    let Tag::Compound(data) = data else {
+        panic!("{data:?}");
+    };
+    match data.get(list) {
+        Some(Tag::List(all)) => match all.as_slice() {
+            [Tag::Compound(one)] => one.clone(),
+            other => panic!("{other:?}"),
+        },
+        other => panic!("{other:?}"),
+    }
+}
+
+/// The keys and values of `scoreboard.dat` are vanilla's.
+#[test]
+fn the_file_holds_the_look_as_vanilla_writes_it() {
+    let (mut game, _) = scene();
+    let word = |word: &str| Tag::String(word.into());
+    for line in [
+        "objectives modify o displayautoupdate true",
+        "objectives modify o numberformat fixed \"x\"",
+        "players display name #a o \"Ay\"",
+        "players display numberformat #a o styled {bold:true}",
+    ] {
+        run(&mut game, &format!("scoreboard {line}"));
+    }
+    let data = game.take_scoreboard().unwrap();
+    let objective = entry(&data, "Objectives");
+    assert_eq!(objective.get("display_auto_update"), Some(&Tag::Byte(1)));
+    let fixed = compound(&[("type", word("minecraft:fixed")), ("value", text("x"))]);
+    assert_eq!(objective.get("format"), Some(&fixed));
+    let written = entry(&data, "PlayerScores");
+    assert_eq!(written.get("display"), Some(&text("Ay")));
+    let styled = compound(&[("type", word("minecraft:styled")), ("bold", Tag::Byte(1))]);
+    assert_eq!(written.get("format"), Some(&styled));
+
+    // What is not a component is not sent.
+    let Tag::Compound(mut all) = data else {
+        panic!("not a compound");
+    };
+    let mut broken = entry(&Tag::Compound(all.clone()), "PlayerScores");
+    broken.insert("display", Tag::Int(5));
+    all.insert("PlayerScores", Tag::List(vec![Tag::Compound(broken)]));
+    let (mut read, _) = world(GameType::Creative, &[]);
+    assert!(read.load_scoreboard(&Tag::Compound(all)));
+    let id = arrive(&mut read, GameType::Creative, 2);
+    let joined = sent(&mut read, id);
+    let styled = Some((1, Some(compound(&[("bold", Tag::Byte(1))]))));
+    assert!(joined.contains(&score("#a", 3, None, styled)), "{joined:?}");
+}
+
+/// An objective which no slot shows is changed without a word to the players.
+#[test]
+fn a_hidden_objective_is_not_sent() {
+    let (mut game, id) = scene();
+    run(&mut game, "scoreboard objectives add h dummy");
+    sent(&mut game, id);
+    let line = "scoreboard objectives modify h rendertype hearts";
+    assert_eq!(run(&mut game, line).1, Some(0));
+    assert_eq!(sent(&mut game, id), []);
+}
