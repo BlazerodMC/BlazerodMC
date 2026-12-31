@@ -83,6 +83,7 @@ mod equipping;
 mod expel;
 mod explosion;
 mod fishing;
+mod lectern;
 pub use explosion::Interaction;
 mod experience;
 mod falling;
@@ -1447,6 +1448,18 @@ impl Game {
             input,
             Input::Click { .. } | Input::ContainerButton { .. } | Input::PlaceRecipe { .. }
         );
+        // The buttons of a lectern act on the world: only while its window is valid, and never
+        // for a spectator.
+        if let Input::ContainerButton { container, button } = input
+            && let Some((window, pos)) = playing.reading()
+            && window == container
+        {
+            if playing.player.game_mode != GameType::Spectator && playing.window_valid(&self.chunks)
+            {
+                self.lectern_button(id, pos, button);
+            }
+            return Ok(());
+        }
         // A recipe placed takes a result out of a furnace without paying for it.
         let taking = !matches!(input, Input::PlaceRecipe { .. });
         if click {

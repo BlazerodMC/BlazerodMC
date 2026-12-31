@@ -29,9 +29,22 @@ use crate::world_change::Chain;
 mod comparators;
 mod containers;
 mod detectors;
+mod lecterns;
 mod pistons;
 pub(crate) mod spawners;
 mod workers;
+pub(crate) use lecterns::{page, page_count};
+
+/// Takes `keys` out of `entry`.
+pub(crate) fn take_out(entry: &mut blazerod_nbt::Compound, keys: &[&str]) {
+    let mut kept = blazerod_nbt::Compound::new();
+    for (name, value) in entry.iter() {
+        if !keys.contains(&&*name.to_string_lossy()) {
+            kept.insert(name.clone(), value.clone());
+        }
+    }
+    *entry = kept;
+}
 pub(crate) use containers::News;
 pub(crate) use containers::chunk_of;
 pub(crate) use pistons::Moving;
