@@ -44,7 +44,7 @@ pub(crate) struct Hunt {
     pub(super) asked: Option<u32>,
     pub(super) recalc: i32,
     pub(super) cooldown: i32,
-    pub(super) pathed: Option<[f64; 3]>,
+    pub(crate) pathed: Option<[f64; 3]>,
     pub(super) raising: u32,
     /// Its arms are raised (`Mob.isAggressive`).
     pub(crate) aggressive: bool,
