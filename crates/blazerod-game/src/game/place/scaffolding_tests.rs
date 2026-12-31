@@ -106,11 +106,10 @@ fn it_reaches_six_across_and_the_seventh_falls_and_stands() {
     assert_eq!(scaffold(&game, [9, Y, 2]), holds(0, false));
     // Past seven steps nothing is looked at.
     let count = held(&game, id, 0);
-    for x in 9..=10 {
-        set(&mut game, [x, Y + 1, 2], Block::SCAFFOLDING.default_state());
-    }
+    set(&mut game, [9, Y + 1, 2], Block::SCAFFOLDING.default_state());
     click_face(&mut game, id, [2, Y + 1, 2], Direction::Up);
     assert_eq!(held(&game, id, 0), count);
+    assert!(state(&game, [10, Y + 1, 2]).air());
 }
 
 #[test]
@@ -166,6 +165,41 @@ fn what_lands_where_nothing_holds_it_is_an_item() {
     assert!(state(&game, [2, Y + 1, 2]).air());
     assert!(state(&game, [2, Y + 3, 2]).air());
     assert_eq!(dropped(&game), 1);
+}
+
+#[test]
+fn a_column_climbs_past_the_seven_steps_counted_across() {
+    let (mut game, id) = column();
+    for _ in 0..8 {
+        click_face(&mut game, id, FOOT, Direction::West);
+        run(&mut game, 2);
+    }
+    assert_eq!(scaffold(&game, [2, Y + 9, 2]), holds(0, false));
+}
+
+#[test]
+fn another_block_used_on_scaffolding_goes_beside_it() {
+    let (mut game, id) = column();
+    give(&mut game, id, 0, "minecraft:stone", 1, Vec::new());
+    click_face(&mut game, id, FOOT, Direction::West);
+    assert_eq!(state(&game, FOOT).block(), Block::SCAFFOLDING);
+    assert_eq!(state(&game, [1, Y, 2]).block(), Block::STONE);
+}
+
+#[test]
+fn what_falls_leaves_its_water_behind() {
+    let (mut game, _) = builder(GameType::Survival, "minecraft:scaffolding", &[]);
+    let high = [2, Y + 3, 2];
+    let wet = Block::SCAFFOLDING.default_state();
+    let wet = wet.set(properties::WATERLOGGED, true).unwrap();
+    set(&mut game, high, wet);
+    run(&mut game, 2);
+    assert_eq!(state(&game, high), water(0));
+    // Before what it pours reaches the floor.
+    run(&mut game, 14);
+    let landed = state(&game, FOOT);
+    assert_eq!(landed.block(), Block::SCAFFOLDING);
+    assert_eq!(landed.get(properties::WATERLOGGED), Some(false));
 }
 
 /// The water of the cell at `level`: a source, flowing (1) or falling (8).

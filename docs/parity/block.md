@@ -239,7 +239,7 @@
 | BLK-0235 | Block `TwistingVinesBlock`: twisting_vines | world/level/block/TwistingVinesBlock.java | #65 | done | #974 | game::place::plant_tests, kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, bone_meal_grows_as_vanilla_does |
 | BLK-0236 | Block `TwistingVinesPlantBlock`: twisting_vines_plant | world/level/block/TwistingVinesPlantBlock.java | #65 | done | #974 | game::place::plant_tests, kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, bone_meal_grows_as_vanilla_does |
 | BLK-0237 | Block `UntintedParticleLeavesBlock`: cherry_leaves, pale_oak_leaves, red_poplar_leaves, orange_poplar_leaves, yellow_poplar_leaves, azalea_leaves (+1) | world/level/block/UntintedParticleLeavesBlock.java | #65 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
-| BLK-0238 | Block `VaultBlock`: vault | world/level/block/VaultBlock.java | #65 | todo | | |
+| BLK-0238 | Block `VaultBlock`: vault | world/level/block/VaultBlock.java | #65 | done | | game/vaults/tests.rs |
 | BLK-0239 | Block `VineBlock`: vine | world/level/block/VineBlock.java | #65 | done | #737 | a_vine_holds_and_loses_its_faces_as_in_vanilla, a_vine_is_placed_as_vanilla_places_it |
 | BLK-0240 | Block `WallBannerBlock`: white_wall_banner, orange_wall_banner, magenta_wall_banner, light_blue_wall_banner, yellow_wall_banner, lime_wall_banner (+10) | world/level/block/WallBannerBlock.java | #65 | done | #946 | game::place::banner_tests, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0241 | Block `WallBlock`: snow_brick_wall, resin_brick_wall, cobblestone_wall, mossy_cobblestone_wall, packed_ice_brick_wall, brick_wall (+31) | world/level/block/WallBlock.java | #65 | done | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it |
@@ -321,7 +321,7 @@
 | BLK-0317 | Block entity `test_instance_block` | reports/registries.json (block_entity_type) | #184 | todo | | |
 | BLK-0318 | Block entity `trapped_chest` | reports/registries.json (block_entity_type) | #184 | todo | | |
 | BLK-0319 | Block entity `trial_spawner` | reports/registries.json (block_entity_type) | #184 | todo | | |
-| BLK-0320 | Block entity `vault` | reports/registries.json (block_entity_type) | #184 | todo | | |
+| BLK-0320 | Block entity `vault` | reports/registries.json (block_entity_type) | #184 | done | | vault/tests.rs what_it_keeps_is_read_back_as_written |
 | BLK-0321 | setBlock with flags (neighbors, clients, invisible, known shape, drops, piston, block entity, onPlace) and their effects | world/level/Level.java setBlock | #112 | todo | | |
 | BLK-0322 | Recursion limit of shape updates (512) | world/level/Level.java setBlock | #112 | todo | | |
 | BLK-0323 | Internal order of a placement: section, heightmaps, light, removal of the block entity, affectNeighborsAfterRemoval, onPlace, new block entity | world/level/chunk/LevelChunk.java setBlockState | #116 | todo | | |
@@ -360,8 +360,8 @@
 | BLK-0356 | Maps: incremental sending of pixels and decorations | world/level/saveddata/maps/MapItemSavedData.java getUpdatePacket | #116 | done | #873 | `game::maps::tests::a_map_in_hand_is_drawn_and_sent` |
 | BLK-0357 | Maps: banner markers | world/level/saveddata/maps/MapItemSavedData.java toggleBanner | #116 | todo | | |
 | BLK-0358 | Maps: drawing the terrain around the holder | world/item/MapItem.java update | #111 | done | #859, #873 | `map::tests::maps_are_drawn_as_vanilla_draws_them` |
-| BLK-0359 | Trial vault: states depending on player proximity | world/level/block/entity/vault/VaultState.java tickAndGetNext | #185 | todo | | |
-| BLK-0360 | Vault: key, per-player loot, a single reward | world/level/block/entity/vault/VaultBlockEntity.java tryInsertKey | #185 | todo | | |
+| BLK-0359 | Trial vault: states depending on player proximity | world/level/block/entity/vault/VaultState.java tickAndGetNext | #185 | done | | game/vaults/tests.rs it_wakes_for_a_player_close_by |
+| BLK-0360 | Vault: key, per-player loot, a single reward | world/level/block/entity/vault/VaultBlockEntity.java tryInsertKey | #185 | done | | game/vaults/tests.rs a_key_opens_it |
 | BLK-0361 | Block entity: full NBT and identifier | world/level/block/entity/BlockEntity.java saveWithFullMetadata | #184 | todo | | |
 | BLK-0362 | Block entity: client update packet and tag | world/level/block/entity/BlockEntity.java getUpdatePacket | #184 | todo | | |
 | BLK-0363 | Transfer of components between item and block entity on placement and breaking | world/level/block/entity/BlockEntity.java collectComponents | #184 | todo | | |

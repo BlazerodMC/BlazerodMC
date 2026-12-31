@@ -383,6 +383,8 @@ fn a_coral_fan_on_a_wall_faces_away_from_it() {
     ] {
         let (mut game, id) = builder(GameType::Survival, item, &[]);
         set(&mut game, wall, Block::STONE.default_state());
+        // A wall across from it too: the clicked one is the one taken.
+        set(&mut game, [0, Y, 2], Block::STONE.default_state());
         click_face(&mut game, id, wall, Direction::West);
         let fan = state(&game, [1, Y, 2]);
         assert_eq!(fan.block(), placed);

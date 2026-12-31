@@ -108,11 +108,16 @@ impl Game {
         let step = facing.from([0; 3]).map(f64::from);
         let mut at = [0, 1, 2].map(|a| f64::from(pos[a]) + 0.5 + REACH * step[a]);
         at[1] -= if step[1] == 0.0 { 0.156_25 } else { 0.125 };
+        self.toss(at, step, SPREAD, stack);
+    }
+
+    /// An item thrown from `at` towards `step`, `spread` wide (`spawnItem`).
+    pub(super) fn toss(&mut self, at: [f64; 3], step: [f64; 3], spread: f64, stack: Stack) {
         // Drawn before the item is made, which takes draws of its own.
         let random = &mut self.entities.random;
         let speed = random.next_double() * 0.1 + 0.2;
         let velocity =
-            [step[0] * speed, 0.2, step[2] * speed].map(|mode| random.triangle(mode, SPREAD));
+            [step[0] * speed, 0.2, step[2] * speed].map(|mode| random.triangle(mode, spread));
         let mut item = self.new_item(at, stack);
         item.body.velocity = velocity;
         self.add_item(item);
