@@ -761,8 +761,9 @@ impl Game {
             return;
         };
         let pos = [first.x, first.y, first.z];
-        if block == Block::CRAFTER && self.chunks.set_slot_state(pos, slot, enabled) {
-            self.show_to_viewers([Some(first), None], None);
+        // Whoever looks reads it at the next tick, and again before a click.
+        if block == Block::CRAFTER {
+            self.chunks.set_slot_state(pos, slot, enabled);
         }
     }
 
