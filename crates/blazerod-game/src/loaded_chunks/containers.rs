@@ -754,6 +754,7 @@ impl LoadedChunks {
         }
         self.hold_spawner(pos);
         self.hold_worker(pos);
+        self.hold_detector(pos);
         // A hopper works from the start, before anybody opens it.
         if block == Block::HOPPER {
             self.hold(pos);

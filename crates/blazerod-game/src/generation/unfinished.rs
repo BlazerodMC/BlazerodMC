@@ -5,10 +5,13 @@ use std::collections::{BTreeSet, HashMap};
 use std::hash::Hash;
 use std::sync::Arc;
 
-use blazerod_data::ChunkStatus;
+use blazerod_data::{Block, ChunkStatus};
+use blazerod_nbt::Compound;
 use blazerod_world::saved_chunk::SavedChunk;
 use blazerod_world::ticks::SavedTick;
 use blazerod_worldgen::region::ProtoChunk;
+
+use crate::{block_entity, container, sign};
 
 /// Whether the features of a saved chunk have been run, and whether what decorations of
 /// its neighbours write in it is not to be kept: it has its light, which vanilla only
@@ -89,6 +92,22 @@ pub fn keep(saved: &mut SavedChunk, proto: ProtoChunk, decorated: bool) {
     );
     saved.keep_entities(entities);
     saved.keep_loot(loot.iter().map(|(&pos, loot)| (pos, loot.table, loot.seed)));
+    // A chunk whose features have run is not held as a proto chunk again: what its file
+    // says is what vanilla loads, and a `DUMMY` with items in it would lose them there.
+    if saved.status >= ChunkStatus::FEATURES {
+        saved.replace_dummies(new_entry);
+    }
+}
+
+/// The entry of a new block entity of `block` (`EntityBlock.newBlockEntity`).
+fn new_entry(block: Block, pos: [i32; 3]) -> Option<Compound> {
+    if let Some(kind) = container::held_kind(block) {
+        return Some(container::entity(kind, pos));
+    }
+    if let Some(kind) = block_entity::kind(block) {
+        return Some(block_entity::entity(kind, pos));
+    }
+    Some(sign::entity(sign::kind(block)?, pos))
 }
 
 /// The ticks asked for, if they are not those `held`: those of the file keep their delay

@@ -1,6 +1,6 @@
 //! Concrete powder, which turns into concrete as soon as water touches it.
 
-use blazerod_data::Block;
+use blazerod_data::{Block, BlockState};
 
 use super::context::{FULL, World, is_water_at};
 use super::{Direction, Refusal};
@@ -22,6 +22,26 @@ pub(super) fn hardened<V: BlockView>(
         }
     }
     Ok(None)
+}
+
+/// What the powder `block` which has fallen to `pos`, where `replaced` was, turns into
+/// (`ConcretePowderBlock.onLand`): nothing if it stays powder.
+pub(crate) fn solidified<V: BlockView>(
+    view: &V,
+    heights: std::ops::RangeInclusive<i32>,
+    pos: [i32; 3],
+    replaced: BlockState,
+    block: Block,
+) -> Option<Block> {
+    if block.shape_update() != "ConcretePowderBlock" {
+        None
+    } else if is_water_at(replaced) {
+        concrete(block).ok()
+    } else {
+        hardened(&World { view, heights }, pos, block)
+            .ok()
+            .flatten()
+    }
 }
 
 /// The concrete of the colour of the powder `block`.

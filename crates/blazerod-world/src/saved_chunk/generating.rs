@@ -285,6 +285,32 @@ impl SavedChunk {
         }
     }
 
+    /// Makes the entry of each `DUMMY` from its block, as vanilla does when it loads a
+    /// full chunk (`promotePendingBlockEntity`): `make` answers for the block at a
+    /// position, and one it has none for stays as it is.
+    pub fn replace_dummies(&mut self, make: impl Fn(Block, [i32; 3]) -> Option<Compound>) {
+        let pos = self.chunk.pos();
+        let dummy = Tag::String("DUMMY".into());
+        let waiting = self.block_entity_positions().filter_map(|[x, y, z]| {
+            let at = [pos.x * 16 + x, y, pos.z * 16 + z];
+            let [x, y, z] = at;
+            let entity = self.block_entity(x, y, z)?;
+            (entity.get("id") == Some(&dummy)).then_some(())?;
+            Some((at, make(self.chunk.block(x, y, z).block(), at)?))
+        });
+        let made: Vec<_> = waiting.collect();
+        if made.is_empty() {
+            return;
+        }
+        self.change_block_entities(
+            &made,
+            |_| Compound::new(),
+            |entity, made| {
+                entity.clone_from(made);
+            },
+        );
+    }
+
     /// The entries of `block_entities` for the `wanted` positions only. One at a `new`
     /// position, or missing, becomes vanilla's `DUMMY` (`WorldGenRegion.setBlock`).
     fn keep_block_entities(&mut self, wanted: &BTreeSet<[i32; 3]>, new: &BTreeSet<[i32; 3]>) {
