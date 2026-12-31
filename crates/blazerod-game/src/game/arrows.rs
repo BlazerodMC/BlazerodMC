@@ -324,12 +324,17 @@ impl Game {
                 Entity::Arrow(arrow) => {
                     let hit = arrow.hit.take()?;
                     let trident = arrow.kind == EntityType::TRIDENT;
-                    Some((hit, trident.then(|| arrow.stack.clone())))
+                    let trident = trident.then(|| arrow.stack.clone());
+                    Some((hit, trident, arrow.burning().then_some(arrow.owner)))
                 }
                 _ => None,
             })
             .collect();
-        for ((cell, at, face), trident) in hits {
+        for ((cell, at, face), trident, fire) in hits {
+            // `TntBlock.onProjectileHit`.
+            if let Some(owner) = fire {
+                self.light_tnt_at(cell, owner);
+            }
             if let Some(trident) = trident {
                 self.channel_into_block(&trident, cell, at);
             }
