@@ -529,6 +529,7 @@ impl Game {
 
         self.bring_back_tridents();
         let followers = self.followers();
+        self.push_gliders();
         let targets = self.targets();
         let (game_time, darken) = (self.time, self.sky_darken());
         let peaceful = self.rules.difficulty == Difficulty::Peaceful;
