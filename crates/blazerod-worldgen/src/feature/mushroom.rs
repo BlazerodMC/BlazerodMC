@@ -188,3 +188,6 @@ fn shown(mut state: BlockState, faces: &[(&str, bool)]) -> BlockState {
     }
     state
 }
+
+#[cfg(test)]
+mod tests;
