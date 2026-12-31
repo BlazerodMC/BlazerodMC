@@ -1099,3 +1099,58 @@ impl<'a> Decode<'a> for StopSound {
         })
     }
 }
+
+packet! {
+    /// What an objective looks like, in `ClientboundSetObjectivePacket`.
+    pub struct ShownObjective<'a> {
+        pub display: TextComponentNbt<'a>,
+        /// `RenderType`: integers or hearts.
+        pub render: VarInt,
+        /// A number format follows: none is written yet.
+        pub has_format: bool,
+    }
+}
+
+/// `ClientboundSetObjectivePacket`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SetObjective<'a> {
+    pub name: McString<'a>,
+    /// Added (0), removed (1) or changed (2).
+    pub change: u8,
+    /// Absent when removed.
+    pub shown: Option<ShownObjective<'a>>,
+}
+
+impl Encode for SetObjective<'_> {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        self.name.encode(out)?;
+        self.change.encode(out)?;
+        match &self.shown {
+            Some(shown) => shown.encode(out),
+            None => Ok(()),
+        }
+    }
+}
+
+impl<'a> Decode<'a> for SetObjective<'a> {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let name = McString::decode(reader)?;
+        let change = u8::decode(reader)?;
+        let shown = matches!(change, 0 | 2).then(|| ShownObjective::decode(reader));
+        Ok(Self {
+            name,
+            change,
+            shown: shown.transpose()?,
+        })
+    }
+}
+
+packet! {
+    /// `ClientboundSetDisplayObjectivePacket`.
+    pub struct SetDisplayObjective<'a> {
+        /// `DisplaySlot`.
+        pub slot: VarInt,
+        /// Empty to show nothing.
+        pub objective: McString<'a>,
+    }
+}

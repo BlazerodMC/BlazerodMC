@@ -46,6 +46,7 @@ mod particle;
 mod random;
 mod recipe;
 mod rotate;
+mod scoreboard;
 mod selector;
 mod setblock;
 mod settings;
@@ -149,6 +150,7 @@ enum Action {
     Effect(effect::Effect),
     Execute(execute::Step),
     Experience(experience::Asked),
+    Scoreboard(scoreboard::Asked),
     Fill(fill::Mode),
     Clone(clone::Copying),
     Enchant,
@@ -304,6 +306,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     tree.require(say, 2);
     let message = tree.argument(say, "message", ArgumentType::Message);
     tree.executes(message, Action::Say);
+    scoreboard::register(&mut tree, root);
     let seed = tree.literal(root, "seed");
     tree.require(seed, 2);
     tree.executes(seed, Action::Seed);
@@ -917,6 +920,9 @@ impl Game {
                 }
             }
             Some(Action::Whitelist(action)) => self.whitelist_command(source, *action, output),
+            Some(Action::Scoreboard(asked)) => {
+                self.scoreboard_command(source, *asked, &stage.arguments, output);
+            }
             Some(Action::Execute(step)) => {
                 self.condition_command(source, *step, &stage.arguments, output);
             }

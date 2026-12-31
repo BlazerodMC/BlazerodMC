@@ -107,6 +107,7 @@ const SAID: &[(&str, Option<i32>)] = &[
     ("list", Some(2)),
     ("list uuids", Some(2)),
     ("say hi", Some(1)),
+    ("scoreboard objectives add a dummy", Some(1)),
     ("execute as @a run say hi", Some(1)),
     ("me waves", Some(1)),
     ("msg @a hi", Some(2)),
@@ -402,6 +403,10 @@ const VANILLA: &[(&str, &str)] = &[
     ("save-off", "SaveOffCommand: 1"),
     ("save-on", "SaveOnCommand: 1"),
     ("say", "SayCommand: 1"),
+    (
+        "scoreboard",
+        "ScoreboardCommand: how many objectives, or 0 for a slot",
+    ),
     ("seed", "SeedCommand: (int)seed"),
     ("setblock", "SetBlockCommand: 1"),
     ("setidletimeout", "SetPlayerIdleTimeoutCommand: the minutes"),

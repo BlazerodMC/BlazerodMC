@@ -459,6 +459,21 @@ One store holds every entity which is not a player (`entities.rs`): a list in ID
 
 **Natural spawning** (#902, cows, pigs, zombies and spiders so far). Before the random ticks, each tick tries the categories under their cap for which the server has a species: the creatures every 400 ticks, the monsters every tick, unless in peaceful or `spawn_monsters` is off, where it is dark enough by vanilla's draws. The creatures which count against the caps are counted per chunk and category as they come, go and move (`entities/census.rs`), not anew each tick; a debug assertion in the spawn round compares both. A tick costs one sum per player of the chunks around them, and looks at the chunks of the players under a cap only (`game/spawning.rs`); for each of them and a category, one column is drawn and 12 places at most are looked at (`game/spawning/place.rs`). A species appears by itself once it has a `spawn_rule`; the biome lists (`game/spawning/lists.rs`) name many the server does not have, whose packs come to nothing. A chunk read before the status `spawn` also gets its first creatures once (`game/spawning/first.rs`), the first time its entities are listed, from its decoration seed: at most 64 waiting chunks are looked at and 4 filled in a tick, and a filled one is written `full`. One for which only missing species were drawn, or which holds entities of its generation, keeps its status for vanilla to finish.
 
+**What appears in the dark, beside vanilla** (main 2c492480, vanilla 26.4.1, flat world, seed 16, view and simulation distance 10, one player 1,000 blocks from the spawn, midnight, normal). Creatures sent to the player in six spells of 60 s each, one run on each server:
+
+| Kind | Vanilla | BlazerodMC |
+|---|---|---|
+| zombie | 153 | 310 |
+| skeleton | 166 | 364 |
+| spider | 191 | 0 |
+| creeper | 144 | 0 |
+| enderman | 11 | 0 |
+| slime | 9 | 0 |
+| witch, zombie horse | 3 | 0 |
+| **All monsters** | **677** | **674** |
+
+The cap fills alike; the two kinds there then were fill it alone. Order of the difficulty and the rule matters in vanilla: it reads `spawn_mobs` for monsters only when the difficulty or `spawn_monsters` changes, so a rule turned on after the difficulty was set brings none. We read it each tick.
+
 ## Commands
 
 A command is parsed and run at once. To come with `/execute` and functions, as in vanilla: an engine without recursion (an execution queue with frames, quota, branches and return callbacks), functions parsed on loading, macro lines parsed on call with a small cache.
