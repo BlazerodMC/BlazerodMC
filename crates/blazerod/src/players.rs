@@ -240,7 +240,8 @@ fn sequences(dir: &WorldDir) -> io::Result<RandomSequences> {
 
 /// The search of `/locate`: that of the noise terrain, or in a flat world, which has no
 /// structure here, its one biome at the first block vanilla looks at.
-fn locator(world: &World) -> io::Result<Locator> {
+fn locator(world: &World, source: &Arc<Source>) -> io::Result<Locator> {
+    let stored = source.stored_structures();
     let noise = world.noise.clone();
     let flat = match &world.terrain {
         Terrain::Flat(flat) => Some(flat.biome),
@@ -263,11 +264,16 @@ fn locator(world: &World) -> io::Result<Locator> {
         Wanted::Structures(wanted) => Answer::Place(
             noise
                 .as_ref()
-                .and_then(|noise| noise.closest_structure(job.origin, wanted)),
+                // As far as `/locate` looks: 100 squares of each grid.
+                .and_then(|noise| noise.closest_structure_within(job.origin, wanted, 100, &stored)),
         ),
         Wanted::Chart(chart) => Answer::Chart(noise.as_ref().and_then(|noise| {
-            let (at, _) =
-                noise.closest_structure_within(job.origin, chart.structures, chart.radius)?;
+            let (at, _) = noise.closest_structure_within(
+                job.origin,
+                chart.structures,
+                chart.radius,
+                &stored,
+            )?;
             Some((at, noise.preview_map([at[0], at[2]], chart.scale)))
         })),
     })
@@ -319,7 +325,7 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     if let Some(noise) = &world.noise {
         source.start_generation(noise.clone(), Some(saver.handle()))?;
     }
-    let locator = locator(world)?;
+    let locator = locator(world, &source)?;
     let players = Players {
         game: Game::new(rules, level.time),
         locator,

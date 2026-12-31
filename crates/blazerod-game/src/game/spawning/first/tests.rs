@@ -241,6 +241,27 @@ fn a_chunk_whose_entities_are_taken_is_to_be_written() {
     assert!(game.chunks.take_entities(HERE).is_empty());
 }
 
+#[test]
+fn one_saved_without_a_uuid_is_kept_beside_another() {
+    let nameless = |kind: &str| {
+        let mut entity = Compound::new();
+        entity.insert("id", Tag::String(kind.into()));
+        entity
+    };
+    let kept = |pos| {
+        let villager = nameless("minecraft:villager");
+        if pos == HERE {
+            vec![villager]
+        } else {
+            Vec::new()
+        }
+    };
+    let stored = [nameless("minecraft:camel")];
+    let stored = Some(&stored[..]);
+    let mut game = ground_with(ChunkStatus::LIGHT, 20, false, &[], |_| {}, kept, stored);
+    assert_eq!(written(&mut game).len(), 2);
+}
+
 /// Position and yaw, by position.
 fn made(game: &Game) -> Vec<[f64; 4]> {
     let entries = game.entities.store.live();

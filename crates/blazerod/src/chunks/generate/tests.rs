@@ -930,3 +930,117 @@ fn the_light_does_not_wait_for_chunks_which_will_not_be_made() {
     light.close();
     server.close();
 }
+
+/// The chunks around the start of the village of seed 1, which is in chunk (40, 51).
+fn village() -> Vec<ChunkPos> {
+    (0..25)
+        .map(|i| ChunkPos {
+            x: 38 + i % 5,
+            z: 49 + i / 5,
+        })
+        .collect()
+}
+
+fn paths(chunk: &[u16]) -> usize {
+    let path = |&&id: &&u16| {
+        BlockState::from_id(id).is_some_and(|state| state.block() == Block::DIRT_PATH)
+    };
+    chunk.iter().filter(path).count()
+}
+
+/// The kinds of the entities and block entities the files hold, chunk by chunk.
+fn held_by_the_files(dir: &std::path::Path, positions: &[ChunkPos]) -> Vec<Vec<String>> {
+    let server = Server::with(noise_of(1), dir, 1);
+    let ids = |&pos: &ChunkPos| {
+        let saved = server.saved(pos).unwrap();
+        let root = saved.write(&super::super::DIMENSION);
+        let mut ids = Vec::new();
+        for list in ["entities", "block_entities"] {
+            if let Some(Tag::List(held)) = root.get(list) {
+                for tag in held {
+                    let Tag::Compound(held) = tag else {
+                        panic!("{list}")
+                    };
+                    ids.push(format!("{list} {:?}", held.get("id")));
+                }
+            }
+        }
+        ids.sort();
+        ids
+    };
+    let ids = positions.iter().map(ids).collect();
+    server.close();
+    ids
+}
+
+/// A stop with a village half made: the next run ends with the village of one which was
+/// never stopped, nothing in it twice.
+#[test]
+fn a_village_half_made_at_a_stop_is_finished_as_if_there_had_been_none() {
+    let asked = village();
+    let whole_dir = test_dir("generate-village-whole");
+    let server = Server::with(noise_of(1), &whole_dir, 3);
+    let whole = server.blocks(&asked);
+    server.close();
+    assert!(whole.iter().any(|chunk| paths(chunk) > 0));
+    let dir = test_dir("generate-village-stopped");
+    let server = Server::with(noise_of(1), &dir, 3);
+    let mut loader = super::super::Loader::start(&server.source).unwrap();
+    let changes = asked.iter().map(|&pos| (pos, true)).collect();
+    // The center of `blocks`: the order of the decorations is that of the requests.
+    loader.request(changes, vec![ChunkPos { x: 0, z: 0 }]);
+    let decorated = |server: &Server| {
+        let features = |&&pos: &&ChunkPos| server.status(pos) == Some(ChunkStatus::FEATURES);
+        asked.iter().filter(features).count()
+    };
+    // Until the chunk the village starts in is on disk with its blocks.
+    let start = ChunkPos { x: 40, z: 51 };
+    while server.status(start) != Some(ChunkStatus::FEATURES) {
+        thread::sleep(Duration::from_millis(1));
+    }
+    loader.close();
+    server.close();
+    let server = Server::with(noise_of(1), &dir, 3);
+    let done = decorated(&server);
+    assert!((1..25).contains(&done), "{done}");
+    assert!(server.blocks(&asked) == whole);
+    server.close();
+    let held = held_by_the_files(&dir, &asked);
+    assert!(held.iter().any(|ids| !ids.is_empty()));
+    assert_eq!(held, held_by_the_files(&whole_dir, &asked));
+}
+
+/// Land saved without the village, as of a world played before villages: nothing of it
+/// appears beside its start, and it is cut at the edge of land which starts elsewhere.
+#[test]
+fn a_village_is_not_built_beside_land_saved_without_it() {
+    let old = |name: &str, pos: ChunkPos| {
+        let dir = test_dir(name);
+        let server = Server::with(noise_of(1), &dir, 3);
+        let held = noise().held(pos);
+        let mut root = held.saved.write(&super::super::DIMENSION);
+        root.insert("Heightmaps", Tag::Compound(Compound::new()));
+        root.insert("structures", Tag::Compound(Compound::new()));
+        let mut nbt = Vec::new();
+        blazerod_nbt::write_named(&root, &mut nbt);
+        let mut regions = blazerod_world::region::RegionStorage::new(
+            &server.source.folder,
+            Compression::Deflate,
+            false,
+        );
+        regions.write(pos, &nbt).unwrap();
+        regions.close().unwrap();
+        let blocks = server.blocks(&village());
+        let saved = server.saved(pos).unwrap();
+        assert_eq!(saved.status, ChunkStatus::TERRAIN, "{name}");
+        server.close();
+        blocks
+    };
+    let start = ChunkPos { x: 40, z: 51 };
+    let beside = old("generate-village-old-start", start);
+    assert_eq!(beside.iter().map(|chunk| paths(chunk)).sum::<usize>(), 0);
+    let cut = old("generate-village-old-edge", ChunkPos { x: 42, z: 51 });
+    let at = village().iter().position(|&pos| pos.x == 42 && pos.z == 51);
+    assert_eq!(paths(&cut[at.unwrap()]), 0);
+    assert!(cut.iter().any(|chunk| paths(chunk) > 0));
+}

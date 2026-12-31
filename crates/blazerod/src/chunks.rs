@@ -20,7 +20,7 @@ use std::time::UNIX_EPOCH;
 use blazerod_data::synced::WORLDGEN_BIOME;
 use blazerod_game::generation::{Generator, NoiseGenerator};
 use blazerod_game::loaded_chunks::{LoadedChunk, Loading};
-use blazerod_nbt::{Compound, read_named};
+use blazerod_nbt::{Compound, Tag, read_named};
 use blazerod_world::ChunkPos;
 use blazerod_world::Error;
 use blazerod_world::light::ChunkLight;
@@ -62,6 +62,13 @@ pub struct Source {
     /// The groups of `unsaved` to be written as one which the writer has not taken yet.
     /// Locked before `unsaved`.
     together: Mutex<Vec<HashSet<ChunkPos>>>,
+    /// What the saved chunks which were read for their starts answered. A saved chunk
+    /// keeps the starts it has, so an answer stays true; that of a chunk which is not saved
+    /// is not kept.
+    checked: Mutex<HashMap<ChunkPos, Compound>>,
+    /// How many saved chunks were read for their starts.
+    #[cfg(test)]
+    checks: AtomicUsize,
     /// The most chunks written under one journal so far.
     #[cfg(test)]
     largest: AtomicUsize,
@@ -86,6 +93,22 @@ pub struct Source {
     time: AtomicI64,
 }
 
+/// The most answers kept of saved chunks read for their starts.
+const CHECKED: usize = 4096;
+
+/// The `structures` of a chunk, its starts by name alone.
+fn starts_named(structures: Option<&Compound>) -> Compound {
+    let mut starts = Compound::new();
+    if let Some(Tag::Compound(held)) = structures.and_then(|held| held.get("starts")) {
+        for (name, _) in held.iter() {
+            starts.insert(name.clone(), Tag::Compound(Compound::new()));
+        }
+    }
+    let mut named = Compound::new();
+    named.insert("starts", Tag::Compound(starts));
+    named
+}
+
 /// One thread's read access to the region files.
 pub struct Reader {
     regions: RegionStorage,
@@ -103,6 +126,9 @@ impl Source {
             copying: Mutex::new(()),
             unsaved: Mutex::default(),
             together: Mutex::default(),
+            checked: Mutex::default(),
+            #[cfg(test)]
+            checks: AtomicUsize::default(),
             #[cfg(test)]
             largest: AtomicUsize::default(),
             refused: AtomicUsize::new(0),
@@ -202,16 +228,48 @@ impl Source {
         (bytes, reader.regions.is_damaged(pos))
     }
 
-    /// The `structures` of the chunk at `pos` if it is saved, or waits to be: what was
-    /// built in a world already is not asked from the seed. None for one which is new, or
-    /// which cannot be read: that one is made again, with its starts.
+    /// What `/locate` asks of the saved chunks, on its own thread.
+    pub(crate) fn stored_structures(
+        self: &Arc<Self>,
+    ) -> impl Fn(ChunkPos) -> Option<Compound> + Send + use<> {
+        let source = Arc::clone(self);
+        let reader = RefCell::new(source.regions());
+        move |at| source.saved_structures(&mut reader.borrow_mut(), at)
+    }
+
+    /// The names of the starts of the chunk at `pos`, as its `structures`, if it is saved
+    /// or waits to be: what was built in a world already is not asked from the seed. None
+    /// for one which is new, or which cannot be read: that one is made again, with its
+    /// starts.
     fn saved_structures(&self, reader: &mut Reader, pos: ChunkPos) -> Option<Compound> {
-        let held = |saved: &SavedChunk| saved.structures().cloned().unwrap_or_default();
         if let Some((chunk, ..)) = self.unsaved().get(&pos) {
-            return chunk.saved().map(held);
+            return chunk.saved().map(|saved| starts_named(saved.structures()));
+        }
+        if let Some(held) = self.checked().get(&pos) {
+            return Some(held.clone());
         }
         let bytes = self.bytes(reader, pos).0.ok()??;
-        decode(&bytes, pos).ok().as_ref().map(held)
+        #[cfg(test)]
+        self.checks.fetch_add(1, Ordering::SeqCst);
+        // The rest of the chunk is not made into one.
+        let (root, _) = read_named(&bytes, u64::MAX).ok()?;
+        root.get("status")?;
+        let structures = match root.get("structures") {
+            Some(Tag::Compound(structures)) => Some(structures),
+            _ => None,
+        };
+        let held = starts_named(structures);
+        let mut checked = self.checked();
+        // As `StructureCheck` empties its sets.
+        if checked.len() >= CHECKED {
+            checked.clear();
+        }
+        checked.insert(pos, held.clone());
+        Some(held)
+    }
+
+    fn checked(&self) -> MutexGuard<'_, HashMap<ChunkPos, Compound>> {
+        self.checked.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// [`Self::generate`] beside what the world has already.

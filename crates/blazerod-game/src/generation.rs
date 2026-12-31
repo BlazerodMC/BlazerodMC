@@ -31,7 +31,7 @@ use blazerod_worldgen::biome::{
 };
 use blazerod_worldgen::density::{Function, Registries};
 use blazerod_worldgen::feature::Features;
-use blazerod_worldgen::structure::{Placement, StructureState, Structures};
+use blazerod_worldgen::structure::{Placement, StructureState, Structures, nbt};
 use blazerod_worldgen::terrain::{Biome, Carvers, ChunkBlocks, Rules, Terrain};
 use serde_json::{Map, Value};
 
@@ -256,18 +256,21 @@ impl NoiseGenerator {
         origin: [i32; 3],
         wanted: &[&str],
     ) -> Option<([i32; 3], &'static str)> {
-        self.closest_structure_within(origin, wanted, 100)
+        self.closest_structure_within(origin, wanted, 100, &|_| None)
     }
 
-    /// The same no further than `radius` squares of the grid of each set.
+    /// The same no further than `radius` squares of the grid of each set, in a world part
+    /// of which is saved: there a chunk answers by the starts it holds (`StructureCheck`),
+    /// not by the seed.
     #[must_use]
     pub fn closest_structure_within(
         &self,
         origin: [i32; 3],
         wanted: &[&str],
         radius: i32,
+        stored: Stored<'_>,
     ) -> Option<([i32; 3], &'static str)> {
-        self.search_structure(origin, wanted, radius, &mut 0)
+        self.search_structure(origin, wanted, radius, stored, &mut 0)
     }
 
     /// [`Self::closest_structure_within`], counting in `tried` the chunks asked for their starts.
@@ -276,6 +279,7 @@ impl NoiseGenerator {
         origin: [i32; 3],
         wanted: &[&str],
         radius: i32,
+        stored: Stored<'_>,
         tried: &mut usize,
     ) -> Option<([i32; 3], &'static str)> {
         let state = self.structures.as_ref()?;
@@ -325,8 +329,16 @@ impl NoiseGenerator {
                         return None;
                     }
                     *tried += 1;
-                    let starts = self.terrain.structure_starts(state, &self.source, chunk);
-                    let start = starts.iter().find_map(|start| name(start.structure))?;
+                    let [x, z] = chunk;
+                    let start = if let Some(held) = stored(ChunkPos { x, z }) {
+                        let mut entries = placed.entries.iter();
+                        entries.find_map(|entry| {
+                            name(entry.structure).filter(|name| nbt::has_start(&held, name))
+                        })?
+                    } else {
+                        let starts = self.terrain.structure_starts(state, &self.source, chunk);
+                        starts.iter().find_map(|start| name(start.structure))?
+                    };
                     Some((placed.placement.locate_pos(chunk), start))
                 });
                 if let Some(first) = first

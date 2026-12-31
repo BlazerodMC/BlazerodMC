@@ -600,7 +600,8 @@ fn a_chunk_made_beside_saved_land_is_told_what_that_land_holds() {
         flat: flat_generator(&FlatSettings::default_with(plains)),
         seen: Arc::clone(&seen),
     };
-    let source = Source::new(&dir, asks).unwrap();
+    // Behind an `Arc`, as the generator of a running server is.
+    let source = Source::new(&dir, Arc::new(asks)).unwrap();
     let mut reader = source.regions();
     let next = ChunkPos {
         x: SPAWN.x + 1,
@@ -608,10 +609,39 @@ fn a_chunk_made_beside_saved_land_is_told_what_that_land_holds() {
     };
     source.load(&mut reader, next).unwrap();
     let mut root = flat.chunk(SPAWN);
-    let mut structures = Compound::new();
-    structures.insert("starts", Tag::Compound(Compound::new()));
-    root.insert("structures", Tag::Compound(structures.clone()));
+    let held = |start: Compound| {
+        let mut starts = Compound::new();
+        starts.insert("minecraft:village_plains", Tag::Compound(start));
+        let mut structures = Compound::new();
+        structures.insert("starts", Tag::Compound(starts));
+        structures
+    };
+    let mut start = Compound::new();
+    start.insert("ChunkX", Tag::Int(SPAWN.x));
+    root.insert("structures", Tag::Compound(held(start)));
+    // Its name alone is kept.
+    let structures = held(Compound::new());
     flat.store_chunk(SPAWN, &root);
     source.load(&mut source.regions(), next).unwrap();
-    assert_eq!(*seen.lock().unwrap(), [None, Some(structures)]);
+    assert_eq!(*seen.lock().unwrap(), [None, Some(structures.clone())]);
+    // A chunk saved without its terrain is made beside the same land.
+    let west = ChunkPos {
+        x: SPAWN.x - 1,
+        z: SPAWN.z,
+    };
+    let mut unbuilt = without(&flat.chunk(west), &["sections", "Heightmaps"]);
+    unbuilt.insert("status", Tag::String("minecraft:structure_starts".into()));
+    flat.store_chunk(west, &unbuilt);
+    source.load(&mut source.regions(), west).unwrap();
+    assert_eq!(seen.lock().unwrap()[2], Some(structures.clone()));
+    // What `/locate` is given answers the same.
+    let source = Arc::new(source);
+    let stored = source.stored_structures();
+    assert_eq!(stored(SPAWN), Some(structures));
+    assert_eq!(stored(next), None);
+    // Read once, whoever asks and however often; what is not saved is asked again.
+    assert_eq!(source.checks.load(Ordering::SeqCst), 1);
+    flat.store_chunk(next, &flat.chunk(next));
+    assert!(source.stored_structures()(next).is_some());
+    assert_eq!(source.checks.load(Ordering::SeqCst), 2);
 }

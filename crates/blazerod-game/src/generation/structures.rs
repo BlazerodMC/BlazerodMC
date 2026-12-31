@@ -370,6 +370,17 @@ mod tests {
         let own = generator.new_structures(source, &|_| None);
         assert!(refers(&|at| (at == source).then(|| own.clone())));
         assert!(!refers(&|at| (at == source).then(Compound::new)));
+        // `/locate` asks a saved chunk, not the seed.
+        let found = generator.closest_structure(origin, &[NAME]);
+        let locate = |radius, stored: Stored<'_>| {
+            generator.closest_structure_within(origin, &[NAME], radius, stored)
+        };
+        assert_eq!(
+            locate(100, &|at| (at == source).then(|| own.clone())),
+            found
+        );
+        assert_ne!(locate(100, &|at| (at == source).then(Compound::new)), found);
+        assert_eq!(locate(3, &|_| Some(Compound::new())), None);
         // What another chunk holds says nothing of this village.
         assert!(refers(&|at| (at != source).then(Compound::new)));
     }
@@ -577,9 +588,9 @@ mod tests {
         let generator = overworld();
         let treasure = ["minecraft:buried_treasure"];
         // The treasure of seed 1 is 28 chunks west of the origin.
-        let near = generator.closest_structure_within([0, 64, 0], &treasure, 27);
+        let near = generator.closest_structure_within([0, 64, 0], &treasure, 27, &|_| None);
         assert_eq!(near, None);
-        let found = generator.closest_structure_within([0, 64, 0], &treasure, 28);
+        let found = generator.closest_structure_within([0, 64, 0], &treasure, 28, &|_| None);
         assert_eq!(found, Some(([-439, 0, -343], treasure[0])));
 
         let colors = generator.preview_map([-439, -343], 1);
@@ -645,12 +656,12 @@ mod tests {
             "minecraft:end_city",
         ] {
             let mut tried = 0;
-            let found = generator.search_structure([0, 64, 0], &[name], 100, &mut tried);
+            let found = generator.search_structure([0, 64, 0], &[name], 100, &|_| None, &mut tried);
             assert_eq!((found, tried), (None, 0), "{name}");
         }
         let both = ["minecraft:ruined_portal_nether", "minecraft:ruined_portal"];
         let mut tried = 0;
-        let found = generator.search_structure([0, 64, 0], &both, 100, &mut tried);
+        let found = generator.search_structure([0, 64, 0], &both, 100, &|_| None, &mut tried);
         let alone = generator.closest_structure([0, 64, 0], &both[1..]);
         assert_eq!(found, alone);
         assert!(found.is_some() && tried > 0);
