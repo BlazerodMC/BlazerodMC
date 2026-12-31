@@ -33,9 +33,9 @@ const REFUSAL: i64 = 15;
 /// The ticks between two items shown.
 const SHOWN: i64 = 20;
 /// How high over its bottom the stacks come out: 1.2, less what a throw upwards drops.
-const MOUTH: f64 = 1.2 - 0.125;
+pub(super) const MOUTH: f64 = 1.2 - 0.125;
 /// Three times narrower than a dispenser throws.
-const SPREAD: f64 = 0.017_227_5 * 2.0;
+pub(super) const SPREAD: f64 = 0.017_227_5 * 2.0;
 
 fn phase(state: BlockState) -> VaultState {
     let phase = state.get(properties::VAULT_STATE);
@@ -204,7 +204,7 @@ impl Game {
 
     /// Draws the table `name` for `player`, holding the key. What is only shown is drawn from
     /// the random of the level, not from the sequence of the table.
-    fn reward(
+    pub(super) fn reward(
         &mut self,
         [x, y, z]: [i32; 3],
         name: &str,
