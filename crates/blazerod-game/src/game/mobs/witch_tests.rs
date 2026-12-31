@@ -121,6 +121,9 @@ fn a_hurt_witch_drinks_stands_still_and_heals() {
     assert!(shown.iter().any(|name| name == "SetEquipment"), "{shown:?}");
     let drinking = mob(&game, id);
     assert_eq!(drinking.movement_speed(), 0.0);
+    let mut hasty = drinking.clone();
+    hasty.add_effect(MobEffect::SPEED, Instance::new(100, 0));
+    assert_eq!(hasty.movement_speed(), 0.0);
     assert!(drinking.tag("equipment").is_some());
     assert!(data(&drinking).iter().any(|field| field.0 == USING_ITEM));
     for _ in 0..34 {

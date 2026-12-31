@@ -487,14 +487,14 @@ impl Mob {
     /// What it walks at, as its attributes make it.
     pub(crate) fn movement_speed(&self) -> f64 {
         let range = (self.species.speed, 0.0, 1024.0);
-        let boost = self.young_boost();
-        let speed = attribute_with(self.attributes(), "minecraft:movement_speed", range, boost);
-        // `SPEED_MODIFIER_DRINKING`, added to what the attribute makes.
-        if self.drinks() {
-            (speed - witch::SLOWED).max(0.0)
-        } else {
-            speed
-        }
+        // `SPEED_MODIFIER_DRINKING`, an amount added: it acts before any proportion, so
+        // swiftness gives nothing back. A witch is never young.
+        let drinking = self.drinks().then(|| Identifier::parse("drinking").ok());
+        let extra = match drinking.flatten() {
+            Some(id) => Some((id, 0, -witch::SLOWED)),
+            None => self.young_boost(),
+        };
+        attribute_with(self.attributes(), "minecraft:movement_speed", range, extra)
     }
 
     /// Changes the list of attributes, and holds the health within the maximum they make.
