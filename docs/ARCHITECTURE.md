@@ -362,6 +362,8 @@ What the chunk file keeps of a block entity (`SavedChunk::block_entity`) is read
 
 **Temporary difference from vanilla:** a block whose contents cannot all be given cannot be broken, and the client gets it back: a loot table which is not drawn (one the server refuses, or in a dispenser, dropper, hopper, crafter or cracked pot), an item which cannot be read, bees which would come out of a hive broken without silk touch. It lasts until every loot table and container is handled and bees exist.
 
+**Chiseled bookshelves** (`game/bookshelves.rs`). A container of six books without a menu: hoppers and droppers work on it as on any. Each change of a slot, whoever makes it, sets the slot last touched, which a comparator reads, and the state which shows the books.
+
 ## A right click on a block
 
 `game/prediction.rs` checks the packet (sequence, reach, clicked point) and queues the two blocks

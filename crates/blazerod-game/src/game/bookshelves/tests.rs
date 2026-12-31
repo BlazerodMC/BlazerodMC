@@ -216,3 +216,46 @@ fn the_books_and_the_slot_last_touched_are_saved_and_fall_out() {
     let mut items = game.items().iter();
     assert!(items.any(|one| one.stack.kind.item == Item::BOOK));
 }
+
+#[test]
+fn a_full_hopper_under_it_leaves_the_books() {
+    let (mut game, id) = shelf(GameType::Survival);
+    let below = [AT[0], Y - 1, AT[2]];
+    game.chunks
+        .change_block(below, Block::HOPPER.default_state(), UPDATE_ALL);
+    let stone = Slot::Stack(stack(Item::STONE, 64));
+    for slot in 0..5 {
+        assert!(game.chunks.set_slot(below, slot, stone.clone()));
+    }
+    put(&mut game, id, None, Item::BOOK, 1);
+    click(&mut game, id, 0.1, 0.9, false);
+    run(&mut game, 20);
+    assert_eq!(taken(&game), [0]);
+    let held = game.chunks.container(below).expect("a hopper");
+    assert!(held.iter().all(|slot| *slot == stone));
+}
+
+#[test]
+fn a_comparator_reads_the_slot_last_touched() {
+    let (mut game, id) = shelf(GameType::Survival);
+    let comparator = [AT[0], Y, AT[2] + 1];
+    let under = [AT[0], Y - 1, AT[2] + 1];
+    game.chunks
+        .change_block(under, Block::STONE.default_state(), UPDATE_ALL);
+    let state = Block::COMPARATOR.default_state();
+    let state = state.set(properties::FACING, properties::Facing::North);
+    game.chunks
+        .change_block(comparator, state.expect("a comparator"), UPDATE_ALL);
+    put(&mut game, id, None, Item::BOOK, 1);
+    click(&mut game, id, 0.5, 0.1, false);
+    run(&mut game, 4);
+    assert_eq!(game.chunks.comparator_output(comparator), 5);
+    click(&mut game, id, 0.5, 0.1, false);
+    run(&mut game, 4);
+    // Emptied again: the slot is the same.
+    assert_eq!(game.chunks.comparator_output(comparator), 5);
+    put(&mut game, id, None, Item::BOOK, 1);
+    click(&mut game, id, 0.1, 0.9, false);
+    run(&mut game, 4);
+    assert_eq!(game.chunks.comparator_output(comparator), 1);
+}
