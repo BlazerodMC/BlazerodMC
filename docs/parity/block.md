@@ -347,7 +347,7 @@
 | BLK-0343 | Entities in fire: ignition and damage | world/level/block/BaseFireBlock.java entityInside | #113 | wip |  | `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` (missing: dropped items are not burnt) |
 | BLK-0344 | Campfire: lighting by a flaming projectile | world/level/block/CampfireBlock.java onProjectileHit | #113 | todo | | |
 | BLK-0345 | Campfire: extinguishing by water and ejection | world/level/block/CampfireBlock.java douse | #113 | todo | | |
-| BLK-0346 | TNT: priming by redstone, fire or projectile, gamerule tnt_explodes | world/level/block/TntBlock.java prime | #116 | wip |  | a_signal_lights_it_and_it_goes_after_its_fuse, fire_which_eats_it_lights_it, flint_and_steel_lights_the_tnt_in_front_and_wears (missing: a burning projectile does not light it) |
+| BLK-0346 | TNT: priming by redstone, fire or projectile, gamerule tnt_explodes | world/level/block/TntBlock.java prime | #116 | done |  | a_signal_lights_it_and_it_goes_after_its_fuse, fire_which_eats_it_lights_it, flint_and_steel_lights_the_tnt_in_front_and_wears, a_burning_arrow_lights_tnt |
 | BLK-0347 | TNT primed by an explosion with a shortened delay | world/level/block/TntBlock.java wasExploded | #116 | done | | another_tnt_goes_off_soon_after |
 | BLK-0348 | Bed: sleep, spawn, explosion where the rule requires it | world/level/block/AbstractBedBlock.java useWithoutItem | #112 | todo | | |
 | BLK-0349 | Respawn anchor: charging | world/level/block/RespawnAnchorBlock.java useItemOn | #115 | todo | | |
@@ -502,7 +502,7 @@
 | BLK-0498 | Concrete powder: stops on contact with water while falling | world/entity/item/FallingBlockEntity.java tick | #111 | todo | | |
 | BLK-0499 | Falling block: damage to entities, wear of anvils | world/entity/item/FallingBlockEntity.java causeFallDamage | #55 | todo | | |
 | BLK-0500 | Falling block: restoring the block entity, max lifetime, portal passage to the End | world/entity/item/FallingBlockEntity.java tick | #55 | wip | #947 | one_which_stays_too_long_in_the_air_is_given_up (missing: no passage to the End) |
-| BLK-0501 | Primed TNT: fuse, physics, explosion 4, gamerule tnt_explodes | world/entity/item/PrimedTnt.java tick | #111 | wip |  | it_hops_as_it_is_lit_and_comes_down (missing: does not explode) |
+| BLK-0501 | Primed TNT: fuse, physics, explosion 4, gamerule tnt_explodes | world/entity/item/PrimedTnt.java tick | #111 | wip |  | it_hops_as_it_is_lit_and_comes_down, a_tnt_which_burns_down_digs_a_hole, a_tnt_is_thrown_and_keeps_its_fuse (missing: currents do not push it) |
 | BLK-0502 | TNT that went through a portal: does not damage portals | world/entity/item/PrimedTnt.java USED_PORTAL_DAMAGE_CALCULATOR | #111 | todo | | |
 | BLK-0503 | Block collisions: sweeping a box, neighbors with overflowing shapes and moving piston | world/level/BlockCollisions.java computeNext | #112 | done | #917, #894 | a_piston_which_faces_up_lifts_what_is_on_it, no_shape_reaches_further_than_the_lazy_reading_looks, collision::tests |
 | BLK-0504 | Main supporting block under an entity | world/level/CollisionGetter.java findSupportingBlock | #55 | todo | | |
@@ -520,10 +520,10 @@
 | BLK-0516 | Water bottle on dirt: mud | world/item/PotionItem.java useOn | #112 | todo | | |
 | BLK-0517 | Shears: stopping the growth of a plant, wear when mining | world/item/ShearsItem.java useOn | #112 | todo | | |
 | BLK-0518 | Dye, ink, glow ink and wax on a sign | world/item/SignApplicator.java tryApplyToSign | #112 | done | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
-| BLK-0519 | Wax on copper (double chests included) | world/item/HoneycombItem.java useOn | #111 | todo | | |
+| BLK-0519 | Wax on copper (double chests included) | world/item/HoneycombItem.java useOn | #111 | wip #1019 | | `game::transform::tests` |
 | BLK-0520 | Brush: progressive brushing of suspicious blocks | world/item/BrushItem.java onUseTick | #111 | todo | | |
 | BLK-0521 | Debug stick: cycles a block's properties | world/item/DebugStickItem.java useOn | #111 | todo | | |
-| BLK-0522 | Placing on a fluid (lily pad, frogspawn) | world/item/PlaceOnFluidBlockItem.java use | #111 | todo | | |
-| BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | wip | #556 | a_field_is_tilled_sown_and_harvested, a_hoe_leaves_what_it_cannot_till |
-| BLK-0524 | Axe on copper: deoxidation and wax removal, doors and double chests | world/item/component/BlockTransformers.java copper | #112 | todo | | |
+| BLK-0522 | Placing on a fluid (lily pad, frogspawn) | world/item/PlaceOnFluidBlockItem.java use | #111 | wip #988 | | `game::place::water_plant_tests` |
+| BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | wip #1019 | #556 | `game::transform::tests` |
+| BLK-0524 | Axe on copper: deoxidation and wax removal, doors and double chests | world/item/component/BlockTransformers.java copper | #112 | wip #1019 | | `game::transform::tests` |
 | BLK-0525 | Compass on a lodestone: binding and target tracking | world/item/CompassItem.java useOn | #111 | todo | | |

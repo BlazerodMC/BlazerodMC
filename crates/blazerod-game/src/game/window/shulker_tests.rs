@@ -263,7 +263,7 @@ fn a_blast_on_an_open_chest_drops_what_it_holds_once() {
 }
 
 /// Full, looked into, and next to TNT which the blast sets off: the box drops once, with what
-/// it holds, and the blast which follows spills nothing more.
+/// it holds, which the blast which follows lets out of it, still once.
 #[test]
 fn a_blast_and_the_one_which_follows_drop_an_open_box_once() {
     let (mut game, id) = survival(Block::SHULKER_BOX, &[]);
@@ -285,5 +285,6 @@ fn a_blast_and_the_one_which_follows_drop_an_open_box_once() {
             .map(|state| state.block()),
         Some(Block::TNT)
     );
-    assert_eq!(diamonds(&game), (0, 3));
+    // The second blast destroys the box which lies there, which lets go of what it holds.
+    assert_eq!(diamonds(&game), (3, 3));
 }

@@ -242,7 +242,7 @@
 | ENT-0238 | Position deltas at a per-type interval with periodic resynchronization | server/level/ServerEntity.java sendChanges | #129 | todo | | |
 | ENT-0239 | Head rotation, velocity and metadata sent only when they change | server/level/ServerEntity.java sendChanges | #129 | todo | | |
 | ENT-0240 | Specific synchronization of the new minecarts by position path | server/level/ServerEntity.java handleMinecartPosRot | #129 | todo | | |
-| ENT-0241 | Explosion damage and knockback, knockback resistance, redirected projectiles | world/level/ServerExplosion.java hurtEntities | #141 | todo | | |
+| ENT-0241 | Explosion damage and knockback, knockback resistance, redirected projectiles | world/level/ServerExplosion.java hurtEntities | #141 | wip | | a_player_in_the_open_is_hurt_and_thrown, a_wall_shelters, a_creature_is_hurt_and_thrown_away (missing: redirected projectiles) |
 | ENT-0242 | Relative position and orientation kept through a portal | world/level/block/NetherPortalBlock.java createDimensionTransition | #141 | todo | | |
 | ENT-0243 | Unique network ID per world (counter), random UUID per entity, equality on the id | world/entity/Entity.java Entity | #131 | todo | | |
 | ENT-0244 | Command tags: 1024 maximum per entity, saved | world/entity/Entity.java addTag | #131 | todo | | |

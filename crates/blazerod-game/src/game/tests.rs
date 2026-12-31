@@ -184,10 +184,13 @@ fn the_entry_is_in_vanilla_order() {
     assert_eq!(packets(&mut game, id), entry);
     advance(&mut game);
     let first = packets(&mut game, id);
-    // Their own tracking (`sendChanges`, to themselves too), then their first `doTick`.
+    // What the first tick teaches (`ServerPlayer.tick`: the crafting table), as a trace of
+    // vanilla has it after the content of the inventory; then their own tracking
+    // (`sendChanges`, to themselves too), then their first `doTick`.
     assert_eq!(
-        first[..5],
+        first[..6],
         [
+            "RecipeBookAdd",
             "SetEntityData",
             "UpdateAttributes",
             "SetHealth",

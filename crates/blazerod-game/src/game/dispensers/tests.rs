@@ -9,6 +9,7 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::random::LegacyRandom;
 
 use crate::arrow::Pickup;
+use crate::collision::BlockView;
 use crate::game::movement::tests::{arrive, packets, world};
 use crate::game::place::BLOCKS_SOURCE;
 use crate::game::{Game, Out};
@@ -446,4 +447,24 @@ fn a_dispenser_is_saved_as_a_container() {
         Some(&Tag::String("minecraft:dispenser".into()))
     );
     assert!(matches!(entity.get("Items"), Some(Tag::List(items)) if items.len() == 1));
+}
+
+#[test]
+fn a_dispenser_waxes_what_is_in_front_and_drops_the_comb_otherwise() {
+    for (before, after, waxed) in [
+        (Block::COPPER_BLOCK, Block::WAXED_COPPER_BLOCK, true),
+        (Block::STONE, Block::STONE, false),
+    ] {
+        let (mut game, id) = dispenser("east", Stack::plain(Item::HONEYCOMB, 2));
+        let front = beside(AT, "east");
+        set(&mut game, front, before.default_state());
+        game.take_out(id);
+        game.tick_dropper(AT);
+        let now = game.chunks.block_state(front[0], front[1], front[2]);
+        assert_eq!(now.map(|state| state.block()), Some(after));
+        assert_eq!(left(&mut game, AT), 1);
+        assert_eq!(game.items().iter().count(), usize::from(!waxed));
+        let [success, _] = acted("east");
+        assert!(events(&game.take_out(id)).contains(&success));
+    }
 }
