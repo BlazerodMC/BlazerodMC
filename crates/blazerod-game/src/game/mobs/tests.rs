@@ -9,7 +9,7 @@ use crate::game::tests::{advance, game, join};
 use crate::inventory::{Slot, Stack};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-pub(super) fn run(game: &mut Game, line: &str) -> Vec<String> {
+pub(in crate::game) fn run(game: &mut Game, line: &str) -> Vec<String> {
     game.run_console(line, true).lines
 }
 
@@ -38,7 +38,7 @@ pub(super) fn received(game: &mut Game, player: i32) -> Vec<String> {
     bodies.collect()
 }
 
-pub(super) fn only(game: &Game) -> &Mob {
+pub(in crate::game) fn only(game: &Game) -> &Mob {
     let mut mobs = game.mobs().iter();
     let mob = mobs.next().unwrap();
     assert!(mobs.next().is_none());

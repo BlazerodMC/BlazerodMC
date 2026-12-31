@@ -377,7 +377,7 @@ mod pig_tests;
 #[cfg(test)]
 mod spider_tests;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 #[cfg(test)]
 mod villager_tests;
 #[cfg(test)]
