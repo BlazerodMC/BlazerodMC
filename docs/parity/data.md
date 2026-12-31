@@ -420,7 +420,7 @@
 | DAT-0416 | Visibility of name tags and death messages per team | world/scores/PlayerTeam.java setDeathMessageVisibility | #260 | todo | | |
 | DAT-0417 | Collision rule per team | world/scores/PlayerTeam.java setCollisionRule | #260 | todo | | |
 | DAT-0418 | Statistics persisted as JSON per player with DataFixer | stats/ServerStatsCounter.java parse | #236 | todo | | |
-| DAT-0419 | Recipe book: unlocking with notification and highlight, special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | todo | | |
+| DAT-0419 | Recipe book: unlocking with notification and highlight, special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | done | #1029 | `game::recipes::tests::an_item_in_any_slot_carried_unlocks_what_names_it` |
 | DAT-0420 | Unknown recipes ignored on load | stats/ServerRecipeBook.java loadUntrusted | #236 | done | #1000 | `recipe_book::tests::the_file_of_vanilla_is_read_and_written` |
 | DAT-0421 | Advancement progress saved per player as JSON with timestamps | server/PlayerAdvancements.java save | #242 | todo | | |
 | DAT-0422 | Advancements without criteria granted automatically | server/PlayerAdvancements.java checkForAutomaticTriggers | #226 | todo | | |
