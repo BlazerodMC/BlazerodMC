@@ -24,25 +24,14 @@ use super::potions::{self, NO_COLOR};
 use super::{Game, Playing, encoded, wear};
 use crate::arrow::{Arrow, Pickup, Target, Targets, power};
 use crate::block::redstone::ARROW_ON_TARGET;
-use crate::bobber::Bobber;
 use crate::collision::BlockView;
 use crate::collision::Bounds;
-use crate::entities::flying::Flying;
-use crate::entities::{Entity, Kind, Of, section};
+use crate::entities::flying::{Flying, by_flight};
+use crate::entities::{Entity, Of, section};
 use crate::entity_data::ARROW_COUNT;
 use crate::inventory::{Slot, Stack};
 use crate::mob::Mob;
-use crate::rocket::Rocket;
-use crate::thrown::Thrown;
 use crate::tool;
-
-/// Those of a kind which look for whom they meet: ID, box and the movement looked along.
-fn aimed<'a, T: Kind + Flying + 'a>(
-    ones: Of<'a, T>,
-) -> impl Iterator<Item = (i32, Bounds, [f64; 3])> + 'a {
-    ones.iter()
-        .filter_map(|one| Some((one.id(), one.bounds(), one.aim()?)))
-}
 
 /// `AbstractArrow.ID_FLAGS`, the first field after the eight of `Entity`, and its bit.
 const DATA_FLAGS: u8 = 8;
@@ -265,11 +254,18 @@ impl Game {
 
     /// Those the arrows may strike: the players alive who are not spectators.
     pub(super) fn targets(&self) -> Targets {
-        let thrown: Of<'_, Thrown> = self.entities.store.of();
-        let rockets: Of<'_, Rocket> = self.entities.store.of();
-        let bobbers: Of<'_, Bobber> = self.entities.store.of();
-        let still = rockets.is_empty() && bobbers.is_empty();
-        if self.arrows().is_empty() && thrown.is_empty() && still {
+        // By `by_flight!`, so that no kind in flight can be left out and hit nobody.
+        let mut flies = false;
+        let flying = self.entities.store.live().filter_map(|entry| {
+            by_flight!(&entry.entity, one => {
+                flies = true;
+                one.aim().map(|movement| (one.id(), one.bounds(), movement))
+            }, {
+                _ => None,
+            })
+        });
+        let flying: Vec<_> = flying.collect();
+        if !flies {
             return Targets::default();
         }
         let spared = !self.game_rules.values.pvp;
@@ -291,10 +287,6 @@ impl Game {
         let mut near = BTreeMap::new();
         let mut found = Vec::new();
         let looked = Cell::new(0);
-        let flying = aimed(self.arrows())
-            .chain(aimed(thrown))
-            .chain(aimed(bobbers))
-            .chain(aimed(rockets));
         for (id, bounds, velocity) in flying {
             // `findHitEntities`: the box of the projectile, stretched along its movement and 1
             // wider.
