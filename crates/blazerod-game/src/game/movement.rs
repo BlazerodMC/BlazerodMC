@@ -223,6 +223,10 @@ impl Game {
     /// [`Game::next_turn`] serves.
     #[must_use]
     pub fn must_wait(&mut self, id: i32, input: &Input) -> bool {
+        let ridden = match input {
+            Input::MoveVehicle { .. } => self.steered(id).map(|boat| boat.position),
+            _ => None,
+        };
         let Some(playing) = self.players.get_mut(&id) else {
             return false;
         };
@@ -240,7 +244,7 @@ impl Game {
         if builds && playing.built() >= BUILD_BUDGET {
             return true;
         }
-        let (own, price) = (playing.travel.spent, playing.price_of(input));
+        let (own, price) = (playing.travel.spent, playing.price_of(input, ridden));
         if own >= OWN {
             return true;
         }
@@ -454,7 +458,7 @@ impl Playing {
     }
 
     /// What `input` will cost if it moves the player or brings a stack, 0 otherwise.
-    fn price_of(&self, input: &Input) -> u64 {
+    fn price_of(&self, input: &Input, ridden: Option<[f64; 3]>) -> u64 {
         if let Input::CreativeSlot(_, stack) = input {
             return creative_price(stack);
         }
@@ -466,16 +470,18 @@ impl Playing {
             Input::AcceptTeleport { id, position, .. } if id == self.travel.teleport.id => {
                 (awaiting.unwrap_or(position), position)
             }
-            // A rider is where their vehicle is, give or take the seat.
-            Input::MoveVehicle { position, .. } => (self.player.position, position),
+            // From where the boat is: the seat follows only at the tick.
+            Input::MoveVehicle { position, .. } => match ridden {
+                Some(from) => (from, position),
+                None => return 0,
+            },
             _ => return 0,
         };
         self.price([0, 1, 2].map(|a| to[a] - from[a]))
     }
 
     /// Takes the cost of having a vehicle moved to `to` from the budget of the tick.
-    pub(super) fn charge_vehicle(&mut self, to: [f64; 3], load: &mut u64) {
-        let from = self.player.position;
+    pub(super) fn charge_vehicle(&mut self, from: [f64; 3], to: [f64; 3], load: &mut u64) {
         let price = self.price([0, 1, 2].map(|a| to[a] - from[a]));
         self.travel.spent += price;
         *load += price;
