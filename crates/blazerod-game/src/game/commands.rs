@@ -32,6 +32,7 @@ mod attribute;
 mod clear;
 mod clone;
 mod damage;
+mod data;
 mod effect;
 mod enchant;
 mod execute;
@@ -159,6 +160,7 @@ enum Action {
     Clone(clone::Copying),
     Enchant,
     Damage,
+    DataGet,
     Tag(tag::Asked),
     Attribute(attribute::Asked),
     Tellraw,
@@ -220,6 +222,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     clear::register(&mut tree, root);
     clone::register(&mut tree, root);
     damage::register(&mut tree, root);
+    data::register(&mut tree, root);
     let default_mode = tree.literal(root, "defaultgamemode");
     tree.require(default_mode, 2);
     let mode = tree.argument(default_mode, "gamemode", ArgumentType::GameMode);
@@ -946,6 +949,7 @@ impl Game {
                 }
             }
             Some(Action::Whitelist(action)) => self.whitelist_command(source, *action, output),
+            Some(Action::DataGet) => self.data_get_command(source, &stage.arguments, output),
             Some(Action::Scoreboard(asked)) => {
                 self.scoreboard_command(source, *asked, &stage.arguments, output);
             }
