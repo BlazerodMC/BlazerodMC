@@ -79,6 +79,12 @@ pub enum ArgumentType {
     Anchor,
     /// `DimensionArgument`: an identifier, checked by the command.
     Dimension,
+    /// `ObjectiveArgument`: a word, the command looks for it.
+    Objective,
+    /// `ObjectiveCriteriaArgument`: of the criteria, `dummy` is served.
+    Criterion,
+    /// `ScoreboardSlotArgument`.
+    ScoreboardSlot,
     /// `ComponentArgument`: a text in SNBT.
     Component,
     /// `ResourceArgument` of the enchantments.
@@ -367,6 +373,9 @@ impl ArgumentType {
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
             Self::Component => Value::Component(Box::new(component(reader)?)),
+            Self::Objective => Value::String(String::from_utf16_lossy(reader.unquoted())),
+            Self::Criterion => criterion(reader)?,
+            Self::ScoreboardSlot => scoreboard_slot(reader)?,
             Self::Enchantment => Value::Enchantment(resource(reader, &ENCHANTMENT.registry)?),
             Self::Recipe => Value::Recipe(recipe(reader)?),
             Self::Attribute => Value::Attribute(resource(reader, &Attribute::REGISTRY)?),
@@ -447,6 +456,9 @@ impl ArgumentType {
             Self::Dimension => Argument::Plain(CommandArgumentType::DIMENSION),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Component => Argument::Plain(CommandArgumentType::COMPONENT),
+            Self::Objective => Argument::Plain(CommandArgumentType::OBJECTIVE),
+            Self::Criterion => Argument::Plain(CommandArgumentType::OBJECTIVE_CRITERIA),
+            Self::ScoreboardSlot => Argument::Plain(CommandArgumentType::SCOREBOARD_SLOT),
             Self::Enchantment => Argument::Resource(registry_name(&ENCHANTMENT.registry)),
             Self::Recipe => {
                 Argument::Resource(Identifier::parse(RECIPES).expect("a constant identifier"))
@@ -696,6 +708,33 @@ fn compound(reader: &mut Reader) -> Result<Compound, SyntaxError> {
 const MAX_COMPONENT_DEPTH: usize = 64;
 
 /// `ComponentArgument.parse`. The `selector` and `nbt` contents are not read here, and refused.
+/// `ObjectiveCriteriaArgument.parse`: up to the next space.
+fn criterion(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let start = reader.cursor;
+    let mut name = Vec::new();
+    while let Some(c) = reader.peek().filter(|&c| c != u16::from(b' ')) {
+        reader.cursor += 1;
+        name.push(c);
+    }
+    let name = String::from_utf16_lossy(&name);
+    if name == "dummy" {
+        return Ok(Value::String(name));
+    }
+    reader.cursor = start;
+    Err(SyntaxError::new("argument.criteria.invalid", start).arg(name))
+}
+
+fn scoreboard_slot(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let name = String::from_utf16_lossy(reader.unquoted());
+    match crate::game::SLOTS.iter().position(|&slot| slot == name) {
+        Some(slot) => Ok(Value::Integer(i32::try_from(slot).unwrap_or_default())),
+        None => {
+            let error = SyntaxError::new("argument.scoreboardDisplaySlot.invalid", reader.cursor);
+            Err(error.arg(name))
+        }
+    }
+}
+
 fn component(reader: &mut Reader) -> Result<Text, SyntaxError> {
     let start = reader.cursor;
     let found = snbt::parse_argument_within(reader.input, start, MAX_COMPONENT_DEPTH);

@@ -32,9 +32,10 @@ use clientbound::{
     PlayerChat, PlayerCombatKill, PlayerLookAt, PlayerPosition, PlayerRotation, RecipeBookAdd,
     RecipeBookRemove, RecipeBookSettings, Respawn, SectionBlocksUpdate, ServerData,
     SetActionBarText, SetBorderCenter, SetBorderLerpSize, SetBorderSize, SetBorderWarningDelay,
-    SetBorderWarningDistance, SetChunkCacheCenter, SetDefaultSpawnPosition, SetExperience,
-    SetHealth, SetHeldSlot, SetSubtitleText, SetTime, SetTitleText, SetTitlesAnimation, Sound,
-    SoundEntity, StopSound, SystemChat, TickingState, TickingStep, UpdateRecipes,
+    SetBorderWarningDistance, SetChunkCacheCenter, SetDefaultSpawnPosition, SetDisplayObjective,
+    SetExperience, SetHealth, SetHeldSlot, SetObjective, SetSubtitleText, SetTime, SetTitleText,
+    SetTitlesAnimation, Sound, SoundEntity, StopSound, SystemChat, TickingState, TickingStep,
+    UpdateRecipes,
 };
 use entity::{
     AddEntity, Animate, BundleDelimiter, EntityPositionSync, MoveEntityPos, MoveEntityPosRot,
@@ -176,6 +177,8 @@ packet_set! {
         SERVER_DATA => ServerData(ServerData<'a>),
         SET_CHUNK_CACHE_CENTER => SetChunkCacheCenter(SetChunkCacheCenter),
         SET_DEFAULT_SPAWN_POSITION => SetDefaultSpawnPosition(SetDefaultSpawnPosition),
+        SET_DISPLAY_OBJECTIVE => SetDisplayObjective(SetDisplayObjective<'a>),
+        SET_OBJECTIVE => SetObjective(SetObjective<'a>),
         SET_EXPERIENCE => SetExperience(SetExperience),
         REMOVE_MOB_EFFECT => RemoveMobEffect(RemoveMobEffect),
         UPDATE_MOB_EFFECT => UpdateMobEffect(UpdateMobEffect),

@@ -39,6 +39,8 @@ use crate::player_chunks::PlayerChunks;
 use crate::tracker::Tracker;
 
 pub mod access;
+mod scoreboard;
+pub(crate) use scoreboard::SLOTS;
 mod arrows;
 mod beds;
 mod block_events;
@@ -453,6 +455,7 @@ pub struct Game {
     time: i64,
     clocks: clock::Clocks,
     border: border::WorldBorder,
+    scoreboard: scoreboard::Scoreboard,
     night: night::Night,
     weather: weather::Weather,
     game_rules: rules::Rules,
@@ -821,6 +824,7 @@ impl Game {
             time,
             clocks: clock::Clocks::new(time),
             border: border::WorldBorder::new(max_world_size),
+            scoreboard: scoreboard::Scoreboard::default(),
             night: night::Night::default(),
             weather: weather::Weather::default(),
             game_rules: rules::Rules::default(),
@@ -1302,6 +1306,7 @@ impl Game {
             entries,
             replace: true,
         }));
+        self.send_scoreboard(playing);
         playing.teleport();
         if let Some(data) = self.rules.server_data.as_ref().filter(|_| !transferred) {
             playing.out.push(Out::Packet(data.clone()));
