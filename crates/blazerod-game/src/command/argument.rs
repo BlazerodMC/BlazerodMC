@@ -20,6 +20,7 @@ use blazerod_worldgen::mth;
 
 use super::block::{self, BlockInput, BlockPredicate};
 use super::item::{self, ItemInput, ItemPredicate};
+use super::nbt_path::NbtPath;
 use super::particle;
 use super::reader::{Reader, SyntaxError};
 use super::selector::{self, Selector};
@@ -134,6 +135,8 @@ pub enum ArgumentType {
     PointOfInterest,
     /// `GameProfileArgument`: a name or a selector of players.
     GameProfile(Offer),
+    /// `NbtPathArgument`.
+    NbtPath,
 }
 
 /// What a [`ArgumentType::GameProfile`] completes.
@@ -225,6 +228,7 @@ pub enum Value {
         asked: String,
         kinds: Vec<&'static PoiKind>,
     },
+    NbtPath(Box<NbtPath>),
 }
 
 /// What [`ArgumentType::Vec2`] reads, to be placed by who runs the command.
@@ -396,6 +400,7 @@ impl ArgumentType {
             Self::Particle => Value::Particle(Box::new(particle::parse(reader)?)),
             Self::EntityType => Value::EntityType(entity_type(reader)?),
             Self::Compound => Value::Compound(Box::new(compound(reader, MAX_DEPTH)?)),
+            Self::NbtPath => Value::NbtPath(Box::new(NbtPath::parse(reader)?)),
             Self::Anchor => anchor(reader)?,
             Self::Swizzle => axes(reader)?,
             Self::Operation => operation(reader)?,
@@ -494,6 +499,7 @@ impl ArgumentType {
                     .expect("a constant identifier"),
             ),
             Self::Compound => Argument::Plain(CommandArgumentType::NBT_COMPOUND_TAG),
+            Self::NbtPath => Argument::Plain(CommandArgumentType::NBT_PATH),
             Self::Anchor => Argument::Plain(CommandArgumentType::ENTITY_ANCHOR),
             Self::Swizzle => Argument::Plain(CommandArgumentType::SWIZZLE),
             Self::Operation => Argument::Plain(CommandArgumentType::OPERATION),

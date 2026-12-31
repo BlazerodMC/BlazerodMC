@@ -6,6 +6,7 @@
 mod argument;
 mod block;
 mod item;
+mod nbt_path;
 mod parse;
 mod particle;
 mod reader;
@@ -17,6 +18,7 @@ mod usage;
 pub use argument::{ArgumentType, Offer, Value, Vec2, Vec3};
 pub use block::{BlockInput, BlockPredicate};
 pub use item::{ItemInput, ItemPredicate};
+pub use nbt_path::NbtPath;
 pub use parse::{Parsed, Stage};
 pub use reader::SyntaxError;
 #[cfg(feature = "test-support")]
