@@ -63,8 +63,8 @@ pub(super) fn register(tree: &mut Tree<Action>, scoreboard: NodeId) {
 }
 
 /// A score holder: the name scores are kept by, and the one feedback gives it.
-struct Holder {
-    name: String,
+pub(in crate::game::commands) struct Holder {
+    pub(in crate::game::commands) name: String,
     shown: Text,
 }
 
@@ -116,7 +116,7 @@ impl Game {
     }
 
     /// The holders an argument names; `*` is every one which has been given a score.
-    fn holders(
+    pub(in crate::game::commands) fn holders(
         &mut self,
         source: &Source,
         named: Option<&Value>,

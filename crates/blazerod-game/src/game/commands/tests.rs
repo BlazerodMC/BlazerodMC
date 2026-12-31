@@ -2006,6 +2006,7 @@ fn find(game: &mut Game, from: Option<i32>, line: &str) -> Vec<i32> {
         looking: [0.0; 2],
         anchored: false,
         forked: false,
+        stores: Vec::new(),
         name: Text::literal("test"),
         informs_admins: false,
         signed: false,

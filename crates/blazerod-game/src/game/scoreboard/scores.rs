@@ -45,6 +45,13 @@ impl Scoreboard {
     }
 }
 
+impl Scoreboard {
+    pub(in crate::game) fn score(&self, holder: &str, objective: &str) -> Option<i32> {
+        let score = self.scores.get(holder)?.get(objective)?;
+        Some(score.value)
+    }
+}
+
 impl Game {
     /// `ScoreAccess.set`: viewers hear of a new score and of a changed one.
     pub(in crate::game) fn set_score(&mut self, holder: &str, objective: &str, value: i32) {
