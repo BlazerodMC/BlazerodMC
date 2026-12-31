@@ -1,5 +1,5 @@
 //! The way from a creature to a cell: `PathFinder` and `WalkNodeEvaluator`, for a walker which
-//! floats, is at most two cells high, and does not open doors.
+//! is at most two cells high, and does not open doors.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -14,8 +14,6 @@ use crate::collision::{BlockView, Bounds, Collider, Mover};
 const LEAST_LENGTH: f64 = 16.0;
 /// The nodes looked at for each block of follow range.
 const NODES_PER_BLOCK: f64 = 16.0;
-/// `getMaxFallDistance` of a creature with no target.
-const FALL: i32 = 3;
 /// `getMobJumpHeight`: a step of 0.6 is below it.
 const JUMP_HEIGHT: f64 = 1.125;
 
@@ -392,12 +390,24 @@ fn distance(a: [i32; 3], b: [i32; 3]) -> f32 {
     square.sqrt()
 }
 
+/// How a walker goes about a way.
+#[derive(Clone, Copy)]
+pub(crate) struct Gait {
+    /// Its follow range as it is now: how long the way may be, and how much is looked at.
+    pub(crate) range: f64,
+    /// `getMaxFallDistance`: how many blocks it lets itself drop.
+    pub(crate) drop: i32,
+    /// Whether it swims (`canFloat`): one which does not goes along the bottom.
+    pub(crate) floats: bool,
+}
+
 struct Search<'a, V: BlockView> {
     world: &'a V,
     collider: &'a mut Collider,
     min_y: i32,
     /// Half the width and the height of the walker.
     size: [f64; 2],
+    gait: Gait,
     nodes: Vec<Node>,
     found: HashMap<[i32; 3], usize>,
     kinds: HashMap<[i32; 3], Kind>,
@@ -460,12 +470,13 @@ impl<V: BlockView> Search<'_, V> {
 
     /// Where a walker which steps into the cell `at` ends up.
     fn step(&mut self, at: [i32; 3], stride: Stride) -> Landing {
-        if floor(self.world, at) - stride.floor > JUMP_HEIGHT {
+        if self.floor(at) - stride.floor > JUMP_HEIGHT {
             return Landing::No;
         }
         let kind = self.kind(at);
         match kind {
             Kind::Open => self.fall(at),
+            Kind::Water if !self.gait.floats => self.dive(at),
             _ if kind.malus() >= 0.0 => Landing::Onto(self.node(at, kind)),
             // Nothing is climbed from these.
             Kind::Rail | Kind::DropDown | Kind::PowderSnow => Landing::No,
@@ -502,8 +513,8 @@ impl<V: BlockView> Search<'_, V> {
         let [half, height] = self.size;
         let [x, z] = [f64::from(behind[0]) + 0.5, f64::from(behind[2]) + 0.5];
         let bounds = Bounds {
-            min: [x - half, floor(self.world, behind) + 0.001, z - half],
-            max: [x + half, height + floor(self.world, onto) - 0.002, z + half],
+            min: [x - half, self.floor(behind) + 0.001, z - half],
+            max: [x + half, height + self.floor(onto) - 0.002, z + half],
         };
         let mover = Mover {
             bottom: bounds.min[1],
@@ -514,12 +525,34 @@ impl<V: BlockView> Search<'_, V> {
         self.collider.touches(self.world, mover, bounds)
     }
 
-    /// Down from the open cell `at` to the first thing under it, three blocks at most.
+    /// The height a walker stands at in the cell `at`: at the surface of water only if it swims.
+    fn floor(&self, at: [i32; 3]) -> f64 {
+        if self.gait.floats {
+            floor(self.world, at)
+        } else {
+            ground(self.world, at)
+        }
+    }
+
+    /// `tryFindFirstNonWaterBelow`: the lowest of the water cells from `at` down.
+    fn dive(&mut self, at: [i32; 3]) -> Landing {
+        let [x, y, z] = at;
+        let mut low = at;
+        for under in (self.min_y..y).rev() {
+            if self.kind([x, under, z]) != Kind::Water {
+                break;
+            }
+            low = [x, under, z];
+        }
+        Landing::Onto(self.node(low, Kind::Water))
+    }
+
+    /// Down from the open cell `at` to the first thing under it, as far as the walker drops.
     fn fall(&mut self, at: [i32; 3]) -> Landing {
         let [x, y, z] = at;
         for under in (self.min_y..y).rev() {
             let below = [x, under, z];
-            if y - under > FALL {
+            if y - under > self.gait.drop {
                 return Landing::Gap(below);
             }
             let kind = self.kind(below);
@@ -541,7 +574,7 @@ impl<V: BlockView> Search<'_, V> {
         let [x, y, z] = at;
         let headroom = self.kind([x, y + 1, z]).malus() >= 0.0;
         let stride = Stride {
-            floor: floor(self.world, at),
+            floor: self.floor(at),
             climbs: u8::from(headroom && self.kind(at) != Kind::Sticky),
             way: [0, 0],
         };
@@ -608,7 +641,6 @@ impl<V: BlockView> Search<'_, V> {
 
 /// `findPath` from the cell `start` to within one block of `target`: the cells to go through,
 /// those of the nearest point reached when it cannot be; and how many nodes were looked at.
-/// `range` is the follow range of the walker: how long the way may be, and how much is looked at.
 pub(crate) fn find(
     world: &impl BlockView,
     collider: &mut Collider,
@@ -616,15 +648,16 @@ pub(crate) fn find(
     size: [f64; 2],
     start: [i32; 3],
     target: [i32; 3],
-    range: f64,
+    gait: Gait,
 ) -> (Vec<[i32; 3]>, usize) {
-    let length = range.max(LEAST_LENGTH);
-    let most_nodes = (range * NODES_PER_BLOCK).floor() as usize;
+    let length = gait.range.max(LEAST_LENGTH);
+    let most_nodes = (length * NODES_PER_BLOCK).floor() as usize;
     let mut search = Search {
         world,
         collider,
         min_y,
         size,
+        gait,
         nodes: Vec::new(),
         found: HashMap::new(),
         kinds: HashMap::new(),
