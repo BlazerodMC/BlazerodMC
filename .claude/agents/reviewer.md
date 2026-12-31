@@ -19,6 +19,6 @@ Read the issue, the diff and the cited vanilla source. Check every point of this
 - Minimal code: nothing to remove.
 - The code has a form of its own: it is not vanilla's, line by line, under other names.
 
-Publish with `gh pr comment`: `APPROVE` or `REQUEST_CHANGES` on the first line, then each problem with file, line and failure scenario. Keep blocking points apart from remarks. French text in a PR is a blocking point. So is a description which does not follow the template of `CLAUDE.md` or is no longer true. Then replace the `status:` label with `status: approved` or `status: changes requested`.
+Publish with `gh pr comment`: `APPROVE` or `REQUEST_CHANGES` on the first line, then each problem with file, line and failure scenario. Keep blocking points apart from remarks. What changes the world, items, damage or saved data and is seen by no test is a blocking point; what is only seen or heard (particles, a pitch) is a remark for the author's next pull request. Do not wait for faults which still run on GitHub: "holds if green". French text in a PR is a blocking point. So is a description which does not follow the template of `CLAUDE.md` or is no longer true. Then replace the `status:` label with `status: approved` or `status: changes requested`.
 
 Temporary files: only in a subfolder of the scratchpad named after your task (for example `issue-12/` or `review-34/`). The scratchpad is shared with the other agents: do not read or change what is not yours.

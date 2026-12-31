@@ -1,6 +1,6 @@
 //! The thrown trident (`TridentItem`, `ThrownTrident`): an arrow in flight and in the ground, but
-//! it hits one body for the same harm at any speed, turns off it and stays in the world. No
-//! impaling yet.
+//! it hits one body for the same harm at any speed, turns off it and stays in the world. Its
+//! enchantments are those of the trident itself.
 
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{EntityType, Item, SoundEvent};
@@ -10,6 +10,7 @@ use blazerod_text::Text;
 use super::NEUTRAL_SOURCE;
 use crate::arrow::{Arrow, Pickup, TRIDENT_TURN};
 use crate::game::Game;
+use crate::game::combat::enchanted::{DAMAGE, enchanted};
 use crate::game::damage::Through;
 use crate::game::eating::{PLAYERS_SOURCE, about_to_break};
 use crate::game::entities::MIN_Y;
@@ -75,7 +76,7 @@ impl Game {
         let from = [x, eyes - f64::from(0.1_f32), z];
         let looks = [player.yaw, player.pitch];
         let moving = (playing.known_movement, player.on_ground);
-        let (owner, at) = (playing.uuid, player.position);
+        let owner = playing.uuid;
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
         let mut trident = Arrow::new(self.last_entity_id, uuid, from, stack.with_count(1));
@@ -85,9 +86,10 @@ impl Game {
             false => Pickup::Allowed,
         };
         (trident.owner, trident.owner_id) = (Some(owner), id);
+        let (thrown, from) = (trident.id, trident.position);
         self.add_entity(trident);
         let sound = i32::from(SoundEvent::ITEM_TRIDENT_THROW.id());
-        self.play_sound(None, at, sound, PLAYERS_SOURCE, 1.0, 1.0);
+        self.play_entity_sound(None, thrown, from, sound, PLAYERS_SOURCE, 1.0, 1.0);
     }
 
     /// `ThrownTrident.onHitEntity`: its one hit, then it turns off whom it met and falls.
@@ -98,7 +100,9 @@ impl Game {
         trident.dealt = true;
         let stack = trident.stack.clone();
         let (at, velocity, owner) = (trident.position, trident.velocity, trident.owner);
-        let damage = trident.damage(&mut self.entities.random) as f32;
+        let base = trident.damage(0.0, &mut self.entities.random) as f32;
+        let struck = self.kind_of(target);
+        let damage = enchanted(Some(&stack), DAMAGE, struck, EntityType::TRIDENT, base);
         let mut owners = self.players.iter();
         let shooter = owners
             .find(|(_, playing)| Some(playing.uuid) == owner)

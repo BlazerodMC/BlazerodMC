@@ -32,6 +32,7 @@ mod attack;
 mod breed;
 mod combat;
 mod effects;
+mod fowl;
 mod habits;
 mod harm;
 mod interact;
@@ -99,7 +100,7 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         Pose::Standing
     };
     let has = |effect| mob.effects.get(effect).is_some();
-    let shared = i8::from(mob.fire > 0)
+    let shared = i8::from(mob.burning)
         | (i8::from(has(MobEffect::INVISIBILITY)) * INVISIBLE as i8)
         | (i8::from(has(MobEffect::GLOWING)) * GLOWING as i8);
     let (particles, ambient) = shown(&mob.effects);
@@ -320,6 +321,8 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
         .any(|(name, ids)| *name == tag && ids.contains(&id))
 }
 
+#[cfg(test)]
+mod animal_tests;
 #[cfg(test)]
 mod goals_tests;
 #[cfg(test)]

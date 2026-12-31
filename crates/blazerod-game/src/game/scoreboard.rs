@@ -42,11 +42,27 @@ pub(crate) const SLOTS: [&str; 19] = [
 const ADD: u8 = 0;
 const REMOVE: u8 = 1;
 
-/// An objective of the criterion `dummy`, the only one so far.
+/// What an objective counts (`ObjectiveCriteria`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Criterion {
+    /// Only commands change it.
+    Dummy,
+    /// Players change it too, with `trigger`, when enabled.
+    Trigger,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Score {
+    value: i32,
+    /// `trigger` is refused until `players enable` takes this off.
+    locked: bool,
+}
+
 #[derive(Debug)]
 pub(super) struct Objective {
     pub name: String,
     pub display: Text,
+    pub criterion: Criterion,
 }
 
 #[derive(Debug, Default)]
@@ -56,7 +72,7 @@ pub(super) struct Scoreboard {
     /// The objective shown in each slot of [`SLOTS`].
     slots: [Option<String>; SLOTS.len()],
     /// The scores of each holder, by objective.
-    scores: BTreeMap<String, BTreeMap<String, i32>>,
+    scores: BTreeMap<String, BTreeMap<String, Score>>,
 }
 
 impl Scoreboard {
@@ -81,11 +97,22 @@ impl Scoreboard {
     /// The scores of `holder`, by objective.
     pub fn scores_of(&self, holder: &str) -> impl Iterator<Item = (&str, i32)> {
         let scores = self.scores.get(holder).into_iter().flatten();
-        scores.map(|(objective, &value)| (objective.as_str(), value))
+        scores.map(|(objective, score)| (objective.as_str(), score.value))
     }
 
     pub fn score(&self, holder: &str, objective: &str) -> Option<i32> {
-        self.scores.get(holder)?.get(objective).copied()
+        Some(self.scores.get(holder)?.get(objective)?.value)
+    }
+
+    pub fn is_enabled(&self, holder: &str, objective: &str) -> bool {
+        let score = self.scores.get(holder).and_then(|all| all.get(objective));
+        score.is_some_and(|score| !score.locked)
+    }
+
+    /// Locks an enabled score, and gives its value: `None` if it is not enabled.
+    pub fn lock(&mut self, holder: &str, objective: &str) -> Option<i32> {
+        let score = self.scores.get_mut(holder)?.get_mut(objective)?;
+        (!std::mem::replace(&mut score.locked, true)).then_some(score.value)
     }
 
     pub fn shown(&self, slot: usize) -> Option<&str> {
@@ -145,7 +172,9 @@ impl Game {
             .scoreboard
             .scores
             .iter()
-            .filter_map(|(holder, scores)| scores::score_packet(holder, name, *scores.get(name)?));
+            .filter_map(|(holder, scores)| {
+                scores::score_packet(holder, name, scores.get(name)?.value)
+            });
         added.into_iter().chain(slots).chain(scores).collect()
     }
 

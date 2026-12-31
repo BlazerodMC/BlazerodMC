@@ -32,3 +32,6 @@ help scoreboard (objectives|players)
 2 scoreboard players reset
 2 scoreboard players reset <targets> run ScoreHolder(true) AskServer
 2 scoreboard players reset <targets> <objective> run Plain(CommandArgumentType(37))
+2 scoreboard players enable
+2 scoreboard players enable <targets> ScoreHolder(true) AskServer
+2 scoreboard players enable <targets> <objective> run Plain(CommandArgumentType(37)) AskServer

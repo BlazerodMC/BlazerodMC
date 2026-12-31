@@ -308,7 +308,7 @@
 | ADM-0304 | `/tm` command | reports/commands.json | #256 | todo | | |
 | ADM-0305 | `/tp` command | reports/commands.json | #256 | done | #772 | `game::commands::tests::the_packets_are_those_of_vanilla`, `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another` |
 | ADM-0306 | `/transfer` command | reports/commands.json | #256 | todo | | |
-| ADM-0307 | `/trigger` command | reports/commands.json | #256 | todo | | |
+| ADM-0307 | `/trigger` command | reports/commands.json | #256 | done | #1061 | `game::commands::trigger::tests::a_trigger_works_once_each_time_it_is_enabled` |
 | ADM-0308 | `/unpublish` command | reports/commands.json | #256 | todo | | |
 | ADM-0309 | `/version` command | reports/commands.json | #256 | todo | | |
 | ADM-0310 | `/w` command | reports/commands.json | #256 | todo | | |
@@ -456,7 +456,7 @@
 | ADM-0452 | Ride: players cannot be mounted, loops and different dimensions refused | server/commands/RideCommand.java mount | #250 | todo | | |
 | ADM-0453 | Save-all: optional flush; save-off and save-on refused if already in that state | server/commands/SaveAllCommand.java saveAll | #250 | done | #750 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::save_off_and_save_on_are_refused_when_already_so` |
 | ADM-0454 | Schedule: zero time and macro function refused, replace or append, persisted | server/commands/ScheduleCommand.java schedule | #250 | todo | | |
-| ADM-0455 | Scoreboard: commands that change nothing refused (display slot, trigger already enabled) | server/commands/ScoreboardCommand.java setDisplaySlot | #250 | wip | | |
+| ADM-0455 | Scoreboard: commands that change nothing refused (display slot, trigger already enabled) | server/commands/ScoreboardCommand.java setDisplaySlot | #250 | done | #1061 | `game::commands::trigger::tests::a_trigger_works_once_each_time_it_is_enabled` |
 | ADM-0456 | Serverpack: push and pop of resource packs to all connections, id derived from the URL | server/commands/ServerPackCommand.java pushPack | #250 | todo | | |
 | ADM-0457 | Setblock: replace, keep, destroy, strict modes | server/commands/SetBlockCommand.java setBlock | #250 | done | | `game::commands::setblock::tests::keep_writes_only_into_air`, `game::commands::setblock::tests::replace_loses_what_a_container_held_and_destroy_lets_it_out`, `game::commands::setblock::tests::destroy_shows_the_block_breaking_and_leaves_its_fluid`, `game::commands::setblock::tests::a_strict_write_does_nothing_about_being_there`, `game::commands::setblock::tests::a_block_without_support_goes_with_its_drops_unless_the_write_is_strict`, `game::commands::setblock::tests::a_write_tells_the_neighbours_unless_it_is_strict` |
 | ADM-0458 | Spawnpoint: normalized angle, forced respawn point | server/commands/SetSpawnCommand.java setSpawn | #250 | done | #834 | `game::commands::spawn::tests::angles_are_brought_within_their_range`, `game::commands::spawn::tests::a_point_is_set_where_asked_and_holds_without_a_bed` |

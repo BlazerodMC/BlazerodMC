@@ -5,10 +5,11 @@ use blazerod_text::{HoverEvent, Text};
 use blazerod_world::save::hyphenated;
 
 use super::{formatted, value};
-use crate::command::{ArgumentType, NodeId, Tree, Value};
+use crate::command::{ArgumentType, NodeId, Offer, Tree, Value};
 use crate::game::commands::admin::count;
 use crate::game::commands::kill::stored_display_name;
 use crate::game::commands::{Action, ConsoleOutput, Source, format_list};
+use crate::game::scoreboard::Criterion;
 use crate::game::{Game, decorated_name};
 use blazerod_protocol::commands::Bounds;
 
@@ -21,6 +22,7 @@ pub(in crate::game::commands) enum Asked {
     Add,
     Remove,
     Reset,
+    Enable,
 }
 
 pub(super) fn register(tree: &mut Tree<Action>, scoreboard: NodeId) {
@@ -53,6 +55,11 @@ pub(super) fn register(tree: &mut Tree<Action>, scoreboard: NodeId) {
     tree.executes(targets, action(Asked::Reset));
     let objective = tree.argument(targets, "objective", ArgumentType::Objective);
     tree.executes(objective, action(Asked::Reset));
+    let enable = tree.literal(players, "enable");
+    let targets = tree.argument(enable, "targets", several);
+    let kind = ArgumentType::TriggerObjective(Offer::AllTriggers);
+    let objective = tree.argument(targets, "objective", kind);
+    tree.executes(objective, action(Asked::Enable));
 }
 
 /// A score holder: the name scores are kept by, and the one feedback gives it.
@@ -224,6 +231,7 @@ impl Game {
                 self.change_scores(source, asked, arguments, output)
             }
             Asked::Reset => self.reset_command(source, arguments, output),
+            Asked::Enable => self.enable_command(source, arguments, output),
         }
     }
 
@@ -292,6 +300,40 @@ impl Game {
                 single.arg(tracker.total)
             }
             (_, None) => multiple.arg(given).arg(shown).arg(holders),
+        };
+        self.succeed(source, message, true, tracker.total, output);
+        Ok(())
+    }
+
+    fn enable_command(
+        &mut self,
+        source: &Source,
+        arguments: &[(&str, Value)],
+        output: &mut ConsoleOutput,
+    ) -> Result<(), Text> {
+        let holders = self.holders(source, value(arguments, "targets"), true)?;
+        let objective = self.objective(value(arguments, "objective"))?;
+        if objective.criterion != Criterion::Trigger {
+            let key = "commands.scoreboard.players.enable.invalid";
+            return Err(Text::translatable(key));
+        }
+        let (name, shown) = (objective.name.clone(), formatted(objective));
+        let mut tracker = Tracker::new();
+        for holder in &holders {
+            let enabled = self.enable_score(&holder.name, &name);
+            tracker.track(holder, i32::from(enabled), enabled);
+        }
+        let key = "commands.scoreboard.players.enable";
+        let message = match tracker.only {
+            _ if tracker.holders == 0 => {
+                return Err(Text::translatable(format!("{key}.failed")));
+            }
+            Some(one) => Text::translatable(format!("{key}.success.single"))
+                .arg(shown)
+                .arg(one.shown.clone()),
+            None => Text::translatable(format!("{key}.success.multiple"))
+                .arg(shown)
+                .arg(count(tracker.holders)),
         };
         self.succeed(source, message, true, tracker.total, output);
         Ok(())

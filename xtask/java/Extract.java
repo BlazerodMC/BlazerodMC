@@ -240,21 +240,8 @@ public class Extract {
         return all;
     }
 
-    static final Set<String> ENTITIES_LEFT_OUT = Set.of(
-            "minecraft:villager", "minecraft:zombie_villager", "minecraft:iron_golem", "minecraft:cat",
-            "minecraft:armor_stand", "minecraft:camel", "minecraft:cow", "minecraft:horse",
-            "minecraft:pig", "minecraft:sheep");
-
     static JsonObject template(InputStream in, RegistryAccess registries) throws Exception {
         CompoundTag tag = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
-        // Entities are left out: the two villagers of an igloo and whoever lives in a village.
-        // The server places none of them yet.
-        for (Tag entity: tag.getListOrEmpty("entities")) {
-            String id = ((CompoundTag) entity).getCompoundOrEmpty("nbt").getStringOr("id", "");
-            if (!ENTITIES_LEFT_OUT.contains(id)) {
-                throw new IllegalStateException("entities, which nothing would place");
-            }
-        }
         StructureTemplate template = StructureTemplate.load(BuiltInRegistries.BLOCK, tag);
         var field = StructureTemplate.class.getDeclaredField("palettes");
         field.setAccessible(true);
@@ -320,7 +307,32 @@ public class Extract {
         json.add("palettes", turned);
         json.add("blocks", placed);
         json.add("jigsaws", jigsaws(blocks.get(0), states));
+        json.add("entities", entities(tag));
         return json;
+    }
+
+    /** The entities in the order of the template: place, block, and what was saved of it. */
+    static JsonArray entities(CompoundTag template) throws Exception {
+        JsonArray entities = new JsonArray();
+        for (Tag one: template.getListOrEmpty("entities")) {
+            CompoundTag entity = (CompoundTag) one;
+            JsonArray each = new JsonArray();
+            for (int axis = 0; axis < 3; axis++) {
+                each.add(entity.getListOrEmpty("pos").getDoubleOr(axis, 0));
+            }
+            for (int axis = 0; axis < 3; axis++) {
+                each.add(entity.getListOrEmpty("blockPos").getIntOr(axis, 0));
+            }
+            var bytes = new ByteArrayOutputStream();
+            NbtIo.write(entity.getCompoundOrEmpty("nbt"), new DataOutputStream(bytes));
+            JsonArray array = new JsonArray();
+            for (byte b: bytes.toByteArray()) {
+                array.add(b & 255);
+            }
+            each.add(array);
+            entities.add(each);
+        }
+        return entities;
     }
 
     /**

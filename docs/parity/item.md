@@ -92,7 +92,7 @@
 | ITM-0088 | `cat/variant` component | reports/registries.json (data_component_type) | #77 | todo | | |
 | ITM-0089 | `charged_projectiles` component | reports/registries.json (data_component_type) | #77 | todo | | |
 | ITM-0090 | `chicken/sound_variant` component | reports/registries.json (data_component_type) | #77 | todo | | |
-| ITM-0091 | `chicken/variant` component | reports/registries.json (data_component_type) | #77 | todo | | |
+| ITM-0091 | `chicken/variant` component | reports/registries.json (data_component_type) | #77 | wip | | `game::mobs::fowl::tests::a_thrown_egg_hatches_now_and_then_in_the_look_it_says` |
 | ITM-0092 | `compostable` component | reports/registries.json (data_component_type) | #77 | todo | | |
 | ITM-0093 | `consumable` component | reports/registries.json (data_component_type) | #77 | wip | #632 | (missing: a tag of effects and a written sound are not read) |
 | ITM-0094 | `container` component | reports/registries.json (data_component_type) | #77 | todo | | |
@@ -374,7 +374,7 @@
 | ITM-0370 | `feather_falling` enchantment | data/minecraft/enchantment/feather_falling.json | #142 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: creatures wear nothing, so it protects players alone) |
 | ITM-0371 | `fire_aspect` enchantment | data/minecraft/enchantment/fire_aspect.json | #142 | wip | | `game::combat::tests::knockback_and_fire_aspect_act_on_who_is_struck` |
 | ITM-0372 | `fire_protection` enchantment | data/minecraft/enchantment/fire_protection.json | #142 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: no test of the shorter burning) |
-| ITM-0373 | `flame` enchantment | data/minecraft/enchantment/flame.json | #142 | todo | | |
+| ITM-0373 | `flame` enchantment | data/minecraft/enchantment/flame.json | #142 | wip | | `game::arrows::tests::a_flaming_arrow_burns_lights_its_target_and_goes_out_in_water` |
 | ITM-0374 | `fortune` enchantment | data/minecraft/enchantment/fortune.json | #142 | todo | | |
 | ITM-0375 | `frost_walker` enchantment | data/minecraft/enchantment/frost_walker.json | #142 | todo | | |
 | ITM-0376 | `impaling` enchantment | data/minecraft/enchantment/impaling.json | #142 | wip | | `game::combat::tests::what_smite_and_density_add` |
@@ -388,10 +388,10 @@
 | ITM-0384 | `mending` enchantment | data/minecraft/enchantment/mending.json | #142 | done | #572 | mending_takes_the_points_before_the_player |
 | ITM-0385 | `multishot` enchantment | data/minecraft/enchantment/multishot.json | #143 | todo | | |
 | ITM-0386 | `piercing` enchantment | data/minecraft/enchantment/piercing.json | #143 | todo | | |
-| ITM-0387 | `power` enchantment | data/minecraft/enchantment/power.json | #143 | todo | | |
+| ITM-0387 | `power` enchantment | data/minecraft/enchantment/power.json | #143 | wip | | `game::arrows::tests::power_makes_an_arrow_hurt_more_and_punch_throw_further` |
 | ITM-0388 | `projectile_protection` enchantment | data/minecraft/enchantment/projectile_protection.json | #143 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: no test of it) |
 | ITM-0389 | `protection` enchantment | data/minecraft/enchantment/protection.json | #143 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: creatures wear nothing, so it protects players alone) |
-| ITM-0390 | `punch` enchantment | data/minecraft/enchantment/punch.json | #143 | todo | | |
+| ITM-0390 | `punch` enchantment | data/minecraft/enchantment/punch.json | #143 | wip | | `game::arrows::tests::power_makes_an_arrow_hurt_more_and_punch_throw_further` |
 | ITM-0391 | `quick_charge` enchantment | data/minecraft/enchantment/quick_charge.json | #143 | done | #894 | game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound |
 | ITM-0392 | `respiration` enchantment | data/minecraft/enchantment/respiration.json | #143 | done | #894 | game::breathing::tests::respiration_spares_breaths |
 | ITM-0393 | `riptide` enchantment | data/minecraft/enchantment/riptide.json | #143 | done | #976 | game::arrows::tests::riptide_throws_the_wet_player_and_keeps_the_trident |
