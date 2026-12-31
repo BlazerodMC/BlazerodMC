@@ -641,14 +641,15 @@ fn silk_touch_creative_and_the_nether_leave_no_water() {
 /// `TntBlock.playerWillDestroy`: by any player but a creative one, unless the rule forbids.
 #[test]
 fn an_unstable_tnt_is_lit_by_who_breaks_it() {
-    let unstable = Block::TNT.default_state().with_property("unstable", "true");
-    for (mode, rule, lit, dropped) in [
-        (GameType::Survival, true, 1, 0),
-        (GameType::Survival, false, 0, 0),
-        (GameType::Creative, true, 0, 0),
+    for (mode, value, rule, lit, dropped) in [
+        (GameType::Survival, "true", true, 1, 0),
+        (GameType::Survival, "true", false, 0, 0),
+        (GameType::Creative, "true", true, 0, 0),
+        (GameType::Survival, "false", true, 0, 1),
     ] {
         let (mut game, miner, _) = mine(mode, Block::TNT);
-        let state = unstable.expect("a property of TNT");
+        let state = Block::TNT.default_state().with_property("unstable", value);
+        let state = state.expect("a property of TNT");
         let at = [AT.x, AT.y, AT.z];
         game.chunks.change_block(at, state, UPDATE_ALL);
         game.game_rules.values.tnt_explodes = rule;
