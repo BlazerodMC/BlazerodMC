@@ -316,6 +316,7 @@ fn join(drops: &mut Vec<(BlockPos, Stack)>, pos: BlockPos, mut stack: Stack) {
 }
 
 mod entities;
+pub(super) use entities::contents;
 #[cfg(test)]
 mod entity_tests;
 #[cfg(test)]
