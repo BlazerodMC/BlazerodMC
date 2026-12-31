@@ -107,9 +107,9 @@ fn an_empty_map_becomes_a_filled_one() {
             .any(|p| matches!(p, Clientbound::ContainerSetSlot(_)))
     );
     let heard = told.iter().any(|p| {
-        matches!(p, Clientbound::Sound(s) if s.sound.registered() == Some(sound)
+        matches!(p, Clientbound::SoundEntity(s) if s.sound.registered() == Some(sound)
                 && (s.source.0, s.volume, s.pitch) == (PLAYERS_SOURCE, 1.0, 1.0)
-                && (s.x, s.z) == (1604, 2404))
+                && s.entity_id.0 == id)
     });
     assert!(heard);
     let map = &here(&game, 0).data;

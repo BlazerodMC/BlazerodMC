@@ -100,6 +100,9 @@ impl Mob {
             }
         }
         put("LeftHanded", Tag::Byte(self.left_handed.into()));
+        if self.species.lays.is_some() {
+            put("EggLayTime", Tag::Int(self.egg_time));
+        }
         if self.species.wool {
             put("Color", Tag::Byte(self.color() as i8));
             put("Sheared", Tag::Byte(self.shorn().into()));
@@ -189,6 +192,9 @@ impl Mob {
         }
         if species.young_flag && flag("IsBaby") {
             mob.set_age(-1);
+        }
+        if let Some(time) = data.get("EggLayTime").and_then(Tag::as_int) {
+            mob.egg_time = time;
         }
         if species.wool {
             let color = data.get("Color").and_then(Tag::as_int).unwrap_or(0);

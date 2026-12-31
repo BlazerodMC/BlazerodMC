@@ -83,7 +83,7 @@ impl Game {
             _ => SoundEvent::ITEM_TRIDENT_RIPTIDE_3,
         };
         let sound = i32::from(sound.id());
-        self.play_entity_sound(id, at, sound, PLAYERS_SOURCE, 1.0, 1.0);
+        self.play_entity_sound(None, id, at, sound, PLAYERS_SOURCE, 1.0, 1.0);
     }
 
     /// A tick of each player: how wet they are, and their spin.

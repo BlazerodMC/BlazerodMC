@@ -37,6 +37,7 @@ pub static SHEEP: Species = Species {
     spawn: None,
     food: Some("minecraft:sheep_food"),
     lure: None,
+    lays: None,
     wool: true,
     goals: &[
         (0, Goal::Float),

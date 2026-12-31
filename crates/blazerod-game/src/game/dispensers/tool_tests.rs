@@ -282,11 +282,13 @@ fn shears_take_the_wool_of_the_sheep_in_front() {
     let heard = packets(&mut game, id)
         .into_iter()
         .find_map(|packet| match packet {
-            Clientbound::Sound(sound) => Some((sound.sound.registered(), sound.source.0)),
+            Clientbound::SoundEntity(sound) => {
+                Some((sound.sound.registered(), sound.source.0, sound.entity_id.0))
+            }
             _ => None,
         });
     let shear = sound(SoundEvent::ENTITY_SHEEP_SHEAR);
-    assert_eq!(heard, Some((Some(shear), 4)));
+    assert_eq!(heard, Some((Some(shear), 4, only(&game).id)));
 }
 
 #[test]

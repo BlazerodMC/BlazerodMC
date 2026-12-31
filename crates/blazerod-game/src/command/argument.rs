@@ -83,7 +83,9 @@ pub enum ArgumentType {
     Dimension,
     /// `ObjectiveArgument`: a word, the command looks for it.
     Objective,
-    /// `ObjectiveCriteriaArgument`: of the criteria, `dummy` is served.
+    /// `ObjectiveArgument` of a trigger, completed by the server.
+    TriggerObjective(Offer),
+    /// `ObjectiveCriteriaArgument`: of the criteria, `dummy` and `trigger` are served.
     Criterion,
     /// `ScoreboardSlotArgument`.
     ScoreboardSlot,
@@ -143,6 +145,10 @@ pub enum Offer {
     BannedIps,
     /// The random sequences which exist, of [`ArgumentType::Sequence`].
     Sequences,
+    /// The triggers which the player who asks may use.
+    Triggers,
+    /// Every trigger objective: vanilla leaves out those every target has enabled.
+    AllTriggers,
 }
 
 /// The names of `GameType`, in its order.
@@ -382,7 +388,9 @@ impl ArgumentType {
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
             Self::Component => Value::Component(Box::new(component(reader)?)),
-            Self::Objective => Value::String(String::from_utf16_lossy(reader.unquoted())),
+            Self::Objective | Self::TriggerObjective(_) => {
+                Value::String(String::from_utf16_lossy(reader.unquoted()))
+            }
             Self::Criterion => criterion(reader)?,
             Self::ScoreboardSlot => scoreboard_slot(reader)?,
             Self::Enchantment => Value::Enchantment(resource(reader, &ENCHANTMENT.registry)?),
@@ -431,6 +439,7 @@ impl ArgumentType {
         match self {
             Self::GameProfile(offer) if offer != Offer::Online => Some(offer),
             Self::Sequence => Some(Offer::Sequences),
+            Self::TriggerObjective(offer) => Some(offer),
             _ => None,
         }
     }
@@ -473,7 +482,9 @@ impl ArgumentType {
             Self::Dimension => Argument::Plain(CommandArgumentType::DIMENSION),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Component => Argument::Plain(CommandArgumentType::COMPONENT),
-            Self::Objective => Argument::Plain(CommandArgumentType::OBJECTIVE),
+            Self::Objective | Self::TriggerObjective(_) => {
+                Argument::Plain(CommandArgumentType::OBJECTIVE)
+            }
             Self::Criterion => Argument::Plain(CommandArgumentType::OBJECTIVE_CRITERIA),
             Self::ScoreboardSlot => Argument::Plain(CommandArgumentType::SCOREBOARD_SLOT),
             Self::ScoreHolder { multiple } => Argument::ScoreHolder(multiple),
@@ -734,7 +745,7 @@ fn criterion(reader: &mut Reader) -> Result<Value, SyntaxError> {
         name.push(c);
     }
     let name = String::from_utf16_lossy(&name);
-    if name == "dummy" {
+    if name == "dummy" || name == "trigger" {
         return Ok(Value::String(name));
     }
     reader.cursor = start;

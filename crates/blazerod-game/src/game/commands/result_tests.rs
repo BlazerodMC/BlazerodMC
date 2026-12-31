@@ -437,6 +437,7 @@ const VANILLA: &[(&str, &str)] = &[
         "whitelist",
         "WhitelistCommand: 1, or how many names are listed",
     ),
+    ("trigger", "TriggerCommand: the new value of the score"),
     (
         "worldborder",
         "WorldBorderCommand: how far the size moves, the value set or read",
@@ -450,7 +451,8 @@ const VANILLA: &[(&str, &str)] = &[
 fn every_command_of_the_tree_has_its_value() {
     let typed = [SAID, PLAYERS, ENTITIES, SET, LISTS].concat();
     // `seed` depends on the world and `locate` answers later: tried on their own above.
-    let apart = ["seed", "locate"];
+    // `trigger` is a player's: tried in `trigger/tests.rs`.
+    let apart = ["seed", "locate", "trigger"];
     let usages = super::TREE.smart_usage(Tree::<Action>::ROOT, 4);
     assert!(usages.len() > 40, "{usages:?}");
     for usage in &usages {

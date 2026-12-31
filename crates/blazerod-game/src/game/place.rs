@@ -556,6 +556,10 @@ impl Game {
         if let Some(above) = placed.above {
             self.chunks.change_block(top, above, UPDATE_ALL);
         }
+        // `CoralBlock.getStateForPlacement`: the full blocks ask for their tick as they are placed.
+        if placed.state.block().class() == "CoralBlock" {
+            self.chunks.coral_asks_tick(placed.pos, placed.state);
+        }
         if placed.state.block() == blazerod_data::Block::DECORATED_POT {
             // The item's own `pot_decorations`: four bricks, which vanilla writes too.
             let mut sherds = Compound::new();
@@ -672,8 +676,11 @@ impl Game {
     }
 
     /// `level.playSound` of an entity: it goes where the entity `entity`, now at `at`, goes.
+    /// Wherever vanilla names an entity and not a point, this and not [`Self::play_sound`].
+    #[expect(clippy::too_many_arguments, reason = "the fields of the packet")]
     pub(super) fn play_entity_sound(
         &mut self,
+        except: Option<i32>,
         entity: i32,
         at: [f64; 3],
         event: i32,
@@ -689,7 +696,7 @@ impl Game {
             pitch,
             seed: self.sound_seed(at),
         });
-        self.send_in_earshot(None, at, volume, &packet);
+        self.send_in_earshot(except, at, volume, &packet);
     }
 
     /// [`Self::play_sound`], of a sound which may be given by its name, with its seed.

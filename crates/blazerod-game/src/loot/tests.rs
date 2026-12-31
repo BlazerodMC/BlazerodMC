@@ -210,7 +210,7 @@ fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
             3,
         ),
         ("unsupported decoration `minecraft:ancient_city`", 1),
-        ("unsupported entity predicate", 5),
+        ("unsupported entity predicate", 4),
         ("unsupported entry `minecraft:loot_table`", 10),
         ("unsupported function `minecraft:set_damage`", 12),
         ("unsupported function `minecraft:set_enchantments`", 1),

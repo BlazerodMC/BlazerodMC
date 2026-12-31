@@ -531,6 +531,7 @@ impl Game {
         let gone = pass.gone;
         self.sound_mobs();
         self.graze_mobs();
+        self.lay_eggs();
         self.harm_mobs();
         self.mob_attacks();
         self.show_growth();
@@ -546,6 +547,7 @@ impl Game {
         self.strike_lightning();
         self.sound_arrows();
         self.wash_out_arrows();
+        self.douse_arrows();
 
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let mut updates = Vec::new();

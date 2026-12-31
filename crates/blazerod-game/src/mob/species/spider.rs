@@ -54,6 +54,7 @@ pub static SPIDER: Species = Species {
     lure: None,
     goals: GOALS,
     wool: false,
+    lays: None,
 };
 
 pub static CAVE_SPIDER: Species = Species {
