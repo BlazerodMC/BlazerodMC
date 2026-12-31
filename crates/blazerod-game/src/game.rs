@@ -1496,6 +1496,7 @@ impl Game {
             Input::RefusedCommand(reason) => self.refused_command(id, reason),
             Input::ChatSession(session) => self.set_chat_session(id, session),
             Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
+            Input::Command(PlayerCommandAction::OpenInventory) => self.open_ridden_cargo(id),
             Input::Attack(target) => self.attack_packet(id, *target),
             Input::Interact { target, offhand } => self.interact_packet(id, *target, *offhand),
             Input::Paddle(paddles) => self.paddle(id, *paddles),

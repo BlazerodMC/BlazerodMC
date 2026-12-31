@@ -10,15 +10,21 @@ use blazerod_data::EntityType;
 use blazerod_nbt::Compound;
 
 use crate::body::Body;
+use crate::container;
+use crate::inventory::Slot;
 
 /// `sized`.
 const WIDTH: f64 = 1.375;
 const HEIGHT: f64 = 0.5625;
 
-/// Whether `name` is one of the boats and rafts, those with a chest left aside.
+/// Whether `name` is one of the boats and rafts.
 pub(crate) fn is_boat(name: &str) -> bool {
-    let plain = name.ends_with("_boat") && !name.ends_with("_chest_boat");
-    plain || name == "minecraft:bamboo_raft"
+    name.ends_with("_boat") || name.ends_with("_raft")
+}
+
+/// Whether it is one which carries a chest (`AbstractChestBoat`).
+pub(crate) fn has_chest(name: &str) -> bool {
+    name.ends_with("_chest_boat") || name.ends_with("_chest_raft")
 }
 
 #[derive(Debug, Clone)]
@@ -54,6 +60,8 @@ pub struct Boat {
     last_fall: f64,
     /// The ticks spent wholly under water.
     under: u32,
+    /// What its chest holds. None without a chest, or while its loot table is not drawn.
+    pub(crate) cargo: Option<Box<[Slot]>>,
     /// The entry it was read from, for what is not held here.
     saved: Option<Box<Compound>>,
 }
@@ -97,6 +105,7 @@ impl Boat {
             land_friction: 0.0,
             last_fall: 0.0,
             under: 0,
+            cargo: has_chest(kind.name()).then(|| vec![Slot::Empty; container::SLOTS].into()),
             saved: None,
         }
     }

@@ -27,7 +27,7 @@ const CRAFTING_MENU: i32 = 13;
 /// `minecraft:merchant`, there too.
 const MERCHANT_MENU: i32 = 20;
 /// `minecraft:generic_9x3` and `minecraft:generic_9x6`, there too.
-const CHEST_MENU: i32 = 2;
+pub(super) const CHEST_MENU: i32 = 2;
 const DOUBLE_CHEST_MENU: i32 = 5;
 /// `minecraft:shulker_box`, there too.
 const SHULKER_BOX_MENU: i32 = 21;
@@ -84,7 +84,7 @@ pub(super) struct Window {
 }
 
 #[derive(Debug, Clone, Copy)]
-enum Open {
+pub(super) enum Open {
     /// The villager of this entity ID.
     Trading(i32),
     Table(BlockPos),
@@ -99,6 +99,8 @@ enum Open {
     Ender(BlockPos),
     /// A beacon: its one slot is for the payment.
     Beacon(BlockPos),
+    /// The chest of the boat of this entity ID.
+    Vehicle(i32),
     /// The lectern read: its book is the only slot, and no inventory is shown with it.
     Lectern(BlockPos),
     /// The containers shown, the right half of a double chest first, and their block.
@@ -126,6 +128,7 @@ impl Open {
             Self::Ender(pos) => (Block::ENDER_CHEST, [Some(pos), None]),
             Self::Lectern(pos) => (Block::LECTERN, [Some(pos), None]),
             Self::Beacon(pos) => (Block::BEACON, [Some(pos), None]),
+            Self::Vehicle(_) => (Block::CHEST, [None, None]),
             Self::Container {
                 first,
                 second,
@@ -146,6 +149,14 @@ impl Playing {
     }
 
     /// The ID of the open window, 0 for the inventory.
+    /// The boat whose chest is open.
+    pub(super) fn open_vehicle(&self) -> Option<i32> {
+        match self.window.open {
+            Some(Open::Vehicle(vehicle)) => Some(vehicle),
+            _ => None,
+        }
+    }
+
     pub(super) fn window_id(&self) -> i32 {
         match self.window.open {
             Some(_) => self.window.counter,
@@ -617,7 +628,14 @@ impl Game {
     }
 
     /// `ServerPlayer.openMenu`, `held` being what the containers shown hold.
-    fn open_menu(&mut self, id: i32, menu: i32, title: &Text, open: Open, held: &mut [Slot]) {
+    pub(super) fn open_menu(
+        &mut self,
+        id: i32,
+        menu: i32,
+        title: &Text,
+        open: Open,
+        held: &mut [Slot],
+    ) {
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
@@ -655,7 +673,7 @@ impl Game {
             Open::Cartography(_) => inventory.open_bench(selected, Bench::Cartography),
             Open::Anvil(_) => inventory.open_bench(selected, Bench::Anvil(Default::default())),
             Open::Enchanting(_) => inventory.open_bench(selected, table),
-            Open::Ender(_) => inventory.open_container(selected, held),
+            Open::Ender(_) | Open::Vehicle(_) => inventory.open_container(selected, held),
             Open::Lectern(_) => Vec::new(),
             Open::Beacon(_) => {
                 let left = inventory.open_container(selected, held);
@@ -706,6 +724,10 @@ impl Game {
             return;
         };
         // An ender chest changes by the clicks of its player alone: nothing to read again.
+        if let Some(Open::Vehicle(vehicle)) = playing.window.open {
+            self.show_cargo(id, vehicle);
+            return;
+        }
         let Some(open @ Open::Container { .. }) = playing.window.open else {
             return;
         };
@@ -729,6 +751,10 @@ impl Game {
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
+        if let Some(Open::Vehicle(vehicle)) = playing.window.open {
+            self.keep_cargo(id, vehicle);
+            return;
+        }
         let Some(open @ (Open::Container { .. } | Open::Ender(_))) = playing.window.open else {
             return;
         };
@@ -867,9 +893,11 @@ impl Game {
 
     /// `ServerPlayer.tick`: a window whose table is gone or too far is closed.
     pub(super) fn close_invalid_windows(&mut self) {
+        let gone = self.lost_cargos();
         let mut closed = Vec::new();
         for (&id, playing) in &mut self.players {
             if playing.window_valid(&self.chunks)
+                && !gone.contains(&id)
                 && !trading::trader_gone(&self.entities.store, playing)
             {
                 continue;

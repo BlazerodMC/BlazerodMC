@@ -21,6 +21,8 @@ const SIDE: u8 = 9;
 const DAMAGE: u8 = 10;
 const PADDLES: [u8; 2] = [11, 12];
 
+pub(super) mod cargo;
+
 pub(super) fn data(boat: &Boat) -> Vec<(u8, EntityValue<'static>)> {
     vec![
         (SHAKE, EntityValue::Int(boat.shake)),
@@ -134,6 +136,8 @@ impl Game {
         boat.removed = true;
         let (at, name) = (boat.position, boat.kind.name());
         let named = boat.tag("CustomName").cloned();
+        // Taken from the boat, so that no window gets it too.
+        let cargo = boat.cargo.take();
         if drops
             && self.game_rules.values.entity_drops
             && let Some(item) = Item::from_name(name)
@@ -143,6 +147,11 @@ impl Game {
                 stack = stack.with_component("custom_name", Some(named));
             }
             self.spawn_item(at, stack);
+            for slot in cargo.iter().flatten() {
+                if let Slot::Stack(stack) = slot {
+                    self.scatter(at, stack);
+                }
+            }
         }
     }
 
