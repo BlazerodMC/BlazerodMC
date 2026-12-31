@@ -59,7 +59,8 @@ impl Open {
             | Self::Anvil(_)
             | Self::Enchanting(_)
             | Self::Cartography(_)
-            | Self::Lectern(_) => [None, None],
+            | Self::Lectern(_)
+            | Self::Beacon(_) => [None, None],
             Self::Container { first, second, .. } => [Some(first), second],
         };
         at.into_iter().flatten().map(|pos| [pos.x, pos.y, pos.z])

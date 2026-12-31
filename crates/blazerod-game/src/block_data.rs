@@ -21,7 +21,7 @@ pub(crate) struct Unsupported;
 
 /// The blocks whose entry this server reads, beside the containers, signs and what
 /// `block_entity::kind` names with one of these.
-const READ: [&str; 8] = [
+const READ: [&str; 9] = [
     "minecraft:banner",
     "minecraft:shelf",
     "minecraft:vault",

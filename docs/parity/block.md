@@ -16,7 +16,7 @@
 | BLK-0012 | Block `BaseCoralFanBlock`: dead_tube_coral_fan, dead_brain_coral_fan, dead_bubble_coral_fan, dead_fire_coral_fan, dead_horn_coral_fan | world/level/block/BaseCoralFanBlock.java | #55 | wip #1059 | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0013 | Block `BaseCoralPlantBlock`: dead_tube_coral, dead_brain_coral, dead_bubble_coral, dead_fire_coral, dead_horn_coral | world/level/block/BaseCoralPlantBlock.java | #55 | wip #1059 | #900 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0014 | Block `BaseCoralWallFanBlock`: dead_tube_coral_wall_fan, dead_brain_coral_wall_fan, dead_bubble_coral_wall_fan, dead_fire_coral_wall_fan, dead_horn_coral_wall_fan | world/level/block/BaseCoralWallFanBlock.java | #55 | wip #1059 | #900 | every_block_item_is_placed_as_vanilla_places_it |
-| BLK-0015 | Block `BeaconBlock`: beacon | world/level/block/BeaconBlock.java | #55 | todo | | |
+| BLK-0015 | Block `BeaconBlock`: beacon | world/level/block/BeaconBlock.java | #55 | done | #PRNUM | game::beacons::tests |
 | BLK-0016 | Block `BedBlock`: white_bed, orange_bed, magenta_bed, light_blue_bed, yellow_bed, lime_bed (+10) | world/level/block/BedBlock.java | #55 | todo | | |
 | BLK-0017 | Block `BeehiveBlock`: bee_nest, beehive | world/level/block/BeehiveBlock.java | #55 | todo | | |
 | BLK-0018 | Block `BeetrootBlock`: beetroots | world/level/block/BeetrootBlock.java | #55 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
@@ -275,7 +275,7 @@
 | BLK-0271 | Block `PistonHeadBlock`: piston_head | world/level/block/piston/PistonHeadBlock.java | #66 | done | #862 | block::redstone::tests::pistons::pistons_as_in_vanilla |
 | BLK-0272 | Block entity `banner` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0273 | Block entity `barrel` | reports/registries.json (block_entity_type) | #182 | todo | | |
-| BLK-0274 | Block entity `beacon` | reports/registries.json (block_entity_type) | #182 | todo | | |
+| BLK-0274 | Block entity `beacon` | reports/registries.json (block_entity_type) | #182 | done | #PRNUM | game::beacons::tests::setblock_takes_its_powers_and_its_name, the_choice_is_paid_saved_and_told |
 | BLK-0275 | Block entity `beehive` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0276 | Block entity `bell` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0277 | Block entity `blast_furnace` | reports/registries.json (block_entity_type) | #182 | done | #551 | a_furnace_is_kept_with_all_its_fields |
@@ -376,9 +376,9 @@
 | BLK-0372 | Insertion and extraction by face of containers | world/level/block/entity/HopperBlockEntity.java canPlaceItemInContainer | #185 | done | #907 | a_furnace_takes_and_gives_by_its_faces, a_brewing_stand_takes_by_its_faces |
 | BLK-0373 | Hopper: items on the ground and container entities | world/level/block/entity/HopperBlockEntity.java suckInItems | #185 | wip | #907 | only_what_lies_over_a_hopper_is_taken_and_some_blocks_do_not_cover_it (missing: no container entities) |
 | BLK-0374 | Furnaces: XP accumulated per recipe | world/level/block/entity/AbstractFurnaceBlockEntity.java awardUsedRecipesAndPopExperience | #184 | done | #557, #894 | taking_the_result_gives_its_experience_once, a_broken_furnace_leaves_the_experience_it_owes |
-| BLK-0375 | Beacon: pyramid levels | world/level/block/entity/BeaconBlockEntity.java updateBase | #184 | todo | | |
-| BLK-0376 | Beacon: beam, occlusion and colors | world/level/block/entity/BeaconBlockEntity.java tick | #184 | todo | | |
-| BLK-0377 | Beacon: effects and range depending on the level | world/level/block/entity/BeaconBlockEntity.java applyEffects | #184 | todo | | |
+| BLK-0375 | Beacon: pyramid levels | world/level/block/entity/BeaconBlockEntity.java updateBase | #184 | done | #PRNUM | game::beacons::tests::the_levels_are_the_whole_layers_under_it |
+| BLK-0376 | Beacon: beam, occlusion and colors | world/level/block/entity/BeaconBlockEntity.java tick | #184 | done | #PRNUM | game::beacons::tests::what_is_opaque_over_it_stops_the_beam_and_glass_does_not |
+| BLK-0377 | Beacon: effects and range depending on the level | world/level/block/entity/BeaconBlockEntity.java applyEffects | #184 | done | #PRNUM | game::beacons::tests::it_gives_its_power_as_far_as_its_levels_say, four_levels_double_the_power_or_add_regeneration |
 | BLK-0378 | Conduit: activation, effect and attack of monsters | world/level/block/entity/ConduitBlockEntity.java serverTick | #185 | todo | | |
 | BLK-0379 | Beehive: stored bees, durations, honey and exit conditions | world/level/block/entity/BeehiveBlockEntity.java tickOccupants | #184 | todo | | |
 | BLK-0380 | Beehive: harvesting, smoke and aggressive bees | world/level/block/BeehiveBlock.java angerNearbyBees | #113 | todo | | |

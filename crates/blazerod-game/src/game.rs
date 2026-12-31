@@ -43,7 +43,7 @@ pub mod access;
 mod scoreboard;
 pub(crate) use scoreboard::{CRITERIA, SLOTS};
 mod arrows;
-mod beacons;
+pub(crate) mod beacons;
 mod beds;
 mod block_events;
 mod blocks;
@@ -758,7 +758,8 @@ impl Playing {
             Input::ChatCommand(_) | Input::SignedCommand(_) | Input::Chat(_) => {}
             // Handled by the game.
             Input::Attack(_) | Input::SignUpdate { .. } | Input::Interact { .. } => {}
-            Input::SlotState { .. } => {}
+            // The last is handled before, where the game is at hand.
+            Input::SlotState { .. } | Input::SetBeacon(..) => {}
             Input::VerifiedCommand(..) | Input::VerifiedChat(..) => {}
             Input::RefusedChat(_) | Input::RefusedCommand(_) | Input::ChatSession(_) => {}
             Input::Suggest { id, command } => self.suggestion = Some((id, command)),

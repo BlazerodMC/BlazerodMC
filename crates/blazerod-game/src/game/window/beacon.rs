@@ -2,7 +2,7 @@
 
 use blazerod_data::{MobEffect, SoundEvent};
 use blazerod_protocol::BlockPos;
-use blazerod_protocol::text::Text;
+use blazerod_text::Text;
 use blazerod_world::save::GameType;
 
 use super::{Open, custom_name, locked};

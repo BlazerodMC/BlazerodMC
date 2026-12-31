@@ -4,8 +4,9 @@
 use blazerod_data::{Block, MobEffect, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::Identifier;
+use blazerod_world::ChunkPos;
+use blazerod_world::heightmap::HeightmapType;
 use blazerod_world::save::GameType;
-use blazerod_world::{ChunkPos, HeightmapType};
 
 use super::Game;
 use super::place::BLOCKS_SOURCE;
