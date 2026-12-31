@@ -178,16 +178,22 @@ fn a_witch_near_a_poisoned_player_sometimes_weakens_them() {
 #[test]
 fn a_witch_which_sees_its_target_in_range_stands() {
     let (mut game, player) = ready();
-    // A few steps are taken before she has seen enough: far enough to leave room for them.
-    let id = witch(&mut game, player, 9.0);
-    for _ in 0..100 {
-        game.tick();
-        game.players.get_mut(&player).unwrap().player.health = 20.0;
-    }
-    let [x, _, z] = game.players[&player].player.position;
+    let id = witch(&mut game, player, 6.0);
+    let mut settle = |game: &mut Game, ticks| {
+        for _ in 0..ticks {
+            game.tick();
+            game.players.get_mut(&player).unwrap().player.health = 20.0;
+        }
+    };
+    settle(&mut game, 100);
+    // Wherever she had strolled to before she saw them, they are now 7 blocks from her.
+    let [x, _, z] = mob(&game, id).position;
+    let playing = &mut game.players.get_mut(&player).unwrap().player;
+    playing.position = [x, playing.position[1], z - 7.0];
+    settle(&mut game, 60);
     let [at_x, _, at_z] = mob(&game, id).position;
-    let far = (at_x - x).hypot(at_z - z);
-    assert!(far > 5.0, "walked to {far}");
+    let walked = (at_x - x).hypot(at_z - z);
+    assert!(walked < 0.5, "walked {walked} blocks");
 }
 
 /// Whether the witch `id` comes to have `effect`, `keep` seeing to it at each tick that
@@ -228,5 +234,8 @@ fn a_witch_under_water_drinks_to_breathe() {
 fn a_witch_far_from_its_target_drinks_to_run() {
     let (mut game, player) = ready();
     let id = witch(&mut game, player, 14.0);
-    assert!(drinks(&mut game, id, MobEffect::SPEED, |_| {}));
+    // Held where she is: a stroll before she sees them could bring her too near.
+    let at = mob(&game, id).position;
+    let held = move |mob: &mut Mob| mob.position = at;
+    assert!(drinks(&mut game, id, MobEffect::SPEED, held));
 }
