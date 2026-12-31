@@ -17,6 +17,7 @@ mod pig;
 mod sheep;
 mod skeleton;
 mod spider;
+mod villager;
 mod zombie;
 
 pub use chicken::CHICKEN;
@@ -26,6 +27,7 @@ pub use pig::PIG;
 pub use sheep::SHEEP;
 pub use skeleton::SKELETON;
 pub use spider::{CAVE_SPIDER, SPIDER};
+pub use villager::VILLAGER;
 pub use zombie::ZOMBIE;
 
 /// `SoundSource`, as the sound packet numbers them.
@@ -38,12 +40,14 @@ const NEUTRAL: i32 = 6;
 pub enum Category {
     Creature,
     Monster,
+    /// `MobCategory.MISC`, as villagers are: none appears by itself.
+    Misc,
 }
 
 impl Category {
     /// Those which a species described here has.
-    pub(crate) const COUNT: usize = 2;
-    pub(crate) const ALL: [Self; Self::COUNT] = [Self::Creature, Self::Monster];
+    pub(crate) const COUNT: usize = 3;
+    pub(crate) const ALL: [Self; Self::COUNT] = [Self::Creature, Self::Monster, Self::Misc];
 
     /// Its place in [`Self::ALL`].
     pub(crate) fn index(self) -> usize {
@@ -55,30 +59,31 @@ impl Category {
         match self {
             Self::Creature => 10,
             Self::Monster => 70,
+            Self::Misc => 0,
         }
     }
 
     /// `isFriendly`.
     pub(crate) fn friendly(self) -> bool {
-        self == Self::Creature
+        self != Self::Monster
     }
 
     /// `isPersistent`: only tried now and then.
     pub(crate) fn persistent(self) -> bool {
-        self == Self::Creature
+        self != Self::Monster
     }
 
     /// `getDespawnDistance`.
     pub(crate) fn despawn_distance(self) -> f64 {
         match self {
-            Self::Creature | Self::Monster => 128.0,
+            Self::Creature | Self::Monster | Self::Misc => 128.0,
         }
     }
 
     /// `getSoundSource`, of its voice and of what it makes heard.
     pub(crate) fn sound_source(self) -> i32 {
         match self {
-            Self::Creature => NEUTRAL,
+            Self::Creature | Self::Misc => NEUTRAL,
             Self::Monster => HOSTILE,
         }
     }
@@ -87,14 +92,14 @@ impl Category {
     pub(crate) fn ambient_interval(self) -> i32 {
         match self {
             Self::Creature => 120,
-            Self::Monster => 80,
+            Self::Monster | Self::Misc => 80,
         }
     }
 
     /// `getSwimSound`.
     pub(crate) fn swim_sound(self) -> SoundEvent {
         match self {
-            Self::Creature => SoundEvent::ENTITY_GENERIC_SWIM,
+            Self::Creature | Self::Misc => SoundEvent::ENTITY_GENERIC_SWIM,
             Self::Monster => SoundEvent::ENTITY_HOSTILE_SWIM,
         }
     }
@@ -102,7 +107,7 @@ impl Category {
     /// `getFallSounds`: of a small fall, then of a big one.
     pub(crate) fn fall_sounds(self) -> [SoundEvent; 2] {
         match self {
-            Self::Creature => [
+            Self::Creature | Self::Misc => [
                 SoundEvent::ENTITY_GENERIC_SMALL_FALL,
                 SoundEvent::ENTITY_GENERIC_BIG_FALL,
             ],
@@ -115,7 +120,7 @@ impl Category {
 
     /// `AgeableMob`: whether it has an age, which grows up and is saved, and a love to make.
     pub(crate) fn ages(self) -> bool {
-        self == Self::Creature
+        self != Self::Monster
     }
 
     /// `getBaseExperienceReward` of an adult.
@@ -123,6 +128,7 @@ impl Category {
         match self {
             Self::Creature => 1 + random.next_int_bounded(3),
             Self::Monster => 5,
+            Self::Misc => 0,
         }
     }
 }
@@ -230,7 +236,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 9] = [
+pub(crate) const SPECIES: [&Species; 10] = [
     &CHICKEN,
     &COW,
     &CREEPER,
@@ -239,6 +245,7 @@ pub(crate) const SPECIES: [&Species; 9] = [
     &SKELETON,
     &SPIDER,
     &CAVE_SPIDER,
+    &VILLAGER,
     &ZOMBIE,
 ];
 
