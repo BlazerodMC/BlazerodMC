@@ -9,6 +9,8 @@ use crate::collision::BlockView;
 use crate::game::Game;
 use crate::game::breaking::tests::{dig, hold};
 use crate::game::movement::tests::{FLOOR, packets, world};
+use crate::game::place::tests::{builder, click_face, give};
+use blazerod_protocol::play::serverbound::Direction as Face;
 use crate::inventory::Stack;
 use crate::world_change::UPDATE_ALL;
 use blazerod_protocol::BlockPos;
@@ -294,5 +296,74 @@ fn shears_disarm_the_string_they_cut() {
         );
         assert!(line.state([x, y, z]).air(), "{item}");
         assert_eq!(line.hooks(), hooks, "{item}");
+    }
+}
+
+#[test]
+fn a_hook_powers_its_sides_but_only_its_post_passes_the_signal_on() {
+    let mut line = Line::new(Direction::East, 2);
+    let [x, y, z] = line.at(1);
+    let beside = [x, y, z + 1];
+    // Beyond a stone on the other side of the hook.
+    let beyond = [x, y, z - 2];
+    line.set([x, y, z - 1], Block::STONE.default_state());
+    for lamp in [beside, beyond] {
+        line.set(lamp, Block::REDSTONE_LAMP.default_state());
+    }
+    line.stand(line.in_string(2));
+    line.run(2);
+    assert_eq!(line.state(beside).get(properties::LIT), Some(true));
+    assert_eq!(line.state(beyond).get(properties::LIT), Some(false));
+}
+
+#[test]
+fn a_player_strings_two_posts() {
+    let (mut game, id) = builder(GameType::Survival, "minecraft:string", &[]);
+    let [post, other] = [[0, Y, 2], [4, Y, 2]];
+    let stone = Block::STONE.default_state();
+    for at in [post, other] {
+        game.chunks.change_block(at, stone, UPDATE_ALL);
+    }
+    let hook = Block::TRIPWIRE_HOOK.default_state();
+    let hook = hook.with_property("facing", "east").expect("hook");
+    game.chunks.change_block([1, Y, 2], hook, UPDATE_ALL);
+    click_face(&mut game, id, [2, Y - 1, 2], Face::Up);
+    let string = |game: &Game| game.chunks.block_state(2, Y, 2).expect("a chunk");
+    assert_eq!(string(&game).block(), Block::TRIPWIRE);
+    assert_eq!(string(&game).get(properties::WEST), Some(true));
+    assert_eq!(string(&game).get(properties::EAST), Some(false));
+    give(&mut game, id, 0, "minecraft:tripwire_hook", 1, Vec::new());
+    click_face(&mut game, id, other, Face::West);
+    for x in [1, 2, 3] {
+        let state = game.chunks.block_state(x, Y, 2).expect("a chunk");
+        assert_eq!(state.get(properties::ATTACHED), Some(true), "{x}");
+    }
+    assert_eq!(string(&game).get(properties::EAST), Some(true));
+    let placed = game.chunks.block_state(3, Y, 2).expect("a chunk");
+    assert_eq!(placed.get(properties::FACING), Some(properties::Facing::West));
+}
+
+#[test]
+fn a_string_joins_string_on_the_four_sides_and_a_hook_only_if_it_faces_back() {
+    let (mut game, _) = builder(GameType::Creative, "minecraft:string", &[]);
+    let at = [8, Y, 8];
+    let string = Block::TRIPWIRE.default_state();
+    game.chunks.change_block(at, string, UPDATE_ALL);
+    for (side, name) in [
+        (Direction::North, "north"),
+        (Direction::South, "south"),
+        (Direction::West, "west"),
+        (Direction::East, "east"),
+    ] {
+        let next = side.from(at);
+        let joined = |game: &Game| {
+            let state = game.chunks.block_state(8, Y, 8).expect("a chunk");
+            state.with_property(name, "true") == Some(state)
+        };
+        game.chunks.change_block(next, string, UPDATE_ALL);
+        assert!(joined(&game), "{name}");
+        let air = Block::AIR.default_state();
+        game.chunks.change_block(next, air, UPDATE_ALL);
+        assert!(!joined(&game), "{name}");
     }
 }
