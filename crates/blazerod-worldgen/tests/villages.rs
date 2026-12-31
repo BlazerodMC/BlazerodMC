@@ -7,7 +7,7 @@
 
 use std::{collections::BTreeMap, fmt::Write as _, num::NonZeroUsize, path::Path, sync::Arc};
 
-use blazerod_data::{Block, BlockState, synced::WORLDGEN_BIOME};
+use blazerod_data::{Block, BlockState, TEMPLATES, synced::WORLDGEN_BIOME};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_world::{
     ChunkPos,
@@ -21,8 +21,11 @@ use blazerod_worldgen::{
     random::{LegacyRandom, Random, RandomSource, WorldgenRandom, XoroshiroRandom},
     region::{ProtoChunk, Region},
     structure::{
-        PieceKind, Start, StructureState, StructureType, Structures, layout,
+        Piece, PieceKind, Start, StructureState, StructureType, Structures,
+        jigsaw::Named,
+        layout,
         nbt::{read_start, write_start},
+        template::Rotation,
     },
     terrain::{Biome, Terrain},
 };
@@ -334,6 +337,8 @@ fn the_templates_of_a_village_are_written_as_vanilla_writes_them() {
         let step = structures.structures[start.structure].step;
         let before = &structures.structures[..start.structure];
         let index = before.iter().filter(|other| other.step == step).count();
+        let saved: usize = start.pieces.iter().map(entities_written).sum();
+        let mut made = 0;
         let bounds = start.bounds().unwrap();
         let [low, high] = [bounds.min, bounds.max].map(|at| [at[0] >> 4, at[2] >> 4]);
         for x in low[0]..=high[0] {
@@ -354,6 +359,7 @@ fn the_templates_of_a_village_are_written_as_vanilla_writes_them() {
                     &mut random,
                     &connect,
                 );
+                made += protos.iter().map(|p| p.entities.len()).sum::<usize>();
                 let (blocks, text) = changes(&protos);
                 let Some(wanted) = chunks.get(&[x, z]) else {
                     assert_eq!(blocks, 0, "seed {seed}, chunk {x} {z}");
@@ -364,9 +370,41 @@ fn the_templates_of_a_village_are_written_as_vanilla_writes_them() {
                 assert_eq!(&found, wanted, "seed {seed}, chunk {x} {z}");
             }
         }
+        // Each entity of each template, in one chunk and one only.
+        assert!(saved > 0, "seed {seed}");
+        assert_eq!(made, saved, "seed {seed}");
         villages += 1;
     }
     assert_eq!(villages, 12);
+}
+
+/// How many entities of a piece's template are written. As in vanilla, a piece is placed
+/// only in the chunks its box meets: an entity saved outside its template, turned over the
+/// edge of such a chunk, is lost (the baby of the desert villagers).
+fn entities_written(piece: &Piece) -> usize {
+    let PieceKind::Jigsaw(part) = &piece.kind else {
+        return 0;
+    };
+    let Named::Template { location, .. } = &part.element else {
+        return 0;
+    };
+    let Some(found) = TEMPLATES.iter().find(|template| template.0 == location) else {
+        return 0;
+    };
+    let chunk = |x: i32, z: i32| [x >> 4, z >> 4];
+    let [low, high] = [piece.bounds.min, piece.bounds.max].map(|at| chunk(at[0], at[2]));
+    let written = found.1.entities.iter().filter(|entity| {
+        let [x, _, z] = entity.block;
+        let [x, z] = match part.rotation {
+            Rotation::None => [x, z],
+            Rotation::Quarter => [-z, x],
+            Rotation::Half => [-x, -z],
+            Rotation::ThreeQuarters => [z, -x],
+        };
+        let at = chunk(part.position[0] + x, part.position[2] + z);
+        (0..2).all(|i| (low[i]..=high[i]).contains(&at[i]))
+    });
+    written.count()
 }
 
 /// Fences join a log beside them, the only connection which the features of these villages

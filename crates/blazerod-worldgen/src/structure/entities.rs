@@ -186,7 +186,13 @@ mod tests {
             place(region, template, [8, 64, 8], Rotation::None, bounds, 7);
             protos[4].entities.len()
         };
-        assert_eq!(count(at, at), 1);
+        // Both cows of this pen may stand in one block.
+        let there = template
+            .entities
+            .iter()
+            .filter(|e| e.block == [x, y, z])
+            .count();
+        assert_eq!(count(at, at), there);
         for axis in 0..3 {
             let mut over = at;
             over[axis] += 1;
