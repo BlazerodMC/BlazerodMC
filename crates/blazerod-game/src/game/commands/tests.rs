@@ -1492,6 +1492,63 @@ fn locate_of_a_structure_answers_without_a_height() {
     }
 }
 
+/// `/locate poi` asks the loaded chunks on the tick, and leaves the others to the search.
+#[test]
+fn locate_of_a_point_of_interest_tells_its_column() {
+    let [x, _, z] = crate::game::Spawn::default().pos;
+    let bell = [x + 3, -60, z + 4];
+    let (mut game, id) =
+        crate::game::movement::tests::world(GameType::Creative, &[(bell, Block::BELL)]);
+    run(&mut game, "locate poi #village");
+    let job = game.take_locate_jobs().remove(0);
+    let Wanted::Points {
+        kinds,
+        loaded_closest,
+        loaded,
+    } = job.wanted
+    else {
+        panic!("{:?}", job.wanted);
+    };
+    assert_eq!(kinds.len(), 15);
+    assert_eq!(loaded_closest.map(|(at, _)| at), Some(bell));
+    assert!(!loaded.is_empty());
+    sent(&mut game, id);
+    let answer = game.located(job.request, Some((bell, "minecraft:meeting")));
+    let coordinates = english_message(
+        "chat.coordinates",
+        &[&bell[0].to_string(), "~", &bell[2].to_string()],
+    );
+    let square = english_message("chat.square_brackets", &[&coordinates]);
+    let name = "#minecraft:village (minecraft:meeting)";
+    let said = english_message("commands.locate.poi.success", &[name, &square, "5"]);
+    assert_eq!(answer.lines, [format!("System chat: {said}")]);
+
+    run(&mut game, "locate poi nether_portal");
+    let job = game.take_locate_jobs().remove(0);
+    let answer = game.located(job.request, None);
+    let said = english_message(
+        "commands.locate.poi.not_found",
+        &["minecraft:nether_portal"],
+    );
+    assert_eq!(answer.lines, [format!("System chat: {said}")]);
+    for (line, key, asked) in [
+        (
+            "nowhere",
+            "argument.resource.not_found",
+            "minecraft:nowhere",
+        ),
+        (
+            "#nowhere",
+            "argument.resource_tag.not_found",
+            "minecraft:nowhere",
+        ),
+    ] {
+        let lines = run(&mut game, &format!("locate poi {line}")).lines;
+        let said = english_message(key, &[asked, "minecraft:point_of_interest_type"]);
+        assert!(lines[0].contains(&said), "{lines:?}");
+    }
+}
+
 /// A search which broke is a command which failed, not a biome which is nowhere.
 #[test]
 fn locate_answers_a_broken_search_as_a_failed_command() {

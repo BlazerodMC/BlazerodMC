@@ -5,7 +5,8 @@ use blazerod_data::synced::{
     DAMAGE_TYPE, ENCHANTMENT, TAGS, TIMELINE, WORLD_CLOCK, WORLDGEN_BIOME,
 };
 use blazerod_data::{
-    Attribute, CommandArgumentType, EntityType, MobEffect, Registry, STRUCTURE_TAGS, WORLDGEN,
+    Attribute, CommandArgumentType, EntityType, MobEffect, POI_KINDS, PoiKind, Registry,
+    STRUCTURE_TAGS, WORLDGEN,
 };
 use blazerod_nbt::write_network;
 use blazerod_nbt::{Compound, Tag, snbt};
@@ -129,6 +130,8 @@ pub enum ArgumentType {
     /// `ResourceOrTagArgument` of the biomes.
     Biome,
     Structure,
+    /// `ResourceOrTagArgument` of the types of point of interest.
+    PointOfInterest,
     /// `GameProfileArgument`: a name or a selector of players.
     GameProfile(Offer),
 }
@@ -216,6 +219,11 @@ pub enum Value {
     Structures {
         asked: String,
         names: Vec<&'static str>,
+    },
+    /// A type of point of interest or a tag of them, as asked.
+    Points {
+        asked: String,
+        kinds: Vec<&'static PoiKind>,
     },
 }
 
@@ -415,6 +423,7 @@ impl ArgumentType {
             Self::IntRange => int_range(reader)?,
             Self::Biome => biome(reader)?,
             Self::Structure => structure(reader)?,
+            Self::PointOfInterest => point_of_interest(reader)?,
             Self::ScoreHolder { multiple } if reader.peek() == Some(u16::from(b'@')) => {
                 let flags = EntityFlags {
                     single: !multiple,
@@ -513,6 +522,9 @@ impl ArgumentType {
             Self::Structure => Argument::ResourceOrTag(
                 Identifier::parse(STRUCTURE).expect("a constant identifier"),
             ),
+            Self::PointOfInterest => Argument::ResourceOrTag(
+                Identifier::parse(POINT_OF_INTEREST).expect("a constant identifier"),
+            ),
             Self::GameProfile(_) => Argument::Plain(CommandArgumentType::GAME_PROFILE),
         }
     }
@@ -603,6 +615,41 @@ fn structure(reader: &mut Reader) -> Result<Value, SyntaxError> {
         return Err(error.arg(STRUCTURE.to_owned()));
     };
     Ok(Value::Structures { asked, names })
+}
+
+const POINT_OF_INTEREST: &str = "minecraft:point_of_interest_type";
+
+/// `ResourceOrTagArgument.parse` of a type of point of interest or of `#` and a tag of them.
+fn point_of_interest(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let start = reader.cursor;
+    let tagged = reader.peek() == Some(u16::from(b'#'));
+    if tagged {
+        reader.cursor += 1;
+    }
+    let id = item::identifier(reader)?;
+    let kinds: Vec<_> = POI_KINDS
+        .iter()
+        .filter(|kind| match tagged {
+            true => kind.is_in(id.as_str()),
+            false => kind.name == id.as_str(),
+        })
+        .collect();
+    if kinds.is_empty() {
+        let key = if tagged {
+            "argument.resource_tag.not_found"
+        } else {
+            "argument.resource.not_found"
+        };
+        let error = SyntaxError::new(key, reader.cursor);
+        reader.cursor = start;
+        let error = error.arg(id.as_str().to_owned());
+        return Err(error.arg(POINT_OF_INTEREST.to_owned()));
+    }
+    let asked = match tagged {
+        true => format!("#{}", id.as_str()),
+        false => id.as_str().to_owned(),
+    };
+    Ok(Value::Points { asked, kinds })
 }
 
 /// `MinMaxBounds.Ints.fromReader`. Its errors are where the range starts.

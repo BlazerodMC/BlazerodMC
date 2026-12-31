@@ -1067,6 +1067,28 @@ fn a_section_left_not_valid_is_read_again_and_written() {
     assert!(!flat.load(POS).is_unsaved());
 }
 
+/// `/locate poi` reads a chunk which is not loaded from its file, or from what waits to be
+/// written, which is newer.
+#[test]
+fn locate_reads_the_points_of_interest_of_a_chunk_not_loaded() {
+    let flat = Flat::new("save-poi-locate");
+    let read = flat.source.stored_points();
+    let kinds = |pos| {
+        let found = read(pos);
+        found
+            .iter()
+            .map(|&(at, record)| (at, record.kind.name))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(kinds(POS), []);
+    save_one(&flat, flat.changed(POS, Block::COMPOSTER));
+    // The file which was not there when first read.
+    assert_eq!(kinds(POS), [(AT, "minecraft:farmer")]);
+    let waiting = (flat.changed(POS, Block::LOOM), 1, None, false);
+    flat.source.unsaved().insert(POS, waiting);
+    assert_eq!(kinds(POS), [(AT, "minecraft:shepherd")]);
+}
+
 /// A crash between the two files leaves a section to be read again, never a wrong one.
 #[test]
 fn a_section_is_not_valid_until_its_chunk_is_written() {

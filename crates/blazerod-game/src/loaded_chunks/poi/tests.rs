@@ -210,3 +210,48 @@ fn a_village_is_near_a_claimed_bed_bell_or_job_block() {
     assert!(chunks.release_point(bell));
     assert_eq!(chunks.sections_to_village(section), 7);
 }
+
+/// The chunks which are not loaded are read; the loaded ones are known already.
+#[test]
+fn a_search_of_locate_takes_the_closest_of_the_loaded_and_the_stored() {
+    let chunks = world(&[
+        ([-19, 0, -20], Block::LOOM),
+        ([-19, 0, -200], Block::BARREL),
+    ]);
+    let kind = |name| PoiKind::from_name(name).unwrap();
+    let (loom, barrel) = (kind("minecraft:shepherd"), kind("minecraft:fisherman"));
+    let record = |kind: &'static PoiKind| PoiRecord {
+        kind,
+        free_tickets: 0,
+    };
+    let loaded = [chunk_of([-19, 0, -20]), chunk_of([-19, 0, -200])];
+    let closest = chunks.point_at([-19, 0, -200]).map(|r| ([-19, 0, -200], r));
+    let search = |closest, kinds: &[&'static PoiKind], stored: &[Found]| {
+        let mut read = Vec::new();
+        let found = locate_stored(HERE, kinds, closest, &loaded, |pos| {
+            read.push(pos);
+            stored
+                .iter()
+                .copied()
+                .filter(|&(at, _)| chunk_of(at) == pos)
+                .collect()
+        });
+        // Every chunk within 256 blocks, 17 each way, but the loaded ones.
+        assert_eq!(read.len(), 35 * 35 - 2);
+        assert!(loaded.iter().all(|pos| !read.contains(pos)));
+        found.map(|(at, _)| at)
+    };
+    let near = ([-20, 0, 80], record(barrel));
+    assert_eq!(search(closest, &[barrel], &[near]), Some(near.0));
+    assert_eq!(search(closest, &[barrel], &[]), Some([-19, 0, -200]));
+    // Of another kind.
+    let other = ([-20, 0, 80], record(loom));
+    assert_eq!(search(closest, &[barrel], &[other]), Some([-19, 0, -200]));
+    // As close as the loaded one, on its other side: the chunk of lower `z` comes first.
+    let south = ([-19, 0, 160], record(barrel));
+    assert_eq!(search(closest, &[barrel], &[south]), Some([-19, 0, -200]));
+    // 256 blocks away and one more.
+    let last = |z| ([HERE[0], 0, z], record(loom));
+    assert_eq!(search(None, &[loom], &[last(236)]), Some([-20, 0, 236]));
+    assert_eq!(search(None, &[loom], &[last(237)]), None);
+}
