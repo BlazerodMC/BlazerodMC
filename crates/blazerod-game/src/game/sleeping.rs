@@ -91,6 +91,8 @@ impl Game {
     /// `startSleeping`, in the bed whose head `state` is at `head`.
     pub(super) fn lie_down(&mut self, id: i32, head: [i32; 3], state: BlockState) {
         let [x, y, z] = head;
+        // `startSleeping` gets off.
+        self.get_off(id);
         if let Some(occupied) = state.set(properties::OCCUPIED, true) {
             self.chunks.change_block(head, occupied, UPDATE_ALL);
         }

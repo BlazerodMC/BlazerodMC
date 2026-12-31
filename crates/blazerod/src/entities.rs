@@ -13,7 +13,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use blazerod_game::game::EntityJob;
-use blazerod_nbt::{Compound, Tag, read_named, write_named};
+use blazerod_nbt::{Compound, MAX_DEPTH, Tag, read_named, write_named};
 use blazerod_world::ChunkPos;
 use blazerod_world::region::{Compression, RegionStorage};
 use blazerod_world::save::DATA_VERSION;
@@ -356,6 +356,18 @@ impl Files {
         } else {
             joined(self.stored(pos)?, entities.to_vec())
         };
+        let mut entities = entities;
+        let count = entities.len();
+        // The root and the list are two levels of the file.
+        entities.retain(|entity| !entity.nests_more_than(MAX_DEPTH - 2));
+        if entities.len() < count {
+            log::warn!(
+                "Chunk [{}, {}]: {} entities nest too deep to be read back and are not saved",
+                pos.x,
+                pos.z,
+                count - entities.len()
+            );
+        }
         if entities.is_empty() {
             return self.regions.remove(pos);
         }

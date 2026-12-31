@@ -258,7 +258,6 @@ fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
         ),
         ("unsupported decoration `minecraft:ancient_city`", 1),
         ("unsupported entity predicate", 4),
-        ("unsupported entry `minecraft:loot_table`", 3),
         ("unsupported function `minecraft:set_instrument`", 1),
         ("unsupported function `minecraft:set_name`", 1),
         ("unsupported key `limit`", 3),

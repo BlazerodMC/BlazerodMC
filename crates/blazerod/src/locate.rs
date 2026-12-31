@@ -39,7 +39,7 @@ impl Locator {
                         Broken
                     });
                     let taken = started.elapsed().as_millis();
-                    log::info!("Locating {:?} took {taken} ms", job.wanted);
+                    log::info!("Locating {} took {taken} ms", job.asked);
                     if answer.send((job.request, result)).is_err() {
                         break;
                     }
@@ -78,6 +78,7 @@ mod tests {
             locator.ask(LocateJob {
                 request,
                 origin: [0; 3],
+                asked: String::new(),
                 wanted: Wanted::Biomes(Vec::new()),
             });
         }

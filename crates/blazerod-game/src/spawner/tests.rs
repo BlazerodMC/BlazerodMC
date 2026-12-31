@@ -1,3 +1,4 @@
+use super::{equipment_of, worn};
 use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_protocol::Identifier;
 use blazerod_worldgen::random::LegacyRandom;
@@ -93,4 +94,56 @@ fn a_spawn_data_without_a_list_is_the_list_and_a_placed_spawner_has_none() {
     let mut written = Compound::new();
     placed.write(&mut written);
     assert_eq!(written.get("SpawnPotentials"), Some(&Tag::List(Vec::new())));
+}
+
+#[test]
+fn each_of_what_is_drawn_goes_to_a_slot_of_its_own() {
+    let of = |item, count| crate::crafting::stack(item, count, None);
+    let drawn = vec![
+        of(blazerod_data::Item::DIAMOND_HELMET, 1),
+        of(blazerod_data::Item::IRON_HELMET, 1),
+        of(blazerod_data::Item::STICK, 3),
+        of(blazerod_data::Item::IRON_SWORD, 1),
+        of(blazerod_data::Item::LEATHER_BOOTS, 2),
+        of(blazerod_data::Item::SHIELD, 1),
+    ];
+    let worn: Vec<_> = worn(drawn)
+        .into_iter()
+        .map(|(slot, stack)| (slot, stack.kind.item, stack.count))
+        .collect();
+    let expected = [
+        ("head", blazerod_data::Item::DIAMOND_HELMET, 1),
+        ("mainhand", blazerod_data::Item::STICK, 3),
+        ("feet", blazerod_data::Item::LEATHER_BOOTS, 1),
+        ("offhand", blazerod_data::Item::SHIELD, 1),
+    ];
+    assert_eq!(worn, expected);
+}
+
+#[test]
+fn a_spawn_data_says_its_table_and_its_drop_chances() {
+    let data = |chances: Option<Tag>| {
+        let mut equipment = Compound::new();
+        equipment.insert("loot_table", Tag::String("equipment/trial_chamber".into()));
+        if let Some(chances) = chances {
+            equipment.insert("slot_drop_chances", chances);
+        }
+        let mut data = Compound::new();
+        data.insert("equipment", Tag::Compound(equipment));
+        data
+    };
+    let (table, chances) = equipment_of(&data(None)).unwrap();
+    assert_eq!(table, "minecraft:equipment/trial_chamber");
+    assert!(chances.is_empty());
+    let all = equipment_of(&data(Some(Tag::Float(0.5)))).unwrap().1;
+    assert_eq!(all.len(), 8);
+    assert!(all.iter().all(|&(_, chance)| chance == 0.5));
+    let mut each = Compound::new();
+    each.insert("head", Tag::Float(1.0));
+    let one = equipment_of(&data(Some(Tag::Compound(each)))).unwrap().1;
+    assert_eq!(one, [("head", 1.0)]);
+    assert_eq!(equipment_of(&Compound::new()), None);
+    let mut empty = Compound::new();
+    empty.insert("equipment", Tag::Compound(Compound::new()));
+    assert_eq!(equipment_of(&empty), None);
 }

@@ -4,7 +4,7 @@ use blazerod_protocol::play::Clientbound as Packet;
 use blazerod_text::english_message;
 use blazerod_world::save::GameType;
 
-use crate::block_data::without;
+use crate::block_data::{READS, without};
 use crate::collision::BlockView;
 use crate::game::movement::tests::world;
 use crate::game::{Game, Out};
@@ -418,4 +418,68 @@ fn those_who_look_into_a_chest_still_do() {
     *game.chunks.openers(AT).unwrap() = 1;
     set(&mut game, "chest{Items:[{id:'dirt'}]}");
     assert_eq!(game.chunks.openers(AT).map(|count| *count), Some(1));
+}
+
+/// How many block entities are read while `line` runs.
+fn reads(game: &mut Game, line: &str) -> usize {
+    READS.with(|reads| reads.set(0));
+    run(game, line);
+    READS.with(std::cell::Cell::get)
+}
+
+#[test]
+fn a_fill_reads_its_data_once_for_all_its_blocks() {
+    let mut game = flat();
+    let fill = |of: &str| format!("fill 0 -60 0 3 -60 3 {of}");
+    // Once for the line, once for the sixteen blocks.
+    assert_eq!(reads(&mut game, &fill("chest{Items:[{id:'dirt'}]}")), 2);
+    let last = game
+        .chunks
+        .synced_block_entity([3, -60, 3])
+        .unwrap()
+        .clone();
+    assert_eq!(last.get("x"), Some(&Tag::Int(3)));
+    assert_eq!(last.get("z"), Some(&Tag::Int(3)));
+    // The same again: nothing is read of what is there.
+    let line = fill("chest{Items:[{id:'dirt'}]}");
+    assert_eq!(reads(&mut game, &line), 2);
+    assert!(run(&mut game, &line).contains("No blocks were filled"));
+    // Other data: what is there is read to be compared, block by block.
+    assert_eq!(reads(&mut game, &fill("chest{Items:[{id:'stone'}]}")), 18);
+    // A block which changes has nothing to compare.
+    assert_eq!(reads(&mut game, &fill("barrel{Items:[{id:'stone'}]}")), 2);
+    // A vault keeps its records: read for each.
+    assert_eq!(reads(&mut game, &fill("vault{config:{}}")), 17);
+}
+
+#[test]
+fn a_spawner_is_compared_with_what_it_runs_on() {
+    let mut game = world(GameType::Creative, &[]).0;
+    let id = *game.players.keys().next().unwrap();
+    let line = "spawner{Delay:100,SpawnData:{entity:{id:'zombie'}}}";
+    set(&mut game, line);
+    for _ in 0..5 {
+        game.tick();
+    }
+    assert!(game.players.contains_key(&id));
+    // It has counted down since: the same data is a change again.
+    set(&mut game, line);
+}
+
+#[test]
+fn spawners_filled_without_a_creature_each_keep_their_own() {
+    let mut game = flat();
+    for (x, creature) in [(2, "zombie"), (3, "skeleton")] {
+        let line =
+            format!("setblock {x} -60 3 spawner{{SpawnData:{{entity:{{id:'{creature}'}}}}}}");
+        run(&mut game, &line);
+    }
+    run(&mut game, "fill 2 -60 3 3 -60 3 spawner{Delay:100}");
+    for (x, creature) in [(2, "zombie"), (3, "skeleton")] {
+        let entry = game.chunks.synced_block_entity([x, -60, 3]).unwrap();
+        let data = entry.get("SpawnData").cloned();
+        let wanted = compound(&format!("{{a:{{entity:{{id:'{creature}'}}}}}}"));
+        assert_eq!(data.as_ref(), wanted.get("a"), "{entry:?}");
+        assert_eq!(entry.get("Delay"), Some(&Tag::Short(100)));
+    }
 }

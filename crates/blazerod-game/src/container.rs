@@ -33,6 +33,8 @@ pub fn kind(block: Block) -> Option<BlockEntityType> {
         "DispenserBlock" => "minecraft:dispenser",
         "CrafterBlock" => "minecraft:crafter",
         "ShulkerBoxBlock" => "minecraft:shulker_box",
+        // It has no menu.
+        "ChiseledBookShelfBlock" => "minecraft:chiseled_bookshelf",
         _ => return None,
     };
     BlockEntityType::from_name(name)
@@ -57,6 +59,9 @@ pub(crate) fn entity(kind: BlockEntityType, [x, y, z]: [i32; 3]) -> Compound {
     }
     entity.insert("keepPacked", Tag::Byte(0));
     entity.insert("Items", Tag::List(Vec::new()));
+    if kind.name() == "minecraft:chiseled_bookshelf" {
+        entity.insert("last_interacted_slot", Tag::Int(-1));
+    }
     if kind.name() == "minecraft:hopper" {
         entity.insert("TransferCooldown", Tag::Int(-1));
     }
@@ -131,7 +136,7 @@ pub(crate) fn ticks(block: Block) -> bool {
 
 /// Whether the block entity fills itself from a loot table (`RandomizableContainer`).
 fn takes_loot(block: Block) -> bool {
-    !ticks(block) && block.class() != "ShelfBlock"
+    !ticks(block) && !matches!(block.class(), "ShelfBlock" | "ChiseledBookShelfBlock")
 }
 
 fn keeps_name(block: Block) -> bool {
@@ -200,7 +205,7 @@ pub(crate) fn write_disabled(entity: &mut Compound, disabled: u16) {
 
 /// The fields which the `components` of a placed stack give to the entry of its container
 /// (`applyComponentsFromItemStack`), or `None` if some of it would be lost: the stack is then not
-/// to be placed. `block_entity_data` is not applied yet.
+/// to be placed. `block_entity_data` is not among them: it is loaded before.
 pub(crate) fn from_components(block: Block, components: &Compound) -> Option<Compound> {
     let mut fields = Compound::new();
     let mut others = Compound::new();
@@ -237,7 +242,8 @@ pub(crate) fn from_components(block: Block, components: &Compound) -> Option<Com
                     _ => {}
                 }
             }
-            "minecraft:block_entity_data" => return None,
+            // Loaded on its own (`block_data`).
+            "minecraft:block_entity_data" => {}
             _ => {
                 others.insert(key.clone(), value.clone());
             }

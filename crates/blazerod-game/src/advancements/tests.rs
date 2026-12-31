@@ -61,6 +61,14 @@ fn a_file_of_vanilla_is_kept_whole() {
     assert_eq!(new.as_object().unwrap().len(), 5);
 }
 
+/// An advancement without any criterion met is not done.
+#[test]
+fn an_advancement_with_no_criterion_is_not_done() {
+    let file = json!({"minecraft:recipes/brewing/cauldron": {"criteria": {}, "done": false}});
+    let advancements = Advancements::read(&file.to_string(), 1);
+    assert!(!advancements.has(recipe("cauldron")));
+}
+
 #[test]
 fn a_file_which_cannot_be_read_is_not_written_over() {
     for text in ["", "{", "[]", "3"] {

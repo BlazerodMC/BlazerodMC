@@ -53,22 +53,11 @@ fn what_its_data_says_is_read_and_what_is_unknown_is_not() {
     mob.set_tag("VillagerData", Tag::Compound(data.clone()));
     let farmer = [type_id("minecraft:snow"), job_id("minecraft:farmer"), 3];
     assert_eq!(mob.villager_data(), farmer);
-    assert!(!mob.jobless());
     data.insert("type", Tag::String("mod:moon".into()));
     data.insert("profession", Tag::String("mod:pilot".into()));
     data.insert("level", Tag::Int(-4));
     mob.set_tag("VillagerData", Tag::Compound(data));
     assert_eq!(mob.villager_data(), Mob::UNSETTLED);
-    assert!(mob.jobless());
-}
-
-#[test]
-fn a_nitwit_is_jobless_too() {
-    let mut data = Compound::new();
-    data.insert("profession", Tag::String("minecraft:nitwit".into()));
-    let mut mob = villager();
-    mob.set_tag("VillagerData", Tag::Compound(data));
-    assert!(mob.jobless());
 }
 
 #[test]

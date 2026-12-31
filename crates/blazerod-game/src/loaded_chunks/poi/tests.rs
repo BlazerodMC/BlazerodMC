@@ -254,6 +254,7 @@ fn a_search_of_locate_takes_the_closest_of_the_loaded_and_the_stored() {
     let east = Some(([160, 0, -20], record(barrel)));
     let west = ([-200, 0, -20], record(barrel));
     assert_eq!(search(east, &[barrel], &[west]), Some(west.0));
+    let south = ([-20, 0, 160], record(barrel));
     assert_eq!(search(east, &[barrel], &[south]), Some([160, 0, -20]));
     // 256 blocks away and one more.
     let last = |z| ([HERE[0], 0, z], record(loom));

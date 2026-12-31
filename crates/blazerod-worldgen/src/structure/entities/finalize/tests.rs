@@ -388,3 +388,31 @@ fn a_camel_and_a_villager_have_what_vanilla_saves() {
     hurt.insert("Health", Tag::Float(5.0));
     assert_eq!(of(hurt).get("Health"), Some(&Tag::Float(5.0)));
 }
+
+/// The hundred of `getRandomSheepColor` drawn one by one: five, five, five and three of
+/// the colours of the climate, the rest its common one, pink but rarely.
+#[test]
+fn a_sheep_takes_the_colour_of_its_draw_in_each_climate() {
+    let id = |name| WORLDGEN_BIOME.registry.id(name).unwrap();
+    for (biome, rare, common) in [
+        ("minecraft:plains", [15, 7, 8, 12], 0),
+        ("minecraft:desert", [7, 8, 0, 15], 12),
+        ("minecraft:snowy_plains", [8, 7, 0, 12], 15),
+    ] {
+        for seed in 0..2000_i64 {
+            let seed = seed.wrapping_mul(0x2545_F491_4F6C_DD1D);
+            let mut expected = LegacyRandom::new(seed);
+            let colour = match expected.next_int_bounded(100) {
+                0..5 => rare[0],
+                5..10 => rare[1],
+                10..15 => rare[2],
+                15..18 => rare[3],
+                _ if expected.next_int_bounded(500) < 499 => common,
+                _ => 6,
+            };
+            let mut random = LegacyRandom::new(seed);
+            let drawn = sheep_color(Some(id(biome)), &mut random);
+            assert_eq!(drawn, colour, "{biome} {seed}");
+        }
+    }
+}
