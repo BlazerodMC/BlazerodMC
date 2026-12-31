@@ -181,7 +181,7 @@ impl Game {
                 *stored = !empty;
             }
         }
-        self.remove_entities(&gone);
+        self.unload_entities(&gone);
     }
 }
 

@@ -83,10 +83,16 @@ pub enum ArgumentType {
     Dimension,
     /// `ObjectiveArgument`: a word, the command looks for it.
     Objective,
-    /// `ObjectiveCriteriaArgument`: of the criteria, `dummy` is served.
+    /// `ObjectiveArgument` of a trigger, completed by the server.
+    TriggerObjective(Offer),
+    /// `ObjectiveCriteriaArgument`: of the criteria, `dummy` and `trigger` are served.
     Criterion,
     /// `ScoreboardSlotArgument`.
     ScoreboardSlot,
+    /// `ScoreHolderArgument`, of one holder or of several: a selector, a name or `*`.
+    ScoreHolder {
+        multiple: bool,
+    },
     /// `ComponentArgument`: a text in SNBT.
     Component,
     /// `ResourceArgument` of the enchantments.
@@ -139,6 +145,10 @@ pub enum Offer {
     BannedIps,
     /// The random sequences which exist, of [`ArgumentType::Sequence`].
     Sequences,
+    /// The triggers which the player who asks may use.
+    Triggers,
+    /// Every trigger objective: vanilla leaves out those every target has enabled.
+    AllTriggers,
 }
 
 /// The names of `GameType`, in its order.
@@ -378,7 +388,9 @@ impl ArgumentType {
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
             Self::Component => Value::Component(Box::new(component(reader)?)),
-            Self::Objective => Value::String(String::from_utf16_lossy(reader.unquoted())),
+            Self::Objective | Self::TriggerObjective(_) => {
+                Value::String(String::from_utf16_lossy(reader.unquoted()))
+            }
             Self::Criterion => criterion(reader)?,
             Self::ScoreboardSlot => scoreboard_slot(reader)?,
             Self::Enchantment => Value::Enchantment(resource(reader, &ENCHANTMENT.registry)?),
@@ -395,6 +407,13 @@ impl ArgumentType {
             Self::IntRange => int_range(reader)?,
             Self::Biome => biome(reader)?,
             Self::Structure => structure(reader)?,
+            Self::ScoreHolder { multiple } if reader.peek() == Some(u16::from(b'@')) => {
+                let flags = EntityFlags {
+                    single: !multiple,
+                    players_only: false,
+                };
+                Value::Selector(Box::new(entity(reader, flags, allow_selectors)?))
+            }
             Self::GameProfile(_) if reader.peek() == Some(u16::from(b'@')) => {
                 let found = selector::parse(reader, allow_selectors)?;
                 if found.includes_entities {
@@ -404,7 +423,7 @@ impl ArgumentType {
                 Value::Selector(Box::new(found))
             }
             // Up to the next space, whatever it holds.
-            Self::GameProfile(_) => {
+            Self::GameProfile(_) | Self::ScoreHolder { .. } => {
                 let start = reader.cursor;
                 while reader.peek().is_some_and(|c| c != u16::from(b' ')) {
                     reader.cursor += 1;
@@ -420,6 +439,7 @@ impl ArgumentType {
         match self {
             Self::GameProfile(offer) if offer != Offer::Online => Some(offer),
             Self::Sequence => Some(Offer::Sequences),
+            Self::TriggerObjective(offer) => Some(offer),
             _ => None,
         }
     }
@@ -462,9 +482,12 @@ impl ArgumentType {
             Self::Dimension => Argument::Plain(CommandArgumentType::DIMENSION),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Component => Argument::Plain(CommandArgumentType::COMPONENT),
-            Self::Objective => Argument::Plain(CommandArgumentType::OBJECTIVE),
+            Self::Objective | Self::TriggerObjective(_) => {
+                Argument::Plain(CommandArgumentType::OBJECTIVE)
+            }
             Self::Criterion => Argument::Plain(CommandArgumentType::OBJECTIVE_CRITERIA),
             Self::ScoreboardSlot => Argument::Plain(CommandArgumentType::SCOREBOARD_SLOT),
+            Self::ScoreHolder { multiple } => Argument::ScoreHolder(multiple),
             Self::Enchantment => Argument::Resource(registry_name(&ENCHANTMENT.registry)),
             Self::Recipe => {
                 Argument::Resource(Identifier::parse(RECIPES).expect("a constant identifier"))
@@ -713,7 +736,6 @@ fn compound(reader: &mut Reader) -> Result<Compound, SyntaxError> {
 /// How deep a component may nest: each level of it is read by a call. Vanilla allows 512.
 const MAX_COMPONENT_DEPTH: usize = 64;
 
-/// `ComponentArgument.parse`. The `selector` and `nbt` contents are not read here, and refused.
 /// `ObjectiveCriteriaArgument.parse`: up to the next space.
 fn criterion(reader: &mut Reader) -> Result<Value, SyntaxError> {
     let start = reader.cursor;
@@ -723,7 +745,7 @@ fn criterion(reader: &mut Reader) -> Result<Value, SyntaxError> {
         name.push(c);
     }
     let name = String::from_utf16_lossy(&name);
-    if name == "dummy" {
+    if name == "dummy" || name == "trigger" {
         return Ok(Value::String(name));
     }
     reader.cursor = start;
@@ -741,6 +763,7 @@ fn scoreboard_slot(reader: &mut Reader) -> Result<Value, SyntaxError> {
     }
 }
 
+/// `ComponentArgument.parse`. The `selector` and `nbt` contents are not read here, and refused.
 fn component(reader: &mut Reader) -> Result<Text, SyntaxError> {
     let start = reader.cursor;
     let found = snbt::parse_argument_within(reader.input, start, MAX_COMPONENT_DEPTH);

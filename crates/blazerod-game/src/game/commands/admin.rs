@@ -9,6 +9,7 @@ use blazerod_text::Text;
 
 use super::{ConsoleOutput, Source, format_list};
 use crate::command::{Offer, Selector, Value};
+use crate::game::scoreboard::Criterion;
 use crate::game::{Game, Playing, decorated_name};
 
 const BANNED: &str = "multiplayer.disconnect.banned";
@@ -380,6 +381,11 @@ impl Game {
 
     /// The names a list argument offers.
     pub(super) fn offered(&self, offer: Offer) -> Vec<String> {
+        if offer == Offer::AllTriggers {
+            let all = self.scoreboard.objectives().iter();
+            let triggers = all.filter(|one| one.criterion == Criterion::Trigger);
+            return triggers.map(|one| one.name.clone()).collect();
+        }
         if offer == Offer::Sequences {
             return self.loot.sequences.names().map(str::to_owned).collect();
         }
@@ -391,7 +397,7 @@ impl Game {
             kept.map(|p| p.name.clone()).collect()
         };
         match offer {
-            Offer::Online | Offer::Sequences => Vec::new(),
+            Offer::Online | Offer::Sequences | Offer::Triggers | Offer::AllTriggers => Vec::new(),
             Offer::Banned => access.bans().into_iter().map(|b| b.name).collect(),
             Offer::BannedIps => access.ip_bans().into_iter().map(|b| b.name).collect(),
             Offer::Ops => access.op_names(),

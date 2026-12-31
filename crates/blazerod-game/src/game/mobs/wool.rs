@@ -61,7 +61,7 @@ impl Game {
             COLORS[usize::from(mob.color())]
         );
         let sound = i32::from(SoundEvent::ENTITY_SHEEP_SHEAR.id());
-        self.play_sound(None, position, sound, PLAYERS_SOURCE, volume, 1.0);
+        self.play_entity_sound(None, target, position, sound, PLAYERS_SOURCE, volume, 1.0);
         let context = Context {
             tool: Some(Tool {
                 item: tool.kind.item,
@@ -110,7 +110,7 @@ impl Game {
         let at = mob.position;
         // The dyer's client plays it itself.
         let sound = i32::from(SoundEvent::ITEM_DYE_USE.id());
-        self.play_sound(Some(id), at, sound, PLAYERS_SOURCE, 1.0, 1.0);
+        self.play_entity_sound(Some(id), target, at, sound, PLAYERS_SOURCE, 1.0, 1.0);
         let slot = self
             .players
             .get(&id)
