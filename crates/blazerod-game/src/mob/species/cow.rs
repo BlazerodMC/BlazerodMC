@@ -44,8 +44,8 @@ pub static COW: Species = Species {
             Voice {
                 hurt: SoundEvent::ENTITY_COW_HURT,
                 death: SoundEvent::ENTITY_COW_DEATH,
-                ambient: SoundEvent::ENTITY_COW_AMBIENT,
-                step: SoundEvent::ENTITY_COW_STEP,
+                ambient: Some(SoundEvent::ENTITY_COW_AMBIENT),
+                step: Some(SoundEvent::ENTITY_COW_STEP),
                 eat: None,
             },
         ),
@@ -54,8 +54,8 @@ pub static COW: Species = Species {
             Voice {
                 hurt: SoundEvent::ENTITY_COW_MOODY_HURT,
                 death: SoundEvent::ENTITY_COW_MOODY_DEATH,
-                ambient: SoundEvent::ENTITY_COW_MOODY_AMBIENT,
-                step: SoundEvent::ENTITY_COW_MOODY_STEP,
+                ambient: Some(SoundEvent::ENTITY_COW_MOODY_AMBIENT),
+                step: Some(SoundEvent::ENTITY_COW_MOODY_STEP),
                 eat: None,
             },
         ),

@@ -23,20 +23,24 @@ mod path;
 mod species;
 mod target;
 mod walk;
+mod witch;
 mod wool;
 
 use std::ops::{Deref, DerefMut};
 
 use blazerod_data::synced::{SyncedRegistry, TAGS};
-use blazerod_data::{Block, BlockState, Fluid, MobEffect};
+use blazerod_data::{Block, BlockState, EntityType, Fluid, MobEffect};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::Identifier;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 pub(crate) use species::Voice;
-pub use species::{CAVE_SPIDER, COW, Category, PIG, SHEEP, SPIDER, Species, Variants, ZOMBIE};
+pub use species::{
+    CAVE_SPIDER, COW, Category, PIG, SHEEP, SPIDER, Species, Variants, WITCH, ZOMBIE,
+};
 pub(crate) use species::{Pack, SPECIES, SpawnRule};
+pub(crate) use witch::News;
 pub(crate) use wool::{Graze, drawn_color};
 
 use crate::body::{Body, cell, state_at};
@@ -101,7 +105,7 @@ pub struct Mob {
     pub variant: u16,
     pub sound: u16,
     /// `damageCooldownTime`, `lastHurt`, `hurtTime` and `deathTime`.
-    cooldown: u32,
+    pub(crate) cooldown: u32,
     last_hurt: f32,
     pub(crate) hurt_time: u32,
     pub(crate) death_time: u32,
@@ -125,6 +129,7 @@ pub struct Mob {
     pub(crate) ai: goals::Ai,
     pub(crate) hunt: target::Hunt,
     pub(crate) bow: bow::Bow,
+    pub(crate) witch: witch::Witch,
     pub(crate) control: control::Control,
     pub(crate) walk: walk::Walker,
     /// `DATA_FLAGS_ID` of a spider: it walked into something, and may climb it.
@@ -296,6 +301,7 @@ impl Mob {
             ai: goals::Ai::new(uuid as i64),
             hunt: target::Hunt::default(),
             bow: bow::Bow::default(),
+            witch: witch::Witch::default(),
             control: control::Control::default(),
             walk: walk::Walker::default(),
             climbing: false,
@@ -439,6 +445,10 @@ impl Mob {
     /// What it walks at, as its attributes make it.
     pub(crate) fn movement_speed(&self) -> f64 {
         let range = (self.species.speed, 0.0, 1024.0);
+        // `SPEED_MODIFIER_DRINKING` takes all a witch has.
+        if self.drinks() && self.species.speed <= witch::SLOWED {
+            return 0.0;
+        }
         let boost = self.young_boost();
         attribute_with(self.attributes(), "minecraft:movement_speed", range, boost)
     }
@@ -487,7 +497,13 @@ impl Mob {
     /// The hit of `LivingEntity.hurtServer` on the health: whether it was a full one, `None` for
     /// what does nothing. `forced` is a hit which the cooldown does not soften (the tag
     /// `bypasses_cooldown`), `pierces` one which no armor softens. Absorption is not there.
-    pub(crate) fn hurt(&mut self, damage: f32, forced: bool, pierces: bool) -> Option<bool> {
+    pub(crate) fn hurt(
+        &mut self,
+        damage: f32,
+        forced: bool,
+        pierces: bool,
+        share: f32,
+    ) -> Option<bool> {
         if self.dead() {
             return None;
         }
@@ -516,7 +532,7 @@ impl Mob {
             after_armor(taken, armor, toughness)
         };
         self.love = 0;
-        self.set_health(self.health - taken);
+        self.set_health(self.health - taken * share);
         Some(full)
     }
 
@@ -588,6 +604,9 @@ impl Mob {
             if speed.abs() < STILL {
                 *speed = 0.0;
             }
+        }
+        if self.species.kind == EntityType::WITCH && !self.dead() {
+            self.sip(world, players);
         }
         if !self.no_ai && !self.dead() {
             let fluids = (water, lava);

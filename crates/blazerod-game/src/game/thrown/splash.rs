@@ -53,6 +53,8 @@ pub(in crate::game) struct Cause {
     pub(in crate::game) position: [f64; 3],
     /// Its translation key, for the death message.
     pub(in crate::game) name: &'static str,
+    /// Who threw it.
+    pub(in crate::game) owner: Option<u128>,
 }
 
 /// `AABB.distanceToSqr` between two boxes: 0 where they overlap.
@@ -201,6 +203,7 @@ impl Game {
             id: hit.id,
             position: hit.position,
             name: "entity.minecraft.splash_potion",
+            owner: hit.owner,
         };
         for one in around {
             let wider = Bounds {
@@ -310,6 +313,9 @@ impl Game {
                 self.damaged_by(one.id, kind, amount, shooter, Some(through));
             } else {
                 let direct = Some((cause.id, away));
+                if let Some(mob) = self.entities.store.get_mut::<Mob>(one.id) {
+                    mob.witch.own_hit = cause.owner == Some(mob.uuid);
+                }
                 self.hurt_mob_by(one.id, kind, amount, shooter, direct);
             }
         } else if one.player {

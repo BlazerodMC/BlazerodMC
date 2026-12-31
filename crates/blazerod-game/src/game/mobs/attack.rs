@@ -32,7 +32,10 @@ impl Game {
             .mobs()
             .iter()
             .filter(|mob| {
-                mob.hunt.blow.is_some() || mob.hunt.alarm.is_some() || mob.bow.shot.is_some()
+                mob.hunt.blow.is_some()
+                    || mob.hunt.alarm.is_some()
+                    || mob.bow.shot.is_some()
+                    || !mob.witch.news.is_empty()
             })
             .map(|mob| mob.id)
             .collect();
@@ -42,6 +45,10 @@ impl Game {
             };
             let (blow, alarm) = (mob.hunt.blow.take(), mob.hunt.alarm.take());
             let shot = mob.bow.shot.take();
+            let news = std::mem::take(&mut mob.witch.news);
+            for news in news {
+                self.witch_news(id, news);
+            }
             if let Some(player) = shot {
                 self.shoot_arrow(id, player);
             }

@@ -45,8 +45,8 @@ pub static PIG: Species = Species {
             Voice {
                 hurt: SoundEvent::ENTITY_PIG_BIG_HURT,
                 death: SoundEvent::ENTITY_PIG_BIG_DEATH,
-                ambient: SoundEvent::ENTITY_PIG_BIG_AMBIENT,
-                step: SoundEvent::ENTITY_PIG_STEP,
+                ambient: Some(SoundEvent::ENTITY_PIG_BIG_AMBIENT),
+                step: Some(SoundEvent::ENTITY_PIG_STEP),
                 eat: Some(SoundEvent::ENTITY_PIG_BIG_EAT),
             },
         ),
@@ -55,8 +55,8 @@ pub static PIG: Species = Species {
             Voice {
                 hurt: SoundEvent::ENTITY_PIG_HURT,
                 death: SoundEvent::ENTITY_PIG_DEATH,
-                ambient: SoundEvent::ENTITY_PIG_AMBIENT,
-                step: SoundEvent::ENTITY_PIG_STEP,
+                ambient: Some(SoundEvent::ENTITY_PIG_AMBIENT),
+                step: Some(SoundEvent::ENTITY_PIG_STEP),
                 eat: Some(SoundEvent::ENTITY_PIG_EAT),
             },
         ),
@@ -65,8 +65,8 @@ pub static PIG: Species = Species {
             Voice {
                 hurt: SoundEvent::ENTITY_PIG_MINI_HURT,
                 death: SoundEvent::ENTITY_PIG_MINI_DEATH,
-                ambient: SoundEvent::ENTITY_PIG_MINI_AMBIENT,
-                step: SoundEvent::ENTITY_PIG_STEP,
+                ambient: Some(SoundEvent::ENTITY_PIG_MINI_AMBIENT),
+                step: Some(SoundEvent::ENTITY_PIG_STEP),
                 eat: Some(SoundEvent::ENTITY_PIG_MINI_EAT),
             },
         ),
@@ -74,8 +74,8 @@ pub static PIG: Species = Species {
     young_voice: Some(Voice {
         hurt: SoundEvent::ENTITY_BABY_PIG_HURT,
         death: SoundEvent::ENTITY_BABY_PIG_DEATH,
-        ambient: SoundEvent::ENTITY_BABY_PIG_AMBIENT,
-        step: SoundEvent::ENTITY_BABY_PIG_STEP,
+        ambient: Some(SoundEvent::ENTITY_BABY_PIG_AMBIENT),
+        step: Some(SoundEvent::ENTITY_BABY_PIG_STEP),
         eat: Some(SoundEvent::ENTITY_BABY_PIG_EAT),
     }),
     loot: "minecraft:entities/pig",
