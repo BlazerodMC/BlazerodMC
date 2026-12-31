@@ -30,21 +30,12 @@ use clientbound::{
     ForgetLevelChunk, GameEvent, HurtAnimation, InitializeBorder, LevelEvent, LevelParticles,
     Login, LowDiskSpaceWarning, MapItemData, OpenScreen, OpenSignEditor, PlaceGhostRecipe,
     PlayerAbilities, PlayerChat, PlayerCombatKill, PlayerLookAt, PlayerPosition, PlayerRotation,
-<<<<<<< HEAD
-    RecipeBookAdd, RecipeBookRemove, RecipeBookSettings, Respawn, SectionBlocksUpdate, ServerData,
-    SetActionBarText, SetBorderCenter, SetBorderLerpSize, SetBorderSize, SetBorderWarningDelay,
-    SetBorderWarningDistance, SetChunkCacheCenter, SetCursorItem, SetDefaultSpawnPosition,
-    SetDisplayObjective, SetExperience, SetHealth, SetHeldSlot, SetObjective, SetSubtitleText,
-    SetTime, SetTitleText, SetTitlesAnimation, Sound, SoundEntity, StopSound, SystemChat,
-    TickingState, TickingStep, UpdateRecipes,
-=======
     RecipeBookAdd, RecipeBookRemove, RecipeBookSettings, ResetScore, Respawn, SectionBlocksUpdate,
     ServerData, SetActionBarText, SetBorderCenter, SetBorderLerpSize, SetBorderSize,
-    SetBorderWarningDelay, SetBorderWarningDistance, SetChunkCacheCenter, SetDefaultSpawnPosition,
-    SetDisplayObjective, SetExperience, SetHealth, SetHeldSlot, SetObjective, SetScore,
-    SetSubtitleText, SetTime, SetTitleText, SetTitlesAnimation, Sound, SoundEntity, StopSound,
-    SystemChat, TickingState, TickingStep, UpdateRecipes,
->>>>>>> origin/main
+    SetBorderWarningDelay, SetBorderWarningDistance, SetChunkCacheCenter, SetCursorItem,
+    SetDefaultSpawnPosition, SetDisplayObjective, SetExperience, SetHealth, SetHeldSlot,
+    SetObjective, SetScore, SetSubtitleText, SetTime, SetTitleText, SetTitlesAnimation, Sound,
+    SoundEntity, StopSound, SystemChat, TickingState, TickingStep, UpdateRecipes,
 };
 use entity::{
     AddEntity, AddEntityMotion, Animate, BundleDelimiter, EntityPositionSync, MoveEntityPos,
