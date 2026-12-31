@@ -3,6 +3,7 @@
 //!
 //! Of a structure, only what all types share is read; the fields of its type are not.
 
+pub mod alias;
 mod choice;
 pub mod decay;
 mod entities;
@@ -220,14 +221,15 @@ impl Structures {
         // A structure whose pools hold what is not written is left without them.
         for structure in &mut structures {
             let readable = |config: &jigsaw::Config| {
-                let pools = pool::Pools::load(registries, &[&config.start_pool]);
+                let pools = pool::Pools::load(registries, &config.pools());
                 pools.is_ok_and(|pools| pools.can_be_saved())
             };
             structure.jigsaw = structure.jigsaw.take().filter(readable);
         }
         let starts: Vec<&str> = structures
             .iter()
-            .filter_map(|structure| Some(structure.jigsaw.as_ref()?.start_pool.as_str()))
+            .filter_map(|structure| structure.jigsaw.as_ref())
+            .flat_map(jigsaw::Config::pools)
             .collect();
         let pools = pool::Pools::load(registries, &starts)?;
         Ok(Self {
