@@ -68,6 +68,16 @@ impl Default for Witch {
     }
 }
 
+/// The components of the stack of the potion named `potion`.
+pub(crate) fn potion_components(potion: &str) -> Compound {
+    let mut contents = Compound::new();
+    let name = format!("minecraft:{potion}");
+    contents.insert("potion", Tag::String(name.as_str().into()));
+    let mut components = Compound::new();
+    components.insert("minecraft:potion_contents", Tag::Compound(contents));
+    components
+}
+
 impl Mob {
     /// Whether it has a potion to its lips.
     pub(crate) fn drinks(&self) -> bool {
@@ -141,13 +151,7 @@ impl Mob {
             _ => Compound::new(),
         };
         if let Some(potion) = potion {
-            let mut contents = Compound::new();
-            contents.insert(
-                "potion",
-                Tag::String(format!("minecraft:{potion}").as_str().into()),
-            );
-            let mut components = Compound::new();
-            components.insert("minecraft:potion_contents", Tag::Compound(contents));
+            let components = potion_components(potion);
             let mut stack = Compound::new();
             stack.insert("id", Tag::String("minecraft:potion".into()));
             stack.insert("count", Tag::Int(1));

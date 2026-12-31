@@ -320,6 +320,10 @@ impl Game {
                     mob.witch.own_hit = cause.owner == Some(mob.uuid);
                 }
                 self.hurt_mob_by(one.id, kind, amount, shooter, direct);
+                // Not left for the next hit if this one was refused.
+                if let Some(mob) = self.entities.store.get_mut::<Mob>(one.id) {
+                    mob.witch.own_hit = false;
+                }
             }
         } else if one.player {
             self.apply_effect(one.id, effect, amplifier);

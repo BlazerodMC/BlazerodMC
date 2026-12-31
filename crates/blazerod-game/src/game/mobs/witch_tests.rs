@@ -7,7 +7,7 @@ use blazerod_data::{EntityType, MobEffect};
 use super::*;
 use crate::effect::Instance;
 use crate::game::Input;
-use crate::game::tests::{advance, game, join};
+use crate::game::tests::{advance, game, join, packets};
 use crate::mob::WITCH;
 
 /// A game at midnight with a loaded player in survival.
@@ -38,10 +38,17 @@ fn mob(game: &Game, id: i32) -> Mob {
 
 /// The splash potion in flight, by name.
 fn flask(game: &Game) -> Option<String> {
-    let flask = game
-        .thrown()
-        .iter()
-        .find(|thrown| thrown.kind == EntityType::SPLASH_POTION)?;
+    flasks(game).into_iter().next()
+}
+
+/// All those in flight.
+fn flasks(game: &Game) -> Vec<String> {
+    let thrown = game.thrown().iter();
+    let potions = thrown.filter(|thrown| thrown.kind == EntityType::SPLASH_POTION);
+    potions.map(name_of).collect()
+}
+
+fn name_of(flask: &crate::thrown::Thrown) -> String {
     let contents = crate::game::potions::potion_contents(&flask.stack);
     let names = [
         "minecraft:slowness",
@@ -53,7 +60,7 @@ fn flask(game: &Game) -> Option<String> {
     let name = names
         .into_iter()
         .find(|name| blazerod_data::Potion::from_name(name) == Some(potion));
-    Some(name.expect("one of the four").to_owned())
+    name.expect("one of the four").to_owned()
 }
 
 /// What a witch standing `south` blocks from a player under `already` throws at them.
@@ -93,6 +100,7 @@ fn a_hurt_witch_drinks_stands_still_and_heals() {
     let (mut game, player) = ready();
     game.run_console("gamemode creative @a", true);
     let id = witch(&mut game, player, 6.0);
+    packets(&mut game, player);
     game.entities
         .store
         .get_mut::<Mob>(id)
@@ -109,29 +117,134 @@ fn a_hurt_witch_drinks_stands_still_and_heals() {
         }
     }
     assert!(started, "never drank");
+    let shown = packets(&mut game, player);
+    assert!(shown.iter().any(|name| name == "SetEquipment"), "{shown:?}");
     let drinking = mob(&game, id);
     assert_eq!(drinking.movement_speed(), 0.0);
+    let mut hasty = drinking.clone();
+    hasty.add_effect(MobEffect::SPEED, Instance::new(100, 0));
+    assert_eq!(hasty.movement_speed(), 0.0);
     assert!(drinking.tag("equipment").is_some());
     assert!(data(&drinking).iter().any(|field| field.0 == USING_ITEM));
     for _ in 0..34 {
         game.tick();
     }
     let done = mob(&game, id);
-    assert!(!done.drinks() || done.health > 10.0, "{}", done.health);
     assert!(done.health >= 14.0, "{}", done.health);
 }
 
 #[test]
-fn magic_hardly_hurts_a_witch_and_its_own_potion_not_at_all() {
+fn magic_hardly_hurts_a_witch() {
     let (mut game, player) = ready();
     let id = witch(&mut game, player, 6.0);
     let magic = DAMAGE_TYPE.registry.id("minecraft:indirect_magic").unwrap();
     assert!(game.hurt_mob(id, magic, 10.0, None));
     assert!((mob(&game, id).health - 24.5).abs() < 1.0e-4);
-    let hit = game.entities.store.get_mut::<Mob>(id).unwrap();
-    hit.cooldown = 0;
-    hit.witch.own_hit = true;
-    game.hurt_mob(id, magic, 10.0, None);
-    assert!((mob(&game, id).health - 24.5).abs() < 1.0e-4);
     assert_eq!(mob(&game, id).species.kind, WITCH.kind);
+}
+
+#[test]
+fn her_own_potion_does_not_hurt_a_witch() {
+    let (mut game, player) = ready();
+    for effect in [MobEffect::POISON, MobEffect::WEAKNESS] {
+        game.add_effect(player, effect, Instance::new(10_000, 0));
+    }
+    // Near enough for the harming potion to reach both.
+    let id = witch(&mut game, player, 2.0);
+    game.throw_potion(id, player);
+    assert_eq!(flask(&game).as_deref(), Some("minecraft:harming"));
+    for _ in 0..40 {
+        game.tick();
+        if flask(&game).is_none() {
+            break;
+        }
+    }
+    assert!(flask(&game).is_none(), "still in flight");
+    assert!(game.players[&player].player.health < 20.0);
+    assert!((mob(&game, id).health - 26.0).abs() < 1.0e-4);
+}
+
+#[test]
+fn a_witch_near_a_poisoned_player_sometimes_weakens_them() {
+    let (mut game, player) = ready();
+    game.add_effect(player, MobEffect::POISON, Instance::new(10_000, 0));
+    let id = witch(&mut game, player, 2.0);
+    for _ in 0..100 {
+        game.throw_potion(id, player);
+    }
+    let thrown = flasks(&game);
+    for wanted in ["minecraft:weakness", "minecraft:harming"] {
+        assert!(thrown.iter().any(|name| name == wanted), "no {wanted}");
+    }
+}
+
+#[test]
+fn a_witch_which_sees_its_target_in_range_stands() {
+    let (mut game, player) = ready();
+    let id = witch(&mut game, player, 6.0);
+    let settle = |game: &mut Game, ticks| {
+        for _ in 0..ticks {
+            game.tick();
+            game.players.get_mut(&player).unwrap().player.health = 20.0;
+        }
+    };
+    // A stroll begun before she saw them is finished first, as they are of one rank. Once
+    // she throws, the attack holds her legs.
+    let threw = (0..600).any(|_| {
+        settle(&mut game, 1);
+        flask(&game).is_some()
+    });
+    assert!(threw, "never threw");
+    // Wherever that was, they are now 7 blocks from her.
+    let [x, _, z] = mob(&game, id).position;
+    let playing = &mut game.players.get_mut(&player).unwrap().player;
+    playing.position = [x, playing.position[1], z - 7.0];
+    settle(&mut game, 60);
+    let [at_x, _, at_z] = mob(&game, id).position;
+    let walked = (at_x - x).hypot(at_z - z);
+    assert!(walked < 0.5, "walked {walked} blocks");
+}
+
+/// Whether the witch `id` comes to have `effect`, `keep` seeing to it at each tick that
+/// she has a reason to.
+fn drinks(game: &mut Game, id: i32, effect: MobEffect, keep: impl Fn(&mut Mob)) -> bool {
+    (0..600).any(|_| {
+        keep(game.entities.store.get_mut::<Mob>(id).unwrap());
+        game.tick();
+        for player in game.players.values_mut() {
+            player.player.health = 20.0;
+        }
+        mob(game, id).effects.get(effect).is_some()
+    })
+}
+
+#[test]
+fn a_witch_which_was_burnt_drinks_against_fire() {
+    let (mut game, player) = ready();
+    let id = witch(&mut game, player, 6.0);
+    let burnt = |mob: &mut Mob| mob.witch.scorched = Some(mob.ticks);
+    assert!(drinks(&mut game, id, MobEffect::FIRE_RESISTANCE, burnt));
+}
+
+#[test]
+fn a_witch_under_water_drinks_to_breathe() {
+    let (mut game, player) = ready();
+    let id = witch(&mut game, player, 6.0);
+    let at = mob(&game, id).position;
+    let [x, y, z] = at.map(|c| c.floor() as i32);
+    for up in 0..3 {
+        game.run_console(&format!("setblock {x} {} {z} water", y + up), true);
+    }
+    let held = move |mob: &mut Mob| mob.position = at;
+    assert!(drinks(&mut game, id, MobEffect::WATER_BREATHING, held));
+}
+
+#[test]
+fn a_witch_far_from_its_target_drinks_to_run() {
+    let (mut game, player) = ready();
+    let id = witch(&mut game, player, 14.0);
+    // Held where she is: a stroll before she sees them could bring her too near.
+    let at = mob(&game, id).position;
+    let held = move |mob: &mut Mob| mob.position = at;
+    assert!(drinks(&mut game, id, MobEffect::SPEED, held));
 }
