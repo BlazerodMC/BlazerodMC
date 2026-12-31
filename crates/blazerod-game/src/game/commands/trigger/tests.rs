@@ -153,6 +153,10 @@ fn a_player_who_types_trigger_is_offered_their_own() {
             _ => None,
         }
     });
-    let offered: Vec<String> = offered.unwrap().into_iter().map(|one| one.text).collect();
+    let offered: Vec<String> = offered
+        .unwrap()
+        .into_iter()
+        .map(|one| one.text.0.into_owned())
+        .collect();
     assert_eq!(offered, ["u"]);
 }

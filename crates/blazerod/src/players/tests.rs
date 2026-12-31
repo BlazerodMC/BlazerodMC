@@ -1281,7 +1281,7 @@ fn the_scoreboard_of_a_world_is_read_and_saved() {
     drop(world);
     let (world, players, _) = reopen(&dir, "");
     players.close();
-    let data_dir = dir.join("world/data/minecraft");
+    let data_dir = dir.join("data/minecraft");
     let copies = std::fs::read_dir(&data_dir).unwrap().filter_map(Result::ok);
     let copies = copies.filter(|entry| {
         let name = entry.file_name();
