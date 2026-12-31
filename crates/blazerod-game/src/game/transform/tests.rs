@@ -690,3 +690,34 @@ fn a_copper_golem_statue_takes_wax_and_axe_without_sneaking() {
         assert_eq!(name(&game, AT), after, "{before} {item}");
     }
 }
+
+#[test]
+fn a_shield_which_transforms_works_from_the_off_hand() {
+    let (mut game, id, _) = facing("minecraft:stick", block("oak_log", &[]));
+    let axe = vec![("minecraft:block_transformer", Tag::String("axe".into()))];
+    give(&mut game, id, 40, "minecraft:shield", 1, axe);
+    let [x, y, z] = AT;
+    let input = Input::UseItemOn {
+        position: BlockPos { x, y, z },
+        face: Direction::Up,
+        cursor: [0.5, 1.0, 0.5],
+        sequence: 1,
+        offhand: true,
+    };
+    game.input(id, input).unwrap();
+    assert_eq!(name(&game, AT), "stripped_oak_log");
+}
+
+/// What an axe leaves is shaped by what stands around it, whatever the old state looked like.
+#[test]
+fn scraped_bars_join_their_neighbours() {
+    let (mut game, id, _) = facing("minecraft:iron_axe", block("waxed_copper_bars", &[]));
+    let east = [AT[0] + 1, AT[1], AT[2]];
+    let quiet = crate::world_change::UPDATE_CLIENTS | crate::world_change::UPDATE_KNOWN_SHAPE;
+    let stone = blazerod_data::Block::STONE.default_state();
+    game.chunks.change_block(east, stone, quiet);
+    sneak(&mut game, id);
+    click(&mut game, id, AT);
+    assert_eq!(name(&game, AT), "copper_bars");
+    assert_eq!(state(&game, AT).get(properties::EAST), Some(true));
+}
