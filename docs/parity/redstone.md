@@ -71,8 +71,8 @@
 | RED-0067 | Dispenser and dropper: quasi-connectivity | world/level/block/DispenserBlock.java neighborChanged | #188 | done | #908 | game::droppers::tests::a_signal_to_the_cell_above_counts_at_the_next_update |
 | RED-0068 | Dropper: transfer to a container or ejection | world/level/block/DropperBlock.java getDispenseMethods | #188 | done | #908 | game::droppers::tests::a_dropper_feeds_on_every_side_without_a_sound |
 | RED-0069 | Crafter: redstone trigger, ejection of the result and remainders | world/level/block/CrafterBlock.java dispenseFrom | #188 | todo | | |
-| RED-0070 | Crafter: disabled slots and item distribution | world/level/block/entity/CrafterBlockEntity.java setSlotState | #189 | todo | | |
-| RED-0071 | Crafter: comparator signal | world/level/block/entity/CrafterBlockEntity.java getRedstoneSignal | #189 | todo | | |
+| RED-0070 | Crafter: disabled slots and item distribution | world/level/block/entity/CrafterBlockEntity.java setSlotState | #189 | done | | game::window::crafter_tests::a_hopper_fills_the_slots_which_are_on_evenly, a_hopper_evens_out_what_holds_less |
+| RED-0071 | Crafter: comparator signal | world/level/block/entity/CrafterBlockEntity.java getRedstoneSignal | #189 | done | | game::window::crafter_tests::a_comparator_counts_the_slots_taken_and_turned_off |
 | RED-0072 | Redstone-controlled doors, with sounds and game events | world/level/block/DoorBlock.java neighborChanged | #188 | wip | | block::redstone::tests::power_on_either_half_opens_a_door_and_its_loss_closes_it (missing: no game event) |
 | RED-0073 | Redstone-controlled trapdoors | world/level/block/TrapDoorBlock.java neighborChanged | #189 | done | | block::redstone::tests::circuits_as_in_vanilla |
 | RED-0074 | Redstone-controlled fence gates | world/level/block/FenceGateBlock.java neighborChanged | #188 | done | | block::redstone::tests::circuits_as_in_vanilla |
