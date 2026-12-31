@@ -24,7 +24,7 @@ use crate::inventory::{Stack, item_tagged, wire_stack};
 use crate::thrown::{Struck, Thrown, kind_of};
 
 /// `SoundSource.NEUTRAL`.
-const NEUTRAL_SOURCE: i32 = 6;
+pub(super) const NEUTRAL_SOURCE: i32 = 6;
 /// `ThrowableItemProjectile.DATA_ITEM_STACK`.
 const DATA_ITEM: u8 = 8;
 /// The entity event at which the client draws the pieces.
@@ -81,6 +81,9 @@ impl Game {
         let Some(stack) = playing.held(offhand) else {
             return;
         };
+        if stack.kind.item == blazerod_data::Item::FISHING_ROD {
+            return self.use_rod(id, offhand);
+        }
         let Some(kind) = kind_of(stack.kind.item) else {
             return;
         };
