@@ -62,13 +62,13 @@ impl Game {
         };
         let consumes = !playing.player.abilities.instabuild;
         let owner = playing.uuid;
-        let mut inventory = playing.player.inventory();
+        let inventory = playing.player.inventory();
         let Slot::Stack(stack) = &inventory.slots[slot] else {
             return false;
         };
         let one = stack.with_count(1);
         if consumes {
-            if !inventory.take_one(slot) {
+            if !playing.player.inventory_mut().take_one(slot) {
                 return false;
             }
             playing.send_slots(&[slot]);

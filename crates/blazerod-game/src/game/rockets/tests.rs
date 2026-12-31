@@ -1,17 +1,15 @@
-use blazerod_data::{Block, EntityType, Item, SoundEvent};
-use blazerod_nbt::{Compound, Tag};
+use blazerod_data::{Block, EntityType, SoundEvent};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::{BlockPos, VarInt};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::*;
-use blazerod_protocol::play::serverbound::Direction;
 use crate::game::breaking::tests::hold;
 use crate::game::dispensers::tests::{dispenser, stack};
 use crate::game::movement::tests::{FLOOR, advance, packets, world};
 use crate::game::{GameType, Input};
-use crate::inventory::Stack;
 use crate::mob::Mob;
+use blazerod_protocol::play::serverbound::Direction;
 
 const SEED: i64 = 82;
 /// The block which is clicked, in the floor.
@@ -106,6 +104,9 @@ fn a_rocket_used_on_a_block_leaves_from_the_face_and_one_is_spent() {
     let (mut game, id) = holder(GameType::Survival);
     game.entities.random = LegacyRandom::new(SEED);
     let mut drawn = LegacyRandom::new(SEED);
+    // Its identifier is drawn first.
+    drawn.next_long();
+    drawn.next_long();
     let sway = [drawn.triangle(0.0, 0.002297), drawn.triangle(0.0, 0.002297)];
     // A rocket of flight 1: two times ten ticks, and what is drawn.
     let lifetime = 20 + drawn.next_int_bounded(6) + drawn.next_int_bounded(7);
@@ -238,7 +239,7 @@ fn a_wall_shelters_and_the_middle_of_a_body_is_enough_to_be_seen() {
             .collect();
         let (mut game, id) = world(GameType::Survival, &wall);
         game.players.get_mut(&id).unwrap().loading = 0;
-        due(&mut game, [0.5, FLOOR + 0.5, -1.5], &with_blasts(1));
+        due(&mut game, [0.5, FLOOR + 1.5, -1.5], &with_blasts(1));
         advance(&mut game, &[]);
         assert_eq!(health(&game, id) < 20.0, hurt, "{height}");
     }
@@ -319,7 +320,7 @@ fn a_dispenser_shoots_it_straight_out_of_its_face() {
     game.entities.random = LegacyRandom::new(SEED);
     let slot = 4;
     let at = crate::game::dispensers::tests::AT;
-    let facing = Direction::East;
+    let facing = crate::block::Direction::East;
     let held = stack("{id:'firework_rocket',count:2}");
     packets(&mut game, id);
     game.dispense(at, facing, slot, &held);
@@ -355,22 +356,17 @@ fn a_dispenser_shoots_it_straight_out_of_its_face() {
     );
 }
 
-/// A silent one is not heard as it leaves.
+/// A rocket summoned as silent is not heard as it leaves, another one is.
 #[test]
 fn a_silent_rocket_leaves_without_a_sound() {
-    let (mut game, id) = holder(GameType::Creative);
-    click(&mut game, id, GROUND, Direction::Up, [0.5, 1.0, 0.5]);
-    let entity = rocket(&game).unwrap().id;
-    let mut tags = Compound::new();
-    tags.insert("Silent", Tag::Byte(1));
-    let one = game.entities.store.get_mut::<Rocket>(entity).unwrap();
-    one.set_tags(Tag::Compound(tags));
-    packets(&mut game, id);
-    advance(&mut game, &[]);
-    let sent = packets(&mut game, id);
-    assert!(heard(&sent, SoundEvent::ENTITY_FIREWORK_ROCKET_LAUNCH).is_empty());
-    let _ = (
-        Item::FIREWORK_ROCKET,
-        Stack::plain(Item::FIREWORK_ROCKET, 1),
-    );
+    for (tags, sounds) in [("Silent:1b,", 0), ("", 1)] {
+        let (mut game, id) = holder(GameType::Creative);
+        let what = format!("summon firework_rocket 0.5 -59 3.5 {{{tags}LifeTime:50}}");
+        game.run_console(&what, true);
+        advance(&mut game, &[]);
+        assert_eq!(rocket(&game).map(|one| one.life), Some(1), "{tags}");
+        let sent = packets(&mut game, id);
+        let launched = heard(&sent, SoundEvent::ENTITY_FIREWORK_ROCKET_LAUNCH);
+        assert_eq!(launched.len(), sounds, "{tags}");
+    }
 }

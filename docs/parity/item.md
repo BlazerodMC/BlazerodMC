@@ -496,7 +496,7 @@
 | ITM-0492 | Fire charge: lights campfires and candles or places fire | world/item/FireChargeItem.java useOn | #94 | done | #682 | game::ignite::tests::candles_and_campfires_light_out_of_water |
 | ITM-0493 | Flint and steel: lights fire/campfire/candle with wear | world/item/FlintAndSteelItem.java useOn | #94 | done | #682 | game::ignite::tests::a_fire_is_lit_on_a_block_and_goes_on |
 | ITM-0494 | Rocket while gliding: propulsion and breaking of leashes | world/item/FireworkRocketItem.java use | #94 | todo | | |
-| ITM-0495 | Rocket fired on the ground from a face | world/item/FireworkRocketItem.java useOn | #94 | todo | | |
+| ITM-0495 | Rocket fired on the ground from a face | world/item/FireworkRocketItem.java useOn | #94 | done | #PR | `game::rockets::tests::a_rocket_used_on_a_block_leaves_from_the_face_and_one_is_spent` |
 | ITM-0496 | Fishing rod: cast with luck and speed bonus, reel in with variable wear | world/item/FishingRodItem.java use | #94 | todo | | |
 | ITM-0497 | Carrot on a stick: mount boost with wear then turns back into a rod | world/item/FoodOnAStickItem.java use | #94 | todo | | |
 | ITM-0498 | Spawn egg on a spawner: type or data (operators), spawner gamerule | world/item/SpawnEggItem.java useOn | #96 | done | #1097 | `an_operators_egg_gives_a_spawner_its_data`, `a_spawner_which_does_not_work_takes_no_egg` |
@@ -620,7 +620,7 @@
 | ITM-0616 | Item immune to the listed damage types (e.g. fire) | world/item/component/DamageResistant.java isResistantTo | #97 | todo | | |
 | ITM-0617 | Debug stick: property remembered per block, unknown property rejected | world/item/component/DebugStickState.java withProperty | #97 | todo | | |
 | ITM-0618 | Dye mixing: RGB average renormalized by the average intensity | world/item/component/DyedItemColor.java applyDyes | #97 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
-| ITM-0619 | Rocket: flight duration as unsigned byte, 256 explosions max | world/item/component/Fireworks.java Fireworks | #97 | todo | | |
+| ITM-0619 | Rocket: flight duration as unsigned byte, 256 explosions max | world/item/component/Fireworks.java Fireworks | #97 | done | #PR | `rocket::tests::the_flight_and_the_blasts_are_those_the_stack_says_and_bounded` |
 | ITM-0620 | Rocket tooltip: consecutive identical stars grouped | world/item/component/Fireworks.java addToTooltip | #97 | todo | | |
 | ITM-0621 | Attribute computation: add_value, multiplied_base, multiplied_total in list order | world/item/component/ItemAttributeModifiers.java compute | #97 | todo | | |
 | ITM-0622 | Modifier display: default, hidden or replaced text | world/item/component/ItemAttributeModifiers.java forEach | #97 | todo | | |
