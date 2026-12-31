@@ -26,10 +26,32 @@ use crate::rocket::Rocket;
 use crate::thrown::Thrown;
 use crate::tnt::Tnt;
 
+/// Does `$what` with the entity, of whichever kind: for what all of them say the same way.
+macro_rules! each {
+    ($entity:expr, $one:ident => $what:expr) => {
+        match $entity {
+            Entity::Item($one) => $what,
+            Entity::Orb($one) => $what,
+            Entity::Mob($one) => $what,
+            Entity::Arrow($one) => $what,
+            Entity::Thrown($one) => $what,
+            Entity::Cloud($one) => $what,
+            Entity::Falling($one) => $what,
+            Entity::Tnt($one) => $what,
+            Entity::Boat($one) => $what,
+            Entity::Bolt($one) => $what,
+            Entity::Rocket($one) => $what,
+            Entity::Bobber($one) => $what,
+        }
+    };
+}
+
 mod by_block;
 pub(crate) mod census;
 pub(crate) mod described;
+pub(crate) mod flying;
 use by_block::{ByBlock, Place};
+use flying::{Flying, by_flight};
 
 /// One entity of any kind. An enum rather than a trait object: the kinds are known when
 /// compiling, those as small as these lie in the list itself, and each `match` makes a new kind
@@ -76,8 +98,8 @@ pub(crate) enum Key {
     Tnt,
     Bolt,
     Rocket,
-    Bobber,
     Boat(EntityType),
+    Bobber,
 }
 
 /// A variant of [`Entity`], to ask the list for those of one kind.
@@ -85,13 +107,18 @@ pub trait Kind: Into<Entity> {
     const INDEX: usize;
     fn of(entity: &Entity) -> Option<&Self>;
     fn of_mut(entity: &mut Entity) -> Option<&mut Self>;
+    /// [`Self::INDEX`], of a value.
+    fn index(&self) -> usize {
+        Self::INDEX
+    }
 }
 
 macro_rules! kind {
     ($type:ty, $variant:ident, $index:expr) => {
         impl From<$type> for Entity {
             fn from(entity: $type) -> Self {
-                Self::$variant(entity)
+                // Boxed where the variant is.
+                Self::$variant(entity.into())
             }
         }
 
@@ -117,246 +144,16 @@ macro_rules! kind {
 
 kind!(ItemEntity, Item, 0);
 kind!(ExperienceOrb, Orb, 1);
-
-impl From<Mob> for Entity {
-    fn from(mob: Mob) -> Self {
-        Self::Mob(Box::new(mob))
-    }
-}
-
-impl Kind for Mob {
-    const INDEX: usize = 2;
-
-    fn of(entity: &Entity) -> Option<&Self> {
-        match entity {
-            Entity::Mob(mob) => Some(mob),
-            _ => None,
-        }
-    }
-
-    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
-        match entity {
-            Entity::Mob(mob) => Some(mob),
-            _ => None,
-        }
-    }
-}
-
-impl From<Arrow> for Entity {
-    fn from(arrow: Arrow) -> Self {
-        Self::Arrow(Box::new(arrow))
-    }
-}
-
-impl Kind for Arrow {
-    const INDEX: usize = 3;
-
-    fn of(entity: &Entity) -> Option<&Self> {
-        match entity {
-            Entity::Arrow(arrow) => Some(arrow),
-            _ => None,
-        }
-    }
-
-    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
-        match entity {
-            Entity::Arrow(arrow) => Some(arrow),
-            _ => None,
-        }
-    }
-}
-
-impl From<Thrown> for Entity {
-    fn from(thrown: Thrown) -> Self {
-        Self::Thrown(Box::new(thrown))
-    }
-}
-
-impl Kind for Thrown {
-    const INDEX: usize = 4;
-
-    fn of(entity: &Entity) -> Option<&Self> {
-        match entity {
-            Entity::Thrown(thrown) => Some(thrown),
-            _ => None,
-        }
-    }
-
-    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
-        match entity {
-            Entity::Thrown(thrown) => Some(thrown),
-            _ => None,
-        }
-    }
-}
-
-impl From<Cloud> for Entity {
-    fn from(cloud: Cloud) -> Self {
-        Self::Cloud(Box::new(cloud))
-    }
-}
-
-impl Kind for Cloud {
-    const INDEX: usize = 5;
-
-    fn of(entity: &Entity) -> Option<&Self> {
-        match entity {
-            Entity::Cloud(cloud) => Some(cloud),
-            _ => None,
-        }
-    }
-
-    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
-        match entity {
-            Entity::Cloud(cloud) => Some(cloud),
-            _ => None,
-        }
-    }
-}
-
-impl From<FallingBlock> for Entity {
-    fn from(block: FallingBlock) -> Self {
-        Self::Falling(Box::new(block))
-    }
-}
-
-impl Kind for FallingBlock {
-    const INDEX: usize = 6;
-
-    fn of(entity: &Entity) -> Option<&Self> {
-        match entity {
-            Entity::Falling(block) => Some(block),
-            _ => None,
-        }
-    }
-
-    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
-        match entity {
-            Entity::Falling(block) => Some(block),
-            _ => None,
-        }
-    }
-}
-
-impl From<Tnt> for Entity {
-    fn from(tnt: Tnt) -> Self {
-        Self::Tnt(Box::new(tnt))
-    }
-}
-
-impl Kind for Tnt {
-    const INDEX: usize = 7;
-
-    fn of(entity: &Entity) -> Option<&Self> {
-        match entity {
-            Entity::Tnt(tnt) => Some(tnt),
-            _ => None,
-        }
-    }
-
-    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
-        match entity {
-            Entity::Tnt(tnt) => Some(tnt),
-            _ => None,
-        }
-    }
-}
-
-impl From<Boat> for Entity {
-    fn from(boat: Boat) -> Self {
-        Self::Boat(Box::new(boat))
-    }
-}
-
-impl Kind for Boat {
-    const INDEX: usize = 11;
-
-    fn of(entity: &Entity) -> Option<&Self> {
-        match entity {
-            Entity::Boat(boat) => Some(boat),
-            _ => None,
-        }
-    }
-
-    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
-        match entity {
-            Entity::Boat(boat) => Some(boat),
-            _ => None,
-        }
-    }
-}
-
-impl From<Bolt> for Entity {
-    fn from(bolt: Bolt) -> Self {
-        Self::Bolt(Box::new(bolt))
-    }
-}
-
-impl Kind for Bolt {
-    const INDEX: usize = 8;
-
-    fn of(entity: &Entity) -> Option<&Self> {
-        match entity {
-            Entity::Bolt(bolt) => Some(bolt),
-            _ => None,
-        }
-    }
-
-    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
-        match entity {
-            Entity::Bolt(bolt) => Some(bolt),
-            _ => None,
-        }
-    }
-}
-
-impl From<Bobber> for Entity {
-    fn from(bobber: Bobber) -> Self {
-        Self::Bobber(Box::new(bobber))
-    }
-}
-
-impl Kind for Bobber {
-    const INDEX: usize = 9;
-
-    fn of(entity: &Entity) -> Option<&Self> {
-        match entity {
-            Entity::Bobber(bobber) => Some(bobber),
-            _ => None,
-        }
-    }
-
-    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
-        match entity {
-            Entity::Bobber(bobber) => Some(bobber),
-            _ => None,
-        }
-    }
-}
-
-impl From<Rocket> for Entity {
-    fn from(rocket: Rocket) -> Self {
-        Self::Rocket(Box::new(rocket))
-    }
-}
-
-impl Kind for Rocket {
-    const INDEX: usize = 10;
-
-    fn of(entity: &Entity) -> Option<&Self> {
-        match entity {
-            Entity::Rocket(rocket) => Some(rocket),
-            _ => None,
-        }
-    }
-
-    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
-        match entity {
-            Entity::Rocket(rocket) => Some(rocket),
-            _ => None,
-        }
-    }
-}
+kind!(Mob, Mob, 2);
+kind!(Arrow, Arrow, 3);
+kind!(Thrown, Thrown, 4);
+kind!(Cloud, Cloud, 5);
+kind!(FallingBlock, Falling, 6);
+kind!(Tnt, Tnt, 7);
+kind!(Bolt, Bolt, 8);
+kind!(Bobber, Bobber, 9);
+kind!(Rocket, Rocket, 10);
+kind!(Boat, Boat, 11);
 
 impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
@@ -376,106 +173,27 @@ impl Entity {
 
     /// The entry of the entity list of its chunk.
     pub(crate) fn save(&self) -> Compound {
-        match self {
-            Self::Item(item) => item.save(),
-            Self::Orb(orb) => orb.save(),
-            Self::Mob(mob) => mob.save(),
-            Self::Arrow(arrow) => arrow.save(),
-            Self::Thrown(thrown) => thrown.save(),
-            Self::Cloud(cloud) => cloud.save(),
-            Self::Falling(block) => block.save(),
-            Self::Tnt(tnt) => tnt.save(),
-            Self::Boat(boat) => boat.save(),
-            Self::Bolt(bolt) => bolt.save(),
-            Self::Rocket(rocket) => rocket.save(),
-            // `noSave`.
-            Self::Bobber(_) => Compound::new(),
-        }
+        each!(self, one => one.save())
     }
 
     pub(crate) fn id(&self) -> i32 {
-        match self {
-            Self::Item(item) => item.id,
-            Self::Orb(orb) => orb.id,
-            Self::Mob(mob) => mob.id,
-            Self::Arrow(arrow) => arrow.id,
-            Self::Thrown(thrown) => thrown.id,
-            Self::Cloud(cloud) => cloud.id,
-            Self::Falling(block) => block.id,
-            Self::Tnt(tnt) => tnt.id,
-            Self::Boat(boat) => boat.id,
-            Self::Bolt(bolt) => bolt.id,
-            Self::Rocket(rocket) => rocket.id,
-            Self::Bobber(bobber) => bobber.id,
-        }
+        each!(self, one => one.id)
     }
 
     pub(crate) fn uuid(&self) -> u128 {
-        match self {
-            Self::Item(item) => item.uuid,
-            Self::Orb(orb) => orb.uuid,
-            Self::Mob(mob) => mob.uuid,
-            Self::Arrow(arrow) => arrow.uuid,
-            Self::Thrown(thrown) => thrown.uuid,
-            Self::Cloud(cloud) => cloud.uuid,
-            Self::Falling(block) => block.uuid,
-            Self::Tnt(tnt) => tnt.uuid,
-            Self::Boat(boat) => boat.uuid,
-            Self::Bolt(bolt) => bolt.uuid,
-            Self::Rocket(rocket) => rocket.uuid,
-            Self::Bobber(bobber) => bobber.uuid,
-        }
+        each!(self, one => one.uuid)
     }
 
     pub(crate) fn body(&self) -> &Body {
-        match self {
-            Self::Item(item) => item,
-            Self::Orb(orb) => orb,
-            Self::Mob(mob) => mob,
-            Self::Arrow(arrow) => arrow,
-            Self::Thrown(thrown) => thrown,
-            Self::Cloud(cloud) => cloud,
-            Self::Falling(block) => block,
-            Self::Tnt(tnt) => tnt,
-            Self::Boat(boat) => boat,
-            Self::Bolt(bolt) => &bolt.body,
-            Self::Rocket(rocket) => rocket,
-            Self::Bobber(bobber) => bobber,
-        }
+        each!(self, one => one)
     }
 
     pub(crate) fn body_mut(&mut self) -> &mut Body {
-        match self {
-            Self::Item(item) => item,
-            Self::Orb(orb) => orb,
-            Self::Mob(mob) => mob,
-            Self::Arrow(arrow) => arrow,
-            Self::Thrown(thrown) => thrown,
-            Self::Cloud(cloud) => cloud,
-            Self::Falling(block) => block,
-            Self::Tnt(tnt) => tnt,
-            Self::Boat(boat) => boat,
-            Self::Bolt(bolt) => &mut bolt.body,
-            Self::Rocket(rocket) => rocket,
-            Self::Bobber(bobber) => bobber,
-        }
+        each!(self, one => one)
     }
 
     pub(crate) fn removed(&self) -> bool {
-        match self {
-            Self::Item(item) => item.removed,
-            Self::Orb(orb) => orb.removed,
-            Self::Mob(mob) => mob.removed,
-            Self::Arrow(arrow) => arrow.removed,
-            Self::Thrown(thrown) => thrown.removed,
-            Self::Cloud(cloud) => cloud.removed,
-            Self::Falling(block) => block.removed,
-            Self::Tnt(tnt) => tnt.removed,
-            Self::Boat(boat) => boat.removed,
-            Self::Bolt(bolt) => bolt.removed,
-            Self::Rocket(rocket) => rocket.removed,
-            Self::Bobber(bobber) => bobber.removed,
-        }
+        each!(self, one => one.removed)
     }
 
     /// `getPistonPushReaction`. Of the kinds which are to come, vanilla ignores markers,
@@ -497,20 +215,7 @@ impl Entity {
     }
 
     pub(crate) fn remove(&mut self) {
-        match self {
-            Self::Item(item) => item.removed = true,
-            Self::Orb(orb) => orb.removed = true,
-            Self::Mob(mob) => mob.removed = true,
-            Self::Arrow(arrow) => arrow.removed = true,
-            Self::Thrown(thrown) => thrown.removed = true,
-            Self::Cloud(cloud) => cloud.removed = true,
-            Self::Falling(block) => block.removed = true,
-            Self::Tnt(tnt) => tnt.removed = true,
-            Self::Boat(boat) => boat.removed = true,
-            Self::Bolt(bolt) => bolt.removed = true,
-            Self::Rocket(rocket) => rocket.removed = true,
-            Self::Bobber(bobber) => bobber.removed = true,
-        }
+        each!(self, one => one.removed = true);
     }
 
     fn key(&self) -> Key {
@@ -549,20 +254,7 @@ impl Entity {
     }
 
     fn kind(&self) -> usize {
-        match self {
-            Self::Item(_) => ItemEntity::INDEX,
-            Self::Orb(_) => ExperienceOrb::INDEX,
-            Self::Mob(_) => Mob::INDEX,
-            Self::Arrow(_) => Arrow::INDEX,
-            Self::Thrown(_) => Thrown::INDEX,
-            Self::Cloud(_) => Cloud::INDEX,
-            Self::Falling(_) => FallingBlock::INDEX,
-            Self::Tnt(_) => Tnt::INDEX,
-            Self::Boat(_) => Boat::INDEX,
-            Self::Bolt(_) => Bolt::INDEX,
-            Self::Rocket(_) => Rocket::INDEX,
-            Self::Bobber(_) => Bobber::INDEX,
-        }
+        each!(self, one => one.index())
     }
 }
 
@@ -1019,40 +711,22 @@ impl Store {
                         mob.tick(world, collider, around.followers, around.min_y);
                     }
                 }
-                Entity::Arrow(_) => {
-                    if let Some(arrow) = self.at_mut::<Arrow>(at) {
-                        let targets = around.targets.of(arrow.id);
-                        arrow.tick(world, collider, random, around.min_y, targets);
-                    }
-                }
-                Entity::Thrown(_) => {
-                    if let Some(thrown) = self.at_mut::<Thrown>(at) {
-                        let targets = around.targets.of(thrown.id);
-                        thrown.tick(world, around.min_y, targets);
-                    }
-                }
-                Entity::Rocket(_) => {
-                    if let Some(rocket) = self.at_mut::<Rocket>(at) {
-                        let targets = around.targets.of(rocket.id);
-                        if rocket.tick(world, collider, around.min_y, targets) {
-                            return Some(at);
-                        }
-                    }
-                }
-                Entity::Bobber(_) => {
-                    if let Some(bobber) = self.at_mut::<Bobber>(at) {
-                        let targets = around.targets.of(bobber.id);
-                        bobber.tick(world, collider, random, around.min_y, targets);
+                Entity::Arrow(_) | Entity::Thrown(_) | Entity::Rocket(_) | Entity::Bobber(_) => {
+                    let entity = &mut self.entries[at].entity;
+                    let targets = around.targets.of(entity.id());
+                    let min_y = around.min_y;
+                    let stops = by_flight!(
+                        entity,
+                        one => one.fly(world, collider, random, min_y, targets),
+                        { _ => false, }
+                    );
+                    if stops {
+                        return Some(at);
                     }
                 }
                 Entity::Bolt(_) => {
                     if let Some(bolt) = self.at_mut::<Bolt>(at) {
                         bolt.tick(random);
-                    }
-                }
-                Entity::Boat(_) => {
-                    if let Some(boat) = self.at_mut::<Boat>(at) {
-                        boat.tick();
                     }
                 }
                 Entity::Cloud(_) => {
@@ -1065,6 +739,11 @@ impl Store {
                         && block.tick(world, collider, around.min_y..=around.max_y)
                     {
                         return Some(at);
+                    }
+                }
+                Entity::Boat(_) => {
+                    if let Some(boat) = self.at_mut::<Boat>(at) {
+                        boat.tick();
                     }
                 }
                 Entity::Tnt(_) => {

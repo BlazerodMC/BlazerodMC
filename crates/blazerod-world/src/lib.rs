@@ -12,6 +12,7 @@ pub mod heightmap;
 pub mod light;
 #[cfg(test)]
 mod logged;
+pub mod poi;
 pub mod region;
 pub mod save;
 pub mod saved_chunk;

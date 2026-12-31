@@ -61,5 +61,5 @@ mod tnt;
 pub mod tool;
 pub mod tracker;
 mod trial_spawner;
-pub mod vault;
+mod vault;
 mod world_change;

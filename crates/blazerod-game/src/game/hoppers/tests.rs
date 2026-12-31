@@ -475,3 +475,77 @@ fn a_hopper_which_holds_something_is_not_made_to_wait() {
     assert_eq!(held, [(0, Item::DIRT, 1), (1, Item::STONE, 1)]);
     assert_eq!(game.chunks.hopper(HOPPER).expect("held").cooldown, 0);
 }
+
+/// An item entity of one `item`, at rest at `at`.
+fn lying(game: &mut Game, at: [f64; 3], item: Item) -> i32 {
+    let mut entity = game.new_item(at, Stack::plain(item, 1));
+    entity.velocity = [0.0; 3];
+    game.add_item(entity)
+}
+
+const BOWL: [f64; 3] = [2.5, (Y + 1) as f64 + 0.7, 0.5];
+
+#[test]
+fn what_lies_in_the_bowl_goes_in_before_what_is_above() {
+    let mut game = flat();
+    put(&mut game, UNDER, Block::BARREL);
+    hopper(&mut game, "down");
+    put(&mut game, ABOVE, Block::CHEST);
+    fill(&mut game, ABOVE, 0, stack(Item::STONE, 5));
+    fill(&mut game, HOPPER, 4, stack(Item::GRAVEL, 2));
+    lying(&mut game, BOWL, Item::DIRT);
+    ticks(&mut game, 1);
+    // The same visit gives one on, and the wait starts.
+    let held = holds(&mut game, HOPPER);
+    assert_eq!(held, [(0, Item::DIRT, 1), (4, Item::GRAVEL, 1)]);
+    assert_eq!(holds(&mut game, UNDER), [(0, Item::GRAVEL, 1)]);
+    assert_eq!(holds(&mut game, ABOVE), [(0, Item::STONE, 5)]);
+    assert_eq!(game.chunks.hopper(HOPPER).expect("held").cooldown, 7);
+}
+
+#[test]
+fn a_hopper_which_waits_or_is_stopped_or_full_hears_nothing_from_its_bowl() {
+    for case in ["waits", "stopped", "full"] {
+        let mut game = flat();
+        hopper(&mut game, "down");
+        put(&mut game, ABOVE, Block::CHEST);
+        match case {
+            "waits" => {
+                let mut wait = game.chunks.hopper(HOPPER).expect("held");
+                wait.cooldown = 3;
+                game.chunks.set_hopper(HOPPER, wait);
+            }
+            "stopped" => put(&mut game, [3, Y + 1, 0], Block::REDSTONE_BLOCK),
+            _ => (0..5).for_each(|at| fill(&mut game, HOPPER, at, stack(Item::STONE, 64))),
+        }
+        lying(&mut game, BOWL, Item::DIRT);
+        ticks(&mut game, 1);
+        assert_eq!(game.items().len(), 1, "{case}");
+        assert!(holds(&mut game, HOPPER).iter().all(|h| h.1 != Item::DIRT));
+    }
+}
+
+#[test]
+fn an_item_below_the_bowl_is_not_heard() {
+    let mut game = flat();
+    hopper(&mut game, "down");
+    let low = lying(&mut game, [2.5, f64::from(Y + 1) + 0.4, 0.5], Item::DIRT);
+    game.item_in_hopper(HOPPER, low);
+    assert_eq!(holds(&mut game, HOPPER), []);
+    let high = lying(&mut game, BOWL, Item::DIRT);
+    game.item_in_hopper(HOPPER, high);
+    assert_eq!(holds(&mut game, HOPPER), [(0, Item::DIRT, 1)]);
+}
+
+#[test]
+fn an_item_over_two_bowls_goes_into_one() {
+    let mut game = flat();
+    let other = [3, Y + 1, 0];
+    hopper(&mut game, "down");
+    put(&mut game, other, Block::HOPPER);
+    lying(&mut game, [3.0, BOWL[1], 0.5], Item::DIRT);
+    ticks(&mut game, 1);
+    let held = holds(&mut game, HOPPER).len() + holds(&mut game, other).len();
+    assert_eq!(held, 1);
+    assert!(game.items().is_empty());
+}

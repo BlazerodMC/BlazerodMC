@@ -15,13 +15,14 @@ const SERVER_URL: &str =
 const SERVER_SHA1: &str = "20079a472e74225dc17f924ae69eb7710b372f58";
 pub const REPORTS: [&str; 3] = ["blocks.json", "packets.json", "registries.json"];
 const DATAPACK: &str = "datapack_entries.json";
-pub const EXTRACTED: [&str; 11] = [
+pub const EXTRACTED: [&str; 12] = [
     "block_properties.json",
     DATAPACK,
     "effects.json",
     "en_us.json",
     "entity_properties.json",
     "items.json",
+    "points_of_interest.json",
     "potions.json",
     "remainders.json",
     "structure_templates.json",

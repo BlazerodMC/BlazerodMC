@@ -1,16 +1,26 @@
 use blazerod_data::{Block, EntityType, Item};
 use blazerod_nbt::Tag;
+use blazerod_protocol::BlockPos;
+use blazerod_protocol::play::serverbound::Direction;
 
 use crate::boat::Boat;
+use crate::collision::BlockView;
 use crate::game::explosion::{Interaction, Source};
 use crate::game::mobs::tests::{ready, received, run};
+use crate::game::tests::join;
 use crate::game::{Game, Input};
-use crate::inventory::{Slot, Stack};
+use crate::inventory::{OFFHAND, Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
 /// A player who holds an oak boat and looks down at a water source three blocks south.
 fn holding(water: bool) -> (Game, i32, i32) {
     let (mut game, player) = ready();
+    let accept = Input::AcceptTeleport {
+        id: 1,
+        position: game.players[&player].player.position,
+        rotation: [0.0; 2],
+    };
+    game.input(player, accept).unwrap();
     game.input(player, Input::Loaded).unwrap();
     run(&mut game, "gamemode survival @a");
     let [x, floor, z] = game.players[&player].player.position;
@@ -152,7 +162,7 @@ fn an_explosion_breaks_a_boat_but_not_that_of_a_creature_without_mob_griefing() 
 
 #[test]
 fn a_boat_is_not_set_into_another_nor_from_within_one() {
-    let (mut game, player, floor) = holding(false);
+    let (mut game, player, _) = holding(false);
     run(&mut game, "gamemode creative @a");
     game.place_boat(player, false);
     game.place_boat(player, false);
@@ -160,7 +170,10 @@ fn a_boat_is_not_set_into_another_nor_from_within_one() {
     let id = boats(&game)[0].id;
     game.break_boat(id, false);
     game.tick();
-    run(&mut game, &format!("summon oak_boat 0.5 {} 0.5", floor + 1));
+    // Around the eyes.
+    let [x, y, z] = game.players[&player].player.position;
+    let y = y + 1.3;
+    run(&mut game, &format!("summon oak_boat {x} {y} {z}"));
     game.place_boat(player, false);
     assert_eq!(boats(&game).len(), 1);
 }
@@ -236,4 +249,104 @@ fn what_the_tnt_of_one_in_creative_breaks_leaves_nothing() {
     game.explode_from(at, 3.0, Interaction::None, &lit);
     assert!(boats(&game).is_empty());
     assert_eq!(items(&game), 0);
+}
+
+/// A use of what is in this hand, as the client asks for it.
+fn use_item(game: &mut Game, player: i32, offhand: bool) {
+    let pitch = game.players[&player].player.pitch;
+    let input = Input::UseItem {
+        sequence: 1,
+        offhand,
+        rotation: [5.0, pitch],
+    };
+    game.input(player, input).unwrap();
+    game.tick();
+}
+
+#[test]
+fn a_use_of_either_hand_sets_a_boat_down() {
+    for offhand in [false, true] {
+        let (mut game, player, _) = holding(false);
+        if offhand {
+            let playing = game.players.get_mut(&player).unwrap();
+            let slot = usize::from(playing.player.selected_slot);
+            let inventory = playing.player.inventory_mut();
+            inventory.slots[OFFHAND] = std::mem::replace(&mut inventory.slots[slot], Slot::Empty);
+        }
+        use_item(&mut game, player, offhand);
+        assert_eq!(boats(&game).len(), 1, "{offhand}");
+    }
+}
+
+#[test]
+fn a_spectator_sets_no_boat_down_and_is_in_nobody_s_way() {
+    let (mut game, player, _) = holding(false);
+    run(&mut game, "gamemode spectator @a");
+    use_item(&mut game, player, false);
+    assert!(boats(&game).is_empty());
+    let other = join(&mut game, 2);
+    run(&mut game, "gamemode survival p1");
+    // The other hovers where the eyes are.
+    let eyes = game.players[&player].player.position;
+    game.players.get_mut(&other).unwrap().player.position = eyes;
+    run(&mut game, "gamemode survival p2");
+    game.place_boat(player, false);
+    assert!(boats(&game).is_empty());
+    run(&mut game, "gamemode spectator p2");
+    game.place_boat(player, false);
+    assert_eq!(boats(&game).len(), 1);
+}
+
+#[test]
+fn a_boat_broken_in_this_tick_is_not_broken_again() {
+    let (mut game, player, _) = holding(false);
+    game.place_boat(player, false);
+    let id = boats(&game)[0].id;
+    game.break_boat(id, true);
+    game.break_boat(id, true);
+    game.attack_packet(player, id);
+    assert_eq!(items(&game), 1);
+    assert_eq!(game.players[&player].player.exhaustion, 0.0);
+}
+
+#[test]
+fn a_blow_costs_food_and_the_knocks_are_forgotten_in_time() {
+    let (mut game, player, _) = holding(false);
+    game.place_boat(player, false);
+    for _ in 0..30 {
+        game.tick();
+    }
+    let id = boats(&game)[0].id;
+    game.attack_packet(player, id);
+    assert_eq!(game.players[&player].player.exhaustion, 0.1);
+    let knocked = boats(&game)[0].damage;
+    game.tick();
+    assert_eq!(boats(&game)[0].damage, knocked - 1.0);
+}
+
+#[test]
+fn no_block_is_set_where_a_boat_is() {
+    let (mut game, player, floor) = holding(false);
+    game.place_boat(player, false);
+    let id = boats(&game)[0].id;
+    let [x, _, z] = boats(&game)[0].position.map(|c| c.floor() as i32);
+    let playing = game.players.get_mut(&player).unwrap();
+    let slot = usize::from(playing.player.selected_slot);
+    playing.player.inventory_mut().slots[slot] = Slot::Stack(Stack::plain(Item::STONE, 1));
+    let click = |game: &mut Game, sequence: i32| {
+        let input = Input::UseItemOn {
+            position: BlockPos { x, y: floor - 1, z },
+            face: Direction::Up,
+            cursor: [0.5, 1.0, 0.5],
+            sequence,
+            offhand: false,
+        };
+        game.input(player, input).unwrap();
+        game.tick();
+        game.chunks.block_state(x, floor, z).unwrap().block()
+    };
+    assert_eq!(click(&mut game, 1), Block::AIR);
+    game.break_boat(id, false);
+    game.tick();
+    assert_eq!(click(&mut game, 2), Block::STONE);
 }

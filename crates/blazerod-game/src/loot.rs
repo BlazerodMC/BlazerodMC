@@ -64,6 +64,10 @@ pub struct Context<'a> {
     pub by_skeleton: bool,
     /// Its colour, if it is a sheep with its wool.
     pub wool: Option<&'static str>,
+    /// The fishing bobber was in open water.
+    pub open_water: bool,
+    /// The biome at the `origin`, read by `location_check` of biomes.
+    pub biome: Option<&'static str>,
     /// Its variant, if it is a chicken.
     pub chicken: Option<&'static str>,
     /// No structure was found for the map of the table: it gives none.
@@ -278,6 +282,10 @@ enum Condition {
     ThisEntity,
     /// `entity_properties` of `this` with the flag `is_on_fire`.
     OnFire,
+    /// `entity_properties` of `this`: a fishing bobber in open water.
+    OpenWater,
+    /// `location_check` of the biome.
+    InBiome(Vec<String>),
     /// The same with the flag `is_baby`.
     Baby,
     /// `entity_properties` of `attacker`: it is a skeleton of some kind.
@@ -676,6 +684,11 @@ impl Roll<'_, '_> {
             }
             Condition::ThisEntity => self.context.this_entity,
             Condition::OnFire => self.context.on_fire,
+            Condition::OpenWater => self.context.open_water,
+            Condition::InBiome(biomes) => {
+                let here = self.context.biome;
+                here.is_some_and(|here| biomes.iter().any(|one| one == here))
+            }
             Condition::Wool(color) => self.context.wool == Some(color.as_str()),
             Condition::Chicken(look) => self.context.chicken == Some(look.as_str()),
             Condition::Baby => self.context.baby,

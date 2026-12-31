@@ -51,6 +51,10 @@ impl Game {
         let Some(playing) = self.players.get(&id) else {
             return;
         };
+        // `ServerPlayerGameMode.useItem`: nothing for a spectator.
+        if playing.player.game_mode == GameType::Spectator {
+            return;
+        }
         let Some(slot) = playing.boat_slot(offhand) else {
             return;
         };
@@ -88,10 +92,14 @@ impl Game {
         let blocked = self
             .collider
             .touches(&View::new(&self.chunks), mover, bounds);
-        let into = self.boats().iter().any(|other| {
-            let other = other.body.bounds();
-            (0..3).all(|a| other.min[a] < bounds.max[a] && other.max[a] > bounds.min[a])
-        });
+        let into = self
+            .boats()
+            .iter()
+            .filter(|other| !other.removed)
+            .any(|other| {
+                let other = other.body.bounds();
+                (0..3).all(|a| other.min[a] < bounds.max[a] && other.max[a] > bounds.min[a])
+            });
         if blocked || into {
             return;
         }
@@ -104,14 +112,20 @@ impl Game {
     fn within_something(&self, id: i32, at: [f64; 3]) -> bool {
         let holds = |b: Bounds| (0..3).all(|a| at[a] >= b.min[a] && at[a] < b.max[a]);
         let mobs = self.mobs().iter().any(|mob| holds(mob.body.bounds()));
-        let boats = self.boats().iter().any(|boat| holds(boat.body.bounds()));
-        let others = self.players.iter().filter(|&(&other, _)| other != id);
+        let mut boats = self.boats().iter().filter(|boat| !boat.removed);
+        let boats = boats.any(|boat| holds(boat.body.bounds()));
+        let others = self
+            .players
+            .iter()
+            .filter(|&(&other, them)| other != id && them.player.game_mode != GameType::Spectator);
         mobs || boats || others.map(|(_, p)| p.bounds()).any(holds)
     }
 
     /// Breaking a boat: it goes, and leaves its item unless `drops` says not.
     pub(super) fn break_boat(&mut self, target: i32, drops: bool) {
-        let Some(boat) = self.entities.store.get_mut::<Boat>(target) else {
+        // One which is broken stays in the list until the next tick.
+        let boat = self.entities.store.get_mut::<Boat>(target);
+        let Some(boat) = boat.filter(|boat| !boat.removed) else {
             return;
         };
         boat.removed = true;
@@ -136,13 +150,20 @@ impl Game {
         };
         let creative = self.players.get(&id);
         let creative = creative.is_some_and(|p| p.player.game_mode == GameType::Creative);
-        let Some(boat) = self.entities.store.get_mut::<Boat>(target) else {
+        let boat = self.entities.store.get_mut::<Boat>(target);
+        let Some(boat) = boat.filter(|boat| !boat.removed) else {
             return;
         };
         if boat.tag("Invulnerable").and_then(Tag::as_int) == Some(1) && !creative {
             return;
         }
         let broken = boat.knock(damage);
+        // `causeFoodExhaustion`.
+        if let Some(playing) = self.players.get_mut(&id)
+            && !playing.player.abilities.invulnerable
+        {
+            playing.player.exhaust(0.1);
+        }
         if creative || broken {
             self.break_boat(target, !creative);
         }
