@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 
-use blazerod_data::{DataComponentType, Item, synced};
+use blazerod_data::{BlockEntityType, DataComponentType, Item, synced};
 use blazerod_nbt::{Compound, JavaString, Tag};
 
 use super::schema::CONTAINER_SLOTS;
@@ -50,6 +50,18 @@ impl Component {
             }
             // Transient: no file has it.
             Self::MapPostProcessing(_) => return None,
+            Self::BlockEntityData(kind, bytes) => {
+                let kind = u16::try_from(kind.0)
+                    .ok()
+                    .and_then(BlockEntityType::from_id)?;
+                match blazerod_nbt::read_network(bytes, u64::MAX) {
+                    Ok((Some(Tag::Compound(mut tag)), _)) => {
+                        tag.insert("id", text(kind.name()));
+                        Tag::Compound(tag)
+                    }
+                    _ => return None,
+                }
+            }
             Self::Data(kind, value) => value.to_nbt(*kind)?,
         })
     }
@@ -143,6 +155,7 @@ fn read_component(kind: DataComponentType, value: &Tag, depth: u8) -> Option<Com
             Component::StoredEnchantments(enchantments(value)?)
         }
         DataComponentType::CUSTOM_DATA => Component::CustomData(custom_data(value)?),
+        DataComponentType::BLOCK_ENTITY_DATA => block_entity_data(value)?,
         _ => {
             let value = Value::read_nbt(kind, value, depth)?;
             // A string that is too long would make the whole packet fail. What holds stacks
@@ -184,6 +197,23 @@ fn custom_data(value: &Tag) -> Option<Vec<u8>> {
     blazerod_nbt::write_network(Some(value), &mut nbt).ok()?;
     blazerod_nbt::read_network(&nbt, COMPONENT_NBT_QUOTA).ok()?;
     Some(nbt)
+}
+
+/// `TypedEntityData.codec`: the `id` names the type, the rest is the data.
+fn block_entity_data(value: &Tag) -> Option<Component> {
+    let Tag::Compound(found) = value else {
+        return None;
+    };
+    let id = Identifier::from_nbt(found.get("id")?)?;
+    let kind = BlockEntityType::from_name(id.as_str())?;
+    let mut data = Compound::new();
+    for (key, value) in found.iter() {
+        if key.as_bytes() != b"id" {
+            data.insert(key.clone(), value.clone());
+        }
+    }
+    let data = custom_data(&Tag::Compound(data))?;
+    Some(Component::BlockEntityData(VarInt(kind.id().into()), data))
 }
 
 fn text(value: &str) -> Tag {

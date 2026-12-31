@@ -205,7 +205,7 @@ pub(crate) fn write_disabled(entity: &mut Compound, disabled: u16) {
 
 /// The fields which the `components` of a placed stack give to the entry of its container
 /// (`applyComponentsFromItemStack`), or `None` if some of it would be lost: the stack is then not
-/// to be placed. `block_entity_data` is not applied yet.
+/// to be placed. `block_entity_data` is not among them: it is loaded before.
 pub(crate) fn from_components(block: Block, components: &Compound) -> Option<Compound> {
     let mut fields = Compound::new();
     let mut others = Compound::new();
@@ -242,7 +242,8 @@ pub(crate) fn from_components(block: Block, components: &Compound) -> Option<Com
                     _ => {}
                 }
             }
-            "minecraft:block_entity_data" => return None,
+            // Loaded on its own (`block_data`).
+            "minecraft:block_entity_data" => {}
             _ => {
                 others.insert(key.clone(), value.clone());
             }

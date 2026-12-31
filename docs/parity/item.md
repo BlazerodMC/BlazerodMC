@@ -77,7 +77,7 @@
 | ITM-0073 | `banner_patterns` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0074 | `base_color` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0075 | `bees` component | reports/registries.json (data_component_type) | #76 | todo | | |
-| ITM-0076 | `block_entity_data` component | reports/registries.json (data_component_type) | #76 | todo | | |
+| ITM-0076 | `block_entity_data` component | reports/registries.json (data_component_type) | #76 | wip | | `block_entity_data::it_goes_over_the_network_as_the_type_and_a_compound`, `game::place::data_tests::an_item_given_with_data_places_it` (lacks: the operator warning is the client's) |
 | ITM-0077 | `block_state` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0078 | `block_transformer` component | reports/registries.json (data_component_type) | #76 | done | #1019 | `the_component_says_what_a_stack_does` |
 | ITM-0079 | `blocks_attacks` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
@@ -448,7 +448,7 @@
 | ITM-0444 | Block placement: canPlace, survival and entity obstruction checks | world/item/BlockItem.java place | #92 | done | #894, #1002 | game::place::tests::what_vanilla_refuses_places_nothing_and_resends_the_blocks, game::place::tests::a_spectator_does_not_stand_in_the_way, plants_are_placed_as_vanilla_places_them, `game::place::tests::creatures_falling_blocks_and_lit_tnt_stand_in_the_way_and_nothing_else` |
 | ITM-0445 | Edible block item consumed if placement fails | world/item/BlockItem.java useOn | #92 | todo | | |
 | ITM-0446 | Application of state properties (block_state) after placement | world/item/BlockItem.java updateBlockStateFromTag | #92 | todo | | |
-| ITM-0447 | block_entity_data applied only if the type is identical; types reserved for operators | world/item/BlockItem.java updateCustomBlockEntityTag | #92 | todo | | |
+| ITM-0447 | block_entity_data applied only if the type is identical; types reserved for operators | world/item/BlockItem.java updateCustomBlockEntityTag | #92 | wip | | `game::place::data_tests::a_spawner_takes_the_data_of_an_operator_in_creative_alone`, `game::place::data_tests::data_of_another_type_is_left_and_data_not_read_keeps_the_item` (lacks: the data of some block entities is not read; spawn eggs and `entity_data` are apart) |
 | ITM-0448 | Destruction of a container item (shulker box) on the ground: contents ejected | world/item/BlockItem.java onDestroyed | #92 | todo | | |
 | ITM-0449 | placed_block advancement trigger on placement | world/item/BlockItem.java place | #93 | todo | | |
 | ITM-0450 | Boat placement by ray (fluids included), refused if player is in an entity box or collision | world/item/BoatItem.java use | #93 | wip | | `game::boats::tests::a_boat_is_not_set_into_another_nor_from_within_one` (missing: chest boats, flowing water is not aimed at) |

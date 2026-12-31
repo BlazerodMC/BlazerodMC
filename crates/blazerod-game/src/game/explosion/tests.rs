@@ -84,7 +84,7 @@ fn with_its_decay_on_part_of_the_drops_is_lost() {
 
 #[test]
 fn hard_blocks_and_water_hold() {
-    for block in [Block::OBSIDIAN, Block::WATER] {
+    for block in [Block::OBSIDIAN, Block::WATER, Block::TRIAL_SPAWNER] {
         let mut game = flat();
         cube(&mut game, block);
         game.explode(MIDDLE, 4.0, Interaction::Tnt);
