@@ -179,7 +179,7 @@
 | ENT-0175 | `camera_distance` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0176 | `entity_interaction_range` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0177 | `explosion_knockback_resistance` attribute | reports/registries.json (attribute) | #128 | todo | | |
-| ENT-0178 | `fall_damage_multiplier` attribute | reports/registries.json (attribute) | #128 | wip | #894 | (missing: read for players only) |
+| ENT-0178 | `fall_damage_multiplier` attribute | reports/registries.json (attribute) | #128 | done | #1085 | `game::mobs::harm::tests::a_fall_is_reckoned_by_the_attributes_of_the_creature` |
 | ENT-0179 | `flying_speed` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0180 | `follow_range` attribute | reports/registries.json (attribute) | #128 | wip | #963 | mob::path::tests::a_way_is_as_long_as_the_follow_range (missing: the path search takes the range of the kind, whatever the attribute says) |
 | ENT-0181 | `friction_modifier` attribute | reports/registries.json (attribute) | #128 | todo | | |
@@ -194,7 +194,7 @@
 | ENT-0190 | `movement_speed` attribute | reports/registries.json (attribute) | #129 | done | #854 | mob::walk::tests::a_cow_walks_at_the_speed_of_its_attribute |
 | ENT-0191 | `name_tag_distance` attribute | reports/registries.json (attribute) | #129 | todo | | |
 | ENT-0192 | `oxygen_bonus` attribute | reports/registries.json (attribute) | #129 | todo | | |
-| ENT-0193 | `safe_fall_distance` attribute | reports/registries.json (attribute) | #129 | wip | #894 | (missing: read for players only) |
+| ENT-0193 | `safe_fall_distance` attribute | reports/registries.json (attribute) | #129 | done | #1085 | `game::mobs::harm::tests::a_fall_is_reckoned_by_the_attributes_of_the_creature` |
 | ENT-0194 | `scale` attribute | reports/registries.json (attribute) | #129 | done | #926 | game::commands::attribute::tests::the_scale_of_a_player_changes_their_box_and_their_eyes, game::commands::attribute::tests::the_scale_of_a_creature_changes_its_box_and_its_eyes_and_stays_in_its_file |
 | ENT-0195 | `sneaking_speed` attribute | reports/registries.json (attribute) | #129 | todo | | |
 | ENT-0196 | `spawn_reinforcements` attribute | reports/registries.json (attribute) | #129 | todo | | |
