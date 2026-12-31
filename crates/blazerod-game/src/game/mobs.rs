@@ -56,6 +56,8 @@ const IGNITED: u8 = 18;
 const CLIMBING: u8 = 16;
 /// `Witch.DATA_USING_ITEM`, after what a raider is told.
 const USING_ITEM: u8 = 17;
+/// Whether a bogged has lost its mushrooms.
+const SHEARED: u8 = 16;
 const AGE_LOCKED: u8 = 17;
 /// `DATA_UNHAPPY_COUNTER`, `DATA_VILLAGER_DATA` and whether it has been settled.
 const UNHAPPY: u8 = 18;
@@ -169,6 +171,11 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             Boolean(false),
         )),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
+        (mob.species.kind == EntityType::BOGGED).then_some((
+            SHEARED,
+            Boolean(mob.shorn()),
+            Boolean(false),
+        )),
     ];
     let villager = mob.villager().then(|| {
         let [kind, profession, level] = mob.villager_data();
