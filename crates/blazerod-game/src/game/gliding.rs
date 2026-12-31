@@ -94,6 +94,12 @@ impl Playing {
             && !self.wings().is_empty()
     }
 
+    /// The count towards wear is that of one glide.
+    pub(super) fn stop_gliding(&mut self) {
+        self.body.data.set_flag(FALL_FLYING, false);
+        self.glide_ticks = 0;
+    }
+
     /// The client asks to glide (`START_FALL_FLYING`).
     pub(super) fn start_gliding(&mut self) {
         let wet = self.body.wet.water || self.body.wet.lava;
@@ -101,7 +107,7 @@ impl Playing {
             self.body.data.set_flag(FALL_FLYING, true);
         } else {
             // `stopFallFlying` raises then lowers the flag: the client is told again.
-            self.body.data.set_flag(FALL_FLYING, false);
+            self.stop_gliding();
             self.body.data.touch(FLAGS);
         }
     }
@@ -121,8 +127,7 @@ impl Game {
                 playing.player.fall_distance = 1.0;
             }
             if !playing.can_glide() {
-                playing.body.data.set_flag(FALL_FLYING, false);
-                playing.glide_ticks = 0;
+                playing.stop_gliding();
                 continue;
             }
             playing.glide_ticks += 1;

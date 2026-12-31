@@ -910,7 +910,7 @@ impl Playing {
         }
         // Here in a glide only on what is climbed: it is moved as through the air, and ends.
         if gliding {
-            self.body.data.set_flag(FALL_FLYING, false);
+            self.stop_gliding();
         }
     }
 
