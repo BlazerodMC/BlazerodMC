@@ -507,6 +507,7 @@ impl Game {
                 targets: &targets,
                 darken,
                 peaceful,
+                difficulty: self.rules.difficulty as u8,
                 simulated: &|chunk| ticks(chunks, tickets, chunk),
             };
             let at = entities.store.resume(

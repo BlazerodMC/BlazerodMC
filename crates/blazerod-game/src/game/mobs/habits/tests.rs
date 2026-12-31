@@ -789,3 +789,22 @@ fn a_zombie_which_does_not_tick_does_not_catch_fire() {
     assert!(mob(&game, near).fire > 0);
     assert_eq!(mob(&game, far).fire, 0);
 }
+
+/// With someone to reach, a creature drops as far as its health and the difficulty let it.
+#[test]
+fn a_creature_with_a_target_drops_further_the_easier_the_fight_and_the_healthier_it_is() {
+    let (mut game, player) = land("minecraft:plains", false);
+    let id = summon(&mut game, player, "{NoAI:1b}");
+    let mut drop = |target: Option<i32>, difficulty: u8, health: f32| {
+        let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+        (mob.hunt.target, mob.difficulty) = (target, difficulty);
+        mob.health = health;
+        mob.max_fall()
+    };
+    assert_eq!(drop(None, 3, 20.0), 3);
+    // A third of its health is kept; four blocks less for each step below hard.
+    assert_eq!(drop(Some(player), 3, 20.0), 16);
+    assert_eq!(drop(Some(player), 2, 20.0), 12);
+    assert_eq!(drop(Some(player), 1, 20.0), 8);
+    assert_eq!(drop(Some(player), 3, 5.0), 3);
+}

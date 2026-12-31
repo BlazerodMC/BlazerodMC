@@ -171,3 +171,22 @@ fn a_shulker_box_lets_its_stacks_out_when_it_burns_up() {
     }
     assert_eq!(left(&game), [Item::NETHERITE_INGOT]);
 }
+
+/// What does not burn is not even set alight, and a fire which burns out leaves its mark.
+#[test]
+fn netherite_is_never_alight_and_a_spent_fire_is_marked() {
+    for (block, under) in [
+        (Block::LAVA, Block::STONE),
+        (Block::FIRE, Block::NETHERRACK),
+    ] {
+        let (mut game, _, _) = lying("netherite_ingot", block, under, "");
+        game.tick();
+        assert_eq!(game.items().iter().next().unwrap().fire, 0, "{block:?}");
+    }
+    let data = ",Fire:5s,Invulnerable:1b";
+    let (mut game, _, _) = lying("stone", Block::AIR, Block::STONE, data);
+    for _ in 0..6 {
+        game.tick();
+    }
+    assert_eq!(game.items().iter().next().unwrap().fire, -1);
+}
