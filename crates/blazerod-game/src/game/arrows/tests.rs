@@ -2008,3 +2008,165 @@ fn a_spin_is_low_hops_from_the_ground_alone_and_outlasts_another_use() {
     assert!(game.players[&id].using.is_none());
     assert_eq!(flags(&game, id) & 4, 4);
 }
+
+fn enchanted(levels: &[(&str, i32)]) -> Compound {
+    let mut all = Compound::new();
+    for &(name, level) in levels {
+        all.insert(name, Tag::Int(level));
+    }
+    let mut components = Compound::new();
+    components.insert("minecraft:enchantments", Tag::Compound(all));
+    components
+}
+
+/// A cow hit by an arrow of a bow drawn to the full with `levels`: its health lost, its speed
+/// away from the archer and its fire.
+fn cow_shot(levels: &[(&str, i32)]) -> (f32, f64, i32) {
+    cow_hit("minecraft:bow", levels)
+}
+
+fn cow_hit(weapon: &str, levels: &[(&str, i32)]) -> (f32, f64, i32) {
+    let (mut game, id, cow) = cow("");
+    hold(&mut game, id, 0, weapon, Some(enchanted(levels)));
+    quiver(&mut game, id, "minecraft:arrow", Compound::new());
+    let whole = game.mobs().get(cow).unwrap().health;
+    // Not full drawn, so never critical; then set on an exact flight into the cow.
+    shoot(&mut game, id, 18);
+    place(&mut game, [0.5, FLOOR + 0.8, 3.0], [0.0, 0.0, 2.6]);
+    for _ in 0..20 {
+        run(&mut game, 1);
+        let mob = game.mobs().get(cow).unwrap();
+        if mob.health < whole {
+            return (whole - mob.health, mob.velocity[2], mob.fire);
+        }
+    }
+    panic!("never hit");
+}
+
+/// Power adds to the base of the arrow before the speed multiplies it: 8 for 6, not full drawn.
+#[test]
+fn power_makes_an_arrow_hurt_more_and_punch_throw_further() {
+    let (plain, pushed, burns) = cow_shot(&[]);
+    assert!(burns <= 0, "{burns}");
+    let (stronger, _, _) = cow_shot(&[("minecraft:power", 1)]);
+    assert_eq!((plain, stronger), (6.0, 8.0));
+    let (_, punched, _) = cow_shot(&[("minecraft:punch", 2)]);
+    assert!(punched - pushed > 0.6, "{punched} {pushed}");
+}
+
+/// The arrow of a bow with Flame burns, is seen and saved burning, and lights whom it hurts;
+/// water puts it out.
+#[test]
+fn a_flaming_arrow_burns_lights_its_target_and_goes_out_in_water() {
+    let flame: &[(&str, i32)] = &[("minecraft:flame", 1)];
+    let (_, _, burns) = cow_shot(flame);
+    assert!((90..=100).contains(&burns), "{burns}");
+
+    let (mut game, id, other) = duel(GameType::Creative);
+    hold(&mut game, id, 0, "minecraft:bow", Some(enchanted(flame)));
+    quiver(&mut game, id, "minecraft:arrow", Compound::new());
+    shoot(&mut game, id, 25);
+    let arrow = game.arrows().iter().next().unwrap();
+    assert_eq!(arrow.fire, 2000);
+    assert_eq!(arrow.save().get("Fire"), Some(&Tag::Short(2000)));
+    let burning = (0, EntityValue::Byte(1));
+    assert!(super::data(arrow).contains(&burning));
+    run(&mut game, 10);
+    // Who cannot be hurt is not left burning.
+    assert!(game.players[&other].player.fire_ticks <= 0);
+
+    let (mut game, id, _) = duel(GameType::Creative);
+    hold(&mut game, id, 0, "minecraft:bow", Some(enchanted(flame)));
+    quiver(&mut game, id, "minecraft:arrow", Compound::new());
+    shoot(&mut game, id, 25);
+    let number = game.arrows().iter().next().unwrap().id;
+    pour(&mut game, true);
+    place(&mut game, [0.5, FLOOR + 0.2, 0.5], [0.0; 3]);
+    run(&mut game, 2);
+    let arrow = game.entities.store.get::<Arrow>(number).unwrap();
+    assert_eq!(arrow.fire, 0);
+}
+
+/// The damage of a thrown trident goes through the same data as a blow with it.
+#[test]
+fn a_thrown_trident_counts_the_damage_enchantments_of_its_data() {
+    let hit = |levels: &[(&str, i32)]| cow_hit("minecraft:trident", levels).0;
+    assert_eq!(hit(&[]), 8.0);
+    assert_eq!(hit(&[("minecraft:sharpness", 1)]), 9.0);
+    // Neither is for a cow, and Power is for arrows alone.
+    let nothing = [
+        ("minecraft:impaling", 5),
+        ("minecraft:smite", 2),
+        ("minecraft:power", 5),
+    ];
+    assert_eq!(hit(&nothing), 8.0);
+}
+
+/// `onProjectileHit` of TNT, campfires and candles.
+#[test]
+fn a_flaming_arrow_lights_tnt_a_campfire_and_a_candle() {
+    use crate::collision::BlockView;
+    use blazerod_data::{Block, properties};
+    for block in ["tnt", "campfire[lit=false]", "candle"] {
+        let (mut game, id, _) = duel(GameType::Creative);
+        let flame = enchanted(&[("minecraft:flame", 1)]);
+        hold(&mut game, id, 0, "minecraft:bow", Some(flame));
+        quiver(&mut game, id, "minecraft:arrow", Compound::new());
+        game.run_console(&format!("setblock 0 {FLOOR} 3 {block}"), true);
+        shoot(&mut game, id, 25);
+        place(&mut game, [0.5, FLOOR + 0.2, 1.5], [0.0, 0.0, 2.5]);
+        run(&mut game, 3);
+        let left = game.chunks.block_state(0, FLOOR as i32, 3).expect("loaded");
+        match block {
+            "tnt" => assert_eq!(left.block(), Block::AIR),
+            _ => assert_eq!(left.get(properties::LIT), Some(true), "{block}"),
+        }
+    }
+}
+
+/// `doKnockback` on a player and on who resists: 0.6 a point along the flight, less the
+/// resistance, and 0.1 up.
+#[test]
+fn punch_pushes_a_player_and_less_who_resists() {
+    let (mut game, _, other) = duel(GameType::Survival);
+    for (resistance, wanted) in [(0.0, 1.2), (0.5, 0.6), (1.0, 0.0)] {
+        game.run_console(
+            &format!("attribute p2 minecraft:knockback_resistance base set {resistance:?}"),
+            true,
+        );
+        game.players.get_mut(&other).unwrap().body.velocity = [0.0; 3];
+        game.punch_back(other, [0.0, 0.3, 1.5], 2.0);
+        let [x, y, z] = game.players[&other].body.velocity;
+        assert!((z - wanted).abs() < 1.0e-6 && x == 0.0, "{resistance} {z}");
+        assert_eq!(y > 0.0, wanted > 0.0, "{resistance}");
+    }
+}
+
+/// What the client of a player hit is told last, in the tick of the hit, holds the push.
+#[test]
+fn punch_reaches_the_client_of_the_player_hit() {
+    let pushed = |levels: &[(&str, i32)]| {
+        let (mut game, id, other) = duel(GameType::Survival);
+        hold(&mut game, id, 0, "minecraft:bow", Some(enchanted(levels)));
+        quiver(&mut game, id, "minecraft:arrow", Compound::new());
+        shoot(&mut game, id, 18);
+        place(&mut game, [0.5, FLOOR + 1.0, 3.0], [0.0, 0.0, 2.6]);
+        packets(&mut game, other);
+        for _ in 0..5 {
+            run(&mut game, 1);
+            if health(&game, other) < 20.0 {
+                let told = packets(&mut game, other);
+                let mut motions = told.iter().filter_map(|packet| match packet {
+                    Clientbound::SetEntityMotion(motion) if motion.entity_id.0 == other => {
+                        Some(motion.movement.z)
+                    }
+                    _ => None,
+                });
+                return motions.next_back().expect("a motion");
+            }
+        }
+        panic!("never hit");
+    };
+    let (plain, punched) = (pushed(&[]), pushed(&[("minecraft:punch", 2)]));
+    assert!(punched - plain > 0.9, "{punched} {plain}");
+}
