@@ -49,6 +49,8 @@ def main():
         sys.exit(__doc__)
     branch, command = args[:2]
     faults = json.load(open(args[2], encoding="utf-8")) if len(args) == 3 else []
+    if faults and command.split()[:1] != ["test"]:
+        sys.exit(f"faults are caught by tests: the arguments of cargo begin with `test`, not: {command}")
     groups = max(1, min(groups, len(faults)))
     for fault in faults:
         if set(fault) != {"name", "file", "old", "new"}:

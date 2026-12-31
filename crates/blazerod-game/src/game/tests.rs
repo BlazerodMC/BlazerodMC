@@ -136,7 +136,7 @@ fn names(out: &[Out]) -> Vec<String> {
         .collect()
 }
 
-fn packets(game: &mut Game, id: i32) -> Vec<String> {
+pub(crate) fn packets(game: &mut Game, id: i32) -> Vec<String> {
     names(&game.take_out(id))
 }
 

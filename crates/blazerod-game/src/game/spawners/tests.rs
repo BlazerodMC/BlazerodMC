@@ -123,7 +123,7 @@ fn it_makes_no_more_than_may_be_nearby() {
 #[test]
 fn the_players_are_told_of_what_it_makes() {
     let fields = format!("{LIT},Delay:0s");
-    let (mut game, player) = dungeon(r#"SpawnData:{entity:{id:"minecraft:witch"}}"#);
+    let (mut game, player) = dungeon(r#"SpawnData:{entity:{id:"minecraft:enderman"}}"#);
     let entry = compound(&format!(
         "{{id:\"minecraft:mob_spawner\",x:6,y:{Y},z:0,{fields}}}"
     ));
@@ -144,8 +144,12 @@ fn the_players_are_told_of_what_it_makes() {
 
 #[test]
 fn a_species_which_is_not_there_yet_waits_for_it() {
-    assert!(SPECIES.iter().all(|s| s.kind.name() != "minecraft:witch"));
-    let (mut game, _) = dungeon(r#"SpawnData:{entity:{id:"minecraft:witch"}},Delay:0s"#);
+    assert!(
+        SPECIES
+            .iter()
+            .all(|s| s.kind.name() != "minecraft:enderman")
+    );
+    let (mut game, _) = dungeon(r#"SpawnData:{entity:{id:"minecraft:enderman"}},Delay:0s"#);
     for _ in 0..40 {
         game.tick();
     }
@@ -167,7 +171,7 @@ fn its_own_light_limits_replace_the_dark_and_peaceful_keeps_monsters_away() {
         ("15", Difficulty::Easy, true),
         ("15", Difficulty::Peaceful, false),
     ] {
-        let (mut game, _) = dungeon(r#"SpawnData:{entity:{id:"minecraft:witch"}}"#);
+        let (mut game, _) = dungeon(r#"SpawnData:{entity:{id:"minecraft:enderman"}}"#);
         game.rules.difficulty = difficulty;
         let entry = compound(&format!(
             "{{id:\"minecraft:mob_spawner\",x:6,y:{Y},z:0,{}}}",
@@ -197,7 +201,7 @@ fn its_count_down_is_written_and_a_removed_block_takes_it_away() {
 /// What an egg writes in the entry is what the spawner holds from then on.
 #[test]
 fn an_entry_written_anew_is_read_anew() {
-    let (mut game, _) = dungeon(r#"SpawnData:{entity:{id:"minecraft:witch"}},Delay:0s"#);
+    let (mut game, _) = dungeon(r#"SpawnData:{entity:{id:"minecraft:enderman"}},Delay:0s"#);
     let lit = compound(&format!("{{{LIT}}}"));
     game.chunks.write_spawner(AT, |entry| {
         entry.insert("SpawnData", lit.get("SpawnData").unwrap().clone());

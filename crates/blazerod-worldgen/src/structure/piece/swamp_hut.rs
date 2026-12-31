@@ -1,9 +1,12 @@
 //! `SwampHutPiece.postProcess`.
 
 use blazerod_data::{Block, BlockState};
+use blazerod_nbt::{Compound, Tag};
 
-use super::{BoundingBox, Piece};
+use super::{BoundingBox, Piece, PieceKind};
+use crate::random::{LegacyRandom, position_seed};
 use crate::region::Region;
+use crate::structure::entities::uuid;
 
 pub(super) fn place(piece: &mut Piece, region: &mut Region, chunk_box: BoundingBox) {
     if !piece.settle_on_average(region, chunk_box) {
@@ -65,9 +68,76 @@ pub(super) fn place(piece: &mut Piece, region: &mut Region, chunk_box: BoundingB
             piece.fill_column_down(region, chunk_box, log, [x, -1, z]);
         }
     }
+    move_in(piece, region, chunk_box);
+}
+
+/// The witch of the hut, which stays however far the players are. The cat which vanilla puts
+/// beside it is not there: this server has none.
+fn move_in(piece: &mut Piece, region: &mut Region, chunk_box: BoundingBox) {
+    let at @ [x, y, z] = piece.world_pos(2, 2, 5);
+    let PieceKind::SwampHut { witch, .. } = &mut piece.kind else {
+        return;
+    };
+    if *witch || !chunk_box.contains(at) {
+        return;
+    }
+    *witch = true;
+    let pos = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
+    let mut saved = Compound::new();
+    saved.insert("id", Tag::String("minecraft:witch".into()));
+    saved.insert("Pos", Tag::List(pos.map(Tag::Double).to_vec()));
+    saved.insert("PersistenceRequired", Tag::Byte(1));
+    // Vanilla draws it from a generator of no seed: any unlike the others will do.
+    let uuid = uuid(&mut LegacyRandom::new(position_seed(x, y, z)));
+    saved.insert("UUID", Tag::IntArray(uuid));
+    region.add_entity(at, saved);
 }
 
 /// A state of stairs with a property they all have.
 fn with(state: BlockState, name: &str, value: &str) -> BlockState {
     state.with_property(name, value).unwrap_or(state)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use blazerod_world::{ChunkPos, chunk::Chunk, section::Section};
+
+    use super::*;
+    use crate::random::{Random, WorldgenRandom};
+    use crate::region::ProtoChunk;
+
+    #[test]
+    fn a_hut_gets_one_witch_which_stays() {
+        let mut protos: [ProtoChunk; 9] = std::array::from_fn(|i| {
+            let pos = ChunkPos {
+                x: i as i32 % 3 - 1,
+                z: i as i32 / 3 - 1,
+            };
+            let air = Block::AIR.default_state().id();
+            let sections = (0..24).map(|_| Arc::new(Section::new(air, 1)));
+            ProtoChunk::new(Chunk::new(pos, -64, sections.collect()))
+        });
+        let random = LegacyRandom::new(1);
+        let mut piece = Piece::swamp_hut([0, 0], &mut WorldgenRandom::new(Random::Legacy(random)));
+        let chunk_box = BoundingBox {
+            min: [-16, -64, -16],
+            max: [31, 319, 31],
+        };
+        let mut region = Region::new(&mut protos);
+        place(&mut piece, &mut region, chunk_box);
+        place(&mut piece, &mut region, chunk_box);
+        let held: Vec<&Compound> = protos.iter().flat_map(|proto| &proto.entities).collect();
+        let [witch] = held[..] else {
+            panic!("{held:?}");
+        };
+        assert_eq!(witch.get("PersistenceRequired"), Some(&Tag::Byte(1)));
+        let kind = Tag::String("minecraft:witch".into());
+        assert_eq!(witch.get("id"), Some(&kind));
+        assert!(matches!(
+            piece.kind,
+            PieceKind::SwampHut { witch: true, .. }
+        ));
+    }
 }

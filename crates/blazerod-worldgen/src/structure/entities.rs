@@ -86,7 +86,7 @@ fn turn_yaw(saved: &mut Compound, rotation: Rotation) {
 }
 
 /// `Mth.createInsecureUUID`, in the four ints of its saved form.
-fn uuid(random: &mut impl RandomSource) -> Vec<i32> {
+pub(super) fn uuid(random: &mut impl RandomSource) -> Vec<i32> {
     let most = random.next_long() & -61441 | 16384;
     let least = random.next_long() & 0x3FFF_FFFF_FFFF_FFFF | i64::MIN;
     let ints = [most >> 32, most, least >> 32, least];
@@ -110,6 +110,11 @@ mod tests {
     const FACTORY: PositionalFactory = PositionalFactory::Legacy { seed: 3 };
 
     fn air() -> [ProtoChunk; 9] {
+        biomes(0)
+    }
+
+    fn biomes(biome: u16) -> [ProtoChunk; 9] {
+        let count = blazerod_data::synced::WORLDGEN_BIOME.registry.entries.len() as u16;
         std::array::from_fn(|i| {
             let pos = ChunkPos {
                 x: i as i32 % 3 - 1,
@@ -118,7 +123,7 @@ mod tests {
             let sections = (0..24).map(|_| {
                 let air = Block::AIR.default_state().id();
                 let blocks = Blocks::new(air, BlockState::COUNT);
-                Arc::new(Section::from_parts(blocks, Biomes::new(0, 1)))
+                Arc::new(Section::from_parts(blocks, Biomes::new(biome, count)))
             });
             ProtoChunk::new(Chunk::new(pos, -64, sections.collect()))
         })
@@ -179,6 +184,44 @@ mod tests {
             // Version 4, variant 2.
             assert_eq!(uuid(&cows[0])[1] as u32 >> 12 & 15, 4);
             assert_eq!(uuid(&cows[0])[2] as u32 >> 30, 2);
+        }
+    }
+
+    /// The zoom is that of the hashed seed (`BiomeManager.obfuscateSeed`): a cow just east of
+    /// a desert is warm where that zoom gives its block a quart of the desert.
+    #[test]
+    fn a_cow_by_a_border_is_of_the_biome_the_hashed_seed_zooms_to() {
+        let name = "minecraft:village/common/animals/cows_1";
+        let (_, template) = TEMPLATES.iter().find(|t| t.0 == name).unwrap();
+        let [x, y, z] = template.entities[0].block;
+        let at = [0, 64 + y, 8 + z];
+        let id = |name| {
+            let biomes = &blazerod_data::synced::WORLDGEN_BIOME.registry;
+            biomes.id(name).unwrap()
+        };
+        let [plains, desert] = [id("minecraft:plains"), id("minecraft:desert")];
+        for seed in 0..64 {
+            let mut protos = biomes(plains);
+            protos[3] = biomes(desert)[3].clone();
+            let bounds = BoundingBox {
+                min: [0, -64, 0],
+                max: [15, 319, 15],
+            };
+            let region = &mut Region::new(&mut protos);
+            let position = [-x, 64, 8];
+            place(
+                region,
+                template,
+                position,
+                Rotation::None,
+                bounds,
+                seed,
+                &FACTORY,
+            );
+            let [qx, ..] = crate::biome::zoom(hash_seed(seed), at[0], at[1], at[2]);
+            let variant = protos[4].entities[0].get("variant");
+            let warm = Tag::String("minecraft:warm".into());
+            assert_eq!(variant == Some(&warm), qx < 0, "{seed}");
         }
     }
 

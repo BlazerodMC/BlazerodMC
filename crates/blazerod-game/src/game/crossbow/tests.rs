@@ -5,6 +5,7 @@ use blazerod_protocol::play::serverbound::PlayerActionKind as Kind;
 
 use super::*;
 use crate::game::breaking::tests::hold;
+use crate::game::eating::OFF_HAND_SLOT;
 use crate::game::movement::tests::{advance, packets, world};
 use crate::game::{Clientbound, GameType, Input};
 use crate::inventory::Inventory;
@@ -332,4 +333,73 @@ fn multishot_loads_three_for_one_arrow_and_spreads_them() {
     let kept = arrows.iter().filter(|a| a.pickup == Pickup::Allowed);
     assert_eq!(kept.count(), 1);
     assert_eq!(crossbow(&mut game, id).durability().unwrap().0, 3);
+}
+
+/// A player with a crossbow and `rockets` rockets in the other hand.
+fn gunner(mode: GameType, rockets: i32, components: Option<Compound>) -> (Game, i32) {
+    let (mut game, id) = shooter(mode, 0, components);
+    let inventory = game.players.get_mut(&id).unwrap().player.inventory_mut();
+    inventory.slots[OFF_HAND_SLOT] = Slot::Stack(Stack::plain(Item::FIREWORK_ROCKET, rockets));
+    (game, id)
+}
+
+fn rockets(game: &Game) -> Vec<&crate::rocket::Rocket> {
+    game.entities
+        .store
+        .of::<crate::rocket::Rocket>()
+        .iter()
+        .collect()
+}
+
+#[test]
+fn a_rocket_of_a_hand_is_loaded_and_flies_at_1_6() {
+    let (mut game, id) = gunner(GameType::Survival, 4, None);
+    draw(&mut game, id, 26);
+    let left = slot(&mut game, id, OFF_HAND_SLOT).map(|stack| stack.count);
+    assert_eq!((left, loaded(&crossbow(&mut game, id)).len()), (Some(3), 1));
+    packets(&mut game, id);
+    press(&mut game, id);
+    assert!(game.arrows().is_empty());
+    let [shot] = rockets(&game)[..] else {
+        panic!("one rocket");
+    };
+    let player = &game.players[&id].player;
+    let eyes = player.position[1] + f64::from(1.62_f32);
+    assert_eq!(shot.position[1], eyes - f64::from(0.15_f32));
+    assert!(shot.shot);
+    assert_eq!((shot.owner_id, shot.owner.is_some()), (id, true));
+    let speed = shot.velocity[2];
+    assert!((speed - 1.6).abs() < 0.1, "{speed}");
+    assert_eq!(
+        crossbow(&mut game, id).component("damage"),
+        Some(&Tag::Int(3))
+    );
+}
+
+#[test]
+fn multishot_shoots_three_rockets_and_each_wears_the_crossbow() {
+    let multishot = enchanted("minecraft:multishot", 1);
+    let (mut game, id) = gunner(GameType::Survival, 1, multishot);
+    draw(&mut game, id, 26);
+    assert!(slot(&mut game, id, OFF_HAND_SLOT).is_none());
+    press(&mut game, id);
+    assert_eq!(rockets(&game).len(), 3);
+    assert_eq!(
+        crossbow(&mut game, id).component("damage"),
+        Some(&Tag::Int(9))
+    );
+}
+
+#[test]
+fn a_rocket_of_the_storage_is_not_loaded_and_a_bow_takes_none() {
+    let (mut game, id) = shooter(GameType::Survival, 0, None);
+    let inventory = game.players.get_mut(&id).unwrap().player.inventory_mut();
+    inventory.slots[9] = Slot::Stack(Stack::plain(Item::FIREWORK_ROCKET, 2));
+    draw(&mut game, id, 26);
+    assert!(loaded(&crossbow(&mut game, id)).is_empty());
+
+    let (mut game, id) = gunner(GameType::Survival, 2, None);
+    hold(&mut game, id, 0, "minecraft:bow", None);
+    draw(&mut game, id, 26);
+    assert!(game.arrows().is_empty() && rockets(&game).is_empty());
 }
