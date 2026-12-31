@@ -2,7 +2,7 @@
 
 | ID | Description | Source | Issue | Status | PR | Test |
 |---|---|---|---|---|---|---|
-| ENT-0001 | `acacia_boat` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0001 | `acacia_boat` entity | reports/registries.json (entity_type) | #121 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0002 | `acacia_chest_boat` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0003 | `allay` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0004 | `area_effect_cloud` entity | reports/registries.json (entity_type) | #121 | wip | | `cloud::tests::it_waits_then_looks_every_fifth_tick_and_ends` (missing: the whole entity has not been compared) |
@@ -11,10 +11,10 @@
 | ENT-0007 | `arrow` entity | reports/registries.json (entity_type) | #121 | wip | | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `power_makes_an_arrow_hurt_more_and_punch_throw_further`, `a_piercing_arrow_goes_through_and_stops_in_one_more` (missing: presses no button) |
 | ENT-0008 | `axolotl` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0009 | `bamboo_chest_raft` entity | reports/registries.json (entity_type) | #121 | todo | | |
-| ENT-0010 | `bamboo_raft` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0010 | `bamboo_raft` entity | reports/registries.json (entity_type) | #121 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0011 | `bat` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0012 | `bee` entity | reports/registries.json (entity_type) | #121 | todo | | |
-| ENT-0013 | `birch_boat` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0013 | `birch_boat` entity | reports/registries.json (entity_type) | #121 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0014 | `birch_chest_boat` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0015 | `blaze` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0016 | `block_display` entity | reports/registries.json (entity_type) | #121 | todo | | |
@@ -25,7 +25,7 @@
 | ENT-0021 | `camel_husk` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0022 | `cat` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0023 | `cave_spider` entity | reports/registries.json (entity_type) | #121 | done | #1039 | `game::mobs::spider_tests::spiders_are_what_vanillas_are` |
-| ENT-0024 | `cherry_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0024 | `cherry_boat` entity | reports/registries.json (entity_type) | #122 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0025 | `cherry_chest_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0026 | `chest_minecart` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0027 | `chicken` entity | reports/registries.json (entity_type) | #122 | wip | | `game::mobs::fowl::tests::a_chicken_is_shown_with_its_size_health_and_looks` |
@@ -36,7 +36,7 @@
 | ENT-0032 | `creaking` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0033 | `creeper` entity | reports/registries.json (entity_type) | #122 | wip | #1048 | `game::mobs::attack::tests::creeper::a_creeper_comes_and_blows_up`, `game::mobs::attack::tests::creeper::a_lit_creeper_blows_up` (lacks: fleeing cats, the sound of its steps, falls which hasten it) |
 | ENT-0034 | `cushion` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0035 | `dark_oak_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0035 | `dark_oak_boat` entity | reports/registries.json (entity_type) | #122 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0036 | `dark_oak_chest_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0037 | `dolphin` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0038 | `donkey` entity | reports/registries.json (entity_type) | #122 | todo | | |
@@ -80,7 +80,7 @@
 | ENT-0076 | `item` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0077 | `item_display` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0078 | `item_frame` entity | reports/registries.json (entity_type) | #124 | done | | `game::frames::tests` |
-| ENT-0079 | `jungle_boat` entity | reports/registries.json (entity_type) | #124 | todo | | |
+| ENT-0079 | `jungle_boat` entity | reports/registries.json (entity_type) | #124 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0080 | `jungle_chest_boat` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0081 | `leash_knot` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0082 | `lightning_bolt` entity | reports/registries.json (entity_type) | #124 | wip | | `game::bolts::tests::a_bolt_is_seen_harms_those_around_and_goes` |
@@ -88,7 +88,7 @@
 | ENT-0084 | `llama` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0085 | `llama_spit` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0086 | `magma_cube` entity | reports/registries.json (entity_type) | #124 | todo | | |
-| ENT-0087 | `mangrove_boat` entity | reports/registries.json (entity_type) | #124 | todo | | |
+| ENT-0087 | `mangrove_boat` entity | reports/registries.json (entity_type) | #124 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0088 | `mangrove_chest_boat` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0089 | `mannequin` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0090 | `marker` entity | reports/registries.json (entity_type) | #124 | todo | | |
@@ -96,12 +96,12 @@
 | ENT-0092 | `mooshroom` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0093 | `mule` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0094 | `nautilus` entity | reports/registries.json (entity_type) | #125 | todo | | |
-| ENT-0095 | `oak_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
+| ENT-0095 | `oak_boat` entity | reports/registries.json (entity_type) | #125 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0096 | `oak_chest_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0097 | `ocelot` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0098 | `ominous_item_spawner` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0099 | `painting` entity | reports/registries.json (entity_type) | #125 | todo | | |
-| ENT-0100 | `pale_oak_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
+| ENT-0100 | `pale_oak_boat` entity | reports/registries.json (entity_type) | #125 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0101 | `pale_oak_chest_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0102 | `panda` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0103 | `parched` entity | reports/registries.json (entity_type) | #125 | todo | | |
@@ -113,7 +113,7 @@
 | ENT-0109 | `pillager` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0110 | `player` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0111 | `polar_bear` entity | reports/registries.json (entity_type) | #125 | todo | | |
-| ENT-0112 | `poplar_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
+| ENT-0112 | `poplar_boat` entity | reports/registries.json (entity_type) | #125 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0113 | `poplar_chest_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0114 | `pufferfish` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0115 | `rabbit` entity | reports/registries.json (entity_type) | #125 | todo | | |
@@ -134,7 +134,7 @@
 | ENT-0130 | `spectral_arrow` entity | reports/registries.json (entity_type) | #126 | wip | | `game::arrows::tests::a_spectral_arrow_keeps_how_long_it_makes_glow` (missing: shares what arrows miss) |
 | ENT-0131 | `spider` entity | reports/registries.json (entity_type) | #126 | wip | #1039 | `game::mobs::spider_tests::spiders_are_what_vanillas_are` (missing: does not flee armadillos or go after iron golems) |
 | ENT-0132 | `splash_potion` entity | reports/registries.json (entity_type) | #126 | done | #849 | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
-| ENT-0133 | `spruce_boat` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0133 | `spruce_boat` entity | reports/registries.json (entity_type) | #126 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0134 | `spruce_chest_boat` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0135 | `squid` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0136 | `stray` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -434,7 +434,7 @@
 | ENT-0430 | Llama spit: trajectory and 1 damage | world/entity/projectile/LlamaSpit.java tick | #177 | todo | | |
 | ENT-0431 | Evoker fangs: delay, bite 6 magic damage | world/entity/projectile/EvokerFangs.java tick | #177 | todo | | |
 | ENT-0432 | Eye of ender: flight toward the structure, 4/5 survival | world/entity/projectile/EyeOfEnder.java tick | #177 | todo | | |
-| ENT-0433 | Vehicles: health by accumulated damage, destruction > 40, instant in creative, item dropped with name | world/entity/vehicle/VehicleEntity.java hurtServer | #179 | todo | | |
+| ENT-0433 | Vehicles: health by accumulated damage, destruction > 40, instant in creative, item dropped with name | world/entity/vehicle/VehicleEntity.java hurtServer | #179 | wip | | `game::boats::tests::a_blow_shakes_a_boat_and_enough_of_them_give_it_back` (missing: arrows, fire and cactus do not harm a boat) |
 | ENT-0434 | Vehicles: mob explosions ignored without mob_griefing, entity_drops gamerule | world/entity/vehicle/VehicleEntity.java ignoreExplosion | #179 | todo | | |
 | ENT-0435 | Boat: states (water, underwater, ground, air) and buoyancy | world/entity/vehicle/boat/AbstractBoat.java floatBoat | #179 | todo | | |
 | ENT-0436 | Boat: control by the driver and synced paddles, sounds | world/entity/vehicle/boat/AbstractBoat.java controlBoat | #179 | todo | | |

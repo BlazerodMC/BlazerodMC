@@ -18,6 +18,7 @@ use blazerod_world::ChunkPos;
 use blazerod_world::save::Difficulty;
 use blazerod_worldgen::random::LegacyRandom;
 
+use super::boats;
 use super::fishing;
 use super::movement::View;
 use super::visibility::{removal, within_reach};
@@ -124,6 +125,7 @@ fn state(entity: &Entity) -> State {
             Entity::Cloud(cloud) => (0.0, 0.0, 0.0, cloud.needs_sync),
             Entity::Falling(block) => (0.0, 0.0, 0.0, block.needs_sync),
             Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
+            Entity::Boat(boat) => (boat.yaw, 0.0, 0.0, boat.needs_sync),
             Entity::Bolt(_) => (0.0, 0.0, 0.0, false),
             Entity::Frame(frame) => {
                 let (yaw, pitch) = frame_angles(frame);
@@ -162,6 +164,7 @@ impl Tracked {
             Entity::Cloud(_) => EntityType::AREA_EFFECT_CLOUD,
             Entity::Falling(_) => EntityType::FALLING_BLOCK,
             Entity::Tnt(_) => EntityType::TNT,
+            Entity::Boat(boat) => boat.kind,
             Entity::Bolt(_) => EntityType::LIGHTNING_BOLT,
             Entity::Frame(frame) => frame.kind(),
         });
@@ -193,6 +196,7 @@ impl Tracked {
                 Vec::new(),
             ),
             Entity::Tnt(entity) => (Mirror::orb(id, interval, &now), tnt::data(entity)),
+            Entity::Boat(boat) => (Mirror::new(id, interval, &now), boats::data(boat)),
             Entity::Frame(frame) => (
                 Mirror::falling(id, interval, &now, frame.facing as i32),
                 frames::data(frame),
@@ -273,6 +277,7 @@ impl Tracked {
             Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
             Entity::Cloud(cloud) => cloud.dirty.then(|| cloud::changes(cloud, &self.data)),
             Entity::Tnt(entity) => entity.dirty.then(|| tnt::data(entity)),
+            Entity::Boat(boat) => boat.dirty.then(|| boats::data(boat)),
             Entity::Bobber(bobber) => bobber.dirty.then(|| fishing::data(bobber)),
             Entity::Frame(frame) => frame.dirty.then(|| frames::data(frame)),
         };
@@ -323,6 +328,7 @@ impl Tracked {
             Entity::Cloud(cloud) => (cloud.needs_sync, cloud.dirty) = (false, false),
             Entity::Falling(block) => block.needs_sync = false,
             Entity::Tnt(tnt) => (tnt.needs_sync, tnt.dirty) = (false, false),
+            Entity::Boat(boat) => (boat.needs_sync, boat.dirty) = (false, false),
             Entity::Bolt(_) => {},
             Entity::Frame(frame) => frame.dirty = false,
         })

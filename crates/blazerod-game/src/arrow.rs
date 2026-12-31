@@ -48,6 +48,8 @@ pub struct Targets {
     pub near: BTreeMap<i32, Vec<Target>>,
     /// The creatures the index was asked about: the cost of the search.
     pub looked: usize,
+    /// The entities walked to find those in flight.
+    pub walked: usize,
 }
 
 impl Targets {

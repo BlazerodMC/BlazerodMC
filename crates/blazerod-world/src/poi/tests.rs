@@ -304,3 +304,29 @@ fn claims_are_taken_and_given_back_between_none_and_all() {
     assert!(!pois.take([-40, 4, -20]));
     assert!(!pois.release([-40, 4, -20]));
 }
+
+/// A chunk which is not loaded is read from its file as it is, `Valid` or not.
+#[test]
+fn the_records_of_a_file_are_read_whether_valid_or_not() {
+    let root = file(&[
+        ("-1", false, vec![entry(BELL, "minecraft:meeting", None)]),
+        (
+            "0",
+            true,
+            vec![entry(BED, "minecraft:home", Some(1)), Tag::Int(1)],
+        ),
+        ("1", true, Vec::new()),
+    ]);
+    let read: Vec<_> = stored(&root, POS, -1..2).collect();
+    assert_eq!(
+        read,
+        [
+            (BELL, record("minecraft:meeting", 0)),
+            (BED, record("minecraft:home", 1)),
+        ]
+    );
+    // Only the heights asked for.
+    assert_eq!(stored(&root, POS, 0..2).count(), 1);
+    assert_eq!(stored(&root, POS, -1..0).count(), 1);
+    assert_eq!(stored(&Compound::new(), POS, -1..2).count(), 0);
+}

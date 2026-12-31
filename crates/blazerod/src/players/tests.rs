@@ -238,6 +238,56 @@ fn a_search_of_locate_finds_a_structure() {
     std::fs::remove_dir_all(path).unwrap();
 }
 
+/// The same thread reads the `poi` files of what is not loaded.
+#[test]
+fn a_search_of_locate_finds_a_point_of_interest_of_a_chunk_not_loaded() {
+    let (path, world, mut players, _requests) = flat("locate-poi", "");
+    // A bell 100 blocks east of the spawn, which only its file tells of.
+    let [x, y, z] = world.level.spawn.pos;
+    let at = [x + 100, y, z];
+    let mut record = blazerod_nbt::Compound::new();
+    record.insert("pos", blazerod_nbt::Tag::IntArray(at.to_vec()));
+    let bell = blazerod_nbt::Tag::String("minecraft:meeting".into());
+    record.insert("type", bell);
+    let mut section = blazerod_nbt::Compound::new();
+    let records = vec![blazerod_nbt::Tag::Compound(record)];
+    section.insert("Records", blazerod_nbt::Tag::List(records));
+    let mut sections = blazerod_nbt::Compound::new();
+    let height = (y >> 4).to_string();
+    sections.insert(height.as_str(), blazerod_nbt::Tag::Compound(section));
+    let mut root = blazerod_nbt::Compound::new();
+    root.insert("Sections", blazerod_nbt::Tag::Compound(sections));
+    let mut nbt = Vec::new();
+    blazerod_nbt::write_named(&root, &mut nbt);
+    let folder = world.dir.dimension_dir("minecraft:overworld").unwrap();
+    let compression = blazerod_world::region::Compression::Deflate;
+    let mut regions =
+        blazerod_world::region::RegionStorage::new(folder.join("poi"), compression, false);
+    let chunk = blazerod_world::ChunkPos {
+        x: at[0] >> 4,
+        z: at[2] >> 4,
+    };
+    regions.write(chunk, &nbt).unwrap();
+    regions.close().unwrap();
+
+    players.run_console("locate poi #village", true);
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    let answer = loop {
+        if let Some(answer) = players.located().pop() {
+            break answer;
+        }
+        assert!(std::time::Instant::now() < deadline, "no answer");
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    let line = &answer.lines[0];
+    assert!(
+        line.contains("minecraft:meeting") && line.contains("100"),
+        "{line}"
+    );
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
 fn saved(dir: &WorldDir, uuid: u128) -> bool {
     dir.load_player(uuid).unwrap().value.is_some()
 }

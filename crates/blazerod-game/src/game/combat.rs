@@ -334,6 +334,7 @@ impl Game {
         if self.expelled.iter().any(|&(who, _)| who == id) {
             return;
         }
+        let vehicle = self.boats().get(target).is_some();
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
@@ -358,6 +359,8 @@ impl Game {
             (item.body.bounds(), item.body.position, false)
         } else if let Some(orb) = self.orbs().get(target) {
             (orb.body.bounds(), orb.body.position, false)
+        } else if let Some(boat) = self.boats().get(target) {
+            (boat.body.bounds(), boat.body.position, false)
         } else if let Some(mob) = self.mobs().get(target) {
             (mob.body.bounds(), mob.body.position, true)
         } else {
@@ -379,6 +382,10 @@ impl Game {
         if !playing.reaches(weapon.as_ref(), &bounds) || weapon.as_ref().is_some_and(pierces) {
             return;
         }
+        if vehicle {
+            self.hit_boat(id, target, weapon.as_ref());
+            return;
+        }
         if !living || target == id {
             log::warn!("Player {} tried to attack an invalid entity", playing.name);
             self.expelled.push((id, INVALID_TARGET));
@@ -388,6 +395,23 @@ impl Game {
             return;
         }
         self.attack(id, target, weapon.as_ref());
+    }
+
+    /// The damage of a blow on something which is not alive, and the charge it takes.
+    pub(super) fn blow(&mut self, id: i32, target: i32, weapon: Option<&Stack>) -> Option<f32> {
+        let struck = self.kind_of(target);
+        let playing = self.players.get_mut(&id)?;
+        if !playing.charged_for(weapon) {
+            return None;
+        }
+        let damage = playing
+            .player
+            .value(const { index_of("minecraft:attack_damage") }) as f32;
+        let scale = playing.charge_scale(0.5);
+        playing.charge.reset();
+        let by = EntityType::PLAYER;
+        let magic = scale * (enchanted(weapon, DAMAGE, struck, by, damage) - damage);
+        Some(damage * (0.2 + scale * scale * 0.8) + magic)
     }
 
     /// `Player.attack` on another player or on a creature.

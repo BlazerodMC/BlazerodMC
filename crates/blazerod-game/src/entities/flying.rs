@@ -1,6 +1,7 @@
 //! What the kinds in flight say of themselves where they differ from each other and from the
-//! rest. Every place which asks them goes through [`by_flight`]: a new one is a line there, an
-//! implementation here, and its arm where the compiler then asks for one.
+//! rest. Every place which asks them goes through [`by_flight`] or [`any_flying`], made from one
+//! list: a new one is a name there, an implementation here, and its arm where the compiler then
+//! asks for one.
 
 use std::ops::DerefMut;
 
@@ -11,22 +12,32 @@ use crate::arrow::{Arrow, Target};
 use crate::bobber::Bobber;
 use crate::body::Body;
 use crate::collision::{BlockView, Collider};
+use crate::entities::Store;
 use crate::rocket::Rocket;
 use crate::thrown::Thrown;
 
-/// Does `$flies` with an entity in flight, whose kind is a [`Flying`], and else the arm which
-/// is its own.
-macro_rules! by_flight {
-    ($entity:expr, $one:ident => $flies:expr, { $($other:pat => $does:expr,)* }) => {
-        match $entity {
-            $crate::entities::Entity::Arrow($one) => $flies,
-            $crate::entities::Entity::Thrown($one) => $flies,
-            $crate::entities::Entity::Rocket($one) => $flies,
-            $crate::entities::Entity::Bobber($one) => $flies,
-            $($other => $does,)*
+/// Makes, from the one list of the kinds in flight, what goes through all of them.
+macro_rules! flying_kinds {
+    ($d:tt $($kind:ident),*) => {
+        /// Does `$flies` with an entity in flight, whose kind is a [`Flying`], and else the arm
+        /// which is its own.
+        macro_rules! by_flight {
+            ($d entity:expr, $d one:ident => $d flies:expr,
+             { $d($d other:pat => $d does:expr,)* }) => {
+                match $d entity {
+                    $($crate::entities::Entity::$kind($d one) => $d flies,)*
+                    $d($d other => $d does,)*
+                }
+            };
+        }
+
+        /// Whether anything is in flight, from the counts by kind: nothing is walked.
+        pub(crate) fn any_flying(store: &Store) -> bool {
+            $(!store.of::<$kind>().is_empty())||*
         }
     };
 }
+flying_kinds!($ Arrow, Thrown, Rocket, Bobber);
 pub(crate) use by_flight;
 
 pub(crate) trait Flying: DerefMut<Target = Body> {

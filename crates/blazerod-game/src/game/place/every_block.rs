@@ -25,10 +25,7 @@ const REFUSED: &[(&str, &str)] = &[
         "their item is laid on water by its use, which this test does not make",
         "lily_pad frogspawn",
     ),
-    (
-        "its behaviour is not written",
-        "potent_sulfur powder_snow_bucket",
-    ),
+    ("its behaviour is not written", "potent_sulfur"),
     (
         "operator blocks",
         "command_block chain_command_block repeating_command_block jigsaw structure_block \

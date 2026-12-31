@@ -239,7 +239,7 @@ impl Mob {
 
     /// `getTempMobPos`: the feet, at the height a way is followed from: swimming, the surface,
     /// unless it is too far up; else the nearest whole height.
-    fn surface(&self, world: &impl BlockView, water: f64) -> [f64; 3] {
+    pub(super) fn surface(&self, world: &impl BlockView, water: f64) -> [f64; 3] {
         let [x, y, z] = self.position;
         if water <= 0.0 || !self.swims_up() {
             return [x, (y + 0.5).floor(), z];
