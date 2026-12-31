@@ -536,6 +536,11 @@ fn a_spawn_egg_says_what_it_makes_and_ends_its_fight() {
         assert_eq!(Waves::read(entry, ominous).at_once(0), 3);
     }
     assert_eq!(entry.get("required_player_range"), Some(&Tag::Int(6)));
+    // The counts are floats in the entry, as vanilla writes them.
+    let Some(Tag::Compound(written)) = entry.get("normal_config") else {
+        panic!("{entry:?}");
+    };
+    assert_eq!(written.get("simultaneous_mobs"), Some(&Tag::Float(3.0)));
     until(&mut game, |game| data(game).total == 1);
     assert!(
         zombies(&game)
