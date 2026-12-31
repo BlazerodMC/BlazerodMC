@@ -115,6 +115,23 @@ impl Frame {
         }
     }
 
+    /// `Invulnerable`, which a creative player alone goes through.
+    pub(crate) fn invulnerable(&self) -> bool {
+        self.tag("Invulnerable").and_then(Tag::as_int).unwrap_or(0) != 0
+    }
+
+    /// `BlockAttachedEntity.setPos`: to the cell which holds `position`, box and all.
+    pub(crate) fn move_to(&mut self, position: [f64; 3]) {
+        self.block = position.map(|c| c.floor() as i32);
+        let bounds = frame_box(self.block, self.facing);
+        self.body.position = [
+            (bounds.min[0] + bounds.max[0]) / 2.0,
+            bounds.min[1],
+            (bounds.min[2] + bounds.max[2]) / 2.0,
+        ];
+        self.dirty = true;
+    }
+
     /// Whether this is the tick at which it looks at what holds it (`BlockAttachedEntity`).
     pub(crate) fn tick(&mut self) -> bool {
         let due = self.since_check >= CHECK_INTERVAL;

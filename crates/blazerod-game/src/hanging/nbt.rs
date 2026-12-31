@@ -52,8 +52,7 @@ impl Frame {
         data
     }
 
-    /// None for what is not an item frame, or one whose cell is not where it is: the caller
-    /// keeps it as it is.
+    /// None for what is not an item frame: the caller keeps it as it is.
     pub(crate) fn load(id: i32, data: &Compound, new_uuid: u128) -> Option<Self> {
         let Some(Tag::String(name)) = data.get("id") else {
             return None;
@@ -64,18 +63,21 @@ impl Frame {
             return None;
         }
         let at: [f64; 3] = numbers(data.get("Pos"))?;
-        let Some(Tag::IntArray(block)) = data.get("block_pos") else {
-            return None;
-        };
-        let block: [i32; 3] = block.as_slice().try_into().ok()?;
-        let cell = at.map(|c| c.floor());
-        let far: f64 = (0..3)
-            .map(|a| (f64::from(block[a]) - cell[a]).powi(2))
-            .sum();
-        // Not a number is not near either.
-        if far.is_nan() || far >= NEAR * NEAR {
+        if !at.iter().all(|c| c.is_finite()) {
             return None;
         }
+        let cell = at.map(|c| c.floor() as i32);
+        let said: Option<[i32; 3]> = match data.get("block_pos") {
+            Some(Tag::IntArray(block)) => block.as_slice().try_into().ok(),
+            _ => None,
+        };
+        // Where it says it is, if that is near where it is: else, as for one summoned, where
+        // it is.
+        let near = |block: &[i32; 3]| {
+            let apart = |a: usize| (f64::from(block[a]) - f64::from(cell[a])).powi(2);
+            (0..3).map(apart).sum::<f64>() < NEAR * NEAR
+        };
+        let block = said.filter(near).unwrap_or(cell);
         let way = data.get("Facing").and_then(Tag::as_int).unwrap_or(0);
         // `BY_ID` of `Direction` wraps around.
         let facing = WAYS[way.unsigned_abs() as usize % WAYS.len()];
