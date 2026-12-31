@@ -224,6 +224,8 @@ impl Structures {
                 pools.is_ok_and(|pools| pools.can_be_saved())
             };
             structure.jigsaw = structure.jigsaw.take().filter(readable);
+            // The villages: the others ask for what is not written.
+            structure.written |= structure.jigsaw.is_some();
         }
         let starts: Vec<&str> = structures
             .iter()

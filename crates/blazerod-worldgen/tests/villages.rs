@@ -454,3 +454,17 @@ fn changes(protos: &[ProtoChunk; 9]) -> (i64, String) {
     }
     (blocks.len() as i64, text)
 }
+
+/// The other jigsaw structures ask for what is not written: they stay off.
+#[test]
+fn of_the_jigsaw_structures_the_villages_are_switched_on() {
+    let structures = Structures::load(&registries(), &biomes()).unwrap();
+    let on: Vec<&str> = structures
+        .structures
+        .iter()
+        .filter(|structure| structure.written && structure.kind == StructureType::Jigsaw)
+        .map(|structure| structure.name.as_str())
+        .collect();
+    let villages = ["desert", "plains", "savanna", "snowy", "taiga"];
+    assert_eq!(on, villages.map(|kind| format!("minecraft:village_{kind}")));
+}

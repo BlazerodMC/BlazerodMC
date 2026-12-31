@@ -13,7 +13,7 @@ use blazerod_worldgen::structure::{
     TerrainAdjustment, ground::Ground, nbt,
 };
 
-use super::{Held, NoiseGenerator, templates::connect};
+use super::{Held, NoiseGenerator, Stored, templates::connect};
 
 /// How far around a chunk the starts are which may reach it (`createReferences`), which
 /// only the mineshaft and the jigsaw structures need.
@@ -44,6 +44,18 @@ fn set_reaches(state: &StructureState, set: usize, offset: [i32; 2]) -> bool {
     entries.any(|entry| reaches(structures.structures[entry.structure].kind, offset))
 }
 
+/// Whether a start of another chunk is not there to be built: land saved before its
+/// structure was written has none, and vanilla lays none over it (`createReferences` reads
+/// the starts which the chunks hold). Only villages came to worlds which had land.
+fn never_started(structure: &Structure, start: &Start, pos: ChunkPos, stored: Stored<'_>) -> bool {
+    let [x, z] = start.chunk;
+    let there = ChunkPos { x, z };
+    if structure.kind != StructureType::Jigsaw || there == pos {
+        return false;
+    }
+    stored(there).is_some_and(|held| !nbt::has_start(&held, &structure.name))
+}
+
 /// The structures of a dimension whose sets may start something written here.
 pub(super) fn state(mut structures: Structures) -> Structures {
     for set in &mut structures.sets {
@@ -72,7 +84,7 @@ pub(super) struct Referenced {
 impl NoiseGenerator {
     /// The `structures` of a chunk just made: the starts in it, and the chunks whose
     /// start reaches it. Empty if neither.
-    pub(super) fn new_structures(&self, pos: ChunkPos) -> Compound {
+    pub(super) fn new_structures(&self, pos: ChunkPos, stored: Stored<'_>) -> Compound {
         let mut found = Compound::new();
         let Some(state) = &self.structures else {
             return found;
@@ -91,7 +103,7 @@ impl NoiseGenerator {
                     let bounds = start.reach(structure.terrain_adaptation);
                     let reaches = bounds.is_some_and(|bounds| bounds.touches_chunk([pos.x, pos.z]));
                     let own = (dx, dz) == (0, 0);
-                    if !reaches && !own {
+                    if !reaches && !own || never_started(structure, &start, pos, stored) {
                         continue;
                     }
                     if found.is_empty() {
@@ -115,7 +127,7 @@ impl NoiseGenerator {
 
     /// What the structures around shape of the ground of the chunk at `pos`, while its
     /// terrain is filled.
-    pub(super) fn ground(&self, pos: ChunkPos) -> Option<Ground> {
+    pub(super) fn ground(&self, pos: ChunkPos, stored: Stored<'_>) -> Option<Ground> {
         let state = self.structures.as_ref()?;
         let structures = state.structures();
         let shapes = |structure: &Structure| {
@@ -142,6 +154,13 @@ impl NoiseGenerator {
                 ));
             }
         }
+        starts.retain(|start| {
+            let structure = &structures.structures[start.structure];
+            // Asked of those which come here only: a saved chunk is read for it.
+            let bounds = start.reach(structure.terrain_adaptation);
+            !bounds.is_some_and(|bounds| bounds.touches_chunk([pos.x, pos.z]))
+                || !never_started(structure, start, pos, stored)
+        });
         let starts = starts.iter().map(|start| {
             let structure = &structures.structures[start.structure];
             (start, structure.terrain_adaptation)
@@ -319,25 +338,20 @@ mod tests {
         NoiseGenerator::adjusted(&stem, 1, -64, 384, adjust).unwrap()
     }
 
-    /// Villages are not switched on yet: switched on here, `/locate` finds one, its
-    /// chunk keeps its pieces, and a chunk its far end is in refers to it.
+    /// `/locate` finds a village, its chunk keeps its pieces, and a chunk its far end is
+    /// in refers to it, unless the village's chunk is saved without it.
     #[test]
-    fn a_village_switched_on_is_located_saved_and_referred_to() {
+    fn a_village_is_located_saved_and_referred_to() {
         const NAME: &str = "minecraft:village_plains";
         let origin = [0, 64, 0];
-        assert_eq!(overworld().closest_structure(origin, &[NAME]), None);
-        let generator = overworld_with(|structures| {
-            for structure in &mut structures.structures {
-                structure.written |= structure.jigsaw.is_some();
-            }
-        });
+        let generator = overworld();
         let ([x, y, z], name) = generator.closest_structure(origin, &[NAME]).unwrap();
         assert_eq!((name, x % 16, y, z % 16), (NAME, 0, 0, 0));
         let source = ChunkPos {
             x: x >> 4,
             z: z >> 4,
         };
-        let held = generator.new_structures(source);
+        let held = generator.new_structures(source, &|_| None);
         let start =
             nbt::read_start(&held, NAME, 0, StructureType::Jigsaw, [source.x, source.z]).unwrap();
         assert!(start.pieces.len() > 20, "{}", start.pieces.len());
@@ -347,24 +361,39 @@ mod tests {
             z: source.z,
         };
         assert!(far.x - source.x >= 2, "{bounds:?}");
-        let held = generator.new_structures(far);
-        assert!(nbt::references(&held, NAME, [far.x, far.z]).contains(&[source.x, source.z]));
+        let refers = |stored: Stored<'_>| {
+            let held = generator.new_structures(far, stored);
+            nbt::references(&held, NAME, [far.x, far.z]).contains(&[source.x, source.z])
+        };
+        assert!(refers(&|_| None));
+        // Saved with its start, and saved before villages came to the world.
+        let own = generator.new_structures(source, &|_| None);
+        assert!(refers(&|at| (at == source).then(|| own.clone())));
+        assert!(!refers(&|at| (at == source).then(Compound::new)));
+        // What another chunk holds says nothing of this village.
+        assert!(refers(&|at| (at != source).then(Compound::new)));
     }
 
-    /// No block of a village is written yet, so what tells a chunk with villages
-    /// switched on from one without is its ground: that of the chunk the village starts
-    /// in and of one which only refers to it, and of no chunk far from it.
+    /// The ground of the chunk a village starts in is shaped, that of one which only
+    /// refers to it too, and that of no chunk far from it. Nor beside a chunk saved
+    /// before villages came to the world.
     #[test]
-    fn the_ground_of_a_village_switched_on_is_shaped() {
+    fn the_ground_of_a_village_is_shaped() {
         const NAME: &str = "minecraft:village_plains";
-        let plain = overworld();
-        let shaped = overworld_with(|structures| {
-            for structure in &mut structures.structures {
-                structure.written |= structure.jigsaw.is_some();
-            }
-        });
+        let [plain, shaped] = [without_villages(), overworld()];
         let ([x, _, z], _) = shaped.closest_structure([0, 64, 0], &[NAME]).unwrap();
         let start = [x >> 4, z >> 4];
+        let beside = ChunkPos {
+            x: start[0] + 1,
+            z: start[1],
+        };
+        let own = ChunkPos {
+            x: start[0],
+            z: start[1],
+        };
+        let old = |at| (at == own).then(Compound::new);
+        assert!(shaped.ground(beside, &|_| None).is_some());
+        assert!(shaped.ground(beside, &old).is_none());
         let changed = |dx: i32| {
             let pos = ChunkPos {
                 x: start[0] + dx,
@@ -384,12 +413,8 @@ mod tests {
 
     /// The streets and the walls of a village stand once its chunk is decorated.
     #[test]
-    fn a_village_switched_on_is_written_when_its_chunk_is_decorated() {
-        let shaped = overworld_with(|structures| {
-            for structure in &mut structures.structures {
-                structure.written |= structure.jigsaw.is_some();
-            }
-        });
+    fn a_village_is_written_when_its_chunk_is_decorated() {
+        let shaped = overworld();
         let ([x, _, z], _) = shaped
             .closest_structure([0, 64, 0], &["minecraft:village_plains"])
             .unwrap();
@@ -408,8 +433,16 @@ mod tests {
             let village = [Block::DIRT_PATH, Block::COBBLESTONE_WALL, Block::BELL];
             states.filter(|block| village.contains(block)).count()
         };
-        assert_eq!(built(&overworld()), 0);
+        assert_eq!(built(&without_villages()), 0);
         assert!(built(&shaped) > 0);
+    }
+
+    fn without_villages() -> NoiseGenerator {
+        overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                structure.written &= structure.jigsaw.is_none();
+            }
+        })
     }
 
     /// A data pack may have any structure shape the ground, which goes further than what
@@ -430,7 +463,7 @@ mod tests {
                 x: (x >> 4) + dx,
                 z: (z >> 4) + dz,
             };
-            shaped.ground(pos).is_some()
+            shaped.ground(pos, &|_| None).is_some()
         };
         for near in [[0, 0], [-1, 0], [0, -1], [2, 0], [0, 2]] {
             assert!(ground(near), "{near:?}");
@@ -445,17 +478,12 @@ mod tests {
     fn cost_of_the_ground() {
         use std::time::Instant;
         const NAME: &str = "minecraft:village_plains";
-        let plain = overworld();
-        let shaped = overworld_with(|structures| {
-            for structure in &mut structures.structures {
-                structure.written |= structure.jigsaw.is_some();
-            }
-        });
+        let [plain, shaped] = [without_villages(), overworld()];
         let ([x, _, z], _) = shaped.closest_structure([0, 64, 0], &[NAME]).unwrap();
         // The village's own chunk, and one which no village is near.
         for (label, [x, z]) in [("near", [x >> 4, z >> 4]), ("far", [x >> 4, (z >> 4) + 17])] {
             let pos = ChunkPos { x, z };
-            let shape = shaped.ground(pos).is_some();
+            let shape = shaped.ground(pos, &|_| None).is_some();
             let time = |run: &dyn Fn()| {
                 run();
                 let mut times: Vec<f64> = (0..31)
@@ -468,7 +496,7 @@ mod tests {
                 times.sort_by(f64::total_cmp);
                 times[times.len() / 2]
             };
-            let search = time(&|| drop(std::hint::black_box(shaped.ground(pos))));
+            let search = time(&|| drop(std::hint::black_box(shaped.ground(pos, &|_| None))));
             let off = time(&|| drop(std::hint::black_box(plain.generate(pos))));
             let on = time(&|| drop(std::hint::black_box(shaped.generate(pos))));
             println!(
@@ -508,7 +536,7 @@ mod tests {
                 x: x >> 4,
                 z: z >> 4,
             };
-            let held = generator.new_structures(pos);
+            let held = generator.new_structures(pos, &|_| None);
             let Some(Tag::Compound(starts)) = held.get("starts") else {
                 panic!("{name} at {x} {z}: no start");
             };

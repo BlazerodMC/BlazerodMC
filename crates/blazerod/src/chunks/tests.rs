@@ -4,12 +4,14 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use blazerod_data::Block;
-use blazerod_game::generation::{Generator, NoiseGenerator};
+use blazerod_game::generation::{Generator, NoiseGenerator, Stored};
 use blazerod_nbt::{Compound, Tag, write_named};
 use blazerod_text::json::Json;
-use blazerod_world::flat::FlatSettings;
+use blazerod_world::chunk::Chunk;
+use blazerod_world::flat::{FlatGenerator, FlatSettings};
 use blazerod_world::light::{ChunkLight, SectionLight};
 use blazerod_world::region::{Compression, RegionStorage};
+use blazerod_world::saved_chunk::Unfinished;
 
 use super::*;
 use crate::light::Light;
@@ -564,4 +566,52 @@ fn a_located_biome_is_the_one_the_chunk_is_generated_with() {
 fn half_the_processors_make_chunks_twelve_at_most() {
     let workers = [1, 2, 4, 8, 20, 24, 32, 128].map(worker_count);
     assert_eq!(workers, [1, 1, 2, 4, 10, 12, 12, 12]);
+}
+
+/// A generator which notes what it is told of the chunk at the spawn.
+struct Asks {
+    flat: FlatGenerator,
+    seen: Arc<Mutex<Vec<Option<Compound>>>>,
+}
+
+impl Generator for Asks {
+    fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>) {
+        (self.flat.generate(pos), None)
+    }
+
+    fn generate_beside(
+        &self,
+        pos: ChunkPos,
+        stored: Stored<'_>,
+    ) -> (Chunk, Option<Arc<Unfinished>>) {
+        self.seen.lock().unwrap().push(stored(SPAWN));
+        self.generate(pos)
+    }
+}
+
+/// What a village of a chunk is asked of: land saved before it has no start.
+#[test]
+fn a_chunk_made_beside_saved_land_is_told_what_that_land_holds() {
+    let flat = Flat::new("chunks-beside");
+    let dir = WorldDir::open(&flat.dir).unwrap();
+    let plains = WORLDGEN_BIOME.registry.id("minecraft:plains").unwrap();
+    let seen = Arc::default();
+    let asks = Asks {
+        flat: flat_generator(&FlatSettings::default_with(plains)),
+        seen: Arc::clone(&seen),
+    };
+    let source = Source::new(&dir, asks).unwrap();
+    let mut reader = source.regions();
+    let next = ChunkPos {
+        x: SPAWN.x + 1,
+        z: SPAWN.z,
+    };
+    source.load(&mut reader, next).unwrap();
+    let mut root = flat.chunk(SPAWN);
+    let mut structures = Compound::new();
+    structures.insert("starts", Tag::Compound(Compound::new()));
+    root.insert("structures", Tag::Compound(structures.clone()));
+    flat.store_chunk(SPAWN, &root);
+    source.load(&mut source.regions(), next).unwrap();
+    assert_eq!(*seen.lock().unwrap(), [None, Some(structures)]);
 }

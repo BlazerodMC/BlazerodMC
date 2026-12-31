@@ -47,7 +47,15 @@ const KEPT_BIOMES: usize = 4096;
 pub trait Generator: Send + Sync {
     /// The chunk, and what its file holds besides if it is not finished.
     fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>);
+
+    /// [`Self::generate`] in a world part of which is saved already.
+    fn generate_beside(&self, pos: ChunkPos, _: Stored<'_>) -> (Chunk, Option<Arc<Unfinished>>) {
+        self.generate(pos)
+    }
 }
+
+/// The `structures` of a chunk which is saved, none for one which is not.
+pub type Stored<'a> = &'a dyn Fn(ChunkPos) -> Option<Compound>;
 
 impl Generator for FlatGenerator {
     fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>) {
@@ -58,6 +66,14 @@ impl Generator for FlatGenerator {
 impl<G: Generator> Generator for Arc<G> {
     fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>) {
         G::generate(self, pos)
+    }
+
+    fn generate_beside(
+        &self,
+        pos: ChunkPos,
+        stored: Stored<'_>,
+    ) -> (Chunk, Option<Arc<Unfinished>>) {
+        G::generate_beside(self, pos, stored)
     }
 }
 
@@ -448,6 +464,14 @@ impl NoiseGenerator {
 
 impl Generator for NoiseGenerator {
     fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>) {
+        self.generate_beside(pos, &|_| None)
+    }
+
+    fn generate_beside(
+        &self,
+        pos: ChunkPos,
+        stored: Stored<'_>,
+    ) -> (Chunk, Option<Arc<Unfinished>>) {
         let around: [Arc<NoiseBiomes>; 9] = std::array::from_fn(|i| {
             self.noise_biomes(pos.x + i as i32 % 3 - 1, pos.z + i as i32 / 3 - 1)
         });
@@ -462,7 +486,7 @@ impl Generator for NoiseGenerator {
             pos.x,
             pos.z,
         );
-        let ground = self.ground(pos);
+        let ground = self.ground(pos, stored);
         let blocks = self.terrain.shaped_blocks(
             &self.rules,
             [pos.x, pos.z],
@@ -474,7 +498,7 @@ impl Generator for NoiseGenerator {
         let mut unfinished = Unfinished {
             noise_biomes: Vec::new(),
             post_processing: Vec::new(),
-            structures: self.new_structures(pos),
+            structures: self.new_structures(pos, stored),
         };
         let sections = (0..count).map(|i| {
             let y = self.min_y + i * 16;

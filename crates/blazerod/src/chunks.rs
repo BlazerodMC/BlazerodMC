@@ -3,6 +3,7 @@
 //! before it is generated again. Changed chunks go back to the files through [`Saver`].
 
 use crate::disk::Disk;
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;
@@ -19,7 +20,7 @@ use std::time::UNIX_EPOCH;
 use blazerod_data::synced::WORLDGEN_BIOME;
 use blazerod_game::generation::{Generator, NoiseGenerator};
 use blazerod_game::loaded_chunks::{LoadedChunk, Loading};
-use blazerod_nbt::read_named;
+use blazerod_nbt::{Compound, read_named};
 use blazerod_world::ChunkPos;
 use blazerod_world::Error;
 use blazerod_world::light::ChunkLight;
@@ -188,6 +189,40 @@ impl Source {
         LoadedChunk::generated(chunk, Arc::new(light), unfinished)
     }
 
+    /// What the region file holds at `pos`, and whether it is damaged there.
+    fn bytes(&self, reader: &mut Reader, pos: ChunkPos) -> (Result<Option<Vec<u8>>, Error>, bool) {
+        // Only the disk access holds the writer back, not the decoding.
+        let written = self.read_lock();
+        if reader.seen != *written {
+            // What is open remembers where the chunks were.
+            *reader = self.shared_regions(reader.readers);
+            reader.seen = *written;
+        }
+        let bytes = reader.regions.read(pos);
+        (bytes, reader.regions.is_damaged(pos))
+    }
+
+    /// The `structures` of the chunk at `pos` if it is saved, or waits to be: what was
+    /// built in a world already is not asked from the seed. None for one which is new, or
+    /// which cannot be read: that one is made again, with its starts.
+    fn saved_structures(&self, reader: &mut Reader, pos: ChunkPos) -> Option<Compound> {
+        let held = |saved: &SavedChunk| saved.structures().cloned().unwrap_or_default();
+        if let Some((chunk, ..)) = self.unsaved().get(&pos) {
+            return chunk.saved().map(held);
+        }
+        let bytes = self.bytes(reader, pos).0.ok()??;
+        decode(&bytes, pos).ok().as_ref().map(held)
+    }
+
+    /// [`Self::generate`] beside what the world has already.
+    fn generate_beside(&self, reader: &mut Reader, pos: ChunkPos) -> LoadedChunk {
+        let reader = RefCell::new(reader);
+        let stored = |at| self.saved_structures(&mut reader.borrow_mut(), at);
+        let (chunk, unfinished) = self.generator.generate_beside(pos, &stored);
+        let light = ChunkLight::absent(chunk.sections().len());
+        LoadedChunk::generated(chunk, Arc::new(light), unfinished)
+    }
+
     /// The region files do not change while it is held.
     fn read_lock(&self) -> RwLockReadGuard<'_, u64> {
         self.written.read().unwrap_or_else(PoisonError::into_inner)
@@ -202,17 +237,7 @@ impl Source {
             return Ok(chunk.clone());
         }
         let at = format!("[{}, {}]", pos.x, pos.z);
-        // Only the disk access holds the writer back, not the decoding.
-        let (bytes, damaged) = {
-            let written = self.read_lock();
-            if reader.seen != *written {
-                // What is open remembers where the chunks were.
-                *reader = self.shared_regions(reader.readers);
-                reader.seen = *written;
-            }
-            let bytes = reader.regions.read(pos);
-            (bytes, reader.regions.is_damaged(pos))
-        };
+        let (bytes, damaged) = self.bytes(reader, pos);
         let read = bytes.and_then(|bytes| bytes.map(|bytes| decode(&bytes, pos)).transpose());
         if let Ok(Some(saved)) = &read
             && let Some(stored) = saved.misplaced
@@ -225,9 +250,9 @@ impl Source {
             Ok(Some(saved)) if saved.holds_terrain() => {
                 return Ok(Arc::new(self.stored(saved)));
             }
-            Ok(Some(saved)) => return Ok(Arc::new(self.finished(saved, pos))),
+            Ok(Some(saved)) => return Ok(Arc::new(self.finished(reader, saved, pos))),
             Ok(None) if damaged => "its region file is damaged".to_owned(),
-            Ok(None) => return Ok(Arc::new(self.generate(pos))),
+            Ok(None) => return Ok(Arc::new(self.generate_beside(reader, pos))),
             Err(Error::Corrupt(why)) => {
                 self.disk.chunk_failed("load", "chunk", pos, &why);
                 why
@@ -260,7 +285,7 @@ impl Source {
                     self.folder.display()
                 );
                 // Written over it, as vanilla does: one copy is then enough.
-                Ok(Arc::new(self.generate(pos).replacing()))
+                Ok(Arc::new(self.generate_beside(reader, pos).replacing()))
             }
             Err(error) => {
                 log::error!(
@@ -275,8 +300,10 @@ impl Source {
 
     /// A stored chunk without the terrain it needs gets ours, and keeps the rest of what
     /// its file holds.
-    fn finished(&self, mut saved: SavedChunk, pos: ChunkPos) -> LoadedChunk {
-        let (chunk, unfinished) = self.generator.generate(pos);
+    fn finished(&self, reader: &mut Reader, mut saved: SavedChunk, pos: ChunkPos) -> LoadedChunk {
+        let reader = RefCell::new(reader);
+        let stored = |at| self.saved_structures(&mut reader.borrow_mut(), at);
+        let (chunk, unfinished) = self.generator.generate_beside(pos, &stored);
         let light = ChunkLight::absent(chunk.sections().len());
         saved.finish(chunk, light.clone(), unfinished.as_deref());
         LoadedChunk::stored(saved, Arc::new(light))
