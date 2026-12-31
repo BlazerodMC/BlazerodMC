@@ -106,6 +106,8 @@ fn each_of_what_is_drawn_goes_to_a_slot_of_its_own() {
         of(blazerod_data::Item::IRON_SWORD, 1),
         of(blazerod_data::Item::LEATHER_BOOTS, 2),
         of(blazerod_data::Item::SHIELD, 1),
+        of(blazerod_data::Item::WOLF_ARMOR, 2),
+        of(blazerod_data::Item::SADDLE, 2),
     ];
     let worn: Vec<_> = worn(drawn)
         .into_iter()
@@ -116,6 +118,8 @@ fn each_of_what_is_drawn_goes_to_a_slot_of_its_own() {
         ("mainhand", blazerod_data::Item::STICK, 3),
         ("feet", blazerod_data::Item::LEATHER_BOOTS, 1),
         ("offhand", blazerod_data::Item::SHIELD, 1),
+        ("body", blazerod_data::Item::WOLF_ARMOR, 1),
+        ("saddle", blazerod_data::Item::SADDLE, 1),
     ];
     assert_eq!(worn, expected);
 }
