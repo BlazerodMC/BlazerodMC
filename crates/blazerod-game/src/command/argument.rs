@@ -1015,7 +1015,9 @@ fn operation(reader: &mut Reader) -> Result<Value, SyntaxError> {
     let written = String::from_utf16_lossy(&reader.input[start..reader.cursor]);
     let known = ["=", "+=", "-=", "*=", "/=", "%=", "<", ">", "><"];
     if !known.contains(&written.as_str()) {
-        return Err(SyntaxError::new("arguments.operation.invalid", start));
+        // `getOperation` knows no place for this one.
+        let error = SyntaxError::new("arguments.operation.invalid", start);
+        return Err(error.without_context());
     }
     Ok(Value::String(written))
 }

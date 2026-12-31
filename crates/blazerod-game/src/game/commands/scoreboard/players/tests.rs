@@ -1,3 +1,4 @@
+use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_text::english_message;
 use blazerod_world::save::{GameType, hyphenated};
@@ -330,7 +331,7 @@ fn an_operation_at_the_ends_of_int_and_by_zero() {
     assert_eq!(value_of(&mut game, "#a"), Some(1));
     let wrong = run(&mut game, "operation #a o ^= #b o");
     let message = english_message("arguments.operation.invalid", &[]);
-    assert!(wrong.lines[0].contains(&message), "{:?}", wrong.lines);
+    assert_eq!(wrong.lines, [format!("System chat: {message}")]);
 }
 
 /// Each target takes every source in turn; one alone is named.
@@ -356,4 +357,41 @@ fn an_operation_over_several_holders() {
         &["[o]", "#new", "32"],
     );
     assert_eq!(done.lines, [format!("System chat: {told}")]);
+}
+
+/// What the game counts is neither the target of an operation nor the source of a swap.
+#[test]
+fn an_operation_does_not_write_what_the_game_counts() {
+    let mut game = two_scores();
+    game.run_console("scoreboard objectives add h dummy", false);
+    game.run_console("scoreboard players set #a h 20", false);
+    let mut data = game.take_scoreboard().unwrap();
+    let Tag::Compound(all) = &mut data else {
+        panic!("{data:?}");
+    };
+    let Some(Tag::List(objectives)) = all.get("Objectives") else {
+        panic!("no objectives");
+    };
+    let mut objectives = objectives.clone();
+    for objective in &mut objectives {
+        let Tag::Compound(objective) = objective else {
+            panic!("{objective:?}");
+        };
+        if objective.get("Name") == Some(&Tag::String("h".into())) {
+            objective.insert("CriteriaName", Tag::String("health".into()));
+        }
+    }
+    all.insert("Objectives", Tag::List(objectives));
+    assert!(game.load_scoreboard(&data));
+    let message = english_message("arguments.objective.readonly", &["h"]);
+    for line in ["#a h = #a o", "#a o >< #a h"] {
+        let line = format!("scoreboard players operation {line}");
+        let refused = game.run_console(&line, false);
+        assert_eq!(refused.lines, [format!("System chat: {message}")], "{line}");
+    }
+    assert_eq!(value_of(&mut game, "#a"), Some(7));
+    // It is read all the same.
+    let line = "scoreboard players operation #a o += #a h";
+    assert_eq!(game.run_console(line, false).result, Some(27));
+    assert!(game.take_scoreboard().is_some());
 }
