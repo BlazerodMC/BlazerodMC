@@ -283,6 +283,23 @@ impl LoadedChunks {
         changed || loaded
     }
 
+    /// `BlockDataAccessor.setData`: `data` in place of what the block entity at `pos` holds.
+    /// False, changing nothing, for one which this server cannot keep so.
+    pub(crate) fn set_block_data(&mut self, pos @ [x, y, z]: [i32; 3], data: &Compound) -> bool {
+        let Some(state) = self.block_state(x, y, z) else {
+            return false;
+        };
+        let block = state.block();
+        self.sync_spawners(chunk_of(pos));
+        let previous = self.synced_block_entity(pos).cloned();
+        if block_data::load(block, pos, previous.as_ref(), data).is_err() {
+            return false;
+        }
+        // Nothing to do when it reads the same: the command still succeeds.
+        self.load_block_data(pos, data, false, &mut None);
+        true
+    }
+
     /// Loads the `data` of an item in the block entity of the block just placed at `pos`,
     /// which then takes what its components say (`updateCustomBlockEntityTag`, then
     /// `applyComponentsFromItemStack`).

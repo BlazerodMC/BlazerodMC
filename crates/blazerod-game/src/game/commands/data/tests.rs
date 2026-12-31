@@ -210,6 +210,12 @@ fn data_get_says_why_it_cannot_answer() {
             &["{x:9}"],
         ),
         ("block 2 -60 3 id 2", "commands.data.get.invalid", &["id"]),
+        // Every `[]` of a path is named by the place of the last.
+        (
+            "block 2 -60 3 id[].x[]",
+            "arguments.nbtpath.nothing_found",
+            &["id[].x[]"],
+        ),
     ] {
         let (told, result) = run(&mut game, &format!("data get {line}"));
         assert_eq!((told, result), (said(key, args), None), "{line}");
@@ -263,4 +269,96 @@ fn data_get_answers_with_a_creature_and_a_player() {
         &["Health", &name, "10.00", "200"],
     );
     assert_eq!((told, result), (wanted, Some(200)));
+}
+
+/// What `data get block 2 -60 3 <path>` shows.
+fn read(game: &mut Game, path: &str) -> String {
+    let (told, _) = run(game, &format!("data get block 2 -60 3 {path}"));
+    let start = "System chat: 2, -60, 3 has the following block data: ";
+    told.strip_prefix(start).unwrap_or(&told).to_owned()
+}
+
+/// `command` of the block at 2 -60 3 succeeds with `result`.
+fn modified(game: &mut Game, command: &str, result: i32) {
+    let (told, got) = run(game, command);
+    let wanted = said("commands.data.block.modified", &["2", "-60", "3"]);
+    assert_eq!((told, got), (wanted, Some(result)), "{command}");
+}
+
+fn failed(game: &mut Game, command: &str, key: &str, args: &[&str]) {
+    let (told, got) = run(game, command);
+    assert_eq!((told, got), (said(key, args), None), "{command}");
+}
+
+/// A spawner keeps its `SpawnData` as it is written: any shape goes under it.
+fn spawner() -> Game {
+    let mut game = flat();
+    let placed = "setblock 2 -60 3 minecraft:spawner{SpawnData:{entity:{id:\"minecraft:pig\",\
+                  l:[1,2,3],s:\"abcdef\",a:[B;1b,2b],m:[{k:1,v:1},{k:2,v:2}]}}}";
+    assert_eq!(run(&mut game, placed).1, Some(1));
+    game
+}
+
+const E: &str = "SpawnData.entity";
+
+#[test]
+fn data_merge_puts_compounds_together() {
+    let mut game = flat();
+    run(&mut game, "setblock 2 -60 3 minecraft:chest");
+    let merge = "data merge block 2 -60 3 {Items:[{Slot:1b,id:\"minecraft:stone\",count:2}]}";
+    modified(&mut game, merge, 1);
+    assert_eq!(read(&mut game, "Items[0].count"), "2");
+    failed(&mut game, merge, "commands.data.merge.failed", &[]);
+    // A list takes the place of the list.
+    let other = "data merge block 2 -60 3 {Items:[{Slot:2b,id:\"minecraft:dirt\"}]}";
+    modified(&mut game, other, 1);
+    assert_eq!(
+        read(&mut game, "Items[].Slot"),
+        read(&mut game, "Items[0].Slot")
+    );
+    assert_eq!(read(&mut game, "Items[0].Slot"), "2b");
+    // Its place is not a part of what is changed.
+    modified(
+        &mut game,
+        "data merge block 2 -60 3 {x:100,id:\"minecraft:furnace\"}",
+        1,
+    );
+    assert_eq!(read(&mut game, "x"), "2");
+    assert_eq!(read(&mut game, "id"), "\"minecraft:chest\"");
+    // A stack which this server cannot keep leaves the block as it is.
+    let unknown = "data merge block 2 -60 3 {Items:[{Slot:0b,id:\"minecraft:stone\",\
+                   components:{\"minecraft:no_such\":1}}]}";
+    failed(&mut game, unknown, "commands.setblock.failed", &[]);
+    assert_eq!(read(&mut game, "Items[0].Slot"), "2b");
+}
+
+#[test]
+fn data_remove_takes_out_what_the_path_names() {
+    let mut game = spawner();
+    let remove = |path: &str| format!("data remove block 2 -60 3 {E}.{path}");
+    modified(&mut game, &remove("l[-1]"), 1);
+    assert_eq!(read(&mut game, &format!("{E}.l")), "[1, 2]");
+    modified(&mut game, &remove("m[{k:2}]"), 1);
+    assert_eq!(read(&mut game, &format!("{E}.m")), "[{k: 1, v: 1}]");
+    modified(&mut game, &remove("l[]"), 2);
+    assert_eq!(read(&mut game, &format!("{E}.l")), "[]");
+    modified(&mut game, &remove("a[0]"), 1);
+    assert_eq!(read(&mut game, &format!("{E}.a")), "[B; 2b]");
+    modified(&mut game, &remove("s"), 1);
+    for gone in ["s", "l[0]", "no.where"] {
+        failed(&mut game, &remove(gone), "commands.data.merge.failed", &[]);
+    }
+}
+
+/// A block entity which has no entry in its chunk still has its kind and its place.
+#[test]
+fn a_block_entity_without_an_entry_answers_with_its_place() {
+    let mut game = flat();
+    let nest = blazerod_data::Block::BEE_NEST.default_state();
+    let chunk = blazerod_world::ChunkPos { x: 0, z: 0 };
+    game.set_block(chunk, (2, -60, 3), nest);
+    let (told, result) = run(&mut game, "data get block 2 -60 3");
+    let shown = "{id: \"minecraft:beehive\", x: 2, y: -60, z: 3}";
+    let wanted = said("commands.data.block.query", &["2", "-60", "3", shown]);
+    assert_eq!((told, result), (wanted, Some(1)));
 }

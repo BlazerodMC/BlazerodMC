@@ -161,6 +161,7 @@ enum Action {
     Enchant,
     Damage,
     DataGet,
+    DataChange(data::Change),
     Tag(tag::Asked),
     Attribute(attribute::Asked),
     Tellraw,
@@ -950,6 +951,9 @@ impl Game {
             }
             Some(Action::Whitelist(action)) => self.whitelist_command(source, *action, output),
             Some(Action::DataGet) => self.data_get_command(source, &stage.arguments, output),
+            Some(Action::DataChange(change)) => {
+                self.data_change_command(source, *change, &stage.arguments, output);
+            }
             Some(Action::Scoreboard(asked)) => {
                 self.scoreboard_command(source, *asked, &stage.arguments, output);
             }
