@@ -64,6 +64,8 @@ pub(super) fn survives<V: BlockView>(
         "WallSignBlock" | "WallBannerBlock" => signs::wall_holds(world, pos, state)?,
         "CeilingHangingSignBlock" => held(Direction::Up, CENTER)?,
         "BaseRailBlock" => held(Direction::Down, RIGID)?,
+        "BaseCoralPlantTypeBlock" => held(Direction::Down, FULL)?,
+        "BaseCoralWallFanBlock" => held(facing()?.opposite(), FULL)?,
         "BellBlock" => bell::survives(world, pos, state)?,
         "LanternBlock" => {
             let hanging = state.get(properties::HANGING) == Some(true);

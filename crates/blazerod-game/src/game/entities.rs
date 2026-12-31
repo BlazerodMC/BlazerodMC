@@ -531,6 +531,7 @@ impl Game {
         let gone = pass.gone;
         self.sound_mobs();
         self.graze_mobs();
+        self.lay_eggs();
         self.harm_mobs();
         self.mob_attacks();
         self.show_growth();

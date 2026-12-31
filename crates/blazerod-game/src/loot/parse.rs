@@ -689,6 +689,14 @@ fn entity_predicate(entity: &str, predicate: &Json) -> Result<Condition> {
     if entity == "this" && matches!(predicate, Json::Object(e) if e.is_empty()) {
         return Ok(Condition::ThisEntity);
     }
+    if entity == "this"
+        && let Some(components) = predicate.get("minecraft:components")
+        && let Some(look) = components.get("minecraft:chicken/variant")
+    {
+        Object::new(predicate, &["minecraft:components"])?;
+        Object::new(components, &["minecraft:chicken/variant"])?;
+        return Ok(Condition::Chicken(identifier(string(look)?)?));
+    }
     // A sheep of one colour with its wool: the two are asked together.
     if entity == "this"
         && let Json::Object(entries) = predicate
