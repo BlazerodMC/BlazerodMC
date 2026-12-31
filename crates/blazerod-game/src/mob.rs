@@ -105,6 +105,8 @@ pub struct Mob {
     pub(crate) others: Vec<Follower>,
     /// A villager's.
     pub(crate) brain: brain::Brain,
+    /// The time of the day, as last ticked.
+    pub(crate) day_time: i64,
     pub(crate) love_cause: Option<u128>,
     /// `ForcedAge`, the age food has taken off a young one, and `forcedAgeTimer`.
     pub(crate) forced_age: i32,
@@ -302,6 +304,7 @@ impl Mob {
             kin: Vec::new(),
             others: Vec::new(),
             brain: brain::Brain::default(),
+            day_time: 0,
             love_cause: None,
             forced_age: 0,
             growth_shown: 0,

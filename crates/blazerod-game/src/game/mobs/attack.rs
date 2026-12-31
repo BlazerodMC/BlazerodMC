@@ -43,6 +43,7 @@ impl Game {
                     || fuse
                     || !mob.witch.news.is_empty()
                     || !mob.brain.doors.is_empty()
+                    || mob.brain.rise.is_some()
             })
             .map(|mob| mob.id)
             .collect();
@@ -52,6 +53,7 @@ impl Game {
             };
             let (blow, alarm) = (mob.hunt.blow.take(), mob.hunt.alarm.take());
             let doors = std::mem::take(&mut mob.brain.doors);
+            let rise = mob.brain.rise.take();
             let shot = mob.bow.shot.take();
             let news = std::mem::take(&mut mob.witch.news);
             let primed = std::mem::take(&mut mob.fuse.primed);
@@ -63,6 +65,9 @@ impl Game {
             }
             for (door, open) in doors {
                 self.mob_door(door, open);
+            }
+            if let Some(bed) = rise {
+                self.raise_mob(id, bed);
             }
             if primed {
                 self.hiss(id);
