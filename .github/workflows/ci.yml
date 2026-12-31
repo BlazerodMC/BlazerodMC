@@ -42,7 +42,10 @@ jobs:
       # What a merge left behind compiles in a document, and nobody sees it there.
       - name: no conflict marker
         if: matrix.name == 'fmt'
-        run: "! git grep -nE '^(<{7}|>{7}|[|]{7})( |$)'"
+        # 1 is "none found"; anything above it is a search which did not work.
+        run: |
+          rc=0; git grep -nE '^(<{7}|>{7}|[|]{7})( |$)' || rc=$?
+          test $rc -eq 1
       - run: rustup show
       - uses: Swatinem/rust-cache@v2
         with:
