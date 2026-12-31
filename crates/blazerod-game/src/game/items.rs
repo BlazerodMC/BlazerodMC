@@ -18,7 +18,6 @@ pub(super) const DATA_ITEM: u8 = 8;
 /// `Entity.DATA_NO_GRAVITY`, without which a client would draw the item falling.
 const DATA_NO_GRAVITY: u8 = 5;
 
-/// What players are told of `item`.
 /// What an entity which only shows a stack says of it.
 pub(super) fn held(stack: Option<&Stack>) -> Vec<(u8, EntityValue<'static>)> {
     let told = |stack| Arc::unwrap_or_clone(for_others(&Arc::new(wire_stack(stack))));
@@ -26,6 +25,7 @@ pub(super) fn held(stack: Option<&Stack>) -> Vec<(u8, EntityValue<'static>)> {
     value.into_iter().collect()
 }
 
+/// What players are told of `item`.
 pub(super) fn data(item: &ItemEntity) -> Vec<(u8, EntityValue<'static>)> {
     let stack = for_others(&Arc::new(wire_stack(&item.stack)));
     let stack = Arc::unwrap_or_clone(stack);
