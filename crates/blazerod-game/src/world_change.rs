@@ -598,6 +598,10 @@ impl LoadedChunks {
             self.update_bubble_column(scheduled.pos);
             return None;
         }
+        if crate::block::is_lightning_rod(state) {
+            self.rod_tick(scheduled.pos, state);
+            return None;
+        }
         if state.block() == Block::LECTERN {
             self.lectern_tick(scheduled.pos, state);
             return None;
