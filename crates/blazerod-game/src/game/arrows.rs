@@ -151,16 +151,19 @@ pub(super) fn is_arrow(stack: &Stack) -> bool {
 impl Playing {
     /// The stack to shoot (`Player.getProjectile`) and its slot: an arrow in the other hand, else
     /// the first of the inventory, else one out of nowhere for who has no end of materials.
-    pub(super) fn ammunition(&mut self) -> Option<(Option<usize>, Stack)> {
+    pub(super) fn ammunition(&mut self, rockets: bool) -> Option<(Option<usize>, Stack)> {
         let selected = usize::from(self.player.selected_slot);
         let infinite = self.player.abilities.instabuild;
         let slots = &self.player.inventory_mut().slots;
         let held = [super::eating::OFF_HAND_SLOT, selected];
-        let found = held.into_iter().chain(0..SLOTS).find_map(|slot| {
+        let usual = held.into_iter().map(|slot| (slot, rockets));
+        let others = (0..SLOTS).map(|slot| (slot, false));
+        let found = usual.chain(others).find_map(|(slot, rockets)| {
             let Some(Slot::Stack(stack)) = slots.get(slot) else {
                 return None;
             };
-            is_arrow(stack).then(|| (Some(slot), stack.clone()))
+            let fits = is_arrow(stack) || rockets && stack.kind.item == Item::FIREWORK_ROCKET;
+            fits.then(|| (Some(slot), stack.clone()))
         });
         found.or_else(|| infinite.then(|| (None, Stack::plain(Item::ARROW, 1))))
     }
@@ -213,7 +216,7 @@ impl Game {
         if bow.kind.item != Item::BOW || f64::from(pow) < 0.1 {
             return;
         }
-        let Some((slot, ammunition)) = playing.ammunition() else {
+        let Some((slot, ammunition)) = playing.ammunition(false) else {
             return;
         };
         // `useAmmo`: none is spent in creative, nor a plain arrow with infinity.
