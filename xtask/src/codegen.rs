@@ -201,6 +201,8 @@ fn write_items(
             Ok(format!("Some(({uses:?}, {speed:?}))"))
         });
         let brewed = brewed.transpose()?.unwrap_or_else(|| "None".to_owned());
+        let compostable = components.get("minecraft:compostable");
+        let compostable = compostable.map(|one| text(&one["layers"])).transpose()?;
         let modifiers = write_modifiers(components, attributes)?;
         let weapon = components.get("minecraft:weapon");
         // The report leaves a damage of one out.
@@ -252,7 +254,7 @@ fn write_items(
               swappable: {swappable}, equip_sound: {equip_sound:?}, repairable: {repairable:?}, enchantability: {enchantable:?}, \
               damage_resistant: {resistant:?}, bundle: {bundle}, tool: {tool}, \
               consumable: {consumable}, food: {food}, use_remainder: {remainder:?}, \
-              use_cooldown: {cooldown:?}, cooking_fuel: {fuel}, brewing_fuel: {brewed}, attribute_modifiers: &[{modifiers}], \
+              use_cooldown: {cooldown:?}, cooking_fuel: {fuel}, brewing_fuel: {brewed}, compostable: {compostable:?}, attribute_modifiers: &[{modifiers}], \
               weapon_damage: {weapon:?}, attack_range: {range}, \
               piercing_weapon: {piercing}, attack_animation: {animation:?}, \
               blocks_attacks: {blocking}, kinetic_weapon: {kinetic}, disable_blocking_seconds: {disables:?}, \

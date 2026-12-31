@@ -588,6 +588,10 @@ impl LoadedChunks {
             Ticked::Becomes(new) => {
                 self.change_block(scheduled.pos, new, UPDATE_ALL);
             }
+            Ticked::Heard(new, sound) => {
+                self.change_block(scheduled.pos, new, UPDATE_ALL);
+                return Some(sound);
+            }
             Ticked::Released(new, sound) => {
                 self.change_block(scheduled.pos, new, UPDATE_ALL);
                 self.switch_changed(scheduled.pos, new);

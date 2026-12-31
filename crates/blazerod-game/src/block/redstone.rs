@@ -305,6 +305,10 @@ impl LoadedChunks {
         if state.block() == Block::SCAFFOLDING {
             self.schedule_tick(pos, state.block(), 1, NORMAL_PRIORITY);
         }
+        // `ComposterBlock.onPlace`: a full one ripens a second later.
+        if state.block() == Block::COMPOSTER && state.get(properties::LEVEL) == Some(7) {
+            self.schedule_tick(pos, state.block(), 20, NORMAL_PRIORITY);
+        }
         // `TripWireBlock.onPlace`.
         if state.block() == Block::TRIPWIRE && old.block() != Block::TRIPWIRE {
             self.string_changes(pos, state);

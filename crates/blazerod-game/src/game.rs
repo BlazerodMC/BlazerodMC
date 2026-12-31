@@ -61,6 +61,7 @@ mod cloud;
 mod column_tests;
 mod combat;
 mod commands;
+mod composters;
 #[cfg(test)]
 mod cow_bench;
 mod crafters;
@@ -86,6 +87,7 @@ mod experience;
 mod falling;
 mod fire;
 mod floating;
+mod flower_pots;
 mod fluids;
 mod freezing;
 mod furnaces;
