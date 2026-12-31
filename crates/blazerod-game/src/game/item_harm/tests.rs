@@ -1,8 +1,10 @@
 use blazerod_data::{Block, Item, SoundEvent};
 use blazerod_nbt::Tag;
 
+use crate::collision::BlockView;
 use crate::game::Game;
 use crate::game::mobs::tests::{ready, received, run};
+use crate::game::weather::tests::land;
 use crate::world_change::UPDATE_ALL;
 
 /// A game with `item` lying in the cell 4 4, in which `block` is, and `under` below it.
@@ -104,6 +106,59 @@ fn an_item_which_burns_goes_on_burning_until_water_and_shows_it() {
     assert!(fire == -1 && flags.contains("Byte(0)"), "{fire} {flags}");
     let saved = game.items().iter().next().unwrap().save();
     assert_eq!(saved.get("Fire").and_then(Tag::as_int), Some(-1));
+}
+
+/// The test world is too hot for rain: this one is in the plains.
+#[test]
+fn rain_puts_a_burning_item_out() {
+    let (mut game, player) = land("minecraft:plains", false);
+    game.input(player, crate::game::Input::Loaded).unwrap();
+    run(&mut game, "weather rain");
+    for _ in 0..40 {
+        game.tick();
+    }
+    let [x, y, z] = game.players[&player].player.position;
+    let item = "{Item:{id:\"minecraft:stone\",count:1},Fire:300s}";
+    run(
+        &mut game,
+        &format!("summon item {x} {y} {} {item}", z + 4.0),
+    );
+    game.tick();
+    assert_eq!(game.items().iter().next().unwrap().fire, -1);
+}
+
+/// One tick of lava leaves it alight with a point left, which the fire then takes.
+#[test]
+fn lava_sets_an_item_alight() {
+    let (mut game, _, floor) = lying("stone", Block::LAVA, Block::STONE, "");
+    game.tick();
+    assert_eq!(game.items().iter().next().unwrap().fire, 300);
+    let at = [4, floor, 4];
+    game.chunks
+        .change_block(at, Block::AIR.default_state(), UPDATE_ALL);
+    let ticks = (1..100).find(|_| {
+        game.tick();
+        left(&game).is_empty()
+    });
+    assert!(ticks.is_some_and(|ticks| ticks <= 21), "{ticks:?}");
+}
+
+#[test]
+fn a_cauldron_and_powder_snow_put_a_burning_item_out_and_are_spent() {
+    let water = Block::WATER_CAULDRON.default_state();
+    let full = water.with_property("level", "3").unwrap();
+    let less = water.with_property("level", "2").unwrap();
+    let snow = Block::POWDER_SNOW.default_state();
+    let air = Block::AIR.default_state();
+    for (before, after, griefing) in [(full, less, true), (snow, air, true), (snow, snow, false)] {
+        let (mut game, _, floor) = lying("stone", Block::AIR, Block::STONE, ",Fire:300s");
+        run(&mut game, &format!("gamerule mob_griefing {griefing}"));
+        let at = [4, floor, 4];
+        game.chunks.change_block(at, before, UPDATE_ALL);
+        game.tick();
+        assert_eq!(game.items().iter().next().unwrap().fire, -1, "{before:?}");
+        assert_eq!(game.chunks.block_state(4, floor, 4), Some(after));
+    }
 }
 
 #[test]

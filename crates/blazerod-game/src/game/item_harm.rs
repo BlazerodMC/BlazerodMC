@@ -27,6 +27,8 @@ struct Contact {
     lava: bool,
     cactus: bool,
     water: bool,
+    /// The cauldron or the powder snow which puts its fire out, and is spent by it.
+    quench: Option<[i32; 3]>,
 }
 
 impl Game {
@@ -70,6 +72,9 @@ impl Game {
                         Block::SOUL_FIRE => contact.fire = Some(2.0),
                         Block::LAVA_CAULDRON => contact.lava = true,
                         Block::CACTUS => contact.cactus = true,
+                        Block::WATER_CAULDRON
+                        | Block::POWDER_SNOW_CAULDRON
+                        | Block::POWDER_SNOW => contact.quench = Some([x, y, z]),
                         _ => {}
                     }
                 }
@@ -97,7 +102,8 @@ impl Game {
         let in_fire = DAMAGE_TYPE.registry.id("minecraft:in_fire");
         let immune = in_fire.is_some_and(|kind| resists(&item.stack, kind));
         let mut gone = false;
-        if (contact.water || immune) && item.fire > 0 {
+        let quenched = contact.quench.filter(|_| item.fire > 0);
+        if (contact.water || quenched.is_some() || immune) && item.fire > 0 {
             item.fire = -1;
         }
         if item.fire > 0 {
@@ -142,6 +148,12 @@ impl Game {
         }
         for stack in spilt {
             self.spawn_item(at, stack);
+        }
+        if let Some(cell) = quenched {
+            self.lower_cauldron(cell);
+            if self.game_rules.values.mob_griefing {
+                self.melt_snow(cell);
+            }
         }
     }
 }
