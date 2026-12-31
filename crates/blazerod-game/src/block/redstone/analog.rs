@@ -127,7 +127,8 @@ impl LoadedChunks {
             "BeehiveBlock" => state.get(properties::HONEY_LEVEL),
             "CopperBulbBlock" | "WeatheringCopperBulbBlock" => state.get(properties::LIT).map(full),
             // Empty, they give nothing whatever else they hold.
-            "JukeboxBlock" => (state.get(properties::HAS_RECORD) == Some(false)).then_some(0),
+            "JukeboxBlock" => Some(self.record_signal(pos)),
+            "ChiseledBookShelfBlock" => Some(self.bookshelf_signal(pos)),
             "LecternBlock" => match state.get(properties::HAS_BOOK) {
                 Some(true) => Some(self.lectern_signal(pos)),
                 _ => Some(0),

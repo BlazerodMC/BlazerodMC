@@ -77,7 +77,7 @@
 | ITM-0073 | `banner_patterns` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0074 | `base_color` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0075 | `bees` component | reports/registries.json (data_component_type) | #76 | todo | | |
-| ITM-0076 | `block_entity_data` component | reports/registries.json (data_component_type) | #76 | todo | | |
+| ITM-0076 | `block_entity_data` component | reports/registries.json (data_component_type) | #76 | wip | | `block_entity_data::it_goes_over_the_network_as_the_type_and_a_compound`, `game::place::data_tests::an_item_given_with_data_places_it` (lacks: the operator warning is the client's) |
 | ITM-0077 | `block_state` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0078 | `block_transformer` component | reports/registries.json (data_component_type) | #76 | done | #1019 | `the_component_says_what_a_stack_does` |
 | ITM-0079 | `blocks_attacks` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
@@ -123,14 +123,14 @@
 | ITM-0119 | `food` component | reports/registries.json (data_component_type) | #78 | done | #632 | game::eating::tests::each_consumable_is_eaten_as_vanilla_does, game::eating::tests::the_remainder_of_one_of_a_stack_goes_elsewhere_or_falls |
 | ITM-0120 | `fox/variant` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0121 | `frog/variant` component | reports/registries.json (data_component_type) | #78 | todo | | |
-| ITM-0122 | `glider` component | reports/registries.json (data_component_type) | #78 | todo | | |
+| ITM-0122 | `glider` component | reports/registries.json (data_component_type) | #78 | done | #1164 | `game::gliding::tests` |
 | ITM-0123 | `horse/variant` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0124 | `instrument` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0125 | `intangible_projectile` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0126 | `interact_animation` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0127 | `item_model` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0128 | `item_name` component | reports/registries.json (data_component_type) | #78 | todo | | |
-| ITM-0129 | `jukebox_playable` component | reports/registries.json (data_component_type) | #78 | todo | | |
+| ITM-0129 | `jukebox_playable` component | reports/registries.json (data_component_type) | #78 | done | #1157 | game::jukebox::tests::what_plays_is_what_the_component_says |
 | ITM-0130 | `kinetic_weapon` component | reports/registries.json (data_component_type) | #79 | done | | `game::combat::tests::charge::a_stored_charge_which_the_codec_refuses_leaves_that_of_the_item` |
 | ITM-0131 | `llama/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0132 | `lock` component | reports/registries.json (data_component_type) | #79 | wip | #894 | (missing: the predicate of a lock is not evaluated, so a locked container opens for no item) |
@@ -448,7 +448,7 @@
 | ITM-0444 | Block placement: canPlace, survival and entity obstruction checks | world/item/BlockItem.java place | #92 | done | #894, #1002 | game::place::tests::what_vanilla_refuses_places_nothing_and_resends_the_blocks, game::place::tests::a_spectator_does_not_stand_in_the_way, plants_are_placed_as_vanilla_places_them, `game::place::tests::creatures_falling_blocks_and_lit_tnt_stand_in_the_way_and_nothing_else` |
 | ITM-0445 | Edible block item consumed if placement fails | world/item/BlockItem.java useOn | #92 | todo | | |
 | ITM-0446 | Application of state properties (block_state) after placement | world/item/BlockItem.java updateBlockStateFromTag | #92 | todo | | |
-| ITM-0447 | block_entity_data applied only if the type is identical; types reserved for operators | world/item/BlockItem.java updateCustomBlockEntityTag | #92 | todo | | |
+| ITM-0447 | block_entity_data applied only if the type is identical; types reserved for operators | world/item/BlockItem.java updateCustomBlockEntityTag | #92 | wip | | `game::place::data_tests::a_spawner_takes_the_data_of_an_operator_in_creative_alone`, `game::place::data_tests::data_of_another_type_is_left_and_data_not_read_keeps_the_item` (lacks: the data of some block entities is not read; spawn eggs and `entity_data` are apart) |
 | ITM-0448 | Destruction of a container item (shulker box) on the ground: contents ejected | world/item/BlockItem.java onDestroyed | #92 | todo | | |
 | ITM-0449 | placed_block advancement trigger on placement | world/item/BlockItem.java place | #93 | todo | | |
 | ITM-0450 | Boat placement by ray (fluids included), refused if player is in an entity box or collision | world/item/BoatItem.java use | #93 | wip | | `game::boats::tests::a_boat_is_not_set_into_another_nor_from_within_one` (missing: chest boats, flowing water is not aimed at) |
@@ -522,7 +522,7 @@
 | ITM-0518 | Opening of the book screen by the server | world/item/WritableBookItem.java use | #96 | todo | | |
 | ITM-0519 | can_break/can_place_on predicates with block entity NBT and cache of the last tested block | world/item/AdventureModePredicate.java test | #92 | todo | | |
 | ITM-0520 | Filling a container: stack converted, surplus into the inventory or dropped, creative without duplicate | world/item/ItemUtils.java createFilledResult | #95 | todo | | |
-| ITM-0521 | Jukebox playback: song duration, event every 20 ticks, automatic stop | world/item/JukeboxSongPlayer.java tick | #95 | todo | | |
+| ITM-0521 | Jukebox playback: song duration, event every 20 ticks, automatic stop | world/item/JukeboxSongPlayer.java tick | #95 | done | #1157 | game::jukebox::tests::a_song_stops_a_second_after_its_end_and_the_disc_stays, notes_rise_every_second |
 | ITM-0522 | Min/max attack reach per weapon, creative and mob variants, hitbox margin | world/item/component/AttackRange.java isInRange | #96 | wip | | `game::combat::tests::the_reach_is_that_of_the_attribute_with_three_blocks_of_leeway` (missing: creatures do not read their variant of the range) |
 | ITM-0523 | Blocking: reduction according to horizontal angle and damage type (base + factor) | world/item/component/BlocksAttacks.java resolveBlockedDamage | #97 | done | | `game::combat::tests::shield::a_shield_stops_nothing_from_behind_or_before_its_delay` |
 | ITM-0524 | Blocking active after a delay (block_delay_seconds) | world/item/component/BlocksAttacks.java blockDelayTicks | #97 | done | | `game::combat::tests::shield::a_shield_stops_nothing_from_behind_or_before_its_delay` |

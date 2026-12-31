@@ -124,6 +124,15 @@ fn a_book_with_nothing_to_draw_is_enchanted_all_the_same_and_an_emptied_one_is_n
     assert_eq!(after, alone.next_int_bounded(1_000_000));
 }
 
+/// A loot table is not a trade: `include_additional_cost_component` draws nothing in it.
+#[test]
+fn a_loot_table_draws_no_price_for_its_enchantment() {
+    let plain = r##"{"type":"enchant_randomly","options":"#on_random_loot"}"##;
+    let priced = r##"{"type":"enchant_randomly","options":"#on_random_loot",
+        "include_additional_cost_component":true}"##;
+    assert_eq!(rolled("book", priced), rolled("book", plain));
+}
+
 #[test]
 fn a_stack_is_enchanted_with_levels_once_and_from_known_options() {
     let once = r#"{"type":"enchant_with_levels","levels":30}"#;
@@ -135,7 +144,7 @@ fn a_stack_is_enchanted_with_levels_once_and_from_known_options() {
         (once, true),
         (&twice, false),
         (unknown, false),
-        (trade, false),
+        (trade, true),
     ] {
         let json = format!(
             r#"{{"pools":[{{"rolls":1,"entries":[{{"type":"item","name":"book","modifier":{modifier}}}]}}]}}"#
@@ -154,6 +163,7 @@ fn a_drawn_component_is_given_to_the_stack() {
         potion: None,
         damage: 0,
         amplifier: None,
+        trim: None,
         enchantments: Vec::new(),
         stew: None,
         chart: None,
@@ -240,6 +250,7 @@ fn a_stew_and_an_enchanted_armour_are_given_their_components() {
         potion: None,
         damage: 0,
         amplifier: None,
+        trim: None,
         enchantments: Vec::new(),
         stew: Some((MobEffect::POISON, 200)),
         chart: None,

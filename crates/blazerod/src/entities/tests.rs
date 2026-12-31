@@ -202,3 +202,24 @@ fn a_chunk_which_cannot_be_written_asks_about_the_disk_once() {
     assert_eq!(disk.take_warnings(), 0);
     assert!(files.unwritten.is_empty());
 }
+
+#[test]
+fn an_entity_too_deep_to_be_read_back_is_lost_alone() {
+    let dir = test_dir("entities-deep");
+    let files = start(&dir);
+    // The entity and its `levels - 1` compounds below it.
+    let deep = |uuid, levels: usize| {
+        let mut held = Compound::new();
+        for _ in 2..levels {
+            let mut outer = Compound::new();
+            outer.insert("a", Tag::Compound(held));
+            held = outer;
+        }
+        let mut entity = entity(uuid, "deep");
+        entity.insert("held", Tag::Compound(held));
+        entity
+    };
+    let kept = deep(1, MAX_DEPTH - 2);
+    write(&files, vec![deep(2, MAX_DEPTH - 1), kept.clone()], true);
+    assert_eq!(stored(files), Some(vec![kept]));
+}

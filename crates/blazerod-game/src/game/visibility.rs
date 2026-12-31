@@ -159,7 +159,7 @@ impl Body {
         self.data.set(MAIN_HAND, EntityValue::HumanoidArm(hand));
     }
 
-    /// `handlePlayerCommand`. With no bed, mount or elytra, the rest has no effect.
+    /// `handlePlayerCommand`. With no bed or mount, the rest has no effect; gliding starts in [`super::gliding`].
     pub(super) fn command(&mut self, command: PlayerCommandAction) {
         match command {
             PlayerCommandAction::StartSprinting | PlayerCommandAction::StopSprinting => {
@@ -167,8 +167,6 @@ impl Body {
                 self.data.set_flag(SPRINT, sprinting);
                 self.attributes.set_sprinting(sprinting);
             }
-            // `stopFallFlying` raises then lowers the flag: the flags are sent again.
-            PlayerCommandAction::StartFallFlying => self.data.touch(FLAGS),
             _ => {}
         }
     }
@@ -277,8 +275,10 @@ impl Game {
         if !self.tracker.set(viewer, target, now) {
             return;
         }
-        let packets = if now {
-            self.appearance(target)
+        let packets: Vec<_> = if now {
+            // With the vehicle they sit in, which must be told again of who is new.
+            let seated = self.passengers_of_the_vehicle(target);
+            self.appearance(target).into_iter().chain(seated).collect()
         } else {
             removal(target).into_iter().collect()
         };

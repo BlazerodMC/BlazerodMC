@@ -567,6 +567,17 @@ fn a_pearl_ends_the_fall_of_its_thrower() {
     assert_eq!(game.players[&id].player.fall_distance, 0.0);
 }
 
+/// One in a boat leaves it for where the pearl lands.
+#[test]
+fn a_pearl_takes_its_thrower_off_their_boat() {
+    let (mut game, id) = thrower(GameType::Survival, "minecraft:ender_pearl", 1, 0.0);
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.vehicle = Some(999);
+    let owner = playing.uuid;
+    game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5]);
+    assert_eq!(game.players[&id].riding(), None);
+}
+
 /// Who sees whom is looked at again where the thrower arrives, as after `/tp`.
 #[test]
 fn the_arrival_is_followed_up() {

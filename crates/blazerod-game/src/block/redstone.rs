@@ -24,6 +24,7 @@ mod tripwire;
 mod wire;
 use crate::collision::BlockView;
 use crate::loaded_chunks::LoadedChunks;
+use crate::loaded_chunks::STOP_MUSIC;
 use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE};
 pub(crate) use analog::has_analog;
 pub(crate) use diode::{holds_diode, locked};
@@ -35,6 +36,23 @@ pub(crate) use wire::{holds_wire, placed as placed_wire, shape as wire_shape};
 pub(crate) const MAX_SIGNAL: u8 = 15;
 /// The game ticks a lamp stays lit once nothing powers it.
 const LAMP_DELAY: i32 = 4;
+/// The game ticks a struck lightning rod stays powered.
+const ROD_DELAY: i32 = 8;
+/// `LevelEvent.PARTICLES_ELECTRIC_SPARK`, its data being the axis of the rod.
+const SPARKS: i32 = 3002;
+
+/// Whether `state` is a lightning rod, of any copper.
+pub(crate) fn is_lightning_rod(state: BlockState) -> bool {
+    matches!(
+        state.block().class(),
+        "LightningRodBlock" | "WeatheringLightningRodBlock"
+    )
+}
+
+/// A rod which was just struck.
+fn is_on_rod(state: BlockState) -> bool {
+    is_lightning_rod(state) && state.get(properties::POWERED) == Some(true)
+}
 
 /// Whether `state` is a lever or a button, and which side of it its support is not on
 /// (`getConnectedDirection`).
@@ -66,11 +84,11 @@ fn unknown_source(state: BlockState) -> bool {
         || observer::is_observer(state)
         || keeps_its_power(state)
         || is_hook(state)
-        || state.block() == Block::LECTERN;
-    let quiet = state.get(properties::POWERED) == Some(false)
-        || state.get(properties::POWER) == Some(0)
-        // A jukebox gives only while a song plays.
-        || state.get(properties::HAS_RECORD) == Some(false);
+        || is_lightning_rod(state)
+        || state.block() == Block::LECTERN
+        || state.block() == Block::JUKEBOX;
+    let quiet =
+        state.get(properties::POWERED) == Some(false) || state.get(properties::POWER) == Some(0);
     state.signal_source() && !known && !quiet
 }
 
@@ -138,7 +156,8 @@ fn own_signal(state: BlockState, towards: Direction) -> u8 {
     let gives = state.block().class() == "PoweredBlock"
         || is_on_switch(state)
         || is_on_hook(state)
-        || is_on_lectern(state);
+        || is_on_lectern(state)
+        || is_on_rod(state);
     if gives { MAX_SIGNAL } else { 0 }
 }
 
@@ -162,8 +181,9 @@ fn direct_signal(state: BlockState, towards: Direction) -> u8 {
         is_on_hook(state) && state.get(properties::FACING).map(Direction::of) == Some(towards);
     let gives = hook
         || is_on_switch(state) && switch_front(state) == Some(towards)
-        // A lectern powers what it stands on.
-        || is_on_lectern(state) && towards == Direction::Up;
+        // A lectern powers what it stands on, and a rod too.
+        || is_on_lectern(state) && towards == Direction::Up
+        || is_on_rod(state) && state.get(properties::FACING).map(Direction::of) == Some(towards);
     if gives { MAX_SIGNAL } else { 0 }
 }
 
@@ -217,6 +237,8 @@ pub(super) fn signal(view: &impl BlockView, pos: [i32; 3], towards: Direction, w
         true if wires => wire::signal(view, pos, state, towards),
         true => 0,
         false if diode::is_comparator(state) => comparator_signal(view, pos, state, towards),
+        // A jukebox gives only while a song plays.
+        false if state.block() == Block::JUKEBOX => u8::from(view.song_playing(pos)) * MAX_SIGNAL,
         false => own_signal(state, towards),
     };
     match state.redstone_conductor() {
@@ -298,6 +320,41 @@ impl LoadedChunks {
         }
     }
 
+    /// `LightningRodBlock.onLightningStrike`, nothing for another block.
+    pub(crate) fn strike_rod(&mut self, pos: [i32; 3]) {
+        let [x, y, z] = pos;
+        let state = self.block_state(x, y, z);
+        let Some(state) = state.filter(|&state| is_lightning_rod(state)) else {
+            return;
+        };
+        if let Some(on) = state.set(properties::POWERED, true) {
+            self.change_block(pos, on, UPDATE_ALL);
+        }
+        self.rod_notifies(pos, state);
+        self.schedule_tick(pos, state.block(), ROD_DELAY, NORMAL_PRIORITY);
+        let axis = match state.get(properties::FACING).map(Direction::of) {
+            Some(Direction::East | Direction::West) => 0,
+            Some(Direction::North | Direction::South) => 2,
+            _ => 1,
+        };
+        self.level_events.push((pos, SPARKS, axis));
+    }
+
+    /// `LightningRodBlock.tick`.
+    pub(crate) fn rod_tick(&mut self, pos: [i32; 3], state: BlockState) {
+        if let Some(off) = state.set(properties::POWERED, false) {
+            self.change_block(pos, off, UPDATE_ALL);
+        }
+        self.rod_notifies(pos, state);
+    }
+
+    /// `updateNeighbours` of a rod: around the block it stands on.
+    fn rod_notifies(&mut self, pos: [i32; 3], state: BlockState) {
+        if let Some(facing) = state.get(properties::FACING).map(Direction::of) {
+            self.update_neighbors(facing.opposite().from(pos), state.block());
+        }
+    }
+
     /// `onPlace` of the block `state` which took the place of `old` at `pos`.
     pub(crate) fn signal_placed(&mut self, pos: [i32; 3], state: BlockState, old: BlockState) {
         // `TargetBlock.onPlace`: a signal which nothing will end is dropped.
@@ -312,6 +369,11 @@ impl LoadedChunks {
             {
                 self.change_block(pos, quiet, UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
             }
+        }
+        // `LightningRodBlock.onPlace`: one which is powered and waits for nothing is to go
+        // quiet, as one which has just weathered.
+        if is_on_rod(state) && state.block() != old.block() {
+            self.schedule_tick(pos, state.block(), ROD_DELAY, NORMAL_PRIORITY);
         }
         // `ScaffoldingBlock.onPlace`: it looks at what holds it a tick later.
         if state.block() == Block::SCAFFOLDING {
@@ -477,6 +539,12 @@ impl LoadedChunks {
         if old.block_entity() && has_analog(old) {
             self.output_changed(pos, old.block());
         }
+        if old.block() == Block::JUKEBOX {
+            self.level_events.push((pos, STOP_MUSIC, 0));
+            if old.get(properties::HAS_RECORD) == Some(true) {
+                self.update_neighbors(pos, old.block());
+            }
+        }
         if old.block() == Block::TRIPWIRE {
             let gone = old.set(properties::POWERED, true).unwrap_or(old);
             self.string_changes(pos, gone);
@@ -484,6 +552,8 @@ impl LoadedChunks {
             self.hook_removed(pos, old);
         } else if old.block().class() == "ShelfBlock" {
             self.shelf_left(pos, old);
+        } else if is_on_rod(old) {
+            self.rod_notifies(pos, old);
         } else if is_on_lectern(old) {
             self.update_neighbors([pos[0], pos[1] - 1, pos[2]], old.block());
         } else if is_on_switch(old) {

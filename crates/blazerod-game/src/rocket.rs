@@ -1,6 +1,6 @@
 //! A firework rocket in flight (`FireworkRocketEntity`): it climbs ever faster, or flies straight
-//! when it was shot, until its time is over or it meets something. Rockets attached to a gliding
-//! player are not there, as gliding is not.
+//! when it was shot, until its time is over or it meets something. One used in a glide goes with
+//! the glider and pushes them.
 
 use std::ops::{Deref, DerefMut};
 
@@ -39,6 +39,8 @@ pub struct Rocket {
     pub(crate) left_owner: bool,
     /// Shot by a crossbow or a dispenser: it flies straight.
     pub shot: bool,
+    /// The player it goes with, by entity ID: 0 once that player has died or left.
+    pub(crate) attached: Option<i32>,
     pub(crate) life: i32,
     pub(crate) lifetime: i32,
     /// What it met in this tick, for the game.
@@ -95,6 +97,7 @@ impl Rocket {
             owner_id: 0,
             left_owner: false,
             shot: false,
+            attached: None,
             life: 0,
             lifetime: 0,
             struck: None,
@@ -141,7 +144,7 @@ impl Rocket {
     /// What it moves by in its next tick.
     pub(crate) fn next_movement(&self) -> [f64; 3] {
         let [x, y, z] = self.velocity;
-        if self.shot {
+        if self.shot || self.attached.is_some() {
             return [x, y, z];
         }
         let haste = if self.horizontal_collision {
@@ -153,7 +156,7 @@ impl Rocket {
     }
 
     /// One tick. True when the game has something to do: the launch is to be heard, it met
-    /// something, or its time is over.
+    /// something, its time is over, or it goes with a glider, whom the game moves it with.
     pub(crate) fn tick(
         &mut self,
         world: &impl BlockView,
@@ -170,8 +173,10 @@ impl Rocket {
         let owner = self.owner.filter(|_| !self.left_owner);
         let grown = margin_of(u32::try_from(self.life).unwrap_or(0));
         let met = first_met(targets, from, end, grown, owner);
-        self.body.travel(world, collider, false, 0.0);
-        self.velocity = movement;
+        if self.attached.is_none() {
+            self.body.travel(world, collider, false, 0.0);
+            self.velocity = movement;
+        }
         self.left_owner =
             self.left_owner || clear_of_owner(self.owner, self.bounds(), movement, targets);
         self.struck = match met {
@@ -183,7 +188,8 @@ impl Rocket {
         self.pitch = lerp_rotation(self.pitch, pitch);
         self.life = self.life.saturating_add(1);
         self.removed |= self.position[1] < f64::from(min_y - 64);
-        !self.removed && (self.life == 1 || self.struck.is_some() || self.spent())
+        let told = self.attached.is_some() || self.life == 1;
+        !self.removed && (told || self.struck.is_some() || self.spent())
     }
 }
 

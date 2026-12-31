@@ -332,6 +332,27 @@ fn what_is_not_written_is_refused() {
         rule[key] = value;
         list(vec![rule])
     };
+    let of = |key: &str, value: Value| {
+        let mut list = json!({"processors": [capped(1, "sandstone")]});
+        list["processors"][0][key] = value;
+        list
+    };
+    let state = json!({"processor_type": "rule", "rules": [{"input_predicate":
+        {"predicate_type": "blockstate_match", "block_state": {"id": "minecraft:stone"}},
+        "location_predicate": {"predicate_type": "always_true"},
+        "output_state": "minecraft:stone"}]});
+    let mut unknown = capped(1, "sandstone");
+    unknown["delegate"]["rules"][0]["block_entity_modifier"]["loot_table"] = json!("a:none");
+    for (list, why) in [
+        (of("limit", json!(0)), "limit"),
+        (of("limit", json!({"type": "uniform"})), "limit"),
+        (of("delegate", capped(1, "sandstone")), "anything but rules"),
+        (of("delegate", state), "for a state"),
+        (json!({"processors": [unknown]}), "unknown loot"),
+    ] {
+        let refused = refused(well(json!("a:l")), list);
+        assert!(refused.contains(why), "{why}: {refused}");
+    }
     for (element, processors, why) in [
         (
             json!({"element_type": "list_pool_element"}),
@@ -535,6 +556,143 @@ fn a_block_rots_by_the_draw_of_its_place() {
         .iter()
         .filter(|one| one.state.block() != Block::SANDSTONE_SLAB);
     assert_eq!(left, others.copied().collect::<Vec<_>>());
+}
+
+/// The well through `processors`, what is asked of the whole piece included, as written
+/// within `x` of 0 to `east` in a world of `seed`.
+fn written(processors: Value, east: i32, seed: i64) -> Vec<Placed> {
+    let element = (single(WELL, processors), 1);
+    let registries = pack(json!({"a:p": pool("a:p", &[element])}), json!({}));
+    let pools = Pools::load(&registries, &["a:p"]).unwrap();
+    let Element::Template(piece) = &pools.pool(0).elements[0] else {
+        panic!("not a template");
+    };
+    let bounds = BoundingBox {
+        min: [-64, -64, -64],
+        max: [east, 319, 64],
+    };
+    piece.written_blocks([3, 62, -7], Rotation::Quarter, &Ground, bounds, seed)
+}
+
+/// A `capped` processor which turns up to `limit` blocks `from` into suspicious gravel.
+fn capped(limit: i64, from: &str) -> Value {
+    json!({"processor_type": "capped", "limit": limit, "delegate": {
+        "processor_type": "rule", "rules": [{
+            "input_predicate": {"predicate_type": "block_match", "block": from},
+            "location_predicate": {"predicate_type": "always_true"},
+            "output_state": "minecraft:suspicious_gravel",
+            "block_entity_modifier": {"type": "append_loot",
+                "loot_table": "minecraft:archaeology/trail_ruins_common"}}]}})
+}
+
+/// `capped` changes as many blocks as its limit, taken over the whole piece in an order
+/// of the seed and the place, each with loot whose seed is drawn at its own place.
+#[test]
+fn a_capped_processor_changes_so_many_blocks_of_the_whole_piece() {
+    let gravel = |blocks: &[Placed]| {
+        let found = blocks
+            .iter()
+            .filter(|one| one.state.block() == Block::SUSPICIOUS_GRAVEL);
+        found.copied().collect::<Vec<_>>()
+    };
+    let plain = written(json!([]), 64, 5);
+    let sandstone = plain
+        .iter()
+        .filter(|one| one.state.block() == Block::SANDSTONE)
+        .count();
+    assert!(sandstone > 6);
+    let whole = written(json!([capped(3, "sandstone")]), 64, 5);
+    let taken = gravel(&whole);
+    assert_eq!((whole.len(), taken.len()), (plain.len(), 3));
+    for one in &taken {
+        let [x, y, z] = one.pos;
+        let seed = LegacyRandom::new(position_seed(x, y, z)).next_long();
+        let table = "minecraft:archaeology/trail_ruins_common";
+        assert_eq!(one.loot, Some(Loot { table, seed }));
+    }
+    assert!(whole.iter().filter(|one| one.loot.is_some()).count() == 3);
+    // Another world takes others.
+    assert_ne!(
+        gravel(&written(json!([capped(3, "sandstone")]), 64, 6)),
+        taken
+    );
+    // A chunk which holds only part of the piece has the same blocks of it: the choice is
+    // that of the whole.
+    let east = taken.iter().map(|one| one.pos[0]).min().unwrap();
+    let cut = written(json!([capped(3, "sandstone")]), east, 5);
+    assert!(cut.len() < whole.len());
+    let expected = whole.iter().filter(|one| one.pos[0] <= east);
+    assert_eq!(cut, expected.copied().collect::<Vec<_>>());
+    // A second takes what the first left, and a limit over what there is takes it all.
+    let both = json!([capped(3, "sandstone"), capped(2, "sandstone")]);
+    assert_eq!(gravel(&written(both, 64, 5)).len(), 5);
+    let all = written(json!([capped(1000, "sandstone")]), 64, 5);
+    assert_eq!(gravel(&all).len(), sandstone);
+}
+
+/// The blocks taken are the first that match in the order in which vanilla's
+/// `Util.toShuffledList` puts the 127 of the piece, with the random `CappedProcessor`
+/// takes at the piece's place: its first indices for two worlds, printed by vanilla's
+/// own classes.
+#[test]
+fn a_capped_processor_takes_the_blocks_vanillas_takes() {
+    let orders: [(i64, [usize; 32]); 2] = [
+        (
+            5,
+            [
+                126, 24, 40, 120, 17, 103, 31, 2, 10, 14, 33, 68, 81, 0, 29, 109, 121, 70, 11, 102,
+                48, 53, 123, 73, 119, 115, 43, 76, 16, 83, 110, 75,
+            ],
+        ),
+        (
+            -4023,
+            [
+                16, 95, 47, 126, 7, 94, 63, 104, 92, 106, 72, 90, 62, 54, 111, 11, 3, 1, 69, 80,
+                79, 118, 22, 27, 93, 36, 34, 38, 78, 110, 125, 108,
+            ],
+        ),
+    ];
+    for (seed, order) in orders {
+        let plain = written(json!([]), 64, seed);
+        assert_eq!(plain.len(), 127);
+        let sandstone = |&i: &usize| plain[i].state.block() == Block::SANDSTONE;
+        let mut first: Vec<usize> = order.into_iter().filter(sandstone).take(6).collect();
+        assert_eq!(first.len(), 6);
+        first.sort_unstable();
+        let taken = written(json!([capped(6, "sandstone")]), 64, seed);
+        let taken = taken
+            .iter()
+            .filter(|one| one.state.block() == Block::SUSPICIOUS_GRAVEL);
+        let taken: Vec<_> = taken.map(|one| one.pos).collect();
+        let expected: Vec<_> = first.iter().map(|&i| plain[i].pos).collect();
+        assert_eq!(taken, expected, "seed {seed}");
+    }
+}
+
+#[test]
+fn the_trail_ruins_are_read_whole_from_the_prepared_data() {
+    let registries = Registries::from_entries(&entries()).unwrap();
+    let pools = Pools::load(&registries, &["minecraft:trail_ruins/tower"]).unwrap();
+    assert!(pools.can_be_saved());
+    let mut templates = std::collections::BTreeSet::new();
+    let mut lists = std::collections::BTreeSet::new();
+    for element in pools.pools.iter().flat_map(|pool| &pool.elements) {
+        let Element::Template(piece) = element else {
+            assert!(matches!(element, Element::Empty));
+            continue;
+        };
+        templates.insert(piece.name.as_str());
+        lists.extend(piece.processors.as_deref());
+    }
+    assert_eq!(templates.len(), 84);
+    assert_eq!(
+        lists.into_iter().collect::<Vec<_>>(),
+        [
+            "minecraft:trail_ruins_houses_archaeology",
+            "minecraft:trail_ruins_roads_archaeology",
+            "minecraft:trail_ruins_tower_top_archaeology",
+        ]
+    );
 }
 
 /// The villages have only legacy elements: the two kinds on a template with a data marker.

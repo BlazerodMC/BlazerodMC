@@ -19,11 +19,13 @@ use std::time::UNIX_EPOCH;
 
 use blazerod_data::synced::WORLDGEN_BIOME;
 use blazerod_game::generation::{Generator, NoiseGenerator};
+use blazerod_game::loaded_chunks::poi::Found;
 use blazerod_game::loaded_chunks::{LoadedChunk, Loading};
 use blazerod_nbt::{Compound, Tag, read_named};
 use blazerod_world::ChunkPos;
 use blazerod_world::Error;
 use blazerod_world::light::ChunkLight;
+use blazerod_world::poi;
 use blazerod_world::region::RegionStorage;
 use blazerod_world::save::WorldDir;
 use blazerod_world::saved_chunk::{self, Dimension, SavedChunk};
@@ -236,6 +238,48 @@ impl Source {
         move |at| source.saved_structures(&mut reader.borrow_mut(), at)
     }
 
+    /// What `/locate poi` reads of the chunks which are not loaded, on its own thread.
+    pub(crate) fn stored_points(
+        self: &Arc<Self>,
+    ) -> impl Fn(ChunkPos) -> Vec<Found> + Send + use<> {
+        let source = Arc::clone(self);
+        let reader = RefCell::new(source.regions());
+        move |at| source.saved_points(&mut reader.borrow_mut(), at)
+    }
+
+    /// The points of interest of a chunk which waits to be written, or those of its `poi`
+    /// file.
+    fn saved_points(&self, reader: &mut Reader, pos: ChunkPos) -> Vec<Found> {
+        if let Some((chunk, ..)) = self.unsaved().get(&pos) {
+            let pois = chunk.pois();
+            return pois.heights().flat_map(|y| pois.section(pos, y)).collect();
+        }
+        let lowest = MIN_Y >> 4;
+        let heights = lowest..lowest + i32::from(HEIGHT / 16);
+        self.poi_file(reader, pos)
+            .map_or_else(Vec::new, |root| poi::stored(&root, pos, heights).collect())
+    }
+
+    /// The `poi` file of the chunk at `pos`, if it has one which can be read.
+    fn poi_file(&self, reader: &mut Reader, pos: ChunkPos) -> Option<Compound> {
+        let bytes = {
+            let written = self.read_lock();
+            self.reopen(reader, *written);
+            reader.poi.read(pos)
+        };
+        // Vanilla reads them without a quota, as the chunks.
+        match bytes.map(|bytes| bytes.map(|bytes| read_named(&bytes, u64::MAX))) {
+            Ok(Some(Ok((root, _)))) => return Some(root),
+            Ok(None) => {}
+            Ok(Some(Err(error))) => {
+                self.disk
+                    .chunk_failed("load", "poi", pos, &format!("{error:?}"));
+            }
+            Err(error) => self.disk.chunk_failed("load", "poi", pos, &error),
+        }
+        None
+    }
+
     /// The names of the starts of the chunk at `pos`, as its `structures`, if it is saved
     /// or waits to be: what was built in a world already is not asked from the seed. None
     /// for one which is new, or which cannot be read: that one is made again, with its
@@ -373,21 +417,8 @@ impl Source {
     /// which the blocks do not tell. A file which cannot be read is left to the writer, and
     /// the chunk keeps what its blocks say.
     fn restore_pois(&self, reader: &mut Reader, chunk: &mut LoadedChunk) {
-        let pos = chunk.chunk.pos();
-        let bytes = {
-            let written = self.read_lock();
-            self.reopen(reader, *written);
-            reader.poi.read(pos)
-        };
-        // Vanilla reads them without a quota, as the chunks.
-        match bytes.map(|bytes| bytes.map(|bytes| read_named(&bytes, u64::MAX))) {
-            Ok(Some(Ok((root, _)))) => chunk.restore_pois(&root),
-            Ok(None) => {}
-            Ok(Some(Err(error))) => {
-                self.disk
-                    .chunk_failed("load", "poi", pos, &format!("{error:?}"));
-            }
-            Err(error) => self.disk.chunk_failed("load", "poi", pos, &error),
+        if let Some(root) = self.poi_file(reader, chunk.chunk.pos()) {
+            chunk.restore_pois(&root);
         }
     }
 

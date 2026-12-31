@@ -94,6 +94,7 @@ packet_set! {
         ROTATE_HEAD => RotateHead(RotateHead),
         SET_ENTITY_DATA => SetEntityData(SetEntityData<'a>),
         SET_ENTITY_MOTION => SetEntityMotion(SetEntityMotion),
+        SET_PASSENGERS => SetPassengers(SetPassengers),
         SET_EQUIPMENT => SetEquipment(SetEquipment),
         ANIMATE => Animate(Animate),
         SWING_ANIMATION => SwingAnimation(SwingAnimation),

@@ -27,18 +27,22 @@ use crate::map::draw::Surface;
 use crate::sign::{self, Sign};
 use crate::world_change::Chain;
 
+mod bookshelves;
 mod brushables;
 pub(crate) use brushables::{Stroke, brushable, take_out};
 mod comparators;
 mod containers;
 mod detectors;
+mod jukeboxes;
 mod lecterns;
 mod pistons;
 pub mod poi;
 pub(crate) mod spawners;
 mod workers;
+
 pub(crate) use containers::News;
 pub(crate) use containers::chunk_of;
+pub(crate) use jukeboxes::{STOP as STOP_MUSIC, song_of};
 pub(crate) use lecterns::{page, page_count};
 pub(crate) use pistons::Moving;
 
@@ -204,6 +208,14 @@ impl LoadedChunk {
     #[must_use]
     pub fn saved(&self) -> Option<&SavedChunk> {
         self.saved.as_deref()
+    }
+
+    /// The structures which start in the chunk and those which reach it.
+    pub(crate) fn structures(&self) -> Option<&Compound> {
+        match &self.saved {
+            Some(saved) => saved.structures(),
+            None => self.unfinished().map(|unfinished| &unfinished.structures),
+        }
     }
 
     /// `incrementInhabitedTime`, once for the game time `now`. It has nothing written by
@@ -652,6 +664,14 @@ impl LoadedChunks {
         for pos in all {
             self.want(pos, false);
         }
+    }
+
+    /// Gives a loaded chunk the structures a test wants it to have.
+    #[cfg(test)]
+    pub(crate) fn set_structures(&mut self, pos: ChunkPos, structures: Compound) {
+        let held = self.chunks.get_mut(&pos).and_then(Option::as_mut);
+        let loaded = held.and_then(|held| held.0.as_mut().ok()).expect("loaded");
+        Arc::make_mut(loaded).saved_mut().set_structures(structures);
     }
 
     /// Whether the column at `x`, `z` is within the world border.

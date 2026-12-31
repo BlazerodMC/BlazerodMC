@@ -1,13 +1,17 @@
-//! `LocateCommand`, of biomes and structures. The search, which vanilla makes on its tick thread, is the
+//! `LocateCommand`, of biomes, structures and points of interest. The search, which vanilla makes on
+//! its tick thread, is the
 //! server's to make elsewhere: the command leaves a [`LocateJob`] and answers once it is done.
 
 use std::collections::BTreeMap;
 
+use blazerod_data::PoiKind;
 use blazerod_text::{ClickEvent, Color, HoverEvent, Text};
+use blazerod_world::ChunkPos;
 
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Tree, Value};
 use crate::game::Game;
+use crate::loaded_chunks::poi::{Around, Found};
 use crate::loot::Chart;
 use crate::map::PIXELS;
 
@@ -20,6 +24,8 @@ pub struct LocateJob {
     /// To give back to [`Game::located`].
     pub request: u64,
     pub origin: [i32; 3],
+    /// What is looked for, by name: for the log.
+    pub asked: String,
     pub wanted: Wanted,
 }
 
@@ -39,6 +45,13 @@ pub enum Wanted {
     Biomes(Vec<u16>),
     /// Names in the structure registry.
     Structures(Vec<&'static str>),
+    /// Points of interest: the closest of the loaded chunks, known when asked, and the
+    /// chunks within reach which the search then has not to read.
+    Points {
+        kinds: Vec<&'static PoiKind>,
+        loaded_closest: Option<Found>,
+        loaded: Vec<ChunkPos>,
+    },
     /// The structure an exploration map leads to, and what the map shows around it: the
     /// answer goes to [`Game::charted`].
     Chart(Chart),
@@ -49,7 +62,8 @@ struct Waiting {
     source: Source,
     origin: [i32; 3],
     asked: String,
-    structure: bool,
+    /// The word of the command, which the messages are named after.
+    kind: &'static str,
     rcon: bool,
 }
 
@@ -69,6 +83,9 @@ pub(super) fn register(tree: &mut Tree<Action>, root: usize) {
     let biome = tree.literal(locate, "biome");
     let biome = tree.argument(biome, "biome", ArgumentType::Biome);
     tree.executes(biome, Action::Locate);
+    let poi = tree.literal(locate, "poi");
+    let poi = tree.argument(poi, "poi", ArgumentType::PointOfInterest);
+    tree.executes(poi, Action::Locate);
 }
 
 /// `ComponentUtils.wrapInSquareBrackets` of the coordinates, which a click writes as a
@@ -96,10 +113,19 @@ impl Game {
         arguments: &[(&str, Value)],
         output: &mut ConsoleOutput,
     ) {
-        let (asked, wanted) = match arguments.last() {
-            Some((_, Value::Biomes { asked, ids })) => (asked, Wanted::Biomes(ids.clone())),
+        let at = self.stance(source).position;
+        // `BlockPos.containing`.
+        #[allow(clippy::cast_possible_truncation)]
+        let origin = at.map(|c| c.floor() as i32);
+        let (asked, kind, wanted) = match arguments.last() {
+            Some((_, Value::Biomes { asked, ids })) => {
+                (asked, "biome", Wanted::Biomes(ids.clone()))
+            }
             Some((_, Value::Structures { asked, names })) => {
-                (asked, Wanted::Structures(names.clone()))
+                (asked, "structure", Wanted::Structures(names.clone()))
+            }
+            Some((_, Value::Points { asked, kinds })) => {
+                (asked, "poi", self.points_wanted(origin, kinds.clone()))
             }
             _ => return,
         };
@@ -107,26 +133,38 @@ impl Game {
             let message = Text::translatable("command.failed");
             return self.fail(source, message, output);
         }
-        let at = self.stance(source).position;
-        // `BlockPos.containing`.
-        #[allow(clippy::cast_possible_truncation)]
-        let origin = at.map(|c| c.floor() as i32);
         let request = self.next_locate_request();
         let waiting = Waiting {
             source: source.clone(),
             origin,
             asked: asked.clone(),
-            structure: matches!(wanted, Wanted::Structures(_)),
+            kind,
             rcon: output.reply.is_some(),
         };
         self.locating.waiting.insert(request, waiting);
         self.locating.jobs.push(LocateJob {
             request,
             origin,
+            asked: asked.clone(),
             wanted,
         });
         if source.player.is_none() {
             output.later = Some(request);
+        }
+    }
+
+    /// What `/locate poi` asks of the loaded chunks, which only the tick has.
+    fn points_wanted(&self, origin: [i32; 3], kinds: Vec<&'static PoiKind>) -> Wanted {
+        let around = Around::locate(origin);
+        let loaded = around
+            .chunks()
+            .filter(|&pos| self.chunks.get(pos).is_some());
+        Wanted::Points {
+            loaded_closest: self
+                .chunks
+                .closest_point(around, |kind| kinds.contains(&kind)),
+            loaded: loaded.collect(),
+            kinds,
         }
     }
 
@@ -176,10 +214,9 @@ impl Game {
             source,
             origin,
             asked,
-            structure,
+            kind,
             ..
         } = waiting;
-        let kind = if structure { "structure" } else { "biome" };
         let Some((position, what)) = found else {
             let key = format!("commands.locate.{kind}.not_found");
             let message = Text::translatable(key).arg(asked);
@@ -191,9 +228,10 @@ impl Game {
         } else {
             asked
         };
-        // A biome is at a height; a structure is told by its column.
+        // A biome is at a height; the others are told by their column.
+        let column = kind != "biome";
         let squared: f64 = (0..3)
-            .filter(|&axis| !structure || axis != 1)
+            .filter(|&axis| !column || axis != 1)
             .map(|axis| f64::from(position[axis]) - f64::from(origin[axis]))
             .map(|d| d * d)
             .sum();
@@ -203,7 +241,7 @@ impl Game {
         let [x, y, z] = position;
         let message = Text::translatable(format!("commands.locate.{kind}.success"))
             .arg(name)
-            .arg(coordinates(x, (!structure).then_some(y), z))
+            .arg(coordinates(x, (!column).then_some(y), z))
             .arg(distance);
         self.succeed(&source, message, false, distance, &mut output);
         output

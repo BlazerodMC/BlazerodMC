@@ -23,8 +23,8 @@ pub(super) const CARRIED: usize = 41;
 impl Playing {
     /// What vanilla's recipe advancements reward, as long as there are no advancements: here
     /// `inventory_changed`, for the items which came into a slot since the last look, and `tick`
-    /// at the first one. An advancement is earned once, so a recipe taken back comes again only
-    /// when its item comes again.
+    /// at the first one. An advancement is earned once, however its recipe was learned: one taken
+    /// back does not come again ([`crate::advancements`]).
     pub(super) fn unlock_by_items(&mut self) {
         let first = self.looked.is_none();
         let read;
@@ -70,8 +70,14 @@ impl Playing {
         }
         self.looked = Some(Box::new(now));
         if !earned.is_empty() {
-            self.award_recipes(&earned);
+            self.earn_recipes(earned);
         }
+    }
+
+    /// The recipes whose advancements just met a criterion: those not done before reward them.
+    pub(super) fn earn_recipes(&mut self, mut recipes: Vec<u16>) {
+        recipes.retain(|&recipe| !self.player.advancements.has(recipe));
+        self.award_recipes(&recipes);
     }
 
     /// `awardRecipes`: indices in `recipes::BOOK`. Returns the number of displays added.
@@ -79,6 +85,12 @@ impl Playing {
         // Nothing to learn: the book, which the copies of the player share, is left alone.
         if recipes.iter().all(|&recipe| self.player.book.knows(recipe)) {
             return 0;
+        }
+        // `recipe_unlocked`: what is learned earns its advancement.
+        for &recipe in recipes {
+            if !self.player.book.knows(recipe) && !self.player.advancements.has(recipe) {
+                Arc::make_mut(&mut self.player.advancements).earn(recipe);
+            }
         }
         let entries = Arc::make_mut(&mut self.player.book).add(recipes.iter().copied());
         let count = entries.count;

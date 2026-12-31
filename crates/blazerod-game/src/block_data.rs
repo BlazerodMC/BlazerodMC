@@ -2,8 +2,9 @@
 //! `BlockEntity.loadWithComponents`): the entry which the block entity would save once it has
 //! read it. What a type of block entity does not read is left out.
 
-use blazerod_data::Block;
+use blazerod_data::{Block, BlockEntityType};
 use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::Identifier;
 use blazerod_text::Text;
 
 use crate::brewing::Brewing;
@@ -32,6 +33,90 @@ const READ: [&str; 8] = [
     "minecraft:jukebox",
 ];
 
+/// The type of the block entity of `block`, whether its data is read or not.
+pub(crate) fn kind_of(block: Block) -> Option<BlockEntityType> {
+    container::kind(block)
+        .or_else(|| sign::kind(block))
+        .or_else(|| block_entity::kind(block))
+}
+
+/// `OP_ONLY_CUSTOM_DATA`: the types whose data an item brings for operators alone.
+pub(crate) fn operators_only(kind: BlockEntityType) -> bool {
+    [
+        "minecraft:command_block",
+        "minecraft:lectern",
+        "minecraft:sign",
+        "minecraft:hanging_sign",
+        "minecraft:mob_spawner",
+        "minecraft:trial_spawner",
+    ]
+    .contains(&kind.name())
+}
+
+/// The data of an item (`TypedEntityData.loadInto`): `entry` as it is with `data` merged in
+/// it, then loaded. Its components stay.
+pub(crate) fn merge(
+    block: Block,
+    pos: [i32; 3],
+    entry: &Compound,
+    data: &Compound,
+) -> Result<Compound, Unsupported> {
+    let metadata = ["id", "x", "y", "z", "keepPacked", "components"];
+    let mut merged = without(entry, &metadata);
+    merge_into(&mut merged, &without(data, &["components"]));
+    let mut loaded = load(block, pos, Some(entry), &merged)?;
+    if let Some(components) = entry.get("components") {
+        loaded.insert("components", components.clone());
+    }
+    Ok(loaded)
+}
+
+/// `CompoundTag.merge`: two compounds under a name are merged in turn.
+fn merge_into(into: &mut Compound, from: &Compound) {
+    for (key, value) in from.iter() {
+        let merged = match (into.get(&key.to_string_lossy()), value) {
+            (Some(Tag::Compound(old)), Tag::Compound(new)) => {
+                let mut old = old.clone();
+                merge_into(&mut old, new);
+                Tag::Compound(old)
+            }
+            _ => value.clone(),
+        };
+        into.insert(key.clone(), merged);
+    }
+}
+
+/// `applyImplicitComponents` of a stack which says nothing of them: what a block entity takes
+/// from its item is at its default, whatever the data said. The loot table stays.
+pub(crate) fn reset_implicit(block: Block, entry: &mut Compound) {
+    let container = container::kind(block).is_some();
+    let holds = campfire::is_campfire(block)
+        || block.class() == "ShelfBlock"
+        || block == Block::CHISELED_BOOKSHELF;
+    if container || holds {
+        if entry.get("Items").is_some() {
+            entry.insert("Items", Tag::List(Vec::new()));
+        }
+        if container {
+            *entry = without(entry, &["CustomName", "lock"]);
+        }
+    } else if kind_of(block).is_some_and(|kind| kind.name() == "minecraft:banner") {
+        *entry = without(entry, &["CustomName", "patterns"]);
+    } else if let Some(kind) = sign::kind(block) {
+        // The default of the components of a sign's item wins over the data's texts.
+        let blank = sign::entity(kind, [0; 3]);
+        let keys = ["front_text", "back_text", "is_waxed"];
+        *entry = without(entry, &keys);
+        for key in keys {
+            if let Some(value) = blank.get(key) {
+                entry.insert(key, value.clone());
+            }
+        }
+    } else if block == Block::ENCHANTING_TABLE {
+        *entry = without(entry, &["CustomName"]);
+    }
+}
+
 /// The entry of `block` at `pos` before any data.
 fn fresh(block: Block, pos: [i32; 3]) -> Option<Compound> {
     if let Some(kind) = container::kind(block) {
@@ -52,6 +137,36 @@ pub(crate) fn taken(block: Block) -> bool {
     fresh(block, [0; 3]).is_some()
 }
 
+/// Whether [`load`] keeps a part of the previous entry, which `data` does not say.
+pub(crate) fn keeps_old(block: Block, data: &Compound) -> bool {
+    let compound = |key| matches!(data.get(key), Some(Tag::Compound(_)));
+    block == Block::SPAWNER && data.get("SpawnData").is_none()
+        || block == Block::VAULT && !(compound("shared_data") && compound("server_data"))
+}
+
+/// What one command has read of its data, so that a `/fill` reads it once for all its blocks.
+pub(crate) type Read = Option<(Block, Compound)>;
+
+#[cfg(test)]
+thread_local! {
+    /// How many times this thread has read a block entity.
+    pub(crate) static READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Whether this server reads all of the `block_entity_data` of an item: the blocks of its type
+/// take data, and lose none of this one.
+pub(crate) fn reads(value: Option<&Tag>) -> bool {
+    let Some(Tag::Compound(data)) = value else {
+        return false;
+    };
+    let id = data.get("id").and_then(Identifier::from_nbt);
+    let block = id.and_then(|id| {
+        let mut blocks = (0..).map_while(Block::from_id);
+        blocks.find(|&block| kind_of(block).is_some_and(|kind| kind.name() == id.as_str()))
+    });
+    block.is_some_and(|block| load(block, [0; 3], None, data).is_ok())
+}
+
 /// The entry of `block` at `pos` once `data` is loaded over `previous`, which keeps what a
 /// block entity does not read again when the data lacks it.
 pub(crate) fn load(
@@ -60,6 +175,8 @@ pub(crate) fn load(
     previous: Option<&Compound>,
     data: &Compound,
 ) -> Result<Compound, Unsupported> {
+    #[cfg(test)]
+    READS.with(|reads| reads.set(reads.get() + 1));
     let mut entry = fresh(block, pos).ok_or(Unsupported)?;
     if let Some(Tag::Compound(found)) = data.get("components")
         && !found.is_empty()
@@ -67,7 +184,13 @@ pub(crate) fn load(
         entry.insert("components", Tag::Compound(components(found)?));
     }
     let kept = |key| data.get(key).or_else(|| previous?.get(key));
-    if container::kind(block).is_some() {
+    // Held as a container, but not one which takes a loot table or a name.
+    if block == Block::CHISELED_BOOKSHELF {
+        items(block, data, &mut entry)?;
+        let last = data.get("last_interacted_slot").and_then(number);
+        let last = Tag::Int(last.map_or(-1, |slot| slot as i32));
+        entry.insert("last_interacted_slot", last);
+    } else if container::kind(block).is_some() {
         container_fields(block, data, &mut entry)?;
     } else if campfire::is_campfire(block) || block.class() == "ShelfBlock" {
         items(block, data, &mut entry)?;
@@ -78,11 +201,6 @@ pub(crate) fn load(
             let bottom = Tag::Byte(bottom.is_some_and(|v| v != 0.0).into());
             entry.insert("align_items_to_bottom", bottom);
         }
-    } else if block == Block::CHISELED_BOOKSHELF {
-        items(block, data, &mut entry)?;
-        let last = data.get("last_interacted_slot").and_then(number);
-        let last = Tag::Int(last.map_or(-1, |slot| slot as i32));
-        entry.insert("last_interacted_slot", last);
     } else if sign::kind(block).is_some() {
         let sign = Sign::read(data);
         sign.write(&mut entry);
