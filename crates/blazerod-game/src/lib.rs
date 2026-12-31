@@ -34,6 +34,7 @@ mod fluid;
 pub mod furnace;
 pub mod game;
 pub mod generation;
+pub mod hanging;
 pub mod inventory;
 pub mod item_entity;
 pub mod items;

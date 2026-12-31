@@ -564,6 +564,12 @@ impl Game {
         if item == blazerod_data::Item::BRUSH {
             return self.raise_brush(id, click.offhand);
         }
+        if matches!(
+            item,
+            blazerod_data::Item::ITEM_FRAME | blazerod_data::Item::GLOW_ITEM_FRAME
+        ) {
+            return self.hang_frame(id, click, slot, &heights);
+        }
         if super::spawn_eggs::is_egg(item) {
             // The client swings by itself.
             return self.egg_on_block(id, click, slot);
