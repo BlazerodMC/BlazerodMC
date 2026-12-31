@@ -6,10 +6,14 @@ use blazerod_worldgen::random::LegacyRandom;
 use super::super::items::coarse;
 use super::*;
 use crate::arrow::Arrow;
+use crate::game::drops::TABLES;
 use crate::inventory::Stack;
 use crate::item_entity::ItemEntity;
+use crate::loot::Context;
 use crate::ominous_item::OminousItem;
+use crate::rocket::Rocket;
 use crate::thrown::Thrown;
+use std::collections::BTreeSet;
 
 const FLOORS: i32 = FLOOR as i32;
 
@@ -224,6 +228,12 @@ fn it_hangs_over_creatures_of_the_fight_too() {
     let centre = |[x, _, z]: [f64; 3]| [x.floor() + 0.5, z.floor() + 0.5];
     assert!(over.contains(&centre(mob)), "{over:?}");
     assert!(over.contains(&centre(player)), "{over:?}");
+    // A creature out of the range of the spawner gets nothing.
+    for _ in 0..40 {
+        if let Some([x, _, z]) = game.place_above(AT, 0, &data, vec![(player, 1.8)]) {
+            assert_eq!([x, z], centre(player));
+        }
+    }
 }
 
 #[test]
@@ -234,6 +244,55 @@ fn its_items_are_rolled_from_the_part_of_the_world_it_is_in() {
     let (mut game, _) = raining();
     let item = game.item_to_drop(AT).unwrap();
     assert_eq!((item.kind.item, item.count), (Item::DIRT, 1));
+}
+
+/// What can come of the chambers' table rolled with `seed`.
+fn can_drop(seed: i64) -> BTreeSet<String> {
+    let table = TABLES
+        .get("minecraft:spawners/trial_chamber/items_to_drop_when_ominous")
+        .unwrap();
+    let drops = table.roll(&Context::default(), &mut LegacyRandom::new(seed));
+    let stacks = drops.into_iter().map(|drop| {
+        let components = drop.components().map(blazerod_nbt::Tag::Compound);
+        let stack = crate::crafting::stack(drop.item, 1, components.as_ref());
+        format!("{:?}", stack.entry())
+    });
+    stacks.collect()
+}
+
+#[test]
+fn the_roll_is_seeded_by_the_world_and_the_place() {
+    let (mut game, _) = spawner(GameType::Survival);
+    let [x, y, z] = coarse(AT).map(i64::from);
+    let place = (x & 0x3ff_ffff) << 38 | (z & 0x3ff_ffff) << 12 | y & 0xfff;
+    assert_ne!(place, 0);
+    let mut seen = BTreeSet::new();
+    for seed in [1, 2, 3, 4, 5, 6, 7, 8] {
+        game.loot.world_seed = seed - place;
+        let expected = can_drop(seed);
+        let drawn: BTreeSet<String> = (0..60)
+            .map(|_| format!("{:?}", game.item_to_drop(AT).unwrap().entry()))
+            .collect();
+        assert_eq!(drawn, expected, "{seed}");
+        seen.insert(expected);
+    }
+    assert!(seen.len() > 3, "{seen:?}");
+}
+
+#[test]
+fn a_rocket_of_a_table_is_shot_down() {
+    let (mut game, _) = spawner(GameType::Survival);
+    let rocket = crate::crafting::stack(Item::FIREWORK_ROCKET, 1, None);
+    game.let_go([5.5, FLOOR + 6.0, 2.5], rocket);
+    let rockets: Vec<f64> = game
+        .entities
+        .store
+        .of::<Rocket>()
+        .iter()
+        .map(|r| r.velocity[1])
+        .collect();
+    assert!(matches!(rockets[..], [down] if down < -0.3), "{rockets:?}");
+    assert_eq!(game.items().len(), 0);
 }
 
 #[test]

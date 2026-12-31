@@ -177,3 +177,15 @@ fn a_config_without_rewards_gives_those_of_a_trial_chamber() {
     entry.insert("normal_config", Tag::Compound(config));
     assert!(rewards(&entry, false).is_empty());
 }
+
+#[test]
+fn a_spawn_egg_leaves_the_table_being_thrown_out() {
+    let mut entry = Compound::new();
+    let table = Tag::String("minecraft:blocks/dirt".into());
+    entry.insert("ejecting_loot_table", table);
+    let mut zombie = Compound::new();
+    zombie.insert("id", Tag::String("minecraft:zombie".into()));
+    override_entity(&mut entry, zombie);
+    let kept = Data::read(&entry).ejecting;
+    assert_eq!(kept.as_deref(), Some("minecraft:blocks/dirt"));
+}
