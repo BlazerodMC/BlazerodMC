@@ -295,7 +295,14 @@ fn a_click_which_may_not_place_changes_nothing() {
     type Spoil = fn(&mut Game, i32);
     let spoils: [(&str, Spoil, i32, &str); 5] = [
         ("another window", |_, _| {}, 1, "oak_planks"),
-        ("a recipe not known", |_, _| {}, 0, "spruce_planks"),
+        (
+            "a recipe taken away meanwhile",
+            |game, _| {
+                game.run_console("recipe take p1 oak_planks", false);
+            },
+            0,
+            "oak_planks",
+        ),
         (
             "a spectator",
             |game, id| {
@@ -313,7 +320,7 @@ fn a_click_which_may_not_place_changes_nothing() {
         ("a furnace recipe", |_, _| {}, 0, "charcoal"),
     ];
     for (why, spoil, container, name) in spoils {
-        let (mut game, id) = knowing("oak_planks", &["oak_log 3", "spruce_log"]);
+        let (mut game, id) = knowing("oak_planks", &["oak_log 3"]);
         game.run_console("recipe give p1 charcoal", false);
         spoil(&mut game, id);
         clicked(&mut game, id, container, name, false);

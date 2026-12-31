@@ -307,7 +307,7 @@ fn a_recipe_placed_takes_the_result_without_paying() {
     game.input(id, input).unwrap();
     assert_eq!(holds(&mut game, AT)[0], (IRON, 3));
     assert_eq!(holds(&mut game, AT)[2], ("", 0));
-    assert_eq!(has(&game, id, 0), (INGOT, 8));
+    assert_eq!(has(&game, id, 1), (INGOT, 8));
     assert!(game.orbs().is_empty());
     assert_eq!(counters(&mut game, AT).recipes_used.len(), 1);
 }

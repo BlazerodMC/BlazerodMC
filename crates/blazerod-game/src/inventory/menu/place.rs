@@ -172,7 +172,7 @@ impl Inventory {
     /// (`fillStackedContents`): a grid and the storage only count what is fit for crafting, a
     /// furnace everything it holds.
     fn stock(&self, target: &Target) -> Vec<(u16, i32)> {
-        let furnace = target.cooking.then(|| ALL..ALL + FURNACE_SLOTS);
+        let furnace = target.cooking.then_some(ALL..ALL + FURNACE_SLOTS);
         let grid = (!target.cooking).then(|| target.inputs.iter().copied());
         let inside = furnace.into_iter().flatten();
         let slots = (0..MAIN_SLOTS)

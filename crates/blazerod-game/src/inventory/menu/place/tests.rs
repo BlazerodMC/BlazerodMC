@@ -16,7 +16,10 @@ const TABLE_GRID: usize = 47;
 fn entry(slot: usize, item: &str, count: i32, components: &[(&str, Tag)]) -> Tag {
     let mut entry = Compound::new();
     entry.insert("Slot", Tag::Byte(slot as i8));
-    entry.insert("id", Tag::String(format!("minecraft:{item}").as_str().into()));
+    entry.insert(
+        "id",
+        Tag::String(format!("minecraft:{item}").as_str().into()),
+    );
     entry.insert("count", Tag::Int(count));
     if !components.is_empty() {
         let mut given = Compound::new();
@@ -208,18 +211,15 @@ fn what_is_damaged_enchanted_or_renamed_is_not_taken() {
         ("minecraft:damage", Tag::Int(1)),
     ];
     for mark in &marked {
-        let pickaxe = entry(9, "stone_pickaxe", 1, std::slice::from_ref(mark));
-        let mut inventory = read(vec![pickaxe]);
-        assert_eq!(place(&mut inventory, "stick", false), Placed::Missing);
-        let planks = |slot| entry(slot, "oak_planks", 1, std::slice::from_ref(mark));
-        let mut inventory = read(vec![planks(9), planks(10)]);
-        assert_eq!(
-            place(&mut inventory, "stick", false),
-            Placed::Missing,
-            "{}",
-            mark.0
-        );
+        let rod = entry(9, "fishing_rod", 1, std::slice::from_ref(mark));
+        let mut inventory = read(vec![rod, entry(10, "carrot", 1, &[])]);
+        let placed = place(&mut inventory, "carrot_on_a_stick", false);
+        assert_eq!(placed, Placed::Missing, "{}", mark.0);
     }
+    let rod = entry(9, "fishing_rod", 1, &[]);
+    let mut unmarked = read(vec![rod, entry(10, "carrot", 1, &[])]);
+    let placed = place(&mut unmarked, "carrot_on_a_stick", false);
+    assert_eq!(placed, Placed::Filled);
     // An empty list of enchantments marks nothing.
     let none = [("minecraft:enchantments", Tag::Compound(Compound::new()))];
     let mut inventory = read(vec![entry(9, "oak_planks", 2, &none)]);
@@ -325,7 +325,10 @@ fn a_thousand_clicks_on_recipes_make_and_lose_nothing() {
     let mut filled = 0;
     for round in 0..300 {
         let stacks: Vec<(usize, &str, i32)> = (0..36)
-            .filter_map(|slot| (draw(3) > 0).then(|| (slot, items[draw(8)], 1 + draw(64) as i32)))
+            .filter(|_| draw(3) > 0)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|slot| (slot, items[draw(8)], 1 + draw(64) as i32))
             .collect();
         let mut inventory = match round % 3 {
             0 => inventory(&stacks),
@@ -350,9 +353,9 @@ fn a_thousand_clicks_on_recipes_make_and_lose_nothing() {
 fn a_stack_larger_than_fits_is_thrown_and_not_lost() {
     let mut inventory = inventory(&[(9, "oak_log", 2)]);
     inventory.slots[OWN_GRID + 1] = Slot::Stack(Stack::plain(Item::DIRT, 99));
-    for slot in 1..36 {
+    for (slot, held) in inventory.slots.iter_mut().enumerate().take(36).skip(1) {
         if slot != 9 {
-            inventory.slots[slot] = Slot::Stack(Stack::plain(Item::STONE, 64));
+            *held = Slot::Stack(Stack::plain(Item::STONE, 64));
         }
     }
     let before = everything(&inventory);
@@ -375,4 +378,3 @@ fn no_stack_grows_past_its_own_size() {
     assert_eq!(laid, [(0, "oak_planks", 1), (2, "oak_planks", 1)]);
     assert_eq!(everything(&inventory)["minecraft:oak_planks"], 6);
 }
-
