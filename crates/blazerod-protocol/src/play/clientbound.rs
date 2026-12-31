@@ -650,6 +650,19 @@ packet! {
 }
 
 packet! {
+    /// `ClientboundSoundEntityPacket`: a sound which goes with an entity.
+    pub struct SoundEntity {
+        pub sound: SoundHolder,
+        /// `SoundSource`.
+        pub source: VarInt,
+        pub entity_id: VarInt,
+        pub volume: f32,
+        pub pitch: f32,
+        pub seed: i64,
+    }
+}
+
+packet! {
     /// `ClientboundDamageEventPacket`. The causes are entity ids plus one, 0 for none.
     pub struct DamageEvent {
         pub entity_id: VarInt,

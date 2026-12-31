@@ -139,8 +139,10 @@ impl Game {
     }
 
     pub(super) fn random_tick(&mut self, pos: [i32; 3], state: BlockState) {
-        // Its fluid ticks, not the block.
+        // Twice, as `ServerLevel.tickChunk` does: the tick of its block, which is the
+        // fluid's, then that of the fluid. No other block and fluid both tick.
         if state.block() == blazerod_data::Block::LAVA {
+            self.tick_lava(pos);
             return self.tick_lava(pos);
         }
         if state.block().random_tick() == "SaplingBlock" {
