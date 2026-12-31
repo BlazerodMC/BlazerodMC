@@ -69,6 +69,9 @@ fn every_block_entity_of_vanilla_is_made_and_listed_while_its_block_is_there() {
                     tag.insert("Items", Tag::List(Vec::new()));
                     Tag::Compound(tag)
                 });
+                // A trial spawner just placed shows no creature yet: it is sent an empty one.
+                let tag = tag
+                    .or_else(|| (kind == "trial_spawner").then(|| Tag::Compound(Compound::new())));
                 // A spawner is sent what it turns in its cage.
                 // A sign is sent its two empty faces.
                 if !matches!(kind, "mob_spawner" | "sign" | "hanging_sign") {

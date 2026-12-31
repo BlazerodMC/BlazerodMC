@@ -60,7 +60,7 @@ fn configure(game: &mut Game, fields: &[(&str, Tag)]) {
     for (key, value) in fields {
         config.insert(*key, value.clone());
     }
-    game.chunks.write_vault(AT, false, |entry| {
+    game.chunks.write_worker(AT, false, |entry| {
         entry.insert("config", Tag::Compound(config));
     });
 }
@@ -81,7 +81,7 @@ fn state(game: &Game) -> VaultState {
 }
 
 fn data(game: &Game) -> Data {
-    Data::read(game.chunks.vault_entry(AT).unwrap())
+    Data::read(game.chunks.worker_entry(AT).unwrap())
 }
 
 fn ticks(game: &mut Game, count: usize) {
@@ -210,7 +210,7 @@ fn a_key_opens_it_and_the_reward_comes_out_stack_by_stack() {
     let insert = i32::from(SoundEvent::BLOCK_VAULT_INSERT_ITEM.id());
     assert_eq!(told(&mut game, id).1, [(insert, 1.0)]);
     // A second stack, for the order and the pitch.
-    game.chunks.write_vault(AT, false, |entry| {
+    game.chunks.write_worker(AT, false, |entry| {
         let mut data = Data::read(entry);
         data.eject.insert(0, Stack::plain(Item::APPLE, 3));
         data.ejections = 2;
@@ -372,14 +372,14 @@ fn a_vault_works_again_once_its_chunk_is_back() {
     let chunk = game.chunks.get(at).unwrap();
     let (saved, light) = (chunk.saved().unwrap().clone(), chunk.light.clone());
     game.chunks.want(at, false);
-    assert_eq!(game.chunks.vaults().count(), 0);
+    assert_eq!(game.chunks.workers().count(), 0);
     game.chunks.want(at, true);
     game.chunk_loaded(at, Ok(Arc::new(LoadedChunk::stored(saved, light))));
-    assert_eq!(game.chunks.vaults().count(), 1);
+    assert_eq!(game.chunks.workers().count(), 1);
     ticks(&mut game, 14);
     assert_eq!(state(&game), VaultState::Ejecting);
     // Another block in its place, and it is held no more.
     let stone = Block::STONE.default_state();
     game.chunks.change_block(AT, stone, UPDATE_ALL);
-    assert_eq!(game.chunks.vaults().count(), 0);
+    assert_eq!(game.chunks.workers().count(), 0);
 }

@@ -207,6 +207,10 @@ fn a_strung_string_is_a_thin_line() {
         line.run(1);
         assert_eq!(line.hooks() == PRESSED, pressed, "{above}");
     }
+    // Lifted out of the thin line, still within half a block: it lets go.
+    line.stand([x, FLOOR + 0.3, z]);
+    line.run(25);
+    assert_eq!(line.hooks(), STRUNG);
 }
 
 #[test]
