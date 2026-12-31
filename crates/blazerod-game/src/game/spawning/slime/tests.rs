@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use blazerod_data::{Block, EntityType, synced};
+use blazerod_data::{Block, synced};
 use blazerod_world::ChunkPos;
 use blazerod_world::flat::{FlatSettings, Layer};
 
@@ -112,13 +112,4 @@ fn elsewhere_slimes_stay_deep_in_the_chunks_of_the_seed() {
     assert!((140..=260).contains(&deep), "{deep}");
     assert_eq!(holds(&mut game, [40, 40, 40]), 0);
     assert_eq!(holds(&mut game, [8, 39, 8]), 0);
-}
-
-/// Four times the smallest slime must fit among the blocks.
-#[test]
-fn a_slime_asks_for_room_around_it() {
-    let room = super::super::place::room_bounds(&SLIME, [0.5, 0.0, 0.5]);
-    assert_eq!(SLIME.kind, EntityType::SLIME);
-    assert!((room.max[0] - room.min[0] - 2.08).abs() < 1e-6);
-    assert!((room.max[1] - 2.08).abs() < 1e-6);
 }

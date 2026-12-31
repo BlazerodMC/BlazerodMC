@@ -203,8 +203,13 @@ impl Game {
         if !self.on_ground(species, [x, y, z]) {
             return false;
         }
-        let bounds = room_bounds(species, at);
-        !Collider::default().touches(&self.chunks, Mover::default(), bounds)
+        !self.hemmed(species, at)
+    }
+
+    /// Whether the blocks leave no room for one to appear at `position`.
+    pub(in crate::game) fn hemmed(&self, species: &Species, position: [f64; 3]) -> bool {
+        let room = room_bounds(species, position);
+        Collider::default().touches(&self.chunks, Mover::default(), room)
     }
 
     /// `ON_GROUND`, then the rule of the species: a block which takes a spawn, with two empty
@@ -366,7 +371,7 @@ pub(in crate::game) fn spawn_bounds(species: &Species, [cx, y, cz]: [f64; 3]) ->
 }
 
 /// `getSpawnAABB`: the room among the blocks which one asks for where it appears.
-pub(in crate::game) fn room_bounds(species: &Species, [cx, y, cz]: [f64; 3]) -> Bounds {
+fn room_bounds(species: &Species, [cx, y, cz]: [f64; 3]) -> Bounds {
     // A slime appears only where four times the smallest one would fit
     // (`spawnDimensionsScale`).
     let scale = if species.kind == blazerod_data::EntityType::SLIME {

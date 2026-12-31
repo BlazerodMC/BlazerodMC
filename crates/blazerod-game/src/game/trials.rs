@@ -11,9 +11,9 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 use super::Game;
 use super::place::BLOCKS_SOURCE;
 use super::spawners::given_position;
-use super::spawning::place::{room_bounds, spawn_bounds};
+use super::spawning::place::spawn_bounds;
 use super::vaults::{MOUTH, SPREAD};
-use crate::collision::{BlockView, Collider, Mover};
+use crate::collision::BlockView;
 use crate::effect::Instance;
 use crate::entities::Entity;
 use crate::loaded_chunks::LoadedChunks;
@@ -375,11 +375,10 @@ impl Game {
         });
         let block = position.map(|c| c.floor() as i32);
         let bounds = spawn_bounds(species, position);
-        let room = room_bounds(species, position);
         let there = self.chunks.block_state(block[0], block[1], block[2]);
         let centre = pos.map(|c| f64::from(c) + 0.5);
         if there.is_none()
-            || Collider::default().touches(&self.chunks, Mover::default(), room)
+            || self.hemmed(species, position)
             || clip_collider(&Sight(&self.chunks), position, centre)
                 .is_some_and(|(met, _)| met != pos)
         {
