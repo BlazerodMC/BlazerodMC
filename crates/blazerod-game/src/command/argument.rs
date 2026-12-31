@@ -87,6 +87,10 @@ pub enum ArgumentType {
     Criterion,
     /// `ScoreboardSlotArgument`.
     ScoreboardSlot,
+    /// `ScoreHolderArgument`, of one holder or of several: a selector, a name or `*`.
+    ScoreHolder {
+        multiple: bool,
+    },
     /// `ComponentArgument`: a text in SNBT.
     Component,
     /// `ResourceArgument` of the enchantments.
@@ -395,6 +399,13 @@ impl ArgumentType {
             Self::IntRange => int_range(reader)?,
             Self::Biome => biome(reader)?,
             Self::Structure => structure(reader)?,
+            Self::ScoreHolder { multiple } if reader.peek() == Some(u16::from(b'@')) => {
+                let flags = EntityFlags {
+                    single: !multiple,
+                    players_only: false,
+                };
+                Value::Selector(Box::new(entity(reader, flags, allow_selectors)?))
+            }
             Self::GameProfile(_) if reader.peek() == Some(u16::from(b'@')) => {
                 let found = selector::parse(reader, allow_selectors)?;
                 if found.includes_entities {
@@ -404,7 +415,7 @@ impl ArgumentType {
                 Value::Selector(Box::new(found))
             }
             // Up to the next space, whatever it holds.
-            Self::GameProfile(_) => {
+            Self::GameProfile(_) | Self::ScoreHolder { .. } => {
                 let start = reader.cursor;
                 while reader.peek().is_some_and(|c| c != u16::from(b' ')) {
                     reader.cursor += 1;
@@ -465,6 +476,7 @@ impl ArgumentType {
             Self::Objective => Argument::Plain(CommandArgumentType::OBJECTIVE),
             Self::Criterion => Argument::Plain(CommandArgumentType::OBJECTIVE_CRITERIA),
             Self::ScoreboardSlot => Argument::Plain(CommandArgumentType::SCOREBOARD_SLOT),
+            Self::ScoreHolder { multiple } => Argument::ScoreHolder(multiple),
             Self::Enchantment => Argument::Resource(registry_name(&ENCHANTMENT.registry)),
             Self::Recipe => {
                 Argument::Resource(Identifier::parse(RECIPES).expect("a constant identifier"))
@@ -713,7 +725,6 @@ fn compound(reader: &mut Reader) -> Result<Compound, SyntaxError> {
 /// How deep a component may nest: each level of it is read by a call. Vanilla allows 512.
 const MAX_COMPONENT_DEPTH: usize = 64;
 
-/// `ComponentArgument.parse`. The `selector` and `nbt` contents are not read here, and refused.
 /// `ObjectiveCriteriaArgument.parse`: up to the next space.
 fn criterion(reader: &mut Reader) -> Result<Value, SyntaxError> {
     let start = reader.cursor;
@@ -741,6 +752,7 @@ fn scoreboard_slot(reader: &mut Reader) -> Result<Value, SyntaxError> {
     }
 }
 
+/// `ComponentArgument.parse`. The `selector` and `nbt` contents are not read here, and refused.
 fn component(reader: &mut Reader) -> Result<Text, SyntaxError> {
     let start = reader.cursor;
     let found = snbt::parse_argument_within(reader.input, start, MAX_COMPONENT_DEPTH);

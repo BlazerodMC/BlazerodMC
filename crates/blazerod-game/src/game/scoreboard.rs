@@ -7,9 +7,13 @@ use blazerod_nbt::write_network;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{SetDisplayObjective, SetObjective, ShownObjective};
 use blazerod_protocol::{McString, RawNbt, VarInt};
+use std::collections::BTreeMap;
+
 use blazerod_text::Text;
 
 use super::{Game, Out, Playing, encoded};
+
+mod scores;
 
 /// The names of the display slots (`DisplaySlot`), in the order of their numbers.
 pub(crate) const SLOTS: [&str; 19] = [
@@ -51,6 +55,8 @@ pub(super) struct Scoreboard {
     objectives: Vec<Objective>,
     /// The objective shown in each slot of [`SLOTS`].
     slots: [Option<String>; SLOTS.len()],
+    /// The scores of each holder, by objective.
+    scores: BTreeMap<String, BTreeMap<String, i32>>,
 }
 
 impl Scoreboard {
@@ -65,6 +71,21 @@ impl Scoreboard {
     /// Adds an objective under a name which none has.
     pub fn add(&mut self, objective: Objective) {
         self.objectives.push(objective);
+    }
+
+    /// The names of the holders, in order.
+    pub fn holders(&self) -> impl Iterator<Item = &str> {
+        self.scores.keys().map(String::as_str)
+    }
+
+    /// The scores of `holder`, by objective.
+    pub fn scores_of(&self, holder: &str) -> impl Iterator<Item = (&str, i32)> {
+        let scores = self.scores.get(holder).into_iter().flatten();
+        scores.map(|(objective, &value)| (objective.as_str(), value))
+    }
+
+    pub fn score(&self, holder: &str, objective: &str) -> Option<i32> {
+        self.scores.get(holder)?.get(objective).copied()
     }
 
     pub fn shown(&self, slot: usize) -> Option<&str> {
@@ -113,14 +134,19 @@ impl Game {
         }
     }
 
-    /// `getStartTrackingPackets`: the objective, then the slots which show it.
+    /// `getStartTrackingPackets`: the objective, the slots which show it, then its scores.
     fn start_packets(&self, name: &str) -> Vec<Out> {
         let added = self.scoreboard.get(name);
         let added = added.and_then(|objective| objective_packet(objective, ADD));
         let slots = self.scoreboard.slots.iter().enumerate();
         let slots = slots.filter(|(_, shown)| shown.as_deref() == Some(name));
         let slots = slots.filter_map(|(slot, _)| slot_packet(slot, Some(name)));
-        added.into_iter().chain(slots).collect()
+        let scores = self
+            .scoreboard
+            .scores
+            .iter()
+            .filter_map(|(holder, scores)| scores::score_packet(holder, name, *scores.get(name)?));
+        added.into_iter().chain(slots).chain(scores).collect()
     }
 
     /// `updateEntireScoreboard`, for who joins: each objective shown, once.
@@ -169,6 +195,9 @@ impl Game {
             }
         }
         self.scoreboard.objectives.retain(|one| one.name != name);
+        for scores in self.scoreboard.scores.values_mut() {
+            scores.remove(name);
+        }
     }
 }
 

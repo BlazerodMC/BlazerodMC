@@ -46,7 +46,7 @@ mod particle;
 mod random;
 mod recipe;
 mod rotate;
-mod scoreboard;
+pub(super) mod scoreboard;
 mod selector;
 mod setblock;
 mod settings;
